@@ -293,8 +293,10 @@ public:
   void procMsgFxRimBloomEnd(fw::MessageObject *object, MsgFxRimBloomEnd &message);
   void procMsgFxRimBloomTarget(fw::MessageObject *object, MsgFxRimBloomTarget &message);
   void procMsgFxRimBloom(fw::MessageObject *object, MsgFxRimBloom &message);
+  void procMsgFxWeapon(fw::MessageObject *object, MsgFxWeapon &message);
   void procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootPrint &message);
   void procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message);
+  void procMsgFxCombo(fw::MessageObject *object, MsgFxCombo &message);
   void procMsgFxComboBuff(fw::MessageObject *object, MsgFxComboBuff &message);
   void procMsgFxForceCancel(fw::MessageObject *object, MsgFxForceCancel &message);
   void openDebugWindow(ml::WinProc *window);

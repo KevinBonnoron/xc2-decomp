@@ -250,6 +250,14 @@ void GfComEffectCaster::procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootP
 
 void GfComEffectCaster::procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message) { GfEffectGround::emitSplashdownEffect(this, message.unknown08); }
 
+void GfComEffectCaster::procMsgFxCombo(fw::MessageObject *object, MsgFxCombo &message) {
+  EffectSetUp setup;
+  setup.unknown28 = message.unknown10;
+  setup.unknown44 = 0x100;
+  setup.unknown4e = false;
+  message.unknown18 = effectStart(setup, nullptr);
+}
+
 // The game constructs a GfObjAcc here without reading it (0x7100504d58); the constructor has side
 // effects, so the statement stays (ruling 5).
 void GfComEffectCaster::procMsgFxComboBuff(fw::MessageObject *object, MsgFxComboBuff &message) {
