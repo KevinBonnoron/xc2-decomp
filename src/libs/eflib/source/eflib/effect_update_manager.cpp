@@ -32,7 +32,8 @@ SystemManager *s_instance;
 } // namespace
 
 // The assertion records its line number.
-#line 23
+// The game passes 0x40 to mmAssert in SystemManager::get() (0x7100916cd8), so the assertion line is 64.
+#line 63
 SystemManager *SystemManager::get() {
   MM_ASSERT(getPtr());
   return getPtr();
@@ -264,32 +265,24 @@ void SystemManager::lastRender(const ptlib::DrDrawWorkInfoEF *info) {}
 void SystemManager::finalRender(const ptlib::DrDrawWorkInfoEF *info) { testRender(info); }
 
 void SystemManager::getEFP(IEffectCallBack *callback, int, int, const char *name, mm::Mat44 &matrix, f32 *value) {
-  if (callback == nullptr) {
-    return;
+  if (callback != nullptr) {
+    // The game's callback slots at +0x40 and +0x30 are getEfpMat and getMdlScl of EffectCasterSend.
+    fw::EffectCasterSend *caster = static_cast<fw::EffectCasterSend *>(callback);
+    if (name != nullptr) {
+      caster->getEfpMat(matrix, name);
+    }
+    if (value != nullptr) {
+      *value *= caster->getMdlScl();
+    }
   }
-  // The game's callback slots at +0x40 and +0x30 are getEfpMat and getMdlScl of EffectCasterSend.
-  fw::EffectCasterSend *caster = static_cast<fw::EffectCasterSend *>(callback);
-  if (name != nullptr) {
-    caster->getEfpMat(matrix, name);
-  }
-  if (value == nullptr) {
-    return;
-  }
-  *value *= caster->getMdlScl();
-}
-
-void SystemManager::moveMain() {
-  // The game tail-calls testUpdate without setting s0; its float argument is undefined here.
-  f32 delta;
-  testUpdate(delta);
 }
 
 void SystemManager::es_conv_param(ptlib::emitter::EmitterParam *param, const SendParam *src) {
   memcpy(param, src, sizeof(mm::Mat44));
   param->unknown6c = src->unknown60.x;
-  memcpy(&param->unknown50.r, &src->unknown70, sizeof(u32));
-  memcpy(&param->unknown50.g, reinterpret_cast<const u8 *>(&src->unknown70) + sizeof(u32), sizeof(u32));
-  memcpy(&param->unknown50.b, &src->unknown78, sizeof(u32));
+  param->unknown50.r = src->unknown70;
+  param->unknown50.g = src->unknown74;
+  param->unknown50.b = src->unknown78;
   param->unknown40 = src->unknown40;
   memcpy(&param->unknown60, &src->unknown50, sizeof(mm::Pnt<f32>));
   param->unknown70 = src->unknowna2;
@@ -299,8 +292,8 @@ void SystemManager::es_conv_param(ptlib::emitter::EmitterParam *param, const Sen
   param->speed = src->unknown80;
   param->unknown7c = src->unknown84;
   param->unknown74 = src->unknowna0;
-  memcpy(&param->unknown76, &src->unknowna6, 1);
-  memcpy(&param->unknown77, reinterpret_cast<const u8 *>(&src->unknowna6) + 1, 1);
+  param->unknown76 = src->unknowna6;
+  param->unknown77 = src->unknowna7;
   param->unknown80 = src->unknown88;
   param->unknown84 = src->unknown8c;
   param->unknown88 = src->unknown90;

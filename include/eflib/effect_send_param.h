@@ -20,6 +20,7 @@ struct alignas(16) SendParam {
     unknown60.x = 1.0f;
     unknowna3 = 1;
     unknown70 = 0;
+    unknown74 = 0;
     unknown78 = 0;
     unknowna2 = 0;
     unknowna4 = 0;
@@ -28,6 +29,7 @@ struct alignas(16) SendParam {
     unknown84 = 0.0f;
     unknowna0 = 0xffff;
     unknowna6 = 0;
+    unknowna7 = 0;
     unknown90 = -1.0f;
     unknown94 = -1.0f;
     unknown88 = -1.0f;
@@ -42,8 +44,9 @@ struct alignas(16) SendParam {
   u64 unknown50;       // Role and original member name unknown.
   u8 _58[0x60 - 0x58];
   mm::Vec3 unknown60; // Inferred role: scale; original member name unknown.
-  u64 unknown70;      // Role and original member name unknown.
-  u32 unknown78;      // Role and original member name unknown.
+  f32 unknown70;      // Role and original member name unknown.
+  f32 unknown74;      // Role and original member name unknown.
+  f32 unknown78;      // Role and original member name unknown.
   u8 _7c[0x80 - 0x7c];
   f32 unknown80; // Role and original member name unknown.
   f32 unknown84; // Inferred role: scale or speed; original member name unknown.
@@ -58,7 +61,8 @@ struct alignas(16) SendParam {
   u8 unknowna3;  // Role and original member name unknown.
   u8 unknowna4;  // Role and original member name unknown.
   u8 unknowna5;  // Role and original member name unknown.
-  u16 unknowna6; // Role and original member name unknown.
+  u8 unknowna6;  // Role and original member name unknown.
+  u8 unknowna7;  // Role and original member name unknown.
   u8 unknowna8;  // Role and original member name unknown.
 };
 
