@@ -684,6 +684,24 @@ void GfComEffectCaster::getWpnMatOld2(mm::Mat44 &matrix) { matrix = unknown11410
 
 } // namespace gf
 
+namespace fw {
+
+// The game emits the out-of-line copy of ReferenceFrame::syncWorldMatrix in this unit: 0x7100508cc8, between
+// calcFollowAnnotetionTag (0x7100508b90) and convertSwimEffectState (0x7100508dac), called at 0x7100507f6c in
+// GfComEffectCaster::calcMtxAndScale, 0x7100509e10 in GfComEffectCaster::applyEvent and 0x710050a7b0 in
+// gf::EffectCaster::update. It never inlines it here, while
+// DynamicsUpdater::drawDebug (0x71001681fc) inlines the body; reference_frame.h repeats the statements in
+// getSyncedWorldMatrix for that caller.
+void ReferenceFrame::syncWorldMatrix() {
+  if ((unknowna0 & FLAG_UNKNOWN_2) == 0) {
+    syncWorldTransform();
+    unknown40.unknown001(unknown60);
+    unknowna0 |= FLAG_UNKNOWN_2;
+  }
+}
+
+} // namespace fw
+
 template gf::GfComEffectCaster::Param *mm::mtl::FixedVector<gf::GfComEffectCaster::Param, 256>::erase(gf::GfComEffectCaster::Param *);
 template gf::GfComEffectCaster::EventEfHandleTbl *mm::mtl::FixedVector<gf::GfComEffectCaster::EventEfHandleTbl, 256>::erase(gf::GfComEffectCaster::EventEfHandleTbl *);
 template void mm::mtl::Delegate<void(gf::GfComAsm *, const gf::CallBackCache &)>::memberFuncInvoker<gf::GfComEffectCaster>(const mm::mtl::Delegate<void(gf::GfComAsm *, const gf::CallBackCache &)> *,

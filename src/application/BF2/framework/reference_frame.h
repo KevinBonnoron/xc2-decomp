@@ -46,17 +46,19 @@ public:
   }
 
   void syncWorldTransform();
-  void syncWorldMatrix() {
+  void syncWorldMatrix();
+  static void unlinkParent(ReferenceFrame &frame);
+  static void unlinkChild(ReferenceFrame &frame);
+  const mm::Mat44 &getSyncedWorldMatrix() {
+    // The body of syncWorldMatrix written out (ruling 8): the game inlines the body in DynamicsUpdater::drawDebug
+    // (0x71001681fc), while it calls the out-of-line copy (0x7100508cc8) elsewhere. Calling
+    // syncWorldMatrix() here gives drawDebug 39 instructions against the game's 94, because clang then emits this
+    // function and calls it instead of inlining it.
     if ((unknowna0 & FLAG_UNKNOWN_2) == 0) {
       syncWorldTransform();
       unknown40.unknown001(unknown60);
       unknowna0 |= FLAG_UNKNOWN_2;
     }
-  }
-  static void unlinkParent(ReferenceFrame &frame);
-  static void unlinkChild(ReferenceFrame &frame);
-  const mm::Mat44 &getSyncedWorldMatrix() {
-    syncWorldMatrix();
     return unknown60;
   }
 
