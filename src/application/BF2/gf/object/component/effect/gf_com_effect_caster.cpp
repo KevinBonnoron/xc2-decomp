@@ -59,6 +59,15 @@ const gf::GfFileIdx FILE_IDX_UNKNOWN_35 = static_cast<gf::GfFileIdx>(35);
 
 namespace gf {
 
+// Inferred helper: stores the weapon effect resource data and size in the caster. The same block is
+// written in both branches of setupEfTail (0x71005064f0 and 0x71005065b8); original name unknown.
+static void unknown004(fw::EffectCasterBase *caster, GfAssetResource *resource) {
+  void *data = resource->getAssetData();
+  u32 size = resource->getAssetSize();
+  caster->unknown20 = static_cast<fw::EffectCasterSend::MtxAndName *>(data);
+  caster->unknown28 = size;
+}
+
 // Inferred helper: component-wise difference of two matrices; original name unknown.
 static mm::Mat44 unknown002(const mm::Mat44 &a, const mm::Mat44 &b) {
   mm::Mat44 result;
@@ -582,11 +591,7 @@ void GfComEffectCaster::setupEfTail(u32 effect) {
     if (resource == nullptr) {
       return;
     }
-    fw::EffectCasterBase *caster = m_effectCaster;
-    void *data = resource->getAssetData();
-    u32 size = resource->getAssetSize();
-    caster->unknown20 = static_cast<fw::EffectCasterSend::MtxAndName *>(data);
-    caster->unknown28 = size;
+    unknown004(m_effectCaster, resource);
     unknown114ac = effect;
     return;
   }
@@ -611,11 +616,7 @@ void GfComEffectCaster::setupEfTail(u32 effect) {
     digits[1] = found[2];
     digits[2] = 0;
     if (atoi(digits) == effect) {
-      fw::EffectCasterBase *caster = m_effectCaster;
-      void *data = resource->getAssetData();
-      u32 size = resource->getAssetSize();
-      caster->unknown20 = static_cast<fw::EffectCasterSend::MtxAndName *>(data);
-      caster->unknown28 = size;
+      unknown004(m_effectCaster, resource);
       unknown114ac = effect;
       return;
     }
