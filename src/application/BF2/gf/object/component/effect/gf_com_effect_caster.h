@@ -167,6 +167,8 @@ public:
   // them, procMessageAsmCallback's block drops the dead stores), the speed 1.0, the type and flag bytes zero and the byte
   // at 0x4e true. The name comes from the mangled symbol of effectStart.
   struct EffectSetUp {
+    // The two vectors are assigned in the body: an initialiser-list form changes the schedule and breaks
+    // callbackImpl and procMsgFxComboBuff (0x7100508e34-0x7100508e84).
     EffectSetUp()
         : m_obj(nullptr), unknown28(nullptr), unknown30(nullptr), unknown38(1.0f), unknown3c(-1.0f), unknown40(1.0f), unknown44(0), unknown46(0), unknown48(0), unknown49(0), unknown4a(0),
           unknown4b(0), unknown4c(0), unknown4d(0), unknown4e(true), unknown4f(0) {
@@ -293,7 +295,6 @@ public:
   void procMsgFxRimBloom(fw::MessageObject *object, MsgFxRimBloom &message);
   void procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootPrint &message);
   void procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message);
-  void procMsgFxCombo(fw::MessageObject *object, MsgFxCombo &message);
   void procMsgFxComboBuff(fw::MessageObject *object, MsgFxComboBuff &message);
   void procMsgFxForceCancel(fw::MessageObject *object, MsgFxForceCancel &message);
   void openDebugWindow(ml::WinProc *window);
@@ -408,7 +409,4 @@ static_assert(offsetof(GfComEffectCaster::EffectSetUp, unknown46) == 0x46, "");
 static_assert(offsetof(GfComEffectCaster::EffectSetUp, unknown48) == 0x48, "");
 static_assert(offsetof(GfComEffectCaster::EffectSetUp, unknown4e) == 0x4e, "");
 static_assert(offsetof(GfComEffectCaster::EffectSetUp, unknown4f) == 0x4f, "");
-static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown08) == 0x08, "");
-static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown10) == 0x10, "");
-
 } // namespace gf

@@ -22,11 +22,6 @@ namespace fw {
 class ModelObject;
 struct UpdateInfo;
 
-// The vtable of two destructor slots and a reference count at 0x08. EffectPoint does not derive from
-// mm::mtl::ReferenceObject: EffectCasterBase::~EffectCasterBase asserts "m_RefCount >= 0" at effect_point.h line 0x66
-// (102) when it releases its point, not reference_object.h's "m_RefCount > 0" at line 0x3c. The ctor zeroes the u32 at
-// 0x08 before the vtable store (1.0.0: 0x7100178128). The members from 0x60 are copied by the ctor from its EfpInitData
-// argument, whose caller GfComEffectCaster binds the delegates.
 // Layout evidence: GfComEffectCaster::setupEfp (0x7100506134) builds it at sp+8 and passes it to the
 // EffectPoint constructor at 0x7100506298. The type is in namespace fw: the mangled constructor symbol
 // _ZN2fw11EffectPointC2ERKNS_11EfpInitDataE names it there. Original member names unknown.
@@ -44,6 +39,11 @@ struct EfpInitData {
   mm::mtl::Delegate<void(const char *)> unknown48;                                  // Inferred role: bone frame releaser; original member name unknown.
 };
 
+// The vtable of two destructor slots and a reference count at 0x08. EffectPoint does not derive from
+// mm::mtl::ReferenceObject: EffectCasterBase::~EffectCasterBase asserts "m_RefCount >= 0" at effect_point.h line 0x66
+// (102) when it releases its point, not reference_object.h's "m_RefCount > 0" at line 0x3c. The ctor zeroes the u32 at
+// 0x08 before the vtable store (1.0.0: 0x7100178128). The members from 0x60 are copied by the ctor from its EfpInitData
+// argument, whose caller GfComEffectCaster binds the delegates.
 class EffectPoint {
 public:
   explicit EffectPoint(const EfpInitData &init);

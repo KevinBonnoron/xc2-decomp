@@ -46,8 +46,8 @@ class ScnObjModel;
 // Named as the game's global symbol ASM_CB_NAME_EFFECT.
 const char *ASM_CB_NAME_EFFECT = "asm_effect";
 
-// Inferred role: set when the party leader's caster is set up; original name unknown.
-static bool s_isPartyLeaderCaster;
+// Inferred role: set when the party leader's caster is set up; original variable name unknown.
+static bool unknown003;
 
 namespace {
 // Inferred roles: effect point files selected by setupEfp (0x7100506134); original names unknown.
@@ -120,14 +120,15 @@ void GfComEffectCaster::evtAnimCallback(GfComEvtAnim *, const CallBackCache &cac
 // The game evaluates getComponent<GfComModel>() and constructs a GfObjAcc here without reading either
 // result (0x7100508dd8-0x7100508e04); both calls have side effects, so the statements stay (ruling 5).
 // The enter and frame cases write the setup fields out again: a shared helper gives one copy of the
-// block and does not match the two separately scheduled blocks at 0x7100509044 and 0x7100508f34.
+// block, 237 instructions but not a match (first difference at +0xa0), and hoisting `data` above the
+// switch gives 233; the two separately scheduled blocks at 0x7100509044 and 0x7100508f34 are the shape.
 void GfComEffectCaster::callbackImpl(const CallBackCache &cache) {
   static_cast<GfObj *>(unknown08)->getComponent<GfComModel>();
   GfObjAcc acc(static_cast<GfObj *>(unknown08));
   f32 scale = unknown114a8;
   switch (cache.unknown00) {
   case anm::AsmListener::CALLBACK_ENTER: {
-    fw::EffectAnnotationData *data = const_cast<fw::EffectAnnotationData *>(static_cast<const fw::EffectAnnotationData *>(cache.unknown08->unknown10_ptr));
+    fw::EffectAnnotationData *data = static_cast<fw::EffectAnnotationData *>(cache.unknown08->unknown10_ptr);
     EffectSetUp setup;
     setup.unknown28 = data->unknown54.c_str();
     effectEnd(data->unknownf0.unknown1c);
@@ -153,13 +154,13 @@ void GfComEffectCaster::callbackImpl(const CallBackCache &cache) {
     break;
   }
   case anm::AsmListener::CALLBACK_LEAVE: {
-    fw::EffectAnnotationData *data = const_cast<fw::EffectAnnotationData *>(static_cast<const fw::EffectAnnotationData *>(cache.unknown08->unknown10_ptr));
+    fw::EffectAnnotationData *data = static_cast<fw::EffectAnnotationData *>(cache.unknown08->unknown10_ptr);
     effectEnd(data->unknownf0.unknown1c);
     data->unknownf0.unknown1c = 0;
     break;
   }
   case anm::AsmListener::CALLBACK_FRAME: {
-    fw::EffectAnnotationData *data = const_cast<fw::EffectAnnotationData *>(static_cast<const fw::EffectAnnotationData *>(cache.unknown08->unknown10_ptr));
+    fw::EffectAnnotationData *data = static_cast<fw::EffectAnnotationData *>(cache.unknown08->unknown10_ptr);
     if (data->unknownf0.unknown1c != 0 && data->unknownf0.unknown14 != 1) {
       effectEnd(data->unknownf0.unknown1c);
       data->unknownf0.unknown1c = 0;
@@ -249,12 +250,13 @@ void GfComEffectCaster::procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootP
 
 void GfComEffectCaster::procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message) { GfEffectGround::emitSplashdownEffect(this, message.unknown08); }
 
+// The game constructs a GfObjAcc here without reading it (0x7100504d58); the constructor has side
+// effects, so the statement stays (ruling 5).
 void GfComEffectCaster::procMsgFxComboBuff(fw::MessageObject *object, MsgFxComboBuff &message) {
   GfObjAcc acc(static_cast<GfObj *>(unknown08));
   EffectSetUp setup;
-  const char *name = message.unknown10;
+  setup.unknown28 = message.unknown10;
   setup.unknown44 = 1;
-  setup.unknown28 = name;
   setup.unknown38 = unknown114a8;
   effectStart(setup, nullptr);
 }
@@ -327,9 +329,8 @@ fw::EffectPack *GfComEffectCaster::getEffectPack(GF_ASSET_HANDLE *handle) {
 void GfComEffectCaster::setupEfp(const SetupInfo &info) {
   GfObjAcc acc(static_cast<GfObj *>(unknown08));
   GfObj *obj = static_cast<GfObj *>(unknown08);
-  u32 casterType = unknown1149c;
   GfAssetResource *resource;
-  switch (casterType) {
+  switch (unknown1149c) {
   case 2:
   case 6:
   case 7:
@@ -552,8 +553,8 @@ void GfComEffectCaster::setupCaster(const fw::EffectPoint *point) {
   }
   caster->unknown08 = frame.get();
   m_effectCaster->m_comEffectCaster = this;
-  if (!s_isPartyLeaderCaster && static_cast<GfObj *>(unknown08)->unknownf8 == GfGameManager::getPartyLeader()) {
-    s_isPartyLeaderCaster = true;
+  if (!unknown003 && static_cast<GfObj *>(unknown08)->unknownf8 == GfGameManager::getPartyLeader()) {
+    unknown003 = true;
     m_effectCaster->unknowna0 = true;
   }
   GfComModel *model = static_cast<GfObj *>(unknown08)->getComponent<GfComModel>();
