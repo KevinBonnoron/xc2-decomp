@@ -93,7 +93,7 @@ bool Utility::IsSatisfyConditionFld(int condition) { return gf::GfGameCond::isGa
 // Gets the property component of an object. Single user: btl::Utility::IsBattleStart (1.0.0: 0x710000c210), which
 // keeps the null test of the component (cbz x20 at 0x710000c248, joining at the flag load at 0x710000c270).
 // Forms tried without this helper: reading the component directly after getComponent<GfComPropertyPc>(), through a
-// named local, and through a helper taking gf::GfObj *; each drops the cbz (58 instructions against 59).
+// named local, and through a helper taking gf::GfObj *; each drops the cbz (59 instructions against the game's 60).
 // The cause is written at UpdatableObject::getComponent.
 static gf::GfComPropertyPc *getPropertyComponent(fw::UpdatableObject *obj) { return obj->getComponent<gf::GfComPropertyPc>(); }
 
@@ -107,19 +107,13 @@ bool Utility::IsBattleStart(gf::GF_OBJ_HANDLE *handle) {
     return false;
   }
   gf::GfComPropertyPc *property = getPropertyComponent(obj);
-  if (property->unknown110_7) {
-    return false;
-  }
-  if (gf::GfObjUtil::getObjType(property->unknown18.get()->handle) != event::OBJTYPE_UNKNOWN_5) {
+  if (property->unknown110_7 || gf::GfObjUtil::getObjType(property->unknown18.get()->handle) != event::OBJTYPE_UNKNOWN_5) {
     return false;
   }
   if (gf::GfGameManager::isDisableBattou()) {
     return false;
   }
-  if (UIManager::get()->unknown45_2) {
-    return true;
-  }
-  if (property->unknown60.unknown08.test(gf::pc::INPUT_ID_UNKNOWN_5)) {
+  if (UIManager::get()->unknown45_2 || property->unknown60.unknown08.test(gf::pc::INPUT_ID_UNKNOWN_5)) {
     return true;
   }
   BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
@@ -127,6 +121,8 @@ bool Utility::IsBattleStart(gf::GF_OBJ_HANDLE *handle) {
     return false;
   }
   const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  // `return parameter != nullptr && parameter->IsBuff(11);` gives 59 instructions (it tail-calls IsBuff); this form
+  // keeps the call result (bl IsBuff; tbz; orr w0, #1, 0x710000c2d8).
   if (parameter != nullptr && parameter->IsBuff(11)) {
     return true;
   }
