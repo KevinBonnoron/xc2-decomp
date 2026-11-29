@@ -50,10 +50,12 @@ public:
   static void unlinkParent(ReferenceFrame &frame);
   static void unlinkChild(ReferenceFrame &frame);
   const mm::Mat44 &getSyncedWorldMatrix() {
-    // The body of syncWorldMatrix written out (ruling 8): the game inlines the body in DynamicsUpdater::drawDebug
-    // (0x71001681fc), while it calls the out-of-line copy (0x7100508cc8) elsewhere. Calling
-    // syncWorldMatrix() here gives drawDebug 39 instructions against the game's 94, because clang then emits this
-    // function and calls it instead of inlining it.
+    // Ruling 8: the statements stay here and syncWorldMatrix is the out-of-line call to this function (0x7100508cc8,
+    // 57 instructions against this function's 58). Calling syncWorldMatrix() from here instead gives drawDebug 39
+    // against the game's 94 and breaks ColiObject::setupColiCharacter (494 against 493), ColiObject::postUpdate
+    // (26 against 25) and the game's own out-of-line getSyncedWorldMatrix (0x710015e008). The definition cannot move
+    // into this header either: inlined at every call site it emits no copy, 105 or 300 against the 325 that keeps one,
+    // while the out-of-line form costs 300 against the 275 inlining threshold.
     if ((unknowna0 & FLAG_UNKNOWN_2) == 0) {
       syncWorldTransform();
       unknown40.unknown001(unknown60);
