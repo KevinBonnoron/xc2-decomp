@@ -18,7 +18,8 @@ class GfComEffectCaster;
 // calls apply and applyEvent of the owner at 0x58 and copies the matrix at 0x60 into fw::EffectManager when the byte at 0xa0 is set, and GfComEffectCaster::getEfpMatrix (0x7100507848) multiplies a
 // point transform with the matrix. update and postUpdate are declared under unknown names (unknown001 and unknown002) but neither is
 // defined yet; the destructor (D0 0x710050ae80) is not declared. The four words at 0x44 belong to this class: the matched base constructor
-// never writes them, only this constructor does (0x710050a7xx, ascending stores).
+// never writes them; the constructor is inlined in setupCaster, which stores them with two stur xzr at
+// 0x7100506384 (+0x4c) and 0x7100506388 (+0x44). The source order is ascending, the instructions are not.
 class EffectCaster : public fw::EffectCasterBase {
 public:
   void unknown001(const fw::UpdateInfo &info) override;
