@@ -43,4 +43,14 @@ void AdditiveInfo::easeIn(AsmBlender *blender, AsmListener *listener, mm::mtl::I
   unknown14 = 0.0f;
 }
 
+void AdditiveInfo::updateFrame(f32 deltaTime, AsmListener *listener) {
+  // A step ease (type 0) keeps the state's own frame during the fade. The game materialises the condition
+  // (cmp/cset/tbnz at 0x7100963938); the short-circuit forms measured branch instead and stop at +0x4 with 10
+  // or 11 instructions, so the bool stays.
+  bool keepFrame = unknown18 != 0 && unknown10 == INTERPOLATE_TYPE_UNKNOWN_0;
+  if (unknown00.get() != nullptr && !keepFrame) {
+    unknown00->update(deltaTime, listener);
+  }
+}
+
 } // namespace anm
