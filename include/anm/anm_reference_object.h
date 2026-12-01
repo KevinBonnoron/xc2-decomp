@@ -11,7 +11,12 @@ struct SerialiseArg;
 
 class ReferenceObject {
 public:
+  // The game's assertions in this header sit at fixed lines (0x710096e06c and 0x71009638d8); the directives keep
+  // those lines stable whatever the header's layout above them becomes. A line inserted between a directive and its
+  // assert would still un-pin it.
+#line 34
   explicit ReferenceObject(mm::mtl::IAllocator *pAllocator) : unknown08(0), unknown0a(0xffff), m_pAllocator(pAllocator) { MM_ASSERT(pAllocator); }
+#line 15 // Restore the physical numbering for the lines that follow.
   explicit ReferenceObject(const SerialiseArg &arg) {}
   virtual ~ReferenceObject() {}
 
@@ -26,7 +31,9 @@ public:
   void release() const {
     if (unknown0a) {
       if (--unknown08 <= 0) {
+#line 82
         MM_ASSERT(m_pAllocator);
+#line 30 // Restore the physical numbering for the lines that follow.
         this->~ReferenceObject();
         m_pAllocator->deallocate(const_cast<ReferenceObject *>(this));
       }
