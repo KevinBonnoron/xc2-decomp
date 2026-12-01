@@ -7,7 +7,7 @@
 
 namespace anm {
 
-struct SerialiseArg;
+struct SerialiseArg {}; // Inferred: deserialising constructors take it and read nothing; the real members are unknown.
 
 class ReferenceObject {
 public:
