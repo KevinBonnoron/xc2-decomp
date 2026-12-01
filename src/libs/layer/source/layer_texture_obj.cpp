@@ -81,12 +81,11 @@ void LayerTextureObj::setupResource() {
     const u32 *info = reinterpret_cast<const u32 *>(unknown20 + *reinterpret_cast<const u32 *>(unknown20));
     grlib::CGLibTexture::createTextureImagePtrs(m_texture[0], unknown20 + info[1], info[2], false, nullptr, true);
     for (s32 i = 1; i < unknown2c; i++) {
-      // The base pointer is reloaded every iteration; inlining it into the call below changes the
-      // argument order the compiler picks and the function stops matching (first difference at +0x6c).
+      // Ruling 2: the local only reads a member and places the game's load. The game loads unknown20 into x8
+      // and m_texture into x9 (0x710090e844, 0x710090e848); written inline the two registers swap and the
+      // add x0 moves, so the three call sites stop matching at +0x6c.
       const u8 *data = unknown20;
-      grlib::CGLibTextureBuffer *texture = &m_texture[i];
-      const u32 *entry = info + 1 + i * 3;
-      grlib::CGLibTexture::createTextureImagePtrs(*texture, data + entry[0], entry[1], false, nullptr, true);
+      grlib::CGLibTexture::createTextureImagePtrs(m_texture[i], data + info[1 + i * 3], info[2 + i * 3], false, nullptr, true);
     }
   }
 
