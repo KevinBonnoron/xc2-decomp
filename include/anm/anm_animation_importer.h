@@ -13,7 +13,7 @@ public:
   struct unknown001 {
     u32 unknown00;      // Inferred role: version; original member name unknown.
     char unknown04[4];  // Inferred role: magic "ANIM"; original member name unknown.
-    Binding *m_binding; // Inferred role: p binding; original member name unknown.
+    Binding *m_binding; // Inferred role: p binding; named after the game type (decision 58).
   };
 
   static Binding *import(void *data);

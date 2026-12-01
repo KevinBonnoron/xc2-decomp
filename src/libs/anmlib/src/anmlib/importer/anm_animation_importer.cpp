@@ -25,6 +25,9 @@ Binding *AnimationImporter::import(void *data) {
     return nullptr;
   }
   SerialiseArg arg;
+  // The game constructs the object in place in the loaded blob (0x7100950f10, 0x7100950f24, 0x7100950f30), hence
+  // the cast away from the binding's const pointer. The switch reads the implementation tag, whose getImplType()
+  // values are 0 uncompress, 1 cubic and 2 empty.
   Animation *animation = const_cast<Animation *>(binary->m_binding->m_pAnimation);
   switch (animation->unknown20) {
   case 0:
@@ -39,9 +42,7 @@ Binding *AnimationImporter::import(void *data) {
   default:
     return nullptr;
   }
-  Binding *binding = binary->m_binding;
-  new (binding) Binding(arg);
-  return binding;
+  return new (binary->m_binding) Binding(arg);
 }
 
 bool AnimationImporter::restore(void *data) { return bin::BinaryResolver::restore(data); }
