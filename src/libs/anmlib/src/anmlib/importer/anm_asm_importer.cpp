@@ -17,7 +17,7 @@ ResStateArray *AsmImporter::import(void *data) {
   if (binary->unknown00 != 7) {
     return nullptr;
   }
-  return binary->unknown08;
+  return binary->m_resStateArray;
 }
 
 bool AsmImporter::restore(void *data) { return bin::BinaryResolver::restore(data); }
