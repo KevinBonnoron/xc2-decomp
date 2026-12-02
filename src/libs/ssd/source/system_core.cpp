@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "nn/os.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_array.h"
@@ -479,6 +481,22 @@ SoundCategory *SystemCore::GetCategory(int id) const {
     }
   }
   return unknown468.unknown10;
+}
+
+Result SystemCore::GetCategory(int id, SoundCategory *category) const {
+  // The game counts bytes down from count * sizeof(SoundCategory) and tests the counter with cbnz (0x710099464c), so
+  // the loop is written as a byte offset rather than an element index; the sibling overload above compiles upward.
+  if (unknown468.unknown08 != 0) {
+    SoundCategory *it = unknown468.unknown10;
+    for (size_t offset = 0; offset != unknown468.unknown08 * sizeof(SoundCategory); offset += sizeof(SoundCategory)) {
+      if (it->unknown08.unknown00 == id) {
+        category->unknown08 = it->unknown08;
+        return set_result(static_cast<Result>(0));
+      }
+      it++;
+    }
+  }
+  return set_result(static_cast<Result>(-42));
 }
 
 void SystemCore::ChangeCategoryEvent(const SoundCategory &category) {
