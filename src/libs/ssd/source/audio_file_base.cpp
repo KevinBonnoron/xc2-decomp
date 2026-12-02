@@ -127,6 +127,16 @@ int AudioFileBase::ReadBySamples(s16 *buffer, int count) {
   return 0;
 }
 
+int AudioFileBase::ReadBySamples(s16 *buffer, int count, int offset) {
+  u64 size = static_cast<u64>(unknown40) * count;
+  // Ruling 2: the named position places the unknown20 load at +0x18, before the stream and vtable slot loads;
+  // inlined into the Seek call it moves after them and the function stops matching.
+  u64 position = static_cast<u64>(unknown40) * offset + unknown20;
+  m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_BEGIN, position, nullptr);
+  m_ioStreamBase->Read(size, buffer, nullptr);
+  return 0;
+}
+
 int AudioFileBase::WriteBySamples(const s16 *buffer, int count) {
   u64 size = static_cast<u64>(unknown40) * count;
   m_ioStreamBase->Write(size, buffer, nullptr);
