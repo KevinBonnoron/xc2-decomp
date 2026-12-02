@@ -58,6 +58,9 @@ inline void unknown005(f32 *uniform, emitter::ParticleObj *particle) {
   memcpy(&uniform[8], &particle->unknown60, sizeof(mm::Quat));
   memcpy(&uniform[12], &particle->unknowna0, sizeof(mm::Vec3NA));
 }
+// Inferred role: blend control type of an alpha mode, read by set_alpha_mode; original name unknown.
+const u8 unknown006[] = {0x00, 0x02, 0x01, 0x03, 0x02, 0x01, 0x06, 0x05, 0x07, 0x08, 0x06, 0x05, 0x07, 0x04, 0x00, 0x20, 0x40, 0x60, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80};
+static_assert(sizeof(unknown006) == 0x18, ""); // the game's run ends at 0x7100f8501c, where a u32 table starts.
 } // namespace
 
 void RenderGrObj::fxcore_setup_target_update(int index) {
@@ -100,6 +103,22 @@ u32 RenderGrObj::changeShader(u32 type, bool isSimple) {
     }
   }
   return type;
+}
+
+void RenderGrObj::set_alpha_mode(int alphaMode, bool isDepthTest) {
+  if (isDepthTest) {
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
+  } else {
+    grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_ALWAYS);
+  }
+  if ((alphaMode & 0x9f) != 0) {
+    int type = alphaMode & 0xff9f;
+    if (type < 0x80) {
+      // The guard is 0x80 while the table holds 24 entries, so the modes above entry 0x17 read past its end (the game's behaviour, reproduced).
+      type = unknown006[type];
+    }
+    myGX2SetBlendControl(type);
+  }
 }
 
 void RenderGrObj::myGX2SetBlendControl(int type) {

@@ -131,6 +131,7 @@ public:
   void fxcore_setup_target_update(int index);
   void draw_capture();
   u32 changeShader(u32 type, bool isSimple);
+  void set_alpha_mode(int alphaMode, bool isDepthTest);
   void myGX2SetBlendControl(int type);
   void *lockStream(emitter::EmitterObj *emitter);
   void unlockStream(emitter::EmitterObj *emitter, int count);
