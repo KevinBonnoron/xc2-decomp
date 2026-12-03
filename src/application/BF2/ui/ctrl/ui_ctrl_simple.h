@@ -10,6 +10,10 @@ template <int N> class UICtrlSimple {
 public:
   struct Range {
     Range() : from(0.0f), to(0.0f) {}
+    // Forms tried for UIObjectDispPlugin::setDisp (0x71006e6104): a by-value two-argument constructor gives 60
+    // instructions with the first difference at +0x0. The brace-initialised variant that matches needs this
+    // class to have no user-provided default constructor, so it is not a like-for-like alternative.
+    Range(const f32 &from, const f32 &to) : from(from), to(to) {}
 
     f32 from;
     f32 to;
