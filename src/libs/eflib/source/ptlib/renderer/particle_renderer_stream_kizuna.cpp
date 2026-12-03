@@ -1,5 +1,7 @@
 #include "ptlib/renderer/particle_renderer_stream_kizuna.h"
 
+#include <math.h>
+
 #include "grlib/cglib_sampler.h"
 #include "ptlib/renderer/particle_renderer_eff_state.h"
 
@@ -7,6 +9,26 @@ namespace ptlib {
 namespace renderer {
 
 StreamObjKizuna::~StreamObjKizuna() { unknown00.delayRelease(); }
+
+void StreamObjKizuna::initVertex() {
+  // 0x2300 bytes at a 0x1c stride is 320 vertices of 7 floats; only the first three are written here.
+  unknown00.createVertexBuff(0x2300, 0x1c);
+  void *buffer;
+  u32 size;
+  unknown00.lock(&buffer, &size);
+  f32 *vertex = static_cast<f32 *>(buffer);
+  int index = 0;
+  for (int row = 0; row < 20; row++) {
+    for (int col = 0; col < 16; col++) {
+      f32 angle = static_cast<f32>(col) * 6.2831855f * 0.0625f;
+      vertex[index] = sinf(angle) * 0.05f;
+      vertex[index + 1] = cosf(angle) * 0.05f;
+      vertex[index + 2] = static_cast<f32>(row);
+      index += 7;
+    }
+  }
+  unknown00.unlock();
+}
 
 void StreamObjKizuna::release() { unknown00.delayRelease(); }
 
