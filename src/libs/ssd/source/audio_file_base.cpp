@@ -61,6 +61,29 @@ Result AudioFileBase::OpenFileBase(AudioFileBase **file, const TextRef &name) {
   return result;
 }
 
+Result AudioFileBase::NewFileBase(AudioFileBase **file, const TextRef &name, MediaFileType fileType) {
+  if (file == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  AudioFileBase *base = CreateFileBase(fileType, nullptr);
+  if (base == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  FileStream *stream = new FileStream();
+  long result = stream->Open(name, IoStreamBase::OPEN_MODE_UNKNOWN_4);
+  if (result < 0) {
+    return static_cast<Result>(result);
+  }
+  result = base->Open(stream);
+  if (result < 0) {
+    return static_cast<Result>(result);
+  }
+  base->unknown1b = true;
+  base->unknown1a = true;
+  *file = base;
+  return static_cast<Result>(0);
+}
+
 Result AudioFileBase::CloseFileBase(AudioFileBase **file) {
   if (file != nullptr && *file != nullptr) {
     AudioFileBase *base = *file;

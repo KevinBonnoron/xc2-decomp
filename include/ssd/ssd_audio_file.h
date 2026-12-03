@@ -86,6 +86,8 @@ public:
   static Result OpenFileBase(AudioFileBase **file, const TextRef &name);
   static Result OpenFileBase(AudioFileBase **file, IoStreamBase *stream);
   static Result CloseFileBase(AudioFileBase **file);
+  static AudioFileBase *CreateFileBase(MediaFileType fileType, u8 *data);
+  static Result NewFileBase(AudioFileBase **file, const TextRef &name, MediaFileType fileType);
 
   IoStreamBase *m_ioStreamBase; // Inferred role: stream; original member name unknown.
   void *unknown10;              // Inferred role: read buffer; original member name unknown.
