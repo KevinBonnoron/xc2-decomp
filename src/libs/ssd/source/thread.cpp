@@ -9,12 +9,21 @@ enum Result : long;
 
 Thread::Param::Param() : unknown00(nullptr), unknown08(0), unknown0c(-1), unknown10(nn::os::GetThreadAvailableCoreMask()), unknown18(nullptr), unknown20(0), unknown28(0.0f) {}
 
+Thread::Thread() {
+  unknown00 = false;
+  unknown01 = false;
+  unknown02 = false;
+  unknown03 = false;
+  unknown08 = nullptr;
+  unknown10 = 0;
+}
+
 Thread::~Thread() {}
 
 void Thread::ThreadEntryProc(void *argument) {
   Thread *thread = static_cast<Thread *>(argument);
   thread->unknown01 = true;
-  thread->unknown210(thread->unknown208, thread->unknown218);
+  thread->unknown208.unknown08(thread->unknown208.unknown00, thread->unknown208.unknown10);
   thread->unknown01 = false;
 }
 
