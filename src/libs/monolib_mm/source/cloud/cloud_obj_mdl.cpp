@@ -1,0 +1,103 @@
+#include "cloud/cloud_obj_mdl.h"
+
+#include <math.h>
+
+#include "cloud/cloud_calc_params.h"
+#include "cloud/cloud_man.h"
+#include "cloud/cloud_mdl_parts.h"
+#include "cloud/cloud_obj_man.h"
+#include "cloud/cloud_obj_reduction.h"
+#include "cloud/cloud_shader_man.h"
+#include "grlib/cglib_dec_shader.h"
+#include "grlib/cglib_polygon.h"
+#include "grlib/cglib_shader.h"
+
+namespace cloud {
+
+CloudObjMdl::CloudObjMdl() {
+  unknown30.createUniform(UNKNOWN001_UNKNOWN_11, 0);
+  unknown68.createUniform(UNKNOWN001_UNKNOWN_12, 0);
+  unknownA0 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknownB0 = 1.0f;
+  unknownB4 = 2.0f;
+}
+
+CloudObjMdl::~CloudObjMdl() { m_cloudMdlListMan.releaseAll(); }
+
+void CloudObjMdl::update() {
+  updateParams();
+  updateUniform();
+}
+
+void CloudObjMdl::updateParams() {
+  CloudMan *man = CloudMan::get();
+  CloudCalcParams *params = man->unknown50->unknown38;
+  f32 speed = man->unknown60 * man->_64;
+  f32 x = speed * (params->unknown378 * params->unknown190);
+  f32 y = speed * (params->unknown190 * params->unknown37c);
+  unknownA0 = mm::Vec3(1.0f, 1.0f, 1.0f);
+  unknownA0 *= 1.0f / sqrtf(3.0f);
+  unknownA0.x *= x;
+  unknownA0.y *= y;
+  unknownA0.z *= x;
+  unknownA0 *= 0.1f;
+  m_cloudMdlListMan.update();
+  m_cloudMdlListMan.calcZSort();
+}
+
+void CloudObjMdl::renderMdl() {
+  if (m_cloudMdlListMan.unknown00 == nullptr) {
+    return;
+  }
+  if (CloudMan::get()->unknown50->unknown63) {
+    return;
+  }
+  renderBaseMdlPoli();
+  renderLastPoli();
+}
+
+void CloudObjMdl::renderRedOffPoli() {}
+
+void CloudObjMdl::alphaRender() {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  if (!objMan->unknown61) {
+    return;
+  }
+  if (objMan->unknown62) {
+    return;
+  }
+  if (m_cloudMdlListMan.unknown00 == nullptr) {
+    return;
+  }
+  objMan->unknown40->mdlBufferClear();
+  renderBaseMdlPoli();
+}
+
+void CloudObjMdl::alphaRenderSec() {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  if (!objMan->unknown61) {
+    return;
+  }
+  if (objMan->unknown62) {
+    return;
+  }
+  if (m_cloudMdlListMan.unknown00 == nullptr) {
+    return;
+  }
+  renderLastPoli();
+}
+
+void CloudObjMdl::counterRender() {
+  grlib::CGLibPolygon::setCullingBack();
+  grlib::CGLibDecShader *shader = CloudMan::get()->unknown48->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 5, 1, 1);
+  u32 offset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
+  unknown68.setUniformBlock(offset);
+  for (CloudMdlParts *part = m_cloudMdlListMan.unknown00; part != nullptr; part = part->unknownc0) {
+    if (part->isDisp()) {
+      part->bindVertex();
+      part->render();
+    }
+  }
+}
+
+} // namespace cloud

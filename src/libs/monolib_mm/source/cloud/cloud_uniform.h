@@ -16,6 +16,8 @@ struct CloudWrkParticles;
 // original enumerator names are unknown.
 enum CloudUniformType {
   UNKNOWN001_UNKNOWN_10 = 10,
+  UNKNOWN001_UNKNOWN_11 = 11,
+  UNKNOWN001_UNKNOWN_12 = 12,
   UNKNOWN001_UNKNOWN_15 = 15,
   UNKNOWN001_UNKNOWN_16 = 16,
 };
@@ -34,6 +36,7 @@ public:
   void createFlowMdlUniform(f32 speed);
   void createFlowShadow();
   void createMdlColUniform();
+  void createMdlPosUniform();
   void createDefUniform(u32 a, u32 b, f32 c, f32 d);
   void createBlurUniform(bool horizontal);
   void createColorUniform(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, const mm::Vec3 &e, f32 f, f32 g, f32 h, u32 i, u32 j, f32 k);
