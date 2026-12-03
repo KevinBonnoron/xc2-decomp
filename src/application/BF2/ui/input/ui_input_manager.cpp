@@ -106,6 +106,17 @@ bool UIInputManager::migrateInput(u32 input, u32 handle) {
   return true;
 }
 
+void UIInputManager::setupInputSelection(u32 input, int index, u32 size) {
+  for (mm::mtl::IntrusiveList<InputLayerInfo>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+    if (it->unknown18 == input) {
+      it->unknown10->setupSelection(index, size);
+      // Ruling 6: the game never sets x0 for this tail call either (0x71006d86ac), so only x1 is prepared.
+      sendEvent(*it);
+      return;
+    }
+  }
+}
+
 void UIInputManager::resetInputSelection(u32 input) {
   for (mm::mtl::IntrusiveList<InputLayerInfo>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
     if (it->unknown18 == input) {
