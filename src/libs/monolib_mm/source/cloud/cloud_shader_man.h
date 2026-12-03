@@ -13,8 +13,15 @@ class CGLibTextureBuffer;
 
 namespace cloud {
 
-enum CloudShaderType { CLOUD_SHADER_TYPE_UNKNOWN_13 = 13 };
-enum CloudSamplerType {};
+enum CloudShaderType {
+  CLOUD_SHADER_TYPE_UNKNOWN_8 = 8,
+  CLOUD_SHADER_TYPE_UNKNOWN_10 = 10,
+  CLOUD_SHADER_TYPE_UNKNOWN_13 = 13,
+};
+enum CloudSamplerType {
+  CLOUD_SAMPLER_TYPE_UNKNOWN_0 = 0,
+  CLOUD_SAMPLER_TYPE_UNKNOWN_2 = 2,
+};
 
 class CloudShaderMan {
 public:

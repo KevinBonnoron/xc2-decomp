@@ -34,4 +34,5 @@ void CloudObjMan::alphaRender(const ml::IDrDrawWorkInfo *workInfo) {
 
 #include "cloud_obj_mdl.cpp"
 #include "cloud_obj_reduction.cpp"
+#include "cloud_obj_sky.cpp"
 #include "cloud_uniform.cpp"

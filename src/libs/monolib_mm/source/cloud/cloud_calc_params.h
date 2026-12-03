@@ -112,7 +112,8 @@ public:
   f32 unknown34c;    // Inferred role: sky parameter; original member name unknown.
   f32 unknown350;    // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
   f32 unknown354;    // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
-  u8 _358[0x360 - 0x358];
+  s32 unknown358;    // Inferred role: detail render target size, copied to CloudObjSky::unknown4b8; original member name unknown.
+  u8 _35c[0x360 - 0x35c];
   f32 unknown360; // Inferred role: model color; original member name unknown.
   f32 unknown364; // Inferred role: model color; original member name unknown.
   f32 unknown368; // Inferred role: model color; original member name unknown.
@@ -183,6 +184,7 @@ static_assert(offsetof(CloudCalcParams, unknown324) == 0x324, "");
 static_assert(offsetof(CloudCalcParams, unknown328) == 0x328, "");
 static_assert(offsetof(CloudCalcParams, unknown338) == 0x338, "");
 static_assert(offsetof(CloudCalcParams, unknown33c) == 0x33c, "");
+static_assert(offsetof(CloudCalcParams, unknown358) == 0x358, "");
 static_assert(offsetof(CloudCalcParams, unknown350) == 0x350, "");
 static_assert(offsetof(CloudCalcParams, unknown354) == 0x354, "");
 static_assert(offsetof(CloudCalcParams, unknown378) == 0x378, "");

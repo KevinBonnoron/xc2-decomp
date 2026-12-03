@@ -15,9 +15,12 @@ struct CloudWrkParticles;
 // Block types of the cloud shaders; only the indices used by the matched functions are known, the
 // original enumerator names are unknown.
 enum CloudUniformType {
+  UNKNOWN001_UNKNOWN_8 = 8,
+  UNKNOWN001_UNKNOWN_9 = 9,
   UNKNOWN001_UNKNOWN_10 = 10,
   UNKNOWN001_UNKNOWN_11 = 11,
   UNKNOWN001_UNKNOWN_12 = 12,
+  UNKNOWN001_UNKNOWN_14 = 14,
   UNKNOWN001_UNKNOWN_15 = 15,
   UNKNOWN001_UNKNOWN_16 = 16,
 };
@@ -44,6 +47,7 @@ public:
   void createDetailUniform(const mm::Vec3 &detail);
   void createGlbFogUniform();
   void createSkyVertexUniform();
+  void createSkyUniform(const mm::Vec3 &pos);
   void createParticlesUniform(const CloudWrkParticles *particles, u32 count);
   void createMdlPolyUniform(const CloudMdlParts *parts, const mm::Vec3 &a, const mm::Vec3 &b, const CMLObjData *data);
   void createPartCalcUniform(u32 width, u32 height);
