@@ -202,6 +202,45 @@ bool IDColiGrandTree::isAaBbToAaBb(const float *max, const float *min) {
   return input->unknown00.y < min[1];
 }
 
+bool IDColiGrandTree::treeHitEnd(u32 index) {
+  const unknown263 *bounds = &m_wrkIDCmfWork->unknown60[index];
+  if ((this->*unknownb0)(&bounds->unknown00.x, &bounds->unknown10.x)) {
+    return false;
+  }
+  const unknown262 *nodes = m_wrkIDCmfWork->unknown68;
+  const u16 *ids = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + nodes[index].unknown00);
+  u8 count = nodes[index].unknown05;
+  if (count != 0) {
+    u32 start = *(m_wrkIDCmfWork->unknown48 + nodes[index].unknown08) + *ids++;
+    // s32 i: the u8 bound promotes to int, which keeps the game's signed compare (cmp/b.lt); a u32 counter
+    // folds the start index into the counter as treeHitDef does.
+    for (s32 i = 0; i < count; i++, start++) {
+      if ((this->*unknown20)(start)) {
+        return true;
+      }
+    }
+  }
+  count = nodes[index].unknown06;
+  if (count != 0) {
+    u32 start = *(m_wrkIDCmfWork->unknown50 + nodes[index].unknown09) + *ids++;
+    for (s32 i = 0; i < count; i++, start++) {
+      if ((this->*unknowna0)(start)) {
+        return true;
+      }
+    }
+  }
+  count = nodes[index].unknown04;
+  if (count != 0) {
+    u32 start = *(m_wrkIDCmfWork->unknown58 + nodes[index].unknown07) + *ids;
+    for (s32 i = 0; i < count; i++, start++) {
+      if ((this->*unknown90)(start)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 // Each run adds the id from the cell record to a table entry; the table is read first and `start` is the loop's own induction variable, so
 // the preheader keeps the game's `ids + table` order (a `start + i` argument is rebuilt by LSR as `table + ids`).
 bool IDColiGrandTree::treeHitDef(u32 index) {
