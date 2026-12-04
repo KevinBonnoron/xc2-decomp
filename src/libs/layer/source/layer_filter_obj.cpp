@@ -45,6 +45,31 @@ void LayerFilterObj::calcFilterUvParam(f32 *param, const LayerRenderView *view) 
   }
 }
 
+// 0x7100915960. The six products are named: with and without the locals the IR and every machine pass up to the A57 FP anti-dependency breaker are
+// identical (`-mllvm -print-after-all`, debug values, locations and vreg numbers normalised, from SROA on); under -g the DBG_VALUE between each fmul
+// and its store makes the breaker keep the game's s0 chain (without them param[1] is `fmul s3`), decisions 44 and 57. Of the 64 subsets of the six
+// locals two match: all six and the five without the first (x); x is named like the others, the game cannot tell the two apart. The two zero stores
+// come last, as in calcMatInvert (earlier they move above the param[5] product).
+void LayerFilterObj::calcMatDef(f32 *param, const LayerResMatrix &matrix) {
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  f32 scale = shader->unknown558;
+  f32 x = scale * matrix.unknown08;
+  param[0] = x;
+  f32 y = scale * matrix.unknown14;
+  param[1] = y;
+  f32 z = scale * matrix.unknown00;
+  param[3] = z;
+  f32 inverse = 1.0f / shader->m_screenRatioHeight;
+  f32 sx = scale * (matrix.unknown10 * inverse);
+  param[4] = sx;
+  f32 sy = scale * (inverse * matrix.unknown0c);
+  param[5] = sy;
+  f32 sz = scale * (inverse * matrix.unknown04);
+  param[7] = sz;
+  param[2] = 0.0f;
+  param[6] = 0.0f;
+}
+
 void LayerFilterObj::calcMatInvert(f32 *param, const LayerResMatrix &matrix) {
   mm::Vec3 pos;
   mm::Vec3 scl;

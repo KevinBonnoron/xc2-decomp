@@ -26,6 +26,7 @@ public:
   void calcFilterUvParam(f32 *param, const LayerRenderView *view);
   void calcMatInvert(f32 *param, const LayerResMatrix &matrix);
   void calcMatRotParam(f32 *param, const LayerResMatrix &matrix);
+  void calcMatDef(f32 *param, const LayerResMatrix &matrix);
   f32 gaussianDistribution(f32 x, f32 y, f32 rho) const;
 
   u32 unknown08; // Inferred role: release call bits per buffer; original member name unknown.

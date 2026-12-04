@@ -283,6 +283,51 @@ void LayerObjUtil::calcLayerMatrix(LayerResMatrix &result, const LayerResMatrix 
   result.unknown04 = base.unknown00 * parent.unknown10 + base.unknown04 * parent.unknown0c + parent.unknown04;
 }
 
+// 0x71008fcb88. flag set: the matrix as it is with the y axis negated; else scaled to the screen, the translation moved to -1 and +1.
+// The four products that are stored without an addition are named: IR and every machine pass up to the A57 FP anti-dependency breaker are identical
+// with and without the locals (`-mllvm -print-after-all`, debug values, locations and vreg numbers normalised, from SROA on; the two overloads that
+// inline this one differ from the breaker on as well); under -g the DBG_VALUE between the fmul and its store makes the breaker keep the game's s1
+// (without them uniform[1] and [4] are `fmul s2`, and [3] `fmul s1; fadd s1` instead of `fmul s4; fadd s1, s4`), decisions 44 and 57. Of the 64 subsets
+// of the six products eight match, all holding the products of uniform[1], [4] and [5]; the product of uniform[0] is named like the one of uniform[1],
+// the game cannot tell it from the form without it.
+void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix &matrix, f32 depth, bool flag) {
+  if (flag) {
+    uniform[0] = matrix.unknown08;
+    uniform[1] = -matrix.unknown14;
+    uniform[3] = matrix.unknown00;
+    uniform[4] = matrix.unknown10;
+    uniform[5] = -matrix.unknown0c;
+    uniform[7] = matrix.unknown04;
+  } else {
+    LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+    f32 x = matrix.unknown08 * shader->unknown564;
+    uniform[0] = x;
+    f32 y = matrix.unknown14 * shader->unknown564;
+    uniform[1] = y;
+    uniform[3] = matrix.unknown00 * shader->unknown564 + -1.0f;
+    f32 sx = matrix.unknown10 * shader->unknown568;
+    uniform[4] = sx;
+    f32 sy = matrix.unknown0c * shader->unknown568;
+    uniform[5] = sy;
+    uniform[7] = matrix.unknown04 * shader->unknown568 + 1.0f;
+  }
+  uniform[6] = 0.0f;
+  uniform[2] = depth;
+}
+
+// 0x71009039d0: the combined matrix stays on the stack.
+void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix *matrix, const LayerResMatrix &parent, f32 depth, bool flag) {
+  LayerResMatrix result;
+  calcLayerMatrix(result, *matrix, parent);
+  updatePosMatrixUniformBlock(uniform, result, depth, flag);
+}
+
+// 0x7100903ac8: the combined matrix is written to the caller's.
+void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, LayerResMatrix &result, const LayerResMatrix *matrix, const LayerResMatrix &parent, f32 depth, bool flag) {
+  calcLayerMatrix(result, *matrix, parent);
+  updatePosMatrixUniformBlock(uniform, result, depth, flag);
+}
+
 void LayerObjUtil::calcLayerScaleMatrix(LayerResMatrix &result, const LayerBasePos &base, f32 x, f32 y) {
   result.unknown08 = base.unknown0c;
   result.unknown10 = 0.0f;

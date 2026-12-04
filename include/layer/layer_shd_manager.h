@@ -224,7 +224,9 @@ public:
   f32 unknown558;            // Inferred role: screen scale; original member name unknown.
   f32 unknown55c;            // Inferred role: screen scale width; original member name unknown.
   f32 unknown560;            // Inferred role: screen scale height; original member name unknown.
-  u8 _564[0x574 - 0x564];
+  f32 unknown564;            // Inferred role: x scale of the position uniform (layer x times it, minus 1); original member name unknown.
+  f32 unknown568;            // Inferred role: y scale of the position uniform (layer y times it, plus 1); original member name unknown.
+  u8 _56c[0x574 - 0x56c];
   f32 m_screenRatioHeight; // Inferred role: screen ratio height; named after the game accessor layer::LayerManager::getScreenRatioHeight.
   f32 m_gamma;             // Inferred role: gamma; named after the game accessor layer::LayerAccManager::getGamma.
 };

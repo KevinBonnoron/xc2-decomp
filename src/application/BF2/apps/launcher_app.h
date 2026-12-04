@@ -41,7 +41,7 @@ struct unknown002 {
 };
 
 // Declared from the vtable _ZTVN4apps11LauncherAppE (1.0.0: 0x7101171300) and the symbols of its functions; the functions of the unit (0x7100001c90 to
-// 0x71000022d4) are in launcher_app.cpp except OnFileEvent (0x71000020d8). The constructor calls ml::WinProc::WinProc, stores the address point of the second
+// 0x71000022d4) are in launcher_app.cpp. The constructor calls ml::WinProc::WinProc, stores the address point of the second
 // base (IErrorCB, vtable + 0xd0) at 0x1f0, registers it with ml::WorkCpu::registErrorCB and stores the defaults of the two copies of SceneBuildInfo (0x6a8) and
 // fw::FrameworkConfig (0x710). The members between them that no function reads are not declared. The size is the offset of the PtrSingleton<tl::TitleApp>
 // base of tl::TitleApp (0x760, thunk _ZThn1888_N2tl8TitleAppD1Ev).

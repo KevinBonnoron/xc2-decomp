@@ -79,6 +79,30 @@ bool LauncherApp::OnKeyDown(ml::EventView *view) { return false; }
 
 bool LauncherApp::OnCButtonSelect(ml::EventButton *event) { return false; }
 
+// 0x71000020d8. The menu items are walked as a `do` loop behind the `begin() != end()` test: the `for` and `while` forms (also with `it++`, an item
+// local, an index loop) give 41 instructions against the game's 44, with a post-indexed load and one `orr w0, wzr, #1` block shared by both returns.
+bool LauncherApp::OnFileEvent(ml::EventFileTh *event) {
+  if (event == nullptr) {
+    return false;
+  }
+  fw::Applet *applet = getApplet();
+  if (applet != nullptr && applet->OnFileEvent(event)) {
+    return true;
+  }
+  if (!unknown1f8.empty()) {
+    unknown001 **it = unknown1f8.begin();
+    if (it != unknown1f8.end()) {
+      do {
+        if ((*it)->OnFileEvent(event)) {
+          return true;
+        }
+        ++it;
+      } while (it != unknown1f8.end());
+    }
+  }
+  return false;
+}
+
 fw::Applet *LauncherApp::getApplet() {
   fw::Framework *framework = fw::Framework::get();
   if (framework != nullptr) {
