@@ -17,6 +17,7 @@
 #include "anm/anm_res_state_data.h"
 #include "anm/anm_string_ptr.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/allocator.h"
 
 namespace anm {
@@ -315,6 +316,36 @@ bool StateMachine::setAdditiveStateSpeed(const char *state, f32 speed) {
   AsmState *pState = it->second.unknown00.get();
   if (pState != nullptr) {
     pState->setSpeed(speed);
+  }
+  return true;
+}
+
+bool StateMachine::setAdditiveStateWeight(const char *state, f32 weight) {
+  mm::mtl::Map<StringPtr, AdditiveInfo>::iterator it = unknown10.find(state);
+  if (it == unknown10.end()) {
+    return false;
+  }
+  it->second.unknown20 = weight;
+  AsmState *pState = it->second.unknown00.get();
+  if (pState != nullptr) {
+    // The game reads unknown1c before the phase test (0x71009679fc) and splits the two products of the final
+    // assignment into two registers (0x7100967a88); this local is what places both.
+    f32 targetWeight = it->second.unknown1c;
+    f32 rate = 1.0f;
+    if (it->second.unknown14.unknown04 != 0) {
+      if (it->second.unknown14.unknown04 == 1) {
+        rate = it->second.unknown14.unknown00 / it->second.unknown08;
+      } else if (it->second.unknown14.unknown04 == 2) {
+        rate = 1.0f - it->second.unknown14.unknown00 / it->second.unknown08;
+      }
+      rate = mm::clamp(rate, 0.0f, 1.0f);
+      if (it->second.unknown0c == INTERPOLATE_CURVE_UNKNOWN_1) {
+        rate = 3.0f * (1.0f - rate) * rate * rate + rate * rate * rate;
+      }
+    }
+    targetWeight = targetWeight * weight * rate;
+    pState->unknown24 = targetWeight;
+    pState->onSetWeight();
   }
   return true;
 }
