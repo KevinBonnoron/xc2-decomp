@@ -606,6 +606,20 @@ bool ParticleManager::testRayChara(mm::Vec3 &outNormal, mm::Vec3 &outPos, const 
   return true;
 }
 
+void efAstMsg(const char *cond, const char *format, ...) {
+  if (cond != nullptr) {
+    return;
+  }
+  va_list args;
+  va_start(args, format);
+  vsnprintf(s_messageBuffer, sizeof(s_messageBuffer), format, args);
+  va_end(args);
+  ParticleManager::s_pOutputDebugStringFunc("_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_");
+  ParticleManager::s_pOutputDebugStringFunc(s_messageBuffer);
+  ParticleManager::s_pOutputDebugStringFunc("_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_");
+  CusAssert();
+}
+
 void efMsg(const char *format, ...) {
   va_list args;
   va_start(args, format);

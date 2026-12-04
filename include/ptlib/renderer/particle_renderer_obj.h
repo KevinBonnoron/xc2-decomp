@@ -130,6 +130,7 @@ public:
   void setEffectRenderTarget(grlib::CGLibRenderTarget *target, grlib::CGLibDepthBuffer *depth, grlib::CGLibRenderTarget *subTarget1, grlib::CGLibRenderTarget *subTarget2);
   void fxcore_setup_target_update(int index);
   void draw_capture();
+  void blendReductionToCapture();
   u32 changeShader(u32 type, bool isSimple);
   void set_alpha_mode(int alphaMode, bool isDepthTest);
   void myGX2SetBlendControl(int type);
