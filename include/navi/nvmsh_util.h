@@ -6,6 +6,7 @@
 namespace navi {
 
 class NvmshConectResult;
+struct _NaviClcMeshId;
 
 // Adjacency entry of a navigation mesh; only the field read by NvmshUtil is known.
 struct _NvMhMeshAdjacency {
@@ -25,10 +26,13 @@ public:
 
 // Result of an A* search; the fields are only known through the code that reads them.
 struct NvmshAStarResult {
-  u8 _00[0x48];
+  u8 _00[0x38];
+  u32 unknown38; // Inferred role: number of results stored by NvmshUtilSeach::stockResult; original member name unknown.
+  u8 _3c[0x48 - 0x3c];
   u32 unknown48; // Inferred role: cleared by NvmshUtilSeach::seachAStar; original member name unknown.
 };
 
+static_assert(offsetof(NvmshAStarResult, unknown38) == 0x38, "");
 static_assert(offsetof(NvmshAStarResult, unknown48) == 0x48, "");
 
 // Runs the connection A* searches over the navigation mesh.
@@ -56,6 +60,10 @@ public:
   NvmshUtilSeach();
   void seachAStar(NvmshAStarResult *result);
   void calcAStar();
+  bool stockResult(const _NaviClcMeshId *param1, const _NaviClcMeshId *param2);
+  int stockFastResult(u32 *unknown, const _NaviClcMeshId *param2);
+  int stockEndResult(u32 *unknown, const _NaviClcMeshId *param2, int param3);
+  void stockGridTbl(const u32 *unknown);
 
   NvmshAStarResult *unknown00; // Inferred role: search result; original member name unknown.
   u16 unknown08;               // Inferred role: cleared by the constructor; original member name unknown.

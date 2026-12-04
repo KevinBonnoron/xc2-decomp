@@ -7,6 +7,11 @@ namespace mm {
 struct Vec3;
 } // namespace mm
 
+namespace ml {
+class EventFileTh;
+class FileHandleTh;
+} // namespace ml
+
 namespace navi {
 
 class NvmshResMemMan;
@@ -39,8 +44,13 @@ public:
   void resourceNaviUpdate();
   void update();
   void updateMemMove(const mm::Vec3 &position, bool unknown, const mm::Vec3 &previous, int index);
+  // The game has this function as an override of ml::IWorkEvent. The base is not declared because that would make
+  // the class polymorphic and require its destructor (0x71008ef01c), which is not reconstructed yet.
+  bool OnFileEvent(ml::EventFileTh *event);
 
-  u8 _00[0x48];
+  u8 _00[0x08];                   // The game's object holds its ml::IWorkEvent vtable pointer here.
+  ml::FileHandleTh *unknown08[4]; // Inferred role: file handles cancelled by releaseResource; original member name unknown.
+  u8 _28[0x48 - 0x28];
   NvmshResMemMan *unknown48; // Inferred role: memory manager; original member name unknown.
   u8 _50[0x16a4 - 0x50];
   u32 unknown16a4; // Inferred role: flags, bit 1 set once the read range is valid; original member name unknown.
@@ -51,6 +61,7 @@ public:
   u16 unknown16ec; // Inferred role: flipped by tail; original member name unknown.
 };
 
+static_assert(offsetof(NvmshResMan, unknown08) == 0x08, "");
 static_assert(offsetof(NvmshResMan, unknown48) == 0x48, "");
 static_assert(offsetof(NvmshResMan, unknown16a4) == 0x16a4, "");
 static_assert(offsetof(NvmshResMan, unknown16c8) == 0x16c8, "");

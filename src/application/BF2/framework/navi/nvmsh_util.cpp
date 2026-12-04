@@ -46,6 +46,23 @@ void NvmshUtilSeach::seachAStar(NvmshAStarResult *result) {
   calcAStar();
 }
 
+// The mask is four words: the callers zero 16 bytes, and stockGridTbl reads the bit of a mesh index out of
+// mask[index >> 5].
+bool NvmshUtilSeach::stockResult(const _NaviClcMeshId *param1, const _NaviClcMeshId *param2) {
+  u32 mask[4] = {};
+  unknown00->unknown38 = 0;
+  unknown00->unknown48 = 0;
+  int count = stockFastResult(mask, param1);
+  count += stockEndResult(mask, param2, count);
+  if (count == 0) {
+    return false;
+  }
+
+  unknown00->unknown38 = count;
+  stockGridTbl(mask);
+  return true;
+}
+
 void NvmshUtilColi::setAttr(bool enable, u32 attr) {
   if (!enable) {
     m_attr |= attr;
