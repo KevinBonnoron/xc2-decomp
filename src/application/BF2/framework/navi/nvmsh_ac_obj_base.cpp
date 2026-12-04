@@ -67,6 +67,22 @@ void NvmshAcObjBase::calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTem
 // Clears bits 0 to 4, 10 to 12, 20, 21 and 23.
 void NvmshAcObjBase::resetCache() { unknown28 &= 0xff4fe3e0; }
 
+bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6,
+                                     f32 param7, bool flag) {
+  const unknown003 *header = resTable->unknown1b8;
+  int x = endId.unknown02 - (s16)header->unknown48;
+  int y = endId.unknown03 - (s16)(header->unknown48 >> 16);
+  if (y > 4 || x > 4 || (y | x) < 0) {
+    return false;
+  }
+
+  if (resTable->unknown08[y * 5 + x] == nullptr) {
+    return false;
+  }
+
+  return calcChacheRoot(resTable, beginPos, endPos, beginId, endId, param6, param7, flag);
+}
+
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
 NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }
