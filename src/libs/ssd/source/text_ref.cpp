@@ -1,3 +1,4 @@
+#include "ssd/ssd_allocator.h" // for Allocator, SoundMemory
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_hash.h"
 #include "ssd/ssd_text.h"
@@ -40,6 +41,28 @@ void TextRef::Set(const TextRef &text) { log_error(static_cast<Result>(-1), Debu
 void TextRef::Set(const char *text) { log_error(static_cast<Result>(-1), Debug::LogFlag::All, u"TextRef::Set は使用できません。", EmptyText); }
 
 void TextRef::Set(const char16_t *text) { log_error(static_cast<Result>(-1), Debug::LogFlag::All, u"TextRef::Set は使用できません。", EmptyText); }
+
+void TextRef::GetText(MemoryBlock *block, TextEncodeType type) const {
+  if (unknown18 == type) {
+    unsigned long length = unknown002(unknown10_utf8);
+    void *data;
+    if (type == TEXT_ENCODE_UTF8) {
+      Allocator::Block *buffer = SoundMemory::allocator_->NewBufferImpl(length + 1, sizeof(char), 16);
+      data = buffer != nullptr ? buffer->unknown08 : nullptr;
+      unknown003(static_cast<char *>(data), unknown10_utf8, length + 1);
+    } else {
+      Allocator::Block *buffer = SoundMemory::allocator_->NewBufferImpl(length + 1, sizeof(char16_t), 16);
+      data = buffer != nullptr ? buffer->unknown08 : nullptr;
+      unknown003(static_cast<char16_t *>(data), unknown10_utf16, (length + 1) * sizeof(char16_t));
+    }
+    block->unknown00 = data;
+    block->unknown08 = length;
+  } else if (unknown18 == TEXT_ENCODE_UTF8) {
+    Utf8ToUTF16(unknown10_utf8, block);
+  } else {
+    Utf16ToUTF8(unknown10_utf16, block);
+  }
+}
 
 void TextRef::GetText(void *buffer, unsigned long size, TextEncodeType type) const {
   if (unknown18 != type) {
