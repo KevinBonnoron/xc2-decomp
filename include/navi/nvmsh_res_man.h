@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "navi/nvmsh_res_obj.h"
 #include "types.h"
 
 namespace mm {
@@ -50,9 +51,13 @@ public:
 
   u8 _00[0x08];                   // The game's object holds its ml::IWorkEvent vtable pointer here.
   ml::FileHandleTh *unknown08[4]; // Inferred role: file handles cancelled by releaseResource; original member name unknown.
-  u8 _28[0x48 - 0x28];
-  NvmshResMemMan *unknown48; // Inferred role: memory manager; original member name unknown.
-  u8 _50[0x16a4 - 0x50];
+  u8 *unknown28[4];               // Inferred role: cleared together with the matching file handle; original member name unknown.
+  NvmshResMemMan *unknown48;      // Inferred role: memory manager; original member name unknown.
+  u8 _50[0xb0 - 0x50];
+  // The 26 loaded resource data blocks released by releaseResource (0x71008ef2e0) and re-read by notResCall
+  // (0x71008ef780), which indexes them one by one; the constructor inits them in pairs.
+  NvmshResData m_nvmshResData[26]; // Inferred role: loaded navigation mesh resources; original member name unknown.
+  u8 _15d0[0x16a4 - 0x15d0];
   u32 unknown16a4; // Inferred role: flags, bit 1 set once the read range is valid; original member name unknown.
   u8 _16a8[0x16c8 - 0x16a8];
   unknown004 *unknown16c8; // Inferred role: read range used by isNaviMeshReadRange; original member name unknown.
@@ -62,6 +67,8 @@ public:
 };
 
 static_assert(offsetof(NvmshResMan, unknown08) == 0x08, "");
+static_assert(offsetof(NvmshResMan, unknown28) == 0x28, "");
+static_assert(offsetof(NvmshResMan, m_nvmshResData) == 0xb0, "");
 static_assert(offsetof(NvmshResMan, unknown48) == 0x48, "");
 static_assert(offsetof(NvmshResMan, unknown16a4) == 0x16a4, "");
 static_assert(offsetof(NvmshResMan, unknown16c8) == 0x16c8, "");
