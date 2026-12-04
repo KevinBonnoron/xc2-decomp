@@ -318,7 +318,7 @@ const UICtrlCurve *UIUtil::getCurve(CURVE_TYPE type) {
 const fw::PadData &UIUtil::getPadData() {
   UIManager *manager = UIManager::get();
   if (manager != nullptr && manager->unknown3d8 != nullptr) {
-    return *manager->unknown3d8->getPadData();
+    return *manager->unknown3d8->uiGetControlPad();
   }
   return *fw::PadManager::getControlPadData(0);
 }
