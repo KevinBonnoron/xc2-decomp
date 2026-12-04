@@ -8,8 +8,46 @@
 namespace navi {
 
 class NvmshResMan;
-struct _NaviCalcResTbl;
 struct _NaviTempColiResl;
+
+// Mesh id of a navigation mesh cell: the row index, then the cell's x and y in the 5x5 cache grid. The offsets come
+// from getGblConectId (0x71008ea564), which takes it by value and reads bytes 2 and 3, and isRootToWayPoint
+// (0x71008ed114).
+struct _NaviStMeshId {
+  u16 unknown00;
+  u8 unknown02; // Inferred role: cache grid x; original member name unknown.
+  u8 unknown03; // Inferred role: cache grid y; original member name unknown.
+};
+
+static_assert(offsetof(_NaviStMeshId, unknown02) == 0x02, "");
+static_assert(offsetof(_NaviStMeshId, unknown03) == 0x03, "");
+static_assert(sizeof(_NaviStMeshId) == 0x04, "");
+
+// Cell of the 5x5 cache grid of _NaviCalcResTbl; checkChacheRoot only null-checks it. Its members are visible in
+// getGblConectId (0x71008ea564) and isRootToWayPoint (0x71008ed114); the original type name is unknown.
+struct unknown002;
+
+// Header of the cache grid, reached through _NaviCalcResTbl::unknown1b8. Only the grid origin at 0x48 is known here;
+// getGblConectId also reads its unknown00 pointer.
+struct unknown003 {
+  u8 _00[0x48];
+  s32 unknown48; // Inferred role: packed grid origin, x in the low s16 and y in the high s16; original member name unknown.
+};
+
+static_assert(offsetof(unknown003, unknown48) == 0x48, "");
+
+// Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
+// checkChacheRoot reads; the offsets at 0x140, 0x150, 0x158, 0x180, 0x188 and 0x1a0 are visible in getGblConectId
+// (0x71008ea564) and isRootToWayPoint (0x71008ed114) and stay opaque here.
+struct _NaviCalcResTbl {
+  u8 _00[0x08];
+  const unknown002 *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
+  u8 _d0[0x1b8 - 0xd0];
+  const unknown003 *unknown1b8; // Inferred role: grid header; original member name unknown.
+};
+
+static_assert(offsetof(_NaviCalcResTbl, unknown08) == 0x08, "");
+static_assert(offsetof(_NaviCalcResTbl, unknown1b8) == 0x1b8, "");
 
 // Navigation mesh agent object implementation. The game's vtable is at 0x71011b74d0 and its constructor at 0x71008e906c
 // initialises the fields below; the destructor slot of the vtable points at NvmshAcObj's.
@@ -35,6 +73,8 @@ public:
   void calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcRootMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcTargetVecLine(const mm::Vec3 &start, const mm::Vec3 &end);
+  bool checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
+  bool calcChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
 
   u32 unknown14;             // Inferred role: never written by the constructor; original member name unknown.
   NvmshAcObjBase *unknown18; // Inferred role: previous object in the update list; original member name unknown.
