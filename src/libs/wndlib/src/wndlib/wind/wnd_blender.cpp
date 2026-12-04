@@ -9,6 +9,8 @@
 
 namespace wnd {
 
+WindBlender::WindBlender() : unknownd0(nullptr), unknownd8(nullptr), unknowne0(1.0f), unknowne4(0.0f) {}
+
 void WindBlender::setNode(const WindNode *node) {
   unknownd0 = node;
   unknownd8 = nullptr;
@@ -33,6 +35,8 @@ void WindBlender::changeNode(const WindNode *node, f32 time) {
 static f32 unknown001(const unknown004 &component, f32 time) {
   return (component.unknown00 - component.unknown04) * (sinf((time + component.unknown0c) * 6.2831855f / component.unknown08) + 1.0f) * 0.5f + component.unknown04;
 }
+
+ConpoundWind::ConpoundWind() : unknownd0(nullptr), unknownd8() {}
 
 void ConpoundWind::calcWind(f32 time, u32 index, mm::Vec3 *wind) {
   f32 t = index * 0.07f + time;

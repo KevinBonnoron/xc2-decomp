@@ -17,8 +17,21 @@ static_assert(sizeof(UpdateInfo) == 0x0c, "");
 
 class WindNode {
 public:
-  // Declared only: no compiled caller instantiates WindNode, and the game has no standalone WindNode ctor symbol.
-  WindNode();
+  // No standalone WindNode ctor symbol: the body is inlined into the ctors of WindBlender and ConpoundWind
+  // (0x710098925c and 0x71009894ec, which load mm::Vec3::zero and replicate it over unknown10).
+  WindNode()
+      : unknown10{mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero,
+                  mm::Vec3::zero} {}
 
   virtual void update(const UpdateInfo &info) = 0;
 
