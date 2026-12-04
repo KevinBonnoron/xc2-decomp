@@ -51,7 +51,7 @@ void NvmshAcObjBase::conectReset() {
 void NvmshAcObjBase::setRootListBuff(u8 *buffer, int size) {
   unknown30 = buffer;
   unknown38 = size;
-  unknown40 = buffer;
+  unknown40 = reinterpret_cast<_NaviStMeshId *>(buffer);
   unknown48 = buffer;
 }
 
@@ -81,6 +81,24 @@ bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::
   }
 
   return calcChacheRoot(resTable, beginPos, endPos, beginId, endId, param6, param7, flag);
+}
+
+// Marks the read info for a rebuild when the first root mesh starts at a connect cell, or when the first two roots
+// match the two cells of one connect entry.
+void NvmshAcObjBase::calcWayPointOptimization(_NaviCalcResTbl *resTable) {
+  const _NaviStMeshId *root = unknown40;
+  const unknown007 *table = resTable->unknown190.unknown10;
+  const unknown007 &connect = table[unknown5a];
+  if (connect.unknown00 == root[0].unknown02 && connect.unknown01 == connect.unknown00 && connect.unknown02 == root[0].unknown02) {
+    if (connect.unknown04 != root[1].unknown02 || connect.unknown05 != connect.unknown04 || connect.unknown06 != root[1].unknown02) {
+      return;
+    }
+  } else if (connect.unknown00 != root[1].unknown02 || connect.unknown01 != connect.unknown00 || connect.unknown02 != root[1].unknown02) {
+    return;
+  }
+
+  unknown52 = 1;
+  createPosRootReadInfo(resTable);
 }
 
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }

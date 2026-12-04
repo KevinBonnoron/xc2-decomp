@@ -1,5 +1,7 @@
 #include "navi/nvmsh_util.h"
 
+#include "navi/nvmsh_ac_obj_base.h"
+
 namespace navi {
 
 const int NvmshUtil::NAVI_UTIL_OFFX[4] = {1, 0, -1, 0};
@@ -69,6 +71,30 @@ void NvmshUtilColi::setAttr(bool enable, u32 attr) {
   } else {
     m_attr &= ~attr;
   }
+}
+
+// Returns false when the result has no way point tree, or when the radius must not be recomputed.
+bool NvmshUtilColi::coliWayPoint(bool flag) {
+  const _NaviCalcResTbl *resTable = unknown08->unknowna0;
+  unknown20 = &resTable->unknown190;
+  if (resTable->unknown190.unknown18 == nullptr) {
+    return false;
+  }
+
+  f32 radius = unknown70;
+  unknown74 = radius * radius;
+  if (flag && unknown8a != 0 && unknown3c == unknown08->unknown70) {
+    return false;
+  }
+
+  const mm::Vec3 &position = unknown08->unknown00;
+  unknown40.x = position.x + radius;
+  unknown40.y = position.y + radius;
+  unknown40.z = position.z + radius;
+  unknown50.x = position.x - radius;
+  unknown50.y = position.y - radius;
+  unknown50.z = position.z - radius;
+  return treeWayPoint(resTable->unknown190.unknown18);
 }
 
 } // namespace navi
