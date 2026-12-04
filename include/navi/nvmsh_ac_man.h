@@ -29,6 +29,7 @@ public:
   void tail();
   void beginUpdate();
   void addUpdate();
+  void objectUpdate(NvmshResMan *resMan);
   void releaseObj(NvmshAcObjBase *object);
   void update(NvmshResMan *resMan);
   NvmshAcObjBase *createObj(mtl::ALLOC_HANDLE handle, NvmshResMan *resMan);

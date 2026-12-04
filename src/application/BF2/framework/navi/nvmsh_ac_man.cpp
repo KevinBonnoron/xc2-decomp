@@ -31,6 +31,12 @@ void NvmshAcMan::addUpdate() {
   unknown818[unknown840].unknown08 = nullptr;
 }
 
+void NvmshAcMan::update(NvmshResMan *resMan) {
+  beginUpdate();
+  addUpdate();
+  objectUpdate(resMan);
+}
+
 } // namespace navi
 
 // The game builds this file in the same unit, after this one (0x71008e9054 to 0x71008ee654): its setRootListBuff (0x71008e8b70) and workReset (0x71008e8d30) sit in the NvmshAcMan block
