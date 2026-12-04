@@ -123,6 +123,7 @@ public:
   int getMeshNum() const override;
   void setMoveSpd(f32 speed) override;
 
+  void workReset();
   void rootReset();
   void conectReset();
   void resetCache();
