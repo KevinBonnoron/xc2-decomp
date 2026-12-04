@@ -9,6 +9,7 @@ namespace navi {
 
 class NvmshResMan;
 struct _NaviTempColiResl;
+struct _NvMhWayPointTree;
 
 // Mesh id of a navigation mesh cell: the row index, then the cell's x and y in the 5x5 cache grid. The offsets come
 // from getGblConectId (0x71008ea564), which takes it by value and reads bytes 2 and 3, and isRootToWayPoint
@@ -27,8 +28,8 @@ static_assert(sizeof(_NaviStMeshId) == 0x04, "");
 // getGblConectId (0x71008ea564) and isRootToWayPoint (0x71008ed114); the original type name is unknown.
 struct unknown002;
 
-// Header of the cache grid, reached through _NaviCalcResTbl::unknown1b8. Only the grid origin at 0x48 is known here;
-// getGblConectId also reads its unknown00 pointer.
+// Header of the cache grid, reached through _NaviCalcResTbl::unknown1b8. getGblConectId (0x71008ea564) also reads its
+// unknown00 pointer.
 struct unknown003 {
   u8 _00[0x48];
   s32 unknown48; // Inferred role: packed grid origin, x in the low s16 and y in the high s16; original member name unknown.
@@ -36,18 +37,52 @@ struct unknown003 {
 
 static_assert(offsetof(unknown003, unknown48) == 0x48, "");
 
+// Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes, each stored as its cell (x, y)
+// followed by the mesh index, while _NaviStMeshId stores the index first. The field order comes from
+// NvmshAcObjBase::stockWayPointMesh (0x71008e9720), which rewrites a mesh id from one cell.
+struct unknown007 {
+  u8 unknown00;  // Inferred role: cell x of the first cell; original member name unknown.
+  u8 unknown01;  // Inferred role: cell y of the first cell; original member name unknown.
+  u16 unknown02; // Inferred role: mesh index of the first cell; original member name unknown.
+  u8 unknown04;  // Inferred role: cell x of the second cell; original member name unknown.
+  u8 unknown05;  // Inferred role: cell y of the second cell; original member name unknown.
+  u16 unknown06; // Inferred role: mesh index of the second cell; original member name unknown.
+};
+
+static_assert(sizeof(unknown007) == 0x08, "");
+
+// Way point tables of one _NaviCalcResTbl layer. NvmshResMan::calcNaviInfoUpdate (0x71008efd94) fills the pointers
+// from the offsets 0x04, 0x1c, 0x08 and 0x10 of the world header; NvmshUtilColi::unknown20 points at their start.
+struct unknown006 {
+  const u8 *unknown00;                // Inferred role: world header base; original member name unknown.
+  const u8 *unknown08;                // Inferred role: way point entries of 0x1c bytes; original member name unknown.
+  const unknown007 *unknown10;        // Inferred role: connect cells; original member name unknown.
+  const _NvMhWayPointTree *unknown18; // Inferred role: root way point tree; original member name unknown.
+  const u16 *unknown20;               // Inferred role: way point indices; original member name unknown.
+};
+
+static_assert(offsetof(unknown006, unknown08) == 0x08, "");
+static_assert(offsetof(unknown006, unknown10) == 0x10, "");
+static_assert(offsetof(unknown006, unknown18) == 0x18, "");
+static_assert(offsetof(unknown006, unknown20) == 0x20, "");
+static_assert(sizeof(unknown006) == 0x28, "");
+
 // Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
-// checkChacheRoot reads; the offsets at 0x140, 0x150, 0x158, 0x180, 0x188 and 0x1a0 are visible in getGblConectId
-// (0x71008ea564) and isRootToWayPoint (0x71008ed114) and stay opaque here.
+// checkChacheRoot reads; calcNaviInfoUpdate (0x71008efd94) fills the way point tables at 0x190. The offsets at 0x140,
+// 0x150, 0x158, 0x180 and 0x188 are visible in getGblConectId (0x71008ea564) and stay opaque here.
 struct _NaviCalcResTbl {
   u8 _00[0x08];
   const unknown002 *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
-  u8 _d0[0x1b8 - 0xd0];
+  u8 _d0[0x190 - 0xd0];
+  unknown006 unknown190;        // Inferred role: way point tables; original member name unknown.
   const unknown003 *unknown1b8; // Inferred role: grid header; original member name unknown.
 };
 
 static_assert(offsetof(_NaviCalcResTbl, unknown08) == 0x08, "");
+static_assert(offsetof(_NaviCalcResTbl, unknown190) == 0x190, "");
 static_assert(offsetof(_NaviCalcResTbl, unknown1b8) == 0x1b8, "");
+// The stride of the per-layer array in NvmshAccUtil::testNaviColiRange (0x71008f0c68) and NvmshResMan::calcNaviInfoUpdate.
+static_assert(sizeof(_NaviCalcResTbl) == 0x1c0, "");
 
 // Navigation mesh agent object implementation. The game's vtable is at 0x71011b74d0 and its constructor at 0x71008e906c
 // initialises the fields below; the destructor slot of the vtable points at NvmshAcObj's.
@@ -75,6 +110,8 @@ public:
   void calcTargetVecLine(const mm::Vec3 &start, const mm::Vec3 &end);
   bool checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
   bool calcChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
+  void calcWayPointOptimization(_NaviCalcResTbl *resTable);
+  void createPosRootReadInfo(const _NaviCalcResTbl *resTable);
 
   u32 unknown14;             // Inferred role: never written by the constructor; original member name unknown.
   NvmshAcObjBase *unknown18; // Inferred role: previous object in the update list; original member name unknown.
@@ -84,14 +121,14 @@ public:
   u8 *unknown30;             // Inferred role: root list buffer; original member name unknown.
   u32 unknown38;             // Inferred role: root list buffer size; original member name unknown.
   u32 unknown3c;             // Inferred role: unknown; original member name unknown.
-  u8 *unknown40;             // Inferred role: root list buffer; original member name unknown.
+  _NaviStMeshId *unknown40;  // Inferred role: root list of mesh ids, read by createPosRootReadInfo (0x71008ebd30); original member name unknown.
   u8 *unknown48;             // Inferred role: root list buffer; original member name unknown.
   u16 unknown50;             // Inferred role: unknown; original member name unknown.
   u16 unknown52;             // Inferred role: compared with unknown50 by calcNextVec; original member name unknown.
   u16 unknown54;             // Inferred role: unknown; original member name unknown.
   u16 unknown56;             // Inferred role: unknown; original member name unknown.
   u16 unknown58;             // Inferred role: unknown; original member name unknown.
-  u16 unknown5a;             // Inferred role: unknown; original member name unknown.
+  s16 unknown5a;             // Inferred role: index into the connect table; original member name unknown.
   u16 unknown5c;             // Inferred role: unknown; original member name unknown.
   u8 unknown5e;              // Inferred role: unknown; original member name unknown.
   u8 unknown5f;              // Inferred role: unknown; original member name unknown.
