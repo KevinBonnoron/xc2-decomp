@@ -32,6 +32,29 @@ int NvmshAcObjBase::getMeshNum() const { return m_meshNum; }
 
 void NvmshAcObjBase::setMoveSpd(f32 speed) { m_moveSpd = speed; }
 
+// The game resets these fields in this order.
+void NvmshAcObjBase::workReset() {
+  unknown0c = 0;
+  unknown10 = 0x18;
+  unknown28 = 0;
+  unknown5c = 0xffff;
+  unknown50 = 0;
+  unknown52 = 0;
+  unknown54 = 0;
+  unknown56 = 0;
+  unknown58 = 0;
+  unknown5a = 0;
+  unknown5e = 0;
+  unknown5f = 0;
+  unknown60 = 0;
+  unknown61 = 0;
+  unknown62 = 0;
+  m_meshNum = 0;
+  unknown64 = 0;
+  unknown65 = 0;
+  m_moveVec = mm::Vec3(0.0f, 0.0f, 1.0f);
+}
+
 // The game stores these fields in this order.
 void NvmshAcObjBase::rootReset() {
   unknown50 = 0;
