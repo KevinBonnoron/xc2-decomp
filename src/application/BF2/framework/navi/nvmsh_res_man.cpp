@@ -1,6 +1,9 @@
 #include "navi/nvmsh_res_man.h"
 
+#include <string.h>
+
 #include "ml/dev_file_th.h"
+#include "navi/nvmsh_ac_obj_base.h"
 
 namespace navi {
 
@@ -20,6 +23,37 @@ void NvmshResMan::releaseResource() {
 
     unknown08[i] = nullptr;
     unknown28[i] = nullptr;
+  }
+}
+
+// Clears bits 0 to 2 and 26; when bit 3 is set, sets bit 2 and clears bits 0 to 3.
+void NvmshResMan::notResCall(int unknown) {
+  unknown16a4 &= ~0x04000007;
+  unknown50 = nullptr;
+  unknown58 = nullptr;
+  unknown60 = nullptr;
+  if ((unknown16a4 & 8) != 0) {
+    unknown16a4 = (unknown16a4 & ~0xf) | 4;
+  }
+
+  if (unknown16e8 != unknown) {
+    unknown16e8 = unknown;
+    unknown16a4 |= 4;
+  }
+
+  if ((unknown16a4 & 4) != 0) {
+    for (s32 i = 0; i < 26; ++i) {
+      m_nvmshResData[i].unknown00 |= 4;
+      m_nvmshResData[i].unknown04 = 0;
+    }
+  }
+
+  memset(unknown16b8, 0, sizeof(_NaviCalcResTbl) * 2);
+  unknown16b8[0].unknown1b8 = unknown16c8;
+  unknown16b8[1].unknown1b8 = unknown16c8;
+  unknown16a0 = 0;
+  for (s32 i = 0; i < 26; ++i) {
+    m_nvmshResData[i].update(unknown48);
   }
 }
 

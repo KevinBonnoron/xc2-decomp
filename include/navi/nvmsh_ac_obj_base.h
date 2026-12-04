@@ -28,14 +28,36 @@ static_assert(sizeof(_NaviStMeshId) == 0x04, "");
 // getGblConectId (0x71008ea564) and isRootToWayPoint (0x71008ed114); the original type name is unknown.
 struct unknown002;
 
-// Header of the cache grid, reached through _NaviCalcResTbl::unknown1b8. getGblConectId (0x71008ea564) also reads its
-// unknown00 pointer.
+// Header of one navigation mesh layer, reached through _NaviCalcResTbl::unknown1b8 and through
+// NvmshResMan::unknown16c8, which point to the same object: notResCall (0x71008ef780) stores that pointer into the
+// unknown1b8 of both layers it owns. The box at 0x20 to 0x38 is read by NvmshAccUtil::isNaviMeshReadRange
+// (0x71008f2138) and written by NvmshResMan::calcNaviInfoUpdate (0x71008efb00), which also reads the 0x44 scale, writes
+// the 0x4c and 0x4e cells and reads unknown48; getGblConectId (0x71008ea564) reads the pointer at 0x00 and unknown48.
+// The original type name is unknown.
 struct unknown003 {
-  u8 _00[0x48];
+  u8 _00[0x20];
+  f32 unknown20; // Inferred role: maximum x of the range; original member name unknown.
+  u8 _24[4];
+  f32 unknown28; // Inferred role: maximum z of the range; original member name unknown.
+  u8 _2c[4];
+  f32 unknown30; // Inferred role: minimum x of the range; original member name unknown.
+  u8 _34[4];
+  f32 unknown38; // Inferred role: minimum z of the range; original member name unknown.
+  u8 _3c[0x44 - 0x3c];
+  f32 unknown44; // Inferred role: scale applied to the position offsets by calcNaviInfoUpdate; original member name unknown.
   s32 unknown48; // Inferred role: packed grid origin, x in the low s16 and y in the high s16; original member name unknown.
+  s16 unknown4c; // Inferred role: grid cell x written by calcNaviInfoUpdate; original member name unknown.
+  s16 unknown4e; // Inferred role: grid cell y written by calcNaviInfoUpdate; original member name unknown.
 };
 
+static_assert(offsetof(unknown003, unknown20) == 0x20, "");
+static_assert(offsetof(unknown003, unknown28) == 0x28, "");
+static_assert(offsetof(unknown003, unknown30) == 0x30, "");
+static_assert(offsetof(unknown003, unknown38) == 0x38, "");
+static_assert(offsetof(unknown003, unknown44) == 0x44, "");
 static_assert(offsetof(unknown003, unknown48) == 0x48, "");
+static_assert(offsetof(unknown003, unknown4c) == 0x4c, "");
+static_assert(offsetof(unknown003, unknown4e) == 0x4e, "");
 
 // Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes, each stored as its cell (x, y)
 // followed by the mesh index, while _NaviStMeshId stores the index first. The field order comes from

@@ -23,6 +23,7 @@ class NvmshUtil {
 public:
   static void getConectDirXY(int &x, int &y, const _NvMhMeshAdjacency *adjacency);
   static int getConectPriIdx(int x, int y, int z, const u8 *table);
+  static bool getLineToLine(mm::Vec3 &result, const mm::Vec3 &begin1, const mm::Vec3 &end1, const mm::Vec3 &begin2, const mm::Vec3 &end2);
 
   static const int NAVI_UTIL_OFFX[4];
   static const int NAVI_UTIL_OFFY[4];

@@ -26,6 +26,38 @@ int NvmshUtil::getConectPriIdx(int x, int y, int z, const u8 *table) {
   return table[index] + 1;
 }
 
+// Intersects the two segments in the xz plane and writes the point of the first one. Returns false when they are
+// parallel or when the intersection lies outside one of them.
+bool NvmshUtil::getLineToLine(mm::Vec3 &result, const mm::Vec3 &begin1, const mm::Vec3 &end1, const mm::Vec3 &begin2, const mm::Vec3 &end2) {
+  f32 dx = end1.x - begin1.x;
+  f32 dy = end1.y - begin1.y;
+  f32 dz = end1.z - begin1.z;
+  f32 ex = end2.x - begin2.x;
+  f32 ez = end2.z - begin2.z;
+  f32 denom = dx * ez - dz * ex;
+  if (denom <= 1e-4f && denom >= -1e-4f) {
+    return false;
+  }
+
+  f32 bcx = begin1.x - begin2.x;
+  f32 bcz = begin1.z - begin2.z;
+  f32 t = (ex * bcz - bcx * ez) / denom;
+  if (t < 0.0f || t > 1.0f) {
+    return false;
+  }
+
+  f32 u = (dx * bcz - dz * bcx) / denom;
+  if (u < 0.0f || u > 1.0f) {
+    return false;
+  }
+
+  result.x = dx * t;
+  result.y = dy * t;
+  result.z = dz * t;
+  result += begin1;
+  return true;
+}
+
 NvmshUtilConect::NvmshUtilConect() { unknown09 = false; }
 
 void NvmshUtilConect::seachConectAStar(NvmshConectResult *result, bool unknown) {

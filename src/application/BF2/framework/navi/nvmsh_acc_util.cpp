@@ -2,6 +2,7 @@
 
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/singleton.h"
+#include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_manager.h"
 #include "navi/nvmsh_res_man.h"
 
@@ -24,7 +25,7 @@ bool NvmshAccUtil::isNaviMeshReadRange(const mm::Vec3 &position) {
     return true;
   }
 
-  const unknown004 *range = resMan->unknown16c8;
+  const unknown003 *range = resMan->unknown16c8;
   if (range->unknown20 < position.x) {
     return false;
   }
