@@ -9,6 +9,7 @@ class BufferBase {
 public:
   void GetData(u64 size, u64 offset, void *buffer);
   long Read(u64 size, void *buffer);
+  u32 ReadValue(u64 size);
 
   u8 *unknown00; // Inferred role: data; original member name unknown.
   u64 unknown08; // Inferred role: data size; original member name unknown.
