@@ -37,10 +37,11 @@ public:
     f32 unknown24; // Inferred role: depop margin of the shape; original member name unknown.
   };
 
-  enum Matched {
-    MATCHED_UNKNOWN_0 = 1 << 0, // Inferred role: pop condition matched; original name unknown.
-    MATCHED_UNKNOWN_1 = 1 << 1, // Inferred role: can pop, the player is inside the shape; original name unknown.
-    MATCHED_UNKNOWN_2 = 1 << 2, // Inferred role: can depop, the player is outside the shape; original name unknown.
+  // Inferred role: matched pop and depop conditions; original type name unknown.
+  enum unknown002 {
+    UNKNOWN002_UNKNOWN_0 = 1 << 0, // Inferred role: pop condition matched; original name unknown.
+    UNKNOWN002_UNKNOWN_1 = 1 << 1, // Inferred role: can pop, the player is inside the shape; original name unknown.
+    UNKNOWN002_UNKNOWN_2 = 1 << 2, // Inferred role: can depop, the player is outside the shape; original name unknown.
   };
 
   struct BdatInfo {

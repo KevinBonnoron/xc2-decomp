@@ -60,9 +60,9 @@ bool GmkEffectLocator::isValid() const { return m_createBaseInfo.m_ownerGmkEnemy
 GmkType GmkEffect::getGmkType() const { return GMK_TYPE; }
 
 void GmkEffect::dispose() {
-  unknownb8 &= ~MATCHED_UNKNOWN_0;
-  unknownb8 &= ~MATCHED_UNKNOWN_1;
-  unknownb8 &= ~MATCHED_UNKNOWN_2;
+  unknownb8 &= ~UNKNOWN002_UNKNOWN_0;
+  unknownb8 &= ~UNKNOWN002_UNKNOWN_1;
+  unknownb8 &= ~UNKNOWN002_UNKNOWN_2;
   if (unknownac != 0) {
     fw::EffectManager::get()->remove(unknownac);
     unknownac = 0;
@@ -183,7 +183,7 @@ void GmkEffect::updatePopDepopCond() {
       }
     }
   }
-  unknown001(&unknownb8, MATCHED_UNKNOWN_0, isMatched);
+  unknown001(&unknownb8, UNKNOWN002_UNKNOWN_0, isMatched);
   mm::Vec3 position;
   if (unknowna8) {
     if (ml::Scn::get() == nullptr || ml::Scn::get()->getCam(-1) == nullptr) {
@@ -197,9 +197,9 @@ void GmkEffect::updatePopDepopCond() {
     position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
   }
   bool isPop = m_createBaseInfo.unknown10->unknown0c == SHAPE_TYPE_UNKNOWN_1 || isInsideShape(position, 0.0f);
-  unknown001(&unknownb8, MATCHED_UNKNOWN_1, isPop);
+  unknown001(&unknownb8, UNKNOWN002_UNKNOWN_1, isPop);
   bool isDepop = m_createBaseInfo.unknown10->unknown0c != SHAPE_TYPE_UNKNOWN_1 && !isInsideShape(position, getData()->unknown24);
-  unknown001(&unknownb8, MATCHED_UNKNOWN_2, isDepop);
+  unknown001(&unknownb8, UNKNOWN002_UNKNOWN_2, isDepop);
 }
 
 void GmkEffect::update(f32 deltaTime) {
@@ -246,20 +246,20 @@ bool GmkEffect::canPopInst() const {
   if (unknownac != 0) {
     return false;
   }
-  if (!(unknownb8 & MATCHED_UNKNOWN_0)) {
+  if (!(unknownb8 & UNKNOWN002_UNKNOWN_0)) {
     return false;
   }
-  return (unknownb8 & MATCHED_UNKNOWN_1) != 0;
+  return (unknownb8 & UNKNOWN002_UNKNOWN_1) != 0;
 }
 
 bool GmkEffect::canDepopInst() const {
   if (unknownac == 0) {
     return false;
   }
-  if (!(unknownb8 & MATCHED_UNKNOWN_0)) {
+  if (!(unknownb8 & UNKNOWN002_UNKNOWN_0)) {
     return true;
   }
-  return (unknownb8 & MATCHED_UNKNOWN_2) != 0;
+  return (unknownb8 & UNKNOWN002_UNKNOWN_2) != 0;
 }
 
 void GmkEffect::seqUpdate(f32 deltaTime) {

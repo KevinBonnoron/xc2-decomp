@@ -116,7 +116,7 @@ void GmkMobInsts::validateDisp(gf::GF_OBJ_HANDLE *handle) const {
 }
 
 bool GmkMobInsts::isPopFinished() const {
-  if (!isGfObjNumFull(gf::OBJECT_TYPE_MOB) && (unknownb8 & MATCHED_UNKNOWN_0) && (unknownb8 & MATCHED_UNKNOWN_1)) {
+  if (!isGfObjNumFull(gf::OBJECT_TYPE_MOB) && (unknownb8 & UNKNOWN002_UNKNOWN_0) && (unknownb8 & UNKNOWN002_UNKNOWN_1)) {
     u32 num = unknowna8->size();
     return m_popInfo.unknown40 == num;
   }
@@ -150,8 +150,8 @@ bool GmkMobInsts::canPopGobInst(const mm::Vec3 &position) const {
   if (isGobInstExist()) {
     return false;
   }
-  if (unknownb8 & MATCHED_UNKNOWN_0) {
-    return (unknownb8 & MATCHED_UNKNOWN_1) != 0;
+  if (unknownb8 & UNKNOWN002_UNKNOWN_0) {
+    return (unknownb8 & UNKNOWN002_UNKNOWN_1) != 0;
   }
   return false;
 }
@@ -160,8 +160,8 @@ bool GmkMobInsts::canDepopGobInst(const mm::Vec3 &position) const {
   if (!isGobInstExist()) {
     return false;
   }
-  if (unknownb8 & MATCHED_UNKNOWN_0) {
-    return (unknownb8 & MATCHED_UNKNOWN_2) == 0;
+  if (unknownb8 & UNKNOWN002_UNKNOWN_0) {
+    return (unknownb8 & UNKNOWN002_UNKNOWN_2) == 0;
   }
   return true;
 }
@@ -196,20 +196,20 @@ void GmkMobInsts::update(const UpdateInfo &info) {
 
 void GmkMobInsts::updatePopDepopCond(const UpdateInfo &info) {
   if (m_bdatInfo.isPopCommonCondMatched(*m_createInfo.m_aGmkBase)) {
-    unknownb8 |= MATCHED_UNKNOWN_0;
+    unknownb8 |= UNKNOWN002_UNKNOWN_0;
   } else {
-    unknownb8 &= ~MATCHED_UNKNOWN_0;
+    unknownb8 &= ~UNKNOWN002_UNKNOWN_0;
   }
   const mm::Vec3 &position = *info.unknown08;
   if (m_bdatInfo.unknown30.isMatch(position) && m_bdatInfo.isMobPopDistCondMatched(position)) {
-    unknownb8 |= MATCHED_UNKNOWN_1;
+    unknownb8 |= UNKNOWN002_UNKNOWN_1;
   } else {
-    unknownb8 &= ~MATCHED_UNKNOWN_1;
+    unknownb8 &= ~UNKNOWN002_UNKNOWN_1;
   }
   if (m_bdatInfo.unknown38.isMatch(*info.unknown08)) {
-    unknownb8 |= MATCHED_UNKNOWN_2;
+    unknownb8 |= UNKNOWN002_UNKNOWN_2;
   } else {
-    unknownb8 &= ~MATCHED_UNKNOWN_2;
+    unknownb8 &= ~UNKNOWN002_UNKNOWN_2;
   }
 }
 
@@ -225,7 +225,7 @@ void GmkMobInsts::seqUpdatePopDepop(const UpdateInfo &info) {
   } else if (canDepopGobInst(*info.unknown08)) {
     disposeGobInsts(true);
   }
-  if (unknownb8 & MATCHED_UNKNOWN_1) {
+  if (unknownb8 & UNKNOWN002_UNKNOWN_1) {
     m_popInfo.update(*this, *unknowna8, *info.m_iPopXformFinder);
   }
 }
@@ -317,7 +317,7 @@ void GmkMobInsts::disposeSquad() { mm::mtl::safeRelease(m_gmkSquad); }
 
 void GmkMobInsts::dispose() {
   unknownc0 = nullptr;
-  unknownb8 &= ~(MATCHED_UNKNOWN_0 | MATCHED_UNKNOWN_1 | MATCHED_UNKNOWN_2);
+  unknownb8 &= ~(UNKNOWN002_UNKNOWN_0 | UNKNOWN002_UNKNOWN_1 | UNKNOWN002_UNKNOWN_2);
   disposeSquad();
   disposeGobInsts(false);
   if (unknowna8 != nullptr) {
