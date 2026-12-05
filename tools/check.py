@@ -1084,14 +1084,22 @@ def in_scope(demangled_name, scope):
     return scope is None or demangled_name.startswith(scope + "::")
 
 
+def remap_replacements(extra):
+    """The files `-Xclang -remap-file -Xclang '<original>;<replacement>'` makes clang read instead of the originals."""
+    flags = [flag for flag in extra if flag != "-Xclang"]
+    return [flags[i + 1].partition(";")[2] for i, flag in enumerate(flags[:-1]) if flag == "-remap-file"]
+
+
 def dependency_key(deps_file, extra):
-    """Digest of every file the last compilation read, from the depfile clang wrote; None if one is gone."""
+    """Digest of every file the last compilation read, from the depfile clang wrote; None if one is gone.
+
+    The depfile names the original of a remapped file, so the replacement is digested on its own."""
     try:
         text = open(deps_file).read()
     except OSError:
         return None
     digest = hashlib.sha1("\0".join([tool_key(), *extra]).encode())
-    for path in text.partition(":")[2].replace("\\\n", " ").split():
+    for path in [*text.partition(":")[2].replace("\\\n", " ").split(), *remap_replacements(extra)]:
         if not os.path.exists(path):
             return None
         digest.update(path.encode() + current_digest(path).encode())
