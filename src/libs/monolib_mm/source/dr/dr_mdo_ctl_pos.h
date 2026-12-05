@@ -131,6 +131,18 @@ public:
     unknown020 *unknown18; // Inferred role: next entry; original member name unknown.
   };
 
+  // Inferred role: position model file header read by the constructor; original type name unknown.
+  struct unknown021 {
+    u8 _00[0x08 - 0x00];
+    u32 unknown08; // Inferred role: offset of the model data; original member name unknown.
+    u32 unknown0c; // Inferred role: offset of the material data; original member name unknown.
+    u32 unknown10; // Inferred role: offset of the fixed animation data, 0 when there is none; original member name unknown.
+    u32 unknown14; // Inferred role: offset of the shader data; original member name unknown.
+    u8 _18[0x1c - 0x18];
+    u32 unknown1c; // Inferred role: offset of the texture data, 0 when there is none; original member name unknown.
+    u32 unknown20; // Inferred role: offset of the position data; original member name unknown.
+  };
+
   static const int INS_RENDERBUFF_SIZE = 0xbd000; // Name from the game symbol _ZN2ml11DrMdoCtlPos19INS_RENDERBUFF_SIZEE; also in torna and xc1de.
 
   ~DrMdoCtlPos() override;

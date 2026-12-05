@@ -86,6 +86,33 @@ mm::mtl::FixStr<32> getRatioStr(const char *name, f32 ratio, const f32 *base) {
 
 } // namespace _dsk
 
+namespace {
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a
+// sibling build gives a symbol. Allocates the icon table (0x200 bytes, 16 aligned) with the handle passed by value. Forms tried without the helper:
+// the call written in the constructor gives 149 instructions with the two ALLOC_HANDLE argument temporaries in swapped stack slots (sp+8 and sp+24,
+// 4 differing rows), also with `unknown54` as the handle; with the helper (by value or by reference) the allocate temporary is the first slot as in
+// the game; user: ProcDesktop::ProcDesktop (0x710075e508).
+void *allocateIcons(mtl::ALLOC_HANDLE handle) { return mtl::MemManager::allocate(handle, 0x200, 0x10, false, "no name", 0); }
+
+} // namespace
+
+// 0x710075e508, 149 instructions. The WinProc constructor is inlined (the game calls the WorkObj constructor with 0x80 children), the singleton base
+// constructor stores the instance after the assert of PtrSingleton (0x710075e630); unknown218 is stored twice, once with the other zeros and once
+// with unknown21c as one 64-bit store after the allocation (0x710075e730); the flag clear is setSimpleCost(false) (0x710075e744).
+ProcDesktop::ProcDesktop(const char *name, WorkObj *parent)
+    : WinProc(name, parent, 0x80), unknown208(nullptr), unknown210(nullptr), unknown218(0), unknown21c(0), unknown220(), unknown228(0), unknown230(0), unknown238(0), unknown240(0),
+      m_selectedView(nullptr), unknown250(-1), unknown254(0), unknown258(0), unknown25c(1.0f), unknown260(1.0f), unknown264(0), unknown268(0), unknown26c(false), unknown270(0), unknown274(false) {
+  wkSetEvent(static_cast<EVT>(4));
+  m_defaultFrameColor = mm::Col4(0.5f, 0.5f, 0.5f, 1.0f);
+  WinView::setDefaultFrameColor(m_defaultFrameColor);
+  unknown220 = unknown54;
+  unknown210 = static_cast<DesktopIcon **>(allocateIcons(unknown220));
+  unknown218 = 0;
+  unknown21c = 0x40;
+  setSimpleCost(false);
+}
+
 void ProcDesktop::setSimpleCost(bool isSimpleCost) { _dsk::s_flg = !isSimpleCost ? _dsk::s_flg & ~_dsk::FLAG_UNKNOWN_6 : _dsk::s_flg | _dsk::FLAG_UNKNOWN_6; }
 
 ProcDesktop::~ProcDesktop() {

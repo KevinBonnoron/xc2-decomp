@@ -22,9 +22,22 @@
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
+#include "mtl/alloc_handle.h"
 #include "types.h"
 
 namespace ml {
+
+// The two scale down targets are two statements, as in the destructor: a loop over unknown18 gives 60 instructions with the frame 64 against the game's 80 (the unrolled copies of the
+// loop share one ALLOC_HANDLE slot where the game has one slot per new expression, sp+0x18, sp+0x10, sp+8 at 0x710085aa40, 0x710085aa80, 0x710085aab8).
+DrPixlPostObjVolume::DrPixlPostObjVolume(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan) {
+  unknown30.x = 0.0f;
+  unknown30.y = 0.0f;
+  unknown30.z = 0.0f;
+  unknown18[0] = new (m_drMan->unknown0c) DrPixlRenderTarget(drMan);
+  unknown18[1] = new (m_drMan->unknown0c) DrPixlRenderTarget(drMan);
+  unknown28 = new (m_drMan->unknown0c) DrPixlRenderTarget(drMan);
+  calcColorBuff();
+}
 
 void DrPixlPostObjVolume::calculateSclDown() {
   if (m_drMan->unknown120[m_drMan->unknown1c98]->m_TMAAOn) {

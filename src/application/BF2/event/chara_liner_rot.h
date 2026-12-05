@@ -7,7 +7,10 @@ namespace event {
 class CharaDysUpdater;
 
 class CharaLinerRot : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaLinerRot() : m_charaDysUpdater(nullptr) {}
   virtual RESULT update(const Param &param);
 
 private:

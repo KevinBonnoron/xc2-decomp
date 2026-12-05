@@ -299,10 +299,7 @@ void DrPixlPostObjBloom::calculateFlareBuff() {
   // Sixteen floats although four are used: with f32 work[4] the only difference is the frame (sub sp, sp, #160 instead
   // of the game's #208 in 0x7100854cb0).
   f32 work[16];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   work[0] = postParm->m_blmLensSub;
@@ -409,10 +406,7 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
   f32 width = static_cast<f32>(unknown18->unknownbc);
   f32 height = static_cast<f32>(unknown18->unknownc0);
   f32 work[4];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
   u32 parmOffset = uniform.unknown001("gParm");
   // Decision 2026-11-14 (P3): plain statements in the order the game stores them (work[3], work[2], work[1]) instead of a chained assignment.
@@ -438,10 +432,7 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
     u32 secondScaleOffset = secondUniform.unknown001("gScal");
     f32 secondWidth = static_cast<f32>(unknown20->unknownbc);
     f32 secondHeight = static_cast<f32>(unknown20->unknownc0);
-    work[0] = (secondWidth - 1.0f) / secondWidth;
-    work[1] = (secondHeight - 1.0f) / secondHeight;
-    work[2] = 1.0f / (secondWidth + secondWidth);
-    work[3] = 1.0f / (secondHeight + secondHeight);
+    unknown950(work, secondWidth, secondHeight);
     secondUniform.setF32SetVec4(secondScaleOffset, work);
     u32 secondParmOffset = secondUniform.unknown001("gParm");
     work[0] = 0.0f;

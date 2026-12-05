@@ -227,6 +227,22 @@ CPUID WorkCpu::getRenderCPUID() {
 
 u32 WorkCpu::getCpuNum() { return get()->m_cpuNum; }
 
+// 0x7100775b50, 85 instructions: the inlined getRenderCPUID tests the render flag in every iteration, so the loop is unswitched into the two
+// mask loops of the game. The bit of the cpu is its index (the main cpu has bit 0 and is never part of the mask).
+u32 WorkCpu::getUnuseCpuBit() {
+  WorkCpu *cpu = get();
+  if (cpu == nullptr) {
+    return 0;
+  }
+  u32 bits = 0;
+  for (u32 i = 1; i < cpu->m_cpuNum; i++) {
+    if (i + 1 != getRenderCPUID()) {
+      bits |= 1 << i;
+    }
+  }
+  return bits;
+}
+
 void WorkCpu::setThread(DO_THREAD thread) { get()->m_thread = thread; }
 
 DO_THREAD WorkCpu::getThread() {
@@ -465,6 +481,71 @@ bool WorkCpu::isJobSuspendEnable(CPUID cpu) {
 
   CS lock(_mlwcpu::getSuspendJobLock());
   return (instance->unknown1958 & (1 << (cpu - 1))) != 0;
+}
+
+// 0x7100771460, 156 instructions: WorkCpuThread::isBusyJob is inlined in the loop. The early return for a missing group and the `continue` for
+// a missing thread give the cleanup dispatch of the game; `thread != nullptr && thread->isBusyJob(handle)` gives 151 instructions.
+bool WorkCpu::isBusyJob(int handle) {
+  WorkCpu *cpu = get();
+  CS lock(_mlwcpu::getListGrpLock());
+  GRPLIST *group = cpu->getListGrp(handle);
+  if (group == nullptr) {
+    return false;
+  }
+  for (u32 i = 0; i < get()->m_cpuNum; i++) {
+    WorkCpuThread *thread = cpu->unknown1740[i];
+    if (thread == nullptr) {
+      continue;
+    }
+    if (thread->isBusyJob(handle)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// 0x710077291c, 158 instructions: the cpus are ordered by the number of waiting jobs of their thread (bubble sort of the 1-based ids kept in an
+// array of CPUID, whose lookup is the inlined getCpuThread: a u32 index and the instance read again for every lookup), then the first thread
+// that gives a job wins. The counter of the job transfers is indexed through the instance read at the head (0x7100772b3c).
+bool WorkCpu::getWaitingJob(TJOB *&job, WorkCpuThread *thread) {
+  WorkCpu *cpu = get();
+  job = nullptr;
+  if (cpu->unknown1738 == DO_THREAD_UNKNOWN_0) {
+    return false;
+  }
+  CS lock(_mlwcpu::getWaitingJobLock());
+  CPUID order[16];
+  for (int i = 0; i < static_cast<int>(cpu->m_cpuNum); i++) {
+    order[i] = static_cast<CPUID>(i + 1);
+  }
+  bool isSwapped;
+  do {
+    isSwapped = false;
+    for (int i = 0; i < static_cast<int>(cpu->m_cpuNum) - 1; i++) {
+      WorkCpuThread *first = getCpuThread(order[i]);
+      WorkCpuThread *second = getCpuThread(order[i + 1]);
+      if (first != nullptr && second != nullptr && first->m_aboutJobNumC < second->m_aboutJobNumC) {
+        CPUID value = order[i];
+        order[i] = order[i + 1];
+        order[i + 1] = value;
+        isSwapped = true;
+      }
+    }
+  } while (isSwapped);
+  for (int i = 0; i < static_cast<int>(cpu->m_cpuNum); i++) {
+    WorkCpuThread *candidate = getCpuThread(order[i]);
+    if (candidate != nullptr) {
+      job = candidate->transferJob(thread);
+      if (job != nullptr) {
+        break;
+      }
+    }
+  }
+  if (job == nullptr) {
+    return false;
+  }
+  cpu->m_jobTrans[get()->m_even]++;
+  return true;
 }
 
 void WorkCpu::wakeup(int cpu) {
@@ -754,6 +835,30 @@ void WorkCpu::endFrame() {
     cpu->m_frameCount++;
     cpu->updateMessage();
     DevClock::getClockNow(_mlwcpu::s_aHearBeat[0]);
+  }
+}
+
+// 0x71007758e0, 119 instructions: moves the jobs whose executed cpu id (1-based) is another cpu to the list of that cpu. The next node is copied
+// through an iterator before the erase, which then reloads the links of the node (the same shape as DevGraph::removeCb); the game does not
+// use `this` but the instance.
+void WorkCpu::wkTail() {
+  WorkCpu *instance = get();
+  CS lock(_mlwcpu::getListGrpLock());
+  for (mm::mtl::FixedList<GRPLIST, 128>::iterator it = instance->unknown280.begin(); it != instance->unknown280.end(); ++it) {
+    for (u32 i = 0; i < get()->m_cpuNum; i++) {
+      reslist<TJOB *> *list = it->unknown08[i];
+      reslist<TJOB *>::iterator job = list->begin();
+      while (job != list->end()) {
+        reslist<TJOB *>::iterator next = job;
+        ++next;
+        TJOB *entry = *job;
+        if (entry->unknown38 != 0 && static_cast<s32>(i + 1) != entry->unknown38) {
+          list->erase(job);
+          it->unknown08[entry->unknown38 - 1]->push_back(entry);
+        }
+        job = next;
+      }
+    }
   }
 }
 

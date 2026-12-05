@@ -65,6 +65,23 @@ void AudioFileWave::SetPositionBySample(u64 sample) {
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_BEGIN, position, nullptr);
 }
 
+// The game reads the chunk size as a 64 bit local (u64 size, like ReadWaveSound; 0x710099e53c ldr w1 zero extended): with a u32 local or none the vtable slot load (0x710099e544)
+// is scheduled right after the vtable load (1 differing row, 29 instructions both ways). The first three statements after the read use the old bits per sample member:
+// 0x710099e554 loads unknown38 before the store of the new one and 0x710099e568 stores the derived pair at 0x3c, then 0x710099e578 stores the pair again from the new value.
+void AudioFileWave::ReadWaveInfo(AudioChunk *chunk) {
+  u64 size = chunk->unknown04;
+  unknown003 *buffer = static_cast<unknown003 *>(unknown10);
+  m_ioStreamBase->Read(size, &buffer->unknown08, nullptr);
+  u16 channels = buffer->unknown0a;
+  unknown35 = channels;
+  unknown3c = unknown38 >> 3;
+  unknown40 = (channels & 0xff) * unknown3c;
+  unknown38 = buffer->unknown16;
+  unknown3c = unknown38 >> 3;
+  unknown40 = unknown35 * unknown3c;
+  unknown2c = buffer->unknown0c;
+}
+
 void AudioFileWave::ReadWaveSound(AudioChunk *chunk) {
   u64 position;
   m_ioStreamBase->GetPosition(&position);

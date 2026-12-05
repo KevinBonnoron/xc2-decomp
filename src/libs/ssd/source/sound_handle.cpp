@@ -17,10 +17,6 @@
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
 
-namespace fw {
-class SoundSsdDriver;
-} // namespace fw
-
 namespace ssd {
 
 SoundHandle::SoundHandle()
@@ -619,9 +615,6 @@ void SoundHandle::DisplayDebugVerbose() {
   voice->DisplayDebugVerbose();
 }
 
-template class Delegate::Object<fw::SoundSsdDriver, SoundHandle *, SoundHandle::Notify::Type>;
-
 } // namespace ssd
 
 template void mm::mtl::ObjectAllocator<ssd::SoundHandle>::destroy();
-template void mm::mtl::ObjectAllocator<ssd::SoundHandle>::reserve(mm::mtl::IAllocator *, u32);

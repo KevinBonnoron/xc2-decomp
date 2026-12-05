@@ -37,6 +37,16 @@ inline void unknown120(DrPixlRenderTarget *&target) {
   }
 }
 
+// Inferred role: fills the four floats of the "gScal" vector of a post pass from the size of the source target: `(w - 1) / w`, `(h - 1) / h`, `1 / (2w)`,
+// `1 / (2h)`; original name unknown. The game writes the four statements out in every post pass (16 functions of DrPixlMan, DrPixlPostMan and the post
+// objects, ScreenRenderManager::RenderBufferWithFXAA of ptlib too); a helper inlines to the same code in all of them.
+inline void unknown950(f32 *scale, f32 width, f32 height) {
+  scale[0] = (width - 1.0f) / width;
+  scale[1] = (height - 1.0f) / height;
+  scale[2] = 1.0f / (width + width);
+  scale[3] = 1.0f / (height + height);
+}
+
 class DrPixlPostObj {
 public:
   DrPixlPostObj(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan);

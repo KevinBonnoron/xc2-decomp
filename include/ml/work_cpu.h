@@ -132,6 +132,7 @@ public:
   static CPUID getRenderCPUID();
   static u32 getCpuNum();
   static CPUID getSubWorkCPUID();
+  static u32 getUnuseCpuBit();
   static CPUID getCurrentCPUID();
   static u64 getThreadId(CPUID cpuId);
   static bool isStackAdr(void *address, CPUID cpuId);

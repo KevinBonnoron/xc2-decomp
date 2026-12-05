@@ -1,7 +1,7 @@
 #include "framework/sound/sound_ssd_drv.h"
-#include "mm_mtl/map.h" // IWYU pragma: keep
 
 #include <math.h>
+#include <new>
 #include <string.h>
 
 #include "csvb/csvb_data.h"
@@ -10,6 +10,7 @@
 #include "framework/sound/sound_pack.h"
 #include "fw/fw_update_info.h"
 #include "ml/critical_section.h"
+#include "ml/dev_file_th.h"
 #include "ml/micro_thread.h"
 #include "ml/path_util.h"
 #include "mm/mm_std_base.h"
@@ -20,13 +21,20 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/hash.h"
 #include "mm_mtl/internal/object_allocator.h"
+#include "mm_mtl/map.h"      // IWYU pragma: keep
 #include "mm_mtl/str_util.h" // IWYU pragma: keep
 #include "mtl/mem_manager.h"
 #include "nn/diag.h"
+#include "ssd/ssd_debug.h"
+#include "ssd/ssd_delegate.h"
 #include "ssd/ssd_sound_core.h"
 #include "ssd/ssd_sound_listener.h"
 #include "ssd/ssd_text.h"
 #include "ssd/ssd_wave_source.h"
+
+namespace ssd {
+enum Result : long;
+} // namespace ssd
 
 namespace fw {
 enum SoundCategory : int;
@@ -189,6 +197,51 @@ void SoundSsdBank::addEntry(ssd::SoundEntry *entry) {
 void SoundSsdBank::addSource(SoundSsdSource *source) {
   source->addRef();
   unknown270.push_back(source);
+}
+
+// Inferred role: path of a stream below the dvd root (without the root); original name unknown.
+// Out of line in the game (0x71001a350c) because SoundSsdSource::createStream and SoundSsdDriver::playStream call it; the root string it assigns is never read.
+static void unknown008(mm::mtl::FixStr<256> &path, const char *name) {
+  mm::mtl::FixStr<256> normalized;
+  ml::DevFileTh::getMediaType(name);
+  mm::mtl::FixStr<256> root;
+  root = ml::DevFileTh::getDvdRoot();
+  ml::DevFileTh::normalizeDvdFileName(normalized, name);
+  path = normalized;
+}
+
+SoundSsdSource *SoundSsdSource::createStream(const SetupInfo &info) {
+  // __LINE__ must be 445, 461 and 469 as in the original file: they are the line arguments of operator new.
+#line 445
+  SoundSsdSource *source = new (FrameworkMemory::getAllocator(5), 8, __FILE__, __LINE__) SoundSsdSource(info);
+  if (source != nullptr) {
+    source->unknown23c = info.m_soundParam.unknown48;
+    source->unknown240 |= FLAG_UNKNOWN_0;
+    mm::mtl::FixStr<256> path;
+    unknown008(path, info.unknowna0);
+    mm::mtl::FixStr<256> root;
+    root = ml::DevFileTh::getDvdRoot();
+    // The scope ends the lifetime of the copy: the game uses its stack slot (sp + 8) again for the TextRef of InitWithFile (0x71001a33fc); without it the frame is 32 bytes larger.
+    {
+      mm::mtl::FixStr<256> fullPath(root);
+      fullPath += path.c_str();
+      path = fullPath;
+    }
+
+#line 461
+    ssd::WaveSource *wave = new (FrameworkMemory::getAllocator(5), 8, __FILE__, __LINE__) ssd::WaveSource;
+    source->unknown10 = wave;
+    wave->InitWithFile(ssd::TextRef(path.c_str()));
+#line 469
+    ssd::SoundEntry *entry = new (FrameworkMemory::getAllocator(5), 8, __FILE__, __LINE__) ssd::SoundEntry;
+    source->unknown18 = entry;
+    entry->m_waveSource = source->unknown10;
+    entry->m_soundParam = info.m_soundParam;
+    source->m_soundSsdBank->addEntry(source->unknown18);
+    source->m_soundSsdBank->addSource(source);
+  }
+
+  return source;
 }
 
 SoundSsdSource *SoundSsdSource::createWave(const SetupWaveInfo &info) {
@@ -388,6 +441,30 @@ void SoundSsdDriver::update(const UpdateInfo &info) {
   unknown10->UpdateGameFrame(info.unknown08);
 }
 
+void SoundSsdDriver::releaseHandle(ssd::SoundHandle *handle) {
+  if (handle != nullptr) {
+    typedef ssd::Delegate::Object<SoundSsdDriver, ssd::SoundHandle *, ssd::SoundHandle::Notify::Type> HandleDelegate;
+    HandleDelegate key;
+    key.object = this;
+    key.function = &SoundSsdDriver::SoundHandleDelegate;
+    ssd::Delegate::Handle *delegate = handle->m_multiCast.FindDelegate(&key);
+    if (delegate != nullptr) {
+      handle->RemoveDelegateInternal(delegate);
+      ssd::SoundMemory::unknown001(delegate);
+    }
+    mm::mtl::Map<ssd::SoundHandle *, SoundSsdPlayer *>::iterator it = unknown1b10.find(handle);
+    if (it != unknown1b10.end()) {
+      SoundSsdPlayer *player = it->second;
+      m_pointerMap.remove(player->m_handle);
+      unknown1b10.erase(handle);
+      if (player != nullptr) {
+        SsdObjectAllocator::deleteObject(player);
+      }
+    }
+    unknown1b28.deallocate(handle);
+  }
+}
+
 void SoundSsdDriver::updateBank() {
   ml::CS lock(unknown70);
   for (mm::mtl::List<SoundSsdBank *>::iterator it = unknown838.begin(); it != unknown838.end();) {
@@ -479,6 +556,48 @@ void SoundSsdDriver::applyCategoryVolume(SoundCategory category, f32 volume) {}
 
 bool SoundSsdDriver::isValid() const { return unknown10 != nullptr; }
 
+// Inferred role: message method of the sound core; the game passes the address 0x71001a5e94, which returns 0 (no message output); original name unknown.
+static ssd::Result unknown009(ssd::LogMessage::Type type, const char16_t *text) { return static_cast<ssd::Result>(0); }
+
+SoundSsdDriver::SoundSsdDriver(mm::mtl::IAllocator *allocator, u32 capacity) : unknown10(nullptr), m_soundAllocator(allocator), unknown28(nullptr), unknown1b60(false) {
+  unknown10 = ssd::SoundCore::NewInstance(&m_soundAllocator);
+  m_listeningPoint = mm::Mat44::identity;
+  ssd::SoundCore::InitParam param;
+  param.unknown00.unknown00 = 2;
+  param.unknown18.unknown00 = 2;
+  param.unknown30 = 0x40;
+  param.unknown38 = unknown009;
+  param.unknown40 = ssd::LogTimeStamp::TYPE_UNKNOWN_1;
+  unknown10->Init(param);
+#line 1502
+  unknown28 = new (FrameworkMemory::getAllocator(5), 8, __FILE__, __LINE__) ssd::SoundListener;
+  unknown28->Init();
+  // The game copies a default category over each of the 18 (0x71001a5b88 to 0x71001a5c48: vtable, the constants of the constructor of unknown126, the byte at 0x60 never set) and reuses the stack slot
+  // of that copy (sp+0x30) for the identity matrix handed to setListeningPoint (0x71001a5dc8): without this scope the two locals have slots of their own (frame 384 bytes against the game's 320).
+  {
+    unknown126 category;
+    for (u32 i = 0; i < CATEGORY_UNKNOWN_18; i++) {
+      unknowne8[i] = category;
+    }
+  }
+  unknown838.setAllocator(allocator);
+  unknown838.reserve(0x200);
+  unknown878.setAllocator(allocator);
+  unknown878.reserve(capacity);
+  unknown1b10.setAllocator(allocator);
+  mm::Mat44 matrix = mm::Mat44::identity;
+  // The game copies the identity matrix to the stack (0x71001a5dc8, memcpy of 0x40 bytes) and passes the copy to the virtual call.
+  setListeningPoint(matrix);
+  unknown1b28.reserve(allocator, capacity);
+  m_pointerMap.reserve(allocator, capacity);
+  m_pointerMap.setRange(1, 0xffffff, 0xffffff);
+#line 1530
+  unknown1b70 = new (FrameworkMemory::getAllocator(5), 16, __FILE__, __LINE__) csvb::CCsvbData;
+  unknown1b70->Load(allocator, "sound/bgm_vol.csvb");
+  unknown1b64 = 1;
+  unknown1b60 = true;
+}
+
 SoundSsdDriver::~SoundSsdDriver() {
   finalize();
   if (unknown1b70 != nullptr) {
@@ -536,6 +655,170 @@ u32 SoundSsdDriver::playBgm(const char *name, f32 volume, bool ignorePause, int 
 u32 SoundSsdDriver::playVoice(const char *name, f32 volume, bool ignorePause, SoundCategory category) {
   ml::CS lock(unknown70);
   return playStream(name, volume, ignorePause, category, SOUND_PRIORITY_UNKNOWN_254, findBank("SystemVoiceBank"), SOUND_TYPE_UNKNOWN_2);
+}
+
+u32 SoundSsdDriver::playStream(const char *name, f32 volume, bool ignorePause, SoundCategory category, SoundPriority priority, SoundSsdBank *bank, SoundType type) {
+  if (bank == nullptr) {
+    return 0;
+  }
+
+  mm::mtl::FixStr<256> path;
+  unknown008(path, name);
+  mm::mtl::replacestr(path, ".wav", ".nop");
+  if (!ml::DevFileTh::checkValidFileBlock(path.c_str())) {
+    return 0;
+  }
+
+  mm::mtl::IntrusivePtr<SoundSsdSource> source = bank->addStream(path.c_str(), category, priority);
+  if (source->unknown18 != nullptr) {
+    ssd::SoundHandle *handle = unknown1b28.allocate();
+    if (handle != nullptr) {
+      handle->Init();
+      SoundPlayerSetupParam param;
+      param.unknown00 = FrameworkMemory::getAllocator(5);
+      param.unknown08 = source;
+      param.unknown10.unknown00 = handle;
+      param.unknown10.unknown14 = volume;
+      param.unknown10.unknown24 = bank->unknown25c;
+      param.unknown10.unknown10 = category;
+      param.unknown10.unknown28 = type;
+      // __LINE__ must be 2507 as in the original file: it is the line argument of operator new.
+#line 2507
+      SoundSsdPlayer *player = new (FrameworkMemory::getAllocator(5), 8, __FILE__, __LINE__) SoundSsdPlayer(param);
+      if (player != nullptr) {
+        // The statements up to AddDelegateInternal are those of playSeLocal, written out: as a helper of both (inlined, 167 and 237 instructions like the game) the MapPair of the insert
+        // takes the first stack slot and every offset of the frame differs from the game's (first difference at 0x71001a8370 here, 0x71001a904c in playSeLocal).
+        u32 result = registPlayer(player, type);
+        unknown1b10.insert(mm::mtl::MapPair<ssd::SoundHandle *, SoundSsdPlayer *>(handle, player));
+        player->setHandle(result);
+        typedef ssd::Delegate::Object<SoundSsdDriver, ssd::SoundHandle *, ssd::SoundHandle::Notify::Type> HandleDelegate;
+        ssd::Allocator::Block *block = ssd::SoundMemory::allocator_->NewInstanceImpl(sizeof(HandleDelegate), 1, 16);
+        HandleDelegate *delegate = nullptr;
+        if (block != nullptr) {
+          delegate = new (block->unknown08) HandleDelegate;
+        }
+
+        delegate->object = this;
+        delegate->function = &SoundSsdDriver::SoundHandleDelegate;
+        handle->AddDelegateInternal(delegate);
+        if (ignorePause) {
+          if (player->prepare()) {
+            return result;
+          }
+        } else {
+          if (player->play()) {
+            return result;
+          }
+        }
+
+        handle->Stop(0.0f);
+      }
+
+      releaseHandle(handle);
+    }
+  }
+
+  return 0;
+}
+
+// The returns inside the scope of the parameter block give the game's single destructor of the parameter and the flag (cbnz w20) of its cleanup; a result variable assigned on the failure paths
+// and returned at the end gives a select or a second epilogue (165 to 173 instructions against 167). With the function defined here the by-value source of playSe and playSeEx is released
+// through the register, which is the reason those two match (clang infers nocapture readonly for the parameter).
+u32 SoundSsdDriver::playSeLocal(mm::mtl::IntrusivePtr<SoundSsdSource> source, SoundPack *pack, f32 volume, SoundCategory category) {
+  if (source.get() != nullptr && source->unknown18 != nullptr) {
+    ssd::SoundHandle *handle = unknown1b28.allocate();
+    if (handle != nullptr) {
+      handle->Init();
+      SoundPlayerSetupParam param;
+      param.unknown00 = FrameworkMemory::getAllocator(5);
+      param.unknown08 = source;
+      param.unknown10.unknown00 = handle;
+      param.unknown10.unknown14 = volume;
+      param.unknown10.unknown24 = source->unknown28;
+      param.unknown10.unknown28 = SOUND_TYPE_UNKNOWN_3;
+      if (category == 0) {
+        category = pack->unknown0c;
+      }
+
+      param.unknown10.unknown10 = category;
+      // __LINE__ must be 2691 as in the original file: it is the line argument of operator new.
+#line 2691
+      SoundSsdPlayer *player = new (FrameworkMemory::getAllocator(5), 8, __FILE__, __LINE__) SoundSsdPlayer(param);
+      if (player != nullptr) {
+        u32 result = registPlayer(player, SOUND_TYPE_UNKNOWN_3);
+        unknown1b10.insert(mm::mtl::MapPair<ssd::SoundHandle *, SoundSsdPlayer *>(handle, player));
+        player->setHandle(result);
+        // The delegate is built from the allocator block as written: the game (0x71001a9144-0x71001a917c) keeps the null test of the block, default-initialises the object (vtable and links only) and
+        // then stores the object and the function through a pointer that is null when the block is. ssd::Allocator::unknown002<T>(1) value-initialises and, with the unconditional stores below,
+        // makes clang drop the null path and zero the members (161 instructions against 167).
+        typedef ssd::Delegate::Object<SoundSsdDriver, ssd::SoundHandle *, ssd::SoundHandle::Notify::Type> HandleDelegate;
+        ssd::Allocator::Block *block = ssd::SoundMemory::allocator_->NewInstanceImpl(sizeof(HandleDelegate), 1, 16);
+        HandleDelegate *delegate = nullptr;
+        if (block != nullptr) {
+          delegate = new (block->unknown08) HandleDelegate;
+        }
+
+        delegate->object = this;
+        delegate->function = &SoundSsdDriver::SoundHandleDelegate;
+        handle->AddDelegateInternal(delegate);
+        if (player->play()) {
+          return result;
+        }
+
+        handle->Stop(0.0f);
+      }
+
+      releaseHandle(handle);
+    }
+  }
+
+  return 0;
+}
+
+u32 SoundSsdDriver::playSe(const char *name, SoundPack *pack, f32 volume, SoundCategory category) {
+  u32 handle = 0;
+  if (pack != nullptr) {
+    ml::CS lock(unknown70);
+    mm::mtl::IntrusivePtr<SoundSsdSource> source = pack->findSource(name);
+    if (source.get() != nullptr) {
+      handle = playSeLocal(source, pack, volume, category);
+    }
+  }
+
+  return handle;
+}
+
+u32 SoundSsdDriver::playSe(u32 id, SoundPack *pack, f32 volume, SoundCategory category) {
+  u32 handle = 0;
+  if (pack != nullptr) {
+    ml::CS lock(unknown70);
+    mm::mtl::IntrusivePtr<SoundSsdSource> source = pack->findSourceFromID(id);
+    if (source.get() != nullptr) {
+      handle = playSeLocal(source, pack, volume, category);
+    }
+  }
+
+  return handle;
+}
+
+u32 SoundSsdDriver::playSeEx(const SoundPlayInfo &info, SoundResult &result) {
+  result.unknown00 = 0;
+  result.unknown04 = 3;
+  if (info.m_soundPack != nullptr) {
+    ml::CS lock(unknown70);
+    mm::mtl::IntrusivePtr<SoundSsdSource> source = info.m_soundPack->findSourceFromID(info.unknown08);
+    if (source.get() != nullptr) {
+      result.unknown00 = playSeLocal(source, info.m_soundPack, info.unknown0c, info.unknown10);
+      result.unknown04 = result.unknown00 != 0 ? 0 : 3;
+      if (info.unknown14) {
+        setPos(result.unknown00, info.unknown20);
+      }
+    }
+
+    return result.unknown00;
+  }
+
+  return 0;
 }
 
 void SoundSsdDriver::removeBank(const char *name) {
@@ -753,23 +1036,48 @@ int SoundSsdSource::getSourceRefCount() const {
   return 0;
 }
 
+// The game (0x71001a3e10) copies the state with a 44 byte memcpy after the reference count of the source and stores the handle, the -1.0f and the flags after it, so the state is assigned and
+// the three members are set in the body: initialisers in the list copy 0x30 bytes (see unknown127). The flag bit 0 of the source (0x240) is the stream flag of the player, bit 3 the listener.
+SoundSsdPlayer::SoundSsdPlayer(const SoundPlayerSetupParam &param) : unknown78(param.unknown00), unknown80(param.unknown08) {
+  unknown88 = param.unknown10;
+  m_handle = 0;
+  _bc = -1.0f;
+  unknownc4 = 0;
+  unknownc8 = 0;
+  m_soundActor3D.Init();
+  m_soundActor3D.SetVolume(1.0f, 0.0f);
+  m_soundActor3D.SetListener(param.unknown10.unknown08);
+  m_soundActor3D.SetPosition(ssd::Vec3(0.0f, 0.0f, 0.0f));
+  m_soundActor3D.SetVelocity(ssd::Vec3(0.0f, 0.0f, 0.0f));
+  m_soundActor3D.SetCategoryId(param.unknown10.unknown10);
+  if ((param.unknown08->unknown240 & SoundSsdSource::FLAG_UNKNOWN_0) != 0) {
+    unknownc4 |= FLAG_UNKNOWN_2;
+  }
+
+  if (param.unknown10.unknown08 != nullptr) {
+    unknownc4 |= FLAG_UNKNOWN_3;
+  } else {
+    unknownc4 &= ~FLAG_UNKNOWN_3;
+  }
+}
+
 // The game calls SoundActor::Quit (1.0.0: 0x710098df8c), not the SoundActor3D override.
 SoundSsdPlayer::~SoundSsdPlayer() { m_soundActor3D.SoundActor::Quit(); }
 
 bool SoundSsdPlayer::getTotalTime(f32 &time) const {
   time = 0.0f;
   if ((unknownc4 & FLAG_UNKNOWN_2) != 0 && isValid()) {
-    return unknown88->GetDataTime(&time) >= 0;
+    return unknown88.unknown00->GetDataTime(&time) >= 0;
   }
 
   return false;
 }
 
-bool SoundSsdPlayer::isValid() const { return unknown88 != nullptr && unknown88->IsValidHandle(); }
+bool SoundSsdPlayer::isValid() const { return unknown88.unknown00 != nullptr && unknown88.unknown00->IsValidHandle(); }
 
 bool SoundSsdPlayer::setPlayTime(f32 time) {
   if ((unknownc4 & FLAG_UNKNOWN_2) != 0 && isValid()) {
-    return unknown88->SetPlayTime(time) >= 0;
+    return unknown88.unknown00->SetPlayTime(time) >= 0;
   }
 
   return false;
@@ -778,7 +1086,7 @@ bool SoundSsdPlayer::setPlayTime(f32 time) {
 bool SoundSsdPlayer::getPlayTime(f32 &time) const {
   time = 0.0f;
   if ((unknownc4 & FLAG_UNKNOWN_2) != 0 && isValid()) {
-    return unknown88->GetPlayTime(&time) >= 0;
+    return unknown88.unknown00->GetPlayTime(&time) >= 0;
   }
 
   return false;
@@ -815,7 +1123,7 @@ bool SoundSsdPlayer::isLoop() const {
 
 bool SoundSsdPlayer::setRemainLoopCount(int count) {
   if ((unknownc4 & FLAG_UNKNOWN_2) != 0 && isValid()) {
-    return unknown88->SetRemainLoopCount(count) >= 0;
+    return unknown88.unknown00->SetRemainLoopCount(count) >= 0;
   }
 
   return false;
@@ -824,7 +1132,7 @@ bool SoundSsdPlayer::setRemainLoopCount(int count) {
 bool SoundSsdPlayer::getRemainLoopCount(int &count) const {
   count = 0;
   if ((unknownc4 & FLAG_UNKNOWN_2) != 0 && isValid()) {
-    return unknown88->GetRemainLoopCount(&count) >= 0;
+    return unknown88.unknown00->GetRemainLoopCount(&count) >= 0;
   }
 
   return false;
@@ -837,14 +1145,14 @@ void SoundSsdPlayer::pause(bool isPause, f32 time) {
 
   if (isPause) {
     if (unknownc8 == 0) {
-      unknown88->Pause(true, time);
+      unknown88.unknown00->Pause(true, time);
     }
 
     unknownc8++;
   } else if (unknownc8 > 0) {
     unknownc8--;
     if (unknownc8 == 0) {
-      unknown88->Pause(false, time);
+      unknown88.unknown00->Pause(false, time);
     }
   }
 }
@@ -852,14 +1160,14 @@ void SoundSsdPlayer::pause(bool isPause, f32 time) {
 bool SoundSsdPlayer::isPause() const { return unknownc8 > 0; }
 
 void SoundSsdPlayer::setCategory(SoundCategory category) {
-  this->unknown98 = category;
+  this->unknown88.unknown10 = category;
   if (isValid()) {
-    unknown88->SetCategoryId(this->unknown98);
+    unknown88.unknown00->SetCategoryId(this->unknown88.unknown10);
   }
 }
 
 void SoundSsdPlayer::setListener(ssd::SoundListener *listener) {
-  if (listener != nullptr && unknown88 != nullptr && !is3DSource()) {
+  if (listener != nullptr && unknown88.unknown00 != nullptr && !is3DSource()) {
     return;
   }
 
@@ -869,14 +1177,14 @@ void SoundSsdPlayer::setListener(ssd::SoundListener *listener) {
     unknownc4 &= ~FLAG_UNKNOWN_3;
   }
 
-  this->unknown90 = listener;
+  this->unknown88.unknown08 = listener;
   m_soundActor3D.SetListener(listener);
 }
 
 bool SoundSsdPlayer::play() {
-  long result = m_soundActor3D.Play(unknown88, unknown80->unknown18, unknown9c, 0.0f);
+  long result = m_soundActor3D.Play(unknown88.unknown00, unknown80->unknown18, unknown88.unknown14, 0.0f);
   if (isValid()) {
-    unknown88->SetCategoryId(unknown98);
+    unknown88.unknown00->SetCategoryId(unknown88.unknown10);
   }
 
   return result >= 0;
@@ -887,14 +1195,14 @@ bool SoundSsdPlayer::prepare() {
     return false;
   }
 
-  long result = unknown88->Prepare(unknown80->unknown18);
-  unknown88->SetCategoryId(unknown98);
+  long result = unknown88.unknown00->Prepare(unknown80->unknown18);
+  unknown88.unknown00->SetCategoryId(unknown88.unknown10);
   return result >= 0;
 }
 
 bool SoundSsdPlayer::start() {
-  if (unknown88->GetState() == 8) {
-    return unknown88->Start(&m_soundActor3D, unknown9c, unknowna0) >= 0;
+  if (unknown88.unknown00->GetState() == 8) {
+    return unknown88.unknown00->Start(&m_soundActor3D, unknown88.unknown14, unknown88.unknown18) >= 0;
   }
 
   return false;
@@ -902,9 +1210,9 @@ bool SoundSsdPlayer::start() {
 
 void SoundSsdPlayer::setVolume(f32 volume, f32 time) {
   if (isValid()) {
-    this->unknown9c = volume;
-    unknown88->SetCategoryId(unknown98);
-    unknown88->SetVolume(volume, time);
+    this->unknown88.unknown14 = volume;
+    unknown88.unknown00->SetCategoryId(unknown88.unknown10);
+    unknown88.unknown00->SetVolume(volume, time);
   }
 }
 
@@ -913,13 +1221,13 @@ f32 SoundSsdPlayer::getVolume(SoundVolumeType type) const {
   if (isValid()) {
     switch (type) {
     case SOUND_VOLUME_TYPE_UNKNOWN_0:
-      result = unknown88->unknown84.unknown00;
+      result = unknown88.unknown00->unknown84.unknown00;
       break;
     case SOUND_VOLUME_TYPE_UNKNOWN_1:
-      result = unknown88->GetDistanceVolume();
+      result = unknown88.unknown00->GetDistanceVolume();
       break;
     case SOUND_VOLUME_TYPE_UNKNOWN_2:
-      result = unknown88->unknownb8;
+      result = unknown88.unknown00->unknownb8;
       break;
     }
   }
@@ -929,15 +1237,15 @@ f32 SoundSsdPlayer::getVolume(SoundVolumeType type) const {
 
 void SoundSsdPlayer::setPitch(f32 pitch, f32 time) {
   if (isValid()) {
-    this->unknowna4 = pitch;
-    unknown88->SetPitch(pitch, time);
+    this->unknown88.unknown1c = pitch;
+    unknown88.unknown00->SetPitch(pitch, time);
   }
 }
 
 void SoundSsdPlayer::setPan(f32 pan, f32 time) {
   if (isValid()) {
-    this->unknowna8 = pan;
-    unknown88->SetPan(pan, time);
+    this->unknown88.unknown20 = pan;
+    unknown88.unknown00->SetPan(pan, time);
   }
 }
 
@@ -958,25 +1266,25 @@ void SoundSsdPlayer::getPos(mm::Vec3 &position) const {
 }
 
 int SoundSsdPlayer::getState() const {
-  if (unknown88 != nullptr) {
-    return unknown88->GetState();
+  if (unknown88.unknown00 != nullptr) {
+    return unknown88.unknown00->GetState();
   }
 
   return -1;
 }
 
-bool SoundSsdPlayer::isReady() const { return unknown88 != nullptr && unknown88->GetState() == 8; }
+bool SoundSsdPlayer::isReady() const { return unknown88.unknown00 != nullptr && unknown88.unknown00->GetState() == 8; }
 
 bool SoundSsdPlayer::isPreparing() const {
-  if (unknown88 == nullptr) {
+  if (unknown88.unknown00 == nullptr) {
     return false;
   }
 
-  int state = unknown88->GetState();
+  int state = unknown88.unknown00->GetState();
   return state == 6 || state == 7 || state == 5;
 }
 
-bool SoundSsdPlayer::isPlaying() const { return unknown88 != nullptr && unknown88->IsPlay(); }
+bool SoundSsdPlayer::isPlaying() const { return unknown88.unknown00 != nullptr && unknown88.unknown00->IsPlay(); }
 
 void SoundSsdPlayer::progress(f32 deltaTime) {}
 
@@ -985,11 +1293,11 @@ bool SoundSsdPlayer::canDestroy() const {
     return true;
   }
 
-  if (unknown88 == nullptr) {
+  if (unknown88.unknown00 == nullptr) {
     return false;
   }
 
-  int state = unknown88->GetState();
+  int state = unknown88.unknown00->GetState();
   return state == 0 || state == 4;
 }
 
@@ -997,9 +1305,9 @@ void SoundSsdPlayer::setHandle(u32 handle) { m_handle = handle; }
 
 void SoundSsdPlayer::stop(f32 time) {
   if (isValid()) {
-    unknown9c = 0.0f;
+    unknown88.unknown14 = 0.0f;
     unknownc8 = 0;
-    unknown88->Stop(time);
+    unknown88.unknown00->Stop(time);
     m_soundActor3D.Stop(time);
   }
 }
@@ -1049,7 +1357,7 @@ SoundCategory SoundSsdDriver::getCategory(u32 handle) {
   unknown001 access(*this, handle);
   SoundCategory category = static_cast<SoundCategory>(0);
   if (access.m_soundSsdPlayer != nullptr) {
-    category = access.m_soundSsdPlayer->unknown98;
+    category = access.m_soundSsdPlayer->unknown88.unknown10;
   }
 
   return category;
@@ -1178,7 +1486,7 @@ u32 SoundSsdDriver::findSe(const char *name) const {
   for (PtrMapIterator it = m_pointerMap.begin(); it != m_pointerMap.end();) {
     const SoundSsdPlayer *player = static_cast<const SoundSsdPlayer *>(*it);
     ++it;
-    if (player != nullptr && player->unknownb0 == SOUND_TYPE_UNKNOWN_3 && strcmp(player->unknown80->unknown134.c_str(), name) == 0) {
+    if (player != nullptr && player->unknown88.unknown28 == SOUND_TYPE_UNKNOWN_3 && strcmp(player->unknown80->unknown134.c_str(), name) == 0) {
       return 1;
     }
   }
@@ -1204,7 +1512,7 @@ void SoundSsdDriver::pauseCategory(SoundCategory category, bool isPause, f32 tim
   ml::CS lock(unknown70);
   for (PtrMapIterator it = m_pointerMap.begin(); it != m_pointerMap.end(); ++it) {
     SoundSsdPlayer *player = static_cast<SoundSsdPlayer *>(*it);
-    if (player != nullptr && player->unknown98 == category) {
+    if (player != nullptr && player->unknown88.unknown10 == category) {
       player->pause(isPause, time);
     }
   }
@@ -1215,9 +1523,9 @@ void SoundSsdDriver::setCategoryPitch(SoundCategory category, f32 pitch, f32 tim
     ml::CS lock(unknown70);
     for (PtrMapIterator it = m_pointerMap.begin(); it != m_pointerMap.end(); ++it) {
       SoundSsdPlayer *player = static_cast<SoundSsdPlayer *>(*it);
-      if (player != nullptr && player->unknown98 == category && player->isValid()) {
-        player->unknowna4 = pitch;
-        player->unknown88->SetPitch(pitch, time);
+      if (player != nullptr && player->unknown88.unknown10 == category && player->isValid()) {
+        player->unknown88.unknown1c = pitch;
+        player->unknown88.unknown00->SetPitch(pitch, time);
       }
     }
 
@@ -1401,16 +1709,9 @@ template void fw::SsdObjectAllocator::deleteObject<fw::SoundSsdPlayer>(fw::Sound
 
 template mm::mtl::PtrSingleton<fw::SoundSsdDriver>::~PtrSingleton();
 
-// Instantiated here: the game emits it next to SoundSsdDriver::playStream, its caller (1.0.0: 0x71001a86e0).
-template void mm::mtl::replacestr<mm::mtl::FixStr<256>>(mm::mtl::FixStr<256> &, const char *, const char *);
-
-// Instantiated here, where the driver keeps its sound handle allocator: the game calls the out-of-line ssd::SoundHandle constructor, which sound_handle.cpp would inline.
-template ssd::SoundHandle *mm::mtl::ObjectAllocator<ssd::SoundHandle>::allocate();
-
 typedef mm::mtl::RedBlackTreeBase<mm::mtl::Map<ssd::SoundHandle *, fw::SoundSsdPlayer *>::MapTraits<ssd::SoundHandle *, fw::SoundSsdPlayer *>> unknown101;
 
 template void unknown101::free_node(unknown101::node *, bool);
-template unknown101::node *unknown101::insert(const mm::mtl::MapPair<ssd::SoundHandle *, fw::SoundSsdPlayer *> &);
 template void unknown101::rebalance(unknown101::node *);
 template void unknown101::erase(unknown101::node *);
 template void unknown101::rebalance_after_erase(unknown101::node *);

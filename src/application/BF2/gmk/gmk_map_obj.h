@@ -56,8 +56,8 @@ public:
 
   gf::GF_OBJ_HANDLE *unknown48; // Inferred role: handle; original member name unknown.
   mutable bool unknown50;       // Inferred role: disp; original member name unknown.
-  bool unknown51;               // Inferred role: removed; original member name unknown.
-  bool unknown52;               // Inferred role: revived; original member name unknown.
+  mutable bool unknown51;       // Inferred role: removed; written through the const result of findFirstGmkInstByBdatId (GmkMapGimmick::seqInit); original member name unknown.
+  mutable bool unknown52;       // Inferred role: revived; written through the const result of findFirstGmkInstByBdatId (GmkMapGimmick::seqInit); original member name unknown.
   mutable f32 unknown54;        // Inferred role: dispose fade time; original member name unknown.
   mutable u32 unknown58;        // Inferred role: dispose attribute; original member name unknown.
 };

@@ -9,9 +9,13 @@ class CGLibRenderTarget;
 } // namespace grlib
 
 namespace ml {
+class DrMan;
+class DrPixlMan;
+class DrPixlPostMan;
 
 class DrPixlPostObjVolume : public DrPixlPostObj {
 public:
+  DrPixlPostObjVolume(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan);
   ~DrPixlPostObjVolume();
   void volumeRender();
   void resetColorBuff();

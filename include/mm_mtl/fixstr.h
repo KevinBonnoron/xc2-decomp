@@ -216,6 +216,20 @@ public:
     m_nLen = len;
   }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Removes the last count characters, at most the length. fw::LocalizeResource::makeLocalizeFilePath (1.0.0: 0x710019a394 to 0x710019a3b8) stores the new length and then the terminator
+  // (stur w8, [x29, #-0x38]; strb wzr, [x9, w8, sxtw]), the opposite order of resize (nine matched users keep theirs); the same statements written in the function with resize give 124
+  // instructions with the two stores swapped, and `len < len - dot` in one expression is folded by InstCombine into `dot < 0` (122 instructions).
+  void eraseTail(int count) {
+    if (m_nLen < count) {
+      count = m_nLen;
+    }
+    if (count > 0) {
+      m_nLen -= count;
+      mData[m_nLen] = 0;
+    }
+  }
+
 private:
   char mData[LEN];
   int m_nLen;

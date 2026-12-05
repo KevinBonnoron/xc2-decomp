@@ -129,6 +129,11 @@ public:
   static void calcLayer3DSpaceTransRotScaleFontMatrix(LayerResMatrix &result, const LayerBasePos &base, const LayerResRenderInfo &info);
   static void calcLayer3DSpaceTransRotScaleMatrix(LayerResMatrix &result, const LayerBasePos &base);
 
+  // Game symbols (0x7100f84888, 0x7100f8488c, 0x7100f84890; 32, 32 and 16): sizes in bytes of the blocks of a layer uniform; the filter objects add them to
+  // the uniform address (LayerFilterFlowMapObj::update, 0x7100915fd8).
+  static const u32 LAYER_UNIFORM_POS;
+  static const u32 LAYER_UNIFORM_UV;
+  static const u32 LAYER_UNIFORM_COL;
   static const u16 UNIFORM_BLOCK_SIZE[];
   static void (*s_CallDataPos[])(f32 *info, const LyrLayoutPosData *data, LayerCenterType type, f32 x, f32 y);
   static void (*s_CallScl[])(f32 *scl, const LayerBasePos &base, const LayerResRenderInfo &info);

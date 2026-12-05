@@ -7,6 +7,7 @@
 #include "types.h"
 
 namespace ml {
+class MLTH;
 class MLTHG;
 } // namespace ml
 
@@ -51,7 +52,7 @@ public:
 
   fw::UpdateInfo m_updateInfo;                    // Inferred role: update info; named after the game accessor gf::GfReqManager::getUpdateInfo.
   ml::MLTHG *unknown18;                           // Inferred role: micro thread group; original member name unknown.
-  u64 unknown20;                                  // Inferred role: micro thread of reqUpdate; original member name unknown.
+  ml::MLTH *unknown20;                            // Inferred role: micro thread of reqUpdate; original member name unknown.
   mm::mtl::FixedQueue<unknown001, 256> unknown28; // Inferred role: requests; original member name unknown.
   GfReqSmallCom *m_reqSmallCom;                   // Inferred role: small commands; original member name unknown.
   bool unknown1840;                               // Inferred role: command terminated; original member name unknown.

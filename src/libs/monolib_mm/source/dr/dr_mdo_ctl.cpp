@@ -25,6 +25,9 @@
 namespace ml {
 class DrShdDataList;
 
+// 0x71007f0b0c, 65 instructions: DrMdoSetup's constructor (DrMdoAnim, DrMdoNode, DrMdoMat) inlined, then the vtable of DrMdoCtl.
+DrMdoCtl::DrMdoCtl(int viewNum) : DrMdoSetup(viewNum) {}
+
 inline void DrMdoCtl::unknown004(int index) { m_drShdMdoDecExtTbl = unknown30->m_drShdMdoExtTblObj->m_drShdMdoDecExtTbl + index; }
 
 inline void DrMdoCtl::unknown005(const MdsMdlInfoHeader *info) {

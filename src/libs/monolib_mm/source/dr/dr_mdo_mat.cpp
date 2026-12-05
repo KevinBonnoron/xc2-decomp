@@ -38,6 +38,46 @@ namespace ml {
 
 const f32 DrMdoMat::MDL_SCALE_PARAMS = 0.57735055f;
 
+// 0x71008283a4, 59 instructions, matched with the stores of the game in this order. The game stores the members in an order that the machine scheduler reorders freely (the
+// stores are independent), so the order of the statements below is the one measured to give the game's schedule: the two zero pointers of the avatar tables sit together (the
+// char mk texture count 0x16a next to them), the other four pointers come last and become the second memset (the game's `stp xzr, xzr` at 0x40 is the first pair, 0x60 and
+// 0x50 the memset), the box is set after the flag words. The four derived constructors (DrMdoNode, DrMdoAnim, DrMdoSetup, DrMdoCtl) inline this one.
+DrMdoMat::DrMdoMat(int viewNum) : DrMdlBase(viewNum) {
+  unknown30 = nullptr;
+  m_matrix = mm::Mat44::identity;
+  m_offsetPos = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknownc0 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknownd0[0] = 1.0f;
+  unknownd0[1] = 1.0f;
+  m_bloom = 1.0f;
+  m_frameSpd = 1.0f;
+  unknown168 = 0;
+  unknownf4 = 0;
+  unknownf8 = 0;
+  unknownfc = 0;
+  m_avatarMapColor = nullptr;
+  m_mdsMatCharMkTexTbl = nullptr;
+  unknown16a = 0;
+  m_AABBMax = mm::Vec3(0.5f, 0.5f, 0.5f);
+  m_AABBMin = mm::Vec3(-0.5f, -0.5f, -0.5f);
+  unknown140 = mm::Vec3(1.0f, 1.0f, 1.0f);
+  m_center = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknown150 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  m_length = 0.0f;
+  unknown164 = 0.0f;
+  unknowne0 = 1.0f;
+  unknowne4 = 0.0f;
+  unknowne8 = 1.0f;
+  unknownec = 0;
+  m_gpuRender = false;
+  unknown16b = 0;
+  unknown100 = 0;
+  unknown50 = nullptr;
+  m_drMdoSmlShadowObj = nullptr;
+  unknown60[0] = nullptr;
+  unknown60[1] = nullptr;
+}
+
 void DrMdoMat::initMdlInfo(const u8 *data, MdoWrkMatRes *matRes) {
   const unknown022 *header = reinterpret_cast<const unknown022 *>(data);
   matRes->unknown18 = data;

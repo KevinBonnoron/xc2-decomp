@@ -120,4 +120,25 @@ ModelObj *ModelManager::createModel(int index) {
   return model;
 }
 
+// 1.0.0: 0x710009deec, 125 instructions. After the deleting destructor the game never reads the model again (x20 is reused for the start of the list at 0x710009e04c) and
+// the list search tests each entry against null (cbnz at 0x710009e060): the first non-null entry is erased.
+void ModelManager::destroyModel(ModelObj *model, int index) {
+  if (model == nullptr) {
+    return;
+  }
+  if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isReuseEnable()) {
+    model->setReserve(index, false);
+    if (model->isReserve(-1)) {
+      return;
+    }
+  }
+  delete model;
+  for (ModelObj **it = unknown10.begin(); it != unknown10.end(); ++it) {
+    if (*it != nullptr) {
+      unknown10.erase(it);
+      break;
+    }
+  }
+}
+
 } // namespace event

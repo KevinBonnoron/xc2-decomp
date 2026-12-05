@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 #include "types.h"
 
 namespace gf {
@@ -14,6 +15,7 @@ class CharaDysUpdater;
 
 class CharaTurnRot : public ICmd {
 public:
+  CharaTurnRot() : unknown08(0), unknown10(gf::unknown020), m_charaDysUpdater(nullptr) {}
   virtual void init();
   virtual RESULT update(const Param &param);
   virtual void term();

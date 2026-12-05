@@ -54,6 +54,8 @@ public:
   void onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HANDLE *handle) override;
   void onPlayerAccessed(gf::GF_OBJ_HANDLE *handle) override;
   void seqInit(f32 deltaTime);
+  void seqUpdate(f32 deltaTime);
+  void validateLodState() const;
   bool canPopGobInst() const;
   bool canDepopGobInst() const;
 

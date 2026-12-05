@@ -20,6 +20,10 @@
 
 namespace layer {
 
+const u32 LayerObjUtil::LAYER_UNIFORM_POS = 0x20;
+const u32 LayerObjUtil::LAYER_UNIFORM_UV = 0x20;
+const u32 LayerObjUtil::LAYER_UNIFORM_COL = 0x10;
+
 void LayerObjUtil::releaseWorldMatrixUniform(grlib::CGLibDblUniformBlock *&uniform) {
   if (uniform != nullptr) {
     delete uniform;

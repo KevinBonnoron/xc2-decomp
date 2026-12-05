@@ -38,7 +38,7 @@ struct FiberType;
 template <typename T> nn::os::FiberType *MicroUpdater<T>::fnMicroUpdate(void *) {
   MicroUpdater *updater = static_cast<MicroUpdater *>(ml::MicroThread::get()->getCurrentUserData());
   updater->unknown18(updater->unknown10);
-  updater->unknown08 = -1;
+  updater->unknown08 = reinterpret_cast<ml::MLTH *>(-1);
   ml::MicroThread::get()->exit();
   return nullptr;
 }
@@ -167,7 +167,7 @@ void TitleMain::update(const fw::UpdateInfo &info) {
     MicroUpdater<TitleMain> *updater = main->unknown80;
     if (updater->unknown00 != reinterpret_cast<ml::MLTHG *>(-1)) {
       ml::MicroThread::get()->update(updater->unknown00);
-      if (updater->unknown08 == static_cast<u64>(-1)) {
+      if (updater->unknown08 == reinterpret_cast<ml::MLTH *>(-1)) {
         ml::MicroThread::get()->releaseGroup(updater->unknown00);
         updater->unknown00 = reinterpret_cast<ml::MLTHG *>(-1);
       }

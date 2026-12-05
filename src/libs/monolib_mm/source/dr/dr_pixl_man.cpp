@@ -13,6 +13,7 @@
 #include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_post_man.h"
+#include "dr/dr_pixl_post_obj.h"
 #include "dr/dr_pixl_post_obj_tssao.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
@@ -116,10 +117,7 @@ void DrPixlMan::captureMainFrameBuffer(grlib::CGLibTextureBuffer *buffer, u32 wi
   f32 mainHeight = static_cast<f32>(mainTarget->unknownc0);
   f32 mainWidth = static_cast<f32>(mainTarget->unknownbc);
   f32 scale[4];
-  scale[0] = (mainWidth - 1.0f) / mainWidth;
-  scale[1] = (mainHeight - 1.0f) / mainHeight;
-  scale[2] = 1.0f / (mainWidth + mainWidth);
-  scale[3] = 1.0f / (mainHeight + mainHeight);
+  unknown950(scale, mainWidth, mainHeight);
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*mainTarget->unknown70, location);
   uniform.setF32SetVec4(offset, scale);
@@ -155,10 +153,7 @@ void DrPixlMan::lastTexRender() {
   } else {
     f32 height = static_cast<f32>(unknown7f0->unknown138->unknownc0);
     f32 width = static_cast<f32>(unknown7f0->unknown138->unknownbc);
-    scale[0] = (width - 1.0f) / width;
-    scale[1] = (height - 1.0f) / height;
-    scale[2] = 1.0f / (width + width);
-    scale[3] = 1.0f / (height + height);
+    unknown950(scale, width, height);
     apCache->beginTexSampling(2, 1);
   }
   apCache->setTexture(*unknown7f0->unknown138->unknown70, location);
@@ -204,10 +199,7 @@ void DrPixlMan::toneMapRender(bool isDepth) {
   } else {
     f32 height = static_cast<f32>(unknown7f0->unknown138->unknownc0);
     f32 width = static_cast<f32>(unknown7f0->unknown138->unknownbc);
-    scale[0] = (width - 1.0f) / width;
-    scale[1] = (height - 1.0f) / height;
-    scale[2] = 1.0f / (width + width);
-    scale[3] = 1.0f / (height + height);
+    unknown950(scale, width, height);
     apCache->beginTexSampling(2, 1);
   }
   apCache->setTexture(*unknown7f0->unknown138->unknown70, location);
@@ -215,10 +207,7 @@ void DrPixlMan::toneMapRender(bool isDepth) {
   if (isDepthTest) {
     f32 depthHeight = static_cast<f32>(downDepth->unknownc0);
     f32 depthWidth = static_cast<f32>(downDepth->unknownbc);
-    tone[0] = (depthWidth - 1.0f) / depthWidth;
-    tone[1] = (depthHeight - 1.0f) / depthHeight;
-    tone[2] = 1.0f / (depthWidth + depthWidth);
-    tone[3] = 1.0f / (depthHeight + depthHeight);
+    unknown950(tone, depthWidth, depthHeight);
     uniform.setF32SetVec4(0x20, tone);
     int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("dep");
     apCache->beginTexSampling(2, 1);
@@ -280,10 +269,7 @@ void DrPixlMan::gammaRender(bool isDepth) {
     int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("dep");
     f32 depthHeight = static_cast<f32>(downDepth->unknownc0);
     f32 depthWidth = static_cast<f32>(downDepth->unknownbc);
-    tone[0] = (depthWidth - 1.0f) / depthWidth;
-    tone[1] = (depthHeight - 1.0f) / depthHeight;
-    tone[2] = 1.0f / (depthWidth + depthWidth);
-    tone[3] = 1.0f / (depthHeight + depthHeight);
+    unknown950(tone, depthWidth, depthHeight);
     uniform.setF32SetVec4(0x20, tone);
     apCache->beginTexSampling(2, 1);
     apCache->setTexture(*downDepth->unknown70, depthLocation);

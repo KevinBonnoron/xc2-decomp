@@ -103,10 +103,10 @@ void MicroThread::destroy() {
   }
 }
 
-u64 MicroThread::createHandle(MLTHG *group, u32 index) {
+MLTH *MicroThread::createHandle(MLTHG *group, u32 index) {
   u64 handle = (reinterpret_cast<u64>(group) & 0xff) << 28 | (index & 0xff) << 16 | (unknown294 & 0xffff);
   unknown294++;
-  return handle;
+  return reinterpret_cast<MLTH *>(handle);
 }
 
 MLTHG *MicroThread::createGroup() {
@@ -127,9 +127,9 @@ MLTHG *MicroThread::createGroup() {
   return group->m_MLTHG;
 }
 
-u64 MicroThread::createThread(MLTHG *group, nn::os::FiberFunction function, void *userData) {
+MLTH *MicroThread::createThread(MLTHG *group, nn::os::FiberFunction function, void *userData) {
   if (group == reinterpret_cast<MLTHG *>(-1)) {
-    return -1;
+    return reinterpret_cast<MLTH *>(-1);
   }
   CS cs(m_criticalSection);
   unknown001 *data = unknown08[reinterpret_cast<u64>(group)];
@@ -165,11 +165,11 @@ u64 MicroThread::createThread(MLTHG *group, nn::os::FiberFunction function, void
   thread->m_currentUserData = userData;
   thread->unknown20 = 0;
   thread->unknown30 = nn::os::GetCurrentThread();
-  thread->m_MLTH = reinterpret_cast<MLTH *>(createHandle(group, index));
+  thread->m_MLTH = createHandle(group, index);
   setupThread(thread, function);
   unknown88.push_back(thread);
   data->unknown08++;
-  return reinterpret_cast<u64>(thread->m_MLTH);
+  return thread->m_MLTH;
 }
 
 void MicroThread::releaseGroup(MLTHG *group) {

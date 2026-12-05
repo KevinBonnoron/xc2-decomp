@@ -99,6 +99,53 @@ f32 LayerFilterObj::gaussianDistribution(f32 x, f32 y, f32 rho) const {
   return g;
 }
 
+// Defined `inline` under its real name (decision 41): the game inlines this body three times into LayerFilterGsBlurObj::update (0x7100916450), which
+// matches with it. The standalone copy (0x7100915b6c, 86 instructions) stays a target: this form is 83 instructions out of line (measured 2026-12-05;
+// the earlier near miss of oc-dec-sweepml3-layer2 was 86/86 with 4 rows, its draft was not kept).
+// `y` is the debug-value case of decision 57: with and without the local the IR and every machine pass up to "A57 FP Anti-dependency breaker" are identical
+// (`-mllvm -print-after-all`, debug values, locations and vreg numbers normalised, from Early CSE on; 195 pass dumps compared); the breaker keeps the game's
+// s0 for the second product when the DBG_VALUE of `y` sits between the fmul and its store (0x7100916648), and gives it s3 without it.
+inline void LayerFilterObj::getSampleOffsets_GaussBlur_Horizontally(f32 width, f32 height, s32 count, const f32 *direction, f32 *samples, f32 scale, f32 rho) const {
+  f32 total = 0.0f;
+  s32 num = 0;
+  for (s32 i = -count; i <= count; i++) {
+    f32 offset = (1.0f / width) * i;
+    samples[num * 4] = offset * direction[0];
+    f32 y = offset * direction[2];
+    samples[num * 4 + 1] = y;
+    f32 weight = gaussianDistribution(i, 0.0f, rho);
+    total += weight;
+    samples[num * 4 + 2] = weight;
+    num++;
+  }
+  for (s32 i = 0; i < num; i++) {
+    samples[i * 4 + 2] = samples[i * 4 + 2] / total * scale;
+    samples[i * 4 + 3] = 0.0f;
+  }
+}
+
+// Defined `inline` under its real name (decision 41), as getSampleOffsets_GaussBlur_Horizontally: inlined into LayerFilterGsBlurObj::update for the
+// second pass; the standalone copy (0x7100915cc4, 86 instructions) stays a target (this form is 83 instructions out of line). The columns of
+// `direction` are 1 and 3, the size is `height`.
+inline void LayerFilterObj::getSampleOffsets_GaussBlur_Verticaly(f32 width, f32 height, s32 count, const f32 *direction, f32 *samples, f32 scale, f32 rho) const {
+  f32 total = 0.0f;
+  s32 num = 0;
+  for (s32 i = -count; i <= count; i++) {
+    f32 offset = (1.0f / height) * i;
+    samples[num * 4] = offset * direction[1];
+    f32 y = offset * direction[3];
+    samples[num * 4 + 1] = y;
+    f32 weight = gaussianDistribution(i, 0.0f, rho);
+    total += weight;
+    samples[num * 4 + 2] = weight;
+    num++;
+  }
+  for (s32 i = 0; i < num; i++) {
+    samples[i * 4 + 2] = samples[i * 4 + 2] / total * scale;
+    samples[i * 4 + 3] = 0.0f;
+  }
+}
+
 } // namespace layer
 
 // The game builds these files in one unit with this one, in this order.

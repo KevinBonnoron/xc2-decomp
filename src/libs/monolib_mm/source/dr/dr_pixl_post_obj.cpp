@@ -5,9 +5,12 @@
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_render_target.h"
+#include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
+#include "dr/dr_shd_man.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "grlib/shd_util.h"
 
 namespace ml {
 
@@ -186,6 +189,32 @@ void DrPixlPostObj::setUVScale_UB(grlib::CGLibUniformEtcUtility &uniform, DrShdD
   }
   apCache->setTexture(*target->unknown70, location);
   uniform.setF32SetVec4(offset, scale);
+}
+
+// Ruling 8: the shader pass preamble (shdList->unknown001(), unknown002, the uniform utility, setUseUniformBlock) is written out like in the other post passes (the
+// game writes each one out: no call to a shared function at 0x7100852860; the preamble helper forms are measured in dr_mdo_sml_shadow_man.cpp). The scale vector
+// `(w - 1) / w, (h - 1) / h, 1 / (2w), 1 / (2h)` is the shared helper unknown950 of the post passes (111 instructions with it and written out).
+void DrPixlPostObj::setScaleShader(DrPixlRenderTarget *source) {
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->unknown001();
+  shdList->unknown002(shader);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 offset = uniform.unknown001("gScal");
+  f32 width = static_cast<f32>(source->unknownbc);
+  f32 height = static_cast<f32>(source->unknownc0);
+  f32 scale[4];
+  unknown950(scale, width, height);
+  // The game calls getBuff() and adds the byte offset itself (0x7100852988), without the offset test of setF32SetVec4: same form as
+  // DrPixlPostObjMotionBlur::lastRender (0x7100858dbc).
+  grlib::ShdF32SetVec4(reinterpret_cast<f32 *>(uniform.getBuff() + offset), scale);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->beginTexSampling(2, 1);
+  apCache->setTexture(*source->unknown70, location);
+  shdList->renderQuads();
 }
 
 } // namespace ml

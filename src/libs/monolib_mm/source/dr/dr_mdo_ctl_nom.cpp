@@ -6,6 +6,7 @@
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_stm_list_obj.h"
+#include "dr/dr_calc_tex_stream_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
@@ -48,6 +49,63 @@ namespace ml {
 
 // Inferred role: weight vertex render type of each render type; original name unknown.
 static const u8 unknown135[] = {0, 3, 2, 4, 1, 1};
+
+// 0x710080384c, 114 instructions. The members are set in the body in the order of their offsets (type, the zero pointers 0x1a8..0x230, then the manager, the data and the path): the
+// stores are independent and the scheduler's order follows the IR order, an initialiser list (declaration order, the clip and etc pam pointers before 0x210) gives 6 differing rows.
+// The texture data pointer is null only when the model has no texture offset and no stream (the game branches on the offset in that arm only, the stream arm adds it unconditionally).
+DrMdoCtlNom::DrMdoCtlNom(const void *data, const char *path, DrMan *drMan, int viewNum) : DrMdlObj(viewNum) {
+  unknown1c = unknown037_0;
+  unknown1a8 = nullptr;
+  unknown1b8 = nullptr;
+  m_drResMdoAlpTbl = nullptr;
+  m_drResMdoMorpObj = nullptr;
+  m_drResMdoShdObj = nullptr;
+  m_drResMdoVtxMeshObj = nullptr;
+  m_drResMdoLight = nullptr;
+  m_drResMdoMeshObj = nullptr;
+  m_drResClip = nullptr;
+  m_drResEtcPamObj = nullptr;
+  unknown210 = nullptr;
+  unknown218 = nullptr;
+  unknown220[0] = nullptr;
+  unknown220[1] = nullptr;
+  unknown230 = 0;
+  m_drMan = drMan;
+  unknown50 = data;
+  unknown238 = path;
+  const u8 *bytes = static_cast<const u8 *>(data);
+  const unknown021 *header = static_cast<const unknown021 *>(data);
+  if (path != nullptr && header->unknown24 != 0 && path[0] != '\0') {
+    unknownfc |= unknown027_1;
+  }
+  const u8 *texData = nullptr;
+  if (!(unknownfc & unknown027_1)) {
+    m_drCalcStmListObj = nullptr;
+    if (header->unknown1c != 0) {
+      texData = bytes + header->unknown1c;
+    }
+  } else {
+    m_drCalcStmListObj = DrMan::get()->m_drCalcTexStreamMan->createTexStmListObj(unknown238, static_cast<const u8 *>(unknown50) + header->unknown24);
+    const u8 *stmBytes = static_cast<const u8 *>(unknown50) + header->unknown24;
+    const unknown139 *stm = reinterpret_cast<const unknown139 *>(stmBytes);
+    if (stm->unknown00 == 0x1001) {
+      texData = stmBytes + stm->unknown3c;
+    } else {
+      texData = bytes + header->unknown1c;
+    }
+  }
+  initMaterial(bytes + header->unknown0c, bytes + header->unknown14, bytes + header->unknown08, texData, false);
+  if ((unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_0) && unknown30->unknown20->unknown60 == 0) {
+    unknownfc |= unknown027_8;
+  }
+  if (!(unknownfc & unknown027_8) && !(unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_8)) {
+    unknownfc |= unknown027_9;
+  }
+  setupWorkMdl();
+  if (header->unknown10 != 0) {
+    setupFixAnim(bytes + header->unknown10);
+  }
+}
 
 // Sums the size of the work area of the model, allocates it and carves the parts out of it in the order of the sizes (0x71008044c8, 653 instructions).
 // Measured forms: `(0x10 - x % 0x10) % 0x10` folds the repeated aligns of an aligned offset (`-x & 0xf` does not); the three list sizes are the

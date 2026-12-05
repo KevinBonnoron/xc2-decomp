@@ -22,6 +22,7 @@ public:
   static WinViewRoot *create(WorkObj *parent);
   static WinView *getCurrent();
   static WinView *getFullScreenView();
+  static WinView *getFixedFullScreenView();
   static WinView *getRootView(WinView *view);
   static WinView *getPointedView(const mm::Pnt<int> &pos);
   static WinProc *getCurrentProc();
@@ -34,6 +35,8 @@ public:
   static void setCurrent(WinView *view);
   static bool isCurrentChild(const WinView *view, const WinView *current);
   static void cutOff(bool cut);
+  static void setParent(WinView *view, WinView *parent);
+  static void resetSize(s16 width, s16 height);
 
   reslist<u32> unknown1b0; // Inferred role: wids of the views that were current; original member name unknown.
   WinView *m_winView;      // Inferred role: current view; original member name unknown.

@@ -72,6 +72,10 @@ public:
 // 0x28 (32 bits) and 0x30) and passes sp+0x10 as `env` (x2) at 0x7100000f10; initialize (0x710017ad84) reads +0x00, +0x08, +0x10, +0x18 (32
 // bits) and +0x20.
 struct FrameworkEnv {
+  // The game stores the five members one at a time before the assignments of mlthFnBuild (str xzr, str wzr (the handle), the pair at 0x18, 0x7100000eac): a
+  // value-initialised aggregate would be one memset of the 0x28 bytes.
+  FrameworkEnv() : unknown00(nullptr), unknown08(nullptr), unknown10(nullptr), unknown18(), unknown20(nullptr) {}
+
   ml::WinProc *unknown00;      // Inferred role: win proc; original member name unknown.
   ml::Scn *unknown08;          // Inferred role: scn; original member name unknown.
   void *unknown10;             // Inferred role: unknown pointer copied to Framework::unknown60; original member name and type unknown.
@@ -177,6 +181,8 @@ public:
   mm::mtl::FixedArray<unknown077, LAYER_UNKNOWN_32> unknown98;                // Inferred role: layers; original member name unknown.
   mm::mtl::FixedVector<IPauseTrigger *, PAUSE_TRIGGER_UNKNOWN_32> unknown298; // Inferred role: pause triggers; original member name unknown.
   MemHandlebaseAllocator m_memHandlebaseAllocator;                            // Inferred role: allocator; original member name unknown.
+  // The constructor never touches this word; mlthFnBuild allocates 0x3f8 bytes for the object (0x7100000e88).
+  u8 _3f0[0x3f8 - 0x3f0];
 };
 
 static_assert(offsetof(Framework, m_frameworkConfig) == 0x10, "");
@@ -189,7 +195,7 @@ static_assert(offsetof(Framework, unknown8c) == 0x8c, "");
 static_assert(offsetof(Framework, unknown98) == 0x98, "");
 static_assert(offsetof(Framework, unknown298) == 0x298, "");
 static_assert(offsetof(Framework, m_memHandlebaseAllocator) == 0x3a0, "");
-static_assert(sizeof(Framework) == 0x3f0, "");
+static_assert(sizeof(Framework) == 0x3f8, "");
 
 class IPauseTrigger {
 public:

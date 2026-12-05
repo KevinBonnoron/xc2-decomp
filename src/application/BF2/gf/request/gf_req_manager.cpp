@@ -13,7 +13,8 @@ struct FiberType;
 } // namespace nn
 namespace gf {
 
-GfReqManager::GfReqManager(const GfSetupParam &param) : unknown18(reinterpret_cast<ml::MLTHG *>(-1)), unknown20(-1), m_reqSmallCom(nullptr), unknown1840(false), unknown1848(false) {
+GfReqManager::GfReqManager(const GfSetupParam &param)
+    : unknown18(reinterpret_cast<ml::MLTHG *>(-1)), unknown20(reinterpret_cast<ml::MLTH *>(-1)), m_reqSmallCom(nullptr), unknown1840(false), unknown1848(false) {
   initialize(param);
 }
 
@@ -39,7 +40,7 @@ void GfReqManager::destroy() {
 }
 
 void GfReqManager::finalize() {
-  while (unknown20 != -1) {
+  while (unknown20 != reinterpret_cast<ml::MLTH *>(-1)) {
     GfSleep(1);
   }
   if (unknown18 != reinterpret_cast<ml::MLTHG *>(-1)) {
@@ -67,7 +68,7 @@ bool GfReqManager::isInitialized() {
 nn::os::FiberType *GfReqManager::fnReqUpdate(void *) {
   GfReqManager *manager = get();
   manager->reqUpdate();
-  manager->unknown20 = -1;
+  manager->unknown20 = reinterpret_cast<ml::MLTH *>(-1);
   ml::MicroThread::get()->exit();
   return nullptr;
 }

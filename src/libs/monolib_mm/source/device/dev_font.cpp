@@ -1,5 +1,6 @@
 #include "ml/dev_font.h"
 
+#include "ml/cache_draw.h"
 #include "ml/dev_font_layer.h"
 #include "ml/dev_graph.h"
 #include "ml/device.h"
@@ -187,6 +188,14 @@ IDevFontInfo *DevFont::getFont(FONT_STYLE style) {
     }
   }
   return nullptr;
+}
+
+void DevFont::fontLayerFlush(const FontLayer *layer, bool isFlush) {
+  DevFontLayer *fontLayer = unknown009(layer);
+  if (fontLayer != nullptr) {
+    fontLayer->flush(isFlush);
+    DebDraw::getOnly(0)->restoreShader();
+  }
 }
 
 bool DevFont::createFont(FONT_STYLE style, void *data) { return get() != nullptr; }

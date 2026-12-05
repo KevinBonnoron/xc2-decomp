@@ -34,11 +34,31 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mtl/alloc_handle.h"
 
 namespace ml {
 
 // Inferred role: per frame values (frame count modulo 3) of the last two components of the gParam uniform of passQuaterNormal and passSSAO; original name unknown.
 static const f32 unknown003[3][2] = {{0.0f, 0.0f}, {100.0f, 100.0f}, {-100.0f, -100.0f}};
+
+// The two pairs unknown28[i], unknown50[i] are a loop: the unrolled copies share the two ALLOC_HANDLE slots of the loop body, as the game does (sp+0x20 and sp+0x18 serve the 2nd and 4th, and the 3rd
+// and 5th allocation, frame 96 at 0x71008c1694); written as four statements the frame is 112. The handle of unknown28 is read from the argument and the one of unknown50 from this->m_drMan
+// (0x71008c16f8, 0x71008c1728).
+DrPixlPostObjTSSAO::DrPixlPostObjTSSAO(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan) {
+  unknown18 = 0;
+  unknown70 = 0;
+  unknown60 = nullptr;
+  unknown68 = nullptr;
+  unknown20 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  for (s32 i = 0; i < 2; i++) {
+    unknown28[i] = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+    unknown50[i] = new (m_drMan->unknown0c) DrPixlRenderTarget(drMan);
+  }
+  unknown38 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  unknown48 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  unknown40 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  resetColorBuff(true);
+}
 
 void DrPixlPostObjTSSAO::resetColorBuff(bool isForce) {
   f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);

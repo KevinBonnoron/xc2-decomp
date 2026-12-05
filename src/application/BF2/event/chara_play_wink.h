@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -20,6 +21,9 @@ class ObjectChara;
 
 class CharaPlayWink : public ICmd {
 public:
+  CharaPlayWink()
+      : unknown08(0), unknown10(gf::unknown020), m_charaPlayFacial(nullptr), m_charaWinkPlayer(nullptr), m_charaLensPlayer(nullptr), m_iAttachActor(nullptr), unknown40(0.0f, 1.0f, 0.0f),
+        unknown50(mm::Vec3::zero), unknown60(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: manual lens flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: play flag; original name unknown.

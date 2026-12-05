@@ -36,7 +36,8 @@ public:
   }
 
   T *object;
-  void (T::*function)(Handle *, Argument1, Argument2);
+  // The member function returns a 64 bit value: fw::SoundSsdDriver::SoundHandleDelegate (1.0.0: 0x71001a8110), the only function stored here, ends with `mov x0, xzr`.
+  unsigned long long (T::*function)(Handle *, Argument1, Argument2);
 };
 
 static_assert(sizeof(MultiCast) == 0x28, "");

@@ -1,9 +1,11 @@
 #include "dr/dr_mdo_ctl_seam_inst_map.h"
 
 #include "dr/dr_man.h"
+#include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_ctl.h"
 #include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_mdo_mat.h"
+#include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
@@ -17,10 +19,36 @@
 #include "grlib/shd_util.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mtl/alloc_handle.h"
 
 namespace ml {
 
 DrMdoCtlSeamInstMap::DrMdoCtlSeamInstMap(int viewNum) : DrMdoCtlSeamLowMap(viewNum) {}
+
+void DrMdoCtlSeamInstMap::initInstMapParts(DrResMdoSeamWrkInst *inst, DrResMdoSeamWrkInst *linked) {
+  const u8 *data = inst->m_drResMdoSeamMemObj->m_buffer;
+  const MdsSeamInstMapHead *head = reinterpret_cast<const MdsSeamInstMapHead *>(data);
+  MdoWrkMatRes *matRes = nullptr;
+  initInstMapMaterial(matRes, data + head->unknown10, data + head->unknown0c, data + head->unknown44, nullptr, head->unknown24);
+  unknown30 = matRes;
+  if (head->unknown14 != 0) {
+    setupFixAnim(data + head->unknown14);
+  }
+  const unknown721 *table = reinterpret_cast<const unknown721 *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown24);
+  // The game sign-extends the index of the entry (ldrsw, 0x7100822758) and shifts the same member unsigned for the bit table below, as initBaseMapParts.
+  unknownc48 += table[static_cast<s32>(inst->unknown68)].unknown38;
+  inst->setupWork(matRes, unknownb28, m_drMan->unknown14, this, head, m_drMan->m_gblIdx, 500, &m_drResMdoInstAnmObj);
+  unknownb80[inst->unknown68 >> 5] |= 1 << (inst->unknown68 & 0x1f);
+  unknownc04++;
+  if (linked != nullptr) {
+    linked->m_drResMdoSeamWrkInst = inst;
+    inst->m_drResMdoSeamWrkInst = linked;
+  }
+  if (unknown1a == 0) {
+    m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->callSelectShadowCacheUpdate(0xffffffffffffffff);
+  }
+  unknownc98 = 0;
+}
 
 void DrMdoCtlSeamInstMap::changeMemInstMapParts(DrResMdoSeamWrkInst *inst) {
   MdoWrkMatRes *matRes = inst->m_mdoWrkMatRes;
@@ -153,6 +181,43 @@ void DrMdoCtlSeamInstMap::occInstRender() {
   }
 }
 
+// The game tests the model info count before it loads the header and the info array (0x710081fa04 to 0x710081fa14), so the locals sit inside `if (count != 0)`; the array is walked by
+// a pointer (`ldr x24, [x28]`, `add x28, x28, #8`): the indexed loop gives 97 instructions. The count is the u16 at 0x154 and the model infos are the 8 byte entries at 0x1a8.
+void DrMdoCtlSeamInstMap::callInstShadowCacheAddRender(int index) {
+  if ((unknownc7c & 0x4000) && !m_drMan->unknown1d6a) {
+    changeSeamMatInfo();
+    grlib::CGLibVtxInstans *instans = m_drMan->m_drMdlMan->m_drMdoVertexMan->unknown10;
+    for (DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00; inst != nullptr; inst = inst->unknown08) {
+      unknown30 = inst->m_mdoWrkMatRes;
+      if (unknown30 != nullptr && (inst->unknown8a & 0x10)) {
+        u32 count = inst->unknown154;
+        if (count != 0) {
+          const u32 *vertexIndex = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(inst->m_mdsSeamInstMapHead) + inst->m_mdsSeamInstMapHead->unknown28);
+          DrResMdoSeamWrkInst::unknown002 **infos = inst->unknown1a8;
+          for (u32 i = 0; i < count; i++, infos++) {
+            DrResMdoSeamWrkInst::unknown002 *info = *infos;
+            const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + info->unknown0c;
+            if (top->unknown08 & 4) {
+              if (vertexIndex[info->unknown0c] == 0xffff) {
+                unknown30->m_drResMdoVertex = inst->m_drResMdoVertex;
+              } else {
+                if (unknownbd0[vertexIndex[info->unknown0c]] == 0) {
+                  continue;
+                }
+                unknown30->m_drResMdoVertex = unknown220.unknown20[unknownbd0[vertexIndex[info->unknown0c]] - 1u].m_drResMdoVertex;
+              }
+              unknown30->m_drResMdoVertex->beginVertexSetup();
+              unknown30->unknown148->unknown20 = info->unknown12;
+              partsPosNoamShadowRender(top, instans, info->unknown14, 0x34, info->unknown00);
+            }
+          }
+        }
+        inst->renderShadowPosAnime(this, &m_drResMdoInstAnmObj, index);
+      }
+    }
+  }
+}
+
 // Measured forms (1.0.0: 0x710081d8c4, 126 instructions), each checked against the game's code:
 // - The billboard condition `flag 4 && info->unknown04 != 0 && pass flag 0 && !flag 17` is the only one of the 24 orders of its four terms that matches: five more orders keep 126
 //   instructions with the tbz #0 test moved before the tbnz #0x11 or tbz #4 test, the others give 127 to 131 (the game tests tbz #4, tbnz #0x11, tbz #0 on the loaded words, then loads
@@ -186,10 +251,7 @@ void DrMdoCtlSeamInstMap::createInstZPrePassDisplayList() {
             arg.unknown10 = count - info->unknown04;
             arg.unknown14 = info->unknown04;
             arg.unknown18 = info->unknown06;
-            unknown17c = 0xffff;
-            unknown17e = 0xffff;
-            unknown179 = false;
-            unknown178 |= 0x10;
+            changeSeamMatInfo();
             unknown30->m_drResMdoVertex->beginVertexSetup();
             const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + info->unknown0c;
             int headerCount = top->unknown04;
@@ -233,10 +295,7 @@ void DrMdoCtlSeamInstMap::createInstThicknessPassDisplayList(bool isFirst) {
               unknown30->m_drResMdoVertex = unknown220.unknown20[unknownbd0[info->unknown0e] - 1u].m_drResMdoVertex;
             }
             arg.unknown20 = false;
-            unknown17c = 0xffff;
-            unknown17e = 0xffff;
-            unknown179 = false;
-            unknown178 |= 0x10;
+            changeSeamMatInfo();
             unknown30->m_drResMdoVertex->beginVertexSetup();
             const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + info->unknown0c;
             int headerCount = top->unknown04;

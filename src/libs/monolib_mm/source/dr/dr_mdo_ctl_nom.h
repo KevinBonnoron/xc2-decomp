@@ -61,6 +61,26 @@ static_assert(offsetof(unknown099, unknown28) == 0x28, "");
 // (0x710082c200), so the destructor of DrMdoCtlNom (0x7100804f44) does not call the empty destructor of the base.
 class DrMdoCtlNom : public DrMdlObj, public DrMdoNomClone {
 public:
+  // Inferred role: model file header read by the constructor; original type name unknown.
+  struct unknown021 {
+    u8 _00[0x08 - 0x00];
+    u32 unknown08; // Inferred role: offset of the model data; original member name unknown.
+    u32 unknown0c; // Inferred role: offset of the material data; original member name unknown.
+    u32 unknown10; // Inferred role: offset of the fixed animation data, 0 when there is none; original member name unknown.
+    u32 unknown14; // Inferred role: offset of the shader data; original member name unknown.
+    u8 _18[0x1c - 0x18];
+    u32 unknown1c; // Inferred role: offset of the texture data, 0 when there is none; original member name unknown.
+    u8 _20[0x24 - 0x20];
+    u32 unknown24; // Inferred role: offset of the texture stream data, 0 when there is none; original member name unknown.
+  };
+
+  // Inferred role: header of the texture stream data; original type name unknown.
+  struct unknown139 {
+    u32 unknown00; // Inferred role: format, 0x1001 holds the texture data inside the stream data; original member name unknown.
+    u8 _04[0x3c - 0x04];
+    u32 unknown3c; // Inferred role: offset of the texture data in the stream data; original member name unknown.
+  };
+
   DrMdoCtlNom(const void *data, const char *path, DrMan *drMan, int viewNum);
   void setupWorkMdl();
   ~DrMdoCtlNom() override;

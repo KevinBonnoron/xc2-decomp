@@ -247,6 +247,8 @@ static_assert(sizeof(unknown020) == 0x10, "");
 // Inferred role: model data mesh header; original type name unknown.
 struct unknown022 {
   enum Flag {
+    FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: with a zero unknown60 the model is registered in the shadow cache update (DrMdoCtlNom constructor, 0x710080397c); original name unknown.
+    FLAG_UNKNOWN_8 = 1 << 8, // Inferred role: unknown, tested by the constructor of DrMdoCtlNom (0x710080399c); original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: has billboard uniforms; original name unknown.
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: has billboard work; original name unknown.
     FLAG_UNKNOWN_3 = 1 << 3,
@@ -276,7 +278,8 @@ struct unknown022 {
   s32 unknown34; // Inferred role: count of the second table; original member name unknown.
   u8 _38[0x54 - 0x38];
   u32 unknown54; // Inferred role: render list entry count; original member name unknown.
-  u8 _58[0x64 - 0x58];
+  u8 _58[0x60 - 0x58];
+  u32 unknown60; // Inferred role: zero together with flag bit 0 sets the shadow cache registration (DrMdoCtlNom constructor, 0x7100803978); original member name unknown.
   u32 unknown64; // Inferred role: parts info offset; original member name unknown.
   u32 unknown68; // Inferred role: mesh parts info count, nonzero when the mesh object exists; original member name unknown.
   u8 _6c[0x70 - 0x6c];
@@ -882,6 +885,7 @@ public:
     unknown027_5 = 1 << 5,    // Inferred role: stream textures are bound in the texture table (oneTextureStream); original name unknown.
     unknown027_6 = 1 << 6,    // Inferred role: flag wave; original name unknown.
     unknown027_8 = 1 << 8,    // Inferred role: registered in the shadow cache update; original name unknown.
+    unknown027_9 = 1 << 9,    // Inferred role: unknown, set by the constructor of DrMdoCtlNom when neither bit 8 nor the model flag bit 8 is set (0x71008039a4); original name unknown.
     unknown027_10 = 1 << 10,  // Inferred role: simple shadow; original name unknown.
     unknown027_11 = 1 << 11,  // Inferred role: unknown, tested by getSetupMaterial; original name unknown.
     unknown027_13 = 1 << 13,  // Inferred role: mirrors bit 2 of the texture list state (oneTextureStream); original name unknown.
@@ -1055,12 +1059,12 @@ public:
   mm::Vec3 m_AABBMin;
   mm::Vec3 m_center;   // Inferred role: center; named after the game accessor ml::ScnObjModelDrSys::getCenter.
   mm::Vec3 unknown140; // Inferred role: half size of the box, passed with m_center to the occlusion query; original member name unknown.
-  u8 _150[0x160 - 0x150];
-  f32 m_length; // Inferred role: length; named after the game accessor ml::ScnObjModelDrSys::getLength.
-  u8 _164[0x168 - 0x164];
-  u16 unknown168; // Inferred role: update flags; original member name unknown.
-  u8 unknown16a;  // Inferred role: char mk texture count; original member name unknown.
-  s8 unknown16b;  // Inferred role: gpu render hold count; original member name unknown.
+  mm::Vec3 unknown150; // Inferred role: unknown, zeroed by the constructor (0x71008283a4); original member name unknown.
+  f32 m_length;        // Inferred role: length; named after the game accessor ml::ScnObjModelDrSys::getLength.
+  f32 unknown164;      // Inferred role: unknown, zeroed together with m_length by the constructor (one 64 bit store); original member name unknown.
+  u16 unknown168;      // Inferred role: update flags; original member name unknown.
+  u8 unknown16a;       // Inferred role: char mk texture count; original member name unknown.
+  s8 unknown16b;       // Inferred role: gpu render hold count; original member name unknown.
 };
 
 static_assert(offsetof(DrMdoMat, m_drMan) == 0x28, "");

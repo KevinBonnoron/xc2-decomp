@@ -53,6 +53,8 @@ public:
   bool rfRead(FileHandleTh *handle, const DevFileParamTh &param) override;
   bool rfIsBusy(FileHandleTh *handle) override;
   static void setMediaRootPath(const char *path);
+  static void getMediaPath(mm::mtl::FixStr<256> &path, const char *file);
+  static void initializeAllocator(void *buffer, size_t size);
   static void flushSave();
   static void finalizeSDK();
   static CriticalSection &getLocker();

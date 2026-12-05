@@ -199,6 +199,14 @@ DebDraw::DebDraw()
   unknown1b8.create(0x400, MlMem::getDebugMem());
 }
 
+DebDraw::~DebDraw() {
+  if (m_cacheDraw != nullptr) {
+    delete m_cacheDraw;
+    m_cacheDraw = nullptr;
+  }
+  unknown007 = nullptr;
+}
+
 DebDraw *DebDraw::getOnly(u32 screen) { return unknown007; }
 
 void DebDraw::setup() {

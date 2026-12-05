@@ -20,6 +20,7 @@
 #include "gf/data/gf_data_system.h"
 #include "gf/data/gf_debug_save.h"
 #include "gf/event/gf_event.h"
+#include "gf/field/gf_real_time.h"
 #include "gf/game/event/gf_game_event.h"
 #include "gf/game/gf_game_load.h"
 #include "gf/game/gf_game_save.h"
@@ -288,6 +289,42 @@ void TitleStatePlayGame::update(TitleMain *main, const fw::UpdateInfo &info) {
     }
     TitleMain::sleep(1);
   }
+}
+
+// Inferred role: keeps the time of an existing save slot and the newest time seen (the year is zero until a time was kept); original name unknown. The game ends both arms of
+// TitleStateDebugSaveContinue::enter (1.0.0: 0x710014783c, 86 instructions) with this code, shared by a jump from the arm that selects the first existing slot. Written once after
+// `if (isExist)` and with the selection first in the same `if`, `unknown168 == -1 && isExist` is merged into one `or` before jump threading and the function has the game's
+// 86 instructions with five rows of branches (`eor; tbnz` where the game has `tbz`, measured), so the two arms stay separate and the helper is called in both.
+static void unknown003(gf::RealTime &slotTime, const gf::RealTime &time, gf::RealTime &best, int &selected, int index) {
+  slotTime = time;
+  if (best.unknown06_3 == 0) {
+    best = time;
+  } else if (best.unknown00 < time.unknown00) {
+    selected = index;
+    best = time;
+  }
+}
+
+void TitleStateDebugSaveContinue::enter(TitleMain *main, ai::State *previous) {
+  unknown168 = -1;
+  gf::RealTime best = {};
+  for (int i = 0; i < 10; i++) {
+    gf::RealTime time = {};
+    bool isExist = gf::GfDebugSave::loadSavedTime(time, static_cast<gf::SAVESLOT>(i));
+    unknown18[i].unknown08 = isExist;
+    if (unknown168 == -1) {
+      if (isExist) {
+        unknown168 = i;
+        unknown003(unknown18[i].m_realTime, time, best, unknown168, i);
+      }
+    } else if (isExist) {
+      unknown003(unknown18[i].m_realTime, time, best, unknown168, i);
+    }
+  }
+  for (int i = 10; i < SLOT_UNKNOWN_21; i++) {
+    unknown18[i].unknown08 = gf::GfDebugSave::isExist(static_cast<gf::SAVESLOT>(i));
+  }
+  unknown16c = 0;
 }
 
 bool TitleStateDebugSaveContinue::updateCheck(TitleMain *main) {

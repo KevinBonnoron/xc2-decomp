@@ -9,7 +9,10 @@ class CharaDysUpdater;
 class CharaIKUpdater;
 
 class CharaLinerPos : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaLinerPos() : m_charaIKUpdater(nullptr), m_charaDysUpdater(nullptr), unknown18(0) {}
   virtual RESULT update(const Param &param);
 
 private:

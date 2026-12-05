@@ -37,6 +37,9 @@
 
 namespace ml {
 
+// 0x71007f0c10, 65 instructions: DrMdoAnim's constructor (DrMdoNode, DrMdoMat) inlined, then the vtable of DrMdoSetup.
+DrMdoSetup::DrMdoSetup(int viewNum) : DrMdoAnim(viewNum) {}
+
 void DrMdoSetup::changeShader(bool isChange) {
   if (isChange) {
     unknown178 |= 1;
@@ -618,6 +621,25 @@ int DrMdoSetup::unimate_NomProjectionMat(f32 *work, DrResMdoMat *mat, const MdsM
     grlib::ShdF32TransposeMat34(work, &values[i * 16]);
   }
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_50] * variable->unknown06;
+}
+
+int DrMdoSetup::unimate_DollTexWork(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
+  MdoWrkMatRes *matRes = unknown30;
+  const MdsMatTextureInfo *infos = reinterpret_cast<const MdsMatTextureInfo *>(matRes->unknown10 + header->unknown20);
+  grlib::CGLibTextureBuffer *texture = matRes->unknowne8[infos[variable->unknown02].unknown00];
+  f32 width = texture->getWidth();
+  f32 height = texture->getHeight();
+  work[0] = 1.0f / width;
+  work[1] = 1.0f / height;
+  work[2] = width;
+  work[3] = height;
+  // The two products are computed before both stores (game 0x710082ec04: fmul s2, fmul s0, then the stp at 0x710082ec10): with the stores written directly
+  // the second fmul follows the first store in the IR after InstCombine (measured with -print-after-all) and lands in s1 instead of the game's s0 (2 rows).
+  f32 halfWidth = work[0] * 0.5f;
+  f32 halfHeight = work[1] * 0.5f;
+  work[4] = halfWidth;
+  work[5] = halfHeight;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_10];
 }
 
 void DrMdoSetup::varStTex_ColorTex(const MdsMatInfoHeader *header, u32 location, u32 index) {

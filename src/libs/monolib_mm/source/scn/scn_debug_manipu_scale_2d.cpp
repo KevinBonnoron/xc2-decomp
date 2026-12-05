@@ -82,6 +82,41 @@ bool ScnDebugManipuScale2D::checkMouseButtonUp(EventView *event) {
   return false;
 }
 
+bool ScnDebugManipuScale2D::checkMouseMove(EventView *event) {
+  if (!unknown20) {
+    return false;
+  }
+  if (unknown18 != 0) {
+    unknown360 = event->unknown10.x;
+    unknown364 = event->unknown10.y;
+    if (unknown18 == 1) {
+      unknown364 = 0;
+    } else if (unknown18 == 2) {
+      unknown360 = 0;
+      unknown364 = -unknown364;
+    } else if (unknown18 == 4) {
+      unknown364 = unknown360;
+    }
+    // Evidence (1.0.0: 0x710074d96c-0x710074d994): the delta built first and added with `+=` gives the game's clamp through integer registers (`fmov w9, s0; csel w9, w9, wzr, hi`,
+    // `stp w9, w10`) with the x chain complete before the y add; `Vec3(...) + scale` does both fadds first (15 differing rows) and per-axis assignments give fcsel clamps (53 instructions).
+    // `info` is read after the delta (the game loads the render info between the two divisions, into x8: declared first it gets x10).
+    mm::Vec3 scale = mm::Vec3(unknown360 / 96.0f, unknown364 / 96.0f, 0.0f);
+    RENDER_INFO *info = unknownb0.m_back;
+    scale += info->m_attrTransform.unknown20;
+    if (scale.x <= 0.0f) {
+      scale.x = 0.0f;
+    }
+    if (scale.y <= 0.0f) {
+      scale.y = 0.0f;
+    }
+    scale.z = 1.0f;
+    info->m_attrTransform.unknown20 = scale;
+    unknownb0.m_back->m_attrTransform.update();
+    return true;
+  }
+  return false;
+}
+
 void ScnDebugManipuScale2D::update() {}
 
 void ScnDebugManipuScale2D::renderCubeAxisX(DebDraw *debDraw, s16 x, s16 y, int size, const mm::Col4 *color) {

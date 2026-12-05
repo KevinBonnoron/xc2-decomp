@@ -28,6 +28,9 @@ namespace ssd {
 class SoundCore;
 class SoundListener;
 class WaveSource;
+namespace Delegate {
+class Handle;
+} // namespace Delegate
 } // namespace ssd
 
 namespace mm {
@@ -44,6 +47,7 @@ class SoundSsdBank;
 class SoundSsdPlayer;
 class SoundSsdSource;
 enum SoundCategory : int;
+class SoundPack;
 
 // Layout from SoundSsdBank::create and the SoundSsdBank constructor (1.0.0: 0x71001a48e0, 0x71001a4bc8).
 struct SoundBankSetup {
@@ -74,6 +78,10 @@ struct unknown126 {
   // A local holding the product (f32 volume = ...;) matches too, but it is a single-use local of arithmetic; a setter on ssd::SoundCategory matches as well. setCategoryVolume (0x71001a7ad0)
   // and update (0x71001a6c8c) multiply the same factors in another operand order, so no helper computing the product can serve the three.
   void setVolume(f32 volume) { m_soundCategory.unknown08.unknown04 = volume; }
+
+  // The values the SoundSsdDriver constructor stores for each of the 18 categories (1.0.0: 0x71001a5964 to 0x71001a59b0): the volume factors 1.0f, the fades of unknown129, the name "noname";
+  // unknown60 is not set.
+  unknown126() : unknown10(1.0f), unknown3c(1.0f), unknown40(0), unknown44(1.0f), unknown48(0), unknown4c("noname") {}
 
   ssd::SoundCategory m_soundCategory; // Inferred role: ssd category; original member name unknown.
   f32 unknown10;                      // Inferred role: volume factor; original member name unknown.
@@ -135,6 +143,9 @@ public:
 
   class SoundAllocator : public ssd::Allocator {
   public:
+    // Stores the vtable and the allocator (1.0.0: 0x71001a5924 to 0x71001a592c, the SoundSsdDriver constructor).
+    SoundAllocator(mm::mtl::IAllocator *allocator) : unknown08(allocator) {}
+
     void *AllocInstance(size_t size) override;
     void FreeInstance(void *pointer) override;
     void *AllocBuffer(size_t size, size_t alignment) override;
@@ -177,6 +188,8 @@ public:
   bool isDeviceEnable() const override;
   f32 getBgmVolume(const char *name);
   u32 getSoundHandleForFw(ssd::SoundHandle *handle);
+  u32 playSeLocal(mm::mtl::IntrusivePtr<SoundSsdSource> source, SoundPack *pack, f32 volume, SoundCategory category);
+  unsigned long long SoundHandleDelegate(ssd::Delegate::Handle *delegate, ssd::SoundHandle *handle, ssd::SoundHandle::Notify::Type type);
   void updateBank();
   void updatePoolMemory();
   void releaseHandle(ssd::SoundHandle *handle);
@@ -357,6 +370,7 @@ static_assert(sizeof(SoundSsdBank) == 0x2b0, "");
 
 class SoundSsdSource : public SoundReferenceObject {
 public:
+  static const u32 FLAG_UNKNOWN_0 = 1 << 0; // Inferred role: stream; original name unknown.
   static const u32 FLAG_UNKNOWN_1 = 1 << 1; // Inferred role: 3d; original name unknown.
 
   // Layout from SoundSsdBank::addStream and the SoundSsdSource constructor (1.0.0: 0x71001a55fc, 0x71001a382c).
@@ -408,6 +422,35 @@ static_assert(offsetof(SoundSsdSource, unknown238) == 0x238, "");
 static_assert(offsetof(SoundSsdSource, unknown240) == 0x240, "");
 static_assert(sizeof(SoundSsdSource) == 0x248, "");
 
+// Inferred role: state of a player, copied as one block of 0x2c bytes from the setup parameter into the player; original type name unknown.
+// The SoundSsdPlayer constructor (1.0.0: 0x71001a3e10) assigns it with memcpy (0x71001a3e58: 44 bytes, from the parameter + 0x10 to the player + 0x88) and the player has no default stores for it.
+// Measured on a miniature (clang 3.9.1, same flags): the assignment copies the data size 0x2c, not sizeof 0x30, only for a class that is not POD for layout; a plain aggregate copies 0x30, a member
+// initialiser list copies 0x30 for every variant, and a constructor with initialisers or default member initialisers puts their stores into the player constructor (76 instructions against the game's
+// 68). The explicitly defaulted constructor makes the class non-POD without adding a store.
+struct unknown127 {
+  unknown127() = default;
+
+  ssd::SoundHandle *unknown00;   // Inferred role: handle; original member name unknown.
+  ssd::SoundListener *unknown08; // Inferred role: listener; original member name unknown.
+  SoundCategory unknown10;       // Inferred role: category; original member name unknown.
+  f32 unknown14;                 // Inferred role: volume; original member name unknown.
+  f32 unknown18;                 // Inferred role: fade time; original member name unknown.
+  f32 unknown1c;                 // Inferred role: pitch; original member name unknown.
+  f32 unknown20;                 // Inferred role: pan; original member name unknown.
+  u32 unknown24;                 // Inferred role: bank id of the source; original member name unknown.
+  SoundType unknown28;           // Inferred role: sound type; original member name unknown.
+};
+
+// Layout from the SoundSsdPlayer constructor and SoundSsdDriver::playSeLocal (1.0.0: 0x71001a3e10, 0x71001a8fec); the type name comes from the mangled constructor symbol.
+// playSeLocal stores the defaults of unknown10 on its stack before it sets the allocator, the source and the handle (0x71001a9048-0x71001a9068).
+struct SoundPlayerSetupParam {
+  SoundPlayerSetupParam() : unknown10{nullptr, nullptr, static_cast<SoundCategory>(3), 1.0f, 0.0f, 1.0f, 0.0f, 0, static_cast<SoundType>(0)} {}
+
+  mm::mtl::IAllocator *unknown00;                  // Inferred role: allocator; original member name unknown.
+  mm::mtl::IntrusivePtr<SoundSsdSource> unknown08; // Inferred role: source; original member name unknown.
+  unknown127 unknown10;                            // Inferred role: initial state of the player; original member name unknown.
+};
+
 // The actor is a member at offset 0, not a base: the game has no vtable of its own for fw::SoundSsdPlayer, its constructor and destructor (1.0.0:
 // 0x71001a3e10, 0x71001a3f20) store no vtable pointer and call ssd::SoundActor3D's constructor, SoundActor::Quit and ~SoundActor3D directly on `this`, and
 // stop (0x71001a4874) calls Stop through the vptr at offset 0, which clang 3.9 does not devirtualize on a member object.
@@ -417,6 +460,7 @@ public:
   static const u32 FLAG_UNKNOWN_2 = 1 << 2; // Inferred role: stream; original name unknown.
   static const u32 FLAG_UNKNOWN_3 = 1 << 3; // Inferred role: listener; original name unknown.
 
+  SoundSsdPlayer(const SoundPlayerSetupParam &param);
   ~SoundSsdPlayer();
   bool getTotalTime(f32 &time) const;
   bool isValid() const;
@@ -451,18 +495,9 @@ public:
   void stop(f32 time);
 
   ssd::SoundActor3D m_soundActor3D;                // Inferred role: actor of the player, at offset 0; original member name unknown (type-derived, decision 58).
-  SoundSsdBank *m_soundSsdBank;                    // Inferred role: bank; original member name unknown.
+  mm::mtl::IAllocator *unknown78;                  // Inferred role: allocator of the player, copied from the setup parameter; original member name unknown.
   mm::mtl::IntrusivePtr<SoundSsdSource> unknown80; // Inferred role: source; original member name unknown.
-  ssd::SoundHandle *unknown88;                     // Inferred role: handle; original member name unknown.
-  ssd::SoundListener *unknown90;                   // Inferred role: listener; original member name unknown.
-  SoundCategory unknown98;                         // Inferred role: category; original member name unknown.
-  f32 unknown9c;                                   // Inferred role: volume; original member name unknown.
-  f32 unknowna0;                                   // Inferred role: fade time; original member name unknown.
-  f32 unknowna4;                                   // Inferred role: pitch; original member name unknown.
-  f32 unknowna8;                                   // Inferred role: pan; original member name unknown.
-  u8 _ac[0xb0 - 0xac];
-  SoundType unknownb0; // Inferred role: sound type; original member name unknown.
-  u8 _b4[0xb8 - 0xb4];
+  unknown127 unknown88;                            // Inferred role: state copied from the setup parameter; original member name unknown.
   u32 m_handle;
   f32 _bc;
   u8 _c0[0xc4 - 0xc0];
@@ -470,12 +505,14 @@ public:
   int unknownc8; // Inferred role: pause count; original member name unknown.
 };
 
+static_assert(sizeof(unknown127) == 0x30, "");
+static_assert(offsetof(unknown127, unknown10) == 0x10, "");
+static_assert(offsetof(unknown127, unknown28) == 0x28, "");
+static_assert(offsetof(SoundPlayerSetupParam, unknown10) == 0x10, "");
+static_assert(offsetof(SoundPlayerSetupParam, unknown10.unknown28) == 0x38, "");
 static_assert(offsetof(SoundSsdPlayer, m_soundActor3D) == 0x00, "");
-static_assert(offsetof(SoundSsdPlayer, m_soundSsdBank) == 0x78, "");
+static_assert(offsetof(SoundSsdPlayer, unknown78) == 0x78, "");
 static_assert(offsetof(SoundSsdPlayer, unknown88) == 0x88, "");
-static_assert(offsetof(SoundSsdPlayer, unknown98) == 0x98, "");
-static_assert(offsetof(SoundSsdPlayer, unknowna8) == 0xa8, "");
-static_assert(offsetof(SoundSsdPlayer, unknownb0) == 0xb0, "");
 static_assert(offsetof(SoundSsdPlayer, m_handle) == 0xb8, "");
 static_assert(offsetof(SoundSsdPlayer, unknownc4) == 0xc4, "");
 

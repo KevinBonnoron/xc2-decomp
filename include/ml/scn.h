@@ -84,7 +84,7 @@ public:
   void renderDebug(DebDraw *debDraw) override;
   void apply() override;
   const char *getName() const override;
-  static void setCopydataCam(bool isCopydata);
+  void setCopydataCam(bool isCopydata);
   const mm::Plane *getPlaneLcl(u32 index, bool isBack) const;
   const mm::Plane *getPlaneGbl(u32 index, bool isBack) const;
   static ScnObjCam *create(Scn *scn, int screen);

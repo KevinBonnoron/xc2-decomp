@@ -12,6 +12,7 @@
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_cond.h"
 #include "gmk/gmk_gob_event_listener_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_list_impl.h"               // IWYU pragma: keep
 #include "gmk/gmk_npc/gmk_npc_manager.h"
 #include "gmk/gmk_npc/gmk_routed_npc_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_route_navi.h"
@@ -20,6 +21,8 @@
 #include "mm_mtl/vector.h"
 
 namespace gmk {
+
+template bool TGmkList<GmkRoutedNpc, GmkNpc::BdatInfo, 1129336402u, 6u, GmkRouteGob>::initGmkBdatInfo(GmkNpc::BdatInfo &, int &, const AGmkBase &);
 
 void GmkRoutedNpcList::create(const CreateInfo &info) { TGmkList::create(info); }
 

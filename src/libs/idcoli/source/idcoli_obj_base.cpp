@@ -16,8 +16,6 @@ IDColiObjBase::IDColiObjBase(IDColiTreeTop *tree) {
   m_size.z = 0.5f;
   m_matrix = mm::Mat44::identity;
   unknownc0 = SHAPE_TYPE_UNKNOWN_3;
-  unknown198[0] = nullptr;
-  unknown198[1] = nullptr;
   unknownc4 = IDColiBaseType_UNKNOWN_3;
   m_priority = 100;
   unknown1c8 = -1;
@@ -27,8 +25,13 @@ IDColiObjBase::IDColiObjBase(IDColiTreeTop *tree) {
   m_offMaterialBit = 0;
   unknown180[0] = 0.0f;
   unknown180[1] = 0.0f;
+  // The sweep links are written last, in member order (0x188 pair, then 0x198 pair). Written earlier (between the 0xc0 and 0xc4 stores, where they were), the lone
+  // `str xzr, [x20, #0x190]` of the zero run in the copy inlined into IDColiObjPhantomCheck::IDColiObjPhantomCheck (0x71008d69c4) is scheduled ahead of the material bit
+  // stores, where the game has it after them; the out-of-line copy is the same either way.
   unknown188[0] = nullptr;
   unknown188[1] = nullptr;
+  unknown198[0] = nullptr;
+  unknown198[1] = nullptr;
 }
 
 void IDColiObjBase::sweepPush(IDColiObjBase *object) {
@@ -147,6 +150,8 @@ void IDColiObjBase::updateBaseTree() {
 }
 
 IDColiObjPhantom::IDColiObjPhantom(IDColiTreeTop *tree) : IDColiObjBase(tree) { unknown24 = unknown098_2; }
+
+IDColiObjPhantomCheck::IDColiObjPhantomCheck(IDColiTreeTop *tree) : IDColiObjPhantom(tree) {}
 
 IDColiObjPhantom::~IDColiObjPhantom() {}
 

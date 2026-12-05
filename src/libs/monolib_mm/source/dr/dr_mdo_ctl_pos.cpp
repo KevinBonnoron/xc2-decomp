@@ -37,6 +37,28 @@
 
 namespace ml {
 
+DrMdoCtlPos::DrMdoCtlPos(const void *data, const char *path, DrMan *drMan, int viewNum)
+    : DrMdlObj(viewNum), m_mdsPosKeepData(nullptr), unknown1d8(0), unknown1e0(nullptr), m_drResMdoInstAnmObj(), m_drResWrkClipList(nullptr), unknown220(nullptr), unknown230(nullptr), unknown238(0),
+      unknown24c(0), m_drResMdoPosAddList(nullptr), m_drResMdoInstMdlInfo(nullptr), m_drResMdoSortPos(nullptr), unknown2c0(nullptr), unknown2d8(0), m_drCalcCpPlaneObj(nullptr), unknown368(0),
+      unknown370(0), unknown378(0) {
+  unknown1c = unknown037_1;
+  m_drMan = drMan;
+  unknown50 = data;
+  const u8 *bytes = static_cast<const u8 *>(data);
+  const unknown021 *header = static_cast<const unknown021 *>(data);
+  // Two calls, one per branch, as DrMdoCtlSeamBaseMap::initBaseMapParts: the game's branches set x4 and the same call follows (clang merges the identical calls, 0x7100810344 to 0x7100810364);
+  // a conditional argument gives a csel and 80 instructions against the game's 83.
+  if (header->unknown1c == 0) {
+    initMaterial(bytes + header->unknown0c, bytes + header->unknown14, bytes + header->unknown08, nullptr, true);
+  } else {
+    initMaterial(bytes + header->unknown0c, bytes + header->unknown14, bytes + header->unknown08, bytes + header->unknown1c, true);
+  }
+  setupPos(bytes + header->unknown20, path);
+  if (header->unknown10 != 0) {
+    setupFixAnim(bytes + header->unknown10);
+  }
+}
+
 DrMdoCtlPos::~DrMdoCtlPos() { releasePos(); }
 
 void DrMdoCtlPos::releasePos() {

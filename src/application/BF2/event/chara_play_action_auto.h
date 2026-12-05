@@ -2,6 +2,7 @@
 #include "event/i_cmd.h"
 #include "event/manager.h"
 #include "fw/fw_debug.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
@@ -11,8 +12,8 @@
 #include "types.h"
 
 namespace gf {
-struct GF_OBJ_HANDLE;
 class GfObj;
+struct GF_OBJ_HANDLE;
 } // namespace gf
 
 namespace event {
@@ -21,6 +22,7 @@ class CharaDysUpdater;
 
 class CharaPlayActionAuto : public ICmd {
 public:
+  CharaPlayActionAuto() : unknown08(0), unknown10(gf::unknown020), m_charaDysUpdater(nullptr), unknown20(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: message flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: stanby flag; original name unknown.

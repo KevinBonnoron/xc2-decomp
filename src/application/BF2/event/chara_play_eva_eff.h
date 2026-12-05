@@ -12,7 +12,10 @@ namespace event {
 class CharaEffectPlayer;
 
 class CharaPlayEvaEff : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaPlayEvaEff() : unknown08(0), unknown10(nullptr), m_charaEffectPlayer(nullptr), unknown20(nullptr) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: play flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: loop flag; original name unknown.

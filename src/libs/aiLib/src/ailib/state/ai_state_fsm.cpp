@@ -53,6 +53,27 @@ void Fsm::setState(u32 stateID) {
   setStateImpl(stateID);
 }
 
+void Fsm::setStateImpl(u32 stateID) {
+  State *previous = m_pState;
+#line 93
+  MM_ASSERT(m_createFuncs[stateID]);
+  MM_ASSERT(!m_stateBufferQueue.empty());
+  void *buffer = m_stateBufferQueue.pop_front();
+  m_pState = m_createFuncs[stateID](buffer);
+  m_pState->m_state = stateID;
+  // The game reads the new state once before the branch (ldr x2 at 0x7100944c78): the leave callback of the old state gets it as its
+  // argument and the first enter without an old state calls through it; the enter after a leave reloads the member (0x7100944c94).
+  State *state = m_pState;
+  if (previous != nullptr) {
+    previous->onLeave(unknown00, state);
+    m_pState->onEnter(unknown00, previous);
+    previous->~State();
+    m_stateBufferQueue.push(previous);
+  } else {
+    state->onEnter(unknown00, nullptr);
+  }
+}
+
 void Fsm::update(const void *param) {
   m_inside = true;
   if (m_pState != nullptr) {

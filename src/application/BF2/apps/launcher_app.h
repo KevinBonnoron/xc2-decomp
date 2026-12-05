@@ -2,14 +2,13 @@
 
 #include <stddef.h>
 
-#include "apps/scene_build_info.h"
-#include "framework/framework.h"
+#include "apps/framework_launcher.h"
 #include "ml/error_cb.h"
 #include "ml/win_proc.h"
 #include "ml/work_cpu.h"
 #include "ml/work_event.h"
+#include "ml/work_obj.h"
 #include "mm_mtl/fixed_vector.h"
-#include "types.h"
 
 namespace fw {
 class Applet;
@@ -21,7 +20,6 @@ class EventFloatingMenu;
 class EventView;
 class Scn;
 class WinView;
-class WorkObj;
 } // namespace ml
 
 namespace apps {
@@ -82,31 +80,29 @@ public:
   void createSelector();
   void destroyMenu();
   void destroyDebugDraw();
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+  // symbol. Its user is apps::FrameworkLauncher::~FrameworkLauncher (1.0.0: 0x71000004e4, D2 75 instructions): the game computes the address of the source parameters (x1,
+  // add x1, x19, #0x2c8) before the address of the destination (x0, add x0, x20, #0x610) at the call of AppletCreateParam::operator=. Forms tried without the helper, all
+  // with the two adds swapped: `app->m_appletCreateParam = m_appletCreateParam;` and the explicit `operator=` call. A helper taking the parameters by reference computes
+  // their address first.
+  void requestApplet(const FrameworkLauncher::AppletCreateParam &param) {
+    m_appletCreateParam = param;
+    unknown609 = true;
+    wkSetEvent(static_cast<ml::WorkObj::EVT>(0));
+  }
 
   mm::mtl::FixedVector<unknown001 *, 64> unknown1f8; // Inferred role: menu items; original member name unknown.
   mm::mtl::FixedVector<unknown002 *, 64> unknown400; // Inferred role: debug draw objects; original member name unknown.
   bool m_debugInfo;                                  // Inferred role: debug info shown; named after the game accessor apps::LauncherApp::isDebugInfo.
   bool unknown609;                                   // Inferred role: app selection requested, cleared by the destructor which calls ProcDesktop::executeSelectApp; original member name unknown.
-  u8 _60a[0x610 - 0x60a];
-  u64 unknown610;  // Inferred role: cleared by the constructor; original member name unknown.
-  bool unknown618; // Inferred role: cleared by the constructor; original member name unknown.
-  u8 _619[0x698 - 0x619];
-  u32 unknown698; // Inferred role: cleared by the constructor; original member name unknown.
-  u8 _69c[0x6a0 - 0x69c];
-  u64 unknown6a0;                        // Inferred role: cleared by the constructor; original member name unknown.
-  SceneBuildInfo m_sceneBuildInfo;       // Inferred role: scene description; named after its type.
-  fw::FrameworkConfig m_frameworkConfig; // Inferred role: framework configuration; named after its type.
-  void *unknown750;                      // Inferred role: cleared by the constructor; original member name and type unknown.
-  void *unknown758;                      // Inferred role: cleared by the constructor; original member name and type unknown.
+  FrameworkLauncher::AppletCreateParam m_appletCreateParam; // Inferred role: parameters of the applet to create, copied by apps::FrameworkLauncher::~FrameworkLauncher; named after its type.
 };
 
 static_assert(offsetof(LauncherApp, unknown1f8) == 0x1f8, "");
 static_assert(offsetof(LauncherApp, unknown400) == 0x400, "");
 static_assert(offsetof(LauncherApp, m_debugInfo) == 0x608, "");
 static_assert(offsetof(LauncherApp, unknown609) == 0x609, "");
-static_assert(offsetof(LauncherApp, m_sceneBuildInfo) == 0x6a8, "");
-static_assert(offsetof(LauncherApp, m_frameworkConfig) == 0x710, "");
-static_assert(offsetof(LauncherApp, unknown758) == 0x758, "");
+static_assert(offsetof(LauncherApp, m_appletCreateParam) == 0x610, "");
 static_assert(sizeof(LauncherApp) == 0x760, "");
 
 } // namespace apps

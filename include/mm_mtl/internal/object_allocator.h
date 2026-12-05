@@ -14,6 +14,8 @@ class IAllocator;
 
 template <typename T> class ObjectAllocator {
 public:
+  ObjectAllocator() : m_allocated(0), m_capacity(0) {}
+
   ~ObjectAllocator() { destroy(); }
 
   // The assert lines of the game: their constants change the instruction encoding.
@@ -57,6 +59,33 @@ public:
       }
     }
     return nullptr;
+  }
+
+  // Name from the assertion string "valid_pointer(p)" of the game (0x71001a6eac, releaseHandle, which inlines the check). The storage is an array of u64 and the game compares u64 addresses:
+  // with a `T *` parameter, or the address converted to `T *`, `u8 *` or `void *` while the bounds stay `u64 *`, the second compare has its operands swapped (cmp x9, x20 at 0x71001a7030).
+  bool valid_pointer(const void *p) {
+    const u64 *address = static_cast<const u64 *>(p);
+    return unknown00.begin() <= address && address <= unknown00.end();
+  }
+
+  // Inferred role: index of the slot of an object; original name unknown. __LINE__ must be 81 as in the original header: it is the line argument of the assert.
+#line 80
+  u32 unknown002(T *p) {
+    MM_ASSERT(valid_pointer(p));
+    u32 offset = static_cast<u32>(reinterpret_cast<u8 *>(p) - reinterpret_cast<u8 *>(&unknown00[0]));
+    // The game divides with the 32 bit multiplication (mov w9, #0xcccc0000; movk w9, #0xcccd; umull, lsr #40, 0x71001a7074); a size_t divisor gives the 64 bit one (umulh).
+    u32 size = sizeof(T);
+    return offset / size;
+  }
+
+  // __LINE__ must be 238 as in the original header: it is the line argument of the assert.
+#line 237
+  void deallocate(T *p) {
+    MM_ASSERT(m_allocated > 0);
+    u32 index = unknown002(p);
+    p->~T();
+    unknown18.clrLocal(index);
+    m_allocated--;
   }
 
   void destroy() {

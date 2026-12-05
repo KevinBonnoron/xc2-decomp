@@ -182,6 +182,7 @@ public:
   void SetPositionBySample(u64 sample) override;
   Result PreSave() override;
   Result SaveAudioData(const s16 *data, int count) override;
+  void ReadWaveInfo(AudioChunk *chunk);
   void ReadWaveSound(AudioChunk *chunk);
   void ReadWaveLoopPosition(AudioChunk *chunk);
 };

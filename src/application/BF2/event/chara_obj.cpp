@@ -5,6 +5,7 @@
 #include "event/alpha_manager.h"
 #include "event/alpha_obj.h"
 #include "event/attach_actor_base.h"
+#include "event/attach_actor_cs.h"
 #include "event/chara_facial_util.h"
 #include "event/chara_manager.h"
 #include "event/chara_util.h"
@@ -34,6 +35,16 @@
 #include "mm_mtl/singleton.h"
 
 namespace event {
+
+// 0x71000bd624, 592 instructions: every command and player is built inline (their constructors are the inline constructors of the headers, or the
+// out of line ones that clang inlines here); the Vec3 members are constants (0, 0, 0), not Vec3::zero copies, because the game stores them with
+// wzr/xzr. The reuse flag is read from the CharaManager singleton (guard, constructor and atexit inlined at 0x71000bdee8).
+CharaObj::CharaObj(const char *name)
+    : unknownca0(), unknownca4(0), m_name(name), unknowncec(static_cast<CHARA_TYPE>(0)), unknowncf0(0), unknownd38(0), unknownd3c(0), unknownd40(gf::unknown020), unknownd48(nullptr),
+      m_modelObj(nullptr), m_iAttachActor(nullptr), m_eyeOffset(0.0f), m_pos(0.0f, 0.0f, 0.0f), unknown2fc0(0.0f, 0.0f, 0.0f), m_rot(0.0f, 0.0f, 0.0f), unknown2fe0(0.0f, 0.0f, 0.0f), m_frameInfo(),
+      unknown3048(1.0f), unknown304c() {
+  unknown3054 = mm::mtl::Singleton<CharaManager>::getPtr()->getReuseFlag();
+}
 
 const char *CharaObj::getName() const { return m_name.c_str(); }
 
@@ -334,6 +345,58 @@ void CharaObj::renderLens() { m_charaLensPlayer.render(m_pos, m_eyeOffset); }
 void CharaObj::renderWeight() { m_charaWeightPlayer.render(m_pos, m_eyeOffset); }
 
 void CharaObj::renderIK() { m_charaIKUpdater.render(m_pos, m_eyeOffset); }
+
+// 0x71000c1a28, 224 instructions. The resets give the commands the values of the constructor (handles -1, pointers null) in the only statement order
+// measured to schedule like the game (the order of the members: 13 rows, the same with the members of the commands in their own order: 8 rows; the
+// (0, 1, 0) of CharaSetTar as a Vec3 temporary leaves the x outside the 44 byte memset: 6 rows).
+void CharaObj::exitModelStream() {
+  if (m_modelObj != nullptr) {
+    if (unknownca4 == STATE_UNKNOWN_4) {
+      mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 0.0f, 1.0f);
+    }
+    return;
+  }
+  if (unknownca0.test(FLAG_UNKNOWN_1)) {
+    static_cast<AttachActorCS *>(m_iAttachActor)->setActor(gf::unknown020);
+  }
+  m_charaSetPos.unknown08 = gf::unknown020;
+  m_charaSetRot.unknown08 = gf::unknown020;
+  m_charaSetTar.unknown10 = gf::unknown020;
+  m_charaSetTar.unknown18 = 0;
+  m_charaSetTar.unknown20 = 0;
+  m_charaSetTar.unknown28 = 0;
+  m_charaSetTar.unknown30 = 0;
+  m_charaSetTar.unknown38 = 0;
+  m_charaSetTar.unknown40.x = 0.0f;
+  m_charaSetTar.unknown40.y = 1.0f;
+  m_charaSetTar.unknown40.z = 0.0f;
+  m_charaLinerRot.m_charaDysUpdater = nullptr;
+  m_charaLinerPos.m_charaIKUpdater = nullptr;
+  m_charaLinerPos.m_charaDysUpdater = nullptr;
+  m_charaLinerPos.unknown18 = 0;
+  m_charaPlayMotion.unknown10 = gf::unknown020;
+  m_charaPlayMotion.m_charaDysUpdater = nullptr;
+  m_charaPlayMotion.m_charaIKUpdater = nullptr;
+  m_charaPlayMotion.unknown08 = 1;
+  m_charaPlayEva.unknown08 = 0;
+  m_charaPlayEva.unknown10 = nullptr;
+  m_charaPlayEva.m_charaDysUpdater = nullptr;
+  m_charaPlayEvaEff.unknown08 = 0;
+  m_charaPlayEvaEff.unknown10 = nullptr;
+  m_charaPlayEvaEff.m_charaEffectPlayer = nullptr;
+  m_charaHideWpn.unknown08.clear();
+  m_charaFade.unknown08 = gf::unknown020;
+  m_charaSetIdle.unknown10 = gf::unknown020;
+  m_charaSetIdle.m_charaDysUpdater = nullptr;
+  m_charaMount.unknown08 = nullptr;
+  m_charaMount.m_charaDysUpdater = nullptr;
+  if (m_modelObj != nullptr) {
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->dispose(m_modelObj);
+    m_modelObj = nullptr;
+    unknownd48 = nullptr;
+    unknownd40 = gf::unknown020;
+  }
+}
 
 // The original flag names are unknown. The routine at 0x71000c1da8 tests
 // bits 0 and 1 at +0xca0, then calls AttachActorBase::render for each set bit.

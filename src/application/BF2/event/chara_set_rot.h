@@ -1,5 +1,6 @@
 #pragma once
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -8,7 +9,10 @@ struct GF_OBJ_HANDLE;
 namespace event {
 
 class CharaSetRot : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaSetRot() : unknown08(gf::unknown020) {}
   virtual RESULT update(const Param &param);
 
 private:

@@ -214,7 +214,7 @@ void DrResMdoSeamWrkInst::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniform
   offset += -offset & 0x1f;
   unknown1a0 = reinterpret_cast<unknown002 *>(unknown58 + offset);
   offset += matRes->unknown170 * 0x20;
-  unknown1a8 = unknown58 + offset;
+  unknown1a8 = reinterpret_cast<unknown002 **>(unknown58 + offset);
   offset += matRes->unknown170 * 8;
   offset += -offset & 0x1f;
   unknowna0 = reinterpret_cast<u32 *>(unknown58 + offset);

@@ -9,8 +9,7 @@
 
 namespace apps {
 
-LauncherApp::LauncherApp(const char *name, ml::WorkObj *parent, int childNum)
-    : WinProc(name, parent, childNum), m_debugInfo(true), unknown609(false), unknown610(0), unknown618(false), unknown698(0), unknown6a0(0), unknown750(nullptr), unknown758(nullptr) {
+LauncherApp::LauncherApp(const char *name, ml::WorkObj *parent, int childNum) : WinProc(name, parent, childNum), m_debugInfo(true), unknown609(false) {
   ml::WorkCpu::registErrorCB(this);
   unknowna0 |= 0x800;
 }

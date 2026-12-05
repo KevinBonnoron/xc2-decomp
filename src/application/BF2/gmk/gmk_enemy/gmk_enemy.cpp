@@ -27,6 +27,7 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
@@ -228,11 +229,65 @@ bool GmkEnemyInsts::PopInfo::isPopFinished() const {
     if (info.unknown00 != 0 && Bdat::getFlagVal(arrange, "Flag", info.unknown00, "Named") != 0 && gf::GfDataEnemy::getEnemySuppress(info.unknown00) != 0) {
       continue;
     }
-    if (info.unknown04 != info.unknown001() + (info.unknown20 & 0xff) + (info.unknown20 >> 8)) {
+    if (info.unknown04 != info.unknown001() + info.unknown20_0 + info.unknown21_0) {
       return false;
     }
   }
   return true;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Searches a vector of game objects for a handle. Used by PopInfo::removeGobInst (1.0.0: 0x71005ee6a0) for both of its vectors. Forms tried without it: `mm::mtl::find(info.unknown10->begin(),
+// info.unknown10->end(), handle)` written in the function gives 246 instructions (the vector pointer is loaded again after each assert of begin() and end()) against the game's 227; with the helper
+// taking the vector by reference it matches.
+static gf::GF_OBJ_HANDLE **findHandle(mm::mtl::Vector<gf::GF_OBJ_HANDLE *> &handles, gf::GF_OBJ_HANDLE *handle) { return mm::mtl::find(handles.begin(), handles.end(), handle); }
+
+void GmkEnemyInsts::PopInfo::removeGobInst(gf::GF_OBJ_HANDLE *handle, bool isDead) {
+  if (handle == gf::unknown020 || unknown02 == 0) {
+    return;
+  }
+  for (u32 i = 0; i < 4; i++) {
+    PopEnemyInfo &info = m_popEnemyInfo[i];
+    if (info.unknown10 == nullptr || info.unknown18 == nullptr) {
+      continue;
+    }
+    gf::GF_OBJ_HANDLE **it = findHandle(*info.unknown10, handle);
+    if (it != info.unknown10->end()) {
+      info.unknown10->erase(it);
+    } else {
+      it = findHandle(*info.unknown18, handle);
+      if (it == info.unknown18->end()) {
+        continue;
+      }
+      info.unknown18->erase(it);
+    }
+    if (isDead) {
+      info.unknown20_0++;
+    }
+    break;
+  }
+  if (getGobInstNum() != 0) {
+    return;
+  }
+  bool isRepop = true;
+  for (u32 i = 0; i < 4; i++) {
+    const PopEnemyInfo &info = m_popEnemyInfo[i];
+    if (info.unknown10 != nullptr && info.unknown18 != nullptr && info.unknown03 != 100) {
+      isRepop = false;
+      break;
+    }
+  }
+  if (!isRepop) {
+    dispose();
+  } else if (!isDead) {
+    for (u32 i = 0; i < 4; i++) {
+      m_popEnemyInfo[i].unknown20_0 = 0;
+      m_popEnemyInfo[i].unknown21_0 = 0;
+    }
+  }
+  if (!isDead) {
+    removeDefeatedNamedEnemyInfo();
+  }
 }
 
 void GmkEnemyInsts::PopInfo::removeDefeatedNamedEnemyInfo() {
@@ -386,7 +441,7 @@ bool GmkEnemyInsts::PopInfo::findPopPosRot(mm::Vec3 &position, mm::Vec3 &rotatio
 
 bool GmkEnemyInsts::isQuestDead() const {
   for (u32 i = 0; i < 4; i++) {
-    if (m_popInfo.m_popEnemyInfo[i].unknown002() != m_popInfo.m_popEnemyInfo[i].unknown04) {
+    if (m_popInfo.m_popEnemyInfo[i].unknown21_0 != m_popInfo.m_popEnemyInfo[i].unknown04) {
       return false;
     }
   }

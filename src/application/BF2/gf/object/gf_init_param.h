@@ -485,6 +485,12 @@ static_assert(offsetof(GfInitParamMap, unknown90) == 0x90, "");
 
 class GfInitParamEventObj : public GfInitParam {
 public:
+  GfInitParamEventObj() : GfInitParam(OBJECT_TYPE_EVENT_OBJ, 7) {
+    m_assetSetup = nullptr;
+    unknown08 = unknown030_11;
+    unknown81 = false;
+  }
+
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
 };
 
