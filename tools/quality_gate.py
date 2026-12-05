@@ -100,6 +100,24 @@ def strip_comments(text):
     return re.sub(r'"(\\.|[^"\\])*"', '""', text)
 
 
+# The brace that opens a body follows the parameter list `)`, a closing brace (the last member initialiser written
+# `m{0} {}`) or a qualifier; the brace of a member initialiser follows the member's name.
+BODY_OPEN = re.compile(r"(?:[)}]|\b(?:const|noexcept|override|final))\s*$")
+
+
+def one_line_body(sig):
+    """Index of the opening brace of a definition whose body is closed at the end of `sig`, else None."""
+    sig = sig.rstrip()
+    if not sig.endswith("}"):
+        return None
+    depth = 0
+    for k in range(len(sig) - 1, -1, -1):
+        depth += (sig[k] == "}") - (sig[k] == "{")
+        if depth == 0:
+            return k if BODY_OPEN.search(sig[:k]) else None
+    return None
+
+
 def functions(path, text):
     """Top-level function definitions (column 0) of a file: (name, first line, last line, body lines)."""
     found = []
@@ -109,7 +127,7 @@ def functions(path, text):
         line = lines[i]
         if line and not line[0].isspace() and "(" in line and not line.startswith(("#", "}", "namespace", "class ", "struct ", "static_assert", "using", "typedef", "extern")):
             start, sig = i, line
-            while not sig.rstrip().endswith("{") and ";" not in sig and i + 1 < len(lines) and i - start < 6:
+            while not sig.rstrip().endswith("{") and ";" not in sig and one_line_body(sig) is None and i + 1 < len(lines) and i - start < 6:
                 i += 1
                 sig += " " + lines[i].strip()
             if sig.rstrip().endswith("{") and ";" not in sig.split("{")[0]:
@@ -123,7 +141,9 @@ def functions(path, text):
                 found.append((name.group(1) if name else sig[:40], start + 1, j + 1, body))
                 i = j
             elif sig.rstrip().endswith("}"):
-                found.append((re.search(r"([\w:~]+)\s*\(", sig).group(1) if re.search(r"([\w:~]+)\s*\(", sig) else sig[:40], start + 1, i + 1, [(start + 1, sig[sig.index("{") + 1:sig.rindex("}")])]))
+                opening = one_line_body(sig)
+                opening = sig.index("{") if opening is None else opening
+                found.append((re.search(r"([\w:~]+)\s*\(", sig).group(1) if re.search(r"([\w:~]+)\s*\(", sig) else sig[:40], start + 1, i + 1, [(start + 1, sig[opening + 1:sig.rindex("}")])]))
         i += 1
     return found
 
