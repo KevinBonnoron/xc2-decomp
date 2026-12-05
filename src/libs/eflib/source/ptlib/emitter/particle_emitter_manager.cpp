@@ -432,6 +432,36 @@ void EmitterManager::emitter_create_local_common_life(EmitterObj *emitter, Parti
   particle->unknownc3 = 0;
 }
 
+void EmitterManager::emitter_create_local_common_child(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param) {
+  EmitterArg *arg = emitter->unknown98;
+  if (arg == nullptr) {
+    return;
+  }
+  FxHeader *header = emitter->unknown58;
+  for (EmitterGroup *group = header->unknown50;; group++) {
+    EmitterArg *groupArg = ptlib::unknown002<EmitterArg>(group, group->unknown0c);
+    if (groupArg == nullptr) {
+      break;
+    }
+    const EmitterGroup *parent = unknown011(group);
+    if (parent == nullptr || ptlib::unknown002<EmitterArg>(parent, parent->unknown0c) != arg) {
+      continue;
+    }
+    bool option = emitter->unknown26c_2;
+    emitter_alloc01(header, group, emitter->unknown264, particle, 0, option, nullptr, frame, param);
+    if ((groupArg->unknown00 | 8) != 9) {
+      continue;
+    }
+    u32 count = groupArg->unknown106 & 0xf;
+    if (count < 2) {
+      continue;
+    }
+    for (u32 i = 1; i < count; i++) {
+      emitter_alloc01(header, group, emitter->unknown264, particle, i, option, nullptr, frame, param);
+    }
+  }
+}
+
 void EmitterManager::emitter_create_local_common_update_kfinit(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg) {
   if (arg->unknown00 == 4) {
     ParticleManager::get()->update_model(particle, emitter, arg);
