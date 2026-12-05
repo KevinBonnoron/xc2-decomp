@@ -53,6 +53,36 @@ GmkSalvage::RaffleResult::RaffleResult() {
   unknown38[2] = -1;
 }
 
+// 0x710060975c, 24 instructions. Evidence of the shapes (measured on this function alone: 24 variants of the older notes and several hundred more of the loop and
+// statement orders): the game stores `unknown08[0]` and `unknown20[0]` as single words and the entries 1 and 2 as one 64-bit store (`stur x9, [x0, #12]`, `#36`), which the
+// loop idiom makes of a two iteration loop over 1..2 (a loop over 0..2 gives a 12 byte memset: `str x9, [x0, #8]; str w8, [x0, #16]`, and unrolled stores pair 0 and
+// 1); the clear of the first bit stays outside that loop with its store. The third array keeps three plain stores (`stp w8, w8, [x0, #56]; str w8, [x0, #64]`) and its
+// mask is cleared once, first (`and x10, x10, #~7` stays in the register of its load).
+void GmkSalvage::RaffleResult::init() {
+  unknown08[0] = -1;
+  unknown00 &= ~1ul;
+  for (u32 i = 1; i < 3; i++) {
+    unknown08[i] = -1;
+    unknown00 &= ~(1ul << i);
+  }
+  unknown20[0] = -1;
+  unknown18 &= ~1ul;
+  for (u32 i = 1; i < 3; i++) {
+    unknown20[i] = -1;
+    unknown18 &= ~(1ul << i);
+  }
+  unknown30 &= ~7ul;
+  unknown38[0] = -1;
+  unknown38[1] = -1;
+  unknown38[2] = -1;
+  unknown44[0].unknown00 = 0;
+  unknown44[0].unknown02 = 0;
+  unknown44[1].unknown00 = 0;
+  unknown44[1].unknown02 = 0;
+  unknown44[2].unknown00 = 0;
+  unknown44[2].unknown02 = 0;
+}
+
 // The loop copies each entry (range-for by value) and keeps `enemyLevel` in a local: the local scope and the `continue` give the game's cleanup dispatch of the loop body
 // (`cset ls; csel hi; cbnz` at 0x710060982c, `orr #2; cmp #2; cset ne` at the end). Without the local (`level <= enemy.getLevel(arrange)`) the function is 78 instructions, with a
 // nested `if (enemy.unknown00 != 0)` instead of `continue` 60, with an index loop or a reference loop variable 63 (`cmp; b.hs`).
@@ -229,6 +259,42 @@ void GmkSalvage::seqUpdatePopDepop(f32 deltaTime) {
   }
 }
 
+// The enemy entry is bound to a reference (`const RaffleResult::unknown001 &`) and read twice, for its id and its level; the reference has the alignment of the entry
+// type (2). Read in place (`m_raffleResult.unknown44[i].unknown00`, alignment 4 from the array) GVN widens the halfword load into one `ldr w` and splits it with `and`/`lsr`
+// (299 instructions), a by-value copy of the entry differs in 15 lines; the game has `ldrh w9, [x19, #284]; ldrb w10, [x19, #286]` before the stores to the locator
+// (0x710060a740, 296 instructions).
+void GmkSalvage::popByRaffleResult() {
+  for (u32 i = 0; i < 3; i++) {
+    if ((m_raffleResult.unknown00 >> i) & 1) {
+      GmkSalvageLocator *locator = unknown68[i];
+      CreateInfo info = locator->m_createInfo;
+      locator->create(info);
+      locator->unknowne8 = m_raffleResult.unknown08[i];
+      locator->initWaitPopTime(0.0f);
+    }
+  }
+  for (u32 i = 0; i < 3; i++) {
+    if ((m_raffleResult.unknown18 >> i) & 1) {
+      GmkSalvageLocator *locator = unknown88[i];
+      CreateInfo info = locator->m_createInfo;
+      locator->create(info);
+      locator->unknowne8 = m_raffleResult.unknown20[i];
+      locator->initWaitPopTime(0.0f);
+    }
+  }
+  for (u32 i = 0; i < 3; i++) {
+    if ((m_raffleResult.unknown30 >> i) & 1) {
+      GmkSalvageLocator *locator = unknownb0[i];
+      CreateInfo info = locator->m_createInfo;
+      locator->create(info);
+      const RaffleResult::unknown001 &enemy = m_raffleResult.unknown44[i];
+      locator->setEnemyPopInfo(m_raffleResult.unknown38[i], enemy.unknown00, enemy.unknown02);
+      locator->initWaitPopTime(0.0f);
+    }
+  }
+  unknownd1 = true;
+}
+
 void GmkSalvage::onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HANDLE *handle) {
   AGmkBase::onGobEvent(event, handle);
   if (event == gf::IGfObjListener::OBJEVT_UNKNOWN_3) {
@@ -278,6 +344,57 @@ void GmkSalvage::disposeEnemies(bool isFadeOut) {
       locator->disposeGobInst(isFadeOut);
     }
   }
+}
+
+// 0x710060a3d0, 141 instructions. Ruling 8: the statements of `RaffleResult::init()` are written out again. The game has no call site of `init`. Measured (2026-12-05) in the
+// gmk unit: the call form `m_raffleResult.init()` is 141 instructions with 10 differing rows (the `-1` words of the three arrays are stored after the `unknown44` clears), and
+// so is this body written in `init`'s own order (single entry first); with the two-entry loops first, as below, all 141 instructions match while `init` itself stays as it is.
+void GmkSalvage::disposeRaffle(bool isFadeOut) {
+  if (!unknownd0) {
+    return;
+  }
+  for (u32 i = 1; i < 3; i++) {
+    m_raffleResult.unknown08[i] = -1;
+    m_raffleResult.unknown00 &= ~(1ul << i);
+  }
+  m_raffleResult.unknown08[0] = -1;
+  m_raffleResult.unknown00 &= ~1ul;
+  for (u32 i = 1; i < 3; i++) {
+    m_raffleResult.unknown20[i] = -1;
+    m_raffleResult.unknown18 &= ~(1ul << i);
+  }
+  m_raffleResult.unknown20[0] = -1;
+  m_raffleResult.unknown18 &= ~1ul;
+  m_raffleResult.unknown30 &= ~7ul;
+  m_raffleResult.unknown38[0] = -1;
+  m_raffleResult.unknown38[1] = -1;
+  m_raffleResult.unknown38[2] = -1;
+  m_raffleResult.unknown44[0].unknown00 = 0;
+  m_raffleResult.unknown44[0].unknown02 = 0;
+  m_raffleResult.unknown44[1].unknown00 = 0;
+  m_raffleResult.unknown44[1].unknown02 = 0;
+  m_raffleResult.unknown44[2].unknown00 = 0;
+  m_raffleResult.unknown44[2].unknown02 = 0;
+  unknownd0 = false;
+  unknownd1 = false;
+  GmkSetOfSalvageChildren &children = static_cast<GmkSalvageList *>(m_createBaseInfo.m_ownerGmkEnemyList)->m_gmkSetOfSalvageChildren;
+  if (!children.isValid()) {
+    return;
+  }
+  const IGmkList *list = children.getGmkList(GMK_TYPE_SALVAGE_LOCATOR);
+  if (list == nullptr || !list->isValid()) {
+    return;
+  }
+  disposeTboxes(isFadeOut);
+  u32 count = unknown68.size();
+  for (u32 i = 0; i < count; i++) {
+    GmkSalvageLocator *locator = unknown68[i];
+    if (locator != nullptr) {
+      locator->unknown58 = false;
+      locator->m_dropitemEmitter.dispose();
+    }
+  }
+  disposeEnemies(isFadeOut);
 }
 
 void GmkSalvage::create(const CreateInfo &info) {

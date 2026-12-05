@@ -28,6 +28,7 @@ public:
   int unistatic_invview(f32 *work, bool isJitter);
   int unistatic_billborad_Def(f32 *work, bool isJitter);
   int unistatic_billborad_YVec(f32 *work, bool isJitter);
+  int unistatic_etcParm(f32 *work, bool isJitter);
   int unistatic_viewYvec(f32 *work, bool isJitter);
   int unistatic_jitter(f32 *work, bool isJitter);
   int unistatic_dither_tmaa_val(f32 *work, bool isJitter);

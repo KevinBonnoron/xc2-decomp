@@ -147,6 +147,15 @@ struct CLBoxWork {
   mm::Vec3 unknown90; // Inferred role: min; original member name unknown.
   f32 unknowna0;      // Inferred role: scale; original member name unknown.
   f32 unknowna4;      // Inferred role: inverse scale; original member name unknown.
+
+  // Inferred helper: brings a world point into the local space of the box (components along the three axes of the point relative to the center); original name
+  // unknown. Evidence: the same three sums of products start Result::isSphereBox (0x71008d78b0), isSphereInBox (0x71008d7ef8) and the Simple tests.
+  mm::Vec3 unknown001(const mm::Vec3 &point) const {
+    mm::Vec3 delta = point - unknown60;
+    return mm::Vec3(delta.x * unknown30.x + delta.y * unknown30.y + delta.z * unknown30.z,
+                    delta.x * unknown40.x + delta.y * unknown40.y + delta.z * unknown40.z,
+                    delta.x * unknown50.x + delta.y * unknown50.y + delta.z * unknown50.z);
+  }
 };
 
 static_assert(offsetof(CLBoxWork, unknown10) == 0x10, "");
@@ -170,6 +179,37 @@ struct CLCapsuleWork {
   f32 unknown50;      // Inferred role: radius; original member name unknown.
   f32 unknown54;      // Inferred role: squared length; original member name unknown.
   f32 unknown58;      // Inferred role: inverse squared length; original member name unknown.
+
+  // Inferred helper: position along the axis of the point at `delta` from the start point, clamped to the capsule (0 at the start, 1 at the end); original name
+  // unknown. Evidence: the same block starts the sphere/capsule tests of Result and Simple (isSphereCapsule, isSphereInCapsule, isCapsuleSphere and isCapsuleInCapsule,
+  // e.g. Result::isSphereInCapsule 0x71008d8728); the helper matches in all eight (measured 2026-12-05). Used by the two Result tests that were written with it; the
+  // other six keep the written-out block they have on main.
+  f32 unknown001(const mm::Vec3 &delta) const {
+    f32 rate = (delta.x * unknown20.x + delta.y * unknown20.y + delta.z * unknown20.z) * unknown58;
+    if (rate < 0.0f) {
+      rate = 0.0f;
+    }
+    if (rate > 1.0f) {
+      rate = 1.0f;
+    }
+    return rate;
+  }
+
+  // Inferred helper: true when a sphere is outside the bounds of the capsule, tested on x, z and then y; original name unknown. Evidence: the same three tests open
+  // Result::isSphereCapsule and Result::isSphereInCapsule (0x71008d8728), which matches with it; the test also matches as a helper in isSphereCapsule (measured
+  // 2026-12-05), which keeps the block it has on main.
+  bool unknown002(const CLSphereWork &sphere) const {
+    if (unknown30.x + sphere.unknown10 < sphere.unknown00.x || unknown40.x - sphere.unknown10 > sphere.unknown00.x) {
+      return true;
+    }
+    if (unknown30.z + sphere.unknown10 < sphere.unknown00.z || unknown40.z - sphere.unknown10 > sphere.unknown00.z) {
+      return true;
+    }
+    if (unknown30.y + sphere.unknown10 < sphere.unknown00.y || unknown40.y - sphere.unknown10 > sphere.unknown00.y) {
+      return true;
+    }
+    return false;
+  }
 };
 
 static_assert(offsetof(CLCapsuleWork, unknown50) == 0x50, "");

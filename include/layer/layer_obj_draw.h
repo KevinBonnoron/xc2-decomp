@@ -28,9 +28,11 @@ static_assert(sizeof(LyrDrawData) == 0x10, "");
 
 // Inferred layout of a mesh entry; original member names unknown.
 struct LyrMeshData {
-  u8 _00[0x02];
+  u8 unknown00; // Inferred role: flags, bit 5 adds a gauge uniform block; original member name unknown.
+  u8 _01[0x02 - 0x01];
   u8 unknown02; // Inferred role: uniform type, a LayerUniType; original member name unknown.
-  u8 _03[0x18 - 0x03];
+  u8 unknown03; // Inferred role: index into LayerObjMesh::s_pCallUniform; original member name unknown.
+  u8 _04[0x18 - 0x04];
   u16 unknown18; // Inferred role: first draw entry; original member name unknown.
   u16 unknown1a; // Inferred role: draw entry count; original member name unknown.
 };

@@ -109,6 +109,18 @@ void ScnObjCam::setTargetDist(const f32 &dist) {
   info->m_targetPos.z = info->unknown00.unknown10.z - offset.z;
 }
 
+// 0x7100752e34. The position of the matrix is read through Mat44::unknown004 (a Vec3 by value): the loads of the target z then come before the matrix
+// z of the game (written `target.z - matrix.rows[3][2]` per component: 3 to 14 rows over the six orders of the differences).
+void ScnObjCam::setTargetMat(const mm::Vec3 &target, const mm::Mat44 &matrix) {
+  RENDER_INFO *info = unknown70.m_back;
+  mm::Vec3 delta = target - matrix.unknown004();
+  info->m_targetDist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  info->m_targetPos = target;
+  info->unknown00.unknown30 = matrix;
+  info->unknown00.unknown130 |= AttrTransform::FLAG_UNKNOWN_0;
+  updateViewMatrix(true);
+}
+
 WinView *ScnObjCam::getView() { return m_scn->m_scnCamMan->getView(m_info); }
 
 const WinView *ScnObjCam::getView() const { return m_scn->m_scnCamMan->getView(m_info); }

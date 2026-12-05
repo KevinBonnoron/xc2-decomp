@@ -362,6 +362,40 @@ bool IDColiGrandObj::coliCallCheck(unknown020 function) {
   return false;
 }
 
+// The record loop keeps the game's un-narrowed flag (`orr w8, w0, w21; and w21, w8, #1`, 0x71008e4a70) while the two list loops after it are
+// plain `orr`: that needs the loop as the `unknown88 != 0` arm and the single call as the `else` arm. With the single call first
+// (`unknown88 == 0`, as 0x71008e4a94 is laid out) InstCombine narrows every loop's flag to i1 (227 instructions against 219). Ruling 8: the loops repeat
+// those of `coliCallCheck` and `coliMoveCallResl` (see there); a static helper holding the record loop gives 221 instructions (50 differing lines).
+bool IDColiGrandObj::coliCallResl(unknown020 function) {
+  bool isHit = false;
+  if (m_wrkIDCmfWork->unknown88 != 0) {
+    const unknown094 *record = m_wrkIDCmfWork->unknown80;
+    for (int i = 0; i < m_wrkIDCmfWork->unknown88; i++, record++) {
+      if (record->unknown00 != 0 && IDColiManager::get()->isGblId(record->unknown00)) {
+        continue;
+      }
+      if ((record->unknown08 & 1) && (record->unknown08 >> 8) != IDColiManager::get()->m_subNum) {
+        continue;
+      }
+      isHit |= (this->*unknown90)(record->unknown04);
+    }
+  } else {
+    isHit = (this->*unknown90)(0);
+  }
+  if (m_wrkIDCmfWork->m_moveMax != 0) {
+    IDColiUtilTreeAcc tree(m_wrkIDCmfWork->unknown90[m_wrkIDCmfWork->unknowna0]);
+    tree.startTreeAaBbMode(m_iDColiInput->unknown00, m_iDColiInput->unknown10);
+    for (ColiLinkList<IDColiTreeObj> *list = tree.unknown033(); list != nullptr; list = tree.unknown033()) {
+      for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+        IDColiGrdMoveObj *moveObj = reinterpret_cast<unknown006 *>(node)->m_iDColiGrdMoveObj;
+        m_iDColiResult->unknownf0 = moveObj->m_userData;
+        isHit |= (this->*function)(&moveObj->m_iDCmfPosData, &moveObj->m_iDCmfPosInfo);
+      }
+    }
+  }
+  return isHit;
+}
+
 bool IDColiGrandObj::testLine(IDColiResult &result, const IDColiInput &input, const IDCmfPosData *posData) {
   m_iDCmfPosData = posData;
   IDColiInput line;
@@ -549,6 +583,47 @@ bool IDColiGrandObj::testMoveSphere(IDColiResult &result, const IDColiInput &inp
     unknown80 = &IDColiGrandMesh::vecotrNon;
   }
   return coliMoveCallResl(&IDColiGrandTree::instSphereHitParts, isStop);
+}
+
+// The record path is the `!isStop` arm and the tree path the `else` arm after it (0x71008e5848): InstCombine/mem2reg then put the header phis of
+// the record loop in the game's order (`mov w20, wzr` isHit before `mov w21, wzr` counter). The tree loop reads its first list into `list`
+// before the loop, as every other tree walk of the library does, which keeps the `mov w23, wzr` exit blocks of the two null edges apart
+// (233 instructions against 232 with `for (list = tree.unknown033(); ...)`). Ruling 8: the record loop and the tree loop repeat those of
+// `coliCallCheck` and `coliCallResl`; the game has a copy in each of the three functions with its own flag phis (here both loops keep the
+// masked `orr`/`and`), so the loops are written out. Measured (2026-12-05): a static helper holding the record loop, called by both this function and
+// `coliCallResl`, gives 232 and 221 instructions (50 and 48 differing lines) against the game's 233 and 219.
+bool IDColiGrandObj::coliMoveCallResl(unknown020 function, bool isStop) {
+  bool isHit = false;
+  if (!isStop) {
+    if (m_wrkIDCmfWork->unknown88 != 0) {
+      const unknown094 *record = m_wrkIDCmfWork->unknown80;
+      for (int i = 0; i < m_wrkIDCmfWork->unknown88; i++, record++) {
+        if (record->unknown00 != 0 && IDColiManager::get()->isGblId(record->unknown00)) {
+          continue;
+        }
+        if ((record->unknown08 & 1) && (record->unknown08 >> 8) != IDColiManager::get()->m_subNum) {
+          continue;
+        }
+        isHit |= (this->*unknown90)(record->unknown04);
+      }
+    } else {
+      isHit = (this->*unknown90)(0);
+    }
+  } else {
+    if (m_wrkIDCmfWork->m_moveMax != 0) {
+      IDColiUtilTreeAcc tree(m_wrkIDCmfWork->unknown90[m_wrkIDCmfWork->unknowna0]);
+      tree.startTreeAaBbMode(m_iDColiInput->unknown00, m_iDColiInput->unknown10);
+      ColiLinkList<IDColiTreeObj> *list = tree.unknown033();
+      for (; list != nullptr; list = tree.unknown033()) {
+        for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+          IDColiGrdMoveObj *moveObj = reinterpret_cast<unknown006 *>(node)->m_iDColiGrdMoveObj;
+          m_iDColiResult->unknownf0 = moveObj->m_userData;
+          isHit |= (this->*function)(&moveObj->m_iDCmfPosData, &moveObj->m_iDCmfPosInfo);
+        }
+      }
+    }
+  }
+  return isHit;
 }
 
 bool IDColiGrandObj::testMoveCapsule(IDColiResult &result, const IDColiInput &input, bool isStop) {

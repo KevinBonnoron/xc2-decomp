@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "nn/os.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_array.h"
@@ -408,6 +410,31 @@ SoundBank *SystemCore::GetBank(int id) const {
   return bank;
 }
 
+Result SystemCore::GetBankList(SoundBank **banks, size_t num) const {
+  unknown708.Lock();
+  // The game tests num and the count once before the loop (0x7100993dd0 cbz x21, 0x7100993dd8 cbz w8) and again at the bottom (cbnz w11): a do loop behind its guard; the for form is 58 instructions.
+  if (num != 0 && unknown418.count != 0) {
+    size_t i = 0;
+    do {
+      // The counter is narrowed to an int for the store (sbfiz x12, x8, #3, #32 at 0x7100993e34) and the walk counts a copy down (the for loop and the plain `banks[i]` are 60 instructions).
+      int index = i;
+      SoundBank *bank = nullptr;
+      int remaining = index;
+      for (SoundBank *it = unknown418.unknown002(); it != unknown418.unknown003(); it = List<SoundBank>::unknown004(it)) {
+        if (remaining-- == 0) {
+          bank = it;
+          break;
+        }
+      }
+      banks[index] = bank;
+      i++;
+    } while (i < num && unknown418.count != 0);
+  }
+  Result result = set_result(static_cast<Result>(0));
+  unknown708.Unlock();
+  return result;
+}
+
 VoiceHandle *SystemCore::GetVoiceHandle(u32 id) const {
   set_result(static_cast<Result>(0));
   VoiceHandle *voice = nullptr;
@@ -479,6 +506,23 @@ SoundCategory *SystemCore::GetCategory(int id) const {
     }
   }
   return unknown468.unknown10;
+}
+
+Result SystemCore::GetCategory(int id, SoundCategory *category) const {
+  // The game checks the count once before the loop (0x710099462c: ldrsw; cbz) and tests the entries at the bottom of the loop (cbnz), which is the do loop behind its guard;
+  // the for loop (17 instructions too) swaps x8 and x9 (the pointer, live into the found block, gets the lower register).
+  SoundCategory *it = unknown468.unknown10;
+  SoundCategory *end = it + unknown468.unknown08;
+  if (it != end) {
+    do {
+      if (it->unknown08.unknown00 == id) {
+        category->unknown08 = it->unknown08;
+        return set_result(static_cast<Result>(0));
+      }
+      it++;
+    } while (it != end);
+  }
+  return set_result(static_cast<Result>(-42));
 }
 
 void SystemCore::ChangeCategoryEvent(const SoundCategory &category) {

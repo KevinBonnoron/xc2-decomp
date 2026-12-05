@@ -1,6 +1,12 @@
 #include "layer/layer_font_tag.h"
 
+#include <string.h>
 #include <strings.h>
+
+#include "layer/layer_font_style_obj.h"
+#include "layer/layer_tag.h"
+#include "mm_mtl/fixstr.h"
+#include "mm_mtl/vector.h"
 
 namespace layer {
 
@@ -124,6 +130,85 @@ void LayerFontTag::parseNotTag(const u8 *string, u32 &index) {
       position += 1;
     }
     index = position;
+    m_layerTagWork->unknown00++;
+  }
+}
+
+// 0x71009152f0. The game indexes the color list with the const operator[] (asserts at vector.h lines 345 and 346) and reads the three components with one
+// lookup each, the saved color is copied before them (0x71009153b8). Names are compared with strcmp, the tags with strcasecmp.
+void LayerFontTag::calcTagColorStart(const LayerTagTbl *table, u32 index) {
+  if (index == 0) {
+    return;
+  }
+  const mm::mtl::Vector<LayerStrInfo> *colors = m_layerFontStyleObj->m_colorInfo;
+  if (colors == nullptr) {
+    return;
+  }
+  for (s32 i = 0; i < static_cast<s32>(colors->size()); i++) {
+    if (strcmp(table->value, (*colors)[i].unknown10.c_str()) == 0) {
+      unknown78 = unknown68;
+      unknown68 = mm::Col4((*colors)[i].unknown00.m_col3[0], (*colors)[i].unknown00.m_col3[1], (*colors)[i].unknown00.m_col3[2], 1.0f);
+      return;
+    }
+  }
+}
+
+// 0x710091559c. `code` places the load of the icon value before the virtual function pointer of createFontIcon (0x71009156c0): called with the lookup
+// in the argument, the pointer is loaded before the asserts and the function has 91 instructions.
+void LayerFontTag::calcTagIconStart(const LayerTagTbl *table, u32 index) {
+  if (index == 0) {
+    return;
+  }
+  const mm::mtl::Vector<LayerStrInfo> *icons = m_layerFontStyleObj->m_iconInfo;
+  if (icons == nullptr) {
+    return;
+  }
+  for (s32 i = 0; i < static_cast<s32>(icons->size()); i++) {
+    if (strcmp(table->value, (*icons)[i].unknown10.c_str()) == 0) {
+      u32 code = (*icons)[i].unknown00.m_u32;
+      createFontIcon(code);
+      return;
+    }
+  }
+}
+
+// 0x710091502c. The flag is read before the code (0x7100915034): with it tested in place the `cmp #10` is repeated in each arm (57 instructions);
+// read first, SimplifyCFG hoists the shared compare above the flag test as in the game.
+void LayerFontTag::parseNotTag(const wchar_t *string, u32 &index) {
+  bool isCreate = unknown28;
+  u32 position = index;
+  wchar_t code = string[position];
+  if (isCreate) {
+    if (code == '\n') {
+      if (string[position + 1] == '\r') {
+        index = position + 2;
+      } else {
+        index = position + 1;
+      }
+      createLineBreak();
+    } else {
+      u16 result = 0x20;
+      if ((code & 0xfc00) == 0xd800) {
+        index = position + 2;
+      } else {
+        if (code == '\\') {
+          position++;
+          index = position;
+        }
+        result = string[position];
+        index = position + 1;
+      }
+      createFontCode(result);
+    }
+  } else if (code == '\n') {
+    if (string[position + 1] == '\r') {
+      index = position + 2;
+    } else {
+      index = position + 1;
+    }
+    unknown49c++;
+  } else {
+    index = position + ((code & 0xfc00) == 0xd800 ? 2 : 1);
     m_layerTagWork->unknown00++;
   }
 }

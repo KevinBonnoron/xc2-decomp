@@ -604,6 +604,58 @@ void DrMdlMan::addDelList(int cate) {
   m_drMdoSmlShadowMan->addObjList(cate);
 }
 
+// 1.0.0: 0x71007cadb0, 159 instructions. `next` is read in each arm as in addDelList: written once before the test, SimplifyCFG hoists the loads of
+// both arms to the loop head (158 instructions, the model in x21 with a copy at the loop head); the game loads it in the unlink of the delete arm
+// (0x71007caea4), in the change arm before the test (0x71007caec0) and in the arm that changes nothing. `newCate` is read before the flag clear: the game
+// loads it after the store of the clear (0x71007caed4 behind 0x71007caed0), but with the clear first the flags and the category share w8 and the first
+// test of the loop comes out in w9/w8 swapped (7 differing lines). The flag shifts are locals: with `DrMan::s_nDblIdx` read in the loop 50 lines differ.
+void DrMdlMan::updateList(int cate) {
+  DrMdlBase *mdl = unknown220->unknown00;
+  if (mdl != nullptr) {
+    // The game reads DrMan::s_nDblIdx once before the loop (0x71007cade8) and shifts both flags there (0x71007cae08, 0x71007cae0c).
+    s32 index = DrMan::s_nDblIdx;
+    u32 deleteFlag = DrMdlBase::unknown038_3 << index;
+    u32 changeFlag = DrMdlBase::unknown038_7 << index;
+    do {
+      DrMdlBase *next;
+      if (!(mdl->m_disp & deleteFlag)) {
+        if (mdl->m_disp & changeFlag) {
+          next = mdl->unknown10;
+          u32 newCate = mdl->unknown1d;
+          mdl->m_disp &= ~(DrMdlBase::unknown038_7 | DrMdlBase::unknown038_8);
+          if (newCate != mdl->unknown1a) {
+            unknown0a8[cate].unknown001(mdl);
+            unknown0a8[newCate].unknown004(mdl);
+            mdl->m_disp &= ~(DrMdlBase::unknown038_5 | DrMdlBase::unknown038_6);
+            mdl->unknown1a = newCate;
+            mdl->chageShadowObject(m_drMdoSmlShadowMan);
+          }
+        } else {
+          next = mdl->unknown10;
+        }
+      } else {
+        next = mdl->unknown10;
+        unknown0a8[cate].unknown001(mdl);
+        unknown108[cate].unknown004(mdl);
+      }
+      mdl = next;
+    } while (mdl != nullptr);
+  }
+  DrGpuCheckObj *check = unknown228->unknown00;
+  if (check != nullptr) {
+    do {
+      u32 isDelete = check->isDeleteCall();
+      DrGpuCheckObj *next = check->unknown10;
+      if (isDelete) {
+        unknown148[cate].unknown001(check);
+        unknown1a8[cate].unknown004(check);
+      }
+      check = next;
+    } while (check != nullptr);
+  }
+  m_drMdoSmlShadowMan->updateList();
+}
+
 int DrMdlMan::headerChek(const void *data) {
   const unknown003 *header = static_cast<const unknown003 *>(data);
   switch (header->unknown00) {

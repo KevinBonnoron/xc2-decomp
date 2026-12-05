@@ -117,6 +117,71 @@ bool CCsvbData::Load(mm::mtl::IAllocator *allocator, const void *data, u32 size)
   return true;
 }
 
+// rowSize and cellSize place the shift of the element count before the allocator call (0x710098bad8, 0x710098bbb0, 0x710098b8f4, 0x710098b9ec); written in
+// the argument (`allocator->allocate(m_rowCount * sizeof(unknown001), 8)`) the vtable load of the allocator comes first and the first two calls differ in 6 rows.
+void CCsvbData::Copy(mtl::ALLOC_HANDLE handle, const CCsvbData *source) {
+  Clear();
+  m_rowCount = source->m_rowCount;
+  if (m_rowCount != 0) {
+    size_t rowSize = m_rowCount * sizeof(unknown001);
+    unknown08 = static_cast<unknown001 *>(mtl::MemManager::allocate(handle, rowSize, 4, false, "no name", 0));
+    for (int i = 0; i < m_rowCount; i++) {
+      unknown08[i].m_columCount = source->unknown08[i].m_columCount;
+      unknown08[i].unknown02 = source->unknown08[i].unknown02;
+    }
+  }
+  unknown10 = source->unknown10;
+  if (unknown10 != 0) {
+    unknown20 = source->unknown20;
+    if (unknown20 != 0) {
+      unknown28 = static_cast<char *>(mtl::MemManager::allocate(handle, unknown20, 4, false, "no name", 0));
+      memcpy(unknown28, source->unknown28, unknown20);
+    }
+    size_t cellSize = unknown10 * sizeof(unknown002);
+    unknown18 = static_cast<unknown002 *>(mtl::MemManager::allocate(handle, cellSize, 4, false, "no name", 0));
+    for (int i = 0; i < unknown10; i++) {
+      unknown18[i].m_type = source->unknown18[i].m_type;
+      if (unknown18[i].m_type == 3) {
+        unknown18[i].unknown08.unknown00_2 = (source->unknown18[i].unknown08.unknown00_2 - source->unknown28) + unknown28;
+      } else {
+        unknown18[i].unknown08 = source->unknown18[i].unknown08;
+      }
+    }
+  }
+}
+
+void CCsvbData::Copy(mm::mtl::IAllocator *allocator, const CCsvbData *source) {
+  Clear();
+  unknown30 = allocator;
+  m_rowCount = source->m_rowCount;
+  if (m_rowCount != 0) {
+    size_t rowSize = m_rowCount * sizeof(unknown001);
+    unknown08 = static_cast<unknown001 *>(allocator->allocate(rowSize, 8));
+    for (int i = 0; i < m_rowCount; i++) {
+      unknown08[i].m_columCount = source->unknown08[i].m_columCount;
+      unknown08[i].unknown02 = source->unknown08[i].unknown02;
+    }
+  }
+  unknown10 = source->unknown10;
+  if (unknown10 != 0) {
+    unknown20 = source->unknown20;
+    if (unknown20 != 0) {
+      unknown28 = static_cast<char *>(allocator->allocate(unknown20, 8));
+      memcpy(unknown28, source->unknown28, unknown20);
+    }
+    size_t cellSize = unknown10 * sizeof(unknown002);
+    unknown18 = static_cast<unknown002 *>(allocator->allocate(cellSize, 8));
+    for (int i = 0; i < unknown10; i++) {
+      unknown18[i].m_type = source->unknown18[i].m_type;
+      if (unknown18[i].m_type == 3) {
+        unknown18[i].unknown08.unknown00_2 = (source->unknown18[i].unknown08.unknown00_2 - source->unknown28) + unknown28;
+      } else {
+        unknown18[i].unknown08 = source->unknown18[i].unknown08;
+      }
+    }
+  }
+}
+
 u16 CCsvbData::GetRowCount() const { return m_rowCount; }
 
 u16 CCsvbData::GetColumCount(u16 row) const { return unknown08[row].m_columCount; }

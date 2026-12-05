@@ -36,6 +36,19 @@ void DrMdoCtlMpfWork::changeMemWork(const MdsMpfObjData *data) { m_mdsMpfObjData
 
 u32 DrMdoCtlMpfWork::getObjChk(int index) { return m_wkMpfObjSelect[index].m_objChk; }
 
+// 0x71007fa770: tail calls of the model or billboard list of the object (bit 0 of the select flags). `select` and `scale` are the values both calls share; the
+// scale (`ldr h0`, 0.01f after the select address) is read before the select flags. Declaring the select before the scale matches (20 instructions), the other order or
+// the two buffers as locals do not (about 350 declaration orders compiled).
+void DrMdoCtlMpfWork::createAutoList(int index, DrCalcViewWork *view, grlib::CGLibVtxInstans *instans) {
+  _wkMpfObjSelect *select = &m_wkMpfObjSelect[index];
+  f32 scale = m_mdsMpfObjData[index].unknown02 * 0.01f;
+  if (select->unknown22 & 1) {
+    createAutoMdlRenderList(select, view, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
+  } else {
+    createAutoBillRenderList(select, view, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
+  }
+}
+
 void DrMdoCtlMpfWork::mpf_countSet(_wkMpfObjBuff *buff, const MdsMpfPosData *pos, int index) {
   buff->unknown08[buff->unknown00] = pos;
   if (buff->unknown00++ > 62) {
@@ -43,10 +56,46 @@ void DrMdoCtlMpfWork::mpf_countSet(_wkMpfObjBuff *buff, const MdsMpfPosData *pos
   }
 }
 
+// 0x71008035b8: the chunk (unknown732, 0x228 bytes) comes from the temporary memory (DrMdoMpfMan::unknown001, inlined). The entries pointer is stored
+// first: written after the first entry the address of the entry array has two users and the store becomes a pre-indexed `str x2, [x9, #40]!`
+// (measured with the five stores in all 120 orders; only this order gives the game's plain store and the later `add x9, x8, #40`).
+void DrMdoCtlMpfWork::mpf_changeSet(_wkMpfObjBuff *buff, const MdsMpfPosData *pos, int index) {
+  unknown732 *chunk = static_cast<unknown732 *>(m_drMdoMpfMan->unknown001(sizeof(unknown732)));
+  if (chunk != nullptr) {
+    chunk->m_wkMpfObjBuff.unknown08 = chunk->unknown28;
+    chunk->unknown28[0] = pos;
+    chunk->m_wkMpfObjBuff.unknown00 = 1;
+    chunk->m_wkMpfObjBuff.unknown18.unknown00 = &DrMdoCtlMpfWork::mpf_countSet;
+    chunk->m_wkMpfObjBuff.m_wkMpfObjBuff = nullptr;
+    m_wkMpfObjSelect[index].m_wkMpfObjBuff = &chunk->m_wkMpfObjBuff;
+    buff->m_wkMpfObjBuff = &chunk->m_wkMpfObjBuff;
+  } else {
+    m_wkMpfObjSelect[index].m_objChk--;
+    buff->unknown00 = 0;
+  }
+}
+
 void DrMdoCtlMpfWork::auto_countSet(_wkMpfObjBuff *buff, const _MPFWorkAutoInf *work, int index) {
   buff->unknown08[buff->unknown00] = work;
   if (buff->unknown00++ > 62) {
     buff->unknown18.unknown00_1 = &DrMdoCtlMpfWork::auto_changeSet;
+  }
+}
+
+// 0x710080365c: same as mpf_changeSet with the auto work entry and store function.
+void DrMdoCtlMpfWork::auto_changeSet(_wkMpfObjBuff *buff, const _MPFWorkAutoInf *work, int index) {
+  unknown732 *chunk = static_cast<unknown732 *>(m_drMdoMpfMan->unknown001(sizeof(unknown732)));
+  if (chunk != nullptr) {
+    chunk->m_wkMpfObjBuff.unknown08 = chunk->unknown28;
+    chunk->unknown28[0] = work;
+    chunk->m_wkMpfObjBuff.unknown00 = 1;
+    chunk->m_wkMpfObjBuff.unknown18.unknown00_1 = &DrMdoCtlMpfWork::auto_countSet;
+    chunk->m_wkMpfObjBuff.m_wkMpfObjBuff = nullptr;
+    m_wkMpfObjSelect[index].m_wkMpfObjBuff = &chunk->m_wkMpfObjBuff;
+    buff->m_wkMpfObjBuff = &chunk->m_wkMpfObjBuff;
+  } else {
+    m_wkMpfObjSelect[index].m_objChk--;
+    buff->unknown00 = 0;
   }
 }
 

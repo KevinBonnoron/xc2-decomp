@@ -17,6 +17,30 @@ class GmkEffect : public AGmkBase {
 public:
   struct Data {
     const char *unknown00; // Inferred role: effect name; original member name unknown.
+    u8 _08[0x14 - 0x08];
+    bool unknown14; // Inferred role: weather condition, bit 0x10; original member name unknown.
+    bool unknown15; // Inferred role: weather condition, bit 0x01; original member name unknown.
+    bool unknown16; // Inferred role: weather condition, bit 0x02; original member name unknown.
+    bool unknown17; // Inferred role: weather condition, bit 0x04; original member name unknown.
+    bool unknown18; // Inferred role: weather condition, bit 0x08; original member name unknown.
+    bool unknown19; // Inferred role: time condition, bit 0x01; original member name unknown.
+    bool unknown1a; // Inferred role: time condition, bit 0x02; original member name unknown.
+    bool unknown1b; // Inferred role: time condition, bit 0x04; original member name unknown.
+    bool unknown1c; // Inferred role: time condition, bit 0x08; original member name unknown.
+    bool unknown1d; // Inferred role: time condition, bit 0x10; original member name unknown.
+    bool unknown1e; // Inferred role: time condition, bit 0x20; original member name unknown.
+    bool unknown1f; // Inferred role: indoor condition; original member name unknown.
+    bool unknown20; // Inferred role: outdoor condition; original member name unknown.
+    bool unknown21; // Inferred role: cloud sea condition, no cloud sea; original member name unknown.
+    bool unknown22; // Inferred role: cloud sea condition, cloud sea; original member name unknown.
+    u8 _23[0x24 - 0x23];
+    f32 unknown24; // Inferred role: depop margin of the shape; original member name unknown.
+  };
+
+  enum Matched {
+    MATCHED_UNKNOWN_0 = 1 << 0, // Inferred role: pop condition matched; original name unknown.
+    MATCHED_UNKNOWN_1 = 1 << 1, // Inferred role: can pop, the player is inside the shape; original name unknown.
+    MATCHED_UNKNOWN_2 = 1 << 2, // Inferred role: can depop, the player is outside the shape; original name unknown.
   };
 
   struct BdatInfo {
@@ -49,6 +73,7 @@ public:
   void validateDisp() const;
 
   const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
+  const BdatInfo *getBdatInfo() const { return reinterpret_cast<const BdatInfo *>(m_createInfo.unknown10); }
 
   u64 unknown48;                     // Role and original member name unknown.
   TimeCond m_timeCond;               // Inferred role: time cond; original member name unknown.
@@ -62,12 +87,9 @@ public:
   u32 unknownac;          // Role and original member name unknown.
   mutable bool unknownb0; // Role and original member name unknown.
   u8 _b1[0xb8 - 0xb1];
-  u64 unknownB8_0 : 1;  // Role and original member name unknown.
-  u64 unknownB8_1 : 1;  // Inferred role: can pop; original member name unknown.
-  u64 unknownB8_2 : 1;  // Inferred role: can depop; original member name unknown.
-  u64 unknownB8_3 : 61; // Role and original member name unknown.
-  bool unknownc0;       // Role and original member name unknown.
-  bool unknownc1;       // Inferred role: fade out inst; original member name unknown.
+  u64 unknownb8;  // Inferred role: matched condition flags; original member name unknown.
+  bool unknownc0; // Role and original member name unknown.
+  bool unknownc1; // Inferred role: fade out inst; original member name unknown.
 };
 
 static_assert(sizeof(GmkEffect::BdatInfo) == 0xa, "");
@@ -81,6 +103,7 @@ static_assert(offsetof(GmkEffect, unknowna0) == 0xa0, "");
 static_assert(offsetof(GmkEffect, unknowna8) == 0xa8, "");
 static_assert(offsetof(GmkEffect, unknownac) == 0xac, "");
 static_assert(offsetof(GmkEffect, unknownb0) == 0xb0, "");
+static_assert(offsetof(GmkEffect, unknownb8) == 0xb8, "");
 static_assert(offsetof(GmkEffect, unknownc0) == 0xc0, "");
 static_assert(offsetof(GmkEffect, unknownc1) == 0xc1, "");
 static_assert(sizeof(GmkEffect) == 0xc8, "");

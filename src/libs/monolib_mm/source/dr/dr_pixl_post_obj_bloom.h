@@ -30,6 +30,8 @@ public:
   DrPixlPostObjBloom(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan);
   ~DrPixlPostObjBloom();
   void resetColorBuff(bool isForce);
+  // Declaration only: 0x7100853de0 (205 instructions) is still a target.
+  void createBloomTexture(f32 width, f32 height, bool isForce);
   void releaseBloomTexture();
   void update();
   void calcRender();

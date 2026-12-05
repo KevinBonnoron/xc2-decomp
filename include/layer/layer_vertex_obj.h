@@ -19,6 +19,30 @@ extern const u16 s_nVertexSize[];
 
 class LayerVertexObj {
 public:
+  // Inferred layout of the vertex resource header; original type and member names unknown.
+  struct unknown001 {
+    u32 unknown00; // Inferred role: offset of the vertex table; original member name unknown.
+    s32 unknown04; // Inferred role: vertex count; original member name unknown.
+    u32 unknown08; // Inferred role: offset of the index table; original member name unknown.
+    s32 unknown0c; // Inferred role: index count; original member name unknown.
+    u32 unknown10; // Inferred role: offset of the buffer data; original member name unknown.
+    u32 unknown14; // Inferred role: size of the buffer data; original member name unknown.
+  };
+
+  // Inferred layout of a vertex table entry (stride 0xc); original type and member names unknown.
+  struct unknown002 {
+    u32 unknown00; // Inferred role: offset in the buffer data; original member name unknown.
+    u32 unknown04; // Inferred role: vertex count; original member name unknown.
+    u8 unknown08;  // Inferred role: vertex type, index of s_nVertexSize; original member name unknown.
+    u8 _09[0x0c - 0x09];
+  };
+
+  // Inferred layout of an index table entry (stride 8); original type and member names unknown.
+  struct unknown003 {
+    u32 unknown00; // Inferred role: offset in the buffer data; original member name unknown.
+    u32 unknown04; // Inferred role: index count; original member name unknown.
+  };
+
   LayerVertexObj(const u8 *data, LayerManager *manager, LayerVertexMan *vertexMan);
   ~LayerVertexObj();
   void setupVertex(const u8 *data, LayerManager *manager);
@@ -46,6 +70,9 @@ public:
   LayerLinkList<LayerVertexObj> *unknown60; // Inferred role: owner list; original member name unknown.
 };
 
+static_assert(sizeof(LayerVertexObj::unknown002) == 0x0c, "");
+static_assert(sizeof(LayerVertexObj::unknown003) == 0x08, "");
+static_assert(offsetof(LayerVertexObj::unknown001, unknown14) == 0x14, "");
 static_assert(offsetof(LayerVertexObj, unknown10) == 0x10, "");
 static_assert(offsetof(LayerVertexObj, unknown18) == 0x18, "");
 static_assert(offsetof(LayerVertexObj, unknown1c) == 0x1c, "");

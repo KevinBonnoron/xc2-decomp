@@ -13,6 +13,8 @@
 
 namespace ml {
 
+u32 DrCalcTexStreamMan::MEM_4K_ALIGNMENT = 0x1000;
+
 // The game clears the four lists with one memset of 0x50 bytes (value-initialisation). The statement order is the one found to match
 // (0x71008b2000): the order of the members merges the two read mode limits (0x2490, 0x2494) into one 64-bit store and the order [0], [1]
 // of the counters moves the singleton store.
@@ -221,11 +223,11 @@ DrCalcTexStmObj *DrCalcTexStreamMan::createAheadFreeObj(u32 size) {
   return nullptr;
 }
 
+// The split arm is written first: inlined into copyTempBuff (0x71008b4a34) the game computes the address of `unknown18` (`add x22, x19, #24`) in the
+// `rest == 0` arm before the store of `unknown24` (0x71008b4adc); with the empty arm first the store comes before it (the standalone copy is the same).
 bool DrCalcTexStreamMan::createSizeFreeObj(DrCalcTexStmObj *object, u32 size) {
   int rest = object->unknown20 - size;
-  if (rest == 0) {
-    object->unknown24 = 0;
-  } else {
+  if (rest != 0) {
     DrCalcTexStmObj *child = unknown18.unknown00;
     if (child == nullptr) {
       return false;
@@ -236,6 +238,8 @@ bool DrCalcTexStreamMan::createSizeFreeObj(DrCalcTexStmObj *object, u32 size) {
     unknown18.unknown001(child);
     child->unknown24 = 0;
     unknown08.unknown003(object, child);
+  } else {
+    object->unknown24 = 0;
   }
   object->unknown24 |= 1;
   return true;
@@ -278,6 +282,30 @@ DrCalcTexStmObj *DrCalcTexStreamMan::copyMemObj(DrCalcTexStmObj *object) {
     return nullptr;
   }
   changeListAndCopyMemObj(copy, object);
+  return copy;
+}
+
+// 1.0.0: 0x71008b4a34 (100 instructions). The first free object (getTopAheadFreeObj, inlined) is used when it is big enough, split by createSizeFreeObj
+// (a failure returns nullptr, there is no copyMemObj fallback) and swapped with the object by changeListAndCopyMemObj; otherwise copyMemObj. The flags of
+// the old object are read once: `unknown24 | 0x10` is stored before the test of bit 1.
+DrCalcTexStmObj *DrCalcTexStreamMan::copyTempBuff(DrCalcTexStmObj *object) {
+  DrCalcTexStmObj *copy = getTopAheadFreeObj();
+  if (copy != nullptr && static_cast<u32>(copy->unknown20) >= static_cast<u32>(object->unknown20)) {
+    if (!createSizeFreeObj(copy, object->unknown20)) {
+      return nullptr;
+    }
+    changeListAndCopyMemObj(copy, object);
+  } else {
+    copy = copyMemObj(object);
+    if (copy == nullptr) {
+      return nullptr;
+    }
+  }
+  u32 flags = object->unknown24;
+  object->unknown24 = flags | 0x10;
+  if (flags & 2) {
+    copy->unknown24 |= 2;
+  }
   return copy;
 }
 

@@ -106,6 +106,39 @@ void DrPixlPostObjBloom::calcRender() {
   calculateGaussBlur();
 }
 
+// 1.0.0: 0x710084e114 (62 instructions). Measured forms that decide it: `DrMan::getIns()` is called before `m_reductionScX` is read (the game calls it at 0x710084e144,
+// then loads the value at 0x710084e148; `getIns()->unknown1c60` in the condition keeps the value in d8 across the call, 64 instructions); the aspect test is
+// `ratio < aspect` first (`fcmp; b.pl` to the x arm); the tail multiplies the screen size by the bloom scale first (`scaleX * (w * scale)`, `scaleY * (scale * h)`,
+// the game's `fmul s2, s2, s4; fmul s0, s0, s2` and `fmul s3, s4, s2; fmul s1, s1, s3`); both scales are computed before the ratio (the other statement orders
+// give 10 to 1032 rows).
+void DrPixlPostObjBloom::resetColorBuff(bool isForce) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 scaleX;
+  f32 scaleY;
+  if (!postParm->unknownfb3) {
+    scaleX = 1.0f;
+    scaleY = 1.0f;
+  } else {
+    DrMan *man = DrMan::getIns();
+    f32 reductionX = postParm->m_reductionScX;
+    if (man->unknown1c60 == 0) {
+      scaleX = reductionX * postParm->unknownfcc;
+      scaleY = postParm->m_reductionScY * postParm->unknownfd0;
+      f32 ratio = (reductionX * static_cast<f32>(m_drMan->unknown5b8->unknown28)) / (reductionX * static_cast<f32>(m_drMan->unknown5b8->unknown2c));
+      f32 aspect = (postParm->unknownfcc / postParm->unknownfd0) * ratio;
+      if (ratio < aspect) {
+        scaleY = scaleY * (aspect / ratio);
+      } else {
+        scaleX = scaleX * (ratio / aspect);
+      }
+    } else {
+      scaleY = postParm->m_reductionScY;
+      scaleX = reductionX;
+    }
+  }
+  createBloomTexture(scaleX * (static_cast<f32>(m_drMan->unknown5b8->unknown28) * BLOOMTEX_SCALE), scaleY * (BLOOMTEX_SCALE * static_cast<f32>(m_drMan->unknown5b8->unknown2c)), isForce);
+}
+
 void DrPixlPostObjBloom::releaseColorBuff(bool isForce) {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   if (postParm->unknownfe4 == 3 || isForce) {

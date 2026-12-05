@@ -187,7 +187,10 @@ public:
   grlib::CGLibDblUniformBlock *unknown358;    // Inferred role: view port uniform; original member name unknown.
   grlib::CGLibRenderTarget *unknown360;       // Inferred role: def render target; original member name unknown.
   grlib::CGLibTextureBuffer unknown368;       // Inferred role: resource texture; original member name unknown.
-  u8 _3d8[0x4a0 - 0x3d8];
+  u8 _3d8[0x3e0 - 0x3d8];
+  mm::Mat44 unknown3e0; // Inferred role: view matrix, copied from the draw work info by beginShader; original member name unknown.
+  mm::Mat44 unknown420; // Inferred role: projection matrix, copied from the draw work info by beginShader; original member name unknown.
+  mm::Mat44 unknown460; // Inferred role: view matrix times projection matrix; original member name unknown.
   mm::Mat44 unknown4a0; // Inferred role: view projection matrix; original member name unknown.
   u8 _4e0[0x4f0 - 0x4e0];
   s16 unknown4f0;                // Inferred role: shader index; original member name unknown.
@@ -249,6 +252,9 @@ static_assert(offsetof(LayerShdManager, unknown328) == 0x328, "");
 static_assert(offsetof(LayerShdManager, unknown350) == 0x350, "");
 static_assert(offsetof(LayerShdManager, unknown360) == 0x360, "");
 static_assert(offsetof(LayerShdManager, unknown368) == 0x368, "");
+static_assert(offsetof(LayerShdManager, unknown3e0) == 0x3e0, "");
+static_assert(offsetof(LayerShdManager, unknown420) == 0x420, "");
+static_assert(offsetof(LayerShdManager, unknown460) == 0x460, "");
 static_assert(offsetof(LayerShdManager, unknown4a0) == 0x4a0, "");
 static_assert(offsetof(LayerShdManager, unknown4f4) == 0x4f4, "");
 static_assert(offsetof(LayerShdManager, unknown4fa) == 0x4fa, "");

@@ -10,6 +10,7 @@ public:
     VAR_TYPE_UNKNOWN_3 = 3,   // Inferred role: proj; original name unknown.
     VAR_TYPE_UNKNOWN_4 = 4,   // Inferred role: view proj; original name unknown.
     VAR_TYPE_UNKNOWN_6 = 6,   // Inferred role: inv view; original name unknown.
+    VAR_TYPE_UNKNOWN_7 = 7,   // Inferred role: etc parm; original name unknown.
     VAR_TYPE_UNKNOWN_8 = 8,   // Inferred role: view y vec; original name unknown.
     VAR_TYPE_UNKNOWN_17 = 17, // Inferred role: tex matrix; original name unknown.
     VAR_TYPE_UNKNOWN_18 = 18, // Inferred role: work float4; original name unknown.

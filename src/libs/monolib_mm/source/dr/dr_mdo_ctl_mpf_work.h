@@ -18,13 +18,16 @@ struct _wkMpfObjBuff;
 
 // Inferred layout from DrResMdoSeamWrkMpf::calcMpfMatSetup (0x18 byte stride); member names unknown.
 struct MdsMpfObjData {
-  u8 _00[0x06];
+  u8 _00[0x02];
+  u16 unknown02; // Inferred role: scale in percent; original member name unknown.
+  u8 _04[0x06 - 0x04];
   u16 unknown06; // Inferred role: object type; original member name unknown.
   u8 _08[0x0c - 0x08];
   f32 unknown0c; // Inferred role: range added to the radius of a tree node; original member name unknown. Read by DrMdoCtlMpfInst::calcInstMpf (0x71007f9fc4).
   u8 _10[0x18 - 0x10];
 };
 
+static_assert(offsetof(MdsMpfObjData, unknown02) == 0x02, "");
 static_assert(offsetof(MdsMpfObjData, unknown06) == 0x06, "");
 static_assert(offsetof(MdsMpfObjData, unknown0c) == 0x0c, "");
 static_assert(sizeof(MdsMpfObjData) == 0x18, "");
@@ -45,14 +48,23 @@ union unknown730 {
 
 // Inferred role: list of position or auto work pointers of an object, continued by chunks of the temporary memory.
 struct _wkMpfObjBuff {
-  s32 unknown00;          // Inferred role: entry count; original member name unknown.
-  const void **unknown08; // Inferred role: entries; original member name unknown.
-  u8 _10[0x18 - 0x10];
-  unknown730 unknown18; // Inferred role: store function; original member name unknown.
+  s32 unknown00;                 // Inferred role: entry count; original member name unknown.
+  const void **unknown08;        // Inferred role: entries; original member name unknown.
+  _wkMpfObjBuff *m_wkMpfObjBuff; // Inferred role: next chunk; original member name unknown.
+  unknown730 unknown18;          // Inferred role: store function; original member name unknown.
 };
 
 static_assert(offsetof(_wkMpfObjBuff, unknown18) == 0x18, "");
 static_assert(sizeof(_wkMpfObjBuff) == 0x28, "");
+
+// Inferred role: chunk of the temporary memory continuing an object buffer; original type name unknown.
+struct unknown732 {
+  _wkMpfObjBuff m_wkMpfObjBuff; // Inferred role: buffer header; original member name unknown.
+  const void *unknown28[64];    // Inferred role: entries; original member name unknown.
+};
+
+static_assert(offsetof(unknown732, unknown28) == 0x28, "");
+static_assert(sizeof(unknown732) == 0x228, "");
 
 struct _wkMpfAlphaObjBuff;
 
@@ -112,13 +124,15 @@ struct _wkMpfObjSelect {
   u16 *unknown10; // Inferred role: alpha position counts per type; original member name unknown.
   u8 _18[0x20 - 0x18];
   u16 m_objChk; // Inferred role: object check; named after the game accessor ml::DrMdoCtlMpfWork::getObjChk.
-  u8 _22[0x30 - 0x22];
+  u8 unknown22; // Inferred role: flags, bit 0 selects the model lists; original member name unknown.
+  u8 _23[0x30 - 0x23];
   _wkMpfObjBuff *m_wkMpfObjBuff;           // Inferred role: position buffer; original member name unknown.
   _wkMpfAlphaObjBuff *m_wkMpfAlphaObjBuff; // Inferred role: alpha position buffer; original member name unknown.
 };
 
 static_assert(offsetof(_wkMpfObjSelect, unknown10) == 0x10, "");
 static_assert(offsetof(_wkMpfObjSelect, m_objChk) == 0x20, "");
+static_assert(offsetof(_wkMpfObjSelect, unknown22) == 0x22, "");
 static_assert(offsetof(_wkMpfObjSelect, m_wkMpfObjBuff) == 0x30, "");
 static_assert(offsetof(_wkMpfObjSelect, m_wkMpfAlphaObjBuff) == 0x38, "");
 static_assert(sizeof(_wkMpfObjSelect) == 0x40, "");
@@ -152,13 +166,17 @@ public:
   void createAutoMdlRenderList(_wkMpfObjSelect *select, DrCalcViewWork *view, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff);
   void createAutoBillRenderList(_wkMpfObjSelect *select, DrCalcViewWork *view, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff);
 
-  u8 _00[0x20 - 0x00];
-  _wkMpfObjSelect *m_wkMpfObjSelect; // Inferred role: object select buffers; original member name unknown.
+  u8 _00[0x10 - 0x00];
+  _wkMpfObjBuff **m_wkMpfObjBuff;           // Inferred role: object buffers per object; original member name unknown.
+  _wkMpfAlphaObjBuff **m_wkMpfAlphaObjBuff; // Inferred role: alpha object buffers per object; original member name unknown.
+  _wkMpfObjSelect *m_wkMpfObjSelect;        // Inferred role: object select buffers; original member name unknown.
   u8 _28[0x30 - 0x28];
   DrMdoMpfMan *m_drMdoMpfMan;           // Inferred role: mpf manager; original member name unknown.
   const MdsMpfObjData *m_mdsMpfObjData; // Inferred role: object data; original member name unknown.
 };
 
+static_assert(offsetof(DrMdoCtlMpfWork, m_wkMpfObjBuff) == 0x10, "");
+static_assert(offsetof(DrMdoCtlMpfWork, m_wkMpfAlphaObjBuff) == 0x18, "");
 static_assert(offsetof(DrMdoCtlMpfWork, m_wkMpfObjSelect) == 0x20, "");
 static_assert(offsetof(DrMdoCtlMpfWork, m_drMdoMpfMan) == 0x30, "");
 static_assert(offsetof(DrMdoCtlMpfWork, m_mdsMpfObjData) == 0x38, "");

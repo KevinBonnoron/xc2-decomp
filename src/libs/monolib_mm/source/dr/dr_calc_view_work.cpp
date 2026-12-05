@@ -309,6 +309,20 @@ int DrCalcViewWork::unistatic_billborad_YVec(f32 *work, bool isJitter) {
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_46];
 }
 
+// Ruling 2: the game loads the pixl man (`ldr x9, [x8, #120]`, 0x71008b02fc) and the post parm member unknown464 (0x71008b0308) before the 0x7f0 member and the tone word
+// (0x71008b0314, 0x71008b0318), and multiplies by -0.001f after the first store (0x71008b031c, 0x71008b0320). `res` and `scaled` give that load order: without `scaled`
+// the function has 27 instructions and without `res` 16 lines differ (98 combinations of `tone`, `value`, `scaled`, `res` and a post parm local measured, only the ones
+// holding `res` and `scaled` give 26/26). The same code with -g0, so this is IR order and not a debug value.
+int DrCalcViewWork::unistatic_etcParm(f32 *work, bool isJitter) {
+  wkPixlManRes *res = m_drMan->m_drPixlMan->unknown7f0;
+  f32 scaled = m_drMan->unknown120[m_drMan->unknown1c98]->unknown464 * -0.001f;
+  work[0] = res->unknown19c;
+  work[1] = scaled;
+  work[2] = unknown400.y;
+  work[3] = 1.0f / m_drMan->m_drPixlMan->unknown7f0->unknown188;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_7];
+}
+
 int DrCalcViewWork::unistatic_viewYvec(f32 *work, bool isJitter) {
   work[0] = unknown460.x;
   work[1] = unknown460.y;

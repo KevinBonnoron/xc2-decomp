@@ -101,6 +101,7 @@ public:
   static void calcScl_Correction_Up(f32 *scl, const LayerBasePos &base, const LayerResRenderInfo &info);
   static void calcSwfScl_Correction_Up(f32 *scl, const LayerBasePos &base, const LayerResRenderInfo &info);
   static void updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix &matrix, f32 depth, bool flag);
+  static void updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix &matrix);
   static void updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix *matrix, const LayerResMatrix &parent, f32 depth, bool flag);
   static void updatePosMatrixUniformBlock(f32 *uniform, LayerResMatrix &result, const LayerResMatrix *matrix, const LayerResMatrix &parent, f32 depth, bool flag);
   static void calcLayerInvertMatrix(mm::Vec3 &pos, mm::Vec3 &scl, const LayerResMatrix &matrix);

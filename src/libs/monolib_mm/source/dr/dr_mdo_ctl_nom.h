@@ -82,6 +82,7 @@ public:
   void updateAfterImage();
   void calcMdlUniformBlock();
   void updateShdMdl();
+  void createDisplayList();
   void updateMdlUniformBlock();
   void updateNom();
   void callNomSetupRender();

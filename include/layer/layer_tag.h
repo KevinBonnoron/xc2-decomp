@@ -45,6 +45,8 @@ public:
   void calcUTF8ParseString(const u8 *string);
   void calcParseString(const wchar_t *string);
   void calcUTF16ParseString(const wchar_t *string);
+  bool calcTagString(const u8 *string, u32 &index, u8 *buffer, u8 *tag, char *&name, LayerTagTbl *table, u32 &count, bool &isEnd);
+  bool calcTagString(const wchar_t *string, u32 &index, u8 *buffer, u8 *tag, char *&name, LayerTagTbl *table, u32 &count, bool &isEnd);
   u32 calcStringLength(const u8 *string);
   u32 calcStringLength(const wchar_t *string);
   void changeUtf16ToUtf8(u8 *result, u32 &length, u16 code);

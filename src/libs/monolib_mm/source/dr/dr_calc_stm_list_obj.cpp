@@ -1,5 +1,7 @@
 #include "dr/dr_calc_stm_list_obj.h"
 
+#include <string.h>
+
 #include "dr/dr_calc_tex_stream_man.h"
 #include "dr/dr_man.h"
 #include "grlib/cglib_texture.h"
@@ -8,6 +10,7 @@
 #include "ml/dev_file_th.h"
 #include "mm_mtl/hash.h"
 #include "mtl/mem_manager.h"
+#include "nn/os.h"
 
 namespace ml {
 
@@ -76,6 +79,21 @@ void DrCalcStmListObj::initInfo() {
   unknown50 = nullptr;
   unknown1f0 = nullptr;
   unknown1e0 = nullptr;
+}
+
+// Inferred helper: copies the address and the size of an object of `unknown28` into the entries of both res tables (`unknown30[0]` and `unknown30[1]`) and
+// clears their flags; original name unknown. P2: `entry0` before `entry1` are the table addresses the game forms before the stores (the ldp of unknown28 and
+// unknown30[0], then unknown30[1]), assigned `entry0->x = entry1->x = value` for the game's store order (entry1 first); written with `unknown30[0][i]` at each
+// store the arrays are reloaded after every store (1.0.0: 0x71008b7d34). A template over the index type: the counters are `s32` in texstm_defReadWait
+// (0x71008b6f3c) and texstm_fastReadWait (0x71008b7bd4: sxtw) and `u32` in texstm_defMidTexWait (0x71008b7364: umaddl); a plain `s32` or `u32` parameter
+// loses one of the three (measured: `s32` breaks texstm_defMidTexWait, `u32` breaks texstm_defReadWait).
+template <typename T> static void unknown002(DrCalcStmListObj *list, T i) {
+  unknown035 *entry0 = &list->unknown30[0][i];
+  unknown035 *entry1 = &list->unknown30[1][i];
+  entry0->unknown00 = entry1->unknown00 = list->unknown28[i]->unknown18;
+  entry0->unknown08 = entry1->unknown08 = list->unknown28[i]->unknown20;
+  entry0->unknown10 = entry1->unknown10 = 0;
+  entry0->unknown0c = entry1->unknown0c = 0;
 }
 
 bool DrCalcStmListObj::texstm_size_alloc() {
@@ -183,14 +201,79 @@ bool DrCalcStmListObj::texstm_size_Wait() {
   return 0;
 }
 
+// 1.0.0: 0x71008b6b88 (141 instructions). Reads the header of the first object (a tex stream file: magic 0x4d535244 or version 0x2711, header size, file
+// range of the rest; a resource blob read at word offsets, decision 54) and reads the remaining header when it is larger than 4 KB; the
+// size the failed read adds to the optimization count is rounded up to MEM_4K_ALIGNMENT.
+bool DrCalcStmListObj::texstm_stmchk_topWait() {
+  unknown88 = 1;
+  unknown8c = 0;
+  unknown8e = 0;
+  DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+  man->unknown002(0);
+  u32 flags = unknown80;
+  if (flags & 0x4000000) {
+    DrMan::get()->setAllMiddelTexStmChk(true);
+  } else if (!(flags & 0x2000)) {
+    if (unknown50 != nullptr) {
+      man->clearMemObj(unknown50);
+      flags = unknown80;
+      unknown50 = nullptr;
+    }
+    unknown1e0 = unknown1f0;
+    unknown80 = flags | 0x8000;
+  } else if (flags & 0x8000000) {
+    unknown80 = flags & ~0x8000000;
+    man->releaseFreeObj(unknown50);
+    unknown1e0 = &DrCalcStmListObj::texstm_notfileWait;
+  } else if (!(man->m_cacherClearMode & 0x20)) {
+    DrCalcTexStmObj *object = unknown50;
+    const u32 *header = reinterpret_cast<const u32 *>(object->unknown18);
+    if (header[0] == 0x4d535244 || header[1] == 0x2711) {
+      u32 size = header[2];
+      if (size > 0x1000) {
+        u32 alignment = DrCalcTexStreamMan::MEM_4K_ALIGNMENT;
+        object = man->createReadFreeObj(0x1000);
+        man = DrCalcTexStreamMan::get();
+        if (object == nullptr) {
+          u32 rest = alignment - size % alignment;
+          man->unknown2488 += rest % alignment + size;
+          return 0;
+        }
+        if (unknown50 != nullptr) {
+          man->clearMemObj(unknown50);
+          unknown50 = nullptr;
+        }
+        unknown50 = object;
+      }
+      DevFileParamTh param;
+      param.unknown4c = header[3];
+      param.unknown50 = header[2];
+      param.unknown40 = object->unknown18;
+      param.unknown48 = 0x1000;
+      param.unknown00 = unknownd4.c_str();
+      param.unknown60 = this;
+      m_fileHandleTh = DevFileTh::readFile(param);
+      unknown50->unknown24 |= 0x24;
+      unknown1e0 = &DrCalcStmListObj::texstm_stmchk_topLast;
+      unknown80 |= 0x4000000;
+      DrMan::get()->setAllMiddelTexStmChk(true);
+    } else {
+      unknown1e0 = &DrCalcStmListObj::texstm_oldVerWait;
+      if (object != nullptr) {
+        man->clearMemObj(object);
+        unknown50 = nullptr;
+      }
+    }
+  }
+  return 0;
+}
+
 bool DrCalcStmListObj::texstm_stmchk_topLast() {
   unknown88 = 2;
   unknown8c = 0;
   unknown8e = 0;
   DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
-  if (man->unknown2490 >= 0) {
-    man->unknown2490 = 0;
-  }
+  man->unknown002(0);
   // P2: the game loads the flags once (0x71008b6dbc) and stores them once at the end of the two branches that update them; with
   // `unknown80 |= ...` in each branch the stores are not merged (49 instructions against 48). The reload after clearMemObj is the game's (0x71008b6e04).
   u32 flags = unknown80;
@@ -240,9 +323,7 @@ bool DrCalcStmListObj::texstm_stmchk_topheader() {
     setupReadCheck();
   } else {
     DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
-    if (man->unknown2490 >= 0) {
-      man->unknown2490 = 0;
-    }
+    man->unknown002(0);
     if (!(man->m_cacherClearMode & 0x20)) {
       unknown50 = man->createReadFreeObj(0x1000);
       if (unknown50 == nullptr) {
@@ -302,6 +383,64 @@ bool DrCalcStmListObj::texstm_stmchk_setWait() {
   return 0;
 }
 
+// 1.0.0: 0x71008b6f3c (230 instructions); createChildObj is inlined twice (the offsets of the first and the second mid size texture), the counter is an
+// `s32` (the game extends it with sxtw) and the copy loop runs up to the local count (unknown002 with an `s32` index).
+bool DrCalcStmListObj::texstm_defReadWait() {
+  unknown88 = 6;
+  unknown8c = 0;
+  unknown8e = 0;
+  DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+  man->unknown002(0);
+  if (unknown80 & 0x4000000) {
+    DrMan::get()->setAllMiddelTexStmChk(true);
+    return 0;
+  }
+  if (!(unknown80 & 0x8000000)) {
+    unknown94 = unknown48->unknown20;
+    unknown48->unknown24 &= ~0x24;
+    s32 count = 0;
+    if (unknown80 & 0x100) {
+      unknown28[0] = unknown48;
+      count = 1;
+    }
+    s32 offset = 0;
+    if (unknown80 & 0x200) {
+      if (count == 0) {
+        unknown28[0] = unknown48;
+      } else {
+        DrCalcTexStmObj *parent = unknown28[count - 1];
+        unknown28[count] = DrCalcTexStreamMan::get()->createChildObj(parent, unknown60[unknown76].unknown00);
+        offset = unknown60[unknown76].unknown00;
+      }
+      count++;
+    }
+    if (unknown80 & 0x400) {
+      if (count == 0) {
+        unknown28[0] = unknown48;
+      } else {
+        DrCalcTexStmObj *parent = unknown28[count - 1];
+        unknown28[count] = DrCalcTexStreamMan::get()->createChildObj(parent, unknown60[unknown78].unknown00 - offset);
+      }
+      count++;
+    }
+    unknown48 = nullptr;
+    unknowna2 = count;
+    for (s32 i = 0; i < count; i++) {
+      unknown002(this, i);
+      unknown28[i]->unknown24 |= 8;
+    }
+    unknown80 |= 8;
+    unknown1e0 = &DrCalcStmListObj::texstm_deTexCheck;
+    return 0;
+  }
+  unknown80 &= ~0x8000000;
+  man->releaseFreeObj(unknown48);
+  unknown200 = &DrCalcStmListObj::texstm_defRead;
+  unknownaa = 0x5a;
+  unknown1e0 = &DrCalcStmListObj::texstm_requestWait;
+  return 0;
+}
+
 bool DrCalcStmListObj::texstm_defErrWait() {
   unknown88 = 7;
   DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
@@ -356,6 +495,39 @@ void DrCalcStmListObj::callUpdate(DrStmListAfterArg &arg) {
   }
 }
 
+// 1.0.0: 0x71008b7364 (137 instructions); createChildObj is inlined (defined earlier in the unit, DrCalcTexStreamMan::get() each time as the game reloads
+// the instance). The loop is a `for` over the index (the do-while form gives another induction variable, 97 rows); the copy into the res tables is
+// unknown002 with a `u32` index.
+bool DrCalcStmListObj::texstm_defMidTexWait() {
+  unknown88 = 9;
+  unknown8c = 0;
+  unknown8e = 0;
+  DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+  man->unknown002(1);
+  if (unknown80 & 0x4000000) {
+    DrMan::get()->setAllMiddelTexStmChk(true);
+    return 0;
+  }
+  unknown98 = unknown48->unknown20;
+  unknown48->unknown24 &= ~0x24;
+  unknown28[unknown7a] = unknown48;
+  s32 offset = 0;
+  for (u32 index = unknown7a + 1; index < unknown7c; index++) {
+    DrCalcTexStmObj *parent = unknown28[index - 1];
+    u32 size = unknown60[index].unknown00 - offset;
+    unknown28[index] = DrCalcTexStreamMan::get()->createChildObj(parent, size);
+    offset = unknown60[index].unknown00;
+  }
+  unknown48 = nullptr;
+  for (u32 i = unknown7a; i < unknown7c; i++) {
+    unknown002(this, i);
+  }
+  unknown90 = 0;
+  unknown1e0 = &DrCalcStmListObj::texstm_defMidTexUpdate;
+  unknown80 |= 0x10;
+  return 0;
+}
+
 bool DrCalcStmListObj::texstm_defMidtexErrWait() {
   unknown88 = 10;
   DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
@@ -369,6 +541,116 @@ bool DrCalcStmListObj::texstm_defMidtexErrWait() {
   return 0;
 }
 
+// 1.0.0: 0x71008b75e4 (221 instructions). P2 locals: `size` places the load of the range size before `createReadFreeObj` (the game reads it once, the
+// argument and both stores use it); `source` places the load of `unknown48` before the load of the range size (0x71008b7854, 0x71008b7858); `head` (read after the
+// `FlushDataCache` call, before the chain) is the object whose flags are combined (`orr w9, w10, w9`): without it 9 rows differ, without `source` 3 and without
+// `size` 5 (measured 2026-12-05).
+// `param.unknown00` is stored before `param.unknown60`.
+bool DrCalcStmListObj::texstm_defMidTexUpdate() {
+  unknown88 = 0xb;
+  if (unknownc8 != 0) {
+    unknown8c = 0;
+    unknown8e = 0;
+  }
+  if (!(unknown80 & 0x10)) {
+    unknown1e0 = &DrCalcStmListObj::texstm_deTexCheck;
+    return 0;
+  }
+  if (!(unknown80 & 0x40)) {
+    unknown90 = 0;
+    return 0;
+  }
+  DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+  if (man->m_cacherClearMode & 2) {
+    unknown90 = 0x385;
+  } else {
+    if (unknownc8 == 2) {
+      unknown90 = 0;
+      unknowna8--;
+      if (unknowna8 > 0) {
+        return 0;
+      }
+      unknowna8 = 0;
+      if (man->unknown2490 < 2) {
+        return 0;
+      }
+      man->unknown2490 = 2;
+      if (man->unknown2494 < 2) {
+        return 0;
+      }
+      if (man->m_cacherClearMode & 0x20) {
+        return 0;
+      }
+      if (DrMan::get()->isSeamMapStmOk()) {
+        return 0;
+      }
+      for (u32 i = unknown7a; i < unknown7c; i++) {
+        if (unknown60[i].unknown08 == 0 || (unknown28[i]->unknown24 & 0x100)) {
+          continue;
+        }
+        const unknown770 *range = &unknown68[unknown60[i].unknown08 - 1];
+        u32 size = range->unknown04;
+        unknown48 = DrCalcTexStreamMan::get()->createReadFreeObj(unknown28[i]->unknown20 + size);
+        if (unknown48 != nullptr) {
+          DevFileParamTh param;
+          param.unknown4c = range->unknown00;
+          param.unknown50 = range->unknown04;
+          param.unknown40 = unknown48->unknown18;
+          param.unknown48 = range->unknown04;
+          param.unknown00 = unknownd4.c_str();
+          param.unknown60 = this;
+          m_fileHandleTh = DevFileTh::readFile(param);
+          DrCalcTexStmObj *source = unknown48;
+          source->unknown28 = range->unknown04;
+          memcpy(unknown48->unknown18 + range->unknown04, unknown28[i]->unknown18, unknown28[i]->unknown20);
+          nn::os::FlushDataCache(unknown48->unknown18 + range->unknown04, unknown28[i]->unknown20);
+          unknown1e0 = &DrCalcStmListObj::texstm_defHeightWait;
+          unknown80 |= 0x4000000;
+          unknown58 = 0;
+          unknown5a = i;
+          DrCalcTexStmObj *head = unknown48;
+          head->unknown24 = (unknown28[i]->unknown24 | head->unknown24) | 0xb4;
+          unknown28[i]->unknown24 |= 0x20;
+          DrCalcTexStmObj *object = unknown28[i];
+          unknown28[i] = unknown48;
+          unknown48 = object;
+        } else {
+          unknowna8 = 0x10;
+          DrCalcTexStreamMan::get()->unknown248c = 0xa0;
+        }
+        return 0;
+      }
+      return 0;
+    }
+    unknown90++;
+    if (unknown90 < 900 && !(man->m_cacherClearMode & 0x10)) {
+      return 0;
+    }
+  }
+  unknown90 = 900;
+  if (!(man->m_cacherClearMode & 0x1e)) {
+    return 0;
+  }
+  bool isFound = false;
+  for (u32 i = unknown7a; i < unknown7c; i++) {
+    if (unknown28[i]->unknown24 & 0x100) {
+      unknown28[i]->unknown24 |= 0xb0;
+      unknown28[i]->unknown24 &= ~0x100;
+      isFound = true;
+    }
+  }
+  if (!isFound) {
+    return 0;
+  }
+  unknowna8 = 0;
+  unknown1e0 = &DrCalcStmListObj::texstm_defHeightRelease;
+  return 0;
+}
+
+// Ruling 8 for texstm_checkTexStm, texstm_defRead and texstm_deTexCheck: each starts the read of a file range with the same `DevFileParamTh` block, written
+// out three times. A static helper taking the range (`DevFileParamTh param; ...; readFile(param); unknown48->unknown24 |= 0x24;`) was measured on all three
+// and does not match (83, 82 and 96 instructions against the game's 85, 86 and 100). The failure exit is the `else` of the success branch in all three (the
+// `u32 size` locals that an earlier form of these functions needed are gone with that order).
 bool DrCalcStmListObj::texstm_checkTexStm() {
   unknown88 = 0x10;
   if (unknownc8 != 0) {
@@ -378,29 +660,60 @@ bool DrCalcStmListObj::texstm_checkTexStm() {
       if (man->unknown2494 > 0 && !(man->m_cacherClearMode & 0x20)) {
         unknown8c = 0;
         unknown8e = 0;
-        // P2 (decision 2026-11-14): the local of the size passed to createReadFreeObj only changes the instruction order, which the asm shows: on
-        // the error path the game has `orr w0, wzr, #1` (0x71008b61f8) before `str w8, [x19, #0x84]`; without the local the store comes first
-        // (85 against 85 instructions, forms tried: no local, and a local of the stored size on the error path instead). Same in texstm_deTexCheck.
-        u32 size = unknown68->unknown04;
-        unknown48 = man->createReadFreeObj(size);
-        if (unknown48 == nullptr) {
+        unknown48 = man->createReadFreeObj(unknown68->unknown04);
+        if (unknown48 != nullptr) {
+          DevFileParamTh param;
+          param.unknown4c = unknown68->unknown00;
+          param.unknown50 = unknown68->unknown04;
+          param.unknown40 = unknown48->unknown18;
+          param.unknown48 = unknown68->unknown04;
+          param.unknown60 = this;
+          param.unknown00 = unknownd4.c_str();
+          m_fileHandleTh = DevFileTh::readFile(param);
+          unknown48->unknown24 |= 0x24;
+          unknown1e0 = &DrCalcStmListObj::texstm_fastReadWait;
+          unknown80 |= 0x4000000;
+        } else {
           unknown1e0 = &DrCalcStmListObj::texstm_fastErrWait;
           unknowna8 = 0;
           unknown84 = unknown68->unknown04;
           return 1;
         }
-        DevFileParamTh param;
-        param.unknown4c = unknown68->unknown00;
-        param.unknown50 = unknown68->unknown04;
-        param.unknown40 = unknown48->unknown18;
-        param.unknown48 = unknown68->unknown04;
-        param.unknown60 = this;
-        param.unknown00 = unknownd4.c_str();
-        m_fileHandleTh = DevFileTh::readFile(param);
-        unknown48->unknown24 |= 0x24;
-        unknown1e0 = &DrCalcStmListObj::texstm_fastReadWait;
-        unknown80 |= 0x4000000;
       }
+    }
+  }
+  return 0;
+}
+
+// 1.0.0: 0x71008b6204 (86 instructions). The success path is the `if` arm and the failure the `else`: the game has `orr w0, wzr, #1` before the
+// `str` of `unknown84` on the failure exit (0x71008b6344), which `if (unknown48 == nullptr) { ...; return 1; }` written first does not give (86
+// instructions, 2 rows); no size local is needed with this order.
+bool DrCalcStmListObj::texstm_defRead() {
+  unknown88 = 5;
+  unknown8c = 0;
+  unknown8e = 0;
+  DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+  man->unknown002(0);
+  if (!(man->m_cacherClearMode & 0x20)) {
+    unknown48 = man->createReadFreeObj(unknown68[unknown70].unknown04);
+    if (unknown48 != nullptr) {
+      DevFileParamTh param;
+      param.unknown4c = unknown68[unknown70].unknown00;
+      param.unknown50 = unknown68[unknown70].unknown04;
+      param.unknown40 = unknown48->unknown18;
+      param.unknown48 = unknown68[unknown70].unknown04;
+      param.unknown60 = this;
+      param.unknown00 = unknownd4.c_str();
+      m_fileHandleTh = DevFileTh::readFile(param);
+      unknown48->unknown24 |= 0x24;
+      unknown1e0 = &DrCalcStmListObj::texstm_defReadWait;
+      unknown80 |= 0x4000000;
+      DrMan::get()->setAllMiddelTexStmChk(true);
+    } else {
+      unknown1e0 = &DrCalcStmListObj::texstm_defErrWait;
+      unknowna8 = 0;
+      unknown84 = unknown68[unknown70].unknown04;
+      return 1;
     }
   }
   return 0;
@@ -415,28 +728,26 @@ bool DrCalcStmListObj::texstm_deTexCheck() {
     if (man->unknown2490 > 0) {
       man->unknown2490 = 1;
       if (man->unknown2494 > 0 && !(man->m_cacherClearMode & 0x20)) {
-        // P2: same local as in texstm_checkTexStm; without it the early exit is laid out differently (`tbz` instead of the game's `tbnz w8, #3`
-        // at 0x71008b637c, 98 against 100 instructions).
-        u32 size = unknown68[unknown72].unknown04;
-        unknown48 = man->createReadFreeObj(size);
-        if (unknown48 == nullptr) {
+        unknown48 = man->createReadFreeObj(unknown68[unknown72].unknown04);
+        if (unknown48 != nullptr) {
+          DevFileParamTh param;
+          param.unknown4c = unknown68[unknown72].unknown00;
+          param.unknown50 = unknown68[unknown72].unknown04;
+          param.unknown40 = unknown48->unknown18;
+          param.unknown48 = unknown68[unknown72].unknown04;
+          param.unknown60 = this;
+          param.unknown00 = unknownd4.c_str();
+          m_fileHandleTh = DevFileTh::readFile(param);
+          unknown48->unknown24 |= 0x24;
+          unknown1e0 = &DrCalcStmListObj::texstm_defMidTexWait;
+          unknown80 |= 0x4000000;
+          DrMan::get()->setAllMiddelTexStmChk(true);
+        } else {
           unknown1e0 = &DrCalcStmListObj::texstm_defMidtexErrWait;
           unknowna8 = 0;
           unknown84 = unknown68[unknown72].unknown04;
           return 1;
         }
-        DevFileParamTh param;
-        param.unknown4c = unknown68[unknown72].unknown00;
-        param.unknown50 = unknown68[unknown72].unknown04;
-        param.unknown40 = unknown48->unknown18;
-        param.unknown48 = unknown68[unknown72].unknown04;
-        param.unknown60 = this;
-        param.unknown00 = unknownd4.c_str();
-        m_fileHandleTh = DevFileTh::readFile(param);
-        unknown48->unknown24 |= 0x24;
-        unknown1e0 = &DrCalcStmListObj::texstm_defMidTexWait;
-        unknown80 |= 0x4000000;
-        DrMan::get()->setAllMiddelTexStmChk(true);
       }
     }
   }
@@ -487,9 +798,7 @@ bool DrCalcStmListObj::texstm_defHeightWait() {
   unknown8c = 0;
   unknown8e = 0;
   DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
-  if (man->unknown2490 > 1) {
-    man->unknown2490 = 2;
-  }
+  man->unknown002(2);
   unknown58++;
   if (unknown58 > 1) {
     unknown58 = 3;
@@ -503,6 +812,80 @@ bool DrCalcStmListObj::texstm_defHeightWait() {
     unknown90 = 0;
     return 1;
   }
+  return 0;
+}
+
+// 1.0.0: 0x71008b7a40 (97 instructions). The split of the object takes the head of the free list without a null or size test (the game has none),
+// unlike createChildObj. P2: `isEnd` is the flag the game returns (w20, also the constant 1 stored into the child). The flags are combined with the
+// first read of `unknown28[i]` on the left (`|` of the old object's flags first; the other order gives 8 differing rows from 0x71008b7b60).
+bool DrCalcStmListObj::texstm_defHeightRelease() {
+  unknown88 = 0xd;
+  unknown8c = 0;
+  unknown8e = 0;
+  unknowna8++;
+  bool isEnd = false;
+  if (unknowna8 > 1) {
+    unknowna8 = 0;
+    unknown1e0 = &DrCalcStmListObj::texstm_defMidTexUpdate;
+    unknown90 = 0;
+    isEnd = true;
+    for (u32 i = unknown7a; i < unknown7c; i++) {
+      DrCalcTexStmObj *object = unknown28[i];
+      if (object->unknown24 & 0x80) {
+        DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+        u32 size = object->unknown28;
+        DrCalcTexStmObj *child = man->unknown18.unknown00;
+        man->unknown18.unknown001(child);
+        int objectSize = object->unknown20;
+        object->unknown20 = size;
+        child->unknown20 = objectSize - size;
+        child->unknown18 = object->unknown18 + size;
+        child->unknown24 = 1;
+        man->unknown08.unknown003(object, child);
+        child->unknown24 = (unknown28[i]->unknown24 | child->unknown24) & ~0x1a0;
+        DrCalcTexStmObj *old = unknown28[i];
+        unknown28[i] = child;
+        if (old != nullptr) {
+          DrCalcTexStreamMan::get()->clearMemObj(old);
+        }
+      }
+    }
+  }
+  return isEnd;
+}
+
+// 1.0.0: 0x71008b7bd4 (149 instructions); createChildObj is inlined (it is defined earlier in the unit). The copy of the objects into the res tables is
+// unknown002 (an `s32` index here, a `u32` one matches too).
+bool DrCalcStmListObj::texstm_fastReadWait() {
+  unknown88 = 0x12;
+  unknown8c = 0;
+  unknown8e = 0;
+  DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+  man->unknown002(1);
+  if (unknown80 & 0x4000000) {
+    return 0;
+  }
+  if (!(unknown80 & 0x8000000)) {
+    unknown98 = unknown48->unknown20;
+    unknown48->unknown24 &= ~0x24;
+    unknown28[0] = unknown48;
+    for (s32 i = 1; i < unknowna0; i++) {
+      DrCalcTexStmObj *parent = unknown28[i - 1];
+      unknown28[i] = DrCalcTexStreamMan::get()->createChildObj(parent, unknown60[i].unknown00);
+    }
+    unknown48 = nullptr;
+    for (s32 i = 0; i < unknowna0; i++) {
+      unknown002(this, i);
+    }
+    unknown1e0 = &DrCalcStmListObj::texstm_defupdate;
+    unknown80 |= 0x10;
+    return 1;
+  }
+  unknown80 &= ~0x8000000;
+  man->releaseFreeObj(unknown48);
+  unknown200 = &DrCalcStmListObj::texstm_checkTexStm;
+  unknownaa = 0x5a;
+  unknown1e0 = &DrCalcStmListObj::texstm_requestWait;
   return 0;
 }
 

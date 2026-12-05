@@ -42,6 +42,23 @@ bool CCsvbUtility::LoadFile(const char *path, void **data, u32 *size) {
 
 void CCsvbUtility::SaveFile(const char *path, const void *data, u32 size) { ml::DevFileTh::writeFileBlock(path, data, size, 0); }
 
+int CCsvbUtility::GetCsvbFormat(const void *data) {
+  // The game loads the magic as one word and extracts the four bytes first (0x710098beb4 to 0x710098bec4); the same tests through a `const u8 *` are 29 instructions, written on the word 13. The first
+  // chain tests the bytes in memory order (the other 23 orders change the compare sequence).
+  u32 magic = *static_cast<const u32 *>(data);
+  u8 b0 = magic;
+  u8 b1 = magic >> 8;
+  u8 b2 = magic >> 16;
+  u8 b3 = magic >> 24;
+  if (b0 == 'C' && b1 == 'S' && b2 == 'V' && b3 == 'B') {
+    return 0;
+  }
+  if (b0 == 'B' && b1 == 'V' && b2 == 'S' && b3 == 'C') {
+    return 1;
+  }
+  return 2;
+}
+
 bool CCsvbUtility::GetCsvbInfo(stCsvbInfo &info, const void *data, u32 size, bool endianSwap) {
   const stCsvbInfo::unknown001 *header = static_cast<const stCsvbInfo::unknown001 *>(data);
   info.unknown00 = *header;

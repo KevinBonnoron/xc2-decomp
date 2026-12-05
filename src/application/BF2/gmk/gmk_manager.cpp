@@ -2199,6 +2199,33 @@ bool isWaterHeightCondMatchedOfEnemy(const mm::Vec3 &position, u8 type, f32 dept
   return isMatched;
 }
 
+// 0x71005ec288, 83 instructions. The first switch is over the types 0 to 2 (one range test `cmp w8, #3; b.hs`, then `b.ne` on the same flags for type 3), and the water test is
+// the inlined call form: `return isWaterHeightCondMatchedOfEnemy(...)` gives 85 instructions (a phi and `eor`), `if (...) { return true; } return false;` the game's two returns. The
+// water type and depth are read as one 64-bit word before getWaterHeight, as the arguments of the call; `if (type <= 2)` gives `cmp #2; b.hi` (84 instructions).
+bool PopPosSafeCond::isMatch(mm::Vec3 &position) const {
+  switch (m_createInfo.unknown10) {
+  case 0:
+  case 1:
+  case 2:
+    if (!getYSnapPos(position, m_createInfo.unknown00, m_createInfo.unknown18)) {
+      return false;
+    }
+    if (!isNaviMeshExist(position)) {
+      return false;
+    }
+    if (isWaterHeightCondMatchedOfEnemy(position, m_createInfo.unknown10, m_createInfo.unknown14)) {
+      return true;
+    }
+    return false;
+  case 3:
+    position = m_createInfo.unknown00;
+    return true;
+  default:
+    position = mm::Vec3::zero;
+    return true;
+  }
+}
+
 BootedGmkCond::BootedGmkCond(u8 gimmickType, u16 gimmickId) : unknown00(0), unknown02(0) { createIfEnable(gimmickType, gimmickId); }
 
 void BootedGmkCond::create(u8 gimmickType, u16 gimmickId) {

@@ -519,6 +519,58 @@ void IDColiPrimitive::createBaseInBox(void *data, IDColiBaseType &type, const mm
   }
 }
 
+// 0x71008e037c (149 instructions). The two end points are stored z, y, x from a local copy of the transformed point, one point after the other (the same form as
+// the points of mm::Cylinder::chkCircleLine, mm_cylinder.cpp); `capsule->unknown00 = matrix.unknown023(...)` stores x, y and then z (67 differing lines), and
+// both points computed before the stores are shared (134 instructions).
+void IDColiPrimitive::createBaseCapsule(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size) {
+  if (size.y <= 0.01f) {
+    createBaseSphere(data, type, matrix, size);
+  } else {
+    CLCapsuleWork *capsule = static_cast<CLCapsuleWork *>(data);
+    f32 scale = unknown123(matrix);
+    f32 radius = scale * IDColiObj::OBJ_CALC_RADIUS;
+    capsule->unknown50 = size.x * radius;
+    mm::Vec3 start = matrix.unknown023(mm::Vec3(0.0f, size.y * -0.5f, 0.0f));
+    capsule->unknown00.z = start.z;
+    capsule->unknown00.y = start.y;
+    capsule->unknown00.x = start.x;
+    mm::Vec3 end = matrix.unknown023(mm::Vec3(0.0f, size.y * 0.5f, 0.0f));
+    capsule->unknown10.z = end.z;
+    capsule->unknown10.y = end.y;
+    capsule->unknown10.x = end.x;
+    calcCapsuleSetup(capsule);
+    type = IDColiBaseType_UNKNOWN_2;
+  }
+}
+
+// 0x71008e05d0 (166 instructions): createBaseCapsule that grows the bounds of the capsule by 4.0 after calcCapsuleSetup and sets type 7; the sphere arm
+// (createBaseSphere inlined, type 0) keeps the bounds. Written out as in the game: calling createBaseCapsule would grow the bounds of the sphere arm too.
+// The bounds loop is 166 instructions, the three max then three min statements 165.
+void IDColiPrimitive::createBaseInCapsule(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size) {
+  if (size.y <= 0.01f) {
+    createBaseSphere(data, type, matrix, size);
+  } else {
+    CLCapsuleWork *capsule = static_cast<CLCapsuleWork *>(data);
+    f32 scale = unknown123(matrix);
+    f32 radius = scale * IDColiObj::OBJ_CALC_RADIUS;
+    capsule->unknown50 = size.x * radius;
+    mm::Vec3 start = matrix.unknown023(mm::Vec3(0.0f, size.y * -0.5f, 0.0f));
+    capsule->unknown00.z = start.z;
+    capsule->unknown00.y = start.y;
+    capsule->unknown00.x = start.x;
+    mm::Vec3 end = matrix.unknown023(mm::Vec3(0.0f, size.y * 0.5f, 0.0f));
+    capsule->unknown10.z = end.z;
+    capsule->unknown10.y = end.y;
+    capsule->unknown10.x = end.x;
+    calcCapsuleSetup(capsule);
+    for (s32 i = 0; i < 3; i++) {
+      (&capsule->unknown30.x)[i] += 4.0f;
+      (&capsule->unknown40.x)[i] -= 4.0f;
+    }
+    type = IDColiBaseType_UNKNOWN_7;
+  }
+}
+
 void IDColiPrimitive::createBaseCharacter(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size) {
   f32 scale = unknown123(matrix) * IDColiObj::OBJ_CALC_RADIUS;
   f32 radius = size.x * scale;

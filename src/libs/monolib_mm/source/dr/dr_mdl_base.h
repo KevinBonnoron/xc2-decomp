@@ -29,6 +29,8 @@ public:
     unknown038_3 = 1 << 3, // Inferred role: delete call; original name unknown.
     unknown038_5 = 1 << 5, // Inferred role: view state, cleared when a view is removed; original name unknown.
     unknown038_6 = 1 << 6, // Inferred role: view state, cleared when a view is removed; original name unknown.
+    unknown038_7 = 1 << 7, // Inferred role: change view num request of the first buffer, cleared by DrMdlMan::updateList; original name unknown.
+    unknown038_8 = 1 << 8, // Inferred role: change view num request of the second buffer, cleared by DrMdlMan::updateList; original name unknown.
   };
 
   // Inferred role: stores of the constructor of the base, inlined in the constructors of the game (no DrMdlBase symbol); original body unknown.

@@ -420,7 +420,8 @@ public:
   u8 _0448[0x045c - 0x0448];
   f32 unknown45c; // Inferred role: rain drop parameter blended by DrEnvColiParameter::calcParams (0x71007d4b9c); original member name unknown.
   bool m_shwRaytrace;
-  u8 _0461[0x0468 - 0x0461];
+  u8 _0461[0x0464 - 0x0461];
+  f32 unknown464;    // Inferred role: etc parm value sent to the shaders by DrCalcViewWork::unistatic_etcParm (0x71008b0308, scaled by -0.001); original member name unknown.
   f32 unknown468;    // Inferred role: sky luminance weight; original member name unknown.
   f32 unknown46c;    // Inferred role: sky luminance weight; original member name unknown.
   f32 m_specularStr; // Inferred role: specular str; named after the game accessor ml::ScnRenderDrSysParmAcc::getSpecularStr.
@@ -487,7 +488,9 @@ public:
   f32 unknownfc0;     // Inferred role: reduction buffer sc x; original member name unknown.
   f32 unknownfc4;     // Inferred role: reduction buffer sc y; original member name unknown.
   u32 unknownfc8;     // Inferred role: ofs render check; original member name unknown.
-  u8 _0fcc[0x0fdc - 0x0fcc];
+  f32 unknownfcc;     // Inferred role: reduction buffer aspect width; original member name unknown.
+  f32 unknownfd0;     // Inferred role: reduction buffer aspect height; original member name unknown.
+  u8 _0fd4[0x0fdc - 0x0fd4];
   f32 unknownfdc; // Inferred role: reduction trans sc x; original member name unknown.
   f32 unknownfe0; // Inferred role: reduction trans sc y; original member name unknown.
   s32 unknownfe4; // Inferred role: render mode; original member name unknown.
@@ -684,6 +687,7 @@ static_assert(offsetof(DrPixlPostParm, m_rainDropOn) == 0x03b8, "");
 static_assert(offsetof(DrPixlPostParm, m_shwRaytrace) == 0x0460, "");
 static_assert(offsetof(DrPixlPostParm, unknown480) == 0x0480, "");
 static_assert(offsetof(DrPixlPostParm, unknown484) == 0x0484, "");
+static_assert(offsetof(DrPixlPostParm, unknown464) == 0x0464, "");
 static_assert(offsetof(DrPixlPostParm, unknown468) == 0x0468, "");
 static_assert(offsetof(DrPixlPostParm, unknown46c) == 0x046c, "");
 static_assert(offsetof(DrPixlPostParm, m_specularStr) == 0x0470, "");
@@ -715,6 +719,8 @@ static_assert(offsetof(DrPixlPostParm, m_reductionScX) == 0x0fb8, "");
 static_assert(offsetof(DrPixlPostParm, m_reductionScY) == 0x0fbc, "");
 static_assert(offsetof(DrPixlPostParm, unknownfc0) == 0x0fc0, "");
 static_assert(offsetof(DrPixlPostParm, unknownfc8) == 0x0fc8, "");
+static_assert(offsetof(DrPixlPostParm, unknownfcc) == 0x0fcc, "");
+static_assert(offsetof(DrPixlPostParm, unknownfd0) == 0x0fd0, "");
 static_assert(offsetof(DrPixlPostParm, unknownff0) == 0x0ff0, "");
 static_assert(offsetof(DrPixlPostParm, unknown1000) == 0x1000, "");
 static_assert(offsetof(DrPixlPostParm, unknown1008) == 0x1008, "");

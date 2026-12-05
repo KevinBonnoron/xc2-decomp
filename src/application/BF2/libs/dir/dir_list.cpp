@@ -40,6 +40,38 @@ SingleListNode *SingleListHeader::InsertEnd(SingleListNode *node) {
   return node;
 }
 
+// The walk carries the next node and copies it into `current` at the top of the loop, as the game does (0x7100141248: `mov x10, x8` at the loop head, 27 instructions);
+// a `while (current != position)` loop that advances `current` is 31 instructions.
+SingleListNode *SingleListHeader::InsertPrev(SingleListNode *position, SingleListNode *node) {
+  if (position != nullptr && node != nullptr) {
+    SingleListNode *head = m_singleListNode;
+    if (head == nullptr) {
+      m_singleListNode = node;
+      node->m_singleListNode = node;
+      return nullptr;
+    }
+    SingleListNode *next = head->m_singleListNode;
+    SingleListNode *prev = head;
+    if (next == nullptr) {
+      return nullptr;
+    }
+    do {
+      SingleListNode *current = next;
+      if (current == position) {
+        prev->m_singleListNode = node;
+        node->m_singleListNode = position;
+        return node;
+      }
+      if (head == current) {
+        return nullptr;
+      }
+      next = current->m_singleListNode;
+      prev = current;
+    } while (next != nullptr);
+  }
+  return nullptr;
+}
+
 SingleListNode *SingleListHeader::InsertNext(SingleListNode *position, SingleListNode *node) {
   if (position != nullptr && node != nullptr) {
     SingleListNode *next = position->m_singleListNode;

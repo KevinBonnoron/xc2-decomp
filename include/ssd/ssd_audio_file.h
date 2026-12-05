@@ -55,6 +55,9 @@ inline u32 unknown004(u32 value) {
   return value >> 16 | value << 16;
 }
 
+// Inferred role: 16 bit byte swap; original name unknown.
+inline u16 unknown010(u16 value) { return value >> 8 | value << 8; }
+
 enum MediaFileType : u8 {
   MEDIA_FILE_TYPE_UNKNOWN_0 = 0, // Inferred role: unknown format.
   MEDIA_FILE_TYPE_UNKNOWN_1 = 1, // Inferred role: AIFF.
@@ -126,16 +129,31 @@ static_assert(offsetof(AudioFileBase, unknown50) == 0x50, "");
 static_assert(offsetof(AudioFileBase, m_audioMarkerList) == 0x70, "");
 static_assert(sizeof(AudioFileBase) == 0x98, "");
 
+// Inferred role: loop points of an AIFF instrument chunk (play mode, begin and end marker ids); original name unknown.
+struct unknown009 {
+  u16 unknown00; // Inferred role: play mode; original member name unknown.
+  u16 unknown02; // Inferred role: begin marker id; original member name unknown.
+  u16 unknown04; // Inferred role: end marker id; original member name unknown.
+};
+
+static_assert(sizeof(unknown009) == 0x6, "");
+
 struct unknown001 {
-  u16 unknown00; // Inferred role: sustain loop play mode; original member name unknown.
-  u16 unknown02; // Inferred role: sustain loop begin marker id; original member name unknown.
-  u16 unknown04; // Inferred role: sustain loop end marker id; original member name unknown.
-  u16 unknown06; // Inferred role: release loop play mode; original member name unknown.
-  u16 unknown08; // Inferred role: release loop begin marker id; original member name unknown.
-  u16 unknown0a; // Inferred role: release loop end marker id; original member name unknown.
+  unknown009 unknown00; // Inferred role: sustain loop; original member name unknown.
+  unknown009 unknown06; // Inferred role: release loop; original member name unknown.
 };
 
 static_assert(sizeof(unknown001) == 0xc, "");
+
+// Inferred role: AIFF instrument chunk as the game reads it onto the stack (chunk header, base note, detune, key and velocity range, gain, sustain and release loop); original name unknown.
+struct unknown007 {
+  AudioChunk m_audioChunk; // Inferred role: chunk header; original member name unknown.
+  u8 unknown08[0x08];      // Inferred role: base note, detune, key and velocity range and gain; original member name unknown.
+  unknown009 unknown10;    // Inferred role: sustain loop; original member name unknown.
+  unknown009 unknown16;    // Inferred role: release loop; original member name unknown.
+};
+
+static_assert(sizeof(unknown007) == 0x1c, "");
 
 class AudioFileAiff : public AudioFileBase {
 public:
@@ -143,6 +161,7 @@ public:
   Result Close() override;
   Result PreLoad() override;
   void SetPositionBySample(u64 sample) override;
+  void ReadAiffInstrument(AudioChunk *chunk);
   void ReadAiffSound(AudioChunk *chunk);
   void CheckAiffLoopPosition();
 

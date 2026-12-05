@@ -25,6 +25,7 @@
 #include "dr/dr_res_mdo_alp_tbl.h"
 #include "dr/dr_res_mdo_light.h"
 #include "dr/dr_res_mdo_lod_obj.h"
+#include "dr/dr_res_mdo_mat.h"
 #include "dr/dr_res_mdo_mesh_obj.h"
 #include "dr/dr_res_mdo_morp_obj.h"
 #include "dr/dr_res_mdo_shd_obj.h"
@@ -37,6 +38,7 @@
 #include "grlib/cglib_uniform_array.h"
 #include "grlib/shd_util.h"
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
@@ -504,6 +506,35 @@ void DrMdoCtlNom::updateShdMdl() {
   }
 }
 
+// 0x710080aeb0. Sets the visible flag (bit 0 of unknown1c) of every material from its alpha (above 0.02f) and clears the view state of the model when one changed. `index` is the game's
+// `ldr w9, [x9]` of s_nDblNowIdx, read before the shift and the test of m_disp (0x710080af3c: m_disp is the left operand of the `and` and `orr`); without it the shifted bit is the left operand
+// (5 differing lines; the two zero movs at the loop entry are in the game's order with `isChange` declared before `i`).
+void DrMdoCtlNom::createDisplayList() {
+  if (unknown30->unknown30 > 0) {
+    bool isChange = false;
+    int i = 0;
+    DrResMdoMat *mat = unknown30->m_materialRes;
+    for (; i < unknown30->unknown30; i++, mat++) {
+      if (mat->unknown08.a <= 0.02f) {
+        if (mat->unknown1c & 1) {
+          mat->unknown1c &= ~1;
+          isChange = true;
+        }
+      } else if (!(mat->unknown1c & 1)) {
+        mat->unknown1c |= 1;
+        isChange = true;
+      }
+    }
+    if (isChange) {
+      m_disp &= ~(unknown038_5 | unknown038_6);
+    }
+  }
+  s32 index = DrMan::s_nDblNowIdx;
+  if (!(m_disp & (unknown038_5 << index))) {
+    m_disp |= unknown038_5 << index;
+  }
+}
+
 void DrMdoCtlNom::callZSortLightPrePassRender() {
   if ((unknownf8 & unknown028_3) == 0) {
     return;
@@ -871,6 +902,37 @@ void DrMdoCtlNom::shadowRender() {
     if (list != nullptr) {
       shwRender(top, list);
     }
+  }
+}
+
+// 0x710080eac4. The shadow pass of one top header: partsShadowRender of every info of the list. The last argument is the game's `sbfx w8, w10, #2, #1; and w21, w8, #0xf` (0x710080eb04) of the
+// byte at 0x178: `mask = 0; if (flag) mask += 0xf;` gives it as `index += 0xc` does in DrMdoCtl's shadow index helper (a ternary gives csel). `infos`, `hasNode` and `mask` are declared in the
+// order of the game's loads (this->unknown30 and top at 0x710080eadc, the byte at 0x178, the node count at 0x180); the five other orders do not match (6 to 18 differing lines, measured).
+void DrMdoCtlNom::shwRender(const MdsMdlTopHeader *top, DrResChkList *list) {
+  const MdsMdlInfoHeader *infos = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+  int hasNode = m_nodeMax != 0;
+  int mask = 0;
+  if (unknown178 & 4) {
+    mask += 0xf;
+  }
+  for (;;) {
+    const MdsMdlInfoHeader *info = &infos[list->unknown00];
+    DrResMdoMeshParts *parts = nullptr;
+    bool isParts = false;
+    if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
+      parts = m_drResMdoMeshObj->getParts(info->unknown16);
+      isParts = (parts->unknown28 & DrResMdoMeshParts::FLAG_UNKNOWN_0) != 0;
+    }
+    if (!isParts) {
+      partsShadowRender(info, 0, info->unknown1c + hasNode, mask);
+    } else {
+      partsShadowRender(info, parts->unknown38, 0, mask);
+    }
+    u32 next = list->unknown02;
+    if (next == 0) {
+      break;
+    }
+    list = &unknown198[next - 1];
   }
 }
 
