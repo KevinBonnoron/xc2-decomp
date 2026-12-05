@@ -88,6 +88,29 @@ void RenderGrObj::draw_capture() {
   }
 }
 
+void RenderGrObj::blendReductionToCapture() {
+  if (unknown258->unknown060 == nullptr || unknown258->unknown068 == nullptr) {
+    return;
+  }
+  if (!screen::ScreenRenderManager::isValid()) {
+    return;
+  }
+  screen::ScreenRenderManager *screenRenderManager = screen::ScreenRenderManager::getPtr();
+  unknown258->unknown060->setRenderTarget();
+  mm::Mat44 rect;
+  mm::Col4 color(1.0f, 1.0f, 1.0f, 1.0f);
+  mm::Vec3 position(1.0f, 1.0f, 1.0f);
+  rect = mm::Mat44::identity;
+  rect.rows[0][0] = 0.0f;
+  rect.rows[0][1] = 0.0f;
+  rect.rows[0][2] = static_cast<f32>(unknown258->unknown550);
+  rect.rows[0][3] = static_cast<f32>(unknown258->unknown554);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown258->unknown068->unknown70, false, mm::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
+  unknown258->unknown000->setRenderTarget();
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+}
+
 u32 RenderGrObj::changeShader(u32 type, bool isSimple) {
   if (isSimple) {
     switch (type) {
