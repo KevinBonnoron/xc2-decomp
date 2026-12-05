@@ -5,13 +5,19 @@
 
 namespace anm {
 
+// Inferred role: elapsed time and phase of an ease that ends; original name unknown.
+// Decision 2026-11-14 #20: the pair is stored as a unit (one 64-bit constant at 0x7100963918), not merged with 0x0c or 0x10.
+static const AdditiveInfo::unknown001 unknown002 = {0.0f, 0};
+// Inferred role: elapsed time and phase of an ease out that starts; original name unknown.
+static const AdditiveInfo::unknown001 unknown003 = {0.0f, 2};
+
 AdditiveInfo::AdditiveInfo() {
   unknown10 = INTERPOLATE_TYPE_UNKNOWN_1;
-  unknown14 = 0.0f;
+  unknown14.unknown00 = 0.0f;
   unknown1c = 1.0f;
   unknown20 = 1.0f;
   unknown08 = 0.01f;
-  unknown18 = 0;
+  unknown14.unknown04 = 0;
   unknown0c = INTERPOLATE_CURVE_UNKNOWN_0;
 }
 
@@ -29,7 +35,7 @@ void AdditiveInfo::easeIn(AsmBlender *blender, AsmListener *listener, mm::mtl::I
     AsmState *current = unknown00.operator->();
     current->unknown24 = unknown20 * weight;
     current->onSetWeight();
-    unknown18 = 0;
+    unknown14.unknown04 = 0;
   } else {
     unknown08 = time;
     unknown0c = curve;
@@ -37,17 +43,33 @@ void AdditiveInfo::easeIn(AsmBlender *blender, AsmListener *listener, mm::mtl::I
     AsmState *current = unknown00.operator->();
     current->unknown24 = 0.0f;
     current->onSetWeight();
-    unknown18 = 1;
+    unknown14.unknown04 = 1;
   }
   unknown1c = weight;
-  unknown14 = 0.0f;
+  unknown14.unknown00 = 0.0f;
+}
+
+void AdditiveInfo::easeOut(AsmBlender *blender, AsmListener *listener, f32 time, InterpolateType type, InterpolateCurve curve) {
+  if (mm::fabs(time) < 1.1920929e-07f) {
+    if (unknown00.get() != nullptr) {
+      unknown00.get()->onLeave(listener);
+      unknown00->dettach(blender);
+      unknown00 = nullptr;
+    }
+    unknown14 = unknown002;
+  } else {
+    unknown08 = time;
+    unknown0c = curve;
+    unknown10 = type;
+    unknown14 = unknown003;
+  }
 }
 
 void AdditiveInfo::updateFrame(f32 deltaTime, AsmListener *listener) {
-  // The state is not updated while unknown18 != 0 and unknown10 == 0; the game materialises that condition
+  // The state is not updated while unknown14.unknown04 != 0 and unknown10 == 0; the game materialises that condition
   // (cmp at 0x7100963934, cset at 0x7100963938). The short-circuit forms measured branch instead and stop at
   // +0x4 with 10 or 11 instructions, so the bool stays.
-  bool keepFrame = unknown18 != 0 && unknown10 == INTERPOLATE_TYPE_UNKNOWN_0;
+  bool keepFrame = unknown14.unknown04 != 0 && unknown10 == INTERPOLATE_TYPE_UNKNOWN_0;
   if (unknown00.get() != nullptr && !keepFrame) {
     unknown00->update(deltaTime, listener);
   }
