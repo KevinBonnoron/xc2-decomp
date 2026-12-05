@@ -108,12 +108,7 @@ void ParticleObj::move01_common_keyframe(EmitterObj *emitter, f32 speed, int isM
   calcSpeedKeyframe(emitter, keyFrame, frame, emitterFrame);
   calcParSize(isMove, emitter, keyFrame, frame, emitterFrame, true);
   calcParRot(keyFrame, frame, emitter, true, speed);
-  EmitterArg *arg = emitter->unknown98;
-  u16 offset = arg->unknowne2;
-  if (offset != 0) {
-    arg->get_kf(&keyFrame, offset, 6, frame, m_extParam->unknown214[3], &m_extParam->unknown190[3], &unknownd8[3], emitter->unknown2b8[3]);
-    keyFrame.keyrand_get_ip3(&unknowna0, &m_extParam->unknown190[3], emitter->unknown268);
-  }
+  calcParPivot(keyFrame, frame, emitter);
   move_common_keyframe_uv1_full(emitter, frame, speed);
   calcMatColor(frame, keyFrame, emitter, emitterFrame, true);
 }
