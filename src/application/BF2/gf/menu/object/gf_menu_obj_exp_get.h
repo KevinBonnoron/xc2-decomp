@@ -4,6 +4,7 @@
 #include "gf/menu/gf_menu_many_objects.h"
 #include "gf/menu/gf_menu_object.h"
 #include "types.h"
+#include "ui/event/ui_object_listener.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -32,6 +33,16 @@ public:
     OpenParam m_openParam; // Inferred role: open parameter of the queued gain; original member name unknown.
   };
 
+  class ListListener : public ui::UIObjectListener {
+  public:
+    ListListener(GfMenuObjExpGet *owner) : _0c(), m_menuObjExpGet(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjExpGet *m_menuObjExpGet; // Inferred role: owner; original member name unknown.
+  };
+
   GfMenuObjExpGet(u32 handle);
   ~GfMenuObjExpGet() override;
   void initialize() override;
@@ -52,5 +63,7 @@ static_assert(offsetof(GfMenuObjExpGet::OpenParam, unknown18) == 0x18, "");
 static_assert(sizeof(GfMenuObjExpGet::OpenParam) == 0x20, "");
 static_assert(offsetof(GfMenuObjExpGet::ExpGetInfo, m_openParam) == 0x10, "");
 static_assert(sizeof(GfMenuObjExpGet::ExpGetInfo) == 0x30, "");
+static_assert(offsetof(GfMenuObjExpGet::ListListener, m_menuObjExpGet) == 0x20, "");
+static_assert(sizeof(GfMenuObjExpGet::ListListener) == 0x28, "");
 
 } // namespace gf

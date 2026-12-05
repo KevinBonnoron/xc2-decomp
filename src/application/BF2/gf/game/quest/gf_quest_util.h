@@ -134,7 +134,7 @@ public:
   static void getTaskInfoForAutoPilot(mm::mtl::FixStr<256> &info);
   static void completeCurrentQuestForAutoPilot();
   static u32 getClearChildQuest(QuestID quest);
-  static u32 getEnemyPopRemainNumber(u32 enemy);
+  static int getEnemyPopRemainNumber(u32 enemy);
   static void setupNewGameParam();
   static bool isDispCompassQuest(QuestID quest);
   static bool getResultIdea(u32 &category, u32 &value, u32 blade, u32 line, u32 level);

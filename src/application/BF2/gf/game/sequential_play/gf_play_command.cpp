@@ -940,6 +940,15 @@ GfPlayComGimmickTaskComplete *GfPlayComGimmickTaskComplete::create(gmk::GmkType 
 u32 GfPlayComTalk::s_questTargetNpc;
 u32 GfPlayComTalk::s_questTargetCondID;
 
+GfPlayComTalk::GfPlayComTalk(const GfSetupPfTalk &talk) : GfPlayCom(PCOMTYPE_UNKNOWN_33, false), m_setupPfTalk(talk), unknown34(talk.unknown10), unknown3c(), unknown40() {
+  if (GfGameScene::get() != nullptr) {
+    unknown30 = GfGameScene::get()->createPlayerPause();
+  }
+  unknown38 = GfGameManager::getMapID();
+  s_questTargetNpc = 0;
+  s_questTargetCondID = 0;
+}
+
 u32 GfPlayComTalk::getQuestTargetNpc(u32 condId) {
   if (s_questTargetCondID == condId) {
     return s_questTargetNpc;
@@ -993,6 +1002,12 @@ bool GfPlayComTalk::update(const fw::UpdateInfo &, bool isCancel) {
     return true;
   }
   return !GfGameTalk::isPlaying();
+}
+
+GfPlayComTalk *GfPlayComTalk::create(const GfSetupPfTalk &talk) {
+  // __LINE__ must be 2441 as in the original file: its value changes the instruction order.
+#line 2441
+  return new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfPlayComTalk(talk);
 }
 
 GfPlayComQuestOrderUI::GfPlayComQuestOrderUI(QuestID quest, bool isForce) : GfPlayCom(PCOMTYPE_UNKNOWN_34, false), m_questID(quest), unknown14(isForce), m_menuCallContext(nullptr) {
@@ -1331,6 +1346,22 @@ void GfPlayComCollect::end() {
   }
 }
 
+bool GfPlayComCollect::update(const fw::UpdateInfo &, bool isCancel) {
+  if (isCancel) {
+    return true;
+  }
+  if (GfFieldCollect::get()->unknown19) {
+    GfObj *obj = GfObjUtil::getObj(GfGameManager::getControlMover());
+    if (obj == nullptr) {
+      return true;
+    }
+    if (strcmp(obj->getComponent<GfComAsm>()->getStateName(ANIM_LAYER_UNKNOWN_0), "S_idle") == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 GfPlayComFieldTbox::GfPlayComFieldTbox(GF_OBJ_HANDLE *handle) : GfPlayCom(PCOMTYPE_UNKNOWN_27, false), m_GF_OBJ_HANDLE(handle), unknown2c(0), unknown30(0.0f) {
   if (GfGameScene::get() != nullptr) {
     unknown18 = GfGameScene::get()->createPlayerPause();
@@ -1459,6 +1490,33 @@ GfPlayComResetBlade::~GfPlayComResetBlade() {
 void GfPlayComResetBlade::start() { unknown1c = 3; }
 
 void GfPlayComResetBlade::end() {}
+
+// The accessor is a temporary of the condition: as a named local the expired block stays in line and the function is 46 instructions long,
+// the game (0x7100384654, 48) places it after the ret.
+bool GfPlayComResetBlade::update(const fw::UpdateInfo &, bool) {
+  bool isEnd = true;
+  switch (unknown20) {
+  case 0:
+    if (!GfGameManager::isBattle() && !GfObjAcc(GfGameParty::getHandleDriver(unknown14)).isBattle()) {
+      if (--unknown1c > 0) {
+        isEnd = false;
+      } else if (!GfSequentialPlay::isSequenceSpecialAction()) {
+        unknown10 = GfReqCommand::reqChangeBladeWithSetId(unknown14, unknown18, true);
+        unknown20 = 1;
+        isEnd = false;
+      }
+    }
+    break;
+  case 1:
+    if (GfReqManager::isValid(unknown10)) {
+      isEnd = false;
+    } else {
+      unknown10 = -1;
+    }
+    break;
+  }
+  return isEnd;
+}
 
 bool GfPlayComResetBlade::isPlaying(u32 partyId) { return mm::mtl::find(s_execFlag.begin(), s_execFlag.end(), static_cast<u8>(partyId)) != s_execFlag.end(); }
 

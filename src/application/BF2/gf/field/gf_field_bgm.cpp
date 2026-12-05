@@ -576,6 +576,74 @@ bool BgmTrack::makeBgmFile(mm::mtl::FixStr<64> &name, u32 &bgmID, u32 bgmCondID,
   return false;
 }
 
+bool BgmTrack::makePlayFileName(mm::mtl::FixStr<64> &name) const {
+  for (const BGMCOND *cond = unknown08.begin(); cond != unknown08.end(); cond++) {
+    u32 bgmID;
+    if (!cond->unknown14.empty()) {
+      name = cond->unknown14.c_str();
+      return true;
+    }
+    if (cond->m_soundHandle.isValid()) {
+      // makeBgmFile is inlined (the game calls getBgmConditionBgmID directly, 0x71002d2c9c; its this is never read, ruling 6). The game tests the
+      // name again after the lookup (0x71002d2ca8), on the path of a valid handle only.
+      if (makeBgmFile(name, bgmID, m_bgmCondID, cond->unknown58)) {
+        return true;
+      }
+      if (!cond->unknown14.empty()) {
+        name = cond->unknown14.c_str();
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void BgmTrack::update(const fw::UpdateInfo &info) {
+  calcMultiplyVolume(info);
+  bool isPlay = false;
+  for (u32 i = 0; i < 4; i++) {
+    BGMCOND &cond = unknown08[i];
+    f32 volume;
+    bool isFadeEnd = getPlayVolume(volume, info, cond, isPlay);
+    if (cond.m_soundHandle.isValid()) {
+      if (streamIsPlay(cond)) {
+        if (volume > 0.0f && volume >= cond.unknown00) {
+          isPlay = true;
+        }
+        cond.unknown00 = volume;
+        if (isFadeEnd && volume <= 0.0f) {
+          stopCondBGM(0.0f, cond);
+        } else {
+          streamVolume(cond);
+        }
+      } else {
+        cond.clear();
+      }
+    } else {
+      if (volume > 0.0f && !isPlay && !isFadeEnd) {
+        if (isEnablePlayBgmData(cond)) {
+          streamPlay(cond);
+          if (!cond.isInvalidPlay()) {
+            if (unknown60c) {
+              volume = 1.0f;
+            }
+            if (cond.unknown00 < volume) {
+              cond.unknown00 = volume;
+            }
+            streamVolume(cond);
+            isPlay = true;
+          } else {
+            isPlay = cond.isSilentPlay();
+          }
+        } else {
+          isPlay = false;
+        }
+      }
+    }
+  }
+  unknown60d = isPlay;
+}
+
 BgmTrack::BgmTrack(GfFieldBgm *owner, bool unknown)
     : m_bgmCondID(0), unknown60c(unknown), unknown60e(false), unknown610(1.0f), unknown614(1.0f), unknown618(1.0f), unknown61c(0.0f), m_fieldBgm(owner), unknown629(false),
       m_categoryApply(CATEGORY_BGM) {
@@ -930,6 +998,18 @@ void BgmEvent::update(const fw::UpdateInfo &info) {
 
 const char *BgmEvent::getTrackName() const { return "EventBGM"; }
 
+BgmBattle::BgmBattle(GfFieldBgm *owner) : BgmTrack(owner, true) {
+  addVolumeFade(_gffsn::bgmvolStop, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolCondition, 4.0f, 4.0f, true);
+  addVolumeFade(_gffsn::bgmvolBattleBoss, 2.0f, 8.0f, false);
+  addVolumeFade(_gffsn::bgmvolFadeNotBattle, 2.0f, 2.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeLeaveGame, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeDeadSequence, 2.0f, 99.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeEnableEventBgm, 2.0f, 2.0f, true);
+  unknown60e = true;
+  play(m_fieldBgm->m_rscBattleBgmID);
+}
+
 const char *BgmBattle::getTrackName() const { return "BattleBGM"; }
 
 void BgmBattle::update(const fw::UpdateInfo &info) {
@@ -937,6 +1017,17 @@ void BgmBattle::update(const fw::UpdateInfo &info) {
     play(m_fieldBgm->m_rscBattleBgmID);
   }
   BgmTrack::update(info);
+}
+
+BgmBattleBoss::BgmBattleBoss(GfFieldBgm *owner) : BgmTrack(owner, true) {
+  addVolumeFade(_gffsn::bgmvolStop, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolBossCondition, 4.0f, 4.0f, true);
+  addVolumeFade(_gffsn::bgmvolNotBattleBoss, 8.0f, 2.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeNotBattle, 2.0f, 2.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeLeaveGame, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeDeadSequence, 2.0f, 99.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeEnableEventBgm, 2.0f, 2.0f, true);
+  play(m_fieldBgm->m_rscBossBattleBgmID);
 }
 
 const char *BgmBattleBoss::getTrackName() const { return "BossBGM"; }
@@ -953,6 +1044,19 @@ void BgmBattleBoss::update(const fw::UpdateInfo &info) {
   }
 }
 
+BgmField::BgmField(GfFieldBgm *owner) : BgmTrack(owner, false) {
+  addVolumeFade(_gffsn::bgmvolAdvertize, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolStop, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolCondition, 4.0f, 4.0f, true);
+  addVolumeFade(_gffsn::bgmvolMapMatch, 4.0f, 4.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeBattle, 2.0f, 2.0f, false);
+  addVolumeFade(_gffsn::bgmvolFadeLeaveGame, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeGimmick, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeEnableEventBgm, 2.0f, 2.0f, true);
+  addVolumeFade(_gffsn::bgmvolIsBattleDead, 2.0f, 2.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeBattleEvent, 2.0f, 2.0f, true);
+}
+
 const char *BgmField::getTrackName() const { return "FieldBGM"; }
 
 void BgmField::update(const fw::UpdateInfo &info) {
@@ -965,6 +1069,18 @@ void BgmField::update(const fw::UpdateInfo &info) {
     playWithFadeout(id);
   }
   BgmTrack::update(info);
+}
+
+BgmGimmick::BgmGimmick(GfFieldBgm *owner) : BgmTrack(owner, false) {
+  addVolumeFade(_gffsn::bgmvolAdvertize, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolStop, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolCondition, 4.0f, 4.0f, true);
+  addVolumeFade(_gffsn::bgmvolGimmickMatch, 4.0f, 4.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeBattle, 2.0f, 2.0f, false);
+  addVolumeFade(_gffsn::bgmvolFadeLeaveGame, 1.0f, 1.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeEnableEventBgm, 2.0f, 2.0f, true);
+  addVolumeFade(_gffsn::bgmvolIsBattleDead, 2.0f, 2.0f, true);
+  addVolumeFade(_gffsn::bgmvolFadeBattleEvent, 2.0f, 2.0f, true);
 }
 
 const char *BgmGimmick::getTrackName() const { return "GimmickBGM"; }

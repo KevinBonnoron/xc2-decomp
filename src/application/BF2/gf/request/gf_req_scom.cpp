@@ -81,6 +81,7 @@
 #include "gmk/gmk_manager.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -2283,6 +2284,47 @@ GF_SCOM_HANDLE *SCOM_REBUILD::create(GF_OBJ_HANDLE *target) {
 #line 3402
   SCOM_REBUILD *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_REBUILD(GfReqSmallCom::get()->allocate(), target);
   return GfReqSmallCom::addRequest(command);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: element of a vector array of the save data map. Its user is SCOM_CHANGE_RIDE::exec (0x71005ce314, 427 instructions). Forms tried without it (measured): with the position stores
+// written `map->unknown00[i]` and `map->unknown30[i]` loop strength reduction walks a pointer at the map (displacements 0x60, 0, 0x90, 0x30) where the game walks one at the rotation
+// array (`add x25, x0, #0x60`, 0x71005ce610): 430 instructions with a `u32` or an `int` counter, 427 but not matching with a `u64` one. The final IR is the same (compiled
+// again through text it gives the game's pointer), only the element address of the positions made by this function differs.
+static mm::Vec3 &getMapPosition(mm::Vec3 (&array)[3], u32 index) { return array[index]; }
+
+// 1.0.0: 0x71005ce314.
+bool SCOM_CHANGE_RIDE::exec(const fw::UpdateInfo &) {
+  RQ_SETUP_PARTY party;
+  GfGameParty::getCurrentPartyInfo(party);
+  for (u32 i = 0; i < 3; i++) {
+    GF_OBJ_HANDLE *handle = GfGameParty::getHandleDriver(i);
+    if (handle == m_GF_OBJ_HANDLE) {
+      DataParamAcc acc(handle);
+      u32 driver = acc.isValid() && acc.getObjType() == OBJECT_TYPE_PC ? acc.getBdatId() : 0;
+      if (driver != party.unknown00[i].unknown00) {
+        return true;
+      }
+      party.unknown00[i].unknown12 = true;
+      break;
+    }
+  }
+  party.unknownd8 = true;
+  unknown118 *map = GfDataMap::getSDataMap();
+  for (u32 i = 0; i < 3; i++) {
+    GfObjAcc driver(GfGameParty::getHandleDriver(i));
+    if (driver.isValidTransform()) {
+      map->unknown60[i] = mm::quatToEuler(driver.getWorldTransform().unknown10);
+      getMapPosition(map->unknown00, i) = driver.getWorldTransform().unknown00;
+    }
+    GfObjAcc blade(GfGameParty::getHandleBlade(i, -1));
+    if (blade.isValidTransform()) {
+      map->unknown90[i] = mm::quatToEuler(blade.getWorldTransform().unknown10);
+      getMapPosition(map->unknown30, i) = blade.getWorldTransform().unknown00;
+    }
+  }
+  GfReqCommand::reqChangeParty(party);
+  return true;
 }
 
 GF_SCOM_HANDLE *SCOM_CHANGE_RIDE::create(GF_OBJ_HANDLE *driver, bool isRide) {

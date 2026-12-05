@@ -11,6 +11,9 @@
 #include "gf/camera/gf_camera_utilities.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_enemy.h"
+#include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gmk/gmk_bdat.h"
@@ -194,6 +197,86 @@ void ChainAttackCamera::setCameraParam(const Param &param) {
     entity->setMoveType(param.unknown08);
     entity->setPoint(param.unknown10, param.unknown20, param.unknown40, param.unknown50);
   }
+}
+
+// 1.0.0: 0x71001d3244, 382 instructions. The six collision blocks are written out (ruling 8, genuine duplication; measured against the game): with the helper `unknown002` that `change`
+// uses the function has the same 382 instructions but the stack frame differs, because the temporaries of `45.0f` and `0.4f` of the inlined copies get the first slots of the frame
+// (the near clip sits above the GfObjAcc, 0x71001d327c loads the accessor at x29-104 instead of x29-96); written out they are the last allocas, as in the game.
+void ChainAttackCamera::setup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target) {
+  if (handle == unknown020) {
+    return;
+  }
+  GfObjAcc acc(handle);
+  if (acc.getType() == OBJECT_TYPE_ENEMY) {
+    return;
+  }
+  m_GF_OBJ_HANDLE = target;
+  if (target == unknown020) {
+    GfObjAcc handleAcc(handle);
+    target = handleAcc.getTarget();
+    if (target == unknown020) {
+      target = handle;
+    }
+    m_GF_OBJ_HANDLE = target;
+  }
+  unknown70 = 0xf;
+  DataParamAcc dataParam(target);
+  const SDataEnemy *dataEnemy = dataParam.getSDataEnemy();
+  if (dataEnemy != nullptr) {
+    switch (dataEnemy->unknown1e) {
+    case 0:
+      unknown70 = 1;
+      break;
+    case 1:
+      unknown70 = 2;
+      break;
+    case 2:
+      unknown70 = 4;
+      break;
+    case 3:
+      unknown70 = 8;
+      break;
+    }
+  }
+  u32 startId = lottery(0);
+  u32 endId = lottery(1);
+  Param start;
+  getParam(startId, start);
+  getParam(endId, m_param);
+  mm::Vec3 position;
+  CameraUtilities::getCameraLookBonePosition(handle, position);
+  mm::Vec3 look;
+  CameraUtilities::getCameraLookBonePosition(m_GF_OBJ_HANDLE, look);
+  const fw::Transform &transform = acc.getWorldTransform();
+  updateParam(start, transform, position, look);
+  updateParam(m_param, transform, position, look);
+  m_param.unknown10 = mm::Vec3::zero;
+  m_param.unknown20 = mm::Vec3::zero;
+  if (!(fabsf(position.x - start.unknown20.x) <= 0.000001f) || !(fabsf(position.y - start.unknown20.y) <= 0.000001f) || !(fabsf(position.z - start.unknown20.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown20, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - start.unknown50.x) <= 0.000001f) || !(fabsf(position.y - start.unknown50.y) <= 0.000001f) || !(fabsf(position.z - start.unknown50.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown50, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - start.unknown10.x) <= 0.000001f) || !(fabsf(position.y - start.unknown10.y) <= 0.000001f) || !(fabsf(position.z - start.unknown10.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown10, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - start.unknown40.x) <= 0.000001f) || !(fabsf(position.y - start.unknown40.y) <= 0.000001f) || !(fabsf(position.z - start.unknown40.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown40, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - m_param.unknown50.x) <= 0.000001f) || !(fabsf(position.y - m_param.unknown50.y) <= 0.000001f) || !(fabsf(position.z - m_param.unknown50.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, m_param.unknown50, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - m_param.unknown40.x) <= 0.000001f) || !(fabsf(position.y - m_param.unknown40.y) <= 0.000001f) || !(fabsf(position.z - m_param.unknown40.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, m_param.unknown40, position, 45.0f, 0.4f);
+  }
+  if (unknown08.get() == nullptr) {
+    unknown08 = ChainAttackCameraEntity::create();
+  }
+  if (!unknown08->unknowna0) {
+    fw::CameraManager::get()->unknown20[0].push(unknown08, 0.0f);
+  }
+  setCameraParam(start);
 }
 
 u32 ChainAttackCamera::lottery(u8 camType) {

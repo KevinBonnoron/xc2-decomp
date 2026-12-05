@@ -75,16 +75,7 @@ template <typename T> void TFieldExecCmdTurn<T>::applyDeltaRotY(GfComTransform &
   f32 diff = mm::unknown003(unknown00.unknown08 - angle);
   f32 turn = fabsf(diff) < fabsf(step) ? diff : step;
   mm::Quat rotation = transform.getRotation();
-  f32 half = turn * 0.5f;
-  f32 sine = sinf(half);
-  f32 cosine = cosf(half);
-  // The new x and y read the z and w that the next two statements overwrite (same form as GfBehaviorEnemyField::applyLinearVelocityAndRotY).
-  f32 x = sine * rotation.z + cosine * rotation.x;
-  f32 y = sine * rotation.w + cosine * rotation.y;
-  rotation.z = cosine * rotation.z - sine * rotation.x;
-  rotation.w = cosine * rotation.w - sine * rotation.y;
-  rotation.x = x;
-  rotation.y = y;
+  rotation.unknown012(turn * 0.5f);
   transform.setRotation(rotation);
 }
 

@@ -38,6 +38,7 @@ public:
   static u32 getTopDriverIconID();
   static u32 getTopBladeIconID();
   static int getFieldSkillTypeMax();
+  static u16 getFieldSkillTypeTop();
   static u8 *getBladeDataFP(u32 blade, u32 &id);
   static u32 getValueLevel(u8 *bdat, u32 value);
   static u32 getIconIDFromArtsID(u16 arts);

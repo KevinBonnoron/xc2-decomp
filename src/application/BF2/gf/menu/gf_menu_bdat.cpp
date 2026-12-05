@@ -109,6 +109,10 @@ u32 GfMenuBdat::getTopBladeIconID() { return 207; }
 
 int GfMenuBdat::getFieldSkillTypeMax() { return Bdat::getIdCount(s_BdatArray[3]); }
 
+// The game returns u16 here (0x71003b8dbc): the caller's zeroext return attribute differs from the callee's int return, so clang does not tail-call
+// Bdat::getIdTop (frame and bl, no extension), while getFieldSkillTypeMax above tail-calls getIdCount.
+u16 GfMenuBdat::getFieldSkillTypeTop() { return Bdat::getIdTop(s_BdatArray[3]); }
+
 u8 *GfMenuBdat::getItemDataFP(u8 itemType, u16 item) {
   switch (itemType) {
   case ItemType::ITEM_TYPE_UNKNOWN_1:

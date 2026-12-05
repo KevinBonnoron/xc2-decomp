@@ -5,6 +5,8 @@
 #include "fw/fw_camera.h"
 #include "fw/fw_pad.h"
 #include "gf/camera/gimmick/gf_camera_gimmick.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/data/gf_game_flag.h"
@@ -24,6 +26,7 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/request/gf_req_scom.h"
 #include "gmk/gmk_base.h"
+#include "gmk/gmk_bdat.h"
 #include "gmk/gmk_form.h"
 #include "gmk/gmk_form_impl.h" // IWYU pragma: keep (the game instantiates GmkForm::create<GmkFormPc, GmkFormPcnpc> in this unit, after applyPartyForm, at 0x710037c27c)
 #include "gmk/gmk_form_pc.h"
@@ -608,6 +611,31 @@ u32 GfGameSalvage::getTBoxNum() {
   RaffleRet ret;
   getRaffleResult(ret);
   return ret.unknown00;
+}
+
+bool GfGameSalvage::getRaffleResult(RaffleRet &ret) const {
+  const gmk::GmkSalvage *salvage = static_cast<const gmk::GmkSalvage *>(gmk::getBindedGmkInst(get()->m_GF_OBJ_HANDLE));
+  // Kernighan's bit count: LoopIdiomRecognize turns it into ctpop, which the game expands without popcnt (0x710037c640 to 0x710037c66c: ubfx, sub, the 0x3333... masks, mul 0x0101..., lsr 56).
+  // The count is a local: counted in `ret.unknown00` the loop stays a loop (77 instructions).
+  u32 count = 0;
+  for (u64 bits = salvage->m_raffleResult.unknown18 & 7; bits != 0; bits &= bits - 1) {
+    count++;
+  }
+  ret.unknown00 = count;
+  ret.unknown08 = (salvage->m_raffleResult.unknown30 & 7) != 0;
+  ret.unknown09 = salvage->m_raffleResult.isPowerfullEnemyExist();
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_SALVAGE_ITEM_SET);
+  ret.unknown04 = 0;
+  for (u32 i = 0; i < 3; i++) {
+    int id = salvage->m_raffleResult.unknown20[i];
+    if (id > 0) {
+      u16 value = Bdat::getValCheck(bdat, "RSC_ID", id, gmk::BDAT_TYPE_UNKNOWN_2);
+      if (ret.unknown04 < value) {
+        ret.unknown04 = value;
+      }
+    }
+  }
+  return true;
 }
 
 void GfGameSalvage::createLog() {}

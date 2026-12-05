@@ -48,6 +48,18 @@ void GfEvtSe::createSe(const char *name) {
   unknown00.push_back(se);
 }
 
+bool GfEvtSe::isLoadedSe() const {
+  for (const unknown001 &se : unknown00) {
+    if (se.unknown00 == nullptr) {
+      continue;
+    }
+    if (!se.unknown00->valid()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void GfEvtSe::update(const fw::UpdateInfo &) {
   for (unknown001 &se : unknown00) {
     if (se.unknown00 != nullptr && se.unknown08 == nullptr && se.unknown00->valid() && se.unknown00->getAssetData() != nullptr) {

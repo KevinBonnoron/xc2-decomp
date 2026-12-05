@@ -1,11 +1,17 @@
 #include "gf/camera/gimmick/gf_camera_gimmick.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
+#include "framework/resource/common_resource.h"
+#include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/camera/gf_camera_utilities.h"
+#include "gf/camera/gimmick/gf_camera_gimmick_params.h"
+#include "gf/gf_static_res.h"
+#include "gf/object/gf_obj_acc.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 
@@ -97,6 +103,73 @@ mm::mtl::IntrusivePtr<fw::Camera> GimmickCamera::create(const char *name, const 
   camera->unknown10120 = rotation;
   camera->setReadFile(name);
   return camera;
+}
+
+namespace {
+
+// Inferred role: entry of the table of "/camera/params.gca"; original name unknown.
+struct unknown003 {
+  s32 unknown00; // Inferred role: offset of the entry data; original member name unknown.
+  s32 unknown04; // Inferred role: offset of the entry name; original member name unknown.
+};
+
+// Inferred role: header of "/camera/params.gca"; original name unknown.
+struct unknown004 {
+  u8 _00[4];
+  s32 unknown04;           // Inferred role: entry count; original member name unknown.
+  s32 unknown08;           // Inferred role: offset of the entry data; original member name unknown.
+  s32 unknown0c;           // Inferred role: offset of the entry names; original member name unknown.
+  unknown003 unknown10[1]; // Inferred role: entries; original member name unknown.
+};
+
+// Inferred role: header of the data of one entry; original name unknown.
+struct unknown005 {
+  u8 _00[8];
+  s32 unknown08; // Inferred role: version passed to GimmickCameraParams; original member name unknown.
+};
+
+} // namespace
+
+// 1.0.0: 0x71001e1a1c, 143 instructions. The offset of the data is read as an integer before the loop and the base of the names is formed after it (the other order swaps x23 and x24), the
+// version is read before `unknown10130` is stored, and `unknown00e0[0]` is bound once (a reference per use repeats the `index < size()` assert, 160 instructions).
+void GimmickCamera::setReadFile(const char *name) {
+  fw::CommonResource *resource = GfStaticRes::search("/camera/params.gca");
+  if (resource == nullptr) {
+    return;
+  }
+  unknown004 *asset = static_cast<unknown004 *>(resource->getAssetData());
+  char *bytes = static_cast<char *>(static_cast<void *>(asset));
+  s32 dataOffset = asset->unknown08;
+  const char *names = bytes + asset->unknown0c;
+  for (s32 i = 0; i < asset->unknown04; i++) {
+    if (strcmp(names + asset->unknown10[i].unknown04, name) != 0) {
+      continue;
+    }
+    unknown005 *entry = static_cast<unknown005 *>(static_cast<void *>(bytes + dataOffset + asset->unknown10[i].unknown00));
+    s32 version = entry->unknown08;
+    unknown10130 = entry;
+    clear();
+    GimmickCameraParams params(entry, version);
+    for (int j = 0; j < params.getSize(); j++) {
+      const GimmickCameraParams::Param &source = params.getParam(j);
+      Param param;
+      param.unknown00 = mm::Vec3(source.unknown00, source.unknown04, source.unknown08);
+      param.unknown10 = mm::Vec3(source.unknown0c, source.unknown10, source.unknown14);
+      param.unknown20 = source.unknown18;
+      param.unknown24 = source.unknown1c;
+      param.unknown28 = source.unknown20;
+      param.unknown2c = source.unknown24;
+      param.unknown30 = source.unknown28;
+      add(param);
+    }
+    const Param &first = unknown00e0[0];
+    m_pos = first.unknown00;
+    m_rot = first.unknown10;
+    unknownd0 = first.unknown20;
+    updateParamsByCoordinateType();
+    updateParams();
+    return;
+  }
 }
 
 void GimmickCamera::setHandle(GF_OBJ_HANDLE *handle) {
@@ -200,6 +273,95 @@ void GimmickCamera::play() {
   }
 }
 
+// 1.0.0: 0x71001e1f24, 413 instructions. Steps `m_index` when the frame passed the duration of the current param (the speed type 5 param takes its duration from the distance to the next
+// one and `m_speed`), interpolates position, rotation and fov with the speed type function, and then advances the frame. `time` is never read by the callees, which are all defined in this
+// unit, so the game does not set s0 before the six calls of the AxisRotate and SlowInSlowOut functions (the other four are inlined). `from` and `to` are bound before the frame test, the
+// asserts of both `operator[]` come before the frame load (so the frame is not read from the wide load of `m_index`); in the step `next` is computed before `from` (the other order gives
+// 14 differing lines of registers and scheduling).
+void GimmickCamera::updatePlayCamera(const fw::UpdateInfo &info) {
+  if (m_pause) {
+    return;
+  }
+  s32 index = m_index;
+  s32 next = mm::min(index + 1, static_cast<s32>(unknown00e0.size()) - 1);
+  const Param *from = &unknown00e0[index];
+  const Param *to = &unknown00e0[next];
+  if (from->unknown30 < m_frame) {
+    m_index++;
+    index = m_index;
+    if (unknown00e0.size() <= static_cast<size_t>(index)) {
+      unknown100f8 = false;
+      m_index = 0;
+      m_frame = 0.0f;
+      return;
+    }
+    m_frame = m_frame - from->unknown30;
+    next = mm::min(index + 1, static_cast<s32>(unknown00e0.size()) - 1);
+    from = &unknown00e0[index];
+    to = &unknown00e0[next];
+    if (from->unknown2c == 5 && m_speed > 0.0f) {
+      mm::Vec3 delta = to->unknown00 - from->unknown00;
+      unknown00e0[index].unknown30 = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) / m_speed;
+    }
+  }
+  mm::Vec3 position = mm::Vec3::zero;
+  switch (from->unknown24) {
+  case 0:
+    m_pos = from->unknown00;
+    m_rot = from->unknown10;
+    unknownd0 = from->unknown20;
+    m_speed = 0.0f;
+    break;
+  case 1:
+    if (from->unknown28 == 1) {
+      switch (from->unknown2c) {
+      case 0:
+      case 5:
+        calcSpeedTypeLinearSpacingAxisRotate(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 1:
+        calcSpeedTypeSlowOutAxisRotate(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 2:
+        calcSpeedTypeFastOutAxisRotate(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 3:
+        calcSpeedTypeFastInFastOutAxisRotate(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 4:
+        calcSpeedTypeSlowInSlowOutAxisRotate(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      }
+    } else {
+      switch (from->unknown2c) {
+      case 0:
+      case 5:
+        calcSpeedTypeLinearSpacing(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 1:
+        calcSpeedTypeSlowOut(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 2:
+        calcSpeedTypeFastOut(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 3:
+        calcSpeedTypeFastInFastOut(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      case 4:
+        calcSpeedTypeSlowInSlowOut(*from, *to, m_frame, position, m_rot, unknownd0);
+        break;
+      }
+    }
+    mm::Vec3 delta = position - m_pos;
+    m_speed = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    m_pos = position;
+    break;
+  }
+  updateParamsByCoordinateType();
+  f32 speed = m_speedFlag ? fw::Framework::getLayerUpdateSpeed(4) : 1.0f;
+  m_frame += speed * (info.unknown04 / 0.033333335f);
+}
+
 void GimmickCamera::update(const fw::UpdateInfo &info) {
   if (unknown10130 != nullptr) {
     if (m_auto) {
@@ -292,6 +454,149 @@ mm::Vec3 GimmickCamera::calcAxisRotatePosition(const mm::Vec3 &from, const mm::V
   mm::Vec3 direction = position - center;
   direction.unknown001();
   return center + direction * radius;
+}
+
+// The five AxisRotate functions interpolate the position and the look direction of the two params around the vertical axis (calcAxisRotatePosition), the roll and the fov linearly. The
+// direction block (position, the two directions, `direction`, pitch and yaw) is written out in each of them (ruling 8): a file-local helper holding it stays a call, also with `inline`
+// (35, 58, 55, 57 and 104 instructions for LinearSpacing, SlowOut, FastOut, FastInFastOut and SlowInSlowOut, against the game's 237, 253, 250, 252 and 483; measured). The same helper with
+// `__attribute__((always_inline))` matches all five, an attribute CONTRIBUTING refuses outside the math helpers, so no accepted helper form exists. The two directions are declared with
+// `mm::Vec3::zero` before their quaternions and filled by unknown011, which stores the three components of the rotated unit axis last (the game keeps the zero copy of
+// `toDirection` at +0xa0 of LinearSpacing, the stores of `fromDirection` interleaved with the products and the slot of `fromDirection` shared with the temporary of `position`).
+// The SlowInSlowOut arms repeat the block, as the game does (0x71001e3c34).
+
+// 1.0.0: 0x71001e2cb4, 237 instructions.
+void GimmickCamera::calcSpeedTypeLinearSpacingAxisRotate(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov) {
+  f32 rate = m_frame / from.unknown30;
+  position = calcAxisRotatePosition(from.unknown00, to.unknown00, rate, 1.0f, 0.0f);
+  mm::Vec3 fromDirection = mm::Vec3::zero;
+  mm::Vec3 toDirection = mm::Vec3::zero;
+  mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
+  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
+  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
+  rotation.x = getPitch(direction, mm::Vec3::unitZ);
+  rotation.y = getYaw(direction, mm::Vec3::unitZ);
+  rotation.z = from.unknown10.z + rate * (to.unknown10.z - from.unknown10.z);
+  fov = from.unknown20 + rate * (to.unknown20 - from.unknown20);
+}
+
+// 1.0.0: 0x71001e3068, 253 instructions.
+void GimmickCamera::calcSpeedTypeSlowOutAxisRotate(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov) {
+  f32 rate = slowOut(m_frame / from.unknown30);
+  position = calcAxisRotatePosition(from.unknown00, to.unknown00, rate, 1.0f, 0.0f);
+  mm::Vec3 fromDirection = mm::Vec3::zero;
+  mm::Vec3 toDirection = mm::Vec3::zero;
+  mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
+  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
+  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
+  rotation.x = getPitch(direction, mm::Vec3::unitZ);
+  rotation.y = getYaw(direction, mm::Vec3::unitZ);
+  rotation.z = from.unknown10.z + rate * (to.unknown10.z - from.unknown10.z);
+  fov = from.unknown20 + rate * (to.unknown20 - from.unknown20);
+}
+
+// 1.0.0: 0x71001e345c, 250 instructions.
+void GimmickCamera::calcSpeedTypeFastOutAxisRotate(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov) {
+  f32 rate = fastOut(m_frame / from.unknown30);
+  position = calcAxisRotatePosition(from.unknown00, to.unknown00, rate, 1.0f, 0.0f);
+  mm::Vec3 fromDirection = mm::Vec3::zero;
+  mm::Vec3 toDirection = mm::Vec3::zero;
+  mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
+  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
+  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
+  rotation.x = getPitch(direction, mm::Vec3::unitZ);
+  rotation.y = getYaw(direction, mm::Vec3::unitZ);
+  rotation.z = from.unknown10.z + rate * (to.unknown10.z - from.unknown10.z);
+  fov = from.unknown20 + rate * (to.unknown20 - from.unknown20);
+}
+
+// 1.0.0: 0x71001e3844, 252 instructions.
+void GimmickCamera::calcSpeedTypeFastInFastOutAxisRotate(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov) {
+  f32 rate = fastInFastOut(m_frame / from.unknown30);
+  position = calcAxisRotatePosition(from.unknown00, to.unknown00, rate, 1.0f, 0.0f);
+  mm::Vec3 fromDirection = mm::Vec3::zero;
+  mm::Vec3 toDirection = mm::Vec3::zero;
+  mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
+  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
+  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
+  rotation.x = getPitch(direction, mm::Vec3::unitZ);
+  rotation.y = getYaw(direction, mm::Vec3::unitZ);
+  rotation.z = from.unknown10.z + rate * (to.unknown10.z - from.unknown10.z);
+  fov = from.unknown20 + rate * (to.unknown20 - from.unknown20);
+}
+
+// 1.0.0: 0x71001e3c34, 483 instructions.
+void GimmickCamera::calcSpeedTypeSlowInSlowOutAxisRotate(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov) {
+  f32 t = m_frame / from.unknown30;
+  if (t < 0.5f) {
+    f32 rate = fastOut(t + t);
+    position = calcAxisRotatePosition(from.unknown00, to.unknown00, rate, 0.5f, 0.0f);
+    mm::Vec3 fromDirection = mm::Vec3::zero;
+    mm::Vec3 toDirection = mm::Vec3::zero;
+    mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
+    mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+    mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
+    mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+    mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 0.5f, 0.0f);
+    rotation.x = getPitch(direction, mm::Vec3::unitZ);
+    rotation.y = getYaw(direction, mm::Vec3::unitZ);
+    rotation.z = from.unknown10.z + (to.unknown10.z - from.unknown10.z) * 0.5f * rate;
+    fov = from.unknown20 + (to.unknown20 - from.unknown20) * 0.5f * rate;
+  } else {
+    f32 rate = slowOut((t - 0.5f) * 2.0f);
+    position = calcAxisRotatePosition(from.unknown00, to.unknown00, rate, 0.5f, 0.5f);
+    mm::Vec3 fromDirection = mm::Vec3::zero;
+    mm::Vec3 toDirection = mm::Vec3::zero;
+    mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
+    mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+    mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
+    mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+    mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 0.5f, 0.5f);
+    rotation.x = getPitch(direction, mm::Vec3::unitZ);
+    rotation.y = getYaw(direction, mm::Vec3::unitZ);
+    rotation.z = from.unknown10.z + (to.unknown10.z - from.unknown10.z) * 0.5f + (to.unknown10.z - from.unknown10.z) * 0.5f * rate;
+    fov = from.unknown20 + (to.unknown20 - from.unknown20) * 0.5f + (to.unknown20 - from.unknown20) * 0.5f * rate;
+  }
+}
+
+// 1.0.0: 0x71001e4a10, 292 instructions. Coordinate type 1 follows the object of `m_handle` (its world rotation as Euler angles, only the yaw is used), type 2 the base rotation
+// `unknown10120`. The near clip is a temporary: the game copies it into a stack slot right before the call (`str w8, [sp, #28]` after the argument registers), a named local gives 14
+// differing lines of scheduling.
+void GimmickCamera::updateParamsByCoordinateType() {
+  switch (unknown100f4) {
+  case 1: {
+    GfObjAcc acc(m_handle);
+    if (acc.isValid()) {
+      const fw::Transform &transform = acc.getWorldTransform();
+      mm::Vec3 euler;
+      mm::quatToEuler(transform.unknown10, euler);
+      mm::Quat quat = unknown169(0.0f, euler.y, 0.0f);
+      m_pos = quat.rotate(m_pos);
+      m_pos += transform.unknown00;
+      m_rot.y += euler.y;
+      if (m_collision) {
+        mm::Vec3 target = transform.unknown00;
+        target.y += 0.5f;
+        CameraUtilities::updateCollision(m_coliCheckConfig, m_pos, target, unknownd0, f32(m_nearClip));
+      }
+    }
+    break;
+  }
+  case 2: {
+    mm::Quat quat = unknown169(0.0f, unknown10120, 0.0f);
+    m_pos = quat.rotate(m_pos);
+    m_pos += unknown10110;
+    m_rot.y += unknown10120;
+    break;
+  }
+  }
 }
 
 const s32 &GimmickCamera::getIndex() const { return m_index; }

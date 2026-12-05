@@ -51,6 +51,7 @@ public:
   virtual void update(GfComBehavior &behavior, const fw::UpdateInfo &info);
   static const FootStepParam *getParam();
   void emissionEffect(GfComBehavior &behavior, GfEnvProperty::GROUND_INDEX ground);
+  void playSe(GfComBehavior &behavior, GfEnvProperty::GROUND_INDEX ground);
 
   bool unknown09; // Inferred role: running; original member name unknown.
 };

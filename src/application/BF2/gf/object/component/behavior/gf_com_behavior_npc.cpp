@@ -53,6 +53,8 @@
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_npc/gmk_npc.h"
 #include "gmk/gmk_npc/gmk_routed_npc.h"
+#include "gmk/gmk_route_navi.h"
+#include "ml/rand.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/reference_object.h"
@@ -278,6 +280,50 @@ u32 GfComBehaviorNpc::getStateId() const {
   return ai::INVALID_STATE_ID;
 }
 
+bool GfComBehaviorNpc::isStateCondMatch(npc::STATE_ID stateId) {
+  switch (stateId) {
+  case npc::STATE_ID_UNKNOWN_0:
+  case npc::STATE_ID_UNKNOWN_1:
+    return true;
+  case npc::STATE_ID_UNKNOWN_2: {
+    gmk::AGmkBase *gmkInst = getBindedGmkInst();
+    if (gmkInst != nullptr) {
+      switch (gmkInst->getGmkType()) {
+      case gmk::GMK_TYPE_MOB:
+      case gmk::GMK_TYPE_NPC:
+        return gmkInst->m_createBaseInfo.unknown10->unknown0c != gmk::SHAPE_TYPE_UNKNOWN_1;
+      default:
+        break;
+      }
+    }
+    break;
+  }
+  case npc::STATE_ID_UNKNOWN_3:
+    return npc::StateApproachPc::isCondMatch(*this);
+  case npc::STATE_ID_UNKNOWN_4: {
+    // The game keeps the six tests as one value that is tested once (the failing tests share the clear of unknown101 at 0x71005346dc, and the 4.0f test
+    // jumps into it at 0x71005346e0); written as one `if` condition the function is 83 instructions against the game's 85 (measured with the unit as it is).
+    bool isOutOfReaction =
+        !gmk::isPlayerExist() || !(0.0f < m_bdatInfo.unknown0c) || m_bdatInfo.unknown12_0 == 0 || m_bdatInfo.unknown10_0 == 0 || m_bdatInfo.unknown0c < unknowne0 || 4.0f < unknowne4;
+    if (isOutOfReaction) {
+      unknown101 = false;
+    } else if (!unknown101) {
+      unknown101 = true;
+      return ml::mtRandf1() < static_cast<f32>(m_bdatInfo.unknown10_0) * 0.01f;
+    }
+    break;
+  }
+  case npc::STATE_ID_UNKNOWN_5:
+    return npc::StateBattle<GfComBehaviorNpc>::isCondMatch(*this);
+  case npc::STATE_ID_UNKNOWN_6:
+    if (GfGameManager::isTalkOK()) {
+      return getStateId() != npc::STATE_ID_UNKNOWN_6;
+    }
+    break;
+  }
+  return false;
+}
+
 void GfComBehaviorNpc::setStateId(npc::STATE_ID stateId) {
   if (getStateId() != stateId) {
     initStateId(stateId);
@@ -298,6 +344,28 @@ void GfComBehaviorNpc::validateLocalSteer(npc::STATE_ID stateId) {
   info.m_GF_OBJ_HANDLE = static_cast<GfObj *>(unknown08)->unknownf8;
   info.unknown18 = stateId == npc::STATE_ID_UNKNOWN_3 ? &m_localSteerIsTargetNotPlayer : nullptr;
   m_fieldLocalSteer.create(info);
+}
+
+int GfComBehaviorNpc::getNexStateId() {
+  gmk::AGmkBase *gmkInst = getBindedGmkInst();
+  mm::Vec3 start;
+  if (gmkInst != nullptr) {
+    start = gmkInst->m_createBaseInfo.m_xform->unknown00;
+  } else {
+    start = getPos();
+  }
+  if (isStateCondMatch(npc::STATE_ID_UNKNOWN_4)) {
+    return npc::STATE_ID_UNKNOWN_4;
+  }
+  if (isStateCondMatch(npc::STATE_ID_UNKNOWN_3)) {
+    return npc::STATE_ID_UNKNOWN_3;
+  }
+  if (isStateCondMatch(npc::STATE_ID_UNKNOWN_2)) {
+    return npc::STATE_ID_UNKNOWN_2;
+  }
+  const mm::Vec3 &position = getPos();
+  mm::Vec3 difference(start.x - position.x, 0.0f, start.z - position.z);
+  return difference.x * difference.x + difference.y * difference.y + difference.z * difference.z > 0.000001f ? 1 : -1;
 }
 
 void GfComBehaviorNpc::disposeMenuObj() {
@@ -326,6 +394,73 @@ void GfComBehaviorNpc::createFsm() {
   m_hfsm.registerState<npc::StateTalk>(npc::STATE_ID_UNKNOWN_6, -1);
   m_hfsm.endSetup();
   unknown190 = false;
+}
+
+void GfComBehaviorNpc::validateBindedGmkInstInfo(bool param1) {
+  gmk::AGmkBase *gmkInst = getBindedGmkInst();
+  if (gmkInst == nullptr) {
+    return;
+  }
+  // Ruling 3: the game keeps the wrapper at sp+0x10 (0x7100534db0) and reuses that slot for the CreateInfo of the inlined validateLocalSteer (0x7100534eb4); without the block the
+  // function has the same 348 instructions with another frame layout and the first difference at the prologue (measured).
+  {
+    CBdatWrapper bdat{gmkInst->getBindedBdatFp()};
+    m_bdatInfo.create(bdat, gmkInst->m_createInfo.unknown18, *this);
+  }
+  m_fieldMoveSpeed.setSpeedKmph(m_bdatInfo.unknown08 * 3.6f, 1.0f);
+  u32 stateId = npc::STATE_ID_UNKNOWN_1;
+  gmk::GmkRouteNavi *routeNavi = getGmkRouteNavi();
+  if (routeNavi != nullptr) {
+    fw::ColiMoveObject *coli = getColiObject();
+    if (coli != nullptr) {
+      const fw::unknown031 *shape = coli->unknowne8.get();
+      if (shape != nullptr && shape->unknown00 == fw::unknown031::TYPE_UNKNOWN_3) {
+        routeNavi->unknown68 = static_cast<const fw::unknown134 *>(shape)->unknown08;
+        routeNavi->unknown6c = static_cast<const fw::unknown134 *>(shape)->unknown04;
+      } else {
+        mm::Vec3 minimum;
+        mm::Vec3 maximum;
+        coli->getAABB(minimum, maximum);
+        routeNavi->unknown68 = sqrtf((maximum.x - minimum.x) * (maximum.x - minimum.x) + (maximum.z - minimum.z) * (maximum.z - minimum.z)) * 0.5f;
+        routeNavi->unknown6c = maximum.y - minimum.y;
+      }
+    }
+  } else {
+    int nextStateId = getNexStateId();
+    stateId = nextStateId == -1 ? npc::STATE_ID_UNKNOWN_0 : nextStateId;
+  }
+  if (param1 || m_hfsm.m_pState == nullptr || m_hfsm.m_pState->m_state != stateId) {
+    initStateId(static_cast<npc::STATE_ID>(stateId));
+  }
+  u8 *bdatFp = gmkInst->getBindedBdatFp();
+  int id = gmkInst->m_createInfo.unknown18;
+  bool isTalkable;
+  if (gmkInst->getGmkType() == gmk::GMK_TYPE_BLADE || Bdat::getFlagVal(bdatFp, "flag", id, "Talkable") != 0) {
+    isTalkable = m_bdatInfo.unknown18 != 0;
+  } else {
+    isTalkable = false;
+  }
+  GfObj *obj = static_cast<GfObj *>(unknown08);
+  obj->unknown110 = isTalkable ? obj->unknown110 | 5 : obj->unknown110 & ~5u;
+  if (isTalkable || static_cast<u16>(Bdat::getValCheck(bdatFp, "QuestID", id, gmk::BDAT_TYPE_UNKNOWN_2))) {
+    createMenuObj();
+    GfComModel *model = unknown08->getComponent<GfComModel>();
+    if (model != nullptr) {
+      unknown1b8 = model->createBoneReferenceFrame("JU_neck");
+      if (unknown1b8.get() == nullptr) {
+        unknown1b8 = model->createBoneReferenceFrame("JU_spA");
+      }
+    }
+    if (unknown1b8.get() == nullptr) {
+      unknown1b8 = unknown08->getComponent<GfComTransform>()->unknown001();
+    }
+  } else {
+    disposeMenuObj();
+  }
+  CBdatWrapper lookBdat{gmkInst->getBindedBdatFp()};
+  // The game loads the bdat id (ldr w3, [x20, #56] at 0x7100535258) between the load of the object and the load of its handle.
+  int lookId = gmkInst->m_createInfo.unknown18;
+  m_fieldLookIk.create(static_cast<GfObj *>(unknown08)->unknownf8, lookBdat, lookId);
 }
 
 void GfComBehaviorNpc::createNaviMeshObj() {

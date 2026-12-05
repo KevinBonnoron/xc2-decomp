@@ -1988,6 +1988,40 @@ u32 GfDataBlade::getCreateEvent(u32 blade) { return getSDataBlade(blade).m_creat
 
 u16 GfDataBlade::getNormalTalk(u32 blade) { return getSDataBlade(blade).m_normalTalk; }
 
+u32 GfDataBlade::getBladeByWeaponType(u32 weaponType, u32 driver, bool flag) {
+  if (weaponType == 0) {
+    return 0;
+  }
+  if (weaponType == 4) {
+    return BLADE_UNKNOWN_1005;
+  }
+  if (weaponType == 5) {
+    return BLADE_UNKNOWN_1006;
+  }
+  if (weaponType == 6) {
+    return BLADE_UNKNOWN_1007;
+  }
+  if (weaponType == 17) {
+    return BLADE_UNKNOWN_1012;
+  }
+  if (weaponType == 18) {
+    return driver == DRIVER_UNKNOWN_9 ? BLADE_UNKNOWN_1073 : BLADE_UNKNOWN_1013;
+  }
+
+  for (u32 i = 0; i < BLADE_UNKNOWN_422; i++) {
+    u32 blade = getBladeID(i);
+    if (blade == 0) {
+      continue;
+    }
+    u32 type = getSDataBlade(blade).m_weaponType;
+    if (type == weaponType) {
+      return blade;
+    }
+  }
+
+  return 0;
+}
+
 u32 GfDataBlade::getActBlade2CommonBlade(u32 blade) { return blade - BLADE_UNKNOWN_1051 >= BLADE_ACT_UNKNOWN_22 ? blade : blade + (BLADE_UNKNOWN_1401_2 - BLADE_UNKNOWN_1051); }
 
 bool GfDataBlade::isNeedAttributeResource(u32 blade) { return isCommonBlade(blade) || blade - BLADE_UNKNOWN_1051 < BLADE_ACT_UNKNOWN_22 || blade - BLADE_UNKNOWN_1005 < BLADE_HANA_UNKNOWN_3; }

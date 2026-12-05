@@ -15,22 +15,55 @@ class GfMenuObjChainAttack : public GfMenuObject, public ui::IUIInputSelectionCh
 public:
   class ExtendListener : public ui::UIObjectListener {
   public:
+    ExtendListener(GfMenuObjChainAttack *owner) : unknown0c(0), _10(), m_menuObjChainAttack(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: shown flag; original member name unknown.
+    u8 _10[0x1c - 0x10];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjChainAttack *m_menuObjChainAttack; // Inferred role: owner; original member name unknown.
   };
 
   class StartListener : public ui::UIObjectListener {
   public:
+    StartListener(GfMenuObjChainAttack *owner) : _0c(), m_menuObjChainAttack(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjChainAttack *m_menuObjChainAttack; // Inferred role: owner; original member name unknown.
+  };
+
+  class StatusListener : public ui::UIObjectListener {
+  public:
+    StatusListener(GfMenuObjChainAttack *owner) : _0c(), m_menuObjChainAttack(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjChainAttack *m_menuObjChainAttack; // Inferred role: owner; original member name unknown.
   };
 
   class ResultListener : public ui::UIObjectListener {
   public:
+    ResultListener(GfMenuObjChainAttack *owner) : unknown0c(0), _10(), m_menuObjChainAttack(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: result display state, 0 closed and 1 shown; the event 0x21 stores the time of the event in hundredths of a second here before the state 1, and the event 0xc reads
                    // it as such; original member name unknown.
+    u8 _10[0x1c - 0x10];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjChainAttack *m_menuObjChainAttack; // Inferred role: owner; original member name unknown.
+  };
+
+  class FullBurstListener : public ui::UIObjectListener {
+  public:
+    FullBurstListener(GfMenuObjChainAttack *owner) : _0c(), m_menuObjChainAttack(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjChainAttack *m_menuObjChainAttack; // Inferred role: owner; original member name unknown.
   };
 
   struct ResultParam {
@@ -78,8 +111,16 @@ static_assert(sizeof(GfMenuObjChainAttack) == 0x58, "");
 static_assert(offsetof(GfMenuObjChainAttack::ResultParam, unknown04) == 0x4, "");
 static_assert(sizeof(GfMenuObjChainAttack::ResultParam) == 0x8, "");
 static_assert(sizeof(GfMenuObjChainAttack::TurnSelectParam) == 0x18, "");
-static_assert(sizeof(GfMenuObjChainAttack::StartListener) == 0x10, "");
+static_assert(offsetof(GfMenuObjChainAttack::ExtendListener, m_menuObjChainAttack) == 0x20, "");
+static_assert(offsetof(GfMenuObjChainAttack::StartListener, m_menuObjChainAttack) == 0x20, "");
+static_assert(offsetof(GfMenuObjChainAttack::StatusListener, m_menuObjChainAttack) == 0x20, "");
+static_assert(offsetof(GfMenuObjChainAttack::ResultListener, m_menuObjChainAttack) == 0x20, "");
+static_assert(offsetof(GfMenuObjChainAttack::FullBurstListener, m_menuObjChainAttack) == 0x20, "");
 static_assert(offsetof(GfMenuObjChainAttack::ResultListener, unknown0c) == 0xc, "");
-static_assert(sizeof(GfMenuObjChainAttack::ResultListener) == 0x10, "");
+static_assert(sizeof(GfMenuObjChainAttack::ExtendListener) == 0x28, "");
+static_assert(sizeof(GfMenuObjChainAttack::StartListener) == 0x28, "");
+static_assert(sizeof(GfMenuObjChainAttack::StatusListener) == 0x28, "");
+static_assert(sizeof(GfMenuObjChainAttack::ResultListener) == 0x28, "");
+static_assert(sizeof(GfMenuObjChainAttack::FullBurstListener) == 0x28, "");
 
 } // namespace gf

@@ -32,6 +32,14 @@ void FallDamagePlugin::onActivate() {
   m_GF_OBJ_HANDLE = getAttachObj();
 }
 
+void FallDamagePlugin::cacheMaxHeight(bool isReset) {
+  GfComPropertyPc *property = m_comPropertyPc;
+  if (isReset || property->unknown160.unknown00.y > unknown18) {
+    unknown18 = property->unknown160.unknown00.y;
+  }
+  m_GF_OBJ_HANDLE = getAttachObj();
+}
+
 void FallDamagePlugin::onDeactivate() {
   if (!unknown1c && (m_GF_OBJ_HANDLE == unknown020 || getAttachObj() != m_GF_OBJ_HANDLE)) {
     GfComPropertyPc *property = m_comPropertyPc;

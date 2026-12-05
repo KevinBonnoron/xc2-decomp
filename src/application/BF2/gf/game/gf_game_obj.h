@@ -85,6 +85,7 @@ public:
   void enableGameObj(GfObjAcc &acc, bool isEnable);
   bool fadeoutGameObj(INOUT &inout, GfObjAcc &acc, const fw::UpdateInfo &info);
   void setupEffectFadeout(INOUT &inout, GfObjAcc &acc, const fw::UpdateInfo &info);
+  void setupForLoopEffect(GfObjAcc &acc);
   static void destroyGameObj(GF_OBJ_HANDLE *handle, f32 fadeTime);
   static void addCharDeadMessage(GF_OBJ_HANDLE *handle, const MsgObjectNotifyDead &message);
   bool addOutObj(GF_OBJ_HANDLE *handle, f32 fadeTime, bool isEffect);

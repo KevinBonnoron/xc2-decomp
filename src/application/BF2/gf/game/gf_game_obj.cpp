@@ -20,6 +20,7 @@
 #include "gf/game/gf_game_search_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
+#include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/property/gf_com_property.h"
@@ -336,6 +337,23 @@ GfObj *GfGameObj::getObj(GF_OBJ_HANDLE *handle) {
     return GfObjUtil::getObj(handle);
   }
   return nullptr;
+}
+
+void GfGameObj::setupForLoopEffect(GfObjAcc &acc) {
+  if (acc.getType() == OBJECT_TYPE_ENEMY) {
+    const char *effect = GfDataEnemy::getLoopEffect(acc.getEnRscId());
+    if (effect != nullptr) {
+      GfComEffectCaster *caster = acc.getObj()->getComponent<GfComEffectCaster>();
+      if (caster != nullptr) {
+        GfComEffectCaster::EffectSetUp setup;
+        setup.unknown28 = effect;
+        setup.unknown38 = acc.getModelScale();
+        setup.unknown30 = caster->m_effectCaster;
+        setup.unknown44 = 1;
+        caster->effectStart(setup, nullptr);
+      }
+    }
+  }
 }
 
 bool GfGameObj::fadeinGameObj(INOUT &inout, GfObjAcc &acc, const fw::UpdateInfo &info) {

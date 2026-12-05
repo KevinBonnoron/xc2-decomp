@@ -410,6 +410,31 @@ bool GfDataHana::isEquipNArtsParts(u32 blade, u32 parts) {
   }
 }
 
+bool GfDataHana::isExistSameEffectNArtsParts(u32 blade, u32 parts, u32 slot) {
+  GfBdatItem *bdatItem = GfBdatItem::get();
+  SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);
+  u32 effect = bdatItem->getITM_HanaNArtsSetNArts(parts);
+  if (effect == 0) {
+    return false;
+  }
+  // The game keeps the compare result in the value it returns from the loop (cset eq per slot, 2 when no slot matches, then `!= 2`, 0x71002b6704..0x71002b679c):
+  // a returned `true` would not keep the three compares as phi operands.
+  u32 result = 2;
+  for (u32 i = 0; i < 3; i++) {
+    u32 other = dataBlade.m_equipParts.unknown28[i].unknown04;
+    if (i == slot || other == 0) {
+      continue;
+    }
+    u32 same = bdatItem->getITM_HanaNArtsSetNArts(other) == effect;
+    if (!same) {
+      continue;
+    }
+    result = same;
+    break;
+  }
+  return result != 2;
+}
+
 bool GfDataHana::isEquipCondenserParts(u32 blade, u32 parts) {
   GfBdatItem *bdatItem = GfBdatItem::get();
   switch (blade) {
@@ -422,6 +447,39 @@ bool GfDataHana::isEquipCondenserParts(u32 blade, u32 parts) {
   default:
     return false;
   }
+}
+
+// Inferred role: whether a condenser slot other than `skip` holds parts with the same enhance effect as `parts`; no symbol (0x71002b6914); original name unknown.
+static bool unknown001(const mm::mtl::FixedArray<u16, 3> &condenser, u32 parts, u32 skip) {
+  GfBdatItem *bdatItem = GfBdatItem::get();
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  u32 effect = bdatBattle->getBTL_EnhanceEnhanceEffect(bdatItem->getITM_HanaAssistEnhance(parts));
+  // The same tri-state result as isExistSameEffectNArtsParts (cset eq per slot, 2 when no slot matches).
+  u32 result = 2;
+  for (u32 i = 0; i < 3; i++) {
+    u32 other = condenser[i];
+    if (i == skip || other == 0) {
+      continue;
+    }
+    u32 same = effect == bdatBattle->getBTL_EnhanceEnhanceEffect(bdatItem->getITM_HanaAssistEnhance(other));
+    if (!same) {
+      continue;
+    }
+    result = same;
+    break;
+  }
+  return result != 2;
+}
+
+bool GfDataHana::isExistSameEffectCondenserParts(u32 blade, u32 parts, u32 slot, bool isExtend) {
+  // The game copies each condenser row into one stack slot shared by both calls, so the copy is one local assigned twice (two named locals or two by-value
+  // arguments take two slots, a frame of 96 bytes instead of 80).
+  mm::mtl::FixedArray<u16, 3> condenser = GfDataBlade::getSDataBlade(blade).m_equipParts.unknown4c;
+  if (unknown001(condenser, parts, isExtend ? 3 : slot)) {
+    return true;
+  }
+  condenser = GfDataBlade::getSDataBlade(blade).m_equipParts.unknown52;
+  return unknown001(condenser, parts, isExtend ? slot : 3);
 }
 
 const char *GfDataHana::getRoleName(u32 parts) {

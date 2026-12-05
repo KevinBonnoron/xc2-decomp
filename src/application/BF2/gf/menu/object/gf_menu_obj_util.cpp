@@ -727,6 +727,21 @@ void GfMenuObjUtil::getIdeagramDriverFromHandle(GF_OBJ_HANDLE *handle, SDataIdea
   }
 }
 
+// Returns u16 like getBladeFaceIconID: the zeroext return of the caller keeps the call of getTopDriverIconID (u32) from being a tail call
+// (0x71004e1a6c `bl; mov w19, w0` then the shared `mov w0, w19`). The handle overload inlines the u32 one (0x71004e1990).
+u16 GfMenuObjUtil::getDriverFaceIconID(GF_OBJ_HANDLE *handle) {
+  u32 driver = GfObjAcc(handle).getBdatId();
+  return getDriverFaceIconID(driver);
+}
+
+u16 GfMenuObjUtil::getDriverFaceIconID(u32 driver) {
+  if (GfMenuBdat::isValidBdatID(GfDataBdat::getFP(BDAT_CHR_DR), driver)) {
+    DataParamAcc acc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    return acc.getIconData();
+  }
+  return GfMenuBdat::getTopDriverIconID();
+}
+
 int GfMenuObjUtil::getDriverPartyID(u32 driver) {
   for (u32 member = 0; member < 10; member++) {
     if (GfDataParty::getDriver(member) == driver) {
@@ -1388,8 +1403,6 @@ bool GfMenuObjUtil::getMenuCondition(u32 id) {
 
 bool GfMenuObjUtil::getMenuFullOpenFlag() { return false; }
 
-bool GfMenuObjUtil::isCustomEnableBlade(u32 blade) { return GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_2000; }
-
 u32 GfMenuObjUtil::getFavoriteStat(u32 objType, u32 id, FAVORITE favorite) {
   if (objType != OBJECT_TYPE_BLADE) {
     if (objType != OBJECT_TYPE_PC || GfDataDriver::getFavorite(id, favorite) == 0) {
@@ -1402,6 +1415,23 @@ u32 GfMenuObjUtil::getFavoriteStat(u32 objType, u32 id, FAVORITE favorite) {
   }
   return !GfDataBlade::isUsedFavorite(id, favorite);
 }
+
+// isCustomEnableBlade is inlined here (0x71004e58dc calls GfDataUtil::getScenarioFlag directly). The first return true is a separate
+// statement: `return isCustomEnableBlade(driver) || driver == 1;` and `return driver == 1;` after the if give the orr operands swapped.
+bool GfMenuObjUtil::isCustomEnableDriver(u32 driver) {
+  if (GfDataDriver::isDriver(driver) && driver >= 7 && driver <= 9) {
+    return false;
+  }
+  if (isCustomEnableBlade(driver)) {
+    return true;
+  }
+  if (driver == 1) {
+    return true;
+  }
+  return false;
+}
+
+bool GfMenuObjUtil::isCustomEnableBlade(u32 blade) { return GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_2000; }
 
 u16 GfMenuObjUtil::getBladeRareIconID(u32 blade) {
   u32 icon = ICON_WEAPON_TYPE_UNKNOWN_138 - 1;

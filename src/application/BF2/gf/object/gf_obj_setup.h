@@ -400,6 +400,8 @@ class GfObjSetupEventObj : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  // The game has only the C2 symbol of this constructor (0x71005ad56c, 70 instructions, emitted by createSetupParam which calls it): inline in the class.
+  GfObjSetupEventObj(const GfInitParamEventObj &param) : GfObjSetup(param, OBJECT_TYPE_EVENT_OBJ) {}
   const mm::mtl::RTTI *getRTTI() const override;
 
   mm::mtl::FixStr<128> unknown6c; // Inferred role: model name; original member name unknown.
@@ -478,8 +480,18 @@ class GfObjSetupUiObj : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  // The game has only the C2 symbol of this constructor (0x71005ad8c0, 77 instructions, emitted by createSetupParam which calls it): inline in the class.
+  GfObjSetupUiObj(const GfInitParamUiObj &param) : GfObjSetup(param, OBJECT_TYPE_UI_OBJ), unknownf0("S_idle") {}
   const mm::mtl::RTTI *getRTTI() const override;
+
+  mm::mtl::FixStr<128> unknown6c; // Inferred role: model name; original member name unknown.
+  mm::mtl::FixStr<32> unknownf0;  // Inferred role: motion state; original member name unknown.
 };
+
+// Layout evidence: createSetupParam (0x71005ad684) allocates 0x120 bytes (mov w0, #0x120 at 0x71005ad6bc) and the constructor (0x71005ad8c0) fills the base and `S_idle` at 0xf0.
+static_assert(offsetof(GfObjSetupUiObj, unknown6c) == 0x6c, "");
+static_assert(offsetof(GfObjSetupUiObj, unknownf0) == 0xf0, "");
+static_assert(sizeof(GfObjSetupUiObj) == 0x120, "");
 
 void setSkelType(u32 type, GfObjSetup *setup);
 

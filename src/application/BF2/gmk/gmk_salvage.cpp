@@ -32,14 +32,10 @@ struct GF_OBJ_HANDLE;
 
 namespace gmk {
 
+// The zero stores come first and the -1 stores in the order of the members: the loop `new (&buffer[i]) GmkSalvage()` of mtl_detail::construct_n<GmkSalvage> (0x7100691200, 40
+// instructions) stores the -1 values after the zeros, where the constructor written -1 first puts them before (the standalone constructors, 0x7100609714 and 0x71006098c4,
+// match with both orders).
 GmkSalvage::RaffleResult::RaffleResult() {
-  unknown08[0] = -1;
-  unknown08[1] = -1;
-  unknown08[2] = -1;
-  unknown20[0] = -1;
-  unknown20[1] = -1;
-  unknown20[2] = -1;
-  unknown38[0] = -1;
   unknown00 = 0;
   unknown18 = 0;
   unknown30 = 0;
@@ -49,6 +45,13 @@ GmkSalvage::RaffleResult::RaffleResult() {
   unknown44[1].unknown02 = 0;
   unknown44[2].unknown00 = 0;
   unknown44[2].unknown02 = 0;
+  unknown08[0] = -1;
+  unknown08[1] = -1;
+  unknown08[2] = -1;
+  unknown20[0] = -1;
+  unknown20[1] = -1;
+  unknown20[2] = -1;
+  unknown38[0] = -1;
   unknown38[1] = -1;
   unknown38[2] = -1;
 }
@@ -653,6 +656,9 @@ const AGmkBase *GmkSalvageLocatorList::getInst(u32 index) const { return &gmkIns
 template void mm::mtl::Vector<gmk::GmkSalvage::BdatInfo>::expand(size_t, size_t);
 template void mm::mtl::Vector<gmk::GmkSalvage::BdatInfo>::extend(size_t, size_t);
 template void mm::mtl::Vector<gmk::GmkSalvage::BdatInfo>::resize(size_t);
+template void mm::mtl::Vector<gmk::GmkSalvage>::expand(size_t, size_t);
+template void mm::mtl::Vector<gmk::GmkSalvage>::extend(size_t, size_t);
+template void mm::mtl::Vector<gmk::GmkSalvage>::resize(size_t);
 template void mm::mtl::Vector<gmk::GmkSalvageLocator::BdatInfo>::expand(size_t, size_t);
 template void mm::mtl::Vector<gmk::GmkSalvageLocator::BdatInfo>::extend(size_t, size_t);
 template void mm::mtl::Vector<gmk::GmkSalvageLocator::BdatInfo>::resize(size_t);

@@ -2,12 +2,16 @@
 
 #include <string.h>
 
+#include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_battle_adapter.h"
+#include "gf/menu/adapter/gf_menu_gfobj_adapter.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_arts_palette.h"
 #include "gf/menu/object/gf_menu_obj_blade_change.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/sound/gf_sound.h"
+#include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/ui_object_acc.h"
@@ -20,6 +24,92 @@ constexpr u32 unknown001 = 0x54;
 GfMenuObjChainAttack::GfMenuObjChainAttack(u32 handle) : GfMenuObject(handle), unknown30(0), unknown38(0), unknown40(0), unknown48(0), unknown50(0) {}
 
 GfMenuObjChainAttack::~GfMenuObjChainAttack() { ; }
+
+// Inferred role: creates the adapter of the element layout named by `format` with the index, and stores the index in it (effect, target and burst of each of the eight elements, the
+// layout name stays in `name` for the display condition that follows); original name unknown. The three blocks written out and this helper both match (437 instructions).
+static void unknown002(ui::UIObjectAcc &status, mm::mtl::FixStr<32> &name, const char *format, u32 index, u32 type) {
+  name.format(format, index + 1);
+  GfMenuGfObjAdapter *adapter = GfMenuGfObjAdapter::createFromTargetEnemy(status.searchChild(name.c_str()), type, true);
+  if (adapter != nullptr) {
+    adapter->unknown70 = index;
+  }
+}
+
+void GfMenuObjChainAttack::initialize() {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  if (main.isValid()) {
+    attachExternalCall(unknown001, main.unknown10);
+    {
+      ui::UIObjectAcc start(main.unknown10, "LAY_start");
+// __LINE__ must be 90, 99, 178, 193 and 202 as in the original file: it is the line argument of operator new.
+#line 90
+      StartListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) StartListener(this);
+      unknown172(start, listener);
+    }
+    {
+      ui::UIObjectAcc status(main.unknown10, "LAY_status");
+#line 99
+      StatusListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) StatusListener(this);
+      unknown172(status, listener);
+      GfMenuBattleAdapter::create(status.searchChild("TXT_status_damage_num"), 0x10);
+      GfMenuBattleAdapter::create(status.searchChild("TXT_status_damage_num_b"), 0x10);
+      addNumberEventCondition(status.unknown10, "TXT_status_damage_num", 3, 0);
+      {
+        mm::mtl::FixStr<32> name;
+        for (u32 i = 0; i < 8; i++) {
+          name.format("IMG_status_elem_icon@%02d", i + 1);
+          GfMenuGfObjAdapter *icon = GfMenuGfObjAdapter::createFromTargetEnemy(status.searchChild(name.c_str()), 0x1e, true);
+          if (icon != nullptr) {
+            icon->unknown70 = i;
+            addNumberEventCondition(status.unknown10, name.c_str(), 2, i);
+            name.format("IMG_status_elem_base_dummy@%02d", i + 1);
+            icon->unknown24 = status.searchChild(name.c_str());
+          }
+          unknown002(status, name, "IMG_status_elem_icon_eff@%02d", i, 0x1e);
+          unknown002(status, name, "LAY_status_elem_target@%02d", i, 0x1c);
+          addDispEventCondition(status.unknown10, name.c_str(), 1, i, false);
+          unknown002(status, name, "TXT_status_elem_burst@%02d", i, 0x1d);
+          addDispEventCondition(status.unknown10, name.c_str(), 0, i, false);
+        }
+      }
+      {
+        GfMenuObjUtil::FitOption option;
+        option.unknown02 = true;
+        GfMenuObjUtil::createFitPlugin(status.searchChild("IMG_status_elem_base"), status.searchChild("LAY_status_elem_base"), 20, 0, option);
+      }
+      {
+        ui::UIObjectAcc gauge(status.unknown10, "IMG_status_gauge_bar");
+        GfMenuBattleAdapter *adapter = GfMenuBattleAdapter::create(gauge.unknown10, 13);
+        if (adapter != nullptr) {
+          adapter->setNumberInterpolateMode(0.2f);
+        }
+        gauge.setExtType(1);
+        addNumberEventCondition(status.unknown10, "IMG_status_gauge_bar", 4, 0, 1.0f);
+      }
+    }
+    {
+      ui::UIObjectAcc result(main.unknown10, "LAY_result");
+#line 178
+      ResultListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ResultListener(this);
+      unknown172(result, listener);
+      GfMenuBattleAdapter::create(result.searchChild("TXT_result_total_damage_num"), 18);
+      GfMenuBattleAdapter::create(result.searchChild("TXT_result_burst_num"), 19);
+    }
+    {
+      ui::UIObjectAcc fullBurst(main.unknown10, "LAY_full_burst");
+#line 193
+      FullBurstListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FullBurstListener(this);
+      unknown172(fullBurst, listener);
+    }
+    {
+      ui::UIObjectAcc extend(main.unknown10, "LAY_extend");
+#line 202
+      ExtendListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ExtendListener(this);
+      unknown172(extend, listener);
+    }
+    GfMenuObject::initialize();
+  }
+}
 
 void GfMenuObjChainAttack::finalize() { GfMenuObject::finalize(); }
 

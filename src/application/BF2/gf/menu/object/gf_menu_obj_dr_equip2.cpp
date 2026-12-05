@@ -1,6 +1,8 @@
 #include "gf/menu/object/gf_menu_obj_dr_equip2.h"
 
 #include "gf/data/gf_data_item.h"
+#include "gf/game/gf_game_party.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_item_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_reference.h"
@@ -14,10 +16,14 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
+
+// Inferred role: attached call id; original name unknown.
+constexpr u32 unknown001 = 0x63;
 
 GfMenuObjDrEquip2::GfMenuObjDrEquip2(u32 handle)
     : GfMenuObject(handle), unknown24(0), unknown28(false), unknown30(nullptr), unknown38(nullptr), unknown40(nullptr), unknown48(nullptr), unknown50(nullptr), unknown60(nullptr),
@@ -35,6 +41,48 @@ GfMenuObjDrEquip2::~GfMenuObjDrEquip2() {
   mm::mtl::safeRelease(m_menuDriverList);
   mm::mtl::safeRelease(unknown30);
   mm::mtl::safeRelease(unknown38);
+}
+
+void GfMenuObjDrEquip2::initialize() {
+  ui::UIObjectAcc acc(unknown18);
+  u32 main = acc.searchChild("LAY_main");
+// __LINE__ must be 130, 136, 140 and 144 as in the original file: it is the line argument of operator new.
+#line 130
+  MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
+  unknown173(main, mainListener);
+  attachExternalCall(unknown001, main);
+  u32 slot = acc.searchChild("LAY_equip_slot");
+#line 136
+  SlotListener *slotListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SlotListener(this);
+  unknown173(slot, slotListener);
+  u32 list = acc.searchChild("LAY_item_list");
+#line 140
+  ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
+  unknown173(list, itemListListener);
+  u32 equip = acc.searchChild("LAY_equip");
+#line 144
+  EquipItemListener *equipItemListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EquipItemListener(this);
+  unknown173(equip, equipItemListener);
+  unknown24 = 0;
+  ui::UISelectObjList::CreateParam param;
+  param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown48 = ui::UISelectObjList::create(param);
+  unknown40 = GfMenuItemList::create();
+  unknown30 = GfMenuItemList::create();
+  ui::UIListInfoBase::SetupParam itemParam;
+  itemParam.unknown08 = 2;
+  unknown30->setup(getAllocator(ALLOCATOR_UNKNOWN_0), itemParam);
+  unknown58 = GfMenuReferenceItem::unknown001();
+  m_menuDriverList = GfMenuDriverList::create();
+  GfMenuDriverList::PartySetup setup;
+  setup.m_setupParam.unknown08 = 1;
+  setup.unknown18 = false;
+  setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
+  m_menuDriverList->setupFromParty(setup);
+  unknown60 = GfMenuCallContext::create();
+  disableInput(acc.searchChild("LAY_equip_slot"));
+  disableInput(acc.searchChild("LAY_item_list"));
+  GfMenuObject::initialize();
 }
 
 void GfMenuObjDrEquip2::finalize() { GfMenuObject::finalize(); }

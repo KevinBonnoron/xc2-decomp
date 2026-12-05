@@ -28,17 +28,41 @@ class GfMenuObjDrEquip2 : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjDrEquip2 *owner) : _0c(), m_menuObjDrEquip2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjDrEquip2 *m_menuObjDrEquip2; // Inferred role: owner; original member name unknown.
+  };
+
+  class SlotListener : public ui::UIObjectListener {
+  public:
+    SlotListener(GfMenuObjDrEquip2 *owner) : _0c(), m_menuObjDrEquip2(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjDrEquip2 *m_menuObjDrEquip2; // Inferred role: owner; original member name unknown.
+  };
+
+  class ItemListListener : public ui::UIObjectListener {
+  public:
+    ItemListListener(GfMenuObjDrEquip2 *owner) : _0c(), m_menuObjDrEquip2(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjDrEquip2 *m_menuObjDrEquip2; // Inferred role: owner; original member name unknown.
   };
 
   class EquipItemListener : public ui::UIObjectListener {
   public:
+    EquipItemListener(GfMenuObjDrEquip2 *owner) : _0c(), m_menuObjDrEquip2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjDrEquip2 *m_menuObjDrEquip2; // Inferred role: owner; original member name unknown.
   };
 
@@ -72,7 +96,10 @@ public:
 };
 
 static_assert(offsetof(GfMenuObjDrEquip2::MainListener, m_menuObjDrEquip2) == 0x20, "");
+static_assert(offsetof(GfMenuObjDrEquip2::SlotListener, m_menuObjDrEquip2) == 0x20, "");
+static_assert(offsetof(GfMenuObjDrEquip2::ItemListListener, m_menuObjDrEquip2) == 0x20, "");
 static_assert(offsetof(GfMenuObjDrEquip2::EquipItemListener, m_menuObjDrEquip2) == 0x20, "");
+static_assert(sizeof(GfMenuObjDrEquip2::SlotListener) == 0x28, "");
 static_assert(offsetof(GfMenuObjDrEquip2, unknown24) == 0x24, "");
 static_assert(offsetof(GfMenuObjDrEquip2, unknown28) == 0x28, "");
 static_assert(offsetof(GfMenuObjDrEquip2, unknown30) == 0x30, "");

@@ -54,7 +54,9 @@
 #include "gf/game/gf_game_voice.h"
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
+#include "gf/game/quest/gf_quest_id.h"
 #include "gf/game/quest/gf_quest_manager.h"
+#include "gf/game/quest/gf_quest_target.h"
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/object/component/behavior/gf_com_behavior_event.h"
 #include "gf/object/component/behavior/gf_com_behavior_npc.h"
@@ -62,6 +64,7 @@
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/enemy/gf_enemy_state_id.h"
 #include "gf/object/component/gf_com_transform.h"
+#include "gf/object/component/pc/gf_pc_property_battle.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_append.h"
 #include "gf/object/gf_append_info.h"
@@ -87,6 +90,7 @@
 #include "gmk/gmk_elevator.h"
 #include "gmk/gmk_enemy/gmk_enemy.h"
 #include "gmk/gmk_enemy/gmk_routed_enemy.h"
+#include "gmk/gmk_event.h"
 #include "gmk/gmk_jump.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_map_gimmick.h"
@@ -398,6 +402,106 @@ bool GfGameUtil::isUiInfoIconDistMatch(GF_OBJ_HANDLE *handle) {
   }
 
   return false;
+}
+
+int GfGameUtil::getUiInfoIconBdatId(GF_OBJ_HANDLE *handle) {
+  if (!isUiGfObjHandleValid(handle)) {
+    return -1;
+  }
+
+  int iconType = GfQuestTarget::getIconType(handle, QuestID());
+  if (iconType != 0) {
+    return gmk::getBdatIdOfQuestTargetIcon(iconType);
+  }
+
+  // Every failing path leaves the switches with `break` to the one `return -1` at the end. Written as separate returns, the two returns of the attribute test
+  // (453 and -1) are the only users of their blocks and SimplifyCFG hoists them into a select (`tst; csinv`); the game keeps two blocks (0x7100348c9c).
+  GfObjAcc objAcc(handle);
+  switch (objAcc.getType()) {
+  case OBJECT_TYPE_NPC: {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+    if (gmkInst == nullptr) {
+      break;
+    }
+
+    switch (gmkInst->getGmkType()) {
+    case gmk::GMK_TYPE_NPC:
+    case gmk::GMK_TYPE_ROUTED_NPC: {
+      u8 *bdat = gmkInst->getBindedBdatFp();
+      u32 id = gmkInst->m_createInfo.unknown18;
+      QuestID quest(static_cast<u16>(Bdat::getValCheck(bdat, "QuestID", id, gmk::BDAT_TYPE_UNKNOWN_2)), 0);
+      if (!quest.empty()) {
+        int questIcon = GfQuestTarget::getIconType(handle, quest);
+        if (questIcon != 0) {
+          return gmk::getBdatIdOfQuestTargetIcon(questIcon);
+        }
+        if ((objAcc.getAttribute() & 5) == 0) {
+          break;
+        }
+      }
+      u16 shop = Bdat::getValCheck(bdat, "ShopID", id, gmk::BDAT_TYPE_UNKNOWN_2);
+      if (shop) {
+        // The game tests the narrow value (and w8, w0, #0xffff; cbz) and widens it again for the next lookup (and w19, w0, #0xffff, 0x7100348cec).
+        u32 shopId = static_cast<u16>(shop);
+        return static_cast<u16>(Bdat::getValCheck(GfDataBdat::getFP(BDAT_MNU_SHOP_LIST), "ShopIcon", shopId, gmk::BDAT_TYPE_UNKNOWN_2));
+      }
+      GfObj *obj = objAcc.getObj();
+      if (obj != nullptr) {
+        if (GfComBehaviorNpc *npc = obj->getComponent<GfComBehaviorNpc>()) {
+          if (npc->m_bdatInfo.isIconTalkBonus()) {
+            return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x33, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+          }
+        }
+      }
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x13, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    }
+    case gmk::GMK_TYPE_BLADE:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x13, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    default:
+      break;
+    }
+    break;
+  }
+  case OBJECT_TYPE_GIMMICK: {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+    if (gmkInst != nullptr) {
+      switch (gmkInst->getGmkType()) {
+      case gmk::GMK_TYPE_TBOX: {
+        u16 fsId = gmk::getBindedFsId(*gmkInst);
+        if (!fsId) {
+          return 412;
+        }
+        return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x14, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+      }
+      case gmk::GMK_TYPE_EVENT:
+        return static_cast<gmk::GmkEvent *>(gmkInst)->unknown001()->unknown04;
+      case gmk::GMK_TYPE_SALVAGE_LOCATOR:
+        if (static_cast<gmk::GmkSalvageLocator *>(gmkInst)->getData()->unknown00 == 2) {
+          return 412;
+        }
+        break;
+      case gmk::GMK_TYPE_MAP_GIMMICK:
+      case gmk::GMK_TYPE_JUMP:
+      case gmk::GMK_TYPE_WARP: {
+        u16 fsId = gmk::getBindedFsId(*gmkInst);
+        if (fsId) {
+          return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x14, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+        }
+        break;
+      }
+      default:
+        break;
+      }
+    }
+    if (objAcc.getAttribute() & 1) {
+      return 453;
+    }
+    break;
+  }
+  default:
+    break;
+  }
+  return -1;
 }
 
 static void makeWeaponBattleIdleState(mm::mtl::FixStr<32> &state, u32 weaponType) {
@@ -1233,6 +1337,91 @@ bool GfGameUtil::isSceneRide() {
     if (objAcc.isBattle()) {
       return false;
     }
+  }
+
+  return true;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Finds the enemy nearest to the party leader (ground distance, enemies more than 2.0 below the leader skipped) for GfGameUtil::enterPlayerBattle (0x710034d6bc), unknown020 when the
+// leader or every enemy is out. In the game the stack slot of the enemy accessor comes before the mover's and the leader accessor shares the slot of the start message, which only an inlined
+// callee gives (its allocas are placed first and the leader precedes the enemy in it). Forms tried without the helper: the loop in the function body (range for) gives 161 instructions with
+// 22 differing lines of stack offsets, the start message duplicated after the enemy target test 161 with 26; a local lambda with the loop matches as well.
+static GF_OBJ_HANDLE *searchNearestEnemyFromLeader() {
+  GfObjAcc leaderAcc(GfGameParty::getLeader());
+  if (!leaderAcc.isValid()) {
+    return unknown020;
+  }
+
+  GF_OBJ_HANDLE *nearest = unknown020;
+  f32 nearestDistance = 10000.0f;
+  for (GF_OBJ_HANDLE *const &handle : *GfGameObj::getList(OBJECT_TYPE_ENEMY)) {
+    GfObjAcc enemyAcc(handle);
+    if (!enemyAcc.isValid()) {
+      continue;
+    }
+
+    const mm::Vec3 &leaderPosition = leaderAcc.getWorldTransform().unknown00;
+    const mm::Vec3 &enemyPosition = enemyAcc.getWorldTransform().unknown00;
+    f32 deltaX = leaderPosition.x - enemyPosition.x;
+    f32 deltaZ = leaderPosition.z - enemyPosition.z;
+    f32 distance = deltaX * deltaX + deltaZ * deltaZ;
+    if (distance > nearestDistance) {
+      continue;
+    }
+
+    if (leaderAcc.getWorldTransform().unknown00.y - enemyAcc.getWorldTransform().unknown00.y > 2.0f) {
+      continue;
+    }
+
+    nearest = handle;
+    nearestDistance = distance;
+  }
+
+  return nearest;
+}
+
+bool GfGameUtil::enterPlayerBattle(bool isStart, GF_OBJ_HANDLE *target, bool isForce) {
+  GF_OBJ_HANDLE *mover = GfGameManager::getControlMover();
+  if (mover == unknown020) {
+    return false;
+  }
+
+  GfObjAcc moverAcc(mover);
+  if (moverAcc.isBattle()) {
+    return true;
+  }
+
+  bool isChangeTarget = true;
+  if (target == unknown020) {
+    GfObjAcc targetAcc(moverAcc.getTarget());
+    if (targetAcc.isValid() && targetAcc.getType() == OBJECT_TYPE_ENEMY) {
+      isChangeTarget = false;
+    } else {
+      if (!isForce) {
+        return false;
+      }
+
+      target = searchNearestEnemyFromLeader();
+      if (target == unknown020) {
+        return false;
+      }
+    }
+  }
+
+  if (isChangeTarget) {
+    GfObjAcc targetAcc(target);
+    MsgGameChangeTarget changeTarget(target);
+    moverAcc.getObj()->sendMessage(moverAcc.getObj(), changeTarget);
+  }
+
+  // The game leaves the fields at 0x0c and 0x10 of the message unset, and sets the start condition after the message header: `MsgPcBattleStart battleStart(isStart)` does not match
+  // (the conversion of `isStart` is made before the header size, first difference at 0x710034d8b0: `and w8, w19, #0x1` where the game has `orr w8, wzr, #0x40`).
+  MsgPcBattleStart battleStart(0);
+  battleStart.unknown08 = isStart;
+  moverAcc.getObj()->sendMessage(moverAcc.getObj(), battleStart);
+  if (GfGameScene *scene = GfGameScene::get()) {
+    scene->setForceBattleTime(3.0f);
   }
 
   return true;

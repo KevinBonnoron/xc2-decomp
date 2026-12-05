@@ -839,18 +839,19 @@ void GfSound::setPauseType(SoundHandle handle, bool isPause, f32 fadeTime, u8 ty
   SeParam *param = getSeParam(static_cast<u16>(handle.unknown04));
   if (param != nullptr) {
     u8 oldBits = param->unknown03;
-    u8 newBits;
     if (isPause) {
-      newBits = oldBits | type;
+      param->unknown03 |= type;
     } else {
-      newBits = oldBits & ~type;
+      param->unknown03 &= ~type;
     }
-    param->unknown03 = newBits;
+    u8 newBits = param->unknown03;
     if ((oldBits == 0) != (newBits == 0) && fw::SoundManager::get() != nullptr) {
       fw::SoundManager::get()->pause(handle.unknown00, isPause, fadeTime);
     }
   }
 }
+
+void GfSound::setPause(SoundHandle handle, bool isPause, f32 fadeTime) { setPauseType(handle, isPause, fadeTime, 1); }
 
 void GfSound::deAllocateSeParam(u16 id) {
   if (id != INVALID_UNKNOWN_65535) {

@@ -1,5 +1,7 @@
 #include "gf/object/gf_obj_manager.h"
 
+#include <string.h>
+
 #include "framework/framework.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_multi_bind.h"
@@ -22,8 +24,9 @@ mm::mtl::FixedList<GfObjManager::ObjListener, 256> GfObjManager::m_aListenerObj;
 
 // Inferred helper: object info of a handle without the checks of getObjInfo; original name unknown.
 static GFOBJ_INFO *unknown001(GF_OBJ_HANDLE *handle) {
-  GFOBJ_INFO *infos = GfObjManager::s_pThis->unknown18.unknown007;
-  GFOBJ_INFO *info = &infos[reinterpret_cast<u64>(handle) & 0xfff];
+  // The singleton is read first, then the index is computed, then the array pointer is loaded (the game's order in checkTerminate, getFollowObj and the setState functions).
+  GfObjManager *manager = GfObjManager::s_pThis;
+  GFOBJ_INFO *info = &manager->unknown18.unknown007[reinterpret_cast<u64>(handle) & 0xfff];
   return info->unknown08 == handle ? info : nullptr;
 }
 
@@ -48,6 +51,12 @@ static const int unknown042[] = {
     -1,
 };
 
+// unknown484a2c is set to 40 by the game (0x71005a43e4); the call of initialize is inlined (356 instructions with the singleton pointer stored before it).
+GfObjManager::GfObjManager(const GfSetupParam &param) : unknown10(false), unknown14(0), m_suspendUpdate(false), unknown484a2c(40) {
+  s_pThis = this;
+  initialize(param);
+}
+
 GfObjManager::~GfObjManager() { s_pThis = nullptr; }
 
 void GfObjManager::build(const GfSetupParam &param) {
@@ -63,6 +72,17 @@ void GfObjManager::destroy() {
     s_pThis = nullptr;
   }
   GfSleep(10);
+}
+
+void GfObjManager::initialize(const GfSetupParam &param) {
+  memset(unknown4849c0, 0xff, sizeof(unknown4849c0));
+  // The game computes the IGfEvent conversion of `this` (add x0, x19, #8, 0x71005a448c) before the four stores that clear
+  // m_objectNum (a memset lowered to descending 8 byte stores), not at the call: the local places that computation.
+  IGfEvent *event = this;
+  memset(m_objectNum, 0, sizeof(m_objectNum));
+  GfEvent::addEventCallback(event);
+  GfObjLayerSpeed::initialize();
+  unknown10 = true;
 }
 
 void GfObjManager::finalize() {
@@ -498,6 +518,15 @@ void GfObjManager::destroyObjAsset(GF_ASSET_HANDLE *asset) {
       GfObjUtil::destroy(*it);
     }
   }
+}
+
+bool GfObjManager::getFollowObj(mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> &objs, GF_OBJ_HANDLE *handle) {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 256>::iterator it = unknown483320.begin(); it != unknown483320.end(); ++it) {
+    if (unknown001(*it)->unknown88 == handle) {
+      objs.push_back(*it);
+    }
+  }
+  return objs.size() > 0;
 }
 
 void GfObjManager::applyModelLayerPauseSpeed() {

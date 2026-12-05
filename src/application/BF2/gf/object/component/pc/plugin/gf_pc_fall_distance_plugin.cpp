@@ -29,6 +29,13 @@ f32 FallDistancePlugin::calcDistance(const mm::Vec3 &position) const {
 
 void FallDistancePlugin::onActivate() { unknown18 = m_comPropertyPc->unknown160.unknown00.y; }
 
+void FallDistancePlugin::cacheMaxHeight(bool isReset) {
+  GfComPropertyPc *property = m_comPropertyPc;
+  if (isReset || property->unknown160.unknown00.y > unknown18) {
+    unknown18 = property->unknown160.unknown00.y;
+  }
+}
+
 void FallDistancePlugin::onDeactivate() {}
 
 void FallDistancePlugin::update(GfComBehaviorPc &, const fw::UpdateInfo &) {

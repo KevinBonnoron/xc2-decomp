@@ -94,7 +94,7 @@ public:
   // PosInfo methods (0x71002e2120 to 0x71002e2728) read the other members.
   struct PosInfo {
     void update(const fw::UpdateInfo &info);
-    void updateFade(ml::ScnObjAccPartsPos &partsPos, f32 delta); // Declaration only: 0x71002e23f4 is not matched yet.
+    void updateFade(ml::ScnObjAccPartsPos &partsPos, f32 delta);
     void updatePopDepopEffect(ml::ScnObjAccPartsPos &partsPos);
     void updateColiOff(ml::ScnObjAccPartsPos &partsPos);
     void updateAnim(ml::ScnObjAccPartsPos &partsPos, f32 delta);

@@ -113,6 +113,7 @@ public:
   virtual ~ChainAttackCamera();
   void start();
   void end();
+  void setup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target);
   void change(GF_OBJ_HANDLE *handle);
   void getParam(int id, Param &param);
   void updateParam(Param &param, const fw::Transform &transform, const mm::Vec3 &position, const mm::Vec3 &target);

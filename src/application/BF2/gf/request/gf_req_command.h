@@ -50,7 +50,7 @@ struct RQ_SETUP_PARTY {
     bool unknown12;                        // Inferred role: blades set by a blade request (SCOM_SET_BLADE); original member name unknown.
   };
 
-  RQ_SETUP_PARTY() : unknownc8(0), unknowncc(0), unknownd0(0), unknownd4(0), _d8() {
+  RQ_SETUP_PARTY() : unknownc8(0), unknowncc(0), unknownd0(0), unknownd4(0), unknownd8() {
     for (u32 index = 0; index < 10; index++) {
       unknown00[index].clear();
     }
@@ -59,12 +59,12 @@ struct RQ_SETUP_PARTY {
   void getAllBlade(mm::mtl::FixedVector<u32, 16> &blades) const;
   void replaceActBlade();
 
-  Member unknown00[10]; // Inferred role: members; original member name unknown.
-  u32 unknownc8;        // Inferred role: leader object type; original member name unknown.
-  u32 unknowncc;        // Inferred role: leader; original member name unknown.
-  u32 unknownd0;        // Inferred role: saved leader object type; original member name unknown.
-  u32 unknownd4;        // Inferred role: saved leader; original member name unknown.
-  u8 _d8[0xd9 - 0xd8];
+  Member unknown00[10];          // Inferred role: members; original member name unknown.
+  u32 unknownc8;                 // Inferred role: leader object type; original member name unknown.
+  u32 unknowncc;                 // Inferred role: leader; original member name unknown.
+  u32 unknownd0;                 // Inferred role: saved leader object type; original member name unknown.
+  u32 unknownd4;                 // Inferred role: saved leader; original member name unknown.
+  bool unknownd8;                // Inferred role: set by SCOM_CHANGE_RIDE::exec (strb at 0x71005ce5c4) before the party is requested; original member name unknown.
   GfPartyPosInfo m_partyPosInfo; // Inferred role: positions; original member name unknown.
 };
 

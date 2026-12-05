@@ -4,6 +4,7 @@
 #include "gf/asset/gf_asset_pack_info.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
@@ -20,6 +21,20 @@ const char *const unknown001[] = {
     "atEneNpc", "atEneNpcMot", "atEneNpcArc", "atEneNpcEff", "atFobj", "atMobj",  "atPcWm",  "atOption",   "atTemp",   "atSound"}; // Inferred role: names of GfAssetType; original name unknown.
 
 } // namespace
+
+bool GfAssetUtil::isEnableDeleteObject(GF_SLOT_HANDLE *handle) {
+  GfAssetManager *manager = GfAssetManager::get();
+  for (mm::mtl::FixedList<GF_ASSET_HANDLE *, 1024>::iterator it = manager->unknownd70f8.begin(); it != manager->unknownd70f8.end(); ++it) {
+    AssetPackInfo *info = GfAssetManager::getAssetPackInfo(*it);
+    if (info == nullptr || info->getAssetPack(handle) == nullptr) {
+      continue;
+    }
+    if (!GfGameUtil::isEnableDeleteObject(getObjHandle(*it))) {
+      return false;
+    }
+  }
+  return true;
+}
 
 void GfAssetUtil::addDestroyObject(GF_ASSET_HANDLE *handle, bool flag) {
   GfObjAcc acc(getObjHandle(handle));

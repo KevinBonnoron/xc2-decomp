@@ -73,6 +73,8 @@ struct MsgObjectNotifyHealHp;
 struct MsgGameChangeTarget;
 struct MsgObjectAlpha;
 struct MsgObjectNotifyChangeAttribute;
+struct MsgObjectDamage;
+struct MsgObjectHealHp;
 
 class GfComProperty : public GfComponent {
 public:
@@ -97,6 +99,8 @@ public:
   void procMsgObjectLimitHP(fw::MessageObject *object, MsgObjectLimitHP &message);
   void procMsgObjectAlpha(fw::MessageObject *object, MsgObjectAlpha &message);
   void procMsgObjectNotifyChangeAttribute(fw::MessageObject *object, MsgObjectNotifyChangeAttribute &message);
+  void procMsgObjectDamage(fw::MessageObject *object, MsgObjectDamage &message);
+  void procMsgObjectHealHp(fw::MessageObject *object, MsgObjectHealHp &message);
   void setAlpha(u32 type, f32 alpha);
 
   mm::mtl::IntrusivePtr<GfStatusProperty> unknown10;   // Inferred role: status; original member name unknown.
@@ -120,6 +124,15 @@ enum {
 
 enum {
   MSG_OBJECT_UNKNOWN_16777266 = 0x1000032, // Inferred role: msg object damage; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777267 = 0x1000033, // Inferred role: msg object heal hp; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777268 = 0x1000034, // Inferred role: msg object max hp; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777269 = 0x1000035, // Inferred role: msg object set hp; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777270 = 0x1000036, // Inferred role: msg object dead; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777274 = 0x100003a, // Inferred role: msg object alpha; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777282 = 0x1000042, // Inferred role: msg object notify change attribute; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777283 = 0x1000043, // Inferred role: msg object stop auto heal; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777284 = 0x1000044, // Inferred role: msg object invincible; original name unknown.
+  MSG_OBJECT_UNKNOWN_16777285 = 0x1000045, // Inferred role: msg object limit hp; original name unknown.
   MSG_OBJECT_UNKNOWN_16777271 = 0x1000037, // Inferred role: msg object notify damage; original name unknown.
   MSG_OBJECT_UNKNOWN_16777272 = 0x1000038, // Inferred role: msg object notify dead; original name unknown.
   MSG_OBJECT_UNKNOWN_16777273 = 0x1000039, // Inferred role: msg object notify heal hp; original name unknown.
@@ -194,17 +207,17 @@ static_assert(sizeof(MsgObjectNotifyDead) == 0x30, "");
 
 struct MsgObjectHealHp : fw::Message {
   MsgObjectHealHp(u32 hp, u32 healType)
-      : fw::Message(0x1000033, 0x20), unknown08(hp), unknown0c(healType), unknown10(nullptr), m_GF_OBJ_HANDLE(reinterpret_cast<GF_OBJ_HANDLE *>(-1)), _20(), unknown21(false), unknown22(false),
-        unknown23(false) {}
+      : fw::Message(0x1000033, 0x20), unknown08(hp), unknown0c(healType), unknown10(nullptr), m_GF_OBJ_HANDLE(reinterpret_cast<GF_OBJ_HANDLE *>(-1)), unknown20(false), unknown21(false),
+        unknown22(false), unknown23(false) {}
 
   u32 unknown08;                  // Inferred role: hp; original member name unknown.
   u32 unknown0c;                  // Inferred role: heal type; original member name unknown.
   const mm::Vec3 *unknown10;      // Inferred role: position; original member name unknown.
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: healer; original member name unknown.
-  u8 _20[0x21 - 0x20];
-  bool unknown21; // Inferred role: revive; original member name unknown.
-  bool unknown22; // Inferred role: hp max; original member name unknown.
-  bool unknown23; // Inferred role: healed; original member name unknown.
+  bool unknown20;                 // Role and original member name unknown.
+  bool unknown21;                 // Inferred role: revive; original member name unknown.
+  bool unknown22;                 // Inferred role: hp max; original member name unknown.
+  bool unknown23;                 // Inferred role: healed; original member name unknown.
 };
 
 static_assert(offsetof(MsgObjectHealHp, unknown10) == 0x10, "");
@@ -214,6 +227,8 @@ static_assert(offsetof(MsgObjectHealHp, unknown23) == 0x23, "");
 
 // Layout evidence: GfComProperty sends it with the MsgObjectHealHp it handled (0x710057e288); the pc states test the member at 0x10.
 struct MsgObjectNotifyHealHp : fw::Message {
+  MsgObjectNotifyHealHp(const MsgObjectHealHp *heal, u32 hp) : fw::Message(MSG_OBJECT_UNKNOWN_16777273, 0x40), m_msgObjectHealHp(heal), unknown10(hp) {}
+
   const MsgObjectHealHp *m_msgObjectHealHp; // Inferred role: heal; original member name unknown.
   u32 unknown10;                            // Inferred role: zero when the heal revives; original member name unknown.
 };

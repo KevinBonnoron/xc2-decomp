@@ -766,6 +766,7 @@ class GfPlayComTalk : public GfPlayCom, public mm::mtl::PtrSingleton<GfPlayComTa
   GF_PLAY_COM("PlayComTalk")
 
 public:
+  GfPlayComTalk(const GfSetupPfTalk &talk);
   void start() override;
   void end() override;
   bool update(const fw::UpdateInfo &info, bool isCancel) override;

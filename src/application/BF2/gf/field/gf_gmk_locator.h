@@ -31,6 +31,7 @@ public:
   u32 getPosNum() const;
   const mm::Vec3 *getPos(u32 index) const;
   u32 getFsId() const;
+  static bool isShop(const gmk::AGmkBase &gmk);
 
   // Layout evidence: the element copies of Vector<GfGmkLocator>::push_back (0x71002e0b18) and expand copy the
   // 8 bytes at 0x08 as a whole, the padding of a CreateInfo.

@@ -16,6 +16,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_line2.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 
@@ -542,6 +543,34 @@ void GmkRoutePoint::debugDraw() const {
 void GmkRoutePoint::debugUpdateMmf() {}
 
 } // namespace gmk
+
+// mm::Line2::getNearestPos (1.0.0: 0x7100606464, 109 instructions) is defined in this unit, between GmkRoute::debugUpdateMmf and GmkRoutePoint::create;
+// GmkRoute::getNearestPos (0x71005f3d04) calls it out of line. The dot product of the offset and the direction is written out: through
+// Vec3::unknown005 the loads of direction come from the inlined member, the reload for the store of `nearestPos.x` is then a second load (Reassociate
+// ranks) and the product of the second store has its operands swapped. The cross product is made before the test (the game computes it in the entry
+// block).
+f32 mm::Line2::getNearestPos(Vec3 &nearestPos, const Vec3 &position) const {
+  Vec3 offset = position - start;
+  f32 along = offset.x * direction.x + offset.y * direction.y + offset.z * direction.z;
+  nearestPos.x = direction.x * along;
+  nearestPos.y = direction.y * along;
+  nearestPos.z = direction.z * along;
+  nearestPos += start;
+  bool inside = (start - nearestPos).unknown005(end - nearestPos) < 0.0f;
+  Vec3 cross;
+  cross.unknown004(direction, position - start);
+  if (inside) {
+    return sqrtf(cross.unknown005(cross));
+  }
+  f32 startDistance = (position - start).unknown005(position - start);
+  f32 endDistance = (position - end).unknown005(position - end);
+  if (startDistance > endDistance) {
+    nearestPos = end;
+    return sqrtf(endDistance);
+  }
+  nearestPos = start;
+  return sqrtf(startDistance);
+}
 
 template void mm::mtl::Vector<gmk::GmkRoute::BdatInfo>::expand(size_t, size_t);
 template void mm::mtl::Vector<gmk::GmkRoute::BdatInfo>::extend(size_t, size_t);

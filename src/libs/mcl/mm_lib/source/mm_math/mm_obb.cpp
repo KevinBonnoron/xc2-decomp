@@ -83,6 +83,55 @@ void Obb::setMat(const Mat44 &matrix, const Vec3 &size) {
   this->size = size;
 }
 
+// 1.0.0: 0x71009b6f28. The six intersections of the line with the planes of the box are kept as points; the first two that lie inside the other five planes are the result.
+// The point is built as `delta * ratio` stored per component and then `+= line.unknown10`: with `d * ratio + p` in one expression the `+ p.x` operand sits on the
+// wrong side of the add (the load of p.x is shared with the dot product above it, the loads of y and z come after the first store).
+bool Obb::getCross(Vec3 &first, Vec3 &second, const Line &line) const {
+  Plane planes[6];
+  getPlane(planes);
+  Vec3 points[6];
+  bool isHit[6];
+  for (u32 i = 0; i < 6; i++) {
+    f32 denominator = planes[i].normal.x * line.unknown00.x + planes[i].normal.y * line.unknown00.y + planes[i].normal.z * line.unknown00.z;
+    if (fabsf(denominator) < 0.000001f) {
+      isHit[i] = false;
+    } else {
+      f32 ratio = -((planes[i].normal.x * line.unknown10.x + planes[i].normal.y * line.unknown10.y + planes[i].normal.z * line.unknown10.z) + planes[i].distance) / denominator;
+      points[i].x = line.unknown00.x * ratio;
+      points[i].y = line.unknown00.y * ratio;
+      points[i].z = line.unknown00.z * ratio;
+      points[i] += line.unknown10;
+      isHit[i] = true;
+    }
+  }
+  u32 count = 0;
+  for (u32 i = 0; i < 6; i++) {
+    if (!isHit[i]) {
+      continue;
+    }
+    bool isInner = true;
+    for (u32 j = 0; j < 6; j++) {
+      if (j == i) {
+        continue;
+      }
+      if ((points[i].x * planes[j].normal.x + points[i].y * planes[j].normal.y + points[i].z * planes[j].normal.z) + planes[j].distance > 0.000001f) {
+        isInner = false;
+        break;
+      }
+    }
+    if (isInner) {
+      count++;
+      if (count == 1) {
+        first = points[i];
+      } else if (count == 2) {
+        second = points[i];
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 u32 Obb::getCross(Vec3 &first, Vec3 &second, const Line2 &line) const {
   Line infinite;
   infinite.unknown00 = line.direction;

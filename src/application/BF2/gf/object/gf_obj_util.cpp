@@ -1,6 +1,7 @@
 #include "gf/object/gf_obj_util.h"
 
 #include "framework/anim/anim_manager.h"
+#include "framework/effect/effect_manager.h"
 #include "framework/ik/ik_blow_rotate_solver.h"
 #include "framework/ik/ik_look_at_solver.h"
 #include "framework/ik/ik_look_solver.h"
@@ -65,6 +66,10 @@
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
 #include "scn/scn_obj_acc.h"
+
+namespace ml {
+class ScnObjModel;
+} // namespace ml
 
 namespace fw {
 class IkSolver;
@@ -229,6 +234,15 @@ u32 GfObjUtil::getObjType(GF_OBJ_HANDLE *handle) {
   return obj != nullptr ? obj->unknown28 : 0;
 }
 
+void GfObjUtil::setEnableAllIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
+  setEnableBodyIK(handle, isEnable, time);
+  setEnableBlowRotateIK(handle, isEnable, time);
+  setEnableLookIK(handle, isEnable, time);
+  setEnableFootIK(handle, isEnable);
+  setEnableSPCIK(handle, isEnable);
+  setEnableEyeIK(handle, isEnable, time);
+}
+
 void GfObjUtil::setEnableBlowRotateIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
   GfComIK *ik = unknown001(handle);
   if (ik != nullptr) {
@@ -321,7 +335,7 @@ void GfObjUtil::setEnableSPCIK(GF_OBJ_HANDLE *handle, bool isEnable) {
   if (ik != nullptr) {
     fw::SphericalCoordinatesIkSolver *solver = castSolver<fw::SphericalCoordinatesIkSolver>(ik->m_ikResolver.unknown10[unknown002_8]);
     if (solver != nullptr) {
-      solver->m_enable = true;
+      solver->setEnable(isEnable);
     }
   }
 }
@@ -1526,6 +1540,19 @@ GfAppend *GfObjUtil::getAppend(GF_OBJ_HANDLE *handle, GFATTACH attach) {
 bool GfObjUtil::isTrinityBlade(GF_OBJ_HANDLE *handle) {
   GfObjSetup *setup = getObjSetup(handle);
   return setup != nullptr && setup->unknown1c == unknown030_8;
+}
+
+void GfObjUtil::setDeadParticle(GF_OBJ_HANDLE *handle, bool isActive, u32 attribute, f32 alpha) {
+  GfObjAcc acc(handle);
+  // The game calls getScnModel (0x71005b4540) before it tests the attribute, and again for the particle accessor (0x71005b457c).
+  ml::ScnObjModel *model = acc.getScnModel();
+  if (attribute != 0 && model != nullptr) {
+    ml::MdlVtxParticle params = *fw::EffectManager::get()->m_mdlVtxParticle[attribute];
+    params.unknown30 = alpha;
+    ml::ScnObjAccMdlParticle particle(acc.getScnModel());
+    particle.setParams(params);
+    particle.setActive(isActive, 0x1000);
+  }
 }
 
 bool GfObjUtil::isUpdateComponent(const GfObj *obj) {

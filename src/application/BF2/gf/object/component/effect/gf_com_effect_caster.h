@@ -314,6 +314,7 @@ public:
   GF_OBJ_HANDLE *getWeaponHandle(u16 weapon);
   void getWpnMatOld1(mm::Mat44 &matrix);
   void getWpnMatOld2(mm::Mat44 &matrix);
+  void createFromFileName(const mm::Mat44 &matrix, const char *name) const;
 
   u32 unknown10;  // Inferred role: setup value; original member name unknown.
   bool unknown14; // Inferred role: rim bloom active; original member name unknown.

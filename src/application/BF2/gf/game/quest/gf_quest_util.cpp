@@ -3,6 +3,7 @@
 #include "gf/data/gf_bdat_chrenparam.h"
 #include "gf/data/gf_bdat_cond.h"
 #include "gf/data/gf_bdat_msg.h"
+#include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_achievement.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_enemy.h"
@@ -1176,6 +1177,86 @@ u32 GfQuestUtil::getClearChildQuest(QuestID quest) {
   u32 count = 0;
   unknown004(count, GfDataQuest::getListNextQuestA(quest));
   return count;
+}
+
+// Inferred role: remaining pop count of the enemy for the battle task of a quest, -1 when the quest has none; original name unknown.
+static int unknown005(QuestID quest, u32 enemy) {
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  if (questListAcc->getListAutoStart(GfQuestInfo::getParentQuest(quest)) != 0) {
+    return -1;
+  }
+
+  GfBdatRsc *rsc = GfBdatRsc::get();
+  u32 genus = rsc->getRscEnTypeGenus(GfDataEnemy::getRscIdByArrangeId(enemy));
+  for (u32 taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+    QuestTaskParam param(quest, taskIndex, TASK_STATE_UNKNOWN_0);
+    if (param.unknown10 != TASK_TYPE_UNKNOWN_1) {
+      break;
+    }
+
+    bool isTarget;
+    u32 targetEnemy = questListAcc->getBattleEnemyID(param.unknown14);
+    if (targetEnemy != 0) {
+      isTarget = targetEnemy == enemy;
+    } else {
+      u32 group = questListAcc->getBattleEnemyGroupID(param.unknown14);
+      if (group != 0) {
+        isTarget = false;
+        // Ruling 8: the statements of GfQuestUtil::isEnemyGroup (0x71003773d0) written out; the call form gives 163 instructions against the game's 102
+        // (the loop of the callee is unrolled in its own copy, the game keeps it rolled).
+        GfBdatChrEnParam *chrEnParam = GfBdatChrEnParam::get();
+        for (u32 index = 0; index < 8; index++) {
+          u32 id = chrEnParam->getEnemyGroupEnemyID(group, index);
+          if (id == enemy) {
+            isTarget = true;
+            break;
+          }
+        }
+      } else {
+        u32 species = questListAcc->getBattleEnemySpeciesID(param.unknown14);
+        isTarget = false;
+        if (species != 0 && species == genus) {
+          isTarget = true;
+        }
+      }
+    }
+
+    if (isTarget) {
+      u32 count = GfQuestInfo::getSuppressCount(param);
+      u32 limit = GfQuestInfo::getSuppressLimit(param);
+      return limit > count ? limit - count : 0;
+    }
+  }
+
+  return -1;
+}
+
+int GfQuestUtil::getEnemyPopRemainNumber(u32 enemy) {
+  bool isFound = false;
+  QuestID quest = GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0);
+  if (!quest.empty()) {
+    int remain = unknown005(quest, enemy);
+    isFound = remain >= 0;
+    if (remain > 0) {
+      return remain;
+    }
+  }
+
+  u32 orderMax = GfQuestManager::getOrderQuestMax();
+  u32 index = 0;
+  while (index < orderMax) {
+    quest = GfQuestManager::getOrderQuest(index);
+    int remain = unknown005(quest, enemy);
+    if (remain > 0) {
+      return remain;
+    }
+    if (remain == 0) {
+      isFound = true;
+    }
+    index++;
+  }
+
+  return isFound ? 0 : -1;
 }
 
 void GfQuestUtil::setupNewGameParam() {

@@ -71,7 +71,7 @@
 #include "gf/menu/object/gf_menu_obj_combo_route.h"
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_compass.h"
-#include "gf/menu/object/gf_menu_obj_cylinder_select.h"
+#include "gf/menu/object/gf_menu_obj_cylinderselect.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/menu/object/gf_menu_obj_damage_value.h"
 #include "gf/menu/object/gf_menu_obj_dr_arts_set2.h"

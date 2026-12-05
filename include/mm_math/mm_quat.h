@@ -30,6 +30,20 @@ struct alignas(16) Quat {
     z = 0.0f;
   }
 
+  // Inferred helper: multiplies the quaternion by the rotation about the y axis of the half angle, in place; original name unknown. The new x and y read the z and w that the
+  // next two statements overwrite. Evidence: the same statements are in gf::GfComBehaviorEnemy::rotProc(f32) (0x7100517958), gf::GfBehaviorEnemyField::applyLinearVelocityAndRotY and
+  // gf::TFieldExecCmdTurn::applyDeltaRotY.
+  void unknown012(f32 half) {
+    f32 sine = sinf(half);
+    f32 cosine = cosf(half);
+    f32 newX = sine * z + cosine * x;
+    f32 newY = sine * w + cosine * y;
+    z = cosine * z - sine * x;
+    w = cosine * w - sine * y;
+    x = newX;
+    y = newY;
+  }
+
   f32 x;
   f32 y;
   f32 z;

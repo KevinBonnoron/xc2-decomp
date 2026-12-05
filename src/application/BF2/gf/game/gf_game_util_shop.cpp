@@ -6,6 +6,7 @@
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/util/gf_item_util.h"
 
 namespace gf {
 
@@ -61,6 +62,26 @@ bool GfGameUtilShop::getChangeTask(ShopTaskInfo &info, u32 shop) {
     }
   }
   return info.unknown00.size() != 0;
+}
+
+// `continue` for the empty slot keeps the game's loop shape: the exit of the loop body is a state tested with `cmp w8, #2` after the five unrolled copies (the nested
+// `if (item != 0) { ... return false; }` with the same loop gives 108 instructions against the game's 105, the first difference at +0x34).
+bool GfGameUtilShop::hasChangeItem(u32 task) {
+  GfBdatShop *bdatShop = GfBdatShop::get();
+  for (u32 i = 0; i < 5; i++) {
+    u32 item = bdatShop->getShopChangeTaskSetItem(task, i);
+    if (item == 0) {
+      continue;
+    }
+    u32 number = bdatShop->getShopChangeTaskSetNumber(task, i);
+    if (number == 0) {
+      number = 1;
+    }
+    if (GfItemUtil::getItemBoxCount(item) < number) {
+      return false;
+    }
+  }
+  return true;
 }
 
 } // namespace gf

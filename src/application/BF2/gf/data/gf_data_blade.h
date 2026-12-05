@@ -490,6 +490,7 @@ public:
   static unknown109 *getSkill(u32 blade, u32 slot);
   static u32 getCreateEvent(u32 blade);
   static u16 getNormalTalk(u32 blade);
+  static u32 getBladeByWeaponType(u32 weaponType, u32 driver, bool flag);
   static u32 getActBlade2CommonBlade(u32 blade);
   static bool isNeedAttributeResource(u32 blade);
   static u32 getTrustPoint(u32 blade);

@@ -7,11 +7,56 @@
 
 namespace gf {
 
+const char *GfFieldMoveSpeed::s_V_speed = "V_speed";
 const char *GfEnemyFieldMoveSpeed::s_V_speed = "V_speed";
 
 GfFieldMoveSpeed::GfFieldMoveSpeed(const CreateInfo *info) {
   if (info != nullptr) {
     create(*info);
+  }
+}
+
+// The members of the tween are read where they are used. Locals for the duration and the elapsed time, read once, also match as long as the ratio divides the member just stored (measured);
+// a ratio from the updated local gives the `(speed - start) * ratio` product swapped operands (1 differing line).
+void GfFieldMoveSpeed::update(f32 deltaTime) {
+  if (m_GF_OBJ_HANDLE == unknown020) {
+    return;
+  }
+  if (unknown18.unknown14 < unknown18.unknown10) {
+    f32 next = unknown18.unknown14 + deltaTime;
+    unknown18.unknown14 = unknown18.unknown10 < next ? unknown18.unknown10 : next;
+  }
+  f32 speed = unknown18.unknown0c;
+  if (unknown18.unknown10 != 0.0f) {
+    f32 ratio = unknown18.unknown14 / unknown18.unknown10;
+    if (ratio > 1.0f) {
+      ratio = 1.0f;
+    }
+    if (ratio < 0.0f) {
+      ratio = 0.0f;
+    }
+    speed = unknown18.unknown08 + (speed - unknown18.unknown08) * ratio;
+  }
+  unknown10 = speed;
+  GfComAsm *comAsm = getComAsm();
+  if (comAsm != nullptr) {
+    comAsm->setVariable(s_V_speed, unknown10);
+    f32 minSpeed = unknown08;
+    f32 rate;
+    if (minSpeed < 0.000001f) {
+      rate = 0.0f;
+    } else {
+      f32 ratio = unknown10 / minSpeed;
+      if (ratio < 1.0f) {
+        rate = ratio;
+      } else {
+        rate = 1.0f;
+        if ((unknown0c / minSpeed) < ratio) {
+          rate = ratio / (unknown0c / minSpeed);
+        }
+      }
+    }
+    comAsm->setSpeed(rate, ANIM_LAYER_UNKNOWN_0);
   }
 }
 

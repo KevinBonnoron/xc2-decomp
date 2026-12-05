@@ -243,6 +243,8 @@ public:
   static void getIdeagramBlade(u32 blade, SDataIdea &idea);
   static void getIdeagramDriverFromHandle(GF_OBJ_HANDLE *handle, SDataIdea &idea);
   static int getDriverPartyID(u32 driver);
+  static u16 getDriverFaceIconID(GF_OBJ_HANDLE *handle);
+  static u16 getDriverFaceIconID(u32 driver);
   static u16 getBladeFaceIconID(GF_OBJ_HANDLE *handle);
   static u16 getBladeFaceIconID(u32 blade);
   static u32 getBladeWeaponTypeIconID(u32 blade);

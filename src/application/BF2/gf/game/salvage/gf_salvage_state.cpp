@@ -13,7 +13,7 @@
 #include "gf/menu/gf_menu_field_skill.h"
 #include "gf/menu/object/gf_menu_obj_button_challenge2.h"
 #include "gf/menu/object/gf_menu_obj_common_text.h"
-#include "gf/menu/object/gf_menu_obj_cylinder_select.h"
+#include "gf/menu/object/gf_menu_obj_cylinderselect.h"
 #include "gf/menu/object/gf_menu_obj_salvage.h"
 #include "gf/object/component/behavior/gf_com_behavior_salvage.h"
 #include "gf/scom/gf_scom_achiev.h"

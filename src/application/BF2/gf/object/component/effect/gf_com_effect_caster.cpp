@@ -22,6 +22,7 @@
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_weapon.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/object/component/animation/gf_com_asm.h"      // IWYU pragma: keep
 #include "gf/object/component/animation/gf_com_evt_anim.h" // IWYU pragma: keep
@@ -81,7 +82,7 @@ static mm::Mat44 unknown002(const mm::Mat44 &a, const mm::Mat44 &b) {
 
 // The game assigns the result of each erase back to the string: after the erase it computes the length again, stores it, compares it with 0x80 and asserts at
 // fixstr.h line 221 (0x7100503644-0x710050366c and 0x71005036d4-0x71005036fc), without a copy (clang folds the copy of a string onto itself). The loop reads the
-// annotation table again at each iteration because effectStart is an opaque call (it is declared only: it does not match yet, the blocker is recorded).
+// annotation table again at each iteration because effectStart is a call that may change it.
 void GfComEffectCaster::procMessageAsmCallback(fw::MessageObject *object, MsgObjectNotifyAsmCallback &message) {
   const anm::AsmAnnotetion *annotation = message.unknown10;
   if (strcmp(annotation->unknown00, "weaponChange") == 0 && unknown30 != nullptr) {
@@ -436,7 +437,180 @@ fw::EffectPack *GfComEffectCaster::getWeaponEffectPack(const char *name) {
   return pack;
 }
 
-void GfComEffectCaster::updateParam(GfComEffectCaster *caster, Param *param, f32 time, bool unknown) {
+// Inferred table: the attribute names that effectStart appends to an effect name (0x710119b8f0, after the vtable); original name unknown.
+static const char *const unknown005[] = {"none", "fire", "water", "wind", "earth", "volt", "ice", "light", "dark"};
+
+u32 GfComEffectCaster::effectStart(const EffectSetUp &setup, const char *pointName) {
+  u32 effect = 0;
+  if (unknown3a0.size() <= 0xff) {
+    // The game stores the defaults of the parameter in this order (0x7100506624-0x71005066bc): 0x58, the timer floats, the null frame, the zero run 0x6a..0x6f (one memset), 0x70, the empty
+    // strings (length first, then the first byte: the stores of `= ""`), the handles, the zero run 0xb9..0xbf (one memset), the two vectors and the four flags 0xa0..0xa3 (one word).
+    // The default constructors of the two FixStr come first in the IR but are dead stores that clang removes, because the strings are assigned again here; in the constructor order
+    // (declaration order, strings first) the length of unknown00 merges with unknown24 into one 64 bit store and the timer floats become 64 bit constants.
+    Param param;
+    param.unknown58 = 0;
+    param.unknown24 = 0.0f;
+    param.unknown28 = -1.0f;
+    param.unknown2c = 0.0f;
+    param.unknown30 = 1.0f;
+    param.unknown60 = nullptr;
+    param.unknown6a = 0;
+    param.unknown6c = 0;
+    param.unknown6d = 0;
+    param.unknown6e = false;
+    param.unknown6f = 0;
+    param.unknown70 = 1.0f;
+    param.unknown00 = "";
+    param.unknown34 = "";
+    param.unknowna8 = unknown020;
+    param.unknownb0 = unknown020;
+    param.unknownb8 = true;
+    param.unknownb9 = 0;
+    param.unknownba = false;
+    param.unknownbb = false;
+    param.unknownbc = false;
+    param.unknownbd = false;
+    param.unknownbe = false;
+    param.unknownbf = false;
+    param.unknown80 = mm::Vec3::zero;
+    param.unknown90 = mm::Vec3::zero;
+    param.unknowna0 = 0;
+    param.unknowna1 = 0;
+    param.unknowna2 = 0;
+    param.unknowna3 = 1;
+    if (setup.unknown3c < 0.0f) {
+      param.unknown24 = -1.0f;
+      param.unknown2c = -1.0f;
+    } else {
+      param.unknown24 = 0.0f;
+      param.unknown2c = setup.unknown3c;
+    }
+    if (pointName != nullptr) {
+      param.unknown34 = pointName;
+    }
+    param.unknown70 = setup.unknown38;
+    param.unknown6a = setup.unknown46;
+    param.unknown68 = setup.unknown44;
+    param.unknown6d = setup.unknown48;
+    param.unknown6c = setup.unknown49;
+    param.unknown6f = setup.unknown4a;
+    param.unknown80 = setup.unknown00;
+    param.unknown90 = setup.unknown10;
+    param.unknowna0 = setup.unknown4b;
+    param.unknowna1 = setup.unknown4c;
+    param.unknowna2 = setup.unknown4d;
+    param.unknowna3 = setup.unknown4e;
+    param.unknown00 = setup.unknown28;
+    param.unknownb9 = setup.unknown4f;
+    param.unknown30 = setup.unknown40;
+    if (strstr(param.unknown00.c_str(), "<wp>") != nullptr) {
+      DataParamAcc paramAcc(static_cast<GfObj *>(unknown08)->unknownf8);
+      int attribute = paramAcc.getAttribute(-1, false);
+      const char *found = strstr(param.unknown00.c_str(), "<wp>");
+      if (found != nullptr) {
+        param.unknown00.erase(found - param.unknown00.c_str(), 4);
+      }
+      param.unknown00 += unknown005[attribute > 8 ? 0 : attribute];
+    }
+    fw::EffectPack *pack = getWeaponEffectPack(param.unknown00.c_str());
+    if (isDynamicAnnotationEffect(param.unknownb9)) {
+      const char *fileName = nullptr;
+      if (getDynamicAnnotationEffectFileName(param.unknownb9, fileName)) {
+        param.unknown58 = fw::EffectManager::get()->create(fileName, pack, true);
+      } else {
+        param.unknown58 = 0;
+      }
+    } else {
+      param.unknown58 = fw::EffectManager::get()->create(param.unknown00.c_str(), pack, true);
+    }
+    if (param.unknown58 != 0) {
+      if (unknown10 != 0) {
+        fw::EffectManager::get()->setViewnum(param.unknown58, unknown10);
+      }
+      GfComEffectCaster *caster = this;
+      fw::EffectCasterBase *casterBase = nullptr;
+      fw::EffectPoint *point = m_effectPoint;
+      GfObj *obj;
+      switch (setup.unknown44) {
+      case 1:
+        casterBase = setup.unknown30;
+        break;
+      case 2:
+        break;
+      case 3:
+      case 4:
+      case 5:
+      case 6:
+        param.unknownb0 = getWeaponHandle(setup.unknown44);
+        obj = GfGameObj::getObj(param.unknownb0);
+        if (obj != nullptr) {
+          caster = obj->getComponent<GfComEffectCaster>();
+          if (caster != nullptr) {
+            point = caster->m_effectPoint;
+            if (setup.unknown44 == 5 || setup.unknown44 == 3) {
+              casterBase = caster->m_effectCaster;
+            }
+          }
+        }
+        break;
+      case 10:
+        param.unknownb8 = false;
+        casterBase = setup.unknown30;
+        break;
+      case 7:
+      case 8:
+      case 9:
+      case 11:
+        if (setup.unknown44 == 11) {
+          param.unknownb8 = false;
+        }
+        obj = setup.m_obj;
+        if (obj == nullptr) {
+          GfObjAcc acc(static_cast<GfObj *>(unknown08));
+          param.unknowna8 = acc.getTarget();
+          obj = GfGameObj::getObj(param.unknowna8);
+          if (obj == nullptr) {
+            obj = static_cast<GfObj *>(unknown08);
+          }
+        }
+        if (obj != nullptr) {
+          caster = obj->getComponent<GfComEffectCaster>();
+          if (caster != nullptr) {
+            casterBase = caster->m_effectCaster;
+          }
+        }
+        break;
+      default:
+        if (setup.unknown44 == 0x100) {
+          param.unknownb8 = false;
+        }
+        break;
+      }
+      if (point != nullptr && param.unknown34.length() > 0 && strncmp(param.unknown34.c_str(), "EFP", 3) != 0) {
+        param.unknown6e = true;
+        param.unknown60 = point->unknown68(pointName);
+      }
+      if (casterBase != nullptr) {
+        fw::EffectManager::get()->setParam(param.unknown58, casterBase, 1.0f);
+      }
+      GF_OBJ_HANDLE *handle = param.unknowna8;
+      if (handle == unknown020) {
+        handle = static_cast<GfObj *>(unknown08)->unknownf8;
+      }
+      bool isLeader = handle == GfGameManager::getPartyLeader();
+      updateParam(caster, &param, param.unknown70, isLeader);
+      unknown3a0.push_back(param);
+      effect = param.unknown58;
+    }
+  }
+  return effect;
+}
+
+// Decision 41: defined `inline` (linkonce) under its real name for the unused fourth argument. effectStart sets w3 for it (`cset w3, eq` at 0x7100506c10, `bl updateParam` at
+// 0x7100506c20) although this body never reads it. clang's DeadArgumentElimination replaces an unused argument by undef at a call to a strong definition of the unit and keeps it at a call
+// to a linkonce_odr one, so only an inline definition gives the game's call: as an ordinary definition effectStart has 433 instructions against 439 (measured, the code that computes
+// the argument is dropped). The body is the game's; the standalone copy (94 instructions, matches) is emitted because effectStart calls it and stays a target listed by `check`.
+inline void GfComEffectCaster::updateParam(GfComEffectCaster *caster, Param *param, f32 time, bool unknown) {
   effect::SendParam sendParam;
   calcMtxAndScale(caster, param, time, false, sendParam);
   u32 tag = calcFollowAnnotetionTag(param, sendParam);
@@ -681,6 +855,15 @@ GF_OBJ_HANDLE *GfComEffectCaster::getWeaponHandle(u16 weapon) {
 void GfComEffectCaster::getWpnMatOld1(mm::Mat44 &matrix) { matrix = unknown113d0; }
 
 void GfComEffectCaster::getWpnMatOld2(mm::Mat44 &matrix) { matrix = unknown11410; }
+
+void GfComEffectCaster::createFromFileName(const mm::Mat44 &matrix, const char *name) const {
+  effect::SendParam param;
+  param.unknown00 = matrix;
+  u32 effect = fw::EffectManager::get()->create(name, nullptr, &param, true);
+  if (unknown10 != 0) {
+    fw::EffectManager::get()->setViewnum(effect, unknown10);
+  }
+}
 
 } // namespace gf
 
