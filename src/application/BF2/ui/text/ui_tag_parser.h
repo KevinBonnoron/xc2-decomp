@@ -1,7 +1,7 @@
 #pragma once
 #include <stddef.h>
 
-#include "framework/memory/framework_memory.h"  // for operator new
+#include "framework/memory/framework_memory.h" // IWYU pragma: keep (operator new)
 #include "layer/layer_tag.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
