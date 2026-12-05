@@ -10,14 +10,14 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionEnv() {
+fw::Reflection &createReflectionEnv() {
 #line 27
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(3, nullptr);
   EnviromentSensor::Parameter::createReflection(reflection, "env00", 0);
   EnviromentSensor::Parameter::createReflection(reflection, "envPC", 1);
   FootEnvParam::createReflection(reflection, "envFoot", 2);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

@@ -283,6 +283,43 @@ void StateFieldWalk::seqLandingIdle(GfComBehaviorEnemy &behavior, const fw::Upda
   unknown58 = &StateFieldWalk::seqWaitTakeOffEnd;
 }
 
+// 0x7100510d68 (181 instructions): when the navi or its route is missing the take-off branch falls into the locomotion update (the game's null tests at 0x7100510e0c and 0x7100510e14 jump to
+// 0x7100510edc, with the state name tests at 0x7100510de8 and 0x7100510dfc); the position is `getPosition() + offset` (with `position += offset` the operands of the three fadd are swapped, 7 lines).
+void StateFieldWalk::seqWaitTakeOffEnd(GfComBehaviorEnemy &behavior, const fw::UpdateInfo &info) {
+  unknown20.update(info.unknown04);
+  if (!unknown20.unknown34) {
+    return;
+  }
+
+  GfObj *obj = static_cast<GfObj *>(behavior.unknown08);
+  GfComAsm *comAsm = obj->getComponent<GfComAsm>();
+  const char *stateName = comAsm->getStateName(ANIM_LAYER_UNKNOWN_0);
+  if (stateName != nullptr && strcmp("S_specialA_02", stateName) != 0) {
+    gmk::GmkRouteNavi *navi = behavior.m_behaviorEnemyField.getGmkRouteNavi();
+    if (navi != nullptr && navi->getRoute() != nullptr) {
+      gmk::GmkRouteNavi::InitResult result;
+      navi->init(result, navi->unknowna0, 0.0f);
+      behavior.m_behaviorEnemyField.unknownc0 = result.position;
+      unknown20.create(TFieldExecCmd<GfComAsm>::CreateInfo(static_cast<GfObj *>(behavior.unknown08)->unknownf8, "C_move"));
+      unknown58 = &StateFieldWalk::seqUpdateMove;
+      behavior.m_behaviorEnemyField.m_fieldPitchRollController.unknown30 = false;
+      behavior.unknown54e1 = false;
+      behavior.m_behaviorEnemyField.applyFieldMoveSpeed(
+          GfBehaviorEnemyField::MOVE_SPEED_UNKNOWN_0, (m_state & ~1) == STATE_ID_UNKNOWN_10 ? GfBehaviorEnemyField::MOVE_SPEED_UNKNOWN_2 : GfBehaviorEnemyField::MOVE_SPEED_UNKNOWN_1, behavior);
+      unknown90 = 0;
+      return;
+    }
+  }
+
+  GfComTransform *transform = obj->getComponent<GfComTransform>();
+  const anm::QsTransform &locomotion = comAsm->getLocomotion();
+  f32 speed = comAsm->getSpeed(ANIM_LAYER_UNKNOWN_0);
+  mm::Vec3 move = transform->getRotation().rotate(mm::Vec3(locomotion.unknown00.x, locomotion.unknown00.y, locomotion.unknown00.z));
+  mm::Vec3 offset(speed * move.x, speed * move.y, speed * move.z);
+  mm::Vec3 position = transform->getPosition() + offset;
+  transform->setPosition(position);
+}
+
 void StateFieldWalk::seqWaitSyncLoco(GfComBehaviorEnemy &behavior, const fw::UpdateInfo &info) {
   behavior.extractLoco();
   GfObjAcc acc(static_cast<GfObj *>(behavior.unknown08)->unknownf8);

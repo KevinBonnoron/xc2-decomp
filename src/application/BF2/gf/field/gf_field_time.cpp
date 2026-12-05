@@ -14,6 +14,11 @@ namespace gf {
 constexpr u32 TIME_RANGE_UNKNOWN_6_2 = 6;            // Inferred role: time range count; original name unknown.
 constexpr u32 TIME_RANGE_UNKNOWN_32 = 32;            // Inferred role: time range bit count; original name unknown.
 constexpr u32 START_UNKNOWN_7 = 7;                   // Inferred role: start hour; original name unknown.
+constexpr u32 HOUR_UNKNOWN_5 = 5;                    // Inferred role: first hour of the dawn; original name unknown.
+constexpr u32 HOUR_UNKNOWN_19 = 19;                  // Inferred role: first hour of the night; original name unknown.
+constexpr u32 TIME_BITS_UNKNOWN_8 = 0x100;           // Inferred role: time range bit set at every hour (the bit index is the N); original name unknown.
+constexpr u32 TIME_BITS_UNKNOWN_288 = 0x120;         // Inferred role: time range bits of the dawn; original name unknown.
+constexpr u32 TIME_BITS_UNKNOWN_15 = 0x8000;         // Inferred role: time range bit of the night (the bit index is the N); original name unknown.
 constexpr u32 HOURS_UNKNOWN_24 = 24;                 // Inferred role: hours per day; original name unknown.
 constexpr u32 MINUTES_PER_UNKNOWN_60 = 60;           // Inferred role: minutes per hour; original name unknown.
 constexpr u32 SECONDS_PER_UNKNOWN_3600 = 3600;       // Inferred role: seconds per hour; original name unknown.
@@ -303,6 +308,20 @@ void GfFieldTime::setTimeRangeBit(u32 timeRangeBits) {
 }
 
 u32 GfFieldTime::getTimeRangeBits(u32 timeRange) const { return 1 << timeRange; }
+
+u32 GfFieldTime::getTimeRangeBits() const {
+  u32 bits = getTimeRangeBits(m_timeRange) | getTimeRangeBits(getTimeRangeDN());
+  // The game (0x71002ef850) computes `bits | 0x100` once (`orr w9, w8, #0x100`, used by two `csel`) and `bits | 0x120` next to it, and selects
+  // between the two sums: the local keeps that sum a value with two users, so InstCombine cannot fold the select of two ors into an or of a
+  // select (written `bits | 0x100` in both arms, the ors come after the selects and 12 rows differ). The hour is read where it is tested; a
+  // local declared before the sum moves the load of the hour before the or of the two bit sets (the game loads it after the first `csel`).
+  u32 dayBits = bits | TIME_BITS_UNKNOWN_8;
+  bits = m_gameTime.m_hour < HOUR_UNKNOWN_5 ? dayBits : m_gameTime.m_hour < START_UNKNOWN_7 ? bits | TIME_BITS_UNKNOWN_288 : dayBits;
+  if (m_gameTime.m_hour < START_UNKNOWN_7 || m_gameTime.m_hour >= HOUR_UNKNOWN_19) {
+    bits |= TIME_BITS_UNKNOWN_15;
+  }
+  return bits;
+}
 
 s32 GfFieldTime::diffRealTimeMin(const RealTime &realTime, const RealTime &baseRealTime) const {
   return (realTime.unknown02_6 - baseRealTime.unknown02_6) + (realTime.unknown03_4 - baseRealTime.unknown03_4) * MINUTES_PER_UNKNOWN_60 +

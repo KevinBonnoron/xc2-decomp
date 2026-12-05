@@ -3,6 +3,7 @@
 #include <float.h>
 #include <math.h>
 
+#include "framework/coli/coli_object.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/message/message_manager.h"
 #include "framework/object/component_object.h"
@@ -20,6 +21,7 @@
 #include "gf/object/component/behavior/gf_com_behavior_extra.h"
 #include "gf/object/component/behavior/movement/gf_move_run.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
+#include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/gf_component.h"
 #include "gf/object/component/gimmick/gf_com_behavior_gmk.h"
@@ -31,8 +33,10 @@
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/component/pc/param/gf_pc_param.h"
 #include "gf/object/component/pc/plugin/gf_pc_access_plugin.h"
+#include "gf/object/component/pc/plugin/gf_pc_attach_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_dead_col_check_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_fade_plugin.h"
+#include "gf/object/component/pc/plugin/gf_pc_fall_damage_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_fall_distance_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_fall_into_coli_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_look_at_plugin.h"
@@ -44,6 +48,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
@@ -422,6 +427,29 @@ void StateUtilField::setWaterMode(GfComBehaviorPc &behavior, bool isWater) {
   }
 }
 
+// The game (0x7100550a50, 91 instructions) loads the position as one 64-bit and one 32-bit word, then subtracts the height from y. The new position is written into the copy before
+// the offset is computed from the property: reading y from the copy (`position.y - height`), writing the offset fields one by one or keeping it in a local gives 91 instructions
+// with the load of z before the subtraction (4 lines differ in each).
+void StateUtilField::setWaterDiveMove(GfComPropertyPc &property, bool isDive) {
+  GfComTransform *transform = mm::mtl::dynamicCast<GfComTransform>(property.unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
+  fw::Transform &local = transform->unknown18->unknown002();
+  if (isDive) {
+    f32 height = property.unknown118 - property.unknown2f0;
+    mm::Vec3 position = property.unknown160.unknown00;
+    position.y = height;
+    local.unknown00 = mm::Vec3(0.0f, property.unknown160.unknown00.y - height, 0.0f);
+    property.unknown160.unknown00 = position;
+    property.unknown120 = 1;
+  } else {
+    local.unknown00 = mm::Vec3::zero;
+    local.unknown10 = mm::Quat::identity;
+    property.unknown08->getComponent<GfComBehaviorPc>()->resetHeadColPosition(property.unknown160);
+    property.unknown120 = 0;
+  }
+
+  transform->unknown18->syncWorldTransform();
+}
+
 bool StateUtilField::isBigLandDistance(GfComBehaviorPc &behavior) {
   FallDistancePlugin *plugin = behavior.unknown001<FallDistancePlugin>(17);
   if (plugin != nullptr) {
@@ -566,6 +594,39 @@ bool StateUtilField::isWallIdleMotion(GfComAsm &comAsm) {
     }
   }
   return isIdle;
+}
+
+void StateUtilField::setWallMoveMode(GfComBehaviorPc &behavior, bool isWallMove) {
+  GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+  fw::ColiObject *coli = behavior.unknown08->getComponent<GfComCollider>()->unknown001();
+  if (isWallMove) {
+    property->unknown120 = 2;
+    coli->clearState(fw::COLI_STATE_UNKNOWN_0);
+    coli->clearState(fw::COLI_STATE_UNKNOWN_1);
+  } else {
+    property->unknown120 = 0;
+    coli->setState(fw::COLI_STATE_UNKNOWN_0);
+    coli->setState(fw::COLI_STATE_UNKNOWN_1);
+    FallDamagePlugin *fallDamage = behavior.unknown001<FallDamagePlugin>(7);
+    if (fallDamage != nullptr) {
+      fallDamage->cacheMaxHeight(true);
+    }
+    FallDistancePlugin *fallDistance = behavior.unknown001<FallDistancePlugin>(17);
+    if (fallDistance != nullptr) {
+      fallDistance->cacheMaxHeight(true);
+    }
+    behavior.resetHeadColPosition(property->unknown160);
+  }
+  if (isWallMove) {
+    property->m_propertyField.unknown10_4 = true;
+  } else {
+    property->m_propertyField.unknown10_4 = false;
+  }
+  property->m_propertyField.unknown14 = GfPropertyField::WALL_MOVE_MODE_UNKNOWN_FFFFFFFF;
+  AttachPlugin *attach = behavior.unknown001<AttachPlugin>(12);
+  if (attach != nullptr) {
+    attach->changeWallMode(isWallMove);
+  }
 }
 
 void StateUtilField::notifyTurn(GfComBehaviorPc &behavior) {

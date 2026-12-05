@@ -48,18 +48,34 @@ struct CallBackCache;
 struct GF_OBJ_HANDLE;
 struct GF_ASSET_HANDLE;
 struct MsgObjectNotifyAsmCallback;
+// Message ids handled by GfComEffectCaster::recieveMessage (0x7100503300, jump table at 0x7100f73b34 for 0x1000037-0x1000056). The prefix is the one that the named message types share (MsgFx...).
+enum {
+  MSG_FX_UNKNOWN_16777288 = 0x1000048, // Inferred role: msg fx force cancel; original name unknown.
+  MSG_FX_UNKNOWN_16777289 = 0x1000049, // Inferred role: msg fx foot print; original name unknown.
+  MSG_FX_UNKNOWN_16777290 = 0x100004a, // Inferred role: msg fx hit; original name unknown.
+  MSG_FX_UNKNOWN_16777291 = 0x100004b, // Inferred role: msg fx buff; original name unknown.
+  MSG_FX_UNKNOWN_16777292 = 0x100004c, // Inferred role: msg fx combo; original name unknown.
+  MSG_FX_UNKNOWN_16777293 = 0x100004d, // Inferred role: msg fx combo buff; original name unknown.
+  MSG_FX_UNKNOWN_16777296 = 0x1000050, // Inferred role: msg fx weapon; original name unknown.
+  MSG_FX_UNKNOWN_16777298 = 0x1000052, // Inferred role: msg fx rim bloom; original name unknown.
+  MSG_FX_UNKNOWN_16777299 = 0x1000053, // Inferred role: msg fx rim bloom end; original name unknown.
+  MSG_FX_UNKNOWN_16777300 = 0x1000054, // Inferred role: msg fx rim bloom target; original name unknown.
+  MSG_FX_UNKNOWN_16777301 = 0x1000055, // Inferred role: msg fx splashdown; original name unknown.
+  MSG_FX_UNKNOWN_16777302 = 0x1000056, // Inferred role: msg fx foot print ev; original name unknown.
+};
+
 // Layout evidence: CharaEffectPlayer::stopRimBloom (0x71000bbb04) stores id 0x1000053 and mask 0x80 as one 64-bit constant; the message has no other member.
 struct MsgFxRimBloomEnd : fw::Message {
-  MsgFxRimBloomEnd() : fw::Message(0x1000053, 0x80) {}
+  MsgFxRimBloomEnd() : fw::Message(MSG_FX_UNKNOWN_16777299, 0x80) {}
 };
 
 struct MsgFxRimBloomTarget : fw::Message {
-  MsgFxRimBloomTarget() : fw::Message(0x1000054, 0x80) {}
+  MsgFxRimBloomTarget() : fw::Message(MSG_FX_UNKNOWN_16777300, 0x80) {}
 };
 
 // Layout evidence: WaterInPlugin::onEvent (0x710057cf0c) builds it on the stack: id 0x1000055, mask 0x80 and the flag at 0x08.
 struct MsgFxSplashdown : fw::Message {
-  explicit MsgFxSplashdown(bool isBig) : fw::Message(0x1000055, 0x80), unknown08(isBig) {}
+  explicit MsgFxSplashdown(bool isBig) : fw::Message(MSG_FX_UNKNOWN_16777301, 0x80), unknown08(isBig) {}
 
   bool unknown08; // Inferred role: big splash; original member name unknown.
 };
@@ -69,7 +85,7 @@ static_assert(offsetof(MsgFxSplashdown, unknown08) == 0x08, "");
 // Layout evidence: GfComEffectCaster::procMsgFxRimBloom reads the member at 0x08 and the flag at 0x0c and sets the flag at 0x0d.
 struct MsgFxRimBloom : fw::Message {
   // CharaEffectPlayer::playRimBloom (0x71000bc4a8) stores id 0x1000052 and mask 0x80, then the three members one by one before the component tests.
-  MsgFxRimBloom() : fw::Message(0x1000052, 0x80) {}
+  MsgFxRimBloom() : fw::Message(MSG_FX_UNKNOWN_16777298, 0x80) {}
 
   u32 unknown08;  // Inferred role: rim bloom state; original member name unknown.
   bool unknown0c; // Inferred role: force; original member name unknown.
@@ -82,6 +98,17 @@ struct MsgObjectNotifyDead;
 // Layout evidence: GfComEffectCaster::procMsgFxForceCancel (0x7100503888) reads only the annotation
 // table; no member of this message is read.
 struct MsgFxForceCancel : fw::Message {};
+
+// Layout evidence: GfComEffectCaster::recieveMessage (0x7100503300) passes it on; procMsgFxHit (0x71005039bc, not defined yet) reads members up to 0x3e of it, which are not declared.
+struct MsgFxHit : fw::Message {};
+
+// Layout evidence: procMsgFxBuff (0x7100504aa0) stores the pointer at 0x10 as the target object of the EffectSetUp; the members before it are not read.
+struct MsgFxBuff : fw::Message {
+  u8 _08[0x10 - 0x08];
+  GfObj *unknown10; // Inferred role: target object; original member name unknown.
+};
+
+static_assert(offsetof(MsgFxBuff, unknown10) == 0x10, "");
 
 struct EffectMountSetupEv {
   EffectMountSetupEv() : unknown30(mm::Vec3::zero), unknown40(0), unknown41(false), unknown42(false) {}
@@ -99,7 +126,7 @@ static_assert(offsetof(EffectMountSetupEv, unknown30) == 0x30, "");
 static_assert(offsetof(EffectMountSetupEv, unknown41) == 0x41, "");
 
 struct MsgFxFootPrint : fw::Message {
-  MsgFxFootPrint(GfEnvProperty::GROUND_INDEX ground) : fw::Message(0x1000049, 0x80), unknown08(ground) {}
+  MsgFxFootPrint(GfEnvProperty::GROUND_INDEX ground) : fw::Message(MSG_FX_UNKNOWN_16777289, 0x80), unknown08(ground) {}
 
   GfEnvProperty::GROUND_INDEX unknown08; // Inferred role: foot ground index; original member name unknown.
   bool unknown0c;                        // Inferred role: rapid step; original member name unknown.
@@ -111,7 +138,7 @@ static_assert(offsetof(MsgFxFootPrint, unknown0c) == 0x0c, "");
 // Layout evidence: CharaEvaPlayer::playFoot (0x71000cb06c) builds it on the stack: id 0x1000056, mask 0x80, the foot at 0x08 (0 for the right foot, 1 for the left) and the word at 0x0c zeroed;
 // GfComEffectCaster::procMsgFxFootPrintEv (0x7100505088) reads the foot and stores the started effect handle at 0x0c.
 struct MsgFxFootPrintEv : fw::Message {
-  explicit MsgFxFootPrintEv(u32 foot) : fw::Message(0x1000056, 0x80), unknown08(foot), unknown0c(0) {}
+  explicit MsgFxFootPrintEv(u32 foot) : fw::Message(MSG_FX_UNKNOWN_16777302, 0x80), unknown08(foot), unknown0c(0) {}
 
   u32 unknown08; // Inferred role: foot (0 right, 1 left); original member name unknown.
   u32 unknown0c; // Inferred role: started effect handle; original member name unknown.
@@ -123,7 +150,7 @@ static_assert(offsetof(MsgFxFootPrintEv, unknown0c) == 0x0c, "");
 // Layout evidence: GfComBehavior::callbackAnim (0x71004fbc6c) builds it on the stack: id 0x1000050, mask 0x80, the flag at 0x08 (0 for weaponAttach, 1 for weaponDetach; the game zeroes the
 // word at 0x0c with it), then the right and left option handles at 0x10 and 0x18.
 struct MsgFxWeapon : fw::Message {
-  MsgFxWeapon() : fw::Message(0x1000050, 0x80), unknown08(0), unknown0c(0) {}
+  MsgFxWeapon() : fw::Message(MSG_FX_UNKNOWN_16777296, 0x80), unknown08(0), unknown0c(0) {}
 
   u32 unknown08;            // Inferred role: weapon detached; original member name unknown.
   u32 unknown0c;            // Role and original member name unknown.
@@ -137,7 +164,7 @@ static_assert(offsetof(MsgFxWeapon, unknown18) == 0x18, "");
 
 // Message id from GfComEffectCaster::recieveMessage (0x7100503300), whose case 0x100004c is procMsgFxCombo inlined.
 struct MsgFxCombo : fw::Message {
-  MsgFxCombo() : fw::Message(0x100004c, 0x80), unknown08(0) {}
+  MsgFxCombo() : fw::Message(MSG_FX_UNKNOWN_16777292, 0x80), unknown08(0) {}
 
   u32 unknown08;         // Role and original member name unknown.
   const char *unknown10; // Inferred role: effect name; original member name unknown.
@@ -150,7 +177,7 @@ static_assert(offsetof(MsgFxCombo, unknown18) == 0x18, "");
 
 // Message id from GfComEffectCaster::recieveMessage (0x7100503300), whose case 0x100004d is procMsgFxComboBuff inlined.
 struct MsgFxComboBuff : fw::Message {
-  MsgFxComboBuff() : fw::Message(0x100004d, 0x80), unknown08(0) {}
+  MsgFxComboBuff() : fw::Message(MSG_FX_UNKNOWN_16777293, 0x80), unknown08(0) {}
 
   u32 unknown08;         // Role and original member name unknown.
   const char *unknown10; // Inferred role: effect name; original member name unknown.
@@ -254,15 +281,25 @@ public:
     bool unknown42;                                      // Inferred role: follow enabled; original member name unknown.
   };
 
-  // Layout evidence: setupEfp (0x7100506134) reads the asset handle at 0x08 and the layer at 0x10.
+  // Layout evidence: setup (0x7100505c34) copies the word at 0x00 to unknown1149c, the word at 0x10 to unknown113c0, the word at 0x14 to unknown10 and the float at 0x18 to unknown114a8;
+  // setupEfp (0x7100506134) reads the asset handle at 0x08 and the layer at 0x10.
   struct SetupInfo {
-    u8 unknown00[0x08];
+    u32 unknown00; // Inferred role: caster type; original member name unknown.
+    u8 _04[0x08 - 0x04];
     GF_ASSET_HANDLE *unknown08; // Inferred role: asset handle; original member name unknown.
     u32 unknown10;              // Inferred role: layer; original member name unknown.
+    u32 unknown14;              // Inferred role: setup value; original member name unknown.
+    f32 unknown18;              // Inferred role: effect scale; original member name unknown.
   };
 
   static mm::mtl::RTTI m_rtti;
   static const u32 COMPONENT_INDEX = 7;
+
+  GfComEffectCaster();
+  ~GfComEffectCaster() override;
+  void changeLayer(u32 oldLayer, u32 newLayer) override;
+  bool recieveMessage(fw::MessageObject *sender, fw::Message &message) override;
+  const mm::mtl::RTTI *getRTTI() const override;
   static void registerAsmCallbackEffect(GF_OBJ_HANDLE *handle, anm::ResASM *resAsm, fw::EffectResData *effectData);
   void cleanup();
   void procMessageAsmCallback(fw::MessageObject *object, MsgObjectNotifyAsmCallback &message);
@@ -270,6 +307,7 @@ public:
   void asmCallback(GfComAsm *, const CallBackCache &cache);
   void evtAnimCallback(GfComEvtAnim *, const CallBackCache &cache);
   void setupEfp(const SetupInfo &info);
+  void setup(const SetupInfo &info);
   bool getEfpMatrix(const char *name, mm::Mat44 &matrix);
   void calcMtxAndScale(GfComEffectCaster *caster, Param *param, f32 time, bool unknown, effect::SendParam &sendParam);
   u32 effectStart(const EffectSetUp &setup, const char *pointName);
@@ -293,8 +331,11 @@ public:
   void procMsgFxRimBloomEnd(fw::MessageObject *object, MsgFxRimBloomEnd &message);
   void procMsgFxRimBloomTarget(fw::MessageObject *object, MsgFxRimBloomTarget &message);
   void procMsgFxRimBloom(fw::MessageObject *object, MsgFxRimBloom &message);
+  void procMsgFxHit(fw::MessageObject *object, MsgFxHit &message);
+  void procMsgFxBuff(fw::MessageObject *object, MsgFxBuff &message);
   void procMsgFxWeapon(fw::MessageObject *object, MsgFxWeapon &message);
   void procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootPrint &message);
+  void procMsgFxFootPrintEv(fw::MessageObject *object, MsgFxFootPrintEv &message);
   void procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message);
   void procMsgFxCombo(fw::MessageObject *object, MsgFxCombo &message);
   void procMsgFxComboBuff(fw::MessageObject *object, MsgFxComboBuff &message);
@@ -375,6 +416,8 @@ static_assert(offsetof(GfComEffectCaster, unknown114ac) == 0x114ac, "");
 static_assert(sizeof(GfComEffectCaster) == 0x114b0, "");
 static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown08) == 0x08, "");
 static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown10) == 0x10, "");
+static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown14) == 0x14, "");
+static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown18) == 0x18, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknown24) == 0x24, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknown28) == 0x28, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknown30) == 0x30, "");

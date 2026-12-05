@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createCameraReflection();
+fw::Reflection &createCameraReflection();
 
 } // namespace gf

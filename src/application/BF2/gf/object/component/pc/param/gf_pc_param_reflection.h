@@ -7,7 +7,7 @@ class Reflection;
 namespace gf {
 namespace pc {
 
-fw::Reflection *createReflection();
+fw::Reflection &createReflection();
 
 } // namespace pc
 } // namespace gf

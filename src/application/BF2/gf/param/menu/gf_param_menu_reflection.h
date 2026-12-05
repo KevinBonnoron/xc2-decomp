@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionMenu();
+fw::Reflection &createReflectionMenu();
 
 } // namespace gf

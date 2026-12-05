@@ -35,6 +35,7 @@ public:
   static void build(const GfSetupParam &param);
   static void destroy();
   static void update(const fw::UpdateInfo &info);
+  void seqWaitDo(f32 deltaTime); // Declaration only: 0x71002d5e98 is not matched yet.
   void seqWaitUIEnd(f32 deltaTime);
   void seqDo(f32 deltaTime);
   void seqWaitDrop(f32 deltaTime);

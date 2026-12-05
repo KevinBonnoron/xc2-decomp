@@ -29,6 +29,7 @@ struct GAME_VOICE_HANDLE;
 struct GF_SCOM_HANDLE;
 struct GF_OBJ_HANDLE;
 enum OPTMNT : u32;
+struct GfPartyPosInfo;
 
 class SCOM_ADD_TRUST : public SCOM {
 public:
@@ -841,6 +842,21 @@ public:
 static_assert(offsetof(SCOM_ITEM_USE, unknown1c) == 0x1c, "");
 static_assert(offsetof(SCOM_ITEM_USE, unknown20) == 0x20, "");
 static_assert(sizeof(SCOM_ITEM_USE) == 0x28, "");
+
+class SCOM_CREATE_PARTY_OBJ : public SCOM {
+public:
+  SCOM_CREATE_PARTY_OBJ(GF_SCOM_HANDLE *handle) : SCOM(handle, SCOM_TYPE_CREATE_PARTY_OBJ, SCOM_EXEC_UNKNOWN_0, 1), m_mapjumpInfo() {}
+  bool exec(const fw::UpdateInfo &info) override;
+  static GF_SCOM_HANDLE *create(f32 rate);
+  static GF_SCOM_HANDLE *create(const GfMapjumpInfo &info);
+  static GF_SCOM_HANDLE *createPos(const GfPartyPosInfo &info, f32 rate);
+  static GF_SCOM_HANDLE *createSavePos(f32 rate);
+
+  GfMapjumpInfo m_mapjumpInfo; // Inferred role: where and how the party is created; original member name unknown.
+};
+
+static_assert(offsetof(SCOM_CREATE_PARTY_OBJ, m_mapjumpInfo) == 0x20, "");
+static_assert(sizeof(SCOM_CREATE_PARTY_OBJ) == 0x130, "");
 
 class SCOM_DESTROY_PARTY_OBJ : public SCOM {
 public:

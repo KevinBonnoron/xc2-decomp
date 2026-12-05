@@ -1,8 +1,10 @@
 #include "gf/data/gf_data_enemy.h"
 
 #include "bdat.h"
+#include "gf/data/gf_bdat_btl.h"
 #include "gf/data/gf_bdat_chrenarrange.h"
 #include "gf/data/gf_bdat_chrenparam.h"
+#include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_msg.h"
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_blade.h"
@@ -13,6 +15,7 @@
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
 #include "ml/rand.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -319,6 +322,98 @@ u32 GfDataEnemy::getEquipBladeEnArrangeID(u32 arrange) {
   }
 
   return GfBdatChrEnArrange::get()->getChrEnArrangeEnemyBladeID(arrange);
+}
+
+namespace {
+
+// Inferred role: appends a list of enhances to another; original name unknown. The game inlines it into every user below (the tail of unknown041, unknown042, unknown043,
+// GfDataBlade::getValidEnhance and GfDataDriver::getValidEnhance's skill part); the call form gives the same instructions as the loop written out in each of them (measured).
+void unknown045(mm::mtl::FixedVector<u16, 64> &enhances, const mm::mtl::FixedVector<u16, 64> &list) {
+  for (const u16 *it = list.begin(); it != list.end(); it++) {
+    enhances.push_back(*it);
+  }
+}
+
+// Inferred role: drops the enhances whose effect has the condition flag unless the blade is the current one of its driver; original name unknown.
+// Called by GfDataBlade::getValidEnhance and GfDataDriver::getValidEnhance (0x71002a6dbc, out of line); getValidEnhance of this class inlines it with a constant flag.
+void unknown040(mm::mtl::FixedVector<u16, 64> &enhances, bool isCurrent) {
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  u16 *it = enhances.begin();
+  while (it != enhances.end()) {
+    // The game calls both lookups in every iteration, whether or not the blade is the current one (the two arms of the `tbz w19` test, 0x71002a6e14-0x71002a6e2c and 0x71002a6e34-0x71002a6e48):
+    // the local keeps the calls ahead of the `isCurrent` test (ruling 1).
+    bool isCondition = bdatBattle->isBTL_EnhanceEffFlagCondition(bdatBattle->getBTL_EnhanceEnhanceEffect(*it));
+    if (!isCurrent && isCondition) {
+      it = enhances.erase(it);
+    } else {
+      it++;
+    }
+  }
+}
+
+// Inferred role: adds the valid weapon enhance of a blade to a list; original name unknown. Called by this class's and GfDataDriver's getValidEnhance (0x710029a61c, out of line).
+void unknown041(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent) {
+  u32 weapon = GfDataBlade::getBladeWeapon(blade);
+  u32 enhance = GfBdatItem::get()->getPcWpnEnhance1(weapon);
+  if (enhance != 0) {
+    mm::mtl::FixedVector<u16, 64> list;
+    list.push_back(enhance);
+    unknown040(list, isCurrent);
+    unknown045(enhances, list);
+  }
+}
+
+// Inferred role: adds the valid skill enhances of a blade to a list; original name unknown. Called by this class's and GfDataDriver's getValidEnhance (0x710029a730, out of line).
+void unknown042(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent) {
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  mm::mtl::FixedVector<u16, 64> list;
+  for (u32 slot = 0; slot < 3; slot++) {
+    unknown109 *skill = GfDataBlade::getSkill(blade, slot);
+    if (skill->unknown03 != 0 && skill->unknown00 != 0) {
+      u32 enhance = bdatBattle->getBTL_Skill_BlEnhance(skill->unknown00, skill->unknown03 - 1);
+      if (enhance != 0) {
+        list.push_back(enhance);
+      }
+    }
+  }
+  unknown040(list, isCurrent);
+  unknown045(enhances, list);
+}
+
+// Inferred role: adds the valid orb enhances of a blade to a list; original name unknown. Called by this class's getValidEnhance and GfDataDriver::getValidEnhance, which the game inlines
+// (inside the loop of the driver; with the list in the scope of the helper its destructor runs before the calls that follow, as in the game).
+void unknown043(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent) {
+  mm::mtl::FixedVector<u16, 64> list;
+  GfDataBlade::getEquipOrbEnance(list, GfDataBlade::getSDataBlade(blade));
+  unknown040(list, isCurrent);
+  unknown045(enhances, list);
+}
+
+} // namespace
+
+bool GfDataEnemy::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 arrange) {
+  GfBdatChrEnArrange *bdatEnemyArrange = GfBdatChrEnArrange::get();
+  u32 enhance = bdatEnemyArrange->getChrEnArrangeEnhanceID1(arrange);
+  if (enhance != 0) {
+    enhances.push_back(enhance);
+  }
+  enhance = bdatEnemyArrange->getChrEnArrangeEnhanceID2(arrange);
+  if (enhance != 0) {
+    enhances.push_back(enhance);
+  }
+  enhance = bdatEnemyArrange->getChrEnArrangeEnhanceID3(arrange);
+  if (enhance != 0) {
+    enhances.push_back(enhance);
+  }
+
+  u32 blade = getEquipBlade(arrange);
+  if (blade != 0) {
+    unknown043(enhances, blade, true);
+    unknown041(enhances, blade, true);
+    unknown042(enhances, blade, true);
+  }
+
+  return !enhances.empty();
 }
 
 u32 GfDataEnemy::getWeaponType(u32 arrange) {

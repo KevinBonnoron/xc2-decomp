@@ -128,6 +128,28 @@ void GfComProperty::onDamage(MsgObjectNotifyDamage &message) {
 
 void GfComProperty::procMsgObjectAlpha(fw::MessageObject *object, MsgObjectAlpha &message) { setAlpha(message.type, message.alpha); }
 
+// The game (0x710057e544, 149 instructions) checks the alpha pointer once (`cbnz x8` at 0x710057e578) and keeps x8 for the slot read (0x710057e5a0), the slot store (0x710057e5b0) and the flag of
+// the else arm (0x710057e620): one pointer taken before the type test, which only a reference to the pointee gives (each `unknown20->` has its own check and reload). The stores that follow
+// reload and check it again (0x710057e5b4, 0x710057e5e0), and the loop over the six alphas is unrolled with the first pointer. Written through `unknown20->` in every place the function has
+// 172 instructions (one check per use) and 165 with a pointer to the alphas taken before the test.
+void GfComProperty::setAlpha(u32 type, f32 alpha) {
+  if (unknown20) {
+    GfAlphaProperty &property = *unknown20;
+    if (type < OBJ_ALPHA_MAX) {
+      if (property.unknown00[type] != alpha) {
+        property.unknown00[type] = alpha;
+        unknown20->unknown1c = true;
+        unknown20->unknown18 = 1.0f;
+        for (f32 value : unknown20->unknown00) {
+          unknown20->unknown18 *= value;
+        }
+      }
+    } else if (property.unknown1c) {
+      property.unknown1c = false;
+    }
+  }
+}
+
 void GfComProperty::procMsgObjectNotifyChangeAttribute(fw::MessageObject *object, MsgObjectNotifyChangeAttribute &message) {
   GfComSound *sound = unknown08->getComponent<GfComSound>();
   if (sound != nullptr) {

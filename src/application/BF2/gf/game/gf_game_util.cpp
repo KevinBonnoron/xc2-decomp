@@ -179,6 +179,7 @@ constexpr u32 HANDLE_UNKNOWN_8 = 8;                  // Inferred role: saika han
 constexpr u32 HANDLE_UNKNOWN_10_2 = 10;              // Inferred role: append handle max; original name unknown.
 constexpr u32 DRIVER_UNKNOWN_2_2 = 2;                // Inferred role: driver accessory slot count; original name unknown.
 constexpr u32 PARTY_UNKNOWN_3_2 = 3;                 // Inferred role: party driver count; original name unknown.
+constexpr u32 SCENARIO_UNKNOWN_3048 = 3'048;         // Inferred role: scenario flag vandamme dead (as in gf_data_util.cpp; tested with `>` in addExpInn, 0x7100349dd4); original name unknown.
 
 static const u32 unknown037[NATION_UNKNOWN_8] = {3, 6, 9, 10, 14, 12, 13, 15}; // Inferred role: nation locations; original name unknown.
 
@@ -599,6 +600,145 @@ void GfGameUtil::addCoin(int coin) {
 void GfGameUtil::addEther(int ether) {
   int total = GfDataHana::getEther() + ether;
   GfDataHana::setEther(total < 0 ? 0 : (total > static_cast<int>(ETHER_UNKNOWN_999999999) ? ETHER_UNKNOWN_999999999 : total));
+}
+
+static void unknown067(u32 exp);
+
+// Inferred role: adds experience to one driver; Rex hands it on to the unused drivers; original name unknown (0x7100349f10).
+// The game inlines it into addExpInn and keeps this copy for unknown067 (mutual recursion).
+static void unknown065(u32 driver, u32 exp) {
+  if (driver == 0) {
+    return;
+  }
+
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+  int total = dataParamAcc.getExp() + exp;
+  GfDataDriver::setExp(driver, total < 0 ? 0 : total);
+  if (driver == DRIVER_UNKNOWN_1) {
+    unknown067(exp);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Levels one driver up with the battle experience (the battle part of the level up of execLevelUp, up to level 99), inlined into unknown066 (0x710034a024).
+// Written as a `{}` scope of unknown066 (same 119 instructions) 26 rows differ: the game keeps this accessor in the first frame slot (sp+40) above the one of unknown066 (sp+0). The body is
+// execLevelUp's with the battle experience as the source and the level cap 99, not a call of it: the two differ in the experience read, the stores and the loop bound.
+static void levelUpByBattleExp(u32 driver) {
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+  if (dataParamAcc.isScenarioMask()) {
+    return;
+  }
+
+  u32 oldLevel = dataParamAcc.getLevel(false);
+  u32 battleExp = dataParamAcc.getBattleExp();
+  if (oldLevel >= DRIVER_UNKNOWN_99) {
+    return;
+  }
+
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  for (u32 currentLevel = dataParamAcc.getLevel(false); currentLevel < DRIVER_UNKNOWN_99; currentLevel = dataParamAcc.getLevel(false)) {
+    if (currentLevel < bdatBattle->getGrowStart() || currentLevel >= bdatBattle->getGrowEnd() - 1) {
+      break;
+    }
+
+    u32 needExp = bdatBattle->getGrowLevelExp(currentLevel + 1);
+    if (battleExp < needExp) {
+      break;
+    }
+
+    GfDataDriver::setLevel(driver, currentLevel + 1);
+    battleExp -= needExp;
+  }
+
+  if (dataParamAcc.getLevel(false) == oldLevel) {
+    return;
+  }
+
+  GfDataDriver::setBattleExp(driver, battleExp);
+  ParamObj paramObj = {unknown020, OBJECT_TYPE_PC, driver};
+  SCOM_FIELD_VOICE::createLevelup(paramObj);
+  GF_OBJ_HANDLE *handle = GfGameParty::getHandleDriverByBdatID(driver);
+  if (handle != unknown020) {
+    SCOM_MAXIMUM_HEAL::create(handle);
+  }
+
+  GfEvent::callDriverLevel(driver, dataParamAcc.getLevel(false), oldLevel);
+  GfDataDriver::openDriverArtsForLevelup(driver);
+}
+
+// Inferred role: adds battle experience to one driver and levels it up; Rex hands the experience on to the unused drivers; original name unknown (0x710034a024).
+static void unknown066(u32 driver, u32 exp) {
+  if (driver == 0) {
+    return;
+  }
+
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+  if (dataParamAcc.isScenarioMask()) {
+    return;
+  }
+
+  int total = dataParamAcc.getBattleExp() + exp;
+  GfDataDriver::setBattleExp(driver, total < 0 ? 0 : total);
+  levelUpByBattleExp(driver);
+  if (driver == DRIVER_UNKNOWN_1) {
+    unknown067(exp);
+  }
+}
+
+// Inferred role: gives experience to the drivers 2 to 6 that are attached to the party and unused (not Vandamme); original name unknown (0x7100356b10).
+// An explicit drivers.clear() after the loop (the destructor clears) raises the inline cost of this function so far that the game's calls of FixedVector::push_back and
+// unknown065 (cost 95 and 225 against the threshold 275) are inlined into it: 112 instructions against the game's 72, and unknown065 disappears.
+static void unknown067(u32 exp) {
+  mm::mtl::FixedVector<u16, 16> drivers;
+  for (u32 driver = DRIVER_UNKNOWN_2; driver <= DRIVER_UNKNOWN_6; driver++) {
+    if (GfDataDriver::isAttachedParty(driver) && GfDataDriver::isActivateUnuse(driver) && driver != DRIVER_UNKNOWN_5) {
+      drivers.push_back(driver);
+    }
+  }
+  for (u16 driver : drivers) {
+    unknown065(driver, exp);
+  }
+}
+
+void GfGameUtil::addExpInn(u32 exp) {
+  if (exp == 0) {
+    return;
+  }
+
+  mm::mtl::FixedVector<u16, 16> drivers;
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_0, 0);
+  for (u32 driver = DRIVER_UNKNOWN_1; driver <= DRIVER_UNKNOWN_6; driver++) {
+    // The local places the zero extension of the driver id before the search (cmp w11, w24, uxth at 0x7100349d9c): 77 differing lines without it.
+    u16 id = driver;
+    if (mm::mtl::find(drivers.begin(), drivers.end(), id) == drivers.end()) {
+      if (driver == DRIVER_UNKNOWN_5 && GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_3048) {
+        continue;
+      }
+      drivers.push_back(id);
+    }
+  }
+  for (u16 driver : drivers) {
+    unknown065(driver, exp);
+  }
+}
+
+void GfGameUtil::addExpBattle(u32 driver, u32 exp) {
+  if (exp == 0) {
+    return;
+  }
+
+  if (driver != 0) {
+    unknown066(driver, exp);
+    return;
+  }
+
+  mm::mtl::FixedVector<u16, 16> drivers;
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_0, 0);
+  for (u16 member : drivers) {
+    unknown066(member, exp);
+  }
 }
 
 void GfGameUtil::execLevelUp(u32 driver, u32 level) {

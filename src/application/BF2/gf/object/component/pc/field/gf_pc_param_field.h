@@ -169,8 +169,8 @@ struct UniqueIdleParam {
 static_assert(offsetof(UniqueIdleParam, probability) == 0x04, "");
 static_assert(sizeof(UniqueIdleParam) == 0x08, "");
 
-fw::Reflection *createReflectionField();
-fw::Reflection *createReflectionFieldAI();
+fw::Reflection &createReflectionField();
+fw::Reflection &createReflectionFieldAI();
 
 } // namespace pc
 } // namespace gf

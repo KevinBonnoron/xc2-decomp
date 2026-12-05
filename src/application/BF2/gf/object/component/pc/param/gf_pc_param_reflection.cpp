@@ -10,7 +10,7 @@
 namespace gf {
 namespace pc {
 
-fw::Reflection *createReflection() {
+fw::Reflection &createReflection() {
 #line 28
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(5, nullptr);
@@ -19,7 +19,7 @@ fw::Reflection *createReflection() {
   WarpParam::createReflection(reflection, "warp", 2);
   SensorAIParam::createReflection(reflection, "sensor_ai", 3);
   SlideParam::createReflection(reflection, "slide", 4);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace pc

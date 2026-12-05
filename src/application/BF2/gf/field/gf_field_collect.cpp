@@ -63,6 +63,17 @@ void GfFieldCollect::end() {
   unknown08 = &GfFieldCollect::seqEnd;
 }
 
+void GfFieldCollect::start(GF_OBJ_HANDLE *handle) {
+  end();
+  // The game (0x71002d5e14) loads the sequence function pointer (GOT) before the store of the handle, and stores `unknown1c0` last: of the 24
+  // orders of these four stores only this one gives that schedule (the others differ in 2 to 12 rows).
+  unknown19 = false;
+  unknown08 = &GfFieldCollect::seqWaitDo;
+  m_GF_OBJ_HANDLE = handle;
+  unknown1c0 = 0.0f;
+  unknown1c4 = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 0, 4, gmk::BDAT_TYPE_UNKNOWN_8).valueF32;
+}
+
 void GfFieldCollect::createDropitemEmitter(const GfDropitemEmitter::CreateInfo &info) {
   unknown30.push_back(GfDropitemEmitter());
   unknown30.back().create(info);

@@ -3,12 +3,14 @@
 #include <math.h>
 #include <string.h>
 
+#include "bdat.h"
 #include "framework/lang_util.h"
 #include "fw/fw_bdat_manager.h"
 #include "fw/fw_debug.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_btl.h"
+#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_character_id.h"
@@ -78,6 +80,7 @@
 #include "gf/script/gf_script_manager.h"
 #include "gf/util/gf_item_util.h"
 #include "gf/util/gf_util.h"
+#include "gmk/gmk_form.h"
 #include "gmk/gmk_manager.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
@@ -2028,6 +2031,88 @@ GF_SCOM_HANDLE *SCOM_ITEM_USE::create(u32 item, u32 count) {
 #line 1751
   SCOM_ITEM_USE *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_ITEM_USE(GfReqSmallCom::get()->allocate(), item, count);
   return GfReqSmallCom::addRequest(command);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves the party to the formation of the map jump (the saved party position, the landmark, or the formation row of the map jump list). User: SCOM_CREATE_PARTY_OBJ::exec
+// (0x71005c2e88). Forms tried without it: written in the else branch of exec the stack slots of the GmkForm and its CreateInfo come above the PartyLeaderInfo (the leader at sp + 0xa0 against
+// the game's sp + 0, 241 instructions against 240): the game's slots are those of an inlined callee, which the inliner puts before the caller's own. The map jump id is read (w20,
+// 0x71005c308c) before the `>= 1` test and kept for the BDAT lookups, so the test is inside the helper (239 instructions with the test in exec, 241 inline in the else branch).
+static void applyMapjumpForm(const GfMapjumpInfo &mapjump) {
+  int id = mapjump.unknown00;
+  if (id < 1) {
+    return;
+  }
+  gmk::GmkForm form(nullptr);
+  gmk::GmkForm::CreateInfo info;
+  info.m_gmkSet = nullptr;
+  info.unknown08 = -1;
+  info.unknown0c = false;
+  u8 *bdat = GfDataBdat::getFP(BDAT_SYS_MAP_JUMP_LIST);
+  u8 *bdatEvent = GfDataBdat::getFP(BDAT_SYS_MAP_JUMP_EV_LIST);
+  if (Bdat::getIdTop(bdat) <= id && id < Bdat::getIdTop(bdat) + Bdat::getIdCount(bdat)) {
+    info.unknown0c = false;
+  } else if (Bdat::getIdTop(bdatEvent) <= id && id < Bdat::getIdTop(bdatEvent) + Bdat::getIdCount(bdatEvent)) {
+    bdat = bdatEvent;
+    info.unknown0c = true;
+  } else {
+    bdat = nullptr;
+  }
+  int gmkSet = GfFieldGimmick::getBdatIdFrom_FLD_maplist_To_RSC_GmkSetList(static_cast<u8>(Bdat::getValCheck(bdat, "MapList", id, 1)));
+  if (gmkSet > 0) {
+    info.m_gmkSet = gmk::GmkManager::get()->findGmkSet(gmkSet);
+  }
+  u16 formationId = Bdat::getValCheck(bdat, "FormationId", id, 2);
+  info.unknown08 = formationId - 1;
+  if (info.m_gmkSet != nullptr && formationId != 0) {
+    form.create(info);
+  } else if (mapjump.unknown103) {
+    form.create(GfFieldManager::getLandmarkPos(), GfFieldManager::getLandmarkRotY());
+  } else {
+    form.create(mapjump.m_partyPosInfo.unknown00[0].unknown00, mapjump.m_partyPosInfo.unknown00[0].unknown10);
+  }
+  if (form.unknown00 != 0) {
+    form.apply(4.0f);
+  }
+  form.dispose();
+}
+
+bool SCOM_CREATE_PARTY_OBJ::exec(const fw::UpdateInfo &) {
+  GfGameParty::recalcHierarchy();
+  PartyLeaderInfo leader;
+  leader.unknown04 = false;
+  leader.unknown00 = m_mapjumpInfo.unknown0c;
+  GfGameUnit::createParty(leader);
+  GfGameParty::getHandleByHierarchy(1);
+  if (m_mapjumpInfo.unknown100) {
+    for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
+      GF_OBJ_HANDLE *driver = GfGameParty::getHandleDriver(partyId);
+      if (driver != unknown020) {
+        GfObjSetupDriver *setup = GfObjUtil::getObjSetup<GfObjSetupDriver>(driver);
+        // The game calls getSavePos (0x71005c2f64) and getSaveRot (0x71005c2f74) first and loads the position after them (0x71005c2f78), interleaved with the products of the rotation: the
+        // position is a reference read after the rotation call, the rotation a local. Both measured with the same 240 instructions and another order: the direct dereference loads the
+        // position before the getSaveRot call, and two references (rotation not evaluated first) interleave the position stores differently.
+        const mm::Vec3 &position = *GfDataParty::getSavePos(partyId, true);
+        mm::Vec3 rotation = *GfDataParty::getSaveRot(partyId, true) * mm::DEG_TO_RAD;
+        setup->unknown20 = position;
+        setup->unknown30 = rotation;
+      }
+      GF_OBJ_HANDLE *blade = GfGameParty::getHandleBlade(partyId, -1);
+      if (blade != unknown020) {
+        GfObjSetupBlade *setup = GfObjUtil::getObjSetup<GfObjSetupBlade>(blade);
+        const mm::Vec3 &position = *GfDataParty::getSavePos(partyId, false);
+        mm::Vec3 rotation = *GfDataParty::getSaveRot(partyId, false) * mm::DEG_TO_RAD;
+        setup->unknown20 = position;
+        setup->unknown30 = rotation;
+      }
+    }
+  } else if (m_mapjumpInfo.m_partyPosInfo.unknown00[0].unknown14) {
+    GfGameParty::setupPartyPositionByPartyPosition(m_mapjumpInfo.m_partyPosInfo);
+  } else {
+    applyMapjumpForm(m_mapjumpInfo);
+  }
+  GfEvent::callPartyChange();
+  return true;
 }
 
 bool SCOM_DESTROY_PARTY_OBJ::exec(const fw::UpdateInfo &) {

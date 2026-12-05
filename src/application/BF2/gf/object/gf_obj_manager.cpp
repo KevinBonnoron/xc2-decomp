@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "framework/framework.h"
+#include "framework/object/updatable_object.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_multi_bind.h"
 #include "gf/data/gf_object_type.h"
@@ -16,6 +17,8 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/intrusive_list.h"
+#include "mm_mtl/rtti.h"
 
 namespace gf {
 
@@ -154,6 +157,27 @@ void GfObjManager::callGfObjListener(IGfObjListener::OBJEVT event, GF_OBJ_HANDLE
 }
 
 void GfObjManager::addApplyParam(GF_OBJ_HANDLE *handle) { addApplyParamObj(GfObjUtil::getObj(handle)); }
+
+void GfObjManager::addApplyParamObj(GfObj *obj) {
+  if (obj != nullptr) {
+    // The game loads obj->unknown100 (0x71005a9e14) before the first index of the list (0x71005a9e18) and reads it again for the push (0x71005a9eb0, after the
+    // assert calls): the local places the first load before begin(). Without it the base address of the list is formed first (144 instructions, 8 differing
+    // lines); used for the push too the load is not repeated (142 instructions).
+    GFOBJ_INFO *info = obj->unknown100;
+    if (mm::mtl::find(unknown47a300.begin(), unknown47a300.end(), info->unknown08) == unknown47a300.end()) {
+      unknown47a300.push_back(obj->unknown100->unknown08);
+      for (mm::mtl::IntrusiveList<fw::UpdatableObject>::iterator it = obj->unknownb8.begin(), last = obj->unknownb8.end(); it != last; ++it) {
+        fw::UpdatableObject *child = it->unknown18.get();
+        // The game keeps the null test of the child before the virtual getRTTI call (cbz x24, 0x71005a9fc4); dynamicCast<GfObj>(it->unknown18.get()) as the first
+        // user of the handle pointer lets SimplifyCFG drop both the handle test and the null test (142 instructions).
+        GfObj *childObj = child != nullptr ? mm::mtl::dynamicCast<GfObj>(child) : nullptr;
+        if (childObj != nullptr) {
+          addApplyParamObj(childObj);
+        }
+      }
+    }
+  }
+}
 
 bool GfObjManager::isInitialized() {
   if (s_pThis != nullptr) {

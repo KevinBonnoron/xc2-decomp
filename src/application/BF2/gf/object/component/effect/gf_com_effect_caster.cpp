@@ -19,6 +19,7 @@
 #include "gf/asset/gf_asset_def.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_resource.h"
+#include "gf/asset/gf_extend_resource.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_weapon.h"
 #include "gf/game/gf_game_manager.h"
@@ -32,10 +33,12 @@
 #include "gf/object/component/property/gf_com_property.h" // IWYU pragma: keep
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
 #include "scn/scn_obj_model_dr_sys.h"
@@ -80,9 +83,101 @@ static mm::Mat44 unknown002(const mm::Mat44 &a, const mm::Mat44 &b) {
   return result;
 }
 
+bool GfComEffectCaster::recieveMessage(fw::MessageObject *sender, fw::Message &message) {
+  bool isHandled = false;
+  switch (message.unknown00) {
+  case MSG_OBJECT_UNKNOWN_16777279:
+    procMessageAsmCallback(sender, static_cast<MsgObjectNotifyAsmCallback &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777301:
+    procMsgFxSplashdown(sender, static_cast<MsgFxSplashdown &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777288:
+    procMsgFxForceCancel(sender, static_cast<MsgFxForceCancel &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777289:
+    procMsgFxFootPrint(sender, static_cast<MsgFxFootPrint &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777290:
+    procMsgFxHit(sender, static_cast<MsgFxHit &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777291:
+    procMsgFxBuff(sender, static_cast<MsgFxBuff &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777292:
+    procMsgFxCombo(sender, static_cast<MsgFxCombo &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777293:
+    procMsgFxComboBuff(sender, static_cast<MsgFxComboBuff &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777296:
+    procMsgFxWeapon(sender, static_cast<MsgFxWeapon &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777298:
+    procMsgFxRimBloom(sender, static_cast<MsgFxRimBloom &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777299:
+    procMsgFxRimBloomEnd(sender, static_cast<MsgFxRimBloomEnd &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777300:
+    procMsgFxRimBloomTarget(sender, static_cast<MsgFxRimBloomTarget &>(message));
+    isHandled = true;
+    break;
+  case MSG_FX_UNKNOWN_16777302:
+    procMsgFxFootPrintEv(sender, static_cast<MsgFxFootPrintEv &>(message));
+    isHandled = true;
+    break;
+  case MSG_OBJECT_UNKNOWN_16777271:
+    procMsgObjectNotifyDamage(sender, static_cast<MsgObjectNotifyDamage &>(message));
+    isHandled = true;
+    break;
+  case MSG_OBJECT_UNKNOWN_16777272:
+    procMsgObjectNotifyDead(sender, static_cast<MsgObjectNotifyDead &>(message));
+    isHandled = true;
+    break;
+  }
+  return isHandled;
+}
+
+// Inferred helper: copies the name, layer and scale of an effect annotation into an EffectSetUp (procMsgFxBuff, procMsgFxWeapon); the scale is read from the caster inside the
+// helper, as an argument the load moves above the stores (3 and 6 differing lines); original name unknown.
+static void unknown007(GfComEffectCaster::EffectSetUp &setup, const fw::EffectAnnotationData *it, const GfComEffectCaster &caster) {
+  setup.unknown28 = it->unknown54.c_str();
+  setup.unknown44 = it->unknownf0.unknown18;
+  setup.unknown38 = caster.unknown114a8 * it->unknownc0.unknown04;
+  setup.unknown48 = it->unknownf0.unknown05;
+  setup.unknown49 = it->unknownf0.unknown04;
+}
+
+// Inferred helper: copies the vector and flag setup of an effect annotation into an EffectSetUp (setup, procMsgFxBuff, procMsgFxWeapon, procMessageAsmCallback);
+// original name unknown.
+static void unknown006(GfComEffectCaster::EffectSetUp &setup, const fw::EffectAnnotationData *it) {
+  setup.unknown00 = it->unknownd0;
+  setup.unknown10 = it->unknowne0;
+  setup.unknown4b = it->unknownf0.unknown09;
+  setup.unknown4c = it->unknownf0.unknown0a;
+  setup.unknown4d = it->unknownf0.unknown0a >> 8;
+  if (setup.unknown4d != 0) {
+    setup.unknown38 = it->unknownc0.unknown04;
+  }
+}
+
 // The game assigns the result of each erase back to the string: after the erase it computes the length again, stores it, compares it with 0x80 and asserts at
 // fixstr.h line 221 (0x7100503644-0x710050366c and 0x71005036d4-0x71005036fc), without a copy (clang folds the copy of a string onto itself). The loop reads the
-// annotation table again at each iteration because effectStart is a call that may change it.
+// annotation table again at each iteration because effectStart is a call that may change it. The first five stores of the setup are written out here (ruling 8): the call of
+// unknown007 gives 207 instructions as in the game, but the loop strength reduction then bases the annotation pointer on it + 196 where the game uses it + 268 (15 differing
+// lines, 17 with the store of unknown3c before the call).
 void GfComEffectCaster::procMessageAsmCallback(fw::MessageObject *object, MsgObjectNotifyAsmCallback &message) {
   const anm::AsmAnnotetion *annotation = message.unknown10;
   if (strcmp(annotation->unknown00, "weaponChange") == 0 && unknown30 != nullptr) {
@@ -110,14 +205,7 @@ void GfComEffectCaster::procMessageAsmCallback(fw::MessageObject *object, MsgObj
       setup.unknown48 = it->unknownf0.unknown05;
       setup.unknown49 = it->unknownf0.unknown04;
       setup.unknown3c = fade;
-      setup.unknown00 = it->unknownd0;
-      setup.unknown10 = it->unknowne0;
-      setup.unknown4b = it->unknownf0.unknown09;
-      setup.unknown4c = it->unknownf0.unknown0a;
-      setup.unknown4d = it->unknownf0.unknown0a >> 8;
-      if (setup.unknown4d != 0) {
-        setup.unknown38 = it->unknownc0.unknown04;
-      }
+      unknown006(setup, it);
       it->unknownf0.unknown1c = effectStart(setup, it->unknown78.c_str());
     }
   }
@@ -129,9 +217,10 @@ void GfComEffectCaster::evtAnimCallback(GfComEvtAnim *, const CallBackCache &cac
 
 // The game evaluates getComponent<GfComModel>() and constructs a GfObjAcc here without reading either
 // result (0x7100508dd8-0x7100508e04); both calls have side effects, so the statements stay (ruling 5).
-// The enter and frame cases write the setup fields out again: a shared helper gives one copy of the
-// block, 237 instructions but not a match (first difference at +0xa0), and hoisting `data` above the
-// switch gives 233; the two separately scheduled blocks at 0x7100509044 and 0x7100508f34 are the shape.
+// The enter and frame cases write the setup fields out again (ruling 8): both cases store unknown4f between the stores of unknown4d and the test
+// of unknown4d (0x7100508f34, 0x7100509044), so they cannot call unknown006 above. With the call the unit has 237 instructions as in the game, but the load of unknown4f moves
+// (8 differing lines with the store of unknown4f after the call, 9 with it after unknown49, 22 before unknown46, 39 at the start of the case); the two
+// separately scheduled blocks at 0x7100509044 and 0x7100508f34 are the shape.
 void GfComEffectCaster::callbackImpl(const CallBackCache &cache) {
   static_cast<GfObj *>(unknown08)->getComponent<GfComModel>();
   GfObjAcc acc(static_cast<GfObj *>(unknown08));
@@ -260,6 +349,25 @@ void GfComEffectCaster::procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootP
 
 void GfComEffectCaster::procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message) { GfEffectGround::emitSplashdownEffect(this, message.unknown08); }
 
+// The game constructs a GfObjAcc here without reading it (0x7100504ad4); the constructor has side effects, so the statement stays (ruling 5).
+void GfComEffectCaster::procMsgFxBuff(fw::MessageObject *object, MsgFxBuff &message) {
+  GfComAsm *comAsm = static_cast<GfObj *>(unknown08)->getComponent<GfComAsm>();
+  if (unknown30 == nullptr || comAsm == nullptr) {
+    return;
+  }
+  GfObjAcc acc(static_cast<GfObj *>(unknown08));
+  for (fw::EffectAnnotationData *it = unknown30->unknown10.begin(); it != unknown30->unknown10.end(); it++) {
+    if (it->unknownf0.unknown14 != 9 || strstr(it->unknown00.c_str(), comAsm->getStateName(ANIM_LAYER_UNKNOWN_0)) == nullptr) {
+      continue;
+    }
+    EffectSetUp setup;
+    unknown007(setup, it, *this);
+    setup.m_obj = message.unknown10;
+    unknown006(setup, it);
+    it->unknownf0.unknown1c = effectStart(setup, it->unknown78.c_str());
+  }
+}
+
 void GfComEffectCaster::procMsgFxCombo(fw::MessageObject *object, MsgFxCombo &message) {
   EffectSetUp setup;
   setup.unknown28 = message.unknown10;
@@ -279,6 +387,30 @@ void GfComEffectCaster::procMsgFxComboBuff(fw::MessageObject *object, MsgFxCombo
   effectStart(setup, nullptr);
 }
 
+void GfComEffectCaster::procMsgFxWeapon(fw::MessageObject *object, MsgFxWeapon &message) {
+  if (unknown30 == nullptr) {
+    return;
+  }
+  for (fw::EffectAnnotationData *it = unknown30->unknown10.begin(); it != unknown30->unknown10.end(); it++) {
+    if (it->unknownf0.unknown14 != 2) {
+      continue;
+    }
+    switch (message.unknown08) {
+    case 0: {
+      EffectSetUp setup;
+      unknown007(setup, it, *this);
+      setup.unknown4a = 1;
+      unknown006(setup, it);
+      it->unknownf0.unknown1c = effectStart(setup, it->unknown78.c_str());
+      break;
+    }
+    case 1:
+      effectEnd(it->unknownf0.unknown1c);
+      break;
+    }
+  }
+}
+
 void GfComEffectCaster::procMsgFxRimBloom(fw::MessageObject *object, MsgFxRimBloom &message) {
   if (unknown1c < 0.0f || message.unknown0c) {
     unknown18 = message.unknown08;
@@ -290,6 +422,118 @@ void GfComEffectCaster::procMsgFxRimBloom(fw::MessageObject *object, MsgFxRimBlo
 }
 
 void GfComEffectCaster::openDebugWindow(ml::WinProc *window) {}
+
+// The game (0x71005054e8, 91 instructions) stores the members that its init list names and the default FixStr and vector fields first, then calls the two Mat44 copies
+// (0x71005054e8+0x8c and +0xa4), then the body stores. The copies are body statements through the copy constructor: written `unknown113d0 = mm::Mat44::identity;` the unit has
+// 94 instructions (the address of the second Mat44 is hoisted over the first call into a third callee-saved register) and as init-list entries they come after the
+// default stores of unknown11478 and unknown1149c, which the game has before them. The stores of unknown10 and unknown14 sit at the end of the body, unknown10 before
+// unknown114ac: 2 to 4 lines differ in each of the other placements tried (both at the end, both before unknown114ac, after unknown114a0, unknown14 first).
+// The default stores of unknown11450 and unknown11464 are dead (assigned below).
+GfComEffectCaster::GfComEffectCaster() : unknown24(FLT_MIN), unknown28(FLT_MIN), unknown30(nullptr), unknown38(nullptr), m_effectCaster(nullptr), m_effectPoint(nullptr), unknown1149c(0) {
+  unknown113d0 = mm::Mat44(mm::Mat44::identity);
+  unknown11410 = mm::Mat44(mm::Mat44::identity);
+  unknown18 = 0;
+  unknown1c = -1.0f;
+  unknown20 = -1.0f;
+  unknown11450 = "cmn_001_020";
+  unknown11464 = "cmn_001_000";
+  unknown114a0 = 0.0f;
+  unknown114a4 = 1;
+  unknown10 = 0;
+  unknown114ac = -1;
+  unknown14 = false;
+}
+
+GfComEffectCaster::~GfComEffectCaster() {
+  unknown003 = false;
+  cleanup();
+}
+
+void GfComEffectCaster::changeLayer(u32 oldLayer, u32 newLayer) {
+  if (oldLayer != newLayer) {
+    unknown113c0 = newLayer;
+    if (m_effectCaster != nullptr) {
+      m_effectCaster->changeLayer(oldLayer, newLayer);
+    }
+  }
+}
+
+const mm::mtl::RTTI *GfComEffectCaster::getRTTI() const { return &m_rtti; }
+
+// The game (0x7100505c34, 290 instructions) reads the annotations of the extend packing again through it at each iteration (effectStart is a call that may change it) and
+// stores the null pointer of the effect pack before it builds the pack (0x7100505c64); the unused argument of getEffectPack is erased (the callee is in this unit).
+// The unknown30 store of the else arm (0x7100505dd4-0x7100505ddc) is the game's: the setup is zeroed by its constructor and the arm stores zero again. The GfObjAcc built before the loop
+// (0x7100505f14) is never read, but its constructor is a call, so the statement stays (ruling 5).
+void GfComEffectCaster::setup(const SetupInfo &info) {
+  unknown38 = nullptr;
+  unknown10 = info.unknown14;
+  unknown113c0 = info.unknown10;
+  unknown1149c = info.unknown00;
+  unknown38 = getEffectPack(info.unknown08);
+  unknown114a8 = info.unknown18;
+  u32 weaponCount = GfObjUtil::getWeaponResourceEfbNum(static_cast<GfObj *>(unknown08)->unknownf8);
+  for (u32 i = 0; i < weaponCount; i++) {
+    GfAssetResource *resource = GfObjUtil::getWeaponResourceEfb(static_cast<GfObj *>(unknown08)->unknownf8, i);
+    if (resource != nullptr) {
+      const char *separator = strchr(resource->getAssetName(), '_');
+      int type;
+      if (separator != nullptr) {
+        char number[4] = {};
+        number[0] = separator[1];
+        number[1] = separator[2];
+        number[2] = '\0';
+        type = atoi(number);
+      } else {
+        type = 0;
+      }
+      unknown001 entry;
+      entry.unknown00 = fw::EffectPack::createFromMemory(resource->getAssetData(), resource->getAssetSize(), resource->getAssetName(), false);
+      entry.unknown08 = type;
+      unknown40.push_back(entry);
+    }
+  }
+  setupEfp(info);
+  if (m_effectCaster == nullptr) {
+    setupCaster(m_effectPoint);
+  }
+  setupEfTail(1);
+  GfComAsm *comAsm = static_cast<GfObj *>(unknown08)->getComponent<GfComAsm>();
+  if (comAsm != nullptr) {
+    comAsm->unknown70[3].unknown00 = ASM_CB_NAME_EFFECT;
+    comAsm->unknown70[3].unknown08.bind(this, &GfComEffectCaster::asmCallback);
+  } else {
+    GfComEvtAnim *evtAnim = static_cast<GfObj *>(unknown08)->getComponent<GfComEvtAnim>();
+    if (evtAnim != nullptr) {
+      evtAnim->m_asm.unknown70[3].unknown00 = ASM_CB_NAME_EFFECT;
+      evtAnim->m_asm.unknown70[3].unknown08.bind(this, &GfComEffectCaster::evtAnimCallback);
+    }
+  }
+  GfExtendResource *resource = GfAssetManager::getExtentResource(GfObjUtil::getAssetHandle(static_cast<GfObj *>(unknown08)->unknownf8), 0);
+  if (resource != nullptr && resource->getRTTI()->isKindOf(&GfExtendPacking::m_rtti)) {
+    GfExtendPacking *packing = static_cast<GfExtendPacking *>(resource);
+    if (packing->unknown18 != nullptr) {
+      unknown30 = static_cast<fw::EffectResData *>(packing->unknown18);
+      GfObjAcc acc(static_cast<GfObj *>(unknown08));
+      for (fw::EffectAnnotationData *it = static_cast<fw::EffectResData *>(packing->unknown18)->unknown10.begin(); it != static_cast<fw::EffectResData *>(packing->unknown18)->unknown10.end(); it++) {
+        if (it->unknownf0.unknown14 != 0) {
+          continue;
+        }
+        EffectSetUp setup;
+        setup.unknown28 = it->unknown54.c_str();
+        if (it->unknownf0.unknown18 == 1) {
+          setup.unknown30 = m_effectCaster;
+        } else {
+          setup.unknown30 = nullptr;
+        }
+        setup.unknown38 = unknown114a8 * it->unknownc0.unknown04;
+        setup.unknown48 = it->unknownf0.unknown05;
+        setup.unknown49 = it->unknownf0.unknown04;
+        unknown006(setup, it);
+        effectStart(setup, it->unknown78.c_str());
+      }
+    }
+  }
+}
 
 void GfComEffectCaster::cleanup() {
   for (EventEfHandleTbl *tbl = unknownc3b0.begin(); tbl != unknownc3b0.end(); tbl++) {

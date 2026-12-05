@@ -102,6 +102,55 @@ void GfKizunaringBlade::releaseAchievement(u32 blade, u32 line, u32 level) {
   GfAchievStats::checkBladeActivate(achievement->m_achievQuest[level - 1].unknown16);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Resets the five quests of one achievement line. Written in the line loop of removeAchievement (0x7100363ab0, 30 instructions) the five calls are 37 instructions with 18 differing
+// lines (49 instructions with the five calls written out one by one): the by-value QuestID arguments go through the i64 coerce temporary, which lives across the iterations and carries its
+// upper half (and x21, #0xffffffff00000000; orr x0, x8, x21) where the game has a plain ldr w0. As an inlined callee the temporary gets lifetime markers and the carried half disappears.
+static void resetAchievementQuests(SDataBladeAchievement *achievement) {
+  for (u32 level = 0; level < ACHIEVEMENT_UNKNOWN_5; level++) {
+    GfQuestManager::resetQuest(achievement->m_achievQuest[level].m_questID);
+  }
+}
+
+void GfKizunaringBlade::removeAchievement(u32 blade) {
+  if (blade == 0) {
+    return;
+  }
+
+  for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {
+    SDataBladeAchievement *achievement = GfDataBlade::getAchievInfo(blade, line);
+    if (achievement->unknown00 != 0) {
+      resetAchievementQuests(achievement);
+    }
+  }
+}
+
+// Inferred role: release state of an achievement level, indexed by order (bit 0), finished (bit 1), key flag (bit 2) and empty quest (bit 3); original name unknown (rodata 0x7100f6ad34).
+static const u32 unknown001[16] = {1, 2, 3, 0, 4, 4, 4, 4, 0, 0, 0, 0, 4, 0, 0, 0};
+
+u32 GfKizunaringBlade::getReleaseAchievement(u32 blade, u32 line, u32 level) {
+  u32 release = 1;
+  if (blade != 0) {
+    SDataBladeAchievement *achievement = GfDataBlade::getAchievInfo(blade, line);
+    release = 0;
+    if (achievement->unknown00 != 0) {
+      const AchievQuest &achievQuest = achievement->m_achievQuest[level - 1];
+      u64 index = GfQuestInfo::isQuestOrder(achievQuest.m_questID);
+      index |= GfQuestInfo::isQuestFin(achievQuest.m_questID) ? 2 : 0;
+      // The local places the flag load and its mask before the empty call (0x7100363b88: ldrh, and x23, x8, #1); the flag in the index expression gives no mask (46 instructions).
+      u32 flag = (achievQuest.unknown0c & 1) != 0;
+      index |= achievQuest.m_questID.empty() ? 8 : 0;
+      index |= flag << 2;
+      release = unknown001[index];
+    }
+  }
+
+  if (level == 1 && line == ACHIEVEMENT_UNKNOWN_9) {
+    release = 5;
+  }
+  return release;
+}
+
 u32 GfKizunaringBlade::getAchievementCategory(u32 blade, u32 line, u32 level) {
   if (blade != 0) {
     u32 achievementSet = GfDataBlade::getAchievInfo(blade, line)->unknown00;

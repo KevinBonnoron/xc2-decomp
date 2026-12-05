@@ -10,13 +10,13 @@
 
 namespace gf {
 
-fw::Reflection *createCameraReflection() {
+fw::Reflection &createCameraReflection() {
 #line 25
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(2, nullptr);
   PlayerCamera::createReflection(reflection, "normal_camera", 0);
   FusionComboCamera::createReflection(reflection, "fusion_combo_camera", 1);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

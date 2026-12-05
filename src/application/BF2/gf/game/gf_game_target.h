@@ -52,7 +52,7 @@ public:
 
   GfGameTarget();
   ~GfGameTarget();
-  static fw::Reflection *createReflection();
+  static fw::Reflection &createReflection();
   static void build(const GfSetupParam &param);
   void setup(const GfSetupParam &param);
   static void destroy();

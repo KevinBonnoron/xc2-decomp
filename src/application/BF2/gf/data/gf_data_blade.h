@@ -314,6 +314,15 @@ static_assert(offsetof(SDataBlade, unknown8a0) == 0x8a0, "");
 static_assert(offsetof(SDataBlade, m_kizunaringComplete) == 0x8a1, "");
 static_assert(sizeof(SDataBlade) == 0x8a4, "");
 
+// Inferred role: achievement stats entry of a blade; the name is the game's (gf::StatsInfo in the symbol of GfDataBlade::getListStats), the members are original-name-unknown.
+// Evidence: getListStats (0x710029ecd8) pushes it as one 64-bit store of four halfwords: the stats id (+0), the blade (+2), the achievement line (+4) and the level (+6).
+struct StatsInfo {
+  u16 unknown00;
+  u16 unknown02;
+  u16 unknown04;
+  u16 unknown06;
+};
+
 class GfDataBlade {
 public:
   static void setCreator(u32 blade, u32 creator);
@@ -367,6 +376,8 @@ public:
   static void setupAchievQuest(AchievQuest &achievQuest);
   static u32 getKizunaringCompleteNum(u32 blade);
   static SDataBladeAchievement *getAchievInfo(u32 blade, u32 line);
+  static u32 getKizunaringCompleteNumWithoutKey(u32 blade);
+  static u32 getKizunaringMaxWithoutKey(u32 blade);
   static bool isValid(u32 blade);
   static bool isActivateDriver(u32 blade);
   static u32 getSetDriver(u32 blade);
@@ -395,6 +406,7 @@ public:
   static u32 getStartRareBlade();
   static u32 getStartCommonBlade();
   static u32 getEndCommonBlade();
+  static bool getListStats(mm::mtl::FixedVector<StatsInfo, 422> &stats, u32 stat);
   static ActivateType getBladeActivateType(u32 blade);
   static ActivateType getBladeActivateType(const SDataBlade &dataBlade);
   static bool isBattleMember(u32 blade);
@@ -458,6 +470,7 @@ public:
   static const char *getBaseEfbAttributeName(u32 blade, u32 attribute);
   static u8 getAttribute(u32 blade);
   static bool isMatchIdeaAttribute(u32 blade, u32 idea);
+  static u32 getIdeaTypeByAttribute(u32 blade);
   static const char *getDeathBlowWeaponName(u32 blade);
   static u32 getRealBladeId(u32 blade);
   static u32 getBladePower(SDataBlade &dataBlade);
@@ -493,6 +506,7 @@ public:
   static u32 getBladeByWeaponType(u32 weaponType, u32 driver, bool flag);
   static u32 getActBlade2CommonBlade(u32 blade);
   static bool isNeedAttributeResource(u32 blade);
+  static bool isNeedAttributeResourceDeathBlow(u32 blade, u32 driver);
   static u32 getTrustPoint(u32 blade);
   static GfIdea getTrustRank(u32 blade);
   static void setTrustPoint(u32 blade, u32 trustPoint);
@@ -505,7 +519,7 @@ public:
   static u32 getDexRev(u32 blade);
   static u32 getAgilityRev(u32 blade);
   static u32 getLuckRev(u32 blade);
-  static void getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, SDataBlade &dataBlade, bool isVirtual);
+  static bool getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, SDataBlade &dataBlade, bool isVirtual);
   static u32 getBookedItemInfo(u32 blade);
   static bool isUsedFavorite(u32 blade, FAVORITE favorite);
   static u32 getFootStep(u32 blade);

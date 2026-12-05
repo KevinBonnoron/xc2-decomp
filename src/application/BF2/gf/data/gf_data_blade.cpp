@@ -97,6 +97,11 @@ template <typename Condition> bool unknown001(mm::mtl::FixedVector<u16, BLADE_UN
 // Defined in gf_data_driver.cpp.
 void unknown006(u32 driver, u32 blade, bool isNew);
 
+// Defined in gf_data_enemy.cpp.
+void unknown040(mm::mtl::FixedVector<u16, 64> &enhances, bool isCurrent);
+void unknown042(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
+void unknown045(mm::mtl::FixedVector<u16, 64> &enhances, const mm::mtl::FixedVector<u16, 64> &list);
+
 // Inferred role: activates the weapon type of a blade for a driver and releases its driver arts; original name unknown.
 void unknown005(u32 driver, u32 blade) {
   DataParamAcc acc(OBJECT_TYPE_BLADE, blade, GIMMICK_TYPE_UNKNOWN_0);
@@ -547,6 +552,70 @@ int GfDataBlade::getDriverSetID(u32 blade) {
   return -1;
 }
 
+// The two names of a blade (0x710029b9a4: 58 instructions, 0x710029bb10: 36) are the body of getNameWithMsgID plus the message text, written out (ruling 8): the call form
+// `getNameWithMsgID(bdat, textId, dataBlade) ? Bdat::getMSText(bdat, textId) : nullptr` gives 39 instructions for the second one (same code, but the game shares the getFP(360) call
+// of the 832 arm with the end test, which the out-of-line body does not), calling the second from the first stays a call (29 instructions against 58) and a file-local helper is
+// not inlined (35 and 14). The game's end test is `unknown06 >= getChrBlEnd() ? BDAT_BLD_BLADENAME : BDAT_CHR_BL_MS`, which puts the shared getFP(360) block behind the
+// 832 arm; the written order of the other arm (`< end` first) gives 38 instructions.
+const char *GfDataBlade::getName(u32 blade, u32 textId) {
+  const char *name = nullptr;
+  if (blade != 0) {
+    const SDataBlade &dataBlade = getSDataBlade(blade);
+    if (dataBlade.unknown06 != 0) {
+      u8 *bdat;
+      if (textId == 0) {
+        textId = dataBlade.unknown832;
+        if (textId != 0) {
+          bdat = GfDataBdat::getFP(BDAT_CHR_BL_MS);
+          name = Bdat::getMSText(bdat, textId);
+        } else {
+          textId = dataBlade.unknown834;
+          bdat = GfDataBdat::getFP(BDAT_BLD_BLADENAME);
+          if (textId != 0) {
+            name = Bdat::getMSText(bdat, textId);
+          }
+        }
+      } else {
+        if (dataBlade.unknown06 >= GfBdatChrBl::get()->getChrBlEnd()) {
+          bdat = GfDataBdat::getFP(BDAT_BLD_BLADENAME);
+        } else {
+          bdat = GfDataBdat::getFP(BDAT_CHR_BL_MS);
+        }
+        name = Bdat::getMSText(bdat, textId);
+      }
+    }
+  }
+  return name == nullptr ? "" : name;
+}
+
+const char *GfDataBlade::getName(const SDataBlade &dataBlade, u32 textId) {
+  const char *name = nullptr;
+  if (dataBlade.unknown06 != 0) {
+    u8 *bdat;
+    if (textId == 0) {
+      textId = dataBlade.unknown832;
+      if (textId != 0) {
+        bdat = GfDataBdat::getFP(BDAT_CHR_BL_MS);
+        name = Bdat::getMSText(bdat, textId);
+      } else {
+        textId = dataBlade.unknown834;
+        bdat = GfDataBdat::getFP(BDAT_BLD_BLADENAME);
+        if (textId != 0) {
+          name = Bdat::getMSText(bdat, textId);
+        }
+      }
+    } else {
+      if (dataBlade.unknown06 >= GfBdatChrBl::get()->getChrBlEnd()) {
+        bdat = GfDataBdat::getFP(BDAT_BLD_BLADENAME);
+      } else {
+        bdat = GfDataBdat::getFP(BDAT_CHR_BL_MS);
+      }
+      name = Bdat::getMSText(bdat, textId);
+    }
+  }
+  return name == nullptr ? "" : name;
+}
+
 bool GfDataBlade::getName(u8 *&bdat, u32 &textId, u32 blade) {
   textId = 0;
   return getNameWithMsgID(bdat, textId, blade);
@@ -734,6 +803,45 @@ u32 GfDataBlade::getKizunaringCompleteNum(u32 blade) {
         AchievQuest &achievQuest = achievInfo->m_achievQuest[level];
         if (achievQuest.unknown18 != 0) {
           count += achievQuest.unknown0c & 1;
+        }
+      }
+    }
+  }
+  return count;
+}
+
+// 0x710029c8b8 (220 instructions) and getKizunaringMaxWithoutKey below (0x710029cc28, 205): the line loop runs to ten and skips the key line (9) with `continue`; the game's top test
+// `cmp x21, #9` and bottom test `cmp x21, #10` come from that form (`line < ACHIEVEMENT_UNKNOWN_9` as the loop bound gives 214 and 199 instructions).
+u32 GfDataBlade::getKizunaringCompleteNumWithoutKey(u32 blade) {
+  u32 count = 0;
+  for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {
+    if (line == ACHIEVEMENT_UNKNOWN_9) {
+      continue;
+    }
+    SDataBladeAchievement *achievInfo = getAchievInfo(blade, line);
+    if (achievInfo->unknown00 != 0) {
+      for (u32 level = 0; level < ACHIEVEMENT_UNKNOWN_5; level++) {
+        AchievQuest &achievQuest = achievInfo->m_achievQuest[level];
+        if (!achievQuest.m_questID.empty()) {
+          count += achievQuest.unknown0c & 1;
+        }
+      }
+    }
+  }
+  return count;
+}
+
+u32 GfDataBlade::getKizunaringMaxWithoutKey(u32 blade) {
+  u32 count = 0;
+  for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {
+    if (line == ACHIEVEMENT_UNKNOWN_9) {
+      continue;
+    }
+    SDataBladeAchievement *achievInfo = getAchievInfo(blade, line);
+    if (achievInfo->unknown00 != 0) {
+      for (u32 level = 0; level < ACHIEVEMENT_UNKNOWN_5; level++) {
+        if (!achievInfo->m_achievQuest[level].m_questID.empty()) {
+          count++;
         }
       }
     }
@@ -1174,6 +1282,40 @@ u32 GfDataBlade::getStartCommonBlade() { return BLADE_UNKNOWN_1197; }
 
 u32 GfDataBlade::getEndCommonBlade() { return BLADE_UNKNOWN_1397; }
 
+// 0x710029ecd8 (155 instructions). The level runs from 1 to 5 and indexes the entries with `level - 1` (getTaskTitleMessage does the same): the loop counter is then stored as the level
+// of the StatsInfo, which gives the game's two induction variables (the entry offset and the shifted level) in the order of its latch adds. A 0-based `level` stored as `level + 1`
+// gives 150 instructions (`u32`) or the two latch adds swapped (`u16`, `u64`). The first quest of the achievement is the parent quest plus one (the same form as
+// GfQuestUtil::getMsgQuestTaskLog).
+bool GfDataBlade::getListStats(mm::mtl::FixedVector<StatsInfo, BLADE_UNKNOWN_422> &stats, u32 stat) {
+  mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> blades;
+  getListParty(blades);
+  getListReserver(blades);
+  getListUnuse(blades);
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  for (u16 *it = blades.begin(); it != blades.end(); it++) {
+    for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {
+      SDataBladeAchievement *achievInfo = getAchievInfo(*it, line);
+      if (achievInfo->unknown00 != 0) {
+        for (u32 level = 1; level <= ACHIEVEMENT_UNKNOWN_5; level++) {
+          AchievQuest &achievQuest = achievInfo->m_achievQuest[level - 1];
+          u32 first = achievQuest.m_questID.unknown00 + 1;
+          QuestID quest(first, achievQuest.m_questID.unknown02 == 0 ? first >> 16 : achievQuest.m_questID.unknown02);
+          QuestTaskParam param(quest, 0, TASK_STATE_UNKNOWN_0);
+          if (param.unknown10 == TASK_TYPE_UNKNOWN_12 && param.unknown14 == stat) {
+            StatsInfo info;
+            info.unknown00 = questListAcc->getAchievementStatsID(stat);
+            info.unknown02 = *it;
+            info.unknown04 = line;
+            info.unknown06 = level;
+            stats.push_back(info);
+          }
+        }
+      }
+    }
+  }
+  return !stats.empty();
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Its user unknown007 (0x710029f01c, 88 instructions) matches only with the search loop and the erase in a helper that returns after the erase. Written inline in
 // unknown007 the loop gives 94 instructions with break (it hoists the line constant 345 where the game hoists the file string), the search followed by a plain
@@ -1478,6 +1620,24 @@ const char *GfDataBlade::getBaseEfbWeaponName(u32 blade) {
   return "";
 }
 
+// 0x71002a3794 (64 instructions). The game keeps one pointer into the name table for all paths (a single `ldr` at the end): `const char *const *name` advanced by `index` gives 64, the plain
+// `index` variable and `return names[index]` 58 instructions. `index` reads the attribute before the hana or common blade test, as the game does (read after the test the loads move into the
+// arms: 54 instructions against 64).
+const char *GfDataBlade::getBaseEfbAttributeName(u32 blade, u32 attribute) {
+  static const char *const unknown024[] = {
+      "", "_fire", "_water", "_wind", "_earth", "_volt", "_ice", "_light", "_dark"}; // Inferred role: attribute suffixes of the effect names; original name unknown.
+  const char *const *name = unknown024;
+  if (attribute != 0) {
+    name += attribute;
+  } else if (blade != 0) {
+    u8 index = getAttribute(blade);
+    if (GfDataHana::isValid(blade) || isCommonBlade(blade)) {
+      name += index;
+    }
+  }
+  return *name;
+}
+
 u8 GfDataBlade::getAttribute(u32 blade) {
   if (blade == 0) {
     return 0;
@@ -1506,6 +1666,27 @@ bool GfDataBlade::isMatchIdeaAttribute(u32 blade, u32 idea) {
     return idea == 3;
   default:
     return false;
+  }
+}
+
+// 0x71002a63b0 (55 instructions): the switch becomes the game's lookup table {0, 0, 1, 2, 2, 1, 3, 3} (attribute - 1); getAttribute is inlined with the hana functions of gf_data_hana.cpp, which a
+// unit without that file does not do (the same body then keeps two calls: 39 instructions against 55).
+u32 GfDataBlade::getIdeaTypeByAttribute(u32 blade) {
+  switch (getAttribute(blade)) {
+  case 1:
+  case 2:
+    return 0;
+  case 3:
+  case 6:
+    return 1;
+  case 4:
+  case 5:
+    return 2;
+  case 7:
+  case 8:
+    return 3;
+  default:
+    return 0;
   }
 }
 
@@ -2026,6 +2207,25 @@ u32 GfDataBlade::getActBlade2CommonBlade(u32 blade) { return blade - BLADE_UNKNO
 
 bool GfDataBlade::isNeedAttributeResource(u32 blade) { return isCommonBlade(blade) || blade - BLADE_UNKNOWN_1051 < BLADE_ACT_UNKNOWN_22 || blade - BLADE_UNKNOWN_1005 < BLADE_HANA_UNKNOWN_3; }
 
+// 0x71002a50dc (59 instructions; GfDataDriver::isNeedAttributeResourceDeathBlow at 0x71002ab52c is the same code with the arguments swapped). The game's tail is a select chain over
+// `and (driver != 0), (blade - 1043 < 7)`: both `driver != 0 && range` and `range && driver != 0` reach the same IR, `select(driver == 0, false, range)` that InstCombine turns into `and range, ne`
+// (the `not` of the compare sorts last), so the compares are swapped (7 rows); `(driver != 0) & range` and `isDriverWeapon &= range` give an i32 `and` with `cmp w8, #0` for the select instead of the
+// game's `tst w8, #1` (1 row). Initialising the flag from `driver != 0` and refining it under the same test gives the game's `and` with the compare of the driver first (measured, 59 = 59).
+bool GfDataBlade::isNeedAttributeResourceDeathBlow(u32 blade, u32 driver) {
+  u32 weaponType = getBladeWpnType(blade);
+  if (weaponType == 7) {
+    return false;
+  }
+  if (weaponType - 10 < 7 || ((driver == 3 || driver == 6) && weaponType == 3)) {
+    return true;
+  }
+  bool isDriverWeapon = driver != 0;
+  if (isDriverWeapon) {
+    isDriverWeapon = blade - BLADE_UNKNOWN_1043 < 7;
+  }
+  return blade > unknown990 || blade - BLADE_UNKNOWN_1051 < BLADE_ACT_UNKNOWN_22 || isDriverWeapon || blade - BLADE_UNKNOWN_1005 < BLADE_HANA_UNKNOWN_3;
+}
+
 u32 GfDataBlade::getTrustPoint(u32 blade) { return getSDataBlade(blade).m_trustPoint; }
 
 GfIdea GfDataBlade::getTrustRank(u32 blade) { return getSDataBlade(blade).m_trustRank; }
@@ -2102,6 +2302,23 @@ u32 GfDataBlade::getLuckRev(u32 blade) {
   }
 
   return getSDataBlade(blade).unknown845;
+}
+
+// 0x71002a6c28 (101 instructions). The helpers unknown040 and unknown042 (0x71002a6dbc, 0x710029a730) are defined in gf_data_enemy.cpp, in front of GfDataEnemy::getValidEnhance, which is their
+// first user in the game; the weapon enhance is pushed here without the helper that GfDataDriver::getValidEnhance uses (the game has it written out: an `u32` local, `u16` gives an extra `and`).
+bool GfDataBlade::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, SDataBlade &dataBlade, bool isVirtual) {
+  mm::mtl::FixedVector<u16, 64> list;
+  getEquipOrbEnance(list, dataBlade);
+  unknown042(enhances, dataBlade.unknown06, true);
+  if (dataBlade.m_equipWeapon != 0) {
+    u32 enhance = GfBdatItem::get()->getPcWpnEnhance1(dataBlade.m_equipWeapon);
+    if (enhance != 0) {
+      enhances.push_back(enhance);
+    }
+  }
+  unknown040(list, GfDataDriver::getBlade(dataBlade.m_driverBySetBlade, -1) == dataBlade.unknown06 || isVirtual);
+  unknown045(enhances, list);
+  return !enhances.empty();
 }
 
 u32 GfDataBlade::getBookedItemInfo(u32 blade) {

@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionUniqueMotion();
+fw::Reflection &createReflectionUniqueMotion();
 
 } // namespace gf

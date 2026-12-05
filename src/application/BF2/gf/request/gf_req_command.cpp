@@ -9,6 +9,7 @@
 #include "gf/event/gf_event.h"
 #include "gf/field/gf_fobj_manager.h"
 #include "gf/game/gf_game_load.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_party.h"
@@ -39,6 +40,7 @@
 namespace gf {
 struct SDataOption;
 struct SDataSave;
+struct GF_SCOM_HANDLE;
 
 // Inferred role: parameter of the save requests; original type name unknown.
 struct unknown001 : GfReqParam {
@@ -110,6 +112,11 @@ struct unknown011 : GfReqParam {
 struct unknown012 : GfReqParam {
   u32 unknown00; // Inferred role: party; original member name unknown.
   u32 unknown04; // Inferred role: blade; original member name unknown.
+};
+
+// Inferred role: parameter of the change party request; original type name unknown.
+struct unknown015 : GfReqParam {
+  RQ_SETUP_PARTY m_RQ_SETUP_PARTY; // Inferred role: party; original member name unknown.
 };
 
 void GfMapjumpInfo::setupForSaveData(u32 mapjumpId, const mm::Vec3 &position, const mm::Vec3 &rotation, bool isStartChapterSave) {
@@ -504,6 +511,39 @@ u32 GfReqCommand::reqChangeParty(const RQ_SETUP_PARTY_DRIVER &info) {
   party.unknowncc = info.unknown14;
   party.unknownc8 = OBJECT_TYPE_PC;
   return reqChangeParty(party);
+}
+
+void GfReqCommand::execChangeParty(const GfReqParam *param) {
+  const unknown015 *request = static_cast<const unknown015 *>(param);
+  GfPartyPosInfo current;
+  f32 rate;
+  {
+    DataParamAcc acc(GfGameManager::getPartyLeaderDriver());
+    rate = 1.0f;
+    if (acc.isValid() && acc.getHpMax(false) != 0) {
+      rate = static_cast<f32>(acc.getHp()) / static_cast<f32>(acc.getHpMax(false));
+    }
+  }
+  GfGameParty::getPartyPosition(current);
+  RQ_SETUP_PARTY destroy;
+  GF_SCOM_HANDLE *handle = SCOM_DESTROY_PARTY_OBJ::create(destroy);
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
+  GfGameParty::setupRequestData(request->m_RQ_SETUP_PARTY);
+  if (request->m_RQ_SETUP_PARTY.unknownd8) {
+    handle = SCOM_CREATE_PARTY_OBJ::createSavePos(rate);
+  } else if (request->m_RQ_SETUP_PARTY.m_partyPosInfo.unknown00[0].unknown14) {
+    handle = SCOM_CREATE_PARTY_OBJ::createPos(request->m_RQ_SETUP_PARTY.m_partyPosInfo, rate);
+  } else if (current.unknown00[0].unknown14) {
+    handle = SCOM_CREATE_PARTY_OBJ::createPos(current, rate);
+  } else {
+    handle = SCOM_CREATE_PARTY_OBJ::create(rate);
+  }
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
+  GfEvent::callPartyChange();
 }
 
 u32 GfReqCommand::reqDestroyGf() {
