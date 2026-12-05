@@ -6,7 +6,6 @@
 #include "mm_mtl/singleton.h"
 #include "types.h"
 #include "ui/ctrl/ui_ctrl.h"
-#include "ui/ctrl/ui_ctrl_object.h"  // for UICtrlObject
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_method.h"
 #include "ui/ui_displayinfo.h"
@@ -22,6 +21,7 @@ struct Col3;
 
 namespace ui {
 
+class UICtrlObject;
 class UIObject;
 
 class IUICtrlUpdater : public mm::mtl::IntrusiveListNodeBase {
