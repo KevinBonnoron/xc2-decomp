@@ -74,11 +74,17 @@ public:
   void calcNoise(EmitterObj *emitter, mm::Vec3 &result);
   void calcNewton(EmitterObj *emitter, mm::Vec3 &result);
   void calcParRot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter, bool isCreate, f32 speed);
+  void calcSpeedKeyframe(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame);
+  void calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame, bool isCreate);
   void calcParPivot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter);
   void calcSpeed(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame);
   void calcTurb(mm::Vec3 &result, f32 frequency, f32 amplitude, int octaves);
   void calcExternalColor(mm::Vec3 &color, EmitterObj *emitter, f32 &alpha, int isFirst, int isSecond);
+  void move01_common_keyframe(EmitterObj *emitter, f32 speed, int isMove);
   void move_common_keyframe_uv23(vec2f *uv0, vec2f *uv1, f32 *rotation, EmitterObj *emitter, int index, f32 frame);
+  void move_common_keyframe_uv1_full(EmitterObj *emitter, f32 frame, f32 speed);
+  void calcMatColor(f32 frame, math::KeyFrameIP &keyFrame, EmitterObj *emitter, f32 emitterFrame, bool isCreate);
+  void emitter_create_local_common_grav_wind(EmitterObj *emitter);
   bool move_common_check_begin_end(EmitterObj *emitter, u16 begin, u16 end, int mode) {
     f32 frame;
     if (static_cast<u32>(mode) < 2) {
@@ -99,6 +105,7 @@ public:
   void calc_fit(f32 &pitch, f32 &yaw, const mm::Vec3 *direction);
   void calcIsFit(int isFit, EmitterObj *emitter, mm::Vec3 &direction);
   void move_type1_fit(int index, ParticleObj *particle, ParticleObj **table, EmitterObj *emitter);
+  void move_type1_fit(ParticleObj *first, ParticleObj *particle, EmitterObj *emitter, mm::Vec3NA *result);
   bool move_common_wait(int isMove, f32 speed);
   bool move_common_life(int isMove, f32 speed);
   void move_common_check_begin_end_sub(EmitterObj *emitter, int mode, u16 &begin, u16 &end);

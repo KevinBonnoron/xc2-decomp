@@ -335,7 +335,9 @@ public:
   u32 unknown264;       // Inferred role: handle; original member name unknown.
   u32 unknown268;       // Inferred role: random seed; original member name unknown.
   u16 unknown26c_0 : 1; // Inferred role: updated even when its speed is zero; original member name unknown.
-  u16 _26c_1 : 3;
+  u16 _26c_1 : 1;
+  u16 unknown26c_2 : 1; // Inferred role: passed as the option of a child emitter; original member name unknown.
+  u16 _26c_3 : 1;
   u16 unknown26c_4 : 1; // Inferred role: dead; original member name unknown.
   u16 _26c_5 : 11;
   u8 _26e[0x274 - 0x26e];
