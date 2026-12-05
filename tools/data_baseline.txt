@@ -24,6 +24,5 @@ DATA _ZTVN4navi14NvmshAcObjBaseE size  # known when the baseline was added, in a
 DATA _ZTVN4navi17NvmshAcObjBaseDefE size  # known when the baseline was added, in an area of an outside contributor: the vtable has 16 bytes (two slots) less than the game's
 DATA _ZTVN4navi17NvmshAcObjBaseGblE size  # known when the baseline was added, in an area of an outside contributor: the vtable has 16 bytes (two slots) less than the game's
 DATA _ZTVN5layer12LayerFontTagE +0x40  # known when the baseline was added, in an area of an outside contributor: slot at +0x40 points to LayerTag::callTagStart, the game's LayerFontTag::callTagStart
-DATA _ZTVN5layer15LayerFontResObjE size  # known when the baseline was added, in an area of an outside contributor: the vtable has 8 bytes (one slot) less than the game's
 DATA _ZTVN5layer17LayerObjTopLayoutE +0x60  # known when the baseline was added, in an area of an outside contributor: slot at +0x60 points to LayerActBase::updatePartsAction, the game's LayerActLayout::updatePartsAction
 DATA _ZTVN5layer18LayerObjTopMaskObjE +0x58  # known when the baseline was added, in an area of an outside contributor: slot at +0x58 points to LayerObj::applyParams, the game's LayerObjTopMaskObj::applyParams
