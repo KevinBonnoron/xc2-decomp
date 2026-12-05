@@ -1,5 +1,6 @@
 #include "ui/object/ui_layout_object.h"
 
+#include "framework/memory/framework_memory.h"
 #include "layer/layer_acc_layout_obj.h"
 #include "layer/layer_acc_manager.h"
 #include "mm_math/mm_rect.h"
@@ -13,8 +14,24 @@
 #include "ui/ui_object_base.h"
 #include "ui/ui_object_list.h"
 #include "ui/ui_transform.h"
+#include "ui/ui_util.h"
+
+namespace layer {
+class LayerBase;
+} // namespace layer
 
 namespace ui {
+
+UILayoutObject::UILayoutObject(layer::LayerBase *layer, const mm::mtl::FixStr<32> &name) : UIObject(layer, name, UI_OBJECT_TYPE_LAYOUT) {
+  unknown118.x = 0;
+  unknown118.y = 0;
+  // The null store to unknown108 is what fuses with unknown110 into the game's single stp at 0x108.
+  unknown108 = nullptr;
+  unknown110 = nullptr;
+  // __LINE__ must be 41 as in the original file: the game passes 0x29 to operator new.
+#line 41
+  unknown108 = new (UIUtil::getProgAllocator(), 16, __FILE__, __LINE__) UIObjectList();
+}
 
 UILayoutObject::~UILayoutObject() {
   if (unknown110 != nullptr) {
