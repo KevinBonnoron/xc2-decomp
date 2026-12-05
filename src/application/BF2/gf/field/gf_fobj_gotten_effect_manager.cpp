@@ -54,6 +54,7 @@ void GfFobjGottenEffectManager::createEffect(const CreateEffectInfo &info) {
     direction.unknown001();
   }
   EffectInfo effectInfo;
+  effectInfo.unknown50 = 0.0f;
   mm::Vec3 firstControl = (mm::Vec3::unitY - direction) * 3.0f + info.unknown00;
   mm::Vec3 secondControl = target + (direction + mm::Vec3::unitY) * 3.0f;
   effectInfo.unknown00 = info.unknown00;
