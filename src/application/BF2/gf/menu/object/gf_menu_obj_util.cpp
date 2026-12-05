@@ -1806,6 +1806,31 @@ void GfMenuObjUtil::convViewSpace(mm::Vec3 &viewPos, const mm::Vec3 &position) {
   viewPos = result;
 }
 
+void GfMenuObjUtil::placeObjectH(ui::UISelectObjList *list, const mm::Pnt<s16> &pos, u32 interval) {
+  int count = list->getSize();
+  int first = -(count / 2);
+  u32 x = static_cast<u16>(pos.x);
+  s16 y = pos.y;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < count; i++) {
+    ui::UIObjectAcc acc(list->getContents(i));
+    acc.setPosCenter(mm::Pnt<s16>(x + half + (i + first) * interval, y));
+  }
+}
+
+void GfMenuObjUtil::placeObjectH(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
+  mm::mtl::FixStr<32> name;
+  u32 mid = count / 2;
+  u32 x = static_cast<u16>(pos.x);
+  s16 y = pos.y;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < static_cast<int>(count); i++) {
+    name.format(format, i + 1);
+    ui::UIObjectAcc acc(handle, name.c_str());
+    acc.setPosCenter(mm::Pnt<s16>(x + half + (i - mid) * interval, y));
+  }
+}
+
 void GfMenuObjUtil::placeObjectHLeft(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
   mm::mtl::FixStr<32> name;
   u32 x = static_cast<u16>(pos.x);
@@ -1833,6 +1858,31 @@ void GfMenuObjUtil::placeObjectHRatio(u32 handle, u32 target, f32 ratio, s16 mar
     pos.x = rect.x + targetRect.width / 2 + static_cast<int>((rect.width - targetRect.width) * ratio);
   }
   targetAcc.setPosCenter(pos);
+}
+
+void GfMenuObjUtil::placeObjectV(ui::UISelectObjList *list, const mm::Pnt<s16> &pos, u32 interval) {
+  int count = list->getSize();
+  u32 y = static_cast<u16>(pos.y);
+  s16 x = pos.x;
+  int first = -(count / 2);
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < count; i++) {
+    ui::UIObjectAcc acc(list->getContents(i));
+    acc.setPosCenter(mm::Pnt<s16>(x, y + half + (i + first) * interval));
+  }
+}
+
+void GfMenuObjUtil::placeObjectV(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
+  mm::mtl::FixStr<32> name;
+  u32 y = static_cast<u16>(pos.y);
+  s16 x = pos.x;
+  u32 mid = count / 2;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < static_cast<int>(count); i++) {
+    name.format(format, i + 1);
+    ui::UIObjectAcc acc(handle, name.c_str());
+    acc.setPosCenter(mm::Pnt<s16>(x, y + half + (i - mid) * interval));
+  }
 }
 
 QuestID GfMenuObjUtil::getCurrentQuest(u32 type) {

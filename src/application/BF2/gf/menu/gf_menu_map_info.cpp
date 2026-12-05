@@ -153,8 +153,8 @@ void GfMenuMapInfo::postUpdate(const fw::UpdateInfo &) {
     GfGmkLocatorAtlas::CreateInfo createInfo;
     createInfo.unknown00 = info->unknown7c;
     createInfo.unknown04 = info->unknown38[best].unknown14;
-    createInfo.unknown10 = bounds.min;
-    createInfo.unknown20 = bounds.max;
+    createInfo.unknown10.min = bounds.min;
+    createInfo.unknown10.max = bounds.max;
     GfFieldGimmick::get()->m_gmkLocatorAtlas.create(createInfo);
   }
   int current = info->unknown64;

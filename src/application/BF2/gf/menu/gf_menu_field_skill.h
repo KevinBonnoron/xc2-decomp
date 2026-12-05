@@ -118,6 +118,13 @@ public:
     bool unknown18; // Inferred role: info opened; original member name unknown.
   };
 
+  // Name from the game symbol of GfGameUtil::findBladeSkillList (FixedVector<gf::GfMenuFieldSkill::BladeSkillInfo, 30>&).
+  struct BladeSkillInfo {
+    u32 unknown00; // Inferred role: data object id; original member name unknown.
+    u16 unknown04; // Inferred role: field skill id; original member name unknown.
+    u8 unknown06;  // Inferred role: skill level; original member name unknown.
+  };
+
   // Name from the game symbol gf::GfMenuFieldSkill::StartParam::operator=.
   struct StartParam {
     // Inferred role: element of unknown120; original type name unknown.
@@ -126,17 +133,10 @@ public:
       u16 unknown02; // Role and original member name unknown.
     };
 
-    // Inferred role: element of unknown08; original type name unknown.
-    struct unknown002 {
-      u32 unknown00; // Inferred role: data object id; original member name unknown.
-      u16 unknown04; // Inferred role: field skill id; original member name unknown.
-      u8 unknown06;  // Inferred role: skill level; original member name unknown.
-    };
-
-    int unknown00;                                  // Role and original member name unknown.
-    mm::mtl::FixedVector<unknown002, 30> unknown08; // Role and original member name unknown.
-    u8 *unknown100;                                 // Role and original member name unknown; handed to OpenResultParam::unknown08 as a pointer by StateDispResult::onEnter (0x71003baf54).
-    u32 unknown108;                                 // Role and original member name unknown.
+    int unknown00;                                      // Role and original member name unknown.
+    mm::mtl::FixedVector<BladeSkillInfo, 30> unknown08; // Role and original member name unknown.
+    u8 *unknown100;                                     // Role and original member name unknown; handed to OpenResultParam::unknown08 as a pointer by StateDispResult::onEnter (0x71003baf54).
+    u32 unknown108;                                     // Role and original member name unknown.
     u8 _10c[0x110 - 0x10c];
     u64 unknown110;                                 // Role and original member name unknown.
     u32 unknown118;                                 // Role and original member name unknown.
@@ -181,9 +181,9 @@ static_assert(offsetof(GfMenuFieldSkill, unknown210) == 0x210, "");
 static_assert(offsetof(GfMenuFieldSkill, unknown214) == 0x214, "");
 static_assert(offsetof(GfMenuFieldSkill, unknown218) == 0x218, "");
 static_assert(offsetof(GfMenuFieldSkill::StartParam, unknown08) == 0x08, "");
-static_assert(offsetof(GfMenuFieldSkill::StartParam::unknown002, unknown04) == 0x04, "");
-static_assert(offsetof(GfMenuFieldSkill::StartParam::unknown002, unknown06) == 0x06, "");
-static_assert(sizeof(GfMenuFieldSkill::StartParam::unknown002) == 0x08, "");
+static_assert(offsetof(GfMenuFieldSkill::BladeSkillInfo, unknown04) == 0x04, "");
+static_assert(offsetof(GfMenuFieldSkill::BladeSkillInfo, unknown06) == 0x06, "");
+static_assert(sizeof(GfMenuFieldSkill::BladeSkillInfo) == 0x08, "");
 static_assert(offsetof(GfMenuFieldSkill::StartParam, unknown100) == 0x100, "");
 static_assert(offsetof(GfMenuFieldSkill::StartParam, unknown11c) == 0x11c, "");
 static_assert(offsetof(GfMenuFieldSkill::StartParam, unknown120) == 0x120, "");

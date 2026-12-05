@@ -268,10 +268,9 @@ static_assert(sizeof(GfInitParamEnemy) == 0xc0, "");
 
 class GfInitParamNpc : public GfInitParam {
 public:
-  GfInitParamNpc() : GfInitParam(OBJECT_TYPE_NPC, 4), unknown90(false), unknown98(nullptr), unknowna0(0), unknowna2(0), unknowna4(0), unknowna6(0) {
-    m_assetSetup = nullptr;
-    unknown82 = true;
-  }
+  // The asset setup is an initialiser: GfObjFactory::createGmkNpc (0x71005876f4 to 0x7100587740) stores it (0x88) before `unknown90` (0x90), the order of the declarations; the other users
+  // (createGmkBlade, createGmkCommonBlade, GfEvtModelNpc) match both ways.
+  GfInitParamNpc() : GfInitParam(OBJECT_TYPE_NPC, 4), m_assetSetup(nullptr), unknown90(false), unknown98(nullptr), unknowna0(0), unknowna2(0), unknowna4(0), unknowna6(0) { unknown82 = true; }
 
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
   bool unknown90;             // Role and original member name unknown; set by GfObjFactory::createGmkNpc.

@@ -101,6 +101,9 @@ public:
   static GF_OBJ_HANDLE *createSmnEnemy(int id, const mm::Vec3 &position, const mm::Vec3 &rotation, bool flag);
   static bool destroyObjHandle(GF_OBJ_HANDLE *handle);
   static void createUiWeapon(GF_OBJ_HANDLE *handle, u32 blade);
+  // Parameters from GfObjFactory::createEnemy (0x7100588280): the weapon parameter, the enemy arrange id, the owner (the enemy, or none) and the blade object. The result is the append handles that
+  // createDriverWeapon returns.
+  static GfAppendHandles *createEnemyBladeWeapon(GfInitParamWeapon &param, u32 enArrange, GF_OBJ_HANDLE *owner, GF_OBJ_HANDLE *blade);
 };
 
 } // namespace gf

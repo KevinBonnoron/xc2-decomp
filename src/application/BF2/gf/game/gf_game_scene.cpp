@@ -31,6 +31,7 @@
 #include "gf/data/gf_item_handle.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/field/gf_field_bgm.h"
+#include "gf/field/gf_field_gimmick.h"
 #include "gf/field/gf_field_sound.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/game/event/gf_game_event.h"
@@ -54,9 +55,12 @@
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
 #include "gf/gf_pause.h"
+#include "gf/menu/object/gf_menu_obj_exp_get.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/gf_com_collider.h"
+#include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/property/gf_com_property.h"
+#include "gf/object/component/property/gf_env_property.h"
 #include "gf/object/gf_append.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -73,8 +77,10 @@
 #include "gf/util/gf_equip_util.h"
 #include "gf/util/gf_item_util.h"
 #include "gf/util/gf_util.h"
+#include "gmk/gmk_dmg_gimmick.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
 
 namespace gf {
@@ -204,6 +210,26 @@ namespace _gfgsc {
 void setInvalidSavePos(mm::Vec3 &position) { position = mm::Vec3(unknown025, unknown025, unknown025); }
 
 bool isInvalidSavePos(const mm::Vec3 &position) { return position.x < unknown026; }
+
+// 0x7100334878. The `getComponent` and null test is written as in the other functions that read a component (there is no helper for it to call).
+bool isPartyMemberGetFieldDamage(u32 partyId) {
+  GfObj *obj = GfObjUtil::getObj(GfGameParty::getHandleMover(partyId));
+  if (obj == nullptr) {
+    return false;
+  }
+  GfComPropertyPc *property = obj->getComponent<GfComPropertyPc>();
+  if (property != nullptr) {
+    GfEnvProperty *env = property->unknown28.get();
+    if (env != nullptr && (env->unknown2d0 & 1) && env->unknown280.unknown40 != fw::COLI_INVALID_DAMAGE_ID) {
+      return true;
+    }
+  }
+  GfFieldGimmick *gimmick = GfFieldGimmick::get();
+  if (gimmick != nullptr && gimmick->m_gmkDmgPhantomManager.isGobInstInsideDmgPhantom(obj->unknownf8)) {
+    return true;
+  }
+  return false;
+}
 
 } // namespace _gfgsc
 
@@ -927,6 +953,23 @@ void GfGameScene::gevBladeActivate(u32 blade, ActivateType activateType, Activat
 void GfGameScene::gevBladeUnselect(u32 blade, bool unselect) {
   if (!unselect && !GfDataBlade::isActivateUnuse(blade)) {
     GfGameUtil::execSaveAchievementPopup(blade);
+  }
+}
+
+// The game's stores at 0x71003373cc: `strb wzr, [sp, #8]; str xzr, [sp]` (the constructor's memset of the first nine bytes, which the later stores of the
+// level and amount cannot remove: unknown08 is not assigned here), then `str wzr, [sp, #0x18]` for unknown18 (set here: with it in the constructor the
+// single store comes before the memset), `stp w8, w19, [sp]` and the handle. The three other users of `GfMenuObjExpGet::open`
+// (`btl::CharacterManager::AddExpWpSp`, 0x71000636f4, 0x7100063800 and 0x710006385c) assign all of unknown00, unknown04 and unknown08, so the memset is gone
+// there, and they too store `str wzr, [sp, #0x38]` (unknown18) before the other fields.
+void GfGameScene::gevDriverLevel(u32 driver, u32 level, u32) {
+  GF_OBJ_HANDLE *handle = GfGameParty::getHandleDriverByBdatID(driver);
+  if (handle != unknown020 && !GfGameManager::isStartGame()) {
+    GfMenuObjExpGet::OpenParam param;
+    param.unknown18 = 0;
+    param.unknown00 = 3;
+    param.unknown04 = level;
+    param.m_GF_OBJ_HANDLE = handle;
+    GfMenuObjExpGet::open(param);
   }
 }
 

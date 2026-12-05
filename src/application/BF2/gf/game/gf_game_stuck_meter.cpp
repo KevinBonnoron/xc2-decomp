@@ -1,5 +1,7 @@
 #include "gf/game/gf_game_stuck_meter.h"
 
+#include <math.h>
+
 #include "framework/coli/coli_object.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
@@ -206,6 +208,37 @@ void GfGameStuckMeter::update(f32 deltaTime) {
       }
     }
   }
+}
+
+// The game reads the collision object from the create info again at each use (0x71003432dc: `ldr x0, [x19, #8]` before getMatrix and `ldr x8, [x19, #8]` for the
+// direction at 0x7100343388). The move direction is `unknown30 - position` after `unknown30 = position`, as in the game (`fsub s6, s6, s6` at 0x71003433a0), so it
+// is zero. The sign of the dot product is kept as a `bool` of `!(dot < 0.0f)`: `b.mi` to the `return true` block placed after the epilogue, with the compute block
+// inline (0x71003433d0), needs the successor order [compute, true] that the compare as a value gives; `dot < 0.0f`, `!(dot < 0.0f)` and `dot >= 0.0f` as the `if`
+// condition and a `dot` local all give `b.pl`/`b.ge` with the `return true` block inline and the compute block after the epilogue (measured 2026-12-05: 83
+// instructions, 18 differing rows).
+bool GfGameStuckMeter::checkStuck(f32 deltaTime) {
+  if (m_createInfo.unknown08->unknown30 == fw::COLI_TYPE_UNKNOWN_1) {
+    const mm::Vec3 &dir = static_cast<fw::ColiMoveObject *>(m_createInfo.unknown08)->m_dir;
+    mm::Vec3 direction(dir.x, 0.0f, dir.z);
+    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    if (length > 1e-6f) {
+      const mm::Mat44 &matrix = m_createInfo.unknown08->getMatrix();
+      mm::Vec3 position(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+      mm::Vec3 average = (position + unknown30) * 0.5f;
+      mm::Vec3 last = unknown40;
+      unknown30 = position;
+      unknown40 = average;
+      const mm::Vec3 &moveDir = static_cast<fw::ColiMoveObject *>(m_createInfo.unknown08)->m_dir;
+      mm::Vec3 delta = unknown30 - position;
+      bool isForward = !(delta.x * moveDir.x + delta.y * moveDir.y + delta.z * moveDir.z < 0.0f);
+      if (isForward) {
+        mm::Vec3 move = average - last;
+        return move.x * move.x + move.y * move.y + move.z * move.z < deltaTime * deltaTime * m_createInfo.unknown10;
+      }
+      return true;
+    }
+  }
+  return false;
 }
 
 bool GfGameStuckMeter::isStuck() const { return m_createInfo.unknown04 <= unknown54; }

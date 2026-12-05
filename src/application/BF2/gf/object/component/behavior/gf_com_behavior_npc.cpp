@@ -18,11 +18,14 @@
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_npc.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_message.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_tween.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/object/gf_menu_obj_target_info.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/npc/gf_npc_state_approach_pc.h"
@@ -64,7 +67,6 @@
 #include "navi/nvmsh_ac_obj.h"
 
 namespace gf {
-
 constexpr int unknown001 = 0xa396; // Inferred role: first game flag of the talk bonus states; original name unknown.
 
 // Inferred role: talk state of each MsgGameTalkAction action; original name unknown.
@@ -373,6 +375,23 @@ void GfComBehaviorNpc::disposeMenuObj() {
     GfMenuObjTargetInfo::close(m_menuCallContext);
     mm::mtl::safeRelease(m_menuCallContext);
   }
+}
+
+void GfComBehaviorNpc::createMenuObj() {
+  disposeMenuObj();
+  m_menuCallContext = GfMenuCallContext::create();
+  GfObjSetupNpc *setup = GfObjUtil::getObjSetup<GfObjSetupNpc>(static_cast<GfObj *>(unknown08)->unknownf8);
+  GfMenuObjTargetInfo::OpenOtherParam param;
+  param.m_GF_OBJ_HANDLE = static_cast<GfObj *>(unknown08)->unknownf8;
+  // The four statements of the offset are written out as in GfComBehaviorGmk::createMenuObj (0x710052ab0c) and GfComBehaviorEnemy::createMenuObj: a static helper for them also gives 95
+  // instructions (measured), so it is not proven and takes no name (AGENTS.md).
+  int offsetId = GfGameUtil::getUiOffsetId(param.m_GF_OBJ_HANDLE);
+  param.m_menuOffset.unknown10 = nullptr;
+  param.m_menuOffset.unknown00 = mm::Vec3::zero;
+  GfMenuBdat::getMenuOffset(offsetId, param.m_menuOffset);
+  param.unknown40 = m_bdatInfo.unknown00;
+  GfDataNpc::getName(param.unknown30, param.unknown38, setup->unknown10);
+  GfMenuObjTargetInfo::openOther(m_menuCallContext, param);
 }
 
 void GfComBehaviorNpc::setActivateCollison(bool isActivate) {

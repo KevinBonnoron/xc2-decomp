@@ -5,6 +5,7 @@
 #include "framework/object/updatable_object.h"
 #include "fw/fw_transform.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
+#include "gf/object/component/pc/plugin/gf_pc_attach_plugin.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
@@ -65,6 +66,14 @@ void FallDamagePlugin::onDeactivate() {
       obj->sendMessage(obj, message);
     }
   }
+}
+
+GF_OBJ_HANDLE *FallDamagePlugin::getAttachObj() const {
+  if (m_comPropertyPc == nullptr) {
+    return unknown020;
+  }
+  GfComBehaviorPc *behavior = m_comPropertyPc->unknown08->getComponent<GfComBehaviorPc>();
+  return behavior->unknown001<AttachPlugin>(12)->m_GF_OBJ_HANDLE;
 }
 
 void FallDamagePlugin::update(GfComBehaviorPc &, const fw::UpdateInfo &) {

@@ -60,6 +60,9 @@ enum unknown001 {
   unknown001_16 = 0x10,
   unknown001_17 = 0x11,
   unknown001_18 = 0x12,
+  unknown001_21 = 0x15,
+  unknown001_68 = 0x44,
+  unknown001_147 = 0x93,
 };
 
 // Inferred role: counts of the blades of the party and the reserve; no game symbol, original type and member names unknown.
@@ -258,6 +261,55 @@ void GfAchievStats::checkTalk(u32 npc, GF_OBJ_HANDLE *handle) {
   } else if (gender == 2) {
     SCOM_ACHIEV_INC::createParty(unknown001_31, 1);
   }
+}
+
+void GfAchievStats::getAchievementAddCount(u32 &addCount, u32 &totalCount, u32 statsId, u32 value, u32 previous, u32 goal) {
+  totalCount = 0;
+  addCount = 0;
+  u32 total;
+  if (GfDataAchievement::getAchievementTotalFlgIndex(statsId) >= 0) {
+    total = GfDataAchievement::getTotalCount(statsId);
+  } else {
+    switch (statsId) {
+    case unknown001_21:
+    case unknown001_38:
+    case unknown001_39:
+    case unknown001_40:
+    case unknown001_41:
+    case unknown001_42:
+    case unknown001_43:
+    case unknown001_44:
+    case unknown001_45:
+    case unknown001_46:
+    case unknown001_47:
+    case unknown001_48:
+    case unknown001_68:
+    case unknown001_147:
+      totalCount = value;
+      addCount = goal <= value ? goal : 0;
+      // The game keeps the store of the difference conditional (the final store at 0x71002fceb0 is shared with the tail below): `if (value > previous) { addCount = value - previous; }`
+      // lets InstCombine merge it with the store above into one store of a PHI (47 instructions instead of 48); the early return keeps the join shared.
+      if (value <= previous) {
+        return;
+      }
+      addCount = value - previous;
+      return;
+    case unknown001_56:
+      total = GfDataUtil::getMoney();
+      break;
+    case unknown001_67:
+      total = GfItemUtil::getCrystalNum();
+      break;
+    default:
+      addCount = value;
+      return;
+    }
+  }
+  // The count is computed before the two stores, as the game does (cmp, csel, then str total, str add at 0x71002fcea4): written after `totalCount = total`
+  // the scheduler puts the store between cmp and csel.
+  u32 add = total >= goal ? goal : 0;
+  totalCount = total;
+  addCount = add;
 }
 
 s32 GfAchievStats::getAchievementTotalCount(const AchievQuest &achievQuest) {

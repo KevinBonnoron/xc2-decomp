@@ -82,8 +82,11 @@ public:
   bool procAsmCallbackCommon(const CallBackCache &cache);
 
   // Inferred helper: plugin at index when it has the type T; original name unknown.
+  // The bound is written `size() > index`: with `index < size()` the inlined constant index leaves the compare with the constant on the left and JumpThreading does not thread
+  // the size assert of operator[] away on the non-null edge of the buffer test; FallDamagePlugin::getAttachObj (0x7100578144) has it threaded (`cbnz` to the final load, measured
+  // 50/50 with one branch target different).
   template <typename T> T *unknown001(u32 index) const {
-    if (index < m_pluginManager.unknown28.size()) {
+    if (m_pluginManager.unknown28.size() > index) {
       Plugin *plugin = m_pluginManager.unknown28[index];
       if (plugin != nullptr) {
         return mm::mtl::dynamicCast<T>(plugin);

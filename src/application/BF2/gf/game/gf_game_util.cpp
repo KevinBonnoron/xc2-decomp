@@ -518,6 +518,24 @@ static void makeWeaponBattleIdleState(mm::mtl::FixStr<32> &state, u32 weaponType
   state += "btidle";
 }
 
+void GfGameUtil::findBladeSkillList(mm::mtl::FixedVector<GfMenuFieldSkill::BladeSkillInfo, 30> &list, u32 skill) {
+  mm::mtl::FixedVector<u16, 422> blades;
+  GfDataBlade::getListForFieldSkill(blades);
+  for (u16 blade : blades) {
+    DataParamAcc paramAcc(OBJECT_TYPE_BLADE, blade, GIMMICK_TYPE_UNKNOWN_0);
+    for (u32 index = 0; index < 3; index++) {
+      u32 id = paramAcc.getFieldSkill(index, false);
+      if (id == skill) {
+        u32 level = paramAcc.getFieldSkillLevel(index, false);
+        if (level != 0) {
+          list.push_back({blade, static_cast<u16>(id), static_cast<u8>(level)});
+          break;
+        }
+      }
+    }
+  }
+}
+
 u32 GfGameUtil::getFsLevelSum(u32 fieldSkill) {
   mm::mtl::FixedVector<u16, 422> blades;
   GfDataBlade::getListForFieldSkill(blades);

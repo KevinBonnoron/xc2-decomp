@@ -3,6 +3,8 @@
 #include "bdat.h"
 #include "fw/fw_pad.h"
 #include "gf/camera/gf_camera_player.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/event/gf_event.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/game/gf_game_speed.h"
@@ -267,6 +269,106 @@ void StateSalvageDiveStart::callback() {
     option.unknown04 = 0.16f;
     GfMenuObjButtonChallenge2::open(context, unknown34, option);
     GfGameSpeed::setSalvageSpeed((3 - unknown30) * 0.05f + 0.1f);
+  }
+}
+
+// 1.0.0: 0x710037e324, 185 instructions. Forms measured against the game:
+// - the second vibration info is a named local and `matrix` is declared after it: the game keeps the info at sp+0x58, apart from the Mat44 (sp+0x10, shared with the first info, the
+//   temporary of the button challenge vibration) and shared with `result`, frame 0xc0. With a temporary for the second info the info shares the slot of the matrix (frame 0xa0); with
+//   a named info and the Mat44 declared first the frame is right but the slots are in another order (result at 0x18, matrix at 0x30). Its stores (0x0c and 0x10 pair, 0x04 and 0x08
+//   pair, 0x14, then the id) come out of the one-argument constructor unchanged.
+// - the voice switch written case 1 then case 2 tests the value 2 first like the game (an if chain with `unknown30 == 2` first tests 1 first, and a switch with case 2 first too).
+// - `case 1` of the vibration switch repeats the default (15) on purpose: without it the function does not match (measured).
+// - setSalvageSpeed and setLogButtonChallenge also run for a value below 1 (0x710037e49c is the target of the `value < 1` branch at 0x710037e48c).
+void StateSalvageDiveStart::update(GfGameSalvage *salvage, const fw::UpdateInfo &) {
+  if (GfManager::isDestroyNow()) {
+    reqState(GfGameSalvage::STATE_UNKNOWN_20);
+  }
+  if (unknown30 >= 1) {
+    GfMenuCallContext *context = unknown18[unknown30 - 1];
+    if (context != nullptr && !context->unknown18.empty()) {
+      GfMenuCallContext::GfMenuResult result;
+      context->popResult(result);
+      if (result.unknown04 == 2) {
+        int value = result.unknown00;
+        if (value >= 100) {
+          unknown38++;
+          salvage->unknownb0 += Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_SALVAGE_CONFIG), "Value", 2, 3);
+        } else if (value >= 50) {
+          salvage->unknownb0 += Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_SALVAGE_CONFIG), "Value", 1, 3);
+        } else if (unknown30 >= 3) {
+          salvage->unknownb0 = 0;
+        }
+        if (value >= 1) {
+          fw::VibrationID vibration = fw::VIBRATION_ID_UNKNOWN_15;
+          switch (unknown30) {
+          case 1:
+            vibration = fw::VIBRATION_ID_UNKNOWN_15;
+            break;
+          case 2:
+            vibration = fw::VIBRATION_ID_UNKNOWN_21;
+            break;
+          case 3:
+            vibration = fw::VIBRATION_ID_UNKNOWN_1;
+            break;
+          }
+          fw::PadManager::playVibration(ml::PadVibrationInfo(vibration));
+          if (value >= 50) {
+            switch (unknown30) {
+            case 1:
+              salvage->playVoice(GfGameSalvage::VOICETYPE_UNKNOWN_2);
+              break;
+            case 2:
+              salvage->playVoice(GfGameSalvage::VOICETYPE_UNKNOWN_3);
+              break;
+            }
+          }
+        }
+        GfGameSpeed::setSalvageSpeed(1.0f);
+        salvage->setLogButtonChallenge(unknown3c[unknown30 - 1], value);
+      }
+    }
+  }
+  if (salvage->isAnimationEnd()) {
+    GfGameSalvage::VoiceType voice;
+    GfGameSalvage::SEID se;
+    fw::VibrationID vibration;
+    int challengeResult;
+    GfGameSalvage::AnimationType animation;
+    if (unknown38 > 2) {
+      voice = GfGameSalvage::VOICETYPE_UNKNOWN_5;
+      se = GfGameSalvage::SEID_UNKNOWN_601;
+      vibration = fw::VIBRATION_ID_UNKNOWN_4;
+      challengeResult = 2;
+      animation = GfGameSalvage::ANIMATION_UNKNOWN_3;
+    } else if (salvage->unknownb0 > 0) {
+      voice = GfGameSalvage::VOICETYPE_UNKNOWN_4;
+      se = GfGameSalvage::SEID_UNKNOWN_602;
+      vibration = fw::VIBRATION_ID_UNKNOWN_4;
+      challengeResult = 1;
+      animation = GfGameSalvage::ANIMATION_UNKNOWN_2;
+    } else {
+      voice = GfGameSalvage::VOICETYPE_UNKNOWN_6;
+      se = GfGameSalvage::SEID_UNKNOWN_603;
+      vibration = fw::VIBRATION_ID_UNKNOWN_6;
+      challengeResult = 0;
+      animation = GfGameSalvage::ANIMATION_UNKNOWN_4;
+    }
+    salvage->playAnimation(animation);
+    salvage->playVoice(voice);
+    salvage->playSE(se);
+    ml::PadVibrationInfo info(vibration);
+    fw::PadManager::playVibration(info);
+    salvage->setLogButtonChallengeResult(challengeResult);
+    GfGameSpeed::setSalvageSpeed(1.0f);
+    mm::Mat44 matrix;
+    if (salvage->getEventOrigin(matrix) && salvage->isValidModel()) {
+      mm::Vec3 position(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+      f32 rotation = atan2f(matrix.rows[2][0], matrix.rows[2][2]);
+      salvage->createCameraDive(animation, position, rotation);
+      salvage->destroyCameraDiveStart();
+    }
+    reqState(m_state + 1);
   }
 }
 

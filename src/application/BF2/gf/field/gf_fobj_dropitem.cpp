@@ -19,6 +19,7 @@
 #include "gf/field/gf_fobj_manager.h"
 #include "gf/field/gf_fobj_se_manager.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
@@ -28,6 +29,7 @@
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
+#include "gf/util/gf_item_util.h"
 #include "gmk/gmk_bdat.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
@@ -233,6 +235,33 @@ void GfFobjDropitem::disposeEffect() {
     fw::EffectManager::get()->dead(unknown54);
     unknown54 = 0;
   }
+}
+
+// 0x71002f9c58, 131 instructions. The game calls getResBdatIdFromItemId before the stores of the GfInitParamFobj constructor (declared after the call here; 18 differing lines with the
+// declaration first). `bdatId == BDAT_ITM_PRECIOUS_LIST` is the game's `cmp x25, #6` on the index of the item list table (InstCombine compares the index of a constant table).
+GF_OBJ_HANDLE *GfFobjDropitem::emitDropitem(u8 paramIndex, s32 itemId, f32 param) {
+  GfFobjManager *manager = GfFobjManager::get();
+  CBdatWrapper bdat(manager != nullptr ? manager->unknown9068 : nullptr);
+  GfFobjManager::getDropitemParams();
+  u32 bdatId = getBdatDefineFromItemId(itemId);
+  if (bdatId == BDAT_ITM_PRECIOUS_LIST) {
+    if (GfItemUtil::isEnableAddItemBox(itemId, 1) && GfItemUtil::addItemBox(itemId, 1)) {
+      GfPlayFactory::createMenuPrecious(itemId, true);
+    }
+    return unknown020;
+  }
+  u32 resBdatId = getResBdatIdFromItemId(itemId);
+  GfInitParamFobj initParam;
+  initParam.m_bladeID = resBdatId;
+  initParam.m_cBdatWrapper = &bdat;
+  initParam.unknown94 = paramIndex;
+  GF_OBJ_HANDLE *handle = GfObjFactory::createFieldObj(initParam);
+  GfObjSetupFieldObj *setup = unknown003(handle);
+  setup->unknown78 = bdatId;
+  setup->unknown7c = itemId;
+  setup->unknown84 = resBdatId;
+  setup->unknown88 = param;
+  return handle;
 }
 
 GF_OBJ_HANDLE *GfFobjDropitem::emitDropgold(u8 paramIndex, u32 gold) {

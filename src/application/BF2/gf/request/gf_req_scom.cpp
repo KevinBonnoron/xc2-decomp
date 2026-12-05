@@ -3703,6 +3703,39 @@ GF_SCOM_HANDLE *SCOM_ADD_ITEM::createForBattle(u32 item, int num) {
   return reinterpret_cast<GF_SCOM_HANDLE *>(-1);
 }
 
+bool SCOM_HOMURI_PARTS::exec(const fw::UpdateInfo &info) {
+  unknown24 += info.unknown04;
+  if (unknown24 > unknown28) {
+    unknown24 = unknown28;
+  }
+  f32 ratio = unknown28 > 0.0f ? unknown24 / unknown28 : 1.0f;
+  GfWeapon *weapon = GfGameParty::getHandleWeapon(unknown1c, -1);
+  if (weapon != nullptr) {
+    for (int index = 0; index < 10; index++) {
+      GfObjAcc acc(weapon->getCurrentHandles()[index]);
+      if (acc.isValid()) {
+        int mesh = acc.getExtMeshIdx("max_mode");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? ratio : 1.0f - ratio);
+        }
+        mesh = acc.getExtMeshIdx("max_eff");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? ratio : 1.0f - ratio);
+        }
+        mesh = acc.getExtMeshIdx("normal_mode");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? 1.0f - ratio : ratio);
+        }
+        mesh = acc.getExtMeshIdx("normal_eff");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? 1.0f - ratio : ratio);
+        }
+      }
+    }
+  }
+  return unknown24 >= unknown28;
+}
+
 void SCOM_HOMURI_PARTS::create(u32 partyId, bool isVisible, f32 time) {
 #line 4572
   SCOM_HOMURI_PARTS *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_HOMURI_PARTS(GfReqSmallCom::get()->allocate(), partyId, isVisible, time);

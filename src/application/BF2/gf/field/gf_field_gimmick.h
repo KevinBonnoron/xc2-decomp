@@ -32,6 +32,10 @@ bool isMapJumpingWithSaveData();
 
 namespace gf {
 
+namespace _gfgsc {
+bool isPartyMemberGetFieldDamage(u32 partyId);
+} // namespace _gfgsc
+
 struct GfSetupParam;
 
 // The IGfObjListener base sits at 0x08 and the IGfEvent base at 0x10: the game's non-virtual thunks adjust this by -8 and -16.
@@ -75,6 +79,7 @@ private:
   friend f32 gmk::getMobPopDistSq();
   friend void gmk::resetMobPopDistSq();
   friend bool gmk::addFailedPopDistSq(f32 distSq);
+  friend bool _gfgsc::isPartyMemberGetFieldDamage(u32 partyId);
   friend bool gmk::isMapJumpingWithSaveData();
 
   u8 _18[0x20 - 0x18];

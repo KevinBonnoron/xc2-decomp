@@ -247,6 +247,33 @@ const char *GfVoiceName::getCharacterVoiceStr(GF_OBJ_HANDLE *handle) {
   return acc.getVoiceStr();
 }
 
+// 1.0.0: 0x710035bae0, 162 instructions. The two tables (0x7100f6ab6c and 0x7100f6ab78, 12 bytes each) are read through two adrp/add pairs, and the game keeps the `cmp w, #9` of both values
+// (the "0%d" against "%d" choice of the inlined addNumber2keta). Forms measured against the game: two plain `static const u8[12]` (also u32 or non-const) are folded by InstCombine
+// (FoldCmpLoadFromIndexedGlobal: 156 instructions, no compare); one `[2][12]` table or a struct of two arrays keeps the compares but shares one base (`add x22, x8, w20, uxtw`, the second
+// table at [x22, #12], 160 instructions); one struct per table (a GEP with a constant field index) gives the game's code. The values are read into locals before the voice name is built: the
+// game loads the group before the strlen of the voice string and the number before the first strcat (read in the argument the function has 160 instructions and 63 differing lines).
+GAME_VOICE_HANDLE *GfSalvageVoice::playVoice(GF_OBJ_HANDLE *handle, CV_SALVAGE voice) {
+  DataParamAcc acc(handle);
+  if (acc.getObjType() == OBJECT_TYPE_PC && acc.getValidDriverId() == DRIVER_UNKNOWN_1) {
+    // Inferred role: one table of the voice numbers, indexed by the salvage voice; original type name unknown.
+    struct unknown009 {
+      u8 unknown00[12];
+    };
+    static const unknown009 GROUP = {{60, 60, 60, 60, 60, 50, 60, 60, 60, 60, 60, 60}};
+    static const unknown009 NUMBER = {{1, 2, 3, 4, 5, 1, 6, 7, 8, 9, 10, 11}};
+    u32 group = GROUP.unknown00[voice];
+    u32 number = NUMBER.unknown00[voice];
+    mm::mtl::FixStr<16> name;
+    name = acc.getVoiceStr();
+    GfVoiceName::addNumber2keta(name, group);
+    GfVoiceName::addNumber2keta(name, 1);
+    GfVoiceName::addNumber2keta(name, number);
+    ParamObj object = {handle, 0, 0};
+    return GfGameVoice::playVoice(object, name.c_str(), CV_PRIO_UNKNOWN_1);
+  }
+  return nullptr;
+}
+
 GAME_VOICE_HANDLE *GfSalvageVoice::playResultVoice(GF_OBJ_HANDLE *handle, CV_SALVAGE_RESULT voice) {
   DataParamAcc acc(handle);
   if (acc.getObjType() == OBJECT_TYPE_PC && acc.getValidDriverId() == DRIVER_UNKNOWN_1) {

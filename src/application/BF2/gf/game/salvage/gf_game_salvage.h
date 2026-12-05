@@ -291,6 +291,9 @@ public:
   };
 
   enum SEID {
+    SEID_UNKNOWN_601 = 0x259, // Inferred role: sound effect played after a great success of the dive start; original name unknown.
+    SEID_UNKNOWN_602 = 0x25a, // Inferred role: sound effect played after a success of the dive start; original name unknown.
+    SEID_UNKNOWN_603 = 0x25b, // Inferred role: sound effect played after a failure of the dive start; original name unknown.
     SEID_UNKNOWN_604 = 0x25c, // Inferred role: sound effect played when the dive starts; original name unknown.
   };
 

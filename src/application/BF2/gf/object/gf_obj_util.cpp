@@ -56,6 +56,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_list.h"
@@ -840,6 +841,24 @@ bool GfObjUtil::testDisableAutoHeal(GF_OBJ_HANDLE *handle) {
   }
 
   return disableAutoHeal & isFound;
+}
+
+// 0x71005b02ec, 46 instructions. The game releases the bone frame (the destructor of the intrusive pointer) before the code of the not-found path, so the pointer lives in its own scope; with it live
+// to the end of the function the not-found block orders `orr w9, wzr, #0x3f800000` before `mov w0, wzr` where the game has it after (two rows). The scope of a local with a destructor puts the
+// destructor where the game has it (docs/lessons.md).
+bool GfObjUtil::getModelBoneScale(GfComModel *model, const char *bone, mm::Vec4 *scale) {
+  {
+    mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame = model->getBoneReferenceFrame(bone);
+    if (frame.get() != nullptr) {
+      scale->x = frame->unknownc8;
+      scale->y = frame->unknowncc;
+      scale->z = frame->unknownd0;
+      scale->w = model->m_modelScale;
+      return true;
+    }
+  }
+  *scale = mm::Vec4(1.0f, 1.0f, 1.0f, model->m_modelScale);
+  return false;
 }
 
 GfObjProperty *GfObjUtil::getProperty(GF_OBJ_HANDLE *handle) {

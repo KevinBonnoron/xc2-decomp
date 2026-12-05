@@ -1,10 +1,13 @@
 #include "gf/game/achiev/gf_achiev_manager.h"
 
+#include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_achievement.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_quest.h"
 #include "gf/game/quest/gf_achiev_quest.h"
 #include "gf/game/quest/gf_quest_manager.h"
 #include "gf/gf_allocator.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -83,6 +86,44 @@ void GfAchievManager::gevMercenariesMissionFlag(u32 mission, u32 flag, u32 value
   if (flag == unknown001) {
     GfQuestManager::eventCheckTaskAll();
   }
+}
+
+// Inferred helper: tells whether a blade has the achievement set among the achievements of its ten lines; original name unknown (0x71002fc754).
+static bool unknown003(u32 blade, u32 achievementSet) {
+  if (GfDataBlade::isDummyBlade(blade)) {
+    return false;
+  }
+  for (u32 line = 0; line < 10; line++) {
+    if (GfDataBlade::getAchievInfo(blade, line)->unknown00 == achievementSet) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Inferred role: the eight blades after the first rare blades that the achievement sets list; original name unknown (0x7100f69e84).
+static const u16 unknown004[8] = {BLADE_UNKNOWN_1043, BLADE_UNKNOWN_1044, BLADE_UNKNOWN_1045, BLADE_UNKNOWN_1046, BLADE_UNKNOWN_1047, BLADE_UNKNOWN_1048, BLADE_UNKNOWN_1049, BLADE_UNKNOWN_1050};
+
+bool GfAchievManager::getBladeByAchievementSet(mm::mtl::FixedVector<u16, 422> &blades, u32 achievementSet) const {
+  if (achievementSet == 0) {
+    return false;
+  }
+  for (u32 blade = BLADE_HOMURA; blade < BLADE_UNKNOWN_1042; blade++) {
+    if (unknown003(blade, achievementSet)) {
+      blades.push_back(blade);
+    }
+  }
+  for (u16 blade : unknown004) {
+    if (unknown003(blade, achievementSet)) {
+      blades.push_back(blade);
+    }
+  }
+  for (u32 blade = GfDataBlade::getStartCommonBlade(); blade < GfDataBlade::getEndCommonBlade(); blade++) {
+    if (!GfDataBlade::isActivateUnuse(blade) && unknown003(blade, achievementSet)) {
+      blades.push_back(blade);
+    }
+  }
+  return !blades.empty();
 }
 
 void GfAchievManager::initialize(const GfSetupParam &) {}

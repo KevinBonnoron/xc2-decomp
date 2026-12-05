@@ -383,6 +383,23 @@ GfAssetMultiBind *GfObjManager::getAssetMultiBind(u32 uniqId) const {
   return nullptr;
 }
 
+mm::mtl::FixedList<GF_OBJ_HANDLE *, 32> *GfObjManager::getMultiBindList(GF_OBJ_HANDLE *handle) const {
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 32> *list = nullptr;
+  GFOBJ_INFO *info = getObjInfo(handle);
+  if (info->unknown00 != 0) {
+    for (mm::mtl::FixedList<GfAssetMultiBind *, 64>::const_iterator it = unknown484560.begin(); it != unknown484560.end(); ++it) {
+      GfAssetMultiBind *multiBind = *it;
+      if (multiBind->unknown488 == info->unknown00) {
+        // The game has `csel x0, xzr, x9, ne` (select on flag != 0, null first): the first SimplifyCFG only builds it from a ternary with plain GEP arms behind one read of `*it` and a single
+        // return, which also gives the game's block layout (72 instructions). Two returns (or the ternary on `(*it)`) give `csel x0, x9, xzr, eq`.
+        list = multiBind->unknown494 ? nullptr : &multiBind->unknown08;
+        break;
+      }
+    }
+  }
+  return list;
+}
+
 GfAssetMultiBind *GfObjManager::getMultiBinder(GF_OBJ_HANDLE *handle) {
   GfObjAcc acc(handle);
   if (acc.isValid()) {

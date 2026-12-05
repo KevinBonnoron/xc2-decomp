@@ -1,5 +1,6 @@
 #include "gf/game/quest/gf_quest_util.h"
 
+#include "gf/data/gf_bdat_chrenarrange.h"
 #include "gf/data/gf_bdat_chrenparam.h"
 #include "gf/data/gf_bdat_cond.h"
 #include "gf/data/gf_bdat_msg.h"
@@ -133,6 +134,96 @@ bool GfQuestUtil::getMsgQuestTaskLog(GfQuestTaskLogResult &result, const QuestTa
   result.unknown00 = questListAcc->getTaskTaskLog(taskParam.unknown08, taskParam.unknown0c);
   result.unknown08 = GfBdatMsg::getFpQuest(quest);
   return result.unknown00 != 0;
+}
+
+QuestID GfQuestUtil::getCurrentEnemyWithEvent(u32 enemy) {
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  GfBdatRsc *rsc = GfBdatRsc::get();
+  GfBdatChrEnArrange *arrange = GfBdatChrEnArrange::get();
+  GfBdatChrEnParam *enParam = GfBdatChrEnParam::get();
+  u32 orderMax = GfQuestManager::getOrderQuestMax();
+  for (u32 index = 0; index < orderMax; index++) {
+    QuestID quest = GfQuestManager::getOrderQuest(index);
+    if (quest.empty()) {
+      continue;
+    }
+
+    if (GfDataQuest::getListCallEventA(quest) == 0) {
+      u32 linkedQuest = questListAcc->getListLinkedQuestID(quest);
+      QuestID linked;
+      linked.unknown00 = linkedQuest;
+      linked.unknown02 = linkedQuest >> 16;
+      if (linked.empty() || GfDataQuest::getListCallEventA(linked) == 0) {
+        continue;
+      }
+    }
+
+    u32 purpose = GfDataQuest::getListPurposeID(quest);
+    if (purpose == 0) {
+      continue;
+    }
+
+    u32 genus = rsc->getRscEnTypeGenus(enParam->getChrEnParamResourceID(arrange->getChrEnArrangeParamID(enemy)));
+    for (u32 taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+      QuestTaskParam param(quest, taskIndex, purpose, TASK_STATE_UNKNOWN_0);
+      if (param.unknown10 != TASK_TYPE_UNKNOWN_1 || GfQuestInfo::isCompleteTask(param)) {
+        continue;
+      }
+
+      u32 targetEnemy = questListAcc->getBattleEnemyID(param.unknown14);
+      u32 targetGroup = questListAcc->getBattleEnemyGroupID(param.unknown14);
+      u32 targetSpecies = questListAcc->getBattleEnemySpeciesID(param.unknown14);
+      questListAcc->getBattleCount(param.unknown14);
+      questListAcc->getBattleCount(param.unknown14);
+      u32 limit = GfQuestInfo::getSuppressLimit(param);
+      u32 count = GfQuestInfo::getSuppressCount(param) + 1;
+      bool isLast = limit <= count;
+      if (questListAcc->getBattleDeadAll(param.unknown14) != 0 && GfQuestUtil::isExtstActivateEnemy(param)) {
+        isLast = false;
+      }
+
+      u32 battleType = 1;
+      if (targetGroup != 0) {
+        battleType = 2;
+      }
+      if (targetSpecies != 0) {
+        battleType = 3;
+      }
+      bool isMatch = false;
+      switch (battleType) {
+      case 1:
+        isMatch = targetEnemy == enemy;
+        break;
+      case 2:
+        isMatch = isEnemyGroup(targetGroup, enemy);
+        break;
+      case 3:
+        isMatch = genus == targetSpecies;
+        break;
+      }
+      if (!(isLast && isMatch)) {
+        continue;
+      }
+
+      if (questListAcc->getTaskPreCondition(param.unknown08) == 1) {
+        return quest;
+      }
+
+      u32 pending = 0;
+      for (u32 other = 0; other < QUEST_UNKNOWN_4; other++) {
+        QuestTaskParam otherParam(quest, other, purpose, TASK_STATE_UNKNOWN_0);
+        if (questListAcc->getTaskTaskType(param.unknown08, other) != 0 && other != taskIndex && !GfQuestInfo::isCompleteTask(otherParam)) {
+          pending++;
+        }
+      }
+      if (pending == 0) {
+        return quest;
+      }
+      break;
+    }
+  }
+
+  return QuestID();
 }
 
 bool GfQuestUtil::isExtstActivateEnemy(const QuestTaskParam &param) {
