@@ -32,6 +32,29 @@ int NvmshAcObjBase::getMeshNum() const { return m_meshNum; }
 
 void NvmshAcObjBase::setMoveSpd(f32 speed) { m_moveSpd = speed; }
 
+// The game resets these fields in this order.
+void NvmshAcObjBase::workReset() {
+  unknown0c = 0;
+  unknown10 = 0x18;
+  unknown28 = 0;
+  unknown5c = 0xffff;
+  unknown50 = 0;
+  unknown52 = 0;
+  unknown54 = 0;
+  unknown56 = 0;
+  unknown58 = 0;
+  unknown5a = 0;
+  unknown5e = 0;
+  unknown5f = 0;
+  unknown60 = 0;
+  unknown61 = 0;
+  unknown62 = 0;
+  m_meshNum = 0;
+  unknown64 = 0;
+  unknown65 = 0;
+  m_moveVec = mm::Vec3(0.0f, 0.0f, 1.0f);
+}
+
 // The game stores these fields in this order.
 void NvmshAcObjBase::rootReset() {
   unknown50 = 0;
@@ -51,7 +74,7 @@ void NvmshAcObjBase::conectReset() {
 void NvmshAcObjBase::setRootListBuff(u8 *buffer, int size) {
   unknown30 = buffer;
   unknown38 = size;
-  unknown40 = buffer;
+  unknown40 = reinterpret_cast<_NaviStMeshId *>(buffer);
   unknown48 = buffer;
 }
 
@@ -66,6 +89,40 @@ void NvmshAcObjBase::calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTem
 
 // Clears bits 0 to 4, 10 to 12, 20, 21 and 23.
 void NvmshAcObjBase::resetCache() { unknown28 &= 0xff4fe3e0; }
+
+bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6,
+                                     f32 param7, bool flag) {
+  const unknown003 *header = resTable->unknown1b8;
+  int x = endId.unknown02 - (s16)header->unknown48;
+  int y = endId.unknown03 - (s16)(header->unknown48 >> 16);
+  if (y > 4 || x > 4 || (y | x) < 0) {
+    return false;
+  }
+
+  if (resTable->unknown08[y * 5 + x] == nullptr) {
+    return false;
+  }
+
+  return calcChacheRoot(resTable, beginPos, endPos, beginId, endId, param6, param7, flag);
+}
+
+// Marks the read info for a rebuild when the first root mesh starts at a connect cell, or when the first two roots
+// match the two cells of one connect entry.
+void NvmshAcObjBase::calcWayPointOptimization(_NaviCalcResTbl *resTable) {
+  const _NaviStMeshId *root = unknown40;
+  const unknown007 *table = resTable->unknown190.unknown10;
+  const unknown007 &connect = table[unknown5a];
+  if (connect.unknown00 == root[0].unknown02 && connect.unknown01 == connect.unknown00 && connect.unknown02 == root[0].unknown02) {
+    if (connect.unknown04 != root[1].unknown02 || connect.unknown05 != connect.unknown04 || connect.unknown06 != root[1].unknown02) {
+      return;
+    }
+  } else if (connect.unknown00 != root[1].unknown02 || connect.unknown01 != connect.unknown00 || connect.unknown02 != root[1].unknown02) {
+    return;
+  }
+
+  unknown52 = 1;
+  createPosRootReadInfo(resTable);
+}
 
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
