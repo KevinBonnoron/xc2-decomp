@@ -156,6 +156,32 @@ void StreamController::ExecSetPosition() {
   unknownf7 = false;
 }
 
+void StreamController::Execution() {
+  switch (unknownf8) {
+  case 3:
+    ExecCloseStream();
+    break;
+  case 4:
+    ExecOpenStream();
+    break;
+  case 6:
+    if (unknownf6) {
+      ExecSetPosition();
+    }
+    if (unknown138) {
+      ExecReadStream(unknown138);
+    }
+    break;
+  }
+  if (unknown148) {
+    (this->*unknown148)();
+  }
+  if (unknownee) {
+    unknownf8 = 3;
+    unknownee = false;
+  }
+}
+
 s64 StreamController::QuitStream() {
   unknownef = false;
   unknownf8 = 0;

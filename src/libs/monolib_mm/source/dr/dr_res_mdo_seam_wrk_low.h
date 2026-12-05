@@ -17,6 +17,8 @@ class ALLOC_HANDLE;
 } // namespace mtl
 
 namespace ml {
+class DrCalcClipMan;
+struct DrResBitTbl;
 class DrCalcViewWork;
 class DrResMdoAlpTbl;
 struct unknown504;
@@ -47,7 +49,8 @@ struct MdsSeamLowData {
   u32 unknown28; // Inferred role: data offset in the seam file; original member name unknown.
   u32 unknown2c; // Inferred role: memory size; original member name unknown.
   u16 unknown30; // Inferred role: global index that hides the map, zero for none; original member name unknown.
-  u8 _32[0x48 - 0x32];
+  u16 unknown32; // Inferred role: base map index of the base map that the low map is drawn with (updateLowMapRenderList 0x7100824fa8); original member name unknown.
+  u8 _34[0x48 - 0x34];
 };
 
 static_assert(offsetof(MdsSeamLowData, unknown0c) == 0x0c, "");
@@ -64,22 +67,25 @@ public:
   void changeMemCall();
   void setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformArray *uniforms, mtl::ALLOC_HANDLE handle, const MdsSeamLowMapHead *head, const MdsSeamLowData *data, u32 max);
   bool update(DrCalcViewWork *view, const mm::Vec3 &position, const u32 *hideBits, bool isOpen);
+  bool updateRenderList(DrCalcViewWork *view, DrCalcClipMan *clip, const DrResBitTbl &bits, const u32 *baseBits, const DrResMdoAlpTbl *alpha);
 
   static f32 SEAM_LOWEMAP_READ_CHECK;
 
   const MdsSeamLowMapHead *m_mdsSeamLowMapHead; // Inferred role: low map header; original member name unknown.
-  u8 _20[0x28 - 0x20];
-  MdoWrkMatRes *m_mdoWrkMatRes;             // Inferred role: material work; original member name unknown.
-  DrResMdoSeamMemObj *m_drResMdoSeamMemObj; // Inferred role: memory object; original member name unknown.
-  unknown504 *unknown38;                    // Inferred role: render entries; original member name unknown.
-  DrResMdoAlpTbl *m_drResMdoAlpTbl;         // Inferred role: alpha table; original member name unknown.
+  const MdsSeamLowData *unknown20;              // Inferred role: low map data entry; original member name unknown.
+  MdoWrkMatRes *m_mdoWrkMatRes;                 // Inferred role: material work; original member name unknown.
+  DrResMdoSeamMemObj *m_drResMdoSeamMemObj;     // Inferred role: memory object; original member name unknown.
+  unknown504 *unknown38;                        // Inferred role: render entries; original member name unknown.
+  DrResMdoAlpTbl *m_drResMdoAlpTbl;             // Inferred role: alpha table; original member name unknown.
   u8 _48[0x58 - 0x48];
   unknown504 **unknown58; // Inferred role: first alpha render entries per material and kind; original member name unknown.
   u8 _60[0x78 - 0x60];
   s32 *unknown78; // Inferred role: alpha render entry num per kind; original member name unknown.
   u8 _80[0x88 - 0x80];
   void *unknown88; // Inferred role: allocated buffer; original member name unknown.
-  u8 _90[0x9c - 0x90];
+  u32 *unknown90;  // Inferred role: material update bit table passed to the material callbacks, animation and uniform block updates by updateLowMapRenderList (0x7100824f44); original member name
+                   // unknown.
+  u8 _98[0x9c - 0x98];
   u32 unknown9c; // Inferred role: state flags; original member name unknown.
   u32 unknowna0; // Inferred role: low map index; original member name unknown.
   u32 unknowna4; // Inferred role: unknown, cleared by the constructor; original member name unknown.
@@ -91,6 +97,8 @@ public:
 
 static_assert(offsetof(DrResMdoSeamWrkLow, m_mdsSeamLowMapHead) == 0x18, "");
 static_assert(offsetof(DrResMdoSeamWrkLow, m_mdoWrkMatRes) == 0x28, "");
+static_assert(offsetof(DrResMdoSeamWrkLow, unknown20) == 0x20, "");
+static_assert(offsetof(DrResMdoSeamWrkLow, unknown90) == 0x90, "");
 static_assert(offsetof(DrResMdoSeamWrkLow, m_drResMdoSeamMemObj) == 0x30, "");
 static_assert(offsetof(DrResMdoSeamWrkLow, unknown38) == 0x38, "");
 static_assert(offsetof(DrResMdoSeamWrkLow, m_drResMdoAlpTbl) == 0x40, "");

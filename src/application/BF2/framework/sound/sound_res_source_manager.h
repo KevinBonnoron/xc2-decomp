@@ -73,6 +73,8 @@ int findComplexIndex(const SoundVariableTable &table, const ResComplexSoundSourc
 
 class SoundResSourceImporter {
 public:
+  struct unknown001;
+
   static const ResSoundSource *importBinary(void *data);
 };
 

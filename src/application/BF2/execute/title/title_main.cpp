@@ -223,6 +223,27 @@ void TitleMain::setMaskVolume(f32 volume, f32 fadeTime) {
   }
 }
 
+// 0x7100143c6c: the game tests state 1 first (cmp #1; b.eq), then 5/2 (cmp #5; ccmp #2), with the name copied in both arms (a null test of `name`
+// in each). The cases written 5, 2 first and 1 last give those tests; `case 1` written first, the if/else chains and one shared copy do not.
+void TitleMain::returnTitle(const char *name) {
+  TitleMain *main = get();
+  if (main != nullptr) {
+    u32 state = main->m_fsm.getState()->m_state;
+    switch (state) {
+    case 5:
+    case 2:
+      main->unknown95 = true;
+      main->unknowna8 = name;
+      break;
+    case 1:
+      gf::GfMenuManager::closeFullScreen(true, true);
+      main->unknown95 = true;
+      main->unknowna8 = name;
+      break;
+    }
+  }
+}
+
 bool TitleMain::isReturnTitle() {
   if (get() != nullptr) {
     return get()->m_fsm.getState()->m_state == 7;

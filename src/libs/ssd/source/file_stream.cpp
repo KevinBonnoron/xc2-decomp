@@ -114,4 +114,15 @@ u64 FileStream::CheckAccessSize(u64 size) {
   return size;
 }
 
+// The third parameter is unused: the game's Save never reads x2 (0x710099cb58).
+long FileStream::Save(const TextRef &path, const MemoryBlock &block, u64) {
+  FileStream stream;
+  long result = stream.Open(path, OPEN_MODE_UNKNOWN_4);
+  if (result >= 0) {
+    result = stream.Write(block.unknown08, block.unknown00, nullptr);
+    stream.Close();
+  }
+  return result;
+}
+
 } // namespace ssd

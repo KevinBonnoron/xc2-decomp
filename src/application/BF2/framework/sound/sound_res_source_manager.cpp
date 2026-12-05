@@ -1,13 +1,37 @@
 #include "framework/sound/sound_res_source_manager.h"
 
+#include <string.h>
+
 #include "anm/anm_array.h"
 #include "anm/anm_string_ptr.h"
+#include "bin/bin_binary_resolver.h"
 #include "framework/sound/sound_manager.h"
 #include "framework/sound/sound_variable_table.h"
 #include "mm_mtl/delegate.h"
 
 namespace fw {
 class SoundPack;
+
+// Inferred role: header of the sound source binary; original type name unknown.
+struct SoundResSourceImporter::unknown001 {
+  u32 unknown00;                   // Inferred role: version, 2; original member name unknown.
+  char unknown04[4];               // Inferred role: magic "SDSB"; original member name unknown.
+  const ResSoundSource *unknown08; // Inferred role: sources; original member name unknown.
+};
+
+const ResSoundSource *SoundResSourceImporter::importBinary(void *data) {
+  const unknown001 *binary = static_cast<const unknown001 *>(bin::BinaryResolver::resolve(data));
+  if (binary == nullptr) {
+    return nullptr;
+  }
+  if (memcmp(binary->unknown04, "SDSB", 4) != 0) {
+    return nullptr;
+  }
+  if (binary->unknown00 != 2) {
+    return nullptr;
+  }
+  return binary->unknown08;
+}
 
 SoundResSourceManager::SoundResSourceManager() : unknown48(false) {}
 

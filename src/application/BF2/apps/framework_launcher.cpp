@@ -9,6 +9,7 @@
 #include "ml/reslist.h"
 #include "ml/scn.h"
 #include "ml/win_view.h"
+#include "ml/work_root.h"
 #include "mm_mtl/reference_object.h"
 #include "scn/scn_render_dr_sys.h"
 
@@ -63,7 +64,7 @@ SceneBuildInfo *FrameworkLauncher::getBuildInfo() {
 bool FrameworkLauncher::isInitialized() {
   FrameworkLauncher *launcher = get();
   if (launcher != nullptr) {
-    return (launcher->unknown1c8 & FLAG_UNKNOWN_1) != 0;
+    return launcher->unknown1c8.test(FLAG_UNKNOWN_1);
   }
   return false;
 }
@@ -71,7 +72,7 @@ bool FrameworkLauncher::isInitialized() {
 bool FrameworkLauncher::isInitializing() {
   FrameworkLauncher *launcher = get();
   if (launcher != nullptr) {
-    return (launcher->unknown1c8 & FLAG_UNKNOWN_7) != 0;
+    return launcher->unknown1c8.test(FLAG_UNKNOWN_7);
   }
   return false;
 }
@@ -79,7 +80,7 @@ bool FrameworkLauncher::isInitializing() {
 bool FrameworkLauncher::isInitializedSound() {
   FrameworkLauncher *launcher = get();
   if (launcher != nullptr) {
-    return (launcher->unknown1c8 & FLAG_UNKNOWN_6) != 0;
+    return launcher->unknown1c8.test(FLAG_UNKNOWN_6);
   }
   return false;
 }
@@ -92,16 +93,17 @@ void FrameworkLauncher::reqSoftReset() {
 }
 
 bool FrameworkLauncher::resetApp() {
-  if ((unknown1c8 & (FLAG_UNKNOWN_28 | FLAG_UNKNOWN_29 | FLAG_UNKNOWN_30)) != 0) {
+  if (unknown1c8.test(FLAG_UNKNOWN_28) || unknown1c8.test(FLAG_UNKNOWN_29) || unknown1c8.test(FLAG_UNKNOWN_30)) {
     return false;
   }
-  unknown1c8 |= FLAG_UNKNOWN_28 | FLAG_UNKNOWN_30;
+  unknown1c8.set(FLAG_UNKNOWN_28);
+  unknown1c8.set(FLAG_UNKNOWN_30);
   return true;
 }
 
 void FrameworkLauncher::stepDebugPause() {
   if (unknown419) {
-    unknown1c8 |= FLAG_UNKNOWN_21;
+    unknown1c8.set(FLAG_UNKNOWN_21);
   }
 }
 
@@ -118,7 +120,7 @@ void FrameworkLauncher::wkTail() {
     fw::UpdateState state;
     state.isPause = m_debugPause;
     fw::Framework *framework = fw::Framework::get();
-    if (framework != nullptr && (unknown1c8 & (FLAG_UNKNOWN_4 | FLAG_UNKNOWN_7)) == 0) {
+    if (framework != nullptr && !unknown1c8.test(FLAG_UNKNOWN_4) && !unknown1c8.test(FLAG_UNKNOWN_7)) {
       framework->tail(state);
     }
     ml::Scn *scn = getScn();
@@ -150,6 +152,48 @@ void FrameworkLauncher::drawTask() {
 
 void FrameworkLauncher::destroyScn() { mm::mtl::safeRelease(m_scn); }
 
+void FrameworkLauncher::update() {
+  if (unknown1c8.test(FLAG_UNKNOWN_4) || unknown1c8.test(FLAG_UNKNOWN_7)) {
+    return;
+  }
+  fw::Framework *framework = fw::Framework::get();
+  fw::UpdateState state;
+  state.isPause = m_debugPause;
+  if (framework != nullptr) {
+    framework->beginFrame(state);
+    if (!m_debugPause) {
+      framework->preUpdate();
+    }
+  }
+  ml::Scn *scn = getScn();
+  if (scn != nullptr) {
+    scn->move();
+  }
+  if (framework != nullptr) {
+    if (!m_debugPause) {
+      framework->update();
+      if (!m_debugPause) {
+        framework->postUpdate();
+      }
+    }
+    if (!unknown1c8.test(FLAG_UNKNOWN_29) && (framework->isAppletClosed() || unknown1c8.test(FLAG_UNKNOWN_28)) && unknown1cc != -1) {
+      unknown419 = false;
+      m_debugPause = false;
+      // The game reads the flag word once (0x7100000720, w21), rewrites bits 28 and 29 and tests bit 30 of the old word after getWork (0x7100000734).
+      bool isChild = unknown1c8.test(FLAG_UNKNOWN_30);
+      unknown1c8.set(FLAG_UNKNOWN_28, false);
+      unknown1c8.set(FLAG_UNKNOWN_29);
+      ml::WorkObj *work = ml::WorkRootState::getWork(unknown1cc);
+      if (isChild) {
+        work->wkSetEventChild(static_cast<ml::WorkObj::EVT>(0));
+      } else if (work != nullptr) {
+        work->wkSetEvent(static_cast<ml::WorkObj::EVT>(0));
+      }
+    }
+    framework->endFrame(state);
+  }
+}
+
 void FrameworkLauncher::setDebugPause(bool isPause) {
   ml::Scn *scn = ml::Scn::get();
   if (scn != nullptr && scn->unknown38 != nullptr) {
@@ -178,10 +222,10 @@ bool FrameworkLauncher::createWaitLoadResourceThread() {
   if (launcher == nullptr) {
     return true;
   }
-  if (launcher->unknown1f8 == -1 && launcher->unknown1f0 == -1 && launcher->unknown1e8 == -1 && (launcher->unknown1c8 & FLAG_UNKNOWN_11) == 0) {
+  if (launcher->unknown1f8 == -1 && launcher->unknown1f0 == -1 && launcher->unknown1e8 == -1 && !launcher->unknown1c8.test(FLAG_UNKNOWN_11)) {
     launcher->unknown1f8 = mm::mtl::PtrSingleton<ml::MicroThread>::get()->createThread(launcher->unknown1d0, mlthFnLoadResource, launcher);
   }
-  return (launcher->unknown1c8 & FLAG_UNKNOWN_11) != 0;
+  return launcher->unknown1c8.test(FLAG_UNKNOWN_11);
 }
 
 bool FrameworkLauncher::createAppletInitializeThread() {
@@ -189,10 +233,10 @@ bool FrameworkLauncher::createAppletInitializeThread() {
   if (launcher == nullptr) {
     return true;
   }
-  if (launcher->unknown1f0 == -1 && launcher->unknown1f8 == -1 && launcher->unknown1e8 == -1 && (launcher->unknown1c8 & FLAG_UNKNOWN_10) == 0) {
+  if (launcher->unknown1f0 == -1 && launcher->unknown1f8 == -1 && launcher->unknown1e8 == -1 && !launcher->unknown1c8.test(FLAG_UNKNOWN_10)) {
     launcher->unknown1f0 = mm::mtl::PtrSingleton<ml::MicroThread>::get()->createThread(launcher->unknown1d0, mlthFnAppletInitialize, launcher);
   }
-  return (launcher->unknown1c8 & FLAG_UNKNOWN_10) != 0;
+  return launcher->unknown1c8.test(FLAG_UNKNOWN_10);
 }
 
 nn::os::FiberType *FrameworkLauncher::mlthFnLoadResource(void *argument) {
@@ -208,7 +252,7 @@ nn::os::FiberType *FrameworkLauncher::mlthFnLoadResource(void *argument) {
       mm::mtl::PtrSingleton<ml::MicroThread>::get()->sleep(0, true);
     }
   }
-  launcher->unknown1c8 |= FLAG_UNKNOWN_11;
+  launcher->unknown1c8.set(FLAG_UNKNOWN_11);
   launcher->unknown1f8 = -1;
   mm::mtl::PtrSingleton<ml::MicroThread>::get()->exit();
   return nullptr;
@@ -226,7 +270,7 @@ nn::os::FiberType *FrameworkLauncher::mlthFnAppletInitialize(void *argument) {
     getApplet()->enter();
     fw::Framework::get()->prepareEnter();
   }
-  launcher->unknown1c8 |= FLAG_UNKNOWN_10;
+  launcher->unknown1c8.set(FLAG_UNKNOWN_10);
   launcher->unknown1f0 = -1;
   mm::mtl::PtrSingleton<ml::MicroThread>::get()->exit();
   return nullptr;
@@ -235,11 +279,11 @@ nn::os::FiberType *FrameworkLauncher::mlthFnAppletInitialize(void *argument) {
 bool FrameworkLauncher::destroy() {
   FrameworkLauncher *launcher = get();
   if (launcher != nullptr) {
-    if (launcher->unknown1e0 == -1 && launcher->unknown1e8 == -1 && launcher->unknown1f0 == -1 && launcher->unknown1f8 == -1 && (launcher->unknown1c8 & FLAG_UNKNOWN_4) == 0) {
-      launcher->unknown1c8 |= FLAG_UNKNOWN_29;
+    if (launcher->unknown1e0 == -1 && launcher->unknown1e8 == -1 && launcher->unknown1f0 == -1 && launcher->unknown1f8 == -1 && !launcher->unknown1c8.test(FLAG_UNKNOWN_4)) {
+      launcher->unknown1c8.set(FLAG_UNKNOWN_29);
       launcher->unknown1e0 = mm::mtl::PtrSingleton<ml::MicroThread>::get()->createThread(launcher->unknown1d8, mlthFnTermUpdate, launcher);
     }
-    if ((launcher->unknown1c8 & FLAG_UNKNOWN_4) == 0) {
+    if (!launcher->unknown1c8.test(FLAG_UNKNOWN_4)) {
       return false;
     }
     ml::DevKeyboard::clearKey();
@@ -252,7 +296,7 @@ bool FrameworkLauncher::wkStandbyLogout() {
     if (!destroy()) {
       return false;
     }
-    if ((unknown1c8 & FLAG_UNKNOWN_4) != 0) {
+    if (unknown1c8.test(FLAG_UNKNOWN_4)) {
       return WorkObj::wkStandbyLogout();
     }
   }

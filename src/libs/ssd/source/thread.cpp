@@ -1,6 +1,11 @@
+#include <stddef.h>
+
+#include "nn/diag.h"
 #include "nn/os.h"
+#include "nn/result.h"
 #include "nn/time_span.h"
 #include "ssd/ssd_allocator.h"
+#include "ssd/ssd_debug.h"
 #include "ssd/ssd_thread.h"
 #include "types.h"
 
@@ -16,6 +21,31 @@ void Thread::ThreadEntryProc(void *argument) {
   thread->unknown01 = true;
   thread->unknown210(thread->unknown208, thread->unknown218);
   thread->unknown01 = false;
+}
+
+Result Thread::CreateThreadImpl(void *argument, void (*function)(void *, void *), const Param &param) {
+  unknown218 = param.unknown00;
+  unknown208 = argument;
+  unknown210 = function;
+  nn::os::InitializeEvent(&unknown20, false, nn::os::EventClearMode_AutoClear);
+  unknown02 = false;
+  unknown03 = false;
+  unknown18 = param.unknown28;
+  size_t stackSize = param.unknown20 != 0 ? param.unknown20 : 0x8000;
+  Allocator::Block *block = SoundMemory::allocator_->NewBufferImpl(stackSize, 1, 0x1000);
+  void *stack = nullptr;
+  if (block != nullptr) {
+    stack = block->unknown08;
+  }
+  SSD_ASSERT((reinterpret_cast<u64>(stack) & 0xfff) == 0, u"Assert : \"%s\", %s:%d", u"CheckAlign( stackBuffer, STACK_ALIGNMENT_SIZE )", u"D:/ssd/ssd51/ssd/sources/system/thread.nx.cpp", 0x71);
+  unknown08 = stack;
+  unknown10 = stackSize;
+  NN_ASSERT(nn::os::CreateThread(&unknown48, ThreadEntryProc, this, stack, stackSize, nn::os::DefaultThreadPriority).IsSuccess());
+  unknown00 = true;
+  unknown01 = true;
+  nn::os::SetThreadCoreMask(&unknown48, param.unknown0c, param.unknown10);
+  nn::os::StartThread(&unknown48);
+  return static_cast<Result>(0);
 }
 
 Result Thread::CloseThread() {

@@ -67,15 +67,20 @@ public:
     unknown108 = nullptr;
   }
 
-  // Inferred helper: clears the hits before a new test; original name unknown.
+  // Inferred helper: clears the hits before a new test; original name unknown. The two hit vectors are cleared per component (not as `mm::Vec3(0, 0, 0)` copies):
+  // IDColiMove::testVecYCheck (0x71008cbab8) keeps the x store of the back vector apart from y and z (`str wzr; stur xzr`), which only float component stores give.
   void unknown030() {
     unknowne0 = 0;
     unknown90 = 100000.0f;
     unknowna0 = -100000.0f;
     unknownb0 = false;
     unknownb1 = false;
-    unknown10.unknown20 = mm::Vec3(0.0f, 0.0f, 0.0f);
-    unknown50.unknown20 = mm::Vec3(0.0f, 0.0f, 0.0f);
+    unknown10.unknown20.x = 0.0f;
+    unknown10.unknown20.y = 0.0f;
+    unknown10.unknown20.z = 0.0f;
+    unknown50.unknown20.x = 0.0f;
+    unknown50.unknown20.y = 0.0f;
+    unknown50.unknown20.z = 0.0f;
   }
 
   // Inferred helper: notifies the callback of a hit and returns true; original name unknown.

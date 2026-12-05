@@ -54,7 +54,8 @@ struct MdsSeamInstMapHead {
   u32 unknown44; // Inferred role: offset of the shader data; original member name unknown.
   u32 unknown48; // Inferred role: offset of the texture list indices (u16); original member name unknown.
   s32 unknown4c; // Inferred role: texture list index count; original member name unknown.
-  u8 _50[0x58 - 0x50];
+  u8 _50[0x54 - 0x50];
+  u32 unknown54; // Inferred role: offset of the read off collision box table (callReadOffColiTest); original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamInstMapHead, unknown18) == 0x18, "");

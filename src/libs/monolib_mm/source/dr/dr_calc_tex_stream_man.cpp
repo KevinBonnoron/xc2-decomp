@@ -375,6 +375,14 @@ void DrCalcTexStreamMan::releaseFreeObj(DrCalcTexStmObj *&object) {
 
 void DrCalcTexStreamMan::jobWait() { WorkCpu::sync(unknown2498, WKCPU_SYNC_UNKNOWN_0, CPUID_UNKNOWN_0); }
 
+// 1.0.0: 0x71008b24a8 (47 instructions); stateUpdate is inlined.
+void DrCalcTexStreamMan::update() {
+  calcUpdateList();
+  stateUpdate();
+  calcMemOptimization();
+  afterUpdate();
+}
+
 // 1.0.0: 0x71008b257c (145 instructions). Loop forms that matter (measured, docs/lessons.md "for_each form"): the loops are `while` loops over a pointer declared
 // before them, a `for (T *obj = ...;;)` leaves the empty for.cond.cleanup block of the loop variable and the exit block ends up ahead of the loop, so early Tail
 // Duplication copies the latch into the update arm (the game keeps one shared latch); the entry list is emptied by value-initialisation, as DrMan does, which
@@ -400,6 +408,17 @@ void DrCalcTexStreamMan::calcUpdateList() {
       obj->updateHeaderInfo();
       obj = obj->unknown10;
     }
+  }
+}
+
+// 1.0.0: 0x71008b27c0 (42 instructions); the store order is the one measured to match (0x2488 first: the other five orders give 10 to 23 differing lines). The call of
+// DrCalcStmListObj::update is inlined; its statement order (mode, unknownc8, flag, table) gives the game's index/mask registers in this loop and in update() itself.
+void DrCalcTexStreamMan::stateUpdate() {
+  unknown2488 = 0;
+  unknown2494 = unknown2490;
+  unknown2490 = 3;
+  for (DrCalcStmListObj *list = unknown28.unknown00; list != nullptr; list = list->unknown10) {
+    list->update();
   }
 }
 

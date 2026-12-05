@@ -1,10 +1,14 @@
 #include "dr/dr_res_mdo_lod_parts.h"
 
+#include <math.h>
+
+#include "mm_math/mm_mat44.h"
+
 namespace ml {
 
 f32 DrResMdoLodParts::PIXEL_RATIO[4] = {0.04f, 0.007f, 0.003f, 0.001f};
 
-DrResMdoLodParts::DrResMdoLodParts() : unknown00(0), unknown08(0), unknown10(1.0f), unknown14(0), m_mdsMdlLodData(nullptr) {}
+DrResMdoLodParts::DrResMdoLodParts() : unknown00(0.0f, 0.0f, 0.0f), unknown10(1.0f), unknown14(0), m_mdsMdlLodData(nullptr) {}
 
 void DrResMdoLodParts::setup(const MdsMdlLodData *lodData) { m_mdsMdlLodData = lodData; }
 
@@ -57,6 +61,53 @@ void DrResMdoLodParts::calcAutoPixel(const DrResMdlLodArg &arg, bool &isDisp) {
   if (!isDisp && arg.unknown18 >= PIXEL_RATIO[m_mdsMdlLodData->unknown15]) {
     isDisp = true;
     unknown14 |= 0x20;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: the flag logic that calcPixel and calcAutoPixel hold written out (with the second test on the flag word read at the head, not on the member again): the
+// early return of a locked lod, the ratio reset when the arg requests one. User: DrResMdoLodParts::calcPos (0x710086e66c). The same block written out in calcPos gives the
+// same 85 instructions, but a repeat is accepted only when the helper provably does not match (P4, ruling 8), so the helper stays. The helper form was measured on the two
+// siblings too (31 and 34 instructions, one branch target differs): they keep their own block.
+static bool updateLodFlags(u32 flags, u32 &state, f32 &ratio, const DrResMdlLodArg &arg, bool &isDisp) {
+  if ((flags & 2) != 0 && !arg.unknown10) {
+    if ((flags & 4) != 0) {
+      isDisp = true;
+      state |= 0x20;
+    }
+    return true;
+  }
+  if (arg.unknown10) {
+    if ((flags & 2) != 0) {
+      if ((flags & 4) != 0) {
+        ratio = 1.0f;
+      } else {
+        ratio = 0.0f;
+      }
+    }
+    state &= ~0xe;
+  }
+  return false;
+}
+
+// 0x710086e66c. calcPixel's flag logic, with the lod position moved by the arg matrix first and a distance test instead of the pixel size.
+// The position is stored z, y, x: written x, y, z (or as one Vec3 copy) the game's `str x; ...; stp y, z` becomes `stp x, y; str z` (3 rows).
+void DrResMdoLodParts::calcPos(const DrResMdlLodArg &arg, bool &isDisp) {
+  u32 flags = unknown14;
+  unknown14 &= ~0x30;
+  mm::Vec3 pos = arg.unknown08->unknown023(m_mdsMdlLodData->position);
+  unknown00.z = pos.z;
+  unknown00.y = pos.y;
+  unknown00.x = pos.x;
+  if (updateLodFlags(flags, unknown14, unknown10, arg, isDisp)) {
+    return;
+  }
+  if (!isDisp) {
+    mm::Vec3 diff = unknown00 - *arg.unknown00;
+    if (sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z) <= m_mdsMdlLodData->unknown10) {
+      isDisp = true;
+      unknown14 |= 0x20;
+    }
   }
 }
 

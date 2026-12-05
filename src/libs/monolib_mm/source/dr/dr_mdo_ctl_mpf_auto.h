@@ -172,6 +172,7 @@ public:
   void seachInstTree(const MdsMpfAutoPosTree *tree);
   bool StockPoint();
   void autoMpfCalc(bool isFlag, bool isEnable, DrCalcViewWork *view, DrMdoCtlMpfWork *work, DrMdoMpfMan *man);
+  void getMemWork(_MPFWorkAutoInf *work);
   bool setHeMemWork(int index);
   bool StockWorkPoint();
 
@@ -190,7 +191,8 @@ public:
   s32 unknown68;              // Inferred role: buffer table count; original member name unknown.
   s32 unknown6c;              // Inferred role: unknown value cleared by the constructor; original member name unknown.
   s32 unknown70;              // Inferred role: unknown value cleared by the constructor; original member name unknown.
-  u8 _74[0x80 - 0x74];
+  u8 _74[0x7c - 0x74];
+  s32 unknown7c; // Inferred role: current work list index; original member name unknown.
   s32 unknown80; // Inferred role: sequence index; original member name unknown.
   s32 unknown84; // Inferred role: unknown value cleared by the constructor; original member name unknown.
   f32 unknown88; // Inferred role: range maximum x; original member name unknown.

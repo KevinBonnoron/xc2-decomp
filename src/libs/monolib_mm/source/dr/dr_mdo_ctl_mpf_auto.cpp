@@ -319,6 +319,36 @@ int DrMdoCtlMpfAuto::calcWorkSize(const u8 *autoData) {
   return unknown113(size);
 }
 
+// 1.0.0: 0x71007fb208 (109 instructions); DrMdoMpfMan::fixTempResMem is inlined (its body matched as the call: the old drafts that wrote the split out gave a different register for
+// the first load of the block size).
+void DrMdoCtlMpfAuto::getMemWork(_MPFWorkAutoInf *work) {
+  m_drMdoMpfMan->fixTempResMem(work);
+  if (unknown158[unknown7c] == nullptr) {
+    unknown158[unknown7c] = work;
+    work->unknown30 = nullptr;
+  } else {
+    unknown160[unknown7c]->unknown28 = work;
+    work->unknown30 = unknown160[unknown7c];
+  }
+  unknown160[unknown7c] = work;
+  work->unknown28 = nullptr;
+  if ((unknown6c & 2) != 0) {
+    work->unknown02 |= 0x200;
+  } else if ((unknown6c & 4) != 0) {
+    work->unknown02 |= 0x20;
+  } else if ((unknown6c & 8) != 0) {
+    work->unknown02 |= 0x40;
+  }
+  if ((unknown6c & 0x80) != 0) {
+    work->unknown20 = 1.0f;
+  } else {
+    work->unknown02 |= 0x80;
+  }
+  if ((unknown6c & 0x400) != 0) {
+    work->unknown02 |= 0x400;
+  }
+}
+
 // Stocks the current point in the work list whose mean height is within the tolerance (0x71007fd6ac); a list that reaches its limit is moved to a free block by
 // setHeMemWork. The limit test multiplies the count by sizeof(DrMdoCtlMpfAuto) (0x170, the distance between the auto and instance mpf objects in the work block of
 // DrResMdoSeamWrkMpf::setupWork, 0x710088afc4 / 0x710088afcc) and compares it with the size of a calculation table (_MPFWorkAutoPos, 0x600; the tables at 0x108 are

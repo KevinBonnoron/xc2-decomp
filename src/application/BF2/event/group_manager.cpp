@@ -24,6 +24,17 @@ void GroupManager::setDisp(bool isDisp) {
 
 bool GroupManager::isDisp() const { return (unknown10 & DISP_FLAG_UNKNOWN_0) != 0; }
 
+void GroupManager::update() {
+  if (!m_group.empty()) {
+    m_group.update(true);
+    unknown450.setRotY(m_group.unknown003());
+    // The game adds a literal 0.0 to each component (fadd with the zero register, 0x71000e1b04); Group::unknown001() returns
+    // the position by value (a by-reference accessor gives the loads of x, y, z in the other order, measured).
+    unknown450.setTrans(m_group.unknown001() + mm::Vec3(0.0f, 0.0f, 0.0f));
+    unknown490 = m_group.unknown002();
+  }
+}
+
 void GroupManager::OnEventProc(MSG_TYPE type) {
   switch (type) {
   case MSG_TYPE_UNKNOWN_4:

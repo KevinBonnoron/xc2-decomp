@@ -1,5 +1,6 @@
 #include "dr/dr_res_mdo_seam_wrk_inst.h"
 
+#include <math.h>
 #include <new>
 #include <string.h>
 
@@ -22,7 +23,6 @@
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_occ_uniform_obj.h"
 #include "grlib/cglib_texture_buffer.h"
-#include "grlib/cglib_uniform_array.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -34,6 +34,23 @@ namespace {
 // Inferred role: header of the position tree work; original type name unknown.
 struct unknown406 {
   u32 unknown00; // Inferred role: tree offset; original member name unknown.
+};
+
+// Inferred role: box of the read off collision table; original type name unknown.
+struct unknown407 {
+  f32 unknown00[3][4]; // Inferred role: axes, one per row; original member name unknown.
+  f32 unknown30[3];    // Inferred role: center; original member name unknown.
+  u32 unknown3c;       // Inferred role: bit of the parm read table; original member name unknown.
+  f32 unknown40[3];    // Inferred role: half extents; original member name unknown.
+  u32 unknown4c;       // Inferred role: shadow flag bit; original member name unknown.
+};
+
+static_assert(sizeof(unknown407) == 0x50, "");
+
+// Inferred role: header of the read off collision box table; original type name unknown.
+struct unknown408 {
+  s32 unknown00; // Inferred role: box count; original member name unknown.
+  u32 unknown04; // Inferred role: offset of the boxes; original member name unknown.
 };
 
 } // namespace
@@ -272,6 +289,40 @@ void DrResMdoSeamWrkInst::calcEtcInstPos(DrMdoCtlSeamInstMap *) {
   }
   unknown8a &= 0xfe6f;
   unknown156 = 0;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: distance test along one axis of a box of callReadOffColiTest (0x71008822bc), called three times. Forms tried without the helper: the extent written inline
+// (`extent >= fabsf(...)`) loads it before the dot product and gives 33 differing lines, `fabsf(...) <= extent` gives `fcmp distance, extent; b.hi`; the call form puts the load of
+// the extent after the dot product, which is the game's schedule of the first test (0x7100882324) and its `fcmp extent, distance` (0x7100882358).
+static bool isWithinAxis(const unknown407 *box, int axis, f32 distance) { return box->unknown40[axis] >= fabsf(distance); }
+
+bool DrResMdoSeamWrkInst::callReadOffColiTest(const mm::Vec3 &position, const DrResMdoSeamParmRead *parmRead) {
+  const MdsSeamInstMapHead *head = m_mdsSeamInstMapHead;
+  if (head->unknown54 != 0) {
+    const unknown408 *table = reinterpret_cast<const unknown408 *>(reinterpret_cast<const u8 *>(head) + head->unknown54);
+    s32 count = table->unknown00;
+    // The explicit count guard puts the `ret` of the guard behind the found block (0x71008823fc); the plain loop (no guard) jumps to the loop exit instead.
+    if (count > 0) {
+      const unknown407 *box = reinterpret_cast<const unknown407 *>(reinterpret_cast<const u8 *>(head) + table->unknown04);
+      for (s32 i = 0; i < count; i++, box++) {
+        if (parmRead->unknown60[box->unknown3c >> 5] & (1 << (box->unknown3c & 0x1f))) {
+          continue;
+        }
+        f32 x = position.x - box->unknown30[0];
+        f32 y = position.y - box->unknown30[1];
+        f32 z = position.z - box->unknown30[2];
+        if (isWithinAxis(box, 0, x * box->unknown00[0][0] + y * box->unknown00[1][0] + z * box->unknown00[2][0]) &&
+            isWithinAxis(box, 2, x * box->unknown00[0][2] + y * box->unknown00[1][2] + z * box->unknown00[2][2]) &&
+            isWithinAxis(box, 1, x * box->unknown00[0][1] + y * box->unknown00[1][1] + z * box->unknown00[2][1])) {
+          unknown156 |= 0x80 << box->unknown4c;
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+  return false;
 }
 
 // Same body as DrResMdoSeamWrkBase::callTexReadUpdate (0x710087d080) on the instance map header, plus the release mode (0x710088255c); setStockTexList is inlined (0x71008792cc).

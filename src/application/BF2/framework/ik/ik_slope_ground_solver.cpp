@@ -18,6 +18,14 @@ SlopeGroundSolver *SlopeGroundSolver::create(const Description &description, mm:
   return solver;
 }
 
+bool SlopeGroundSolver::createImpl(const Description &description, mm::mtl::IntrusivePtr<ReferenceFrame> &frame, anm::Pose &pose, IKGroundInterface *ground) {
+  m_description = description;
+  bind(frame, pose);
+  m_iKGroundInterface = ground;
+  unknown50.resize(description.unknown1c, mm::mtl::IntrusivePtr<FootPlacementIKSolver>());
+  return true;
+}
+
 SlopeGroundSolver::SlopeGroundSolver() : unknown40(mm::Quat::identity), unknown88(true), unknown89(true) {}
 
 SlopeGroundSolver::~SlopeGroundSolver() {}

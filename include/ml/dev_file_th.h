@@ -236,6 +236,7 @@ public:
   static void removeAccessor(MEDIA media);
   static void registArchiveAccessor(MEDIA media, DevFileAccessor *accessor);
   static void removeArchiveAccessor(MEDIA media);
+  static u32 addressAlignment(MEDIA media);
   static const char *getSessionHioPortName();
   static bool isLoadingBusy();
   static bool initialize();

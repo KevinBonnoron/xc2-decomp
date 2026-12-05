@@ -116,8 +116,8 @@ public:
   mm::Vec3 unknown10[3]; // Inferred role: positions; original member name unknown.
   s32 unknown40;         // Inferred role: position num; original member name unknown.
   u8 _44[0x50 - 0x44];
-  mm::Vec3 unknown50; // Inferred role: main read position; original member name unknown.
-  u8 _60[0x68 - 0x60];
+  mm::Vec3 unknown50;   // Inferred role: main read position; original member name unknown.
+  const u32 *unknown60; // Inferred role: bit table of the read off collision boxes that are skipped (callReadOffColiTest 0x71008822ec); original member name unknown.
   s16 m_stockEnvMdl;
   s16 unknown6a[8]; // Inferred role: stock base maps; original member name unknown.
   u8 _7a[0x80 - 0x7a];

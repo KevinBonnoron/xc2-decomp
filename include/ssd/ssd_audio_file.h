@@ -166,11 +166,13 @@ public:
   void CheckAiffLoopPosition();
 
   unknown001 unknown98; // Inferred role: instrument loop points; original member name unknown.
-  u8 _a4[0xc0 - 0xa4];
+  // The game allocates the object with operator new(0xe8) (AudioFileBase::CreateFileBase, 0x710099d740); the common chunk that
+  // ReadAiffCommon reads directly into the object starts at 0xa8 (0x71009a5778, ldrh [x19, #0xa8]).
+  u8 _a4[0xe8 - 0xa4];
 };
 
 static_assert(offsetof(AudioFileAiff, unknown98) == 0x98, "");
-static_assert(sizeof(AudioFileAiff) == 0xc0, "");
+static_assert(sizeof(AudioFileAiff) == 0xe8, "");
 
 class AudioFileWave : public AudioFileBase {
 public:

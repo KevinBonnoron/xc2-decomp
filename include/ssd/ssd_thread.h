@@ -24,6 +24,7 @@ public:
   Thread();
   ~Thread();
   static void ThreadEntryProc(void *argument);
+  Result CreateThreadImpl(void *argument, void (*function)(void *, void *), const Param &param);
   Result CloseThread();
   Result Wakeup();
   Result Sleep(f32 time);

@@ -1,5 +1,9 @@
 #include "dr/dr_calc_gpu_cost.h"
 
+#include "dr/dr_man.h"
+#include "dr/dr_pixl_post_parm.h"
+#include "ml/dev_graph.h"
+
 namespace ml {
 
 DrCalcGpuCost::DrCalcGpuCost() {
@@ -43,6 +47,50 @@ void DrCalcGpuCost::setupParms(f32 scaleX, f32 scaleY) {
     unknown24 = minY;
   } else if (maxY < unknown24) {
     unknown24 = maxY;
+  }
+}
+
+// 1.0.0: 0x71008aa2a0 (164 instructions; setupParms is inlined twice). The level test is written positive first (`unknown34 > 0`, then the zero level in the else arm): the game keeps
+// `subs w9, w8, #1; b.lt` with the lowered level in the compare block, which the `unknown34 < 1`, `<= 0` and `u32 lowered` forms do not give (`sub; tbnz`, 1011 or 2 differing rows).
+void DrCalcGpuCost::update(const DrPixlPostParm *parm) {
+  f32 cost = DevGraph::getCost();
+  if (!unknown3c) {
+    if (unknown04 <= cost) {
+      unknown38 += unknown38 < -1 ? 6 : 2;
+      if (unknown38 > 4) {
+        unknown38 = 0;
+        if (unknown34 < 5) {
+          unknown34++;
+        }
+      }
+    } else {
+      if (unknown34 > 0) {
+        if (unknown08 > cost) {
+          unknown38--;
+          if (unknown38 < -90) {
+            unknown38 = 0;
+            if (unknown0c > cost) {
+              unknown34 = unknown34 < 2 ? 0 : unknown34 - 2;
+            } else {
+              unknown34 = unknown34 - 1;
+            }
+          }
+        } else if (unknown38 > 0) {
+          unknown38--;
+        } else {
+          unknown38++;
+        }
+      } else {
+        unknown34 = 0;
+        unknown38 = unknown38 < 1 ? 0 : unknown38 - 1;
+      }
+    }
+  }
+
+  if (DrMan::get()->unknown1c60 == 0) {
+    setupParms(parm->unknownfcc, parm->unknownfd0);
+  } else {
+    setupParms(1.0f, 1.0f);
   }
 }
 

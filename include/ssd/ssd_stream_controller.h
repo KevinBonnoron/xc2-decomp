@@ -16,6 +16,8 @@ class StreamController : public List<StreamController>::Node {
 public:
   ~StreamController();
   s64 ResetStream();
+  void Execution();
+  void ExecOpenStream();
   void ExecReadStream(Result (StreamBuffer::*read)(const void *data, u64 size, bool mark));
   int OutData(u8 *buffer, u64 size, u64 *outSize, bool *isMark);
   u32 SampleToPosition(int sample);

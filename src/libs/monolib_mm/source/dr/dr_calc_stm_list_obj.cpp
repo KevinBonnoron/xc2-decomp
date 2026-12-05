@@ -134,6 +134,20 @@ void DrCalcStmListObj::release() {
   }
 }
 
+// The use mode is read before the bit tests (P2, block shape): the two single-bit tests of the game (tbz bit 11, tbnz bit 4, 0x71008b660c) are
+// only kept apart when the load sits between them and the head test. Without it SimplifyCFG merges them and InstCombine folds them into
+// `and 0x810; cmp 0x800` (18 instructions against 17); the machine sinking moves the load back below the tests.
+bool DrCalcStmListObj::isResSafe() const {
+  if (unknowna2 != 0 && !(unknown80 & 8)) {
+    return false;
+  }
+  s32 mode = unknownc8;
+  if ((unknown80 & 0x800) && !(unknown80 & 0x10) && mode != 0) {
+    return false;
+  }
+  return true;
+}
+
 void DrCalcStmListObj::updateHeaderInfo() {
   if (!(unknown80 & (0x10000000 << DrMan::s_nDblStockIdx)) || unknowna6 != 0) {
     if ((unknown80 & 0x10006002) != 0x6000) {
@@ -471,8 +485,8 @@ void DrCalcStmListObj::update() {
   if (unknown80 & (0x1000000 << DrMan::s_nDblIdx)) {
     s32 index = DrMan::s_nDblIdx;
     s32 mode = unknowncc[index];
-    unknown80 &= ~(0x1000000 << index);
     unknownc8 = mode;
+    unknown80 &= ~(0x1000000 << index);
     unknowncc[index] = 0;
   }
   if (unknowna6 == 0) {

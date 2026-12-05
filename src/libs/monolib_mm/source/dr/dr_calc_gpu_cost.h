@@ -5,6 +5,8 @@
 
 namespace ml {
 
+class DrPixlPostParm;
+
 // Layout from the game's accesses: the constructor (0x71008aa144) stores every member, setupParms (0x71008aa1c4) reads and writes them, update (0x71008aa2a0) compares
 // the cost of DevGraph::getCost with unknown04, unknown08 and unknown0c and moves the level unknown34 by the counter unknown38.
 class DrCalcGpuCost {
@@ -12,6 +14,7 @@ public:
   DrCalcGpuCost();
   ~DrCalcGpuCost();
   void setupParms(f32 scaleX, f32 scaleY);
+  void update(const DrPixlPostParm *parm);
 
   bool m_autoReduction;
   f32 unknown04;  // Inferred role: gpu cost limit (95.0f); original member name unknown.

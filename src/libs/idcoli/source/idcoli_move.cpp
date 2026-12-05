@@ -218,6 +218,71 @@ void IDColiMove::calcDownVec() {
   }
 }
 
+// 0x71008cbab8 (238 instructions). The two probes (i == 0 and i == 1) differ in the offset of the start point, so each arm calls getLine itself; `isHit` is a function-level flag
+// set by every loop (a positive guard and no early return keeps the game's `orr; and #1` masks of the flag). The tree walk is written out as in testWallCheck and the
+// IDColiDef tests (ruling 8: the game repeats it with another callee in each): a static helper holding the whole `if (unknown00)` block (tree, walk, `testResultLine`)
+// was measured on this function (2026-12-05): 246 instructions against the game's 238, 85 differing rows.
+bool IDColiMove::testVecYCheck(const mm::Vec3 &vector) {
+  bool isHit = false;
+  if (unknown1d8 != 0.0f) {
+    for (int i = 0; i < 2; i++) {
+      unknown10.unknown030();
+      unknown10.unknownf8 = nullptr;
+      unknown10.m_iDColiCallBack = nullptr;
+      IDColiInput input;
+      {
+        mm::Vec3 end;
+        if (i != 0) {
+          mm::Vec3 shifted;
+          shifted.x = vector.x + 0.02f;
+          shifted.y = vector.y + 0.0f;
+          shifted.z = vector.z + 0.04f;
+          f32 y = unknown1d8 - 0.01f;
+          end.x = shifted.x + 0.0f;
+          end.y = y + shifted.y;
+          end.z = shifted.z + 0.0f;
+          IDColiInputUtil::getLine(input, shifted, end, true);
+        } else {
+          f32 y = unknown1d8 - 0.01f;
+          end.x = vector.x + -0.03f;
+          end.y = y + vector.y;
+          end.z = vector.z + -0.02f;
+          IDColiInputUtil::getLine(input, vector, end, true);
+        }
+      }
+      input.unknowna0 = unknown04;
+      if (unknown01) {
+        for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+          isHit |= static_cast<IDColiObjGrand *>(object)->unknown051(unknown10, input);
+        }
+      }
+      if (unknown02) {
+        for (IDColiObj *object = IDColiManager::get()->unknown08[3].m_head; object != nullptr; object = object->unknown10) {
+          isHit |= static_cast<IDColiObjGrdChar *>(object)->testLine(unknown10, input);
+        }
+      }
+      if (isHit) {
+        unknown124 = unknown10.unknowne0;
+      }
+      if (unknown00) {
+        IDColiUtilTreeAcc tree(IDColiManager::get()->unknownd8[0]);
+        tree.startTreeAaBbMode(input.unknown00, input.unknown10);
+        ColiLinkList<IDColiTreeObj> *list = tree.unknown033();
+        for (; list != nullptr; list = tree.unknown033()) {
+          for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+            IDColiObjCharCheck *object = static_cast<IDColiObjCharCheck *>(reinterpret_cast<unknown031 *>(node)->unknown10);
+            isHit |= object->testResultLine(unknown10, input);
+          }
+        }
+      }
+      if (isHit) {
+        break;
+      }
+    }
+  }
+  return isHit;
+}
+
 void IDColiMove::calcColiYVecParms(f32 y) {
   f32 base = unknown150.y;
   f32 ceilingY = base;

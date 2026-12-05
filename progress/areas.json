@@ -2,7 +2,7 @@
   {
     "name": "gf",
     "code": {
-      "total": 4317336,
+      "total": 4315344,
       "matching": 3652412,
       "non_matching": 0
     }
@@ -11,7 +11,7 @@
     "name": "monolib_mm",
     "code": {
       "total": 1751800,
-      "matching": 968564,
+      "matching": 973568,
       "non_matching": 0
     }
   },
@@ -19,7 +19,7 @@
     "name": "event",
     "code": {
       "total": 725416,
-      "matching": 565064,
+      "matching": 567956,
       "non_matching": 0
     }
   },
@@ -34,8 +34,8 @@
   {
     "name": "framework",
     "code": {
-      "total": 486692,
-      "matching": 321112,
+      "total": 486696,
+      "matching": 322264,
       "non_matching": 0
     }
   },
@@ -74,8 +74,8 @@
   {
     "name": "anmlib",
     "code": {
-      "total": 195192,
-      "matching": 103420,
+      "total": 195188,
+      "matching": 103416,
       "non_matching": 0
     }
   },
@@ -83,7 +83,7 @@
     "name": "idcoli",
     "code": {
       "total": 132992,
-      "matching": 88688,
+      "matching": 89640,
       "non_matching": 0
     }
   },
@@ -91,7 +91,7 @@
     "name": "ssd",
     "code": {
       "total": 105324,
-      "matching": 69236,
+      "matching": 71196,
       "non_matching": 0
     }
   },
@@ -114,8 +114,8 @@
   {
     "name": "mcl",
     "code": {
-      "total": 64348,
-      "matching": 37112,
+      "total": 66340,
+      "matching": 39104,
       "non_matching": 0
     }
   },
@@ -144,18 +144,18 @@
     }
   },
   {
-    "name": "plugin",
+    "name": "execute",
     "code": {
-      "total": 15372,
-      "matching": 13720,
+      "total": 16276,
+      "matching": 13856,
       "non_matching": 0
     }
   },
   {
-    "name": "execute",
+    "name": "plugin",
     "code": {
-      "total": 16276,
-      "matching": 12812,
+      "total": 15372,
+      "matching": 13720,
       "non_matching": 0
     }
   },
@@ -179,7 +179,7 @@
     "name": "apps",
     "code": {
       "total": 8472,
-      "matching": 4100,
+      "matching": 4376,
       "non_matching": 0
     }
   },

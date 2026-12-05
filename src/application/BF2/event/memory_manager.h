@@ -57,7 +57,7 @@ private:
   mm::mtl::FixedVector<char *, TXTBUF_UNKNOWN_512> unknown40; // Inferred role: txtbufs; original member name unknown.
   u64 unknown1048;                                            // Inferred role: highest sys heap; original member name unknown.
   u64 unknown1050;                                            // Inferred role: highest res heap; original member name unknown.
-  u32 unknown1058;                                            // Inferred role: txtbuf total size; original member name unknown.
+  int unknown1058; // Inferred role: frame counter of the debug display blink (bit 4, wraps after 30; MemoryManager::render signed compare); original member name unknown.
 };
 
 static_assert(sizeof(MemoryManager) == 0x1060, "");

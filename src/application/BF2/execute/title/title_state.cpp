@@ -14,6 +14,7 @@
 #include "fw/fw_pad.h"
 #include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_game.h"
+#include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_option.h"
 #include "gf/data/gf_data_save.h"
 #include "gf/data/gf_data_system.h"
@@ -173,6 +174,49 @@ bool TitleStateMainScreen::checkMenuResult(TitleMain *main) {
   return false;
 }
 
+bool TitleStateMainScreen::waitTitleMenuDestroy(TitleMain *main) {
+  TitleMenu &menu = main->m_titleMenu;
+  u32 result = menu.unknown00;
+  // The non-constant value of isFadeIn in the default arm keeps SimplifyCFG from building a lookup table, so the switch stays a bit test (0x7100147640,
+  // (1 << result) & 0x2a) that the machine passes turn into ccmp and two csel. Only constants (flags set in the cases, default `true`) give the linear table
+  // `(result - 1) & 1`; computing isFadeIn before the switch gives 87 instructions.
+  bool isFadeOut;
+  bool isFadeIn;
+  switch (result) {
+  case 1:
+  case 3:
+  case 5:
+    isFadeOut = false;
+    isFadeIn = false;
+    break;
+  default:
+    isFadeOut = true;
+    isFadeIn = result != 2 && result != 4;
+    break;
+  }
+  menu.closeTitle(isFadeOut, isFadeIn);
+  while (!menu.isCloseTitle()) {
+    TitleMain::sleep(1);
+  }
+  switch (menu.unknown00) {
+  case 1:
+  case 2:
+  case 5:
+    reqState(5);
+    break;
+  default:
+    reqState(7);
+    break;
+  case 3:
+    reqState(4);
+    break;
+  case 4:
+    reqState(3);
+    break;
+  }
+  return true;
+}
+
 void TitleStateMainScreen::enter(TitleMain *main, ai::State *previous) { gf::GfEvent::addEventCallback(this); }
 
 void TitleStateMainScreen::leave(TitleMain *main, ai::State *next) { gf::GfEvent::removeEventCallback(this); }
@@ -183,6 +227,50 @@ void TitleStatePlayGame::gevPlayEvent(gf::GEV event, u32 value) {
   } else if (event == gf::GEV_UNKNOWN_12) {
     unknown20 = 0;
   }
+}
+
+void TitleStatePlayGame::enter(TitleMain *main, ai::State *previous) {
+  unknown20 = 0;
+  gf::GfEvent::addEventCallback(this);
+  main->stopTitleBGM(2.0f);
+  u32 result = main->m_titleMenu.unknown00;
+  // The game keeps the constant 0 of this edge as its own phi (0x7100147fd8, mov w22, wzr), which is what a menu result turned into 2 by the saved-game test
+  // leaves after jump threading; the same test inside the condition of the continue branch folds the phi.
+  if (result == 0 && main->getSaveBuffer()->m_game.m_sDataMap.m_skipTravelID != 0) {
+    result = 2;
+  }
+  if (result == 2) {
+    gf::SCOM_FADE::create(0, 15, mm::Col4::black);
+    gf::SCOM_FADE::create(1, 15, mm::Col4::black);
+    gf::SCOM_FADE::create(2, 15, mm::Col4::black);
+    TitleMain::sleep(15);
+    gf::GfGameEvent::stop();
+    gf::GfManager::setupContinueGame(*main->getSaveBuffer(), main->getSaveBuffer()->m_game, *main->getOptionBuffer());
+  } else {
+    if (main->getPlayTitleEvent() != 10001) {
+      gf::SCOM_FADE::create(0, 15, mm::Col4::black);
+      gf::SCOM_FADE::create(1, 15, mm::Col4::black);
+      gf::SCOM_FADE::create(2, 15, mm::Col4::black);
+      TitleMain::sleep(15);
+      gf::GfGameEvent::stop();
+      while (gf::GfGameEvent::isPlaying()) {
+        TitleMain::sleep(1);
+      }
+      unknown20 = 0;
+      main->playTitleEvent(10001);
+      while (unknown20 != 2) {
+        TitleMain::sleep(1);
+      }
+    }
+    // The game tests 1 (setupNewGame, laid out first) after 5: the arm written first is tested last.
+    if (result == 1) {
+      gf::GfManager::setupNewGame();
+    } else if (result == 5) {
+      gf::GfManager::setupPowerNewGame(*main->getSaveBuffer(), main->getSaveBuffer()->m_game, *main->getOptionBuffer());
+    }
+  }
+  main->setMaskVolume(1.0f, 0.5f);
+  gf::GfManager::startGame(main->getSaveBuffer()->unknown00 == gf::SAVE_UNKNOWN_237915, main->unknown178);
 }
 
 void TitleStatePlayGame::leave(TitleMain *main, ai::State *next) { gf::GfEvent::removeEventCallback(this); }

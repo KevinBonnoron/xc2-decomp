@@ -4,8 +4,12 @@
 
 #include "event/manager.h"
 #include "framework/framework.h"
+#include "fw/fw_debug.h"
 #include "gf/game/event/gf_game_event.h"
 #include "grlib/cglib_gpu_cache.h"
+#include "ml/proc_desktop.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/singleton.h"
 #include "mtl/mem_manager.h"
@@ -160,6 +164,49 @@ void MemoryManager::clearHighestMemHeap() {
 }
 
 void MemoryManager::update() {}
+
+// The two heap sections are written out: a helper taking (handle, y, name) is not inlined (37 instructions against the game's 217, measured), and their tests
+// differ (the first needs the display flag itself, the second also accepts isDispInfo). The game duplicates the bar rectangle in both colour arms (written
+// as two drawSquare2D calls, as in the game: 0x71000915b0 and 0x71000915f0).
+void MemoryManager::render() {
+  if ((unknown10 & FLAG_UNKNOWN_0) != 0 || ml::ProcDesktop::isDispInfo()) {
+    if ((unknown10 & FLAG_UNKNOWN_0) != 0 && unknown20.isValid()) {
+      fw::debug::drawSquare2D(mm::Rect<int>(1055, 230, 200, 40), mm::Col4(0.0f, 0.0f, 0.0f, 0.25f));
+      fw::debug::drawLineSquare2D(mm::Rect<int>(1055, 230, 200, 40), mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
+      fw::debug::drawFontColor(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
+      fw::debug::drawFont(1060, 235, "SYS");
+      mtl::MemoryInfo info;
+      if (mtl::MemManager::getMemoryInfo(unknown20, &info)) {
+        f32 ratio = static_cast<f32>(info.unknown10) / static_cast<f32>(info.unknown00);
+        if (ratio > 0.9f && (unknown1058 & 0x10) != 0) {
+          fw::debug::drawSquare2D(mm::Rect<int>(1056, 231, static_cast<int>(ratio * 200.0f) - 1, 39), mm::Col4(1.0f, 0.0f, 0.0f, 0.25f));
+        } else {
+          fw::debug::drawSquare2D(mm::Rect<int>(1056, 231, static_cast<int>(ratio * 200.0f) - 1, 39), mm::Col4(0.0f, 0.0f, 0.0f, 0.25f));
+        }
+        fw::debug::drawFont(
+            1065, 250, "%.1f / %.1fKB (%d)", static_cast<f64>(static_cast<f32>(info.unknown10) * 0.0009765625f), static_cast<f64>(static_cast<f32>(info.unknown00) * 0.0009765625f), info.unknown28);
+      }
+    }
+    if (((unknown10 & FLAG_UNKNOWN_0) != 0 || ml::ProcDesktop::isDispInfo()) && unknown24.isValid()) {
+      fw::debug::drawSquare2D(mm::Rect<int>(1055, 280, 200, 40), mm::Col4(0.0f, 0.0f, 0.0f, 0.25f));
+      fw::debug::drawLineSquare2D(mm::Rect<int>(1055, 280, 200, 40), mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
+      fw::debug::drawFontColor(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
+      fw::debug::drawFont(1060, 285, "RES");
+      mtl::MemoryInfo info;
+      if (mtl::MemManager::getMemoryInfo(unknown24, &info)) {
+        f32 ratio = static_cast<f32>(info.unknown10) / static_cast<f32>(info.unknown00);
+        if (ratio > 0.9f && (unknown1058 & 0x10) != 0) {
+          fw::debug::drawSquare2D(mm::Rect<int>(1056, 281, static_cast<int>(ratio * 200.0f) - 1, 39), mm::Col4(1.0f, 0.0f, 0.0f, 0.25f));
+        } else {
+          fw::debug::drawSquare2D(mm::Rect<int>(1056, 281, static_cast<int>(ratio * 200.0f) - 1, 39), mm::Col4(0.0f, 0.0f, 0.0f, 0.25f));
+        }
+        fw::debug::drawFont(
+            1065, 300, "%.1f / %.1fKB (%d)", static_cast<f64>(static_cast<f32>(info.unknown10) * 0.0009765625f), static_cast<f64>(static_cast<f32>(info.unknown00) * 0.0009765625f), info.unknown28);
+      }
+    }
+    unknown1058 = unknown1058 > 30 ? 0 : unknown1058 + 1;
+  }
+}
 
 void MemoryManager::OnEventProc(MSG_TYPE type) {
   switch (type) {

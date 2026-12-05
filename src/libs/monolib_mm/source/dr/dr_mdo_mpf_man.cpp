@@ -7,10 +7,36 @@
 #include "dr/dr_mpf_work_auto_inf.h"
 #include "grlib/cglib_ctl_vertex.h"
 #include "grlib/shd_util.h"
+#include "ml/halton.h"
 #include "mm_math/mm_col3.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
 namespace ml {
+
+// The block is carved in this order (the unity unit inlines `halton`, 0x710082c8dc to 0x710082c9ac): bit table 0x2000, work blocks (the first one has the size
+// 0x2c0000, unknown1c), temporary memory 0x20000, five calculation tables of 0x600, halton table of 0x384 points (0x1c20 bytes). The pointer stores are in the
+// game's order (0x710082c868 to 0x710082c898; 120 orders measured, other orders give 2 rows).
+DrMdoMpfMan::DrMdoMpfMan(DrMan *man)
+    : m_drMan(man), unknown08(1), unknown0c(0.6f), unknown10(10.0f), unknownd0(0), unknown3d00(nullptr), unknown3d20(0), unknown3d24(1.0f), unknown3d28(nullptr), unknown3d30(0) {
+  for (int i = 0; i < 0x40; i++) {
+    m_drMdoCtlMpfWindCalc[i].init();
+  }
+  u8 *memory = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, 0x2e5a20, 0x10, false, "no name", 0));
+  unknowne8 = static_cast<_MPFWorkAutoInf *>(static_cast<void *>(memory + 0x2000));
+  unknown3d28 = memory;
+  unknown3d00 = memory;
+  unknown3d10 = memory + 0x2c2000;
+  m_mPFWorkAutoPos = static_cast<_MPFWorkAutoPos *>(static_cast<void *>(memory + 0x2e2000));
+  unknown3d38 = static_cast<f32 *>(static_cast<void *>(memory + 0x2e3e00));
+  unknown60.setup(0x10);
+  m_cGLibTriUniformBlock.setup(0x1800);
+  unknownd8 = unknowne8;
+  unknowne0 = unknowne8;
+  memset(unknowne8, 0, 0x58);
+  unknownd8->unknown1c = 0x2c0000;
+  halton(unknown3d38, 0x384);
+}
 
 DrMdoMpfMan::~DrMdoMpfMan() {
   m_cGLibTriUniformBlock.release();
@@ -146,6 +172,44 @@ void DrMdoMpfMan::freeMemWork(_MPFWorkAutoInf *work) {
     work->unknown28 = nullptr;
     unknowne0 = work;
   }
+}
+
+void DrMdoMpfMan::fixTempResMem(_MPFWorkAutoInf *work) {
+  // The game reads the point count (ldrh, 0x71007fb3d0) before the block size (ldr, 0x71007fb3d4): `static_cast<u32>(work->unknown1c) < work->unknown00 * 0x20 + 0x1c0`
+  // loads the size first and gives w9/w10 swapped (3 differing lines), `expr > static_cast<u32>(work->unknown1c)` swaps the operands of the compare.
+  u32 neededSize = work->unknown00 * 0x20 + 0x1c0;
+  if (static_cast<u32>(work->unknown1c) < neededSize) {
+    releaseList(work);
+  } else {
+    s64 size = work->unknown00 * 0x20 + 0x60;
+    _MPFWorkAutoInf *rest = static_cast<_MPFWorkAutoInf *>(static_cast<void *>(static_cast<u8 *>(static_cast<void *>(work)) + size));
+    memset(rest, 0, 0x58);
+    _MPFWorkAutoInf *next = work->unknown38;
+    rest->unknown38 = next;
+    rest->unknown40 = work;
+    if (next != nullptr) {
+      next->unknown40 = rest;
+    }
+    work->unknown38 = rest;
+    rest->unknown1c = work->unknown1c - static_cast<s32>(size);
+    _MPFWorkAutoInf *second = work->unknown30;
+    work->unknown1c = static_cast<s32>(size);
+    if (second == nullptr) {
+      unknownd8 = rest;
+    } else {
+      rest->unknown30 = second;
+      second->unknown28 = rest;
+    }
+    _MPFWorkAutoInf *first = work->unknown28;
+    if (first == nullptr) {
+      unknowne0 = rest;
+    } else {
+      rest->unknown28 = first;
+      first->unknown30 = rest;
+    }
+  }
+  work->unknown02 = 2;
+  work->unknown20 = 0;
 }
 
 void DrMdoMpfMan::getTempCalcTbl(_MPFWorkAutoPos **tables, int count) {

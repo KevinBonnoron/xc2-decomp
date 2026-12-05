@@ -20,6 +20,12 @@ public:
   void update(bool isUpdateDir);
   void updatePos_Radius();
   void updateDir();
+  // Inferred role: position of the group; original name unknown.
+  mm::Vec3 unknown001() const { return unknown410; }
+  // Inferred role: radius of the group; original name unknown.
+  f32 unknown002() const { return unknown420; }
+  // Inferred role: direction of the group; original name unknown.
+  f32 unknown003() const { return unknown424; }
 
 private:
   mm::mtl::FixedVector<const CharaObj *, CHARA_UNKNOWN_128> unknown08; // Inferred role: charas; original member name unknown.
