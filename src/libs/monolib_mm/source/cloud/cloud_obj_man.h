@@ -43,7 +43,9 @@ public:
   bool unknown5c; // Inferred role: is sky; original member name unknown.
   u8 _5d[0x61 - 0x5d];
   bool unknown61; // Inferred role: is mdl; original member name unknown.
-  u8 _62[0x66 - 0x62];
+  bool unknown62; // Inferred role: skips the model alpha render when set (CloudObjMdl); original member name unknown.
+  bool unknown63; // Inferred role: skips the model render when set (CloudObjMdl); original member name unknown.
+  u8 _64[0x66 - 0x64];
   bool unknown66; // Inferred role: is hole; original member name unknown.
   u8 _67[0x70 - 0x67];
 };
@@ -58,6 +60,8 @@ static_assert(offsetof(CloudObjMan, unknown40) == 0x40, "");
 static_assert(offsetof(CloudObjMan, unknown58) == 0x58, "");
 static_assert(offsetof(CloudObjMan, unknown5c) == 0x5c, "");
 static_assert(offsetof(CloudObjMan, unknown61) == 0x61, "");
+static_assert(offsetof(CloudObjMan, unknown62) == 0x62, "");
+static_assert(offsetof(CloudObjMan, unknown63) == 0x63, "");
 static_assert(offsetof(CloudObjMan, unknown66) == 0x66, "");
 static_assert(sizeof(CloudObjMan) == 0x70, "");
 

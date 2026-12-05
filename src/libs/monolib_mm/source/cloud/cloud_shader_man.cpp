@@ -49,7 +49,7 @@ void CloudShaderMan::releaseShader() {
 void CloudShaderMan::update() {}
 void CloudShaderMan::setTexture(u32 index, const grlib::CGLibTextureBuffer &texture, CloudSamplerType sampler) { grlib::CGLibCtlTexture::setTexture(texture, unknowna8[sampler], index); }
 
-void CloudShaderMan::setShader(CloudShaderType type, u32 a, u32 b, u32 c) { (this->*s_CallSelect[type])(type, a, b, c); }
+grlib::CGLibDecShader *CloudShaderMan::setShader(CloudShaderType type, u32 a, u32 b, u32 c) { return (this->*s_CallSelect[type])(type, a, b, c); }
 
 grlib::CGLibDecShader *CloudShaderMan::selectRenderPlane(CloudShaderType type, u32 a, u32 b, u32 c) {
   grlib::CGLibDecShader *shader = &unknown08.unknown40[type];

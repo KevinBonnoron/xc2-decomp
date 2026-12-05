@@ -8,7 +8,10 @@ class CGLibVtxVertex;
 
 namespace cloud {
 
-enum CloudVertexType {};
+enum CloudVertexType {
+  CLOUD_VERTEX_TYPE_UNKNOWN_2 = 2,
+  CLOUD_VERTEX_TYPE_UNKNOWN_5 = 5,
+};
 
 class CloudVertexMan {
 public:
