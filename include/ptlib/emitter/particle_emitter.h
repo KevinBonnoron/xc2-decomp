@@ -14,6 +14,10 @@ namespace ml {
 class DrGpuCheckBase;
 } // namespace ml
 
+namespace mm {
+struct Mat33;
+} // namespace mm
+
 namespace ptlib {
 
 struct DrDrawWorkInfoEF;
@@ -259,6 +263,7 @@ public:
   void emitter_set_param_sub(EmitterParam *param);
   void emitter_set_param_sub_pos_only(EmitterParam *param);
   static ParticleObj *move_type1_sort(ParticleObj **table, EmitterObj *emitter);
+  static bool tryInverseMat33(const mm::Mat33 &matrix, mm::Mat33 &result);
   void emitter_set_param_sub_pos_only2(EmitterParam *param);
   void emitter_alloc01_set_move(FxHeader *header, EmitterArg *arg);
   int getParentParticleState() const;

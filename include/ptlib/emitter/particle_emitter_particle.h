@@ -98,6 +98,7 @@ public:
   }
   void calc_fit(f32 &pitch, f32 &yaw, const mm::Vec3 *direction);
   void calcIsFit(int isFit, EmitterObj *emitter, mm::Vec3 &direction);
+  void move_type1_fit(int index, ParticleObj *particle, ParticleObj **table, EmitterObj *emitter);
   bool move_common_wait(int isMove, f32 speed);
   bool move_common_life(int isMove, f32 speed);
   void move_common_check_begin_end_sub(EmitterObj *emitter, int mode, u16 &begin, u16 &end);

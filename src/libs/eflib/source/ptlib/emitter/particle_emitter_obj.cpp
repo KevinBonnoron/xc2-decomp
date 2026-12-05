@@ -3,7 +3,9 @@
 
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat33.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/emitter/particle_emitter_param.h"
 #include "ptlib/math/particle_keyframe_ip.h"
@@ -104,6 +106,24 @@ void EmitterObj::check_ground_col(EmitterObj *emitter, const mm::Vec3 &pos, int 
   if (ParticleManager::getPtr()->testLineGroundColor(color, pos, end)) {
     emitter->m_param.unknown40 = color;
   }
+}
+
+bool EmitterObj::tryInverseMat33(const mm::Mat33 &matrix, mm::Mat33 &result) {
+  const mm::Vec3NA *m = matrix.rows;
+  result.rows[0].x = m[1].y * m[2].z - m[1].z * m[2].y;
+  result.rows[1].x = -(m[1].x * m[2].z - m[1].z * m[2].x);
+  result.rows[2].x = m[1].x * m[2].y - m[1].y * m[2].x;
+  f32 det = m[0].x * result.rows[0].x + m[0].y * result.rows[1].x + m[0].z * result.rows[2].x;
+  if (det <= 1.0e-6f) {
+    return false;
+  }
+  result.rows[0].y = -(m[0].y * m[2].z - m[0].z * m[2].y);
+  result.rows[0].z = m[0].y * m[1].z - m[0].z * m[1].y;
+  result.rows[1].y = m[0].x * m[2].z - m[0].z * m[2].x;
+  result.rows[1].z = -(m[0].x * m[1].z - m[0].z * m[1].x);
+  result.rows[2].y = -(m[0].x * m[2].y - m[0].y * m[2].x);
+  result.rows[2].z = m[0].x * m[1].y - m[0].y * m[1].x;
+  return true;
 }
 
 EmitterObj *EmitterObj::emitter_free() {

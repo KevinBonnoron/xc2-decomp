@@ -255,6 +255,30 @@ void ParticleObj::calcIsFit(int isFit, EmitterObj *emitter, mm::Vec3 &direction)
   }
 }
 
+void ParticleObj::move_type1_fit(int index, ParticleObj *particle, ParticleObj **table, EmitterObj *emitter) {
+  if (emitter->unknown98 != nullptr && emitter->unknown98->unknown00 == 4) {
+    return;
+  }
+  if (emitter->unknown98->unknownc4 > 12 || ((1 << emitter->unknown98->unknownc4) & 0x1300) == 0) {
+    return;
+  }
+  mm::Vec3 direction;
+  if (index != 0 && table[index - 1] != nullptr) {
+    direction.x = particle->unknown10.x - table[index - 1]->unknown10.x;
+    direction.y = particle->unknown10.y - table[index - 1]->unknown10.y;
+    direction.z = particle->unknown10.z - table[index - 1]->unknown10.z;
+  } else if (table[index + 1] != nullptr) {
+    direction.x = table[index + 1]->unknown10.x - particle->unknown10.x;
+    direction.y = table[index + 1]->unknown10.y - particle->unknown10.y;
+    direction.z = table[index + 1]->unknown10.z - particle->unknown10.z;
+  } else {
+    direction = mm::Vec3::zero;
+  }
+  if (direction.x != 0.0f || direction.y != 0.0f || direction.z != 0.0f) {
+    calc_fit(particle->unknown94.x, particle->unknown94.y, &direction);
+  }
+}
+
 void ParticleObj::calcSpeed(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame) {
   unknown006 *speed = emitter->unknown1c0;
   if (speed == nullptr) {
