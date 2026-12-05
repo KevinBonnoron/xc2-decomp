@@ -12,6 +12,14 @@
 namespace ssd {
 enum Result : long;
 
+namespace {
+
+// Name from the assertion text of Thread::CreateThreadImpl, u"CheckAlign( stackBuffer, STACK_ALIGNMENT_SIZE )";
+// the original declaration is unknown.
+constexpr u64 STACK_ALIGNMENT_SIZE = 0x1000;
+
+} // namespace
+
 Thread::Param::Param() : unknown00(nullptr), unknown08(0), unknown0c(-1), unknown10(nn::os::GetThreadAvailableCoreMask()), unknown18(nullptr), unknown20(0), unknown28(0.0f) {}
 
 Thread::~Thread() {}
@@ -32,12 +40,16 @@ Result Thread::CreateThreadImpl(void *argument, void (*function)(void *, void *)
   unknown03 = false;
   unknown18 = param.unknown28;
   size_t stackSize = param.unknown20 != 0 ? param.unknown20 : 0x8000;
-  Allocator::Block *block = SoundMemory::allocator_->NewBufferImpl(stackSize, 1, 0x1000);
+  Allocator::Block *block = SoundMemory::allocator_->NewBufferImpl(stackSize, 1, STACK_ALIGNMENT_SIZE);
   void *stack = nullptr;
   if (block != nullptr) {
     stack = block->unknown08;
   }
-  SSD_ASSERT((reinterpret_cast<u64>(stack) & 0xfff) == 0, u"Assert : \"%s\", %s:%d", u"CheckAlign( stackBuffer, STACK_ALIGNMENT_SIZE )", u"D:/ssd/ssd51/ssd/sources/system/thread.nx.cpp", 0x71);
+  SSD_ASSERT((reinterpret_cast<u64>(stack) & (STACK_ALIGNMENT_SIZE - 1)) == 0,
+             u"Assert : \"%s\", %s:%d",
+             u"CheckAlign( stackBuffer, STACK_ALIGNMENT_SIZE )",
+             u"D:/ssd/ssd51/ssd/sources/system/thread.nx.cpp",
+             0x71);
   unknown08 = stack;
   unknown10 = stackSize;
   NN_ASSERT(nn::os::CreateThread(&unknown48, ThreadEntryProc, this, stack, stackSize, nn::os::DefaultThreadPriority).IsSuccess());
