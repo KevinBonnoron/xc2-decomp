@@ -25,8 +25,9 @@ struct EventData {
         };
       };
       union {
-        u32 unknown0c;     // Inferred role: param1; original member name unknown.
-        f32 unknown0c_f32; // View of the second parameter slot as a float; original member name unknown.
+        u32 unknown0c;        // Inferred role: param1; original member name unknown.
+        f32 unknown0c_f32;    // View of the second parameter slot as a float; original member name unknown.
+        bool unknown0c_0 : 1; // View of param1 bit 0: the game tests it with ldrb + tbnz (0x71003ee39c).
         struct {
           u16 unknown0c_u16; // Inferred role: param1 low half; original member name unknown.
           u16 unknown0e;     // Inferred role: param1 high half; original member name unknown.
