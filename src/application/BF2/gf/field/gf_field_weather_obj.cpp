@@ -1,4 +1,5 @@
 #include "gf/field/gf_field_weather_obj.h"
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_maplist.h"
@@ -20,6 +21,30 @@ constexpr f32 unknown056 = 0.5f;  // Inferred role: se volume room; original nam
 WeatherEff::WeatherEff() : unknown0c(false), unknown10(1.0f), unknown14(0) {}
 
 bool WeatherEff::isPlay() const { return unknown14 != 0; }
+
+void WeatherEff::create(WEATYPE type) {
+  if (unknown14 != 0) {
+    return;
+  }
+  unknown08 = type;
+  if (type == WEATYPE_UNKNOWN_0) {
+    return;
+  }
+  if (GfGameManager::isRoom()) {
+    unknown0c = true;
+    unknown10 = 0.01f;
+  }
+  const char *name = GfDataMap::getWeatherEffName(type);
+  if (name == nullptr || name[0] == '\0') {
+    return;
+  }
+  if (fw::EffectManager::get() == nullptr || !GfFieldWeather::isDispWeather()) {
+    return;
+  }
+  effect::SendParam param;
+  param.unknowna7 = true;
+  unknown14 = fw::EffectManager::get()->create(name, nullptr, &param, true);
+}
 
 void WeatherEff::destroy() {
   if (unknown14 != 0) {

@@ -1,9 +1,15 @@
 #include "gf/field/gf_fobj_gotten_effect_manager.h"
 
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_transform.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_acc.h"
+#include "mm_math/mm_mat44.h"
+
+namespace fw {
+enum EF_CATEGORY : int;
+} // namespace fw
 
 namespace gf {
 
@@ -29,6 +35,38 @@ void GfFobjGottenEffectManager::dispose() {
     unknown20.destroy();
   }
   unknown00 = 0;
+}
+
+void GfFobjGottenEffectManager::createEffect(const CreateEffectInfo &info) {
+  if (unknown20.size() == unknown20.capacity()) {
+    return;
+  }
+  void *effect = unknown08[info.unknown18];
+  if (effect == nullptr) {
+    return;
+  }
+  mm::Vec3 target;
+  if (!getTargetPos(target, info.m_GF_OBJ_HANDLE)) {
+    return;
+  }
+  mm::Vec3 direction = target - info.unknown00;
+  if (!direction.unknown003()) {
+    direction.unknown001();
+  }
+  EffectInfo effectInfo;
+  mm::Vec3 firstControl = (mm::Vec3::unitY - direction) * 3.0f + info.unknown00;
+  mm::Vec3 secondControl = target + (direction + mm::Vec3::unitY) * 3.0f;
+  effectInfo.unknown00 = info.unknown00;
+  effectInfo.unknown30 = target;
+  effectInfo.unknown10 = firstControl;
+  effectInfo.unknown20 = secondControl;
+  effectInfo.unknown40 = fw::EffectManager::get()->create(effect, true);
+  effectInfo.m_GF_OBJ_HANDLE = info.m_GF_OBJ_HANDLE;
+  unknown20.push_back(effectInfo);
+  fw::EffectManager::get()->setCategory(effectInfo.unknown40, static_cast<fw::EF_CATEGORY>(1));
+  effect::SendParam param;
+  param.unknown00.unknown007(info.unknown00);
+  fw::EffectManager::get()->setParam(effectInfo.unknown40, &param);
 }
 
 void GfFobjGottenEffectManager::createResHandles() {

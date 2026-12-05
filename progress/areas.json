@@ -3,7 +3,7 @@
     "name": "gf",
     "code": {
       "total": 4315016,
-      "matching": 3678536,
+      "matching": 3680464,
       "non_matching": 0
     }
   },
@@ -27,7 +27,7 @@
     "name": "gmk",
     "code": {
       "total": 766912,
-      "matching": 549264,
+      "matching": 549840,
       "non_matching": 0
     }
   },
@@ -75,7 +75,7 @@
     "name": "anmlib",
     "code": {
       "total": 195188,
-      "matching": 103416,
+      "matching": 103996,
       "non_matching": 0
     }
   },

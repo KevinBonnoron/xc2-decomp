@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/coli/coli_manager.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_debug.h"
@@ -38,6 +39,7 @@
 
 namespace fw {
 class EffectPack;
+enum EF_CATEGORY : int;
 } // namespace fw
 
 namespace gf {
@@ -118,6 +120,32 @@ void GfFieldLodEffect::update(const ml::ScnObjAccPartsPos &partsPos) {
     mm::Mat44 matrix;
     partsPos.getAnmMatrix(&matrix);
     fw::EffectManager::get()->setMatrix(unknown2c, matrix);
+  }
+}
+
+void GfFieldLodEffect::createInst(GfFieldLodState state, ml::ScnObjAccPartsPos &partsPos, bool isLoopOnly) {
+  if (isAssetLoop(unknown30)) {
+    disposeInst(true);
+  } else {
+    unknown2c = 0;
+  }
+  unknown30 = state;
+  void *asset = getAsset(state);
+  if (asset == nullptr) {
+    return;
+  }
+  if (isLoopOnly && !fw::EffectManager::get()->isLoop(asset)) {
+    return;
+  }
+  // The game reads the asset again here (1.0.0: 0x71002e1f50, 92 instructions); passing the local read above gives 92 instructions with a different schedule.
+  u32 handle = fw::EffectManager::get()->create(getAsset(state), true);
+  if (handle != 0) {
+    fw::EffectManager::get()->setCategory(handle, static_cast<fw::EF_CATEGORY>(1));
+    effect::SendParam param;
+    partsPos.getMatrix(param.unknown00);
+    param.unknown84 = unknown28;
+    fw::EffectManager::get()->setParam(handle, &param);
+    unknown2c = handle;
   }
 }
 

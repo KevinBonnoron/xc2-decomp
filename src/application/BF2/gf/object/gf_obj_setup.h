@@ -430,6 +430,7 @@ public:
   GfObjSetupFieldObj(const GfInitParamFobj &param)
       : GfObjSetup(param, OBJECT_TYPE_FIELD_OBJ), unknown6c(-1), unknown70(0.0f), unknown74(0.0f), unknown78(0), unknown7c(0), unknown80(0), unknown84(0), unknown88(0.0f) {}
   const mm::mtl::RTTI *getRTTI() const override;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_FIELD_OBJ;
 
   u32 unknown6c; // Inferred role: param id; original member name unknown.
   f32 unknown70; // Inferred role: copy of GfFobjDropitem::EmitInfo::unknown18, set by GfFobjDropitem::emitDropitems (`ldr w8, [x19, #0x18]; str w8, [x24, #0x70]`, 0x71002f8410); original member

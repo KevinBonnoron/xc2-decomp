@@ -30,6 +30,8 @@ public:
   // before Vector<EffectInfo>::push_back (0x71002f6424), whose copy moves the Vec3 members one by one and the bytes
   // from 0x40 to 0x54 raw; update (0x71002f6558) advances the time at 0x50 and moves the effect along the curve.
   struct EffectInfo {
+    EffectInfo() : unknown50(0.0f) {}
+
     mm::Vec3 unknown00;             // Inferred role: start position; original member name unknown.
     mm::Vec3 unknown10;             // Inferred role: first control point; original member name unknown.
     mm::Vec3 unknown20;             // Inferred role: second control point; original member name unknown.

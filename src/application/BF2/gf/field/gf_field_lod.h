@@ -55,7 +55,7 @@ public:
   void createAsset(int bdatId);
   void disposeAsset();
   void disposeInst(bool isDead);
-  void createInst(GfFieldLodState state, ml::ScnObjAccPartsPos &partsPos, bool isLoopOnly); // Declaration only: 0x71002e1f50 is not matched yet.
+  void createInst(GfFieldLodState state, ml::ScnObjAccPartsPos &partsPos, bool isLoopOnly);
   void update(const ml::ScnObjAccPartsPos &partsPos);
 
   // Inferred role: effect data per lod state ("effect_anime_normal", "effect_anime_reverse", "effect_visibleON",
