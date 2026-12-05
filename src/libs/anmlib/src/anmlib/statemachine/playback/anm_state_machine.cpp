@@ -328,8 +328,10 @@ bool StateMachine::setAdditiveStateWeight(const char *state, f32 weight) {
   it->second.unknown20 = weight;
   AsmState *pState = it->second.unknown00.get();
   if (pState != nullptr) {
-    // The game reads unknown1c before the phase test (0x71009679fc) and splits the two products of the final
-    // assignment into two registers (0x7100967a88); this local is what places both.
+    // The game reads unknown1c before the phase test: without the preload the first difference is the load at
+    // 0x71009679fc. The reassignment below is a -g debug-value effect, as in decisions 44 and 57: without -g the
+    // reassigned and the direct form compile identically, and with -g the named variable leaves a DBG_VALUE between
+    // the second fmul and the store, which gives the game's fmul s3 at 0x7100967a88 (the direct form gives fmul s0).
     f32 targetWeight = it->second.unknown1c;
     f32 rate = 1.0f;
     if (it->second.unknown14.unknown04 != 0) {
