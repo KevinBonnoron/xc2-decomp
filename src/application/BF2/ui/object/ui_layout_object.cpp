@@ -33,6 +33,55 @@ UILayoutObject::UILayoutObject(layer::LayerBase *layer, const mm::mtl::FixStr<32
   unknown108 = new (UIUtil::getProgAllocator(), 16, __FILE__, __LINE__) UIObjectList();
 }
 
+u32 UILayoutObject::duplicateImpl(u32 parent) {
+  UILayoutObject *layoutObject = UIUtil::getLayoutObject(parent);
+  if (layoutObject == nullptr) {
+    return 0;
+  }
+  UILayoutObject *copy = create(layoutObject, unknowna0.c_str(), true, UIUtil::getProgAllocator());
+  if (copy == nullptr) {
+    return 0;
+  }
+  copy->setLayoutData(this);
+  copy->addRef();
+  u32 handle = layoutObject->unknown108->regist(copy, copy->unknowna0.c_str());
+  if (handle != 0) {
+    copy->setParent(parent);
+    UIObjectList *list = unknown108;
+    for (UIObject *child = list->unknown08.begin().get(); child != list->unknown08.end().get(); child = static_cast<UIObject *>(child->unknown00)) {
+      if (!child->duplicate(handle)) {
+        layoutObject->unknown108->release(copy);
+        handle = 0;
+        break;
+      }
+    }
+  }
+  copy->release();
+  return handle;
+}
+
+UILayoutObject *UILayoutObject::create(UILayoutObject *parent, const mm::mtl::FixStr<32> &name, bool flag, mm::mtl::IAllocator *allocator) {
+  layer::LayerBase *layer;
+  if (parent != nullptr) {
+    layer::LayerAccLayoutObj layoutAcc(parent->unknownc8);
+    layer = layoutAcc.createLayoutObj();
+  } else {
+    layer::LayerAccManager managerAcc;
+    layer = managerAcc.createLayoutObj();
+  }
+  if (layer == nullptr) {
+    return nullptr;
+  }
+  layer::LayerAccLayoutObj acc(layer);
+  if (flag) {
+    acc.createPriorityTbl(0x20);
+  }
+  acc.setAutoAnchorMode(layer::LAYER_ANCHOR_UNKNOWN_2);
+  // __LINE__ must be 93 as in the original file: the game passes 0x5d to operator new.
+#line 93
+  return new (allocator, 16, __FILE__, __LINE__) UILayoutObject(layer, name.c_str());
+}
+
 UILayoutObject::~UILayoutObject() {
   if (unknown110 != nullptr) {
     unknown110->release();
