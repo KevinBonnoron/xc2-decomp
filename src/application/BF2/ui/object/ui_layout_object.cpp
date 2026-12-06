@@ -48,8 +48,8 @@ u32 UILayoutObject::duplicateImpl(u32 parent) {
   if (handle != 0) {
     copy->setParent(parent);
     UIObjectList *list = unknown108;
-    for (UIObject *child = list->unknown08.begin().get(); child != list->unknown08.end().get(); child = static_cast<UIObject *>(child->unknown00)) {
-      if (!child->duplicate(handle)) {
+    for (mm::mtl::IntrusiveList<UIObject>::iterator it = list->unknown08.begin(); it != list->unknown08.end(); ++it) {
+      if (!it.get()->duplicate(handle)) {
         layoutObject->unknown108->release(copy);
         handle = 0;
         break;
