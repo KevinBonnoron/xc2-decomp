@@ -182,7 +182,7 @@ void ParticleObj::emitter_create_local_common_grav_wind(EmitterObj *emitter) {
       break;
     }
     }
-    m_extParam->unknown30 = mm::Vec3(strength * direction.x, strength * direction.y, strength * direction.z);
+    m_extParam->unknown30 = direction * strength;
   }
   if (emitter->unknown1f8 != nullptr) {
     m_extParam->unknown40 = mm::Vec3::zero;
