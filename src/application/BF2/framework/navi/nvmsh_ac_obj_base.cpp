@@ -130,6 +130,9 @@ NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }
 
 NvmshAcObjBaseGbl::~NvmshAcObjBaseGbl() {}
 
+// The game's body is the same as NvmshAcObjBase::workReset.
+void NvmshAcObjBaseGbl::release() { workReset(); }
+
 bool NvmshAcObjBaseGbl::update(bool &unknown, NvmshResMan *resMan, bool param3) {
   m_meshNum = unknown64;
   if ((unknown65 & 1) != 0) {

@@ -234,7 +234,6 @@ public:
 class NvmshAcObjBaseGbl : public NvmshAcObjBase {
 public:
   ~NvmshAcObjBaseGbl();
-  // The game has this function (0x71008ee2b4); it is not reconstructed yet.
   void release();
   bool update(bool &unknown, NvmshResMan *resMan, bool param3);
 };

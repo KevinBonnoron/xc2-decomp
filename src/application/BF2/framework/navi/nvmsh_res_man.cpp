@@ -4,6 +4,7 @@
 
 #include "ml/dev_file_th.h"
 #include "navi/nvmsh_ac_obj_base.h"
+#include "navi/nvmsh_res_mem_man.h"
 
 namespace navi {
 
@@ -55,6 +56,31 @@ void NvmshResMan::notResCall(int unknown) {
   for (s32 i = 0; i < 26; ++i) {
     m_nvmshResData[i].update(unknown48);
   }
+}
+
+// Marks the first free piece that has a successor, as calcPieceMem does, then records the check in the flags.
+void NvmshResMan::calcCheckPiece() {
+  if ((unknown16a4 & 0xf0000) != 0) {
+    return;
+  }
+
+  NvmshResMemObj *piece = unknown48->unknown18;
+  if (piece == nullptr) {
+    return;
+  }
+
+  do {
+    if ((piece->unknown10 & 1) != 0) {
+      piece = piece->unknown08;
+      continue;
+    }
+    if (piece->unknown08 == nullptr) {
+      return;
+    }
+    piece->unknown10 |= 2;
+    unknown16a4 |= 0x10;
+    return;
+  } while (piece != nullptr);
 }
 
 void NvmshResMan::tail() {

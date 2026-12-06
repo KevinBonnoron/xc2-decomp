@@ -25,6 +25,7 @@ public:
   bool setupResource(const u8 *data, const char *name);
   void releaseResource();
   void notResCall(int unknown);
+  void calcCheckPiece();
   void tail();
   void resourceNaviUpdate();
   void update();
