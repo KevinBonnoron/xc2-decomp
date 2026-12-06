@@ -34,6 +34,7 @@ void Locomotion::getReference(f32 time, QsTransform *pDst) const {
   if (length <= 0.000001f) {
     axis = mm::Vec3::zero;
   } else {
+    // Written out: Vec3::unknown001() and unknown002() give 201 instructions here, the game has 199 (ruling 8).
     f32 inverseLength = 1.0f / length;
     axis.x = inverseLength * unknown00.x;
     axis.y = inverseLength * unknown00.y;
