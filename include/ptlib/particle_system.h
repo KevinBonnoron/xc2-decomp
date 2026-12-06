@@ -24,13 +24,13 @@ class ParticleObj;
 struct EmitterParam;
 } // namespace emitter
 
-namespace renderer {
-class RenderManager;
-} // namespace renderer
-
 namespace material {
 class MaterialBase;
 } // namespace material
+
+namespace renderer {
+class RenderManager;
+} // namespace renderer
 
 struct DrDrawWorkInfoEF {
   grlib::CGLibRenderTarget *unknown000; // Inferred role: main target; original member name unknown.
