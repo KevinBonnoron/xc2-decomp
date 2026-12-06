@@ -30,8 +30,10 @@ public:
   virtual ~UITagParser();
   void releaseConverter();
   void registConverter(UITagConv *converter);
-  // The game passes line 83 and the file string "ui/tag/ui_tag_parser.h" to operator new; the header lives under a
-  // different name in this tree, so the #line directive sets both values.
+  // Inferred role: registers a converter of type T built with the allocator of the parser; the game inlines it twelve
+  // times in gf::GfMenuManager::initialize (0x71003c09f8); original name unknown. It passes line 83 and the file string
+  // "ui/tag/ui_tag_parser.h" to operator new; the header lives under a different name in this tree, so the #line
+  // directive sets both values.
 #line 83 "ui/tag/ui_tag_parser.h"
   template <typename T> void unknown001() { registConverter(new (unknown20, 16, __FILE__, __LINE__) T); }
   void parse(const char *text);
