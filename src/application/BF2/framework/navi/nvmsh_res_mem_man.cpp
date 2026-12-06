@@ -166,4 +166,24 @@ void NvmshResMemMan::moveMemoryObject(NvmshResMemObj *destination, NvmshResMemOb
   destination->unknown18 = static_cast<u8 *>(data) + source->unknown20;
 }
 
+// A free piece that ends the list returns false instead of being marked: the game only marks a free piece that has a
+// successor.
+bool NvmshResMemMan::calcPieceMem() {
+  NvmshResMemObj *piece = unknown18;
+  if (piece == nullptr) {
+    return false;
+  }
+  do {
+    if ((piece->unknown10 & 1) == 0) {
+      if (piece->unknown08 == nullptr) {
+        return false;
+      }
+      piece->unknown10 |= 2;
+      return true;
+    }
+    piece = piece->unknown08;
+  } while (piece != nullptr);
+  return false;
+}
+
 } // namespace navi
