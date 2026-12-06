@@ -71,10 +71,13 @@ void NvmshAcObjBase::conectReset() {
   unknown62 = 0;
 }
 
+// The u8 * parameter is fixed by the symbol, and createPosRootReadInfo (0x71008ebd1c) walks the buffer with a 4-byte
+// stride (`ldrh ..., [x14], #0x4`), the size of _NaviStMeshId: a raw buffer carved into typed entries rather than a
+// resource blob, so the cast goes through void * (decision 40).
 void NvmshAcObjBase::setRootListBuff(u8 *buffer, int size) {
   unknown30 = buffer;
   unknown38 = size;
-  unknown40 = reinterpret_cast<_NaviStMeshId *>(buffer);
+  m_naviStMeshId = static_cast<_NaviStMeshId *>(static_cast<void *>(buffer));
   unknown48 = buffer;
 }
 
@@ -93,8 +96,8 @@ void NvmshAcObjBase::resetCache() { unknown28 &= 0xff4fe3e0; }
 bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6,
                                      f32 param7, bool flag) {
   const unknown003 *header = resTable->unknown1b8;
-  int x = endId.unknown02 - (s16)header->unknown48;
-  int y = endId.unknown03 - (s16)(header->unknown48 >> 16);
+  int x = endId.unknown02 - static_cast<s16>(header->unknown48);
+  int y = endId.unknown03 - static_cast<s16>(header->unknown48 >> 16);
   if (y > 4 || x > 4 || (y | x) < 0) {
     return false;
   }
@@ -109,14 +112,13 @@ bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::
 // Marks the read info for a rebuild when the first root mesh starts at a connect cell, or when the first two roots
 // match the two cells of one connect entry.
 void NvmshAcObjBase::calcWayPointOptimization(_NaviCalcResTbl *resTable) {
-  const _NaviStMeshId *root = unknown40;
-  const unknown007 *table = resTable->unknown190.unknown10;
-  const unknown007 &connect = table[unknown5a];
-  if (connect.unknown00 == root[0].unknown02 && connect.unknown01 == connect.unknown00 && connect.unknown02 == root[0].unknown02) {
-    if (connect.unknown04 != root[1].unknown02 || connect.unknown05 != connect.unknown04 || connect.unknown06 != root[1].unknown02) {
+  const _NaviStMeshId *root = m_naviStMeshId;
+  const unknown007 *connect = resTable->unknown190.unknown10 + unknown5a;
+  if (connect->unknown00 == root[0].unknown02 && connect->unknown01 == root[0].unknown02 && connect->unknown02 == root[0].unknown02) {
+    if (connect->unknown04 != root[1].unknown02 || connect->unknown05 != root[1].unknown02 || connect->unknown06 != root[1].unknown02) {
       return;
     }
-  } else if (connect.unknown00 != root[1].unknown02 || connect.unknown01 != connect.unknown00 || connect.unknown02 != root[1].unknown02) {
+  } else if (connect->unknown00 != root[1].unknown02 || connect->unknown01 != root[1].unknown02 || connect->unknown02 != root[1].unknown02) {
     return;
   }
 

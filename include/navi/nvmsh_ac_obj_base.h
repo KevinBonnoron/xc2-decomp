@@ -15,9 +15,9 @@ struct _NvMhWayPointTree;
 // from getGblConectId (0x71008ea564), which takes it by value and reads bytes 2 and 3, and isRootToWayPoint
 // (0x71008ed114).
 struct _NaviStMeshId {
-  u16 unknown00;
-  u8 unknown02; // Inferred role: cache grid x; original member name unknown.
-  u8 unknown03; // Inferred role: cache grid y; original member name unknown.
+  u16 unknown00; // Inferred role: mesh index; stockWayPointMesh (0x71008e9720) also uses it as the connect table index. Original member name unknown.
+  u8 unknown02;  // Inferred role: cache grid x; original member name unknown.
+  u8 unknown03;  // Inferred role: cache grid y; original member name unknown.
 };
 
 static_assert(offsetof(_NaviStMeshId, unknown02) == 0x02, "");
@@ -59,16 +59,18 @@ static_assert(offsetof(unknown003, unknown48) == 0x48, "");
 static_assert(offsetof(unknown003, unknown4c) == 0x4c, "");
 static_assert(offsetof(unknown003, unknown4e) == 0x4e, "");
 
-// Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes, each stored as its cell (x, y)
-// followed by the mesh index, while _NaviStMeshId stores the index first. The field order comes from
-// NvmshAcObjBase::stockWayPointMesh (0x71008e9720), which rewrites a mesh id from one cell.
+// Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes. NvmshAcObjBase::stockWayPointMesh
+// (0x71008e9720) compares the three fields of one cell with three different fields of a mesh id, unknown00 with
+// _NaviStMeshId::unknown02, unknown01 with unknown03 and unknown02 with unknown00, which gives the layout of a cell
+// (x, y, mesh index). NvmshAcObjBase::calcWayPointOptimization (0x71008ed5c8) compares all three fields of a cell with
+// the one byte root[i].unknown02, so it gives them no role of their own.
 struct unknown007 {
-  u8 unknown00;  // Inferred role: cell x of the first cell; original member name unknown.
-  u8 unknown01;  // Inferred role: cell y of the first cell; original member name unknown.
-  u16 unknown02; // Inferred role: mesh index of the first cell; original member name unknown.
-  u8 unknown04;  // Inferred role: cell x of the second cell; original member name unknown.
-  u8 unknown05;  // Inferred role: cell y of the second cell; original member name unknown.
-  u16 unknown06; // Inferred role: mesh index of the second cell; original member name unknown.
+  u8 unknown00;  // Inferred role in stockWayPointMesh: cell x of the first cell; original member name unknown.
+  u8 unknown01;  // Inferred role in stockWayPointMesh: cell y of the first cell; original member name unknown.
+  u16 unknown02; // Inferred role in stockWayPointMesh: mesh index of the first cell; original member name unknown.
+  u8 unknown04;  // Inferred role in stockWayPointMesh: cell x of the second cell; original member name unknown.
+  u8 unknown05;  // Inferred role in stockWayPointMesh: cell y of the second cell; original member name unknown.
+  u16 unknown06; // Inferred role in stockWayPointMesh: mesh index of the second cell; original member name unknown.
 };
 
 static_assert(sizeof(unknown007) == 0x08, "");
@@ -76,16 +78,16 @@ static_assert(sizeof(unknown007) == 0x08, "");
 // Way point tables of one _NaviCalcResTbl layer. NvmshResMan::calcNaviInfoUpdate (0x71008efd94) fills the pointers
 // from the offsets 0x04, 0x1c, 0x08 and 0x10 of the world header; NvmshUtilColi::unknown20 points at their start.
 struct unknown006 {
-  const u8 *unknown00;                // Inferred role: world header base; original member name unknown.
-  const u8 *unknown08;                // Inferred role: way point entries of 0x1c bytes; original member name unknown.
-  const unknown007 *unknown10;        // Inferred role: connect cells; original member name unknown.
-  const _NvMhWayPointTree *unknown18; // Inferred role: root way point tree; original member name unknown.
-  const u16 *unknown20;               // Inferred role: way point indices; original member name unknown.
+  const u8 *unknown00;                         // Inferred role: world header base; original member name unknown.
+  const u8 *unknown08;                         // Inferred role: way point entries of 0x1c bytes; original member name unknown.
+  const unknown007 *unknown10;                 // Inferred role: connect cells; original member name unknown.
+  const _NvMhWayPointTree *m_nvMhWayPointTree; // Inferred role: root way point tree. Named after the game type (decision 58).
+  const u16 *unknown20;                        // Inferred role: way point indices; original member name unknown.
 };
 
 static_assert(offsetof(unknown006, unknown08) == 0x08, "");
 static_assert(offsetof(unknown006, unknown10) == 0x10, "");
-static_assert(offsetof(unknown006, unknown18) == 0x18, "");
+static_assert(offsetof(unknown006, m_nvMhWayPointTree) == 0x18, "");
 static_assert(offsetof(unknown006, unknown20) == 0x20, "");
 static_assert(sizeof(unknown006) == 0x28, "");
 
@@ -136,28 +138,28 @@ public:
   void calcWayPointOptimization(_NaviCalcResTbl *resTable);
   void createPosRootReadInfo(const _NaviCalcResTbl *resTable);
 
-  u32 unknown14;             // Inferred role: never written by the constructor; original member name unknown.
-  NvmshAcObjBase *unknown18; // Inferred role: previous object in the update list; original member name unknown.
-  NvmshAcObjBase *unknown20; // Inferred role: next object in the update list; original member name unknown.
-  u32 unknown28;             // Inferred role: state flags cleared by resetCache; original member name unknown.
-  u32 unknown2c;             // Inferred role: unknown; original member name unknown.
-  u8 *unknown30;             // Inferred role: root list buffer; original member name unknown.
-  u32 unknown38;             // Inferred role: root list buffer size; original member name unknown.
-  u32 unknown3c;             // Inferred role: unknown; original member name unknown.
-  _NaviStMeshId *unknown40;  // Inferred role: root list of mesh ids, read by createPosRootReadInfo (0x71008ebd30); original member name unknown.
-  u8 *unknown48;             // Inferred role: root list buffer; original member name unknown.
-  u16 unknown50;             // Inferred role: unknown; original member name unknown.
-  u16 unknown52;             // Inferred role: compared with unknown50 by calcNextVec; original member name unknown.
-  u16 unknown54;             // Inferred role: unknown; original member name unknown.
-  u16 unknown56;             // Inferred role: unknown; original member name unknown.
-  u16 unknown58;             // Inferred role: unknown; original member name unknown.
-  s16 unknown5a;             // Inferred role: index into the connect table; original member name unknown.
-  u16 unknown5c;             // Inferred role: unknown; original member name unknown.
-  u8 unknown5e;              // Inferred role: unknown; original member name unknown.
-  u8 unknown5f;              // Inferred role: unknown; original member name unknown.
-  u8 unknown60;              // Inferred role: unknown; original member name unknown.
-  u8 unknown61;              // Inferred role: unknown; original member name unknown.
-  u8 unknown62;              // Inferred role: unknown; original member name unknown.
+  u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.
+  NvmshAcObjBase *unknown18;     // Inferred role: previous object in the update list; original member name unknown.
+  NvmshAcObjBase *unknown20;     // Inferred role: next object in the update list; original member name unknown.
+  u32 unknown28;                 // Inferred role: state flags cleared by resetCache; original member name unknown.
+  u32 unknown2c;                 // Inferred role: unknown; original member name unknown.
+  u8 *unknown30;                 // Inferred role: root list buffer; original member name unknown.
+  u32 unknown38;                 // Inferred role: root list buffer size; original member name unknown.
+  u32 unknown3c;                 // Inferred role: unknown; original member name unknown.
+  _NaviStMeshId *m_naviStMeshId; // Inferred role: root list of mesh ids, read by createPosRootReadInfo (0x71008ebd30). Named after the game type (decision 58).
+  u8 *unknown48;                 // Inferred role: root list buffer; original member name unknown.
+  u16 unknown50;                 // Inferred role: unknown; original member name unknown.
+  u16 unknown52;                 // Inferred role: compared with unknown50 by calcNextVec; original member name unknown.
+  u16 unknown54;                 // Inferred role: unknown; original member name unknown.
+  u16 unknown56;                 // Inferred role: unknown; original member name unknown.
+  u16 unknown58;                 // Inferred role: unknown; original member name unknown.
+  s16 unknown5a;                 // Inferred role: index into the connect table; original member name unknown.
+  u16 unknown5c;                 // Inferred role: unknown; original member name unknown.
+  u8 unknown5e;                  // Inferred role: unknown; original member name unknown.
+  u8 unknown5f;                  // Inferred role: unknown; original member name unknown.
+  u8 unknown60;                  // Inferred role: unknown; original member name unknown.
+  u8 unknown61;                  // Inferred role: unknown; original member name unknown.
+  u8 unknown62;                  // Inferred role: unknown; original member name unknown.
   s8 m_meshNum;
   u8 unknown64; // Inferred role: set from setMeshNum's argument being positive; original member name unknown.
   u8 unknown65; // Inferred role: bit 0 requests a release; original member name unknown.
@@ -190,7 +192,7 @@ static_assert(offsetof(NvmshAcObjBase, unknown2c) == 0x2c, "");
 static_assert(offsetof(NvmshAcObjBase, unknown30) == 0x30, "");
 static_assert(offsetof(NvmshAcObjBase, unknown38) == 0x38, "");
 static_assert(offsetof(NvmshAcObjBase, unknown3c) == 0x3c, "");
-static_assert(offsetof(NvmshAcObjBase, unknown40) == 0x40, "");
+static_assert(offsetof(NvmshAcObjBase, m_naviStMeshId) == 0x40, "");
 static_assert(offsetof(NvmshAcObjBase, unknown48) == 0x48, "");
 static_assert(offsetof(NvmshAcObjBase, unknown50) == 0x50, "");
 static_assert(offsetof(NvmshAcObjBase, unknown52) == 0x52, "");

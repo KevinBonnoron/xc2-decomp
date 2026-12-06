@@ -87,11 +87,11 @@ public:
   u8 _10[0x70 - 0x10];
   u32 unknown70; // Inferred role: compared with NvmshUtilColi::unknown3c; original member name unknown.
   u8 _74[0xa0 - 0x74];
-  const _NaviCalcResTbl *unknowna0; // Inferred role: per-layer navigation calculation table; original member name unknown.
+  const _NaviCalcResTbl *m_naviCalcResTbl; // Inferred role: per-layer navigation calculation table. Named after the game type (decision 58).
 };
 
 static_assert(offsetof(NvmshColiResult, unknown70) == 0x70, "");
-static_assert(offsetof(NvmshColiResult, unknowna0) == 0xa0, "");
+static_assert(offsetof(NvmshColiResult, m_naviCalcResTbl) == 0xa0, "");
 // NvmshAccUtil::testNaviColiRange (0x71008f0b78) keeps one at sp+0x90 in a 0x160 frame whose saved registers start at
 // sp+0x140, so the result is 0xb0 bytes and 16-byte aligned.
 static_assert(sizeof(NvmshColiResult) == 0xb0, "");
@@ -104,7 +104,7 @@ public:
   bool treeWayPoint(const _NvMhWayPointTree *tree);
 
   u8 _00[0x08];
-  NvmshColiResult *unknown08; // Inferred role: result of the collision tests; original member name unknown.
+  NvmshColiResult *m_nvmshColiResult; // Inferred role: result of the collision tests. Named after the game type (decision 58).
   u8 _10[0x20 - 0x10];
   const unknown006 *unknown20; // Inferred role: way point tables of the result's calculation table; original member name unknown.
   u8 _28[0x3c - 0x28];
@@ -114,7 +114,7 @@ public:
   u8 _60[0x70 - 0x60];
   f32 unknown70; // Inferred role: 3.0f; original member name unknown.
   f32 unknown74; // Inferred role: unknown70 squared; original member name unknown.
-  int unknown78;
+  int unknown78; // Inferred role: -1; original member name unknown.
   u16 unknown7c; // Inferred role: 0xffff; original member name unknown.
   u8 _7e[2];
   u32 m_attr;    // Name from setAttr; original member name unknown.
@@ -126,7 +126,7 @@ public:
   u8 unknown8b; // Inferred role: unknown; original member name unknown.
 };
 
-static_assert(offsetof(NvmshUtilColi, unknown08) == 0x08, "");
+static_assert(offsetof(NvmshUtilColi, m_nvmshColiResult) == 0x08, "");
 static_assert(offsetof(NvmshUtilColi, unknown20) == 0x20, "");
 static_assert(offsetof(NvmshUtilColi, unknown3c) == 0x3c, "");
 static_assert(offsetof(NvmshUtilColi, unknown40) == 0x40, "");

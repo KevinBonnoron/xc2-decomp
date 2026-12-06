@@ -18,11 +18,11 @@ void NvmshResMan::releaseResource() {
   }
 
   for (s32 i = 0; i < 4; ++i) {
-    if (unknown08[i] != nullptr) {
-      ml::DevFileTh::cancel(unknown08[i], false);
+    if (m_fileHandleTh[i] != nullptr) {
+      ml::DevFileTh::cancel(m_fileHandleTh[i], false);
     }
 
-    unknown08[i] = nullptr;
+    m_fileHandleTh[i] = nullptr;
     unknown28[i] = nullptr;
   }
 }
@@ -49,9 +49,9 @@ void NvmshResMan::notResCall(int unknown) {
     }
   }
 
-  memset(unknown16b8, 0, sizeof(_NaviCalcResTbl) * 2);
-  unknown16b8[0].unknown1b8 = unknown16c8;
-  unknown16b8[1].unknown1b8 = unknown16c8;
+  memset(m_naviCalcResTbl, 0, sizeof(_NaviCalcResTbl) * 2);
+  m_naviCalcResTbl[0].unknown1b8 = unknown16c8;
+  m_naviCalcResTbl[1].unknown1b8 = unknown16c8;
   unknown16a0 = 0;
   for (s32 i = 0; i < 26; ++i) {
     m_nvmshResData[i].update(unknown48);
@@ -93,8 +93,8 @@ void NvmshResMan::tail() {
 bool NvmshResMan::OnFileEvent(ml::EventFileTh *event) {
   if (event->type == ml::EventFileTh::TYPE_UNKNOWN_2) {
     for (int i = 0; i < 4; ++i) {
-      if (unknown08[i] == event->unknown08) {
-        unknown08[i] = nullptr;
+      if (m_fileHandleTh[i] == event->unknown08) {
+        m_fileHandleTh[i] = nullptr;
         unknown16a4 &= ~(0x10000u << i);
         break;
       }

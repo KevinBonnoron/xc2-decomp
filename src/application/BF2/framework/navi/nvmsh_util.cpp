@@ -107,26 +107,26 @@ void NvmshUtilColi::setAttr(bool enable, u32 attr) {
 
 // Returns false when the result has no way point tree, or when the radius must not be recomputed.
 bool NvmshUtilColi::coliWayPoint(bool flag) {
-  const _NaviCalcResTbl *resTable = unknown08->unknowna0;
+  const _NaviCalcResTbl *resTable = m_nvmshColiResult->m_naviCalcResTbl;
   unknown20 = &resTable->unknown190;
-  if (resTable->unknown190.unknown18 == nullptr) {
+  if (resTable->unknown190.m_nvMhWayPointTree == nullptr) {
     return false;
   }
 
   f32 radius = unknown70;
   unknown74 = radius * radius;
-  if (flag && unknown8a != 0 && unknown3c == unknown08->unknown70) {
+  if (flag && unknown8a != 0 && unknown3c == m_nvmshColiResult->unknown70) {
     return false;
   }
 
-  const mm::Vec3 &position = unknown08->unknown00;
+  const mm::Vec3 &position = m_nvmshColiResult->unknown00;
   unknown40.x = position.x + radius;
   unknown40.y = position.y + radius;
   unknown40.z = position.z + radius;
   unknown50.x = position.x - radius;
   unknown50.y = position.y - radius;
   unknown50.z = position.z - radius;
-  return treeWayPoint(resTable->unknown190.unknown18);
+  return treeWayPoint(resTable->unknown190.m_nvMhWayPointTree);
 }
 
 } // namespace navi
