@@ -58,29 +58,15 @@ void NvmshResMan::notResCall(int unknown) {
   }
 }
 
-// Marks the first free piece that has a successor, as calcPieceMem does, then records the check in the flags.
+// Ruling 8: the game inlines calcPieceMem here because the two files share a unit (nvmsh_res_obj.cpp includes both), so
+// this calls it instead of repeating the loop; the call form gives the game's 20 instructions.
 void NvmshResMan::calcCheckPiece() {
   if ((unknown16a4 & 0xf0000) != 0) {
     return;
   }
-
-  NvmshResMemObj *piece = unknown48->unknown18;
-  if (piece == nullptr) {
-    return;
-  }
-
-  do {
-    if ((piece->unknown10 & 1) != 0) {
-      piece = piece->unknown08;
-      continue;
-    }
-    if (piece->unknown08 == nullptr) {
-      return;
-    }
-    piece->unknown10 |= 2;
+  if (unknown48->calcPieceMem()) {
     unknown16a4 |= 0x10;
-    return;
-  } while (piece != nullptr);
+  }
 }
 
 void NvmshResMan::tail() {
