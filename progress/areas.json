@@ -2,7 +2,7 @@
   {
     "name": "gf",
     "code": {
-      "total": 4315016,
+      "total": 4314328,
       "matching": 3680464,
       "non_matching": 0
     }
@@ -35,7 +35,7 @@
     "name": "framework",
     "code": {
       "total": 487316,
-      "matching": 329400,
+      "matching": 331344,
       "non_matching": 0
     }
   },
@@ -51,7 +51,7 @@
     "name": "ui",
     "code": {
       "total": 195284,
-      "matching": 121364,
+      "matching": 123268,
       "non_matching": 0
     }
   },
@@ -74,8 +74,8 @@
   {
     "name": "anmlib",
     "code": {
-      "total": 195188,
-      "matching": 103996,
+      "total": 195876,
+      "matching": 107400,
       "non_matching": 0
     }
   },
@@ -91,7 +91,7 @@
     "name": "ssd",
     "code": {
       "total": 104804,
-      "matching": 70792,
+      "matching": 71004,
       "non_matching": 0
     }
   },
@@ -99,7 +99,7 @@
     "name": "eflib",
     "code": {
       "total": 175688,
-      "matching": 67312,
+      "matching": 69340,
       "non_matching": 0
     }
   },

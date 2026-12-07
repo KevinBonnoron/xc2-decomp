@@ -12,7 +12,6 @@ DATA _ZN5cloud12CloudObjFlow13FLOW_TEX_SIZEE +0x3  # known when the baseline was
 DATA _ZTVN2fw14PlaneRayCasterE +0x20  # castRay has no natural matching form: our slot at +0x20 points to Raycaster::castRay, the game's to its own PlaneRayCaster::castRay
 DATA _ZTVN2gf12GfSpeedTweenE +0x10  # weak destructor: our slot at +0x10 points to TGfTween<float>::~TGfTween, the game's to GfSpeedTween::~GfSpeedTween
 DATA _ZTVN2ui14UIInputPointerE +0x58  # known when the baseline was added, in an area of an outside contributor: slot at +0x58 refers to __cxa_pure_virtual, which the game has no symbol for
-DATA _ZTVN2ui14UILayoutObjectE +0x58  # known when the baseline was added, in an area of an outside contributor: slot at +0x58 refers to __cxa_pure_virtual, which the game has no symbol for
 DATA _ZTVN2ui15UIShapeParticleE +0x28  # known when the baseline was added, in an area of an outside contributor: slot at +0x28 points to UIShape::update, the game's UIShapeParticle::update
 DATA _ZTVN2ui18UICtrlCursorSelectE +0x20  # known when the baseline was added, in an area of an outside contributor: slot at +0x20 refers to __cxa_pure_virtual, which the game has no symbol for
 DATA _ZTVN2ui21UIObjectArrangePluginE +0x30  # known when the baseline was added, in an area of an outside contributor: slot at +0x30 points to UIObjectDispPlugin::execute, the game's UIObjectArrangePlugin::execute
