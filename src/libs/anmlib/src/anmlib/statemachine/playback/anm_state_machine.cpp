@@ -148,6 +148,31 @@ void StateMachine::update(f32 deltaTime) {
   }
 }
 
+void StateMachine::updateFrame(f32 deltaTime) {
+  f32 overTime = 0.0f;
+  if (unknown00.get() != nullptr) {
+    f32 previousTime = unknown00->getLocalTime();
+    f32 advance = unknown00->unknown20 * deltaTime;
+    unknown00->update(deltaTime, unknown50);
+    f32 currentTime = unknown00->getLocalTime();
+    overTime = advance - (currentTime - previousTime);
+  }
+  if (unknown08.get() != nullptr && unknown28->unknown08 == INTERPOLATE_CURVE_UNKNOWN_1) {
+    unknown08->update(deltaTime, unknown50);
+  }
+  if (unknown00.get() != nullptr && unknown00->unknown28 != 0 && unknown00->unknown2c >= unknown00->unknown28) {
+    const ResState *resState = unknown00->unknown18->unknown00;
+    if (resState->loopCount != nullptr) {
+      doTrans(resState->loopCount->unknown00, resState->loopCount->unknown10, resState->loopCount->unknown1c, 0.0f, overTime);
+    }
+  }
+  if (unknown10.size() != 0) {
+    for (mm::mtl::Map<StringPtr, AdditiveInfo>::iterator it = unknown10.begin(); it != unknown10.end(); ++it) {
+      it->second.updateFrame(deltaTime, unknown50);
+    }
+  }
+}
+
 bool StateMachine::doTrans(const char *state, const TransInfo &transInfo, const InterpolateInfo &interpolateInfo, f32 currentTime, f32 overTime) {
   mm::mtl::Map<StringPtr, mm::mtl::IntrusivePtr<AsmState>>::iterator it = unknown38.find(state);
   if (it == unknown38.end()) {
