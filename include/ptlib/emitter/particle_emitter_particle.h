@@ -75,6 +75,7 @@ public:
   void calcNewton(EmitterObj *emitter, mm::Vec3 &result);
   void calcParRot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter, bool isCreate, f32 speed);
   void calcParPivot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter);
+  void calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 speed, bool isCreate);
   void calcSpeed(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame);
   void calcTurb(mm::Vec3 &result, f32 frequency, f32 amplitude, int octaves);
   void calcExternalColor(mm::Vec3 &color, EmitterObj *emitter, f32 &alpha, int isFirst, int isSecond);
@@ -124,8 +125,14 @@ public:
   u8 unknownc3;         // Inferred role: wait; original member name unknown.
   f32 unknownc4;        // Inferred role: reset by the constructor; original member name unknown.
   f32 unknownc8;        // Inferred role: reset by the constructor; original member name unknown.
-  f32 unknowncc;        // Inferred role: scale multiplier x; original member name unknown.
-  f32 unknownd0;        // Inferred role: scale multiplier y; original member name unknown.
+  union {
+    f32 unknowncc;     // Inferred role: scale multiplier x; original member name unknown.
+    u32 unknowncc_u32; // Inferred role: bit view of the scale multiplier x; original member name unknown.
+  };
+  union {
+    f32 unknownd0;     // Inferred role: scale multiplier y; original member name unknown.
+    u32 unknownd0_u32; // Inferred role: bit view of the scale multiplier y; original member name unknown.
+  };
   union {
     f32 unknownd4;     // Inferred role: scale multiplier z; original member name unknown.
     int unknownd4_int; // Inferred role: create type, read by createFunc; original member name unknown.
