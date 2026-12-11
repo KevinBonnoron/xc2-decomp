@@ -158,6 +158,10 @@ def skeleton(line):
         word = m.group(1)
         if word in KEYWORDS or re.fullmatch(r"unknown[0-9a-f_]+|m_\w+|_[0-9a-f]+", word):
             return word
+        # A template argument names a type: statements that differ only by it call different instantiations, which
+        # no loop can express.
+        if s[m.start() - 1:m.start()] == "<" and s[m.end():m.end() + 1] == ">":
+            return word
         return "C" if re.fullmatch(r"[A-Z][A-Z0-9_]+", word) else "V"
     return IDENT.sub(name, s)
 
