@@ -1,6 +1,7 @@
 #include "ui/plugin/ui_object_disp_plugin.h"
 
 #include "framework/memory/framework_memory.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/plugin/ui_object_plugin_util.h"
 #include "ui/ui_object_acc.h"
@@ -40,6 +41,37 @@ void UIObjectDispPlugin::setSuspendMode(bool suspendMode) {
     unknown20.set(MODE_SUSPEND, suspendMode);
     unknown18 |= true;
   }
+}
+
+void UIObjectDispPlugin::setDisp(bool disp) {
+  if (!unknown1c) {
+    return;
+  }
+  if (m_followObjHandle != 0) {
+    return;
+  }
+  if (unknown1d == disp) {
+    return;
+  }
+  unknown1d = disp;
+  unknown18 |= true;
+  if (!unknown20.test(MODE_FADE)) {
+    return;
+  }
+  if (unknown28 == nullptr) {
+    return;
+  }
+  f32 from = unknown30.isBusy() ? unknown30.values[0] : unknown28->unknown1c;
+  bool visible = disp ^ unknown20.test(MODE_REVERSE);
+  unknown30.time = 0.0f;
+  unknown30.duration = unknown78;
+  unknown30.speedFactor = 1.0f;
+  unknown30.curve = UIUtil::getCurve(CURVE_TYPE_LINEAR);
+  unknown30.values[0] = from;
+  unknown30.ranges[0] = UICtrlSimple<1>::Range(from, visible ? 1.0f : 0.0f);
+  unknown30.loop = false;
+  unknown58.ctrl = &unknown30;
+  UICtrlManager::get()->addUpdater(unknown58);
 }
 
 void UIObjectDispPlugin::setDispControl(bool dispControl) { this->unknown1c = dispControl; }
