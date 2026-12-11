@@ -22,6 +22,50 @@ UIObjFactory::UIObjFactory() {
   unknown08.reserve(0x20);
 }
 
+void UIObjFactory::order(const OrderParam &param) {
+  for (OrderInfo *it = unknown08.begin(); it != unknown08.end(); ++it) {
+    if (it->unknown00 == param.unknown00 && strcmp(it->unknown10, param.unknown10) == 0) {
+      return;
+    }
+  }
+
+  OrderInfo info;
+  info.unknown08 = param.unknown08;
+  info.unknown01 = param.unknown01;
+  info.unknown00 = param.unknown00;
+  info.unknown02 = param.unknown02;
+  bool preloaded = false;
+  for (PreloadResource *it = unknown30.begin(); it != unknown30.end(); ++it) {
+    if (it->unknown08 != nullptr && strcmp(it->unknown08->unknown0c.c_str(), param.unknown10) == 0) {
+      info.unknown10 = it->unknown08->unknown0c.c_str();
+      info.unknown18 = it->unknown00;
+      info.unknown20 = it->unknown08;
+      info.unknown28 = true;
+      preloaded = true;
+      break;
+    }
+  }
+  if (!preloaded) {
+    switch (param.unknown04) {
+    case 0:
+      // __LINE__ must be 307 and 311 as in the original file: they are the line arguments of operator new.
+#line 307
+      info.unknown18 = new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIBuildInfoBdat(param.unknown10);
+      break;
+    case 1:
+#line 311
+      info.unknown18 = new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIBuildInfoUIO(param.unknown10);
+      break;
+    }
+    info.unknown20 = nullptr;
+    if (info.unknown18 != nullptr) {
+      info.unknown10 = param.unknown10;
+      info.unknown28 = false;
+    }
+  }
+  unknown08.push_back(info);
+}
+
 bool UIObjFactory::getPreloadResource(const char *name, PreloadResource &resource) {
   for (const PreloadResource *it = unknown30.begin(); it != unknown30.end(); ++it) {
     if (it->unknown08 != nullptr && strcmp(it->unknown08->unknown0c.c_str(), name) == 0) {
