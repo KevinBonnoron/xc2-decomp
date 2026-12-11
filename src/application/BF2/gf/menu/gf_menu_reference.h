@@ -13,6 +13,10 @@
 #include "types.h"
 #include "ui/ui_str.h"
 
+namespace fw {
+struct UpdateInfo;
+} // namespace fw
+
 namespace gf {
 
 struct GF_SEARCH_OBJ;
@@ -101,6 +105,7 @@ public:
   static void destroy();
   void finalize();
   static bool isInitialized();
+  static void postUpdate(const fw::UpdateInfo &info);
   static void initReferenceNumber(u32 index);
   static void resetDriverVirtual();
   static void resetBladeVirtual();

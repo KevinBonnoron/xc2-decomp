@@ -57,7 +57,7 @@ public:
   void initialize(const GfSetupParam &param);
   void finalize();
   static bool isInitialized();
-  void postUpdate(const fw::UpdateInfo &info);
+  static void postUpdate(const fw::UpdateInfo &info);
   // Inferred role: creates the queue of a pooled object kind; the game inlines it; original name unknown.
   template <typename T> static void unknown002(u32 type, size_t capacity);
   // Inferred role: appends a record to the queue of a pooled object kind, closing and disposing the oldest one first when the queue is full; the game inlines it
