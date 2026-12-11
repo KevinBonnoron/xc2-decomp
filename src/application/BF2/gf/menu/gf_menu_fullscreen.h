@@ -6,6 +6,7 @@
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
+#include "mm_mtl/type_traits.h"
 #include "types.h"
 #include "ui/input/ui_input_switcher.h"
 
@@ -139,3 +140,14 @@ static_assert(offsetof(GfMenuFullScreen, unknown188) == 0x188, "");
 static_assert(sizeof(GfMenuFullScreen) == 0x2d0, "");
 
 } // namespace gf
+
+namespace mm {
+namespace mtl {
+
+// The game moves the layer parameters with one memcpy when one is erased (GfMenuFullScreen::removeLayerParam, 0x71003bc694), as if the element were plain old data.
+template <> struct is_pod<gf::GfMenuFullScreen::unknown003> {
+  static const bool unknown001 = true; // Inferred role: whether the type is plain old data, so it is copied with memcpy; original name unknown.
+};
+
+} // namespace mtl
+} // namespace mm

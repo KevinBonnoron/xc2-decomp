@@ -160,6 +160,13 @@ void GfMenuObjMainMenu2::setCloseKeyEnable(bool enable) {
   }
 }
 
+void GfMenuObjMainMenu2::dispGuide(bool isDisp) {
+  ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(unknown002));
+  if (acc.isValid() && acc.unknown10 != 0) {
+    unknown163(acc.unknown10, 0x10b, isDisp);
+  }
+}
+
 void GfMenuObjMainMenu2::closeCharChange() {
   ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(unknown002));
   if (acc.isValid()) {

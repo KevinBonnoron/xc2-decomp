@@ -7,6 +7,7 @@
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/asset/gf_asset_manager.h"
+#include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
@@ -54,6 +55,7 @@
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/game/quest/gf_quest_id.h"
+#include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/salvage/gf_game_salvage.h"
 #include "gf/game/sequential_play/gf_play_command.h"
 #include "gf/game/sequential_play/gf_sequential_play.h"
@@ -706,6 +708,40 @@ void GfGameManager::setValidCollisionVelocity(bool isValid) {
 }
 
 bool GfGameManager::isLeaveGameForDebug() { return get() != nullptr && (get()->unknown19 || GfManager::isDestroyNow()); }
+
+bool GfGameManager::isEnablePlayerDeadSequence() {
+  if (GfManager::isExecModeAdvertize() && GfManager::isExecModeTool()) {
+    return false;
+  }
+  if (get() != nullptr) {
+    if (get()->unknown19) {
+      return false;
+    }
+    if (GfManager::isDestroyNow()) {
+      return false;
+    }
+  }
+  bool isEnable;
+  if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_10)) {
+    isEnable = false;
+  } else if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_9)) {
+    isEnable = false;
+  } else if (get() == nullptr || !GfGameState::test(GF_STATE_FLAG_UNKNOWN_1)) {
+    if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_20)) {
+      isEnable = false;
+    } else {
+      QuestID quest = GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0);
+      if (!quest.empty() && GfQuestTask::isReduceHpObj(quest, getPartyLeaderDriver())) {
+        GfQuestManager::eventCheckTask(quest);
+        return false;
+      }
+      isEnable = true;
+    }
+  } else {
+    isEnable = false;
+  }
+  return isEnable;
+}
 
 bool GfGameManager::isGameOver() { return GfDataUtil::getScenarioFlag() > SCENARIO_FLAG_UNKNOWN_10033; }
 

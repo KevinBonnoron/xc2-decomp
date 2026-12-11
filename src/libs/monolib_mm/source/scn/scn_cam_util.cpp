@@ -142,6 +142,29 @@ void ScnCamUtil::getScreenMove2TargetMove(mm::Vec3 &move, const ScnObjCam *cam, 
   move.y = y;
 }
 
+void ScnCamUtil::get3DPan(float &panX, float &panY, const ScnObjCam *cam, const mm::Vec3 &position, float x, float y) {
+  if (cam == nullptr) {
+    return;
+  }
+  const ScnObjCam::RENDER_INFO *info = cam->unknown70.m_front;
+  mm::Vec3 pos = position;
+  mm::Vec3 half = (info->m_targetPos - info->unknown00.unknown10) * 0.5f;
+  mm::Vec3 center = pos - half;
+  mm::Vec3 delta = center - info->unknown00.unknown10;
+  f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  panY = 0.0f;
+  if (distance < y) {
+    if (distance < x) {
+      panY = 1.0f;
+    } else {
+      panY = 1.0f - (distance - x) / (y - x);
+    }
+  }
+  mm::Vec3 viewLocal = cam->unknown70.m_front->unknown00.unknownb0.unknown023(center);
+  viewLocal.unknown001();
+  panX = viewLocal.x;
+}
+
 void ScnCamUtil::getPerspective(mm::Mat44 &matrix, const ScnObjCam *cam) {
   if (cam == nullptr) {
     return;

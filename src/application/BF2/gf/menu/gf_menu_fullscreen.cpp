@@ -92,6 +92,17 @@ bool GfMenuFullScreen::isDisp() {
   return !fullScreen->unknown110.isValid();
 }
 
+bool GfMenuFullScreen::isOpen() {
+  GfMenuFullScreen *fullScreen = get();
+  if (fullScreen == nullptr) {
+    return false;
+  }
+  if (fullScreen->m_initialized) {
+    return fullScreen->unknown130 != 0 || fullScreen->unknown0c != 0;
+  }
+  return false;
+}
+
 bool GfMenuFullScreen::isSwitching() {
   GfMenuFullScreen *fullScreen = get();
   if (fullScreen == nullptr) {
@@ -206,6 +217,18 @@ bool GfMenuFullScreen::getLayerParam(u32 layer, GfMenuTypes::Param &param) {
     }
   }
   return false;
+}
+
+void GfMenuFullScreen::removeLayerParam(u32 layer) {
+  GfMenuFullScreen *fullScreen = get();
+  if (layer != 0 && fullScreen != nullptr) {
+    for (unknown003 *entry = fullScreen->unknown188.begin(); entry != fullScreen->unknown188.end(); entry++) {
+      if (entry->unknown00 == layer) {
+        fullScreen->unknown188.erase(entry);
+        return;
+      }
+    }
+  }
 }
 
 void GfMenuFullScreen::registLayerObject(u32 layer, u32 object) {

@@ -7,6 +7,7 @@
 
 namespace gf {
 
+struct GF_OBJ_HANDLE;
 class GfMenuPosAdapter;
 
 class GfMenuObjOtherCursor : public GfMenuObject {
@@ -27,8 +28,8 @@ public:
   void update() override;
   static void disp(bool disp);
 
-  u32 unknown24; // Role and original member name unknown, zeroed by the constructor.
-  u8 _28[0x30 - 0x28];
+  u32 unknown24;                      // Role and original member name unknown, zeroed by the constructor.
+  GF_OBJ_HANDLE *m_GF_OBJ_HANDLE;     // Inferred role: object the cursor points at; original member name unknown.
   GfMenuPosAdapter *m_menuPosAdapter; // Inferred role: cursor position adapter, cleared by the constructor; original member name unknown.
 };
 

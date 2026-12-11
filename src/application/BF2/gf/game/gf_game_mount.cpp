@@ -586,6 +586,21 @@ void GfMountManager::setScaleMount(GF_OBJ_HANDLE *handle, GFATTACH attach, f32 s
   }
 }
 
+bool GfMountManager::getAlphaMount(GF_OBJ_HANDLE *handle, GFATTACH attach, f32 &alpha) {
+  GF_MOUNT_HANDLE *mountHandle = GfObjUtil::getMountHandle(handle, attach);
+  for (mm::mtl::FixedList<MINFO, 256>::iterator it = get()->unknown10.begin(); it != get()->unknown10.end(); ++it) {
+    if (it->m_GF_MOUNT_HANDLE == mountHandle) {
+      if (it->m_gameMount == nullptr) {
+        return false;
+      }
+      GfObjAcc acc(it->m_gameMount->m_weapon->getCurrentHandles()[0]);
+      alpha = acc.getAlphaNormal();
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace gf
 
 template mm::mtl::PtrSingleton<gf::GfMountManager>::~PtrSingleton();

@@ -1,5 +1,6 @@
 #include "dr/irrvol.h"
 
+#include <math.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -141,6 +142,45 @@ DrIrrVolSector *DrIrrVolCascade::getSectorInstance(int x, int z) const {
     return nullptr;
   }
   return unknown20[index];
+}
+
+void DrIrrVolCascade::calcWorldPosFromVolumeUV(mm::Vec3 &result, const mm::Vec3 &uv) const {
+  mm::Vec3 offset;
+  mm::Vec3 limit;
+  calcUVOffset(offset, limit, unknown8c0[unknown5e0]);
+  mm::Vec3 shifted(uv.x < limit.x ? offset.x + 1.0f : offset.x, uv.y < limit.y ? offset.y + 1.0f : offset.y, uv.z < limit.z ? offset.z + 1.0f : offset.z);
+  mm::Vec3 position = uv + shifted;
+  mm::Vec3 scaled(position.x * unknown5a0.x, position.y * unknown5a0.y, position.z * unknown5a0.z);
+  result = scaled + m_sCascadeInfo->unknown00.min;
+}
+
+void DrIrrVolCascade::calcSnappedWorldPos(mm::Vec3 &result, const mm::Vec3 &position) const {
+  mm::Vec3 step(unknown5a0.x / unknown5c0[0], unknown5a0.y / unknown5c0[1], unknown5a0.z / unknown5c0[2]);
+  mm::Vec3 relative = position - m_sCascadeInfo->unknown00.min;
+  mm::Vec3 cell(floorf(relative.x / step.x), floorf(relative.y / step.y), floorf(relative.z / step.z));
+  mm::Vec3 scaled(step.x * cell.x, step.y * cell.y, step.z * cell.z);
+  result = scaled + m_sCascadeInfo->unknown00.min;
+}
+
+void DrIrrVolCascade::calcUVOffset(mm::Vec3 &offset, mm::Vec3 &limit, const mm::Vec3 &position) const {
+  mm::Vec3 centered = position - unknown5a0 * 0.5f;
+  mm::Vec3 snapped;
+  calcSnappedWorldPos(snapped, centered);
+  mm::Vec3 relative = snapped - m_sCascadeInfo->unknown00.min;
+  mm::Vec3 uv(relative.x / unknown5a0.x, relative.y / unknown5a0.y, relative.z / unknown5a0.z);
+  mm::Vec3 fraction(frac(uv.x), frac(uv.y), frac(uv.z));
+  limit = fraction;
+  if (limit.x < 0.0f) {
+    limit.x += 1.0f;
+  }
+  if (limit.y < 0.0f) {
+    limit.y += 1.0f;
+  }
+  if (limit.z < 0.0f) {
+    limit.z += 1.0f;
+  }
+  mm::Vec3 floored(floorf(uv.x), floorf(uv.y), floorf(uv.z));
+  offset = floored;
 }
 
 // Inferred role: directions the irradiance of a global probe is evaluated for; original name unknown.

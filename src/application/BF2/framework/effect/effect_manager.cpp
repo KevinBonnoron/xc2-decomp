@@ -1,6 +1,7 @@
 #include "framework/effect/effect_manager.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "dr/dr_creator.h"
 #include "dr/dr_light_man.h"
@@ -25,6 +26,7 @@
 #include "grlib/cglib_texture_buffer.h"
 #include "ml/dev_file_th.h"
 #include "ml/dev_graph.h"
+#include "ml/ml_mem.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
@@ -81,6 +83,45 @@ void EffectManager::addForce(const AddForceParam *param) {
   if (effect::SystemManager::getPtr() != nullptr) {
     effect::SystemManager::getPtr()->unknown10.push_back(*param);
   }
+}
+
+bool EffectManager::s_bDispCost = false;
+bool EffectManager::s_bEFP = false;
+
+EffectManager::EffectManager(mm::mtl::IAllocator *allocator, u32 count, ml::Scn *scn)
+    : unknown38(allocator), unknown40(scn), unknown348(nullptr), unknown350(nullptr), unknown358(1.0f), unknown35c(false), unknown75c(0), unknown27c0(0), unknown2fd0(0), unknown2fd4(false),
+      unknown2fd8(0), unknown2fd9(0) {
+  s_bEFP = false;
+  s_bDispCost = false;
+  unknown2fd6 = false;
+  unknown2fd7 = true;
+  mtl::ALLOC_HANDLE product = ml::MlMem::getProductMem();
+  unknown28 = mtl::MemManager::create(product, 0x6002000, "EffTopMEM", false, mtl::ALLOCATOR_TYPE_UNKNOWN_1, 0x1000);
+  unknown2c = mtl::MemManager::create(unknown28, 0x1ffe000, "EffSysMEM", true, mtl::ALLOCATOR_TYPE_UNKNOWN_1, 0x1000);
+  unknown30 = mtl::MemManager::create(unknown28, 0x4000000, "EffResMEM", true, mtl::ALLOCATOR_TYPE_UNKNOWN_2, 0x1000);
+  ml::DevGraph::setMemPoolMemHandle(unknown30);
+  unknown40->unknown38->setCallBack(this);
+  unknown348 = new (unknown2c) PackMap(PackMap::allocator_type(unknown2c));
+  unknown350 = new (unknown2c) DataMap(DataMap::allocator_type(unknown2c));
+  unknown348->reserve(count);
+  unknown350->reserve(count);
+  unknown27c0 = 0;
+  memcpy(unknown760, &mm::Mat44::identity, sizeof(unknown760));
+  ml::Scn::get()->addRenderCB(this, ml::SCNPRIO_CB_UNKNOWN_13, false, false);
+  for (u32 i = 0; i < LAYER_MAX; i++) {
+    m_volumeFadeParam[i] = nullptr;
+  }
+  for (u32 i = 0; i < unknown002; i++) {
+    unknown353e0[i].unknown459 = 0;
+    unknown353e0[i].unknown10 = mm::Vec3::zero;
+    unknown353e0[i].unknown20 = mm::Vec3::zero;
+  }
+  for (u32 i = 0; i < unknown002; i++) {
+    unknown37958[i] = 1.0f;
+  }
+  // __LINE__ must be 119 as in the original file: it is the line argument of operator new.
+#line 119
+  new (allocator, 16, __FILE__, __LINE__) EffectLodManager;
 }
 
 // 1.0.0: 0x710016c574. The five resource lists (unknown1fb8, unknown27c8, unknownfa8, unknown7a0, unknown17b0) are released by the same loop here, in finalize and,

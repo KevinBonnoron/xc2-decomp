@@ -9,9 +9,9 @@ namespace idcoli {
 IDColiObjBase::IDColiObjBase(IDColiTreeTop *tree) {
   m_iDColiTreeTop = tree;
   m_iDColiTreeObj.unknown00 = nullptr;
-  m_size.x = 0.5f;
   m_iDColiTreeObj.unknown08 = nullptr;
   unknown1c0 = this;
+  m_size.x = 0.5f;
   m_size.y = 2.0f;
   m_size.z = 0.5f;
   m_matrix = mm::Mat44::identity;

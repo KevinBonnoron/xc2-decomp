@@ -1247,6 +1247,26 @@ bool DrMan::isSeamMapStmOk() const { return m_seamMapStmOk[s_nDblStockIdx]; }
 
 void DrMan::setAvatarCapMode(s32 avatarCapMode) {}
 
+void DrMan::tail() {
+  m_drCalcTexStreamMan->jobWait();
+  bool previous = s_nDblIdx != 0;
+  s_nDblIdx = !previous;
+  s_nDblStockIdx = previous;
+  if (!m_mdlDblPause) {
+    s_nDblMemIdx = s_nDblIdx;
+  }
+  s_nDblNowIdx = s_nDblIdx;
+  if (s_nTriNowIdx >= 2) {
+    s_nTriNowIdx = 0;
+  } else {
+    s_nTriNowIdx = s_nTriNowIdx + 1;
+  }
+  m_drIrrVolMan->tail();
+  if (unknown1e00 != nullptr) {
+    unknown1e00->tail();
+  }
+}
+
 void DrMan::setDblNowIdx(int index) {
   s_nDblNowIdx = index;
   grlib::CGLibManager::s_nDblNowIdx = index;
