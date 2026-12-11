@@ -10,6 +10,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_param_acc.h"
@@ -1527,6 +1528,44 @@ GfPlayComMoverSwitch::~GfPlayComMoverSwitch() {}
 void GfPlayComMoverSwitch::start() { unknown14 = 3; }
 
 void GfPlayComMoverSwitch::end() {}
+
+bool GfPlayComMoverSwitch::update(const fw::UpdateInfo &, bool) {
+  if (unknown18 == 0) {
+    if (--unknown14 > 0) {
+      return false;
+    }
+    if (GfSequentialPlay::isSequenceSpecialAction()) {
+      return true;
+    }
+    DataParamAcc acc(GfGameManager::getPartyLeaderDriver());
+    if (!acc.isValid()) {
+      return true;
+    }
+    u32 blade = acc.getBlade(-1, false);
+    if (GfDataBlade::isDummyBlade(blade)) {
+      return true;
+    }
+    RQ_SETUP_PARTY party;
+    GfGameParty::getCurrentPartyInfo(party);
+    if (party.unknownc8 == 3) {
+      party.unknownc8 = 4;
+      party.unknowncc = blade;
+    } else {
+      party.unknownc8 = 3;
+      party.unknowncc = (acc.isValid() && acc.getObjType() == 3) ? acc.getBdatId() : 0;
+    }
+    unknown10 = GfReqCommand::reqChangeParty(party);
+    unknown18 = 1;
+    return false;
+  }
+  if (unknown18 == 1) {
+    if (GfReqManager::isValid(unknown10)) {
+      return false;
+    }
+    unknown10 = -1;
+  }
+  return true;
+}
 
 GfPlayComMoverSwitch *GfPlayComMoverSwitch::create() {
   // __LINE__ must be 2999 as in the original file: its value changes the instruction order.

@@ -850,6 +850,28 @@ bool GfMenuObjMercenaryForm::seqApperBlade() {
   return isEnd;
 }
 
+bool GfMenuObjMercenaryForm::seqConfirmStart() {
+  ui::UIObjectAcc acc(unknown18, "LAY_leader");
+  if (unknown430 == 0) {
+    GfMenuManager::openCommonWindow(0xa0);
+    unknown430 = 1;
+    return false;
+  }
+  if (GfMenuManager::isOpenCommonWindow()) {
+    return false;
+  }
+  const bool isSuccess = (GfMenuManager::getCommonWindowResult() & 0xffff) == 0;
+  ui::EventData event;
+  event.unknown14 = 0;
+  event.unknown0c = 0;
+  event.unknown10 = 0;
+  event.unknown00 = 0x104;
+  event.unknown08 = isSuccess;
+  GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
+  unknown430 = 0;
+  return true;
+}
+
 bool GfMenuObjMercenaryForm::seqDepartureEnd() {
   bool isEnd;
   if (!unknown430) {
