@@ -21,6 +21,8 @@ static_assert(offsetof(PAUSEQ, unknown04) == 0x04, "");
 static_assert(sizeof(PAUSEQ) == 0x18, "");
 
 extern mm::mtl::FixedQueue<PAUSEQ, 16> s_quePause;
+// Name from the game symbol _ZN2ml6_wkcnt11s_quePauseSE; the queue WorkControl::sysPause pushes to.
+extern mm::mtl::FixedQueue<PAUSEQ, 16> s_quePauseS;
 
 } // namespace _wkcnt
 
@@ -37,6 +39,7 @@ public:
   static bool setFlowSystemPause(u32 wid);
   static bool setFlowShutdownAll(bool);
   static void pause(bool isPause, const char *name);
+  static void sysPause(bool isPause);
   static void endFrame();
   static bool hasFlow();
   static CriticalSection &getCriticalSection();

@@ -18,6 +18,7 @@ namespace ml {
 namespace _wkcnt {
 
 mm::mtl::FixedQueue<PAUSEQ, 16> s_quePause;
+mm::mtl::FixedQueue<PAUSEQ, 16> s_quePauseS;
 
 } // namespace _wkcnt
 
@@ -110,6 +111,14 @@ void WorkControl::pause(bool isPause, const char *name) {
   request.unknown00 = isPause;
   request.unknown04 = name;
   _wkcnt::s_quePause.push(request);
+}
+
+void WorkControl::sysPause(bool isPause) {
+  CS lock(getCriticalSection());
+  _wkcnt::PAUSEQ request;
+  request.unknown00 = isPause;
+  request.unknown04 = "";
+  _wkcnt::s_quePauseS.push(request);
 }
 
 bool WorkControl::hasFlow() { return WorkFlowShutdownAll::get() != nullptr; }

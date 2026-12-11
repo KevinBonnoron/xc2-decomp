@@ -25,6 +25,7 @@ public:
   static u16 swp(u16 value);
   static char swp(char value);
   static u8 swp(u8 value);
+  static u64 swp(u64 value);
 
   char unknown00[4]; // Inferred role: signature "Qf9W"; original member name unknown.
   u8 _04[0x18 - 0x04];
