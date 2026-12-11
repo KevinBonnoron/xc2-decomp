@@ -34,7 +34,8 @@ public:
   void createUniform(const mm::Vec3 &pos);
   void bindVertex();
   void render();
-  bool isDisp() const;
+  // u32 rather than bool: all three callers test it with cbz, which clang 3.9 emits only for a non-bool return.
+  u32 isDisp() const;
   const char *getName() const;
 
   void *unknown00;            // Inferred role: original member name unknown.

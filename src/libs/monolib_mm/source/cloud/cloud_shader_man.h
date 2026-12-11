@@ -13,8 +13,15 @@ class CGLibTextureBuffer;
 
 namespace cloud {
 
-enum CloudShaderType {};
-enum CloudSamplerType {};
+enum CloudShaderType {
+  CLOUD_SHADER_TYPE_UNKNOWN_8 = 8,
+  CLOUD_SHADER_TYPE_UNKNOWN_10 = 10,
+  CLOUD_SHADER_TYPE_UNKNOWN_13 = 13,
+};
+enum CloudSamplerType {
+  CLOUD_SAMPLER_TYPE_UNKNOWN_0 = 0,
+  CLOUD_SAMPLER_TYPE_UNKNOWN_2 = 2,
+};
 
 class CloudShaderMan {
 public:
@@ -27,7 +34,7 @@ public:
   void update();
   void releaseShader();
   void setTexture(u32 index, const grlib::CGLibTextureBuffer &texture, CloudSamplerType sampler);
-  void setShader(CloudShaderType type, u32 a, u32 b, u32 c);
+  grlib::CGLibDecShader *setShader(CloudShaderType type, u32 a, u32 b, u32 c);
 
   // The select functions bind one decoded shader to a vertex fetch or, for selectParticles, to the
   // compute shader, and set the shader declarations whose indices come from the caller.

@@ -5,7 +5,7 @@
 
 namespace cloud {
 
-bool CloudMdlParts::isDisp() const {
+u32 CloudMdlParts::isDisp() const {
   if ((unknown68->unknown80 & 1) == 0) {
     return false;
   }
