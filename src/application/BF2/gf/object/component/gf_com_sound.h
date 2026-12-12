@@ -70,6 +70,7 @@ int getAttrbiteVariable(const char *name);
 int getWallVariable(const char *name);
 int getWaterDepthVariable(const char *name);
 int getMoveStatusVariable(const char *name);
+int getSoundVariable(const char *name);
 
 // Declaration rebuilt from the game's symbols (gf::GfComSound::stopSe, playSe2D); the component slot comes from the access offset 0x88.
 // Layout evidence: GfComSound::GfComSound() (0x710057ead4) builds the variable table at 0x10, the sound list at 0x30 with its terminator SoundInfo at 0x50, the updater at 0xf0, the callback

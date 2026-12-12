@@ -2,6 +2,9 @@
 
 #include <string.h>
 
+#include "dr/dr_calc_clip_work_view_poli.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_format.h"
@@ -96,6 +99,16 @@ bool DrPixlShadowMan::renderDirShadowObj() {
     }
   }
   return result;
+}
+
+bool DrPixlShadowMan::clipDirShadowChk(const mm::Vec3 &position, f32 radius, bool isCache) {
+  if (m_addShadowObj == nullptr) {
+    return false;
+  }
+  if (!isCache && !m_drMan->m_drCalcMan->m_drCalcViewWork->m_drCalcClipWorkViewPoli.clipLineTest(position, m_addShadowObj->unknown300, radius)) {
+    return false;
+  }
+  return m_addShadowObj->clipAddTypeChk(position, radius);
 }
 
 bool DrPixlShadowMan::setAddObjPos(const mm::Vec3 &position, f32 value) {

@@ -26,7 +26,7 @@ public:
     FLAG_UNKNOWN_6 = 1 << 6,
   };
 
-  DrPixlShadowObj(DrMan *man, int type, int index) : unknown48(index), unknown4a(0), unknown4c(type), unknown50(0), unknown170(5.0f), unknown174(0.0001f), m_drMan(man), m_drPixlShadowObj(nullptr) {}
+  DrPixlShadowObj(DrMan *man, int type, int index);
   virtual ~DrPixlShadowObj() {}
   virtual void update();
   virtual void afterUpdate();

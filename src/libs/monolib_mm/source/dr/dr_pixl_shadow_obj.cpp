@@ -12,6 +12,9 @@
 
 namespace ml {
 
+DrPixlShadowObj::DrPixlShadowObj(DrMan *man, int type, int index)
+    : unknown48(index), unknown4a(0), unknown4c(type), unknown50(0), unknown170(5.0f), unknown174(0.0001f), m_drMan(man), m_drPixlShadowObj(nullptr) {}
+
 void DrPixlShadowObj::afterUpdate() {}
 
 bool DrPixlShadowObj::dispChk() { return true; }

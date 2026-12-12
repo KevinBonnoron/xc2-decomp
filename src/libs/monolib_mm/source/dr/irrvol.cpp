@@ -88,6 +88,18 @@ DrIrrVolSector::~DrIrrVolSector() {}
 
 const SLightProbe *DrIrrVolSector::getProbe(int index) const { return m_sSectorInfo->m_sLightProbe + index; }
 
+// The game copies the entry to a stack temp (two 64 bit loads, 15 instructions) and calls setFloat with a real call; the position, terms and direction arguments
+// are unused. The array local filled by a loop (the form of updateIrrVolByGlobalProbe below) keeps that temp: a mm::Col4 copy is promoted to registers (5 instructions,
+// tail call to setFloat).
+void DrIrrVolSector::updateIrrVolByProbe(u32 x, u32 y, u32 z, u32 index, const SLightProbe &probe, const mm::Vec3 &position, const SHTerms &terms, const mm::Vec3 &direction,
+                                         grlib::CGLibAcc3DTexture &texture) {
+  f32 color[4];
+  for (int i = 0; i < 4; i++) {
+    color[i] = probe.unknown10[index][i];
+  }
+  texture.setFloat(color[0], color[1], color[2], color[3], x, y, z);
+}
+
 DrIrrVolCascade::DrIrrVolCascade(const SGlobalInfo *globalInfo, u32 index, const char *name)
     : m_sGlobalInfo(globalInfo), m_sCascadeInfo(&globalInfo->m_sCascadeInfo[index]), unknown10(index), m_drIrrVolResMan(nullptr), unknown5e0(0), unknown890(nullptr) {
   mm::Vec3 size = m_sCascadeInfo->unknown00.max - m_sCascadeInfo->unknown00.min;

@@ -37,4 +37,15 @@ bool DrPixlShadowObjDir::clipChk(const mm::Vec3 &position, f32 value, bool flag)
   return isClip;
 }
 
+// 0x7100862590: `!(value >= unknown338)` gives the game's b.ls; `value < unknown338` gives b.le (measured, 39 instructions both ways).
+bool DrPixlShadowObjDir::clipAddTypeChk(const mm::Vec3 &position, f32 value) {
+  if ((unknown50 & FLAG_UNKNOWN_3) != 0 && !(value >= unknown338) && m_drCalcClipWorkPlane.clipTypeTest(position, value) != 0) {
+    f32 distance = (position.x * unknown270[0] + position.y * unknown270[1] + position.z * unknown270[2]) + unknown280;
+    if (distance < -value) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace ml

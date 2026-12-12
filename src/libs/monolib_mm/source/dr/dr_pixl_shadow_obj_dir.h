@@ -23,7 +23,10 @@ public:
   bool clipAddTypeChk(const mm::Vec3 &position, f32 value);
 
   DrCalcClipWorkPlane m_drCalcClipWorkPlane; // Inferred role: clip planes; original member name unknown.
-  u8 _270[0x2b0 - 0x270];
+  f32 unknown270[3];                         // Inferred role: clip plane normal; original member name unknown.
+  u8 _27c[0x280 - 0x27c];
+  f32 unknown280; // Inferred role: clip plane distance; original member name unknown.
+  u8 _284[0x2b0 - 0x284];
   f32 unknown2b0; // Inferred role: scale; original member name unknown.
   u8 _2b4[0x300 - 0x2b4];
   mm::Vec3 unknown300; // Inferred role: clip line start; original member name unknown.
