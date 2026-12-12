@@ -3,6 +3,7 @@
 
 #include "dr/dr_draw_work_info.h"
 #include "ml/work_background.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -44,7 +45,25 @@ class WinProc;
 enum FILE_PRIO {};
 enum RenderSpecMode {};
 
-struct DR_CAPCUBE_PARAM;
+struct DR_CAPCUBE_PARAM {
+  DR_CAPCUBE_PARAM();
+
+  s32 unknown00;    // Inferred role: unknown; original member name unknown.
+  s32 unknown04;    // Inferred role: unknown; original member name unknown.
+  u64 unknown08[5]; // Inferred role: unknown; original member name unknown.
+  u8 unknown30[13]; // Inferred role: unknown; original member name unknown.
+  u8 _3d[0x40 - 0x3d];
+  u64 unknown40;     // Inferred role: unknown; original member name unknown.
+  bool unknown48[5]; // Inferred role: unknown; original member name unknown.
+  u8 _4d[0x50 - 0x4d];
+  mm::Col3 unknown50; // Inferred role: unknown; original member name unknown.
+  f32 unknown5c;      // Inferred role: unknown; original member name unknown.
+  s32 unknown60;      // Inferred role: unknown; original member name unknown.
+  s32 unknown64;      // Inferred role: unknown; original member name unknown.
+};
+
+static_assert(offsetof(DR_CAPCUBE_PARAM, unknown50) == 0x50, "");
+static_assert(sizeof(DR_CAPCUBE_PARAM) == 0x68, "");
 
 struct DR_VIEW_PARAM {
   s32 unknown00;                         // Inferred role: view position x; original member name unknown.

@@ -41,15 +41,16 @@ static const u8 unknown014[256] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
-static u8 convertKeyCode(u8 code) {
-  const u8 *converted = &unknown012[code];
-  DevKeyboard *keyboard = DevKeyboard::get();
-  if (keyboard != nullptr) {
-    if (keyboard->unknown1c0 & unknown033_4) {
-      converted = &unknown013[code];
-    } else if (keyboard->unknown1c0 & unknown033_2) {
-      converted = &unknown014[code];
-    }
+u8 DevKeyboard::getKeyCode(u8 code) {
+  const u8 *converted;
+  DevKeyboard *keyboard = get();
+  u32 hold = keyboard != nullptr ? keyboard->unknown1c0 : 0;
+  if (hold & unknown033_4) {
+    converted = &unknown013[code];
+  } else if (hold & unknown033_2) {
+    converted = &unknown014[code];
+  } else {
+    converted = &unknown012[code];
   }
   if (*converted != 0) {
     code = *converted;
@@ -126,7 +127,7 @@ int DevKeyboard::getCharDownNum() {
 u8 DevKeyboard::getCharDown(u32 index) {
   DevKeyboard *keyboard = get();
   if (keyboard != nullptr) {
-    return convertKeyCode(keyboard->unknown210[index]);
+    return getKeyCode(keyboard->unknown210[index]);
   }
 
   return 0;
@@ -166,7 +167,7 @@ int DevKeyboard::getCharUpNum() {
 u8 DevKeyboard::getCharUp(u32 index) {
   DevKeyboard *keyboard = get();
   if (keyboard != nullptr) {
-    return convertKeyCode(keyboard->unknown230[index]);
+    return getKeyCode(keyboard->unknown230[index]);
   }
 
   return 0;

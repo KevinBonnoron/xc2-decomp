@@ -1219,6 +1219,23 @@ void DrMan::setGlobalWind(const mm::Vec3 &globalWind) { m_globalWind[s_nDblStock
 
 const mm::Vec3 &DrMan::getGlobalWind() const { return m_globalWind[s_nDblNowIdx]; }
 
+// 1.0.0 0x71007c845c: the game zeroes the 13 bytes at 0x30 first (init list), then stores the other members in this order; other orders differ in the store order only.
+DR_CAPCUBE_PARAM::DR_CAPCUBE_PARAM() : unknown30() {
+  unknown00 = 0;
+  unknown04 = 1;
+  for (s32 i = 0; i < 5; i++) {
+    unknown08[i] = 0;
+  }
+  for (s32 i = 0; i < 5; i++) {
+    unknown48[i] = true;
+  }
+  unknown50 = mm::Col3::black;
+  unknown5c = 0.0f;
+  unknown40 = 0;
+  unknown60 = -1;
+  unknown64 = 0;
+}
+
 void DrMan::callCubeMapRender(const DR_CAPCUBE_PARAM &param) {}
 
 bool DrMan::isSRGBMode() { return s_bSRGBMode; }

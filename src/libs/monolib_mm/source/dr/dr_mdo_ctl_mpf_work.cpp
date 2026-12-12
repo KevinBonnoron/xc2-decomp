@@ -49,6 +49,19 @@ void DrMdoCtlMpfWork::createAutoList(int index, DrCalcViewWork *view, grlib::CGL
   }
 }
 
+// 0x71007fa7c0: unlike createAutoList, the game loads the select base before the scale halfword. Measured 2026-12-11: with the scale expression in either declaration
+// order the loads come in the other order (first difference at +0x0 or +0x10, 20 instructions each); reading the halfword into `raw` first matches (20 instructions).
+void DrMdoCtlMpfWork::createPosList(int index, grlib::CGLibVtxInstans *instans) {
+  u16 raw = m_mdsMpfObjData[index].unknown02;
+  _wkMpfObjSelect *select = &m_wkMpfObjSelect[index];
+  f32 scale = raw * 0.01f;
+  if (select->unknown22 & 1) {
+    createPosMdlRenderList(select, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
+  } else {
+    createPosBillRenderList(select, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
+  }
+}
+
 void DrMdoCtlMpfWork::mpf_countSet(_wkMpfObjBuff *buff, const MdsMpfPosData *pos, int index) {
   buff->unknown08[buff->unknown00] = pos;
   if (buff->unknown00++ > 62) {
