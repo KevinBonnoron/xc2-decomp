@@ -367,7 +367,10 @@ public:
   bool unknown29d; // Inferred role: color filter flag set by DrEnvColiParameter::calcParams (0x71007d5150); original member name unknown.
   u8 _029e[0x02a0 - 0x029e];
   f32 unknown2a0; // Inferred role: toon dir light scale; original member name unknown.
-  u8 _02a4[0x02c4 - 0x02a4];
+  u8 _02a4[0x02b8 - 0x02a4];
+  f32 unknown2b8; // Inferred role: toon rim light angle x in degrees; original member name unknown.
+  f32 unknown2bc; // Inferred role: toon rim light angle y in degrees; original member name unknown.
+  u8 _02c0[0x02c4 - 0x02c0];
   f32 unknown2c4; // Inferred role: outline value scale; original member name unknown.
   u8 _02c8[0x02cc - 0x02c8];
   f32 unknown2cc; // Inferred role: outline range end; original member name unknown.

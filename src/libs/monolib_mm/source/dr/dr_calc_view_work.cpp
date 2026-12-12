@@ -353,6 +353,15 @@ int DrCalcViewWork::unistatic_diff_pre_orijmat(f32 *work, bool isJitter) {
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_120];
 }
 
+int DrCalcViewWork::unitoon_rim_mat(f32 *work) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  mm::Mat44 matrix;
+  mm::Vec3 rot(postParm->unknown2b8 * mm::DEG_TO_RAD, postParm->unknown2bc * mm::DEG_TO_RAD, 0.0f);
+  matrix.unknown011(rot);
+  grlib::ShdMat44TransposeMat34(work, matrix);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_66];
+}
+
 int DrCalcViewWork::unistatic_lightNotUse(f32 *work) {
   work[0] = 0.0f;
   work[1] = 0.0f;

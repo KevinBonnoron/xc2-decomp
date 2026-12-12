@@ -36,6 +36,7 @@ public:
   int unistatic_diff_pre_orijmat(f32 *work, bool isJitter);
   int unistatic_lightNotUse(f32 *work);
   int unistatic_depth_change(f32 *work, bool isJitter);
+  int unitoon_rim_mat(f32 *work);
   int unistatic_lightAmb(f32 *work);
   int unistatic_diffuseIBL(f32 *work);
   int unistatic_specularIBL(f32 *work);
