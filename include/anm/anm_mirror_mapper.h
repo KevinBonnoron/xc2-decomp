@@ -6,6 +6,9 @@
 #include "types.h"
 
 namespace mm {
+namespace mtl {
+class IAllocator;
+} // namespace mtl
 struct Quat;
 } // namespace mm
 

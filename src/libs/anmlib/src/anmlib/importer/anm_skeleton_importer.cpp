@@ -3,6 +3,7 @@
 #include <new>
 #include <string.h>
 
+#include "anm/anm_reference_object.h"
 #include "anm/anm_skeleton.h"
 #include "bin/bin_binary_resolver.h"
 

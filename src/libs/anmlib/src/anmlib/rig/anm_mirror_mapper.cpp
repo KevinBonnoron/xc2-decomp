@@ -6,6 +6,12 @@
 #include "anm/anm_skeleton.h"
 #include "mm_math/mm_quat.h"
 
+namespace mm {
+namespace mtl {
+class IAllocator;
+} // namespace mtl
+} // namespace mm
+
 namespace anm {
 
 MirrorMapper::MirrorMapper(const Skeleton *pSkeleton, s16 *pBonePairTable, const mm::Quat &quat, mm::mtl::IAllocator *pAllocator)
