@@ -1,7 +1,7 @@
 #pragma once
 #include <stddef.h>
 
-#include "layer/layer_base.h"
+#include "layer/layer_font_res_base.h"
 #include "types.h"
 
 namespace grlib {
@@ -20,7 +20,7 @@ struct LyrFontInfoData {
 
 static_assert(sizeof(LyrFontInfoData) == 0x4, "");
 
-class LayerFontResObj : public LayerBase {
+class LayerFontResObj : public unknown088 {
 public:
   struct unknown001 {
     u8 _00[0x0c];
@@ -54,12 +54,9 @@ public:
   const LyrFontInfoData *getFontInfo(u16 &index, u16 code) const;
   void getFontUvParms(f32 &u, f32 &v, f32 &w, f32 &h, u16 index) const;
   void setFontData(const void *data);
-  void setupResource();
+  void setupResource() override;
   void release() override;
 
-  LayerFontManager *m_layerFontManager; // Inferred role: font manager; original member name unknown.
-  u32 unknown28;                        // Inferred role: flags; original member name unknown.
-  u8 _2c[0x30 - 0x2c];
   const void *unknown30;                    // Inferred role: font data; original member name unknown.
   const unknown001 *unknown38;              // Inferred role: font data header; original member name unknown.
   const unknown003 *unknown40;              // Inferred role: hash table; original member name unknown.

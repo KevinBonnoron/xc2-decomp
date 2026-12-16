@@ -19,4 +19,19 @@ long BufferBase::Read(u64 size, void *buffer) {
   return unknown10;
 }
 
+u32 BufferBase::ReadValue(u64 size) {
+  u64 newPosition = unknown10 + size;
+  if (newPosition > unknown08) {
+    log_message("BufferClass::ReadBuffer() : access over !\n");
+    return unknown10;
+  }
+  u8 *data = unknown00 + unknown10;
+  unknown10 = newPosition;
+  u32 value = 0;
+  for (u64 i = 0; i < size; i++, data++) {
+    value |= *data << (i * 8);
+  }
+  return value;
+}
+
 } // namespace ssd

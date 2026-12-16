@@ -3,6 +3,7 @@
 #include "event/mdlstm_data.h"
 #include "event/mdlstm_obj.h"
 #include "event/model_obj.h"
+#include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
@@ -21,10 +22,12 @@ class MdlstmManager : public IManager, public mm::mtl::Singleton<MdlstmManager> 
 public:
   static constexpr u32 OBJ_UNKNOWN_1024 = 1024; // Inferred role: obj count; original name unknown.
 
+  // Bit indices of the flags, for mm::mtl::unknown027<32>::test/set.
   enum {
-    FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: create flag; original name unknown.
-    FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: start flag; original name unknown.
-    FLAG_UNKNOWN_2 = 1 << 2, // Role and original name unknown.
+    FLAG_UNKNOWN_0 = 0, // Inferred role: create flag; original name unknown.
+    FLAG_UNKNOWN_1 = 1, // Inferred role: start flag; original name unknown.
+    FLAG_UNKNOWN_2 = 2, // Role and original name unknown.
+    FLAG_UNKNOWN_3 = 3, // Inferred role: loading flag; original name unknown.
   };
 
   enum {
@@ -69,7 +72,7 @@ private:
     unknown3c020.push_back(obj);
   }
 
-  u32 unknown10;                                                    // Inferred role: flags; original member name unknown.
+  mm::mtl::unknown027<32> unknown10;                                // Inferred role: flags; original member name unknown.
   u32 unknown14;                                                    // Inferred role: reuse flags; original member name unknown.
   MdlstmObj m_mdlstmObj[OBJ_UNKNOWN_1024];                          // Inferred role: objs; original member name unknown.
   u32 unknown3c018;                                                 // Inferred role: object count; original member name unknown.

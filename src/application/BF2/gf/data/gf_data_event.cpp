@@ -7,6 +7,7 @@
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_game_flag.h"
+#include "mm_mtl/bitflag.h"
 
 namespace gf {
 
@@ -218,6 +219,43 @@ void GfDataEvent::setWatchedEventFlag(u32 event) {
 }
 
 bool GfDataEvent::isWatchedEventFlag(u32 event) { return isWatchedEventFlag(*GfDataManager::getDataGame(), event); }
+
+bool GfDataEvent::isWatchedEventFlag(const SDataGame &dataGame, u32 event) {
+  GfBdatShop *bdatShop = GfBdatShop::get();
+  u32 flagBase;
+  if (isBladeQuestEvent(event)) {
+    flagBase = FLAG_UNKNOWN_46786;
+  } else if (isBladeCreateEvent(event)) {
+    flagBase = FLAG_UNKNOWN_46987;
+  } else {
+    return false;
+  }
+
+  u32 theater = bdatShop->getMNU_EventTheaterStart();
+  u32 end = bdatShop->getMNU_EventTheaterEnd();
+  while (true) {
+    if (theater >= end) {
+      return false;
+    }
+
+    if (bdatShop->getMNU_EventTheaterevent_id(theater) == event) {
+      break;
+    }
+
+    theater++;
+  }
+
+  if (theater == 0) {
+    return false;
+  }
+
+  u32 flagIndex = bdatShop->getMNU_EventTheaterflag_index(theater);
+  if (flagIndex == 0) {
+    return false;
+  }
+
+  return dataGame.m_gameFlag.unknown00.unknown005(flagIndex + flagBase);
+}
 
 bool GfDataEvent::isSaveEvent(u32 event) {
   if (isBladeCreateEvent(event) || isBladeQuestEvent(event)) {

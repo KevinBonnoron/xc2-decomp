@@ -3,12 +3,17 @@
 #include <math.h>
 
 #include "bdat.h"
+#include "framework/framework.h"
+#include "framework/memory/framework_memory.h"
 #include "fw/fw_camera.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/camera/gf_camera_utilities.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_enemy.h"
+#include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gmk/gmk_bdat.h"
@@ -28,6 +33,12 @@ static inline void unknown002(const ChainAttackCamera &camera, mm::Vec3 &point, 
 }
 
 ChainAttackCameraEntity::~ChainAttackCameraEntity() {}
+
+mm::mtl::IntrusivePtr<fw::Camera> ChainAttackCameraEntity::create() {
+  // __LINE__ must be 57 as in the original file: it is the line argument of the allocation.
+#line 57
+  return new (fw::Framework::getAllocator(), 16, __FILE__, __LINE__) ChainAttackCameraEntity();
+}
 
 void ChainAttackCameraEntity::onActivate() {}
 
@@ -53,6 +64,20 @@ void ChainAttackCameraEntity::calcSpeedTypeFastInFastOut() {
   f32 rate = fastInFastOut(unknown11c / unknown114);
   unknownf0 = unknownb0 + (unknownd0 - unknownb0) * rate;
   unknown100 = unknownc0 + (unknowne0 - unknownc0) * rate;
+}
+
+// 1.0.0: 0x71001d253c, 127 instructions; two arms with their own `rate`, as GimmickCamera::calcSpeedTypeSlowInSlowOut.
+void ChainAttackCameraEntity::calcSpeedTypeSlowInSlowOut() {
+  f32 t = unknown11c / unknown114;
+  if (t < 0.5f) {
+    f32 rate = fastOut(t + t);
+    unknownf0 = unknownb0 + (unknownd0 - unknownb0) * 0.5f * rate;
+    unknown100 = unknownc0 + (unknowne0 - unknownc0) * 0.5f * rate;
+  } else {
+    f32 rate = slowOut((t - 0.5f) * 2.0f);
+    unknownf0 = unknownb0 + (unknownd0 - unknownb0) * 0.5f + (unknownd0 - unknownb0) * 0.5f * rate;
+    unknown100 = unknownc0 + (unknowne0 - unknownc0) * 0.5f + (unknowne0 - unknownc0) * 0.5f * rate;
+  }
 }
 
 void ChainAttackCameraEntity::update(const fw::UpdateInfo &info) {
@@ -93,8 +118,12 @@ f32 ChainAttackCameraEntity::curve(f32 a, f32 b, f32 t) {
   return (1.0f - x) * a + x * b;
 }
 
+// 1.0.0: 0x71001d2eac, 21 instructions. In slowInSlowOut (0x71001d2f88), the named `angle` leaves a DBG_VALUE between the fmul and fadd under -g. Comparing -print-after-all with and without
+// the local, ignoring debug locations and DBG_VALUE, the machine passes through register allocation are identical; the A57 FP anti-dependency breaker first differs, renaming s0 to s3 without it.
+// The game keeps s0. This is the debug-value effect of decisions 44 and 57, as in FusionComboCamera::slowOut.
 f32 ChainAttackCameraEntity::slowOut(f32 t) {
-  f32 x = sinf((1.0f - t) * 1.5707964f + 4.712389f) + 1.0f;
+  f32 angle = (1.0f - t) * 1.5707964f;
+  f32 x = sinf(angle + 4.712389f) + 1.0f;
   return 1.0f - (x + (1.0f - x) * 0.0f);
 }
 
@@ -104,6 +133,13 @@ f32 ChainAttackCameraEntity::fastOut(f32 t) {
 }
 
 f32 ChainAttackCameraEntity::fastInFastOut(f32 t) { return (tanf(t * 1.8849556f + 2.1991148f) + 1.38f) / 2.76f; }
+
+f32 ChainAttackCameraEntity::slowInSlowOut(f32 t) {
+  if (t < 0.5f) {
+    return fastOut(t * 2.0f);
+  }
+  return slowOut((t - 0.5f) * 2.0f);
+}
 
 void ChainAttackCameraEntity::setPlayTimeRate(f32 rate) {
   unknown110 = rate;
@@ -161,6 +197,86 @@ void ChainAttackCamera::setCameraParam(const Param &param) {
     entity->setMoveType(param.unknown08);
     entity->setPoint(param.unknown10, param.unknown20, param.unknown40, param.unknown50);
   }
+}
+
+// 1.0.0: 0x71001d3244, 382 instructions. The six collision blocks are written out (ruling 8, genuine duplication; measured against the game): with the helper `unknown002` that `change`
+// uses the function has the same 382 instructions but the stack frame differs, because the temporaries of `45.0f` and `0.4f` of the inlined copies get the first slots of the frame
+// (the near clip sits above the GfObjAcc, 0x71001d327c loads the accessor at x29-104 instead of x29-96); written out they are the last allocas, as in the game.
+void ChainAttackCamera::setup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target) {
+  if (handle == unknown020) {
+    return;
+  }
+  GfObjAcc acc(handle);
+  if (acc.getType() == OBJECT_TYPE_ENEMY) {
+    return;
+  }
+  m_GF_OBJ_HANDLE = target;
+  if (target == unknown020) {
+    GfObjAcc handleAcc(handle);
+    target = handleAcc.getTarget();
+    if (target == unknown020) {
+      target = handle;
+    }
+    m_GF_OBJ_HANDLE = target;
+  }
+  unknown70 = 0xf;
+  DataParamAcc dataParam(target);
+  const SDataEnemy *dataEnemy = dataParam.getSDataEnemy();
+  if (dataEnemy != nullptr) {
+    switch (dataEnemy->unknown1e) {
+    case 0:
+      unknown70 = 1;
+      break;
+    case 1:
+      unknown70 = 2;
+      break;
+    case 2:
+      unknown70 = 4;
+      break;
+    case 3:
+      unknown70 = 8;
+      break;
+    }
+  }
+  u32 startId = lottery(0);
+  u32 endId = lottery(1);
+  Param start;
+  getParam(startId, start);
+  getParam(endId, m_param);
+  mm::Vec3 position;
+  CameraUtilities::getCameraLookBonePosition(handle, position);
+  mm::Vec3 look;
+  CameraUtilities::getCameraLookBonePosition(m_GF_OBJ_HANDLE, look);
+  const fw::Transform &transform = acc.getWorldTransform();
+  updateParam(start, transform, position, look);
+  updateParam(m_param, transform, position, look);
+  m_param.unknown10 = mm::Vec3::zero;
+  m_param.unknown20 = mm::Vec3::zero;
+  if (!(fabsf(position.x - start.unknown20.x) <= 0.000001f) || !(fabsf(position.y - start.unknown20.y) <= 0.000001f) || !(fabsf(position.z - start.unknown20.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown20, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - start.unknown50.x) <= 0.000001f) || !(fabsf(position.y - start.unknown50.y) <= 0.000001f) || !(fabsf(position.z - start.unknown50.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown50, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - start.unknown10.x) <= 0.000001f) || !(fabsf(position.y - start.unknown10.y) <= 0.000001f) || !(fabsf(position.z - start.unknown10.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown10, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - start.unknown40.x) <= 0.000001f) || !(fabsf(position.y - start.unknown40.y) <= 0.000001f) || !(fabsf(position.z - start.unknown40.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown40, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - m_param.unknown50.x) <= 0.000001f) || !(fabsf(position.y - m_param.unknown50.y) <= 0.000001f) || !(fabsf(position.z - m_param.unknown50.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, m_param.unknown50, position, 45.0f, 0.4f);
+  }
+  if (!(fabsf(position.x - m_param.unknown40.x) <= 0.000001f) || !(fabsf(position.y - m_param.unknown40.y) <= 0.000001f) || !(fabsf(position.z - m_param.unknown40.z) <= 0.000001f)) {
+    CameraUtilities::updateCollision(m_coliCheckConfig, m_param.unknown40, position, 45.0f, 0.4f);
+  }
+  if (unknown08.get() == nullptr) {
+    unknown08 = ChainAttackCameraEntity::create();
+  }
+  if (!unknown08->unknowna0) {
+    fw::CameraManager::get()->unknown20[0].push(unknown08, 0.0f);
+  }
+  setCameraParam(start);
 }
 
 u32 ChainAttackCamera::lottery(u8 camType) {

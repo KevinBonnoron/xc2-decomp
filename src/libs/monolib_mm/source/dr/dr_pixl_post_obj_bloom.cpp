@@ -106,6 +106,39 @@ void DrPixlPostObjBloom::calcRender() {
   calculateGaussBlur();
 }
 
+// 1.0.0: 0x710084e114 (62 instructions). Measured forms that decide it: `DrMan::getIns()` is called before `m_reductionScX` is read (the game calls it at 0x710084e144,
+// then loads the value at 0x710084e148; `getIns()->unknown1c60` in the condition keeps the value in d8 across the call, 64 instructions); the aspect test is
+// `ratio < aspect` first (`fcmp; b.pl` to the x arm); the tail multiplies the screen size by the bloom scale first (`scaleX * (w * scale)`, `scaleY * (scale * h)`,
+// the game's `fmul s2, s2, s4; fmul s0, s0, s2` and `fmul s3, s4, s2; fmul s1, s1, s3`); both scales are computed before the ratio (the other statement orders
+// give 10 to 1032 rows).
+void DrPixlPostObjBloom::resetColorBuff(bool isForce) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 scaleX;
+  f32 scaleY;
+  if (!postParm->unknownfb3) {
+    scaleX = 1.0f;
+    scaleY = 1.0f;
+  } else {
+    DrMan *man = DrMan::getIns();
+    f32 reductionX = postParm->m_reductionScX;
+    if (man->unknown1c60 == 0) {
+      scaleX = reductionX * postParm->unknownfcc;
+      scaleY = postParm->m_reductionScY * postParm->unknownfd0;
+      f32 ratio = (reductionX * static_cast<f32>(m_drMan->unknown5b8->unknown28)) / (reductionX * static_cast<f32>(m_drMan->unknown5b8->unknown2c));
+      f32 aspect = (postParm->unknownfcc / postParm->unknownfd0) * ratio;
+      if (ratio < aspect) {
+        scaleY = scaleY * (aspect / ratio);
+      } else {
+        scaleX = scaleX * (ratio / aspect);
+      }
+    } else {
+      scaleY = postParm->m_reductionScY;
+      scaleX = reductionX;
+    }
+  }
+  createBloomTexture(scaleX * (static_cast<f32>(m_drMan->unknown5b8->unknown28) * BLOOMTEX_SCALE), scaleY * (BLOOMTEX_SCALE * static_cast<f32>(m_drMan->unknown5b8->unknown2c)), isForce);
+}
+
 void DrPixlPostObjBloom::releaseColorBuff(bool isForce) {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   if (postParm->unknownfe4 == 3 || isForce) {
@@ -266,10 +299,7 @@ void DrPixlPostObjBloom::calculateFlareBuff() {
   // Sixteen floats although four are used: with f32 work[4] the only difference is the frame (sub sp, sp, #160 instead
   // of the game's #208 in 0x7100854cb0).
   f32 work[16];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   work[0] = postParm->m_blmLensSub;
@@ -376,10 +406,7 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
   f32 width = static_cast<f32>(unknown18->unknownbc);
   f32 height = static_cast<f32>(unknown18->unknownc0);
   f32 work[4];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
   u32 parmOffset = uniform.unknown001("gParm");
   // Decision 2026-11-14 (P3): plain statements in the order the game stores them (work[3], work[2], work[1]) instead of a chained assignment.
@@ -405,10 +432,7 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
     u32 secondScaleOffset = secondUniform.unknown001("gScal");
     f32 secondWidth = static_cast<f32>(unknown20->unknownbc);
     f32 secondHeight = static_cast<f32>(unknown20->unknownc0);
-    work[0] = (secondWidth - 1.0f) / secondWidth;
-    work[1] = (secondHeight - 1.0f) / secondHeight;
-    work[2] = 1.0f / (secondWidth + secondWidth);
-    work[3] = 1.0f / (secondHeight + secondHeight);
+    unknown950(work, secondWidth, secondHeight);
     secondUniform.setF32SetVec4(secondScaleOffset, work);
     u32 secondParmOffset = secondUniform.unknown001("gParm");
     work[0] = 0.0f;

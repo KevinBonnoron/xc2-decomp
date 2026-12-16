@@ -19,6 +19,7 @@ public:
   static u32 getBaseEnemy(u32 enemy);
   static u32 getPopTime(u32 enemy);
   static u32 getPopWeather(u32 enemy);
+  static bool getTimming(u32 enemy);
 };
 
 } // namespace gf

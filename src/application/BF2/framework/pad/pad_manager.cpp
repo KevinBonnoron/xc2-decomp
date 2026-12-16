@@ -8,15 +8,19 @@
 #include "fw/fw_update_info.h"
 #include "ml/controller_applet.h"
 #include "ml/dev_clock.h"
+#include "ml/dev_file_th.h"
 #include "ml/dev_pad.h"
 #include "ml/dev_perf.h"
+#include "ml/ini_parser.h"
 #include "ml/ml_mem.h"
 #include "ml/work_cpu.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_queue.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_manager.h"
 #include "types.h"
 
 namespace fw {
@@ -108,6 +112,126 @@ void PadManager::makePadData(int padNo) {
   unknown80[padNo].unknown24 = filter->filterARX(arx, ary);
   unknown80[padNo].unknown28 = filter->filterARY(arx, ary);
   replacePadData(padNo);
+}
+
+// Inferred role: pad key of each button id of a pad config (index 0 unused); original name unknown. The game keeps it in writable data (0x71011793c8).
+static const u32 unknown002[17] = {0, 0x1000, 0x2000, 0x4000, 0x8000, 0x8, 0x4, 0x2, 0x1, 0x20, 0x80, 0x800, 0x10, 0x40, 0x400, 0x200, 0x100};
+
+// Inferred role: stick value a pad config id stands for; original name unknown.
+static void unknown003(const PadData &pad, int id, f32 &out) {
+  switch (id) {
+  case -17:
+    out = -pad.unknown1c;
+    break;
+  case -18:
+    out = -pad.unknown20;
+    break;
+  case -19:
+    out = -pad.unknown24;
+    break;
+  case -20:
+    out = -pad.unknown28;
+    break;
+  case 17:
+    out = pad.unknown1c;
+    break;
+  case 18:
+    out = pad.unknown20;
+    break;
+  case 19:
+    out = pad.unknown24;
+    break;
+  case 20:
+    out = pad.unknown28;
+    break;
+  default:
+    out = 0.0f;
+    break;
+  }
+}
+
+// The reset is the in-place PadData::unknown001 (the same stores as the four resets of PadManager::update); with `dst = PadData()` the memset goes through a stack
+// temporary that GVN cannot forward, and the loop below keeps no member of dst in a register where the game keeps dst.unknown00 (0x7100193abc, 219 instructions).
+void PadManager::replacePadData(int padNo) {
+  const PadData &src = unknown80[padNo];
+  PadData &dst = unknown3e0[padNo];
+  dst.unknown001();
+  dst.m_aRXThreshold = src.m_aRXThreshold;
+  dst.m_aRYThreshold = src.m_aRYThreshold;
+  dst.m_aLXThreshold = src.m_aLXThreshold;
+  dst.m_aLYThreshold = src.m_aLYThreshold;
+  const PadConfigData &config = m_padConfigData[padNo];
+  for (int i = 1; i < 17; i++) {
+    int id = config.unknown00[i];
+    if (id != 0) {
+      u32 from = unknown002[id];
+      u32 to = unknown002[i];
+      if ((src.unknown00 & from) != 0) {
+        dst.unknown00 |= to;
+      }
+      if ((src.unknown04 & from) != 0) {
+        dst.unknown04 |= to;
+      }
+      if ((src.unknown08 & from) != 0) {
+        dst.unknown08 |= to;
+      }
+      if ((src.unknown10 & from) != 0) {
+        dst.unknown10 |= to;
+      }
+    }
+  }
+  for (int i = 0; i < 4; i++) {
+    int id = config.unknown00[17 + i];
+    if (id != 0) {
+      switch (i) {
+      case 0:
+        unknown003(src, id, dst.unknown1c);
+        break;
+      case 1:
+        unknown003(src, id, dst.unknown20);
+        break;
+      case 2:
+        unknown003(src, id, dst.unknown24);
+        break;
+      case 3:
+        unknown003(src, id, dst.unknown28);
+        break;
+      }
+    }
+  }
+}
+
+void PadManager::update(const UpdateInfo &info) {
+  u32 padMax = ml::DevPad::getPadMax();
+  for (u32 i = 0; i != padMax; i++) {
+    if (unknown3650.test(i)) {
+      u32 prev = unknown80[i].unknown00;
+      u32 prevReplaced = unknown3e0[i].unknown00;
+      makePadData(i);
+      updatePadData(i, unknown80[i], prev, unknown740, info.unknown00);
+      updatePadData(i, unknown3e0[i], prevReplaced, unknown1940, info.unknown00);
+    } else {
+      unknown80[i].unknown001();
+      unknown3e0[i].unknown001();
+    }
+  }
+  updateControlPadNo(0);
+  for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+    int padNo = unknown35f0[i];
+    if (padNo >= 0) {
+      unknown2b40[i] = unknown3e0[padNo];
+    } else {
+      unknown2b40[i].unknown001();
+    }
+  }
+  for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+    int padNo = unknown3620[i];
+    if (padNo >= 0) {
+      unknown2ea0[i] = unknown80[padNo];
+    } else {
+      unknown2ea0[i].unknown001();
+    }
+  }
 }
 
 u32 PadManager::updateRepeat(int padNo, const PadData &pad, PadWorkArray &works, f32 deltaTime) {
@@ -326,6 +450,39 @@ const unknown001 &getButtonParam(const mm::mtl::FixStr<128> &name) {
 }
 
 } // namespace detail
+
+// Reads a pad config ini (1.0.0: 0x7100194b28, 130 instructions): each [padN] entry maps a button name to another one in the config of that pad. Measured: the early
+// `continue`s give the game's loop-invariant order in the preheader (config address before the constant 300, which gets x28); the nested ifs swap the two registers.
+// `param._08` is set before `param.unknown00` (the game stores the path after the getDebugMem call) and the PadConfigData is declared before the parser in the data block.
+void PadManager::config(const char *path) {
+  if (get() == nullptr) {
+    return;
+  }
+  ml::DevFileParamTh param;
+  param._08 = ml::MlMem::getDebugMem();
+  param.unknown00 = path;
+  int size = 0;
+  char *data = static_cast<char *>(ml::DevFileTh::readFileBlock(param, &size, nullptr));
+  if (data != nullptr) {
+    PadConfigData config;
+    ml::IniParser parser;
+    parser.parse(data, size);
+    for (const ml::IniParser::KeyParam *entry = parser.unknown0000.begin(); entry != parser.unknown0000.end(); entry++) {
+      int padNo = detail::getPadNo(entry->unknown108);
+      if (padNo < 0) {
+        continue;
+      }
+      const detail::unknown001 &button = detail::getButtonParam(entry->unknown00);
+      const detail::unknown001 &value = detail::getButtonParam(entry->unknown84);
+      if (button.unknown08 == 0) {
+        continue;
+      }
+      config.unknown00[button.unknown08] = value.unknown08;
+      setConfigData(padNo, config);
+    }
+    mtl::MemManager::deallocate(data, 0, false);
+  }
+}
 
 void PadManager::updateControlPadNo(int padNo) {
   int userPadNo = ml::DevPad::getUserSelectPadID();

@@ -139,7 +139,7 @@ public:
   void executeCallback();
   bool execCmd(const char *command, AnimLayer layer = ANIM_LAYER_UNKNOWN_0);
   const char *getStateName(AnimLayer layer = ANIM_LAYER_UNKNOWN_0) const;
-  bool setState(const char *state, AnimLayer layer);
+  bool setState(const char *state, AnimLayer layer = ANIM_LAYER_UNKNOWN_0);
   void clearState(AnimLayer layer);
   bool resetState(const char *state, AnimLayer layer);
   bool easeIn(const char *state, f32 time, AnimLayer layer);

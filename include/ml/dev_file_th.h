@@ -49,6 +49,8 @@ enum CBM : int {
   CBM_UNKNOWN_4 = 4,
   CBM_UNKNOWN_5 = 5,
   CBM_UNKNOWN_6 = 6,
+  CBM_UNKNOWN_9 = 9,   // Inferred role: file exists, set by DevFileJobValidNxTh::asyncUpdate; original name unknown.
+  CBM_UNKNOWN_10 = 10, // Inferred role: file missing, set by DevFileJobValidNxTh::asyncUpdate; original name unknown.
 };
 enum MEDIA {
   MEDIA_UNKNOWN_0 = 0, // Inferred role: path without media prefix.
@@ -236,6 +238,7 @@ public:
   static void removeAccessor(MEDIA media);
   static void registArchiveAccessor(MEDIA media, DevFileAccessor *accessor);
   static void removeArchiveAccessor(MEDIA media);
+  static u32 addressAlignment(MEDIA media);
   static const char *getSessionHioPortName();
   static bool isLoadingBusy();
   static bool initialize();

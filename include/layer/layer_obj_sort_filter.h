@@ -3,8 +3,11 @@
 
 namespace layer {
 
+class LayerObj;
+
 class LayerObjSortFilter : public LayerSortObj {
 public:
+  LayerObjSortFilter(LayerObj *obj) : LayerSortObj(obj) {}
   void finalRender() override;
 };
 

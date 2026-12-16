@@ -144,7 +144,9 @@ struct SDataBlade {
   u16 unknown06;          // Inferred role: id; original member name unknown.
   u32 unknown08;          // Inferred role: born time; original member name unknown.
   SDataIdea m_idea;       // Inferred role: idea; named after the game accessor gf::DataObjBlade::getIdea.
-  u8 _02c[0x034 - 0x02c];
+  u32 unknown2c;          // Inferred role: unknown, zeroed by the constructor (str wzr, [x0, #44] at 0x7100145b80); original member name unknown.
+  u8 unknown30;           // Inferred role: unknown, zeroed by the constructor (strb wzr, [x0, #48] at 0x7100145b7c); original member name unknown.
+  u8 _031[0x034 - 0x031];
   u32 m_trustPoint;                             // Inferred role: trust point; named after the game accessor gf::GfDataBlade::getTrustPoint.
   GfIdea m_trustRank;                           // Inferred role: trust rank; named after the game accessor gf::GfDataBlade::getTrustRank.
   mm::mtl::FixedArray<unknown108, 3> unknown3c; // Inferred role: arts; original member name unknown.
@@ -178,17 +180,21 @@ struct SDataBlade {
   mm::mtl::FixStr<16> unknown75c;         // Inferred role: resource name add motion; original member name unknown.
   mm::mtl::FixStr<16> unknown770; // Inferred role: voice str; original member name unknown. Evidence: GfBladeCreate::setupSDataBlade (0x7100301fd4) assigns it from a FixStr<16> (length at 0x780,
                                   // assertion "m_nLen < LEN").
-  u8 _784[0x7ac - 0x784];
-  char m_effectResourceName[0x28]; // Inferred role: resource name effect; named after the game accessor gf::DataObjBlade::getEffectResourceName.
-  char m_centerBone[0x14];         // Inferred role: center bone; named after the game accessor gf::DataObjBlade::getCenterBone.
-  char m_camBone[0x14];            // Inferred role: cam bone; named after the game accessor gf::DataObjBlade::getCamBone.
-  mm::mtl::FixStr<32> unknown7fc;  // Inferred role: se pack; original member name unknown. Evidence: GfBladeCreate::setupSDataBlade assigns it from a FixStr<32> (length at 0x81c).
-  u8 unknown820;                   // Inferred role: size; original member name unknown.
-  u8 m_weaponType;                 // Inferred role: weapon type; named after the game accessor gf::DataObjBlade::getWeaponType.
-  u8 unknown822;                   // Inferred role: equip orb max; original member name unknown.
-  u8 unknown823;                   // Inferred role: attribute; original member name unknown.
-  u8 m_personality;                // Inferred role: personality; named after the game accessor gf::GfDataBlade::getPersonality.
-  u8 _825[0x826 - 0x825];
+  mm::mtl::FixStr<16> unknown784; // Inferred role: clip event; original member name unknown. Evidence: GfDataBlade::setupSDataBlade (0x71002965ac) assigns it from the clip event column of the blade
+                                  // table (length at 0x794).
+  mm::mtl::FixStr<16> unknown798; // Inferred role: common se; original member name unknown. Evidence: GfDataBlade::setupSDataBlade assigns it from the Com_SE column (length at 0x7a8).
+  mm::mtl::FixStr<16> m_effectResourceName; // Inferred role: resource name effect; named after the game accessor gf::DataObjBlade::getEffectResourceName. Evidence: GfDataBlade::setupSDataBlade
+                                            // assigns it from the Com_Eff column (length at 0x7bc).
+  mm::mtl::FixStr<16> unknown7c0;           // Inferred role: common voice; original member name unknown. Evidence: GfDataBlade::setupSDataBlade assigns it from the Com_Vo column (length at 0x7d0).
+  mm::mtl::FixStr<16> m_centerBone;         // Inferred role: center bone; named after the game accessor gf::DataObjBlade::getCenterBone. Evidence: GfDataBlade::setupSDataBlade (length at 0x7e4).
+  mm::mtl::FixStr<16> m_camBone;            // Inferred role: cam bone; named after the game accessor gf::DataObjBlade::getCamBone. Evidence: GfDataBlade::setupSDataBlade (length at 0x7f8).
+  mm::mtl::FixStr<32> unknown7fc;           // Inferred role: se pack; original member name unknown. Evidence: GfBladeCreate::setupSDataBlade assigns it from a FixStr<32> (length at 0x81c).
+  u8 unknown820;                            // Inferred role: size; original member name unknown.
+  u8 m_weaponType;                          // Inferred role: weapon type; named after the game accessor gf::DataObjBlade::getWeaponType.
+  u8 unknown822;                            // Inferred role: equip orb max; original member name unknown.
+  u8 unknown823;                            // Inferred role: attribute; original member name unknown.
+  u8 m_personality;                         // Inferred role: personality; named after the game accessor gf::GfDataBlade::getPersonality.
+  u8 unknown825;      // Inferred role: extra parts mask; original member name unknown. Evidence: GfDataBlade::setupSDataBlade or-s one bit per non-zero extra part (0x71002965ac).
   u8 m_eyeRotControl; // Inferred role: eye rot control; named after the game accessor gf::DataObjBlade::getEyeRotControl.
   u8 _827[0x828 - 0x827];
   u16 m_coolTime;      // Inferred role: cool time; named after the game accessor gf::DataObjBlade::getCoolTime.
@@ -222,15 +228,95 @@ struct SDataBlade {
   u16 unknown856;                 // Inferred role: mount object; original member name unknown.
   mm::mtl::FixStr<64> unknown858; // Inferred role: custom name; original member name unknown. Evidence: GfBladeCreate::setupSDataBlade assigns it from a C string (length at 0x898, assertions "pszName
                                   // != 0" and "m_nLen < LEN").
-  u8 _89c[0x89e - 0x89c];
-  u8 unknown89e;           // Inferred role: enable engage rex; original member name unknown.
-  u8 unknown89f;           // Inferred role: attached party; original member name unknown.
-  u8 unknown8a0;           // Inferred role: unselect; original member name unknown.
-  u8 m_kizunaringComplete; // Inferred role: kizunaring complete; named after the game accessor gf::GfDataBlade::setKizunaringComplete.
-  u8 _8a2[0x8a4 - 0x8a2];
+  u16 unknown89c;                 // Inferred role: unknown, set to 0xffff by the constructor (strh w26, [x0, #2204] at 0x71001457ac); original member name unknown.
+  u8 unknown89e;                  // Inferred role: enable engage rex; original member name unknown.
+  u8 unknown89f;                  // Inferred role: attached party; original member name unknown.
+  u8 unknown8a0;                  // Inferred role: unselect; original member name unknown.
+  u8 m_kizunaringComplete;        // Inferred role: kizunaring complete; named after the game accessor gf::GfDataBlade::setKizunaringComplete.
 
-  SDataBlade();
-  SDataBlade &operator=(const SDataBlade &other);
+  // Defined inline: the game has only the base-object symbol _ZN2gf10SDataBladeC2Ev (0x7100145060, 726 instructions), emitted at the end of the title unit by its first user and called, not inlined,
+  // by DataObjBlade::setupVirtualParam (0x710028f38c), as an inline function is.
+  // The members up to unknown664 are initialised in the initialiser list and everything after them in the body. Measured with the constructor compiled alone (726 instructions in the game):
+  // every scalar in the list gives 725 instructions and 90 differing lines, every statement in the body 846 (the stores of the scalars come after those of the member constructors). The first
+  // pass (0x710014507c to 0x71001457d0) is the member constructors and the list, the second pass (0x71001457d4 to 0x7100145b94) the body, whose stores do not replace the first pass: the arts,
+  // the favorites, the three achievement arrays and the skills are written again after their constructors ran, as GfBladeCreateInfo::clear does.
+  // The order of the body is the order of the game's stores: the equip power rank (strh w8, [x0, #1796] at 0x71001456f4) before the stores of the two orb arrays (0x71001456f8 to 0x7100145704),
+  // the strings with clear() (the custom name after the scalars up to 0x856: its length store comes before its first byte, 0x71001457c8 and 0x71001457cc), the extra parts as a loop (assign(0)
+  // puts the word store of 0x7100145b78 between the skill stores), then the two scalars at 0x30 and 0x2c and the skills last (0x7100145b7c to 0x7100145b94).
+  SDataBlade() : m_dataType(0), unknown02(0), m_driverBySetBlade(0), unknown06(0), unknown08(0), m_idea(), m_trustPoint(0), m_trustRank(static_cast<GfIdea>(1)), unknown664(0) {
+    m_equipPowerRank = 1;
+    unknown678.assign(0);
+    unknown680.assign(0);
+    unknown706 = 0;
+    m_race = 0;
+    m_gender = 0;
+    m_iconData = 0;
+    unknown70c.clear();
+    unknown720.clear();
+    unknown734.clear();
+    unknown748.clear();
+    unknown75c.clear();
+    unknown770.clear();
+    unknown784.clear();
+    unknown798.clear();
+    m_effectResourceName.clear();
+    unknown7c0.clear();
+    m_centerBone.clear();
+    m_camBone.clear();
+    unknown7fc.clear();
+    unknown820 = 0;
+    m_weaponType = 0;
+    unknown822 = 0;
+    unknown823 = 0;
+    m_personality = 0;
+    unknown825 = 0;
+    m_eyeRotControl = 0;
+    m_coolTime = 0;
+    unknown82a = 0;
+    m_equipWeapon = 0;
+    m_chestHeight = 0;
+    m_landingHeight = 0;
+    unknown832 = 0;
+    unknown834 = 0;
+    unknown836 = 100;
+    unknown838 = 100;
+    unknown83a = 0;
+    unknown83c = 0;
+    unknown83e = 0;
+    unknown83f = 0;
+    unknown840 = 0;
+    unknown841 = 0;
+    unknown842 = 0;
+    unknown843 = 0;
+    unknown844 = 0;
+    unknown845 = 0;
+    unknown846 = 1;
+    unknown847 = 0;
+    m_footStep = 0;
+    m_footStepEffect = 0;
+    unknown84a = 1;
+    m_normalTalk = 0;
+    m_createEvent = 0;
+    unknown854 = 0;
+    unknown856 = 0;
+    unknown858.clear();
+    unknown89c = 0xffff;
+    unknown89e = 0;
+    unknown89f = 0;
+    unknown8a0 = 0;
+    m_kizunaringComplete = 0;
+    unknown3c.assign(unknown108());
+    unknown666.assign(unknown112());
+    unknownc4.assign(SDataBladeAchievement());
+    unknown274.assign(SDataBladeAchievement());
+    unknown424.assign(SDataBladeAchievement());
+    for (int i = 0; i < 4; i++) {
+      unknownc0[i] = 0;
+    }
+    unknown30 = 0;
+    unknown2c = 0;
+    unknown9c.assign(unknown109());
+  }
 };
 
 static_assert(offsetof(SDataBlade, m_dataType) == 0x000, "");
@@ -267,7 +353,10 @@ static_assert(offsetof(SDataBlade, unknown734) == 0x734, "");
 static_assert(offsetof(SDataBlade, unknown748) == 0x748, "");
 static_assert(offsetof(SDataBlade, unknown75c) == 0x75c, "");
 static_assert(offsetof(SDataBlade, unknown770) == 0x770, "");
+static_assert(offsetof(SDataBlade, unknown784) == 0x784, "");
+static_assert(offsetof(SDataBlade, unknown798) == 0x798, "");
 static_assert(offsetof(SDataBlade, m_effectResourceName) == 0x7ac, "");
+static_assert(offsetof(SDataBlade, unknown7c0) == 0x7c0, "");
 static_assert(offsetof(SDataBlade, m_centerBone) == 0x7d4, "");
 static_assert(offsetof(SDataBlade, m_camBone) == 0x7e8, "");
 static_assert(offsetof(SDataBlade, unknown7fc) == 0x7fc, "");
@@ -276,6 +365,7 @@ static_assert(offsetof(SDataBlade, m_weaponType) == 0x821, "");
 static_assert(offsetof(SDataBlade, unknown822) == 0x822, "");
 static_assert(offsetof(SDataBlade, unknown823) == 0x823, "");
 static_assert(offsetof(SDataBlade, m_personality) == 0x824, "");
+static_assert(offsetof(SDataBlade, unknown825) == 0x825, "");
 static_assert(offsetof(SDataBlade, m_eyeRotControl) == 0x826, "");
 static_assert(offsetof(SDataBlade, m_coolTime) == 0x828, "");
 static_assert(offsetof(SDataBlade, unknown82a) == 0x82a, "");
@@ -305,6 +395,15 @@ static_assert(offsetof(SDataBlade, unknown89f) == 0x89f, "");
 static_assert(offsetof(SDataBlade, unknown8a0) == 0x8a0, "");
 static_assert(offsetof(SDataBlade, m_kizunaringComplete) == 0x8a1, "");
 static_assert(sizeof(SDataBlade) == 0x8a4, "");
+
+// Inferred role: achievement stats entry of a blade; the name is the game's (gf::StatsInfo in the symbol of GfDataBlade::getListStats), the members are original-name-unknown.
+// Evidence: getListStats (0x710029ecd8) pushes it as one 64-bit store of four halfwords: the stats id (+0), the blade (+2), the achievement line (+4) and the level (+6).
+struct StatsInfo {
+  u16 unknown00;
+  u16 unknown02;
+  u16 unknown04;
+  u16 unknown06;
+};
 
 class GfDataBlade {
 public:
@@ -359,6 +458,8 @@ public:
   static void setupAchievQuest(AchievQuest &achievQuest);
   static u32 getKizunaringCompleteNum(u32 blade);
   static SDataBladeAchievement *getAchievInfo(u32 blade, u32 line);
+  static u32 getKizunaringCompleteNumWithoutKey(u32 blade);
+  static u32 getKizunaringMaxWithoutKey(u32 blade);
   static bool isValid(u32 blade);
   static bool isActivateDriver(u32 blade);
   static u32 getSetDriver(u32 blade);
@@ -387,6 +488,7 @@ public:
   static u32 getStartRareBlade();
   static u32 getStartCommonBlade();
   static u32 getEndCommonBlade();
+  static bool getListStats(mm::mtl::FixedVector<StatsInfo, 422> &stats, u32 stat);
   static ActivateType getBladeActivateType(u32 blade);
   static ActivateType getBladeActivateType(const SDataBlade &dataBlade);
   static bool isBattleMember(u32 blade);
@@ -450,6 +552,7 @@ public:
   static const char *getBaseEfbAttributeName(u32 blade, u32 attribute);
   static u8 getAttribute(u32 blade);
   static bool isMatchIdeaAttribute(u32 blade, u32 idea);
+  static u32 getIdeaTypeByAttribute(u32 blade);
   static const char *getDeathBlowWeaponName(u32 blade);
   static u32 getRealBladeId(u32 blade);
   static u32 getBladePower(SDataBlade &dataBlade);
@@ -482,8 +585,10 @@ public:
   static unknown109 *getSkill(u32 blade, u32 slot);
   static u32 getCreateEvent(u32 blade);
   static u16 getNormalTalk(u32 blade);
+  static u32 getBladeByWeaponType(u32 weaponType, u32 driver, bool flag);
   static u32 getActBlade2CommonBlade(u32 blade);
   static bool isNeedAttributeResource(u32 blade);
+  static bool isNeedAttributeResourceDeathBlow(u32 blade, u32 driver);
   static u32 getTrustPoint(u32 blade);
   static GfIdea getTrustRank(u32 blade);
   static void setTrustPoint(u32 blade, u32 trustPoint);
@@ -496,7 +601,7 @@ public:
   static u32 getDexRev(u32 blade);
   static u32 getAgilityRev(u32 blade);
   static u32 getLuckRev(u32 blade);
-  static void getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, SDataBlade &dataBlade, bool isVirtual);
+  static bool getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, SDataBlade &dataBlade, bool isVirtual);
   static u32 getBookedItemInfo(u32 blade);
   static bool isUsedFavorite(u32 blade, FAVORITE favorite);
   static u32 getFootStep(u32 blade);

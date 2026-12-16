@@ -12,6 +12,7 @@
 #include "ml/scn_pool_obj.h"
 #include "ml/win_view.h"
 #include "ml/win_view_root.h"
+#include "ml/work_control.h"
 #include "ml/work_cpu.h"
 #include "ml/work_root.h"
 #include "ml/work_util.h"
@@ -298,6 +299,44 @@ void Scn::removeRenderCB(IScnRender *render) {
         break;
       }
     }
+  }
+}
+
+void Scn::tail() {
+  while (!unknown4c0.empty()) {
+    unknownb8[unknown4b8] = unknown4c0.pop_front();
+    int i = unknown4b8++;
+    for (int j = i - 1; j >= 0; j--) {
+      if (unknownb8[j].unknown08 > unknownb8[j + 1].unknown08) {
+        unknown001 temp = unknownb8[j];
+        unknownb8[j] = unknownb8[j + 1];
+        unknownb8[j + 1] = temp;
+      }
+    }
+  }
+  while (!unknown8d0.empty()) {
+    for (int i = 0; i < unknown4b8; i++) {
+      if (unknownb8[i].m_iScnRender == unknown8d0.front().m_iScnRender) {
+        for (int j = i; j < unknown4b8 - 1; j++) {
+          unknownb8[j] = unknownb8[j + 1];
+        }
+        unknown4b8--;
+        break;
+      }
+    }
+    unknown8d0.pop_front();
+  }
+  m_scnPoolObj->tail();
+  if (unknown38 != nullptr) {
+    unknown38->tail();
+  }
+  unknownb0 = false;
+  if (unknown38 != nullptr) {
+    f32 speed = 0.0f;
+    if (WorkControl::s_nPauseNum == 0 && WorkControl::s_nSysPauseNum == 0) {
+      speed = unknowndf8 ? 0.0f : 1.0f;
+    }
+    unknown38->setGlbSpd(speed);
   }
 }
 

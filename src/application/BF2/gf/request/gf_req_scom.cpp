@@ -3,12 +3,14 @@
 #include <math.h>
 #include <string.h>
 
+#include "bdat.h"
 #include "framework/lang_util.h"
 #include "fw/fw_bdat_manager.h"
 #include "fw/fw_debug.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_btl.h"
+#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_character_id.h"
@@ -78,9 +80,11 @@
 #include "gf/script/gf_script_manager.h"
 #include "gf/util/gf_item_util.h"
 #include "gf/util/gf_util.h"
+#include "gmk/gmk_form.h"
 #include "gmk/gmk_manager.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -2029,6 +2033,88 @@ GF_SCOM_HANDLE *SCOM_ITEM_USE::create(u32 item, u32 count) {
   return GfReqSmallCom::addRequest(command);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves the party to the formation of the map jump (the saved party position, the landmark, or the formation row of the map jump list). User: SCOM_CREATE_PARTY_OBJ::exec
+// (0x71005c2e88). Forms tried without it: written in the else branch of exec the stack slots of the GmkForm and its CreateInfo come above the PartyLeaderInfo (the leader at sp + 0xa0 against
+// the game's sp + 0, 241 instructions against 240): the game's slots are those of an inlined callee, which the inliner puts before the caller's own. The map jump id is read (w20,
+// 0x71005c308c) before the `>= 1` test and kept for the BDAT lookups, so the test is inside the helper (239 instructions with the test in exec, 241 inline in the else branch).
+static void applyMapjumpForm(const GfMapjumpInfo &mapjump) {
+  int id = mapjump.unknown00;
+  if (id < 1) {
+    return;
+  }
+  gmk::GmkForm form(nullptr);
+  gmk::GmkForm::CreateInfo info;
+  info.m_gmkSet = nullptr;
+  info.unknown08 = -1;
+  info.unknown0c = false;
+  u8 *bdat = GfDataBdat::getFP(BDAT_SYS_MAP_JUMP_LIST);
+  u8 *bdatEvent = GfDataBdat::getFP(BDAT_SYS_MAP_JUMP_EV_LIST);
+  if (Bdat::getIdTop(bdat) <= id && id < Bdat::getIdTop(bdat) + Bdat::getIdCount(bdat)) {
+    info.unknown0c = false;
+  } else if (Bdat::getIdTop(bdatEvent) <= id && id < Bdat::getIdTop(bdatEvent) + Bdat::getIdCount(bdatEvent)) {
+    bdat = bdatEvent;
+    info.unknown0c = true;
+  } else {
+    bdat = nullptr;
+  }
+  int gmkSet = GfFieldGimmick::getBdatIdFrom_FLD_maplist_To_RSC_GmkSetList(static_cast<u8>(Bdat::getValCheck(bdat, "MapList", id, 1)));
+  if (gmkSet > 0) {
+    info.m_gmkSet = gmk::GmkManager::get()->findGmkSet(gmkSet);
+  }
+  u16 formationId = Bdat::getValCheck(bdat, "FormationId", id, 2);
+  info.unknown08 = formationId - 1;
+  if (info.m_gmkSet != nullptr && formationId != 0) {
+    form.create(info);
+  } else if (mapjump.unknown103) {
+    form.create(GfFieldManager::getLandmarkPos(), GfFieldManager::getLandmarkRotY());
+  } else {
+    form.create(mapjump.m_partyPosInfo.unknown00[0].unknown00, mapjump.m_partyPosInfo.unknown00[0].unknown10);
+  }
+  if (form.unknown00 != 0) {
+    form.apply(4.0f);
+  }
+  form.dispose();
+}
+
+bool SCOM_CREATE_PARTY_OBJ::exec(const fw::UpdateInfo &) {
+  GfGameParty::recalcHierarchy();
+  PartyLeaderInfo leader;
+  leader.unknown04 = false;
+  leader.unknown00 = m_mapjumpInfo.unknown0c;
+  GfGameUnit::createParty(leader);
+  GfGameParty::getHandleByHierarchy(1);
+  if (m_mapjumpInfo.unknown100) {
+    for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
+      GF_OBJ_HANDLE *driver = GfGameParty::getHandleDriver(partyId);
+      if (driver != unknown020) {
+        GfObjSetupDriver *setup = GfObjUtil::getObjSetup<GfObjSetupDriver>(driver);
+        // The game calls getSavePos (0x71005c2f64) and getSaveRot (0x71005c2f74) first and loads the position after them (0x71005c2f78), interleaved with the products of the rotation: the
+        // position is a reference read after the rotation call, the rotation a local. Both measured with the same 240 instructions and another order: the direct dereference loads the
+        // position before the getSaveRot call, and two references (rotation not evaluated first) interleave the position stores differently.
+        const mm::Vec3 &position = *GfDataParty::getSavePos(partyId, true);
+        mm::Vec3 rotation = *GfDataParty::getSaveRot(partyId, true) * mm::DEG_TO_RAD;
+        setup->unknown20 = position;
+        setup->unknown30 = rotation;
+      }
+      GF_OBJ_HANDLE *blade = GfGameParty::getHandleBlade(partyId, -1);
+      if (blade != unknown020) {
+        GfObjSetupBlade *setup = GfObjUtil::getObjSetup<GfObjSetupBlade>(blade);
+        const mm::Vec3 &position = *GfDataParty::getSavePos(partyId, false);
+        mm::Vec3 rotation = *GfDataParty::getSaveRot(partyId, false) * mm::DEG_TO_RAD;
+        setup->unknown20 = position;
+        setup->unknown30 = rotation;
+      }
+    }
+  } else if (m_mapjumpInfo.m_partyPosInfo.unknown00[0].unknown14) {
+    GfGameParty::setupPartyPositionByPartyPosition(m_mapjumpInfo.m_partyPosInfo);
+  } else {
+    applyMapjumpForm(m_mapjumpInfo);
+  }
+  GfEvent::callPartyChange();
+  return true;
+}
+
 bool SCOM_DESTROY_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   if (!unknown1c) {
     unknown1c = true;
@@ -2283,6 +2369,47 @@ GF_SCOM_HANDLE *SCOM_REBUILD::create(GF_OBJ_HANDLE *target) {
 #line 3402
   SCOM_REBUILD *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_REBUILD(GfReqSmallCom::get()->allocate(), target);
   return GfReqSmallCom::addRequest(command);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: element of a vector array of the save data map. Its user is SCOM_CHANGE_RIDE::exec (0x71005ce314, 427 instructions). Forms tried without it (measured): with the position stores
+// written `map->unknown00[i]` and `map->unknown30[i]` loop strength reduction walks a pointer at the map (displacements 0x60, 0, 0x90, 0x30) where the game walks one at the rotation
+// array (`add x25, x0, #0x60`, 0x71005ce610): 430 instructions with a `u32` or an `int` counter, 427 but not matching with a `u64` one. The final IR is the same (compiled
+// again through text it gives the game's pointer), only the element address of the positions made by this function differs.
+static mm::Vec3 &getMapPosition(mm::Vec3 (&array)[3], u32 index) { return array[index]; }
+
+// 1.0.0: 0x71005ce314.
+bool SCOM_CHANGE_RIDE::exec(const fw::UpdateInfo &) {
+  RQ_SETUP_PARTY party;
+  GfGameParty::getCurrentPartyInfo(party);
+  for (u32 i = 0; i < 3; i++) {
+    GF_OBJ_HANDLE *handle = GfGameParty::getHandleDriver(i);
+    if (handle == m_GF_OBJ_HANDLE) {
+      DataParamAcc acc(handle);
+      u32 driver = acc.isValid() && acc.getObjType() == OBJECT_TYPE_PC ? acc.getBdatId() : 0;
+      if (driver != party.unknown00[i].unknown00) {
+        return true;
+      }
+      party.unknown00[i].unknown12 = true;
+      break;
+    }
+  }
+  party.unknownd8 = true;
+  unknown118 *map = GfDataMap::getSDataMap();
+  for (u32 i = 0; i < 3; i++) {
+    GfObjAcc driver(GfGameParty::getHandleDriver(i));
+    if (driver.isValidTransform()) {
+      map->unknown60[i] = mm::quatToEuler(driver.getWorldTransform().unknown10);
+      getMapPosition(map->unknown00, i) = driver.getWorldTransform().unknown00;
+    }
+    GfObjAcc blade(GfGameParty::getHandleBlade(i, -1));
+    if (blade.isValidTransform()) {
+      map->unknown90[i] = mm::quatToEuler(blade.getWorldTransform().unknown10);
+      getMapPosition(map->unknown30, i) = blade.getWorldTransform().unknown00;
+    }
+  }
+  GfReqCommand::reqChangeParty(party);
+  return true;
 }
 
 GF_SCOM_HANDLE *SCOM_CHANGE_RIDE::create(GF_OBJ_HANDLE *driver, bool isRide) {
@@ -3214,13 +3341,12 @@ GAME_VOICE_HANDLE *SCOM_FIELD_VOICE::createEnemy(CV_FIELD voice) {
   return GfFieldVoice::playVoice(object, voice, CV_PRIO_UNKNOWN_1);
 }
 
-void SCOM_FIELD_VOICE::createAchievement(u32 blade, u32 achievement) {
+GAME_VOICE_HANDLE *SCOM_FIELD_VOICE::createAchievement(u32 blade, u32 achievement) {
   ParamObj object = {unknown020, OBJECT_TYPE_BLADE, blade};
   if (achievement == 9) {
-    GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_26, 0, 0, CV_PRIO_UNKNOWN_1);
-  } else {
-    GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_25, achievement / 3, achievement % 3, CV_PRIO_UNKNOWN_1);
+    return GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_26, 0, 0, CV_PRIO_UNKNOWN_1);
   }
+  return GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_25, achievement / 3, achievement % 3, CV_PRIO_UNKNOWN_1);
 }
 
 GF_SCOM_HANDLE *SCOM_FIELD_VOICE::createAchievementAll(u32 blade) {
@@ -3575,6 +3701,64 @@ GF_SCOM_HANDLE *SCOM_ADD_ITEM::createForBattle(u32 item, int num) {
     return GfReqSmallCom::addRequest(command);
   }
   return reinterpret_cast<GF_SCOM_HANDLE *>(-1);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Opens the precious window of an item added during a battle; its user is SCOM_ADD_ITEM::exec (0x71005c1f50). Written inline after `isEnableAddItemBox && addItemBox`, as one `&&` chain or as
+// nested ifs, the compiler hoists `number > 0` above the test of the addItemBox result (cmp w20 before tbz w0 at 0x71005c1fa8, 50 instructions, measured); with the helper the game's order matches.
+static void showPrecious(const SCOM_ADD_ITEM &command, int number, bool isForBattle) {
+  if (number > 0 && isForBattle && GfItemUtil::isPrecious(command.unknown1c)) {
+    GfPlayFactory::createMenuPrecious(command.unknown1c, true);
+  }
+}
+
+bool SCOM_ADD_ITEM::exec(const fw::UpdateInfo &info) {
+  int space = GfItemUtil::getEnableStock(unknown1c) - GfItemUtil::getItemBoxCount(unknown1c);
+  int number = unknown20 < space ? unknown20 : space;
+  int rest = unknown20 > space ? unknown20 - space : 0;
+  if (GfItemUtil::isEnableAddItemBox(unknown1c, number) && GfItemUtil::addItemBox(unknown1c, number)) {
+    showPrecious(*this, number, unknown24);
+  }
+  if (rest > 0) {
+    ItemPrice price;
+    price.clear();
+    GfItemUtil::getPrice(price, unknown1c, 0);
+    GfGameUtil::addMoney(price.unknown08 * rest);
+  }
+  return true;
+}
+
+bool SCOM_HOMURI_PARTS::exec(const fw::UpdateInfo &info) {
+  unknown24 += info.unknown04;
+  if (unknown24 > unknown28) {
+    unknown24 = unknown28;
+  }
+  f32 ratio = unknown28 > 0.0f ? unknown24 / unknown28 : 1.0f;
+  GfWeapon *weapon = GfGameParty::getHandleWeapon(unknown1c, -1);
+  if (weapon != nullptr) {
+    for (int index = 0; index < 10; index++) {
+      GfObjAcc acc(weapon->getCurrentHandles()[index]);
+      if (acc.isValid()) {
+        int mesh = acc.getExtMeshIdx("max_mode");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? ratio : 1.0f - ratio);
+        }
+        mesh = acc.getExtMeshIdx("max_eff");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? ratio : 1.0f - ratio);
+        }
+        mesh = acc.getExtMeshIdx("normal_mode");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? 1.0f - ratio : ratio);
+        }
+        mesh = acc.getExtMeshIdx("normal_eff");
+        if (mesh >= 0) {
+          acc.setExtMeshAlpha(mesh, unknown20 ? 1.0f - ratio : ratio);
+        }
+      }
+    }
+  }
+  return unknown24 >= unknown28;
 }
 
 void SCOM_HOMURI_PARTS::create(u32 partyId, bool isVisible, f32 time) {

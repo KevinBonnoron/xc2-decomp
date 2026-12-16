@@ -12,8 +12,11 @@ struct AsmAnnotetion {
   union {
     const char *unknown10; // Inferred role: parameter; original member name unknown.
     s32 unknown10_int;     // Inferred role: integer parameter, set by gf::pc::registerAsmCallbackField; original member name unknown.
+    void *unknown10_ptr;   // Inferred role: pointer parameter (fw::EffectAnnotationData * in callbackImpl and EffectResData::registerAsmAnnotation); original member name unknown.
   };
 };
+
+static_assert(offsetof(AsmAnnotetion, unknown10_ptr) == 0x10, "");
 
 struct AsmKeyframeAnnotation {
   f32 unknown00; // Inferred role: frame; original member name unknown.

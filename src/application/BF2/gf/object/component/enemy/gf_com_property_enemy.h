@@ -24,6 +24,9 @@ public:
   const mm::mtl::RTTI *getRTTI() const override;
   void cleanup();
   bool isFieldDeadCondMatched() const;
+  // Only declared: the game symbol of setup takes a `GfComPropertyEnemy::SetupInfo const &` (1.0.0: 0x710051ab5c) that the function never reads.
+  struct SetupInfo;
+  void setup(const SetupInfo &info);
   void flush();
   void writeBack();
   bool getWaterHeight(f32 &height) const;

@@ -192,6 +192,9 @@ public:
   bool callTexReadUpdate(u16 *textureListFlags, DrResMdoSeamTexList *texLists, DrMdoCtlSeamBaseMap *ctl);
   void callReleaseReadList(DrMdoCtlSeamBaseMap *ctl, DrResMdoSeamTexList *texLists, const u16 *textureListFlags);
   void releaseReadVertexList(DrMdoCtlSeamBaseMap *ctl, DrCalcViewWork *view);
+  // Declaration only: the body (1.0.0: 0x710087eb6c) is still a target.
+  void calcReadVertexList(DrResMdoSeamParmRead *parmRead, const mm::Vec3 &position, f32 level, bool flag);
+  void seachReadVertexList(DrResMdoSeamParmRead *parmRead, DrMdoCtlSeamBaseMap *ctl, bool isNear, bool flag, DrCalcViewWork *view);
   void callShadowCacheBaseUpdate(u64 mask);
   void beginRender();
   void endRender();

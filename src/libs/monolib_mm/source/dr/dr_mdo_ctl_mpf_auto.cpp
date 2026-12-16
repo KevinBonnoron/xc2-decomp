@@ -261,7 +261,7 @@ void DrMdoCtlMpfAuto::StockTempPoint() {
 }
 
 void DrMdoCtlMpfAuto::changeMemAutoMpf(const u8 *data, const u8 *autoData) {
-  unknown00 = reinterpret_cast<const unknown001 *>(autoData);
+  unknown00 = reinterpret_cast<const MdsMpfAutoHead *>(autoData);
   unknown08 = reinterpret_cast<const unknown510 *>(data + unknown00->unknown04);
   unknown58 = unknown50;
   if (unknown00->unknown5c == 0) {
@@ -308,7 +308,7 @@ void DrMdoCtlMpfAuto::changeMemAutoMpf(const u8 *data, const u8 *autoData) {
 }
 
 int DrMdoCtlMpfAuto::calcWorkSize(const u8 *autoData) {
-  const unknown001 *header = reinterpret_cast<const unknown001 *>(autoData);
+  const MdsMpfAutoHead *header = reinterpret_cast<const MdsMpfAutoHead *>(autoData);
   int size = header->unknown5c == 0 ? 0x78 : 0;
   size += header->unknown00 * 0x10;
   size += 0x50;
@@ -317,6 +317,36 @@ int DrMdoCtlMpfAuto::calcWorkSize(const u8 *autoData) {
   size = unknown113(size);
   size += header->unknown00 * 0x10;
   return unknown113(size);
+}
+
+// 1.0.0: 0x71007fb208 (109 instructions); DrMdoMpfMan::fixTempResMem is inlined (its body matched as the call: the old drafts that wrote the split out gave a different register for
+// the first load of the block size).
+void DrMdoCtlMpfAuto::getMemWork(_MPFWorkAutoInf *work) {
+  m_drMdoMpfMan->fixTempResMem(work);
+  if (unknown158[unknown7c] == nullptr) {
+    unknown158[unknown7c] = work;
+    work->unknown30 = nullptr;
+  } else {
+    unknown160[unknown7c]->unknown28 = work;
+    work->unknown30 = unknown160[unknown7c];
+  }
+  unknown160[unknown7c] = work;
+  work->unknown28 = nullptr;
+  if ((unknown6c & 2) != 0) {
+    work->unknown02 |= 0x200;
+  } else if ((unknown6c & 4) != 0) {
+    work->unknown02 |= 0x20;
+  } else if ((unknown6c & 8) != 0) {
+    work->unknown02 |= 0x40;
+  }
+  if ((unknown6c & 0x80) != 0) {
+    work->unknown20 = 1.0f;
+  } else {
+    work->unknown02 |= 0x80;
+  }
+  if ((unknown6c & 0x400) != 0) {
+    work->unknown02 |= 0x400;
+  }
 }
 
 // Stocks the current point in the work list whose mean height is within the tolerance (0x71007fd6ac); a list that reaches its limit is moved to a free block by

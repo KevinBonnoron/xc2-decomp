@@ -17,7 +17,8 @@ struct _MPFWorkAutoInf {
   s16 unknown18; // Inferred role: auto parameter copied from the owner; original member name unknown.
   s16 unknown1a; // Inferred role: spare point count; original member name unknown.
   s32 unknown1c; // Inferred role: block size; original member name unknown.
-  u8 _20[0x28 - 0x20];
+  f32 unknown20; // Inferred role: weight, cleared by fixTempResMem and set to 1.0f by DrMdoCtlMpfAuto::getMemWork; original member name unknown.
+  u8 _24[0x28 - 0x24];
   _MPFWorkAutoInf *unknown28; // Inferred role: first link of the work list; original member name unknown.
   _MPFWorkAutoInf *unknown30; // Inferred role: second link of the work list; original member name unknown.
   _MPFWorkAutoInf *unknown38; // Inferred role: following block; original member name unknown.

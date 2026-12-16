@@ -25,6 +25,7 @@ public:
   void unlockStream(const DrDrawWorkInfoEF *info);
   grlib::CGLibSampler *getSampler(u32 clamp);
   grlib::CGLibSampler *getSampler(u32 clampS, u32 clampT);
+  void initVertex();
 
   grlib::CGLibVtxVertex unknown00; // Inferred role: vertex buffer; original member name unknown.
   STREAM_SIZE_TYPE unknown28;      // Inferred role: size type; original member name unknown.

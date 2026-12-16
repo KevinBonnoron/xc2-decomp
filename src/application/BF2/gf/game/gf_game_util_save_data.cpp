@@ -1,11 +1,18 @@
 #include "gf/game/gf_game_util_save_data.h"
 
+#include <string.h>
+
 #include "execute/title/title_main.h"
 #include "framework/lang_util.h"
+#include "gf/data/gf_bdat_shop.h"
+#include "gf/data/gf_character_id.h"
+#include "gf/data/gf_data_driver.h"
+#include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_option.h"
+#include "gf/data/gf_data_party.h"
 #include "gf/data/gf_data_system.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/data/gf_game_flag.h"
@@ -14,6 +21,7 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_player_camera.h"
+#include "gf/game/gf_game_save.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/quest/gf_quest_data.h"
 #include "gf/game/quest/gf_quest_id.h"
@@ -24,6 +32,7 @@
 #include "gf/sound/gf_sound.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_array.h"
 #include "types.h"
 
 namespace gf {
@@ -176,6 +185,79 @@ void GfGameUtilSaveData::setupOptionSaveData(SDataOption &optionData) {
     optionData.m_sSoundUiOption.unknown18 = GfMasterVolume::getU16Volume(sound->m_masterVolume.getMenuBgmVolume());
   }
   optionData.m_sSoundUiOption._1d = fw::LangUtil::getLangType();
+}
+
+// Inferred role: fills the save slot menu info from a save game; original name unknown (0x7100355d90, 215 instructions, no symbol, right behind getSaveDataMenuInfo, which tail calls it from
+// both arms of its save buffer choice). The 21 bytes at 0xa0..0xb4 are zeroed by the run of member stores (one memset of 21 bytes: stp + stur), the ten rows by a memset call (160 bytes, above
+// the inline limit), the rows' blade slots fall back on the Hikari slot (unknown26[3]) while the flag byte of the game is set.
+static void unknown085(SaveMenuInfo &info, const SDataGame &game) {
+  info.unknowna0 = RealTime();
+  info.unknowna8 = ElapseTime();
+  info.unknownac = 0;
+  info.unknownb0 = 0;
+  info.unknownb2 = 0;
+  info.unknownb4 = false;
+  info.unknownb8.clear();
+  info.unknown4c0 = false;
+  memset(info.unknown00, 0, sizeof(info.unknown00));
+
+  for (u32 i = 0; i < 10; i++) {
+    SaveMenuInfo::unknown001 &row = info.unknown00[i];
+    row.unknown00 = game.m_sDataParty.m_partyMember[i].m_driver;
+    if (row.unknown00 == 0) {
+      continue;
+    }
+
+    const SDataDriver &driver = game.unknown2c[GfDataDriver::getDriverRelativeID(row.unknown00)];
+    row.unknown04 = driver.m_level;
+    row.unknown02 = driver.m_bladeSet;
+    if (driver.m_bladeSet == 3) {
+      row.unknown06[0] = BLADE_HIKARI;
+      u32 index = 0;
+      for (u32 slot = 1; slot < 5; slot++) {
+        if (driver.unknown26[index] == BLADE_HOMURA) {
+          index++;
+        }
+        row.unknown06[slot] = driver.unknown26[index];
+        index++;
+      }
+    } else {
+      for (u32 slot = 0; slot < 5; slot++) {
+        row.unknown06[slot] = driver.unknown26[slot];
+        if (driver.unknown26[slot] == BLADE_HOMURA && driver.unknown26[3] == BLADE_HIKARI && game.unknown10ae7d != 0) {
+          row.unknown06[slot] = BLADE_HIKARI;
+          row.unknown02 = slot;
+        }
+      }
+    }
+  }
+
+  info.unknowna0 = game.m_saveRealTime;
+  info.unknowna8 = game.m_elapseTime;
+  info.unknownac = game.m_gameFlag.unknown9000[1];
+  info.unknownb0 = game.m_gameFlag.unknown9000[1] != 0 ? game.m_gameFlag.unknown9000[1] / 1000 : 1;
+  info.unknownb2 = game.m_sDataMap.m_skipTravelID;
+  info.unknownb4 = !GfManager::isExistSaveData();
+  GfBdatShop *bdatShop = GfBdatShop::get();
+  u32 theater = bdatShop->getMNU_EventTheaterStart();
+  u32 end = bdatShop->getMNU_EventTheaterEnd();
+  for (; theater < end; theater++) {
+    u32 event = bdatShop->getMNU_EventTheaterevent_id(theater);
+    if (event != 0 && GfDataEvent::isWatchedEventFlag(game, event)) {
+      info.unknownb8.push_back(event);
+    }
+  }
+  info.unknown4c0 = game.unknown10ae81 != 0;
+}
+
+// The helper is called in both arms: with the one call site of a static function clang inlines it (the last-call bonus), the game keeps it out of line and tail calls it.
+void GfGameUtilSaveData::getSaveDataMenuInfo(SaveMenuInfo &info) {
+  tl::TitleMain *title = tl::TitleMain::get();
+  if (title != nullptr && title->getSaveBuffer()->unknown00 == SAVE_UNKNOWN_237915) {
+    unknown085(info, title->getSaveBuffer()->m_game);
+  } else {
+    unknown085(info, GfGameSave::getGameSaveData()->m_game);
+  }
 }
 
 } // namespace gf

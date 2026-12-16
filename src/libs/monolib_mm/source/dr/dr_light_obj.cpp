@@ -33,7 +33,7 @@ void DrLightObj::setCullON(bool isEnable) { unknown1c = !isEnable ? unknown1c & 
 
 bool DrLightObj::isCullON() const { return (unknown1c & FLAG_UNKNOWN_30) != 0; }
 
-DrLightObj::DrLightObj() : unknown08(nullptr), unknown10(nullptr), unknown1c(0), m_drPixlMan(nullptr), m_drPixlShadowObj(nullptr) {}
+DrLightObj::DrLightObj() : unknown199<DrLightObj>(), unknown1c(0), m_drPixlMan(nullptr), m_drPixlShadowObj(nullptr) {}
 
 // The statements are in the order that matches this constructor (0x71007e9858) and its copies inlined into the derived light constructors
 // and the createXxxLight functions: a member initialiser list, in declaration order or with the one body statement it replaces, changes the
@@ -129,6 +129,14 @@ void DrLightObjDir::setDir(const mm::Vec3 &direction) {
   f32 yaw = atan2f(direction.x, -direction.z);
   unknown30.setRotXYZ(mm::Vec3(pitch, -yaw, 0.0f));
   unknown70 = direction;
+}
+
+// Defined `inline` under its real name (decision 41): the game inlines this body into DrEnvironmentAnim::calcAnimDir (0x71007db068), which matches
+// with it. The standalone copy (0x71007db94c, 62 instructions) differs from this form in the schedule of the direction (the game subtracts z
+// before y and stores the y and z pair before x; measured 2026-12-04), so it stays a target.
+inline void DrLightObjDir::setMat(const mm::Mat44 &matrix) {
+  unknown30 = matrix;
+  unknown032(unknown70, unknown30);
 }
 
 void DrLightObjDir::setMat(const f32 *matrix) {
@@ -245,6 +253,15 @@ void DrLightObjPnt::releasePnt() {
     shadowMan->releaseShadow(m_drPixlShadowObj);
     m_drPixlShadowObj = nullptr;
   }
+}
+
+// Defined `inline` under its real name (decision 41): the game inlines this body into DrEnvironmentAnim::calcAnimSpt (0x71007dbc1c), which matches
+// with it. The standalone copy (0x71007dbe8c, 67 instructions) differs from this form in the schedule of the direction (the game subtracts z
+// before y and stores the y and z pair before x; first difference at 0x71007dbee4, measured 2026-12-04), so it stays a target.
+inline void DrLightObjSpt::setMat(const mm::Mat44 &matrix) {
+  unknown30 = matrix;
+  unknown032(unknown90, unknown30);
+  m_pos = mm::Vec3(unknown30.rows[3][0], unknown30.rows[3][1], unknown30.rows[3][2]);
 }
 
 void DrLightObjSpt::setMat(const f32 *matrix) {

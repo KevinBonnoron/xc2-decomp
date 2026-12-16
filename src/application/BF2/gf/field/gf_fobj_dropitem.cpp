@@ -1,17 +1,27 @@
 #include "gf/field/gf_fobj_dropitem.h"
 
+#include <utility>
+
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
+#include "framework/memory/framework_memory.h"
 #include "framework/object/component_object.h"
+#include "framework/reference_frame.h"
+#include "framework/sound/sound_manager.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/field/gf_dropitem_params.h"
 #include "gf/field/gf_fobj_gotten_effect_manager.h"
 #include "gf/field/gf_fobj_manager.h"
+#include "gf/field/gf_fobj_se_manager.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
@@ -21,7 +31,11 @@
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
+#include "gf/util/gf_item_util.h"
 #include "gmk/gmk_bdat.h"
+#include "ml/rand.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -34,6 +48,11 @@
 // its own functions). GfFobjDropitem::initialize (0x71002f862c) also inlines GfDropitemParamInst::create, getInitVelocity and GfDropitemParams::getParamByBdatId
 // although each has an out-of-line copy: the callees are visible in the unit of the caller.
 #include "gf/field/gf_dropitem_param.cpp"
+
+namespace fw {
+enum SoundCategory : int;
+enum EF_CATEGORY : int;
+} // namespace fw
 
 namespace gf {
 
@@ -57,6 +76,9 @@ static const int unknown005 = 9;
 static const int unknown006 = 10;
 static const int unknown007 = 11;
 
+// Inferred role: effect of the dropitem for each rarity; original name unknown.
+static const char *const unknown008[] = {"cmn_200_005", "cmn_200_010", "cmn_200_020"};
+
 // Inferred helper: gets the setup of a field object; original name unknown.
 static GfObjSetupFieldObj *unknown003(GF_OBJ_HANDLE *handle) {
   GfObjSetupFieldObj *setup = nullptr;
@@ -77,7 +99,7 @@ struct unknown002 {
 };
 
 GfFobjDropitem::GfFobjDropitem(GF_OBJ_HANDLE *handle)
-    : unknown08(0), unknown0a(0), unknown0c(false), unknown0e(false), m_GF_OBJ_HANDLE(handle), unknown20(0.0f, 0.0f, 0.0f), unknown30(0), unknown34(0.0f), unknown38(0.0f), unknown3c(0.0f),
+    : unknown08(0), unknown0a(0), unknown0c(false), unknown0e(0), m_GF_OBJ_HANDLE(handle), unknown20(0.0f, 0.0f, 0.0f), unknown30(0), unknown34(0.0f), unknown38(0.0f), unknown3c(0.0f),
       unknown50(false), unknown54(0) {}
 
 void GfFobjDropitem::bindToGfObj(GF_OBJ_HANDLE *handle) const {
@@ -101,6 +123,34 @@ void GfFobjDropitem::destroy() {
     if (acc.isValid()) {
       acc.setUserData(OBJ_USER_DATA_UNKNOWN_2, 0);
     }
+  }
+}
+
+void GfFobjDropitem::createEffect() {
+  disposeEffect();
+  GfObjSetupFieldObj *setup = GfObjUtil::getObjSetup<GfObjSetupFieldObj>(m_GF_OBJ_HANDLE);
+  if (setup == nullptr) {
+    return;
+  }
+
+  const char *name;
+  if (setup->unknown78 == BDAT_BTL_HEAL_POT) {
+    name = "cmn_200_040";
+  } else {
+    if (unknown0e >= sizeof(unknown008) / sizeof(unknown008[0])) {
+      return;
+    }
+    name = unknown008[unknown0e];
+  }
+
+  void *effect = fw::EffectManager::get()->search(name, nullptr);
+  if (effect != nullptr) {
+    unknown54 = fw::EffectManager::get()->create(effect, true);
+    fw::EffectManager::get()->setCategory(unknown54, static_cast<fw::EF_CATEGORY>(1));
+    effect::SendParam param;
+    GfObjAcc acc(m_GF_OBJ_HANDLE);
+    param.unknown00.unknown007(acc.getObj()->getComponent<GfComTransform>()->unknown001()->unknown003().unknown00);
+    fw::EffectManager::get()->setParam(unknown54, &param);
   }
 }
 
@@ -147,6 +197,13 @@ void GfFobjDropitem::createGottenEffect(GF_OBJ_HANDLE *target) const {
         effects.createEffect(info);
       }
     }
+  }
+}
+
+void GfFobjDropitem::playSe(u16 id) {
+  GfFobjManager *manager = GfFobjManager::get();
+  if (manager != nullptr) {
+    manager->m_fobjSeManager.createSe(id);
   }
 }
 
@@ -215,6 +272,33 @@ void GfFobjDropitem::disposeEffect() {
   }
 }
 
+// 0x71002f9c58, 131 instructions. The game calls getResBdatIdFromItemId before the stores of the GfInitParamFobj constructor (declared after the call here; 18 differing lines with the
+// declaration first). `bdatId == BDAT_ITM_PRECIOUS_LIST` is the game's `cmp x25, #6` on the index of the item list table (InstCombine compares the index of a constant table).
+GF_OBJ_HANDLE *GfFobjDropitem::emitDropitem(u8 paramIndex, s32 itemId, f32 param) {
+  GfFobjManager *manager = GfFobjManager::get();
+  CBdatWrapper bdat(manager != nullptr ? manager->unknown9068 : nullptr);
+  GfFobjManager::getDropitemParams();
+  u32 bdatId = getBdatDefineFromItemId(itemId);
+  if (bdatId == BDAT_ITM_PRECIOUS_LIST) {
+    if (GfItemUtil::isEnableAddItemBox(itemId, 1) && GfItemUtil::addItemBox(itemId, 1)) {
+      GfPlayFactory::createMenuPrecious(itemId, true);
+    }
+    return unknown020;
+  }
+  u32 resBdatId = getResBdatIdFromItemId(itemId);
+  GfInitParamFobj initParam;
+  initParam.m_bladeID = resBdatId;
+  initParam.m_cBdatWrapper = &bdat;
+  initParam.unknown94 = paramIndex;
+  GF_OBJ_HANDLE *handle = GfObjFactory::createFieldObj(initParam);
+  GfObjSetupFieldObj *setup = unknown003(handle);
+  setup->unknown78 = bdatId;
+  setup->unknown7c = itemId;
+  setup->unknown84 = resBdatId;
+  setup->unknown88 = param;
+  return handle;
+}
+
 GF_OBJ_HANDLE *GfFobjDropitem::emitDropgold(u8 paramIndex, u32 gold) {
   GfFobjManager *manager = GfFobjManager::get();
   CBdatWrapper bdat(manager != nullptr ? manager->unknown9068 : nullptr);
@@ -243,6 +327,125 @@ GF_OBJ_HANDLE *GfFobjDropitem::emitDropgold(u8 paramIndex, u32 gold) {
   setup->unknown80 = gold;
   setup->unknown84 = initParam.m_bladeID;
   return handle;
+}
+
+// 1.0.0: 0x71002f7cb4, 515 instructions. Reads the drop list of the emit info (items with a count and a rate, gold entries), builds the list of the items to
+// drop (the counts, then one entry per random roll against the rates) and emits the items and the gold in turns on a fan of angles. Returns the longest life
+// time of the emitted dropitems, or -1 when there is nothing to drop. The game's list is a mm::mtl::Vector<std::pair<int, float>>: its expand is the
+// out-of-line _ZN2mm3mtl6VectorINSt3__14pairIifEEE6expandEmm (0x71002faad8) that the function calls.
+f32 GfFobjDropitem::emitDropitems(const EmitInfo &info) {
+  fw::SoundManager::get()->playSe("se007", nullptr, 1.0f, static_cast<fw::SoundCategory>(0));
+  u32 goldTotal = 0;
+  u32 rateTotal = 0;
+  u32 itemCount = 0;
+  u32 goldCount = 0;
+  for (u32 i = 0; i < info.unknown28.size(); i++) {
+    const GfDropitemInfo &entry = info.unknown28[i];
+    if (entry.unknown00 > 0) {
+      itemCount += entry.unknown04;
+      rateTotal += entry.unknown05;
+    } else if (entry.unknown08 != 0) {
+      goldTotal += entry.unknown08;
+      goldCount += entry.unknown04;
+    }
+  }
+  u32 itemTotal = info.unknown50 + itemCount;
+  if (itemTotal == 0 && goldCount == 0) {
+    return -1.0f;
+  }
+  u32 goldMin = mm::min(goldTotal, goldCount);
+  mm::mtl::Vector<std::pair<int, float>> list;
+  list.setAllocator(fw::FrameworkMemory::getAllocator(5));
+  list.reserve(itemTotal);
+  for (u32 i = 0; i < info.unknown28.size(); i++) {
+    const GfDropitemInfo &entry = info.unknown28[i];
+    for (u8 n = 0; n < entry.unknown04; n++) {
+      if (entry.unknown00 > 0) {
+        list.push_back(std::pair<int, float>(entry.unknown00, entry.unknown0c));
+      }
+    }
+  }
+  for (u8 n = 0; n < info.unknown50; n++) {
+    f32 roll = rateTotal * ml::mtRandf1();
+    for (u32 i = 0; i < info.unknown28.size(); i++) {
+      const GfDropitemInfo &entry = info.unknown28[i];
+      if (entry.unknown00 > 0) {
+        f32 rate = entry.unknown05;
+        // `if (rate >= roll) { push; break; } roll -= rate;` gives `b.ge` where the game has the inverted branch.
+        if (rate < roll) {
+          roll -= rate;
+        } else {
+          list.push_back(std::pair<int, float>(entry.unknown00, entry.unknown0c));
+          break;
+        }
+      }
+    }
+  }
+  u32 total = list.size() + goldMin;
+  if (total == 0) {
+    return -1.0f;
+  }
+  f32 result = 0.0f;
+  f32 step = info.unknown14 * 2.0f / total;
+  f32 angle = info.unknown10 - info.unknown14;
+  u32 gold = goldTotal - goldMin;
+  u32 itemDropped = 0;
+  u32 goldDropped = 0;
+  for (u32 i = 0; i < total; i++, angle += step) {
+    // Measured: `u32 itemRest = list.size() - itemDropped;` schedules the index copy `mov w24, w25` before the `sub w26, w8, w25` (8 differing lines, first difference at 0x71002f8168).
+    u32 itemRest = list.size();
+    itemRest -= itemDropped;
+    u32 goldRest = goldMin - goldDropped;
+    GF_OBJ_HANDLE *handle = unknown020;
+    if (ml::mtRandf1() * (itemRest + goldRest) < itemRest) {
+      int itemId = list[itemDropped].first;
+      // Inferred role: the item 0x61c3 is dropped only once while the emit info asks for it (unknown55): the local flag 0xc4d5 of group 1 records the drop; original names unknown.
+      // The flag is tested first. With `itemId == 0x61c3 &&` first the optimised IR branches on `or (itemId != 0x61c3), (flag == 0)` to the skip block; with the flag first it branches on
+      // `and (itemId == 0x61c3), (flag != 0)` to the body, which is the same machine code, but the loop counters (itemDropped, goldDropped and the index copy) then get w24, w25 and w23
+      // instead of the game's w25, w23 and w24 (29 differing lines, first at 0x71002f8154). Traced in the greedy allocator: each counter evicts one of the assert constants hoisted
+      // before the loop, and the order of those constants follows the block order of the IR.
+      if (info.unknown55 && itemId == 0x61c3) {
+        if (GfGameFlag::getLocal(1, 0xc4d5) != 0) {
+          continue;
+        }
+        GfGameFlag::setLocal(1, 0xc4d5, 1);
+      }
+      f32 itemParam = list[itemDropped].second;
+      handle = emitDropitem(info.unknown54, itemId, itemParam);
+      itemDropped++;
+    } else {
+      u32 amount = gold;
+      if (goldRest != 1) {
+        amount = static_cast<f32>(gold / static_cast<u32>(goldRest * ml::mtRandf1() + 1.0f)) * ml::mtRandf1();
+      }
+      // `gold -= amount` comes before the call: the game subtracts with `sub w20, w20, w8` before `bl emitDropgold`, and w8 does not survive the call.
+      gold -= amount;
+      handle = emitDropgold(info.unknown54, amount + 1);
+      goldDropped++;
+    }
+    if (handle != unknown020) {
+      GfDropitemParams *params = GfFobjManager::getDropitemParams();
+      GfObjSetupFieldObj *setup = unknown003(handle);
+      if (!params->isBdatIdValid(setup->unknown6c)) {
+        setup->unknown6c = params->unknown30;
+      }
+      const GfDropitemParam &param = params->getParamByBdatId(setup->unknown6c);
+      // The position and rotation locals place the stores of the setup: with the six members written one by one the function has 514 instructions, and with either local alone
+      // (the other expression written in the store) it still does not match (measured).
+      mm::Vec3 position(info.unknown00.x, info.unknown00.y + param.unknown34 + param.unknown38, info.unknown00.z);
+      mm::Vec3 rotation(0.0f, angle + (ml::mtRandf1() - 0.5f) * (param.unknown18 * mm::DEG_TO_RAD), 0.0f);
+      setup->unknown20 = position;
+      setup->unknown30 = rotation;
+      setup->unknown70 = info.unknown18;
+      f32 lifeTime = info.unknown1c + info.unknown20 * ml::mtRandf1();
+      setup->unknown74 = lifeTime;
+      // `lifeTime > result` gives the compares in the other operand order (`fcmp s0, s9`).
+      if (result < lifeTime) {
+        result = lifeTime;
+      }
+    }
+  }
+  return result;
 }
 
 u32 GfFobjDropitem::getBdatDefineFromItemId(s32 itemId) {
@@ -371,3 +574,4 @@ template void unknown101::free_node(unknown101::node *, bool);
 template unknown101::node *unknown101::insert(const mm::mtl::MapPair<unsigned short, float> &);
 template void unknown101::rebalance(unknown101::node *);
 template void mm::mtl::Vector<gf::GfDropitemInfo>::expand(size_t, size_t);
+template void mm::mtl::Vector<std::pair<int, float>>::expand(size_t, size_t);

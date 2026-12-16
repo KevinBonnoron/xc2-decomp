@@ -42,7 +42,9 @@ public:
   // Layout from GfComBehaviorGmk::createMenuObj (1.0.0: 0x710052ab0c), which builds it on the stack before openOther; the 0x60 byte
   // size is the one of its stack slot (the bytes after 0x54 are never written there).
   struct OpenOtherParam {
-    OpenOtherParam() : unknown38(0), unknown3c(false), unknown40(0), unknown48(nullptr), unknown50(0) {}
+    // The constructor zeroes unknown30 as well: GfComBehaviorNpc::createMenuObj (0x7100535780) stores `str xzr, [sp, #0x30]` (0x7100535838) before the other members and hands the address of unknown30
+    // to GfDataNpc::getName, which writes it.
+    OpenOtherParam() : unknown30(nullptr), unknown38(0), unknown3c(false), unknown40(0), unknown48(nullptr), unknown50(0) {}
 
     GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: gimmick object; original member name unknown.
     u8 _08[0x10 - 0x08];

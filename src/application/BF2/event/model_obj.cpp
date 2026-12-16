@@ -4,9 +4,12 @@
 #include "event/extend.h"
 #include "event/res_manager.h"
 #include "fw/fw_transform.h"
+#include "gf/asset/gf_asset_setup.h"
 #include "gf/event/gf_evt_model.h"
+#include "gf/game/event/gf_game_event.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/gf_com_transform.h"
+#include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -67,6 +70,21 @@ ModelObj::~ModelObj() {
     unknown118->release();
     unknown118 = nullptr;
   }
+}
+
+// 1.0.0: 0x710009a908, 63 instructions. The first resource is the model, the second one (the archive) is optional; unknown5c is stored in the view camera of the parameters.
+void ModelObj::setupModel(const DESC &desc) {
+  gf::GfAssetSetupEventObj assetSetup;
+  assetSetup.setRefResource(0, desc.unknown00.c_str(), desc.unknown48, desc.unknown50);
+  if (desc.unknowna0 != nullptr) {
+    assetSetup.setRefResource(1, desc.unknown58.c_str(), desc.unknowna0, desc.unknowna8);
+  }
+  gf::GfInitParamEventObj param;
+  param.m_assetSetup = &assetSetup;
+  param.unknown24 = static_cast<gf::VIEWCAM>(unknown5c);
+  unknown128 = gf::GfGameEvent::createEventObj(param);
+  unknown130 = 2;
+  unknown120 = unknown128->m_GF_OBJ_HANDLE;
 }
 
 bool ModelObj::getEfpMat(mm::Mat44 &mat, const char *name) const {

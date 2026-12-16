@@ -5,8 +5,10 @@
 #include "dr/dr_mdo_ctl_mpf_inst.h"
 #include "dr/dr_mdo_ctl_mpf_work.h"
 #include "dr/dr_mdo_ctl_seam_mpf_map.h"
+#include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
+#include "mm_math/mm_vec3.h"
 #include "mtl/mem_manager.h"
 
 namespace ml {
@@ -155,7 +157,7 @@ void DrResMdoSeamWrkPosMpf::setupMpfEtcPos(int index, DrResMdoSeamMemObj *memObj
 }
 
 void DrResMdoSeamWrkMpf::setMpfPoliCache(int id, DrResMdoSeamMemObj *memObj) {
-  const DrMdoCtlMpfAuto::unknown001 *autoHead = m_drMdoCtlMpfAuto->unknown00;
+  const MdsMpfAutoHead *autoHead = m_drMdoCtlMpfAuto->unknown00;
   const unknown003 *poli = reinterpret_cast<const unknown003 *>(reinterpret_cast<const u8 *>(autoHead) + autoHead->unknown5c);
   const unknown004 *entry = reinterpret_cast<const unknown004 *>(reinterpret_cast<const u8 *>(poli) + poli->unknown08);
   for (int i = 0; i < poli->unknown0c; i++, entry++) {
@@ -196,6 +198,66 @@ void DrResMdoSeamWrkMpf::setupMpfPoliWork(int index) {
     buff->unknown68 = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(data) + data->unknown3c);
   } else {
     buff->m_mdsMpfAutoPosData = nullptr;
+  }
+}
+
+void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtlSeamMpfMap *ctl) {
+  const unknown002 *entry = unknown40;
+  if (parmRead->unknown40 == 0) {
+    for (int i = 0; i < unknown50; i++, entry++) {
+      if ((unknown80[i >> 5] & (1 << (i & 0x1f))) == 0 && entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z &&
+          entry->unknown18 <= parmRead->unknown50.z && entry->unknown08 >= parmRead->unknown50.y && entry->unknown14 <= parmRead->unknown50.y) {
+        parmRead->setStockMpfInst(entry->unknown00, this);
+      }
+    }
+  } else {
+    for (int i = 0; i < unknown50; i++, entry++) {
+      if ((unknown80[i >> 5] & (1 << (i & 0x1f))) == 0) {
+        bool hit = entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z && entry->unknown18 <= parmRead->unknown50.z &&
+                   entry->unknown08 >= parmRead->unknown50.y && entry->unknown14 <= parmRead->unknown50.y;
+        for (int j = 0; !hit && j < parmRead->unknown40; j++) {
+          // The game tests the bit of the position index j here, not of the entry index i (seachEtcMpfPos 0x710088b854); kept as it is.
+          hit = (unknown80[j >> 5] & (1 << (j & 0x1f))) == 0 && entry->unknown04 >= parmRead->unknown10[j].x && entry->unknown10 <= parmRead->unknown10[j].x &&
+                entry->unknown0c >= parmRead->unknown10[j].z && entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y &&
+                entry->unknown14 <= parmRead->unknown10[j].y;
+        }
+        if (hit) {
+          parmRead->setStockMpfInst(entry->unknown00, this);
+        }
+      }
+    }
+  }
+  entry = unknown40;
+  for (int i = 0; i < unknown50; i++, entry++) {
+    if ((unknown80[i >> 5] & (1 << (i & 0x1f))) != 0) {
+      unknown60 += unknownd8[i].getDataSize();
+      unknown64++;
+      bool hit = entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z && entry->unknown18 <= parmRead->unknown50.z &&
+                 entry->unknown08 >= parmRead->unknown50.y && entry->unknown14 <= parmRead->unknown50.y;
+      for (int j = 0; !hit && j < parmRead->unknown40; j++) {
+        hit = entry->unknown04 >= parmRead->unknown10[j].x && entry->unknown10 <= parmRead->unknown10[j].x && entry->unknown0c >= parmRead->unknown10[j].z &&
+              entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y && entry->unknown14 <= parmRead->unknown10[j].y;
+      }
+      if (!hit) {
+        unknown80[i >> 5] &= ~(1 << (i & 0x1f));
+        if (unknownd8[i].m_drResMdoSeamMemObj != nullptr) {
+          ctl->releaseFreeSeamMemObj(unknownd8[i].m_drResMdoSeamMemObj);
+          unknownd8[i].m_drResMdoSeamMemObj = nullptr;
+        }
+        // The game reads unknownd8 once here, before the length of the cached list: written in the loop test, the load follows the guard and is paired with unknowne0
+        // (ldp), which is not the game's code (measured 2026-12-13, both 367 instructions, 8 rows).
+        DrResMdoSeamWrkPosMpf *pos = &unknownd8[i];
+        for (int k = 0; k < unknown54; k++) {
+          if (unknowne0[k] == pos) {
+            unknown54--;
+            for (int m = k; m < unknown54; m++) {
+              unknowne0[m] = unknowne0[m + 1];
+            }
+            break;
+          }
+        }
+      }
+    }
   }
 }
 

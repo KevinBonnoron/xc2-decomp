@@ -154,6 +154,8 @@ public:
 
   PopPosSafeCond(const CreateInfo *info);
 
+  bool isMatch(mm::Vec3 &position) const;
+
   void create(const CreateInfo &info) {
     dispose();
     m_createInfo = info;

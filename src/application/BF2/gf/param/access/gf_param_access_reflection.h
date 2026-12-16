@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionAccess();
+fw::Reflection &createReflectionAccess();
 
 } // namespace gf

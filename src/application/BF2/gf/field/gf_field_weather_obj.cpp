@@ -1,10 +1,14 @@
 #include "gf/field/gf_field_weather_obj.h"
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_bdat_maplist.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/gf_allocator.h"
 #include "gf/gf_pause.h"
+#include <string.h>
 
 namespace gf {
 
@@ -17,6 +21,30 @@ constexpr f32 unknown056 = 0.5f;  // Inferred role: se volume room; original nam
 WeatherEff::WeatherEff() : unknown0c(false), unknown10(1.0f), unknown14(0) {}
 
 bool WeatherEff::isPlay() const { return unknown14 != 0; }
+
+void WeatherEff::create(WEATYPE type) {
+  if (unknown14 != 0) {
+    return;
+  }
+  unknown08 = type;
+  if (type == WEATYPE_UNKNOWN_0) {
+    return;
+  }
+  if (GfGameManager::isRoom()) {
+    unknown0c = true;
+    unknown10 = 0.01f;
+  }
+  const char *name = GfDataMap::getWeatherEffName(type);
+  if (name == nullptr || name[0] == '\0') {
+    return;
+  }
+  if (fw::EffectManager::get() == nullptr || !GfFieldWeather::isDispWeather()) {
+    return;
+  }
+  effect::SendParam param;
+  param.unknowna7 = true;
+  unknown14 = fw::EffectManager::get()->create(name, nullptr, &param, true);
+}
 
 void WeatherEff::destroy() {
   if (unknown14 != 0) {
@@ -223,6 +251,25 @@ void WeatherSnd::applyVolume(const fw::UpdateInfo &, f32 rate) {
 }
 
 void WeatherSnd::setPause(bool) {}
+
+// 1.0.0: 0x71002f4530, 63 instructions. WeatherInfo derives from WeatherParam (the layout of its first 0x1c bytes): the game inlines WeatherParam() (`strb [0]`, then its zero run, a memset
+// of 20 bytes at 0x08 that DSE shortens from the start by the stores of type, weather and past sec down to 8 bytes at 0x14, which InstCombine makes a `stur xzr` that the later stores of 0x14 and
+// 0x18 cannot shorten). A constructor writing the members directly gives 61 instructions (the memset is shortened to 16 bytes). `#line 452` gives the game's __LINE__ 466 and 467 of the two `new`.
+#line 452
+WeatherInfo::WeatherInfo(WEATYPE type, u32 map, WEATHERID weather, f32 pastSec, f32 existSec, f32 fadeExistSec) {
+  unknown1c = 0;
+  unknown20 = 0.0f;
+  unknown24 = 0.0f;
+  unknown28 = fadeExistSec;
+  unknown08 = type;
+  unknown0c = weather;
+  unknown18 = map;
+  unknown14 = existSec;
+  unknown10 = pastSec;
+  strcpy(unknown00, GfBdatMaplist::get()->getMaplistresource(map));
+  unknown30 = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WeatherEff;
+  unknown38 = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WeatherSnd;
+}
 
 WeatherInfo::~WeatherInfo() {
   unknown30->destroy();

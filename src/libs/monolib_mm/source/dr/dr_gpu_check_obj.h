@@ -2,13 +2,14 @@
 #include <stddef.h>
 
 #include "dr/dr_gpu_check_base.h"
+#include "dr/dr_res_chank_list.h"
 #include "grlib/cglib_occlusion_query.h"
 #include "types.h"
 
 namespace ml {
 
 // Evidence: member offsets and strides from DrGpuCheckObj::DrGpuCheckObj, setPos, setWorldPos and update.
-class DrGpuCheckObj : public DrGpuCheckBase {
+class DrGpuCheckObj : public DrGpuCheckBase, public unknown199<DrGpuCheckObj> {
 public:
   // Inferred type: position and radius; the original type name is unknown.
   struct unknown001 {
@@ -36,9 +37,7 @@ public:
   bool update() override;
   void render() override;
 
-  DrGpuCheckObj *unknown08; // Inferred role: previous object; original member name unknown.
-  DrGpuCheckObj *unknown10; // Inferred role: next object; original member name unknown.
-  s32 unknown18;            // Inferred role: type; original member name unknown.
+  s32 unknown18; // Inferred role: type; original member name unknown.
   u8 _1c[0x20 - 0x1c];
   grlib::CGLibOcclusionQuery m_cGLibOcclusionQuery; // Inferred role: query; original member name unknown.
   u32 unknown38;                                    // Inferred role: unknown; original member name unknown.

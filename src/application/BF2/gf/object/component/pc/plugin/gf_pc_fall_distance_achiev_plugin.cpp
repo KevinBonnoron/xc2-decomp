@@ -29,6 +29,13 @@ void FallDistanceAchievPlugin::cleanup(GfComBehaviorPc &) {}
 
 void FallDistanceAchievPlugin::onActivate() { unknown18 = m_comPropertyPc->unknown160.unknown00.y; }
 
+void FallDistanceAchievPlugin::cacheMaxHeight(bool isReset) {
+  GfComPropertyPc *property = m_comPropertyPc;
+  if (isReset || property->unknown160.unknown00.y > unknown18) {
+    unknown18 = property->unknown160.unknown00.y;
+  }
+}
+
 void FallDistanceAchievPlugin::onDeactivate() {
   f32 distance = unknown18 - m_comPropertyPc->unknown160.unknown00.y;
   if (distance >= unknown017) {

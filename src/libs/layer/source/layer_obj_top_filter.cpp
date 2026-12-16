@@ -1,6 +1,7 @@
 #include "layer/layer_obj_top_filter.h"
 
 #include "grlib/cglib_render_target.h"
+#include "layer/layer_base.h"
 #include "layer/layer_filter_flow_map_obj.h"
 #include "layer/layer_filter_gs_blur_obj.h"
 #include "layer/layer_filter_obj.h"
@@ -15,6 +16,26 @@
 #include "mtl/alloc_handle.h"
 
 namespace layer {
+
+LayerObjTopFilter::LayerObjTopFilter() : m_layerObjSortFilter(this) {
+  unknown18 = LAYER_OBJ_TYPE_FILTER;
+  unknown2c8 = false;
+  m_layerResViewPortInfo = nullptr;
+  unknown238 = nullptr;
+  unknown288 = nullptr;
+  unknown278[1] = nullptr;
+  unknown278[0] = nullptr;
+  unknown270 = nullptr;
+  m_layerResRenderInfo.unknown08 = 1.0f;
+  m_layerResRenderInfo.unknown0c = 1.0f;
+  m_layerResRenderInfo.unknown00 = 1.0f;
+  m_layerResRenderInfo.unknown04 = 1.0f;
+  m_layerResRenderInfo.m_pixelX = 0;
+  unknowna8 |= 0x20000;
+  m_layerResRenderInfo.m_pixelY = 0;
+  m_layerResRenderInfo.m_pixelWidth = 32;
+  m_layerResRenderInfo.m_pixelHeight = 32;
+}
 
 LayerFilterObj *LayerObjTopFilter::getFilterObj() const {
   LayerFilterObj *filter = unknown278[LayerManager::s_nStkIdx];

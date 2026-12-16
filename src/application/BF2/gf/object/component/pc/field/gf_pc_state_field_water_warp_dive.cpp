@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "framework/object/updatable_object.h"
+#include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/game/gf_game_player_camera.h"
@@ -15,11 +16,27 @@
 #include "gf/object/component/pc/gf_pc_state_id.h"
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/component/pc/gf_pc_state_util_field.h"
+#include "gf/object/component/pc/plugin/gf_pc_fade_plugin.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/intrusive_ptr.h"
 
 namespace gf {
 namespace pc {
+
+void StateFieldWaterWarpDive::enter(GfComBehaviorPc *behavior, ai::State *previous) {
+  unknown18 = 0.0f;
+  unknown1c = false;
+  StateUtilField::setSpecialActStatus(*behavior, true);
+  StateUtilField::notifySkillAct(*behavior, true);
+  GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
+  // The game loads both parameter pointers (0x7100563698-0x71005636a0) before the first float load (0x71005636a4): the two locals place those loads (ruling 2); written as one
+  // expression the unit has 56 instructions. Entry 9 is read through the count test of `unknown004` (`cmp w9, #0xa`, 0x7100563690), entry 18 (the water fade) raw, with no test.
+  const WaterCommonParam *param = property->m_propertyField.unknown004(9).get<WaterCommonParam>();
+  const FadeParam *fade = static_cast<const FadeParam *>(property->m_propertyField.unknown08->unknown10[18].param);
+  unknown20 = param->waterHoleDiveTime - fade->fadeInTime;
+  property->unknown90 = 0.0f;
+}
 
 void StateFieldWaterWarpDive::leave(GfComBehaviorPc *behavior, ai::State *next) { StateUtilField::setSpecialActStatus(*behavior, false); }
 

@@ -66,6 +66,15 @@ public:
     GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
   };
 
+  class MissionDetailListener : public ui::UIObjectListener {
+  public:
+    MissionDetailListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x20 - 0x0c];
+    GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
+  };
+
   class MissionRewardListener : public ui::UIObjectListener {
   public:
     MissionRewardListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
@@ -116,6 +125,7 @@ public:
   static void setupMercenariesCondParam(ui::UIObjectAcc &acc, int index, u32 type, const char *adapterFormat, const char *iconFormat);
   static bool isInvokeFieldSkill(u32 mission, u32 team);
   static void sendEvent(u32 handle, u32 type, u32 param);
+  static void changeScreen(u32 handle, u32 screen, bool isOpen, u32 layer);
   static int setFadeIn(u32 handle);
   static int setFadeOut(u32 handle);
   void initialize() override;

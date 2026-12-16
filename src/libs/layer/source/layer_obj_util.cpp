@@ -3,6 +3,8 @@
 #include <math.h>
 
 #include "grlib/cglib_dbl_uniform_block.h"
+#include "grlib/cglib_render_target.h"
+#include "grlib/shd_util.h"
 #include "layer/layer_acc_layout_binary.h"
 #include "layer/layer_manager.h"
 #include "layer/layer_obj.h"
@@ -12,10 +14,15 @@
 #include "layer/layer_view_port.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 
 namespace layer {
+
+const u32 LayerObjUtil::LAYER_UNIFORM_POS = 0x20;
+const u32 LayerObjUtil::LAYER_UNIFORM_UV = 0x20;
+const u32 LayerObjUtil::LAYER_UNIFORM_COL = 0x10;
 
 void LayerObjUtil::releaseWorldMatrixUniform(grlib::CGLibDblUniformBlock *&uniform) {
   if (uniform != nullptr) {
@@ -283,6 +290,95 @@ void LayerObjUtil::calcLayerMatrix(LayerResMatrix &result, const LayerResMatrix 
   result.unknown04 = base.unknown00 * parent.unknown10 + base.unknown04 * parent.unknown0c + parent.unknown04;
 }
 
+// 0x71008fc8d4, between LayerObjUtil functions in the game; the position matrix, uv calculation and colour blocks of LayerObjUtil are inlined.
+void LayerObj::updateDefUniformBlock(grlib::CGLibDblUniformBlock &uniformBlock, const LayerResMatrix &matrix, const LayerResColor &color, const grlib::CGLibRenderTarget *target) {
+  f32 *uniform = static_cast<f32 *>(uniformBlock.getBuff());
+  LayerObjUtil::updatePosMatrixUniformBlock(uniform, matrix, unknown1fc, (unknowna8 >> 11) & 0x1);
+  LayerObjUtil::updateUvCalcUniformBlock(uniform + 8, m_layerResUvParam, unknowna8);
+  LayerObjUtil::updateColorUniformBlock(uniform + 16, color);
+  if (target != nullptr) {
+    uniform[28] = 1.0f / static_cast<f32>(target->unknownbc);
+    uniform[29] = 1.0f / static_cast<f32>(target->unknownc0);
+    uniform[30] = 0.0f;
+    uniform[31] = 0.0f;
+  }
+  uniformBlock.updateData();
+  updateSecondTex();
+}
+
+// 0x71008fcb88. flag set: the matrix as it is with the y axis negated; else scaled to the screen, the translation moved to -1 and +1.
+// The four products that are stored without an addition are named: IR and every machine pass up to the A57 FP anti-dependency breaker are identical
+// with and without the locals (`-mllvm -print-after-all`, debug values, locations and vreg numbers normalised, from SROA on; the two overloads that
+// inline this one differ from the breaker on as well); under -g the DBG_VALUE between the fmul and its store makes the breaker keep the game's s1
+// (without them uniform[1] and [4] are `fmul s2`, and [3] `fmul s1; fadd s1` instead of `fmul s4; fadd s1, s4`), decisions 44 and 57. Of the 64 subsets
+// of the six products eight match, all holding the products of uniform[1], [4] and [5]; the product of uniform[0] is named like the one of uniform[1],
+// the game cannot tell it from the form without it.
+void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix &matrix, f32 depth, bool flag) {
+  if (flag) {
+    uniform[0] = matrix.unknown08;
+    uniform[1] = -matrix.unknown14;
+    uniform[3] = matrix.unknown00;
+    uniform[4] = matrix.unknown10;
+    uniform[5] = -matrix.unknown0c;
+    uniform[7] = matrix.unknown04;
+  } else {
+    LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+    f32 x = matrix.unknown08 * shader->unknown564;
+    uniform[0] = x;
+    f32 y = matrix.unknown14 * shader->unknown564;
+    uniform[1] = y;
+    uniform[3] = matrix.unknown00 * shader->unknown564 + -1.0f;
+    f32 sx = matrix.unknown10 * shader->unknown568;
+    uniform[4] = sx;
+    f32 sy = matrix.unknown0c * shader->unknown568;
+    uniform[5] = sy;
+    uniform[7] = matrix.unknown04 * shader->unknown568 + 1.0f;
+  }
+  uniform[6] = 0.0f;
+  uniform[2] = depth;
+}
+
+// 0x710090ca0c, the inverse of the screen scaled matrix; the game's copy has no caller (LayerObjTopMaskObj::applyParams inlines one, not
+// reconstructed yet). `u0` and `u1` follow decisions 44 and 57: the same function with the products stored directly has the same IR and the same machine
+// code up to the A57 FP anti-dependency breaker (`-mllvm -print-after-all`, first difference in that pass, 2026-12-05), where the DBG_VALUE of a named product
+// makes the fnmul of -b take the game's s16 (with `-g0` the named form fails exactly as the unnamed one: 14 rows); the other four stores need no local (the
+// forms with a local for them also match).
+void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix &matrix) {
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  f32 a = matrix.unknown08 * shader->unknown564;
+  f32 e = shader->unknown564 * matrix.unknown00 + -1.0f;
+  f32 b = shader->unknown564 * matrix.unknown14;
+  f32 c = matrix.unknown10 * shader->unknown568;
+  f32 d = shader->unknown568 * matrix.unknown0c;
+  f32 f = shader->unknown568 * matrix.unknown04 + 1.0f;
+  f32 pz = b * f - d * e;
+  f32 inv = 1.0f / (a * d + c * -b);
+  f32 sz = -(a * f - c * e);
+  f32 u0 = d * inv;
+  uniform[0] = u0;
+  f32 u1 = -b * inv;
+  uniform[1] = u1;
+  uniform[3] = pz * inv;
+  uniform[4] = -c * inv;
+  uniform[5] = a * inv;
+  uniform[7] = sz * inv;
+  uniform[2] = 0.0f;
+  uniform[6] = 0.0f;
+}
+
+// 0x71009039d0: the combined matrix stays on the stack.
+void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix *matrix, const LayerResMatrix &parent, f32 depth, bool flag) {
+  LayerResMatrix result;
+  calcLayerMatrix(result, *matrix, parent);
+  updatePosMatrixUniformBlock(uniform, result, depth, flag);
+}
+
+// 0x7100903ac8: the combined matrix is written to the caller's.
+void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, LayerResMatrix &result, const LayerResMatrix *matrix, const LayerResMatrix &parent, f32 depth, bool flag) {
+  calcLayerMatrix(result, *matrix, parent);
+  updatePosMatrixUniformBlock(uniform, result, depth, flag);
+}
+
 void LayerObjUtil::calcLayerScaleMatrix(LayerResMatrix &result, const LayerBasePos &base, f32 x, f32 y) {
   result.unknown08 = base.unknown0c;
   result.unknown10 = 0.0f;
@@ -290,6 +386,19 @@ void LayerObjUtil::calcLayerScaleMatrix(LayerResMatrix &result, const LayerBaseP
   result.unknown00 = 0.0f;
   result.unknown0c = base.unknown10;
   result.unknown04 = 0.0f;
+}
+
+void LayerObjUtil::createWorldMatrixUniform(grlib::CGLibDblUniformBlock *&uniform, const mm::Mat44 &matrix, f32 depth) {
+  if (uniform == nullptr) {
+    uniform = new (LayerManager::get()->unknown2c) grlib::CGLibDblUniformBlock();
+    uniform->setup(0x50);
+  }
+  f32 *buff = static_cast<f32 *>(uniform->getBuff());
+  mm::Mat44 result;
+  result.unknown009(matrix, LayerManager::get()->m_layerShdManager->unknown460);
+  grlib::ShdMat44TransposeMat44(buff, result);
+  buff[16] = depth;
+  uniform->updateData();
 }
 
 void LayerObjUtil::calcPosData_Pixel_Up(f32 *info, const LyrLayoutPosData *data, LayerCenterType type, f32 x, f32 y) {

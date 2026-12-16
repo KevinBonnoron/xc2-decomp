@@ -66,19 +66,22 @@ public:
 
   class SubListener : public ui::UIObjectListener {
   public:
-    SubListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    SubListener(GfMenuObjShop *owner) : unknown0c(0), _10(), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: control of the open and close fade; original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 
   class StoreActListener : public ui::UIObjectListener {
   public:
-    StoreActListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    StoreActListener(GfMenuObjShop *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: selected action; original member name unknown.
+    int unknown10; // Inferred role: 1 once the actions are shown; original member name unknown.
+    u8 _14[0x1c - 0x14];
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 
@@ -206,7 +209,7 @@ public:
   bool unknown58;                 // Inferred role: sell mode flag; original member name unknown.
   bool unknown59;                 // Inferred role: item list refresh request; original member name unknown.
   u8 _5a[0x60 - 0x5a];
-  mm::mtl::FixedVector<u32, 22> unknown60; // Inferred role: sell filters; original member name unknown.
+  mm::mtl::FixedVector<u32, 21> unknown60; // Inferred role: sell filters; the game asserts size() < 21 before the push in StoreActListener::reciveEvent (0x71004d0600); original member name unknown.
   u32 unknownc0;                           // Inferred role: current sell filter index; original member name unknown.
   u8 _c4[0xc8 - 0xc4];
   ui::UICtrlCursorSelect *unknownc8; // Inferred role: item cursor; original member name unknown.

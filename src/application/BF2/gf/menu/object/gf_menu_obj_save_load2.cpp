@@ -1,6 +1,7 @@
 #include "gf/menu/object/gf_menu_obj_save_load2.h"
 
 #include "gf/data/gf_data_save.h"
+#include "gf/data/gf_data_util.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
@@ -9,16 +10,20 @@
 #include "gf/menu/gf_menu_fullscreen.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_reference_number.h"
+#include "gf/menu/gf_menu_sound_manager.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_blade_list.h"
 #include "gf/menu/list/gf_menu_driver_list.h"
+#include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_fade.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
+#include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_command.h"
 #include "gf/request/gf_req_manager.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
+#include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_number_plugin.h"
@@ -108,6 +113,75 @@ void GfMenuObjSaveLoad2::finalize() { GfMenuObject::finalize(); }
 void GfMenuObjSaveLoad2::update() {
   unknown30.unknown003();
   GfMenuObject::update();
+}
+
+void GfMenuObjSaveLoad2::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    m_menuObjSaveLoad2->setupSave(acc, m_menuObjSaveLoad2->unknown308);
+    m_menuObjSaveLoad2->refreshSave(acc, 0);
+    if (m_menuObjSaveLoad2->unknown2c4 == 0) {
+      GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+      GfMenuObjMainMenu2::setSubIndexText(0x15);
+      GfMenuObjOperationInfo::setGuideText(0x23, 0);
+    } else {
+      GfMenuObjOperationInfo::open(handle, 0, 0, 0);
+      GfMenuObjOperationInfo::setGuideText(0x23, 2);
+      GfMenuSoundManager::fadeOutFieldBgm(0.5f);
+    }
+    setFadeIn(handle, 2);
+    break;
+  case 3:
+    if (event.unknown08 == 2) {
+      GfMenuObject::returnFSSubLayer(m_menuObjSaveLoad2);
+    }
+    break;
+  case 8: {
+    u32 input = event.unknown0c;
+    GfMenuObjUtil::playSECommonFromInput(input);
+    u16 button = input;
+    if (button == 1) {
+      GfMenuObjCommonText::open(m_menuObjSaveLoad2->m_menuCallContext, 0x9d, 0);
+      GfMenuObject::setCallContextEventHandler(m_menuObjSaveLoad2->m_menuCallContext, handle);
+    } else if (button == 2) {
+      sendEvent(handle, GfMenuTypes::unknown003_34, 0);
+    }
+    break;
+  }
+  case 0x22:
+    if (m_menuObjSaveLoad2->unknown2c4 == 0) {
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      GfMenuObjMainMenu2::setCloseKeyEnable(false);
+    } else {
+      GfMenuObjOperationInfo::close();
+      GfMenuSoundManager::fadeInFieldBgm(1.0f);
+    }
+    setFadeOut(handle, 2);
+    break;
+  case 0x41:
+    if (m_menuObjSaveLoad2->m_menuCallContext != nullptr && event.unknown10_u16 == 0) {
+      // The game loads the event word (0x71004c8b0c) before the context id (0x71004c8b10) and compares `cmp w8, w9`.
+      u32 param = event.unknown08;
+      if (m_menuObjSaveLoad2->m_menuCallContext->unknown0c == param) {
+        // The game reads the scenario flag (0x71004c8b1c) and forms the comparison before the queue is cleared; the flag compared later as
+        // `u32 flag; if (flag <= 10042)` gives `ult 10043` (b.lo) and a hoisted `mov w10`, 252 instructions with 10 differing rows. The
+        // negated test keeps the game's `b.ls` against 10042 (the layout of the two pushes is the one of the game).
+        bool isAfter = GfDataUtil::getScenarioFlag() > 10042;
+        m_menuObjSaveLoad2->unknown30.unknown005();
+        m_menuObjSaveLoad2->unknown30.unknown002(&GfMenuObjSaveLoad2::seqSave);
+        if (!isAfter) {
+          m_menuObjSaveLoad2->unknown30.unknown002(&GfMenuObjSaveLoad2::seqSaveWait);
+        } else {
+          m_menuObjSaveLoad2->unknown30.unknown002(&GfMenuObjSaveLoad2::seqSaveWaitToClose);
+        }
+      }
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 void GfMenuObjSaveLoad2::registOpenParam(const OpenParam &param) {

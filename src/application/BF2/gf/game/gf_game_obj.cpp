@@ -20,6 +20,7 @@
 #include "gf/game/gf_game_search_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
+#include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/property/gf_com_property.h"
@@ -51,6 +52,16 @@ void GfGameObj::build(const GfSetupParam &param) {
 GfGameObj::GfGameObj(const GfSetupParam &param) : m_gameObjEnemy(nullptr), unknown55c70(false) {
   initialize(param);
   GfObjManager::addListener(this, OBJEVT_UNKNOWN_0);
+}
+
+// 0x710031f28c (96 instructions). The game inlines the constructor of GfGameObjEnemy here (0x710031f2a8-0x710031f3d8) and keeps its standalone copy at 0x7100325150, among the other functions
+// of this file; the definition of that constructor is in this file (near its end), which is what lets the compiler inline it.
+void GfGameObj::initialize(const GfSetupParam &param) {
+  // __LINE__ must be 234 as in the original file: it is the line argument of the allocation.
+#line 234
+  m_gameObjEnemy = new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfGameObjEnemy();
+  GfGameSearchObj::build(param);
+  unknown55c70 = true;
 }
 
 GfGameObj::~GfGameObj() { GfObjManager::removeListener(this); }
@@ -336,6 +347,23 @@ GfObj *GfGameObj::getObj(GF_OBJ_HANDLE *handle) {
     return GfObjUtil::getObj(handle);
   }
   return nullptr;
+}
+
+void GfGameObj::setupForLoopEffect(GfObjAcc &acc) {
+  if (acc.getType() == OBJECT_TYPE_ENEMY) {
+    const char *effect = GfDataEnemy::getLoopEffect(acc.getEnRscId());
+    if (effect != nullptr) {
+      GfComEffectCaster *caster = acc.getObj()->getComponent<GfComEffectCaster>();
+      if (caster != nullptr) {
+        GfComEffectCaster::EffectSetUp setup;
+        setup.unknown28 = effect;
+        setup.unknown38 = acc.getModelScale();
+        setup.unknown30 = caster->m_effectCaster;
+        setup.unknown44 = 1;
+        caster->effectStart(setup, nullptr);
+      }
+    }
+  }
 }
 
 bool GfGameObj::fadeinGameObj(INOUT &inout, GfObjAcc &acc, const fw::UpdateInfo &info) {

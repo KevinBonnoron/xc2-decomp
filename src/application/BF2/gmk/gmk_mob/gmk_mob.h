@@ -28,10 +28,11 @@ class GmkMobInsts {
 public:
   class IPopXformFinder;
 
-  enum Matched {
-    MATCHED_UNKNOWN_0 = 1 << 0, // Inferred role: pop condition matched; original name unknown.
-    MATCHED_UNKNOWN_1 = 1 << 1, // Inferred role: pop distance condition matched; original name unknown.
-    MATCHED_UNKNOWN_2 = 1 << 2, // Inferred role: depop distance condition matched; original name unknown.
+  // Inferred role: matched pop and depop conditions; original type name unknown.
+  enum unknown002 {
+    UNKNOWN002_UNKNOWN_0 = 1 << 0, // Inferred role: pop condition matched; original name unknown.
+    UNKNOWN002_UNKNOWN_1 = 1 << 1, // Inferred role: pop distance condition matched; original name unknown.
+    UNKNOWN002_UNKNOWN_2 = 1 << 2, // Inferred role: depop distance condition matched; original name unknown.
   };
 
   struct CreateInfo {

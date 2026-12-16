@@ -36,10 +36,10 @@ struct wkPixlManRes {
   f32 unknown188;                             // Inferred role: tone strength, first value of setToneStr; original member name unknown.
   f32 unknown18c; // Inferred role: second tone value, sent with the tone strength by DrPixlPostObjBloom::calculateDownScaleImpl; original member name unknown. `str s1, [x8, #0x18c]` in
                   // DrPixlMan::setToneStr 0x710083df60; also read as the high half of the 64-bit load at 0x7100854524.
-  u8 _190[0x194 - 0x190];
+  f32 unknown190; // Inferred role: third value of setToneStr; original member name unknown. `str s2, [x8, #0x190]` in DrPixlMan::setToneStr 0x710083df60.
   f32 unknown194; // Inferred role: tone ave min; original member name unknown.
   f32 unknown198; // Inferred role: tone ave max; original member name unknown.
-  u8 _19c[0x1a0 - 0x19c];
+  f32 unknown19c; // Inferred role: tone value computed by setToneStr from the post parm (clamped); original member name unknown. `str w8, [x9, #0x19c]` in 0x710083df60.
   grlib::CGLibDepthTarget *unknown1a0[2]; // Inferred role: depth objs; original member name unknown.
   grlib::CGLibDepthTarget *unknown1b0;    // Inferred role: separate trans depth object; original member name unknown.
   grlib::CGLibDepthTarget *unknown1b8;    // Inferred role: light depth object; original member name unknown.
@@ -71,6 +71,8 @@ static_assert(offsetof(wkPixlManRes, unknown1a0) == 0x1a0, "");
 static_assert(offsetof(wkPixlManRes, unknown1b0) == 0x1b0, "");
 static_assert(offsetof(wkPixlManRes, unknown1b8) == 0x1b8, "");
 static_assert(offsetof(wkPixlManRes, unknown1c0) == 0x1c0, "");
+static_assert(offsetof(wkPixlManRes, unknown190) == 0x190, "");
+static_assert(offsetof(wkPixlManRes, unknown19c) == 0x19c, "");
 static_assert(offsetof(wkPixlManRes, unknown1c8) == 0x1c8, "");
 static_assert(offsetof(wkPixlManRes, unknown1cc) == 0x1cc, "");
 static_assert(offsetof(wkPixlManRes, unknown1d0) == 0x1d0, "");
@@ -85,6 +87,7 @@ class DrPixlShadowObj;
 class DrPixlMan {
 public:
   DrPixlMan(DrMan *drMan);
+  void setToneStr(f32 toneStr, f32 unknown1, f32 unknown2);
   void createColorBuffer();
   void calcColorBuffer(wkPixlManRes *res, f32 width, f32 height, f32 unknown1, f32 unknown2);
   void resetColorBuff(bool isMain);
@@ -99,8 +102,8 @@ public:
 
   void debugRender(const grlib::CGLibTextureBuffer &texture, int x, int y, int width, int height, bool isAlpha, bool isDepth, f32 scale, bool isFlip);
   void debugRender(int type, int x, int y, int width, int height, bool isAlpha);
-  void debugDeferredRender(int type, int x, int y, int width, int height, bool isAlpha);
-  // Game symbol _ZN2ml9DrPixlMan13debugRender3DERKN5grlib18CGLibTextureBufferEiiiifb (0x848c8c, not decompiled yet); the parameter roles are inferred.
+  void debugDeferredRender(int type, int x, int y, int width, int height, bool isWorld);
+  // Game symbol _ZN2ml9DrPixlMan13debugRender3DERKN5grlib18CGLibTextureBufferEiiiifb (0x848c8c); the parameter roles are inferred.
   void debugRender3D(const grlib::CGLibTextureBuffer &texture, int x, int y, int width, int height, f32 depth, bool isFlip);
   void debugRenderCube(const grlib::CGLibTextureBuffer &texture, u32 face, u32 level, bool isAlpha, int x, int y, int width, int height, bool isGamma, f32 scale);
   void captureMainFrameBuffer(grlib::CGLibTextureBuffer *buffer, u32 width, u32 height);
@@ -222,7 +225,8 @@ public:
   u8 _82c[0x830 - 0x82c];
   DrPixlRenderTarget *unknown830; // Inferred role: dammy tex; original member name unknown.
   DrPixlRenderTarget *unknown838; // Inferred role: dammy white tex; original member name unknown.
-  u8 _840[0x848 - 0x840];
+  bool unknown840;                // Inferred role: set to true by the constructor; original member name unknown.
+  u8 _841[0x848 - 0x841];
   DrPixlShadowObj *m_drPixlShadowObj;      // Inferred role: shadow obj; original member name unknown.
   grlib::CGLibDblUniformBlock *unknown850; // Inferred role: shadow uniform; original member name unknown.
   u32 unknown858;                          // Inferred role: render target; original member name unknown.

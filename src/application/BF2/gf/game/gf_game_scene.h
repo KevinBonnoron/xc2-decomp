@@ -234,7 +234,7 @@ public:
   void setPlayerCameraPause(bool isPause);
   void enterBattle(bool isBattle);
   bool isBattleStop();
-  static void setForceBattleTime(f32 time);
+  void setForceBattleTime(f32 time);
   void setForceStopBattle(bool isStop);
   void addDamage(GF_OBJ_HANDLE *handle, const MsgObjectNotifyDamage &damage);
   void addMoneyLog();

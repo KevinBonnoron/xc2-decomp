@@ -2,6 +2,8 @@
 
 #include "ml/cache_draw.h"
 #include "ml/dev_graph.h"
+#include "ml/event_view.h"
+#include "ml/msg_param.h"
 #include "ml/win_view.h"
 #include "mm_mtl/fixstr.h"
 
@@ -122,6 +124,43 @@ bool WinViewFrame::checkBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &po
   return pos.y < top + unknown60;
 }
 
+bool WinViewFrame::checkRTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  int left = static_cast<s16>(rect.x + rect.width - unknown60);
+  int top = rect.y;
+  if (pos.x >= left && pos.x < left + unknown60 && pos.y >= top && pos.y < top + 0x10) {
+    return true;
+  }
+  int edge = static_cast<s16>(rect.width + rect.x - 0x10);
+  if (pos.x < edge || pos.x >= edge + 0x10) {
+    return false;
+  }
+  if (pos.y < top) {
+    return false;
+  }
+  return pos.y < unknown60 + top;
+}
+
+bool WinViewFrame::checkMFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  // 0x7100769fa4: the game reads the border with `ldrh` here, after `ldr w9, [x1]` (rect.x): the member is converted to u16 at each use. A `u16 border`
+  // local loads it first (25 instructions, `ldrh` at 0x7100769fa4 where the game has the rect load) and does not match. The member stays s16 (P1): in
+  // this unit the game reads offset 0x60 with `ldrsh` at 36 places (the other frame checks, getFrame2ViewRect, getFrameRect...) and with `ldrh` at 10
+  // (renderSplitFrame, renderTitle, renderFrame, getFramePick and here; renderSplitFrame and getFramePick also read it with `ldrsh`), so the `ldrh`
+  // readers convert.
+  // Declaring `top` before the early return keeps the two y tests as branches (25 instructions); with `int top = ...` after it SimplifyCFG folds them
+  // into `cset; cset; and` (24). Every path assigns `top` before it is read.
+  int top;
+  s16 left = rect.x + static_cast<u16>(unknown60);
+  int right = left + static_cast<s16>(rect.width - static_cast<u16>(unknown60) * 2);
+  if (pos.x >= right || pos.x < left) {
+    return false;
+  }
+  top = static_cast<s16>(rect.y + static_cast<u16>(unknown60));
+  if (pos.y < top) {
+    return false;
+  }
+  return pos.y < top + 0x16;
+}
+
 void WinViewFrame::getRectClose(mm::Rect<int> &rect) const {
   mm::Rect<int> frame = m_info->getFrameRect(false);
   s16 border = unknown60;
@@ -177,6 +216,50 @@ void WinViewFrame::renderTitle(DebDraw *draw) const {
   draw->setZComp(false);
   draw->setZWrite(false);
   renderFrame(draw, mm::Rect<int>(0, 0, width, static_cast<s16>(unknown60 * 2 + 0x16)));
+}
+
+// 1.0.0: 0x710076a8e4. The frame is picked at the mouse position and the offsets from the pick to the frame edges are kept for evtMouseMove. The `unknown3c` and `unknown48`
+// offsets each read a frame rect of their own (WinView::getFrameRect(true) is inlined twice: its fullscreen test calls DevGraph::getRootWidth/getRootHeight each time).
+// Forms measured: the flags test written first (`!(unknown3bc & 0x400) && !isChild`) is what keeps the game's `tbnz` on the child flag and the full word load of
+// unknown3bc (the child test first gives `cbnz` and `ldrb`); `isChild` as the `|` of two booleans, each read through the parent again (the game reloads the parent after
+// every call), gives the game's cset/orr.
+bool WinViewFrame::evtMousePickOn(EventView *event) {
+  if (event->unknown20 != 1) {
+    return false;
+  }
+  unknown38 = getFramePick(event->pos);
+  mm::Rect<int> frameRect = m_info->getFrameAbsRect(true);
+  int dx = event->pos.x - frameRect.x;
+  int dy = event->pos.y - frameRect.y;
+  unknown40 = static_cast<f32>(dx);
+  unknown44 = static_cast<f32>(dy);
+  unknown3c = static_cast<f32>(dx - m_info->getFrameRect(true).width);
+  unknown48 = static_cast<f32>(dy - m_info->getFrameRect(true).height);
+  bool isChild = false;
+  if (m_info->getParentView() != nullptr) {
+    bool isFirst = m_info->getParentView()->getSplitView1() == m_info;
+    bool isSecond = m_info->getParentView()->getSplitView2() == m_info;
+    isChild = isFirst || isSecond;
+  }
+  if (!(m_info->unknown3bc & 0x400) && !isChild) {
+    mm::Rect<int> close;
+    getRectClose(close);
+    if (dx >= close.x && dx < close.x + close.width && dy >= close.y && dy < close.y + close.height) {
+      m_info->unknown3c0.add(9);
+    }
+  }
+  if (m_info->isSplit(false)) {
+    mm::Pnt<int> absPos = m_info->getAbsPos(true);
+    int offset;
+    if (m_info->isSplitHolizon()) {
+      offset = event->pos.y - absPos.y - m_info->getSplitLine(true);
+    } else {
+      offset = event->pos.x - absPos.x - m_info->getSplitLine(true);
+    }
+    unknown4c = static_cast<f32>(offset);
+  }
+  unknown50 = event->pos;
+  return unknown38 < FMOVE_UNKNOWN_8;
 }
 
 } // namespace ml

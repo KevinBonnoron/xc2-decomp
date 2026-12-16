@@ -26,6 +26,12 @@ namespace {
 // unknown001 to unknown004 of the other files of the window.cpp unit.
 bool unknown005;
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a
+// sibling build gives a symbol. Tests the fixed full screen bit (bit 1 of the state flags, the bit getFixedFullScreenView searches for). Forms tried
+// without the helper: `view->unknown3b8 & 2` in the loop, `(x >> 1) & 1`, a flag local, `!(flags & 2)` with `continue` (47 instructions with the select
+// swapped, or 30 instructions); user: getFixedFullScreenView (0x710076b2fc).
+bool isFixedFullScreen(const WinView *view) { return (view->unknown3b8 & 2) != 0; }
+
 } // namespace
 
 // 0x710076ae90. 0x80 is the fourth argument of the WorkObj constructor (0x710076aea0). The reslist of the former current views is created with
@@ -170,12 +176,51 @@ void WinViewRoot::setCurrent(WinView *view) {
         root->m_winView->evtFocusOn();
         WinView *focus = root->m_winView;
         if (focus != nullptr) {
-          WinView *parent = focus->getParentView();
-          if (get() != nullptr && parent != nullptr) {
-            WorkRootState::requestParent(focus, parent);
-          }
+          setParent(focus, focus->getParentView());
         }
       }
+    }
+  }
+}
+
+void WinViewRoot::setParent(WinView *view, WinView *parent) {
+  if (get() != nullptr) {
+    if (view != nullptr && parent != nullptr) {
+      WorkRootState::requestParent(view, parent);
+    }
+  }
+}
+
+// 0x710076b2fc, 47 instructions. The game keeps the three outcomes of the loop body (skipped view, view found, end of the loop) as a state tested with
+// (state | 4) & 7, and selects the view with `ne` on the flag word. A bit test written in the loop (`if (view->unknown3b8 & 2)`) gives the same
+// state with the select swapped (`eq`, 47 instructions, 1 differing row); with the test as a bool function the select is made before the inlining and
+// matches. The same helper is inlined with the loop into resetSize (0x710076b3b8, 56 instructions). The `continue` for the shutdown view is needed for
+// the state test (the single `&&` gives 30 instructions).
+WinView *WinViewRoot::getFixedFullScreenView() {
+  if (get() == nullptr) {
+    return nullptr;
+  }
+  for (reslist<WorkObj *>::Node *node = get()->wkGetChild()->begin(); node != get()->wkGetChild()->end(); node = node->getNext()) {
+    WinView *view = static_cast<WinView *>(node->value);
+    if (view->wkIsShutdown()) {
+      continue;
+    }
+    if (isFixedFullScreen(view)) {
+      return view;
+    }
+  }
+  return nullptr;
+}
+
+void WinViewRoot::resetSize(s16 width, s16 height) {
+  if (get() != nullptr) {
+    WinView *fixed = getFixedFullScreenView();
+    if (fixed != nullptr) {
+      fixed->setSize(width, height);
+    }
+    WinView *full = getFullScreenView();
+    if (full != nullptr) {
+      full->setSize(width, height);
     }
   }
 }

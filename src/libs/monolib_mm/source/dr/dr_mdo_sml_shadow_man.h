@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_list_head.h"
 #include "types.h"
 
 namespace grlib {
@@ -53,15 +54,16 @@ public:
   void shadowRender();
   void releaseObj(DrMdoSmlShadowObj *shadow);
   void addObjList(int viewNum);
+  void updateList();
   void delObjList();
   bool checkDisp();
 
-  u32 unknown00;                      // Inferred role: unknown, cleared by the constructor; original member name unknown.
-  s32 unknown04;                      // Inferred role: view index; original member name unknown.
-  DrMan *m_drMan;                     // Inferred role: owner; original member name unknown.
-  DrMdoSmlShadowObj *unknown10[4][2]; // Inferred role: object lists (first and last per view); original member name unknown.
-  DrMdoSmlShadowObj *unknown50[2][2]; // Inferred role: added object lists (first and last per buffer); original member name unknown.
-  DrMdoSmlShadowObj *unknown70[2];    // Inferred role: object list to delete (first and last); original member name unknown.
+  u32 unknown00;                              // Inferred role: unknown, cleared by the constructor; original member name unknown.
+  s32 unknown04;                              // Inferred role: view index; original member name unknown.
+  DrMan *m_drMan;                             // Inferred role: owner; original member name unknown.
+  unknown198<DrMdoSmlShadowObj> unknown10[4]; // Inferred role: object lists per view; original member name unknown.
+  unknown198<DrMdoSmlShadowObj> unknown50[2]; // Inferred role: added object lists per buffer; original member name unknown.
+  unknown198<DrMdoSmlShadowObj> unknown70;    // Inferred role: object list to delete; original member name unknown.
 };
 
 static_assert(offsetof(DrMdoSmlShadowMan, unknown04) == 0x04, "");

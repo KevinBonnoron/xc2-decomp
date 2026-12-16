@@ -6,6 +6,12 @@
 #include "mm_mtl/unique_ptr.h"
 #include "types.h"
 
+namespace nn {
+namespace hid {
+template <size_t N> struct TouchScreenState;
+} // namespace hid
+} // namespace nn
+
 namespace ml {
 class WorkObj;
 
@@ -15,6 +21,7 @@ public:
   class Impl {
   public:
     void update(DevTouchNx *touch);
+    int findIDIndex(int id, const nn::hid::TouchScreenState<16> &state);
 
     u64 unknown00[0x290 / 8]; // Inferred role: touch screen state, 8-byte aligned like the allocation; original member name unknown.
   };

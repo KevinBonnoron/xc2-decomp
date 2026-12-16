@@ -144,6 +144,7 @@ public:
   ~GfObjManager();
   static void build(const GfSetupParam &param);
   static void destroy();
+  void initialize(const GfSetupParam &param);
   void finalize();
   void update(const fw::UpdateInfo &info);
   void postUpdate(const fw::UpdateInfo &info);

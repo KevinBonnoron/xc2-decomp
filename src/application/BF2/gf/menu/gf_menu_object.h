@@ -8,6 +8,8 @@
 #include "mm_mtl/intrusive_list.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/event/ui_event_manager.h"
+#include "ui/event/ui_object_listener.h"
 #include "ui/input/ui_input_pointer.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
@@ -140,6 +142,28 @@ inline void unknown140(u32 handle, u16 type, u32 param, f32 delay) {
   event.unknown0c = 0;
   event.unknown00 = type;
   ui::UIManager::get()->requestObjectEvent(handle, event, delay);
+}
+
+// Inferred helper: takes a reference of a new listener, registers it on a UI object and drops the reference; original name unknown. Written as a helper because a
+// registration is the same three statements in every initialize (ChainAttack: 5 registrations, BladeCreate, CylinderSelect). The accessor is taken, not its handle: the handle is read
+// after the reference is taken. Passed as a value it is loaded first and the load keeps the constructor's store of the count alive (ChainAttack::initialize, 442 instructions
+// against the game's 437; BladeCreate::initialize 1444 against 1441; CylinderSelect::initialize 212 against 211).
+inline void unknown172(const ui::UIObjectAcc &acc, ui::UIObjectListener *listener) {
+  listener->addRef();
+  ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
+  if (listener != nullptr) {
+    listener->release();
+  }
+}
+
+// Inferred helper: takes a reference of a new listener, registers it on a UI object given by its handle and drops the reference; original name unknown. For the initialize
+// functions that look the handle up before they create the listener (DrEquip2: 4 registrations, 293 instructions; CharSelect: 9 registrations, 525 instructions; ExpGet).
+inline void unknown173(u32 handle, ui::UIObjectListener *listener) {
+  listener->addRef();
+  ui::UIEventManager::get()->registObjectListener(handle, listener);
+  if (listener != nullptr) {
+    listener->release();
+  }
 }
 
 // Inferred helper: sends an event with two parameters to the object attached to a call; original name unknown.

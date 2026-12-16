@@ -105,6 +105,37 @@ void GfMenuObjTargetInfo::dispAllSymbol(bool disp) {
   }
 }
 
+void GfMenuObjTargetInfo::close(GfMenuCallContext *context) {
+  if (context != nullptr && context->isActive()) {
+    u32 handle = 0;
+    switch (context->unknown10) {
+    case 12:
+      handle = GfMenuObject::getAttachedObject(0xc);
+      break;
+    case 13:
+      handle = GfMenuObject::getAttachedObject(0xd);
+      break;
+    case 14:
+      handle = GfMenuObject::getAttachedObject(0xe);
+      break;
+    case 15:
+      return;
+    }
+    ui::UIObjectAcc root(handle);
+    if (root.isValid() && !root.isTerm()) {
+      ui::UIObjectAcc object(context->unknown14);
+      GfMenuObject::nextCallContext(context, 0xf);
+      ui::EventData event;
+      // The game stores the 0x08/0x0c words after the 0x14 word (0x71004dcc48, 63 instructions); the explicit zero parameters give that order, the constructor's zeroing alone swaps the two stores.
+      event.unknown08 = 0;
+      event.unknown0c = 0;
+      event.unknown00 = 0x101;
+      event.unknown10 = object.getDuplicateIndex();
+      ui::UIManager::get()->requestObjectEvent(root.unknown10, event, 0.0f);
+    }
+  }
+}
+
 void GfMenuObjTargetInfo::startOpen(u32 handle, u32 object, int param0, int param1) {
   ui::UIObjectAcc acc(object);
   if (acc.isDuplicate()) {

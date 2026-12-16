@@ -13,49 +13,49 @@
 
 namespace gf {
 
-fw::Reflection *createLookAtIKReflection() {
+fw::Reflection &createLookAtIKReflection() {
 #line 29
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(3, nullptr);
   fw::LookAtIkSolver::BoxLimit::createReflection(reflection, "look_at_human_00", 0);
   fw::LookAtIkSolver::BoxLimit::createReflection(reflection, "look_at_nopon_00", 1);
   fw::LookAtIkSolver::BoxLimit::createReflection(reflection, "look_at_dog_00", 2);
-  return reflection;
+  return *reflection;
 }
 
-fw::Reflection *createSpineIKReflection() {
+fw::Reflection &createSpineIKReflection() {
 #line 46
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(3, nullptr);
   fw::SpineIkSolver::Param::createReflection(reflection, "spine_human_00", 0);
   fw::SpineIkSolver::Param::createReflection(reflection, "spine_nopon_00", 1);
   fw::SpineIkSolver::Param::createReflection(reflection, "spine_dog_00", 2);
-  return reflection;
+  return *reflection;
 }
 
-fw::Reflection *createSPCIKReflection() {
+fw::Reflection &createSPCIKReflection() {
 #line 63
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(1, nullptr);
   fw::SphericalCoordinatesIkSolver::AngleLimit::createReflection(reflection, "limit_00", 0);
-  return reflection;
+  return *reflection;
 }
 
-fw::Reflection *createSpineRotateIKReflection() {
+fw::Reflection &createSpineRotateIKReflection() {
 #line 79
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(1, nullptr);
   fw::SpineRotateIKSolver::Param::createReflection(reflection, "spine_human_00", 0);
-  return reflection;
+  return *reflection;
 }
 
-fw::Reflection *createFootIKReflection() {
+fw::Reflection &createFootIKReflection() {
 #line 95
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(2, nullptr);
   fw::FootPlacementIKSolver::Param::createReflection(reflection, "foot_default", 0);
   fw::FootPlacementIKSolver::Param::createReflection(reflection, "foot_big_enemy", 1);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

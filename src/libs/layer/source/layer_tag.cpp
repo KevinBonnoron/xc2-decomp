@@ -87,6 +87,147 @@ u32 LayerTag::calcStringLength(const wchar_t *string) {
   return length;
 }
 
+// 0x71008fabc8. The tag text is split into the name (state 0), then pairs of key and value (states 1 and 2) at every '=' or ' ' of the string;
+// `]` ends the tag. Measured shape: a `while (true)` with the end test inside gives the game's three loop latches (`for` and `while (string[i] != 0)`:
+// 105 instructions, one shared latch); `start = bufferIndex` after the `if` (inside it: 11 differing lines); `]` is tested before its tag store
+// (the store is hoisted after the compare, which gives the game's and/cmp/strb order); `index` is stored before the terminator `tag[tagIndex]`;
+// the declaration order gives the game's prologue moves (all 720 orders compiled, the matching one is this).
+bool LayerTag::calcTagString(const u8 *string, u32 &index, u8 *buffer, u8 *tag, char *&name, LayerTagTbl *table, u32 &count, bool &isEnd) {
+  count = 0;
+  isEnd = false;
+  bool result = false;
+  u32 start = 0;
+  u32 i = 0;
+  u32 bufferIndex = 0;
+  u32 state = 0;
+  u32 tagIndex = 0;
+  while (true) {
+    u8 code = string[i];
+    if (code == 0) {
+      break;
+    }
+    if (i == 0 && code == '/') {
+      tag[tagIndex++] = code;
+      isEnd = true;
+      i++;
+      continue;
+    }
+    if (code == '=' || code == ' ') {
+      tag[tagIndex++] = code;
+      if (start != bufferIndex) {
+        buffer[bufferIndex++] = 0;
+        if (state == 0) {
+          name = reinterpret_cast<char *>(buffer + start);
+          state = 1;
+          result = true;
+        } else if (state == 1) {
+          table[count].name = reinterpret_cast<char *>(buffer + start);
+          state = 2;
+        } else if (state == 2) {
+          table[count].value = reinterpret_cast<char *>(buffer + start);
+          count++;
+          state = 1;
+        }
+      }
+      start = bufferIndex;
+      i++;
+      continue;
+    }
+    if (code == ']') {
+      tag[tagIndex++] = code;
+      i++;
+      break;
+    }
+    tag[tagIndex++] = code;
+    buffer[bufferIndex++] = string[i];
+    i++;
+  }
+  if (start != bufferIndex) {
+    buffer[bufferIndex] = 0;
+    if (state == 0) {
+      name = reinterpret_cast<char *>(buffer + start);
+      result = true;
+    } else if (state == 2) {
+      table[count].value = reinterpret_cast<char *>(buffer + start);
+      count++;
+    }
+  }
+  index = i + 1;
+  tag[tagIndex] = 0;
+  return result;
+}
+
+// 0x71008fada0, same tag parser over UTF-16: a character that is not special is converted to UTF-8 in place at buffer + bufferIndex
+// (changeUtf16ToUtf8, 0x71008fafe0, inlined) and the encoded bytes are copied to the tag text.
+bool LayerTag::calcTagString(const wchar_t *string, u32 &index, u8 *buffer, u8 *tag, char *&name, LayerTagTbl *table, u32 &count, bool &isEnd) {
+  count = 0;
+  isEnd = false;
+  bool result = false;
+  u32 start = 0;
+  u32 i = 0;
+  u32 bufferIndex = 0;
+  u32 state = 0;
+  u32 tagIndex = 0;
+  while (true) {
+    wchar_t code = string[i];
+    if (code == 0) {
+      break;
+    }
+    if (i == 0 && code == '/') {
+      tag[tagIndex++] = code;
+      isEnd = true;
+      i++;
+      continue;
+    }
+    if (code == '=' || code == ' ') {
+      tag[tagIndex++] = code;
+      if (start != bufferIndex) {
+        buffer[bufferIndex++] = 0;
+        if (state == 0) {
+          name = reinterpret_cast<char *>(buffer + start);
+          state = 1;
+          result = true;
+        } else if (state == 1) {
+          table[count].name = reinterpret_cast<char *>(buffer + start);
+          state = 2;
+        } else if (state == 2) {
+          table[count].value = reinterpret_cast<char *>(buffer + start);
+          count++;
+          state = 1;
+        }
+      }
+      start = bufferIndex;
+      i++;
+      continue;
+    }
+    if (code == ']') {
+      tag[tagIndex++] = code;
+      i++;
+      break;
+    }
+    u32 length;
+    changeUtf16ToUtf8(buffer + bufferIndex, length, code);
+    for (u32 k = 0; k < length; k++) {
+      tag[tagIndex++] = buffer[bufferIndex + k];
+    }
+    bufferIndex += length;
+    i++;
+  }
+  if (start != bufferIndex) {
+    buffer[bufferIndex] = 0;
+    if (state == 0) {
+      name = reinterpret_cast<char *>(buffer + start);
+      result = true;
+    } else if (state == 2) {
+      table[count].value = reinterpret_cast<char *>(buffer + start);
+      count++;
+    }
+  }
+  index = i + 1;
+  tag[tagIndex] = 0;
+  return result;
+}
+
 void LayerTag::changeUtf16ToUtf8(u8 *result, u32 &length, u16 code) {
   if (code < 0x80) {
     result[0] = code;
