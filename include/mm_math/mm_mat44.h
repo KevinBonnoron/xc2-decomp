@@ -416,6 +416,18 @@ struct alignas(16) Mat44 {
   // Inferred in-place adjugate/determinant inverse; original helper name unknown. See unknown014.
   __attribute__((always_inline)) void unknown012() { unknown014(*this); }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: the inverse as a new matrix. Its user is mm::Cylinder::isCollideSphere (1.0.0: 0x71009b4aec, 824 instructions). The inverse is optimised with all sixteen cofactors alive (they
+  // are stored to the returned matrix) before it is inlined, which fixes the operand order of the products of the third column of the cofactors; the four cofactor columns that the caller
+  // does not use die only after Reassociate has run in the caller. Written as `Mat44 inverse; inverse.unknown014(matrix);` (the other inverses of the tree) the product of row 0 column 1
+  // with the minor of (m10, m12, m30, m32) is a tie of Reassociate ranks in the caller and is left with the matrix element on the left (0x71009b4fc8: the game has `fmul s17, s12, s17`,
+  // that form `fmul s17, s17, s12`; 824 instructions, one operand swap). `Mat44 inverse = matrix; inverse.unknown012();` is 819 instructions with 274 differing lines.
+  __attribute__((always_inline)) Mat44 getInverse() const {
+    Mat44 result;
+    result.unknown014(*this);
+    return result;
+  }
+
   // Inferred translation extraction in AttachActorBase::render (1.0.0:
   // 0x710009e4bc, 179 matching instructions); original helper name unknown.
   // Copy only the three components, then use Vec3's component-wise copy.

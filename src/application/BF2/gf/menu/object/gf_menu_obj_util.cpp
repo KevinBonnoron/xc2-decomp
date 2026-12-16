@@ -56,6 +56,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_array.h"
@@ -64,6 +65,7 @@
 #include "mm_mtl/intrusive_ptr.h"
 #include "mtl/mem_manager.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_layer.h"
@@ -79,8 +81,10 @@
 #include "ui/plugin/ui_object_scroll_bar_plugin.h"
 #include "ui/plugin/ui_object_sync_plugin.h"
 #include "ui/ui_color_library.h"
+#include "ui/ui_displayinfo.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
+#include "ui/ui_transform.h"
 #include "ui/ui_util.h"
 
 namespace fw {
@@ -727,6 +731,70 @@ void GfMenuObjUtil::getIdeagramDriverFromHandle(GF_OBJ_HANDLE *handle, SDataIdea
   }
 }
 
+// Inferred role: face icon of the common blades by default icon (table at rodata 0x7100f66ed0); original name unknown.
+struct unknown060 {
+  u32 unknown00; // Inferred role: default icon; original member name unknown.
+  u32 unknown04; // Inferred role: face icon; original member name unknown.
+};
+
+static const unknown060 unknown061[4] = {{248, 266}, {250, 270}, {252, 274}, {253, 278}};
+
+int GfMenuObjUtil::getFaceIconID(const DataParamAcc &acc) {
+  int icon = acc.getIconData();
+  if (acc.getObjType() == OBJECT_TYPE_PC) {
+    if (acc.isValid() && acc.getObjType() == OBJECT_TYPE_PC && acc.getBdatId() == 1) {
+      if (GfDataUtil::getScenarioFlag() >> 2 > 1764) {
+        icon = 264;
+      } else if (GfDataUtil::getScenarioFlag() > 1029) {
+        icon = 262;
+      }
+    }
+    return icon;
+  }
+  if (acc.getObjType() == OBJECT_TYPE_BLADE) {
+    if (!GfDataBlade::isCommonBlade(acc.isValid() ? acc.getBdatId() : 0)) {
+      if (acc.isValid() && acc.getBdatId() == 1010 && GfDataUtil::getScenarioFlag() > 7024) {
+        icon = 261;
+      }
+      return icon;
+    }
+    u32 index = 0;
+    while (index < 4 && unknown061[index].unknown00 != icon) {
+      index++;
+    }
+    if (index != 4) {
+      icon = unknown061[index].unknown04;
+    }
+    u32 extra = 0;
+    while (extra < 4 && !acc.isDispInitExtraParts(extra)) {
+      extra++;
+    }
+    if (extra != 4) {
+      u32 offset = extra;
+      if (icon == 270) {
+        offset = extra + 1 > 3 ? 0 : extra + 1;
+      }
+      icon += offset;
+    }
+  }
+  return icon;
+}
+
+// Returns u16 like getBladeFaceIconID: the zeroext return of the caller keeps the call of getTopDriverIconID (u32) from being a tail call
+// (0x71004e1a6c `bl; mov w19, w0` then the shared `mov w0, w19`). The handle overload inlines the u32 one (0x71004e1990).
+u16 GfMenuObjUtil::getDriverFaceIconID(GF_OBJ_HANDLE *handle) {
+  u32 driver = GfObjAcc(handle).getBdatId();
+  return getDriverFaceIconID(driver);
+}
+
+u16 GfMenuObjUtil::getDriverFaceIconID(u32 driver) {
+  if (GfMenuBdat::isValidBdatID(GfDataBdat::getFP(BDAT_CHR_DR), driver)) {
+    DataParamAcc acc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    return acc.getIconData();
+  }
+  return GfMenuBdat::getTopDriverIconID();
+}
+
 int GfMenuObjUtil::getDriverPartyID(u32 driver) {
   for (u32 member = 0; member < 10; member++) {
     if (GfDataParty::getDriver(member) == driver) {
@@ -907,6 +975,15 @@ bool GfMenuObjUtil::isBladeLastOne(u32 blade, const GfMenuBladeList *list) {
     }
   }
   return count < 2;
+}
+
+bool GfMenuObjUtil::isBladeReleasable(u32 blade, const GfMenuBladeList *list) {
+  if (isBladeSelectable(blade, list) && !GfDataBlade::isReleaseLock(blade) && blade != GfDataBlade::getStartCommonBlade()) {
+    if (GfDataBlade::getCreator(blade) != 1 || !isBladeLastOne(blade, nullptr)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool GfMenuObjUtil::hasHomura(u32 driver) {
@@ -1388,8 +1465,6 @@ bool GfMenuObjUtil::getMenuCondition(u32 id) {
 
 bool GfMenuObjUtil::getMenuFullOpenFlag() { return false; }
 
-bool GfMenuObjUtil::isCustomEnableBlade(u32 blade) { return GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_2000; }
-
 u32 GfMenuObjUtil::getFavoriteStat(u32 objType, u32 id, FAVORITE favorite) {
   if (objType != OBJECT_TYPE_BLADE) {
     if (objType != OBJECT_TYPE_PC || GfDataDriver::getFavorite(id, favorite) == 0) {
@@ -1402,6 +1477,23 @@ u32 GfMenuObjUtil::getFavoriteStat(u32 objType, u32 id, FAVORITE favorite) {
   }
   return !GfDataBlade::isUsedFavorite(id, favorite);
 }
+
+// isCustomEnableBlade is inlined here (0x71004e58dc calls GfDataUtil::getScenarioFlag directly). The first return true is a separate
+// statement: `return isCustomEnableBlade(driver) || driver == 1;` and `return driver == 1;` after the if give the orr operands swapped.
+bool GfMenuObjUtil::isCustomEnableDriver(u32 driver) {
+  if (GfDataDriver::isDriver(driver) && driver >= 7 && driver <= 9) {
+    return false;
+  }
+  if (isCustomEnableBlade(driver)) {
+    return true;
+  }
+  if (driver == 1) {
+    return true;
+  }
+  return false;
+}
+
+bool GfMenuObjUtil::isCustomEnableBlade(u32 blade) { return GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_2000; }
 
 u16 GfMenuObjUtil::getBladeRareIconID(u32 blade) {
   u32 icon = ICON_WEAPON_TYPE_UNKNOWN_138 - 1;
@@ -1703,6 +1795,213 @@ int GfMenuObjUtil::startPresetCtrl(u32 handle, const PresetCtrlParam &param) {
   return startCtrl(handle, ctrl, param.unknown18);
 }
 
+// Inferred helper: places the object at a start position and moves it to its own position; original name unknown. Four users in startCtrl (the repeated tails of its edge moves).
+inline void unknown050(ui::UIObjectAcc &acc, int slot, const mm::Pnt<s16> &pos, const mm::Pnt<s16> &start, ui::CURVE_TYPE curve) {
+  acc.setPos(start);
+  ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, pos.y, curve);
+}
+
+// Inferred helper: rotates to the default rotation plus the offset of the parameter; original name unknown.
+inline void unknown052(int slot, const GfMenuObjUtil::CtrlParam &param, ui::CURVE_TYPE curve) {
+  ui::UITransform transform;
+  ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+  ui::UICtrlManager::get()->addRotMethod(slot, transform.unknown20 + param.unknown34, curve);
+}
+
+int GfMenuObjUtil::startCtrl(u32 handle, const CtrlParam &param, const char *child) {
+  f32 time = param.unknown00;
+  if (time < 0.0f) {
+    return -1;
+  }
+  if (child != nullptr) {
+    // A temporary: a named accessor in a block gets its stack slot shared (frame 192 against the game's 224, parent accessor at x29-0x48).
+    handle = ui::UIObjectAcc(handle).searchChild(child);
+  }
+  int slot = param.unknown18;
+  if (slot == -1) {
+    slot = ui::UICtrlManager::get()->reserveCtrlSlot(handle, param.unknown10);
+    if (slot == -1) {
+      return -1;
+    }
+  }
+  ui::UIObjectAcc acc(handle);
+  ui::CURVE_TYPE curve = static_cast<ui::CURVE_TYPE>(param.unknown0c);
+  if (param.unknown11) {
+    ui::UICtrlManager::get()->setDefault(slot);
+  }
+  if (static_cast<s32>(param.unknown08) < 0) {
+    ui::UICtrlManager::get()->addUndoMethod(slot, curve);
+  } else {
+    if (!acc.isValid()) {
+      return -1;
+    }
+    mm::Pnt<s16> pos;
+    acc.getPos(pos);
+    s16 width;
+    s16 height;
+    acc.getSize(true, width, height);
+    acc.setDisp(true);
+    if (param.unknown08 & 0x1) {
+      acc.setAlpha(0.0f);
+      ui::UICtrlManager::get()->addAlphaMethod(slot, 1.0f, curve);
+    } else if (param.unknown08 & 0x2) {
+      ui::UICtrlManager::get()->addAlphaMethod(slot, 0.0f, curve);
+    } else if (param.unknown08 & 0x4) {
+      if (param.unknown12) {
+        ui::UIDisplayInfo info;
+        ui::UICtrlManager::get()->getDefaultDisplayInfo(slot, info);
+        // The game walks the color link chain here and drops the result (0x71004dfe70); the loop stays because it may not terminate.
+        info.getColorSource();
+      }
+      ui::UICtrlManager::get()->addAlphaMethod(slot, param.unknown3c, curve);
+    }
+    if (param.unknown12) {
+      ui::UITransform transform;
+      ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+      mm::Pnt<s16> transformPos = transform.getPos();
+      mm::Pnt<s16> offset;
+      acc.getDisplayOffs(offset);
+      s16 baseX = offset.x + transformPos.x;
+      s16 baseY = offset.y + transformPos.y;
+      if (param.unknown08 & 0x8) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, param.unknown20 + baseX, pos.y, curve);
+      } else if (param.unknown08 & 0x10) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, baseX - param.unknown20, pos.y, curve);
+      } else if (param.unknown08 & 0x20) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, baseY - param.unknown20, curve);
+      } else if (param.unknown08 & 0x40) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, param.unknown20 + baseY, curve);
+      } else if (param.unknown08 & 0x80) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, param.unknown26.x + baseX, param.unknown26.y + baseY, curve);
+      }
+    } else if (param.unknown20 != 0) {
+      if (param.unknown08 & 0x8) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x + param.unknown20, pos.y, curve);
+      } else if (param.unknown08 & 0x10) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x - param.unknown20, pos.y, curve);
+      } else if (param.unknown08 & 0x20) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, pos.y - param.unknown20, curve);
+      } else if (param.unknown08 & 0x40) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, pos.y + param.unknown20, curve);
+      } else if (param.unknown08 & 0x80) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, param.unknown26.x, param.unknown26.y, curve);
+      }
+    }
+    if (param.unknown08 & 0x100) {
+      mm::Pnt<s16> start;
+      start.x = ui::UIUtil::getScreenWidth();
+      start.y = pos.y;
+      unknown050(acc, slot, pos, start, curve);
+    } else if ((param.unknown08 & 0x200) != 0) {
+      mm::Pnt<s16> start;
+      start.x = -width;
+      start.y = pos.y;
+      unknown050(acc, slot, pos, start, curve);
+    } else if ((param.unknown08 & 0x400) != 0) {
+      mm::Pnt<s16> start;
+      start.x = pos.x;
+      start.y = -height;
+      unknown050(acc, slot, pos, start, curve);
+    } else if (param.unknown08 & 0x800) {
+      mm::Pnt<s16> start;
+      start.x = pos.x;
+      start.y = ui::UIUtil::getScreenHeight();
+      unknown050(acc, slot, pos, start, curve);
+    }
+    if (param.unknown08 & 0x1000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, ui::UIUtil::getScreenWidth(), pos.y, curve);
+    } else if (param.unknown08 & 0x2000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, -width, pos.y, curve);
+    } else if (param.unknown08 & 0x4000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, -height, curve);
+    } else if (param.unknown08 & 0x8000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, ui::UIUtil::getScreenHeight(), curve);
+    }
+    if (param.unknown08 & 0x40000) {
+      mm::Vec2 scale;
+      acc.getScale(scale);
+      ui::UICtrlManager::get()->addScaleMethod(slot, scale.x + param.unknown2c, param.unknown2c + scale.y, curve);
+    } else if (param.unknown08 & 0x80000) {
+      if (param.unknown12 != false) {
+        ui::UITransform transform;
+        ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+        ui::UICtrlManager::get()->addScaleMethod(slot, transform.unknown10.x + param.unknown2c, param.unknown2c + transform.unknown10.y, curve);
+      } else {
+        ui::UICtrlManager::get()->addScaleMethod(slot, param.unknown2c, param.unknown2c, curve);
+      }
+    } else if (param.unknown08 & 0x100000) {
+      if (param.unknown12) {
+        ui::UITransform transform;
+        ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+        ui::UICtrlManager::get()->addScaleMethod(slot, transform.unknown10.x + param.unknown2c, transform.unknown10.y + param.unknown30, curve);
+      } else {
+        ui::UICtrlManager::get()->addScaleMethod(slot, param.unknown2c, param.unknown30, curve);
+      }
+    } else if (param.unknown08 & 0x200000) {
+      mm::Vec2 scale;
+      scale.x = 0.0f;
+      scale.y = 0.0f;
+      acc.setScale(scale);
+      ui::UICtrlManager::get()->addScaleMethod(slot, 1.0f, 1.0f, curve);
+    } else if (param.unknown08 & 0x400000) {
+      ui::UICtrlManager::get()->addScaleMethod(slot, 0.0f, 0.0f, curve);
+    }
+    if (param.unknown08 & 0x2000000) {
+      mm::Col3 color = param.unknown40_col3;
+      if (param.unknown12 != false) {
+        ui::UIDisplayInfo info;
+        ui::UICtrlManager::get()->getDefaultDisplayInfo(slot, info);
+        // The game reads the first component of the multiply color three times (0x71004e0300, 0x71004e03e4, 0x71004e0404: all `ldr s0, [x, #0x10]`).
+        color.r = info.getMulColor().r + param.unknown40;
+        color.g = info.getMulColor().r + param.unknown44;
+        color.b = info.getMulColor().r + param.unknown48;
+      }
+      ui::UICtrlManager::get()->addMulColorMethod(slot, color, curve);
+    } else if (param.unknown08 & 0x4000000) {
+      mm::Col3 color = param.unknown40_col3;
+      if (param.unknown12) {
+        ui::UIDisplayInfo info;
+        ui::UICtrlManager::get()->getDefaultDisplayInfo(slot, info);
+        // The game reads the first component of the multiply color three times (0x71004e0300, 0x71004e03e4, 0x71004e0404: all `ldr s0, [x, #0x10]`).
+        color.r = info.getMulColor().r + param.unknown40;
+        color.g = info.getMulColor().r + param.unknown44;
+        color.b = info.getMulColor().r + param.unknown48;
+      }
+      ui::UICtrlManager::get()->addAddColorMethod(slot, color, curve);
+    }
+    if (param.unknown08 & 0x800000) {
+      f32 rot;
+      acc.getRot(rot);
+      ui::UICtrlManager::get()->addRotMethod(slot, rot + param.unknown34, curve);
+    } else if (param.unknown08 & 0x1000000) {
+      if (param.unknown12) {
+        unknown052(slot, param, curve);
+      } else {
+        ui::UICtrlManager::get()->addRotMethod(slot, param.unknown34, curve);
+      }
+    }
+    if (param.unknown08 & 0x40000000) {
+      ui::UICtrlManager::get()->addBrightMethod(slot, param.unknown38, curve);
+    }
+    if (param.unknown08 & 0x10000000) {
+      ui::UICtrlManager::get()->addMotionMethod(slot, param.unknown50, param.unknown58);
+      if (time == 0.0f) {
+        ui::UIMotionData *data = ui::UIMotionLibrary::get()->find(param.unknown50);
+        if (data == nullptr) {
+          return -1;
+        }
+        time = data->getMotionLength(data->searchMotion(param.unknown58));
+      }
+    }
+  }
+  u32 loop = param.unknown14;
+  // Game 0x71004e0548: the loop flags are re-packed (bit 3 kept, bit 2 to bit 0, bit 1 to bit 2, bit 0 inverted) unless bit 0 selects the looping mode 3; original flag names unknown.
+  u32 mode = (loop & 0x1) ? 3 : ((loop & 0x8) | ((loop >> 2) & 1) | (((loop >> 1) & 1) << 2)) ^ 1;
+  ui::UICtrlManager::get()->setDelayTime(slot, param.unknown1c);
+  ui::UICtrlManager::get()->startCtrl(slot, time, mode, param.unknown04);
+  return slot;
+}
+
 f32 GfMenuObjUtil::getCtrlMotionTime(const char *name, const char *motion) {
   if (name != nullptr && motion != nullptr) {
     ui::UIMotionData *data = ui::UIMotionLibrary::get()->find(name);
@@ -1776,6 +2075,31 @@ void GfMenuObjUtil::convViewSpace(mm::Vec3 &viewPos, const mm::Vec3 &position) {
   viewPos = result;
 }
 
+void GfMenuObjUtil::placeObjectH(ui::UISelectObjList *list, const mm::Pnt<s16> &pos, u32 interval) {
+  int count = list->getSize();
+  int first = -(count / 2);
+  u32 x = static_cast<u16>(pos.x);
+  s16 y = pos.y;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < count; i++) {
+    ui::UIObjectAcc acc(list->getContents(i));
+    acc.setPosCenter(mm::Pnt<s16>(x + half + (i + first) * interval, y));
+  }
+}
+
+void GfMenuObjUtil::placeObjectH(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
+  mm::mtl::FixStr<32> name;
+  u32 mid = count / 2;
+  u32 x = static_cast<u16>(pos.x);
+  s16 y = pos.y;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < static_cast<int>(count); i++) {
+    name.format(format, i + 1);
+    ui::UIObjectAcc acc(handle, name.c_str());
+    acc.setPosCenter(mm::Pnt<s16>(x + half + (i - mid) * interval, y));
+  }
+}
+
 void GfMenuObjUtil::placeObjectHLeft(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
   mm::mtl::FixStr<32> name;
   u32 x = static_cast<u16>(pos.x);
@@ -1803,6 +2127,31 @@ void GfMenuObjUtil::placeObjectHRatio(u32 handle, u32 target, f32 ratio, s16 mar
     pos.x = rect.x + targetRect.width / 2 + static_cast<int>((rect.width - targetRect.width) * ratio);
   }
   targetAcc.setPosCenter(pos);
+}
+
+void GfMenuObjUtil::placeObjectV(ui::UISelectObjList *list, const mm::Pnt<s16> &pos, u32 interval) {
+  int count = list->getSize();
+  u32 y = static_cast<u16>(pos.y);
+  s16 x = pos.x;
+  int first = -(count / 2);
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < count; i++) {
+    ui::UIObjectAcc acc(list->getContents(i));
+    acc.setPosCenter(mm::Pnt<s16>(x, y + half + (i + first) * interval));
+  }
+}
+
+void GfMenuObjUtil::placeObjectV(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
+  mm::mtl::FixStr<32> name;
+  u32 y = static_cast<u16>(pos.y);
+  s16 x = pos.x;
+  u32 mid = count / 2;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < static_cast<int>(count); i++) {
+    name.format(format, i + 1);
+    ui::UIObjectAcc acc(handle, name.c_str());
+    acc.setPosCenter(mm::Pnt<s16>(x, y + half + (i - mid) * interval));
+  }
 }
 
 QuestID GfMenuObjUtil::getCurrentQuest(u32 type) {

@@ -6,15 +6,6 @@
 #include "mm_mtl/vector.h" // IWYU pragma: keep
 
 namespace gf {
-namespace {
-
-f32 getValF32(u8 *bdat, const char *name, int id) {
-  Bdat::Value value;
-  value.valueU32 = Bdat::getValCheck(bdat, name, id, 8);
-  return value.valueF32;
-}
-
-} // namespace
 
 GfDropitemParam::GfDropitemParam()
     : unknown00(2.0f), unknown04(0.0f), unknown08(1.0f), unknown0c(0.0f), unknown10(0.5f), unknown14(0.5f), unknown18(0.0f), unknown1c(5.0f), unknown20(9.0f), unknown24(0.5f), unknown28(0.5f),
@@ -24,28 +15,28 @@ GfDropitemParam::GfDropitemParam()
 void GfDropitemParam::loadFromBdat(int &id) {
   u8 *bdat = Bdat::getFP("RSC_dropitemParam");
   if (bdat != nullptr) {
-    unknown00 = getValF32(bdat, "height", id);
-    unknown04 = getValF32(bdat, "heightRand", id);
-    unknown08 = getValF32(bdat, "distance", id);
-    unknown0c = getValF32(bdat, "distanceRand", id);
-    unknown10 = getValF32(bdat, "time", id);
-    unknown14 = getValF32(bdat, "speedAtte", id);
-    unknown18 = getValF32(bdat, "rotYRand", id);
-    unknown1c = getValF32(bdat, "lifeTime", id);
-    unknown20 = getValF32(bdat, "flashTime", id);
-    unknown24 = getValF32(bdat, "flashInterval1", id);
-    unknown28 = getValF32(bdat, "flashInterval2", id);
-    unknown2c = getValF32(bdat, "vanishTime1", id);
-    unknown30 = getValF32(bdat, "vanishTime2", id);
-    unknown34 = getValF32(bdat, "radius", id);
-    unknown38 = getValF32(bdat, "initHeight", id);
-    unknown3c = getValF32(bdat, "startScale", id);
-    unknown40 = getValF32(bdat, "endScale", id);
-    unknown44 = getValF32(bdat, "scaleTime", id);
+    unknown00 = Bdat::unknown008(bdat, "height", id);
+    unknown04 = Bdat::unknown008(bdat, "heightRand", id);
+    unknown08 = Bdat::unknown008(bdat, "distance", id);
+    unknown0c = Bdat::unknown008(bdat, "distanceRand", id);
+    unknown10 = Bdat::unknown008(bdat, "time", id);
+    unknown14 = Bdat::unknown008(bdat, "speedAtte", id);
+    unknown18 = Bdat::unknown008(bdat, "rotYRand", id);
+    unknown1c = Bdat::unknown008(bdat, "lifeTime", id);
+    unknown20 = Bdat::unknown008(bdat, "flashTime", id);
+    unknown24 = Bdat::unknown008(bdat, "flashInterval1", id);
+    unknown28 = Bdat::unknown008(bdat, "flashInterval2", id);
+    unknown2c = Bdat::unknown008(bdat, "vanishTime1", id);
+    unknown30 = Bdat::unknown008(bdat, "vanishTime2", id);
+    unknown34 = Bdat::unknown008(bdat, "radius", id);
+    unknown38 = Bdat::unknown008(bdat, "initHeight", id);
+    unknown3c = Bdat::unknown008(bdat, "startScale", id);
+    unknown40 = Bdat::unknown008(bdat, "endScale", id);
+    unknown44 = Bdat::unknown008(bdat, "scaleTime", id);
     unknown48 = static_cast<u8>(Bdat::getValCheck(bdat, "isSpin", id, 1));
-    unknown4c = getValF32(bdat, "spinSpeed", id);
+    unknown4c = Bdat::unknown008(bdat, "spinSpeed", id);
     unknown50 = static_cast<u8>(Bdat::getValCheck(bdat, "startSpinBound", id, 1));
-    unknown54 = getValF32(bdat, "startSpinTime", id);
+    unknown54 = Bdat::unknown008(bdat, "startSpinTime", id);
     unknown58 = static_cast<u8>(Bdat::getValCheck(bdat, "boundNum", id, 1));
   }
 }

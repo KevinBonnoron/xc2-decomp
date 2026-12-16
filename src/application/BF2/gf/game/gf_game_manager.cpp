@@ -1,11 +1,13 @@
 #include "gf/game/gf_game_manager.h"
 
 #include "battle/battle_manager.h"
+#include "battle/utility_battle.h"
 #include "execute/title/title_main.h"
 #include "framework/framework.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/asset/gf_asset_manager.h"
+#include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
@@ -18,6 +20,7 @@
 #include "gf/data/gf_data_util.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/field/gf_field_gimmick.h"
 #include "gf/field/gf_field_sound.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"
@@ -52,6 +55,7 @@
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/game/quest/gf_quest_id.h"
+#include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/salvage/gf_game_salvage.h"
 #include "gf/game/sequential_play/gf_play_command.h"
 #include "gf/game/sequential_play/gf_sequential_play.h"
@@ -705,6 +709,40 @@ void GfGameManager::setValidCollisionVelocity(bool isValid) {
 
 bool GfGameManager::isLeaveGameForDebug() { return get() != nullptr && (get()->unknown19 || GfManager::isDestroyNow()); }
 
+bool GfGameManager::isEnablePlayerDeadSequence() {
+  if (GfManager::isExecModeAdvertize() && GfManager::isExecModeTool()) {
+    return false;
+  }
+  if (get() != nullptr) {
+    if (get()->unknown19) {
+      return false;
+    }
+    if (GfManager::isDestroyNow()) {
+      return false;
+    }
+  }
+  bool isEnable;
+  if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_10)) {
+    isEnable = false;
+  } else if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_9)) {
+    isEnable = false;
+  } else if (get() == nullptr || !GfGameState::test(GF_STATE_FLAG_UNKNOWN_1)) {
+    if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_20)) {
+      isEnable = false;
+    } else {
+      QuestID quest = GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0);
+      if (!quest.empty() && GfQuestTask::isReduceHpObj(quest, getPartyLeaderDriver())) {
+        GfQuestManager::eventCheckTask(quest);
+        return false;
+      }
+      isEnable = true;
+    }
+  } else {
+    isEnable = false;
+  }
+  return isEnable;
+}
+
 bool GfGameManager::isGameOver() { return GfDataUtil::getScenarioFlag() > SCENARIO_FLAG_UNKNOWN_10033; }
 
 bool GfGameManager::isFieldLockMsgOK() { return isEnableFieldAccess() && isControlFree(); }
@@ -1129,6 +1167,20 @@ bool GfGameManager::isClearGame() {
 }
 
 bool GfGameManager::isStartGame() { return GfGameScene::get() == nullptr || GfGameScene::get()->unknown1c9; }
+
+// The two state tests are a bitwise `|` of compares: InstCombine folds it into the game's `(state | 1) == 1` (`orr; cmp #1; b.ne`, 0x710031b024), while
+// `==` joined by `||` becomes the range test `cmp #1; b.hi` (48 instructions measured with both).
+bool GfGameManager::isEnableOpenMainMenu() {
+  if (isEnableOpenMainMenuSequence() && (GfFieldGimmick::get() == nullptr || GfFieldGimmick::get()->unknownfe41) && (GfGameScene::get() == nullptr || !GfGameScene::get()->unknown1d0) &&
+      !GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_24) && (!btl::BattleManager::isInitialized() || btl::Utility::IsEnableEventStart()) && GfGameScene::get() != nullptr) {
+    GfGameScene *scene = GfGameScene::get();
+    if (!scene->isMaskMainMenu() && ((scene->unknown240[0].unknown04 == GfGameScene::MOVER_STATE_UNKNOWN_1) | (scene->unknown240[0].unknown04 == GfGameScene::MOVER_STATE_UNKNOWN_0)) &&
+        !scene->isMoverGetFieldDamage() && !GfGameCond::isGameCond(2592)) {
+      return !scene->unknown240[0].unknown0d;
+    }
+  }
+  return false;
+}
 
 bool GfGameManager::isStopMainMenuOpenForGimmick() { return GfGameScene::get() != nullptr && GfGameScene::get()->unknown1d0; }
 

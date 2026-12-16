@@ -8,6 +8,11 @@
 
 namespace ml {
 
+// 0x710082b03c, 65 instructions: DrMdoMat's constructor inlined and the zero run 0x180..0x18b (one memset of 12 bytes, stored after the vtable). The chain is DrMdoMat, DrMdoNode,
+// DrMdoAnim, DrMdoSetup, DrMdoCtl: this constructor ends with `str x8, [x19]` before the run, while DrMdoAnim and the derived constructors inline it before their own vtable store.
+// With DrMdoAnim as the base of DrMdoNode the run sits in the wrong constructor (the pattern of DrMdoNode and DrMdoAnim swaps).
+DrMdoNode::DrMdoNode(int viewNum) : DrMdoMat(viewNum), m_nodeMax(0), unknown182(0), unknown184(0), unknown186(0), unknown188(0) {}
+
 // Inferred role: node table of the model data; original name unknown.
 static const unknown740 *unknown067(const MdoWrkMatRes *matRes) { return reinterpret_cast<const unknown740 *>(reinterpret_cast<const u8 *>(matRes->unknown20) + matRes->unknown20->unknown28); }
 

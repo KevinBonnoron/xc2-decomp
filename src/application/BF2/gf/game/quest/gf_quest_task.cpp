@@ -514,6 +514,86 @@ void GfQuestTask::completeItemUseTask(u32 item, u32 driver) {
   }
 }
 
+// Inferred role: counts an obtained or lost item for the collect tasks of an order quest; original name unknown.
+static bool unknown003(u32 index, u32 item, bool isAdd) {
+  if (item == 0) {
+    return false;
+  }
+
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  QuestID quest = GfQuestManager::getOrderQuestWithAchievement(index);
+  u32 purpose = GfDataQuest::getListPurposeID(quest);
+  if (purpose == 0) {
+    return false;
+  }
+
+  u32 category = GfDataItem::getCategory(item);
+  for (u32 taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+    QuestTaskParam param(quest, taskIndex, purpose, TASK_STATE_UNKNOWN_2);
+    if (param.unknown10 != TASK_TYPE_UNKNOWN_3) {
+      continue;
+    }
+
+    u32 collectItem = questListAcc->getCollectItemID(param.unknown14);
+    u32 collectCategory = questListAcc->getCollectCategory(param.unknown14);
+    if (!(collectItem == item || (category != 0 && collectCategory == category)) || !GfQuestTask::isEnableTaskCondition(param)) {
+      continue;
+    }
+
+    if (isAdd ? GfQuestInfo::incCollectUseCount(param) : GfQuestInfo::decCollectUseCount(param)) {
+      QuestID parent = GfDataQuest::getListPRTQuestID(quest);
+      bool isVisible = GfDataQuest::getListVisible(parent);
+      u32 taskUi = questListAcc->getTaskTaskUI(purpose, taskIndex);
+      if (isVisible && taskUi != 1 && taskUi != 3) {
+        GfQuestUtil::sendItemLog(param);
+      }
+
+      GfQuestManager::eventChangeTaskState(param);
+      return true;
+    }
+  }
+
+  return false;
+}
+
+void GfQuestTask::applyGetItem(u32 item, bool isAdd) {
+  QuestListAcc::get();
+  bool isApplied = false;
+  u32 orderMax = GfQuestManager::getOrderQuestMax();
+  if (orderMax == 0) {
+    return;
+  }
+
+  for (u32 i = 0; i < orderMax; i++) {
+    QuestID quest = GfQuestManager::getOrderQuest(i);
+    if (GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0) == quest) {
+      bool isDone = unknown003(i, item, isAdd);
+      isApplied |= isDone;
+      if (isDone) {
+        break;
+      }
+    }
+  }
+
+  if (!isApplied) {
+    for (u32 i = 0; i < orderMax; i++) {
+      QuestID quest = GfQuestManager::getOrderQuest(i);
+      if (!(GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0) == quest)) {
+        if (unknown003(i, item, isAdd)) {
+          break;
+        }
+      }
+    }
+  }
+
+  u32 achievementMax = GfQuestManager::getOrderQuestMaxWithAchievement();
+  for (u32 i = 0; i < achievementMax; i++) {
+    if (GfQuestManager::getOrderQuestWithAchievement(i).unknown02 != 0) {
+      unknown003(i, item, isAdd);
+    }
+  }
+}
+
 u32 GfQuestTask::getReduceHpObj(QuestID quest, GF_OBJ_HANDLE *handle) {
   u32 purpose = GfDataQuest::getListPurposeID(quest);
   if (purpose == 0) {

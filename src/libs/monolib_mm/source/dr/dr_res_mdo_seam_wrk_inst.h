@@ -45,7 +45,7 @@ struct MdsSeamInstMapHead {
   u32 unknown1c; // Inferred role: offset of the vertex data; original member name unknown.
   u32 unknown20; // Inferred role: offset of the texture entries; original member name unknown.
   s32 unknown24; // Inferred role: texture entry count; original member name unknown.
-  u8 _28[0x2c - 0x28];
+  u32 unknown28; // Inferred role: offset of the vertex index per mdl entry (0xffff for the vertex of the instance map); original member name unknown.
   s32 unknown2c; // Inferred role: model count; original member name unknown.
   u8 _30[0x38 - 0x30];
   u32 unknown38; // Inferred role: offset of the etc position entries; original member name unknown.
@@ -54,7 +54,8 @@ struct MdsSeamInstMapHead {
   u32 unknown44; // Inferred role: offset of the shader data; original member name unknown.
   u32 unknown48; // Inferred role: offset of the texture list indices (u16); original member name unknown.
   s32 unknown4c; // Inferred role: texture list index count; original member name unknown.
-  u8 _50[0x58 - 0x50];
+  u8 _50[0x54 - 0x50];
+  u32 unknown54; // Inferred role: offset of the read off collision box table (callReadOffColiTest); original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamInstMapHead, unknown18) == 0x18, "");
@@ -115,12 +116,15 @@ public:
     u8 _0a[0x0c - 0x0a];
     u16 unknown0c; // Inferred role: mdl entry index; original member name unknown.
     u16 unknown0e; // Inferred role: vertex index, 0xffff for the vertex of the instance map; original member name unknown.
-    u8 _10[0x14 - 0x10];
+    u8 _10[0x12 - 0x10];
+    u16 unknown12;         // Inferred role: etc uniform index of the instance range; original member name unknown.
     u32 unknown14;         // Inferred role: vertex offset of the instances; original member name unknown.
     unknown002 *unknown18; // Inferred role: next model info of the occlusion list; original member name unknown.
   };
 
   DrResMdoSeamWrkInst();
+  static f32 SEAM_INSTMAP_READ_ADD_CHECK;
+  static f32 SEAM_INSTMAP_READ_IN_CHECK;
   virtual ~DrResMdoSeamWrkInst();
   void release();
   void releaseCache(DrMdoCtlSeamInstMap *ctl);
@@ -161,6 +165,7 @@ public:
   bool seachShadowInstMapRender(DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl);
   void seachDefShadowInstMapRender(DrPixlShadowObj *shadow, DrMdoCtlSeamInstMap *ctl);
   void occRender();
+  void renderShadowPosAnime(DrMdoCtlSeamInstMap *ctl, DrResMdoInstAnmObj *anm, u32 index);
 
   const unknown721 *unknown18;                    // Inferred role: instance map entry; original member name unknown.
   const MdsSeamInstMapHead *m_mdsSeamInstMapHead; // Inferred role: instance map header; original member name unknown.
@@ -223,7 +228,7 @@ public:
   u16 *unknown190;                            // Inferred role: allocated array of 2 bytes per mdl entry; original member name unknown.
   DrResMdoPntAlphaMan *m_drResMdoPntAlphaMan; // Inferred role: point alpha manager; original member name unknown.
   unknown002 *unknown1a0;                     // Inferred role: model infos; original member name unknown.
-  void *unknown1a8;                           // Inferred role: allocated array of 8 bytes per mdl entry; original member name unknown.
+  unknown002 **unknown1a8;                    // Inferred role: allocated array of 8 bytes per mdl entry, the model infos of the shadow cache render; original member name unknown.
   unknown002 *unknown1b0;                     // Inferred role: head of the occlusion model info list, cleared by the constructor; original member name unknown.
   unknown002 *unknown1b8;                     // Inferred role: tail of the occlusion model info list, cleared by the constructor; original member name unknown.
   DrCalcViewWork *unknown1c0;                 // Inferred role: view work of the calc man, set by setupWork; original member name unknown.

@@ -445,10 +445,7 @@ void DrPixlPostMan::renderRefractionMap(bool isRefractionMap, bool isHalfMap) {
   // DrPixlPostObjMotionBlur (ofs[8]) of this unit: the game's frame holds 32 bytes for it (the uniform utility sits at sp+0x20,
   // 0x7100842e84, and the four values at sp+0), with `f32 work[4]` the frame is 16 bytes smaller.
   f32 work[8];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(offset, work);
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*m_drPixlMan->unknown7f0->unknown138->unknown70, location);

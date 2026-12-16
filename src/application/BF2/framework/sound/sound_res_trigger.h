@@ -11,6 +11,8 @@ class SoundResTriggerImporter {
 public:
   // Inferred role: sound triggers of one animation set, from the loop of GfExtendPacking::registerSoundTrigger over three arrays; original type name unknown.
   struct unknown001;
+  // Inferred role: header of the sound trigger binary; original type name unknown.
+  struct unknown002;
 
   static unknown001 *importBinary(void *data);
 };

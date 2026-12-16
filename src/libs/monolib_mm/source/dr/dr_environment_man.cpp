@@ -55,8 +55,8 @@ namespace ml {
 void DrEnvironmentObj::release() { unknown8c |= FLAG_UNKNOWN_30 << DrMan::s_nDblStockIdx; }
 
 DrEnvironmentObj::DrEnvironmentObj(DrMan *drMan, DrLightMan *lightMan, DrFogMan *fogMan)
-    : unknown08(nullptr), unknown10(nullptr), m_drMan(drMan), m_drLightMan(lightMan), m_drFogMan(fogMan), m_offsetPos(0.0f, 0.0f, 0.0f), m_frame(0.0f), m_frameSpd(1.0f), m_maxFrame(0.0f),
-      unknown8c(0), m_group(0) {
+    : unknown199<DrEnvironmentObj>(), m_drMan(drMan), m_drLightMan(lightMan), m_drFogMan(fogMan), m_offsetPos(0.0f, 0.0f, 0.0f), m_frame(0.0f), m_frameSpd(1.0f), m_maxFrame(0.0f), unknown8c(0),
+      m_group(0) {
   m_matrix = mm::Mat44::identity;
 }
 

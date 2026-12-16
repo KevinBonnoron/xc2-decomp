@@ -14,7 +14,7 @@ namespace ml {
 // Store order evidence: the game builds the two forms in two different orders, so the original had two constructors.
 // With a variable amplitude GfMenuObjUtil::playVibration (0x71004e45fc) stores 0c, 14, 08, 10 (the id and 3 merge into
 // one stp); with the id alone StateSalvageResult::update (0x710037eea0) stores 04, 08, 10, 0c, 14 and the id last, and
-// StateUtil::playVibration, GfGameSalvage::playDiveVibration and StateSalvageClimbStart::callback match the same body.
+// StateUtil::playVibration, GfGameSalvage::playDiveVibration, StateSalvageClimbStart::callback and both infos of StateSalvageDiveStart::update (0x710037e324) match the same body.
 // No single body gives both (any in-order spelling merges the constant stores into one 64-bit store).
 struct PadVibrationInfo {
   explicit PadVibrationInfo(u32 id) {

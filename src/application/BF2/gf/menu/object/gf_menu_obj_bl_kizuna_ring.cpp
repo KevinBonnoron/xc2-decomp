@@ -15,8 +15,10 @@
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_item_list.h"
+#include "gf/menu/object/gf_menu_obj_char_select.h"
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
+#include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/sound/gf_sound.h"
@@ -32,6 +34,12 @@
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
+
+namespace gmo_bl_kizuna_ring {
+
+f32 rateTbl[2] = {1.0f, 0.5f};
+
+} // namespace gmo_bl_kizuna_ring
 
 namespace gf {
 
@@ -727,6 +735,88 @@ void GfMenuObjBlKizunaRing::SkillDetailListener::reciveEvent(const ui::EventData
       m_menuObjBlKizunaRing->unknown39 = false;
       GfMenuObject::hookCtrlEvent(handle, GfMenuObjUtil::setCommonFadeOut(handle, 2, 0));
     }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build
+// gives a symbol. Inferred role: true for the event 0x41 (`flag` = event.unknown10 cleared, `param` = event.unknown08) that carries the id `call` of the call context.
+// The caller passes the three values as ARGUMENTS (read before the test): SimplifyCFG then folds the two compares into one `and` branch (50% instead of the
+// 37.5% x 50% of two separate branches), which makes the 0x41 push path hot enough that MachineBlockPlacement puts the shared push tail after it and the 0x22
+// block before case 3, as the game does (GfMenuObjBlKizunaRing::MainListener::reciveEvent 0x7100416078: tail 0x33c after the 0x41 body, 0x208 before 0x228).
+// Measured (317 instructions each): written inline as `event.unknown10 == 0 && unknown48->unknown0c == event.unknown08` (also with a local, a context local, a bool
+// helper taking the context, either operand order, nested ifs) the layout differs (84 fingerprint entries off); `(event, call)` with the id read at the call gives
+// the layout but loads the id before event.unknown08 (3 differing lines at 0x7100416324); `(param, call, event)` has the game's load order but the first compare
+// then tests the id and a `ccmp` is formed. The event words first, in the order they are tested, give the game's two branches and loads.
+static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
+
+void GfMenuObjBlKizunaRing::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    m_menuObjBlKizunaRing->setupMain(acc);
+    GfMenuReference::setReferenceNumber(0, 9);
+    GfMenuReference::setReferenceNumber(1, 1);
+    GfMenuObjOperationInfo::setGuideText(0x14, 0);
+    if (m_menuObjBlKizunaRing->unknown438 == 1) {
+      GfMenuReference::setReferenceBladeID(0, m_menuObjBlKizunaRing->unknown43c);
+    } else {
+      GfMenuObjMainMenu2::setSubIndexText(7);
+    }
+    GfMenuObject::hookCtrlEvent(handle, GfMenuObjUtil::setCommonFadeIn(handle, 1, 0));
+    GfMenuObjUtil::setPointSpeedRate(ui::UIObjectAcc(acc.searchChild("LAY_kizunaring")), gmo_bl_kizuna_ring::rateTbl[0]);
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      if (!procAchieve(handle, m_menuObjBlKizunaRing)) {
+        unknown163(handle, 0x21, 0);
+      }
+    } else if (event.unknown08 == 2) {
+      acc.setDisp(false);
+      acc.setTerm();
+      GfMenuObjUtil::setPointSpeedRate(ui::UIObjectAcc(acc.searchChild("LAY_kizunaring")), 1.0f);
+      GfMenuObjOperationInfo::remove(acc.searchChild("LAY_kizunaring_base"), acc.searchChild("LAY_kizunaring"), 0, 0);
+      if (m_menuObjBlKizunaRing->unknown438 != 0) {
+        GfMenuObject::termCallContext(acc.unknown10);
+      } else {
+        GfMenuObjCharSelect::returnSubMenu();
+      }
+      GfMenuObject::returnFSSubLayer(m_menuObjBlKizunaRing);
+    }
+    break;
+  case 0x21: {
+    u32 flags = m_menuObjBlKizunaRing->unknown454;
+    if (flags & 1) {
+      m_menuObjBlKizunaRing->unknown454 = flags & ~1u;
+      GfMenuObjCommonText::open(m_menuObjBlKizunaRing->unknown48, 0x3a, 0);
+      GfMenuObject::setCallContextEventHandler(m_menuObjBlKizunaRing->unknown48, handle);
+      m_menuObjBlKizunaRing->m_GAME_VOICE_HANDLE = SCOM_FIELD_VOICE::createAchievement(GfMenuReference::getReferenceBladeID(0), 9);
+    } else if (flags & 2) {
+      m_menuObjBlKizunaRing->unknown454 = flags & ~2u;
+      GfMenuObjCommonText::open(m_menuObjBlKizunaRing->unknown48, 0x3b, 0);
+      GfMenuObject::setCallContextEventHandler(m_menuObjBlKizunaRing->unknown48, handle);
+      m_menuObjBlKizunaRing->m_GAME_VOICE_HANDLE = SCOM_FIELD_VOICE::createAchievement(GfMenuReference::getReferenceBladeID(0), m_menuObjBlKizunaRing->unknown460);
+    } else {
+      unknown163(handle, 0x102, 0);
+    }
+    break;
+  }
+  case 0x22:
+    GfMenuObject::hookCtrlEvent(handle, GfMenuObjUtil::setCommonFadeOut(handle, 2, 0));
+    break;
+  case 0x41:
+    if (isDecideEventOfCall(event.unknown10, event.unknown08, m_menuObjBlKizunaRing->unknown48->unknown0c)) {
+      m_menuObjBlKizunaRing->unknown1a0.unknown005();
+      m_menuObjBlKizunaRing->unknown1a0.unknown002(&GfMenuObjBlKizunaRing::seqWaitVoice);
+    }
+    break;
+  case 0x102:
+    m_menuObjBlKizunaRing->unknown1a0.unknown005();
+    m_menuObjBlKizunaRing->unknown1a0.unknown002(&GfMenuObjBlKizunaRing::seqComplete);
+    m_menuObjBlKizunaRing->unknown1a0.unknown002(&GfMenuObjBlKizunaRing::seqEnd);
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);

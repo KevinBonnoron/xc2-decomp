@@ -615,6 +615,20 @@ void DevFileTh::removeArchiveAccessor(MEDIA media) {
   }
 }
 
+u32 DevFileTh::addressAlignment(MEDIA media) {
+  DevFileTh *file = get();
+  if (file != nullptr) {
+    // The reference places the index extension of `media` after the assert of `operator->` (0x7100736d48: `add x8, x8, w19, uxtw #3`);
+    // `file->unknown1c0->unknown588b0[media]` evaluates the index first and keeps it extended in x20 across the assert (6 rows).
+    DevFileTh::Impl &impl = *file->unknown1c0;
+    DevFileAccessor *accessor = impl.unknown588b0[media];
+    if (accessor != nullptr) {
+      return accessor->addressAlignment();
+    }
+  }
+  return 16;
+}
+
 bool DevFileTh::initialize() {
   DevFileTh *file = get();
   if (file == nullptr) {

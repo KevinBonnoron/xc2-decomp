@@ -235,6 +235,17 @@ public:
   virtual void OnEventProc(MSG_TYPE type);
 
 private:
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md, decision 2026-11-14 #26): inline flag helper, no game symbol gives its name; rename if a sibling build gives a symbol.
+  // Its user is play_next::update (1.0.0: 0x71001290f4, 52 instructions); the two arms written out in the function give `csel ne` with the operands swapped (one differing row): the select is made
+  // before the inlining of getBool, while its condition is a call result that InstCombine cannot turn into `eq`.
+  void setFlag(u32 flag, bool isSet) {
+    if (isSet) {
+      unknown170 |= flag;
+    } else {
+      unknown170 &= ~flag;
+    }
+  }
+
   play_start m_play_start;                  // Inferred role: cmd play start; original member name unknown.
   play_next m_play_next;                    // Inferred role: cmd play next; original member name unknown.
   start m_start;                            // Inferred role: cmd start; original member name unknown.

@@ -8,6 +8,7 @@
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_driver_skill.h"
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_item.h"
 #include "gf/data/gf_data_manager.h"
@@ -175,6 +176,12 @@ void GfDataDriver::setExp(u32 driver, u32 exp) { getSDataDriver(driver).m_exp = 
 void GfDataDriver::setBattleExp(u32 driver, u32 battleExp) { getSDataDriver(driver).m_battleExp = battleExp; }
 
 namespace {
+
+// Defined in gf_data_enemy.cpp.
+void unknown041(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
+void unknown042(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
+void unknown043(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
+void unknown045(mm::mtl::FixedVector<u16, 64> &enhances, const mm::mtl::FixedVector<u16, 64> &list);
 
 // Inferred role: adds a blade to the list unless it is already in it; original name unknown.
 void unknown007(mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &blades, u16 blade) {
@@ -358,6 +365,18 @@ u16 GfDataDriver::getDefaultWpnType(const SDataDriver &dataDriver) {
   mm::mtl::FixedVector<u16, 32> weaponTypes;
   bool isFound = getDriverEquipWpnType(weaponTypes, dataDriver.unknown22);
   return isFound ? *weaponTypes.begin() : 0;
+}
+
+// 0x71002a91fc, 103 instructions. The game inlines GfDataBlade::getBladeByWeaponType (the mask test of the weapon types 4, 5, 6, 17 and 18 and the search over getBladeID) and never sets its third
+// argument (erased: the callee does not read it).
+bool GfDataDriver::getDriverEquipWpnType(mm::mtl::FixedVector<u16, 32> &weaponTypes, u32 driver) {
+  GfBdatChrDr *bdatDriver = GfBdatChrDr::get();
+  for (u32 weaponType = 1; weaponType <= WEAPON_TYPE_UNKNOWN_26; weaponType++) {
+    if (bdatDriver->getChrDrWpnType(driver, weaponType - 1) - 1 < 4 && GfDataBlade::getBladeByWeaponType(weaponType, driver, false) != 0) {
+      weaponTypes.push_back(weaponType);
+    }
+  }
+  return !weaponTypes.empty();
 }
 
 u32 GfDataDriver::getDriverArtsID(u32 driver, u32 blade, u32 index) {
@@ -778,6 +797,43 @@ void GfDataDriver::addSkillPoint(SDataDriver &dataDriver, int skillPoint) {
 
 void GfDataDriver::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver) { getValidEnhance(enhances, getSDataDriver(driver)); }
 
+namespace {
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Adds the skill enhances of a driver to a list. User: GfDataDriver::getValidEnhance (0x71002ab124). Forms tried without it, in getValidEnhance: the local list in the function scope, declared
+// first or at its use, gives 166 instructions against the game's 157.
+void appendSkillEnhances(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver) {
+  mm::mtl::FixedVector<u16, 64> list;
+  GfDataDriverSkill::getSkillEnhance(list, driver);
+  unknown045(enhances, list);
+}
+
+// Inferred role: calls a function for each blade of the driver's set with whether its slot is the current one; the count is read once per loop (see getValidEnhance); original name unknown.
+// The three loops of getValidEnhance written out match too (157 instructions, measured); they share this helper because it matches as well (decision 31, P4), not because of the repeated block.
+template <typename Func> void unknown048(const SDataDriver &dataDriver, Func func) {
+  int setBladeNum = GfDataDriver::getMaxSetBladeNum(dataDriver);
+  for (int slot = 0; slot < setBladeNum; slot++) {
+    u32 blade = dataDriver.unknown26[slot];
+    if (blade != 0) {
+      func(blade, slot == dataDriver.m_bladeSet);
+    }
+  }
+}
+
+} // namespace
+
+// 0x71002ab124 (157 instructions). The helpers unknown040 (0x71002a6dbc, out of line), unknown041 (0x710029a61c, out of line), unknown042 (0x710029a730, out of line) and unknown043 (inlined) are
+// defined in gf_data_enemy.cpp, where their other user GfDataEnemy::getValidEnhance is. The game reads the number of set blades once per loop (`unknown048` reads it into a local; a loop
+// with `slot < getMaxSetBladeNum(dataDriver)` in the condition gives 129 instructions, the count being recomputed in each iteration).
+bool GfDataDriver::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, const SDataDriver &dataDriver) {
+  getEquipAcceEnhance(enhances, dataDriver);
+  unknown048(dataDriver, [&enhances](u32 blade, bool isCurrent) { unknown043(enhances, blade, isCurrent); });
+  unknown048(dataDriver, [&enhances](u32 blade, bool isCurrent) { unknown041(enhances, blade, isCurrent); });
+  unknown048(dataDriver, [&enhances](u32 blade, bool isCurrent) { unknown042(enhances, blade, isCurrent); });
+  appendSkillEnhances(enhances, dataDriver.unknown22);
+  return !enhances.empty();
+}
+
 u32 GfDataDriver::getExtraMountNpcRsc(u32 driver) { return GfBdatRsc::get()->getDriverParamExtMountNpc(driver); }
 
 const char *GfDataDriver::getExtraMountBone(u32 driver) { return GfBdatRsc::get()->getDriverParamExtMountBone(driver); }
@@ -797,6 +853,8 @@ int GfDataDriver::getDebugAppendDeathBlowEabFileIdx(u32 index) { return index + 
 int GfDataDriver::getWeaponSwtFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_101; }
 
 int GfDataDriver::getWeaponAnmFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_48; }
+
+bool GfDataDriver::isNeedAttributeResourceDeathBlow(u32 driver, u32 blade) { return GfDataBlade::isNeedAttributeResourceDeathBlow(blade, driver); }
 
 const char *GfDataDriver::getBelongingMountBone() { return "MT_wire"; }
 
@@ -820,6 +878,29 @@ u32 GfDataDriver::getPouchItemNum(u32 driver, u32 item) {
 }
 
 bool GfDataDriver::isUsedFavorite(u32 driver, FAVORITE favorite) { return (GfGameFlag::getLocal(8, FLAG_UNKNOWN_3980 + driver) & 1 << favorite) != 0; }
+
+// 0x71002abe28 (77 instructions). The flag word has one bit per favorite (see isUsedFavorite): items 2 and 3 are the bits 4 and 8, categories 0 and 1 the bits 1 and 2. getFavorite is inlined
+// into the two unrolled loops (a null driver skips the items, the category loop is left for a zero category). Ruling 8 (P4): the item loop repeats the head of the one of isFavoriteItem
+// (line below), whose body returns a bool, while the bit to set here is the index of the matching favorite: there is no call form to measure (isFavoriteItem answers only whether some
+// favorite matches). The `i < 2` spelling of the loop also matches (77 instructions) and was left out because it only changes how the gate sees the loop.
+void GfDataDriver::setUsedFavoriteItemForPouch(u32 driver, u32 item) {
+  if (item == 0) {
+    return;
+  }
+  for (u32 favorite = FAVORITE_UNKNOWN_2; favorite <= FAVORITE_UNKNOWN_3; favorite++) {
+    if (getFavorite(driver, static_cast<FAVORITE>(favorite)) == item) {
+      GfGameFlag::setLocal(8, FLAG_UNKNOWN_3980 + driver, GfGameFlag::getLocal(8, FLAG_UNKNOWN_3980 + driver) | 1 << favorite);
+    }
+  }
+  u32 category = GfDataItem::getCategory(item);
+  if (category != 0) {
+    for (u32 favorite = FAVORITE_UNKNOWN_0; favorite <= FAVORITE_UNKNOWN_1; favorite++) {
+      if (getFavorite(driver, static_cast<FAVORITE>(favorite)) == category) {
+        GfGameFlag::setLocal(8, FLAG_UNKNOWN_3980 + driver, GfGameFlag::getLocal(8, FLAG_UNKNOWN_3980 + driver) | 1 << favorite);
+      }
+    }
+  }
+}
 
 u32 GfDataDriver::getFootStep(u32 driver) { return GfBdatChrDr::get()->getChrDrFootStep(driver); }
 
@@ -1199,6 +1280,64 @@ int GfDataDriver::getSetIdByDummyBlade(u32 driver) {
   }
 
   return -1;
+}
+
+namespace {
+
+// Inferred role: equips an activated blade on a driver, appends it to the list, and when the driver the blade came from has no blade set left hands that driver to unknown046 (a tail call;
+// driver 0 included: getBladeSet(0) is -1); original name unknown. 0x71002b8364 (85 instructions, no symbol; in the game after the tutorial functions, called from 0x71002a7070 in unknown046).
+// Written `previousDriver != 0 && getBladeSet(...) < 0` it has 85 instructions and one row (the null driver returns instead of recursing).
+void unknown047(u32 driver, u32 blade, mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &equipped);
+
+// Inferred role: equips the first free reserver blade on a driver and records it, or the driver's own default blade (2: 1004, 6: 1009, 3: 1010); original name unknown.
+// 0x71002a6f8c (89 instructions). The reserver loop is a range-for over references that reads `reserver` again at each use (a `u32 blade` local, or a copy, keeps the value in a callee-saved
+// register: 88 or 89 instructions with other registers), the range test is unsigned through BLADE_ID_UNKNOWN_1001 (`BLADE_UNKNOWN_1001` is an int: `b.lt`), and the default blades are a switch
+// with its cases written 3, 2, 6: with the cases in the order 2, 6, 3 or an if chain the game's compares 2, 6, 3 come out in another block order (8 to 14 rows).
+void unknown046(u32 driver, mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &equipped) {
+  mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> reservers;
+  GfDataBlade::getListReserver(reservers);
+  for (u16 &reserver : reservers) {
+    if (mm::mtl::find(equipped.begin(), equipped.end(), reserver) == equipped.end()) {
+      if (reserver - BLADE_ID_UNKNOWN_1001 >= 3 && GfDataDriver::isEnableEquipBlade(driver, reserver)) {
+        GfDataBlade::setActivateReserver(reserver);
+        GfDataDriver::setBlade(driver, reserver, -1);
+        equipped.push_back(reserver);
+        return;
+      }
+    }
+  }
+  switch (driver) {
+  case 3:
+    unknown047(3, 1010, equipped);
+    break;
+  case 2:
+    unknown047(2, 1004, equipped);
+    break;
+  case 6:
+    unknown047(6, 1009, equipped);
+    break;
+  }
+}
+
+void unknown047(u32 driver, u32 blade, mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &equipped) {
+  if (blade == 0 || GfDataBlade::getSDataBlade(blade).m_dataType == 0) {
+    return;
+  }
+  u32 previousDriver = GfDataBlade::getSDataBlade(blade).m_driverBySetBlade;
+  GfDataDriver::unsetBlade(blade);
+  GfDataDriver::setBlade(driver, blade, -1);
+  equipped.push_back(blade);
+  if (GfDataDriver::getBladeSet(previousDriver) < 0) {
+    unknown046(previousDriver, equipped);
+  }
+}
+
+} // namespace
+
+// 0x71002a12b8 (14 instructions): the list of equipped blades lives in this frame (864 bytes).
+void GfDataDriver::equipDriverBladeFromReserverBlade(u32 driver) {
+  mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> equipped;
+  unknown046(driver, equipped);
 }
 
 } // namespace gf

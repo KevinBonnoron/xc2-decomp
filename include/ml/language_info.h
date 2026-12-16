@@ -21,6 +21,10 @@ public:
   LanguageInfo();
   ~LanguageInfo();
   static void initialize(mtl::ALLOC_HANDLE handle);
+  // Name from the game symbol ml::LanguageInfo::entryText. Inferred role: copies the entry and returns its handle (generation in the high half, index in the low half),
+  // the value getText takes as its MLLANG_STRUCT * (which reads only the low half of the pointer); the game has no caller of either function, and the original return
+  // type is unknown: MLLANG_STRUCT * is the type of the paired getText parameter, a `size_t` result generates the same code.
+  static MLLANG_STRUCT *entryText(const LanguageInfoParam &param);
   static const char *getText(MLLANG_STRUCT *text);
 
   u32 unknown08;                          // Inferred role: entry generation; original member name unknown.

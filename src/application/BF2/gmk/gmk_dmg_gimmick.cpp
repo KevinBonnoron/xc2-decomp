@@ -480,6 +480,24 @@ void GmkDmgPhantomManager::gevPartyMover(gf::GF_OBJ_HANDLE *handle, bool isJoin)
   }
 }
 
+// 0x710061f398: the game tests the remaining time (cmp #1; b.lt) before the handle. A range-for or a `&&` chain gives an `and` of the two compares that
+// Reassociate orders by rank (handle first, 46 instructions, 4 differing lines); skipping with `it++; continue;` keeps the game's order.
+bool GmkDmgPhantomManager::isGobInstInsideDmgPhantom(gf::GF_OBJ_HANDLE *handle) const {
+  const GmkDmgPhantomTargetInfo *it = unknown10.begin();
+  const GmkDmgPhantomTargetInfo *last = unknown10.end();
+  while (it != last) {
+    if (it->unknown00 == gf::unknown020 || it->unknown08 < 1) {
+      it++;
+      continue;
+    }
+    if (it->unknown00 == handle) {
+      return true;
+    }
+    it++;
+  }
+  return false;
+}
+
 void GmkDmgPhantomManager::update(f32 deltaTime) {
   unknown38 = false;
   if (unknown10.capacity() == 0) {

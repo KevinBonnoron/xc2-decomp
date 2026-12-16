@@ -18,11 +18,11 @@ struct alignas(16) SendParam {
     unknown60.y = 1.0f;
     unknown60.z = 1.0f;
     unknown60.x = 1.0f;
-    unknowna3 = 1;
     unknown70 = 0;
     unknown74 = 0;
     unknown78 = 0;
     unknowna2 = 0;
+    unknowna3 = 1;
     unknowna4 = 0;
     unknowna5 = 0;
     unknown80 = -1.0f;

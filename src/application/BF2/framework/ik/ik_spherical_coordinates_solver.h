@@ -44,6 +44,13 @@ public:
   void resetLimitParam();
   const mm::mtl::RTTI *getRTTI() const override;
   virtual bool isEnable() const;
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+  // build gives a symbol.
+  // GfObjUtil::setEnableSPCIK (0x71005b27b0) stores true whatever it is given, yet its caller setEnableAllIK (0x71005b2060) passes `isEnable` in w20.
+  // DeadArgumentElimination replaces the unused argument of a call to an external definition of the unit with undef (`mov w1, wzr`) but keeps the value
+  // at a call to an inline (linkonce_odr) function, whose argument is dead only after inlining. Forms tried without the helper, both in setEnableSPCIK:
+  // `m_enable = true` (w1 erased in setEnableAllIK) and `m_enable = isEnable` (the game stores the constant).
+  void setEnable(bool isEnable) { m_enable = true; }
 
   mm::Vec3 unknown20; // Inferred role: forward axis in bone space; original member name unknown.
   mm::Vec3 unknown30; // Inferred role: up axis; original member name unknown.

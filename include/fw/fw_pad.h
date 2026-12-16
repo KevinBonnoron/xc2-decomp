@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <string.h>
 
 #include "framework/manager_object.h"
 #include "framework/pad/pad_res_event_manager.h"
@@ -35,6 +36,9 @@ class PadResEvent;
 enum VibrationID : int {
   VIBRATION_ID_UNKNOWN_1 = 1,
   VIBRATION_ID_UNKNOWN_2 = 2,
+  VIBRATION_ID_UNKNOWN_3 = 3,
+  VIBRATION_ID_UNKNOWN_4 = 4,
+  VIBRATION_ID_UNKNOWN_6 = 6,
   VIBRATION_ID_UNKNOWN_7 = 7,
   VIBRATION_ID_UNKNOWN_8 = 8,
   VIBRATION_ID_UNKNOWN_9 = 9,
@@ -45,13 +49,25 @@ enum VibrationID : int {
   VIBRATION_ID_UNKNOWN_15 = 15,
   VIBRATION_ID_UNKNOWN_16 = 16,
   VIBRATION_ID_UNKNOWN_18 = 18,
+  VIBRATION_ID_UNKNOWN_21 = 21,
   VIBRATION_ID_UNKNOWN_22 = 22,
 };
 
 struct PadData {
-  PadData()
-      : unknown00(0), unknown04(0), unknown08(0), unknown0c(0), unknown10(0), _14(), unknown1c(0.0f), unknown20(0.0f), unknown24(0.0f), unknown28(0.0f), m_aRXThreshold(0.2f), m_aRYThreshold(0.2f),
-        m_aLXThreshold(0.2f), m_aLYThreshold(0.2f), unknown3c(-1), unknown40(), unknown44() {}
+  PadData() { unknown001(); }
+
+  // Inferred role: resets every member to its constructor value; original name unknown. Evidence: the four resets of PadManager::update (0x71001931a4, 0x7100193280,
+  // 0x7100193300) and PadManager::replacePadData (0x7100193abc) store the style and connected members first, then zero the first 0x2c bytes, then the pad number, then the thresholds.
+  void unknown001() {
+    unknown44 = 0;
+    unknown40 = false;
+    memset(this, 0, offsetof(PadData, m_aRXThreshold));
+    unknown3c = -1;
+    m_aRXThreshold = 0.2f;
+    m_aRYThreshold = 0.2f;
+    m_aLXThreshold = 0.2f;
+    m_aLYThreshold = 0.2f;
+  }
 
   u32 unknown00; // Inferred role: hold; original member name unknown.
   u32 unknown04; // Inferred role: trigger; original member name unknown.
@@ -218,6 +234,7 @@ public:
   static bool isDebugDraw();
   static void setConfigData(int padNo, const PadConfigData &data);
   static const PadConfigData &getConfigData(int padNo);
+  static void config(const char *path);
   void updateControlPadNo(int padNo);
 
   IPadFilter *m_filter[PAD_UNKNOWN_12];

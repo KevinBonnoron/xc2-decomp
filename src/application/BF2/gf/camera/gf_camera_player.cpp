@@ -712,6 +712,68 @@ void PlayerCamera::updateTarget(const fw::Transform &transform, bool param2) {
   unknown122 = true;
 }
 
+// 1.0.0: 0x71001db280, 314 instructions. The two side rays are walked with a pointer: the second pass is `ray + 1`, a GEP that GVN does not unify with the GEPs of the stores before
+// the call, so the loads after the call address `this` again (an index loop or the members written out give 318 to 321 instructions and a frame of 0xb0). `f32 reach` before the first
+// store was found by measurement; the `if`/`else` for the distance keeps the game's branches (`||` gives fccmp/fcsel).
+void PlayerCamera::updateCollisionSide(mm::Vec3 &position, mm::Vec3 &target) {
+  mm::Vec3 forward = position - target;
+  forward.unknown001();
+  mm::Vec3 side;
+  CameraUtilities::getRotateAxis(mm::Vec3::unitY, forward, side);
+  mm::Vec3 up;
+  CameraUtilities::getRotateAxis(forward, side, up);
+  mm::Vec3 offset = up * unknown52d0;
+  if (unknowne0 > 0.0f) {
+    side = mm::Vec3(-side.x, -side.y, -side.z);
+  }
+  f32 sideDistance = fabsf(unknowne0);
+  f32 reach = sideDistance + unknown52cc + 0.05f;
+  unknown5200[4].start = offset + target;
+  unknown5200[5].start = target - offset;
+  unknown5200[4].end = side * reach + unknown5200[4].start;
+  unknown5200[5].end = side * reach + unknown5200[5].start;
+  mm::Vec3 hit;
+  f32 distance = 0.0f;
+  for (unknown006 *ray = &unknown5200[4]; ray != &unknown5200[6]; ray++) {
+    if (getHitPosition(unknown12c, ray->start, ray->end, hit)) {
+      mm::Vec3 difference = ray->end - hit;
+      f32 length = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+      if (distance <= 0.0f) {
+        distance = length;
+      } else if (distance < length) {
+        distance = length;
+      }
+    }
+  }
+  f32 shift = sideDistance - distance;
+  if (shift <= 0.0f) {
+    return;
+  }
+  position += side * shift;
+  target += side * shift;
+}
+
+// 1.0.0: 0x71001dd66c, 120 instructions. The product of the direction and the length is a named vector added to the copy of `start`: with `delta * length + from` in one expression (also with `length`
+// as a local) the 0.1f literal is loaded (`adrp x12; ldr s3`) before the `fmov s0, w9` of the direction, the game loads it after.
+void PlayerCamera::updateCollisionUp(const mm::Vec3 &start, mm::Vec3 &position, mm::Vec3 &target) {
+  if (target.y <= start.y) {
+    return;
+  }
+  mm::Vec3 delta = target - start;
+  f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  delta.unknown001();
+  mm::Vec3 offset = delta * (distance + unknown52d0 + 0.1f);
+  mm::Vec3 from = start;
+  mm::Vec3 end = offset + from;
+  mm::Vec3 hit;
+  if (getHitPosition(unknown144, from, end, hit)) {
+    mm::Vec3 difference = end - hit;
+    f32 hitLength = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+    target.y -= hitLength;
+    position.y -= hitLength;
+  }
+}
+
 } // namespace gf
 
 // The game builds the target and the sub view cameras between the player camera and the camera utilities, in one contiguous range with no other unit

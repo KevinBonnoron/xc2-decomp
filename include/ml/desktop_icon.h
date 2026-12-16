@@ -10,6 +10,7 @@ class ALLOC_HANDLE;
 
 namespace ml {
 
+class EventView;
 class WinView;
 
 class DesktopIcon {
@@ -18,6 +19,8 @@ public:
   virtual ~DesktopIcon() {}
   static DesktopIcon *create(mtl::ALLOC_HANDLE handle, const char *name, void (*func)());
   void execute();
+  bool startEvent(EventView *event);
+  void selectEvent(EventView *event);
   void render(WinView *view);
 
   mm::mtl::FixStr<64> unknown08; // Inferred role: icon name; original member name unknown.

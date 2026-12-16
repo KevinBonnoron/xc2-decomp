@@ -297,6 +297,7 @@ public:
   static int getDebugAppendDeathBlowEabFileIdx(u32 index);
   static int getWeaponSwtFileIdx(int slot);
   static int getWeaponAnmFileIdx(int slot);
+  static bool isNeedAttributeResourceDeathBlow(u32 driver, u32 blade);
   static const char *getBelongingMountBone();
   static const char *getBelongingMountBoneA();
   static const char *getBelongingMountBoneB();

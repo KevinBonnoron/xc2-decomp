@@ -11,6 +11,7 @@ union uVal {
   u32 valueU32;
   s8 valueS8;
   s16 valueS16;
+  s32 unknown00; // Inferred role: signed counterpart of type 3 (type 6, after s8 and s16); original member name unknown.
   f32 valueF32;
   const char *valueString;
 };
@@ -74,6 +75,15 @@ bool getValCheckSub(unsigned char *bdat, unsigned char *member, int type);
 void convertType(unsigned char *bdat, unsigned char *member, int type, uVal *value);
 uVal getValCheck(unsigned char *bdat, int column, int id, int type);
 uVal getValCheck(unsigned char *bdat, unsigned char *member, int id, int type);
+
+// Inferred helper: reads a float column (the raw 32 bits of the column, type 8, read back as an f32); shared by the event, gf data and gf field readers
+// that all repeated it as a local function; original name unknown.
+inline f32 unknown008(unsigned char *bdat, const char *name, int id) {
+  uVal value;
+  value.valueU32 = getValCheck(bdat, name, id, 8);
+  return value.valueF32;
+}
+
 uVal getArrayValCheck(unsigned char *bdat, const char *name, int id, int index, int type);
 uVal getArrayValCheck(unsigned char *bdat, int column, int id, int index, int type);
 uVal getArrayValCheck(unsigned char *bdat, unsigned char *member, int id, int index, int type);

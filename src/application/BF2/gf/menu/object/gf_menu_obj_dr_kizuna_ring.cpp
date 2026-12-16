@@ -298,6 +298,38 @@ bool GfMenuObjDrKizunaRing::seqCircleAnime() {
   return isEnd;
 }
 
+// `open` lives in a `{}` block that `return false` leaves and the end of the block falls out of: its destructor then has two exits, JumpThreading copies it
+// into both and the game's two `bl ~UIObjectAcc` follow (0x7100459cfc and 0x7100459e8c, 176 instructions; with `open` in the body of the function, or
+// both results returned from inside it, a single destructor is sunk below the test and the function has 174). The ring nodes are named by `id += 3` at the
+// end of the loop body (`add w23, w20, #3` before the destructor of `node`): `index + i * 3` computes each name after it.
+bool GfMenuObjDrKizunaRing::seqOpenAnime() {
+  ui::UIObjectAcc acc(unknown18);
+  ui::UIObjectAcc main(acc.searchChild("LAY_dr_main"));
+  u32 index = getSkillUnlockLevel(GfMenuReference::getReferenceDriverID(0)) == 1 ? 2 : 3;
+  mm::mtl::FixStr<32> name;
+  if (unknown2f8 == 0) {
+    u32 id = index;
+    for (u32 i = 0; i < 5; i++) {
+      name.format("IMG_node_eff@%02d", id);
+      ui::UIObjectAcc node(main.searchChild(name.c_str()));
+      node.startAnimation("skill_open", false);
+      id += 3;
+    }
+    GfMenuObjUtil::playSE(15);
+    unknown2f8++;
+    return false;
+  }
+  {
+    name.format("IMG_node_eff@%02d", index);
+    ui::UIObjectAcc open(main.searchChild(name.c_str()));
+    if (open.isPlayingAnimation()) {
+      return false;
+    }
+    unknown2f8 = 0;
+  }
+  return true;
+}
+
 bool GfMenuObjDrKizunaRing::seqUnlockAnime() {
   ui::UIObjectAcc acc(unknown18);
   ui::UIObjectAcc main(acc.searchChild("LAY_dr_main"));

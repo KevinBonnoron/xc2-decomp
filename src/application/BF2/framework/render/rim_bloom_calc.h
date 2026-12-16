@@ -20,10 +20,16 @@ public:
 
   // Inferred role: curve of one channel; original type name unknown.
   struct unknown002 {
-    u8 _00[0x18];
+    unknown002() : unknown00(false), unknown10(0) {}
+
+    bool unknown00; // Inferred role: unknown; original member name unknown.
+    u8 _01[0x10 - 0x01];
+    u32 unknown10; // Inferred role: unknown; original member name unknown.
+    u8 _14[0x18 - 0x14];
     mm::mtl::FixedVector<unknown001, 64> unknown18; // Inferred role: keys; original member name unknown.
   };
 
+  RimBloomCalc() : unknownc80(0.0f) {}
   f32 getVal(f32 time, u32 channel) const;
   void calcEndFrame();
   f32 calcValFromCurve(f32 time, u32 channel) const;

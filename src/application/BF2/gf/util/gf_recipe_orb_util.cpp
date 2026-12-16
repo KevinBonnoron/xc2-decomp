@@ -99,6 +99,91 @@ u32 GfRecipeOrbUtil::getRecipeID(u32 id) { return GfBdatItem::get()->getEmptyOrb
 
 u32 GfRecipeOrbUtil::getEquipOrb(u32 id) { return GfBdatItem::get()->getEmptyOrbEquipItemID(id); }
 
+// getRecipeItemsByItemBox (0x710036275c, 205 instructions) keeps the loop body state of each of its three loops (`continue` and
+// `return` through the cleanup of the body scope, `(state | 4) & 7`): the three loops only match as three single-user static helpers, which
+// clang optimises first and then inlines (every loop written in the switch arms gives 196 instructions, the state dispatch folds away).
+// In each helper the item count is clamped in place (`count = assort`): a separate `use` local gives 196 instructions in the rarity loop.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves;
+// rename if a sibling build gives a symbol.
+static bool getRecipeItemsByItemID(mm::mtl::FixedVector<OrbRecipe, 128> &items, u32 recipe) {
+  GfBdatItem *bdatItem = GfBdatItem::get();
+  for (u32 index = 0; index < 8; index++) {
+    u32 id = bdatItem->getOrbRecipeItemID(recipe, index);
+    u32 count = bdatItem->getOrbRecipeItemNumber(recipe, index);
+    if (id == 0 || count == 0) {
+      continue;
+    }
+    if (GfItemBox::get()->countItem(id) < count) {
+      return false;
+    }
+    items.push_back(OrbRecipe{static_cast<u16>(id), static_cast<u16>(count)});
+  }
+  return true;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves;
+// rename if a sibling build gives a symbol.
+static bool getRecipeItemsByRarity(mm::mtl::FixedVector<OrbRecipe, 128> &items, u32 recipe) {
+  GfBdatItem *bdatItem = GfBdatItem::get();
+  int assort = bdatItem->getOrbRecipeAssortNumber(recipe);
+  u32 rarity = bdatItem->getOrbRecipeRarity(recipe);
+  for (u32 id = bdatItem->getCollectionListStart(), end = bdatItem->getCollectionListEnd(); id < end; id++) {
+    if (bdatItem->getCollectionListRarity(id) != rarity) {
+      continue;
+    }
+    int count = GfItemBox::get()->countItem(id);
+    if (count == 0) {
+      continue;
+    }
+    if (count > assort) {
+      count = assort;
+    }
+    assort -= count;
+    items.push_back(OrbRecipe{static_cast<u16>(id), static_cast<u16>(count)});
+    if (assort <= 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves;
+// rename if a sibling build gives a symbol.
+static bool getRecipeItemsByCategory(mm::mtl::FixedVector<OrbRecipe, 128> &items, u32 recipe) {
+  GfBdatItem *bdatItem = GfBdatItem::get();
+  // Ruling 5: the game calls getOrbRecipeRscCat twice (0x7100362990 with the result dropped, then 0x71003629ac for `category`); without the first call the function has 202 instructions.
+  bdatItem->getOrbRecipeRscCat(recipe);
+  int assort = bdatItem->getOrbRecipeAssortNumber(recipe);
+  u32 category = bdatItem->getOrbRecipeRscCat(recipe);
+  for (u32 id = bdatItem->getCollectionListStart(), end = bdatItem->getCollectionListEnd(); id < end; id++) {
+    if (bdatItem->getCollectionListCategory(id) == category) {
+      int count = GfItemBox::get()->countItem(id);
+      if (count > assort) {
+        count = assort;
+      }
+      assort -= count;
+      items.push_back(OrbRecipe{static_cast<u16>(id), static_cast<u16>(count)});
+      if (assort <= 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool GfRecipeOrbUtil::getRecipeItemsByItemBox(mm::mtl::FixedVector<OrbRecipe, 128> &items, u32 recipe) {
+  switch (GfBdatItem::get()->getOrbRecipeRecipeType(recipe)) {
+  case 2:
+    return getRecipeItemsByItemID(items, recipe);
+  case 0:
+    return getRecipeItemsByRarity(items, recipe);
+  case 1:
+    return getRecipeItemsByCategory(items, recipe);
+  default:
+    return true;
+  }
+}
+
 bool GfRecipeOrbUtil::getRecipeInfo(RecipeInfo &info, u32 id) {
   if (id == 0) {
     return false;

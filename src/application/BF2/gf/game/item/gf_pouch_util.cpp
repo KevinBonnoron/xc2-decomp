@@ -203,4 +203,22 @@ bool GfPouchUtil::getEffect(mm::mtl::FixedVector<PouchEffect, 3> &effects, u32 d
   return effects.size() != 0;
 }
 
+// 0x7100363550, 60 instructions: the game keeps the loop body's three outcomes (continue, return false, loop end) as a state tested with
+// (state | 4) == 4. The `continue` form keeps it (48 instructions with `if (a && b && c) return false;`).
+bool GfPouchUtil::isEnableSetItem(u32 driver, u32 slot, u32 item) {
+  if (driver == 0 || GfDataDriver::getPouchData(driver, slot)._06 == 0) {
+    return false;
+  }
+  for (u32 i = 0; i < 3; i++) {
+    SDataPouch &pouch = GfDataDriver::getPouchData(driver, i);
+    if (pouch.unknown04 == 0 || slot == i) {
+      continue;
+    }
+    if (pouch.unknown04 == item) {
+      return false;
+    }
+  }
+  return true;
+}
+
 } // namespace gf

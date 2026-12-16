@@ -5,7 +5,19 @@
 
 #include "bdat.h"
 #include "framework/resource/common_resource.h"
+#include "gf/field/gf_field_gimmick.h"
+#include "gf/field/gf_gmk_locator.h"
+#include "gf/field/gf_gmk_locator_atlas.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/gf_menu_fullscreen.h"
+#include "gf/menu/gf_menu_location.h"
+#include "gf/menu/object/gf_menu_obj_minimap2.h"
+#include "gf/object/gf_obj_acc.h"
+#include "gmk/gmk_base.h"
+#include "gmk/gmk_manager.h"
+#include "gmk/gmk_npc/gmk_npc.h"
+#include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/str_util.h"
@@ -75,6 +87,197 @@ void GfMenuMapInfo::finalize() {
     unknown80[i].destroy();
   }
   unknown08 = false;
+}
+
+namespace {
+
+// Inferred role: locator type of a locator group and the mini icon list it fills; original name unknown.
+struct unknown003 {
+  u32 unknown00; // Inferred role: locator type; original member name unknown.
+  u32 unknown04; // Inferred role: mini icon list; original member name unknown.
+};
+
+const unknown003 unknown004[] = {{0, 2}, {1, 3}, {3, 4}};
+
+} // namespace
+
+void GfMenuMapInfo::postUpdate(const fw::UpdateInfo &) {
+  GfMenuMapInfo *info = get();
+  if (info == nullptr || info->unknown60 == -1 || isLoading() || GfMenuFullScreen::isOpen() || GfGameManager::isEvent(false)) {
+    return;
+  }
+  u32 areaCount = getMapAreaCount(info->unknown60);
+  mm::Vec3 position = GfGameManager::getControlMoverPosition();
+  int previous = info->unknown64;
+  // best is declared before insideCount: written after it JumpThreading tests best first (664 instructions against the game's 661).
+  int best = -1;
+  u32 insideCount = 0;
+  u16 priority = 0xffff;
+  if (previous != -1) {
+    MapAreaInfo area;
+    if (getMapArea(info->unknown60, info->unknown64, area) && position.x > area.unknown20 && position.x < area.unknown2c && position.y > area.unknown24 && position.y < area.unknown30 &&
+        position.z > area.unknown28 && position.z < area.unknown34) {
+      priority = info->unknown38[info->unknown64].unknown08;
+      insideCount = 1;
+    }
+  }
+  for (u32 i = 0; i < areaCount; i++) {
+    MapAreaInfo area;
+    if (info->unknown38[i].unknown08 != 0xffff && i != info->unknown64 && getMapArea(info->unknown60, i, area) && position.x > area.unknown20 && position.x < area.unknown2c &&
+        position.y > area.unknown24 && position.y < area.unknown30 && position.z > area.unknown28 && position.z < area.unknown34) {
+      if (info->unknown38[i].unknown08 <= priority) {
+        priority = info->unknown38[i].unknown08;
+        insideCount++;
+        best = i;
+      }
+    }
+  }
+  if (insideCount < 2) {
+    if (best == -1) {
+      best = info->unknown64;
+    }
+  }
+  if (insideCount == 1) {
+    info->unknown68 = -1;
+  }
+  if (previous != best && best != -1 && (info->unknown68 == -1 || info->unknown68 != best)) {
+    if (insideCount > 1) {
+      info->unknown68 = info->unknown64;
+    }
+    info->unknown64 = best;
+    GfMenuObjMinimap2::changeMap();
+    MapAreaInfo area;
+    getMapArea(info->unknown60, info->unknown64, area);
+    mm::Aabb bounds;
+    bounds.set(mm::Vec3(area.unknown20, area.unknown24, area.unknown28), mm::Vec3(area.unknown2c, area.unknown30, area.unknown34));
+    GfGmkLocatorAtlas::CreateInfo createInfo;
+    createInfo.unknown00 = info->unknown7c;
+    createInfo.unknown04 = info->unknown38[best].unknown14;
+    createInfo.unknown10.min = bounds.min;
+    createInfo.unknown10.max = bounds.max;
+    GfFieldGimmick::get()->m_gmkLocatorAtlas.create(createInfo);
+  }
+  int current = info->unknown64;
+  if (current != -1 && static_cast<size_t>(current) < info->unknown38.size()) {
+    MapAreaInfo area;
+    const unknown002 *segment = static_cast<const unknown002 *>(info->unknown38[current].unknown00->getAssetData());
+    if (segment != nullptr) {
+      int previousX = info->unknown6c;
+      int previousY = info->unknown70;
+      getMapArea(info->unknown60, current, area);
+      // depth is computed right after width, before the ratios: with width, ratioX, column, depth the position x and the max z of the area swap
+      // between s1 and s2 at 0x71003c7414 (16 differing lines).
+      f32 width = area.unknown2c - area.unknown20;
+      f32 depth = area.unknown34 - area.unknown28;
+      f32 ratioX = (position.x - area.unknown20) / width;
+      u32 column = ratioX * segment->unknown08;
+      f32 ratioZ = (position.z - area.unknown28) / depth;
+      info->unknown6c = column;
+      info->unknown70 = static_cast<u32>(ratioZ * segment->unknown0c);
+      // Both pixel sizes are read once: the game stores them (0x150, 0x152) and multiplies the ratios by them.
+      u32 pixelWidth = segment->unknown08 * segment->unknown00 - segment->unknown10;
+      u32 pixelHeight = segment->unknown0c * segment->unknown04 - segment->unknown12;
+      info->unknown150 = pixelWidth;
+      info->unknown152 = pixelHeight;
+      info->unknown154 = segment->unknown10;
+      info->unknown156 = segment->unknown12;
+      info->unknown74 = static_cast<int>(ratioX * pixelWidth) - segment->unknown00 / 2 - info->unknown6c * segment->unknown00;
+      info->unknown78 = static_cast<int>(ratioZ * pixelHeight) - (segment->unknown04 * info->unknown70 + segment->unknown04 / 2);
+      info->unknown74 += segment->unknown10;
+      info->unknown78 += segment->unknown12;
+      info->unknown6c--;
+      info->unknown70--;
+      if (previous == current && (previousY != info->unknown70 || previousX != info->unknown6c)) {
+        GfMenuObjMinimap2::changeMap();
+      }
+      info->unknown148 = static_cast<f32>(info->unknown150) / width;
+      info->unknown14c = static_cast<f32>(info->unknown152) / depth;
+      // Reference to the atlas for the loops: the const Vector::operator[] asserts (vector.h 0x159, 0x15a) are in the game's loop. update() below
+      // fetches GfFieldGimmick::get() again.
+      const GfGmkLocatorAtlas &atlas = GfFieldGimmick::get()->m_gmkLocatorAtlas;
+      if (atlas.m_createInfo.unknown00 > 0 && !atlas.unknown438) {
+        u32 count = atlas.unknown410.size();
+        for (u32 i = 0; i < 5; i++) {
+          info->unknown80[i].clear();
+        }
+        for (u32 i = 0; i != count; i++) {
+          const GfGmkLocators &locators = atlas.unknown410[i];
+          for (const GfGmkLocator &locator : locators.unknown00) {
+            const gmk::AGmkBase *gimmick = locator.getBindedGmk();
+            if (gimmick != nullptr) {
+              gmk::GmkType type = gimmick->getGmkType();
+              u32 posNum = locator.getPosNum();
+              if (posNum != 0) {
+                if (type == gmk::GMK_TYPE_NPC) {
+                  for (u32 j = 0; j < posNum; j++) {
+                    // Copy of the position: the game loads x, y, z (ldp s13, s12 and ldr s11 at 0x71003c76d0) before the getGobInst call and keeps them
+                    // across it and the GfObjAcc calls.
+                    const mm::Vec3 locatorPos = *locator.getPos(j);
+                    u32 attribute = 0;
+                    // GfObjAcc in its own scope: the game's acc (sp+128) shares its slot with the icon (str w8, [sp, #128] at 0x71003c7710).
+                    {
+                      GfObjAcc acc(static_cast<const gmk::GmkNpc *>(gimmick)->getGobInst());
+                      if (acc.isValid()) {
+                        attribute = acc.getAttribute();
+                      }
+                    }
+                    // kind as a value that is tested again: the game computes the cset (0x71003c7700) before the cbz (0x71003c7708) and uses the cset for
+                    // the umaddl; `(attribute & 5) != 0` as the condition folds to the constant 1.
+                    u32 kind;
+                    if ((attribute & 5) != 0) {
+                      kind = 1;
+                    } else {
+                      kind = 0;
+                    }
+                    if (kind != 0) {
+                      MiniIcon icon;
+                      // The game stores only the type and the position of this icon (`str w8, [sp, #128]` at 0x71003c7710, no store at #132): the map id is left as it is and the copy into the
+                      // list carries it, nothing here reads it (`icon.unknown04 = 0` gives `stp w8, wzr, [sp, #128]`, first difference at 0x71003c7718).
+                      icon.unknown00 = kind;
+                      // Stored per member, as the data loop below does: icon.unknown10 = mm::Vec3(...) leaves the three position registers in the
+                      // order s11, s12, s13 (the game has s13, s12, s11 for x, y, z at 0x71003c76d0; 4 differing lines).
+                      icon.unknown10.x = locatorPos.x - area.unknown20;
+                      icon.unknown10.y = locatorPos.y - area.unknown24;
+                      icon.unknown10.z = locatorPos.z - area.unknown28;
+                      info->unknown80[kind].push_back(icon);
+                    }
+                  }
+                } else {
+                  for (u32 j = 0; j < posNum; j++) {
+                    locator.getPos(j);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      GfFieldGimmick::get()->m_gmkLocatorAtlas.update(0.0f);
+      u32 map = GfGameManager::getMapID();
+      for (u32 i = 2; i < 5; i++) {
+        info->unknown80[i].clear();
+      }
+      MapAreaInfo currentArea;
+      getMapArea(info->unknown60, current, currentArea);
+      for (u32 i = 0; i < 3; i++) {
+        u32 locatorType = unknown004[i].unknown00;
+        u32 locatorCount = GfMenuLocation::getLocatorDataNum(locatorType);
+        for (u32 j = 0; j < locatorCount; j++) {
+          GfMenuLocation::LocatorData data;
+          if (GfMenuLocation::getLocatorData(locatorType, j, data, 0, true) && data.unknown1c == map && data.unknown00.x > currentArea.unknown20 && data.unknown00.x < currentArea.unknown2c &&
+              data.unknown00.y > currentArea.unknown24 && data.unknown00.y < currentArea.unknown30 && data.unknown00.z > currentArea.unknown28 && data.unknown00.z < currentArea.unknown34) {
+            MiniIcon icon;
+            icon.unknown10.x = data.unknown00.x - currentArea.unknown20;
+            icon.unknown00 = data.unknown14 == 0x1c7 ? 2 : 3;
+            icon.unknown04 = map;
+            icon.unknown10.y = data.unknown00.y - currentArea.unknown24;
+            icon.unknown10.z = data.unknown00.z - currentArea.unknown28;
+            info->unknown80[unknown004[i].unknown04].push_back(icon);
+          }
+        }
+      }
+    }
+  }
 }
 
 int GfMenuMapInfo::getMapInfoIndex(const char *name) {

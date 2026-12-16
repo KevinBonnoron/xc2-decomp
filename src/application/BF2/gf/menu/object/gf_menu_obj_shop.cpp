@@ -29,6 +29,7 @@
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_fade.h"
+#include "gf/menu/gf_menu_flag.h"
 #include "gf/menu/gf_menu_item_util.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_object.h"
@@ -46,6 +47,8 @@
 #include "gf/scom/gf_scom_achiev.h"
 #include "gf/util/gf_item_util.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
@@ -73,6 +76,23 @@ constexpr u32 unknown005 = 0x59;
 constexpr u32 unknown006 = 0x23;
 // Inferred role: common window asking to create the selected orb; original name unknown.
 constexpr u16 unknown007 = 0xa3;
+// Inferred role: item type of each sell filter, 0 for every type; original name unknown.
+static const ItemType::Type unknown008[13] = {
+    ItemType::ITEM_TYPE_UNKNOWN_0,
+    ItemType::ITEM_TYPE_UNKNOWN_12,
+    ItemType::ITEM_TYPE_UNKNOWN_7,
+    ItemType::ITEM_TYPE_UNKNOWN_11,
+    ItemType::ITEM_TYPE_UNKNOWN_10,
+    ItemType::ITEM_TYPE_UNKNOWN_14,
+    ItemType::ITEM_TYPE_UNKNOWN_9,
+    ItemType::ITEM_TYPE_UNKNOWN_3,
+    ItemType::ITEM_TYPE_UNKNOWN_2,
+    ItemType::ITEM_TYPE_UNKNOWN_1,
+    ItemType::ITEM_TYPE_UNKNOWN_6,
+    ItemType::ITEM_TYPE_UNKNOWN_5,
+    ItemType::ITEM_TYPE_UNKNOWN_8,
+};
+
 GfMenuObjShop::GfMenuObjShop(u32 handle)
     : GfMenuObject(handle), unknown24(0), unknown34(0), unknown38(0), unknown40(nullptr), unknown48(nullptr), unknown50(nullptr), unknown58(false), unknown59(false), unknown60(), unknownc0(0),
       unknownc8(nullptr), unknownd0(0), unknownd8(nullptr), unknowne0(nullptr), unknowne8(nullptr), m_recipeInfo(), unknown130(), unknown148(0), unknown14c(0), unknown168(), unknown238(),
@@ -1181,6 +1201,299 @@ void GfMenuObjShop::OrbListListener::reciveEvent(const ui::EventData &event, u32
   ui::UIObjectListener::reciveEvent(event, handle);
 }
 
+void GfMenuObjShop::ExcTaskListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    GfMenuObject::disableInput(acc.unknown10);
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 previous = event.unknown0c;
+      mm::mtl::FixStr<32> name;
+      if (previous != 0xffffffff) {
+        name.format("IMG_exc_task_select@%02d", m_menuObjShop->m_menuIDList->getIndex(true) + 1);
+        acc.setDispChild(false, name.c_str());
+      }
+      m_menuObjShop->m_menuIDList->setIndex(index);
+      name.format("IMG_exc_task_select@%02d", m_menuObjShop->m_menuIDList->getIndex(true) + 1);
+      acc.setDispChild(true, name.c_str());
+      m_menuObjShop->unknown50->setIndex(m_menuObjShop->m_menuIDList->getIndex(true));
+      m_menuObjShop->refreshExcReward();
+      m_menuObjShop->setupExcItem();
+      m_menuObjShop->unknown59 = true;
+      if (previous != 0xffffffff && index != previous) {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    return;
+  }
+  case 8: {
+    int type = event.unknown0c;
+    if (type == 1) {
+      if (event.unknown08 == 0xffffffff) {
+        return;
+      }
+      u32 task = m_menuObjShop->m_menuIDList->getContents(m_menuObjShop->m_menuIDList->getIndex(false)).unknown00;
+      u16 window;
+      if (!GfGameUtilShop::hasChangeItem(task)) {
+        window = 0xb2;
+      } else if (m_menuObjShop->canGetExcTaskReward(task)) {
+        switch (m_menuObjShop->unknown568) {
+        case 1:
+          window = 0xb5;
+          break;
+        case 2:
+          window = 0xb3;
+          break;
+        case 3:
+          window = 0xb4;
+          break;
+        default:
+          window = 0xa4;
+          break;
+        }
+        GfMenuManager::openCommonWindow(window);
+        m_menuObjShop->unknown4f8 = acc.unknown10;
+        m_menuObjShop->unknown248.unknown005();
+        m_menuObjShop->unknown248.unknown002(&GfMenuObjShop::seqWaitExchange);
+        m_menuObjShop->unknown248.unknown002(&GfMenuObjShop::seqItemGet);
+        m_menuObjShop->unknown248.unknown002(&GfMenuObjShop::seqEndDialog);
+        GfMenuObject::disableInput(acc.unknown10);
+        GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+        return;
+      } else {
+        switch (m_menuObjShop->unknown568) {
+        case 1:
+          window = 0xcc;
+          break;
+        case 2:
+          window = 0xca;
+          break;
+        case 3:
+          window = 0xcb;
+          break;
+        default:
+          window = 0xc9;
+          break;
+        }
+      }
+      GfMenuManager::openCommonWindow(window);
+      GfMenuObjUtil::playSECommon(2);
+    } else if (type == 2) {
+      acc.setDispChild(false, "IMG_exc_task_cursor");
+      GfMenuObject::disableInput(acc.unknown10);
+      GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+      m_menuObjShop->sendCloseEvent(0);
+      GfMenuObjUtil::playSECommonCancel();
+    }
+    return;
+  }
+  case 0x22: {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 2;
+    param.unknown00 = 0.165f;
+    param.unknown04 = 2;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    GfMenuObject::disableInput(acc.unknown10);
+    GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+    return;
+  }
+  case 0x40:
+    if (m_menuObjShop->m_menuIDList->getSize() != 0) {
+      m_menuObjShop->unknown50->clear();
+      m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_exc_task@%02d", 1);
+      GfMenuObject::resetInputSelection(acc.unknown10);
+      GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->m_menuIDList);
+    } else {
+      GfMenuObject::setupInputSelection(acc.unknown10, -1, 0);
+    }
+    m_menuObjShop->unknown168[6]->unknown10 = 0;
+    m_menuObjShop->unknown168[6]->unknown14 = 999;
+    m_menuObjShop->unknown168[7]->unknown10 = 0;
+    m_menuObjShop->unknown168[7]->unknown14 = 999;
+    GfMenuObject::enableInput(acc.unknown10);
+    m_menuObjShop->unknown59 = true;
+    m_menuObjShop->setupExcItem();
+    GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0x11, false);
+    m_menuObjShop->setGuideText(m_menuObjShop->unknown568 >= 1 && m_menuObjShop->unknown568 <= 3 ? m_menuObjShop->unknown568 + 0x41 : 0x40);
+    return;
+  case 0x42:
+    if (m_menuObjShop->m_questTaskParam.m_questID.empty()) {
+      if (m_menuObjShop->unknown500 == 1 && (m_menuObjShop->unknown568 == 2 || m_menuObjShop->unknown568 == 3)) {
+        ui::UIObjectAcc main(m_menuObjShop->unknown18, "LAY_main");
+        GfMenuObject::sendCloseEvent(main.unknown10, 0, 0.2f);
+        return;
+      }
+    } else {
+      // One operator-> for both reads: the game asserts the pointer once.
+      const GfMenuReferenceNumber *number = m_menuObjShop->unknown168[24].operator->();
+      if (number->unknown0c == number->unknown14 || m_menuObjShop->unknown34 != 0) {
+        ui::UIObjectAcc main(m_menuObjShop->unknown18, "LAY_main");
+        GfMenuObject::sendCloseEvent(main.unknown10, 0, 0.2f);
+        return;
+      }
+    }
+    GfMenuObject::enableInput(acc.unknown10);
+    GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0x11, false);
+    return;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
+
+void GfMenuObjShop::SubListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    unknown0c = -1;
+    break;
+  case 3: {
+    u32 type = event.unknown08;
+    GfMenuObjShop *shop = m_menuObjShop;
+    u32 layer = shop->getShopSubActLayer(acc.unknown10);
+    if (type == 1) {
+      shop->sendEnableEvent(layer);
+    } else {
+      shop->sendExitEvent(layer);
+      if (m_menuObjShop->unknownc8 != nullptr) {
+        m_menuObjShop->unknownc8->release();
+        m_menuObjShop->unknownc8 = nullptr;
+      }
+    }
+    return;
+  }
+  case GfMenuTypes::unknown003_33: {
+    acc.setDisp(true);
+    GfMenuObjUtil::CtrlParam param;
+    if (m_menuObjShop->unknown28 == 0 || m_menuObjShop->unknown28 == 2) {
+      param.unknown08 = 1;
+      param.unknown0c = 1;
+      param.unknown00 = GfMenuObjUtil::getCtrlMotionTime("cmn_fade_motion_lr", "fade_in_l");
+    } else {
+      param.unknown004("fade_in_l");
+      param.unknown11 = true;
+      param.unknown14 = 8;
+    }
+    param.unknown04 = 1;
+    int ctrl = GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    mm::mtl::FixStr<32> name;
+    switch (m_menuObjShop->unknown28) {
+    case 0:
+      acc.setDispChild(true, "LAY_store_action");
+      acc.setDispChild(false, "LAY_store_list");
+      acc.setDispChild(false, "LAY_store_action_cursor");
+      GfMenuObjUtil::setColDefault(acc.searchChild("TXT_store_action_buy"));
+      GfMenuObjUtil::setColDefault(acc.searchChild("TXT_store_action_sell"));
+      m_menuObjShop->unknownc0 = 0;
+      m_menuObjShop->setGuideText(0x1e);
+      break;
+    case 1:
+      m_menuObjShop->unknown50->clear();
+      m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_exc_task@%02d", 1);
+      for (u32 i = 0; i < m_menuObjShop->unknown50->getSize(); i++) {
+        name.format("IMG_exc_task_select@%02d", i + 1);
+        acc.setDispChild(false, name.c_str());
+      }
+      m_menuObjShop->refreshExcReward();
+      break;
+    case 2: {
+      {
+        ui::UIObjectAcc back(acc.unknown10, "LAY_inn_select_item_back");
+        m_menuObjShop->unknown40->clear();
+        m_menuObjShop->unknown40->addObject(acc.searchChild("LAY_inn_select_item@01"));
+        bool isEnableChange = GfGameUtilCloudSea::isEnableChangeInn();
+        {
+          ui::UIObjectAcc second(acc.unknown10, "LAY_inn_select_item@02");
+          second.setDisp(isEnableChange);
+          if (isEnableChange) {
+            acc.setLayout(back.unknown10, "inn_tag3");
+            m_menuObjShop->unknown40->addObject(second.unknown10);
+          } else {
+            acc.setLayout(back.unknown10, "inn_tag2");
+          }
+        }
+        m_menuObjShop->unknown40->addObject(back.unknown10);
+        m_menuObjShop->unknown40->setIndex(m_menuObjShop->unknown40->getSize() - 1);
+      }
+      acc.setDispChild(false, "LAY_inn_action_cursor");
+      break;
+    }
+    case 3: {
+      m_menuObjShop->unknown50->clear();
+      m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_orb_item@%02d", 1);
+      // Ruling 3: the game passes the setup at sp+0x8 to setupFromBox (0x71004cf6a0) and builds the `list` accessor of the next block in the same slot (0x71004cf800).
+      {
+        GfMenuItemList::ItemBoxSetup setup;
+        setup.m_setupParam.unknown08 = m_menuObjShop->unknown50->getSize();
+        setup.m_setupParam.unknown10 = true;
+        setup.unknown14 = ItemType::ITEM_TYPE_UNKNOWN_9;
+        m_menuObjShop->unknowne8->setupFromBox(setup);
+      }
+      m_menuObjShop->unknowne8->setIndex(0);
+      for (u32 i = 0; i < m_menuObjShop->unknown50->getPageRowSize(); i++) {
+        name.format("IMG_orb_item_select@%02d", i + 1);
+        acc.setDispChild(false, name.c_str());
+      }
+      m_menuObjShop->unknown168[6]->unknown165(0);
+      m_menuObjShop->unknown168[6]->unknown166(999);
+      for (u32 i = 8; i < 15; i++) {
+        m_menuObjShop->unknown168[i]->unknown162(0);
+        m_menuObjShop->unknown168[i]->unknown165(0);
+        m_menuObjShop->unknown168[i]->unknown166(999);
+      }
+      ui::UIObjectAcc list(acc.unknown10, "LAY_orb_item_list");
+      if (m_menuObjShop->unknowne8->getSize() == 0) {
+        GfMenuObject::setupInputSelection(list.unknown10, -1, 0);
+      } else {
+        m_menuObjShop->unknown50->clear();
+        m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_orb_item@%02d", 1);
+        if (m_menuObjShop->unknownc8 != nullptr) {
+          m_menuObjShop->unknownc8->release();
+          m_menuObjShop->unknownc8 = nullptr;
+        }
+        GfMenuObject::resetInputSelection(list.unknown10);
+        GfMenuObject::setupInputSelectionFromList(list.unknown10, *m_menuObjShop->unknowne8);
+      }
+      m_menuObjShop->updateOrbRecipe();
+      break;
+    }
+    }
+    m_menuObjShop->unknown59 = true;
+    unknown0c = ctrl;
+    break;
+  }
+  case GfMenuTypes::unknown003_34: {
+    GfMenuObjUtil::CtrlParam param;
+    if (m_menuObjShop->unknown28 == 0 || m_menuObjShop->unknown28 == 2) {
+      param.unknown08 = 2;
+      param.unknown0c = 1;
+      param.unknown00 = GfMenuObjUtil::getCtrlMotionTime("cmn_fade_motion_lr", "fade_out_l");
+    } else {
+      param.unknown004("fade_out_l");
+      param.unknown11 = true;
+      param.unknown14 = 10;
+    }
+    // Game 0x71004cf0e8: unknown14 is stored in the second arm and again at the join (10, and the loaded value or 2 in the first arm). The `|= 2` after the join gives both stores;
+    // `|= 2` inside the first arm with 10 in the second makes SimplifyCFG sink the two stores into one.
+    param.unknown14 |= 2;
+    param.unknown04 = 2;
+    int ctrl = GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    if (m_menuObjShop->unknown28 == 0) {
+      acc.setDispChild(false, "LAY_store_action_cursor");
+    } else if (m_menuObjShop->unknown28 == 2) {
+      acc.setDispChild(false, "LAY_inn_action_cursor");
+    }
+    unknown0c = ctrl;
+    break;
+  }
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
+
 void GfMenuObjShop::SellFilterListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
@@ -1234,6 +1547,154 @@ void GfMenuObjShop::setGuideText(u32 id) {
     param.unknown00 = 0.2f;
     GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
     unknown38 = id;
+  }
+}
+
+void GfMenuObjShop::StoreActListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    GfMenuObject::disableInput(acc.unknown10);
+    unknown0c = 0;
+    unknown10 = 1;
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      m_menuObjShop->sendEnableEvent(acc.unknown10);
+    } else if (event.unknown08 == 2) {
+      unknown10 = 1;
+      acc.setDisp(false);
+      acc.setAlpha(1.0f);
+    }
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 previous = event.unknown0c;
+      if (previous != 0xffffffff) {
+        ui::UIObjectAcc item(m_menuObjShop->unknown40->getContents(m_menuObjShop->unknown40->getIndex(false)));
+        item.loadDefColor();
+      }
+      m_menuObjShop->unknown40->setIndex(index);
+      {
+        ui::UIObjectAcc item(m_menuObjShop->unknown40->getContents(m_menuObjShop->unknown40->getIndex(false)));
+        GfMenuObjUtil::setColMulandAdd(item.unknown10, "txt_normal");
+        GfMenuObjUtil::setDockPos(acc.searchChild("IMG_store_action_cursor_l"), item.unknown10, 1, true);
+        GfMenuObjUtil::addPos(acc.searchChild("IMG_store_action_cursor_l"), -10, 0);
+        GfMenuObjUtil::setDockPos(acc.searchChild("IMG_store_action_cursor_r"), item.unknown10, 2, true);
+        GfMenuObjUtil::addPos(acc.searchChild("IMG_store_action_cursor_r"), 10, 0);
+        acc.setDispChild(true, "LAY_store_action_cursor");
+      }
+      unknown0c = index;
+      if (previous != 0xffffffff && index != previous) {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    break;
+  }
+  case 0x40:
+    if (unknown10 == 1) {
+      GfMenuObject::enableInput(acc.unknown10);
+      GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+      m_menuObjShop->unknown40->clear();
+      m_menuObjShop->unknown40->addObject(acc.searchChild("TXT_store_action_buy"));
+      m_menuObjShop->unknown40->addObject(acc.searchChild("TXT_store_action_sell"));
+      m_menuObjShop->unknown40->setIndex(unknown0c);
+      GfMenuObject::resetInputSelection(acc.unknown10);
+      GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->unknown40);
+      m_menuObjShop->setGuideText(0x1e);
+    } else {
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown08 = 1;
+      param.unknown0c = 1;
+      param.unknown00 = GfMenuObjUtil::getCtrlMotionTime("cmn_fade_motion_lr", "fade_in_l");
+      param.unknown04 = 1;
+      GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+      unknown10 = 1;
+      m_menuObjShop->setGuideText(0x1e);
+    }
+    break;
+  case 8: {
+    int type = event.unknown0c;
+    if (type == 1) {
+      // The game loads the owner in each arm and merges the common tails (BranchFolding), so each arm calls sendEnableEvent itself; one call after the arms (layer chosen first)
+      // loads the owner after the join (557 instructions, measured). The list arm is written first: that gives the game's block order (`cmp #1; b.eq`, `cbnz`, list arm
+      // falling through), the sell arm first gives `cbz` and the sell arm falling through. The filter objects end before the call: its event temporary shares their slot.
+      if (event.unknown08 == 0) {
+        m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_list"));
+        GfMenuObjUtil::playSECommonDecide();
+      } else if (event.unknown08 == 1) {
+        m_menuObjShop->unknownc0 = 0;
+        m_menuObjShop->refreshFilterIcon();
+        {
+          ui::UIObjectAcc sell(acc.searchSibiling("LAY_store_sell"));
+          ui::UIObjectAcc filter(sell.unknown10, "LAY_store_sell_filter_select");
+          mm::mtl::FixStr<32> name;
+          m_menuObjShop->unknown60.clear();
+          for (u32 i = 0; i < 13; i++) {
+            ItemType::Type itemType = unknown008[i];
+            if (i == 0 || (GfMenuItemUtil::canSellItemType(itemType) && GfMenuFlag::get1(itemType + 0x3a) == 1)) {
+              u32 icon = 0;
+              name.format("IMG_store_sell_filter_icon@%02d", m_menuObjShop->unknown60.size() + 1);
+              ui::UIObjectAcc image(filter.unknown10, name.c_str());
+              m_menuObjShop->unknown60.push_back(i);
+              if (i == 0) {
+                icon = 0xe;
+              } else {
+                GfMenuItemUtil::getIconNumber(itemType, 0, icon, true);
+              }
+              image.setImageIndex(icon);
+              image.setDisp(true);
+            }
+          }
+          u32 count = filter.countChild("IMG_store_sell_filter_icon@%02d", 1);
+          for (u32 i = m_menuObjShop->unknown60.size(); i < count; i++) {
+            name.format("IMG_store_sell_filter_icon@%02d", i + 1);
+            ui::UIObjectAcc image(filter.unknown10, name.c_str());
+            image.setDisp(false);
+          }
+          mm::Rect<s16> all;
+          mm::Rect<s16> range;
+          filter.getLayoutRect("all_item", all);
+          filter.getLayoutRect("all_item_range", range);
+          GfMenuObjUtil::placeObjectH(
+              filter.unknown10, "IMG_store_sell_filter_icon@%02d", m_menuObjShop->unknown60.size(), mm::Pnt<s16>(all.x + all.width / 2, all.y + all.height / 2), range.x - all.x);
+        }
+        m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_sell"));
+        GfMenuObjUtil::playSECommonDecide();
+      } else {
+        GfMenuObjUtil::playSECommonDecide();
+        break;
+      }
+    } else if (type == 2) {
+      m_menuObjShop->sendCloseEvent(0);
+      GfMenuObjUtil::playSECommonCancel();
+    } else {
+      break;
+    }
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 2;
+    param.unknown0c = 1;
+    param.unknown00 = GfMenuObjUtil::getCtrlMotionTime("cmn_fade_motion_lr", "fade_out_l");
+    param.unknown04 = type == 2 ? 2 : 0;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    unknown10 = 0;
+    GfMenuObject::disableInput(acc.unknown10);
+    GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+    if (m_menuObjShop->unknownc8 != nullptr) {
+      m_menuObjShop->unknownc8->release();
+      m_menuObjShop->unknownc8 = nullptr;
+    }
+    break;
+  }
+  case 0x41:
+    GfMenuObject::disableInput(acc.unknown10);
+    GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+    unknown0c = 0;
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
   }
 }
 

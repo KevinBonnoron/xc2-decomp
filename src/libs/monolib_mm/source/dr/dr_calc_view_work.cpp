@@ -309,6 +309,20 @@ int DrCalcViewWork::unistatic_billborad_YVec(f32 *work, bool isJitter) {
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_46];
 }
 
+// Ruling 2: the game loads the pixl man (`ldr x9, [x8, #120]`, 0x71008b02fc) and the post parm member unknown464 (0x71008b0308) before the 0x7f0 member and the tone word
+// (0x71008b0314, 0x71008b0318), and multiplies by -0.001f after the first store (0x71008b031c, 0x71008b0320). `res` and `scaled` give that load order: without `scaled`
+// the function has 27 instructions and without `res` 16 lines differ (98 combinations of `tone`, `value`, `scaled`, `res` and a post parm local measured, only the ones
+// holding `res` and `scaled` give 26/26). The same code with -g0, so this is IR order and not a debug value.
+int DrCalcViewWork::unistatic_etcParm(f32 *work, bool isJitter) {
+  wkPixlManRes *res = m_drMan->m_drPixlMan->unknown7f0;
+  f32 scaled = m_drMan->unknown120[m_drMan->unknown1c98]->unknown464 * -0.001f;
+  work[0] = res->unknown19c;
+  work[1] = scaled;
+  work[2] = unknown400.y;
+  work[3] = 1.0f / m_drMan->m_drPixlMan->unknown7f0->unknown188;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_7];
+}
+
 int DrCalcViewWork::unistatic_viewYvec(f32 *work, bool isJitter) {
   work[0] = unknown460.x;
   work[1] = unknown460.y;
@@ -337,6 +351,15 @@ int DrCalcViewWork::unistatic_proj_non_jitter(f32 *work, bool isJitter) {
 int DrCalcViewWork::unistatic_diff_pre_orijmat(f32 *work, bool isJitter) {
   grlib::ShdMat44TransposeMat44(work, unknown300);
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_120];
+}
+
+int DrCalcViewWork::unitoon_rim_mat(f32 *work) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  mm::Mat44 matrix;
+  mm::Vec3 rot(postParm->unknown2b8 * mm::DEG_TO_RAD, postParm->unknown2bc * mm::DEG_TO_RAD, 0.0f);
+  matrix.unknown011(rot);
+  grlib::ShdMat44TransposeMat34(work, matrix);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_66];
 }
 
 int DrCalcViewWork::unistatic_lightNotUse(f32 *work) {
@@ -539,6 +562,30 @@ int DrCalcViewWork::unistatic_lightCol(f32 *work) {
     work[i * 4 + 2] = 0.0f;
   }
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_29];
+}
+
+int DrCalcViewWork::unistatic_lightDir(f32 *work) {
+  DrLightMan *lightMan = m_drMan->unknown588;
+  s32 count = lightMan->unknown168;
+  s32 used = count < 3 ? count : 2;
+  const mm::Vec3 *dir = lightMan->unknown190;
+  for (s32 i = 0; i < used; i++, dir++) {
+    mm::Vec3 inverse(-dir->x, -dir->y, -dir->z);
+    mm::Vec3 view(unknown40.rows[0][0] * inverse.x + unknown40.rows[1][0] * inverse.y + unknown40.rows[2][0] * inverse.z,
+                  unknown40.rows[0][1] * inverse.x + unknown40.rows[1][1] * inverse.y + unknown40.rows[2][1] * inverse.z,
+                  unknown40.rows[0][2] * inverse.x + unknown40.rows[1][2] * inverse.y + unknown40.rows[2][2] * inverse.z);
+    view.unknown001();
+    work[i * 4 + 0] = view.x;
+    work[i * 4 + 1] = view.y;
+    work[i * 4 + 2] = view.z;
+  }
+  for (s32 i = used; i < 2; i++) {
+    work[i * 4 + 0] = 0.0f;
+    work[i * 4 + 1] = 0.0f;
+    work[i * 4 + 2] = 1.0f;
+  }
+  work[3] = 1.0f / m_drMan->m_drPixlMan->unknown7f0->unknown188;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_28];
 }
 
 int DrCalcViewWork::unistatic_mpf_Fade(f32 *work) {

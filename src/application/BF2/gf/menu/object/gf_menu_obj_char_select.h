@@ -25,67 +25,93 @@ public:
   GfMenuObjCharSelect(u32 handle);
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjCharSelect *owner) : _0c(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class DetailListener : public ui::UIObjectListener {
   public:
+    DetailListener(GfMenuObjCharSelect *owner) : unknown0c(0), _10(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: detail kind, 0 driver and 1 blade; original member name unknown.
+    u8 _10[0x1c - 0x10];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class StatusListener : public ui::UIObjectListener {
   public:
+    StatusListener(GfMenuObjCharSelect *owner) : _0c(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class CharDrListener : public ui::UIObjectListener {
   public:
+    CharDrListener(GfMenuObjCharSelect *owner) : _0c(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class CharDrSoloListener : public ui::UIObjectListener {
   public:
+    CharDrSoloListener(GfMenuObjCharSelect *owner) : _0c(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class SubMenuListener : public ui::UIObjectListener {
   public:
+    SubMenuListener(GfMenuObjCharSelect *owner) : unknown0c(0), _10(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: sub menu state, 1 while the sub menu is shown and 0 once it is left; original member name unknown.
-    u8 _10[0x20 - 0x10];
+    u8 _10[0x1c - 0x10];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class CharBlMoveListener : public ui::UIObjectListener {
   public:
+    CharBlMoveListener(GfMenuObjCharSelect *owner) : _0c(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class CharDrMoveListener : public ui::UIObjectListener {
   public:
+    CharDrMoveListener(GfMenuObjCharSelect *owner) : _0c(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 
   class CharListener : public ui::UIObjectListener {
   public:
+    CharListener(GfMenuObjCharSelect *owner) : _0c(), m_menuObjCharSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjCharSelect *m_menuObjCharSelect; // Inferred role: owner; original member name unknown.
   };
 

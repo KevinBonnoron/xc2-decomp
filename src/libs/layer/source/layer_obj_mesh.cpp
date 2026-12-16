@@ -3,12 +3,18 @@
 #include <math.h>
 #include <stdio.h>
 
+#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_vtx_instans.h"
+#include "layer/layer_acc_def_obj.h"
 #include "layer/layer_manager.h"
 #include "layer/layer_obj.h"
+#include "layer/layer_obj_draw.h"
 #include "layer/layer_obj_util.h"
+#include "layer/layer_res_node.h"
 #include "layer/layer_shd_manager.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
 
 namespace layer {
 
@@ -24,6 +30,63 @@ struct unknown022 {
 static_assert(sizeof(unknown022) == 0x24, "");
 
 LayerObjMesh::LayerObjMesh() {}
+
+// The mul colour locals are the debug-value case of decision 57 (0x7100902e38, 0x7100902e68): the game keeps s0 for all four products; with
+// and without the locals the IR and every machine pass up to "A57 FP Anti-dependency breaker" are identical (-mllvm -print-after-all, DBG_VALUE,
+// debug locations and vreg numbers stripped), and only the breaker gives s1 to the second and fourth product without them.
+void LayerObjMesh::updateMeshUniformBlock(LayerArgMdlRenInf &info) {
+  if (info.m_layerResNode->unknown36 & 0x1) {
+    *info.unknown00 &= ~0x1;
+    return;
+  }
+  *info.unknown00 |= 0x1;
+  info.unknown30 = static_cast<f32 *>(info.unknown08->getBuff());
+  (this->*s_pCallUniform[info.m_lyrMeshData->unknown03])(info);
+  f32 *uniform = info.unknown30;
+  f32 mulR = info.m_layerResNode->unknown18[0] * info.m_layerResColor->m_mulCol.r;
+  uniform[0] = mulR;
+  f32 mulG = info.m_layerResNode->unknown18[1] * info.m_layerResColor->m_mulCol.g;
+  uniform[1] = mulG;
+  f32 mulB = info.m_layerResNode->unknown18[2] * info.m_layerResColor->m_mulCol.b;
+  uniform[2] = mulB;
+  f32 mulA = info.m_layerResNode->unknown18[3] * info.m_layerResColor->m_mulCol.a;
+  uniform[3] = mulA;
+  uniform[4] = info.m_layerResNode->unknown28[0] + info.m_layerResColor->m_addCol.r;
+  uniform[5] = info.m_layerResNode->unknown28[1] + info.m_layerResColor->m_addCol.g;
+  uniform[6] = info.m_layerResNode->unknown28[2] + info.m_layerResColor->m_addCol.b;
+  uniform[7] = 0.0f;
+  info.unknown30 += 8;
+  if (info.m_lyrMeshData->unknown00 & 0x20) {
+    f32 *gauge = info.unknown30;
+    if (unknown2a8 != LAYER_GAUGE_NONE) {
+      for (s32 i = 0; i < 8; i++) {
+        gauge[i] = 0.0f;
+      }
+      switch (unknown2a8) {
+      case LAYER_GAUGE_UNKNOWN_1:
+        gauge[0] = unknown2a0;
+        gauge[2] = -1.0f;
+        gauge[4] = 1.0f;
+        break;
+      case LAYER_GAUGE_UNKNOWN_2:
+        gauge[1] = unknown2a0;
+        gauge[3] = -1.0f;
+        gauge[5] = 1.0f;
+        break;
+      case LAYER_GAUGE_UNKNOWN_3:
+        gauge[0] = unknown2a0;
+        gauge[2] = 1.0f;
+        break;
+      case LAYER_GAUGE_UNKNOWN_4:
+        gauge[1] = unknown2a0;
+        gauge[3] = 1.0f;
+        break;
+      }
+    }
+    info.unknown30 += 8;
+  }
+  info.unknown08->updateData();
+}
 
 f32 LayerObjMesh::getWinSclW(const LayerResMatrix &matrix) const { return sqrtf(matrix.unknown08 * matrix.unknown08 + matrix.unknown10 * matrix.unknown10); }
 

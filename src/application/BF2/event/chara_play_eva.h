@@ -1,11 +1,8 @@
 #pragma once
 #include "event/chara_eva_player.h"
 #include "event/i_cmd.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
-
-namespace mm {
-struct Vec3;
-} // namespace mm
 
 namespace gf {
 class GfEvtModel;
@@ -16,7 +13,11 @@ namespace event {
 class CharaDysUpdater;
 
 class CharaPlayEva : public ICmd {
+  friend class CharaObj;
+
 public:
+  // The game zeroes the position of the eva player (0x71000bd624, the 12 bytes at +0x140 of it) after the player's constructor.
+  CharaPlayEva() : unknown08(0), unknown10(nullptr), m_charaDysUpdater(nullptr), unknown20(nullptr), unknown28(nullptr) { setPos(mm::Vec3(0.0f, 0.0f, 0.0f)); }
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: chara flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: weapon flag; original name unknown.

@@ -1,5 +1,8 @@
 #include "dr/dr_pixl_shadow_cache_man.h"
 
+#include "dr/dr_calc_clip_work_view_poli.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
@@ -178,5 +181,29 @@ void DrPixlShadowCacheMan::delShadowCacheUpdate() {
 void DrPixlShadowCacheMan::callSelectShadowCacheUpdate(u64 mask) { unknown187b0 &= ~mask; }
 
 bool DrPixlShadowCacheMan::isShadowCache() const { return unknown187ac != 0 && isShadowMap(); }
+
+u32 DrPixlShadowCacheMan::clipDirShadowChk(const mm::Vec3 &position, f32 radius, bool isFirst) {
+  if (!isShadowMap()) {
+    return 0;
+  }
+  if (!isFirst) {
+    DrCalcViewWork *viewWork = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
+    const mm::Vec3 &direction = unknown18790;
+    if (!viewWork->m_drCalcClipWorkViewPoli.clipLineTest(position, direction, radius)) {
+      return 0;
+    }
+  }
+  u32 result = 0;
+  for (int i = 0; i < 3; i++) {
+    int type = m_drCalcClipWorkShadowPlane[i].clipTypeTest(position, radius);
+    if (type != 0) {
+      result |= 0x800 << i;
+      if (type != 2) {
+        break;
+      }
+    }
+  }
+  return result;
+}
 
 } // namespace ml

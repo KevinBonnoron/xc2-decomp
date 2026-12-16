@@ -9,12 +9,12 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionLure() {
+fw::Reflection &createReflectionLure() {
 #line 25
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(1, nullptr);
   AccessParam::createReflection(reflection, "lure_range", 0);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

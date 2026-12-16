@@ -37,6 +37,9 @@
 
 namespace ml {
 
+// 0x71007f0c10, 65 instructions: DrMdoAnim's constructor (DrMdoNode, DrMdoMat) inlined, then the vtable of DrMdoSetup.
+DrMdoSetup::DrMdoSetup(int viewNum) : DrMdoAnim(viewNum) {}
+
 void DrMdoSetup::changeShader(bool isChange) {
   if (isChange) {
     unknown178 |= 1;
@@ -552,6 +555,18 @@ int DrMdoSetup::unimate_matColor(f32 *work, DrResMdoMat *mat, const MdsMatInfoHe
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_24];
 }
 
+int DrMdoSetup::unimate_depthRatio(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
+  // The game computes the ratio before the four stores (0x710082e838 to 0x710082e848, fabs/fcsel ahead of `stp s2, s2`); stored in source order (value, value, 1.0f, ratio) the function has 16
+  // differing rows (the register of the work pointer), `work[3]` first matches 20=20.
+  f32 value = unknown30->unknownf8[header->unknown40 + variable->unknown02];
+  f32 magnitude = fabsf(value);
+  work[3] = magnitude < 1.0f ? 1.0f - magnitude : 0.0f;
+  work[0] = value;
+  work[1] = value;
+  work[2] = 1.0f;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_9];
+}
+
 int DrMdoSetup::unimate_alphaInfo(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
   work[0] = 1.0f;
   work[1] = mat->unknown18;
@@ -618,6 +633,25 @@ int DrMdoSetup::unimate_NomProjectionMat(f32 *work, DrResMdoMat *mat, const MdsM
     grlib::ShdF32TransposeMat34(work, &values[i * 16]);
   }
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_50] * variable->unknown06;
+}
+
+int DrMdoSetup::unimate_DollTexWork(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
+  MdoWrkMatRes *matRes = unknown30;
+  const MdsMatTextureInfo *infos = reinterpret_cast<const MdsMatTextureInfo *>(matRes->unknown10 + header->unknown20);
+  grlib::CGLibTextureBuffer *texture = matRes->unknowne8[infos[variable->unknown02].unknown00];
+  f32 width = texture->getWidth();
+  f32 height = texture->getHeight();
+  work[0] = 1.0f / width;
+  work[1] = 1.0f / height;
+  work[2] = width;
+  work[3] = height;
+  // The two products are computed before both stores (game 0x710082ec04: fmul s2, fmul s0, then the stp at 0x710082ec10): with the stores written directly
+  // the second fmul follows the first store in the IR after InstCombine (measured with -print-after-all) and lands in s1 instead of the game's s0 (2 rows).
+  f32 halfWidth = work[0] * 0.5f;
+  f32 halfHeight = work[1] * 0.5f;
+  work[4] = halfWidth;
+  work[5] = halfHeight;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_10];
 }
 
 void DrMdoSetup::varStTex_ColorTex(const MdsMatInfoHeader *header, u32 location, u32 index) {

@@ -12,6 +12,12 @@ class Scn;
 class ScnObjModel;
 } // namespace ml
 
+namespace mm {
+namespace mtl {
+class IAllocator;
+} // namespace mtl
+} // namespace mm
+
 namespace fw {
 
 class ReferenceFrame;
@@ -30,6 +36,23 @@ static_assert(sizeof(unknown083) == 0x20, "");
 
 class ModelObject : public unknown083 {
 public:
+  // GfComModel::setup (0x71005302f8) initializes the block at sp+8. ModelObject::create (0x710018e764) reads the scene, layer and scale, then passes the data, name and view to createMdl.
+  struct ModelSetup {
+    ml::Scn *m_scn;
+    const void *unknown08; // Inferred role: model data; original name unknown.
+    const char *unknown10; // Inferred role: asset name; original name unknown.
+    const char *unknown18; // Inferred role: name override; original name unknown.
+    u32 unknown20;         // Inferred role: view; original name unknown.
+    u8 unknown24[2];       // Role and original name unknown.
+    bool unknown26;        // Inferred role: suppress initial scale; original name unknown.
+    s32 unknown28;         // Role and original name unknown.
+    u32 unknown2c;         // Inferred role: layer; original name unknown.
+    f32 unknown30;         // Inferred role: scale; original name unknown.
+
+    ModelSetup() : m_scn(nullptr), unknown08(nullptr), unknown10(nullptr), unknown18(nullptr), unknown20(0), unknown24(), unknown26(false), unknown28(-1), unknown2c(0), unknown30(1.0f) {}
+  };
+
+  static ModelObject *create(mm::mtl::IAllocator *allocator, const ModelSetup &setup);
   ModelObject();
   virtual ~ModelObject();
   virtual void update();
@@ -55,6 +78,12 @@ public:
   f32 unknown60; // Inferred role: scale; original member name unknown.
 };
 
+static_assert(offsetof(ModelObject::ModelSetup, unknown18) == 0x18, "");
+static_assert(offsetof(ModelObject::ModelSetup, unknown20) == 0x20, "");
+static_assert(offsetof(ModelObject::ModelSetup, unknown26) == 0x26, "");
+static_assert(offsetof(ModelObject::ModelSetup, unknown2c) == 0x2c, "");
+static_assert(offsetof(ModelObject::ModelSetup, unknown30) == 0x30, "");
+static_assert(sizeof(ModelObject::ModelSetup) == 0x38, "");
 static_assert(offsetof(ModelObject, unknown20) == 0x20, "");
 static_assert(offsetof(ModelObject, unknown28) == 0x28, "");
 static_assert(offsetof(ModelObject, m_interface) == 0x30, "");

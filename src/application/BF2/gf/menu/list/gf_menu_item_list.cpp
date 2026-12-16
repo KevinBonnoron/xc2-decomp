@@ -15,6 +15,7 @@
 #include "gf/request/gf_req_scom.h"
 #include "gf/util/gf_item_util.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/vector.h"
 
 namespace gf {
@@ -450,6 +451,47 @@ void GfMenuItemList::addListFromBox(const ItemBoxSetup &setup) {
       }
       if ((setup.m_filtertInfo->unknown00 & 8) != 0) {
         filterFavoriteType(*setup.m_filtertInfo);
+      }
+    }
+  }
+}
+
+// Game 0x71003dabb4 (120 instructions). Both forms are needed. With `if (bdat != nullptr && valid) { loop }` and the size test after it the
+// null first member (0x71003dac40) and the capacity break go to the size test (target +0x160, the game's +0x1c0 skips it; 120 instructions
+// either way). With the early return but without the `{}` scope that ends `name` before the size test: 125 instructions, frame 448 against 432.
+void GfMenuItemList::setupFromShopExcTask(const ItemShopExcSetup &setup) {
+  SetupParam param = setup.m_setupParam;
+  mm::mtl::FixedVector<MenuItemInfo, 16> items;
+  u8 *bdat = GfDataBdat::getFP(BDAT_MNU_SHOP_CHANGE_TASK);
+  if (bdat == nullptr || !GfMenuBdat::isValidBdatID(bdat, setup.unknown14)) {
+    return;
+  }
+  {
+    mm::mtl::FixStr<32> name;
+    u32 index = 1;
+    name.format("SetItem%d", index);
+    while (Bdat::getMember(bdat, name.c_str()) != nullptr) {
+      index++;
+      u16 item = Bdat::getVal(bdat, name.c_str(), setup.unknown14).valueU16;
+      if (item != 0) {
+        name.format("SetNumber%d", index - 1);
+        MenuItemInfo info;
+        info.unknown08 = Bdat::getVal(bdat, name.c_str(), setup.unknown14).valueU16;
+        info.unknown00 = GfDataItem::getItemType(item);
+        info.unknown04 = item;
+        items.push_back(info);
+        if (items.size() == items.capacity()) {
+          break;
+        }
+      }
+      name.format("SetItem%d", index);
+    }
+  }
+  if (items.size() != 0) {
+    UIListInfo<MenuItemInfo>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+    if (isValid()) {
+      for (u32 i = 0; i < items.size(); i++) {
+        addContents(items[i]);
       }
     }
   }

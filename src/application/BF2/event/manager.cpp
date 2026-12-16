@@ -1,17 +1,60 @@
 #include "event/manager.h"
 
+#include "event/agelog_manager.h"
+#include "event/alpha_manager.h"
+#include "event/bgm_manager.h"
+#include "event/blur_manager.h"
+#include "event/bou_manager.h"
+#include "event/cam_manager.h"
+#include "event/capture_manager.h"
+#include "event/chara_manager.h"
 #include "event/cmd_queue.h"
+#include "event/copydata_manager.h"
 #include "event/cpu_manager.h"
+#include "event/cs_snd_manager.h"
+#include "event/data_manager.h"
 #include "event/debug_manager.h"
+#include "event/dof_manager.h"
+#include "event/effect_manager.h"
+#include "event/env_manager.h"
+#include "event/evtxt_manager.h"
+#include "event/fade_manager.h"
+#include "event/form_manager.h"
 #include "event/frame_manager.h"
+#include "event/group_manager.h"
+#include "event/hide_manager.h"
+#include "event/light_manager.h"
+#include "event/lipsync_manager.h"
+#include "event/lod_manager.h"
+#include "event/mani_manager.h"
+#include "event/mdlstm_manager.h"
 #include "event/memory_manager.h"
+#include "event/mercenaries_manager.h"
+#include "event/model_manager.h"
+#include "event/motstm_manager.h"
+#include "event/movie_manager.h"
+#include "event/mstxt_manager.h"
 #include "event/object_camera.h"
 #include "event/object_manager.h"
+#include "event/offscr_manager.h"
+#include "event/outsider_manager.h"
+#include "event/quest_manager.h"
+#include "event/rand_manager.h"
+#include "event/res_manager.h"
 #include "event/sche_manager.h"
+#include "event/se_manager.h"
+#include "event/seamless_manager.h"
+#include "event/select_manager.h"
 #include "event/seq_info.h"
 #include "event/seq_manager.h"
 #include "event/shake_manager.h"
+#include "event/skip_manager.h"
+#include "event/status_manager.h"
+#include "event/text_manager.h"
+#include "event/todo_manager.h"
 #include "event/ui_manager.h"
+#include "event/voice_manager.h"
+#include "event/volume_manager.h"
 #include "fw/fw_debug.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
@@ -37,6 +80,66 @@ void Manager::failureSkip() {
   mm::mtl::Singleton<DebugManager>::getPtr()->failureSkip();
   mm::mtl::Singleton<DebugManager>::getPtr()->setDisp(true);
   mm::mtl::Singleton<DebugManager>::getPtr()->playMessage("failure skip!! [%s.sb]", unknown230.c_str());
+}
+
+Manager::Manager(ml::Scn *scn) : unknown228(scn), unknown280(reinterpret_cast<gf::GF_OBJ_HANDLE *>(-1)), unknown288(), m_languageMode(LANGUAGE_MODE_UNKNOWN_0) {
+  unknown228->getView(-1)->attachWorkEvent(this, false);
+  ml::WorkCpu::addBackgroundListener(this);
+  mm::mtl::Singleton<MemoryManager>::getPtr()->create();
+  mm::mtl::Singleton<ShakeManager>::get().create();
+  mm::mtl::Singleton<ScheManager>::getPtr()->create();
+  unknown20.push_back(mm::mtl::Singleton<MemoryManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<DataManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<SkipManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<CpuManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<FrameManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<RandManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<TextManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<SelectManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<ObjectManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<GroupManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<BouManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<ManiManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<FormManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<CharaManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<EffectManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<CamManager>::getPtr());
+  unknown20.push_back(&mm::mtl::Singleton<ShakeManager>::get());
+  unknown20.push_back(mm::mtl::Singleton<SeamlessManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<LightManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<ModelManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<OffscrManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<HideManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<LodManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<ScheManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<TodoManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<StatusManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<CopydataManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<QuestManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<MercenariesManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<UIManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<EnvManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<FadeManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<ResManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<MstxtManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<MdlstmManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<MotstmManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<OutsiderManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<AlphaManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<VoiceManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<CsSndManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<BgmManager>::getPtr());
+  unknown20.push_back(&mm::mtl::Singleton<SeManager>::get());
+  unknown20.push_back(&mm::mtl::Singleton<VolumeManager>::get());
+  unknown20.push_back(mm::mtl::Singleton<MovieManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<LipsyncManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<DebugManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<EvtxtManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<DofManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<BlurManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<CaptureManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<AgelogManager>::getPtr());
+  unknown20.push_back(mm::mtl::Singleton<SeqManager>::getPtr());
 }
 
 Manager::~Manager() {

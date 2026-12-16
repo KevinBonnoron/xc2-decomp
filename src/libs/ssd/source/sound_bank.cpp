@@ -25,6 +25,41 @@ SoundBank::~SoundBank() {
   m_number = -1;
 }
 
+Result SoundBank::Quit() {
+  SystemCore *core = static_cast<SystemCore *>(SoundCore::instance_);
+  if (core == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  if (m_number < 0) {
+    return static_cast<Result>(-14);
+  }
+  // Ruling 8: the loop of GetReferenceCounter() written out. The call form `if (GetReferenceCounter() != 0)` inlines too but gives 105
+  // instructions (measured; the end pointer of the two loops is computed twice, GVN sees the instance_ test of end() only in the first),
+  // this form gives the game's 104 (0x710098e9b0).
+  int count = 0;
+  for (SoundEntry *it = begin(); it != end(); it = List<SoundEntry>::unknown004(it)) {
+    count += it->m_waveSource->unknown6c;
+  }
+  if (count != 0) {
+    return static_cast<Result>(-120);
+  }
+  if (unknowne0.count != 0) {
+    return static_cast<Result>(-122);
+  }
+  core->unknown708.Lock();
+  for (SoundEntry *it = unknowne0.unknown002(); it != unknowne0.unknown003();) {
+    SoundEntry *next = List<SoundEntry>::unknown004(it);
+    unknowne0.unknown001(it);
+    it = next;
+  }
+  unknown108.unknown08 = 0;
+  core->unknown708.Unlock();
+  core->RemoveBank(this);
+  unknown108.unknown001();
+  m_number = -1;
+  return set_result(static_cast<Result>(0));
+}
+
 int SoundBank::GetNumber() const { return m_number; }
 
 const TextRef &SoundBank::GetName() const { return m_name; }

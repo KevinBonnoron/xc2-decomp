@@ -88,10 +88,14 @@ GfSlotMapping::~GfSlotMapping() {
   }
 }
 
+// Inferred role: numeric address for the slot bounds; original name unknown.
+// setup adds the base to the byte count at 0x71001cfe68 (add x8, x0, x19); byte pointers reverse the operands.
+static u64 unknown016(const void *pointer) { return reinterpret_cast<u64>(pointer); }
+
 void GfSlotMapping::setup(const GfSetupParam &param, GfAllocator *allocator, size_t size) {
   this->m_slotAllocator->setupSizeAlloc("SLOT_ALL", allocator, size, SLOT_UNKNOWN_8192, false);
   createMapping(param);
-  unknown1818 = mtl::MemManager::getTopAdr(getAllocator(ALLOCATOR_UNKNOWN_3)->getMemHandle());
+  unknown1818 = unknown016(mtl::MemManager::getTopAdr(getAllocator(ALLOCATOR_UNKNOWN_3)->getMemHandle()));
   unknown1820 = unknown1818 + mtl::MemManager::getTotalSize(getAllocator(ALLOCATOR_UNKNOWN_3)->getMemHandle());
 }
 
@@ -205,7 +209,7 @@ bool GfSlotMapping::isExistAsset(GF_SLOT_HANDLE *handle) const { return m_slotAl
 void *GfSlotMapping::allocateSize(size_t size, size_t alignment) { return m_slotAll->allocateSize(ASSET_TYPE_UNKNOWN_18, size, alignment); }
 
 bool GfSlotMapping::deallocateSize(void *pointer) {
-  u64 address = reinterpret_cast<u64>(pointer);
+  u64 address = unknown016(pointer);
   if (unknown1818 > address) {
     return false;
   }

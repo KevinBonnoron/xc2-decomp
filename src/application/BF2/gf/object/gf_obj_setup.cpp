@@ -4,6 +4,7 @@
 
 #include "bdat.h"
 #include "fw/fw_transform.h"
+#include "gf/asset/gf_asset_setup.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -19,6 +20,7 @@
 #include "mm_math/mm_math.h"
 
 namespace gf {
+struct GF_ASSET_HANDLE;
 
 const mm::mtl::RTTI *GfObjSetup::getRTTI() const { return &m_rtti; }
 
@@ -336,6 +338,55 @@ GfObjSetupExtra *GfObjSetup::createSetupParam(GF_OBJ_HANDLE *handle, const GfIni
   GfObjSetupExtra *setup = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfObjSetupExtra(param);
   info->unknown30 = setup;
   setup->unknown6c = param.m_append.getMountIndex();
+  return setup;
+}
+
+// Inferred helper: strips the extension and the directory of the model name; original name unknown. Evidence: both createSetupParam overloads that take an asset setup (EventObj
+// 0x71005ad360 and UiObj 0x71005ad684) end in these statements with the game's inlined FixStr reverse searches. Internal linkage plus inline, like mm::unknown005 (inline cost 365: a
+// plain static function stays a call, 70 and 82 instructions). Written out in each function the `pszName != 0` assert of the last assignment is dropped (isGEPKnownNonNull proves the
+// inbounds member address non-null: 124 against 131 and 136 against 143 instructions); the helper is simplified on its own first, where the FixStr reference is not known non-null,
+// and the game keeps the assert.
+static inline void unknown001(mm::mtl::FixStr<128> &name) {
+  int dot = name.unknown004('.');
+  if (dot != -1) {
+    name[dot] = 0;
+  }
+  int separator = name.unknown004('/');
+  if (separator == -1) {
+    separator = name.unknown004('\\');
+  }
+  if (separator != -1) {
+    name = name.c_str() + (separator + 1);
+  }
+}
+
+GfObjSetupEventObj *GfObjSetup::createSetupParam(GF_OBJ_HANDLE *handle, const GfInitParamEventObj &param) {
+  GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
+  // __LINE__ must be 406 as in the original file: it is the line argument of the allocation.
+#line 406
+  GfObjSetupEventObj *setup = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfObjSetupEventObj(param);
+  info->unknown30 = setup;
+  if (param.m_assetSetup != nullptr && param.m_assetSetup->getArcFile(param.m_assetSetup->getAssetType()) != nullptr) {
+    setup->unknown6c = param.m_assetSetup->getArcFile(param.m_assetSetup->getAssetType());
+    unknown001(setup->unknown6c);
+  }
+  return setup;
+}
+
+GfObjSetupUiObj *GfObjSetup::createSetupParam(GF_OBJ_HANDLE *handle, const GfInitParamUiObj &param) {
+  GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
+  // __LINE__ must be 449 as in the original file: it is the line argument of the allocation.
+#line 449
+  GfObjSetupUiObj *setup = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfObjSetupUiObj(param);
+  info->unknown30 = setup;
+  // The game calls getAssetHandle (0x71005ad6e4) before it constructs the local asset setup (0x71005ad6f4).
+  GF_ASSET_HANDLE *assetHandle = GfObjUtil::getAssetHandle(handle);
+  GfAssetSetupUiObj assetSetup;
+  assetSetup.setupParam(assetHandle, param);
+  GfAssetSetup *asset = param.m_assetSetup != nullptr ? param.m_assetSetup : &assetSetup;
+  setup->unknown6c = asset->getArcFile(asset->getAssetType());
+  unknown001(setup->unknown6c);
+  setup->unknownf0.format("S_idle");
   return setup;
 }
 

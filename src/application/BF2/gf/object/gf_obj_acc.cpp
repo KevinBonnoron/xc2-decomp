@@ -357,6 +357,17 @@ bool GfObjAcc::isCameraFadeDisableForBattle() const { return GfObjUtil::testFlag
 
 void GfObjAcc::setCameraFadeDisableForBattle(bool isDisable) { GfObjUtil::setFlag(m_GFOBJ_INFO, OBJ_FLAG_UNKNOWN_12, isDisable); }
 
+bool GfObjAcc::isCameraFadeAllOK() const {
+  f32 alpha = getAlphaCamera();
+  if (isCameraFadeEnable() && (!isCameraFadeDisableForEvent() || (isCameraFadeDisableForEvent() && alpha < 1.0f)) &&
+      (!isCameraFadeDisableForBattle() || (isCameraFadeDisableForBattle() && alpha < 1.0f))) {
+    if (m_obj == nullptr || GfObjUtil::getParentObj(m_obj) == nullptr) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void GfObjAcc::setCollisionChar(bool isEnable) {
   if (m_obj == nullptr) {
     return;

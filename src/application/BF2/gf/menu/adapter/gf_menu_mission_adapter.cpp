@@ -18,6 +18,8 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/plugin/ui_object_time_plugin.h"
+#include "ui/ui_object_acc.h"
+#include "ui/ui_object_plugin.h"
 #include "ui/ui_str.h"
 
 namespace gf {
@@ -34,6 +36,49 @@ constexpr int MISSION_TASK_UNKNOWN_3 = 3;
 // Inferred role: color of the mission status icon for each state; original name unknown.
 static const char *unknown003[] = {"mer_unit_ready", "mer_unit_active", "mer_unit_complete"};
 
+static GfMenuMissionAdapter::TypeInfo TYPE_INFOS[] = {
+    {&GfMenuMissionAdapter::update_MissionName, {GfMenuAdapter::unknown004_2, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionSummary, {GfMenuAdapter::unknown004_2, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionCategoryIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionTime, {GfMenuAdapter::unknown004_7, 3, 0}},
+    {&GfMenuMissionAdapter::update_MissionTimeRemain, {GfMenuAdapter::unknown004_7, 3, 0}},
+    {&GfMenuMissionAdapter::update_MissionStatusIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionStatus, {GfMenuAdapter::unknown004_2, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionStatusColor, {GfMenuAdapter::unknown004_8, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionRewardGold, {GfMenuAdapter::unknown004_0, 0, 999999999}},
+    {&GfMenuMissionAdapter::update_MissionRewardGoldBonus, {GfMenuAdapter::unknown004_0, 0, 999999999}},
+    {&GfMenuMissionAdapter::update_MissionRewardExp, {GfMenuAdapter::unknown004_0, 0, 999999999}},
+    {&GfMenuMissionAdapter::update_MissionRewardZone, {GfMenuAdapter::unknown004_2, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionRewardZonePoint, {GfMenuAdapter::unknown004_0, 0, 99999}},
+    {&GfMenuMissionAdapter::update_MissionRewardZonePointBonus, {GfMenuAdapter::unknown004_0, 0, 99999}},
+    {&GfMenuMissionAdapter::update_MissionRewardIdeaPoint, {GfMenuAdapter::unknown004_0, 0, 9999}},
+    {&GfMenuMissionAdapter::update_MissionRewardMerPoint, {GfMenuAdapter::unknown004_0, 0, 99999}},
+    {&GfMenuMissionAdapter::update_MissionFieldSkill, {GfMenuAdapter::unknown004_2, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionCond, {GfMenuAdapter::unknown004_2, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionCondIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionCondParam, {GfMenuAdapter::unknown004_0, 0, 99}},
+    {&GfMenuMissionAdapter::update_MissionCondLv, {GfMenuAdapter::unknown004_0, 0, 9}},
+    {&GfMenuMissionAdapter::update_MissionCondParamIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionCondBladeMax, {GfMenuAdapter::unknown004_0, 0, 6}},
+    {&GfMenuMissionAdapter::update_MissionCondBladeCount, {GfMenuAdapter::unknown004_0, 0, 144}},
+    {&GfMenuMissionAdapter::update_MissionCondCheckIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionCondCheckDisp, {GfMenuAdapter::unknown004_3, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionTeamIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionPartyIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionStateIcon, {GfMenuAdapter::unknown004_1, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionNewDisp, {GfMenuAdapter::unknown004_3, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionProgressDisp, {GfMenuAdapter::unknown004_3, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionFieldSkillDisp, {GfMenuAdapter::unknown004_3, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionFieldSkillColor, {GfMenuAdapter::unknown004_8, 0, 0}},
+    {&GfMenuMissionAdapter::update_MemberFieldSkillLv, {GfMenuAdapter::unknown004_0, 0, 0}},
+    {&GfMenuMissionAdapter::update_MemberFieldSkillColor, {GfMenuAdapter::unknown004_8, 0, 0}},
+    {&GfMenuMissionAdapter::update_MissionTimeOriginal, {GfMenuAdapter::unknown004_7, 3, 0}},
+    {&GfMenuMissionAdapter::update_MissionTimeAdjust, {GfMenuAdapter::unknown004_7, 3, 0}},
+    {&GfMenuMissionAdapter::update_MissionFieldSkillLevelCount, {GfMenuAdapter::unknown004_0, 0, 594}},
+    {&GfMenuMissionAdapter::update_MissionFieldSkillBladeCount, {GfMenuAdapter::unknown004_0, 0, 6}},
+    {&GfMenuMissionAdapter::update_MissionFieldSkillBladeMax, {GfMenuAdapter::unknown004_0, 0, 6}},
+};
+
 GfMenuMissionAdapter::GfMenuMissionAdapter(ui::UIObjectPlugin *plugin, bool isUpdateAlways)
     : GfMenuAdapter(plugin, false, isUpdateAlways), m_iConverter(nullptr), unknown58(0), unknown5c(0), unknown60(0), unknown64(0), m_menuBladeList(nullptr), unknown70(0) {}
 
@@ -43,6 +88,26 @@ GfMenuMissionAdapter::~GfMenuMissionAdapter() {
     m_iConverter = nullptr;
   }
   mm::mtl::safeRelease(m_menuBladeList);
+}
+
+// Game 0x71003acc18, 80 instructions. The accessor test, the table lookup, createPlugin and the new adapter are the block that every adapter's create of this directory writes out with its
+// own table and operator new line; a template helper taking the accessor by reference holds the first three statements and matches too (measured), but nothing else would call it.
+GfMenuMissionAdapter *GfMenuMissionAdapter::create(u32 handle, u32 type, u32 mission, bool isUpdateAlways) {
+  ui::UIObjectAcc acc(handle);
+  if (acc.isValid()) {
+    TypeInfo &info = TYPE_INFOS[type];
+    ui::UIObjectPlugin *plugin = createPlugin(handle, info.setup);
+    if (plugin != nullptr) {
+      // __LINE__ must be 233 as in the original source: it is the line argument of operator new.
+#line 233
+      GfMenuMissionAdapter *adapter = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfMenuMissionAdapter(plugin, isUpdateAlways);
+      adapter->unknown30.bind(adapter, info.update);
+      adapter->unknown58 = mission;
+      plugin->release();
+      return adapter;
+    }
+  }
+  return nullptr;
 }
 
 bool GfMenuMissionAdapter::update_MissionName() {

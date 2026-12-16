@@ -6,6 +6,7 @@
 #include "anm/anm_skeleton.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_transform.h"
+#include "fw/fw_update_info.h"
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_mount.h"
@@ -144,6 +145,63 @@ void GfAppendWire::checkAndSetupSalvagePoint() {
       }
       unknown48 = true;
     }
+  }
+}
+
+// 1.0.0: 0x71002fd69c, 68 instructions. The model arm is written first, with its own `getWorldTransform` call and sum in each arm: the two arms then end in the same tail (the game's
+// `ldp s1, s2` per arm, one shared `fadd` tail); the arm of the plain object first, or one sum after the arms (67 instructions, one load of x and y in the join), differ.
+void GfAppendWire::calcTargetPosotion() {
+  GfObjAcc acc(unknown18);
+  if (acc.getObj() == nullptr) {
+    endWire(unknown3c);
+  } else if (!unknown48) {
+    if (acc.isValidModel()) {
+      fw::Transform bone;
+      if (acc.getBoneTransform(bone, unknown30)) {
+        unknown20 = bone.unknown00;
+      } else {
+        unknown20 = acc.getWorldTransform().unknown00 + mm::Vec3(0.0f, 0.4f, 0.0f);
+      }
+    } else {
+      unknown20 = acc.getWorldTransform().unknown00 + mm::Vec3(0.0f, -0.2f, 0.0f);
+    }
+  }
+}
+
+void GfAppendWire::updateState(const fw::UpdateInfo &info) {
+  switch (unknown34) {
+  case 1:
+    calcTargetPosotion();
+    unknown38 += info.unknown04;
+    if (unknown38 >= unknown3c) {
+      unknown38 = unknown3c;
+      if (unknown40 > 0.0f) {
+        unknown34 = 2;
+      }
+    }
+    break;
+  case 2:
+    calcTargetPosotion();
+    unknown40 -= info.unknown04;
+    if (unknown40 <= 0.0f) {
+      unknown40 = 0.0f;
+      if (unknown44 <= 0.0f) {
+        endWire(0.0f);
+        unknown44 = 0.0f;
+      } else {
+        unknown34 = 3;
+        unknown3c = unknown44;
+        unknown44 = 0.0f;
+        unknown18 = unknown020;
+      }
+    }
+    break;
+  case 3:
+    unknown38 -= info.unknown04;
+    if (unknown38 <= 0.0f) {
+      endWire(0.0f);
+    }
+    break;
   }
 }
 

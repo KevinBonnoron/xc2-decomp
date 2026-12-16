@@ -68,6 +68,28 @@ void ScriptManager::destroyScript(int type, bool isForce) {
   }
 }
 
+// The statements of destroyScript(i, true) written out again (ruling 8): the game's finalize (0x710019e02c, 83 instructions) holds them in its loop, and the call form
+// measured here is 23 instructions, because destroyScript is too costly to inline (cost 405 against 325). The index goes through an int, as the `type` parameter does.
+bool ScriptManager::finalize() {
+  if (!isFinalized()) {
+    for (size_t i = 0; i < unknown20.size(); i++) {
+      int type = i;
+      unknown20[type].destroy();
+      void *memory = unknown20[type].unknown08;
+      if (memory != nullptr) {
+        mm::mtl::IAllocator *allocator = unknown20[type].unknown230;
+        if (allocator == nullptr) {
+          mtl::MemManager::deallocate(memory, 0, false);
+        } else {
+          allocator->deallocate(memory);
+        }
+        unknown20[type].unknown08 = nullptr;
+      }
+    }
+  }
+  return true;
+}
+
 void ScriptManager::notifyEvent(int type, ScriptEventParam::State state) {
   ScriptEventParam param;
   param.unknown00 = type;

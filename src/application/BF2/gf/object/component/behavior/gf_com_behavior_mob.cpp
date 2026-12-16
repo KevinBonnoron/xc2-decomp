@@ -481,3 +481,5 @@ void GfComBehaviorMob::createSquadNavi() {
 void GfComBehaviorMob::Listener::onWkStandbyLogout() { m_comBehaviorMob->unknown53b8 = nullptr; }
 
 } // namespace gf
+
+template bool gf::npc::StateBattle<gf::GfComBehaviorMob>::isCondMatch(const gf::GfComBehaviorMob &);

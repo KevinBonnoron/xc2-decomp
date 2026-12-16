@@ -37,4 +37,72 @@ bool DrPixlShadowObjDir::clipChk(const mm::Vec3 &position, f32 value, bool flag)
   return isClip;
 }
 
+// 0x7100862590: `!(value >= unknown338)` gives the game's b.ls; `value < unknown338` gives b.le (measured, 39 instructions both ways).
+bool DrPixlShadowObjDir::clipAddTypeChk(const mm::Vec3 &position, f32 value) {
+  if ((unknown50 & FLAG_UNKNOWN_3) != 0 && !(value >= unknown338) && m_drCalcClipWorkPlane.clipTypeTest(position, value) != 0) {
+    f32 distance = (position.x * unknown270[0] + position.y * unknown270[1] + position.z * unknown270[2]) + unknown280;
+    if (distance < -value) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool DrPixlShadowObjDir::setAddObjPos(const mm::Vec3 &position, f32 value) {
+  if (value >= unknown338) {
+    return false;
+  }
+  if (m_drCalcClipWorkPlane.clipTypeTest(position, value) == 0) {
+    return false;
+  }
+  f32 distance = (position.x * unknown290[0] + position.y * unknown290[1] + position.z * unknown290[2]) + unknown2a0;
+  f32 high = distance + value;
+  f32 lowest = distance - value;
+  f32 low = !(lowest < 0.1f) ? lowest : 0.1f;
+  if (unknown330 > low) {
+    if (unknown344 != 0) {
+      unknown344 <<= static_cast<s32>(unknown330) - static_cast<s32>(low);
+    }
+    unknown330 = low;
+  }
+  if (unknown334 < high) {
+    unknown334 = high;
+  }
+  f32 base = static_cast<f32>(static_cast<s32>(unknown330));
+  s32 first = static_cast<s32>(low - base);
+  s32 last = static_cast<s32>(high - base);
+  if (last > 31) {
+    last = 31;
+  }
+  for (s32 i = first; i <= last; i++) {
+    unknown344 |= 1 << i;
+  }
+  f32 maxX = position.x + value;
+  if (unknown310.x < maxX) {
+    unknown310.x = maxX;
+  }
+  f32 minX = position.x - value;
+  if (unknown320.x > minX) {
+    unknown320.x = minX;
+  }
+  f32 maxY = position.y + value;
+  if (unknown310.y < maxY) {
+    unknown310.y = maxY;
+  }
+  f32 minY = position.y - value;
+  if (unknown320.y > minY) {
+    unknown320.y = minY;
+  }
+  f32 maxZ = position.z + value;
+  if (unknown310.z < maxZ) {
+    unknown310.z = maxZ;
+  }
+  f32 minZ = position.z - value;
+  if (unknown320.z > minZ) {
+    unknown320.z = minZ;
+  }
+  unknown50 |= FLAG_UNKNOWN_3;
+  return true;
+}
+
 } // namespace ml

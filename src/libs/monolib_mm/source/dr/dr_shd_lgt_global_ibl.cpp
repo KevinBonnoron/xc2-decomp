@@ -13,19 +13,25 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj_cube_map_multi_ibl.h"
+#include "dr/dr_pixl_post_obj_ssr.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
+#include "dr/dr_pixl_tile_parm.h"
+#include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_lgt_obj.h"
+#include "dr/dr_shd_man.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_ctl_texture.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_depth_target.h"
+#include "grlib/cglib_render_array.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
@@ -181,6 +187,144 @@ void DrShdLgtGlobalIBL::removeObj(DrLightObjGlobalIBL *obj, int viewNum) {
       list.erase(it);
     }
     it = next;
+  }
+}
+
+void DrShdLgtGlobalIBL::renderByLinkList(DrShdLgtMan *man) {
+  if (unknown10[m_drMan->unknown1c98].unknown1b40.size() != 0) {
+    m_drMan->m_drPixlTileParm->begin(DrPixlTileParm::TILE_TYPE_UNKNOWN_6);
+    DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+    DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
+    DrShdLgtGlobalIBL *globalIBL = m_drMan->m_drShdMan->m_drShdLgtMan->m_drShdLgtGlobalIBL;
+    DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+    // Both getPixlObj calls are written in each arm (the identical tail is merged after register allocation). The second call after the join, with an index phi, gives 442 instructions: pixlMan is
+    // then spilled once, in the join (`str x21` in the head block and `str x20` in the join); written in the arms the head block holds the game's `stp x21, x20` (441).
+    DrPixlRenderTarget *target;
+    DrPixlRenderTarget *second;
+    if (m_drMan->isIBLHalfRes()) {
+      target = pixlMan->getPixlObj(10);
+      second = pixlMan->getPixlObj(11);
+    } else {
+      target = pixlMan->getPixlObj(14);
+      second = pixlMan->getPixlObj(9);
+    }
+    target->setRenderTarget(*second);
+    DrAPGxType::setupBlend(0);
+    DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+    shdList->bindTriangleTex();
+    DrShdLgtObj *shader = man->getGlobalIBLShader(DrShdLgtMan::GIBL_SHADER_TYPE_UNKNOWN_2);
+    f32 wetFirst = postParm->unknown1090;
+    f32 wetSecond = postParm->unknown10a0;
+    bool isWet = wetFirst > 0.0f || wetSecond > 0.0f;
+    bool isSSROn = postParm->getSSROn();
+    // The game calls getSSROn before the first declaration (0x7100896dc8) and makes each `cinc` before its getDeclarationOfs call (0x7100896de4, 0x7100896e0c); with the selects in the
+    // arguments they are made after the call (439 instructions against 441).
+    u32 wetSurface = isWet ? 1 : 2;
+    shader->setDeclarationIdx(shader->getDeclarationOfs("WET_SURFACE"), wetSurface);
+    u32 enableSSR = isSSROn ? 1 : 2;
+    shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_SSR"), enableSSR);
+    man->setupGlobalIBLShader(shader);
+    {
+      grlib::CGLibUniformEtcUtility uniform(shader);
+      uniform.setUseUniformBlock("UB_CmnVS");
+      uniform.setMat44SetMat44(uniform.unknown001("gProjInv"), viewWork->unknown3c0);
+      uniform.updateData();
+      uniform.setUniformBlock();
+    }
+    {
+      grlib::CGLibUniformEtcUtility uniform(shader);
+      uniform.setUseUniformBlock("UB_PS");
+      u32 screenInfoOffset = uniform.unknown001("gScreenInfo");
+      u32 invViewOffset = uniform.unknown001("gInvView");
+      u32 mipCountOffset = uniform.unknown001("gMipCount");
+      u32 viewYVecOffset = uniform.unknown001("gViewYVec");
+      mm::Vec4 screenInfo;
+      screenInfo.x = 1.0f / static_cast<f32>(target->unknownbc);
+      screenInfo.y = 1.0f / static_cast<f32>(target->unknownc0);
+      screenInfo.z = 0.0f;
+      screenInfo.w = 0.0f;
+      if (postParm->unknown1060 && m_drMan->isIBLHalfRes()) {
+        screenInfo.z = viewWork->unknownac0.x;
+        screenInfo.w = viewWork->unknownac0.y;
+      }
+      uniform.setVec4SetVec4(screenInfoOffset, screenInfo);
+      uniform.setMat44SetMat44(invViewOffset, viewWork->unknown00);
+      {
+        mm::Vec4 value;
+        value.x = 5.0f;
+        value.y = 0.0f;
+        value.z = 0.0f;
+        value.w = 0.0f;
+        uniform.setVec4SetVec4(mipCountOffset, value);
+      }
+      {
+        mm::Vec4 value;
+        value.x = viewWork->unknown40.rows[1][0];
+        value.y = viewWork->unknown40.rows[1][1];
+        value.z = viewWork->unknown40.rows[1][2];
+        value.w = postParm->unknownf88;
+        uniform.setVec4SetVec4(viewYVecOffset, value);
+      }
+      if (isWet) {
+        u32 wetOffset = uniform.unknown001("gWetParm[0]");
+        f32 wetDamp = postParm->unknown1094;
+        f32 wetThird = postParm->unknown1098;
+        f32 wetScale = postParm->unknown109c;
+        wetDamp = 1.0f - wetDamp;
+        if (wetDamp > 0.99f) {
+          wetDamp = 0.99f;
+        }
+        f32 wet[8];
+        wet[0] = wetFirst;
+        wet[1] = wetDamp;
+        wet[3] = wetFirst * wetScale;
+        wet[4] = 1.25f / (1.0f - wetDamp);
+        wet[2] = wetThird;
+        wet[5] = wetSecond;
+        wet[7] = 0.0f;
+        wet[6] = 0.0f;
+        uniform.setF32SetF32Array(wetOffset, wet, 8);
+      }
+      uniform.updateData();
+      uniform.setUniformBlock();
+    }
+    // The shader of the lookups is written out in each call like the other post process functions (ruling 8, measured): a local `grlib::CGLibShader *` for
+    // `shader->unknown38 + shader->unknown58` gives 424 instructions against the game's 441.
+    globalIBL->setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_SHMatrix"));
+    int nomLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNom");
+    int depLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
+    int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+    int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
+    int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
+    int premLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPREM");
+    (shader->unknown38 + shader->unknown58)->getTextureLocation("offsetBuffer");
+    int linkedListLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("linkedListBuffer");
+    int ssrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSSR");
+    DrAPCache *apCache = m_drMan->m_drAPCache;
+    DrPixlRenderTarget *nom = pixlMan->getPixlObj(2);
+    DrPixlRenderTarget *dep = pixlMan->getPixlObj(4);
+    DrPixlRenderTarget *etc = pixlMan->getPixlObj(1);
+    DrPixlRenderTarget *velocity = pixlMan->getPixlObj(3);
+    DrPixlRenderTarget *offsetBuffer = pixlMan->unknown7f0->unknown1e0;
+    grlib::CGLibRenderArrayCubeMap *prem = pixlMan->unknown7f0->unknown1f0;
+    DrPixlRenderTarget *reflection = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlPostObjSSR->getReflectionTexture();
+    apCache->beginTexSampling(2, 0);
+    apCache->setTexture(*pixlMan->getDepthObj()->unknown130, stencilLocation);
+    apCache->beginTexSampling(2, 0);
+    apCache->setTexture(*nom->unknown70, nomLocation);
+    apCache->setTexture(*dep->unknown70, depLocation);
+    apCache->setTexture(*etc->unknown70, etcLocation);
+    apCache->beginCubeTextureSampling(true);
+    apCache->setTexture(*prem->unknown70, premLocation);
+    apCache->beginTexSampling(2, 0);
+    apCache->setTexture(*velocity->unknown70, velocityLocation);
+    apCache->setTexture(*offsetBuffer->unknown70, linkedListLocation);
+    apCache->beginTexSampling(2, 1);
+    apCache->setTexture(*reflection->unknown70, ssrLocation);
+    shdList->renderTriangle();
+    target->setColorInvalidate();
+    second->setColorInvalidate();
+    m_drMan->m_drPixlTileParm->end(DrPixlTileParm::TILE_TYPE_UNKNOWN_6);
   }
 }
 

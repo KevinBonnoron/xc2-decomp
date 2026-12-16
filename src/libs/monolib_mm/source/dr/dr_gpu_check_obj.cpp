@@ -8,7 +8,7 @@
 
 namespace ml {
 
-DrGpuCheckObj::DrGpuCheckObj(int type, bool isWorld) : unknown08(nullptr), unknown10(nullptr), unknown18(type) {
+DrGpuCheckObj::DrGpuCheckObj(int type, bool isWorld) : unknown199<DrGpuCheckObj>(), unknown18(type) {
   unknown38 = 0;
   unknown3c = 0;
   unknown40[0].unknown00 = 0;

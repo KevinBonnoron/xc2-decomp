@@ -72,16 +72,18 @@ public:
   static GF_OBJ_HANDLE *emitDropitem(u8 paramIndex, s32 itemId, f32 param);
   static GF_OBJ_HANDLE *emitDropgold(u8 paramIndex, u32 gold);
   static f32 emitDropitems(const EmitInfo &info);
+  static void playSe(u16 id);
   void createGottenEffect(GF_OBJ_HANDLE *target) const;
   bool canGetItem(GF_OBJ_HANDLE *target, f32 margin) const;
   bool isEnableGet() const;
   void disposeEffect();
+  void createEffect();
 
   u16 unknown08;  // Role and original member name unknown.
   u16 unknown0a;  // Role and original member name unknown.
   bool unknown0c; // Role and original member name unknown.
   u8 _0d;
-  bool unknown0e; // Role and original member name unknown.
+  s8 unknown0e; // Inferred role: rarity of the item, index of its effect; original member name unknown.
   u8 _0f;
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: object; original member name unknown.
   u8 _18[0x20 - 0x18];

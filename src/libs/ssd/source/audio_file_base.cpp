@@ -1,3 +1,4 @@
+#include <new>
 #include <stddef.h>
 
 #include "ssd/ssd_allocator.h"
@@ -59,6 +60,67 @@ Result AudioFileBase::OpenFileBase(AudioFileBase **file, const TextRef &name) {
   Result result = OpenFileBase(file, stream);
   (*file)->unknown1a = true;
   return result;
+}
+
+AudioFileBase *AudioFileBase::CreateFileBase(MediaFileType fileType, u8 *data) {
+  AudioFileBase *file;
+  bool allocated;
+  if (data != nullptr) {
+    allocated = false;
+    switch (fileType) {
+    case MEDIA_FILE_TYPE_UNKNOWN_1:
+      file = new (data) AudioFileAiff;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_2:
+      file = new (data) AudioFileWave;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_3:
+      file = new (data) AudioFileSadf;
+      break;
+    default:
+      return nullptr;
+    }
+  } else {
+    allocated = true;
+    switch (fileType) {
+    case MEDIA_FILE_TYPE_UNKNOWN_1:
+      file = new AudioFileAiff;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_2:
+      file = new AudioFileWave;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_3:
+      file = new AudioFileSadf;
+      break;
+    default:
+      return nullptr;
+    }
+  }
+  file->unknown19 = allocated;
+  return file;
+}
+
+Result AudioFileBase::NewFileBase(AudioFileBase **file, const TextRef &name, MediaFileType fileType) {
+  if (file == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  AudioFileBase *base = CreateFileBase(fileType, nullptr);
+  if (base == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  FileStream *stream = new FileStream();
+  long result = stream->Open(name, IoStreamBase::OPEN_MODE_UNKNOWN_4);
+  if (result < 0) {
+    return static_cast<Result>(result);
+  }
+  result = base->Open(stream);
+  if (result < 0) {
+    return static_cast<Result>(result);
+  }
+  base->unknown1b = true;
+  base->unknown1a = true;
+  *file = base;
+  return static_cast<Result>(0);
 }
 
 Result AudioFileBase::CloseFileBase(AudioFileBase **file) {
@@ -123,6 +185,16 @@ void AudioFileBase::NewReadBuffer(size_t size) {
 
 int AudioFileBase::ReadBySamples(s16 *buffer, int count) {
   u64 size = static_cast<u64>(unknown40) * count;
+  m_ioStreamBase->Read(size, buffer, nullptr);
+  return 0;
+}
+
+int AudioFileBase::ReadBySamples(s16 *buffer, int count, int offset) {
+  u64 size = static_cast<u64>(unknown40) * count;
+  // Ruling 2: the named position places the unknown20 load at +0x18, before the stream and vtable slot loads;
+  // inlined into the Seek call it moves after them and the function stops matching.
+  u64 position = static_cast<u64>(unknown40) * offset + unknown20;
+  m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_BEGIN, position, nullptr);
   m_ioStreamBase->Read(size, buffer, nullptr);
   return 0;
 }

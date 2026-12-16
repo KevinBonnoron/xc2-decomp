@@ -119,6 +119,56 @@ void AiScriptManager::destroy() { getPtr()->_clear(); }
 
 void AiScriptManager::update(const fw::UpdateInfo &) { getPtr()->_update(); }
 
+// Inferred role: the script slot of an index; no game symbol (inlined in start and end), original name unknown. start (0x710000388c) and end
+// (0x7100003a48) inline _searchData and then address the found slot from the loop pointer, which sits on the state field (`ldr w8, [x21]`, count
+// at `[x21, #-4]`). Written with `manager->unknown08[index]` at every use LSR anchors that pointer on the count field instead (start 73 insns
+// against the game's 74, end 61 against 63, first difference +0x70: `ldr w8, [x21, #4]` in the loop and `ldp w8, w9, [x21]` in the found
+// path). The IR of both forms is identical; only the order of the element GEP changes the use list that LSR reads. As a helper that returns the
+// slot (start: every use, end: every use but the name store of the cleared slot, which through the helper anchors on the count field again: 61) the
+// two functions match. A getter that returns the state by value or a reference to the state field alone, a switch on the state and `if`/`else`
+// forms of the found path all give the same 73 and 61.
+static AiScriptManager::unknown002 &unknown004(AiScriptManager *manager, int index) { return manager->unknown08[index]; }
+
+bool AiScriptManager::start(const char *name) {
+  AiScriptManager *manager = getPtr();
+  int index = manager->_searchData(name);
+  if (index == -1) {
+    index = manager->_searchEmpty();
+    if (index == -1) {
+      return false;
+    }
+    unknown004(manager, index).unknown00 = name;
+    unknown004(manager, index).unknown08 = 1;
+    unknown004(manager, index).unknown0c = UNKNOWN001_UNKNOWN_1;
+    return true;
+  }
+  unknown004(manager, index).unknown08++;
+  if (unknown004(manager, index).unknown0c == UNKNOWN001_UNKNOWN_4) {
+    unknown004(manager, index).unknown0c = UNKNOWN001_UNKNOWN_2;
+  }
+  return true;
+}
+
+bool AiScriptManager::end(const char *name) {
+  AiScriptManager *manager = getPtr();
+  int index = manager->_searchData(name);
+  if (index == -1) {
+    return false;
+  }
+  unknown004(manager, index).unknown08--;
+  if (unknown004(manager, index).unknown08 > 0) {
+    return true;
+  }
+  if (unknown004(manager, index).unknown0c == UNKNOWN001_UNKNOWN_1) {
+    unknown004(manager, index).unknown08 = 0;
+    unknown004(manager, index).unknown0c = UNKNOWN001_UNKNOWN_0;
+    manager->unknown08[index].unknown00 = nullptr;
+    return true;
+  }
+  unknown004(manager, index).unknown0c = UNKNOWN001_UNKNOWN_4;
+  return true;
+}
+
 bool AiScriptManager::reload(const char *name) {
   AiScriptManager *manager = getPtr();
   int index = manager->_searchData(name);

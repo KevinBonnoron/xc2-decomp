@@ -9,12 +9,12 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionPcSound() {
+fw::Reflection &createReflectionPcSound() {
 #line 26
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(1, nullptr);
   PcSoundVolumeParam::createReflection(reflection, "volume", 0);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

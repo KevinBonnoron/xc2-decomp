@@ -23,6 +23,7 @@ struct GF_OBJ_HANDLE;
 
 namespace gmk {
 
+template bool TGmkList<GmkRoutedEnemy, GmkEnemy::BdatInfo, 1296975186u, 8u, GmkRoutedEnemyGobCustom>::initGmkBdatInfo(GmkEnemy::BdatInfo &, int &, const AGmkBase &);
 template bool TGmkList<GmkRoutedEnemyPoint, GmkRoutedEnemyPoint::BdatInfo, 1347571269u, 4u, GmkRoutedEnemyPointGobCustom>::initGmkBdatInfo(GmkRoutedEnemyPoint::BdatInfo &, int &, const AGmkBase &);
 
 GmkRoutedEnemy::GmkRoutedEnemy() {}

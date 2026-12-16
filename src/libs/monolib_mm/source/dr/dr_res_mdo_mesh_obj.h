@@ -31,6 +31,12 @@ public:
   void updateAlpha();
   void setResetAlpha(f32 alpha);
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: stores the volume fade effect index of the part. Its only user is DrResMdoMeshObj::setup (0x7100870760). Form tried without the helper, `parts[i].m_extVolumeFadeEffect = entry->unknown08 >>
+  // 20 & 7;`: 130 instructions, 5 rows differ (clang loads the entry word before this->m_drResMdoMeshParts, where the game, 0x7100870830, loads the parts pointer first); a call on the element
+  // evaluates the object first: 130=130.
+  void setExtVolumeFadeEffect(u8 value) { m_extVolumeFadeEffect = value; }
+
   const char *m_name;
   const char *m_boneName;
   mm::Mat44 *unknown10;       // Inferred role: matrix; original member name unknown.
@@ -55,10 +61,19 @@ class DrResMdoMeshObj {
 public:
   // Inferred type: header of the model resource; original type name unknown.
   struct unknown001 {
-    u8 _00[0x68];
+    u8 _00[0x64];
+    u32 unknown64; // Inferred role: offset of the mesh part table; original member name unknown.
     u32 unknown68; // Inferred role: mesh part count; original member name unknown.
-    u8 _6c[0x70 - 0x6c];
+    u32 unknown6c; // Inferred role: offset of the base matrices; original member name unknown.
     u32 unknown70; // Inferred role: matrix count; original member name unknown.
+  };
+
+  // Inferred type: entry of the mesh part table; original type name unknown.
+  struct unknown002 {
+    u32 unknown00; // Inferred role: offset of the name; original member name unknown.
+    u32 unknown04; // Inferred role: offset of the bone name; original member name unknown.
+    u32 unknown08; // Inferred role: flags; original member name unknown.
+    u8 _0c[0x10 - 0x0c];
   };
 
   DrResMdoMeshObj();
@@ -79,7 +94,10 @@ public:
 };
 
 static_assert(offsetof(DrResMdoMeshObj, unknown08) == 0x08, "");
+static_assert(offsetof(DrResMdoMeshObj::unknown001, unknown64) == 0x64, "");
 static_assert(offsetof(DrResMdoMeshObj::unknown001, unknown68) == 0x68, "");
+static_assert(offsetof(DrResMdoMeshObj::unknown001, unknown6c) == 0x6c, "");
+static_assert(sizeof(DrResMdoMeshObj::unknown002) == 0x10, "");
 static_assert(offsetof(DrResMdoMeshObj::unknown001, unknown70) == 0x70, "");
 
 } // namespace ml

@@ -201,4 +201,25 @@ void BgmManager::setDisp(bool isDisp) {
 
 bool BgmManager::isDisp() const { return (unknown14 & DISP_FLAG_UNKNOWN_0) != 0; }
 
+void BgmManager::OnEventProc(MSG_TYPE type) {
+  switch (type) {
+  // Two cases with their own clear(): the game has a 16 entry jump table (0x71000ab518), which needs four clusters (grouped labels make three and give a compare
+  // chain, 59 instructions against 60); the inlined bodies are merged by the branch folder.
+  case MSG_TYPE_UNKNOWN_1:
+    clear();
+    break;
+  case MSG_TYPE_UNKNOWN_2:
+    clear();
+    break;
+  case MSG_TYPE_UNKNOWN_14:
+    update();
+    break;
+  case MSG_TYPE_UNKNOWN_16:
+    render();
+    break;
+  default:
+    break;
+  }
+}
+
 } // namespace event
