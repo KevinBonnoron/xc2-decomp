@@ -78,8 +78,7 @@ public:
         return unknown4238;
       }
       if (padNo == 4) {
-        int index = unknown4540;
-        return index >= 0 ? pads[index] : unknown43b8;
+        return unknown4540 >= 0 ? pads[unknown4540] : unknown43b8;
       }
       return padNo < 4 ? pads[padNo] : unknown43b8;
     }
