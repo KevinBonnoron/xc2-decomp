@@ -69,7 +69,10 @@ public:
   struct unknown001 {
     f32 unknown00; // Inferred role: preset control time; original member name unknown.
     f32 unknown04; // Inferred role: preset control time of preset 6; original member name unknown.
-    u8 _08[0x14 - 0x08];
+    u8 _08[0x0c - 0x08];
+    f32 unknown0c; // Inferred role: float stored into the second parameter of the main menu background move event, read by GfMenuObjMainMenu2::ContentsListener::reciveEvent (0x710048642c);
+                   // original member name unknown.
+    u8 _10[0x14 - 0x10];
     f32 unknown14; // Inferred role: seconds the field skill total info is shown, read by GfMenuFieldSkill::StateTotalNext::onStep (0x71003bb310); original member name unknown.
     f32 unknown18; // Inferred role: delay of the blade change opening; original member name unknown.
   };
@@ -84,6 +87,33 @@ public:
       unknown08 = 0x10000000;
       unknown50 = "cmn_fade_motion_lr";
       unknown58 = motion;
+    }
+
+    // Inferred helper: sets the method flags and the control time; original name unknown.
+    void unknown005(u32 method, f32 time) {
+      unknown08 = method;
+      unknown00 = time;
+    }
+
+    // Inferred helper: plays a motion of the given motion data with loop flags; original name unknown.
+    void unknown006(const char *data, const char *motion, u32 loop) {
+      unknown08 = 0x10000000;
+      unknown50 = data;
+      unknown58 = motion;
+      unknown14 = loop;
+    }
+
+    // Inferred helper: plays a motion of the given motion data; original name unknown.
+    void unknown008(const char *data, const char *motion) {
+      unknown08 = 0x10000000;
+      unknown50 = data;
+      unknown58 = motion;
+    }
+
+    // Inferred helper: plays a motion of the common left/right fade motion data with loop flags; original name unknown.
+    void unknown007(const char *motion, u32 loop) {
+      unknown004(motion);
+      unknown14 = loop;
     }
 
     f32 unknown00;  // Inferred role: control time, 0 for the motion length; original member name unknown.
@@ -240,6 +270,8 @@ public:
   static void getIdeagramBlade(u32 blade, SDataIdea &idea);
   static void getIdeagramDriverFromHandle(GF_OBJ_HANDLE *handle, SDataIdea &idea);
   static int getDriverPartyID(u32 driver);
+  static u16 getDriverFaceIconID(GF_OBJ_HANDLE *handle);
+  static u16 getDriverFaceIconID(u32 driver);
   static u16 getBladeFaceIconID(GF_OBJ_HANDLE *handle);
   static u16 getBladeFaceIconID(u32 blade);
   static u32 getBladeWeaponTypeIconID(u32 blade);

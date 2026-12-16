@@ -152,17 +152,6 @@ static void unknown018(GfMenuObjBladeCreate *menu, u32 page, ui::UIObjectListene
   }
 }
 
-// Inferred role: registers a listener on a UI object of the creation screen and drops the reference of its creation; original name unknown.
-// Measured (ruling 8): the handle is read from the accessor inside the helper, after the reference is taken; passed as a value the handle is loaded first and the count of the new listener
-// is reloaded (1444 instructions against the game's 1441).
-static void unknown028(const ui::UIObjectAcc &acc, ui::UIObjectListener *listener) {
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
-}
-
 // Inferred role: creates the select object list of a page of the creation screen; original name unknown.
 static ui::UISelectObjList *unknown026() {
   ui::UISelectObjList::CreateParam createParam;
@@ -352,7 +341,7 @@ void GfMenuObjBladeCreate::initialize() {
     m_pageContext.unknown04 = 0xff;
 // __LINE__ must be 629 as in the original file: it is the line argument of operator new.
 #line 629
-    unknown028(acc, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this, &m_pageContext));
+    unknown172(acc, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this, &m_pageContext));
 // __LINE__ must be 630 as in the original file: it is the line argument of operator new.
 #line 630
     unknown018(this, 0, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DriverSelectListener(this, &m_pageContext));
@@ -465,7 +454,7 @@ void GfMenuObjBladeCreate::initialize() {
       setFSInputObject(6, dialog.unknown10);
 // __LINE__ must be 838 as in the original file: it is the line argument of operator new.
 #line 838
-      unknown028(dialog, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BoosterNumListener(this));
+      unknown172(dialog, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BoosterNumListener(this));
     }
     {
       ui::UIObjectAcc idea(acc.unknown10, "LAY_dr_idea");
@@ -490,7 +479,7 @@ void GfMenuObjBladeCreate::initialize() {
       }
 // __LINE__ must be 885 as in the original file: it is the line argument of operator new.
 #line 885
-      unknown028(idea, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) IdeagramListener(this));
+      unknown172(idea, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) IdeagramListener(this));
     }
     {
       ui::UIObjectAcc result(acc.unknown10, "LAY_result");

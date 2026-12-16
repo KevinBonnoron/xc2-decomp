@@ -146,4 +146,17 @@ int getMoveStatusVariable(const char *name) {
   return -1;
 }
 
+// The loop over the five names is unrolled; the `found` local gives the game's second block (0x71005803f4 to 0x7100580418): it returns the zext of the comparison there
+// (`cset w0, eq` before the cbz), where `if (strcmp(...) == 0)` returns the constant 1 (39 instructions against 40, same as BdatManager::Impl::find).
+int getSoundVariable(const char *name) {
+  for (int i = 0; i < 5; i++) {
+    bool found = strcmp(name, unknown001[i]) == 0;
+    if (found) {
+      return i;
+    }
+  }
+
+  return -1;
+}
+
 } // namespace gf

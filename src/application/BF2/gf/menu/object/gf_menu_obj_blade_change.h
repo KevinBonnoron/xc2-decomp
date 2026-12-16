@@ -25,6 +25,8 @@ public:
   static void open();
   static void pushGroupUp();
   void initialize() override;
+  void ctrlAwakening(bool isAwakening);
+  void ctrlHomuri(bool isHomuri);
   void finalize() override;
   void update() override;
   void updateFace(u32 index);

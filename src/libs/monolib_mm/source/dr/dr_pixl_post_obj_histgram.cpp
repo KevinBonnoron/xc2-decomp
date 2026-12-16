@@ -203,6 +203,16 @@ DrPixlPostObjHistgram::unknown001 DrPixlPostObjHistgram::getSection(u32 index) c
 
 f32 DrPixlPostObjHistgram::getMaxLuminance() const { return m_maxLuminance[9]; }
 
+int DrPixlPostObjHistgram::findSection(f32 value) const {
+  for (int i = 0; i < 10; i++) {
+    f32 lower = i == 0 ? 0.0f : m_maxLuminance[i - 1];
+    if (value < m_maxLuminance[i] && lower <= value) {
+      return i;
+    }
+  }
+  return 10;
+}
+
 int DrPixlPostObjHistgram::getSectionNum() const { return 0xb; }
 
 f32 DrPixlPostObjHistgram::getPercentage(u32 index) const { return m_percentage[index]; }

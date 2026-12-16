@@ -1,5 +1,7 @@
 #include "dr/dr_calc_clip_obj.h"
 
+#include <string.h>
+
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "mm_math/mm_vec3.h"
@@ -221,6 +223,30 @@ void DrCalcClipObj::seachOffTree(const MdsClipListTreeData *node, const mm::Vec3
       }
     }
   }
+}
+
+bool DrCalcClipObj::testObjectClip(const mm::Vec3 &position, f32 radius, u32 *flags) {
+  if (unknown28 == nullptr) {
+    return false;
+  }
+  unknown60 = flags;
+  memset(unknown58, 0, unknown40);
+  unknown42 = -1;
+  unknown44 = 0;
+  // The game reads the header once after the memset call (x21, 0x71008a5288) and reads unknown10 again for the second base after seachCheckTree (0x71008a52ac), so the local is the
+  // header read once. Declared after the two stores (ruling 4, the order measured as the only matching one): before the stores, after the memset or between the two stores
+  // the schedule puts `mov x2, x20` ahead of `add x1, x21, x8` at 0x71008a52a0 (64 = 64 instructions, one moved instruction).
+  const unknown008 *header = unknown10;
+  seachCheckTree(reinterpret_cast<const MdsClipListTreeData *>(reinterpret_cast<const u8 *>(header) + header->unknown58), position, radius);
+  seachOffTree(reinterpret_cast<const MdsClipListTreeData *>(reinterpret_cast<const u8 *>(unknown10) + header->unknown60), position, radius);
+  bool isClip = false;
+  for (s32 i = 0; i < unknown44; i++) {
+    u32 index = unknown46[i];
+    if (unknown58[index >> 5] & (1 << (index & 0x1f))) {
+      isClip = (unknown28[index].unknown04 & 1) == 0;
+    }
+  }
+  return isClip;
 }
 
 bool DrCalcClipObj::clipcoli_sphere(const u8 *data, const mm::Vec3 &pos) {

@@ -9,6 +9,7 @@
 
 namespace fw {
 struct Transform;
+enum CAMERA_PRIO : int;
 } // namespace fw
 namespace mm {
 namespace mtl {
@@ -23,6 +24,29 @@ class ChainAttackCameraEntity : public fw::Camera {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  static mm::mtl::IntrusivePtr<fw::Camera> create();
+
+  // Inferred role: camera prio chain attack; original name unknown.
+  static constexpr fw::CAMERA_PRIO CAMERA_PRIO_UNKNOWN_55 = static_cast<fw::CAMERA_PRIO>(55);
+
+  // The game has the constructor out of line (1.0.0: 0x71001d1fd0, 49 instructions) and inlined in create() (0x71001d209c). As an out-of-line definition it matches neither
+  // (the game merges the 45.0f and 0.4f stores of fov and near into one 64-bit constant store: every member initialiser and body split tried gives another store order), while
+  // the copy inlined in create() matches with these stores: position and target pairs, the play time, the move type, then fov, near clip, far clip and the collision config in the order
+  // 00, 10, 08, 0c, 14, 15, 04. Defined inline here, as GfBladeCreateInfo (0619f7e8b), so that no out-of-line copy is emitted.
+  ChainAttackCameraEntity()
+      : fw::Camera(CAMERA_PRIO_UNKNOWN_55), unknownb0(mm::Vec3::zero), unknownc0(mm::Vec3::zero), unknownd0(mm::Vec3::zero), unknowne0(mm::Vec3::zero), unknownf0(mm::Vec3::zero),
+        unknown100(mm::Vec3::zero), unknown110(0.0f), unknown114(0.0f), m_moveType(-1), unknown11c(0.0f) {
+    m_fov = 45.0f;
+    m_nearClip = 0.4f;
+    m_farClip = 80000.0f;
+    m_coliCheckConfig.unknown00 = 9;
+    m_coliCheckConfig.unknown10 = 1;
+    m_coliCheckConfig.unknown08 = 0.0f;
+    m_coliCheckConfig.unknown0c = 0.0f;
+    m_coliCheckConfig.unknown14 = false;
+    m_coliCheckConfig.unknown15 = false;
+    m_coliCheckConfig.unknown04 = -9;
+  }
   ~ChainAttackCameraEntity() override;
   void onActivate() override;
   void update(const fw::UpdateInfo &info) override;
@@ -38,6 +62,7 @@ public:
   static f32 slowOut(f32 t);
   static f32 fastOut(f32 t);
   static f32 fastInFastOut(f32 t);
+  static f32 slowInSlowOut(f32 t);
   void calcSpeedTypeFastInFastOut();
   const mm::mtl::RTTI *getRTTI() const override;
   const char *getName() const override;
@@ -88,6 +113,7 @@ public:
   virtual ~ChainAttackCamera();
   void start();
   void end();
+  void setup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target);
   void change(GF_OBJ_HANDLE *handle);
   void getParam(int id, Param &param);
   void updateParam(Param &param, const fw::Transform &transform, const mm::Vec3 &position, const mm::Vec3 &target);

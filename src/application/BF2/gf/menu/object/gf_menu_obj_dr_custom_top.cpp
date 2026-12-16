@@ -235,6 +235,47 @@ bool GfMenuObjDrCustomTop::seqStartAddLayer() {
   return true;
 }
 
+bool GfMenuObjDrCustomTop::seqAddLayerPhase1() {
+  if (unknown2e8 == -1) {
+    GfMenuObjCommonJog::close(unknown40);
+    ui::UIObjectAcc acc(unknown18, "LAY_driver");
+    mm::Pnt<s16> pos;
+    mm::Rect<s16> to;
+    // Ruling 2026-11-13 #3, as in GfMenuObjBlCustomTop::seqAddLayerPhase1: the first rect shares its stack slot with the control parameter; without the block the frame is 176 bytes, the game's 160
+    // (0x71004501f4).
+    {
+      mm::Rect<s16> from;
+      acc.getLayoutRect("dr_chage _position01", from);
+      acc.getLayoutRect("dr_chage _position02", to);
+      acc.getPos(pos);
+      pos.x += to.x - from.x;
+      pos.y += to.y - from.y;
+    }
+    // Same store order as GfMenuObjBlCustomTop::seqAddLayerPhase1 (ruling 2026-11-13 #4).
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 0x80;
+    param.unknown26 = pos;
+    param.unknown0c = 1;
+    param.unknown00 = 0.25f;
+    unknown2e8 = GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+  }
+  // Ruling 2026-11-13 #3: the result's lifetime ends here; without the block (result in the if, or before it) the return value is set before the store of -1 at the end (0x7100450344).
+  {
+    GfMenuCallContext::GfMenuResult result;
+    if (unknown40->isActive()) {
+      if (unknown40->unknown18.empty() || !unknown40->popResult(result) || result.unknown04 != 1) {
+        return false;
+      }
+      unknown40->reset();
+    }
+  }
+  if (GfMenuObjUtil::isBusyCtrl(unknown2e8)) {
+    return false;
+  }
+  unknown2e8 = -1;
+  return true;
+}
+
 void GfMenuObjDrCustomTop::DrSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {

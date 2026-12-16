@@ -100,9 +100,4 @@ inline void ObjectChara::setRotAxis(const RotAxis &axis) {
   m_charaObj->mount(nullptr, "", mm::Vec3::zero, mm::Vec3::zero);
 }
 
-inline mm::Vec3 ObjectChara::getEyePos() const {
-  const mm::Vec3 &pos = m_charaObj->getPos();
-  return mm::Vec3(pos.x, pos.y + m_charaObj->getEyeOffset(), pos.z);
-}
-
 } // namespace event

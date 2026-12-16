@@ -2,6 +2,7 @@
 
 #include "anm/anm_qs_transform.h"
 #include "mm_math/mm_quat.h"
+#include "mm_math/mm_quat_impl_nx.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 
@@ -93,16 +94,12 @@ void ReferenceFrame::unlinkChild(ReferenceFrame &frame) {
   frame.unknownb0.clear();
 }
 
-void TransformManager::update(u32 layerMask) {
-  for (u32 layer = 0; layer < LAYER_UNKNOWN_32; layer++) {
-    if ((1 << layer & layerMask) != 0) {
-      for (mm::mtl::IntrusiveList<TransformUpdater>::iterator it = unknown08[layer].unknown00.begin(); it != unknown08[layer].unknown00.end(); ++it) {
-        (*it).resolveWorldTrasform();
-      }
-    }
-  }
+// mm::unknown011 gives the game's operand order of the rotated translation (a result declared before the quaternion and the vector are read);
+// Quat::rotate, the in-place mm::unknown010 and the statements written out differ in the schedule.
+void Transform::invert(const Transform &transform, Transform *result) {
+  result->unknown10 = transform.unknown10;
+  mm::Quat::inverse(result->unknown10);
+  mm::unknown011(result->unknown10, mm::Vec3(-transform.unknown00.x, -transform.unknown00.y, -transform.unknown00.z), result->unknown00);
 }
 
 } // namespace fw
-
-template mm::mtl::PtrSingleton<fw::TransformManager>::~PtrSingleton();

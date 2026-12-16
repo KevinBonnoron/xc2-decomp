@@ -1,6 +1,10 @@
 #include "anm/anm_state_machine.h"
+#include "anm/anm_array.h" // for ArrayIterartor
+#include "mm_mtl/vector.h" // for Vector
 
+#include <algorithm>
 #include <new>
+#include <string.h>
 
 #include "anm/anm_additive_info.h"
 #include "anm/anm_array-inl.h"
@@ -12,14 +16,24 @@
 #include "anm/anm_asm_simplex.h"
 #include "anm/anm_asm_speed_lerp_blend.h"
 #include "anm/anm_asm_state.h"
+#include "anm/anm_asm_variable.h"
 #include "anm/anm_res_asm.h"
 #include "anm/anm_res_clip_data.h"
 #include "anm/anm_res_state_data.h"
 #include "anm/anm_string_ptr.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/allocator.h"
 
 namespace anm {
+
+struct CompCmd {
+  bool operator()(const ResCmd *cmd, const char *name) const { return strcmp(cmd->unknown00, name) < 0; }
+};
+
+struct CompSelectCmdValue {
+  bool operator()(const SelectNode &node, s32 value) const { return node.unknown00 < value; }
+};
 
 StateMachine::StateMachine() : unknown28(nullptr), unknown30(0.0f), unknown50(nullptr), unknown58(nullptr), unknown60(nullptr), unknown68(nullptr) {}
 
@@ -134,6 +148,31 @@ void StateMachine::update(f32 deltaTime) {
   }
 }
 
+void StateMachine::updateFrame(f32 deltaTime) {
+  f32 overTime = 0.0f;
+  if (unknown00.get() != nullptr) {
+    f32 previousTime = unknown00->getLocalTime();
+    f32 advance = unknown00->unknown20 * deltaTime;
+    unknown00->update(deltaTime, unknown50);
+    f32 currentTime = unknown00->getLocalTime();
+    overTime = advance - (currentTime - previousTime);
+  }
+  if (unknown08.get() != nullptr && unknown28->unknown08 == INTERPOLATE_CURVE_UNKNOWN_1) {
+    unknown08->update(deltaTime, unknown50);
+  }
+  if (unknown00.get() != nullptr && unknown00->unknown28 != 0 && unknown00->unknown2c >= unknown00->unknown28) {
+    const ResState *resState = unknown00->unknown18->unknown00;
+    if (resState->loopCount != nullptr) {
+      doTrans(resState->loopCount->unknown00, resState->loopCount->unknown10, resState->loopCount->unknown1c, 0.0f, overTime);
+    }
+  }
+  if (unknown10.size() != 0) {
+    for (mm::mtl::Map<StringPtr, AdditiveInfo>::iterator it = unknown10.begin(); it != unknown10.end(); ++it) {
+      it->second.updateFrame(deltaTime, unknown50);
+    }
+  }
+}
+
 bool StateMachine::doTrans(const char *state, const TransInfo &transInfo, const InterpolateInfo &interpolateInfo, f32 currentTime, f32 overTime) {
   mm::mtl::Map<StringPtr, mm::mtl::IntrusivePtr<AsmState>>::iterator it = unknown38.find(state);
   if (it == unknown38.end()) {
@@ -193,6 +232,73 @@ bool StateMachine::doTrans(const char *state, const TransInfo &transInfo, const 
   unknown00->attach(unknown58);
   unknown00->onEnter(unknown50);
   return true;
+}
+
+bool StateMachine::executeCmd(const char *command) {
+  if (unknown00.get() == nullptr) {
+    return false;
+  }
+  const ResState *resState = unknown00.get()->unknown18->unknown00;
+  if (resState->unknown20.size() == 0) {
+    return false;
+  }
+  ArrayIterartor<ResCmd *const> it = std::lower_bound(resState->unknown20.begin(), resState->unknown20.end(), command, CompCmd());
+  if (it == resState->unknown20.end()) {
+    return false;
+  }
+  const ResCmd *cmd = *it;
+  if (strcmp(cmd->unknown00, command) != 0) {
+    return false;
+  }
+  switch (cmd->unknown08) {
+  case 0: {
+    const unknown008 *cmd0 = static_cast<const unknown008 *>(cmd);
+    f32 currentTime = unknown00->getLocalTime();
+    if (cmd0->unknown18 <= currentTime || cmd0->unknown18 < 0.0f) {
+      if (cmd0->unknown1c >= currentTime || cmd0->unknown1c < 0.0f) {
+        return doTrans(cmd0->unknown10.unknown00, cmd0->unknown20, cmd0->unknown2c, cmd0->unknown18, 0.0f);
+      }
+    }
+    return false;
+  }
+  case 1: {
+    const unknown009 *cmd1 = static_cast<const unknown009 *>(cmd);
+    const unknown005 *target = cmd1->unknown10.m_pElements;
+    const unknown005 *targetEnd = target + cmd1->unknown10.size();
+    for (; target != targetEnd; ++target) {
+      f32 currentTime = unknown00->getLocalTime();
+      if (target->unknown18 <= currentTime || target->unknown18 < 0.0f) {
+        if (target->unknown1c >= currentTime || target->unknown1c < 0.0f) {
+          return doTrans(target->unknown10.unknown00, target->unknown20, target->unknown2c, target->unknown18, 0.0f);
+        }
+      }
+    }
+    return false;
+  }
+  case 2: {
+    const unknown00a *cmd2 = static_cast<const unknown00a *>(cmd);
+    s32 value;
+    if (!(*unknown60)[cmd2->unknown10].getValue(&value)) {
+      return false;
+    }
+    ArrayIterartor<const SelectNode> it = std::lower_bound(cmd2->unknown18.begin(), cmd2->unknown18.end(), value, CompSelectCmdValue());
+    if (it == cmd2->unknown18.end()) {
+      return false;
+    }
+    if (it->unknown00 != value) {
+      return false;
+    }
+    f32 currentTime = unknown00->getLocalTime();
+    if (it->unknown10 <= currentTime || it->unknown10 < 0.0f) {
+      if (it->unknown14 >= currentTime || it->unknown14 < 0.0f) {
+        return doTrans(it->unknown08.unknown00, it->unknown18, it->unknown24, 0.0f, 0.0f);
+      }
+    }
+    return false;
+  }
+  default:
+    return false;
+  }
 }
 
 void StateMachine::clearState() {
@@ -315,6 +421,38 @@ bool StateMachine::setAdditiveStateSpeed(const char *state, f32 speed) {
   AsmState *pState = it->second.unknown00.get();
   if (pState != nullptr) {
     pState->setSpeed(speed);
+  }
+  return true;
+}
+
+bool StateMachine::setAdditiveStateWeight(const char *state, f32 weight) {
+  mm::mtl::Map<StringPtr, AdditiveInfo>::iterator it = unknown10.find(state);
+  if (it == unknown10.end()) {
+    return false;
+  }
+  it->second.unknown20 = weight;
+  AsmState *pState = it->second.unknown00.get();
+  if (pState != nullptr) {
+    // The game reads unknown1c before the phase test: without the preload the first difference is the load at
+    // 0x71009679fc. The reassignment below is a -g debug-value effect, as in decisions 44 and 57: without -g the
+    // reassigned and the direct form compile identically, and with -g the named variable leaves a DBG_VALUE between
+    // the second fmul and the store, which gives the game's fmul s3 at 0x7100967a88 (the direct form gives fmul s0).
+    f32 targetWeight = it->second.unknown1c;
+    f32 rate = 1.0f;
+    if (it->second.unknown14.unknown04 != 0) {
+      if (it->second.unknown14.unknown04 == 1) {
+        rate = it->second.unknown14.unknown00 / it->second.unknown08;
+      } else if (it->second.unknown14.unknown04 == 2) {
+        rate = 1.0f - it->second.unknown14.unknown00 / it->second.unknown08;
+      }
+      rate = mm::clamp(rate, 0.0f, 1.0f);
+      if (it->second.unknown0c == INTERPOLATE_CURVE_UNKNOWN_1) {
+        rate = 3.0f * (1.0f - rate) * rate * rate + rate * rate * rate;
+      }
+    }
+    targetWeight = targetWeight * weight * rate;
+    pState->unknown24 = targetWeight;
+    pState->onSetWeight();
   }
   return true;
 }

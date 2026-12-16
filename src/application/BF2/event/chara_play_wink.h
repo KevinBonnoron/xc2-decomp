@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -20,6 +21,9 @@ class ObjectChara;
 
 class CharaPlayWink : public ICmd {
 public:
+  CharaPlayWink()
+      : unknown08(0), unknown10(gf::unknown020), m_charaPlayFacial(nullptr), m_charaWinkPlayer(nullptr), m_charaLensPlayer(nullptr), m_iAttachActor(nullptr), unknown40(0.0f, 1.0f, 0.0f),
+        unknown50(mm::Vec3::zero), unknown60(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: manual lens flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: play flag; original name unknown.
@@ -43,11 +47,12 @@ private:
   CharaLensPlayer *m_charaLensPlayer; // Inferred role: lens player; original member name unknown.
   IAttachActor *m_iAttachActor;       // Inferred role: attach actor; original member name unknown.
   mm::Vec3 unknown40;                 // Inferred role: lens direction; original member name unknown.
-  mm::Vec3 unknown50;                 // Inferred role: head position; original member name unknown.
-  f32 unknown60;                      // Inferred role: life; original member name unknown.
-  const char *unknown68;              // Inferred role: bdat name; original member name unknown.
-  mm::Vec2 unknown70;                 // Inferred role: lens; original member name unknown.
-  ObjectChara *m_objectChara;         // Inferred role: target; original member name unknown.
+public:
+  mm::Vec3 unknown50;         // Inferred role: head position; original member name unknown.
+  f32 unknown60;              // Inferred role: life; original member name unknown.
+  const char *unknown68;      // Inferred role: bdat name; original member name unknown.
+  mm::Vec2 unknown70;         // Inferred role: lens; original member name unknown.
+  ObjectChara *m_objectChara; // Inferred role: target; original member name unknown.
 
   friend struct CharaPlayWinkLayout;
 };

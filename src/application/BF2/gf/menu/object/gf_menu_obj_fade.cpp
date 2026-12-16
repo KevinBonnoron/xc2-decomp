@@ -1,5 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_fade.h"
 
+#include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_math/mm_col3.h"
@@ -149,6 +150,46 @@ static u32 unknown001(u32 handle, u8 index) {
   mm::mtl::FixStr<32> name;
   name.format("IMG_fade%02d", index);
   return ui::UIObjectAcc(handle).searchChild(name.c_str());
+}
+
+// The three listener registrations repeat the same statements (add a reference, register, release; ruling 8, as in the other menu objects'
+// initialize): a file-local helper taking the listener compiles to 188 instructions against the game's 190 (0x7100465ce8). `addRef()` is
+// the game's reference of 1 stored by the constructor; the three `#line`s are the line arguments of operator new.
+void GfMenuObjFade::initialize() {
+  for (u32 i = 0; i != 3; i++) {
+// __LINE__ must be 67 as in the original source: it is the line argument of operator new.
+#line 67
+    FadeListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FadeListener(this);
+    listener->addRef();
+    ui::UIEventManager::get()->registObjectListener(unknown001(unknown18, i), listener);
+    if (listener != nullptr) {
+      listener->release();
+    }
+  }
+  {
+    ui::UIObjectAcc acc(unknown18, "LAY_loading");
+// __LINE__ must be 73 as in the original source: it is the line argument of operator new.
+#line 73
+    LoadingListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LoadingListener(this);
+    listener->addRef();
+    ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
+    if (listener != nullptr) {
+      listener->release();
+    }
+  }
+  {
+    ui::UIObjectAcc acc(unknown18, "LAY_saving");
+// __LINE__ must be 78 as in the original source: it is the line argument of operator new.
+#line 78
+    LoadingListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LoadingListener(this);
+    listener->addRef();
+    ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
+    if (listener != nullptr) {
+      listener->release();
+    }
+  }
+  attachExternalCall(0x3b, unknown18);
+  GfMenuObject::initialize();
 }
 
 void GfMenuObjFade::start(const StartParam &param) {

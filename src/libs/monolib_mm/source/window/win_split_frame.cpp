@@ -22,6 +22,26 @@ void WinSplitFrame::setSplitLine(s16 line) {
   limit();
 }
 
+void WinSplitFrame::setup(WinView *view, bool isHorizontal, WinView *view1, WinView *view2) {
+  m_winView = view;
+  m_splitHolizon = isHorizontal;
+  unknown14 = -1;
+  unknown18 = -1;
+  // setupView is called in both arms: the single call after the if costs 265 against the threshold 275 and setup inlines into
+  // WinView::createSplitView (61 instructions against the game's 26); with both calls the cost passes it and BranchFolding merges them.
+  if (isHorizontal) {
+    s16 half = m_winView->getSize(false).y / 2;
+    unknown0c = 0;
+    unknown10 = half;
+    setupView(view1, view2);
+  } else {
+    s16 half = m_winView->getSize(false).x / 2;
+    unknown0c = half;
+    unknown10 = 0;
+    setupView(view1, view2);
+  }
+}
+
 void WinSplitFrame::apply() {
   if (WinViewRoot::get() != nullptr) {
     WinView *view1 = getView1();

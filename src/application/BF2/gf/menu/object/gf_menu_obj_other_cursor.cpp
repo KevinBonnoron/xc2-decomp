@@ -1,12 +1,20 @@
 #include "gf/menu/object/gf_menu_obj_other_cursor.h"
 
+#include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_pos_adapter.h"
+#include "gf/menu/gf_menu_bdat.h"
+#include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gmk/gmk_base.h"
+#include "gmk/gmk_manager.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
+#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -36,6 +44,36 @@ void GfMenuObjOtherCursor::initialize() {
     m_menuPosAdapter->setPosOffsMode(1);
   }
   GfMenuObject::initialize();
+}
+
+void GfMenuObjOtherCursor::update() {
+  GfMenuObject::update();
+  ui::UIObjectAcc acc(unknown24);
+  if (acc.isValid() && !acc.isTerm() && m_GF_OBJ_HANDLE != GfMenuManager::getAccessObjHandle()) {
+    GfObjAcc objAcc(GfMenuManager::getAccessObjHandle());
+    ui::EventData event;
+    if (objAcc.isValid() && objAcc.getType() != OBJECT_TYPE_ENEMY) {
+      event.unknown00 = 0x100;
+      gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(objAcc.getHandle());
+      if (gmkInst != nullptr) {
+        gmk::GmkType type = gmkInst->getGmkType();
+        if (type == gmk::GMK_TYPE_COLLECTION || type == gmk::GMK_TYPE_SALVAGE || type == gmk::GMK_TYPE_KIZUNA_TALK) {
+          event.unknown08 = 1;
+        } else {
+          event.unknown08 = 0;
+        }
+      }
+    } else {
+      event.unknown00 = 0x101;
+    }
+    ui::UIManager::get()->requestObjectEvent(unknown24, event, 0.0f);
+    m_GF_OBJ_HANDLE = GfMenuManager::getAccessObjHandle();
+    if (event.unknown00 == 0x100) {
+      MenuOffset offset;
+      GfMenuBdat::getMenuOffset(GfGameUtil::getUiOffsetId(m_GF_OBJ_HANDLE), offset);
+      m_menuPosAdapter->changeReference(m_GF_OBJ_HANDLE, &offset);
+    }
+  }
 }
 
 void GfMenuObjOtherCursor::finalize() { GfMenuObject::finalize(); }

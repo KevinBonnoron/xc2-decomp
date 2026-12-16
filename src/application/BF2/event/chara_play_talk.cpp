@@ -1,14 +1,21 @@
 #include "event/chara_play_talk.h"
 
 #include "event/chara_play_facial.h"
+#include "event/chara_weight_item.h"
+#include "event/chara_weight_player.h"
+#include "event/curve.h"
 #include "event/manager.h"
+#include "event/skip_manager.h"
 #include "fw/fw_debug.h"
+#include "gf/object/component/animation/gf_com_asm.h"
+#include "gf/object/gf_obj_util.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/singleton.h"
 
 namespace event {
 
@@ -18,6 +25,23 @@ void CharaPlayTalk::init() {
   unknown6c = 1.0f;
   unknown70 = 0.0f;
   unknown74 = 0.0f;
+}
+
+void CharaPlayTalk::idle() {
+  if (gf::GfObjUtil::getObj(unknown10) != nullptr && (unknown08 & FLAG_UNKNOWN_0) != 0) {
+    u32 isSkip = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip();
+    m_charaWeightPlayer->easeOut(gf::ANIM_LAYER_UNKNOWN_5, "S_lip_talk", isSkip == 0 ? unknown58 : 0.0f, CV_TYPE_UNKNOWN_1, WEIGHT_LAYER_UNKNOWN_0);
+    m_charaWeightPlayer->easeOut(gf::ANIM_LAYER_UNKNOWN_5, "S_headtalk", isSkip == 0 ? unknown58 : 0.0f, CV_TYPE_UNKNOWN_1, WEIGHT_LAYER_UNKNOWN_0);
+    // Measured: of the 360 orders of these six stores with unknown60 before unknown64, only this one gives the game's 75 instructions (0x71000d54f8); the order of independent stores is not otherwise
+    // known.
+    unknown2c = 0;
+    unknown30 = 0;
+    unknown28 = -1.0f;
+    unknown5c = 1.0f;
+    unknown60 = 1.0f;
+    unknown64 = 1.0f;
+  }
+  unknown08 = 0;
 }
 
 void CharaPlayTalk::term() { idle(); }

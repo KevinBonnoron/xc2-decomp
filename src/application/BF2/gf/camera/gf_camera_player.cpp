@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "bdat.h"
 #include "framework/framework.h"
 #include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
@@ -10,6 +11,8 @@
 #include "fw/fw_transform.h"
 #include "gf/camera/gf_camera_player_target.h"
 #include "gf/camera/gf_camera_utilities.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_data_option.h"
 #include "gf/data/gf_data_util.h"
@@ -22,6 +25,10 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+
+namespace fw {
+enum CAMERA_PRIO : int;
+} // namespace fw
 
 namespace gf {
 
@@ -127,12 +134,171 @@ void PlayerCamera::createReflection(fw::Reflection *reflection, const char *name
   reflection->setReflectionStruct(index, value);
 }
 
+static bool unknown007; // Inferred role: onActivate already ran, cleared by the constructor and setOnceOff; original variable name unknown.
+
+// Forms of the constructor (1.0.0: 0x71001d9678, 281 instructions), each measured against the game:
+// - ColiCheckConfig has no constructor (functions of the game set only some of its fields): the game stores its defaults (0xb, -1, 0, 0, 2, 0, 0) in the initializers, so they are written as
+//   an aggregate.
+// - the stores of the two configs after the camera clip distances are written 00, 10, 04 of each: another order gives the scheduler's other order of the two constants (-9 and -10 as `orr`).
+// - `rootHeight` makes the game's order of the two `scvtf` (height first): with both conversions in the division the width goes first.
+// - the sums of the speed rows are converted from u32 (`ucvtf`); the cast of the u8 to f32 gives `scvtf`.
+PlayerCamera::PlayerCamera(fw::ParamAdapter &param)
+    : fw::Camera(static_cast<fw::CAMERA_PRIO>(55)), m_GF_OBJ_HANDLE(unknown020), m_paramAdapter(param), unknownb8(0.0f), m_saveYaw(0.0f), unknownc0(0.0f), m_savePitch(0.0f), unknownc8(0.0f),
+      unknowncc(0.0f), unknownd0(0.0f), m_saveDistance(0.0f), unknownd8(0.0f), m_saveHeight(0.0f), unknowne0(0.0f), unknowne4(0.0f), m_saveSide(1), unknownec(0.0f), unknownf0(0.0f), unknownf4(0.0f),
+      unknownf8(0.0f), unknown100(mm::Vec3::zero), unknown110(mm::Vec3::zero), m_manual(false), unknown121(false), unknown122(false), unknown123(false), unknown124(false), unknown125(false),
+      unknown126(false), unknown127(false), unknown128(0), unknown12c{0xb, 0xffffffff, 0.0f, 0.0f, 2, false, false}, unknown144{0xb, 0xffffffff, 0.0f, 0.0f, 2, false, false},
+      unknown5180(mm::Vec3::zero), unknown5190(false), unknown51a0(mm::Vec3::zero), unknown51b0(0.0f), unknown52c0(1.0f), unknown52c4(RESET_CAMERA_WALL_TIMING_UNKNOWN_1), unknown52c8(false),
+      unknown52cc(0.0f), unknown52d0(0.0f) {
+  m_nearClip = 0.4f;
+  m_farClip = 80000.0f;
+  unknown12c.unknown00 = 9;
+  unknown12c.unknown10 = 1;
+  unknown12c.unknown04 = 0xfffffff7;
+  unknown144.unknown00 = 9;
+  unknown144.unknown10 = 1;
+  unknown144.unknown04 = 0xfffffff6;
+  unknown160.clear();
+  unknown007 = false;
+  s32 width = ml::DevGraph::getRootWidth();
+  s32 height = ml::DevGraph::getRootHeight();
+  if (width >= 1 && height >= 1) {
+    f32 rootHeight = static_cast<f32>(height);
+    unknown52c0 = static_cast<f32>(width) / rootHeight;
+  }
+  unknown52d0 = tanf(static_cast<const unknown002 *>(m_paramAdapter.unknown00->param)->fov * mm::DEG_TO_RAD * 0.5f) * 0.4f;
+  unknown52cc = unknown52d0 * unknown52c0;
+  u8 *maxLevel = GfDataBdat::getFP(BDAT_CAM_MAX_LEVEL);
+  unknown52d4 = Bdat::getValCheck(maxLevel, "ZoomSpeed", 1, 1);
+  unknown52d5 = Bdat::getValCheck(maxLevel, "RotSpeed", 1, 1);
+  unknown52d6 = Bdat::getValCheck(maxLevel, "RevReset", 1, 1);
+  unknown52d7 = Bdat::getValCheck(maxLevel, "RevAuto", 1, 1);
+  u8 *params = GfDataBdat::getFP(BDAT_CAM_PARAMS);
+  s32 count = Bdat::getIdCount(params);
+  s32 top = Bdat::getIdTop(params);
+  unknown52d8.clear();
+  for (s32 id = top; id < top + count; id++) {
+    unknown001 speed;
+    speed.unknown00 = static_cast<u32>(static_cast<u8>(Bdat::getValCheck(params, "ZoomSpeed", id, 1))) * 0.01f;
+    speed.unknown04 = static_cast<u32>(static_cast<u8>(Bdat::getValCheck(params, "YawRotSpeed", id, 1))) * mm::DEG_TO_RAD;
+    speed.unknown08 = static_cast<u32>(static_cast<u8>(Bdat::getValCheck(params, "PitchRotSpeed", id, 1))) * mm::DEG_TO_RAD;
+    speed.unknown0c = static_cast<u32>(static_cast<u8>(Bdat::getValCheck(params, "RevReset", id, 1))) * 0.01f;
+    speed.unknown10 = static_cast<u32>(static_cast<u8>(Bdat::getValCheck(params, "RevAuto", id, 1))) * 0.01f;
+    unknown52d8.push_back(speed);
+  }
+}
+
 PlayerCamera::~PlayerCamera() { ; }
 
 void PlayerCamera::updateViewMatrix() {
   updateCollision2(unknown40, unknown50);
   unknownd0 = m_saveDistance;
   Camera::updateViewMatrix();
+}
+
+// Inferred helper: distance from the end of a collision ray to its hit, zero without a hit; original name unknown. Evidence: inlined four times in gf::PlayerCamera::updateCollision2 (1.0.0:
+// 0x71001d9ba8).
+static f32 unknown008(PlayerCamera &camera, const mm::Vec3 &start, const mm::Vec3 &end) {
+  mm::Vec3 hit;
+  if (!camera.getHitPosition(camera.unknown12c, start, end, hit)) {
+    return 0.0f;
+  }
+  mm::Vec3 delta = end - hit;
+  return sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+}
+
+// Form of updateCollision2() (1.0.0: 0x71001d9ba8, 796 instructions) that no other spelling gave: the shift is built from the three components of the normalised axis,
+// `mm::Vec3(shiftAxis.x, shiftAxis.y, shiftAxis.z) * shift`, in each arm. The game reads the three components with `fmov s, w` together before the three `fmul`
+// (0x71001da258, 0x71001da2b4); `shiftAxis * shift`, `delta = shiftAxis * shift`, a `delta = shiftAxis; delta *= shift` copy (an integer copy) and `Vec3 axis = shiftAxis` all read each
+// component right before its product, which is 10 differing lines: the three phi registers of the axis (normalised or `Vec3::zero`) come out as x w10, y w8, z w9 where the game
+// has x w9, y w8, z w10 (greedy allocation takes the live ranges by size, and the copies of the three components sit further apart in each arm).
+void PlayerCamera::updateCollision2(mm::Vec3 &position, mm::Vec3 &target) {
+  const unknown002 *param = m_paramAdapter.get<unknown002>();
+  mm::Vec3 direction = position - target;
+  f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  direction.unknown001();
+  mm::Vec3 right;
+  right.unknown004(direction, mm::Vec3::unitY);
+  if (!right.unknown003()) {
+    right.unknown001();
+  }
+  mm::Vec3 up;
+  up.unknown004(right, direction);
+  if (!up.unknown003()) {
+    up.unknown001();
+  }
+  right *= unknown52cc;
+  up *= unknown52d0;
+  // `size` is kept: with the member read at its use the function has 794 instructions (first difference at the start).
+  f32 size = param->collision_size;
+  mm::Vec3 side = right;
+  side.unknown001();
+  side *= unknown52cc + 0.1f;
+  mm::Vec3 start = up + target;
+  mm::Vec3 end = side + start;
+  f32 rightTop = unknown008(*this, start, end);
+  start = target - up;
+  end = side + start;
+  f32 rightBottom = unknown008(*this, start, end);
+  start = up + target;
+  end = start - side;
+  f32 leftTop = unknown008(*this, start, end);
+  start = target - up;
+  end = start - side;
+  f32 leftBottom = unknown008(*this, start, end);
+  f32 hitRight = mm::max(rightTop, rightBottom);
+  f32 hitLeft = mm::max(leftTop, leftBottom);
+  f32 length = distance + size;
+  mm::Vec3 forward = direction * length;
+  mm::Vec3 shiftAxis = side;
+  shiftAxis.unknown001();
+  if (hitRight < hitLeft) {
+    f32 shift = hitLeft - hitRight;
+    mm::Vec3 delta = mm::Vec3(shiftAxis.x, shiftAxis.y, shiftAxis.z) * shift;
+    position += delta;
+    target += delta;
+  } else {
+    f32 shift = hitRight - hitLeft;
+    mm::Vec3 delta = mm::Vec3(shiftAxis.x, shiftAxis.y, shiftAxis.z) * shift;
+    position -= delta;
+    target -= delta;
+  }
+  unknown5200[0].start = (up + target) - right;
+  unknown5200[1].start = right + (up + target);
+  unknown5200[2].start = (target - up) - right;
+  unknown5200[3].start = right + (target - up);
+  unknown5200[0].end = forward + unknown5200[0].start;
+  unknown5200[1].end = forward + unknown5200[1].start;
+  unknown5200[2].end = forward + unknown5200[2].start;
+  unknown5200[3].end = forward + unknown5200[3].start;
+  bool isHit = false;
+  f32 nearest = 0.0f;
+  for (unknown006 *ray = unknown5200; ray != &unknown5200[4]; ray++) {
+    mm::Vec3 hit;
+    if (getHitPosition(unknown12c, ray->start, ray->end, hit)) {
+      mm::Vec3 delta = hit - ray->start;
+      f32 rayDistance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+      if (!isHit) {
+        nearest = rayDistance;
+      } else if (rayDistance < nearest) {
+        nearest = rayDistance;
+      }
+      isHit = true;
+    }
+  }
+  if (!isHit) {
+    return;
+  }
+  // `origin` is kept: with `target` read directly the function has 799 instructions.
+  const mm::Vec3 origin = target;
+  mm::Vec3 back = position - origin;
+  back.unknown001();
+  mm::Vec3 offset = position + back * param->collision_size - origin;
+  f32 ratio = nearest / sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+  mm::Vec3 delta = direction;
+  delta *= distance;
+  delta *= ratio;
+  position = target + delta;
+  unknownd0 = distance * ratio;
 }
 
 // __LINE__ must be 233 as in the original file: it is the line argument of the allocation.
@@ -142,16 +308,6 @@ mm::mtl::IntrusivePtr<fw::Camera> PlayerCamera::create() {
   adapter.unknown00 = paramList->unknown0c > 0 ? &paramList->unknown10[0] : nullptr;
 #line 233
   return new (fw::Framework::getAllocator(), 16, __FILE__, __LINE__) PlayerCamera(adapter);
-}
-
-bool PlayerCamera::isResetClimb() {
-  f32 yaw = getYaw(PlayerCameraTarget::get()->unknown60, mm::Vec3::unitZ);
-  f32 target = unknownb8;
-  if (target < 0.0f) {
-    target += 6.2831855f;
-  }
-  f32 diff = fabsf(yaw - target);
-  return diff > 1.4835299f && diff < 4.7996554f;
 }
 
 // Inferred helper: position of the camera on the player target in the frame of the camera, at the default distance and the look height above the camera height; original name unknown.
@@ -174,6 +330,79 @@ static void unknown004(PlayerCamera *camera, PlayerCameraTarget *target) {
   camera->unknown100 = camera->unknown110;
   camera->unknown5190 = false;
   camera->unknown51a0 = camera->unknown100;
+}
+
+// Forms of onActivate() (1.0.0: 0x71001da8c4, 366 instructions), each measured against the game:
+// - the yaw block, `pitchPosition` and `forward` are written as in reset(); the frame of 0x90 bytes needs both in blocks: the two vectors of `position` and `lookTarget` then share the
+//   slots of `forward` (sp+0, the second argument of updateCollision2 and setLookAt) and `pitchPosition` (sp+0x10), with `pitchPosition` at function level the frame is 0xb0.
+// - `height` is written once and the offset of the camera height inline in the two sums: with a local `offset` the sum of the target (0x71001dac4c) has its operands swapped.
+// - `pitch` places the load of unknownc0 before the load of unknownc8 (0x71001dac6c): with `-unknownc8 - unknownc0` in the argument the two registers of the loads and the fsub swap
+//   (4 differing lines).
+void PlayerCamera::onActivate() {
+  if (unknown007) {
+    return;
+  }
+  unknown007 = true;
+  PlayerCameraTarget *target = PlayerCameraTarget::get();
+  if (target != nullptr) {
+    const fw::Transform &transform = target->m_transform;
+    const unknown002 *param = m_paramAdapter.get<unknown002>();
+    {
+      mm::Vec3 direction;
+      mm::Vec3 reference = mm::Vec3::unitZ;
+      direction = mm::Vec3(-reference.x, -reference.y, -reference.z);
+      const mm::Quat targetRotation = target->m_transform.unknown10;
+      mm::unknown010(targetRotation, direction);
+      unknownb8 = m_saveYaw = getYaw(direction, reference);
+    }
+    {
+      mm::Vec3 pitchPosition = unknown003(this);
+      mm::Vec3 forward = mm::Vec3::unitZ;
+      unknownc8 = getPitch(pitchPosition, forward);
+    }
+    unknownc0 = 0.0f;
+    m_savePitch = 0.0f;
+    unknownd0 = m_saveDistance = GfDataUtil::getPlayerCameraDistance();
+    unknownd8 = m_saveHeight = GfDataUtil::getCameraHeight();
+    m_saveSide = GfDataUtil::getCameraSide();
+    unknowne0 = unknowne4 = param->side_distance[m_saveSide];
+    unknown110 = target->m_transform.unknown00;
+    unknown100 = unknown110;
+    const unknown002 *base = static_cast<const unknown002 *>(m_paramAdapter.unknown00->param);
+    f32 height = ((unknownd0 - base->distance_minimum) / (base->distance_maximum - base->distance_minimum)) * base->height_max;
+    updateTarget(transform, true);
+    unknownb8 = m_saveYaw;
+    unknownc0 = m_savePitch;
+    unknown5190 = false;
+    unknown51a0 = unknown100;
+    mm::Quat rotation = unknown169(0.0f, unknownb8, 0.0f);
+    unknown5180 = rotation.rotate(mm::Vec3::unitZ * unknownd0);
+    unknown5180 += unknown100;
+    f32 pitch = unknownc0;
+    mm::Quat pitchRotation = unknown169(-unknownc8 - pitch, unknownb8, 0.0f);
+    mm::Vec3 position = pitchRotation.rotate(mm::Vec3::unitZ * unknownd0);
+    position += unknown100;
+    mm::Vec3 lookTarget = unknown100;
+    position.y += height + param->look_height + unknownd8;
+    lookTarget.y += height + param->look_height + unknownd8;
+    if (fabsf(unknowne0) >= 0.01f) {
+      updateCollisionSide(position, lookTarget);
+    }
+    updateCollision2(position, lookTarget);
+    unknownd0 = m_saveDistance;
+    m_fov = param->fov;
+    setLookAt(position, lookTarget, 0.0f);
+  }
+}
+
+bool PlayerCamera::isResetClimb() {
+  f32 yaw = getYaw(PlayerCameraTarget::get()->unknown60, mm::Vec3::unitZ);
+  f32 target = unknownb8;
+  if (target < 0.0f) {
+    target += 6.2831855f;
+  }
+  f32 diff = fabsf(yaw - target);
+  return diff > 1.4835299f && diff < 4.7996554f;
 }
 
 // The camera position of resetClimb(), reset() and resetLoad() is the product of unitZ * unknownd0 rotated by the yaw quaternion, stored in unknown5180 and then added to unknown100
@@ -223,6 +452,8 @@ void PlayerCamera::setTarget(GF_OBJ_HANDLE *target) {
 }
 
 f32 PlayerCamera::getFov() { return static_cast<const unknown002 *>(fw::ParamManager::get()->unknown408[19]->unknown10->param)->fov; }
+
+void PlayerCamera::setOnceOff() { unknown007 = false; }
 
 const mm::mtl::RTTI *PlayerCamera::getRTTI() const { return &m_rtti; }
 
@@ -481,6 +712,68 @@ void PlayerCamera::updateTarget(const fw::Transform &transform, bool param2) {
   unknown122 = true;
 }
 
+// 1.0.0: 0x71001db280, 314 instructions. The two side rays are walked with a pointer: the second pass is `ray + 1`, a GEP that GVN does not unify with the GEPs of the stores before
+// the call, so the loads after the call address `this` again (an index loop or the members written out give 318 to 321 instructions and a frame of 0xb0). `f32 reach` before the first
+// store was found by measurement; the `if`/`else` for the distance keeps the game's branches (`||` gives fccmp/fcsel).
+void PlayerCamera::updateCollisionSide(mm::Vec3 &position, mm::Vec3 &target) {
+  mm::Vec3 forward = position - target;
+  forward.unknown001();
+  mm::Vec3 side;
+  CameraUtilities::getRotateAxis(mm::Vec3::unitY, forward, side);
+  mm::Vec3 up;
+  CameraUtilities::getRotateAxis(forward, side, up);
+  mm::Vec3 offset = up * unknown52d0;
+  if (unknowne0 > 0.0f) {
+    side = mm::Vec3(-side.x, -side.y, -side.z);
+  }
+  f32 sideDistance = fabsf(unknowne0);
+  f32 reach = sideDistance + unknown52cc + 0.05f;
+  unknown5200[4].start = offset + target;
+  unknown5200[5].start = target - offset;
+  unknown5200[4].end = side * reach + unknown5200[4].start;
+  unknown5200[5].end = side * reach + unknown5200[5].start;
+  mm::Vec3 hit;
+  f32 distance = 0.0f;
+  for (unknown006 *ray = &unknown5200[4]; ray != &unknown5200[6]; ray++) {
+    if (getHitPosition(unknown12c, ray->start, ray->end, hit)) {
+      mm::Vec3 difference = ray->end - hit;
+      f32 length = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+      if (distance <= 0.0f) {
+        distance = length;
+      } else if (distance < length) {
+        distance = length;
+      }
+    }
+  }
+  f32 shift = sideDistance - distance;
+  if (shift <= 0.0f) {
+    return;
+  }
+  position += side * shift;
+  target += side * shift;
+}
+
+// 1.0.0: 0x71001dd66c, 120 instructions. The product of the direction and the length is a named vector added to the copy of `start`: with `delta * length + from` in one expression (also with `length`
+// as a local) the 0.1f literal is loaded (`adrp x12; ldr s3`) before the `fmov s0, w9` of the direction, the game loads it after.
+void PlayerCamera::updateCollisionUp(const mm::Vec3 &start, mm::Vec3 &position, mm::Vec3 &target) {
+  if (target.y <= start.y) {
+    return;
+  }
+  mm::Vec3 delta = target - start;
+  f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  delta.unknown001();
+  mm::Vec3 offset = delta * (distance + unknown52d0 + 0.1f);
+  mm::Vec3 from = start;
+  mm::Vec3 end = offset + from;
+  mm::Vec3 hit;
+  if (getHitPosition(unknown144, from, end, hit)) {
+    mm::Vec3 difference = end - hit;
+    f32 hitLength = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+    target.y -= hitLength;
+    position.y -= hitLength;
+  }
+}
+
 } // namespace gf
 
 // The game builds the target and the sub view cameras between the player camera and the camera utilities, in one contiguous range with no other unit
@@ -489,5 +782,4 @@ void PlayerCamera::updateTarget(const fw::Transform &transform, bool param2) {
 // inlines a destructor the game calls (21 instructions against 18).
 #include "gf/camera/gf_camera_player_target.cpp"
 #include "gf/camera/gf_camera_subview.cpp"
-
 #include "gf/camera/gf_camera_utilities.cpp"

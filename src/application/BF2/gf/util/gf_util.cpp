@@ -13,6 +13,7 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
@@ -88,6 +89,29 @@ bool getUpperHitCollision(mm::Vec3 &hit, const mm::Vec3 &position, f32 distance)
   }
 
   hit = result.getPosition(0);
+  return true;
+}
+
+// 1.0.0: 0x71005d833c. The copy of the position places the load of its z before the matrix loads (ldr s3, [x1, #8] right after the ldp, like ScnCamUtil::getScreenPos), 3 differing lines without it.
+// The four dot products are computed before the tests: with x and y after the two tests the products by the inverse of w have their operands swapped (fmul s4, s3, s5 against the game's fmul s4, s5,
+// s3).
+bool getScreenPos(mm::Vec3 &screenPos, const mm::Vec3 &position) {
+  mm::Vec3 pos = position;
+  const mm::Mat44 &matrix = GfInfo::m_viewProj;
+  f32 x = pos.x * matrix.rows[0][0] + pos.y * matrix.rows[1][0] + pos.z * matrix.rows[2][0] + matrix.rows[3][0];
+  f32 y = pos.x * matrix.rows[0][1] + pos.y * matrix.rows[1][1] + pos.z * matrix.rows[2][1] + matrix.rows[3][1];
+  f32 depth = pos.x * matrix.rows[0][2] + pos.y * matrix.rows[1][2] + pos.z * matrix.rows[2][2] + matrix.rows[3][2];
+  f32 w = pos.x * matrix.rows[0][3] + pos.y * matrix.rows[1][3] + pos.z * matrix.rows[2][3] + matrix.rows[3][3];
+  if (depth < 0.000001f) {
+    return false;
+  }
+  if (fabsf(w) <= 0.000001f) {
+    return false;
+  }
+  f32 invW = 1.0f / w;
+  screenPos.x = (x * invW + 1.0f) * (static_cast<f32>(GfInfo::m_camSize.x) * 0.5f);
+  screenPos.y = (1.0f - y * invW) * (static_cast<f32>(GfInfo::m_camSize.y) * 0.5f);
+  screenPos.z = depth * invW;
   return true;
 }
 

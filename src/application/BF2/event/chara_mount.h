@@ -12,7 +12,10 @@ namespace event {
 class CharaDysUpdater;
 
 class CharaMount : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaMount() : unknown08(nullptr), unknown10(nullptr), m_charaDysUpdater(nullptr), unknown20(mm::Vec3::zero), unknown30(mm::Quat::zero) {}
   virtual void init();
   virtual RESULT update(const Param &param);
   virtual void term();

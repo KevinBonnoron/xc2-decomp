@@ -48,10 +48,16 @@ struct GfEnvProperty {
   };
 
   // Evidence: the loop of the GfEnvProperty constructor (0x71005a30cc) initialises the eight samples with these stores, and GfComEnvSensor::flushGroundSingle (0x710051c77c)
-  // constructs one on the stack (the normalisation of unitY it leaves behind is the only part the optimiser keeps).
+  // constructs one on the stack (the normalisation of unitY it leaves behind is the only part the optimiser keeps). The game stores the position first, then the zero pair at 0x30, the colour and
+  // 0x48, and only then the plane (0x71005a3118 to 0x71005a3140), so the members are assigned in the body; with member initialisers the constructor has the same 147 instructions but the
+  // position stores come after the colour.
   struct unknown002 : unknown001 {
-    unknown002() : unknown30(0), unknown34(0), unknown38(mm::Col4::white), unknown48(0) {
+    unknown002() {
       unknown00 = mm::Vec3::zero;
+      unknown30 = 0;
+      unknown34 = 0;
+      unknown38 = mm::Col4::white;
+      unknown48 = 0;
       unknown10.set(mm::Vec3::zero, mm::Vec3::unitY);
     }
 
@@ -60,6 +66,11 @@ struct GfEnvProperty {
     mm::Col4 unknown38; // Inferred role: ground color; original member name unknown.
     s32 unknown48;      // Inferred role: ground material kind; original member name unknown.
   };
+
+  // The game has only the base-object constructor symbol (_ZN2gf13GfEnvPropertyC2Ev, 1.0.0: 0x71005a30cc, 147 instructions): GfObjFactory::createComponent constructs it inline, so it is
+  // defined here, as GfBladeCreateInfo (0619f7e8b), and no out-of-line copy (which would add a C1 the game lacks) is emitted. It builds the eight ground samples in a loop, then the water
+  // sample, and clears the flags at the end (0x2d0, 0x2d4). Compared as the body of a function that constructs it in place: 147/147.
+  GfEnvProperty() : unknown2d0(0), unknown2d4(false) {}
 
   // Inferred helper: tests the valid bit of a ground sample; original name unknown.
   bool unknown003(int index) const { return ((1 << (index + 1)) & unknown2d0) != 0; }

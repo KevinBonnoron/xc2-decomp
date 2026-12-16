@@ -65,6 +65,25 @@ bool DrResMdoSeamMemMan::memTempCopy() {
   return isEmpty;
 }
 
+// 1.0.0: 0x7100877514 (77 instructions); the same merge of free neighbours as DrCalcTexStreamMan::clearMemObj, unlinking from the given list.
+void DrResMdoSeamMemMan::clearMemObj(DrResMdoSeamMemObj *obj, DrResChankList<DrResMdoSeamMemObj> &list) {
+  DrResMdoSeamMemObj *prev = obj->unknown08;
+  obj->unknown24 = 0;
+  if (prev != nullptr && (prev->unknown24 & 1) == 0) {
+    prev->m_size = prev->m_size + obj->m_size;
+    list.unknown001(obj);
+    unknown10.unknown004(obj);
+    obj = prev;
+  }
+  DrResMdoSeamMemObj *next = obj->unknown10;
+  if (next != nullptr && (next->unknown24 & 1) == 0) {
+    obj->m_size = next->m_size + obj->m_size;
+    list.unknown001(next);
+    next->unknown24 = 0;
+    unknown10.unknown004(next);
+  }
+}
+
 DrResMdoSeamMemObj *DrResMdoSeamMemMan::copyMemObj(DrResMdoSeamMemObj *obj, DrResChankList<DrResMdoSeamMemObj> &list) {
   DrResMdoSeamMemObj *copy = createBackFreeObj(obj->m_size, list, 0);
   if (copy == nullptr) {

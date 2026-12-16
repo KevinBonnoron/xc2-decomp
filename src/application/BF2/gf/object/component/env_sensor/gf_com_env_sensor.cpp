@@ -35,6 +35,13 @@ const GfEnvProperty::GROUND_INDEX unknown002[6] = {GfEnvProperty::GROUND_INDEX_U
                                                    GfEnvProperty::GROUND_INDEX_UNKNOWN_5,
                                                    GfEnvProperty::GROUND_INDEX_UNKNOWN_6};
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: element of the bone index array. Its user is flushFoot (0x710051b9a4, 259 instructions). Forms tried without it: `unknown2b0[i]` in the loop keeps the pointer on the foot flags at
+// this+0x2b0 (`ldrh w1, [x28, x25, lsl #1]`, 258 instructions, measured); the game shares the base this+0x2c0 (`add x8, x28, x25, lsl #1; ldurh w1, [x8, #-16]`). Helpers that take
+// `this` and return the element or the value did not match either (behA7 notes). The final IR is the same: the element address made in a callee changes the order in which loop
+// strength reduction meets the two arrays.
+const u16 &getFootBone(const u16 (&array)[6], u32 index) { return array[index]; }
+
 } // namespace
 
 GfComEnvSensor::GfComEnvSensor() : unknown2bc(0xffff), unknown2d8(nullptr), unknown2e0(), unknown2e8(), unknown360(nullptr), unknown368(nullptr) {
@@ -143,6 +150,56 @@ const fw::Transform &GfComEnvSensor::getTransform() {
 void GfComEnvSensor::flushRoot() {
   resolveTransform();
   flushEnv(getTransform());
+}
+
+// 1.0.0: 0x710051b9a4. The ray of the foot that fails is retried from the position moved by `unitZ * scale` rotated by the world rotation (mm::unknown011).
+void GfComEnvSensor::flushFoot() {
+  anm::Pose *pose = mm::mtl::dynamicCast<GfComModel>(unknown08->unknown38[GfComModel::COMPONENT_INDEX])->unknown30;
+  if (pose == nullptr) {
+    return;
+  }
+  resolveTransform();
+  flushRootAfterMovement();
+  const unknown001 *param = unknown2e8.get<unknown001>();
+  GfComTransform *transform = mm::mtl::dynamicCast<GfComTransform>(unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
+  const fw::Transform &world = transform->unknown10->unknown40;
+  GfComProperty *property = unknown08->getComponent<GfComProperty>();
+  if (property == nullptr) {
+    return;
+  }
+  GfEnvProperty *env = property->unknown28.get();
+  if (env == nullptr) {
+    return;
+  }
+  for (u32 i = 0; i < 6; i++) {
+    if (getFootBone(unknown2b0, i) == 0xffff) {
+      continue;
+    }
+    const mm::Vec4 &bone = pose->getBoneModelSpace(getFootBone(unknown2b0, i)).unknown00;
+    mm::Vec3 foot(bone.x, bone.y, bone.z);
+    const mm::Vec3 *base = nullptr;
+    if ((unknown2c0[i] & 1) != 0 && env->unknown003(GfEnvProperty::GROUND_INDEX_UNKNOWN_7)) {
+      const mm::Vec4 &root = pose->getBoneModelSpace(unknown2bc).unknown00;
+      foot -= mm::Vec3(root.x, root.y, root.z);
+      base = &env->unknown00[GfEnvProperty::GROUND_INDEX_UNKNOWN_7].unknown00;
+    }
+    mm::unknown010(world.unknown10, foot);
+    if (base != nullptr) {
+      foot += *base;
+    } else {
+      foot += world.unknown00;
+    }
+    GfEnvProperty::GROUND_INDEX index = unknown002[i];
+    if (!flushGroundSingle(env, foot, param->unknown04, param->unknown08, index)) {
+      mm::Vec3 position;
+      mm::Vec3 offset = mm::Vec3::unitZ * param->unknown00;
+      mm::unknown011(world.unknown10, offset, position);
+      position += foot;
+      if (!flushGroundSingle(env, position, param->unknown04, param->unknown08, index)) {
+        env->unknown2d0 &= ~(1 << (index + 1));
+      }
+    }
+  }
 }
 
 // Evidence (1.0.0: 0x710051bdb0): the same prologue and foot loop as flushFoot, but without the root-relative branch. When ground sample 0 is not valid (flag bit 1) the six foot bits

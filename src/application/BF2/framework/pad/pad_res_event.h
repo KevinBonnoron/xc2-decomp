@@ -46,6 +46,8 @@ static_assert(sizeof(ResAxisInfo) == 0x10, "");
 
 class PadResEvent : public anm::ReferenceObject {
 public:
+  explicit PadResEvent(const anm::SerialiseArg &arg) : ReferenceObject(arg) {}
+
   const ResActionInfo *m_resActionInfo; // Inferred role: actions; original member name unknown.
   u32 unknown20;                        // Inferred role: action count; original member name unknown.
   const ResAxisInfo *m_resAxisInfo;     // Inferred role: axes; original member name unknown.
@@ -59,7 +61,10 @@ static_assert(offsetof(PadResEvent, unknown30) == 0x30, "");
 
 class PadEventImporter {
 public:
+  struct unknown001;
+
   static PadResEvent *create(void *data, const char *path);
+  static PadResEvent *importBinary(void *data);
 };
 
 const ResActionInfo *findAction(const PadResEvent *event, const char *name);

@@ -82,6 +82,17 @@ public:
     head()->mNext = 0;
     head()->mIndex = 0;
   }
+
+  // MemManager::erase (0x7100780620) initializes only the sentinel before assign<const_iterator> (0x71007861bc).
+  // assign calls clear, which needs the empty chain and rebuilds the free indices.
+  FixedList(const FixedList &other) {
+    head()->mPrev = 0;
+    head()->mNext = 0;
+    head()->mIndex = 0;
+    assign(other.begin(), other.end());
+  }
+
+#line 74
   ~FixedList() { clear(); }
 
   iterator begin() { return iterator(node(head()->mNext), this); }

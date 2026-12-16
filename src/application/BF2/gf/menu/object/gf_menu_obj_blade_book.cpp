@@ -498,4 +498,123 @@ void GfMenuObjBladeBook::ListListener::reciveEvent(const ui::EventData &event, u
     break;
   }
 }
+
+void GfMenuObjBladeBook::PreviewListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      GfMenuObject::enableFSInput(1);
+      GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 9, true);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 10, false);
+    }
+    break;
+  case 8:
+    switch (event.unknown0c) {
+    case 2: {
+      m_menuObjBladeBook->stopVoice();
+      GfMenuObject::disableFSInput();
+      GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+      {
+        ui::UIObjectAcc main(m_menuObjBladeBook->unknown18, "LAY_main");
+        ui::EventData main_event;
+        main_event.unknown00 = 0x101;
+        GfMenuObject::sendEvent(main.unknown10, main_event, 0.0f);
+      }
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    }
+    case 9: {
+      u32 step = m_menuObjBladeBook->unknown2e4 + 1;
+      if (step >= 5) {
+        GfMenuObjUtil::playSECommon(2);
+        step = 4;
+      } else {
+        GfMenuObjUtil::playSE(0x37);
+      }
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 9, step + 1 < 5);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 10, static_cast<int>(step) > 0);
+      if (m_menuObjBladeBook->unknown2e4 != step) {
+        m_menuObjBladeBook->setPreviewScale(step);
+        m_menuObjBladeBook->unknown2e4 = step;
+      }
+      break;
+    }
+    case 10: {
+      u32 step = m_menuObjBladeBook->unknown2e4;
+      if (static_cast<int>(step) <= 0) {
+        GfMenuObjUtil::playSECommon(2);
+        step = 0;
+      } else {
+        step--;
+        GfMenuObjUtil::playSE(0x38);
+      }
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 9, step + 1 < 5);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 10, static_cast<int>(step) > 0);
+      if (m_menuObjBladeBook->unknown2e4 != step) {
+        m_menuObjBladeBook->setPreviewScale(step);
+        m_menuObjBladeBook->unknown2e4 = step;
+      }
+      break;
+    }
+    case 0xb:
+    case 0xc:
+    case 0xd: {
+      // The game computes the voice index before the call of getReferenceBladeID (0x71003f3390 area: `sub w20, w8, #11` before the call).
+      u32 index = event.unknown0c - 0xb;
+      const char *name = GfDataBlade::getMenuVoiceName(GfMenuReference::getReferenceBladeID(0), index);
+      if (name != nullptr && *name != '\0') {
+        m_menuObjBladeBook->playVoice(name);
+      }
+      break;
+    }
+    }
+    break;
+  case 10: {
+    f32 scale = m_menuObjBladeBook->unknown308;
+    ui::UIObjectAcc image(acc.unknown10, "IMG_prev_bl_img");
+    // The two halves of the event position are read into locals, y first (0x71003f34a0): with them the game's loads of the region are the widened words
+    // (`ldr w10, [x8, #772]` and `ldr w9, [x8, #768]`), and the event is read as two halfwords before the first store. Written inline in the sums (or with the two
+    // locals the other way round) the region is read by halfwords (269 instructions). The sums are `position + width / 2 - touch` (the other forms
+    // schedule the subtraction before the half of the width; measured against the game's 270 instructions).
+    s16 touchY = event.unknown0a;
+    s16 touchX = event.unknown08_u16;
+    m_menuObjBladeBook->unknown2e0.x = m_menuObjBladeBook->unknown300.x + m_menuObjBladeBook->unknown300.width / 2 - touchX;
+    m_menuObjBladeBook->unknown2e0.y = m_menuObjBladeBook->unknown300.y + m_menuObjBladeBook->unknown300.height / 2 - touchY;
+    image.setPosCenter(mm::Pnt<s16>(m_menuObjBladeBook->unknown2e8.x - m_menuObjBladeBook->unknown2e0.x, m_menuObjBladeBook->unknown2e8.y - m_menuObjBladeBook->unknown2e0.y));
+    image.setScale(mm::Vec2(scale, scale));
+    break;
+  }
+  case 0x21: {
+    m_menuObjBladeBook->unknown2e0 = mm::Pnt<s16>(0, 0);
+    m_menuObjBladeBook->unknown2e4 = 0;
+    {
+      ui::UIObjectAcc image(acc.searchChild("IMG_prev_bl_img"));
+      image.setScale(m_menuObjBladeBook->unknown2f0);
+      image.setPosCenter(m_menuObjBladeBook->unknown2e8);
+      m_menuObjBladeBook->unknown308 = m_menuObjBladeBook->unknown2f0.x;
+      m_menuObjBladeBook->getScreenOverSize(image.unknown10, m_menuObjBladeBook->unknown2f0.y, m_menuObjBladeBook->unknown300.width, m_menuObjBladeBook->unknown300.height);
+      m_menuObjBladeBook->unknown300.x = m_menuObjBladeBook->unknown2e8.x - m_menuObjBladeBook->unknown300.width / 2;
+      m_menuObjBladeBook->unknown300.y = m_menuObjBladeBook->unknown2e8.y - m_menuObjBladeBook->unknown300.height / 2;
+    }
+    {
+      ui::UIObjectAcc image(acc.unknown10, "IMG_prev_bl_img");
+      m_menuObjBladeBook->setPreviewScale(0);
+      image.setPosCenter(mm::Pnt<s16>(m_menuObjBladeBook->unknown2e8.x - m_menuObjBladeBook->unknown2e0.x, m_menuObjBladeBook->unknown2e8.y - m_menuObjBladeBook->unknown2e0.y));
+    }
+    GfMenuObjUtil::setCommonFadeIn(acc.unknown10, 1, 0);
+    break;
+  }
+  case 0x22:
+    GfMenuObjUtil::setCommonFadeOut(acc.unknown10, 2, 0);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
 } // namespace gf

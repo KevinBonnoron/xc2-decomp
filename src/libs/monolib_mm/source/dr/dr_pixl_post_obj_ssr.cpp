@@ -1,6 +1,10 @@
 #include "dr/dr_pixl_post_obj_ssr.h"
 
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_format.h"
+#include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "grlib/cglib_render_target.h"
@@ -35,6 +39,25 @@ DrPixlPostObjSSR::~DrPixlPostObjSSR() {
   unknown001(m_reflectionTexture[1]);
   unknown001(unknown20);
   unknown001(unknown38);
+}
+
+void DrPixlPostObjSSR::resetColorBuff() {
+  f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
+  f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (postParm->unknownfe4 == 3) {
+    for (s32 i = 0; i < 2; i++) {
+      m_reflectionTexture[i]->setTextureInfo(width * 0.5f, height * 0.5f, DrPixlFormat::s_SsrFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown18c[i]);
+    }
+  } else {
+    u32 index = DrMan::s_nDblIdx;
+    m_reflectionTexture[index]->setTextureInfo(width * 0.5f, height * 0.5f, DrPixlFormat::s_SsrFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown18c[index]);
+  }
+  if (postParm->unknownfe4 == 2) {
+    return;
+  }
+  unknown20->setTextureInfo(width * 0.25f, height * 0.25f, DrPixlFormat::s_SsrFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown18c[2]);
+  unknown38->setTextureInfo(width * 0.25f, height * 0.25f, DrPixlFormat::s_DepthBufferFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown18c[3]);
 }
 
 void DrPixlPostObjSSR::releaseColorBuff() {
@@ -83,8 +106,27 @@ void DrPixlPostObjSSR::debugRender() {
   }
 }
 
+void DrPixlPostObjSSR::update() {
+  DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (!m_drMan->m_drCalcMan->m_drCalcViewWork->unknown9aa) {
+    if (m_drMan->m_autoResetScene) {
+      // Measured: reading unknownf88 before the duration matches (36=36); the plain expression leaves 21 rows differing (the registers of unknownf88 and unknownf8c).
+      f32 f88 = parm->unknownf88;
+      f32 duration = parm->unknownf8c > 0.0f ? parm->unknownf8c * 30.0f : 1.0f;
+      f32 value = f88 + m_drMan->m_glbSpd / duration;
+      f32 upper = value > 1.0f ? 1.0f : value;
+      parm->unknownf88 = value < 0.0f ? 0.0f : upper;
+      return;
+    }
+  } else if (m_drMan->m_autoResetScene && parm->unknownf8c > 0.0f) {
+    parm->unknownf88 = 0.0f;
+    return;
+  }
+  parm->unknownf88 = 1.0f;
+}
+
 void DrPixlPostObjSSR::setClear() { unknown18 |= 1; }
 
-grlib::CGLibTextureBuffer *DrPixlPostObjSSR::getReflectionTexture() const { return m_reflectionTexture[DrMan::s_nDblIdx]; }
+DrPixlRenderTarget *DrPixlPostObjSSR::getReflectionTexture() const { return m_reflectionTexture[DrMan::s_nDblIdx]; }
 
 } // namespace ml

@@ -5,8 +5,9 @@
 #include "types.h"
 
 namespace mm {
+struct Mat44;
 struct Vec3;
-}
+} // namespace mm
 
 namespace ml {
 class DrFogObjGbl;
@@ -47,12 +48,14 @@ struct LgtObjData {
   u16 unknown22; // Inferred role: group; original member name unknown.
   f32 unknown24; // Inferred role: light intensity scale, 1.0 when zero; original member name unknown.
   u16 unknown28; // Inferred role: animation index; original member name unknown.
-  u8 _2a[0x30 - 0x2a];
+  u16 unknown2a; // Inferred role: offset of the rotation values in floats; original member name unknown.
+  u8 _2c[0x30 - 0x2c];
 };
 
 static_assert(offsetof(LgtObjData, unknown04) == 0x04, "");
 static_assert(offsetof(LgtObjData, unknown08) == 0x08, "");
 static_assert(offsetof(LgtObjData, unknown22) == 0x22, "");
+static_assert(offsetof(LgtObjData, unknown2a) == 0x2a, "");
 static_assert(offsetof(LgtObjData, unknown28) == 0x28, "");
 static_assert(offsetof(LgtObjData, unknown24) == 0x24, "");
 static_assert(sizeof(LgtObjData) == 0x30, "");
@@ -111,7 +114,11 @@ public:
   void setFrame(f32 frame);
   void calcFrameUpdate(const LgtObjData *obj, f32 frame);
   void calcFogFrameUpdate(const LgtGlbFogObj *obj, f32 frame);
+  void calcAnimDir(DrLightObjDir *light, const LgtObjData *data, f32 frame);
   void setupAnmVal(const f32 *values);
+  void calcAnmMatrix(mm::Mat44 &matrix);
+  void calcAnimPnt(DrLightObjPnt *light, const LgtObjData *data, f32 frame);
+  void calcAnimSpt(DrLightObjSpt *light, const LgtObjData *data, f32 frame);
   void calcAnimFog(DrFogObjGbl *fog, const LgtGlbFogObj *obj);
   void calcAnimTransPnt(DrLightObjPnt *light, const LgtObjData *data, const mm::Vec3 &offset);
   void calcAnimTransSpt(DrLightObjSpt *light, const LgtObjData *data, const mm::Vec3 &offset);
@@ -179,6 +186,9 @@ public:
   u16 getBitAttr(const LgtAnimInf *inf, f32 frame);
 
   static void (DrEnvironmentAnim::*s_pFogAnim[])(DrFogObjGbl *fog, const LgtAnimInf *inf, f32 frame);
+  static void (DrEnvironmentAnim::*s_pCallDir[])(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame);
+  static void (DrEnvironmentAnim::*s_pCallPnt[])(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame);
+  static void (DrEnvironmentAnim::*s_pCallSpt[])(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame);
 
   const unknown001 *unknown00;    // Inferred role: animation ranges; original member name unknown.
   const LgtAnimInf *m_lgtAnimInf; // Inferred role: animation commands; original member name unknown.

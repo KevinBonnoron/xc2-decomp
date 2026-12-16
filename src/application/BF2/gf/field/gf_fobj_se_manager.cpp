@@ -4,6 +4,10 @@
 #include "gf/gf_allocator.h"
 #include "mm_mtl/vector.h" // IWYU pragma: keep
 
+namespace fw {
+enum SoundCategory : int;
+} // namespace fw
+
 namespace gf {
 
 GfFobjSeManager::GfFobjSeManager(const CreateInfo *info) : unknown08(nullptr) {
@@ -35,6 +39,31 @@ void GfFobjSeManager::dispose() {
     unknown10.destroy();
   }
   m_createInfo = CreateInfo();
+}
+
+// 0x71002f58f8, 142 instructions: the map is walked with a range-for over a reference. The game keeps the loop body's destinations as a
+// state (3 = continue, 1 = return, 0 = end of body, tested with `and #3`); the iterator for loop (136 instructions, plain compare and
+// b.mi) and a reference in the body (142 instructions, state tested with `(x | 4) & 7`) do not give it.
+void GfFobjSeManager::createSe(u16 id) {
+  if (unknown10.size() == unknown10.capacity()) {
+    return;
+  }
+  for (mm::mtl::MapPair<u16, f32> &entry : unknown38) {
+    if (entry.first != id) {
+      continue;
+    }
+    if (entry.second < m_createInfo.unknown00) {
+      return;
+    }
+  }
+  u32 handle = fw::SoundManager::get()->playSe(id, unknown08, 1.0f, static_cast<fw::SoundCategory>(0));
+  if (id != 0 && handle != 0) {
+    SeInfo info;
+    info.unknown00 = id;
+    info.unknown04 = handle;
+    unknown10.push_back(info);
+    unknown38[id] = 0.0f;
+  }
 }
 
 void GfFobjSeManager::update(f32 deltaTime) {

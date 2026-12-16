@@ -21,6 +21,22 @@ public:
     s32 unknownd4;                                                   // Inferred role: spt light count; original member name unknown.
   };
 
+  // Inferred role: pnt light entry of the light buffer; original type name unknown.
+  struct unknown002 {
+    f32 unknown00; // Inferred role: color r; original member name unknown.
+    f32 unknown04; // Inferred role: color g; original member name unknown.
+    f32 unknown08; // Inferred role: color b; original member name unknown.
+    f32 unknown0c; // Inferred role: spot param 0; original member name unknown.
+    f32 unknown10; // Inferred role: view position x; original member name unknown.
+    f32 unknown14; // Inferred role: view position y; original member name unknown.
+    f32 unknown18; // Inferred role: view position z; original member name unknown.
+    f32 unknown1c; // Inferred role: size; original member name unknown.
+    f32 unknown20; // Inferred role: reciprocal size; original member name unknown.
+    f32 unknown24; // Inferred role: cleared; original member name unknown.
+    u32 unknown28; // Inferred role: spot param 1 scaled to 0..255 and spe enable in bit 31; original member name unknown.
+    f32 unknown2c; // Inferred role: intensity; original member name unknown.
+  };
+
   DrShdLgtTileBasedDr(DrMan *drMan);
   ~DrShdLgtTileBasedDr() override;
   void createWork();

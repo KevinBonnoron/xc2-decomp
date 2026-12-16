@@ -26,6 +26,10 @@ public:
     }
   }
 
+  // Inferred role: number of appends of the selected set; original name unknown. Evidence: the loops of GfObjFactory::createEnemyBladeWeapon (0x7100589ec0) and of the helper at 0x7100589b98 compare
+  // their 32-bit index with the 32-bit truncation of the size and read the size again at every iteration.
+  u32 unknown002() const { return unknown00[unknownb0].size(); }
+
   // Evidence: GfAppendUtil::setupWeapon frees both vectors (sizes at 0x50 and 0xa8) and clears the u32 at 0xb0;
   // GfObjUtil::getAppend reads vector [weapon alternate flag] element [GFOBJ_MOUNT index]; GfAppendInfo::operator= copies 0x58 bytes twice;
   // GfWeapon::getRscRight sign-extends the u32 at 0xb0 as a vector index.

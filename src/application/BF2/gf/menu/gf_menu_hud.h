@@ -32,7 +32,8 @@ public:
   void finalize();
   static bool isInitialized();
   static void postUpdate(const fw::UpdateInfo &info);
-  void reciveUIEvent(const ui::EventData &event, u32 handle);
+  // Static: GfMenuManager::reciveEvent (1.0.0 0x71003c4d04) passes the event in x0 and the handle in w1, with no instance.
+  static void reciveUIEvent(const ui::EventData &event, u32 handle);
   static void changeScene(u32 scene);
   void sceneChangeStart();
   static u32 getSceneID();

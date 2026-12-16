@@ -41,6 +41,26 @@ ALWAYS_INLINE_OK = ("include/mm_math/mm_mat44.h", "include/mm_math/mm_math.h", "
 # reproduced from its public source in the dlmalloc code Monolith embedded.
 DLMALLOC_FILE = ("src/libs/monolib_mm/source/mtl/mtl_mem_manager.cpp", "src/libs/monolib_mm/source/mtl/dlmalloc.inl")
 DLMALLOC_VOLATILE = re.compile(r"\(\*\(volatile size_t \*\)\(&\(?[\w.]+\)?\)\) = \w+;")
+# Public third-party libraries that Monolith embedded and whose functions the game reproduces from the library's own
+# source (decision 59 in docs/decisions.md). The only accepted attribute is utf8.h's own `utf8_weak` definition, and
+# the only accepted gotos are those of the library files listed here (FastLZ 0.1.0's `goto literal` / `goto match`,
+# zlib 1.2.8's `goto inf_leave` in inflate.c and `goto dolen` / `goto dodist` in inffast.c); nothing else of these
+# files is exempt.
+UTF8_FILE = "include/utf8.h"
+UTF8_WEAK = re.compile(r"#define utf8_weak __attribute__\(\(weak\)\)")
+EMBEDDED_GOTO = (
+    "src/libs/monolib_mm/source/util/fastlz_level.inl",
+    "src/libs/monolib_mm/source/zlib/inflate.cpp",
+    "src/libs/monolib_mm/source/zlib/inffast.cpp",
+)
+# Library files whose repeated source blocks are the library's own (the three crc32 update blocks of zlib's inflate,
+# the three bit-buffer refills of inflate_fast, utf8.h's repeated UTF-8 encoders and range tests): the duplicate-block
+# rules skip these files.
+EMBEDDED_DUPLICATES = (
+    "src/libs/monolib_mm/source/zlib/inflate.cpp",
+    "src/libs/monolib_mm/source/zlib/inffast.cpp",
+    "src/libs/monolib_mm/source/util/utf8.cpp",
+)
 # The one inline assembly statement accepted: the trap instruction the game executes after a failed assertion.
 # Anything else containing asm is reported. (#line directives that pin the __LINE__ passed to an assertion or an
 # operator new are not reported: the game's source locations cannot be reproduced otherwise.)
@@ -80,6 +100,24 @@ def strip_comments(text):
     return re.sub(r'"(\\.|[^"\\])*"', '""', text)
 
 
+# The brace that opens a body follows the parameter list `)`, a closing brace (the last member initialiser written
+# `m{0} {}`) or a qualifier; the brace of a member initialiser follows the member's name.
+BODY_OPEN = re.compile(r"(?:[)}]|\b(?:const|noexcept|override|final))\s*$")
+
+
+def one_line_body(sig):
+    """Index of the opening brace of a definition whose body is closed at the end of `sig`, else None."""
+    sig = sig.rstrip()
+    if not sig.endswith("}"):
+        return None
+    depth = 0
+    for k in range(len(sig) - 1, -1, -1):
+        depth += (sig[k] == "}") - (sig[k] == "{")
+        if depth == 0:
+            return k if BODY_OPEN.search(sig[:k]) else None
+    return None
+
+
 def functions(path, text):
     """Top-level function definitions (column 0) of a file: (name, first line, last line, body lines)."""
     found = []
@@ -89,7 +127,7 @@ def functions(path, text):
         line = lines[i]
         if line and not line[0].isspace() and "(" in line and not line.startswith(("#", "}", "namespace", "class ", "struct ", "static_assert", "using", "typedef", "extern")):
             start, sig = i, line
-            while not sig.rstrip().endswith("{") and ";" not in sig and i + 1 < len(lines) and i - start < 6:
+            while not sig.rstrip().endswith("{") and ";" not in sig and one_line_body(sig) is None and i + 1 < len(lines) and i - start < 6:
                 i += 1
                 sig += " " + lines[i].strip()
             if sig.rstrip().endswith("{") and ";" not in sig.split("{")[0]:
@@ -103,7 +141,9 @@ def functions(path, text):
                 found.append((name.group(1) if name else sig[:40], start + 1, j + 1, body))
                 i = j
             elif sig.rstrip().endswith("}"):
-                found.append((re.search(r"([\w:~]+)\s*\(", sig).group(1) if re.search(r"([\w:~]+)\s*\(", sig) else sig[:40], start + 1, i + 1, [(start + 1, sig[sig.index("{") + 1:sig.rindex("}")])]))
+                opening = one_line_body(sig)
+                opening = sig.index("{") if opening is None else opening
+                found.append((re.search(r"([\w:~]+)\s*\(", sig).group(1) if re.search(r"([\w:~]+)\s*\(", sig) else sig[:40], start + 1, i + 1, [(start + 1, sig[opening + 1:sig.rindex("}")])]))
         i += 1
     return found
 
@@ -117,6 +157,10 @@ def skeleton(line):
     def name(m):
         word = m.group(1)
         if word in KEYWORDS or re.fullmatch(r"unknown[0-9a-f_]+|m_\w+|_[0-9a-f]+", word):
+            return word
+        # A template argument names a type: statements that differ only by it call different instantiations, which
+        # no loop can express.
+        if s[m.start() - 1:m.start()] == "<" and s[m.end():m.end() + 1] == ">":
             return word
         return "C" if re.fullmatch(r"[A-Z][A-Z0-9_]+", word) else "V"
     return IDENT.sub(name, s)
@@ -162,8 +206,12 @@ def main():
             code = code.replace("__attribute__((always_inline))", "")
         if path in DLMALLOC_FILE:
             code = DLMALLOC_VOLATILE.sub("", code)
+        if path == UTF8_FILE:
+            code = UTF8_WEAK.sub("", code)
         code = ASSERT_TRAP.sub("", code)
         for label, pattern in FORBIDDEN:
+            if label == "goto" and path.startswith(EMBEDDED_GOTO):
+                continue
             if pattern.search(code):
                 print(f"{path}:{at}: {label}: {text.strip()[:140]}")
                 problems += 1
@@ -184,7 +232,7 @@ def main():
         for name, first, last, body in functions(path, text):
             key = (path, name, first)
             where[key] = f"{path}:{first} {name}"
-            if any(first <= n <= last for n in added.get(path, ())):
+            if not path.startswith(EMBEDDED_DUPLICATES) and any(first <= n <= last for n in added.get(path, ())):
                 changed.add(key)
             bodies[key] = statements(body)
 

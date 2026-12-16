@@ -10,6 +10,7 @@ namespace fw {
 struct UpdateInfo;
 } // namespace fw
 namespace ui {
+struct EventData;
 class UIStr;
 } // namespace ui
 
@@ -39,6 +40,8 @@ public:
   static void destroy();
   static bool isInitialized();
   static void postUpdate(const fw::UpdateInfo &info);
+  // Declaration only; static: GfMenuManager::reciveEvent tail calls it (1.0.0 0x71003c4d2c) with the event in x0 and the handle in w1, with no instance.
+  static void reciveUIEvent(const ui::EventData &event, u32 handle);
   void attachCall(u32 call, u32 object);
   void detachCall(u32 call);
   u32 getAttachedObject(u32 call);

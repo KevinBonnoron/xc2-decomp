@@ -2,11 +2,17 @@
 
 #include <functional>
 
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_mercenaries.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/fixstr.h"
 
 namespace gf {
 
@@ -107,6 +113,45 @@ void GfMenuIDList::setupTeamList(const SetupParam &param) {
     for (u32 i = 0; i < teams.size(); i++) {
       id.unknown00 = *teams.at(i);
       addContents(id);
+    }
+  }
+}
+
+// The change table (BDAT_MNU_SHOP_CHANGE) row of a shop lists its task sets: DefTaskSetN always, AddTaskSetN when the game condition AddConditionN holds.
+void GfMenuIDList::setupExcTaskListFromShop(const SetupParam &param, u32 shop) {
+  UIListInfo<MenuID>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+  u8 *shopBdat = GfDataBdat::getFP(BDAT_MNU_SHOP_LIST);
+  u8 *changeBdat = GfDataBdat::getFP(BDAT_MNU_SHOP_CHANGE);
+  if (GfMenuBdat::isValidBdatID(shopBdat, shop)) {
+    Bdat::uVal shopType = Bdat::getVal(shopBdat, "ShopType", shop);
+    u16 table = Bdat::getVal(shopBdat, "TableID", shop).valueU16;
+    if (shopType.valueU8 == 1 && table) {
+      mm::mtl::FixStr<32> name;
+      MenuID id = {};
+      u32 index = 1;
+      name.format("DefTaskSet%d", index);
+      while (Bdat::getMember(changeBdat, name.c_str()) != nullptr) {
+        index++;
+        id.unknown00 = Bdat::getVal(changeBdat, name.c_str(), table).valueU16;
+        if (id.unknown00 != 0) {
+          addContents(id);
+        }
+        name.format("DefTaskSet%d", index);
+      }
+      index = 1;
+      name.format("AddTaskSet%d", index);
+      while (Bdat::getMember(changeBdat, name.c_str()) != nullptr) {
+        mm::mtl::FixStr<32> condition;
+        condition.format("AddCondition%d", index);
+        if (GfGameCond::isGameCond(Bdat::getVal(changeBdat, condition.c_str(), table).valueU16)) {
+          id.unknown00 = Bdat::getVal(changeBdat, name.c_str(), table).valueU16;
+          if (id.unknown00 != 0) {
+            addContents(id);
+          }
+        }
+        index++;
+        name.format("AddTaskSet%d", index);
+      }
     }
   }
 }

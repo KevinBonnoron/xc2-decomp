@@ -48,6 +48,16 @@ public:
     GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
+  class ResultListener : public ui::UIObjectListener {
+  public:
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    int unknown0c; // Inferred role: result shown flag; original member name unknown.
+    int unknown10; // Inferred role: result type, 0 for success; original member name unknown.
+    u8 _14[0x20 - 0x14];
+    GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
+  };
+
   class SkillInfoListener : public ui::UIObjectListener {
   public:
     void reciveEvent(const ui::EventData &event, u32 handle) override;
@@ -80,6 +90,8 @@ public:
     u32 unknown14; // Inferred role: result parameter; original member name unknown.
   };
 
+  // Declaration only (1.0.0 0x7100466ab0): GfMenuManager::reciveEvent creates the object with it (0x71003c4130).
+  GfMenuObjFieldSkill(u32 handle);
   ~GfMenuObjFieldSkill() override;
   static void attachSkip(GfMenuCallContext *context);
   void initialize() override;

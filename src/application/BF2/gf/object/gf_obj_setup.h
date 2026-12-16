@@ -127,9 +127,9 @@ public:
   }
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-  // Role: x scale of the setup (unknown40). User: GfComBehaviorMob::getMoveSpeedMps (0x710052bb40, 26 instructions), inlined in updateNaviMeshObj (0x710052bf60) and
-  // moveToGoal (0x710052cc40). Forms tried without it: reading `setup->unknown40` in getMoveSpeedMps puts the float literal load (adrp + ldr) before the isKindOf test while
-  // the game loads it after (NO MATCH in the three functions); a local speed, a split expression and a getPos local first (the old blocker) also failed.
+  // Role: x scale of the setup (unknown40). Users: GfComBehaviorMob::getMoveSpeedMps (0x710052bb40, 26 instructions), inlined in updateNaviMeshObj (0x710052bf60) and
+  // moveToGoal (0x710052cc40), and written out in GfComBehaviorNpc::moveToGoal (0x71005358fc). Forms tried without it: reading `setup->unknown40` in getMoveSpeedMps puts the float literal load (adrp
+  // + ldr) before the isKindOf test while the game loads it after (NO MATCH in the three functions); a local speed, a split expression and a getPos local first (the old blocker) also failed.
   f32 getScaleX() const { return unknown40; }
 
   u32 unknown08;      // Inferred role: object type; original member name unknown.
@@ -400,6 +400,8 @@ class GfObjSetupEventObj : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  // The game has only the C2 symbol of this constructor (0x71005ad56c, 70 instructions, emitted by createSetupParam which calls it): inline in the class.
+  GfObjSetupEventObj(const GfInitParamEventObj &param) : GfObjSetup(param, OBJECT_TYPE_EVENT_OBJ) {}
   const mm::mtl::RTTI *getRTTI() const override;
 
   mm::mtl::FixStr<128> unknown6c; // Inferred role: model name; original member name unknown.
@@ -425,11 +427,16 @@ class GfObjSetupFieldObj : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
 
-  GfObjSetupFieldObj(const GfInitParamFobj &param) : GfObjSetup(param, OBJECT_TYPE_FIELD_OBJ), unknown6c(-1), unknown70(0), unknown78(0), unknown7c(0), unknown80(0), unknown84(0), unknown88(0.0f) {}
+  GfObjSetupFieldObj(const GfInitParamFobj &param)
+      : GfObjSetup(param, OBJECT_TYPE_FIELD_OBJ), unknown6c(-1), unknown70(0.0f), unknown74(0.0f), unknown78(0), unknown7c(0), unknown80(0), unknown84(0), unknown88(0.0f) {}
   const mm::mtl::RTTI *getRTTI() const override;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_FIELD_OBJ;
 
   u32 unknown6c; // Inferred role: param id; original member name unknown.
-  u64 unknown70; // Role and original member name unknown; cleared by the constructor.
+  f32 unknown70; // Inferred role: copy of GfFobjDropitem::EmitInfo::unknown18, set by GfFobjDropitem::emitDropitems (`ldr w8, [x19, #0x18]; str w8, [x24, #0x70]`, 0x71002f8410); original member
+                 // name unknown. A float: GfFobjDropitem::initialize loads it with `ldr s8, [x22, #0x70]` (0x71002f8728), x22 being the setup of the object (`ldr w8, [x22, #0x6c]`).
+  f32 unknown74; // Inferred role: EmitInfo::unknown1c plus a random share of EmitInfo::unknown20, set by GfFobjDropitem::emitDropitems; original member name unknown. A float: emitDropitems stores it
+                 // with `str s0, [x24, #0x74]` (0x71002f8428) and GfFobjDropitem::initialize tests it with `ldr s0, [x22, #0x74]; fcmp s0, #0.0` (0x71002f88a0).
   u32 unknown78; // Inferred role: item list bdat of the dropitem, set by GfFobjDropitem::emitDropitem; original member name unknown.
   s32 unknown7c; // Inferred role: item id of the dropitem; original member name unknown.
   u32 unknown80; // Inferred role: gold of the dropitem, set by GfFobjDropitem::emitDropgold; original member name unknown.
@@ -440,6 +447,7 @@ public:
 
 static_assert(offsetof(GfObjSetupFieldObj, unknown6c) == 0x6c, "");
 static_assert(offsetof(GfObjSetupFieldObj, unknown70) == 0x70, "");
+static_assert(offsetof(GfObjSetupFieldObj, unknown74) == 0x74, "");
 static_assert(offsetof(GfObjSetupFieldObj, unknown78) == 0x78, "");
 static_assert(offsetof(GfObjSetupFieldObj, unknown7c) == 0x7c, "");
 static_assert(offsetof(GfObjSetupFieldObj, unknown80) == 0x80, "");
@@ -473,8 +481,18 @@ class GfObjSetupUiObj : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  // The game has only the C2 symbol of this constructor (0x71005ad8c0, 77 instructions, emitted by createSetupParam which calls it): inline in the class.
+  GfObjSetupUiObj(const GfInitParamUiObj &param) : GfObjSetup(param, OBJECT_TYPE_UI_OBJ), unknownf0("S_idle") {}
   const mm::mtl::RTTI *getRTTI() const override;
+
+  mm::mtl::FixStr<128> unknown6c; // Inferred role: model name; original member name unknown.
+  mm::mtl::FixStr<32> unknownf0;  // Inferred role: motion state; original member name unknown.
 };
+
+// Layout evidence: createSetupParam (0x71005ad684) allocates 0x120 bytes (mov w0, #0x120 at 0x71005ad6bc) and the constructor (0x71005ad8c0) fills the base and `S_idle` at 0xf0.
+static_assert(offsetof(GfObjSetupUiObj, unknown6c) == 0x6c, "");
+static_assert(offsetof(GfObjSetupUiObj, unknownf0) == 0xf0, "");
+static_assert(sizeof(GfObjSetupUiObj) == 0x120, "");
 
 void setSkelType(u32 type, GfObjSetup *setup);
 

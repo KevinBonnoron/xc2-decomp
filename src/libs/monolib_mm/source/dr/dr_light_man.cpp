@@ -1,10 +1,14 @@
 #include "dr/dr_light_man.h"
 
 #include "dr/dr_ap_gx_type.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_post_parm.h"
-#include "dr/dr_res_list.h"
+#include "dr/dr_shd_lgt_clustered.h"
+#include "dr/dr_shd_lgt_hybrid.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
 #include "ml/critical_section.h"
@@ -16,15 +20,14 @@ namespace ml {
 namespace {
 
 // Inferred role: appends every light of a request list to a light list and empties the request list; original name unknown.
-void unknown022(DrLightObj *&first, DrLightObj *&last, DrLightObj **request) {
-  DrLightObj *light = request[0];
+void unknown022(DrResChankList<DrLightObj> &list, DrResChankList<DrLightObj> &request) {
+  DrLightObj *light = request.unknown00;
   while (light != nullptr) {
     DrLightObj *next = light->unknown10;
-    unknown100<DrLightObj>(first, last, light);
+    list.unknown004(light);
     light = next;
   }
-  request[0] = nullptr;
-  request[1] = nullptr;
+  request = DrResChankList<DrLightObj>();
 }
 
 } // namespace
@@ -52,23 +55,129 @@ void DrLightMan::stockEnd() {
   m_drMan->m_drShdMan->m_drShdLgtMan->stockEnd();
 }
 
+void DrLightMan::updateAfterPnt() {
+  // Ruling 8: the request loop written out is unknown022 (unknown020, unknown0c0) inlined. The call form gives the same 132 instructions but the game forms the
+  // address of the list after the loop (`mov x23, x19` at 0x71007e882c, where the call form loads the first light of the list, measured 2026-12-04).
+  DrLightObj *request = unknown0c0.unknown00;
+  while (request != nullptr) {
+    DrLightObj *next = request->unknown10;
+    unknown020.unknown004(request);
+    request = next;
+  }
+  unknown0c0 = DrResChankList<DrLightObj>();
+  DrMan *drMan = m_drMan;
+  DrShdLgtHybrid *hybridLight = drMan->m_drShdMan->m_drShdLgtMan->m_hybridLight;
+  DrCalcViewWork *viewWork = drMan->m_drCalcMan->m_drCalcViewWork;
+  DrLightObj *light = unknown020.unknown00;
+  if (light != nullptr) {
+    s32 index = DrMan::s_nDblIdx;
+    do {
+      if ((light->unknown1c & (DrLightObj::FLAG_UNKNOWN_16 << index)) != 0) {
+        DrLightObj *next = light->unknown10;
+        unknown020.unknown001(light);
+        delete light;
+        light = next;
+      } else {
+        light->update(this);
+        DrLightObjPnt *pnt = static_cast<DrLightObjPnt *>(light);
+        pnt->setCullON(false);
+        if (!pnt->isSubtract()) {
+          if (pnt->unknown90.r <= 0.0f && pnt->unknown90.g <= 0.0f && pnt->unknown90.b <= 0.0f) {
+            pnt->setCullON(true);
+          }
+        } else if (pnt->unknown90.r >= 1.0f && pnt->unknown90.g >= 1.0f && pnt->unknown90.b >= 1.0f) {
+          pnt->setCullON(true);
+        }
+        if (!pnt->isCullON()) {
+          if (viewWork->m_drCalcClipWorkViewPlane.clipTest(pnt->m_pos, pnt->m_size)) {
+            pnt->setCullON(false);
+            if (!pnt->isSubtract()) {
+              if (!pnt->isShadowLight()) {
+                hybridLight->stockPntList(pnt);
+              }
+            } else {
+              m_drMan->m_drShdMan->m_drShdLgtMan->m_drShdLgtClustered->stockPntList(pnt);
+            }
+          } else {
+            pnt->setCullON(true);
+          }
+        }
+        light = light->unknown10;
+      }
+    } while (light != nullptr);
+  }
+}
+
+void DrLightMan::updateAfterSpt() {
+  // As updateAfterPnt (ruling 8): the request loop written out is unknown022 (unknown030, unknown0d0) inlined; the call form gives the same 132 instructions
+  // but the game forms the list address after the loop (`mov x23, x19` at 0x71007e8a3c, first difference).
+  DrLightObj *request = unknown0d0.unknown00;
+  while (request != nullptr) {
+    DrLightObj *next = request->unknown10;
+    unknown030.unknown004(request);
+    request = next;
+  }
+  unknown0d0 = DrResChankList<DrLightObj>();
+  DrMan *drMan = m_drMan;
+  DrShdLgtHybrid *hybridLight = drMan->m_drShdMan->m_drShdLgtMan->m_hybridLight;
+  DrCalcViewWork *viewWork = drMan->m_drCalcMan->m_drCalcViewWork;
+  DrLightObj *light = unknown030.unknown00;
+  if (light != nullptr) {
+    s32 index = DrMan::s_nDblIdx;
+    do {
+      if ((light->unknown1c & (DrLightObj::FLAG_UNKNOWN_16 << index)) != 0) {
+        DrLightObj *next = light->unknown10;
+        unknown030.unknown001(light);
+        delete light;
+        light = next;
+      } else {
+        light->update(this);
+        DrLightObjSpt *spt = static_cast<DrLightObjSpt *>(light);
+        spt->setCullON(false);
+        if (!spt->isSubtract()) {
+          if (spt->unknownb0.r <= 0.0f && spt->unknownb0.g <= 0.0f && spt->unknownb0.b <= 0.0f) {
+            spt->setCullON(true);
+          }
+        } else if (spt->unknownb0.r >= 1.0f && spt->unknownb0.g >= 1.0f && spt->unknownb0.b >= 1.0f) {
+          spt->setCullON(true);
+        }
+        if (!spt->isCullON()) {
+          if (viewWork->m_drCalcClipWorkViewPlane.clipTest(spt->m_pos, spt->m_size)) {
+            spt->setCullON(false);
+            if (!spt->isSubtract()) {
+              if (!spt->isShadowLight()) {
+                hybridLight->stockSptList(spt);
+              }
+            } else {
+              m_drMan->m_drShdMan->m_drShdLgtMan->m_drShdLgtClustered->stockSptList(spt);
+            }
+          } else {
+            spt->setCullON(true);
+          }
+        }
+        light = light->unknown10;
+      }
+    } while (light != nullptr);
+  }
+}
+
 DrLightMan::~DrLightMan() { releaseAll(); }
 
 void DrLightMan::releaseAll() {
-  unknown2100(unknown000, unknown008);
-  unknown2100(unknown010, unknown018);
-  unknown2100(unknown020, unknown028);
-  unknown2100(unknown030, unknown038);
-  unknown2100(unknown040[0][0], unknown040[0][1]);
-  unknown2100(unknown040[1][0], unknown040[1][1]);
-  unknown2100(unknown060[0][0], unknown060[0][1]);
-  unknown2100(unknown060[1][0], unknown060[1][1]);
-  unknown2100(unknown080[0][0], unknown080[0][1]);
-  unknown2100(unknown080[1][0], unknown080[1][1]);
-  unknown2100(unknown0c0[0], unknown0c0[1]);
-  unknown2100(unknown0a0[0][0], unknown0a0[0][1]);
-  unknown2100(unknown0a0[1][0], unknown0a0[1][1]);
-  unknown2100(unknown0d0[0], unknown0d0[1]);
+  unknown000.unknown005();
+  unknown010.unknown005();
+  unknown020.unknown005();
+  unknown030.unknown005();
+  unknown040[0].unknown005();
+  unknown040[1].unknown005();
+  unknown060[0].unknown005();
+  unknown060[1].unknown005();
+  unknown080[0].unknown005();
+  unknown080[1].unknown005();
+  unknown0c0.unknown005();
+  unknown0a0[0].unknown005();
+  unknown0a0[1].unknown005();
+  unknown0d0.unknown005();
   unknown100 = 0;
   unknown104 = 0;
   unknown108 = 0;
@@ -77,11 +186,43 @@ void DrLightMan::releaseAll() {
   m_drLightObjDir = nullptr;
 }
 
+void DrLightMan::releaseAllAmbLight() {
+  unknown000.unknown005();
+  unknown040[0].unknown005();
+  unknown040[1].unknown005();
+  unknown100 = 0;
+  m_drLightObjAmb = nullptr;
+}
+
+void DrLightMan::releaseAllDirLight() {
+  unknown010.unknown005();
+  unknown060[0].unknown005();
+  unknown060[1].unknown005();
+  unknown104 = 0;
+  m_drLightObjDir = nullptr;
+}
+
+void DrLightMan::releaseAllPntLight() {
+  unknown020.unknown005();
+  unknown080[0].unknown005();
+  unknown080[1].unknown005();
+  unknown0c0.unknown005();
+  unknown108 = 0;
+}
+
+void DrLightMan::releaseAllSptLight() {
+  unknown030.unknown005();
+  unknown0a0[0].unknown005();
+  unknown0a0[1].unknown005();
+  unknown0d0.unknown005();
+  unknown10c = 0;
+}
+
 void DrLightMan::renderDebugPnt() {
   DrShdLgtMan *shdLgtMan = m_drMan->m_drShdMan->m_drShdLgtMan;
   DrAPGxType::setupCullingFront();
   DrAPGxType::setupDepthContl(1, 0, 3);
-  for (DrLightObj *light = unknown020; light != nullptr; light = light->unknown10) {
+  for (DrLightObj *light = unknown020.unknown00; light != nullptr; light = light->unknown10) {
     if (!light->isCullON()) {
       shdLgtMan->renderDebugPnt(static_cast<DrLightObjPnt *>(light));
     }
@@ -90,7 +231,7 @@ void DrLightMan::renderDebugPnt() {
 
 void DrLightMan::renderDebugSpt() {
   DrShdLgtMan *shdLgtMan = m_drMan->m_drShdMan->m_drShdLgtMan;
-  for (DrLightObj *light = unknown030; light != nullptr; light = light->unknown10) {
+  for (DrLightObj *light = unknown030.unknown00; light != nullptr; light = light->unknown10) {
     if (!light->isCullON()) {
       shdLgtMan->renderDebugSpt(static_cast<DrLightObjSpt *>(light));
     }
@@ -105,7 +246,7 @@ void DrLightMan::debugRender() {
 DrLightObjAmb *DrLightMan::createAmbLight() {
   CS lock(DrMan::getCriticalSection());
   DrLightObjAmb *light = new (m_drMan->unknown10) DrLightObjAmb(m_drMan->m_drPixlMan);
-  ml::unknown100<DrLightObj>(unknown040[DrMan::s_nDblStockIdx][0], unknown040[DrMan::s_nDblStockIdx][1], light);
+  unknown040[DrMan::s_nDblStockIdx].unknown004(light);
   unknown100++;
   return light;
 }
@@ -113,7 +254,7 @@ DrLightObjAmb *DrLightMan::createAmbLight() {
 DrLightObjDir *DrLightMan::createDirLight() {
   CS lock(DrMan::getCriticalSection());
   DrLightObjDir *light = new (m_drMan->unknown10) DrLightObjDir(m_drMan->m_drPixlMan);
-  ml::unknown100<DrLightObj>(unknown060[DrMan::s_nDblStockIdx][0], unknown060[DrMan::s_nDblStockIdx][1], light);
+  unknown060[DrMan::s_nDblStockIdx].unknown004(light);
   unknown104++;
   return light;
 }
@@ -121,7 +262,7 @@ DrLightObjDir *DrLightMan::createDirLight() {
 DrLightObjPnt *DrLightMan::createPntLight() {
   CS lock(DrMan::getCriticalSection());
   DrLightObjPnt *light = new (m_drMan->unknown10) DrLightObjPnt(m_drMan->m_drPixlMan);
-  ml::unknown100<DrLightObj>(unknown080[DrMan::s_nDblStockIdx][0], unknown080[DrMan::s_nDblStockIdx][1], light);
+  unknown080[DrMan::s_nDblStockIdx].unknown004(light);
   unknown108++;
   return light;
 }
@@ -129,21 +270,21 @@ DrLightObjPnt *DrLightMan::createPntLight() {
 DrLightObjSpt *DrLightMan::createSptLight() {
   CS lock(DrMan::getCriticalSection());
   DrLightObjSpt *light = new (m_drMan->unknown10) DrLightObjSpt(m_drMan->m_drPixlMan);
-  ml::unknown100<DrLightObj>(unknown0a0[DrMan::s_nDblStockIdx][0], unknown0a0[DrMan::s_nDblStockIdx][1], light);
+  unknown0a0[DrMan::s_nDblStockIdx].unknown004(light);
   unknown10c++;
   return light;
 }
 
 DrLightObjPnt *DrLightMan::createInstantPntLight() {
   DrLightObjPnt *light = new (m_drMan->unknown10) DrLightObjPnt(m_drMan->m_drPixlMan);
-  ml::unknown100<DrLightObj>(unknown0c0[0], unknown0c0[1], light);
+  unknown0c0.unknown004(light);
   unknown108++;
   return light;
 }
 
 DrLightObjSpt *DrLightMan::createInstantSptLight() {
   DrLightObjSpt *light = new (m_drMan->unknown10) DrLightObjSpt(m_drMan->m_drPixlMan);
-  ml::unknown100<DrLightObj>(unknown0d0[0], unknown0d0[1], light);
+  unknown0d0.unknown004(light);
   unknown10c++;
   return light;
 }
@@ -225,17 +366,17 @@ void DrLightMan::releaseInstantSptLight(DrLightObjSpt *light) {
 
 void DrLightMan::updateAmb() {
   int index = DrMan::s_nDblIdx;
-  unknown022(unknown000, unknown008, unknown040[index]);
+  unknown022(unknown000, unknown040[index]);
   unknown12c = mm::Col3(0.2f, 0.2f, 0.2f);
   bool isFirst = true;
-  DrLightObj *light = unknown000;
+  DrLightObj *light = unknown000.unknown00;
   while (light != nullptr) {
     if (light->unknown1c & (DrLightObj::FLAG_UNKNOWN_16 << index)) {
       DrLightObj *next = light->unknown10;
       if (light == m_drLightObjAmb) {
         m_drLightObjAmb = nullptr;
       }
-      unknown004(unknown000, unknown008, light);
+      unknown000.unknown001(light);
       delete light;
       light = next;
     } else {
@@ -248,8 +389,8 @@ void DrLightMan::updateAmb() {
   }
 }
 
-void DrLightMan::updatePnt() { unknown022(unknown020, unknown028, unknown080[DrMan::s_nDblIdx]); }
+void DrLightMan::updatePnt() { unknown022(unknown020, unknown080[DrMan::s_nDblIdx]); }
 
-void DrLightMan::updateSpt() { unknown022(unknown030, unknown038, unknown0a0[DrMan::s_nDblIdx]); }
+void DrLightMan::updateSpt() { unknown022(unknown030, unknown0a0[DrMan::s_nDblIdx]); }
 
 } // namespace ml

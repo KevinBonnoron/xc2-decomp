@@ -1,6 +1,9 @@
 #include "gf/object/gf_obj_manager.h"
 
+#include <string.h>
+
 #include "framework/framework.h"
+#include "framework/object/updatable_object.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_multi_bind.h"
 #include "gf/data/gf_object_type.h"
@@ -14,6 +17,8 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/intrusive_list.h"
+#include "mm_mtl/rtti.h"
 
 namespace gf {
 
@@ -22,8 +27,9 @@ mm::mtl::FixedList<GfObjManager::ObjListener, 256> GfObjManager::m_aListenerObj;
 
 // Inferred helper: object info of a handle without the checks of getObjInfo; original name unknown.
 static GFOBJ_INFO *unknown001(GF_OBJ_HANDLE *handle) {
-  GFOBJ_INFO *infos = GfObjManager::s_pThis->unknown18.unknown007;
-  GFOBJ_INFO *info = &infos[reinterpret_cast<u64>(handle) & 0xfff];
+  // The singleton is read first, then the index is computed, then the array pointer is loaded (the game's order in checkTerminate, getFollowObj and the setState functions).
+  GfObjManager *manager = GfObjManager::s_pThis;
+  GFOBJ_INFO *info = &manager->unknown18.unknown007[reinterpret_cast<u64>(handle) & 0xfff];
   return info->unknown08 == handle ? info : nullptr;
 }
 
@@ -48,6 +54,12 @@ static const int unknown042[] = {
     -1,
 };
 
+// unknown484a2c is set to 40 by the game (0x71005a43e4); the call of initialize is inlined (356 instructions with the singleton pointer stored before it).
+GfObjManager::GfObjManager(const GfSetupParam &param) : unknown10(false), unknown14(0), m_suspendUpdate(false), unknown484a2c(40) {
+  s_pThis = this;
+  initialize(param);
+}
+
 GfObjManager::~GfObjManager() { s_pThis = nullptr; }
 
 void GfObjManager::build(const GfSetupParam &param) {
@@ -63,6 +75,17 @@ void GfObjManager::destroy() {
     s_pThis = nullptr;
   }
   GfSleep(10);
+}
+
+void GfObjManager::initialize(const GfSetupParam &param) {
+  memset(unknown4849c0, 0xff, sizeof(unknown4849c0));
+  // The game computes the IGfEvent conversion of `this` (add x0, x19, #8, 0x71005a448c) before the four stores that clear
+  // m_objectNum (a memset lowered to descending 8 byte stores), not at the call: the local places that computation.
+  IGfEvent *event = this;
+  memset(m_objectNum, 0, sizeof(m_objectNum));
+  GfEvent::addEventCallback(event);
+  GfObjLayerSpeed::initialize();
+  unknown10 = true;
 }
 
 void GfObjManager::finalize() {
@@ -134,6 +157,27 @@ void GfObjManager::callGfObjListener(IGfObjListener::OBJEVT event, GF_OBJ_HANDLE
 }
 
 void GfObjManager::addApplyParam(GF_OBJ_HANDLE *handle) { addApplyParamObj(GfObjUtil::getObj(handle)); }
+
+void GfObjManager::addApplyParamObj(GfObj *obj) {
+  if (obj != nullptr) {
+    // The game loads obj->unknown100 (0x71005a9e14) before the first index of the list (0x71005a9e18) and reads it again for the push (0x71005a9eb0, after the
+    // assert calls): the local places the first load before begin(). Without it the base address of the list is formed first (144 instructions, 8 differing
+    // lines); used for the push too the load is not repeated (142 instructions).
+    GFOBJ_INFO *info = obj->unknown100;
+    if (mm::mtl::find(unknown47a300.begin(), unknown47a300.end(), info->unknown08) == unknown47a300.end()) {
+      unknown47a300.push_back(obj->unknown100->unknown08);
+      for (mm::mtl::IntrusiveList<fw::UpdatableObject>::iterator it = obj->unknownb8.begin(), last = obj->unknownb8.end(); it != last; ++it) {
+        fw::UpdatableObject *child = it->unknown18.get();
+        // The game keeps the null test of the child before the virtual getRTTI call (cbz x24, 0x71005a9fc4); dynamicCast<GfObj>(it->unknown18.get()) as the first
+        // user of the handle pointer lets SimplifyCFG drop both the handle test and the null test (142 instructions).
+        GfObj *childObj = child != nullptr ? mm::mtl::dynamicCast<GfObj>(child) : nullptr;
+        if (childObj != nullptr) {
+          addApplyParamObj(childObj);
+        }
+      }
+    }
+  }
+}
 
 bool GfObjManager::isInitialized() {
   if (s_pThis != nullptr) {
@@ -339,6 +383,23 @@ GfAssetMultiBind *GfObjManager::getAssetMultiBind(u32 uniqId) const {
   return nullptr;
 }
 
+mm::mtl::FixedList<GF_OBJ_HANDLE *, 32> *GfObjManager::getMultiBindList(GF_OBJ_HANDLE *handle) const {
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 32> *list = nullptr;
+  GFOBJ_INFO *info = getObjInfo(handle);
+  if (info->unknown00 != 0) {
+    for (mm::mtl::FixedList<GfAssetMultiBind *, 64>::const_iterator it = unknown484560.begin(); it != unknown484560.end(); ++it) {
+      GfAssetMultiBind *multiBind = *it;
+      if (multiBind->unknown488 == info->unknown00) {
+        // The game has `csel x0, xzr, x9, ne` (select on flag != 0, null first): the first SimplifyCFG only builds it from a ternary with plain GEP arms behind one read of `*it` and a single
+        // return, which also gives the game's block layout (72 instructions). Two returns (or the ternary on `(*it)`) give `csel x0, x9, xzr, eq`.
+        list = multiBind->unknown494 ? nullptr : &multiBind->unknown08;
+        break;
+      }
+    }
+  }
+  return list;
+}
+
 GfAssetMultiBind *GfObjManager::getMultiBinder(GF_OBJ_HANDLE *handle) {
   GfObjAcc acc(handle);
   if (acc.isValid()) {
@@ -498,6 +559,15 @@ void GfObjManager::destroyObjAsset(GF_ASSET_HANDLE *asset) {
       GfObjUtil::destroy(*it);
     }
   }
+}
+
+bool GfObjManager::getFollowObj(mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> &objs, GF_OBJ_HANDLE *handle) {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 256>::iterator it = unknown483320.begin(); it != unknown483320.end(); ++it) {
+    if (unknown001(*it)->unknown88 == handle) {
+      objs.push_back(*it);
+    }
+  }
+  return objs.size() > 0;
 }
 
 void GfObjManager::applyModelLayerPauseSpeed() {

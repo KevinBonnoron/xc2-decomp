@@ -61,6 +61,79 @@ struct alignas(16) Mat44 {
     rows[3][3] = 1.0f;
   }
 
+  // Inferred helper: rotation about X, the counterpart of setRotY (sin at [1][2], -sin at [2][1]); original name unknown.
+  // Evidence: the pitch matrix of ml::DrCalcViewWork::begin (1.0.0: 0x71008aa6a4).
+  void unknown016(f32 rotX) {
+    f32 sinX = sinf(rotX);
+    f32 cosX = cosf(rotX);
+    rows[0][0] = 1.0f;
+    rows[0][1] = 0.0f;
+    rows[0][2] = 0.0f;
+    rows[0][3] = 0.0f;
+    rows[1][0] = 0.0f;
+    rows[1][1] = cosX;
+    rows[1][2] = sinX;
+    rows[1][3] = 0.0f;
+    rows[2][0] = 0.0f;
+    rows[2][1] = -sinX;
+    rows[2][2] = cosX;
+    rows[2][3] = 0.0f;
+    rows[3][0] = 0.0f;
+    rows[3][1] = 0.0f;
+    rows[3][2] = 0.0f;
+    rows[3][3] = 1.0f;
+  }
+
+  // Inferred helper: rotation about Z, the counterpart of setRotY (sin at [0][1], -sin at [1][0]); original name unknown.
+  // Evidence: the yaw matrix of ml::DrCalcViewWork::begin (1.0.0: 0x71008aa6a4).
+  void unknown017(f32 rotZ) {
+    f32 sinZ = sinf(rotZ);
+    f32 cosZ = cosf(rotZ);
+    rows[0][0] = cosZ;
+    rows[0][1] = sinZ;
+    rows[0][2] = 0.0f;
+    rows[0][3] = 0.0f;
+    rows[1][0] = -sinZ;
+    rows[1][1] = cosZ;
+    rows[1][2] = 0.0f;
+    rows[1][3] = 0.0f;
+    rows[2][0] = 0.0f;
+    rows[2][1] = 0.0f;
+    rows[2][2] = 1.0f;
+    rows[2][3] = 0.0f;
+    rows[3][0] = 0.0f;
+    rows[3][1] = 0.0f;
+    rows[3][2] = 0.0f;
+    rows[3][3] = 1.0f;
+  }
+
+  // Inferred helper: perspective projection of a vertical fov (radians), aspect, near and far clip; original name unknown. Evidence: the projection of ml::DrCalcViewWork::begin (1.0.0:
+  // 0x71008aa6a4), where the game computes the address of unknown180 (`add x21, x19, #384`) before the second tanf, as the argument of an inlined call, and loads fov, aspect, near and far as
+  // its arguments; ml::ScnCamUtil::getPerspective (0x7100743494) is the same formula with the values read from the camera. The body written out in begin gives 3260 instructions against 3248
+  // (first difference at 0x71008aaa4c); a function local to dr_calc_view_work.cpp with the same body matches too.
+  void unknown022(f32 fov, f32 aspect, f32 nearClip, f32 farClip) {
+    f32 inverseTan = 1.0f / tanf(fov * 0.5f);
+    f32 scaleX = inverseTan / aspect;
+    f32 depthScale = -(nearClip + farClip) / (farClip - nearClip);
+    f32 depthOffset = (nearClip * -2.0f * farClip) / (farClip - nearClip);
+    rows[0][0] = scaleX;
+    rows[0][1] = 0.0f;
+    rows[0][2] = 0.0f;
+    rows[0][3] = 0.0f;
+    rows[1][0] = 0.0f;
+    rows[1][1] = inverseTan;
+    rows[1][2] = 0.0f;
+    rows[1][3] = 0.0f;
+    rows[2][0] = 0.0f;
+    rows[2][1] = 0.0f;
+    rows[2][2] = depthScale;
+    rows[2][3] = -1.0f;
+    rows[3][0] = 0.0f;
+    rows[3][1] = 0.0f;
+    rows[3][2] = depthOffset;
+    rows[3][3] = 0.0f;
+  }
+
   void setTrans(const Vec3 &pos) {
     rows[3][0] = pos.x;
     rows[3][1] = pos.y;
@@ -343,6 +416,18 @@ struct alignas(16) Mat44 {
   // Inferred in-place adjugate/determinant inverse; original helper name unknown. See unknown014.
   __attribute__((always_inline)) void unknown012() { unknown014(*this); }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: the inverse as a new matrix. Its user is mm::Cylinder::isCollideSphere (1.0.0: 0x71009b4aec, 824 instructions). The inverse is optimised with all sixteen cofactors alive (they
+  // are stored to the returned matrix) before it is inlined, which fixes the operand order of the products of the third column of the cofactors; the four cofactor columns that the caller
+  // does not use die only after Reassociate has run in the caller. Written as `Mat44 inverse; inverse.unknown014(matrix);` (the other inverses of the tree) the product of row 0 column 1
+  // with the minor of (m10, m12, m30, m32) is a tie of Reassociate ranks in the caller and is left with the matrix element on the left (0x71009b4fc8: the game has `fmul s17, s12, s17`,
+  // that form `fmul s17, s17, s12`; 824 instructions, one operand swap). `Mat44 inverse = matrix; inverse.unknown012();` is 819 instructions with 274 differing lines.
+  __attribute__((always_inline)) Mat44 getInverse() const {
+    Mat44 result;
+    result.unknown014(*this);
+    return result;
+  }
+
   // Inferred translation extraction in AttachActorBase::render (1.0.0:
   // 0x710009e4bc, 179 matching instructions); original helper name unknown.
   // Copy only the three components, then use Vec3's component-wise copy.
@@ -350,6 +435,14 @@ struct alignas(16) Mat44 {
     Vec3 position;
     memcpy(&position, rows[3], sizeof(f32) * 3);
     return Vec3(position);
+  }
+
+  // Inferred role: point transformed by this matrix (row vector times the 3x3 part, plus the translation); original name unknown.
+  // Evidence: inlined in mm::Cylinder::chkCircleLine (1.0.0: 0x71009b29e4) and the other collision tests of mm::Cylinder.
+  Vec3 unknown023(const Vec3 &point) const {
+    return Vec3((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],
+                (point.x * rows[0][1] + point.y * rows[1][1] + point.z * rows[2][1]) + rows[3][1],
+                (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2]);
   }
 
   // Copy with an alignment check of the source (1.0.0: assert at line 195 of the original header).

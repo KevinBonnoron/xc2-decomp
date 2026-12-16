@@ -58,6 +58,9 @@ inline void unknown005(f32 *uniform, emitter::ParticleObj *particle) {
   memcpy(&uniform[8], &particle->unknown60, sizeof(mm::Quat));
   memcpy(&uniform[12], &particle->unknowna0, sizeof(mm::Vec3NA));
 }
+// Inferred role: blend control type of an alpha mode, read by set_alpha_mode; original name unknown.
+const u8 unknown006[] = {0x00, 0x02, 0x01, 0x03, 0x02, 0x01, 0x06, 0x05, 0x07, 0x08, 0x06, 0x05, 0x07, 0x04, 0x00, 0x20, 0x40, 0x60, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80};
+static_assert(sizeof(unknown006) == 0x18, ""); // the game's run ends at 0x7100f8501c, where a u32 table starts.
 } // namespace
 
 void RenderGrObj::fxcore_setup_target_update(int index) {
@@ -85,6 +88,29 @@ void RenderGrObj::draw_capture() {
   }
 }
 
+void RenderGrObj::blendReductionToCapture() {
+  if (unknown258->unknown060 == nullptr || unknown258->unknown068 == nullptr) {
+    return;
+  }
+  if (!screen::ScreenRenderManager::isValid()) {
+    return;
+  }
+  screen::ScreenRenderManager *screenRenderManager = screen::ScreenRenderManager::getPtr();
+  unknown258->unknown060->setRenderTarget();
+  mm::Mat44 rect;
+  mm::Col4 color(1.0f, 1.0f, 1.0f, 1.0f);
+  mm::Vec3 position(1.0f, 1.0f, 1.0f);
+  rect = mm::Mat44::identity;
+  rect.rows[0][0] = 0.0f;
+  rect.rows[0][1] = 0.0f;
+  rect.rows[0][2] = static_cast<f32>(unknown258->unknown550);
+  rect.rows[0][3] = static_cast<f32>(unknown258->unknown554);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown258->unknown068->unknown70, false, mm::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
+  unknown258->unknown000->setRenderTarget();
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+}
+
 u32 RenderGrObj::changeShader(u32 type, bool isSimple) {
   if (isSimple) {
     switch (type) {
@@ -100,6 +126,22 @@ u32 RenderGrObj::changeShader(u32 type, bool isSimple) {
     }
   }
   return type;
+}
+
+void RenderGrObj::set_alpha_mode(int alphaMode, bool isDepthTest) {
+  if (isDepthTest) {
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
+  } else {
+    grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_ALWAYS);
+  }
+  if ((alphaMode & 0x9f) != 0) {
+    int type = alphaMode & 0xff9f;
+    if (type < 0x80) {
+      // The guard is 0x80 while the table holds 24 entries, so the modes above entry 0x17 read past its end (the game's behaviour, reproduced).
+      type = unknown006[type];
+    }
+    myGX2SetBlendControl(type);
+  }
 }
 
 void RenderGrObj::myGX2SetBlendControl(int type) {

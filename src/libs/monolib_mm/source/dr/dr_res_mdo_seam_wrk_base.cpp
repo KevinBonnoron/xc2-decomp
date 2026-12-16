@@ -715,6 +715,15 @@ void DrResMdoSeamWrkBase::releaseReadVertexList(DrMdoCtlSeamBaseMap *ctl, DrCalc
   }
 }
 
+void DrResMdoSeamWrkBase::seachReadVertexList(DrResMdoSeamParmRead *parmRead, DrMdoCtlSeamBaseMap *ctl, bool isNear, bool flag, DrCalcViewWork *view) {
+  releaseReadVertexList(ctl, view);
+  f32 level = isNear ? 1.0f : 0.5f;
+  calcReadVertexList(parmRead, parmRead->unknown50, level, flag);
+  for (s32 i = 0; i < parmRead->unknown40; i++) {
+    calcReadVertexList(parmRead, parmRead->unknown10[i], level, flag);
+  }
+}
+
 // The game holds the replacement of the vertex three times (0x710087f8c4, 0x710087f994 and 0x710087fa9c: the memory object released first, the bits i and i + count,
 // then DrResMdoSeamWrkBaseVertex::setupVertex inlined with the DrResMdoVertex constructor). The same block as a member helper called three times is not inlined
 // (the call stays, 47 instructions against the game's 252, measured), and as a static helper taking the work (inlined) it gives 252 instructions with two induction

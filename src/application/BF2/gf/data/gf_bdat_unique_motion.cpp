@@ -13,15 +13,6 @@
 #include "mm_mtl/vector.h"     // IWYU pragma: keep
 
 namespace gf {
-namespace {
-
-f32 getValF32(u8 *bdat, const char *name, int id) {
-  Bdat::Value value;
-  value.valueU32 = Bdat::getValCheck(bdat, name, id, 8);
-  return value.valueF32;
-}
-
-} // namespace
 
 GfBdatUniqueMotion::Impl::Impl() : unknown00(getAllocator(ALLOCATOR_UNKNOWN_0)), unknown28(getAllocator(ALLOCATOR_UNKNOWN_0)) {}
 
@@ -39,22 +30,22 @@ void GfBdatUniqueMotion::Impl::build() {
     info.unknown00 = Bdat::getValCheck(presetBdat, "Frequency", id, 2);
     info.unknown04[0].unknown00 = Bdat::getValCheck(presetBdat, "Chara0", id, 2);
     info.unknown04[0].unknown02 = static_cast<u8>(Bdat::getValCheck(presetBdat, "Motion0", id, 1));
-    info.unknown04[0].unknown04 = getValF32(presetBdat, "Delay0", id);
+    info.unknown04[0].unknown04 = Bdat::unknown008(presetBdat, "Delay0", id);
     info.unknown04[1].unknown00 = Bdat::getValCheck(presetBdat, "Chara1", id, 2);
     info.unknown04[1].unknown02 = static_cast<u8>(Bdat::getValCheck(presetBdat, "Motion1", id, 1));
-    info.unknown04[1].unknown04 = getValF32(presetBdat, "Delay1", id);
+    info.unknown04[1].unknown04 = Bdat::unknown008(presetBdat, "Delay1", id);
     info.unknown04[2].unknown00 = Bdat::getValCheck(presetBdat, "Chara2", id, 2);
     info.unknown04[2].unknown02 = static_cast<u8>(Bdat::getValCheck(presetBdat, "Motion2", id, 1));
-    info.unknown04[2].unknown04 = getValF32(presetBdat, "Delay2", id);
+    info.unknown04[2].unknown04 = Bdat::unknown008(presetBdat, "Delay2", id);
     info.unknown04[3].unknown00 = Bdat::getValCheck(presetBdat, "Chara3", id, 2);
     info.unknown04[3].unknown02 = static_cast<u8>(Bdat::getValCheck(presetBdat, "Motion3", id, 1));
-    info.unknown04[3].unknown04 = getValF32(presetBdat, "Delay3", id);
+    info.unknown04[3].unknown04 = Bdat::unknown008(presetBdat, "Delay3", id);
     info.unknown04[4].unknown00 = Bdat::getValCheck(presetBdat, "Chara4", id, 2);
     info.unknown04[4].unknown02 = static_cast<u8>(Bdat::getValCheck(presetBdat, "Motion4", id, 1));
-    info.unknown04[4].unknown04 = getValF32(presetBdat, "Delay4", id);
+    info.unknown04[4].unknown04 = Bdat::unknown008(presetBdat, "Delay4", id);
     info.unknown04[5].unknown00 = Bdat::getValCheck(presetBdat, "Chara5", id, 2);
     info.unknown04[5].unknown02 = static_cast<u8>(Bdat::getValCheck(presetBdat, "Motion5", id, 1));
-    info.unknown04[5].unknown04 = getValF32(presetBdat, "Delay5", id);
+    info.unknown04[5].unknown04 = Bdat::unknown008(presetBdat, "Delay5", id);
     info.m_presetKey =
         PresetKey(info.unknown04[0].unknown00, info.unknown04[1].unknown00, info.unknown04[2].unknown00, info.unknown04[3].unknown00, info.unknown04[4].unknown00, info.unknown04[5].unknown00);
     std::sort(info.m_presetKey.ids, info.m_presetKey.ids + 6);
@@ -66,8 +57,8 @@ void GfBdatUniqueMotion::Impl::build() {
   for (u32 id = tableTop; id < tableTop + tableCount; id++) {
     u16 refId = Bdat::getValCheck(tableBdat, "RefID", id, 2);
     u16 probability = Bdat::getValCheck(tableBdat, "Probability", id, 2);
-    f32 delayMin = getValF32(tableBdat, "DelayMin", id);
-    f32 delayMax = getValF32(tableBdat, "DelayMax", id);
+    f32 delayMin = Bdat::unknown008(tableBdat, "DelayMin", id);
+    f32 delayMax = Bdat::unknown008(tableBdat, "DelayMax", id);
     u16 frequencyA = Bdat::getValCheck(tableBdat, "FrequencyA", id, 2);
     u16 frequencyB = Bdat::getValCheck(tableBdat, "FrequencyB", id, 2);
     u16 frequencyC = Bdat::getValCheck(tableBdat, "FrequencyC", id, 2);

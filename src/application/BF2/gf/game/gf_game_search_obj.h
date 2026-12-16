@@ -27,10 +27,11 @@ static GF_SEARCH_OBJ *const unknown012 = reinterpret_cast<GF_SEARCH_OBJ *>(-1); 
 // and GfGameSearchObj::updateObj, which fills them.
 struct GfSearchInfo {
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: found object; original member name unknown.
-  u8 _08[0x20 - 0x08];
+  u8 _08[0x10 - 0x08];
+  mm::Vec3 unknown10;  // Inferred role: offset from the searching position to the object; original member name unknown.
   f32 unknown20;       // Inferred role: distance; original member name unknown. Evidence: LookAtPlugin::changeTarget (1.0.0: 0x710057997c) compares it between candidates.
-  f32 unknown24;       // Inferred role: forward angle; original member name unknown.
-  f32 unknown28;       // Inferred role: sort key copied from the cached position; original member name unknown.
+  f32 unknown24;       // Inferred role: forward angle from the searching rotation; original member name unknown.
+  f32 unknown28;       // Inferred role: forward angle of the position in the camera view (the cached POS::unknown20); original member name unknown.
   u32 unknown2c_0 : 1; // Inferred role: visible; original member name unknown.
   u32 : 31;
 };
@@ -38,23 +39,24 @@ struct GfSearchInfo {
 static_assert(offsetof(GfSearchInfo, unknown24) == 0x24, "");
 static_assert(offsetof(GfSearchInfo, unknown28) == 0x28, "");
 static_assert(sizeof(GfSearchInfo) == 0x30, "");
+static_assert(offsetof(GfSearchInfo, unknown10) == 0x10, "");
 
 struct GfSearchParam {
   explicit GfSearchParam(u32 type = 0)
       : unknown00(0), unknown04(type), unknown10(mm::Vec3::zero), unknown20(mm::Quat::identity), unknown30(0.0f), unknown34(0.0f), unknown38(0.0f), unknown3c(0.0f), unknown40(unknown020),
         unknown50(true), unknown58(0), unknown60(unknown020) {}
 
-  u32 unknown00;                                       // Inferred role: search kind; original member name unknown.
+  u32 unknown00;                                       // Inferred role: condition flags (1 horizontal radius, 2 height range, 4 forward angle, 8 visibility); original member name unknown.
   u32 unknown04;                                       // Inferred role: searched object type bits; original member name unknown.
   mm::Vec3 unknown10;                                  // Inferred role: search position; original member name unknown.
   mm::Quat unknown20;                                  // Inferred role: search rotation; original member name unknown.
-  f32 unknown30;                                       // Inferred role: minimum distance; original member name unknown.
-  f32 unknown34;                                       // Inferred role: maximum distance; original member name unknown.
-  f32 unknown38;                                       // Inferred role: unknown, 0 by default; original member name unknown.
-  f32 unknown3c;                                       // Inferred role: unknown, copied to the cached positions; original member name unknown.
+  f32 unknown30;                                       // Inferred role: upper height limit of the offset; original member name unknown.
+  f32 unknown34;                                       // Inferred role: lower height limit of the offset, negated; original member name unknown.
+  f32 unknown38;                                       // Inferred role: forward angle limit; original member name unknown.
+  f32 unknown3c;                                       // Inferred role: horizontal radius, also copied to the cached positions; original member name unknown.
   GF_OBJ_HANDLE *unknown40;                            // Inferred role: searching object; original member name unknown.
   mm::mtl::IntrusivePtr<fw::ReferenceFrame> unknown48; // Inferred role: searching frame; original member name unknown.
-  bool unknown50;                                      // Inferred role: unknown, true by default; original member name unknown.
+  bool unknown50;                                      // Inferred role: true when every condition must hold, false when one is enough, true by default; original member name unknown.
   u64 unknown58;                                       // Inferred role: unknown, 0 by default; original member name unknown.
   GF_OBJ_HANDLE *unknown60;                            // Inferred role: excluded object; original member name unknown.
 };
@@ -104,12 +106,27 @@ public:
     int unknown82000[13];    // Inferred role: position count per object list type, -1 when outdated; original member name unknown.
   };
 
+  // Inferred role: result of calcVisible, the local of the loop of updateObj (1.0.0: 0x710033c46c); original type name unknown. The constructor stores 99999.0f in unknown00 and
+  // unknown08 (updateObj tests unknown08 == unknown00 to find out that calcVisible did not compute the forward angle) and zeroes the offset.
+  struct SearchResult {
+    SearchResult() : unknown00(99999.0f), unknown04(0), unknown05(false), unknown08(99999.0f), unknown10(mm::Vec3::zero) {}
+
+    f32 unknown00;      // Inferred role: unset forward angle marker; original member name unknown.
+    u8 unknown04;       // Role and original member name unknown.
+    bool unknown05;     // Inferred role: visible; original member name unknown.
+    f32 unknown08;      // Inferred role: forward angle from the searching rotation; original member name unknown.
+    mm::Vec3 unknown10; // Inferred role: offset from the searching position to the object; original member name unknown.
+  };
+
   GfGameSearchObj(const GfSetupParam &param);
   virtual ~GfGameSearchObj();
   static void build(const GfSetupParam &param);
   static void destroy();
   void finalize();
   void destroyList(mm::mtl::FixedList<GfSearchInfo *, 256> *list);
+  bool calcVisible(SearchResult &result, const GFSEARCH_INFO *info, const GfSearchCache::POS &pos, const GfSearchCache::POS &eye);
+  f32 getForwardAng(const mm::Vec3 &position, const mm::Vec3 &eye, const mm::Quat &rotation);
+  f32 getForwardAng(const mm::Vec3 &position);
   static GF_SEARCH_OBJ *createObj(const GfSearchParam &param);
   static void update(const fw::UpdateInfo &info);
   void updateObj(GF_SEARCH_OBJ *searchObj);

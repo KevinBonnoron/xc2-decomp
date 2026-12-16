@@ -1,7 +1,7 @@
 #pragma once
 #include <stddef.h>
 
-#include "dr/dr_mdo_node.h"
+#include "dr/dr_mdo_anim.h"
 #include "types.h"
 
 namespace ml {
@@ -70,8 +70,10 @@ struct MdoWrkMatSetupArg {
 
 static_assert(sizeof(MdoWrkMatSetupArg) == 0x18, "");
 
-class DrMdoSetup : public DrMdoNode {
+class DrMdoSetup : public DrMdoAnim {
 public:
+  DrMdoSetup(int viewNum);
+
   // Inferred role: mpf material uniform values; original type name unknown.
   struct unknown002 {
     f32 unknown00[3]; // Inferred role: color; original member name unknown.
@@ -142,6 +144,7 @@ public:
   void uniformBlock_RimBloomCalc(const MdsMatValShaderCate *cate, int paramIndex, int mdlIndex, int matIndex, bool isJitter, u32 bufferIndex);
   void uniformBlock_Toon2(const MdsMatValShaderCate *cate, int paramIndex, int mdlIndex, int matIndex, bool isJitter, u32 bufferIndex);
   int unimate_matColor(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
+  int unimate_depthRatio(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
   int unimate_alphaInfo(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
   int unimate_AvatarMapWrk(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
   int unimate_texMatrix(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
@@ -149,6 +152,7 @@ public:
   int unimate_workColor(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
   int unimate_ProjectionMat(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
   int unimate_NomProjectionMat(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
+  int unimate_DollTexWork(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable);
   void varStTex_ColorTex(const MdsMatInfoHeader *header, u32 location, u32 index);
   void varStTex_NormalTex(const MdsMatInfoHeader *header, u32 location, u32 index);
   void varStTex_LightTex(const MdsMatInfoHeader *header, u32 location, u32 index);

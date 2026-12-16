@@ -7,7 +7,8 @@ namespace mm {
 // are 16 byte aligned with a zero second half, FixedQueue<Vec2, 2> elements are 16 bytes apart). A copy moves only
 // the 8 bytes of x and y (ldr x/str x), which a class with user constructors does: its implicit copy skips the tail padding.
 struct alignas(16) Vec2 {
-  static const Vec2 zero; // Name from the game symbol _ZN2mm4Vec24zeroE; also in torna and xc1de.
+  static const Vec2 zero;  // Name from the game symbol _ZN2mm4Vec24zeroE; also in torna and xc1de.
+  static const Vec2 unitY; // Name from the game symbol _ZN2mm4Vec25unitYE (read by StateUtilField::decideWallMoveMode).
 
   Vec2() {}
   Vec2(f32 x, f32 y) : x(x), y(y) {}

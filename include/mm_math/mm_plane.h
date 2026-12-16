@@ -41,6 +41,19 @@ struct Plane {
     distance = -(normal.x * position.x + normal.y * position.y + normal.z * position.z);
   }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: plane through `position` whose normal is the normalised direction from `other` to `position`. Its users are the two cap tests of mm::Cylinder::isCollideSphere (1.0.0: 0x71009b4aec,
+  // 824 instructions; the normalisations are at 0x71009b4f98/0x71009b5074 and 0x71009b52b4/0x71009b5324). The helper is optimised as a function of its own before it is inlined: its
+  // normalised direction is then built from phis created in the order z, y, x (the Reassociate ranks of the three squares of the second normalisation), where a `Vec3` local of the
+  // 824-instruction caller gets x, y, z. Forms tried without it, all 824 instructions with four operand swaps in the sums of squares (0x71009b504c, 0x71009b5054, 0x71009b5308,
+  // 0x71009b5310): `Vec3 axis = top - bottom; axis.unknown001(); plane.set(top, axis);` in any declaration order of the plane and the axis, `unknown002()` instead of `unknown001()`,
+  // `plane.normal = top - bottom; plane.unknown001(); plane.set(top, plane.normal);`, one plane and one axis reused for both caps.
+  void setPerpendicular(const Vec3 &position, const Vec3 &other) {
+    Vec3 direction = position - other;
+    direction.unknown001();
+    set(position, direction);
+  }
+
   Vec3 normal;
   f32 distance;
 };

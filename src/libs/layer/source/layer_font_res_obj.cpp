@@ -2,6 +2,7 @@
 
 #include "grlib/cglib_texture.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "layer/layer_base.h"
 #include "layer/layer_manager.h"
 #include "mtl/alloc_handle.h"
 

@@ -1,8 +1,10 @@
 #include "gf/game/quest/gf_quest_util.h"
 
+#include "gf/data/gf_bdat_chrenarrange.h"
 #include "gf/data/gf_bdat_chrenparam.h"
 #include "gf/data/gf_bdat_cond.h"
 #include "gf/data/gf_bdat_msg.h"
+#include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_achievement.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_enemy.h"
@@ -132,6 +134,96 @@ bool GfQuestUtil::getMsgQuestTaskLog(GfQuestTaskLogResult &result, const QuestTa
   result.unknown00 = questListAcc->getTaskTaskLog(taskParam.unknown08, taskParam.unknown0c);
   result.unknown08 = GfBdatMsg::getFpQuest(quest);
   return result.unknown00 != 0;
+}
+
+QuestID GfQuestUtil::getCurrentEnemyWithEvent(u32 enemy) {
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  GfBdatRsc *rsc = GfBdatRsc::get();
+  GfBdatChrEnArrange *arrange = GfBdatChrEnArrange::get();
+  GfBdatChrEnParam *enParam = GfBdatChrEnParam::get();
+  u32 orderMax = GfQuestManager::getOrderQuestMax();
+  for (u32 index = 0; index < orderMax; index++) {
+    QuestID quest = GfQuestManager::getOrderQuest(index);
+    if (quest.empty()) {
+      continue;
+    }
+
+    if (GfDataQuest::getListCallEventA(quest) == 0) {
+      u32 linkedQuest = questListAcc->getListLinkedQuestID(quest);
+      QuestID linked;
+      linked.unknown00 = linkedQuest;
+      linked.unknown02 = linkedQuest >> 16;
+      if (linked.empty() || GfDataQuest::getListCallEventA(linked) == 0) {
+        continue;
+      }
+    }
+
+    u32 purpose = GfDataQuest::getListPurposeID(quest);
+    if (purpose == 0) {
+      continue;
+    }
+
+    u32 genus = rsc->getRscEnTypeGenus(enParam->getChrEnParamResourceID(arrange->getChrEnArrangeParamID(enemy)));
+    for (u32 taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+      QuestTaskParam param(quest, taskIndex, purpose, TASK_STATE_UNKNOWN_0);
+      if (param.unknown10 != TASK_TYPE_UNKNOWN_1 || GfQuestInfo::isCompleteTask(param)) {
+        continue;
+      }
+
+      u32 targetEnemy = questListAcc->getBattleEnemyID(param.unknown14);
+      u32 targetGroup = questListAcc->getBattleEnemyGroupID(param.unknown14);
+      u32 targetSpecies = questListAcc->getBattleEnemySpeciesID(param.unknown14);
+      questListAcc->getBattleCount(param.unknown14);
+      questListAcc->getBattleCount(param.unknown14);
+      u32 limit = GfQuestInfo::getSuppressLimit(param);
+      u32 count = GfQuestInfo::getSuppressCount(param) + 1;
+      bool isLast = limit <= count;
+      if (questListAcc->getBattleDeadAll(param.unknown14) != 0 && GfQuestUtil::isExtstActivateEnemy(param)) {
+        isLast = false;
+      }
+
+      u32 battleType = 1;
+      if (targetGroup != 0) {
+        battleType = 2;
+      }
+      if (targetSpecies != 0) {
+        battleType = 3;
+      }
+      bool isMatch = false;
+      switch (battleType) {
+      case 1:
+        isMatch = targetEnemy == enemy;
+        break;
+      case 2:
+        isMatch = isEnemyGroup(targetGroup, enemy);
+        break;
+      case 3:
+        isMatch = genus == targetSpecies;
+        break;
+      }
+      if (!(isLast && isMatch)) {
+        continue;
+      }
+
+      if (questListAcc->getTaskPreCondition(param.unknown08) == 1) {
+        return quest;
+      }
+
+      u32 pending = 0;
+      for (u32 other = 0; other < QUEST_UNKNOWN_4; other++) {
+        QuestTaskParam otherParam(quest, other, purpose, TASK_STATE_UNKNOWN_0);
+        if (questListAcc->getTaskTaskType(param.unknown08, other) != 0 && other != taskIndex && !GfQuestInfo::isCompleteTask(otherParam)) {
+          pending++;
+        }
+      }
+      if (pending == 0) {
+        return quest;
+      }
+      break;
+    }
+  }
+
+  return QuestID();
 }
 
 bool GfQuestUtil::isExtstActivateEnemy(const QuestTaskParam &param) {
@@ -1178,10 +1270,102 @@ u32 GfQuestUtil::getClearChildQuest(QuestID quest) {
   return count;
 }
 
+// Inferred role: remaining pop count of the enemy for the battle task of a quest, -1 when the quest has none; original name unknown.
+static int unknown005(QuestID quest, u32 enemy) {
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  if (questListAcc->getListAutoStart(GfQuestInfo::getParentQuest(quest)) != 0) {
+    return -1;
+  }
+
+  GfBdatRsc *rsc = GfBdatRsc::get();
+  u32 genus = rsc->getRscEnTypeGenus(GfDataEnemy::getRscIdByArrangeId(enemy));
+  for (u32 taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+    QuestTaskParam param(quest, taskIndex, TASK_STATE_UNKNOWN_0);
+    if (param.unknown10 != TASK_TYPE_UNKNOWN_1) {
+      break;
+    }
+
+    bool isTarget;
+    u32 targetEnemy = questListAcc->getBattleEnemyID(param.unknown14);
+    if (targetEnemy != 0) {
+      isTarget = targetEnemy == enemy;
+    } else {
+      u32 group = questListAcc->getBattleEnemyGroupID(param.unknown14);
+      if (group != 0) {
+        isTarget = false;
+        // Ruling 8: the statements of GfQuestUtil::isEnemyGroup (0x71003773d0) written out; the call form gives 163 instructions against the game's 102
+        // (the loop of the callee is unrolled in its own copy, the game keeps it rolled).
+        GfBdatChrEnParam *chrEnParam = GfBdatChrEnParam::get();
+        for (u32 index = 0; index < 8; index++) {
+          u32 id = chrEnParam->getEnemyGroupEnemyID(group, index);
+          if (id == enemy) {
+            isTarget = true;
+            break;
+          }
+        }
+      } else {
+        u32 species = questListAcc->getBattleEnemySpeciesID(param.unknown14);
+        isTarget = false;
+        if (species != 0 && species == genus) {
+          isTarget = true;
+        }
+      }
+    }
+
+    if (isTarget) {
+      u32 count = GfQuestInfo::getSuppressCount(param);
+      u32 limit = GfQuestInfo::getSuppressLimit(param);
+      return limit > count ? limit - count : 0;
+    }
+  }
+
+  return -1;
+}
+
+int GfQuestUtil::getEnemyPopRemainNumber(u32 enemy) {
+  bool isFound = false;
+  QuestID quest = GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0);
+  if (!quest.empty()) {
+    int remain = unknown005(quest, enemy);
+    isFound = remain >= 0;
+    if (remain > 0) {
+      return remain;
+    }
+  }
+
+  u32 orderMax = GfQuestManager::getOrderQuestMax();
+  u32 index = 0;
+  while (index < orderMax) {
+    quest = GfQuestManager::getOrderQuest(index);
+    int remain = unknown005(quest, enemy);
+    if (remain > 0) {
+      return remain;
+    }
+    if (remain == 0) {
+      isFound = true;
+    }
+    index++;
+  }
+
+  return isFound ? 0 : -1;
+}
+
 void GfQuestUtil::setupNewGameParam() {
   unknown002(QTYPE_UNKNOWN_1);
   unknown002(QTYPE_UNKNOWN_3);
   unknown002(QTYPE_UNKNOWN_2);
+}
+
+// `return progress == quest;` gives a csel for the last QuestID compare (32 instructions); the test and `return true` keep the game's `and` of two csets
+// (0x710037a2b0 to 0x710037a2bc).
+bool GfQuestUtil::isDispCompassQuest(QuestID quest) {
+  if (GfDataQuest::getQuestCategory(quest) == QTYPE_UNKNOWN_1 || GfQuestManager::getCurrentQuest(QTYPE_UNKNOWN_0) == quest) {
+    return true;
+  }
+  if (GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0) == quest) {
+    return true;
+  }
+  return false;
 }
 
 bool GfQuestUtil::getResultIdea(u32 &category, u32 &value, u32 blade, u32 line, u32 level) {

@@ -30,6 +30,7 @@ public:
   void getVertices(mtl::FixedArray<Vec3, 8> &vertices) const;
   void getOBB(Obb &obb) const override;
   void getAABB(Aabb &aabb) const override;
+  void getPlanes(mtl::FixedArray<Plane, 6> &planes) const;
   bool isCollide(const PrimBase &prim) const override;
   bool isCollideCube(const PrimBase &prim) const;
   bool isCollideSphere(const PrimBase &prim) const;

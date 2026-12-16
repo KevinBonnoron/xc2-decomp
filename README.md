@@ -11,7 +11,7 @@ A work-in-progress matching decompilation of *Xenoblade Chronicles 2* (Nintendo 
 ## Progress
 
 <!-- progress -->
-44,809 / 48,739 functions (91.937%), 6,631,568 / 10,024,304 bytes of code (66.155%)
+46,045 / 48,739 functions (94.473%), 7,270,600 / 10,024,304 bytes of code (72.530%)
 <!-- /progress -->
 
 Counted over the named functions of `main`, as reported by `check`. Run `check --readme` to update this section. History and details: [decompilati.onl](https://decompilati.onl/projects/xenoblade-chronicles-2).
@@ -114,7 +114,7 @@ check 0x710028c7ec src/application/BF2/gf/data/gf_data_obj.cpp unknown001
 
 `check` compiles `src/`, places each of your functions at the address of the original with every relocation resolved, and compares the bytes: it prints `MATCH`, or a colored side by side diff and the first instruction that differs. Only source locations may differ: the directory of a `__FILE__` path, the `__LINE__` passed to an assertion or to `operator new`, and the spaces of an assertion text. Data local to your file has no symbol in the game: read-only data (strings, literals, tables) must hold the game's bytes, and writable data must be at one game address wherever the function uses it. A full `check` lists only the functions that do not match; `-v` lists them all. It also compiles every header on its own, so a header must include or forward-declare everything it uses. It exits with an error when something does not match or fails to compile.
 
-`check` keeps its work in `work/check_cache`: each object and its results are reused until its source or one of the headers it includes changes, and the game's symbols are read once. A change to `tools/check.py`, the compiler or its flags discards the whole cache; delete the directory to start over.
+`check` keeps its work in `work/check_cache`: each object and its results are reused until its source or one of the headers it includes changes, and the game's symbols are read once. Objects no run has used for a day are deleted when a run starts (each checkout has its own, so those of removed worktrees go away). A change to `tools/check.py`, the compiler or its flags discards the whole cache; delete the directory to start over.
 
 `check --compile` does the compiling half of a full `check` and nothing else: every source and every header must build with Clang 3.9.1 and the game's flags, and no file may include another by an absolute path. It never opens the game executable, so it also runs in the continuous integration.
 

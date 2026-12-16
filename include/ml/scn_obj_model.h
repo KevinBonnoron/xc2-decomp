@@ -45,6 +45,12 @@ public:
   const RENDER_OFFSET_INFO *getOffsetInfo(bool isBack) const;
   bool isDisp() const;
   bool isClip() const;
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: reads the requested display flag that setDisp stores. Its user is tail (1.0.0: 0x7100753f68, 14 instructions). Forms tried without the helper: the plain test
+  // `unknown34c & FLAG_UNKNOWN_16` read twice, held in a `bool` local, or with the operands of `!=` swapped gives 14 instructions with the clear arm laid out first (tbnz/cbnz,
+  // InstCombine turns the one-use test into a branch on zero); through the inlined `bool` getter the test stays shared and keeps the game's tbz.
+  bool isDispNext() const { return unknown34c & FLAG_UNKNOWN_16; }
   void renderDebug(DebDraw *debDraw) override;
   void tail() override;
   ~ScnObjModel() override {}

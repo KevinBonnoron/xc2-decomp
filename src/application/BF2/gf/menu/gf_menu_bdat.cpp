@@ -109,6 +109,10 @@ u32 GfMenuBdat::getTopBladeIconID() { return 207; }
 
 int GfMenuBdat::getFieldSkillTypeMax() { return Bdat::getIdCount(s_BdatArray[3]); }
 
+// The game returns u16 here (0x71003b8dbc): the caller's zeroext return attribute differs from the callee's int return, so clang does not tail-call
+// Bdat::getIdTop (frame and bl, no extension), while getFieldSkillTypeMax above tail-calls getIdCount.
+u16 GfMenuBdat::getFieldSkillTypeTop() { return Bdat::getIdTop(s_BdatArray[3]); }
+
 u8 *GfMenuBdat::getItemDataFP(u8 itemType, u16 item) {
   switch (itemType) {
   case ItemType::ITEM_TYPE_UNKNOWN_1:
@@ -214,6 +218,23 @@ u32 GfMenuBdat::getIconIDFromArtsID(u16 arts) {
     return icon;
   }
   return 1;
+}
+
+// 0x71003b9078. The table id is a narrow `u16` local: the zero test is `and w9, w8, #0xffff; cbz w9` and the
+// argument of the "Price" lookup extends the value again (`and w2, w8, #0xffff`); a `table.valueU16 != 0` test
+// widens first and gives 53 instructions (one shared `and`) against the game's 56.
+u32 GfMenuBdat::getShopInnPrice(u32 shop) {
+  u32 price = 0;
+  u8 *list = GfDataBdat::getFP(BDAT_MNU_SHOP_LIST);
+  u8 *inn = GfDataBdat::getFP(BDAT_MNU_SHOP_INN);
+  if (list != nullptr && inn != nullptr && isValidBdatID(list, shop)) {
+    Bdat::uVal type = Bdat::getVal(list, "ShopType", shop);
+    u16 table = Bdat::getVal(list, "TableID", shop).valueU16;
+    if (type.valueU8 == 2 && table) {
+      price = Bdat::getVal(inn, "Price", table).valueU16;
+    }
+  }
+  return price;
 }
 
 int GfMenuBdat::getIconIDFromWeatherType(u32 weatherType) { return weatherType + 167; }

@@ -35,6 +35,7 @@ public:
     int unknown08;         // Inferred role: command count; original member name unknown.
   };
 
+  void Init(int size);
   void Quit();
   void SwitchBuffer();
   void ExecuteCommands();

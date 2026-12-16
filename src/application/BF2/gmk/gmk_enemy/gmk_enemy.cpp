@@ -1,5 +1,4 @@
 #include "gmk/gmk_enemy/gmk_enemy.h"
-#include "gmk/gmk_enemy/gmk_enemy_impl.h" // IWYU pragma: keep
 
 #include "bdat.h"
 #include "framework/debug/debug_draw.h"
@@ -8,19 +7,27 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/field/gf_field_weather.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_obj.h"
+#include "gf/game/gf_game_util.h"
+#include "gf/object/component/enemy/gf_com_behavior_enemy.h"
+#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_enemy/gmk_enemy_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_list_impl.h"            // IWYU pragma: keep
 #include "gmk/gmk_squad.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
@@ -64,6 +71,43 @@ void GmkEnemyInsts::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &
   if (name != nullptr && (__builtin_strcmp("ma20a_b05_23", name) == 0 || __builtin_strcmp("ma20a_b05_24", name) == 0)) {
     unknown0c = true;
   }
+}
+
+// 0x71005eca40, 98 instructions. The pop conditions are one positive chain with the single `return false` at its end, so the true returns share one block
+// (a flat chain of early false returns keeps a copy of the true return after each test: 102). `type != 0` is tested first, like the game: with
+// `type == 0` first the two tests of the type become a switch (cmp #1, b.eq, cbnz).
+bool GmkEnemyInsts::BdatInfo::isPopCondMatched() const {
+  if (unknown03) {
+    return false;
+  }
+  if (isInvincibleCondMatched()) {
+    return true;
+  }
+  if ((!m_scenarioFlagCond.isEnable() || m_scenarioFlagCond.isMatch()) && (!unknown12.isEnable() || unknown12.isMatch()) && (unknown00 == 0 || gf::GfGameCond::isGameCond(unknown00))) {
+    if (!m_timeCond.isMatch()) {
+      return false;
+    }
+    if (m_weatherCond.isEnable() && !m_weatherCond.isMatch()) {
+      return false;
+    }
+    if (m_cloudCond.unknown08 == static_cast<CloudCond::Type>(-1)) {
+      return true;
+    }
+    // Ruling 8: the cloud sea test is CloudCond::isMatch (0x71005ec0dc) written out. The call form (`if (m_cloudCond.isMatch()) { return true; }` after the
+    // `-1` guard, inlined) gives 100 instructions and `return m_cloudCond.isMatch();` 102, against the game's 98 (measured 2026-12-04).
+    int cloudSea = gf::GfFieldWeather::getCurrentCloudSea();
+    if (m_cloudCond.unknown08 != CloudCond::TYPE_UNKNOWN_0) {
+      if (m_cloudCond.unknown08 != CloudCond::TYPE_UNKNOWN_1) {
+        return false;
+      }
+      if (cloudSea == 1) {
+        return true;
+      }
+    } else if (cloudSea == 0) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool GmkEnemyInsts::BdatInfo::isInvincibleCondMatched() const {
@@ -155,12 +199,12 @@ static void unknown003(mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *&vector) {
 void GmkEnemyInsts::PopInfo::PopEnemyInfo::dispose() {
   unknown003(unknown10);
   unknown003(unknown18);
-  unknown24 = 0;
+  unknown24 = 0.0f;
 }
 
 // Unrolled by hand in the original (the game's constructor merges the last member of an entry with the first members of the next entry into one block of zero stores, which the construction loop of an
 // array does not).
-GmkEnemyInsts::PopInfo::PopInfo() : unknown00(0), unknown02(0), m_popEnemyInfo{PopEnemyInfo(), PopEnemyInfo(), PopEnemyInfo(), PopEnemyInfo()} {}
+GmkEnemyInsts::PopInfo::PopInfo() : unknown00(false), unknown01(0), unknown02(0), m_popEnemyInfo{PopEnemyInfo(), PopEnemyInfo(), PopEnemyInfo(), PopEnemyInfo()} {}
 
 void GmkEnemyInsts::PopInfo::dispose() {
   m_popEnemyInfo[0].dispose();
@@ -185,11 +229,65 @@ bool GmkEnemyInsts::PopInfo::isPopFinished() const {
     if (info.unknown00 != 0 && Bdat::getFlagVal(arrange, "Flag", info.unknown00, "Named") != 0 && gf::GfDataEnemy::getEnemySuppress(info.unknown00) != 0) {
       continue;
     }
-    if (info.unknown04 != info.unknown001() + (info.unknown20 & 0xff) + (info.unknown20 >> 8)) {
+    if (info.unknown04 != info.unknown001() + info.unknown20_0 + info.unknown21_0) {
       return false;
     }
   }
   return true;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Searches a vector of game objects for a handle. Used by PopInfo::removeGobInst (1.0.0: 0x71005ee6a0) for both of its vectors. Forms tried without it: `mm::mtl::find(info.unknown10->begin(),
+// info.unknown10->end(), handle)` written in the function gives 246 instructions (the vector pointer is loaded again after each assert of begin() and end()) against the game's 227; with the helper
+// taking the vector by reference it matches.
+static gf::GF_OBJ_HANDLE **findHandle(mm::mtl::Vector<gf::GF_OBJ_HANDLE *> &handles, gf::GF_OBJ_HANDLE *handle) { return mm::mtl::find(handles.begin(), handles.end(), handle); }
+
+void GmkEnemyInsts::PopInfo::removeGobInst(gf::GF_OBJ_HANDLE *handle, bool isDead) {
+  if (handle == gf::unknown020 || unknown02 == 0) {
+    return;
+  }
+  for (u32 i = 0; i < 4; i++) {
+    PopEnemyInfo &info = m_popEnemyInfo[i];
+    if (info.unknown10 == nullptr || info.unknown18 == nullptr) {
+      continue;
+    }
+    gf::GF_OBJ_HANDLE **it = findHandle(*info.unknown10, handle);
+    if (it != info.unknown10->end()) {
+      info.unknown10->erase(it);
+    } else {
+      it = findHandle(*info.unknown18, handle);
+      if (it == info.unknown18->end()) {
+        continue;
+      }
+      info.unknown18->erase(it);
+    }
+    if (isDead) {
+      info.unknown20_0++;
+    }
+    break;
+  }
+  if (getGobInstNum() != 0) {
+    return;
+  }
+  bool isRepop = true;
+  for (u32 i = 0; i < 4; i++) {
+    const PopEnemyInfo &info = m_popEnemyInfo[i];
+    if (info.unknown10 != nullptr && info.unknown18 != nullptr && info.unknown03 != 100) {
+      isRepop = false;
+      break;
+    }
+  }
+  if (!isRepop) {
+    dispose();
+  } else if (!isDead) {
+    for (u32 i = 0; i < 4; i++) {
+      m_popEnemyInfo[i].unknown20_0 = 0;
+      m_popEnemyInfo[i].unknown21_0 = 0;
+    }
+  }
+  if (!isDead) {
+    removeDefeatedNamedEnemyInfo();
+  }
 }
 
 void GmkEnemyInsts::PopInfo::removeDefeatedNamedEnemyInfo() {
@@ -259,9 +357,91 @@ void GmkEnemyInsts::validateDisp(gf::GF_OBJ_HANDLE *handle) const {
   setEventDisp(handle, isDisp);
 }
 
+// The game never reads insts (x1) here.
+void GmkEnemyInsts::PopInfo::validatePopPos(f32 deltaTime, const GmkEnemyInsts &insts, const IPopXformFinder &finder) {
+  for (u32 i = 0; i < 4; i++) {
+    const PopEnemyInfo &info = m_popEnemyInfo[i];
+    if (info.unknown10 == nullptr || info.unknown18 == nullptr || info.unknown18->size() == 0) {
+      continue;
+    }
+    for (gf::GF_OBJ_HANDLE *handle : *info.unknown18) {
+      gf::GfObjAcc acc(handle);
+      if (!acc.isValidModel() || !gf::GfGameObj::isValidGameObj(handle, true, nullptr) || gf::GfGameUtil::isGameObjWait(handle)) {
+        return;
+      }
+    }
+  }
+  for (u32 i = 0; i < 4; i++) {
+    PopEnemyInfo &info = m_popEnemyInfo[i];
+    if (info.unknown10 == nullptr || info.unknown18 == nullptr || info.unknown10->size() == 0) {
+      continue;
+    }
+    size_t index = static_cast<size_t>(info.unknown10->size() * ml::mtRandf2());
+    gf::GF_OBJ_HANDLE **wait = info.unknown10->begin() + index;
+    info.unknown24 += deltaTime;
+    // The game keeps the sum in s11 across findPopPosRot and the water test (0x71005ee150 to 0x71005ee248): unknown24 is not read again after the call.
+    f32 time = info.unknown24;
+    gf::GF_OBJ_HANDLE *handle = *wait;
+    gf::GfObjAcc acc(handle);
+    gf::GfObj *obj = acc.getObj();
+    if (obj == nullptr) {
+      continue;
+    }
+    gf::GfComBehaviorEnemy *behavior = obj->getComponent<gf::GfComBehaviorEnemy>();
+    if (behavior == nullptr) {
+      continue;
+    }
+    mm::Vec3 position = mm::Vec3::zero;
+    mm::Vec3 rotation = mm::Vec3::zero;
+    // findPopPosRot never reads this, so the game never sets x0 for the call (0x71005ee1c8, ruling 6); the original expression cannot be checked. It is called before the time test.
+    bool isFound = findPopPosRot(position, rotation, handle, info, finder);
+    if (time > 5.0f || isFound) {
+      // Inlined, and evaluated before the second time test (0x71005ee1f0).
+      bool isWaterMatched = isWaterHeightCondMatchedOfEnemy(position, info.unknown06, info.unknown08);
+      if (time > 5.0f || isWaterMatched) {
+        if (!behavior->validatePopPos(position, rotation, time > 5.0f, unknown01 != 3 && unknown01 != 4)) {
+          return;
+        }
+        if (!finder.onPopGob(handle)) {
+          return;
+        }
+        info.unknown10->erase(wait);
+        info.unknown18->push_back(handle);
+        behavior->onPopped();
+        gf::GfGameUtil::setGameObjWait(handle, false);
+        return;
+      }
+    }
+  }
+}
+
+bool GmkEnemyInsts::PopInfo::findPopPosRot(mm::Vec3 &position, mm::Vec3 &rotation, gf::GF_OBJ_HANDLE *handle, const PopEnemyInfo &info, const IPopXformFinder &finder) {
+  u8 *actMove = gf::GfDataBdat::getFP(gf::BDAT_FLD_ENACT_MOVE);
+  if (Bdat::getValCheck(actMove, "actMove_Atr", info.unknown05, BDAT_TYPE_UNKNOWN_1) & 2) {
+    AGmkBase *gmk = getBindedGmkInst(handle);
+    if (gmk == nullptr || gmk->getGmkType() != GMK_TYPE_ENEMY) {
+      return false;
+    }
+    int random = ml::mtRand();
+    f32 angle = random * 6.2831855f;
+    f32 halfAngle = angle * 0.5f;
+    mm::Quat quat;
+    quat.unknown001(halfAngle);
+    position = gmk->m_createBaseInfo.m_xform->unknown00 + quat.rotate(mm::Vec3::unitX * static_cast<GmkEnemy *>(gmk)->getData()->unknown00);
+    rotation.x = 0.0f;
+    rotation.y = angle;
+    rotation.z = 0.0f;
+  } else {
+    if (!finder.findPosRot(position, rotation, handle, info)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 bool GmkEnemyInsts::isQuestDead() const {
   for (u32 i = 0; i < 4; i++) {
-    if (m_popInfo.m_popEnemyInfo[i].unknown002() != m_popInfo.m_popEnemyInfo[i].unknown04) {
+    if (m_popInfo.m_popEnemyInfo[i].unknown21_0 != m_popInfo.m_popEnemyInfo[i].unknown04) {
       return false;
     }
   }

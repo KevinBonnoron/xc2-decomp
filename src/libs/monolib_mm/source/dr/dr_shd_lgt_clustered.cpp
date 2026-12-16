@@ -2,7 +2,9 @@
 
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec2.h"
@@ -34,6 +36,33 @@ DrShdLgtClustered::~DrShdLgtClustered() {
 }
 
 const DrShdLgtClustered::unknown001 *DrShdLgtClustered::getClusterSetting(u32 cate) const { return &c_ClusterSettings[(unknown18 << 1) | (cate != 0)]; }
+
+void DrShdLgtClustered::stockPntList(DrLightObjPnt *light) {
+  unknown002 &view = unknown20[unknown08];
+  const unknown001 *setting = getClusterSetting(unknown08);
+  if (setting->unknown10 == view.unknown150) {
+    return;
+  }
+  const mm::Mat44 &matrix = m_drMan->m_drCalcMan->m_drCalcViewWork->unknown40;
+  unknown668 -= sizeof(unknown003);
+  unknown003 *entry = static_cast<unknown003 *>(unknown670);
+  unknown670 = entry + 1;
+  mm::Vec3 viewPosition = matrix.unknown023(light->m_pos);
+  entry->unknown10 = viewPosition.x;
+  entry->unknown14 = viewPosition.y;
+  entry->unknown18 = viewPosition.z;
+  entry->unknown1c = light->m_size;
+  entry->unknown00 = light->unknown90.r;
+  entry->unknown04 = light->unknown90.g;
+  entry->unknown08 = light->unknown90.b;
+  entry->unknown0c = light->unknownb4[0];
+  f32 intensity = selectIntensity(light->unknowna0, light->unknowna4);
+  entry->unknown20 = 1.0f / light->m_size;
+  entry->unknown24 = 0.0f;
+  entry->unknown28 = light->unknownb4[1];
+  entry->unknown2c = intensity;
+  view.unknown150++;
+}
 
 void DrShdLgtClustered::stockBegin() {
   unknown002 &view = unknown20[unknown08];

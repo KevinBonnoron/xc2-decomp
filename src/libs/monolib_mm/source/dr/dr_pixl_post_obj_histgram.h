@@ -27,6 +27,7 @@ public:
   void render();
   f32 calcLuminanceAve(f32 rate, bool isLow) const;
   unknown001 getSection(u32 index) const;
+  int findSection(f32 value) const;
   f32 getMaxLuminance() const;
   int getSectionNum() const;
   f32 getPercentage(u32 index) const;

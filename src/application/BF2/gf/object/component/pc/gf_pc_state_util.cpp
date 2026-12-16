@@ -29,9 +29,11 @@
 #include "gf/object/component/gf_com_ik.h"
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
+#include "gf/object/component/pc/gf_pc_state_util_field.h"
 #include "gf/object/component/pc/param/gf_pc_param.h"
 #include "gf/object/component/pc/plugin/gf_pc_fall_damage_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_fall_distance_achiev_plugin.h"
+#include "gf/object/component/pc/plugin/gf_pc_target_ik_plugin.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
@@ -137,6 +139,29 @@ void StateUtil::switchPlacementIK(GfComBehaviorPc &behavior, bool isOn) {
   FootIkControllerPlugin *plugin = behavior.unknown001<FootIkControllerPlugin>(3);
   if (plugin != nullptr) {
     plugin->switchMode(isOn ? FootIkControllerPlugin::MODE_UNKNOWN_2 : FootIkControllerPlugin::MODE_UNKNOWN_1);
+  }
+}
+
+void StateUtil::setEnableLookIK(GfComBehaviorPc &behavior, bool isEnable) {
+  StateUtilField::setLookAtFlag(behavior, isEnable);
+  TargetIKPlugin *plugin = behavior.unknown001<TargetIKPlugin>(6);
+  if (plugin != nullptr) {
+    if (isEnable) {
+      if (getTarget(behavior) != gf::unknown020) {
+        plugin->setActivate(true);
+      }
+    } else {
+      plugin->setActivate(false);
+    }
+  }
+  GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+  if (property == nullptr) {
+    return;
+  }
+  if (isEnable) {
+    property->unknown111_0 = true;
+  } else {
+    property->unknown111_0 = false;
   }
 }
 

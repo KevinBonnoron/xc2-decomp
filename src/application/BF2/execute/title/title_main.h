@@ -13,6 +13,7 @@
 #include "types.h"
 
 namespace ml {
+class MLTH;
 class MLTHG;
 } // namespace ml
 namespace nn {
@@ -29,12 +30,12 @@ struct GF_SE_CATEGORY_HANDLE;
 
 // Template known from the game symbol MicroUpdater<tl::TitleMain>::fnMicroUpdate(void*): it holds the micro thread of an owner and calls its update function.
 template <typename T> struct MicroUpdater {
-  MicroUpdater() : unknown00(reinterpret_cast<ml::MLTHG *>(-1)), unknown08(-1), unknown10(nullptr) {}
+  MicroUpdater() : unknown00(reinterpret_cast<ml::MLTHG *>(-1)), unknown08(reinterpret_cast<ml::MLTH *>(-1)), unknown10(nullptr) {}
 
   static nn::os::FiberType *fnMicroUpdate(void *);
 
   ml::MLTHG *unknown00;                   // Inferred role: group; original member name unknown.
-  u64 unknown08;                          // Inferred role: thread handle; original member name unknown.
+  ml::MLTH *unknown08;                    // Inferred role: thread handle; original member name unknown.
   T *unknown10;                           // Inferred role: owner; original member name unknown.
   mm::mtl::Delegate<void(T *)> unknown18; // Inferred role: update function; original member name unknown.
 };

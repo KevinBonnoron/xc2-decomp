@@ -16,6 +16,10 @@ struct alignas(16) Quat {
   Vec3 rotate(const Vec3 &vector) const;
   static Quat mul(const Quat &qa, const Quat &qb);
   static void inverse(Quat &qa);
+  // Inferred role: returns the inverse (the conjugate over the squared length, asserting that the quaternion is not zero); original name unknown. Evidence: inlined in
+  // gf::GfGameSearchObj::getForwardAng (1.0.0: 0x710033ce08, assert line 86 as in the in-place inverse), where the result is built apart from the argument (190 instructions;
+  // copying the argument and inverting it in place gives 179). The in-place inverse uses the same body.
+  static Quat unknown002(const Quat &qa);
   // Inferred role: sets the rotation about the y axis of half the angle; original name unknown. Evidence: the same four stores in the order y, w, x, z are in
   // gf::GfComBehaviorMob::moveToGoal (0x710052cc40), gf::AIAgentField::procMsgPcFieldHighJump, procMsgPcFieldNotifyWaterWarp and procMsgPcFieldNotifyWaterWarpBuddy,
   // gf_pc_state_field_big_jump.cpp (unknown50 and target) and gf_field_exec_cmd_turn.cpp (rotation and half).
@@ -24,6 +28,20 @@ struct alignas(16) Quat {
     w = cosf(half);
     x = 0.0f;
     z = 0.0f;
+  }
+
+  // Inferred helper: multiplies the quaternion by the rotation about the y axis of the half angle, in place; original name unknown. The new x and y read the z and w that the
+  // next two statements overwrite. Evidence: the same statements are in gf::GfComBehaviorEnemy::rotProc(f32) (0x7100517958), gf::GfBehaviorEnemyField::applyLinearVelocityAndRotY and
+  // gf::TFieldExecCmdTurn::applyDeltaRotY.
+  void unknown012(f32 half) {
+    f32 sine = sinf(half);
+    f32 cosine = cosf(half);
+    f32 newX = sine * z + cosine * x;
+    f32 newY = sine * w + cosine * y;
+    z = cosine * z - sine * x;
+    w = cosine * w - sine * y;
+    x = newX;
+    y = newY;
   }
 
   f32 x;
@@ -169,6 +187,25 @@ static inline void unknown010(const Quat &quat, Vec3 &vector) {
   vector.x = -(quat.z * ty) + quat.y * tz - quat.x * tw + quat.w * tx;
   vector.y = -(quat.x * tz) + quat.z * tx - quat.y * tw + quat.w * ty;
   vector.z = -(quat.y * tx) + quat.x * ty - quat.z * tw + quat.w * tz;
+}
+
+// Inferred helper: rotates a vector by a quaternion into a result that is declared before the quaternion and the vector are read, each component stored by the last three statements; original
+// name unknown. Same statements as Quat::rotate, but `result = q.rotate(v)` and the in-place unknown010 give other operand orders where the result is a member or a field of a packet:
+// gf::GfComBehaviorPc::warpWall (0x7100567750: the search direction of the horizontal packet, 259 instructions; Quat::rotate gives 56 differing lines, unknown010 on a copy of the
+// axis 16, the vector loaded before the quaternion component of its first product) and fw::Transform::invert (0x710017e174, the negated translation into the result, 120 instructions; the
+// same two forms give 86 differing lines). Used by: warpWall, Transform::invert.
+// The body repeats the one of unknown010 on purpose: unknown010 written as `unknown011(quat, vector, vector)` breaks five functions that match through it (a helper is simplified before it is
+// inlined: ChainAttackCamera::updateParam, GfMenuModelViewCamera::updateLookAt, GfMenuBladeCreateCamera::updateLookAt, Aabb::transform(const Quat &), GfMoveRunControler::update), and
+// unknown011 written as a copy plus unknown010 gives warpWall's 16 differing lines.
+// Internal linkage: like unknown010.
+static inline void unknown011(const Quat &quat, const Vec3 &vector, Vec3 &result) {
+  f32 tx = quat.y * vector.z - quat.z * vector.y + quat.w * vector.x;
+  f32 ty = quat.z * vector.x - vector.z * quat.x + vector.y * quat.w;
+  f32 tz = vector.y * quat.x - quat.y * vector.x + vector.z * quat.w;
+  f32 tw = -vector.x * quat.x - quat.y * vector.y - vector.z * quat.z;
+  result.x = -(quat.z * ty) + quat.y * tz - quat.x * tw + quat.w * tx;
+  result.y = -(quat.x * tz) + quat.z * tx - quat.y * tw + quat.w * ty;
+  result.z = -(quat.y * tx) + quat.x * ty - quat.z * tw + quat.w * tz;
 }
 
 } // namespace mm
