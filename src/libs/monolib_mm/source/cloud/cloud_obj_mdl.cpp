@@ -104,9 +104,6 @@ void CloudObjMdl::renderMdl() {
 
 void CloudObjMdl::renderRedOffPoli() {}
 
-// Draws the last model pass: the model tile and render state, the last-model shader with its colour and
-// two depth textures, then every visible part.
-
 void CloudObjMdl::alphaRender() {
   CloudObjMan *objMan = CloudMan::get()->unknown50;
   if (!objMan->unknown61) {

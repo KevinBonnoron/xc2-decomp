@@ -23,6 +23,9 @@ public:
   void renderMdl();
   void renderRedOffPoli();
   void renderBaseMdlPoli();
+  // Body held back: it matches, but its three shared getTextureLocation lookups make the quality gate report a
+  // block fifteen functions on main already share, so it waits on the owner's word and a follow-up PR. renderMdl
+  // and alphaRenderSec call the game's symbol here.
   void renderLastPoli();
   void counterRender();
 
