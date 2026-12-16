@@ -18,6 +18,26 @@ const s32 BgmManager::unknown001[7] = {15, 20, 23, 25, 23, 20, 15};
 
 BgmManager::BgmManager() : unknown10(0), unknown14(0), unknown7c(0.0f) {}
 
+void BgmManager::clear() {
+  if (unknown10 & (FLAG_UNKNOWN_1 | FLAG_UNKNOWN_5)) {
+    gf::EventBgmSetup setup;
+    // The game (0x71000aa2d0) calls FrameManager::getPtr() and loads the flag word again after the first flag test, and stores the fade last; the two
+    // locals place the call (ruling 1) and the load (ruling 2) before the stores. Without both 41 instructions against 42, and with only one of them too.
+    // unknown63 = false repeats the default, as the store at 0x71000aa338 does (P3).
+    f32 fadeSeconds = mm::mtl::Singleton<FrameManager>::getPtr()->isPause(FrameManager::PAUSE_TYPE_UNKNOWN_17_2) ? 0.0f : 10.0f * TO_SEC;
+    bool isHandOver = unknown10 & FLAG_UNKNOWN_0;
+    setup.unknown4c = fadeSeconds;
+    setup.unknown62 = true;
+    setup.unknown63 = false;
+    setup.unknown61 = isHandOver;
+    gf::GfGameEvent::stopBgm(setup);
+    unknown10 &= ~(FLAG_UNKNOWN_1 | FLAG_UNKNOWN_5);
+  }
+  unknown18 = "";
+  unknown7c = 0.0f;
+  unknown10 = 0;
+}
+
 void BgmManager::render() {
   if (!(unknown14 & DISP_FLAG_UNKNOWN_0) || !(unknown10 & FLAG_UNKNOWN_1)) {
     return;
@@ -180,5 +200,26 @@ void BgmManager::setDisp(bool isDisp) {
 }
 
 bool BgmManager::isDisp() const { return (unknown14 & DISP_FLAG_UNKNOWN_0) != 0; }
+
+void BgmManager::OnEventProc(MSG_TYPE type) {
+  switch (type) {
+  // Two cases with their own clear(): the game has a 16 entry jump table (0x71000ab518), which needs four clusters (grouped labels make three and give a compare
+  // chain, 59 instructions against 60); the inlined bodies are merged by the branch folder.
+  case MSG_TYPE_UNKNOWN_1:
+    clear();
+    break;
+  case MSG_TYPE_UNKNOWN_2:
+    clear();
+    break;
+  case MSG_TYPE_UNKNOWN_14:
+    update();
+    break;
+  case MSG_TYPE_UNKNOWN_16:
+    render();
+    break;
+  default:
+    break;
+  }
+}
 
 } // namespace event

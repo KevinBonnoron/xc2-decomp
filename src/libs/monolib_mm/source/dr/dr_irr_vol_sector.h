@@ -4,11 +4,24 @@
 #include "mm_math/mm_aabb.h"
 #include "types.h"
 
+namespace mm {
+struct Vec3;
+}
+
+namespace grlib {
+class CGLibAcc3DTexture;
+}
+
 namespace ml {
 namespace irrvol {
 
+struct SHTerms;
+
+// Layout from DrIrrVolSector::updateIrrVolByProbe (1.0.0: 0x71007ea8c0): four 16 byte entries at 0x10 (probe + (index << 4) + 0x10), the
+// float quadruple at the index is the argument of CGLibAcc3DTexture::setFloat; the other 0x10 bytes are not read there.
 struct SLightProbe {
-  u8 _00[0x50];
+  u8 _00[0x10];
+  f32 unknown10[4][4]; // Inferred role: colors; original member name unknown.
 };
 
 static_assert(sizeof(SLightProbe) == 0x50, "");
@@ -50,6 +63,7 @@ public:
   DrIrrVolSector(const SSectorInfo *sectorInfo, const SCascadeInfo *cascadeInfo);
   ~DrIrrVolSector();
   const SLightProbe *getProbe(int index) const;
+  void updateIrrVolByProbe(u32 x, u32 y, u32 z, u32 index, const SLightProbe &probe, const mm::Vec3 &position, const SHTerms &terms, const mm::Vec3 &direction, grlib::CGLibAcc3DTexture &texture);
 
   const SSectorInfo *m_sSectorInfo; // Inferred role: sector info; original member name unknown.
   f32 unknown08;                    // Inferred role: sector parameter; original member name unknown.

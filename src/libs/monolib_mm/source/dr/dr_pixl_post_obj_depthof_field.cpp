@@ -21,8 +21,50 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
+#include "mtl/alloc_handle.h"
 
 namespace ml {
+
+// The sample offsets at 0x5c are twelve pairs around 0.5f: the game's immediates are the float sums and differences (0.5f + 0.23f is 0x3f3ae148, 0.5f - 0.23f is 0x3e8a3d70 where the literal 0.27f is
+// 0x3e8a3d71; 0.5f - 0.27f is 0x3e6b851e, 0.5f +- 0.15f and 0.5f +- 0.125f likewise, stores at 0x7100855628 to 0x7100855688). The texture format is the read-only DrAPCache::TEXTYPE_FLOAT_X2
+// (0x7100f84624).
+DrPixlPostObjDepthofField::DrPixlPostObjDepthofField(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan), unknown50(0), unknown54(1.0f) {
+  unknown18 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown20 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown28 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown30 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown38 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown40 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown48 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  resetColorBuff();
+  unknown40->setTextureInfo(1.0f, 1.0f, DrAPCache::TEXTYPE_FLOAT_X2, false, 0);
+  unknown5c[0][0] = 0.5f;
+  unknown5c[0][1] = 0.5f;
+  unknown5c[1][0] = 0.5f;
+  unknown5c[1][1] = 0.5f + 0.23f;
+  unknown5c[2][0] = 0.5f;
+  unknown5c[2][1] = 0.5f - 0.23f;
+  unknown5c[3][0] = 0.5f + 0.27f;
+  unknown5c[3][1] = 0.5f;
+  unknown5c[4][0] = 0.5f - 0.27f;
+  unknown5c[4][1] = 0.5f;
+  unknown5c[5][0] = 0.5f + 0.15f;
+  unknown5c[5][1] = 0.5f;
+  unknown5c[6][0] = 0.5f + 0.15f;
+  unknown5c[6][1] = 0.5f + 0.125f;
+  unknown5c[7][0] = 0.5f + 0.15f;
+  unknown5c[7][1] = 0.5f - 0.125f;
+  unknown5c[8][0] = 0.5f - 0.15f;
+  unknown5c[8][1] = 0.5f;
+  unknown5c[9][0] = 0.5f - 0.15f;
+  unknown5c[9][1] = 0.5f + 0.125f;
+  unknown5c[10][0] = 0.5f - 0.15f;
+  unknown5c[10][1] = 0.5f - 0.125f;
+  unknown5c[11][0] = 0.5f;
+  unknown5c[11][1] = 0.5f;
+  unknown58 = true;
+  unknown59 = false;
+}
 
 DrPixlPostObjDepthofField::~DrPixlPostObjDepthofField() {
   unknown001(unknown18);
@@ -253,10 +295,7 @@ void DrPixlPostObjDepthofField::renderDofPass() {
   f32 width = static_cast<f32>(unknown18->unknownbc);
   f32 height = static_cast<f32>(unknown18->unknownc0);
   f32 scale[4];
-  scale[0] = (width - 1.0f) / width;
-  scale[1] = (height - 1.0f) / height;
-  scale[2] = 1.0f / (width + width);
-  scale[3] = 1.0f / (height + height);
+  unknown950(scale, width, height);
   if (postParm->unknownfb3) {
     f32 reductionX = postParm->unknownfc0;
     f32 reductionY = postParm->unknownfc4;
@@ -364,10 +403,7 @@ void DrPixlPostObjDepthofField::renderCalc() {
   f32 width = static_cast<f32>(unknown30->unknownbc);
   f32 height = static_cast<f32>(unknown30->unknownc0);
   f32 work[4];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(sclOffset, work);
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   f32 focus = postParm->m_doFDistance / viewWork->unknown430.x + viewWork->unknown430.y;

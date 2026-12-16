@@ -9,6 +9,8 @@
 #include "ml/scn_obj_light.h"
 #include "ml/scn_obj_model.h"
 #include "ml/threadval.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 #include "types.h"
 
 namespace ml {
@@ -53,6 +55,31 @@ ScnObjEnvColi::ScnObjEnvColi(Scn *scn) : ScnObj(scn, TYPE_UNKNOWN_6), m_name("en
 
 ScnObjEnvColi::~ScnObjEnvColi() {}
 
+ScnObjModel::ScnObjModel(Scn *scn, const char *name) : ScnObj(scn, TYPE_UNKNOWN_1), m_frameSpd(1.0f), _348(1.0f), unknown34c(FLAG_UNKNOWN_16 | FLAG_UNKNOWN_1 | FLAG_UNKNOWN_0) {
+  if (name != nullptr) {
+    unknown350 = name;
+    int dot = unknown350.unknown004('.');
+    if (dot != -1) {
+      unknown350.erase(dot, -1);
+    }
+    unknown350 += ".wismt";
+  }
+  unknown20.m_back->m_trans.clear();
+  memcpy(unknown20.m_front, unknown20.m_back, sizeof(RENDER_INFO));
+  unknown20.m_flags.set(threadval<RENDER_INFO>::FLAG_UNKNOWN_0);
+  mm::Vec3 &offset = unknown2d0.m_back->unknown00;
+  offset.x = 0.0f;
+  offset.z = 0.0f;
+  offset.y = 0.0f;
+  // Measured (1.0.0: 0x7100753c80, 133 instructions): the two pointer locals read in this order give the game's x8 (back) and x9 (front) for the copy; passing
+  // the members straight to memcpy swaps the two registers (6 differing rows).
+  RENDER_OFFSET_INFO *back = unknown2d0.m_back;
+  RENDER_OFFSET_INFO *front = unknown2d0.m_front;
+  memcpy(front, back, sizeof(RENDER_OFFSET_INFO));
+  unknown2d0.m_flags.set(threadval<RENDER_OFFSET_INFO>::FLAG_UNKNOWN_0);
+  unknown34c |= FLAG_UNKNOWN_6;
+}
+
 void ScnObjModel::setDelete() { m_delete = true; }
 
 void ScnObj::setDelete() { m_delete = true; }
@@ -88,6 +115,19 @@ bool ScnObjModel::isDisp() const { return unknown34c & FLAG_UNKNOWN_0; }
 bool ScnObjModel::isClip() const { return unknown34c & FLAG_UNKNOWN_1; }
 
 void ScnObjModel::renderDebug(DebDraw *debDraw) {}
+
+void ScnObjModel::tail() {
+  if (unknown34c & FLAG_UNKNOWN_4) {
+    unknown34c &= ~FLAG_UNKNOWN_4;
+  }
+  if (isDispNext() != isDisp()) {
+    if (isDispNext()) {
+      unknown34c |= FLAG_UNKNOWN_0;
+    } else {
+      unknown34c &= ~FLAG_UNKNOWN_0;
+    }
+  }
+}
 
 ScnObjIBL::ScnObjIBL(Scn *scn) : ScnObj(scn, TYPE_UNKNOWN_5), unknown14(FLAG_UNKNOWN_0) {}
 

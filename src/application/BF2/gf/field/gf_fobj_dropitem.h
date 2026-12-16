@@ -15,14 +15,18 @@ namespace gf {
 struct GF_OBJ_HANDLE;
 
 struct GfDropitemInfo {
-  u32 unknown00; // Inferred role: item id; original member name unknown.
-  u16 unknown04; // Inferred role: number and percentage; original member name unknown.
+  s32 unknown00; // Inferred role: item id; original member name unknown. Signed: GfFobjDropitem::emitDropitems (0x71002f7cb4) tests it with `cmp #1; b.lt`.
+  u8 unknown04;  // Inferred role: number of drops; original member name unknown. A byte: emitDropitems loads it with `ldrb [x9, #4]`.
+  u8 unknown05;  // Inferred role: percentage; original member name unknown. A byte: emitDropitems loads it with `ldrb [x9, #5]`.
   u8 _06[0x08 - 0x06];
   u32 unknown08; // Inferred role: gold; original member name unknown.
-  u32 unknown0c; // Role and original member name unknown.
+  f32 unknown0c; // Inferred role: parameter of the dropitem, copied as a float into the drop list by emitDropitems (a u32 gives a conversion); original member name unknown.
 };
 
+static_assert(offsetof(GfDropitemInfo, unknown04) == 0x04, "");
+static_assert(offsetof(GfDropitemInfo, unknown05) == 0x05, "");
 static_assert(offsetof(GfDropitemInfo, unknown08) == 0x08, "");
+static_assert(offsetof(GfDropitemInfo, unknown0c) == 0x0c, "");
 static_assert(sizeof(GfDropitemInfo) == 0x10, "");
 
 class GfFobjDropitem {
@@ -68,16 +72,18 @@ public:
   static GF_OBJ_HANDLE *emitDropitem(u8 paramIndex, s32 itemId, f32 param);
   static GF_OBJ_HANDLE *emitDropgold(u8 paramIndex, u32 gold);
   static f32 emitDropitems(const EmitInfo &info);
+  static void playSe(u16 id);
   void createGottenEffect(GF_OBJ_HANDLE *target) const;
   bool canGetItem(GF_OBJ_HANDLE *target, f32 margin) const;
   bool isEnableGet() const;
   void disposeEffect();
+  void createEffect();
 
   u16 unknown08;  // Role and original member name unknown.
   u16 unknown0a;  // Role and original member name unknown.
   bool unknown0c; // Role and original member name unknown.
   u8 _0d;
-  bool unknown0e; // Role and original member name unknown.
+  s8 unknown0e; // Inferred role: rarity of the item, index of its effect; original member name unknown.
   u8 _0f;
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: object; original member name unknown.
   u8 _18[0x20 - 0x18];

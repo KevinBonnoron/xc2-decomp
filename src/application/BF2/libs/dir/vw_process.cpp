@@ -75,6 +75,34 @@ VwProcess::~VwProcess() {
   header->Remove(this);
 }
 
+// The game ignores name and priority. The manager is read back from the member after the conditional store: the game keeps the member
+// address in x22 as a pre-indexed access in both arms (0x710014177c, 0x7100141788), which a local assigned in each arm does not give.
+void VwProcess::Regist(VwProcess *parent, bool insertTop, const char *name, int priority) {
+  if (parent != nullptr) {
+    m_vwProcessMan = parent->m_vwProcessMan;
+  }
+  m_vwProcessMan->unknown10.InsertEnd(this);
+  if (!unknown58) {
+    m_vwProcessMan->unknown10.Remove(this);
+    if (parent != nullptr) {
+      if (insertTop) {
+        parent->unknown38.InsertTop(this);
+      } else {
+        parent->unknown38.InsertEnd(this);
+      }
+    } else {
+      if (insertTop) {
+        m_vwProcessMan->unknown30.InsertTop(this);
+      } else {
+        m_vwProcessMan->unknown30.InsertEnd(this);
+      }
+    }
+    m_childListNode = parent;
+    Init();
+    unknown58 = 1;
+  }
+}
+
 void VwProcess::Remove() {
   if (unknown58) {
     while (unknown38.m_doubleListNode != nullptr) {

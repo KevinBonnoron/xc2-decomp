@@ -112,12 +112,15 @@ public:
     m_size++;
   }
 
+  // The element is addressed with at(), as push_back does, not with end(): the game's inlined resize in SlopeGroundSolver::createImpl (0x7100183fe8) and
+  // PlacementGroundSolver::createImpl (0x71001826f4) keeps no null test of the element address, while the out-of-line resize (0x710018a2c8, vector at offset 0) keeps it.
+  // A GEP that walks a struct field at a non-zero offset is known non-null, which at() gives for a member vector and end() (a bitcast plus a variable index) does not.
   void pop_back() {
 #line 253
     MM_ASSERT(m_size > size_type(0U));
     if (m_size != 0) {
       --m_size;
-      destroy(end());
+      destroy(at(m_size));
     }
   }
 

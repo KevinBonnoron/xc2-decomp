@@ -8,9 +8,14 @@
 #include "dr/dr_mdo_shd_pxl_wrk_tex.h"
 #include "dr/dr_pixl_man.h"
 #include "grlib/cglib_gpu_cache.h"
+#include "mm_math/mm_mat44_dbl.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_dbl.h"
 
 namespace ml {
+
+DrPixlShadowObj::DrPixlShadowObj(DrMan *man, int type, int index)
+    : unknown48(index), unknown4a(0), unknown4c(type), unknown50(0), unknown170(5.0f), unknown174(0.0001f), m_drMan(man), m_drPixlShadowObj(nullptr) {}
 
 void DrPixlShadowObj::afterUpdate() {}
 
@@ -93,6 +98,59 @@ void DrPixlShadowObj::getScaleTranslateToFit(mm::Mat44 *mat, const mm::Vec3 &max
   mat->rows[1][3] = 0.0f;
   mat->rows[2][3] = 0.0f;
   mat->rows[3][3] = 1.0f;
+}
+
+// 1.0.0: 0x710085e754, 179 instructions. `side` and `top` are declared before `forward`: SROA creates the phis of the normalisations in the order of the allocas, which gives the rank of the
+// components of `forward` that the game's operand order of the cross product needs (with `forward` declared first the products `up.y * forward.z` and `up.y * forward.x` are swapped).
+void DrPixlShadowObj::getLightMatrix(mm::Mat44 &matrix, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &up) {
+  mm::Vec3 side;
+  mm::Vec3 top;
+  mm::Vec3 forward = position - target;
+  forward.unknown001();
+  side.unknown004(up, forward);
+  side.unknown001();
+  top.unknown004(forward, side);
+  top.unknown001();
+  matrix.rows[0][0] = side.x;
+  matrix.rows[0][1] = top.x;
+  matrix.rows[0][2] = forward.x;
+  matrix.rows[0][3] = 0.0f;
+  matrix.rows[1][0] = side.y;
+  matrix.rows[1][1] = top.y;
+  matrix.rows[1][2] = forward.y;
+  matrix.rows[1][3] = 0.0f;
+  matrix.rows[2][0] = side.z;
+  matrix.rows[2][1] = top.z;
+  matrix.rows[2][2] = forward.z;
+  matrix.rows[2][3] = 0.0f;
+  matrix.rows[3][0] = -(side.x * position.x + side.y * position.y + side.z * position.z);
+  matrix.rows[3][1] = -(top.x * position.x + top.y * position.y + top.z * position.z);
+  matrix.rows[3][2] = -(forward.x * position.x + forward.y * position.y + forward.z * position.z);
+  matrix.rows[3][3] = 1.0f;
+}
+
+void DrPixlShadowObj::getLightMatrix(mm::Mat44d &matrix, const mm::Vec3d &position, const mm::Vec3d &target, const mm::Vec3d &up) {
+  mm::Vec3d side;
+  mm::Vec3d top;
+  mm::Vec3d forward = mm::Vec3d::unknown001(position - target);
+  side = mm::Vec3d::unknown001(mm::Vec3d::unknown002(up, forward));
+  top = mm::Vec3d::unknown001(mm::Vec3d::unknown002(forward, side));
+  matrix.rows[0][0] = side.x;
+  matrix.rows[0][1] = top.x;
+  matrix.rows[0][2] = forward.x;
+  matrix.rows[0][3] = 0.0;
+  matrix.rows[1][0] = side.y;
+  matrix.rows[1][1] = top.y;
+  matrix.rows[1][2] = forward.y;
+  matrix.rows[1][3] = 0.0;
+  matrix.rows[2][0] = side.z;
+  matrix.rows[2][1] = top.z;
+  matrix.rows[2][2] = forward.z;
+  matrix.rows[2][3] = 0.0;
+  matrix.rows[3][0] = -(side.x * position.x + side.y * position.y + side.z * position.z);
+  matrix.rows[3][1] = -(top.x * position.x + top.y * position.y + top.z * position.z);
+  matrix.rows[3][2] = -(forward.x * position.x + forward.y * position.y + forward.z * position.z);
+  matrix.rows[3][3] = 1.0;
 }
 
 } // namespace ml

@@ -23,8 +23,11 @@ public:
 private:
   u32 unknown10;           // Inferred role: flags; original member name unknown.
   RandPlayer m_randPlayer; // Inferred role: player; original member name unknown.
+  // Never written by the game's constructors (0x71000e98f4, inlined in event::Manager::Manager); only the size of the static
+  // Singleton<RandManager>::getPtr()::s_instance (2464 bytes, against 2456 without it) shows that the class ends 8 bytes later.
+  u32 unknown998; // Inferred role: unknown; original member name unknown.
 };
 
-static_assert(sizeof(RandManager) == 0x998, "");
+static_assert(sizeof(RandManager) == 0x9a0, "");
 
 } // namespace event

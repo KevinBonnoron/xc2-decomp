@@ -32,6 +32,10 @@ bool isMapJumpingWithSaveData();
 
 namespace gf {
 
+namespace _gfgsc {
+bool isPartyMemberGetFieldDamage(u32 partyId);
+} // namespace _gfgsc
+
 struct GfSetupParam;
 
 // The IGfObjListener base sits at 0x08 and the IGfEvent base at 0x10: the game's non-virtual thunks adjust this by -8 and -16.
@@ -75,6 +79,7 @@ private:
   friend f32 gmk::getMobPopDistSq();
   friend void gmk::resetMobPopDistSq();
   friend bool gmk::addFailedPopDistSq(f32 distSq);
+  friend bool _gfgsc::isPartyMemberGetFieldDamage(u32 partyId);
   friend bool gmk::isMapJumpingWithSaveData();
 
   u8 _18[0x20 - 0x18];
@@ -86,10 +91,16 @@ private:
   gmk::GmkCtrlVolSeManager m_gmkCtrlVolSeManager;         // Inferred role: ctrl vol se manager; original member name unknown.
   bool unknownf4a8;                                       // Inferred role: initialized; original member name unknown.
   unknown001 unknownf4ac;                                 // Inferred role: gimmick pop wait; original member name unknown.
-  GfGmkLocatorAtlas m_gmkLocatorAtlas;                    // Inferred role: gimmick locator atlas; original member name unknown.
-  GfMobSlotManager m_mobSlotManager;                      // Inferred role: mob slot manager; original member name unknown.
-  bool unknownfe40;                                       // Inferred role: map jumping with save data; original member name unknown.
-  bool unknownfe41;                                       // Inferred role: player point savable; original member name unknown.
+
+public:
+  GfGmkLocatorAtlas m_gmkLocatorAtlas; // Inferred role: gimmick locator atlas; original member name unknown.
+
+private:
+  GfMobSlotManager m_mobSlotManager; // Inferred role: mob slot manager; original member name unknown.
+  bool unknownfe40;                  // Inferred role: map jumping with save data; original member name unknown.
+
+public:
+  bool unknownfe41; // Inferred role: player point savable; original member name unknown.
 
   friend struct GfFieldGimmickLayout;
 };

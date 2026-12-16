@@ -17,6 +17,17 @@
 #include "nn/result.h"
 #include "nn/time_span.h"
 
+// The mangled names of the imports are nn::fs::GetEntryType(nn::fs::DirectoryEntryType *, const char *), nn::fs::DeleteFile(const char *)
+// and nn::fs::SetAllocator(void *(*)(unsigned long), void (*)(void *, unsigned long)); include/nn/fs.h does not declare them.
+namespace nn {
+namespace fs {
+enum DirectoryEntryType {};
+Result GetEntryType(DirectoryEntryType *type, const char *path);
+Result DeleteFile(const char *path);
+void SetAllocator(void *(*allocate)(size_t size), void (*deallocate)(void *pointer, size_t size));
+} // namespace fs
+} // namespace nn
+
 namespace ml {
 
 namespace dfn_detail {
@@ -93,6 +104,32 @@ DevFileJobTh *DevFileNxTh::createLoader(mtl::ALLOC_HANDLE handle) { return new (
 DevFileJobTh *DevFileNxTh::createWriter(mtl::ALLOC_HANDLE handle) { return new (handle) DevFileWriterNx; }
 
 DevFileJobTh *DevFileNxTh::createFileValid(mtl::ALLOC_HANDLE handle) { return new (handle) DevFileJobValidNxTh(); }
+
+bool DevFileJobValidNxTh::asyncUpdate() {
+  mm::mtl::FixStr<256> path;
+  DevFileNxTh::getMediaPath(path, m_fileHandleTh->unknown98.c_str());
+  nn::fs::DirectoryEntryType type;
+  nn::Result result = nn::fs::GetEntryType(&type, path.c_str());
+  if (result.IsSuccess()) {
+    m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_9;
+    unknown08 = 2;
+  } else {
+    m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_10;
+    unknown08 = -1;
+  }
+  return result.IsSuccess();
+}
+
+void DevFileNxTh::initializeAllocator(void *buffer, size_t size) {
+  dfn_detail::g_allocator.create(buffer, size, "DevFileNxTh");
+  nn::fs::SetAllocator(allocate, deallocate);
+}
+
+bool DevFileNxTh::deleteFileBlock(const char *path) {
+  mm::mtl::FixStr<256> mediaPath;
+  getMediaPath(mediaPath, path);
+  return nn::fs::DeleteFile(mediaPath.c_str()).IsSuccess();
+}
 
 bool DevFileNxTh::readBlock(FileHandleTh *handle, const char *path) {
   void *buffer = mtl::MemManager::allocate(WorkRoot::getMemTMP(), 0x20000, 4, false, "no name", 0);

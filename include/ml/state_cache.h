@@ -26,6 +26,7 @@ public:
 
   void update(u32 id);
   void *getAdr(u32 id);
+  const void *getAdr(u32 id) const;
 
   // Inferred role: index of the entry of a state id, -1 when it is not cached; original name unknown.
   int unknown004(u32 id) const {
@@ -38,6 +39,11 @@ public:
     }
     return index;
   }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+  // build gives a symbol. Forms tried without the helper (the body in getAdr: indexing at once, through an int local, through a reference local) load the
+  // front index as ldr w8, where the game's getAdr const (0x710075c06c) keeps ldr x8 (the tail load is merged into a phi only with the helper layer).
+  const unknown001 &getEntry(u32 id) const { return unknown08[unknown004(id)]; }
 
   u8 _00[0x08];
   mm::mtl::FixedQueue<unknown001, 32> unknown08; // Inferred role: cached states; original member name unknown.

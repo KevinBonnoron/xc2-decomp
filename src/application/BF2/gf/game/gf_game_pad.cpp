@@ -47,6 +47,8 @@ void GfGamePad::initialize(const GfSetupParam &) {
   changePadInputMode();
 }
 
+GfGamePad::GfGamePad(const GfSetupParam &param) : unknown10(false), unknown11(false) { initialize(param); }
+
 GfGamePad::~GfGamePad() {}
 
 void GfGamePad::clear() {}

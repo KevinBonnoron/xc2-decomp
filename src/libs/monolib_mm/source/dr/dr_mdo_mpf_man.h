@@ -20,6 +20,7 @@ public:
   DrMdoMpfMan(DrMan *man);
   ~DrMdoMpfMan();
   void freeMemWork(_MPFWorkAutoInf *work);
+  void fixTempResMem(_MPFWorkAutoInf *work);
   void begin();
   void beginBitTbl(int num);
   void update();
@@ -45,7 +46,9 @@ public:
 
   DrMan *m_drMan; // Inferred role: owner; original member name unknown.
   s32 unknown08;  // Inferred role: mpf object count; original member name unknown.
-  u8 _0c[0x18 - 0x0c];
+  f32 unknown0c;  // Inferred role: unknown value set by the constructor to 0.6f; original member name unknown.
+  f32 unknown10;  // Inferred role: unknown value set by the constructor to 10.0f; original member name unknown.
+  u8 _14[0x18 - 0x14];
   grlib::CGLibTriUniformBlock m_cGLibTriUniformBlock; // Inferred role: uniform block; original member name unknown.
   grlib::CGLibDblUniformBlock unknown60;              // Inferred role: uniform block; original member name unknown.
   grlib::CGLibDblUniformBlock unknown98;              // Inferred role: instance uniform block; original member name unknown.
@@ -66,7 +69,8 @@ public:
   f32 unknown3d24;                   // Inferred role: unknown value set to one by begin; original member name unknown.
   void *unknown3d28;                 // Inferred role: work memory; original member name unknown.
   u32 unknown3d30;                   // Inferred role: update flags, bit 0 is set by update and bit 1 requests the work update; original member name unknown.
-  u8 _3d34[0x3d40 - 0x3d34];
+  u8 _3d34[0x3d38 - 0x3d34];
+  f32 *unknown3d38; // Inferred role: halton table of 0x384 points; original member name unknown.
 };
 
 static_assert(offsetof(DrMdoMpfMan, unknown08) == 0x08, "");
@@ -88,5 +92,8 @@ static_assert(offsetof(DrMdoMpfMan, unknown3d24) == 0x3d24, "");
 static_assert(offsetof(DrMdoMpfMan, unknowne8) == 0xe8, "");
 static_assert(offsetof(DrMdoMpfMan, unknown3d00) == 0x3d00, "");
 static_assert(offsetof(DrMdoMpfMan, unknownf0) == 0xf0, "");
+static_assert(offsetof(DrMdoMpfMan, unknown0c) == 0x0c, "");
+static_assert(offsetof(DrMdoMpfMan, unknown10) == 0x10, "");
+static_assert(offsetof(DrMdoMpfMan, unknown3d38) == 0x3d38, "");
 
 } // namespace ml

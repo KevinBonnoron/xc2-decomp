@@ -114,6 +114,27 @@ struct alignas(16) Vec3 {
     x = cx;
   }
 
+  // Inferred role: dot product of this and vector; original name unknown.
+  // Evidence: inlined in mm::Line2::getNearest (1.0.0: 0x71009b270c, 182 matching instructions): the products load the components in the order of
+  // the expression (x, y, z of both operands) and the sums keep the order left to right.
+  f32 unknown005(const Vec3 &vector) const { return x * vector.x + y * vector.y + z * vector.z; }
+
+  // Inferred role: normalizes through a temporary assigned from `zero` directly, zero when shorter than 1e-6; original name unknown.
+  // Evidence: inlined three times in ml::DrPixlPostObj::getLightMatrix (1.0.0: 0x7100852a1c); unknown002's `Vec3(zero)` copy changes the order of the phis and the operands of the
+  // following cross product there (2 rows).
+  void unknown006() {
+    f32 length = sqrtf(x * x + y * y + z * z);
+    Vec3 result;
+    if (length <= 0.000001f) {
+      result = zero;
+    } else {
+      result.x = x * (1.0f / length);
+      result.y = y * (1.0f / length);
+      result.z = z * (1.0f / length);
+    }
+    *this = result;
+  }
+
   f32 x;
   f32 y;
   f32 z;

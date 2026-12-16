@@ -55,6 +55,8 @@ public:
   void setUniformWinGaX(LayerArgMdlRenInf &info, bool isScale);
   void setUniformWinGaY(LayerArgMdlRenInf &info, bool isScale);
   void setUniformWinHeight(LayerArgMdlRenInf &info, bool isScale);
+
+  static void (LayerObjMesh::*s_pCallUniform[])(LayerArgMdlRenInf &info);
 };
 
 } // namespace layer

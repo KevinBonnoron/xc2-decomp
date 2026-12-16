@@ -3,6 +3,7 @@
 
 #include "framework/message/message_object.h"
 #include "fw/fw_transform.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/pc/gf_pc_asm_cmd_id_field.h"
 #include "gf/object/component/pc/gf_pc_property_field.h"
 #include "mm_math/mm_plane.h"
@@ -114,6 +115,7 @@ public:
   static bool isNearPlayerWall(GfComPropertyPc &property, const mm::Vec3 &position, f32 range);
   static bool isNearPlayer(GfComPropertyPc &property, const mm::Vec3 &position, f32 range);
   static bool isWallDetach(GfComPropertyPc &property);
+  static const EnviromentSensor::unknown003 *getWallInfoBase(GfComPropertyPc &property);
   static void setEnableDeadColCheck(GfComBehaviorPc &behavior, bool isEnable);
   static void setIdleStatus(GfComPropertyPc &property, bool isIdle);
   static void setAirStatus(GfComBehaviorPc &behavior, bool isAir);

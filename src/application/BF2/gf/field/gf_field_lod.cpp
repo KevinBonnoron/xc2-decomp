@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/coli/coli_manager.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_debug.h"
@@ -34,9 +35,11 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/vector.h" // IWYU pragma: keep
 #include "scn/scn_obj_acc.h"
+#include "scn/scn_render_dr_sys_parm_acc.h"
 
 namespace fw {
 class EffectPack;
+enum EF_CATEGORY : int;
 } // namespace fw
 
 namespace gf {
@@ -117,6 +120,32 @@ void GfFieldLodEffect::update(const ml::ScnObjAccPartsPos &partsPos) {
     mm::Mat44 matrix;
     partsPos.getAnmMatrix(&matrix);
     fw::EffectManager::get()->setMatrix(unknown2c, matrix);
+  }
+}
+
+void GfFieldLodEffect::createInst(GfFieldLodState state, ml::ScnObjAccPartsPos &partsPos, bool isLoopOnly) {
+  if (isAssetLoop(unknown30)) {
+    disposeInst(true);
+  } else {
+    unknown2c = 0;
+  }
+  unknown30 = state;
+  void *asset = getAsset(state);
+  if (asset == nullptr) {
+    return;
+  }
+  if (isLoopOnly && !fw::EffectManager::get()->isLoop(asset)) {
+    return;
+  }
+  // The game reads the asset again here (1.0.0: 0x71002e1f50, 92 instructions); passing the local read above gives 92 instructions with a different schedule.
+  u32 handle = fw::EffectManager::get()->create(getAsset(state), true);
+  if (handle != 0) {
+    fw::EffectManager::get()->setCategory(handle, static_cast<fw::EF_CATEGORY>(1));
+    effect::SendParam param;
+    partsPos.getMatrix(param.unknown00);
+    param.unknown84 = unknown28;
+    fw::EffectManager::get()->setParam(handle, &param);
+    unknown2c = handle;
   }
 }
 
@@ -479,6 +508,44 @@ void GfFieldLod::initialize(const GfSetupParam &) {
   }
   unknown80c = true;
   validateByInitData();
+}
+
+// 1.0.0: 0x71002e23f4, 93 instructions. The fade flag is read after the store of the elapsed time (before it the compare of the fade time moves above the store), and the effect test
+// reads the flag of the effect, the fade direction and then the alpha, in the game's order.
+void GfFieldLodColiAnim::PosInfo::updateFade(ml::ScnObjAccPartsPos &partsPos, f32 delta) {
+  f32 fadeTime = unknown74;
+  if (fadeTime < unknown78) {
+    return;
+  }
+  unknown78 += delta;
+  bool isFadeIn = unknown70;
+  f32 alpha;
+  if (fadeTime == 0.0f) {
+    alpha = isFadeIn ? 1.0f : 0.0f;
+  } else {
+    f32 ratio = unknown78 / fadeTime;
+    alpha = isFadeIn ? ratio : 1.0f - ratio;
+    if (alpha < 0.0f) {
+      alpha = 0.0f;
+    } else if (alpha > 1.0f) {
+      alpha = 1.0f;
+    }
+  }
+  partsPos.setAlpha(alpha);
+  bool isVisible = alpha > 0.0f;
+  u32 id = partsPos.getID();
+  ml::ScnRenderDrSysParmAcc parmAcc(ml::Scn::get()->unknown38, 0);
+  parmAcc.setSelectIdDisp(id, isVisible);
+  bool isColi;
+  if (!unknown70) {
+    isColi = unknown81 ? isVisible : alpha >= 1.0f;
+  } else {
+    isColi = unknown80 ? alpha >= 1.0f : isVisible;
+  }
+  fw::ColiManager::get()->setGblId(id, isColi);
+  if (m_fieldLodEffect.unknown2a && !unknown70 && !(alpha > 0.0f)) {
+    m_fieldLodEffect.createInst(FIELD_LOD_STATE_UNKNOWN_3, partsPos, true);
+  }
 }
 
 GfFieldLodColiAnim::GfFieldLodColiAnim(const CreateInfo *info) {

@@ -13,6 +13,7 @@
 #include "ml/path_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/reference_object.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -278,6 +279,38 @@ SoundPack *SoundManager::findPack(const char *name, mm::mtl::IAllocator *allocat
   }
 
   return nullptr;
+}
+
+u32 SoundManager::playSe(const char *name, SoundPack *pack, f32 volume, SoundCategory category) {
+  if (!isSoundEbable()) {
+    return 0;
+  }
+
+  u32 handle = 0;
+  bool isPlayed = false;
+  if (pack != nullptr && isRegistPack(pack)) {
+    mm::mtl::IntrusivePtr<SoundSsdSource> source = pack->findSource(name);
+    if (source.get() != nullptr) {
+      handle = m_iSoundDriver->playSe(name, pack, volume, category);
+      isPlayed = true;
+    }
+  }
+
+  if (!isPlayed) {
+    for (mm::mtl::List<SoundPack *>::iterator it = unknowna0.begin(); it != unknowna0.end(); ++it) {
+      pack = *it;
+      mm::mtl::IntrusivePtr<SoundSsdSource> source = pack->findSource(name);
+      if (source.get() != nullptr) {
+        handle = m_iSoundDriver->playSe(name, pack, volume, category);
+        break;
+      }
+    }
+  }
+
+  if (handle != 0 && isPauseAll()) {
+    pause(handle, true, 0.0f);
+  }
+  return handle;
 }
 
 u32 SoundManager::playSe(u32 id, SoundPack *pack, f32 volume, SoundCategory category) {

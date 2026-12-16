@@ -1,11 +1,12 @@
 #pragma once
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/bitflag.h"
 #include "types.h"
 
 namespace gf {
-struct GF_OBJ_HANDLE;
 class GfObj;
+struct GF_OBJ_HANDLE;
 } // namespace gf
 
 namespace event {
@@ -14,6 +15,7 @@ class CharaPlayAction;
 
 class CharaPlayTalkAuto : public ICmd {
 public:
+  CharaPlayTalkAuto() : unknown08(), unknown10(gf::unknown020), m_charaPlayAction(nullptr), unknown20(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 0,   // Inferred role: message flag; original name unknown.
     FLAG_UNKNOWN_1 = 1,   // Inferred role: stanby flag; original name unknown.

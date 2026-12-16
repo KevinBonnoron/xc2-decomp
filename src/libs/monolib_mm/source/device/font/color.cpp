@@ -118,6 +118,15 @@ Color &Color::operator*=(u32 color) {
   return *this;
 }
 
+Color Color::operator*(u32 color) const {
+  Color result(*this);
+  result.unknown00 = unknown001((color >> 24) * unknown00);
+  result.unknown01 = unknown001((color >> 16 & 0xff) * unknown01);
+  result.unknown02 = unknown001((color >> 8 & 0xff) * unknown02);
+  result.unknown03 = unknown001((color & 0xff) * unknown03);
+  return result;
+}
+
 Color Color::operator*(const Color &color) const {
   Color result(*this);
   result *= color;

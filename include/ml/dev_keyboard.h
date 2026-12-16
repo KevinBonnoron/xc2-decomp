@@ -85,6 +85,7 @@ public:
   static bool isVkDown(u32 key);
   static bool isVkUp(u32 key);
   static int getCharDownNum();
+  static u8 getKeyCode(u8 code);
   static u8 getCharDown(u32 index);
   static bool isCharDown(u8 code);
   static u8 getCodeDown(u32 index);

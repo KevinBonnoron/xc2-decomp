@@ -173,7 +173,10 @@ public:
 
   // The position runs from mFront to mFront + mSize, with the modulo and the increment in separate statements: counting from zero or
   // incrementing in the modulo statement changes the width of the index add (pointer queues) or the register assignment (scalar queues).
-  iterator find(const T &value) {
+  // The key is a template parameter so that a key of another type (a QuestID searched in a queue of QuestData) is converted at the
+  // comparison, inside the loop, and its load is hoisted behind the end() sum: GfQuestManager::removeOrder (0x710036b828) keeps the
+  // quest value in the register after the end index only then; converting it at the call puts the load before end().
+  template <typename Key> iterator find(const Key &value) {
     iterator found = end();
     if (!empty()) {
       for (size_t i = mFront; i != mFront + mSize;) {

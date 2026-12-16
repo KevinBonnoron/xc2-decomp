@@ -13,6 +13,7 @@
 #include "ml/work_root.h"
 #include "ml/work_util.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_rect.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -35,6 +36,23 @@ void DevGraphNx::grSetViewportSys(const mm::Rect<int> &viewport, int index) {
 }
 
 void DevGraphNx::grSetScissorSys(const mm::Rect<int> &scissor) { grlib::CGLibState::setOnlyScissor(grlib::LibMainStateViewPort(scissor.x, scissor.y, scissor.width, scissor.height, 0.0f, 1.0f)); }
+
+void DevGraphNx::getPersSys(mm::Mat44 &matrix, f32 fovy, f32 near, f32 far) {
+  matrix.unknown022(fovy, DevGraph::getAspect(), near, far);
+  if (m_enableFrustum) {
+    f32 right = static_cast<f32>(m_frustumPort.width) - static_cast<f32>(DevGraph::getRootWidth() / 2);
+    f32 left = static_cast<f32>(m_frustumPort.x) - static_cast<f32>(DevGraph::getRootWidth() / 2);
+    f32 top = static_cast<f32>(m_frustumPort.y) - static_cast<f32>(DevGraph::getRootHeight() / 2);
+    f32 bottom = static_cast<f32>(m_frustumPort.height) - static_cast<f32>(DevGraph::getRootHeight() / 2);
+    matrix.rows[0][2] = (right + left) / (right - left);
+    matrix.rows[1][2] = (top + bottom) / (top - bottom);
+    f32 near2 = near + near;
+    f32 scaleX = near2 / matrix.rows[0][0] * (static_cast<f32>(m_frustumPort.width - m_frustumPort.x) / static_cast<f32>(DevGraph::getRootWidth()));
+    f32 scaleY = near2 / matrix.rows[1][1] * (static_cast<f32>(m_frustumPort.height - m_frustumPort.y) / static_cast<f32>(DevGraph::getRootHeight()));
+    matrix.rows[0][0] = near2 / scaleX;
+    matrix.rows[1][1] = near2 / scaleY;
+  }
+}
 
 void DevGraphNx::renderBeginSys() {
   if (get() != nullptr) {

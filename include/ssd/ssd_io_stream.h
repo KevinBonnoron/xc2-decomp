@@ -14,6 +14,7 @@ public:
 
   enum OpenMode : u8 {
     OPEN_MODE_READ = 1,
+    OPEN_MODE_UNKNOWN_4 = 4, // Inferred role: create the file for saving; original name unknown.
   };
 
   enum SeekMode : u8 {

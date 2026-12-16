@@ -80,6 +80,7 @@ extern long s_aHearBeat[3];
 extern s32 s_cpuStall;
 extern bool s_bBackGround;
 extern bool s_aInfinite[3];
+extern bool s_bErrorCB;
 
 CriticalSection &getSwapLock();
 CriticalSection &getHeartBeatLock();
@@ -104,6 +105,7 @@ public:
   // Name from the game symbol of mm::mtl::FixedList<ml::WorkCpu::GRPLIST, 128>::erase.
   struct GRPLIST {
     s32 unknown00;                 // Inferred role: group handle; original member name unknown.
+    u32 unknown04;                 // Role and original member name unknown; createGroupHandle stores 1.
     reslist<TJOB *> *unknown08[3]; // Inferred role: job list of each cpu; original member name unknown.
   };
 
@@ -132,6 +134,7 @@ public:
   static CPUID getRenderCPUID();
   static u32 getCpuNum();
   static CPUID getSubWorkCPUID();
+  static u32 getUnuseCpuBit();
   static CPUID getCurrentCPUID();
   static u64 getThreadId(CPUID cpuId);
   static bool isStackAdr(void *address, CPUID cpuId);
@@ -172,6 +175,7 @@ public:
   static void gotoForeground();
   static void backgroundProcess();
   static void backgroundProcess(CPUID cpu);
+  static void errorCB();
   static bool registErrorCB(IErrorCB *callback);
   static bool unregistErrorCB(IErrorCB *callback);
   static void addShutdownForceListener(IWorkEvent *listener);

@@ -16,6 +16,7 @@
 
 namespace ml {
 class DrResMdoAlpTbl;
+class DrCalcClipMan;
 
 DrMdoCtlSeamLowMap::DrMdoCtlSeamLowMap(int viewNum) : DrMdoCtlSeamBaseMap(viewNum) {}
 
@@ -169,6 +170,44 @@ void DrMdoCtlSeamLowMap::callAlphaRenderSeamLowMap() { renderSeamLowMap(4); }
 void DrMdoCtlSeamLowMap::callSpAlphaRenderSeamLowMap() { renderSeamLowMap(5); }
 
 void DrMdoCtlSeamLowMap::createLowDisplayList() {}
+
+// The game inlines DrMdoMat::updateMatFstCallBack and DrMdoSetup::updateUniformBlock here (as in DrMdoCtlSeamBaseMap::updateBaseMapRenderList). `baseIndex` is the game's load of the
+// base map index in the preheader of the search loop (`ldr x9, [x20, #0x20]; ldrh w9, [x9, #0x32]` at 0x7100824fa4, before the first test of a base map): written in the
+// comparison the loads stay in the loop (8 differing lines). The tail clears the shifted bit with `index` read first and `(flags | bit) != 0`
+// (0x7100825160: `orr w10, w8, w9; cbz`): `flags != 0 || bit != 0` gives `cmp; ccmp` and the inline expression `orr w10, w9, w8`.
+void DrMdoCtlSeamLowMap::updateLowMapRenderList() {
+  DrCalcViewWork *view = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrCalcClipMan *clip = m_drMan->m_drCalcMan->m_drCalcClipMan;
+  for (DrResMdoSeamWrkLow *low = unknown2c8.unknown10.unknown00; low != nullptr; low = low->unknown08) {
+    unknown30 = low->m_mdoWrkMatRes;
+    if (unknown30 == nullptr) {
+      continue;
+    }
+    u16 baseIndex = low->unknown20->unknown32;
+    const u32 *baseBits = nullptr;
+    const DrResMdoAlpTbl *alpha = nullptr;
+    for (DrResMdoSeamWrkBase *base = unknown290.unknown10.unknown00; base != nullptr; base = base->unknown08) {
+      if (base->m_mdoWrkMatRes != nullptr && base->unknown84 == baseIndex) {
+        baseBits = base->unknowne8;
+        alpha = base->m_drResMdoAlpTbl;
+        break;
+      }
+    }
+    if (low->updateRenderList(view, clip, m_drResBitTbl, baseBits, alpha)) {
+      unknownf8 |= low->unknownac;
+      updateMatFstCallBack();
+      updateMatCallBack(low->unknown90);
+      updateAnim(m_frameSpd * m_drMan->unknown1c8c, low->unknown90, nullptr);
+      updateTimerCalc(low->unknown90);
+      updateUniformBlock(low->unknown90);
+      s32 index = DrMan::s_nDblNowIdx;
+      if ((low->unknown9c | (0x20 << index)) != 0) {
+        low->unknown9c &= ~(0x20 << index);
+      }
+      unknownc7c |= 1;
+    }
+  }
+}
 
 void DrMdoCtlSeamLowMap::updateLowMap() {
   readLowMapCheck();

@@ -3,6 +3,7 @@
 
 #include "dr/dr_draw_work_info.h"
 #include "ml/work_background.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -44,7 +45,25 @@ class WinProc;
 enum FILE_PRIO {};
 enum RenderSpecMode {};
 
-struct DR_CAPCUBE_PARAM;
+struct DR_CAPCUBE_PARAM {
+  DR_CAPCUBE_PARAM();
+
+  s32 unknown00;    // Inferred role: unknown; original member name unknown.
+  s32 unknown04;    // Inferred role: unknown; original member name unknown.
+  u64 unknown08[5]; // Inferred role: unknown; original member name unknown.
+  u8 unknown30[13]; // Inferred role: unknown; original member name unknown.
+  u8 _3d[0x40 - 0x3d];
+  u64 unknown40;     // Inferred role: unknown; original member name unknown.
+  bool unknown48[5]; // Inferred role: unknown; original member name unknown.
+  u8 _4d[0x50 - 0x4d];
+  mm::Col3 unknown50; // Inferred role: unknown; original member name unknown.
+  f32 unknown5c;      // Inferred role: unknown; original member name unknown.
+  s32 unknown60;      // Inferred role: unknown; original member name unknown.
+  s32 unknown64;      // Inferred role: unknown; original member name unknown.
+};
+
+static_assert(offsetof(DR_CAPCUBE_PARAM, unknown50) == 0x50, "");
+static_assert(sizeof(DR_CAPCUBE_PARAM) == 0x68, "");
 
 struct DR_VIEW_PARAM {
   s32 unknown00;                         // Inferred role: view position x; original member name unknown.
@@ -220,6 +239,7 @@ public:
   static s32 s_nDblIdx;
   static s32 s_nDblMemIdx;
   static s32 s_nDblNowIdx;
+  static s32 s_nTriNowIdx;
   static bool s_bSRGBMode;
   static bool s_bFogSRGB;
   static bool s_bSeamDebug;
@@ -231,7 +251,8 @@ public:
   mtl::ALLOC_HANDLE unknown18; // Inferred role: mem; original member name unknown.
   mtl::ALLOC_HANDLE unknown1c; // Inferred role: mem data ("DrData"); original member name unknown.
   mtl::ALLOC_HANDLE unknown20; // Inferred role: mem; original member name unknown.
-  u8 _0024[0x0070 - 0x0024];
+  u8 _0024[0x0068 - 0x0024];
+  Scn *unknown68;                                        // Inferred role: scn passed to the constructor, DrCalcViewWork::begin (1.0.0: 0x71008aa6e0) takes its camera; original member name unknown.
   DrIniSys *m_drIniSys;                                  // Inferred role: ini sys; original member name unknown.
   DrPixlMan *m_drPixlMan;                                // Inferred role: pixl man; original member name unknown.
   DrShdMan *m_drShdMan;                                  // Inferred role: shd man; original member name unknown.
@@ -338,7 +359,8 @@ public:
   bool unknown1d73; // Inferred role: simple shadow render skip, read by DrMdoSmlShadowMan::shadowRender; original member name unknown.
   u8 _1d74[0x1d75 - 0x1d74];
   bool unknown1d75; // Inferred role: IBL skip; original member name unknown.
-  u8 _1d76[0x1d78 - 0x1d76];
+  bool unknown1d76; // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
+  u8 _1d77[0x1d78 - 0x1d77];
   bool unknown1d78; // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
   u8 _1d79[0x1d7a - 0x1d79];
   bool unknown1d7a;   // Inferred role: shadow map override; original member name unknown.
@@ -348,7 +370,9 @@ public:
   bool unknown1d7e;   // Inferred role: skips GBuffRender; original member name unknown.
   u8 _1d7f[0x1d80 - 0x1d7f];
   bool m_clip; // Inferred role: clip; named after the game accessor ml::ScnRenderDrSysParmAcc::setClip.
-  u8 _1d81[0x1d8c - 0x1d81];
+  u8 _1d81[0x1d86 - 0x1d81];
+  bool unknown1d86; // Inferred role: keeps the camera position of DrCalcViewWork::begin and skips its view clip setup (1.0.0: 0x71008aa70c); original member name unknown.
+  u8 _1d87[0x1d8c - 0x1d87];
   bool unknown1d8c; // Inferred role: flag, copied to unknown1d8d at the end of the setup; original member name unknown.
   bool unknown1d8d; // Inferred role: copy of unknown1d8c; original member name unknown.
   bool unknown1d8e; // Inferred role: skips the env coli parameters; original member name unknown.
@@ -384,6 +408,7 @@ static_assert(offsetof(DrMan, unknown14) == 0x0014, "");
 static_assert(offsetof(DrMan, unknown18) == 0x0018, "");
 static_assert(offsetof(DrMan, unknown1c) == 0x001c, "");
 static_assert(offsetof(DrMan, unknown20) == 0x0020, "");
+static_assert(offsetof(DrMan, unknown68) == 0x0068, "");
 static_assert(offsetof(DrMan, m_drIniSys) == 0x0070, "");
 static_assert(offsetof(DrMan, m_drPixlMan) == 0x0078, "");
 static_assert(offsetof(DrMan, m_drShdMan) == 0x0080, "");
@@ -467,12 +492,14 @@ static_assert(offsetof(DrMan, unknown1d6e) == 0x1d6e, "");
 static_assert(offsetof(DrMan, m_fogSkip) == 0x1d71, "");
 static_assert(offsetof(DrMan, unknown1d73) == 0x1d73, "");
 static_assert(offsetof(DrMan, unknown1d75) == 0x1d75, "");
+static_assert(offsetof(DrMan, unknown1d76) == 0x1d76, "");
 static_assert(offsetof(DrMan, unknown1d78) == 0x1d78, "");
 static_assert(offsetof(DrMan, unknown1d7a) == 0x1d7a, "");
 static_assert(offsetof(DrMan, m_mdlDblPause) == 0x1d7b, "");
 static_assert(offsetof(DrMan, unknown1d7d) == 0x1d7d, "");
 static_assert(offsetof(DrMan, unknown1d7e) == 0x1d7e, "");
 static_assert(offsetof(DrMan, m_clip) == 0x1d80, "");
+static_assert(offsetof(DrMan, unknown1d86) == 0x1d86, "");
 static_assert(offsetof(DrMan, unknown1d8c) == 0x1d8c, "");
 static_assert(offsetof(DrMan, unknown1d8d) == 0x1d8d, "");
 static_assert(offsetof(DrMan, unknown1d8e) == 0x1d8e, "");

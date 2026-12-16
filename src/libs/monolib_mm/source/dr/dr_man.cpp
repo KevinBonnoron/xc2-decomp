@@ -604,6 +604,58 @@ void DrMdlMan::addDelList(int cate) {
   m_drMdoSmlShadowMan->addObjList(cate);
 }
 
+// 1.0.0: 0x71007cadb0, 159 instructions. `next` is read in each arm as in addDelList: written once before the test, SimplifyCFG hoists the loads of
+// both arms to the loop head (158 instructions, the model in x21 with a copy at the loop head); the game loads it in the unlink of the delete arm
+// (0x71007caea4), in the change arm before the test (0x71007caec0) and in the arm that changes nothing. `newCate` is read before the flag clear: the game
+// loads it after the store of the clear (0x71007caed4 behind 0x71007caed0), but with the clear first the flags and the category share w8 and the first
+// test of the loop comes out in w9/w8 swapped (7 differing lines). The flag shifts are locals: with `DrMan::s_nDblIdx` read in the loop 50 lines differ.
+void DrMdlMan::updateList(int cate) {
+  DrMdlBase *mdl = unknown220->unknown00;
+  if (mdl != nullptr) {
+    // The game reads DrMan::s_nDblIdx once before the loop (0x71007cade8) and shifts both flags there (0x71007cae08, 0x71007cae0c).
+    s32 index = DrMan::s_nDblIdx;
+    u32 deleteFlag = DrMdlBase::unknown038_3 << index;
+    u32 changeFlag = DrMdlBase::unknown038_7 << index;
+    do {
+      DrMdlBase *next;
+      if (!(mdl->m_disp & deleteFlag)) {
+        if (mdl->m_disp & changeFlag) {
+          next = mdl->unknown10;
+          u32 newCate = mdl->unknown1d;
+          mdl->m_disp &= ~(DrMdlBase::unknown038_7 | DrMdlBase::unknown038_8);
+          if (newCate != mdl->unknown1a) {
+            unknown0a8[cate].unknown001(mdl);
+            unknown0a8[newCate].unknown004(mdl);
+            mdl->m_disp &= ~(DrMdlBase::unknown038_5 | DrMdlBase::unknown038_6);
+            mdl->unknown1a = newCate;
+            mdl->chageShadowObject(m_drMdoSmlShadowMan);
+          }
+        } else {
+          next = mdl->unknown10;
+        }
+      } else {
+        next = mdl->unknown10;
+        unknown0a8[cate].unknown001(mdl);
+        unknown108[cate].unknown004(mdl);
+      }
+      mdl = next;
+    } while (mdl != nullptr);
+  }
+  DrGpuCheckObj *check = unknown228->unknown00;
+  if (check != nullptr) {
+    do {
+      u32 isDelete = check->isDeleteCall();
+      DrGpuCheckObj *next = check->unknown10;
+      if (isDelete) {
+        unknown148[cate].unknown001(check);
+        unknown1a8[cate].unknown004(check);
+      }
+      check = next;
+    } while (check != nullptr);
+  }
+  m_drMdoSmlShadowMan->updateList();
+}
+
 int DrMdlMan::headerChek(const void *data) {
   const unknown003 *header = static_cast<const unknown003 *>(data);
   switch (header->unknown00) {
@@ -1167,6 +1219,23 @@ void DrMan::setGlobalWind(const mm::Vec3 &globalWind) { m_globalWind[s_nDblStock
 
 const mm::Vec3 &DrMan::getGlobalWind() const { return m_globalWind[s_nDblNowIdx]; }
 
+// 1.0.0 0x71007c845c: the game zeroes the 13 bytes at 0x30 first (init list), then stores the other members in this order; other orders differ in the store order only.
+DR_CAPCUBE_PARAM::DR_CAPCUBE_PARAM() : unknown30() {
+  unknown00 = 0;
+  unknown04 = 1;
+  for (s32 i = 0; i < 5; i++) {
+    unknown08[i] = 0;
+  }
+  for (s32 i = 0; i < 5; i++) {
+    unknown48[i] = true;
+  }
+  unknown50 = mm::Col3::black;
+  unknown5c = 0.0f;
+  unknown40 = 0;
+  unknown60 = -1;
+  unknown64 = 0;
+}
+
 void DrMan::callCubeMapRender(const DR_CAPCUBE_PARAM &param) {}
 
 bool DrMan::isSRGBMode() { return s_bSRGBMode; }
@@ -1194,6 +1263,26 @@ void DrMan::setSeamMapStmOk(bool isOk) { m_seamMapStmOk[s_nDblIdx] = isOk; }
 bool DrMan::isSeamMapStmOk() const { return m_seamMapStmOk[s_nDblStockIdx]; }
 
 void DrMan::setAvatarCapMode(s32 avatarCapMode) {}
+
+void DrMan::tail() {
+  m_drCalcTexStreamMan->jobWait();
+  bool previous = s_nDblIdx != 0;
+  s_nDblIdx = !previous;
+  s_nDblStockIdx = previous;
+  if (!m_mdlDblPause) {
+    s_nDblMemIdx = s_nDblIdx;
+  }
+  s_nDblNowIdx = s_nDblIdx;
+  if (s_nTriNowIdx >= 2) {
+    s_nTriNowIdx = 0;
+  } else {
+    s_nTriNowIdx = s_nTriNowIdx + 1;
+  }
+  m_drIrrVolMan->tail();
+  if (unknown1e00 != nullptr) {
+    unknown1e00->tail();
+  }
+}
 
 void DrMan::setDblNowIdx(int index) {
   s_nDblNowIdx = index;

@@ -13,6 +13,7 @@ namespace mm {
 struct Aabb;
 struct Quat;
 struct Vec3;
+struct Vec4;
 } // namespace mm
 
 namespace fw {
@@ -122,6 +123,7 @@ public:
   static bool testDisableFallDeadForDebug(GF_OBJ_HANDLE *handle);
   static void setDisableAutoHeal(GF_OBJ_HANDLE *handle, bool disableAutoHeal);
   static bool testDisableAutoHeal(GF_OBJ_HANDLE *handle);
+  static bool getModelBoneScale(GfComModel *model, const char *bone, mm::Vec4 *scale);
   static GfObjProperty *getProperty(GF_OBJ_HANDLE *handle);
   static GfWeapon *getWeaponMountObject(GF_OBJ_HANDLE *handle);
   static GfWeapon *getExtraMountObject(GF_OBJ_HANDLE *handle);

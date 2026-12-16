@@ -46,6 +46,7 @@
 #include "grlib/cglib_state.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
@@ -444,10 +445,7 @@ void DrPixlPostMan::renderRefractionMap(bool isRefractionMap, bool isHalfMap) {
   // DrPixlPostObjMotionBlur (ofs[8]) of this unit: the game's frame holds 32 bytes for it (the uniform utility sits at sp+0x20,
   // 0x7100842e84, and the four values at sp+0), with `f32 work[4]` the frame is 16 bytes smaller.
   f32 work[8];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(offset, work);
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*m_drPixlMan->unknown7f0->unknown138->unknown70, location);
@@ -637,8 +635,8 @@ void DrPixlPostMan::renderDeferredTemporal() {
   matrix.unknown009(matrix, viewWork->unknown280 * viewWork->unknown380);
   psUniform.setMat44SetMat44(toPrevScreen, matrix);
   mm::Vec4 jitterValue;
-  jitterValue.x = viewWork->unknownac0[0] - viewWork->unknownad0[0];
-  jitterValue.y = -(viewWork->unknownac0[1] - viewWork->unknownad0[1]);
+  jitterValue.x = viewWork->unknownac0.x - viewWork->unknownad0.x;
+  jitterValue.y = -(viewWork->unknownac0.y - viewWork->unknownad0.y);
   jitterValue.z = 0.0f;
   jitterValue.w = 0.0f;
   psUniform.setVec4SetVec4(jitter, jitterValue);
@@ -983,8 +981,8 @@ void DrPixlPostMan::renderDownDepth(bool isDepth, bool isTemporal, bool isEtc) {
   uniform.setMat44SetMat44(toPrevScreen, matrix);
   u32 jitter = uniform.unknown001("gJitter");
   mm::Vec4 jitterValue;
-  jitterValue.x = viewWork->unknownac0[0] - viewWork->unknownad0[0];
-  jitterValue.y = -(viewWork->unknownac0[1] - viewWork->unknownad0[1]);
+  jitterValue.x = viewWork->unknownac0.x - viewWork->unknownad0.x;
+  jitterValue.y = -(viewWork->unknownac0.y - viewWork->unknownad0.y);
   jitterValue.z = 0.0f;
   jitterValue.w = 0.0f;
   uniform.setVec4SetVec4(jitter, jitterValue);

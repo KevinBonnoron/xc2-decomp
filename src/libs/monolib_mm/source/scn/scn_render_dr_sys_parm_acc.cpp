@@ -19,7 +19,6 @@ struct Aabb;
 } // namespace mm
 
 namespace ml {
-struct DR_CAPCUBE_PARAM;
 
 ScnRenderDrSysParmAcc::ScnRenderDrSysParmAcc() : m_drMan(nullptr), m_drPixlPostParm(nullptr), unknown10(0) {
   m_drMan = DrMan::get();
@@ -95,7 +94,7 @@ void ScnRenderDrSysParmAcc::setBlmStr(f32 x, f32 y, f32 z) {
 }
 
 void ScnRenderDrSysParmAcc::setBlmGauss(f32 x, f32 y, f32 z) {
-  f32 *blmGauss = m_drPixlPostParm->m_blmGauss;
+  f32 *blmGauss = &m_drPixlPostParm->m_blmStr[5];
   blmGauss[0] = x;
   blmGauss[1] = y;
   blmGauss[2] = z;
@@ -115,7 +114,7 @@ const f32 *ScnRenderDrSysParmAcc::getBlmWeight() const { return m_drPixlPostParm
 
 const f32 *ScnRenderDrSysParmAcc::getBlmStr() const { return m_drPixlPostParm->m_blmStr; }
 
-const f32 *ScnRenderDrSysParmAcc::getBlmGauss() const { return m_drPixlPostParm->m_blmGauss; }
+const f32 *ScnRenderDrSysParmAcc::getBlmGauss() const { return &m_drPixlPostParm->m_blmStr[5]; }
 
 void ScnRenderDrSysParmAcc::setLensFlare(bool lensFlare) { m_drPixlPostParm->m_lensFlare = lensFlare; }
 
@@ -470,9 +469,9 @@ void ScnRenderDrSysParmAcc::setShadowStr(f32 shadowStr) { m_drPixlPostParm->m_sh
 
 f32 ScnRenderDrSysParmAcc::getShadowStr() const { return m_drPixlPostParm->m_shadowStr; }
 
-void ScnRenderDrSysParmAcc::setShadowChacheAngle(f32 shadowChacheAngle) { m_drPixlPostParm->m_shadowChacheAngle = shadowChacheAngle; }
+void ScnRenderDrSysParmAcc::setShadowChacheAngle(f32 shadowChacheAngle) { m_drPixlPostParm->m_shadowChacheAngle[0] = shadowChacheAngle; }
 
-f32 ScnRenderDrSysParmAcc::getShadowChacheAngle() const { return m_drPixlPostParm->m_shadowChacheAngle; }
+f32 ScnRenderDrSysParmAcc::getShadowChacheAngle() const { return m_drPixlPostParm->m_shadowChacheAngle[0]; }
 
 void ScnRenderDrSysParmAcc::callCubeMapRender(const DR_CAPCUBE_PARAM &param) { m_drMan->callCubeMapRender(param); }
 
@@ -544,6 +543,23 @@ void ScnRenderDrSysParmAcc::setGBuffDebugParam(GBuffDebugType type, f32 min, f32
     firstPostParm->unknown320[4].unknown00[1] = max;
     break;
   }
+}
+
+// The game (1.0.0: 0x71007b5f18, 14 instructions) stores the first four ranges as f32 pairs (min zeros, then max 1.0f) and the fifth as ONE 64-bit constant (str x9, [x8, #832]):
+// the copy of a local range gives that i64 store, while two f32 assignments give two stores; the minimum-first order gives the game's registers (a 1.0f first store makes
+// the pre-RA scheduler hoist the constant above the pointer loads and swap x8/x9). Odd form kept because only it matches.
+void ScnRenderDrSysParmAcc::setGBuffDebugDefault() {
+  DrPixlPostParm *postParm = m_drMan->unknown120[0];
+  for (int i = 0; i < 4; i++) {
+    postParm->unknown320[i].unknown00[0] = 0.0f;
+  }
+  for (int i = 0; i < 4; i++) {
+    postParm->unknown320[i].unknown00[1] = 1.0f;
+  }
+  auto range = postParm->unknown320[4];
+  range.unknown00[0] = 0.0f;
+  range.unknown00[1] = 1.0f;
+  postParm->unknown320[4] = range;
 }
 
 void ScnRenderDrSysParmAcc::createAddRenderView(ScnRenderDrViewCtrl *viewCtrl) {

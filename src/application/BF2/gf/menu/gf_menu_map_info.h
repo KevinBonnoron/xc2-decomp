@@ -9,6 +9,7 @@
 
 namespace fw {
 class CommonResource;
+struct UpdateInfo;
 } // namespace fw
 
 namespace gf {
@@ -59,6 +60,7 @@ public:
   void finalize();
   static bool isInitialized();
   static bool isLoading();
+  static void postUpdate(const fw::UpdateInfo &info);
   static void setCurrentMap(u32 map);
   static u32 getMapAreaCount(int index);
   static bool getMapArea(int index, u32 areaIndex, MapAreaInfo &info);
@@ -78,6 +80,16 @@ public:
     u32 unknown00;                // Inferred role: version; original member name unknown.
     u32 unknown04;                // Inferred role: area count; original member name unknown.
     MapAreaInfo m_mapAreaInfo[1]; // Inferred role: areas; original member name unknown.
+  };
+
+  // Layout evidence: postUpdate (0x71003c73f0) reads the asset data of a segment resource (the _map.seg file of an area) at 0x00 to 0x12.
+  struct unknown002 {
+    u32 unknown00; // Inferred role: tile width; original member name unknown.
+    u32 unknown04; // Inferred role: tile height; original member name unknown.
+    u32 unknown08; // Inferred role: tile columns; original member name unknown.
+    u32 unknown0c; // Inferred role: tile rows; original member name unknown.
+    u16 unknown10; // Inferred role: horizontal margin; original member name unknown.
+    u16 unknown12; // Inferred role: vertical margin; original member name unknown.
   };
 
   bool unknown08;                                  // Inferred role: initialized; original member name unknown.

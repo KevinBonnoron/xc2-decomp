@@ -217,6 +217,22 @@ int ParticleManager::convert_key_by_material_index(int key, FxHeader *header) co
   return key;
 }
 
+material::MaterialBase *ParticleManager::parse_efb_tex(int key, u8 *data, void *owner, bool isResident) {
+  if (key >= 0x10000000) {
+    return material::MaterialManager::getPtr()->getMaterialByKey(key, nullptr);
+  }
+  renderer::RenderManager *renderManager = renderer::RenderManager::get();
+  unknown007 *table = unknown002<unknown007>(data, reinterpret_cast<const unknown001 *>(data)->unknown10);
+  if (table == nullptr) {
+    return nullptr;
+  }
+  if (static_cast<int>(table->unknown00) <= key) {
+    return nullptr;
+  }
+  const unknown006 *entry = table->get(key);
+  return renderManager->tex_loadmem(entry->unknown00, unknown002<void>(table, entry->unknown0c), entry->unknown08, entry->unknown04, data, isResident, owner);
+}
+
 void ParticleManager::parse_efb_type0051(u8 *data) { unknown160 = unknown002<u8>(data, reinterpret_cast<const unknown001 *>(data)->unknown10); }
 
 void ParticleManager::parse_efb_type0050(u8 *data) {
@@ -588,6 +604,20 @@ bool ParticleManager::testRayChara(mm::Vec3 &outNormal, mm::Vec3 &outPos, const 
     outPos = def.unknown10.unknown50.unknown00;
   }
   return true;
+}
+
+void efAstMsg(const char *cond, const char *format, ...) {
+  if (cond != nullptr) {
+    return;
+  }
+  va_list args;
+  va_start(args, format);
+  vsnprintf(s_messageBuffer, sizeof(s_messageBuffer), format, args);
+  va_end(args);
+  ParticleManager::s_pOutputDebugStringFunc("_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_");
+  ParticleManager::s_pOutputDebugStringFunc(s_messageBuffer);
+  ParticleManager::s_pOutputDebugStringFunc("_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_");
+  CusAssert();
 }
 
 void efMsg(const char *format, ...) {

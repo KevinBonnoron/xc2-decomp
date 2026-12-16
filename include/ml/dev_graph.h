@@ -68,6 +68,7 @@ public:
   static DevGraphModeType getRenderMode();
   static void grSetViewport(const mm::Rect<int> &viewport, int index);
   static void grSetScissor(const mm::Rect<int> &scissor);
+  static void setViewport(const mm::Rect<int> *viewport, const mm::Rect<int> *scissor, const mm::Rect<int> *renderRect);
   static void grClearScreen();
   static void grSetClearCol(const mm::Col4 &color);
   static void grSetDoubleSide(bool isDoubleSide);

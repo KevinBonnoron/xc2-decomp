@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -10,7 +11,7 @@ class DrFogMan;
 class DrLightMan;
 class DrMan;
 
-class DrEnvironmentObj {
+class DrEnvironmentObj : public unknown199<DrEnvironmentObj> {
 public:
   enum Flag {
     FLAG_UNKNOWN_0 = 1 << 0,   // Inferred role: disp off; original name unknown.
@@ -38,11 +39,9 @@ public:
 
   void setMatrix(const mm::Mat44 &matrix) { m_matrix = matrix; }
 
-  DrEnvironmentObj *unknown08; // Inferred role: prev; original member name unknown.
-  DrEnvironmentObj *unknown10; // Inferred role: next; original member name unknown.
-  DrMan *m_drMan;              // Inferred role: dr man; original member name unknown.
-  DrLightMan *m_drLightMan;    // Inferred role: light man; original member name unknown.
-  DrFogMan *m_drFogMan;        // Inferred role: fog man; original member name unknown.
+  DrMan *m_drMan;           // Inferred role: dr man; original member name unknown.
+  DrLightMan *m_drLightMan; // Inferred role: light man; original member name unknown.
+  DrFogMan *m_drFogMan;     // Inferred role: fog man; original member name unknown.
   mm::Mat44 m_matrix;
   mm::Vec3 m_offsetPos; // Inferred role: offset pos; named after the game accessor ml::ScnObjLightDrSys::getOffsetPos.
   f32 m_frame;

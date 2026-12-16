@@ -3,9 +3,16 @@
 #include "bin/bin_binary_resolver.h"
 #include "dr/dr_irr_vol_cascade.h"
 #include "dr/dr_irr_vol_sector.h"
+#include "dr/dr_light_man.h"
+#include "dr/dr_man.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "ml/cache_draw.h"
 #include "ml/ml_mem.h"
+#include "ml/scn.h"
+#include "ml/scn_util.h"
 #include "mm_math/mm_aabb.h"
+#include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
 namespace ml {
@@ -70,6 +77,44 @@ void DrIrrVolMan::update() {
     createResources();
   }
   updateIrrVol(false);
+}
+
+void DrIrrVolMan::updateIrrVol(bool force) {
+  if (unknown08 == nullptr || unknown98 == nullptr) {
+    return;
+  }
+  DrMan *drMan = m_drMan;
+  DrLightMan *lightMan = drMan->unknown588;
+  if (lightMan == nullptr) {
+    return;
+  }
+  if (unknown0b4 == 0) {
+    irrvol::DrIrrVolCascade *cascade = unknown98[unknown08->unknown20 - 1];
+    f32 step = unknown08->m_sCascadeInfo[0].unknown20;
+    unknown0b0 = step + unknown0b0;
+    mm::Vec3 snapped;
+    cascade->calcSnappedWorldPos(snapped, m_irrVolCenterPos);
+    mm::Vec3 half = cascade->unknown5a0 * 0.5f;
+    mm::Vec3 upper = snapped + half;
+    if (unknown0b0 > upper.z) {
+      mm::Vec3 lower = snapped - half;
+      unknown0b0 = step * 0.5f + lower.z;
+    }
+    updateTimeAndWether(drMan->m_timerVal, drMan->unknown120[drMan->unknown1c98]->m_weather, 1.0f);
+  }
+  u32 count = unknown1c4 < unknown08->unknown20 ? unknown1c4 : unknown08->unknown20;
+  for (u32 i = 0; i < count; i++) {
+    unknown98[i]->update(unknown0b0, unknown0b8, unknown124, lightMan->unknown12c, m_irrVolCenterPos, force, unknown0b4);
+  }
+  if (unknown1c9) {
+    DebDraw *debDraw = DebDraw::get(-1);
+    ScnUtil::setPerspective(Scn::get(), debDraw, nullptr);
+    for (u32 i = 0; i < unknown08->unknown20; i++) {
+      if (i == 0) {
+        unknown98[0]->drawDebugInfo(debDraw);
+      }
+    }
+  }
 }
 
 void DrIrrVolMan::tail() {

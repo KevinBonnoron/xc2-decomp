@@ -29,6 +29,63 @@ void GfMenuObjBladeChange::update() {
   GfMenuObject::update();
 }
 
+// The curve is read before the method flags, and the stores of the second arm follow the order time, curve, method, distance, `unknown12`, `unknown14`
+// (0x71003f4b4c to 0x71003f4b90): of the 720 orders of the stores of the two arms with the common tail below, only this one gives the game's `stp w8, w0, [sp, #16]`
+// pairs and the same instruction order (73 instructions). The time of the awakening arm is stored after the `if`, with `unknown12` and `unknown14`: written in
+// each arm, the two phis of the join come in the other order (`orr w8, wzr, #4` before `fmov s0, #0.25` at 0x71003f4b40). `unknown14 |= 4` reads the
+// stored value again after the call of the else arm (0x71003f4ba4), which is why it is a `|=`.
+void GfMenuObjBladeChange::ctrlAwakening(bool isAwakening) {
+  ui::UIObjectAcc acc(unknown18, "LAY_main");
+  if (isAwakening) {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown0c = GfMenuObjUtil::getPresetCtrlCurve(1);
+    param.unknown08 = 8;
+    param.unknown20 = 0x40;
+    if (unknown2c) {
+      param.unknown00 = 0.25f;
+    } else {
+      param.unknown08 = 9;
+      param.unknown00 = GfMenuObjUtil::getPresetCtrlTime(1);
+    }
+    param.unknown12 = true;
+    param.unknown14 |= 4;
+    param.unknown18 = unknown24;
+    unknown24 = GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+  } else {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown00 = 0.25f;
+    param.unknown0c = GfMenuObjUtil::getPresetCtrlCurve(1);
+    param.unknown08 = 0x10;
+    param.unknown20 = 0;
+    param.unknown12 = true;
+    param.unknown14 |= 4;
+    param.unknown18 = unknown24;
+    unknown24 = GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+  }
+}
+
+// The game runs the constructor of `param` twice in a row before the branch (0x71003f4c18 and 0x71003f4c20 store the same words, both groups end with
+// `stp xzr, xzr, [sp, #8]`): `param` is constructed at its declaration and again by `param = CtrlParam()` at the start of each arm, which SimplifyCFG hoists
+// above the test (68 instructions; one construction is 59, the assignment before the `if` 60). `unknown08 |= 1` and `|= 2` read the constructed zero
+// (`and x8, xzr, #0xffffffff; orr w8, w8, #1`): with `= 1` the function has 67 instructions.
+void GfMenuObjBladeChange::ctrlHomuri(bool isHomuri) {
+  ui::UIObjectAcc acc(unknown18, "LAY_main");
+  GfMenuObjUtil::CtrlParam param;
+  if (isHomuri) {
+    param = GfMenuObjUtil::CtrlParam();
+    param.unknown08 |= 1;
+    param.unknown00 = 0.25f;
+    GfMenuObjUtil::startCtrl(acc.searchChild("LAY_blade_sp"), param, nullptr);
+    acc.setDispChild(true, "IMG_blade_sp_icon");
+  } else {
+    param = GfMenuObjUtil::CtrlParam();
+    param.unknown08 |= 2;
+    param.unknown00 = 0.25f;
+    GfMenuObjUtil::startCtrl(acc.searchChild("LAY_blade_sp"), param, nullptr);
+    acc.setDispChild(false, "IMG_blade_sp_icon");
+  }
+}
+
 void GfMenuObjBladeChange::updateFace(u32 index) {
   mm::mtl::FixStr<32> name;
   name.format("IMG_face@%02d", index + 1);

@@ -3,6 +3,7 @@
 
 #include "event/chara_walk_calculator.h"
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 #include "types.h"
 
 namespace gf {
@@ -16,15 +17,16 @@ class CharaIKUpdater;
 
 class CharaWalkPos : public ICmd {
 public:
+  CharaWalkPos() : unknown08(gf::unknown020), m_charaIKUpdater(nullptr), m_charaDysUpdater(nullptr), unknown20(0), unknown24(0), unknown28(0) {}
   virtual RESULT update(const Param &param);
   virtual void term();
 
 private:
-  gf::GF_OBJ_HANDLE *unknown08;       // Inferred role: handle; original member name unknown.
-  CharaIKUpdater *m_charaIKUpdater;   // Inferred role: ik updater; original member name unknown.
-  CharaDysUpdater *m_charaDysUpdater; // Inferred role: dys updater; original member name unknown.
-  int unknown20;                      // Inferred role: gravity off mode, gravity is restored when 0; original member name unknown.
-  u8 _24[0x28 - 0x24];
+  gf::GF_OBJ_HANDLE *unknown08;              // Inferred role: handle; original member name unknown.
+  CharaIKUpdater *m_charaIKUpdater;          // Inferred role: ik updater; original member name unknown.
+  CharaDysUpdater *m_charaDysUpdater;        // Inferred role: dys updater; original member name unknown.
+  int unknown20;                             // Inferred role: gravity off mode, gravity is restored when 0; original member name unknown.
+  int unknown24;                             // Role and original member name unknown; zeroed by the constructor (one 64 bit store with unknown20).
   int unknown28;                             // Inferred role: walk state, 2 while turning; original member name unknown.
   CharaWalkCalculator m_charaWalkCalculator; // Inferred role: calculator; original member name unknown.
   u8 unknownc0[0xd0 - 0xc0];                 // Inferred role: c0; original member name unknown.

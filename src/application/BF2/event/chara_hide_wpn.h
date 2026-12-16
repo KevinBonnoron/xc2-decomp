@@ -6,7 +6,10 @@
 namespace event {
 
 class CharaHideWpn : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaHideWpn() : unknown08() {}
   enum {
     FLAG_UNKNOWN_0 = 0,   // Inferred role: valid flag; original name unknown.
     FLAG_UNKNOWN_1 = 1,   // Inferred role: left flag; original name unknown.

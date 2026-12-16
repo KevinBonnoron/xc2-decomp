@@ -2,11 +2,13 @@
 
 #include <math.h>
 
+#include "framework/object/updatable_object.h"
 #include "fw/fw_transform.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_property_field.h"
+#include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -59,6 +61,38 @@ void AccessPlugin::onDeactivate() {
   if (m_GF_OBJ_HANDLE != unknown020) {
     m_GF_OBJ_HANDLE = unknown020;
     SCOM_ACCESS_TARGET::create(unknown020);
+  }
+}
+
+// The clear of the target (`active` and the member back to unknown020) is written in both arms of the obj test: the game (0x7100575f18) stores the member in each arm before the shared
+// create call and keeps -1 in x23 for both clears. Measured 2026-12-04: one shared else (`obj != nullptr && unknown28 != 0`, or the sunk store of one phi) is 88 instructions against
+// the game's 90, the nested form with the clear written twice is 90 and matches.
+void AccessPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateInfo &) {
+  GF_OBJ_HANDLE *target = StateUtil::getTarget(behavior);
+  GF_OBJ_HANDLE *active = unknown020;
+  if (target != unknown020) {
+    GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+    if (isActiveRange(*property, *getParam(getParamIndex(*property)), target)) {
+      active = target;
+    }
+  }
+
+  if (m_GF_OBJ_HANDLE != active) {
+    MsgPcFieldGetAccessType message;
+    GfObj *obj = GfObjUtil::getObj(active);
+    if (obj != nullptr) {
+      static_cast<GfObj *>(behavior.unknown08)->sendMessage(obj, message);
+      if (unknown28 != 0) {
+        m_GF_OBJ_HANDLE = active;
+      } else {
+        active = unknown020;
+        m_GF_OBJ_HANDLE = unknown020;
+      }
+    } else {
+      active = unknown020;
+      m_GF_OBJ_HANDLE = unknown020;
+    }
+    SCOM_ACCESS_TARGET::create(active);
   }
 }
 

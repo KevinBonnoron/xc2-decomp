@@ -6,6 +6,7 @@
 namespace layer {
 
 class LayerObj;
+struct LayerAnimeInfo;
 
 struct LyrLayoutPosData {
   u8 unknown00; // Inferred role: flags, bit 1 set when a res object is placed here; original member name unknown.
@@ -67,6 +68,8 @@ public:
   void setLayoutPosData(f32 &x, f32 &y, f32 &width, f32 &height, const char *name);
   void setLayoutObj(LayerObj *object, u32 index, bool initScale);
   void setLayoutObj(LayerObj *object, const char *name, bool initScale);
+  void setLayoutAnimeObj(LayerAnimeInfo &info, const LayerObj *object, u32 index, bool initScale);
+  void setLayoutAnimeObj(LayerAnimeInfo &info, const LayerObj *object, const char *name, bool initScale);
 
   const u8 *unknown00;                        // Inferred role: layout data; original member name unknown.
   u32 unknown08;                              // Inferred role: pos data count; original member name unknown.

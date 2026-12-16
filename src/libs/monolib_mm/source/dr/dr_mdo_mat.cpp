@@ -23,9 +23,11 @@
 #include "dr/dr_shd_mdo_man.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_dbl_uniform_block.h" // IWYU pragma: keep
+#include "grlib/cglib_mem_handle.h"
 #include "grlib/cglib_one_uniform_block.h" // IWYU pragma: keep
 #include "grlib/cglib_tri_uniform_block.h" // IWYU pragma: keep
 #include "grlib/cglib_uniform_array.h"
+#include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
@@ -35,6 +37,46 @@
 namespace ml {
 
 const f32 DrMdoMat::MDL_SCALE_PARAMS = 0.57735055f;
+
+// 0x71008283a4, 59 instructions, matched with the stores of the game in this order. The game stores the members in an order that the machine scheduler reorders freely (the
+// stores are independent), so the order of the statements below is the one measured to give the game's schedule: the two zero pointers of the avatar tables sit together (the
+// char mk texture count 0x16a next to them), the other four pointers come last and become the second memset (the game's `stp xzr, xzr` at 0x40 is the first pair, 0x60 and
+// 0x50 the memset), the box is set after the flag words. The four derived constructors (DrMdoNode, DrMdoAnim, DrMdoSetup, DrMdoCtl) inline this one.
+DrMdoMat::DrMdoMat(int viewNum) : DrMdlBase(viewNum) {
+  unknown30 = nullptr;
+  m_matrix = mm::Mat44::identity;
+  m_offsetPos = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknownc0 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknownd0[0] = 1.0f;
+  unknownd0[1] = 1.0f;
+  m_bloom = 1.0f;
+  m_frameSpd = 1.0f;
+  unknown168 = 0;
+  unknownf4 = 0;
+  unknownf8 = 0;
+  unknownfc = 0;
+  m_avatarMapColor = nullptr;
+  m_mdsMatCharMkTexTbl = nullptr;
+  unknown16a = 0;
+  m_AABBMax = mm::Vec3(0.5f, 0.5f, 0.5f);
+  m_AABBMin = mm::Vec3(-0.5f, -0.5f, -0.5f);
+  unknown140 = mm::Vec3(1.0f, 1.0f, 1.0f);
+  m_center = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknown150 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  m_length = 0.0f;
+  unknown164 = 0.0f;
+  unknowne0 = 1.0f;
+  unknowne4 = 0.0f;
+  unknowne8 = 1.0f;
+  unknownec = 0;
+  m_gpuRender = false;
+  unknown16b = 0;
+  unknown100 = 0;
+  unknown50 = nullptr;
+  m_drMdoSmlShadowObj = nullptr;
+  unknown60[0] = nullptr;
+  unknown60[1] = nullptr;
+}
 
 void DrMdoMat::initMdlInfo(const u8 *data, MdoWrkMatRes *matRes) {
   const unknown022 *header = reinterpret_cast<const unknown022 *>(data);
@@ -63,6 +105,26 @@ int DrMdoMat::getNodeAnmWrkRes(const u8 *data, u8 *work, MdoWrkMatRes *matRes) {
     matRes->unknown148 = nodeAnm;
   }
   return sizeof(unknown702);
+}
+
+// 0x71008287f0, 26 instructions. The game builds the 0x50 term as `lsl #30; and w0, w11, w10, asr #31`: the flag bit sign extended and masked. Every select form
+// (`flags & 2 ? 0x50 : 0`, `* 0x50`, `-(bit) & 0x50`) gives a csel or one more instruction; the shift pair is the only form measured that matches. The table offset is read before the
+// mask, so the table is formed first.
+u32 DrMdoMat::calcBillMdlInfo(const u8 *data, int, bool isInstance) {
+  const unknown022 *header = reinterpret_cast<const unknown022 *>(data);
+  if (!(header->unknown00 & (unknown022::FLAG_UNKNOWN_1 | unknown022::FLAG_UNKNOWN_2))) {
+    return 0;
+  }
+  const unknown714 *table = reinterpret_cast<const unknown714 *>(data + header->unknown74);
+  u32 size = static_cast<s32>(header->unknown00 << 30) >> 31 & 0x50;
+  if (header->unknown00 & unknown022::FLAG_UNKNOWN_2) {
+    if (isInstance) {
+      return size + 0x18;
+    }
+    s32 count = table->unknown14;
+    size = (size + 0x40 | 0x28) + count * 0x40 + (count + count / 32) * 4 + 0xc;
+  }
+  return size;
 }
 
 void DrMdoMat::resetNodeAnmWrkRes(const u8 *data, MdoWrkMatRes *matRes) {
@@ -445,6 +507,54 @@ void DrMdoMat::resetFurShaderRes(const u8 *data, u32 offset, MdoWrkMatRes *matRe
   const unknown008 *table = reinterpret_cast<const unknown008 *>(data + offset);
   matRes->unknown138->unknown08 = reinterpret_cast<const unknown005 *>(data + table->unknown04);
   matRes->unknown138->unknown00 = reinterpret_cast<const u16 *>(data + table->unknown00);
+}
+
+// Inferred helpers of the uniform arrays (original names unknown): the game works through the array pointer it loads once per call, which the members of
+// CGLibUniformArray do not give (getFlagWaveRes 0x71008285e0; the billboard setup of createBillMdlInfo 0x7100828888 does the same).
+template <typename T> static void unknown901(grlib::CGLibUniformArray<T> *array) {
+  grlib::CGLibMemHandle::free(array->unknown18);
+  if (array->unknown0c != 0) {
+    grlib::CGLibMemHandle::allocUniform(array->unknown18, array->unknown0c);
+    array->unknown10 = array->unknown0c;
+    array->unknown0c = 0;
+  }
+}
+
+template <typename T> static void unknown902(grlib::CGLibUniformArray<T> *array, u32 index, int size) { array->unknown0c += (*array)[index].setupArray(size, array->unknown18, array->unknown0c); }
+
+// 0x71008285e0, 109 instructions. `s64 uniformOffset = size;` is declared before the null test: the game sign extends the offset on the work path only, and the add of
+// the size stays above the test (written inside the test, the add is sunk below it and the three first instructions are in another order).
+int DrMdoMat::getFlagWaveRes(const u8 *data, u32 offset, u8 *work, MdoWrkMatRes *matRes) {
+  const unknown019 *table = reinterpret_cast<const unknown019 *>(data + offset);
+  u32 count = table->unknown08;
+  int size = count * 4 + 0x28;
+  int total = size + 0x28;
+  s64 uniformOffset = size;
+  if (work != nullptr) {
+    unknown009 *flagWave = reinterpret_cast<unknown009 *>(work);
+    flagWave->unknown08 = data + table->unknown04;
+    flagWave->unknown00 = reinterpret_cast<const u16 *>(data + table->unknown00);
+    flagWave->unknown10 = table->unknown08;
+    flagWave->unknown14 = 1;
+    flagWave->unknown20 = reinterpret_cast<f32 *>(work + 0x28);
+    for (int i = 0; i < table->unknown08; i++) {
+      flagWave->unknown20[i] = mtRandf1(0.0f, 100.0f);
+    }
+    flagWave->unknown18 = static_cast<grlib::CGLibUniformArray<grlib::CGLibTriUniformBlock> *>(static_cast<void *>(work + uniformOffset));
+    new (flagWave->unknown18) grlib::CGLibTriUniformArray;
+    flagWave->unknown18->setupArray(table->unknown08);
+    flagWave->unknown18->unknown0c = 0;
+    for (int i = 0; i < table->unknown08; i++) {
+      flagWave->unknown18->unknown0c += 0x300;
+    }
+    unknown901(flagWave->unknown18);
+    flagWave->unknown18->unknown0c = 0;
+    for (int i = 0; i < table->unknown08; i++) {
+      unknown902(flagWave->unknown18, i, 0x30);
+    }
+    matRes->unknown140 = flagWave;
+  }
+  return total;
 }
 
 void DrMdoMat::releaseBaseMapSeamMat(MdoWrkMatRes *matRes) {
@@ -893,6 +1003,51 @@ void DrMdoMat::releaseMat() {
   if (unknown30 != nullptr) {
     mtl::MemManager::deallocate(unknown30, 0, false);
     unknown30 = nullptr;
+  }
+}
+
+// The colour tables are written as u32 bit patterns and the chain unknown30->unknown110 is read again in each block: with f32/Col4 stores (or
+// a local for the chain) clang fully unrolls the 16-entry loops (98 instructions against 66); the u32 words keep them rolled like the game
+// (0x7100828dec). The `current` local before the header copy is measured: without it the copy swaps x8/x9 (66 = 66, 14 rows).
+void DrMdoMat::setupAvatarTbl(const MdsMatTopHeader *header) {
+  if (unknown30->unknown110 == nullptr) {
+    return;
+  }
+  if (unknown30->unknown110->unknown40 != nullptr) {
+    u32 *words = static_cast<u32 *>(unknown30->unknown110->unknown40->m_mapping);
+    for (int i = 0; i < 16; i++) {
+      words[i * 4] = 0x3f000000;
+      words[i * 4 + 1] = 0x3f000000;
+      words[i * 4 + 2] = 0x3f000000;
+      words[i * 4 + 3] = 0x3f800000;
+    }
+    words[4] = 0x3f3db22d;
+    words[5] = 0x3f2a7efa;
+    words[6] = 0x3f0d4fdf;
+    words[7] = 0x3f800000;
+    words[8] = 0x3eac8b44;
+    words[9] = 0x3eac8b44;
+    words[10] = 0x3eac8b44;
+    words[11] = 0x3f800000;
+    if (header->unknown40 & 4) {
+      unknown023 *current = unknown30->unknown110;
+      const u8 *base = reinterpret_cast<const u8 *>(header);
+      const u32 *source = reinterpret_cast<const u32 *>(base + header->unknown48);
+      u32 *destination = static_cast<u32 *>(current->unknown40->m_mapping);
+      destination[0] = source[0];
+      destination[1] = source[1];
+      destination[2] = source[2];
+      destination[3] = source[3];
+    }
+  }
+  if (unknown30->unknown110->unknown48 != nullptr) {
+    u32 *words = static_cast<u32 *>(unknown30->unknown110->unknown48->m_mapping);
+    for (int i = 0; i < 16; i++) {
+      words[i * 4] = 0x3f000000;
+      words[i * 4 + 1] = 0x3f000000;
+      words[i * 4 + 2] = 0x3f000000;
+      words[i * 4 + 3] = 0x3f800000;
+    }
   }
 }
 } // namespace ml

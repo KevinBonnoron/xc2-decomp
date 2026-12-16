@@ -14,6 +14,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_map_obj.h"
 #include "gmk/gmk_set.h"
 #include "mm_mtl/vector.h"
 #include "scn/scn_obj_acc.h"
@@ -199,6 +200,30 @@ bool GmkMapGimmick::canDepopGobInst() const {
     return true;
   }
   return false;
+}
+
+void GmkMapGimmick::seqInit(f32) {
+  const BdatInfo *info = getBdatInfo();
+  if (info->unknown04 != 0) {
+    const AGmkBase *gmk = GmkManager::get()->findFirstGmkInstByBdatId(GMK_TYPE_MAP_OBJ, info->unknown04);
+    if (gmk == nullptr) {
+      gmk = GmkManager::get()->findFirstGmkInstByBdatId(GMK_TYPE_ROUTED_MAP_OBJ, info->unknown04);
+    }
+    if (gmk == nullptr) {
+      return;
+    }
+    GameFlagCond cond(1, getGameFlagId());
+    bool isMatched = cond.isMatch(0);
+    // The game writes the two flags of the map object found by id, also when the routed map object (0x50 handle) was found (0x710060e230).
+    const GmkMapObj *mapObj = static_cast<const GmkMapObj *>(gmk);
+    mapObj->unknown51 = true;
+    mapObj->unknown52 = isMatched;
+  }
+  const GmkSet *set = m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet;
+  if (set == nullptr || !set->m_createInfo.unknown24) {
+    validateLodState();
+  }
+  unknown50 = &GmkMapGimmick::seqUpdate;
 }
 
 bool GmkMapGimmickList::updateImmediate() {

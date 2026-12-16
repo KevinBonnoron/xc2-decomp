@@ -1,5 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_exp_get.h"
 
+#include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_math/mm_pnt.h"
@@ -31,6 +32,25 @@ GfMenuObjExpGet::GfMenuObjExpGet(u32 handle) : GfMenuObject(handle) {}
 GfMenuObjExpGet::~GfMenuObjExpGet() {
   GfMenuManyObjects::destroy<ExpGetInfo>(GfMenuManyObjects::unknown001_4);
   GfMenuManyObjects::destroy<ExpGetInfo>(GfMenuManyObjects::unknown001_5);
+}
+
+// The head (accessor, searchChild of LAY_main, attachExternalCall, listener) is written out as in the other pooled objects' initialize (ruling 8, genuine duplication: DropItem, DamageBuff,
+// DamageValue, ChainIcon). Measured here (0x7100463f60, 149 instructions): a file-local template helper holding all of it, taking the listener type, has 149 instructions and 16 differing
+// lines from 0x7100464070 on (it destroys the accessor before the setTerm, the game keeps it to the end of initialize). The registration of the listener is the shared unknown173.
+void GfMenuObjExpGet::initialize() {
+  ui::UIObjectAcc acc(unknown18);
+  u32 main = acc.searchChild("LAY_main");
+  if (ui::UIObjectAcc(main).isValid()) {
+    attachExternalCall(unknown001, main);
+// __LINE__ must be 98 as in the original file: it is the line argument of operator new.
+#line 98
+    ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
+    unknown173(main, listener);
+  }
+  ui::UIObjectAcc(unknown18).setTerm();
+  GfMenuObject::initialize();
+  GfMenuManyObjects::unknown002<ExpGetInfo>(GfMenuManyObjects::unknown001_4, 64);
+  GfMenuManyObjects::unknown002<ExpGetInfo>(GfMenuManyObjects::unknown001_5, 64);
 }
 
 void GfMenuObjExpGet::finalize() { GfMenuObject::finalize(); }

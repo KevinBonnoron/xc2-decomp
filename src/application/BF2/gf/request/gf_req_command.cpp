@@ -9,6 +9,7 @@
 #include "gf/event/gf_event.h"
 #include "gf/field/gf_fobj_manager.h"
 #include "gf/game/gf_game_load.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_party.h"
@@ -21,7 +22,11 @@
 #include "gf/gf_manager.h"
 #include "gf/gf_pause.h"
 #include "gf/map/gf_map_manager.h"
+#include "gf/object/gf_append.h"
+#include "gf/object/gf_append_util.h"
+#include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
@@ -39,6 +44,7 @@
 namespace gf {
 struct SDataOption;
 struct SDataSave;
+struct GF_SCOM_HANDLE;
 
 // Inferred role: parameter of the save requests; original type name unknown.
 struct unknown001 : GfReqParam {
@@ -110,6 +116,11 @@ struct unknown011 : GfReqParam {
 struct unknown012 : GfReqParam {
   u32 unknown00; // Inferred role: party; original member name unknown.
   u32 unknown04; // Inferred role: blade; original member name unknown.
+};
+
+// Inferred role: parameter of the change party request; original type name unknown.
+struct unknown015 : GfReqParam {
+  RQ_SETUP_PARTY m_RQ_SETUP_PARTY; // Inferred role: party; original member name unknown.
 };
 
 void GfMapjumpInfo::setupForSaveData(u32 mapjumpId, const mm::Vec3 &position, const mm::Vec3 &rotation, bool isStartChapterSave) {
@@ -504,6 +515,128 @@ u32 GfReqCommand::reqChangeParty(const RQ_SETUP_PARTY_DRIVER &info) {
   party.unknowncc = info.unknown14;
   party.unknownc8 = OBJECT_TYPE_PC;
   return reqChangeParty(party);
+}
+
+void GfReqCommand::execChangeParty(const GfReqParam *param) {
+  const unknown015 *request = static_cast<const unknown015 *>(param);
+  GfPartyPosInfo current;
+  f32 rate;
+  {
+    DataParamAcc acc(GfGameManager::getPartyLeaderDriver());
+    rate = 1.0f;
+    if (acc.isValid() && acc.getHpMax(false) != 0) {
+      rate = static_cast<f32>(acc.getHp()) / static_cast<f32>(acc.getHpMax(false));
+    }
+  }
+  GfGameParty::getPartyPosition(current);
+  RQ_SETUP_PARTY destroy;
+  GF_SCOM_HANDLE *handle = SCOM_DESTROY_PARTY_OBJ::create(destroy);
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
+  GfGameParty::setupRequestData(request->m_RQ_SETUP_PARTY);
+  if (request->m_RQ_SETUP_PARTY.unknownd8) {
+    handle = SCOM_CREATE_PARTY_OBJ::createSavePos(rate);
+  } else if (request->m_RQ_SETUP_PARTY.m_partyPosInfo.unknown00[0].unknown14) {
+    handle = SCOM_CREATE_PARTY_OBJ::createPos(request->m_RQ_SETUP_PARTY.m_partyPosInfo, rate);
+  } else if (current.unknown00[0].unknown14) {
+    handle = SCOM_CREATE_PARTY_OBJ::createPos(current, rate);
+  } else {
+    handle = SCOM_CREATE_PARTY_OBJ::create(rate);
+  }
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
+  GfEvent::callPartyChange();
+}
+
+// Inferred role: destroys the handles of one weapon set of a party blade and waits until they are gone (0x71005bf04c); original name unknown.
+static void unknown016(u32 partyId, int slot, bool isAlternate) {
+  GfAppendHandles handles = *GfGameParty::getHandleWeapon(partyId, slot);
+  handles.unknowna8 = isAlternate;
+  mm::mtl::FixedArray<GF_OBJ_HANDLE *, 10> &current = handles.getCurrentHandles();
+  for (u32 index = 0; index < 10; index++) {
+    GfObjUtil::destroy(current[index]);
+  }
+  bool isExist;
+  do {
+    isExist = false;
+    for (u32 index = 0; index < 10; index++) {
+      GF_OBJ_HANDLE *handle = current[index];
+      if (handle != unknown020 && GfObjUtil::isValid(handle)) {
+        isExist = true;
+        break;
+      }
+    }
+    if (isExist) {
+      GfSleep(1);
+    }
+  } while (isExist);
+}
+
+// Inferred role: waits until the handles of one weapon set of a party blade are valid game objects (0x71005bf1dc); original name unknown.
+static void unknown017(u32 partyId, int slot, bool isAlternate) {
+  GfAppendHandles handles = *GfGameParty::getHandleWeapon(partyId, slot);
+  handles.unknowna8 = isAlternate;
+  mm::mtl::FixedArray<GF_OBJ_HANDLE *, 10> &current = handles.getCurrentHandles();
+  for (int count = 301; count > 1; count--) {
+    bool isNotReady = false;
+    for (u32 index = 0; index < 10; index++) {
+      GF_OBJ_HANDLE *handle = current[index];
+      if (handle != unknown020) {
+        isNotReady = !GfGameObj::isValidGameObj(handle, true, nullptr);
+        if (isNotReady) {
+          break;
+        }
+      }
+    }
+    if (!isNotReady) {
+      break;
+    }
+    GfSleep(1);
+  }
+}
+
+void GfReqCommand::execRebuildPartyWeapon(const GfReqParam *param) {
+  const unknown014 *request = static_cast<const unknown014 *>(param);
+  GfWeapon *weapon = GfGameParty::getHandleWeapon(request->unknown00, request->unknown04);
+  if (weapon != nullptr) {
+    bool isAlternate = weapon->unknowna8;
+    unknown016(request->unknown00, request->unknown04, isAlternate);
+    unknown016(request->unknown00, request->unknown04, !isAlternate);
+    weapon->unknowna8 = isAlternate;
+  }
+  GF_OBJ_HANDLE *driver = GfGameParty::getHandleDriver(request->unknown00);
+  GF_OBJ_HANDLE *blade = GfGameParty::getHandleBlade(request->unknown00, request->unknown04);
+  DataParamAcc bladeAcc(blade);
+  if (bladeAcc.getEquipWeapon(-1, false) != 0) {
+    DataParamAcc driverAcc(GfGameParty::getHandleDriver(request->unknown00));
+    GfAppendUtil::setupPartyBlade(GFATTACH_UNKNOWN_0, driver, driverAcc.getEquipWeapon(-1, false), driverAcc.getValidDriverId(), driverAcc.getBlade(-1, false));
+    GfInitParamWeapon initParam;
+    initParam.unknown003(request->unknown00,
+                         request->unknown04,
+                         bladeAcc.getEquipWeapon(-1, false),
+                         driver,
+                         blade,
+                         GfGameParty::getHandleDriver(request->unknown00),
+                         driverAcc.getBladeSet(false) == request->unknown04);
+    GfObjFactory::createDriverWeapon(initParam);
+    GfMountManager::resetMountType(driver, GFATTACH_UNKNOWN_0);
+    GfMountManager::setMountType(driver, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_2);
+    GfSleep(1);
+    GfSleep(1);
+    int bladeSet = driverAcc.getBladeSet(false);
+    if (bladeSet == request->unknown04) {
+      GfWeapon *current = GfGameParty::getHandleWeapon(request->unknown00, bladeSet);
+      if (current != nullptr) {
+        bool isAlternate = current->unknowna8;
+        unknown017(request->unknown00, request->unknown04, isAlternate);
+        unknown017(request->unknown00, request->unknown04, !isAlternate);
+        current->unknowna8 = isAlternate;
+      }
+      GfMountManager::execMount(driver, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_2);
+    }
+  }
 }
 
 u32 GfReqCommand::reqDestroyGf() {

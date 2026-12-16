@@ -1,9 +1,11 @@
-#include "gf/menu/object/gf_menu_obj_cylinder_select.h"
+#include "gf/menu/object/gf_menu_obj_cylinderselect.h"
 
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_item.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
+#include "gf/menu/adapter/gf_menu_item_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_item_list.h"
@@ -12,6 +14,7 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/util/gf_item_util.h"
 #include "mm_mtl/bitflag.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
@@ -36,6 +39,52 @@ GfMenuObjCylinderSelect::~GfMenuObjCylinderSelect() {
   mm::mtl::safeRelease(unknown38);
   mm::mtl::safeRelease(unknown30);
   mm::mtl::safeRelease(m_menuItemList);
+}
+
+// Game 0x7100442568, 211 instructions. The registration of the listener is the shared unknown172 (unknown173, which takes the handle by value, gives 212 instructions, measured).
+void GfMenuObjCylinderSelect::initialize() {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  mm::mtl::FixStr<32> name;
+  m_menuItemList = GfMenuItemList::create();
+  {
+    // The game shares one stack slot (sp + 8) between the create parameter, the cursor setting and the item accessor of the loop.
+    ui::UISelectObjList::CreateParam createParam;
+    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+    unknown30 = ui::UISelectObjList::create(createParam);
+  }
+  unknown30->pickupObject(main.unknown10, "LAY_item_base@%02d", 1);
+  {
+    ui::UICtrlCursorSelect::CursorSetting setting;
+    setting.setType(0);
+    setting.unknown18 = 0;
+    unknown38 = ui::UICtrlCursorSelect::create(main.searchChild("IMG_item_cursor"), setting, unknown30);
+  }
+  GfMenuAdapterManager::beginCategory(unknown002);
+  for (u32 i = 0; i < unknown30->getSize(); i++) {
+    name.format("LAY_item@%02d", i + 1);
+    ui::UIObjectAcc item(main.unknown10, name.c_str());
+    if (item.isValid()) {
+      name.format("TXT_item_name@%02d", i + 1);
+      GfMenuItemAdapter *adapter = GfMenuItemAdapter::createFromList(item.searchChild(name.c_str()), 0, m_menuItemList, i, false);
+      adapter->unknown24 = item.unknown10;
+      name.format("IMG_item_rarelity@%02d", i + 1);
+      GfMenuItemAdapter::createFromList(item.searchChild(name.c_str()), 7, m_menuItemList, i, false);
+      name.format("TXT_item_num@%02d", i + 1);
+      GfMenuItemAdapter::createFromList(item.searchChild(name.c_str()), 3, m_menuItemList, i, true);
+      name.format("TXT_item_max@%02d", i + 1);
+      GfMenuItemAdapter::createFromList(item.searchChild(name.c_str()), 4, m_menuItemList, i, false);
+    }
+  }
+  GfMenuObjUtil::createVScrollBarPlugin(main.searchChild("IMG_item_scroll_point"), m_menuItemList, "IMG_item_scroll_base", true);
+  GfMenuItemAdapter::createFromList(main.searchChild("TXT_info"), 9, m_menuItemList, -1, false);
+  GfMenuAdapterManager::endCategory();
+// __LINE__ must be 160 as in the original file: it is the line argument of operator new.
+#line 160
+  MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
+  unknown172(main, listener);
+  attachExternalCall(unknown001, main.unknown10);
+  main.setSuspend(true);
+  GfMenuObject::initialize();
 }
 
 void GfMenuObjCylinderSelect::finalize() { GfMenuObject::finalize(); }

@@ -28,7 +28,7 @@ public:
   struct OpenMainMenuBg {
     u32 unknown00; // Inferred role: first event parameter; original member name unknown.
     u32 unknown04; // Inferred role: third event parameter; original member name unknown.
-    u32 unknown08; // Inferred role: second event parameter; original member name unknown.
+    f32 unknown08; // Inferred role: second event parameter, a float (ContentsListener::reciveEvent stores it with str s0); original member name unknown.
   };
 
   GfMenuObjMainMenu2BG(u32 handle);

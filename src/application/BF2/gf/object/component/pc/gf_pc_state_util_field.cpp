@@ -3,6 +3,7 @@
 #include <float.h>
 #include <math.h>
 
+#include "framework/coli/coli_object.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/message/message_manager.h"
 #include "framework/object/component_object.h"
@@ -20,6 +21,7 @@
 #include "gf/object/component/behavior/gf_com_behavior_extra.h"
 #include "gf/object/component/behavior/movement/gf_move_run.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
+#include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/gf_component.h"
 #include "gf/object/component/gimmick/gf_com_behavior_gmk.h"
@@ -31,8 +33,10 @@
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/component/pc/param/gf_pc_param.h"
 #include "gf/object/component/pc/plugin/gf_pc_access_plugin.h"
+#include "gf/object/component/pc/plugin/gf_pc_attach_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_dead_col_check_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_fade_plugin.h"
+#include "gf/object/component/pc/plugin/gf_pc_fall_damage_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_fall_distance_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_fall_into_coli_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_look_at_plugin.h"
@@ -44,6 +48,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
@@ -247,6 +252,32 @@ void StateUtilField::setSpecialActStatus(GfComBehaviorPc &behavior, bool isSpeci
   }
 }
 
+// The two branches that normalise the input (1.0.0: 0x71005520f4, 103 instructions) keep the direction as a Vec2 and read the 1.0f / length product once per component; the
+// angle wraps are selects on `>= 0.0f` (`fcsel ge`), not `if (x < 0.0f)` (`fcsel mi`).
+GfPropertyField::WALL_MOVE_MODE StateUtilField::decideWallMoveMode(GfComPropertyPc &property) {
+  GfPropertyField::WALL_MOVE_MODE mode;
+  if (!property.existInputXY()) {
+    mode = GfPropertyField::WALL_MOVE_MODE_UNKNOWN_FFFFFFFF;
+  } else if (!property.unknown111_2 || !property.m_propertyField.unknown10_6 || !property.m_propertyField.unknown130.unknown24_7) {
+    f32 inputX = property.unknown60.unknown00;
+    f32 inputY = property.unknown60.unknown04;
+    f32 length = sqrtf(inputX * inputX + inputY * inputY);
+    mm::Vec2 direction(inputX * (1.0f / length), inputY * (1.0f / length));
+    f32 angle = mm::acos(mm::clamp(mm::Vec2::unitY.x * direction.x + direction.y * mm::Vec2::unitY.y, -1.0f, 1.0f));
+    angle = direction.x >= 0.0f ? angle : -angle;
+    angle += 0.3926991f;
+    angle = angle >= 0.0f ? angle : angle + 6.2831855f;
+    mode = static_cast<GfPropertyField::WALL_MOVE_MODE>(static_cast<u32>(angle / 0.7853982f));
+  } else {
+    f32 inputX = property.unknown60.unknown00;
+    f32 inputY = property.unknown60.unknown04;
+    f32 length = sqrtf(inputX * inputX + inputY * inputY);
+    mm::Vec2 direction(inputX * (1.0f / length), inputY * (1.0f / length));
+    mode = mm::Vec2::unitY.x * direction.x + direction.y * mm::Vec2::unitY.y >= 0.0f ? GfPropertyField::WALL_MOVE_MODE_UNKNOWN_0 : GfPropertyField::WALL_MOVE_MODE_UNKNOWN_4;
+  }
+  return mode;
+}
+
 bool StateUtilField::isWallUpMove(GfPropertyField::WALL_MOVE_MODE mode) {
   return (mode == GfPropertyField::WALL_MOVE_MODE_UNKNOWN_0 || mode == GfPropertyField::WALL_MOVE_MODE_UNKNOWN_1) | (mode == GfPropertyField::WALL_MOVE_MODE_UNKNOWN_7);
 }
@@ -396,6 +427,29 @@ void StateUtilField::setWaterMode(GfComBehaviorPc &behavior, bool isWater) {
   }
 }
 
+// The game (0x7100550a50, 91 instructions) loads the position as one 64-bit and one 32-bit word, then subtracts the height from y. The new position is written into the copy before
+// the offset is computed from the property: reading y from the copy (`position.y - height`), writing the offset fields one by one or keeping it in a local gives 91 instructions
+// with the load of z before the subtraction (4 lines differ in each).
+void StateUtilField::setWaterDiveMove(GfComPropertyPc &property, bool isDive) {
+  GfComTransform *transform = mm::mtl::dynamicCast<GfComTransform>(property.unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
+  fw::Transform &local = transform->unknown18->unknown002();
+  if (isDive) {
+    f32 height = property.unknown118 - property.unknown2f0;
+    mm::Vec3 position = property.unknown160.unknown00;
+    position.y = height;
+    local.unknown00 = mm::Vec3(0.0f, property.unknown160.unknown00.y - height, 0.0f);
+    property.unknown160.unknown00 = position;
+    property.unknown120 = 1;
+  } else {
+    local.unknown00 = mm::Vec3::zero;
+    local.unknown10 = mm::Quat::identity;
+    property.unknown08->getComponent<GfComBehaviorPc>()->resetHeadColPosition(property.unknown160);
+    property.unknown120 = 0;
+  }
+
+  transform->unknown18->syncWorldTransform();
+}
+
 bool StateUtilField::isBigLandDistance(GfComBehaviorPc &behavior) {
   FallDistancePlugin *plugin = behavior.unknown001<FallDistancePlugin>(17);
   if (plugin != nullptr) {
@@ -542,6 +596,39 @@ bool StateUtilField::isWallIdleMotion(GfComAsm &comAsm) {
   return isIdle;
 }
 
+void StateUtilField::setWallMoveMode(GfComBehaviorPc &behavior, bool isWallMove) {
+  GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+  fw::ColiObject *coli = behavior.unknown08->getComponent<GfComCollider>()->unknown001();
+  if (isWallMove) {
+    property->unknown120 = 2;
+    coli->clearState(fw::COLI_STATE_UNKNOWN_0);
+    coli->clearState(fw::COLI_STATE_UNKNOWN_1);
+  } else {
+    property->unknown120 = 0;
+    coli->setState(fw::COLI_STATE_UNKNOWN_0);
+    coli->setState(fw::COLI_STATE_UNKNOWN_1);
+    FallDamagePlugin *fallDamage = behavior.unknown001<FallDamagePlugin>(7);
+    if (fallDamage != nullptr) {
+      fallDamage->cacheMaxHeight(true);
+    }
+    FallDistancePlugin *fallDistance = behavior.unknown001<FallDistancePlugin>(17);
+    if (fallDistance != nullptr) {
+      fallDistance->cacheMaxHeight(true);
+    }
+    behavior.resetHeadColPosition(property->unknown160);
+  }
+  if (isWallMove) {
+    property->m_propertyField.unknown10_4 = true;
+  } else {
+    property->m_propertyField.unknown10_4 = false;
+  }
+  property->m_propertyField.unknown14 = GfPropertyField::WALL_MOVE_MODE_UNKNOWN_FFFFFFFF;
+  AttachPlugin *attach = behavior.unknown001<AttachPlugin>(12);
+  if (attach != nullptr) {
+    attach->changeWallMode(isWallMove);
+  }
+}
+
 void StateUtilField::notifyTurn(GfComBehaviorPc &behavior) {
   if (behavior.getProperty()->unknown38 == 0) {
     GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
@@ -610,6 +697,22 @@ bool StateUtilField::isNearPlayer(GfComPropertyPc &property, const mm::Vec3 &pos
   return false;
 }
 
+const EnviromentSensor::unknown003 *StateUtilField::getWallInfoBase(GfComPropertyPc &property) {
+  EnviromentSensor *sensor = property.getEnvSensor();
+  if (!property.m_propertyField.unknown10_6) {
+    return nullptr;
+  }
+  const EnviromentSensor::unknown003 *base = &property.m_propertyField.unknown130;
+  if (property.m_propertyField.unknown12_0) {
+    return base;
+  }
+  const EnviromentSensor::unknown003 *climb = sensor->unknown24_6 ? &sensor->unknown150.unknown60 : nullptr;
+  if (climb == nullptr) {
+    return base;
+  }
+  return climb;
+}
+
 bool StateUtilField::isWallDetach(GfComPropertyPc &property) {
   EnviromentSensor *sensor = property.getEnvSensor();
   if (!sensor->unknown24_0 || ((sensor->m_verticalData.unknown30 >> 4) & 1) != 0) {
@@ -619,6 +722,34 @@ bool StateUtilField::isWallDetach(GfComPropertyPc &property) {
   const mm::Vec3 &position = property.unknown160.unknown00;
   f32 dot = position.x * plane.normal.x + position.y * plane.normal.y + position.z * plane.normal.z;
   return plane.distance + dot < -property.m_propertyField.unknown38;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Dot product of a position and a plane normal. User: StateUtilField::isWallClimbEnd (1.0.0: 0x71005524a4, 76 instructions): its three products of the plane distance take the loaded position first
+// (fmul s0, s3, s0 at 0x710055259c) although the normal is already loaded for the test against unitY, and the position loads sit between the products. Forms tried without the helper, all 76
+// instructions: the products written in the function (3 differing lines, the operand order of the three fmul), the position copied to a local before the null test of the ground (6, load order and the
+// fadd operands), a Plane copy (20 to 26). Forms of the helper: `static` 5 differing lines (argument promotion loads the operands at the call), `inline` with a Plane parameter 1 (the x product still
+// swapped, the normal x load is merged with the one of the unitY test); `inline` with the normal as a Vec3 reference and the distance added after the call matches.
+inline f32 dotProduct(const mm::Vec3 &position, const mm::Vec3 &normal) { return position.x * normal.x + position.y * normal.y + position.z * normal.z; }
+
+bool StateUtilField::isWallClimbEnd(GfComPropertyPc &property) {
+  if (property.unknown80.x * mm::Vec3::unitY.x + property.unknown80.y * mm::Vec3::unitY.y + property.unknown80.z * mm::Vec3::unitY.z <= 0.0f) {
+    return false;
+  }
+  EnviromentSensor *sensor = property.getEnvSensor();
+  if (sensor->unknown24_1 && sensor->unknown150.m_GF_OBJ_HANDLE != unknown020) {
+    return false;
+  }
+  GfComBehaviorPc *behavior = property.unknown08->getComponent<GfComBehaviorPc>();
+  EnviromentSensor::GroundInfo *ground = StateUtil::getClimbEndGroundInfo(*behavior);
+  if (ground == nullptr) {
+    return false;
+  }
+  const mm::Plane &plane = ground->unknown10;
+  if (plane.normal.x * mm::Vec3::unitY.x + plane.normal.y * mm::Vec3::unitY.y + plane.normal.z * mm::Vec3::unitY.z < 0.9f) {
+    return false;
+  }
+  return dotProduct(property.unknown160.unknown00, plane.normal) + plane.distance >= -property.m_propertyField.unknown28;
 }
 
 bool StateUtilField::isWallAdsorption(GfComPropertyPc &property) {
@@ -801,6 +932,20 @@ void StateUtilField::setAutoRunInput(GfComPropertyPc &property) {
   input.unknown001();
   property.m_propertyField.unknown60 = input;
   property.setInputDirPow(input, property.m_propertyField.unknown70);
+}
+
+// 1.0.0: 0x710055290c. The two conditions are separate branches: with `||` in one condition GVN reloads the player id of the next entry only after the call, and the not-taken
+// branch of each entry skips one instruction more than the game's (83 instructions either way, the branch targets differ).
+void StateUtilField::sendMessageWallChilds(GfComPropertyPc &property, fw::Message &message) {
+  GfComBehaviorPc *behavior = property.unknown08->getComponent<GfComBehaviorPc>();
+  GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
+  for (u32 i = 1; i < 6; i++) {
+    if (property.unknown38 == 0 && formation->unknown1a0[i].unknown10) {
+      StateUtil::sendMessageGfObj(*behavior, formation->unknown1a0[i].m_playerHandle, message);
+    } else if (property.unknown38 == formation->unknown1a0[i].unknown00) {
+      StateUtil::sendMessageGfObj(*behavior, formation->unknown1a0[i].m_playerHandle, message);
+    }
+  }
 }
 
 } // namespace pc

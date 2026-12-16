@@ -6,12 +6,16 @@
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
+#include "mm_mtl/type_traits.h"
 #include "types.h"
 #include "ui/input/ui_input_switcher.h"
 
 namespace fw {
 struct UpdateInfo;
 } // namespace fw
+namespace ui {
+struct EventData;
+} // namespace ui
 
 namespace gf {
 
@@ -75,6 +79,8 @@ public:
   static u32 getLayerGroup(u32 layer);
   static void destroy();
   static void postUpdate(const fw::UpdateInfo &info);
+  // Declaration only; static: GfMenuManager::reciveEvent calls it (1.0.0 0x71003c4cf8) with the event in x0 and the handle in w1, with no instance.
+  static void reciveUIEvent(const ui::EventData &event, u32 handle);
   void initialize(const GfSetupParam &param);
   void finalize();
   void createLayer(u16 index, u16 layer);
@@ -89,6 +95,7 @@ public:
   void switchLayerOpenScreen();
   void switchLayerWaitScreen();
   void switchLayerWaitFadeIn();
+  void subLayerStart();
   void subLayerWaitRelease();
   void subLayerCreate();
   void subLayerWaitOpen();
@@ -134,3 +141,14 @@ static_assert(offsetof(GfMenuFullScreen, unknown188) == 0x188, "");
 static_assert(sizeof(GfMenuFullScreen) == 0x2d0, "");
 
 } // namespace gf
+
+namespace mm {
+namespace mtl {
+
+// The game moves the layer parameters with one memcpy when one is erased (GfMenuFullScreen::removeLayerParam, 0x71003bc694), as if the element were plain old data.
+template <> struct is_pod<gf::GfMenuFullScreen::unknown003> {
+  static const bool unknown001 = true; // Inferred role: whether the type is plain old data, so it is copied with memcpy; original name unknown.
+};
+
+} // namespace mtl
+} // namespace mm

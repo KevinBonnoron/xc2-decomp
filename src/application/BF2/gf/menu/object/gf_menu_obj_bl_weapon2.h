@@ -4,6 +4,7 @@
 #include "gf/menu/adapter/gf_menu_weapon_adapter.h"
 #include "gf/menu/gf_menu_object.h"
 #include "gf/menu/gf_menu_sequence.h"
+#include "gf/menu/object/gf_menu_obj_mainmenu2.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
@@ -51,10 +52,13 @@ public:
 
   class ChrChangeListener : public ui::UIObjectListener {
   public:
-    ChrChangeListener(GfMenuObjBlWeapon2 *owner) : _0c(), m_menuObjBlWeapon2(owner) {}
+    ChrChangeListener(GfMenuObjBlWeapon2 *owner) : unknown0c(), unknown10(), _18(), m_menuObjBlWeapon2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c;                            // Inferred role: 1 while the change menu is open; original member name unknown.
+    GfMenuObjMainMenu2::unknown007 unknown10; // Inferred role: open type and kept value; original member name unknown.
+    u8 _18[0x1c - 0x18];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjBlWeapon2 *m_menuObjBlWeapon2; // Inferred role: owner; original member name unknown.
   };
 
@@ -123,6 +127,8 @@ static_assert(offsetof(GfMenuObjBlWeapon2::ItemSelectListener, m_menuObjBlWeapon
 static_assert(sizeof(GfMenuObjBlWeapon2::ItemSelectListener) == 0x28, "");
 static_assert(offsetof(GfMenuObjBlWeapon2::WeaponListener, m_menuObjBlWeapon2) == 0x20, "");
 static_assert(sizeof(GfMenuObjBlWeapon2::WeaponListener) == 0x28, "");
+static_assert(offsetof(GfMenuObjBlWeapon2::ChrChangeListener, unknown0c) == 0x0c, "");
+static_assert(offsetof(GfMenuObjBlWeapon2::ChrChangeListener, unknown10) == 0x10, "");
 static_assert(offsetof(GfMenuObjBlWeapon2::ChrChangeListener, m_menuObjBlWeapon2) == 0x20, "");
 static_assert(sizeof(GfMenuObjBlWeapon2::ChrChangeListener) == 0x28, "");
 static_assert(offsetof(GfMenuObjBlWeapon2, m_menuItemList) == 0x28, "");

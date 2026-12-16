@@ -8,6 +8,7 @@
 #include "ui/ctrl/ui_ctrl.h"
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_method.h"
+#include "ui/ctrl/ui_ctrl_object.h" // IWYU pragma: keep
 #include "ui/ui_displayinfo.h"
 #include "ui/ui_transform.h"
 
@@ -21,7 +22,6 @@ struct Col3;
 
 namespace ui {
 
-class UICtrlObject;
 class UIObject;
 
 class IUICtrlUpdater : public mm::mtl::IntrusiveListNodeBase {

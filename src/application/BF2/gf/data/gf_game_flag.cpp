@@ -149,6 +149,49 @@ void GfGameFlag::setLocal(GameFlag &gameFlag, u32 size, int index, u32 value) {
   }
 }
 
+u32 GfGameFlag::getLocal(const GameFlag &gameFlag, u32 size, int index) {
+  u32 value = 0;
+  switch (size) {
+  case 1:
+    value = gameFlag.unknown00.unknown005(index);
+    break;
+  case 2: {
+    u32 bit = static_cast<u32>(index) * 2;
+    u32 word = bit >> 5;
+    u32 shift = bit & 31;
+    value = (gameFlag.unknown2000[word] & (3 << shift)) >> shift;
+    break;
+  }
+  case 4: {
+    u32 bit = static_cast<u32>(index) * 4;
+    u32 word = bit >> 5;
+    u32 shift = bit & 31;
+    value = (gameFlag.unknown6000[word] & (0xf << shift)) >> shift;
+    break;
+  }
+  case 8:
+    value = gameFlag.unknown7000[index];
+    break;
+  case 16:
+    value = gameFlag.unknown9000[index];
+    break;
+  case 32:
+    value = gameFlag.unknowna800[index];
+    break;
+  default:
+    break;
+  }
+  return value;
+}
+
+u32 GfGameFlag::getLocal(u32 size, int index) { return getLocal(GfDataManager::getDataGame()->m_gameFlag, size, index); }
+
+void GfGameFlag::setLocal(u32 size, int index, u32 value) {
+  u32 oldValue = getLocal(GfDataManager::getDataGame()->m_gameFlag, size, index);
+  setLocal(GfDataManager::getDataGame()->m_gameFlag, size, index, value);
+  get()->sendCallback(size, index, value, oldValue);
+}
+
 u32 GfGameFlag::getMaxFlag(int size) {
   switch (size) {
   case 1:

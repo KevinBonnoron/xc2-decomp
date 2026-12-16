@@ -55,7 +55,12 @@ public:
   // Inferred role: etc position entry; original type name unknown.
   struct unknown002 {
     s32 unknown00; // Inferred role: etc position id; original member name unknown.
-    u8 _04[0x1c - 0x04];
+    f32 unknown04; // Inferred role: maximum x; original member name unknown.
+    f32 unknown08; // Inferred role: maximum y; original member name unknown.
+    f32 unknown0c; // Inferred role: maximum z; original member name unknown.
+    f32 unknown10; // Inferred role: minimum x; original member name unknown.
+    f32 unknown14; // Inferred role: minimum y; original member name unknown.
+    f32 unknown18; // Inferred role: minimum z; original member name unknown.
   };
 
   // Inferred role: polygon table header of the auto mpf data; original type name unknown.

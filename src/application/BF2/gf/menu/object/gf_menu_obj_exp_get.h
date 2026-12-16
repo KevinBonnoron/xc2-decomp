@@ -4,6 +4,7 @@
 #include "gf/menu/gf_menu_many_objects.h"
 #include "gf/menu/gf_menu_object.h"
 #include "types.h"
+#include "ui/event/ui_object_listener.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -14,9 +15,10 @@ class GfMenuObjExpGet : public GfMenuObject {
 public:
   // Layout from open, which reads it, and from the copy the queued ExpGetInfo keeps.
   struct OpenParam {
-    // Decision 2026-11-14 #22: an empty user-provided constructor (language rule, as GmkDmgPhantom). Its proof is the game's
-    // Queue<ExpGetInfo>::erase, which copies 28 of the 32 bytes of the element and matches only with it.
-    OpenParam() {}
+    // Decision 2026-11-14 #22: a user-provided constructor (language rule, as GmkDmgPhantom). Its proof is the game's
+    // Queue<ExpGetInfo>::erase, which copies 28 of the 32 bytes of the element and matches only with it. It zeroes the first nine bytes (one
+    // memset after MemCpyOpt, `strb wzr, [sp, #8]; str xzr, [sp]` in GfGameScene::gevDriverLevel, 0x71003373cc): unknown18 is not part of it.
+    OpenParam() : unknown00(0), unknown04(0), unknown08(0) {}
 
     int unknown00; // Inferred role: kind of gain (0 exp, 1 sp, 2 wp, 3 level up, from setupScreen); original member name unknown.
     int unknown04; // Inferred role: amount, open does nothing when 0; original member name unknown.
@@ -32,6 +34,16 @@ public:
     OpenParam m_openParam; // Inferred role: open parameter of the queued gain; original member name unknown.
   };
 
+  class ListListener : public ui::UIObjectListener {
+  public:
+    ListListener(GfMenuObjExpGet *owner) : _0c(), m_menuObjExpGet(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
+    GfMenuObjExpGet *m_menuObjExpGet; // Inferred role: owner; original member name unknown.
+  };
+
   GfMenuObjExpGet(u32 handle);
   ~GfMenuObjExpGet() override;
   void initialize() override;
@@ -45,6 +57,7 @@ public:
   static void setupPlugin(u32 handle, u32 type);
   static const char *setupScreen(u32 handle, int type, int amount, int, int bonus);
   static void sendOpen(u32 handle, const ExpGetInfo &info);
+  static void open(const OpenParam &param);
 };
 
 static_assert(offsetof(GfMenuObjExpGet::OpenParam, m_GF_OBJ_HANDLE) == 0x10, "");
@@ -52,5 +65,7 @@ static_assert(offsetof(GfMenuObjExpGet::OpenParam, unknown18) == 0x18, "");
 static_assert(sizeof(GfMenuObjExpGet::OpenParam) == 0x20, "");
 static_assert(offsetof(GfMenuObjExpGet::ExpGetInfo, m_openParam) == 0x10, "");
 static_assert(sizeof(GfMenuObjExpGet::ExpGetInfo) == 0x30, "");
+static_assert(offsetof(GfMenuObjExpGet::ListListener, m_menuObjExpGet) == 0x20, "");
+static_assert(sizeof(GfMenuObjExpGet::ListListener) == 0x28, "");
 
 } // namespace gf

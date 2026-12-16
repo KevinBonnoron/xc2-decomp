@@ -72,6 +72,7 @@ public:
   void setAlpha(f32 alpha);
 
   const mm::mtl::FixedArray<GF_OBJ_HANDLE *, 10> &getCurrentHandles() const { return unknowna8 ? unknown58 : unknown08; }
+  mm::mtl::FixedArray<GF_OBJ_HANDLE *, 10> &getCurrentHandles() { return unknowna8 ? unknown58 : unknown08; }
 
   mm::mtl::FixedArray<GF_OBJ_HANDLE *, 10> unknown08; // Inferred role: handles; original member name unknown.
   mm::mtl::FixedArray<GF_OBJ_HANDLE *, 10> unknown58; // Inferred role: alternate handles; original member name unknown.
@@ -92,6 +93,8 @@ public:
   void startWireWithClose(GF_OBJ_HANDLE *target, f32 time, f32 closeTime, f32 closeDistance);
   void startWireWithBone(GF_OBJ_HANDLE *target, const char *bone, f32 time);
   void checkAndSetupSalvagePoint();
+  void calcTargetPosotion();
+  void updateState(const fw::UpdateInfo &info);
   void update(const fw::UpdateInfo &info);
   static GF_OBJ_HANDLE *getWireObject(GF_OBJ_HANDLE *handle);
 

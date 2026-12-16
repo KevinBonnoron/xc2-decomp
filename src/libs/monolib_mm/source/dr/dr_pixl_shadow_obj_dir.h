@@ -23,17 +23,29 @@ public:
   bool clipAddTypeChk(const mm::Vec3 &position, f32 value);
 
   DrCalcClipWorkPlane m_drCalcClipWorkPlane; // Inferred role: clip planes; original member name unknown.
-  u8 _270[0x2b0 - 0x270];
+  f32 unknown270[3];                         // Inferred role: clip plane normal; original member name unknown.
+  u8 _27c[0x280 - 0x27c];
+  f32 unknown280; // Inferred role: clip plane distance; original member name unknown.
+  u8 _284[0x290 - 0x284];
+  f32 unknown290[3]; // Inferred role: direction of the added object distance; original member name unknown.
+  u8 _29c[0x2a0 - 0x29c];
+  f32 unknown2a0; // Inferred role: offset of the added object distance; original member name unknown.
+  u8 _2a4[0x2b0 - 0x2a4];
   f32 unknown2b0; // Inferred role: scale; original member name unknown.
   u8 _2b4[0x300 - 0x2b4];
   mm::Vec3 unknown300; // Inferred role: clip line start; original member name unknown.
-  u8 _310[0x338 - 0x310];
+  mm::Vec3 unknown310; // Inferred role: maximum of the added object positions plus their radius; original member name unknown.
+  mm::Vec3 unknown320; // Inferred role: minimum of the added object positions minus their radius; original member name unknown.
+  f32 unknown330;      // Inferred role: lowest added object distance; original member name unknown.
+  f32 unknown334;      // Inferred role: highest added object distance; original member name unknown.
   // Decision 2026-11-14 #4: two scalars, not a mm::Pnt<f32>. The game's constructor stores 5.0f and 30.0f here with one merged 64-bit
   // `str x9, [x20, #0x338]` (0x7100863534) and every reader (clipChk, clipTypeChk, setAddObjPos, clipAddTypeChk, update, calcLgtMat)
   // loads one float at a time; a Pnt<f32> member gives two 32-bit stores (40 instructions instead of 38).
   f32 unknown338; // Inferred role: clip distance; original member name unknown.
   f32 unknown33c; // Inferred role: second clip distance; original member name unknown.
   f32 unknown340; // Inferred role: scale; original member name unknown.
+  u32 unknown344; // Inferred role: bit mask of the distance slots that hold added objects; original member name unknown.
+  u8 _348[0x350 - 0x348];
 };
 
 static_assert(offsetof(DrPixlShadowObjDir, m_drCalcClipWorkPlane) == 0x1a0, "");

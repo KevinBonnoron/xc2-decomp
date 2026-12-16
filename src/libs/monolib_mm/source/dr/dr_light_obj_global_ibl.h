@@ -62,6 +62,7 @@ public:
   void drawVertex();
   void beginOccQuery();
   void endOccQuery();
+  bool isInRange(const mm::Vec3 &position) const;
   f32 calcSimilarity(const DrLightObjGlobalIBL &other) const;
 
   DrGlobalIBLPack *m_drGlobalIBLPack; // Inferred role: owner pack, set by initializeFromBuffer; original member name unknown.

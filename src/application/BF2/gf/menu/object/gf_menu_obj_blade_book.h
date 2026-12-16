@@ -36,6 +36,16 @@ public:
     GfMenuObjBladeBook *m_menuObjBladeBook; // Inferred role: owner; original member name unknown.
   };
 
+  // The game's constructor (inlined in GfMenuObjBladeBook::initialize, 1.0.0: 0x71003f2078) clears 0x0c..0x1c and stores the owner at 0x20.
+  class PreviewListener : public ui::UIObjectListener {
+  public:
+    PreviewListener(GfMenuObjBladeBook *owner) : _0c(), m_menuObjBladeBook(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjBladeBook *m_menuObjBladeBook; // Inferred role: owner; original member name unknown.
+  };
+
   GfMenuObjBladeBook(u32 handle);
   ~GfMenuObjBladeBook() override;
   void initialize() override;
@@ -65,7 +75,9 @@ public:
   u8 _2d1[0x2d8 - 0x2d1];
   GAME_VOICE_HANDLE *m_GAME_VOICE_HANDLE; // Inferred role: playing voice; original member name unknown.
   mm::Pnt<s16> unknown2e0;                // Role and original member name unknown, cleared by the constructor.
-  u8 _2e4[0x2e8 - 0x2e4];
+  // Inferred role: preview scale step (0 to 4), read and stored by PreviewListener::reciveEvent (1.0.0: 0x71003f3354); original member name unknown. The game compares it unsigned (`cmp w20, #5;
+  // b.lo`, `cset lo` on step + 1) and signed (`cmp w8, #0; b.le`, `cset gt`) in the same function, so the member is u32 and the signed tests are written with an int conversion.
+  u32 unknown2e4;
   // Accesses of setPreviewScale (1.0.0: 0x71003f386c): 0x2e8 is the centre of the preview image (a Pnt<s16> read as one word), 0x300 the pointer
   // region it sets up (the Rect<s16> is copied as one 64-bit word) and 0x308 the scale it applies.
   mm::Pnt<s16> unknown2e8; // Inferred role: preview image centre; original member name unknown.
@@ -83,10 +95,13 @@ static_assert(offsetof(GfMenuObjBladeBook, unknown40) == 0x40, "");
 static_assert(offsetof(GfMenuObjBladeBook, unknown2d0) == 0x2d0, "");
 static_assert(offsetof(GfMenuObjBladeBook, m_GAME_VOICE_HANDLE) == 0x2d8, "");
 static_assert(offsetof(GfMenuObjBladeBook, unknown2e0) == 0x2e0, "");
+static_assert(offsetof(GfMenuObjBladeBook, unknown2e4) == 0x2e4, "");
 static_assert(offsetof(GfMenuObjBladeBook, unknown2f0) == 0x2f0, "");
 static_assert(offsetof(GfMenuObjBladeBook, unknown2e8) == 0x2e8, "");
 static_assert(offsetof(GfMenuObjBladeBook, unknown300) == 0x300, "");
 static_assert(offsetof(GfMenuObjBladeBook, unknown308) == 0x308, "");
+static_assert(offsetof(GfMenuObjBladeBook::PreviewListener, m_menuObjBladeBook) == 0x20, "");
+static_assert(sizeof(GfMenuObjBladeBook::PreviewListener) == 0x28, "");
 static_assert(sizeof(GfMenuObjBladeBook) == 0x310, "");
 
 bool isUnuseBlade(u32 blade);

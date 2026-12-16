@@ -97,10 +97,7 @@ void DrPixlPostObjFxAA::calcScale() {
   uniform.setF32SetVec4(aaOffset, vec);
   f32 depthHeight = static_cast<f32>(downDepth->unknownc0);
   f32 depthWidth = static_cast<f32>(downDepth->unknownbc);
-  vec[0] = (depthWidth - 1.0f) / depthWidth;
-  vec[1] = (depthHeight - 1.0f) / depthHeight;
-  vec[2] = 1.0f / (depthWidth + depthWidth);
-  vec[3] = 1.0f / (depthHeight + depthHeight);
+  unknown950(vec, depthWidth, depthHeight);
   uniform.setF32SetVec4(uvsclOffset, vec);
   vec[0] = 0.0f;
   vec[1] = viewWork->unknown180.rows[2][2];
@@ -161,10 +158,7 @@ void DrPixlPostObjFxAA::calcAA() {
   f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
   f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
   f32 vec[4];
-  vec[0] = (width - 1.0f) / width;
-  vec[1] = (height - 1.0f) / height;
-  vec[2] = 1.0f / (width + width);
-  vec[3] = 1.0f / (height + height);
+  unknown950(vec, width, height);
   uniform.setF32SetVec4(scaleOffset, vec);
   vec[0] = 1.0f / width;
   vec[1] = 1.0f / height;

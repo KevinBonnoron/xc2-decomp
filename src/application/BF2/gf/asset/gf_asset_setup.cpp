@@ -65,6 +65,18 @@ const char *getRscValue(const GfAssetSetup *setup, u32 table, const char *member
   return reinterpret_cast<const char *>(bdat->getValCheck(member, setup->unknown08, BDAT_TYPE_UNKNOWN_7));
 }
 
+// Inferred role: cuts the extension off a file name (a leading dot is kept), false when there is none to cut; original name unknown. Users: GfAssetSetupMapSeamless::setup (0x71001c8718, ignores
+// the result) and GfAssetSetupMapMdl::requestCoreResource (0x71001c922c, returns). The game's substring (sp+0x88) sits above the name (sp+0), the slot order of a local of an inlined helper;
+// written in the functions (`name = name.substr(0, dot)`, or with a local) the two FixStr slots are swapped (79 and 85 differing lines).
+bool unknown003(mm::mtl::FixStr<128> &name) {
+  int dot = name.unknown004('.');
+  if (dot == -1 || dot == 0) {
+    return false;
+  }
+  name = name.substr(0, dot);
+  return true;
+}
+
 void unknown001(mm::mtl::FixStr<128> &fileName, const mm::mtl::FixStr<128> &refName, const char *name,
                 bool isDeathBlowWeapon) { // Inferred role: makeWeaponFileName; original function name unknown.
   fileName.clear();
@@ -557,6 +569,103 @@ const char *GfAssetSetupSalvage::getSalvageStpFile(GfAssetType type) {
     return s_stp.c_str();
   }
   return nullptr;
+}
+
+// 1.0.0: 0x71001bf604, 449 instructions. The prologue (name, GfAssetFilesInfo, handle) is written out as in the other setup functions of this file (GfAssetSetupNpc::setup, GfAssetSetupMob::setup...).
+void GfAssetSetupDriverForUi::setup(GF_ASSET_HANDLE *handle, const GfInitParamDriver &param) {
+  setupParam(handle, param);
+  if (!checkValidResource()) {
+    return;
+  }
+
+  mm::mtl::FixStr<128> name;
+  GfAssetFilesInfo info;
+  info.m_GF_ASSET_HANDLE = handle;
+  info.unknown30 = name.c_str();
+  info.unknown40 = param.unknown44;
+  info.unknown08 = getAssetType();
+  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
+  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
+  requestCoreResource(corePack, handle);
+
+  info.unknown08 = getAssetTypeMot();
+  if (const char *motion = getMotFile(info.unknown08)) {
+    makeAssetNamePrefix(name, info.unknown08, motion, "");
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    if (!setupReference(pack, name.c_str(), getMotSlot())) {
+      GfAssetManager::setMotionInfo(handle, motion);
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getPath(), motion, ".mot");
+      pack->m_assetType.addResource(getMotSlot(), path.c_str());
+    }
+  }
+
+  info.unknown08 = ASSET_TYPE_UNKNOWN_18;
+  if (const char *motion = getUiMotFile(info.unknown08)) {
+    makeAssetNamePrefix(name, info.unknown08, motion, "");
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    if (!setupReference(pack, motion, getUiMotSlot())) {
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getPath(), motion, ".mot");
+      pack->m_assetType.addResource(getUiMotSlot(), path.c_str());
+    }
+  }
+
+  info.unknown08 = getAssetType();
+  if (const char *stp = getUiStpFile(info.unknown08)) {
+    makeAssetNamePrefix(name, info.unknown08, stp, getAssetCategoryName());
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    if (!setupReference(pack, stp, getUiStpSlot())) {
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getStpPath(), stp, ".stp");
+      pack->m_assetType.addResource(getUiStpSlot(), path.c_str());
+    }
+  }
+
+  info.unknown08 = getAssetTypeMot();
+  if (const char *efb = getEfbFile(info.unknown08)) {
+    makeAssetNamePrefix(name, info.unknown08, efb, "");
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    if (!setupReference(pack, efb, getEfbSlot())) {
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getEffPath(), efb, ".wiefb");
+      pack->m_assetType.addResource(getEfbSlot(), path.c_str());
+    }
+  }
+
+  info.unknown08 = ASSET_TYPE_UNKNOWN_18;
+  for (u32 i = 0; i < param.unknown98.size(); i++) {
+    u32 weaponType = GfDataWeapon::getAsmWeaponType(param.unknown98[i].unknown01);
+    int slot = param.unknown98[i].unknown00;
+    // The game checks the index of a third read of the weapon before the test of weaponType (0x71001bfb54, after the checks at 0x71001bfb18 and 0x71001bfb38) and loads nothing for it: the
+    // attribute is read and not used (ruling 5; without it the function has 442 instructions against the game's 449).
+    u32 attribute = param.unknown98[i].unknown02;
+    u32 blade = param.unknown98[i].unknown04;
+    if (weaponType == 0) {
+      continue;
+    }
+    if (slot < 0) {
+      slot = i;
+    }
+    if (!makeAssetNameWpnType(name, info.unknown08, unknown08, weaponType, blade)) {
+      continue;
+    }
+    info.unknown30 = name.c_str();
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    mm::mtl::FixStr<128> file;
+    if (!GfDataDriver::getDriverAddAnim(file, unknown08, weaponType)) {
+      continue;
+    }
+    if (!setupReference(pack, file.c_str(), static_cast<GfFileIdx>(GfDataDriver::getWeaponAnmFileIdx(slot)))) {
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getPath(), file.c_str(), ".mot");
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponAnmFileIdx(slot)), path.c_str());
+      path.format("%s%s%s", getEffPath(), file.c_str(), ".wieab");
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponEabFileIdx(slot)), path.c_str());
+    }
+  }
+
+  requestFootStepSePackFile(info, getFootStepId(), FILE_IDX_UNKNOWN_1, FILE_IDX_UNKNOWN_2);
 }
 
 const char *GfAssetSetupDriverForUi::getUiMotFile(GfAssetType type) {
@@ -2288,6 +2397,33 @@ const char *GfAssetSetupExtra::getPath() const { return GfAssetPath::getMdoModel
 
 GfAssetSetupMapSeamless::GfAssetSetupMapSeamless() : unknown1fc(false) {}
 
+// 1.0.0: 0x71001c8718, 180 instructions. The prologue (name, GfAssetFilesInfo, handle) is written out as in the other setup functions of this file (GfAssetSetupMapMdl::setup,
+// GfAssetSetupNpc::setup...).
+void GfAssetSetupMapSeamless::setup(GF_ASSET_HANDLE *handle, const GfInitParamMapSeamless &param) {
+  setupParam(handle, param);
+  unknown1fc = param.unknown90;
+  if (param.unknown98 != nullptr) {
+    // The default constructor stores the terminator first (0x71001c879c `strb wzr, [sp]`), the copy follows.
+    mm::mtl::FixStr<128> name;
+    name = param.unknown98;
+    unknown003(name);
+    unknown200 = name;
+  }
+  if (!checkValidResource()) {
+    return;
+  }
+
+  mm::mtl::FixStr<128> prefix;
+  GfAssetFilesInfo info;
+  info.m_GF_ASSET_HANDLE = handle;
+  info.unknown08 = getAssetType();
+  info.unknown30 = prefix.c_str();
+  info.unknown40 = param.unknown44;
+  makeAssetNamePrefix(prefix, info.unknown08, getMdlFile(info.unknown08), "");
+  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
+  requestCoreResource(corePack, handle);
+}
+
 const char *GfAssetSetupMapSeamless::getMdlFile(GfAssetType type) {
   unknown002 *resource = getRefResource(getMdlSlot());
   if (resource != nullptr && !resource->unknown00.empty()) {
@@ -2395,6 +2531,69 @@ void GfAssetSetupMapMdl::setup(GF_ASSET_HANDLE *handle, const GfInitParamMap &pa
   info.unknown30 = util::getFilePtrFromPath(getPath());
   GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
   requestCoreResource(corePack, handle);
+}
+
+void GfAssetSetupMapMdl::requestCoreResource(GfAssetPack *pack, GF_ASSET_HANDLE *handle) {
+  if (pack == nullptr) {
+    return;
+  }
+
+  GfAssetFiles &files = pack->m_assetType;
+  mm::mtl::FixStr<128> name;
+  name = getPath();
+  if (!unknown003(name)) {
+    return;
+  }
+  const char *path = m_path.c_str();
+
+  if (strstr(path, ".wimdo")) {
+    if (!setupReference(pack, getMdlFile(getAssetType()), getMdlSlot())) {
+      files.addResource(getMdlSlot(), path);
+    }
+  } else if (strstr(path, ".wiidcm")) {
+    if (!setupReference(pack, getColFile(getAssetType()), getColSlot())) {
+      mm::mtl::FixStr<128> file;
+      file.format("%s%s", name.c_str(), ".wiidcm");
+      files.addResource(getColSlot(), file.c_str());
+    }
+  } else if (strstr(path, ".wilod")) {
+    if (!setupReference(pack, getLodFile(getAssetType()), getLodSlot())) {
+      mm::mtl::FixStr<128> file;
+      file.format("%s%s", name.c_str(), ".wilod");
+      files.addResource(getLodSlot(), file.c_str());
+    }
+  } else if (strstr(path, ".wimpf")) {
+    if (!setupReference(pack, getMpfFile(getAssetType()), getMpfSlot())) {
+      mm::mtl::FixStr<128> file;
+      file.format("%s%s", name.c_str(), ".wimpf");
+      files.addResource(getMpfSlot(), file.c_str());
+    }
+  } else if (strstr(path, ".wilgt")) {
+    if (!setupReference(pack, getLgtFile(getAssetType()), getLgtSlot())) {
+      mm::mtl::FixStr<128> file;
+      file.format("%s%s", name.c_str(), ".wilgt");
+      files.addResource(getLgtSlot(), file.c_str());
+    }
+  } else if (strstr(path, ".wiibl")) {
+    if (!setupReference(pack, getGIblFile(getAssetType()), getGIblSlot())) {
+      mm::mtl::FixStr<128> file;
+      file.format("%s%s", name.c_str(), ".wiibl");
+      files.addResource(getGIblSlot(), file.c_str());
+    }
+  } else if (strstr(path, ".wiaco")) {
+    if (!setupReference(pack, getAcoFile(getAssetType()), getAcoSlot())) {
+      mm::mtl::FixStr<128> file;
+      file.format("%s%s", name.c_str(), ".wiaco");
+      files.addResource(getAcoSlot(), file.c_str());
+    }
+  } else if (strstr(path, ".wiclp")) {
+    // The game passes the aco slot to setupReference here (0x71001c97b0 reads vtable +0x1a0) and the clp slot to addResource (0x71001c9800, +0x1a8).
+    if (!setupReference(pack, getClpFile(getAssetType()), getAcoSlot())) {
+      mm::mtl::FixStr<128> file;
+      file.format("%s%s", name.c_str(), ".wiclp");
+      files.addResource(getClpSlot(), file.c_str());
+    }
+  }
 }
 
 const char *GfAssetSetupMapMdl::getMdlFile(GfAssetType type) { return "exist"; }

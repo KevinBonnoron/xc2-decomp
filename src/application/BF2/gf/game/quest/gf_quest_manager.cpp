@@ -2,6 +2,7 @@
 
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_quest.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
@@ -44,7 +45,10 @@ GfQuestManager::GfQuestManager(const GfSetupParam &param) : unknown98(false), m_
 
 void GfQuestManager::initialize(const GfSetupParam &) {
   s_bdat = GfBdatQuest::get();
+  // __LINE__ must be 152 and 156 as in the original file: they are the line arguments of operator new (mov w3 at 0x7100369cec and 0x7100369d24).
+#line 152
   s_event = new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfQuestEvent();
+#line 156
   s_target = new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfQuestTarget();
   GfQuestUtil::clearOrderParentQuest();
   unknown408c0 = false;
@@ -105,6 +109,62 @@ void GfQuestManager::setupGame() {
   s_pThis->m_lastOrder.unknown00 = 0;
   s_pThis->m_lastOrder.unknown02 = 0;
   GfQuestTask::initializeParams();
+}
+
+void GfQuestManager::refreshOrderQuestList() {
+  m_orderQuest.clear();
+  m_orderAchievementQuest.clear();
+  unknown16820.clear();
+  unknown1e530.clear();
+  unknown26240.clear();
+  unknown2f9a8.clear();
+  unknown3e418.clear();
+  unknown3f428.clear();
+  unknown40438.clear();
+  QuestListAcc *questListAcc = s_bdat->m_questListAcc;
+  for (qlist_iterator it = questListAcc->begin(QTYPE_UNKNOWN_0); it != questListAcc->end(QTYPE_UNKNOWN_0); ++it) {
+    if (questListAcc->getListAutoStart(it.getQuestID()) && GfQuestInfo::isParent(it.getQuestID()) && !GfQuestInfo::isQuestOrder(it.getQuestID()) && !GfQuestInfo::isQuestFin(it.getQuestID())) {
+      orderQuest(it.getQuestID());
+    }
+  }
+
+  for (qlist_iterator it = questListAcc->begin(QTYPE_UNKNOWN_0); it != questListAcc->end(QTYPE_UNKNOWN_0); ++it) {
+    QuestID quest = it.getQuestID();
+    reqistLinkQuest(quest);
+    if (GfDataQuest::getListQuestCategory(quest) == QTYPE_UNKNOWN_5) {
+      continue;
+    }
+
+    if (GfQuestInfo::isParent(quest) ? GfQuestInfo::isQuestFin(quest) : GfQuestInfo::isQuestFin(GfDataQuest::getListPRTQuestID(quest))) {
+      continue;
+    }
+
+    if (GfQuestInfo::isQuestOrder(quest)) {
+      if (!GfQuestInfo::isQuestFin(quest) && !GfQuestInfo::isParent(quest)) {
+        s_pThis->addEntryQuest(quest);
+        GfQuestTask::setupOrderTaskForInitialize(quest);
+      }
+    } else if (!GfQuestInfo::isQuestFin(quest) && GfDataQuest::getListPRTQuestID(quest).empty()) {
+      mm::mtl::FixedQueue<QuestData, 8000> *quests;
+      switch (GfDataQuest::getListQuestCategory(quest)) {
+      case QTYPE_UNKNOWN_3:
+        quests = &unknown1e530;
+        break;
+      case QTYPE_UNKNOWN_2:
+        quests = &unknown16820;
+        break;
+      case QTYPE_UNKNOWN_4:
+      case QTYPE_UNKNOWN_5:
+        quests = &unknown26240;
+        break;
+      default:
+        continue;
+      }
+      quests->push(QuestData(quest));
+    }
+  }
+
+  GfKizunaringBlade::refreshOrderQuestList();
 }
 
 void GfQuestManager::destroyEvent() {
@@ -253,6 +313,90 @@ void GfQuestManager::updateQuestProgress(const QuestData &data) {
 
 void GfQuestManager::applyQuestComplete(const CompQuest &compQuest) { checkQuestComplete(compQuest.m_questID, compQuest.unknown04); }
 
+void GfQuestManager::removeOrder(QuestID quest) {
+  if (quest.empty()) {
+    return;
+  }
+
+  if (quest.unknown02 == 0 && (GfQuestInfo::isQuestOrder(quest) || !GfQuestInfo::isQuestFin(quest))) {
+    return;
+  }
+
+  bool isParent = GfQuestInfo::isParent(quest);
+  u32 category = GfDataQuest::getListQuestCategory(quest);
+  if (isParent) {
+    GfQuestManager *manager = s_pThis;
+    mm::mtl::FixedQueue<QuestData, 8000> *quests;
+    switch (category) {
+    case QTYPE_UNKNOWN_3:
+      quests = &manager->unknown1e530;
+      break;
+    case QTYPE_UNKNOWN_2:
+      quests = &manager->unknown16820;
+      break;
+    case QTYPE_UNKNOWN_4:
+    case QTYPE_UNKNOWN_5:
+      quests = &manager->unknown26240;
+      break;
+    default:
+      return;
+    }
+
+    mm::mtl::FixedQueue<QuestData, 8000>::iterator it = quests->find(quest);
+    if (it != quests->end()) {
+      quests->erase(it);
+    }
+
+    QuestID current = getCurrentQuest(QTYPE_UNKNOWN_0);
+    GfQuestUtil::removeOrderParentQuest(quest);
+    if (category == QTYPE_UNKNOWN_1) {
+      if (quest == GfDataQuest::getScenario()) {
+        s_pThis->setCurrentQuestScenario(toQuestID(0));
+      }
+    } else if (current == quest) {
+      if (GfDataQuest::getScenario().empty()) {
+        if (quest == GfDataQuest::getSelect()) {
+          s_pThis->setCurrentQuestSelect(GfQuestUtil::getLastOrderInvalidCategoryQuest(QTYPE_UNKNOWN_1));
+        }
+      } else {
+        setCurrentQuestForScenario();
+      }
+    }
+
+    eventCheckTask(getProgressCurrentQuest(QTYPE_UNKNOWN_0));
+    requestRefreshQuestTaskState();
+  } else {
+    GfQuestTask::destroyTaskAchieve(quest);
+    QuestData data(quest);
+    if (quest.unknown02 == 0) {
+      mm::mtl::FixedQueue<QuestData, 8000>::iterator order = s_pThis->m_orderQuest.find(data);
+      if (order != s_pThis->m_orderQuest.end()) {
+        s_pThis->m_orderQuest.erase(order);
+      }
+
+      mm::mtl::FixedQueue<QuestData, 1024>::iterator parallel = s_pThis->unknown3e418.find(data);
+      if (parallel != s_pThis->unknown3e418.end()) {
+        s_pThis->unknown3e418.erase(parallel);
+      }
+
+      mm::mtl::FixedQueue<QuestData, 1024>::iterator reduceHp = s_pThis->unknown3f428.find(data);
+      if (reduceHp != s_pThis->unknown3f428.end()) {
+        s_pThis->unknown3f428.erase(reduceHp);
+      }
+    } else {
+      mm::mtl::FixedQueue<QuestData, 15000>::iterator achievement = s_pThis->m_orderAchievementQuest.find(data);
+      if (achievement != s_pThis->m_orderAchievementQuest.end()) {
+        s_pThis->m_orderAchievementQuest.erase(achievement);
+      }
+
+      mm::mtl::FixedQueue<QuestData, 15000>::iterator achievementCheck = s_pThis->unknown2f9a8.find(data);
+      if (achievementCheck != s_pThis->unknown2f9a8.end()) {
+        s_pThis->unknown2f9a8.erase(achievementCheck);
+      }
+    }
+  }
+}
+
 void GfQuestManager::flushEventParam(const QuestParam *param) {
   switch (param->unknown00) {
   case QUEST_PARAM_UNKNOWN_0:
@@ -295,6 +439,28 @@ void GfQuestManager::requestQuestComplete(QuestID quest, QSTATE state) {
   if (manager->unknown2e370.find(compQuest) == manager->unknown2e370.end()) {
     manager->unknown2e370.push(compQuest);
   }
+}
+
+void GfQuestManager::cancelCondition(QuestID quest) {
+  u32 condition = QuestListAcc::get()->getListCancelCondition(quest);
+  if (condition == 0 || GfGameCond::isGameCond(condition)) {
+    return;
+  }
+  QuestID next = GfDataQuest::getListNextQuestA(quest);
+  while (!next.empty()) {
+    if (GfQuestInfo::getState(next) != QSTATE_UNKNOWN_0) {
+      resetQuest(next);
+    }
+    QuestID childA = GfDataQuest::getListNextQuestA(next);
+    if (GfQuestInfo::getState(childA) != QSTATE_UNKNOWN_0) {
+      next = GfDataQuest::getListNextQuestA(next);
+    } else {
+      next = GfDataQuest::getListNextQuestB(next);
+    }
+  }
+  resetQuest(quest);
+  GfQuestUtil::removeOrderParentQuest(quest);
+  requestRefreshQuestTaskState();
 }
 
 void GfQuestManager::resetQuest(QuestID quest) {
@@ -660,6 +826,33 @@ void GfQuestManager::setCurrentQuestForScenario() {
 
 void GfQuestManager::eventCheckTask(QuestID quest) { GfQuestTask::updateQuestTask(quest); }
 
+// The game's openOrder (0x710036e1a0) calls setOrder (0x710036e26c) without setting x0: setOrder never reads `this`, and clang drops that argument
+// (dead argument elimination) only when the unit references orderQuest (0x710036e320) before setOrder. The earlier reference is the inlined
+// orderQuest of refreshOrderQuestList (0x710036a268), so refreshOrderQuestList has to stay above this function in the file: without it the
+// call loads s_pThis into x0 and openOrder is 51 instructions with a different argument register.
+bool GfQuestManager::openOrder(QuestID quest, bool isEvent) {
+  if (!GfQuestInfo::isParent(quest)) {
+    QuestID parent = GfQuestInfo::getParentQuest(quest);
+    if (parent.empty()) {
+      return false;
+    }
+    quest = parent;
+  }
+
+  if (GfQuestInfo::isQuestOrder(quest) || GfQuestInfo::isQuestFin(quest)) {
+    return false;
+  }
+
+  if (!s_pThis->setOrder(quest)) {
+    return false;
+  }
+
+  if (GfQuestInfo::isDispUI(quest)) {
+    GfPlayFactory::createQuestUIOrder(quest, isEvent, true);
+  }
+  return true;
+}
+
 bool GfQuestManager::setOrder(QuestID quest) {
   if (GfQuestInfo::isQuestOrder(quest) || GfQuestInfo::isQuestFin(quest) || GfDataQuest::getListNextQuestA(quest).empty()) {
     return false;
@@ -852,11 +1045,15 @@ void GfQuestManager::eventPreCompleteQuest(QuestID quest) {
 void GfQuestManager::eventChangeQuestState(QuestID quest, QSTATE oldState, QSTATE state) {
   bool isEmpty = quest.empty();
   if (state != oldState && !isEmpty) {
+    // __LINE__ must be 1593 as in the original file: it is the line argument of operator new (mov w3, #0x639 at 0x710036f6c8).
+#line 1593
     s_pThis->unknown2e788.push_back(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) QuestStateParam(quest, oldState, state));
   }
 }
 
 void GfQuestManager::eventChangeTaskState(const QuestTaskParam &param) {
+  // __LINE__ must be 1604 as in the original file: it is the line argument of operator new (mov w3, #0x644 at 0x710036f7f8).
+#line 1604
   s_pThis->unknown2e788.push_back(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) QuestTaskParam(param.m_questID, param.unknown0c, param.unknown18));
 }
 

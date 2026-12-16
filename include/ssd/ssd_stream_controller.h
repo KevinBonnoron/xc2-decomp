@@ -16,6 +16,9 @@ class StreamController : public List<StreamController>::Node {
 public:
   ~StreamController();
   s64 ResetStream();
+  s64 InitStream(WaveSource *source, u64 bufferSize, u64 size);
+  void Execution();
+  void ExecOpenStream();
   void ExecReadStream(Result (StreamBuffer::*read)(const void *data, u64 size, bool mark));
   int OutData(u8 *buffer, u64 size, u64 *outSize, bool *isMark);
   u32 SampleToPosition(int sample);
@@ -62,10 +65,10 @@ public:
   u32 unknown1f0;                                                            // Inferred role: opus decode state; original member name unknown.
   u8 _1f4[0x1f8 - 0x1f4];
   void *unknown1f8; // Inferred role: allocated buffer; original member name unknown.
-  u8 _200[0x208 - 0x200];
-  u64 unknown208; // Inferred role: read position; original member name unknown.
-  u64 unknown210; // Inferred role: data offset in the file; original member name unknown.
-  u64 unknown218; // Inferred role: file position; original member name unknown.
+  u64 unknown200;   // Inferred role: size given to InitStream; original member name unknown.
+  u64 unknown208;   // Inferred role: read position; original member name unknown.
+  u64 unknown210;   // Inferred role: data offset in the file; original member name unknown.
+  u64 unknown218;   // Inferred role: file position; original member name unknown.
   u8 _220[0x228 - 0x220];
   u64 unknown228; // Inferred role: loop start position; original member name unknown.
   u64 unknown230; // Inferred role: loop end position; original member name unknown.

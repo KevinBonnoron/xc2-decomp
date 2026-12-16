@@ -8,10 +8,56 @@
 #include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/gf_com_sound.h"
 #include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_setup.h"
+#include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
 
 namespace gf {
+
+namespace {
+
+constexpr u32 FOOT_STEP_UNKNOWN_8 = 8; // Inferred role: foot step type whose names depend on the bear foot; original name unknown.
+
+// Inferred role: left foot sound names by foot step type (null for the types without sound); original name unknown.
+const char *const unknown001[17] = {nullptr,
+                                    "fld_footstep_l_NORMAL",
+                                    "fld_footstep_l_NOPON",
+                                    "fld_footstep_l_HUGE",
+                                    "fld_footstep_l_HANA",
+                                    "fld_footstep_l_BENKEI",
+                                    "fld_footstep_l_ANIMAL",
+                                    nullptr,
+                                    nullptr,
+                                    "fld_footstep_l_EN_M",
+                                    "fld_footstep_l_EN_L",
+                                    "fld_footstep_l_EN_MECHA_L",
+                                    "fld_footstep_l_EN_KUGUTSU",
+                                    "fld_footstep_l_EN_YOSHITSUNE",
+                                    "fld_footstep_l_EN_SAKURA",
+                                    "fld_footstep_l_EN_SATAHIKO",
+                                    "fld_footstep_l_EN_DANI"};
+
+// Inferred role: right foot sound names by foot step type; original name unknown.
+const char *const unknown002[17] = {nullptr,
+                                    "fld_footstep_r_NORMAL",
+                                    "fld_footstep_r_NOPON",
+                                    "fld_footstep_r_HUGE",
+                                    "fld_footstep_r_HANA",
+                                    "fld_footstep_r_BENKEI",
+                                    "fld_footstep_r_ANIMAL",
+                                    nullptr,
+                                    nullptr,
+                                    "fld_footstep_r_EN_M",
+                                    "fld_footstep_r_EN_L",
+                                    "fld_footstep_r_EN_MECHA_L",
+                                    "fld_footstep_r_EN_KUGUTSU",
+                                    "fld_footstep_r_EN_YOSHITSUNE",
+                                    "fld_footstep_r_EN_SAKURA",
+                                    "fld_footstep_r_EN_SATAHIKO",
+                                    "fld_footstep_r_EN_DANI"};
+
+} // namespace
 
 FootStepPlugin::FootStepPlugin() : unknown09(false) {}
 
@@ -93,6 +139,43 @@ void FootStepPlugin::emissionEffect(GfComBehavior &behavior, GfEnvProperty::GROU
     message.unknown0c = unknown09;
     GfObj *obj = static_cast<GfObj *>(behavior.unknown08);
     caster->recieveMessage(obj, message);
+  }
+}
+
+void FootStepPlugin::notifyStep(GfComBehavior &behavior, const char *name) {
+  if (unknown08) {
+    GfEnvProperty::GROUND_INDEX ground = getFootGroundIndex(name);
+    emissionEffect(behavior, ground);
+    playSe(behavior, ground);
+  }
+}
+
+void FootStepPlugin::playSe(GfComBehavior &behavior, GfEnvProperty::GROUND_INDEX ground) {
+  GfObjSetup *setup = GfObjUtil::getObjSetup(static_cast<GfObj *>(behavior.unknown08)->unknownf8);
+  if (setup == nullptr) {
+    return;
+  }
+  u32 footStep = setup->getFootStep();
+  GfComSound *sound = behavior.unknown08->getComponent<GfComSound>();
+  // The entry is chosen first and read once behind the join of the two arms (0x7100500c00: one ldr x1, [x8]); reading the constant entries inside the first arm folds them to the string
+  // literals, which the game does not have.
+  const char *const *entry;
+  if (footStep == FOOT_STEP_UNKNOWN_8) {
+    if (isBearFoot(ground)) {
+      entry = isLeftFoot(ground) ? &unknown001[3] : &unknown002[3];
+    } else {
+      entry = isLeftFoot(ground) ? &unknown001[1] : &unknown002[1];
+    }
+  } else {
+    if (isLeftFoot(ground)) {
+      entry = &unknown001[footStep];
+    } else {
+      entry = &unknown002[footStep];
+    }
+  }
+  const char *name = *entry;
+  if (sound != nullptr && name != nullptr) {
+    sound->playSe(name, 1.0f, mm::Vec3::zero, false);
   }
 }
 
