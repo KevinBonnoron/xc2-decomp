@@ -1,6 +1,7 @@
 #include "gmk/gmk_npc/gmk_npc_manager.h"
 
 #include "bdat.h"
+#include "framework/memory/framework_memory.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -186,6 +187,17 @@ void GmkNpcIdInfo::removeGmkNpc(AGmkNpc *npc) {
     m_aGmkNpc = nullptr;
   }
   unknown10->erase(npc);
+}
+
+void GmkNpcManager::create() {
+  unknown08.setAllocator(fw::FrameworkMemory::getAllocator(5));
+  u8 *npcList = gf::GfDataBdat::getFP(gf::BDAT_RSC_NPC_LIST);
+  u8 *chrDr = gf::GfDataBdat::getFP(gf::BDAT_CHR_DR);
+  u8 *chrBl = gf::GfDataBdat::getFP(gf::BDAT_CHR_BL);
+  u32 count = Bdat::getIdCount(npcList) + Bdat::getIdCount(chrDr) + Bdat::getIdCount(chrBl);
+  unknown08.reserve(count);
+  unknown08.resize(count);
+  unknown30 = Bdat::getIdTop(gf::GfDataBdat::getFP(gf::BDAT_RSC_NPC_LIST));
 }
 
 } // namespace gmk

@@ -1,3 +1,4 @@
+#include "ssd/ssd_allocator.h"
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_hash.h"
 #include "ssd/ssd_text.h"
@@ -52,6 +53,31 @@ void TextRef::GetText(void *buffer, unsigned long size, TextEncodeType type) con
     unknown003(static_cast<char *>(buffer), unknown10_utf8, size);
   } else {
     unknown003(static_cast<char16_t *>(buffer), unknown10_utf16, size);
+  }
+}
+
+// 0x7100998064. The text is measured in bytes whatever its encoding (the byte loop at 0x7100998090), the block holds the copy and the byte length. `type` is
+// tested directly and `length + 1` is written at both call sites: a cached `size` needs the `isUtf8` local as well, and the plain form is the one that matches
+// (measured, 86 instructions).
+void TextRef::GetText(MemoryBlock *block, TextEncodeType type) const {
+  if (unknown18 == type) {
+    unsigned long length = unknown002(unknown10_utf8);
+    void *data;
+    if (type == TEXT_ENCODE_UTF8) {
+      Allocator::Block *buffer = SoundMemory::allocator_->NewBufferImpl(length + 1, sizeof(char), 16);
+      data = buffer != nullptr ? buffer->unknown08 : nullptr;
+      unknown003(static_cast<char *>(data), unknown10_utf8, length + 1);
+    } else {
+      Allocator::Block *buffer = SoundMemory::allocator_->NewBufferImpl(length + 1, sizeof(char16_t), 16);
+      data = buffer != nullptr ? buffer->unknown08 : nullptr;
+      unknown003(static_cast<char16_t *>(data), unknown10_utf16, (length + 1) * sizeof(char16_t));
+    }
+    block->unknown00 = data;
+    block->unknown08 = length;
+  } else if (unknown18 == TEXT_ENCODE_UTF8) {
+    Utf8ToUTF16(unknown10_utf8, block);
+  } else {
+    Utf16ToUTF8(unknown10_utf16, block);
   }
 }
 

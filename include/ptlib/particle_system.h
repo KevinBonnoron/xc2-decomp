@@ -28,6 +28,10 @@ namespace renderer {
 class RenderManager;
 } // namespace renderer
 
+namespace material {
+class MaterialBase;
+} // namespace material
+
 struct DrDrawWorkInfoEF {
   grlib::CGLibRenderTarget *unknown000; // Inferred role: main target; original member name unknown.
   u8 _008[0x018 - 0x008];
@@ -280,6 +284,7 @@ public:
   int get_prio_idx(int priority);
   CamParam &getCamParam();
   int convert_key_by_material_index(int key, FxHeader *header) const;
+  material::MaterialBase *parse_efb_tex(int key, u8 *data, void *owner, bool isResident);
   void parse_efb_type0050(u8 *data);
   void parse_efb_type0051(u8 *data);
   int parse_efb_type0001(u8 *data);

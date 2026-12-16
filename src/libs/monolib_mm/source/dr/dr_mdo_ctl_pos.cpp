@@ -3,6 +3,7 @@
 #include <new>
 #include <string.h>
 
+#include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_clip_man.h"
 #include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_cp_plane_obj.h"
@@ -36,6 +37,28 @@
 #include "mtl/mem_manager.h"
 
 namespace ml {
+
+DrMdoCtlPos::DrMdoCtlPos(const void *data, const char *path, DrMan *drMan, int viewNum)
+    : DrMdlObj(viewNum), m_mdsPosKeepData(nullptr), unknown1d8(0), unknown1e0(nullptr), m_drResMdoInstAnmObj(), m_drResWrkClipList(nullptr), unknown220(nullptr), unknown230(nullptr), unknown238(0),
+      unknown24c(0), m_drResMdoPosAddList(nullptr), m_drResMdoInstMdlInfo(nullptr), m_drResMdoSortPos(nullptr), unknown2c0(nullptr), unknown2d8(0), m_drCalcCpPlaneObj(nullptr), unknown368(0),
+      unknown370(0), unknown378(0) {
+  unknown1c = unknown037_1;
+  m_drMan = drMan;
+  unknown50 = data;
+  const u8 *bytes = static_cast<const u8 *>(data);
+  const unknown021 *header = static_cast<const unknown021 *>(data);
+  // Two calls, one per branch, as DrMdoCtlSeamBaseMap::initBaseMapParts: the game's branches set x4 and the same call follows (clang merges the identical calls, 0x7100810344 to 0x7100810364);
+  // a conditional argument gives a csel and 80 instructions against the game's 83.
+  if (header->unknown1c == 0) {
+    initMaterial(bytes + header->unknown0c, bytes + header->unknown14, bytes + header->unknown08, nullptr, true);
+  } else {
+    initMaterial(bytes + header->unknown0c, bytes + header->unknown14, bytes + header->unknown08, bytes + header->unknown1c, true);
+  }
+  setupPos(bytes + header->unknown20, path);
+  if (header->unknown10 != 0) {
+    setupFixAnim(bytes + header->unknown10);
+  }
+}
 
 DrMdoCtlPos::~DrMdoCtlPos() { releasePos(); }
 
@@ -441,6 +464,54 @@ void DrMdoCtlPos::callZpreePassRenderPosAll() {
     return;
   }
   createZBuffRenderDisplayList();
+}
+
+// 0x7100816f94. Measured: the game reads unknown260 twice (test before the flag update, count after setupCulling); `arg.unknown14 != 0` (not list.unknown04) gives its stack reload and
+// and chain in the billboard test (100 instructions, matches); unknownf2 then unknownf4 stores merge into the game's one `stur wzr, [x19, #0xf2]`.
+void DrMdoCtlPos::createZBuffRenderDisplayList() {
+  if (unknown260 == 0) {
+    return;
+  }
+  unknownf8 = (unknownf8 & ~0x40100000) | unknown028_20;
+  unknown17a = -1;
+  unknown001();
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  unknownf2 = 0;
+  unknownf4 = 0;
+  m_drMan->m_drAPCache->setupCulling(DR_AP_CULL_TYPE_UNKNOWN_2);
+  MdoInstancePrePassArg arg;
+  arg.unknown0c = 0x34;
+  u32 count = unknown260;
+  for (u32 i = 0; i < count; i++) {
+    const unknown020 &list = unknown2b0[i];
+    int instanceCount = list.unknown00 - list.unknown02;
+    if (instanceCount == 0) {
+      continue;
+    }
+    const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + list.unknown0c;
+    int headerCount = top->unknown04;
+    arg.m_mdsMdlInfoHeader = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+    arg.unknown08 = list.unknown14 + list.unknown02 * 0x34;
+    arg.unknown10 = instanceCount - list.unknown04;
+    arg.unknown14 = list.unknown04;
+    arg.unknown18 = list.unknown06;
+    arg.unknown20 = false;
+    if (list.unknown08 & 1) {
+      arg.unknown20 = true;
+    }
+    for (int j = 0; j < headerCount; j++, arg.m_mdsMdlInfoHeader++) {
+      if (!(arg.m_mdsMdlInfoHeader->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15)) {
+        if (!(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14)) {
+          if ((arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_4) && arg.unknown14 != 0 && (arg.m_mdsMdlInfoHeader->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) &&
+              !(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17)) {
+            partsInstanceZPrepassBillRender(arg);
+          }
+        } else if (!(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17)) {
+          partsInstanceZPrepassRender(arg);
+        }
+      }
+    }
+  }
 }
 
 void DrMdoCtlPos::callThicknessRenderFirstPosAll() {

@@ -1,7 +1,11 @@
 #include "dr/dr_pixl_post_parm.h"
 
+#include <math.h>
+
+#include "dr/dr_calc_gpu_cost.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
@@ -102,6 +106,137 @@ void DrPixlPostParm::calcReductionBuffer(int &width, int &height) {
     width += -width & 7;
     height += -height & 7;
   }
+}
+
+bool DrPixlPostParm::isReductionBuffer(const DrCalcGpuCost *gpuCost, bool isAuto, int width, int height) {
+  if (unknownfe8 <= 0) {
+    updateSpec();
+    s32 isChanged = 0;
+    if (unknownfd4 != unknownfdc || unknownfd8 != unknownfe0) {
+      isChanged = 1;
+      unknownfdc = unknownfd4;
+      unknownfe0 = unknownfd8;
+    }
+    if ((m_reduction || gpuCost->m_autoReduction) && isAuto) {
+      f32 scaleX;
+      f32 scaleY;
+      if (gpuCost->m_autoReduction) {
+        scaleX = gpuCost->unknown20;
+        scaleY = gpuCost->unknown24;
+      } else if (DrMan::getIns()->unknown1c60 == 0) {
+        scaleX = m_reductionScX * unknownfcc;
+        scaleY = m_reductionScY * unknownfd0;
+      } else {
+        scaleX = m_reductionScX;
+        scaleY = m_reductionScY;
+      }
+      int percentX = static_cast<u32>(scaleX * 100.0f);
+      int percentY = static_cast<u32>(scaleY * 100.0f);
+      scaleX = percentX * 0.01f;
+      scaleY = percentY * 0.01f;
+      int bufferWidth = static_cast<int>(width * scaleX);
+      int bufferHeight = static_cast<int>(height * scaleY);
+      bufferWidth += -bufferWidth & 7;
+      bufferHeight += -bufferHeight & 7;
+      f32 aspectX = (bufferWidth + 0.1f) / width;
+      f32 aspectY = (bufferHeight + 0.1f) / height;
+      if (fabsf(aspectX - unknownfc0) >= 0.01f || fabsf(aspectY - unknownfc4) >= 0.01f || !unknownfb3) {
+        isChanged = 1;
+        unknownfb3 = true;
+        unknownfe8 = 2;
+      }
+      unknownfc0 = aspectX;
+      unknownfc4 = aspectY;
+    } else {
+      unknownfc0 = 1.0f;
+      unknownfc4 = 1.0f;
+      if (unknownfb3) {
+        unknownfb3 = false;
+        isChanged = 1;
+        unknownfe8 = 2;
+      }
+    }
+    calcOfsRenderCheck(unknownfc0, unknownfc4);
+    unknownfe4 = isChanged;
+    return isChanged != 0;
+  }
+  bool isReduction = unknownfe4 == 1;
+  // Measured against the game (0x710085c970): with the value stored in place (decrement before or after it) clang schedules the shift after the
+  // subtraction and the stores in the other order (3 rows of 138 instructions differ); computed first it matches.
+  s32 nextMode = isReduction << 1;
+  unknownfe8--;
+  unknownfe4 = nextMode;
+  return isReduction;
+}
+
+bool DrPixlPostParm::updateSpec() {
+  s32 mode = DrMan::get()->m_renderSpecMode;
+  s32 oldMode = unknown1100;
+  if (oldMode == DrMan::get()->m_renderSpecMode) {
+    if (unknown1100 != 1) {
+      return false;
+    }
+  } else {
+    unknown1100 = DrMan::get()->m_renderSpecMode;
+    if (unknown1100 != 1) {
+      if (mode == 0) {
+        const DrPixlPostParm &spec = DrMan::getIns()->m_drIniSys->m_drPixlPostParm;
+        m_reductionScX = spec.m_reductionScX;
+        m_reductionScY = spec.m_reductionScY;
+        m_reduction = spec.m_reduction;
+        unknownfe8 = 0;
+        unknownfea = 0;
+        m_TMAAOn = spec.m_TMAAOn;
+        m_AAOn = spec.m_AAOn;
+        m_sSAO = spec.m_sSAO;
+        unknown174 = spec.unknown174;
+        unknown48a = spec.unknown48a;
+        unknown1ca = spec.unknown1ca;
+        m_motBlur2 = spec.m_motBlur2;
+        m_bloomOn = spec.m_bloomOn;
+        m_godRay = spec.m_godRay;
+        m_charDirShadow = spec.m_charDirShadow;
+        m_shwRaytrace = spec.m_shwRaytrace;
+        m_rainDropOn = spec.m_rainDropOn;
+        DrMan::getIns()->m_drCalcGpuCost->m_autoReduction = true;
+        unknown16d = spec.unknown16d;
+        unknown114[0] = spec.unknown114[0];
+        DrMan::get()->unknown1d76 = false;
+      }
+      if (unknown1100 == 2) {
+        const DrPixlPostParm &spec = DrMan::getIns()->m_drIniSys->m_drPixlPostParm;
+        DrMan::getIns()->m_drCalcGpuCost->m_autoReduction = false;
+        unknown16d = spec.unknown16d;
+        unknown114[0] = 0.4f;
+      }
+      if (unknown1100 == 3) {
+        const DrPixlPostParm &spec = DrMan::getIns()->m_drIniSys->m_drPixlPostParm;
+        unknown16d = false;
+        unknown114[0] = spec.unknown114[0];
+        DrMan::getIns()->m_drCalcGpuCost->m_autoReduction = true;
+      }
+      return false;
+    }
+  }
+  m_reductionScX = 0.5f;
+  m_reductionScY = 0.5f;
+  m_reduction = true;
+  unknownfe8 = 0;
+  unknownfea = 0;
+  m_TMAAOn = false;
+  m_AAOn = true;
+  m_sSAO = false;
+  unknown174 = false;
+  unknown48a = false;
+  unknown1ca = false;
+  m_motBlur2 = false;
+  m_bloomOn = false;
+  m_godRay = false;
+  m_charDirShadow = false;
+  m_shwRaytrace = false;
+  m_rainDropOn = false;
+  DrMan::get()->unknown1d76 = true;
+  return false;
 }
 
 void DrPixlPostParm::setOverrideToneMap(f32 overrideToneMap) {

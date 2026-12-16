@@ -124,6 +124,43 @@ bool WinViewFrame::checkBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &po
   return pos.y < top + unknown60;
 }
 
+bool WinViewFrame::checkRTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  int left = static_cast<s16>(rect.x + rect.width - unknown60);
+  int top = rect.y;
+  if (pos.x >= left && pos.x < left + unknown60 && pos.y >= top && pos.y < top + 0x10) {
+    return true;
+  }
+  int edge = static_cast<s16>(rect.width + rect.x - 0x10);
+  if (pos.x < edge || pos.x >= edge + 0x10) {
+    return false;
+  }
+  if (pos.y < top) {
+    return false;
+  }
+  return pos.y < unknown60 + top;
+}
+
+bool WinViewFrame::checkMFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  // 0x7100769fa4: the game reads the border with `ldrh` here, after `ldr w9, [x1]` (rect.x): the member is converted to u16 at each use. A `u16 border`
+  // local loads it first (25 instructions, `ldrh` at 0x7100769fa4 where the game has the rect load) and does not match. The member stays s16 (P1): in
+  // this unit the game reads offset 0x60 with `ldrsh` at 36 places (the other frame checks, getFrame2ViewRect, getFrameRect...) and with `ldrh` at 10
+  // (renderSplitFrame, renderTitle, renderFrame, getFramePick and here; renderSplitFrame and getFramePick also read it with `ldrsh`), so the `ldrh`
+  // readers convert.
+  // Declaring `top` before the early return keeps the two y tests as branches (25 instructions); with `int top = ...` after it SimplifyCFG folds them
+  // into `cset; cset; and` (24). Every path assigns `top` before it is read.
+  int top;
+  s16 left = rect.x + static_cast<u16>(unknown60);
+  int right = left + static_cast<s16>(rect.width - static_cast<u16>(unknown60) * 2);
+  if (pos.x >= right || pos.x < left) {
+    return false;
+  }
+  top = static_cast<s16>(rect.y + static_cast<u16>(unknown60));
+  if (pos.y < top) {
+    return false;
+  }
+  return pos.y < top + 0x16;
+}
+
 void WinViewFrame::getRectClose(mm::Rect<int> &rect) const {
   mm::Rect<int> frame = m_info->getFrameRect(false);
   s16 border = unknown60;

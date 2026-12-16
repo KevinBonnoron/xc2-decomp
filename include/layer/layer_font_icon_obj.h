@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "layer/layer_base.h"
+#include "layer/layer_font_res_base.h"
 #include "types.h"
 
 namespace layer {
@@ -9,7 +10,7 @@ namespace layer {
 class LayerFontManager;
 class LayerTextureObj;
 
-class LayerFontIconObj : public LayerBase {
+class LayerFontIconObj : public unknown088 {
 public:
   struct unknown004 {
     u8 _00[0x08];
@@ -49,14 +50,11 @@ public:
   LayerFontIconObj(LayerFontManager *manager, const void *data, LAYER_TYPE type);
   ~LayerFontIconObj() override;
   void release() override;
-  virtual void setupResource();
+  void setupResource() override;
   void createIconRes();
   void getFontUvParms(f32 *uv, u16 index) const;
   void getFontUvOnlyParms(f32 *uv, u16 index) const;
 
-  LayerFontManager *m_layerFontManager; // Inferred role: font manager; original member name unknown.
-  u32 unknown28;                        // Inferred role: flags; original member name unknown.
-  u8 _2c[0x30 - 0x2c];
   const unknown004 *unknown30;        // Inferred role: icon data; original member name unknown.
   const unknown002 *unknown38;        // Inferred role: icon entries header; original member name unknown.
   LayerTextureObj *m_layerTextureObj; // Inferred role: texture object; original member name unknown.

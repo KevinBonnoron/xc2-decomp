@@ -26,6 +26,7 @@ public:
   PlaneRayCaster();
   void bind(IKFootGroundInterface &ground);
   ~PlaneRayCaster() override {}
+  bool castRay(const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 *position, mm::Vec3 *normal) override;
 
   IKFootGroundInterface *m_iKFootGroundInterface; // Inferred role: ground interface; original member name unknown.
 };

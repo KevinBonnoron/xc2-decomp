@@ -1,11 +1,15 @@
 #include "gmk/gmk_jump.h"
+
 #include "framework/debug/debug_draw.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
+#include "fw/fw_coli_check.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -28,6 +32,7 @@ namespace gmk {
 template bool TGmkList<GmkJump, GmkJump::BdatInfo, 1347245386u, 3u, GmkJumpGobCustom>::initGmkBdatInfo(GmkJump::BdatInfo &, int &, const AGmkBase &);
 
 constexpr int WILDCARD_UNKNOWN_1_2 = 1;                                        // Inferred role: wildcard jump icon dist row; original name unknown.
+constexpr int WILDCARD_UNKNOWN_37_2 = 37;                                      // Inferred role: wildcard jump icon height row; original name unknown.
 constexpr u32 ICON_FADE_OUT_UNKNOWN_5 = 5;                                     // Inferred role: icon fade out frame; original name unknown.
 const fw::EF_CATEGORY EF_CATEGORY_UNKNOWN_1 = static_cast<fw::EF_CATEGORY>(1); // Inferred role: icon effect category; original name unknown.
 
@@ -188,6 +193,43 @@ void GmkJump::createIcon() {
 }
 
 void GmkJump::debugUpdateMmf() {}
+
+void GmkJump::validateIconPos() {
+  if (unknown70 == 0) {
+    return;
+  }
+  fw::ColiCheckConfig config;
+  effect::SendParam param;
+  const unknown001 *point = unknown016();
+  mm::Vec3 position;
+  f32 rotation;
+  if (getBdatInfo()->unknown02 == 1) {
+    mm::Vec3 start = *point;
+    start.y += 3.0f;
+    config.unknown08 = 0.0f;
+    config.unknown0c = 0.0f;
+    config.unknown14 = true;
+    config.unknown15 = false;
+    config.unknown10 = 2;
+    config.unknown04 = 0x80000020;
+    config.unknown00 = 9;
+    if (!getYSnapPos(position, start, 6.0f, config)) {
+      position = *point;
+    }
+    rotation = 0.0f;
+  } else {
+    position.x = point->x;
+    position.z = point->z;
+    position.y = point->y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_37_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+    rotation = point->unknown0c;
+  }
+  param.unknown00.setRotY(rotation);
+  param.unknown00.rows[3][0] += position.x;
+  param.unknown00.rows[3][1] += position.y;
+  param.unknown00.rows[3][2] += position.z;
+  param.unknowna3 = unknown79 && debugIsDispGmkType(getGmkType());
+  fw::EffectManager::get()->setParam(unknown70, &param);
+}
 
 void GmkJump::reqDeadIcon() {
   if (unknown78) {

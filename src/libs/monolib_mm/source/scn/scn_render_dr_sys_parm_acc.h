@@ -18,7 +18,6 @@ class DrPixlPostParm;
 class ScnRenderDrSys;
 class ScnRenderDrCapture;
 class ScnRenderDrViewCtrl;
-struct DR_CAPCUBE_PARAM;
 
 struct ScnRenderDrMdlTexture {
   grlib::CGLibTextureBuffer *unknown00; // Inferred role: texture; original member name unknown.

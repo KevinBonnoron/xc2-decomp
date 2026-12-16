@@ -55,6 +55,7 @@ public:
     };
 
     RaffleResult();
+    void init();
     bool isPowerfullEnemyExist() const;
 
     u64 unknown00;    // Role and original member name unknown.

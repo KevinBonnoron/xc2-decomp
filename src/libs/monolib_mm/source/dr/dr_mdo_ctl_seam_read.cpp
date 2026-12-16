@@ -38,6 +38,75 @@ void DrMdoCtlSeamRead::releaseSeamReadCall(int index) {
   }
 }
 
+// A finished read leaves the list through releaseSeamReadCall, which the game inlines here (memcpy of 0x28 bytes, 0x710081d1dc). The handle is read
+// into a local before the finished mask: the game loads unknown1c before unknown4a (0x710081d154), which gives its `and` operand order.
+void DrMdoCtlSeamRead::updateReadList() {
+  int i = 0;
+  while (i < unknown14b0) {
+    _wkSeamReadCall *call = &m_wkSeamReadCall[i];
+    u32 isDone = 0;
+    if (!(unknownc7c & 0x10000000)) {
+      u32 handle = call->unknown1c;
+      isDone = m_drResMdoSeamRead.unknown4a & (1 << handle);
+    }
+    (this->*s_pSeamWaitCall[call->unknown1e])(call, isDone != 0);
+    if (isDone) {
+      call->m_drResMdoSeamMemObj->unknown24 &= ~4;
+      releaseSeamReadCall(i);
+    } else {
+      unknownc84 |= 1 << call->unknown1e;
+      i++;
+    }
+  }
+  if (unknown14b0 == 8) {
+    unknownc7c |= 0x80000;
+  }
+}
+
+void DrMdoCtlSeamRead::updateReadCall() {
+  unknownc1e--;
+  if (unknownc1e < 1) {
+    unknownc1e = 0;
+  }
+  unknownc20--;
+  bool isReset = true;
+  if (unknownc20 < 1) {
+    unknownc20 = 0;
+    isReset = DrMan::get()->isAllMiddelTexStmChk();
+  }
+  if (isReset) {
+    m_drResMdoSeamParmRead.resetHeightLvTexture();
+  }
+  // Two separate tests with their own exit, as the game has them (and 0x10001000 at 0x710081d3ec, then bit 19 at 0x710081d3f4): the
+  // `&&` of the two masks (or their `||`) is folded into one test of 0x10081000.
+  if (unknownc7c & 0x10001000) {
+    unknownc1a = 0;
+    return;
+  }
+  if (unknownc7c & 0x80000) {
+    unknownc1a = 0;
+    return;
+  }
+  _wkSeamReadWait waits[8];
+  bool isOverLevel;
+  bool isReadWait;
+  int count = m_drResMdoSeamParmRead.calcReadParms(waits, isOverLevel, isReadWait, m_drMan->unknown1cfc, m_wkSeamReadCall, unknown14b0);
+  if (isOverLevel) {
+    unknownc7c |= 0x400;
+  }
+  if (isReadWait) {
+    unknownc7c |= 0x10000;
+  }
+  if ((m_drResMdoSeamRead.unknown4c & 0x110) == 0) {
+    int readMax = m_drResMdoSeamRead.getReadMax();
+    int num = readMax < count ? readMax : count;
+    for (int i = 0; i < num; i++) {
+      (this->*s_pSeamReadCall[waits[i].unknown0a])(&waits[i]);
+      unknownc84 |= 1 << waits[i].unknown0a;
+    }
+  }
+}
+
 // Inferred helper: fills the next read call with the memory object, the work, the read size, the kind and the file handle of a request, the
 // statements the game repeats in the call*Stream functions; original name unknown. The size and the handle are taken by reference: by value
 // (or only the size by reference) every call*Stream function differs in the register of the read call counter (callEnvMdlStream at
@@ -581,5 +650,41 @@ void DrMdoCtlSeamRead::waitLightStream(_wkSeamReadCall *call, bool isRead) {
     unknown006(0);
   }
 }
+
+// The game's DrMdoCtlSeamRead::s_pSeamWaitCall (0x71011b3578) and s_pSeamReadCall (0x71011b3668): one entry per resource kind (0 to 13), 15 slots each
+// (the last one stays null).
+void (DrMdoCtlSeamRead::*DrMdoCtlSeamRead::s_pSeamWaitCall[15])(_wkSeamReadCall *call, bool isRead) = {
+    &DrMdoCtlSeamRead::waitBaseMapStream,
+    &DrMdoCtlSeamRead::waitLowMdlStream,
+    &DrMdoCtlSeamRead::waitInstMapStream,
+    &DrMdoCtlSeamRead::waitMpfMdlStream,
+    &DrMdoCtlSeamRead::waitEnvMdlStream,
+    &DrMdoCtlSeamRead::waitBaseVertexStream,
+    &DrMdoCtlSeamRead::waitVertexStream,
+    &DrMdoCtlSeamRead::waitTexutreStream,
+    &DrMdoCtlSeamRead::waitHeightTexutreStream,
+    &DrMdoCtlSeamRead::waitTexListStream,
+    &DrMdoCtlSeamRead::waitInstPosStream,
+    &DrMdoCtlSeamRead::waitMpfEtcStream,
+    &DrMdoCtlSeamRead::waitMpfPoliStream,
+    &DrMdoCtlSeamRead::waitLightStream,
+};
+
+void (DrMdoCtlSeamRead::*DrMdoCtlSeamRead::s_pSeamReadCall[15])(_wkSeamReadWait *wait) = {
+    &DrMdoCtlSeamRead::callBaseMapStream,
+    &DrMdoCtlSeamRead::callLowMdlStream,
+    &DrMdoCtlSeamRead::callInstMapStream,
+    &DrMdoCtlSeamRead::callMpfMdlStream,
+    &DrMdoCtlSeamRead::callEnvMdlStream,
+    &DrMdoCtlSeamRead::callBaseVertexStream,
+    &DrMdoCtlSeamRead::callVertexStream,
+    &DrMdoCtlSeamRead::callTexutreStream,
+    &DrMdoCtlSeamRead::callHeightTexutreStream,
+    &DrMdoCtlSeamRead::callTexListStream,
+    &DrMdoCtlSeamRead::callInstPosStream,
+    &DrMdoCtlSeamRead::callMpfEtclStream,
+    &DrMdoCtlSeamRead::callMpfPolilStream,
+    &DrMdoCtlSeamRead::callLightStream,
+};
 
 } // namespace ml

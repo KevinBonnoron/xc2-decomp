@@ -51,6 +51,43 @@ void DrLightObjGlobalIBL::beginOccQuery() {
 
 void DrLightObjGlobalIBL::endOccQuery() { unknown20[unknown70].m_drResUseQueryObj->end(); }
 
+bool DrLightObjGlobalIBL::isInRange(const mm::Vec3 &position) const {
+  if (position.x < unknown50.x || position.y < unknown50.y || position.z < unknown50.z || position.x > unknown60.x || position.y > unknown60.y || position.z > unknown60.z) {
+    return false;
+  }
+  for (const MeshData &mesh : unknown20) {
+    if (position.x < mesh.unknowne0.x || position.y < mesh.unknowne0.y || position.z < mesh.unknowne0.z || position.x > mesh.unknownf0.x || position.y > mesh.unknownf0.y ||
+        position.z > mesh.unknownf0.z) {
+      continue;
+    }
+    mm::Vec3 local = mesh.unknown90.unknown023(position);
+    f32 x = local.x;
+    f32 y = local.y;
+    f32 z = local.z;
+    // 0x71007da630, 144 instructions: the cases 1 and 2 end with continue and case 3 with break; that shape gives the game's block layout and return blocks.
+    switch (mesh.unknown11b) {
+    case 0:
+      return true;
+    case 1:
+      if (z >= -1.0f && z <= 1.0f && y <= 1.0f && y >= -1.0f && x <= 1.0f && x >= -1.0f) {
+        return true;
+      }
+      continue;
+    case 2:
+      if (x * x + y * y + z * z < 1.0f) {
+        return true;
+      }
+      continue;
+    case 3:
+      if (x * x + z * z <= 1.0f && y <= 1.0f && y >= -1.0f) {
+        return true;
+      }
+      break;
+    }
+  }
+  return false;
+}
+
 void DrLightObjGlobalIBL::update() {
   unknown3c0 = 0;
   for (u32 i = 0; i < unknown20.size(); i++) {

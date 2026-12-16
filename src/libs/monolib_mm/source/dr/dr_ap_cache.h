@@ -25,7 +25,8 @@ class DrAPCache {
 public:
   static DrAPCache *s_pIns;
   static GrlSurfaceFormat TEXTYPE_RGBA_8;
-  static const GrlSurfaceFormat TEXTYPE_HALF_X1; // Read-only data in the game (0x7100f84614).
+  static const GrlSurfaceFormat TEXTYPE_HALF_X1;  // Read-only data in the game (0x7100f84614).
+  static const GrlSurfaceFormat TEXTYPE_FLOAT_X2; // Read-only data in the game (0x7100f84624).
 
   DrAPCache();
   virtual ~DrAPCache() {}

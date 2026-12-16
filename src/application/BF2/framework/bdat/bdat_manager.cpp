@@ -151,6 +151,46 @@ void BdatManager::Impl::loadBdatFromMemory(int id, void *data) {
   updateLayer(id, info);
 }
 
+// The state and file references precede the isExistBdat test: the game derives both addresses from the test's smaddl (0x7100152ef4);
+// declared after it the function has 96 instructions against the game's 95. The `if (unknown160) ... else if` form gives the game's
+// store of unknown148 on the unknown160 path (0x7100152ff0); `if (!unknown160 && unknown148)` has 94 instructions.
+void BdatManager::Impl::unregistBdat(int id) {
+  State &state = m_bdatInfo[id].unknown00;
+  ml::FileResTh *&file = m_bdatInfo[id].unknown158;
+  if (!isExistBdat(id)) {
+    return;
+  }
+  if (state == STATE_UNKNOWN_3) {
+    u32 count = Bdat::getFileCount(id);
+    for (u32 i = 0; i < count; i++) {
+      const char *name = Bdat::getFileName(id, i);
+      if (name != nullptr) {
+        unknown110.erase(mm::mtl::hashStrCrc(name));
+      }
+    }
+  }
+  Bdat::unregist(id);
+  if (file != nullptr) {
+    file->Release();
+    file = nullptr;
+  }
+  if (m_bdatInfo[id].unknown160) {
+    m_bdatInfo[id].unknown148 = nullptr;
+  } else if (m_bdatInfo[id].unknown148 != nullptr) {
+    mtl::MemManager::deallocate(m_bdatInfo[id].unknown148, 0, false);
+    m_bdatInfo[id].unknown148 = nullptr;
+  }
+  file = nullptr;
+  m_bdatInfo[id].unknown148 = nullptr;
+  state = STATE_UNKNOWN_0;
+  m_bdatInfo[id].m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
+  m_bdatInfo[id].unknown140 = 0;
+  m_bdatInfo[id].unknown160 = false;
+  m_bdatInfo[id].unknown04.clear();
+  m_bdatInfo[id].unknown108.clear();
+  m_bdatInfo[id].unknown12c.clear();
+}
+
 BdatManager::Impl::~Impl() {
   for (int i = 0; i < BDAT_UNKNOWN_16; i++) {
     unregistBdat(i);

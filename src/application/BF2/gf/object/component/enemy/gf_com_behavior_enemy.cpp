@@ -1,16 +1,16 @@
 // Same order as in the game executable: the field behavior is defined before the enemy behavior component in the same unit.
 // clang-format off
+#include <math.h>
+
 #include "gf/object/component/enemy/gf_behavior_enemy_field.cpp"
 // clang-format on
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
-
-#include <math.h>
-
 #include "ai/ai_state.h"
 #include "anm/anm_qs_transform.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/coli/coli_object.h"
 #include "framework/memory/allocator.h"
@@ -26,7 +26,9 @@
 #include "gf/field/gf_field_local_steer.h"
 #include "gf/field/gf_field_move_speed.h"
 #include "gf/field/gf_field_pitch_roll_controller.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
+#include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_bdat.h"
@@ -34,6 +36,8 @@
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/plugin/gf_foot_step_plugin.h"
 #include "gf/object/component/behavior/plugin/gf_plugin_manager.h"
+#include "gf/object/component/enemy/gf_com_property_enemy.h"
+#include "gf/object/component/enemy/gf_enemy_battle_property.h"
 #include "gf/object/component/enemy/gf_enemy_state_battle.h"
 #include "gf/object/component/enemy/gf_enemy_state_field_area_walk.h"
 #include "gf/object/component/enemy/gf_enemy_state_field_blade.h"
@@ -48,6 +52,7 @@
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
@@ -62,8 +67,10 @@
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec4.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
+#include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
 
 namespace gf {
@@ -130,6 +137,48 @@ bool GfComBehaviorEnemy::recieveMessage(fw::MessageObject *sender, fw::Message &
   }
 
   return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is procMsgObjectNotifyDamage (0x7100513d14, 152 instructions). The property component of the owner, which the game fetches through the owner object. Forms tried without
+// the helper: `static_cast<GfObj *>(unknown08)->getComponent<GfComPropertyEnemy>()` in the function gives 153 instructions (the join of the kept null test makes GVN build an address
+// phi of &unknown08 and every later owner read goes through a pre-indexed register: `mov x22, x19; ldr x8, [x22, #8]!`); the helper with a GfObj parameter does not.
+static GfComPropertyEnemy *getPropertyComponent(GfObj *object) { return object->getComponent<GfComPropertyEnemy>(); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is procMsgObjectNotifyDamage (0x7100513d14, 152 instructions): sets the target of a property component, when it has one. Taking the component keeps the game's null test
+// of the caller's getComponent<GfComProperty>() (see UpdatableObject::getComponent). Forms tried without the helper: the same two statements written in the function give 151
+// instructions, and `unknown08->getComponent<GfComProperty>()->unknown18->handle = attacker;` without the test gives 146.
+static void setPropertyTarget(GfComProperty *property, GF_OBJ_HANDLE *target) {
+  if (property->unknown18) {
+    property->unknown18->handle = target;
+  }
+}
+
+void GfComBehaviorEnemy::procMsgObjectNotifyDamage(fw::MessageObject *sender, MsgObjectNotifyDamage &message) {
+  GfComPropertyEnemy *property = getPropertyComponent(static_cast<GfObj *>(unknown08));
+  if (!GfObjUtil::testInvincible(static_cast<GfObj *>(unknown08)->unknownf8)) {
+    property->m_battleProperty.NotifyDamage(message);
+    if (!message.m_msgObjectDamage->unknown2e || message.m_msgObjectDamage->unknown2a || ((getStateId() | 1) != enemy::STATE_ID_UNKNOWN_5 && !unknown54e1 && !unknown54e2)) {
+      btl::BattleCharacter *character = btl::CharacterManager::get()->GetCharacterConst(static_cast<GfObj *>(unknown08)->unknownf8);
+      if (character != nullptr && !character->IsBattle()) {
+        GF_OBJ_HANDLE *attacker = message.m_msgObjectDamage->m_GF_OBJ_HANDLE;
+        if (attacker == unknown020) {
+          if (message.m_msgObjectDamage->unknown2e) {
+            setStateId(enemy::STATE_ID_UNKNOWN_0);
+          }
+        } else {
+          btl::BattleCharacter *attackerCharacter = btl::CharacterManager::get()->GetCharacterConst(attacker);
+          if (attackerCharacter != nullptr && attackerCharacter->IsPlayer()) {
+            setStateId(enemy::STATE_ID_UNKNOWN_0);
+            setPropertyTarget(unknown08->getComponent<GfComProperty>(), attacker);
+          }
+        }
+      }
+    } else {
+      unknown54e2 = true;
+    }
+  }
 }
 
 GfComBehaviorEnemy::GfComBehaviorEnemy()
@@ -298,6 +347,11 @@ void GfComBehaviorEnemy::moveProc(mm::Vec3 &velocity) {
   }
 }
 
+void GfComBehaviorEnemy::rotProc(f32 angle) {
+  mm::Quat &rotation = unknown001()->unknown003().unknown10;
+  rotation.unknown012(angle * 0.5f);
+}
+
 void GfComBehaviorEnemy::procMsgPcGetLookPoint(fw::MessageObject *sender, MsgPcGetLookPoint &message) {
   if (unknown138.get() != nullptr) {
     message.unknown10 = unknown138->getSyncedWorldTransform().unknown00;
@@ -324,6 +378,34 @@ void GfComBehaviorEnemy::setupWeapon() {
   }
 
   updateWeapon();
+}
+
+// The request bits are applied one weapon per bit: the loop (two iterations, fully unrolled) is what keeps the two handle arrays addressed once before the first test in the game (0x710051697c:
+// add x24, x19, #0x58; add x25, x19, #0x8); written out per weapon the addresses are formed in each arm. `requests` is a u32 local that holds the request byte read once (ldrb w22 at
+// 0x7100516950, stored back at 0x7100516a18): as a u8 the clear of bit 0 compiles to mvn/orr instead of the game's orr/eor (2 differing lines). The game clears the bit before the call that
+// applies the alpha (and w22 at 0x71005169c4, bl setAlphaNormal at 0x71005169c8).
+void GfComBehaviorEnemy::updateWeapon() {
+  u32 requests = unknown5500;
+  if (requests == 0) {
+    return;
+  }
+  GfWeapon *weapon = GfMountManager::getGfWeapon(static_cast<GfObj *>(unknown08)->unknownf8, GFATTACH_UNKNOWN_0);
+  if (weapon != nullptr) {
+    u8 values = unknown5501;
+    for (u32 index = 0; index < 2; index++) {
+      u8 flag = 1 << index;
+      if (requests & flag) {
+        GF_OBJ_HANDLE *handle = weapon->getCurrentHandles()[index];
+        if (handle != unknown020) {
+          GfObjAcc acc(handle);
+          requests &= ~((values & flag) ? flag : 0);
+          acc.setAlphaNormal((values & flag) == 0 ? 0.0f : 1.0f);
+        }
+      }
+    }
+  }
+  unknown5500 = requests;
+  unknown5501 = 0;
 }
 
 void GfComBehaviorEnemy::updateInvincible() {
@@ -524,6 +606,37 @@ bool GfComBehaviorEnemy::extractLoco() {
   }
 
   return false;
+}
+
+bool GfComBehaviorEnemy::canChangeBattle() const {
+  if (!GfGameObj::isValidGameObj(static_cast<GfObj *>(unknown08)->unknownf8, false, nullptr)) {
+    return false;
+  }
+  if (!GfGameManager::isEnemyChangeBattleOK()) {
+    return false;
+  }
+  if (unknown54e2) {
+    GfComAsm *comAsm = unknown08->getComponent<GfComAsm>();
+    if (comAsm == nullptr) {
+      return false;
+    }
+    const char *state = comAsm->getStateName(ANIM_LAYER_UNKNOWN_0);
+    if (state == nullptr) {
+      return false;
+    }
+    // The game branches to one shared return-true block after each strcmp; `return strcmp(...) == 0 || strcmp(...) == 0;` gives a cset for the second one (86 instructions).
+    if (__builtin_strcmp(state, "S_idle") != 0 && __builtin_strcmp(state, "S_move") != 0) {
+      return false;
+    }
+    return true;
+  }
+  if (unknown54e3) {
+    return true;
+  }
+  if (m_behaviorEnemyField.isChangeBattleCondMatch()) {
+    return true;
+  }
+  return btl::Utility::AI_IsAngry(static_cast<GfObj *>(unknown08)->unknownf8);
 }
 
 f32 GfComBehaviorEnemy::getCollisionRadius() const {

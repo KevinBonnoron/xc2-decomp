@@ -33,6 +33,7 @@ public:
   ~GfFobjSeManager() { dispose(); }
   void create(const CreateInfo &info);
   void dispose();
+  void createSe(u16 id);
   void update(f32 deltaTime);
 
   CreateInfo m_createInfo;           // Inferred role: create info; original member name unknown.

@@ -5,11 +5,13 @@
 #include "ml/dev_base.h"
 #include "ml/language_info.h"
 #include "ml/lib_main.h"
+#include "ml/ml_mem.h"
 #include "ml/reslist.h"
 #include "ml/work_control.h"
 #include "ml/work_cpu.h"
 #include "ml/work_system.h"
 #include "ml/work_util.h"
+#include "mtl/alloc_handle.h"
 
 namespace ml {
 
@@ -48,6 +50,39 @@ u32 Device::jobUpdate(void *argument, void *userData) {
     }
   }
   return 0;
+}
+
+// Local work class: the game has no symbol for it (internal vtable, instance pointer at 0x71014b9d78). Its name is the work name string "DeviceException";
+// the overrides are read from its vtable at 0x71011ae1f8 (destructors and wkStandbyLogout at 0x710073c1b4).
+namespace {
+class DeviceException : public WorkObj, public mm::mtl::PtrSingleton<DeviceException> {
+public:
+  DeviceException(const char *name, WorkObj *parent) : WorkObj(name, parent, 0x40) {}
+
+  bool wkStandbyLogout() override {
+    if (unknown60.size() != 0) {
+      return false;
+    }
+    return WorkObj::wkStandbyLogout();
+  }
+};
+} // namespace
+
+WorkObj *Device::getException() { return DeviceException::get(); }
+
+bool Device::wkStandbyLogin() {
+  if (WorkCpu::isInitialized()) {
+    return false;
+  }
+  m_languageInfo = new (MlMem::getProductMem()) LanguageInfo();
+  LanguageInfo::initialize(MlMem::getProductMem());
+  // 0x710070e5bc, 95 instructions: the stack slot of the inlined createWork temporary comes first in the frame, as the game has it.
+  WorkUtil::createWork<DeviceException>("DeviceException", this, false);
+  createDevice();
+  wkSetEvent(static_cast<EVT>(9));
+  unknown1b0 = WorkCpu::createGroupHandle(1);
+  WorkCpu::entryJobThread(unknown1b0, jobUpdate, 0, this, nullptr, WorkCpu::getRenderCPUID(), true, false);
+  return WorkObj::wkStandbyLogin();
 }
 
 bool Device::wkStandbyLogout() {

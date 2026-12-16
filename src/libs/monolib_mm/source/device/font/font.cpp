@@ -2,11 +2,8 @@
 
 #include "font/font_sys.h"
 #include "font/stream.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "types.h"
-
-namespace grlib {
-class CGLibTextureBuffer;
-} // namespace grlib
 
 FontSys::FontSys() : m_head(nullptr), m_data(nullptr), m_width(0.0f), m_height(0.0f), m_ux(0.0f), m_vy(0.0f), m_uw(0.0f), m_vh(0.0f), m_texobj(nullptr) {
   for (int i = 0; i < HASH_UNKNOWN_101; i++) {
@@ -69,6 +66,56 @@ void FontSys::get_texture(u16 code) {
   m_vy = 0.0f;
   m_uw = 0.0f;
   m_vh = 0.0f;
+}
+
+void *FontSys::destroy() {
+  void *data = m_data;
+  m_data = nullptr;
+  delete m_head;
+  for (;;) {
+    unknown002 **slot = nullptr;
+    for (int index = HASH_UNKNOWN_101 - 1; index >= 0; index--) {
+      if (unknown08[index]) {
+        slot = &unknown08[index];
+        break;
+      }
+    }
+    if (!slot) {
+      break;
+    }
+    unknown001 *glyph;
+    unknown002 *node = *slot;
+    if (node->unknown00) {
+      unknown002 **previous;
+      // Measured at 0x710078ece4: walking with `node` itself gives 78 instructions against the game's 79 (the game keeps the
+      // slot of the last node in its own register); a separate walker `last` gives 79 and the game's bytes.
+      unknown002 *last = node;
+      do {
+        previous = slot;
+        slot = &last->unknown00;
+        last = *slot;
+      } while (last->unknown00);
+      node = last;
+      node->unknown08 = 0;
+      glyph = node->unknown10;
+      (*slot)->unknown10 = nullptr;
+      delete *slot;
+      *slot = nullptr;
+      (*previous)->unknown00 = nullptr;
+    } else {
+      node->unknown08 = 0;
+      glyph = node->unknown10;
+      (*slot)->unknown10 = nullptr;
+      delete *slot;
+      *slot = nullptr;
+    }
+    if (!glyph) {
+      break;
+    }
+    delete glyph;
+  }
+  delete m_texobj;
+  return data;
 }
 
 grlib::CGLibTextureBuffer *FontSys::get_texobj() { return m_texobj; }

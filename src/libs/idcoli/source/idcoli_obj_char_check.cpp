@@ -1,8 +1,19 @@
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace idcoli {
+
+IDColiObjChar::IDColiObjChar(IDColiTreeTop *tree) : IDColiObjData(tree) {
+  unknown24 = unknown098_1;
+  unknown210.x = 0.0f;
+  unknown210.y = 0.0f;
+  unknown210.z = 0.0f;
+  m_adsorption = 0.05f;
+  void *prim = unknownd0;
+  IDColiPrimitive::s_CallPrimSet[unknownc0](prim, unknownc4, m_matrix, m_size);
+}
 
 // Inferred helper: runs the test of the table on the primitives of a check list of the binary, merging the hits into isHit; original name unknown.
 static bool unknown063(const IDColiObjCharCheck *object, const unknown004 *table, IDColiResult &result, const IDColiInput &input, const u8 *binary, const unknown061 &check, bool isHit) {

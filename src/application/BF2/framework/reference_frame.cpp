@@ -102,16 +102,4 @@ void Transform::invert(const Transform &transform, Transform *result) {
   mm::unknown011(result->unknown10, mm::Vec3(-transform.unknown00.x, -transform.unknown00.y, -transform.unknown00.z), result->unknown00);
 }
 
-void TransformManager::update(u32 layerMask) {
-  for (u32 layer = 0; layer < LAYER_UNKNOWN_32; layer++) {
-    if ((1 << layer & layerMask) != 0) {
-      for (mm::mtl::IntrusiveList<TransformUpdater>::iterator it = unknown08[layer].unknown00.begin(); it != unknown08[layer].unknown00.end(); ++it) {
-        (*it).resolveWorldTrasform();
-      }
-    }
-  }
-}
-
 } // namespace fw
-
-template mm::mtl::PtrSingleton<fw::TransformManager>::~PtrSingleton();

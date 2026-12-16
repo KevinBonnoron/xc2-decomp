@@ -16,6 +16,10 @@ struct alignas(16) Quat {
   Vec3 rotate(const Vec3 &vector) const;
   static Quat mul(const Quat &qa, const Quat &qb);
   static void inverse(Quat &qa);
+  // Inferred role: returns the inverse (the conjugate over the squared length, asserting that the quaternion is not zero); original name unknown. Evidence: inlined in
+  // gf::GfGameSearchObj::getForwardAng (1.0.0: 0x710033ce08, assert line 86 as in the in-place inverse), where the result is built apart from the argument (190 instructions;
+  // copying the argument and inverting it in place gives 179). The in-place inverse uses the same body.
+  static Quat unknown002(const Quat &qa);
   // Inferred role: sets the rotation about the y axis of half the angle; original name unknown. Evidence: the same four stores in the order y, w, x, z are in
   // gf::GfComBehaviorMob::moveToGoal (0x710052cc40), gf::AIAgentField::procMsgPcFieldHighJump, procMsgPcFieldNotifyWaterWarp and procMsgPcFieldNotifyWaterWarpBuddy,
   // gf_pc_state_field_big_jump.cpp (unknown50 and target) and gf_field_exec_cmd_turn.cpp (rotation and half).
@@ -24,6 +28,20 @@ struct alignas(16) Quat {
     w = cosf(half);
     x = 0.0f;
     z = 0.0f;
+  }
+
+  // Inferred helper: multiplies the quaternion by the rotation about the y axis of the half angle, in place; original name unknown. The new x and y read the z and w that the
+  // next two statements overwrite. Evidence: the same statements are in gf::GfComBehaviorEnemy::rotProc(f32) (0x7100517958), gf::GfBehaviorEnemyField::applyLinearVelocityAndRotY and
+  // gf::TFieldExecCmdTurn::applyDeltaRotY.
+  void unknown012(f32 half) {
+    f32 sine = sinf(half);
+    f32 cosine = cosf(half);
+    f32 newX = sine * z + cosine * x;
+    f32 newY = sine * w + cosine * y;
+    z = cosine * z - sine * x;
+    w = cosine * w - sine * y;
+    x = newX;
+    y = newY;
   }
 
   f32 x;

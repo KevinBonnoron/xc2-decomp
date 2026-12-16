@@ -3,9 +3,11 @@
 #include <utility>
 
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/object/component_object.h"
+#include "framework/reference_frame.h"
 #include "framework/sound/sound_manager.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
@@ -17,7 +19,9 @@
 #include "gf/field/gf_dropitem_params.h"
 #include "gf/field/gf_fobj_gotten_effect_manager.h"
 #include "gf/field/gf_fobj_manager.h"
+#include "gf/field/gf_fobj_se_manager.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
@@ -27,8 +31,10 @@
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
+#include "gf/util/gf_item_util.h"
 #include "gmk/gmk_bdat.h"
 #include "ml/rand.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mm_mtl/fixstr.h"
@@ -45,6 +51,7 @@
 
 namespace fw {
 enum SoundCategory : int;
+enum EF_CATEGORY : int;
 } // namespace fw
 
 namespace gf {
@@ -69,6 +76,9 @@ static const int unknown005 = 9;
 static const int unknown006 = 10;
 static const int unknown007 = 11;
 
+// Inferred role: effect of the dropitem for each rarity; original name unknown.
+static const char *const unknown008[] = {"cmn_200_005", "cmn_200_010", "cmn_200_020"};
+
 // Inferred helper: gets the setup of a field object; original name unknown.
 static GfObjSetupFieldObj *unknown003(GF_OBJ_HANDLE *handle) {
   GfObjSetupFieldObj *setup = nullptr;
@@ -89,7 +99,7 @@ struct unknown002 {
 };
 
 GfFobjDropitem::GfFobjDropitem(GF_OBJ_HANDLE *handle)
-    : unknown08(0), unknown0a(0), unknown0c(false), unknown0e(false), m_GF_OBJ_HANDLE(handle), unknown20(0.0f, 0.0f, 0.0f), unknown30(0), unknown34(0.0f), unknown38(0.0f), unknown3c(0.0f),
+    : unknown08(0), unknown0a(0), unknown0c(false), unknown0e(0), m_GF_OBJ_HANDLE(handle), unknown20(0.0f, 0.0f, 0.0f), unknown30(0), unknown34(0.0f), unknown38(0.0f), unknown3c(0.0f),
       unknown50(false), unknown54(0) {}
 
 void GfFobjDropitem::bindToGfObj(GF_OBJ_HANDLE *handle) const {
@@ -113,6 +123,34 @@ void GfFobjDropitem::destroy() {
     if (acc.isValid()) {
       acc.setUserData(OBJ_USER_DATA_UNKNOWN_2, 0);
     }
+  }
+}
+
+void GfFobjDropitem::createEffect() {
+  disposeEffect();
+  GfObjSetupFieldObj *setup = GfObjUtil::getObjSetup<GfObjSetupFieldObj>(m_GF_OBJ_HANDLE);
+  if (setup == nullptr) {
+    return;
+  }
+
+  const char *name;
+  if (setup->unknown78 == BDAT_BTL_HEAL_POT) {
+    name = "cmn_200_040";
+  } else {
+    if (unknown0e >= sizeof(unknown008) / sizeof(unknown008[0])) {
+      return;
+    }
+    name = unknown008[unknown0e];
+  }
+
+  void *effect = fw::EffectManager::get()->search(name, nullptr);
+  if (effect != nullptr) {
+    unknown54 = fw::EffectManager::get()->create(effect, true);
+    fw::EffectManager::get()->setCategory(unknown54, static_cast<fw::EF_CATEGORY>(1));
+    effect::SendParam param;
+    GfObjAcc acc(m_GF_OBJ_HANDLE);
+    param.unknown00.unknown007(acc.getObj()->getComponent<GfComTransform>()->unknown001()->unknown003().unknown00);
+    fw::EffectManager::get()->setParam(unknown54, &param);
   }
 }
 
@@ -159,6 +197,13 @@ void GfFobjDropitem::createGottenEffect(GF_OBJ_HANDLE *target) const {
         effects.createEffect(info);
       }
     }
+  }
+}
+
+void GfFobjDropitem::playSe(u16 id) {
+  GfFobjManager *manager = GfFobjManager::get();
+  if (manager != nullptr) {
+    manager->m_fobjSeManager.createSe(id);
   }
 }
 
@@ -225,6 +270,33 @@ void GfFobjDropitem::disposeEffect() {
     fw::EffectManager::get()->dead(unknown54);
     unknown54 = 0;
   }
+}
+
+// 0x71002f9c58, 131 instructions. The game calls getResBdatIdFromItemId before the stores of the GfInitParamFobj constructor (declared after the call here; 18 differing lines with the
+// declaration first). `bdatId == BDAT_ITM_PRECIOUS_LIST` is the game's `cmp x25, #6` on the index of the item list table (InstCombine compares the index of a constant table).
+GF_OBJ_HANDLE *GfFobjDropitem::emitDropitem(u8 paramIndex, s32 itemId, f32 param) {
+  GfFobjManager *manager = GfFobjManager::get();
+  CBdatWrapper bdat(manager != nullptr ? manager->unknown9068 : nullptr);
+  GfFobjManager::getDropitemParams();
+  u32 bdatId = getBdatDefineFromItemId(itemId);
+  if (bdatId == BDAT_ITM_PRECIOUS_LIST) {
+    if (GfItemUtil::isEnableAddItemBox(itemId, 1) && GfItemUtil::addItemBox(itemId, 1)) {
+      GfPlayFactory::createMenuPrecious(itemId, true);
+    }
+    return unknown020;
+  }
+  u32 resBdatId = getResBdatIdFromItemId(itemId);
+  GfInitParamFobj initParam;
+  initParam.m_bladeID = resBdatId;
+  initParam.m_cBdatWrapper = &bdat;
+  initParam.unknown94 = paramIndex;
+  GF_OBJ_HANDLE *handle = GfObjFactory::createFieldObj(initParam);
+  GfObjSetupFieldObj *setup = unknown003(handle);
+  setup->unknown78 = bdatId;
+  setup->unknown7c = itemId;
+  setup->unknown84 = resBdatId;
+  setup->unknown88 = param;
+  return handle;
 }
 
 GF_OBJ_HANDLE *GfFobjDropitem::emitDropgold(u8 paramIndex, u32 gold) {

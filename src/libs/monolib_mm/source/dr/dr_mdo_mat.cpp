@@ -38,6 +38,46 @@ namespace ml {
 
 const f32 DrMdoMat::MDL_SCALE_PARAMS = 0.57735055f;
 
+// 0x71008283a4, 59 instructions, matched with the stores of the game in this order. The game stores the members in an order that the machine scheduler reorders freely (the
+// stores are independent), so the order of the statements below is the one measured to give the game's schedule: the two zero pointers of the avatar tables sit together (the
+// char mk texture count 0x16a next to them), the other four pointers come last and become the second memset (the game's `stp xzr, xzr` at 0x40 is the first pair, 0x60 and
+// 0x50 the memset), the box is set after the flag words. The four derived constructors (DrMdoNode, DrMdoAnim, DrMdoSetup, DrMdoCtl) inline this one.
+DrMdoMat::DrMdoMat(int viewNum) : DrMdlBase(viewNum) {
+  unknown30 = nullptr;
+  m_matrix = mm::Mat44::identity;
+  m_offsetPos = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknownc0 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknownd0[0] = 1.0f;
+  unknownd0[1] = 1.0f;
+  m_bloom = 1.0f;
+  m_frameSpd = 1.0f;
+  unknown168 = 0;
+  unknownf4 = 0;
+  unknownf8 = 0;
+  unknownfc = 0;
+  m_avatarMapColor = nullptr;
+  m_mdsMatCharMkTexTbl = nullptr;
+  unknown16a = 0;
+  m_AABBMax = mm::Vec3(0.5f, 0.5f, 0.5f);
+  m_AABBMin = mm::Vec3(-0.5f, -0.5f, -0.5f);
+  unknown140 = mm::Vec3(1.0f, 1.0f, 1.0f);
+  m_center = mm::Vec3(0.0f, 0.0f, 0.0f);
+  unknown150 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  m_length = 0.0f;
+  unknown164 = 0.0f;
+  unknowne0 = 1.0f;
+  unknowne4 = 0.0f;
+  unknowne8 = 1.0f;
+  unknownec = 0;
+  m_gpuRender = false;
+  unknown16b = 0;
+  unknown100 = 0;
+  unknown50 = nullptr;
+  m_drMdoSmlShadowObj = nullptr;
+  unknown60[0] = nullptr;
+  unknown60[1] = nullptr;
+}
+
 void DrMdoMat::initMdlInfo(const u8 *data, MdoWrkMatRes *matRes) {
   const unknown022 *header = reinterpret_cast<const unknown022 *>(data);
   matRes->unknown18 = data;
@@ -963,6 +1003,51 @@ void DrMdoMat::releaseMat() {
   if (unknown30 != nullptr) {
     mtl::MemManager::deallocate(unknown30, 0, false);
     unknown30 = nullptr;
+  }
+}
+
+// The colour tables are written as u32 bit patterns and the chain unknown30->unknown110 is read again in each block: with f32/Col4 stores (or
+// a local for the chain) clang fully unrolls the 16-entry loops (98 instructions against 66); the u32 words keep them rolled like the game
+// (0x7100828dec). The `current` local before the header copy is measured: without it the copy swaps x8/x9 (66 = 66, 14 rows).
+void DrMdoMat::setupAvatarTbl(const MdsMatTopHeader *header) {
+  if (unknown30->unknown110 == nullptr) {
+    return;
+  }
+  if (unknown30->unknown110->unknown40 != nullptr) {
+    u32 *words = static_cast<u32 *>(unknown30->unknown110->unknown40->m_mapping);
+    for (int i = 0; i < 16; i++) {
+      words[i * 4] = 0x3f000000;
+      words[i * 4 + 1] = 0x3f000000;
+      words[i * 4 + 2] = 0x3f000000;
+      words[i * 4 + 3] = 0x3f800000;
+    }
+    words[4] = 0x3f3db22d;
+    words[5] = 0x3f2a7efa;
+    words[6] = 0x3f0d4fdf;
+    words[7] = 0x3f800000;
+    words[8] = 0x3eac8b44;
+    words[9] = 0x3eac8b44;
+    words[10] = 0x3eac8b44;
+    words[11] = 0x3f800000;
+    if (header->unknown40 & 4) {
+      unknown023 *current = unknown30->unknown110;
+      const u8 *base = reinterpret_cast<const u8 *>(header);
+      const u32 *source = reinterpret_cast<const u32 *>(base + header->unknown48);
+      u32 *destination = static_cast<u32 *>(current->unknown40->m_mapping);
+      destination[0] = source[0];
+      destination[1] = source[1];
+      destination[2] = source[2];
+      destination[3] = source[3];
+    }
+  }
+  if (unknown30->unknown110->unknown48 != nullptr) {
+    u32 *words = static_cast<u32 *>(unknown30->unknown110->unknown48->m_mapping);
+    for (int i = 0; i < 16; i++) {
+      words[i * 4] = 0x3f000000;
+      words[i * 4 + 1] = 0x3f000000;
+      words[i * 4 + 2] = 0x3f000000;
+      words[i * 4 + 3] = 0x3f800000;
+    }
   }
 }
 } // namespace ml

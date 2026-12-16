@@ -25,6 +25,26 @@ void MemoryManager::FreeBlock(Allocator::Block *block) {
 
 MemoryManager::MemoryManager() : unknown30(false), m_blockNode(nullptr), unknown90(0) {}
 
+// 0x710098d510. The pool is a `new BlockNode[size]` (array cookie and overflow test, 0x710098d584); its constructor inlines the vtable and
+// the self-linked list node stores, which is why the BlockNode deleting destructor (0x710098dca0) exists in this unit. The game reads
+// m_blockNode again for each statement of the loop (ldr x10, [x21, #0x88] at 0x710098d64c, 0x710098d658, 0x710098d664).
+void MemoryManager::Init(int size, Allocator *allocator) {
+  memoryManager_.m_mutex.unknown001();
+  SoundMemory::allocator_ = allocator;
+  memoryManager_.m_blockNode = new BlockNode[size];
+  for (int i = 0; i < size; i++) {
+    memoryManager_.m_blockNode[i].m_allocator = nullptr;
+    memoryManager_.m_blockNode[i].unknown10 = nullptr;
+    memoryManager_.m_blockNode[i].unknown08 = nullptr;
+    memoryManager_.unknown60.PushBack(&memoryManager_.m_blockNode[i]);
+  }
+  memoryManager_.unknown90 = size;
+  memoryManager_.m_instanceAllocCount = 0;
+  memoryManager_.m_bufferAllocCount = 0;
+  memoryManager_.m_streamAllocCount = 0;
+  memoryManager_.unknown30 = true;
+}
+
 void MemoryManager::Quit() {
   if (memoryManager_.unknown30) {
     BlockNode *it = memoryManager_.unknown38.unknown002();

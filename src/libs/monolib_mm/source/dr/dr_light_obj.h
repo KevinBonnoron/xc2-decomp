@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
@@ -12,7 +13,7 @@ class DrLightMan;
 class DrPixlMan;
 class DrPixlShadowObj;
 
-class DrLightObj {
+class DrLightObj : public unknown199<DrLightObj> {
 public:
   enum Type {
     TYPE_UNKNOWN_0, // Inferred role: amb; original name unknown.
@@ -80,8 +81,6 @@ public:
   bool isAmbModeOn() const;
   bool isCacheShadow() const;
 
-  DrLightObj *unknown08;              // Inferred role: prev; original member name unknown.
-  DrLightObj *unknown10;              // Inferred role: next; original member name unknown.
   Type unknown18;                     // Inferred role: type; original member name unknown.
   u32 unknown1c;                      // Inferred role: flags; original member name unknown.
   DrPixlMan *m_drPixlMan;             // Inferred role: pixl man; original member name unknown.

@@ -23,6 +23,8 @@ public:
     m_allocated = 0;
   }
 
+  void clear();
+
   // The assert lines of the game: their constants change the instruction encoding.
 #line 82
   bool valid_pointer(const T *p) const { return reinterpret_cast<const u8 *>(p) <= unknown00 + sizeof(unknown00) && unknown00 <= reinterpret_cast<const u8 *>(p); }

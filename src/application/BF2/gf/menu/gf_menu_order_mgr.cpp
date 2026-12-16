@@ -26,6 +26,8 @@ void GfMenuOrderMgr::initialize(const GfSetupParam &) {
   unknown10.clear();
 }
 
+GfMenuOrderMgr::GfMenuOrderMgr(const GfSetupParam &param) : unknown368(0) { initialize(param); }
+
 GfMenuOrderMgr::~GfMenuOrderMgr() {}
 
 void GfMenuOrderMgr::build(const GfSetupParam &param) {

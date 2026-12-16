@@ -452,16 +452,7 @@ void GfBehaviorEnemyField::applyLinearVelocityAndRotY(f32 deltaTime) {
   if (obj != nullptr) {
     mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame = obj->getComponent<GfComTransform>()->unknown001();
     mm::Quat &rotation = frame->unknown003().unknown10;
-    f32 half = unknownb0 * 0.5f;
-    f32 sine = sinf(half);
-    f32 cosine = cosf(half);
-    // The new x and y read the z and w that the next two statements overwrite.
-    f32 x = sine * rotation.z + cosine * rotation.x;
-    f32 y = sine * rotation.w + cosine * rotation.y;
-    rotation.z = cosine * rotation.z - sine * rotation.x;
-    rotation.w = cosine * rotation.w - sine * rotation.y;
-    rotation.x = x;
-    rotation.y = y;
+    rotation.unknown012(unknownb0 * 0.5f);
   }
 }
 

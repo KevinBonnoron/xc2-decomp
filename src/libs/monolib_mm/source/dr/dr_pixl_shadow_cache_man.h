@@ -5,11 +5,8 @@
 #include "dr/dr_pixl_shadow_cache_obj.h"
 #include "grlib/cglib_depth_target.h"
 #include "grlib/cglib_uniform_array.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
-
-namespace mm {
-struct Vec3;
-} // namespace mm
 
 namespace grlib {
 class CGLibDblUniformBlock;
@@ -69,9 +66,10 @@ public:
   grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> m_shadowDirUniform;
   u8 _18538[0x18540 - 0x18538];
   DrCalcClipWorkShadowPlane m_drCalcClipWorkShadowPlane[4]; // Inferred role: clip planes per shadow cascade, destroyed by the destructor; original member name unknown.
-  u8 _18780[0x187a0 - 0x18780];
-  s32 unknown187a0; // Inferred role: shadow map count per row; original member name unknown.
-  s32 unknown187a4; // Inferred role: shadow cache objects per work table; original member name unknown.
+  u8 _18780[0x18790 - 0x18780];
+  mm::Vec3 unknown18790; // Inferred role: shadow direction used by clipDirShadowChk (0x710085f0e4); original member name unknown.
+  s32 unknown187a0;      // Inferred role: shadow map count per row; original member name unknown.
+  s32 unknown187a4;      // Inferred role: shadow cache objects per work table; original member name unknown.
   u8 _187a8[0x187ac - 0x187a8];
   s32 unknown187ac; // Inferred role: shadow cache update count; original member name unknown.
   u64 unknown187b0; // Inferred role: shadow cache select mask; original member name unknown.

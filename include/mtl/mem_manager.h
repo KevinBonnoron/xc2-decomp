@@ -10,6 +10,8 @@ namespace mtl {
 class IAllocator;
 
 template <typename T, size_t N> class FixedVector;
+
+template <typename T, size_t N> class FixedObjectAllocator;
 } // namespace mtl
 } // namespace mm
 
@@ -19,18 +21,18 @@ class IMemAllocator;
 size_t getMemoryChunkSize(void *pointer);
 
 struct MemoryInfo {
-  MemoryInfo() : unknown00(0), unknown08(0), unknown10(0), unknown18(0), unknown20(0), unknown24(0), unknown28(0), unknown30(0), unknown38(0), unknown40(0) {}
+  MemoryInfo() : unknown00(0), unknown08(0), unknown10(0), unknown18(0), unknown20(0), unknown24(0), unknown28(0), unknown30(nullptr), unknown38(0), unknown40(0) {}
 
-  u64 unknown00; // Inferred role: total size; original member name unknown.
-  u64 unknown08; // Role and original member name unknown.
-  u64 unknown10; // Inferred role: used size; original member name unknown.
-  u64 unknown18; // Inferred role: size of the largest free chunk; original member name unknown.
-  f32 unknown20; // Inferred role: percentage of used memory; original member name unknown.
-  f32 unknown24; // Inferred role: percentage of chunks in use; original member name unknown.
-  int unknown28; // Inferred role: allocation count; original member name unknown.
-  u64 unknown30; // Inferred role: top address of the region; original member name unknown.
-  u64 unknown38; // Inferred role: allocator name; original member name unknown.
-  u64 unknown40; // Role and original member name unknown.
+  u64 unknown00;   // Inferred role: total size; original member name unknown.
+  u64 unknown08;   // Role and original member name unknown.
+  u64 unknown10;   // Inferred role: used size; original member name unknown.
+  u64 unknown18;   // Inferred role: size of the largest free chunk; original member name unknown.
+  f32 unknown20;   // Inferred role: percentage of used memory; original member name unknown.
+  f32 unknown24;   // Inferred role: percentage of chunks in use; original member name unknown.
+  int unknown28;   // Inferred role: allocation count; original member name unknown.
+  void *unknown30; // Inferred role: top address of the region; original member name unknown.
+  u64 unknown38;   // Inferred role: allocator name; original member name unknown.
+  u64 unknown40;   // Role and original member name unknown.
 };
 
 static_assert(offsetof(MemoryInfo, unknown10) == 0x10, "");
@@ -109,7 +111,7 @@ public:
   static ALLOC_HANDLE getHandle(const void *pointer);
   static ALLOC_HANDLE getParent(ALLOC_HANDLE handle);
   static bool isMemParent(ALLOC_HANDLE handle, ALLOC_HANDLE parent);
-  static u64 getTopAdr(const ALLOC_HANDLE &handle);
+  static void *getTopAdr(const ALLOC_HANDLE &handle);
   static size_t getTotalSize(ALLOC_HANDLE handle);
   static size_t getAllocSize(void *pointer);
   static u32 getAllocs(const ALLOC_HANDLE &handle);
@@ -124,7 +126,7 @@ public:
   static void logMemTree(ALLOC_HANDLE handle, MemoryInfo *info, int depth);
   static bool getMemoryInfo(ALLOC_HANDLE handle, MemoryInfo *info);
   static bool getDebInfo(MemoryInfo1 *info, u32 num, ALLOC_HANDLE handle);
-  static void getMemImage(ALLOC_HANDLE handle, ALLOC_HANDLE image);
+  static MEMIMAGE_HEAD *getMemImage(ALLOC_HANDLE handle, ALLOC_HANDLE image);
   static const char *getName(ALLOC_HANDLE handle);
   static bool isExistCallStack(ALLOC_HANDLE handle);
   static bool isCollectCallStack();
@@ -136,7 +138,7 @@ public:
   static void destroyAllocator(AllocatorType type, IMemAllocator *allocator);
 
 private:
-  // The element size comes from FixedVector<HandleRegion, 512> (0x4000 bytes of storage); the members are not decompiled yet.
+  // getAllocator (0x7100780cb4) searches 0x20-byte entries and returns the allocator at +0x10.
   struct HandleRegion {
     HandleRegion(const ALLOC_HANDLE &handle, Region *region) : m_ALLOC_HANDLE(handle), m_region(region) { m_memHandlebaseAllocator.m_ALLOC_HANDLE = handle; }
     bool operator==(const HandleRegion &other) const { return m_ALLOC_HANDLE == other.m_ALLOC_HANDLE && m_region == other.m_region; }
@@ -170,6 +172,32 @@ private:
       return nullptr;
     }
 
+    // Inferred role: reserve a free key; original name unknown. All three create paths test the probe count after incrementing it.
+    u32 unknown004() {
+      u32 i = 0;
+      while (++i < unknown2000) {
+        u32 key = unknown2004 + 1;
+        if (key > unknown200c || key < unknown2008) {
+          key = unknown2008;
+        }
+        unknown2004 = key;
+        unknown002 &slot = unknown00[key % unknown2000];
+        if (slot.m_region == nullptr) {
+          slot.unknown08 = key;
+          return key;
+        }
+      }
+      return 0;
+    }
+
+    // Inferred role: bind a region to a reserved handle; original name unknown.
+    void unknown005(const ALLOC_HANDLE &handle, Region *region) {
+      if (unknown2000 != 0) {
+        u32 key = handle.unknown00 & unknown2010;
+        unknown00[key % unknown2000].m_region = region;
+      }
+    }
+
     unknown002 unknown00[512];
     u32 unknown2000; // Inferred role: slot count; original member name unknown.
     u32 unknown2004; // Inferred role: last handle issued; original member name unknown.
@@ -184,6 +212,7 @@ private:
   static bool m_collectCallstack;
   static ALLOC_HANDLE s_hLastFree;
   static mm::mtl::FixedVector<HandleRegion, 512> _existHandle;
+  static mm::mtl::FixedObjectAllocator<Region, 512> *_region;
   static unknown001 s_ptrMap;
 };
 

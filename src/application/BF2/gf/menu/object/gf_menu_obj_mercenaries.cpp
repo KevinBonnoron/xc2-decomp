@@ -124,6 +124,46 @@ bool GfMenuObjMercenaries::isInvokeFieldSkill(u32 mission, u32 team) {
 
 void GfMenuObjMercenaries::sendEvent(u32 handle, u32 type, u32 param) { unknown140(handle, type, param, 0.0f); }
 
+void GfMenuObjMercenaries::changeScreen(u32 handle, u32 screen, bool isOpen, u32 layer) {
+  ui::UIObjectAcc acc(handle);
+  u16 type = isOpen ? GfMenuTypes::unknown003_33 : GfMenuTypes::unknown003_34;
+  switch (screen) {
+  case 0:
+    unknown164(acc.searchChild("LAY_reward"), type);
+    break;
+  case 1:
+    unknown164(acc.searchChild("LAY_location"), type);
+    break;
+  case 2:
+    unknown164(acc.searchChild("LAY_loc_select"), type);
+    break;
+  case 3:
+    unknown164(acc.searchChild("LAY_mission"), type);
+    break;
+  case 4:
+    unknown164(acc.searchChild("LAY_mis_list"), type);
+    break;
+  case 5:
+    unknown164(acc.searchChild("LAY_mis_detail"), type);
+    break;
+  case 6: {
+    GfMenuObjBladeSet::OpenParam openParam = {2, static_cast<int>(GfMenuReference::getReferenceMissionID())};
+    GfMenuObjBladeSet::registOpenParam(openParam);
+    GfMenuObject::changeFSSubLayer(acc.unknown10, 1, 6, true);
+    GfMenuTypes::Param param;
+    param.set(GfMenuReference::getReferenceMissionID());
+    GfMenuFullScreen::registLayerParam(layer, param);
+    break;
+  }
+  case 7:
+    unknown164(acc.searchChild("LAY_fs_activate"), type);
+    break;
+  case 8:
+    unknown164(acc.searchChild("LAY_form"), type);
+    break;
+  }
+}
+
 int GfMenuObjMercenaries::setFadeIn(u32 handle) {
   int ctrl = GfMenuObjUtil::setCommonFadeIn(handle, 5, 0);
   GfMenuObject::hookCtrlEvent(handle, ctrl);
@@ -374,6 +414,64 @@ void GfMenuObjMercenaries::updateFieldSkillList(GfMenuFieldSkillList *list, cons
     list->clear();
     list->addFieldSkillFromBladeList(blades);
   }
+}
+
+// The CtrlParam fields are assigned in the order that gives the game's two `stp` pairs and its late `bfi`/`stur` of the layout offset (0x710048e9a4 to
+// 0x710048e9d8, 87 instructions): method flags (0x08), layout offset (0x26), curve (0x0c), time (0x00), direction (0x04). The sorted or ascending order gives 89
+// instructions (the offset is stored before the pairs), and of the 120 orders of the first arm only this one matches. The control is hooked with `ctrl` in a local:
+// `hookCtrlEvent(acc.unknown10, startCtrl(...))` loads the handle before the call and keeps it in a callee-saved register (93 instructions, one more save).
+void GfMenuObjMercenaries::moveFieldSkillStart(ui::UIObjectAcc &acc, u32 mission, u32 index) {
+  mm::mtl::FixStr<32> name;
+  GfMenuObjUtil::CtrlParam param;
+  if (GfDataMercenaries::getFieldSkill(mission, index) != 0) {
+    name.format("LAY_fs_act@%02d", index + 1);
+    ui::UIObjectAcc layer(acc.searchChild(name.c_str()));
+    mm::Pnt<s16> pos;
+    layer.getPos(pos);
+    param.unknown08 = 0x80;
+    param.unknown26 = mm::Pnt<s16>(0xa0, pos.y);
+    param.unknown0c = 1;
+    param.unknown00 = 0.4f;
+    param.unknown04 = index + 10;
+    int ctrl = GfMenuObjUtil::startCtrl(layer.unknown10, param, nullptr);
+    GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+  }
+  if (index <= 1) {
+    name.format("LAY_fs_act@%02d", index + 2);
+    ui::UIObjectAcc next(acc.searchChild(name.c_str()));
+    param.unknown08 = 0;
+    param.unknown00 = 0.2f;
+    param.unknown04 = index + 8;
+    int ctrl = GfMenuObjUtil::startCtrl(next.unknown10, param, nullptr);
+    GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+  }
+}
+
+bool GfMenuObjMercenaries::isExistFieldSkill(u32 mission, u32 index) {
+  u32 skill = GfDataMercenaries::getFieldSkill(mission, index);
+  if (skill == 0) {
+    return false;
+  }
+
+  unknown120 *member = GfDataMercenaries::getTeamMember(GfMenuReference::getReferenceTeamID());
+  if (member == nullptr) {
+    return false;
+  }
+
+  for (u32 i = 0; i != 6; i++) {
+    if (member->unknown00[i] == 0) {
+      continue;
+    }
+
+    DataParamAcc acc(OBJECT_TYPE_BLADE, member->unknown00[i], GIMMICK_TYPE_UNKNOWN_0);
+    for (u32 slot = 0; slot < 3; slot++) {
+      if (acc.getFieldSkill(slot, false) == skill) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 void GfMenuObjMercenaries::moveFieldSkillEnd(ui::UIObjectAcc &acc, u32 mission, u32 index) {

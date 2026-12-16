@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "dr/dr_man.h"
+#include "dr/dr_mdo_mat.h"
 #include "dr/dr_res_etc_params.h"
 #include "dr/dr_res_mdo_mat.h"
 #include "mm_math/mm_col4.h"
@@ -11,6 +12,9 @@
 #include "mm_math/mm_vec3.h"
 
 namespace ml {
+
+// 0x710082af38, 65 instructions: DrMdoNode's constructor inlined, then the vtable of DrMdoAnim.
+DrMdoAnim::DrMdoAnim(int viewNum) : DrMdoNode(viewNum) {}
 
 void DrMdoAnim::changeMemFixAnim(MdoWrkMatRes *matRes, const void *data) {
   const unknown025 *anim = static_cast<const unknown025 *>(data);

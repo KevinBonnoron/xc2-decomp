@@ -55,6 +55,7 @@ public:
   void calcSpeedTypeSlowOut(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov);
   void calcSpeedTypeFastOut(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov);
   void calcSpeedTypeFastInFastOut(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov);
+  void calcSpeedTypeSlowInSlowOut(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov);
   mm::Vec3 calcAxisRotatePosition(const mm::Vec3 &from, const mm::Vec3 &to, f32 rate, f32 scale, f32 offset);
   f32 getPitch(const mm::Vec3 &direction, const mm::Vec3 &reference);
   f32 getYaw(const mm::Vec3 &direction, const mm::Vec3 &reference);
@@ -85,6 +86,7 @@ public:
   static f32 slowOut(f32 t);
   static f32 fastOut(f32 t);
   static f32 fastInFastOut(f32 t);
+  static f32 slowInSlowOut(f32 t);
   const s32 &getIndex() const;
   const f32 &getFrame() const;
   const f32 &getSpeed() const;

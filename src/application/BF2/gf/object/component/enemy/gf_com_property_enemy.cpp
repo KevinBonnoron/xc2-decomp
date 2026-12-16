@@ -24,6 +24,17 @@ void GfComPropertyEnemy::writeBack() {
   unknown70 = unknown90;
 }
 
+// 1.0.0: 0x710051ab5c, 52 instructions. The game inlines the two copies of writeBack() here (ruling 8, P4): the call form `writeBack();` measured 53 instructions (the second `ldr w10, [x8, #68]`
+// moves), the two statements written out give the game's code.
+void GfComPropertyEnemy::setup(const SetupInfo &info) {
+  m_battleProperty.Initialize(*this);
+  const fw::Transform &transform = unknown08->getComponent<GfComTransform>()->unknown001()->unknown40;
+  unknown80 = transform.unknown00;
+  unknown90 = transform.unknown10;
+  unknown60 = unknown80;
+  unknown70 = unknown90;
+}
+
 void GfComPropertyEnemy::flush() {
   m_battleProperty.Update(*this);
   const fw::Transform &transform = unknown08->getComponent<GfComTransform>()->unknown001()->unknown40;

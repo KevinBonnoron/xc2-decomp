@@ -20,6 +20,11 @@ class GfMenuBladeList;
 
 class GfMenuMissionAdapter : public GfMenuAdapter {
 public:
+  struct TypeInfo {
+    bool (GfMenuMissionAdapter::*update)();
+    PluginSetup setup;
+  };
+
   class IConverter {
   public:
     virtual ~IConverter() {}
@@ -74,6 +79,7 @@ public:
   bool update_MissionSummary();
   bool update_MissionCategoryIcon();
   bool update_MissionTime();
+  bool update_MissionTimeRemain();
   bool update_MissionStatusIcon();
   bool update_MissionStatus();
   bool update_MissionStatusColor();

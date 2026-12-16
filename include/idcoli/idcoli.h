@@ -281,6 +281,7 @@ public:
   static void createBaseBox(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
   static void createBaseInBox(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
   static void createBaseCapsule(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
+  static void createBaseInCapsule(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
   static void createBaseCharacter(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
   static void createBasePoli(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
   static void createSubBaseCharacter(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size, bool isSub);
@@ -589,6 +590,7 @@ static_assert(offsetof(IDColiObjData, m_iDColiObjGrdChar) == 0x200, "");
 
 class IDColiObjChar : public IDColiObjData {
 public:
+  IDColiObjChar(IDColiTreeTop *tree);
   ~IDColiObjChar() override;
   void release() override;
   void sizeUpdate() override;

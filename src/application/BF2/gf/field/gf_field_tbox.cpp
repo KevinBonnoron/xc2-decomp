@@ -9,6 +9,7 @@
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_field_skill.h"
 #include "gf/object/component/animation/gf_com_asm.h"
@@ -17,6 +18,7 @@
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/scom/gf_scom_achiev.h"
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_manager.h"
@@ -127,6 +129,57 @@ void GfFieldTbox::seqWaitCheckFs(f32 deltaTime) {
   }
   unknown38 = 0.0f;
   unknown28 = &GfFieldTbox::seqCheckFs;
+}
+
+// 0x71002ed5a4, 88 instructions. `bdat` and `id` are read before the select of the column name: the game loads the id (ldr w2) before the flag byte of unknown24 is used by the
+// select of "FSID2" and "FSID" (both addresses are formed before the flag is read, measured: with the call, the flag select and the id in one expression the flag takes w9 and "FSID2" x10 where
+// the game has w10 and x9; the `bdat` local alone gives the same 5 differing lines, the `id` local alone 15).
+// The shared achievement block of the two gimmick types is reached through `isCount` (the second type test written TBOX first: salvage first becomes a switch that tests 9 first).
+void GfFieldTbox::seqCheckFs(f32) {
+  gmk::AGmkBase *gmk = gmk::getBindedGmkInst(m_GF_OBJ_HANDLE);
+  if (gmk == nullptr) {
+    end();
+    return;
+  }
+  gmk::GmkType type = gmk->getGmkType();
+  if (type == gmk::GMK_TYPE_TBOX) {
+    gmk::GmkTbox *tbox = static_cast<gmk::GmkTbox *>(gmk);
+    u8 *bdat = tbox->getBindedBdatFp();
+    u32 id = tbox->m_createInfo.unknown18;
+    u16 fsId = Bdat::getValCheck(bdat, unknown24 ? "FSID2" : "FSID", id, gmk::BDAT_TYPE_UNKNOWN_2);
+    if (fsId) {
+      u32 nameId = 0;
+      int fs = fsId;
+      GfGameUtil::getNameMsId(nameId, m_GF_OBJ_HANDLE);
+      unknown12 = GfGameUtil::evalSumFs(fs, 0);
+      if (!unknown12) {
+        unknown38 = 0.0f;
+        unknown28 = &GfFieldTbox::seqWaitUIEnd;
+        return;
+      }
+    } else {
+      unknown12 = true;
+    }
+  } else {
+    unknown12 = true;
+  }
+  type = gmk->getGmkType();
+  bool isCount = false;
+  if (type == gmk::GMK_TYPE_TBOX) {
+    gmk::GmkTbox *tbox = static_cast<gmk::GmkTbox *>(gmk);
+    tbox->successToAccess();
+    tbox->setTargetable(false);
+    isCount = !unknown24;
+  } else if (type == gmk::GMK_TYPE_SALVAGE_LOCATOR) {
+    static_cast<gmk::GmkSalvageLocator *>(gmk)->setTargetable(false);
+    isCount = true;
+  }
+  if (isCount) {
+    SCOM_ACHIEV_INC::addTotalCount(37, 1);
+    SCOM_ACHIEV_INC::create(37, 1, 0);
+  }
+  unknown38 = 0.0f;
+  unknown28 = &GfFieldTbox::seqWaitUIEnd;
 }
 
 void GfFieldTbox::seqWaitUIEnd(f32) {

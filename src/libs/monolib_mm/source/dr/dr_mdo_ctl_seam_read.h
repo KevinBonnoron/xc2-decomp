@@ -45,6 +45,9 @@ public:
   void waitMpfPoliStream(_wkSeamReadCall *call, bool isRead);
   void waitLightStream(_wkSeamReadCall *call, bool isRead);
 
+  static void (DrMdoCtlSeamRead::*s_pSeamWaitCall[15])(_wkSeamReadCall *call, bool isRead);
+  static void (DrMdoCtlSeamRead::*s_pSeamReadCall[15])(_wkSeamReadWait *wait);
+
   // Inferred helper: the code of a read that is not complete yet: sets flag 0x10000 and, when the DrMan level is above `level`, flag 0x400;
   // the statements the game repeats in the wait*Stream functions that have no other statement in between; original name unknown.
   void unknown006(int level) {

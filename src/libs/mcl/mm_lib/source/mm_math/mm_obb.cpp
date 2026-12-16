@@ -5,6 +5,7 @@
 #include "mm_math/mm_line.h"
 #include "mm_math/mm_line2.h"
 #include "mm_math/mm_plane.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_sphere.h"
 
 namespace mm {
@@ -83,6 +84,55 @@ void Obb::setMat(const Mat44 &matrix, const Vec3 &size) {
   this->size = size;
 }
 
+// 1.0.0: 0x71009b6f28. The six intersections of the line with the planes of the box are kept as points; the first two that lie inside the other five planes are the result.
+// The point is built as `delta * ratio` stored per component and then `+= line.unknown10`: with `d * ratio + p` in one expression the `+ p.x` operand sits on the
+// wrong side of the add (the load of p.x is shared with the dot product above it, the loads of y and z come after the first store).
+bool Obb::getCross(Vec3 &first, Vec3 &second, const Line &line) const {
+  Plane planes[6];
+  getPlane(planes);
+  Vec3 points[6];
+  bool isHit[6];
+  for (u32 i = 0; i < 6; i++) {
+    f32 denominator = planes[i].normal.x * line.unknown00.x + planes[i].normal.y * line.unknown00.y + planes[i].normal.z * line.unknown00.z;
+    if (fabsf(denominator) < 0.000001f) {
+      isHit[i] = false;
+    } else {
+      f32 ratio = -((planes[i].normal.x * line.unknown10.x + planes[i].normal.y * line.unknown10.y + planes[i].normal.z * line.unknown10.z) + planes[i].distance) / denominator;
+      points[i].x = line.unknown00.x * ratio;
+      points[i].y = line.unknown00.y * ratio;
+      points[i].z = line.unknown00.z * ratio;
+      points[i] += line.unknown10;
+      isHit[i] = true;
+    }
+  }
+  u32 count = 0;
+  for (u32 i = 0; i < 6; i++) {
+    if (!isHit[i]) {
+      continue;
+    }
+    bool isInner = true;
+    for (u32 j = 0; j < 6; j++) {
+      if (j == i) {
+        continue;
+      }
+      if ((points[i].x * planes[j].normal.x + points[i].y * planes[j].normal.y + points[i].z * planes[j].normal.z) + planes[j].distance > 0.000001f) {
+        isInner = false;
+        break;
+      }
+    }
+    if (isInner) {
+      count++;
+      if (count == 1) {
+        first = points[i];
+      } else if (count == 2) {
+        second = points[i];
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 u32 Obb::getCross(Vec3 &first, Vec3 &second, const Line2 &line) const {
   Line infinite;
   infinite.unknown00 = line.direction;
@@ -116,6 +166,21 @@ bool Obb::isInner(const Vec3 &point) const {
     }
   }
   return true;
+}
+
+// 1.0.0: 0x71009b6e2c. The radius is the distance from the center to the first vertex of getVertices; the game adds z * z in front of the sum of the other two squares.
+void Obb::getSphere(Sphere &sphere) const {
+  Vec3 axisX = Vec3(matrix.rows[0][0], matrix.rows[0][1], matrix.rows[0][2]) * size.x;
+  Vec3 axisY = Vec3(matrix.rows[1][0], matrix.rows[1][1], matrix.rows[1][2]) * size.y;
+  Vec3 axisZ = Vec3(matrix.rows[2][0], matrix.rows[2][1], matrix.rows[2][2]) * size.z;
+  Vec3 center(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+  Vec3 vertex = (axisX + center) - (axisY + axisZ);
+  Vec3 delta = vertex - center;
+  f32 sum = delta.x * delta.x + delta.y * delta.y;
+  f32 radius = sqrtf(delta.z * delta.z + sum);
+  sphere.pos = center;
+  sphere.rot = Quat::identity;
+  sphere.scale = Vec3(radius, radius, radius);
 }
 
 bool Obb::isInner(const Sphere &sphere) const {

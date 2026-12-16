@@ -38,23 +38,40 @@ void AudioFileAiff::ReadAiffSound(AudioChunk *chunk) {
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_CURRENT, size, nullptr);
 }
 
+// The game reads the 20 bytes behind the chunk header onto the stack at 8 (ReadAiffSound does the same with its 8 bytes), copies the two loop records as
+// 6 byte units (0x71009a5b54 to 0x71009a5b70) and byte swaps their six halfwords in place; 0x71009a5b20, 47 instructions, the chunk argument is unused.
+// The swap of one halfword is the helper `unknown010` (six uses, like the 32 bit `unknown004`); the six swaps written out match as well (47 instructions),
+// a helper that swaps a whole loop record gives 49 instructions with 18 differing lines.
+void AudioFileAiff::ReadAiffInstrument(AudioChunk *chunk) {
+  unknown007 instrument;
+  m_ioStreamBase->Read(0x14, &instrument.unknown08, nullptr);
+  unknown98.unknown00 = instrument.unknown10;
+  unknown98.unknown06 = instrument.unknown16;
+  unknown98.unknown00.unknown00 = unknown010(unknown98.unknown00.unknown00);
+  unknown98.unknown00.unknown02 = unknown010(unknown98.unknown00.unknown02);
+  unknown98.unknown00.unknown04 = unknown010(unknown98.unknown00.unknown04);
+  unknown98.unknown06.unknown00 = unknown010(unknown98.unknown06.unknown00);
+  unknown98.unknown06.unknown02 = unknown010(unknown98.unknown06.unknown02);
+  unknown98.unknown06.unknown04 = unknown010(unknown98.unknown06.unknown04);
+}
+
 void AudioFileAiff::CheckAiffLoopPosition() {
   unknown50 = false;
   unknown44 = 0;
   unknown48 = unknown30;
   unknown4c = 0;
   unknown4e = 0;
-  if (m_audioMarkerList.unknown002() != m_audioMarkerList.unknown003() && (unknown98.unknown02 != 0 || unknown98.unknown04 != 0)) {
-    AudioMarker *begin = m_audioMarkerList.GetMarkerDataByID(unknown98.unknown02);
+  if (m_audioMarkerList.unknown002() != m_audioMarkerList.unknown003() && (unknown98.unknown00.unknown02 != 0 || unknown98.unknown00.unknown04 != 0)) {
+    AudioMarker *begin = m_audioMarkerList.GetMarkerDataByID(unknown98.unknown00.unknown02);
     if (begin != nullptr) {
-      AudioMarker *end = m_audioMarkerList.GetMarkerDataByID(unknown98.unknown04);
+      AudioMarker *end = m_audioMarkerList.GetMarkerDataByID(unknown98.unknown00.unknown04);
       if (end != nullptr) {
         u32 start = begin->unknown1c;
         u32 stop = end->unknown1c;
         unknown44 = start;
         unknown48 = stop;
-        unknown4c = unknown98.unknown02;
-        unknown4e = unknown98.unknown04;
+        unknown4c = unknown98.unknown00.unknown02;
+        unknown4e = unknown98.unknown00.unknown04;
         unknown50 = true;
       }
     }

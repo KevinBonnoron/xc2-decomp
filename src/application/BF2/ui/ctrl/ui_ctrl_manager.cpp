@@ -23,6 +23,20 @@ UICtrlManager::UICtrlManager() : unknown10() {
   }
 }
 
+UICtrlManager::~UICtrlManager() {
+  for (mm::mtl::IntrusiveList<UICtrlObject>::iterator it = unknown13810.begin(); it != unknown13810.end();) {
+    UICtrlObject *object = it.get();
+    it = unknown13810.erase(it);
+    if (object != nullptr) {
+      object->release();
+    }
+  }
+  unknown13810.clear();
+  for (u32 i = 0; i < CTRL_SLOT_MAX; i++) {
+    mm::mtl::safeRelease(unknown10[i].unknown1d8);
+  }
+}
+
 void UICtrlManager::releaseCtrlSlot(int slot) {
   if (unknown10[slot].unknown1d8 == nullptr) {
     return;

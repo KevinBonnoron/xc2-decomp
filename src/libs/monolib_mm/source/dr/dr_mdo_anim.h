@@ -1,12 +1,8 @@
 #pragma once
 #include <stddef.h>
 
-#include "dr/dr_mdo_mat.h"
+#include "dr/dr_mdo_node.h"
 #include "types.h"
-
-namespace grlib {
-class CGLibEtcUniformBlock;
-} // namespace grlib
 
 namespace mm {
 struct Vec3;
@@ -16,6 +12,8 @@ struct Mat44;
 namespace ml {
 class DrResEtcPamObj;
 class DrResMdoMat;
+struct MdoWrkMatRes;
+struct MdsFixAnmInf;
 
 struct MdsFixAnmCate {
   u8 _00[0x02 - 0x00];
@@ -56,8 +54,10 @@ static_assert(offsetof(unknown014, unknown0c) == 0x0c, "");
 static_assert(offsetof(unknown014, unknown0f) == 0x0f, "");
 static_assert(sizeof(unknown014) == 0x10, "");
 
-class DrMdoAnim : public DrMdoMat {
+class DrMdoAnim : public DrMdoNode {
 public:
+  DrMdoAnim(int viewNum);
+
   void setMatAnmFrme(f32 frame);
   void changeMemFixAnim(MdoWrkMatRes *matRes, const void *data);
   void setupFixAnim(const void *data);
@@ -91,24 +91,8 @@ public:
   static void anmNodeParm_SclZ(mm::Vec3 *transform, f32 value);
 
   static void (*s_pCallAnim[])(DrResMdoMat *mat, f32 *work, f32 value);
-
-  u8 _16c[0x170 - 0x16c];
-  grlib::CGLibEtcUniformBlock *unknown170; // Inferred role: etc uniform; original member name unknown.
-  u8 unknown178;                           // Inferred role: setup flags; original member name unknown.
-  u8 unknown179;                           // Inferred role: seam flag; original member name unknown.
-  s16 unknown17a;                          // Inferred role: uniform index; original member name unknown.
-  s16 unknown17c;                          // Inferred role: material index; original member name unknown.
-  s16 unknown17e;                          // Inferred role: previous material index; original member name unknown.
-  s16 m_nodeMax;
-  s16 unknown182; // Inferred role: first value of the node table, stored by DrMdoNode::nodeInfoSetup; original member name unknown.
-  u8 _184[0x190 - 0x184];
 };
 
-static_assert(offsetof(DrMdoAnim, unknown170) == 0x170, "");
-static_assert(offsetof(DrMdoAnim, unknown178) == 0x178, "");
-static_assert(offsetof(DrMdoAnim, unknown17a) == 0x17a, "");
-static_assert(offsetof(DrMdoAnim, unknown17c) == 0x17c, "");
-static_assert(offsetof(DrMdoAnim, m_nodeMax) == 0x180, "");
 static_assert(sizeof(DrMdoAnim) == 0x190, "");
 
 } // namespace ml

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "bdat.h"
+#include "fw/fw_debug.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_map.h"
@@ -10,8 +11,14 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_map_info.h"
+#include "gmk/gmk_base.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_manager.h"
+#include "mm_math/mm_aabb.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec2.h"
 #include "mtl/alloc_handle.h"
 
 namespace gf {
@@ -51,8 +58,8 @@ void GfGmkLocatorAtlas::dispose() {
   // `m_createInfo = CreateInfo();` builds the object in a stack copy first and compiles to 84 instructions against the game's 81.
   m_createInfo.unknown00 = 0;
   m_createInfo.unknown04 = 0;
-  m_createInfo.unknown10 = mm::Vec3(1.0e12f, 1.0e12f, 1.0e12f);
-  m_createInfo.unknown20 = mm::Vec3(-1.0e12f, -1.0e12f, -1.0e12f);
+  m_createInfo.unknown10.min = mm::Vec3(1.0e12f, 1.0e12f, 1.0e12f);
+  m_createInfo.unknown10.max = mm::Vec3(-1.0e12f, -1.0e12f, -1.0e12f);
 }
 
 const GfGmkLocatorAtlas::BdatInfo *GfGmkLocatorAtlas::getBdatInfo(int id) const {
@@ -155,6 +162,46 @@ void GfGmkLocatorAtlas::seqWaitToCreateCurMapGmkSet(f32) {
   if (!manager->unknownf358.empty()) {
     unknown60 = manager->unknownf358[0];
     unknown438 = &GfGmkLocatorAtlas::seqWaitToCreateGmkSet;
+  }
+}
+
+void GfGmkLocatorAtlas::debugDraw() const {
+  if (m_createInfo.unknown10.min.x < m_createInfo.unknown10.max.x && m_createInfo.unknown10.min.y < m_createInfo.unknown10.max.y && m_createInfo.unknown10.min.z < m_createInfo.unknown10.max.z) {
+    mm::Mat44 matrix;
+    // The scope ends the life of the center before the size is built: the game shares their stack slot (0x71002e01f0: both at sp+48).
+    {
+      mm::Vec3 center;
+      m_createInfo.unknown10.getCenter(center);
+      matrix.unknown007(center);
+    }
+    mm::Vec3 size = m_createInfo.unknown10.max - m_createInfo.unknown10.min;
+    mm::Col4 color(mm::Col3::cyan.r, mm::Col3::cyan.g, mm::Col3::cyan.b, 0.4f);
+    fw::debug::drawBox(matrix, size, color);
+    fw::debug::drawBoxLine(matrix, size, mm::Col4::green);
+  }
+  u32 count = unknown410.size();
+  for (u32 i = 0; i < count; i++) {
+    const GfGmkLocators &locators = unknown410[i];
+    for (const GfGmkLocator &locator : locators.unknown00) {
+      u32 positionNum = locator.getPosNum();
+      for (u32 index = 0; index < positionNum; index++) {
+        const mm::Vec3 *position = locator.getPos(index);
+        mm::Mat44 matrix;
+        matrix.unknown007(*position);
+        fw::debug::drawAxis(matrix, 1.0f);
+        const gmk::AGmkBase *gmk = locator.getBindedGmk();
+        mm::Vec2 screen;
+        if (gmk != nullptr && gmk::toScreenPos(screen, *position)) {
+          mm::Col4 color = mm::Col4::white;
+          const char *name = gmk::debugGetGmkTypeName(gmk->getGmkType());
+          if (GfGmkLocator::isShop(*gmk)) {
+            color = mm::Col4::yellow;
+            name = "Shop";
+          }
+          fw::debug::drawFont(static_cast<int>(screen.x), static_cast<int>(screen.y), color, name);
+        }
+      }
+    }
   }
 }
 

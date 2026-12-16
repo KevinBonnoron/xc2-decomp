@@ -286,6 +286,16 @@ const char *getMemberName(unsigned char *bdat, int member) {
   return nullptr;
 }
 
+uVal getVal(unsigned char *bdat, const char *name, int id) {
+  unsigned char *member = getMember(bdat, name);
+  if (member != nullptr) {
+    return getVal(bdat, member, id);
+  }
+  uVal value;
+  clearVal(&value);
+  return value;
+}
+
 void errMember(unsigned char *bdat, const char *name) {}
 
 void clearVal(uVal *value) { value->valueString = nullptr; }
@@ -529,88 +539,194 @@ void convertType(unsigned char *bdat, unsigned char *member, int type, uVal *val
     clearVal(value);
     return;
   }
+  // Keeping the signed and unsigned destinations distinct preserves the call from getArrayValCheck (0x71006b62c4).
+  // Grouping the stores of equal width inlines convertType there (105 instructions instead of 41).
   switch (sourceType) {
   case 1:
     switch (type) {
     case 2:
-    case 5:
       value->valueU16 = value->valueU8;
       break;
     case 3:
-    case 6:
       value->valueU32 = value->valueU8;
+      break;
+    case 5:
+      value->valueS16 = value->valueU8;
+      break;
+    case 6:
+      value->unknown00 = value->valueU8;
       break;
     }
     break;
   case 2:
     switch (type) {
     case 1:
-    case 4:
       value->valueU8 = static_cast<u8>(value->valueU16);
       break;
     case 3:
-    case 6:
       value->valueU32 = value->valueU16;
+      break;
+    case 4:
+      value->valueS8 = static_cast<s8>(value->valueU16);
+      break;
+    case 6:
+      value->unknown00 = value->valueU16;
       break;
     }
     break;
   case 3:
     switch (type) {
     case 1:
-    case 4:
       value->valueU8 = static_cast<u8>(value->valueU32);
       break;
     case 2:
-      value->valueU32 = value->valueU16;
+      value->valueU32 = static_cast<u16>(value->valueU32);
+      break;
+    case 4:
+      value->valueS8 = static_cast<s8>(value->valueU32);
       break;
     case 5:
-      value->valueU16 = static_cast<u16>(value->valueU32);
+      value->valueS16 = static_cast<s16>(value->valueU32);
       break;
     }
     break;
   case 4:
     switch (type) {
     case 2:
-    case 5:
       value->valueU16 = static_cast<u16>(value->valueS8);
       break;
     case 3:
-    case 6:
       value->valueU32 = value->valueS8;
+      break;
+    case 5:
+      value->valueS16 = value->valueS8;
+      break;
+    case 6:
+      value->unknown00 = value->valueS8;
       break;
     }
     break;
   case 5:
     switch (type) {
     case 1:
-    case 4:
       value->valueU8 = static_cast<u8>(value->valueS16);
       break;
     case 3:
-    case 6:
       value->valueU32 = value->valueS16;
+      break;
+    case 4:
+      value->valueS8 = static_cast<s8>(value->valueS16);
+      break;
+    case 6:
+      value->unknown00 = value->valueS16;
       break;
     }
     break;
   case 6:
     switch (type) {
     case 1:
-    case 4:
-      value->valueU8 = static_cast<u8>(value->valueU32);
+      value->valueU8 = static_cast<u8>(value->unknown00);
       break;
     case 2:
+      value->valueU16 = static_cast<u16>(value->unknown00);
+      break;
+    case 4:
+      value->valueS8 = static_cast<s8>(value->unknown00);
+      break;
     case 5:
-      value->valueU16 = static_cast<u16>(value->valueU32);
+      value->valueS16 = static_cast<s16>(value->unknown00);
       break;
     }
     break;
   }
 }
 
+// Delegating to the member overload also inlines getVal (74 instructions at 0x71006b5fe8 instead of 47).
+uVal getValCheck(unsigned char *bdat, int column, int id, int type) {
+  unsigned char *member = getMember(bdat, column);
+  uVal value;
+  if (member == nullptr) {
+    clearVal(&value);
+    return value;
+  }
+  if (getValCheckSub(bdat, member, type)) {
+    return getVal(bdat, member, id);
+  }
+  value = getVal(bdat, member, id);
+  convertType(bdat, member, type, &value);
+  return value;
+}
+
+uVal getValCheck(unsigned char *bdat, unsigned char *member, int id, int type) {
+  uVal value;
+  if (member == nullptr) {
+    clearVal(&value);
+    return value;
+  }
+  if (getValCheckSub(bdat, member, type)) {
+    return getVal(bdat, member, id);
+  }
+  value = getVal(bdat, member, id);
+  convertType(bdat, member, type, &value);
+  return value;
+}
+
+uVal getArrayValCheck(unsigned char *bdat, const char *name, int id, int index, int type) { return getArrayValCheck(bdat, getMember(bdat, name), id, index, type); }
+
+uVal getArrayValCheck(unsigned char *bdat, int column, int id, int index, int type) { return getArrayValCheck(bdat, getMember(bdat, column), id, index, type); }
+
+uVal getArrayValCheck(unsigned char *bdat, unsigned char *member, int id, int index, int type) {
+  uVal value;
+  if (member == nullptr) {
+    clearVal(&value);
+    return value;
+  }
+  if (getValCheckSub(bdat, member, type)) {
+    return getArrayVal(bdat, member, id, index);
+  }
+  value = getArrayVal(bdat, member, id, index);
+  convertType(bdat, member, type, &value);
+  return value;
+}
+
+const char *getMSText(unsigned char *bdat, int id) { return getVal(bdat, "name", id).valueString; }
+
+const char *getMSTextIndirect(unsigned char *bdat, unsigned char *indirect, const char *name, int id) {
+  uVal value = getVal(indirect, name, id);
+  int textId = 0;
+  switch (getVarType(indirect, name)) {
+  case 1:
+    textId = value.valueU8;
+    break;
+  case 2:
+    textId = value.valueU16;
+    break;
+  case 3:
+    textId = value.valueU32;
+    break;
+  case 4:
+    textId = value.valueS8;
+    break;
+  case 5:
+    textId = value.valueS16;
+    break;
+  case 6:
+    textId = value.unknown00;
+    break;
+  }
+  return getMSText(bdat, textId);
+}
+
+int getMSStyle(unsigned char *bdat, int id) { return getVal(bdat, "style", id).valueU16; }
+
+const char *getMSLabel(unsigned char *bdat, int id) { return getVal(bdat, "label", id).valueString; }
+
 void errId(unsigned char *bdat, int id) {}
 
 void errScalar(char *name) {}
 
+// Types 3, 6 and 8 share the word load at 0x71006b6590. Reading each as its own type keeps the call to getVal
+// at 0x71006b4eac (inline cost 280 vs 275); a single u32 read gives getVal by name 58 instructions instead of 18.
 uVal getVarVal(unsigned char *bdat, unsigned char *data, unsigned char type) {
   uVal value;
   clearVal(&value);
@@ -622,8 +738,6 @@ uVal getVarVal(unsigned char *bdat, unsigned char *data, unsigned char type) {
     value.valueU16 = *reinterpret_cast<u16 *>(data);
     break;
   case 3:
-  case 6:
-  case 8:
     value.valueU32 = *reinterpret_cast<u32 *>(data);
     break;
   case 4:
@@ -632,8 +746,14 @@ uVal getVarVal(unsigned char *bdat, unsigned char *data, unsigned char type) {
   case 5:
     value.valueS16 = *reinterpret_cast<s16 *>(data);
     break;
+  case 6:
+    value.unknown00 = *reinterpret_cast<s32 *>(data);
+    break;
   case 7:
     value.valueString = reinterpret_cast<const char *>(bdat + *reinterpret_cast<u32 *>(data));
+    break;
+  case 8:
+    value.valueF32 = *reinterpret_cast<f32 *>(data);
     break;
   }
   return value;

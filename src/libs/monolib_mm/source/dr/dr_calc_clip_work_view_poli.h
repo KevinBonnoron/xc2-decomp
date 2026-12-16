@@ -19,8 +19,7 @@ public:
   // aspect and the view position; the roles of the two floats are inferred from that call; declared, not defined yet.
   void setMatrix(const mm::Mat44 &matrix, f32 fov, f32 aspect, const mm::Vec3 &position);
   // The second argument is a direction, not an end point: the game's clipLineTest (0x71008a9db0) intersects start + direction * t with the
-  // planes and scales it by 2000 for checkLineNeraPointGet. It is declared but not defined: every natural form matches except four register
-  // numbers (see the `registers` blocker), so the vtable of this class is not emitted by this unit until it is defined.
+  // planes and scales it by 2000 for checkLineNeraPointGet.
   bool clipLineTest(const mm::Vec3 &start, const mm::Vec3 &direction, f32 radius) const override;
   // Game symbol _ZNK2ml22DrCalcClipWorkViewPoli16createLineNormalERN2mm4Vec3ERKS2_S5_S5_ (0x71008a98b0). The parameter roles are inferred: the
   // normalized component of (point - line point) perpendicular to the line; original parameter names unknown.

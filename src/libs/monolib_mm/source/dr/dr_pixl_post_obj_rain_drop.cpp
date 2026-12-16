@@ -1,8 +1,11 @@
 #include "dr/dr_pixl_post_obj_rain_drop.h"
 
+#include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
@@ -34,5 +37,23 @@ void DrPixlPostObjRainDrop::requestUseLoadedDepth() { unknown18 &= ~4; }
 void DrPixlPostObjRainDrop::requestSaveDepth(const char *) {}
 
 void DrPixlPostObjRainDrop::update() { m_drMan->unknown120[m_drMan->unknown1c98]->getRainDropOn(); }
+
+void DrPixlPostObjRainDrop::debugRender() {
+  DrIniSys *iniSys = m_drMan->m_drIniSys;
+  grlib::CGLibTextureBuffer *first = &iniSys->unknown98[13];
+  grlib::CGLibTextureBuffer *second;
+  if ((unknown18 & 4) != 0) {
+    second = m_drPixlRenderTarget->unknown70;
+  } else {
+    second = &iniSys->unknown98[14];
+  }
+  int firstWidth = first->getWidth();
+  int firstHeight = first->getHeight();
+  m_drMan->m_drPixlMan->debugRender(*first, 5, 5, firstWidth, firstHeight, false, false, 1.0f, true);
+  int secondX = firstWidth + 7;
+  int secondWidth = second->getWidth();
+  int secondHeight = second->getHeight();
+  m_drMan->m_drPixlMan->debugRender(*second, secondX, 5, secondWidth, secondHeight, false, false, 1.0f, true);
+}
 
 } // namespace ml

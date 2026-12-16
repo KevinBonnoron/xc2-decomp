@@ -1,7 +1,7 @@
 #include <string.h>
 
+#include "dr/dr_man.h"
 #include "framework/script/script_manager.h"
-
 #include "ml/dev_file_th.h"
 #include "ml/path_util.h"
 #include "mm_mtl/fixstr.h"
@@ -45,6 +45,37 @@ void ScriptInfo::unlink() {
   if ((unknown22c & FLAG_UNKNOWN_3) != 0 && unknown08 != nullptr) {
     unknown22c &= ~FLAG_UNKNOWN_3;
     vmUnlink(unknown08);
+  }
+}
+
+void ScriptInfo::load(const mm::mtl::FixStr<256> &path, ml::FILE_PRIO priority) {
+  if (strcmp(path.c_str(), unknown14.c_str()) == 0) {
+    relink();
+    return;
+  }
+  destroy();
+  // Evidence: after the zero run of the clear() inlined in destroy(), the game (0x710019d0ac) stores the two FixStr lengths and a separate `str wzr` of
+  // the flags before it builds the DevFileParamTh. A second clear() merges the flags into the zero run (130 instructions); these statements give 131.
+  unknown14.clear();
+  unknown118.clear();
+  unknown22c = 0;
+  ml::DevFileParamTh param;
+  param.unknown40 = unknown08;
+  param.unknown48 = unknown10;
+  param.unknown00 = path.c_str();
+  param.unknown68 = priority;
+  param.unknown60 = this;
+  unknown220 = ml::DevFileTh::readFile(param);
+  if (unknown220 != nullptr) {
+    unknown14 = path;
+    const char *name = ml::PathUtil::getFilePtrFromPath(path.c_str());
+    if (name != nullptr) {
+      unknown118 = name;
+    } else {
+      unknown118 = path.c_str();
+    }
+    unknown22c |= FLAG_UNKNOWN_0;
+    unknown228 = STATE_UNKNOWN_1;
   }
 }
 

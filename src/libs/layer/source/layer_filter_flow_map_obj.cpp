@@ -1,5 +1,7 @@
 #include "layer/layer_filter_flow_map_obj.h"
 
+#include <math.h>
+
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "layer/layer_manager.h"
@@ -46,6 +48,36 @@ void LayerFilterFlowMapObj::resourceInit() {
   m_cGLibRenderTarget.setTextureInfo(static_cast<f32>(unknown428), static_cast<f32>(unknown42c), GRL_SURFACE_FORMAT_R11G11B10F, false, 0);
   m_cGLibDblUniformBlock.setup(LayerObjUtil::getUniformBlockSizeAlOff(LAYER_UNI_TYPE_UNKNOWN_10));
   m_layerTextureObj->setupResource();
+}
+
+// 0x7100915fd8. The two scroll values advance by the same step and wrap at 1.0; the uniform is the position block (calcMatDef, inlined), the view port
+// block (calcFilterUvParam, inlined) and the scroll block, the sizes of the blocks being added to the byte address (LAYER_UNIFORM_POS, then
+// LAYER_UNIFORM_COL: the loads 0x71009160cc and 0x710091613c go through the GOT).
+// `step` places the manager read and the product before the first store: written twice inside the two statements the instance pointer and the product
+// are loaded again after the store to unknown438 (113 instructions); with it the two products are one (110). `fold` places the sum of the third block
+// before the stores of the block (the stores through `scroll` may alias unknown438: without it unknown438 is read again after the store, 111).
+void LayerFilterFlowMapObj::update(const LayerResMatrix &matrix, const LayerResColor &color, const LayerRenderView *view, f32 time) {
+  f32 step = LayerManager::get()->unknown80 * time;
+  unknown438 += unknown430 * step;
+  unknown43c += unknown430 * step;
+  if (unknown438 >= 1.0f) {
+    unknown438 = 0.0f;
+  }
+  if (unknown43c >= 1.0f) {
+    unknown43c = 0.0f;
+  }
+  u8 *uniform = static_cast<u8 *>(m_cGLibDblUniformBlock.getBuff());
+  calcMatDef(static_cast<f32 *>(static_cast<void *>(uniform)), matrix);
+  uniform += LayerObjUtil::LAYER_UNIFORM_POS;
+  calcFilterUvParam(static_cast<f32 *>(static_cast<void *>(uniform)), view);
+  uniform += LayerObjUtil::LAYER_UNIFORM_COL;
+  f32 *scroll = static_cast<f32 *>(static_cast<void *>(uniform));
+  f32 fold = fabsf(0.5f - unknown438) * 2.0f;
+  scroll[0] = unknown438;
+  scroll[1] = unknown43c;
+  scroll[2] = fold;
+  scroll[3] = unknown434;
+  m_cGLibDblUniformBlock.updateData();
 }
 
 void LayerFilterFlowMapObj::render() {

@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "device/dev_file_archiver.h"
+#include "device/nx/dev_file_nx_th.h"
 #include "device/nx/dev_file_util_nx.h"
 #include "ml/dev_file_th.h"
 #include "ml/file_handle_th.h"
@@ -180,6 +182,27 @@ DevFileJobTh *DevFileArchiveNx::createWriter(mtl::ALLOC_HANDLE handle) { return 
 
 DevFileJobTh *DevFileArchiveNx::createFileValid(mtl::ALLOC_HANDLE handle) { return new (handle) DevFileJobValidArcNxTh(); }
 
+bool DevFileJobValidArcNxTh::asyncUpdate() {
+  if (DevFileBlackListNxTh::get()->check(m_fileHandleTh->unknown98.c_str())) {
+    mm::mtl::FixStr<256> path;
+    DevFileTh::normalizeDvdFileName(path, m_fileHandleTh->unknown98.c_str());
+    MEDIA media = DevFileTh::getMediaType(m_fileHandleTh->unknown98.c_str());
+    DevFileArchiver::FileInfoResult info;
+    if (DevFileArchiver::get()->getFileInfo(media, path.c_str(), info)) {
+      m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_9;
+      unknown08 = 2;
+    } else {
+      m_fileHandleTh->unknown94 |= 0x20000;
+      m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_10;
+      unknown08 = -1;
+    }
+  } else {
+    m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_10;
+    unknown08 = 2;
+  }
+  return true;
+}
+
 // 1.0.0: 0x710072e640. Turns the backslashes into slashes, makes the path absolute and lower-cases it from its last separator (mm::mtl::unknown002).
 void DevFileArchiveNx::normalizeFileName(mm::mtl::FixStr<256> &fileName) {
   for (int i = 0; i < fileName.length(); i++) {
@@ -191,6 +214,51 @@ void DevFileArchiveNx::normalizeFileName(mm::mtl::FixStr<256> &fileName) {
     fileName.insert(0, 1, '/');
   }
   mm::mtl::unknown002(fileName);
+}
+
+bool DevFileArchiveNx::rfOpen(FileHandleTh *handle, const char *path) {
+  OpenReadParam &channel = get()->unknown20->unknown0000[handle->unknown1d4];
+  mm::threading::WriteLockGuard guard(channel.unknown1a8);
+  DevFileTh::makeMediaFileName(channel.unknown08, path, handle->unknown98.c_str());
+  mm::mtl::FixStr<256> name(handle->unknown98.c_str());
+  normalizeFileName(name);
+  DevFileArchiver::FileInfoResult info;
+  bool found = DevFileArchiver::get()->getFileInfo(MEDIA_UNKNOWN_0, name.c_str(), info);
+  bool isOpened = false;
+  if (info.unknown88.unknown14 != -1 && found && (info.unknown88.unknown10 & 1) == 0) {
+    isOpened = true;
+    if (!channel.unknown10c) {
+      mm::mtl::FixStr<256> mediaFile;
+      DevFileTh::makeMediaFileName(mediaFile, path, info.unknown04.c_str());
+      if (nn::fs::OpenFile(&channel.unknown00, mediaFile.c_str(), 1).IsSuccess()) {
+        channel.unknown10c = true;
+        channel.unknown10d = false;
+        channel.unknown10e = false;
+        channel.unknown110 = false;
+        channel.unknown190 = info.unknown88.unknown00;
+      } else {
+        isOpened = false;
+      }
+    }
+  }
+  return isOpened;
+}
+
+int DevFileArchiveNx::getFileSize(const char *path, mm::VAL64 *size, const char *archive) {
+  if (!DevFileBlackListNxTh::get()->check(path)) {
+    return -1;
+  }
+  mm::mtl::FixStr<256> name(path);
+  normalizeFileName(name);
+  MEDIA media = DevFileTh::getMediaType(path);
+  DevFileArchiver::FileInfoResult info;
+  if (!DevFileArchiver::get()->getFileInfo(media, name.c_str(), info)) {
+    return -1;
+  }
+  if (info.unknown88.unknown0c != 0) {
+    return info.unknown88.unknown0c;
+  }
+  return info.unknown88.unknown08;
 }
 
 bool DevFileArchiveNx::rfRead(FileHandleTh *handle, const DevFileParamTh &param) {

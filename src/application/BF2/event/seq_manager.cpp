@@ -88,6 +88,21 @@ ICmd::RESULT SeqManager::play_start::update(const Param &param) {
   return RESULT_UNKNOWN_0;
 }
 
+ICmd::RESULT SeqManager::play_next::update(const Param &param) {
+  if (param.getFrame() <= 0) {
+    gf::SCOM_SCRIPT::create(SCRIPT_SLOT_UNKNOWN_2, param.val(1).getStr(), false);
+    SeqManager *seq = static_cast<SeqManager *>(param.val(0).getUserdata());
+    seq->setFlag(FLAG_UNKNOWN_2, param.val(2).getBool());
+    mm::mtl::Singleton<UIManager>::getPtr()->setDispNowLoading(true);
+    seq->unknown178 = "play next";
+  }
+  if (gf::GfScriptManager::isScriptLoadError(SCRIPT_SLOT_UNKNOWN_2)) {
+    gf::GfScriptManager::destroyScript(SCRIPT_SLOT_UNKNOWN_2);
+    static_cast<SeqManager *>(param.val(0).getUserdata())->unknown170 |= FLAG_UNKNOWN_0;
+  }
+  return RESULT_UNKNOWN_0;
+}
+
 ICmd::RESULT SeqManager::start::update(const Param &param) {
   if (param.getFrame() <= 0) {
     static_cast<SeqManager *>(param.val(0).getUserdata())->unknown178 = "start";

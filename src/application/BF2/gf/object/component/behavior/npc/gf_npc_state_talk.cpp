@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "ai/ai_state.h"
 #include "bdat.h"
 #include "framework/coli/coli_object.h"
 #include "fw/fw_update_info.h"
@@ -10,8 +11,12 @@
 #include "gf/data/gf_data_develop.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/field/gf_field_exec_cmd_turn.h"
+#include "gf/field/gf_field_local_steer.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
+#include "gf/game/talk/gf_game_talk.h"
+#include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/gf_com_behavior_npc.h"
 #include "gf/object/component/gf_com_collider.h"
 #include "gf/object/gf_obj.h"
@@ -35,6 +40,41 @@ enum {
 };
 
 StateTalk::StateTalk() : unknown18(), unknown50(nullptr), unknown60(false) {}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Used by StateTalk::enter (0x7100538ca0), the only game function that builds a GfSetupPfTalk. The game loads the event, the handle and the object field first and
+// then stores the three members next to each other (ldr x9, [x20, #8]; ldrh w8, [x20, #176]; ldr x9, [x9, #248]; str w8, [sp, #8]; str x9, [sp, #16]; str wzr, [sp, #24]).
+// Member assignments in the function (all six orders, with and without an object local, aggregate initialisation) interleave the loads and stores; a helper that
+// takes the values gives the game's code (59 instructions).
+static GfSetupPfTalk makeTalk(int event, GF_OBJ_HANDLE *handle) {
+  GfSetupPfTalk talk;
+  talk.unknown00 = event;
+  talk.m_GF_OBJ_HANDLE = handle;
+  talk.unknown10 = 0;
+  return talk;
+}
+
+void StateTalk::enter(GfComBehaviorNpc *behavior, ai::State *previous) {
+  if (previous != nullptr) {
+    unknown60 = previous->m_state == npc::STATE_ID_UNKNOWN_0;
+  }
+  GfComAsm *comAsm = behavior->getComAsm();
+  if (comAsm != nullptr) {
+    comAsm->execCmd("C_walkend", ANIM_LAYER_UNKNOWN_0);
+  }
+  gmk::AGmkBase *gmkInst = behavior->getBindedGmkInst();
+  if (gmkInst != nullptr) {
+    GfSetupPfTalk talk = makeTalk(behavior->m_bdatInfo.unknown18, static_cast<GfObj *>(behavior->unknown08)->unknownf8);
+    talk.unknown14 = static_cast<u8>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "NpcTurn", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_1));
+    if (talk.unknown14 == 0) {
+      execEndSchedule(*behavior);
+    }
+    GfPlayFactory::createTalk(talk);
+  }
+  setCollideNpcMob(false);
+  behavior->init(false);
+  unknown50 = &StateTalk::seqWaitTalkEnd;
+}
 
 void StateTalk::leave(GfComBehaviorNpc *behavior, ai::State *next) { setCollideNpcMob(true); }
 

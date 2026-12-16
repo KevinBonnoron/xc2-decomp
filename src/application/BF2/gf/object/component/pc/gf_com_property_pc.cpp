@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "anm/anm_qs_transform.h"
 #include "framework/message/message_object.h"
 #include "framework/object/component_object.h"
 #include "framework/object/updatable_object.h"
@@ -57,6 +58,12 @@ const fw::Transform &GfComPropertyPc::getLocomotion() const {
   static const fw::Transform unknown014 = {mm::Vec3::zero, mm::Quat::identity}; // Inferred role: identity; original name unknown.
   const fw::Transform &locomotion = unknown110_2 ? m_locomotion : unknown014;
   return locomotion;
+}
+
+void GfComPropertyPc::setLocomotion(const anm::QsTransform &locomotion) {
+  m_locomotion.unknown00 = mm::Vec3(locomotion.unknown00.x, locomotion.unknown00.y, locomotion.unknown00.z);
+  m_locomotion.unknown10 = locomotion.unknown10;
+  unknown110_2 = true;
 }
 
 void GfComPropertyPc::setPadControl(bool padControl) {

@@ -9,7 +9,7 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionAccess() {
+fw::Reflection &createReflectionAccess() {
 #line 25
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(6, nullptr);
@@ -19,7 +19,7 @@ fw::Reflection *createReflectionAccess() {
   AccessParam::createReflection(reflection, "access_dog_wall", 3);
   LookParam::createReflection(reflection, "look", 4);
   ItemGetParam::createReflection(reflection, "item_get", 5);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

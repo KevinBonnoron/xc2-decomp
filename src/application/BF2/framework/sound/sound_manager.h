@@ -45,13 +45,17 @@ struct unknown129 {
     unknown10 = 0.0f;
   }
 
+  // SoundSsdDriver::update (1.0.0: 0x71001a6c8c) loads the duration before the store of the elapsed time of its second fade (ldr s3, [0x188]; ldr s2, [0x184]; fadd; str)
+  // and the target before the start value (ldr s3, [0x17c]; ldr s4, [0x180]). The duration read at its use and `start + (target - start) * ratio` load them after the
+  // store and in the other order, which only differs in the registers of the two fades (9 differing lines); SoundManager::update (68 instructions) matches with both forms.
   void update(f32 deltaTime) {
+    f32 duration = unknown0c;
     unknown10 += deltaTime;
-    if (unknown10 >= unknown0c) {
-      unknown10 = unknown0c;
+    if (unknown10 >= duration) {
+      unknown10 = duration;
       m_masterVolumeOrg = unknown04;
     } else {
-      m_masterVolumeOrg = unknown08 + (unknown04 - unknown08) * (unknown10 / unknown0c);
+      m_masterVolumeOrg = (unknown04 - unknown08) * (unknown10 / duration) + unknown08;
     }
   }
 

@@ -2,6 +2,7 @@
 #include "event/i_cmd.h"
 #include "event/manager.h"
 #include "fw/fw_debug.h"
+#include "gf/object/gf_obj_handle.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
 #include "mm_math/mm_col4.h"
@@ -22,6 +23,7 @@ class CharaPlayFacial : public ICmd {
   friend class CharaPlayWink;
 
 public:
+  CharaPlayFacial() : unknown08(0), unknown10(gf::unknown020), m_charaWeightPlayer(nullptr), unknown20(0), unknown24(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: play flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: loop flag; original name unknown.
@@ -80,6 +82,15 @@ public:
   int getType() const { return unknown20; }
 
 private:
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md, decision 2026-11-14 #26): inline flag helper, no game symbol gives its name; rename if a sibling build gives a symbol.
+  void setFlag(u32 flag, bool isSet) {
+    if (isSet) {
+      unknown08 |= flag;
+    } else {
+      unknown08 &= ~flag;
+    }
+  }
+
   u32 unknown08;                          // Inferred role: flags; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown10;           // Inferred role: handle; original member name unknown.
   CharaWeightPlayer *m_charaWeightPlayer; // Inferred role: weight; original member name unknown.

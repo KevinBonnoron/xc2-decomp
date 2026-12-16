@@ -173,6 +173,24 @@ void GfMenuFieldSkill::StateDispTotal::onLeave(void *owner, ai::State *next) {}
 
 void GfMenuFieldSkill::StateDispTotal::onStep(void *owner, const void *param) { update(static_cast<GfMenuFieldSkill *>(owner), *static_cast<const fw::UpdateInfo *>(param)); }
 
+void GfMenuFieldSkill::StateDispTotal::update(GfMenuFieldSkill *skill, const fw::UpdateInfo &info) {
+  GfMenuCallContext *context = skill->unknown208;
+  if (context == nullptr) {
+    reqState(2);
+  } else if (!context->unknown18.empty()) {
+    GfMenuCallContext::GfMenuResult result;
+    context->popResult(result);
+    if (result.unknown04 == 1) {
+      if (skill->m_startParam.unknown08.empty()) {
+        reqState(6);
+      } else {
+        GfMenuObjFieldSkill::setSkipInput(skill->unknown1f8, true);
+        reqState(2);
+      }
+    }
+  }
+}
+
 ai::State *GfMenuFieldSkill::StateDispResult::create(void *buffer) { return new (buffer) StateDispResult; }
 
 const char *GfMenuFieldSkill::StateDispResult::getName() const { return "StateDispResult"; }

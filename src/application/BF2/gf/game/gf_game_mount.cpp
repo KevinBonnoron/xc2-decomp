@@ -3,6 +3,7 @@
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/animation/gf_com_asm.h"
@@ -67,6 +68,55 @@ void GfGameMount::setScaleMount(f32 scale) {
       acc.setModelScale(mountScale * scale);
     }
   }
+}
+
+bool GfGameMount::execMount(OPTMNT type) {
+  if (!isEnableOption()) {
+    unknown24 = type;
+    return true;
+  }
+  setWeaponOwner(type);
+  switch (type) {
+  case OPTMNT_UNKNOWN_0:
+    detach();
+    unknown20 = OPTMNT_UNKNOWN_0;
+    return true;
+  case OPTMNT_UNKNOWN_1:
+    detach();
+    attach(OPTMNT_UNKNOWN_1, unknown10);
+    unknown20 = OPTMNT_UNKNOWN_1;
+    return true;
+  case OPTMNT_UNKNOWN_2:
+    detach();
+    attach(OPTMNT_UNKNOWN_2, unknown10);
+    unknown20 = OPTMNT_UNKNOWN_2;
+    return true;
+  case OPTMNT_UNKNOWN_4:
+    detach();
+    attach(OPTMNT_UNKNOWN_4, unknown10);
+    unknown20 = OPTMNT_UNKNOWN_4;
+    return true;
+  default:
+    return false;
+  }
+}
+
+// Every mounted handle must be a valid game object and at least one must be mounted.
+bool GfGameMount::isEnableOption() const {
+  u32 total = 0;
+  u32 valid = 0;
+  for (u64 index = 0; index < 10; index++) {
+    GF_OBJ_HANDLE *handle = m_weapon->getCurrentHandles()[index];
+    if (handle == unknown020) {
+      continue;
+    }
+    total++;
+    if (!GfGameObj::isValidGameObj(handle, true, nullptr)) {
+      return false;
+    }
+    valid++;
+  }
+  return valid == total && valid != 0;
 }
 
 void GfGameMount::detach() {
@@ -534,6 +584,21 @@ void GfMountManager::setScaleMount(GF_OBJ_HANDLE *handle, GFATTACH attach, f32 s
   if (mount != nullptr) {
     mount->setScaleMount(scale);
   }
+}
+
+bool GfMountManager::getAlphaMount(GF_OBJ_HANDLE *handle, GFATTACH attach, f32 &alpha) {
+  GF_MOUNT_HANDLE *mountHandle = GfObjUtil::getMountHandle(handle, attach);
+  for (mm::mtl::FixedList<MINFO, 256>::iterator it = get()->unknown10.begin(); it != get()->unknown10.end(); ++it) {
+    if (it->m_GF_MOUNT_HANDLE == mountHandle) {
+      if (it->m_gameMount == nullptr) {
+        return false;
+      }
+      GfObjAcc acc(it->m_gameMount->m_weapon->getCurrentHandles()[0]);
+      alpha = acc.getAlphaNormal();
+      return true;
+    }
+  }
+  return false;
 }
 
 } // namespace gf

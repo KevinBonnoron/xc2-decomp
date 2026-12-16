@@ -8,6 +8,7 @@
 namespace ssd {
 
 class TextRef;
+struct MemoryBlock;
 
 class FileStream : public IoStreamBase {
 public:
@@ -21,6 +22,7 @@ public:
   static void Initialize();
   static void Finalize();
   static long Delete(const TextRef &path);
+  static long Save(const TextRef &path, const MemoryBlock &block, u64);
   void Clear();
   bool IsOpen() const override;
   long Open(const TextRef &path, OpenMode mode) override;

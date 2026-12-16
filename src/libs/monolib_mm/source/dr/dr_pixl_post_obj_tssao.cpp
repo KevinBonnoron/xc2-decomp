@@ -7,7 +7,9 @@
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj.h"
 #include "dr/dr_pixl_post_parm.h"
@@ -28,14 +30,63 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mtl/alloc_handle.h"
 
 namespace ml {
 
 // Inferred role: per frame values (frame count modulo 3) of the last two components of the gParam uniform of passQuaterNormal and passSSAO; original name unknown.
 static const f32 unknown003[3][2] = {{0.0f, 0.0f}, {100.0f, 100.0f}, {-100.0f, -100.0f}};
+
+// The two pairs unknown28[i], unknown50[i] are a loop: the unrolled copies share the two ALLOC_HANDLE slots of the loop body, as the game does (sp+0x20 and sp+0x18 serve the 2nd and 4th, and the 3rd
+// and 5th allocation, frame 96 at 0x71008c1694); written as four statements the frame is 112. The handle of unknown28 is read from the argument and the one of unknown50 from this->m_drMan
+// (0x71008c16f8, 0x71008c1728).
+DrPixlPostObjTSSAO::DrPixlPostObjTSSAO(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan) {
+  unknown18 = 0;
+  unknown70 = 0;
+  unknown60 = nullptr;
+  unknown68 = nullptr;
+  unknown20 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  for (s32 i = 0; i < 2; i++) {
+    unknown28[i] = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+    unknown50[i] = new (m_drMan->unknown0c) DrPixlRenderTarget(drMan);
+  }
+  unknown38 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  unknown48 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  unknown40 = new (drMan->unknown0c) DrPixlRenderTarget(drMan);
+  resetColorBuff(true);
+}
+
+void DrPixlPostObjTSSAO::resetColorBuff(bool isForce) {
+  f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
+  f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
+  unknown70 = 0;
+  f32 quarterWidth = width * 0.25f;
+  f32 quarterHeight = height * 0.25f;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (postParm->unknownfe4 == 3 || isForce) {
+    unknown18 |= 2;
+    for (int i = 0; i < 2; i++) {
+      unknown28[i]->setTextureInfo(quarterWidth, quarterHeight, DrPixlFormat::s_SSAOWorkFormat, true, DrPixlMemMan::get()->getSsaoWorkArea(i));
+      unknown50[i]->setTextureInfo(quarterWidth, quarterHeight, DrPixlFormat::s_SSAOWorkFormat, true, DrPixlMemMan::get()->getSsaoWorkArea(i + 2));
+    }
+  } else {
+    unknown28[DrMan::s_nDblIdx]->setTextureInfo(quarterWidth, quarterHeight, DrPixlFormat::s_SSAOWorkFormat, true, DrPixlMemMan::get()->getSsaoWorkArea(DrMan::s_nDblIdx));
+    unknown50[DrMan::s_nDblIdx]->setTextureInfo(quarterWidth, quarterHeight, DrPixlFormat::s_SSAOWorkFormat, true, DrPixlMemMan::get()->getSsaoWorkArea(DrMan::s_nDblIdx + 2));
+    if (postParm->unknownfe4 == 2) {
+      return;
+    }
+  }
+  f32 halfWidth = width * 0.5f;
+  f32 halfHeight = height * 0.5f;
+  unknown20->setTextureInfo(quarterWidth, quarterHeight, DrPixlFormat::s_SSAOWorkFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown1c4);
+  unknown38->setTextureInfo(quarterWidth, quarterHeight, DrPixlFormat::s_SSAOWorkFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown1c8);
+  unknown48->setTextureInfo(quarterWidth, quarterHeight, DrPixlFormat::s_SSAOWorkFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown1cc);
+  unknown40->setTextureInfo(halfWidth, halfHeight, DrPixlFormat::s_SSAOOutFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown1d0);
+}
 
 void DrPixlPostObjTSSAO::passQuaterNormal() {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];

@@ -3,6 +3,7 @@
 
 #include "dr/dr_draw_work_info.h"
 #include "ml/work_background.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -44,7 +45,25 @@ class WinProc;
 enum FILE_PRIO {};
 enum RenderSpecMode {};
 
-struct DR_CAPCUBE_PARAM;
+struct DR_CAPCUBE_PARAM {
+  DR_CAPCUBE_PARAM();
+
+  s32 unknown00;    // Inferred role: unknown; original member name unknown.
+  s32 unknown04;    // Inferred role: unknown; original member name unknown.
+  u64 unknown08[5]; // Inferred role: unknown; original member name unknown.
+  u8 unknown30[13]; // Inferred role: unknown; original member name unknown.
+  u8 _3d[0x40 - 0x3d];
+  u64 unknown40;     // Inferred role: unknown; original member name unknown.
+  bool unknown48[5]; // Inferred role: unknown; original member name unknown.
+  u8 _4d[0x50 - 0x4d];
+  mm::Col3 unknown50; // Inferred role: unknown; original member name unknown.
+  f32 unknown5c;      // Inferred role: unknown; original member name unknown.
+  s32 unknown60;      // Inferred role: unknown; original member name unknown.
+  s32 unknown64;      // Inferred role: unknown; original member name unknown.
+};
+
+static_assert(offsetof(DR_CAPCUBE_PARAM, unknown50) == 0x50, "");
+static_assert(sizeof(DR_CAPCUBE_PARAM) == 0x68, "");
 
 struct DR_VIEW_PARAM {
   s32 unknown00;                         // Inferred role: view position x; original member name unknown.
@@ -220,6 +239,7 @@ public:
   static s32 s_nDblIdx;
   static s32 s_nDblMemIdx;
   static s32 s_nDblNowIdx;
+  static s32 s_nTriNowIdx;
   static bool s_bSRGBMode;
   static bool s_bFogSRGB;
   static bool s_bSeamDebug;
@@ -339,7 +359,8 @@ public:
   bool unknown1d73; // Inferred role: simple shadow render skip, read by DrMdoSmlShadowMan::shadowRender; original member name unknown.
   u8 _1d74[0x1d75 - 0x1d74];
   bool unknown1d75; // Inferred role: IBL skip; original member name unknown.
-  u8 _1d76[0x1d78 - 0x1d76];
+  bool unknown1d76; // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
+  u8 _1d77[0x1d78 - 0x1d77];
   bool unknown1d78; // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
   u8 _1d79[0x1d7a - 0x1d79];
   bool unknown1d7a;   // Inferred role: shadow map override; original member name unknown.
@@ -471,6 +492,7 @@ static_assert(offsetof(DrMan, unknown1d6e) == 0x1d6e, "");
 static_assert(offsetof(DrMan, m_fogSkip) == 0x1d71, "");
 static_assert(offsetof(DrMan, unknown1d73) == 0x1d73, "");
 static_assert(offsetof(DrMan, unknown1d75) == 0x1d75, "");
+static_assert(offsetof(DrMan, unknown1d76) == 0x1d76, "");
 static_assert(offsetof(DrMan, unknown1d78) == 0x1d78, "");
 static_assert(offsetof(DrMan, unknown1d7a) == 0x1d7a, "");
 static_assert(offsetof(DrMan, m_mdlDblPause) == 0x1d7b, "");

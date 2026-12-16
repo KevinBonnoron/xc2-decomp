@@ -9,6 +9,11 @@ class CGLibTextureBuffer;
 class CGLibUniformEtcUtility;
 } // namespace grlib
 
+namespace mm {
+struct Mat44;
+struct Vec3;
+} // namespace mm
+
 namespace ml {
 
 class DrMan;
@@ -37,6 +42,16 @@ inline void unknown120(DrPixlRenderTarget *&target) {
   }
 }
 
+// Inferred role: fills the four floats of the "gScal" vector of a post pass from the size of the source target: `(w - 1) / w`, `(h - 1) / h`, `1 / (2w)`,
+// `1 / (2h)`; original name unknown. The game writes the four statements out in every post pass (16 functions of DrPixlMan, DrPixlPostMan and the post
+// objects, ScreenRenderManager::RenderBufferWithFXAA of ptlib too); a helper inlines to the same code in all of them.
+inline void unknown950(f32 *scale, f32 width, f32 height) {
+  scale[0] = (width - 1.0f) / width;
+  scale[1] = (height - 1.0f) / height;
+  scale[2] = 1.0f / (width + width);
+  scale[3] = 1.0f / (height + height);
+}
+
 class DrPixlPostObj {
 public:
   DrPixlPostObj(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan);
@@ -47,6 +62,8 @@ public:
   static void getSampleOffsetDownScale4x4(int width, int height, float *offsets);
   static void calc1PixlOfs(float &x, float &y);
   static void getSampleOffsets_DownScale2x2(int width, int height, float *offsets);
+  static void getSampleOffsets_GaussBlur5x5(f32 width, f32 height, f32 *offsets, f32 multiplier);
+  static void getLightMatrix(mm::Mat44 *matrix, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &up);
   void setShader3DTexture(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &texture);
   void setShader3DTexture(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &texture, const grlib::CGLibTextureBuffer &shadowTexture);
   void setShader3DTextureTransZ(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &nearTexture, const grlib::CGLibTextureBuffer &farTexture);

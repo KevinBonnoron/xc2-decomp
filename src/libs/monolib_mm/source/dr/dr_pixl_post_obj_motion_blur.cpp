@@ -162,14 +162,8 @@ void DrPixlPostObjMotionBlur::renderCalcBlur() {
   f32 targetHeight = static_cast<f32>(target->unknownc0);
   f32 targetWidth = static_cast<f32>(target->unknownbc);
   f32 ofs[8];
-  ofs[0] = (targetWidth - 1.0f) / targetWidth;
-  ofs[1] = (targetHeight - 1.0f) / targetHeight;
-  ofs[2] = 1.0f / (targetWidth + targetWidth);
-  ofs[3] = 1.0f / (targetHeight + targetHeight);
-  ofs[4] = (velocityWidth - 1.0f) / velocityWidth;
-  ofs[5] = (velocityHeight - 1.0f) / velocityHeight;
-  ofs[6] = 1.0f / (velocityWidth + velocityWidth);
-  ofs[7] = 1.0f / (velocityHeight + velocityHeight);
+  unknown950(ofs, targetWidth, targetHeight);
+  unknown950(ofs + 4, velocityWidth, velocityHeight);
   uniform.setF32SetF32Array(ofsOffset, ofs, 8);
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*m_drPixlMan->unknown7f0->unknown138->unknown70, frameLocation);
@@ -193,10 +187,7 @@ void DrPixlPostObjMotionBlur::lastRender() {
   f32 height = static_cast<f32>(unknown20->unknownc0);
   f32 width = static_cast<f32>(unknown20->unknownbc);
   f32 scale[4];
-  scale[0] = (width - 1.0f) / width;
-  scale[1] = (height - 1.0f) / height;
-  scale[2] = 1.0f / (width + width);
-  scale[3] = 1.0f / (height + height);
+  unknown950(scale, width, height);
   // The game calls getBuff() and adds the byte offset itself (0x7100858dbc), without the offset test of setF32SetVec4. getBuff() returns u8 * (grlib,
   // reserved), so the cast is the one of CGLibUniBaseUtility's own setters (cglib_uni_base_utility.cpp); no typed form adds a byte offset.
   grlib::ShdF32SetVec4(reinterpret_cast<f32 *>(uniform.getBuff() + scaleOffset), scale);

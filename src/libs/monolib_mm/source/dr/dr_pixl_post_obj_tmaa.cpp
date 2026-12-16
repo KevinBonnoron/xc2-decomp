@@ -1,6 +1,8 @@
 #include "dr/dr_pixl_post_obj_tmaa.h"
 
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_format.h"
+#include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "grlib/cglib_render_target.h"
@@ -33,6 +35,21 @@ DrPixlPostObjTMAA::~DrPixlPostObjTMAA() {
   unknown001(m_bloomTexture[0]);
   unknown001(unknown20[1]);
   unknown001(m_bloomTexture[1]);
+}
+
+void DrPixlPostObjTMAA::resetColorBuff() {
+  f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
+  f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
+  if (m_drMan->unknown120[m_drMan->unknown1c98]->unknownfe4 == 3) {
+    for (int i = 0; i < 2; i++) {
+      unknown20[i]->setTextureInfo(width, height, DrPixlFormat::s_TMAAFormat, true, DrPixlMemMan::get()->getTmaaArea(i * 2));
+      m_bloomTexture[i]->setTextureInfo(width, height, DrPixlFormat::s_TMAAFormat, true, DrPixlMemMan::get()->getTmaaArea(i * 2 + 1));
+    }
+  } else {
+    u32 index = DrMan::s_nDblIdx;
+    unknown20[index]->setTextureInfo(width, height, DrPixlFormat::s_TMAAFormat, true, DrPixlMemMan::get()->getTmaaArea(index << 1));
+    m_bloomTexture[index]->setTextureInfo(width, height, DrPixlFormat::s_TMAAFormat, true, DrPixlMemMan::get()->getTmaaArea(index << 1 | 1));
+  }
 }
 
 void DrPixlPostObjTMAA::releaseColorBuff() {
