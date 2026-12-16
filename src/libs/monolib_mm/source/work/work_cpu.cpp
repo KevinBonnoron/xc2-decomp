@@ -5,7 +5,9 @@
 #include "ml/critical_section.h"
 #include "ml/dev_clock.h"
 #include "ml/dev_graph.h"
+#include "ml/error_cb.h"
 #include "ml/fixed_size_alloc.h"
+#include "ml/ml_mem.h"
 #include "ml/reslist.h"
 #include "ml/thread_util.h"
 #include "ml/threadval.h"
@@ -38,6 +40,7 @@ long s_aHearBeat[3];
 s32 s_cpuStall;
 bool s_bBackGround;
 bool s_aInfinite[3];
+bool s_bErrorCB;
 
 CriticalSection &getSwapLock() {
   static CriticalSection lock;
@@ -225,6 +228,15 @@ CPUID WorkCpu::getRenderCPUID() {
   return CPUID_UNKNOWN_1;
 }
 
+CPUID WorkCpu::getSubWorkCPUID() {
+  for (u32 id = 2; id <= 3; id++) {
+    if (id <= get()->m_cpuNum && id != getRenderCPUID()) {
+      return static_cast<CPUID>(id);
+    }
+  }
+  return CPUID_UNKNOWN_1;
+}
+
 u32 WorkCpu::getCpuNum() { return get()->m_cpuNum; }
 
 // 0x7100775b50, 85 instructions: the inlined getRenderCPUID tests the render flag in every iteration, so the loop is unswitched into the two
@@ -290,6 +302,19 @@ const long &WorkCpu::getTailStartClock() { return get()->m_tailStartClock; }
 const long &WorkCpu::getTailEndClock() { return get()->m_tailEndClock; }
 
 const long &WorkCpu::getSyncClock() { return get()->m_syncClock; }
+
+void WorkCpu::errorCB() {
+  WorkCpu *cpu = get();
+  if (cpu != nullptr && !_mlwcpu::s_bErrorCB) {
+    _mlwcpu::s_bErrorCB = true;
+    CPUID cpuId = getCurrentCPUID();
+    u64 threadId = ThreadUtil::getCurrentID();
+    CSNC lock(cpu->m_criticalSectionNC);
+    for (mm::mtl::FixedList<IErrorCB *, 32>::iterator it = cpu->unknown20a0.begin(); it != cpu->unknown20a0.end(); ++it) {
+      (*it)->errcbCallback(cpuId, threadId);
+    }
+  }
+}
 
 CPUID WorkCpu::getCurrentCPUID() {
   WorkCpu *cpu = get();
@@ -459,6 +484,34 @@ bool WorkCpu::removeAutoExecGrp(int group) {
   }
 
   return false;
+}
+
+bool WorkCpu::entryAutoExecGrp(int handle, CPUID cpu, u32 priority) {
+  WorkCpu *instance = get();
+  if (instance == nullptr) {
+    return false;
+  }
+
+  CS lock(_mlwcpu::getAutoExecLock());
+  AUTO_EXEC value;
+  value.unknown00 = handle;
+  value.unknown04 = priority;
+  // The game walks the list to its end before the insertion (a loop without a body), like registErrorCB.
+  mm::mtl::FixedList<AUTO_EXEC, 32>::iterator last = instance->unknown17a0.begin();
+  for (; last != instance->unknown17a0.end(); ++last) {
+  }
+  if (!instance->unknown17a0.empty() && priority <= (*instance->unknown17a0.begin()).unknown04) {
+    instance->unknown17a0.push_front(value);
+  } else {
+    for (mm::mtl::FixedList<AUTO_EXEC, 32>::iterator it = instance->unknown17a0.begin(); it != instance->unknown17a0.end(); ++it) {
+      if (priority <= (*it).unknown04) {
+        instance->unknown17a0.insert(it, value);
+        return true;
+      }
+    }
+    instance->unknown17a0.push_back(value);
+  }
+  return true;
 }
 
 void WorkCpu::setJobSuspendEnable(u32 mask, bool isEnable) {
@@ -838,6 +891,65 @@ void WorkCpu::endFrame() {
   }
 }
 
+bool WorkCpu::wkStandbyLogout() {
+  if (unknown1758 != -1 && releaseGroupHandle(unknown1758)) {
+    unknown1758 = -1;
+    unknown2098 = std::chrono::system_clock::now();
+  }
+  if (unknown175c != -1 && releaseGroupHandle(unknown175c)) {
+    unknown175c = -1;
+  }
+  bool busy = false;
+  for (u32 i = 0; i < get()->m_cpuNum; i++) {
+    busy |= unknown1c0[i].size() != 0;
+  }
+  if (unknown60.size() == 0 && WorkControl::get() == nullptr) {
+    // Measured: with the seconds compared directly the compiler folds the division into a 64-bit compare against 30999999 (277 instructions);
+    // the game truncates the count to an int first (smulh, lsr, add w8 then cmp w8,#30), which the int local gives. isBusyJob is called whenever
+    // the time test passes (orr of the two results), hence the non short-circuit `|` (the game's busy flag is already a bool).
+    int elapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now() - unknown2098).count();
+    if (elapsed < 31 && (isBusyJob(-1) | busy || unknown280.size() != 0)) {
+      return false;
+    }
+    unknown1768.unknown002();
+    unknown17a0.clear();
+    for (u32 i = 0; i < get()->m_cpuNum; i++) {
+      unknown1c0[i].release();
+    }
+    unknown280.clear();
+    return WorkObj::wkStandbyLogout();
+  }
+  return false;
+}
+
+bool WorkCpu::wkStandbyLogin() {
+  u32 cpuNum = ThreadUtil::getCpuNum();
+  m_cpuNum = cpuNum < 4 ? cpuNum : 3;
+  unknown1b4 = mtl::MemManager::create(MlMem::getProductMem(), m_cpuNum * 0x14000, "WorkCpu", false);
+  mtl::MemManager::log(MlMem::getProductMem(), true, nullptr);
+  unknown1b8 = mtl::MemManager::create(MlMem::getProductMem(), 0x3c0000, "WorkCpuStack", false);
+  unknown1768.unknown001(getMemWork(), 0x400);
+  for (u32 i = 0; i < m_cpuNum; i++) {
+    unknown1c0[i].create(0x54c, getMemWork());
+  }
+  for (u32 i = 0; i < m_cpuNum; i++) {
+    WorkCpuThread::create(&unknown1740[i], static_cast<CPUID>(i + 1), this);
+  }
+  unknown1758 = createGroupHandle(1);
+  entryJobThread(unknown1758, thRender, 0, this, nullptr, getRenderCPUID(), true, false);
+  if (get()->m_TJOB != nullptr) {
+    get()->m_TJOB->unknown28 = unknown001(mm::Col3::salmon);
+  }
+  unknown175c = createGroupHandle(m_cpuNum);
+  if (m_cpuNum != 0) {
+    entryJobThread(unknown175c, thSwap, 0, nullptr, nullptr, CPUID_UNKNOWN_0, false, false);
+    for (u32 i = 1; i < m_cpuNum; i++) {
+      entryJobThread(unknown175c, thSwap, 0, reinterpret_cast<void *>(i), nullptr, CPUID_UNKNOWN_0, false, false);
+    }
+  }
+  return WorkObj::wkStandbyLogin();
+}
+
 // 0x71007758e0, 119 instructions: moves the jobs whose executed cpu id (1-based) is another cpu to the list of that cpu. The next node is copied
 // through an iterator before the erase, which then reloads the links of the node (the same shape as DevGraph::removeCb); the game does not
 // use `this` but the instance.
@@ -878,6 +990,25 @@ void WorkCpu::entrySwap(IThreadValue *value) {
   }
   value->setCpuBank(index);
   cpu->unknown1c0[index].push_back(value);
+}
+
+int WorkCpu::createGroupHandle(u32 count) {
+  WorkCpu *cpu = get();
+  if (cpu == nullptr) {
+    return -1;
+  }
+
+  CS lock(_mlwcpu::getListGrpLock());
+  GRPLIST group;
+  group.unknown00 = ++cpu->unknown2088;
+  group.unknown04 = 1;
+  for (u32 i = 0; i < get()->m_cpuNum; i++) {
+    reslist<TJOB *> *jobs = new (getMemWork()) reslist<TJOB *>;
+    group.unknown08[i] = jobs;
+    jobs->create(count, getMemWork());
+  }
+  cpu->unknown280.push_back(group);
+  return cpu->unknown2088;
 }
 
 bool WorkCpu::releaseGroupHandle(int handle) {

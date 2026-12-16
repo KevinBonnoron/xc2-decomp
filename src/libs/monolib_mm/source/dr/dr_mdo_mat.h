@@ -54,9 +54,10 @@ struct MdsMatTopHeader {
   u32 unknown34; // Inferred role: offset of the timer table; original member name unknown.
   u8 _38[0x3c - 0x38];
   u32 unknown3c; // Inferred role: offset of the texture infos; original member name unknown.
-  u8 _40[0x44 - 0x40];
+  u8 unknown40;  // Inferred role: flags; bit 2 has the avatar base color; original member name unknown.
+  u8 _41[0x44 - 0x41];
   u32 unknown44; // Inferred role: flags; original member name unknown.
-  u8 _48[0x4c - 0x48];
+  u32 unknown48; // Inferred role: offset of the avatar base color; original member name unknown.
   u32 unknown4c; // Inferred role: offset of the display call table; original member name unknown.
   u32 unknown50; // Inferred role: offset of the fur shader table; original member name unknown.
   u32 unknown54; // Inferred role: offset of the avatar map color table; original member name unknown.
@@ -69,7 +70,9 @@ static_assert(offsetof(MdsMatTopHeader, unknown20) == 0x20, "");
 static_assert(offsetof(MdsMatTopHeader, unknown28) == 0x28, "");
 static_assert(offsetof(MdsMatTopHeader, unknown34) == 0x34, "");
 static_assert(offsetof(MdsMatTopHeader, unknown3c) == 0x3c, "");
+static_assert(offsetof(MdsMatTopHeader, unknown40) == 0x40, "");
 static_assert(offsetof(MdsMatTopHeader, unknown44) == 0x44, "");
+static_assert(offsetof(MdsMatTopHeader, unknown48) == 0x48, "");
 static_assert(offsetof(MdsMatTopHeader, unknown4c) == 0x4c, "");
 static_assert(offsetof(MdsMatTopHeader, unknown50) == 0x50, "");
 static_assert(offsetof(MdsMatTopHeader, unknown54) == 0x54, "");

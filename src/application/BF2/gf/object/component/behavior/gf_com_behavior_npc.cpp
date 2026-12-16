@@ -799,3 +799,5 @@ bool GfComBehaviorNpc::isArrivedToGoal() const {
 void GfComBehaviorNpc::Listener::onWkStandbyLogout() { m_comBehaviorNpc->unknown198 = nullptr; }
 
 } // namespace gf
+
+template bool gf::npc::StateBattle<gf::GfComBehaviorNpc>::isCondMatch(const gf::GfComBehaviorNpc &);

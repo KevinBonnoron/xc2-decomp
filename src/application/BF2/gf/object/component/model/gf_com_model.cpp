@@ -2,6 +2,7 @@
 
 #include "anm/anm_array-inl.h"
 #include "anm/anm_extra_truck.h"
+#include "anm/anm_factory.h"
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_reference_object.h"
@@ -12,7 +13,11 @@
 #include "framework/object/updatable_object.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_transform.h"
+#include "gf/asset/gf_asset_def.h"
+#include "gf/asset/gf_asset_manager.h"
+#include "gf/asset/gf_asset_resource.h"
 #include "gf/gf_allocator.h"
+#include "gf/gf_manager.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
@@ -24,6 +29,7 @@
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
+#include "scn/scn_obj_acc.h"
 
 namespace gf {
 
@@ -46,11 +52,63 @@ static bool unknown003(GfComModel::BoneFrameInfo *info) {
   return info->unknown0c == 0;
 }
 
-GfComModel::GfComModel() : unknown10(-1), unknown18(nullptr), unknown28(nullptr), unknown30(nullptr), unknown38(nullptr), m_modelScale(1.0f), unknown11a8(nullptr) {
+GfComModel::GfComModel() : unknown10(unknown018), unknown18(nullptr), unknown28(nullptr), unknown30(nullptr), unknown38(nullptr), m_modelScale(1.0f), unknown11a8(nullptr) {
   m_viewerListener.m_comModel = this;
 }
 
 GfComModel::~GfComModel() { ; }
+
+void GfComModel::setup(const SetupInfo &info) {
+  if (info.m_GF_ASSET_HANDLE == unknown018) {
+    return;
+  }
+  unknown10 = info.m_GF_ASSET_HANDLE;
+  m_modelScale = info.unknown24;
+  fw::ModelObject::ModelSetup setup;
+  GfAssetResource *resource = GfAssetManager::getResource(unknown10, info.unknown00, ASSET_TYPE_UNKNOWN_0);
+  if (resource != nullptr) {
+    setup.unknown10 = resource->getAssetName();
+    setup.unknown08 = resource->getAssetData();
+    setup.m_scn = GfManager::getSetupParam().unknown00;
+    setup.unknown2c = getLayer();
+    setup.unknown20 = info.unknown14;
+    setup.unknown26 = info.unknown21;
+    setup.unknown30 = info.unknown24;
+    unknown18 = fw::ModelObject::create(getAllocator(ALLOCATOR_UNKNOWN_0), setup);
+    GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+    if (transform != nullptr) {
+      unknown20 = transform->unknown001();
+      unknown18->unknown40 = unknown20;
+    }
+    if (info.unknown20) {
+      ml::ScnObjAccEtcParams(unknown18->getInterface()).setRimBloom(false);
+    }
+  }
+
+  if (unknown18 != nullptr && info.m_skeleton != nullptr) {
+    unknown28 = info.m_skeleton;
+    unknown28->addRef();
+    unknown30 = anm::Factory::createPose(unknown28, getAllocator(ALLOCATOR_UNKNOWN_0));
+    unknown30->setReferencePose();
+    anm::Pose *pose = unknown30;
+    pose->syncLocalSpace();
+    pose->syncModelSpace();
+    unknown38 = anm::Factory::createExtraTruckBuffer(unknown28, "EX_extraControl", getAllocator(ALLOCATOR_UNKNOWN_0));
+    m_animPoseModifier.bind(unknown30, unknown18, unknown38, getAllocator(ALLOCATOR_UNKNOWN_0));
+    fw::AnimationManager::get()->addPoseModifier(getLayer(), m_animPoseModifier);
+    if (!info.unknown20) {
+      m_animVolumeFadeModifier.bind(unknown18);
+      m_animVolumeFadeModifier.unknown50.bind(this, &GfComModel::isVolumeFadeForUser);
+      fw::AnimationManager::get()->addAfterModifier(getLayer(), m_animVolumeFadeModifier);
+    }
+  }
+  if (info.unknown10 != 0) {
+    unknown1140.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+    unknown1140.reserve(info.unknown10);
+    unknown1168.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+    unknown1168.reserve(info.unknown10);
+  }
+}
 
 bool GfComModel::hasBone(const char *name) const {
   if (name != nullptr) {
@@ -348,7 +406,7 @@ void GfComModel::cleanup() {
   anm::unknown001(unknown28);
   unknown20 = nullptr;
   mm::mtl::safeRelease(unknown18);
-  unknown10 = -1;
+  unknown10 = unknown018;
 }
 
 void GfComModel::unbindReferenceFrameToBone(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame) {

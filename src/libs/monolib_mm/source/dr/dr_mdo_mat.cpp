@@ -1005,6 +1005,51 @@ void DrMdoMat::releaseMat() {
     unknown30 = nullptr;
   }
 }
+
+// The colour tables are written as u32 bit patterns and the chain unknown30->unknown110 is read again in each block: with f32/Col4 stores (or
+// a local for the chain) clang fully unrolls the 16-entry loops (98 instructions against 66); the u32 words keep them rolled like the game
+// (0x7100828dec). The `current` local before the header copy is measured: without it the copy swaps x8/x9 (66 = 66, 14 rows).
+void DrMdoMat::setupAvatarTbl(const MdsMatTopHeader *header) {
+  if (unknown30->unknown110 == nullptr) {
+    return;
+  }
+  if (unknown30->unknown110->unknown40 != nullptr) {
+    u32 *words = static_cast<u32 *>(unknown30->unknown110->unknown40->m_mapping);
+    for (int i = 0; i < 16; i++) {
+      words[i * 4] = 0x3f000000;
+      words[i * 4 + 1] = 0x3f000000;
+      words[i * 4 + 2] = 0x3f000000;
+      words[i * 4 + 3] = 0x3f800000;
+    }
+    words[4] = 0x3f3db22d;
+    words[5] = 0x3f2a7efa;
+    words[6] = 0x3f0d4fdf;
+    words[7] = 0x3f800000;
+    words[8] = 0x3eac8b44;
+    words[9] = 0x3eac8b44;
+    words[10] = 0x3eac8b44;
+    words[11] = 0x3f800000;
+    if (header->unknown40 & 4) {
+      unknown023 *current = unknown30->unknown110;
+      const u8 *base = reinterpret_cast<const u8 *>(header);
+      const u32 *source = reinterpret_cast<const u32 *>(base + header->unknown48);
+      u32 *destination = static_cast<u32 *>(current->unknown40->m_mapping);
+      destination[0] = source[0];
+      destination[1] = source[1];
+      destination[2] = source[2];
+      destination[3] = source[3];
+    }
+  }
+  if (unknown30->unknown110->unknown48 != nullptr) {
+    u32 *words = static_cast<u32 *>(unknown30->unknown110->unknown48->m_mapping);
+    for (int i = 0; i < 16; i++) {
+      words[i * 4] = 0x3f000000;
+      words[i * 4 + 1] = 0x3f000000;
+      words[i * 4 + 2] = 0x3f000000;
+      words[i * 4 + 3] = 0x3f800000;
+    }
+  }
+}
 } // namespace ml
 
 // The game instantiates these in this file, where the uniform block constructors and release() are out of line.

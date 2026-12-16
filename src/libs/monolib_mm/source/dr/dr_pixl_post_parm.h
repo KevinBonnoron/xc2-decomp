@@ -5,6 +5,8 @@
 
 namespace ml {
 
+class DrCalcGpuCost;
+
 // Inferred role: g buff debug range; original type name unknown.
 // Evidence: DrPixlMan::debugGBuffRender reads the two values of an entry through one loop index, the scene accessor writes them as min and max.
 struct unknown038 {
@@ -170,6 +172,8 @@ public:
   DrPixlPostParm &operator=(const DrPixlPostParm &parm);
   void calcOfsRenderCheck(f32 x, f32 y);
   void calcReductionBuffer(int &width, int &height);
+  bool isReductionBuffer(const DrCalcGpuCost *gpuCost, bool isAuto, int width, int height);
+  bool updateSpec();
   void setOverrideToneMap(f32 overrideToneMap);
   f32 getToonDirLightScale() const;
   void OnCloseAttriMenu();
@@ -367,7 +371,10 @@ public:
   bool unknown29d; // Inferred role: color filter flag set by DrEnvColiParameter::calcParams (0x71007d5150); original member name unknown.
   u8 _029e[0x02a0 - 0x029e];
   f32 unknown2a0; // Inferred role: toon dir light scale; original member name unknown.
-  u8 _02a4[0x02c4 - 0x02a4];
+  u8 _02a4[0x02b8 - 0x02a4];
+  f32 unknown2b8; // Inferred role: toon rim light angle x in degrees; original member name unknown.
+  f32 unknown2bc; // Inferred role: toon rim light angle y in degrees; original member name unknown.
+  u8 _02c0[0x02c4 - 0x02c0];
   f32 unknown2c4; // Inferred role: outline value scale; original member name unknown.
   u8 _02c8[0x02cc - 0x02c8];
   f32 unknown2cc; // Inferred role: outline range end; original member name unknown.
@@ -466,7 +473,8 @@ public:
   u32 unknownf78;  // Inferred role: SSR debug scale shift; original member name unknown.
   u8 _0f7c[0x0f88 - 0x0f7c];
   f32 unknownf88; // Inferred role: fourth value of gViewYVec in DrShdLgtGlobalIBL::renderByLinkList (0x7100897000); original member name unknown.
-  u8 _0f8c[0x0f94 - 0x0f8c];
+  f32 unknownf8c; // Inferred role: duration of the ssr fade in seconds, zero disables it; original member name unknown.
+  u8 _0f90[0x0f94 - 0x0f90];
   f32 unknownf94; // Inferred role: tssao prev blur strength; original member name unknown.
   u8 _0f98[0x0fa0 - 0x0f98];
   // Inferred role: tssao option whose target DrPixlPostObjTSSAO::debugRender shows; original member name unknown. Evidence: byte cleared by
@@ -490,11 +498,14 @@ public:
   u32 unknownfc8;     // Inferred role: ofs render check; original member name unknown.
   f32 unknownfcc;     // Inferred role: reduction buffer aspect width; original member name unknown.
   f32 unknownfd0;     // Inferred role: reduction buffer aspect height; original member name unknown.
-  u8 _0fd4[0x0fdc - 0x0fd4];
-  f32 unknownfdc; // Inferred role: reduction trans sc x; original member name unknown.
-  f32 unknownfe0; // Inferred role: reduction trans sc y; original member name unknown.
-  s32 unknownfe4; // Inferred role: render mode; original member name unknown.
-  u8 _0fe8[0x0ff0 - 0x0fe8];
+  f32 unknownfd4;     // Inferred role: reduction trans sc x set by updateSpec, copied to unknownfdc by isReductionBuffer (0x710085c970); original member name unknown.
+  f32 unknownfd8;     // Inferred role: reduction trans sc y set by updateSpec, copied to unknownfe0 by isReductionBuffer; original member name unknown.
+  f32 unknownfdc;     // Inferred role: reduction trans sc x; original member name unknown.
+  f32 unknownfe0;     // Inferred role: reduction trans sc y; original member name unknown.
+  s32 unknownfe4;     // Inferred role: render mode; original member name unknown.
+  s16 unknownfe8;     // Inferred role: frames left in which isReductionBuffer only answers from unknownfe4; set to 2 when the reduction changes (0x710085c970).
+  s16 unknownfea;     // Inferred role: cleared with unknownfe8 by one 32 bit store of updateSpec (0x710085c788); original member name unknown.
+  u8 _0fec[0x0ff0 - 0x0fec];
   mm::Vec3 unknownff0; // Inferred role: sp blur target; original member name unknown.
   bool unknown1000;    // Inferred role: debug blur mask render; original member name unknown.
   u8 _1001[0x1008 - 0x1001];
@@ -556,7 +567,8 @@ public:
   bool unknown10fc; // Inferred role: attri menu closed; original member name unknown.
   u8 _10fd[0x10fe - 0x10fd];
   bool m_dispReduction; // Inferred role: disp reduction; named after the game accessor ml::ScnRenderDrSysParmAcc::isDispReduction.
-  u8 _10ff[0x1104 - 0x10ff];
+  u8 _10ff[0x1100 - 0x10ff];
+  s32 unknown1100;     // Inferred role: render spec mode last applied by updateSpec (0x710085c788); original member name unknown.
   bool unknown1104;    // Inferred role: SSR disable by scene; original member name unknown.
   bool unknown1105[2]; // Inferred role: reset scenes; original member name unknown.
   u8 _1107[0x1110 - 0x1107];
@@ -715,6 +727,11 @@ static_assert(offsetof(DrPixlPostParm, m_reduction) == 0x0fb2, "");
 static_assert(offsetof(DrPixlPostParm, unknownfb3) == 0x0fb3, "");
 static_assert(offsetof(DrPixlPostParm, unknownfb4) == 0x0fb4, "");
 static_assert(offsetof(DrPixlPostParm, unknownfdc) == 0x0fdc, "");
+static_assert(offsetof(DrPixlPostParm, unknownfd4) == 0x0fd4, "");
+static_assert(offsetof(DrPixlPostParm, unknownfd8) == 0x0fd8, "");
+static_assert(offsetof(DrPixlPostParm, unknownfe8) == 0x0fe8, "");
+static_assert(offsetof(DrPixlPostParm, unknownfea) == 0x0fea, "");
+static_assert(offsetof(DrPixlPostParm, unknown1100) == 0x1100, "");
 static_assert(offsetof(DrPixlPostParm, m_reductionScX) == 0x0fb8, "");
 static_assert(offsetof(DrPixlPostParm, m_reductionScY) == 0x0fbc, "");
 static_assert(offsetof(DrPixlPostParm, unknownfc0) == 0x0fc0, "");

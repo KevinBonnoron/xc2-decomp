@@ -48,6 +48,16 @@ public:
     GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
+  class ResultListener : public ui::UIObjectListener {
+  public:
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    int unknown0c; // Inferred role: result shown flag; original member name unknown.
+    int unknown10; // Inferred role: result type, 0 for success; original member name unknown.
+    u8 _14[0x20 - 0x14];
+    GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
+  };
+
   class SkillInfoListener : public ui::UIObjectListener {
   public:
     void reciveEvent(const ui::EventData &event, u32 handle) override;

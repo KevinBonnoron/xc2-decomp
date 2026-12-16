@@ -3,6 +3,7 @@
 
 #include "dr/dr_res_chank_list.h"
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace ml {
@@ -83,7 +84,8 @@ public:
   u8 _164[0x168 - 0x164];
   u32 unknown168;         // Inferred role: stocked dir light count; original member name unknown.
   mm::Col3 unknown16c[3]; // Inferred role: colors of the stocked directional lights; original member name unknown.
-  u8 _190[0x1b8 - 0x190];
+  mm::Vec3 unknown190[2]; // Inferred role: view space directions of the stocked directional lights; original member name unknown.
+  u8 _1b0[0x1b8 - 0x1b0];
   bool unknown1b8; // Inferred role: sun shadow stock; original member name unknown.
   bool unknown1b9; // Inferred role: sun shadow enable; original member name unknown.
 };

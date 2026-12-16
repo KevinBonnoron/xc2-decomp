@@ -114,6 +114,9 @@ public:
   typedef std::unordered_map<std::string, EffectPack *, std::hash<std::string>, std::equal_to<std::string>, ml::StlCustomAllocator<std::pair<const std::string, EffectPack *>>> PackMap;
   typedef std::unordered_map<std::string, EffectData *, std::hash<std::string>, std::equal_to<std::string>, ml::StlCustomAllocator<std::pair<const std::string, EffectData *>>> DataMap;
 
+  static bool s_bEFP;      // Game symbol fw::EffectManager::s_bEFP (_ZN2fw13EffectManager6s_bEFPE).
+  static bool s_bDispCost; // Game symbol fw::EffectManager::s_bDispCost (_ZN2fw13EffectManager11s_bDispCostE).
+
   EffectManager(mm::mtl::IAllocator *allocator, u32 count, ml::Scn *scn);
   ~EffectManager() override;
   bool initialize() override;
@@ -267,7 +270,13 @@ public:
   mm::mtl::FixedArray<CasterGroup, LAYER_MAX> unknown48; // Inferred role: caster groups; original member name unknown.
   PackMap *unknown348;                                   // Inferred role: pack map; original member name unknown.
   DataMap *unknown350;                                   // Inferred role: data map; original member name unknown.
-  u8 _358[0x7a0 - 0x358];
+  f32 unknown358;                                        // Inferred role: unknown, one from the constructor; original member name unknown.
+  bool unknown35c;                                       // Inferred role: unknown, false from the constructor; original member name unknown.
+  u8 _35d[0x75c - 0x35d];
+  u32 unknown75c; // Inferred role: unknown, zero from the constructor; original member name unknown.
+  // Inferred role: identity matrix copied by the constructor; original member name and type unknown. Not an mm::Mat44: the empty constructor call of that member makes the compiler compute its
+  // address at the start of the constructor, which takes one of the registers the game keeps for offset constants (704 instructions against 707); the game computes it next to the memcpy.
+  f32 unknown760[16];
   mm::mtl::FixedVector<unknown008, COMMON_EFFECT_MAX> unknown7a0;  // Inferred role: resource lists released by the destructor and finalize; original member name unknown.
   mm::mtl::FixedVector<unknown008, COMMON_EFFECT_MAX> unknownfa8;  // Inferred role: resource lists released by the destructor and finalize; original member name unknown.
   mm::mtl::FixedVector<unknown008, COMMON_EFFECT_MAX> unknown17b0; // Inferred role: resource lists released by the destructor and finalize; original member name unknown.
@@ -276,7 +285,7 @@ public:
   u8 _27c4[0x27c8 - 0x27c4];
   mm::mtl::FixedVector<unknown008, unknown003> unknown27c8; // Inferred role: kizuna line texture resources; original member name unknown.
   u32 unknown2fd0;                                          // Inferred role: kizuna line texture load step; original member name unknown.
-  u8 _2fd4[0x2fd5 - 0x2fd4];
+  bool unknown2fd4;                                         // Inferred role: unknown, false from the constructor; original member name unknown.
   bool m_masterPause;
   bool unknown2fd6; // Inferred role: finalizing; original member name unknown.
   bool unknown2fd7; // Inferred role: resources not yet released by finalize, set by the constructor; original member name unknown.
@@ -314,6 +323,8 @@ static_assert(offsetof(EffectManager, unknown38) == 0x38, "");
 static_assert(offsetof(EffectManager, unknown48) == 0x48, "");
 static_assert(offsetof(EffectManager, unknown348) == 0x348, "");
 static_assert(offsetof(EffectManager, unknown350) == 0x350, "");
+static_assert(offsetof(EffectManager, unknown75c) == 0x75c, "");
+static_assert(offsetof(EffectManager, unknown760) == 0x760, "");
 static_assert(offsetof(EffectManager, unknown7a0) == 0x7a0, "");
 static_assert(offsetof(EffectManager, unknownfa8) == 0xfa8, "");
 static_assert(offsetof(EffectManager, unknown17b0) == 0x17b0, "");

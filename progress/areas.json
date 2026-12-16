@@ -2,16 +2,16 @@
   {
     "name": "gf",
     "code": {
-      "total": 4315016,
-      "matching": 3680464,
+      "total": 4313456,
+      "matching": 3712220,
       "non_matching": 0
     }
   },
   {
     "name": "monolib_mm",
     "code": {
-      "total": 1751796,
-      "matching": 985316,
+      "total": 1752140,
+      "matching": 1032088,
       "non_matching": 0
     }
   },
@@ -19,7 +19,7 @@
     "name": "event",
     "code": {
       "total": 725412,
-      "matching": 575404,
+      "matching": 587484,
       "non_matching": 0
     }
   },
@@ -34,8 +34,8 @@
   {
     "name": "framework",
     "code": {
-      "total": 487316,
-      "matching": 329400,
+      "total": 487592,
+      "matching": 338580,
       "non_matching": 0
     }
   },
@@ -51,7 +51,7 @@
     "name": "ui",
     "code": {
       "total": 195284,
-      "matching": 121364,
+      "matching": 123268,
       "non_matching": 0
     }
   },
@@ -67,15 +67,15 @@
     "name": "layer",
     "code": {
       "total": 127420,
-      "matching": 111864,
+      "matching": 112460,
       "non_matching": 0
     }
   },
   {
     "name": "anmlib",
     "code": {
-      "total": 195188,
-      "matching": 103996,
+      "total": 195876,
+      "matching": 107400,
       "non_matching": 0
     }
   },
@@ -83,7 +83,7 @@
     "name": "idcoli",
     "code": {
       "total": 132992,
-      "matching": 89836,
+      "matching": 90108,
       "non_matching": 0
     }
   },
@@ -91,7 +91,7 @@
     "name": "ssd",
     "code": {
       "total": 104804,
-      "matching": 70792,
+      "matching": 71944,
       "non_matching": 0
     }
   },
@@ -99,7 +99,7 @@
     "name": "eflib",
     "code": {
       "total": 175688,
-      "matching": 67312,
+      "matching": 69340,
       "non_matching": 0
     }
   },
@@ -114,8 +114,8 @@
   {
     "name": "mcl",
     "code": {
-      "total": 66340,
-      "matching": 39104,
+      "total": 66592,
+      "matching": 39356,
       "non_matching": 0
     }
   },
@@ -144,18 +144,18 @@
     }
   },
   {
-    "name": "execute",
+    "name": "plugin",
     "code": {
-      "total": 16276,
-      "matching": 14200,
+      "total": 15372,
+      "matching": 15196,
       "non_matching": 0
     }
   },
   {
-    "name": "plugin",
+    "name": "execute",
     "code": {
-      "total": 15372,
-      "matching": 13720,
+      "total": 16276,
+      "matching": 14200,
       "non_matching": 0
     }
   },

@@ -17,6 +17,8 @@ class DevFileArchiver : public mm::mtl::PtrSingleton<DevFileArchiver> {
 public:
   // Inferred type: entry of an archive file table, 0x18 bytes indexed by the dictionary value; the original type name is unknown.
   struct unknown001 {
+    unknown001() : unknown00(0), unknown08(0), unknown0c(0), unknown10(0), unknown14(-1) {}
+
     u64 unknown00; // Inferred role: data offset; original member name unknown.
     u32 unknown08; // Inferred role: stored size; original member name unknown.
     u32 unknown0c; // Inferred role: size; original member name unknown.
@@ -52,6 +54,8 @@ public:
 
   // Inferred layout: filled by getFileInfo; the type name comes from its symbol.
   struct FileInfoResult {
+    FileInfoResult() : unknown00(MEDIA_UNKNOWN_8) {}
+
     MEDIA unknown00;                // Inferred role: media; original member name unknown.
     mm::mtl::FixStr<128> unknown04; // Inferred role: archive path; original member name unknown.
     unknown001 unknown88;           // Inferred role: file table entry; original member name unknown.

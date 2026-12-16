@@ -963,7 +963,7 @@ public:
   static GfPlayComMoverSwitch *create();
 
   int unknown10; // Inferred role: unknown; original member name unknown.
-  u32 unknown14; // Inferred role: state; original member name unknown.
+  int unknown14; // Inferred role: state; original member name unknown.
   u32 unknown18; // Inferred role: unknown; original member name unknown.
 };
 

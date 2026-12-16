@@ -123,6 +123,8 @@ public:
   };
 
   DrResMdoSeamWrkInst();
+  static f32 SEAM_INSTMAP_READ_ADD_CHECK;
+  static f32 SEAM_INSTMAP_READ_IN_CHECK;
   virtual ~DrResMdoSeamWrkInst();
   void release();
   void releaseCache(DrMdoCtlSeamInstMap *ctl);

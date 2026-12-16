@@ -23,6 +23,27 @@ DrCalcStmListObj::DrCalcStmListObj(const char *name, const u8 *header, u32 hash)
   setupInfo(header, false);
 }
 
+// 0x71008b5948. The name is copied by the FixStr<256> and the hash stored as in the constructor above, the
+// state is set up by initInfo and the object starts in texstm_stmchk_topheader. unknowna8 is written before initInfo: written after it the zero stores of
+// 0x94..0xab do not merge into the game's three 8 byte stores (0x71008b5a28, 0x71008b5a24, 0x71008b5a34).
+DrCalcStmListObj::DrCalcStmListObj(const char *name, u32 hash) : unknown199<DrCalcStmListObj>() {
+  unknownd4 = name;
+  unknown1d8 = hash;
+  unknowna8 = 0;
+  initInfo();
+  unknown80 = 0x2000;
+  unknown84 = 0;
+  unknown8c = 0x707;
+  unknown8e = 0xe0f;
+  unknown90 = 0x383;
+  unknown94 = 0;
+  unknown98 = 0;
+  unknown30[0] = nullptr;
+  unknown30[1] = nullptr;
+  unknown1e0 = &DrCalcStmListObj::texstm_stmchk_topheader;
+  unknown1f0 = &DrCalcStmListObj::texstm_stmchk_topheader;
+}
+
 // 0x71008b5a60. List of the size mode objects of createBufferListObj: the name "size" is copied inline (word store, length 4 at 0x1d4), its hash
 // is computed at run time (hashStrCrc call at 0x71008b5ab0), unknown80 holds 0x10000 and unknown9c the size.
 DrCalcStmListObj::DrCalcStmListObj(u32 size) : unknown199<DrCalcStmListObj>() {

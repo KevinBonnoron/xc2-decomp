@@ -590,6 +590,7 @@ static_assert(offsetof(IDColiObjData, m_iDColiObjGrdChar) == 0x200, "");
 
 class IDColiObjChar : public IDColiObjData {
 public:
+  IDColiObjChar(IDColiTreeTop *tree);
   ~IDColiObjChar() override;
   void release() override;
   void sizeUpdate() override;

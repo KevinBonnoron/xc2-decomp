@@ -165,26 +165,19 @@ void ParticleObj::emitter_create_local_common_grav_wind(EmitterObj *emitter) {
   }
   unknown012 *wind = emitter->unknown1f0;
   if (wind != nullptr) {
-    mm::Vec3 direction(wind->unknown0c.x, wind->unknown0c.y, wind->unknown0c.z);
+    mm::Vec3NA direction = wind->unknown0c;
     f32 strength = wind->unknown18;
-    u16 mode = wind->unknown06;
-    switch (mode) {
-    case 0:
-    case 8:
-    case 10:
-    case 11:
-      break;
-    default: {
+    u32 mode = wind->unknown06;
+    if (mode > 11 || ((1 << mode) & 0xd01) == 0) {
       const mm::Mat44 &matrix = emitter->unknownc0->unknown10;
-      direction = mm::Vec3(direction.x * matrix.rows[0][0] + direction.y * matrix.rows[1][0] + direction.z * matrix.rows[2][0],
-                           direction.x * matrix.rows[0][1] + direction.y * matrix.rows[1][1] + direction.z * matrix.rows[2][1],
-                           direction.x * matrix.rows[0][2] + direction.y * matrix.rows[1][2] + direction.z * matrix.rows[2][2]);
-      break;
+      direction = mm::Vec3NA(direction.x * matrix.rows[0][0] + direction.y * matrix.rows[1][0] + direction.z * matrix.rows[2][0],
+                             direction.x * matrix.rows[0][1] + direction.y * matrix.rows[1][1] + direction.z * matrix.rows[2][1],
+                             direction.x * matrix.rows[0][2] + direction.y * matrix.rows[1][2] + direction.z * matrix.rows[2][2]);
     }
-    }
-    m_extParam->unknown30 = direction * strength;
+    m_extParam->unknown30 = mm::Vec3(direction.x * strength, direction.y * strength, direction.z * strength);
   }
-  if (emitter->unknown1f8 != nullptr) {
+  unknown013 *noise = emitter->unknown1f8;
+  if (noise != nullptr) {
     m_extParam->unknown40 = mm::Vec3::zero;
   }
 }
@@ -352,6 +345,60 @@ void ParticleObj::calcSpeedKeyframe(EmitterObj *emitter, math::KeyFrameIP &keyFr
     }
   } else {
     unknownac.x = unknown009(this, emitter, speed, arg, keyFrame, frame, emitterFrame) * emitter->getEmitterScale();
+  }
+}
+
+void ParticleObj::move_type1_fit(int index, ParticleObj *particle, ParticleObj **table, EmitterObj *emitter) {
+  if (emitter->unknown98 != nullptr && emitter->unknown98->unknown00 == 4) {
+    return;
+  }
+  if (emitter->unknown98->unknownc4 > 12 || ((1 << emitter->unknown98->unknownc4) & 0x1300) == 0) {
+    return;
+  }
+  mm::Vec3 direction;
+  if (index != 0 && table[index - 1] != nullptr) {
+    direction.x = particle->unknown10.x - table[index - 1]->unknown10.x;
+    direction.y = particle->unknown10.y - table[index - 1]->unknown10.y;
+    direction.z = particle->unknown10.z - table[index - 1]->unknown10.z;
+  } else if (table[index + 1] != nullptr) {
+    direction.x = table[index + 1]->unknown10.x - particle->unknown10.x;
+    direction.y = table[index + 1]->unknown10.y - particle->unknown10.y;
+    direction.z = table[index + 1]->unknown10.z - particle->unknown10.z;
+  } else {
+    direction = mm::Vec3::zero;
+  }
+  if (direction.x != 0.0f || direction.y != 0.0f || direction.z != 0.0f) {
+    calc_fit(particle->unknown94.x, particle->unknown94.y, &direction);
+  }
+}
+
+void ParticleObj::move_type1_fit(ParticleObj *first, ParticleObj *particle, EmitterObj *emitter, mm::Vec3NA *result) {
+  if (emitter->unknown98 != nullptr && emitter->unknown98->unknown00 == 4) {
+    return;
+  }
+  if (emitter->unknown98->unknownc4 > 12 || ((1 << emitter->unknown98->unknownc4) & 0x1300) == 0) {
+    return;
+  }
+  mm::Vec3 direction;
+  ParticleObj *previous = particle->unknown08 == particle ? nullptr : static_cast<ParticleObj *>(particle->unknown08);
+  if (previous != nullptr && previous != first) {
+    direction.x = particle->unknown10.x - previous->unknown10.x;
+    direction.y = particle->unknown10.y - previous->unknown10.y;
+    direction.z = particle->unknown10.z - previous->unknown10.z;
+  } else {
+    ParticleObj *next = static_cast<ParticleObj *>(particle->unknown00);
+    if (next != particle && next != nullptr) {
+      direction.x = next->unknown10.x - particle->unknown10.x;
+      direction.y = next->unknown10.y - particle->unknown10.y;
+      direction.z = next->unknown10.z - particle->unknown10.z;
+    } else {
+      direction = mm::Vec3::zero;
+    }
+  }
+  if (direction.x != 0.0f || direction.y != 0.0f || direction.z != 0.0f) {
+    calc_fit(particle->unknown94.x, particle->unknown94.y, &direction);
+    result->x = particle->unknown94.x;
+    result->y = particle->unknown94.y;
   }
 }
 

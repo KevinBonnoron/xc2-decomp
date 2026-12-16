@@ -15,7 +15,7 @@ struct QsTransform;
 
 class Locomotion {
 public:
-  void getReference(f32 time, QsTransform *transform) const;
+  void getReference(f32 time, QsTransform *pDst) const;
   void getDeltaReference(f32 previousTime, f32 time, f32 start, f32 end, bool looped, QsTransform *transform) const;
 
   mm::Vec3 unknown00;        // Inferred role: rotation axis; original member name unknown.

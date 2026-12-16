@@ -643,6 +643,31 @@ void DebDraw::setOrtho() {
   }
 }
 
+void DebDraw::clear() {
+  if (!m_cacheDraw->clear()) {
+    unknown0c.a = 1.0f;
+    unknown1c = 1.0f;
+    unknown170 = -1;
+    unknown20 = -1;
+    unknown24 = 0;
+    unknown28 = 0;
+    unknown150 = 0;
+    unknown148 = 0;
+    unknown14c = 0.0f;
+    unknown144 = 1;
+    unknown0c.r = 1.0f;
+    unknown0c.g = 1.0f;
+    unknown0c.b = 1.0f;
+    unknown08 = 0;
+    unknownc0 = mm::Mat44::identity;
+    unknown30 = mm::Vec3::zero;
+    unknown40 = mm::Mat44::identity;
+    unknown80 = mm::Mat44::identity;
+    unknown160 = mm::Vec3::zero;
+    unknown156 = false;
+  }
+}
+
 void DebDraw::setZComp(bool isEnable) {
   if (!m_cacheDraw->setZComp(isEnable)) {
     unknown154 = isEnable;
@@ -874,6 +899,34 @@ void DebDraw::renderAxis(f32 length) {
     renderLine(mm::Vec3::zero, mm::Vec3(0.0f, 0.0f, length));
     setCol(color);
   }
+}
+
+bool DebDraw::getScreenPos(mm::Vec3 &result, const mm::Vec3 &position) {
+  f32 dx = position.x - unknown30.x;
+  f32 dy = position.y - unknown30.y;
+  f32 dz = position.z - unknown30.z;
+  f32 viewZ = dx * unknown40.rows[0][2] + dy * unknown40.rows[1][2] + dz * unknown40.rows[2][2] + unknown40.rows[3][2];
+  if (viewZ >= 0.0f) {
+    return false;
+  }
+  f32 viewY = dx * unknown40.rows[0][1] + dy * unknown40.rows[1][1] + dz * unknown40.rows[2][1] + unknown40.rows[3][1];
+  f32 viewX = dx * unknown40.rows[0][0] + dy * unknown40.rows[1][0] + dz * unknown40.rows[2][0] + unknown40.rows[3][0];
+  // 1.0.0: 0x710071c1cc. The game adds the terms of clipX from the last row to the first (viewY * m10 + m00 * viewX, then viewZ * m20 + sum): in one expression the first two additions keep the
+  // order of the source and the loads of m10 and m00 swap (2 differing rows at +0xb4 and +0xc0, 100 instructions either way); the terms accumulated in the order below match.
+  f32 clipXFromX = unknown100.rows[0][0] * viewX;
+  f32 clipX = viewY * unknown100.rows[1][0] + clipXFromX;
+  clipX = viewZ * unknown100.rows[2][0] + clipX;
+  clipX = clipX + unknown100.rows[3][0];
+  f32 clipY = viewX * unknown100.rows[0][1] + viewY * unknown100.rows[1][1] + viewZ * unknown100.rows[2][1] + unknown100.rows[3][1];
+  f32 clipZ = viewX * unknown100.rows[0][2] + viewY * unknown100.rows[1][2] + viewZ * unknown100.rows[2][2] + unknown100.rows[3][2];
+  f32 w = viewX * unknown100.rows[0][3] + viewY * unknown100.rows[1][3] + viewZ * unknown100.rows[2][3] + unknown100.rows[3][3];
+  f32 x = clipX / w;
+  f32 y = clipY / w;
+  f32 z = clipZ / w;
+  result.x = (x + 1.0f) * (static_cast<f32>(DevGraph::get()->unknown228.width) * 0.5f);
+  result.y = (1.0f - y) * (static_cast<f32>(DevGraph::get()->unknown228.height) * 0.5f);
+  result.z = z;
+  return true;
 }
 
 void DebDraw::renderArrowAxisX(const mm::Vec3 &position, int size, const mm::Col4 *color, bool isCube) {

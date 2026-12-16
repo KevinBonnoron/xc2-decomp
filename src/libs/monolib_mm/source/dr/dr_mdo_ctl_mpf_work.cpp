@@ -5,6 +5,8 @@
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 
 namespace ml {
 
@@ -47,6 +49,38 @@ void DrMdoCtlMpfWork::createAutoList(int index, DrCalcViewWork *view, grlib::CGL
   } else {
     createAutoBillRenderList(select, view, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
   }
+}
+
+// 0x71007fa7c0: unlike createAutoList, the game loads the select base before the scale halfword. Measured 2026-12-11: with the scale expression in either declaration
+// order the loads come in the other order (first difference at +0x0 or +0x10, 20 instructions each); reading the halfword into `raw` first matches (20 instructions).
+void DrMdoCtlMpfWork::createPosList(int index, grlib::CGLibVtxInstans *instans) {
+  u16 raw = m_mdsMpfObjData[index].unknown02;
+  _wkMpfObjSelect *select = &m_wkMpfObjSelect[index];
+  f32 scale = raw * 0.01f;
+  if (select->unknown22 & 1) {
+    createPosMdlRenderList(select, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
+  } else {
+    createPosBillRenderList(select, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
+  }
+}
+
+// 0x71008031d8: shortest rotation from Y to the direction (mm::unknown005), then Quat::mul with the rotation about Y of half the angle (unknown001), as a scaled 3x4 matrix with the position.
+void SetMpfBuffPosData(_wkMpfInsMdlVertex *vertex, f32, f32, f32 scale, f32 posX, f32 posY, f32 posZ, f32 dirX, f32 dirY, f32 dirZ, f32 angle) {
+  mm::Quat first;
+  mm::unknown005(first, mm::Vec3::unitY, mm::Vec3(dirX, dirY, dirZ));
+  mm::Quat second;
+  second.unknown001(angle * 0.5f);
+  mm::Quat rotation = mm::Quat::mul(first, second);
+  mm::Mat44 matrix;
+  mm::quatToMatrix(matrix, rotation);
+  for (int row = 0; row < 3; row++) {
+    for (int column = 0; column < 3; column++) {
+      vertex->unknown00[row][column] = matrix.rows[row][column] * scale;
+    }
+  }
+  vertex->unknown00[0][3] = posX;
+  vertex->unknown00[1][3] = posY;
+  vertex->unknown00[2][3] = posZ;
 }
 
 void DrMdoCtlMpfWork::mpf_countSet(_wkMpfObjBuff *buff, const MdsMpfPosData *pos, int index) {

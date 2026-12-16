@@ -2,8 +2,13 @@
 
 #include <string.h>
 
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_item.h"
 #include "gf/data/gf_data_save.h"
 #include "gf/data/gf_data_util.h"
+#include "gf/data/gf_item_handle.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
@@ -15,6 +20,7 @@
 #include "gf/menu/gf_menu_reference_item.h"
 #include "gf/menu/gf_menu_str_linker.h"
 #include "gf/menu/gf_menu_types.h"
+#include "gf/menu/list/gf_menu_item_list.h"
 #include "gf/menu/object/gf_menu_obj_fade.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
@@ -22,6 +28,7 @@
 #include "gf/request/gf_req_command.h"
 #include "gf/request/gf_req_manager.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/util/gf_item_util.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_mtl/fixstr.h"
@@ -964,6 +971,126 @@ void GfMenuObjBalloon::SelMoneyListener::reciveEvent(const ui::EventData &event,
     break;
   }
   case GfMenuTypes::unknown003_259:
+    unknown004(acc.unknown10);
+    GfMenuObject::disableInput(acc.unknown10);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjBalloon::GetItemListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    disableInput(acc.unknown10);
+    acc.setDisp(false);
+    acc.setSuspend(true);
+    break;
+  case 3:
+    switch (event.unknown08) {
+    case 1:
+      GfMenuObject::enableInput(acc.unknown10);
+      break;
+    case 2:
+      GfMenuObject::termCallContext(acc.unknown10);
+      acc.setSuspend(true);
+      break;
+    }
+    break;
+  case 8:
+    if (event.unknown0c == 1) {
+      for (u32 i = 0; i < 3; i++) {
+        MenuItemInfo info;
+        m_menuObjBalloon->unknown60[i]->getItem(info);
+        if (info.unknown04 != 0) {
+          SCOM_ADD_ITEM::create(info.unknown04, info.unknown08);
+        }
+      }
+      unknown004(acc.unknown10);
+      GfMenuObject::disableInput(acc.unknown10);
+      GfMenuObject::releaseTimer(acc.unknown10);
+      GfMenuObjUtil::playSECommonDecide();
+    }
+    break;
+  case 11: {
+    ui::UIObjectAcc background(acc.unknown10, "IMG_get_item_btn_bg");
+    if (event.unknown0c_0) {
+      background.setAlpha(0.0f);
+    } else {
+      background.setAlpha(1.0f);
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_33: {
+    u32 row = event.unknown08;
+    u8 *bdat = GfDataBdat::getFP(BDAT_FLD_ADD_ITEM);
+    mm::mtl::FixStr<32> name;
+    if (bdat != nullptr) {
+      int i = 0;
+      name.format("ItemID%d", 1);
+      u32 item0 = Bdat::getVal(bdat, name.c_str(), row).valueU16;
+      name.format("ItemNumber%d", 1);
+      s16 number0 = Bdat::getVal(bdat, name.c_str(), row).valueS8;
+      name.format("LAY_get_item@%02d", 1);
+      if (item0 != 0 && number0 != 0) {
+        ItemType::Type type0 = GfItemUtil::getType(item0);
+        MenuItemInfo &entry0 = m_menuObjBalloon->unknown60[0]->m_menuItemInfo;
+        entry0.unknown00 = type0;
+        entry0.unknown04 = item0;
+        entry0.unknown08 = number0;
+        entry0.m_itemHandle = GfItemHandle(0);
+        acc.setDispChild(true, name.c_str());
+        name.format("ItemID%d", 2);
+        i = 1;
+        u32 item1 = Bdat::getVal(bdat, name.c_str(), row).valueU16;
+        name.format("ItemNumber%d", 2);
+        s16 number1 = Bdat::getVal(bdat, name.c_str(), row).valueS8;
+        name.format("LAY_get_item@%02d", 2);
+        if (item1 != 0 && number1 != 0) {
+          ItemType::Type type1 = GfItemUtil::getType(item1);
+          MenuItemInfo &entry1 = m_menuObjBalloon->unknown60[1]->m_menuItemInfo;
+          entry1.unknown00 = type1;
+          entry1.unknown04 = item1;
+          entry1.unknown08 = number1;
+          entry1.m_itemHandle = GfItemHandle(0);
+          acc.setDispChild(true, name.c_str());
+          name.format("ItemID%d", 3);
+          u32 item2 = Bdat::getVal(bdat, name.c_str(), row).valueU16;
+          i = 2;
+          name.format("ItemNumber%d", 3);
+          s16 number2 = static_cast<s8>(Bdat::getVal(bdat, name.c_str(), row).valueU8);
+          name.format("LAY_get_item@%02d", 3);
+          if (!(item2 == 0 || number2 == 0)) {
+            ItemType::Type type2 = GfItemUtil::getType(item2);
+            MenuItemInfo &entry2 = m_menuObjBalloon->unknown60[2]->m_menuItemInfo;
+            entry2.unknown04 = item2;
+            entry2.unknown00 = type2;
+            entry2.unknown08 = static_cast<s16>(number2);
+            entry2.m_itemHandle = GfItemHandle(0);
+            acc.setDispChild(true, name.c_str());
+            i = 3;
+          }
+        }
+      }
+      for (; i != 3; i++) {
+        MenuItemInfo &entry = m_menuObjBalloon->unknown60[i]->m_menuItemInfo;
+        entry.unknown00 = ItemType::ITEM_TYPE_UNKNOWN_0;
+        entry.unknown04 = 0;
+        entry.unknown08 = 0;
+        entry.m_itemHandle = GfItemHandle(0);
+        name.format("LAY_get_item@%02d", static_cast<int>(i + 1));
+        acc.setDispChild(false, name.c_str());
+      }
+      unknown005(acc.unknown10);
+      GfMenuObject::releaseTimer(acc.unknown10);
+      GfMenuObject::registTimer(acc.unknown10, 0, 0.5f, true);
+    }
+    break;
+  }
+  case 0x103:
+    GfMenuObject::releaseTimer(acc.unknown10);
     unknown004(acc.unknown10);
     GfMenuObject::disableInput(acc.unknown10);
     break;

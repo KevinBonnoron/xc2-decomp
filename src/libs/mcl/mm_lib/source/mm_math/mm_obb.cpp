@@ -5,6 +5,7 @@
 #include "mm_math/mm_line.h"
 #include "mm_math/mm_line2.h"
 #include "mm_math/mm_plane.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_sphere.h"
 
 namespace mm {
@@ -165,6 +166,21 @@ bool Obb::isInner(const Vec3 &point) const {
     }
   }
   return true;
+}
+
+// 1.0.0: 0x71009b6e2c. The radius is the distance from the center to the first vertex of getVertices; the game adds z * z in front of the sum of the other two squares.
+void Obb::getSphere(Sphere &sphere) const {
+  Vec3 axisX = Vec3(matrix.rows[0][0], matrix.rows[0][1], matrix.rows[0][2]) * size.x;
+  Vec3 axisY = Vec3(matrix.rows[1][0], matrix.rows[1][1], matrix.rows[1][2]) * size.y;
+  Vec3 axisZ = Vec3(matrix.rows[2][0], matrix.rows[2][1], matrix.rows[2][2]) * size.z;
+  Vec3 center(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+  Vec3 vertex = (axisX + center) - (axisY + axisZ);
+  Vec3 delta = vertex - center;
+  f32 sum = delta.x * delta.x + delta.y * delta.y;
+  f32 radius = sqrtf(delta.z * delta.z + sum);
+  sphere.pos = center;
+  sphere.rot = Quat::identity;
+  sphere.scale = Vec3(radius, radius, radius);
 }
 
 bool Obb::isInner(const Sphere &sphere) const {

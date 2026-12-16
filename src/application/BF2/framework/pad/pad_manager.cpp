@@ -114,6 +114,126 @@ void PadManager::makePadData(int padNo) {
   replacePadData(padNo);
 }
 
+// Inferred role: pad key of each button id of a pad config (index 0 unused); original name unknown. The game keeps it in writable data (0x71011793c8).
+static const u32 unknown002[17] = {0, 0x1000, 0x2000, 0x4000, 0x8000, 0x8, 0x4, 0x2, 0x1, 0x20, 0x80, 0x800, 0x10, 0x40, 0x400, 0x200, 0x100};
+
+// Inferred role: stick value a pad config id stands for; original name unknown.
+static void unknown003(const PadData &pad, int id, f32 &out) {
+  switch (id) {
+  case -17:
+    out = -pad.unknown1c;
+    break;
+  case -18:
+    out = -pad.unknown20;
+    break;
+  case -19:
+    out = -pad.unknown24;
+    break;
+  case -20:
+    out = -pad.unknown28;
+    break;
+  case 17:
+    out = pad.unknown1c;
+    break;
+  case 18:
+    out = pad.unknown20;
+    break;
+  case 19:
+    out = pad.unknown24;
+    break;
+  case 20:
+    out = pad.unknown28;
+    break;
+  default:
+    out = 0.0f;
+    break;
+  }
+}
+
+// The reset is the in-place PadData::unknown001 (the same stores as the four resets of PadManager::update); with `dst = PadData()` the memset goes through a stack
+// temporary that GVN cannot forward, and the loop below keeps no member of dst in a register where the game keeps dst.unknown00 (0x7100193abc, 219 instructions).
+void PadManager::replacePadData(int padNo) {
+  const PadData &src = unknown80[padNo];
+  PadData &dst = unknown3e0[padNo];
+  dst.unknown001();
+  dst.m_aRXThreshold = src.m_aRXThreshold;
+  dst.m_aRYThreshold = src.m_aRYThreshold;
+  dst.m_aLXThreshold = src.m_aLXThreshold;
+  dst.m_aLYThreshold = src.m_aLYThreshold;
+  const PadConfigData &config = m_padConfigData[padNo];
+  for (int i = 1; i < 17; i++) {
+    int id = config.unknown00[i];
+    if (id != 0) {
+      u32 from = unknown002[id];
+      u32 to = unknown002[i];
+      if ((src.unknown00 & from) != 0) {
+        dst.unknown00 |= to;
+      }
+      if ((src.unknown04 & from) != 0) {
+        dst.unknown04 |= to;
+      }
+      if ((src.unknown08 & from) != 0) {
+        dst.unknown08 |= to;
+      }
+      if ((src.unknown10 & from) != 0) {
+        dst.unknown10 |= to;
+      }
+    }
+  }
+  for (int i = 0; i < 4; i++) {
+    int id = config.unknown00[17 + i];
+    if (id != 0) {
+      switch (i) {
+      case 0:
+        unknown003(src, id, dst.unknown1c);
+        break;
+      case 1:
+        unknown003(src, id, dst.unknown20);
+        break;
+      case 2:
+        unknown003(src, id, dst.unknown24);
+        break;
+      case 3:
+        unknown003(src, id, dst.unknown28);
+        break;
+      }
+    }
+  }
+}
+
+void PadManager::update(const UpdateInfo &info) {
+  u32 padMax = ml::DevPad::getPadMax();
+  for (u32 i = 0; i != padMax; i++) {
+    if (unknown3650.test(i)) {
+      u32 prev = unknown80[i].unknown00;
+      u32 prevReplaced = unknown3e0[i].unknown00;
+      makePadData(i);
+      updatePadData(i, unknown80[i], prev, unknown740, info.unknown00);
+      updatePadData(i, unknown3e0[i], prevReplaced, unknown1940, info.unknown00);
+    } else {
+      unknown80[i].unknown001();
+      unknown3e0[i].unknown001();
+    }
+  }
+  updateControlPadNo(0);
+  for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+    int padNo = unknown35f0[i];
+    if (padNo >= 0) {
+      unknown2b40[i] = unknown3e0[padNo];
+    } else {
+      unknown2b40[i].unknown001();
+    }
+  }
+  for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+    int padNo = unknown3620[i];
+    if (padNo >= 0) {
+      unknown2ea0[i] = unknown80[padNo];
+    } else {
+      unknown2ea0[i].unknown001();
+    }
+  }
+}
+
 u32 PadManager::updateRepeat(int padNo, const PadData &pad, PadWorkArray &works, f32 deltaTime) {
   u32 repeat = pad.unknown04;
   for (u32 i = 0; i < BUTTON_UNKNOWN_32; i++) {

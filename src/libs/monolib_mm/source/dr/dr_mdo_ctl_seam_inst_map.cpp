@@ -19,6 +19,7 @@
 #include "grlib/shd_util.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 
 namespace ml {
@@ -110,6 +111,42 @@ void DrMdoCtlSeamInstMap::beginResAll(MdoWrkMatRes *matRes) {
 }
 
 void DrMdoCtlSeamInstMap::endResAll() { unknown30 = unknownb38; }
+
+void DrMdoCtlSeamInstMap::readInstMapCheck() {
+  f32 inCheck;
+  f32 addCheck;
+  if (m_drResMdoSeamParmRead.unknown40 != 0) {
+    inCheck = 5.5f;
+    addCheck = 0.5f;
+  } else {
+    inCheck = (unknownc7c & 0x40) == 0 ? 10.0f : 5.5f;
+    addCheck = (unknownc7c & 0x40) == 0 ? 20.0f : 0.5f;
+  }
+  DrResMdoSeamWrkInst::SEAM_INSTMAP_READ_IN_CHECK = inCheck;
+  DrResMdoSeamWrkInst::SEAM_INSTMAP_READ_ADD_CHECK = addCheck;
+  bool isOpen = ((unknownc7c >> 12) & 1) != 0 || unknowncc8;
+  DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00;
+  while (inst != nullptr) {
+    bool isRelease = inst->update(&m_drResMdoSeamParmRead, isOpen, unknownc7c);
+    if (inst->unknown8a & 0x40) {
+      changeMemInstMapParts(inst);
+    }
+    DrResMdoSeamWrkInst *next = inst->unknown08;
+    if (isRelease) {
+      releaseFreeSeamInst(inst);
+    }
+    inst = next;
+  }
+  if ((unknownc7c & 0x80200) == 0 && unknownc04 < 26 && ((unknownc7c >> 12) & 1) == 0) {
+    if (readInstModelCheck(m_drResMdoSeamParmRead.unknown50, false, true)) {
+      for (s32 i = 0; i < m_drResMdoSeamParmRead.unknown40; i++) {
+        if (!readInstModelCheck(m_drResMdoSeamParmRead.unknown10[i], false, false)) {
+          break;
+        }
+      }
+    }
+  }
+}
 
 void DrMdoCtlSeamInstMap::updateInstMap(MdoArgSeamUpdate &arg) {
   readInstMapCheck();

@@ -1,6 +1,7 @@
 #include "dr/dr_pixl_post_obj.h"
 
 #include <math.h>
+#include <stdlib.h>
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_man.h"
@@ -11,6 +12,8 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 
 namespace ml {
 
@@ -215,6 +218,61 @@ void DrPixlPostObj::setScaleShader(DrPixlRenderTarget *source) {
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*source->unknown70, location);
   shdList->renderQuads();
+}
+
+void DrPixlPostObj::getLightMatrix(mm::Mat44 *matrix, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &up) {
+  mm::Vec3 axisZ = position - target;
+  axisZ.unknown006();
+  mm::Vec3 axisX;
+  axisX.unknown004(up, axisZ);
+  axisX.unknown006();
+  mm::Vec3 axisY;
+  axisY.unknown004(axisZ, axisX);
+  axisY.unknown006();
+  matrix->rows[0][0] = axisX.x;
+  matrix->rows[0][1] = axisY.x;
+  matrix->rows[0][2] = axisZ.x;
+  matrix->rows[0][3] = 0.0f;
+  matrix->rows[1][0] = axisX.y;
+  matrix->rows[1][1] = axisY.y;
+  matrix->rows[1][2] = axisZ.y;
+  matrix->rows[1][3] = 0.0f;
+  matrix->rows[2][0] = axisX.z;
+  matrix->rows[2][1] = axisY.z;
+  matrix->rows[2][2] = axisZ.z;
+  matrix->rows[2][3] = 0.0f;
+  matrix->rows[3][0] = -(axisX.x * position.x + axisX.y * position.y + axisX.z * position.z);
+  matrix->rows[3][1] = -(axisY.x * position.x + axisY.y * position.y + axisY.z * position.z);
+  matrix->rows[3][2] = -(axisZ.x * position.x + axisZ.y * position.y + axisZ.z * position.z);
+  matrix->rows[3][3] = 1.0f;
+}
+
+void DrPixlPostObj::getSampleOffsets_GaussBlur5x5(f32 width, f32 height, f32 *offsets, f32 multiplier) {
+  f32 tu = 1.0f / width;
+  f32 tv = 1.0f / height;
+  int count = 0;
+  int index = 0;
+  f32 totalWeight = 0.0f;
+  for (int x = -2; x <= 2; x++) {
+    for (int y = -2; y <= 2; y++) {
+      if (abs(x) + abs(y) > 2 || (x == 0 && y == 0)) {
+        continue;
+      }
+      offsets[index] = tu * x;
+      offsets[index + 1] = tv * y;
+      // Measured against the game (0x7100851c2c): with `offsets[index + 2]` written out clang folds the +8 into the address of the pair store
+      // (add x8, x19, x26, lsl #2; str s0, [x8, #8]); the game keeps sext(index) + 2 as its own index register (3 rows).
+      int weightIndex = index + 2;
+      f32 weight = unknown001(static_cast<f32>(x), static_cast<f32>(y), 1.0f);
+      offsets[weightIndex] = weight;
+      totalWeight += weight;
+      index += 4;
+      count++;
+    }
+  }
+  for (int i = 0; i < count; i++) {
+    offsets[i * 4 + 2] = offsets[i * 4 + 2] / totalWeight * multiplier;
+  }
 }
 
 } // namespace ml

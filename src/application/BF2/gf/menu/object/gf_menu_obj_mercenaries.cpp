@@ -124,6 +124,46 @@ bool GfMenuObjMercenaries::isInvokeFieldSkill(u32 mission, u32 team) {
 
 void GfMenuObjMercenaries::sendEvent(u32 handle, u32 type, u32 param) { unknown140(handle, type, param, 0.0f); }
 
+void GfMenuObjMercenaries::changeScreen(u32 handle, u32 screen, bool isOpen, u32 layer) {
+  ui::UIObjectAcc acc(handle);
+  u16 type = isOpen ? GfMenuTypes::unknown003_33 : GfMenuTypes::unknown003_34;
+  switch (screen) {
+  case 0:
+    unknown164(acc.searchChild("LAY_reward"), type);
+    break;
+  case 1:
+    unknown164(acc.searchChild("LAY_location"), type);
+    break;
+  case 2:
+    unknown164(acc.searchChild("LAY_loc_select"), type);
+    break;
+  case 3:
+    unknown164(acc.searchChild("LAY_mission"), type);
+    break;
+  case 4:
+    unknown164(acc.searchChild("LAY_mis_list"), type);
+    break;
+  case 5:
+    unknown164(acc.searchChild("LAY_mis_detail"), type);
+    break;
+  case 6: {
+    GfMenuObjBladeSet::OpenParam openParam = {2, static_cast<int>(GfMenuReference::getReferenceMissionID())};
+    GfMenuObjBladeSet::registOpenParam(openParam);
+    GfMenuObject::changeFSSubLayer(acc.unknown10, 1, 6, true);
+    GfMenuTypes::Param param;
+    param.set(GfMenuReference::getReferenceMissionID());
+    GfMenuFullScreen::registLayerParam(layer, param);
+    break;
+  }
+  case 7:
+    unknown164(acc.searchChild("LAY_fs_activate"), type);
+    break;
+  case 8:
+    unknown164(acc.searchChild("LAY_form"), type);
+    break;
+  }
+}
+
 int GfMenuObjMercenaries::setFadeIn(u32 handle) {
   int ctrl = GfMenuObjUtil::setCommonFadeIn(handle, 5, 0);
   GfMenuObject::hookCtrlEvent(handle, ctrl);
@@ -405,6 +445,33 @@ void GfMenuObjMercenaries::moveFieldSkillStart(ui::UIObjectAcc &acc, u32 mission
     int ctrl = GfMenuObjUtil::startCtrl(next.unknown10, param, nullptr);
     GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
   }
+}
+
+bool GfMenuObjMercenaries::isExistFieldSkill(u32 mission, u32 index) {
+  u32 skill = GfDataMercenaries::getFieldSkill(mission, index);
+  if (skill == 0) {
+    return false;
+  }
+
+  unknown120 *member = GfDataMercenaries::getTeamMember(GfMenuReference::getReferenceTeamID());
+  if (member == nullptr) {
+    return false;
+  }
+
+  for (u32 i = 0; i != 6; i++) {
+    if (member->unknown00[i] == 0) {
+      continue;
+    }
+
+    DataParamAcc acc(OBJECT_TYPE_BLADE, member->unknown00[i], GIMMICK_TYPE_UNKNOWN_0);
+    for (u32 slot = 0; slot < 3; slot++) {
+      if (acc.getFieldSkill(slot, false) == skill) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 void GfMenuObjMercenaries::moveFieldSkillEnd(ui::UIObjectAcc &acc, u32 mission, u32 index) {

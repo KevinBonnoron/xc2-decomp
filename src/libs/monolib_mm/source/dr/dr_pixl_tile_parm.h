@@ -7,6 +7,7 @@ namespace ml {
 
 class DrPixlTileParm {
 public:
+  DrPixlTileParm();
   ~DrPixlTileParm();
   enum TileType {
     TILE_TYPE_UNKNOWN_0,     // Inferred role: main; original name unknown.

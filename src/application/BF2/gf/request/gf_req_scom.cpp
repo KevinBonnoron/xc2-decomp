@@ -3703,6 +3703,31 @@ GF_SCOM_HANDLE *SCOM_ADD_ITEM::createForBattle(u32 item, int num) {
   return reinterpret_cast<GF_SCOM_HANDLE *>(-1);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Opens the precious window of an item added during a battle; its user is SCOM_ADD_ITEM::exec (0x71005c1f50). Written inline after `isEnableAddItemBox && addItemBox`, as one `&&` chain or as
+// nested ifs, the compiler hoists `number > 0` above the test of the addItemBox result (cmp w20 before tbz w0 at 0x71005c1fa8, 50 instructions, measured); with the helper the game's order matches.
+static void showPrecious(const SCOM_ADD_ITEM &command, int number, bool isForBattle) {
+  if (number > 0 && isForBattle && GfItemUtil::isPrecious(command.unknown1c)) {
+    GfPlayFactory::createMenuPrecious(command.unknown1c, true);
+  }
+}
+
+bool SCOM_ADD_ITEM::exec(const fw::UpdateInfo &info) {
+  int space = GfItemUtil::getEnableStock(unknown1c) - GfItemUtil::getItemBoxCount(unknown1c);
+  int number = unknown20 < space ? unknown20 : space;
+  int rest = unknown20 > space ? unknown20 - space : 0;
+  if (GfItemUtil::isEnableAddItemBox(unknown1c, number) && GfItemUtil::addItemBox(unknown1c, number)) {
+    showPrecious(*this, number, unknown24);
+  }
+  if (rest > 0) {
+    ItemPrice price;
+    price.clear();
+    GfItemUtil::getPrice(price, unknown1c, 0);
+    GfGameUtil::addMoney(price.unknown08 * rest);
+  }
+  return true;
+}
+
 bool SCOM_HOMURI_PARTS::exec(const fw::UpdateInfo &info) {
   unknown24 += info.unknown04;
   if (unknown24 > unknown28) {

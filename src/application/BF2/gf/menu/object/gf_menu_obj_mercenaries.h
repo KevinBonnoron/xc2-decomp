@@ -125,6 +125,7 @@ public:
   static void setupMercenariesCondParam(ui::UIObjectAcc &acc, int index, u32 type, const char *adapterFormat, const char *iconFormat);
   static bool isInvokeFieldSkill(u32 mission, u32 team);
   static void sendEvent(u32 handle, u32 type, u32 param);
+  static void changeScreen(u32 handle, u32 screen, bool isOpen, u32 layer);
   static int setFadeIn(u32 handle);
   static int setFadeOut(u32 handle);
   void initialize() override;

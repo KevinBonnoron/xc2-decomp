@@ -1,5 +1,6 @@
 #include "dr/irrvol.h"
 
+#include <math.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -87,6 +88,18 @@ DrIrrVolSector::~DrIrrVolSector() {}
 
 const SLightProbe *DrIrrVolSector::getProbe(int index) const { return m_sSectorInfo->m_sLightProbe + index; }
 
+// The game copies the entry to a stack temp (two 64 bit loads, 15 instructions) and calls setFloat with a real call; the position, terms and direction arguments
+// are unused. The array local filled by a loop (the form of updateIrrVolByGlobalProbe below) keeps that temp: a mm::Col4 copy is promoted to registers (5 instructions,
+// tail call to setFloat).
+void DrIrrVolSector::updateIrrVolByProbe(u32 x, u32 y, u32 z, u32 index, const SLightProbe &probe, const mm::Vec3 &position, const SHTerms &terms, const mm::Vec3 &direction,
+                                         grlib::CGLibAcc3DTexture &texture) {
+  f32 color[4];
+  for (int i = 0; i < 4; i++) {
+    color[i] = probe.unknown10[index][i];
+  }
+  texture.setFloat(color[0], color[1], color[2], color[3], x, y, z);
+}
+
 DrIrrVolCascade::DrIrrVolCascade(const SGlobalInfo *globalInfo, u32 index, const char *name)
     : m_sGlobalInfo(globalInfo), m_sCascadeInfo(&globalInfo->m_sCascadeInfo[index]), unknown10(index), m_drIrrVolResMan(nullptr), unknown5e0(0), unknown890(nullptr) {
   mm::Vec3 size = m_sCascadeInfo->unknown00.max - m_sCascadeInfo->unknown00.min;
@@ -141,6 +154,45 @@ DrIrrVolSector *DrIrrVolCascade::getSectorInstance(int x, int z) const {
     return nullptr;
   }
   return unknown20[index];
+}
+
+void DrIrrVolCascade::calcWorldPosFromVolumeUV(mm::Vec3 &result, const mm::Vec3 &uv) const {
+  mm::Vec3 offset;
+  mm::Vec3 limit;
+  calcUVOffset(offset, limit, unknown8c0[unknown5e0]);
+  mm::Vec3 shifted(uv.x < limit.x ? offset.x + 1.0f : offset.x, uv.y < limit.y ? offset.y + 1.0f : offset.y, uv.z < limit.z ? offset.z + 1.0f : offset.z);
+  mm::Vec3 position = uv + shifted;
+  mm::Vec3 scaled(position.x * unknown5a0.x, position.y * unknown5a0.y, position.z * unknown5a0.z);
+  result = scaled + m_sCascadeInfo->unknown00.min;
+}
+
+void DrIrrVolCascade::calcSnappedWorldPos(mm::Vec3 &result, const mm::Vec3 &position) const {
+  mm::Vec3 step(unknown5a0.x / unknown5c0[0], unknown5a0.y / unknown5c0[1], unknown5a0.z / unknown5c0[2]);
+  mm::Vec3 relative = position - m_sCascadeInfo->unknown00.min;
+  mm::Vec3 cell(floorf(relative.x / step.x), floorf(relative.y / step.y), floorf(relative.z / step.z));
+  mm::Vec3 scaled(step.x * cell.x, step.y * cell.y, step.z * cell.z);
+  result = scaled + m_sCascadeInfo->unknown00.min;
+}
+
+void DrIrrVolCascade::calcUVOffset(mm::Vec3 &offset, mm::Vec3 &limit, const mm::Vec3 &position) const {
+  mm::Vec3 centered = position - unknown5a0 * 0.5f;
+  mm::Vec3 snapped;
+  calcSnappedWorldPos(snapped, centered);
+  mm::Vec3 relative = snapped - m_sCascadeInfo->unknown00.min;
+  mm::Vec3 uv(relative.x / unknown5a0.x, relative.y / unknown5a0.y, relative.z / unknown5a0.z);
+  mm::Vec3 fraction(frac(uv.x), frac(uv.y), frac(uv.z));
+  limit = fraction;
+  if (limit.x < 0.0f) {
+    limit.x += 1.0f;
+  }
+  if (limit.y < 0.0f) {
+    limit.y += 1.0f;
+  }
+  if (limit.z < 0.0f) {
+    limit.z += 1.0f;
+  }
+  mm::Vec3 floored(floorf(uv.x), floorf(uv.y), floorf(uv.z));
+  offset = floored;
 }
 
 // Inferred role: directions the irradiance of a global probe is evaluated for; original name unknown.

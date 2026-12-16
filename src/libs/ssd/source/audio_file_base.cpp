@@ -1,3 +1,4 @@
+#include <new>
 #include <stddef.h>
 
 #include "ssd/ssd_allocator.h"
@@ -59,6 +60,44 @@ Result AudioFileBase::OpenFileBase(AudioFileBase **file, const TextRef &name) {
   Result result = OpenFileBase(file, stream);
   (*file)->unknown1a = true;
   return result;
+}
+
+AudioFileBase *AudioFileBase::CreateFileBase(MediaFileType fileType, u8 *data) {
+  AudioFileBase *file;
+  bool allocated;
+  if (data != nullptr) {
+    allocated = false;
+    switch (fileType) {
+    case MEDIA_FILE_TYPE_UNKNOWN_1:
+      file = new (data) AudioFileAiff;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_2:
+      file = new (data) AudioFileWave;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_3:
+      file = new (data) AudioFileSadf;
+      break;
+    default:
+      return nullptr;
+    }
+  } else {
+    allocated = true;
+    switch (fileType) {
+    case MEDIA_FILE_TYPE_UNKNOWN_1:
+      file = new AudioFileAiff;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_2:
+      file = new AudioFileWave;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_3:
+      file = new AudioFileSadf;
+      break;
+    default:
+      return nullptr;
+    }
+  }
+  file->unknown19 = allocated;
+  return file;
 }
 
 Result AudioFileBase::NewFileBase(AudioFileBase **file, const TextRef &name, MediaFileType fileType) {

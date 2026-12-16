@@ -359,4 +359,65 @@ void GfMenuObjChainAttack::ResultListener::reciveEvent(const ui::EventData &even
   }
 }
 
+void GfMenuObjChainAttack::FullBurstListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    UIObjectListener::reciveEvent(event, handle);
+    break;
+  case 3:
+    if (event.unknown08 != 1) {
+      break;
+    }
+    acc.setDisp(false);
+    break;
+  case GfMenuTypes::unknown003_33: {
+    ui::UIObjectAcc base(acc.unknown10, "IMG_full_burst_base");
+    base.startAnimation("fadein", false);
+    GfMenuObject::hookAnimationEvent(acc.unknown10, base.unknown10);
+    {
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown008("mnu065_fb_base", "fadein");
+      param.unknown11 = true;
+      param.unknown14 = 10;
+      GfMenuObjUtil::startCtrl(acc.unknown10, param, "TXT_full_burst");
+    }
+    {
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown008("mnu065_fb_base_hilight", "fadein");
+      param.unknown11 = true;
+      param.unknown14 = 10;
+      GfMenuObjUtil::startCtrl(acc.unknown10, param, "TXT_full_burst_eff");
+    }
+    {
+      ui::UIObjectAcc effect(acc.unknown10, "IMG_full_burst_bg");
+      effect.setAlpha(0.0f);
+      GfMenuObjUtil::CtrlParam fade;
+      // The explicit default delay and loop flags give the game's store order for this parameter block (0x71004274e0, 168 instructions); the constructor's zeroing alone moves two store groups.
+      fade.unknown14 = 0;
+      fade.unknown1c = 0.0f;
+      fade.unknown08 = 1;
+      fade.unknown00 = GfMenuObjUtil::getCtrlMotionTime("mnu065_fb_base", "fadein") * 0.5f;
+      GfMenuObjUtil::startCtrl(acc.unknown10, fade, "IMG_full_burst_bg");
+    }
+    acc.setDisp(true);
+    break;
+  }
+  case 12: {
+    GfMenuObject::termCallContext(acc.unknown10);
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown005(2, 0.2f);
+    param.unknown14 = 10;
+    param.unknown04 = 1;
+    int ctrl = GfMenuObjUtil::startCtrl(acc.unknown10, param, "IMG_full_burst_bg");
+    GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
 } // namespace gf

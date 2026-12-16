@@ -6,12 +6,13 @@ namespace ml {
 class DrResMdoUniformBlock {
 public:
   enum VarType {
-    VAR_TYPE_UNKNOWN_2 = 2,   // Inferred role: view; original name unknown.
-    VAR_TYPE_UNKNOWN_3 = 3,   // Inferred role: proj; original name unknown.
-    VAR_TYPE_UNKNOWN_4 = 4,   // Inferred role: view proj; original name unknown.
-    VAR_TYPE_UNKNOWN_6 = 6,   // Inferred role: inv view; original name unknown.
-    VAR_TYPE_UNKNOWN_7 = 7,   // Inferred role: etc parm; original name unknown.
-    VAR_TYPE_UNKNOWN_8 = 8,   // Inferred role: view y vec; original name unknown.
+    VAR_TYPE_UNKNOWN_2 = 2, // Inferred role: view; original name unknown.
+    VAR_TYPE_UNKNOWN_3 = 3, // Inferred role: proj; original name unknown.
+    VAR_TYPE_UNKNOWN_4 = 4, // Inferred role: view proj; original name unknown.
+    VAR_TYPE_UNKNOWN_6 = 6, // Inferred role: inv view; original name unknown.
+    VAR_TYPE_UNKNOWN_7 = 7, // Inferred role: etc parm; original name unknown.
+    VAR_TYPE_UNKNOWN_8 = 8, // Inferred role: view y vec; original name unknown.
+    VAR_TYPE_UNKNOWN_9 = 9,
     VAR_TYPE_UNKNOWN_10 = 10, // Inferred role: doll texture size; original name unknown.
     VAR_TYPE_UNKNOWN_17 = 17, // Inferred role: tex matrix; original name unknown.
     VAR_TYPE_UNKNOWN_18 = 18, // Inferred role: work float4; original name unknown.
@@ -21,6 +22,7 @@ public:
     VAR_TYPE_UNKNOWN_24 = 24,
     VAR_TYPE_UNKNOWN_25 = 25,
     VAR_TYPE_UNKNOWN_26 = 26,
+    VAR_TYPE_UNKNOWN_28 = 28,
     VAR_TYPE_UNKNOWN_29 = 29,
     VAR_TYPE_UNKNOWN_30 = 30,
     VAR_TYPE_UNKNOWN_45 = 45, // Inferred role: billboard def; original name unknown.
@@ -30,6 +32,7 @@ public:
     VAR_TYPE_UNKNOWN_58 = 58,
     VAR_TYPE_UNKNOWN_59 = 59,
     VAR_TYPE_UNKNOWN_62 = 62,
+    VAR_TYPE_UNKNOWN_66 = 66, // Inferred role: toon rim matrix; original name unknown.
     VAR_TYPE_UNKNOWN_68 = 68,
     VAR_TYPE_UNKNOWN_73 = 73,   // Inferred role: jitter; original name unknown.
     VAR_TYPE_UNKNOWN_77 = 77,   // Inferred role: light not use; original name unknown.

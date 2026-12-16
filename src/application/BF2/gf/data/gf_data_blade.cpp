@@ -714,8 +714,24 @@ bool GfDataBlade::isFavoriteItem(u32 blade, u32 item) {
   return false;
 }
 
+// Loop over getFavorite without a separate blade == 0 test (0x710029be10, 53 instructions): the explicit test with direct reads of unknown666 gave 43-69 instructions and getFavorite called twice 57.
+bool GfDataBlade::isFavoriteCategory(u32 blade, u32 item) {
+  if (item == 0) {
+    return false;
+  }
+
+  u32 category = GfDataItem::getCategory(item);
+  for (u32 favorite = FAVORITE_UNKNOWN_0; favorite <= FAVORITE_UNKNOWN_1; favorite++) {
+    if (getFavorite(blade, static_cast<FAVORITE>(favorite)) == category) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // The game (0x71002a5f64) reads the pouch item again for each use (reference to the pouch, item not kept in a local) and inlines the driver's isFavoriteItem and isFavoriteCategory, while the
-// blade's two functions stay calls (0x710029bee4, 0x710029be10: isFavoriteCategory is not matched yet and stays declared only). `bdatItem` places the item table load before the loop, as the game
+// blade's two functions stay calls (0x710029bee4, 0x710029be10). `bdatItem` places the item table load before the loop, as the game
 // does (0x71002a5ff4; the call in the loop gives 128 instructions without it). The driver state is set to 0, then to 2 or 1: the game has no separate zero store (its state register holds the item,
 // known to be 0, on the path where the item is 0); this form gives 129 instructions, a ternary 130, an if/else chain with a final else 143 (a local holding the state also gives 129, but adds a
 // variable).

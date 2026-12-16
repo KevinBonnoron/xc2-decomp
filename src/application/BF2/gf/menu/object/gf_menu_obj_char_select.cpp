@@ -7,6 +7,8 @@
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_hana.h"
+#include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
@@ -1953,6 +1955,26 @@ void GfMenuObjCharSelect::setupCharSelect(ui::UIObjectAcc &acc, GfMenuDriverList
     GfMenuCharDataAdapter::createFromBladeList(acc.searchChild(name.c_str()), 0x54, blades[i], -1, false);
   }
   GfMenuAdapterManager::endAddAfter();
+}
+
+void GfMenuObjCharSelect::setPartyData(mm::mtl::FixedArray<DriverData, 5> &party, GfMenuDriverList *list) {
+  for (u32 i = 0; i < 5; i++) {
+    u32 driver = list->getContents(i).unknown00;
+    party[i].unknown00 = driver;
+    DataParamAcc acc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    if (acc.isValid()) {
+      party[i].unknown04[0] = 0;
+      party[i].unknown04[1] = 0;
+      party[i].unknown04[2] = 0;
+      mm::mtl::FixedVector<u16, 422> blades;
+      GfMenuBladeList::getBladeFromDriver(driver, blades, true);
+      u32 j = 0;
+      for (u16 *it = blades.begin(); it != blades.end(); ++it) {
+        party[i].unknown04[j] = *it;
+        j++;
+      }
+    }
+  }
 }
 
 } // namespace gf

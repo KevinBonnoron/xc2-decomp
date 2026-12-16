@@ -124,33 +124,34 @@ struct unknown513 {
 
 static_assert(sizeof(unknown513) == 0x20, "");
 
+// Name from the game symbol ml::DrResMdoSeamWrkMpf::seachMpfPoliPos(ml::MdsMpfAutoHead const*, ...); layout inferred, the original member names are unknown.
+// Inferred role: auto mpf resource header.
+struct MdsMpfAutoHead {
+  s32 unknown00; // Inferred role: object count; original member name unknown.
+  u32 unknown04; // Inferred role: object data offset; original member name unknown.
+  u32 unknown08; // Inferred role: poli data offset; original member name unknown.
+  u32 unknown0c; // Inferred role: hlv poli data offset; original member name unknown.
+  u32 unknown10; // Inferred role: unknown data offset; original member name unknown.
+  u32 unknown14; // Inferred role: unknown data offset; original member name unknown.
+  u32 unknown18; // Inferred role: unknown data offset; original member name unknown.
+  u32 unknown1c; // Inferred role: tree data offset; original member name unknown.
+  u32 unknown20; // Inferred role: poli index table offset; original member name unknown.
+  u32 unknown24; // Inferred role: grid table offset; original member name unknown.
+  u32 unknown28; // Inferred role: float table offset; original member name unknown.
+  u8 _2c[0x3c - 0x2c];
+  s32 unknown3c; // Inferred role: position data check, -13 when valid; original member name unknown.
+  u32 unknown40; // Inferred role: position data offset; original member name unknown.
+  u32 unknown44; // Inferred role: position tree offset; original member name unknown.
+  u32 unknown48; // Inferred role: position index table offset; original member name unknown.
+  u32 unknown4c; // Inferred role: hlv poli tree offset; original member name unknown.
+  u32 unknown50; // Inferred role: hlv poli offset; original member name unknown.
+  u32 unknown54; // Inferred role: unknown data offset; original member name unknown.
+  u32 unknown58; // Inferred role: unknown data offset; original member name unknown.
+  u32 unknown5c; // Inferred role: polygon table offset; original member name unknown.
+};
+
 class DrMdoCtlMpfAuto {
 public:
-  // Inferred role: auto mpf resource header; original type name unknown.
-  struct unknown001 {
-    s32 unknown00; // Inferred role: object count; original member name unknown.
-    u32 unknown04; // Inferred role: object data offset; original member name unknown.
-    u32 unknown08; // Inferred role: poli data offset; original member name unknown.
-    u32 unknown0c; // Inferred role: hlv poli data offset; original member name unknown.
-    u32 unknown10; // Inferred role: unknown data offset; original member name unknown.
-    u32 unknown14; // Inferred role: unknown data offset; original member name unknown.
-    u32 unknown18; // Inferred role: unknown data offset; original member name unknown.
-    u32 unknown1c; // Inferred role: tree data offset; original member name unknown.
-    u32 unknown20; // Inferred role: poli index table offset; original member name unknown.
-    u32 unknown24; // Inferred role: grid table offset; original member name unknown.
-    u32 unknown28; // Inferred role: float table offset; original member name unknown.
-    u8 _2c[0x3c - 0x2c];
-    s32 unknown3c; // Inferred role: position data check, -13 when valid; original member name unknown.
-    u32 unknown40; // Inferred role: position data offset; original member name unknown.
-    u32 unknown44; // Inferred role: position tree offset; original member name unknown.
-    u32 unknown48; // Inferred role: position index table offset; original member name unknown.
-    u32 unknown4c; // Inferred role: hlv poli tree offset; original member name unknown.
-    u32 unknown50; // Inferred role: hlv poli offset; original member name unknown.
-    u32 unknown54; // Inferred role: unknown data offset; original member name unknown.
-    u32 unknown58; // Inferred role: unknown data offset; original member name unknown.
-    u32 unknown5c; // Inferred role: polygon table offset; original member name unknown.
-  };
-
   DrMdoCtlMpfAuto();
   ~DrMdoCtlMpfAuto();
   void setupAutoMpf(const u8 *data, const u8 *autoData, u8 *work);
@@ -176,7 +177,7 @@ public:
   bool setHeMemWork(int index);
   bool StockWorkPoint();
 
-  const unknown001 *unknown00;                          // Inferred role: resource header; original member name unknown.
+  const MdsMpfAutoHead *unknown00;                      // Inferred role: resource header; original member name unknown.
   const unknown510 *unknown08;                          // Inferred role: object data; original member name unknown.
   const u8 *unknown10;                                  // Inferred role: hlv poli data; original member name unknown.
   const u8 *unknown18;                                  // Inferred role: unknown data; original member name unknown.
@@ -216,11 +217,11 @@ public:
   DrMdoMpfMan *m_drMdoMpfMan;   // Inferred role: mpf manager; original member name unknown.
 };
 
-static_assert(offsetof(DrMdoCtlMpfAuto::unknown001, unknown04) == 0x04, "");
-static_assert(offsetof(DrMdoCtlMpfAuto::unknown001, unknown3c) == 0x3c, "");
-static_assert(offsetof(DrMdoCtlMpfAuto::unknown001, unknown48) == 0x48, "");
-static_assert(offsetof(DrMdoCtlMpfAuto::unknown001, unknown5c) == 0x5c, "");
-static_assert(sizeof(DrMdoCtlMpfAuto::unknown001) == 0x60, "");
+static_assert(offsetof(MdsMpfAutoHead, unknown04) == 0x04, "");
+static_assert(offsetof(MdsMpfAutoHead, unknown3c) == 0x3c, "");
+static_assert(offsetof(MdsMpfAutoHead, unknown48) == 0x48, "");
+static_assert(offsetof(MdsMpfAutoHead, unknown5c) == 0x5c, "");
+static_assert(sizeof(MdsMpfAutoHead) == 0x60, "");
 static_assert(offsetof(DrMdoCtlMpfAuto, m_mdsMpfAutoHlvPoliTree) == 0x28, "");
 static_assert(offsetof(DrMdoCtlMpfAuto, unknown58) == 0x58, "");
 static_assert(offsetof(DrMdoCtlMpfAuto, unknown60) == 0x60, "");

@@ -48,12 +48,33 @@ public:
     u8 *m_lightListData; // Inferred role: light list data; named after the game accessor ml::DrShdLgtClustered::getLightListData.
   };
 
+  // Inferred role: pnt light entry of the light buffer; original type name unknown.
+  struct unknown003 {
+    f32 unknown00; // Inferred role: color r; original member name unknown.
+    f32 unknown04; // Inferred role: color g; original member name unknown.
+    f32 unknown08; // Inferred role: color b; original member name unknown.
+    f32 unknown0c; // Inferred role: spot param 0; original member name unknown.
+    f32 unknown10; // Inferred role: view position x; original member name unknown.
+    f32 unknown14; // Inferred role: view position y; original member name unknown.
+    f32 unknown18; // Inferred role: view position z; original member name unknown.
+    f32 unknown1c; // Inferred role: size; original member name unknown.
+    f32 unknown20; // Inferred role: reciprocal size factor; original member name unknown.
+    f32 unknown24; // Inferred role: cleared; original member name unknown.
+    f32 unknown28; // Inferred role: spot param 1; original member name unknown.
+    f32 unknown2c; // Inferred role: intensity; original member name unknown.
+  };
+
   DrShdLgtClustered(DrMan *drMan, bool isLowResolution);
   ~DrShdLgtClustered() override;
   void createWork();
   void createPlaneEquation(mm::Vec3 &result, const mm::Vec3 &first, const mm::Vec3 &second);
   bool planeVsCone(const mm::Vec3 &first, const mm::Vec3 &normal, const mm::Vec3 &second, const mm::Vec3 &direction, f32 range, f32 angle) const;
   const unknown001 *getClusterSetting(u32 cate) const;
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Forms tried without it in stockPntList (0x71008919ac): `a0 ? a4 : 2.0f`, `!a0 ? 2.0f : a4`, `a0 == false ? ...`, if/else, `intensity = 2.0f; if (a0) intensity = a4;`,
+  // `(a0 & 0xff) != 0 ? ...` and a u8 flag; all give `fcsel s0, s1, s0, eq` where the game has `fcsel s0, s0, s1, ne`.
+  static f32 selectIntensity(bool enable, f32 intensity) { return enable ? intensity : 2.0f; }
   void stockBegin() override;
   void stockEnd() override;
   void update() override;

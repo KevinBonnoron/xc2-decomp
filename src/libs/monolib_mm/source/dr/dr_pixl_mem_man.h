@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "dr/dr_man.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
 
@@ -61,6 +62,7 @@ public:
   DrPixlMemMan();
   virtual ~DrPixlMemMan();
   void setupMemBuff();
+  static u32 getDepthSize(u32 &offset, u32 width, u32 height, GrlDepthFormat format);
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // Role: the memory area `index` of the ssao work targets of the current view. Its only user is DrPixlPostObjTSSAO::resetColorBuff (0x71008c188c, four calls). Form tried without the helper,

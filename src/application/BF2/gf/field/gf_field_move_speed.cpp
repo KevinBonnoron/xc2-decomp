@@ -14,6 +14,7 @@ namespace gf {
 
 const char *GfFieldMoveSpeed::s_S_move = "S_move";
 const char *GfFieldMoveSpeed::s_V_speed = "V_speed";
+const char *GfEnemyFieldMoveSpeed::s_S_move = "S_move";
 const char *GfEnemyFieldMoveSpeed::s_V_speed = "V_speed";
 
 GfFieldMoveSpeed::GfFieldMoveSpeed(const CreateInfo *info) {
@@ -124,11 +125,34 @@ GfComAsm *GfEnemyFieldMoveSpeed::getComAsm() const {
   return obj->getComponent<GfComAsm>();
 }
 
+void GfEnemyFieldMoveSpeed::create(const CreateInfo &info) {
+  m_GF_OBJ_HANDLE = unknown020;
+  m_GF_OBJ_HANDLE = info.m_GF_OBJ_HANDLE;
+  GfComAsm *comAsm = getComAsm();
+  if (comAsm != nullptr) {
+    const anm::ResASM *resource = comAsm->getResource();
+    if (resource == nullptr) {
+      m_GF_OBJ_HANDLE = unknown020;
+      return;
+    }
+    anm::Util::getVariableMinMax(*resource, s_S_move, s_V_speed, &unknown08, &unknown0c);
+    if (unknown08 < 0.000001f) {
+      unknown08 = 0.000001f;
+    }
+    if (unknown0c < unknown08) {
+      unknown0c = unknown08;
+    }
+    setSpeedKmph(unknown08, 0.0f);
+  } else {
+    setSpeedKmph(unknown08, 0.0f);
+  }
+}
+
 void GfEnemyFieldMoveSpeed::setSpeedKmph(f32 speed, f32 time) {
   f32 current = m_speedTween.unknown10;
-  m_speedTween.unknown0c = speed;
   unknown10 = current;
   m_speedTween.unknown08 = current;
+  m_speedTween.unknown0c = speed;
   m_speedTween.unknown10 = time == 0.0f ? speed : current;
   m_speedTween.unknown14 = time;
 }

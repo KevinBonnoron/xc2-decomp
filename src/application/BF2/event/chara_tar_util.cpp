@@ -3,8 +3,10 @@
 #include <math.h>
 
 #include "bdat.h"
+#include "fw/fw_transform.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_mat44.h"
@@ -23,6 +25,20 @@ mm::Vec3 CharaTarUtil::getCharaDefaultEyeVec(gf::GF_OBJ_HANDLE *handle) {
     }
   }
   return mm::Vec3(0.0f, 1.0f, 0.0f);
+}
+
+// 0x71000b7d18, 51 instructions. The game loads the xy pair and the z word of the bone position before it extracts y (ldr x8, ldr w9, lsr x10): the locals x and z place those loads
+// (ruling 2); without them the registers of y and z swap (no local) or the two z stores merge (z alone, 50 instructions).
+mm::Vec3 CharaTarUtil::getCharaEyePos(gf::GF_OBJ_HANDLE *handle) {
+  gf::GfObjAcc acc(handle);
+  int head = acc.getBoneIdx("JU_head");
+  fw::Transform bone;
+  if (head >= 0 && acc.getBoneTransform(bone, head)) {
+    f32 x = bone.unknown00.x;
+    f32 z = bone.unknown00.z;
+    return mm::Vec3(x, bone.unknown00.y, z);
+  }
+  return gf::GfObjUtil::getObj(handle)->getComponent<gf::GfComTransform>()->getPosition();
 }
 
 f32 CharaTarUtil::getCharaEyeRotY(gf::GF_OBJ_HANDLE *handle) { return mm::quatToEuler(gf::GfObjUtil::getObj(handle)->getComponent<gf::GfComTransform>()->getRotation()).y; }

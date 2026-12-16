@@ -697,6 +697,22 @@ bool StateUtilField::isNearPlayer(GfComPropertyPc &property, const mm::Vec3 &pos
   return false;
 }
 
+const EnviromentSensor::unknown003 *StateUtilField::getWallInfoBase(GfComPropertyPc &property) {
+  EnviromentSensor *sensor = property.getEnvSensor();
+  if (!property.m_propertyField.unknown10_6) {
+    return nullptr;
+  }
+  const EnviromentSensor::unknown003 *base = &property.m_propertyField.unknown130;
+  if (property.m_propertyField.unknown12_0) {
+    return base;
+  }
+  const EnviromentSensor::unknown003 *climb = sensor->unknown24_6 ? &sensor->unknown150.unknown60 : nullptr;
+  if (climb == nullptr) {
+    return base;
+  }
+  return climb;
+}
+
 bool StateUtilField::isWallDetach(GfComPropertyPc &property) {
   EnviromentSensor *sensor = property.getEnvSensor();
   if (!sensor->unknown24_0 || ((sensor->m_verticalData.unknown30 >> 4) & 1) != 0) {
@@ -916,6 +932,20 @@ void StateUtilField::setAutoRunInput(GfComPropertyPc &property) {
   input.unknown001();
   property.m_propertyField.unknown60 = input;
   property.setInputDirPow(input, property.m_propertyField.unknown70);
+}
+
+// 1.0.0: 0x710055290c. The two conditions are separate branches: with `||` in one condition GVN reloads the player id of the next entry only after the call, and the not-taken
+// branch of each entry skips one instruction more than the game's (83 instructions either way, the branch targets differ).
+void StateUtilField::sendMessageWallChilds(GfComPropertyPc &property, fw::Message &message) {
+  GfComBehaviorPc *behavior = property.unknown08->getComponent<GfComBehaviorPc>();
+  GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
+  for (u32 i = 1; i < 6; i++) {
+    if (property.unknown38 == 0 && formation->unknown1a0[i].unknown10) {
+      StateUtil::sendMessageGfObj(*behavior, formation->unknown1a0[i].m_playerHandle, message);
+    } else if (property.unknown38 == formation->unknown1a0[i].unknown00) {
+      StateUtil::sendMessageGfObj(*behavior, formation->unknown1a0[i].m_playerHandle, message);
+    }
+  }
 }
 
 } // namespace pc

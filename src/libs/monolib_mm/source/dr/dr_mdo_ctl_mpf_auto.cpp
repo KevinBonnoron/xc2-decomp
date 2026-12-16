@@ -261,7 +261,7 @@ void DrMdoCtlMpfAuto::StockTempPoint() {
 }
 
 void DrMdoCtlMpfAuto::changeMemAutoMpf(const u8 *data, const u8 *autoData) {
-  unknown00 = reinterpret_cast<const unknown001 *>(autoData);
+  unknown00 = reinterpret_cast<const MdsMpfAutoHead *>(autoData);
   unknown08 = reinterpret_cast<const unknown510 *>(data + unknown00->unknown04);
   unknown58 = unknown50;
   if (unknown00->unknown5c == 0) {
@@ -308,7 +308,7 @@ void DrMdoCtlMpfAuto::changeMemAutoMpf(const u8 *data, const u8 *autoData) {
 }
 
 int DrMdoCtlMpfAuto::calcWorkSize(const u8 *autoData) {
-  const unknown001 *header = reinterpret_cast<const unknown001 *>(autoData);
+  const MdsMpfAutoHead *header = reinterpret_cast<const MdsMpfAutoHead *>(autoData);
   int size = header->unknown5c == 0 ? 0x78 : 0;
   size += header->unknown00 * 0x10;
   size += 0x50;

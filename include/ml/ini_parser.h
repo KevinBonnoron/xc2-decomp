@@ -16,6 +16,7 @@ public:
 
   // Declaration only (1.0.0: 0x7100757f0c): called by fw::PadManager::config; the body is still a target.
   void parse(char *data, int size);
+  int getCode(const unsigned char *data, int &type, int &size);
   const char *getKeyValue(const char *section, const char *key) const;
 
   mm::mtl::FixedVector<KeyParam, 128> unknown0000; // Inferred role: parsed key parameters; original member name unknown.

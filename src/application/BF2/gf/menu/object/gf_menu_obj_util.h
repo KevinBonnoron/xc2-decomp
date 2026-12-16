@@ -89,6 +89,33 @@ public:
       unknown58 = motion;
     }
 
+    // Inferred helper: sets the method flags and the control time; original name unknown.
+    void unknown005(u32 method, f32 time) {
+      unknown08 = method;
+      unknown00 = time;
+    }
+
+    // Inferred helper: plays a motion of the given motion data with loop flags; original name unknown.
+    void unknown006(const char *data, const char *motion, u32 loop) {
+      unknown08 = 0x10000000;
+      unknown50 = data;
+      unknown58 = motion;
+      unknown14 = loop;
+    }
+
+    // Inferred helper: plays a motion of the given motion data; original name unknown.
+    void unknown008(const char *data, const char *motion) {
+      unknown08 = 0x10000000;
+      unknown50 = data;
+      unknown58 = motion;
+    }
+
+    // Inferred helper: plays a motion of the common left/right fade motion data with loop flags; original name unknown.
+    void unknown007(const char *motion, u32 loop) {
+      unknown004(motion);
+      unknown14 = loop;
+    }
+
     f32 unknown00;  // Inferred role: control time, 0 for the motion length; original member name unknown.
     u32 unknown04;  // Inferred role: control direction, 1 in and 2 out; original member name unknown.
     u32 unknown08;  // Inferred role: method flags; original member name unknown.

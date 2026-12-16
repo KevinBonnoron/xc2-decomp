@@ -505,6 +505,72 @@ int GfGameUtil::getUiInfoIconBdatId(GF_OBJ_HANDLE *handle) {
   return -1;
 }
 
+bool GfGameUtil::getNameMsId(u32 &nameId, GF_OBJ_HANDLE *handle) {
+  gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+  if (gmkInst == nullptr) {
+    return false;
+  }
+
+  // The tbox, event, door and elevator lookups share one store with the masked id (0x7100349324); the plain returns below keep their own stores (0x7100349434). Returns everywhere: 127 instructions,
+  // not 126.
+  u32 msgId;
+  switch (gmkInst->getGmkType()) {
+  case gmk::GMK_TYPE_TBOX: {
+    gmk::GmkTbox *tbox = static_cast<gmk::GmkTbox *>(gmkInst);
+    if (tbox->getBdatInfo()->unknown02 && tbox->getProgress() == gmk::GmkTbox::PROGRESS_UNKNOWN_0) {
+      msgId = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x2b, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+      break;
+    }
+
+    GfObjSetupGimmick *setup = GfObjUtil::getObjSetup<GfObjSetupGimmick>(handle);
+    if (setup == nullptr) {
+      return false;
+    }
+    msgId = static_cast<u16>(Bdat::getValCheck(GfDataBdat::getFP(BDAT_RSC_TBOX_LIST), "MSG_ID", setup->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  }
+  case gmk::GMK_TYPE_EVENT:
+    msgId = static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "Name", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  case gmk::GMK_TYPE_COLLECTION:
+    nameId = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 3, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    return true;
+  case gmk::GMK_TYPE_SALVAGE:
+    nameId = 113;
+    return true;
+  case gmk::GMK_TYPE_SALVAGE_LOCATOR:
+    if (static_cast<gmk::GmkSalvageLocator *>(gmkInst)->getData()->unknown00 != 2) {
+      return false;
+    }
+    nameId = 2;
+    return true;
+  case gmk::GMK_TYPE_MAP_GIMMICK:
+  case gmk::GMK_TYPE_JUMP:
+  case gmk::GMK_TYPE_WARP:
+  case gmk::GMK_TYPE_DOOR:
+    msgId = static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "tgtMSG_ID", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  case gmk::GMK_TYPE_GRAVE:
+    nameId = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x28, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    return true;
+  case gmk::GMK_TYPE_KIZUNA_TALK:
+    nameId = 114;
+    return true;
+  case gmk::GMK_TYPE_ELEVATOR: {
+    gmk::GmkElevator *elevator = static_cast<gmk::GmkElevator *>(gmkInst);
+    bool isCallSwitch = elevator->isCallSwitch(handle);
+    msgId =
+        static_cast<u16>(Bdat::getValCheck(elevator->getBindedBdatFp(), isCallSwitch ? "tgt_callswitchMSG_ID" : "tgt_liftswitchMSG_ID", elevator->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  }
+  default:
+    return false;
+  }
+
+  nameId = msgId;
+  return true;
+}
+
 static void makeWeaponBattleIdleState(mm::mtl::FixStr<32> &state, u32 weaponType) {
   mm::mtl::FixStr<16> weaponName;
   if (weaponType >= 10) {

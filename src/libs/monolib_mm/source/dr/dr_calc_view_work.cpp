@@ -353,6 +353,15 @@ int DrCalcViewWork::unistatic_diff_pre_orijmat(f32 *work, bool isJitter) {
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_120];
 }
 
+int DrCalcViewWork::unitoon_rim_mat(f32 *work) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  mm::Mat44 matrix;
+  mm::Vec3 rot(postParm->unknown2b8 * mm::DEG_TO_RAD, postParm->unknown2bc * mm::DEG_TO_RAD, 0.0f);
+  matrix.unknown011(rot);
+  grlib::ShdMat44TransposeMat34(work, matrix);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_66];
+}
+
 int DrCalcViewWork::unistatic_lightNotUse(f32 *work) {
   work[0] = 0.0f;
   work[1] = 0.0f;
@@ -553,6 +562,30 @@ int DrCalcViewWork::unistatic_lightCol(f32 *work) {
     work[i * 4 + 2] = 0.0f;
   }
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_29];
+}
+
+int DrCalcViewWork::unistatic_lightDir(f32 *work) {
+  DrLightMan *lightMan = m_drMan->unknown588;
+  s32 count = lightMan->unknown168;
+  s32 used = count < 3 ? count : 2;
+  const mm::Vec3 *dir = lightMan->unknown190;
+  for (s32 i = 0; i < used; i++, dir++) {
+    mm::Vec3 inverse(-dir->x, -dir->y, -dir->z);
+    mm::Vec3 view(unknown40.rows[0][0] * inverse.x + unknown40.rows[1][0] * inverse.y + unknown40.rows[2][0] * inverse.z,
+                  unknown40.rows[0][1] * inverse.x + unknown40.rows[1][1] * inverse.y + unknown40.rows[2][1] * inverse.z,
+                  unknown40.rows[0][2] * inverse.x + unknown40.rows[1][2] * inverse.y + unknown40.rows[2][2] * inverse.z);
+    view.unknown001();
+    work[i * 4 + 0] = view.x;
+    work[i * 4 + 1] = view.y;
+    work[i * 4 + 2] = view.z;
+  }
+  for (s32 i = used; i < 2; i++) {
+    work[i * 4 + 0] = 0.0f;
+    work[i * 4 + 1] = 0.0f;
+    work[i * 4 + 2] = 1.0f;
+  }
+  work[3] = 1.0f / m_drMan->m_drPixlMan->unknown7f0->unknown188;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_28];
 }
 
 int DrCalcViewWork::unistatic_mpf_Fade(f32 *work) {

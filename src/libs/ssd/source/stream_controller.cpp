@@ -4,6 +4,7 @@
 #include "ssd/ssd_sound_core.h"
 #include "ssd/ssd_stream_buffer.h"
 #include "ssd/ssd_stream_controller.h"
+#include "ssd/ssd_text.h"
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
 
@@ -14,6 +15,34 @@ StreamController::~StreamController() {}
 
 s64 StreamController::ResetStream() {
   unknownf8 = 4;
+  return 0;
+}
+
+s64 StreamController::InitStream(WaveSource *source, u64 bufferSize, u64 size) {
+  if (SoundCore::instance_->unknown11) {
+    unknownf8 = 1;
+    return 0;
+  }
+  if (!unknownef) {
+    m_fileStream.Clear();
+    m_streamBuffer.Alloc(bufferSize, SoundMemory::allocator_);
+    m_memoryBuffer.Alloc(0x20000, 16, nullptr);
+    m_waveSource.unknown19 = true;
+    // The game calls TextRef::Set through the vtable (blr at 0x710099fc48); WaveSource::SetName writes the same call.
+    static_cast<TextRef &>(m_waveSource.m_string).Set(source->m_string);
+    unknownf8 = 4;
+    unknownec = true;
+    static_cast<SystemCore *>(SoundCore::instance_)->AddStreamController(this);
+  }
+  unknown1f8 = nullptr;
+  unknown200 = size;
+  unknown1b8 = nullptr;
+  unknown1c0 = nullptr;
+  unknown1f0 = 1;
+  unknownef = true;
+  unknown1e0 = 0.0;
+  unknown1e8 = 0;
+  unknown1ec = 0;
   return 0;
 }
 

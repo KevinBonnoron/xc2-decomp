@@ -88,6 +88,23 @@ void ObjectEffect::setPosAxis(const PosAxis &axis) {
   m_effectObj->setPos(mm::mtl::Singleton<DataManager>::getPtr()->axis2pos(axis.getAxis(), axis.getPos().x, axis.getPos().y, axis.getPos().z));
 }
 
+// 0x710011838c, 146 instructions. The game loads the z word of the position before it extracts y from the xy pair (ldr w20 before lsr x21), which is what the local `z` does (ruling 2); without it
+// y gets x20 and z x21, the only difference.
+bool ObjectEffect::OnManiStartRot(IManiCallback::StartParam &param) {
+  mm::Vec3 pos = getPos();
+  f32 ofs = mm::mtl::Singleton<DataManager>::getPtr()->getRotOfsY(m_rotAxis.getAxis(), pos);
+  mm::Mat44 start;
+  start.setRotY(ofs);
+  const mm::Vec3 &position = m_effectObj->getPos();
+  f32 z = position.z;
+  start.setTrans(mm::Vec3(position.x, position.y, z));
+  mm::Mat44 rot;
+  rot.unknown011(mm::Vec3(getRot().x, getRot().y - ofs, getRot().z));
+  param.unknown00 = start;
+  param.unknown40 = rot;
+  return true;
+}
+
 void ObjectEffect::OnManiSetRot(IManiCallback::SetParam &param) {
   mm::Vec3 euler = mm::matrixToEuler(param.matrix);
   RotAxis axis = m_rotAxis;

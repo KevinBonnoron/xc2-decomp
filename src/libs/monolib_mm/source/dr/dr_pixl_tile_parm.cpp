@@ -5,6 +5,37 @@
 
 namespace ml {
 
+DrPixlTileParm::DrPixlTileParm() : unknown00(0) {
+  for (int type = 0; type < 9; type++) {
+    for (int mode = 0; mode < 2; mode++) {
+      unknown04[mode][type].unknown00 = false;
+      unknown04[mode][type].unknown04 = 0x40;
+      unknown04[mode][type].unknown08 = 0x40;
+    }
+  }
+  unknown04[0][1].unknown00 = true;
+  unknown04[0][1].unknown04 = 0x80;
+  unknown04[0][1].unknown08 = 0x80;
+  unknown04[0][2].unknown00 = true;
+  unknown04[0][2].unknown04 = 0x40;
+  unknown04[0][2].unknown08 = 0x40;
+  unknown04[0][3].unknown00 = true;
+  unknown04[0][4].unknown00 = true;
+  unknown04[1][4].unknown00 = true;
+  unknown04[0][5].unknown00 = true;
+  unknown04[0][5].unknown04 = 0x40;
+  unknown04[0][5].unknown08 = 0x40;
+  unknown04[1][5].unknown00 = true;
+  unknown04[1][5].unknown04 = 0x20;
+  unknown04[1][5].unknown08 = 0x20;
+  unknown04[0][6].unknown00 = true;
+  unknown04[0][6].unknown04 = 0x40;
+  unknown04[0][6].unknown08 = 0x40;
+  unknown04[0][7].unknown00 = true;
+  unknown04[0][7].unknown04 = 0x40;
+  unknown04[0][7].unknown08 = 0x40;
+}
+
 DrPixlTileParm::~DrPixlTileParm() {}
 
 void DrPixlTileParm::begin(TileType type) {

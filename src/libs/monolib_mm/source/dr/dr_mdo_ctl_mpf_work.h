@@ -113,7 +113,12 @@ struct unknown735 {
 static_assert(offsetof(unknown735, unknown80) == 0x80, "");
 static_assert(sizeof(unknown735) == 0x90, "");
 
-struct _wkMpfInsMdlVertex;
+// Inferred layout: a 3x4 matrix, the scaled rotation in the first three columns and the position in the last; original type and member names unknown.
+struct _wkMpfInsMdlVertex {
+  f32 unknown00[3][4]; // Inferred role: rows of the matrix; original member name unknown.
+};
+
+static_assert(sizeof(_wkMpfInsMdlVertex) == 0x30, "");
 
 void SetMpfBuffPosData(_wkMpfInsMdlVertex *vertex, f32, f32, f32 scale, f32 posX, f32 posY, f32 posZ, f32 dirX, f32 dirY, f32 dirZ, f32 angle);
 

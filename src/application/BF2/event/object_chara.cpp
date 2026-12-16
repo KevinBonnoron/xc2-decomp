@@ -191,6 +191,8 @@ mm::Vec3 ObjectChara::getTar() const { return m_charaObj->getTar(); }
 
 f32 ObjectChara::getEyeOffset() const { return m_charaObj->getEyeOffset(); }
 
+mm::Vec3 ObjectChara::getEyePos() const { return mm::Vec3(getPos().x, getPos().y + getEyeOffset(), getPos().z); }
+
 mm::Mat44 ObjectChara::getMat() {
   mm::Mat44 mat;
   mat.setRotXYZ(getRot());

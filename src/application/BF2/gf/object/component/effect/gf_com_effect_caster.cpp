@@ -1109,6 +1109,30 @@ void GfComEffectCaster::createFromFileName(const mm::Mat44 &matrix, const char *
   }
 }
 
+u32 GfComEffectCaster::calcFollowAnnotetionTag(Param *param, effect::SendParam &sendParam) {
+  switch (param->unknownb9) {
+  case 0:
+    return 0;
+  case 4:
+    GfEffectGround::calcSwimEffectParam(this, false, false, sendParam);
+    return 0;
+  case 7:
+  case 8:
+  case 9:
+  case 13:
+    return convertSwimEffectState(GfEffectGround::calcSwimEffectParam(this, false, false, sendParam));
+  case 10:
+  case 11:
+    return convertSwimEffectState(GfEffectGround::calcSwimEffectParam(this, false, true, sendParam));
+  case 12:
+    return convertSwimEffectState(GfEffectGround::calcSwimEffectParam(this, true, false, sendParam));
+  case 14:
+    return getHeightAboveGround() > 3.0f ? 0 : 2;
+  default:
+    return GfEffectGround::isOnWaterSurface(this) ? 2 : 0;
+  }
+}
+
 } // namespace gf
 
 namespace fw {

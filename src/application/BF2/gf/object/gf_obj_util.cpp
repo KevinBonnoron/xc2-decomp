@@ -975,6 +975,8 @@ bool GfObjUtil::setFlag(GfObj *obj, u32 flag, bool value) {
   return false;
 }
 
+bool GfObjUtil::testFlag(const GFOBJ_INFO *info, u32 flag) { return info != nullptr && info->unknown38.unknown005(flag); }
+
 bool GfObjUtil::testFlag(const GfObj *obj, u32 flag) { return obj->unknown100 != nullptr && obj->unknown100->unknown38.test(flag); }
 
 void GfObjUtil::copyTransformToSetup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *setupHandle) {

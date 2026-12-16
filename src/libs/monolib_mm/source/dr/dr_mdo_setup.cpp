@@ -555,6 +555,18 @@ int DrMdoSetup::unimate_matColor(f32 *work, DrResMdoMat *mat, const MdsMatInfoHe
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_24];
 }
 
+int DrMdoSetup::unimate_depthRatio(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
+  // The game computes the ratio before the four stores (0x710082e838 to 0x710082e848, fabs/fcsel ahead of `stp s2, s2`); stored in source order (value, value, 1.0f, ratio) the function has 16
+  // differing rows (the register of the work pointer), `work[3]` first matches 20=20.
+  f32 value = unknown30->unknownf8[header->unknown40 + variable->unknown02];
+  f32 magnitude = fabsf(value);
+  work[3] = magnitude < 1.0f ? 1.0f - magnitude : 0.0f;
+  work[0] = value;
+  work[1] = value;
+  work[2] = 1.0f;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_9];
+}
+
 int DrMdoSetup::unimate_alphaInfo(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
   work[0] = 1.0f;
   work[1] = mat->unknown18;

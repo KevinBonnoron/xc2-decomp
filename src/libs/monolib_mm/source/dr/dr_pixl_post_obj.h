@@ -9,6 +9,11 @@ class CGLibTextureBuffer;
 class CGLibUniformEtcUtility;
 } // namespace grlib
 
+namespace mm {
+struct Mat44;
+struct Vec3;
+} // namespace mm
+
 namespace ml {
 
 class DrMan;
@@ -57,6 +62,8 @@ public:
   static void getSampleOffsetDownScale4x4(int width, int height, float *offsets);
   static void calc1PixlOfs(float &x, float &y);
   static void getSampleOffsets_DownScale2x2(int width, int height, float *offsets);
+  static void getSampleOffsets_GaussBlur5x5(f32 width, f32 height, f32 *offsets, f32 multiplier);
+  static void getLightMatrix(mm::Mat44 *matrix, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &up);
   void setShader3DTexture(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &texture);
   void setShader3DTexture(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &texture, const grlib::CGLibTextureBuffer &shadowTexture);
   void setShader3DTextureTransZ(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &nearTexture, const grlib::CGLibTextureBuffer &farTexture);

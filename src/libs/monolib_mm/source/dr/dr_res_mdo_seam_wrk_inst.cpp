@@ -61,6 +61,9 @@ DrResMdoSeamVertex *DrResMdoSeamWrkPosInst::s_pSeamVertex;
 DrResMdoSeamTexture *DrResMdoSeamWrkPosInst::s_pSeamTexture;
 DrResMdoSeamParmRead *DrResMdoSeamWrkPosInst::s_pParmRead;
 
+f32 DrResMdoSeamWrkInst::SEAM_INSTMAP_READ_ADD_CHECK = 20.0f;
+f32 DrResMdoSeamWrkInst::SEAM_INSTMAP_READ_IN_CHECK = 5.0f;
+
 DrResMdoSeamWrkInst::DrResMdoSeamWrkInst()
     : m_mdoWrkMatRes(nullptr), unknown58(nullptr), m_drResMdoVertex(nullptr), unknown70(0), unknown74(0), unknown84(0), unknown88(0), unknown8a(0), unknown98(0), m_drResMdoSeamMemObj(nullptr),
       unknown118(nullptr), unknown128(nullptr), m_drResMdoSeamWrkInst(nullptr), unknown140(0), unknown144(0), unknown156(0), unknown158(0), unknown1b0(nullptr), unknown1b8(nullptr) {}

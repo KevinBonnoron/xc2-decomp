@@ -11,6 +11,7 @@ union uVal {
   u32 valueU32;
   s8 valueS8;
   s16 valueS16;
+  s32 unknown00; // Inferred role: signed counterpart of type 3 (type 6, after s8 and s16); original member name unknown.
   f32 valueF32;
   const char *valueString;
 };

@@ -7,6 +7,15 @@
 
 namespace layer {
 
+// The game clears unknown20[] after unknown50 (0x710090f290); without this reset the array comes first (10/10, 3 rows).
+LayerRceManager::LayerRceManager(LayerManager *manager) : m_layerManager(manager) {
+  for (int i = 0; i < 2; i++) {
+    unknown20[i].unknown10 = 0;
+    unknown20[i].unknown00 = nullptr;
+    unknown20[i].unknown08 = nullptr;
+  }
+}
+
 LayerRceManager::~LayerRceManager() {}
 
 LayerRceObj *LayerRceManager::createRceObj(const void *data, const char *name) {

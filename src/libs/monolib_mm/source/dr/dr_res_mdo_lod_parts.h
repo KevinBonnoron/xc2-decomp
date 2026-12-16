@@ -41,6 +41,7 @@ public:
   void setup(const MdsMdlLodData *lodData);
   void calcPixel(const DrResMdlLodArg &arg, bool &isDisp);
   void calcAutoPixel(const DrResMdlLodArg &arg, bool &isDisp);
+  bool update(int &count, DrResMdlLodArg &arg);
   void calcPos(const DrResMdlLodArg &arg, bool &isDisp);
 
   static f32 PIXEL_RATIO[4];

@@ -3,6 +3,7 @@
 #include <new>
 #include <string.h>
 
+#include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_clip_man.h"
 #include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_cp_plane_obj.h"
@@ -463,6 +464,54 @@ void DrMdoCtlPos::callZpreePassRenderPosAll() {
     return;
   }
   createZBuffRenderDisplayList();
+}
+
+// 0x7100816f94. Measured: the game reads unknown260 twice (test before the flag update, count after setupCulling); `arg.unknown14 != 0` (not list.unknown04) gives its stack reload and
+// and chain in the billboard test (100 instructions, matches); unknownf2 then unknownf4 stores merge into the game's one `stur wzr, [x19, #0xf2]`.
+void DrMdoCtlPos::createZBuffRenderDisplayList() {
+  if (unknown260 == 0) {
+    return;
+  }
+  unknownf8 = (unknownf8 & ~0x40100000) | unknown028_20;
+  unknown17a = -1;
+  unknown001();
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  unknownf2 = 0;
+  unknownf4 = 0;
+  m_drMan->m_drAPCache->setupCulling(DR_AP_CULL_TYPE_UNKNOWN_2);
+  MdoInstancePrePassArg arg;
+  arg.unknown0c = 0x34;
+  u32 count = unknown260;
+  for (u32 i = 0; i < count; i++) {
+    const unknown020 &list = unknown2b0[i];
+    int instanceCount = list.unknown00 - list.unknown02;
+    if (instanceCount == 0) {
+      continue;
+    }
+    const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + list.unknown0c;
+    int headerCount = top->unknown04;
+    arg.m_mdsMdlInfoHeader = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+    arg.unknown08 = list.unknown14 + list.unknown02 * 0x34;
+    arg.unknown10 = instanceCount - list.unknown04;
+    arg.unknown14 = list.unknown04;
+    arg.unknown18 = list.unknown06;
+    arg.unknown20 = false;
+    if (list.unknown08 & 1) {
+      arg.unknown20 = true;
+    }
+    for (int j = 0; j < headerCount; j++, arg.m_mdsMdlInfoHeader++) {
+      if (!(arg.m_mdsMdlInfoHeader->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15)) {
+        if (!(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14)) {
+          if ((arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_4) && arg.unknown14 != 0 && (arg.m_mdsMdlInfoHeader->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) &&
+              !(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17)) {
+            partsInstanceZPrepassBillRender(arg);
+          }
+        } else if (!(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17)) {
+          partsInstanceZPrepassRender(arg);
+        }
+      }
+    }
+  }
 }
 
 void DrMdoCtlPos::callThicknessRenderFirstPosAll() {

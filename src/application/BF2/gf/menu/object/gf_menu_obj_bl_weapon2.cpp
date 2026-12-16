@@ -766,4 +766,79 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
   }
 }
 
+void GfMenuObjBlWeapon2::ChrChangeListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc root(m_menuObjBlWeapon2->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    GfMenuObjMainMenu2::initChrChangeBl(root, m_menuObjBlWeapon2->m_menuBladeList);
+    acc.setDisp(false);
+    GfMenuObject::disableInput(acc.unknown10);
+    unknown0c = 0;
+    unknown10.unknown00 = -1;
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      if (unknown10.unknown001() - 1U < 2) {
+        GfMenuObject::resetInputSelection(acc.unknown10);
+        GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjBlWeapon2->m_menuBladeList);
+      }
+      GfMenuObject::enableInput(acc.unknown10);
+    } else if (event.unknown08 == 2) {
+      acc.setDisp(false);
+    }
+    break;
+  case 6: {
+    int next = event.unknown08;
+    int previous = event.unknown0c;
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = unknown10.unknown001();
+    param.unknown10 = root.searchChild("LAY_chips");
+    param.m_menuBladeList = m_menuObjBlWeapon2->m_menuBladeList;
+    GfMenuObjMainMenu2::inputChrChangeSub(acc, param, next);
+    if (previous != -1 && next != previous) {
+      GfMenuObjUtil::playSECommonTab();
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_33: {
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = 1;
+    param.unknown04 = false;
+    param.unknown08 = unknown10.unknown001();
+    param.unknown0c = unknown0c == 1;
+    param.unknown10 = handle;
+    param.m_menuBladeList = m_menuObjBlWeapon2->m_menuBladeList;
+    param.unknown30 = unknown10.unknown04;
+    u32 value = 0;
+    if (GfMenuObjMainMenu2::openChrChangeSub(acc, param, value)) {
+      unknown0c = 1;
+      unknown10.unknown00 = 1;
+      unknown10.unknown04 = value;
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_34: {
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = unknown10.unknown001();
+    GfMenuObjMainMenu2::closeChrChangeSub(acc, param);
+    unknown0c = 0;
+    break;
+  }
+  case 0x101: {
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = unknown10.unknown001();
+    param.m_menuBladeList = m_menuObjBlWeapon2->m_menuBladeList;
+    GfMenuObjMainMenu2::openChrChange2Sub(acc, param);
+    break;
+  }
+  case 0x102:
+    GfMenuObject::disableInput(acc.unknown10);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
 } // namespace gf

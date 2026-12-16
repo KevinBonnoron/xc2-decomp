@@ -96,6 +96,7 @@ public:
   void setDisp(bool isDisp) override;
   void setDeleteCall(int deleteCall) override;
   void releaseNom();
+  void updateOffsetInfo();
   bool stmResSetup();
   void updateVanishEffectParams();
   void updateRimBloomParams();

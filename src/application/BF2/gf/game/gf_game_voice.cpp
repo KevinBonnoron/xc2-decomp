@@ -111,6 +111,7 @@ public:
   void applyPause(const GfGameVoice::VoiceInfoPause &pause);
   void setPlayInfoStart(GAME_VOICE_HANDLE *voice, SoundHandle sound, const ParamObj &object, CV_PRIO priority);
   void setPlayInfoStop(CV_PRIO priority);
+  void setPlayInfoFailed(const ParamObj &object, GAME_VOICE_HANDLE *voice);
   void addPlay(GAME_VOICE_HANDLE *voice, const ParamObj &object, const GfVoiceName &name, CV_PRIO priority);
   void addPlay(GAME_VOICE_HANDLE *voice, const char *name, CV_PRIO priority);
   void addPlay(GAME_VOICE_HANDLE *voice, SoundHandle sound, const GfVoiceName &name);
@@ -406,6 +407,44 @@ void VoiceInfo::addWaitStop() {
 #line 873
     unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_WAIT_STOP(this));
   }
+}
+
+void GfGameVoice::addResult(const ParamObj &object, GAME_VOICE_HANDLE *voice, CV_RESULT result) {
+  GfGameVoice *gameVoice = get();
+  if (gameVoice->unknown118.full()) {
+    gameVoice->unknown118.pop_front();
+  }
+  gameVoice->unknown118.push(unknown001(object.m_GF_OBJ_HANDLE, object.unknown08, object.unknown0c, voice, result));
+}
+
+void VoiceInfo::setPlayInfoFailed(const ParamObj &object, GAME_VOICE_HANDLE *voice) { GfGameVoice::addResult(object, voice, CV_RESULT_UNKNOWN_6); }
+
+void VoiceInfo::setPlayInfoStart(GAME_VOICE_HANDLE *voice, SoundHandle sound, const ParamObj &object, CV_PRIO priority) {
+  unknown00 = false;
+  if (sound.isValid()) {
+    GfSound::get()->stopVoice(m_soundHandle, 0.0f);
+    m_GAME_VOICE_HANDLE = nullptr;
+    m_soundHandle.clear();
+    m_GAME_VOICE_HANDLE = voice;
+    m_soundHandle = sound;
+    unknown04 = priority;
+  } else {
+    GfGameVoice::addResult(object, voice, CV_RESULT_UNKNOWN_6);
+  }
+}
+
+void VoiceInfo::setPlayInfoStop(CV_PRIO priority) {
+  if (unknown04 == priority) {
+    GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_5);
+  } else if (unknown04 < priority) {
+    GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_4);
+  } else {
+    GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_3);
+  }
+  m_soundHandle.clear();
+  m_GAME_VOICE_HANDLE = nullptr;
+  unknown04 = CV_PRIO_UNKNOWN_0;
+  unknown00 = false;
 }
 
 bool VoiceInfo::PJOB_PLAY::exec() {

@@ -131,6 +131,7 @@ public:
   void updateBladeCount(bool isDisp, bool isUpdate);
   bool seqApperBlade();
   bool seqConfirmRemoveBladeSet();
+  bool seqConfirmStart();
   bool seqDepartureEnd();
   bool seqDepartureNotice();
   bool seqDepartureStart();

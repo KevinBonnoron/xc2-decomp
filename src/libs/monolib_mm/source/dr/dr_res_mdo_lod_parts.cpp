@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "dr/dr_man.h"
 #include "mm_math/mm_mat44.h"
 
 namespace ml {
@@ -9,6 +10,55 @@ namespace ml {
 f32 DrResMdoLodParts::PIXEL_RATIO[4] = {0.04f, 0.007f, 0.003f, 0.001f};
 
 DrResMdoLodParts::DrResMdoLodParts() : unknown00(0.0f, 0.0f, 0.0f), unknown10(1.0f), unknown14(0), m_mdsMdlLodData(nullptr) {}
+
+bool DrResMdoLodParts::update(int &count, DrResMdlLodArg &arg) {
+  u32 flags = unknown14;
+  bool result = false;
+  bool isFadeIn;
+  if (flags & 2) {
+    isFadeIn = (flags & 4) != 0;
+  } else if (flags & 0x20) {
+    isFadeIn = true;
+    if (!(flags & 1)) {
+      unknown14 = flags | 6;
+      result = true;
+    }
+  } else {
+    isFadeIn = false;
+    if (flags & 1) {
+      unknown14 = flags | 0xa;
+      result = true;
+    }
+  }
+  if (isFadeIn) {
+    if (arg.unknown10) {
+      unknown10 = 1.0f;
+    } else {
+      unknown10 += DrMan::get()->unknown1c8c * 0.1f;
+      if (unknown10 > 1.0f) {
+        unknown10 = 1.0f;
+      }
+    }
+  } else if (arg.unknown10) {
+    unknown10 = 0.0f;
+  } else {
+    unknown10 += DrMan::get()->unknown1c8c * -0.1f;
+    if (unknown10 < 0.0f) {
+      unknown10 = 0.0f;
+    }
+  }
+  flags = unknown14;
+  if (arg.unknown10 || ((flags & 2) && (unknown10 <= 0.0f || unknown10 >= 1.0f))) {
+    unknown14 = flags & ~0xe;
+    result = true;
+    flags = unknown14;
+  } else if (flags & 2) {
+    count++;
+    flags = unknown14;
+  }
+  unknown14 = unknown10 > 0.0f ? (flags & ~1u) | 1 : (flags & ~1u);
+  return result;
+}
 
 void DrResMdoLodParts::setup(const MdsMdlLodData *lodData) { m_mdsMdlLodData = lodData; }
 

@@ -1,5 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_field_skill.h"
 
+#include "fw/fw_pad.h"
 #include "gf/game/gf_game_voice.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_reference.h"
@@ -8,6 +9,7 @@
 #include "gf/menu/list/gf_menu_field_skill_list.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/sound/gf_sound.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_mtl/delegate.h" // IWYU pragma: keep
 #include "mm_mtl/reference_object.h"
@@ -541,6 +543,100 @@ void GfMenuObjFieldSkill::InputListener::reciveEvent(const ui::EventData &event,
     break;
   }
 }
+
+void GfMenuObjFieldSkill::ResultListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    unknown0c = 0;
+    unknown10 = 0;
+    break;
+  case 3:
+    if (event.unknown08 == 2) {
+      acc.setDisp(true);
+      GfMenuObject::termCallContext(acc.unknown10);
+    }
+    break;
+  case GfMenuTypes::unknown003_33: {
+    if (unknown0c != 0) {
+      break;
+    }
+    u32 type = event.unknown08;
+    acc.setDisp(true);
+    if (type == 0) {
+      u16 text = event.unknown0c_u16;
+      if (text != 0) {
+        ui::UIObjectAcc name(acc.unknown10, "TXT_result_success_name");
+        ui::UIObjectAcc effName(acc.unknown10, "TXT_result_success_eff_name");
+        name.setText(GfMenuObject::getString(text));
+        effName.setText(GfMenuObject::getString(text));
+        GfMenuObject::releaseString(text);
+      }
+      acc.setDispChild(true, "LAY_result_success");
+      acc.setDispChild(true, "LAY_result_success_eff");
+      acc.setDispChild(false, "LAY_result_failed");
+      // Ruling 3: the first control parameter's slot is reused; as a second named local outside a block the frame is 336 bytes against the game's 224 (0x7100468c10).
+      {
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown006("cmn_fade_motion_zoom", "fade_out", 10);
+        GfMenuObjUtil::startCtrl(acc.unknown10, param, "LAY_result_success_eff");
+      }
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown006("cmn_fade_emotion", "fade_in_select", 8);
+      int ctrl = GfMenuObjUtil::startCtrl(acc.unknown10, param, "LAY_result_success");
+      GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+      ui::EventData baseEvent;
+      baseEvent.unknown00 = 0x10a;
+      m_menuObjFieldSkill->unknown60 = acc.unknown10;
+      GfMenuObject::sendEvent(acc.searchSibiling("LAY_base"), baseEvent, 0.0f);
+      if (event.unknown10 != 0) {
+        SCOM_FIELD_VOICE::createFieldSkillClear(event.unknown10);
+      }
+      GfMenuObjUtil::playJingle(0x13);
+      GfMenuObjUtil::playVibration(fw::VIBRATION_ID_UNKNOWN_3, 1.0f);
+    } else {
+      acc.setDispChild(false, "LAY_result_success");
+      acc.setDispChild(false, "LAY_result_success_eff");
+      acc.setDispChild(true, "LAY_result_failed");
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown007("fade_in_r", 8);
+      int ctrl = GfMenuObjUtil::startCtrl(acc.unknown10, param, "LAY_result_failed");
+      GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+      if (event.unknown10 != 0) {
+        SCOM_FIELD_VOICE::createFieldSkillMiss(event.unknown10);
+      }
+      GfMenuObjUtil::playVibration(fw::VIBRATION_ID_UNKNOWN_8, 1.0f);
+    }
+    unknown0c = 1;
+    unknown10 = type;
+    acc.setDisp(true);
+    break;
+  }
+  case GfMenuTypes::unknown003_34:
+    if (unknown0c == 1) {
+      if (unknown10 != 0) {
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown007("fade_out_l", 10);
+        param.unknown04 = 2;
+        int ctrl = GfMenuObjUtil::startCtrl(acc.unknown10, param, "LAY_result_failed");
+        GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+      } else {
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown006("cmn_fade_emotion", "fade_out", 10);
+        param.unknown04 = 2;
+        int ctrl = GfMenuObjUtil::startCtrl(acc.unknown10, param, "LAY_result_success");
+        GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+      }
+      unknown0c = 0;
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
 } // namespace gf
 
 template bool mm::mtl::Delegate<bool()>::memberFuncInvoker<gf::GfMenuObjFieldSkill>(const mm::mtl::Delegate<bool()> *);

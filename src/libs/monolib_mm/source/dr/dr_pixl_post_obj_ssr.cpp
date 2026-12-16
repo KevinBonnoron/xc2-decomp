@@ -1,5 +1,7 @@
 #include "dr/dr_pixl_post_obj_ssr.h"
 
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_mem_man.h"
@@ -102,6 +104,25 @@ void DrPixlPostObjSSR::debugRender() {
     unknown20->debugRender(width + 1, 0, width, height, false, true, 1.0f, true);
     unknown38->debugRender(0, height + 1, width, height, false, true, 1.0f, true);
   }
+}
+
+void DrPixlPostObjSSR::update() {
+  DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (!m_drMan->m_drCalcMan->m_drCalcViewWork->unknown9aa) {
+    if (m_drMan->m_autoResetScene) {
+      // Measured: reading unknownf88 before the duration matches (36=36); the plain expression leaves 21 rows differing (the registers of unknownf88 and unknownf8c).
+      f32 f88 = parm->unknownf88;
+      f32 duration = parm->unknownf8c > 0.0f ? parm->unknownf8c * 30.0f : 1.0f;
+      f32 value = f88 + m_drMan->m_glbSpd / duration;
+      f32 upper = value > 1.0f ? 1.0f : value;
+      parm->unknownf88 = value < 0.0f ? 0.0f : upper;
+      return;
+    }
+  } else if (m_drMan->m_autoResetScene && parm->unknownf8c > 0.0f) {
+    parm->unknownf88 = 0.0f;
+    return;
+  }
+  parm->unknownf88 = 1.0f;
 }
 
 void DrPixlPostObjSSR::setClear() { unknown18 |= 1; }

@@ -2,12 +2,14 @@
 #include <new> // IWYU pragma: keep
 
 #include "bdat.h"
+#include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/field/gf_field_exec_cmd.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/behavior/gf_com_behavior_npc.h"
 #include "gf/object/component/enemy/gf_enemy_state_battle.h"
 #include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/scom/gf_scom_obj.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_manager.h"
@@ -44,6 +46,27 @@ public:
   void (StateBattle::*unknown50)(T &, const fw::UpdateInfo &); // Inferred role: sequence; original member name unknown.
   f32 unknown60;                                               // Inferred role: time in the move sequence, destroyed after 2 seconds; original member name unknown.
 };
+
+// 1.0.0: 0x710052cb78 (Mob) and 0x710053537c (Npc), 44 instructions. The two arms of the battle reaction test are separate branches with their own copy of the distance test: with one `||` condition
+// or early returns the shared `mov w0, wzr` block and the epilogue are laid out after the body (45 instructions).
+template <typename T> bool StateBattle<T>::isCondMatch(const T &behavior) {
+  if (GfGameManager::isBattle()) {
+    if (gmk::isPlayerExist()) {
+      if (behavior.unknown008() == 0) {
+        GfObjAcc acc(static_cast<GfObj *>(behavior.unknown08)->unknownf8);
+        const mm::Vec3 &position = acc.getWorldTransform().unknown00;
+        mm::Vec3 delta = gmk::getPlayerPos() - position;
+        return !(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > 625.0f);
+      } else if (behavior.unknown007() != 0) {
+        GfObjAcc acc(static_cast<GfObj *>(behavior.unknown08)->unknownf8);
+        const mm::Vec3 &position = acc.getWorldTransform().unknown00;
+        mm::Vec3 delta = gmk::getPlayerPos() - position;
+        return !(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > 625.0f);
+      }
+    }
+  }
+  return false;
+}
 
 template <typename T> void StateBattle<T>::onLeave(void *owner, ai::State *next) {}
 
