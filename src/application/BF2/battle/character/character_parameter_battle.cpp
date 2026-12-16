@@ -88,15 +88,9 @@ void CharacterParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
     const gf::SDataEnemy *enemy = acc.getSDataEnemy();
     u32 resource = enemy->unknown44;
     gf::GfBdatRsc *rsc = gf::GfBdatRsc::get();
-    f32 modelScale;
     gf::GfObj *obj = gf::GfObjUtil::getObj(unknown08);
     gf::GfComModel *model = obj != nullptr ? obj->getComponent<gf::GfComModel>() : nullptr;
-    if (model == nullptr || model->m_modelScale <= 0.0f) {
-      modelScale = objAcc.getModelScale();
-    } else {
-      modelScale = model->m_modelScale;
-    }
-    f32 scale = fmaxf(modelScale, 0.0001f);
+    f32 scale = fmaxf(model == nullptr || model->m_modelScale <= 0.0f ? objAcc.getModelScale() : model->m_modelScale, 0.0001f);
     unknown28 = scale;
 
     int sizeType = BtlSystemBalanceAccess::get()->IsSpSizeEnemy(resource);
