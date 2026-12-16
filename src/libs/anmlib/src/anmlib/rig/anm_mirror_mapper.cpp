@@ -8,6 +8,16 @@
 
 namespace anm {
 
+MirrorMapper::MirrorMapper(const Skeleton *pSkeleton, s16 *pBonePairTable, const mm::Quat &quat, mm::mtl::IAllocator *pAllocator)
+    : ReferenceObject(pAllocator), unknown18(pSkeleton), unknown20(pAllocator), unknown48(pAllocator) {
+  pSkeleton->addRef();
+  u32 boneCount = pSkeleton->getBoneCount();
+  unknown20.resize(boneCount);
+  unknown48.resize(boneCount + 1);
+  memcpy(unknown20.m_buffer, pBonePairTable, unknown20.size() * sizeof(s16));
+  calcBoneInvariants(quat, 0.0f);
+}
+
 void MirrorMapper::canonicalize(f32 tolerance, mm::Quat *quat) {
   static const f32 s = sqrtf(2.0f) / 2.0f;
   static const mm::Quat table[24] = {
