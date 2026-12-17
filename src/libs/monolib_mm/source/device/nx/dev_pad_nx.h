@@ -37,14 +37,14 @@ public:
     // constructor constructs the vibration objects: VibrationTarget at 0x80 and 0xc8, VibrationNodeConnection at
     // 0x110 and 0x148 (0x710073b950-0x710073b98c).
     struct PadData {
-      u32 unknown00;  // Inferred role: button flags; original member name unknown.
-      f32 unknown04;  // Inferred role: left stick x; original member name unknown.
-      f32 unknown08;  // Inferred role: left stick y; original member name unknown.
-      f32 unknown0c;  // Inferred role: right stick x; original member name unknown.
-      f32 unknown10;  // Inferred role: right stick y; original member name unknown.
+      u32 m_localBtn; // Inferred role: button flags; original member name unknown.
+      f32 m_localALX; // Inferred role: left stick x; original member name unknown.
+      f32 m_localALY; // Inferred role: left stick y; original member name unknown.
+      f32 m_localARX; // Inferred role: right stick x; original member name unknown.
+      f32 m_localARY; // Inferred role: right stick y; original member name unknown.
       bool unknown14; // Inferred role: connected; original member name unknown.
       u8 _15[0x18 - 0x15];
-      u32 unknown18; // Inferred role: pad style; original member name unknown.
+      u32 m_localStyle; // Inferred role: pad style; original member name unknown.
       u8 _1c[0x60 - 0x1c];
       PadVibrationInfo m_padVibrationInfo; // Inferred role: vibration requested by playVibration; original member name unknown.
       f32 unknown78;                       // Inferred role: vibration time; original member name unknown.
@@ -124,10 +124,10 @@ public:
   mm::mtl::UniquePtr<Impl> unknown548; // Inferred role: implementation; original member name unknown.
 };
 
-static_assert(offsetof(DevPadNx::Impl::PadData, unknown04) == 0x04, "");
-static_assert(offsetof(DevPadNx::Impl::PadData, unknown10) == 0x10, "");
+static_assert(offsetof(DevPadNx::Impl::PadData, m_localALX) == 0x04, "");
+static_assert(offsetof(DevPadNx::Impl::PadData, m_localARY) == 0x10, "");
 static_assert(offsetof(DevPadNx::Impl::PadData, unknown14) == 0x14, "");
-static_assert(offsetof(DevPadNx::Impl::PadData, unknown18) == 0x18, "");
+static_assert(offsetof(DevPadNx::Impl::PadData, m_localStyle) == 0x18, "");
 static_assert(offsetof(DevPadNx::Impl::PadData, m_padVibrationInfo) == 0x60, "");
 static_assert(offsetof(DevPadNx::Impl::PadData, unknown78) == 0x78, "");
 static_assert(offsetof(DevPadNx::Impl::PadData, unknown7c) == 0x7c, "");

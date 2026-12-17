@@ -15,7 +15,7 @@ void DevPadNx::Impl::stateUpdate(f32 time) {
 void DevPadNx::Impl::updatePad(f32 time) { updateNpad(); }
 
 void DevPadNx::Impl::stopVibration(PadData &data) {
-  if (data.unknown14 && data.unknown7c && (data.unknown18 | 2) == 3) {
+  if (data.unknown14 && data.unknown7c && (data.m_localStyle | 2) == 3) {
     u32 id = data.m_padVibrationInfo.unknown00;
     if (id != 0) {
       nn::hid::VibrationPlayer *player = getVibPlayer(id);
@@ -33,67 +33,67 @@ void DevPadNx::Impl::stopVibration(PadData &data) {
 }
 
 void DevPadNx::Impl::updateDebugPad(PadData &data) {
-  data.unknown00 = 0;
-  data.unknown04 = 0.0f;
-  data.unknown08 = 0.0f;
-  data.unknown0c = 0.0f;
-  data.unknown10 = 0.0f;
+  data.m_localBtn = 0;
+  data.m_localALX = 0.0f;
+  data.m_localALY = 0.0f;
+  data.m_localARX = 0.0f;
+  data.m_localARY = 0.0f;
   nn::hid::DebugPadState state;
   nn::hid::GetDebugPadState(&state);
   data.unknown14 = (state.mAttributes & 1) != 0;
-  data.unknown18 = 4;
+  data.m_localStyle = 4;
   if (state.mButtons & (1 << 0)) {
-    data.unknown00 |= unknown001_2;
+    data.m_localBtn |= unknown001_2;
   }
   if (state.mButtons & (1 << 1)) {
-    data.unknown00 |= unknown001_1;
+    data.m_localBtn |= unknown001_1;
   }
   if (state.mButtons & (1 << 2)) {
-    data.unknown00 |= unknown001_3;
+    data.m_localBtn |= unknown001_3;
   }
   if (state.mButtons & (1 << 3)) {
-    data.unknown00 |= unknown001_0;
+    data.m_localBtn |= unknown001_0;
   }
   if (state.mButtons & (1 << 4)) {
-    data.unknown00 |= unknown001_4;
+    data.m_localBtn |= unknown001_4;
   }
   if (state.mButtons & (1 << 5)) {
-    data.unknown00 |= unknown001_5;
+    data.m_localBtn |= unknown001_5;
   }
   if (state.mButtons & (1 << 6)) {
-    data.unknown00 |= unknown001_6;
+    data.m_localBtn |= unknown001_6;
   }
   if (state.mButtons & (1 << 7)) {
-    data.unknown00 |= unknown001_7;
+    data.m_localBtn |= unknown001_7;
   }
   if (state.mButtons & (1 << 12)) {
-    data.unknown00 |= unknown001_13;
+    data.m_localBtn |= unknown001_13;
   }
   if (state.mButtons & (1 << 10)) {
-    data.unknown00 |= unknown001_15;
+    data.m_localBtn |= unknown001_15;
   }
   if (state.mButtons & (1 << 11)) {
-    data.unknown00 |= unknown001_12;
+    data.m_localBtn |= unknown001_12;
   }
   if (state.mButtons & (1 << 13)) {
-    data.unknown00 |= unknown001_14;
+    data.m_localBtn |= unknown001_14;
   }
   if (state.mButtons & (1 << 8)) {
-    data.unknown00 |= unknown001_9;
+    data.m_localBtn |= unknown001_9;
   }
   if (state.mButtons & (1 << 9)) {
-    data.unknown00 |= unknown001_8;
+    data.m_localBtn |= unknown001_8;
   }
-  data.unknown04 = state.mAnalogStickL.mX * (1.0f / 32767.0f);
-  data.unknown08 = state.mAnalogStickL.mY * (1.0f / 32767.0f);
-  data.unknown0c = state.mAnalogStickR.mX * (1.0f / 32767.0f);
-  data.unknown10 = state.mAnalogStickR.mY * (1.0f / 32767.0f);
+  data.m_localALX = state.mAnalogStickL.mX * (1.0f / 32767.0f);
+  data.m_localALY = state.mAnalogStickL.mY * (1.0f / 32767.0f);
+  data.m_localARX = state.mAnalogStickR.mX * (1.0f / 32767.0f);
+  data.m_localARY = state.mAnalogStickR.mY * (1.0f / 32767.0f);
   // The game passes the lower limit as the value of mm::clamp and the stick as its minimum: the assertion mi <= ma
   // (line 819 of mm_math.h) tests the stick against 1.0f.
-  data.unknown04 = mm::clamp(-1.0f, data.unknown04, 1.0f);
-  data.unknown08 = mm::clamp(-1.0f, data.unknown08, 1.0f);
-  data.unknown0c = mm::clamp(-1.0f, data.unknown0c, 1.0f);
-  data.unknown10 = mm::clamp(-1.0f, data.unknown10, 1.0f);
+  data.m_localALX = mm::clamp(-1.0f, data.m_localALX, 1.0f);
+  data.m_localALY = mm::clamp(-1.0f, data.m_localALY, 1.0f);
+  data.m_localARX = mm::clamp(-1.0f, data.m_localARX, 1.0f);
+  data.m_localARY = mm::clamp(-1.0f, data.m_localARY, 1.0f);
 }
 
 nn::hid::VibrationPlayer *DevPadNx::Impl::getVibPlayer(u32 id) {
@@ -103,22 +103,22 @@ nn::hid::VibrationPlayer *DevPadNx::Impl::getVibPlayer(u32 id) {
   return nullptr;
 }
 
-u32 DevPadNx::getLocalStyle(int padNo) const { return unknown548->unknown003(padNo).unknown18; }
+u32 DevPadNx::getLocalStyle(int padNo) const { return unknown548->unknown003(padNo).m_localStyle; }
 
 int DevPadNx::getLocalUserSelectPadID() const {
   const Impl *impl = unknown548.operator->();
   return impl->unknown4544 != impl->unknown4540 ? impl->unknown4544 : 4;
 }
 
-u32 DevPadNx::getLocalBtn(int padNo) const { return unknown548->unknown003(padNo).unknown00; }
+u32 DevPadNx::getLocalBtn(int padNo) const { return unknown548->unknown003(padNo).m_localBtn; }
 
-f32 DevPadNx::getLocalALX(int padNo) const { return unknown548->unknown003(padNo).unknown04; }
+f32 DevPadNx::getLocalALX(int padNo) const { return unknown548->unknown003(padNo).m_localALX; }
 
-f32 DevPadNx::getLocalALY(int padNo) const { return unknown548->unknown003(padNo).unknown08; }
+f32 DevPadNx::getLocalALY(int padNo) const { return unknown548->unknown003(padNo).m_localALY; }
 
-f32 DevPadNx::getLocalARX(int padNo) const { return unknown548->unknown003(padNo).unknown0c; }
+f32 DevPadNx::getLocalARX(int padNo) const { return unknown548->unknown003(padNo).m_localARX; }
 
-f32 DevPadNx::getLocalARY(int padNo) const { return unknown548->unknown003(padNo).unknown10; }
+f32 DevPadNx::getLocalARY(int padNo) const { return unknown548->unknown003(padNo).m_localARY; }
 
 void DevPadNx::playLocalVibration(int padNo, const PadVibrationInfo &info) { unknown548->playVibration(unknown548->unknown003(padNo), info); }
 
