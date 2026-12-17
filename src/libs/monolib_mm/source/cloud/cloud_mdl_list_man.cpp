@@ -2,6 +2,7 @@
 
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_mdl_parts.h"
+#include "cloud_mdl_parts.cpp"
 #include "mtl/alloc_handle.h"
 
 namespace cloud {

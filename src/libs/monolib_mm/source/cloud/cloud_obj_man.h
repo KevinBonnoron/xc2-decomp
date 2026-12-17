@@ -12,13 +12,20 @@ namespace cloud {
 class CloudCalcParams;
 class CloudMdlDataObj;
 class CloudObj;
+class CloudObjFlow;
+class CloudObjMdl;
 class CloudObjReduction;
+class CloudObjSky;
 
 class CloudObjMan {
 public:
   CloudObjMan();
   ~CloudObjMan();
+  void allRelease();
   void creataFastSetup();
+  CloudObjFlow *createFlow();
+  CloudObjSky *createSky();
+  CloudObjMdl *createMdl();
   CloudMdlDataObj *createMdlData(const void *data);
   void releaseMdlData(CloudMdlDataObj *mdlData);
   bool update(const ml::IDrDrawWorkInfo *workInfo);
@@ -32,10 +39,12 @@ public:
   CloudMdlDataObj *unknown18; // Inferred role: head of the model data list; original member name unknown.
   CloudMdlDataObj *unknown20; // Inferred role: tail of the model data list; original member name unknown.
   u32 unknown28;              // Inferred role: model data count; original member name unknown.
-  u8 _2c[0x38 - 0x2c];
+  u8 _2c[0x30 - 0x2c];
+  CloudObjFlow *unknown30;      // Inferred role: flow object; original member name unknown.
   CloudCalcParams *unknown38;   // Inferred role: calc params; original member name unknown.
   CloudObjReduction *unknown40; // Inferred role: reduction renderer; original member name unknown.
-  u8 _48[0x58 - 0x48];
+  CloudObjMdl *unknown48;       // Inferred role: model object; original member name unknown.
+  u8 _50[0x58 - 0x50];
   bool unknown58; // Inferred role: is disp; original member name unknown.
   bool unknown59; // Inferred role: is plane; original member name unknown.
   bool unknown5a; // Inferred role: is plane side; original member name unknown.
@@ -55,8 +64,10 @@ static_assert(offsetof(CloudObjMan, unknown10) == 0x10, "");
 static_assert(offsetof(CloudObjMan, unknown18) == 0x18, "");
 static_assert(offsetof(CloudObjMan, unknown20) == 0x20, "");
 static_assert(offsetof(CloudObjMan, unknown28) == 0x28, "");
+static_assert(offsetof(CloudObjMan, unknown30) == 0x30, "");
 static_assert(offsetof(CloudObjMan, unknown38) == 0x38, "");
 static_assert(offsetof(CloudObjMan, unknown40) == 0x40, "");
+static_assert(offsetof(CloudObjMan, unknown48) == 0x48, "");
 static_assert(offsetof(CloudObjMan, unknown58) == 0x58, "");
 static_assert(offsetof(CloudObjMan, unknown5c) == 0x5c, "");
 static_assert(offsetof(CloudObjMan, unknown61) == 0x61, "");

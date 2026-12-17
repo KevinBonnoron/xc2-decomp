@@ -1,10 +1,11 @@
 #pragma once
 #include <stddef.h>
 
-#include "grlib/cglib_dbl_uniform_block.h"
+#include "cloud/cloud_uniform.h"
 #include "grlib/cglib_depth_target.h"
 #include "grlib/cglib_pixl_counter.h"
 #include "grlib/cglib_render_target.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "types.h"
 
 namespace cloud {
@@ -15,29 +16,32 @@ namespace cloud {
 class CloudObjReduction {
 public:
   CloudObjReduction();
+  ~CloudObjReduction();
   static void getPixelMem(u32 &size, u32 width, u32 height);
+  static u32 getDepthSize(u32 &size, u32 width, u32 height, GrlDepthFormat format);
+  static u32 getImgSize(u32 &size, u32 width, u32 height, GrlSurfaceFormat format, bool mipmap);
   void alphaFastRender();
   void skyBufferClear();
   void mdlBufferClear();
   void planeBufferClear();
 
-  grlib::CGLibDblUniformBlock unknown00; // Inferred role: original member name unknown.
-  grlib::CGLibDblUniformBlock unknown38; // Inferred role: original member name unknown.
-  grlib::CGLibRenderTarget unknown70;    // Inferred role: original member name unknown.
-  grlib::CGLibRenderTarget unknown438;   // Inferred role: original member name unknown.
-  grlib::CGLibRenderTarget unknown800;   // Inferred role: original member name unknown.
-  grlib::CGLibRenderTarget unknownbc8;   // Inferred role: original member name unknown.
-  grlib::CGLibRenderTarget unknownf90;   // Inferred role: original member name unknown.
-  grlib::CGLibRenderTarget unknown1358;  // Inferred role: original member name unknown.
-  grlib::CGLibRenderTarget unknown1720;  // Inferred role: original member name unknown.
-  grlib::CGLibDepthTarget unknown1ae8;   // Inferred role: original member name unknown.
-  grlib::CGLibDepthTarget unknown22e8;   // Inferred role: original member name unknown.
-  grlib::CGLibPixlCounter unknown2ae8;   // Inferred role: original member name unknown.
-  grlib::CGLibPixlCounter unknown2b00;   // Inferred role: original member name unknown.
-  grlib::CGLibPixlCounter unknown2b18;   // Inferred role: original member name unknown.
-  grlib::CGLibPixlCounter unknown2b30;   // Inferred role: original member name unknown.
-  int unknown2b48;                       // Inferred role: original member name unknown.
-  int unknown2b4c;                       // Inferred role: original member name unknown.
+  CloudUniform unknown00;               // Inferred role: original member name unknown.
+  CloudUniform unknown38;               // Inferred role: original member name unknown.
+  grlib::CGLibRenderTarget unknown70;   // Inferred role: original member name unknown.
+  grlib::CGLibRenderTarget unknown438;  // Inferred role: original member name unknown.
+  grlib::CGLibRenderTarget unknown800;  // Inferred role: original member name unknown.
+  grlib::CGLibRenderTarget unknownbc8;  // Inferred role: original member name unknown.
+  grlib::CGLibRenderTarget unknownf90;  // Inferred role: original member name unknown.
+  grlib::CGLibRenderTarget unknown1358; // Inferred role: original member name unknown.
+  grlib::CGLibRenderTarget unknown1720; // Inferred role: original member name unknown.
+  grlib::CGLibDepthTarget unknown1ae8;  // Inferred role: original member name unknown.
+  grlib::CGLibDepthTarget unknown22e8;  // Inferred role: original member name unknown.
+  grlib::CGLibPixlCounter unknown2ae8;  // Inferred role: original member name unknown.
+  grlib::CGLibPixlCounter unknown2b00;  // Inferred role: original member name unknown.
+  grlib::CGLibPixlCounter unknown2b18;  // Inferred role: original member name unknown.
+  grlib::CGLibPixlCounter unknown2b30;  // Inferred role: original member name unknown.
+  int unknown2b48;                      // Inferred role: original member name unknown.
+  int unknown2b4c;                      // Inferred role: original member name unknown.
   u8 _2b50[0x2b54 - 0x2b50];
   bool unknown2b54; // Inferred role: original member name unknown.
 };

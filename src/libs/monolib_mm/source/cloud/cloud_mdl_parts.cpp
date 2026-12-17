@@ -5,6 +5,24 @@
 
 namespace cloud {
 
+CloudMdlParts::CloudMdlParts() {
+  unknown00 = nullptr;
+  unknown08 = 0;
+  unknown10 = nullptr;
+  unknown18 = 0;
+  unknown20 = nullptr;
+  unknown28 = 0;
+  // The game initialises the next three members in this order: unknown72, unknown78, unknown74.
+  unknown72 = 0;
+  unknown78 = 0;
+  unknown74 = 0;
+  unknownc0 = nullptr;
+  unknownc8 = nullptr;
+  unknown30.createUniform(UNKNOWN001_UNKNOWN_10, 0);
+}
+
+CloudMdlParts::~CloudMdlParts() { unknown30.releaseUniform(); }
+
 u32 CloudMdlParts::isDisp() const {
   if ((unknown68->unknown80 & 1) == 0) {
     return false;

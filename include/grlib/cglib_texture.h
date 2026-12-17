@@ -220,6 +220,7 @@ public:
     }
   }
 
+  static u32 getMipMapCnt(u32 width, u32 height);
   static u32 get1PixelSize(GrlSurfaceFormat format);
   static u32 get1DepthPixelSize(GrlDepthFormat format);
   static void get1DPixelSize(u32 &size, u32 &alignment, u32 width, GrlSurfaceFormat format);

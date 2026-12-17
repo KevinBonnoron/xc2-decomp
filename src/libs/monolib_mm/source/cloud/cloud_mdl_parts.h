@@ -14,22 +14,8 @@ class CloudMdlDataObj;
 
 class CloudMdlParts {
 public:
-  CloudMdlParts() {
-    unknown00 = nullptr;
-    unknown08 = 0;
-    unknown10 = nullptr;
-    unknown18 = 0;
-    unknown20 = nullptr;
-    unknown28 = 0;
-    // The game initialises the next three members in this order: unknown72, unknown78, unknown74.
-    unknown72 = 0;
-    unknown78 = 0;
-    unknown74 = 0;
-    unknownc0 = nullptr;
-    unknownc8 = nullptr;
-    unknown30.createUniform(UNKNOWN001_UNKNOWN_10, 0);
-  }
-  ~CloudMdlParts() { unknown30.releaseUniform(); }
+  CloudMdlParts();
+  ~CloudMdlParts();
   void setMdl(CloudMdlDataObj *mdlData, u32 index);
   void createUniform(const mm::Vec3 &pos);
   void bindVertex();

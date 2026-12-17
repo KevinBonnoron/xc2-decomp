@@ -15,6 +15,8 @@ struct CloudWrkParticles;
 // Block types of the cloud shaders; only the indices used by the matched functions are known, the
 // original enumerator names are unknown.
 enum CloudUniformType {
+  UNKNOWN001_UNKNOWN_6 = 6,
+  UNKNOWN001_UNKNOWN_7 = 7,
   UNKNOWN001_UNKNOWN_8 = 8,
   UNKNOWN001_UNKNOWN_9 = 9,
   UNKNOWN001_UNKNOWN_10 = 10,
