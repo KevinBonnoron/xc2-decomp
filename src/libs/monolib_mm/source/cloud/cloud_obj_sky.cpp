@@ -15,7 +15,6 @@
 #include "grlib/cglib_polygon.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_texture_buffer.h"
-#include "grlib/shd_util.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_vec3.h"
 
@@ -27,7 +26,7 @@ CloudObjSky::CloudObjSky() {
   unknown58.createUniform(UNKNOWN001_UNKNOWN_9, 0);
   unknown90.createUniform(UNKNOWN001_UNKNOWN_14, 0);
   unknown4b8 = CloudMan::get()->unknown50->unknown38->unknown358;
-  unknownc8.setTextureInfo(unknown4b8, unknown4b8, GRL_SURFACE_FORMAT_R8, false, 0);
+  m_cGLibRenderTarget.setTextureInfo(unknown4b8, unknown4b8, GRL_SURFACE_FORMAT_R8, false, 0);
   unknown490 = mm::Vec3(0.0f, 0.0f, 0.0f);
   unknown4a0 = mm::Vec3(0.0f, 0.0f, 0.0f);
   unknown4b0 = 1.0f;
@@ -46,42 +45,20 @@ void CloudObjSky::update() {
 }
 
 void CloudObjSky::updateUniform() {
-  CloudMan *man = CloudMan::get();
-  CloudCalcParams *params = man->unknown50->unknown38;
-  f32 *buff = static_cast<f32 *>(unknown20.getBuff());
-  grlib::ShdMat44TransposeMat44(buff, params->unknown90);
-  grlib::ShdMat44TransposeMat44(buff + 0x10, params->unknownd0);
-  grlib::ShdMat44TransposeMat44(buff + 0x20, params->unknownd0);
-  buff[0x30] = params->unknown150;
-  buff[0x31] = params->unknown154;
-  buff[0x32] = params->unknown158;
-  buff[0x33] = params->unknown3d0 * 0.9f;
+  unknown20.createSkyVertexUniform();
   unknown20.updateData();
-
   unknown58.createSkyUniform(unknown490);
   unknown58.updateData();
-
-  man = CloudMan::get();
-  params = man->unknown50->unknown38;
-  f32 speed = man->unknown60 * man->_64;
-  buff = static_cast<f32 *>(unknown90.getBuff());
-  buff[0] = unknown4a0.x;
-  buff[1] = unknown4a0.y;
-  buff[2] = unknown4a0.z;
-  buff[3] = 0.0f;
-  buff[4] = params->unknown334;
-  buff[5] = params->unknown330;
-  buff[6] = params->unknown32c;
-  buff[7] = speed;
+  unknown90.createDetailUniform(unknown4a0);
   unknown90.updateData();
 }
 
 void CloudObjSky::renderDetailPoli() {
   if (unknown4b5) {
     unknown4b5 = false;
-    unknownc8.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+    m_cGLibRenderTarget.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
   }
-  unknownc8.setRenderTarget();
+  m_cGLibRenderTarget.setRenderTarget();
   grlib::CGLibPolygon::setCullingOff();
   grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
   grlib::CGLibColorCtl::setColorBufferOn();

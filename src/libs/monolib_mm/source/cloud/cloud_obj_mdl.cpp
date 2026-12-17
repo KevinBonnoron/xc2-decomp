@@ -1,7 +1,5 @@
 #include "cloud/cloud_obj_mdl.h"
 
-#include <math.h>
-
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_mdl_parts.h"
@@ -36,7 +34,7 @@ void CloudObjMdl::updateParams() {
   f32 x = speed * (params->unknown378 * params->unknown190);
   f32 y = speed * (params->unknown190 * params->unknown37c);
   unknownA0 = mm::Vec3(1.0f, 1.0f, 1.0f);
-  unknownA0 *= 1.0f / sqrtf(3.0f);
+  unknownA0.unknown001();
   unknownA0.x *= x;
   unknownA0.y *= y;
   unknownA0.z *= x;
@@ -58,34 +56,8 @@ void CloudObjMdl::updateUniform() {
   if (!disp) {
     return;
   }
-  CloudMan *man = CloudMan::get();
-  man->unknown50->unknown61 = true;
-  CloudCalcParams *params = man->unknown50->unknown38;
-  f32 *buff = static_cast<f32 *>(unknown30.getBuff());
-  buff[0] = params->unknown360;
-  buff[1] = params->unknown364;
-  buff[2] = params->unknown368;
-  buff[3] = 1.0f;
-  buff[4] = params->unknown36c;
-  buff[5] = params->unknown370;
-  buff[6] = params->unknown374;
-  buff[7] = 1.0f;
-  buff[8] = params->unknown150;
-  buff[9] = params->unknown154;
-  buff[0xa] = params->unknown158;
-  buff[0xb] = 0.0f;
-  buff[0xc] = params->unknown3e0;
-  buff[0xd] = params->unknown3e4;
-  buff[0xe] = params->unknown3e8;
-  buff[0xf] = 0.0f;
-  buff[0x10] = params->unknown3ec;
-  buff[0x11] = params->unknown3f0;
-  buff[0x12] = params->unknown3f4;
-  buff[0x13] = 0.0f;
-  buff[0x14] = params->unknown400;
-  buff[0x15] = params->unknown404;
-  buff[0x16] = params->unknown408;
-  buff[0x17] = 0.0f;
+  CloudMan::get()->unknown50->unknown61 = true;
+  unknown30.createMdlColUniform();
   unknown30.updateData();
   unknown68.createMdlPosUniform();
   unknown68.updateData();
