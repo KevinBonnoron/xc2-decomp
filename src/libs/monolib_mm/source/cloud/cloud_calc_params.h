@@ -8,6 +8,7 @@
 
 namespace grlib {
 class CGLibDepthBuffer;
+class CGLibDepthTarget;
 class CGLibRenderTarget;
 } // namespace grlib
 
@@ -17,7 +18,7 @@ class IDrDrawWorkInfo;
 
 namespace cloud {
 
-enum CldTileType {};
+enum CldTileType { CLD_TILE_TYPE_UNKNOWN_2 = 2 };
 
 class CloudCalcParams {
 public:
@@ -140,7 +141,8 @@ public:
   f32 unknown408; // Inferred role: light direction and model color; original member name unknown.
   u8 _40c[0x420 - 0x40c];
   grlib::CGLibRenderTarget *unknown420; // Inferred role: main render target; original member name unknown.
-  u8 _428[0x438 - 0x428];
+  grlib::CGLibDepthTarget *unknown428;  // Inferred role: depth target bound as orgDep by renderLastPoli; original member name unknown.
+  grlib::CGLibDepthTarget *unknown430;  // Inferred role: depth target bound as dwnDep by renderLastPoli; original member name unknown.
   grlib::CGLibDepthBuffer *unknown438;  // Inferred role: main depth buffer; original member name unknown.
   grlib::CGLibRenderTarget *unknown440; // Inferred role: second render target; original member name unknown.
   u8 _448[0x458 - 0x448];
@@ -201,6 +203,8 @@ static_assert(offsetof(CloudCalcParams, unknown3d0) == 0x3d0, "");
 static_assert(offsetof(CloudCalcParams, unknown3e0) == 0x3e0, "");
 static_assert(offsetof(CloudCalcParams, unknown400) == 0x400, "");
 static_assert(offsetof(CloudCalcParams, unknown420) == 0x420, "");
+static_assert(offsetof(CloudCalcParams, unknown428) == 0x428, "");
+static_assert(offsetof(CloudCalcParams, unknown430) == 0x430, "");
 static_assert(offsetof(CloudCalcParams, unknown438) == 0x438, "");
 static_assert(offsetof(CloudCalcParams, unknown440) == 0x440, "");
 static_assert(offsetof(CloudCalcParams, unknown458) == 0x458, "");

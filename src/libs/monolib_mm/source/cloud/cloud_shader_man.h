@@ -20,6 +20,7 @@ enum CloudShaderType {
 };
 enum CloudSamplerType {
   CLOUD_SAMPLER_TYPE_UNKNOWN_0 = 0,
+  CLOUD_SAMPLER_TYPE_UNKNOWN_1 = 1,
   CLOUD_SAMPLER_TYPE_UNKNOWN_2 = 2,
 };
 
