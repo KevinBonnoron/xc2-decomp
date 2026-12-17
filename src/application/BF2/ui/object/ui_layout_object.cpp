@@ -25,8 +25,7 @@ namespace ui {
 namespace {
 
 // Inferred role: visits each layout child of the list and stops early when fn returns false; original helper name unknown.
-template <typename Fn>
-void unknown001(UIObjectList *list, Fn fn) {
+template <typename Fn> void unknown001(UIObjectList *list, Fn fn) {
   mm::mtl::IntrusiveList<UIObject>::iterator it = list->unknown08.begin();
   mm::mtl::IntrusiveList<UIObject>::iterator end = list->unknown08.end();
   for (; it != end; ++it) {
