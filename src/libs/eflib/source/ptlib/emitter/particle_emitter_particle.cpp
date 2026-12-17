@@ -122,6 +122,18 @@ void ParticleObj::addCalcTbl(mm::Vec3 &vector, f32 scale) {
   unknown10.z += vector.z * scale;
 }
 
+void ParticleObj::move01_common_keyframe(EmitterObj *emitter, f32 speed, int isMove) {
+  math::KeyFrameIP keyFrame;
+  f32 frame = move_common_keyframe_life(emitter);
+  f32 emitterFrame = emitter->unknown18c;
+  calcSpeedKeyframe(emitter, keyFrame, frame, emitterFrame);
+  calcParSize(isMove, emitter, keyFrame, frame, emitterFrame, true);
+  calcParRot(keyFrame, frame, emitter, true, speed);
+  calcParPivot(keyFrame, frame, emitter);
+  move_common_keyframe_uv1_full(emitter, frame, speed);
+  calcMatColor(frame, keyFrame, emitter, emitterFrame, true);
+}
+
 void ParticleObj::move_common_keyframe_uv23(vec2f *uv0, vec2f *uv1, f32 *rotation, EmitterObj *emitter, int index, f32 frame) {
   math::KeyFrameIP keyFrame;
   // The second and third uv layers use the keyframe channels from 5 on.
@@ -569,22 +581,6 @@ void ParticleObj::moveFlowMap(EmitterObj *emitter, int isMove) {
       m_extParam->unknown230 = 1;
     }
   }
-}
-
-void ParticleObj::move01_common_keyframe(EmitterObj *emitter, f32 speed, int isMove) {
-  f32 frame = move_common_keyframe_life(emitter);
-  f32 emitterFrame = emitter->unknown18c;
-  math::KeyFrameIP keyFrame;
-  calcSpeedKeyframe(emitter, keyFrame, frame, emitterFrame);
-  calcParSize(isMove, emitter, keyFrame, frame, emitterFrame, true);
-  calcParRot(keyFrame, frame, emitter, true, speed);
-  EmitterArg *arg = emitter->unknown98;
-  if (arg->unknowne2 != 0) {
-    arg->get_kf(&keyFrame, arg->unknowne2, 6, frame, m_extParam->unknown214[3], &m_extParam->unknown190[3], &unknownd8[3], emitter->unknown2b8[3]);
-    keyFrame.keyrand_get_ip3(&unknowna0, &m_extParam->unknown190[3], emitter->unknown268);
-  }
-  move_common_keyframe_uv1_full(emitter, frame, speed);
-  calcMatColor(frame, keyFrame, emitter, emitterFrame, true);
 }
 
 f32 ParticleObj::move_common_keyframe_life(EmitterObj *emitter) {

@@ -205,7 +205,8 @@ void SystemManager::updateKizunaPos(int index, KizunaWork &work) {
   dest.unknown158 = work.unknown158;
   dest.unknown15c = work.unknown15c;
   dest.unknown160 = work.unknown160;
-  // The game wraps both accumulated angles into [-100, 100).
+  // The game adjusts each accumulated angle by 100 once when it is strictly outside [-100, 100], so +100 and -100
+  // stay where they are.
   f32 x = dest.unknown164 + work.unknown164;
   if (x > 100.0f) {
     x -= 100.0f;
