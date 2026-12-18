@@ -3,7 +3,6 @@
 
 #include "cloud/cloud_obj.h"
 #include "cloud/cloud_uniform.h"
-#include "mm_math/mm_col4.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -52,8 +51,7 @@ public:
   bool unknown218;           // Inferred role: cleared by updateParams; original member name unknown.
   f32 unknown21c;            // Inferred role: rotation passed to createDefUniform; original member name unknown.
   u32 unknown220;            // Inferred role: index into a colour table; original member name unknown.
-  mm::Col4 unknown224;       // Inferred role: colour cached by updateParams; original member name unknown.
-  mm::Col4 unknown234;       // Inferred role: colour cached by updateParams; original member name unknown.
+  f32 unknown224[4][2];      // Inferred role: colour values per side, 4 channels; original member name unknown.
   bool unknown244;           // Inferred role: render state cleared by updateSide; original member name unknown.
   f32 unknown248;            // Inferred role: value passed to the uniform builders; original member name unknown.
 };
