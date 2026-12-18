@@ -180,6 +180,58 @@ void CloudUniform::createDetailUniform(const mm::Vec3 &detail) {
   buff[7] = speed;
 }
 
+// 0x71007bf61c. Sky uniform.
+void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
+  f32 *buff = static_cast<f32 *>(getBuff());
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  buff[0] = params->unknown2fc;
+  buff[1] = params->unknown300;
+  buff[2] = params->unknown304;
+  buff[3] = 1.0f;
+  buff[4] = params->unknown308;
+  buff[5] = params->unknown30c;
+  buff[6] = params->unknown310;
+  buff[7] = 1.0f;
+  grlib::ShdF32SetF32Array(buff + 8, &params->unknown150, 4);
+  f32 scaleY = params->unknown344 * 10.0f;
+  f32 scaleX = params->unknown340 * 10.0f;
+  buff[0xc] = scaleX;
+  buff[0xd] = scaleY;
+  buff[0xe] = params->unknown348;
+  buff[0xf] = params->unknown34c;
+  buff[0x10] = params->unknown180;
+  buff[0x11] = 0.0f;
+  buff[0x12] = params->unknown188;
+  buff[0x13] = 0.0f;
+  buff[0x14] = pos.x;
+  buff[0x15] = pos.y;
+  buff[0x16] = pos.z;
+  buff[0x17] = 0.0f;
+  buff[0x18] = 0.0f;
+  buff[0x19] = params->unknown318;
+  buff[0x1a] = 0.0f;
+  buff[0x1b] = 1.0f;
+  f32 height = params->unknown318;
+  f32 heightSq = height * height;
+  f32 range = params->unknown31c;
+  f32 radius = sqrtf((height + range) * (height + range) - heightSq);
+  mm::Vec3 dir(radius, params->unknown318, 0.0f);
+  dir.unknown001();
+  f32 dirX = dir.x;
+  buff[0x1c] = params->unknown318 + params->unknown31c;
+  buff[0x1d] = params->unknown318 + 1.0f;
+  buff[0x1e] = 1.0f / dirX;
+  buff[0x1f] = 1.0f / radius;
+  buff[0x20] = params->unknown3ec;
+  buff[0x21] = params->unknown3f0;
+  buff[0x22] = params->unknown3f4;
+  buff[0x23] = 1.0f;
+  buff[0x24] = params->unknown400;
+  buff[0x25] = params->unknown404;
+  buff[0x26] = params->unknown408;
+  buff[0x27] = 1.0f;
+}
+
 // Sky sphere vertex uniform: two matrices (unknown90 and unknownd0, the latter twice), the sky
 // colour at 0x30 and unknown3d0 scaled by 0.9.
 void CloudUniform::createSkyVertexUniform() {
