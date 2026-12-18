@@ -117,6 +117,64 @@ void CloudObjPlane::renderFog(u32 index) {
   grlib::CGLibCtlShader::setMemoryBarrierBit(4);
 }
 
+void CloudObjPlane::renderLastPoli(u32 index) {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  CloudCalcParams *params = objMan->unknown38;
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setColorChannelMask(1, 1, 1, 0);
+  CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
+  CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
+  grlib::CGLibPolygon::setCullingOff();
+  if (index == 0 && objMan->_67 && unknown21c == 0.0f) {
+    grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
+  } else {
+    grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
+  }
+  if (index == 1) {
+    params->unknown420->setRenderTarget(*params->unknown438, *params->unknown440, *params->unknown458);
+  } else {
+    params->unknown420->setRenderTarget(*params->unknown438, *params->unknown440);
+  }
+  CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
+  grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(10), index == 0 ? 2 : 4, 1, 1);
+  u32 mdl = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
+  u32 col = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_COL");
+  u32 count = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
+  u32 base = (shader->unknown58 + shader->unknown38)->getTextureLocation("base");
+  u32 dept = (shader->unknown38 + shader->unknown58)->getTextureLocation("dept");
+  u32 zmdl = (shader->unknown58 + shader->unknown38)->getTextureLocation("zmdl");
+  u32 maskTex = (shader->unknown38 + shader->unknown58)->getTextureLocation("maskTex");
+  shaderMan->setTexture(base, *reduction->unknown70.unknown70, static_cast<CloudSamplerType>(2));
+  shaderMan->setTexture(zmdl, *reduction->unknown438.unknown70, static_cast<CloudSamplerType>(2));
+  shaderMan->setTexture(maskTex, *reduction->unknownbc8.unknown70, static_cast<CloudSamplerType>(2));
+  shaderMan->setTexture(dept, *params->unknown440->unknown70, static_cast<CloudSamplerType>(1));
+  unknown20[index].setUniformBlock(mdl);
+  unknown90[index].setUniformBlock(col);
+  if (index == 0) {
+    if (objMan->_67) {
+      objMan->unknown40->unknown2ae8.setUniformBlock(count);
+      vertexMan->bindVertexList(static_cast<CloudVertexType>(3));
+      vertexMan->renderIndexList(static_cast<CloudVertexType>(3));
+    } else {
+      objMan->unknown40->unknown2b00.setUniformBlock(count);
+      vertexMan->bindVertexList(static_cast<CloudVertexType>(1));
+      vertexMan->renderIndexList(static_cast<CloudVertexType>(1));
+    }
+  } else {
+    if (unknown244) {
+      objMan->unknown40->unknown2ae8.setUniformBlock(count);
+      vertexMan->bindVertexList(static_cast<CloudVertexType>(3));
+      vertexMan->renderIndexList(static_cast<CloudVertexType>(3));
+    } else {
+      objMan->unknown40->unknown2b18.setUniformBlock(count);
+      vertexMan->bindVertexList(static_cast<CloudVertexType>(1));
+      vertexMan->renderIndexList(static_cast<CloudVertexType>(1));
+    }
+  }
+  grlib::CGLibColorCtl::setColorChannelMask(1, 1, 1, 1);
+  grlib::CGLibCtlShader::setMemoryBarrierBit(4);
+}
+
 void CloudObjPlane::renderPlaneDef() {
   CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
   reduction->unknown438.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
