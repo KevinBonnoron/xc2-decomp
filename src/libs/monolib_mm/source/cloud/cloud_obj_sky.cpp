@@ -1,5 +1,7 @@
 #include "cloud/cloud_obj_sky.h"
 
+#include <math.h>
+
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
