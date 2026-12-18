@@ -53,6 +53,18 @@ void CloudObjSky::updateUniform() {
   unknown90.updateData();
 }
 
+void CloudObjSky::alphaRender() {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  if (!objMan->unknown5c || objMan->unknown5d || objMan->unknown5e) {
+    return;
+  }
+  renderDetailPoli();
+  CloudObjMan *man = CloudMan::get()->unknown50;
+  man->unknown40->unknownf90.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  renderSkyPoli();
+  renderLastPoli();
+}
+
 void CloudObjSky::renderDetailPoli() {
   if (unknown4b5) {
     unknown4b5 = false;
