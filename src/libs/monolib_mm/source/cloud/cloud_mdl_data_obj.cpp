@@ -1,7 +1,11 @@
 #include "cloud/cloud_mdl_data_obj.h"
 
 #include "cloud/cloud_man.h"
+#include "cloud/cloud_mdl_list_man.h"
+#include "cloud/cloud_obj_man.h"
+#include "cloud/cloud_obj_mdl.h"
 #include "grlib/cglib_ctl_vertex.h"
+#include "mtl/mem_manager.h"
 
 namespace cloud {
 
@@ -9,6 +13,27 @@ CloudMdlDataObj::CloudMdlDataObj()
     : unknown00(nullptr), unknown08(nullptr), unknown10(nullptr), unknown48(nullptr), unknown60(nullptr), unknown68(nullptr), unknown70(nullptr), unknown78(0), unknown7c(0), unknown80(0) {}
 
 CloudMdlDataObj::~CloudMdlDataObj() { releaseData(); }
+
+void CloudMdlDataObj::releaseData() {
+  for (s32 i = 0; i < unknown78; i++) {
+    unknown68[i].unknown00.release();
+    unknown68[i].unknown28.release();
+  }
+  CloudMdlListMan *listMan = &CloudMan::get()->unknown50->unknown48->m_cloudMdlListMan;
+  for (s32 i = 0; i < unknown7c; i++) {
+    listMan->releaseObj(unknown70[i]);
+  }
+  unknown18.release();
+  if (unknown60 != nullptr) {
+    mtl::MemManager::deallocate(unknown60, 0, false);
+    unknown60 = nullptr;
+  }
+  unknown48 = nullptr;
+  unknown70 = nullptr;
+  unknown78 = 0;
+  unknown7c = 0;
+  unknown68 = nullptr;
+}
 
 void CloudMdlDataObj::setCallDisp(bool isCallDisp) {
   // The game computes the cleared and the set value into separate registers before the select.

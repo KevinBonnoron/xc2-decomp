@@ -2,11 +2,8 @@
 #include <stddef.h>
 
 #include "cloud/cloud_uniform.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
-
-namespace mm {
-struct Vec3;
-} // namespace mm
 
 namespace cloud {
 
@@ -24,12 +21,12 @@ public:
   u32 isDisp() const;
   const char *getName() const;
 
-  void *unknown00;            // Inferred role: original member name unknown.
-  u32 unknown08;              // Inferred role: original member name unknown.
-  void *unknown10;            // Inferred role: original member name unknown.
-  u32 unknown18;              // Inferred role: original member name unknown.
-  void *unknown20;            // Inferred role: original member name unknown.
-  u32 unknown28;              // Inferred role: original member name unknown.
+  u32 unknown00; // Inferred role: original member name unknown.
+  u32 unknown04; // Inferred role: original member name unknown.
+  u32 unknown08; // Inferred role: original member name unknown.
+  u8 _0c[0x10 - 0x0c];
+  mm::Vec3 unknown10;         // Inferred role: position vector modified by createUniform; original member name unknown.
+  mm::Vec3 unknown20;         // Inferred role: position vector modified by createUniform; original member name unknown.
   CloudUniform unknown30;     // Inferred role: part uniform; original member name unknown.
   CloudMdlDataObj *unknown68; // Inferred role: model data; original member name unknown.
   u16 unknown70;              // Inferred role: part index; original member name unknown.
@@ -37,22 +34,38 @@ public:
   u16 unknown74;              // Inferred role: culling group; original member name unknown.
   u8 _76[0x78 - 0x76];
   u32 unknown78; // Inferred role: original member name unknown.
-  u8 _7c[0xc0 - 0x7c];
+  u32 unknown7c; // Inferred role: original member name unknown.
+  u32 unknown80; // Inferred role: original member name unknown.
+  u32 unknown84; // Inferred role: original member name unknown.
+  u32 unknown88; // Inferred role: original member name unknown.
+  u32 unknown8c; // Inferred role: original member name unknown.
+  u32 unknown90; // Inferred role: original member name unknown.
+  u32 unknown94; // Inferred role: original member name unknown.
+  u32 unknown98; // Inferred role: original member name unknown.
+  u32 unknown9c; // Inferred role: original member name unknown.
+  u32 unknowna0; // Inferred role: original member name unknown.
+  u32 unknowna4; // Inferred role: original member name unknown.
+  u32 unknowna8; // Inferred role: original member name unknown.
+  u32 unknownac; // Inferred role: original member name unknown.
+  u32 unknownb0; // Inferred role: original member name unknown.
+  u32 unknownb4; // Inferred role: original member name unknown.
+  u32 unknownb8; // Inferred role: original member name unknown.
+  u8 _bc[0xc0 - 0xbc];
   CloudMdlParts *unknownc0; // Inferred role: next part; original member name unknown.
   CloudMdlParts *unknownc8; // Inferred role: previous part; original member name unknown.
 };
 
 static_assert(offsetof(CloudMdlParts, unknown30) == 0x30, "");
+static_assert(offsetof(CloudMdlParts, unknown04) == 0x04, "");
 static_assert(offsetof(CloudMdlParts, unknown08) == 0x08, "");
 static_assert(offsetof(CloudMdlParts, unknown10) == 0x10, "");
-static_assert(offsetof(CloudMdlParts, unknown18) == 0x18, "");
 static_assert(offsetof(CloudMdlParts, unknown20) == 0x20, "");
-static_assert(offsetof(CloudMdlParts, unknown28) == 0x28, "");
 static_assert(offsetof(CloudMdlParts, unknown68) == 0x68, "");
 static_assert(offsetof(CloudMdlParts, unknown70) == 0x70, "");
 static_assert(offsetof(CloudMdlParts, unknown72) == 0x72, "");
 static_assert(offsetof(CloudMdlParts, unknown74) == 0x74, "");
 static_assert(offsetof(CloudMdlParts, unknown78) == 0x78, "");
+static_assert(offsetof(CloudMdlParts, unknownb8) == 0xb8, "");
 static_assert(offsetof(CloudMdlParts, unknownc0) == 0xc0, "");
 static_assert(offsetof(CloudMdlParts, unknownc8) == 0xc8, "");
 static_assert(sizeof(CloudMdlParts) == 0xd0, "");
