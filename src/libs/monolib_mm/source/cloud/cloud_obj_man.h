@@ -14,6 +14,7 @@ class CloudMdlDataObj;
 class CloudObj;
 class CloudObjFlow;
 class CloudObjMdl;
+class CloudObjPlane;
 class CloudObjReduction;
 class CloudObjSky;
 
@@ -25,6 +26,7 @@ public:
   void creataFastSetup();
   CloudObjFlow *createFlow();
   CloudObjSky *createSky();
+  CloudObjPlane *createPlane();
   CloudObjMdl *createMdl();
   CloudMdlDataObj *createMdlData(const void *data);
   void releaseMdlData(CloudMdlDataObj *mdlData);
@@ -44,10 +46,10 @@ public:
   CloudCalcParams *unknown38;   // Inferred role: calc params; original member name unknown.
   CloudObjReduction *unknown40; // Inferred role: reduction renderer; original member name unknown.
   CloudObjMdl *unknown48;       // Inferred role: model object; original member name unknown.
-  u8 _50[0x58 - 0x50];
-  bool unknown58; // Inferred role: is disp; original member name unknown.
-  bool unknown59; // Inferred role: is plane; original member name unknown.
-  bool unknown5a; // Inferred role: is plane side; original member name unknown.
+  CloudObjPlane *unknown50;     // Inferred role: plane object; original member name unknown.
+  bool unknown58;               // Inferred role: is disp; original member name unknown.
+  bool unknown59;               // Inferred role: is plane; original member name unknown.
+  bool unknown5a;               // Inferred role: is plane side; original member name unknown.
   u8 _5b;
   bool unknown5c; // Inferred role: is sky; original member name unknown.
   u8 _5d[0x61 - 0x5d];
@@ -68,6 +70,7 @@ static_assert(offsetof(CloudObjMan, unknown30) == 0x30, "");
 static_assert(offsetof(CloudObjMan, unknown38) == 0x38, "");
 static_assert(offsetof(CloudObjMan, unknown40) == 0x40, "");
 static_assert(offsetof(CloudObjMan, unknown48) == 0x48, "");
+static_assert(offsetof(CloudObjMan, unknown50) == 0x50, "");
 static_assert(offsetof(CloudObjMan, unknown58) == 0x58, "");
 static_assert(offsetof(CloudObjMan, unknown5c) == 0x5c, "");
 static_assert(offsetof(CloudObjMan, unknown61) == 0x61, "");

@@ -6,6 +6,7 @@
 #include "cloud/cloud_obj.h"
 #include "cloud/cloud_obj_flow.h"
 #include "cloud/cloud_obj_mdl.h"
+#include "cloud/cloud_obj_plane.h"
 #include "cloud/cloud_obj_reduction.h"
 #include "cloud/cloud_obj_sky.h"
 #include "mtl/alloc_handle.h"
@@ -94,12 +95,27 @@ void CloudObjMan::releaseMdlData(CloudMdlDataObj *mdlData) {
   delete mdlData;
 }
 
+CloudObjPlane *CloudObjMan::createPlane() {
+  CloudObjPlane *plane = new (CloudMan::get()->unknown10) CloudObjPlane();
+  unknown50 = plane;
+  linkObj(this, plane);
+  unknown10++;
+  return unknown50;
+}
+
 CloudObjMdl *CloudObjMan::createMdl() {
   CloudObjMdl *mdl = new (CloudMan::get()->unknown10) CloudObjMdl();
   unknown48 = mdl;
   linkObj(this, mdl);
   unknown10++;
   return unknown48;
+}
+
+void CloudObjMan::creataFastSetup() {
+  createFlow();
+  createSky();
+  createPlane();
+  createMdl();
 }
 
 CloudObjSky *CloudObjMan::createSky() {
