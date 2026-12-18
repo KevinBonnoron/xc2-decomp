@@ -4,6 +4,7 @@
 
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
+#include "cloud/cloud_mdl_parts.h"
 #include "cloud/cloud_obj_man.h"
 #include "cloud/cloud_obj_reduction.h"
 #include "dr/dr_draw_work_info.h"
@@ -51,6 +52,59 @@ static_assert(offsetof(unknown003, unknown80) == 0x80, "");
 static_assert(offsetof(unknown003, unknown8c) == 0x8c, "");
 static_assert(offsetof(unknown003, unknowndc) == 0xdc, "");
 static_assert(sizeof(unknown003) == 0xe0, "");
+
+// Inferred layout of the model part source record consumed by createMdlPolyUniform; original type
+// name and member names unknown. Evidence: createMdlPolyUniform 0x71007c1088 reads the three
+// 0x10-byte vectors at 0x00/0x10/0x20 (dot products at 0xb0..0xc8), a vector at 0x50, and four
+// floats at 0x60..0x6c (scaled and reordered at 0xd0..0xec).
+struct CMLObjData {
+  mm::Vec3 unknown00;
+  mm::Vec3 unknown10;
+  mm::Vec3 unknown20;
+  u8 _30[0x50 - 0x30];
+  mm::Vec3 unknown50;
+  f32 unknown60;
+  f32 unknown64;
+  f32 unknown68;
+  f32 unknown6c;
+};
+
+static_assert(offsetof(CMLObjData, unknown10) == 0x10, "");
+static_assert(offsetof(CMLObjData, unknown20) == 0x20, "");
+static_assert(offsetof(CMLObjData, unknown50) == 0x50, "");
+static_assert(offsetof(CMLObjData, unknown60) == 0x60, "");
+static_assert(offsetof(CMLObjData, unknown6c) == 0x6c, "");
+static_assert(sizeof(CMLObjData) == 0x70, "");
+
+// Inferred view of CloudMdlParts fields read as f32 by createMdlPolyUniform; the header fields
+// are still typed u32 because setMdl copies raw words. Offsets are checked against CloudMdlParts.
+struct unknown007 {
+  f32 unknown00;
+  f32 unknown04;
+  f32 unknown08;
+  u8 _0c[0x78 - 0x0c];
+  f32 unknown78;
+  f32 unknown7c;
+  f32 unknown80;
+  f32 unknown84;
+  f32 unknown88;
+  f32 unknown8c;
+  f32 unknown90;
+  f32 unknown94;
+  f32 unknown98;
+  f32 unknown9c;
+  f32 unknowna0;
+  f32 unknowna4;
+  u8 _a8[0xb0 - 0xa8];
+  f32 unknownb0;
+};
+
+static_assert(offsetof(unknown007, unknown00) == offsetof(CloudMdlParts, unknown00), "");
+static_assert(offsetof(unknown007, unknown78) == offsetof(CloudMdlParts, unknown78), "");
+static_assert(offsetof(unknown007, unknown7c) == offsetof(CloudMdlParts, unknown7c), "");
+static_assert(offsetof(unknown007, unknown80) == offsetof(CloudMdlParts, unknown80), "");
+static_assert(offsetof(unknown007, unknown94) == offsetof(CloudMdlParts, unknown94), "");
+static_assert(offsetof(unknown007, unknownb0) == offsetof(CloudMdlParts, unknownb0), "");
 
 // Uniform block byte size of each CloudUniformType; evidence: createUniform multiplies this value
 // by the instance count before setup.
@@ -325,6 +379,109 @@ void CloudUniform::createMdlColUniform() {
   buff[0x15] = params->unknown404;
   buff[0x16] = params->unknown408;
   buff[0x17] = 0.0f;
+}
+
+// 0x71007b9bb0. Model position uniform: view projection, the product of view projection and the
+// sky matrix, the depth range and the main reduction target size with its reciprocals.
+// The matrix product calls unknown009 directly so the aliasing check compares the model matrix
+// first, as in the game; the transpose call takes the returned reference without a copy.
+void CloudUniform::createMdlPosUniform() {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  grlib::ShdMat44TransposeMat44(buff, params->unknown50);
+  mm::Mat44 matrix;
+  grlib::ShdMat44TransposeMat44(buff + 0x10, matrix.unknown009(params->unknown50, params->unknownd0));
+  buff[0x20] = params->unknown3d0 - params->unknown3cc;
+  buff[0x21] = params->unknown3d0 * params->unknown3cc;
+  buff[0x22] = params->unknown3d0;
+  buff[0x23] = 0.0f;
+  CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
+  f32 width = static_cast<f32>(reduction->unknown1720.unknownbc);
+  f32 height = static_cast<f32>(reduction->unknown1720.unknownc0);
+  buff[0x24] = width;
+  buff[0x25] = height;
+  buff[0x26] = 1.0f / width;
+  buff[0x27] = 1.0f / height;
+}
+
+// 0x71007c1088. Model polygon uniform: part transforms, the model matrices, both endpoints of the
+// segment, the part record, the part colour and source matrix colours, and the scaled source
+// transform. The six single-product locals (product, factor, scaled0..3) are the debug-value case
+// of decisions 44 and 57: with and without them the IR is identical, but under -g their DBG_VALUEs
+// between each fmul and its store make the A57 FP anti-dependency breaker keep the game's
+// registers (without them the depth product is s3, the factor s3, the third scaled product s1,
+// and the first colour row uses s4 with its last load after the fadd).
+void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Vec3 &a, const mm::Vec3 &b, const CMLObjData *data) {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  const unknown007 *view = reinterpret_cast<const unknown007 *>(parts);
+  f32 scale = view->unknown80 * 0.05f;
+  f32 angle = view->unknown7c * 20.0f;
+  f32 width = view->unknown94 * 6.0f;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  buff[0x00] = view->unknownb0;
+  buff[0x01] = 1.0f / view->unknownb0;
+  buff[0x02] = 0.0f;
+  buff[0x03] = 0.0f;
+  buff[0x04] = params->unknown3d0 - params->unknown3cc;
+  f32 product = params->unknown3d0 * params->unknown3cc;
+  buff[0x05] = product;
+  buff[0x06] = params->unknown3d0;
+  buff[0x07] = 0.0f;
+  buff[0x08] = view->unknown9c;
+  buff[0x09] = view->unknowna0;
+  buff[0x0a] = view->unknowna4;
+  buff[0x0b] = width;
+  buff[0x0c] = angle;
+  buff[0x0d] = scale;
+  f32 factor = view->unknown8c * 8.0f;
+  buff[0x0e] = factor;
+  buff[0x0f] = -view->unknown90;
+  f32 inv84 = 1.0f / view->unknown84 * 0.05f;
+  f32 inv88 = 1.0f / view->unknown88 * 0.05f;
+  buff[0x10] = inv84;
+  buff[0x11] = inv88;
+  buff[0x12] = view->unknown98;
+  buff[0x13] = 0.0f;
+  buff[0x14] = a.x;
+  buff[0x15] = a.y;
+  buff[0x16] = a.z;
+  buff[0x17] = params->unknown194;
+  buff[0x18] = b.x;
+  buff[0x19] = b.y;
+  buff[0x1a] = b.z;
+  buff[0x1b] = 0.0f;
+  for (u32 i = 0; i < 12; i++) {
+    buff[0x1c + i] = reinterpret_cast<const f32 *>(&data->unknown00)[i];
+  }
+  buff[0x28] = view->unknown00;
+  buff[0x29] = view->unknown04;
+  buff[0x2a] = view->unknown08;
+  buff[0x2b] = view->unknown78;
+  mm::Vec3 color(params->unknown150 - data->unknown50.x, params->unknown154 - data->unknown50.y, params->unknown158 - data->unknown50.z);
+  mm::Vec3 colorResult(color.unknown005(data->unknown00), color.unknown005(data->unknown10), color.unknown005(data->unknown20));
+  buff[0x2c] = colorResult.x;
+  buff[0x2d] = colorResult.y;
+  buff[0x2e] = colorResult.z;
+  buff[0x2f] = 0.0f;
+  f32 l0 = data->unknown00.x * params->unknown400 + data->unknown00.y * params->unknown404 + data->unknown00.z * params->unknown408;
+  f32 l1 = data->unknown10.x * params->unknown400 + data->unknown10.y * params->unknown404 + data->unknown10.z * params->unknown408;
+  f32 l2 = data->unknown20.x * params->unknown400 + data->unknown20.y * params->unknown404 + data->unknown20.z * params->unknown408;
+  buff[0x30] = l0;
+  buff[0x31] = l1;
+  buff[0x32] = l2;
+  buff[0x33] = 0.0f;
+  f32 scaled0 = scale * data->unknown60;
+  buff[0x34] = scaled0;
+  f32 scaled1 = scale * data->unknown64;
+  buff[0x35] = scaled1;
+  f32 scaled2 = scale * data->unknown68;
+  buff[0x36] = scaled2;
+  f32 scaled3 = scale * data->unknown6c;
+  buff[0x37] = scaled3;
+  buff[0x38] = data->unknown60;
+  buff[0x39] = data->unknown68;
+  buff[0x3a] = data->unknown64;
+  buff[0x3b] = data->unknown6c;
 }
 
 // Five-tap Gaussian blur kernel: per-tap offsets scaled by the horizontal or vertical
