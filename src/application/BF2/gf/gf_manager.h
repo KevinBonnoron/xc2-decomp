@@ -10,6 +10,7 @@
 
 namespace ml {
 class Scn;
+class WinProc;
 class WinView;
 } // namespace ml
 
@@ -26,9 +27,9 @@ struct SDataSystem;
 struct GfSetupParam {
   GfSetupParam() : unknown00(), unknown08(), _10(), m_ALLOC_HANDLE(ml::MlMem::getProductMem()), unknown1c(0), unknown20(1.0f), unknown24(EXEC_STATE_UNKNOWN_0) {}
 
-  ml::Scn *unknown00;     // Inferred role: scn; original member name unknown.
-  ml::WinView *unknown08; // Inferred role: view the work event of the asset manager is attached to; original member name unknown.
-  u8 _10[0x18 - 0x10];
+  ml::Scn *unknown00;               // Inferred role: scn; original member name unknown.
+  ml::WinView *unknown08;           // Inferred role: view the work event of the asset manager is attached to; original member name unknown.
+  ml::WinProc *_10;                 // Inferred role: win proc; type from tl::TitleApplet::initialize (0x7100142c50), which copies the win proc of fw::Applet here; original member name unknown.
   mtl::ALLOC_HANDLE m_ALLOC_HANDLE; // Inferred role: mem handle; original member name unknown.
   u32 unknown1c;                    // Inferred role: slot mapping type; original member name unknown.
   f32 unknown20;                    // Inferred role: global speed; original member name unknown.
