@@ -98,7 +98,7 @@ void CloudObjPlane::renderFog(u32 index) {
   reduction->unknown70.setRenderTarget(*reduction->unknown1ae8.unknown120);
   grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(9), 1, 1, 1);
   u32 mdl = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
-  u32 fog = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_FOG");
+  u32 fog = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_FOG");
   u32 count = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
   u32 col = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
   unknown20[index].setUniformBlock(mdl);

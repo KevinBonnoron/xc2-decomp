@@ -174,7 +174,7 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   u32 post = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_POST");
   block.setUniformBlock(post);
   u32 depCol = (shader->unknown38 + shader->unknown58)->getTextureLocation("depCol");
-  u32 dwnDep = (shader->unknown38 + shader->unknown58)->getTextureLocation("dwnDep");
+  u32 dwnDep = (shader->unknown58 + shader->unknown38)->getTextureLocation("dwnDep");
   u32 orgDep = (shader->unknown38 + shader->unknown58)->getTextureLocation("orgDep");
   shaderMan->setTexture(dwnDep, *unknown22e8.unknown128, static_cast<CloudSamplerType>(1));
   shaderMan->setTexture(orgDep, *unknown005(params)->unknown430->unknown128, static_cast<CloudSamplerType>(1));
@@ -196,7 +196,7 @@ void CloudObjReduction::stencilRender() {
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
   grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 4, 1, 1);
   u32 count1 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT1");
-  u32 count2 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT2");
+  u32 count2 = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_COUNT2");
   u32 count3 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT3");
   u32 count4 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT4");
   unknown2ae8.setUniformBlock(count1);
@@ -228,9 +228,9 @@ void CloudObjReduction::depthRender(bool) {
     }
     grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(11), i, 1, 1);
     u32 down = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_DOWN");
-    u32 count1 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT1");
+    u32 count1 = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_COUNT1");
     u32 count2 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT2");
-    u32 count3 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT3");
+    u32 count3 = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_COUNT3");
     u32 count4 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT4");
     u32 tex = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
     if (i == 1) {
