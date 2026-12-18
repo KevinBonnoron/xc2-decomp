@@ -43,6 +43,45 @@ CloudObjReduction::~CloudObjReduction() {
   unknown2ae8.release();
 }
 
+u32 CloudObjReduction::s_nPixelOfs[8];
+
+// The game unrolls the eight allocation-size updates; keep the exact expansion to preserve codegen.
+#define ADD_ALIGNED_PIXEL_SIZE(index)                                                                                                                                                                  \
+  do {                                                                                                                                                                                                 \
+    u32 padding = (alignment - size % alignment) % alignment;                                                                                                                                          \
+    u32 aligned = padding + size;                                                                                                                                                                      \
+    size = pixelSize + aligned;                                                                                                                                                                        \
+    s_nPixelOfs[index] = aligned;                                                                                                                                                                      \
+  } while (0)
+#define FILL_PIXEL_OFS()                                                                                                                                                                               \
+  do {                                                                                                                                                                                                 \
+    grlib::CGLibTexture::getDepthPixelSize(pixelSize, alignment, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);                                                                                                    \
+    ADD_ALIGNED_PIXEL_SIZE(0);                                                                                                                                                                         \
+    grlib::CGLibTexture::getDepthPixelSize(pixelSize, alignment, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);                                                                                                    \
+    ADD_ALIGNED_PIXEL_SIZE(1);                                                                                                                                                                         \
+    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                                   \
+    ADD_ALIGNED_PIXEL_SIZE(2);                                                                                                                                                                         \
+    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                                   \
+    ADD_ALIGNED_PIXEL_SIZE(3);                                                                                                                                                                         \
+    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RG16F);                                                                                                     \
+    ADD_ALIGNED_PIXEL_SIZE(4);                                                                                                                                                                         \
+    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                                   \
+    ADD_ALIGNED_PIXEL_SIZE(5);                                                                                                                                                                         \
+    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RG8);                                                                                                       \
+    ADD_ALIGNED_PIXEL_SIZE(6);                                                                                                                                                                         \
+    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, width >> 1, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                          \
+    ADD_ALIGNED_PIXEL_SIZE(7);                                                                                                                                                                         \
+  } while (0)
+
+u32 CloudObjReduction::getPixelMem(u32 &size, u32 width, u32 height) {
+  u32 w = width >> 2;
+  u32 h = height >> 1;
+  u32 pixelSize;
+  u32 alignment;
+  FILL_PIXEL_OFS();
+  return s_nPixelOfs[0];
+}
+
 u32 CloudObjReduction::getDepthSize(u32 &size, u32 width, u32 height, GrlDepthFormat format) {
   u32 pixelSize;
   u32 alignment;

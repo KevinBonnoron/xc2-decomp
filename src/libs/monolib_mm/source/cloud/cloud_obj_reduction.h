@@ -17,10 +17,11 @@ class CloudObjReduction {
 public:
   CloudObjReduction();
   ~CloudObjReduction();
-  static void getPixelMem(u32 &size, u32 width, u32 height);
+  static u32 getPixelMem(u32 &size, u32 width, u32 height);
   static u32 getDepthSize(u32 &size, u32 width, u32 height, GrlDepthFormat format);
   static u32 getImgSize(u32 &size, u32 width, u32 height, GrlSurfaceFormat format, bool mipmap);
   void alphaFastRender();
+  static u32 s_nPixelOfs[8];
   void skyBufferClear();
   void mdlBufferClear();
   void planeBufferClear();
