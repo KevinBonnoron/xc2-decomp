@@ -20,6 +20,7 @@ public:
   static u32 getPixelMem(u32 &size, u32 width, u32 height);
   static u32 getDepthSize(u32 &size, u32 width, u32 height, GrlDepthFormat format);
   static u32 getImgSize(u32 &size, u32 width, u32 height, GrlSurfaceFormat format, bool mipmap);
+  void imgUpdate();
   void alphaFastRender();
   void renderUpScale(grlib::CGLibRenderTarget &target);
   void stencilRender();

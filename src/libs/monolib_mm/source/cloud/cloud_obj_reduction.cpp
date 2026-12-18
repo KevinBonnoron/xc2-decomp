@@ -1,5 +1,7 @@
 #include "cloud/cloud_obj_reduction.h"
 
+#include <stdlib.h>
+
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
@@ -147,6 +149,29 @@ u32 CloudObjReduction::getImgSize(u32 &size, u32 width, u32 height, GrlSurfaceFo
   u32 aligned = padding + size;
   size = pixelSize + aligned;
   return aligned;
+}
+
+void CloudObjReduction::imgUpdate() {
+  unknown004 *params = unknown005(CloudMan::get()->unknown50->unknown38);
+  f32 widthF = static_cast<f32>(params->unknown3b4) * params->unknown410;
+  f32 heightF = static_cast<f32>(params->unknown3b8) * params->unknown414;
+  s32 width = static_cast<s32>(widthF * params->unknown418);
+  s32 height = static_cast<s32>(heightF * params->unknown41c);
+  width += (8 - width % 8) % 8;
+  height += (8 - height % 8) % 8;
+  if (abs(width - unknown2b48) > 0 || abs(height - unknown2b4c) > 0) {
+    unknown2b48 = width;
+    unknown2b4c = height;
+    unknown1ae8.setTextureInfo(width, height, GRL_DEPTH_FORMAT_UNKNOWN_2, true, s_nPixelOfs[0]);
+    unknown22e8.setTextureInfo(width, height, GRL_DEPTH_FORMAT_UNKNOWN_2, true, s_nPixelOfs[1]);
+    unknownf90.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[2]);
+    unknown1358.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[2]);
+    unknown70.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[3]);
+    unknown438.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RG16F, true, s_nPixelOfs[4]);
+    unknown800.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[5]);
+    unknownbc8.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RG8, true, s_nPixelOfs[6]);
+    unknown1720.setTextureInfo(width * 2, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[7]);
+  }
 }
 
 void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
