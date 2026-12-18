@@ -5,6 +5,7 @@
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
+#include "cloud/cloud_obj_reduction.h"
 #include "dr/dr_draw_work_info.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_texture_buffer.h"
@@ -324,6 +325,44 @@ void CloudUniform::createMdlColUniform() {
   buff[0x15] = params->unknown404;
   buff[0x16] = params->unknown408;
   buff[0x17] = 0.0f;
+}
+
+// Five-tap Gaussian blur kernel: per-tap offsets scaled by the horizontal or vertical
+// CloudCalcParams scale, and unit-sigma weights normalized by their sum.
+void CloudUniform::createBlurUniform(bool horizontal) {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  CloudCalcParams *params = objMan->unknown38;
+  CloudObjReduction *reduction = objMan->unknown40;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  buff[0] = 1.0f / static_cast<f32>(reduction->unknown70.unknownbc);
+  buff[1] = 1.0f / static_cast<f32>(reduction->unknown70.unknownc0);
+  buff[2] = 0.0f;
+  buff[3] = 0.0f;
+  f32 sum = 0.0f;
+  if (horizontal) {
+    f32 step = 1.0f / (params->unknown1a4 * static_cast<f32>(reduction->unknown70.unknownbc));
+    for (int i = -2; i <= 2; i++) {
+      buff[4 + (i + 2) * 4] = step * static_cast<f32>(i);
+      buff[5 + (i + 2) * 4] = 0.0f;
+      f32 weight = gaussianDistribution(static_cast<f32>(i), 0.0f, 1.0f);
+      buff[6 + (i + 2) * 4] = weight;
+      sum += weight;
+    }
+  } else {
+    f32 step = 1.0f / (static_cast<f32>(reduction->unknown70.unknownc0) * params->unknown1a8);
+    for (int i = -2; i <= 2; i++) {
+      buff[4 + (i + 2) * 4] = 0.0f;
+      buff[5 + (i + 2) * 4] = step * static_cast<f32>(i);
+      f32 weight = gaussianDistribution(0.0f, static_cast<f32>(i), 1.0f);
+      buff[6 + (i + 2) * 4] = weight;
+      sum += weight;
+    }
+  }
+  f32 *weight = buff + 6;
+  for (int i = 0; i < 5; i++) {
+    *weight /= sum;
+    weight += 4;
+  }
 }
 
 } // namespace cloud
