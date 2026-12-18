@@ -42,16 +42,16 @@ public:
   CloudMdlDataObj *unknown20; // Inferred role: tail of the model data list; original member name unknown.
   u32 unknown28;              // Inferred role: model data count; original member name unknown.
   u8 _2c[0x30 - 0x2c];
-  CloudObjFlow *unknown30;      // Inferred role: flow object; original member name unknown.
-  CloudCalcParams *unknown38;   // Inferred role: calc params; original member name unknown.
-  CloudObjReduction *unknown40; // Inferred role: reduction renderer; original member name unknown.
-  CloudObjMdl *unknown48;       // Inferred role: model object; original member name unknown.
-  CloudObjPlane *unknown50;     // Inferred role: plane object; original member name unknown.
-  bool unknown58;               // Inferred role: is disp; original member name unknown.
-  bool unknown59;               // Inferred role: is plane; original member name unknown.
-  bool unknown5a;               // Inferred role: is plane side; original member name unknown.
-  bool unknown5b;               // Inferred role: skips the plane alpha render when set (CloudObjPlane::alphaRender); original member name unknown.
-  bool unknown5c;               // Inferred role: is sky; original member name unknown.
+  CloudObjFlow *m_cloudObjFlow;   // Named after the game type (decision 58): the only CloudObjFlow member of the class.
+  CloudCalcParams *unknown38;     // Inferred role: calc params; original member name unknown.
+  CloudObjReduction *unknown40;   // Inferred role: reduction renderer; original member name unknown.
+  CloudObjMdl *m_cloudObjMdl;     // Named after the game type (decision 58): the only CloudObjMdl member of the class.
+  CloudObjPlane *m_cloudObjPlane; // Named after the game type (decision 58): the only CloudObjPlane member of the class.
+  bool unknown58;                 // Inferred role: is disp; original member name unknown.
+  bool unknown59;                 // Inferred role: is plane; original member name unknown.
+  bool unknown5a;                 // Inferred role: is plane side; original member name unknown.
+  bool unknown5b;                 // Inferred role: skips the plane alpha render when set (CloudObjPlane::alphaRender); original member name unknown.
+  bool unknown5c;                 // Inferred role: is sky; original member name unknown.
   u8 _5d;
   bool unknown5e; // Inferred role: flag cleared by CloudObjMan::update and read before the frame render; original member name unknown.
   u8 _5f[0x61 - 0x5f];
@@ -71,11 +71,11 @@ static_assert(offsetof(CloudObjMan, unknown10) == 0x10, "");
 static_assert(offsetof(CloudObjMan, unknown18) == 0x18, "");
 static_assert(offsetof(CloudObjMan, unknown20) == 0x20, "");
 static_assert(offsetof(CloudObjMan, unknown28) == 0x28, "");
-static_assert(offsetof(CloudObjMan, unknown30) == 0x30, "");
+static_assert(offsetof(CloudObjMan, m_cloudObjFlow) == 0x30, "");
 static_assert(offsetof(CloudObjMan, unknown38) == 0x38, "");
 static_assert(offsetof(CloudObjMan, unknown40) == 0x40, "");
-static_assert(offsetof(CloudObjMan, unknown48) == 0x48, "");
-static_assert(offsetof(CloudObjMan, unknown50) == 0x50, "");
+static_assert(offsetof(CloudObjMan, m_cloudObjMdl) == 0x48, "");
+static_assert(offsetof(CloudObjMan, m_cloudObjPlane) == 0x50, "");
 static_assert(offsetof(CloudObjMan, unknown58) == 0x58, "");
 static_assert(offsetof(CloudObjMan, unknown5c) == 0x5c, "");
 static_assert(offsetof(CloudObjMan, unknown5e) == 0x5e, "");

@@ -93,40 +93,17 @@ CloudObjReduction::~CloudObjReduction() {
 
 u32 CloudObjReduction::s_nPixelOfs[8];
 
-// The game unrolls the eight allocation-size updates; keep the exact expansion to preserve codegen.
-#define ADD_ALIGNED_PIXEL_SIZE(index)                                                                                                                                                                  \
-  do {                                                                                                                                                                                                 \
-    u32 padding = (alignment - size % alignment) % alignment;                                                                                                                                          \
-    u32 aligned = padding + size;                                                                                                                                                                      \
-    size = pixelSize + aligned;                                                                                                                                                                        \
-    s_nPixelOfs[index] = aligned;                                                                                                                                                                      \
-  } while (0)
-#define FILL_PIXEL_OFS()                                                                                                                                                                               \
-  do {                                                                                                                                                                                                 \
-    grlib::CGLibTexture::getDepthPixelSize(pixelSize, alignment, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);                                                                                                    \
-    ADD_ALIGNED_PIXEL_SIZE(0);                                                                                                                                                                         \
-    grlib::CGLibTexture::getDepthPixelSize(pixelSize, alignment, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);                                                                                                    \
-    ADD_ALIGNED_PIXEL_SIZE(1);                                                                                                                                                                         \
-    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                                   \
-    ADD_ALIGNED_PIXEL_SIZE(2);                                                                                                                                                                         \
-    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                                   \
-    ADD_ALIGNED_PIXEL_SIZE(3);                                                                                                                                                                         \
-    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RG16F);                                                                                                     \
-    ADD_ALIGNED_PIXEL_SIZE(4);                                                                                                                                                                         \
-    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                                   \
-    ADD_ALIGNED_PIXEL_SIZE(5);                                                                                                                                                                         \
-    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, w, h, 0, GRL_SURFACE_FORMAT_RG8);                                                                                                       \
-    ADD_ALIGNED_PIXEL_SIZE(6);                                                                                                                                                                         \
-    grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, width >> 1, h, 0, GRL_SURFACE_FORMAT_RGBA16F);                                                                                          \
-    ADD_ALIGNED_PIXEL_SIZE(7);                                                                                                                                                                         \
-  } while (0)
-
 u32 CloudObjReduction::getPixelMem(u32 &size, u32 width, u32 height) {
   u32 w = width >> 2;
   u32 h = height >> 1;
-  u32 pixelSize;
-  u32 alignment;
-  FILL_PIXEL_OFS();
+  s_nPixelOfs[0] = getDepthSize(size, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);
+  s_nPixelOfs[1] = getDepthSize(size, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);
+  s_nPixelOfs[2] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
+  s_nPixelOfs[3] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
+  s_nPixelOfs[4] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RG16F, false);
+  s_nPixelOfs[5] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
+  s_nPixelOfs[6] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RG8, false);
+  s_nPixelOfs[7] = getImgSize(size, width >> 1, h, GRL_SURFACE_FORMAT_RGBA16F, false);
   return s_nPixelOfs[0];
 }
 
@@ -290,7 +267,7 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   bool planeCounter = false;
   bool secondCounter = false;
   if (renderPlane) {
-    CloudObjPlane *plane = objMan->unknown50;
+    CloudObjPlane *plane = objMan->m_cloudObjPlane;
     if (plane != nullptr) {
       if (objMan->_67) {
         skipPlane = true;
@@ -318,7 +295,7 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   }
   if (renderMdl) {
     unknown2b30.beginCounter();
-    objMan->unknown48->counterRender();
+    objMan->m_cloudObjMdl->counterRender();
     unknown2b30.endCounter();
   }
   unknown2ae8.beginCounter();

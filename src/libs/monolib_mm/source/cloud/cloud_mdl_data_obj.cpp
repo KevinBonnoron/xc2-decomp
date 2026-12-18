@@ -19,7 +19,7 @@ void CloudMdlDataObj::releaseData() {
     unknown68[i].unknown00.release();
     unknown68[i].unknown28.release();
   }
-  CloudMdlListMan *listMan = &CloudMan::get()->unknown50->unknown48->m_cloudMdlListMan;
+  CloudMdlListMan *listMan = &CloudMan::get()->unknown50->m_cloudObjMdl->m_cloudMdlListMan;
   for (s32 i = 0; i < unknown7c; i++) {
     listMan->releaseObj(unknown70[i]);
   }

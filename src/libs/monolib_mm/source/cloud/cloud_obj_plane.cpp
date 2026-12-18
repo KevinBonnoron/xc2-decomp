@@ -16,7 +16,6 @@
 #include "grlib/cglib_polygon.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
-#include "mm_math/mm_col4.h"
 
 namespace cloud {
 
@@ -177,9 +176,7 @@ void CloudObjPlane::renderLastPoli(u32 index) {
 
 void CloudObjPlane::renderPlaneDef() {
   CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
-  reduction->unknown438.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
-  reduction->unknown800.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
-  reduction->unknownbc8.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  reduction->planeBufferClear();
   CloudObjMan *objMan = CloudMan::get()->unknown50;
   u32 index[2];
   int count = 1;
