@@ -124,7 +124,9 @@ public:
   f32 unknown37c; // Inferred role: model color blended by updateCloudParams; original member name unknown.
   f32 unknown380; // Inferred role: original member name unknown.
   f32 unknown384; // Inferred role: original member name unknown.
-  u8 _388[0x3cc - 0x388];
+  u8 _388[0x3b0 - 0x388];
+  f32 unknown3b0; // Inferred role: particle uniform fourth component; original member name unknown.
+  u8 _3b4[0x3cc - 0x3b4];
   f32 unknown3cc; // Inferred role: depth range; original member name unknown.
   f32 unknown3d0; // Inferred role: sky scale; original member name unknown.
   u8 _3d4[0x3e0 - 0x3d4];
@@ -196,6 +198,7 @@ static_assert(offsetof(CloudCalcParams, unknown340) == 0x340, "");
 static_assert(offsetof(CloudCalcParams, unknown360) == 0x360, "");
 static_assert(offsetof(CloudCalcParams, unknown380) == 0x380, "");
 static_assert(offsetof(CloudCalcParams, unknown384) == 0x384, "");
+static_assert(offsetof(CloudCalcParams, unknown3b0) == 0x3b0, "");
 static_assert(offsetof(CloudCalcParams, unknown3cc) == 0x3cc, "");
 static_assert(offsetof(CloudCalcParams, unknown3d0) == 0x3d0, "");
 static_assert(offsetof(CloudCalcParams, unknown3e0) == 0x3e0, "");

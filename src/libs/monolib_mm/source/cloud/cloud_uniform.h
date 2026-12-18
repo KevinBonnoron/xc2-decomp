@@ -1,16 +1,24 @@
 #pragma once
-#include "grlib/cglib_dbl_uniform_block.h"
-#include "types.h"
+#include <stddef.h>
 
-namespace mm {
-struct Vec3;
-} // namespace mm
+#include "grlib/cglib_dbl_uniform_block.h"
+#include "mm_math/mm_vec3.h"
+#include "types.h"
 
 namespace cloud {
 
 class CloudMdlParts;
 struct CMLObjData;
-struct CloudWrkParticles;
+
+// Particle record consumed by createParticlesUniform. The layout comes from the uniform copy:
+// position at 0x00, three values at 0x20 and one at 0x30, 0x40 bytes apart.
+struct CloudWrkParticles {
+  mm::Vec3 unknown00; // Inferred role: position transformed by createParticlesUniform; original member name unknown.
+  u8 _10[0x20 - 0x10];
+  mm::Vec3 unknown20; // Inferred role: three uniform words at +0x14..+0x1c; original member name unknown.
+  f32 unknown30;      // Inferred role: uniform word at +0x10; original member name unknown.
+  u8 _34[0x40 - 0x34];
+};
 
 // Block types of the cloud shaders; only the indices used by the matched functions are known, the
 // original enumerator names are unknown.
@@ -63,5 +71,10 @@ public:
 };
 
 static_assert(sizeof(CloudUniform) == 0x38, "");
+
+static_assert(offsetof(CloudWrkParticles, unknown00) == 0x00, "");
+static_assert(offsetof(CloudWrkParticles, unknown20) == 0x20, "");
+static_assert(offsetof(CloudWrkParticles, unknown30) == 0x30, "");
+static_assert(sizeof(CloudWrkParticles) == 0x40, "");
 
 } // namespace cloud

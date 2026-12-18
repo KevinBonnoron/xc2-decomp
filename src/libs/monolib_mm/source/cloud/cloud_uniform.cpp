@@ -6,11 +6,50 @@
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
 #include "dr/dr_draw_work_info.h"
+#include "grlib/cglib_render_target.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 
 namespace cloud {
+
+// Inferred layout of the particle-calculation uniform block; original type name unknown.
+struct unknown003 {
+  f32 unknown00[0x10]; // Inferred role: transpose of unknownd0; original member name unknown.
+  f32 unknown40[0x10]; // Inferred role: transpose of unknown110; original member name unknown.
+  f32 unknown80;       // Inferred role: zeroed word; original member name unknown.
+  f32 unknown84;       // Inferred role: zeroed word; original member name unknown.
+  u32 unknown88;       // Inferred role: zeroed word; original member name unknown.
+  u32 unknown8c;       // Inferred role: width argument; original member name unknown.
+  f32 unknown90;       // Inferred role: texture width scaled by 1/32; original member name unknown.
+  f32 unknown94;       // Inferred role: texture height scaled by 1/32; original member name unknown.
+  f32 unknown98;       // Inferred role: texture width; original member name unknown.
+  f32 unknown9c;       // Inferred role: texture height; original member name unknown.
+  f32 unknowna0;       // Inferred role: -0.5 constant; original member name unknown.
+  f32 unknowna4;       // Inferred role: -0.5 constant; original member name unknown.
+  f32 unknowna8;       // Inferred role: reciprocal texture width; original member name unknown.
+  f32 unknownac;       // Inferred role: reciprocal texture height; original member name unknown.
+  f32 unknownb0;       // Inferred role: tile-rounded width; original member name unknown.
+  f32 unknownb4;       // Inferred role: tile-rounded height; original member name unknown.
+  f32 unknownb8;       // Inferred role: reciprocal twice the tile-rounded width; original member name unknown.
+  f32 unknownbc;       // Inferred role: reciprocal twice the tile-rounded height; original member name unknown.
+  f32 unknownc0;       // Inferred role: first plane colour red; original member name unknown.
+  f32 unknownc4;       // Inferred role: first plane colour green; original member name unknown.
+  f32 unknownc8;       // Inferred role: first plane colour blue; original member name unknown.
+  f32 unknowncc;       // Inferred role: 1.0 constant; original member name unknown.
+  f32 unknownd0;       // Inferred role: second plane colour red; original member name unknown.
+  f32 unknownd4;       // Inferred role: second plane colour green; original member name unknown.
+  f32 unknownd8;       // Inferred role: second plane colour blue; original member name unknown.
+  f32 unknowndc;       // Inferred role: 1.0 constant; original member name unknown.
+};
+
+static_assert(offsetof(unknown003, unknown40) == 0x40, "");
+static_assert(offsetof(unknown003, unknown80) == 0x80, "");
+static_assert(offsetof(unknown003, unknown8c) == 0x8c, "");
+static_assert(offsetof(unknown003, unknowndc) == 0xdc, "");
+static_assert(sizeof(unknown003) == 0xe0, "");
 
 // Uniform block byte size of each CloudUniformType; evidence: createUniform multiplies this value
 // by the instance count before setup.
@@ -175,6 +214,65 @@ void CloudUniform::getSampleOffsets_GaussBlur_Verticaly(f32 width, f32 height, i
   for (int i = 0; i < taps; i++) {
     offsets[i * 4 + 2] = offsets[i * 4 + 2] / sum * multiplier;
   }
+}
+
+// Transforms each particle position by unknown50 and writes the 8-word particle uniform:
+// xyz, unknown3b0, then particle unknown30 and unknown20.xyz.
+void CloudUniform::createParticlesUniform(const CloudWrkParticles *particles, u32 count) {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  const mm::Mat44 &mat = params->unknown50;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  for (u32 i = 0; i < count; i++) {
+    const CloudWrkParticles &particle = particles[i];
+    mm::Vec3 pos = mat.unknown023(particle.unknown00);
+    buff[0] = pos.x;
+    buff[1] = pos.y;
+    buff[2] = pos.z;
+    buff[3] = params->unknown3b0;
+    buff[4] = particle.unknown30;
+    buff[5] = particle.unknown20.x;
+    buff[6] = particle.unknown20.y;
+    buff[7] = particle.unknown20.z;
+    buff += 8;
+  }
+}
+
+// Packed particle-calculation parameters: two transposed matrices, screen extents derived from the
+// main render target texture, two rounded tile sizes and two colours.
+void CloudUniform::createPartCalcUniform(u32 width, u32 height) {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  grlib::CGLibTextureBuffer *texture = params->unknown420->unknown70;
+  unknown003 *buff = static_cast<unknown003 *>(getBuff());
+  grlib::ShdMat44TransposeMat44(buff->unknown00, params->unknownd0);
+  grlib::ShdMat44TransposeMat44(buff->unknown40, params->unknown110);
+  buff->unknown80 = 0.0f;
+  buff->unknown84 = 0.0f;
+  buff->unknown88 = 0;
+  buff->unknown8c = width;
+  f32 texSize = texture->getWidth() * 0.03125f;
+  buff->unknown90 = texSize;
+  texSize = texture->getHeight() * 0.03125f;
+  buff->unknown94 = texSize;
+  buff->unknown98 = texture->getWidth();
+  buff->unknown9c = texture->getHeight();
+  buff->unknowna0 = -0.5f;
+  buff->unknowna4 = -0.5f;
+  buff->unknowna8 = 1.0f / texture->getWidth();
+  buff->unknownac = 1.0f / texture->getHeight();
+  f32 tileW = static_cast<f32>((texture->getWidth() + height - 1) / height * height);
+  f32 tileH = static_cast<f32>((texture->getHeight() + height - 1) / height * height);
+  buff->unknownb0 = tileW;
+  buff->unknownb4 = tileH;
+  buff->unknownb8 = 1.0f / (tileW * 2.0f);
+  buff->unknownbc = 1.0f / (tileH * 2.0f);
+  buff->unknownc0 = params->unknown1b8[0].r;
+  buff->unknownc4 = params->unknown1b8[0].g;
+  buff->unknownc8 = params->unknown1b8[0].b;
+  buff->unknowncc = 1.0f;
+  buff->unknownd0 = params->unknown1b8[1].r;
+  buff->unknownd4 = params->unknown1b8[1].g;
+  buff->unknownd8 = params->unknown1b8[1].b;
+  buff->unknowndc = 1.0f;
 }
 
 // unknown400..408 used as a light direction (rotated by the view matrix and normalized), then
