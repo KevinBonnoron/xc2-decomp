@@ -24,6 +24,11 @@ inline void initClampSampler(grlib::CGLibSampler &sampler, GrlTexClamp clamp, Gr
   sampler.setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
 }
 
+inline void updateSamplers(grlib::CGLibSampler &first, grlib::CGLibSampler &second) {
+  first.updateData();
+  second.updateData();
+}
+
 } // namespace
 
 // Dispatches a shader type to the function that binds its decoded shader; indexed by
@@ -99,14 +104,10 @@ void CloudShaderMan::createShader() {
   unknowna8[6].setBorderColor(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
   unknowna8[7].initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_NEAREST);
   unknowna8[7].setBorderColor(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f));
-  unknowna8[0].updateData();
-  (unknowna8[1]).updateData();
-  unknowna8[2].updateData();
-  (unknowna8[3]).updateData();
-  unknowna8[4].updateData();
-  (unknowna8[5]).updateData();
-  unknowna8[6].updateData();
-  (unknowna8[7]).updateData();
+  updateSamplers(unknowna8[0], unknowna8[1]);
+  updateSamplers(unknowna8[2], unknowna8[3]);
+  updateSamplers(unknowna8[4], unknowna8[5]);
+  updateSamplers(unknowna8[6], unknowna8[7]);
 }
 
 void CloudShaderMan::update() {}
