@@ -4,6 +4,8 @@
 
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_mdl_data_obj.h"
+#include "grlib/cglib_ctl_vertex.h"
+#include "grlib/cglib_vtx_index.h"
 
 namespace cloud {
 struct CMLObjData;
@@ -56,6 +58,16 @@ void CloudMdlParts::setMdl(CloudMdlDataObj *mdlData, u32 index) {
   unknownb8 = src->unknownb6;
   unknown74 = src->unknownac;
   unknownb4 = (src->unknownb7 & 1) + 1;
+}
+
+void CloudMdlParts::bindVertex() {
+  CloudMdlDataObj::unknown002 *entry = unknown68->unknown58 + unknown68->unknown50[unknown70].unknownb4;
+  grlib::CGLibCtlVertex::setVertex(unknown68->unknown68[entry->unknown00].unknown00);
+}
+
+void CloudMdlParts::render() {
+  CloudMdlDataObj::unknown002 *entry = unknown68->unknown58 + unknown68->unknown50[unknown70].unknownb4;
+  unknown68->unknown68[entry->unknown00].unknown28.drawIndex(entry->unknown02, entry->unknown04 * 2);
 }
 
 // Advances the two tracked positions by the model position scaled by unknown80 and the per-axis
