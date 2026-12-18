@@ -10,6 +10,7 @@
 #include "cloud/cloud_vertex_man.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
+#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_dec_shader.h"
 #include "grlib/cglib_depth_ctl.h"
 #include "grlib/cglib_depth_target.h"
@@ -18,7 +19,7 @@
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_state.h"
-#include "grlib/cglib_texture_buffer.h"
+#include "grlib/cglib_vtx_fetch.h"
 
 namespace cloud {
 
