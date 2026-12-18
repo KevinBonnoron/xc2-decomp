@@ -47,7 +47,8 @@ public:
   bool unknown63; // Inferred role: skips the model render when set (CloudObjMdl); original member name unknown.
   u8 _64[0x66 - 0x64];
   bool unknown66; // Inferred role: is hole; original member name unknown.
-  u8 _67[0x70 - 0x67];
+  bool unknown67; // Inferred role: selects the model reduction render target in renderLastPoli; original member name unknown.
+  u8 _68[0x70 - 0x68];
 };
 
 static_assert(offsetof(CloudObjMan, unknown08) == 0x08, "");
@@ -63,6 +64,7 @@ static_assert(offsetof(CloudObjMan, unknown61) == 0x61, "");
 static_assert(offsetof(CloudObjMan, unknown62) == 0x62, "");
 static_assert(offsetof(CloudObjMan, unknown63) == 0x63, "");
 static_assert(offsetof(CloudObjMan, unknown66) == 0x66, "");
+static_assert(offsetof(CloudObjMan, unknown67) == 0x67, "");
 static_assert(sizeof(CloudObjMan) == 0x70, "");
 
 } // namespace cloud
