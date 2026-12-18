@@ -72,7 +72,10 @@ struct EmitterArg {
   u8 _095[0x09c - 0x095];
   f32 unknown9c; // Inferred role: bound extent; original member name unknown.
   f32 unknowna0; // Inferred role: bound extent; original member name unknown.
-  u8 _0a4[0x0c4 - 0x0a4];
+  // Inferred role: low half selects the size random range, high half is the size keyframe offset; original member name unknown.
+  u32 unknowna4;
+  u16 unknowna8; // Inferred role: size keyframe offset of the particle channel; original member name unknown.
+  u8 _0aa[0x0c4 - 0x0aa];
   u8 unknownc4;  // Inferred role: fit mode flags, bit 3 set for the fitting modes; original member name unknown.
   u8 unknownc5;  // Inferred role: rotation mode, 0 for a set rotation, 1 to add it, 2 to add it with a random sign; original member name unknown.
   u16 unknownc6; // Inferred role: rotation keyframe offset; original member name unknown.
@@ -123,6 +126,8 @@ static_assert(offsetof(EmitterArg, unknown18c) == 0x18c, "");
 static_assert(offsetof(EmitterArg, unknown8c) == 0x8c, "");
 static_assert(offsetof(EmitterArg, unknown9c) == 0x9c, "");
 static_assert(offsetof(EmitterArg, unknowna0) == 0xa0, "");
+static_assert(offsetof(EmitterArg, unknowna4) == 0xa4, "");
+static_assert(offsetof(EmitterArg, unknowna8) == 0xa8, "");
 static_assert(offsetof(EmitterArg, unknownc4) == 0xc4, "");
 static_assert(offsetof(EmitterArg, unknownc6) == 0xc6, "");
 static_assert(offsetof(EmitterArg, unknown90) == 0x90, "");
