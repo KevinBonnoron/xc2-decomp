@@ -7,6 +7,7 @@
 #include "grlib/cglib_sampler.h"
 #include "grlib/cglib_vtx_fetch.h"
 #include "mm_math/mm_col4.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
 namespace cloud {
