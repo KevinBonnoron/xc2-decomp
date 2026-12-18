@@ -95,6 +95,36 @@ void CloudObjMan::releaseMdlData(CloudMdlDataObj *mdlData) {
   delete mdlData;
 }
 
+bool CloudObjMan::update(const ml::IDrDrawWorkInfo *workInfo) {
+  unknown61 = false;
+  unknown5e = false;
+  unknown68 = false;
+  unknown69 = true;
+  unknown66 = false;
+  unknown38->apply(workInfo);
+  if (!isRender()) {
+    return false;
+  }
+  unknown40->imgUpdate();
+  for (CloudMdlDataObj *data = unknown18; data != nullptr;) {
+    bool alive = data->update();
+    CloudMdlDataObj *next = data->unknown08;
+    if (!alive) {
+      releaseMdlData(data);
+    }
+    data = next;
+  }
+  for (CloudObj *object = unknown00; object != nullptr; object = object->unknown10) {
+    object->update();
+  }
+  if (!unknown61 && unknown5e && unknown68 && unknown69) {
+    return false;
+  }
+  unknown38->parmUpdate();
+  unknown40->update();
+  return true;
+}
+
 CloudObjPlane *CloudObjMan::createPlane() {
   CloudObjPlane *plane = new (CloudMan::get()->unknown10) CloudObjPlane();
   unknown50 = plane;

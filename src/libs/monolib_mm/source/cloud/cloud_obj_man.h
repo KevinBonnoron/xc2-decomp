@@ -52,7 +52,9 @@ public:
   bool unknown5a;               // Inferred role: is plane side; original member name unknown.
   bool unknown5b;               // Inferred role: skips the plane alpha render when set (CloudObjPlane::alphaRender); original member name unknown.
   bool unknown5c;               // Inferred role: is sky; original member name unknown.
-  u8 _5d[0x61 - 0x5d];
+  u8 _5d;
+  bool unknown5e; // Inferred role: flag cleared by CloudObjMan::update and read before the frame render; original member name unknown.
+  u8 _5f[0x61 - 0x5f];
   bool unknown61; // Inferred role: is mdl; original member name unknown.
   bool unknown62; // Inferred role: skips the model alpha render when set (CloudObjMdl); original member name unknown.
   bool unknown63; // Inferred role: skips the model render when set (CloudObjMdl); original member name unknown.
@@ -76,6 +78,7 @@ static_assert(offsetof(CloudObjMan, unknown48) == 0x48, "");
 static_assert(offsetof(CloudObjMan, unknown50) == 0x50, "");
 static_assert(offsetof(CloudObjMan, unknown58) == 0x58, "");
 static_assert(offsetof(CloudObjMan, unknown5c) == 0x5c, "");
+static_assert(offsetof(CloudObjMan, unknown5e) == 0x5e, "");
 static_assert(offsetof(CloudObjMan, unknown61) == 0x61, "");
 static_assert(offsetof(CloudObjMan, unknown62) == 0x62, "");
 static_assert(offsetof(CloudObjMan, unknown63) == 0x63, "");
