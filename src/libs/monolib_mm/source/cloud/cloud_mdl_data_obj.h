@@ -18,7 +18,7 @@ public:
     u32 unknown50[3]; // Inferred role: original member name unknown.
     u8 _5c[0x70 - 0x5c];
     u32 unknown70; // Inferred role: original member name unknown.
-    u32 unknown74; // Inferred role: original member name unknown.
+    f32 unknown74; // Inferred role: X uniform factor copied to CloudMdlParts::unknown80; original member name unknown.
     u32 unknown78; // Inferred role: original member name unknown.
     u32 unknown7c; // Inferred role: original member name unknown.
     u32 unknown80; // Inferred role: original member name unknown.
@@ -29,8 +29,8 @@ public:
     u32 unknown94; // Inferred role: original member name unknown.
     u32 unknown98; // Inferred role: original member name unknown.
     u32 unknown9c; // Inferred role: original member name unknown.
-    u32 unknowna0; // Inferred role: original member name unknown.
-    u32 unknowna4; // Inferred role: original member name unknown.
+    f32 unknowna0; // Inferred role: x/z uniform factor copied to CloudMdlParts::unknowna8; original member name unknown.
+    f32 unknowna4; // Inferred role: y uniform factor copied to CloudMdlParts::unknownac; original member name unknown.
     u32 unknowna8; // Inferred role: original member name unknown.
     u16 unknownac; // Inferred role: original member name unknown.
     u8 _ae[0xb0 - 0xae];

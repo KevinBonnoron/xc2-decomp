@@ -1,7 +1,13 @@
 #include "cloud/cloud_mdl_parts.h"
 
+#include <math.h>
+
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_mdl_data_obj.h"
+
+namespace cloud {
+struct CMLObjData;
+} // namespace cloud
 
 namespace cloud {
 
@@ -50,6 +56,40 @@ void CloudMdlParts::setMdl(CloudMdlDataObj *mdlData, u32 index) {
   unknownb8 = src->unknownb6;
   unknown74 = src->unknownac;
   unknownb4 = (src->unknownb7 & 1) + 1;
+}
+
+// Advances the two tracked positions by the model position scaled by unknown80 and the per-axis
+// factors, wraps them into the part's range and rebuilds the polygon uniform.
+void CloudMdlParts::createUniform(const mm::Vec3 &pos) {
+  f32 scale = unknown80 * 0.05f;
+  unknown10.x += scale * (pos.x * unknowna8);
+  unknown10.y += scale * (pos.y * unknownac);
+  unknown10.z += scale * (pos.z * unknowna8);
+  unknown20.x += scale * (pos.x * unknowna8) * 10.0f;
+  unknown20.y += scale * (pos.y * unknownac) * 10.0f;
+  unknown20.z += scale * (pos.z * unknowna8) * 10.0f;
+  if (unknownb4 == 2) {
+    unknown10.x = fmodf(unknown10.x, 256.0f);
+    unknown10.y = fmodf(unknown10.y, 256.0f);
+    if (unknown10.z >= 4352.0f) {
+      unknown10.z -= 4352.0f;
+    } else if (unknown10.z <= -4352.0f) {
+      unknown10.z += 4352.0f;
+    }
+  } else {
+    unknown10.x = fmodf(unknown10.x, 1.0f);
+    unknown10.y = fmodf(unknown10.y, 1.0f);
+    unknown10.z = fmodf(unknown10.z, 1.0f);
+  }
+  unknown20.x = fmodf(unknown20.x, 256.0f);
+  unknown20.y = fmodf(unknown20.y, 256.0f);
+  if (unknown20.z >= 4352.0f) {
+    unknown20.z -= 4352.0f;
+  } else if (unknown20.z <= -4352.0f) {
+    unknown20.z += 4352.0f;
+  }
+  unknown30.createMdlPolyUniform(this, unknown10, unknown20, reinterpret_cast<const CMLObjData *>(unknown68->unknown50 + unknown70));
+  unknown30.updateData();
 }
 
 u32 CloudMdlParts::isDisp() const {

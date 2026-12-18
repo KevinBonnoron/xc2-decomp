@@ -35,7 +35,7 @@ public:
   u8 _76[0x78 - 0x76];
   u32 unknown78; // Inferred role: original member name unknown.
   u32 unknown7c; // Inferred role: original member name unknown.
-  u32 unknown80; // Inferred role: original member name unknown.
+  f32 unknown80; // Inferred role: scale applied to the model position by createUniform; original member name unknown.
   u32 unknown84; // Inferred role: original member name unknown.
   u32 unknown88; // Inferred role: original member name unknown.
   u32 unknown8c; // Inferred role: original member name unknown.
@@ -45,8 +45,8 @@ public:
   u32 unknown9c; // Inferred role: original member name unknown.
   u32 unknowna0; // Inferred role: original member name unknown.
   u32 unknowna4; // Inferred role: original member name unknown.
-  u32 unknowna8; // Inferred role: original member name unknown.
-  u32 unknownac; // Inferred role: original member name unknown.
+  f32 unknowna8; // Inferred role: x/z position factor used by createUniform; original member name unknown.
+  f32 unknownac; // Inferred role: y position factor used by createUniform; original member name unknown.
   u32 unknownb0; // Inferred role: original member name unknown.
   u32 unknownb4; // Inferred role: original member name unknown.
   u32 unknownb8; // Inferred role: original member name unknown.
