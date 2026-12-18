@@ -100,13 +100,13 @@ void CloudShaderMan::createShader() {
   unknowna8[7].initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_NEAREST);
   unknowna8[7].setBorderColor(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f));
   unknowna8[0].updateData();
-  unknowna8[1].updateData();
+  (unknowna8[1]).updateData();
   unknowna8[2].updateData();
-  unknowna8[3].updateData();
+  (unknowna8[3]).updateData();
   unknowna8[4].updateData();
-  unknowna8[5].updateData();
+  (unknowna8[5]).updateData();
   unknowna8[6].updateData();
-  unknowna8[7].updateData();
+  (unknowna8[7]).updateData();
 }
 
 void CloudShaderMan::update() {}

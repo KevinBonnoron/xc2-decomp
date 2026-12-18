@@ -124,7 +124,7 @@ void CloudObjMdl::renderBaseMdlPoli() {
   u32 colOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
   u32 mdlOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
   u32 fogOfs = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_FOG");
-  u32 posOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_POS");
+  u32 posOfs = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_POS");
   u32 countOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
   u32 t3dLoc = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3d");
   u32 texNoiseLoc = (shader->unknown58 + shader->unknown38)->getTextureLocation("texNoise");
