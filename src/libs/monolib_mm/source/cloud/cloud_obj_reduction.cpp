@@ -100,7 +100,7 @@ u32 CloudObjReduction::getPixelMem(u32 &size, u32 width, u32 height) {
   s_nPixelOfs[1] = getDepthSize(size, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);
   s_nPixelOfs[2] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
   s_nPixelOfs[3] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
-  s_nPixelOfs[4] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RG16F, false);
+  s_nPixelOfs[4] = CloudObjReduction::getImgSize(size, w, h, GRL_SURFACE_FORMAT_RG16F, false);
   s_nPixelOfs[5] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
   s_nPixelOfs[6] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RG8, false);
   s_nPixelOfs[7] = getImgSize(size, width >> 1, h, GRL_SURFACE_FORMAT_RGBA16F, false);
