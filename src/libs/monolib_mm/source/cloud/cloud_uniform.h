@@ -55,8 +55,8 @@ public:
   void createPartCalcUniform(u32 width, u32 height);
   void createDownDepthUniform(u32 width, u32 height);
   static f32 gaussianDistribution(f32 x, f32 y, f32 sigma);
-  static void getSampleOffsets_GaussBlur_Horizontally(f32 a, f32 b, int count, f32 *offsets, f32 c, f32 d);
-  static void getSampleOffsets_GaussBlur_Verticaly(f32 a, f32 b, int count, f32 *offsets, f32 c, f32 d);
+  void getSampleOffsets_GaussBlur_Horizontally(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho);
+  void getSampleOffsets_GaussBlur_Verticaly(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho);
 
   static u32 s_nUniformBlockSize[18];
   static f32 s_fPlaneSideRot[2];

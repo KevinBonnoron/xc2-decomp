@@ -130,6 +130,53 @@ f32 CloudUniform::gaussianDistribution(f32 x, f32 y, f32 sigma) {
   return g;
 }
 
+// Inferred role: gaussian weight of the blur kernels, inlined into the two functions below; original name unknown.
+// It cannot call gaussianDistribution because that body multiplies sigma by -2.0f while the game's blur code adds sigma + sigma.
+static f32 unknown002(f32 x, f32 y, f32 rho) {
+  f32 g = 1.0f / sqrtf(rho * 6.2831855f * rho);
+  g *= expf(-(x * x + y * y) / (2.0f * rho * rho));
+  return g;
+}
+
+// 0x71007c141c. The weight is bound by reference because the game computes the address `index | 2` before calling sqrtf/expf
+// and keeps it in x24 (writing offsets[index + 2] directly, or a value local, fails to match).
+void CloudUniform::getSampleOffsets_GaussBlur_Horizontally(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
+  f32 sum = 0.0f;
+  int taps = 0;
+  int index = 0;
+  for (int i = -count; i <= count; i++) {
+    offsets[index] = 1.0f / width * static_cast<f32>(i);
+    offsets[index + 1] = 0.0f;
+    f32 &weight = offsets[index + 2];
+    weight = unknown002(static_cast<f32>(i), 0.0f, rho);
+    sum += weight;
+    index += 4;
+    taps++;
+  }
+  for (int i = 0; i < taps; i++) {
+    offsets[i * 4 + 2] = offsets[i * 4 + 2] / sum * multiplier;
+  }
+}
+
+// 0x71007c1558. Same as getSampleOffsets_GaussBlur_Horizontally with the size and offset axis swapped.
+void CloudUniform::getSampleOffsets_GaussBlur_Verticaly(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
+  f32 sum = 0.0f;
+  int taps = 0;
+  int index = 0;
+  for (int i = -count; i <= count; i++) {
+    offsets[index] = 0.0f;
+    offsets[index + 1] = 1.0f / height * static_cast<f32>(i);
+    f32 &weight = offsets[index + 2];
+    weight = unknown002(static_cast<f32>(i), 0.0f, rho);
+    sum += weight;
+    index += 4;
+    taps++;
+  }
+  for (int i = 0; i < taps; i++) {
+    offsets[i * 4 + 2] = offsets[i * 4 + 2] / sum * multiplier;
+  }
+}
+
 // unknown400..408 used as a light direction (rotated by the view matrix and normalized), then
 // unknown3ec..3f4 used as the three light colours.
 void CloudUniform::createLightUniform() {
