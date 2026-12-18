@@ -190,11 +190,11 @@ void CloudVertexMan::createSphere() {
     for (int j = 0; j < 18; j++) {
       int next = j == 17 ? 0 : j + 1;
       index[n++] = topBase + j;
-      index[n++] = topBase + next;
+      index[n++] = (topBase + next);
       index[n++] = bottomBase + j;
-      index[n++] = bottomBase + j;
+      index[n++] = (bottomBase + j);
       index[n++] = topBase + next;
-      index[n++] = bottomBase + next;
+      index[n++] = (bottomBase + next);
     }
   }
   unknown48[4]->unlock();
@@ -259,9 +259,9 @@ void CloudVertexMan::createCapsule() {
       int next = j == 11 ? 0 : j + 1;
       index[n++] = topBase + j;
       index[n++] = topBase + next;
+      index[n++] = ((bottomBase + j));
       index[n++] = bottomBase + j;
-      index[n++] = bottomBase + j;
-      index[n++] = topBase + next;
+      index[n++] = ((topBase + next));
       index[n++] = bottomBase + next;
     }
   }
@@ -315,12 +315,12 @@ void CloudVertexMan::createHalfSphere() {
     int bottomBase = i * 16 + 1;
     for (int j = 0; j < 16; j++) {
       int next = j == 15 ? 0 : j + 1;
-      index[n++] = topBase + j;
+      index[n++] = ((topBase + j));
       index[n++] = topBase + next;
       index[n++] = bottomBase + j;
-      index[n++] = bottomBase + j;
+      index[n++] = ((bottomBase + j));
       index[n++] = topBase + next;
-      index[n++] = bottomBase + next;
+      index[n++] = (bottomBase + next);
     }
   }
   unknown48[5]->unlock();

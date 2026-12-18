@@ -12,6 +12,20 @@
 
 namespace cloud {
 
+namespace {
+
+inline void initRepeatSampler(grlib::CGLibSampler &sampler, GrlTexClamp clamp, GrlTexMagFilterType filter) {
+  sampler.initSampler(clamp, filter);
+  sampler.setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+}
+
+inline void initClampSampler(grlib::CGLibSampler &sampler, GrlTexClamp clamp, GrlTexMagFilterType filter) {
+  sampler.initSampler(clamp, filter);
+  sampler.setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+}
+
+} // namespace
+
 // Dispatches a shader type to the function that binds its decoded shader; indexed by
 // CloudShaderType.
 CloudShaderMan::unknown001 CloudShaderMan::s_CallSelect[16] = {
@@ -71,14 +85,10 @@ void CloudShaderMan::createShader() {
     unknown68[3].createFetchObj(attributes, 1);
   }
 
-  unknowna8[1].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
-  unknowna8[1].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
-  unknowna8[0].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-  unknowna8[0].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
-  unknowna8[3].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
-  unknowna8[3].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
-  unknowna8[2].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-  unknowna8[2].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+  initRepeatSampler(unknowna8[1], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  initRepeatSampler(unknowna8[0], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  initClampSampler(unknowna8[3], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  initClampSampler(unknowna8[2], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
   unknowna8[4].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
   unknowna8[4].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
   unknowna8[4].setFilter(GRL_TEX_MAG_FILTER_LINEAR, GRL_TEX_MIN_FILTER_UNKNOWN_5, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
