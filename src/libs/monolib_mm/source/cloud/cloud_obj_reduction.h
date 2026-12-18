@@ -21,6 +21,10 @@ public:
   static u32 getDepthSize(u32 &size, u32 width, u32 height, GrlDepthFormat format);
   static u32 getImgSize(u32 &size, u32 width, u32 height, GrlSurfaceFormat format, bool mipmap);
   void alphaFastRender();
+  void renderUpScale(grlib::CGLibRenderTarget &target);
+  void stencilRender();
+  void depthRender(bool);
+  bool counterRender(bool, bool);
   static u32 s_nPixelOfs[8];
   void skyBufferClear();
   void mdlBufferClear();
