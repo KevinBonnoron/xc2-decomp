@@ -63,6 +63,7 @@ public:
   virtual ~DrPixlMemMan();
   void setupMemBuff();
   static u32 getDepthSize(u32 &offset, u32 width, u32 height, GrlDepthFormat format);
+  static u32 getImgSize(u32 &offset, u32 width, u32 height, GrlSurfaceFormat format, bool hasMipMap);
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // Role: the memory area `index` of the ssao work targets of the current view. Its only user is DrPixlPostObjTSSAO::resetColorBuff (0x71008c188c, four calls). Form tried without the helper,
