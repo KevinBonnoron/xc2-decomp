@@ -6,7 +6,13 @@
 namespace ui {
 
 struct EventData {
-  EventData() : unknown00(0), unknown08(0), unknown0c(0), unknown10(0), unknown14(0) {}
+  EventData() {
+    unknown00 = 0;
+    unknown10 = 0;
+    unknown14 = 0;
+    unknown08 = 0;
+    unknown0c = 0;
+  }
 
   u16 unknown00; // Inferred role: type; original member name unknown.
   u8 _02[0x08 - 0x02];
