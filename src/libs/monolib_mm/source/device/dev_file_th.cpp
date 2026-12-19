@@ -27,6 +27,9 @@
 #include "nn/os.h"
 #include "nn/time_span.h"
 
+// The game's FileHandleTh pool allocator is not reconstructed; keep the template from emitting an unmatched copy here.
+template <> ml::FileHandleTh *mm::mtl::FixedObjectAllocator<ml::FileHandleTh, 640>::allocate();
+
 namespace ml {
 
 namespace dvfl_detail {
@@ -385,6 +388,16 @@ void DevFileTh::Impl::setSuspend(bool suspend) {}
 bool DevFileTh::Impl::isSuspend() const { return false; }
 
 bool DevFileTh::Impl::isInitialized() { return m_initialized; }
+
+FileHandleTh *DevFileTh::Impl::allocHandle(const DevFileParamTh &param) {
+  CS cs(unknown5a350);
+  FileHandleTh *handle = unknown08850.allocate();
+  if (handle != nullptr) {
+    handle->setup(param);
+    handle->unknown1f4 = true;
+  }
+  return handle;
+}
 
 void DevFileTh::Impl::start() {
   for (size_t i = 0; i < unknown08808.size(); i++) {
