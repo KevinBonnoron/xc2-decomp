@@ -46,7 +46,6 @@ public:
   void calcTagColorStart(const LayerTagTbl *table, u32 index);
   void calcTagIconStart(const LayerTagTbl *table, u32 index);
   void calcTagColorEnd();
-  // The game defines it out of line; not reconstructed yet.
   void calcTagRubyEnd();
   void calcTagWide();
   bool callTagEnd(const char *tag) override;
