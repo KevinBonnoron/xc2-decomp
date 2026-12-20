@@ -1,7 +1,6 @@
 #include "dr/dr_res_mdo_mat.h"
 
 #include <math.h>
-#include <new>
 #include <string.h>
 
 #include "dr/dr_calc_man.h"
@@ -11,7 +10,6 @@
 #include "dr/dr_res_mdo_mesh_obj.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
-#include "grlib/cglib_vtx_instans.h"
 #include "grlib/shd_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -273,11 +271,6 @@ int DrResMdoMeshObj::calcWorkSize(const u8 *resource) {
     }
   }
   return size;
-}
-
-int DrResMdoMeshObj::create(u8 *work, const u8 *resource) {
-  new (work) grlib::CGLibVtxInstans();
-  return reinterpret_cast<DrResMdoMeshObj *>(work)->setup(resource, work);
 }
 
 void DrResMdoMeshObj::release(DrResMdoMeshObj *&meshObj) {

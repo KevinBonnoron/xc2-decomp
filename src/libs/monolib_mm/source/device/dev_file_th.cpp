@@ -27,7 +27,8 @@
 #include "nn/os.h"
 #include "nn/time_span.h"
 
-// The game's FileHandleTh pool allocator is not reconstructed; keep the template from emitting an unmatched copy here.
+// Follows the mtl_mem_manager.cpp:36 precedent for decisions 51 and 53: declare the specialization so the call uses the game symbol; remove this declaration once FixedObjectAllocator<FileHandleTh,
+// 640>::allocate matches.
 template <> ml::FileHandleTh *mm::mtl::FixedObjectAllocator<ml::FileHandleTh, 640>::allocate();
 
 namespace ml {
@@ -389,16 +390,6 @@ bool DevFileTh::Impl::isSuspend() const { return false; }
 
 bool DevFileTh::Impl::isInitialized() { return m_initialized; }
 
-FileHandleTh *DevFileTh::Impl::allocHandle(const DevFileParamTh &param) {
-  CS cs(unknown5a350);
-  FileHandleTh *handle = unknown08850.allocate();
-  if (handle != nullptr) {
-    handle->setup(param);
-    handle->unknown1f4 = true;
-  }
-  return handle;
-}
-
 void DevFileTh::Impl::start() {
   for (size_t i = 0; i < unknown08808.size(); i++) {
     Thread *thread = *unknown08808.at(i);
@@ -620,6 +611,16 @@ bool DevFileTh::Impl::isLoading(FileHandleTh *handle) {
     }
   }
   return false;
+}
+
+FileHandleTh *DevFileTh::Impl::allocHandle(const DevFileParamTh &param) {
+  CS cs(unknown5a350);
+  FileHandleTh *handle = unknown08850.allocate();
+  if (handle != nullptr) {
+    handle->setup(param);
+    handle->unknown1f4 = true;
+  }
+  return handle;
 }
 
 bool DevFileTh::Impl::isLoadingBusy() {

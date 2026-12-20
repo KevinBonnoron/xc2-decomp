@@ -161,7 +161,6 @@ public:
     void releaseRequest(DevFileJobTh *job);
     void updateCancel();
     bool isLoadingBusy();
-    FileHandleTh *allocHandle(const DevFileParamTh &param);
     FileHandleTh *checkValidFile(const char *path, IWorkEvent *event);
     bool writeFileBlock(const char *path, const void *data, u32 size, int offset);
     void *readFileBlock(const DevFileParamTh &param, int *size, mm::VAL64 *time, const dvfl_detail::LoadMediaParam &media, DevFileAccessor *accessor);
@@ -196,6 +195,7 @@ public:
     void rfCancel(FileHandleTh *handle);
     bool isBusy();
     bool isLoading(FileHandleTh *handle);
+    FileHandleTh *allocHandle(const DevFileParamTh &param);
     void start();
     void tail();
     bool isLapTimeForDebug() { return false; }
