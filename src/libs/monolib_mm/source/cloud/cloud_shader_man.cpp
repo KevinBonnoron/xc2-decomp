@@ -12,25 +12,6 @@
 
 namespace cloud {
 
-namespace {
-
-inline void initRepeatSampler(grlib::CGLibSampler &sampler, GrlTexClamp clamp, GrlTexMagFilterType filter) {
-  sampler.initSampler(clamp, filter);
-  sampler.setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
-}
-
-inline void initClampSampler(grlib::CGLibSampler &sampler, GrlTexClamp clamp, GrlTexMagFilterType filter) {
-  sampler.initSampler(clamp, filter);
-  sampler.setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
-}
-
-inline void updateSamplers(grlib::CGLibSampler &first, grlib::CGLibSampler &second) {
-  first.updateData();
-  second.updateData();
-}
-
-} // namespace
-
 // Dispatches a shader type to the function that binds its decoded shader; indexed by
 // CloudShaderType.
 CloudShaderMan::unknown001 CloudShaderMan::s_CallSelect[16] = {
@@ -90,10 +71,14 @@ void CloudShaderMan::createShader() {
     unknown68[3].createFetchObj(attributes, 1);
   }
 
-  initRepeatSampler(unknowna8[1], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
-  initRepeatSampler(unknowna8[0], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-  initClampSampler(unknowna8[3], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
-  initClampSampler(unknowna8[2], GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[1].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  unknowna8[1].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+  unknowna8[0].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[0].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+  unknowna8[3].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  unknowna8[3].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+  unknowna8[2].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[2].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
   unknowna8[4].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
   unknowna8[4].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
   unknowna8[4].setFilter(GRL_TEX_MAG_FILTER_LINEAR, GRL_TEX_MIN_FILTER_UNKNOWN_5, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
@@ -104,10 +89,14 @@ void CloudShaderMan::createShader() {
   unknowna8[6].setBorderColor(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
   unknowna8[7].initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_NEAREST);
   unknowna8[7].setBorderColor(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f));
-  updateSamplers(unknowna8[0], unknowna8[1]);
-  updateSamplers(unknowna8[2], unknowna8[3]);
-  updateSamplers(unknowna8[4], unknowna8[5]);
-  updateSamplers(unknowna8[6], unknowna8[7]);
+  unknowna8[0].updateData();
+  unknowna8[1].updateData();
+  unknowna8[2].updateData();
+  unknowna8[3].updateData();
+  unknowna8[4].updateData();
+  unknowna8[5].updateData();
+  unknowna8[6].updateData();
+  unknowna8[7].updateData();
 }
 
 void CloudShaderMan::update() {}

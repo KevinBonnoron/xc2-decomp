@@ -115,7 +115,7 @@ void CloudObjMdl::renderBaseMdlPoli() {
   u32 renderMode = shader->getDeclarationOfs("RENDER_MODE");
   u32 noiseMode = shader->getDeclarationOfs("NOISE_MODE");
   u32 planMode = shader->getDeclarationOfs("PLAN_MODE");
-  if (planeOn == true) {
+  if (planeOn) {
     shader->setDeclarationIdx(planMode, 2);
   } else {
     shader->setDeclarationIdx(planMode, 1);
@@ -123,11 +123,11 @@ void CloudObjMdl::renderBaseMdlPoli() {
   u32 fetch = CloudShaderMan::s_reShdFtxTbl[static_cast<CloudShaderType>(7)];
   u32 colOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
   u32 mdlOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
-  u32 fogOfs = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_FOG");
-  u32 posOfs = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_POS");
+  u32 fogOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_FOG");
+  u32 posOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_POS");
   u32 countOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
   u32 t3dLoc = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3d");
-  u32 texNoiseLoc = (shader->unknown58 + shader->unknown38)->getTextureLocation("texNoise");
+  u32 texNoiseLoc = (shader->unknown38 + shader->unknown58)->getTextureLocation("texNoise");
   u32 defDepLoc = (shader->unknown38 + shader->unknown58)->getTextureLocation("defDep");
   shaderMan->setTexture(t3dLoc, *textureMan->unknown00[0], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
   shaderMan->setTexture(texNoiseLoc, *textureMan->unknown00[2], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
@@ -173,7 +173,7 @@ void CloudObjMdl::renderBaseMdlPoli() {
   u32 count1Ofs = (finalShader->unknown38 + finalShader->unknown58)->getUniformBlockOfs("U_COUNT1");
   u32 s0Loc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("s0");
   u32 s1Loc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("s1");
-  u32 ztexLoc = (finalShader->unknown58 + finalShader->unknown38)->getTextureLocation("ztex");
+  u32 ztexLoc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("ztex");
   u32 chkdLoc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("chkd");
   finalShaderMan->setTexture(s0Loc, *endReduction->unknown70.unknown70, static_cast<CloudSamplerType>(1));
   finalShaderMan->setTexture(s1Loc, *endReduction->unknown1358.unknown70, static_cast<CloudSamplerType>(1));

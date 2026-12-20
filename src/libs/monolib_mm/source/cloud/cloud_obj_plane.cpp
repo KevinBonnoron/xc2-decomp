@@ -97,7 +97,7 @@ void CloudObjPlane::renderFog(u32 index) {
   reduction->unknown70.setRenderTarget(*reduction->unknown1ae8.unknown120);
   grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(9), 1, 1, 1);
   u32 mdl = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
-  u32 fog = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_FOG");
+  u32 fog = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_FOG");
   u32 count = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
   u32 col = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
   unknown20[index].setUniformBlock(mdl);
@@ -137,11 +137,11 @@ void CloudObjPlane::renderLastPoli(u32 index) {
   CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
   grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(10), index == 0 ? 2 : 4, 1, 1);
   u32 mdl = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
-  u32 col = (shader->unknown58 + shader->unknown38)->getUniformBlockOfs("U_COL");
+  u32 col = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
   u32 count = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
-  u32 base = (shader->unknown58 + shader->unknown38)->getTextureLocation("base");
+  u32 base = (shader->unknown38 + shader->unknown58)->getTextureLocation("base");
   u32 dept = (shader->unknown38 + shader->unknown58)->getTextureLocation("dept");
-  u32 zmdl = (shader->unknown58 + shader->unknown38)->getTextureLocation("zmdl");
+  u32 zmdl = (shader->unknown38 + shader->unknown58)->getTextureLocation("zmdl");
   u32 maskTex = (shader->unknown38 + shader->unknown58)->getTextureLocation("maskTex");
   shaderMan->setTexture(base, *reduction->unknown70.unknown70, static_cast<CloudSamplerType>(2));
   shaderMan->setTexture(zmdl, *reduction->unknown438.unknown70, static_cast<CloudSamplerType>(2));
