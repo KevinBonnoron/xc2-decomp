@@ -1,12 +1,11 @@
 #include "ui/plugin/ui_object_sync_plugin.h"
 
 #include "framework/memory/framework_memory.h"
+#include "mm_math/mm_pnt.h"
+#include "mm_math/mm_vec2.h"
 #include "ui/plugin/ui_object_plugin_util.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
-
-#include "mm_math/mm_pnt.h"
-#include "mm_math/mm_vec2.h"
 
 namespace ui {
 
