@@ -6,6 +6,7 @@
 namespace ui {
 
 struct EventData {
+  // The store order (0x10/0x14 before 0x08/0x0c) is the game's at 0x6d9e3c; a mem-initializer list swaps that pair.
   EventData() {
     unknown00 = 0;
     unknown10 = 0;
