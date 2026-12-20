@@ -158,7 +158,7 @@ void DrLightObjDir::initDir() {
   unknown80.r = 1.0f;
   unknown80.g = 1.0f;
   unknown80.b = 1.0f;
-  unknown80.a = 1.0f;
+  unknown8c = 1.0f;
   unknown70.x = 0.0f;
   unknown70.y = 0.0f;
   unknown70.z = -1.0f;

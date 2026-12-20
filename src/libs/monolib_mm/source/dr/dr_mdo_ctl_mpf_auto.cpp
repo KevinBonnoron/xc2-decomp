@@ -187,7 +187,7 @@ bool DrMdoCtlMpfAuto::gridColiInstPosRangeChk(const MdsMpfAutoPosTree *tree) {
   if ((tree->unknown1c & unknown70) == 0 || tree->unknown00 < unknown88 || tree->unknown08 > unknown90 || tree->unknown04 < unknown8c || tree->unknown0c > unknown94) {
     return false;
   }
-  int count = tree->unknown18_0;
+  int count = tree->unknown18;
   if (count != 0) {
     const u32 *indices = unknown58->unknown68 + tree->unknown10;
     for (int i = 0; i < count; i++) {
@@ -196,11 +196,11 @@ bool DrMdoCtlMpfAuto::gridColiInstPosRangeChk(const MdsMpfAutoPosTree *tree) {
       }
     }
   }
-  count = tree->unknown18_16;
+  count = tree->unknown1a;
   if (count != 0) {
     const u32 *indices = unknown58->unknown68 + tree->unknown14;
-    for (int i = 0; i < count; i++) {
-      const MdsMpfAutoPosData *data = &unknown58->m_mdsMpfAutoPosData[*indices++];
+    for (int i = 0; i < count; i++, indices++) {
+      const MdsMpfAutoPosData *data = unknown58->m_mdsMpfAutoPosData + *indices;
       if ((data->unknownb4 & unknown70) == 0) {
         break;
       }
@@ -382,6 +382,126 @@ bool DrMdoCtlMpfAuto::StockWorkPoint() {
   unknown144[unknown104] = 1;
   unknown104++;
   return false;
+}
+
+void DrMdoCtlMpfAuto::setupAutoMpf(const u8 *data, const u8 *autoData, u8 *work) {
+  unknown00 = reinterpret_cast<const MdsMpfAutoHead *>(autoData);
+  unknown08 = reinterpret_cast<const unknown510 *>(data + unknown00->unknown04);
+  m_mdsMpfAutoHlvPoliTree = nullptr;
+  unknown50 = reinterpret_cast<_wkMpfAutoBuff *>(work);
+  unknown58 = reinterpret_cast<_wkMpfAutoBuff *>(work);
+  size_t base;
+  if (unknown00->unknown5c == 0) {
+    unknown60 = reinterpret_cast<_wkMpfAutoBuff **>(work + 0x70);
+    *unknown60 = reinterpret_cast<_wkMpfAutoBuff *>(work);
+    unknown68 = 1;
+    unknown58->unknown00 = unknown00->unknown2c;
+    unknown58->unknown08 = unknown00->unknown34;
+    unknown58->unknown04 = unknown00->unknown30;
+    unknown58->unknown0c = unknown00->unknown38;
+    unknown58->unknown10 = data + unknown00->unknown08;
+    unknown58->unknown18 = data + unknown00->unknown0c;
+    unknown58->unknown20 = data + unknown00->unknown10;
+    unknown58->unknown28 = data + unknown00->unknown14;
+    unknown58->unknown30 = data + unknown00->unknown18;
+    unknown38 = unknown58->unknown30;
+    if (unknown00->unknown1c != 0) {
+      unknown58->m_mdsMpfAutoTree = reinterpret_cast<const MdsMpfAutoTree *>(data + unknown00->unknown1c);
+    } else {
+      unknown58->m_mdsMpfAutoTree = nullptr;
+    }
+    unknown58->unknown40 = reinterpret_cast<const u32 *>(data + unknown00->unknown20);
+    unknown58->unknown48 = reinterpret_cast<const u32 *>(data + unknown00->unknown24);
+    unknown58->unknown50 = reinterpret_cast<const unknown515 *>(data + unknown00->unknown28);
+    if (unknown00->unknown40 != 0 && unknown00->unknown3c == -0xd) {
+      unknown58->m_mdsMpfAutoPosData = reinterpret_cast<const MdsMpfAutoPosData *>(data + unknown00->unknown40);
+      unknown58->m_mdsMpfAutoPosTree = reinterpret_cast<const MdsMpfAutoPosTree *>(data + unknown00->unknown44);
+      unknown58->unknown68 = reinterpret_cast<const u32 *>(data + unknown00->unknown48);
+      unknown30 = unknown58->unknown68;
+      unknown10 = data + unknown00->unknown50;
+      unknown18 = data + unknown00->unknown54;
+      unknown20 = data + unknown00->unknown58;
+      m_mdsMpfAutoHlvPoliTree = reinterpret_cast<const MdsMpfAutoHlvPoliTree *>(data + unknown00->unknown4c);
+    } else {
+      unknown58->m_mdsMpfAutoPosData = nullptr;
+    }
+    base = 0x78;
+  } else {
+    base = 0;
+    if (unknown00->unknown4c != 0 && unknown00->unknown3c == -0xd) {
+      unknown38 = data + unknown00->unknown18;
+      unknown30 = reinterpret_cast<const u32 *>(data + unknown00->unknown48);
+      unknown10 = data + unknown00->unknown50;
+      unknown18 = data + unknown00->unknown54;
+      unknown20 = data + unknown00->unknown58;
+      m_mdsMpfAutoHlvPoliTree = reinterpret_cast<const MdsMpfAutoHlvPoliTree *>(data + unknown00->unknown4c);
+    }
+  }
+  unknown74 = 0;
+  unknown158 = reinterpret_cast<_MPFWorkAutoInf **>(work + base);
+  int offset = base;
+  offset += static_cast<u32>(unknown00->unknown00) * 8;
+  unknown160 = reinterpret_cast<_MPFWorkAutoInf **>(work + offset);
+  offset += static_cast<u32>(unknown00->unknown00) * 8;
+  offset = unknown113(offset);
+  unknownc0 = reinterpret_cast<mm::Vec3 *>(work + offset);
+  offset += static_cast<u32>(unknown00->unknown00) * 0x10;
+  offset = unknown113(offset);
+  for (int i = 0; i < unknown00->unknown00; i++) {
+    mm::Vec3 &position = unknownc0[i];
+    position.x = -100000.0f;
+    position.y = -100000.0f;
+    position.z = -100000.0f;
+    unknown158[i] = nullptr;
+    unknown160[i] = nullptr;
+  }
+  unknownf0 = reinterpret_cast<unknown512 *>(work + offset);
+}
+
+void DrMdoCtlMpfAuto::seachInstTree(const MdsMpfAutoPosTree *tree) {
+  if ((tree->unknown1c & unknown70) == 0 || tree->unknown00 < unknownd0.unknown00 || tree->unknown08 > unknownd0.unknown00 || tree->unknown04 < unknownd0.unknown08 ||
+      tree->unknown0c > unknownd0.unknown08) {
+    return;
+  }
+  int count = tree->unknown18;
+  if (count != 0) {
+    const u32 *indices = unknown58->unknown68 + tree->unknown10;
+    for (int i = 0; i < count; i++) {
+      seachInstTree(unknown58->m_mdsMpfAutoPosTree + *indices++);
+    }
+  }
+  count = tree->unknown1a;
+  if (count != 0) {
+    const u32 *indices = unknown58->unknown68 + tree->unknown14;
+    for (int i = 0; i < count; i++, indices++) {
+      const MdsMpfAutoPosData *data = unknown58->m_mdsMpfAutoPosData + *indices;
+      if ((data->unknownb4 & unknown70) == 0) {
+        continue;
+      }
+      if (data->unknowna0 < unknownd0.unknown00 || data->unknowna8 > unknownd0.unknown00 || data->unknowna4 < unknownd0.unknown08 || data->unknownac > unknownd0.unknown08) {
+        continue;
+      }
+      gridTreeInstColiCalc(m_mdsMpfAutoHlvPoliTree + data->unknownb8, data);
+    }
+  }
+}
+
+void DrMdoCtlMpfAuto::gridTreeInstColiCalc(const MdsMpfAutoHlvPoliTree *tree, const MdsMpfAutoPosData *data) {
+  unknown40 = data;
+  f32 x = unknownd0.unknown00;
+  f32 y = data->unknown34;
+  f32 z = unknownd0.unknown08;
+  mm::Vec3 position = data->unknown40.unknown023(mm::Vec3(unknownd0.unknown00, data->unknown34, unknownd0.unknown08));
+  unknownb0.z = position.z;
+  unknownb0.x = position.x;
+  unknownb0.y = position.y;
+  unknownd0.unknown00 = position.x;
+  unknownd0.unknown04 = position.y;
+  unknownd0.unknown08 = position.z;
+  caclTreePoliColi(tree);
+  unknownd0.unknown00 = x;
+  unknownd0.unknown04 = y;
+  unknownd0.unknown08 = z;
 }
 
 } // namespace ml

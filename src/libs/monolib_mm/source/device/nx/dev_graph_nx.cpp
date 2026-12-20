@@ -15,10 +15,18 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_rect.h"
+#include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
 namespace ml {
+
+namespace {
+
+// Inferred role: font name set by entrySasakiFont; original name unknown.
+mm::mtl::FixStr<64> unknown116;
+
+} // namespace
 
 DevGraphNx::DevGraphNx(const char *name, WorkObj *parent) : DevGraph(name, parent), unknown370(0), unknown6d0(nullptr) {}
 
@@ -141,5 +149,7 @@ u32 DevGraphNx::thDestroy(void *argument, void *userData) {
   grlib::CGLibManager::get()->deviceRelease();
   return 1;
 }
+
+void DevGraphNx::entrySasakiFont(const char *name) { unknown116 = name; }
 
 } // namespace ml

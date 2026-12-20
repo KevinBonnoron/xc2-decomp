@@ -24,7 +24,6 @@
 #include "dr/dr_res_mdo_seam_read.h"
 #include "dr/dr_res_mdo_sort.h"
 #include "grlib/cglib_etc_uniform_block.h"
-#include "grlib/shd_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
@@ -450,9 +449,7 @@ bool DrMdoCtlSeamAll::shadowCacheRender(DrPixlShadowCacheObj &cache) {
   mm::Mat44 matrix;
   matrix.unknown009(m_matrix, cache.unknown850);
   grlib::CGLibEtcUniformBlock uniform;
-  grlib::ShdMat44TransposeMat44(reinterpret_cast<f32 *>(uniform.getBuff()), matrix);
-  uniform.updateData(sizeof(mm::Mat44));
-  unknown170 = &uniform;
+  unknown167(uniform, matrix);
   if (cache.unknown808 & 0x10) {
     unknown168 |= 0x80;
   }

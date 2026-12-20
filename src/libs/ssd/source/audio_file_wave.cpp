@@ -1,7 +1,9 @@
 #include <stddef.h>
+#include <stdio.h>
 
 #include "ssd/ssd_audio_file.h"
 #include "ssd/ssd_buffer.h"
+#include "ssd/ssd_debug.h"
 #include "ssd/ssd_io_stream.h"
 #include "types.h"
 
@@ -65,6 +67,74 @@ void AudioFileWave::SetPositionBySample(u64 sample) {
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_BEGIN, position, nullptr);
 }
 
+// The locals are declared in this order for the game's frame layout; the second GetSize result (0x710099e288) is not used, and the zeroing of the chunk stays two 32 bit stores
+// (`AudioChunk chunk = {}` is one 64 bit store and GVN then widens the loads of the tag and the size into one).
+Result AudioFileWave::PreLoad() {
+  if (!m_ioStreamBase->IsOpen()) {
+    return static_cast<Result>(-1);
+  }
+  unknown002 header;
+  u64 totalSize;
+  u64 fileSize;
+  u64 headerSize;
+  u64 position;
+  m_ioStreamBase->GetSize(&fileSize);
+  unknown1c = fileSize;
+  m_ioStreamBase->Read(0xc, &header, &headerSize);
+  m_ioStreamBase->GetSize(&totalSize);
+  unknown20 = 0;
+  unknown24 = 0;
+  unknown34 = 1;
+  unknown30 = 0;
+  unknown44 = 0;
+  unknown48 = 0;
+  unknown4c = 0;
+  unknown4e = 0;
+  unknown50 = false;
+  NewReadBuffer(0x400);
+  m_ioStreamBase->GetPosition(&position);
+  while (position < unknown1c) {
+    AudioChunk chunk;
+    chunk.unknown00 = 0;
+    chunk.unknown04 = 0;
+    m_ioStreamBase->Read(8, &chunk, nullptr);
+    switch (unknown004(chunk.unknown00)) {
+    case 0x666d7420:
+      ReadWaveInfo(&chunk);
+      break;
+    case 0x64617461:
+      ReadWaveSound(&chunk);
+      break;
+    case 0x736d706c:
+      ReadWaveLoopPosition(&chunk);
+      break;
+    case 0:
+      log_message(u"Panic!! : ");
+      ::printf("AudioFileWave::PreLoad() : Check Error !\n");
+      abort();
+      break;
+    default: {
+      u64 size = chunk.unknown04;
+      u64 skip = size + (size & 1);
+      m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_CURRENT, skip, nullptr);
+      break;
+    }
+    }
+    m_ioStreamBase->GetPosition(&position);
+  }
+  SSD_ASSERT(unknown1c == position, u"Assert : \"%s\", %s:%d", u"dataInfo_.fileSize_ == position", u"D:/ssd/ssd51/ssd/sources/media/audio_file_wav.cpp", 106);
+  Result result;
+  if (unknown20 == 0) {
+    result = static_cast<Result>(-1);
+  } else {
+    unknown30 = unknown40 != 0 ? unknown24 / unknown40 : 0;
+    SetPositionBySample(0);
+    result = static_cast<Result>(0);
+  }
+  DeleteReadBuffer();
+  return result;
+}
+
 // The game reads the chunk size as a 64 bit local (u64 size, like ReadWaveSound; 0x710099e53c ldr w1 zero extended): with a u32 local or none the vtable slot load (0x710099e544)
 // is scheduled right after the vtable load (1 differing row, 29 instructions both ways). The first three statements after the read use the old bits per sample member:
 // 0x710099e554 loads unknown38 before the store of the new one and 0x710099e568 stores the derived pair at 0x3c, then 0x710099e578 stores the pair again from the new value.
@@ -99,10 +169,10 @@ void AudioFileWave::ReadWaveLoopPosition(AudioChunk *chunk) {
     if (buffer->unknown24 != 0) {
       u32 start = buffer->unknown34;
       u32 end = buffer->unknown38;
-      unknown4c = 1;
-      unknown4e = 2;
       unknown44 = start;
       unknown48 = end;
+      unknown4c = 1;
+      unknown4e = 2;
       unknown50 = start != end;
     }
   }

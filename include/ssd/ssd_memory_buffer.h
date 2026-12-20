@@ -7,6 +7,7 @@ class Allocator;
 
 class MemoryBuffer {
 public:
+  MemoryBuffer() : unknown08(nullptr), unknown10(0) {}
   virtual ~MemoryBuffer() { Free(); }
   void Alloc(size_t size, size_t alignment, Allocator *allocator);
   void Free();

@@ -19,6 +19,8 @@ namespace ui {
 class UIInputPointer : public UIInputLayer {
 public:
   struct SelectionSetup {
+    SelectionSetup() : unknown08(0), unknown10(nullptr) {}
+
     mm::Rect<s16> unknown00;             // Inferred role: region; original member name unknown.
     u32 unknown08;                       // Role and original member name unknown.
     mm::mtl::ReferenceObject *unknown10; // Inferred role: list; original member name unknown.
@@ -42,6 +44,7 @@ public:
   virtual bool hasEventExt() const;
   virtual void clearExt();
   virtual UIInputPointer *castUIInputPointer();
+  virtual bool updateImpl();
 
   u16 unknown1e0; // Inferred role: pointer setup; original member name unknown.
   u8 unknown1e2;  // Inferred role: pointer setup; original member name unknown.

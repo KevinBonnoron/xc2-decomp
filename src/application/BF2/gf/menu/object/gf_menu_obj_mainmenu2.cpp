@@ -467,6 +467,23 @@ void GfMenuObjMainMenu2::refreshCharChangeBl(ui::UIObjectAcc &acc, GfMenuBladeLi
   }
 }
 
+void GfMenuObjMainMenu2::openChrChange2Sub(ui::UIObjectAcc &acc, ChrChangeParam &param) {
+  mm::Rect<s16> rect;
+  acc.getLayoutRect("chr_icon_1", rect);
+  mm::Rect<s16> next;
+  acc.getLayoutRect("chr_icon_2", next);
+  if (param.unknown00 == 0) {
+    u32 count = param.m_menuDriverList->getSize();
+    GfMenuObjUtil::placeObjectHLeft(acc.unknown10, "LAY_chr_change_dr@%02d", count, mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x);
+  } else {
+    u32 count = param.m_menuBladeList->getSize();
+    if (count > 5) {
+      count = 5;
+    }
+    GfMenuObjUtil::placeObjectHLeft(acc.unknown10, "LAY_chr_change_bl@%02d", count, mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x);
+  }
+}
+
 void GfMenuObjMainMenu2::closeChrChangeSub(ui::UIObjectAcc &acc, ChrChangeParam &param) {
   u32 layer;
   if (param.unknown00 == 0) {

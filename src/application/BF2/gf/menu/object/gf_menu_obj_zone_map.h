@@ -54,6 +54,14 @@ public:
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
+  class PointSelectListener : public ui::UIObjectListener {
+  public:
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x20 - 0x0c];
+    GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
+  };
+
   struct MapJumpInfo {
     MapJumpInfo() : unknown00(0), unknown04(-1) {}
 
@@ -78,6 +86,7 @@ public:
   static bool setupMapList(GfMenuZoneMapList *list);
   static void setupZoneMap(ui::UIObjectAcc &acc, GfMenuZoneMapList *list, ui::UISelectObjList *objects, bool);
   void clearTex();
+  void loadTex();
   static void setupPoint(ui::UIObjectAcc &acc, GfMenuZoneMapList *list, ui::UISelectObjList *objects);
   static void setupHelp(ui::UIObjectAcc &acc);
   static void sendEvent(u32 handle, u32 type, u32 param);

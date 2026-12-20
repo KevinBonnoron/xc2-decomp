@@ -668,6 +668,44 @@ void DebDraw::clear() {
   }
 }
 
+// Written out (ruling 8): the product of the matrix argument with the model matrix (identity moved by minus the camera position, the unknown30 reads come after the identity stores) is 16
+// statements. Mat44::unknown008/unknown009, Mat44::unknown001 or a file-local function for it (1.0.0: 0x7100705814, 127 instructions) differ in the order of the operands of the last add of
+// each column 3 element (4 instructions), and Mat44::unknown007 (Vec3 by value) stores rows[2][2] and rows[2][3] as two words (stp w, wzr) where the game has one 64-bit store. The gate's
+// report of the repeated product statements is therefore kept.
+void DebDraw::setMatrix(const mm::Mat44 &matrix) {
+  if (!m_cacheDraw->setMatrix(matrix)) {
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 4; j++) {
+        unknownc0.rows[i][j] = i == j ? 1.0f : 0.0f;
+      }
+    }
+    unknownc0.rows[3][0] = -unknown30.x;
+    unknownc0.rows[3][1] = -unknown30.y;
+    unknownc0.rows[3][2] = -unknown30.z;
+    unknownc0.rows[3][3] = 1.0f;
+    mm::Mat44 result;
+    result.rows[0][0] = matrix.rows[0][0] * unknownc0.rows[0][0] + matrix.rows[0][1] * unknownc0.rows[1][0] + matrix.rows[0][2] * unknownc0.rows[2][0] + matrix.rows[0][3] * unknownc0.rows[3][0];
+    result.rows[0][1] = matrix.rows[0][0] * unknownc0.rows[0][1] + matrix.rows[0][1] * unknownc0.rows[1][1] + matrix.rows[0][2] * unknownc0.rows[2][1] + matrix.rows[0][3] * unknownc0.rows[3][1];
+    result.rows[0][2] = matrix.rows[0][0] * unknownc0.rows[0][2] + matrix.rows[0][1] * unknownc0.rows[1][2] + matrix.rows[0][2] * unknownc0.rows[2][2] + matrix.rows[0][3] * unknownc0.rows[3][2];
+    result.rows[0][3] = matrix.rows[0][0] * unknownc0.rows[0][3] + matrix.rows[0][1] * unknownc0.rows[1][3] + matrix.rows[0][2] * unknownc0.rows[2][3] + matrix.rows[0][3] * unknownc0.rows[3][3];
+    result.rows[1][0] = matrix.rows[1][0] * unknownc0.rows[0][0] + matrix.rows[1][1] * unknownc0.rows[1][0] + matrix.rows[1][2] * unknownc0.rows[2][0] + matrix.rows[1][3] * unknownc0.rows[3][0];
+    result.rows[1][1] = matrix.rows[1][0] * unknownc0.rows[0][1] + matrix.rows[1][1] * unknownc0.rows[1][1] + matrix.rows[1][2] * unknownc0.rows[2][1] + matrix.rows[1][3] * unknownc0.rows[3][1];
+    result.rows[1][2] = matrix.rows[1][0] * unknownc0.rows[0][2] + matrix.rows[1][1] * unknownc0.rows[1][2] + matrix.rows[1][2] * unknownc0.rows[2][2] + matrix.rows[1][3] * unknownc0.rows[3][2];
+    result.rows[1][3] = matrix.rows[1][0] * unknownc0.rows[0][3] + matrix.rows[1][1] * unknownc0.rows[1][3] + matrix.rows[1][2] * unknownc0.rows[2][3] + matrix.rows[1][3] * unknownc0.rows[3][3];
+    result.rows[2][0] = matrix.rows[2][0] * unknownc0.rows[0][0] + matrix.rows[2][1] * unknownc0.rows[1][0] + matrix.rows[2][2] * unknownc0.rows[2][0] + matrix.rows[2][3] * unknownc0.rows[3][0];
+    result.rows[2][1] = matrix.rows[2][0] * unknownc0.rows[0][1] + matrix.rows[2][1] * unknownc0.rows[1][1] + matrix.rows[2][2] * unknownc0.rows[2][1] + matrix.rows[2][3] * unknownc0.rows[3][1];
+    result.rows[2][2] = matrix.rows[2][0] * unknownc0.rows[0][2] + matrix.rows[2][1] * unknownc0.rows[1][2] + matrix.rows[2][2] * unknownc0.rows[2][2] + matrix.rows[2][3] * unknownc0.rows[3][2];
+    result.rows[2][3] = matrix.rows[2][0] * unknownc0.rows[0][3] + matrix.rows[2][1] * unknownc0.rows[1][3] + matrix.rows[2][2] * unknownc0.rows[2][3] + matrix.rows[2][3] * unknownc0.rows[3][3];
+    result.rows[3][0] = matrix.rows[3][0] * unknownc0.rows[0][0] + matrix.rows[3][1] * unknownc0.rows[1][0] + matrix.rows[3][2] * unknownc0.rows[2][0] + matrix.rows[3][3] * unknownc0.rows[3][0];
+    result.rows[3][1] = matrix.rows[3][0] * unknownc0.rows[0][1] + matrix.rows[3][1] * unknownc0.rows[1][1] + matrix.rows[3][2] * unknownc0.rows[2][1] + matrix.rows[3][3] * unknownc0.rows[3][1];
+    result.rows[3][2] = matrix.rows[3][0] * unknownc0.rows[0][2] + matrix.rows[3][1] * unknownc0.rows[1][2] + matrix.rows[3][2] * unknownc0.rows[2][2] + matrix.rows[3][3] * unknownc0.rows[3][2];
+    result.rows[3][3] = matrix.rows[3][0] * unknownc0.rows[0][3] + matrix.rows[3][1] * unknownc0.rows[1][3] + matrix.rows[3][2] * unknownc0.rows[2][3] + matrix.rows[3][3] * unknownc0.rows[3][3];
+    unknownc0 = result;
+    unknown08 &= ~0x24;
+    unknown08 |= 0x20;
+  }
+}
+
 void DebDraw::setZComp(bool isEnable) {
   if (!m_cacheDraw->setZComp(isEnable)) {
     unknown154 = isEnable;

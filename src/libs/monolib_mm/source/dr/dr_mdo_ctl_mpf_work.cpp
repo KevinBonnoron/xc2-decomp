@@ -4,6 +4,7 @@
 
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
+#include "grlib/cglib_vtx_instans.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
@@ -61,6 +62,149 @@ void DrMdoCtlMpfWork::createPosList(int index, grlib::CGLibVtxInstans *instans) 
     createPosMdlRenderList(select, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
   } else {
     createPosBillRenderList(select, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
+  }
+}
+
+// Inferred role: size of the instance of a position from its type; original name unknown.
+static f32 unknown032(const MdsMpfPosData *pos, f32 step, f32 scale) {
+  u32 type = pos->unknown0c.unknown03;
+  return step * (type & 0xf) + 1.0f - scale;
+}
+
+// Inferred role: fills the model instance of a position, scaled by its size and turned by its angle; original name unknown.
+static void unknown031(_wkMpfInsMdlVertex *vertex, const MdsMpfPosData *pos, f32 size) {
+  f32 angle = pos->unknown0c.unknown03 * (6.2831855f / 256.0f);
+  f32 sine = sinf(angle) * size;
+  f32 cosine = cosf(angle) * size;
+  // A mm::Vec3 local: GVN then widens x and y to one 64-bit load as in the game; field-wise copies keep 32-bit loads. [1][2] and [1][3] are stored after row 2 (the game's order).
+  mm::Vec3 position(pos->unknown00, pos->unknown04, pos->unknown08);
+  vertex->unknown00[0][0] = cosine;
+  vertex->unknown00[0][1] = 0.0f;
+  vertex->unknown00[0][2] = sine;
+  vertex->unknown00[0][3] = position.x;
+  vertex->unknown00[1][0] = 0.0f;
+  vertex->unknown00[1][1] = size;
+  vertex->unknown00[2][0] = -sine;
+  vertex->unknown00[2][1] = 0.0f;
+  vertex->unknown00[2][2] = cosine;
+  vertex->unknown00[1][2] = 0.0f;
+  vertex->unknown00[1][3] = position.y;
+  vertex->unknown00[2][3] = position.z;
+  vertex->unknown30 = pos->unknown0c;
+}
+
+// 0x7100801238, 372 instructions: model instances (0x38 bytes) of the positions, in one run (flag 4 clear) or grouped by type (flag 4 set). The four copy loops stay written out
+// (pointer walk in the first mode, per-type arrays in the second), as in the game. Measured: the alpha run of the first mode starts from the array slot, not from a local;
+// the chunk count is read once per chunk (`count`), else the per-iteration reload of the u8 stores gives a different loop.
+void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff) {
+  if (select->m_objChk == 0) {
+    return;
+  }
+  u32 offset = instans->unknown08;
+  if ((offset & 0x1f) != 0) {
+    offset += -offset & 0x1f;
+    instans->unknown08 = offset;
+  }
+  void *buffer = instans->getNextInstansBuff();
+  unknown738 *layout = static_cast<unknown738 *>(buffer);
+  u32 *list = layout->unknown00;
+  f32 step = (scale + scale) * 0.03125f;
+  void *posVertex[32];
+  u16 posIndex[32];
+  void *alphaVertex[32];
+  u16 alphaIndex[32];
+  bool hasAlpha = false;
+  if ((select->unknown22 & 4) == 0) {
+    select->unknown26 = 1;
+    select->unknown28 = 0;
+    select->unknown2c = 0;
+    select->unknown08[0] = offset;
+    s32 posTotal = 0;
+    s32 alphaTotal = 0;
+    for (int i = 0; i < 32; i++) {
+      posTotal += select->unknown00[i];
+      alphaTotal += select->unknown10[i];
+    }
+    select->unknown00[0] = posTotal;
+    _wkMpfInsMdlVertex *vertex = static_cast<_wkMpfInsMdlVertex *>(buffer);
+    posVertex[0] = vertex;
+    size_t posSize = posTotal * sizeof(_wkMpfInsMdlVertex);
+    alphaVertex[0] = static_cast<u8 *>(buffer) + posSize;
+    select->unknown10[0] = alphaTotal;
+    select->unknown18[0] = posSize + offset;
+    instans->unknown08 += select->m_objChk * sizeof(_wkMpfInsMdlVertex);
+    for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
+      const void **entry = chunk->unknown08;
+      int count = chunk->unknown00;
+      for (int i = 0; i < count; i++, entry++, vertex++) {
+        const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
+        unknown031(vertex, pos, unknown032(pos, step, scale));
+      }
+    }
+    vertex = static_cast<_wkMpfInsMdlVertex *>(alphaVertex[0]);
+    for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
+      const void **entry = chunk->unknown08;
+      u8 *alpha = chunk->unknown10;
+      int count = chunk->unknown00;
+      for (int i = 0; i < count; i++, entry++, alpha++, vertex++) {
+        const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
+        unknown031(vertex, pos, unknown032(pos, step, scale));
+        vertex->unknown30.unknown03 = *alpha;
+        hasAlpha = true;
+      }
+    }
+  } else {
+    select->unknown2e = 4;
+    select->unknown2c = 0x80;
+    select->unknown28 = offset;
+    select->unknown26 = 0;
+    u32 used = 0;
+    u32 dataOffset = offset + 0x80;
+    u8 *data = layout->unknown80;
+    for (int i = 0; i < 32; i++) {
+      posIndex[i] = 0;
+      alphaIndex[i] = 0;
+      if (select->unknown00[i] != 0 || select->unknown10[i] != 0) {
+        posVertex[i] = data + used;
+        select->unknown08[select->unknown26] = used + dataOffset;
+        select->unknown00[select->unknown26] = select->unknown00[i];
+        used += select->unknown00[i] * sizeof(_wkMpfInsMdlVertex);
+        alphaVertex[i] = data + used;
+        select->unknown18[select->unknown26] = used + dataOffset;
+        select->unknown10[select->unknown26] = select->unknown10[i];
+        used += select->unknown10[i] * sizeof(_wkMpfInsMdlVertex);
+        select->unknown26++;
+        *list++ = i * 2;
+      }
+    }
+    instans->unknown08 += select->m_objChk * sizeof(_wkMpfInsMdlVertex) + 0x80;
+    for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
+      const void **entry = chunk->unknown08;
+      int count = chunk->unknown00;
+      for (int i = 0; i < count; i++, entry++) {
+        const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
+        f32 size = unknown032(pos, step, scale);
+        u32 type = pos->unknown0c.unknown03 & 0xf;
+        unknown031(static_cast<_wkMpfInsMdlVertex *>(posVertex[type]) + posIndex[type]++, pos, size);
+      }
+    }
+    for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
+      const void **entry = chunk->unknown08;
+      u8 *alpha = chunk->unknown10;
+      int count = chunk->unknown00;
+      for (int i = 0; i < count; i++, entry++, alpha++) {
+        const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
+        f32 size = unknown032(pos, step, scale);
+        u32 type = pos->unknown0c.unknown03 & 0xf;
+        _wkMpfInsMdlVertex *vertex = static_cast<_wkMpfInsMdlVertex *>(alphaVertex[type]) + alphaIndex[type]++;
+        unknown031(vertex, pos, size);
+        vertex->unknown30.unknown03 = *alpha;
+        hasAlpha = true;
+      }
+    }
+  }
+  if (hasAlpha) {
+    select->unknown22 |= 8;
   }
 }
 
@@ -238,13 +382,13 @@ void DrMdoCtlMpfWork::auto_alpha_fastSet(_wkMpfAlphaObjBuff *buff, const _MPFWor
 
 void DrMdoCtlMpfWork::stockObj(int index, const MdsMpfPosData *pos) {
   m_wkMpfObjSelect[index].m_objChk++;
-  m_wkMpfObjSelect[index].unknown00[pos->unknown0f & 0xf]++;
+  m_wkMpfObjSelect[index].unknown00[pos->unknown0c.unknown03 & 0xf]++;
   (this->*m_wkMpfObjSelect[index].m_wkMpfObjBuff->unknown18.unknown00)(m_wkMpfObjSelect[index].m_wkMpfObjBuff, pos, index);
 }
 
 void DrMdoCtlMpfWork::stockObj(int index, const MdsMpfPosData *pos, f32 alpha) {
   m_wkMpfObjSelect[index].m_objChk++;
-  m_wkMpfObjSelect[index].unknown10[pos->unknown0f & 0xf]++;
+  m_wkMpfObjSelect[index].unknown10[pos->unknown0c.unknown03 & 0xf]++;
   (this->*m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff->unknown20.unknown00)(m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff, pos, index, alpha);
 }
 

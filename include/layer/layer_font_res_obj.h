@@ -53,6 +53,7 @@ public:
   ~LayerFontResObj() override;
   const LyrFontInfoData *getFontInfo(u16 &index, u16 code) const;
   void getFontUvParms(f32 &u, f32 &v, f32 &w, f32 &h, u16 index) const;
+  void getFontUvParms(f32 &u, f32 &v, f32 &w, f32 &h, const LyrFontInfoData *info, u16 index) const;
   void setFontData(const void *data);
   void setupResource() override;
   void release() override;

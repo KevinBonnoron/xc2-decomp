@@ -65,6 +65,7 @@ public:
   ~DevFileArchiver() override;
   void initialize();
   void finalize();
+  void addArchive(MEDIA media, const void *data, size_t size, const char *name, const char *file);
   bool removeArchive(MEDIA media, const char *name);
   bool getFileInfo(MEDIA media, const char *path, FileInfoResult &result) const;
 

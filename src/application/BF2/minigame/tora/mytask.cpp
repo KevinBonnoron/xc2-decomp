@@ -1,10 +1,33 @@
 // Original file name unknown: the game calls these functions out of line from minigame_tora.cpp, so they are in another translation unit.
-#include "minigame/tora/minigame_tora.h"
-
 #include "gf/gf_allocator.h"
+#include "minigame/tora/minigame_tora.h"
+#include "types.h"
 
 namespace minigame {
 namespace tora {
+
+void mytask::reset() {
+  unknown10 = static_cast<_sTask *>(unknown00);
+  unknown18 = nullptr;
+  unknown20 = nullptr;
+  _sTask *node = unknown10;
+  if (node != nullptr) {
+    for (int i = 0; i < unknown0c - 1; i++) {
+      // The slot size is a runtime value; the game adds it to the address as an integer.
+      _sTask *next = reinterpret_cast<_sTask *>(reinterpret_cast<u64>(node) + unknown08);
+      node->unknown00 = next;
+      node = next;
+    }
+    node->unknown00 = nullptr;
+  }
+}
+
+mytask::mytask(int taskSize, int taskCount) {
+  unknown00 = gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0)->allocate(taskCount * taskSize, 0x40);
+  unknown08 = taskSize;
+  unknown0c = taskCount;
+  reset();
+}
 
 mytask::~mytask() { gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0)->deallocate(unknown00); }
 

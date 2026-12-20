@@ -16,12 +16,47 @@ FileResTh::FileResTh() {
   unknownf0 = true;
   unknownf4 = 0;
   unknownf8 = nullptr;
-  unknowne0 = 0;
+  m_VAL64.unknown00 = 0;
 }
 
 FileResTh::~FileResTh() { release(); }
 
 bool FileResTh::isExist() const { return m_glassBreakage != nullptr; }
+
+bool FileResTh::loadBlock(mtl::ALLOC_HANDLE handle, const char *path, u32 option, u32 priority) {
+  release();
+  DevFileParamTh param;
+  param._08 = handle;
+  param.unknown00 = path;
+  param._54 = option;
+  param._5c = priority;
+  SetName(PathUtil::getFilePtrFromPath(path));
+  m_glassBreakage = DevFileTh::readFileBlock(param, &unknownd0, &m_VAL64);
+  if (m_glassBreakage != nullptr) {
+    unknownf4 = 2;
+  } else {
+    unknownd0 = -2;
+    unknownf4 = 3;
+  }
+  return m_glassBreakage != nullptr;
+}
+
+bool FileResTh::loadBlock(mm::mtl::IAllocator *allocator, const char *path, u32 option) {
+  release();
+  DevFileParamTh param;
+  param._10 = allocator;
+  param.unknown00 = path;
+  param._54 = option;
+  SetName(PathUtil::getFilePtrFromPath(path));
+  m_glassBreakage = DevFileTh::readFileBlock(param, &unknownd0, &m_VAL64);
+  if (m_glassBreakage != nullptr) {
+    unknownf4 = 2;
+  } else {
+    unknownd0 = -2;
+    unknownf4 = 3;
+  }
+  return m_glassBreakage != nullptr;
+}
 
 bool FileResTh::load(mtl::ALLOC_HANDLE handle, const char *path, u32 option, FILE_PRIO priority) {
   release();
@@ -83,7 +118,7 @@ void FileResTh::release() {
   }
   unknownd0 = -1;
   unknownf4 = 0;
-  unknowne0 = 0;
+  m_VAL64.unknown00 = 0;
 }
 
 void FileResTh::setMem(void *buffer, int size, const char *name, bool isBufferOwner) {
@@ -99,8 +134,8 @@ bool FileResTh::OnFileEvent(EventFileTh *event) {
     m_fileHandleTh->unknown08 = nullptr;
     m_glassBreakage = buffer;
     unknownd0 = m_fileHandleTh->unknown18;
-    unknowne8 = m_fileHandleTh->unknown1c8;
-    unknowne0 = m_fileHandleTh->m_time;
+    m_VAL64.unknown08 = m_fileHandleTh->unknown1c8;
+    m_VAL64.unknown00 = m_fileHandleTh->m_time;
     unknownf8 = static_cast<mm::mtl::IAllocator *>(m_fileHandleTh->unknown30);
     unknownf4 = 2;
   } else {

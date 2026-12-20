@@ -142,6 +142,13 @@ u32 GfDataMercenaries::getTeamMax() {
 
 u32 GfDataMercenaries::getTeamNum() { return GfDataManager::getDataGame()->m_sDataMercenaries.unknown00.size(); }
 
+void GfDataMercenaries::addTeam() {
+  mm::mtl::FixedVector<unknown120, 3> &teams = GfDataManager::getDataGame()->m_sDataMercenaries.unknown00;
+  unknown120 team;
+  team.unknown10 = getTeamNum() + 1;
+  teams.push_back(team);
+}
+
 bool GfDataMercenaries::getReserver(mm::mtl::FixedVector<u16, 422> &reservers) {
   GfDataBlade::getListReserver(reservers);
   return !reservers.empty();

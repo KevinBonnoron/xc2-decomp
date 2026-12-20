@@ -274,6 +274,93 @@ void DrCalcViewWork::shadowBegin(const mm::Mat44 &matrix) {
 
 void DrCalcViewWork::shadowEnd() { memcpy(&unknownc0, &unknown140, 0x40); }
 
+// Ruling 8 (measured): the statements from the view matrix inverse to the unit vectors are written out in reflectionBegin and reflectionEnd (32 lines each, the game inlines them in both). A
+// static helper for the part after the position store is not inlined (328 instructions against 823 for reflectionBegin, 312 against 807 for reflectionEnd). The game copies the matrix to
+// unknown40 with memmove in reflectionBegin only, stores the position after the unit view direction (the scheduler moves it into the inverse when it is stored right after the copy), adds
+// the translation to the product of the three terms and stores z, x, y of the unit vector of the x axis (the other five orders measured differ by 2 to 4 lines).
+void DrCalcViewWork::reflectionBegin(const mm::Mat44 &matrix) {
+  f32 positionX = matrix.rows[3][0];
+  f32 positionY = matrix.rows[3][1];
+  f32 positionZ = matrix.rows[3][2];
+  unknown710 = unknown00;
+  unknown750 = unknown400;
+  shadowBegin(matrix);
+  unknown00 = matrix;
+  memmove(&unknown40, &matrix, sizeof(mm::Mat44));
+  unknown40.unknown012();
+  f32 directionX = 0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + -1.0f * unknown00.rows[2][0];
+  f32 directionY = 0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + -1.0f * unknown00.rows[2][1];
+  f32 directionZ = 0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + -1.0f * unknown00.rows[2][2];
+  unknown410.x = directionX;
+  unknown410.y = directionY;
+  unknown410.z = directionZ;
+  unknown410.unknown001();
+  unknown400.x = positionX;
+  unknown400.y = positionY;
+  unknown400.z = positionZ;
+  unknown200 = unknown40 * unknown180;
+  f32 sightX = unknown410.x * unknown00.rows[0][0] + unknown410.y * unknown00.rows[1][0] + unknown410.z * unknown00.rows[2][0];
+  f32 sightY = unknown410.x * unknown00.rows[0][1] + unknown410.y * unknown00.rows[1][1] + unknown410.z * unknown00.rows[2][1];
+  f32 sightZ = unknown410.x * unknown00.rows[0][2] + unknown410.y * unknown00.rows[1][2] + unknown410.z * unknown00.rows[2][2];
+  unknown420 = mm::Vec3(sightX, sightY, sightZ);
+  unknown420.unknown001();
+  f32 viewX = unknown400.x * unknown40.rows[0][0] + unknown400.y * unknown40.rows[1][0] + unknown400.z * unknown40.rows[2][0] + unknown40.rows[3][0];
+  f32 viewY = unknown400.x * unknown40.rows[0][1] + unknown400.y * unknown40.rows[1][1] + unknown400.z * unknown40.rows[2][1] + unknown40.rows[3][1];
+  f32 viewZ = unknown400.x * unknown40.rows[0][2] + unknown400.y * unknown40.rows[1][2] + unknown400.z * unknown40.rows[2][2] + unknown40.rows[3][2];
+  unknown450.x = viewX;
+  unknown450.y = viewY;
+  unknown450.z = viewZ;
+  f32 rightX = 1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0];
+  f32 rightY = 1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1];
+  f32 rightZ = 1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2];
+  unknown470.z = rightZ;
+  unknown470.x = rightX;
+  unknown470.y = rightY;
+  unknown480 = mm::Vec3(0.0f * unknown00.rows[0][0] + 1.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
+                        0.0f * unknown00.rows[0][1] + 1.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
+                        0.0f * unknown00.rows[0][2] + 1.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  unknown470.unknown001();
+  unknown480.unknown001();
+}
+
+void DrCalcViewWork::reflectionEnd() {
+  shadowEnd();
+  unknown400 = unknown750;
+  unknown00 = unknown710;
+  unknown40 = unknown710;
+  unknown40.unknown012();
+  f32 directionX = 0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + -1.0f * unknown00.rows[2][0];
+  f32 directionY = 0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + -1.0f * unknown00.rows[2][1];
+  f32 directionZ = 0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + -1.0f * unknown00.rows[2][2];
+  unknown410.x = directionX;
+  unknown410.y = directionY;
+  unknown410.z = directionZ;
+  unknown410.unknown001();
+  unknown200 = unknown40 * unknown180;
+  f32 sightX = unknown410.x * unknown00.rows[0][0] + unknown410.y * unknown00.rows[1][0] + unknown410.z * unknown00.rows[2][0];
+  f32 sightY = unknown410.x * unknown00.rows[0][1] + unknown410.y * unknown00.rows[1][1] + unknown410.z * unknown00.rows[2][1];
+  f32 sightZ = unknown410.x * unknown00.rows[0][2] + unknown410.y * unknown00.rows[1][2] + unknown410.z * unknown00.rows[2][2];
+  unknown420 = mm::Vec3(sightX, sightY, sightZ);
+  unknown420.unknown001();
+  f32 viewX = unknown400.x * unknown40.rows[0][0] + unknown400.y * unknown40.rows[1][0] + unknown400.z * unknown40.rows[2][0] + unknown40.rows[3][0];
+  f32 viewY = unknown400.x * unknown40.rows[0][1] + unknown400.y * unknown40.rows[1][1] + unknown400.z * unknown40.rows[2][1] + unknown40.rows[3][1];
+  f32 viewZ = unknown400.x * unknown40.rows[0][2] + unknown400.y * unknown40.rows[1][2] + unknown400.z * unknown40.rows[2][2] + unknown40.rows[3][2];
+  unknown450.x = viewX;
+  unknown450.y = viewY;
+  unknown450.z = viewZ;
+  f32 rightX = 1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0];
+  f32 rightY = 1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1];
+  f32 rightZ = 1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2];
+  unknown470.z = rightZ;
+  unknown470.x = rightX;
+  unknown470.y = rightY;
+  unknown480 = mm::Vec3(0.0f * unknown00.rows[0][0] + 1.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
+                        0.0f * unknown00.rows[0][1] + 1.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
+                        0.0f * unknown00.rows[0][2] + 1.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  unknown470.unknown001();
+  unknown480.unknown001();
+}
+
 f32 DrCalcViewWork::getPixlLen(f32 depth, f32 length) const {
   f32 clipW = unknown180.rows[2][3] * depth + unknown180.rows[3][3];
   return unknown4d0 * length / -clipW;

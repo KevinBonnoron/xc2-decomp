@@ -13,6 +13,7 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/field/gf_field_manager.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
@@ -446,6 +447,27 @@ GfFieldLod::BdatInfo::BdatInfo(u16 bdatId) : unknown00(0), unknown04(0.0f), unkn
   if (bdatId != 0) {
     create(bdatId);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Whether any of the three conditions is set. Forms tried without it in GfFieldLod::BdatInfo::CondInfo::isCondMatched (0x71002e48e8, 37 instructions): the negated `&&` chain
+// (`!scenario && !quest && condition == 0`) is 38 instructions, and with a `bool` local for the scenario test 37 instructions with 20 differing lines.
+static bool hasCondition(const GfFieldLod::BdatInfo::CondInfo &cond) { return cond.m_scenarioFlagCond.isEnable() || cond.m_questFlagCond.isEnable() || cond.unknown08 != 0; }
+
+bool GfFieldLod::BdatInfo::CondInfo::isCondMatched() const {
+  if (!hasCondition(*this)) {
+    return false;
+  }
+  if (m_scenarioFlagCond.isEnable() && !m_scenarioFlagCond.isMatch()) {
+    return false;
+  }
+  if (m_questFlagCond.isEnable() && !m_questFlagCond.isMatch()) {
+    return false;
+  }
+  if (unknown08 != 0 && !GfGameCond::isGameCond(unknown08)) {
+    return false;
+  }
+  return true;
 }
 
 void GfFieldLod::BdatInfo::create(u16 bdatId) {

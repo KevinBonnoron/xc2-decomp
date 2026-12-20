@@ -53,6 +53,7 @@ public:
   static void fadeGuide(bool param0);
   static void setupList(u32 list, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups);
   static bool exchangeTextRemove(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action);
+  static bool exchangeTextAdd(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action, u32 value);
   static void dupClose(mm::mtl::FixedVector<DupItem, 16> &table);
   static void setupScreen(u32 handle, mm::mtl::FixedVector<DupItem, 16> &table);
   static void dispOffIconTable(mm::mtl::FixedVector<DupItem, 16> &table, u32 index);

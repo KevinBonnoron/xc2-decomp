@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -21,7 +22,13 @@ public:
   mm::Mat44 unknown190; // Inferred role: projection matrix without jitter, copied from DrCalcViewWork::unknown380 (0x71008ad8ac); original member name unknown.
   u8 _1d0[0x1d4 - 0x1d0];
   f32 m_fogTbl[27]; // Name from CloudCalcParams::getFogTbl; original member name unknown.
-  u8 _240[0x420 - 0x240];
+  u8 _240[0x244 - 0x240];
+  mm::Col3 unknown244; // Inferred role: ambient light color, copied from DrLightMan::unknown12c by DrLightMan::stockDirList (1.0.0: 0x71007e5c94); original member name unknown.
+  mm::Col3 unknown250; // Inferred role: sun light color, copied from DrLightMan::unknown120; original member name unknown.
+  u8 _25c[0x260 - 0x25c];
+  mm::Vec3 unknown260; // Inferred role: sun light direction, copied from DrLightMan::unknown110; original member name unknown.
+  mm::Vec3 unknown270; // Inferred role: view space direction, copied from DrLightMan::unknown140; original member name unknown.
+  u8 _280[0x420 - 0x280];
   mm::Mat44 m_shadowMatrix[3]; // Name from CloudCalcParams::getShadowMatrix; original member name unknown.
   f32 m_shadowOfs[3];          // Name from CloudCalcParams::getShadowOfs; original member name unknown.
   f32 unknown4ec;              // Role unknown; original member name unknown.
@@ -48,6 +55,10 @@ static_assert(offsetof(IDrDrawWorkInfo, unknownd0) == 0xd0, "");
 static_assert(offsetof(IDrDrawWorkInfo, unknown110) == 0x110, "");
 static_assert(offsetof(IDrDrawWorkInfo, unknown150) == 0x150, "");
 static_assert(offsetof(IDrDrawWorkInfo, unknown190) == 0x190, "");
+static_assert(offsetof(IDrDrawWorkInfo, unknown244) == 0x244, "");
+static_assert(offsetof(IDrDrawWorkInfo, unknown250) == 0x250, "");
+static_assert(offsetof(IDrDrawWorkInfo, unknown260) == 0x260, "");
+static_assert(offsetof(IDrDrawWorkInfo, unknown270) == 0x270, "");
 static_assert(offsetof(IDrDrawWorkInfo, m_fogTbl) == 0x1d4, "");
 static_assert(offsetof(IDrDrawWorkInfo, m_shadowMatrix) == 0x420, "");
 static_assert(offsetof(IDrDrawWorkInfo, m_shadowOfs) == 0x4e0, "");

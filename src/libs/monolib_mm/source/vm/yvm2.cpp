@@ -11,6 +11,7 @@
 
 #include "types.h"
 #include "vm/vm.h"
+#include "vm/vm_plugin.h"
 
 #line 1 "C:/Monolithsoft/BF2/prog/libs/monolib_mm/source/vm/yvm2.c"
 
@@ -149,41 +150,10 @@ struct unknown008 {
   const char *unknown08; // Inferred role: name of the package; original member name unknown.
 };
 
-// Inferred role: function of a plugin table, which ends with an entry without name; original name unknown.
-struct unknown009 {
-  const char *unknown00; // Inferred role: name of the function; original member name unknown.
-  void *unknown08;       // Inferred role: function; original member name unknown.
-};
-
 // Inferred role: slot of the plugin table; original name unknown.
 struct unknown010 {
   const char *unknown00; // Inferred role: name of the plugin; original member name unknown.
   unknown009 *unknown08; // Inferred role: functions of the plugin; original member name unknown.
-};
-
-// Inferred role: property of an object class, the table ends with an entry without name; original name unknown.
-struct unknown011 {
-  const char *unknown00; // Inferred role: name of the property; original member name unknown.
-  void *unknown08;       // Inferred role: unused here; original member name unknown.
-  void *unknown10;       // Inferred role: unused here; original member name unknown.
-  int unknown18;         // Inferred role: length of the name; original member name unknown.
-  int unknown1c;         // Inferred role: unused here; original member name unknown.
-};
-
-// Inferred role: selector of an object class, the table ends with an entry without name; original name unknown.
-struct unknown012 {
-  const char *unknown00; // Inferred role: name of the selector; original member name unknown.
-  void *unknown08;       // Inferred role: unused here; original member name unknown.
-  int unknown10;         // Inferred role: length of the name; original member name unknown.
-  int unknown14;         // Inferred role: unused here; original member name unknown.
-};
-
-// Inferred role: object class of the script VM; original name unknown.
-struct unknown013 {
-  const char *unknown00; // Inferred role: name of the object class; original member name unknown.
-  void *unknown08;       // Inferred role: unused here; original member name unknown.
-  unknown011 *unknown10; // Inferred role: properties; original member name unknown.
-  unknown012 *unknown18; // Inferred role: selectors; original member name unknown.
 };
 
 // Inferred role: state of the script VM, cleared by vmInit and vmDestory; original name unknown.

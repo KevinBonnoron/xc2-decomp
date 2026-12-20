@@ -24,6 +24,7 @@
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_driver_skill.h"
 #include "gf/data/gf_data_enemy.h"
+#include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_item.h"
@@ -44,6 +45,7 @@
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"
 #include "gf/field/gf_real_time.h"
+#include "gf/game/event/gf_game_event.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
@@ -2216,6 +2218,80 @@ u32 GfGameUtil::execAddRareBlade(const SDataBlade &dataBlade) {
   }
 
   return blade;
+}
+
+// Inferred helper: fills a saved event entry with the game state of the moment; original name unknown (0x7100356c34).
+static void unknown086(unknown125 &entry, u32 event) {
+  entry.unknown00 = event;
+  GfFieldTime *fieldTime = GfFieldTime::get();
+  if (fieldTime != nullptr) {
+    entry.unknown4c = fieldTime->getGameTime();
+  }
+
+  entry.unknown50 = GfFieldWeather::getCurrentMapWeatherID(false);
+  entry.unknown52 = GfFieldWeather::getCurrentWtrType(false);
+  for (u32 i = 0; i < 9; i++) {
+    DataParamAcc acc(OBJECT_TYPE_PC, i + 1, GIMMICK_TYPE_UNKNOWN_0);
+    entry.unknown0e[i] = acc.getEquipWeapon(-1, false);
+    entry.unknown2e[i] = acc.getBlade(-1, false);
+  }
+}
+
+// Inferred helper: appends a saved event entry unless the list is full; original name unknown.
+static void unknown087(SDataGame &dataGame, const unknown125 &entry) {
+  if (dataGame.unknown1171d4 < 500) {
+    dataGame.unknown10ae84[dataGame.unknown1171d4++] = entry;
+  }
+}
+
+// The three arms write out the lookup of the data game, the saved event test and the entry set up (ruling 8; 3 repeats of 5 statements): a helper that takes the entry from the caller constructs it
+// before the saved event test, where the game constructs it after (182 instructions against 151); the game calls getDataGame once per arm.
+void GfGameUtil::setWatchedEvent(u32 event) {
+  GfDataEvent::setWatchedEventFlag(event);
+  if (GfDataEvent::isSaveScenarioEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    unknown087(*dataGame, entry);
+  } else if (GfDataEvent::isBladeQuestEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    entry.unknown02 = GfDataEvent::getBladeQuestDriver(event);
+    unknown087(*dataGame, entry);
+  } else if (GfDataEvent::isBladeCreateEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    u32 blade = GfGameEvent::getPlayBladeId();
+    if (blade != 0) {
+      entry.unknown02 = GfDataBlade::getCreator(blade);
+      entry.unknown08 = GfDataBlade::getAttribute(blade) & 0xff;
+      for (u32 part = 0; part < 4; part++) {
+        if (GfDataBlade::getExtraParts(blade, part)) {
+          entry.unknown0a = part;
+          break;
+        }
+      }
+
+      entry.unknown04 = blade;
+      entry.unknown06 = GfDataBlade::getVoiceID(blade);
+    }
+
+    unknown087(*dataGame, entry);
+  }
 }
 
 u32 GfGameUtil::execAddCommonBlade(const SDataBlade &dataBlade) {

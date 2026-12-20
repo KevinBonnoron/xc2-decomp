@@ -105,6 +105,38 @@ void GfMenuObjOperationInfo::moveGuide(u32 param0, bool param1) { GF_MENU_REQUES
 
 void GfMenuObjOperationInfo::fadeGuide(bool param0) { GF_MENU_REQUEST_EVENT1(unknown001, 0x108, param0); }
 
+bool GfMenuObjOperationInfo::exchangeTextAdd(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action, u32 value) {
+  bool changed = false;
+  for (InputObj *input = inputs.begin(); input != inputs.end(); input++) {
+    if (input->unknown00 == layer) {
+      bool found = false;
+      for (InputObj::unknown001 *text = input->unknown08.begin(); text != input->unknown08.end(); text++) {
+        if (text->unknown00 == action) {
+          found = true;
+          if (text->unknown04 == value) {
+            return false;
+          }
+          text->unknown04 = value;
+          break;
+        }
+      }
+      if (!found) {
+        InputObj::unknown001 entry;
+        entry.unknown00 = action;
+        entry.unknown04 = value;
+        input->unknown08.push_back(entry);
+      }
+      changed = true;
+      break;
+    }
+  }
+  if (changed) {
+    setupList(list, inputs, dups);
+    return true;
+  }
+  return false;
+}
+
 bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action) {
   bool removed = false;
   for (InputObj *input = inputs.begin(); input != inputs.end(); input++) {

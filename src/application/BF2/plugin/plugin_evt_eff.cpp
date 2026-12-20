@@ -10,6 +10,31 @@
 #include "event/script_effect_turn.h"
 #include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
+#include "plugin/plugin_regist.h"
+#include "vm/vm_plugin.h"
+
+struct unknown007;
+
+static int unknown001(unknown007 *);
+static int unknown002(unknown007 *);
+static int unknown003(unknown007 *);
+static int unknown004(unknown007 *);
+static int unknown005(unknown007 *);
+static int unknown006(unknown007 *);
+static int unknown008(unknown007 *);
+
+static unknown009 unknown010[] = {
+    {"play", reinterpret_cast<void *>(unknown001)},
+    {"kill", reinterpret_cast<void *>(unknown002)},
+    {"playAnm", reinterpret_cast<void *>(unknown003)},
+    {"moveTo", reinterpret_cast<void *>(unknown004)},
+    {"turnTo", reinterpret_cast<void *>(unknown005)},
+    {"scale", reinterpret_cast<void *>(unknown006)},
+    {"colorTo", reinterpret_cast<void *>(unknown008)},
+    {nullptr, nullptr},
+};
+
+void pluginEvtEffRegist() { vmPluginRegist("evt_eff", unknown010); }
 
 namespace event {
 class ITodo;

@@ -1,8 +1,10 @@
 #pragma once
 #include <stddef.h>
+#include <wchar.h>
 
 #include "ml/work_background.h"
 #include "mm_mtl/fixed_list.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
 
@@ -25,17 +27,43 @@ public:
 
 class ErrViewer : public mm::mtl::PtrSingleton<ErrViewer>, public IWorkBackground {
 public:
-  // Name from the game symbol of mm::mtl::FixedList<ml::ErrViewer::ERRINFO*, 32>::erase.
-  struct ERRINFO {
-    u8 _00[0x04];
-    ERR_CALL unknown04;         // Inferred role: callback call type; original member name unknown.
-    ICBError *m_iCBError;       // Inferred role: callback; original member name unknown.
-    CERR_STRUCT *m_CERR_STRUCT; // Inferred role: error; original member name unknown.
-    void *unknown18;            // Inferred role: memory; original member name unknown.
-    u8 _20[0xac - 0x20];
-    s32 unknownac; // Inferred role: remaining wait; original member name unknown.
-    s32 unknownb0; // Inferred role: wait reset value; original member name unknown.
+  // Inferred role: wide text with its length, the layout of mm::mtl::FixStr for wchar_t; original type name unknown.
+  struct unknown001 {
+    unknown001() {
+      unknown00[0] = 0;
+      unknown40 = 0;
+    }
+
+    void unknown002(const wchar_t *text) {
+      unknown40 = wcslen(text);
+      wcscpy(unknown00, text);
+    }
+
+    wchar_t unknown00[16];
+    s32 unknown40;
   };
+
+  // Name from the game symbol of mm::mtl::FixedList<ml::ErrViewer::ERRINFO*, 32>::erase.
+  // Layout evidence: both reqError overloads (0x710073e4b0, 0x710073e7c8) allocate 0xd0 bytes and store the members below.
+  struct ERRINFO {
+    ERRINFO() { unknowna8 = false; }
+
+    u32 unknown00;                 // Inferred role: error code; original member name unknown.
+    ERR_CALL unknown04;            // Inferred role: callback call type; original member name unknown.
+    ICBError *m_iCBError;          // Inferred role: callback; original member name unknown.
+    CERR_STRUCT *m_CERR_STRUCT;    // Inferred role: error handle; original member name unknown.
+    wchar_t *unknown18;            // Inferred role: message copy; original member name unknown.
+    unknown001 unknown20;          // Inferred role: title; original member name unknown.
+    unknown001 unknown64;          // Inferred role: second text; original member name unknown.
+    bool unknowna8;                // Role and original member name unknown.
+    s32 unknownac;                 // Inferred role: remaining wait; original member name unknown.
+    s32 unknownb0;                 // Inferred role: wait reset value; original member name unknown.
+    s32 unknownb4;                 // Role and original member name unknown.
+    mm::mtl::FixStr<16> unknownb8; // Inferred role: name; original member name unknown.
+  };
+
+  static CERR_STRUCT *reqError(const wchar_t *text, ICBError *callback, ERR_CALL call, const char *name, const wchar_t *title, const wchar_t *message, u32 wait);
+  static CERR_STRUCT *reqError(u32 code, ICBError *callback, ERR_CALL call, const char *name, u32 wait);
 
   static void standby();
   static bool isValid(CERR_STRUCT *error);
@@ -58,10 +86,10 @@ public:
   static ErrViewer *create();
   static void tail();
   static bool destroy();
-  s32 createHandle() const;
+  u32 createHandle() const;
   void callbackError(ERR_CALL call);
 
-  static s32 s_nHandle;
+  static u32 s_nHandle;
 
   CriticalSection *m_criticalSection;          // Inferred role: critical section; original member name unknown.
   mm::mtl::FixedList<ERRINFO *, 32> unknown18; // Inferred role: errors; original member name unknown.
@@ -79,6 +107,11 @@ public:
   void *unknown278; // Inferred role: memory; original member name unknown.
 };
 
+static_assert(sizeof(ErrViewer::ERRINFO) == 0xd0, "");
+static_assert(offsetof(ErrViewer::ERRINFO, unknown20) == 0x20, "");
+static_assert(offsetof(ErrViewer::ERRINFO, unknown64) == 0x64, "");
+static_assert(offsetof(ErrViewer::ERRINFO, unknownac) == 0xac, "");
+static_assert(offsetof(ErrViewer::ERRINFO, unknownb8) == 0xb8, "");
 static_assert(offsetof(ErrViewer, m_criticalSection) == 0x10, "");
 static_assert(offsetof(ErrViewer, unknown18) == 0x18, "");
 static_assert(offsetof(ErrViewer, unknown258) == 0x258, "");

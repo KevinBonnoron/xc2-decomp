@@ -21,6 +21,44 @@ bool CRchaEx::hasAnm(const void *data) {
   return anm.unknown19a0;
 }
 
+// Inferred role: names of the tracks looked up by setup, in the order of the slot enumerators; original name unknown.
+static const char *unknown002[CRchaEx::NAME_COUNT] = {"dmy",
+                                                      "ptExAnm/DynamicsBlend",
+                                                      "ptExAnm/WeaponDisp",
+                                                      "ptExAnm/WeaponMount",
+                                                      "ptExAnm/WeaponBattle",
+                                                      "ptExAnm/WeaponSpMot",
+                                                      "ptExAnm/WeaponTranslateX",
+                                                      "ptExAnm/WeaponTranslateY",
+                                                      "ptExAnm/WeaponTranslateZ",
+                                                      "ptExAnm/WeaponRotateX",
+                                                      "ptExAnm/WeaponRotateY",
+                                                      "ptExAnm/WeaponRotateZ",
+                                                      "ptExAnm/WeaponScale",
+                                                      "ptExAnm/FootEffectL",
+                                                      "ptExAnm/FootEffectR",
+                                                      "ptExAnm/AO_actionid",
+                                                      "ptExAnm/AO_facePrisetType",
+                                                      "ptExAnm/AO_eyeType",
+                                                      "ptExAnm/AO_translate_x",
+                                                      "ptExAnm/AO_translate_y",
+                                                      "ptExAnm/AO_translate_z",
+                                                      "ptExAnm/AO_rotate_x",
+                                                      "ptExAnm/AO_rotate_y",
+                                                      "ptExAnm/AO_rotate_z",
+                                                      "ptExAnm/AO_scale",
+                                                      "ptExAnm/AOTGT_enable",
+                                                      "ptExAnm/AOTGT_translate_x",
+                                                      "ptExAnm/AOTGT_translate_y",
+                                                      "ptExAnm/AOTGT_translate_z"};
+
+bool CRchaEx::setup(mtl::ALLOC_HANDLE handle, const void *data) {
+  RchaNode::setup(handle, data);
+  unknown004(unknown002, NAME_COUNT, unknown19a4);
+  unknown19a0 = true;
+  return true;
+}
+
 void CRchaEx::clear() {
   RchaNode::clear();
   unknown19a0 = false;

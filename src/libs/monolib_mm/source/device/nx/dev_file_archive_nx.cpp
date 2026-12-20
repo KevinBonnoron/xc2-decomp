@@ -176,6 +176,8 @@ void DevFileArchiveNx::thUpdate(void *argument) {
 
 u32 DevFileArchiveNx::addressAlignment() { return 16; }
 
+const char *DevFileArchiveNx::getMediaRootPath() const { return DevFileTh::getDvdRoot(); }
+
 DevFileJobTh *DevFileArchiveNx::createLoader(mtl::ALLOC_HANDLE handle) { return new (handle) DevFileJobTh(); }
 
 DevFileJobTh *DevFileArchiveNx::createWriter(mtl::ALLOC_HANDLE handle) { return nullptr; }

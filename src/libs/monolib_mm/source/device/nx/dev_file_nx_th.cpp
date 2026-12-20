@@ -1,9 +1,13 @@
 #include "device/nx/dev_file_nx_th.h"
 
+#include <stdlib.h>
+
 #include "device/nx/dev_file_util_nx.h"
 #include "ml/critical_section.h"
 #include "ml/dev_file_th.h"
+#include "ml/device.h"
 #include "ml/file_handle_th.h"
+#include "ml/rom_mount.h"
 #include "ml/thread.h"
 #include "ml/work_cpu.h"
 #include "ml/work_root.h"
@@ -12,6 +16,7 @@
 #include "mm_thread/mm_thread_csection.h"
 #include "mtl/mem_manager.h"
 #include "nn/account.h"
+#include "nn/diag.h"
 #include "nn/fs.h"
 #include "nn/os.h"
 #include "nn/result.h"
@@ -36,11 +41,52 @@ mm::mtl::HeapAllocator g_allocator;
 
 } // namespace dfn_detail
 
+// Name from the game symbol _ZN2ml18MemoryAutoReleaserD2Ev (0x7100729fb8): it frees a non-null pointer through free. The constructor is inline.
+// The static initializer of the unity (0x710073da0c) stores null at the first byte of the object (0x710073dc34) and registers this destructor with
+// __cxa_atexit (0x710073dc48): that dynamic initialization is what puts the object into the merged globals of the unity, in front of the strings
+// of Device::isAllReady, which a plain `void *` would not be. The member and its role are inferred.
+class MemoryAutoReleaser {
+public:
+  MemoryAutoReleaser() : unknown00(nullptr) {}
+  ~MemoryAutoReleaser() {
+    if (unknown00 != nullptr) {
+      free(unknown00);
+    }
+  }
+
+  void *unknown00; // Inferred role: buffer to free; original member name unknown.
+};
+
+static_assert(sizeof(MemoryAutoReleaser) == 0x08, "");
+
+namespace {
+
+// Inferred role: buffer of the mounted rom cache, set by initializeSDK; original name unknown.
+MemoryAutoReleaser unknown113;
+
+} // namespace
+
 bool DevFileNxTh::m_mountRom;
 bool DevFileNxTh::m_mountSave;
 bool DevFileNxTh::m_validuser;
 nn::account::UserHandle DevFileNxTh::m_appuser;
 mm::mtl::FixStr<256> DevFileNxTh::m_rootPath;
+
+void DevFileNxTh::initializeSDK(const Device::InitParam &param) {
+  m_mountSave = false;
+  m_validuser = false;
+  if (param.unknown00 == 1) {
+    size_t size = 0;
+    NN_ASSERT(nn::fs::QueryMountRomCacheSize(&size).IsSuccess());
+    void *cache = malloc(size);
+    NN_ASSERT(nn::diag::detail::NotNullImpl(reinterpret_cast<u64>(cache)));
+    NN_ASSERT(unknown113.unknown00 == nullptr);
+    unknown113.unknown00 = cache;
+    NN_ASSERT(nn::fs::MountRom("rom", cache, size).IsSuccess());
+    setRomMountMode(true);
+    m_mountRom = true;
+  }
+}
 
 void DevFileNxTh::finalizeSDK() {
   if (m_mountSave) {
@@ -95,6 +141,24 @@ int DevFileNxTh::getFileSize(const char *path, mm::VAL64 *size, const char *arch
 
 u32 DevFileNxTh::addressAlignment() { return 16; }
 
+void DevFileNxTh::getMediaPath(mm::mtl::FixStr<256> &path, const char *file) {
+  mm::mtl::FixStr<256> result;
+  if (DevFileTh::getMediaType(file) == MEDIA_UNKNOWN_0) {
+    result = DevFileTh::getDvdRoot();
+    mm::mtl::FixStr<128> name(file);
+    dvfl_detail::unknown108(result);
+    if (result.length() != 0 && name[0] != '/' && result[result.length() - 1] != '/') {
+      result += "/";
+    }
+    result += name.c_str();
+  } else {
+    result = file;
+  }
+  path = result;
+}
+
+const char *DevFileNxTh::getMediaRootPath() const { return DevFileTh::getDvdRoot(); }
+
 bool DevFileNxTh::rfIsUsedChannel(u32 channel) { return unknown20->unknown00[channel].unknown10c; }
 
 void DevFileNxTh::setMediaRootPath(const char *path) { m_rootPath = path; }
@@ -104,6 +168,32 @@ DevFileJobTh *DevFileNxTh::createLoader(mtl::ALLOC_HANDLE handle) { return new (
 DevFileJobTh *DevFileNxTh::createWriter(mtl::ALLOC_HANDLE handle) { return new (handle) DevFileWriterNx; }
 
 DevFileJobTh *DevFileNxTh::createFileValid(mtl::ALLOC_HANDLE handle) { return new (handle) DevFileJobValidNxTh(); }
+
+bool DevFileWriterNx::asyncUpdate() {
+  DevFileResult result;
+  bool written = false;
+  if (!unknown18) {
+    written = DevFileNxTh::get()->writeBlock(m_fileHandleTh, result);
+  }
+  if (unknown18) {
+    m_fileHandleTh->unknown004(0x10000);
+    m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_6;
+    return unknown08 == 2;
+  }
+  if (written) {
+    m_fileHandleTh->unknown004(0x100000);
+    m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_5;
+    unknown08 = 2;
+    return true;
+  }
+  m_fileHandleTh->unknown004(0x20000);
+  m_fileHandleTh->unknown1e8 = CBM_UNKNOWN_6;
+  // 0x7100729798 reloads the handle before the result. A direct assignment reverses the loads.
+  FileHandleTh *handle = m_fileHandleTh;
+  handle->unknown1ec = result.unknown00;
+  unknown08 = -1;
+  return false;
+}
 
 bool DevFileJobValidNxTh::asyncUpdate() {
   mm::mtl::FixStr<256> path;

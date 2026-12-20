@@ -10,6 +10,7 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
+#include "dr/dr_pixl_shadow_obj.h"
 #include "dr/dr_res_mdo_alp_tbl.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_wrk_base_vertex.h"
@@ -266,6 +267,13 @@ bool DrResMdoSeamWrkBase::update(DrCalcViewWork *view, const DrResMdoSeamParmRea
   return false;
 }
 
+// Inferred role: bit index of a vertex, taking the vertex id as u32; original name unknown. Used by seachReadBaseMapMdl (0x710087d440, two calls) and seachDefShadowBaseMapRenderChild (0x71008800fc,
+// two calls): the game indexes the table of the bit indices with the vertex id zero extended (`ldrh w17, [x18, x14, lsl #1]` at 0x710087d4e0, x14 is the loaded u32) and the top header table with the
+// same vertex id sign extended (`smaddl x14, w14, w13, x15` at 0x710087d588; `smaddl x23, w23, w9, x8` at 0x7100880258). Forms without the helper (184 instructions each, 184 expected in
+// seachReadBaseMapMdl): a `u32 vertex` used for both gives `uxtw` for the top header (first difference at 0x710087d588), an `s32 vertex` used for both gives `sxtw` for the table (first difference at
+// 0x710087d4d8; in seachDefShadowBaseMapRenderChild `ldrsw` instead of `ldr` of the vertex at 0x710088016c). A u32 parameter leaves the top header lookup on the s32.
+static u16 unknown307(const u16 *table, u32 index) { return table[index]; }
+
 void DrResMdoSeamWrkBase::selectVertex(int index) {
   if (unknown178 != index) {
     m_mdoWrkMatRes->m_drResMdoVertex = m_drResMdoSeamWrkBaseVertex[index].m_drResMdoVertex;
@@ -299,6 +307,51 @@ bool DrResMdoSeamWrkBase::seachShadowBaseMapRender(DrPixlShadowCacheObj &cache, 
     unknown98 |= cache.unknown8e8;
   }
   return false;
+}
+
+void DrResMdoSeamWrkBase::seachDefShadowBaseMapRenderChild(DrPixlShadowObj *shadow, DrMdoCtlSeamBaseMap *ctl, const MdsSeamBaMpTreeData *tree) {
+  if (shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c) == 0) {
+    return;
+  }
+  u16 mdlCount = tree->unknown16;
+  if (mdlCount != 0) {
+    const u16 *mdlIndex = unknown40 + tree->unknown14;
+    for (u32 i = 0; i < mdlCount; i++, mdlIndex++) {
+      const unknown787 &entry = *(unknown30 + *mdlIndex);
+      s32 vertex = entry.unknown00;
+      u16 bit = unknown307(unknown58, vertex);
+      u32 loadedBit = bit;
+      if (unknowna0 & 0x200) {
+        s32 second = entry.unknown04;
+        u16 secondBit = unknown307(unknown58, second);
+        if (unknowne0[secondBit >> 5] & (1 << (secondBit & 0x1f))) {
+          loadedBit = secondBit;
+          vertex = second;
+        } else if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
+          continue;
+        }
+      } else if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
+        continue;
+      }
+      if (m_drResMdoAlpTbl->unknown004(bit) <= 0.0f) {
+        continue;
+      }
+      if (shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(entry.unknown0c), entry.unknown24) != 0) {
+        selectVertex(loadedBit);
+        const MdsMdlTopHeader *mdl = m_mdoWrkMatRes->m_mdsMdlTopHeader + vertex;
+        shadow->renderSetup();
+        ctl->partsShadowBaseRender(mdl);
+        ctl->partsShadowNukiBaseRender(mdl);
+      }
+    }
+  }
+  u16 childCount = tree->unknown12;
+  if (childCount != 0) {
+    const u16 *childIndex = unknown48 + tree->unknown10;
+    for (u32 i = 0; i < childCount; i++) {
+      seachDefShadowBaseMapRenderChild(shadow, ctl, &m_mdsSeamBaMpTreeData[*childIndex++]);
+    }
+  }
 }
 
 void DrResMdoSeamWrkBase::stockRenderListBaseMap(int base, u32 kind, u32 index, u32 vertex, bool isAlpha, int unknown) {
@@ -361,13 +414,6 @@ void DrResMdoSeamWrkBase::calcCacheInfo() {
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Its only user is seachReadBaseMapMdl (0x710087d440, two calls): the game indexes the table of the bit indices with the vertex id zero extended (`ldrh w17, [x18, x14, lsl #1]` at 0x710087d4e0, x14
-// is the loaded u32) and the top header table with the same vertex id sign extended (`smaddl x14, w14, w13, x15` at 0x710087d588). Forms without the helper (184 instructions each, 184 expected): a
-// `u32 vertex` used for both gives `uxtw` for the top header (first difference at 0x710087d588), an `s32 vertex` used for both gives `sxtw` for the table (first difference at 0x710087d4d8). A u32
-// parameter leaves the top header lookup on the s32.
-static u16 getVertexBitIndex(const u16 *table, u32 index) { return table[index]; }
-
 // 0x710087d440. `range` (the game keeps `fadd s3, s1, s0` and squares it at 0x710087d598) and `dx`, `dy`, `dz` (the three `fsub` are squared, 0x710087d568 to 0x710087d590) are locals: written inline
 // the function differs at 0x710087d4b0 (range) and 0x710087d55c (the differences). `infoCount` is read before `info` (the game loads `ldp w17, w15, [x14]` and then unknown18, 0x710087d59c; the
 // other order differs from 0x710087d554 on). The loops over the entries and the children are pointer walks. The distance to the sphere of the node is a Vec3 (three f32 locals match too, and repeat
@@ -384,11 +430,11 @@ void DrResMdoSeamWrkBase::seachReadBaseMapMdl(const mm::Vec3 &position, const Md
     for (u32 i = 0; i < mdlCount; i++, mdlIndex++) {
       const unknown787 &entry = *(unknown30 + *mdlIndex);
       s32 vertex = entry.unknown00;
-      u16 bit = getVertexBitIndex(unknown58, vertex);
+      u16 bit = unknown307(unknown58, vertex);
       if (unknowna0 & 0x200) {
         if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
           vertex = entry.unknown04;
-          u16 second = getVertexBitIndex(unknown58, vertex);
+          u16 second = unknown307(unknown58, vertex);
           if (!(unknowne0[second >> 5] & (1 << (second & 0x1f)))) {
             continue;
           }

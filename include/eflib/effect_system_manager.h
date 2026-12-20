@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "eflib/effect_send_param.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
@@ -26,7 +27,6 @@ struct DrDrawWorkInfoEF;
 namespace effect {
 
 class IEffectCallBack;
-struct SendParam;
 
 class SystemManager {
 public:
@@ -64,10 +64,45 @@ public:
   static_assert(offsetof(KizunaWork, unknown16c) == 0x16c, "");
   static_assert(sizeof(KizunaWork) == 0x170, "");
 
-  // Layout from the disassembly of addCommand (0x710091a2b8), es_isalive (0x710091c740, stride 0xf0 and type/handle) and the es_*
-  // setters (es_set_alpha 0x710091b438 inlines the copy). No accessor or string names these members, and the gaps are bytes
-  // that no observed function reads or writes.
+  // Layout from the disassembly of addCommand (0x710091a2b8) and of the es_* setters (es_pause 0x710091a134, es_set_alpha 0x710091b438,
+  // es_create 0x710091baac...), which build the command on the stack and inline addCommand. The block at 0x20 is a SendParam: the
+  // setters run its default constructor or copy a caller's SendParam into it. No accessor or string names the other members.
   struct alignas(16) EsCommand {
+    // Inferred role: payload of es_create with a callback; original type name unknown.
+    struct unknown001 {
+      bool unknown00;                   // Inferred role: loop; original member name unknown.
+      const IEffectCallBack *unknown08; // Inferred role: callback; original member name unknown.
+      int unknown10;                    // Inferred role: the unknown argument of es_create; original member name unknown.
+      int unknown14;                    // Inferred role: category; original member name unknown.
+    };
+
+    // Inferred role: payload of es_create_cas; original type name unknown.
+    struct unknown002 {
+      bool unknown00;                   // Inferred role: loop; original member name unknown.
+      const IEffectCallBack *unknown08; // Inferred role: callback; original member name unknown.
+      int unknown10;                    // Role unknown; original member name unknown.
+      f32 unknown14;                    // Role unknown; original member name unknown.
+    };
+
+    // Inferred role: payload of the commands that take a callback and two integers; original type name unknown.
+    struct unknown003 {
+      const IEffectCallBack *unknown00; // Inferred role: callback; original member name unknown.
+      int unknown08;                    // Role unknown; original member name unknown.
+      int unknown0c;                    // Inferred role: category; original member name unknown.
+    };
+
+    // Inferred role: payload of es_set_param_cas by name; original type name unknown.
+    struct unknown004 {
+      const IEffectCallBack *unknown00; // Inferred role: callback; original member name unknown.
+      bool unknown08;                   // Inferred role: has name; original member name unknown.
+      u8 unknown09;                     // Role unknown; original member name unknown.
+      u16 unknown0a;                    // Inferred role: category; original member name unknown.
+      f32 unknown0c;                    // Role unknown; original member name unknown.
+      char unknown10[16];               // Inferred role: name; original member name unknown.
+    };
+
+    EsCommand() : unknown20() {}
+
     // The game copies bytes 0 to 0x14 as one run, the 0xb0 block from 0x20 unless source and destination are the same object,
     // and bytes 0xd0 to 0xf0 as another run; the descending stores are how clang expands the memcpy calls.
     EsCommand(const EsCommand &other) { *this = other; }
@@ -76,65 +111,36 @@ public:
       memcpy(this, &other, offsetof(EsCommand, _14));
       // memcpy requires non-overlapping ranges, so a self-assignment skips the block copy.
       if (this != &other) {
-        memcpy(unknown20, other.unknown20, offsetof(EsCommand, unknownd0) - offsetof(EsCommand, unknown20));
+        memcpy(static_cast<void *>(&unknown20), &other.unknown20, sizeof(SendParam));
       }
-      memcpy(&unknownd0, &other.unknownd0, sizeof(EsCommand) - offsetof(EsCommand, unknownd0));
+      memcpy(static_cast<void *>(&unknownd0), &other.unknownd0, sizeof(EsCommand) - offsetof(EsCommand, unknownd0));
       return *this;
     }
 
     u32 unknown00; // Inferred role: command type; original member name unknown.
-    u32 unknown04; // Role unknown; copied with unknown00 as one 8-byte run because es_set_alpha stores only a w at 0.
-    u64 unknown08; // Inferred role: zero in every setter; original member name unknown.
-    u32 unknown10; // Inferred role: target effect handle; original member name unknown.
+    u8 _04[0x08 - 0x04];
+    u64 unknown08; // Inferred role: data pointer or pack, zero when unused; original member name unknown.
+    u32 unknown10; // Inferred role: target effect handle or size; original member name unknown.
     u8 _14[0x20 - 0x14];
-
-    // Inferred role: default block loaded from a GOT pointer by the setters; original member name unknown.
-    u8 unknown20[0x40];
-    f32 unknown60; // Inferred role: default 1.0; original member name unknown.
-    f32 unknown64; // Inferred role: default 1.0; original member name unknown.
-    f32 unknown68; // Inferred role: default 1.0; original member name unknown.
-    f32 unknown6c; // Inferred role: default 1.0 (es_set_disp), written by es_set_alpha; original member name unknown.
-    u64 unknown70; // Inferred role: zero in every setter; original member name unknown.
-    u8 _78[0x80 - 0x78];
-    f32 unknown80; // Inferred role: default 1.0; original member name unknown.
-    f32 unknown84; // Inferred role: default 1.0; original member name unknown.
-    f32 unknown88; // Inferred role: default 1.0; original member name unknown.
-    u8 _8c[0x90 - 0x8c];
-    u64 unknown90; // Inferred role: zero in every setter; original member name unknown.
-    u32 unknown98; // Inferred role: zero in every setter; original member name unknown.
-    u8 _9c[0xa0 - 0x9c];
-    f32 unknowna0; // Inferred role: written by es_set_speed, default -1.0; original member name unknown.
-    u32 unknowna4; // Inferred role: default 0; original member name unknown.
-    f32 unknowna8; // Inferred role: default -1.0; original member name unknown.
-    f32 unknownac; // Inferred role: default -1.0; original member name unknown.
-    f32 unknownb0; // Inferred role: default -1.0; original member name unknown.
-    f32 unknownb4; // Inferred role: default -1.0; original member name unknown.
-    f32 unknownb8; // Inferred role: default -1.0; original member name unknown.
-    u32 unknownbc; // Inferred role: default 0; original member name unknown.
-    u16 unknownc0; // Inferred role: default 0xffff; original member name unknown.
-    u8 unknownc2;  // Inferred role: default 0; original member name unknown.
-    u8 unknownc3;  // Inferred role: flag, default 1; original member name unknown.
-    u16 unknownc4; // Inferred role: default 0; original member name unknown.
-    u16 unknownc6; // Inferred role: default 0; original member name unknown.
-    u8 unknownc8;  // Inferred role: default 0; original member name unknown.
-    u8 _c9[0xd0 - 0xc9];
-    u64 unknownd0; // Inferred role: payload; a w store in es_set_disp and an x store in es_remove_cas. Original member name unknown.
-    u64 unknownd8; // Inferred role: payload; es_remove_cas stores a 32-bit -1 here. Original member name unknown.
-    u64 unknowne0; // Inferred role: copied by addCommand, no setter store observed; original member name unknown.
-    u64 unknowne8; // Inferred role: copied by addCommand, no setter store observed; original member name unknown.
+    // A variant member of an anonymous union: the copy constructor below does not default-construct it before the copy, as the game's
+    // inlined push_back stores no SendParam defaults into the destination.
+    union {
+      SendParam unknown20; // Inferred role: parameters of the effect; original member name unknown.
+    };
+    // Overlapping views of the payload at 0xd0: the setters store different layouts there, the suffix is the view index.
+    union {
+      unknown001 unknownd0;
+      unknown002 unknownd0_1;
+      unknown003 unknownd0_2;
+      unknown004 unknownd0_3;
+      int unknownd0_4; // Inferred role: display flag of es_set_disp; original member name unknown.
+    };
   };
 
   static_assert(offsetof(EsCommand, unknown08) == 0x08, "");
   static_assert(offsetof(EsCommand, unknown10) == 0x10, "");
   static_assert(offsetof(EsCommand, unknown20) == 0x20, "");
-  static_assert(offsetof(EsCommand, unknown60) == 0x60, "");
-  static_assert(offsetof(EsCommand, unknown6c) == 0x6c, "");
-  static_assert(offsetof(EsCommand, unknown80) == 0x80, "");
-  static_assert(offsetof(EsCommand, unknown90) == 0x90, "");
-  static_assert(offsetof(EsCommand, unknowna0) == 0xa0, "");
-  static_assert(offsetof(EsCommand, unknownc0) == 0xc0, "");
   static_assert(offsetof(EsCommand, unknownd0) == 0xd0, "");
-  static_assert(offsetof(EsCommand, unknowne8) == 0xe8, "");
   static_assert(sizeof(EsCommand) == 0xf0, "");
 
   using CommandList = mm::mtl::FixedVector<EsCommand, 0x400>;
@@ -179,7 +185,7 @@ public:
   void es_pack_free_(u64 pack);
   void es_pack_free(u64 pack);
   void es_pack_regist(const char *name, void *data, u32 size);
-  void es_pack_regist(void *data, u32 size);
+  u64 es_pack_regist(void *data, u32 size);
   void *es_regist(const char *name, void *data, u32 value);
   u64 es_regist(void *data, u32 size);
   void es_free(void *data);
@@ -194,6 +200,8 @@ public:
   void es_set_viewnum(u32 handle, int viewnum);
   u32 es_create(void *data, const SendParam *param, bool isLoop);
   u32 es_create(void *data, const SendParam *param, const IEffectCallBack *callback, int unknown, int category, bool isLoop);
+  void es_set_param(void *data, const SendParam *param);
+  u32 es_create_cas(void *data, const IEffectCallBack *callback, int unknown, f32 value, bool isLoop);
   void es_set_param(u32 handle, const SendParam *param, const IEffectCallBack *callback, int unknown, int category);
   void es_set_param_cas(u32 handle, const IEffectCallBack *callback, const SendParam *param);
   void es_set_param_cas(u32 handle, const IEffectCallBack *callback, const char *name, int unknown, f32 value, int category);

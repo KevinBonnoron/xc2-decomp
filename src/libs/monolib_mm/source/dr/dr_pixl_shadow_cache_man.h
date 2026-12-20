@@ -5,6 +5,7 @@
 #include "dr/dr_pixl_shadow_cache_obj.h"
 #include "grlib/cglib_depth_target.h"
 #include "grlib/cglib_uniform_array.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -22,11 +23,14 @@ public:
     DrPixlShadowCacheObj m_drPixlShadowCacheObj[9]; // Inferred role: shadow cache objects; original member name unknown.
     u8 _5850[0x5854 - 0x5850];
     s32 unknown5854; // Inferred role: shadow map size; original member name unknown.
-    u8 _5858[0x5940 - 0x5858];
+    u8 _5858[0x5870 - 0x5858];
+    mm::Mat44 unknown5870; // Inferred role: shadow matrix; original member name unknown.
+    u8 _58b0[0x5940 - 0x58b0];
     grlib::CGLibDepthTarget m_cGLibDepthTarget; // Inferred role: shadow direction depth target; original member name unknown.
   };
 
   static_assert(offsetof(SHCACHE_WORK_TBL, unknown5854) == 0x5854, "");
+  static_assert(offsetof(SHCACHE_WORK_TBL, unknown5870) == 0x5870, "");
   static_assert(offsetof(SHCACHE_WORK_TBL, m_cGLibDepthTarget) == 0x5940, "");
   static_assert(sizeof(SHCACHE_WORK_TBL) == 0x6140, "");
 
@@ -70,9 +74,9 @@ public:
   mm::Vec3 unknown18790; // Inferred role: shadow direction used by clipDirShadowChk (0x710085f0e4); original member name unknown.
   s32 unknown187a0;      // Inferred role: shadow map count per row; original member name unknown.
   s32 unknown187a4;      // Inferred role: shadow cache objects per work table; original member name unknown.
-  u8 _187a8[0x187ac - 0x187a8];
-  s32 unknown187ac; // Inferred role: shadow cache update count; original member name unknown.
-  u64 unknown187b0; // Inferred role: shadow cache select mask; original member name unknown.
+  s32 unknown187a8;      // Inferred role: current shadow cache work table; original member name unknown.
+  s32 unknown187ac;      // Inferred role: shadow cache update count; original member name unknown.
+  u64 unknown187b0;      // Inferred role: shadow cache select mask; original member name unknown.
 };
 
 static_assert(offsetof(DrPixlShadowCacheMan, m_drPixlMan) == 0x8, "");
@@ -81,6 +85,7 @@ static_assert(offsetof(DrPixlShadowCacheMan, m_shadowDirUniform) == 0x18510, "")
 static_assert(offsetof(DrPixlShadowCacheMan, m_drCalcClipWorkShadowPlane) == 0x18540, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187a0) == 0x187a0, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187a4) == 0x187a4, "");
+static_assert(offsetof(DrPixlShadowCacheMan, unknown187a8) == 0x187a8, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187ac) == 0x187ac, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187b0) == 0x187b0, "");
 

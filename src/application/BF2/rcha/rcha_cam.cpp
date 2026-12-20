@@ -20,6 +20,20 @@ bool RchaCam::hasAnm(const void *data) {
   return anm.unknown19a0;
 }
 
+// Inferred role: names of the tracks looked up by setup, in the order of the slot enumerators; original name unknown.
+static const char *unknown001[RchaCam::NAME_COUNT] = {"cam/translate_x",  "cam/translate_y",    "cam/translate_z",    "cam/rotate_x",       "cam/rotate_y",    "cam/rotate_z",
+                                                      "cam/rotate_order", "camAtr/translate_x", "camAtr/translate_y", "camAtr/translate_z", "camAtr/Dof",      "camAtr/DofDistance",
+                                                      "camAtr/DofRange",  "camAtr/DofPixel",    "camAtr/DofLens",     "camAtr/DofStrength", "camAtr/DofBlend", "camAtr/DofPixelLv",
+                                                      "camAtr/DofHlv",    "camAtr/MBlur",       "camAtr/MBlur_Str",   "camAtr/MBlur_Sub",   "camAtr/SM_Vis",   "camAtr/Clock",
+                                                      "camAtr/ClockHour", "camAtr/Wtr",         "camAtr/WtrType",     "camAtr/WtrFade",     "camAtr/CamLGT",   "camAtr/NearFar"};
+
+bool RchaCam::setup(mtl::ALLOC_HANDLE handle, const void *data) {
+  unknown19a0 = false;
+  RchaNode::setup(handle, data);
+  unknown003(unknown001, NAME_COUNT, unknown19a0, unknown19a4);
+  return unknown19a0;
+}
+
 int RchaCam::getValueInt(int slot, f32 frame, int defaultValue) const {
   if (unknown19a4[slot] >= 0) {
     return m_rchaAnm[unknown19a4[slot]].getValueInt(frame);

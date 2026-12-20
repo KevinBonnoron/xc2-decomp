@@ -3,6 +3,7 @@
 
 #include "dr/dr_man.h"
 #include "ml/base_object.h"
+#include "ml/dev_file_th.h"
 #include "ml/work_event.h"
 #include "types.h"
 
@@ -37,9 +38,8 @@ public:
   void *m_glassBreakage;        // Inferred role: buffer; named after the game accessor ml::DrIniSys::getGlassBreakage.
   int unknownd0;                // Inferred role: size; original member name unknown.
   u8 _d4[0xe0 - 0xd4];
-  u64 unknowne0;  // Inferred role: time stamp; original member name unknown.
-  u64 unknowne8;  // Inferred role: file time; original member name unknown.
-  bool unknownf0; // Inferred role: buffer owner; original member name unknown.
+  mm::VAL64 m_VAL64; // Inferred role: time stamp and file time; named after its type (decision 58).
+  bool unknownf0;    // Inferred role: buffer owner; original member name unknown.
   u8 _f1[0xf4 - 0xf1];
   u32 unknownf4;                  // Inferred role: load state; original member name unknown.
   mm::mtl::IAllocator *unknownf8; // Inferred role: allocator; original member name unknown.
@@ -47,8 +47,7 @@ public:
 
 static_assert(offsetof(FileResTh, m_fileHandleTh) == 0xc0, "");
 static_assert(offsetof(FileResTh, unknownd0) == 0xd0, "");
-static_assert(offsetof(FileResTh, unknowne0) == 0xe0, "");
-static_assert(offsetof(FileResTh, unknowne8) == 0xe8, "");
+static_assert(offsetof(FileResTh, m_VAL64) == 0xe0, "");
 static_assert(offsetof(FileResTh, unknownf0) == 0xf0, "");
 static_assert(offsetof(FileResTh, unknownf4) == 0xf4, "");
 static_assert(offsetof(FileResTh, unknownf8) == 0xf8, "");

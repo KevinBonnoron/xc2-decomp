@@ -5,9 +5,12 @@
 #include "ml/critical_section.h"
 #include "ml/dev_base.h"
 #include "ml/error_cb.h"
+#include "ml/file_handle_th.h"
+#include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/internal/fixed_object_allocator.h"
 #include "mm_mtl/singleton.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mtl/alloc_handle.h"
@@ -16,16 +19,16 @@
 namespace mm {
 // Evidence: DevFileTh::Impl::readFileBlock (0x7100733aa4) stores the time (FileHandleTh::m_time) and the file time (FileHandleTh::unknown1c8)
 // at offsets 0 and 8 of its VAL64 argument (0x7100733bf4, 0x7100733bfc), and fw::CommonResource::updateBlock (0x7100199570) passes the first
-// one as the time stamp of AssetData::AssignFromMemory. Only these two words are accessed. The size is shown by the frame of updateBlock,
-// which keeps its VAL64 local at sp + 16 and the DevFileParamTh at sp + 40: no access reaches the last 8 bytes, hence the padding. Nothing
-// shows that the type is a union, hence the struct; the name is the one of the mangled symbols.
-struct VAL64 {
+// one as the time stamp of AssetData::AssignFromMemory. FileResTh::loadBlock (0x710073813c) passes the two u64 members at 0xe0 and 0xe8 of
+// FileResTh as its VAL64 argument, followed by the buffer owner flag at 0xf0, hence the size of 16 bytes. The frame of updateBlock (VAL64
+// local at sp + 16, DevFileParamTh at sp + 40, 480 byte frame) is only reproduced with a 16 byte alignment. Nothing shows that the type is a
+// union, hence the struct; the name is the one of the mangled symbols.
+struct alignas(16) VAL64 {
   u64 unknown00; // Inferred role: time stamp; original member name unknown.
   u64 unknown08; // Inferred role: file time; original member name unknown.
-  u8 _10[0x18 - 0x10];
 };
 
-static_assert(sizeof(VAL64) == 0x18, "");
+static_assert(sizeof(VAL64) == 0x10, "");
 
 namespace mtl {
 class IAllocator;
@@ -35,11 +38,11 @@ class IAllocator;
 namespace ml {
 
 class Thread;
+class WorkObj;
 
 class DevFileAccessor;
 class DevFileJobTh;
 class DevFileJob;
-class FileHandleTh;
 class IDevFileEvent;
 class IWorkEvent;
 
@@ -54,11 +57,15 @@ enum CBM : int {
 };
 enum MEDIA {
   MEDIA_UNKNOWN_0 = 0, // Inferred role: path without media prefix.
+  MEDIA_UNKNOWN_1 = 1, // Inferred role: media prefix that changePcPath keeps as it is; original name unknown.
+  MEDIA_UNKNOWN_2 = 2, // Inferred role: media prefix that changePcPath keeps as it is; original name unknown.
+  MEDIA_UNKNOWN_3 = 3, // Inferred role: media assigned the error accessor, like 1 and 2; original name unknown.
+  MEDIA_UNKNOWN_6 = 6, // Inferred role: media assigned the NX accessor, like 0; original name unknown.
   MEDIA_UNKNOWN_8 = 8, // Inferred role: media count, unset media of a DevFileArchiver list.
 };
 
 namespace dvfl_detail {
-// Inferred type: load media parameter; the original type name is unknown.
+// Name from _ZN2ml9DevFileTh4Impl13readFileBlockERKNS_14DevFileParamThEPiPN2mm5VAL64ERKNS_11dvfl_detail14LoadMediaParamEPNS_15DevFileAccessorE.
 struct LoadMediaParam {
   MEDIA unknown00; // Inferred role: media; original member name unknown.
   u8 _04[0x08 - 0x04];
@@ -80,6 +87,15 @@ static_assert(offsetof(ReserveArchiveParam, unknown04) == 0x04, "");
 static_assert(offsetof(ReserveArchiveParam, unknown88) == 0x88, "");
 static_assert(offsetof(ReserveArchiveParam, unknown10c) == 0x10c, "");
 static_assert(sizeof(ReserveArchiveParam) == 0x190, "");
+
+// Inferred role: replaces the backslashes of a path by slashes; original name unknown.
+template <int LEN> void unknown108(mm::mtl::FixStr<LEN> &path) {
+  for (int i = 0; i < path.length(); i++) {
+    if (path[i] == '\\') {
+      path[i] = '/';
+    }
+  }
+}
 
 void clearLoadMedia();
 void addMediaPath(MEDIA media, const char *path, int priority);
@@ -138,6 +154,7 @@ class DevFileTh : public DevBase, public mm::mtl::PtrSingleton<DevFileTh>, publi
 public:
   class Impl {
   public:
+    Impl();
     ~Impl();
     static u32 thFileLoader(void *argument);
     void thUpdate();
@@ -145,7 +162,8 @@ public:
     void updateCancel();
     bool isLoadingBusy();
     FileHandleTh *checkValidFile(const char *path, IWorkEvent *event);
-    bool writeFileBlock(const char *path, const void *data, u32 size, int priority);
+    bool writeFileBlock(const char *path, const void *data, u32 size, int offset);
+    void *readFileBlock(const DevFileParamTh &param, int *size, mm::VAL64 *time, const dvfl_detail::LoadMediaParam &media, DevFileAccessor *accessor);
     FileHandleTh *writeFile(const char *path, IWorkEvent *event, const void *data, int size, int priority);
     FileHandleTh *readFile(const DevFileParamTh &param);
     FileHandleTh *rfOpen(const DevFileParamTh &param);
@@ -162,6 +180,7 @@ public:
     bool isSuspend() const;
     bool isInitialized();
     bool initialize();
+    void loadBootArchive();
     bool finalize();
     bool getReadingInfo(mm::mtl::FixStr<256> &name, f32 &ratio);
     bool getWritingInfo(mm::mtl::FixStr<256> &name, f32 &ratio);
@@ -176,6 +195,7 @@ public:
     void rfCancel(FileHandleTh *handle);
     bool isBusy();
     bool isLoading(FileHandleTh *handle);
+    FileHandleTh *allocHandle(const DevFileParamTh &param);
     void start();
     void tail();
     bool isLapTimeForDebug() { return false; }
@@ -193,11 +213,11 @@ public:
     mm::mtl::FixedList<DevFileJobTh *, 640> unknown02d20; // Inferred role: loading jobs; original member name unknown.
     mm::mtl::FixedList<DevFileJobTh *, 640> unknown05a40; // Inferred role: finished jobs; original member name unknown.
     u8 _08760[0x8808 - 0x8760];
-    mm::mtl::FixedVector<Thread *, 8> unknown08808; // Inferred role: file loader threads; original member name unknown.
-    u8 _08850[0x588b0 - 0x8850];
-    DevFileAccessor *unknown588b0[8]; // Inferred role: accessor per media; original member name unknown.
-    DevFileAccessor *unknown588f0[8]; // Inferred role: archive accessor per media; original member name unknown.
-    u8 _58930[0x58934 - 0x58930];
+    mm::mtl::FixedVector<Thread *, 8> unknown08808;                // Inferred role: file loader threads; original member name unknown.
+    mm::mtl::FixedObjectAllocator<FileHandleTh, 640> unknown08850; // Inferred role: file handle pool; original member name unknown.
+    DevFileAccessor *unknown588b0[8];                              // Inferred role: accessor per media; original member name unknown.
+    DevFileAccessor *unknown588f0[8];                              // Inferred role: archive accessor per media; original member name unknown.
+    mm::mtl::unknown027<8> unknown58930;                           // Inferred role: initialized media, bit per accessor (Impl::initialize, 0x71007314c4); original member name unknown.
     bool m_initialized;
     u8 _58935[0x5a348 - 0x58935];
     IWorkEvent *m_iWorkEvent;       // Inferred role: registered event callback; original member name unknown.
@@ -206,18 +226,26 @@ public:
     std::atomic<bool> unknown5a3a0; // Inferred role: loader thread stop request; original member name unknown.
     u8 _5a3a1[0x5a3a4 - 0x5a3a1];
     std::atomic<s32> unknown5a3a4; // Inferred role: running loader threads; original member name unknown.
+    u8 _5a3a8[0x5a3d0 - 0x5a3a8];  // Size evidence: DevFileTh::DevFileTh (0x71007352dc) passes 0x5a3d0 to operator new for the object.
   };
 
+  DevFileTh(const char *name, WorkObj *parent);
   ~DevFileTh() override;
 
   static const int INVALID_FILE_CHANNEL; // Name from the game symbol _ZN2ml9DevFileTh20INVALID_FILE_CHANNELE; also in torna and xc1de.
-  static void normalizeDvdFileName(mm::mtl::FixStr<256> &fileName, const char *path);
+  static bool normalizeDvdFileName(mm::mtl::FixStr<256> &fileName, const char *path);
   static void makeMediaFileName(mm::mtl::FixStr<256> &fileName, const char *directory, const char *path);
   static FileHandleTh *checkValidFile(const char *path, IWorkEvent *event);
   static const char *getDvdRoot();
+  static const char *getSysDebugPath();
+  static bool getTempFolder(mm::mtl::FixStr<256> &path);
+  static bool changePcPath(mm::mtl::FixStr<256> &path, const char *file);
+  static bool changePcDvdPath(mm::mtl::FixStr<256> &path);
+  static bool changeDvdLocalPath(mm::mtl::FixStr<256> &path);
+  static bool changeConsoleDvdPath(mm::mtl::FixStr<256> &path);
   static MEDIA getMediaType(const char *path);
   static bool isInitialized();
-  static bool writeFileBlock(const char *path, const void *data, u32 size, int priority);
+  static bool writeFileBlock(const char *path, const void *data, u32 size, int offset);
   static FileHandleTh *writeFile(const char *path, IWorkEvent *event, const void *data, int size, int priority);
   static void flushSave();
   static FileHandleTh *rfOpen(const DevFileParamTh &param);
@@ -225,7 +253,7 @@ public:
   static bool rfIsBusy(FileHandleTh *handle);
   static bool rfClose(FileHandleTh *handle);
   static FileHandleTh *readFile(const DevFileParamTh &param);
-  static void *readFileBlock(const DevFileParamTh &param, int *size, mm::VAL64 *fileSize);
+  static void *readFileBlock(const DevFileParamTh &param, int *size, mm::VAL64 *time);
   static void cancel(FileHandleTh *handle, bool isForce);
   static bool isValidHandle(FileHandleTh *handle);
   static bool isLoading(FileHandleTh *handle);
@@ -246,6 +274,7 @@ public:
   static void initializeEnv(const char *path);
   static void initializePath(const char *path, bool flag);
   static void addMediaPath(MEDIA media, const char *path, int priority);
+  static void registArchive(MEDIA media, const char *path, const char *file, const char *name);
   static void removeArchive(MEDIA media, const char *name);
   static bool removeFileJob(DevFileJob *job);
   static bool getReadingInfo(mm::mtl::FixStr<256> &name, f32 &ratio);
@@ -278,14 +307,17 @@ public:
 static_assert(offsetof(DevFileTh::Impl, unknown02d20) == 0x2d20, "");
 static_assert(offsetof(DevFileTh::Impl, unknown05a40) == 0x5a40, "");
 static_assert(offsetof(DevFileTh::Impl, unknown08808) == 0x8808, "");
+static_assert(offsetof(DevFileTh::Impl, unknown08850) == 0x8850, "");
 static_assert(offsetof(DevFileTh::Impl, unknown588b0) == 0x588b0, "");
 static_assert(offsetof(DevFileTh::Impl, unknown588f0) == 0x588f0, "");
+static_assert(offsetof(DevFileTh::Impl, unknown58930) == 0x58930, "");
 static_assert(offsetof(DevFileTh::Impl, m_initialized) == 0x58934, "");
 static_assert(offsetof(DevFileTh::Impl, m_iWorkEvent) == 0x5a348, "");
 static_assert(offsetof(DevFileTh::Impl, unknown5a350) == 0x5a350, "");
 static_assert(offsetof(DevFileTh::Impl, unknown5a378) == 0x5a378, "");
 static_assert(offsetof(DevFileTh::Impl, unknown5a3a0) == 0x5a3a0, "");
 static_assert(offsetof(DevFileTh::Impl, unknown5a3a4) == 0x5a3a4, "");
+static_assert(sizeof(DevFileTh::Impl) == 0x5a3d0, "");
 static_assert(offsetof(DevFileTh, unknown1c0) == 0x1c0, "");
 static_assert(offsetof(DevFileTh, unknown1c9) == 0x1c9, "");
 

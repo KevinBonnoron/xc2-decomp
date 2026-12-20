@@ -1,5 +1,7 @@
 #include "gf/game/gf_game_cond.h"
 
+#include <stddef.h>
+
 #include "gf/data/gf_bdat_cond.h"
 #include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_quest.h"
@@ -719,6 +721,175 @@ void GfGameCond::applyFieldSkillLevel(u32 condition, u32 blade) {
   if (dataParamAcc.getFieldSkillLevel(index, false) < level) {
     GfGameUtil::setAchievementReleaseLevel(blade, ACHIEVEMENT_UNKNOWN_6 + index, level);
   }
+}
+
+namespace {
+
+// Inferred role: arguments of the condition list evaluation shared by the isGameCond functions; original type name unknown.
+struct unknown001 {
+  explicit unknown001(u32 condition) : unknown00(condition), unknown02(0), unknown04(0xffff), unknown06(0), unknown08(false) {}
+
+  u16 unknown00;  // Inferred role: condition; original member name unknown.
+  u16 unknown02;  // Inferred role: blade; original member name unknown.
+  u16 unknown04;  // Inferred role: index of the only condition checked, 0xffff for all; original member name unknown.
+  u16 unknown06;  // Inferred role: map; original member name unknown.
+  bool unknown08; // Inferred role: skip the environment condition; original member name unknown.
+};
+
+static_assert(offsetof(unknown001, unknown02) == 0x02, "");
+static_assert(offsetof(unknown001, unknown04) == 0x04, "");
+static_assert(offsetof(unknown001, unknown06) == 0x06, "");
+static_assert(offsetof(unknown001, unknown08) == 0x08, "");
+static_assert(sizeof(unknown001) == 0x0a, "");
+
+// Inferred role: tells whether a condition that is not met fails the list; original name unknown.
+bool unknown003(u32 premise, const unknown001 *param) { return premise == 0 || static_cast<s16>(param->unknown04) != -1; }
+
+// 0x7100313ce0, called by the five isGameCond functions. Each case repeats the not met test of unknown003 (10 copies in the game); a test written once after the switch gives 179
+// instructions against the game's 187. An empty condition ends the list through `break` (a `return` of the same value gives the right instructions with the two result registers swapped).
+// Inferred role: evaluates the condition list of a condition; original name unknown.
+bool unknown002(const unknown001 *param) {
+  if (param->unknown00 == 0) {
+    return false;
+  }
+  if (s_bdatCond->getConditionListCondition(param->unknown00, 0) == 0) {
+    return true;
+  }
+  u32 premise = s_bdatCond->getConditionListPremise(param->unknown00);
+  for (u32 i = 0; i < CONDITION_UNKNOWN_8; i++) {
+    if (param->unknown04 != 0xffff && i != param->unknown04) {
+      continue;
+    }
+    u32 type = s_bdatCond->getConditionListConditionType(param->unknown00, i);
+    u32 condition = s_bdatCond->getConditionListCondition(param->unknown00, i);
+    if (condition == 0) {
+      if (premise == 0 && type != CONDITION_TYPE_UNKNOWN_11) {
+        break;
+      }
+      return false;
+    }
+    switch (type) {
+    case CONDITION_TYPE_UNKNOWN_0:
+      continue;
+    case CONDITION_TYPE_UNKNOWN_1:
+      if (!GfGameCond::isScenario(condition)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_2:
+      if (!GfGameCond::isQuest(condition)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_3:
+      if (!(param->unknown08 || GfGameCond::isGameEnv(condition, param->unknown06))) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_4:
+      if (!GfGameCond::isFlag(condition, nullptr, nullptr)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_5:
+      if (!GfGameCond::isItem(condition)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_6:
+      if (!GfGameCond::isParty(condition, nullptr)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_7:
+      if (!GfGameCond::isIdea(condition, param->unknown02, nullptr)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_8:
+      if (!GfGameCond::isLevel(condition)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_9:
+      if (!GfGameCond::isAchievement(condition, param->unknown02)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    case CONDITION_TYPE_UNKNOWN_10:
+      if (!GfGameCond::isFieldSkillLevel(condition, param->unknown02)) {
+        if (unknown003(premise, param)) {
+          return false;
+        }
+        continue;
+      }
+      break;
+    }
+    if (premise == 0) {
+      continue;
+    }
+    return true;
+  }
+  return true;
+}
+
+} // namespace
+
+bool GfGameCond::isGameCondWithoutEnv(u32 condition) {
+  unknown001 param(condition);
+  param.unknown08 = true;
+  return unknown002(&param);
+}
+
+bool GfGameCond::isGameCond(u32 condition) {
+  unknown001 param(condition);
+  return unknown002(&param);
+}
+
+bool GfGameCond::isGameCondWithMap(u32 condition, u32 map) {
+  unknown001 param(condition);
+  param.unknown06 = map;
+  return unknown002(&param);
+}
+
+bool GfGameCond::isGameCondWithBlade(u32 condition, u32 blade) {
+  unknown001 param(condition);
+  param.unknown02 = blade;
+  return unknown002(&param);
+}
+
+bool GfGameCond::isGameCondWithIndex(u32 condition, u32 index, u32 blade) {
+  unknown001 param(condition);
+  param.unknown02 = blade;
+  param.unknown04 = index;
+  return unknown002(&param);
 }
 
 void GfGameCond::applyCond(u32 condition, u32 blade) {

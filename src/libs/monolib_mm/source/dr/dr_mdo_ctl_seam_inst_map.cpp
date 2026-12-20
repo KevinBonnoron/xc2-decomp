@@ -16,9 +16,7 @@
 #include "dr/dr_res_mdo_seam_wrk_inst.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "grlib/cglib_etc_uniform_block.h"
-#include "grlib/shd_util.h"
 #include "mm_math/mm_col4.h"
-#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 
@@ -376,9 +374,7 @@ void DrMdoCtlSeamInstMap::renderInstShadowCacheRender(DrResMdoSeamWrkInst *inst,
   }
   unknown30->m_drResMdoVertex->beginVertexSetup();
   grlib::CGLibEtcUniformBlock uniform;
-  grlib::ShdMat44TransposeMat44(reinterpret_cast<f32 *>(uniform.getBuff()), matrix);
-  uniform.updateData(sizeof(mm::Mat44));
-  unknown170 = &uniform;
+  unknown167(uniform, matrix);
   unknown178 |= 2;
   partsPosShadowRender(top);
   partsPosNukiShadowRender(top);

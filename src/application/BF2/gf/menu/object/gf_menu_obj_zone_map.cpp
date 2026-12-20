@@ -9,6 +9,7 @@
 #include "gf/field/gf_field_gimmick.h"
 #include "gf/field/gf_gmk_locator_atlas.h"
 #include "gf/game/gf_game_cond.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_world_map_adapter.h"
 #include "gf/menu/adapter/gf_menu_zone_map_adapter.h"
@@ -17,12 +18,14 @@
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_zone_map_list.h"
+#include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/event/ui_event_data.h"
@@ -538,6 +541,70 @@ void GfMenuObjZoneMap::MapSelectListener::reciveEvent(const ui::EventData &event
     GfMenuObject::enableInput(handle);
     break;
   case GfMenuTypes::unknown003_259:
+    acc.setDisp(false);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: GfMenuObjZoneMap::PointSelectListener::reciveEvent (0x71004f08d8). Same helper and argument order as in GfMenuObjBlKizunaRing, where the forms tried are listed.
+static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
+
+void GfMenuObjZoneMap::PointSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjZoneMap->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    setupPointSelect(acc, m_menuObjZoneMap->unknown48);
+    GfMenuObject::disableInput(handle);
+    return;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      m_menuObjZoneMap->unknown48->setIndex(index);
+      m_menuObjZoneMap->unknown48->getIndex(true);
+      u32 point = m_menuObjZoneMap->unknown48->getContents(index).unknown00;
+      refreshPointSelect(acc, m_menuObjZoneMap->unknown48, m_menuObjZoneMap->unknown50, point);
+      m_menuObjZoneMap->loadTex();
+      if (m_menuObjZoneMap->unknown3130.unknown00.empty()) {
+        unknown163(owner.searchChild("LAY_zonemap"), 0x101, index);
+      }
+    }
+    return;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      if (isEnableJump(m_menuObjZoneMap->unknown48->getContents(m_menuObjZoneMap->unknown48->getIndex(false)))) {
+        GfMenuObjCommonText::open(m_menuObjZoneMap->m_menuCallContext, 0x3d, 0);
+        GfMenuObject::setCallContextEventHandler(m_menuObjZoneMap->m_menuCallContext, acc.unknown10);
+      }
+    } else if (event.unknown0c == 2) {
+      m_menuObjZoneMap->clearTex();
+      m_menuObjZoneMap->unknown33d0 = 0;
+      unknown164(owner.searchChild("LAY_zonemap"), 0x103);
+      unknown163(owner.searchChild("LAY_zone_sellect"), 0x102, 0);
+      unknown163(handle, 0x103, 0);
+    }
+    return;
+  case 0x41:
+    if (isDecideEventOfCall(event.unknown10, event.unknown08, m_menuObjZoneMap->m_menuCallContext->unknown0c)) {
+      u32 point = m_menuObjZoneMap->unknown48->getContents(m_menuObjZoneMap->unknown48->getIndex(false)).unknown00;
+      u32 jump = Bdat::getVal(m_menuObjZoneMap->unknown33c8, "MAPJUMPID", point).valueU16;
+      GfPlayFactory::createSkipTravel(jump);
+      GfMenuObjUtil::playSE(0x17);
+      GfMenuObject::closeFSLayer(owner.unknown10, false, true);
+    }
+    return;
+  case 0x102:
+    acc.setDisp(true);
+    setupPoint(acc, m_menuObjZoneMap->unknown48, m_menuObjZoneMap->unknown50);
+    GfMenuObject::setupInputSelection(handle, 0, m_menuObjZoneMap->unknown48->getSize());
+    GfMenuObject::enableInput(handle);
+    break;
+  case 0x103:
+    GfMenuObject::setupInputSelection(handle, -1, 0);
     acc.setDisp(false);
     GfMenuObject::disableInput(handle);
     break;

@@ -146,10 +146,13 @@ public:
   f32 unknown6c8;                     // Inferred role: volume at the minimum distance; original member name unknown.
   f32 unknown6cc;                     // Inferred role: volume at the maximum distance; original member name unknown.
   SoundHandle::unknown003 unknown6d0; // Inferred role: stop fade; original member name unknown.
-  u8 _6e8[0x6f0 - 0x6e8];
-  f32 unknown6f0; // Inferred role: distance volume; original member name unknown.
-  f32 unknown6f4; // Inferred role: pan angle in degrees; original member name unknown.
-  u8 _6f8[0x704 - 0x6f8];
+  f32 unknown6e8;                     // Inferred role: output pitch factor from the sound parameters; original member name unknown.
+  f32 unknown6ec;                     // Inferred role: output volume from the sound parameters; original member name unknown.
+  f32 unknown6f0;                     // Inferred role: distance volume; original member name unknown.
+  f32 unknown6f4;                     // Inferred role: pan angle in degrees; original member name unknown.
+  f32 unknown6f8;                     // Inferred role: cleared by Prepare together with unknown6fc; original member name unknown.
+  f32 unknown6fc;                     // Inferred role: cleared by Prepare together with unknown6f8; original member name unknown.
+  u8 _700[0x704 - 0x700];
   Vec3 m_vec3; // Inferred role: position in listener space; original member name unknown.
 };
 

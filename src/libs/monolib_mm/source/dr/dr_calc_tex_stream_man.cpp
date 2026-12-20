@@ -7,6 +7,7 @@
 #include "ml/critical_section.h"
 #include "ml/dev_graph.h"
 #include "ml/work_cpu.h"
+#include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "nn/os.h"
@@ -580,6 +581,34 @@ bool DrCalcTexStreamMan::memTempCopy(u32 size) {
     }
   }
   return isEmpty;
+}
+
+DrCalcStmListObj *DrCalcTexStreamMan::checkTexStmListObj(const char *path, u32 hash) {
+  DrCalcStmListObj *heads[3] = {unknown28.unknown00, unknown38[DrMan::s_nDblStockIdx].unknown00, unknown38[DrMan::s_nDblIdx].unknown00};
+  DrCalcStmListObj *list;
+  if (!(m_cacherClearMode & FLAG_UNKNOWN_4)) {
+    for (int i = 0; i < 3; i++) {
+      for (list = heads[i]; list != nullptr; list = list->unknown10) {
+        if (!(list->unknown80 & 0x10000002) && list->unknown1d8 == hash && strcmp(list->unknownd4.c_str(), path) == 0) {
+          list->unknowna6++;
+          return list;
+        }
+      }
+    }
+  } else {
+    for (int i = 0; i < 3; i++) {
+      for (list = heads[i]; list != nullptr; list = list->unknown10) {
+        if (!(list->unknown80 & 0x10010002)) {
+          s16 count = list->unknowna6;
+          if (count != 0 && list->unknown1d8 == hash && strcmp(list->unknownd4.c_str(), path) == 0) {
+            list->unknowna6 = count + 1;
+            return list;
+          }
+        }
+      }
+    }
+  }
+  return nullptr;
 }
 
 DrCalcStmListObj *DrCalcTexStreamMan::createBufferListObj(u32 size) {

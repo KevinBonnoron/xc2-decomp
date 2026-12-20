@@ -14,7 +14,12 @@ class DevFileJobTh;
 class FileHandleTh;
 struct DevFileParamTh;
 
-enum DevFileResult {};
+// DevFileWriterNx::asyncUpdate (0x71007296d8) clears a word at sp+8 and copies it to FileHandleTh+0x1ec on failure.
+// An enum puts the word at sp+12 and also misses Impl::writeFileBlock (0x7100733e50). The constructor and total size are inferred.
+struct DevFileResult {
+  DevFileResult() : unknown00(0) {}
+  int unknown00; // Inferred role: write result; original member name unknown.
+};
 
 class DevFileAccessor {
 public:

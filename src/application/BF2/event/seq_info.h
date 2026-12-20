@@ -34,19 +34,19 @@ public:
   u32 unknown80;                 // Inferred role: op fade wait; original member name unknown.
   bool unknown84;                // Inferred role: op fade in enable; original member name unknown.
   int unknown88;                 // Inferred role: op fade in; original member name unknown.
-  u32 unknown8c;                 // Inferred role: op fade col r; original member name unknown.
-  u32 unknown90;                 // Inferred role: op fade col g; original member name unknown.
-  u32 unknown94;                 // Inferred role: op fade col b; original member name unknown.
+  int unknown8c;                 // Inferred role: op fade col r; original member name unknown.
+  int unknown90;                 // Inferred role: op fade col g; original member name unknown.
+  int unknown94;                 // Inferred role: op fade col b; original member name unknown.
   bool unknown98;                // Inferred role: ed fade out enable; original member name unknown.
   int unknown9c;                 // Inferred role: ed fade out; original member name unknown.
-  u32 unknowna0;                 // Inferred role: ed fade wait; original member name unknown.
+  int unknowna0;                 // Inferred role: ed fade wait; original member name unknown.
   bool unknowna4;                // Inferred role: ed fade in enable; original member name unknown.
-  u32 unknowna8;                 // Inferred role: ed fade in; original member name unknown.
+  int unknowna8;                 // Inferred role: ed fade in; original member name unknown.
   u32 unknownac;                 // Inferred role: ed fade col r; original member name unknown.
   u32 unknownb0;                 // Inferred role: ed fade col g; original member name unknown.
   u32 unknownb4;                 // Inferred role: ed fade col b; original member name unknown.
-  u32 unknownb8;                 // Inferred role: st form id; original member name unknown.
-  u32 unknownbc;                 // Inferred role: ed form id; original member name unknown.
+  int unknownb8;                 // Inferred role: st form id; original member name unknown.
+  int unknownbc;                 // Inferred role: ed form id; original member name unknown.
   bool unknownc0;                // Inferred role: op bgm; original member name unknown.
   bool unknownc1;                // Inferred role: ed bgm; original member name unknown.
   bool unknownc2;                // Inferred role: hide npc; original member name unknown.
@@ -60,9 +60,9 @@ public:
   f32 unknownd8;                 // Inferred role: outsider y; original member name unknown.
   f32 unknowndc;                 // Inferred role: outsider z; original member name unknown.
   f32 unknowne0;                 // Inferred role: outsider r; original member name unknown.
-  u32 unknowne4;                 // Inferred role: next id; original member name unknown.
+  int unknowne4;                 // Inferred role: next id; original member name unknown.
   int unknowne8;                 // Inferred role: link id; original member name unknown.
-  u32 unknownec;                 // Inferred role: next i dtheater; original member name unknown.
+  int unknownec;                 // Inferred role: next i dtheater; original member name unknown.
   bool unknownf0;                // Inferred role: jiji disp; original member name unknown.
   u32 unknownf4;                 // Inferred role: wpn disp; original member name unknown.
   int unknownf8;                 // Inferred role: col filter near; original member name unknown.

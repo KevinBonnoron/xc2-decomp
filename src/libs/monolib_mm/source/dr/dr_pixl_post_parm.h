@@ -272,17 +272,20 @@ public:
   u8 _0112[0x0114 - 0x0112];
   f32 unknown114[6]; // Inferred role: tmaa sharpness; original member name unknown.
   f32 unknown12c[6]; // Inferred role: tmaa sharpness; original member name unknown.
-  u8 _0144[0x0148 - 0x0144];
+  f32 unknown144;    // Inferred role: first gParam value of DrPixlPostObjTMAA::renderTMAA (0x71008c0bd0); original member name unknown.
   // Inferred role: squared into the second gParam value of DrPixlPostMan::renderDeferredTemporal (0x7100844148); original member name unknown.
   f32 unknown148;
   u32 unknown14c; // Inferred role: tmaa jitter sample count, read by DrCalcViewWork::begin (1.0.0: 0x71008aab94); original member name unknown.
   // Inferred role: strength clamped to [0.2, 1] by DrPixlPostMan::renderDeferredTemporal (0x7100844174); original member name unknown.
   f32 unknown150;
-  u8 _0154[0x0158 - 0x0154];
+  f32 unknown154;  // Inferred role: third gParam value of the second entry of DrPixlPostObjTMAA::renderTMAA (0x71008c0c40); original member name unknown.
   bool unknown158; // Inferred role: tmaa reset request; original member name unknown.
-  u8 _0159[0x016d - 0x0159];
-  bool unknown16d; // Inferred role: tmaa sharpness pass flag, tested by DrPixlPostMan::render (0x7100845a54) with the AA and TMAA flags; original member name unknown.
-  u8 _016e[0x0174 - 0x016e];
+  u8 _0159[0x0160 - 0x0159];
+  f32 unknown160[3]; // Inferred role: responsive table values of DrPixlPostObjTMAA::renderTMAA (0x71008c0d34); original member name unknown.
+  bool unknown16c;   // Inferred role: v weight flag of DrPixlPostObjTMAA::renderTMAA (0x71008c0650); original member name unknown.
+  bool unknown16d;   // Inferred role: tmaa sharpness pass flag, tested by DrPixlPostMan::render (0x7100845a54) with the AA and TMAA flags; original member name unknown.
+  bool unknown16e;   // Inferred role: clamp aabb flag of DrPixlPostObjTMAA::renderTMAA (0x71008c0858); original member name unknown.
+  u8 _016f[0x0174 - 0x016f];
   bool unknown174; // Inferred role: tssao; original member name unknown.
   // Inferred role: tssao debug render; original member name unknown. Evidence: byte cleared by DrPixlPostParm::reset (strb at 0x710085bf98).
   bool unknown175;
@@ -471,7 +474,10 @@ public:
   u32 unknownf74;  // Inferred role: bloom debug render target index; original member name unknown. `ldr w10, [x10, #0xf74]` with an unsigned clamp at 0x71008553cc, `str wzr` in DrPixlPostParm::reset
                    // 0x710085c1c0.
   u32 unknownf78;  // Inferred role: SSR debug scale shift; original member name unknown.
-  u8 _0f7c[0x0f88 - 0x0f7c];
+  f32 unknownf7c;  // Inferred role: first value of gParams in DrPixlPostObjSSR::raymarch2; original member name unknown.
+  f32 unknownf80;  // Inferred role: third value of gParams in DrPixlPostObjSSR::raymarch2; original member name unknown.
+  bool unknownf84; // Inferred role: selects REFLECT_FAR_MAX in DrPixlPostObjSSR::raymarch2; original member name unknown.
+  u8 _0f85[0x0f88 - 0x0f85];
   f32 unknownf88; // Inferred role: fourth value of gViewYVec in DrShdLgtGlobalIBL::renderByLinkList (0x7100897000); original member name unknown.
   f32 unknownf8c; // Inferred role: duration of the ssr fade in seconds, zero disables it; original member name unknown.
   u8 _0f90[0x0f94 - 0x0f90];
@@ -616,10 +622,14 @@ static_assert(offsetof(DrPixlPostParm, m_AAOn) == 0x00fc, "");
 static_assert(offsetof(DrPixlPostParm, m_aAEdgeSharpness) == 0x0100, "");
 static_assert(offsetof(DrPixlPostParm, unknown114) == 0x0114, "");
 static_assert(offsetof(DrPixlPostParm, unknown12c) == 0x012c, "");
+static_assert(offsetof(DrPixlPostParm, unknown144) == 0x0144, "");
 static_assert(offsetof(DrPixlPostParm, unknown148) == 0x0148, "");
 static_assert(offsetof(DrPixlPostParm, unknown14c) == 0x014c, "");
 static_assert(offsetof(DrPixlPostParm, unknown150) == 0x0150, "");
+static_assert(offsetof(DrPixlPostParm, unknown154) == 0x0154, "");
 static_assert(offsetof(DrPixlPostParm, unknown158) == 0x0158, "");
+static_assert(offsetof(DrPixlPostParm, unknown160) == 0x0160, "");
+static_assert(offsetof(DrPixlPostParm, unknown16c) == 0x016c, "");
 static_assert(offsetof(DrPixlPostParm, unknown174) == 0x0174, "");
 static_assert(offsetof(DrPixlPostParm, unknown175) == 0x0175, "");
 static_assert(offsetof(DrPixlPostParm, unknown178) == 0x0178, "");
@@ -633,6 +643,7 @@ static_assert(offsetof(DrPixlPostParm, m_aAEdgeThresholdMin) == 0x0108, "");
 static_assert(offsetof(DrPixlPostParm, m_aAEdgeRanges) == 0x010c, "");
 static_assert(offsetof(DrPixlPostParm, m_TMAAOn) == 0x0111, "");
 static_assert(offsetof(DrPixlPostParm, unknown16d) == 0x016d, "");
+static_assert(offsetof(DrPixlPostParm, unknown16e) == 0x016e, "");
 static_assert(offsetof(DrPixlPostParm, m_sSAO) == 0x0194, "");
 static_assert(offsetof(DrPixlPostParm, m_sSAOBlurStr) == 0x019c, "");
 static_assert(offsetof(DrPixlPostParm, unknown1ca) == 0x01ca, "");
@@ -722,6 +733,9 @@ static_assert(offsetof(DrPixlPostParm, unknownfa0) == 0x0fa0, "");
 static_assert(offsetof(DrPixlPostParm, unknownfa4) == 0x0fa4, "");
 static_assert(offsetof(DrPixlPostParm, unknownfb0) == 0x0fb0, "");
 static_assert(offsetof(DrPixlPostParm, unknownf78) == 0x0f78, "");
+static_assert(offsetof(DrPixlPostParm, unknownf7c) == 0x0f7c, "");
+static_assert(offsetof(DrPixlPostParm, unknownf80) == 0x0f80, "");
+static_assert(offsetof(DrPixlPostParm, unknownf84) == 0x0f84, "");
 static_assert(offsetof(DrPixlPostParm, unknownfb1) == 0x0fb1, "");
 static_assert(offsetof(DrPixlPostParm, m_reduction) == 0x0fb2, "");
 static_assert(offsetof(DrPixlPostParm, unknownfb3) == 0x0fb3, "");

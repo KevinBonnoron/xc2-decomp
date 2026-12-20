@@ -21,6 +21,18 @@ bool RchaEff::hasAnm(const void *data) {
   return anm.unknown19a0;
 }
 
+// Inferred role: names of the tracks looked up by setup, in the order of the slot enumerators; original name unknown.
+static const char *unknown001[RchaEff::NAME_COUNT] = {"eff/translate_x", "eff/translate_y", "eff/translate_z",    "eff/rotate_x",       "eff/rotate_y",       "eff/rotate_z",    "eff/scale_x",
+                                                      "eff/scale_y",     "eff/scale_z",     "effAtr/translate_x", "effAtr/translate_y", "effAtr/translate_z", "effAtr/rotate_x", "effAtr/rotate_y",
+                                                      "effAtr/rotate_z", "effAtr/scale_x",  "effAtr/scale_y",     "effAtr/scale_z",     "effAtr/end",         "effAtr/kill"};
+
+bool RchaEff::setup(mtl::ALLOC_HANDLE handle, const void *data) {
+  unknown19a0 = false;
+  RchaNode::setup(handle, data);
+  unknown003(unknown001, NAME_COUNT, unknown19a0, unknown19a4);
+  return unknown19a0;
+}
+
 void RchaEff::clear() { RchaNode::clear(); }
 
 int RchaEff::getValueInt(int slot, f32 frame, int defaultValue) const {

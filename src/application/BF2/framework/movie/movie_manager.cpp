@@ -94,9 +94,7 @@ void MovieManager::open(mm::mtl::IAllocator *allocator, int width, int height, u
   grlib::CGLibTextureBuffer *buffer = memAcc.getTexture();
   ml::ScnRenderDrSysParmAcc parm(ml::Scn::get()->unknown38, 0);
   ml::ScnRenderDrMdlTexture texture;
-  texture.unknown00 = buffer;
-  texture.unknown08 = 0;
-  texture.unknown0c = true;
+  texture.unknown001(buffer, 0, true);
   parm.setModelTexture(texture);
 // __LINE__ is the line argument of the operator new call.
 #line 104

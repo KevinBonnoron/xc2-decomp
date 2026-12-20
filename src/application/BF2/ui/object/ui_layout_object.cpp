@@ -22,6 +22,26 @@ class LayerBase;
 
 namespace ui {
 
+namespace {
+
+// Inferred role: visits each layout child of the list and stops early when fn returns false; original helper name unknown.
+template <typename Fn> void unknown001(UIObjectList *list, Fn fn) {
+  mm::mtl::IntrusiveList<UIObject>::iterator it = list->unknown08.begin();
+  mm::mtl::IntrusiveList<UIObject>::iterator end = list->unknown08.end();
+  for (; it != end; ++it) {
+    UIObject *object = it.get();
+    if (object->unknownd8 != UI_OBJECT_TYPE_LAYOUT) {
+      continue;
+    }
+    UILayoutObject *child = object->getRTTI()->isKindOf(&UILayoutObject::m_rtti) ? static_cast<UILayoutObject *>(object) : nullptr;
+    if (!fn(child)) {
+      return;
+    }
+  }
+}
+
+} // namespace
+
 UILayoutObject::UILayoutObject(layer::LayerBase *layer, const mm::mtl::FixStr<32> &name) : UIObject(layer, name, UI_OBJECT_TYPE_LAYOUT) {
   unknown118.x = 0;
   unknown118.y = 0;
@@ -167,6 +187,63 @@ void UILayoutObject::getDisplayOffset(u16 mode, mm::Pnt<s16> &offset) const {
     offset.x += static_cast<s16>(static_cast<s32>(static_cast<f32>(unknown50.unknown2c) * unknown20.unknown10.x * 0.5f));
     offset.y += static_cast<s16>(static_cast<s32>(static_cast<f32>(unknown50.unknown2e) * unknown20.unknown10.y * 0.5f));
   }
+}
+
+u32 UILayoutObject::countChild(const char *name, u32 length) const {
+  u32 count = 0;
+  UIObjectList *list = unknown108;
+  if (name == nullptr) {
+    return count;
+  }
+  if (list == nullptr) {
+    return count;
+  }
+  count = list->count(name, length);
+  unknown001(unknown108, [&](UILayoutObject *child) {
+    count += child->countChild(name, length);
+    return true;
+  });
+  return count;
+}
+
+u32 UILayoutObject::searchChild(const char *name) const {
+  u32 handle = 0;
+  UIObjectList *list = unknown108;
+  if (name == nullptr) {
+    return handle;
+  }
+  if (list == nullptr) {
+    return handle;
+  }
+  handle = list->search(name);
+  if (handle != 0) {
+    return handle;
+  }
+  unknown001(unknown108, [&](UILayoutObject *child) {
+    handle = child->searchChild(name);
+    return handle == 0;
+  });
+  return handle;
+}
+
+u32 UILayoutObject::searchDuplicatedChild(const char *name, u16 index) const {
+  u32 handle = 0;
+  UIObjectList *list = unknown108;
+  if (name == nullptr) {
+    return handle;
+  }
+  if (list == nullptr) {
+    return handle;
+  }
+  handle = list->searchDuplicate(name, index);
+  if (handle != 0) {
+    return handle;
+  }
+  unknown001(unknown108, [&](UILayoutObject *child) {
+    handle = child->searchDuplicatedChild(name, index);
+    return handle == 0;
+  });
+  return handle;
 }
 
 u32 UILayoutObject::countActiveChild() const {

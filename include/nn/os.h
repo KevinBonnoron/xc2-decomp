@@ -20,10 +20,22 @@ struct alignas(8) ReaderWriterLockType {
   u8 _00[0x20];
 };
 
-// The type name comes from the import _ZN2nn2os19ReceiveMessageQueueEPmPNS0_16MessageQueueTypeE; its size from the
-// two queues MovieDecoderPlayer stores at 0xa68 and 0xab8, 0x50 apart; the next member starts at 0xb08.
+// The type name comes from the import _ZN2nn2os19ReceiveMessageQueueEPmPNS0_16MessageQueueTypeE. Its size is 0x48,
+// the layout of nnheaders include/nn/os/os_MessageQueueTypes.h (two 16 byte wait lists, the buffer pointer, three ints,
+// the state byte and three 4 byte storages). MovieDecoderPlayer keeps its two queues at 0xa68 and 0xab8, 0x50 apart:
+// the pointer to the buffer of the second queue (0xab0) sits between them.
 struct alignas(8) MessageQueueType {
-  u8 _00[0x50];
+  u8 _00[0x48];
+};
+
+// The sizes of the MultiWait types come from MovieDecoderPlayer: it keeps one MultiWaitType at 0x80 (the next member
+// starts at 0xb0) and holders 0x40 bytes apart (0x40, 0x230, 0x270...).
+struct alignas(8) MultiWaitType {
+  u8 _00[0x30];
+};
+
+struct alignas(8) MultiWaitHolderType {
+  u8 _00[0x40];
 };
 
 struct alignas(8) ThreadType {
@@ -107,6 +119,20 @@ bool TimedWaitEvent(EventType *event, TimeSpan timeout);
 void ClearEvent(EventType *event);
 
 void SendMessageQueue(MessageQueueType *queue, size_t message);
+void InitializeMessageQueue(MessageQueueType *queue, size_t *buffer, size_t count);
+void FinalizeMessageQueue(MessageQueueType *queue);
+void ReceiveMessageQueue(size_t *message, MessageQueueType *queue);
+
+// MultiWait functions: names and signatures come from the game's imports (for example
+// _ZN2nn2os25InitializeMultiWaitHolderEPNS0_19MultiWaitHolderTypeEPNS0_9EventTypeE); nnheaders has no declaration of
+// them.
+void InitializeMultiWait(MultiWaitType *multiWait);
+void FinalizeMultiWait(MultiWaitType *multiWait);
+void InitializeMultiWaitHolder(MultiWaitHolderType *holder, EventType *event);
+void FinalizeMultiWaitHolder(MultiWaitHolderType *holder);
+void LinkMultiWaitHolder(MultiWaitType *multiWait, MultiWaitHolderType *holder);
+void UnlinkMultiWaitHolder(MultiWaitHolderType *holder);
+MultiWaitHolderType *WaitAny(MultiWaitType *multiWait);
 
 Tick GetSystemTick();
 Tick GetSystemTickFrequency();

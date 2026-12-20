@@ -137,9 +137,9 @@ void DrPixlSkyDome::godRayRender() {
     uniform.setMat44SetMat44(projOffset, viewWork->unknown1c0);
     DrLightMan *lightMan = m_drMan->unknown588;
     f32 parm[8];
-    parm[0] = lightMan->unknown140.r;
-    parm[1] = lightMan->unknown140.g;
-    parm[2] = lightMan->unknown140.b;
+    parm[0] = lightMan->unknown140.x;
+    parm[1] = lightMan->unknown140.y;
+    parm[2] = lightMan->unknown140.z;
     parm[3] = fogMan->unknown5c;
     parm[4] = fogMan->unknown60[24] * unknown10;
     parm[5] = unknown10 * fogMan->unknown60[25];

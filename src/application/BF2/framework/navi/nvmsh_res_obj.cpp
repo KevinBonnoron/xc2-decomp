@@ -15,7 +15,7 @@ NvmshResData::~NvmshResData() {}
 void NvmshResObj::createNavi(const u8 *data) {
   const unknown001 *header = reinterpret_cast<const unknown001 *>(data);
   unknown08 = data;
-  unknown10 = data;
+  unknown10 = header;
   unknown18 = data + header->unknown28;
   unknown20 = data + header->unknown30;
   unknown28 = data + header->unknown54;

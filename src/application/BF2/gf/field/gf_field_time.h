@@ -42,6 +42,14 @@ struct GameTime {
   u32 m_hour : 5; // Inferred role: hour; named after the game accessor gf::GfFieldTime::getHour.
   u32 m_day : 15; // Inferred role: day; named after the game accessor gf::GfFieldTime::getDay.
 
+  GameTime &operator=(GameTime other) {
+    m_sec = other.m_sec;
+    m_min = other.m_min;
+    m_hour = other.m_hour;
+    m_day = other.m_day;
+    return *this;
+  }
+
   u32 convMin() const;
   u32 convSec() const;
 };

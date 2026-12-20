@@ -19,6 +19,16 @@ bool RchaCamEff::hasAnm(const void *data) {
   return anm.unknown19a0;
 }
 
+// Inferred role: names of the tracks looked up by setup, in the order of the slot enumerators; original name unknown.
+static const char *unknown001[RchaCamEff::NAME_COUNT] = {"camAtr/ColFilter", "camAtr/ColFilterNear", "camAtr/ColFilterFar", "camAtr/ColFilterFr"};
+
+bool RchaCamEff::setup(mtl::ALLOC_HANDLE handle, const void *data) {
+  unknown19a0 = false;
+  RchaNode::setup(handle, data);
+  unknown003(unknown001, NAME_COUNT, unknown19a0, unknown19a4);
+  return unknown19a0;
+}
+
 int RchaCamEff::getValueInt(int slot, f32 frame, int defaultValue) const {
   if (unknown19a4[slot] >= 0) {
     return m_rchaAnm[unknown19a4[slot]].getValueInt(frame);

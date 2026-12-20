@@ -303,9 +303,9 @@ void CharaWpnAsm::execCmd(gf::GfEvtModel *model, CMD cmd, bool isLeft, void *dat
     break;
   }
   unknown50 = unknown28[unknown28.size() - 1];
-  unknown20 = 0.0f;
   this->unknown10 = model;
   this->unknown18 = data;
+  unknown20 = 0.0f;
   unknown08 &= ~FLAG_UNKNOWN_0;
   setFlag(FLAG_UNKNOWN_2, isLeft);
 }

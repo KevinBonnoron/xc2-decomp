@@ -12,12 +12,16 @@
 #include "framework/ik/ik_slope_ground_solver.h"
 #include "framework/ik/ik_two_chara_ground_solver.h"
 #include "framework/memory/allocator.h"
+#include "framework/navi/navi_util.h"
 #include "framework/object/updatable_object.h"
 #include "framework/reference_frame.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_param_manager.h"
+#include "fw/fw_update_info.h"
 #include "gf/field/gf_field_lod.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_player_formation.h"
+#include "gf/game/gf_game_speed.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/plugin/gf_eye_blink_plugin.h"
@@ -79,10 +83,6 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/vector.h"
 
-namespace fw {
-struct UpdateInfo;
-} // namespace fw
-
 namespace gf {
 
 bool isAttenuationPack(const char *name) {
@@ -97,6 +97,18 @@ static void unknown002(PluginManager &manager, u32 index) {
   if (plugin != nullptr) {
     plugin->setActivate(true);
   }
+}
+
+// Inferred helper: the plugin at an index when it has the type T, as GfComBehavior::unknown001; original name unknown. Only notifyGround (0x71005664a0, 154 instructions) uses this
+// form: with the member helper the size < 8 edge is not threaded through the two later range tests, so the first branch goes to the slide lookup instead of the epilogue.
+template <typename T> static T *unknown003(const GfComBehaviorPc *behavior, u32 index) {
+  if (behavior->m_pluginManager.unknown28.size() > index) {
+    Plugin *plugin = behavior->m_pluginManager.unknown28[index];
+    if (plugin != nullptr) {
+      return mm::mtl::dynamicCast<T>(plugin);
+    }
+  }
+  return nullptr;
 }
 
 namespace pc {
@@ -323,6 +335,68 @@ bool GfComBehaviorPc::warpBattle(GfComPropertyPc &property) {
 }
 
 bool GfComBehaviorPc::warpFallDead(GfComPropertyPc &property) { return warpNormal(property); }
+
+bool GfComBehaviorPc::warpNormal(GfComPropertyPc &property) {
+  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
+  const pc::WarpParam *param = property.unknown006();
+  fw::Transform target = property.unknown130;
+  mm::Vec3 position;
+  int navi = fw::NaviUtil::testNaviStraightLine(position, GfGamePlayerFormation::get()->getFollowTransform(property.unknown38).unknown00, target.unknown00, param->naviSearchUp, param->naviSearchDown);
+  // Ruling 8: the ColiCheckConfig block and the probe of the ground below the target are written out in both arms, as in the game (397 instructions, two calls of ColiCheck::testLine); one probe
+  // after a shared test of `navi` is 340 instructions. The block is the one procMsgPcFieldElvWarp and the other matching functions of main write out.
+  if (navi != 0) {
+    if (navi != 2) {
+      return false;
+    }
+    fw::ColiCheckConfig config;
+    config.unknown08 = 0.0f;
+    config.unknown0c = 0.0f;
+    config.unknown14 = false;
+    config.unknown15 = false;
+    config.unknown10 = 1;
+    config.unknown04 = 0x800000f6;
+    config.unknown00 = 9;
+    mm::Vec3 start = target.unknown00 + mm::Vec3::unitY * 3.0f;
+    mm::Vec3 end = target.unknown00 - mm::Vec3::unitY * 3.0f;
+    fw::TColiCheckResult<256> result;
+    fw::ColiCheck::testLine(result, start, end, config);
+    if (result.getCount() != 0) {
+      position = result.getPosition(0);
+    }
+  } else {
+    fw::ColiCheckConfig config;
+    config.unknown08 = 0.0f;
+    config.unknown0c = 0.0f;
+    config.unknown14 = false;
+    config.unknown15 = false;
+    config.unknown10 = 1;
+    config.unknown04 = 0x800000f6;
+    config.unknown00 = 9;
+    mm::Vec3 start = target.unknown00 + mm::Vec3::unitY * 3.0f;
+    mm::Vec3 end = target.unknown00 - mm::Vec3::unitY * 3.0f;
+    fw::TColiCheckResult<256> result;
+    fw::ColiCheck::testLine(result, start, end, config);
+    if (result.getCount() == 0) {
+      return false;
+    }
+    position = result.getPosition(0);
+  }
+  if (property.m_propertyField.unknown11_7 && property.unknown111_3) {
+    pc::StateUtilField::setChildFrameHeight(*this, 0.0f);
+  }
+  onWarpBeforeTransform(property);
+  target.unknown00 = position;
+  GfComTransform *comTransform = mm::mtl::dynamicCast<GfComTransform>(unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
+  fw::Transform &frameTransform = comTransform->unknown10->unknown003();
+  frameTransform.unknown00 = target.unknown00;
+  frameTransform.unknown10 = target.unknown10;
+  mm::Mat44 matrix;
+  frameTransform.unknown001(matrix);
+  coli->setInstantlyMatrix(matrix);
+  resetHeadColPosition(frameTransform);
+  onWarpAfterTransform(property);
+  return true;
+}
 
 bool GfComBehaviorPc::warpExternal(GfComPropertyPc &property, const fw::Transform &transform) {
   onWarpBeforeTransform(property);
@@ -781,6 +855,37 @@ void GfComBehaviorPc::detectHead(GfComPropertyPc &property, fw::ColiObject *coli
   }
 }
 
+void GfComBehaviorPc::notifyGround() {
+  GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
+  pc::FallDamagePlugin *fallDamage = unknown001<pc::FallDamagePlugin>(7);
+  if (fallDamage != nullptr) {
+    if (property->unknown114 == 3) {
+      bool isDisabled = fallDamage->unknown1c;
+      fallDamage->unknown1c = true;
+      fallDamage->setActivate(false);
+      fallDamage->unknown1c = isDisabled;
+    } else {
+      fallDamage->setActivate(!property->unknown110_4);
+    }
+  }
+
+  pc::FallDistancePlugin *fallDistance = unknown001<pc::FallDistancePlugin>(17);
+  if (fallDistance != nullptr) {
+    fallDistance->setActivate(!property->unknown110_4);
+  }
+
+  pc::SlidePlugin *slide = unknown003<pc::SlidePlugin>(this, 10);
+  if (slide != nullptr) {
+    if (!(property->unknownc0 <= FLT_EPSILON) || property->unknown110_7) {
+      if (property->unknown110_7) {
+        slide->setActivate(true);
+      }
+    } else {
+      slide->setActivate(false);
+    }
+  }
+}
+
 void GfComBehaviorPc::integrateMove(const fw::UpdateInfo &info) {
   pc::StateUtil::reflectionAdsorption(*this);
   GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
@@ -796,6 +901,51 @@ void GfComBehaviorPc::integrateMove(const fw::UpdateInfo &info) {
       integrateMoveWall(info, *property);
       break;
     }
+  }
+}
+
+void GfComBehaviorPc::integrateMoveChildHeight(const fw::UpdateInfo &info, GfComPropertyPc &property) {
+  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
+  if (coli != nullptr) {
+    fw::ColiCharactorProxy proxy;
+    proxy.m_coliObject = coli;
+    const fw::Transform &locomotion = property.getLocomotion();
+    GfComTransform *transform = mm::mtl::dynamicCast<GfComTransform>(unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
+    fw::ReferenceFrame *frame = transform->unknown18.operator->();
+    frame->syncWorldTransform();
+    const mm::Quat &rotation = frame->unknown40.unknown10;
+    const mm::Vec3 &vector = locomotion.unknown00;
+    mm::Vec3 move;
+    // Ruling 8: the statements of mm::unknown011 written out again (1.0.0: 0x71005687f0, 356 instructions), as in procMsgPcFieldElvWarp. Measured: the call form `mm::unknown011` gives 78 differing
+    // rows, `Quat::rotate` 18 to 21 (the second product of each component takes the quaternion operand first), the statements 9 before the half angle below.
+    f32 tx = rotation.y * vector.z - rotation.z * vector.y + rotation.w * vector.x;
+    f32 ty = rotation.z * vector.x - vector.z * rotation.x + vector.y * rotation.w;
+    f32 tz = vector.y * rotation.x - rotation.y * vector.x + vector.z * rotation.w;
+    f32 tw = -vector.x * rotation.x - rotation.y * vector.y - vector.z * rotation.z;
+    move.x = -(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx;
+    move.y = -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty;
+    move.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
+    move += property.unknown80 * info.unknown04;
+    move.y += property.unknown90 * info.unknown04;
+    if (GfGameManager::isValidCollisionVelocity()) {
+      move += property.unknown100 * GfGameSpeed::getLayerSpeed(4);
+    }
+    mm::Vec3 result;
+    mm::Vec3 gravity(0.0f, property.getGravity() * info.unknown04, 0.0f);
+    proxy.integrate(move, gravity, &result);
+    // The game reads the vertical move right after the integrate call and spills it (str to sp+12) until the child frame is lifted; reading `move.y` at the end loads it after syncDirection (354
+    // instructions, 67 differing rows).
+    f32 height = move.y;
+    result.y = 0.0f;
+    fw::Transform world = property.unknown160;
+    world.unknown00 += result;
+    world.unknown10 = mm::Quat::mul(world.unknown10, locomotion.unknown10);
+    // Without the local the half angle is scheduled after part of the quaternion sums (9 differing rows from 0x7100568c90).
+    f32 angle = property.unknown94 * info.unknown04;
+    world.unknown10.unknown012(angle * 0.5f);
+    property.unknown160 = world;
+    property.syncDirection();
+    transform->unknown18->unknown002().unknown00.y += height;
   }
 }
 

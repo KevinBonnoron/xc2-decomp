@@ -28,7 +28,6 @@
 #include "dr/dr_shd_man.h"
 #include "ml/file_res_th.h"
 #include "mm_math/mm_col3.h"
-#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
@@ -250,7 +249,7 @@ void DrEnvironmentObjLgt::setupAmbient(DrEnvironmentLgtList *list, DrLightObjAmb
 void DrEnvironmentObjLgt::setupDirectinal(DrEnvironmentLgtList *list, DrLightObjDir *light, const LgtObjData *data, const LgtPosData *pos) {
   const unknown002 *dir = reinterpret_cast<const unknown002 *>(reinterpret_cast<const u8 *>(m_lgtFileHeader) + data->unknown00);
   if (data->unknown08 & 0x80000) {
-    light->unknown80.a = dir->unknown01 * 0.01f;
+    light->unknown8c = dir->unknown01 * 0.01f;
   }
   if (dir->unknown02 == 1) {
     light->setSoftShadow(true);

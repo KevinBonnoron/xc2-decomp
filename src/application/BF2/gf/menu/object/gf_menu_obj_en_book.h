@@ -21,17 +21,29 @@ class GfMenuObjEnBook : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjEnBook *owner) : _0c(), m_menuObjEnBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjEnBook *m_menuObjEnBook; // Inferred role: owner; original member name unknown.
   };
 
   class IndexListener : public ui::UIObjectListener {
   public:
+    IndexListener(GfMenuObjEnBook *owner) : _0c(), m_menuObjEnBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjEnBook *m_menuObjEnBook; // Inferred role: owner; original member name unknown.
   };
 
   class LocationSelListener : public ui::UIObjectListener {
   public:
+    LocationSelListener(GfMenuObjEnBook *owner) : _0c(), m_menuObjEnBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjEnBook *m_menuObjEnBook; // Inferred role: owner; original member name unknown.
   };
 
   class DetailListener : public ui::UIObjectListener {
@@ -55,6 +67,7 @@ public:
 
   class TopListener : public ui::UIObjectListener {
   public:
+    TopListener(GfMenuObjEnBook *owner) : _0c(), m_menuObjEnBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u8 _0c[0x1c - 0x0c];
@@ -63,6 +76,7 @@ public:
 
   class FamilySelListener : public ui::UIObjectListener {
   public:
+    FamilySelListener(GfMenuObjEnBook *owner) : _0c(), m_menuObjEnBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u8 _0c[0x1c - 0x0c];
@@ -71,6 +85,7 @@ public:
 
   class GenusSelListener : public ui::UIObjectListener {
   public:
+    GenusSelListener(GfMenuObjEnBook *owner) : _0c(), m_menuObjEnBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u8 _0c[0x1c - 0x0c];

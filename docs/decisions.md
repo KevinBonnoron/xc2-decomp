@@ -306,6 +306,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Rule.** Kept: the function is defined `inline` under its real name so that `CharaEvaPlayer::update` inlines it, and the standalone copy stays a target (listed by `check`).
 - **Why.** The game inlines exactly this body into `update`; the standalone copy matches except one store order. A renamed helper would be less faithful.
 - **Scope.** Not a licence to hide a function that does not match with `inline`, `static`, an anonymous namespace or a renamed copy. Such a device needs its own decision (see decision 51); a function that does not match is removed from the tree instead.
+- **Status.** `setSpMotWeapon` now matches as an ordinary function: the tail of `CharaWpnAsm::execCmd`, which `stop`, the destructor and `play` inline, stores `unknown10`, `unknown18`, `unknown20` in that order. The device is no longer used there.
 
 ### 42. `DrEnvColiParameter::updateCloudParams`: loops or written out
 
@@ -373,6 +374,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** One template body matches the `GmkEnemy`, `GmkMob` and `GmkRoutedMob` instances, but defining the template also emits the `GmkRoutedEnemy` instance (0x71005e0d5c), which does not match. The unmatched instance stays a target listed by `check` (nothing is hidden), and the three matched instances share the single original body.
 - **Scope.** Not a licence for other templates, unless one shared body matches and the excluded instance stays listed.
 - **Evidence.** Commit `3c1d94104`.
+- **Status.** The `GmkRoutedEnemy` instance now matches with the shared body (helpers that fold the `+0x50` offset into each access), so the undefined specialisation is removed; the device is no longer used.
 
 ### 52. The `s64 / 1000` of the movie and ssd code
 
@@ -435,6 +437,13 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Scope.** Only the libraries above and only the constructs their public source contains. A new library, or a construct the library's source does not have, needs its own decision.
 - **Evidence.** utf8.h (early 2017 revision, 26 functions at 0x7100758bd4-0x71007597e8): without `utf8_weak` clang inlines `utf8str` into `utf8chr` and `utf8size` into `utf8dup` where the game calls them (weak definitions are not inlined); with it all 26 functions match, and `utf8ncat` and `utf8ncpy` only get the game's load and store order with `utf8_restrict` on destination and source. FastLZ (0.1.0, the library's fastlz.c of 19 June 2007; `fastlz_compress`, `fastlz1_compress` 270 instructions, `fastlz2_compress` 355, `fastlz_decompress` 366 with both decompressors inlined, `fastlz_compress_level`): the blocks of `fastlz_decompress` are laid out as in the game only with `__builtin_expect` in the library's two macros (363 instructions and a different order without). zlib 1.2.8 (Nintendo SDK build, `zlibVersion()` returns `1.2.8.f-NINTENDO-SDK-v1`; 31 functions and 2 local statics at 0x71009a5e4c-0x71009a9cb8, one root source per C file because the game links one object per C file): all match written as the library's own source, with the tables byte for byte.
 
+### 60. `inline` for an argument the callee never reads
+
+- **Rule.** Kept: a function whose body never reads one of its parameters, while the game computes that argument at a call in the same unit, is defined `inline` under its real name. The standalone copy must still match and stays a target listed by `check`. Users: `GfComEffectCaster::updateParam` (fourth argument, `effectStart`) and `event::QuestManager::setComp` (third argument, `StatusManager::change`).
+- **Why.** clang's DeadArgumentElimination replaces an unused argument with `undef` at a call to a strong definition of the unit and keeps it at a call to a linkonce_odr one, so the game's caller code only appears with an inline definition. No other natural source keeps the argument: `(void)p;` does not, and a dead local or empty statement that does is refused (lessons, 2026-12-20).
+- **Scope.** Only the unused-argument case, measured both ways. Not a licence for `inline` to make a caller inline a body the game calls, nor for a function that does not match (decision 41).
+- **Evidence.** `StatusManager::change` (0x71000f7294): `cmp w22, #0; cset w3, ne` before `bl setComp` at 0x71000f74c0; 1836 instructions with `inline`, the argument dropped without it. `setComp` matches (88) either way. Splitting `quest_manager.cpp` out of the unit also keeps the argument but breaks `StatusManager::judge` (510 against 517), which inlines `QuestManager`, so the two files are one game unit.
+
 ### Everything else
 
 Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkEnd`, `loadStart`, `GfComBehaviorMob`, `initMpfMapParts`, `readMpfModelCheck`, `playAuto`, `VoicePlayer`, `EffectLodManager`, `WorldMap` destructor and `getFloor`, `HanaParts`, `setupAddBooster`, `LinkJump`, three `initialize`, `EvTheater`, `ProcException::wkRender`, `createLookIK`, `shadowRender`, `DrMdoNomAfterImage`, `ItemList2`, `MissionList`, `gevChangeScenarioFlag`, `LvUp`, `Launch`...) follow those rulings: restore any that is not on `main` yet.
@@ -443,6 +452,7 @@ Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkE
 
 Changes that no decision above makes and that wait for the contributor of the area. None blocks a match outside the reserved areas.
 
+- `battle`: `bool btl::BattleCharacter::SetFallDead();` declared in `battle_character.h` (game symbol `_ZN3btl15BattleCharacter11SetFallDeadEv`) makes `gf::GfComBehaviorEnemy::update` (0x7100514f70, 503 instructions) match.
 - `anm::JobQueue::getJobCount()` (decision 22).
 - `DevPadNx` in `include/nn/hid.h` and `EventData::unknown0c_f32` (decision 37).
 - `nn::TimeSpan` members for the reciprocal-multiply divisions (decision 52).
@@ -452,3 +462,9 @@ Changes that no decision above makes and that wait for the contributor of the ar
 - `eflib` `SendParam` constructor: the game's inlined constructor stores `unknowna3 = 1` after `unknowna2 = 0` (seen in `GmkJump`, `GmkCollection` and `GmkWarp` `validateIconPos`, 0x7100613680, 0x7100608108, 0x71006148a0). Moving the assignment in `include/eflib/effect_send_param.h` fixes that part of those functions.
 - `ui::UIListInfoBase::getSize` signedness: the game compares the event index with the list size as signed integers (`GfMenuObjMercenaryForm::UnitListener::reciveEvent`, `cmp w20, w0; b.ge` at 0x7100492a54 and 0x7100492aec), while the reserved header declares `u32`. The matching form casts it, and the same cast is already used in `GfMenuCharDataAdapter`, `GfMenuArtsAdapter`, `GfMenuFieldSkillAdapter::ListConverter::getFieldSkill`, `GfMenuObjBladeCreate`, `GfMenuObjCommonJog`, `GfMenuObjInn` and `GfMenuObjOption`. By P1 the likely cause is the return type of `getSize`; the question is whether it is `int`.
 - A `void *` or typed view of `EventData`'s 0x08 slot would remove the `reinterpret_cast` of `event.unknown08_u64` in `GfMenuObjBalloon::SelMoneyListener::reciveEvent` (commit `7106fde12`) and `GfMenuObjQuestReward::RewardListener::reciveEvent`. Low priority.
+- `anm`: `AnimResAsmResolver::restoreBinding` returns `bool` in the game, while `include/anm/anm_res_resolver.h` declares the base `void`; `resolvePackFiles` needs `ResStateArray` (`include/anm/anm_res_asm.h`) to expose its pointer array at +0x08 and count at +0x10.
+- `anm`: `anm::TransformUtil::calcShortestRotation(const mm::Vec3 &, const mm::Vec3 &, mm::Quat *)` (0x71001661d0) declared in `include/anm/anm_transform_util.h` makes `skd::CalcUtil::applyPose` (0x7100981764, 326 instructions) match; `skd::setResCollision`, `setResConstraint` and `DynamicsImporter::importXML` need `anm::XmlInterface` and `anm::ElementHandle` defined; `skd::CalcUtil::initNodes` (0x710097e3c0) repeats a file-static bone-by-nullable-name lookup of `gf_com_model.cpp` that a shared accessor in `include/anm/anm_skeleton.h` would replace. The IK solvers (`SphericalCoordinatesIkSolver::solve` 0x7100186524 matched in a scratch unit) need the anm `TwoJointIKSolver`, `LookAtIKSolver`, `SpineIKSolver` and `FootPlacementIKSolver` classes.
+- `wnd`: `WindProbe::update` needs an inline setter in `include/wnd/wnd_object.h` (its `unknown58` read as the filter); `WindManager::buildWorld` needs a non-const `wnd::Array::operator[]` and a typed area table in `ResWind`.
+- `nn`: `nn::codec::OpusDecoder::DecodeInterleaved(size_t *, int *, s16 *, size_t, const void *, size_t)`, `GetWorkBufferSize(int, int) const` and `Initialize(int, int, void *, size_t)` (ssd `StreamController::ExecOpusDecode` 0x710099fd34 and `ExecOpenStream` 0x710099f514); `nn::mem::StandardAllocator::Reallocate`, `GetSizeOf`, `GetAllocatableSize` and `GetTotalFreeSize`; `movie::Decoder` virtual at vtable +0x80, the `movie::Buffer` accessors and a `Status` value 0x3000 (`AudioVideoWorkerThreadFunction` 0x7100698ab0, `GenerateFixedSizeAudioFrame` 0x7100696f84).
+- `ui`: `UIStreamManager::createImage(const mm::mtl::FixStr<32> &, u32, const char *, u32)` declared in `ui_stream_manager.h` (`GfMenuObjZoneMap::seqTexLoad` 0x71004f23fc); a `u16` view of `EventData` from 0x08 (`GfMenuObjFieldSkill::openTotalInfo` 0x7100469de8).
+- `grlib`: `CGLibRenderArrayCubeMap` deriving from `CGLibRenderTargetBase` in `include/grlib/cglib_render_array.h`, since the game calls `setColorInvalidate` on it (`DrPixlPostObjCubeMapMultiIBL::relightCubeMap2`, 435 against 438 instructions without it).

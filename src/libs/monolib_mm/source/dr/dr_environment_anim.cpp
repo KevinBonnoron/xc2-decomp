@@ -2,7 +2,6 @@
 
 #include "dr/dr_fog_obj_gbl.h"
 #include "dr/dr_light_obj.h"
-#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 
@@ -87,7 +86,7 @@ static f32 unknown090(DrEnvironmentAnim *anim, void (DrEnvironmentAnim::*const *
 }
 
 // As calcAnimPnt: the same head and the same two locals; the direction light has no bit 18 arm and its color is a Col3 temporary stored
-// component-wise (the Col4 member keeps its alpha); the matrix block inlines DrLightObjDir::setMat (decision 41).
+// component-wise; the matrix block inlines DrLightObjDir::setMat (decision 41).
 void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data, f32 frame) {
   u64 index = data->unknown28;
   const unknown001 *range = &unknown00[index];

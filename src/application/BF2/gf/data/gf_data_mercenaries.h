@@ -22,6 +22,8 @@ constexpr u32 MERCENARIES_LEVEL_UNKNOWN_5 = 5; // Inferred role: mercenaries lev
 
 // Inferred role: save data mercenaries team; original type name unknown.
 struct unknown120 {
+  unknown120() : unknown00(), m_questID(), unknown10(0), unknown14(0), unknown18(0.0f), unknown1c(), unknown20(), _24(false) {}
+
   u16 unknown00[6];     // Inferred role: members; original member name unknown.
   QuestID m_questID;    // Inferred role: mission quest; original member name unknown.
   u32 unknown10;        // Inferred role: team id; original member name unknown.

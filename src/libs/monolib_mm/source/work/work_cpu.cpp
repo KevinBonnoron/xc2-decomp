@@ -4,7 +4,9 @@
 
 #include "ml/critical_section.h"
 #include "ml/dev_clock.h"
+#include "ml/dev_file_th.h"
 #include "ml/dev_graph.h"
+#include "ml/dev_perf.h"
 #include "ml/error_cb.h"
 #include "ml/fixed_size_alloc.h"
 #include "ml/ml_mem.h"
@@ -14,12 +16,34 @@
 #include "ml/work_background.h"
 #include "ml/work_control.h"
 #include "ml/work_cpu_thread.h"
+#include "ml/work_infomation.h"
 #include "ml/work_root.h"
 #include "ml/work_util.h"
 #include "mm/mm_std_base.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mtl/mem_manager.h"
+#include "nn/diag.h"
+#include "nn/oe.h"
+
+// The imports of ml::WorkCpu::updateMessage (0x7100775464) that include/nn does not declare, from their mangled names; the names and signatures follow
+// open-ead/nnheaders.
+namespace nn {
+namespace oe {
+
+enum Message {
+  MessageExitRequest = 4,
+  MessageFocusStateChanged = 15,
+  MessageResume = 16,
+  MessageOperationModeChanged = 30,
+  MessagePerformanceModeChanged = 31,
+};
+
+bool TryPopNotificationMessage(u32 *message);
+void LeaveExitRequestHandlingSection();
+
+} // namespace oe
+} // namespace nn
 
 namespace ml {
 
@@ -1251,6 +1275,82 @@ bool WorkCpu::unregistErrorCB(IErrorCB *callback) {
   }
 
   return true;
+}
+
+// The game logs this line number (0x7100775514 stores 0xb45). The cases are written with the exit request last: with it first SimplifyCFG hoists the
+// address of unknown2040, which the exit request and the final test share, above the test of the first message.
+void WorkCpu::updateMessage() {
+  u32 message;
+  while (nn::oe::TryPopNotificationMessage(&message)) {
+    switch (message) {
+    case nn::oe::MessageFocusStateChanged: {
+      nn::oe::FocusState state = nn::oe::GetCurrentFocusState();
+      bool isBackground = false;
+      switch (state) {
+      case nn::oe::FocusState_OutOfFocus:
+        isBackground = true;
+        break;
+      case nn::oe::FocusState_Background:
+        isBackground = true;
+        break;
+      default:
+        break;
+      }
+      bool wasBackground = _mlwcpu::s_bBackGround;
+      _mlwcpu::s_bBackGround = isBackground;
+      if (wasBackground != isBackground) {
+        CS lock(_mlwcpu::getListenerLock());
+        for (mm::mtl::FixedList<IWorkBackground *, 32>::iterator it = unknown1ba0.begin(); it != unknown1ba0.end(); ++it) {
+          (*it)->bkgHomeMenu(isBackground);
+        }
+      }
+      break;
+    }
+    case nn::oe::MessageResume: {
+      CS lock(_mlwcpu::getListenerLock());
+      for (mm::mtl::FixedList<IWorkInfomation *, 32>::iterator it = unknown1de0.begin(); it != unknown1de0.end(); ++it) {
+        (*it)->resumeApplication();
+      }
+      for (mm::mtl::FixedList<IWorkBackground *, 32>::iterator it = unknown1ba0.begin(); it != unknown1ba0.end(); ++it) {
+        (*it)->bkgHomeMenu(false);
+      }
+      break;
+    }
+    case nn::oe::MessageOperationModeChanged: {
+      DevPerfOperationMode mode = nn::oe::GetOperationMode() == nn::oe::OperationMode_Console ? DEV_PERF_OPERATION_MODE_UNKNOWN_1 : DEV_PERF_OPERATION_MODE_UNKNOWN_0;
+      CS lock(_mlwcpu::getListenerLock());
+      for (mm::mtl::FixedList<IWorkInfomation *, 32>::iterator it = unknown1de0.begin(); it != unknown1de0.end(); ++it) {
+        (*it)->changeOperationMode(mode);
+      }
+      break;
+    }
+    case nn::oe::MessagePerformanceModeChanged: {
+      nn::oe::PerformanceMode performanceMode = nn::oe::GetPerformanceMode();
+      DevPerfMode mode = performanceMode == nn::oe::PerformanceMode_Normal  ? DEV_PERF_MODE_UNKNOWN_1
+                         : performanceMode == nn::oe::PerformanceMode_Boost ? DEV_PERF_MODE_UNKNOWN_2
+                                                                            : DEV_PERF_MODE_UNKNOWN_0;
+      CS lock(_mlwcpu::getListenerLock());
+      for (mm::mtl::FixedList<IWorkInfomation *, 32>::iterator it = unknown1de0.begin(); it != unknown1de0.end(); ++it) {
+        (*it)->changePerformanceMode(mode);
+      }
+      break;
+    }
+    case nn::oe::MessageExitRequest:
+      if (DevFileTh::isNowSaving()) {
+        unknown2040 = true;
+      } else {
+        nn::oe::LeaveExitRequestHandlingSection();
+      }
+      break;
+    }
+  }
+
+  if (unknown2040 && !DevFileTh::isNowSaving()) {
+#line 2885
+    NN_LOG("save finish!! closing application\n");
+    unknown2040 = false;
+    nn::oe::LeaveExitRequestHandlingSection();
+  }
 }
 
 } // namespace ml

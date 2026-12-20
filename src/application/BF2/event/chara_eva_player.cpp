@@ -1,11 +1,13 @@
 #include "event/chara_eva_player.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "event/chara_dys_updater.h"
 #include "event/chara_obj.h"
 #include "event/chara_play_action.h"
 #include "event/chara_util.h"
+#include "event/memory_manager.h"
 #include "event/tar_axis.h"
 #include "gf/event/gf_evt_model.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
@@ -16,6 +18,8 @@
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
+#include "mm_mtl/singleton.h"
+#include "mtl/alloc_handle.h"
 #include "rcha/rcha_ex.h"
 
 enum EVT_aimtype : int;
@@ -26,6 +30,25 @@ namespace event {
 CharaEvaPlayer::CharaEvaPlayer()
     : unknown08(0), m_charaObj(nullptr), unknown18(nullptr), m_charaDysUpdater(nullptr), unknown28(nullptr), m_cRchaEx(nullptr), unknown38(0.0f), unknown40(0.0f, 0.0f, 0.0f), unknown50(false),
       unknown60(0.0f, 0.0f, 0.0f), unknown70(0), unknown74(0), unknown78(0), unknown7c(1), unknown80(1), unknown84(1) {}
+
+CharaEvaPlayer::~CharaEvaPlayer() { stop(); }
+
+void CharaEvaPlayer::stop() {
+  if (m_cRchaEx != nullptr) {
+    if ((unknown08 & (FLAG_UNKNOWN_1 | FLAG_UNKNOWN_2)) == (FLAG_UNKNOWN_1 | FLAG_UNKNOWN_2)) {
+      setSpMotWeapon(false, nullptr);
+      unknown08 &= ~FLAG_UNKNOWN_2;
+    }
+    delete m_cRchaEx;
+    m_cRchaEx = nullptr;
+  }
+  unknown88.update(1.0f);
+  unknowne0.update(1.0f);
+  m_charaDysUpdater = nullptr;
+  unknown28 = nullptr;
+  m_charaObj = nullptr;
+  unknown18 = nullptr;
+}
 
 // Inferred helper: a Vec3 track of the rcha animation at a fractional frame, linearly interpolated between the two frames around it;
 // original name unknown. Evidence: the interpolation is inlined in CharaEvaPlayer::update (0x71000c98c4) for the weapon and object
@@ -235,12 +258,7 @@ void CharaEvaPlayer::update(f32 delta) {
   }
 }
 
-// The game's setSpMotWeapon (0x71000cab7c, called from nowhere else in the binary) is what CharaEvaPlayer::update inlines at 0x71000c9970: the true
-// arm below is its instruction sequence with the constant argument. Defined inline because the out-of-line copy does not match: its false arm stores
-// unknown84 before the flags where the game stores it after them (one store order, 36 instructions each); the forms tried for it (84 before or after
-// the execCmd call in either arm, a ternary command and data, `unknown84 = isSpMotion ? 20 : 1` after the arms (csel, 37), an early return, the arms
-// swapped, a call of setBattleWeapon(1) (not inlined)) either keep that order or stop update matching.
-inline void CharaEvaPlayer::setSpMotWeapon(bool isSpMotion, void *data) {
+void CharaEvaPlayer::setSpMotWeapon(bool isSpMotion, void *data) {
   if (unknown18->unknown18 == gf::GF_EVT_MODEL_UNKNOWN_2) {
     if (isSpMotion) {
       unknown88.execCmd(unknown18, CharaWpnAsm::CMD_UNKNOWN_19, false, data);
@@ -352,6 +370,27 @@ void CharaEvaPlayer::setMountWeapon(int type) {
     unknowne0.mount(unknown18, type > 1, true);
   }
   unknown80 = type;
+}
+
+void CharaEvaPlayer::play(CharaObj *chara, gf::GfEvtModel *model, CharaDysUpdater *dysUpdater, void *data, void *weaponData, bool isChara, bool isWeapon, const char *name, const mm::Vec3 &offset) {
+  stop();
+  unknown08 = isChara;
+  if (isWeapon) {
+    unknown08 |= FLAG_UNKNOWN_1;
+  }
+  if ((unknown08 & FLAG_UNKNOWN_1) != 0) {
+    if (strstr(name, "wp050101_l") != nullptr || strstr(name, "wp050101_r") != nullptr) {
+      unknown08 |= FLAG_UNKNOWN_3;
+    }
+  }
+  m_charaObj = chara;
+  unknown18 = model;
+  m_charaDysUpdater = dysUpdater;
+  unknown28 = weaponData;
+  unknown40 = offset;
+  m_cRchaEx = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) CRchaEx;
+  m_cRchaEx->setup(mtl::ALLOC_HANDLE(), data);
+  unknown38 = 0.0f;
 }
 
 void CharaEvaPlayer::stopTar() {

@@ -1,5 +1,6 @@
 #include "gf/data/gf_data_party.h"
 
+#include "gf/data/gf_bdat_chrbl.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
@@ -69,7 +70,7 @@ bool GfDataParty::isExistDriver(u32 driver) {
   return false;
 }
 
-unknown123 *GfDataParty::getPartyMember(u32 member) { return &GfDataManager::getDataGame()->m_sDataParty.m_partyMember[member]; }
+unknown123 &GfDataParty::getPartyMember(u32 member) { return GfDataManager::getDataGame()->m_sDataParty.m_partyMember[member]; }
 
 mm::Vec3 *GfDataParty::getSavePos(u32 member, bool isDriver) {
   SDataGame *dataGame = GfDataManager::getDataGame();
@@ -166,6 +167,51 @@ bool GfDataParty::isLeader(u32 chara) {
 
   return GfDataManager::getDataGame()->m_sDataParty.m_leaderBdatID == chara;
 }
+
+namespace {
+bool unknown049(u32 chara, u32 count);
+} // namespace
+
+bool GfDataParty::isPartyMember(u32 chara) { return unknown049(chara, PARTY_UNKNOWN_10); }
+
+namespace {
+// Inferred role: whether a character, or the driver set with a blade, is active in the party and among the first
+// count members; original name unknown.
+bool unknown049(u32 chara, u32 count) {
+  if (chara != 0) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (chara < BLADE_HOMURA) {
+      if (GfDataDriver::isActivateParty(chara) || GfDataDriver::isActivateReserver(chara)) {
+        if (count > PARTY_UNKNOWN_3) {
+          return true;
+        }
+
+        for (u32 member = 0; member < count; member++) {
+          if (dataGame->m_sDataParty.m_partyMember[member].m_driver == chara) {
+            return true;
+          }
+        }
+        return false;
+      }
+      return false;
+    }
+
+    if (!GfDataBlade::isRegularBlade(chara)) {
+      u32 end = GfBdatChrBl::get()->getChrBlEnd();
+      if (!(GfDataBlade::isCommonBlade(chara) || end > chara)) {
+        return false;
+      }
+    }
+    if (count == 0) {
+      return false;
+    }
+    return unknown049(GfDataBlade::getSetDriver(chara), count);
+  }
+  return false;
+}
+} // namespace
+
+bool GfDataParty::isPartyBattleMember(u32 chara) { return unknown049(chara, PARTY_UNKNOWN_3); }
 
 bool GfDataParty::isActivateMember(u32 chara) {
   if (chara < BLADE_HOMURA) {

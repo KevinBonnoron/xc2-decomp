@@ -4,6 +4,7 @@
 #include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_draw_work_info.h"
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_post_parm.h"
@@ -41,6 +42,44 @@ void DrLightMan::renderPnt() {}
 void DrLightMan::renderSpt() {}
 
 void DrLightMan::renderDebugDir() {}
+
+void DrLightMan::stockDirList(DrLightObjDir *light) {
+  if (unknown168 < 2) {
+    f32 strength = light->unknown90 * m_drMan->unknown120[m_drMan->unknown1c98]->m_shadowStr;
+    if (!unknown1b8) {
+      unknown110 = light->unknown70;
+      unknown120 = light->unknown80;
+      unknown164 = light->unknown8c;
+      unknown160 = strength;
+      unknown1b8 = true;
+    }
+    if (!unknown1b9 && (light->unknown1c & DrLightObj::FLAG_UNKNOWN_0) != 0 && strength > 0.0f) {
+      unknown1b9 = true;
+      for (s32 i = unknown168; i > 0; i--) {
+        unknown16c[i] = unknown16c[i - 1];
+        unknown190[i] = unknown190[i - 1];
+        unknown1b0[i] = unknown1b0[i - 1];
+      }
+      unknown110 = light->unknown70;
+      unknown120 = light->unknown80;
+      unknown164 = light->unknown8c;
+      unknown16c[0] = unknown120;
+      unknown190[0] = unknown110;
+      unknown1b0[0] = unknown164;
+      unknown160 = strength;
+    } else {
+      unknown16c[unknown168] = light->unknown80;
+      unknown190[unknown168] = light->unknown70;
+      unknown1b0[unknown168] = light->unknown8c;
+    }
+    unknown168++;
+    IDrDrawWorkInfo &info = m_drMan->m_iDrDrawWorkInfo[m_drMan->unknown1c98];
+    info.unknown244 = unknown12c;
+    info.unknown250 = unknown120;
+    info.unknown260 = unknown110;
+    info.unknown270 = unknown140;
+  }
+}
 
 void DrLightMan::stockBegin() {
   unknown1b8 = false;
@@ -362,6 +401,13 @@ void DrLightMan::releaseInstantSptLight(DrLightObjSpt *light) {
   if (unknown10c < 0) {
     unknown10c = 0;
   }
+}
+
+void DrLightMan::update() {
+  updateAmb();
+  updateDir();
+  updatePnt();
+  updateSpt();
 }
 
 void DrLightMan::updateAmb() {

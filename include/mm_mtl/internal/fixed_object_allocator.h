@@ -12,7 +12,8 @@ namespace mtl {
 
 template <typename T, size_t N> class FixedObjectAllocator {
 public:
-  FixedObjectAllocator() : m_allocated(0), m_capacity(N) {}
+  // The game clears the used-slot bits after storing the counters (MemManager::initialize 0x710077ef28): a separate 64-byte clear instead of a memset merged with m_allocated.
+  FixedObjectAllocator() : m_allocated(0), m_capacity(N) { unknown001.clear(); }
 
   ~FixedObjectAllocator() {
     for (u32 i = 0; i < m_capacity; i++) {

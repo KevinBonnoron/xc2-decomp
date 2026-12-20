@@ -53,8 +53,10 @@ public:
   void renderDebugPnt();
   void renderDebugSpt();
   void updateAmb();
+  void updateDir();
   void updatePnt();
   void updateSpt();
+  void stockDirList(DrLightObjDir *light);
 
   DrResChankList<DrLightObj> unknown000;    // Inferred role: ambient light list; original member name unknown.
   DrResChankList<DrLightObj> unknown010;    // Inferred role: directional light list; original member name unknown.
@@ -74,20 +76,20 @@ public:
   s32 unknown104;                           // Inferred role: directional light count; original member name unknown.
   s32 unknown108;                           // Inferred role: instant point light count; original member name unknown.
   s32 unknown10c;                           // Inferred role: instant spot light count; original member name unknown.
-  u8 _110[0x120 - 0x110];
-  mm::Col3 unknown120; // Inferred role: ambient color of the other buffer; original member name unknown.
-  mm::Col3 unknown12c; // Inferred role: ambient color; original member name unknown.
+  mm::Vec3 unknown110;                      // Inferred role: direction of the first stocked directional light; original member name unknown.
+  mm::Col3 unknown120;                      // Inferred role: color of the first stocked directional light; original member name unknown.
+  mm::Col3 unknown12c;                      // Inferred role: ambient color; original member name unknown.
   u8 _138[0x140 - 0x138];
-  mm::Col3 unknown140; // Inferred role: vector copied into the fog table by DrFogMan::calcTbl; original member name unknown.
-  u8 _14c[0x160 - 0x14c];
-  f32 unknown160; // Inferred role: sun shadow strength; original member name unknown.
-  u8 _164[0x168 - 0x164];
-  u32 unknown168;         // Inferred role: stocked dir light count; original member name unknown.
+  mm::Vec3 unknown140; // Inferred role: view space direction copied into the fog table by DrFogMan::calcTbl; original member name unknown.
+  u8 _150[0x160 - 0x150];
+  f32 unknown160;         // Inferred role: sun shadow strength; original member name unknown.
+  f32 unknown164;         // Inferred role: alpha of the first stocked directional light; original member name unknown.
+  s32 unknown168;         // Inferred role: stocked dir light count; original member name unknown.
   mm::Col3 unknown16c[3]; // Inferred role: colors of the stocked directional lights; original member name unknown.
-  mm::Vec3 unknown190[2]; // Inferred role: view space directions of the stocked directional lights; original member name unknown.
-  u8 _1b0[0x1b8 - 0x1b0];
-  bool unknown1b8; // Inferred role: sun shadow stock; original member name unknown.
-  bool unknown1b9; // Inferred role: sun shadow enable; original member name unknown.
+  mm::Vec3 unknown190[2]; // Inferred role: directions of the stocked directional lights; original member name unknown.
+  f32 unknown1b0[2];      // Inferred role: alphas of the stocked directional lights; original member name unknown.
+  bool unknown1b8;        // Inferred role: sun shadow stock; original member name unknown.
+  bool unknown1b9;        // Inferred role: sun shadow enable; original member name unknown.
 };
 
 static_assert(offsetof(DrLightMan, unknown000) == 0x00, "");
@@ -98,6 +100,10 @@ static_assert(offsetof(DrLightMan, unknown080) == 0x80, "");
 static_assert(offsetof(DrLightMan, unknown0a0) == 0xa0, "");
 static_assert(offsetof(DrLightMan, unknown0c0) == 0xc0, "");
 static_assert(offsetof(DrLightMan, unknown0d0) == 0xd0, "");
+static_assert(offsetof(DrLightMan, unknown110) == 0x110, "");
+static_assert(offsetof(DrLightMan, unknown164) == 0x164, "");
+static_assert(offsetof(DrLightMan, unknown190) == 0x190, "");
+static_assert(offsetof(DrLightMan, unknown1b0) == 0x1b0, "");
 static_assert(offsetof(DrLightMan, m_drMan) == 0xe0, "");
 static_assert(offsetof(DrLightMan, m_drShdLgtMan) == 0xe8, "");
 static_assert(offsetof(DrLightMan, m_drLightObjAmb) == 0xf0, "");

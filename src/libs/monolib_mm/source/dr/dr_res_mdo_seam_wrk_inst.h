@@ -18,6 +18,7 @@ class CGLibTriUniformArray;
 } // namespace grlib
 
 namespace ml {
+class DrCalcClipMan;
 class DrCalcViewWork;
 class DrMdoCtlSeamInstMap;
 class DrPixlShadowCacheObj;
@@ -95,10 +96,12 @@ static_assert(offsetof(unknown401, unknown06) == 0x06, "");
 static_assert(sizeof(unknown401) == 0x08, "");
 
 struct MdoArgSeamInst {
-  s32 unknown00; // Inferred role: alpha; original member name unknown.
-  u8 _04[0x10 - 0x04];
+  s32 unknown00;                            // Inferred role: alpha; original member name unknown.
+  bool unknown04;                           // Inferred role: lod tree render; original member name unknown.
+  f32 unknown08;                            // Inferred role: lod distance; original member name unknown.
+  f32 unknown0c;                            // Inferred role: squared far render distance; original member name unknown.
   DrResMdoInstAnmObj *m_drResMdoInstAnmObj; // Inferred role: inst anm object; original member name unknown.
-  u8 _18[0x20 - 0x18];
+  DrCalcClipMan *m_drCalcClipMan;           // Inferred role: clip manager; original member name unknown.
 };
 
 static_assert(offsetof(MdoArgSeamInst, m_drResMdoInstAnmObj) == 0x10, "");
@@ -182,7 +185,7 @@ public:
   u32 unknown70; // Inferred role: position model count; original member name unknown.
   u32 unknown74; // Inferred role: render count; original member name unknown.
   u32 unknown78; // Inferred role: unknown, cleared by setupWork; original member name unknown.
-  u32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
+  s32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
   f32 unknown80; // Inferred role: shadow check range; original member name unknown.
   s32 unknown84; // Inferred role: memory size; original member name unknown.
   s16 unknown88; // Inferred role: read count; original member name unknown.

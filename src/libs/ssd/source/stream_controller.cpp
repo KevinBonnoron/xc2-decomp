@@ -11,6 +11,25 @@
 namespace ssd {
 enum Result : long;
 
+int StreamController::idCounter_ = 0;
+
+// Inferred role: initial loop counts (no loops done, unlimited remaining); original name unknown.
+// The pair is stored as one 64-bit constant right after the OpusDecoder constructor (0x710099f154).
+static const StreamController::unknown001 unknown002 = {0, -1};
+
+StreamController::StreamController()
+    : unknownec(false), unknowned(false), unknownee(false), unknownef(false), unknownf0(false), unknownf1(false), unknownf3(false), unknownf4(false), unknownf5(false), unknownf6(false),
+      unknownf7(false), unknownf8(0), unknown24c(unknown002) {
+  unknowne8 = idCounter_;
+  idCounter_++;
+  unknown208 = 0;
+  unknown1f8 = nullptr;
+  unknown148 = nullptr;
+  unknown138 = nullptr;
+  unknown1b8 = nullptr;
+  unknown1c0 = nullptr;
+}
+
 StreamController::~StreamController() {}
 
 s64 StreamController::ResetStream() {
@@ -248,7 +267,7 @@ void StreamController::ExecReadStream(Result (StreamBuffer::*read)(const void *d
         size = 0x20000;
       }
       bool mark;
-      if (unknown24c == 0) {
+      if (unknown24c.unknown00 == 0) {
         mark = false;
       } else {
         mark = unknown228 == unknown218;
@@ -261,11 +280,11 @@ void StreamController::ExecReadStream(Result (StreamBuffer::*read)(const void *d
         (m_streamBuffer.*read)(m_memoryBuffer.unknown08, size, mark);
         SoundCore::instance_->UnlockAudio();
         unknown218 += size;
-        if (unknownf2 && unknown250 != 0 && unknown218 >= unknown230) {
-          unknown24c++;
+        if (unknownf2 && unknown24c.unknown04 != 0 && unknown218 >= unknown230) {
+          unknown24c.unknown00++;
           unknown218 = unknown228;
-          if (unknown250 > 0) {
-            unknown250--;
+          if (unknown24c.unknown04 > 0) {
+            unknown24c.unknown04--;
           }
         }
       }

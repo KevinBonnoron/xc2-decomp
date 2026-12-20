@@ -1,13 +1,20 @@
 #include "ml/dev_file_th.h"
 
+#include <string.h>
+
 #include "device/dev_file_archiver.h"
+#include "device/nx/dev_file_archive_nx.h"
 #include "device/nx/dev_file_nx_th.h"
 #include "ml/dev_file_accessor.h"
+#include "ml/dev_file_error.h"
 #include "ml/dev_file_job_th.h"
 #include "ml/device.h"
 #include "ml/file_handle_th.h"
 #include "ml/lib_main.h"
+#include "ml/ml_mem.h"
+#include "ml/path_util.h"
 #include "ml/reslist.h"
+#include "ml/rom_mount.h"
 #include "ml/thread.h"
 #include "ml/work_obj.h"
 #include "ml/work_root.h"
@@ -20,11 +27,16 @@
 #include "nn/os.h"
 #include "nn/time_span.h"
 
+// Follows the mtl_mem_manager.cpp:36 precedent for decisions 51 and 53: declare the specialization so the call uses the game symbol; remove this declaration once FixedObjectAllocator<FileHandleTh,
+// 640>::allocate matches.
+template <> ml::FileHandleTh *mm::mtl::FixedObjectAllocator<ml::FileHandleTh, 640>::allocate();
+
 namespace ml {
 
 namespace dvfl_detail {
 
 mm::mtl::FixedVector<LoadMediaParam, 8> g_loadMedia;
+mm::mtl::FixedVector<ReserveArchiveParam, 8> g_reserveArchives;
 mm::mtl::FixedVector<IDevFileEvent *, 8> g_FileEventListener;
 
 void clearLoadMedia() { g_loadMedia.clear(); }
@@ -35,22 +47,77 @@ DevFileTh::~DevFileTh() {}
 
 namespace {
 
-// Inferred role: replaces the backslashes of a path by slashes; original name unknown.
-template <int LEN> void unknown108(mm::mtl::FixStr<LEN> &path) {
-  for (int i = 0; i < path.length(); i++) {
-    if (path[i] == '\\') {
-      path[i] = '/';
-    }
-  }
-}
-
 // Inferred role: session hio port name buffer returned by getSessionHioPortName; original name and type unknown.
 // Size evidence: the object is at 0x71014b9cc8 and the next game object (the PtrSingleton<DevClock> instance) at 0x71014b9d08, so it holds at
 // most 0x40 bytes. Its only reference is getSessionHioPortName (0x7100736d94) and nothing writes it in this build: the real size cannot be
 // checked.
 char unknown109[0x40];
 
+// Inferred role: path given to initializePath, without a trailing slash; original name unknown.
+mm::mtl::FixStr<128> unknown117;
+
+// Inferred role: directory of the given path with its last slash, returned by getSysDebugPath; original name unknown.
+mm::mtl::FixStr<128> unknown118;
+
+// Inferred role: given path with "/pc" appended, the root of the pc paths; original name unknown.
+mm::mtl::FixStr<128> unknown119;
+
+// Inferred role: given path with "/nx" appended, returned by getDvdRoot; original name unknown.
+mm::mtl::FixStr<128> unknown120;
+
+// Inferred role: temporary folder returned by getTempFolder; no function of this build writes it. Original name unknown.
+mm::mtl::FixStr<256> unknown121;
+
+// Inferred role: second argument of initializePath, tells the constructor to register the archive accessor; original name unknown.
+bool unknown122;
+
 } // namespace
+
+bool DevFileTh::normalizeDvdFileName(mm::mtl::FixStr<256> &fileName, const char *path) {
+  MEDIA media = getMediaType(path);
+  fileName.clear();
+  if (media == MEDIA_UNKNOWN_0) {
+    if (path[0] != '/' && path[0] != '\\') {
+      if (strstr(path, "rom:") == nullptr) {
+        fileName = "/";
+      }
+    }
+  }
+  fileName += path;
+  dvfl_detail::unknown108(fileName);
+  int length = fileName.length();
+  // 1.0.0: 0x710072ccfc. `skip` is the length of the dvd or pc root the path starts with, else the length of its directory part, from which the
+  // lower-casing starts. `file` is declared at the top of the function: the same statements with `const char *file` declared inside the last
+  // `else` block give a `csel` for the `file != path` test (121 instructions), the game keeps its `subs`/`b.ne` over the shared zero. A test of the
+  // directory length after the chain, or a chain ending in `skip = file - path`, gave the same `csel` or a `sub` without the branch (120, other layout).
+  int skip;
+  const char *file;
+  if (media == MEDIA_UNKNOWN_0) {
+    skip = 0;
+  } else if (strcasestr(path, unknown120.c_str()) == path) {
+    skip = strlen(unknown120.c_str());
+  } else if (strcasestr(path, unknown119.c_str()) == path) {
+    skip = strlen(unknown119.c_str());
+  } else {
+    file = PathUtil::getFilePtrFromPath(path);
+    if (file != path) {
+      skip = file - path;
+    } else {
+      skip = 0;
+    }
+  }
+  for (int i = 0; i < length; i++) {
+    char c = fileName[i];
+    if (i >= skip && c >= 'A' && c <= 'Z') {
+      c += 'a' - 'A';
+    }
+    if (c == '\\') {
+      c = '/';
+    }
+    fileName[i] = c;
+  }
+  return true;
+}
 
 void DevFileTh::makeMediaFileName(mm::mtl::FixStr<256> &fileName, const char *directory, const char *path) {
   if (getMediaType(path) != MEDIA_UNKNOWN_0) {
@@ -59,7 +126,7 @@ void DevFileTh::makeMediaFileName(mm::mtl::FixStr<256> &fileName, const char *di
   }
   fileName = directory;
   if (fileName.length() != 0) {
-    unknown108(fileName);
+    dvfl_detail::unknown108(fileName);
     if (fileName[fileName.length() - 1] == '/') {
       fileName.resize(fileName.length() - 1);
     }
@@ -70,7 +137,7 @@ void DevFileTh::makeMediaFileName(mm::mtl::FixStr<256> &fileName, const char *di
     fileName += "/";
     fileName += path;
   }
-  unknown108(fileName);
+  dvfl_detail::unknown108(fileName);
 }
 
 void DevFileTh::flushSave() {
@@ -87,12 +154,69 @@ FileHandleTh *DevFileTh::checkValidFile(const char *path, IWorkEvent *event) {
   return file->unknown1c0->checkValidFile(path, event);
 }
 
-bool DevFileTh::writeFileBlock(const char *path, const void *data, u32 size, int priority) {
+int DevFileTh::getFileSize(const char *path, mm::VAL64 *size) {
+  DevFileTh *file = get();
+  if (file == nullptr) {
+    return -1;
+  }
+  MEDIA type = getMediaType(path);
+  if (type == MEDIA_UNKNOWN_1 || type == MEDIA_UNKNOWN_2 || type == MEDIA_UNKNOWN_3) {
+    return -1;
+  }
+  for (const dvfl_detail::LoadMediaParam *media = dvfl_detail::g_loadMedia.begin(); media != dvfl_detail::g_loadMedia.end(); ++media) {
+    Impl *impl = file->unknown1c0.operator->();
+    if (impl->unknown588f0[media->unknown00] != nullptr) {
+      int archiveSize = file->unknown1c0->getArchiveFileSize(path, size, *media);
+      if (archiveSize >= 0) {
+        return archiveSize;
+      }
+    }
+    int fileSize = file->unknown1c0->getFileSize(path, size, *media);
+    if (fileSize >= 0) {
+      return fileSize;
+    }
+  }
+  return -1;
+}
+
+void *DevFileTh::readFileBlock(const DevFileParamTh &param, int *size, mm::VAL64 *time) {
+  DevFileTh *file = get();
+  if (file == nullptr) {
+    return nullptr;
+  }
+  MEDIA type = getMediaType(param.unknown00);
+  if (type == MEDIA_UNKNOWN_1 || type == MEDIA_UNKNOWN_2 || type == MEDIA_UNKNOWN_3) {
+    return nullptr;
+  }
+  for (const dvfl_detail::LoadMediaParam *media = dvfl_detail::g_loadMedia.begin(); media != dvfl_detail::g_loadMedia.end(); ++media) {
+    // 0x71007230ec: both indices are loaded after the UniquePtr assertion. Direct subscripting through -> hoists the loads (17 differences).
+    // Impl::readFileBlock does not use this; clang omits x0 at both calls, so the original expression cannot be checked.
+    Impl *impl = file->unknown1c0.operator->();
+    DevFileAccessor *archive = impl->unknown588f0[media->unknown00];
+    if (archive != nullptr) {
+      void *data = file->unknown1c0->readFileBlock(param, size, time, *media, archive);
+      if (data != nullptr) {
+        return data;
+      }
+    }
+    impl = file->unknown1c0.operator->();
+    DevFileAccessor *accessor = impl->unknown588b0[media->unknown00];
+    if (accessor != nullptr) {
+      void *data = file->unknown1c0->readFileBlock(param, size, time, *media, accessor);
+      if (data != nullptr) {
+        return data;
+      }
+    }
+  }
+  return nullptr;
+}
+
+bool DevFileTh::writeFileBlock(const char *path, const void *data, u32 size, int offset) {
   DevFileTh *file = get();
   if (file == nullptr) {
     return false;
   }
-  return file->unknown1c0->writeFileBlock(path, data, size, priority);
+  return file->unknown1c0->writeFileBlock(path, data, size, offset);
 }
 
 FileHandleTh *DevFileTh::readFile(const DevFileParamTh &param) {
@@ -333,6 +457,49 @@ void DevFileTh::Impl::cancelRequest(FileHandleTh *handle) {
   }
 }
 
+void *DevFileTh::Impl::readFileBlock(const DevFileParamTh &param, int *size, mm::VAL64 *time, const dvfl_detail::LoadMediaParam &media, DevFileAccessor *accessor) {
+  if (size != nullptr) {
+    *size = -1;
+  }
+  if (accessor == nullptr || !accessor->isValid()) {
+    return nullptr;
+  }
+  FileHandleTh handle;
+  handle.setup(param);
+  void *buffer = mtl::MemManager::allocate(WorkRoot::getMemTMP(), 0x80000, 0x1000, false, "no name", 0);
+  bool success = accessor->readBlockSlice(&handle, media.unknown08.c_str(), buffer, 0x80000);
+  mtl::MemManager::deallocate(buffer, 0, false);
+  if (!success) {
+    return nullptr;
+  }
+  void *data = handle.unknown08;
+  handle.unknown08 = nullptr;
+  if (size != nullptr) {
+    *size = data != nullptr ? handle.unknown18 : -1;
+  }
+  if (time != nullptr) {
+    time->unknown08 = handle.unknown1c8;
+    time->unknown00 = handle.m_time;
+  }
+  return data;
+}
+
+bool DevFileTh::Impl::writeFileBlock(const char *path, const void *data, u32 size, int offset) {
+  DevFileAccessor *accessor = unknown588b0[getMediaType(path)];
+  if (accessor == nullptr || !accessor->isValid()) {
+    return false;
+  }
+  FileHandleTh handle;
+  handle.initWriter(path, const_cast<void *>(data), size, 0, nullptr);
+  if (offset < 0) {
+    offset = 0;
+    handle.unknown004(0x10);
+  }
+  handle.unknown001(offset, 0);
+  DevFileResult result;
+  return accessor->writeBlock(&handle, result);
+}
+
 int DevFileTh::Impl::getFileSize(const char *path, mm::VAL64 *size, const dvfl_detail::LoadMediaParam &param) {
   DevFileAccessor *accessor = unknown588b0[param.unknown00];
   if (accessor != nullptr && accessor->isValid()) {
@@ -446,6 +613,16 @@ bool DevFileTh::Impl::isLoading(FileHandleTh *handle) {
   return false;
 }
 
+FileHandleTh *DevFileTh::Impl::allocHandle(const DevFileParamTh &param) {
+  CS cs(unknown5a350);
+  FileHandleTh *handle = unknown08850.allocate();
+  if (handle != nullptr) {
+    handle->setup(param);
+    handle->unknown1f4 = true;
+  }
+  return handle;
+}
+
 bool DevFileTh::Impl::isLoadingBusy() {
   CS cs(unknown5a350);
   for (unknown003::iterator it = unknown02d20.begin(); it != unknown02d20.end(); ++it) {
@@ -455,6 +632,13 @@ bool DevFileTh::Impl::isLoadingBusy() {
     return true;
   }
   return false;
+}
+
+void DevFileTh::Impl::releaseRequest(DevFileJobTh *job) {
+  FileHandleTh *handle = job->m_fileHandleTh;
+  handle->releaseBuffer();
+  delete job;
+  unknown08850.deallocate(handle);
 }
 
 void DevFileTh::Impl::updateCancel() {
@@ -587,6 +771,18 @@ bool DevFileTh::setSuspend(bool suspend) {
   return true;
 }
 
+DevFileTh::DevFileTh(const char *name, WorkObj *parent) : DevBase(name, parent, 4), unknown1c0(new (MlMem::getProductMem()) Impl()), _1c8(0), unknown1c9(false) {
+  registAccessor(MEDIA_UNKNOWN_0, DevFileNxTh::get());
+  registAccessor(MEDIA_UNKNOWN_1, DevFileError::get());
+  registAccessor(MEDIA_UNKNOWN_2, DevFileError::get());
+  registAccessor(MEDIA_UNKNOWN_3, DevFileError::get());
+  registAccessor(MEDIA_UNKNOWN_6, DevFileNxTh::get());
+  if (unknown122) {
+    registArchiveAccessor(MEDIA_UNKNOWN_0, DevFileArchiveNx::get());
+  }
+  unknown1c0->start();
+}
+
 void DevFileTh::registAccessor(MEDIA media, DevFileAccessor *accessor) {
   DevFileTh *file = get();
   if (file != nullptr) {
@@ -645,6 +841,59 @@ bool DevFileTh::finalize() {
   return file->unknown1c0->finalize();
 }
 
+bool DevFileTh::Impl::initialize() {
+  bool result = true;
+  for (u32 i = 0; i < 8; i++) {
+    DevFileAccessor *accessor = unknown588b0[i];
+    if (accessor != nullptr && !unknown58930.test(i)) {
+      if (accessor->initialize()) {
+        unknown58930.set(i);
+      } else {
+        result = false;
+      }
+    }
+  }
+  if (unknown122) {
+    for (u32 i = 0; i < 8; i++) {
+      DevFileAccessor *accessor = unknown588f0[i];
+      if (accessor != nullptr) {
+        result &= accessor->initialize();
+      }
+    }
+  }
+  if (result) {
+    loadBootArchive();
+    m_initialized = true;
+  }
+  return result;
+}
+
+void DevFileTh::Impl::loadBootArchive() {
+  if (!unknown122) {
+    return;
+  }
+  for (const dvfl_detail::ReserveArchiveParam &archive : dvfl_detail::g_reserveArchives) {
+    DevFileAccessor *accessor = unknown588b0[archive.unknown00];
+    if (accessor == nullptr) {
+      continue;
+    }
+    const char *root = accessor->getMediaRootPath();
+    int size = accessor->getFileSize(archive.unknown04.c_str(), nullptr, root);
+    if (size > 0) {
+      DevFileParamTh param;
+      param.unknown00 = archive.unknown04.c_str();
+      param._08 = WorkRoot::getMemTMP();
+      FileHandleTh handle;
+      handle.setup(param);
+      if (accessor->readBlock(&handle, root)) {
+        // 0x7100731858 loads the buffer before the singleton. Passing the member directly loads it after the media index.
+        void *data = handle.unknown08;
+        DevFileArchiver::get()->addArchive(archive.unknown00, data, size, archive.unknown10c.c_str(), archive.unknown88.c_str());
+      }
+    }
+  }
+}
+
 bool DevFileTh::Impl::finalize() {
   bool result = true;
   for (u32 i = 0; i < 8; i++) {
@@ -687,9 +936,136 @@ void DevFileTh::initializeEnv(const char *path) {
   initializePath(buffer, false);
 }
 
+const char *DevFileTh::getDvdRoot() {
+  if (isRomMountMode()) {
+    return "rom:";
+  }
+  return unknown120.c_str();
+}
+
+const char *DevFileTh::getSysDebugPath() {
+  if (isRomMountMode()) {
+    return "";
+  }
+  return unknown118.c_str();
+}
+
+bool DevFileTh::getTempFolder(mm::mtl::FixStr<256> &path) {
+  if (unknown121.length() == 0) {
+    return false;
+  }
+  path = unknown121;
+  return true;
+}
+
+bool DevFileTh::changePcPath(mm::mtl::FixStr<256> &path, const char *file) {
+  path = file;
+  dvfl_detail::unknown108(path);
+  MEDIA media = getMediaType(file);
+  if (media == MEDIA_UNKNOWN_0) {
+    path = unknown120.c_str();
+    if (file[0] == '/') {
+      path += file;
+    } else {
+      path += "/";
+      path += file;
+    }
+  } else if (media == MEDIA_UNKNOWN_1 || media == MEDIA_UNKNOWN_2) {
+    path = file;
+  } else {
+    return false;
+  }
+  return true;
+}
+
+bool DevFileTh::changePcDvdPath(mm::mtl::FixStr<256> &path) {
+  dvfl_detail::unknown108(path);
+  if (strcasestr(path.c_str(), unknown120.c_str()) == path.c_str()) {
+    path.erase(0, unknown120.length());
+    mm::mtl::FixStr<256> rest(path);
+    path = unknown119.c_str();
+    path += rest.c_str();
+    return true;
+  }
+  return strcasestr(path.c_str(), unknown119.c_str()) == path.c_str();
+}
+
+bool DevFileTh::changeDvdLocalPath(mm::mtl::FixStr<256> &path) {
+  dvfl_detail::unknown108(path);
+  if (strcasestr(path.c_str(), unknown120.c_str()) == path.c_str()) {
+    path.erase(0, unknown120.length());
+  }
+  return true;
+}
+
+bool DevFileTh::changeConsoleDvdPath(mm::mtl::FixStr<256> &path) {
+  dvfl_detail::unknown108(path);
+  if (strcasestr(path.c_str(), unknown119.c_str()) == path.c_str()) {
+    path.erase(0, unknown119.length());
+    mm::mtl::FixStr<256> rest(path);
+    path = unknown120.c_str();
+    path += rest.c_str();
+    return true;
+  }
+  return strcasestr(path.c_str(), unknown120.c_str()) == path.c_str();
+}
+
+void DevFileTh::initializePath(const char *path, bool flag) {
+  unknown122 = flag;
+  mm::mtl::FixStr<128> root(path);
+  if (root.length() != 0) {
+    dvfl_detail::unknown108(root);
+    if (root[root.length() - 1] == '/') {
+      root.resize(root.length() - 1);
+    }
+  }
+  if (root.length() == 0) {
+    root = "../romdata";
+  }
+  unknown117 = root;
+  unknown119 = root;
+  unknown119 += "/";
+  unknown119 += "pc";
+  unknown120 = root;
+  unknown120 += "/";
+  unknown120 += "nx";
+  unknown118 = root;
+  int pos = unknown118.unknown004('/');
+  if (pos != -1) {
+    unknown118.erase(pos + 1, -1);
+  }
+  if (isRomMountMode()) {
+    dvfl_detail::addMediaPath(MEDIA_UNKNOWN_0, "rom:", -1);
+  } else if (path != nullptr && path[0] != '\0') {
+    dvfl_detail::addMediaPath(MEDIA_UNKNOWN_0, path, -1);
+  }
+}
+
 void DevFileTh::addMediaPath(MEDIA media, const char *path, int priority) {
   if (path != nullptr && path[0] != '\0') {
     dvfl_detail::addMediaPath(media, path, priority);
+  }
+}
+
+void DevFileTh::registArchive(MEDIA media, const char *path, const char *file, const char *name) {
+  if (get() == nullptr) {
+    dvfl_detail::ReserveArchiveParam archive;
+    archive.unknown00 = media;
+    archive.unknown04 = path;
+    archive.unknown88 = file;
+    archive.unknown10c = name;
+    dvfl_detail::g_reserveArchives.push_back(archive);
+  } else {
+    DevFileParamTh param;
+    param._08 = WorkRoot::getMemTMP();
+    param._54 = 16;
+    param.unknown00 = path;
+    int size = 0;
+    void *data = readFileBlock(param, &size, nullptr);
+    if (data != nullptr && size > 0) {
+      DevFileArchiver::get()->addArchive(media, data, size, name, file);
+      operator delete(data);
+    }
   }
 }
 

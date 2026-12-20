@@ -161,6 +161,37 @@ bool WinViewFrame::checkMFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &po
   return pos.y < top + 0x16;
 }
 
+// The corner and the edge of the bottom frames are both built before the first test: with the edge built after it the pass that merges compares pairs (ccmp) joins the x pair of
+// the corner in checkLBFrame (36 instructions against 37) and the y pair in checkRBFrame (43 against 44, 25 rows).
+bool WinViewFrame::checkRBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> corner(static_cast<s16>(rect.x + rect.width - static_cast<u16>(unknown60)), static_cast<s16>(rect.y + rect.height - 0x10), unknown60, 0x10);
+  mm::Rect<int> edge(static_cast<s16>(rect.x + rect.width - 0x10), static_cast<s16>(rect.y + rect.height - static_cast<u16>(unknown60)), 0x10, unknown60);
+  if (corner.unknown001(pos)) {
+    return true;
+  }
+  return edge.unknown001(pos);
+}
+
+bool WinViewFrame::checkLBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> corner(rect.x, static_cast<s16>(rect.y + rect.height - 0x10), unknown60, 0x10);
+  mm::Rect<int> edge(rect.x, static_cast<s16>(rect.y + rect.height - unknown60), 0x10, unknown60);
+  if (corner.unknown001(pos)) {
+    return true;
+  }
+  return edge.unknown001(pos);
+}
+
+// The strip is tested through Rect::unknown001; written out as a chain of compares the sra of the height folds into the final add (28 instructions).
+bool WinViewFrame::checkLFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame(rect.x, static_cast<s16>(rect.y + 0x10), unknown60, static_cast<s16>(rect.height - 0x20));
+  return frame.unknown001(pos);
+}
+
+bool WinViewFrame::checkRFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame(static_cast<s16>(rect.x + rect.width - unknown60), static_cast<s16>(rect.y + 0x10), unknown60, static_cast<s16>(rect.height - 0x20));
+  return frame.unknown001(pos);
+}
+
 void WinViewFrame::getRectClose(mm::Rect<int> &rect) const {
   mm::Rect<int> frame = m_info->getFrameRect(false);
   s16 border = unknown60;
@@ -223,14 +254,16 @@ void WinViewFrame::renderTitle(DebDraw *draw) const {
 // Forms measured: the flags test written first (`!(unknown3bc & 0x400) && !isChild`) is what keeps the game's `tbnz` on the child flag and the full word load of
 // unknown3bc (the child test first gives `cbnz` and `ldrb`); `isChild` as the `|` of two booleans, each read through the parent again (the game reloads the parent after
 // every call), gives the game's cset/orr.
+// The position is read through a reference to the Pnt: through the 8-aligned EventView GVN merges the two int loads into one 64-bit load, which the game does not have.
 bool WinViewFrame::evtMousePickOn(EventView *event) {
   if (event->unknown20 != 1) {
     return false;
   }
   unknown38 = getFramePick(event->pos);
   mm::Rect<int> frameRect = m_info->getFrameAbsRect(true);
-  int dx = event->pos.x - frameRect.x;
-  int dy = event->pos.y - frameRect.y;
+  const mm::Pnt<int> &pos = event->pos;
+  int dx = pos.x - frameRect.x;
+  int dy = pos.y - frameRect.y;
   unknown40 = static_cast<f32>(dx);
   unknown44 = static_cast<f32>(dy);
   unknown3c = static_cast<f32>(dx - m_info->getFrameRect(true).width);

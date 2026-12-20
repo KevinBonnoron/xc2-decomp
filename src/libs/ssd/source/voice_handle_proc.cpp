@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "nn/audio.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_behavior_impl.h" // IWYU pragma: keep
@@ -36,6 +38,70 @@ void VoiceHandle::UpdateAudioInternal(f32 deltaTime) {
     unknown30 = false;
     unknown44 = 3;
     ReleaseBuffer();
+  }
+}
+
+// The wave source takes the format of the stream's wave source in three copies (0x1c to 0x34, 0x34 to 0x44, 0x44 to 0x52): the game reloads both pointers before each copy
+// (measured: one memcpy of 0x36 bytes is 198 instructions against the game's 210).
+void VoiceHandle::UpdateAudioStream(f32 deltaTime) {
+  if (m_streamController->unknownf0 && !m_waveSource->unknown18) {
+    memcpy(&m_waveSource->unknown1c, &m_streamController->m_waveSource.unknown1c, 0x18);
+    memcpy(&m_waveSource->unknown34, &m_streamController->m_waveSource.unknown34, 0x10);
+    memcpy(&m_waveSource->unknown44, &m_streamController->m_waveSource.unknown44, 0x0e);
+    m_waveSource->unknown18 = true;
+  }
+  if (m_waveSource->unknown18 && m_streamController->unknownf0 && unknown669 != 0) {
+    for (int i = 0; i < unknown4c; i++) {
+      nn::audio::SetVoicePlayState(&unknown90[i].unknown00, nn::audio::VoiceType::PlayState_Stop);
+    }
+    SetPlayPositionImpl();
+    return;
+  }
+  if (unknown44 == 6) {
+    if (unknown669 == 0) {
+      if (m_streamController->unknownf1) {
+        unknown44 = 8;
+      }
+      if (m_streamController->unknownf4) {
+        unknown44 = 4;
+      }
+    }
+  }
+  if (unknown44 == 8) {
+    if (unknown31) {
+      AcquireBuffer();
+      EnableBuffer();
+      if (unknown33) {
+        unknown44 = 10;
+      }
+    }
+  }
+  UpdateAudioVoice(deltaTime);
+  if (unknown32) {
+    if (unknown44 == 4) {
+      if (m_streamController->unknownf1) {
+        if (m_streamController->unknownf4) {
+          if (unknown88 == 0) {
+            unknown36 = true;
+            unknown38 = true;
+            unknown3d = false;
+            unknown32 = false;
+          }
+        } else {
+          unknown44 = 8;
+        }
+      }
+    }
+  } else {
+    if (unknown44 == 4 || m_streamController->unknownf8 == 0xffffffff) {
+      unknown44 = m_streamController->CloseStream() == 1 ? 3 : 2;
+    }
+    if (unknown44 == 3) {
+      if (m_streamController->unknowned) {
+        unknown30 = false;
+        ReleaseBuffer();
+      }
+    }
   }
 }
 

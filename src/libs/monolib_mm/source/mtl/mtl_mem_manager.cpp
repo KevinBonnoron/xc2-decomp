@@ -524,12 +524,7 @@ void MemManager::terminate() {
   _region->clear();
   unknown003.deallocate(_region);
   _region = nullptr;
-  // Evidence: game 0x710077f158 unrolls by 4 with a 64-bit byte offset; an index loop alone unrolls by 2 (47 insns), a pointer-only loop by 4 but with another shape.
-  unknown002 *slot = s_ptrMap.unknown00;
-  for (size_t i = 0; i < 512; i++, slot++) {
-    slot->m_region = nullptr;
-    slot->unknown08 = 0;
-  }
+  unknown026();
   unknown003.destroy(true);
 }
 
@@ -1208,6 +1203,17 @@ void CallStackManager::initialize() {
   }
 }
 
+// Inferred role: backing store of unknown003, the heap of the memory manager records (0x71014c7900); original name unknown.
+static u8 unknown025[0x700000];
+
+void MemManager::initialize() {
+  CallStackManager::initialize();
+  unknown003.create(unknown025, sizeof(unknown025), "MemManagerHeap");
+  unknown026();
+  _region = new (unknown003.allocate(sizeof(mm::mtl::FixedObjectAllocator<Region, 512>), 8)) mm::mtl::FixedObjectAllocator<Region, 512>;
+  s_bInitialize = true;
+}
+
 void CallStackManager::finalize() {
   if (m_buffer != nullptr) {
     m_allocator.destroy(false);
@@ -1338,6 +1344,33 @@ bool DlAllocator::hasMemory(const void *pointer) const {
     }
   }
   return false;
+}
+
+// The first three conditions of the match go through a local: written as one `&&` chain, the index is tested before the pointer (6 differing rows).
+size_t DlAllocator::getAllocSize(const void *pointer) const {
+  mstate m = unknown30;
+  if (pointer != nullptr && m != nullptr) {
+    if (ok_magic(m)) {
+      ensure_initialization();
+      if (is_initialized(m)) {
+        int index = 0;
+        for (msegmentptr s = &m->seg; s != nullptr; s = s->next) {
+          mchunkptr q = align_as_chunk(s->base);
+          while (segment_holds(s, q) && q != m->top && q->head != FENCEPOST_HEAD) {
+            void *memory = chunk2mem(q);
+            size_t size = chunksize(q);
+            bool match = memory == pointer && index > 0 && is_inuse(q);
+            if (match && unknown015(memory) == unknown016(q)->unknown08) {
+              return size;
+            }
+            q = chunk_plus_offset(q, size);
+            index++;
+          }
+        }
+      }
+    }
+  }
+  return 0;
 }
 
 bool DlAllocator::getMemInfo1(MemoryInfo1 *info, u32 num) const {

@@ -25,6 +25,7 @@
 #include "gf/menu/object/gf_menu_obj_sort.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/sound/gf_sound.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec2.h"
@@ -1325,6 +1326,333 @@ void GfMenuObjMercenaryForm::BlImgListener::reciveEvent(const ui::EventData &eve
     GfMenuObjUtil::playSE("se_fld_allmap_503");
     break;
   }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The first read of the selected blade in ListListener::reciveEvent (0x7100493728, case 8 type 1) is a 64 bit load of the whole entry, used as the blade (ldr x21, [x8]). Forms tried
+// without the helper: `getContents(item).unknown00` and a separate `MenuBladeInfo` copy (32 bit load, SROA splits the copy); one `MenuBladeInfo` for the selected and the added blade
+// (64 bit load, but the zero store of the added entry is lost; zeroing it explicitly keeps the first store too: 753 instructions). The copy returned by value gives the 64 bit load.
+static MenuBladeInfo copyContents(GfMenuBladeList *list, u32 index) { return list->getContents(index); }
+
+void GfMenuObjMercenaryForm::ListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    GfMenuObject::setPadLineSelectionLoop(acc.unknown10, false);
+    m_menuObjMercenaryForm->unknown100 = 0;
+    unknown0c = -1;
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 previous = event.unknown0c;
+      m_menuObjMercenaryForm->unknown30->setIndex(index);
+      int rowOffset = m_menuObjMercenaryForm->unknown30->getRowOffset();
+      int columnSize = m_menuObjMercenaryForm->unknown30->getColumnSize();
+      u32 pageIndex = index - columnSize * rowOffset;
+      m_menuObjMercenaryForm->unknown98->setIndex(pageIndex);
+      m_menuObjMercenaryForm->updateReserveBlade(index);
+      if (previous != 0xffffffff && index != previous) {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    unknown0c = index;
+    break;
+  }
+  case 8: {
+    u32 item = event.unknown08;
+    switch (event.unknown0c) {
+    case 1: {
+      if (m_menuObjMercenaryForm->unknown28->getSize() > 5) {
+        break;
+      }
+      u32 blade = copyContents(m_menuObjMercenaryForm->unknown30, item).unknown00;
+      if (blade == 0) {
+        GfMenuObjUtil::playSECommon(2);
+        break;
+      }
+      if (!m_menuObjMercenaryForm->chkUnitBladeList(blade)) {
+        if (GfDataBlade::getCreator(blade) == 1 && GfMenuObjUtil::isBladeLastOne(blade, m_menuObjMercenaryForm->unknown28)) {
+          GfMenuManager::openCommonWindow(0xdb);
+          break;
+        }
+      }
+      if (m_menuObjMercenaryForm->chkUnitBladeList(blade) || (!m_menuObjMercenaryForm->chkTempUnlink(blade) && !GfMenuObjUtil::isBladeSelectable(blade, m_menuObjMercenaryForm->unknown28))) {
+        if (!GfDataBlade::isActivateDriver(blade)) {
+          break;
+        }
+        if (m_menuObjMercenaryForm->chkTempUnlink(blade)) {
+          break;
+        }
+        if (!GfMenuObjUtil::canRemoveBlade(blade, &m_menuObjMercenaryForm->unknown598)) {
+          GfMenuManager::openCommonWindow(0xcd);
+          break;
+        }
+        m_menuObjMercenaryForm->unknown108.unknown005();
+        m_menuObjMercenaryForm->unknown108.unknown002(&GfMenuObjMercenaryForm::seqConfirmRemoveBladeSet);
+        GfMenuObject::disableFSInput();
+        GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+        break;
+      }
+      MenuBladeInfo info = {};
+      info = m_menuObjMercenaryForm->unknown30->getContents(m_menuObjMercenaryForm->unknown30->getIndex(false));
+      m_menuObjMercenaryForm->unknown28->addContents(info);
+      m_menuObjMercenaryForm->updateBladeCount(false, true);
+      SCOM_FIELD_VOICE::createMercenariesIn(info.unknown00);
+      GfMenuObjOperationInfo::changeText(acc.unknown10, 2, true);
+      if (m_menuObjMercenaryForm->unknown28->getSize() == 6) {
+        GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 1, false);
+      }
+      GfMenuObjUtil::playSECommonDecide();
+      m_menuObjMercenaryForm->refreshBladeList();
+      break;
+    }
+    case 2:
+      if (m_menuObjMercenaryForm->unknown28->getSize() == 0) {
+        m_menuObjMercenaryForm->unknown108.unknown005();
+        m_menuObjMercenaryForm->unknown108.unknown002(&GfMenuObjMercenaryForm::seqReturnMissionSelect);
+        GfMenuObjMainMenu2::setCloseKeyEnable(false);
+        GfMenuObject::disableFSInput();
+        GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      } else {
+        u32 last = m_menuObjMercenaryForm->unknown28->getSize() - 1;
+        m_menuObjMercenaryForm->unknown28->getContents(last);
+        GfMenuBladeList *blades = m_menuObjMercenaryForm->unknown28;
+        blades->contents.erase(blades->contents.begin() + last);
+        blades->subSize(1);
+        blades->contentsChanged = true;
+        u32 current = GfMenuReference::getReferenceBladeID(0);
+        m_menuObjMercenaryForm->updateBladeCount(false, true);
+        if (current != 0) {
+          m_menuObjMercenaryForm->updateBladeCount(true, true);
+        }
+        GfMenuObjOperationInfo::changeText(acc.unknown10, 2, m_menuObjMercenaryForm->unknown28->getSize() != 0);
+        GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 1, true);
+        GfMenuObjUtil::playSECommonCancel();
+        m_menuObjMercenaryForm->refreshBladeList();
+      }
+      break;
+    case 0x10:
+      if (m_menuObjMercenaryForm->unknown8f0) {
+        ui::EventData resumeEvent;
+        resumeEvent.unknown00 = GfMenuTypes::unknown003_258;
+        GfMenuObject::sendEvent(acc.getParentHandle(), resumeEvent, 0.0f);
+        GfMenuObject::disableFSInput();
+        GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+        m_menuObjMercenaryForm->unknowna0->setDisp(false);
+        GfMenuObjUtil::playSECommonDecide();
+      }
+      break;
+    case 0x11:
+      GfMenuObjSort::open(acc.unknown10, acc.searchChild("TXT_form_list_bl_sort_label"), 0xe, m_menuObjMercenaryForm->unknown100);
+      GfMenuObject::disableInput(handle);
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      break;
+    }
+    break;
+  }
+  case 9:
+    if ((event.unknown08 == 1 || event.unknown08 == 3) && m_menuObjMercenaryForm->unknown28->getSize() != 0) {
+      GfMenuObject::disableFSInput();
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      m_menuObjMercenaryForm->unknowna0->setDisp(false);
+      m_menuObjMercenaryForm->sendOpenEvent(acc.searchSibiling("LAY_form_unit_bl"), 0, 0.0f);
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    break;
+  case GfMenuTypes::unknown003_33: {
+    m_menuObjMercenaryForm->unknown8f0 = false;
+    if (event.unknown08 == 1) {
+      m_menuObjMercenaryForm->unknown30->setIndex(0);
+      m_menuObjMercenaryForm->refreshBladeList();
+    }
+    GfMenuObject::resetInputSelection(acc.unknown10);
+    u32 size = m_menuObjMercenaryForm->unknown30->getSize();
+    u32 padding = 0;
+    if (size % 5 != 0) {
+      padding = 5 - size % 5;
+    }
+    size += padding;
+    int index = m_menuObjMercenaryForm->unknown30->getIndex(false);
+    if (unknown0c != -1) {
+      index = unknown0c;
+    }
+    GfMenuObject::setupInputSelection(handle, index, size);
+    unknown0c = index;
+    GfMenuObject::setupPadLineSelection(acc.unknown10, 5);
+    acc.setDispChild(true, "IMG_form_list_bl_cursor");
+    GfMenuObject::enableFSInput(2);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    GfMenuObjOperationInfo::changeText(acc.unknown10, 2, m_menuObjMercenaryForm->unknown28->getSize() != 0);
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 1, m_menuObjMercenaryForm->unknown28->getSize() < 6);
+    u16 sortId = GfMenuObjSort::getSortID(0xe, m_menuObjMercenaryForm->unknown100);
+    GfMenuObjSort::setSortLabelText(sortId, acc.searchChild("TXT_form_list_bl_sort_label"));
+    m_menuObjMercenaryForm->updateBladeCount(false, true);
+    break;
+  }
+  case 0x148:
+    GfMenuObject::enableInput(handle);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    if (m_menuObjMercenaryForm->unknown100 != event.unknown08) {
+      u16 sortId = GfMenuObjSort::getSortID(0xe, event.unknown08);
+      if (sortId >= 4 && sortId <= 6) {
+        m_menuObjMercenaryForm->unknown30->sort(sortId, true);
+      } else {
+        m_menuObjMercenaryForm->unknown30->sort(sortId, false);
+      }
+      m_menuObjMercenaryForm->unknown100 = event.unknown08;
+      m_menuObjMercenaryForm->updateReserveBlade(unknown0c);
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjMercenaryForm::LeaderListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    break;
+  case 3:
+    switch (event.unknown08) {
+    case 1:
+      GfMenuObject::enableFSInput(4);
+      GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+      break;
+    case 2:
+      // The game computes the entry at the list index before the loop (inlined getContents with its assertions) and does not use it.
+      m_menuObjMercenaryForm->unknown28->getContents(m_menuObjMercenaryForm->unknown28->getIndex(false));
+      for (u32 i = 0; i < m_menuObjMercenaryForm->unknown28->getSize(); i++) {
+        MenuBladeInfo &info = m_menuObjMercenaryForm->unknown28->getContents(i);
+        if (GfDataBlade::isActivateDriver(info.unknown00)) {
+          u32 driver = GfDataBlade::getSetDriver(info.unknown00);
+          int slot = GfDataBlade::getDriverSetID(info.unknown00);
+          if (slot != -1) {
+            GfDataBlade::setEnableEngageRex(info.unknown00, false);
+            SCOM_PARTY_ADD::removeBlade(driver, slot, true);
+          }
+        }
+      }
+      m_menuObjMercenaryForm->sendOpenEvent(acc.searchSibiling("LAY_start"), 0, 0.0f);
+      break;
+    case 3: {
+      ui::EventData formEvent;
+      formEvent.unknown00 = GfMenuTypes::unknown003_259;
+      GfMenuObject::sendEvent(acc.searchSibiling("LAY_form"), formEvent, 0.0f);
+      break;
+    }
+    }
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 oldIndex = event.unknown0c;
+      m_menuObjMercenaryForm->unknown28->setIndex(index);
+      m_menuObjMercenaryForm->unknown88->setIndex(index);
+      bool isDifferent =
+          GfMenuObjUtil::isBladeDifferentImage(m_menuObjMercenaryForm->unknown28->getContents(m_menuObjMercenaryForm->unknown28->getIndex(false)).unknown00, GfMenuReference::getReferenceBladeID(0));
+      GfMenuReference::setReferenceBladeID(0, m_menuObjMercenaryForm->unknown28->getContents(m_menuObjMercenaryForm->unknown28->getIndex(false)).unknown00);
+      if (oldIndex == 0xffffffff || isDifferent) {
+        ui::UIObjectAcc main(m_menuObjMercenaryForm->unknown18, "LAY_main");
+        ui::UIObjectAcc image(main.unknown10, "IMG_leader_bl_img");
+        int ctrl = GfMenuObjUtil::getCtrlID(image.unknown10);
+        if (ctrl != -1) {
+          GfMenuObjUtil::stopCtrl(ctrl);
+        }
+        image.setAlpha(0.0f);
+        GfMenuObject::sendOpenEvent(main.searchSibiling("LAY_bl_img"), 0, 0.0f);
+      }
+      if (oldIndex != 0xffffffff && index != oldIndex) {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    break;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      u32 leader = GfDataMercenaries::getBladeWithLeader(GfMenuReference::getReferenceMissionID());
+      if (leader != 0 && leader != m_menuObjMercenaryForm->unknown28->getContents(m_menuObjMercenaryForm->unknown28->getIndex(false)).unknown00) {
+        GfMenuObjUtil::playSECommon(2);
+        break;
+      }
+      m_menuObjMercenaryForm->unknown108.unknown005();
+      m_menuObjMercenaryForm->unknown108.unknown002(&GfMenuObjMercenaryForm::seqConfirmStart);
+    } else if (event.unknown0c == 2) {
+      GfMenuObjUtil::PresetCtrlParam param;
+      param.unknown04 = 1;
+      param.unknown00 = 6;
+      param.unknown10 = 3;
+      GfMenuObjUtil::startPresetCtrl(acc.unknown10, param);
+      GfMenuObject::sendCloseEvent(acc.searchSibiling("LAY_bl_img"), 0, 0.0f);
+      GfGameMercenaries::clearTeamMember(GfMenuReference::getReferenceTeamID());
+      GfMenuObjUtil::playSECommonCancel();
+    } else {
+      break;
+    }
+    GfMenuObject::disableFSInput();
+    GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+    break;
+  case GfMenuTypes::unknown003_33: {
+    GfMenuObjOperationInfo::setGuideText(0x26, 0);
+    // Braced scopes (ruling 3): the game shares the stack slots of the name and the layout rects with the control parameters below.
+    {
+      mm::mtl::FixStr<32> name;
+      u32 leader = GfDataMercenaries::getBladeWithLeader(GfMenuReference::getReferenceMissionID());
+      m_menuObjMercenaryForm->unknown88->clear();
+      for (u32 i = 0; i < 6; i++) {
+        name.format("LAY_leader_sel_list_bl@%02d", i + 1);
+        ui::UIObjectAcc item(acc.unknown10, name.c_str());
+        if (i < m_menuObjMercenaryForm->unknown28->getSize()) {
+          m_menuObjMercenaryForm->unknown88->addObject(item.unknown10);
+          item.setDisp(true);
+          if (leader != 0) {
+            item.setMulColor(leader == m_menuObjMercenaryForm->unknown28->getContents(i).unknown00 ? "white" : "gray");
+          }
+        } else {
+          item.setDisp(false);
+        }
+      }
+    }
+    {
+      mm::Rect<s16> rect;
+      acc.getLayoutRect("blade_l_1", rect);
+      mm::Rect<s16> next;
+      acc.getLayoutRect("blade_l_2", next);
+      GfMenuObjUtil::placeObjectH(m_menuObjMercenaryForm->unknown88, mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x);
+    }
+    GfMenuObjUtil::PresetCtrlParam param;
+    param.unknown00 = 6;
+    param.unknown04 = 0;
+    param.unknown10 = 1;
+    GfMenuObjUtil::startPresetCtrl(acc.unknown10, param);
+    GfMenuObjUtil::playSE(0x10);
+    m_menuObjMercenaryForm->unknown28->setIndex(0);
+    GfMenuObject::resetInputSelection(acc.unknown10);
+    GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjMercenaryForm->unknown28);
+    m_menuObjMercenaryForm->unknown90->setDisp(true);
+    break;
+  }
+  case GfMenuTypes::unknown003_260:
+    if (event.unknown08 == 1) {
+      GfMenuObjUtil::PresetCtrlParam param;
+      param.unknown04 = 1;
+      param.unknown00 = 6;
+      param.unknown10 = 2;
+      GfMenuObjUtil::startPresetCtrl(acc.unknown10, param);
+      GfMenuObjUtil::playJingle(6);
+      GfMenuObjMainMenu2::setCloseKeyEnable(false);
+    } else {
+      GfMenuObject::enableFSInput(4);
+      GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    }
+    break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;

@@ -41,9 +41,9 @@ public:
   ~Packet();
 
   anm::Pose *m_pBindPose;
-  ForceInterface *unknown08; // Inferred role: force applied to the solvers; original member name unknown.
-  anm::JobQueue unknown10;   // Inferred role: detect jobs; original member name unknown.
-  u32 unknown140;            // Inferred role: solver iteration count; original member name unknown.
+  ForceInterface *unknown08;       // Inferred role: force applied to the solvers; original member name unknown.
+  mutable anm::JobQueue unknown10; // Inferred role: detect jobs; solveMT queues jobs through the const Packet, so the member is mutable.
+  u32 unknown140;                  // Inferred role: solver iteration count; original member name unknown.
 };
 
 static_assert(offsetof(Packet, unknown08) == 0x08, "");

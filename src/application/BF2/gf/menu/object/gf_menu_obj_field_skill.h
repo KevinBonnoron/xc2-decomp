@@ -4,6 +4,7 @@
 #include "gf/menu/gf_menu_object.h"
 #include "gf/menu/gf_menu_sequence.h"
 #include "gf/menu/list/gf_menu_field_skill_list.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
@@ -16,50 +17,71 @@ struct GAME_VOICE_HANDLE;
 
 class GfMenuObjFieldSkill : public GfMenuObject {
 public:
+  // The seven listeners are allocated with 0x28 bytes and constructed inline in GfMenuObjFieldSkill::initialize (0x71004671ec): the game zeroes 0x0c..0x1c with two 64-bit stores and stores the
+  // owner at 0x20.
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjFieldSkill *owner) : _0c(), m_menuObjFieldSkill(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
   class InputListener : public ui::UIObjectListener {
   public:
+    InputListener(GfMenuObjFieldSkill *owner) : _0c(), m_menuObjFieldSkill(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
-  // Only the member that reciveEvent (1.0.0: 0x71004684c8) reads or writes is declared: the constructor is inlined in GfMenuObjFieldSkill::initialize, which is not matched (it allocates each of its
-  // seven listeners with 0x28 bytes, 0x7100467290..0x7100467b84), so the rest of the layout is not proven.
   class BladeListener : public ui::UIObjectListener {
   public:
+    BladeListener(GfMenuObjFieldSkill *owner) : unknown0c(0), _10(), m_menuObjFieldSkill(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: shown flag; original member name unknown.
+    u8 _10[0x1c - 0x10];
+    GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
   class BaseListener : public ui::UIObjectListener {
   public:
+    BaseListener(GfMenuObjFieldSkill *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjFieldSkill(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: row of the animation name table; original member name unknown.
     int unknown10; // Inferred role: skill animation started flag; original member name unknown.
-    u8 _14[0x20 - 0x14];
+    u8 _14[0x1c - 0x14];
+    GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
+  };
+
+  class TotalListener : public ui::UIObjectListener {
+  public:
+    TotalListener(GfMenuObjFieldSkill *owner) : unknown0c(0), _10(), m_menuObjFieldSkill(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    int unknown0c; // Inferred role: shown flag; original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
   class ResultListener : public ui::UIObjectListener {
   public:
+    ResultListener(GfMenuObjFieldSkill *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjFieldSkill(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: result shown flag; original member name unknown.
     int unknown10; // Inferred role: result type, 0 for success; original member name unknown.
-    u8 _14[0x20 - 0x14];
+    u8 _14[0x1c - 0x14];
     GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
   class SkillInfoListener : public ui::UIObjectListener {
   public:
+    SkillInfoListener(GfMenuObjFieldSkill *owner) : unknown0c(0), unknown10_u64(0), _18(), m_menuObjFieldSkill(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: blade shown flag; original member name unknown.
@@ -71,7 +93,7 @@ public:
         u32 unknown14; // Inferred role: blade; original member name unknown.
       };
     };
-    u8 _18[0x20 - 0x18];
+    u8 _18[0x1c - 0x18];
     GfMenuObjFieldSkill *m_menuObjFieldSkill; // Inferred role: owner; original member name unknown.
   };
 
@@ -111,11 +133,13 @@ public:
   bool seqWaitVoice();
 
   u8 _24[0x28 - 0x24];
-  mm::mtl::IntrusivePtr<GfMenuReferenceNumber>
-      unknown28[2]; // Inferred role: reference numbers of the two total skills, indexed by the skill of the event (TotalListener::reciveEvent); original member name unknown.
-  mm::mtl::IntrusivePtr<GfMenuReferenceNumber> unknown38[2]; // Inferred role: reference numbers of the two total gauges, indexed like unknown28; original member name unknown.
-  GfMenuFieldSkillList *m_menuFieldSkillList;                // Inferred role: field skills; original member name unknown.
-  mm::mtl::IntrusivePtr<GfMenuReferenceFs> unknown50;        // Inferred role: field skill reference; original member name unknown.
+  // FixedArray, not a plain array: in TotalListener::reciveEvent (0x7100469078) the game loads the owner (ldr x9, [x19, #0x20]) before it computes the index (sub x20, x8, #1) at 0x710046954c, the
+  // order of an operator[] call (object first, then argument); with `IntrusivePtr<...> unknown28[2]` the index comes first (524 instructions, one row apart).
+  mm::mtl::FixedArray<mm::mtl::IntrusivePtr<GfMenuReferenceNumber>, 2>
+      unknown28; // Inferred role: reference numbers of the two total skills, indexed by the skill of the event (TotalListener::reciveEvent); original member name unknown.
+  mm::mtl::FixedArray<mm::mtl::IntrusivePtr<GfMenuReferenceNumber>, 2> unknown38; // Inferred role: reference numbers of the two total gauges, indexed like unknown28; original member name unknown.
+  GfMenuFieldSkillList *m_menuFieldSkillList;                                     // Inferred role: field skills; original member name unknown.
+  mm::mtl::IntrusivePtr<GfMenuReferenceFs> unknown50;                             // Inferred role: field skill reference; original member name unknown.
   // Both views are in the game's accesses: SkillInfoListener::reciveEvent copies it whole into unknown50 (one 32-bit load and store) and stores the 24-bit word of the event parameters (and w,
   // #0xffffff).
   union {
@@ -138,6 +162,12 @@ static_assert(offsetof(GfMenuObjFieldSkill, m_menuFieldSkillList) == 0x48, "");
 static_assert(offsetof(GfMenuObjFieldSkill, unknown38) == 0x38, "");
 static_assert(offsetof(GfMenuObjFieldSkill, unknown50) == 0x50, "");
 static_assert(offsetof(GfMenuObjFieldSkill::MainListener, m_menuObjFieldSkill) == 0x20, "");
+static_assert(offsetof(GfMenuObjFieldSkill::InputListener, m_menuObjFieldSkill) == 0x20, "");
+static_assert(offsetof(GfMenuObjFieldSkill::TotalListener, unknown0c) == 0x0c, "");
+static_assert(offsetof(GfMenuObjFieldSkill::TotalListener, m_menuObjFieldSkill) == 0x20, "");
+static_assert(offsetof(GfMenuObjFieldSkill::ResultListener, unknown0c) == 0x0c, "");
+static_assert(offsetof(GfMenuObjFieldSkill::ResultListener, unknown10) == 0x10, "");
+static_assert(offsetof(GfMenuObjFieldSkill::ResultListener, m_menuObjFieldSkill) == 0x20, "");
 static_assert(offsetof(GfMenuObjFieldSkill::BladeListener, unknown0c) == 0x0c, "");
 static_assert(offsetof(GfMenuObjFieldSkill::BaseListener, unknown0c) == 0x0c, "");
 static_assert(offsetof(GfMenuObjFieldSkill::BaseListener, unknown10) == 0x10, "");

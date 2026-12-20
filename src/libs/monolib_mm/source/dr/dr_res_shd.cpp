@@ -1,5 +1,7 @@
 #include "dr/dr_res_shd.h"
 
+#include <string.h>
+
 #include "dr/dr_shd_data_obj.h"
 #include "grlib/cglib_shader.h"
 
@@ -8,6 +10,10 @@ namespace ml {
 namespace _drrsm {
 
 const char *c_DeclOfsNames[2] = {"MODE_UMATE_ON", "DECL_DITHER"};
+
+// Inferred role: copy a pair of shader locations; original name unknown. ObjT_Al_Fs and MotT_Al_Fs (0x710088f2fc,
+// 0x710088f340) store slots 0 and 1 together, then 2 separately. Scalar assignments merge slots 1 and 2 instead.
+static void unknown001(s32 *locations, const s32 (&pair)[2]) { memcpy(locations, pair, sizeof(pair)); }
 
 } // namespace _drrsm
 
@@ -73,8 +79,7 @@ void DrResShdPrePass::preshdset_ObjT_Al() {
   unknown08[6] = 0;
   unknown08[9] = 4;
   unknown08[8] = 1;
-  unknown08[0] = 0;
-  unknown08[1] = 1;
+  _drrsm::unknown001(unknown08, {0, 1});
 }
 
 void DrResShdPrePass::preshdset_Mot() { unknown08[6] = 0; }
@@ -85,14 +90,7 @@ void DrResShdPrePass::preshdset_MotT() {
   unknown08[8] = 1;
 }
 
-void DrResShdPrePass::preshdset_MotT_Al() {
-  unknown08[5] = 2;
-  unknown08[6] = 0;
-  unknown08[9] = 4;
-  unknown08[8] = 1;
-  unknown08[0] = 0;
-  unknown08[1] = 1;
-}
+void DrResShdPrePass::preshdset_MotT_Al() { preshdset_ObjT_Al(); }
 
 void DrResShdPrePass::preshdset_Inst() { unknown08[6] = 0; }
 
@@ -110,12 +108,22 @@ void DrResShdPrePass::preshdset_Obj_Al() {
   unknown08[8] = 1;
 }
 
+void DrResShdPrePass::preshdset_ObjT_Al_Fs() {
+  preshdset_ObjT_Al();
+  unknown08[2] = 5;
+}
+
 void DrResShdPrePass::preshdset_Mot_Al() {
   unknown08[5] = 2;
   unknown08[6] = 0;
   unknown08[9] = 4;
   unknown08[1] = 1;
   unknown08[8] = 1;
+}
+
+void DrResShdPrePass::preshdset_MotT_Al_Fs() {
+  preshdset_MotT_Al();
+  unknown08[2] = 5;
 }
 
 void DrResShdPrePass::preshdset_Inst_Al() {
@@ -166,6 +174,17 @@ void DrResShdPrePass::preshdset_FwT() {
   unknown08[4] = 4;
 }
 
+// At 0x710088f420 the second pair starts at slot 3. Calling preshdset_ObjT_Al gives 13 instructions but changes four.
+void DrResShdPrePass::preshdset_FwT_Al() {
+  unknown08[5] = 2;
+  unknown08[6] = 0;
+  unknown08[9] = 4;
+  unknown08[10] = 3;
+  _drrsm::unknown001(unknown08, {0, 1});
+  unknown08[8] = 1;
+  _drrsm::unknown001(&unknown08[3], {3, 4});
+}
+
 void DrResShdPrePass::preshdset_Fw_Al() {
   unknown08[5] = 2;
   unknown08[6] = 0;
@@ -175,6 +194,18 @@ void DrResShdPrePass::preshdset_Fw_Al() {
   unknown08[10] = 3;
   unknown08[8] = 1;
   unknown08[4] = 4;
+}
+
+// At 0x710088f47c the second pair starts at slot 2. Calling preshdset_FwT_Al and setting slot 2 gives 15 instructions instead of 13.
+void DrResShdPrePass::preshdset_FwT_Al_Fs() {
+  unknown08[5] = 2;
+  unknown08[4] = 4;
+  unknown08[9] = 4;
+  unknown08[10] = 3;
+  _drrsm::unknown001(unknown08, {0, 1});
+  unknown08[6] = 0;
+  unknown08[8] = 1;
+  _drrsm::unknown001(&unknown08[2], {5, 3});
 }
 
 void (DrResShdPrePass::*DrResShdPrePass::s_callShdSet[])() = {

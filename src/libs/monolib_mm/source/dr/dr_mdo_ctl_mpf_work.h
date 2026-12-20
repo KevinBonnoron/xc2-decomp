@@ -32,13 +32,26 @@ static_assert(offsetof(MdsMpfObjData, unknown06) == 0x06, "");
 static_assert(offsetof(MdsMpfObjData, unknown0c) == 0x0c, "");
 static_assert(sizeof(MdsMpfObjData) == 0x18, "");
 
-// Inferred layout: only the type of the position data (byte 0xf) is read; original member names unknown.
-struct MdsMpfPosData {
-  u8 _00[0x0f];
-  u8 unknown0f; // Inferred role: object type; original member name unknown.
+// Inferred layout: four colour bytes, the last one is the object type of the position data and the alpha of an instance; original type and member names unknown.
+struct unknown737 {
+  u8 unknown00;
+  u8 unknown01;
+  u8 unknown02;
+  u8 unknown03;
 };
 
-static_assert(offsetof(MdsMpfPosData, unknown0f) == 0x0f, "");
+static_assert(sizeof(unknown737) == 0x04, "");
+
+// Inferred layout: position and colour; original member names unknown.
+struct alignas(16) MdsMpfPosData {
+  f32 unknown00;
+  f32 unknown04;
+  f32 unknown08;
+  unknown737 unknown0c; // Inferred role: colour, byte 3 is the object type; original member name unknown.
+};
+
+static_assert(offsetof(MdsMpfPosData, unknown0c) == 0x0c, "");
+static_assert(sizeof(MdsMpfPosData) == 0x10, "");
 
 // Inferred role: store function of an object buffer, for position data or for auto work data; original type name unknown.
 union unknown730 {
@@ -113,29 +126,51 @@ struct unknown735 {
 static_assert(offsetof(unknown735, unknown80) == 0x80, "");
 static_assert(sizeof(unknown735) == 0x90, "");
 
-// Inferred layout: a 3x4 matrix, the scaled rotation in the first three columns and the position in the last; original type and member names unknown.
+// Name from the game symbol of SetMpfBuffPosData; layout inferred: a 3x4 matrix (the scaled rotation in the first three columns, the position in the last), a colour and padding; original member
+// names unknown.
 struct _wkMpfInsMdlVertex {
-  f32 unknown00[3][4]; // Inferred role: rows of the matrix; original member name unknown.
+  f32 unknown00[3][4];  // Inferred role: rows of the matrix; original member name unknown.
+  unknown737 unknown30; // Inferred role: colour; original member name unknown.
+  u8 _34[0x38 - 0x34];
 };
 
-static_assert(sizeof(_wkMpfInsMdlVertex) == 0x30, "");
+static_assert(offsetof(_wkMpfInsMdlVertex, unknown30) == 0x30, "");
+static_assert(sizeof(_wkMpfInsMdlVertex) == 0x38, "");
 
 void SetMpfBuffPosData(_wkMpfInsMdlVertex *vertex, f32, f32, f32 scale, f32 posX, f32 posY, f32 posZ, f32 dirX, f32 dirY, f32 dirZ, f32 angle);
+
+// Inferred layout: the instance buffer of grouped models, a list of types followed by the instances; original type and member names unknown.
+struct unknown738 {
+  u32 unknown00[32]; // Inferred role: twice the type of each used group; original member name unknown.
+  u8 unknown80[];    // Inferred role: instances of the groups; original member name unknown.
+};
+
+static_assert(offsetof(unknown738, unknown80) == 0x80, "");
 
 // Inferred role: select buffer of an object, with the counts per type and the buffers of its positions.
 struct _wkMpfObjSelect {
   u16 *unknown00; // Inferred role: position counts per type; original member name unknown.
-  u8 _08[0x10 - 0x08];
+  u32 *unknown08; // Inferred role: instance buffer offsets per used type; original member name unknown.
   u16 *unknown10; // Inferred role: alpha position counts per type; original member name unknown.
-  u8 _18[0x20 - 0x18];
-  u16 m_objChk; // Inferred role: object check; named after the game accessor ml::DrMdoCtlMpfWork::getObjChk.
-  u8 unknown22; // Inferred role: flags, bit 0 selects the model lists; original member name unknown.
-  u8 _23[0x30 - 0x23];
+  u32 *unknown18; // Inferred role: alpha instance buffer offsets per used type; original member name unknown.
+  u16 m_objChk;   // Inferred role: object check; named after the game accessor ml::DrMdoCtlMpfWork::getObjChk.
+  u16 unknown22;  // Inferred role: flags, bit 0 selects the model lists, bit 2 groups the instances by type, bit 3 is set when alpha positions exist; original member name unknown.
+  u8 _24[0x26 - 0x24];
+  u16 unknown26;                           // Inferred role: number of used types; original member name unknown.
+  u32 unknown28;                           // Inferred role: offset of the instance buffer; original member name unknown.
+  u16 unknown2c;                           // Inferred role: size of the type list; original member name unknown.
+  u16 unknown2e;                           // Inferred role: flags of the type list; original member name unknown.
   _wkMpfObjBuff *m_wkMpfObjBuff;           // Inferred role: position buffer; original member name unknown.
   _wkMpfAlphaObjBuff *m_wkMpfAlphaObjBuff; // Inferred role: alpha position buffer; original member name unknown.
 };
 
+static_assert(offsetof(_wkMpfObjSelect, unknown08) == 0x08, "");
 static_assert(offsetof(_wkMpfObjSelect, unknown10) == 0x10, "");
+static_assert(offsetof(_wkMpfObjSelect, unknown18) == 0x18, "");
+static_assert(offsetof(_wkMpfObjSelect, unknown26) == 0x26, "");
+static_assert(offsetof(_wkMpfObjSelect, unknown28) == 0x28, "");
+static_assert(offsetof(_wkMpfObjSelect, unknown2c) == 0x2c, "");
+static_assert(offsetof(_wkMpfObjSelect, unknown2e) == 0x2e, "");
 static_assert(offsetof(_wkMpfObjSelect, m_objChk) == 0x20, "");
 static_assert(offsetof(_wkMpfObjSelect, unknown22) == 0x22, "");
 static_assert(offsetof(_wkMpfObjSelect, m_wkMpfObjBuff) == 0x30, "");

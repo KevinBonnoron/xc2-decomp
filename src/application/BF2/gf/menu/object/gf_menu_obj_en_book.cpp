@@ -10,6 +10,7 @@
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/gf_menu_model_view.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_id_list.h"
@@ -22,12 +23,19 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
 namespace gf {
+
+// Inferred helper: creates the enemy book adapter of one text of the detail layer; original name unknown. The owner is passed, not its list: with the list as an argument the game's per-call reload of
+// the member is lost (855 instructions against 836).
+static inline void unknown001(GfMenuObjEnBook *book, ui::UIObjectAcc &acc, const char *name, u32 type) {
+  GfMenuCharDataAdapter::createFromEnBookList(acc.searchChild(name), type, book->unknown68, -1, false);
+}
 
 GfMenuObjEnBook::GfMenuObjEnBook(u32 handle)
     : GfMenuObject(handle), unknown24(0), unknown28(0), unknown2c(0), unknown30(nullptr), unknown38(nullptr), unknown40(nullptr), unknown48(nullptr), unknown50(nullptr), unknown58(nullptr),
@@ -65,6 +73,149 @@ void GfMenuObjEnBook::update() {
     m_menuModelView->update();
   }
   GfMenuObject::update();
+}
+
+void GfMenuObjEnBook::initialize() {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+// The two registrations on a looked-up child (FamilySel, GenusSel) are written out: the game evaluates the receiver and takes the reference before the look-up (ruling 8); unknown172 takes the
+// accessor, not a handle.
+// __LINE__ must be 102, 105, 126, 136, 153, 156, 179, 217 and 290 as in the original file: it is the line argument of operator new.
+#line 102
+  MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
+  unknown172(main, mainListener);
+#line 105
+  m_menuModelView = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfMenuModelView(main.searchChild("SCR_mdl_view"), 2);
+  {
+    ui::UIObjectAcc top(main.unknown10, "LAY_top");
+    {
+      ui::UISelectObjList::CreateParam createParam;
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown30 = ui::UISelectObjList::create(createParam);
+    }
+    unknown30->pickupObject(top.unknown10, "LAY_top_item@%02d", 1);
+    ui::UICtrlCursorSelect::CursorSetting setting;
+    setting.setType(0);
+    setting.unknown18 = 0;
+    unknown38 = ui::UICtrlCursorSelect::create(top.searchChild("IMG_top_cursor"), setting, unknown30);
+#line 126
+    TopListener *topListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TopListener(this);
+    unknown172(top, topListener);
+    setFSInputObject(0, top.unknown10);
+  }
+  {
+    ui::UIObjectAcc index(main.unknown10, "LAY_index");
+#line 136
+    IndexListener *indexListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) IndexListener(this);
+    unknown172(index, indexListener);
+  }
+  {
+    ui::UIObjectAcc typeSelect(main.unknown10, "LAY_type_select");
+    {
+      ui::UISelectObjList::CreateParam createParam;
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown48 = ui::UISelectObjList::create(createParam);
+    }
+    unknown48->pickupObject(typeSelect.unknown10, "LAY_type_sel_cate_item@%02d", 1);
+    {
+      ui::UISelectObjList::CreateParam createParam;
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown58 = ui::UISelectObjList::create(createParam);
+    }
+    unknown58->pickupObject(typeSelect.unknown10, "LAY_type_sel_fam_item@%02d", 1);
+#line 153
+    FamilySelListener *familySelListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FamilySelListener(this);
+    familySelListener->addRef();
+    ui::UIEventManager::get()->registObjectListener(typeSelect.searchChild("LAY_type_sel_cate"), familySelListener);
+    if (familySelListener != nullptr) {
+      familySelListener->release();
+    }
+    setFSInputObject(1, typeSelect.searchChild("LAY_type_sel_cate"));
+#line 156
+    GenusSelListener *genusSelListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GenusSelListener(this);
+    genusSelListener->addRef();
+    ui::UIEventManager::get()->registObjectListener(typeSelect.searchChild("LAY_type_sel_family"), genusSelListener);
+    if (genusSelListener != nullptr) {
+      genusSelListener->release();
+    }
+    setFSInputObject(2, typeSelect.searchChild("LAY_type_sel_family"));
+    GfMenuObjUtil::createVScrollBarPlugin(typeSelect.searchChild("IMG_type_sel_fam_scroll_bar"), unknown50, "IMG_type_sel_fam_scroll_base", false);
+    unknown40->setBdat(0x128, 0x106);
+    unknown50->setBdat(0, 0x15c);
+    setupFamilyMsgList();
+  }
+  {
+    ui::UIObjectAcc locationSelect(main.unknown10, "LAY_location_select");
+#line 179
+    LocationSelListener *locationSelListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LocationSelListener(this);
+    unknown172(locationSelect, locationSelListener);
+    setFSInputObject(3, locationSelect.unknown10);
+  }
+  {
+    ui::UIObjectAcc enList(main.unknown10, "LAY_en_list");
+    mm::mtl::FixStr<32> name;
+    {
+      ui::UISelectObjList::CreateParam createParam;
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown70 = ui::UISelectObjList::create(createParam);
+    }
+    unknown70->pickupObject(enList.unknown10, "LAY_en_list_item@%02d", 1);
+    {
+      ui::UIListInfoBase::SetupParam param;
+      param.unknown08 = unknown70->getSize();
+      param.unknown10 = true;
+      unknown68->setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+    }
+    for (u32 i = 0; i < unknown70->getSize(); i++) {
+      name.format("TXT_en_list_item_name@%02d", i + 1);
+      GfMenuCharDataAdapter::createFromEnBookList(enList.searchChild(name.c_str()), 2, unknown68, i, false);
+      name.format("TXT_en_list_item_id@%02d", i + 1);
+      GfMenuCharDataAdapter::createFromEnBookList(enList.searchChild(name.c_str()), 0x5a, unknown68, i, false);
+    }
+    GfMenuObjUtil::createVScrollBarPlugin(enList.searchChild("IMG_en_list_scroll_bar"), unknown68, "IMG_en_list_scroll_base", false);
+#line 217
+    EnListListener *enListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EnListListener(this);
+    unknown172(enList, enListListener);
+    setFSInputObject(4, enList.unknown10);
+  }
+  {
+    ui::UIObjectAcc detail(main.unknown10, "LAY_detail");
+    {
+      ui::UISelectObjList::CreateParam createParam;
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown78 = ui::UISelectObjList::create(createParam);
+    }
+    unknown78->addObject(detail.searchChild("LAY_detail_chr"));
+    unknown78->addObject(detail.searchChild("LAY_detail_btl"));
+    unknown78->addObject(detail.searchChild("LAY_detail_drp"));
+    // Ruling 8: the 19 adapters are written out as in the game (0x710045e184). Measured: a loop over a static table of the names and types has 680 instructions against the game's 836; the helper
+    // taking the list instead of the owner has 855.
+    unknown001(this, detail, "TXT_detail_name", 2);
+    unknown001(this, detail, "TXT_detail_name_id", 0x5a);
+    unknown001(this, detail, "TXT_detail_chr_prm@01", 0x5b);
+    unknown001(this, detail, "TXT_detail_chr_prm@02", 0x5c);
+    unknown001(this, detail, "TXT_detail_chr_prm@03", 1);
+    unknown001(this, detail, "TXT_detail_chr_prm@04", 0);
+    unknown001(this, detail, "TXT_detail_chr_prm@05", 0x5d);
+    unknown001(this, detail, "TXT_detail_chr_prm@06", 0x5e);
+    unknown001(this, detail, "TXT_detail_btl_prm@01", 0xd);
+    unknown001(this, detail, "TXT_detail_btl_prm@02", 0xe);
+    unknown001(this, detail, "TXT_detail_btl_prm@03", 0xf);
+    unknown001(this, detail, "TXT_detail_btl_prm@04", 0x10);
+    unknown001(this, detail, "TXT_detail_btl_prm@05", 0x11);
+    unknown001(this, detail, "TXT_detail_btl_prm@06", 4);
+    unknown001(this, detail, "TXT_detail_btl_prm@07", 5);
+    unknown001(this, detail, "TXT_detail_btl_prm@08", 0x12);
+    unknown001(this, detail, "TXT_detail_btl_prm@09", 0x12);
+    unknown001(this, detail, "TXT_detail_btl_prm@10", 8);
+    unknown001(this, detail, "TXT_detail_btl_prm@11", 6);
+#line 290
+    DetailListener *detailListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DetailListener(this);
+    unknown172(detail, detailListener);
+    setFSInputObject(5, detail.unknown10);
+  }
+  unknown90.unknown002(&GfMenuObjEnBook::seqWaitLoading);
+  unknown90.unknown002(&GfMenuObjEnBook::seqStartTop);
+  GfMenuObject::initialize();
 }
 
 void GfMenuObjEnBook::setupMapIDList() {}

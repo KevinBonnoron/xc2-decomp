@@ -1,10 +1,14 @@
 #include <math.h>
+#include <new>
+#include <stddef.h>
 
 #include "nn/audio.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_behavior.h"
 #include "ssd/ssd_behavior_impl.h" // IWYU pragma: keep
+#include "ssd/ssd_buffer.h"
 #include "ssd/ssd_delegate.h"
+#include "ssd/ssd_random.h"
 #include "ssd/ssd_result.h"
 #include "ssd/ssd_sound.h"
 #include "ssd/ssd_sound_core.h"
@@ -219,6 +223,83 @@ Result VoiceHandle::GetPlayTime(f32 *time) const {
   return set_result(static_cast<Result>(0));
 }
 
+Result VoiceHandle::Prepare(const SoundEntry *entry, SoundHandle *handle, u32 *id) {
+  unknown36 = false;
+  unknown37 = false;
+  unknown3a = false;
+  unknown31 = false;
+  unknown32 = false;
+  unknown33 = false;
+  unknown34 = false;
+  unknown3d = true;
+  unknown3e = false;
+  unknown3f = false;
+  unknown40 = false;
+  unknown6d0.Reset(0.0f);
+  SystemCore *core = static_cast<SystemCore *>(SoundCore::instance_);
+  SoundCategory category;
+  Result result = core->GetCategory(entry->m_soundParam.m_base.unknown02, &category);
+  if (result < 0) {
+    return result;
+  }
+  m_soundHandle = handle;
+  m_soundEntry = entry;
+  m_waveSource = entry->m_waveSource;
+  m_waveSource->unknown6c++;
+  if (!core->unknown11) {
+    if (m_waveSource->unknown19) {
+      size_t size = unknown670 * 0x18;
+      void *buffer = core->AllocAudioDataBuffer(size);
+      unknown658 = buffer;
+      ClearMemory32(buffer, size);
+      unknown8c = 3;
+      Allocator::Block *block = SoundMemory::allocator_->NewInstanceImpl(sizeof(StreamController), 1, 16);
+      StreamController *stream;
+      if (block != nullptr) {
+        stream = new (block->unknown08) StreamController();
+      } else {
+        stream = nullptr;
+      }
+      m_streamController = stream;
+      stream->InitStream(m_waveSource, 0x40000, unknown670);
+    } else {
+      m_streamController = nullptr;
+    }
+  }
+  unknown6c0 = entry->m_soundParam.m_state.unknown03 ? entry->m_soundParam.m_surround.unknown10 : 0.0f;
+  unknown6c4 = 1.0f;
+  unknown6f0 = 1.0f;
+  unknown6f4 = 90.0f;
+  XorShift128Random *random = &core->m_xorShift128Random;
+  f32 volumeRange = entry->m_soundParam.m_base.unknown10;
+  f32 volumeOffset = (volumeRange + volumeRange) * random->GetF32Random() - volumeRange;
+  f32 volume = entry->m_soundParam.m_base.unknown0c + volumeOffset;
+  if (entry->m_soundParam.m_state.unknown07) {
+    unknown6ec = powf(10.0f, volume / 20.0f);
+    unknown6c8 = powf(10.0f, entry->m_soundParam.m_surround.unknown04 / 20.0f);
+    unknown6cc = powf(10.0f, entry->m_soundParam.m_surround.unknown0c_f32 / 20.0f);
+  } else {
+    unknown6ec = volume;
+    unknown6c8 = entry->m_soundParam.m_surround.unknown04;
+    unknown6cc = entry->m_soundParam.m_surround.unknown0c_f32;
+  }
+  f32 pitchScale = entry->m_soundParam.m_base.unknown04;
+  f32 pitchRange = entry->m_soundParam.m_base.unknown08;
+  f32 pitch = exp2f(((pitchRange + pitchRange) * random->GetF32Random() - pitchRange) / 12.0f);
+  unknown44 = 6;
+  unknown6f8 = 0.0f;
+  unknown6fc = 0.0f;
+  unknown6e8 = pitchScale * pitch;
+  unknown48 = 0;
+  unknown4c = 0;
+  unknown698 = 0;
+  unknown690 = 0;
+  unknown688 = 0;
+  *id = unknown54;
+  unknown88 = 0;
+  return static_cast<Result>(0);
+}
+
 Result VoiceHandle::Start(f32 fadeTime, bool pregap) {
   if (SoundCore::instance_->unknown11) {
     unknown44 = 4;
@@ -299,7 +380,7 @@ Result VoiceHandle::GetRemainLoopCount(int *count) const {
   if (count == nullptr || m_streamController == nullptr) {
     return static_cast<Result>(-6);
   }
-  *count = m_streamController->unknown250;
+  *count = m_streamController->unknown24c.unknown04;
   return static_cast<Result>(0);
 }
 
@@ -307,7 +388,7 @@ Result VoiceHandle::SetRemainLoopCount(int count) {
   if (m_streamController == nullptr) {
     return static_cast<Result>(-6);
   }
-  m_streamController->unknown250 = count;
+  m_streamController->unknown24c.unknown04 = count;
   return static_cast<Result>(0);
 }
 

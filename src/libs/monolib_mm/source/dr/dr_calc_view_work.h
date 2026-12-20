@@ -22,6 +22,8 @@ public:
   f32 getPixlLen(f32 depth, f32 length) const;
   void shadowBegin(const mm::Mat44 &matrix);
   void shadowEnd();
+  void reflectionBegin(const mm::Mat44 &matrix);
+  void reflectionEnd();
   int unistatic_view(f32 *work, bool isJitter);
   int unistatic_proj(f32 *work, bool isJitter);
   int unistatic_viewproj(f32 *work, bool isJitter);
@@ -99,11 +101,13 @@ public:
   DrCalcClipWorkViewPlane m_drCalcClipWorkViewPlane; // Inferred role: view clip plane; original member name unknown.
   DrCalcClipWorkViewPoli m_drCalcClipWorkViewPoli;   // Inferred role: view clip poli; original member name unknown.
   DrMan *m_drMan;                                    // Inferred role: dr man; original member name unknown.
-  u8 _708[0x760 - 0x708];
-  mm::Vec3 unknown760; // Inferred role: position kept while DrMan::unknown1d86 is set (DrCalcViewWork::begin, 1.0.0: 0x71008aa760); original member name unknown.
-  mm::Vec3 unknown770; // Inferred role: prev view pos; original member name unknown.
-  mm::Vec3 unknown780; // Inferred role: prev view direction; original member name unknown.
-  f32 unknown790;      // Inferred role: smoothed distance moved by the view (DrCalcViewWork::begin, 1.0.0: 0x71008ad7ec); original member name unknown.
+  u8 _708[0x710 - 0x708];
+  mm::Mat44 unknown710; // Inferred role: inv view saved by reflectionBegin and restored by reflectionEnd (1.0.0: 0x71008ae838, 0x71008af514); original member name unknown.
+  mm::Vec3 unknown750;  // Inferred role: view pos saved by reflectionBegin and restored by reflectionEnd; original member name unknown.
+  mm::Vec3 unknown760;  // Inferred role: position kept while DrMan::unknown1d86 is set (DrCalcViewWork::begin, 1.0.0: 0x71008aa760); original member name unknown.
+  mm::Vec3 unknown770;  // Inferred role: prev view pos; original member name unknown.
+  mm::Vec3 unknown780;  // Inferred role: prev view direction; original member name unknown.
+  f32 unknown790;       // Inferred role: smoothed distance moved by the view (DrCalcViewWork::begin, 1.0.0: 0x71008ad7ec); original member name unknown.
   u8 _794[0x798 - 0x794];
   f32 unknown798;  // Inferred role: scale of the blur parameter (DrPixlPostObjMotionBlur2::calcBlurWork, 0x71008bc2b4); original member name unknown.
   f32 unknown79c;  // Inferred role: distance moved by the view since the last begin; original member name unknown.
@@ -181,6 +185,8 @@ static_assert(offsetof(DrCalcViewWork, unknown4d0) == 0x4d0, "");
 static_assert(offsetof(DrCalcViewWork, m_drCalcClipWorkViewPlane) == 0x4e0, "");
 static_assert(offsetof(DrCalcViewWork, m_drCalcClipWorkViewPoli) == 0x590, "");
 static_assert(offsetof(DrCalcViewWork, m_drMan) == 0x700, "");
+static_assert(offsetof(DrCalcViewWork, unknown710) == 0x710, "");
+static_assert(offsetof(DrCalcViewWork, unknown750) == 0x750, "");
 static_assert(offsetof(DrCalcViewWork, unknown760) == 0x760, "");
 static_assert(offsetof(DrCalcViewWork, unknown770) == 0x770, "");
 static_assert(offsetof(DrCalcViewWork, unknown780) == 0x780, "");

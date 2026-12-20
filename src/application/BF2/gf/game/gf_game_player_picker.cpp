@@ -1,6 +1,7 @@
 #include "gf/game/gf_game_player_picker.h"
 
 #include "framework/reference_frame.h"
+#include "fw/fw_camera.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_debug.h"
 #include "fw/fw_pad.h"
@@ -11,6 +12,8 @@
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_quat.h"
 #include "mm_mtl/intrusive_ptr.h"
 
 namespace gf {
@@ -136,6 +139,39 @@ void GfGamePlayerPicker::onDeactive() {
 }
 
 GF_OBJ_HANDLE *GfGamePlayerPicker::getPlayerHandle() const { return GfGamePlayerFormation::get()->unknown1a0[0].m_playerHandle; }
+
+// The directions of the object's rotation are read before the matrix copy, whose alignment assert is a call, so that they are spilled and the arithmetic of the two fallbacks follows the
+// guards; the right direction tests the camera row before the projection.
+void GfGamePlayerPicker::calcWorldDir(GfComTransform *transform) {
+  const fw::Transform &world = transform->unknown001()->getSyncedWorldTransform();
+  fw::CameraManager *manager = fw::CameraManager::get();
+  if (manager != nullptr) {
+    mm::Vec3 forward = world.unknown10.rotate(mm::Vec3::unitZ);
+    mm::Vec3 right = world.unknown10.rotate(mm::Vec3::unitX);
+    right = mm::Vec3(-right.x, -right.y, -right.z);
+    mm::Mat44 inverse = manager->unknown20[0].unknown40;
+    inverse.unknown012();
+    unknown30 = mm::Vec3::unitY;
+    unknown40 = mm::Vec3(-inverse.rows[2][0], -inverse.rows[2][1], -inverse.rows[2][2]);
+    unknown40 = unknown40 - unknown30 * unknown40.unknown005(unknown30);
+    if (unknown40.unknown003()) {
+      unknown40 = forward;
+      unknown40 = unknown40 - unknown30 * unknown40.unknown005(unknown30);
+    }
+    if (!unknown40.unknown003()) {
+      unknown40.unknown001();
+    }
+    mm::Vec3 side(inverse.rows[0][0], inverse.rows[0][1], inverse.rows[0][2]);
+    unknown50 = side - unknown30 * side.unknown005(unknown30);
+    if (side.unknown003()) {
+      unknown50 = right;
+      unknown50 = unknown50 - unknown30 * unknown50.unknown005(unknown30);
+    }
+    if (!unknown50.unknown003()) {
+      unknown50.unknown001();
+    }
+  }
+}
 
 void GfGamePlayerPicker::movePlayer(GfComTransform *transform) {
   const fw::PadData *padData = fw::PadManager::getControlPadData(0);
