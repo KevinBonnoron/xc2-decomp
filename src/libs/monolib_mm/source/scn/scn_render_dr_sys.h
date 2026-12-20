@@ -88,6 +88,14 @@ static_assert(sizeof(ScnRenderDrViewCtrl) == 0x38, "");
 class ScnRenderDrCapture {
 public:
   grlib::CGLibTextureBuffer *texture;
+  u32 unknown08;  // Inferred role: capture width; original member name unknown.
+  u32 unknown0c;  // Inferred role: capture height; original member name unknown.
+  bool unknown10; // Inferred role: capture double index; original member name unknown.
 };
+
+static_assert(offsetof(ScnRenderDrCapture, unknown08) == 0x08, "");
+static_assert(offsetof(ScnRenderDrCapture, unknown0c) == 0x0c, "");
+static_assert(offsetof(ScnRenderDrCapture, unknown10) == 0x10, "");
+static_assert(sizeof(ScnRenderDrCapture) == 0x18, "");
 
 } // namespace ml

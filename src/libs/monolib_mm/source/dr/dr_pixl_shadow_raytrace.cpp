@@ -23,6 +23,26 @@
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
+namespace _shw_raytrace_ {
+
+f32 calcHaltonSequence(u32 index, u32 base) {
+  f32 result = 0.0f;
+  if (index != 0) {
+    f32 fraction = 1.0f;
+    bool hasNext;
+    do {
+      u32 next = index / base;
+      fraction = fraction / (f32)base;
+      hasNext = base <= index;
+      result += fraction * (f32)(index - next * base);
+      index = next;
+    } while (hasNext);
+  }
+  return result;
+}
+
+} // namespace _shw_raytrace_
+
 namespace ml {
 // Inferred role: first call flag of temporalFiltering, its only user (0x71008c6420): EXEC_CLEAR is declared 1 until it is set, 2 after;
 // file static at 0x7101bd7464, no game symbol; original name unknown.
