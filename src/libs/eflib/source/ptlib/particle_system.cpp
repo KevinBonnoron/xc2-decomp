@@ -285,26 +285,6 @@ u8 *ParticleManager::parseEfb(u8 *data, const char *name, u64 pack) {
   return data;
 }
 
-u8 *ParticleManager::parse_efs(const char *name, void *data, u32 size) {
-  if (data == nullptr) {
-    return nullptr;
-  }
-  const unknown001 *header = reinterpret_cast<const unknown001 *>(data);
-  if (header->unknown00 != 0x30626665) {
-    return nullptr;
-  }
-  ParticleManager *manager = getPtr();
-  if (header->unknown08 == 'a') {
-    u8 *section = unknown002<u8>(data, header->unknown0c);
-    do {
-      manager->parseEfb(section, name, reinterpret_cast<u64>(data));
-      section = unknown002<u8>(section, reinterpret_cast<const unknown001 *>(section)->unknown0c);
-    } while (section != nullptr);
-    return static_cast<u8 *>(data);
-  }
-  return manager->parseEfb(static_cast<u8 *>(data), name, 0);
-}
-
 void *ParticleManager::getGrp(int index) {
   if (isValid() && static_cast<u32>(index) <= 3) {
     return getPtr()->unknown170[index];

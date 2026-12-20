@@ -175,14 +175,9 @@ static_assert(sizeof(FxParam) == 0x18, "");
 struct unknown001 {
   u32 unknown00; // Inferred role: magic "efb0"; original member name unknown.
   u8 _04[0x08 - 0x04];
-  union {
-    struct {
-      u8 unknown08; // Inferred role: section type; original member name unknown.
-      u8 _09[0x0c - 0x09];
-      u32 unknown0c; // Inferred role: offset of the next section of a pack, from this header; original member name unknown.
-    };
-    u64 unknown08_u64; // Inferred role: section type and next offset read together (parse_efs); original member name unknown.
-  };
+  u8 unknown08; // Inferred role: section type; original member name unknown.
+  u8 _09[0x0c - 0x09];
+  u32 unknown0c; // Inferred role: offset of the next section of a pack, from this header; original member name unknown.
   u32 unknown10;
 };
 
