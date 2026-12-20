@@ -4,34 +4,56 @@
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "grlib/cglib_vtx_index.h"
 #include "grlib/cglib_vtx_vertex.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 namespace cloud {
 
 class CloudMdlParts;
 
+// Inferred layout of the model part source record consumed by createMdlPolyUniform; original type
+// name and member names unknown. Evidence: createMdlPolyUniform 0x71007c1088 reads the three
+// 0x10-byte vectors at 0x00/0x10/0x20 (dot products at 0xb0..0xc8), a vector at 0x50, and four
+// floats at 0x60..0x6c (scaled and reordered at 0xd0..0xec).
+struct CMLObjData {
+  mm::Vec4 unknown00;
+  mm::Vec4 unknown10;
+  mm::Vec4 unknown20;
+  u8 _30[0x50 - 0x30];
+  mm::Vec3 unknown50;
+  f32 unknown60;
+  f32 unknown64;
+  f32 unknown68;
+  f32 unknown6c;
+};
+
+static_assert(offsetof(CMLObjData, unknown10) == 0x10, "");
+static_assert(offsetof(CMLObjData, unknown20) == 0x20, "");
+static_assert(offsetof(CMLObjData, unknown50) == 0x50, "");
+static_assert(offsetof(CMLObjData, unknown60) == 0x60, "");
+static_assert(offsetof(CMLObjData, unknown6c) == 0x6c, "");
+static_assert(sizeof(CMLObjData) == 0x70, "");
+
 class CloudMdlDataObj {
 public:
   // Inferred role: per-part table entry; original type name unknown.
-  struct unknown001 {
-    u8 _000[0x50];
-    u32 unknown50[3]; // Inferred role: original member name unknown.
-    u8 _5c[0x70 - 0x5c];
-    u32 unknown70; // Inferred role: original member name unknown.
+  struct unknown001 : CMLObjData {
+    f32 unknown70; // Inferred role: original member name unknown.
     f32 unknown74; // Inferred role: X uniform factor copied to CloudMdlParts::unknown80; original member name unknown.
-    u32 unknown78; // Inferred role: original member name unknown.
-    u32 unknown7c; // Inferred role: original member name unknown.
-    u32 unknown80; // Inferred role: original member name unknown.
-    u32 unknown84; // Inferred role: original member name unknown.
-    u32 unknown88; // Inferred role: original member name unknown.
-    u32 unknown8c; // Inferred role: original member name unknown.
-    u32 unknown90; // Inferred role: original member name unknown.
-    u32 unknown94; // Inferred role: original member name unknown.
-    u32 unknown98; // Inferred role: original member name unknown.
-    u32 unknown9c; // Inferred role: original member name unknown.
+    f32 unknown78; // Inferred role: original member name unknown.
+    f32 unknown7c; // Inferred role: original member name unknown.
+    f32 unknown80; // Inferred role: original member name unknown.
+    f32 unknown84; // Inferred role: original member name unknown.
+    f32 unknown88; // Inferred role: original member name unknown.
+    f32 unknown8c; // Inferred role: original member name unknown.
+    f32 unknown90; // Inferred role: original member name unknown.
+    f32 unknown94; // Inferred role: original member name unknown.
+    f32 unknown98; // Inferred role: original member name unknown.
+    f32 unknown9c; // Inferred role: original member name unknown.
     f32 unknowna0; // Inferred role: x/z uniform factor copied to CloudMdlParts::unknowna8; original member name unknown.
     f32 unknowna4; // Inferred role: y uniform factor copied to CloudMdlParts::unknownac; original member name unknown.
-    u32 unknowna8; // Inferred role: original member name unknown.
+    f32 unknowna8; // Inferred role: original member name unknown.
     u16 unknownac; // Inferred role: original member name unknown.
     u8 _ae[0xb0 - 0xae];
     u32 unknownb0; // Inferred role: name offset in unknown48; original member name unknown.
@@ -88,9 +110,8 @@ static_assert(offsetof(CloudMdlDataObj, unknown70) == 0x70, "");
 static_assert(offsetof(CloudMdlDataObj, unknown78) == 0x78, "");
 static_assert(offsetof(CloudMdlDataObj, unknown80) == 0x80, "");
 static_assert(sizeof(CloudMdlDataObj) == 0x88, "");
-static_assert(offsetof(CloudMdlDataObj::unknown001, unknown50) == 0x50, "");
-static_assert(sizeof(CloudMdlDataObj::unknown001::unknown50) == 0x0c, "");
 static_assert(offsetof(CloudMdlDataObj::unknown001, unknown70) == 0x70, "");
+static_assert(offsetof(CloudMdlDataObj::unknown001, unknown74) == 0x74, "");
 static_assert(offsetof(CloudMdlDataObj::unknown001, unknown8c) == 0x8c, "");
 static_assert(offsetof(CloudMdlDataObj::unknown001, unknownac) == 0xac, "");
 static_assert(offsetof(CloudMdlDataObj::unknown001, unknownb0) == 0xb0, "");

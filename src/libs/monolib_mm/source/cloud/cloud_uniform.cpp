@@ -4,6 +4,7 @@
 
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
+#include "cloud/cloud_mdl_data_obj.h"
 #include "cloud/cloud_mdl_parts.h"
 #include "cloud/cloud_obj_man.h"
 #include "cloud/cloud_obj_reduction.h"
@@ -14,6 +15,7 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 
 namespace cloud {
 
@@ -52,59 +54,6 @@ static_assert(offsetof(unknown003, unknown80) == 0x80, "");
 static_assert(offsetof(unknown003, unknown8c) == 0x8c, "");
 static_assert(offsetof(unknown003, unknowndc) == 0xdc, "");
 static_assert(sizeof(unknown003) == 0xe0, "");
-
-// Inferred layout of the model part source record consumed by createMdlPolyUniform; original type
-// name and member names unknown. Evidence: createMdlPolyUniform 0x71007c1088 reads the three
-// 0x10-byte vectors at 0x00/0x10/0x20 (dot products at 0xb0..0xc8), a vector at 0x50, and four
-// floats at 0x60..0x6c (scaled and reordered at 0xd0..0xec).
-struct CMLObjData {
-  mm::Vec3 unknown00;
-  mm::Vec3 unknown10;
-  mm::Vec3 unknown20;
-  u8 _30[0x50 - 0x30];
-  mm::Vec3 unknown50;
-  f32 unknown60;
-  f32 unknown64;
-  f32 unknown68;
-  f32 unknown6c;
-};
-
-static_assert(offsetof(CMLObjData, unknown10) == 0x10, "");
-static_assert(offsetof(CMLObjData, unknown20) == 0x20, "");
-static_assert(offsetof(CMLObjData, unknown50) == 0x50, "");
-static_assert(offsetof(CMLObjData, unknown60) == 0x60, "");
-static_assert(offsetof(CMLObjData, unknown6c) == 0x6c, "");
-static_assert(sizeof(CMLObjData) == 0x70, "");
-
-// Inferred view of CloudMdlParts fields read as f32 by createMdlPolyUniform; the header fields
-// are still typed u32 because setMdl copies raw words. Offsets are checked against CloudMdlParts.
-struct unknown007 {
-  f32 unknown00;
-  f32 unknown04;
-  f32 unknown08;
-  u8 _0c[0x78 - 0x0c];
-  f32 unknown78;
-  f32 unknown7c;
-  f32 unknown80;
-  f32 unknown84;
-  f32 unknown88;
-  f32 unknown8c;
-  f32 unknown90;
-  f32 unknown94;
-  f32 unknown98;
-  f32 unknown9c;
-  f32 unknowna0;
-  f32 unknowna4;
-  u8 _a8[0xb0 - 0xa8];
-  f32 unknownb0;
-};
-
-static_assert(offsetof(unknown007, unknown00) == offsetof(CloudMdlParts, unknown00), "");
-static_assert(offsetof(unknown007, unknown78) == offsetof(CloudMdlParts, unknown78), "");
-static_assert(offsetof(unknown007, unknown7c) == offsetof(CloudMdlParts, unknown7c), "");
-static_assert(offsetof(unknown007, unknown80) == offsetof(CloudMdlParts, unknown80), "");
-static_assert(offsetof(unknown007, unknown94) == offsetof(CloudMdlParts, unknown94), "");
-static_assert(offsetof(unknown007, unknownb0) == offsetof(CloudMdlParts, unknownb0), "");
 
 // Uniform block byte size of each CloudUniformType; evidence: createUniform multiplies this value
 // by the instance count before setup.
@@ -465,13 +414,12 @@ void CloudUniform::createMdlPosUniform() {
 // and the first colour row uses s4 with its last load after the fadd).
 void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Vec3 &a, const mm::Vec3 &b, const CMLObjData *data) {
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
-  const unknown007 *view = reinterpret_cast<const unknown007 *>(parts);
-  f32 scale = view->unknown80 * 0.05f;
-  f32 angle = view->unknown7c * 20.0f;
-  f32 width = view->unknown94 * 6.0f;
+  f32 scale = parts->unknown80 * 0.05f;
+  f32 angle = parts->unknown7c * 20.0f;
+  f32 width = parts->unknown94 * 6.0f;
   f32 *buff = static_cast<f32 *>(getBuff());
-  buff[0x00] = view->unknownb0;
-  buff[0x01] = 1.0f / view->unknownb0;
+  buff[0x00] = parts->unknownb0;
+  buff[0x01] = 1.0f / parts->unknownb0;
   buff[0x02] = 0.0f;
   buff[0x03] = 0.0f;
   buff[0x04] = params->unknown3d0 - params->unknown3cc;
@@ -479,20 +427,20 @@ void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Ve
   buff[0x05] = product;
   buff[0x06] = params->unknown3d0;
   buff[0x07] = 0.0f;
-  buff[0x08] = view->unknown9c;
-  buff[0x09] = view->unknowna0;
-  buff[0x0a] = view->unknowna4;
+  buff[0x08] = parts->unknown9c;
+  buff[0x09] = parts->unknowna0;
+  buff[0x0a] = parts->unknowna4;
   buff[0x0b] = width;
   buff[0x0c] = angle;
   buff[0x0d] = scale;
-  f32 factor = view->unknown8c * 8.0f;
+  f32 factor = parts->unknown8c * 8.0f;
   buff[0x0e] = factor;
-  buff[0x0f] = -view->unknown90;
-  f32 inv84 = 1.0f / view->unknown84 * 0.05f;
-  f32 inv88 = 1.0f / view->unknown88 * 0.05f;
+  buff[0x0f] = -parts->unknown90;
+  f32 inv84 = 1.0f / parts->unknown84 * 0.05f;
+  f32 inv88 = 1.0f / parts->unknown88 * 0.05f;
   buff[0x10] = inv84;
   buff[0x11] = inv88;
-  buff[0x12] = view->unknown98;
+  buff[0x12] = parts->unknown98;
   buff[0x13] = 0.0f;
   buff[0x14] = a.x;
   buff[0x15] = a.y;
@@ -502,15 +450,26 @@ void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Ve
   buff[0x19] = b.y;
   buff[0x1a] = b.z;
   buff[0x1b] = 0.0f;
-  for (u32 i = 0; i < 12; i++) {
-    buff[0x1c + i] = reinterpret_cast<const f32 *>(&data->unknown00)[i];
-  }
-  buff[0x28] = view->unknown00;
-  buff[0x29] = view->unknown04;
-  buff[0x2a] = view->unknown08;
-  buff[0x2b] = view->unknown78;
+  buff[0x1c] = data->unknown00.x;
+  buff[0x1d] = data->unknown00.y;
+  buff[0x1e] = data->unknown00.z;
+  buff[0x1f] = data->unknown00.w;
+  buff[0x20] = data->unknown10.x;
+  buff[0x21] = data->unknown10.y;
+  buff[0x22] = data->unknown10.z;
+  buff[0x23] = data->unknown10.w;
+  buff[0x24] = data->unknown20.x;
+  buff[0x25] = data->unknown20.y;
+  buff[0x26] = data->unknown20.z;
+  buff[0x27] = data->unknown20.w;
+  buff[0x28] = parts->unknown00;
+  buff[0x29] = parts->unknown04;
+  buff[0x2a] = parts->unknown08;
+  buff[0x2b] = parts->unknown78;
   mm::Vec3 color(params->unknown150 - data->unknown50.x, params->unknown154 - data->unknown50.y, params->unknown158 - data->unknown50.z);
-  mm::Vec3 colorResult(color.unknown005(data->unknown00), color.unknown005(data->unknown10), color.unknown005(data->unknown20));
+  mm::Vec3 colorResult(color.x * data->unknown00.x + color.y * data->unknown00.y + color.z * data->unknown00.z,
+                       color.x * data->unknown10.x + color.y * data->unknown10.y + color.z * data->unknown10.z,
+                       color.x * data->unknown20.x + color.y * data->unknown20.y + color.z * data->unknown20.z);
   buff[0x2c] = colorResult.x;
   buff[0x2d] = colorResult.y;
   buff[0x2e] = colorResult.z;

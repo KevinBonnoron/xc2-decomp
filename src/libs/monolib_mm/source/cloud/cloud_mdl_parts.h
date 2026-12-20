@@ -21,9 +21,9 @@ public:
   u32 isDisp() const;
   const char *getName() const;
 
-  u32 unknown00; // Inferred role: original member name unknown.
-  u32 unknown04; // Inferred role: original member name unknown.
-  u32 unknown08; // Inferred role: original member name unknown.
+  f32 unknown00; // Inferred role: original member name unknown.
+  f32 unknown04; // Inferred role: original member name unknown.
+  f32 unknown08; // Inferred role: original member name unknown.
   u8 _0c[0x10 - 0x0c];
   mm::Vec3 unknown10;         // Inferred role: position vector modified by createUniform; original member name unknown.
   mm::Vec3 unknown20;         // Inferred role: position vector modified by createUniform; original member name unknown.
@@ -33,21 +33,21 @@ public:
   u16 unknown72;              // Inferred role: z sort key; original member name unknown.
   u16 unknown74;              // Inferred role: culling group; original member name unknown.
   u8 _76[0x78 - 0x76];
-  u32 unknown78; // Inferred role: original member name unknown.
-  u32 unknown7c; // Inferred role: original member name unknown.
+  f32 unknown78; // Inferred role: original member name unknown.
+  f32 unknown7c; // Inferred role: original member name unknown.
   f32 unknown80; // Inferred role: scale applied to the model position by createUniform; original member name unknown.
-  u32 unknown84; // Inferred role: original member name unknown.
-  u32 unknown88; // Inferred role: original member name unknown.
-  u32 unknown8c; // Inferred role: original member name unknown.
-  u32 unknown90; // Inferred role: original member name unknown.
-  u32 unknown94; // Inferred role: original member name unknown.
-  u32 unknown98; // Inferred role: original member name unknown.
-  u32 unknown9c; // Inferred role: original member name unknown.
-  u32 unknowna0; // Inferred role: original member name unknown.
-  u32 unknowna4; // Inferred role: original member name unknown.
+  f32 unknown84; // Inferred role: original member name unknown.
+  f32 unknown88; // Inferred role: original member name unknown.
+  f32 unknown8c; // Inferred role: original member name unknown.
+  f32 unknown90; // Inferred role: original member name unknown.
+  f32 unknown94; // Inferred role: original member name unknown.
+  f32 unknown98; // Inferred role: original member name unknown.
+  f32 unknown9c; // Inferred role: original member name unknown.
+  f32 unknowna0; // Inferred role: original member name unknown.
+  f32 unknowna4; // Inferred role: original member name unknown.
   f32 unknowna8; // Inferred role: x/z position factor used by createUniform; original member name unknown.
   f32 unknownac; // Inferred role: y position factor used by createUniform; original member name unknown.
-  u32 unknownb0; // Inferred role: original member name unknown.
+  f32 unknownb0; // Inferred role: original member name unknown.
   u32 unknownb4; // Inferred role: original member name unknown.
   u32 unknownb8; // Inferred role: original member name unknown.
   u8 _bc[0xc0 - 0xbc];

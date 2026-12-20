@@ -30,33 +30,6 @@ namespace {
 // Inferred role: clear mask covering every target; original name unknown.
 const GrlClaerMask unknown001 = static_cast<GrlClaerMask>(0xf);
 
-// Layout view of the CloudCalcParams members hidden by opaque padding in cloud_calc_params.h.
-// Offsets come from CloudCalcParams::apply (0x71007b6e3c-0x71007b6e48), CloudObjReduction::imgUpdate
-// (0x71007b9150-0x71007b916c) and CloudObjReduction::depthRender (0x71007b0a68-0x71007b0a78).
-struct unknown004 {
-  u8 _00[0x3b4];
-  u32 unknown3b4;
-  u32 unknown3b8;
-  u8 _3bc[0x410 - 0x3bc];
-  f32 unknown410;
-  f32 unknown414;
-  f32 unknown418;
-  f32 unknown41c;
-  u8 _420[0x428 - 0x420];
-  grlib::CGLibDepthTarget *unknown428;
-  grlib::CGLibDepthTarget *unknown430;
-};
-
-static_assert(offsetof(unknown004, unknown3b4) == 0x3b4, "");
-static_assert(offsetof(unknown004, unknown3b8) == 0x3b8, "");
-static_assert(offsetof(unknown004, unknown410) == 0x410, "");
-static_assert(offsetof(unknown004, unknown414) == 0x414, "");
-static_assert(offsetof(unknown004, unknown418) == 0x418, "");
-static_assert(offsetof(unknown004, unknown41c) == 0x41c, "");
-static_assert(offsetof(unknown004, unknown428) == 0x428, "");
-static_assert(offsetof(unknown004, unknown430) == 0x430, "");
-
-inline unknown004 *unknown005(CloudCalcParams *params) { return reinterpret_cast<unknown004 *>(params); }
 } // namespace
 
 CloudObjReduction::CloudObjReduction() {
@@ -129,7 +102,7 @@ u32 CloudObjReduction::getImgSize(u32 &size, u32 width, u32 height, GrlSurfaceFo
 }
 
 void CloudObjReduction::imgUpdate() {
-  unknown004 *params = unknown005(CloudMan::get()->unknown50->unknown38);
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   f32 widthF = static_cast<f32>(params->unknown3b4) * params->unknown410;
   f32 heightF = static_cast<f32>(params->unknown3b8) * params->unknown414;
   s32 width = static_cast<s32>(widthF * params->unknown418);
@@ -156,7 +129,7 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   f32 height = static_cast<f32>(target.unknownc0);
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   grlib::CGLibEtcUniformBlock block;
-  f32 *buff = reinterpret_cast<f32 *>(block.getBuff());
+  f32 *buff = static_cast<f32 *>(static_cast<void *>(block.getBuff()));
   buff[0] = width;
   buff[1] = height;
   buff[2] = 1.0f / width;
@@ -179,7 +152,7 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   u32 dwnDep = (shader->unknown38 + shader->unknown58)->getTextureLocation("dwnDep");
   u32 orgDep = (shader->unknown38 + shader->unknown58)->getTextureLocation("orgDep");
   shaderMan->setTexture(dwnDep, *unknown22e8.unknown128, static_cast<CloudSamplerType>(1));
-  shaderMan->setTexture(orgDep, *unknown005(params)->unknown430->unknown128, static_cast<CloudSamplerType>(1));
+  shaderMan->setTexture(orgDep, *params->unknown430->unknown128, static_cast<CloudSamplerType>(1));
   shaderMan->setTexture(depCol, *target.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
   vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
@@ -188,7 +161,7 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
 void CloudObjReduction::stencilRender() {
   CloudMan *man = CloudMan::get();
   CloudObjMan *objMan = man->unknown50;
-  unknown005(objMan->unknown38)->unknown428->setRenderTarget();
+  objMan->unknown38->unknown428->setRenderTarget();
   grlib::CGLibColorCtl::setColorBufferOff();
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   grlib::CGLibPolygon::setCullingOff();
@@ -236,9 +209,9 @@ void CloudObjReduction::depthRender(bool) {
     u32 count4 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT4");
     u32 tex = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
     if (i == 1) {
-      shaderMan->setTexture(tex, *unknown005(params)->unknown428->unknown128, static_cast<CloudSamplerType>(1));
+      shaderMan->setTexture(tex, *params->unknown428->unknown128, static_cast<CloudSamplerType>(1));
     } else {
-      shaderMan->setTexture(tex, *unknown005(params)->unknown430->unknown128, static_cast<CloudSamplerType>(1));
+      shaderMan->setTexture(tex, *params->unknown430->unknown128, static_cast<CloudSamplerType>(1));
     }
     unknown38.setUniformBlock(down);
     unknown2ae8.setUniformBlock(count1);
@@ -255,7 +228,7 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   CloudMan *man = CloudMan::get();
   CloudObjMan *objMan = man->unknown50;
   CloudCalcParams *params = objMan->unknown38;
-  unknown005(params)->unknown428->setRenderTarget();
+  params->unknown428->setRenderTarget();
   grlib::CGLibColorCtl::setColorBufferOff();
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   grlib::CGLibPolygon::setCullingOff();

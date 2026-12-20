@@ -8,6 +8,7 @@
 
 namespace grlib {
 class CGLibDepthBuffer;
+class CGLibDepthTarget;
 class CGLibRenderTarget;
 } // namespace grlib
 
@@ -129,7 +130,9 @@ public:
   f32 unknown384; // Inferred role: original member name unknown.
   u8 _388[0x3b0 - 0x388];
   f32 unknown3b0; // Inferred role: particle uniform fourth component; original member name unknown.
-  u8 _3b4[0x3cc - 0x3b4];
+  u32 unknown3b4; // Inferred role: reduction width; original member name unknown.
+  u32 unknown3b8; // Inferred role: reduction height; original member name unknown.
+  u8 _3bc[0x3cc - 0x3bc];
   f32 unknown3cc; // Inferred role: depth range; original member name unknown.
   f32 unknown3d0; // Inferred role: sky scale; original member name unknown.
   u8 _3d4[0x3e0 - 0x3d4];
@@ -143,9 +146,14 @@ public:
   f32 unknown400; // Inferred role: light direction and model color; original member name unknown.
   f32 unknown404; // Inferred role: light direction and model color; original member name unknown.
   f32 unknown408; // Inferred role: light direction and model color; original member name unknown.
-  u8 _40c[0x420 - 0x40c];
+  u8 _40c[0x410 - 0x40c];
+  f32 unknown410;                       // Inferred role: reduction width scale; original member name unknown.
+  f32 unknown414;                       // Inferred role: reduction height scale; original member name unknown.
+  f32 unknown418;                       // Inferred role: reduction width factor; original member name unknown.
+  f32 unknown41c;                       // Inferred role: reduction height factor; original member name unknown.
   grlib::CGLibRenderTarget *unknown420; // Inferred role: main render target; original member name unknown.
-  u8 _428[0x438 - 0x428];
+  grlib::CGLibDepthTarget *unknown428;  // Inferred role: reduction depth target; original member name unknown.
+  grlib::CGLibDepthTarget *unknown430;  // Inferred role: reduction second depth target; original member name unknown.
   grlib::CGLibDepthBuffer *unknown438;  // Inferred role: main depth buffer; original member name unknown.
   grlib::CGLibRenderTarget *unknown440; // Inferred role: second render target; original member name unknown.
   u8 _448[0x458 - 0x448];
@@ -204,11 +212,19 @@ static_assert(offsetof(CloudCalcParams, unknown360) == 0x360, "");
 static_assert(offsetof(CloudCalcParams, unknown380) == 0x380, "");
 static_assert(offsetof(CloudCalcParams, unknown384) == 0x384, "");
 static_assert(offsetof(CloudCalcParams, unknown3b0) == 0x3b0, "");
+static_assert(offsetof(CloudCalcParams, unknown3b4) == 0x3b4, "");
+static_assert(offsetof(CloudCalcParams, unknown3b8) == 0x3b8, "");
 static_assert(offsetof(CloudCalcParams, unknown3cc) == 0x3cc, "");
 static_assert(offsetof(CloudCalcParams, unknown3d0) == 0x3d0, "");
 static_assert(offsetof(CloudCalcParams, unknown3e0) == 0x3e0, "");
 static_assert(offsetof(CloudCalcParams, unknown400) == 0x400, "");
+static_assert(offsetof(CloudCalcParams, unknown410) == 0x410, "");
+static_assert(offsetof(CloudCalcParams, unknown414) == 0x414, "");
+static_assert(offsetof(CloudCalcParams, unknown418) == 0x418, "");
+static_assert(offsetof(CloudCalcParams, unknown41c) == 0x41c, "");
 static_assert(offsetof(CloudCalcParams, unknown420) == 0x420, "");
+static_assert(offsetof(CloudCalcParams, unknown428) == 0x428, "");
+static_assert(offsetof(CloudCalcParams, unknown430) == 0x430, "");
 static_assert(offsetof(CloudCalcParams, unknown438) == 0x438, "");
 static_assert(offsetof(CloudCalcParams, unknown440) == 0x440, "");
 static_assert(offsetof(CloudCalcParams, unknown458) == 0x458, "");

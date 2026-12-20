@@ -8,10 +8,6 @@
 #include "grlib/cglib_vtx_index.h"
 
 namespace cloud {
-struct CMLObjData;
-} // namespace cloud
-
-namespace cloud {
 
 CloudMdlParts::CloudMdlParts() {
   unknown00 = 0;
@@ -34,9 +30,9 @@ void CloudMdlParts::setMdl(CloudMdlDataObj *mdlData, u32 index) {
   unknown68 = mdlData;
   unknown70 = index;
   const CloudMdlDataObj::unknown001 *src = &mdlData->unknown50[unknown70];
-  u32 unknown00 = src->unknown50[0];
-  u32 unknown04 = src->unknown50[1];
-  u32 unknown08 = src->unknown50[2];
+  f32 unknown00 = src->unknown50.x;
+  f32 unknown04 = src->unknown50.y;
+  f32 unknown08 = src->unknown50.z;
   this->unknown00 = unknown00;
   this->unknown04 = unknown04;
   this->unknown08 = unknown08;
@@ -100,7 +96,7 @@ void CloudMdlParts::createUniform(const mm::Vec3 &pos) {
   } else if (unknown20.z <= -4352.0f) {
     unknown20.z += 4352.0f;
   }
-  unknown30.createMdlPolyUniform(this, unknown10, unknown20, reinterpret_cast<const CMLObjData *>(unknown68->unknown50 + unknown70));
+  unknown30.createMdlPolyUniform(this, unknown10, unknown20, unknown68->unknown50 + unknown70);
   unknown30.updateData();
 }
 
