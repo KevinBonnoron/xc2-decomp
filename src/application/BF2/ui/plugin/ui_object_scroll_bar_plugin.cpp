@@ -40,25 +40,19 @@ void UIObjectScrollBarPlugin::setScaleEnable(bool enable) { unknown50 = enable; 
 void UIObjectScrollBarPlugin::execute(UIObjectAcc &acc) {
   UIObjectAcc bar(unknown28);
   if (unknown2c == 0) {
-    u32 rowSize = unknown20->getRowSize();
-    u32 pageRowSize = unknown20->getPageRowSize();
-    if (rowSize <= pageRowSize) {
+    if (unknown20->getRowSize() <= unknown20->getPageRowSize()) {
       acc.setDisp(false);
       bar.setDisp(false);
     } else {
       acc.setDisp(true);
       bar.setDisp(true);
       if (unknown50) {
-        {
-          mm::Vec2 scale(1.0f, ((f32)unknown20->getPageRowSize() / (f32)unknown20->getRowSize()) * unknown40.y);
-          acc.setScale(scale);
-        }
+        acc.setScale(mm::Vec2(1.0f, (static_cast<f32>(unknown20->getPageRowSize()) / static_cast<f32>(unknown20->getRowSize())) * unknown40.y));
         mm::Rect<s16> rect;
         acc.getRect(rect, UIObjectAcc::RECT_SCALED);
         if (rect.height <= 1) {
           acc.getRect(rect, 0);
-          mm::Vec2 scale(1.0f, (2.0f / (f32)rect.height) * unknown40.y);
-          acc.setScale(scale);
+          acc.setScale(mm::Vec2(1.0f, (2.0f / static_cast<f32>(rect.height)) * unknown40.y));
         }
       }
       s16 width;
@@ -73,9 +67,9 @@ void UIObjectScrollBarPlugin::execute(UIObjectAcc &acc) {
         bar.getPos(barPos);
         offset = barPos.y + offset - unknown30.y;
       }
-      f32 rate = (f32)offset / (f32)(unknown20->getRowSize() - unknown20->getPageRowSize());
+      f32 rate = static_cast<f32>(offset) / static_cast<f32>(unknown20->getRowSize() - unknown20->getPageRowSize());
       mm::Pnt<s16> pos;
-      s16 posY = unknown30.y + (u32)(rate * (f32)unknown20->getRowOffset());
+      s16 posY = unknown30.y + static_cast<u32>(rate * static_cast<f32>(unknown20->getRowOffset()));
       pos.x = unknown30.x;
       pos.y = posY;
       acc.setPos(pos);

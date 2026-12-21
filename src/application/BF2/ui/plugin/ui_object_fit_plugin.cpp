@@ -55,6 +55,7 @@ void UIObjectFitPlugin::execute(UIObjectAcc &acc) {
     rect.height = unknown24.y;
   }
   {
+    // The block is needed for the game frame of 0x60 (0x71006e6cac): without it the frame is 112 bytes, and without scaleX/scaleY the function is 128 instructions against 127.
     mm::Vec2 scale;
     acc.getScale(scale);
     f32 scaleX = (unknown28 & FLAG_KEEP_SCALE_X) ? scale.x : static_cast<f32>(rect.width + unknown20.x) / static_cast<f32>(width);
