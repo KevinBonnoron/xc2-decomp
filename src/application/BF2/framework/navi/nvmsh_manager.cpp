@@ -95,16 +95,14 @@ ml::CriticalSection &NvmshManager::getCriticalSection() {
 void NvmshManager::memMoveUpdate() {
   unknown68 |= 0x10000;
   u32 index = !unknown64;
-  bool isMove = (unknown68 & 2) != 0;
-  const mm::Vec3 &position = unknown20[index];
-  unknown50->updateMemMove(position, isMove, unknown40, unknown6c);
+  unknown50->updateMemMove(unknown20[index], (unknown68 & 2) != 0, unknown40, unknown6c);
   unknown68 &= ~0x10000u;
 }
 
 void NvmshManager::tail() {
   memMoveUpdate();
   unknown68 |= 0x8000;
-  unknown64 = (unknown64 == 0);
+  unknown64 = !unknown64;
   unknown50->tail();
   unknown58->tail();
   unknown68 &= ~0x8000u;
