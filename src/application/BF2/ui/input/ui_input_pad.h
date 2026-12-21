@@ -49,7 +49,7 @@ public:
   u32 unknown388;  // Role and original member name unknown.
   u32 unknown38c;  // Role and original member name unknown.
   u32 unknown390;  // Inferred role: line selection max; original member name unknown.
-  u32 unknown394;  // Inferred role: line count; original member name unknown.
+  int unknown394;  // Inferred role: line count; original member name unknown.
   bool unknown398; // Inferred role: line select loop; original member name unknown.
   u8 unknown399[0x39c - 0x399];
   u32 unknown39c; // Inferred role: page size; original member name unknown.

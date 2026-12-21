@@ -115,7 +115,6 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
     }
     return result;
   }
-  int max = unknown390;
   int line = index / unknown390;
   if (index < 0) {
     line = -1;
@@ -128,17 +127,17 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
         int next = currentLine * unknown390 + unknown390 - 1;
         result = next < unknown44 ? next : unknown44 - 1;
       } else {
-        result = currentLine * max;
+        result = currentLine * unknown390;
         unknown3a8.unknown00 = 9;
         unknown3a8.unknown08 = 4;
       }
     } else if (line > currentLine) {
       if (!unknown398) {
-        result = (currentLine + 1) * max - 1;
+        result = (currentLine + 1) * unknown390 - 1;
         unknown3a8.unknown00 = 9;
         unknown3a8.unknown08 = 3;
       } else {
-        result = currentLine * max;
+        result = currentLine * unknown390;
       }
     } else if (index < unknown44) {
       result = index;
@@ -147,15 +146,14 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
       unknown3a8.unknown00 = 9;
       unknown3a8.unknown08 = 3;
     } else {
-      result = currentLine * max;
+      result = currentLine * unknown390;
     }
     return result;
   }
   int totalLines = unknown44 / unknown390;
-  int lineCount = unknown394;
   int pos;
   if (index < 0) {
-    pos = max - (-index % unknown390);
+    pos = unknown390 - (-index % unknown390);
   } else {
     pos = index % unknown390;
   }
@@ -165,20 +163,20 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
   int result;
   if (line < 0) {
     if (loop) {
-      result = (totalLines - 1) * max + pos;
+      result = (totalLines - 1) * unknown390 + pos;
       if (result >= unknown44) {
-        result -= max;
+        result -= unknown390;
       }
     } else {
-      result = pos < unknown390 ? pos : pos - max;
+      result = pos < unknown390 ? pos : pos - unknown390;
       unknown3a8.unknown00 = 9;
       unknown3a8.unknown08 = 6;
     }
-  } else if (line >= lineCount) {
+  } else if (line >= unknown394) {
     if (loop) {
       result = pos;
     } else {
-      result = (totalLines - 1) * max + pos;
+      result = (totalLines - 1) * unknown390 + pos;
       unknown3a8.unknown00 = 9;
       unknown3a8.unknown08 = 5;
     }
