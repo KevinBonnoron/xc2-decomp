@@ -18,7 +18,8 @@ struct unknown761 {
   u32 unknown04; // Inferred role: model name offset; original member name unknown.
   u32 unknown08; // Inferred role: first model object index; original member name unknown.
   s32 unknown0c; // Inferred role: model object count; original member name unknown.
-  u8 _10[0x1c - 0x10];
+  f32 unknown10; // Inferred role: display distance of the group; original member name unknown.
+  u8 _14[0x1c - 0x14];
 };
 
 static_assert(offsetof(unknown761, unknown0c) == 0x0c, "");
@@ -39,18 +40,18 @@ static_assert(offsetof(unknown762, unknown08) == 0x08, "");
 static_assert(sizeof(unknown762) == 0x0c, "");
 
 struct DrResMdlInstMdlArg {
-  const mm::Vec3 *unknown00;   // Inferred role: view pos; original member name unknown.
-  const mm::Vec3 *unknown08;   // Inferred role: second view pos, nullptr when there is none; original member name unknown.
-  bool unknown10;              // Inferred role: disp; original member name unknown.
-  s32 unknown14;               // Inferred role: view num; original member name unknown.
-  f32 unknown18;               // Inferred role: frame spd; original member name unknown.
-  const char *unknown20;       // Inferred role: resource folder path; original member name unknown.
-  const u8 *unknown28;         // Inferred role: resource; original member name unknown.
-  const char *unknown30;       // Inferred role: model name; original member name unknown.
-  const u8 *unknown38;         // Inferred role: model data; original member name unknown.
-  const unknown761 *unknown40; // Inferred role: current group; original member name unknown.
-  const unknown762 *unknown48; // Inferred role: current model object info; original member name unknown.
-  const mm::Mat44 *unknown50;  // Inferred role: current model object matrix; original member name unknown.
+  const mm::Vec3 *unknown00;             // Inferred role: view pos; original member name unknown.
+  const mm::Vec3 *unknown08;             // Inferred role: second view pos, nullptr when there is none; original member name unknown.
+  bool unknown10;                        // Inferred role: disp; original member name unknown.
+  s32 unknown14;                         // Inferred role: view num; original member name unknown.
+  f32 unknown18;                         // Inferred role: frame spd; original member name unknown.
+  const mm::mtl::FixStr<256> *unknown20; // Inferred role: resource folder path; original member name unknown.
+  const u8 *unknown28;                   // Inferred role: resource; original member name unknown.
+  const char *unknown30;                 // Inferred role: model name; original member name unknown.
+  const u8 *unknown38;                   // Inferred role: model data; original member name unknown.
+  const unknown761 *unknown40;           // Inferred role: current group; original member name unknown.
+  const unknown762 *unknown48;           // Inferred role: current model object info; original member name unknown.
+  const mm::Mat44 *unknown50;            // Inferred role: current model object matrix; original member name unknown.
 };
 
 static_assert(offsetof(DrResMdlInstMdlArg, unknown08) == 0x08, "");

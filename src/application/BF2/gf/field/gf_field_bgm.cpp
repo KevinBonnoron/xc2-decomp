@@ -259,12 +259,14 @@ void BgmTrack::setPause(bool pause) {
   }
 }
 
+// Its own loop: through unknown003 the two inlined copies of GfFieldBgm::getCurrentPlayBgmTrack do not match.
 f32 BgmTrack::getVolume() const {
-  const BGMCOND *cond = unknown003();
-  if (cond == nullptr) {
-    return 0.0f;
+  for (const BGMCOND &cond : unknown08) {
+    if (cond.m_soundHandle.isValid()) {
+      return cond.unknown00;
+    }
   }
-  return cond->unknown00;
+  return 0.0f;
 }
 
 void BgmTrack::play(u32 bgmCondID) {
@@ -677,6 +679,19 @@ u32 GfFieldBgm::getRscFieldBgmID() const {
 }
 
 u32 GfFieldBgm::getRscBossBattleBgmID() const { return m_rscBossBattleBgmID; }
+
+BgmTrack *GfFieldBgm::getCurrentPlayBgmTrack() {
+  BgmTrack *result = nullptr;
+  f32 maxVolume = 0.0f;
+  for (BgmTrack *&track : unknown08) {
+    if (!track->isPlaying() || maxVolume >= track->getVolume()) {
+      continue;
+    }
+    result = track;
+    maxVolume = track->getVolume();
+  }
+  return result;
+}
 
 void GfFieldBgm::setRscBattleBgmID(u32 id) {
   if (id == 0) {

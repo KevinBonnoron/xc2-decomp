@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "anm/anm_asm_listener.h"
 #include "framework/message/message_object.h"
 #include "framework/object/updatable_object.h"
 #include "framework/sound/sound_manager.h"
@@ -247,6 +248,19 @@ u32 unknown003(GfComSound *sound, const char *name, f32 volume, bool isWithoutSl
   return fw::SoundResSourceManager::playSe(name, volume, sound->m_soundVariableTable, category, sound->unknown130);
 }
 
+// Inferred type: the record a "sound" annotation points to; original name unknown.
+struct unknown004 {
+  u8 _00[0x08 - 0x00];
+  s32 unknown08; // Inferred role: kind, 0 plays and 1 stops.
+  u8 _0c[0x10 - 0x0c];
+  const char *unknown10; // Inferred role: sound name.
+  f32 unknown18;         // Inferred role: volume.
+  s32 unknown1c;         // Inferred role: play type, bone and 2D sounds.
+  const char *unknown20; // Inferred role: bone name.
+  u8 _28[0x30 - 0x28];
+  mm::Vec3 unknown30; // Inferred role: offset.
+};
+
 } // namespace
 
 bool GfComSound::playSe(const char *name, f32 volume, const mm::Vec3 &offset, bool isWithoutSlow) {
@@ -306,6 +320,35 @@ bool GfComSound::playSe2D(const char *name, f32 volume, bool isWithoutSlow, bool
   info.unknown70 = false;
   unknown30.push_back(info);
   return true;
+}
+
+void GfComSound::callbackAnimImpl(const CallBackCache &cache) {
+  const anm::AsmAnnotetion *annotation = cache.unknown08;
+  if (annotation->unknown08 != 4) {
+    return;
+  }
+  const unknown004 *sound = static_cast<const unknown004 *>(annotation->unknown10_ptr);
+  if (unknown128 != nullptr && !unknown128(this, sound)) {
+    return;
+  }
+  switch (sound->unknown08) {
+  case 0:
+    switch (sound->unknown1c) {
+    case 0:
+      playSe(sound->unknown10, sound->unknown18, sound->unknown30, false);
+      break;
+    case 1:
+      playSeBone(sound->unknown10, sound->unknown20, sound->unknown18, sound->unknown30, false);
+      break;
+    case 2:
+      playSe2D(sound->unknown10, sound->unknown18, false, false);
+      break;
+    }
+    break;
+  case 1:
+    stopSe(sound->unknown10);
+    break;
+  }
 }
 
 bool GfComSound::recieveMessage(fw::MessageObject *sender, fw::Message &message) {

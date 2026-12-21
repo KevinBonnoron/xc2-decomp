@@ -139,6 +139,40 @@ __attribute__((always_inline)) inline void quatToMatrix(Mat44 &matrix, const Qua
   matrix.rows[2][2] = 1.0f - (xx + yy);
 }
 
+// Inferred helper: Euler angles of a quaternion, computed directly; original name unknown. Evidence: the body of
+// gf::util::getEulerRotateModel, inlined in gf::GfMenuModelView::addDriverObject, addBladeObject and addEnemyObject.
+__attribute__((always_inline)) inline void unknown018(const Quat &quat, Vec3 &euler) {
+  f32 x2 = quat.x + quat.x;
+  f32 y2 = quat.y + quat.y;
+  f32 z2 = quat.z + quat.z;
+  f32 r = -(quat.x * z2 - y2 * quat.w);
+  if (r >= 1.0f) {
+    r = 1.0f;
+  } else if (r <= -1.0f) {
+    r = -1.0f;
+  }
+  euler.y = mm::asin(r);
+  f32 xx = x2 * quat.x;
+  f32 xy = y2 * quat.x;
+  f32 wz = z2 * quat.w;
+  f32 zz = z2 * quat.z;
+  if (euler.y < 1.5707964f) {
+    if (euler.y > -1.5707964f) {
+      f32 yz = z2 * quat.y;
+      f32 wx = x2 * quat.w;
+      f32 yy = y2 * quat.y;
+      euler.x = atan2f(wx + yz, 1.0f - (xx + yy));
+      euler.z = atan2f(xy + wz, 1.0f - (zz + yy));
+    } else {
+      euler.x = -atan2f(xy - wz, 1.0f - (xx + zz));
+      euler.z = 0.0f;
+    }
+  } else {
+    euler.x = atan2f(xy - wz, 1.0f - (xx + zz));
+    euler.z = 0.0f;
+  }
+}
+
 // Inferred helper: the matrix of a quaternion as an affine matrix without translation; original name unknown.
 // Evidence: anm::TransformUtil::calcMatrix (1.0.0: 0x710096310c).
 inline void unknown001(Mat44 &matrix, const Quat &quat) {

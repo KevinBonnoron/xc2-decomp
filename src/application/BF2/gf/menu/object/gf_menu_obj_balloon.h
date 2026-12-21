@@ -74,6 +74,13 @@ public:
     GfMenuObjBalloon *m_menuObjBalloon; // Inferred role: owner; original member name unknown.
   };
 
+  class SelectListener : public ui::UIObjectListener {
+  public:
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u32 unknown0c; // Inferred role: select object handle; original member name unknown.
+  };
+
   class SelMoneyListener : public ui::UIObjectListener {
   public:
     SelMoneyListener(GfMenuObjBalloon *owner) : unknown0c(0), _10(), m_menuObjBalloon(owner) {}

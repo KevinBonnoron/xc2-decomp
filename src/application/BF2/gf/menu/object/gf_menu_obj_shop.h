@@ -141,10 +141,13 @@ public:
 
   class NumSelectListener : public ui::UIObjectListener {
   public:
-    NumSelectListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    NumSelectListener(GfMenuObjShop *owner) : unknown0c(0), unknown10(0), unknown14(0), unknown18(0), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c;                // Inferred role: selected count; original member name unknown.
+    u32 unknown10;                // Inferred role: maximum count; original member name unknown.
+    u32 unknown14;                // Inferred role: 1 when selling; original member name unknown.
+    u32 unknown18;                // Inferred role: item; original member name unknown.
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 

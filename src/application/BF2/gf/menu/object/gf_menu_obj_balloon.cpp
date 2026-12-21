@@ -760,8 +760,9 @@ static void unknown004(u32 handle) {
 }
 
 // Inferred helper: shows the object and starts its fade in control from half alpha; original name unknown. Evidence: the same block
-// is in the game's BoxListener::reciveEvent (0x71003ed0b8, event 0x105) and SelMoneyListener::reciveEvent (0x71003ed7b4, start event).
-static void unknown005(u32 handle) {
+// is in the game's BoxListener::reciveEvent (0x71003ed0b8, event 0x105) and SelMoneyListener::reciveEvent (0x71003ed7b4, start event),
+// and with the control id 0 in SelectListener::reciveEvent (0x71003eca08, event 0x102).
+static void unknown005(u32 handle, u32 id) {
   ui::UIObjectAcc root(handle);
   root.setDisp(true);
   GfMenuObjUtil::CtrlParam param;
@@ -769,8 +770,137 @@ static void unknown005(u32 handle) {
   param.unknown08 = 1;
   root.setAlpha(0.5f);
   param.unknown3c = 1.0f;
-  param.unknown04 = 1;
+  param.unknown04 = id;
   GfMenuObjUtil::startCtrl(root.unknown10, param, nullptr);
+}
+
+// Inferred role: texts of the rows of a select window; original name unknown.
+static const char *const unknown006[] = {"TXT_text_sel00", "TXT_text_sel01"};
+
+// Inferred role: kind of the text a select window shows (1 event, 2 field, 3 titled, 0 none); original name unknown.
+static u8 unknown007(u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  if (ui::UIObjectAcc(acc.searchChild("TXT_text_evt")).isDisp()) {
+    return 1;
+  }
+  if (ui::UIObjectAcc(acc.searchChild("TXT_text_fld")).isDisp()) {
+    return 2;
+  }
+  if (ui::UIObjectAcc(acc.searchChild("TXT_text_sel_title")).isDisp()) {
+    return 3;
+  }
+  return 0;
+}
+
+// Inferred helper: shows the named text of a select window, or hides it without a text id; original name unknown.
+static void unknown008(ui::UIObjectAcc &acc, const char *name, const u32 &text) {
+  if (text != 0) {
+    GfMenuObject::setText(acc.searchChild(name), text);
+    acc.setDispChild(true, name);
+  } else {
+    acc.setDispChild(false, name);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Written in the listener, the four temporaries take other stack slots (320 byte frame against 272). User: GfMenuObjBalloon::SelectListener::reciveEvent 0x71003eca08.
+static void dispSelectWindow(u32 window, bool isNormal) {
+  if (isNormal) {
+    ui::UIObjectAcc(window, "IMG_win_sel").setAlpha(1.0f);
+    ui::UIObjectAcc(window, "IMG_win_ex_sel").setDisp(false);
+  } else {
+    ui::UIObjectAcc(window, "IMG_win_sel").setAlpha(0.0f);
+    ui::UIObjectAcc(window, "IMG_win_ex_sel").setDisp(true);
+  }
+}
+
+void GfMenuObjBalloon::SelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(true);
+    GfMenuObject::disableInput(acc.unknown10);
+    unknown0c = 0;
+    break;
+  case 3: {
+    ui::UIObjectAcc select(acc.searchDuplicatedChild("LAY_select_main", event.unknown08));
+    if (select.isValid()) {
+      GfMenuObject::termCallContext(select.unknown10);
+      select.setDisp(false);
+      select.setTerm();
+    }
+    break;
+  }
+  case 6: {
+    ui::UIObjectAcc select(unknown0c);
+    if (select.isValid() && unknown007(select.unknown10) == 3) {
+      ui::UIObjectAcc cursor(select.searchChild("IMG_cur01_sel"));
+      int index = event.unknown08;
+      if (index != -1) {
+        ui::UIObjectAcc row(select.searchChild(unknown006[index]));
+        GfMenuObjUtil::setDockPos(cursor.unknown10, row.unknown10, 1, true);
+        GfMenuObjUtil::addPos(cursor.unknown10, -4, 0);
+        cursor.setDisp(true);
+      } else {
+        cursor.setDisp(false);
+      }
+    }
+    break;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      ui::UIObjectAcc select(unknown0c);
+      if (select.isValid() && unknown007(select.unknown10) == 3 && event.unknown08 != -1) {
+        GfMenuObject::addResultCallContext(select.unknown10, 2, event.unknown08);
+        GfMenuObjUtil::playSECommonDecide();
+      }
+    }
+    break;
+  case 0x102: {
+    ui::UIObjectAcc select(acc.searchDuplicatedChild("LAY_select_main", event.unknown14));
+    if (select.isValid()) {
+      unknown005(select.unknown10, 0);
+      unknown008(select, "TXT_text_sel_title", event.unknown08);
+      unknown008(select, "TXT_name_evt_select", event.unknown10);
+      GfMenuStrLinker &linker = GfMenuCallManager::get()->m_menuStrLinker;
+      for (int i = 0; i < 2; i++) {
+        ui::UIObjectAcc row(select.searchChild(unknown006[i]));
+        if (row.isValid()) {
+          int count = linker.unknowne18.size();
+          if (i < count) {
+            row.setText(linker.unknowne18[i]);
+            row.setDisp(true);
+          } else {
+            row.setDisp(false);
+          }
+        }
+      }
+      linker.clearSelectString();
+      dispSelectWindow(select.unknown10, event.unknown0c_u16 == 0);
+      GfMenuObject::enableInput(acc.unknown10);
+      unknown0c = select.unknown10;
+    }
+    break;
+  }
+  case 0x103: {
+    ui::UIObjectAcc select(acc.searchDuplicatedChild("LAY_select_main", event.unknown14));
+    if (select.isValid()) {
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown00 = 0.25f;
+      param.unknown08 = 2;
+      param.unknown04 = select.getDuplicateIndex();
+      param.unknown14 = 1;
+      GfMenuObjUtil::startCtrl(select.unknown10, param, nullptr);
+      if (select.unknown10 == unknown0c) {
+        GfMenuObject::disableInput(acc.unknown10);
+      }
+    }
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 void GfMenuObjBalloon::BoxListener::reciveEvent(const ui::EventData &event, u32 handle) {
@@ -843,7 +973,7 @@ void GfMenuObjBalloon::BoxListener::reciveEvent(const ui::EventData &event, u32 
     GfMenuObjOperationInfo::close();
     break;
   case 0x105: {
-    unknown005(acc.unknown10);
+    unknown005(acc.unknown10, 1);
     GfMenuObject::setText(acc.searchChild("TXT_sel_title"), event.unknown08);
     GfMenuStrLinker &linker = GfMenuCallManager::get()->m_menuStrLinker;
     mm::mtl::FixStr<32> name;
@@ -1024,7 +1154,7 @@ void GfMenuObjBalloon::SelMoneyListener::reciveEvent(const ui::EventData &event,
     }
     m_menuObjBalloon->unknown48 = param->unknown10;
     GfMenuObject::setupInputSelection(handle, -1, cancel + 1);
-    unknown005(handle);
+    unknown005(handle, 1);
     delete param;
     break;
   }
@@ -1141,7 +1271,7 @@ void GfMenuObjBalloon::GetItemListener::reciveEvent(const ui::EventData &event, 
         name.format("LAY_get_item@%02d", static_cast<int>(i + 1));
         acc.setDispChild(false, name.c_str());
       }
-      unknown005(acc.unknown10);
+      unknown005(acc.unknown10, 1);
       GfMenuObject::releaseTimer(acc.unknown10);
       GfMenuObject::registTimer(acc.unknown10, 0, 0.5f, true);
     }

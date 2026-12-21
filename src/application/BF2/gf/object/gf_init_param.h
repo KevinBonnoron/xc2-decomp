@@ -154,6 +154,17 @@ public:
 
   static const u32 WEAPON_UNKNOWN_32 = 32; // Inferred role: weapon max; original name unknown.
 
+  // Inferred constructor, no game symbol (ruling 9). User: gf::GfMenuModelView::addDriverObject (0x71003e3830, 204 insns), which loads the camera before the constructor's stores. Without it, the
+  // default constructor and the field assignments load it after them (37 rows differ; the camera from an accessor: 37). GfChainAttack::createPartyDriver writes the fields, with a constant camera.
+  GfInitParamDriver(u32 driver, VIEWCAM camera) : GfInitParamDriver() {
+    unknown08 = unknown030_6;
+    m_bladeID = driver;
+    unknown24 = camera;
+    unknown40 = 10;
+    unknown81 = false;
+    unknown82 = false;
+  }
+
   // Evidence: inlined in GfGameUnit::createParty (0x7100347b9c), which stores unknown84 then unknown82 after the members.
   GfInitParamDriver() : GfInitParam(OBJECT_TYPE_PC, 4), m_assetSetup(nullptr), unknown90(0), unknown1a0(false), m_allWeapon(false), unknown1a2(false), unknown1a4(0), unknown1a8(1.0f), unknown1ac(0) {
     unknown84 = true;
@@ -186,6 +197,9 @@ static_assert(sizeof(GfInitParamDriver) == 0x1b0, "");
 
 class GfInitParamBlade : public GfInitParam {
 public:
+  // Inferred constructor, no game symbol (ruling 9). User: gf::GfMenuModelView::addBladeObject (0x71003e3b60, 195 insns), which loads the camera before the constructor's stores. Without it, the
+  // default constructor and `param.setupForUi(id, ...)` load it after them (39 rows differ; the camera from an accessor: 39). addBladeObject is the only caller of setupForUi.
+  GfInitParamBlade(u32 blade, VIEWCAM camera) : GfInitParamBlade() { setupForUi(blade, camera); }
   // Evidence: inlined in the GfObjSetupBlade constructor (0x71005ae690), which stores unknown84 then unknown82 after the members; no constructor symbol in the game.
   GfInitParamBlade() : GfInitParam(OBJECT_TYPE_BLADE, 4), m_assetSetup(nullptr), unknown90(false), unknown91(true), unknown94(0), unknown98(-1), m_allWeapon(false), unknowna0(0), unknowna4(false) {
     unknown84 = true;
@@ -233,6 +247,9 @@ public:
   void setupForActViewer(u32 resource, const CBdatWrapper *bdat);
   void setupForActViewerEvent(u32 resource, const CBdatWrapper *bdat);
 
+  // Inferred constructor, no game symbol (ruling 9). User: gf::GfMenuModelView::addEnemyObject (0x71003e3e6c, 194 insns), which loads the camera before the constructor's stores. Without it, the
+  // default constructor and `param.setupForUi(id, ...)` load it after them (19 rows differ; the camera from an accessor: 19). addEnemyObject is the only caller of setupForUi.
+  GfInitParamEnemy(u32 enArrange, VIEWCAM camera) : GfInitParamEnemy() { setupForUi(enArrange, camera); }
   GfInitParamEnemy()
       : GfInitParam(OBJECT_TYPE_ENEMY, 4), unknown90(nullptr), unknown98(0), m_enArrangeID(0), m_bladeID(0), unknowna4(0), unknowna8(0), unknownac(1), unknownae(0), unknownaf(0),
         unknownb0(GFATTACH_UNKNOWN_0) {
@@ -516,6 +533,8 @@ static_assert(sizeof(GfInitParamMapLodAnim) == 0x120, "");
 
 class GfInitParamUiObj : public GfInitParam {
 public:
+  GfInitParamUiObj() : GfInitParam(OBJECT_TYPE_UI_OBJ, 10), m_assetSetup(nullptr) {}
+
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
 };
 

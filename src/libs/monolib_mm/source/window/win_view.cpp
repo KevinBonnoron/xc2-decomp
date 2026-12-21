@@ -213,6 +213,27 @@ mm::Pnt<int> WinView::getClientPos(bool isBack) const {
   return mm::Pnt<int>(info->unknown18.x + x, info->unknown18.y + y);
 }
 
+mm::Rect<int> WinView::getClientRect(bool isBack) const {
+  const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
+  mm::Pnt<int> pos = getPos(isBack);
+  int x;
+  int y;
+  int width;
+  int height;
+  if (unknown3b8 & 1) {
+    x = info->unknown18.x;
+    y = info->unknown18.y;
+    width = DevGraph::getRootWidth();
+    height = DevGraph::getRootHeight();
+  } else {
+    x = info->unknown18.x + pos.x;
+    y = info->unknown18.y + pos.y;
+    width = info->unknown00.x - info->unknown18.x - info->unknown20.x;
+    height = info->unknown00.y - info->unknown18.y - info->unknown20.y;
+  }
+  return mm::Rect<int>(x, y, width, height);
+}
+
 // Matched at 67 instructions. getClientAbsPos is written out here (getFrameAbsPos stays a call). Reading offset.y into a local first gives the phi of the y offset
 // before the x one: the game zeroes the two offsets y first (mov w9 then mov w8) while the sums stay x first; without the local the zero moves come out x first
 // (measured: movs and the load order of the frame position cannot both be had with the sums written y first or x first).
@@ -280,6 +301,14 @@ bool WinView::isCurrent() const {
 bool WinView::isSplit(bool isBack) const {
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
   return WinViewRoot::getView(info->m_winSplitFrame.unknown14) != nullptr && WinViewRoot::getView(info->m_winSplitFrame.unknown18) != nullptr;
+}
+
+mm::Rect<int> WinView::getClientScissorRect(bool isBack) const {
+  const WinView *parent = getParentView();
+  if (parent == nullptr || !parent->isSplit(true)) {
+    return getClientRect(isBack);
+  }
+  return parent->getClientSplitRect(this, isBack);
 }
 
 mm::Rect<int> WinView::getClientScissorAbsRect(bool isBack) const {

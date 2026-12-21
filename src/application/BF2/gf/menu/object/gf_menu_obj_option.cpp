@@ -1,5 +1,7 @@
 #include "gf/menu/object/gf_menu_obj_option.h"
 
+#include <string.h>
+
 #include "bdat.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
@@ -9,6 +11,7 @@
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_types.h"
+#include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_fade.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
@@ -489,6 +492,210 @@ void GfMenuObjOption::MainListener::reciveEvent(const ui::EventData &event, u32 
     if (event.unknown08 == 2) {
       GfMenuObject::termCallContext(acc.unknown10);
       acc.setTerm();
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred helper: takes the text table, description text and setting layout of one option type; original name unknown.
+static void unknown009(GfMenuObjOption::ItemListListener &listener, ui::UIObjectAcc &acc, u32 table, const char *info, const char *setting) {
+  listener.m_menuObjOption->unknown40 = GfDataBdat::getFP(table);
+  listener.m_menuObjOption->unknown48 = acc.searchChild(info);
+  listener.m_menuObjOption->unknown4c = acc.searchSibiling(setting);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: GfMenuObjOption::ItemListListener::reciveEvent (0x71004a4544). Same helper and argument order as in GfMenuObjBlKizunaRing, where the forms tried are listed. Here, written in the
+// listener, `event == id` swaps the compare and `id == event` reads the id before the event word (0x71004a48b4); so does a helper taking the context.
+static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
+
+void GfMenuObjOption::ItemListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    GfMenuObject::disableInput(acc.unknown10);
+    if (strcmp(acc.getName(), "LAY_cam") == 0) {
+      unknown0c = 0;
+    } else if (strcmp(acc.getName(), "LAY_snd") == 0) {
+      unknown0c = 1;
+    } else if (strcmp(acc.getName(), "LAY_dis") == 0) {
+      unknown0c = 2;
+    }
+    break;
+  case 3:
+    switch (event.unknown08) {
+    case 0:
+      break;
+    case 1:
+      if (m_menuObjOption->unknown38 != nullptr) {
+        GfMenuObject::resetInputSelection(acc.unknown10);
+        GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjOption->unknown30);
+        m_menuObjOption->unknown38->setDisp(true);
+      }
+      GfMenuObject::enableInput(acc.unknown10);
+      GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+      GfMenuObject::sendOpenEvent(m_menuObjOption->unknown4c, 0, 0.0f);
+      break;
+    default:
+      acc.setDisp(false);
+      break;
+    }
+    break;
+  case GfMenuTypes::unknown003_34:
+    if (m_menuObjOption->unknown38 != nullptr) {
+      m_menuObjOption->dispItemBase(unknown0c, m_menuObjOption->unknown30->getIndex(false), true);
+      m_menuObjOption->unknown38->setDisp(false);
+      if (m_menuObjOption->unknown38 != nullptr) {
+        m_menuObjOption->unknown38->release();
+        m_menuObjOption->unknown38 = nullptr;
+      }
+    }
+    GfMenuObjUtil::setCommonFadeOut(acc.unknown10, 2, 2);
+    if (unknown0c == 2) {
+      ui::UIObjectAcc preview(m_menuObjOption->unknown18, "LAY_disp_preview");
+      GfMenuObjUtil::setCommonFadeOut(preview.unknown10, 0, 0);
+    }
+    GfMenuObject::disableInput(acc.unknown10);
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    u32 previous = event.unknown0c;
+    if (unknown0c == 2) {
+      m_menuObjOption->updateInfo(index);
+    } else if (index != -1 && m_menuObjOption->unknown30->getSize() != 0) {
+      m_menuObjOption->unknown30->setIndex(index);
+      if (previous != -1) {
+        m_menuObjOption->dispItemBase(unknown0c, previous, true);
+      }
+      m_menuObjOption->dispItemBase(unknown0c, index, false);
+      m_menuObjOption->updateInfo(index);
+      if (previous != -1 && index != previous) {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    if (previous != -1 && index != previous) {
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    break;
+  }
+  case 8: {
+    u64 params = event.unknown08_u64;
+    switch (params >> 32) {
+    case 2:
+      convLevelListToOptionData(unknown0c, m_menuObjOption->unknown50, m_menuObjOption->m_option);
+      m_menuObjOption->unknown3c2 = -1;
+      GfMenuObject::sendCloseEvent(acc.unknown10, 0, 0.0f);
+      GfMenuObject::sendOpenEvent(acc.searchSibiling("LAY_submenu"), 0, 0.0f);
+      GfMenuObject::disableInput(acc.unknown10);
+      GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+      GfMenuObject::sendCloseEvent(m_menuObjOption->unknown4c, 0, 0.0f);
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    case 9: {
+      int index = params;
+      if (index >= 0 && index < m_menuObjOption->unknown50.size()) {
+        Level &level = m_menuObjOption->unknown50[index];
+        int value = level.unknown00 + 1;
+        if (value > level.unknown01) {
+          if (level.unknown01 == 2) {
+            value = 1;
+          } else {
+            level.unknown00 = level.unknown01;
+            m_menuObjOption->refreshLevel(unknown0c);
+            GfMenuObjUtil::playSECommon(2);
+            break;
+          }
+        }
+        level.unknown00 = value;
+        m_menuObjOption->refreshLevel(unknown0c);
+        GfMenuObjUtil::playSE(0x19);
+      }
+      break;
+    }
+    case 10: {
+      int index = params;
+      if (index >= 0 && index < m_menuObjOption->unknown50.size()) {
+        Level &level = m_menuObjOption->unknown50[index];
+        int value = level.unknown00 - 1;
+        if (value < 1) {
+          if (level.unknown01 == 2) {
+            value = 2;
+          } else {
+            level.unknown00 = 1;
+            m_menuObjOption->refreshLevel(unknown0c);
+            GfMenuObjUtil::playSECommon(2);
+            break;
+          }
+        }
+        level.unknown00 = value;
+        m_menuObjOption->refreshLevel(unknown0c);
+        GfMenuObjUtil::playSE(0x19);
+      }
+      break;
+    }
+    case 11:
+      m_menuObjOption->m_menuCallContext->reset();
+      GfMenuObjCommonText::open(m_menuObjOption->m_menuCallContext, 0xa8, 0);
+      GfMenuObject::setCallContextEventHandler(m_menuObjOption->m_menuCallContext, acc.unknown10);
+      break;
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_33: {
+    GfMenuObjUtil::setCommonFadeIn(acc.unknown10, 1, 2);
+    if (unknown0c == 2) {
+      ui::UIObjectAcc preview(m_menuObjOption->unknown18, "LAY_disp_preview");
+      GfMenuObjUtil::setCommonFadeIn(preview.unknown10, 0, 0);
+    }
+    if (m_menuObjOption->unknown38 != nullptr) {
+      m_menuObjOption->unknown38->release();
+      m_menuObjOption->unknown38 = nullptr;
+    }
+    m_menuObjOption->convOptionDataToLevelList(unknown0c, m_menuObjOption->m_option);
+    u32 cursor = 0;
+    switch (unknown0c) {
+    case 0:
+      GfMenuObjOperationInfo::setGuideText(0x2c, m_menuObjOption->unknown3c1);
+      cursor = acc.searchChild("LAY_cam_item_cursor");
+      m_menuObjOption->unknown30->clear();
+      m_menuObjOption->unknown30->pickupObject(acc.unknown10, "LAY_cam_item@%02d", 1);
+      unknown009(*this, acc, BDAT_MNU_OPTION_CAMERA, "TXT_cam_info", "LAY_cam_setting");
+      break;
+    case 2:
+      GfMenuObjOperationInfo::setGuideText(0x2e, m_menuObjOption->unknown3c1);
+      unknown009(*this, acc, BDAT_MNU_OPTION_DISP, "TXT_dis_info", "LAY_dis_setting");
+      break;
+    case 1:
+      GfMenuObjOperationInfo::setGuideText(0x2d, m_menuObjOption->unknown3c1);
+      cursor = acc.searchChild("LAY_snd_item_cursor");
+      m_menuObjOption->unknown30->clear();
+      m_menuObjOption->unknown30->pickupObject(acc.unknown10, "LAY_snd_item@%02d", 1);
+      unknown009(*this, acc, BDAT_MNU_OPTION_SOUND, "TXT_snd_info", "LAY_snd_setting");
+      break;
+    }
+    if (cursor != 0) {
+      ui::UICtrlCursorSelect::CursorSetting setting;
+      setting.setType(0);
+      setting.unknown18 = 0;
+      m_menuObjOption->unknown38 = ui::UICtrlCursorSelect::create(cursor, setting, m_menuObjOption->unknown30);
+    } else {
+      GfMenuObject::setupInputSelection(acc.unknown10, 0, 1);
+    }
+    if (m_menuObjOption->unknown40 != nullptr && m_menuObjOption->unknown48 != 0) {
+      m_menuObjOption->updateInfo(0);
+    }
+    m_menuObjOption->refreshLevel(unknown0c);
+    m_menuObjOption->unknown3c2 = unknown0c;
+    break;
+  }
+  case 0x41:
+    if (isDecideEventOfCall(event.unknown10 | event.unknown14, event.unknown08, m_menuObjOption->m_menuCallContext->unknown0c)) {
+      getDefaultLevel(unknown0c, m_menuObjOption->unknown50);
+      m_menuObjOption->refreshLevel(unknown0c);
     }
     break;
   default:

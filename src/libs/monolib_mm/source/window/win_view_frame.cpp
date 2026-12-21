@@ -192,6 +192,24 @@ bool WinViewFrame::checkRFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &po
   return frame.unknown001(pos);
 }
 
+bool WinViewFrame::checkSHFrame(const mm::Pnt<int> &pos) const {
+  if (m_info->isSplit(false) && m_info->isSplitHolizon() && (m_info->unknown3b8 & 0x20) == 0) {
+    mm::Rect<int> rect = m_info->getSplitView2()->getAbsRect(true);
+    mm::Rect<int> frame(rect.x, rect.y - unknown60, rect.width, unknown60);
+    return frame.unknown001(pos);
+  }
+  return false;
+}
+
+bool WinViewFrame::checkSVFrame(const mm::Pnt<int> &pos) const {
+  if (m_info->isSplit(false) && !m_info->isSplitHolizon() && (m_info->unknown3b8 & 0x20) == 0) {
+    mm::Rect<int> rect = m_info->getSplitView2()->getAbsRect(true);
+    mm::Rect<int> frame(rect.x - unknown60, rect.y, unknown60, rect.height);
+    return frame.unknown001(pos);
+  }
+  return false;
+}
+
 void WinViewFrame::getRectClose(mm::Rect<int> &rect) const {
   mm::Rect<int> frame = m_info->getFrameRect(false);
   s16 border = unknown60;
