@@ -27,16 +27,11 @@ namespace _shw_raytrace_ {
 
 f32 calcHaltonSequence(u32 index, u32 base) {
   f32 result = 0.0f;
-  if (index != 0) {
-    f32 fraction = 1.0f;
-    bool hasNext;
-    do {
-      u32 next = index / base;
-      fraction = fraction / (f32)base;
-      hasNext = base <= index;
-      result += fraction * (f32)(index - next * base);
-      index = next;
-    } while (hasNext);
+  f32 fraction = 1.0f;
+  while (index != 0) {
+    fraction = fraction / (f32)base;
+    result += fraction * (f32)(index % base);
+    index = index / base;
   }
   return result;
 }

@@ -90,7 +90,7 @@ public:
   grlib::CGLibTextureBuffer *texture;
   u32 unknown08;  // Inferred role: capture width; original member name unknown.
   u32 unknown0c;  // Inferred role: capture height; original member name unknown.
-  bool unknown10; // Inferred role: capture double index; original member name unknown.
+  bool unknown10; // Inferred role: double-buffer flag; original member name unknown.
 };
 
 static_assert(offsetof(ScnRenderDrCapture, unknown08) == 0x08, "");
