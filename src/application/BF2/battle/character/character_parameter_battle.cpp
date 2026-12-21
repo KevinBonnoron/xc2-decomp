@@ -140,6 +140,14 @@ gf::GfObjPropertyCharacter *CharacterParameter::GetCharacterProperty() const {
 
 gf::GfObj *CharacterParameter::GetBuddyObject() const { return gf::GfObjUtil::getObj(unknown10); }
 
+void CharacterParameter::InitializeAttackParam() {
+  unknownb0 = 0;
+  // The game clears the attack parameter block from unknownb4 through the bitfields at 0xbc as one 9-byte store
+  // pair, leaving unknownb2 untouched; separate field assignments split the stores.
+  __builtin_memset(&unknownb4, 0, 9);
+  unknownbc_7 = 1;
+}
+
 bool CharacterParameter::InitializeEnhance() const {
   unknown5e0_2 = true;
   return true;

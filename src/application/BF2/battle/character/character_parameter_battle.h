@@ -248,9 +248,18 @@ public:
   u8 _50[0x5c - 0x50];
   f32 unknown5c[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance rates; original member name unknown.
   u16 unknown94[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance values; original member name unknown.
-  u8 _b0[0xbc - 0xb0];
-  u8 unknownbc_0 : 7; // Inferred role: attack weapon type; original member name unknown.
-  u8 : 1;
+  u16 unknownb0;                        // Inferred role: attack weapon id; original member name unknown.
+  u16 unknownb2;                        // Inferred role: attack blade id; original member name unknown.
+  u16 unknownb4;                        // Role and original member name unknown.
+  u8 unknownb6;                         // Role and original member name unknown.
+  u8 unknownb7;                         // Role and original member name unknown.
+  u8 unknownb8;                         // Role and original member name unknown.
+  u8 unknownb9;                         // Role and original member name unknown.
+  u8 unknownba;                         // Role and original member name unknown.
+  u8 unknownbb_0 : 5;                   // Role and original member name unknown.
+  u8 unknownbb_5 : 3;                   // Role and original member name unknown.
+  u8 unknownbc_0 : 7;                   // Inferred role: attack weapon type; original member name unknown.
+  u8 unknownbc_7 : 1;                   // Role and original member name unknown.
   u8 _bd[0xc0 - 0xbd];
   FIGHT_COMBO_DATA unknownc0;                                      // Inferred role: fight combo; original member name unknown.
   FIGHT_COMBO_DATA unknownd8;                                      // Inferred role: overwrite fight combo; original member name unknown.
@@ -300,6 +309,14 @@ static_assert(offsetof(CharacterParameter, unknown24) == 0x24, "");
 static_assert(offsetof(CharacterParameter, unknown28) == 0x28, "");
 static_assert(offsetof(CharacterParameter, unknown2c) == 0x2c, "");
 static_assert(offsetof(CharacterParameter, unknown4c) == 0x4c, "");
+static_assert(offsetof(CharacterParameter, unknownb0) == 0xb0, "");
+static_assert(offsetof(CharacterParameter, unknownb2) == 0xb2, "");
+static_assert(offsetof(CharacterParameter, unknownb4) == 0xb4, "");
+static_assert(offsetof(CharacterParameter, unknownb6) == 0xb6, "");
+static_assert(offsetof(CharacterParameter, unknownb7) == 0xb7, "");
+static_assert(offsetof(CharacterParameter, unknownb8) == 0xb8, "");
+static_assert(offsetof(CharacterParameter, unknownb9) == 0xb9, "");
+static_assert(offsetof(CharacterParameter, unknownba) == 0xba, "");
 static_assert(offsetof(CharacterParameter, unknownc0) == 0xc0, "");
 static_assert(offsetof(CharacterParameter, unknownf0) == 0xf0, "");
 static_assert(offsetof(CharacterParameter, unknown458) == 0x458, "");
