@@ -57,7 +57,8 @@ inline void unknown001(mm::mtl::FixStr<128> &fileName, const char *name, const c
   mm::mtl::unknown002(fileName);
 }
 
-// Inferred role: adds a rectangle coordinate and its extent as s16; original name unknown.
+// Inferred role: adds a rectangle coordinate and its extent as s16; original name unknown. The game narrows each sum to s16;
+// plain int sums give 51 instructions against the game's 57.
 inline s16 unknown002(s16 a, s16 b) { return a + b; }
 
 } // namespace
@@ -302,10 +303,8 @@ void UIUtil::mergeRect(const mm::Rect<s16> &first, const mm::Rect<s16> &second, 
 bool UIUtil::adjustRect(mm::Rect<s16> &rect, mm::Rect<s16> &area) {
   if (area.x > rect.x) {
     rect.x = area.x;
-  } else if (unknown002(area.x, area.width) > unknown002(rect.x, rect.width)) {
-    if (area.y <= rect.y && unknown002(area.y, area.height) > unknown002(rect.y, rect.height)) {
-      return false;
-    }
+  } else if (unknown002(area.x, area.width) > unknown002(rect.x, rect.width) && area.y <= rect.y && unknown002(area.y, area.height) > unknown002(rect.y, rect.height)) {
+    return false;
   }
   if (rect.y < area.y) {
     rect.y = area.y;
