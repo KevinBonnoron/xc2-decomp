@@ -111,7 +111,7 @@ void CloudObjMdl::renderBaseMdlPoli() {
   if (objMan->unknown59 && !objMan->unknown5b) {
     planeOn = !objMan->unknown68;
   }
-  grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(7), 1, 1, 1);
+  grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_7, 1, 1, 1);
   u32 renderMode = shader->getDeclarationOfs("RENDER_MODE");
   u32 noiseMode = shader->getDeclarationOfs("NOISE_MODE");
   u32 planMode = shader->getDeclarationOfs("PLAN_MODE");
@@ -120,7 +120,7 @@ void CloudObjMdl::renderBaseMdlPoli() {
   } else {
     shader->setDeclarationIdx(planMode, 1);
   }
-  u32 fetch = CloudShaderMan::s_reShdFtxTbl[static_cast<CloudShaderType>(7)];
+  u32 fetch = CloudShaderMan::s_reShdFtxTbl[CLOUD_SHADER_TYPE_UNKNOWN_7];
   u32 colOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
   u32 mdlOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
   u32 fogOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_FOG");
@@ -131,10 +131,10 @@ void CloudObjMdl::renderBaseMdlPoli() {
   u32 defDepLoc = (shader->unknown38 + shader->unknown58)->getTextureLocation("defDep");
   shaderMan->setTexture(t3dLoc, *textureMan->unknown00[0], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
   shaderMan->setTexture(texNoiseLoc, *textureMan->unknown00[2], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
-  shaderMan->setTexture(defDepLoc, *reduction->unknown22e8.unknown128, static_cast<CloudSamplerType>(1));
+  shaderMan->setTexture(defDepLoc, *reduction->unknown22e8.unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
   if (planeOn) {
     u32 planeDepthLoc = (shader->unknown38 + shader->unknown58)->getTextureLocation("planeDepth");
-    shaderMan->setTexture(planeDepthLoc, *reduction->unknown438.unknown70, static_cast<CloudSamplerType>(1));
+    shaderMan->setTexture(planeDepthLoc, *reduction->unknown438.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
   }
   unknown30.setUniformBlock(colOfs);
   unknown68.setUniformBlock(posOfs);
@@ -169,16 +169,16 @@ void CloudObjMdl::renderBaseMdlPoli() {
   CloudVertexMan *vertexMan = finalMan->unknown38;
   CloudShaderMan *finalShaderMan = finalMan->unknown48;
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
-  grlib::CGLibDecShader *finalShader = finalShaderMan->setShader(static_cast<CloudShaderType>(11), 3, 1, 1);
+  grlib::CGLibDecShader *finalShader = finalShaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_11, 3, 1, 1);
   u32 count1Ofs = (finalShader->unknown38 + finalShader->unknown58)->getUniformBlockOfs("U_COUNT1");
   u32 s0Loc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("s0");
   u32 s1Loc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("s1");
   u32 ztexLoc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("ztex");
   u32 chkdLoc = (finalShader->unknown38 + finalShader->unknown58)->getTextureLocation("chkd");
-  finalShaderMan->setTexture(s0Loc, *endReduction->unknown70.unknown70, static_cast<CloudSamplerType>(1));
-  finalShaderMan->setTexture(s1Loc, *endReduction->unknown1358.unknown70, static_cast<CloudSamplerType>(1));
-  finalShaderMan->setTexture(ztexLoc, *endReduction->unknown22e8.unknown128, static_cast<CloudSamplerType>(1));
-  finalShaderMan->setTexture(chkdLoc, *endReduction->unknown438.unknown70, static_cast<CloudSamplerType>(1));
+  finalShaderMan->setTexture(s0Loc, *endReduction->unknown70.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  finalShaderMan->setTexture(s1Loc, *endReduction->unknown1358.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  finalShaderMan->setTexture(ztexLoc, *endReduction->unknown22e8.unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  finalShaderMan->setTexture(chkdLoc, *endReduction->unknown438.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
   endReduction->unknown2b30.setUniformBlock(count1Ofs);
   vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
   grlib::CGLibCtlShader::setMemoryBarrierBit(4);

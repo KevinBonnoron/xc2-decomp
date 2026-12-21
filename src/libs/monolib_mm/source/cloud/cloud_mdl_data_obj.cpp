@@ -67,10 +67,7 @@ bool CloudMdlDataObj::update() {
   if ((flags & (0x40u << CloudMan::s_nDblDfIdx)) != 0) {
     unknown80 = (flags & ~0x101u) | 0x100u;
   } else {
-    u32 cleared = flags & ~3u;
-    u32 set = flags | 1u;
-    u32 next = (flags & 2u) == 0 ? cleared : set;
-    unknown80 = next & ~2u;
+    unknown80 = ((flags & 2u) == 0 ? (flags & ~3u) : (flags | 1u)) & ~2u;
   }
   return true;
 }

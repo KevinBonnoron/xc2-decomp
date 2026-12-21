@@ -3,6 +3,7 @@
 
 #include "cloud/cloud_uniform.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 
 namespace cloud {
@@ -21,9 +22,7 @@ public:
   u32 isDisp() const;
   const char *getName() const;
 
-  f32 unknown00; // Inferred role: original member name unknown.
-  f32 unknown04; // Inferred role: original member name unknown.
-  f32 unknown08; // Inferred role: original member name unknown.
+  mm::Vec3NA unknown00; // Inferred role: part position; original member name unknown.
   u8 _0c[0x10 - 0x0c];
   mm::Vec3 unknown10;         // Inferred role: position vector modified by createUniform; original member name unknown.
   mm::Vec3 unknown20;         // Inferred role: position vector modified by createUniform; original member name unknown.
@@ -56,8 +55,6 @@ public:
 };
 
 static_assert(offsetof(CloudMdlParts, unknown30) == 0x30, "");
-static_assert(offsetof(CloudMdlParts, unknown04) == 0x04, "");
-static_assert(offsetof(CloudMdlParts, unknown08) == 0x08, "");
 static_assert(offsetof(CloudMdlParts, unknown10) == 0x10, "");
 static_assert(offsetof(CloudMdlParts, unknown20) == 0x20, "");
 static_assert(offsetof(CloudMdlParts, unknown68) == 0x68, "");

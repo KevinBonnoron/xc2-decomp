@@ -22,7 +22,7 @@ namespace cloud {
 namespace {
 
 // Inferred role: links an object into the manager object list; original name unknown.
-inline void unknown013(CloudObjMan *man, CloudObj *obj) {
+inline void unknown004(CloudObjMan *man, CloudObj *obj) {
   if (man->unknown08 != nullptr) {
     man->unknown08->unknown10 = obj;
     obj->unknown08 = man->unknown08;
@@ -129,7 +129,7 @@ bool CloudObjMan::update(const ml::IDrDrawWorkInfo *workInfo) {
 CloudObjPlane *CloudObjMan::createPlane() {
   CloudObjPlane *plane = new (CloudMan::get()->unknown10) CloudObjPlane();
   m_cloudObjPlane = plane;
-  unknown013(this, plane);
+  unknown004(this, plane);
   unknown10++;
   return m_cloudObjPlane;
 }
@@ -137,7 +137,7 @@ CloudObjPlane *CloudObjMan::createPlane() {
 CloudObjMdl *CloudObjMan::createMdl() {
   CloudObjMdl *mdl = new (CloudMan::get()->unknown10) CloudObjMdl();
   m_cloudObjMdl = mdl;
-  unknown013(this, mdl);
+  unknown004(this, mdl);
   unknown10++;
   return m_cloudObjMdl;
 }
@@ -151,7 +151,7 @@ void CloudObjMan::creataFastSetup() {
 
 CloudObjSky *CloudObjMan::createSky() {
   CloudObjSky *sky = new (CloudMan::get()->unknown10) CloudObjSky();
-  unknown013(this, sky);
+  unknown004(this, sky);
   unknown10++;
   return sky;
 }
@@ -159,7 +159,7 @@ CloudObjSky *CloudObjMan::createSky() {
 CloudObjFlow *CloudObjMan::createFlow() {
   CloudObjFlow *flow = new (CloudMan::get()->unknown10) CloudObjFlow();
   m_cloudObjFlow = flow;
-  unknown013(this, flow);
+  unknown004(this, flow);
   unknown10++;
   return m_cloudObjFlow;
 }

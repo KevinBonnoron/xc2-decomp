@@ -49,7 +49,7 @@ public:
   void alphaRender(const ml::IDrDrawWorkInfo *workInfo);
   void finalRender(const ml::IDrDrawWorkInfo *workInfo);
   void tail();
-  static void getPixelMem(u32 &size, u32 width, u32 height);
+  static u32 getPixelMem(u32 &size, u32 width, u32 height);
   const mm::Col3 &getPlaneCol(u32 index) const;
   void openDebugWindow(ml::WinProc *window);
 

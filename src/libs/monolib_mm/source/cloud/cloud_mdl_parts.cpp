@@ -10,9 +10,7 @@
 namespace cloud {
 
 CloudMdlParts::CloudMdlParts() {
-  unknown00 = 0;
-  unknown04 = 0;
-  unknown08 = 0;
+  unknown00 = mm::Vec3NA(0.0f, 0.0f, 0.0f);
   unknown10 = mm::Vec3(0.0f, 0.0f, 0.0f);
   unknown20 = mm::Vec3(0.0f, 0.0f, 0.0f);
   // The game initialises the next three members in this order: unknown72, unknown78, unknown74.
@@ -30,12 +28,7 @@ void CloudMdlParts::setMdl(CloudMdlDataObj *mdlData, u32 index) {
   unknown68 = mdlData;
   unknown70 = index;
   const CloudMdlDataObj::unknown001 *src = &mdlData->unknown50[unknown70];
-  f32 unknown00 = src->unknown50.x;
-  f32 unknown04 = src->unknown50.y;
-  f32 unknown08 = src->unknown50.z;
-  this->unknown00 = unknown00;
-  this->unknown04 = unknown04;
-  this->unknown08 = unknown08;
+  unknown00 = mm::Vec3NA(src->unknown50.x, src->unknown50.y, src->unknown50.z);
   unknown78 = src->unknown8c;
   unknown7c = src->unknown70;
   unknown80 = src->unknown74;

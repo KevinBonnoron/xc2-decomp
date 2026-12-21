@@ -4,56 +4,15 @@
 
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
-#include "cloud/cloud_mdl_data_obj.h"
-#include "cloud/cloud_mdl_parts.h"
 #include "cloud/cloud_obj_man.h"
 #include "cloud/cloud_obj_reduction.h"
 #include "dr/dr_draw_work_info.h"
 #include "grlib/cglib_render_target.h"
-#include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
-#include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
-#include "mm_math/mm_vec4.h"
 
 namespace cloud {
-
-// Inferred layout of the particle-calculation uniform block; original type name unknown.
-struct unknown003 {
-  f32 unknown00[0x10]; // Inferred role: transpose of unknownd0; original member name unknown.
-  f32 unknown40[0x10]; // Inferred role: transpose of unknown110; original member name unknown.
-  f32 unknown80;       // Inferred role: zeroed word; original member name unknown.
-  f32 unknown84;       // Inferred role: zeroed word; original member name unknown.
-  u32 unknown88;       // Inferred role: zeroed word; original member name unknown.
-  u32 unknown8c;       // Inferred role: width argument; original member name unknown.
-  f32 unknown90;       // Inferred role: texture width scaled by 1/32; original member name unknown.
-  f32 unknown94;       // Inferred role: texture height scaled by 1/32; original member name unknown.
-  f32 unknown98;       // Inferred role: texture width; original member name unknown.
-  f32 unknown9c;       // Inferred role: texture height; original member name unknown.
-  f32 unknowna0;       // Inferred role: -0.5 constant; original member name unknown.
-  f32 unknowna4;       // Inferred role: -0.5 constant; original member name unknown.
-  f32 unknowna8;       // Inferred role: reciprocal texture width; original member name unknown.
-  f32 unknownac;       // Inferred role: reciprocal texture height; original member name unknown.
-  f32 unknownb0;       // Inferred role: tile-rounded width; original member name unknown.
-  f32 unknownb4;       // Inferred role: tile-rounded height; original member name unknown.
-  f32 unknownb8;       // Inferred role: reciprocal twice the tile-rounded width; original member name unknown.
-  f32 unknownbc;       // Inferred role: reciprocal twice the tile-rounded height; original member name unknown.
-  f32 unknownc0;       // Inferred role: first plane colour red; original member name unknown.
-  f32 unknownc4;       // Inferred role: first plane colour green; original member name unknown.
-  f32 unknownc8;       // Inferred role: first plane colour blue; original member name unknown.
-  f32 unknowncc;       // Inferred role: 1.0 constant; original member name unknown.
-  f32 unknownd0;       // Inferred role: second plane colour red; original member name unknown.
-  f32 unknownd4;       // Inferred role: second plane colour green; original member name unknown.
-  f32 unknownd8;       // Inferred role: second plane colour blue; original member name unknown.
-  f32 unknowndc;       // Inferred role: 1.0 constant; original member name unknown.
-};
-
-static_assert(offsetof(unknown003, unknown40) == 0x40, "");
-static_assert(offsetof(unknown003, unknown80) == 0x80, "");
-static_assert(offsetof(unknown003, unknown8c) == 0x8c, "");
-static_assert(offsetof(unknown003, unknowndc) == 0xdc, "");
-static_assert(sizeof(unknown003) == 0xe0, "");
 
 // Uniform block byte size of each CloudUniformType; evidence: createUniform multiplies this value
 // by the instance count before setup.
@@ -129,58 +88,6 @@ void CloudUniform::createDetailUniform(const mm::Vec3 &detail) {
   buff[7] = speed;
 }
 
-// 0x71007bf61c. Sky uniform.
-void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
-  f32 *buff = static_cast<f32 *>(getBuff());
-  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
-  buff[0] = params->unknown2fc;
-  buff[1] = params->unknown300;
-  buff[2] = params->unknown304;
-  buff[3] = 1.0f;
-  buff[4] = params->unknown308;
-  buff[5] = params->unknown30c;
-  buff[6] = params->unknown310;
-  buff[7] = 1.0f;
-  grlib::ShdF32SetF32Array(buff + 8, &params->unknown150, 4);
-  f32 scaleY = params->unknown344 * 10.0f;
-  f32 scaleX = params->unknown340 * 10.0f;
-  buff[0xc] = scaleX;
-  buff[0xd] = scaleY;
-  buff[0xe] = params->unknown348;
-  buff[0xf] = params->unknown34c;
-  buff[0x10] = params->unknown180;
-  buff[0x11] = 0.0f;
-  buff[0x12] = params->unknown188;
-  buff[0x13] = 0.0f;
-  buff[0x14] = pos.x;
-  buff[0x15] = pos.y;
-  buff[0x16] = pos.z;
-  buff[0x17] = 0.0f;
-  buff[0x18] = 0.0f;
-  buff[0x19] = params->unknown318;
-  buff[0x1a] = 0.0f;
-  buff[0x1b] = 1.0f;
-  f32 height = params->unknown318;
-  f32 heightSq = height * height;
-  f32 range = params->unknown31c;
-  f32 radius = sqrtf((height + range) * (height + range) - heightSq);
-  mm::Vec3 dir(radius, params->unknown318, 0.0f);
-  dir.unknown001();
-  f32 dirX = dir.x;
-  buff[0x1c] = params->unknown318 + params->unknown31c;
-  buff[0x1d] = params->unknown318 + 1.0f;
-  buff[0x1e] = 1.0f / dirX;
-  buff[0x1f] = 1.0f / radius;
-  buff[0x20] = params->unknown3ec;
-  buff[0x21] = params->unknown3f0;
-  buff[0x22] = params->unknown3f4;
-  buff[0x23] = 1.0f;
-  buff[0x24] = params->unknown400;
-  buff[0x25] = params->unknown404;
-  buff[0x26] = params->unknown408;
-  buff[0x27] = 1.0f;
-}
-
 // Sky sphere vertex uniform: two matrices (unknown90 and unknownd0, the latter twice), the sky
 // colour at 0x30 and unknown3d0 scaled by 0.9.
 void CloudUniform::createSkyVertexUniform() {
@@ -225,53 +132,6 @@ f32 CloudUniform::gaussianDistribution(f32 x, f32 y, f32 sigma) {
   return g;
 }
 
-// Inferred role: gaussian weight of the blur kernels, inlined into the two functions below; original name unknown.
-// It cannot call gaussianDistribution because that body multiplies sigma by -2.0f while the game's blur code adds sigma + sigma.
-static f32 unknown002(f32 x, f32 y, f32 rho) {
-  f32 g = 1.0f / sqrtf(rho * 6.2831855f * rho);
-  g *= expf(-(x * x + y * y) / (2.0f * rho * rho));
-  return g;
-}
-
-// 0x71007c141c. The weight is bound by reference because the game computes the address `index | 2` before calling sqrtf/expf
-// and keeps it in x24 (writing offsets[index + 2] directly, or a value local, fails to match).
-void CloudUniform::getSampleOffsets_GaussBlur_Horizontally(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
-  f32 sum = 0.0f;
-  int taps = 0;
-  int index = 0;
-  for (int i = -count; i <= count; i++) {
-    offsets[index] = 1.0f / width * static_cast<f32>(i);
-    offsets[index + 1] = 0.0f;
-    f32 &weight = offsets[index + 2];
-    weight = unknown002(static_cast<f32>(i), 0.0f, rho);
-    sum += weight;
-    index += 4;
-    taps++;
-  }
-  for (int i = 0; i < taps; i++) {
-    offsets[i * 4 + 2] = offsets[i * 4 + 2] / sum * multiplier;
-  }
-}
-
-// 0x71007c1558. Same as getSampleOffsets_GaussBlur_Horizontally with the size and offset axis swapped.
-void CloudUniform::getSampleOffsets_GaussBlur_Verticaly(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
-  f32 sum = 0.0f;
-  int taps = 0;
-  int index = 0;
-  for (int i = -count; i <= count; i++) {
-    offsets[index] = 0.0f;
-    offsets[index + 1] = 1.0f / height * static_cast<f32>(i);
-    f32 &weight = offsets[index + 2];
-    weight = unknown002(static_cast<f32>(i), 0.0f, rho);
-    sum += weight;
-    index += 4;
-    taps++;
-  }
-  for (int i = 0; i < taps; i++) {
-    offsets[i * 4 + 2] = offsets[i * 4 + 2] / sum * multiplier;
-  }
-}
-
 // Transforms each particle position by unknown50 and writes the 8-word particle uniform:
 // xyz, unknown3b0, then particle unknown30 and unknown20.xyz.
 void CloudUniform::createParticlesUniform(const CloudWrkParticles *particles, u32 count) {
@@ -291,44 +151,6 @@ void CloudUniform::createParticlesUniform(const CloudWrkParticles *particles, u3
     buff[7] = particle.unknown20.z;
     buff += 8;
   }
-}
-
-// Packed particle-calculation parameters: two transposed matrices, screen extents derived from the
-// main render target texture, two rounded tile sizes and two colours.
-void CloudUniform::createPartCalcUniform(u32 width, u32 height) {
-  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
-  grlib::CGLibTextureBuffer *texture = params->unknown420->unknown70;
-  unknown003 *buff = static_cast<unknown003 *>(getBuff());
-  grlib::ShdMat44TransposeMat44(buff->unknown00, params->unknownd0);
-  grlib::ShdMat44TransposeMat44(buff->unknown40, params->unknown110);
-  buff->unknown80 = 0.0f;
-  buff->unknown84 = 0.0f;
-  buff->unknown88 = 0;
-  buff->unknown8c = width;
-  f32 texSize = texture->getWidth() * 0.03125f;
-  buff->unknown90 = texSize;
-  texSize = texture->getHeight() * 0.03125f;
-  buff->unknown94 = texSize;
-  buff->unknown98 = texture->getWidth();
-  buff->unknown9c = texture->getHeight();
-  buff->unknowna0 = -0.5f;
-  buff->unknowna4 = -0.5f;
-  buff->unknowna8 = 1.0f / texture->getWidth();
-  buff->unknownac = 1.0f / texture->getHeight();
-  f32 tileW = static_cast<f32>((texture->getWidth() + height - 1) / height * height);
-  f32 tileH = static_cast<f32>((texture->getHeight() + height - 1) / height * height);
-  buff->unknownb0 = tileW;
-  buff->unknownb4 = tileH;
-  buff->unknownb8 = 1.0f / (tileW * 2.0f);
-  buff->unknownbc = 1.0f / (tileH * 2.0f);
-  buff->unknownc0 = params->unknown1b8[0].r;
-  buff->unknownc4 = params->unknown1b8[0].g;
-  buff->unknownc8 = params->unknown1b8[0].b;
-  buff->unknowncc = 1.0f;
-  buff->unknownd0 = params->unknown1b8[1].r;
-  buff->unknownd4 = params->unknown1b8[1].g;
-  buff->unknownd8 = params->unknown1b8[1].b;
-  buff->unknowndc = 1.0f;
 }
 
 // unknown400..408 used as a light direction (rotated by the view matrix and normalized), then
@@ -403,96 +225,6 @@ void CloudUniform::createMdlPosUniform() {
   buff[0x25] = height;
   buff[0x26] = 1.0f / width;
   buff[0x27] = 1.0f / height;
-}
-
-// 0x71007c1088. Model polygon uniform: part transforms, the model matrices, both endpoints of the
-// segment, the part record, the part colour and source matrix colours, and the scaled source
-// transform. The six single-product locals (product, factor, scaled0..3) are the debug-value case
-// of decisions 44 and 57: with and without them the IR is identical, but under -g their DBG_VALUEs
-// between each fmul and its store make the A57 FP anti-dependency breaker keep the game's
-// registers (without them the depth product is s3, the factor s3, the third scaled product s1,
-// and the first colour row uses s4 with its last load after the fadd).
-void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Vec3 &a, const mm::Vec3 &b, const CMLObjData *data) {
-  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
-  f32 scale = parts->unknown80 * 0.05f;
-  f32 angle = parts->unknown7c * 20.0f;
-  f32 width = parts->unknown94 * 6.0f;
-  f32 *buff = static_cast<f32 *>(getBuff());
-  buff[0x00] = parts->unknownb0;
-  buff[0x01] = 1.0f / parts->unknownb0;
-  buff[0x02] = 0.0f;
-  buff[0x03] = 0.0f;
-  buff[0x04] = params->unknown3d0 - params->unknown3cc;
-  f32 product = params->unknown3d0 * params->unknown3cc;
-  buff[0x05] = product;
-  buff[0x06] = params->unknown3d0;
-  buff[0x07] = 0.0f;
-  buff[0x08] = parts->unknown9c;
-  buff[0x09] = parts->unknowna0;
-  buff[0x0a] = parts->unknowna4;
-  buff[0x0b] = width;
-  buff[0x0c] = angle;
-  buff[0x0d] = scale;
-  f32 factor = parts->unknown8c * 8.0f;
-  buff[0x0e] = factor;
-  buff[0x0f] = -parts->unknown90;
-  f32 inv84 = 1.0f / parts->unknown84 * 0.05f;
-  f32 inv88 = 1.0f / parts->unknown88 * 0.05f;
-  buff[0x10] = inv84;
-  buff[0x11] = inv88;
-  buff[0x12] = parts->unknown98;
-  buff[0x13] = 0.0f;
-  buff[0x14] = a.x;
-  buff[0x15] = a.y;
-  buff[0x16] = a.z;
-  buff[0x17] = params->unknown194;
-  buff[0x18] = b.x;
-  buff[0x19] = b.y;
-  buff[0x1a] = b.z;
-  buff[0x1b] = 0.0f;
-  buff[0x1c] = data->unknown00.x;
-  buff[0x1d] = data->unknown00.y;
-  buff[0x1e] = data->unknown00.z;
-  buff[0x1f] = data->unknown00.w;
-  buff[0x20] = data->unknown10.x;
-  buff[0x21] = data->unknown10.y;
-  buff[0x22] = data->unknown10.z;
-  buff[0x23] = data->unknown10.w;
-  buff[0x24] = data->unknown20.x;
-  buff[0x25] = data->unknown20.y;
-  buff[0x26] = data->unknown20.z;
-  buff[0x27] = data->unknown20.w;
-  buff[0x28] = parts->unknown00;
-  buff[0x29] = parts->unknown04;
-  buff[0x2a] = parts->unknown08;
-  buff[0x2b] = parts->unknown78;
-  mm::Vec3 color(params->unknown150 - data->unknown50.x, params->unknown154 - data->unknown50.y, params->unknown158 - data->unknown50.z);
-  mm::Vec3 colorResult(color.x * data->unknown00.x + color.y * data->unknown00.y + color.z * data->unknown00.z,
-                       color.x * data->unknown10.x + color.y * data->unknown10.y + color.z * data->unknown10.z,
-                       color.x * data->unknown20.x + color.y * data->unknown20.y + color.z * data->unknown20.z);
-  buff[0x2c] = colorResult.x;
-  buff[0x2d] = colorResult.y;
-  buff[0x2e] = colorResult.z;
-  buff[0x2f] = 0.0f;
-  f32 l0 = data->unknown00.x * params->unknown400 + data->unknown00.y * params->unknown404 + data->unknown00.z * params->unknown408;
-  f32 l1 = data->unknown10.x * params->unknown400 + data->unknown10.y * params->unknown404 + data->unknown10.z * params->unknown408;
-  f32 l2 = data->unknown20.x * params->unknown400 + data->unknown20.y * params->unknown404 + data->unknown20.z * params->unknown408;
-  buff[0x30] = l0;
-  buff[0x31] = l1;
-  buff[0x32] = l2;
-  buff[0x33] = 0.0f;
-  f32 scaled0 = scale * data->unknown60;
-  buff[0x34] = scaled0;
-  f32 scaled1 = scale * data->unknown64;
-  buff[0x35] = scaled1;
-  f32 scaled2 = scale * data->unknown68;
-  buff[0x36] = scaled2;
-  f32 scaled3 = scale * data->unknown6c;
-  buff[0x37] = scaled3;
-  buff[0x38] = data->unknown60;
-  buff[0x39] = data->unknown68;
-  buff[0x3a] = data->unknown64;
-  buff[0x3b] = data->unknown6c;
 }
 
 // Five-tap Gaussian blur kernel: per-tap offsets scaled by the horizontal or vertical

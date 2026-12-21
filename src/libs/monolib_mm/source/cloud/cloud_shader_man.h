@@ -14,13 +14,18 @@ class CGLibTextureBuffer;
 namespace cloud {
 
 enum CloudShaderType {
-  CLOUD_SHADER_TYPE_UNKNOWN_8 = 8,
-  CLOUD_SHADER_TYPE_UNKNOWN_10 = 10,
-  CLOUD_SHADER_TYPE_UNKNOWN_13 = 13,
+  CLOUD_SHADER_TYPE_UNKNOWN_7 = 7,   // Inferred role: shader type 7; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_8 = 8,   // Inferred role: shader type 8; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_9 = 9,   // Inferred role: shader type 9; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_10 = 10, // Inferred role: shader type 10; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_11 = 11, // Inferred role: shader type 11; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_13 = 13, // Inferred role: shader type 13; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_15 = 15, // Inferred role: shader type 15; original enumerator name unknown.
 };
 enum CloudSamplerType {
-  CLOUD_SAMPLER_TYPE_UNKNOWN_0 = 0,
-  CLOUD_SAMPLER_TYPE_UNKNOWN_2 = 2,
+  CLOUD_SAMPLER_TYPE_UNKNOWN_0 = 0, // Inferred role: sampler type 0; original enumerator name unknown.
+  CLOUD_SAMPLER_TYPE_UNKNOWN_1 = 1, // Inferred role: sampler type 1; original enumerator name unknown.
+  CLOUD_SAMPLER_TYPE_UNKNOWN_2 = 2, // Inferred role: sampler type 2; original enumerator name unknown.
 };
 
 class CloudShaderMan {

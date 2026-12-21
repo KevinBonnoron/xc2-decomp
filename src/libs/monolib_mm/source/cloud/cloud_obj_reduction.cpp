@@ -30,6 +30,19 @@ namespace {
 // Inferred role: clear mask covering every target; original name unknown.
 const GrlClaerMask unknown001 = static_cast<GrlClaerMask>(0xf);
 
+// Inferred role: uniform block of the upscale shader; evidence: renderUpScale (0x71007bab20) writes
+// the eight floats as this layout through getBuff(), matching the typed uniform layouts of ScreenRenderManager.
+struct unknown005 {
+  f32 unknown00; // Inferred role: width; original member name unknown.
+  f32 unknown04; // Inferred role: height; original member name unknown.
+  f32 unknown08; // Inferred role: inverse width; original member name unknown.
+  f32 unknown0c; // Inferred role: inverse height; original member name unknown.
+  f32 unknown10; // Inferred role: params->unknown3d0 - params->unknown3cc; original member name unknown.
+  f32 unknown14; // Inferred role: params->unknown3d0 * params->unknown3cc; original member name unknown.
+  f32 unknown18; // Inferred role: params->unknown3d0; original member name unknown.
+  f32 unknown1c; // Inferred role: zero word; original member name unknown.
+};
+
 } // namespace
 
 CloudObjReduction::CloudObjReduction() {
@@ -129,15 +142,15 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   f32 height = static_cast<f32>(target.unknownc0);
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   grlib::CGLibEtcUniformBlock block;
-  f32 *buff = static_cast<f32 *>(static_cast<void *>(block.getBuff()));
-  buff[0] = width;
-  buff[1] = height;
-  buff[2] = 1.0f / width;
-  buff[3] = 1.0f / height;
-  buff[4] = params->unknown3d0 - params->unknown3cc;
-  buff[5] = params->unknown3d0 * params->unknown3cc;
-  buff[6] = params->unknown3d0;
-  buff[7] = 0.0f;
+  unknown005 *buff = reinterpret_cast<unknown005 *>(block.getBuff());
+  buff->unknown00 = width;
+  buff->unknown04 = height;
+  buff->unknown08 = 1.0f / width;
+  buff->unknown0c = 1.0f / height;
+  buff->unknown10 = params->unknown3d0 - params->unknown3cc;
+  buff->unknown14 = params->unknown3d0 * params->unknown3cc;
+  buff->unknown18 = params->unknown3d0;
+  buff->unknown1c = 0.0f;
   block.updateData(0x20);
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   grlib::CGLibPolygon::setCullingOff();
@@ -145,14 +158,14 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   CloudMan *man = CloudMan::get();
   CloudShaderMan *shaderMan = man->unknown48;
   CloudVertexMan *vertexMan = man->unknown38;
-  grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(15), 1, 1, 1);
+  grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_15, 1, 1, 1);
   u32 post = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_POST");
   block.setUniformBlock(post);
   u32 depCol = (shader->unknown38 + shader->unknown58)->getTextureLocation("depCol");
   u32 dwnDep = (shader->unknown38 + shader->unknown58)->getTextureLocation("dwnDep");
   u32 orgDep = (shader->unknown38 + shader->unknown58)->getTextureLocation("orgDep");
-  shaderMan->setTexture(dwnDep, *unknown22e8.unknown128, static_cast<CloudSamplerType>(1));
-  shaderMan->setTexture(orgDep, *params->unknown430->unknown128, static_cast<CloudSamplerType>(1));
+  shaderMan->setTexture(dwnDep, *unknown22e8.unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  shaderMan->setTexture(orgDep, *params->unknown430->unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
   shaderMan->setTexture(depCol, *target.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
   vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
@@ -201,7 +214,7 @@ void CloudObjReduction::depthRender(bool) {
     } else {
       unknown22e8.setRenderTarget();
     }
-    grlib::CGLibDecShader *shader = shaderMan->setShader(static_cast<CloudShaderType>(11), i, 1, 1);
+    grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_11, i, 1, 1);
     u32 down = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_DOWN");
     u32 count1 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT1");
     u32 count2 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT2");
@@ -209,9 +222,9 @@ void CloudObjReduction::depthRender(bool) {
     u32 count4 = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT4");
     u32 tex = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
     if (i == 1) {
-      shaderMan->setTexture(tex, *params->unknown428->unknown128, static_cast<CloudSamplerType>(1));
+      shaderMan->setTexture(tex, *params->unknown428->unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
     } else {
-      shaderMan->setTexture(tex, *params->unknown430->unknown128, static_cast<CloudSamplerType>(1));
+      shaderMan->setTexture(tex, *params->unknown430->unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
     }
     unknown38.setUniformBlock(down);
     unknown2ae8.setUniformBlock(count1);
@@ -246,21 +259,21 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
         skipPlane = true;
       } else {
         unknown2b00.beginCounter();
-        vertexMan->bindVertexList(static_cast<CloudVertexType>(0));
+        vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 2, 1, 1);
         u32 uniform = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
         plane->unknown20[0].setUniformBlock(uniform);
-        vertexMan->renderIndexList(static_cast<CloudVertexType>(0));
+        vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         unknown2b00.endCounter();
         planeCounter = true;
       }
       if (!objMan->unknown69) {
         unknown2b18.beginCounter();
-        vertexMan->bindVertexList(static_cast<CloudVertexType>(0));
+        vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 2, 1, 1);
         u32 uniform = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
         plane->unknown20[1].setUniformBlock(uniform);
-        vertexMan->renderIndexList(static_cast<CloudVertexType>(0));
+        vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         unknown2b18.endCounter();
         secondCounter = true;
       }
