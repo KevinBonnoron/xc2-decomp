@@ -172,6 +172,7 @@ bool DataManager::IsValidDeadEnhance(int enhance) {
 }
 
 const CharacterParameter *DataManager::GetCharacterParameterConst(int id) const {
+  // Keep the negated comparison: other forms change the branch layout and do not match.
   if (!(id >= 1000)) {
     return &unknown08[id];
   }

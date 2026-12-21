@@ -3,12 +3,11 @@
 #include "battle/battle_global.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/talk_manager_battle.h"
+#include "gf/data/gf_character_id.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
 
 namespace btl {
-
-constexpr int BLADE_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 
 CharacterManager::CharacterManager() : unknown65488(CHARACTER_COUNT) {
   for (int i = 0; i < CHARACTER_PLAYER_COUNT; i++) {
@@ -331,7 +330,8 @@ bool CharacterManager::IsExistHomuri() const {
     if (!character.IsBlade()) {
       continue;
     }
-    bool isHomuri = character.unknowncc8 == BLADE_BDAT_ID_UNKNOWN_3EB;
+    // The game materializes the comparison into a bool before branching.
+    bool isHomuri = character.unknowncc8 == gf::BLADE_HOMURI;
     if (isHomuri) {
       return true;
     }
