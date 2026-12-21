@@ -1,7 +1,10 @@
 #include "gf/menu/object/gf_menu_obj_dr_kizuna_ring.h"
 
+#include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_driver_skill.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/kizunaring/gf_kizunaring_util.h"
+#include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
@@ -11,10 +14,13 @@
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_item_list.h"
 #include "gf/menu/object/gf_menu_obj_char_select.h"
+#include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/sound/gf_sound.h"
+#include "gf/util/gf_item_util.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
@@ -411,6 +417,70 @@ bool GfMenuObjDrKizunaRing::seqSkillAnime() {
     isEnd = false;
   }
   return isEnd;
+}
+
+bool GfMenuObjDrKizunaRing::seqComplete() {
+  u32 driver = GfMenuReference::getReferenceDriverID(0);
+  bool isSecond = GfMenuReference::getReferenceNumber(2) != 0;
+  if (GfDataDriver::isKizunaringComplete(driver, isSecond)) {
+    return true;
+  }
+  if (GfDataDriverSkill::getValidSkillNum(driver, isSecond) < 15) {
+    return true;
+  }
+  ui::UIObjectAcc acc(unknown18);
+  ui::UIObjectAcc complete(acc.searchChild("LAY_complete"));
+  switch (unknown2f8) {
+  case 0: {
+    complete.setDisp(true);
+    ui::UIObjectAcc image(complete.searchChild("IMG_complete"));
+    image.startAnimation("fade_in", false);
+    ui::UIObjectAcc text(complete.searchChild("TXT_complete"));
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 0x10000000;
+    param.unknown50 = "mnu89_complete_telop";
+    param.unknown58 = "fade_in";
+    param.unknown14 = 10;
+    GfMenuObjUtil::startCtrl(text.unknown10, param, nullptr);
+    GfMenuObjUtil::playJingle(0x10);
+    unknown2f8++;
+    break;
+  }
+  case 1: {
+    ui::UIObjectAcc image(complete.searchChild("IMG_complete"));
+    if (!image.isPlayingAnimation()) {
+      complete.setDisp(false);
+      m_menuItemList->clear();
+      GfQuestReward reward;
+      if (!GfKizunaringUtil::getCompleteKizunaringRewardForDriver(reward)) {
+        return true;
+      }
+      for (u32 i = 8; i < 12; i++) {
+        u16 item = reward.m_param[i].unknown44;
+        if (item != 0) {
+          MenuItemInfo info;
+          info.unknown00 = GfItemUtil::getType(item);
+          info.unknown04 = item;
+          info.unknown08 = reward.m_param[i].m_developZone;
+          m_menuItemList->addContents(info);
+        }
+      }
+      GfQuestUtil::execReward(reward);
+      unknown300->reset();
+      GfMenuObjCommonText::openGetItem(unknown300, m_menuItemList);
+      unknown2f8++;
+    }
+    break;
+  }
+  case 2:
+    if (unknown300->isTerm()) {
+      GfDataDriver::setKizunaringComplete(driver, isSecond);
+      unknown2f8 = 0;
+      return true;
+    }
+    break;
+  }
+  return false;
 }
 
 bool GfMenuObjDrKizunaRing::seqEndAnime() {

@@ -8,6 +8,7 @@
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_data_party.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
@@ -1876,6 +1877,57 @@ void GfMenuObjCharSelect::setupCharSubMenu(ui::UIObjectAcc &acc, mm::mtl::FixedV
       icon.setDisp(false);
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Requests an event with its type and first parameter on a UI object. Its user refreshCharSelect (0x710042e5fc) gets the game's stack slot order only with the event local of a helper (the event
+// shares the slot of the first blade layer, ahead of the main layer); written inline the slots differ.
+static inline void requestTypedObjectEvent(u32 handle, u16 type, u32 param0) {
+  ui::EventData event;
+  event.unknown10_u64 = 0;
+  event.unknown0c = 0;
+  event.unknown00 = type;
+  event.unknown08 = param0;
+  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
+}
+
+void GfMenuObjCharSelect::refreshCharSelect(u32 character) {
+  ui::UIObjectAcc acc(unknown18, "LAY_main");
+  m_menuDriverList->getIndex(false);
+  u32 index = 0;
+  for (u32 i = 0; i < m_menuDriverList->getSize(); i++) {
+    if (m_menuDriverList->getContents(i).unknown00 == character) {
+      index = i;
+      break;
+    }
+  }
+  m_menuDriverList->setIndex(index);
+  u32 driver = m_menuDriverList->getContents(m_menuDriverList->getIndex(false)).unknown00;
+  adjustBladeList(unknown3a8, unknown50, unknown30, driver);
+  u32 count = 0;
+  for (u32 i = 0; i < 3; i++) {
+    u32 blade = unknown3a8[index].unknown04[i];
+    ui::UIObjectAcc layer(acc.searchChild(unknown008[i + 1]));
+    ui::UIObjectAcc status(acc.searchChild(unknown010[i + 1]));
+    if (GfMenuObjUtil::isValidBlade(blade)) {
+      layer.setDisp(true);
+      status.setDisp(true);
+      count++;
+    } else {
+      layer.setDisp(false);
+      status.setDisp(false);
+    }
+  }
+  requestTypedObjectEvent(acc.searchChild("LAY_char"), 0x101, count);
+  ui::UIObjectAcc icon(acc.searchChild("LAY_status_dr"), "IMG_status_dr_icon");
+  if (GfDataParty::isPartyBattleMember(driver)) {
+    icon.setImageIndex(GfDataParty::getDriverPartyID(driver));
+    icon.setDisp(true);
+  } else {
+    icon.setDisp(false);
+  }
+  GfMenuReference::setReferenceDriverID(0, driver);
+  setDriverPos(acc, unknown3a8, driver);
 }
 
 u32 GfMenuObjCharSelect::refreshDriver(ui::UIObjectAcc acc, u32 driver) {

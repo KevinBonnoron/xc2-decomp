@@ -35,7 +35,7 @@ public:
   // Inferred role: the wave source of the stream when streaming, otherwise of the voice; original name unknown.
   WaveSource *unknown002() const {
     if (m_streamController == nullptr) {
-      return m_waveSource;
+      return waveSource_;
     }
     return &m_streamController->m_waveSource;
   }
@@ -88,32 +88,33 @@ public:
 
   static void *adpcmSplitBuffer_;
 
-  bool unknown30; // Inferred role: active; original member name unknown.
-  bool unknown31; // Inferred role: start; original member name unknown.
-  bool unknown32; // Inferred role: play; original member name unknown.
-  bool unknown33; // Inferred role: pause; original member name unknown.
-  bool unknown34; // Inferred role: pausing; original member name unknown.
-  bool unknown35; // Inferred role: resuming; original member name unknown.
-  bool unknown36; // Inferred role: stopping; original member name unknown.
-  bool unknown37; // Inferred role: stopped; original member name unknown.
-  bool unknown38; // Inferred role: cutoff; original member name unknown.
-  bool unknown39; // Inferred role: pregap; original member name unknown.
-  bool unknown3a; // Inferred role: finished; original member name unknown.
-  bool unknown3b; // Inferred role: alloc hw voice; original member name unknown.
+  // Name from VoiceHandle::DisplayDebugVerbose (0x7100998388).
+  bool isActive_;
+  bool isStart_;
+  bool isPlay_;
+  bool isPause_;
+  bool isPausing_;
+  bool isResuming_;
+  bool isStopping_;
+  bool isStopped_;
+  bool isCutoff_;
+  bool isPregap_;
+  bool isFinished_;
+  bool isAllocHWVoice_;
   bool unknown3c; // Inferred role: cleared by the constructor; original member name unknown.
-  bool unknown3d; // Inferred role: auto stop; original member name unknown.
-  bool unknown3e; // Inferred role: sdk playing; original member name unknown.
+  bool isAutoStop_;
+  bool isSDKPlaying_;
   bool unknown3f; // Inferred role: empty stream buffer; original member name unknown.
   bool unknown40; // Inferred role: empty voice queue; original member name unknown.
   u8 _41[0x44 - 0x41];
-  int unknown44;                        // Inferred role: state; original member name unknown.
-  int unknown48;                        // Inferred role: num channel; original member name unknown.
-  int unknown4c;                        // Inferred role: num source; original member name unknown.
-  int unknown50;                        // Inferred role: number; original member name unknown.
-  u32 unknown54;                        // Inferred role: sound control id; original member name unknown.
-  SoundHandle *m_soundHandle;           // Inferred role: sound handle; original member name unknown.
-  const SoundEntry *m_soundEntry;       // Inferred role: sound entry; original member name unknown.
-  WaveSource *m_waveSource;             // Inferred role: wave source; original member name unknown.
+  int state_;
+  int numChannel_;
+  int numSource_;
+  int number_;
+  u32 soundControlId_;
+  SoundHandle *soundHandle_;
+  const SoundEntry *soundEntry_;
+  WaveSource *waveSource_;
   StreamController *m_streamController; // Inferred role: stream; original member name unknown.
   void (VoiceHandle::*unknown78)();     // Inferred role: buffer process; original member name unknown.
   int unknown88;                        // Inferred role: voice queue count; original member name unknown.
@@ -156,8 +157,8 @@ public:
   Vec3 m_vec3; // Inferred role: position in listener space; original member name unknown.
 };
 
-static_assert(offsetof(VoiceHandle, unknown30) == 0x30, "");
-static_assert(offsetof(VoiceHandle, unknown44) == 0x44, "");
+static_assert(offsetof(VoiceHandle, isActive_) == 0x30, "");
+static_assert(offsetof(VoiceHandle, state_) == 0x44, "");
 static_assert(offsetof(VoiceHandle, unknown88) == 0x88, "");
 static_assert(offsetof(VoiceHandle, unknown658) == 0x658, "");
 static_assert(offsetof(VoiceHandle, unknown668) == 0x668, "");

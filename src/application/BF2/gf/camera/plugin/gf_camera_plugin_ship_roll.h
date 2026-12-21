@@ -8,30 +8,31 @@ namespace gf {
 
 class ShipRollPlugin : public fw::CameraPlugin {
 public:
+  // Inferred role: the swing of one axis; original type name unknown.
+  struct unknown003 {
+    unknown003() : unknown00(0.0f), unknown04(0.0f), unknown08(false), unknown09(false) {}
+
+    f32 unknown00;  // Inferred role: cycle angle; original member name unknown.
+    f32 unknown04;  // Inferred role: amplitude; original member name unknown.
+    bool unknown08; // Inferred role: goes back; original member name unknown.
+    bool unknown09; // Inferred role: enabled, read by isRollEnable and isPitchEnable (two accessors, so no accessor name); original member name unknown.
+  };
+
+  ShipRollPlugin();
   ~ShipRollPlugin() override;
   virtual void update(fw::Camera *camera);
   static bool isRollEnable();
   static bool isPitchEnable();
 
-  f32 unknown20;      // Inferred role: roll angle; original member name unknown.
-  f32 unknown24;      // Inferred role: pitch angle; original member name unknown.
-  f32 unknown28;      // Inferred role: roll cycle angle; original member name unknown.
-  f32 unknown2c;      // Inferred role: roll amplitude; original member name unknown.
-  bool unknown30;     // Inferred role: roll goes back; original member name unknown.
-  bool m_rollEnable;  // Evidence: read by isRollEnable.
-  f32 unknown34;      // Inferred role: pitch cycle angle; original member name unknown.
-  f32 unknown38;      // Inferred role: pitch amplitude; original member name unknown.
-  bool unknown3c;     // Inferred role: pitch goes back; original member name unknown.
-  bool m_pitchEnable; // Evidence: read by isPitchEnable.
+  f32 unknown20;        // Inferred role: roll angle; original member name unknown.
+  f32 unknown24;        // Inferred role: pitch angle; original member name unknown.
+  unknown003 unknown28; // Inferred role: roll; original member name unknown.
+  unknown003 unknown34; // Inferred role: pitch; original member name unknown.
 };
 
 static_assert(offsetof(ShipRollPlugin, unknown20) == 0x20, "");
 static_assert(offsetof(ShipRollPlugin, unknown28) == 0x28, "");
-static_assert(offsetof(ShipRollPlugin, unknown30) == 0x30, "");
-static_assert(offsetof(ShipRollPlugin, m_rollEnable) == 0x31, "");
 static_assert(offsetof(ShipRollPlugin, unknown34) == 0x34, "");
-static_assert(offsetof(ShipRollPlugin, unknown3c) == 0x3c, "");
-static_assert(offsetof(ShipRollPlugin, m_pitchEnable) == 0x3d, "");
 static_assert(sizeof(ShipRollPlugin) == 0x40, "");
 
 } // namespace gf

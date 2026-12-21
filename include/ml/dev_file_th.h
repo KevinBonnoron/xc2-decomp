@@ -7,6 +7,7 @@
 #include "ml/error_cb.h"
 #include "ml/file_handle_th.h"
 #include "mm_mtl/bitflag.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
@@ -67,8 +68,8 @@ enum MEDIA {
 namespace dvfl_detail {
 // Name from _ZN2ml9DevFileTh4Impl13readFileBlockERKNS_14DevFileParamThEPiPN2mm5VAL64ERKNS_11dvfl_detail14LoadMediaParamEPNS_15DevFileAccessorE.
 struct LoadMediaParam {
-  MEDIA unknown00; // Inferred role: media; original member name unknown.
-  u8 _04[0x08 - 0x04];
+  MEDIA unknown00;                // Inferred role: media; original member name unknown.
+  s32 unknown04;                  // Inferred role: priority; original member name unknown.
   mm::mtl::FixStr<128> unknown08; // Inferred role: archive name; original member name unknown.
 };
 
@@ -164,7 +165,7 @@ public:
     FileHandleTh *checkValidFile(const char *path, IWorkEvent *event);
     bool writeFileBlock(const char *path, const void *data, u32 size, int offset);
     void *readFileBlock(const DevFileParamTh &param, int *size, mm::VAL64 *time, const dvfl_detail::LoadMediaParam &media, DevFileAccessor *accessor);
-    FileHandleTh *writeFile(const char *path, IWorkEvent *event, const void *data, int size, int priority);
+    FileHandleTh *writeFile(const char *path, IWorkEvent *event, const void *data, int size, int offset);
     FileHandleTh *readFile(const DevFileParamTh &param);
     FileHandleTh *rfOpen(const DevFileParamTh &param);
     bool rfRead(FileHandleTh *handle, const DevFileParamTh &param);
@@ -196,6 +197,8 @@ public:
     bool isBusy();
     bool isLoading(FileHandleTh *handle);
     FileHandleTh *allocHandle(const DevFileParamTh &param);
+    FileHandleTh *allocWriteHandle(const char *path, const void *data, int size, int offset, IWorkEvent *event);
+    void appendRequest(DevFileJobTh *job);
     void start();
     void tail();
     bool isLapTimeForDebug() { return false; }
@@ -219,7 +222,10 @@ public:
     DevFileAccessor *unknown588f0[8];                              // Inferred role: archive accessor per media; original member name unknown.
     mm::mtl::unknown027<8> unknown58930;                           // Inferred role: initialized media, bit per accessor (Impl::initialize, 0x71007314c4); original member name unknown.
     bool m_initialized;
-    u8 _58935[0x5a348 - 0x58935];
+    u8 _58935[0x58940 - 0x58935];
+    mm::mtl::FixedArray<FileHandleTh, 13> unknown58940; // Inferred role: handles of the opened files, one per file channel; original member name unknown.
+    mtl::ALLOC_HANDLE unknown5a340;                     // Inferred role: file memory handle given to created jobs and handles; original member name unknown.
+    u8 _5a344[0x5a348 - 0x5a344];
     IWorkEvent *m_iWorkEvent;       // Inferred role: registered event callback; original member name unknown.
     CriticalSection unknown5a350;   // Inferred role: job lock; original member name unknown.
     CriticalSection unknown5a378;   // Inferred role: read lock; original member name unknown.
@@ -246,7 +252,7 @@ public:
   static MEDIA getMediaType(const char *path);
   static bool isInitialized();
   static bool writeFileBlock(const char *path, const void *data, u32 size, int offset);
-  static FileHandleTh *writeFile(const char *path, IWorkEvent *event, const void *data, int size, int priority);
+  static FileHandleTh *writeFile(const char *path, IWorkEvent *event, const void *data, int size, int offset);
   static void flushSave();
   static FileHandleTh *rfOpen(const DevFileParamTh &param);
   static bool rfRead(FileHandleTh *handle, const DevFileParamTh &param);
@@ -312,6 +318,8 @@ static_assert(offsetof(DevFileTh::Impl, unknown588b0) == 0x588b0, "");
 static_assert(offsetof(DevFileTh::Impl, unknown588f0) == 0x588f0, "");
 static_assert(offsetof(DevFileTh::Impl, unknown58930) == 0x58930, "");
 static_assert(offsetof(DevFileTh::Impl, m_initialized) == 0x58934, "");
+static_assert(offsetof(DevFileTh::Impl, unknown58940) == 0x58940, "");
+static_assert(offsetof(DevFileTh::Impl, unknown5a340) == 0x5a340, "");
 static_assert(offsetof(DevFileTh::Impl, m_iWorkEvent) == 0x5a348, "");
 static_assert(offsetof(DevFileTh::Impl, unknown5a350) == 0x5a350, "");
 static_assert(offsetof(DevFileTh::Impl, unknown5a378) == 0x5a378, "");

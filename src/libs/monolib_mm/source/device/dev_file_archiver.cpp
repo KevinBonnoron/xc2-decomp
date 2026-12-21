@@ -4,6 +4,7 @@
 #include "device/dev_file_archiver.h"
 #include "device/dev_file_dic_allocator.h"
 #include "mm_mtl/singleton.h" // IWYU pragma: keep
+#include "mm_mtl/vector.h"    // IWYU pragma: keep
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -82,5 +83,9 @@ template void ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>:
 template void ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::reallocArray(block *&array, int size, int from);
 
 template size_t ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::commonPrefixPredict(const char *key, result_triple_type *result, size_t resultLength);
+
+template void mm::mtl::Vector<ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::result_triple_type>::resize(size_t);
+
+template void mm::mtl::Vector<ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::result_triple_type>::extend(size_t, size_t);
 
 template mm::mtl::PtrSingleton<ml::DevFileArchiver>::~PtrSingleton();

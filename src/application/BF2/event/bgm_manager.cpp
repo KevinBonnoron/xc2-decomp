@@ -38,6 +38,72 @@ void BgmManager::clear() {
   unknown10 = 0;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Fills the setup of a bgm play. Its user BgmManager::update (0x71000aa398) computes the seconds of the arguments before the name copy only through the helper: written out in update it is 248
+// instructions against the game's 253.
+static void setupBgmPlay(gf::EventBgmSetup &setup, const char *file, f32 volume, f32 volumeSeconds, f32 fadeSeconds, f32 startSeconds, f32 delaySeconds, f32 fadeOutSeconds, f32 overTimeSeconds,
+                         bool isKeep) {
+  setup.unknown00 = file;
+  setup.unknown60 = isKeep;
+  setup.m_playBgmVolume = volume;
+  setup.unknown48 = volumeSeconds;
+  setup.unknown4c = fadeSeconds;
+  setup.unknown50 = startSeconds;
+  setup.unknown54 = delaySeconds;
+  setup.unknown58 = fadeOutSeconds;
+  setup.unknown5c = overTimeSeconds;
+  setup.unknown62 = true;
+  setup.unknown65 = true;
+  if (!isKeep) {
+    setup.unknown63 = true;
+    if (volume > 0.0f) {
+      setup.unknown64 = true;
+    }
+  }
+}
+
+void BgmManager::update() {
+  if (!(unknown10 & FLAG_UNKNOWN_1)) {
+    return;
+  }
+  const FrameInfo &info = mm::mtl::Singleton<FrameManager>::getPtr()->frameInfo();
+  if (!mm::mtl::Singleton<FrameManager>::getPtr()->isPause(FrameManager::PAUSE_TYPE_UNKNOWN_17_2)) {
+    if (!mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() && !gf::GfGameEvent::isPlayBgm()) {
+      stop();
+    }
+  }
+  if (unknown10 & FLAG_UNKNOWN_6) {
+    if (unknown84-- < 1) {
+      gf::EventBgmSetup setup;
+      const char *file = unknown18.c_str()[0] == '\0' ? "" : mm::mtl::Singleton<Extend>::getPtr()->wav(unknown18.c_str());
+      setupBgmPlay(setup,
+                   file,
+                   unknown5c,
+                   unknown60 * TO_SEC,
+                   unknown64 * TO_SEC,
+                   __builtin_fmaxf(unknown80 + unknown68 - unknown6c, 0.0f) * TO_SEC,
+                   0.0f,
+                   unknown70 * TO_SEC,
+                   unknown74 >= 0.0f ? unknown74 * TO_SEC : -1.0f,
+                   (unknown10 & FLAG_UNKNOWN_4) != 0);
+      gf::GfGameEvent::playBgm(setup);
+      setFlag(FLAG_UNKNOWN_6, false);
+    }
+  }
+  if (!(unknown10 & FLAG_UNKNOWN_3)) {
+    unknown7c -= info.unknown04;
+    if (unknown7c < 0.0f && (unknown10 & FLAG_UNKNOWN_1)) {
+      stop();
+    }
+  }
+  if (unknown10 & FLAG_UNKNOWN_2) {
+    unknown6c -= info.unknown04;
+    if (unknown6c < 0.0f) {
+      setFlag(FLAG_UNKNOWN_2, false);
+    }
+  }
+}
+
 void BgmManager::render() {
   if (!(unknown14 & DISP_FLAG_UNKNOWN_0) || !(unknown10 & FLAG_UNKNOWN_1)) {
     return;

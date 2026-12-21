@@ -34,7 +34,7 @@ constexpr u32 HANDLE_UNKNOWN_10 = 10;                // Inferred role: weapon ha
 struct GfPartyPosInfo {
   // Inferred role: position; original type name unknown.
   struct unknown004 {
-    unknown004() : unknown00(mm::Vec3::zero), unknown10(0.0f), unknown14(false) {}
+    unknown004() : unknown00(mm::Vec3::zero.x, mm::Vec3::zero.y, mm::Vec3::zero.z), unknown10(0.0f), unknown14(false) {}
 
     mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
     f32 unknown10;      // Inferred role: rotation; original member name unknown.

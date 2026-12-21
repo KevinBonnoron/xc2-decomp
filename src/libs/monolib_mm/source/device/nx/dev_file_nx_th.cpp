@@ -1,12 +1,14 @@
 #include "device/nx/dev_file_nx_th.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "device/nx/dev_file_util_nx.h"
 #include "ml/critical_section.h"
 #include "ml/dev_file_th.h"
 #include "ml/device.h"
 #include "ml/file_handle_th.h"
+#include "ml/ml_mem.h"
 #include "ml/rom_mount.h"
 #include "ml/thread.h"
 #include "ml/work_cpu.h"
@@ -23,10 +25,35 @@
 #include "nn/time_span.h"
 
 // The mangled names of the imports are nn::fs::GetEntryType(nn::fs::DirectoryEntryType *, const char *), nn::fs::DeleteFile(const char *)
-// and nn::fs::SetAllocator(void *(*)(unsigned long), void (*)(void *, unsigned long)); include/nn/fs.h does not declare them.
+// and nn::fs::SetAllocator(void *(*)(unsigned long), void (*)(void *, unsigned long)); include/nn/fs.h does not declare them. The directory
+// functions are nn::fs::OpenDirectory(nn::fs::DirectoryHandle *, const char *, int), GetDirectoryEntryCount(long *, nn::fs::DirectoryHandle),
+// ReadDirectory(long *, nn::fs::DirectoryEntry *, nn::fs::DirectoryHandle, long) and CloseDirectory(nn::fs::DirectoryHandle). Their names, the types and
+// the member names follow open-ead nnheaders (nn/fs/fs_directories.h, nn/fs/fs_types.h); the game reads the entry type as one byte at 0x304
+// (unknown125), so DirectoryEntryType is a byte-sized enum here instead of nnheaders' int-sized enum in a union.
 namespace nn {
 namespace fs {
-enum DirectoryEntryType {};
+enum DirectoryEntryType : s8 {
+  DirectoryEntryType_Directory,
+  DirectoryEntryType_File,
+};
+enum OpenDirectoryMode {
+  OpenDirectoryMode_Directory = 1 << 0,
+  OpenDirectoryMode_File = 1 << 1,
+  OpenDirectoryMode_All = OpenDirectoryMode_Directory | OpenDirectoryMode_File,
+};
+struct DirectoryHandle {
+  u64 _internal;
+};
+struct DirectoryEntry {
+  char mName[0x301];
+  char _x302[3];
+  DirectoryEntryType mType;
+  s64 mFileSize;
+};
+Result OpenDirectory(DirectoryHandle *handleOut, const char *path, s32 openMode);
+Result GetDirectoryEntryCount(s64 *entryCountOut, DirectoryHandle handle);
+Result ReadDirectory(s64 *entryCountOut, DirectoryEntry *entriesOut, DirectoryHandle handle, s64 entryBufferLength);
+void CloseDirectory(DirectoryHandle handle);
 Result GetEntryType(DirectoryEntryType *type, const char *path);
 Result DeleteFile(const char *path);
 void SetAllocator(void *(*allocate)(size_t size), void (*deallocate)(void *pointer, size_t size));
@@ -219,6 +246,77 @@ bool DevFileNxTh::deleteFileBlock(const char *path) {
   mm::mtl::FixStr<256> mediaPath;
   getMediaPath(mediaPath, path);
   return nn::fs::DeleteFile(mediaPath.c_str()).IsSuccess();
+}
+
+static void unknown125(const mm::mtl::FixStr<256> &path, char *&cursor, int &count, int &remaining, const char *extension);
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inlined in unknown125 (0x710073bbac): the stack slots of the file and subfolder paths sit above the ones of unknown125 only when this body is a callee.
+static void addEntry(const mm::mtl::FixStr<256> &path, const nn::fs::DirectoryEntry *entry, char *&cursor, int &count, int &remaining, const char *extension) {
+  if (entry->mType == nn::fs::DirectoryEntryType_File) {
+    const char *dot;
+    if (extension == nullptr || (dot = strchr(entry->mName, '.')) == nullptr || strcmp(dot + 1, extension) == 0) {
+      mm::mtl::FixStr<256> name(path.c_str());
+      name += entry->mName;
+      strcpy(cursor, name.c_str());
+      cursor += name.length() + 1;
+      remaining -= name.length() + 1;
+      count++;
+    }
+  } else {
+    mm::mtl::FixStr<256> subfolder;
+    if (strcmp(entry->mName, ".") != 0 && strcmp(entry->mName, "..") != 0) {
+      subfolder = (path + entry->mName) + "/";
+      unknown125(subfolder, cursor, count, remaining, extension);
+    }
+  }
+}
+
+// Inferred role: appends the names of the files of a folder, and of its subfolders, to a block of NUL terminated strings (0x710073bbac); original name unknown.
+static void unknown125(const mm::mtl::FixStr<256> &path, char *&cursor, int &count, int &remaining, const char *extension) {
+  mm::mtl::FixStr<256> mediaPath;
+  DevFileTh::makeMediaFileName(mediaPath, DevFileNxTh::get()->getMediaRootPath(), path.c_str());
+  nn::fs::DirectoryHandle directory;
+  if (!nn::fs::OpenDirectory(&directory, mediaPath.c_str(), nn::fs::OpenDirectoryMode_All).IsSuccess()) {
+    return;
+  }
+  s64 entryCount = 0;
+  if (!nn::fs::GetDirectoryEntryCount(&entryCount, directory).IsSuccess()) {
+    return;
+  }
+  if (entryCount == 0) {
+    return;
+  }
+  nn::fs::DirectoryEntry *entries = static_cast<nn::fs::DirectoryEntry *>(mtl::MemManager::allocate(MlMem::getDebugMem(), entryCount * sizeof(nn::fs::DirectoryEntry), 16, false, "no name", 0));
+  s64 read = 0;
+  if (!nn::fs::ReadDirectory(&read, entries, directory, entryCount).IsSuccess()) {
+    return;
+  }
+  for (s64 i = 0; i < read; i++) {
+    addEntry(path, &entries[i], cursor, count, remaining, extension);
+  }
+  nn::fs::CloseDirectory(directory);
+  if (entries != nullptr) {
+    mtl::MemManager::deallocate(entries, 0, false);
+  }
+}
+
+bool DevFileNxTh::getFilesBlock(char *&files, int &num, mtl::ALLOC_HANDLE handle, const char *path, const char *extension) {
+  int remaining;
+  char *cursor;
+  mm::mtl::FixStr<256> directory(path);
+  if (directory[directory.length() - 1] != '/' && directory[directory.length() - 1] != '\\') {
+    directory += "/";
+  }
+  dvfl_detail::unknown108(directory);
+  mtl::ALLOC_HANDLE memory = handle;
+  remaining = 0x100000;
+  num = 0;
+  files = static_cast<char *>(mtl::MemManager::allocate(memory, 0x100000, 4, false, "no name", 0));
+  files[0] = '\0';
+  cursor = files;
+  unknown125(directory, cursor, num, remaining, extension);
+  return true;
 }
 
 bool DevFileNxTh::readBlock(FileHandleTh *handle, const char *path) {

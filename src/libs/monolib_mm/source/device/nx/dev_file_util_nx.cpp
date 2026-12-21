@@ -2,11 +2,13 @@
 
 #include <string.h>
 
+#include "ml/file_handle_th.h"
 #include "ml/work_root.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "nn/fs.h"
 #include "nn/result.h"
+#include "zlib/zlib.h"
 
 namespace ml {
 
@@ -26,6 +28,90 @@ s64 DevFileUtilNx::getFileSize(const char *path) {
     size = -1;
   }
   return size;
+}
+
+// Inferred role: header of a compressed file, 0x30 bytes; original type name unknown.
+struct unknown202 {
+  static const u32 SIGNATURE = 0x31636278; // "xbc1" in a little endian word; inferred name.
+
+  unknown202() : unknown00(SIGNATURE) {}
+
+  u32 unknown00; // Inferred role: signature; original member name unknown.
+  u32 unknown04; // Role and original member name unknown.
+  u32 unknown08; // Inferred role: size of the uncompressed data; original member name unknown.
+  u32 unknown0c; // Inferred role: size of the compressed data; original member name unknown.
+  u8 _10[0x30 - 0x10];
+};
+
+bool DevFileUtilNx::readFile(FileHandleTh *&handle, nn::fs::FileHandle &file, int size, s64 offset, void *buffer, u32 bufferSize, FileReadResult &result) {
+  result.unknown0c = 0;
+  result.unknown10 = 0;
+  s64 fileSize = getFileSize(file);
+  if (fileSize < 0 || (handle->unknown94 & 0x10000)) {
+    return false;
+  }
+  unknown202 header;
+  if (fileSize > sizeof(header)) {
+    nn::fs::ReadFile(file, offset, &header, sizeof(header));
+    if (header.unknown00 == unknown202::SIGNATURE) {
+      size = header.unknown0c;
+      offset += sizeof(header);
+      void *input = mtl::MemManager::allocate(WorkRoot::getMemTMP(), 0x80000, 0x1000, false, "no name", 0);
+      z_stream stream;
+      memset(&stream, 0, sizeof(stream));
+      inflateInit_(&stream, ZLIB_VERSION, sizeof(stream));
+      stream.next_out = static_cast<Bytef *>(buffer);
+      stream.avail_out = header.unknown08;
+      stream.zalloc = zlibAlloc;
+      stream.zfree = zlibFree;
+      bool finished = false;
+      while (!(handle->unknown94 & 0x10000)) {
+        if (stream.avail_in == 0) {
+          int chunk = size > 0x80000 ? 0x80000 : size;
+          nn::fs::ReadFile(file, offset, input, chunk);
+          size -= chunk;
+          offset += chunk;
+          stream.next_in = static_cast<Bytef *>(input);
+          stream.avail_in = chunk;
+        }
+        int status = inflate(&stream, Z_NO_FLUSH);
+        finished |= status == Z_STREAM_END;
+        if (status == Z_STREAM_END || stream.avail_out == 0) {
+          break;
+        }
+      }
+      inflateEnd(&stream);
+      if (input != nullptr) {
+        mtl::MemManager::deallocate(input, 0, false);
+      }
+      if (!finished) {
+        return false;
+      }
+      result.unknown00 = header.unknown08;
+      result.unknown08 = true;
+      return true;
+    }
+  }
+  if (size == 0) {
+    size = static_cast<int>(fileSize) - static_cast<int>(offset);
+  }
+  if (size > static_cast<int>(bufferSize)) {
+    return false;
+  }
+  result.unknown00 = 0;
+  result.unknown08 = false;
+  while (size > 0) {
+    if (handle->unknown94 & 0x10000) {
+      return false;
+    }
+    int chunk = size > 0x100000 ? 0x100000 : size;
+    nn::fs::ReadFile(file, offset, buffer, chunk);
+    size -= chunk;
+    buffer = static_cast<u8 *>(buffer) + chunk;
+    offset += chunk;
+    result.unknown00 += chunk;
+  }
+  return true;
 }
 
 void *DevFileUtilNx::zlibAlloc(void *opaque, u32 items, u32 size) {

@@ -156,6 +156,53 @@ DrIrrVolSector *DrIrrVolCascade::getSectorInstance(int x, int z) const {
   return unknown20[index];
 }
 
+void DrIrrVolCascade::updateSectorResources(const mm::Vec3 &position) {
+  if (unknown5e0 == 0) {
+    unknown530 = static_cast<int>((position.x - m_sCascadeInfo->unknown00.min.x) / m_sCascadeInfo->unknown24);
+    unknown534 = static_cast<int>((position.z - m_sCascadeInfo->unknown00.min.z) / m_sCascadeInfo->unknown24);
+    unknown538 = unknown530 - 4;
+    unknown53c = unknown534 - 4;
+  }
+  for (int x = 0; x < 9; x++) {
+    for (int z = 0; z < 9; z++) {
+      int i = x * 9 + z;
+      DrIrrVolResObj *resource = unknown2a8[i];
+      if (resource != nullptr) {
+        int sectorX = resource->unknown24 / unknown54c;
+        int sectorZ = resource->unknown24 % unknown54c;
+        if (getSectorResourceIndex(sectorX, sectorZ) < 0) {
+          if (unknown20[i] != nullptr) {
+            delete unknown20[i];
+            unknown20[i] = nullptr;
+          }
+          resource->m_drIrrVolResMan->releaseSector(resource);
+          unknown2a8[i] = nullptr;
+        }
+      }
+    }
+  }
+  for (int x = 0; x < 9; x++) {
+    for (int z = 0; z < 9; z++) {
+      int index = getSectorResourceIndex(unknown538 + x, unknown53c + z);
+      if (index >= 0 && unknown2a8[index] == nullptr) {
+        unknown2a8[index] = m_drIrrVolResMan->loadSector(unknown54c * (unknown538 + x) + unknown53c + z);
+      }
+    }
+  }
+  for (int x = 0; x < 9; x++) {
+    for (int z = 0; z < 9; z++) {
+      int i = x * 9 + z;
+      if (unknown20[i] == nullptr) {
+        DrIrrVolResObj *resource = unknown2a8[i];
+        if (resource != nullptr && resource->unknown20 > 0) {
+          unknown20[i] = new (DrMan::get()->unknown0c) DrIrrVolSector(resource->m_sSectorInfo, m_sCascadeInfo);
+        }
+      }
+    }
+  }
+  m_drIrrVolResMan->update();
+}
+
 void DrIrrVolCascade::calcWorldPosFromVolumeUV(mm::Vec3 &result, const mm::Vec3 &uv) const {
   mm::Vec3 offset;
   mm::Vec3 limit;

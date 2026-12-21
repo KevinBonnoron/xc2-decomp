@@ -14,8 +14,15 @@
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec4.h"
 #include "mtl/alloc_handle.h"
+
+namespace _dppot {
+
+f32 calcLuminance(const mm::Col3 &color) { return color.r * 0.299f + color.g * 0.587f + color.b * 0.114f; }
+
+} // namespace _dppot
 
 namespace ml {
 

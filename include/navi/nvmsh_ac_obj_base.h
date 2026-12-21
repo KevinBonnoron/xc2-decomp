@@ -119,18 +119,22 @@ static_assert(offsetof(unknown003, unknown56) == 0x56, "");
 static_assert(offsetof(unknown003, unknown00) == 0x00, "");
 static_assert(sizeof(unknown003) == 0x60, "");
 
-// Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes. NvmshAcObjBase::stockWayPointMesh
-// (0x71008e9720) compares the three fields of one cell with three different fields of a mesh id, unknown00 with
-// _NaviStMeshId::unknown02, unknown01 with unknown03 and unknown02 with unknown00, which gives the layout of a cell
-// (x, y, mesh index). NvmshAcObjBase::calcWayPointOptimization (0x71008ed5c8) compares all three fields of a cell with
-// the one byte root[i].unknown02, so it gives them no role of their own.
+// Connect cell: NvmshAcObjBase::stockWayPointMesh (0x71008e9720) compares its three fields with three different fields
+// of a mesh id, unknown00 with _NaviStMeshId::unknown02, unknown01 with unknown03 and unknown02 with unknown00, which
+// gives the layout (x, y, mesh index). NvmshAcObjBase::calcWayPointOptimization (0x71008ed5c8) compares all three fields
+// with the one byte root[i].unknown02, so it gives them no role of their own. The original type name is unknown.
+struct unknown029 {
+  u8 unknown00;  // Inferred role: cell x; original member name unknown.
+  u8 unknown01;  // Inferred role: cell y; original member name unknown.
+  u16 unknown02; // Inferred role: mesh index; original member name unknown.
+};
+
+static_assert(sizeof(unknown029) == 0x04, "");
+
+// Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells; isRootToWayPoint (0x71008ed114) selects one by
+// bit 0 of a way point entry.
 struct unknown007 {
-  u8 unknown00;  // Inferred role in stockWayPointMesh: cell x of the first cell; original member name unknown.
-  u8 unknown01;  // Inferred role in stockWayPointMesh: cell y of the first cell; original member name unknown.
-  u16 unknown02; // Inferred role in stockWayPointMesh: mesh index of the first cell; original member name unknown.
-  u8 unknown04;  // Inferred role in stockWayPointMesh: cell x of the second cell; original member name unknown.
-  u8 unknown05;  // Inferred role in stockWayPointMesh: cell y of the second cell; original member name unknown.
-  u16 unknown06; // Inferred role in stockWayPointMesh: mesh index of the second cell; original member name unknown.
+  unknown029 unknown00[2];
 };
 
 static_assert(sizeof(unknown007) == 0x08, "");
@@ -340,6 +344,7 @@ public:
   bool seachWideAreaNaviMesh(NvmshColiResult &result, int index);
   bool stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable);
   int findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
+  bool isRootToWayPoint(const _NaviCalcResTbl *resTable, const _NaviStMeshId &first, const _NaviStMeshId &second);
 
   u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.
   NvmshAcObjBase *unknown18;     // Inferred role: previous object in the update list; original member name unknown.

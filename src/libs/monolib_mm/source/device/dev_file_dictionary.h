@@ -36,6 +36,8 @@ public:
 
   // Type name from the game's symbol (result_triple_type); the layout comes from the stores of commonPrefixPredict (0x7100739238).
   struct result_triple_type {
+    result_triple_type() {}
+
     int unknown00;    // Inferred role: value found; original member name unknown.
     size_t unknown08; // Inferred role: length of the key found; original member name unknown.
     size_t unknown10; // Inferred role: node (or tail position) the key ends on; original member name unknown.

@@ -580,6 +580,15 @@ void ScnRenderDrSysParmAcc::createAddRenderView(ScnRenderDrViewCtrl *viewCtrl) {
 
 void ScnRenderDrSysParmAcc::deleteAddRenderView(ScnRenderDrViewCtrl *viewCtrl) { m_drMan->deleteAddRenderSystem(viewCtrl->unknown08 + 1); }
 
+void ScnRenderDrSysParmAcc::startCapture(ScnRenderDrCapture *capture) {
+  DR_CAPTURE_PARAM param;
+  param.unknown00 = capture->texture;
+  param.unknown08 = capture->unknown08;
+  param.unknown0c = capture->unknown0c;
+  param.unknown10 = capture->unknown10;
+  m_drMan->startCapture(&param);
+}
+
 void ScnRenderDrSysParmAcc::setModelTexture(const ScnRenderDrMdlTexture &texture) {
   DR_MODEL_TEXTURE param;
   param.unknown00 = texture.unknown00;

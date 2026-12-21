@@ -328,4 +328,28 @@ bool DrResMdoSeamMemMan::memDefOptimization(u32 limit) {
   return isFound;
 }
 
+bool DrResMdoSeamMemMan::calcMemOptimization(u32, bool isFull) {
+  if (unknown2c & 2) {
+    cntMemUpdate();
+  }
+  if (!(unknown2c & 2)) {
+    int freeCount;
+    int separatedCount;
+    getFreeSize(freeCount, separatedCount);
+    if (separatedCount > 1) {
+      u32 limit = isFull ? unknown28 : unknown24;
+      unknown440 = 0;
+      unknown444 = 0;
+      if (memDefOptimization(limit) && !memTempCopy()) {
+        return false;
+      }
+    }
+    unknown2c = 0;
+    unknown440 = 0;
+    unknown444 = 0;
+    return true;
+  }
+  return false;
+}
+
 } // namespace ml

@@ -10,9 +10,22 @@
 #include "ml/win_view.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
 
 namespace event {
+
+// Inferred helper: limits a fov to 5 to 120 degrees; original name unknown.
+// Evidence: both fov keys of CamFree::OnKeyDown (1.0.0: 0x71000b0264) keep the two limits as branches ahead of one store; mm::clamp, mm::clampRef and ternaries give selects (104 instructions
+// against the game's 118).
+static f32 unknown035(f32 fov) {
+  if (fov < 5.0f) {
+    fov = 5.0f;
+  } else if (fov > 120.0f) {
+    fov = 120.0f;
+  }
+  return fov;
+}
 
 CamFree::CamFree(bool isFocal) : CamBase(isFocal), unknown48(0), unknown4c(0), unknown50(CTRL_MODE_UNKNOWN_0), unknown54(5.0f) {}
 
@@ -108,6 +121,47 @@ bool CamFree::OnMouseMove(ml::EventView *view) {
     return false;
   }
   return true;
+}
+
+bool CamFree::OnKeyDown(ml::EventView *view) {
+  if ((view->unknown28 & 1) != 0) {
+    unknown4c |= 8;
+  }
+  if ((view->unknown2c & 1) != 0) {
+    switch (view->unknown33) {
+    case ml::unknown032_37:
+      unknown30 = unknown035(unknown30 - 0.5f);
+      break;
+    case ml::unknown032_39:
+      unknown30 = unknown035(unknown30 + 0.5f);
+      break;
+    case ml::unknown032_38:
+      ctrlDolly(mm::Pnt<int>(0, 8));
+      break;
+    case ml::unknown032_40:
+      ctrlDolly(mm::Pnt<int>(0, -8));
+      break;
+    case 0x82:
+      ctrlTrack(mm::Pnt<int>(0, -8));
+      break;
+    case 0x84:
+      ctrlTrack(mm::Pnt<int>(8, 0));
+      break;
+    case 0x86:
+      ctrlTrack(mm::Pnt<int>(-8, 0));
+      break;
+    case 0x88:
+      ctrlTrack(mm::Pnt<int>(0, 8));
+      break;
+    case 0x81:
+      unknown34 -= mm::DEG_TO_RAD;
+      break;
+    case 0x83:
+      unknown34 += mm::DEG_TO_RAD;
+      break;
+    }
+  }
+  return false;
 }
 
 void CamFree::getViewInvertMatrix(mm::Mat44 &matrix) const {

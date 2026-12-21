@@ -279,6 +279,62 @@ void GfMenuObjBalloon::nextEvent(GfMenuCallContext *context, const NextParam &pa
   }
 }
 
+void GfMenuObjBalloon::openEventSelect(GfMenuCallContext *context, const OpenSelectParam &param) {
+  if (context->getState() == GfMenuCallContext::STATE_UNKNOWN_0 && param.unknown58.size() != 0) {
+    ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(4));
+    ui::UIObjectAcc select(acc.duplicateChild("LAY_ev_select"));
+    if (select.isValid()) {
+      GfMenuPosAdapter *adapter = GfMenuPosAdapter::create(select.searchChild("LAY_ev_select_main"), param.m_GF_OBJ_HANDLE, &param.m_menuOffset);
+      adapter->setPosOffsMode(1);
+      adapter->unknown84 = mm::Pnt<s16>(0x20, 0);
+      adapter->setPosAdjustSizeOffs(-0x40, -0x20);
+      adapter->setPosAdjustScreen(true);
+      GfMenuPosAdapter::createDiffOffset(select.searchChild("LAY_ev_select_arrow"), param.m_GF_OBJ_HANDLE, &param.m_menuOffset, 0x60, 0);
+      GfMenuObjUtil::createDockPlugin(select.searchChild("LAY_ev_select_arrow"), select.searchChild("LAY_ev_select_main"), 3, mm::Pnt<s16>(0, -0x22), 0);
+      GfMenuObjUtil::createSyncPlugin(select.searchChild("LAY_ev_select_arrow_sh"), select.searchChild("LAY_ev_select_arrow"), 0x3e);
+      GfMenuObjUtil::FitOption option;
+      option.unknown00 = true;
+      option.unknown08.x = 0x15e;
+      GfMenuObjUtil::createFitPlugin(select.searchChild("IMG_ev_select_win"), select.searchChild("LAY_ev_select_msg"), 0x10, 0x10, option);
+      option = GfMenuObjUtil::FitOption();
+      option.unknown02 = true;
+      option.unknown00 = true;
+      GfMenuObjUtil::createFitPlugin(select.searchChild("IMG_ev_select_name_base"), select.searchChild("TXT_ev_select_name"), 0, 0, option);
+      {
+        ui::UIObjectAcc nameLayer(select.unknown10, "LAY_ev_select_name");
+        s16 width;
+        s16 height;
+        nameLayer.getSize(false, width, height);
+        u32 target = select.searchChild("LAY_ev_select_name");
+        u32 dock = select.searchChild("IMG_ev_select_win");
+        mm::Pnt<s16> offset;
+        offset.x = width;
+        offset.y = height;
+        GfMenuObjUtil::createDockPlugin(target, dock, 4, offset, 0);
+      }
+      u16 nameId = 0;
+      if (param.unknown10 != nullptr && param.unknown18 != 0) {
+        nameId = GfMenuObject::registString(ui::UIStr(param.unknown10, param.unknown18));
+      }
+      u16 textId = 0;
+      if (param.unknown00 != nullptr && param.unknown08 != 0) {
+        textId = GfMenuObject::registString(ui::UIStr(param.unknown00, param.unknown08));
+      }
+      for (int i = 0; i < static_cast<int>(param.unknown58.size()); i++) {
+        GfMenuCallManager::get()->m_menuStrLinker.addSelectString(ui::UIStr(param.unknown50, param.unknown58[i]));
+      }
+      ui::EventData event;
+      event.unknown00 = GfMenuTypes::unknown003_256;
+      event.unknown08 = textId;
+      event.unknown0c = 0;
+      event.unknown10 = nameId;
+      event.unknown14 = select.getDuplicateIndex();
+      GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
+      GfMenuObject::startCallContext(context, 4, select.unknown10);
+    }
+  }
+}
+
 void GfMenuObjBalloon::close(GfMenuCallContext *context, bool isImmediate) {
   if (!context->isActive()) {
     return;

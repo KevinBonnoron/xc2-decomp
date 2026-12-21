@@ -5,6 +5,7 @@
 #include "gf/menu/gf_menu_sequence.h"
 #include "gf/menu/list/gf_menu_field_skill_list.h"
 #include "mm_mtl/fixed_array.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
@@ -112,6 +113,20 @@ public:
     u32 unknown14; // Inferred role: result parameter; original member name unknown.
   };
 
+  struct OpenTotalParam {
+    struct unknown001 {
+      u16 unknown00; // Inferred role: field skill id; original member name unknown.
+      u8 unknown02;  // Inferred role: skill level; original member name unknown.
+    };
+
+    OpenTotalParam() : unknown00(nullptr), unknown08(0), unknown10(), unknown20(false) {}
+
+    u8 *unknown00;                                 // Inferred role: message bdat; original member name unknown.
+    int unknown08;                                 // Inferred role: message id; original member name unknown.
+    mm::mtl::FixedVector<unknown001, 2> unknown10; // Inferred role: total skills; original member name unknown.
+    bool unknown20;                                // Inferred role: no skill to show; original member name unknown.
+  };
+
   // Declaration only (1.0.0 0x7100466ab0): GfMenuManager::reciveEvent creates the object with it (0x71003c4130).
   GfMenuObjFieldSkill(u32 handle);
   ~GfMenuObjFieldSkill() override;
@@ -126,6 +141,7 @@ public:
   static void closeSkillInfo(GfMenuCallContext *context, u8 unknown);
   static void openResult(GfMenuCallContext *context, const OpenResultParam &param);
   static void closeResult(GfMenuCallContext *context);
+  static void openTotalInfo(GfMenuCallContext *context, const OpenTotalParam &param);
   static void closeTotalInfo(GfMenuCallContext *context);
   static void addTotalSkillLevel(u8 skill, u8 level);
   static void setCurrentTotalSkill(u8 skill);

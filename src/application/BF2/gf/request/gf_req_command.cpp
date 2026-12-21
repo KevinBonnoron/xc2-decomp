@@ -123,6 +123,11 @@ struct unknown015 : GfReqParam {
   RQ_SETUP_PARTY m_RQ_SETUP_PARTY; // Inferred role: party; original member name unknown.
 };
 
+// Inferred role: parameter of the mapjump request; original type name unknown.
+struct unknown019 : GfReqParam {
+  GfMapjumpInfo m_mapjumpInfo; // Inferred role: mapjump; original member name unknown.
+};
+
 void GfMapjumpInfo::setupForSaveData(u32 mapjumpId, const mm::Vec3 &position, const mm::Vec3 &rotation, bool isStartChapterSave) {
   unknown00 = mapjumpId;
   unknown100 = true;
@@ -517,6 +522,25 @@ u32 GfReqCommand::reqChangeParty(const RQ_SETUP_PARTY_DRIVER &info) {
   return reqChangeParty(party);
 }
 
+u32 GfReqCommand::reqChangeParty(const RQ_SETUP_PARTY &info) {
+#line 200
+  unknown015 *param = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) unknown015;
+  param->m_RQ_SETUP_PARTY = info;
+  RQ_SETUP_PARTY &party = param->m_RQ_SETUP_PARTY;
+  bool isChange;
+  do {
+    isChange = false;
+    for (u32 index = 0; index < 2; index++) {
+      if (party.unknown00[index].unknown00 == 0 && party.unknown00[index + 1].unknown00 != 0) {
+        party.unknown00[index] = party.unknown00[index + 1];
+        party.unknown00[index + 1].unknown00 = 0;
+        isChange = true;
+      }
+    }
+  } while (isChange);
+  return GfReqManager::addCommand(param, execChangeParty);
+}
+
 void GfReqCommand::execChangeParty(const GfReqParam *param) {
   const unknown015 *request = static_cast<const unknown015 *>(param);
   GfPartyPosInfo current;
@@ -548,6 +572,13 @@ void GfReqCommand::execChangeParty(const GfReqParam *param) {
     GfSleep(1);
   }
   GfEvent::callPartyChange();
+}
+
+u32 GfReqCommand::reqMapjump(const GfMapjumpInfo &info) {
+#line 243
+  unknown019 *param = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) unknown019;
+  param->m_mapjumpInfo = info;
+  return GfReqManager::addCommand(param, execMapjump);
 }
 
 // Inferred role: destroys the handles of one weapon set of a party blade and waits until they are gone (0x71005bf04c); original name unknown.
