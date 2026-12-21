@@ -1,5 +1,6 @@
 #include "gf/object/component/pc/gf_com_property_pc.h"
 
+#include <float.h>
 #include <math.h>
 
 #include "anm/anm_qs_transform.h"
@@ -14,7 +15,14 @@
 #include "gf/object/component/gf_component.h"
 #include "gf/object/component/pc/gf_pc_agent.h" // IWYU pragma: keep
 #include "gf/object/component/pc/param/gf_pc_param.h"
+#include "gf/object/component/pc/plugin/gf_pc_attach_plugin.h"
+#include "gf/object/component/property/gf_env_property.h"
+#include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_property.h"
+#include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h" // IWYU pragma: keep
@@ -94,6 +102,83 @@ void GfComPropertyPc::cleanup() {
   unknown300 = nullptr;
   unknown38 = 0xffffffff;
   unknown3c = 0;
+}
+
+void GfComPropertyPc::procMsgObjectFlushProperty(fw::MessageObject *sender, MsgObjectFlushProperty &message) {
+  GfObjProperty *property = GfObjUtil::getProperty(static_cast<GfObj *>(unknown08)->unknownf8);
+  unknown070 *move = property->unknown18;
+  if (move != nullptr) {
+    move->unknown10 = unknown160.unknown00;
+    move->unknown20 = unknown160.unknown10;
+    GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+    if (transform != nullptr) {
+      fw::ReferenceFrame *frame = transform->unknown001().get();
+      if (frame != nullptr) {
+        move->unknown30 = frame->unknown40.unknown00;
+        move->unknown40 = frame->unknown40.unknown10;
+      }
+    }
+    move->unknown7d = unknown110_4;
+    const EnviromentSensor &sensor = *getEnvSensor();
+    const EnviromentSensor::GroundInfo *ground = sensor.unknown007();
+    if (move->unknown7d && sensor.unknown24_0) {
+      move->unknown70 = ground->unknown00.y;
+      move->unknown50 = ground->unknown10;
+    }
+    if (unknown111_3) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_6;
+    } else if (unknown110_5) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_2;
+    } else if (m_propertyField.unknown10_4) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_3;
+    } else if (m_propertyField.unknown11_1) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_1;
+    } else if (m_propertyField.unknown11_2) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_4;
+    } else if (m_propertyField.unknown11_3) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_5;
+    } else if (unknown110_1 && m_battleProperty.unknown17) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_1;
+    } else {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_0;
+    }
+    move->unknown7f = !unknown80.unknown003() || !(fabsf(unknown90) <= FLT_EPSILON) || !(fabsf(unknown94) <= FLT_EPSILON) || !m_locomotion.unknown00.unknown003() ||
+                      !m_locomotion.unknown10.unknown003() || !(fabsf(unknownc0) <= FLT_EPSILON);
+    move->unknown80 = unknown120 == 1;
+    const GfEnvProperty *env = unknown28.get();
+    if (env != nullptr) {
+      const GfEnvProperty::unknown002 *sample = env->unknown004(0);
+      move->unknownb0 = sample != nullptr ? sample->unknown34 : 0;
+      if (env->unknown2d0 & 1) {
+        move->unknownb4 = env->unknown280.unknown38;
+        move->unknown74 = env->unknown280.unknown00;
+        move->unknown78 = env->unknown280.unknown34;
+      } else {
+        move->unknownb4 = 1;
+        move->unknown74 = 0.0f;
+        move->unknown78 = 0.0f;
+      }
+    }
+    move->unknownb8 = unknown2f0;
+    move->m_GF_OBJ_HANDLE = unknown020;
+    const GfComBehavior *behavior = unknown08->getComponent<GfComBehavior>();
+    if (behavior != nullptr) {
+      pc::AttachPlugin *attach = behavior->unknown001<pc::AttachPlugin>(12);
+      if (attach != nullptr) {
+        move->m_GF_OBJ_HANDLE = attach->m_GF_OBJ_HANDLE;
+      }
+    }
+    move->unknownc8 = unknownc0;
+  }
+  if (property->unknown10 != nullptr) {
+    property->unknown10->unknown30 = unknown110_1;
+  }
+  if (unknown110_0) {
+    m_propertyField.recieveMessage(*this, sender, message);
+  }
+  if (unknown110_1) {
+    m_battleProperty.recieveMessage(*this, sender, message);
+  }
 }
 
 void GfComPropertyPc::writeBack() {

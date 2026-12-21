@@ -145,10 +145,9 @@ void BattleCharacter::SetupCustomVoiceData() {
 
 const CharacterParameter *BattleCharacter::GetCharacterParameterConst(bool) const {
   if (unknown168 == nullptr) {
-    if (unknownf6a < 0) {
-      return nullptr;
+    if (unknownf6a >= 0) {
+      unknown168 = DataManager::get()->GetCharacterParameterConst(unknownf6a);
     }
-    unknown168 = DataManager::get()->GetCharacterParameterConst(unknownf6a);
   }
   return unknown168;
 }
@@ -2573,6 +2572,17 @@ void BattleCharacter::ActionCommandEndDead() {}
 void BattleCharacter::ActionCommandRescue(const ActionCommand *, ActionCommand::COMMAND_TYPE) {}
 
 void BattleCharacter::ActionCommandEndRescue() {}
+
+bool BattleCharacter::CheckIdeaJustLevel(int level) const {
+  if (level < 0) {
+    return true;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return false;
+  }
+  return static_cast<int>(parameter->GetLevel()) - BtlSystemBalanceAccess::get()->unknownea <= level;
+}
 
 void BattleCharacter::AddIdea(u32 idea, u32 point) { gf::SCOM_ADD_IDEA::create(unknown118, idea, point); }
 

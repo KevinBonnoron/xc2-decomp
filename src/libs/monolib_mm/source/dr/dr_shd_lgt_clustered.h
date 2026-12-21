@@ -4,6 +4,7 @@
 #include "dr/dr_res_fetch.h"
 #include "dr/dr_shd_lgt_dynamic.h"
 #include "grlib/cglib_dbl_uniform_block.h"
+#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 namespace grlib {
@@ -64,12 +65,26 @@ public:
     f32 unknown2c; // Inferred role: intensity; original member name unknown.
   };
 
+  // Inferred role: cluster parameter block of the shaders; original type name unknown.
+  struct unknown004 {
+    s32 unknown00;      // Inferred role: cluster width; original member name unknown.
+    s32 unknown04;      // Inferred role: cluster height; original member name unknown.
+    s32 unknown08;      // Inferred role: screen width; original member name unknown.
+    s32 unknown0c;      // Inferred role: screen height; original member name unknown.
+    s32 unknown10;      // Inferred role: div x; original member name unknown.
+    s32 unknown14;      // Inferred role: div y; original member name unknown.
+    s32 unknown18;      // Inferred role: div z; original member name unknown.
+    s32 unknown1c;      // Inferred role: cleared; original member name unknown.
+    mm::Vec4 unknown20; // Inferred role: depth slice parameters: negated log of the first slice, reciprocal log of the ratio, last slice and light list count; original member name unknown.
+  };
+
   DrShdLgtClustered(DrMan *drMan, bool isLowResolution);
   ~DrShdLgtClustered() override;
   void createWork();
   void createPlaneEquation(mm::Vec3 &result, const mm::Vec3 &first, const mm::Vec3 &second);
   bool planeVsCone(const mm::Vec3 &first, const mm::Vec3 &normal, const mm::Vec3 &second, const mm::Vec3 &direction, f32 range, f32 angle) const;
   const unknown001 *getClusterSetting(u32 cate) const;
+  void updateCluster();
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // Forms tried without it in stockPntList (0x71008919ac): `a0 ? a4 : 2.0f`, `!a0 ? 2.0f : a4`, `a0 == false ? ...`, if/else, `intensity = 2.0f; if (a0) intensity = a4;`,
@@ -120,6 +135,7 @@ public:
 };
 
 static_assert(sizeof(DrShdLgtClustered::unknown001) == 0x14, "");
+static_assert(sizeof(DrShdLgtClustered::unknown004) == 0x30, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown15c) == 0x15c, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown160) == 0x160, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown168) == 0x168, "");

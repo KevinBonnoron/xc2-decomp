@@ -3,6 +3,7 @@
 #include "battle/battle_global.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/talk_manager_battle.h"
+#include "gf/data/gf_character_id.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
 
@@ -110,6 +111,15 @@ BattleCharacter *CharacterManager::GetControlCharacter() {
   }
 
   return unknown20[unknown65488].unknown11f0 ? &unknown20[unknown65488].unknown00 : nullptr;
+}
+
+int CharacterManager::GetCharacterIDByAiChrID(int aiId, bool isPlayer) const {
+  if (isPlayer) {
+    u8 id = unknown65489[aiId];
+    return id == 0xff ? -1 : id;
+  }
+  u8 id = unknown6549d[aiId];
+  return id == 0xff ? -1 : id;
 }
 
 bool CharacterManager::IsControlCharacter(gf::GF_OBJ_HANDLE *handle) {
@@ -309,6 +319,24 @@ void CharacterManager::SetupBGM() {
     parameter->SetupBGM();
     isReset = true;
   }
+}
+
+bool CharacterManager::IsExistHomuri() const {
+  for (int id = 0; id < CHARACTER_PLAYER_COUNT; id++) {
+    if (!unknown20[id].unknown11f0) {
+      continue;
+    }
+    const BattleCharacter &character = unknown20[id].unknown00;
+    if (!character.IsBlade()) {
+      continue;
+    }
+    // The game materializes the comparison into a bool before branching.
+    bool isHomuri = character.unknowncc8 == gf::BLADE_HOMURI;
+    if (isHomuri) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool CharacterManager::IsExistBattlePlayer() const {

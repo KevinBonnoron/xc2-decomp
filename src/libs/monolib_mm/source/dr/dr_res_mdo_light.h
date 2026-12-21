@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_col3.h"
 #include "types.h"
 
 namespace mm {
@@ -32,6 +33,31 @@ public:
     u32 unknown30; // Inferred role: offset of the light data; original member name unknown.
   };
 
+  // Inferred role: header of the light data (offsets relative to it); original type name unknown.
+  struct unknown004 {
+    u8 _00[0x04];
+    s32 unknown04; // Inferred role: light count; original member name unknown.
+    u32 unknown08; // Inferred role: offset of the light entries; original member name unknown.
+    u32 unknown0c; // Inferred role: offset of the light matrices; original member name unknown.
+  };
+
+  // Inferred role: light entry of the light data; original type name unknown.
+  struct unknown005 {
+    u8 _00[0x04];
+    u8 unknown04; // Inferred role: flags, bit 1 subtracts the light; original member name unknown.
+    u8 _05;
+    u16 unknown06;      // Inferred role: light type, 0 is a point light; original member name unknown.
+    mm::Col3 unknown08; // Inferred role: color; original member name unknown.
+    f32 unknown14;      // Inferred role: color scale; original member name unknown.
+    f32 unknown18;      // Inferred role: second spot or point parameter; original member name unknown.
+    f32 unknown1c;      // Inferred role: first spot or point parameter; original member name unknown.
+    f32 unknown20;      // Inferred role: color intensity, 0 for 1; original member name unknown.
+    f32 unknown24;      // Inferred role: spot parameter; original member name unknown.
+    f32 unknown28;      // Inferred role: spot angle; original member name unknown.
+    f32 unknown2c;      // Inferred role: size, 0 keeps the default; original member name unknown.
+    u8 _30[0x4c - 0x30];
+  };
+
   DrResMdoLight();
   ~DrResMdoLight();
   static void release(DrResMdoLight *&light);
@@ -55,6 +81,9 @@ public:
   u8 _1c[0x20 - 0x1c];
 };
 
+static_assert(offsetof(DrResMdoLight::unknown005, unknown08) == 0x08, "");
+static_assert(offsetof(DrResMdoLight::unknown005, unknown2c) == 0x2c, "");
+static_assert(sizeof(DrResMdoLight::unknown005) == 0x4c, "");
 static_assert(offsetof(DrResMdoLight, unknown08) == 0x08, "");
 static_assert(offsetof(DrResMdoLight, unknown10) == 0x10, "");
 static_assert(offsetof(DrResMdoLight, unknown18) == 0x18, "");

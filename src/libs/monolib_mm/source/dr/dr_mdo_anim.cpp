@@ -8,6 +8,7 @@
 #include "dr/dr_res_etc_params.h"
 #include "dr/dr_res_mdo_mat.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
@@ -129,6 +130,43 @@ f32 DrMdoAnim::getHermiteAttr(const MdsFixAnmInf *inf, f32 frame) {
     }
   }
   return 0.0f;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: orthographic projection with the z axis left as it is. With the rows written in the caller: 595 instructions against 588.
+static void setOrthographic(mm::Mat44 &projection, f32 top, f32 bottom, f32 left, f32 right) {
+  projection.rows[0][0] = 2.0f / (right - left);
+  projection.rows[0][1] = 0.0f;
+  projection.rows[0][2] = 0.0f;
+  projection.rows[0][3] = 0.0f;
+  projection.rows[1][0] = 0.0f;
+  projection.rows[1][1] = 2.0f / (top - bottom);
+  projection.rows[1][2] = 0.0f;
+  projection.rows[1][3] = 0.0f;
+  projection.rows[2][0] = 0.0f;
+  projection.rows[2][1] = 0.0f;
+  projection.rows[2][2] = 1.0f;
+  projection.rows[2][3] = 0.0f;
+  projection.rows[3][0] = -(left + right) / (right - left);
+  projection.rows[3][1] = -(top + bottom) / (top - bottom);
+  projection.rows[3][2] = 0.0f;
+  projection.rows[3][3] = 1.0f;
+}
+
+void DrMdoAnim::calcPlaneMatrix(mm::Mat44 *matrix, const f32 *work) {
+  matrix->unknown017(work[5] * mm::DEG_TO_RAD);
+  mm::Mat44 rotation;
+  rotation.setRotY(work[4] * mm::DEG_TO_RAD);
+  matrix->unknown009(rotation, *matrix);
+  rotation.unknown016(work[3] * mm::DEG_TO_RAD);
+  matrix->unknown009(rotation, *matrix);
+  matrix->rows[3][0] = work[0];
+  matrix->rows[3][1] = work[1];
+  matrix->rows[3][2] = work[2];
+  mm::Mat44 projection;
+  setOrthographic(projection, 1.0f / work[7], -1.0f / work[7], -1.0f / work[6], 1.0f / work[6]);
+  matrix->unknown009(projection, *matrix);
+  matrix->unknown012();
 }
 
 void DrMdoAnim::calcAnimFrameOnly(const MdsFixAnmCate *cate, f32 frame) {

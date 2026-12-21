@@ -893,7 +893,7 @@ void LocatorGimmick::update() {
     if (!warp->unknown002()->isPopCondCommonMatched()) {
       return;
     }
-    m_pos = warp->unknown003()->unknown00;
+    m_pos = *warp->unknown005();
     break;
   }
   case gmk::GmkDoor::GMK_TYPE:

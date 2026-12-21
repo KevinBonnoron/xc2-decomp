@@ -6,6 +6,7 @@
 #include "eflib/effect_send_param.h"
 #include "framework/coli/coli_manager.h"
 #include "framework/effect/effect_manager.h"
+#include "framework/memory/framework_memory.h"
 #include "fw/fw_debug.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_update_info.h"
@@ -359,6 +360,22 @@ void GfFieldLod::validateBySaveData() {
     get()->setFade(top + i, isFadeIn != 0, false);
     u32 isReverse = GfGameFlag::getLocal(1, unknown002 + i);
     get()->setAnimReverse(top + i, isReverse != 0, true);
+  }
+}
+
+void GfFieldLod::createBdatInfos() {
+  unknown810.destroy();
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_LODLIST);
+  int top = Bdat::getIdTop(bdat);
+  int count = Bdat::getIdCount(bdat);
+  unknown810.setAllocator(fw::FrameworkMemory::getAllocator(5));
+  unknown810.reserve(count);
+  for (int i = 0; i < count; i++) {
+    int bdatId = top + i;
+    if (m_fieldLodColiAnim.isLodIdExist(unknown08[bdatId - top])) {
+      unknown810.push_back(BdatInfo(0));
+      unknown810.back().create(bdatId);
+    }
   }
 }
 

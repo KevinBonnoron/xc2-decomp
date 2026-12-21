@@ -600,6 +600,43 @@ bool BgmTrack::makePlayFileName(mm::mtl::FixStr<64> &name) const {
   return false;
 }
 
+void BgmTrack::streamPlay(BGMCOND &cond) {
+  GfSound *sound = GfSound::get();
+  if (sound == nullptr || cond.unknown10) {
+    return;
+  }
+  if (cond.unknown14.empty()) {
+    mm::mtl::FixStr<64> name;
+    u32 bgmID;
+    if (makeBgmFile(name, bgmID, m_bgmCondID, cond.unknown58)) {
+      for (BGMCOND &other : unknown08) {
+        if (cond.unknown58 != other.unknown58 && bgmID == other.unknown0c && other.m_soundHandle.isValid()) {
+          cond.copyPlayInfo(other);
+          other.clear();
+        }
+      }
+      if (!cond.m_soundHandle.isValid()) {
+        cond.m_soundHandle = sound->playBgm(name.c_str(), getVolume(), false, -1, static_cast<fw::SoundCategory>(m_categoryApply));
+        if (cond.m_soundHandle.isValid()) {
+          cond.unknown0c = bgmID;
+        }
+      }
+    }
+  } else if (!cond.isSilentPlay()) {
+    cond.m_soundHandle = sound->playBgm(cond.unknown14.c_str(), getVolume(), false, -1, static_cast<fw::SoundCategory>(m_categoryApply));
+    if (cond.m_soundHandle.isValid() && unknown61c > 0.0f) {
+      sound->setPlayTime(cond.m_soundHandle, unknown61c);
+    }
+    if (cond.isSilentPlay()) {
+      cond.unknown11 = 1;
+    }
+  }
+  if (cond.isInvalidPlay() && !cond.isSilentPlay()) {
+    cond.unknown10 = 1;
+    cond.unknown00 = 0.0f;
+  }
+}
+
 void BgmTrack::update(const fw::UpdateInfo &info) {
   calcMultiplyVolume(info);
   bool isPlay = false;

@@ -99,8 +99,35 @@ struct unknown002 {
 };
 
 GfFobjDropitem::GfFobjDropitem(GF_OBJ_HANDLE *handle)
-    : unknown08(0), unknown0a(0), unknown0c(false), unknown0e(0), m_GF_OBJ_HANDLE(handle), unknown20(0.0f, 0.0f, 0.0f), unknown30(0), unknown34(0.0f), unknown38(0.0f), unknown3c(0.0f),
-      unknown50(false), unknown54(0) {}
+    : unknown0e(0), m_GF_OBJ_HANDLE(handle), unknown20(0.0f, 0.0f, 0.0f), unknown30(0), unknown34(0.0f), unknown38(0.0f), unknown3c(0.0f), unknown50(false), unknown54(0) {}
+
+void GfFobjDropitem::initialize() {
+  GfObjSetupFieldObj *setup = GfObjUtil::getObjSetup<GfObjSetupFieldObj>(m_GF_OBJ_HANDLE);
+  bindToGfObj(m_GF_OBJ_HANDLE);
+  const GfDropitemParam &param = GfFobjManager::getDropitemParams()->getParamByBdatId(setup->unknown6c);
+  m_dropitemParamInst.create(param, setup->unknown70);
+  mm::Mat44 matrix;
+  matrix.unknown011(setup->unknown30);
+  mm::Vec3 velocity;
+  unknown20 = matrix.unknown023(m_dropitemParamInst.getInitVelocity(velocity));
+  unknown30 = 0;
+  unknown34 = 0.0f;
+  unknown3c = 0.0f;
+  unknown50 = false;
+  f32 scale = param.unknown3c;
+  if (setup->unknown74 > 0.0f) {
+    unknown34 = -setup->unknown74;
+    scale = 0.0f;
+  }
+  GfObjAcc acc(m_GF_OBJ_HANDLE);
+  acc.setModelScale(scale);
+  acc.setGpuClip(false);
+  unknown08.create(setup->unknown84);
+  u8 *bdat = GfDataBdat::getFP(setup->unknown78);
+  if (Bdat::getMember(bdat, "Rarity") != nullptr) {
+    unknown0e = Bdat::getValCheck(bdat, "Rarity", setup->unknown7c, 1);
+  }
+}
 
 void GfFobjDropitem::bindToGfObj(GF_OBJ_HANDLE *handle) const {
   GfObjAcc acc(handle);

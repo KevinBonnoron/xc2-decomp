@@ -3,8 +3,9 @@
 
 #include "device/dev_file_archiver.h"
 #include "device/dev_file_dic_allocator.h"
+#include "ml/work_root.h"
 #include "mm_mtl/singleton.h" // IWYU pragma: keep
-#include "mm_mtl/vector.h"    // IWYU pragma: keep
+#include "mm_mtl/vector.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -23,6 +24,36 @@ bool DevFileArchiver::getFileInfo(MEDIA media, const char *path, FileInfoResult 
     }
   }
   return false;
+}
+
+bool DevFileArchiver::enumFolderFiles(MEDIA media, const char *folder, mm::mtl::Vector<mm::mtl::FixStr<256>> &files, bool) const {
+  files.clear();
+  const mm::mtl::FixedVector<unknown002 *, 16> &archives = unknown10[media].unknown08;
+  size_t size = 0;
+  for (unknown002 *const *it = archives.begin(); it != archives.end(); ++it) {
+    size += (*it)->unknown190.unknown38;
+  }
+  if (size == 0) {
+    return false;
+  }
+  char key[1024];
+  mm::mtl::Vector<DevFileDictionary<int, DevFileDicAllocator, -1, -2, true>::result_triple_type> results;
+  results.setAllocator(mtl::MemManager::getAllocator(WorkRoot::getMemTMP()));
+  results.resize(size);
+  for (unknown002 *const *it = archives.begin(); it != archives.end(); ++it) {
+    unknown002 *archive = *it;
+    strcpy(key, folder);
+    size_t length = strlen(folder);
+    size_t num = archive->unknown190.commonPrefixPredict(folder, &results[0], results.size());
+    for (size_t i = 0; i < num; i++) {
+      archive->unknown190.unknown003(key + length, results[i].unknown08, results[i].unknown10);
+      const unknown001 &entry = archive->unknown1e8[results[i].unknown00];
+      if (entry.unknown14 != -1 && !(entry.unknown10 & 1)) {
+        files.push_back(key);
+      }
+    }
+  }
+  return true;
 }
 
 bool DevFileArchiver::removeArchive(MEDIA media, const char *name) {
@@ -81,10 +112,6 @@ template class ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>
 template void ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::reallocArray(ninfo *&array, int size, int from);
 
 template void ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::reallocArray(block *&array, int size, int from);
-
-template size_t ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::commonPrefixPredict(const char *key, result_triple_type *result, size_t resultLength);
-
-template void mm::mtl::Vector<ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::result_triple_type>::resize(size_t);
 
 template void mm::mtl::Vector<ml::DevFileDictionary<int, ml::DevFileDicAllocator, -1, -2, true>::result_triple_type>::extend(size_t, size_t);
 

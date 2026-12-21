@@ -60,6 +60,7 @@ public:
   static void destroy();
   static void update(const fw::UpdateInfo &info);
   static void postUpdate(const fw::UpdateInfo &info);
+  void updateEnterLeaveObj(const fw::UpdateInfo &info);
   static const mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UNKNOWN_1024> *getList(u32 objectType);
   static void getList(mm::mtl::FixedVector<GF_OBJ_HANDLE *, GAME_UNKNOWN_1024> &list, u32 objectType);
   mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UNKNOWN_1024> *getListType(u32 objectType, GF_OBJ_HANDLE *handle);

@@ -1,9 +1,12 @@
 #include "gmk/gmk_battle_lock.h"
 
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/game/gf_game_manager.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 
 namespace fw {
 enum EF_CATEGORY : int;
@@ -91,6 +94,36 @@ void GmkBattleLock::update(f32 deltaTime) {
       fw::EffectManager::get()->setDisp(unknownc0, isDisp);
     }
   }
+}
+
+void GmkBattleLock::applyEffectParam() const {
+  if (unknownc0 == 0) {
+    return;
+  }
+  effect::SendParam param;
+  switch (m_createBaseInfo.unknown10->unknown0c) {
+  case SHAPE_TYPE_UNKNOWN_3:
+    param.unknown00.unknown010(m_createBaseInfo.m_xform->unknown20.x, m_createBaseInfo.m_xform->unknown20.y, m_createBaseInfo.m_xform->unknown20.z);
+    break;
+  case SHAPE_TYPE_UNKNOWN_4:
+    param.unknown00.unknown010(m_createBaseInfo.m_xform->unknown20.x, m_createBaseInfo.m_xform->unknown20.y, m_createBaseInfo.m_xform->unknown20.x);
+    break;
+  case SHAPE_TYPE_UNKNOWN_0:
+  case SHAPE_TYPE_UNKNOWN_1:
+  case SHAPE_TYPE_UNKNOWN_2:
+    param.unknown00.unknown010(mm::Vec3::unit.x, mm::Vec3::unit.y, mm::Vec3::unit.z);
+    break;
+  default:
+    break;
+  }
+  mm::Mat44 rotation;
+  rotation.unknown011(m_createBaseInfo.m_xform->unknown10);
+  param.unknown00 = param.unknown00 * rotation;
+  mm::Vec3 position = m_createBaseInfo.m_xform->unknown00;
+  param.unknown00.rows[3][0] += position.x;
+  param.unknown00.rows[3][1] += position.y;
+  param.unknown00.rows[3][2] += position.z;
+  fw::EffectManager::get()->setParam(unknownc0, &param);
 }
 
 } // namespace gmk

@@ -7,6 +7,12 @@
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
 
+namespace mm {
+namespace mtl {
+class ReferenceObject;
+} // namespace mtl
+} // namespace mm
+
 namespace gf {
 
 class GfMenuCallContext;
@@ -38,7 +44,8 @@ public:
     unknown142 unknown0c;                         // Inferred role: work values; original member name unknown.
     GfMenuObjCommonDetail *m_menuObjCommonDetail; // Inferred role: owner, always null; original member name unknown.
     OpenParam m_openParam;                        // Inferred role: param of the opened detail; original member name unknown.
-    u8 _60[0xa0 - 0x60];
+    u16 unknown60;                                // Inferred role: page of the detail ids; original member name unknown.
+    mm::mtl::ReferenceObject *unknown68[7];       // Role and original member name unknown.
   };
 
   GfMenuObjCommonDetail(u32 handle);

@@ -86,6 +86,14 @@ public:
     }
   }
 
+  // Inferred helper: places the object; original name unknown. Evidence: inlined in GfObjFactory::createBlade (0x7100586858), which copies both vectors before the first store, loading the address
+  // of the rotation first.
+  void unknown009(mm::Vec3 rotation, mm::Vec3 position) {
+    unknown60 = position;
+    unknown70 = rotation;
+    unknown80 = true;
+  }
+
   u32 unknown08; // Inferred role: character type; original member name unknown.
   u32 unknown0c; // Inferred role: object category, 1 by default; original member name unknown.
   u32 m_bladeID;
@@ -393,6 +401,18 @@ public:
     unknown90 = true;
     m_GF_OBJ_HANDLE = driver;
     unknown91 = isCurrent;
+  }
+
+  // Inferred helper: sets up the weapon of a trinity blade; original name unknown. Evidence: inlined in GfObjFactory::createBlade (0x7100586858), which loads the party member before the weapon.
+  void unknown007(u32 partyId, u32 weapon, int slot, GF_OBJ_HANDLE *owner, GF_OBJ_HANDLE *driver) {
+    unknown08 = unknown030_8;
+    unknown20 = partyId;
+    m_bladeID = weapon;
+    unknown94 = slot;
+    m_GF_OBJ_HANDLE = driver;
+    unknown1e4 = GFATTACH_UNKNOWN_3;
+    unknown30 = owner;
+    unknown38 = owner;
   }
 
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.

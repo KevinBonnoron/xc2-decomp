@@ -2,7 +2,9 @@
 
 #include <math.h>
 
+#include "dr/dr_mdo_ctl_mpf_auto.h" // IWYU pragma: keep
 #include "dr/dr_mdo_mpf_man.h"
+#include "dr/dr_mpf_work_auto_inf.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
 #include "grlib/cglib_vtx_instans.h"
 #include "ml/rand.h"
@@ -52,12 +54,10 @@ void DrMdoCtlMpfWork::createAutoList(int index, DrCalcViewWork *view, grlib::CGL
   }
 }
 
-// 0x71007fa7c0: unlike createAutoList, the game loads the select base before the scale halfword. Measured 2026-12-11: with the scale expression in either declaration
-// order the loads come in the other order (first difference at +0x0 or +0x10, 20 instructions each); reading the halfword into `raw` first matches (20 instructions).
+// 0x71007fa7c0: same shape as createAutoList.
 void DrMdoCtlMpfWork::createPosList(int index, grlib::CGLibVtxInstans *instans) {
-  u16 raw = m_mdsMpfObjData[index].unknown02;
   _wkMpfObjSelect *select = &m_wkMpfObjSelect[index];
-  f32 scale = raw * 0.01f;
+  f32 scale = m_mdsMpfObjData[index].unknown02 * 0.01f;
   if (select->unknown22 & 1) {
     createPosMdlRenderList(select, instans, scale, m_wkMpfObjBuff[index], m_wkMpfAlphaObjBuff[index]);
   } else {
@@ -91,6 +91,187 @@ static void unknown031(_wkMpfInsMdlVertex *vertex, const MdsMpfPosData *pos, f32
   vertex->unknown00[1][3] = position.y;
   vertex->unknown00[2][3] = position.z;
   vertex->unknown30 = pos->unknown0c;
+}
+
+// Inferred layout: instance of a billboard; original type and member names unknown.
+struct unknown1041 {
+  f32 unknown00;
+  f32 unknown04;
+  f32 unknown08;
+  unknown737 unknown0c;
+  u8 _10[0x18 - 0x10];
+};
+
+static_assert(sizeof(unknown1041) == 0x18, "");
+
+// Inferred layout: size of the billboards of a type; original type and member names unknown.
+struct unknown1042 {
+  f32 unknown00;
+  f32 unknown04;
+};
+
+// Inferred layout: size and type of a group of billboards; original type and member names unknown.
+struct unknown1043 {
+  f32 unknown00;
+  f32 unknown04;
+  s32 unknown08;
+};
+
+// Inferred role: fills the billboard instance of a position; original name unknown.
+static void unknown1044(unknown1041 *vertex, const MdsMpfPosData *pos) {
+  // A mm::Vec3 local, as in unknown031: x and y are then one 64-bit load.
+  mm::Vec3 position(pos->unknown00, pos->unknown04, pos->unknown08);
+  vertex->unknown00 = position.x;
+  vertex->unknown04 = position.y;
+  vertex->unknown08 = position.z;
+  vertex->unknown0c = pos->unknown0c;
+}
+
+// Inferred role: takes the next billboard instance of a type; original name unknown.
+static unknown1041 *unknown1045(void *const *vertices, u16 *indices, u32 type) {
+  unknown1041 *vertex = static_cast<unknown1041 *>(vertices[type]) + indices[type];
+  indices[type]++;
+  return vertex;
+}
+
+// 0x7100801808, 393 instructions: billboard instances (0x18 bytes) of the positions, in one run or grouped by type (flag 4), with the size of each type in front.
+// The two layout loops and the copy loops stay written out, as in the game and createPosMdlRenderList.
+void DrMdoCtlMpfWork::createPosBillRenderList(_wkMpfObjSelect *select, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff) {
+  if (select->m_objChk == 0) {
+    return;
+  }
+  u32 offset = instans->unknown08;
+  if ((offset & 0x1f) != 0) {
+    offset += -offset & 0x1f;
+    instans->unknown08 = offset;
+  }
+  void *buffer = instans->getNextInstansBuff();
+  u32 headerSize = select->unknown22 & 4 ? 0x180 : 0x100;
+  select->unknown2e = (select->unknown22 & 4) | 8;
+  select->unknown28 = offset;
+  select->unknown2c = headerSize;
+  u8 *data = static_cast<u8 *>(buffer) + headerSize;
+  u32 dataOffset = offset + headerSize;
+  void *posVertex[32];
+  u16 posIndex[32];
+  void *alphaVertex[32];
+  u16 alphaIndex[32];
+  bool hasAlpha = false;
+  if (scale == 0.0f && !(select->unknown22 & 4)) {
+    unknown1042 *sizes = static_cast<unknown1042 *>(buffer);
+    sizes->unknown00 = 1.0f;
+    sizes->unknown04 = 1.0f;
+    select->unknown26 = 1;
+    select->unknown08[0] = dataOffset;
+    select->unknown18[0] = 0;
+    s32 posTotal = 0;
+    s32 alphaTotal = 0;
+    for (int i = 0; i < 32; i++) {
+      posTotal += select->unknown00[i];
+      alphaTotal += select->unknown10[i];
+    }
+    select->unknown00[0] = posTotal;
+    posVertex[0] = data;
+    size_t posSize = posTotal * sizeof(unknown1041);
+    alphaVertex[0] = data + posSize;
+    select->unknown10[0] = alphaTotal;
+    select->unknown18[0] = posSize + dataOffset;
+    instans->unknown08 += headerSize + select->m_objChk * sizeof(unknown1041);
+  } else if (select->unknown22 & 4) {
+    select->unknown26 = 0;
+    f32 step = (scale + scale) * 0.03125f;
+    unknown1043 *groups = static_cast<unknown1043 *>(buffer);
+    u32 used = 0;
+    for (int i = 0; i < 32; i++) {
+      posIndex[i] = 0;
+      alphaIndex[i] = 0;
+      if (select->unknown00[i] != 0 || select->unknown10[i] != 0) {
+        posVertex[i] = data + used;
+        select->unknown08[select->unknown26] = used + dataOffset;
+        select->unknown00[select->unknown26] = select->unknown00[i];
+        used += select->unknown00[i] * sizeof(unknown1041);
+        alphaVertex[i] = data + used;
+        select->unknown18[select->unknown26] = used + dataOffset;
+        select->unknown10[select->unknown26] = select->unknown10[i];
+        used += select->unknown10[i] * sizeof(unknown1041);
+        select->unknown26++;
+        groups->unknown04 = step * i - scale + 1.0f;
+        groups->unknown00 = (i & 1) == 0 ? -1.0f : 1.0f;
+        groups->unknown08 = i * 2;
+        groups++;
+      }
+    }
+    instans->unknown08 += headerSize + select->m_objChk * sizeof(unknown1041);
+    for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
+      const void **entry = chunk->unknown08;
+      int count = chunk->unknown00;
+      for (int i = 0; i < count; i++, entry++) {
+        const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
+        unknown1044(unknown1045(posVertex, posIndex, pos->unknown0c.unknown03 & 0xf), pos);
+      }
+    }
+    for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
+      const void **entry = chunk->unknown08;
+      u8 *alpha = chunk->unknown10;
+      int count = chunk->unknown00;
+      for (int i = 0; i < count; i++, entry++, alpha++) {
+        const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
+        unknown1041 *vertex = unknown1045(alphaVertex, alphaIndex, pos->unknown0c.unknown03 & 0xf);
+        unknown1044(vertex, pos);
+        vertex->unknown0c.unknown03 = *alpha;
+        hasAlpha = true;
+      }
+    }
+    if (hasAlpha) {
+      select->unknown22 |= 8;
+    }
+    return;
+  } else {
+    select->unknown26 = 0;
+    f32 step = (scale + scale) * 0.03125f;
+    unknown1042 *sizes = static_cast<unknown1042 *>(buffer);
+    u32 used = 0;
+    for (int i = 0; i < 32; i++) {
+      posIndex[i] = 0;
+      alphaIndex[i] = 0;
+      if (select->unknown00[i] != 0 || select->unknown10[i] != 0) {
+        posVertex[i] = data + used;
+        select->unknown08[select->unknown26] = used + dataOffset;
+        select->unknown00[select->unknown26] = select->unknown00[i];
+        used += select->unknown00[i] * sizeof(unknown1041);
+        alphaVertex[i] = data + used;
+        select->unknown18[select->unknown26] = used + dataOffset;
+        select->unknown10[select->unknown26] = select->unknown10[i];
+        used += select->unknown10[i] * sizeof(unknown1041);
+        select->unknown26++;
+        sizes->unknown04 = step * i - scale + 1.0f;
+        sizes->unknown00 = (i & 1) == 0 ? -1.0f : 1.0f;
+        sizes++;
+      }
+    }
+    instans->unknown08 += headerSize + select->m_objChk * sizeof(unknown1041);
+  }
+  unknown1041 *vertex = static_cast<unknown1041 *>(posVertex[0]);
+  for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
+    const void **entry = chunk->unknown08;
+    int count = chunk->unknown00;
+    for (int i = 0; i < count; i++, vertex++) {
+      unknown1044(vertex, static_cast<const MdsMpfPosData *>(entry[i]));
+    }
+  }
+  for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
+    const void **entry = chunk->unknown08;
+    u8 *alpha = chunk->unknown10;
+    int count = chunk->unknown00;
+    for (int i = 0; i < count; i++, vertex++) {
+      unknown1044(vertex, static_cast<const MdsMpfPosData *>(entry[i]));
+      vertex->unknown0c.unknown03 = alpha[i];
+      hasAlpha = true;
+    }
+  }
+  if (hasAlpha) {
+    select->unknown22 |= 8;
+  }
 }
 
 // 0x7100801238, 372 instructions: model instances (0x38 bytes) of the positions, in one run (flag 4 clear) or grouped by type (flag 4 set). The four copy loops stay written out
@@ -390,6 +571,33 @@ void DrMdoCtlMpfWork::stockObj(int index, const MdsMpfPosData *pos, f32 alpha) {
   m_wkMpfObjSelect[index].m_objChk++;
   m_wkMpfObjSelect[index].unknown10[pos->unknown0c.unknown03 & 0xf]++;
   (this->*m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff->unknown20.unknown00)(m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff, pos, index, alpha);
+}
+
+// Inferred role: type of a point of a work list, from the bits of its address; original name unknown.
+static u64 unknown1046(const unknown513 *point) {
+  u64 address = reinterpret_cast<u64>(point);
+  return ((address >> 8) + (address >> 16) + (address >> 24)) & 0xf;
+}
+
+// The points of a work list follow its header.
+void DrMdoCtlMpfWork::stockPos(int index, const _MPFWorkAutoInf *work) {
+  m_wkMpfObjSelect[index].m_objChk += work->unknown00;
+  const unknown513 *point = reinterpret_cast<const unknown513 *>(work + 1);
+  int count = work->unknown00;
+  for (int i = 0; i < count; i++, point++) {
+    m_wkMpfObjSelect[index].unknown00[unknown1046(point)]++;
+  }
+  (this->*m_wkMpfObjSelect[index].m_wkMpfObjBuff->unknown18.unknown00_1)(m_wkMpfObjSelect[index].m_wkMpfObjBuff, work, index);
+}
+
+void DrMdoCtlMpfWork::stockAlphaPos(int index, const _MPFWorkAutoInf *work) {
+  m_wkMpfObjSelect[index].m_objChk += work->unknown00;
+  const unknown513 *point = reinterpret_cast<const unknown513 *>(work + 1);
+  int count = work->unknown00;
+  for (int i = 0; i < count; i++, point++) {
+    m_wkMpfObjSelect[index].unknown10[unknown1046(point)]++;
+  }
+  (this->*m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff->unknown20.unknown00_1)(m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff, work, index);
 }
 
 } // namespace ml

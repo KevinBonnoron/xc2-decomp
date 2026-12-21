@@ -19,6 +19,7 @@ struct unknown740 {
   u32 unknown00; // Inferred role: first value, copied to DrMdoNode::unknown182; original member name unknown.
   u32 unknown04; // Inferred role: node count; original member name unknown.
   u32 unknown08; // Inferred role: offset of the node infos; original member name unknown.
+  u32 unknown0c; // Inferred role: offset of the node matrices; original member name unknown.
 };
 
 static_assert(offsetof(unknown740, unknown08) == 0x08, "");

@@ -213,6 +213,8 @@ public:
     VerticalData *unknown30; // Inferred role: result; original member name unknown.
   };
 
+  // Inferred role: the ground info of the last check, null when no ground was found; original name unknown.
+  const GroundInfo *unknown007() const;
   static void searchVertical(const mm::Vec3 &position, VerticalPacket *packet);
   static void searchHorizon(const mm::Vec3 &position, HorizonPacket *packet);
   void check(const fw::Transform &transform, fw::ParamAdapter param);
@@ -255,6 +257,8 @@ public:
   f32 unknown290;              // Inferred role: unknown scale; original member name unknown.
   u8 _294[0x2a0 - 0x294];
 };
+
+inline const EnviromentSensor::GroundInfo *EnviromentSensor::unknown007() const { return unknown24_0 ? &m_verticalData : nullptr; }
 
 static_assert(sizeof(EnviromentSensor::GroundInfo) == 0x70, "");
 static_assert(offsetof(EnviromentSensor::GroundInfo, m_GF_OBJ_HANDLE) == 0x38, "");

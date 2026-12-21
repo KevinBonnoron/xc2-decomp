@@ -270,6 +270,25 @@ inline f32 unknown003(f32 r) {
   return r;
 }
 
+// Inferred helper: vector rotated by the upper 3x3 of a matrix (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2
+// of its column), without the translation row; original name unknown. Users: DebDraw::renderRealSphere (1.0.0: 0x710070a108, 101
+// instructions, no call: the game inlines it), both loops of DebDraw::renderCapsule (0x710070b27c and 0x710070b388, no call either), the
+// arrow end of the Mat44 overloads of DebDraw::renderArrowAxis, renderArrowAxisX, Y and Z (0x710071cb14, 0x710071d67c: inlined into each
+// isCube arm; written out the transform is hoisted above the branch, 278 against 298 instructions in renderArrowAxisX) and the sphere and
+// capsule arms of gmk::AGmkBase::getPositionInShape (0x71005e2058; written out in the sphere arm, 11 of 264 rows differ).
+// Forms tried without the helper in renderRealSphere: the rotated point in a local `mm::Vec3 point` before `add(...)` gives 101
+// instructions too, but the game's load of the virtual `add` (ldr x24, [x8, #0x70]) before the sinf/cosf calls becomes a load after them
+// (blr x8 against blr x24) and the registers differ; the three sums written inside the arguments of `add`, each repeating
+// sinf(angle) * radius, give 114 instructions. renderCapsule matches (196 instructions) with the helper and with the sums written out in
+// both loops, so the helper is the form (decision 2026-11-14 #31, P4). DebDraw::renderCircle(const Mat44 &) (0x7100706f44) rotates a
+// circle point the same way and adds the translation row: it is the transformPoint helper of scn_deb_draw.cpp, not this helper plus a
+// separate `+ Vec3(row 3)` (that form gives the same 89 instructions with the translation adds in the other operand order).
+inline Vec3 unknown019(const Mat44 &rotation, const Vec3 &vector) {
+  return Vec3(vector.x * rotation.rows[0][0] + vector.y * rotation.rows[1][0] + vector.z * rotation.rows[2][0],
+              vector.x * rotation.rows[0][1] + vector.y * rotation.rows[1][1] + vector.z * rotation.rows[2][1],
+              vector.x * rotation.rows[0][2] + vector.y * rotation.rows[1][2] + vector.z * rotation.rows[2][2]);
+}
+
 // Inferred helper: shortest rotation from the unit vector from to the unit vector to (a half turn about Y when they are
 // opposite); original name unknown. Evidence: the same inlined body in fw::PrimCapsule::getRot (0x7100197c14, from unitY),
 // btl::BattleCharacter::SetWarpPostureByDir (0x7100025f20, from unitZ) and the shake camera CalcShift (0x7100085940, block at

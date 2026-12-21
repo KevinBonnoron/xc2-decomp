@@ -275,6 +275,18 @@ f32 ElementalComboManager::CalcRestTimeRatio(const ELEMENTAL_COMBO_DATA &combo) 
   return combo.unknown10 / combo.unknown0c;
 }
 
+void ElementalComboManager::SetRestTimeSpeed(f32 speed) {
+  u16 value = static_cast<u16>(speed * 2000.0f);
+  if (value > 64000) {
+    value = 64000;
+  }
+  for (int i = 0; i < ELEMENTAL_COMBO_COUNT; i++) {
+    if (unknown6b8[i].unknown76 != 0) {
+      unknown6b8[i].unknown74 = value;
+    }
+  }
+}
+
 void ElementalComboManager::SetElementalValue(int attribute, f32 value) {
   if (static_cast<u32>(attribute) > ATTRIBUTE_COUNT) {
     return;

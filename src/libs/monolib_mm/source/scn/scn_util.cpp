@@ -1,5 +1,6 @@
 #include "ml/scn_util.h"
 
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
@@ -38,6 +39,32 @@ bool ScnUtil::isCrossLine(const mm::Pnt<int> &a, const mm::Pnt<int> &b, const mm
     return sideA.x * sideB.x + sideA.y * sideB.y + sideA.z * sideB.z < 0.0f;
   }
   return false;
+}
+
+// The four edge planes are written out (ruling 8): a file-local helper returning the plane of an edge gives 319 instructions with 62 differing rows, a loop
+// over the four corners 152 instructions.
+bool ScnUtil::checkPointPos4(const mm::Vec3 &first, const mm::Vec3 &second, const mm::Vec3 &third, const mm::Vec3 &fourth, const mm::Pnt<int> &point) {
+  mm::Plane firstEdge;
+  firstEdge.normal.unknown004(second - first, mm::Vec3(0.0f, 0.0f, 1.0f));
+  firstEdge.set(first, firstEdge.normal);
+  mm::Plane secondEdge;
+  secondEdge.normal.unknown004(third - second, mm::Vec3(0.0f, 0.0f, 1.0f));
+  secondEdge.set(second, secondEdge.normal);
+  mm::Plane thirdEdge;
+  thirdEdge.normal.unknown004(fourth - third, mm::Vec3(0.0f, 0.0f, 1.0f));
+  thirdEdge.set(third, thirdEdge.normal);
+  mm::Plane fourthEdge;
+  fourthEdge.normal.unknown004(first - fourth, mm::Vec3(0.0f, 0.0f, 1.0f));
+  fourthEdge.set(fourth, fourthEdge.normal);
+  mm::Vec3 position = unknown001(point);
+  f32 side = firstEdge.normal.unknown005(position) + firstEdge.distance;
+  if (side * (secondEdge.normal.unknown005(position) + secondEdge.distance) < 0.0f) {
+    return false;
+  }
+  if (side * (thirdEdge.normal.unknown005(position) + thirdEdge.distance) < 0.0f) {
+    return false;
+  }
+  return side * (fourthEdge.normal.unknown005(position) + fourthEdge.distance) >= 0.0f;
 }
 
 bool ScnUtil::checkLineRect(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Rect<int> &rect) {

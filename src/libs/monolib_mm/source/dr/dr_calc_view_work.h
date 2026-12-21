@@ -19,6 +19,14 @@ public:
   void begin(int loop);
   void updateDitherMatrix();
   void end();
+  // Uniform writers run by end() into the static and per view uniform blocks, in this order.
+  static int (DrCalcViewWork::*s_pStockStatic[16])(f32 *work, bool isStatic);
+  static int (DrCalcViewWork::*s_pStockToon[3])(f32 *work);
+  static int (DrCalcViewWork::*s_pStockToon2[1])(f32 *work);
+  static int (DrCalcViewWork::*s_pStockLight[6])(f32 *work);
+  static int (DrCalcViewWork::*s_pStockMpf[11])(f32 *work);
+  static int (DrCalcViewWork::*s_pStockDither[2])(f32 *work);
+  static int (DrCalcViewWork::*s_pStockInvDither[2])(f32 *work);
   f32 getPixlLen(f32 depth, f32 length) const;
   void shadowBegin(const mm::Mat44 &matrix);
   void shadowEnd();
@@ -108,13 +116,13 @@ public:
   mm::Vec3 unknown770;  // Inferred role: prev view pos; original member name unknown.
   mm::Vec3 unknown780;  // Inferred role: prev view direction; original member name unknown.
   f32 unknown790;       // Inferred role: smoothed distance moved by the view (DrCalcViewWork::begin, 1.0.0: 0x71008ad7ec); original member name unknown.
-  u8 _794[0x798 - 0x794];
-  f32 unknown798;  // Inferred role: scale of the blur parameter (DrPixlPostObjMotionBlur2::calcBlurWork, 0x71008bc2b4); original member name unknown.
-  f32 unknown79c;  // Inferred role: distance moved by the view since the last begin; original member name unknown.
-  f32 unknown7a0;  // Inferred role: distance moved by the view in the last begin; original member name unknown.
-  f32 unknown7a4;  // Inferred role: dot product of the view direction with the previous one; original member name unknown.
-  bool unknown7a8; // Inferred role: cloud plane enabled, set by DrEnvColiParameter::calcParams (0x71007d2970); original member name unknown.
-  bool unknown7a9; // Inferred role: cloud hole, set from CloudMan::isHole by DrEnvColiParameter::calcParams (0x71007d2a6c); original member name unknown.
+  f32 unknown794;       // Inferred role: like unknown798, but moved to 1 while the current render flags of DrMdlMan have unknown05 set (end); original member name unknown.
+  f32 unknown798;       // Inferred role: scale of the blur parameter (DrPixlPostObjMotionBlur2::calcBlurWork, 0x71008bc2b4); original member name unknown.
+  f32 unknown79c;       // Inferred role: distance moved by the view since the last begin; original member name unknown.
+  f32 unknown7a0;       // Inferred role: distance moved by the view in the last begin; original member name unknown.
+  f32 unknown7a4;       // Inferred role: dot product of the view direction with the previous one; original member name unknown.
+  bool unknown7a8;      // Inferred role: cloud plane enabled, set by DrEnvColiParameter::calcParams (0x71007d2970); original member name unknown.
+  bool unknown7a9;      // Inferred role: cloud hole, set from CloudMan::isHole by DrEnvColiParameter::calcParams (0x71007d2a6c); original member name unknown.
   u8 _7aa[0x7ac - 0x7aa];
   f32 unknown7ac;                         // Inferred role: cloud height, set from CloudMan::getHeight by DrEnvColiParameter::calcParams (0x71007d2a60); original member name unknown.
   grlib::CGLibDblUniformBlock unknown7b0; // Inferred role: static uniform; original member name unknown.

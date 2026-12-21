@@ -169,7 +169,7 @@ const mm::Vec3 *GfGmkLocator::getPos(u32 index) const {
   case gmk::GMK_TYPE_JUMP:
     return &static_cast<const gmk::GmkJump *>(gmk)->getData()->position;
   case gmk::GMK_TYPE_WARP:
-    return &static_cast<const gmk::GmkWarp *>(gmk)->unknown003()->unknown00;
+    return static_cast<const gmk::GmkWarp *>(gmk)->unknown005();
   default:
     return &mm::Vec3::zero;
   }

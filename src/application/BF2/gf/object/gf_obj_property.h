@@ -85,6 +85,7 @@ enum {
   PROPERTY_MOVE_UNKNOWN_3 = 3, // Inferred role: property move climb; original name unknown.
   PROPERTY_MOVE_UNKNOWN_4 = 4, // Inferred role: property move action; original name unknown.
   PROPERTY_MOVE_UNKNOWN_5 = 5, // Inferred role: blocks the follow warp like PROPERTY_MOVE_UNKNOWN_1 (TaskFieldCheckWarp::update); original name unknown.
+  PROPERTY_MOVE_UNKNOWN_6 = 6, // Inferred role: dead; original name unknown.
 };
 
 // Inferred role: obj property move; original type name unknown.
@@ -104,7 +105,7 @@ struct unknown070 {
   mm::Vec3 unknown30;             // Inferred role: second position, whose y is the height compared with the water surface by GfEffectGround; original member name unknown.
   mm::Quat unknown40;             // Inferred role: second rotation; original member name unknown.
   mm::Plane unknown50;            // Inferred role: plane built from Vec3::unitY by the constructor; original member name unknown.
-  u32 unknown70;                  // Inferred role: zeroed by the constructor; original member name unknown.
+  f32 unknown70;                  // Inferred role: ground height copied from the pc; original member name unknown.
   f32 unknown74;                  // Inferred role: unknown height; original member name unknown.
   f32 unknown78;                  // Inferred role: unknown height limit; original member name unknown.
   bool unknown7c;                 // Inferred role: auto run, copied from the pc field property; original member name unknown.

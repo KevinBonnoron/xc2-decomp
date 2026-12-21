@@ -73,6 +73,7 @@ public:
   bool IsEnableStartElementalCombo() const;
   int GetElementalComboID(bool isIncludeBurst) const;
   f32 CalcRestTimeRatio(const ELEMENTAL_COMBO_DATA &combo) const;
+  void SetRestTimeSpeed(f32 speed);
   void SetElementalValue(int attribute, f32 value);
   f32 GetElementalValue(int attribute) const;
   f32 GetRestTimeRatio(bool &isSuspend) const;

@@ -99,11 +99,11 @@ struct alignas(16) Mat44 {
     rows[1][3] = 0.0f;
     rows[2][0] = 0.0f;
     rows[2][1] = 0.0f;
-    rows[2][2] = 1.0f;
     rows[2][3] = 0.0f;
     rows[3][0] = 0.0f;
     rows[3][1] = 0.0f;
     rows[3][2] = 0.0f;
+    rows[2][2] = 1.0f;
     rows[3][3] = 1.0f;
   }
 

@@ -3,7 +3,6 @@
 
 #include "dr/dr_mdl_obj.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
-#include "mm_math/mm_mat44.h"
 #include "types.h"
 
 namespace grlib {
@@ -43,27 +42,6 @@ static_assert(offsetof(MdsPosRangeTreeData, unknown14) == 0x14, "");
 static_assert(offsetof(MdsPosRangeTreeData, unknown1c) == 0x1c, "");
 static_assert(offsetof(MdsPosRangeTreeData, unknown1e) == 0x1e, "");
 static_assert(sizeof(MdsPosRangeTreeData) == 0x20, "");
-
-struct MdsPosKeepData {
-  mm::Mat44 unknown00; // Inferred role: matrix; original member name unknown.
-  u8 _40[0x4c - 0x40];
-  f32 unknown4c;    // Inferred role: clip radius; original member name unknown.
-  f32 unknown50[3]; // Inferred role: clip center; original member name unknown.
-  u32 unknown5c;    // Inferred role: lod range index; original member name unknown.
-  u16 unknown60;    // Inferred role: range tree index of the lod trees; original member name unknown.
-  u16 unknown62;    // Inferred role: gbl id hiding the position; original member name unknown.
-  u8 _64[0x66 - 0x64];
-  u16 unknown66; // Inferred role: clip list index plus one; original member name unknown.
-  u8 _68[0x70 - 0x68];
-};
-
-static_assert(offsetof(MdsPosKeepData, unknown4c) == 0x4c, "");
-static_assert(offsetof(MdsPosKeepData, unknown50) == 0x50, "");
-static_assert(offsetof(MdsPosKeepData, unknown5c) == 0x5c, "");
-static_assert(offsetof(MdsPosKeepData, unknown60) == 0x60, "");
-static_assert(offsetof(MdsPosKeepData, unknown62) == 0x62, "");
-static_assert(offsetof(MdsPosKeepData, unknown66) == 0x66, "");
-static_assert(sizeof(MdsPosKeepData) == 0x70, "");
 
 struct MdoArgInst {
   s32 unknown00;  // Inferred role: alpha; original member name unknown.

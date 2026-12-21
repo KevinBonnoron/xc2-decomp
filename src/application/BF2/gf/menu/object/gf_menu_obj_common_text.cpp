@@ -50,6 +50,9 @@ namespace gf {
 // Inferred role: attached call id; original name unknown.
 constexpr u32 unknown001 = 0x64;
 
+// Inferred role: cursor targets of the dialog, the first one for a single button; original name unknown.
+static const char *unknown010[] = {"LAY_dialog_ok_only_text", "LAY_dialog_ok_text", "LAY_dialog_cancel_text"};
+
 constexpr u32 CONDITION_PT_CATEGORY_UNKNOWN_0 = 0; // Inferred role: party condition category listing the characters; original name unknown.
 constexpr u32 CONDITION_PT_CATEGORY_UNKNOWN_6 = 6; // Inferred role: party condition category naming a blade; original name unknown.
 constexpr u32 CONDITION_UNKNOWN_3 = 3;             // Inferred role: characters of a party condition; original name unknown.
@@ -756,6 +759,141 @@ void GfMenuObjCommonText::openNumSelect(GfMenuCallContext *context, const OpenNu
       startCallContext(context, unknown001, handle);
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol.
+// The event words are its arguments: the game loads both before the owner's cursor (0x710043d604).
+static void moveDialogCursor(GfMenuObjCommonText::DialogListener &listener, u32 index, u32 previous) {
+  listener.m_menuObjCommonText->unknown28->inputChange(index);
+  unknown008(index, previous);
+}
+
+// Inferred role: reports the result of a dialog to the layout that opened it; original name unknown.
+static void unknown011(ui::UIObjectAcc &owner, u32 result) { GfMenuObject::addResultCallContext(owner.searchChild("LAY_main"), result, 0); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol.
+// The position arrives as an argument: the game loads it before the fade (0x710043d50c).
+static void openDialogWindow(ui::UIObjectAcc &acc, u32 handle, u32 bottom) {
+  GfMenuObjCommonText::setFadeIn(handle);
+  acc.setDisp(true);
+  mm::Rect<s16> rect;
+  acc.getLayoutRect(bottom == 0 ? "dialog_top" : "dialog_bottom", rect);
+  acc.setPosCenter(mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  ui::UIObjectAcc title(acc.unknown10, "TXT_dialog_title");
+  mm::Pnt<s16> center;
+  title.getPosCenter(center);
+  center.x = rect.width / 2;
+  title.setPosCenter(center);
+}
+
+void GfMenuObjCommonText::DialogListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjCommonText->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    unknown0c = 0;
+    setupDialog(handle);
+    GfMenuObjUtil::CursorParam param;
+    param.unknown00 = acc.getParentHandle();
+    param.unknown04 = acc.searchChild("LAY_dialog_cursor");
+    param.unknown1a = 0;
+    param.m_cursorSetting.unknown18 = 0;
+    param.m_cursorSetting.unknown20 = false;
+    param.unknown10 = unknown010 + 1;
+    param.unknown18 = 2;
+    m_menuObjCommonText->unknown28 = GfMenuObjUtil::createCursor(param);
+    acc.setDisp(false);
+    GfMenuObject::disableInput(handle);
+    acc.setSuspend(true);
+    unknown18 = 0;
+    return;
+  }
+  case 3:
+    switch (event.unknown08) {
+    case 0:
+      return;
+    case 1:
+      GfMenuObject::enableInput(handle);
+      break;
+    case 2:
+      if (unknown18 == 0) {
+        acc.setSuspend(true);
+      }
+      break;
+    }
+    break;
+  case 6:
+    moveDialogCursor(*this, event.unknown08, event.unknown0c);
+    return;
+  case 8:
+    if (event.unknown0c == 1) {
+      unknown011(owner, event.unknown08 != 0);
+      close();
+    } else if (event.unknown0c == 2 && unknown0c == 1) {
+      unknown011(owner, 1);
+      m_menuObjCommonText->unknown28->open(1);
+      close();
+    }
+    GfMenuObjUtil::playSECommonFromInput(event.unknown0c);
+    return;
+  case GfMenuTypes::unknown003_257:
+    openDialogWindow(acc, handle, event.unknown08);
+    break;
+  case GfMenuTypes::unknown003_33: {
+    u16 texts[] = {event.unknown08_u16, event.unknown0a, event.unknown0c_u16, event.unknown0e};
+    u16 type = event.unknown10_u16;
+    int select = event.unknown12;
+    u16 bottom = event.unknown14_u16;
+    unknown0c = type;
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog_ok_only", type == 0);
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog_select", type != 0);
+    if (type != 0) {
+      GfMenuObjUtil::changeCursorTarget(m_menuObjCommonText->unknown28, owner.unknown10, unknown010 + 1, 2);
+    } else {
+      GfMenuObjUtil::changeCursorTarget(m_menuObjCommonText->unknown28, owner.unknown10, unknown010, 1);
+    }
+    if (type == 0) {
+      select = 2;
+    }
+    m_menuObjCommonText->unknown28->open(select);
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog_title", texts[0] != 0xffff);
+    if (texts[0] != 0xffff) {
+      GfMenuObjUtil::setChildText(handle, "TXT_dialog_title", texts[0]);
+    }
+    if (texts[1] != 0xffff) {
+      GfMenuObjUtil::setChildText(handle, "TXT_dialog_text", texts[1]);
+    }
+    if (texts[2] != 0xffff) {
+      GfMenuObjUtil::setChildText(handle, type == 0 ? "TXT_dialog_ok_only" : "TXT_dialog_ok", texts[2]);
+      GfMenuObjUtil::setChildText(handle, "TXT_dialog_select_cancel", texts[3]);
+    }
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog", true);
+    GfMenuObjUtil::setChildDisp(handle, "IMG_dialog_win@01", true);
+    GfMenuObjUtil::setChildDisp(handle, "IMG_dialog_win@02", false);
+    GfMenuObject::resetInputSelection(handle);
+    GfMenuObject::setupInputSelection(handle, select, type != 0 ? 2 : 1);
+    GfMenuObject::disableInput(handle);
+    mm::Rect<s16> rect;
+    acc.getLayoutRect(bottom == 0 ? "dialog_top" : "dialog_bottom", rect);
+    acc.setPosCenter(mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    ui::UIObjectAcc titleAcc(acc.unknown10, "TXT_dialog_title");
+    mm::Pnt<s16> center;
+    titleAcc.getPosCenter(center);
+    center.x = rect.width / 2;
+    titleAcc.setPosCenter(center);
+    sendEvent(handle, GfMenuTypes::unknown003_257, bottom, 0.033333335f);
+    unknown18 = 1;
+    break;
+  }
+  case GfMenuTypes::unknown003_34:
+    setFadeOut(handle);
+    GfMenuObject::disableInput(handle);
+    unknown18 = 0;
+    break;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
 }
 
 void GfMenuObjCommonText::ErrorListener::reciveEvent(const ui::EventData &event, u32 handle) {

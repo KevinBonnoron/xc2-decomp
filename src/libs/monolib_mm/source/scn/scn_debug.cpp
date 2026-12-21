@@ -1,5 +1,7 @@
 #include "scn/scn_debug.h"
 
+#include <string.h>
+
 #include "ml/attr_transform.h"
 #include "ml/cache_draw.h"
 #include "ml/ml_mem.h"
@@ -236,6 +238,21 @@ bool ScnDebugManipu::getGblMat(mm::Mat44 &matrix, bool isBack) {
     return true;
   }
   return false;
+}
+
+ScnDebugManipuObj::ScnDebugManipuObj(SCNMANIPU type, Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale) : m_scn(scn), unknown10(type), unknown14(), unknown18(0), unknown1c(7), unknown20(true) {
+  unknownb0.m_back->m_attrTransform.clear();
+  memcpy(unknownb0.m_front, unknownb0.m_back, sizeof(RENDER_INFO));
+  unknownb0.m_flags.set(threadval<RENDER_INFO>::FLAG_UNKNOWN_0);
+  if (scale != nullptr) {
+    unknownb0.m_back->m_attrTransform.unknown20 = *scale;
+  }
+  if (matrix != nullptr) {
+    unknown30 = *matrix;
+  } else {
+    unknown30 = mm::Mat44::identity;
+  }
+  unknown70.unknown014(unknown30);
 }
 
 void ScnDebugManipuObj::getGblMat(mm::Mat44 &matrix, bool isBack) {

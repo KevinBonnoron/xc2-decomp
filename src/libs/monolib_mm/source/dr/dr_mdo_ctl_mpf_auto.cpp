@@ -319,6 +319,73 @@ int DrMdoCtlMpfAuto::calcWorkSize(const u8 *autoData) {
   return unknown113(size);
 }
 
+// Inferred role: takes a block out of its work list and returns the block that follows; original name unknown.
+inline _MPFWorkAutoInf *DrMdoCtlMpfAuto::unknown1047(int index, _MPFWorkAutoInf *work) {
+  if (work->unknown30 != nullptr) {
+    if (work->unknown28 != nullptr) {
+      work->unknown30->unknown28 = work->unknown28;
+      work->unknown28->unknown30 = work->unknown30;
+      return work->unknown28;
+    }
+    unknown160[index] = work->unknown30;
+    unknown160[index]->unknown28 = nullptr;
+    return nullptr;
+  }
+  if (work->unknown28 != nullptr) {
+    unknown158[index] = work->unknown28;
+    unknown158[index]->unknown30 = nullptr;
+    return unknown158[index];
+  }
+  unknown158[index] = nullptr;
+  unknown160[index] = nullptr;
+  return nullptr;
+}
+
+// 0x71007faf44: frees the released and faded out work lists; stops after 30 calls in a row that found none, until flag 0x20 is set.
+void DrMdoCtlMpfAuto::calcFreeMemWork(u32 mask) {
+  if (unknown6c & 0x20) {
+    unknown84 = 0;
+  } else if (unknown84++ >= 29) {
+    unknown84 = 30;
+    return;
+  }
+  bool isFreed = false;
+  int count = unknown00->unknown00;
+  for (int i = 0; i < count; i++) {
+    _MPFWorkAutoInf *next;
+    for (_MPFWorkAutoInf *work = unknown158[i]; work != nullptr; work = next) {
+      if (work->unknown02 & 0x100) {
+        next = unknown1047(i, work);
+        m_drMdoMpfMan->freeMemWork(work);
+        continue;
+      }
+      if (!(work->unknown02 & 1)) {
+        work->unknown02 = (work->unknown02 & ~0xd) | 1;
+      } else if (!(work->unknown02 & 4)) {
+        if (mask & (1 << i)) {
+          work->unknown02 &= ~0xc;
+        } else {
+          work->unknown02 |= 4;
+        }
+      } else if ((work->unknown02 & 8) && unknown78 == 0) {
+        work->unknown02 &= ~8;
+      } else if (!(work->unknown20 <= 0.0f)) { // `> 0.0f` gives b.le, the game has b.ls
+        work->unknown02 |= 0x80;
+        isFreed = true;
+      } else {
+        next = unknown1047(i, work);
+        m_drMdoMpfMan->freeMemWork(work);
+        isFreed = true;
+        continue;
+      }
+      next = work->unknown28;
+    }
+  }
+  if (isFreed) {
+    unknown84 = 0;
+  }
+}
+
 // 1.0.0: 0x71007fb208 (109 instructions); DrMdoMpfMan::fixTempResMem is inlined (its body matched as the call: the old drafts that wrote the split out gave a different register for
 // the first load of the block size).
 void DrMdoCtlMpfAuto::getMemWork(_MPFWorkAutoInf *work) {

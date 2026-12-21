@@ -56,26 +56,12 @@ DebDraw *unknown007;
 // Inferred role: vertex buffer handed to the render thread by the DebDrawCmd destructor; original name unknown.
 grlib::CGLibVtxVertex *unknown008;
 
-// Inferred role: vector rotated by the upper 3x3 of a matrix (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2 of its column), without the translation row; original name
-// unknown. Users: DebDraw::renderRealSphere (1.0.0: 0x710070a108, 101 instructions, no call: the game inlines it) and both loops of DebDraw::renderCapsule (0x710070b27c and 0x710070b388, no call
-// either), and the arrow end of the Mat44 overloads of DebDraw::renderArrowAxis, renderArrowAxisX, Y and Z (0x710071cb14, 0x710071d67c: inlined into each isCube arm; written out the transform is
-// hoisted above the branch, 278 against 298 instructions in renderArrowAxisX). Forms tried without the helper in renderRealSphere: the rotated point in a local `mm::Vec3 point` before `add(...)`
-// gives 101 instructions too, but the game's load of the virtual `add` (ldr x24, [x8, #0x70]) before the sinf/cosf calls becomes a load after them (blr x8 against blr x24) and the registers differ;
-// the three sums written inside the arguments of `add`, each repeating sinf(angle) * radius, give 114 instructions. renderCapsule matches (196 instructions) with the helper and with the sums written
-// out in both loops, so the helper is the form (decision 2026-11-14 #31, P4). DebDraw::renderCircle(const Mat44 &) (0x7100706f44) rotates a circle point the same way and adds the translation row: it
-// is transformPoint below, not this helper plus a separate `+ Vec3(row 3)` (that form gives the same 89 instructions with the translation adds in the other operand order).
-mm::Vec3 unknown009(const mm::Mat44 &rotation, const mm::Vec3 &vector) {
-  return mm::Vec3(vector.x * rotation.rows[0][0] + vector.y * rotation.rows[1][0] + vector.z * rotation.rows[2][0],
-                  vector.x * rotation.rows[0][1] + vector.y * rotation.rows[1][1] + vector.z * rotation.rows[2][1],
-                  vector.x * rotation.rows[0][2] + vector.y * rotation.rows[1][2] + vector.z * rotation.rows[2][2]);
-}
-
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Inferred role: vector rotated by the upper 3x3 of a matrix and moved by its translation row (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2 of its column, then the row 3
 // element). Users: DebDraw::renderCircle(const Mat44 &) (1.0.0: 0x7100706f44, no call: the game inlines it) and the head points of DebDraw::renderArrow (0x71007077b0, with the arrow base as
 // translation row; the vertices written inside `add` match, named locals for the repeated ones give 275 instructions against 288). Forms tried without the helper: the translation is added after the
 // three products in the same expression (and the call form `add(transformPoint(matrix, Vec3(sinf * radius, 0, cosf * radius)))` gives the game's load of the virtual `add` before the sinf/cosf calls);
-// rotating with unknown009 and adding the row to its result, or adding the row first, gives the translation adds in the other operand order, and the sums assigned to a local Vec3 give 94
+// rotating with mm::unknown019 and adding the row to its result, or adding the row first, gives the translation adds in the other operand order, and the sums assigned to a local Vec3 give 94
 // instructions.
 mm::Vec3 transformPoint(const mm::Mat44 &matrix, const mm::Vec3 &vector) {
   return mm::Vec3(vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0] + matrix.rows[3][0],
@@ -1000,7 +986,7 @@ bool DebDraw::getScreenPos(mm::Vec3 &result, const mm::Vec3 &position) {
 
 // Ruling 8: the screen position block (both getScreenPos calls, the zeroed z and the length) is written out in the four Mat44 overloads and the four Vec3 overloads. A file-local helper with the
 // position and an out parameter for the length was measured on this function: 474 instructions like the game, 88 differing rows (the frame is 160 bytes against 176, the helper's screen
-// positions take other stack slots). The direction transform is the unit's unknown009.
+// positions take other stack slots). The direction transform is mm::unknown019.
 void DebDraw::renderArrowAxis(const mm::Mat44 &matrix, int size, bool isCube) {
   mm::Vec3 position = matrix.unknown004();
   mm::Vec3 screenStart;
@@ -1026,21 +1012,21 @@ void DebDraw::renderArrowAxis(const mm::Mat44 &matrix, int size, bool isCube) {
   mm::Col4 saved = unknown0c;
   setCol(mm::Col3::red, 1.0f);
   if (isCube) {
-    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
+    renderCubeArrow(position, position + mm::unknown019(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
   } else {
-    renderArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
+    renderArrow(position, position + mm::unknown019(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
   }
   setCol(mm::Col3::green, 1.0f);
   if (isCube) {
-    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+    renderCubeArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, scale, 0.0f)));
   } else {
-    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+    renderArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, scale, 0.0f)));
   }
   setCol(mm::Col3::blue, 1.0f);
   if (isCube) {
-    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
+    renderCubeArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, scale)));
   } else {
-    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
+    renderArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, scale)));
   }
   setCol(saved);
 }
@@ -1102,9 +1088,9 @@ void DebDraw::renderArrowAxisX(const mm::Mat44 &matrix, int size, const mm::Col4
     setCol(*color);
   }
   if (isCube) {
-    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
+    renderCubeArrow(position, position + mm::unknown019(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
   } else {
-    renderArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
+    renderArrow(position, position + mm::unknown019(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
   }
   setCol(saved);
 }
@@ -1166,9 +1152,9 @@ void DebDraw::renderArrowAxisY(const mm::Mat44 &matrix, int size, const mm::Col4
     setCol(*color);
   }
   if (isCube) {
-    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+    renderCubeArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, scale, 0.0f)));
   } else {
-    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+    renderArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, scale, 0.0f)));
   }
   setCol(saved);
 }
@@ -1233,9 +1219,9 @@ void DebDraw::renderArrowAxisZ(const mm::Mat44 &matrix, int size, const mm::Col4
     setCol(*color);
   }
   if (isCube) {
-    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
+    renderCubeArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, scale)));
   } else {
-    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
+    renderArrow(position, position + mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, scale)));
   }
   setCol(saved);
 }
@@ -1722,14 +1708,14 @@ void DebDraw::renderCapsule(f32 radius, f32 height, u32 division) {
       for (int j = 0; j <= 8; j++) {
         mm::Mat44 rotation;
         rotation.setRotXYZ(mm::Vec3(j * 1.5707964f * 0.125f, angle, 0.0f));
-        mm::Vec3 point = unknown009(rotation, axis);
+        mm::Vec3 point = mm::unknown019(rotation, axis);
         point.y = fabsf(point.y);
         add(point + offset);
       }
       for (int j = 8; j >= 0; j--) {
         mm::Mat44 rotation;
         rotation.setRotXYZ(mm::Vec3(j * 1.5707964f * 0.125f, angle, 0.0f));
-        mm::Vec3 point = unknown009(rotation, axis);
+        mm::Vec3 point = mm::unknown019(rotation, axis);
         add(mm::Vec3(point.x, -fabsf(point.y), point.z) - offset);
       }
       end();
@@ -1768,7 +1754,7 @@ void DebDraw::renderRealSphere(f32 radius, int division) {
       begin(3, division + 1);
       for (int j = 0; j <= division; j++) {
         f32 angle = j * 6.2831855f / division;
-        add(unknown009(rotation, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f)));
+        add(mm::unknown019(rotation, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f)));
       }
       end();
     }

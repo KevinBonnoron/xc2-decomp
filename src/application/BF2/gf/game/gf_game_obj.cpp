@@ -20,6 +20,8 @@
 #include "gf/game/gf_game_search_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
+#include "gf/gf_info.h"
+#include "gf/gf_pause.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -107,6 +109,35 @@ void GfGameObj::destroy() {
   GfGameObj *gameObj = get();
   gameObj->finalize();
   delete gameObj;
+}
+
+void GfGameObj::update(const fw::UpdateInfo &info) {
+  GfGameObj *gameObj = get();
+  if (gameObj == nullptr) {
+    return;
+  }
+  gameObj->updateEnterLeaveObj(info);
+  if (!GfPause::isPause(PAUSE_BIT_UNKNOWN_0)) {
+    GfGameSearchObj::update(info);
+  }
+  gameObj->m_gameObjEnemy->update(info);
+  for (mm::mtl::FixedList<ObjMsg, 256>::iterator it = gameObj->unknown54240.begin(); it != gameObj->unknown54240.end(); ++it) {
+    if (!GfObjUtil::isValid(it->m_GF_OBJ_HANDLE)) {
+      gameObj->unknown54240.erase(it);
+      break;
+    }
+  }
+  gameObj->calcCameraFade(gameObj->unknown10, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown4830, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown9050, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->m_listEnemyBlade, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown12090, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown168b0, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown31970, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown24110, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown2d150, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown1b0d0, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown36190, GfInfo::m_camPos);
 }
 
 void GfGameObj::calcCameraFade(const mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UNKNOWN_1024> &list, const mm::Vec3 &cameraPosition) {
@@ -1146,6 +1177,32 @@ void GfGameObjEnemy::calcGenusLink(Pair &pair) {
           }
         }
       }
+    }
+  }
+}
+
+void GfGameObjEnemy::update(const fw::UpdateInfo &) {
+  if (unknown2ab0.empty()) {
+    return;
+  }
+  Pair first;
+  u32 count = 0;
+  while (!unknown2ab0.empty()) {
+    Pair pair = unknown2ab0.front();
+    if (!first.unknown001() && first.unknown00 == pair.unknown00 && first.unknown08 == pair.unknown08) {
+      break;
+    }
+    unknown2ab0.pop_front();
+    if (!pair.unknown001()) {
+      calcGenusLink(pair);
+      count++;
+      unknown2ab0.push(pair);
+      if (first.unknown001()) {
+        first = pair;
+      }
+    }
+    if (count > 7) {
+      return;
     }
   }
 }

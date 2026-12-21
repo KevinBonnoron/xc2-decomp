@@ -203,6 +203,8 @@ public:
   void getMemWork(_MPFWorkAutoInf *work);
   bool setHeMemWork(int index);
   bool StockWorkPoint();
+  void calcFreeMemWork(u32 mask);
+  _MPFWorkAutoInf *unknown1047(int index, _MPFWorkAutoInf *work); // Inferred helper: unlinks a block of a work list; original name unknown.
   void caclTreePoliColi(const MdsMpfAutoHlvPoliTree *tree);
   void gridTreeInstColiCalc(const MdsMpfAutoHlvPoliTree *tree, const MdsMpfAutoPosData *data);
 

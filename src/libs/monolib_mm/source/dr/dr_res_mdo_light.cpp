@@ -6,6 +6,8 @@
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_res_etc_params.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_mat44.h"
 
 namespace ml {
 
@@ -60,6 +62,63 @@ int DrResMdoLight::calcWorkSize(const u8 *resource) {
 int DrResMdoLight::create(u8 *work, const u8 *resource, const u8 *lightResource) {
   DrResMdoLight *light = new (work) DrResMdoLight();
   return light->setup(work + sizeof(DrResMdoLight), resource, lightResource);
+}
+
+void DrResMdoLight::lgtCreate() {
+  if (unknown1a & 1) {
+    return;
+  }
+  DrLightMan *lightMan = DrMan::getIns()->unknown588;
+  if (lightMan == nullptr) {
+    return;
+  }
+  const unknown004 *header = reinterpret_cast<const unknown004 *>(unknown10);
+  unknown1a |= 1;
+  const unknown005 *data = reinterpret_cast<const unknown005 *>(unknown10 + header->unknown08);
+  const mm::Mat44 *matrix = reinterpret_cast<const mm::Mat44 *>(unknown10 + header->unknown0c);
+  unknown18 = header->unknown04;
+  // s64 counter: s32 and int swap the two offset adds of the latch (2 rows of 110), size_t gives 109 instructions, u32 61 rows, a matrix pointer walk 113 instructions.
+  for (s64 i = 0; i < header->unknown04; i++, data++) {
+    if (data->unknown06 == 0) {
+      DrLightObjPnt *light = lightMan->createInstantPntLight();
+      mm::Col3 color = data->unknown08;
+      color.r *= data->unknown14;
+      color.g *= data->unknown14;
+      color.b *= data->unknown14;
+      light->unknown90 = color;
+      light->unknowna4 = data->unknown20 == 0.0f ? 1.0f : data->unknown20;
+      if (data->unknown04 & 2) {
+        light->setSubtractOn(true);
+      }
+      if (data->unknown2c != 0.0f) {
+        light->m_size = data->unknown2c;
+      }
+      light->unknownb4[0] = data->unknown1c;
+      light->unknownb4[1] = data->unknown18;
+      light->setMat(matrix[i]);
+      unknown00[i] = light;
+    } else {
+      DrLightObjSpt *light = lightMan->createInstantSptLight();
+      mm::Col3 color = data->unknown08;
+      color.r *= data->unknown14;
+      color.g *= data->unknown14;
+      color.b *= data->unknown14;
+      light->unknownb0 = color;
+      light->unknownc8 = data->unknown20 == 0.0f ? 1.0f : data->unknown20;
+      if (data->unknown2c != 0.0f) {
+        light->m_size = data->unknown2c;
+      }
+      if (data->unknown04 & 2) {
+        light->setSubtractOn(true);
+      }
+      light->unknowndc = data->unknown1c;
+      light->unknowne4 = data->unknown18;
+      light->unknowne0 = data->unknown24;
+      light->unknownbc = data->unknown28;
+      light->setMat(matrix[i]);
+      unknown00[i] = light;
+    }
+  }
 }
 
 void DrResMdoLight::setDisp(bool isDisp) {

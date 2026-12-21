@@ -11,6 +11,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/mem_manager.h"
+#include <math.h>
 #include <string.h>
 
 namespace ml {
@@ -78,6 +79,40 @@ void DrShdLgtClustered::stockBegin() {
   memset(unknown680, 0, clusterNum * sizeof(void *));
   memset(unknown688, 0, clusterNum * sizeof(void *));
   unknown690 = 0;
+}
+
+void DrShdLgtClustered::stockEnd() {
+  unknown002 &view = unknown20[unknown08];
+  if (view.unknown150 == 0 && view.unknown154 == 0) {
+    memset(view.unknown70.getBuff(), 0, static_cast<int>(view.unknown70.m_size));
+  } else {
+    updateCluster();
+    if (view.unknown158 == 0) {
+      return;
+    }
+    ssboBiteSwap();
+  }
+  const unknown001 *setting = getClusterSetting(unknown08);
+  const DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  if (view.unknown150 != 0) {
+    view.unknown00.updateData();
+  }
+  if (view.unknown154 != 0) {
+    view.unknown38.updateData();
+  }
+  view.unknown70.updateData();
+  unknown004 *param = static_cast<unknown004 *>(view.unknown118.getBuff());
+  tanf(viewWork->unknown4c4 * 0.5f);
+  param->unknown00 = m_drMan->unknown5b8->unknown18 / setting->unknown00;
+  param->unknown04 = m_drMan->unknown5b8->unknown1c / setting->unknown04;
+  param->unknown08 = m_drMan->unknown5b8->unknown18;
+  param->unknown0c = m_drMan->unknown5b8->unknown1c;
+  param->unknown10 = setting->unknown00;
+  param->unknown14 = setting->unknown04;
+  param->unknown18 = setting->unknown08;
+  param->unknown1c = 0;
+  param->unknown20 = mm::Vec4(-logf(view.unknown15c), 1.0f / logf(view.unknown160), static_cast<f32>(setting->unknown08) - 1.0f, static_cast<f32>(view.unknown158));
+  view.unknown118.updateData();
 }
 
 // The game computes the three components before the first store (the result may alias an operand) and stores z, y, x (0x7100892610:

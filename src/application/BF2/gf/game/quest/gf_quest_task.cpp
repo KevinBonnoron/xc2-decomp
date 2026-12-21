@@ -225,6 +225,42 @@ void GfQuestTask::completeEventTask(u32 event) {
   }
 }
 
+void GfQuestTask::completeTalkTask(u32 npc, QuestID quest) {
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  u32 questMax = GfQuestManager::getOrderQuestMaxWithAchievement();
+  for (u32 i = 0; i < questMax; i++) {
+    QuestID order = GfQuestManager::getOrderQuestWithAchievement(i);
+    if (order == quest || GfQuestInfo::getState(order) != QSTATE_UNKNOWN_1) {
+      continue;
+    }
+
+    u32 purpose = GfDataQuest::getListPurposeID(order);
+    if (purpose == 0) {
+      continue;
+    }
+
+    u32 taskIndex;
+    for (taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+      QuestTaskParam param(order, taskIndex, purpose, TASK_STATE_UNKNOWN_0);
+      if (param.unknown10 != TASK_TYPE_UNKNOWN_6 || !isEnableTaskCondition(param) || param.unknown14 != npc || isTaskFlagComplete(param)) {
+        continue;
+      }
+
+      setCompleteFlag(param, true);
+      for (u32 otherIndex = 0; otherIndex < QUEST_UNKNOWN_4; otherIndex++) {
+        QuestTaskParam otherParam(order, otherIndex, purpose, TASK_STATE_UNKNOWN_0);
+        if (questListAcc->getTalkNpcID(otherParam.unknown14) == 0 && questListAcc->getTalkDummyGroup(otherParam.unknown14) != 0 && !isTaskFlagComplete(otherParam)) {
+          setCompleteFlag(otherParam, true);
+        }
+      }
+      break;
+    }
+    if (taskIndex < QUEST_UNKNOWN_4) {
+      return;
+    }
+  }
+}
+
 void GfQuestTask::completeGimmickTask(gmk::GmkType type, u32 gimmick) {
   if (gimmick == 0) {
     return;

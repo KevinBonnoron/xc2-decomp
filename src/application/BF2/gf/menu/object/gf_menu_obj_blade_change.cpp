@@ -1,7 +1,12 @@
 #include "gf/menu/object/gf_menu_obj_blade_change.h"
 
+#include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_adapter.h"
+#include "gf/menu/adapter/gf_menu_char_data_adapter.h"
+#include "gf/menu/adapter/gf_menu_gfobj_adapter.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
@@ -21,6 +26,75 @@ GfMenuObjBladeChange::GfMenuObjBladeChange(u32 handle)
     : GfMenuObject(handle), unknown24(-1), unknown28(-1), unknown2c(false), unknown2d(false), unknown2e(false), unknown48(-1), unknown4c(-1), unknown50(-1), unknown54(-1) {}
 
 GfMenuObjBladeChange::~GfMenuObjBladeChange() { ; }
+
+void GfMenuObjBladeChange::initialize() {
+  ui::UIObjectAcc acc(unknown18);
+  if (acc.isValid()) {
+    ui::UIObjectAcc main(acc.unknown10, "LAY_main");
+    attachExternalCall(unknown001, main.unknown10);
+#line 93
+    BladeListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BladeListener(this);
+    unknown172(main, listener);
+    for (u32 i = 0; i < 3; i++) {
+      mm::mtl::FixStr<32> name;
+      name.format("IMG_face@%02d", i + 1);
+      ui::UIObjectAcc face(acc.unknown10, name.c_str());
+      GfMenuAdapter *faceAdapter = GfMenuCharDataAdapter::createFromPartyBlade(face.unknown10, 3, 0, i, true, false, true);
+      if (faceAdapter != nullptr) {
+        faceAdapter->setDispAlphaMode(true);
+      }
+      {
+        name.format("TXT_info_name@%02d", i + 1);
+        ui::UIObjectAcc info(acc.unknown10, name.c_str());
+        GfMenuAdapter *infoAdapter = GfMenuCharDataAdapter::createFromPartyBlade(info.unknown10, 2, 0, i, true, false, true);
+        if (infoAdapter != nullptr) {
+          infoAdapter->setDispAlphaMode(true);
+          name.format("LAY_info@%02d", i + 1);
+          GfMenuObjUtil::createSyncPlugin(acc.searchChild(name.c_str()), info.unknown10, 0x10);
+          name.format("LAY_info_contents@%02d", i + 1);
+          ui::UIObjectAcc contents(acc.searchChild(name.c_str()));
+          GfMenuObjUtil::FitOption option;
+          option.unknown02 = true;
+          option.unknown04.x = 0xc;
+          name.format("IMG_info_bg@%02d", i + 1);
+          GfMenuObjUtil::createFitPlugin(acc.searchChild(name.c_str()), contents.unknown10, 0xf, 0, option);
+        }
+        name.format("IMG_info_wpn@%02d", i + 1);
+        GfMenuCharDataAdapter::createFromPartyBlade(acc.searchChild(name.c_str()), 0x29, 0, i, true, false, true);
+        GfMenuObjUtil::createDockPlugin(acc.searchChild(name.c_str()), info.unknown10, 1, mm::Pnt<s16>(4, 0), 0);
+      }
+      name.format("IMG_info_elem@%02d", i + 1);
+      GfMenuCharDataAdapter::createFromPartyBlade(acc.searchChild(name.c_str()), 0x2a, 0, i, true, false, true);
+      name.format("IMG_face_mark@%02d", i + 1);
+      GfMenuCharDataAdapter::createFromPartyBlade(acc.searchChild(name.c_str()), 3, 0, i, true, false, true);
+      name.format("LAY_face_mark@%02d", i + 1);
+      GfMenuGfObjAdapter::createFromPartyBlade(acc.searchChild(name.c_str()), 0x28, 0, i, true, true);
+      addDispEventCondition(main.unknown10, name.c_str(), 2, i, false);
+      name.format("IMG_face_bg@%02d", i + 1);
+      GfMenuGfObjAdapter::createFromPartyBlade(acc.searchChild(name.c_str()), 0x27, 0, i, true, true);
+      addDispEventCondition(main.unknown10, name.c_str(), 1, i, false);
+      name.format("IMG_gauge@%02d", i + 1);
+      GfMenuAdapter *gaugeAdapter = GfMenuGfObjAdapter::createFromPartyBlade(acc.searchChild(name.c_str()), 0x25, 0, i, true, true);
+      if (gaugeAdapter != nullptr) {
+        gaugeAdapter->setNumberInterpolateMode(0.25f);
+        ui::UIObjectAcc(acc.unknown10, name.c_str()).startAnimation("start", true);
+      }
+      addNumberEventCondition(main.unknown10, name.c_str(), 0, i, 1.0f);
+      name.format("IMG_gauge_homuri@%02d", i + 1);
+      GfMenuAdapter *homuriAdapter = GfMenuGfObjAdapter::createFromPartyBlade(acc.searchChild(name.c_str()), 0x26, 0, i, true, true);
+      if (homuriAdapter != nullptr) {
+        ui::UIObjectAcc homuri(acc.unknown10, name.c_str());
+        homuri.setExtType(4);
+        homuriAdapter->setNumberReverseMode(true);
+      }
+      name.format("LAY_blade@%02d", i + 1);
+      ui::UIObjectAcc blade(acc.unknown10, name.c_str());
+      name.format("LAY_blade_gauge@%02d", i + 1);
+      GfMenuObjUtil::createSyncPlugin(acc.searchChild(name.c_str()), blade.unknown10, 2);
+    }
+    GfMenuObject::initialize();
+  }
+}
 
 void GfMenuObjBladeChange::finalize() { GfMenuObject::finalize(); }
 

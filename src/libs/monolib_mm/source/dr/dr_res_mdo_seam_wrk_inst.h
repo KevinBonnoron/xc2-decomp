@@ -24,6 +24,7 @@ class DrMdoCtlSeamInstMap;
 class DrPixlShadowCacheObj;
 class DrPixlShadowObj;
 class DrResMdoPntAlphaMan;
+struct MdsPosKeepData;
 class DrResMdoPos;
 class DrResMdoSeamParmRead;
 struct MdoArgSeamUpdate;

@@ -1,5 +1,7 @@
 #include "dr/dr_mdo_ctl_mpf.h"
 
+#include <string.h>
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
@@ -13,6 +15,7 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_mdo_vertex_man.h"
+#include "dr/dr_mdo_zsort.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_tile_parm.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
@@ -130,6 +133,60 @@ void DrMdoCtlMpf::calcMpfRenderList() {
     mpfMan->unknown3d30 |= 2;
     m_drMan->m_drMdlMan->unknown230->unknown0c = true;
   }
+}
+
+bool DrMdoCtlMpf::calcMpfMatSetup() {
+  int size = (unknown30->unknown30 / 32) * 4 + 4;
+  size += (32 - size % 32) % 32;
+  memset(unknown30->unknown108, 0, size);
+  DrCalcViewWork *view = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  grlib::CGLibVtxInstans *instans = m_drMan->m_drMdlMan->m_drMdoVertexMan->unknown10;
+  const MdsMpfObjData *data = unknown1a8;
+  bool isDrawn = false;
+  for (int i = 0; i < unknown1a4; i++, data++) {
+    if (m_drMdoCtlMpfWork->m_wkMpfObjSelect[i].m_objChk == 0) {
+      continue;
+    }
+    DrResChkList **lists = &unknown190[i * 8];
+    DrResChkList *tails[8];
+    for (int j = 0; j < 8; j++) {
+      lists[j] = nullptr;
+      tails[j] = nullptr;
+    }
+    const MdsMdlTopHeader *top = &unknown30->m_mdsMdlTopHeader[i];
+    int count = top->unknown04;
+    if (count != 0) {
+      const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+      for (int j = 0; j < count; j++, info++) {
+        if (info->unknown04 & 1) {
+          tails[0] = stockRenderList(lists[0], tails[0], j);
+          unknownf8 |= 1;
+        }
+        if (info->unknown04 & 2) {
+          tails[4] = stockRenderList(lists[4], tails[4], j);
+          unknownf8 |= 0x10;
+          if (info->unknown00 & 8) {
+            unknownf8 |= 0x10000;
+          }
+        } else if (info->unknown00 & 8) {
+          unknownf8 |= 0x8000;
+        }
+        unknown30->unknown108[info->unknown0e >> 5] |= 1 << (info->unknown0e & 0x1f);
+      }
+      const u16 type = data->unknown06;
+      if (type == 1 || type == 3) {
+        m_drMdoCtlMpfWork->createAutoList(i, view, instans);
+      } else {
+        m_drMdoCtlMpfWork->createPosList(i, instans);
+      }
+    }
+    isDrawn = true;
+  }
+  if (isDrawn) {
+    m_drMan->m_drMdlMan->unknown218->setViewLast(m_drResMdoSortMpf);
+    return true;
+  }
+  return false;
 }
 
 void DrMdoCtlMpf::callZPrepassRender() {

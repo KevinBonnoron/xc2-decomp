@@ -34,6 +34,7 @@
 #include "dr/dr_res_wrk_clip_list.h"
 #include "grlib/cglib_etc_uniform_block.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"

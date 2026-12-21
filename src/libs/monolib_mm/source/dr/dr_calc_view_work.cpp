@@ -1,18 +1,22 @@
 #include "dr/dr_calc_view_work.h"
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
 #include "dr/dr_draw_work_info.h"
+#include "dr/dr_fog_man.h"
 #include "dr/dr_ini_sys.h"
 #include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj_cube_map_multi_ibl.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_res_mdo_uniform_block.h"
+#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
 #include "ml/attr_transform.h"
@@ -264,6 +268,79 @@ void DrCalcViewWork::begin(int loop) {
   info.unknown554 = m_drMan->unknown5b8->unknown2c;
   info.unknown558 = m_drMan->unknown5b8->unknown20;
   info.unknown55c = m_drMan->unknown5b8->unknown24;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: writes the fog table to its uniform block. Written inline in end() (directly or through fogTbl) the game's load of m_drMan->m_drFogMan before getBuff
+// (0x71008ada6c) comes after it (5 differing lines).
+static void setFogUniform(const DrFogMan *fogMan, grlib::CGLibDblUniformBlock &block) {
+  grlib::ShdF32SetF32Array(static_cast<f32 *>(block.getBuff()), fogMan->unknown60, 0x1c);
+  block.updateData();
+}
+
+// The buffer loops are written out: as one template helper over the block and the table the compiler does not inline it (210 instructions against 286).
+void DrCalcViewWork::end() {
+  f32 *work = static_cast<f32 *>(unknown7b0.getBuff());
+  int offset = 0;
+  for (int i = 0; i < 16; i++) {
+    offset += (this->*s_pStockStatic[i])(work + offset, true);
+  }
+  unknown7b0.updateData();
+  work = static_cast<f32 *>(unknown7e8.getBuff());
+  offset = 0;
+  for (int i = 0; i < 16; i++) {
+    offset += (this->*s_pStockStatic[i])(work + offset, false);
+  }
+  unknown7e8.updateData();
+  setFogUniform(m_drMan->m_drFogMan, unknown820);
+  work = static_cast<f32 *>(unknown858.getBuff());
+  offset = 0;
+  for (int i = 0; i < 3; i++) {
+    offset += (this->*s_pStockToon[i])(work + offset);
+  }
+  unknown858.updateData();
+  work = static_cast<f32 *>(unknown890.getBuff());
+  (this->*s_pStockToon2[0])(work);
+  unknown890.updateData();
+  work = static_cast<f32 *>(unknown8c8.getBuff());
+  offset = 0;
+  for (int i = 0; i < 6; i++) {
+    offset += (this->*s_pStockLight[i])(work + offset);
+  }
+  unknown8c8.updateData();
+  work = static_cast<f32 *>(unknown900.getBuff());
+  offset = 0;
+  for (int i = 0; i < 11; i++) {
+    offset += (this->*s_pStockMpf[i])(work + offset);
+  }
+  unknown900.updateData();
+  work = static_cast<f32 *>(unknown938.getBuff());
+  offset = 0;
+  for (int i = 0; i < 2; i++) {
+    offset += (this->*s_pStockDither[i])(work + offset);
+  }
+  unknown938.updateData();
+  work = static_cast<f32 *>(unknown970.getBuff());
+  offset = 0;
+  for (int i = 0; i < 2; i++) {
+    offset += (this->*s_pStockInvDither[i])(work + offset);
+  }
+  unknown970.updateData();
+  if (unknown9aa == 0) {
+    f32 target = unknown7a4 < 0.9999f ? 1.0f : 0.0f;
+    f32 rate = unknown7a4 < 0.9999f ? 0.02f : 0.2f;
+    if (unknown79c >= 0.4f) {
+      target = 1.0f;
+      rate = std::min((unknown79c - 0.4f) * 0.01f + 0.02f, 0.25f);
+    }
+    unknown798 += rate * (target - unknown798);
+    target = m_drMan->m_drMdlMan->unknown230->unknown05 ? 1.0f : target;
+    rate = m_drMan->m_drMdlMan->unknown230->unknown05 ? 0.3f : rate;
+    unknown794 += rate * (target - unknown794);
+  } else {
+    unknown794 = 0.0f;
+    unknown798 = 0.0f;
+  }
 }
 
 void DrCalcViewWork::shadowBegin(const mm::Mat44 &matrix) {

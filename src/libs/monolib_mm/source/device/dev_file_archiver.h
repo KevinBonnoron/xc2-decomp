@@ -7,6 +7,7 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/singleton.h"
+#include "mm_mtl/vector.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "types.h"
@@ -68,6 +69,7 @@ public:
   void addArchive(MEDIA media, const void *data, size_t size, const char *name, const char *file);
   bool removeArchive(MEDIA media, const char *name);
   bool getFileInfo(MEDIA media, const char *path, FileInfoResult &result) const;
+  bool enumFolderFiles(MEDIA media, const char *folder, mm::mtl::Vector<mm::mtl::FixStr<256>> &files, bool) const;
 
   u8 _08[0x0c - 0x08];
   mtl::ALLOC_HANDLE m_ALLOC_HANDLE;          // Inferred role: memory of the archives; original member name unknown.

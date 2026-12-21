@@ -308,6 +308,37 @@ void GfMenuObjFieldSkill::closeResult(GfMenuCallContext *context) {
   }
 }
 
+void GfMenuObjFieldSkill::openTotalInfo(GfMenuCallContext *context, const OpenTotalParam &param) {
+  ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(unknown007));
+  if (!acc.isValid() || acc.isTerm() || context == nullptr || context->isActive()) {
+    return;
+  }
+  // Never used: the game constructs and destroys it (0x7100469e3c, 0x7100469f0c).
+  ui::UIStr text;
+  ui::EventData event;
+  event.unknown00 = 0x100;
+  if (param.unknown00 != nullptr && param.unknown08 != 0) {
+    ui::UIStr message(param.unknown00, param.unknown08);
+    event.unknown08_u16 = GfMenuObject::registString(message);
+  } else {
+    event.unknown08_u16 = 0xffff;
+  }
+  event.unknown16 = param.unknown20;
+  // The id and level of each skill fill the u16 event words after the message. Indexed from event.unknown0a, as TotalListener::reciveEvent reads them, this is 80 instructions against 80
+  // with 14 differing lines: the game bases the loop on event.unknown08 (0x7100469ea4).
+  u32 count = 0;
+  for (auto &skill : param.unknown10) {
+    if (skill.unknown00 != 0) {
+      u16 *words = &event.unknown08_u16;
+      words[count * 2 + 1] = skill.unknown00;
+      words[count * 2 + 2] = skill.unknown02;
+      count++;
+    }
+  }
+  ui::UIManager::get()->requestObjectEvent(acc.unknown10, event, 0.0f);
+  GfMenuObject::startCallContext(context, unknown007, acc.unknown10);
+}
+
 void GfMenuObjFieldSkill::closeTotalInfo(GfMenuCallContext *context) {
   if (context != nullptr && context->unknown10 == unknown007) {
     ui::EventData event;

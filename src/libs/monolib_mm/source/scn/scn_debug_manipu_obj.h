@@ -50,14 +50,14 @@ public:
   virtual void update() = 0;
   virtual void render(DebDraw *debDraw) = 0;
 
-  Scn *m_scn;          // Inferred role: scn; original member name unknown.
-  SCNMANIPU unknown10; // Inferred role: type; original member name unknown.
-  SCNAXIS unknown14;   // Inferred role: axis lock; original member name unknown.
-  int unknown18;       // Inferred role: pick; original member name unknown.
-  u8 _1c[0x20 - 0x1c];
-  bool unknown20;      // Inferred role: disp; original member name unknown.
-  mm::Mat44 unknown30; // Inferred role: matrix; original member name unknown.
-  u8 _70[0xb0 - 0x70];
+  Scn *m_scn;                       // Inferred role: scn; original member name unknown.
+  SCNMANIPU unknown10;              // Inferred role: type; original member name unknown.
+  SCNAXIS unknown14;                // Inferred role: axis lock; original member name unknown.
+  int unknown18;                    // Inferred role: pick; original member name unknown.
+  int unknown1c;                    // Inferred role: hovered pick, 7 set by the constructor; original member name unknown.
+  bool unknown20;                   // Inferred role: disp; original member name unknown.
+  mm::Mat44 unknown30;              // Inferred role: matrix; original member name unknown.
+  mm::Mat44 unknown70;              // Inferred role: inverse of the matrix; original member name unknown.
   threadval<RENDER_INFO> unknownb0; // Inferred role: render info; original member name unknown.
 };
 

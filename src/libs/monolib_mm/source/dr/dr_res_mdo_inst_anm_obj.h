@@ -10,7 +10,27 @@ struct Vec3;
 
 namespace ml {
 class DrResMdoPos;
-struct MdsPosKeepData;
+
+struct MdsPosKeepData {
+  mm::Mat44 unknown00; // Inferred role: matrix; original member name unknown.
+  u8 _40[0x4c - 0x40];
+  f32 unknown4c;    // Inferred role: clip radius; original member name unknown.
+  f32 unknown50[3]; // Inferred role: clip center; original member name unknown.
+  u32 unknown5c;    // Inferred role: lod range index; original member name unknown.
+  u16 unknown60;    // Inferred role: range tree index of the lod trees; original member name unknown.
+  u16 unknown62;    // Inferred role: gbl id hiding the position; original member name unknown.
+  u8 _64[0x66 - 0x64];
+  u16 unknown66; // Inferred role: clip list index plus one; original member name unknown.
+  u8 _68[0x70 - 0x68];
+};
+
+static_assert(offsetof(MdsPosKeepData, unknown4c) == 0x4c, "");
+static_assert(offsetof(MdsPosKeepData, unknown50) == 0x50, "");
+static_assert(offsetof(MdsPosKeepData, unknown5c) == 0x5c, "");
+static_assert(offsetof(MdsPosKeepData, unknown60) == 0x60, "");
+static_assert(offsetof(MdsPosKeepData, unknown62) == 0x62, "");
+static_assert(offsetof(MdsPosKeepData, unknown66) == 0x66, "");
+static_assert(sizeof(MdsPosKeepData) == 0x70, "");
 
 struct MdsInstObjPosData {
   enum Flag {
@@ -144,13 +164,12 @@ public:
   const u8 *unknown08;                    // Inferred role: animation data; original member name unknown.
   const MdsPosKeepData *m_mdsPosKeepData; // Inferred role: position keep data; original member name unknown.
   u8 _018[0x020 - 0x018];
-  mm::Mat44 unknown20; // Inferred role: matrix; original member name unknown.
-  u8 _060[0x090 - 0x060];
-  mm::Mat44 unknown90[2]; // Inferred role: dbl matrices; original member name unknown.
-  mm::Mat44 unknown110;   // Inferred role: animation matrix; original member name unknown.
-  u16 unknown150;         // Inferred role: dbl flags; original member name unknown.
-  u16 unknown152;         // Inferred role: max frame; original member name unknown.
-  u16 unknown154;         // Inferred role: start frame; original member name unknown.
+  MdsPosKeepData unknown20; // Inferred role: keep data of the position with the animation applied; original member name unknown.
+  mm::Mat44 unknown90[2];   // Inferred role: dbl matrices; original member name unknown.
+  mm::Mat44 unknown110;     // Inferred role: animation matrix; original member name unknown.
+  u16 unknown150;           // Inferred role: dbl flags; original member name unknown.
+  u16 unknown152;           // Inferred role: max frame; original member name unknown.
+  u16 unknown154;           // Inferred role: start frame; original member name unknown.
 };
 
 static_assert(offsetof(DrResMdoPosInstAnm, m_mdsInstAnmObj) == 0x00, "");

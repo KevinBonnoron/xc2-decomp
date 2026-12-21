@@ -199,6 +199,8 @@ public:
   void auto_alpha_fastSet(_wkMpfAlphaObjBuff *buff, const _MPFWorkAutoInf *work, int index);
   void stockObj(int index, const MdsMpfPosData *pos);
   void stockObj(int index, const MdsMpfPosData *pos, f32 alpha);
+  void stockPos(int index, const _MPFWorkAutoInf *work);
+  void stockAlphaPos(int index, const _MPFWorkAutoInf *work);
   int setupRenderListWork(u8 *work, int count, const MdsMpfObjData *data, DrMdoMpfMan *man);
   void beginList();
   void createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff);

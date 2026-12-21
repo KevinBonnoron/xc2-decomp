@@ -12,6 +12,7 @@
 #include "gf/gf_manager.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
@@ -568,6 +569,59 @@ bool GfObjManager::getFollowObj(mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> &objs, 
     }
   }
   return objs.size() > 0;
+}
+
+// Inferred role: erases the handle from the list when it holds it; original name unknown.
+template <typename T> static void unknown043(T &objs, GF_OBJ_HANDLE *const &handle) {
+  typename T::iterator found = mm::mtl::find(objs.begin(), objs.end(), handle);
+  if (found != objs.end()) {
+    objs.erase(found);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Destroys the components of an object, saving its rebuild info first when it is rebuilt. Single user: GfObjManager::checkTerminate (0x71005a56d0, 405 instructions). With the two statements in that
+// function the reload of the handle is shared by the two paths and the branch of the rebuild test skips it (one row).
+static void destroyObjComponent(mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it, const GFOBJ_INFO *info) {
+  if (info->unknown38.test(OBJ_FLAG_UNKNOWN_6)) {
+    GfObjUtil::saveRebuildInfo(*it);
+  }
+  GfObjFactory::destroyComponent(*it);
+}
+
+void GfObjManager::checkTerminate() {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown4712e0.begin(); it != unknown4712e0.end(); ++it) {
+    GFOBJ_INFO *info = unknown001(*it);
+    destroyObjComponent(it, info);
+    GfAssetManager::disableGameResource(info->m_GF_ASSET_HANDLE);
+    unloadedMultiBind(*it, info->unknown00);
+    unknown043(unknown432260, *it);
+    if (info->unknown38.test(OBJ_FLAG_UNKNOWN_6)) {
+      GfObjFactory::rebuildAssetHandle(*it);
+      setStateLoading(*it);
+    } else {
+      setStateDestroy(*it);
+    }
+  }
+  unknown4712e0.clear();
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = m_destroyObj.begin(); it != m_destroyObj.end(); ++it) {
+    GfObj *obj = GfObjUtil::getObj(*it);
+    if (obj != nullptr) {
+      m_objectNum[obj->unknown28]--;
+    }
+    GfObjFactory::destroyObjHandle(*it);
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = m_destroyObj.begin(); it != m_destroyObj.end(); ++it) {
+    GF_OBJ_HANDLE *handle = *it;
+    unknown043(unknown483320, handle);
+    GFOBJ_INFO *info = getObjInfo(handle);
+    if (info != nullptr) {
+      destroyMultiBind(handle, info->unknown00);
+      info->~GFOBJ_INFO();
+      unknown18.unknown004(info);
+    }
+  }
+  m_destroyObj.clear();
 }
 
 void GfObjManager::applyModelLayerPauseSpeed() {

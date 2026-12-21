@@ -18,6 +18,7 @@
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_mob.h"
 #include "gf/data/gf_data_npc.h"
@@ -802,6 +803,147 @@ GfAppendHandles *GfObjFactory::createEnemyBladeWeapon(GfInitParamWeapon &param, 
     }
   }
   return handles;
+}
+
+static GF_MOUNT_HANDLE *const unknown011 = reinterpret_cast<GF_MOUNT_HANDLE *>(-1); // Inferred role: invalid mount handle; original name unknown.
+
+// Inferred role: offsets of the party drivers and of their blades from the leader, one per party id; original names unknown.
+static const mm::Vec3 unknown010[] = {mm::Vec3(0.0f, 0.0f, 0.0f), mm::Vec3(3.0f, 0.0f, -3.0f), mm::Vec3(-3.0f, 0.0f, -3.0f)};
+static const mm::Vec3 unknown013[] = {mm::Vec3(1.0f, 0.0f, -1.0f), mm::Vec3(1.0f, 0.0f, -1.0f), mm::Vec3(-1.0f, 0.0f, -1.0f)};
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: tells whether createBlade sets up the party append of a blade that is not held by an act viewer driver. User: GfObjFactory::createBlade (0x7100586858). Only this form gives the game's order
+// of the tests (event range, 8, event bits).
+static bool isPartyBladeEvent(const GfInitParam &param) {
+  if (param.isEvent()) {
+    return true;
+  }
+  return param.unknown08 == unknown030_8;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: sets up the append of a new blade object. User: GfObjFactory::createBlade (0x7100586858), which loads the driver before the first accessor.
+static void setupBladeAppend(GfInitParamBlade &param, GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *driver) {
+  DataParamAcc bladeAcc(handle);
+  DataParamAcc ownerAcc(driver);
+  u32 bladeId = bladeAcc.isValid() ? bladeAcc.getBdatId() : 0;
+  u32 driverId = ownerAcc.isValid() && ownerAcc.getObjType() == OBJECT_TYPE_PC ? ownerAcc.getBdatId() : 0;
+  if (param.unknown08 >= unknown030_10 && param.unknown08 <= unknown030_13) {
+    if (param.unknown94 == 0) {
+      param.unknown94 = bladeAcc.getEquipWeapon(-1, false);
+    }
+    GfAppendUtil::setupActViewer(static_cast<GFATTACH>(param.unknowna0), handle, param.unknown94, driverId, bladeId);
+  } else if (param.unknown08 == unknown030_1 || isPartyBladeEvent(param)) {
+    GfAppendUtil::setupPartyBlade(static_cast<GFATTACH>(param.unknowna0), handle, bladeAcc.getEquipWeapon(-1, false), driverId, bladeId);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: creates the weapon of a trinity blade. User: createBladeWeapons, which looks the set up before the weapon parameter is constructed.
+static void createTrinityBladeWeapon(GfInitParamBlade &param, GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *owner, const DataParamAcc &bladeAcc, int setId) {
+  GfInitParamWeapon weaponParam;
+  weaponParam.unknown007(param.unknown20, bladeAcc.getEquipWeapon(-1, false), setId, handle, owner);
+  weaponParam.unknown50 = param.unknown50;
+  GfObjFactory::createDriverWeapon(weaponParam);
+}
+
+// Inferred helper: mounts the object on the attach point of the owner when nothing is mounted there; original name unknown.
+static void unknown014(GF_OBJ_HANDLE *owner, GF_OBJ_HANDLE *handle, GFATTACH attach, OPTMNT option) {
+  if (GfObjUtil::getMountHandle(owner, attach) == unknown011) {
+    GF_MOUNT_HANDLE *mount = GfMountManager::createMount(owner, handle, attach, option);
+    GfMountManager::addMountHandle(mount, handle);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: creates the weapon of a blade. User: GfObjFactory::createBlade (0x7100586858). Written in createBlade, the accessors and the weapon parameters take other frame slots.
+static void createBladeWeapons(GfInitParamBlade &param, GF_OBJ_HANDLE *handle) {
+  if (GfObjUtil::isTrinityBlade(handle)) {
+    GF_OBJ_HANDLE *owner = param.unknown38;
+    unknown014(owner, handle, GFATTACH_UNKNOWN_3, OPTMNT_UNKNOWN_1);
+    DataParamAcc bladeAcc(handle);
+    DataParamAcc ownerAcc(owner);
+    createTrinityBladeWeapon(param,
+                             handle,
+                             owner,
+                             bladeAcc,
+                             GfDataDriver::getSetIdByBlade(ownerAcc.isValid() && ownerAcc.getObjType() == OBJECT_TYPE_PC ? ownerAcc.getBdatId() : 0, bladeAcc.isValid() ? bladeAcc.getBdatId() : 0));
+  } else if (param.unknown94 != 0) {
+    u32 weapon = param.unknown94;
+    if (param.unknown08 >= unknown030_10 && param.unknown08 <= unknown030_13) {
+      unknown014(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_3);
+      DataParamAcc acc(handle);
+      GfDataBlade::setBladeWeapon(acc.isValid() ? acc.getBdatId() : 0, weapon);
+      GfInitParamWeapon weaponParam;
+      weaponParam.unknown08 = unknown030_10;
+      weaponParam.m_bladeID = weapon;
+      weaponParam.unknown90 = false;
+      weaponParam.unknown30 = handle;
+      weaponParam.unknown38 = handle;
+      GfObjFactory::createDriverWeapon(weaponParam);
+    } else {
+      unknown014(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_1);
+      DataParamAcc acc(handle);
+      GfDataBlade::setBladeWeapon(acc.isValid() ? acc.getBdatId() : 0, weapon);
+      GfInitParamWeapon weaponParam;
+      weaponParam.setupForEventBlade(weapon, handle);
+      GfObjFactory::createDriverWeapon(weaponParam);
+    }
+  }
+}
+
+GF_OBJ_HANDLE *GfObjFactory::createBlade(GfInitParamBlade &param) {
+  GfObjManager *manager = GfObjManager::get();
+  if (manager == nullptr) {
+    return unknown020;
+  }
+  if (param.getBladeID() == 0) {
+    return unknown020;
+  }
+  GF_OBJ_HANDLE *handle;
+  bool isExisting = false;
+  if (param.unknown08 == unknown030_1) {
+    param.unknown28 = GfDataParty::getFixedHandleForBlade(param.unknown20, param.unknown98);
+    if (GfGameParty::getHandleBlade(param.unknown20, param.unknown98) != unknown020) {
+      handle = GfGameParty::getHandleBlade(param.unknown20, -1);
+      isExisting = true;
+    }
+  }
+  if (!isExisting) {
+    if (param.unknown08 == unknown030_1) {
+      param.unknown009(mm::Vec3::zero, unknown010[param.unknown20] + unknown013[param.unknown20]);
+    }
+    GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackBlade(param);
+    if (asset == unknown018) {
+      return unknown020;
+    }
+    handle = manager->createGfObj(OBJECT_TYPE_BLADE, param);
+    if (handle != unknown020) {
+      unknown001(handle, asset, param);
+    }
+    manager->addHandle(handle);
+    GfObjSetupBlade *setup = GfObjSetup::createSetupParam(handle, param);
+    setSkelType(GfDataBlade::getRace(param.m_bladeID), setup);
+    GfObjUtil::addDebugName(handle);
+    GfObjAcc acc(handle);
+    if (!GfObjUtil::isTrinityBlade(handle)) {
+      acc.setFlag(8, param.unknown90);
+      acc.setFlag(9, param.unknown91);
+      acc.setFlag(26, false);
+    }
+    setupBladeAppend(param, handle, param.unknown38);
+    if (acc.testFlag(8) && !acc.testFlag(9)) {
+      manager->createGfObjProperty(handle);
+    }
+  }
+  createBladeWeapons(param, handle);
+  if (param.unknown20 != 0xffffffff && !GfObjUtil::isTrinityBlade(handle)) {
+    manager->setMultiBind(handle, 0xfffe, GfGameParty::getPartyMemberNum(), true);
+  }
+  if (!isExisting) {
+    manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
+  }
+  return handle;
 }
 
 GF_OBJ_HANDLE *GfObjFactory::createExtraModel(GfInitParamExtra &param) {

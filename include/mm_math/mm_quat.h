@@ -13,6 +13,9 @@ struct alignas(16) Quat {
   bool isValid() const;
   bool isZero() const;
   bool isNormalized() const;
+  // Inferred role: true when every component is within 1e-6 of the identity's; original name unknown.
+  // Evidence: gf::GfComPropertyPc::procMsgObjectFlushProperty (1.0.0: 0x710057005c).
+  bool unknown003() const;
   Vec3 rotate(const Vec3 &vector) const;
   static Quat mul(const Quat &qa, const Quat &qb);
   static void inverse(Quat &qa);
@@ -55,6 +58,8 @@ inline bool Quat::isValid() const { return isValidFloat(x) && isValidFloat(y) &&
 inline bool Quat::isZero() const { return fabsf(zero.x - x) <= 0.000001f && fabsf(zero.y - y) <= 0.000001f && fabsf(zero.z - z) <= 0.000001f && fabsf(zero.w - w) <= 0.000001f; }
 
 inline bool Quat::isNormalized() const { return fabsf(x * x + y * y + z * z + w * w - 1.0f) < 0.000001f; }
+
+inline bool Quat::unknown003() const { return fabsf(identity.x - x) <= 0.000001f && fabsf(identity.y - y) <= 0.000001f && fabsf(identity.z - z) <= 0.000001f && fabsf(identity.w - w) <= 0.000001f; }
 
 inline Vec3 Quat::rotate(const Vec3 &vector) const {
   f32 tx = y * vector.z - z * vector.y + w * vector.x;
