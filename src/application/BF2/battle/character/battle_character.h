@@ -427,6 +427,7 @@ public:
   void NotifyHateElse();
   void SetBladeSupportCondition(int condition);
   void AddIdea(u32 idea, u32 point);
+  bool CheckIdeaJustLevel(int level) const;
   void SetNoDamageTime(f32 time);
   void SetPerfectAvoidTime(f32 time);
   f32 GetFriendEnhanceRate(int enhance, bool) const;
