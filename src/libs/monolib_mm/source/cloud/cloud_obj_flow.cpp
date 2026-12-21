@@ -11,8 +11,8 @@ f32 CloudObjFlow::FLOW_HALF_CYCLE = 0.5f;
 f32 CloudObjFlow::FLOW_TEX_SIZE = 32.0f;
 
 CloudObjFlow::CloudObjFlow() {
-  unknown20.createUniform(UNKNOWN001_UNKNOWN_6, 1);
-  unknown58.createUniform(UNKNOWN001_UNKNOWN_7, 1);
+  unknown20.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_6, 1);
+  unknown58.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_7, 1);
 }
 
 CloudObjFlow::~CloudObjFlow() {}

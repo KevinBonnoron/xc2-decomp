@@ -24,8 +24,8 @@
 namespace cloud {
 
 CloudObjMdl::CloudObjMdl() {
-  unknown30.createUniform(UNKNOWN001_UNKNOWN_11, 0);
-  unknown68.createUniform(UNKNOWN001_UNKNOWN_12, 0);
+  unknown30.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_11, 0);
+  unknown68.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_12, 0);
   unknownA0 = mm::Vec3(0.0f, 0.0f, 0.0f);
   unknownB0 = 1.0f;
   unknownB4 = 2.0f;
@@ -93,15 +93,13 @@ void CloudObjMdl::renderBaseMdlPoli() {
   grlib::CGLibColorCtl::setMrtBlend(1, GRL_LOGIC_TYPE_COPY);
   grlib::CGLibColorCtl::setMrtBlendControl(
       grlib::GRL_MRT_TYPE_0, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD);
-  {
-    CloudObjReduction *targetReduction = CloudMan::get()->unknown50->unknown40;
-    grlib::LibMainStateViewPort viewPort(0.0f, 0.0f, static_cast<f32>(targetReduction->unknown1358.unknownbc), static_cast<f32>(targetReduction->unknown1358.unknownc0), 0.0f, 1.0f);
-    grlib::CGLibState::setViewport(viewPort);
-    grlib::CGLibState::beginRegisterRenderTarget();
-    grlib::CGLibState::setRegisterRenderTarget(targetReduction->unknown1358, grlib::GRL_MRT_TYPE_0);
-    grlib::CGLibState::setRegisterDepthTarget(*targetReduction->unknown22e8.unknown120);
-    grlib::CGLibState::endRegisterRenderTarget();
-  }
+  CloudObjReduction *targetReduction = CloudMan::get()->unknown50->unknown40;
+  grlib::LibMainStateViewPort viewPort(0.0f, 0.0f, static_cast<f32>(targetReduction->unknown1358.unknownbc), static_cast<f32>(targetReduction->unknown1358.unknownc0), 0.0f, 1.0f);
+  grlib::CGLibState::setViewport(viewPort);
+  grlib::CGLibState::beginRegisterRenderTarget();
+  grlib::CGLibState::setRegisterRenderTarget(targetReduction->unknown1358, grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterDepthTarget(*targetReduction->unknown22e8.unknown120);
+  grlib::CGLibState::endRegisterRenderTarget();
   grlib::CGLibPolygon::setCullingBack();
   CloudMan *man = CloudMan::get();
   CloudTextureMan *textureMan = man->unknown40;

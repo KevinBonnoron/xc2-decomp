@@ -58,6 +58,7 @@ void CloudShaderMan::createShader() {
   u32 size = unknown08.unknown50 * 4;
   unknown00 = mtl::MemManager::allocate(CloudMan::get()->unknown10, size, 0x10, false, "no name", 0);
 
+  // The braces around attributes[4] keep the frame at 160 bytes; without them it is 176 bytes.
   {
     grlib::CGLibVtxAttr attributes[4];
     attributes[0] = {unknown073_22, 0, 0, 0};

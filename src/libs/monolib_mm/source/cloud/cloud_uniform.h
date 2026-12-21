@@ -25,16 +25,16 @@ struct CloudWrkParticles {
 enum CloudUniformType {
   CLOUD_UNIFORM_TYPE_UNKNOWN_0 = 0,   // Inferred role: block type 0; original enumerator name unknown.
   CLOUD_UNIFORM_TYPE_UNKNOWN_1 = 1,   // Inferred role: block type 1; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_6 = 6,           // Inferred role: block type 6; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_7 = 7,           // Inferred role: block type 7; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_8 = 8,           // Inferred role: block type 8; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_9 = 9,           // Inferred role: block type 9; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_10 = 10,         // Inferred role: block type 10; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_11 = 11,         // Inferred role: block type 11; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_12 = 12,         // Inferred role: block type 12; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_14 = 14,         // Inferred role: block type 14; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_15 = 15,         // Inferred role: block type 15; original enumerator name unknown.
-  UNKNOWN001_UNKNOWN_16 = 16,         // Inferred role: block type 16; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_6 = 6,   // Inferred role: block type 6; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_7 = 7,   // Inferred role: block type 7; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_8 = 8,   // Inferred role: block type 8; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_9 = 9,   // Inferred role: block type 9; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_10 = 10, // Inferred role: block type 10; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_11 = 11, // Inferred role: block type 11; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_12 = 12, // Inferred role: block type 12; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_14 = 14, // Inferred role: block type 14; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_15 = 15, // Inferred role: block type 15; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_16 = 16, // Inferred role: block type 16; original enumerator name unknown.
   CLOUD_UNIFORM_TYPE_UNKNOWN_17 = 17, // Inferred role: block type 17; original enumerator name unknown.
 };
 

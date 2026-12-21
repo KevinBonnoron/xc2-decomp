@@ -19,7 +19,7 @@ CloudMdlParts::CloudMdlParts() {
   unknown74 = 0;
   unknownc0 = nullptr;
   unknownc8 = nullptr;
-  unknown30.createUniform(UNKNOWN001_UNKNOWN_10, 0);
+  unknown30.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_10, 0);
 }
 
 CloudMdlParts::~CloudMdlParts() { unknown30.releaseUniform(); }

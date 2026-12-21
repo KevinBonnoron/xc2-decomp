@@ -123,6 +123,7 @@ void CloudObjPlane::renderLastPoli(u32 index) {
   CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
   CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
   grlib::CGLibPolygon::setCullingOff();
+  // 0x71007be95c: the game keeps both identical setDepthStencilControl calls; one call gives 193 instructions against 210.
   if (index == 0 && objMan->_67 && unknown21c == 0.0f) {
     grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
   } else {
@@ -174,8 +175,7 @@ void CloudObjPlane::renderLastPoli(u32 index) {
 }
 
 void CloudObjPlane::renderPlaneDef() {
-  CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
-  reduction->planeBufferClear();
+  CloudMan::get()->unknown50->unknown40->planeBufferClear();
   CloudObjMan *objMan = CloudMan::get()->unknown50;
   u32 index[2];
   int count = 1;

@@ -32,7 +32,7 @@ const GrlClaerMask unknown001 = static_cast<GrlClaerMask>(0xf);
 
 // Inferred role: uniform block of the upscale shader; evidence: renderUpScale (0x71007bab20) writes
 // the eight floats as this layout through getBuff(), matching the typed uniform layouts of ScreenRenderManager.
-struct unknown005 {
+struct unknown003 {
   f32 unknown00; // Inferred role: width; original member name unknown.
   f32 unknown04; // Inferred role: height; original member name unknown.
   f32 unknown08; // Inferred role: inverse width; original member name unknown.
@@ -47,9 +47,9 @@ struct unknown005 {
 
 CloudObjReduction::CloudObjReduction() {
   unknown00.release();
-  unknown00.setup(CloudUniform::s_nUniformBlockSize[UNKNOWN001_UNKNOWN_15]);
+  unknown00.setup(CloudUniform::s_nUniformBlockSize[CLOUD_UNIFORM_TYPE_UNKNOWN_15]);
   unknown38.release();
-  unknown38.setup(CloudUniform::s_nUniformBlockSize[UNKNOWN001_UNKNOWN_16]);
+  unknown38.setup(CloudUniform::s_nUniformBlockSize[CLOUD_UNIFORM_TYPE_UNKNOWN_16]);
   unknown2b4c = -1;
   unknown2b48 = -1;
   unknown2b54 = false;
@@ -71,6 +71,7 @@ CloudObjReduction::~CloudObjReduction() {
   unknown22e8.release();
   unknown00.release();
   unknown38.release();
+  // 0x71007bff10: the four repeated release() calls are the inlined CGLibPixlCounter member destructors; grlib declares no destructor.
   unknown2b30.release();
   unknown2b18.release();
   unknown2b00.release();
@@ -97,19 +98,16 @@ u32 CloudObjReduction::getDepthSize(u32 &size, u32 width, u32 height, GrlDepthFo
   u32 pixelSize;
   u32 alignment;
   grlib::CGLibTexture::getDepthPixelSize(pixelSize, alignment, width, height, format);
-  u32 padding = (alignment - size % alignment) % alignment;
-  u32 aligned = padding + size;
+  u32 aligned = (alignment - size % alignment) % alignment + size;
   size = pixelSize + aligned;
   return aligned;
 }
 
 u32 CloudObjReduction::getImgSize(u32 &size, u32 width, u32 height, GrlSurfaceFormat format, bool mipmap) {
-  u32 mipmapCount = mipmap ? grlib::CGLibTexture::getMipMapCnt(width, height) : 0;
   u32 pixelSize;
   u32 alignment;
-  grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, width, height, mipmapCount, format);
-  u32 padding = (alignment - size % alignment) % alignment;
-  u32 aligned = padding + size;
+  grlib::CGLibTexture::getDefPixelSize(pixelSize, alignment, width, height, mipmap ? grlib::CGLibTexture::getMipMapCnt(width, height) : 0, format);
+  u32 aligned = (alignment - size % alignment) % alignment + size;
   size = pixelSize + aligned;
   return aligned;
 }
@@ -142,7 +140,7 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   f32 height = static_cast<f32>(target.unknownc0);
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   grlib::CGLibEtcUniformBlock block;
-  unknown005 *buff = reinterpret_cast<unknown005 *>(block.getBuff());
+  unknown003 *buff = reinterpret_cast<unknown003 *>(block.getBuff());
   buff->unknown00 = width;
   buff->unknown04 = height;
   buff->unknown08 = 1.0f / width;
@@ -172,9 +170,7 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
 }
 
 void CloudObjReduction::stencilRender() {
-  CloudMan *man = CloudMan::get();
-  CloudObjMan *objMan = man->unknown50;
-  objMan->unknown38->unknown428->setRenderTarget();
+  CloudMan::get()->unknown50->unknown38->unknown428->setRenderTarget();
   grlib::CGLibColorCtl::setColorBufferOff();
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   grlib::CGLibPolygon::setCullingOff();
@@ -198,9 +194,7 @@ void CloudObjReduction::stencilRender() {
 void CloudObjReduction::depthRender(bool) {
   unknown1ae8.clearDepth(false);
   unknown22e8.clearDepth(false);
-  CloudMan *man = CloudMan::get();
-  CloudObjMan *objMan = man->unknown50;
-  CloudCalcParams *params = objMan->unknown38;
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   grlib::CGLibColorCtl::setColorBufferOff();
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   grlib::CGLibPolygon::setCullingOff();
@@ -240,8 +234,7 @@ void CloudObjReduction::depthRender(bool) {
 bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   CloudMan *man = CloudMan::get();
   CloudObjMan *objMan = man->unknown50;
-  CloudCalcParams *params = objMan->unknown38;
-  params->unknown428->setRenderTarget();
+  objMan->unknown38->unknown428->setRenderTarget();
   grlib::CGLibColorCtl::setColorBufferOff();
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   grlib::CGLibPolygon::setCullingOff();

@@ -5,34 +5,22 @@
 #include "grlib/cglib_vtx_index.h"
 #include "grlib/cglib_vtx_vertex.h"
 #include "mm_math/mm_vec3.h"
-#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 namespace cloud {
 
 class CloudMdlParts;
 
-// Inferred layout of the model part source record consumed by createMdlPolyUniform; original type
-// name and member names unknown. Evidence: createMdlPolyUniform 0x71007c1088 reads the three
-// 0x10-byte vectors at 0x00/0x10/0x20 (dot products at 0xb0..0xc8), a vector at 0x50, and four
-// floats at 0x60..0x6c (scaled and reordered at 0xd0..0xec).
+// Inferred layout of the model part source record passed through createUniform and read by
+// CloudMdlDataObj::setMdl; original type name and member names unknown. Evidence: setMdl reads
+// unknown50 at 0x50 and createUniform passes unknown68->unknown50 + unknown70 as a const CMLObjData *.
 struct CMLObjData {
-  mm::Vec4 unknown00;
-  mm::Vec4 unknown10;
-  mm::Vec4 unknown20;
-  u8 _30[0x50 - 0x30];
+  u8 _00[0x50];
   mm::Vec3 unknown50;
-  f32 unknown60;
-  f32 unknown64;
-  f32 unknown68;
-  f32 unknown6c;
+  u8 _60[0x70 - 0x60];
 };
 
-static_assert(offsetof(CMLObjData, unknown10) == 0x10, "");
-static_assert(offsetof(CMLObjData, unknown20) == 0x20, "");
 static_assert(offsetof(CMLObjData, unknown50) == 0x50, "");
-static_assert(offsetof(CMLObjData, unknown60) == 0x60, "");
-static_assert(offsetof(CMLObjData, unknown6c) == 0x6c, "");
 static_assert(sizeof(CMLObjData) == 0x70, "");
 
 class CloudMdlDataObj {

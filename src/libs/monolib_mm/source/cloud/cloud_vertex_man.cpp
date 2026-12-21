@@ -14,6 +14,16 @@ namespace cloud {
 
 namespace {
 
+// Inferred role: writes the six indices of a quad between two sphere rows; original name unknown.
+void unknown013(u16 *index, int &n, int topBase, int bottomBase, int j, int next) {
+  index[n++] = topBase + j;
+  index[n++] = topBase + next;
+  index[n++] = bottomBase + j;
+  index[n++] = bottomBase + j;
+  index[n++] = topBase + next;
+  index[n++] = bottomBase + next;
+}
+
 // Inferred role: vertex buffer source data; original name unknown.
 static const f32 unknown001[] = {-1.0f, 0.0f, -1.0f, 1.0f, 0.0f, -1.0f, 1.0f, 0.0f, 1.0f, -1.0f, 0.0f, 1.0f};
 
@@ -189,12 +199,7 @@ void CloudVertexMan::createSphere() {
     int bottomBase = i * 18 + 1;
     for (int j = 0; j < 18; j++) {
       int next = j == 17 ? 0 : j + 1;
-      index[n++] = topBase + j;
-      index[n++] = topBase + next;
-      index[n++] = bottomBase + j;
-      index[n++] = bottomBase + j;
-      index[n++] = topBase + next;
-      index[n++] = bottomBase + next;
+      unknown013(index, n, topBase, bottomBase, j, next);
     }
   }
   unknown48[4]->unlock();
@@ -257,12 +262,7 @@ void CloudVertexMan::createCapsule() {
     int bottomBase = i * 12 + 1;
     for (int j = 0; j < 12; j++) {
       int next = j == 11 ? 0 : j + 1;
-      index[n++] = topBase + j;
-      index[n++] = topBase + next;
-      index[n++] = bottomBase + j;
-      index[n++] = bottomBase + j;
-      index[n++] = topBase + next;
-      index[n++] = bottomBase + next;
+      unknown013(index, n, topBase, bottomBase, j, next);
     }
   }
   indexBuff->unlock();
@@ -315,12 +315,7 @@ void CloudVertexMan::createHalfSphere() {
     int bottomBase = i * 16 + 1;
     for (int j = 0; j < 16; j++) {
       int next = j == 15 ? 0 : j + 1;
-      index[n++] = topBase + j;
-      index[n++] = topBase + next;
-      index[n++] = bottomBase + j;
-      index[n++] = bottomBase + j;
-      index[n++] = topBase + next;
-      index[n++] = bottomBase + next;
+      unknown013(index, n, topBase, bottomBase, j, next);
     }
   }
   unknown48[5]->unlock();

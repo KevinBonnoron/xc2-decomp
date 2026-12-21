@@ -25,9 +25,9 @@ namespace cloud {
 
 CloudObjSky::CloudObjSky() {
   unknown4b5 = true;
-  unknown20.createUniform(UNKNOWN001_UNKNOWN_8, 0);
-  unknown58.createUniform(UNKNOWN001_UNKNOWN_9, 0);
-  unknown90.createUniform(UNKNOWN001_UNKNOWN_14, 0);
+  unknown20.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_8, 0);
+  unknown58.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_9, 0);
+  unknown90.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_14, 0);
   unknown4b8 = CloudMan::get()->unknown50->unknown38->unknown358;
   m_cGLibRenderTarget.setTextureInfo(unknown4b8, unknown4b8, GRL_SURFACE_FORMAT_R8, false, 0);
   unknown490 = mm::Vec3(0.0f, 0.0f, 0.0f);
