@@ -90,12 +90,12 @@ void DrResMdoPosInstAnm::anmInsPosParm_SclY(mm::Vec3 *transform, f32 value) { tr
 void DrResMdoPosInstAnm::anmInsPosParm_SclZ(mm::Vec3 *transform, f32 value) { transform[2].z = value; }
 
 // Inferred layout of a simple animation key: value at 0x00, frame at 0x04, 8-byte stride.
-struct SimpleParamKey {
-  f32 value; // Inferred role: key value; original member name unknown.
-  u16 frame; // Inferred role: key frame; original member name unknown.
+struct unknown788 {
+  f32 unknown00; // Inferred role: key value; original member name unknown.
+  u16 unknown04; // Inferred role: key frame; original member name unknown.
   u8 _06[2];
 };
-static_assert(sizeof(SimpleParamKey) == 8, "");
+static_assert(sizeof(unknown788) == 8, "");
 
 DrResMdoInstPartsObj::DrResMdoInstPartsObj(const u8 *data, const MdsInstObjPosData *info)
     : unknown10(reinterpret_cast<const char *>(data)), m_mdsInstObjPosData(info), unknown20(nullptr), m_alpha(1.0f) {
@@ -107,18 +107,18 @@ DrResMdoInstPartsObj::DrResMdoInstPartsObj(const u8 *data, const MdsInstObjPosDa
 }
 
 f32 DrResMdoInstPartsObj::getSimpleParamAttr(const MdsInstAnmParamInfo *param, f32 frame) const {
-  const SimpleParamKey *keys = reinterpret_cast<const SimpleParamKey *>(unknown10 + param->unknown00);
+  const unknown788 *keys = reinterpret_cast<const unknown788 *>(unknown10 + param->unknown00);
   if (frame <= param->unknown08) {
-    return keys[0].value;
+    return keys[0].unknown00;
   }
   if (frame >= param->unknown0a) {
-    return keys[param->unknown06 - 1].value;
+    return keys[param->unknown06 - 1].unknown00;
   }
   for (u32 i = 1; i < param->unknown06; i++) {
-    const SimpleParamKey *key = &keys[i];
-    f32 keyFrame = key->frame;
+    const unknown788 *key = &keys[i];
+    f32 keyFrame = key->unknown04;
     if (frame < keyFrame) {
-      return keys[i - 1].value;
+      return keys[i - 1].unknown00;
     }
   }
   return 0.0f;

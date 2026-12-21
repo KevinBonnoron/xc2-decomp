@@ -78,6 +78,7 @@ void DrResMdoSeamTexList::createTextureList(mtl::ALLOC_HANDLE handle) {
 void DrResMdoSeamTexList::setListCnt(int count) { SEAMRES_TEXLIST_CNTMAX = count; }
 
 bool DrResMdoSeamTexList::isTextureErrChk(const u16 *errors) { return (unknown28 != nullptr && errors[unknown3c] == 0) || (unknown28 == nullptr && errors[unknown3c] != 0); }
+
 int DrResMdoSeamTexture::SEAMRES_NOM_CNTMAX = 120;
 int DrResMdoSeamTexture::SEAMRES_HEIGHT_CNTMAX = 60;
 int DrResMdoSeamVertex::SEAMRES_CNTMAX = 60;
