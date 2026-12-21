@@ -171,6 +171,13 @@ bool DataManager::IsValidDeadEnhance(int enhance) {
   }
 }
 
+const CharacterParameter *DataManager::GetCharacterParameterConst(int id) const {
+  if (!(id >= 1000)) {
+    return &unknown08[id];
+  }
+  return unknown7358[id - 1000];
+}
+
 const CharacterParameter *DataManager::SearchCharacterParameterConst(gf::GF_OBJ_HANDLE *handle, bool) const {
   if (handle == gf::unknown020) {
     return nullptr;

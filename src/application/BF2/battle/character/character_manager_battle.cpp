@@ -8,6 +8,8 @@
 
 namespace btl {
 
+constexpr int BLADE_BDAT_ID_UNKNOWN_3EB = 0x3eb;
+
 CharacterManager::CharacterManager() : unknown65488(CHARACTER_COUNT) {
   for (int i = 0; i < CHARACTER_PLAYER_COUNT; i++) {
     unknown65489[i] = 0xff;
@@ -110,6 +112,15 @@ BattleCharacter *CharacterManager::GetControlCharacter() {
   }
 
   return unknown20[unknown65488].unknown11f0 ? &unknown20[unknown65488].unknown00 : nullptr;
+}
+
+int CharacterManager::GetCharacterIDByAiChrID(int aiId, bool isPlayer) const {
+  if (isPlayer) {
+    u8 id = unknown65489[aiId];
+    return id == 0xff ? -1 : id;
+  }
+  u8 id = unknown6549d[aiId];
+  return id == 0xff ? -1 : id;
 }
 
 bool CharacterManager::IsControlCharacter(gf::GF_OBJ_HANDLE *handle) {
@@ -309,6 +320,23 @@ void CharacterManager::SetupBGM() {
     parameter->SetupBGM();
     isReset = true;
   }
+}
+
+bool CharacterManager::IsExistHomuri() const {
+  for (int id = 0; id < CHARACTER_PLAYER_COUNT; id++) {
+    if (!unknown20[id].unknown11f0) {
+      continue;
+    }
+    const BattleCharacter &character = unknown20[id].unknown00;
+    if (!character.IsBlade()) {
+      continue;
+    }
+    bool isHomuri = character.unknowncc8 == BLADE_BDAT_ID_UNKNOWN_3EB;
+    if (isHomuri) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool CharacterManager::IsExistBattlePlayer() const {
