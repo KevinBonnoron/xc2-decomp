@@ -71,6 +71,45 @@ void UICtrlRevolveSelect::getCenterPos(mm::Pnt<s16> &pos) const {
   pos.y = unknown2c.unknown08.y + unknowna0.y;
 }
 
+void UICtrlRevolveSelect::moveCenterOffset(const mm::Pnt<s16> &offset, bool move) {
+  if (move) {
+    f32 fromX = unknowna0.x;
+    f32 toX = offset.x;
+    f32 fromY = unknowna0.y;
+    f32 toY = offset.y;
+    unknowna8.time = 0.0f;
+    unknowna8.duration = unknown2c.unknown10;
+    unknowna8.speedFactor = 1.0f;
+    unknowna8.curve = UIUtil::getCurve(unknown2c.unknown28);
+    unknowna8.ranges[0].from = fromX;
+    unknowna8.ranges[0].to = toX;
+    unknowna8.ranges[1].from = fromY;
+    unknowna8.ranges[1].to = toY;
+    unknowna8.values[0] = fromX;
+    unknowna8.values[1] = fromY;
+    unknowna8.loop = false;
+    uiEventParam param0;
+    param0.valueF32 = unknown2c.unknown10;
+    struct unknown001 { // Inferred role: event point coordinates; original name unknown.
+      s16 x;
+      s16 y;
+    };
+    union unknown002 { // Inferred role: uiEventParam view of an event point; original name unknown.
+      uiEventParam value;
+      unknown001 pos;
+    };
+    unknown002 param1;
+    param1.pos.x = unknown2c.unknown08.x + unknowna0.x;
+    param1.pos.y = unknown2c.unknown08.y + unknowna0.y;
+    unknown002 param2;
+    param2.pos.x = unknown2c.unknown08.x + offset.x;
+    param2.pos.y = unknown2c.unknown08.y + offset.y;
+    sendEvent(2, &param0, &param1.value, &param2.value);
+  } else {
+    unknowna0 = offset;
+  }
+}
+
 bool UICtrlRevolveSelect::isRolling() const { return unknown78.isBusy(); }
 
 bool UICtrlRevolveSelect::isMoving() const { return unknowna8.isBusy(); }
