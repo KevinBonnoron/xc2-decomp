@@ -32,6 +32,7 @@ public:
   void createSector(void *buffer, u32 index);
   void update(f32 position, const SHTerms &terms0, const SHTerms &terms1, const mm::Col3 &color, const mm::Vec3 &center, bool force, u32 buffer);
   void updateIrrVolByGlobalProbe(u32 x, u32 y, u32 z, u32 index, const SHTerms &terms, grlib::CGLibAcc3DTexture &texture);
+  void updateSectorResources(const mm::Vec3 &position);
   void drawDebugInfo(DebDraw *debDraw);
   int getSectorResourceIndex(int x, int z) const;
   DrIrrVolResObj *getSectorResource(int x, int z) const;
@@ -50,7 +51,9 @@ public:
   // Layout evidence: getSectorResourceIndex (1.0.0: 0x71007eaf30) tests the sector coordinates against 4 around the two ints.
   int unknown530; // Inferred role: center sector along x; original member name unknown.
   int unknown534; // Inferred role: center sector along z; original member name unknown.
-  u8 _538[0x548 - 0x538];
+  int unknown538; // Inferred role: first sector along x of the loaded 9 x 9 window; original member name unknown.
+  int unknown53c; // Inferred role: first sector along z of the loaded 9 x 9 window; original member name unknown.
+  u8 _540[0x548 - 0x540];
   int unknown548; // Inferred role: sector count along x, compared signed by getSectorResourceIndex; original member name unknown.
   int unknown54c; // Inferred role: sector count along z, compared signed by getSectorResourceIndex; original member name unknown.
   u8 _550[0x560 - 0x550];

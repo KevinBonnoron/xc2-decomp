@@ -68,8 +68,8 @@ enum MEDIA {
 namespace dvfl_detail {
 // Name from _ZN2ml9DevFileTh4Impl13readFileBlockERKNS_14DevFileParamThEPiPN2mm5VAL64ERKNS_11dvfl_detail14LoadMediaParamEPNS_15DevFileAccessorE.
 struct LoadMediaParam {
-  MEDIA unknown00; // Inferred role: media; original member name unknown.
-  u8 _04[0x08 - 0x04];
+  MEDIA unknown00;                // Inferred role: media; original member name unknown.
+  s32 unknown04;                  // Inferred role: priority; original member name unknown.
   mm::mtl::FixStr<128> unknown08; // Inferred role: archive name; original member name unknown.
 };
 

@@ -1,6 +1,7 @@
 #include "ml/dev_file_th.h"
 
 #include <string.h>
+#include <strings.h>
 
 #include "device/dev_file_archiver.h"
 #include "device/nx/dev_file_archive_nx.h"
@@ -40,6 +41,38 @@ mm::mtl::FixedVector<ReserveArchiveParam, 8> g_reserveArchives;
 mm::mtl::FixedVector<IDevFileEvent *, 8> g_FileEventListener;
 
 void clearLoadMedia() { g_loadMedia.clear(); }
+
+void addMediaPath(MEDIA media, const char *path, int priority) {
+  mm::mtl::FixStr<128> name(path);
+  if (name.length() != 0) {
+    unknown108(name);
+    if (name[name.length() - 1] == '/') {
+      name.resize(name.length() - 1);
+    }
+  }
+  if (strcmp(name.c_str(), "rom:") != 0 && !isRomMountMode()) {
+    name += "/";
+    name += "nx";
+  }
+  for (LoadMediaParam *it = g_loadMedia.begin(); it != g_loadMedia.end(); ++it) {
+    if (it->unknown00 == media && strcasecmp(it->unknown08.c_str(), name.c_str()) == 0) {
+      if (it->unknown04 == priority) {
+        return;
+      }
+      g_loadMedia.erase(it);
+      break;
+    }
+  }
+  LoadMediaParam *position = g_loadMedia.begin();
+  while (position != g_loadMedia.end() && position->unknown04 >= priority) {
+    ++position;
+  }
+  LoadMediaParam param;
+  param.unknown00 = media;
+  param.unknown04 = priority;
+  param.unknown08 = name;
+  g_loadMedia.insert(position, param);
+}
 
 } // namespace dvfl_detail
 
