@@ -69,6 +69,8 @@ public:
   bool checkRTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const;
   bool checkLBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const;
   bool checkRBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const;
+  bool checkSHFrame(const mm::Pnt<int> &pos) const;
+  bool checkSVFrame(const mm::Pnt<int> &pos) const;
   mm::Rect<int> getFrame2ViewRect(const mm::Rect<int> &rect) const;
   void getRectClose(mm::Rect<int> &rect) const;
   mm::Rect<int> getFrameRect(bool isBack) const;

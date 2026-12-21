@@ -9,6 +9,8 @@
 #include "gf/data/gf_game_flag.h"
 #include "mm_mtl/bitflag.h"
 
+#include <string.h>
+
 namespace gf {
 
 enum {
@@ -99,6 +101,34 @@ int GfDataEvent::getEventType(u32 event) {
     return static_cast<u8>(Bdat::getValCheck(bdat, "category", event, 1));
   }
 
+  return 0;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is GfDataEvent::getEventID (0x71002b0fc4, 54 instructions). Forms tried without it: the loop written in getEventID with a `found` variable set before a break
+// (46 instructions) or with a bool flag (56 instructions).
+static u32 findEventID(u8 *bdat, const char *name) {
+  u32 top = Bdat::getIdTop(bdat);
+  u32 end = top + Bdat::getIdCount(bdat);
+  for (u32 id = top; id < end; id++) {
+    const char *eventName = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, "evtName", id, 7));
+    if (eventName == nullptr) {
+      continue;
+    }
+    if (strcmp(eventName, name) == 0) {
+      return id;
+    }
+  }
+  return 0;
+}
+
+u32 GfDataEvent::getEventID(const char *name) {
+  for (u64 i = 0; i < sizeof(unknown014) / sizeof(unknown014[0]); i++) {
+    u32 event = findEventID(GfDataBdat::getFP(unknown014[i].bdat), name);
+    if (event != 0) {
+      return event;
+    }
+  }
   return 0;
 }
 

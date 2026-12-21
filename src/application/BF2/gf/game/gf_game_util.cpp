@@ -105,6 +105,7 @@
 #include "gmk/gmk_set.h"
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
+#include "ml/rand.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -2906,6 +2907,62 @@ void GfGameUtil::execDriverDead(u32 driver) {
       GfDataDriver::unsetBlade(blade);
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The game holds this loop twice in its only user, GfGameUtil::execBoosterAddForReleaseBlade (0x710034f660).
+static u32 findBoosterByCategory(u32 category) {
+  const GfBdatItem *bdatItem = GfBdatItem::get();
+  for (u32 booster = bdatItem->getBoosterStart(), end = bdatItem->getBoosterEnd(); booster < end; booster++) {
+    if (bdatItem->getBoosterCategory(booster) == category) {
+      return booster;
+    }
+  }
+  return bdatItem->getBoosterStart();
+}
+
+bool GfGameUtil::execBoosterAddForReleaseBlade(mm::mtl::FixedVector<GfItem, 1024> &items, u32 blade) {
+  const GfBdatBlade *bdatBlade = GfBdatBlade::get();
+  u32 crownPoint = GfDataBlade::getCrownPoint(blade);
+  u32 releaseLevel = GfDataBlade::getKeyReleaseLevel(blade);
+  if (GfDataBlade::getKizunaringCompleteNum(blade) == 0) {
+    releaseLevel = 0;
+  }
+  u32 reward = bdatBlade->getBLD_ReleaceRewardReleace(crownPoint, releaseLevel);
+  if (GfDataBlade::isCompleteAchievement(blade)) {
+    reward = bdatBlade->getBLD_ReleaceRewardReleace007(crownPoint);
+  }
+
+  if (GfItemUtil::getType(reward) == ItemType::ITEM_TYPE_UNKNOWN_2) {
+    u32 count = reward / 2 + reward % 2;
+    u32 randomCount = reward - count;
+    mm::mtl::FixedVector<u16, 64> boosters;
+    u32 booster = findBoosterByCategory(GfDataBlade::getIdeaTypeByAttribute(blade));
+    for (u32 i = 0; i < count; i++) {
+      boosters.push_back(booster);
+    }
+    for (u32 i = 0; i < randomCount; i++) {
+      boosters.push_back(findBoosterByCategory(ml::mtRand(4)));
+    }
+
+    u32 money = 0;
+    for (u16 &item : boosters) {
+      if (GfItemUtil::isEnableAddItemBox(item, 1)) {
+        GfItemUtil::addItemBox(item, 1);
+        items.push_back(GfItemUtil::getInfo(item));
+      } else {
+        ItemProperty property;
+        GfItemUtil::getProperty(property, item, 0);
+        money += property.m_itemPrice.unknown08;
+      }
+    }
+    SCOM_ADD_MONEY::create(money);
+  } else if (GfItemUtil::isEnableAddItemBox(reward, 1)) {
+    GfItemUtil::addItemBox(reward, 1);
+    items.push_back(GfItemUtil::getInfo(reward));
+  }
+
+  return !items.empty();
 }
 
 void GfGameUtil::setPartyChange10020() {

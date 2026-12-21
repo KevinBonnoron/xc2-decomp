@@ -35,6 +35,7 @@ class DrCalcTexStreamMan : public mm::mtl::PtrSingleton<DrCalcTexStreamMan> {
 public:
   static CriticalSection &getCriticalSection();
   static u32 MEM_4K_ALIGNMENT; // Original symbol _ZN2ml18DrCalcTexStreamMan16MEM_4K_ALIGNMENTE (data, 4 bytes, value 0x1000).
+  static const char *DR_STM_TEXSTM_EXT;
   DrCalcTexStreamMan();
   // Inferred helper: caps the read mode limit at `limit`; original name unknown. The eight `texstm_` functions that start with
   // `if (man->unknown2490 >= 0) { man->unknown2490 = 0; }` (and the `> 0`, `> 1` forms with 1 and 2) compile to the same code through it.
