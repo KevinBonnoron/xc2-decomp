@@ -53,7 +53,7 @@ public:
   EventData unknown10;                  // Inferred role: event; original member name unknown.
   EventData unknown28;                  // Inferred role: action event; original member name unknown.
   u32 unknown40;                        // Inferred role: handle; original member name unknown.
-  u32 unknown44;                        // Inferred role: select size; original member name unknown.
+  int unknown44;                        // Inferred role: select size; original member name unknown.
   int unknown48;                        // Inferred role: select index; original member name unknown.
   bool unknown4c;                       // Inferred role: select enable; original member name unknown.
   InputSetup unknown50;                 // Inferred role: setup; original member name unknown.

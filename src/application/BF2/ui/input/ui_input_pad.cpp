@@ -57,6 +57,7 @@ bool UIInputPad::hasEventExt() const { return unknown3a8.unknown00 != 0; }
 
 UIInputPad *UIInputPad::castUIInputPad() { return this; }
 
+// The same two-sided dash test is written out six times; a shared helper gives 71 instructions against the game's 76 (ruling 8).
 int UIInputPad::moveSelect(const fw::PadData &pad, u32 trigger, int index) {
   if ((pad.unknown04 & unknown378) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown378) != 0)) {
     return fixSelectNo(index + trigger, false, (pad.unknown04 & unknown378) != 0);
@@ -88,45 +89,46 @@ int UIInputPad::moveSelect(const fw::PadData &pad, u32 trigger, int index) {
 }
 
 int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
+  // The chain keeps the loop computation before the unknown390 == 0 test; folding it into `loop = unknown368 && (unknown36a == 2 || wrap)` gives 143 instructions against 142 (ruling 2).
   bool mode2 = unknown36a == 2;
   bool loopEnabled = unknown368;
   bool lineWrap = mode2 || wrap;
   bool loop = loopEnabled && lineWrap;
   if (unknown390 == 0) {
-    int result = index;
+    int result;
     if (index < 0) {
       if (loop && unknown398) {
-        result = static_cast<int>(unknown44) - 1;
+        result = unknown44 - 1;
       } else {
         result = 0;
         unknown3a8.unknown00 = 9;
         unknown3a8.unknown08 = 2;
       }
-    } else if (index < static_cast<int>(unknown44)) {
+    } else if (index < unknown44) {
       result = index;
     } else if (loop && unknown398) {
       result = 0;
     } else {
-      result = static_cast<int>(unknown44) - 1;
+      result = unknown44 - 1;
       unknown3a8.unknown00 = 9;
       unknown3a8.unknown08 = 1;
     }
     return result;
   }
   int max = static_cast<int>(unknown390);
-  int line = static_cast<int>(static_cast<u32>(index) / unknown390);
+  int line = index / unknown390;
   if (index < 0) {
     line = -1;
   }
   if (!up) {
-    int currentLine = static_cast<int>(unknown48 / unknown390);
+    int currentLine = unknown48 / unknown390;
     int result;
     if (line < currentLine) {
       if (unknown398) {
         u32 lineStart = static_cast<u32>(currentLine) * unknown390;
         int next = static_cast<int>(lineStart + unknown390 - 1);
-        int last = static_cast<int>(unknown44 - 1);
-        result = next < static_cast<int>(unknown44) ? next : last;
+        int last = unknown44 - 1;
+        result = next < unknown44 ? next : last;
       } else {
         result = currentLine * max;
         unknown3a8.unknown00 = 9;
@@ -140,10 +142,10 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
       } else {
         result = currentLine * max;
       }
-    } else if (index < static_cast<int>(unknown44)) {
+    } else if (index < unknown44) {
       result = index;
     } else if (!unknown398) {
-      result = static_cast<int>(unknown44) - 1;
+      result = unknown44 - 1;
       unknown3a8.unknown00 = 9;
       unknown3a8.unknown08 = 3;
     } else {
@@ -151,14 +153,14 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
     }
     return result;
   }
-  int total = static_cast<int>(unknown44);
-  int totalLines = static_cast<int>(unknown44 / unknown390);
+  int total = unknown44;
+  int totalLines = unknown44 / unknown390;
   int lineCount = static_cast<int>(unknown394);
   int pos;
   if (index < 0) {
-    pos = max - static_cast<int>(static_cast<u32>(-index) % unknown390);
+    pos = max - (-index % unknown390);
   } else {
-    pos = static_cast<int>(static_cast<u32>(index) % unknown390);
+    pos = index % unknown390;
   }
   if (unknown44 % unknown390 != 0) {
     totalLines++;
@@ -171,7 +173,7 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
         result -= max;
       }
     } else {
-      result = static_cast<u32>(pos) < unknown390 ? pos : pos - max;
+      result = pos < unknown390 ? pos : pos - max;
       unknown3a8.unknown00 = 9;
       unknown3a8.unknown08 = 6;
     }
@@ -186,10 +188,10 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
   } else if (index < total) {
     result = index;
   } else if (loop) {
-    result = static_cast<int>(static_cast<u32>(index) % unknown390);
+    result = index % unknown390;
   } else {
-    u32 adjusted = static_cast<u32>(index) - unknown390;
-    result = static_cast<int>((adjusted / unknown390) * unknown390) + pos;
+    u32 adjusted = index - unknown390;
+    result = (adjusted / unknown390) * unknown390 + pos;
     unknown3a8.unknown00 = 9;
     unknown3a8.unknown08 = 5;
   }
