@@ -77,7 +77,7 @@ int UIInputPad::moveSelect(const fw::PadData &pad, u32 trigger, int index) {
   if (unknown39c != 0) {
     if ((pad.unknown04 & unknown388) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown388) != 0)) {
       int next = unknown39c * trigger + index;
-      return fixSelectNo(next < static_cast<int>(unknown44) ? next : static_cast<int>(unknown44) - 1, false, (pad.unknown04 & unknown388) != 0);
+      return fixSelectNo(next < unknown44 ? next : unknown44 - 1, false, (pad.unknown04 & unknown388) != 0);
     }
     if ((pad.unknown04 & unknown38c) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown38c) != 0)) {
       int prev = index - unknown39c * trigger;
@@ -115,7 +115,7 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
     }
     return result;
   }
-  int max = static_cast<int>(unknown390);
+  int max = unknown390;
   int line = index / unknown390;
   if (index < 0) {
     line = -1;
@@ -125,10 +125,8 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
     int result;
     if (line < currentLine) {
       if (unknown398) {
-        u32 lineStart = static_cast<u32>(currentLine) * unknown390;
-        int next = static_cast<int>(lineStart + unknown390 - 1);
-        int last = unknown44 - 1;
-        result = next < unknown44 ? next : last;
+        int next = currentLine * unknown390 + unknown390 - 1;
+        result = next < unknown44 ? next : unknown44 - 1;
       } else {
         result = currentLine * max;
         unknown3a8.unknown00 = 9;
@@ -153,9 +151,8 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
     }
     return result;
   }
-  int total = unknown44;
   int totalLines = unknown44 / unknown390;
-  int lineCount = static_cast<int>(unknown394);
+  int lineCount = unknown394;
   int pos;
   if (index < 0) {
     pos = max - (-index % unknown390);
@@ -169,7 +166,7 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
   if (line < 0) {
     if (loop) {
       result = (totalLines - 1) * max + pos;
-      if (result >= total) {
+      if (result >= unknown44) {
         result -= max;
       }
     } else {
@@ -185,13 +182,12 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
       unknown3a8.unknown00 = 9;
       unknown3a8.unknown08 = 5;
     }
-  } else if (index < total) {
+  } else if (index < unknown44) {
     result = index;
   } else if (loop) {
     result = index % unknown390;
   } else {
-    u32 adjusted = index - unknown390;
-    result = (adjusted / unknown390) * unknown390 + pos;
+    result = ((index - unknown390) / unknown390) * unknown390 + pos;
     unknown3a8.unknown00 = 9;
     unknown3a8.unknown08 = 5;
   }
