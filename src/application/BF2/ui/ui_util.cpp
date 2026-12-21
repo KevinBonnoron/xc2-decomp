@@ -57,6 +57,9 @@ inline void unknown001(mm::mtl::FixStr<128> &fileName, const char *name, const c
   mm::mtl::unknown002(fileName);
 }
 
+// Inferred role: adds a rectangle coordinate and its extent as s16; original name unknown.
+inline s16 unknown002(s16 a, s16 b) { return a + b; }
+
 } // namespace
 
 void UIUtil::initLayerLib() {
@@ -294,6 +297,26 @@ void UIUtil::mergeRect(const mm::Rect<s16> &first, const mm::Rect<s16> &second, 
   result.width = right - x;
   result.y = y;
   result.height = bottom - y;
+}
+
+bool UIUtil::adjustRect(mm::Rect<s16> &rect, mm::Rect<s16> &area) {
+  if (area.x > rect.x) {
+    rect.x = area.x;
+  } else if (unknown002(area.x, area.width) > unknown002(rect.x, rect.width)) {
+    if (area.y <= rect.y && unknown002(area.y, area.height) > unknown002(rect.y, rect.height)) {
+      return false;
+    }
+  }
+  if (rect.y < area.y) {
+    rect.y = area.y;
+  }
+  if (rect.x + rect.width > area.x + area.width) {
+    rect.x = area.x + area.width - rect.width;
+  }
+  if (rect.y + rect.height > area.y + area.height) {
+    rect.y = area.y + area.height - rect.height;
+  }
+  return true;
 }
 
 void UIUtil::setSafeMergin(u32 width, u32 height) {
