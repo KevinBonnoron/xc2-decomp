@@ -45,10 +45,11 @@ public:
 
   class ArtsListListener : public ui::UIObjectListener {
   public:
-    ArtsListListener(GfMenuObjDrArtsSet2 *owner) : _0c(), m_menuObjDrArtsSet2(owner) {}
+    ArtsListListener(GfMenuObjDrArtsSet2 *owner) : unknown0c(), _10(), m_menuObjDrArtsSet2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    u32 unknown0c; // Inferred role: whether the driver status window was open; original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjDrArtsSet2 *m_menuObjDrArtsSet2; // Inferred role: owner; original member name unknown.
   };
 

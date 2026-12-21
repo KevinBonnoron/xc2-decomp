@@ -36,8 +36,12 @@ static_assert(offsetof(unknown002, unknown6c) == 0x6c, "");
 static_assert(offsetof(unknown002, unknown80) == 0x80, "");
 static_assert(sizeof(unknown002) == 0x84, "");
 
+ShipRollPlugin::ShipRollPlugin() : unknown20(0.0f), unknown24(0.0f) {}
+
 ShipRollPlugin::~ShipRollPlugin() {}
 
+// The roll amplitude choice (random between unknown6c and unknown70 with the flag, else unknown70) is written out three times: a helper called from the three places gives 200 instructions against
+// the game's 201.
 void ShipRollPlugin::update(fw::Camera *camera) {
   if (GfGameManager::isPlayerCameraPause() || camera == nullptr) {
     return;
@@ -50,94 +54,94 @@ void ShipRollPlugin::update(fw::Camera *camera) {
 
   const unknown002 *param = player->m_paramAdapter.get<unknown002>();
   if ((param->unknown65 & 1) != 0) {
-    if (m_rollEnable) {
-      unknown28 = param->unknown74 + unknown28;
-      if (unknown28 > 360.0f) {
-        unknown28 -= 360.0f;
+    if (unknown28.unknown09) {
+      unknown28.unknown00 = param->unknown74 + unknown28.unknown00;
+      if (unknown28.unknown00 > 360.0f) {
+        unknown28.unknown00 -= 360.0f;
         if ((param->unknown65 & 2) != 0) {
-          unknown2c = ml::mtRandf1(param->unknown6c, param->unknown70);
+          unknown28.unknown04 = ml::mtRandf1(param->unknown6c, param->unknown70);
         } else {
-          unknown2c = param->unknown70;
+          unknown28.unknown04 = param->unknown70;
         }
       }
-      unknown20 = unknown2c * sinf(unknown28 * mm::DEG_TO_RAD) * mm::DEG_TO_RAD;
+      unknown20 = unknown28.unknown04 * sinf(unknown28.unknown00 * mm::DEG_TO_RAD) * mm::DEG_TO_RAD;
     } else {
-      unknown28 = 0.0f;
+      unknown28.unknown00 = 0.0f;
       unknown20 = 0.0f;
-      unknown2c = param->unknown70;
+      unknown28.unknown04 = param->unknown70;
     }
 
-    if (m_pitchEnable) {
-      unknown34 = param->unknown80 + unknown34;
-      if (unknown34 > 360.0f) {
-        unknown34 -= 360.0f;
+    if (unknown34.unknown09) {
+      unknown34.unknown00 = param->unknown80 + unknown34.unknown00;
+      if (unknown34.unknown00 > 360.0f) {
+        unknown34.unknown00 -= 360.0f;
         if ((param->unknown65 & 2) != 0) {
-          unknown38 = ml::mtRandf1(param->unknown78, param->unknown7c);
+          unknown34.unknown04 = ml::mtRandf1(param->unknown78, param->unknown7c);
         } else {
-          unknown38 = param->unknown7c;
+          unknown34.unknown04 = param->unknown7c;
         }
       }
-      unknown24 = unknown38 * sinf(unknown34 * mm::DEG_TO_RAD);
+      unknown24 = unknown34.unknown04 * sinf(unknown34.unknown00 * mm::DEG_TO_RAD);
     } else {
-      unknown34 = 0.0f;
+      unknown34.unknown00 = 0.0f;
       unknown24 = 0.0f;
-      unknown38 = param->unknown7c;
+      unknown34.unknown04 = param->unknown7c;
     }
   } else {
-    unknown28 = 0.0f;
-    unknown34 = 0.0f;
-    if (m_rollEnable) {
-      if (unknown30) {
+    unknown28.unknown00 = 0.0f;
+    unknown34.unknown00 = 0.0f;
+    if (unknown28.unknown09) {
+      if (unknown28.unknown08) {
         unknown20 -= param->unknown74 * mm::DEG_TO_RAD;
-        if (unknown20 < -unknown2c * mm::DEG_TO_RAD) {
-          unknown30 = false;
+        if (unknown20 < -unknown28.unknown04 * mm::DEG_TO_RAD) {
+          unknown28.unknown08 = false;
           if ((param->unknown65 & 2) != 0) {
-            unknown2c = ml::mtRandf1(param->unknown6c, param->unknown70);
+            unknown28.unknown04 = ml::mtRandf1(param->unknown6c, param->unknown70);
           } else {
-            unknown2c = param->unknown70;
+            unknown28.unknown04 = param->unknown70;
           }
         }
       } else {
         unknown20 += param->unknown74 * mm::DEG_TO_RAD;
-        if (unknown2c * mm::DEG_TO_RAD < unknown20) {
-          unknown30 = true;
+        if (unknown28.unknown04 * mm::DEG_TO_RAD < unknown20) {
+          unknown28.unknown08 = true;
           if ((param->unknown65 & 2) != 0) {
-            unknown2c = ml::mtRandf1(param->unknown6c, param->unknown70);
+            unknown28.unknown04 = ml::mtRandf1(param->unknown6c, param->unknown70);
           } else {
-            unknown2c = param->unknown70;
+            unknown28.unknown04 = param->unknown70;
           }
         }
       }
     } else {
       unknown20 = 0.0f;
-      unknown2c = param->unknown70;
+      unknown28.unknown04 = param->unknown70;
     }
 
-    if (m_pitchEnable) {
-      if (unknown3c) {
+    if (unknown34.unknown09) {
+      if (unknown34.unknown08) {
         unknown24 -= param->unknown80;
-        if (unknown24 < -unknown38) {
-          unknown3c = false;
+        if (unknown24 < -unknown34.unknown04) {
+          unknown34.unknown08 = false;
           if ((param->unknown65 & 2) != 0) {
-            unknown38 = ml::mtRandf1() * (param->unknown7c - param->unknown78) + param->unknown78;
+            unknown34.unknown04 = ml::mtRandf1() * (param->unknown7c - param->unknown78) + param->unknown78;
           } else {
-            unknown38 = param->unknown7c;
+            unknown34.unknown04 = param->unknown7c;
           }
         }
       } else {
         unknown24 = param->unknown80 + unknown24;
-        if (unknown38 < unknown24) {
-          unknown3c = true;
+        if (unknown34.unknown04 < unknown24) {
+          unknown34.unknown08 = true;
           if ((param->unknown65 & 2) != 0) {
-            unknown38 = ml::mtRandf1() * (param->unknown7c - param->unknown78) + param->unknown78;
+            unknown34.unknown04 = ml::mtRandf1() * (param->unknown7c - param->unknown78) + param->unknown78;
           } else {
-            unknown38 = param->unknown7c;
+            unknown34.unknown04 = param->unknown7c;
           }
         }
       }
     } else {
       unknown24 = 0.0f;
-      unknown38 = param->unknown7c;
+      unknown34.unknown04 = param->unknown7c;
     }
   }
 
@@ -149,14 +153,14 @@ void ShipRollPlugin::update(fw::Camera *camera) {
 
 bool ShipRollPlugin::isRollEnable() {
   if (unknown001.get() != nullptr) {
-    return unknown001.get()->m_rollEnable;
+    return unknown001.get()->unknown28.unknown09;
   }
   return false;
 }
 
 bool ShipRollPlugin::isPitchEnable() {
   if (unknown001.get() != nullptr) {
-    return unknown001.get()->m_pitchEnable;
+    return unknown001.get()->unknown34.unknown09;
   }
   return false;
 }

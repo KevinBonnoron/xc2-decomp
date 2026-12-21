@@ -1,6 +1,7 @@
 #include "ml/dev_file_th.h"
 
 #include <string.h>
+#include <strings.h>
 
 #include "device/dev_file_archiver.h"
 #include "device/nx/dev_file_archive_nx.h"
@@ -40,6 +41,38 @@ mm::mtl::FixedVector<ReserveArchiveParam, 8> g_reserveArchives;
 mm::mtl::FixedVector<IDevFileEvent *, 8> g_FileEventListener;
 
 void clearLoadMedia() { g_loadMedia.clear(); }
+
+void addMediaPath(MEDIA media, const char *path, int priority) {
+  mm::mtl::FixStr<128> name(path);
+  if (name.length() != 0) {
+    unknown108(name);
+    if (name[name.length() - 1] == '/') {
+      name.resize(name.length() - 1);
+    }
+  }
+  if (strcmp(name.c_str(), "rom:") != 0 && !isRomMountMode()) {
+    name += "/";
+    name += "nx";
+  }
+  for (LoadMediaParam *it = g_loadMedia.begin(); it != g_loadMedia.end(); ++it) {
+    if (it->unknown00 == media && strcasecmp(it->unknown08.c_str(), name.c_str()) == 0) {
+      if (it->unknown04 == priority) {
+        return;
+      }
+      g_loadMedia.erase(it);
+      break;
+    }
+  }
+  LoadMediaParam *position = g_loadMedia.begin();
+  while (position != g_loadMedia.end() && position->unknown04 >= priority) {
+    ++position;
+  }
+  LoadMediaParam param;
+  param.unknown00 = media;
+  param.unknown04 = priority;
+  param.unknown08 = name;
+  g_loadMedia.insert(position, param);
+}
 
 } // namespace dvfl_detail
 
@@ -235,12 +268,12 @@ FileHandleTh *DevFileTh::rfOpen(const DevFileParamTh &param) {
   return file->unknown1c0->rfOpen(param);
 }
 
-FileHandleTh *DevFileTh::writeFile(const char *path, IWorkEvent *event, const void *data, int size, int priority) {
+FileHandleTh *DevFileTh::writeFile(const char *path, IWorkEvent *event, const void *data, int size, int offset) {
   DevFileTh *file = get();
   if (file == nullptr) {
     return nullptr;
   }
-  return file->unknown1c0->writeFile(path, event, data, size, priority);
+  return file->unknown1c0->writeFile(path, event, data, size, offset);
 }
 
 void DevFileTh::rfCancel(FileHandleTh *handle) {
@@ -484,6 +517,70 @@ void *DevFileTh::Impl::readFileBlock(const DevFileParamTh &param, int *size, mm:
   return data;
 }
 
+namespace {
+
+// Inferred role: adds an accessor to the list of a read job unless the same one is already in it; original name unknown.
+void unknown124(DevFileReaderTh *job, MEDIA media, const char *path, DevFileAccessor *accessor) {
+  DevFileReaderTh::unknown001 entry = {media, path, accessor};
+  if (mm::mtl::find(job->unknown20.begin(), job->unknown20.end(), entry) == job->unknown20.end()) {
+    job->unknown20.push_back(entry);
+  }
+}
+
+} // namespace
+
+FileHandleTh *DevFileTh::Impl::readFile(const DevFileParamTh &param) {
+  CS cs(unknown5a350);
+  FileHandleTh *handle = allocHandle(param);
+  if (handle != nullptr) {
+    DevFileReaderTh *job = new (unknown5a340) DevFileReaderTh();
+    job->m_fileHandleTh = handle;
+    MEDIA media = getMediaType(param.unknown00);
+    for (const dvfl_detail::LoadMediaParam *loadMedia = dvfl_detail::g_loadMedia.begin(); loadMedia != dvfl_detail::g_loadMedia.end(); ++loadMedia) {
+      if (media == MEDIA_UNKNOWN_0) {
+        DevFileAccessor *archive = unknown588f0[loadMedia->unknown00];
+        if (archive != nullptr) {
+          unknown124(job, loadMedia->unknown00, loadMedia->unknown08.c_str(), archive);
+        }
+      }
+      DevFileAccessor *accessor = unknown588b0[loadMedia->unknown00];
+      if (accessor != nullptr && accessor->isValid()) {
+        unknown124(job, loadMedia->unknown00, loadMedia->unknown08.c_str(), accessor);
+      }
+    }
+    DevFileAccessor *archive = unknown588f0[media];
+    if (archive != nullptr && archive->isValid()) {
+      unknown124(job, media, archive->getMediaRootPath(), archive);
+    }
+    DevFileAccessor *accessor = unknown588b0[media];
+    if (accessor != nullptr && accessor->isValid()) {
+      unknown124(job, media, accessor->getMediaRootPath(), accessor);
+    }
+    appendRequest(job);
+  }
+  return handle;
+}
+
+FileHandleTh *DevFileTh::Impl::writeFile(const char *path, IWorkEvent *event, const void *data, int size, int offset) {
+  CS cs(unknown5a350);
+  FileHandleTh *handle = nullptr;
+  DevFileAccessor *accessor = unknown588b0[getMediaType(path)];
+  if (accessor != nullptr && accessor->isValid()) {
+    handle = allocWriteHandle(path, data, size, offset, event);
+    if (handle != nullptr) {
+      if (offset < 0) {
+        offset = 0;
+        handle->unknown004(0x10);
+      }
+      handle->unknown001(offset, 0);
+      DevFileJobTh *job = accessor->createWriter(unknown5a340);
+      job->m_fileHandleTh = handle;
+      appendRequest(job);
+    }
+  }
+  return handle;
+}
+
 bool DevFileTh::Impl::writeFileBlock(const char *path, const void *data, u32 size, int offset) {
   DevFileAccessor *accessor = unknown588b0[getMediaType(path)];
   if (accessor == nullptr || !accessor->isValid()) {
@@ -541,6 +638,36 @@ bool DevFileTh::Impl::rfIsBusy() {
     }
   }
   return false;
+}
+
+FileHandleTh *DevFileTh::Impl::rfOpen(const DevFileParamTh &param) {
+  CS cs(unknown5a378);
+  DevFileAccessor *accessor = unknown005(getMediaType(param.unknown00));
+  if (accessor == nullptr) {
+    return nullptr;
+  }
+  u32 channel;
+  // The game's search starts at channel 1 and is unrolled (273 instructions); starting at 0 the loop stays rolled (160).
+  for (channel = 1; channel < 13; channel++) {
+    if (!unknown58940[channel].unknown1f4 && !accessor->rfIsUsedChannel(channel)) {
+      break;
+    }
+  }
+  if (channel == 13) {
+    return nullptr;
+  }
+  FileHandleTh *handle = &unknown58940[channel];
+  handle->setup(param);
+  handle->unknown004(0x20);
+  handle->unknown1d4 = channel;
+  handle->unknown80 = param.unknown68;
+  for (const dvfl_detail::LoadMediaParam *media = dvfl_detail::g_loadMedia.begin(); media != dvfl_detail::g_loadMedia.end(); ++media) {
+    if (accessor->rfOpen(handle, media->unknown08.c_str())) {
+      return handle;
+    }
+  }
+  mm::mtl::destruct(handle);
+  return nullptr;
 }
 
 bool DevFileTh::Impl::rfClose(FileHandleTh *handle) {
@@ -623,6 +750,17 @@ FileHandleTh *DevFileTh::Impl::allocHandle(const DevFileParamTh &param) {
   return handle;
 }
 
+FileHandleTh *DevFileTh::Impl::allocWriteHandle(const char *path, const void *data, int size, int offset, IWorkEvent *event) {
+  CS cs(unknown5a350);
+  FileHandleTh *handle = unknown08850.allocate();
+  if (handle == nullptr) {
+    return nullptr;
+  }
+  handle->initWriter(path, const_cast<void *>(data), size, offset, event);
+  handle->unknown1f4 = true;
+  return handle;
+}
+
 bool DevFileTh::Impl::isLoadingBusy() {
   CS cs(unknown5a350);
   for (unknown003::iterator it = unknown02d20.begin(); it != unknown02d20.end(); ++it) {
@@ -632,6 +770,25 @@ bool DevFileTh::Impl::isLoadingBusy() {
     return true;
   }
   return false;
+}
+
+FileHandleTh *DevFileTh::Impl::checkValidFile(const char *path, IWorkEvent *event) {
+  CS cs(unknown5a350);
+  DevFileParamTh param;
+  param._08 = unknown5a340;
+  param.unknown00 = path;
+  param.unknown60 = event;
+  FileHandleTh *handle = nullptr;
+  DevFileAccessor *accessor = unknown005(getMediaType(path));
+  if (accessor != nullptr && accessor->isValid()) {
+    handle = allocHandle(param);
+    if (handle != nullptr) {
+      DevFileJobTh *job = accessor->createFileValid(unknown5a340);
+      job->m_fileHandleTh = handle;
+      appendRequest(job);
+    }
+  }
+  return handle;
 }
 
 void DevFileTh::Impl::releaseRequest(DevFileJobTh *job) {

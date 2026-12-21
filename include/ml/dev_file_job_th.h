@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <strings.h>
 
 #include "ml/dev_file_th.h"
 #include "mm_mtl/fixed_vector.h"
@@ -36,6 +37,8 @@ public:
     MEDIA unknown00;                    // Inferred role: media; original member name unknown.
     const char *unknown08;              // Inferred role: media root path; original member name unknown.
     DevFileAccessor *m_devFileAccessor; // Inferred role: accessor; original member name unknown.
+
+    bool operator==(const unknown001 &other) const { return unknown00 == other.unknown00 && m_devFileAccessor == other.m_devFileAccessor && strcasecmp(unknown08, other.unknown08) == 0; }
   };
 
   bool asyncUpdate() override;

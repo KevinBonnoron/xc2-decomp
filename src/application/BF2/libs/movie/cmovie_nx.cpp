@@ -1355,3 +1355,5 @@ void *MultimediaAllocate(size_t size, size_t alignment, void *context) {
 void MultimediaFree(void *pointer, void *context) { unknown003(pointer); }
 
 void *MultimediaReallocate(void *pointer, size_t size, void *context) { return mtl::MemManager::reallocate(pointer, size, false); }
+
+template void std::vector<movie::Buffer>::__emplace_back_slow_path<movie::Buffer &>(movie::Buffer &);

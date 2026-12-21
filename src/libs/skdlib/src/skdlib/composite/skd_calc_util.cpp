@@ -8,6 +8,7 @@
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_quat_impl_nx.h"
 #include "mm_math/mm_vec3.h"
@@ -254,6 +255,36 @@ void limitCone(const ResConstraint &constraint, const ResConeLimit &limit, NodeA
         axis.unknown001();
         mm::Quat rotation = unknown003(axis, limit.unknown00);
         node1.unknown50 = node0.unknown50 + rotation.rotate(rest) * length;
+      }
+    }
+  }
+}
+
+void CalcUtil::applySpringConstraints(const anm::Array<ResSpringConstraint> &constraints, NodeArray *nodes) {
+  u32 count = constraints.size();
+  for (u32 i = 0; i < count; i++) {
+    const ResSpringConstraint &constraint = constraints[i];
+    const ResNode &resNode0 = (*nodes->unknown00)[constraint.unknown0c];
+    const ResNode &resNode1 = (*nodes->unknown00)[constraint.unknown0e];
+    Node &node0 = nodes->unknown10[constraint.unknown0c];
+    Node &node1 = nodes->unknown10[constraint.unknown0e];
+    mm::Vec3 direction = node0.unknown50 - node1.unknown50;
+    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    if (length > FLT_EPSILON) {
+      direction *= 1.0f / length;
+    }
+    f32 amount = mm::clamp(length - constraint.unknown08, -constraint.unknown18, constraint.unknown10);
+    bool fixed0 = (resNode0.unknown24 & 1) != 0;
+    bool fixed1 = (resNode1.unknown24 & 1) != 0;
+    if (!fixed0 || !fixed1) {
+      if (fixed1) {
+        node0.unknown50 -= direction * amount;
+      } else if (fixed0) {
+        node1.unknown50 += direction * amount;
+      } else {
+        mm::Vec3 half = direction * (amount * 0.5f);
+        node0.unknown50 -= half;
+        node1.unknown50 += half;
       }
     }
   }

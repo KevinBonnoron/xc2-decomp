@@ -65,8 +65,8 @@ public:
   void setAddOffsetPos(const mm::Vec3 &offset);
   void setScale(f32 scale);
 
-  u64 unknown20;      // Role and original member name unknown.
-  ml::Scn *unknown28; // Inferred role: scn; original member name unknown.
+  mm::mtl::IAllocator *unknown20; // Inferred role: allocator; original member name unknown.
+  ml::Scn *unknown28;             // Inferred role: scn; original member name unknown.
   ml::ScnObjModel *m_interface;
   u32 unknown38; // Inferred role: layer; original member name unknown.
   bool m_active;

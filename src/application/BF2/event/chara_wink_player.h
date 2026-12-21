@@ -22,20 +22,7 @@ public:
 
   void create(CharaWeightPlayer *weight);
   void destroy();
-  void update(f32 delta) {
-    if (m_charaWeightPlayer == nullptr) {
-      return;
-    }
-
-    State state = this->unknown18;
-    while (state != nullptr) {
-      (this->*state)();
-      if (state == this->unknown18) {
-        break;
-      }
-      state = this->unknown18;
-    }
-  }
+  void update(f32 delta);
 
   void open(bool isDirect);
   void idle(bool isDirect);

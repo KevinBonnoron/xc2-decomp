@@ -40,6 +40,6 @@ bool GfKizunaringUtil::getCompleteKizunaringReward(GfQuestReward &reward, u32 bl
   return true;
 }
 
-void GfKizunaringUtil::getCompleteKizunaringRewardForDriver(GfQuestReward &reward) { GfQuestUtil::getReward(reward, 0x3a3, false); }
+bool GfKizunaringUtil::getCompleteKizunaringRewardForDriver(GfQuestReward &reward) { return GfQuestUtil::getReward(reward, 0x3a3, false); }
 
 } // namespace gf

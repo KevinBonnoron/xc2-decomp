@@ -64,6 +64,36 @@ static_assert(offsetof(unknown001, unknown70) == 0x70, "");
 static_assert(offsetof(unknown001, unknown74) == 0x74, "");
 static_assert(sizeof(unknown001) == 0x78, "");
 
+// Mesh of the mesh table of a resource, 8 bytes each: only the flags (bit 5 marks a mesh with way points) and the index
+// of its way point list are known from NvmshAcObjBase::isRootToWayPoint (0x71008ed114). The original type name is
+// unknown.
+struct unknown030 {
+  u8 _00;
+  u8 unknown01; // Inferred role: flags; original member name unknown.
+  u8 unknown02; // Inferred role: index into the way point lists; original member name unknown.
+  u8 _03[5];
+};
+
+static_assert(sizeof(unknown030) == 0x08, "");
+
+// Way point list of a mesh: the number of entries and the index of the first one in the entry table. The original type
+// name is unknown.
+struct unknown031 {
+  u16 unknown00; // Inferred role: number of entries; original member name unknown.
+  u16 unknown02; // Inferred role: index of the first entry; original member name unknown.
+};
+
+static_assert(sizeof(unknown031) == 0x04, "");
+
+// Way point entry of a mesh: bit 0 of the flag byte selects which connect cell of the connect element it refers to. The
+// original type name is unknown.
+struct unknown032 {
+  u16 unknown00; // Inferred role: flags; original member name unknown.
+  u16 unknown02; // Inferred role: index of the connect element; original member name unknown.
+};
+
+static_assert(sizeof(unknown032) == 0x04, "");
+
 // Holds the pointers into one navigation mesh resource file.
 class NvmshResObj {
 public:
@@ -77,12 +107,12 @@ public:
   u8 _04[4];
   const u8 *unknown08;         // Inferred role: resource data start; original member name unknown.
   const unknown001 *unknown10; // Inferred role: world header; original member name unknown.
-  const u8 *unknown18;         // Inferred role: mesh table; original member name unknown.
+  const unknown030 *unknown18; // Inferred role: mesh table; original member name unknown.
   const u8 *unknown20;         // Inferred role: polygon table; original member name unknown.
   const u8 *unknown28;         // Inferred role: read from the header offset at 0x54; original member name unknown.
   const u8 *unknown30;         // Inferred role: read from the header offset at 0x48; original member name unknown.
-  const u8 *unknown38;         // Inferred role: read from the header offset at 0x6c; original member name unknown.
-  const u8 *unknown40;         // Inferred role: read from the header offset at 0x74; original member name unknown.
+  const unknown031 *unknown38; // Inferred role: way point lists, read from the header offset at 0x6c; original member name unknown.
+  const unknown032 *unknown40; // Inferred role: way point entries, read from the header offset at 0x74; original member name unknown.
   const u8 *unknown48;         // Inferred role: read from the header offset at 0x40; original member name unknown.
   const u8 *unknown50;         // Inferred role: read from the header offset at 0x50; original member name unknown.
 };

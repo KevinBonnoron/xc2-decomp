@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "navi/nvmsh_res_obj.h"
 #include "navi/nvmsh_util.h"
 
 namespace navi {
@@ -143,6 +144,31 @@ void NvmshAcObjBase::setRootListBuff(u8 *buffer, int size) {
   unknown48 = buffer;
 }
 
+bool NvmshAcObjBase::isRootToWayPoint(const _NaviCalcResTbl *resTable, const _NaviStMeshId &first, const _NaviStMeshId &second) {
+  const unknown003 *header = resTable->unknown1b8;
+  int x = first.unknown02 - header->unknown48_s16.unknown00;
+  int y = first.unknown03 - header->unknown48_s16.unknown02;
+  const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+  const unknown030 *mesh = cell->unknown18 + first.unknown00;
+  if ((mesh->unknown01 & 0x20) != 0) {
+    const unknown031 *list = cell->unknown38 + mesh->unknown02;
+    int count = list->unknown00;
+    const unknown032 *entry = cell->unknown40 + list->unknown02;
+    for (int i = 0; i < count; i++, entry++) {
+      const unknown007 *pair = &resTable->unknown190.unknown10[entry->unknown02];
+      const unknown029 *connect = &pair->unknown00[0];
+      if ((entry->unknown00 & 1) != 0) {
+        connect = &pair->unknown00[1];
+      }
+      if (connect->unknown00 == second.unknown02 && connect->unknown01 == second.unknown03 && connect->unknown02 == second.unknown00) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 void NvmshAcObjBase::calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res) {
   if (unknown52 != unknown50) {
     calcRootMeshVec(resTable, res);
@@ -243,11 +269,11 @@ void NvmshAcObjBase::createPosRootReadInfo(const _NaviCalcResTbl *resTable) {
 void NvmshAcObjBase::calcWayPointOptimization(_NaviCalcResTbl *resTable) {
   const _NaviStMeshId *root = m_naviStMeshId;
   const unknown007 *connect = resTable->unknown190.unknown10 + unknown5a;
-  if (connect->unknown00 == root[0].unknown02 && connect->unknown01 == root[0].unknown02 && connect->unknown02 == root[0].unknown02) {
-    if (connect->unknown04 != root[1].unknown02 || connect->unknown05 != root[1].unknown02 || connect->unknown06 != root[1].unknown02) {
+  if (connect->unknown00[0].unknown00 == root[0].unknown02 && connect->unknown00[0].unknown01 == root[0].unknown02 && connect->unknown00[0].unknown02 == root[0].unknown02) {
+    if (connect->unknown00[1].unknown00 != root[1].unknown02 || connect->unknown00[1].unknown01 != root[1].unknown02 || connect->unknown00[1].unknown02 != root[1].unknown02) {
       return;
     }
-  } else if (connect->unknown00 != root[1].unknown02 || connect->unknown01 != root[1].unknown02 || connect->unknown02 != root[1].unknown02) {
+  } else if (connect->unknown00[0].unknown00 != root[1].unknown02 || connect->unknown00[0].unknown01 != root[1].unknown02 || connect->unknown00[0].unknown02 != root[1].unknown02) {
     return;
   }
 
@@ -329,30 +355,30 @@ bool NvmshAcObjBase::stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *
   const unknown007 *cell = resTable->unknown190.unknown10 + res.unknown30.unknown00;
   const unknown003 *header = resTable->unknown1b8;
   const _NaviStMeshId &end = res.unknown34;
-  if (cell->unknown00 != end.unknown02 || cell->unknown01 != end.unknown03 || cell->unknown02 != end.unknown00) {
-    int x = cell->unknown00 - static_cast<s16>(header->unknown48);
-    int y = cell->unknown01 - (header->unknown48 >> 16);
+  if (cell->unknown00[0].unknown00 != end.unknown02 || cell->unknown00[0].unknown01 != end.unknown03 || cell->unknown00[0].unknown02 != end.unknown00) {
+    int x = cell->unknown00[0].unknown00 - static_cast<s16>(header->unknown48);
+    int y = cell->unknown00[0].unknown01 - (header->unknown48 >> 16);
     if (y <= 4 && x <= 4 && (y | x) >= 0 && resTable->unknown08[y * 5 + x] != nullptr) {
       unknown5a = res.unknown30.unknown00;
-      res.unknown30.unknown00 = cell->unknown02;
-      res.unknown30.unknown02 = cell->unknown00;
-      res.unknown30.unknown03 = cell->unknown01;
-      NvmshUtil::getPoliCenter(res.unknown10, resTable->unknown08[y * 5 + x], cell->unknown02);
+      res.unknown30.unknown00 = cell->unknown00[0].unknown02;
+      res.unknown30.unknown02 = cell->unknown00[0].unknown00;
+      res.unknown30.unknown03 = cell->unknown00[0].unknown01;
+      NvmshUtil::getPoliCenter(res.unknown10, resTable->unknown08[y * 5 + x], cell->unknown00[0].unknown02);
       return true;
     }
   }
 
-  if (cell->unknown04 == end.unknown02 && cell->unknown05 == end.unknown03 && cell->unknown06 == end.unknown00) {
+  if (cell->unknown00[1].unknown00 == end.unknown02 && cell->unknown00[1].unknown01 == end.unknown03 && cell->unknown00[1].unknown02 == end.unknown00) {
     return false;
   }
-  int x = cell->unknown04 - static_cast<s16>(header->unknown48);
-  int y = cell->unknown05 - (header->unknown48 >> 16);
+  int x = cell->unknown00[1].unknown00 - static_cast<s16>(header->unknown48);
+  int y = cell->unknown00[1].unknown01 - (header->unknown48 >> 16);
   if (y <= 4 && x <= 4 && (y | x) >= 0 && resTable->unknown08[y * 5 + x] != nullptr) {
     unknown5a = res.unknown30.unknown00;
-    res.unknown30.unknown00 = cell->unknown06;
-    res.unknown30.unknown02 = cell->unknown04;
-    res.unknown30.unknown03 = cell->unknown05;
-    NvmshUtil::getPoliCenter(res.unknown10, resTable->unknown08[y * 5 + x], cell->unknown06);
+    res.unknown30.unknown00 = cell->unknown00[1].unknown02;
+    res.unknown30.unknown02 = cell->unknown00[1].unknown00;
+    res.unknown30.unknown03 = cell->unknown00[1].unknown01;
+    NvmshUtil::getPoliCenter(res.unknown10, resTable->unknown08[y * 5 + x], cell->unknown00[1].unknown02);
     return true;
   }
   return false;

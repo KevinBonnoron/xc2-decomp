@@ -21,7 +21,8 @@ public:
   s32 unknown20;          // Inferred role: value that WinViewFrame::evtMousePickOn compares with 1 (0x710076a908); original member name unknown.
   u32 buttons;
   u32 unknown28; // Inferred role: key flags; original member name unknown.
-  u8 _2c[0x33 - 0x2c];
+  u32 unknown2c; // Inferred role: key event flags; original member name unknown.
+  u8 _30[0x33 - 0x30];
   u8 unknown33; // Inferred role: key code; original member name unknown.
 };
 
@@ -31,6 +32,7 @@ static_assert(offsetof(EventView, unknown18) == 0x18, "");
 static_assert(offsetof(EventView, unknown20) == 0x20, "");
 static_assert(offsetof(EventView, buttons) == 0x24, "");
 static_assert(offsetof(EventView, unknown28) == 0x28, "");
+static_assert(offsetof(EventView, unknown2c) == 0x2c, "");
 static_assert(offsetof(EventView, unknown33) == 0x33, "");
 
 } // namespace ml

@@ -143,8 +143,8 @@ void SystemCore::StopSound(f32 fadeTime) {
   unknown708.Lock();
   const VoiceHandle *end = unknown3a0.unknown003();
   for (VoiceHandle *it = unknown3a0.unknown002(); it != end; it = List<VoiceHandle>::unknown004(it)) {
-    if (it->m_soundHandle != nullptr) {
-      it->m_soundHandle->Stop(fadeTime);
+    if (it->soundHandle_ != nullptr) {
+      it->soundHandle_->Stop(fadeTime);
     }
   }
   unknown708.Unlock();
@@ -162,8 +162,8 @@ void SystemCore::PauseSound(bool isPause, f32 fadeTime) {
   unknown708.Lock();
   const VoiceHandle *end = unknown3a0.unknown003();
   for (VoiceHandle *it = unknown3a0.unknown002(); it != end; it = List<VoiceHandle>::unknown004(it)) {
-    if (it->m_soundHandle != nullptr) {
-      it->m_soundHandle->Pause(isPause, fadeTime);
+    if (it->soundHandle_ != nullptr) {
+      it->soundHandle_->Pause(isPause, fadeTime);
     }
   }
   unknown708.Unlock();
@@ -173,8 +173,8 @@ void SystemCore::StopBank(SoundBank *bank, f32 fadeTime) {
   unknown708.Lock();
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
-    if (it->m_soundEntry->m_soundBank == bank) {
-      it->m_soundHandle->Stop(fadeTime);
+    if (it->soundEntry_->m_soundBank == bank) {
+      it->soundHandle_->Stop(fadeTime);
     }
     it = List<VoiceHandle>::unknown004(it);
   }
@@ -188,7 +188,7 @@ bool SystemCore::IsPlayActor(const SoundActor *actor) const {
   bool isPlay = false;
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
-    if (it->m_soundHandle != nullptr && it->m_soundHandle->m_soundActor == actor) {
+    if (it->soundHandle_ != nullptr && it->soundHandle_->m_soundActor == actor) {
       isPlay = true;
       break;
     }
@@ -203,7 +203,7 @@ void SystemCore::StopActor(SoundActor *actor, f32 fadeTime) {
   unknown708.Lock();
   const VoiceHandle *end = unknown3a0.unknown003();
   for (VoiceHandle *it = unknown3a0.unknown002(); it != end; it = List<VoiceHandle>::unknown004(it)) {
-    SoundHandle *handle = it->m_soundHandle;
+    SoundHandle *handle = it->soundHandle_;
     if (handle != nullptr && handle->m_soundActor == actor) {
       handle->Stop(fadeTime);
     }
@@ -216,7 +216,7 @@ void SystemCore::PauseActor(SoundActor *actor, bool isPause, f32 fadeTime) {
   unknown708.Lock();
   const VoiceHandle *end = unknown3a0.unknown003();
   for (VoiceHandle *it = unknown3a0.unknown002(); it != end; it = List<VoiceHandle>::unknown004(it)) {
-    SoundHandle *handle = it->m_soundHandle;
+    SoundHandle *handle = it->soundHandle_;
     if (handle != nullptr && handle->m_soundActor == actor) {
       handle->Pause(isPause, fadeTime);
     }
@@ -230,7 +230,7 @@ int SystemCore::CountPlaySoundHandleActor(const SoundActor *actor) const {
   int count = 0;
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
-    if (it->m_soundHandle != nullptr && it->m_soundHandle->m_soundActor == actor) {
+    if (it->soundHandle_ != nullptr && it->soundHandle_->m_soundActor == actor) {
       count++;
     }
     it = List<VoiceHandle>::unknown004(it);
@@ -246,7 +246,7 @@ SoundHandle *SystemCore::GetPlaySoundHandle(const SoundActor *actor, int index) 
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
     if (index == 0) {
-      handle = it->m_soundHandle;
+      handle = it->soundHandle_;
       if (handle != nullptr && handle->m_soundActor == actor) {
         break;
       }
@@ -263,7 +263,7 @@ int SystemCore::GetPlaySoundHandleFromActor(const SoundActor *actor, Array<Sound
   unknown708.Lock();
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
-    SoundHandle *handle = it->m_soundHandle;
+    SoundHandle *handle = it->soundHandle_;
     if (handle != nullptr && handle->m_soundActor == actor) {
       int count = handles->unknown08;
       if (handles->unknown0c <= count) {
@@ -284,7 +284,7 @@ Result SystemCore::GetSoundActorListByCategoty(int category, Array<SoundActor *>
   unknown708.Lock();
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
-    SoundHandle *handle = it->m_soundHandle;
+    SoundHandle *handle = it->soundHandle_;
     if (handle != nullptr && handle->m_soundActor != nullptr) {
       int count = actors->unknown08;
       if (actors->unknown0c <= count) {
@@ -306,7 +306,7 @@ Result SystemCore::GetSoundHandleListByCategoty(int category, Array<SoundHandle 
   VoiceHandle *it = unknown3a0.unknown002();
   if (category < 0) {
     while (it != unknown3a0.unknown003()) {
-      SoundHandle *handle = it->m_soundHandle;
+      SoundHandle *handle = it->soundHandle_;
       if (handle != nullptr) {
         int count = handles->unknown08;
         if (handles->unknown0c <= count) {
@@ -320,7 +320,7 @@ Result SystemCore::GetSoundHandleListByCategoty(int category, Array<SoundHandle 
     }
   } else {
     while (it != unknown3a0.unknown003()) {
-      SoundHandle *handle = it->m_soundHandle;
+      SoundHandle *handle = it->soundHandle_;
       if (handle != nullptr && handle->m_soundCategory.unknown08.unknown00 == category) {
         int count = handles->unknown08;
         if (handles->unknown0c <= count) {
@@ -345,15 +345,15 @@ Result SystemCore::AllocVoiceHandle(int, VoiceHandle **voice) {
     unknown3c8.unknown001(allocated);
     unknown3a0.PushBack(allocated);
     int id = unknown39c;
-    allocated->unknown44 = 5;
-    allocated->unknown30 = true;
-    allocated->unknown54 = allocated->unknown50 + id * 0x100;
+    allocated->state_ = 5;
+    allocated->isActive_ = true;
+    allocated->soundControlId_ = allocated->number_ + id * 0x100;
     if (unknown39c > 0xffffe) {
       unknown39c = 1;
     } else {
       unknown39c++;
     }
-    allocated->m_waveSource = nullptr;
+    allocated->waveSource_ = nullptr;
     result = allocated;
   }
   *voice = result;
@@ -363,9 +363,9 @@ Result SystemCore::AllocVoiceHandle(int, VoiceHandle **voice) {
 void SystemCore::FreeVoiceHandle(VoiceHandle *voice) {
   unknown3a0.unknown001(voice);
   unknown3c8.PushBack(voice);
-  voice->unknown44 = 0;
-  voice->m_soundHandle = nullptr;
-  voice->unknown54 = 0;
+  voice->state_ = 0;
+  voice->soundHandle_ = nullptr;
+  voice->soundControlId_ = 0;
   set_result(static_cast<Result>(0));
 }
 
@@ -380,7 +380,7 @@ void SystemCore::DisconnectActor(SoundActor *actor) {
   unknown708.Lock();
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
-    SoundHandle *handle = it->m_soundHandle;
+    SoundHandle *handle = it->soundHandle_;
     if (handle != nullptr && handle->m_soundActor == actor) {
       handle->m_soundActor = nullptr;
     }
@@ -440,7 +440,7 @@ VoiceHandle *SystemCore::GetVoiceHandle(u32 id) const {
   VoiceHandle *voice = nullptr;
   if (id != 0) {
     VoiceHandle *candidate = &unknown3f0[id & 0xff];
-    if (candidate->unknown54 == id) {
+    if (candidate->soundControlId_ == id) {
       voice = candidate;
     }
   }
@@ -529,7 +529,7 @@ void SystemCore::ChangeCategoryEvent(const SoundCategory &category) {
   unknown708.Lock();
   VoiceHandle *it = unknown3a0.unknown002();
   while (it != unknown3a0.unknown003()) {
-    SoundHandle *handle = it->m_soundHandle;
+    SoundHandle *handle = it->soundHandle_;
     if (handle != nullptr && handle->m_soundCategory.unknown08.unknown00 == category.unknown08.unknown00) {
       handle->m_soundCategory.unknown08 = category.unknown08;
     }
@@ -575,7 +575,7 @@ void SystemCore::UpdateGameFrame(f32 deltaTime) {
   int freeCount = 0;
   for (VoiceHandle *voice = unknown3a0.unknown002(); voice != unknown3a0.unknown003(); voice = List<VoiceHandle>::unknown004(voice)) {
     voice->UpdateGameFrame(frameTime);
-    if (!voice->unknown30) {
+    if (!voice->isActive_) {
       unknown408[freeCount] = voice;
       freeCount++;
     }
@@ -627,7 +627,7 @@ void SystemCore::AudioFrameProcess() {
   unknown003(&unknown350);
   for (int i = 0; i < unknown3f8; i++) {
     VoiceHandle *voice = unknown400[i];
-    if (voice->unknown30) {
+    if (voice->isActive_) {
       voice->UpdateAudioFrame(unknown2a0);
     }
   }

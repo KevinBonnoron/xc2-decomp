@@ -2115,6 +2115,32 @@ bool SCOM_CREATE_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   return true;
 }
 
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::create(f32 rate) {
+#line 825
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::createSavePos(f32 rate) {
+#line 834
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown100 = true;
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::createPos(const GfPartyPosInfo &info, f32 rate) {
+#line 843
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.m_partyPosInfo = info;
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
 bool SCOM_DESTROY_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   if (!unknown1c) {
     unknown1c = true;

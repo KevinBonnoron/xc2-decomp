@@ -92,6 +92,22 @@ ml::CriticalSection &NvmshManager::getCriticalSection() {
   return unknown001;
 }
 
+void NvmshManager::memMoveUpdate() {
+  unknown68 |= 0x10000;
+  u32 index = !unknown64;
+  unknown50->updateMemMove(unknown20[index], (unknown68 & 2) != 0, unknown40, unknown6c);
+  unknown68 &= ~0x10000u;
+}
+
+void NvmshManager::tail() {
+  memMoveUpdate();
+  unknown68 |= 0x8000;
+  unknown64 = !unknown64;
+  unknown50->tail();
+  unknown58->tail();
+  unknown68 &= ~0x8000u;
+}
+
 void NvmshManager::update() {
   unknown68 |= 0x20000;
   u32 pauseMask = (unknown68 & 4) == 0 ? 1 : 8;

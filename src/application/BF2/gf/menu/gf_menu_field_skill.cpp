@@ -13,6 +13,19 @@ namespace gf {
 
 GfMenuFieldSkill::~GfMenuFieldSkill() { mm::mtl::safeRelease(unknown1f8); }
 
+void GfMenuFieldSkill::destroy() {
+  GfMenuFieldSkill *skill = get();
+  skill->m_fsm.cleanup();
+  mm::mtl::safeRelease(skill->unknown200);
+  mm::mtl::safeRelease(skill->unknown208);
+  // The game never advances the iterator (0x71003ba0d4): the loop ends only when the vector is empty.
+  for (unknown001 *it = skill->unknown1c0.begin(); it != skill->unknown1c0.end();) {
+    mm::mtl::safeRelease(it->unknown08);
+  }
+  skill->unknown1c0.clear();
+  delete skill;
+}
+
 bool GfMenuFieldSkill::isDisp() { return true; }
 
 bool GfMenuFieldSkill::isInitialized() { return true; }
@@ -172,6 +185,24 @@ void GfMenuFieldSkill::StateDispTotal::onEnter(void *owner, ai::State *previous)
 void GfMenuFieldSkill::StateDispTotal::onLeave(void *owner, ai::State *next) {}
 
 void GfMenuFieldSkill::StateDispTotal::onStep(void *owner, const void *param) { update(static_cast<GfMenuFieldSkill *>(owner), *static_cast<const fw::UpdateInfo *>(param)); }
+
+void GfMenuFieldSkill::StateDispTotal::enter(GfMenuFieldSkill *skill, ai::State *previous) {
+  GfMenuCallContext *context = GfMenuCallContext::create();
+  skill->unknown208 = context;
+  GfMenuObjFieldSkill::OpenTotalParam param;
+  if (skill->m_startParam.unknown100 != nullptr && skill->m_startParam.unknown108 != 0) {
+    param.unknown00 = skill->m_startParam.unknown100;
+    param.unknown08 = skill->m_startParam.unknown108;
+  }
+  param.unknown20 = skill->m_startParam.unknown08.empty();
+  for (const StartParam::unknown001 *it = skill->m_startParam.unknown120.begin(); it != skill->m_startParam.unknown120.end(); it++) {
+    GfMenuObjFieldSkill::OpenTotalParam::unknown001 skillInfo;
+    skillInfo.unknown00 = it->unknown00;
+    skillInfo.unknown02 = it->unknown02;
+    param.unknown10.push_back(skillInfo);
+  }
+  GfMenuObjFieldSkill::openTotalInfo(skill->unknown208, param);
+}
 
 void GfMenuFieldSkill::StateDispTotal::update(GfMenuFieldSkill *skill, const fw::UpdateInfo &info) {
   GfMenuCallContext *context = skill->unknown208;

@@ -58,11 +58,12 @@ grlib::CGLibVtxVertex *unknown008;
 
 // Inferred role: vector rotated by the upper 3x3 of a matrix (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2 of its column), without the translation row; original name
 // unknown. Users: DebDraw::renderRealSphere (1.0.0: 0x710070a108, 101 instructions, no call: the game inlines it) and both loops of DebDraw::renderCapsule (0x710070b27c and 0x710070b388, no call
-// either). Forms tried without the helper in renderRealSphere: the rotated point in a local `mm::Vec3 point` before `add(...)` gives 101 instructions too, but the game's load of the virtual `add`
-// (ldr x24, [x8, #0x70]) before the sinf/cosf calls becomes a load after them (blr x8 against blr x24) and the registers differ; the three sums written inside the arguments of `add`, each repeating
-// sinf(angle) * radius, give 114 instructions. renderCapsule matches (196 instructions) with the helper and with the sums written out in both loops, so the helper is the form (decision 2026-11-14
-// #31, P4). DebDraw::renderCircle(const Mat44 &) (0x7100706f44) rotates a circle point the same way and adds the translation row: it is transformPoint below, not this helper plus
-// a separate `+ Vec3(row 3)` (that form gives the same 89 instructions with the translation adds in the other operand order).
+// either), and the arrow end of the Mat44 overloads of DebDraw::renderArrowAxis, renderArrowAxisX, Y and Z (0x710071cb14, 0x710071d67c: inlined into each isCube arm; written out the transform is
+// hoisted above the branch, 278 against 298 instructions in renderArrowAxisX). Forms tried without the helper in renderRealSphere: the rotated point in a local `mm::Vec3 point` before `add(...)`
+// gives 101 instructions too, but the game's load of the virtual `add` (ldr x24, [x8, #0x70]) before the sinf/cosf calls becomes a load after them (blr x8 against blr x24) and the registers differ;
+// the three sums written inside the arguments of `add`, each repeating sinf(angle) * radius, give 114 instructions. renderCapsule matches (196 instructions) with the helper and with the sums written
+// out in both loops, so the helper is the form (decision 2026-11-14 #31, P4). DebDraw::renderCircle(const Mat44 &) (0x7100706f44) rotates a circle point the same way and adds the translation row: it
+// is transformPoint below, not this helper plus a separate `+ Vec3(row 3)` (that form gives the same 89 instructions with the translation adds in the other operand order).
 mm::Vec3 unknown009(const mm::Mat44 &rotation, const mm::Vec3 &vector) {
   return mm::Vec3(vector.x * rotation.rows[0][0] + vector.y * rotation.rows[1][0] + vector.z * rotation.rows[2][0],
                   vector.x * rotation.rows[0][1] + vector.y * rotation.rows[1][1] + vector.z * rotation.rows[2][1],
@@ -967,6 +968,53 @@ bool DebDraw::getScreenPos(mm::Vec3 &result, const mm::Vec3 &position) {
   return true;
 }
 
+// Ruling 8: the screen position block (both getScreenPos calls, the zeroed z and the length) is written out in the four Mat44 overloads and the four Vec3 overloads. A file-local helper with the
+// position and an out parameter for the length was measured on this function: 474 instructions like the game, 88 differing rows (the frame is 160 bytes against 176, the helper's screen
+// positions take other stack slots). The direction transform is the unit's unknown009.
+void DebDraw::renderArrowAxis(const mm::Mat44 &matrix, int size, bool isCube) {
+  mm::Vec3 position = matrix.unknown004();
+  mm::Vec3 screenStart;
+  if (!getScreenPos(screenStart, position)) {
+    return;
+  }
+  mm::Vec3 screenEnd;
+  if (!getScreenPos(screenEnd,
+                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
+                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
+                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
+                        position)) {
+    return;
+  }
+  screenStart.z = 0.0f;
+  screenEnd.z = 0.0f;
+  f32 length = sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
+                     (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  if (length < 0.000001f) {
+    return;
+  }
+  f32 scale = size / length;
+  mm::Col4 saved = unknown0c;
+  setCol(mm::Col3::red, 1.0f);
+  if (isCube) {
+    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
+  } else {
+    renderArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
+  }
+  setCol(mm::Col3::green, 1.0f);
+  if (isCube) {
+    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+  } else {
+    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+  }
+  setCol(mm::Col3::blue, 1.0f);
+  if (isCube) {
+    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
+  } else {
+    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
+  }
+  setCol(saved);
+}
+
 void DebDraw::renderArrowAxisX(const mm::Vec3 &position, int size, const mm::Col4 *color, bool isCube) {
   mm::Vec3 screenStart;
   if (!getScreenPos(screenStart, position)) {
@@ -995,6 +1043,38 @@ void DebDraw::renderArrowAxisX(const mm::Vec3 &position, int size, const mm::Col
     renderCubeArrow(position, position + mm::Vec3(scale, 0.0f, 0.0f));
   } else {
     renderArrow(position, position + mm::Vec3(scale, 0.0f, 0.0f));
+  }
+  setCol(saved);
+}
+
+void DebDraw::renderArrowAxisX(const mm::Mat44 &matrix, int size, const mm::Col4 *color, bool isCube) {
+  mm::Vec3 position = matrix.unknown004();
+  mm::Vec3 screenStart;
+  if (!getScreenPos(screenStart, position)) {
+    return;
+  }
+  mm::Vec3 screenEnd;
+  if (!getScreenPos(screenEnd,
+                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
+                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
+                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
+                        position)) {
+    return;
+  }
+  screenStart.z = 0.0f;
+  screenEnd.z = 0.0f;
+  f32 scale = size / sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
+                           (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  mm::Col4 saved = unknown0c;
+  if (color == nullptr) {
+    setCol(mm::Col3::red, 1.0f);
+  } else {
+    setCol(*color);
+  }
+  if (isCube) {
+    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
+  } else {
+    renderArrow(position, position + unknown009(matrix, mm::Vec3(scale, 0.0f, 0.0f)));
   }
   setCol(saved);
 }
@@ -1031,6 +1111,38 @@ void DebDraw::renderArrowAxisY(const mm::Vec3 &position, int size, const mm::Col
   setCol(saved);
 }
 
+void DebDraw::renderArrowAxisY(const mm::Mat44 &matrix, int size, const mm::Col4 *color, bool isCube) {
+  mm::Vec3 position = matrix.unknown004();
+  mm::Vec3 screenStart;
+  if (!getScreenPos(screenStart, position)) {
+    return;
+  }
+  mm::Vec3 screenEnd;
+  if (!getScreenPos(screenEnd,
+                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
+                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
+                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
+                        position)) {
+    return;
+  }
+  screenStart.z = 0.0f;
+  screenEnd.z = 0.0f;
+  f32 scale = size / sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
+                           (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  mm::Col4 saved = unknown0c;
+  if (color == nullptr) {
+    setCol(mm::Col3::green, 1.0f);
+  } else {
+    setCol(*color);
+  }
+  if (isCube) {
+    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+  } else {
+    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, scale, 0.0f)));
+  }
+  setCol(saved);
+}
+
 void DebDraw::renderArrowAxisZ(const mm::Vec3 &position, int size, const mm::Col4 *color, bool isCube) {
   mm::Vec3 screenStart;
   if (!getScreenPos(screenStart, position)) {
@@ -1059,6 +1171,41 @@ void DebDraw::renderArrowAxisZ(const mm::Vec3 &position, int size, const mm::Col
     renderCubeArrow(position, position + mm::Vec3(0.0f, 0.0f, scale));
   } else {
     renderArrow(position, position + mm::Vec3(0.0f, 0.0f, scale));
+  }
+  setCol(saved);
+}
+
+void DebDraw::renderArrowAxisZ(const mm::Mat44 &matrix, int size, const mm::Col4 *color, bool isCube) {
+  mm::Vec3 position = matrix.unknown004();
+  mm::Vec3 screenStart;
+  if (!getScreenPos(screenStart, position)) {
+    return;
+  }
+  mm::Vec3 screenEnd;
+  if (!getScreenPos(screenEnd,
+                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
+                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
+                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
+                        position)) {
+    return;
+  }
+  screenStart.z = 0.0f;
+  screenEnd.z = 0.0f;
+  f32 scale = size / sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
+                           (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  if (!mm::isValidFloat(scale)) {
+    return;
+  }
+  mm::Col4 saved = unknown0c;
+  if (color == nullptr) {
+    setCol(mm::Col3::blue, 1.0f);
+  } else {
+    setCol(*color);
+  }
+  if (isCube) {
+    renderCubeArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
+  } else {
+    renderArrow(position, position + unknown009(matrix, mm::Vec3(0.0f, 0.0f, scale)));
   }
   setCol(saved);
 }

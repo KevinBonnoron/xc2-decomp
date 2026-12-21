@@ -41,6 +41,7 @@
 #include "gf/object/component/pc/plugin/gf_pc_fall_into_coli_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_look_at_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_lure_plugin.h"
+#include "gf/object/component/pc/plugin/gf_pc_timer_plugin.h"
 #include "gf/object/component/pc/plugin/gf_pc_water_in_plugin.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
@@ -752,6 +753,15 @@ bool StateUtilField::isWallClimbEnd(GfComPropertyPc &property) {
   return dotProduct(property.unknown160.unknown00, plane.normal) + plane.distance >= -property.m_propertyField.unknown28;
 }
 
+// Inferred role: input direction on the ground plane, normalised unless there is no input (shared by isWallAdsorption and isWallAdsorptionAir); original name unknown.
+static mm::Vec3 unknown002(GfComPropertyPc &property) {
+  mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
+  if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
+    input.unknown001();
+  }
+  return input;
+}
+
 bool StateUtilField::isWallAdsorption(GfComPropertyPc &property) {
   if (property.m_propertyField.unknown10_3) {
     EnviromentSensor *sensor = property.getEnvSensor();
@@ -773,10 +783,7 @@ bool StateUtilField::isWallAdsorption(GfComPropertyPc &property) {
         property.m_propertyField.flashWallInfo(property);
         f32 limit = property.m_propertyField.unknown1c + property.m_propertyField.unknown4c;
         if (!(wall.unknown60.unknown20 > limit)) {
-          mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-          if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
-            input.unknown001();
-          }
+          mm::Vec3 input = unknown002(property);
 
           mm::Vec3 direction(wall.unknown60.unknown00.normal.x, 0.0f, wall.unknown60.unknown00.normal.z);
           if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
@@ -789,6 +796,62 @@ bool StateUtilField::isWallAdsorption(GfComPropertyPc &property) {
           f32 angle = mm::acos(cosine);
           return param->adsorptionAngle * mm::DEG_TO_RAD >= angle;
         }
+      }
+    }
+  }
+
+  return false;
+}
+
+bool StateUtilField::isWallAdsorptionAir(GfComPropertyPc &property) {
+  if (property.m_propertyField.unknown10_3) {
+    EnviromentSensor *sensor = property.getEnvSensor();
+    if (sensor->unknown24_4 && sensor->unknown150.unknown00.unknown24_4) {
+      const EnviromentSensor::Parameter *sensorParam = property.unknown08->getComponent<GfComEnvSensor>()->unknown2e0.get<EnviromentSensor::Parameter>();
+      EnviromentSensor::HorizonPacket packet;
+      EnviromentSensor::unknown006 wall;
+      packet.unknown00 = 0x40;
+      const mm::Plane &sensorPlane = sensor->unknown150.unknown00.unknown00;
+      packet.unknown10 = mm::Vec3(-sensorPlane.normal.x, -sensorPlane.normal.y, -sensorPlane.normal.z);
+      packet.unknown20 = 0.0f;
+      packet.unknown24 = sensorParam->obstacleSearchLength;
+      packet.unknown30 = sensor->unknown290;
+      packet.unknown38 = &wall;
+      EnviromentSensor::searchHorizon(property.unknown160.unknown00, &packet);
+      if (((packet.unknown34 >> 6) & 1) && wall.unknown60.unknown24_4) {
+        property.m_propertyField.unknown130 = wall.unknown60;
+        property.m_propertyField.unknown10_6 = true;
+        property.m_propertyField.flashWallInfo(property);
+        const WallCommonParam *param = property.m_propertyField.unknown004(15).get<WallCommonParam>();
+        const f32 *timer = StateUtil::getActivateTimer(*property.unknown08->getComponent<GfComBehaviorPc>(), TimerPlugin::TYPE_UNKNOWN_0);
+        if (timer != nullptr && *timer <= param->noAdsorptionTime) {
+          return false;
+        }
+        f32 limit = param->adsorptionOffset + property.m_propertyField.unknown4c;
+        if (wall.unknown60.unknown20 > limit) {
+          return false;
+        }
+        bool isFront = true;
+        if (sensor->unknown24_0) {
+          const mm::Plane &plane = sensor->m_verticalData.unknown10;
+          const mm::Vec3 &position = property.unknown160.unknown00;
+          f32 dot = position.x * plane.normal.x + position.y * plane.normal.y + position.z * plane.normal.z;
+          isFront = !(plane.distance + dot < -property.m_propertyField.unknown38);
+        }
+        if (!isFront) {
+          return false;
+        }
+        mm::Vec3 input = unknown002(property);
+
+        mm::Vec3 direction(wall.unknown60.unknown00.normal.x, 0.0f, wall.unknown60.unknown00.normal.z);
+        if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+          direction.unknown001();
+        }
+
+        mm::Vec3 reverse(-direction.x, -direction.y, -direction.z);
+        f32 cosine = mm::clamp(input.x * reverse.x + input.y * reverse.y + input.z * reverse.z, -1.0f, 1.0f);
+        f32 angle = mm::acos(cosine);
+        return param->adsorptionAngle * mm::DEG_TO_RAD >= angle;
       }
     }
   }

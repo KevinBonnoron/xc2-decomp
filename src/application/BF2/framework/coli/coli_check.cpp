@@ -414,4 +414,25 @@ bool ColiCheck::moveColi(mm::Vec3 &result, const mm::Vec3 &position, const mm::V
   return false;
 }
 
+bool ColiCheck::getSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance, u32 mask) {
+  ColiCheckConfig config;
+  TColiCheckResult<256> hits;
+  config.unknown08 = 0.0f;
+  config.unknown0c = 0.0f;
+  hits.clear();
+  config.unknown14 = true;
+  config.unknown10 = 1;
+  config.unknown15 = false;
+  config.unknown00 = ColiCheckConfig::FLAG_UNKNOWN_0 | ColiCheckConfig::FLAG_UNKNOWN_3;
+  config.unknown04 = mask;
+  mm::Vec3 end(position.x, position.y - distance, position.z);
+  testLine(hits, position, end, config);
+  if (hits.isHit) {
+    result = hits.getPosition(0);
+    return true;
+  }
+  result = position;
+  return false;
+}
+
 } // namespace fw
