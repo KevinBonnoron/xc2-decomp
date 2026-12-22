@@ -397,6 +397,48 @@ void DrMdoCtlPos::createThicknessRenderFirstDisplayList() { createThicknessRende
 
 void DrMdoCtlPos::createThicknessRenderSecondDisplayList() { createThicknessRenderDisplayListSub(false); }
 
+// The header count is read before the header pointer is built (the game loads both with one `ldp` at 0x7100817244).
+void DrMdoCtlPos::createThicknessRenderDisplayListSub(bool isFirst) {
+  if (unknown260 == 0) {
+    return;
+  }
+  unknownf8 = (unknownf8 & ~0x40000040) | unknown028_6;
+  unknown17a = -1;
+  unknown001();
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  unknownf2 = 0;
+  unknownf4 = 0;
+  m_drMan->m_drAPCache->setupCulling(static_cast<DrApCullType>(isFirst));
+  MdoInstancePrePassArg arg;
+  arg.unknown0c = 0x34;
+  arg.unknown21 = isFirst;
+  u32 count = unknown260;
+  for (u32 i = 0; i < count; i++) {
+    const unknown020 &list = unknown2b0[i];
+    int instanceCount = list.unknown00 - list.unknown02;
+    if (instanceCount == 0) {
+      continue;
+    }
+    const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + list.unknown0c;
+    arg.unknown20 = false;
+    if (list.unknown08 & 1) {
+      arg.unknown20 = true;
+    }
+    arg.unknown08 = list.unknown14 + list.unknown02 * 0x34;
+    arg.unknown10 = instanceCount - list.unknown04;
+    arg.unknown14 = list.unknown04;
+    arg.unknown18 = list.unknown06;
+    int headerCount = top->unknown04;
+    arg.m_mdsMdlInfoHeader = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+    for (int j = 0; j < headerCount; j++, arg.m_mdsMdlInfoHeader++) {
+      if ((arg.m_mdsMdlInfoHeader->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) && (arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14) &&
+          !(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17)) {
+        partsInstanceThicknessRender(arg);
+      }
+    }
+  }
+}
+
 void DrMdoCtlPos::callPosRender(u32 renderType) {
   u32 count = unknown260;
   if (count == 0) {

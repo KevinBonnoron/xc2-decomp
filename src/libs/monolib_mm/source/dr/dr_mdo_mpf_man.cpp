@@ -136,6 +136,31 @@ void DrMdoMpfMan::debugListCheck(_MPFWorkAutoInf *work, int type) {
   }
 }
 
+_MPFWorkAutoInf *DrMdoMpfMan::getTempResMem(int count, int param18, int param14, int param16, f32 param04, f32 param0c) {
+  unknownf0 = nullptr;
+  u32 required = sizeof(unknown513) * count + 0x60;
+  _MPFWorkAutoInf *current = unknownd8;
+  while (current != nullptr) {
+    if (static_cast<u32>(current->unknown1c) >= required) {
+      current->unknown00 = 0;
+      current->unknown18 = param18;
+      current->unknown14 = param14;
+      current->unknown16 = param16;
+      current->unknown04 = param04;
+      current->unknown0c = param0c;
+      current->unknown08 = 100000.0f;
+      current->unknown1a = count + (current->unknown1c - required) / sizeof(unknown513);
+      current->unknown20 = 0.0f;
+      return current;
+    }
+    if (unknownf0 == nullptr || static_cast<u32>(unknownf0->unknown1c) > static_cast<u32>(current->unknown1c)) {
+      unknownf0 = current;
+    }
+    current = current->unknown28;
+  }
+  return current;
+}
+
 void DrMdoMpfMan::freeMemWork(_MPFWorkAutoInf *work) {
   bool isTail = true;
   _MPFWorkAutoInf *preceding = work->unknown40;

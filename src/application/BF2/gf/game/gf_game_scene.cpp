@@ -606,6 +606,45 @@ void GfGameScene::setHomuriWeaponExtraMesh(bool isVisible, f32 time) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Without it (the block written in GfGameScene::isNeedResetBladeForBattleEndForMenuOpen, 0x7100336b98, with early returns or a result flag) the function is 88 instructions against 87.
+static inline bool isHomuraResetNeeded() {
+  if (GfGameManager::isChangeNormalHomuraForce(BLADE_HOMURA)) {
+    return false;
+  }
+  GfObjAcc obj(GfGameParty::getHandleBladeByBdatID(BLADE_HOMURA));
+  if (obj.isRebuild()) {
+    return true;
+  }
+  if (GfGameCond::isGameCond(GfDataBlade::getSDataBlade(BLADE_HOMURA).unknown82a) && !GfGameUtil::isCondBladeModel(BLADE_HOMURA)) {
+    return true;
+  }
+  return false;
+}
+
+bool GfGameScene::isNeedResetBladeForBattleEndForMenuOpen() const {
+  for (u32 partyId = 0; partyId < 3; partyId++) {
+    int bladeSet = GfSelectBlade::getStartBattleSetId(partyId);
+    if (bladeSet >= 0) {
+      int current;
+      {
+        DataParamAcc paramAcc(GfGameParty::getHandleDriver(partyId));
+        current = paramAcc.getBladeSet(false);
+      }
+      if (bladeSet != current) {
+        return true;
+      }
+    }
+  }
+
+  bool result = false;
+  if (isHomuraResetNeeded()) {
+    result = true;
+  }
+
+  return result;
+}
+
 bool GfGameScene::isNeedResetBladeForBattleEndForBattleEnd() const {
   if (isNeedResetBladeForBattleEndForMenuOpen()) {
     return true;

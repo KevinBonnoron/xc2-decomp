@@ -272,9 +272,10 @@ unknown120 *GfDataMercenaries::getTeamByMissionID(u32 mission) {
     return nullptr;
   }
 
-  for (unknown120 &team : GfDataManager::getDataGame()->m_sDataMercenaries.unknown00) {
-    if (team.unknown14 == mission) {
-      return &team;
+  auto &teams = GfDataManager::getDataGame()->m_sDataMercenaries.unknown00;
+  for (auto it = teams.begin(); it != teams.end(); ++it) {
+    if (it->unknown14 == mission) {
+      return it;
     }
   }
 
@@ -583,6 +584,19 @@ u32 GfDataMercenaries::getMissionZoneID(u32 mission) {
   }
 
   return GfDataMap::getZoneIdForGameMap(map);
+}
+
+bool GfDataMercenaries::isMissionOrderParty(u32 mission) {
+  bool result = false;
+  if (mission != 0) {
+    if (!isMissionOrderTeam(mission)) {
+      if ((GfGameFlag::getLocal(4, FLAG_MERCENARIES_UNKNOWN_5 + mission) & ~1u) == MISSION_STATE_UNKNOWN_2) {
+        result = true;
+      }
+    }
+  }
+
+  return result;
 }
 
 bool GfDataMercenaries::isMissionOrderTeam(u32 mission) {

@@ -1421,6 +1421,20 @@ ActivateType GfDataBlade::getBladeActivateType(const SDataBlade &dataBlade) {
   return activateType;
 }
 
+bool GfDataBlade::isBattleMember(u32 blade) {
+  u32 driver = getSetDriver(blade);
+  bool result = false;
+  if (driver != 0) {
+    if (GfDataDriver::getSDataDriver(driver).m_dataType == 1) {
+      if (static_cast<u32>(GfDataParty::getDriverPartyID(driver)) < 3) {
+        result = true;
+      }
+    }
+  }
+
+  return result;
+}
+
 void GfDataBlade::setKizunaringComplete(u32 blade) { getSDataBlade(blade).m_kizunaringComplete = 1; }
 
 bool GfDataBlade::isKizunaringComplete(u32 blade) { return getSDataBlade(blade).m_kizunaringComplete == 1; }

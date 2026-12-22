@@ -21,6 +21,7 @@ public:
   DrMdoMpfMan(DrMan *man);
   ~DrMdoMpfMan();
   void freeMemWork(_MPFWorkAutoInf *work);
+  _MPFWorkAutoInf *getTempResMem(int count, int param18, int param14, int param16, f32 param04, f32 param0c);
   void fixTempResMem(_MPFWorkAutoInf *work);
   void begin();
   void beginBitTbl(int num);

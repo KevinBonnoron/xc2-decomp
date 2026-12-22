@@ -5,7 +5,9 @@
 #include <string.h>
 
 #include "dr/dr_calc_clip_man.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_ctl_seam.h"
@@ -652,6 +654,41 @@ void DrResMdoSeamWrkInst::callShadowCacheInstUpdate(u64 mask) {
     }
   }
   unknown158 &= ~mask;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: renders the child chunks of a range tree node and returns whether one of them was drawn. The game masks the accumulated byte at the loop exit only
+// (0x7100886450); the same code written in chankRenderMdl has 85 instructions against 86.
+static u8 renderChildChunks(DrResMdoSeamWrkInst *self, const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
+  u32 count = tree->unknown1c;
+  if (count == 0) {
+    return 0;
+  }
+  u8 flag = 0;
+  const u16 *child = reinterpret_cast<const u16 *>(self->unknown128->unknown00 + tree->unknown14);
+  for (u32 i = 0; i < count; i++) {
+    flag |= self->chankRenderMdl(self->unknown128->m_mdsPosRangeTreeData + *child++, arg);
+  }
+  return flag & 1;
+}
+
+bool DrResMdoSeamWrkInst::chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
+  DrCalcViewWork *viewWork = unknown1c0;
+  f32 x = viewWork->unknown400.x - tree->unknown00[0];
+  f32 y = viewWork->unknown400.y - tree->unknown00[1];
+  f32 z = viewWork->unknown400.z - tree->unknown00[2];
+  if (x * x + y * y + z * z > tree->unknown10) {
+    return false;
+  }
+  if (!viewWork->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c)) {
+    return false;
+  }
+  u8 isRender = renderChildChunks(this, tree, arg);
+  bool result = isRender != 0;
+  if (tree->unknown1e != 0) {
+    result = clipRenderMdl(tree, arg) | isRender;
+  }
+  return result;
 }
 
 bool DrResMdoSeamWrkInst::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
