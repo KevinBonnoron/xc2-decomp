@@ -70,23 +70,28 @@ public:
   grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> m_shadowDirUniform;
   u8 _18538[0x18540 - 0x18538];
   DrCalcClipWorkShadowPlane m_drCalcClipWorkShadowPlane[4]; // Inferred role: clip planes per shadow cascade, destroyed by the destructor; original member name unknown.
-  u8 _18780[0x18790 - 0x18780];
-  mm::Vec3 unknown18790; // Inferred role: shadow direction used by clipDirShadowChk (0x710085f0e4); original member name unknown.
-  s32 unknown187a0;      // Inferred role: shadow map count per row; original member name unknown.
-  s32 unknown187a4;      // Inferred role: shadow cache objects per work table; original member name unknown.
-  s32 unknown187a8;      // Inferred role: current shadow cache work table; original member name unknown.
-  s32 unknown187ac;      // Inferred role: shadow cache update count; original member name unknown.
-  u64 unknown187b0;      // Inferred role: shadow cache select mask; original member name unknown.
+  mm::Vec3 unknown18780;                                    // Inferred role: view position of the last render; original member name unknown.
+  mm::Vec3 unknown18790;                                    // Inferred role: shadow direction used by clipDirShadowChk (0x710085f0e4); original member name unknown.
+  s32 unknown187a0;                                         // Inferred role: shadow map count per row; original member name unknown.
+  s32 unknown187a4;                                         // Inferred role: shadow cache objects per work table; original member name unknown.
+  s32 unknown187a8;                                         // Inferred role: current shadow cache work table; original member name unknown.
+  s32 unknown187ac;                                         // Inferred role: shadow cache update count; original member name unknown.
+  u64 unknown187b0;                                         // Inferred role: shadow cache select mask; original member name unknown.
+  u64 unknown187b8;                                         // Inferred role: cleared by update; original member name unknown.
+  s16 unknown187c0;                                         // Inferred role: full update countdown; original member name unknown.
 };
 
 static_assert(offsetof(DrPixlShadowCacheMan, m_drPixlMan) == 0x8, "");
 static_assert(offsetof(DrPixlShadowCacheMan, m_SHCACHE_WORK_TBL) == 0x10, "");
 static_assert(offsetof(DrPixlShadowCacheMan, m_shadowDirUniform) == 0x18510, "");
 static_assert(offsetof(DrPixlShadowCacheMan, m_drCalcClipWorkShadowPlane) == 0x18540, "");
+static_assert(offsetof(DrPixlShadowCacheMan, unknown18780) == 0x18780, "");
+static_assert(offsetof(DrPixlShadowCacheMan, unknown18790) == 0x18790, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187a0) == 0x187a0, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187a4) == 0x187a4, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187a8) == 0x187a8, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187ac) == 0x187ac, "");
 static_assert(offsetof(DrPixlShadowCacheMan, unknown187b0) == 0x187b0, "");
+static_assert(offsetof(DrPixlShadowCacheMan, unknown187c0) == 0x187c0, "");
 
 } // namespace ml

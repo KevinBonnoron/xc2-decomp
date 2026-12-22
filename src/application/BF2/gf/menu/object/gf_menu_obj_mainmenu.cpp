@@ -1,8 +1,13 @@
 #include "gf/menu/object/gf_menu_obj_mainmenu.h"
 
 #include "gf/game/gf_game_party.h"
+#include "gf/game/quest/gf_quest_util.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter.h"
+#include "gf/menu/adapter/gf_menu_char_data_adapter.h"
+#include "gf/menu/adapter/gf_menu_game_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_common_jog.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
@@ -15,6 +20,7 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_object.h"
+#include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -29,6 +35,80 @@ GfMenuObjMainMenu::GfMenuObjMainMenu(u32 handle)
       unknown354(0) {}
 
 GfMenuObjMainMenu::~GfMenuObjMainMenu() { ; }
+
+void GfMenuObjMainMenu::initialize() {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  if (main.isValid()) {
+    for (int i = 0; i < 12; i++) {
+      unknown28.push_back(i);
+    }
+// __LINE__ must be 88 as in the original file: it is the line argument of operator new.
+#line 88
+    MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
+    unknown172(main, mainListener);
+    GfMenuGameAdapter::create(main.searchChild("TXT_info_time_n"), 0, false);
+    GfMenuGameAdapter::create(main.searchChild("TXT_info_money_n"), 1, false);
+    unknown348 = GfMenuCharDataAdapter::create(main.searchChild("TXT_leader_name"), 2, 0, 0, false);
+    {
+      ui::UIObjectAcc topic(main.unknown10, "TXT_topic_text");
+      GfQuestScinario scenario;
+      scenario.unknown00 = nullptr;
+      scenario.unknown08 = 0;
+      if (GfQuestUtil::getScenarioTopic(scenario)) {
+        topic.applyText(scenario.unknown00);
+      }
+    }
+    {
+      mm::mtl::FixedVector<u16, 16> drivers;
+      u32 leader = GfMenuObjUtil::getLeaderPartyID();
+      ui::UISelectObjList::CreateParam createParam;
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown320 = ui::UISelectObjList::create(createParam);
+      GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_0, 0);
+      ui::UIObjectAcc bustupTop(main.unknown10, "LAY_bustup_top");
+      if (bustupTop.isValid()) {
+        for (u32 i = 0; i < drivers.size(); i++) {
+          ui::UIObjectAcc bustup(bustupTop.duplicateChild("LAY_bustup"));
+          ui::UIObjectAcc blade(bustup.searchChild("IMG_bustup_bl"));
+          unknown320->addObject(bustup.unknown10);
+          GfMenuCharDataAdapter::createFromPartyDriver(bustup.searchChild("IMG_bustup_dr"), 0x1c, i, false);
+          GfMenuCharDataAdapter::createFromPartyBlade(bustup.searchChild("IMG_bustup_bl"), 0x36, i, -1, false, false, false);
+          unknown330.push_back(0);
+          if (leader == i) {
+            setBustupCtrlChar(leader, GfMenuObjUtil::getLeaderPartyType() == 4, false);
+            ui::UIObjectAcc change(unknown18, "LAY_change_ctrl");
+            change.setDisp(GfMenuObjUtil::isBladeContorolable(leader, 0));
+          } else {
+            bustup.setLayout(blade.unknown10, "bustup_dr");
+            blade.setAlpha(0.0f);
+          }
+        }
+      }
+      if (drivers.size() >= 2) {
+        setupInputSelectionFromList(main.unknown10, *unknown320);
+      } else {
+        main.setDispChild(false, "LAY_bustup_ctrl");
+      }
+      ui::UICtrlRevolveSelect::RevolveSetting setting;
+      setting.unknown00 = 360;
+      setting.unknown02 = 2;
+      setting.unknown08 = mm::Pnt<s16>(448, 360);
+      setting.unknown0c = 350;
+      setting.unknown04 = 0.25f;
+      setting.unknown18 = 0.5f;
+      setting.unknown1c = -56;
+      unknown318 = ui::UICtrlRevolveSelect::create(bustupTop.unknown10, setting, unknown320);
+      unknown318->setupEventHanding(main.unknown10, 1);
+    }
+    int leftIcon = GfMenuObjUtil::getBtnIconNumber(0x10);
+    ui::UIObjectAcc(main.unknown10, "IMG_btn_L").setImageIndex(GfMenuBdat::getIconImageIndex(leftIcon));
+    int rightIcon = GfMenuObjUtil::getBtnIconNumber(0x20);
+    ui::UIObjectAcc(main.unknown10, "IMG_btn_R").setImageIndex(GfMenuBdat::getIconImageIndex(rightIcon));
+    int changeIcon = GfMenuObjUtil::getBtnIconNumber(8);
+    ui::UIObjectAcc(main.unknown10, "IMG_btn_change_ctrl").setImageIndex(GfMenuBdat::getIconImageIndex(changeIcon));
+    GfMenuObject::initialize();
+  }
+}
 
 void GfMenuObjMainMenu::setBustupCtrlChar(u32 character, u32 flag, bool isDisp) {
   if (isDisp) {

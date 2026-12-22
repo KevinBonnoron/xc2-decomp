@@ -56,7 +56,7 @@ public:
   MCURSOR getFrameSelect(const mm::Pnt<int> &pos) const;
   FMOVE getFramePick(const mm::Pnt<int> &pos) const;
   MCURSOR evtMouseSelect(const mm::Pnt<int> &pos) const;
-  void render(WinView *parent) const;
+  bool render(WinView *parent) const;
   void renderTitle(DebDraw *draw) const;
   void renderSplitFrame(DebDraw *draw, const mm::Pnt<int> &pos) const;
   void renderFrame(DebDraw *draw, const mm::Rect<int> &rect) const;

@@ -6,6 +6,10 @@
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
 
+namespace ui {
+class UIObjectAcc;
+} // namespace ui
+
 namespace gf {
 
 class GfMenuObjOperationInfo : public GfMenuObject {
@@ -56,6 +60,7 @@ public:
   static bool exchangeTextAdd(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action, u32 value);
   static void dupClose(mm::mtl::FixedVector<DupItem, 16> &table);
   static void setupScreen(u32 handle, mm::mtl::FixedVector<DupItem, 16> &table);
+  static void createIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedVector<DupItem, 16> &table);
   static void dispOffIconTable(mm::mtl::FixedVector<DupItem, 16> &table, u32 index);
   static bool setupIconTable(mm::mtl::FixedVector<DupItem, 16> &table, u32 index, u32 key, u32 value, u32 isSecond);
   void initialize() override;

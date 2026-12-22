@@ -1,9 +1,14 @@
 #include "dr/dr_pixl_shadow_cache_man.h"
 
+#include <math.h>
+
+#include "dr/dr_ap_cache.h"
+#include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_clip_work_view_poli.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
@@ -13,6 +18,19 @@
 #include "mm_mtl/fixed_array.h"
 
 namespace ml {
+
+// Inferred role: whether the light ray through a shadow cache object crosses the view, as wide as half the diagonal of its area; original name unknown.
+static inline bool unknown930(const DrCalcViewWork *viewWork, const DrPixlShadowCacheObj &obj, const mm::Vec3 &direction) {
+  f32 half = 2.0f / obj.unknown890.rows[0][0] * 0.5f;
+  return viewWork->m_drCalcClipWorkViewPoli.clipLineTest(obj.unknown8d0, direction, sqrtf(half * half + half * half + half * half));
+}
+
+// Inferred role: renders the casters of a shadow cache object; original name unknown.
+static inline void unknown931(DrMdlMan *mdlMan, DrPixlShadowCacheObj &obj) {
+  obj.begin();
+  mdlMan->shadowCacheRender(obj);
+  obj.end();
+}
 
 DrPixlShadowCacheMan::~DrPixlShadowCacheMan() {
   m_shadowDirUniform.unknown001();
@@ -99,6 +117,116 @@ void DrPixlShadowCacheMan::callShadowCacheUpdate(bool isAll) { unknown00 = unkno
 void DrPixlShadowCacheMan::callShadowCacheVariance() { unknown00 |= 0x400; }
 
 void DrPixlShadowCacheMan::callFgShadowCacheUpdate() {}
+
+void DrPixlShadowCacheMan::shadowCacheRender() {
+  if (DrMan::get()->unknown1d7a) {
+    return;
+  }
+  DrCalcViewWork *viewWork = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
+  mm::Vec3 move;
+  move.x = unknown18780.x - viewWork->unknown400.x;
+  move.y = unknown18780.y - viewWork->unknown400.y;
+  move.z = unknown18780.z - viewWork->unknown400.z;
+  unknown187c0--;
+  if (unknown187c0 < 0) {
+    unknown187c0 = 0;
+  }
+  DrMan *man = DrMan::get();
+  bool isAll = man->unknown120[man->unknown1c98]->unknown104c;
+  bool isForce = false;
+  if (unknown00 & 0x200) {
+    unknown00 &= ~0x200;
+    isForce = true;
+  }
+  f32 distance = move.x * move.x + move.y * move.y + move.z * move.z;
+  int limit = 4;
+  if (distance >= 3600.0f) {
+    unknown187c0 = 4;
+    isForce = true;
+  } else if (distance >= 9.0f) {
+    unknown187c0 = 4;
+  } else if (unknown187c0 == 0 && !(unknown00 & 0x10)) {
+    limit = 1;
+  }
+  unknown18780 = viewWork->unknown400;
+  unknown00 &= ~0x10;
+  DrMdlMan *mdlMan = DrMan::get()->m_drMdlMan;
+  DrAPCache *apCache = DrMan::get()->m_drAPCache;
+  DrMan::get();
+  apCache->shadowBegin();
+  DrAPGxType::beginShadow();
+  m_drPixlMan->unknown858 = 0;
+  int budget = 0;
+  u64 done = 0;
+  int drawn = 0;
+  if (!isAll) {
+    if (isForce) {
+      for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < unknown187a4; j++) {
+          if (!(unknown187b0 & (1ull << (j + i * unknown187a4)))) {
+            DrPixlShadowCacheObj &obj = m_SHCACHE_WORK_TBL[i].m_drPixlShadowCacheObj[j];
+            if (unknown930(viewWork, obj, unknown18790)) {
+              obj.depthClear();
+              drawn++;
+              obj.setBigMode(true);
+              unknown931(mdlMan, obj);
+            }
+          }
+        }
+      }
+    } else {
+      for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < unknown187a4 && budget < limit; j++) {
+          if (!(unknown187b0 & (1ull << (j + i * unknown187a4)))) {
+            DrPixlShadowCacheObj &obj = m_SHCACHE_WORK_TBL[i].m_drPixlShadowCacheObj[j];
+            if (unknown930(viewWork, obj, unknown18790)) {
+              done |= 1ull << (j + i * unknown187a4);
+              drawn++;
+              budget++;
+              obj.depthClear();
+              obj.setBigMode(false);
+              unknown931(mdlMan, obj);
+              unknown187b0 |= 1ull << (j + i * unknown187a4);
+            }
+          }
+        }
+      }
+      if (budget < limit) {
+        for (int i = 0; i < 4; i++) {
+          for (int j = 0; j < unknown187a4 && budget < limit; j++) {
+            if (!((1ull << (j + i * unknown187a4)) & (unknown187b0 | done))) {
+              drawn++;
+              budget++;
+              DrPixlShadowCacheObj &obj = m_SHCACHE_WORK_TBL[i].m_drPixlShadowCacheObj[j];
+              obj.depthClear();
+              obj.setBigMode(false);
+              unknown931(mdlMan, obj);
+              unknown187b0 |= 1ull << (j + i * unknown187a4);
+            }
+          }
+        }
+      }
+    }
+  } else {
+    for (int i = 0; i < 4; i++) {
+      for (int j = 0; j < unknown187a4; j++) {
+        if (!(unknown187b0 & (1ull << (j + i * unknown187a4)))) {
+          DrPixlShadowCacheObj &obj = m_SHCACHE_WORK_TBL[i].m_drPixlShadowCacheObj[j];
+          obj.depthClear();
+          unknown931(mdlMan, obj);
+          unknown187b0 |= 1ull << (j + i * unknown187a4);
+          drawn++;
+        }
+      }
+    }
+  }
+  if (drawn > 4) {
+    unknown00 |= 0x10;
+    unknown187c0 = 4;
+  }
+  DrAPGxType::endShadow();
+  DrMan::get()->m_drCalcMan->shadowEnd();
+}
 
 void DrPixlShadowCacheMan::fastRender() {
   if (unknown00 & 0x28) {

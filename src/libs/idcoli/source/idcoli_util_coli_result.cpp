@@ -1,5 +1,6 @@
 #include <math.h>
 
+#include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -49,6 +50,59 @@ bool IDColiUtilColiResult::isSphereSphere(IDColiResult &result, const IDColiInpu
   arg.unknown00 += sphere->unknown00;
   setStockParms(result, arg, distance, false);
   return true;
+}
+
+// 0x71008d7720, 100 instructions. The found flag is set ahead of the distance and the callback argument: with the flag last the store of the distance moves ahead of the material store (10 to 12
+// rows).
+void IDColiUtilColiResult::setStockParms(IDColiResult &result, IDColiCallArg &arg, f32 distance, bool isBack) {
+  if (result.unknown00 == 2) {
+    arg.unknown20.x = 0.0f;
+    arg.unknown20.y = 0.0f;
+    arg.unknown20.z = 0.0f;
+    if (result.unknowne4 > result.unknowne0) {
+      if (result.unknownb8 != nullptr) {
+        result.unknownb8[result.unknowne0] = arg.unknown00;
+      }
+      if (result.unknownc0 != nullptr) {
+        result.unknownc0[result.unknowne0] = arg.unknown10;
+      }
+      if (result.unknownd0 != nullptr) {
+        result.unknownd0[result.unknowne0] = &result.unknownf8->m_materialData;
+      }
+      result.unknowne0++;
+    }
+    if (result.m_iDColiCallBack != nullptr) {
+      arg.unknown30 = &result.unknownf8->m_materialData;
+      result.m_iDColiCallBack->coli_param_callback(result.unknownf0, arg);
+    }
+  } else {
+    if (isBack) {
+      if (!(result.unknowna0 > distance)) {
+        return;
+      }
+      result.unknown50.unknown00 = arg.unknown00;
+      result.unknown50.unknown10 = arg.unknown10;
+      result.unknown50.unknown30 = &result.unknownf8->m_materialData;
+      result.unknownb1 = true;
+      result.unknowna0 = distance;
+      result.unknowna8 = result.unknownf0;
+    } else {
+      if (!(result.unknown90 > distance)) {
+        return;
+      }
+      result.unknown10.unknown00 = arg.unknown00;
+      result.unknown10.unknown10 = arg.unknown10;
+      result.unknown10.unknown30 = &result.unknownf8->m_materialData;
+      result.unknownb0 = true;
+      result.unknown90 = distance;
+      result.unknown98 = result.unknownf0;
+    }
+    if (result.unknownb3) {
+      result.unknown50.unknown20.x = 0.0f;
+      result.unknown50.unknown20.y = 0.0f;
+      result.unknown50.unknown20.z = 0.0f;
+    }
+  }
 }
 
 bool IDColiUtilColiResult::isSphereBox(IDColiResult &result, const IDColiInput &input, const void *data) {

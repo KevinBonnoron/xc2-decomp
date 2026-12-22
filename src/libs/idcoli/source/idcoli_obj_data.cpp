@@ -108,6 +108,21 @@ void IDColiObjData::setBoneMatrix(int index, const mm::Mat44 &matrix) { unknown1
 
 mm::Mat44 &IDColiObjData::getBoneMatrix(int index) { return unknown1f0[index]; }
 
+// 0x71008d4ec0, 907 instructions. The two arms without a bone link must be arms of one if / else chain: with the local matrix case returning on its own from inside the first test, the copy of
+// the aliased product is scheduled differently (907 instructions, 14 differing words).
+void IDColiObjData::calcNodeMatrix(mm::Mat44 &result, const mm::Mat44 &parent, const CHCLBaseData *data, const CHCLBaseInfo *info) {
+  if (info->unknown08 & 2) {
+    result.unknown009(unknown1f0[info->unknown04], parent);
+    if (info->unknown08 & 4) {
+      result.unknown009(data->unknown10, result);
+    }
+  } else if (info->unknown08 & 4) {
+    result.unknown009(data->unknown10, parent);
+  } else {
+    result = parent;
+  }
+}
+
 void IDColiObjData::calcLinkNodeMatrix(mm::Mat44 &result, const CHCLBaseInfo *info) { result.unknown009(unknown1f0[info->unknown06], m_matrix); }
 
 void IDColiObjData::primset_sphere(void *work, IDColiBaseType &type, const CHCLBaseData *data, const CHCLBaseInfo *info) {

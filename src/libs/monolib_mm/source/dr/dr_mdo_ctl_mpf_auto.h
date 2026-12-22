@@ -5,6 +5,10 @@
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
+namespace mm {
+struct Vec3NA;
+}
+
 namespace ml {
 class DrCalcViewWork;
 class DrMdoCtlMpfWork;
@@ -12,6 +16,7 @@ class DrMdoMpfMan;
 struct MdsMpfAutoPosData;
 struct MdsMpfAutoPosTree;
 struct _MPFWorkAutoInf;
+struct _MPFWorkAutoPos;
 
 // Inferred role: pair of floats of the float table of the auto mpf resource, read per axis (x and z) from a tree node; original type name unknown.
 // Evidence: DrMdoCtlMpfAuto::gridColiRangeChk (1.0.0: 0x71007fd238) indexes the table in steps of 8 bytes and reads both halves of the entries named by +0x04 and +0x06 of a tree node.
@@ -21,6 +26,52 @@ struct unknown515 {
 };
 
 static_assert(sizeof(unknown515) == 0x08, "");
+
+// Inferred role: color of a polygon vertex, four bytes; original type name unknown.
+// Evidence: DrMdoCtlMpfAuto::calcColiChk (1.0.0: 0x71007fb64c) reads four bytes per vertex from tables walked in steps of 4.
+struct alignas(4) unknown516 {
+  u8 unknown00; // Inferred role: red; original member name unknown.
+  u8 unknown01; // Inferred role: green; original member name unknown.
+  u8 unknown02; // Inferred role: blue; original member name unknown.
+  u8 unknown03; // Inferred role: alpha; original member name unknown.
+};
+
+static_assert(sizeof(unknown516) == 0x04, "");
+
+// Name from the game symbol ml::DrMdoCtlMpfAuto::calcColiChk(ml::MdsMpfAutoPoli const*); layout inferred, the original member names are unknown.
+// Inferred role: polygon of the auto mpf resource.
+struct MdsMpfAutoPoli {
+  u32 unknown00; // Inferred role: index of vertex 0; original member name unknown.
+  u32 unknown04; // Inferred role: index of vertex 1; original member name unknown.
+  u32 unknown08; // Inferred role: index of vertex 2; original member name unknown.
+  u32 unknown0c; // Inferred role: color index of vertex 0; original member name unknown.
+  u32 unknown10; // Inferred role: color index of vertex 1; original member name unknown.
+  u32 unknown14; // Inferred role: color index of vertex 2; original member name unknown.
+  u32 unknown18; // Inferred role: plane index; original member name unknown.
+  u32 unknown1c; // Inferred role: normal index; original member name unknown.
+  u32 unknown20; // Inferred role: layer mask; original member name unknown.
+};
+
+static_assert(sizeof(MdsMpfAutoPoli) == 0x24, "");
+
+// Name from the game symbol ml::DrMdoCtlMpfAuto::calcHlvColiChk(ml::MdsMpfAutoHlvPoli const*); layout inferred, the original member names are unknown.
+// Inferred role: polygon of the hlv part of the auto mpf resource.
+struct MdsMpfAutoHlvPoli {
+  u32 unknown00; // Inferred role: index of vertex 0; original member name unknown.
+  u32 unknown04; // Inferred role: index of vertex 1; original member name unknown.
+  u32 unknown08; // Inferred role: index of vertex 2; original member name unknown.
+  u32 unknown0c; // Inferred role: color index of vertex 0; original member name unknown.
+  u32 unknown10; // Inferred role: color index of vertex 1; original member name unknown.
+  u32 unknown14; // Inferred role: color index of vertex 2; original member name unknown.
+  u32 unknown18; // Inferred role: normal index of the face; original member name unknown.
+  u32 unknown1c; // Inferred role: normal index of edge 0; original member name unknown.
+  u32 unknown20; // Inferred role: normal index of edge 1; original member name unknown.
+  u32 unknown24; // Inferred role: normal index of edge 2; original member name unknown.
+  f32 unknown28; // Inferred role: plane distance of the face; original member name unknown.
+  u32 unknown2c; // Inferred role: layer mask; original member name unknown.
+};
+
+static_assert(sizeof(MdsMpfAutoHlvPoli) == 0x30, "");
 
 // Inferred role: object data of the auto mpf resource, 0xc bytes per object; original type name unknown.
 // Layout evidence: DrMdoCtlMpfAuto::autoMpfCalc (1.0.0: 0x71007fa060) reads the bytes at +0x00, +0x01, +0x04 and +0x05 and the float at +0x08 of each object, StockPoint (0x71007fc800) the byte at
@@ -59,10 +110,10 @@ struct _wkMpfAutoBuff {
   f32 unknown08;                                // Inferred role: minimum x; original member name unknown.
   f32 unknown0c;                                // Inferred role: minimum z; original member name unknown.
   const u8 *unknown10;                          // Inferred role: poli data; original member name unknown.
-  const u8 *unknown18;                          // Inferred role: hlv poli data; original member name unknown.
-  const u8 *unknown20;                          // Inferred role: unknown data; original member name unknown.
-  const u8 *unknown28;                          // Inferred role: unknown data; original member name unknown.
-  const u8 *unknown30;                          // Inferred role: unknown data; original member name unknown.
+  const unknown515 *unknown18;                  // Inferred role: vertices, x and z; original member name unknown.
+  const mm::Vec3NA *unknown20;                  // Inferred role: planes, x and z gradients and height; original member name unknown.
+  const mm::Vec3NA *unknown28;                  // Inferred role: normals; original member name unknown.
+  const unknown516 *unknown30;                  // Inferred role: vertex colors; original member name unknown.
   const MdsMpfAutoTree *m_mdsMpfAutoTree;       // Inferred role: trees; original member name unknown.
   const u32 *unknown40;                         // Inferred role: poli index table; original member name unknown.
   const u32 *unknown48;                         // Inferred role: grid table; original member name unknown.
@@ -105,11 +156,12 @@ struct MdsMpfAutoPosData {
   f32 unknown34; // Inferred role: height; original member name unknown.
   u8 _38[0x40 - 0x38];
   mm::Mat44 unknown40; // Inferred role: matrix of the position data, applied to the current point; original member name unknown.
-  u8 _80[0xa0 - 0x80];
-  f32 unknowna0; // Inferred role: maximum x; original member name unknown.
-  f32 unknowna4; // Inferred role: maximum z; original member name unknown.
-  f32 unknowna8; // Inferred role: minimum x; original member name unknown.
-  f32 unknownac; // Inferred role: minimum z; original member name unknown.
+  u8 _80[0x90 - 0x80];
+  mm::Vec3 unknown90; // Inferred role: direction of the collision ray in the space of the position data; original member name unknown.
+  f32 unknowna0;      // Inferred role: maximum x; original member name unknown.
+  f32 unknowna4;      // Inferred role: maximum z; original member name unknown.
+  f32 unknowna8;      // Inferred role: minimum x; original member name unknown.
+  f32 unknownac;      // Inferred role: minimum z; original member name unknown.
   u8 _b0[0xb4 - 0xb0];
   u32 unknownb4; // Inferred role: layer mask; original member name unknown.
   u32 unknownb8; // Inferred role: index of the hlv poli tree of the position data; original member name unknown.
@@ -142,8 +194,15 @@ struct unknown513 {
   f32 unknown00; // Inferred role: x; original member name unknown.
   f32 unknown04; // Inferred role: height; original member name unknown.
   f32 unknown08; // Inferred role: z; original member name unknown.
-  u32 unknown0c; // Inferred role: color; original member name unknown.
-  u8 _10[0x20 - 0x10];
+  // The game uses both views of the color: StockTempPoint (0x71007fcd1c) copies the whole word, calcColiChk (0x71007fb64c) writes its bytes.
+  union {
+    u32 unknown0c;        // Inferred role: color word; original member name unknown.
+    unknown516 unknown0d; // Inferred role: color bytes; original member name unknown.
+  };
+  f32 unknown10; // Inferred role: normal x; original member name unknown.
+  f32 unknown14; // Inferred role: normal y; original member name unknown.
+  f32 unknown18; // Inferred role: normal z; original member name unknown.
+  u8 _1c[0x20 - 0x1c];
 };
 
 static_assert(sizeof(unknown513) == 0x20, "");
@@ -191,7 +250,7 @@ public:
   void memChgMinWork(_MPFWorkAutoInf *&work);
   void DebugUpdateMem(_MPFWorkAutoInf *work, int index);
   void gridColiCalc();
-  void gridInstColiCalc();
+  bool gridInstColiCalc();
   bool gridChkColiRange(f32 maxX, f32 minX, f32 maxZ, f32 minZ);
   bool gridColiInstPosRangeChk(const MdsMpfAutoPosTree *tree);
   void StockTempPoint();
@@ -206,16 +265,23 @@ public:
   void calcFreeMemWork(u32 mask);
   _MPFWorkAutoInf *unknown1047(int index, _MPFWorkAutoInf *work); // Inferred helper: unlinks a block of a work list; original name unknown.
   void caclTreePoliColi(const MdsMpfAutoHlvPoliTree *tree);
+  bool calcColiChk(const MdsMpfAutoPoli *poli);
+  bool calcHlvColiChk(const MdsMpfAutoHlvPoli *poli);
+  bool unknown521(const unknown516 &color, const mm::Vec3 &colorA, f32 alphaA, f32 distanceA, const mm::Vec3 &colorB, f32 alphaB, f32 distanceB);
+  bool unknown524(const unknown516 &color, const mm::Vec3 &colorA, f32 alphaA, f32 distanceA, const mm::Vec3 &colorB, f32 alphaB,
+                  f32 distanceB);                                                                                    // Inferred helper: unknown521 for the hlv data; original name unknown.
+  bool unknown518(const unknown516 &color);                                                                          // Inferred helper: takes the color of a vertex; original name unknown.
+  bool unknown519(const mm::Vec3 &colorA, f32 alphaA, f32 weightA, const mm::Vec3 &colorB, f32 alphaB, f32 weightB); // Inferred helper: mixes two colors; original name unknown.
   void gridTreeInstColiCalc(const MdsMpfAutoHlvPoliTree *tree, const MdsMpfAutoPosData *data);
 
   const MdsMpfAutoHead *unknown00;                      // Inferred role: resource header; original member name unknown.
   const unknown510 *unknown08;                          // Inferred role: object data; original member name unknown.
-  const u8 *unknown10;                                  // Inferred role: hlv poli data; original member name unknown.
-  const u8 *unknown18;                                  // Inferred role: unknown data; original member name unknown.
-  const u8 *unknown20;                                  // Inferred role: unknown data; original member name unknown.
+  const MdsMpfAutoHlvPoli *unknown10;                   // Inferred role: hlv poli data; original member name unknown.
+  const mm::Vec3 *unknown18;                            // Inferred role: hlv vertices; original member name unknown.
+  const mm::Vec3 *unknown20;                            // Inferred role: hlv normals; original member name unknown.
   const MdsMpfAutoHlvPoliTree *m_mdsMpfAutoHlvPoliTree; // Inferred role: hlv poli trees; original member name unknown.
   const u32 *unknown30;                                 // Inferred role: tree index table; original member name unknown.
-  const u8 *unknown38;                                  // Inferred role: unknown data; original member name unknown.
+  const unknown516 *unknown38;                          // Inferred role: hlv vertex colors; original member name unknown.
   const MdsMpfAutoPosData *unknown40;                   // Inferred role: current position data; original member name unknown.
   const unknown510 *unknown48;                          // Inferred role: current object data; original member name unknown.
   _wkMpfAutoBuff *unknown50;                            // Inferred role: first buffer; original member name unknown.
@@ -242,18 +308,18 @@ public:
   mm::Vec3 unknownb0;                                   // Inferred role: current point in the space of the position data; original member name unknown.
   mm::Vec3 *unknownc0;                                  // Inferred role: previous positions; original member name unknown.
   u8 _c8[0xd0 - 0xc8];
-  unknown513 unknownd0;         // Inferred role: current point; original member name unknown.
-  unknown512 *unknownf0;        // Inferred role: stocked points; original member name unknown.
-  s32 unknownf8;                // Inferred role: stocked point count; original member name unknown.
-  f32 unknownfc;                // Inferred role: height tolerance of the work lists; original member name unknown.
-  s32 unknown100;               // Inferred role: used work list count; original member name unknown.
-  s32 unknown104;               // Inferred role: next work list index; original member name unknown.
-  unknown513 *unknown108[5];    // Inferred role: points of the work lists; original member name unknown.
-  f32 unknown130[5];            // Inferred role: mean height of the work lists; original member name unknown.
-  s32 unknown144[5];            // Inferred role: point count of the work lists; original member name unknown.
-  _MPFWorkAutoInf **unknown158; // Inferred role: work lists; original member name unknown.
-  _MPFWorkAutoInf **unknown160; // Inferred role: work list tails; original member name unknown.
-  DrMdoMpfMan *m_drMdoMpfMan;   // Inferred role: mpf manager; original member name unknown.
+  unknown513 unknownd0;           // Inferred role: current point; original member name unknown.
+  unknown512 *unknownf0;          // Inferred role: stocked points; original member name unknown.
+  s32 unknownf8;                  // Inferred role: stocked point count; original member name unknown.
+  f32 unknownfc;                  // Inferred role: height tolerance of the work lists; original member name unknown.
+  s32 unknown100;                 // Inferred role: used work list count; original member name unknown.
+  s32 unknown104;                 // Inferred role: next work list index; original member name unknown.
+  _MPFWorkAutoPos *unknown108[5]; // Inferred role: points of the work lists; original member name unknown.
+  f32 unknown130[5];              // Inferred role: mean height of the work lists; original member name unknown.
+  s32 unknown144[5];              // Inferred role: point count of the work lists; original member name unknown.
+  _MPFWorkAutoInf **unknown158;   // Inferred role: work lists; original member name unknown.
+  _MPFWorkAutoInf **unknown160;   // Inferred role: work list tails; original member name unknown.
+  DrMdoMpfMan *m_drMdoMpfMan;     // Inferred role: mpf manager; original member name unknown.
 };
 
 static_assert(offsetof(MdsMpfAutoHead, unknown04) == 0x04, "");

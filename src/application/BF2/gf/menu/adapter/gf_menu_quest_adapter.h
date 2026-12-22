@@ -50,6 +50,10 @@ public:
     unknown002_50 = 50, // Inferred role: current task time zone; original name unknown.
     unknown002_51 = 51, // Inferred role: first current task time zone icon; original name unknown.
     unknown002_52 = 52, // Inferred role: second current task time zone icon; original name unknown.
+    unknown002_53 = 53, // Inferred role: current task weather, time or need character shown; original name unknown.
+    unknown002_54 = 54, // Inferred role: current task complete flag; original name unknown.
+    unknown002_55 = 55, // Inferred role: quest finished; original name unknown.
+    unknown002_56 = 56, // Inferred role: quest is the current quest; original name unknown.
     unknown002_57 = 57, // Inferred role: quest icon; original name unknown.
     unknown002_58 = 58, // Inferred role: cleared child quest number; original name unknown.
   };

@@ -11,6 +11,8 @@
 
 namespace ml {
 
+DrShdLgtTileBasedDr::DrShdLgtTileBasedDr(DrMan *drMan) : m_drMan(drMan), unknown378(nullptr), unknown380(0), unknown384(0), unknown388(nullptr), unknown390(nullptr) { createWork(); }
+
 DrShdLgtTileBasedDr::~DrShdLgtTileBasedDr() {
   if (unknown378 != nullptr) {
     mtl::MemManager::deallocate(unknown378, 0, false);

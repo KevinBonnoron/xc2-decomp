@@ -532,7 +532,7 @@ int DrMdoMat::getFlagWaveRes(const u8 *data, u32 offset, u8 *work, MdoWrkMatRes 
   s64 uniformOffset = size;
   if (work != nullptr) {
     unknown009 *flagWave = reinterpret_cast<unknown009 *>(work);
-    flagWave->unknown08 = data + table->unknown04;
+    flagWave->unknown08 = reinterpret_cast<const unknown705 *>(data + table->unknown04);
     flagWave->unknown00 = reinterpret_cast<const u16 *>(data + table->unknown00);
     flagWave->unknown10 = table->unknown08;
     flagWave->unknown14 = 1;
@@ -1048,6 +1048,54 @@ void DrMdoMat::setupAvatarTbl(const MdsMatTopHeader *header) {
       words[i * 4 + 2] = 0x3f000000;
       words[i * 4 + 3] = 0x3f800000;
     }
+  }
+}
+
+void DrMdoMat::updateFlagWaveTbl() {
+  unknown009 *flagWave = unknown30->unknown140;
+  if (flagWave == nullptr || (unknown168 & 0x400)) {
+    return;
+  }
+  unknown168 |= 0x400;
+  flagWave = unknown30->unknown140;
+  if (flagWave->unknown10 == 0) {
+    return;
+  }
+  f32 frameTime = m_frameSpd * m_drMan->unknown1c8c;
+  f32 time = frameTime * 0.033333335f;
+  for (u32 i = 0; i < static_cast<u32>(flagWave->unknown10); i++) {
+    f32 *buff = static_cast<f32 *>((*flagWave->unknown18)[i].getBuff());
+    f32 random = flagWave->unknown20[i];
+    const unknown705 *data = &flagWave->unknown08[i];
+    flagWave->unknown20[i] = time + random;
+    f32 base = data->unknown08 * mm::DEG_TO_RAD;
+    f32 angle = base + sinf(random * 0.1f) * 0.01f;
+    f32 cosine = cosf(angle);
+    f32 sine = sinf(angle);
+    f32 width = data->unknown04;
+    f32 height = data->unknown00;
+    f32 quarter = height * 0.25f;
+    f32 cosWidth = cosine * width;
+    f32 slope = random * height;
+    f32 offset = random * quarter;
+    f32 sinWidth = sine * width;
+    buff[0] = cosWidth;
+    buff[1] = -sinWidth;
+    buff[4] = cosWidth;
+    buff[5] = sinWidth;
+    buff[6] = slope;
+    buff[2] = offset;
+    buff[3] = 0.0f;
+    buff[7] = (unknownfc & 0x40) ? data->unknown0c[0] : 0.0f;
+    buff[8] = data->unknown0c[1];
+    buff[9] = data->unknown0c[2];
+    buff[10] = data->unknown0c[3];
+    buff[11] = 0.0f;
+    if (flagWave->unknown14) {
+      memcpy((*flagWave->unknown18)[i].getOldBuff(), buff, 0x30);
+      flagWave->unknown14 = 0;
+    }
+    (*flagWave->unknown18)[i].updateData();
   }
 }
 } // namespace ml

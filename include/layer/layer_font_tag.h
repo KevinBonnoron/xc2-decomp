@@ -34,6 +34,7 @@ public:
 
   static const u16 FONT_INSTANCE_SIZE;
   static const char *s_resTagTbl[4];
+  static u8 s_resCheckTbl[2];
 
   LayerFontTag(const LayerFontResObj *res, const LayerFontStyleObj *style, const LyrFontStyleData *styleData, const LayerFontIconObj *icon, LayerFontSetting setting);
   void getWorkSize(LayerTagWork &work, const u8 *string);
@@ -45,9 +46,11 @@ public:
   void parseNotTag(const wchar_t *string, u32 &index) override;
   void calcTagColorStart(const LayerTagTbl *table, u32 index);
   void calcTagIconStart(const LayerTagTbl *table, u32 index);
+  void calcTagRubyStart(const LayerTagTbl *table, u32 index);
   void calcTagColorEnd();
   void calcTagRubyEnd();
   void calcTagWide();
+  bool callTagStart(const char *tag, const LayerTagTbl *table, u32 index) override;
   bool callTagEnd(const char *tag) override;
   // Inferred role: writes the current color into a font instance; original function name unknown.
   void unknown002(unknown001 *instance) const {

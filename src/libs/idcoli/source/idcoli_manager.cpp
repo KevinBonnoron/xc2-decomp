@@ -172,6 +172,7 @@ IDColiObj *IDColiManager::createColiGrdChar() {
   return object;
 }
 
+// The removal from the source list is ColiLinkList::unknown003 written out: with the call this function is 104 instructions against the game's 98.
 void IDColiManager::addList(ColiLinkList<IDColiObj> &list, ColiLinkList<IDColiObj> &source, bool isSweep) {
   IDColiObj *object = source.m_head;
   while (object != nullptr) {
@@ -244,6 +245,43 @@ void IDColiManager::updateConsistentList(ColiLinkList<IDColiObj> &list) {
 
   for (IDColiObj *object = list.m_head; object != nullptr; object = object->unknown10) {
     object->consistentUpdate();
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: idcoli::IDColiManager::delList (0x71008d24a0). Tried without it: the member read, a ternary or an if at the use, a reference and a derived-class access (2 words).
+static inline IDColiObj *getNextObject(IDColiObj *object) { return object != nullptr ? object->unknown10 : nullptr; }
+
+void IDColiManager::delList(ColiLinkList<IDColiObj> &list, bool isSweep) {
+  IDColiObj *object = list.m_head;
+  while (object != nullptr) {
+    if (!object->isDeleteCall()) {
+      if (object->unknown18 & 4) {
+        if (!(object->unknown1c & 0x80)) {
+          if (isSweep) {
+            static_cast<IDColiObjBase *>(object)->sweepPop();
+            static_cast<IDColiObjBase *>(object)->releaseDefTree();
+          }
+          object->unknown1c |= 0x80;
+        }
+      } else if (object->unknown1c & 0x80) {
+        if (isSweep) {
+          static_cast<IDColiObjBase *>(object)->sweepPush(static_cast<IDColiObjBase *>(getUseObject(list)));
+        }
+        object->unknown1c &= ~0x80;
+      }
+      object = object->unknown10;
+      continue;
+    }
+
+    IDColiObj *next = getNextObject(object);
+    if (isSweep) {
+      static_cast<IDColiObjBase *>(object)->sweepPop();
+      static_cast<IDColiObjBase *>(object)->releaseDefTree();
+    }
+    list.unknown003(object);
+    delete object;
+    object = next;
   }
 }
 

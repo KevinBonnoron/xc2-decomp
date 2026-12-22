@@ -3,6 +3,7 @@
 #include <new>
 
 #include "gf/data/gf_character_id.h"
+#include "gf/data/gf_data_driver_arts.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
@@ -179,6 +180,66 @@ void GfMenuReference::getFieldSkillInfo(u8 index, FieldSkillInfo &info) {
   GfMenuReference *reference = get();
   if (reference != nullptr && index < reference->unknown4ca48.size()) {
     info = reference->unknown4ca48.begin()[index];
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Blade behind a palette of the full list in GfMenuReference::setArtsPaletteInfo (1.0.0: 0x71003cdd6c). The index is a u32 argument so that the range test survives: written in place,
+// or with a u8 argument, clang folds it from the caller's test (151 of 153 instructions).
+static u32 getPaletteBlade(const DataParamAcc &param, u32 index) {
+  if (index < 9) {
+    return param.getBlade(index / 3, false);
+  }
+  return 0;
+}
+
+// The two palette updates are written out (ruling 8): as one helper taking the element store as a lambda the function has 150 of the game's 153 instructions.
+void GfMenuReference::setArtsPaletteInfo(u8 index, const ArtsPaletteInfo &info) {
+  GfMenuReference *reference = get();
+  if (reference != nullptr) {
+    if (index < ARTS_PALETTE_UNKNOWN_3) {
+      unknown005 &palette = reference->unknown4cac0[index];
+      u16 arts = palette.m_artsPaletteInfo.unknown00;
+      palette.m_artsPaletteInfo = info;
+      if (arts != info.unknown00) {
+        GfObjAcc leader(GfGameParty::getLeaderDriver());
+        if (leader.isValid()) {
+          DataParamAcc param(OBJECT_TYPE_PC, leader.getBdatId(), GIMMICK_TYPE_UNKNOWN_0);
+          u32 level = GfDataDriverArts::getArtsLevel(leader.getBdatId(), info.unknown00);
+          if (GfMenuObjUtil::getArtsIconInfo(info.unknown00, level, palette.m_artsIconInfo)) {
+            u32 blade = param.getBlade(-1, false);
+            if (blade == 0) {
+              palette.unknown1c = 0;
+            } else {
+              palette.unknown1c = GfMenuObjUtil::getBladeAttributeID(blade);
+            }
+          } else {
+            palette.m_artsIconInfo = GfMenuObjUtil::ArtsIconInfo();
+          }
+        }
+      }
+    }
+    if (index < ALL_ARTS_PALETTE_UNKNOWN_9) {
+      unknown005 &palette = reference->unknown4cda0[index];
+      u16 arts = palette.m_artsPaletteInfo.unknown00;
+      palette.m_artsPaletteInfo = info;
+      if (arts != info.unknown00) {
+        GfObjAcc leader(GfGameParty::getLeaderDriver());
+        if (leader.isValid()) {
+          DataParamAcc param(OBJECT_TYPE_PC, leader.getBdatId(), GIMMICK_TYPE_UNKNOWN_0);
+          u32 level = GfDataDriverArts::getArtsLevel(leader.getBdatId(), info.unknown00);
+          if (GfMenuObjUtil::getArtsIconInfo(info.unknown00, level, palette.m_artsIconInfo)) {
+            palette.unknown1c = 0;
+            u32 blade = getPaletteBlade(param, index);
+            if (blade != 0) {
+              palette.unknown1c = GfMenuObjUtil::getBladeAttributeID(blade);
+            }
+          } else {
+            palette.m_artsIconInfo = GfMenuObjUtil::ArtsIconInfo();
+          }
+        }
+      }
+    }
   }
 }
 

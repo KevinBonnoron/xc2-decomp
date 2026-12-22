@@ -2072,6 +2072,344 @@ void GfMenuObjShop::InnActListener::reciveEvent(const ui::EventData &event, u32 
   ui::UIObjectListener::reciveEvent(event, handle);
 }
 
+// Inferred role: hides the selection frames of a page and asks the listener to refresh the recipe; original name unknown.
+static inline void unknown009(GfMenuObjShop::OrbRecipeListener &listener, ui::UIObjectAcc &acc) {
+  {
+    mm::mtl::FixStr<32> name;
+    for (u32 i = 0; i < listener.m_menuObjShop->unknownf0->getPageRowSize(); i++) {
+      name.format("IMG_orb_rcp_item_select@%02d", i + 1);
+      acc.setDispChild(false, name.c_str());
+    }
+  }
+  ui::EventData event;
+  event.unknown00 = 0x43;
+  GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Written in the listener it gives 1802 instructions.
+// User: GfMenuObjShop::OrbRecipeListener::reciveEvent 0x71004d347c.
+static void setupOrbRecipeItems(GfMenuObjShop::OrbRecipeListener &listener, ui::UIObjectAcc &acc, u32 type) {
+  mm::mtl::FixStr<32> name;
+  u32 count = listener.m_menuObjShop->unknown50->getSize();
+  // Set in two steps: `type != 2` is replaced by a constant in the unswitched copies of the loop. The count is read before it and again after each turn:
+  // with the call in the loop condition the flag is set before the first call (1802 instructions).
+  bool isDispSet = true;
+  if (type == 2) {
+    isDispSet = false;
+  }
+  for (u32 i = 0; i < count && i < 8; i++) {
+    name.format("IMG_orb_rcp_item_select@%02d", i + 1);
+    acc.setDispChild(false, name.c_str());
+    name.format("LAY_orb_rcp_item_set@%02d", i + 1);
+    acc.setDispChild(isDispSet, name.c_str());
+    const MenuItemInfo &info = listener.m_menuObjShop->unknownf0->getContents(i);
+    s16 have = info.unknown08;
+    int need = listener.m_menuObjShop->unknown168[8 + i]->unknown0c;
+    name.format("LAY_orb_rcp_item_id@%02d", i + 1);
+    acc.setDispChild(type == 2, name.c_str());
+    name.format("TXT_orb_rcp_item_name@%02d", i + 1);
+    u32 text = acc.searchChild(name.c_str());
+    // Nested: `type == 2 && have < need` with one setColDefault call leaves 4 differing rows (x8/x9 in the other unswitched loop).
+    if (type == 2) {
+      if (have < need) {
+        GfMenuObjUtil::setColMulandAdd(text, "txt_disable");
+      } else {
+        GfMenuObjUtil::setColDefault(text);
+      }
+    } else {
+      GfMenuObjUtil::setColDefault(text);
+    }
+    count = listener.m_menuObjShop->unknown50->getSize();
+  }
+  acc.setDispChild(isDispSet, "LAY_orb_rcp_index_info");
+}
+
+void GfMenuObjShop::OrbRecipeListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(true);
+    GfMenuObject::disableInput(acc.unknown10);
+    break;
+  case 3:
+    return;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 previous = event.unknown0c;
+      mm::mtl::FixStr<32> name;
+      if (previous != 0xffffffff) {
+        name.format("IMG_orb_rcp_item_select@%02d", m_menuObjShop->unknownf0->getIndex(true) + 1);
+        acc.setDispChild(false, name.c_str());
+      }
+      m_menuObjShop->unknownf0->setIndex(index);
+      name.format("IMG_orb_rcp_item_select@%02d", m_menuObjShop->unknownf0->getIndex(true) + 1);
+      acc.setDispChild(true, name.c_str());
+      u32 offset = m_menuObjShop->unknownf0->getRowOffset();
+      for (u32 i = 0; i < 8; i++) {
+        u32 row = offset + i;
+        if (row < m_menuObjShop->unknown130.size()) {
+          m_menuObjShop->unknown168[8 + i]->unknown0c = m_menuObjShop->unknown130[row];
+        }
+      }
+      m_menuObjShop->refreshOrbRecipeOperation();
+      // In this order the game keeps `previous != -1` as a value; the index compare first gives 1803 instructions.
+      if (previous != 0xffffffff && index != previous) {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    break;
+  }
+  case 8: {
+    int index = event.unknown08;
+    switch (event.unknown0c) {
+    case 1:
+      if (index != -1) {
+        if (m_menuObjShop->unknown168[6]->unknown0c == m_menuObjShop->unknown168[7]->unknown0c) {
+          GfMenuManager::openCommonWindow(unknown007);
+          m_menuObjShop->unknown4f8 = acc.unknown10;
+          m_menuObjShop->unknown248.unknown005();
+          m_menuObjShop->unknown248.unknown002(&GfMenuObjShop::seqWaitOrbCreate);
+          m_menuObjShop->unknown248.unknown002(&GfMenuObjShop::seqItemGet);
+          m_menuObjShop->unknown248.unknown002(&GfMenuObjShop::seqEndDialog);
+          GfMenuObject::disableInput(acc.unknown10);
+          GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+          GfMenuObjUtil::playSECommonDecide();
+        } else {
+          GfMenuObjUtil::playSECommon(2);
+        }
+      }
+      break;
+    case 2:
+      GfMenuObject::disableInput(acc.unknown10);
+      GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+      m_menuObjShop->sendCloseEvent(acc.unknown10);
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    case 9:
+      if (index != -1) {
+        int have = GfMenuItemUtil::getItemNum(7, m_menuObjShop->unknownf0->getContents(index).unknown04);
+        u32 count = m_menuObjShop->unknown130[index];
+        int total = m_menuObjShop->unknown168[6]->unknown0c;
+        u32 page = m_menuObjShop->unknownf0->getIndex(true);
+        int next = count + 1;
+        if (next <= have && total < m_menuObjShop->unknown168[7]->unknown0c) {
+          total++;
+        } else {
+          total -= count;
+          next = 0;
+        }
+        m_menuObjShop->unknown130[index] = next;
+        m_menuObjShop->unknown168[8 + page]->unknown162(m_menuObjShop->unknown130[index]);
+        m_menuObjShop->unknown168[6]->unknown162(total);
+        m_menuObjShop->refreshOrbRecipeOperation();
+        GfMenuObjUtil::playSE(0x19);
+      }
+      break;
+    case 10:
+      if (index != -1) {
+        u32 have = GfMenuItemUtil::getItemNum(7, m_menuObjShop->unknownf0->getContents(index).unknown04);
+        u32 count = m_menuObjShop->unknown130[index];
+        int total = m_menuObjShop->unknown168[6]->unknown0c;
+        u32 page = m_menuObjShop->unknownf0->getIndex(true);
+        int diff;
+        if (count == 0) {
+          u32 rest = m_menuObjShop->unknown168[7]->unknown0c - total;
+          count = have > rest ? rest : have;
+          diff = count;
+        } else {
+          count--;
+          diff = -1;
+        }
+        m_menuObjShop->unknown130[index] = count;
+        m_menuObjShop->unknown168[8 + page]->unknown162(m_menuObjShop->unknown130[index]);
+        m_menuObjShop->unknown168[6]->unknown0c = total + diff;
+        m_menuObjShop->refreshOrbRecipeOperation();
+        GfMenuObjUtil::playSE(0x19);
+      }
+      break;
+    }
+    return;
+  }
+  case 0x21:
+    unknown009(*this, acc);
+    break;
+  case 0x22:
+    GfMenuObject::disableInput(acc.unknown10);
+    GfMenuObjUtil::setChildDisp(m_menuObjShop->unknown18, "TXT_orb_item_index", true);
+    GfMenuObjUtil::setChildDisp(m_menuObjShop->unknown18, "TXT_orb_item_select", false);
+    m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_orb_item_list"));
+    return;
+  case 0x40:
+    unknown009(*this, acc);
+    GfMenuObject::resetInputSelection(acc.unknown10);
+    GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->unknownf0);
+    GfMenuObject::enableInput(acc.unknown10);
+    GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 1, false);
+    m_menuObjShop->setGuideText(0x41);
+    return;
+  case 0x42:
+    if (m_menuObjShop->unknown500 == 2) {
+      GfMenuObject::enableInput(acc.unknown10);
+      GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+    } else if (m_menuObjShop->unknown34 == 2) {
+      ui::UIObjectAcc main(m_menuObjShop->unknown18, "LAY_main");
+      GfMenuObject::sendCloseEvent(main.unknown10, 0, 0.0f);
+    } else {
+      m_menuObjShop->sendCloseEvent(acc.unknown10);
+    }
+    return;
+  case 0x43: {
+    RecipeInfo recipe = m_menuObjShop->m_recipeInfo;
+    if (m_menuObjShop->unknowne8->getSize() == 0) {
+      m_menuObjShop->unknownf0->clear();
+      acc.setDispChild(false, "LAY_orb_rcp_index_info");
+      acc.setDispChild(false, "LAY_orb_rcp_rest_info");
+    } else {
+      acc.setDispChild(true, "LAY_orb_rcp_rest_info");
+      // The flag makes the first switch skip the display switch for other recipe types: without it the default jumps to the second compare.
+      bool isKnownType = true;
+      switch (recipe.unknown04) {
+      case 0: {
+        GfMenuItemList::ItemBoxSetup setup;
+        GfMenuItemList::FiltertInfo filter;
+        filter.unknown00 = 1;
+        filter.unknown04 = recipe.getResultRarity()->unknown00;
+        setup.m_setupParam.unknown08 = 8;
+        setup.unknown14 = ItemType::ITEM_TYPE_UNKNOWN_7;
+        setup.m_setupParam.unknown10 = true;
+        setup.m_filtertInfo = &filter;
+        m_menuObjShop->unknownf0->setupFromBox(setup);
+        m_menuObjShop->unknown168[6]->unknown162(0);
+        m_menuObjShop->unknown168[6]->unknown166(recipe.getResultRarity()->unknown02);
+        m_menuObjShop->unknown168[7]->unknown162(recipe.getResultRarity()->unknown02);
+        m_menuObjShop->unknown168[5]->unknown162(recipe.getResultRarity()->unknown00 + 1);
+        for (u32 i = 8; i < 16; i++) {
+          m_menuObjShop->unknown168[i]->unknown162(0);
+        }
+        break;
+      }
+      case 2: {
+        const mm::mtl::FixedVector<OrbRecipe, 8> *items = recipe.getResultItems();
+        m_menuObjShop->unknownf0->clear();
+        {
+          ui::UIListInfoBase::SetupParam param;
+          param.unknown08 = 8;
+          m_menuObjShop->unknownf0->setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+        }
+        u32 have = 0;
+        for (u32 i = 0; i < items->size(); i++) {
+          MenuItemInfo info;
+          info.unknown04 = (*items)[i].unknown00;
+          info.unknown00 = GfItemUtil::getType(info.unknown04);
+          info.unknown08 = GfItemUtil::getItemBoxCount(info.unknown04);
+          have += info.unknown08 > (*items)[i].unknown02 ? (*items)[i].unknown02 : info.unknown08;
+          m_menuObjShop->unknownf0->addContents(info);
+        }
+        u32 max = 0;
+        for (u32 i = 0; i < items->size(); i++) {
+          m_menuObjShop->unknown168[8 + i]->unknown162((*items)[i].unknown02);
+          max += (*items)[i].unknown02;
+          m_menuObjShop->unknown168[8 + i]->unknown165(0);
+          m_menuObjShop->unknown168[8 + i]->unknown166(999);
+        }
+        u32 count = have > max ? max : have;
+        m_menuObjShop->unknown168[6]->unknown166(max);
+        m_menuObjShop->unknown168[6]->unknown162(count);
+        m_menuObjShop->unknown168[7]->unknown162(max);
+        break;
+      }
+      case 1: {
+        GfMenuItemList::ItemBoxSetup setup;
+        GfMenuItemList::FiltertInfo filter;
+        filter.unknown00 = 4;
+        filter.unknown05 = recipe.getResultColleCategory()->unknown00;
+        setup.m_setupParam.unknown08 = 8;
+        setup.unknown14 = ItemType::ITEM_TYPE_UNKNOWN_7;
+        setup.m_setupParam.unknown10 = true;
+        setup.m_filtertInfo = &filter;
+        m_menuObjShop->unknownf0->setupFromBox(setup);
+        m_menuObjShop->unknown168[6]->unknown162(0);
+        m_menuObjShop->unknown168[6]->unknown166(recipe.getResultColleCategory()->unknown02);
+        m_menuObjShop->unknown168[7]->unknown162(recipe.getResultColleCategory()->unknown02);
+        m_menuObjShop->unknown168[5]->unknown162(recipe.getResultColleCategory()->unknown00);
+        for (u32 i = 8; i < 16; i++) {
+          m_menuObjShop->unknown168[i]->unknown162(0);
+        }
+        acc.setDispChild(false, "LAY_orb_rcp_index_rare");
+        acc.setDispChild(true, "LAY_orb_rcp_index_cate");
+        break;
+      }
+      default:
+        isKnownType = false;
+        break;
+      }
+      if (isKnownType) {
+        switch (recipe.unknown04) {
+        case 0: {
+          m_menuObjShop->unknown168[6]->unknown162(0);
+          m_menuObjShop->unknown168[5]->unknown162(recipe.getResultRarity()->unknown00 + 1);
+          u8 *bdat = GfDataBdat::getFP(BDAT_MNU_MSG_RARELITY);
+          if (bdat != nullptr) {
+            u16 name = Bdat::getVal(bdat, "name", recipe.getResultRarity()->unknown00 + 1).valueU16;
+            if (name != 0) {
+              ui::UIObjectAcc text(acc.unknown10, "TXT_orb_rcp_type_rare_name");
+              ui::UIStr str(GfDataBdat::getFP(BDAT_MENU_RARITY), name);
+              text.setText(str);
+            }
+          }
+          acc.setDispChild(true, "LAY_orb_rcp_index_rare");
+          acc.setDispChild(false, "LAY_orb_rcp_index_cate");
+          break;
+        }
+        case 1: {
+          int category = recipe.getResultColleCategory()->unknown00;
+          if (category - 4 >= 0) {
+            m_menuObjShop->unknown168[6]->unknown162(0);
+            m_menuObjShop->unknown168[5]->unknown162(category - 4);
+            u8 *bdat = GfDataBdat::getFP(BDAT_MNU_MSG_COLLECTION_ITEM);
+            if (bdat != nullptr) {
+              u16 name = Bdat::getVal(bdat, "name", category - 3).valueU16;
+              if (name != 0) {
+                ui::UIObjectAcc text(acc.unknown10, "TXT_orb_rcp_type_cate_name");
+                ui::UIStr str(GfDataBdat::getFP(BDAT_MENU_COLLECTIONITEMTYPE), name);
+                text.setText(str);
+              }
+            }
+            for (u32 i = 8; i < 15; i++) {
+              m_menuObjShop->unknown168[i]->unknown162(0);
+              m_menuObjShop->unknown168[i]->unknown165(0);
+              m_menuObjShop->unknown168[i]->unknown166(999);
+            }
+          }
+          acc.setDispChild(false, "LAY_orb_rcp_index_rare");
+          acc.setDispChild(true, "LAY_orb_rcp_index_cate");
+          break;
+        }
+        }
+      }
+      m_menuObjShop->unknown504 = recipe.unknown04;
+      if (m_menuObjShop->unknownf0->getSize() != 0) {
+        if (m_menuObjShop->unknown130.size() != 0) {
+          m_menuObjShop->unknown130.destroy();
+          m_menuObjShop->unknown130.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+        }
+        m_menuObjShop->unknown130.reserve(m_menuObjShop->unknownf0->getSize());
+        for (u32 i = 0; i < m_menuObjShop->unknown130.size(); i++) {
+          m_menuObjShop->unknown130[i] = 0;
+        }
+        setupOrbRecipeItems(*this, acc, recipe.unknown04);
+        m_menuObjShop->refreshOrbRecipeOperation();
+      }
+    }
+    return;
+  }
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
+
 void GfMenuObjShop::setupExcItem() {
   ui::UIObjectAcc acc(unknown18, "LAY_exc_objective");
   mm::mtl::FixStr<32> name;

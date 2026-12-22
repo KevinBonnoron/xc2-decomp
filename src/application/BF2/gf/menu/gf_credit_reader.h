@@ -15,7 +15,7 @@ public:
   };
 
   struct Row {
-    f32 unknown00;    // Inferred role: first value of the row; original member name unknown.
+    u32 unknown00;    // Inferred role: first value of the row; original member name unknown.
     bool unknown04;   // Inferred role: row is a blank line; original member name unknown.
     u32 unknown08;    // Inferred role: second value of the row; original member name unknown.
     Column unknown10; // Inferred role: first column; original member name unknown.

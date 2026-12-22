@@ -92,6 +92,17 @@ void DrShdLgtGlobalIBL::updateUB_ToProxySpace(u8 *work, int viewNum) {
   }
 }
 
+void DrShdLgtGlobalIBL::updateUB_IBLPos_WS(u8 *work, int viewNum) {
+  unknown001 &view = unknown10[viewNum];
+  for (int i = 0; i < 32; i++) {
+    mm::Vec4 position = mm::Vec4::zero;
+    const DrLightObjGlobalIBL *obj = view.unknown40[i].m_drLightObjGlobalIBL;
+    position = obj == nullptr ? position : mm::Vec4(obj->unknown390, 1.0f);
+    grlib::ShdF32SetVec4(reinterpret_cast<f32 *>(work), &position.x);
+    work += sizeof(mm::Vec4);
+  }
+}
+
 void DrShdLgtGlobalIBL::getSHAverage(mm::Vec3 &average, u32 index) const {
   const unknown001 &view = unknown10[m_drMan->unknown1c98];
   average.x = view.unknown340[index * 3].rows[3][3];
@@ -402,6 +413,144 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLListFadeParameter(DrShdLgtObj *shader,
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(4)->unknown70, depLocation);
+}
+
+// 0x7100898a10. The block from the SH matrices on is the one of renderByLinkList, written out (ruling 8, measured): as one static inline helper for both functions it is left out
+// of line (1282 instructions against 1444 here, 289 against 441 there).
+void DrShdLgtGlobalIBL::setShaderGlobalIBLDirectFadeParameter(DrShdLgtObj *shader, u32 index, const mm::Mat44 &world, const mm::Vec4 &fadeMul, const mm::Vec4 &fadeCenter,
+                                                              grlib::CGLibUniformEtcUtility &viewUniform, grlib::CGLibUniformEtcUtility &fadeUniform) {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  // One block for both matrices: the later temporaries then share the slot of the first, as in the game.
+  {
+    mm::Mat44 worldViewProj;
+    worldViewProj.unknown009(world, viewWork->unknown200);
+    viewUniform.setMat44SetMat44(viewUniform.unknown001("gWVP"), worldViewProj);
+    mm::Mat44 worldView;
+    worldView.unknown009(world, viewWork->unknown00);
+    viewUniform.setMat44SetMat44(viewUniform.unknown001("gWV"), worldView);
+  }
+  {
+    u32 offset = fadeUniform.unknown001("gIndex");
+    int indexValue[4] = {};
+    indexValue[0] = index;
+    fadeUniform.setS32SetIVec4(offset, indexValue);
+  }
+  f32 width = static_cast<f32>(m_drMan->m_drPixlMan->getPixlObj(14)->unknownbc);
+  f32 height = static_cast<f32>(m_drMan->m_drPixlMan->getPixlObj(14)->unknownc0);
+  {
+    u32 offset = fadeUniform.unknown001("gFragToUV");
+    mm::Vec4 value;
+    value.x = 1.0f / width;
+    value.y = 1.0f / height;
+    value.z = 0.0f;
+    value.w = 0.0f;
+    fadeUniform.setVec4SetVec4(offset, value);
+  }
+  {
+    u32 offset = fadeUniform.unknown001("gFragToScreen");
+    mm::Vec4 value;
+    value.x = 2.0f / width;
+    value.y = -2.0f / height;
+    value.z = -1.0f;
+    value.w = 1.0f;
+    fadeUniform.setVec4SetVec4(offset, value);
+  }
+  {
+    u32 offset = fadeUniform.unknown001("gScreenToViewPos");
+    mm::Vec4 value;
+    value.y = tanf(viewWork->unknown4c4 * 0.5f);
+    value.x = value.y * viewWork->unknown4c0;
+    value.w = 0.0f;
+    value.z = 0.0f;
+    fadeUniform.setVec4SetVec4(offset, value);
+  }
+  {
+    u32 offset = fadeUniform.unknown001("gToLocal");
+    mm::Mat44 toLocal = viewWork->unknown00;
+    mm::Mat44 inverse;
+    inverse.unknown014(world);
+    toLocal.unknown009(toLocal, inverse);
+    fadeUniform.setMat44SetMat44(offset, toLocal);
+  }
+  fadeUniform.setVec4SetVec4(fadeUniform.unknown001("gFadeParamMul"), fadeMul);
+  fadeUniform.setVec4SetVec4(fadeUniform.unknown001("gFadeParamCenter"), fadeCenter);
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
+  DrShdLgtGlobalIBL *globalIBL = m_drMan->m_drShdMan->m_drShdLgtMan->m_drShdLgtGlobalIBL;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 wetFirst = postParm->unknown1090;
+  f32 wetSecond = postParm->unknown10a0;
+  postParm->getSSROn();
+  u32 invViewOffset = fadeUniform.unknown001("gInvView");
+  u32 mipCountOffset = fadeUniform.unknown001("gMipCount");
+  u32 viewYVecOffset = fadeUniform.unknown001("gViewYVec");
+  fadeUniform.setMat44SetMat44(invViewOffset, viewWork->unknown00);
+  {
+    mm::Vec4 value;
+    value.x = 5.0f;
+    value.y = 0.0f;
+    value.z = 0.0f;
+    value.w = 0.0f;
+    fadeUniform.setVec4SetVec4(mipCountOffset, value);
+  }
+  {
+    mm::Vec4 value;
+    value.x = viewWork->unknown40.rows[1][0];
+    value.y = viewWork->unknown40.rows[1][1];
+    value.z = viewWork->unknown40.rows[1][2];
+    value.w = postParm->unknownf88;
+    fadeUniform.setVec4SetVec4(viewYVecOffset, value);
+  }
+  if (wetFirst > 0.0f || wetSecond > 0.0f) {
+    u32 wetOffset = fadeUniform.unknown001("gWetParm[0]");
+    f32 wetDamp = postParm->unknown1094;
+    f32 wetThird = postParm->unknown1098;
+    f32 wetScale = postParm->unknown109c;
+    wetDamp = 1.0f - wetDamp;
+    if (wetDamp > 0.99f) {
+      wetDamp = 0.99f;
+    }
+    f32 wet[8];
+    wet[0] = wetFirst;
+    wet[1] = wetDamp;
+    wet[3] = wetFirst * wetScale;
+    wet[4] = 1.25f / (1.0f - wetDamp);
+    wet[2] = wetThird;
+    wet[5] = wetSecond;
+    wet[7] = 0.0f;
+    wet[6] = 0.0f;
+    fadeUniform.setF32SetVec4Array(wetOffset, wet, 2);
+  }
+  globalIBL->setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_SHMatrix"));
+  int nomLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNom");
+  int depLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
+  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
+  int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
+  int premLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPREM");
+  (shader->unknown38 + shader->unknown58)->getTextureLocation("offsetBuffer");
+  int linkedListLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("linkedListBuffer");
+  int ssrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSSR");
+  DrPixlRenderTarget *nom = pixlMan->getPixlObj(2);
+  DrPixlRenderTarget *dep = pixlMan->getPixlObj(4);
+  DrPixlRenderTarget *etc = pixlMan->getPixlObj(1);
+  DrPixlRenderTarget *velocity = pixlMan->getPixlObj(3);
+  DrPixlRenderTarget *offsetBuffer = pixlMan->unknown7f0->unknown1e0;
+  grlib::CGLibRenderArrayCubeMap *prem = pixlMan->unknown7f0->unknown1f0;
+  DrPixlRenderTarget *reflection = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlPostObjSSR->getReflectionTexture();
+  apCache->beginTexSampling(2, 0);
+  apCache->setTexture(*pixlMan->getDepthObj()->unknown130, stencilLocation);
+  apCache->beginTexSampling(2, 0);
+  apCache->setTexture(*nom->unknown70, nomLocation);
+  apCache->setTexture(*dep->unknown70, depLocation);
+  apCache->setTexture(*etc->unknown70, etcLocation);
+  apCache->beginCubeTextureSampling(true);
+  apCache->setTexture(*prem->unknown70, premLocation);
+  apCache->beginTexSampling(2, 0);
+  apCache->setTexture(*velocity->unknown70, velocityLocation);
+  apCache->setTexture(*offsetBuffer->unknown70, linkedListLocation);
+  apCache->beginTexSampling(2, 1);
+  apCache->setTexture(*reflection->unknown70, ssrLocation);
 }
 
 // 0x7100898274 (487 instructions). `view` is the alias of `unknown10[viewIndex]` that the other functions of this unit take (getSHMatrix, getSHAverage, getLowestPrioritySH...) and is used

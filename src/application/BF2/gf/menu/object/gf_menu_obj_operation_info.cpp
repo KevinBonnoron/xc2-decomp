@@ -7,6 +7,7 @@
 #include "gf/menu/gf_menu_types.h"
 #include "types.h"
 #include "ui/event/ui_event_manager.h"
+#include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -38,6 +39,31 @@ void GfMenuObjOperationInfo::initialize() {
 void GfMenuObjOperationInfo::dupClose(mm::mtl::FixedVector<DupItem, 16> &) {}
 
 void GfMenuObjOperationInfo::setupScreen(u32, mm::mtl::FixedVector<DupItem, 16> &) {}
+
+void GfMenuObjOperationInfo::createIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedVector<DupItem, 16> &table) {
+  u32 move = acc.searchChild("LAY_move");
+  u32 target = acc.searchChild("IMG_bg");
+  ui::UIObjectAcc moveAcc(move);
+  bool first = true;
+  bool created = true;
+  for (u32 i = 0; created && i < 16; i++) {
+    u32 handle = moveAcc.duplicateChild("LAY_item");
+    ui::UIObjectAcc item(handle);
+    if (!item.isValid()) {
+      created = false;
+    } else {
+      ui::UIObjectDockPlugin *plugin = ui::UIObjectDockPlugin::create(handle, -24, 0, target);
+      plugin->unknown24 = first;
+      plugin->unknown2c = first;
+      plugin->release();
+      DupItem entry = {handle, 0, 0, 0, 0};
+      table.push_back(entry);
+      item.setDisp(false);
+      first = false;
+      target = handle;
+    }
+  }
+}
 
 void GfMenuObjOperationInfo::dispOffIconTable(mm::mtl::FixedVector<DupItem, 16> &table, u32 index) {
   if (index < table.size()) {

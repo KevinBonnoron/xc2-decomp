@@ -364,4 +364,84 @@ bool WinViewFrame::evtMousePickOn(EventView *event) {
   return unknown38 < FMOVE_UNKNOWN_8;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Called directly from render, the render rect temporary takes the stack slot below the rect and the split position (4 rows).
+static void pushWholeRect(const mm::Rect<int> &rect, bool isFlush) { DevGraph::pushRect(rect, rect, mm::Rect<int>(0, 0, rect.width, rect.height), isFlush); }
+
+// The intersection with the parent frame is written out as in WinView::normalizeAbsRect.
+bool WinViewFrame::render(WinView *parent) const {
+  if (m_info == nullptr) {
+    return false;
+  }
+  mm::Rect<int> frame = m_info->getFrameRect(false);
+  if (frame.width < 1 || frame.height < 1) {
+    return false;
+  }
+  mm::Pnt<int> splitPos(0, 0);
+  mm::Rect<int> rect = m_info->getFrameAbsRect(false);
+  int right = rect.x + rect.width;
+  if (right >= DevGraph::getRootWidth()) {
+    rect.width = DevGraph::getRootWidth() - right + rect.width;
+  }
+  if (rect.width < 0) {
+    rect.width = 0;
+  }
+  int bottom = rect.y + rect.height;
+  if (bottom >= DevGraph::getRootHeight()) {
+    rect.height = DevGraph::getRootHeight() - bottom + rect.height;
+  }
+  if (rect.height < 0) {
+    rect.height = 0;
+  }
+  if (parent != nullptr) {
+    mm::Rect<int> other = parent->getFrameAbsRect(false);
+    int right = rect.x + rect.width;
+    int otherRight = other.x + other.width;
+    int maxRight = right > otherRight ? right : otherRight;
+    int minLeft = rect.x < other.x ? rect.x : other.x;
+    mm::Rect<int> result(0, 0, 0, 0);
+    if (maxRight - minLeft < rect.width + other.width) {
+      int bottom = rect.y + rect.height;
+      int otherBottom = other.y + other.height;
+      int maxBottom = bottom > otherBottom ? bottom : otherBottom;
+      int minTop = rect.y < other.y ? rect.y : other.y;
+      if (maxBottom - minTop < rect.height + other.height) {
+        int x = rect.x > other.x ? rect.x : other.x;
+        int y = rect.y > other.y ? rect.y : other.y;
+        int clipRight = right < otherRight ? right : otherRight;
+        int clipBottom = bottom < otherBottom ? bottom : otherBottom;
+        result.x = x;
+        result.y = y;
+        result.width = clipRight - x;
+        result.height = clipBottom - y;
+      }
+    }
+    rect = result;
+  }
+  if (rect.width <= 0 || rect.height <= 0) {
+    return false;
+  }
+  pushWholeRect(rect, true);
+  mm::Rect<int> size = m_info->getFrameRect(false);
+  DebDraw *draw = DebDraw::get(0xffffffff);
+  draw->setZComp(false);
+  draw->setZWrite(false);
+  draw->setCol(getColorTransparency());
+  if (m_info->isSplit(false)) {
+    renderSplitFrame(draw, splitPos);
+  }
+  u32 frameFlags = m_info->unknown3bc;
+  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+    mm::Rect<int> frameRect(0, 0, size.width, size.height);
+    if (frameFlags & 2) {
+      renderTitle(draw);
+      frameRect.y += unknown60 + 0x16;
+      frameRect.height -= unknown60 + 0x16;
+    }
+    renderFrame(draw, frameRect);
+  }
+  DevGraph::popRect();
+  return true;
+}
+
 } // namespace ml

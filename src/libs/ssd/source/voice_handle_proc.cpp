@@ -11,6 +11,17 @@
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
 
+namespace nn {
+namespace audio {
+
+// Imports of the game, with the names of nnheaders; include/nn/audio.h does not declare them.
+bool AcquireVoiceSlot(AudioRendererConfig *config, VoiceType *voice, int sampleRate, int channelCount, SampleFormat format, int priority, const void *parameter, size_t parameterSize);
+void SetVoiceDestination(AudioRendererConfig *config, VoiceType *voice, FinalMixType *mix);
+bool AppendWaveBuffer(VoiceType *voice, const WaveBuffer *buffer);
+
+} // namespace audio
+} // namespace nn
+
 namespace ssd {
 enum Result : long;
 
@@ -170,6 +181,159 @@ Result VoiceHandle::EnableBuffer() {
         nn::audio::SetVoicePlayState(&unknown90[i].unknown00, nn::audio::VoiceType::PlayState_Start);
       }
     }
+  }
+  return static_cast<Result>(0);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: ssd::VoiceHandle::AcquireBuffer (0x7100999bdc). Tried without it: the statements written out in the arm in all 60 orders, one helper for both arms.
+static inline void setIntroWaveBuffer(nn::audio::WaveBuffer *buffer, int end) {
+  buffer->context = nullptr;
+  buffer->endSampleOffset = end;
+  buffer->shouldLoop = false;
+  buffer->isEndOfStream = false;
+  buffer->contextSize = 0;
+}
+
+Result VoiceHandle::AcquireBuffer() {
+  if (isPregap_) {
+    if (SystemCorePlatform::GetSystemTime() - soundHandle_->unknown60 < soundHandle_->unknown68) {
+      return static_cast<Result>(0);
+    }
+  }
+  isPregap_ = false;
+  unknown88 = 0;
+  isAllocHWVoice_ = true;
+  const WaveSource *wave = unknown002();
+  unknown698 = static_cast<u64>(wave->unknown30) * wave->unknown40;
+  switch (wave->unknown34) {
+  case 1:
+    numChannel_ = wave->unknown35;
+    numSource_ = 1;
+    break;
+  case WaveSource::unknown001_4:
+    numChannel_ = wave->unknown35;
+    numSource_ = 1;
+    break;
+  case WaveSource::unknown001_3:
+    numChannel_ = 1;
+    numSource_ = wave->unknown35;
+    break;
+  default:
+    numChannel_ = 0;
+    numSource_ = 0;
+    break;
+  }
+  m_systemCore = static_cast<SystemCore *>(SoundCore::instance_);
+  bool isAcquired = false;
+  if (!wave->unknown19) {
+    isAutoStop_ = true;
+    nn::audio::SampleFormat format = nn::audio::SampleFormat_PcmInt8;
+    if (wave->unknown34 == WaveSource::unknown001_3) {
+      format = nn::audio::SampleFormat_Adpcm;
+    } else if (wave->unknown38 == 16) {
+      format = nn::audio::SampleFormat_PcmInt16;
+    }
+    for (int i = 0; i < numSource_; i++) {
+      size_t contextSize = 0;
+      const void *context = nullptr;
+      const void *header = nullptr;
+      if (format == nn::audio::SampleFormat_Adpcm) {
+        const WaveSource::unknown002 *adpcm = wave->GetAdpcmHeader(i);
+        header = adpcm;
+        context = adpcm->unknown00 + 0x40;
+        contextSize = 6;
+      }
+      isAcquired = nn::audio::AcquireVoiceSlot(&m_systemCore->unknown168, &unknown90[i].unknown00, static_cast<int>(wave->unknown2c + 0.5f), numChannel_, format, 0, header, 0x20);
+      if (isAcquired) {
+        unknown90[i].unknownb4 = numChannel_;
+        static_cast<SystemCore *>(SoundCore::instance_)->m_hWAllocVoiceCount += numChannel_;
+        bool isLoop = wave->unknown50;
+        nn::audio::WaveBuffer *buffer = &unknown90[i].unknown08[0];
+        buffer->buffer = wave->GetDataAddress(i);
+        buffer->bufferSize = wave->GetDataSize();
+        buffer->startSampleOffset = 0;
+        if (!isLoop) {
+          buffer->endSampleOffset = wave->unknown30;
+          buffer->context = nullptr;
+          buffer->shouldLoop = false;
+          buffer->isEndOfStream = false;
+          buffer->contextSize = 0;
+          nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, buffer);
+        } else {
+          setIntroWaveBuffer(buffer, wave->unknown44);
+          nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, buffer);
+          unknown88++;
+          buffer = &unknown90[i].unknown08[1];
+          buffer->buffer = wave->GetDataAddress(i);
+          buffer->bufferSize = wave->GetDataSize();
+          buffer->startSampleOffset = wave->unknown44;
+          buffer->endSampleOffset = wave->unknown48;
+          buffer->context = const_cast<void *>(context);
+          buffer->shouldLoop = true;
+          buffer->isEndOfStream = false;
+          buffer->contextSize = contextSize;
+          nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, buffer);
+        }
+        unknown88++;
+        nn::audio::SetVoiceDestination(&m_systemCore->unknown168, &unknown90[i].unknown00, &m_systemCore->unknown260);
+      }
+    }
+  } else {
+    isAutoStop_ = false;
+    isAcquired = nn::audio::IsVoiceValid(&unknown90[0].unknown00);
+    if (isAcquired) {
+      ReleaseBuffer();
+    }
+    nn::audio::SampleFormat format;
+    switch (wave->unknown34) {
+    case 1:
+      format = wave->unknown38 == 16 ? nn::audio::SampleFormat_PcmInt16 : nn::audio::SampleFormat_PcmInt8;
+      break;
+    case WaveSource::unknown001_3:
+      format = nn::audio::SampleFormat_Adpcm;
+      break;
+    case WaveSource::unknown001_4:
+      format = nn::audio::SampleFormat_PcmInt16;
+      break;
+    default:
+      format = nn::audio::SampleFormat_PcmInt16;
+      break;
+    }
+    for (int i = 0; i < numSource_; i++) {
+      const void *header = nullptr;
+      size_t headerSize = 0;
+      if (format == nn::audio::SampleFormat_Adpcm) {
+        header = wave->GetAdpcmHeader(i);
+        headerSize = 0x20;
+      }
+      u8 *buffer = static_cast<u8 *>(unknown658) + unknown670 * 3 * i;
+      for (int j = 0; j < 3; j++) {
+        unknown90[i].unknown98[j] = buffer + unknown670 * j;
+      }
+      isAcquired = nn::audio::AcquireVoiceSlot(&m_systemCore->unknown168, &unknown90[i].unknown00, static_cast<int>(wave->unknown2c + 0.5f), numChannel_, format, 0, header, headerSize);
+      if (isAcquired) {
+        unknown90[i].unknownb4 = numChannel_;
+        static_cast<SystemCore *>(SoundCore::instance_)->m_hWAllocVoiceCount += numChannel_;
+        nn::audio::SetVoiceDestination(&m_systemCore->unknown168, &unknown90[i].unknown00, &m_systemCore->unknown260);
+      }
+    }
+    if (isAcquired) {
+      unknown660 = 0;
+      unknown78 = &VoiceHandle::StreamingBufferProcess;
+      unknown8c = 3;
+      for (int i = 0; i < 3; i++) {
+        AddStreamingBuffer();
+      }
+    }
+  }
+  isPlay_ = true;
+  if (isAcquired) {
+    soundHandle_->unknown59 = true;
+    state_ = 13;
+  } else {
+    soundHandle_->unknown59 = false;
+    state_ = 4;
   }
   return static_cast<Result>(0);
 }

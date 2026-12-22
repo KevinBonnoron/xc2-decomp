@@ -217,6 +217,21 @@ void GfComPropertyPc::updateWorldDirs() {
   unknown2e0 = mm::Vec3(-unknown2d0.x, -unknown2d0.y, -unknown2d0.z);
 }
 
+// Inferred helper: row of a matrix as a vector; original name unknown.
+static mm::Vec3 unknown015(const mm::Mat44 &matrix, int row) { return mm::Vec3(matrix.rows[row][0], matrix.rows[row][1], matrix.rows[row][2]); }
+
+void GfComPropertyPc::setViewMtx(const mm::Mat44 &view) {
+  mm::Mat44 matrix(view);
+  matrix.unknown012();
+  unknown220 = unknown015(matrix, 3);
+  unknown270 = unknown015(matrix, 0);
+  unknown230 = unknown015(matrix, 1);
+  unknown260 = unknown015(matrix, 2);
+  unknown250 = unknown015(matrix, 2) * -1.0f;
+  unknown240 = unknown015(matrix, 1) * -1.0f;
+  unknown280 = unknown015(matrix, 0) * -1.0f;
+}
+
 void GfComPropertyPc::resetInput() {
   unknown60.unknown00 = 0.0f;
   unknown60.unknown04 = 0.0f;

@@ -1,4 +1,5 @@
 #pragma once
+#include "dr/irrvol.h"
 #include <stddef.h>
 
 #include "mm_math/mm_aabb.h"
@@ -14,8 +15,6 @@ class CGLibAcc3DTexture;
 
 namespace ml {
 namespace irrvol {
-
-struct SHTerms;
 
 // Layout from DrIrrVolSector::updateIrrVolByProbe (1.0.0: 0x71007ea8c0): four 16 byte entries at 0x10 (probe + (index << 4) + 0x10), the
 // float quadruple at the index is the argument of CGLibAcc3DTexture::setFloat; the other 0x10 bytes are not read there.
@@ -48,15 +47,30 @@ static_assert(offsetof(SCascadeInfo, unknown20) == 0x20, "");
 static_assert(offsetof(SCascadeInfo, unknown24) == 0x24, "");
 static_assert(sizeof(SCascadeInfo) == 0x30, "");
 
+// Inferred role: light entry of one key and weather; original type name unknown.
+struct unknown900 {
+  u8 _00[0x08];
+  SHTerms unknown08; // Inferred role: sh terms; original member name unknown.
+};
+
+static_assert(sizeof(unknown900) == 0x74, "");
+
 struct SGlobalInfo {
   u8 _00[0x20 - 0x00];
   u32 unknown20; // Inferred role: cascade max; original member name unknown.
   u8 _24[0x28 - 0x24];
   SCascadeInfo *m_sCascadeInfo; // Inferred role: cascades; original member name unknown.
+  u8 _30[0x40 - 0x30];
+  s32 unknown40;               // Inferred role: key count of the daily cycle; original member name unknown.
+  const f32 *unknown48;        // Inferred role: key times; original member name unknown.
+  const unknown900 *unknown50; // Inferred role: entries blended into the scaled sh terms, one per key and weather; original member name unknown.
+  const unknown900 *unknown58; // Inferred role: entries blended into the unscaled sh terms; original member name unknown.
 };
 
 static_assert(offsetof(SGlobalInfo, unknown20) == 0x20, "");
 static_assert(offsetof(SGlobalInfo, m_sCascadeInfo) == 0x28, "");
+static_assert(offsetof(SGlobalInfo, unknown40) == 0x40, "");
+static_assert(offsetof(SGlobalInfo, unknown58) == 0x58, "");
 
 class DrIrrVolSector {
 public:

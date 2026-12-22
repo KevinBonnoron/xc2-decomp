@@ -26,6 +26,7 @@ public:
 
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjMainMenu *owner) : _0c(), m_menuObjMainMenu(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u8 _0c[0x1c - 0x0c];

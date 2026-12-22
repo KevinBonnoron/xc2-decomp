@@ -200,6 +200,7 @@ public:
   void setupIndex(u32 handle, const char *name, u32 count);
   void updateOrbRecipe();
   bool seqWaitOrbCreate();
+  void refreshOrbRecipeOperation();
 
   u32 unknown24; // Inferred role: shop id; original member name unknown.
   int unknown28; // Inferred role: shop kind; original member name unknown.

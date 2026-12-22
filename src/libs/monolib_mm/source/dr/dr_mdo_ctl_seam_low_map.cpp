@@ -1,15 +1,18 @@
 #include "dr/dr_mdo_ctl_seam_low_map.h"
 
+#include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_mdo_mat.h"
+#include "dr/dr_mdo_setup.h"
 #include "dr/dr_res_mdo_seam_mem_man.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_mdo_seam_wrk_low.h"
+#include "dr/dr_res_mdo_vertex.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
@@ -170,6 +173,59 @@ void DrMdoCtlSeamLowMap::callAlphaRenderSeamLowMap() { renderSeamLowMap(4); }
 void DrMdoCtlSeamLowMap::callSpAlphaRenderSeamLowMap() { renderSeamLowMap(5); }
 
 void DrMdoCtlSeamLowMap::createLowDisplayList() {}
+
+// The walk of the entry chain is written out in both loops (ruling 8): with a shared static helper the function has 173 instructions against 179 in the game.
+void DrMdoCtlSeamLowMap::renderSeamLowMap(int renderType) {
+  if (m_drMan->unknown1d6d) {
+    return;
+  }
+  for (DrResMdoSeamWrkLow *low = unknown2c8.unknown10.unknown00; low != nullptr; low = low->unknown08) {
+    unknown30 = low->m_mdoWrkMatRes;
+    if (unknown30 == nullptr || !(low->unknown9c & 4)) {
+      continue;
+    }
+    changeSeamMatInfo();
+    unknown30->m_drResMdoVertex->beginVertexSetup();
+    int offset = unknown30->unknown30 * renderType;
+    int count = low->unknown68[renderType];
+    for (int i = 0; i < count; i++) {
+      unknown504 *entry = low->unknown48[i + offset];
+      const MdsMdlInfoHeader *header = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + entry->unknown00);
+      partsMaterialSetup(header);
+      while (entry != nullptr) {
+        unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
+        unknown30->m_drResMdoVertex->render(header->unknown0a);
+        if (entry->unknown04 == 0) {
+          break;
+        }
+        entry = &low->unknown38[entry->unknown04 - 1];
+        header = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + entry->unknown00);
+      }
+    }
+    int alphaCount = low->unknown78[renderType];
+    for (int i = 0; i < alphaCount; i++) {
+      unknown504 *entry = low->unknown58[i + offset];
+      const MdsMdlInfoHeader *header = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + entry->unknown00);
+      partsMaterialSetup(header);
+      if (renderType == 0) {
+        MdoWrkMatSetupArg arg;
+        getSetupMaterial(arg, unknown30->unknown28 + header->unknown0e, 1);
+        DrAPCache *apCache = m_drMan->m_drAPCache;
+        apCache->depthBegin();
+        apCache->setupDepthStencil(arg.unknown14, arg.unknown10, 0, 3);
+      }
+      while (entry != nullptr) {
+        unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
+        unknown30->m_drResMdoVertex->render(header->unknown0a);
+        if (entry->unknown04 == 0) {
+          break;
+        }
+        entry = &low->unknown38[entry->unknown04 - 1];
+        header = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + entry->unknown00);
+      }
+    }
+  }
+}
 
 // The game inlines DrMdoMat::updateMatFstCallBack and DrMdoSetup::updateUniformBlock here (as in DrMdoCtlSeamBaseMap::updateBaseMapRenderList). `baseIndex` is the game's load of the
 // base map index in the preheader of the search loop (`ldr x9, [x20, #0x20]; ldrh w9, [x9, #0x32]` at 0x7100824fa4, before the first test of a base map): written in the

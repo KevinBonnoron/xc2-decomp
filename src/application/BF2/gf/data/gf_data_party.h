@@ -10,6 +10,8 @@ struct Vec3;
 
 namespace gf {
 
+constexpr u32 PARTY_UNKNOWN_10 = 10; // Inferred role: party member count; original name unknown.
+
 // Inferred role: save data party member; original type name unknown.
 struct unknown123 {
   u16 m_driver;          // Inferred role: driver; named after the game accessor gf::GfDataParty::getDriver.

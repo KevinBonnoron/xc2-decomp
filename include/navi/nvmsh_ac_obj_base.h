@@ -194,8 +194,9 @@ static_assert(sizeof(unknown016) == 0x1c, "");
 // and calcConectAStar (0x71008f4d6c): the number of connections of a mesh, the index of its first one in
 // _NaviCalcResTbl::unknown168 and an offset into _NaviCalcResTbl::unknown178. The original type name is unknown.
 struct unknown017 {
-  u16 unknown00; // Inferred role: unknown; original member name unknown.
-  u8 unknown02;  // Inferred role: number of connections; original member name unknown.
+  u8 unknown00; // Inferred role: cell x of the mesh; original member name unknown.
+  u8 unknown01; // Inferred role: cell y of the mesh; original member name unknown.
+  u8 unknown02; // Inferred role: number of connections; original member name unknown.
   u8 _03;
   u32 unknown04; // Inferred role: index of the first connection in _NaviCalcResTbl::unknown168; original member name unknown.
   u32 unknown08; // Inferred role: offset into _NaviCalcResTbl::unknown178; original member name unknown.

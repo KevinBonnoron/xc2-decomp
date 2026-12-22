@@ -19,6 +19,7 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
+#include "dr/dr_pixl_shadow_cache_obj.h"
 #include "dr/dr_pixl_shadow_man.h"
 #include "dr/dr_pixl_shadow_obj.h"
 #include "dr/dr_res_clip.h"
@@ -26,6 +27,7 @@
 #include "dr/dr_res_mdo_alp_tbl.h"
 #include "dr/dr_res_mdo_light.h"
 #include "dr/dr_res_mdo_lod_obj.h"
+#include "dr/dr_res_mdo_lod_parts.h"
 #include "dr/dr_res_mdo_mat.h"
 #include "dr/dr_res_mdo_mesh_obj.h"
 #include "dr/dr_res_mdo_morp_obj.h"
@@ -35,6 +37,7 @@
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_ctl_shader.h"
+#include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
 #include "grlib/shd_util.h"
@@ -433,6 +436,39 @@ void DrMdoCtlNom::setDisp(bool isDisp) {
 
 void DrMdoCtlNom::callShadowCacheUpdate(u64 flags) { unknown230 &= ~flags; }
 
+bool DrMdoCtlNom::shadowCacheRender(DrPixlShadowCacheObj &cache) {
+  if (unknownfc & unknown027_8) {
+    if (!(unknownfc & unknown027_0)) {
+      return false;
+    }
+    if ((unknown230 & cache.unknown8e8) == 0 && unknown1a == 0) {
+      if (cache.unknown808 & 0x10) {
+        unknown168 |= 0x80;
+      }
+      unknownf4 = 6;
+      unknownf2 = 0;
+      beginSetup();
+      mm::Mat44 matrix;
+      matrix.unknown009(m_matrix, cache.unknown850);
+      grlib::CGLibEtcUniformBlock block;
+      grlib::ShdMat44TransposeMat44(reinterpret_cast<f32 *>(block.getBuff()), matrix);
+      block.updateData(sizeof(mm::Mat44));
+      unknown170 = &block;
+      const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader;
+      for (int i = 0; i < unknown30->unknown170; i++, top++) {
+        partsPosShadowRender(top);
+      }
+      top = unknown30->m_mdsMdlTopHeader;
+      for (int i = 0; i < unknown30->unknown170; i++, top++) {
+        partsPosNukiShadowRender(top);
+      }
+      unknown230 |= cache.unknown8e8;
+      unknown168 &= ~0x80;
+    }
+  }
+  return true;
+}
+
 void DrMdoCtlNom::occRender() {
   if (unknown168 & 2) {
     m_drMan->m_drPixlMan->m_drPixlOccQuery->occRenderAABB(m_drResClip, m_center, unknown140);
@@ -482,6 +518,47 @@ void DrMdoCtlNom::update() {
   }
   if (unknown210 != nullptr) {
     unknown210->setCallDisp(true);
+  }
+}
+
+void DrMdoCtlNom::updateEtcMdl() {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  calcScreenShare(viewWork);
+  if (m_drResEtcPamObj != nullptr) {
+    m_drResEtcPamObj->update();
+  }
+  DrResMdlLodArg arg;
+  arg.unknown14 = 1.0f;
+  arg.unknown10 = (unknown168 & 1) != 0;
+  arg.unknown10 |= viewWork->unknown9aa;
+  arg.unknown00 = &viewWork->unknown400;
+  arg.unknown08 = &m_matrix;
+  arg.unknown18 = unknowne4;
+  bool isChange = m_drResMdoLodObj->update(arg);
+  if (m_drResMdoLight != nullptr) {
+    m_drResMdoLight->update(unknown60[DrMan::s_nDblMemIdx], m_matrix, m_drResEtcPamObj, unknowne0);
+  }
+  updateVanishEffectParams();
+  updateRimBloomParams();
+  if (m_drResEtcPamObj != nullptr) {
+    m_drResEtcPamObj->callback(m_drResMdoMeshObj, unknown30->m_mdoWrkVanishEffect);
+  }
+  if (m_drResMdoMeshObj != nullptr) {
+    isChange |= m_drResMdoMeshObj->updateDisplayCheck((unknown168 & 0x100) || (unknownfc & unknown027_29) != 0);
+  }
+  if (unknown168 & 0x100) {
+    f32 ratio = (unknown184 - 0.5f) * 2.0f;
+    ratio = ratio > 1.0f ? 1.0f : ratio;
+    ratio = ratio < 0.0f ? 0.0f : ratio;
+    m_drResMdoAlpTbl->update(unknowne0 * (1.0f - ratio) + unknowne0 * (ratio * 0.5f), m_drResMdoLodObj, m_drResMdoMeshObj);
+  } else {
+    m_drResMdoAlpTbl->update(unknowne0, m_drResMdoLodObj, m_drResMdoMeshObj);
+  }
+  if ((unknownfc & 1) && m_drResMdoVtxMeshObj != nullptr) {
+    m_drResMdoVtxMeshObj->update(m_matrix, m_length, m_frameSpd * m_drMan->unknown1c8c);
+  }
+  if (isChange) {
+    m_disp &= ~(unknown038_5 | unknown038_6);
   }
 }
 

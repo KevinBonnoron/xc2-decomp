@@ -27,6 +27,7 @@ class EffectCasterBase;
 class EffectPack;
 class EffectPoint;
 struct EffectResData;
+struct UpdateInfo;
 } // namespace fw
 
 namespace mm {
@@ -253,11 +254,8 @@ public:
     bool unknownb8;                                      // Inferred role: follow the caster; original member name unknown.
     u8 unknownb9;                                        // Inferred role: ground type; original member name unknown.
     bool unknownba;                                      // Inferred role: effect ended; original member name unknown.
-    bool unknownbb;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbc;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbd;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbe;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbf;                                      // Inferred role: state flag; original member name unknown.
+    bool unknownbb;                                      // Inferred role: ground height recorded; original member name unknown.
+    f32 unknownbc;                                       // Inferred role: last ground or water height; original member name unknown.
   };
 
   // Layout evidence: getWeaponEffectPack (0x710050a6ac) reads the effect pack at 0x00 and the type at 0x08 of each entry.
@@ -314,6 +312,8 @@ public:
   void updateParam(GfComEffectCaster *caster, Param *param, f32 time, bool unknown);
   void getWpnMat(mm::Mat44 &matrix);
   u32 calcFollowAnnotetionTag(Param *param, effect::SendParam &sendParam);
+  void apply(const fw::UpdateInfo &info);
+  void applyEvent(const fw::UpdateInfo &info);
   void addMountEffectEv(const EffectMountSetupEv &setup);
   bool removeMountEffectEv(u32 effect);
   u32 calcWeaponID() const;
@@ -435,7 +435,7 @@ static_assert(offsetof(GfComEffectCaster::Param, unknowna8) == 0xa8, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknownb0) == 0xb0, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknownb8) == 0xb8, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknownba) == 0xba, "");
-static_assert(offsetof(GfComEffectCaster::Param, unknownbf) == 0xbf, "");
+static_assert(offsetof(GfComEffectCaster::Param, unknownbc) == 0xbc, "");
 static_assert(sizeof(GfComEffectCaster::Param) == 0xc0, "");
 static_assert(offsetof(GfComEffectCaster::EventEfHandleTbl, unknown24) == 0x24, "");
 static_assert(offsetof(GfComEffectCaster::EventEfHandleTbl, unknown28) == 0x28, "");

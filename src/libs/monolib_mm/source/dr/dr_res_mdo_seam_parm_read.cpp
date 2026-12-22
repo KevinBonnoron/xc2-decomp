@@ -290,4 +290,328 @@ void DrResMdoSeamParmRead::setStockMpfInst(int index, DrResMdoSeamWrkMpf *work) 
   }
 }
 
+// The body of chkReadLv (1.0.0: 0x7100878c60), inlined into calcReadParms. Inline until its out-of-line copy matches: 53 instructions against 52, the level 1 result goes through w8 to the
+// `mov w0, w8` of the level 4 and 5 path (the game writes it to w0 at 0x7100878cec).
+inline bool DrResMdoSeamParmRead::chkReadLv(int level, f32) {
+  int num = unknown5d0 + unknown5d2 + unknown5d4 + unknown5d6 + unknown5d8 + unknown5dc + unknown5de + unknown5e0;
+  if (level >= 3) {
+    if (num != 0 || unknown5e2 != 0) {
+      return true;
+    }
+    if (unknown5ec != 0xffff) {
+      return true;
+    }
+    bool result = false;
+    if (level == 5) {
+      result = unknown5f0 != 0xffff;
+    } else if (level == 4) {
+      result = unknown5f0 != 0xffff;
+    }
+    return result;
+  }
+  if (level == 2) {
+    return num != 0 || unknown5e2 != 0;
+  }
+  return level == 1 && num != 0;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: calcReadParms (0x7100877cd4, the isReadWait flag).
+inline bool DrResMdoSeamParmRead::chkReadWait() const {
+  int num = unknown5d0 + unknown5d2 + unknown5d4 + unknown5d6 + unknown5d8 + unknown5dc + unknown5de + unknown5e0;
+  if (unknown5e2 == 0 && num == 0) {
+    return unknown5ec != 0xffff || unknown5f0 != 0xffff;
+  }
+  return true;
+}
+
+// Inferred role: keeps the wait at unknown628 unless its read is already called, true when the waits are full; original name unknown.
+inline bool DrResMdoSeamParmRead::unknown945(const _wkSeamReadWait *waits, int waitMax) {
+  if (isReadInfo(waits[unknown628])) {
+    unknown62c = 1;
+    unknown628++;
+    if (unknown628 >= waitMax) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The fill of a wait and the six range loops are written out (ruling 8). The fill as an inline member taking the waits gives 995 instructions with 10 differing rows, taking
+// m_wkSeamReadWait 1015; one inline member template for the range loops that search a work table gives 794 (left as a call).
+int DrResMdoSeamParmRead::calcReadParms(_wkSeamReadWait *waits, bool &isOverLevel, bool &isReadWait, int level, const _wkSeamReadCall *calls, int callNum) {
+  unknown62c = 0;
+  isOverLevel = chkReadLv(level, 0.0f);
+  isReadWait = chkReadWait();
+  if (callNum == 8) {
+    return 0;
+  }
+  int waitMax = callNum > 0 ? 8 - callNum : 8;
+  m_wkSeamReadCall = calls;
+  unknown618 = callNum;
+  m_wkSeamReadWait = waits;
+  unknown628 = 0;
+
+  int num = 0;
+  if (m_stockEnvMdl != 0) {
+    waits[unknown628].unknown08 = m_stockEnvMdl - 1;
+    waits[unknown628].unknown0a = 4;
+    if (unknown945(waits, waitMax)) {
+      return waitMax;
+    }
+    num++;
+  }
+  if (unknown5d0 != 0) {
+    for (s32 i = 0; i < unknown5d0; i++) {
+      waits[unknown628].unknown08 = unknown6a[i];
+      waits[unknown628].unknown0a = 0;
+      waits[unknown628].unknown00 = nullptr;
+      waits[unknown628].unknown0c = 0;
+      if (unknown945(waits, waitMax)) {
+        return waitMax;
+      }
+      num++;
+    }
+    if (num > 2) {
+      return unknown628;
+    }
+  }
+  if (unknown5d2 != 0) {
+    for (s32 i = 0; i < unknown5d2; i++) {
+      waits[unknown628].unknown08 = unknown80[i].unknown08;
+      waits[unknown628].unknown0a = unknown80[i].unknown0a;
+      waits[unknown628].unknown00 = unknown80[i].m_drResMdoSeamWrkInst;
+      waits[unknown628].unknown0c = 0;
+      if (unknown945(waits, waitMax)) {
+        return waitMax;
+      }
+      num++;
+    }
+    if (num > 2) {
+      return unknown628;
+    }
+  }
+  if (unknown5d4 != 0) {
+    for (s32 i = 0; i < unknown5d4; i++) {
+      waits[unknown628].unknown08 = unknown100[i];
+      waits[unknown628].unknown0a = 1;
+      waits[unknown628].unknown00 = nullptr;
+      waits[unknown628].unknown0c = 0;
+      if (unknown945(waits, waitMax)) {
+        return waitMax;
+      }
+      num++;
+    }
+    if (num > 2) {
+      return unknown628;
+    }
+  }
+  if (unknown5d6 != 0) {
+    for (s32 i = 0; i < unknown5d6; i++) {
+      waits[unknown628].unknown08 = unknown110[i];
+      waits[unknown628].unknown0a = 3;
+      waits[unknown628].unknown00 = nullptr;
+      waits[unknown628].unknown0c = 0;
+      if (unknown945(waits, waitMax)) {
+        return waitMax;
+      }
+      num++;
+    }
+    if (num > 2) {
+      return unknown628;
+    }
+  }
+  if (unknown5d8 != 0) {
+    for (s32 i = 0; i < unknown5d8; i++) {
+      waits[unknown628].unknown08 = unknown118[i];
+      waits[unknown628].unknown0a = 13;
+      waits[unknown628].unknown00 = nullptr;
+      waits[unknown628].unknown0c = 0;
+      if (unknown945(waits, waitMax)) {
+        return waitMax;
+      }
+      num++;
+    }
+    if (num > 2) {
+      return unknown628;
+    }
+  }
+  if (unknown5e2 != 0) {
+    for (s32 i = 0; i < unknown5e2; i++) {
+      waits[unknown628].unknown08 = unknown32c[i].unknown00;
+      waits[unknown628].unknown0a = unknown32c[i].unknown02;
+      waits[unknown628].unknown0c = 0;
+      if (unknown945(waits, waitMax)) {
+        return waitMax;
+      }
+      num++;
+    }
+    if (num > 3) {
+      return unknown628;
+    }
+  }
+  if (unknown5f4 != 0xffff) {
+    for (int i = unknown5f4; i <= unknown5f2; i++) {
+      if (m_wkSeamReadPacDataInf->unknown18[i >> 5] & (1 << (i & 0x1f))) {
+        waits[unknown628].unknown08 = i;
+        waits[unknown628].unknown0a = 5;
+        if (isReadInfo(waits[unknown628])) {
+          waits[unknown628].unknown00 = nullptr;
+          for (s32 j = 0; j < unknown602; j++) {
+            if (unknown3d0[j].unknown08 >= i && unknown3d0[j].unknown0a <= i) {
+              waits[unknown628].unknown00 = unknown3d0[j].unknown00;
+              break;
+            }
+          }
+          waits[unknown628].unknown0c = 0;
+          unknown62c = 1;
+          unknown628++;
+          if (unknown628 >= waitMax) {
+            return waitMax;
+          }
+        }
+        num++;
+      }
+    }
+  }
+  if (num > 3) {
+    return unknown628;
+  }
+  if (unknown5f8 != 0xffff) {
+    for (int i = unknown5f8; i <= unknown5f6; i++) {
+      if (m_wkSeamReadPacDataInf->unknown20[i >> 5] & (1 << (i & 0x1f))) {
+        waits[unknown628].unknown08 = i;
+        waits[unknown628].unknown0a = 10;
+        if (isReadInfo(waits[unknown628])) {
+          waits[unknown628].unknown00 = nullptr;
+          waits[unknown628].unknown0c = 0;
+          for (s32 j = 0; j < unknown604; j++) {
+            if (unknown450[j].unknown08 >= i && unknown450[j].unknown0a <= i) {
+              waits[unknown628].unknown00 = unknown450[j].unknown00;
+              break;
+            }
+          }
+          unknown62c = 1;
+          unknown628++;
+          if (unknown628 >= waitMax) {
+            return waitMax;
+          }
+        }
+        num++;
+      }
+    }
+  }
+  if (unknown5fc != 0xffff) {
+    for (int i = unknown5fc; i <= unknown5fa; i++) {
+      if (m_wkSeamReadPacDataInf->unknown28[i >> 5] & (1 << (i & 0x1f))) {
+        waits[unknown628].unknown08 = i;
+        waits[unknown628].unknown0a = 12;
+        if (isReadInfo(waits[unknown628])) {
+          waits[unknown628].unknown00 = nullptr;
+          waits[unknown628].unknown0c = 0;
+          for (s32 j = 0; j < unknown608; j++) {
+            if (unknown550[j].unknown08 >= i && unknown550[j].unknown0a <= i) {
+              waits[unknown628].unknown00 = unknown550[j].unknown00;
+              break;
+            }
+          }
+          unknown62c = 1;
+          unknown628++;
+          if (unknown628 >= waitMax) {
+            return waitMax;
+          }
+        }
+        num++;
+      }
+    }
+  }
+  if (unknown600 != 0xffff) {
+    for (int i = unknown600; i <= unknown5fe; i++) {
+      if (m_wkSeamReadPacDataInf->unknown30[i >> 5] & (1 << (i & 0x1f))) {
+        waits[unknown628].unknown08 = i;
+        waits[unknown628].unknown0a = 11;
+        if (isReadInfo(waits[unknown628])) {
+          waits[unknown628].unknown00 = nullptr;
+          waits[unknown628].unknown0c = 0;
+          for (s32 j = 0; j < unknown606; j++) {
+            if (unknown4d0[j].unknown08 >= i && unknown4d0[j].unknown0a <= i) {
+              waits[unknown628].unknown00 = unknown4d0[j].unknown00;
+              break;
+            }
+          }
+          unknown62c = 1;
+          unknown628++;
+          if (unknown628 >= waitMax) {
+            return waitMax;
+          }
+        }
+        num++;
+      }
+    }
+  }
+  if (unknown5ec != 0xffff) {
+    for (int i = unknown5ec; i <= unknown5ea; i++) {
+      if (m_wkSeamReadPacDataInf->unknown08[i >> 5] & (1 << (i & 0x1f))) {
+        waits[unknown628].unknown08 = i;
+        waits[unknown628].unknown0a = 6;
+        if (isReadInfo(waits[unknown628])) {
+          waits[unknown628].unknown00 = nullptr;
+          waits[unknown628].unknown0c = 0;
+          unknown62c = 1;
+          unknown628++;
+          if (unknown628 >= waitMax) {
+            return waitMax;
+          }
+        }
+        num++;
+      }
+    }
+  }
+  if (unknown5f0 != 0xffff) {
+    for (int i = unknown5f0; i <= unknown5ee; i++) {
+      if (m_wkSeamReadPacDataInf->unknown10[i >> 5] & (1 << (i & 0x1f))) {
+        waits[unknown628].unknown08 = i;
+        waits[unknown628].unknown0a = 7;
+        if (isReadInfo(waits[unknown628])) {
+          waits[unknown628].unknown00 = nullptr;
+          waits[unknown628].unknown0c = 1;
+          unknown62c = 1;
+          unknown628++;
+          if (unknown628 >= waitMax) {
+            return waitMax;
+          }
+        }
+        num++;
+      }
+    }
+  }
+  if (unknown628 == 0) {
+    int heightNum = 0;
+    for (s32 i = 0; i < unknown618; i++) {
+      if (m_wkSeamReadCall[i].unknown1e != 8) {
+        return 0;
+      }
+      heightNum++;
+    }
+    if (heightNum > 2) {
+      return 0;
+    }
+    for (s32 i = 0; i < unknown5e8; i++) {
+      waits[unknown628].unknown08 = unknown320[i].unknown00 - 1;
+      waits[unknown628].unknown0a = unknown320[i].unknown02;
+      if (isReadInfo(waits[unknown628])) {
+        unknown628++;
+        if (unknown628 >= waitMax) {
+          return waitMax;
+        }
+        if (heightNum > 1) {
+          return unknown628;
+        }
+        heightNum++;
+      }
+    }
+  }
+  return unknown628;
+}
+
 } // namespace ml

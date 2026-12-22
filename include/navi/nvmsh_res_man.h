@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "ml/work_event.h"
+#include "mm_mtl/fixstr.h"
 #include "navi/nvmsh_res_obj.h"
 #include "types.h"
 
@@ -142,12 +143,13 @@ public:
   const u8 *unknown50;                    // Inferred role: resource data stored by setupResource; original member name unknown.
   const _NvMhAllWorldHead *unknown58;     // Inferred role: world of the resource, stored by resInfoUpdate and cleared by setupResource and notResCall; original member name unknown.
   const _NvMhAllWrdConectHead *unknown60; // Inferred role: connect heads of the world, stored by resInfoUpdate and cleared by setupResource and notResCall; original member name unknown.
-  u8 _68[0xb0 - 0x68];
+  mm::mtl::FixStr<64> unknown68;          // Inferred role: resource name, the path of the read requests; original member name unknown.
+  u8 _ac[0xb0 - 0xac];
   // The 26 loaded resource data blocks released by releaseResource (0x71008ef2e0) and re-read by notResCall
   // (0x71008ef780), which indexes them one by one; the constructor inits them in pairs.
   NvmshResData m_nvmshResData[26]; // Inferred role: loaded navigation mesh resources. Named after the game type (decision 58).
-  u8 _15d0[0x16a0 - 0x15d0];
-  u16 unknown16a0; // Inferred role: cleared by notResCall after its layers are reset; original member name unknown.
+  NvmshResData *unknown15d0[26];   // Inferred role: free entries of m_nvmshResData, used from the end; original member name unknown.
+  s16 unknown16a0;                 // Inferred role: number of entries in unknown15d0; original member name unknown.
   u8 _16a2[0x16a4 - 0x16a2];
   u32 unknown16a4; // Inferred role: flags, bit 1 set once the read range is valid; original member name unknown.
   u8 *unknown16a8; // Inferred role: allocation made by the constructor and released by the destructor; original member name unknown.

@@ -18,6 +18,7 @@
 #include "gf/menu/adapter/gf_menu_pos_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/call/gf_menu_call_manager.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_reference_item.h"
 #include "gf/menu/gf_menu_str_linker.h"
@@ -1399,6 +1400,47 @@ void GfMenuObjBalloon::initialize() {
   }
   ui::UIObjectAcc(unknown18).setTerm();
   GfMenuObject::initialize();
+}
+
+bool GfMenuObjBalloon::openGetItem(GfMenuCallContext *context, const OpenGetItemParam &param) {
+  if (!GfMenuObjUtil::checkCCStart(context)) {
+    return false;
+  }
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_ADD_ITEM);
+  if (bdat == nullptr || !GfMenuBdat::isValidBdatID(bdat, param.unknown00)) {
+    return false;
+  }
+  int total = 0;
+  u32 i = 0;
+  int added = 0;
+  for (mm::mtl::FixStr<32> name; i < 3; i++) {
+    name.format("ItemID%d", i + 1);
+    u16 id = Bdat::getVal(bdat, name.c_str(), param.unknown00).valueU16;
+    if (id != 0) {
+      name.format("ItemNumber%d", i + 1);
+      s8 count = Bdat::getVal(bdat, name.c_str(), param.unknown00).valueS8;
+      if (count < 0) {
+        SCOM_ADD_ITEM::create(id, count);
+        added++;
+      }
+      total++;
+    }
+  }
+  if (total != 0) {
+    if (total != added) {
+      u32 object = GfMenuObject::getAttachedObject(9);
+      ui::EventData event{};
+      event.unknown00 = GfMenuTypes::unknown003_33;
+      event.unknown08 = param.unknown00;
+      GfMenuObject::sendEvent(object, event, 0.0f);
+      GfMenuObject::startCallContext(context, 9, object);
+      ui::UIObjectAcc acc(object);
+      acc.setSuspend(false);
+      return true;
+    }
+    context->abort();
+  }
+  return false;
 }
 
 } // namespace gf

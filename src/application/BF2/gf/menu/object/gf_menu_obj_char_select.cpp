@@ -9,6 +9,7 @@
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_party.h"
+#include "gf/data/gf_data_util.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
@@ -283,6 +284,45 @@ void GfMenuObjCharSelect::dispOffCopyChar(ui::UIObjectAcc &acc, u32 type) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves out or dims one character layer of the sub menu. User: GfMenuObjCharSelect::moveCharSubMenuOut (0x7100432334, 236 instructions).
+// Written in the loop, the body of the first unrolled copy of the arm without `all` goes out of line (252 instructions); a helper for the selected character alone gives 251,
+// one for the dim statements 252.
+static void moveCharLayer(GfMenuObjUtil::CtrlParam &param, ui::UIObjectAcc &acc, u32 i, u32 kind, mm::mtl::FixedArray<int, 8> &controls, bool all) {
+  u32 layer = acc.searchChild(unknown008[i]);
+  if (i == kind) {
+    u32 move;
+    if (kind != 0) {
+      move = acc.searchChild("LAY_char_bl_move");
+    } else {
+      move = acc.searchChild("LAY_char_dr_move");
+    }
+    param.unknown007("warp_l", 0);
+    param.unknown11 = true;
+    GfMenuObjUtil::startCtrl(move, param, nullptr);
+    param.unknown004("fade_in_r");
+    param.unknown11 = true;
+    controls[kind] = GfMenuObjUtil::startCtrl(layer, param, nullptr);
+  } else if (all) {
+    param.unknown08 = 1;
+    param.unknown0c = 0;
+    param.unknown00 = 0.4f;
+    GfMenuObjUtil::startCtrl(layer, param, nullptr);
+  }
+}
+
+void GfMenuObjCharSelect::moveCharSubMenuOut(ui::UIObjectAcc &acc, u32 kind, mm::mtl::FixedArray<int, 8> controls, bool all) {
+  GfMenuObjUtil::CtrlParam param;
+  for (u32 i = 0; i < 4; i++) {
+    moveCharLayer(param, acc, i, kind, controls, all);
+  }
+  u32 status = acc.searchChild("LAY_status");
+  param.unknown08 = 1;
+  param.unknown0c = 0;
+  param.unknown00 = 0.4f;
+  GfMenuObjUtil::startCtrl(status, param, nullptr);
+}
+
 void GfMenuObjCharSelect::moveCharSubMenuIn(ui::UIObjectAcc &acc, u32 kind, mm::mtl::FixedArray<int, 8> controls, bool fade, bool solo) {
   GfMenuObjUtil::CtrlParam param;
   ui::UIObjectAcc menu(acc.searchChild("LAY_sub_menu"));
@@ -398,6 +438,49 @@ void GfMenuObjCharSelect::dispOffChar(u32 type) {
 }
 
 void GfMenuObjCharSelect::execCharPosScale(u32 type) { unknown159(unknown001, 0x109, type); }
+
+void GfMenuObjCharSelect::updateSpecialOperation() {
+  ui::UIObjectAcc acc(unknown18, "LAY_char");
+  u32 operation = 0xff;
+  bool isSpecial = false;
+  if (unknown3f8 == 0) {
+    if (GfMenuReference::getReferenceDriverID(0) == 2) {
+      bool isEnable = GfDataUtil::getScenarioFlag() >= 7042;
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, isEnable);
+      if (isEnable) {
+        operation = 2;
+      }
+    } else {
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, false);
+    }
+  } else {
+    u32 blade = GfMenuReference::getReferenceBladeID(0);
+    if (blade == 1001 && GfDataUtil::getScenarioFlag() > 5000) {
+      operation = 0;
+      isSpecial = true;
+    } else if (blade == 1002 && GfDataUtil::getScenarioFlag() > 5000) {
+      operation = 1;
+      isSpecial = true;
+    } else if (blade == 1011) {
+      u16 flag = GfDataUtil::getScenarioFlag();
+      bool isEnable = flag >= 7042;
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, isEnable);
+      // Not `flag >= 7042`: only the negated form keeps the game's second test (`cmp #3521; b.lo`).
+      if (!(flag < 7042)) {
+        operation = 3;
+      }
+    } else {
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, false);
+    }
+  }
+  if (isSpecial) {
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, true);
+  }
+  if (operation != 0xff) {
+    GfMenuObjOperationInfo::changeText(acc.unknown10, 0xd, operation);
+  }
+  unknown748 = operation;
+}
 
 int GfMenuObjCharSelect::getEquipBladeNum(u32 driver, const mm::mtl::FixedArray<DriverData, 5> &party) {
   int num = 0;

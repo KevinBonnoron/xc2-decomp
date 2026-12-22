@@ -153,8 +153,32 @@ static void setOrthographic(mm::Mat44 &projection, f32 top, f32 bottom, f32 left
   projection.rows[3][3] = 1.0f;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: rotation about Z with the ones written after the zeros. With Mat44::unknown017, the same matrix written in row order: 588 instructions, one store of calcPlaneMatrix (0x710082b2b0) out of
+// place (72 spellings of the caller tried).
+static void setRotZ(mm::Mat44 &matrix, f32 rotZ) {
+  f32 sinZ = sinf(rotZ);
+  f32 cosZ = cosf(rotZ);
+  matrix.rows[0][0] = cosZ;
+  matrix.rows[0][1] = sinZ;
+  matrix.rows[0][2] = 0.0f;
+  matrix.rows[0][3] = 0.0f;
+  matrix.rows[1][0] = -sinZ;
+  matrix.rows[1][1] = cosZ;
+  matrix.rows[1][2] = 0.0f;
+  matrix.rows[1][3] = 0.0f;
+  matrix.rows[2][0] = 0.0f;
+  matrix.rows[2][1] = 0.0f;
+  matrix.rows[2][3] = 0.0f;
+  matrix.rows[3][0] = 0.0f;
+  matrix.rows[3][1] = 0.0f;
+  matrix.rows[3][2] = 0.0f;
+  matrix.rows[2][2] = 1.0f;
+  matrix.rows[3][3] = 1.0f;
+}
+
 void DrMdoAnim::calcPlaneMatrix(mm::Mat44 *matrix, const f32 *work) {
-  matrix->unknown017(work[5] * mm::DEG_TO_RAD);
+  setRotZ(*matrix, work[5] * mm::DEG_TO_RAD);
   mm::Mat44 rotation;
   rotation.setRotY(work[4] * mm::DEG_TO_RAD);
   matrix->unknown009(rotation, *matrix);

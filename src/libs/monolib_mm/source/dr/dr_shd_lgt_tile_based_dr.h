@@ -50,6 +50,7 @@ public:
   void debugRender() override;
   void stockEnd() override;
 
+  DrMan *m_drMan;          // Inferred role: dr man; original member name unknown.
   unknown001 unknown18[4]; // Inferred role: view infos; original member name unknown.
   void *unknown378;        // Inferred role: allocated work, freed by the destructor; original member name unknown.
   u32 unknown380;          // Inferred role: pnt light buffer size; original member name unknown.
@@ -62,6 +63,7 @@ static_assert(offsetof(DrShdLgtTileBasedDr::unknown001, unknown38) == 0x38, "");
 static_assert(offsetof(DrShdLgtTileBasedDr::unknown001, unknowna8) == 0xa8, "");
 static_assert(offsetof(DrShdLgtTileBasedDr::unknown001, unknownd0) == 0xd0, "");
 static_assert(sizeof(DrShdLgtTileBasedDr::unknown001) == 0xd8, "");
+static_assert(offsetof(DrShdLgtTileBasedDr, m_drMan) == 0x10, "");
 static_assert(offsetof(DrShdLgtTileBasedDr, unknown18) == 0x18, "");
 static_assert(offsetof(DrShdLgtTileBasedDr, unknown380) == 0x380, "");
 static_assert(offsetof(DrShdLgtTileBasedDr, unknown388) == 0x388, "");

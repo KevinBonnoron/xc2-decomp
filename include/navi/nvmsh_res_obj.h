@@ -41,7 +41,11 @@ struct unknown001 {
   u8 _4c[0x50 - 0x4c];
   u32 unknown50; // Inferred role: header offset; original member name unknown.
   u32 unknown54; // Inferred role: header offset; original member name unknown.
-  u8 _58[0x6c - 0x58];
+  u8 _58[0x5c - 0x58];
+  f32 unknown5c; // Inferred role: origin x of the polygon vertices; original member name unknown.
+  f32 unknown60; // Inferred role: origin y of the polygon vertices; original member name unknown.
+  f32 unknown64; // Inferred role: origin z of the polygon vertices; original member name unknown.
+  f32 unknown68; // Inferred role: scale of the polygon vertices; original member name unknown.
   u32 unknown6c; // Inferred role: header offset; original member name unknown.
   u32 unknown70; // Inferred role: unknown; original member name unknown.
   u32 unknown74; // Inferred role: header offset; original member name unknown.
@@ -59,19 +63,22 @@ static_assert(offsetof(unknown001, unknown40) == 0x40, "");
 static_assert(offsetof(unknown001, unknown48) == 0x48, "");
 static_assert(offsetof(unknown001, unknown50) == 0x50, "");
 static_assert(offsetof(unknown001, unknown54) == 0x54, "");
+static_assert(offsetof(unknown001, unknown5c) == 0x5c, "");
+static_assert(offsetof(unknown001, unknown68) == 0x68, "");
 static_assert(offsetof(unknown001, unknown6c) == 0x6c, "");
 static_assert(offsetof(unknown001, unknown70) == 0x70, "");
 static_assert(offsetof(unknown001, unknown74) == 0x74, "");
 static_assert(sizeof(unknown001) == 0x78, "");
 
-// Mesh of the mesh table of a resource, 8 bytes each: only the flags (bit 5 marks a mesh with way points) and the index
-// of its way point list are known from NvmshAcObjBase::isRootToWayPoint (0x71008ed114). The original type name is
-// unknown.
+// Mesh of the mesh table of a resource, 8 bytes each. The flags (bit 5 marks a mesh with way points) and the way point
+// list index are read by NvmshAcObjBase::isRootToWayPoint (0x71008ed114), the polygon by NvmshUtil::getPoliCenter. The
+// original type name is unknown.
 struct unknown030 {
-  u8 _00;
+  u8 unknown00; // Inferred role: number of polygon corners; original member name unknown.
   u8 unknown01; // Inferred role: flags; original member name unknown.
   u8 unknown02; // Inferred role: index into the way point lists; original member name unknown.
-  u8 _03[5];
+  u8 _03;
+  u32 unknown04; // Inferred role: offset of the polygon data from the resource data start; original member name unknown.
 };
 
 static_assert(sizeof(unknown030) == 0x08, "");
@@ -94,6 +101,16 @@ struct unknown032 {
 
 static_assert(sizeof(unknown032) == 0x04, "");
 
+// Vertex of the polygon table of a resource, in units of unknown001::unknown68 from its origin. The original type name
+// is unknown.
+struct unknown033 {
+  u16 unknown00; // Inferred role: x; original member name unknown.
+  u16 unknown02; // Inferred role: y; original member name unknown.
+  u16 unknown04; // Inferred role: z; original member name unknown.
+};
+
+static_assert(sizeof(unknown033) == 0x06, "");
+
 // Holds the pointers into one navigation mesh resource file.
 class NvmshResObj {
 public:
@@ -108,7 +125,7 @@ public:
   const u8 *unknown08;         // Inferred role: resource data start; original member name unknown.
   const unknown001 *unknown10; // Inferred role: world header; original member name unknown.
   const unknown030 *unknown18; // Inferred role: mesh table; original member name unknown.
-  const u8 *unknown20;         // Inferred role: polygon table; original member name unknown.
+  const unknown033 *unknown20; // Inferred role: polygon vertex table; original member name unknown.
   const u8 *unknown28;         // Inferred role: read from the header offset at 0x54; original member name unknown.
   const u8 *unknown30;         // Inferred role: read from the header offset at 0x48; original member name unknown.
   const unknown031 *unknown38; // Inferred role: way point lists, read from the header offset at 0x6c; original member name unknown.

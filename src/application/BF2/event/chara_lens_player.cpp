@@ -1,5 +1,6 @@
 #include "event/chara_lens_player.h"
 
+#include "event/chara_ik_updater.h"
 #include "event/manager.h"
 #include "fw/fw_debug.h"
 #include "ml/scn.h"
@@ -29,6 +30,20 @@ CharaLensPlayer::CharaLensPlayer() : unknown08() {
 void CharaLensPlayer::create(CharaIKUpdater *ik) { m_charaIKUpdater = ik; }
 
 void CharaLensPlayer::destroy() { m_charaIKUpdater = nullptr; }
+
+void CharaLensPlayer::update(f32 delta) {
+  if (m_charaIKUpdater == nullptr) {
+    return;
+  }
+  mm::Vec2 goal = unknown08.test(FLAG_UNKNOWN_1) ? unknown20 : unknown30;
+  mm::Vec2 from = m_target;
+  if (unknown08.test(FLAG_UNKNOWN_0)) {
+    from = goal;
+  }
+  mm::Vec2 next = (goal - from) * MILD + from;
+  m_charaIKUpdater->setLensIK(true, next.x, next.y);
+  m_target = next;
+}
 
 void CharaLensPlayer::render(const mm::Vec3 &position, f32 height) {
   ml::ScnObjCam *cam = Manager::get()->getScn()->getCam(-1);

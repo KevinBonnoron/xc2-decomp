@@ -7,6 +7,7 @@
 #include "ml/attr_transform.h"
 #include "ml/scn.h"
 #include "ml/threadval.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
@@ -58,6 +59,22 @@ public:
 
     // Inferred helper: checks that the list was created with a memory and a file path; original name unknown.
     bool unknown001() const { return m_ALLOC_HANDLE.isValid() && !unknown10.empty(); }
+
+    // Inferred helper: true when the list is rotated or moved from the origin; original name unknown.
+    bool unknown002() const { return unknown150 != 0.0f || !unknown140.unknown003(); }
+
+    // Inferred helper: matrix of the rotation and position of the list; original name unknown.
+    void unknown003(mm::Mat44 &matrix) const {
+      if (!unknown002()) {
+        matrix = mm::Mat44::identity;
+      } else {
+        matrix.setRotY(unknown150);
+        mm::Vec3 translation = unknown140;
+        matrix.rows[3][0] += translation.x;
+        matrix.rows[3][1] += translation.y;
+        matrix.rows[3][2] += translation.z;
+      }
+    }
 
     mtl::ALLOC_HANDLE m_ALLOC_HANDLE; // Inferred role: memory; original member name unknown.
     GmkSet *m_gmkSet;                 // Inferred role: set; original member name unknown.

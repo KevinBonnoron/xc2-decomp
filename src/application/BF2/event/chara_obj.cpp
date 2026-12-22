@@ -411,6 +411,22 @@ void CharaObj::renderBone() {
   }
 }
 
+void CharaObj::tail(const FrameInfo &info) {
+  if (!unknownca0.test(FLAG_UNKNOWN_3)) {
+    return;
+  }
+  unknown29d8.update();
+  m_charaPartUpdater.updateRequest();
+  m_charaEffectPlayer.update(info.unknown0c);
+  m_charaTarPlayer.update(info.unknown0c);
+  m_charaTarPlayerMot.update(info.unknown0c);
+  m_charaLensPlayer.update(info.unknown0c);
+  m_charaIKUpdater.update(info.unknown0c);
+  m_charaWinkPlayer.update(info.unknown0c);
+  m_charaWeightPlayer.update(info.unknown0c);
+  m_charaDysUpdater.update(info.unknown0c);
+}
+
 void CharaObj::setPos(const mm::Vec3 &pos) {
   if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
     return;

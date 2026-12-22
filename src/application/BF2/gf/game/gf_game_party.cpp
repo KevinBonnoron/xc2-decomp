@@ -1117,6 +1117,111 @@ GfStatusProperty *GfGameParty::getPartyStatusProperty(u32 partyId) {
   return party->unknown10[partyId].unknown38.get();
 }
 
+// Inferred role: unsets the blades of the old party member that the new request does not keep for the same driver; original name unknown.
+static inline void unknown004(const RQ_SETUP_PARTY::Member &old, const RQ_SETUP_PARTY::Member &member) {
+  if (old.unknown00 != 0) {
+    int setBladeNum = GfDataDriver::getMaxSetBladeNum(old.unknown00);
+    for (int slot = 0; slot < setBladeNum; slot++) {
+      u32 blade = old.unknown08[slot];
+      if (blade != 0 && (member.unknown08[slot] != blade || member.unknown00 != old.unknown00)) {
+        GfDataDriver::unsetBlade(blade);
+      }
+    }
+  }
+}
+
+void GfGameParty::setupRequestData(const RQ_SETUP_PARTY &info) {
+  RQ_SETUP_PARTY request = info;
+  request.replaceActBlade();
+  {
+    RQ_SETUP_PARTY_DRIVER current = {};
+    getCurrentPartyInfo(current);
+    for (u32 driver = DRIVER_UNKNOWN_1; driver < 10; driver++) {
+      u32 newState = 0;
+      u32 oldState = 0;
+      for (u32 index = 0; index < 10; index++) {
+        if (request.unknown00[index].unknown00 == driver) {
+          newState = index < 3 ? 1 : 2;
+        }
+        if (current.unknown00[index] == driver) {
+          oldState = index < 3 ? 1 : 2;
+        }
+      }
+      if (oldState != newState) {
+        if (oldState == 1 && newState == 0) {
+          GfDataDriver::setActivateUnuse(driver);
+        } else if (oldState == 1 && newState == 2) {
+          GfDataDriver::setActivateReserver(driver, PARTY_UNKNOWN_4294967295);
+        }
+      }
+    }
+  }
+  for (u32 index = 0; index < 10; index++) {
+    u32 driver = request.unknown00[index].unknown00;
+    if (driver != 0) {
+      if (index < 3) {
+        GfDataDriver::setActivateParty(driver, index);
+      } else {
+        GfDataDriver::setActivateReserver(driver, index);
+      }
+    }
+  }
+  unknown124 *dataParty = GfDataParty::getSDataParty();
+  dataParty->m_leaderBdatID = request.unknowncc;
+  dataParty->unknown48 = request.unknownd4;
+  dataParty->unknown3c = request.unknownc8;
+  dataParty->unknown44 = request.unknownc8;
+  if (dataParty->m_leaderBdatID == 0) {
+    for (u32 index = 0; index < 3; index++) {
+      if (request.unknown00[index].unknown00 != 0) {
+        dataParty->unknown3c = OBJECT_TYPE_PC;
+        dataParty->m_leaderBdatID = request.unknown00[index].unknown00;
+        break;
+      }
+    }
+  }
+  RQ_SETUP_PARTY current;
+  getCurrentPartyInfo(current);
+  bool isHikari = GfDataBlade::isHikariCurrent();
+  for (u32 index = 0; index < 10; index++) {
+    unknown004(current.unknown00[index], request.unknown00[index]);
+  }
+  for (u32 index = 0; index < 10; index++) {
+    RQ_SETUP_PARTY::Member &member = request.unknown00[index];
+    if (member.unknown00 != 0) {
+      int setBladeNum = GfDataDriver::getMaxSetBladeNum(current.unknown00[index].unknown00);
+      for (int slot = 0; slot < setBladeNum; slot++) {
+        u32 blade = member.unknown08[slot];
+        if (blade != 0) {
+          if (GfDataBlade::isActivateUnuse(blade)) {
+            GfGameUtil::execActivateReserverForBlade(blade);
+            GfDataBlade::setActivateDriver(blade, slot, member.unknown00, 0);
+          }
+          if (!GfGameManager::isScenarioGame()) {
+            u32 setDriver = GfDataBlade::getSetDriver(blade);
+            if (setDriver != 0 && member.unknown00 != setDriver) {
+              GfDataDriver::unsetBlade(blade);
+            }
+          }
+          GfDataDriver::setBlade(member.unknown00, blade, slot);
+        }
+      }
+      DataParamAcc paramAcc(OBJECT_TYPE_PC, member.unknown00, GIMMICK_TYPE_UNKNOWN_0);
+      paramAcc.setBladeSet(member.unknown04);
+    }
+  }
+  if (dataParty->unknown3c == OBJECT_TYPE_BLADE) {
+    DataParamAcc paramAcc(OBJECT_TYPE_PC, request.unknown00[0].unknown00, GIMMICK_TYPE_UNKNOWN_0);
+    if (paramAcc.getBlade(-1, false) != dataParty->m_leaderBdatID) {
+      paramAcc.setBladeSet(GfDataBlade::getDriverSetID(dataParty->m_leaderBdatID));
+    }
+  }
+  if (isHikari != GfDataBlade::isHikariCurrent() && GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HOMURA) >= 0 && GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HIKARI) >= 0) {
+    GfDataBlade::setHikariCurrent(isHikari);
+  }
+  recalcHierarchy();
+}
+
 void GfGameParty::setupNewGameParty() {
   RQ_SETUP_PARTY info;
   info.unknown00[0].unknown00 = DRIVER_UNKNOWN_1;

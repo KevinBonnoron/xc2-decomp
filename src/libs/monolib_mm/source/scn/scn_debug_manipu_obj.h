@@ -39,6 +39,13 @@ public:
                     vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1],
                     vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2]);
   }
+  // Inferred role: point transformed by a matrix (the translation row of the point's translation matrix multiplied by the matrix); original name unknown.
+  static mm::Vec3 unknown010(const mm::Mat44 &matrix, const mm::Vec3 &point) {
+    mm::Mat44 world;
+    world.unknown007(point);
+    world.unknown002(world, matrix);
+    return mm::Vec3(world.rows[3][0], world.rows[3][1], world.rows[3][2]);
+  }
   // Inferred role: the screen line from the origin to an axis end hits the pick rectangle and the axis is not locked; original name unknown.
   bool unknown006(const mm::Vec3 &axis, const mm::Vec3 &origin, const mm::Rect<int> &rect, int mask) const { return ScnUtil::checkLineRect(axis, origin, rect) && (unknown14 & mask) == 0; }
   ScnDebugManipuObj(SCNMANIPU type, Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale);

@@ -983,7 +983,7 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A caller that leaves an argument register unset was compiled with the callee in its unit.** `GfGameObj::update` (0x710031ffc4) has its exact 103 instructions once `GfGameObjEnemy::update` is defined, and `DrMdoCtlMpf::calcMpfMatSetup` (0x71007fa394, 241) once `createPosBillRenderList` is: write the callee first.
 - **`getIns()->m_gblIdx[id >> 5]` with the `u32` member written in the subscript shifts before the `getIns` call.** `ml::DrResMdoInstMdlObj::update` (0x7100875b30, 279 instructions); a local for the word is not needed.
 - **Records about an uninitialised copy, a missing declaration or the `ui::EventData` store order go stale.** Measure on current `main` before skipping the function.
-- **A template helper is always inlined when each instance has one caller.** `template <typename T> static` functions get the last-call bonus per instance; one shared static function called from many instances does not.
+- **A file-local template helper with one caller per instance gets the last-call inlining bonus.** One shared static function called from many instances does not. Measure in the unity root.
 - **A big listener with the right count and wrong stack slots wants one inlined helper per case, page or item, with its accessors and name strings declared inside.** `GfMenuObjDrDetail` (0x7100450ed8, 1487 instructions), `GfMenuObjBlDetail` (0x7100410a38, 1630) and `GfMenuObjCommonDetail` (0x7100437a4c, 1475) `DetailListener::reciveEvent`.
 - **An arm written as an inlined static helper stops clang from hoisting the call both arms start with.** `GfObjFactory::createBlade` (0x7100586858, 516 instructions).
 - **A flag read before a setup call is a `bool` parameter of the helper that holds the call.** `event::ModelObj::setupModel` (0x710009aa84, 430 instructions).
@@ -991,3 +991,41 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A zero-extension folded once in the entry block comes from `if / else if / else` whose first two arms both start with it.** `ml::DrMdoCtlMpfWork::createPosBillRenderList` (0x7100801808, 393 instructions).
 - **`!(x <= 0.0f)` gives `b.ls` where `x > 0.0f` gives `b.le`.** `ml::DrMdoCtlMpfAuto::calcFreeMemWork` (0x71007faf44, 149 instructions).
 - **Locally declared SDK types with the nnheaders names unblock their users.** `ml::DevTouchNx::Impl::update` (0x71007282f4, 233 instructions).
+
+## Point transforms, shared rotations and resource layouts (2026-12-22)
+
+- **A point transform can be a matrix product.** `ScnDebugManipuObj::unknown010` makes a translation matrix from the point, multiplies it in place with `Mat44::unknown002`, and reads the translation row. This matched seven manipulator functions, including `ScnDebugManipuTrans2D::render` (516 instructions). The two route-point lists use the same form (166 each); it did not by itself match the generic `TGmkList::createGmk`.
+- **Measure rotation helpers in old callers as well as new ones.** Writing the Z rotation in row order matches `DrEnvironmentAnim::calcAnmMatrix` (424 instructions) and `DrCalcViewWork::begin` (3248), but moves one store in `DrMdoAnim::calcPlaneMatrix` (588). A local `setRotZ` in that caller preserves its order without changing the shared helper.
+- **Check the layout before retrying an old “missing type” record.** `DrMdoCtlSeamLowMap::renderSeamLowMap` (179 instructions) matched once `MdoWrkMatSetupArg` was already available. `CharaObj::tail` (131) likewise matched after `CharaLensPlayer::update` was defined.
+- **Parallel spelling search is most useful after a complete draft.** Changing when `CharaWalkCalculator` reads the clamped frame and writing the shared call in each branch matched `calcPos` (677 instructions) without a single-use load alias. If a candidate changes the instruction count, examine both the count and the differing rows rather than ranking on rows alone.
+
+## Fresh drafts, evidence from Torna and values passed by value (2026-12-22)
+
+- **Write the unwritten functions before polishing near misses.** Complete first drafts of functions whose record said "not written" matched far more often than another round on old near misses: `DrEnvironmentObjLgt::callback_Calc_Ambient`, `callback_Calc_Point` and `callback_Calc_Spot` (224, 282 and 445 instructions), `GfDataDriver::setActivateParty` (311), `DrMan::beginSetup` (768), `SeqManager::setupScene` (1517).
+- **A small vertex passed by value is loaded as a word.** `struct { u16 x, y, z; }` given by value to the helper that scales it produces the game's `ldr w` for x and y; no packed bit-field is needed. `navi::NvmshUtil::getPoliCenter` (0x71008f28d0, 67 instructions).
+- **A colour blend is three named values.** `current = dest; delta = color - current; dest = current + rate * delta;` matches where the one-line form does not. `DrEnvironmentObjLgt::callback_Calc_Point` (0x71007e4e20).
+- **A flag chosen by a condition can be written on the flag word in both arms.** Through the setter the select has the opposite polarity. `SeqManager::setupScene` (0x710013240c).
+- **A `push_back` shared after a branch adds a phi for its argument.** A `switch` with one `push_back` per case does not. `SeqManager::setupScene`.
+- **`static_cast<s32>` on a `u32` index gives the sign extension of the game** where the plain subscript zero-extends. `DrMan::beginSetup` (0x71007c9c30).
+- **Local order decides the registers of a long uniform fill.** Declaring the border sizes before the inverse scale, and naming the last two ratios, took `LayerObjMesh::call_uniform_win` (0x710090314c, 154 instructions) from 44 rows to a match.
+- **The dynamic symbols of Torna keep the binding that our XC2 file lost.** A weak function there was defined in its class body; a global one was not. This settled where the members of `mm::Sphere` are defined.
+- **A string stored with `mov`/`movk` comes from a character loop up to the terminator.** `strcpy` and `memcpy` load the literal from rodata. Measured in `ssd::get_log_time_stamp` (110 and 118 instructions, waiting for a change in `include/nn`).
+- **Every block right but in another order: compare the branch weights.** `-mllvm -print-machineinstrs=branch-folder -mllvm -filter-print-funcs=<mangled name>` prints them. `a == 9 || a == 13` becomes a switch with 2/3 weights, while `(a | 4) == 13` compiles to the same instructions with 1/2 weights and another layout. `GfObjFactory::destroyComponent` (0x710059aa54, 4964 instructions).
+- **A shared tail helper can merge the arms that call it.** In `destroyComponent`, templates per component keep the match and helpers for a run of seven do not (4593 instructions). Try the smallest helper first.
+- **A culling or select computed by a helper used in two functions fixes the registers of both.** `DrMdoCtl::mpfZPrePassRender` (0x71007f6e4c, 347 instructions) and `mpfDrawRender` (0x71007f7450, 272) had differed in registers only since November.
+- **A draft missing on disk can be rebuilt from the session logs** by replaying the edits of the session that wrote it.
+
+## Block layout, stack slots and helpers (2026-12-22)
+
+- **Branches as one `if / else if / else` chain, not early returns inside the first arm.** `IDColiObjData::calcNodeMatrix` (0x71008d4ec0, 907 instructions) is 14 lines long; with a return in the first arm the stores of the aliased matrix product come out in another order.
+- **Swap the arms of a large `if / else` before searching for stack slots.** Writing `GfAssetSetupBlade::setup` (0x71001bfee8, 1509 instructions) with `if (!m_allWeapon)` first took it from 58 differing rows to 11.
+- **A string that shares a stack slot with the object built from its result was in a helper returning the value.** `GfMenuObjPartyForm::initialize` (0x71004a64f8, 689 instructions). Temporaries written directly keep a slot each; those of an inlined helper share it.
+- **Move a loop body, or a search loop, into its own helper when its blocks will not lay out.** `GfMenuObjCharSelect::moveCharSubMenuOut` (0x7100432334, 236 instructions) and `GfMenuObjUtil::getMissionCondBladeCount` (0x71004df500, 241).
+- **A static helper is inlined into a caller only if clang does not defer it.** The remark "increases the cost of inlining ... in other contexts" names the case; a helper that costs 275 or more when its callee is decided avoids it.
+- **`if (it != end) { do { } while (++it != end); }` keeps a load inside the loop** where a plain `for` hoists it, when the code after the loop starts with the same load. `pc::LookAtPlugin::updateHoldHandles` (0x71005793f4, 354 instructions).
+- **Two letter ranges side by side fold into `and #0xffffffdf`.** `(c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')`, in that order; `c & ~0x20` shrinks the mask. `debug::DebugInputKeyboard::updateImpl` (0x7100161b8c, 389 instructions).
+- **`vec.at(i)->` drops the assert block that `vec[i]` keeps** inside `i < size()`. `EffectManager::commonLoaded` (0x710016d2dc, 1052 instructions).
+- **Normalise a quaternion in the caller, after the inlined interpolation**, to get the game's operand order and no reloads. `SlopeGroundSolver::calcRotate` (0x7100184f94, 308 instructions).
+- **A vtable store between two "base" member stores means that the second member belongs to the derived class.** `DrShdLgtDynamic` and its children.
+- **Three adjacent zero floats declared as one `mm::Vec3` merge their stores differently from three scalars.** `DrPixlSkyDome`, inlined in the `DrPixlPostMan` constructor (491 instructions).
+- **Check in Torna for a helper before inventing one.** Another inlining decision there can leave it as a real function, with its symbol.

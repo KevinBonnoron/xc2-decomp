@@ -51,8 +51,10 @@ void DrPixlPostObj::getSampleOffsetDownScale4x4(int width, int height, float *of
 void DrPixlPostObj::calc1PixlOfs(float &x, float &y) {
   int ix = static_cast<int>(x);
   int iy = static_cast<int>(y);
-  x = static_cast<float>((ix & 1) + ix);
-  y = static_cast<float>((iy & 1) + iy);
+  ix += ix & 1;
+  iy += iy & 1;
+  x = static_cast<float>(ix);
+  y = static_cast<float>(iy);
 }
 
 void DrPixlPostObj::getSampleOffsets_DownScale2x2(int width, int height, float *offsets) {

@@ -20,6 +20,8 @@ class MessageObject;
 } // namespace fw
 
 namespace mm {
+struct Mat44;
+
 namespace mtl {
 class RTTI;
 } // namespace mtl
@@ -89,6 +91,7 @@ public:
   void cleanup();
   void writeBack();
   void setLocomotion(const anm::QsTransform &locomotion);
+  void setViewMtx(const mm::Mat44 &view);
   void syncDirection();
   void updateWorldDirs();
   void procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObjectGetVelocity &message);

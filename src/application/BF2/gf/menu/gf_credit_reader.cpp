@@ -22,7 +22,7 @@ struct unknown002 {
 
 // Inferred role: row of the credit data; original type name unknown.
 struct unknown003 {
-  f32 unknown00;           // Inferred role: first value; original member name unknown.
+  u32 unknown00;           // Inferred role: first value; original member name unknown.
   int unknown04;           // Inferred role: row is a blank line; original member name unknown.
   u32 unknown08;           // Inferred role: second value; original member name unknown.
   u32 unknown0c;           // Inferred role: unused; original member name unknown.

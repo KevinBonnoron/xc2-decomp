@@ -5,7 +5,9 @@
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj.h"
 #include "dr/dr_pixl_post_obj_tmaa.h"
@@ -58,6 +60,38 @@ DrPixlPostObjBloom::DrPixlPostObjBloom(DrMan *drMan, DrPixlMan *pixlMan, DrPixlP
   }
   unknown94 |= 1;
   unknowna8 = 0;
+}
+
+void DrPixlPostObjBloom::createBloomTexture(f32 width, f32 height, bool isForce) {
+  calc1PixlOfs(width, height);
+  unknown88 = width;
+  unknown8c = height;
+  DrPixlMemMan *memMan = DrPixlMemMan::get();
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (postParm->unknownfe4 == 3 || isForce) {
+    m_lgtDownTarget[0]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[1]);
+    m_lgtDownTarget[1]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[2]);
+  } else {
+    u32 index = DrMan::s_nDblIdx;
+    m_lgtDownTarget[index]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[index + 1]);
+  }
+  if (postParm->unknownfe4 == 2 && !isForce) {
+    return;
+  }
+  unknown18->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[0]);
+  unknown20->setTextureInfo(width + width, height + height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown11c);
+  for (int i = 0; i < 5; i++) {
+    calc1PixlOfs(width, height);
+    unknown60[i]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown120[i][0]);
+    unknown38[i]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown120[i][1]);
+    width *= 0.5f;
+    height *= 0.5f;
+  }
+  width += width;
+  height += height;
+  calc1PixlOfs(width, height);
+  unknown28->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown148);
+  unknown30->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown14c);
 }
 
 void DrPixlPostObjBloom::calculateDownScale() {

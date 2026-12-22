@@ -28,6 +28,14 @@ struct MdoWrkMatRes;
 struct MdsSeamOfsTexTblData;
 class DrResMdoSeamParmRead;
 struct unknown700;
+struct MdsMdlInfoHeader;
+
+// Inferred role: arguments of the base map search of updateRenderList; original type name MdoArgSeamBase (game symbols), the members are unknown.
+struct MdoArgSeamBase {
+  f32 unknown00; // Inferred role: render distance; original member name unknown.
+  DrCalcViewWork *m_drCalcViewWork;
+  DrCalcClipMan *m_drCalcClipMan;
+};
 
 // Inferred role: base map header of the resource data; the original type name is MdsSeamBaseMapHead (game symbols), the members are unknown.
 // Offsets are relative to the header; DrMdoCtlSeamBaseMap::initBaseMapParts (1.0.0: 0x710081fc10) reads unknown0c to unknown2c.
@@ -209,6 +217,8 @@ public:
   bool seachShadowBaseMapRenderChild(DrPixlShadowCacheObj &cache, DrMdoCtlSeamBaseMap *ctl, const MdsSeamBaMpTreeData *tree);
   void seachDefShadowBaseMapRender(DrPixlShadowObj *shadow, DrMdoCtlSeamBaseMap *ctl);
   void stockRenderListBaseMap(int base, u32 kind, u32 index, u32 vertex, bool isAlpha, int unknown);
+  void seachBaseMapMdl(MdoArgSeamBase &arg, const MdsSeamBaMpTreeData *tree);
+  void callRenderListBaseMap(const MdsMdlInfoHeader *info, u32 offset, u32 vertex, bool isNear, int bit, bool isFade);
 
   // Names from the game symbols _ZN2ml19DrResMdoSeamWrkBase23SEAM_BASEMAP_READ_CHECKE (0x71011b5738), ...26SEAM_BASEMAP_READ_IN_CHECKE (0x71011b573c),
   // ...25SEAM_BASEMAP_VERTEX_CHECKE (0x71011b5740) and ...26SEAM_BASEMAP_VERTEX_MIDDLEE (0x71011b5744); writable data, initial values read from the

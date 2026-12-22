@@ -38,6 +38,14 @@ public:
   void update(f32 delta);
   mm::Vec3 calcPos(f32 frame) const;
   f32 calcSpeed(f32 frame) const;
+  // Inferred role: current walk position, read by CharaWalkPos::update; original name unknown.
+  const mm::Vec3 &unknown001() const { return unknown70; }
+  // Inferred role: current walk speed; original name unknown.
+  f32 unknown002() const { return unknown80; }
+  // Inferred role: current walk frame; original name unknown.
+  f32 unknown003() const { return unknown84; }
+  // Inferred role: total walk frames; original name unknown.
+  f32 unknown004() const { return unknown64; }
   static f32 getAccLength(bool isRun, f32 frame);
   static f32 getTopSpeed(bool isRun);
   static f32 getDecLength(bool isRun, f32 frame);

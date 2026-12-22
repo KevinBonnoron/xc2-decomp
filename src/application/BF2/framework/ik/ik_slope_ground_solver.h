@@ -24,6 +24,17 @@ class ParamAdapter;
 class ReferenceFrame;
 struct UpdateInfo;
 
+// Inferred role: quaternion returned by SlopeGroundSolver::calcRotate, through memory (the game reads it back from the address it passed in x8); original name unknown.
+struct unknown208 : mm::Quat {
+  unknown208() {}
+  unknown208(const unknown208 &other) {
+    x = other.x;
+    y = other.y;
+    z = other.z;
+    w = other.w;
+  }
+};
+
 class SlopeGroundSolver : public IkSolver {
 public:
   static mm::mtl::RTTI m_rtti;
@@ -53,6 +64,7 @@ public:
   void solve(const UpdateInfo &info) override;
   const mm::mtl::RTTI *getRTTI() const override;
   void slopeBody(const UpdateInfo &info);
+  unknown208 calcRotate(const mm::Quat &from, const mm::Quat &to, f32 maxAngle);
   void solveFoot(const UpdateInfo &info);
 
   Description m_description;                                                       // Inferred role: description copied by createImpl; original member name unknown.

@@ -18,7 +18,6 @@ class ScnObjModelDrSys;
 namespace mm {
 namespace mtl {
 class IAllocator;
-class ReferenceObject;
 } // namespace mtl
 } // namespace mm
 
@@ -27,6 +26,7 @@ namespace fw {
 struct UpdateInfo;
 class EffectCasterBase;
 class EffectPoint;
+class ReferenceFrame;
 
 class EffectCasterSend : public effect::IEffectCallBack, public mm::mtl::IntrusiveListNode<EffectCasterSend> {
 public:
@@ -80,10 +80,8 @@ static_assert(sizeof(EffectCasterSend) == 0xe0, "");
 class EffectCasterBase {
 public:
   EffectCasterBase(const EffectPoint *point, u32 layer);
-  // Inferred role: per frame update; original name unknown.
-  virtual void unknown001(const UpdateInfo &info) = 0;
-  // Inferred role: update after the effect system update; original name unknown.
-  virtual void unknown002(const UpdateInfo &info) = 0;
+  virtual void update(const UpdateInfo &info) = 0;
+  virtual void postUpdate(const UpdateInfo &info) = 0;
   virtual ~EffectCasterBase();
   void setScl(f32 scale);
   void setMotionFrame(f32 frame);
@@ -94,14 +92,14 @@ public:
 
   static mm::mtl::FixedVector<EffectCasterBase *, 256> s_casterList;
 
-  mm::mtl::IntrusivePtr<mm::mtl::ReferenceObject> unknown08; // Inferred role: unknown reference object; original type and member name unknown.
-  EffectPoint *unknown10;                                    // Inferred role: point; original member name unknown.
-  ml::ScnObjModelDrSys *unknown18;                           // Inferred role: model; original member name unknown.
-  EffectCasterSend::MtxAndName *unknown20;                   // Inferred role: bind datas; original member name unknown.
-  u32 unknown28;                                             // Inferred role: bind data count; original member name unknown.
-  mm::mtl::IAllocator *unknown30;                            // Inferred role: allocator; original member name unknown.
-  u32 unknown38;                                             // Inferred role: point count; original member name unknown.
-  u32 unknown3c;                                             // Inferred role: layer; original member name unknown.
+  mm::mtl::IntrusivePtr<ReferenceFrame> unknown08; // Inferred role: root frame; original member name unknown.
+  EffectPoint *unknown10;                          // Inferred role: point; original member name unknown.
+  ml::ScnObjModelDrSys *unknown18;                 // Inferred role: model; original member name unknown.
+  EffectCasterSend::MtxAndName *unknown20;         // Inferred role: bind datas; original member name unknown.
+  u32 unknown28;                                   // Inferred role: bind data count; original member name unknown.
+  mm::mtl::IAllocator *unknown30;                  // Inferred role: allocator; original member name unknown.
+  u32 unknown38;                                   // Inferred role: point count; original member name unknown.
+  u32 unknown3c;                                   // Inferred role: layer; original member name unknown.
   bool _40;
 };
 

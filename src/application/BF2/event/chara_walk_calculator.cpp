@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#include "mm_math/mm_math.h"
+
 namespace event {
 
 bool CharaWalkCalculator::s_initializeAcc;
@@ -51,6 +53,76 @@ void CharaWalkCalculator::setup(TYPE type, const mm::Vec3 &from, const mm::Vec3 
   unknown70 = from;
   unknown80 = 0.0f;
   unknown84 = 0.0f;
+}
+
+mm::Vec3 CharaWalkCalculator::calcPos(f32 frame) const {
+  f32 time = mm::min(unknown64, frame);
+  u32 flags = unknown00;
+  bool hasAcc = (flags & FLAG_UNKNOWN_2) != 0;
+  bool hasDec = (flags & FLAG_UNKNOWN_3) != 0;
+  u32 isRun = flags & FLAG_UNKNOWN_1;
+  f32 accFrame = hasAcc ? unknown60 : 0.0f;
+  f32 decFrame = hasDec ? unknown60 : 0.0f;
+  f32 acc = 0.0f;
+  f32 uniform = 0.0f;
+  f32 dec = 0.0f;
+  if (accFrame + decFrame < unknown64) {
+    if (time <= accFrame) {
+      acc = getAccLength(isRun, time);
+    } else if (time <= unknown64 - decFrame) {
+      acc = getAccLength(isRun, accFrame);
+      uniform = getTopSpeed(isRun) * (time - accFrame);
+    } else {
+      acc = getAccLength(isRun, accFrame);
+      uniform = getTopSpeed(isRun) * (unknown64 - accFrame - decFrame);
+      dec = getDecLength(isRun, time - (unknown64 - decFrame) - 1.0f);
+    }
+  } else if (hasAcc && !hasDec) {
+    acc = getAccLength(isRun, time);
+  } else if (hasAcc && hasDec) {
+    f32 half = unknown64 * 0.5f;
+    if (time <= half) {
+      acc = getAccLength(isRun, time);
+    } else {
+      acc = getAccLength(isRun, half);
+      dec = getDecLength(isRun, time - half + unknown60 - half) - getDecLength(isRun, unknown60 - half);
+    }
+  } else if (!hasAcc && hasDec) {
+    dec = getDecLength(isRun, time + (unknown60 - unknown64)) - getDecLength(isRun, unknown60 - unknown64);
+  }
+  return unknown40 * mm::min(unknown30, uniform + acc + dec) + unknown10;
+}
+
+f32 CharaWalkCalculator::calcSpeed(f32 frame) const {
+  f32 current = mm::min(unknown64, frame);
+  u32 flags = unknown00;
+  bool hasAcc = (flags & FLAG_UNKNOWN_2) != 0;
+  bool hasDec = (flags & FLAG_UNKNOWN_3) != 0;
+  u32 isRun = flags & FLAG_UNKNOWN_1;
+  f32 acc = hasAcc ? unknown60 : 0.0f;
+  f32 dec = hasDec ? unknown60 : 0.0f;
+  if (acc + dec < unknown64) {
+    if (hasAcc && current <= acc) {
+      return getAccSpeed(isRun, current);
+    }
+    if (hasDec && unknown64 - dec < current) {
+      return getDecSpeed(isRun, current - (unknown64 - dec));
+    }
+    return getTopSpeed(isRun);
+  }
+  if (hasAcc && !hasDec) {
+    return getAccSpeed(isRun, current);
+  }
+  if (hasAcc && hasDec) {
+    if (current <= unknown64 * 0.5f) {
+      return getAccSpeed(isRun, current);
+    }
+    return getDecSpeed(isRun, current + (unknown60 - unknown64));
+  }
+  if (!hasAcc && hasDec) {
+    return getDecSpeed(isRun, current + (unknown60 - unknown64));
+  }
+  return getTopSpeed(isRun);
 }
 
 f32 CharaWalkCalculator::getBlend(bool isRun) { return isRun ? 20.0f : 10.0f; }

@@ -11,6 +11,10 @@
 #include "mm_math/mm_vec3.h"
 #include "mtl/mem_manager.h"
 
+namespace mm {
+struct Vec3NA;
+}
+
 namespace ml {
 
 f32 DrResMdoSeamWrkMpf::SEAM_MPFMAP_READ_CHECK = 60.0f;
@@ -180,10 +184,10 @@ void DrResMdoSeamWrkMpf::setupMpfPoliWork(int index) {
   buff->unknown04 = data->unknown28;
   buff->unknown0c = data->unknown30;
   buff->unknown10 = reinterpret_cast<const u8 *>(data) + data->unknown00;
-  buff->unknown18 = reinterpret_cast<const u8 *>(data) + data->unknown04;
-  buff->unknown20 = reinterpret_cast<const u8 *>(data) + data->unknown08;
-  buff->unknown28 = reinterpret_cast<const u8 *>(data) + data->unknown0c;
-  buff->unknown30 = reinterpret_cast<const u8 *>(data) + data->unknown10;
+  buff->unknown18 = reinterpret_cast<const unknown515 *>(reinterpret_cast<const u8 *>(data) + data->unknown04);
+  buff->unknown20 = reinterpret_cast<const mm::Vec3NA *>(reinterpret_cast<const u8 *>(data) + data->unknown08);
+  buff->unknown28 = reinterpret_cast<const mm::Vec3NA *>(reinterpret_cast<const u8 *>(data) + data->unknown0c);
+  buff->unknown30 = reinterpret_cast<const unknown516 *>(reinterpret_cast<const u8 *>(data) + data->unknown10);
   if (data->unknown14 == 0) {
     buff->m_mdsMpfAutoTree = nullptr;
   } else {

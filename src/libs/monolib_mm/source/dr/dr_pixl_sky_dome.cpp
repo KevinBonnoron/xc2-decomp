@@ -25,7 +25,7 @@
 namespace ml {
 
 DrPixlSkyDome::DrPixlSkyDome(DrMan *drMan)
-    : m_drMan(drMan), m_drResUseQueryObj(nullptr), unknown10(0.0f), unknown14(0), unknown20(1.0f, 1.0f, 1.0f), unknown30(0.5f, 0.5f, 0.5f), unknown40(0.0f), unknown44(0), unknown48(0) {
+    : m_drMan(drMan), m_drResUseQueryObj(nullptr), unknown10(0.0f), unknown14(0), unknown20(1.0f, 1.0f, 1.0f), unknown30(0.5f, 0.5f, 0.5f), unknown40(0.0f, 0.0f, 0.0f) {
   m_drResUseQueryObj = new (drMan->unknown0c) DrResUseQueryObj();
 }
 

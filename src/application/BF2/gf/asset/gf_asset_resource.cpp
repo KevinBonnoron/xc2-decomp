@@ -51,6 +51,27 @@ void GfAssetResource::reloadPre() {
   }
 }
 
+void GfAssetResource::reloadPost() {
+  if (unknown0c == unknown001_3) {
+    return;
+  }
+  const char *name = unknown3c.c_str();
+  switch (unknown0c) {
+  case unknown001_1:
+    if (m_ALLOC_HANDLE.isValid()) {
+      setup(unknownc0, name, m_ALLOC_HANDLE, unknown10);
+    } else if (unknown20 != nullptr) {
+      setup(unknownc0, name, unknown20, unknown10);
+    }
+    break;
+  case unknown001_2:
+    setup(unknownc0, name, unknown20, 0);
+    break;
+  default:
+    break;
+  }
+}
+
 #line 71
 GfAssetResource *GfAssetResource::create(const char *assetName, const char *name, mtl::ALLOC_HANDLE handle, int priority) {
   GfAssetResource *resource = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfAssetResource();
@@ -117,9 +138,9 @@ void GfAssetResource::setup(const char *assetName, const char *name, mm::mtl::IA
   unknown18 = fw::CommonResource::request(allocator, name, priority, false);
   unknown3c = name;
   unknownc0 = assetName;
+  unknown10 = priority;
   unknown0c = unknown001_1;
   unknown20 = allocator;
-  unknown10 = priority;
 }
 
 void *GfAssetResource::getAssetData() const {

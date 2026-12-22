@@ -119,6 +119,7 @@ public:
 
   static const unknown001 c_ClusterSettings[4]; // Name from the game symbol _ZN2ml17DrShdLgtClustered17c_ClusterSettingsE; also in torna and xc1de.
 
+  DrMan *m_drMan;          // Inferred role: dr man; original member name unknown.
   bool unknown18;          // Inferred role: is low resolution; original member name unknown.
   unknown002 unknown20[4]; // Inferred role: view infos; original member name unknown.
   void *unknown660;        // Inferred role: allocated cluster work; original member name unknown.
@@ -144,6 +145,7 @@ static_assert(offsetof(DrShdLgtClustered::unknown002, unknown158) == 0x158, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, m_lightListData) == 0x188, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown154) == 0x154, "");
 static_assert(sizeof(DrShdLgtClustered::unknown002) == 0x190, "");
+static_assert(offsetof(DrShdLgtClustered, m_drMan) == 0x10, "");
 static_assert(offsetof(DrShdLgtClustered, unknown18) == 0x18, "");
 static_assert(offsetof(DrShdLgtClustered, unknown20) == 0x20, "");
 static_assert(offsetof(DrShdLgtClustered, unknown660) == 0x660, "");

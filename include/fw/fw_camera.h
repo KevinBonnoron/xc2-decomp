@@ -28,7 +28,12 @@ struct UpdateInfo;
 enum CAMERA_PRIO : int;
 enum CAMERA_TYPE : unsigned int;
 
-class CameraPlugin : public mm::mtl::ReferenceObject, public mm::mtl::IntrusiveListNode<CameraPlugin> {};
+class Camera;
+
+class CameraPlugin : public mm::mtl::ReferenceObject, public mm::mtl::IntrusiveListNode<CameraPlugin> {
+public:
+  virtual void update(Camera *camera) = 0;
+};
 
 class Camera : public mm::mtl::ReferenceObject, public mm::mtl::IntrusiveListNode<Camera> {
 public:

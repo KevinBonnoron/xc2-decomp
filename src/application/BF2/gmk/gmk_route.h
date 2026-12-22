@@ -100,6 +100,7 @@ public:
   void debugDraw() const override;
   void debugUpdateMmf() override;
 
+  Data *getData() { return static_cast<Data *>(m_createInfo.unknown08); }
   const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
 
   void *unknown48; // Inferred role: cleared by the constructor; original member name unknown.

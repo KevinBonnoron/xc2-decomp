@@ -16,7 +16,9 @@ struct MdsMpfMatInfoHeader {
   u8 _00[0x04];
   u32 unknown04; // Inferred role: flags; original member name unknown.
   f32 unknown08; // Inferred role: alpha test reference; original member name unknown.
-  u8 _0c[0x12 - 0x0c];
+  u16 unknown0c; // Inferred role: material index of the stream out pass; original member name unknown.
+  u16 unknown0e; // Inferred role: material index of the depth prepass; original member name unknown.
+  u16 unknown10; // Inferred role: material index of the draw pass; original member name unknown.
   u16 unknown12; // Inferred role: uniform index; original member name unknown.
   u16 unknown14; // Inferred role: texture index; original member name unknown.
   u16 unknown16; // Inferred role: sampler flags of the texture; original member name unknown.

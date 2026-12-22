@@ -3,6 +3,10 @@
 
 #include "types.h"
 
+namespace mm {
+struct Col3;
+} // namespace mm
+
 namespace ml {
 class DrMan;
 
@@ -32,6 +36,7 @@ public:
   bool setEnvTimeData(const LgtFileHeader *header, const u8 *data, bool isLoop);
   void changeMemEnvTimeData(const LgtFileHeader *header, const u8 *data);
   void setWeatherNum(DrMan *drMan, bool isChange, int screen);
+  void calcTimeInfo(mm::Col3 &color, f32 &rate, f32 scale, int index);
 
   const u8 *unknown00; // Inferred role: time data; original member name unknown.
   const u8 *unknown08; // Inferred role: time table; original member name unknown.
