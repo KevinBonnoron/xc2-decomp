@@ -110,6 +110,9 @@ public:
   void createNodeAnm(const MdsMatInfoHeader *header, int index);
   void createInstanceDefRender(const MdsMdlInfoHeader *header, grlib::CGLibVtxInstans *instans, u32 offset, u32 stride, u32 instanceCount);
   void partsInstanceDefRender(const MdoInstanceDrawArg &arg);
+  inline void unknown802(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &end, const s32 &count);
+  inline void unknown803(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &base, const s32 &extra);
+  inline void callnstanceDefRender(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &offset);
   void partsZPrePassRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, DrResMdoAlpTbl *alpTbl, u32 alpIndex);
   void partsShadowRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, int shaderParam2);
   void partsShadowBaseRender(const MdsMdlTopHeader *top);

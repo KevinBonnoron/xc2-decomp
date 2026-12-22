@@ -9,11 +9,14 @@
 #include "event/data_manager.h"
 #include "event/debug_manager.h"
 #include "event/frame_manager.h"
+#include "event/manager.h"
 #include "event/object_manager.h"
 #include "event/object_util.h"
 #include "event/seq_info.h"
 #include "event/seq_manager.h"
 #include "ml/dev_graph.h"
+#include "ml/scn.h"
+#include "ml/scn_cam_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_mtl/singleton.h"
 
@@ -132,6 +135,37 @@ mm::Vec3 ObjectCamera::calcRot() const {
   return rot;
 }
 
+// Inferred helper: translation matrix of a key position; original name unknown. Evidence: inlined in ObjectCamera::OnManiStartPos and OnManiStartTar (1.0.0: 0x710011515c, 0x7100115a7c).
+static mm::Mat44 unknown037(const mm::Vec3 &pos) {
+  mm::Mat44 mat;
+  mat.unknown007(pos);
+  return mat;
+}
+
+bool ObjectCamera::OnManiStartPos(IManiCallback::StartParam &param) {
+  if (mm::mtl::Singleton<SeqManager>::getPtr()->unknown001().unknown54 >= 3) {
+    return false;
+  }
+  {
+    mm::Vec3 screen;
+    mm::Vec3 position = m_camObj->getPos();
+    if (!ml::ScnCamUtil::getScreenPos(screen, Manager::sys()->getScn()->getCam(-1), position)) {
+      return false;
+    }
+  }
+  if (unknowna0.size() <= unknown4e0) {
+    unknown4e0 = unknowna0.size() - 1;
+  }
+  mm::Mat44 original = unknowna0[unknown4e0].calcOrigMat();
+  mm::Mat44 inverse;
+  inverse.unknown014(original);
+  mm::Mat44 current = unknown037(unknowna0[unknown4e0].getPos());
+  mm::Mat44 relative = current * inverse;
+  param.unknown00 = original;
+  param.unknown40 = relative;
+  return true;
+}
+
 // 0x71001158c4, 108 instructions. The point is transformed by the products written out: through DataManager::unknown001 (as ObjectChara::OnManiSetPos does)
 // the two integer copies of the position come before the first product and the registers of x and y swap (ldp w21, w22 against the game's ldp w22, w21).
 void ObjectCamera::OnManiSetPos(IManiCallback::SetParam &param) {
@@ -149,6 +183,33 @@ void ObjectCamera::OnManiSetPos(IManiCallback::SetParam &param) {
     unknowna0[unknown4e0] = axis;
     m_camObj->getHands()->insertAnmPos(unknown4e0, axis);
   }
+}
+
+bool ObjectCamera::OnManiStartTar(IManiCallback::StartParam &param) {
+  if (mm::mtl::Singleton<SeqManager>::getPtr()->unknown001().unknown54 >= 3) {
+    return false;
+  }
+  {
+    mm::Vec3 screen;
+    mm::Vec3 target = m_camObj->getTarget();
+    if (!ml::ScnCamUtil::getScreenPos(screen, Manager::sys()->getScn()->getCam(-1), target)) {
+      return false;
+    }
+  }
+  if (unknowna0.size() <= unknown4e0) {
+    unknown4e0 = static_cast<u32>(unknowna0.size()) - 1;
+  }
+  if (unknown2d0.size() <= unknown4e4) {
+    unknown4e4 = static_cast<u32>(unknown2d0.size()) - 1;
+  }
+  mm::Mat44 original = unknown2d0[unknown4e4].calcOrigMat();
+  mm::Mat44 inverse;
+  inverse.unknown014(original);
+  mm::Mat44 current = unknown037(unknown2d0[unknown4e4].calcTar(unknowna0[unknown4e0].calcPos()));
+  mm::Mat44 relative = current * inverse;
+  param.unknown00 = original;
+  param.unknown40 = relative;
+  return true;
 }
 
 // Inline under its own name so that, as in the game, no out-of-line copy exists: the three branches of OnManiSetTar (0x7100116508) end with this block. Written out in each branch it is 374

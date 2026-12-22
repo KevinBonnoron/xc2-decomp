@@ -483,6 +483,7 @@ struct MdsMdlInfoHeader {
     FLAG_UNKNOWN_23 = 1 << 23, // Inferred role: has etc vertices; original name unknown.
     FLAG_UNKNOWN_24 = 1 << 24, // Inferred role: has mof blend vertices; original name unknown.
     FLAG_UNKNOWN_25 = 1 << 25, // Inferred role: unknown, tested by DrMdoCtlSeamInstMap::createInstMapDisplayList (0x7100823b60); original name unknown.
+    FLAG_UNKNOWN_27 = 1 << 27, // Inferred role: has a storage buffer; original name unknown.
   };
 
   // Inferred role: render pass flag of unknown04; original type name unknown.

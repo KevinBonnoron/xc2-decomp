@@ -26,6 +26,7 @@
 #include "grlib/cglib_ctl_texture.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_depth_target.h"
+#include "grlib/cglib_pixl_counter.h"
 #include "grlib/cglib_render_array.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
@@ -551,6 +552,134 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLDirectFadeParameter(DrShdLgtObj *shade
   apCache->setTexture(*offsetBuffer->unknown70, linkedListLocation);
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*reflection->unknown70, ssrLocation);
+}
+
+// 0x7100895eb8. The declaration indices are named, as in renderByLinkList: the game computes them before the getDeclarationOfs calls. As arguments: useCounter 889 instructions, each fade index 893,
+// against 894.
+void DrShdLgtGlobalIBL::renderLinkList(DrShdLgtMan *man) {
+  m_drMan->m_drPixlTileParm->begin(DrPixlTileParm::TILE_TYPE_UNKNOWN_5);
+  int viewIndex = m_drMan->unknown1c98;
+  DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
+  bool isCounterOnly = m_drMan->unknown120[viewIndex]->unknown1062;
+  {
+    int clearColor[4] = {0, 0, 0, 0};
+    pixlMan->unknown7f0->unknown1e8->clearIntTexture(clearColor, static_cast<GrlClaerMask>(0xf));
+    pixlMan->unknown7f0->unknown1e0->clearIntTexture(clearColor, static_cast<GrlClaerMask>(0xf));
+  }
+  DrPixlRenderTarget *target = pixlMan->unknown7f0->unknown1e0;
+  if (m_drMan->isIBLHalfRes()) {
+    target->setRenderTarget(*pixlMan->unknown7f0->unknown1b0->unknown120);
+  } else {
+    target->setRenderTarget(*pixlMan->getDepthObj()->unknown120);
+  }
+  const unknown001 &view = unknown10[viewIndex];
+  if (isCounterOnly) {
+    grlib::CGLibColorCtl::setColorBufferOff();
+    for (s64 i = 0; i < static_cast<int>(view.unknown1b40.size()); i++) {
+      DrLightObjGlobalIBL *obj = view.unknown1b40[i];
+      if (obj->unknown3c4) {
+        for (u32 j = 0; j < obj->unknown18; j++) {
+          if (obj->unknown011(j).unknown118 && !obj->unknown011(j).unknown119) {
+            grlib::CGLibPixlCounter &counter = obj->unknown20[j].m_cGLibPixlCounter;
+            obj->bindVertex(j);
+            counter.beginCounter();
+            DrAPGxType::setupCullingBack();
+            DrAPGxType::setupStencilTestWriteMask(true, false, 3, false, 0, 0, 0, 0, 0, 0, 0);
+            DrShdLgtObj *shader = man->getGlobalIBLShader(DrShdLgtMan::GIBL_SHADER_TYPE_UNKNOWN_0);
+            shader->setDeclarationIdx(shader->getDeclarationOfs("USE_PIXL_COUNTER"), 2);
+            man->setupGlobalIBLShader(shader);
+            grlib::CGLibDblUniformBlock &block = obj->unknown20[j].unknown150;
+            u32 offset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_VS");
+            shader->setShaderGlobalIBLIndexVS(m_drMan, obj->unknown011(j).unknown50, static_cast<u8 *>(block.getBuff()), offset);
+            block.updateData();
+            block.setUniformBlock(offset);
+            obj->drawVertex();
+            counter.endCounter();
+          }
+        }
+      }
+    }
+  }
+  for (s64 i = 0; i < static_cast<int>(view.unknown1b40.size()); i++) {
+    DrLightObjGlobalIBL *obj = view.unknown1b40[i];
+    if (obj->unknown3c4 && obj->unknown18 != 0) {
+      bool isLast = i == view.unknown1b40.size() - 1;
+      u32 fullScreenIndex = isLast ? 1 : 2;
+      for (u32 j = 0; j < obj->unknown18; j++) {
+        if (obj->unknown011(j).unknown118) {
+          obj->bindVertex(j);
+          grlib::CGLibPixlCounter &counter = obj->unknown20[j].m_cGLibPixlCounter;
+          bool isCounterDrawn = !obj->unknown011(j).unknown119 && isCounterOnly;
+          if (!isLast) {
+            grlib::CGLibColorCtl::setColorBufferOff();
+            DrAPGxType::setupCullingFront();
+            DrAPGxType::setupStencilTestWriteMask(true, false, 6, true, 0x40, 0x40, 0x40, 7, 2, 0, 0);
+            DrShdLgtObj *shader = man->getGlobalIBLShader(DrShdLgtMan::GIBL_SHADER_TYPE_UNKNOWN_0);
+            u32 useCounter = isCounterDrawn ? 1 : 2;
+            shader->setDeclarationIdx(shader->getDeclarationOfs("USE_PIXL_COUNTER"), useCounter);
+            man->setupGlobalIBLShader(shader);
+            grlib::CGLibDblUniformBlock &block = obj->unknown20[j].unknown150;
+            u32 offset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_VS");
+            shader->setShaderGlobalIBLIndexVS(m_drMan, obj->unknown011(j).unknown50, static_cast<u8 *>(block.getBuff()), offset);
+            block.updateData();
+            block.setUniformBlock(offset);
+            counter.setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_Counter"));
+            obj->drawVertex();
+          }
+          grlib::CGLibCtlShader::setMemoryBarrierBit(2);
+          bool hasNext = m_drMan->unknown120[m_drMan->unknown1c98]->unknown105f && i != view.unknown1b40.size() - 1;
+          obj->beginOccQuery();
+          grlib::CGLibColorCtl::setColorBufferOn();
+          DrAPGxType::setupBlend(0xb);
+          DrAPGxType::setupCullingBack();
+          if (isLast) {
+            DrAPGxType::setupStencilTestWriteMask(false, false, 3, true, 0x40, 0x40, 0x40, 7, 1, 1, 1);
+          } else {
+            DrAPGxType::setupStencilTestWriteMask(true, false, 3, true, 0x40, 0x40, 0x40, 2, 1, 1, 1);
+          }
+          u8 fadeDir = obj->unknown011(j).unknown11a;
+          u8 fadeShape = obj->unknown011(j).unknown11b;
+          u8 fadePos = obj->unknown011(j).unknown11c;
+          bool fadeInvert = obj->unknown011(j).unknown11d;
+          DrShdLgtObj *shader = man->getGlobalIBLShader(DrShdLgtMan::GIBL_SHADER_TYPE_UNKNOWN_1);
+          u32 useCounter = isCounterDrawn ? 1 : 2;
+          shader->setDeclarationIdx(shader->getDeclarationOfs("USE_PIXL_COUNTER"), useCounter);
+          shader->setDeclarationIdx(shader->getDeclarationOfs("FULL_SCREEN"), fullScreenIndex);
+          shader->setDeclarationIdx(shader->getDeclarationOfs("FADE_SHAPE"), fadeShape);
+          u32 fadeDirIndex = hasNext ? fadeDir + 1 : 1;
+          shader->setDeclarationIdx(shader->getDeclarationOfs("FADE_DIR"), fadeDirIndex);
+          u32 fadeInvertIndex = fadeInvert ? 1 : 2;
+          shader->setDeclarationIdx(shader->getDeclarationOfs("FADE_INVERT"), fadeInvertIndex);
+          u32 fadePosIndex = fadePos + 1;
+          shader->setDeclarationIdx(shader->getDeclarationOfs("FADE_POS"), fadePosIndex);
+          man->setupGlobalIBLShader(shader);
+          grlib::CGLibDblUniformBlock &vsBlock = obj->unknown20[j].unknown150;
+          grlib::CGLibDblUniformBlock &psBlock = obj->unknown20[j].unknown188;
+          u32 vsOffset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_VS");
+          u32 psOffset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_PS");
+          setShaderGlobalIBLListFadeParameter(shader, view.unknown003(i), obj->unknown011(j).unknown50, obj->unknown011(j).unknown130, obj->unknown011(j).unknown140, psBlock, psOffset);
+          psBlock.updateData();
+          vsBlock.setUniformBlock(vsOffset);
+          psBlock.setUniformBlock(psOffset);
+          counter.setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_Counter"));
+          grlib::CGLibCtlTexture::setUAVTexture(*pixlMan->unknown7f0->unknown1e8->unknown70, 0, 0, 0);
+          obj->drawVertex();
+          grlib::CGLibCtlShader::setMemoryBarrierBit(2);
+          if (obj->unknown011(j).unknown119 && !isLast) {
+            DrAPGxType::setupCullingFront();
+            DrAPGxType::setupStencilTestWriteMask(false, false, 3, true, 0x40, 0x40, 0x40, 2, 1, 1, 1);
+            obj->drawVertex();
+          }
+          grlib::CGLibCtlShader::setMemoryBarrierBit(2);
+          obj->endOccQuery();
+        }
+      }
+    }
+  }
+  grlib::CGLibColorCtl::setColorBufferOn();
+  DrAPGxType::setupCullingBack();
+  m_drMan->m_drPixlTileParm->end(DrPixlTileParm::TILE_TYPE_UNKNOWN_5);
+  grlib::CGLibCtlShader::setMemoryBarrierBit(2);
 }
 
 // 0x7100898274 (487 instructions). `view` is the alias of `unknown10[viewIndex]` that the other functions of this unit take (getSHMatrix, getSHAverage, getLowestPrioritySH...) and is used

@@ -27,6 +27,7 @@ public:
   // Inferred roles from the users in DrShdLgtGlobalIBL (renderByLinkList, renderDirect); original names unknown.
   enum GIBL_SHADER_TYPE {
     GIBL_SHADER_TYPE_UNKNOWN_0 = 0, // Inferred role: proxy volume depth and pixel counter pass.
+    GIBL_SHADER_TYPE_UNKNOWN_1 = 1, // Inferred role: proxy volume pass of the fade list; original name unknown.
     GIBL_SHADER_TYPE_UNKNOWN_2 = 2, // Inferred role: full screen pass reading the fade list.
     GIBL_SHADER_TYPE_UNKNOWN_3 = 3, // Inferred role: proxy volume pass applying the lighting directly.
   };

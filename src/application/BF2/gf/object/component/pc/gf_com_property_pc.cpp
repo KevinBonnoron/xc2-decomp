@@ -320,6 +320,16 @@ void GfComPropertyPc::procMsgPcFieldNotifyChangePlayerID(fw::MessageObject *obje
 
 void GfComPropertyPc::procMsgPcFieldWarpCancel(fw::MessageObject *object, MsgPcFieldWarpCancel &message) { unknown113_2 = false; }
 
+void GfComPropertyPc::syncDirection() {
+  const mm::Quat &rotation = unknown160.unknown10;
+  rotation.unknown006(mm::Vec3::unitY, unknown1c0);
+  rotation.unknown006(mm::Vec3::unitZ, unknown1e0);
+  rotation.unknown006(mm::Vec3::unitX, unknown210);
+  unknown1f0 = -unknown1e0;
+  unknown1d0 = -unknown1c0;
+  unknown200 = -unknown210;
+}
+
 } // namespace gf
 
 template void mm::mtl::UniquePtr<gf::pc::Agent>::_safe_bool_helper::safe_bool_function() const;

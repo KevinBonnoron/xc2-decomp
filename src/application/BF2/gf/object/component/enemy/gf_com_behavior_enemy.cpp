@@ -352,6 +352,8 @@ void GfComBehaviorEnemy::rotProc(f32 angle) {
   rotation.unknown012(angle * 0.5f);
 }
 
+void GfComBehaviorEnemy::rotProc(const mm::Quat &rotation) { unknown001()->unknown003().unknown10.unknown007(rotation); }
+
 void GfComBehaviorEnemy::procMsgPcGetLookPoint(fw::MessageObject *sender, MsgPcGetLookPoint &message) {
   if (unknown138.get() != nullptr) {
     message.unknown10 = unknown138->getSyncedWorldTransform().unknown00;

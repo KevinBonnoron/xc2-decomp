@@ -32,6 +32,7 @@ class DrResMdoSortNomFastApha;
 class DrResMdoSortNomLastApha;
 class DrResMdoVtxMeshObj;
 class DrResClip;
+class DrResMdoTexList;
 struct MdsMdlTopHeader;
 
 // Inferred role: entry of a render list, the list continues at the entry after the index; original member names unknown.
@@ -78,7 +79,8 @@ public:
   // Inferred role: header of the texture stream data; original type name unknown.
   struct unknown139 {
     u32 unknown00; // Inferred role: format, 0x1001 holds the texture data inside the stream data; original member name unknown.
-    u8 _04[0x3c - 0x04];
+    u8 _04[0x38 - 0x04];
+    u32 unknown38; // Inferred role: offset of the stream texture indices in the stream data; original member name unknown.
     u32 unknown3c; // Inferred role: offset of the texture data in the stream data; original member name unknown.
   };
 
@@ -99,6 +101,7 @@ public:
   void releaseNom();
   void updateOffsetInfo();
   bool stmResSetup();
+  DrResMdoTexList *createStmTextureObj(const u8 *texHeader, DrCalcStmListObj *stmList, const u8 *texData, const u16 *stmTexIdx);
   void updateVanishEffectParams();
   void updateEtcMdl();
   void calcScreenShare(DrCalcViewWork *viewWork);

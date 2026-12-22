@@ -33,7 +33,7 @@ public:
   u8 unknown32; // Inferred role: global parameter index of the node animation uniform block; original member name unknown.
   u8 unknown33; // Inferred role: global parameter index of the flag wave uniform block; original member name unknown.
   u8 unknown34; // Inferred role: global parameter index of the old flag wave uniform block; original member name unknown.
-  u8 _35;
+  u8 unknown35; // Inferred role: global parameter index of the storage buffer; original member name unknown.
   u8 unknown36; // Inferred role: texture count; original member name unknown.
   u8 _37[0x38 - 0x37];
 };

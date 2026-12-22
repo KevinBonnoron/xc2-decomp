@@ -913,4 +913,248 @@ void DrMdoCtl::mpfDrawRender(int index, const MdsMdlInfoHeader *header, DrMdoCtl
   }
 }
 
+// Name from the Xenoblade Chronicles DE symbol _ZN2ml8DrMdoCtl20callnstanceDefRenderERKNS_18MdoInstanceDrawArgEjj, a real function there (0x7100792a00)
+// that takes the count and the offset and reads the mdl info and the instance buffer itself. Inlined everywhere in XC2; parameters by value give 1089 instructions against 1088.
+inline void DrMdoCtl::callnstanceDefRender(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &offset) {
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_27) {
+    m_drMan->m_drMdlMan->m_drResEtcUniformObj->setStorageBuffer(arg.unknown2c, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown35], offset << 6);
+  }
+  grlib::CGLibCtlVertex::setInstanceVertex(*instans, arg.unknown0c, arg.unknown08 + offset * 0x34, 1, 1);
+  unknown30->m_drResMdoVertex->renderIns(info->unknown0a, count);
+}
+
+// Inferred role: callnstanceDefRender for the last range, the offset counted back from the end; original name unknown. The offset is written out (ruling 8, measured):
+// as callnstanceDefRender(..., arg.unknown10 - arg.unknown1c) partsInstanceDefRender has 1085 instructions against 1088.
+inline void DrMdoCtl::unknown802(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &end, const s32 &count) {
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_27) {
+    m_drMan->m_drMdlMan->m_drResEtcUniformObj->setStorageBuffer(arg.unknown2c, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown35], (end - count) << 6);
+  }
+  grlib::CGLibCtlVertex::setInstanceVertex(*instans, arg.unknown0c, arg.unknown08 + (end - count) * 0x34, 1, 1);
+  unknown30->m_drResMdoVertex->renderIns(info->unknown0a, count);
+}
+
+// Inferred role: callnstanceDefRender for a range that follows two others; original name unknown. The sum is taken inside (ruling 8, measured): passed as one value the
+// game's two `add` after the storage buffer test become one and the tails of the depth stencil modes 5 and 7 merge (1080 instructions against 1088).
+inline void DrMdoCtl::unknown803(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &base, const s32 &extra) {
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_27) {
+    m_drMan->m_drMdlMan->m_drResEtcUniformObj->setStorageBuffer(arg.unknown2c, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown35], (base + extra) << 6);
+  }
+  grlib::CGLibCtlVertex::setInstanceVertex(*instans, arg.unknown0c, arg.unknown08 + (base + extra) * 0x34, 1, 1);
+  unknown30->m_drResMdoVertex->renderIns(info->unknown0a, count);
+}
+
+// 0x71007f1ed4. The four uniform block tests after setShader are written out (ruling 8, measured): as an inline member they are left out of line (729 instructions
+// against 1088).
+void DrMdoCtl::partsInstanceDefRender(const MdoInstanceDrawArg &arg) {
+  const MdsMdlInfoHeader *info = arg.m_mdsMdlInfoHeader;
+  const MdsMatInfoHeader *mat = unknown30->unknown28 + info->unknown0e;
+  unknown30->m_drResMdoVertex->setVertexBind(info->unknown08);
+  grlib::CGLibVtxInstans *instans = m_drMan->m_drMdlMan->m_drMdoVertexMan->unknown10;
+  int total = arg.unknown10 - arg.unknown14;
+  int rest = total - arg.unknown1c;
+  if (mat->unknown04 & MdsMatInfoHeader::unknown015_2) {
+    if (total == 0) {
+      unknownf2 = 6;
+      unknownf8 |= 0x800000;
+      u32 uniformIndex;
+      int shaderIndex = getShdIdx(uniformIndex, reinterpret_cast<const MdsMatShaderTbl *>(unknown30->unknown10 + mat->unknown4c), mat->unknown50);
+      const MdsMatTechnique *technique1 = &unknown30->m_mdsMatTechnique[shaderIndex];
+      bindShader(shaderIndex);
+      if (unknown17e == info->unknown0e) {
+        unknown178 &= ~0x10;
+      } else {
+        unknown178 |= 0x10;
+        unknown17e = info->unknown0e;
+      }
+      setShader(nullptr, mat, technique1, uniformIndex, 0, 0);
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_4) {
+        (*unknown30->unknown120_1->unknown08)[info->unknown14].setUniformBlock(m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown30]);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_23) {
+        unknown30->m_drResMdoVertex->setEtcVertexBind(info->unknown08, 1);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_2) {
+        m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown20 + info->unknown12, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown31]);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17) {
+        m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown24, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown32]);
+      }
+      callnstanceDefRender(arg, info, instans, arg.unknown10, 0);
+      unknownf2 = 0;
+      unknownf8 &= ~0x800000;
+    } else {
+      u32 uniformIndex;
+      int shaderIndex = getShdIdx(uniformIndex, reinterpret_cast<const MdsMatShaderTbl *>(unknown30->unknown10 + mat->unknown4c), mat->unknown50);
+      const MdsMatTechnique *technique2 = &unknown30->m_mdsMatTechnique[shaderIndex];
+      bindShader(shaderIndex);
+      if (unknown17e == info->unknown0e) {
+        unknown178 &= ~0x10;
+      } else {
+        unknown178 |= 0x10;
+        unknown17e = info->unknown0e;
+      }
+      setShader(nullptr, mat, technique2, uniformIndex, 0, 0);
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_4) {
+        (*unknown30->unknown120_1->unknown08)[info->unknown14].setUniformBlock(m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown30]);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_23) {
+        unknown30->m_drResMdoVertex->setEtcVertexBind(info->unknown08, 1);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_2) {
+        m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown20 + info->unknown12, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown31]);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17) {
+        m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown24, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown32]);
+      }
+      if (rest != 0) {
+        if (arg.unknown28 != 0) {
+          if (arg.unknown28 == 2) {
+            setupPartsMaterial(mat, 4);
+          } else {
+            setupPartsMaterial(mat, 1);
+          }
+        }
+        callnstanceDefRender(arg, info, instans, rest, arg.unknown14);
+      }
+      if (arg.unknown1c != 0) {
+        setupPartsMaterial(mat, 5);
+        unknown802(arg, info, instans, arg.unknown10, arg.unknown1c);
+      }
+      if (arg.unknown14 == 0) {
+        return;
+      }
+      unknownf8 |= 0x800000;
+      unknownf2 = 6;
+      u32 lastUniformIndex;
+      int lastShaderIndex = getShdIdx(lastUniformIndex, reinterpret_cast<const MdsMatShaderTbl *>(unknown30->unknown10 + mat->unknown4c), mat->unknown50);
+      const MdsMatTechnique *technique3 = &unknown30->m_mdsMatTechnique[lastShaderIndex];
+      bindShader(lastShaderIndex);
+      unknown178 |= 0x10;
+      setShader(nullptr, mat, technique3, lastUniformIndex, 0, 0);
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_4) {
+        (*unknown30->unknown120_1->unknown08)[info->unknown14].setUniformBlock(m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown30]);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_23) {
+        unknown30->m_drResMdoVertex->setEtcVertexBind(info->unknown08, 1);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_2) {
+        m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown20 + info->unknown12, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown31]);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17) {
+        m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown24, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown32]);
+      }
+      callnstanceDefRender(arg, info, instans, arg.unknown14, 0);
+      unknownf2 = 0;
+      unknown17e = 0xffff;
+      unknownf8 &= ~0x800000;
+    }
+    return;
+  }
+  u32 uniformIndex;
+  int shaderIndex = getShdIdx(uniformIndex, reinterpret_cast<const MdsMatShaderTbl *>(unknown30->unknown10 + mat->unknown4c), mat->unknown50);
+  const MdsMatTechnique *technique4 = &unknown30->m_mdsMatTechnique[shaderIndex];
+  bindShader(shaderIndex);
+  if (unknown17e == info->unknown0e) {
+    unknown178 &= ~0x10;
+  } else {
+    unknown178 |= 0x10;
+    unknown17e = info->unknown0e;
+  }
+  setShader(nullptr, mat, technique4, uniformIndex, 0, 0);
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_4) {
+    (*unknown30->unknown120_1->unknown08)[info->unknown14].setUniformBlock(m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown30]);
+  }
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_23) {
+    unknown30->m_drResMdoVertex->setEtcVertexBind(info->unknown08, 1);
+  }
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_2) {
+    m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown20 + info->unknown12, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown31]);
+  }
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17) {
+    m_drMan->m_drMdlMan->m_drResEtcUniformObj->setUniformBlock(arg.unknown24, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown32]);
+  }
+  if ((info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14) && total != 0) {
+    if (arg.unknown14 != 0) {
+      callnstanceDefRender(arg, info, instans, arg.unknown14, 0);
+    }
+    if (rest != 0) {
+      if (arg.unknown28 != 0) {
+        if (arg.unknown28 == 2) {
+          setupPartsMaterial(mat, 4);
+        } else {
+          setupPartsMaterial(mat, 1);
+        }
+      }
+      callnstanceDefRender(arg, info, instans, rest, arg.unknown14);
+    }
+    if (arg.unknown1c != 0) {
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_27) {
+        m_drMan->m_drMdlMan->m_drResEtcUniformObj->setStorageBuffer(arg.unknown2c, m_drShdMdoDecExtTbl->m_valGlobalParam[m_drShdMdoDecExtTbl->unknown35], (arg.unknown10 - arg.unknown1c) << 6);
+      }
+      setupPartsMaterial(mat, 5);
+      grlib::CGLibCtlVertex::setInstanceVertex(*instans, arg.unknown0c, arg.unknown08 + (arg.unknown10 - arg.unknown1c) * 0x34, 1, 1);
+      unknown30->m_drResMdoVertex->renderIns(info->unknown0a, arg.unknown1c);
+    }
+    setupPartsMaterial(mat, 2);
+    return;
+  }
+  if (arg.unknown18 != 0) {
+    bool isSeparate = (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_4) && (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0);
+    if (isSeparate || (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_3)) {
+      int isDrawn;
+      if (!isSeparate) {
+        int first = arg.unknown10 - arg.unknown18;
+        if (first != 0) {
+          callnstanceDefRender(arg, info, instans, first, 0);
+        }
+        int second = arg.unknown18 - arg.unknown1c;
+        if (second == 0) {
+          isDrawn = false;
+        } else {
+          setupPartsMaterial(mat, 6);
+          isDrawn = true;
+          callnstanceDefRender(arg, info, instans, second, first);
+        }
+        if (arg.unknown1c == 0) {
+          if (!isDrawn) {
+            return;
+          }
+        } else {
+          setupPartsMaterial(mat, 7);
+          unknown803(arg, info, instans, arg.unknown1c, second, first);
+        }
+      } else {
+        int first = arg.unknown10 - arg.unknown18;
+        if (first != 0) {
+          callnstanceDefRender(arg, info, instans, first, 0);
+        }
+        int second = arg.unknown18 - arg.unknown1c;
+        if (second == 0) {
+          isDrawn = false;
+        } else {
+          if (arg.unknown28 == 0) {
+            isDrawn = false;
+          } else if (arg.unknown28 == 2) {
+            setupPartsMaterial(mat, 4);
+            isDrawn = true;
+          } else {
+            isDrawn = true;
+            setupPartsMaterial(mat, 1);
+          }
+          callnstanceDefRender(arg, info, instans, second, first);
+        }
+        if (arg.unknown1c != 0) {
+          setupPartsMaterial(mat, 5);
+          unknown803(arg, info, instans, arg.unknown1c, second, first);
+        } else if (!isDrawn) {
+          return;
+        }
+      }
+      setupPartsMaterial(mat, 8);
+      return;
+    }
+  }
+  callnstanceDefRender(arg, info, instans, arg.unknown10, 0);
+}
+
 } // namespace ml

@@ -51,6 +51,8 @@ struct alignas(16) Quat {
     y = newY;
   }
 
+  void unknown007(const Quat &qb);
+
   f32 x;
   f32 y;
   f32 z;
@@ -92,6 +94,26 @@ __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat 
   result.z = qb.x * qa.y - qb.y * qa.x + qa.z * qb.w + qb.z * qa.w;
   result.w = qb.w * qa.w - qb.x * qa.x - qb.y * qa.y - qb.z * qa.z;
   return result;
+}
+
+// Inferred role: quaternion product in place, with the checks of mul; original name unknown. The new w reads the x, y and z that the next three statements
+// overwrite. Evidence: inlined in gf::GfComBehaviorEnemy::rotProc(const mm::Quat &) (1.0.0: 0x7100517a5c), which stores w before z; `q = mul(q, other)` differs in 6 rows.
+__attribute__((always_inline)) inline void Quat::unknown007(const Quat &qb) {
+  if (!isValid()) {
+    MMStdBase::mmPrint("qa[%f %f %f %f]\n", x, y, z, w);
+  }
+
+  if (!qb.isValid()) {
+    MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
+  }
+
+  f32 newX = qb.y * z - qb.z * y + x * qb.w + qb.x * w;
+  f32 newY = qb.z * x - qb.x * z + y * qb.w + qb.y * w;
+  f32 newZ = qb.x * y - qb.y * x + z * qb.w + qb.z * w;
+  w = qb.w * w - qb.x * x - qb.y * y - qb.z * z;
+  x = newX;
+  y = newY;
+  z = newZ;
 }
 
 inline void Quat::unknown006(const Vec3 &vector, Vec3 &result) const {

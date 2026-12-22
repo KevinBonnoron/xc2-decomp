@@ -278,14 +278,14 @@ void ColiObject::resetSphere(f32 radius) {
   }
 }
 
-void ColiObject::resetCapsule(f32 radius, f32 height, bool flag) {
+void ColiObject::resetCapsule(f32 height, f32 radius, bool flag) {
   unknown031 *coliShape = unknowne8.get();
   if (coliShape == nullptr || coliShape->unknown00 != unknown031::TYPE_UNKNOWN_1) {
     return;
   }
 
-  static_cast<unknown132 *>(coliShape)->unknown04 = radius;
-  static_cast<unknown132 *>(coliShape)->unknown08 = height;
+  static_cast<unknown132 *>(coliShape)->unknown04 = height;
+  static_cast<unknown132 *>(coliShape)->unknown08 = radius;
   if (m_coliObject == nullptr) {
     return;
   }
@@ -293,12 +293,12 @@ void ColiObject::resetCapsule(f32 radius, f32 height, bool flag) {
   switch (m_coliObject->unknown24) {
   case idcoli::unknown098_1: {
     idcoli::IDColiParmsCharacter params(m_coliObject);
-    params.createCapsule(radius, height, flag);
+    params.createCapsule(height, radius, flag);
     break;
   }
   case idcoli::unknown098_2: {
     idcoli::IDColiParmsPhantom params(m_coliObject);
-    params.createCapsule(radius, height);
+    params.createCapsule(height, radius);
     break;
   }
   default:
@@ -332,14 +332,14 @@ void ColiObject::resetBox(const mm::Vec3 &size, bool flag) {
   }
 }
 
-void ColiObject::resetCharacter(f32 radius, f32 height) {
+void ColiObject::resetCharacter(f32 height, f32 radius) {
   unknown031 *coliShape = unknowne8.get();
   if (coliShape == nullptr || coliShape->unknown00 != unknown031::TYPE_UNKNOWN_3) {
     return;
   }
 
-  static_cast<unknown134 *>(coliShape)->unknown04 = radius;
-  static_cast<unknown134 *>(coliShape)->unknown08 = height;
+  static_cast<unknown134 *>(coliShape)->unknown04 = height;
+  static_cast<unknown134 *>(coliShape)->unknown08 = radius;
   if (m_coliObject == nullptr) {
     return;
   }
@@ -347,12 +347,12 @@ void ColiObject::resetCharacter(f32 radius, f32 height) {
   switch (m_coliObject->unknown24) {
   case idcoli::unknown098_1: {
     idcoli::IDColiParmsCharacter params(m_coliObject);
-    params.createCharacter(radius, height);
+    params.createCharacter(height, radius);
     break;
   }
   case idcoli::unknown098_2: {
     idcoli::IDColiParmsPhantom params(m_coliObject);
-    params.createCharacter(radius, height);
+    params.createCharacter(height, radius);
     break;
   }
   default:

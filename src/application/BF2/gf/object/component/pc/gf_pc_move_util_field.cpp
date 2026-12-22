@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "framework/object/updatable_object.h"
 #include "fw/fw_param_manager.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/behavior/movement/gf_move_brake.h"
@@ -11,11 +12,14 @@
 #include "gf/object/component/behavior/movement/gf_move_water_rise.h"
 #include "gf/object/component/behavior/movement/gf_move_water_sink.h"
 #include "gf/object/component/pc/field/gf_pc_param_field.h"
+#include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_property_field.h"
+#include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/component/pc/gf_pc_state_util_field.h"
 #include "gf/object/component/pc/param/gf_pc_param.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
 
@@ -342,6 +346,55 @@ void MoveUtilField::updateMoveSlide(const fw::UpdateInfo &info, GfComPropertyPc 
   controler.update(info, packet);
   property.unknown80 = packet.unknown00;
   property.unknown94 = packet.unknown10;
+}
+
+// The up and side directions are projected on the wall with `+= normal * -dot`; `v - normal * dot` keeps the z product in another register (4 rows).
+void MoveUtilField::updateMoveWall(const fw::UpdateInfo &, GfComPropertyPc &property) {
+  GfPropertyField::WALL_MOVE_MODE mode = property.m_propertyField.unknown14;
+  mm::Vec3 velocity = mm::Vec3::zero;
+  const mm::Vec3 &normal = StateUtil::getClimbWallInfo(*property.unknown08->getComponent<GfComBehaviorPc>())->unknown00.normal;
+  const WallMoveParam *param = property.m_propertyField.unknown004(16).get<WallMoveParam>();
+
+  mm::Vec3 up = property.unknown290;
+  up += normal * -up.unknown005(normal);
+  if (!up.unknown003()) {
+    up.unknown001();
+  }
+  mm::Vec3 side = property.unknown2d0;
+  side += normal * -side.unknown005(normal);
+  if (!side.unknown003()) {
+    side.unknown001();
+  }
+
+  switch (mode) {
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_0:
+    velocity = up * param->upSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_1:
+    velocity = up * param->upSpeed + side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_2:
+    velocity = side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_3:
+    velocity = -up * param->downSpeed + side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_4:
+    velocity = -up * param->downSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_5:
+    velocity = -up * param->downSpeed - side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_6:
+    velocity = -side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_7:
+    velocity = up * param->upSpeed - side * param->sideSpeed;
+    break;
+  default:
+    break;
+  }
+  property.unknown80 = velocity;
 }
 
 } // namespace pc

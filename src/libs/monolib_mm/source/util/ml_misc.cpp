@@ -10,7 +10,16 @@
 #include "ml/time_util.h"
 #include "ml/work_cpu.h"
 #include "mm_mtl/fixstr.h"
+#include "nn/diag.h"
 #include "types.h"
+
+// The imports of mlStackTrace (0x710075d698) that include/nn does not declare, with the nnheaders names.
+namespace nn {
+namespace diag {
+int GetBacktrace(u64 *addresses, int count);
+u64 GetSymbolName(char *name, u64 size, u64 address);
+} // namespace diag
+} // namespace nn
 
 namespace _mlmisc {
 
@@ -100,6 +109,28 @@ void mlGetDateName(char *name, int size) {
 void mlGetStackAdr(u64 *address, u64 *size) {
   *address = 0;
   *size = 0;
+}
+
+void mlStackTrace(void **stack) {
+  if (stack != nullptr) {
+    for (size_t i = 0; i < 30 && *stack != nullptr; i++, stack++) {
+#line 776
+      NN_LOG("SYS", "%2d %s\n", i + 1, *stack);
+    }
+  } else {
+    // 31 entries give the game's frame (the array at sp+0x248 of 0x340); 30 are filled.
+    u64 addresses[31];
+    int count = nn::diag::GetBacktrace(addresses, 30);
+    for (size_t i = 1; i < count; i++) {
+      if (addresses[i] == 0) {
+        break;
+      }
+      char name[0x200];
+      u64 result = nn::diag::GetSymbolName(name, sizeof(name), addresses[i]);
+#line 791
+      NN_LOG("%2d %p %s\n", i, addresses[i], result != 0 ? name : "unknown symbol");
+    }
+  }
 }
 
 bool mlUTF16toSJIS(char *destination, size_t destinationSize, const u16 *source) {

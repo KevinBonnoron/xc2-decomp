@@ -1207,4 +1207,22 @@ const char *scobjectToString(unknown004 *pObject, char *pBuffer) {
     return "(unknown)";
   }
 }
+
+// Scrambles the code strings in place, four bytes at a time: each byte takes the two low bits of the byte before it.
+void encodeScrambleSub(u32 *pWord, int size) {
+  for (int i = 0; i < size; i += 4, pWord++) {
+    u8 b[4];
+    for (int k = 0; k < 4; k++) {
+      b[k] = reinterpret_cast<u8 *>(pWord)[k];
+    }
+    u8 carry = 0;
+    for (int j = 0; j < 4; j++) {
+      u8 c = b[j];
+      b[j] = (c >> 2) | carry;
+      carry = c << 6;
+    }
+    b[0] |= carry;
+    memcpy(pWord, b, 4);
+  }
+}
 }

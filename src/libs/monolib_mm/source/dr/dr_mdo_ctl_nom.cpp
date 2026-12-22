@@ -16,6 +16,8 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_nom_after_image.h"
 #include "dr/dr_mdo_sml_shadow_man.h"
+#include "dr/dr_mdo_texture_man.h"
+#include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
@@ -33,8 +35,12 @@
 #include "dr/dr_res_mdo_morp_obj.h"
 #include "dr/dr_res_mdo_shd_obj.h"
 #include "dr/dr_res_mdo_sort.h"
+#include "dr/dr_res_mdo_tex_list.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
+#include "dr/dr_shd_man.h"
+#include "dr/dr_shd_mdo_ext_tbl_obj.h"
+#include "dr/dr_shd_mdo_man.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_etc_uniform_block.h"
@@ -477,6 +483,85 @@ void DrMdoCtlNom::occRender() {
     unknown724 *pos = unknown30->unknown160_2;
     m_drMan->m_drPixlMan->m_drPixlOccQuery->occRenderPosAABB(pos->m_drResQueryAcc, pos->unknown20, pos->unknown30, pos->unknown18);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: creates the texture list of a stream. Forms tried without it in stmResSetup (0x7100806528): the call written in place, and with a local for the texture
+// manager: 6 different rows each (the manager is loaded before the arguments instead of after).
+inline DrResMdoTexList *DrMdoCtlNom::createStmTextureObj(const u8 *texHeader, DrCalcStmListObj *stmList, const u8 *texData, const u16 *stmTexIdx) {
+  return m_drMan->m_drMdlMan->m_drMdoTextureMan->createTextureObj(texHeader, stmList, texData, stmTexIdx);
+}
+
+bool DrMdoCtlNom::stmResSetup() {
+  if (m_drResMdoLight != nullptr) {
+    m_drResMdoLight->lgtCreate();
+  }
+  if (m_drCalcStmListObj != nullptr && (m_drCalcStmListObj->unknown80 & 0x80)) {
+    if (!m_drCalcStmListObj->isResSub()) {
+      if (unknownfc & unknown027_8) {
+        m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->callSelectShadowCacheUpdate(-1);
+      }
+      return true;
+    }
+    unknownfc |= unknown027_0;
+    u32 flags = m_drCalcStmListObj->unknown80;
+    if ((flags & 0x400) && unknown30->m_drResMdoTexList == nullptr) {
+      unknown035 *lowTex = m_drCalcStmListObj->getResLowTexObj();
+      const unknown021 *header = static_cast<const unknown021 *>(unknown50);
+      const u8 *stmBytes = static_cast<const u8 *>(unknown50) + header->unknown24;
+      const unknown139 *stm = reinterpret_cast<const unknown139 *>(stmBytes);
+      unknown30->m_drResMdoTexList = createStmTextureObj(stmBytes + stm->unknown3c, m_drCalcStmListObj, lowTex->unknown00, reinterpret_cast<const u16 *>(stmBytes + stm->unknown38));
+      for (s32 i = 0; i < unknown30->m_drResMdoTexList->unknown68; i++) {
+        unknown30->unknowne8[i] = unknown30->m_drResMdoTexList->getTexObj(i);
+      }
+      oneTextureStream();
+      unknown30->m_drResMdoTexList->update();
+      flags = m_drCalcStmListObj->unknown80;
+    }
+    if (flags & 0x100) {
+      if (unknown30->m_drResMdoVertex == nullptr) {
+        unknown30->m_drResMdoVertex = m_drMan->m_drMdlMan->m_drMdoVertexMan->createVertexObj(m_drCalcStmListObj);
+        const u8 *data = m_drCalcStmListObj->getResVertexObj()->unknown00;
+        if (*reinterpret_cast<const s32 *>(data + 0x28) != 0) {
+          DrShdUniformBlockMan::createMotionBlendObj(unknown30->unknowna8, data, unknown30->m_drResMdoVertex);
+        }
+        if (m_drResMdoVtxMeshObj != nullptr) {
+          m_drResMdoVtxMeshObj->resourceInit(unknown30->m_drResMdoVertex);
+        }
+      } else {
+        unknown035 *res = m_drCalcStmListObj->getResVertexObj();
+        if (res->unknown10 & 1) {
+          const u8 *data = res->unknown00;
+          if (*reinterpret_cast<const s32 *>(data + 0x28) != 0) {
+            DrShdUniformBlockMan::changeMotionBlendObj(unknown30->unknowna8, data, unknown30->m_drResMdoVertex);
+          }
+        }
+      }
+    }
+    if ((m_drCalcStmListObj->unknown80 & 0x200) && unknown30->m_drShdMdoDecShdObj == nullptr) {
+      const u8 *model = unknown30->unknown10;
+      unknown035 *shader = m_drCalcStmListObj->getResShaderObj();
+      u32 size = DrShdMdoExtTblObj::getDecWorkSize(*reinterpret_cast<const s32 *>(model + 0x08), shader->unknown00) + 0x10;
+      unknown30->m_drShdMdoExtTblObj = static_cast<DrShdMdoExtTblObj *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
+      const MdsMatTechnique *technique = reinterpret_cast<const MdsMatTechnique *>(unknown30->unknown10 + *reinterpret_cast<const u32 *>(model + 0x28));
+      unknown30->m_drShdMdoDecShdObj = m_drMan->m_drShdMan->m_drShdMdoMan->createShaderObj(m_drCalcStmListObj, unknown30->unknown10, technique);
+      unknown30->m_drShdMdoExtTblObj->setDecObj(unknown30->m_drShdMdoDecShdObj,
+                                                static_cast<u8 *>(static_cast<void *>(unknown30->m_drShdMdoExtTblObj)) + 0x10,
+                                                unknown30->unknown10,
+                                                *reinterpret_cast<const s32 *>(model + 0x08),
+                                                technique,
+                                                shader->unknown00);
+      if (m_drResMdoShdObj != nullptr) {
+        m_drResMdoShdObj->bindShader(unknown30->m_drShdMdoExtTblObj);
+      }
+    }
+    return false;
+  }
+  if (unknown30->unknown00 != nullptr) {
+    unknownfc |= unknown027_0;
+    return false;
+  }
+  return true;
 }
 
 bool DrMdoCtlNom::cloneMdlObj(DrMdlObj *source) {

@@ -1069,6 +1069,33 @@ bool GfMenuObjUtil::isBladeLastOne(u32 blade, const GfMenuBladeList *list) {
   return count < 2;
 }
 
+bool GfMenuObjUtil::isBladeLastOneInSlot(u32 blade, const GfMenuBladeList *list) {
+  mm::mtl::FixedVector<u16, 422> blades;
+  u32 driver = GfDataBlade::getSetDriver(blade);
+  if (driver == 0) {
+    return false;
+  }
+
+  GfMenuBladeList::getBladeFromDriver(driver, blades, false);
+  if (list != nullptr) {
+    for (u16 *it = blades.begin(); it != blades.end();) {
+      u16 candidate = *it;
+      bool isKept = true;
+      for (u32 i = 0; i < list->getSize(); i++) {
+        if (list->getContents(i).unknown00 == candidate) {
+          blades.erase(it);
+          isKept = false;
+        }
+      }
+      if (isKept) {
+        ++it;
+      }
+    }
+  }
+
+  return blades.size() < 2;
+}
+
 bool GfMenuObjUtil::isBladeReleasable(u32 blade, const GfMenuBladeList *list) {
   if (isBladeSelectable(blade, list) && !GfDataBlade::isReleaseLock(blade) && blade != GfDataBlade::getStartCommonBlade()) {
     if (GfDataBlade::getCreator(blade) != 1 || !isBladeLastOne(blade, nullptr)) {

@@ -1435,9 +1435,9 @@ class IDColiParmsCharacter : public IDColiParmsBase {
 public:
   IDColiParmsCharacter(IDColiObj *object);
   void createSphere(f32 radius);
-  void createCapsule(f32 radius, f32 height, bool isRotate);
+  void createCapsule(f32 height, f32 radius, bool isRotate);
   void createBox(const mm::Vec3 &size, bool isRotate);
-  void createCharacter(f32 radius, f32 height);
+  void createCharacter(f32 height, f32 radius);
   void createData(const void *binary);
   void setAdsorption(f32 adsorption);
   f32 getAdsorption() const;
@@ -1462,9 +1462,9 @@ class IDColiParmsPhantom : public IDColiParmsBase {
 public:
   IDColiParmsPhantom(IDColiObj *object);
   void createSphere(f32 radius);
-  void createCapsule(f32 radius, f32 height);
+  void createCapsule(f32 height, f32 radius);
   void createBox(const mm::Vec3 &size);
-  void createCharacter(f32 radius, f32 height);
+  void createCharacter(f32 height, f32 radius);
   void createData(const void *binary);
 
   IDColiObjPhantom *m_phantom;

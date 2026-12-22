@@ -4,6 +4,8 @@
 #include <new>
 #include <string.h>
 
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_sampler_man.h"
@@ -651,6 +653,19 @@ void DrMdoMat::releaseMpfMapSeamMat(MdoWrkMatRes *matRes) {
     matRes->unknown90 = nullptr;
   }
   matRes->unknowne8 = nullptr;
+}
+
+// A matrix parameter is stored in place in the float array of the material values (0x71008297ac, 0x710082a370); without the local `base`, matCall_MatxView differs in 6 instructions.
+void DrMdoMat::matCall_MatxView(const MdsMatInfoHeader *header, int valueIndex, int) {
+  u32 index = header->unknown40 + valueIndex;
+  mm::Mat44 *value = reinterpret_cast<mm::Mat44 *>(unknown30->unknownf8 + index);
+  const mm::Mat44 &base = *reinterpret_cast<const mm::Mat44 *>(unknown30->unknown38 + index);
+  value->unknown009(m_drMan->m_drCalcMan->m_drCalcViewWork->unknown00, base);
+}
+
+void DrMdoMat::matCall_MatxInvView(const MdsMatInfoHeader *header, int valueIndex, int) {
+  mm::Mat44 *value = reinterpret_cast<mm::Mat44 *>(unknown30->unknownf8 + (header->unknown40 + valueIndex));
+  value->unknown009(*reinterpret_cast<const mm::Mat44 *>(unknown30->unknown38 + (header->unknown40 + valueIndex)), m_drMan->m_drCalcMan->m_drCalcViewWork->unknown40);
 }
 
 void DrMdoMat::matCall_BaseColor(const MdsMatInfoHeader *header, int valueIndex, int matIndex) {
