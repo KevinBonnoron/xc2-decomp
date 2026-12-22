@@ -73,6 +73,7 @@ public:
   static bool CheckInRange(const mm::Vec3 &position, BattleCharacter *character, f32 range, bool isXZ);
   static bool CheckInRange(const mm::Vec3 &position, gf::GF_OBJ_HANDLE *handle, f32 range, bool isXZ);
   static f32 GetLandHeight(const mm::Vec3 &position, f32 distance, bool isUnder);
+  static void SetVolumeFadeRate(gf::GF_OBJ_HANDLE *handle, f32 rate, u32 attribute, int parts);
   static f32 GetVolumeFadeAlphaRate(gf::GF_OBJ_HANDLE *handle);
   static bool IsInWater(const mm::Vec3 &position, f32 depth);
   static const char *GetArtsTypeName(int type);

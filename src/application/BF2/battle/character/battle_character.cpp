@@ -389,7 +389,7 @@ inline bool BattleCharacter::IsBanOperate() const {
   if (unknownf82 != 0 && !ChainAttackManager::get()->IsSelectAction()) {
     return true;
   }
-  if (BattleGlobal::get()->unknown5b38.get() != nullptr || BattleGlobal::get()->unknown65df_0 || BattleGlobal::get()->unknown5b00.get() != nullptr) {
+  if (BattleGlobal::get()->unknown5b38.get() != nullptr || BattleGlobal::get()->unknown65df_0 || BattleGlobal::get()->unknown5af0Data.unknown5b00.get() != nullptr) {
     return true;
   }
   if (SpAttackManager::get()->unknown08.get() != nullptr) {
@@ -1117,7 +1117,7 @@ bool BattleCharacter::IsNoDamage(bool) const {
     if (global->unknown5b38.get() != nullptr) {
       return true;
     }
-    if (global->unknown65df_0 || global->unknown5b00.get() != nullptr) {
+    if (global->unknown65df_0 || global->unknown5af0Data.unknown5b00.get() != nullptr) {
       return true;
     }
     if (SpAttackManager::get()->unknown08.get() != nullptr) {
@@ -2618,7 +2618,7 @@ u32 BattleCharacter::CreateElementalComboEffect(int combo) {
           caster->recieveMessage(obj, message);
           BattleGlobal *global = BattleGlobal::get();
           gf::GF_OBJ_HANDLE *handle = unknown118;
-          bool isTarget = global->unknown5af0 == handle;
+          bool isTarget = global->unknown5af0Data.unknown5af0 == handle;
           if (message.unknown18 != 0) {
             if (isTarget) {
               global->RegisterElementalComboInvalidSlowEffect(1, message.unknown18, caster);
@@ -2886,7 +2886,7 @@ f32 BattleCharacter::GetChainSec() {
 
 bool BattleCharacter::IsInvalidDead(bool isIgnoreBattle) const {
   gf::GF_OBJ_HANDLE *handle = unknown118;
-  if ((!isIgnoreBattle && !BattleGlobal::get()->IsEnableBattle()) || BattleGlobal::get()->m_elementalComboImmortal == handle) {
+  if ((!isIgnoreBattle && !BattleGlobal::get()->IsEnableBattle()) || BattleGlobal::get()->unknown5af0Data.m_elementalComboImmortal == handle) {
     return true;
   }
   if (!m_player) {

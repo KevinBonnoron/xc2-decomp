@@ -1,9 +1,13 @@
 #include "battle/sp_attack_manager.h"
 
+#include <string.h>
+
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "fw/fw_camera.h"
+#include "gf/game/gf_game_arts_movie.h"
+#include "gf/game/gf_game_trinity_attack.h"
 #include "gf/object/gf_obj_handle.h"
 
 namespace btl {
@@ -15,6 +19,36 @@ static void unknown001(gf::GF_OBJ_HANDLE *handle) { // Inferred role: clear came
   if (character != nullptr) {
     character->unknownf83 &= 0xfb;
   }
+}
+
+void SpAttackManager::PROC_DATA::Reset() {
+  if (unknown00 != nullptr) {
+    gf::GfArtsMovie::destroy();
+    unknown00 = nullptr;
+  }
+  if (unknown08 != nullptr) {
+    gf::GfTrinityAttack::destroy();
+    unknown08 = nullptr;
+  }
+  // The assignment order reproduces the game's store schedule.
+  u8 flags = unknown5c & 0x88;
+  unknown50 = 0;
+  unknown10 = gf::unknown020;
+  unknown18 = gf::unknown020;
+  unknown28 = 0;
+  unknown30 = 0;
+  unknown38 = 0;
+  unknown40 = 0;
+  unknown44 = 0;
+  unknown48 = 0;
+  unknown4a = 0;
+  unknown4c = 0;
+  unknown20 = gf::unknown020;
+  memset(&unknown54, 0, 8);
+  unknown53 = 0;
+  unknown5c = flags;
+  unknown51 = -1;
+  unknown52 = 0;
 }
 
 bool SpAttackManager::PROC_DATA::IsRegister(gf::GF_OBJ_HANDLE *handle) const {

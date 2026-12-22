@@ -18,11 +18,16 @@
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
+#include "gf/request/gf_req_scom.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
 #include "scn/scn_obj_acc.h"
+
+namespace gf {
+enum VFPARTS : s32;
+}
 
 namespace btl {
 
@@ -367,6 +372,17 @@ f32 Misc::GetLandHeight(const mm::Vec3 &position, f32 distance, bool isUnder) {
   }
 
   return result.y;
+}
+
+void Misc::SetVolumeFadeRate(gf::GF_OBJ_HANDLE *handle, f32 rate, u32 attribute, int parts) {
+  gf::SCOM_OBJ_VFADE::createBattleParts(handle, 0.0f, rate, attribute, static_cast<gf::VFPARTS>(parts >= 0 ? parts : -1));
+  gf::GfObjAcc acc(handle);
+  if (rate <= 0.0f) {
+    acc.setAlphaNormal(0.0f);
+  } else {
+    gf::GfObjAcc accVisible(handle);
+    accVisible.setAlphaNormal(1.0f);
+  }
 }
 
 f32 Misc::GetVolumeFadeAlphaRate(gf::GF_OBJ_HANDLE *handle) {

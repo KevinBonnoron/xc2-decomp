@@ -29,6 +29,7 @@ public:
   };
 
   struct PROC_DATA {
+    void Reset();
     bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
 
     gf::GfArtsMovie *unknown00;     // Inferred role: movie; original member name unknown.
@@ -36,19 +37,37 @@ public:
     gf::GF_OBJ_HANDLE *unknown10;   // Inferred role: driver handle; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown18;   // Inferred role: blade handle; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown20;   // Inferred role: target handle; original member name unknown.
-    u8 _28[0x40 - 0x28];
+    u64 unknown28;
+    u64 unknown30;
+    u64 unknown38;
     int unknown40; // Inferred role: step; original member name unknown.
-    u8 _44[0x53 - 0x44];
+    int unknown44;
+    u16 unknown48;
+    u16 unknown4a;
+    int unknown4c;
+    u8 unknown50;
+    s8 unknown51;
+    u8 unknown52;
     u8 unknown53; // Inferred role: movie step; original member name unknown.
-    u8 _54[0x5a - 0x54];
+    u16 unknown54;
+    u16 unknown56;
+    u8 unknown58;
+    u8 unknown59;
     u8 unknown5a; // Inferred role: slot; original member name unknown.
-    u8 _5b[0x5c - 0x5b];
-    u8 : 2;
-    u8 unknown5c_2 : 1; // Inferred role: update attack data; original member name unknown.
-    u8 unknown5c_3 : 1; // Inferred role: last attack driver; original member name unknown.
-    u8 unknown5c_4 : 1; // Role and original member name unknown.
-    u8 unknown5c_5 : 1; // Role and original member name unknown.
-    u8 unknown5c_6 : 1; // Inferred role: display third character; original member name unknown.
+    u8 unknown5b;
+    union {
+      u8 unknown5c;
+      struct {
+        u8 unknown5c_0 : 1;
+        u8 unknown5c_1 : 1;
+        u8 unknown5c_2 : 1; // Inferred role: update attack data; original member name unknown.
+        u8 unknown5c_3 : 1; // Inferred role: last attack driver; original member name unknown.
+        u8 unknown5c_4 : 1; // Role and original member name unknown.
+        u8 unknown5c_5 : 1; // Role and original member name unknown.
+        u8 unknown5c_6 : 1; // Inferred role: display third character; original member name unknown.
+        u8 : 1;
+      };
+    };
   };
 
   enum PROGRESS_ID {};

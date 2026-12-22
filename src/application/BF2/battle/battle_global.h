@@ -261,17 +261,21 @@ public:
   u8 _5abc[0x5ac0 - 0x5abc];
   MAP_DRIVER_REV_DATA unknown5ac0[9]; // Inferred role: map driver revisions; original member name unknown.
   int unknown5ae4;                    // Inferred role: anti blade area bdat id; original member name unknown.
-  u8 _5ae8[0x5af0 - 0x5ae8];
-  gf::GF_OBJ_HANDLE *unknown5af0; // Role and original member name unknown.
-  gf::GF_OBJ_HANDLE *m_elementalComboImmortal;
-  mm::mtl::IntrusivePtr<fw::Camera> unknown5b00; // Inferred role: elemental combo camera; original member name unknown.
-  gf::GfComEffectCaster *unknown5b08;            // Inferred role: slow effect caster; original member name unknown.
-  gf::GfComEffectCaster *unknown5b10;            // Role and original member name unknown.
-  u32 unknown5b18;                               // Inferred role: slow effect id; original member name unknown.
-  u32 unknown5b1c;                               // Role and original member name unknown.
-  u32 unknown5b20;                               // Inferred role: elemental combo slow id; original member name unknown.
-  u8 _5b24[0x5b28 - 0x5b24];
-  gf::GF_OBJ_HANDLE *unknown5b28; // Inferred role: unite combo target; original member name unknown.
+  struct CHAIN_COUNT_DATA {
+    u32 unknown5ae8; // Inferred role: chain count; original member name unknown.
+    int unknown5aec; // Inferred role: chain stage; original member name unknown.
+  };
+  CHAIN_COUNT_DATA unknown5ae8Data; // Inferred role: chain count data; original member name unknown.
+  struct ELEMENTAL_COMBO_DATA {
+    gf::GF_OBJ_HANDLE *unknown5af0; // Role and original member name unknown.
+    gf::GF_OBJ_HANDLE *m_elementalComboImmortal;
+    mm::mtl::IntrusivePtr<fw::Camera> unknown5b00; // Inferred role: elemental combo camera; original member name unknown.
+    gf::GfComEffectCaster *unknown5b08[2];         // Inferred role: slow effect casters; original member name unknown.
+    u32 unknown5b18[2];                            // Inferred role: slow effect ids; original member name unknown.
+    u32 unknown5b20;                               // Inferred role: elemental combo slow id; original member name unknown.
+  };
+  ELEMENTAL_COMBO_DATA unknown5af0Data; // Inferred role: elemental combo state; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown5b28;       // Inferred role: unite combo target; original member name unknown.
   u8 _5b30[0x5b38 - 0x5b30];
   mm::mtl::IntrusivePtr<fw::Camera> unknown5b38; // Inferred role: unite combo camera; original member name unknown.
   u8 _5b40[0x5b5f - 0x5b40];
@@ -350,7 +354,7 @@ static_assert(sizeof(BattleGlobal::LINK_JOIN_DATA) == 0x10, "");
 static_assert(offsetof(BattleGlobal, unknown620) == 0x620, "");
 static_assert(offsetof(BattleGlobal, unknown5a88) == 0x5a88, "");
 static_assert(offsetof(BattleGlobal, unknown5ae4) == 0x5ae4, "");
-static_assert(offsetof(BattleGlobal, unknown5af0) == 0x5af0, "");
+static_assert(offsetof(BattleGlobal, unknown5af0Data) == 0x5af0, "");
 static_assert(offsetof(BattleGlobal, unknown6b8) == 0x6b8, "");
 static_assert(offsetof(BattleGlobal, unknown6c0) == 0x6c0, "");
 static_assert(offsetof(BattleGlobal, unknown864) == 0x864, "");
@@ -362,17 +366,11 @@ static_assert(offsetof(BattleGlobal, unknown5aa0) == 0x5aa0, "");
 static_assert(offsetof(BattleGlobal, unknown5aa8) == 0x5aa8, "");
 static_assert(offsetof(BattleGlobal, unknown5ab0) == 0x5ab0, "");
 static_assert(offsetof(BattleGlobal, unknown5ac0) == 0x5ac0, "");
-static_assert(offsetof(BattleGlobal, m_elementalComboImmortal) == 0x5af8, "");
 static_assert(offsetof(BattleGlobal, unknown5b28) == 0x5b28, "");
-static_assert(offsetof(BattleGlobal, unknown5b00) == 0x5b00, "");
+static_assert(sizeof(BattleGlobal::ELEMENTAL_COMBO_DATA) == 0x38, "");
 static_assert(offsetof(BattleGlobal, unknown5b38) == 0x5b38, "");
 static_assert(offsetof(BattleGlobal, unknown5b5f) == 0x5b5f, "");
 static_assert(offsetof(BattleGlobal, unknown5b68) == 0x5b68, "");
-static_assert(offsetof(BattleGlobal, unknown5b08) == 0x5b08, "");
-static_assert(offsetof(BattleGlobal, unknown5b10) == 0x5b10, "");
-static_assert(offsetof(BattleGlobal, unknown5b18) == 0x5b18, "");
-static_assert(offsetof(BattleGlobal, unknown5b1c) == 0x5b1c, "");
-static_assert(offsetof(BattleGlobal, unknown5b20) == 0x5b20, "");
 static_assert(offsetof(BattleGlobal, unknown5b88) == 0x5b88, "");
 static_assert(offsetof(BattleGlobal, unknown5b8e) == 0x5b8e, "");
 static_assert(offsetof(BattleGlobal, unknown5b90) == 0x5b90, "");
