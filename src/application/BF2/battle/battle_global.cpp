@@ -510,6 +510,16 @@ void BattleGlobal::SetSlowDynamicsSpeed(u32 slow, int characterId, u32 speed) {
   data->unknown12 = static_cast<u16>(speed);
 }
 
+void BattleGlobal::DeleteDelayElementalComboSlow(f32 delay) {
+  SLOW_PROC_DATA *data = const_cast<SLOW_PROC_DATA *>(GetSlowProcDataConst(unknown5b20));
+  if (data == nullptr) {
+    return;
+  }
+
+  data->unknown04 = delay;
+  data->unknown08 = 0.0f;
+}
+
 void BattleGlobal::DeleteSlow(u32 slow) {
   if (slow == 0) {
     return;

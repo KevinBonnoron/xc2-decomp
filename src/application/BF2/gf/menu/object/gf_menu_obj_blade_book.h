@@ -11,6 +11,7 @@
 
 namespace ui {
 class UICtrlCursorSelect;
+class UIObjectAcc;
 class UISelectObjList;
 } // namespace ui
 
@@ -60,6 +61,7 @@ public:
   void getScreenOverSize(u32 handle, f32 scale, s16 &width, s16 &height);
   void setPreviewScale(u32 step);
   void refreshBladeList();
+  void refreshBladeInfo(ui::UIObjectAcc &acc, u32 type);
   bool seqOpenImage();
   bool seqEffReleaseA();
   bool seqEffReleaseB();

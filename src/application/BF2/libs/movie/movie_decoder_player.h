@@ -15,6 +15,7 @@ class ClientStreamReader;
 
 class MovieDecoderPlayer {
 public:
+  MovieDecoderPlayer();
   movie::Status AddBufferToAudioIndexList(int index);
   movie::Status RemoveBufferFromAudioIndexList(int *index);
   movie::Status GetAudioIndexListSize(int *size);

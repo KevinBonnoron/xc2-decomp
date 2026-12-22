@@ -27,6 +27,8 @@ enum MODEL_TYPE {
 };
 
 class ModelObj : public IResEvent {
+  friend class CharaObj;
+
 public:
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: priority flag; original name unknown.

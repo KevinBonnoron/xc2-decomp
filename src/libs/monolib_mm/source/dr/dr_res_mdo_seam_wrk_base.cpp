@@ -925,6 +925,94 @@ void DrResMdoSeamWrkBase::setVertexCache(u32 index, DrResMdoSeamMemObj *memObj, 
   }
 }
 
+// Inferred role: whether one of the positions of the parameter block is near the entry; original name unknown. It takes no view position: with the position
+// test inside (a static helper) clang passes the position as three floats and compares them on the other side (807 instructions against 805).
+static inline bool unknown961(const unknown786 *entry, const DrResMdoSeamParmRead *parmRead, f32 margin) {
+  for (s32 i = 0; i < parmRead->unknown40; i++) {
+    if (entry->unknown001(parmRead->unknown10[i], margin)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Inferred role: stocks the vertex of an id unless its cache bit is set; original name unknown.
+static inline void unknown962(DrResMdoSeamWrkBase *work, DrResMdoSeamParmRead *parmRead, s32 bit, const u32 &id) {
+  s32 cache = bit + work->unknown17e * 2;
+  if (!(work->unknowne0[cache >> 5] & (1 << (cache & 0x1f)))) {
+    parmRead->setStockBaseVertex(id, work);
+  }
+}
+
+// 0x710087eb6c. The unknown962 call is written in both arms of the two position tests (ruling 8): the game has six copies of setStockBaseVertex, one `||` gives
+// three, and a bool helper holding both arms gives 807 instructions.
+void DrResMdoSeamWrkBase::calcReadVertexList(DrResMdoSeamParmRead *parmRead, const mm::Vec3 &position, f32 level, bool flag) {
+  const unknown782 *list = unknown50;
+  const unknown786 *entry = reinterpret_cast<const unknown786 *>(reinterpret_cast<const u8 *>(list) + list->unknown00);
+  if (!(unknowna0 & 0x200)) {
+    f32 middle = SEAM_BASEMAP_VERTEX_MIDDLE * level;
+    f32 middleIn = middle + 10.0f;
+    for (s32 i = 0; i < list->unknown04; i++, entry++) {
+      if (!(unknowne0[i >> 5] & (1 << (i & 0x1f)))) {
+        if (entry->unknown001(position, middle)) {
+          unknown962(this, parmRead, i, entry->unknown18);
+        } else if (unknown961(entry, parmRead, middle)) {
+          unknown962(this, parmRead, i, entry->unknown18);
+        }
+      } else if (entry->unknown001(position, middleIn) || unknown961(entry, parmRead, middleIn)) {
+        unknowne0[(i + unknown17e) >> 5] |= 1 << ((i + unknown17e) & 0x1f);
+      }
+    }
+  } else {
+    f32 check = SEAM_BASEMAP_VERTEX_CHECK * level;
+    f32 checkIn = check + 10.0f;
+    f32 middle = SEAM_BASEMAP_VERTEX_MIDDLE * level;
+    f32 middleIn = middle + 10.0f;
+    for (s32 i = 0; i < list->unknown04; i++, entry++) {
+      if (!flag) {
+        if (!(unknowne0[i >> 5] & (1 << (i & 0x1f)))) {
+          bool isHit = false;
+          if (entry->unknown001(position, check)) {
+            unknown962(this, parmRead, i, entry->unknown18);
+            isHit = true;
+          } else if (unknown961(entry, parmRead, check)) {
+            unknown962(this, parmRead, i, entry->unknown18);
+            isHit = true;
+          }
+          if (isHit) {
+            s32 second = list->unknown04 + i;
+            if (unknowne0[second >> 5] & (1 << (second & 0x1f))) {
+              unknowne0[(second + unknown17e) >> 5] |= 1 << ((second + unknown17e) & 0x1f);
+            }
+            continue;
+          }
+        } else if (entry->unknown001(position, checkIn) || unknown961(entry, parmRead, checkIn)) {
+          unknowne0[(i + unknown17e) >> 5] |= 1 << ((i + unknown17e) & 0x1f);
+          continue;
+        }
+      }
+      s32 second = list->unknown04 + i;
+      if (!(unknowne0[second >> 5] & (1 << (second & 0x1f)))) {
+        bool isHit = false;
+        if (entry->unknown001(position, middle)) {
+          unknown962(this, parmRead, second, entry->unknown1c);
+          isHit = true;
+        } else if (unknown961(entry, parmRead, middle)) {
+          unknown962(this, parmRead, second, entry->unknown1c);
+          isHit = true;
+        }
+        if (isHit) {
+          if (unknowne0[i >> 5] & (1 << (i & 0x1f))) {
+            unknowne0[(i + unknown17e) >> 5] |= 1 << ((i + unknown17e) & 0x1f);
+          }
+        }
+      } else if (entry->unknown001(position, middleIn) || unknown961(entry, parmRead, middleIn)) {
+        unknowne0[(second + unknown17e) >> 5] |= 1 << ((second + unknown17e) & 0x1f);
+      }
+    }
+  }
+}
+
 } // namespace ml
 
 // The game builds these files in one unit with this one (0x710087ba20 to 0x710088f99c), in this order.

@@ -101,6 +101,25 @@ bool isUnuseBlade(u32 blade) {
   }
 }
 
+void GfMenuObjBladeBook::refreshBladeInfo(ui::UIObjectAcc &acc, u32 type) {
+  bool isNoElement = type == 0 || type == 1;
+  bool isElement = type == 2;
+  bool isDispWeapon = !isElement;
+  bool isDispElement = isElement;
+  if (isNoElement) {
+    isDispWeapon = true;
+    isDispElement = false;
+  }
+  u32 count = acc.countChild("LAY_list_bl_info@%02d", 1);
+  mm::mtl::FixStr<32> name;
+  for (u32 i = 0; i < count; i++) {
+    name.format("LAY_list_bl_info_wpn@%02d", i + 1);
+    acc.setDispChild(isDispWeapon, name.c_str());
+    name.format("LAY_list_bl_info_elem@%02d", i + 1);
+    acc.setDispChild(isDispElement, name.c_str());
+  }
+}
+
 void GfMenuObjBladeBook::refreshBladeList() {
   ui::UIObjectAcc acc(unknown18, "LAY_list_bl");
   mm::mtl::FixStr<32> name;

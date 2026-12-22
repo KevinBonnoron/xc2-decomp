@@ -35,6 +35,8 @@
 #include "gf/field/gf_field_sound.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/game/event/gf_game_event.h"
+#include "gf/game/gf_game_arts_movie.h"
+#include "gf/game/gf_game_chain_attack.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
 #include "gf/game/gf_game_mount.h"
@@ -44,6 +46,7 @@
 #include "gf/game/gf_game_save.h"
 #include "gf/game/gf_game_slow_attack.h"
 #include "gf/game/gf_game_state.h"
+#include "gf/game/gf_game_target.h"
 #include "gf/game/gf_game_trinity_attack.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/gf_game_voice.h"
@@ -506,6 +509,42 @@ bool GfGameScene::isMoverGetFieldDamage() const { return _gfgsc::isPartyMemberGe
 void GfGameScene::setEventPlayerStop(bool isStop) { unknown628.setPlayerStop(isStop); }
 
 void GfGameScene::setResetBladePlayerStop(bool isStop) { unknown638.setPlayerStop(isStop); }
+
+bool GfGameScene::isBattleStop() {
+  GfGameScene *scene = get();
+  if (scene == nullptr) {
+    return false;
+  }
+  if (!GfGameTarget::testActive()) {
+    return true;
+  }
+  if (GfChainAttack::get() != nullptr || GfArtsMovie::get() != nullptr) {
+    return false;
+  }
+  if (scene->unknown130) {
+    return true;
+  }
+
+  bool canStop;
+  if (GfGameManager::getState() == GF_STATE_UNKNOWN_20) {
+    canStop = true;
+  } else if (GfGameState::getStateReserve() == GF_STATE_UNKNOWN_20) {
+    canStop = true;
+  } else if (GfGameManager::isControlFree()) {
+    canStop = false;
+  } else {
+    canStop = !GfGameManager::isOpenPreciousMenu();
+  }
+
+  bool isNotChange = !GfGameManager::isBladeChange();
+  bool isStop = canStop && isNotChange;
+  if (isStop) {
+    if (scene->unknown12c > 0.0f) {
+      isStop = false;
+    }
+  }
+  return isStop;
+}
 
 bool GfGameScene::isControlFree() const {
   if (GfGameState::getState() == GF_STATE_UNKNOWN_3 && GfGameManager::getState() == GF_STATE_UNKNOWN_3 && unknown140 == 0) {

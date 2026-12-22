@@ -1,4 +1,5 @@
 #pragma once
+#include "event/chara_tar_util.h"
 #include "event/i_cmd.h"
 #include "event/tar_axis.h"
 #include "gf/object/gf_obj_handle.h"
@@ -12,15 +13,32 @@ struct GF_OBJ_HANDLE;
 
 namespace event {
 
+class CharaDysUpdater;
+class CharaLensPlayer;
+class CharaTarPlayer;
+class CharaTarPlayerMot;
+class IAttachActor;
+
 class CharaSetTar : public ICmd {
   friend class CharaObj;
   friend class CharaPlayWink;
 
 public:
   CharaSetTar()
-      : unknown08(0), unknown10(gf::unknown020), unknown18(0), unknown20(0), unknown28(0), unknown30(0), unknown38(0), unknown40(0.0f, 1.0f, 0.0f), unknown50(mm::Vec3::zero),
-        unknown80(mm::Vec3::zero) {}
+      : unknown08(0), unknown10(gf::unknown020), m_charaTarPlayer(nullptr), m_charaTarPlayerMot(nullptr), m_charaLensPlayer(nullptr), m_charaDysUpdater(nullptr), m_iAttachActor(nullptr),
+        unknown40(0.0f, 1.0f, 0.0f), unknown50(mm::Vec3::zero), unknown80(mm::Vec3::zero) {}
   void idle();
+  // Inferred role: the setup that CharaObj::initModelStream inlines (the eye direction is computed before the stores); original name unknown.
+  void unknown019(gf::GF_OBJ_HANDLE *handle, CharaTarPlayer *tarPlayer, CharaTarPlayerMot *tarPlayerMot, CharaLensPlayer *lensPlayer, CharaDysUpdater *dysUpdater, IAttachActor *attachActor) {
+    mm::Vec3 eyeVec = CharaTarUtil::getCharaDefaultEyeVec(handle);
+    unknown10 = handle;
+    m_charaTarPlayer = tarPlayer;
+    m_charaTarPlayerMot = tarPlayerMot;
+    m_charaLensPlayer = lensPlayer;
+    m_charaDysUpdater = dysUpdater;
+    m_iAttachActor = attachActor;
+    unknown40 = eyeVec;
+  }
   virtual RESULT update(const Param &param);
   virtual void term();
 
@@ -38,12 +56,13 @@ private:
 
   u32 unknown08;                // Inferred role: flags; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown10; // Inferred role: handle; original member name unknown.
-  u64 unknown18;                // Role and original member name unknown; zeroed with the next four members and the x of unknown40 by one 44 byte memset of the constructor (0x71000bd624).
-  u64 unknown20;                // Role and original member name unknown.
-  u64 unknown28;                // Role and original member name unknown.
-  u64 unknown30;                // Role and original member name unknown.
-  u64 unknown38;                // Role and original member name unknown.
-  mm::Vec3 unknown40;           // Role and original member name unknown; the constructor stores (0, 1, 0), as it does for CharaPlayWink::unknown40.
+  // The five pointers and the x of unknown40 are zeroed by one 44 byte memset of the constructor (0x71000bd624).
+  CharaTarPlayer *m_charaTarPlayer;       // Inferred role: tar player; original member name unknown.
+  CharaTarPlayerMot *m_charaTarPlayerMot; // Inferred role: tar player mot; original member name unknown.
+  CharaLensPlayer *m_charaLensPlayer;     // Inferred role: lens player; original member name unknown.
+  CharaDysUpdater *m_charaDysUpdater;     // Inferred role: dys updater; original member name unknown.
+  IAttachActor *m_iAttachActor;           // Inferred role: attach actor; original member name unknown.
+  mm::Vec3 unknown40;                     // Inferred role: eye direction; original member name unknown. The constructor stores (0, 1, 0), as it does for CharaPlayWink::unknown40.
 
 public:
   mm::Vec3 unknown50; // Inferred role: eye position; original member name unknown.

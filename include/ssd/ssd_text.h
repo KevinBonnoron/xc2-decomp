@@ -132,4 +132,11 @@ public:
 static_assert(offsetof(String, m_memoryBlock) == 0x20, "");
 static_assert(sizeof(String) == 0x30, "");
 
+// Read the signed decimal number at the start of `text` into `value`; any run of '+' and '-' may precede the digits. Always returns 0.
+int ParseValue(const char16_t *text, long long *value);
+int ParseValue(const char16_t *text, int *value);
+int ParseValue(const char16_t *text, unsigned int *value);
+int ParseValue(const char16_t *text, double *value);
+int ParseValue(const char16_t *text, float *value);
+
 } // namespace ssd

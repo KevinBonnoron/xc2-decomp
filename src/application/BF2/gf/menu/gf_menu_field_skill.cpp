@@ -138,6 +138,32 @@ void GfMenuFieldSkill::StateSkip::onLeave(void *owner, ai::State *next) {}
 
 void GfMenuFieldSkill::StateSkip::onStep(void *owner, const void *param) { update(static_cast<GfMenuFieldSkill *>(owner), *static_cast<const fw::UpdateInfo *>(param)); }
 
+void GfMenuFieldSkill::StateSkip::update(GfMenuFieldSkill *skill, const fw::UpdateInfo &info) {
+  if (unknown18 != 0) {
+    if (--unknown18 == 0) {
+      GfMenuObjFieldSkill::setCurrentTotalSkill(skill->unknown1b8 + 1);
+      skill->unknown1b8++;
+    }
+  } else if (skill->unknown1b8 <= 1) {
+    u32 level = 0;
+    if (!skill->m_startParam.unknown08.empty()) {
+      for (const BladeSkillInfo *it = skill->m_startParam.unknown08.begin(); it != skill->m_startParam.unknown08.end(); ++it) {
+        if (skill->m_startParam.unknown00 == 1 && getTotalSkillIndex(skill, it->unknown04) == skill->unknown1b8) {
+          level += it->unknown06;
+        }
+      }
+    }
+    if (level != 0) {
+      GfMenuObjFieldSkill::addTotalSkillLevel(skill->unknown1b8, level);
+      unknown18 = 15;
+    } else {
+      skill->unknown1b8++;
+    }
+  } else {
+    reqState(6);
+  }
+}
+
 ai::State *GfMenuFieldSkill::StateTotalNext::create(void *buffer) { return new (buffer) StateTotalNext; }
 
 const char *GfMenuFieldSkill::StateTotalNext::getName() const { return "StateTotalNext"; }

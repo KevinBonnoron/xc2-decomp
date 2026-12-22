@@ -270,11 +270,15 @@ void DrEnvColiParameter::updateBloomParams() {
   postParm->m_borderBlmSecSub = defaultParm.m_borderBlmSecSub;
   postParm->m_borderBlmSecMul = defaultParm.m_borderBlmSecMul;
   postParm->m_borderBlmMax = defaultParm.m_borderBlmMax;
-  for (int i = 0; i < 10; i++) {
-    postParm->m_blmWeight[i] = defaultParm.m_blmWeight[i];
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 5; j++) {
+      postParm->m_blmWeight[i][j] = defaultParm.m_blmWeight[i][j];
+    }
   }
-  for (int i = 0; i < 15; i++) {
-    postParm->m_blmStr[i] = defaultParm.m_blmStr[i];
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < 5; j++) {
+      postParm->m_blmStr[i][j] = defaultParm.m_blmStr[i][j];
+    }
   }
   postParm->unknownc0[0] = defaultParm.unknownc0[0];
   postParm->unknownc4 = defaultParm.unknownc4;

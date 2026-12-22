@@ -29,6 +29,9 @@ public:
 
     void create(int id);
 
+    // Inferred helper: whether either axis follows the ground; original name unknown.
+    bool isEnable() const { return unknown00 || unknown01; }
+
     bool unknown00; // Inferred role: UndX flag of BDAT_RSC_EN_UND; original member name unknown.
     bool unknown01; // Inferred role: UndZ flag of BDAT_RSC_EN_UND; original member name unknown.
     f32 unknown04;  // Inferred role: UndMinX in radians; original member name unknown.
@@ -43,6 +46,7 @@ public:
   void create(const CreateInfo &info);
   void dispose();
   void update(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame, bool param2);
+  void castRay(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame, bool param2);
   void apply(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame);
 
   CreateInfo m_createInfo; // Inferred role: create info; original member name unknown.

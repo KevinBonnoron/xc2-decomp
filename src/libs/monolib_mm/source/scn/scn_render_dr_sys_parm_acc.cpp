@@ -80,21 +80,21 @@ void ScnRenderDrSysParmAcc::setBorderBlmSecMul(f32 borderBlmSecMul) { m_drPixlPo
 void ScnRenderDrSysParmAcc::setBorderBlmMax(f32 borderBlmMax) { m_drPixlPostParm->m_borderBlmMax = borderBlmMax; }
 
 void ScnRenderDrSysParmAcc::setBlmWeight(f32 x, f32 y, f32 z) {
-  f32 *blmWeight = m_drPixlPostParm->m_blmWeight;
+  f32 *blmWeight = m_drPixlPostParm->m_blmWeight[0];
   blmWeight[0] = x;
   blmWeight[1] = y;
   blmWeight[2] = z;
 }
 
 void ScnRenderDrSysParmAcc::setBlmStr(f32 x, f32 y, f32 z) {
-  f32 *blmStr = m_drPixlPostParm->m_blmStr;
+  f32 *blmStr = m_drPixlPostParm->m_blmStr[0];
   blmStr[0] = x;
   blmStr[1] = y;
   blmStr[2] = z;
 }
 
 void ScnRenderDrSysParmAcc::setBlmGauss(f32 x, f32 y, f32 z) {
-  f32 *blmGauss = &m_drPixlPostParm->m_blmStr[5];
+  f32 *blmGauss = m_drPixlPostParm->m_blmStr[1];
   blmGauss[0] = x;
   blmGauss[1] = y;
   blmGauss[2] = z;
@@ -110,11 +110,11 @@ f32 ScnRenderDrSysParmAcc::getBorderBlmSecMul() const { return m_drPixlPostParm-
 
 f32 ScnRenderDrSysParmAcc::getBorderBlmMax() const { return m_drPixlPostParm->m_borderBlmMax; }
 
-const f32 *ScnRenderDrSysParmAcc::getBlmWeight() const { return m_drPixlPostParm->m_blmWeight; }
+const f32 *ScnRenderDrSysParmAcc::getBlmWeight() const { return m_drPixlPostParm->m_blmWeight[0]; }
 
-const f32 *ScnRenderDrSysParmAcc::getBlmStr() const { return m_drPixlPostParm->m_blmStr; }
+const f32 *ScnRenderDrSysParmAcc::getBlmStr() const { return m_drPixlPostParm->m_blmStr[0]; }
 
-const f32 *ScnRenderDrSysParmAcc::getBlmGauss() const { return &m_drPixlPostParm->m_blmStr[5]; }
+const f32 *ScnRenderDrSysParmAcc::getBlmGauss() const { return m_drPixlPostParm->m_blmStr[1]; }
 
 void ScnRenderDrSysParmAcc::setLensFlare(bool lensFlare) { m_drPixlPostParm->m_lensFlare = lensFlare; }
 

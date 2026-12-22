@@ -250,6 +250,8 @@ public:
   static s32 s_nDblMemIdx;
   static s32 s_nDblNowIdx;
   static s32 s_nTriNowIdx;
+  void setToonDirLightScale(bool toonDirLightScale) { m_toonDirLightScale = toonDirLightScale; }
+
   static bool s_bSRGBMode;
   static bool s_bFogSRGB;
   static bool s_bSeamDebug;
@@ -335,7 +337,8 @@ public:
   u8 _1cca[0x1ccc - 0x1cca];
   s32 unknown1ccc;    // Inferred role: operation mode index of the distance tables; original member name unknown.
   f32 unknown1cd0[2]; // Inferred role: pos model far render distance per operation mode; original member name unknown.
-  f32 unknown1cd8[9]; // Inferred role: seam base map render distance per operation mode; original member name unknown.
+  f32 unknown1cd8[8]; // Inferred role: seam base map render distance per operation mode; original member name unknown.
+  s32 unknown1cf8;    // Inferred role: value of the system ini key gpucount; original member name unknown.
   s32 unknown1cfc;    // Inferred role: seam read lv; original member name unknown.
   f32 unknown1d00;    // Inferred role: seam base map read distance, added to the read check distance by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
   f32 unknown1d04;    // Inferred role: seam base map vertex read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
@@ -371,7 +374,7 @@ public:
   u8 _1d74[0x1d75 - 0x1d74];
   bool unknown1d75; // Inferred role: IBL skip; original member name unknown.
   bool unknown1d76; // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
-  u8 _1d77[0x1d78 - 0x1d77];
+  bool unknown1d77; // Inferred role: value of the system ini key aoskip; original member name unknown.
   bool unknown1d78; // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
   u8 _1d79[0x1d7a - 0x1d79];
   bool unknown1d7a;   // Inferred role: shadow map override; original member name unknown.

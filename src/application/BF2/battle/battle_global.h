@@ -165,6 +165,7 @@ public:
   void ResetBGM();
   void InitializeConditionParameter();
   void DeleteElementalComboSlow();
+  void DeleteDelayElementalComboSlow(f32 delay);
   void DeleteElementalComboCamera();
   void UpdateMapRev();
   void RegisterElementalComboCamera(mm::mtl::IntrusivePtr<fw::Camera> camera, gf::GF_OBJ_HANDLE *handle);

@@ -621,6 +621,41 @@ void VideoRenderer::OnOutputAvailable(int index, s64 presentationTimeUs, u32 fla
   nn::os::UnlockMutex(&unknown230);
 }
 
+MovieDecoderPlayer::MovieDecoderPlayer() {
+  unknown00 = nullptr;
+  unknown08 = nullptr;
+  unknown10 = nullptr;
+  unknown430 = nullptr;
+  unknown438 = nullptr;
+  unknownb00 = 0;
+  unknownb54 = 6;
+  unknown440 = 0;
+  unknownb58 = 4;
+  unknown470 = 0x40000;
+  unknownb04 = 0;
+  unknown444 = -1;
+  unknown448 = -1;
+  unknown44c = -1;
+  unknown450 = -1;
+  unknown468 = -1;
+  unknown46c = -2;
+  unknown458 = -1.0;
+  unknown460 = -1;
+  unknownb08 = false;
+  unknownb09 = false;
+  unknownb48 = true;
+  unknownb49 = true;
+  unknownb20 = nullptr;
+  unknownb28 = nullptr;
+  unknownb30 = false;
+  unknownb38 = 0;
+  unknownb40 = 0;
+  unknownb4c = 0;
+  unknownb50 = 0;
+  nn::os::InitializeMutex(&unknowna38, false, 0);
+  nn::os::InitializeMutex(&unknowna18, false, 0);
+}
+
 movie::Status MovieDecoderPlayer::AddBufferToAudioIndexList(int index) {
   nn::os::LockMutex(&unknowna18);
   unknown9e8.push_back(index);

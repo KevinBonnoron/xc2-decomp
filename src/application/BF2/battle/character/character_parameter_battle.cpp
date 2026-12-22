@@ -140,6 +140,13 @@ gf::GfObjPropertyCharacter *CharacterParameter::GetCharacterProperty() const {
 
 gf::GfObj *CharacterParameter::GetBuddyObject() const { return gf::GfObjUtil::getObj(unknown10); }
 
+void CharacterParameter::InitializeAttackParam() {
+  unknownb0 = 0;
+  // The game clears the 9-byte block at 0xb4..0xbc without touching unknownb2.
+  __builtin_memset(&unknownb4Data, 0, sizeof(unknownb4Data));
+  unknownb4Data.unknownbc_7 = 1;
+}
+
 bool CharacterParameter::InitializeEnhance() const {
   unknown5e0_2 = true;
   return true;
@@ -892,7 +899,7 @@ void PlayerParameter::AddUseWeapon(int weapon) {
 
 f32 PlayerParameter::GetUseWeaponRate(int weapon) const {
   if (unknown65c == 0) {
-    return weapon == unknownbc_0 ? 1.0f : 0.0f;
+    return weapon == unknownb4Data.unknownbc_0 ? 1.0f : 0.0f;
   }
 
   u32 count = unknown5f0[weapon];

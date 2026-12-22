@@ -801,7 +801,45 @@ void SeqManager::logout() {
   }
 }
 
+// The nested ifs around one `result = true;` are what keeps the two endings of the function apart, as in the game: `return a && !b;` or an early `return false;` compile to a select.
+bool SeqManager::checkWaitSeam(const SeqInfo &info, bool isSeamless) {
+  bool result = false;
+  if (info.unknown54 >= 2 && info.unknown54 <= 4) {
+    if (!isSeamless) {
+      result = true;
+    }
+  }
+  return result;
+}
+
 bool SeqManager::checkWait3D(const SeqInfo &info) { return (Manager::get()->getPlayParam(2) | info.unknowne8) == 0; }
+
+bool SeqManager::checkSkipClear(const SeqInfo &info) {
+  bool isEnd = Manager::get()->isEndFadeOut();
+  bool isLink = info.unknowne8 != 0;
+  bool isNext = info.unknownec != 0;
+  bool result = false;
+  if (!isEnd) {
+    if (info.unknowne4 != 0) {
+      if (!isNext) {
+        if (!isLink) {
+          result = true;
+        }
+      }
+    } else {
+      if (!isLink) {
+        result = true;
+      }
+    }
+  } else {
+    if (!isNext) {
+      if (!isLink) {
+        result = true;
+      }
+    }
+  }
+  return result;
+}
 
 bool SeqManager::checkSyncBgm(const SeqInfo &info, bool isSync) {
   if (Manager::get()->isEndFadeOut() || info.unknowne4 == 0) {

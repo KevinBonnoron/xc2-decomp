@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "dr/dr_res_mdo_seam_res.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace mtl {
@@ -11,10 +12,6 @@ class ALLOC_HANDLE;
 namespace grlib {
 class CGLibTriUniformArray;
 } // namespace grlib
-
-namespace mm {
-struct Vec3;
-} // namespace mm
 
 namespace ml {
 class DrCalcClipMan;
@@ -81,6 +78,12 @@ struct unknown786 {
   u32 unknown18;    // Inferred role: vertex id; original member name unknown.
   u32 unknown1c;    // Inferred role: second vertex id, used when the work has bit 9 of unknowna0 set; original member name unknown.
   u8 _20[0x24 - 0x20];
+
+  // Inferred role: whether a position is in the area grown by a margin; original name unknown.
+  inline bool unknown001(const mm::Vec3 &position, f32 margin) const {
+    return position.x <= unknown00[0] + margin && position.z <= unknown00[2] + margin && position.x >= unknown0c[0] - margin && position.z >= unknown0c[2] - margin &&
+           position.y <= unknown00[1] + margin && position.y >= unknown0c[1] - margin;
+  }
 };
 
 static_assert(offsetof(unknown786, unknown0c) == 0x0c, "");

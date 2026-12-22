@@ -4,6 +4,7 @@
 #include "event/manager.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_debug.h"
+#include "ml/attr_transform.h"
 #include "ml/dev_graph.h"
 #include "ml/event_view.h"
 #include "ml/scn.h"
@@ -27,6 +28,123 @@ void ManiManager::adjestPosY(mm::Vec3 &position) {
   start.z = position.z;
   if (fw::ColiCheck::getSnapPos(result, start, 6.0f, 0xffffffff)) {
     position = result;
+  }
+}
+
+// Inferred role: appends the item of a callback and marks the manipulator active; original name unknown.
+void ManiManager::unknown905(IManiCallback *callback, const mm::Mat44 &origin, const mm::Mat44 &inverse, const mm::Mat44 &local, const mm::Mat44 &localOrigin) {
+  Item item = {callback, origin, inverse, local, localOrigin};
+  unknown20.push_back(item);
+  unknown18.set(FLAG_UNKNOWN_2);
+}
+
+// 0x7100108d40, 2014 instructions. Written through current, the address of the type stays in a register as in the game; the item is appended in each case.
+// Ruling 8: the stores after the manipulator is created are written out in the three cases; as a member helper they give 1470 instructions.
+void ManiManager::addManipulate(IManiCallback *callback, MANI_TYPE type) {
+  if (!unknown18.test(FLAG_UNKNOWN_0) || !unknown1c.test(DEBUG_FLAG_UNKNOWN_0)) {
+    return;
+  }
+  MANI_TYPE &current = unknown22030;
+  if (type == MANI_TYPE_UNKNOWN_0 || current == type) {
+    type = current;
+  } else {
+    clearManipulate();
+  }
+  if (exist(unknown20, callback)) {
+    return;
+  }
+  IManiCallback::StartParam param;
+  mm::Mat44 origin;
+  mm::Mat44 inverse;
+  mm::Mat44 local;
+  mm::Mat44 localOrigin;
+  switch (type) {
+  case MANI_TYPE_UNKNOWN_1: {
+    if (!callback->OnManiStartPos(param)) {
+      return;
+    }
+    origin = param.unknown00;
+    inverse.unknown014(origin);
+    local = param.unknown40;
+    localOrigin = local * origin;
+    if (unknown20.empty()) {
+      ml::AttrTransform transform;
+      transform.clear();
+      transform.unknown30 = local;
+      transform.unknown130 |= ml::AttrTransform::FLAG_UNKNOWN_0;
+      transform.update();
+      ml::Scn *scn = Manager::get()->getScn();
+      scn->m_scnDebug->clrManipulator();
+      scn->m_scnDebug->setManipulatorTrans(&origin, nullptr);
+      scn->m_scnDebug->getManipulator()->setTrans(transform);
+      current = type;
+      unknown22040 = origin;
+      unknown22080 = local;
+      unknown220c0 = local * origin;
+      unknown22100.unknown014(unknown220c0);
+      unknown22140 = transform.unknown70;
+    }
+    unknown905(callback, origin, inverse, local, localOrigin);
+    break;
+  }
+  case MANI_TYPE_UNKNOWN_2: {
+    if (!callback->OnManiStartRot(param)) {
+      return;
+    }
+    origin = param.unknown00;
+    inverse.unknown014(origin);
+    local = param.unknown40;
+    localOrigin = local * origin;
+    if (unknown20.empty()) {
+      ml::AttrTransform transform;
+      transform.clear();
+      transform.unknown30 = local;
+      transform.unknown130 |= ml::AttrTransform::FLAG_UNKNOWN_0;
+      transform.update();
+      ml::Scn *scn = Manager::get()->getScn();
+      scn->m_scnDebug->clrManipulator();
+      scn->m_scnDebug->setManipulatorRot(&origin, nullptr);
+      scn->m_scnDebug->getManipulator()->setTrans(transform);
+      current = type;
+      unknown22040 = origin;
+      unknown22080 = local;
+      unknown220c0 = local * origin;
+      unknown22100.unknown014(unknown220c0);
+      unknown22140 = transform.unknown70;
+    }
+    unknown905(callback, origin, inverse, local, localOrigin);
+    break;
+  }
+  case MANI_TYPE_UNKNOWN_3: {
+    if (!callback->OnManiStartTar(param)) {
+      return;
+    }
+    origin = param.unknown00;
+    inverse.unknown014(origin);
+    local = param.unknown40;
+    localOrigin = local * origin;
+    if (unknown20.empty()) {
+      ml::AttrTransform transform;
+      transform.clear();
+      transform.unknown30 = local;
+      transform.unknown130 |= ml::AttrTransform::FLAG_UNKNOWN_0;
+      transform.update();
+      ml::Scn *scn = Manager::get()->getScn();
+      scn->m_scnDebug->clrManipulator();
+      scn->m_scnDebug->setManipulatorTrans(&origin, nullptr);
+      scn->m_scnDebug->getManipulator()->setTrans(transform);
+      current = type;
+      unknown22040 = origin;
+      unknown22080 = local;
+      unknown220c0 = local * origin;
+      unknown22100.unknown014(unknown220c0);
+      unknown22140 = transform.unknown70;
+    }
+    unknown905(callback, origin, inverse, local, localOrigin);
+    break;
+  }
+  default:
+    return;
   }
 }
 

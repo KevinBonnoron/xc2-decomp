@@ -552,6 +552,15 @@ Result SystemCore::RemoveSoundEffecter(SoundEffecter *effecter) {
   return result;
 }
 
+void SystemCore::AddSoundListener(SoundListener *listener) {
+  unknown708.Lock();
+  if (unknown4b0.unknown002(listener) < 0) {
+    unknown4b0.unknown003(listener);
+  }
+  listener->unknown7a = true;
+  unknown708.Unlock();
+}
+
 const void *SystemCore::GetDebugInfo() const { return &debugInfo_; }
 
 void SystemCore::UpdateGameFrame(f32 deltaTime) {

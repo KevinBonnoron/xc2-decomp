@@ -1370,6 +1370,33 @@ void SoundSsdDriver::setVolume(u32 handle, f32 volume, f32 time) {
   }
 }
 
+f32 SoundSsdDriver::getBgmVolume(const char *name) {
+  f32 volume = 1.0f;
+  if (name != nullptr) {
+    for (const char *p = name; *p != '\0'; p++) {
+      if (*p == '/' || *p == '\\') {
+        name = p + 1;
+      }
+    }
+    for (int i = 0; i < unknown1b70->GetRowCount(); i++) {
+      // The table entry is the file name without its extension.
+      const char *a = name;
+      const char *b = unknown1b70->GetString(i, 0);
+      while (true) {
+        const char c = *a++;
+        const char d = *b++;
+        if ((c == '.' || c == '\0') && d == '\0') {
+          return unknown1b70->GetFloat(i, 1);
+        }
+        if (c != d) {
+          break;
+        }
+      }
+    }
+  }
+  return volume;
+}
+
 f32 SoundSsdDriver::getVolume(u32 handle, SoundVolumeType type) {
   unknown001 access(*this, handle);
   f32 volume = 0.0f;
