@@ -1,5 +1,6 @@
 #pragma once
 #include "fw/fw_camera.h" // IWYU pragma: keep
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/singleton.h"
@@ -31,7 +32,10 @@ public:
   };
 
   struct DROP_ITEM_DATA {
-    u8 _00[0xc0]; // Role and original member names unknown.
+    gf::GF_OBJ_HANDLE *unknown00; // Inferred role: drop handle; original member name unknown.
+    u8 _08[0x10 - 0x08];
+    mm::Vec3 unknown10; // Inferred role: drop position; original member name unknown.
+    u8 _20[0xc0 - 0x20];
   };
 
   struct SP_ATTACK_DATA {
@@ -51,6 +55,7 @@ public:
   void UpdateProc(const fw::UpdateInfo &updateInfo);
   void AddDamageRate(int rate);
   void ModifyPosition();
+  void UpdateDropPos();
   void ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver);
   void ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade);
   f32 GetDamageRate() const;
@@ -74,7 +79,7 @@ public:
   gf::GF_OBJ_HANDLE *unknown08; // Inferred role: target handle; original member name unknown.
   u8 _10[0x20 - 0x10];
   mm::mtl::FixedVector<DROP_ITEM_DATA, 32> unknown20; // Inferred role: drop items; original member name unknown.
-  u8 _1828[0x192c - 0x1828];
+  u8 _1830[0x192c - 0x1830];
   f32 unknown192c; // Inferred role: bonus rate time; original member name unknown.
   u32 unknown1930; // Inferred role: total damage; original member name unknown.
   u8 _1934[0x1938 - 0x1934];
@@ -101,6 +106,8 @@ public:
 };
 
 static_assert(sizeof(ChainAttackManager::DROP_ITEM_DATA) == 0xc0, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown00) == 0x0, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown10) == 0x10, "");
 static_assert(sizeof(ChainAttackManager::SP_ATTACK_DATA) == 0x1c, "");
 static_assert(offsetof(ChainAttackManager, unknown08) == 0x8, "");
 static_assert(offsetof(ChainAttackManager, unknown20) == 0x20, "");
