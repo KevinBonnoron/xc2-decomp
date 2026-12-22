@@ -37,7 +37,7 @@ constexpr int MAP_DRIVER_REV_NUM = 9;
 constexpr int ATTACK_ATTRIBUTE_NONE = 9;
 
 static const int unknown001[8] = {1, 4, 5, 6, 7, 8, 13, 14}; // Inferred role: sound categories silenced by a jingle; original name unknown.
-static const u8 s_chainCountTable[3] = {25, 50, 100};        // Inferred role: chain count thresholds; original name unknown.
+static const u8 unknown002[3] = {25, 50, 100};               // Inferred role: chain count thresholds; original name unknown.
 
 constexpr f32 DAMAGE_RATE_SCALE = 65536.0f;
 constexpr u32 SE_COMMON_ERROR = 2;
@@ -75,7 +75,7 @@ void BattleGlobal::AddChainCount(bool isControl) {
   if (chain.unknown5aec > 2) {
     return;
   }
-  if (chain.unknown5ae8 < s_chainCountTable[chain.unknown5aec]) {
+  if (chain.unknown5ae8 < unknown002[chain.unknown5aec]) {
     return;
   }
   int next = chain.unknown5aec + 1;
@@ -511,7 +511,7 @@ void BattleGlobal::SetSlowDynamicsSpeed(u32 slow, int characterId, u32 speed) {
 }
 
 void BattleGlobal::DeleteDelayElementalComboSlow(f32 delay) {
-  SLOW_PROC_DATA *data = const_cast<SLOW_PROC_DATA *>(GetSlowProcDataConst(unknown5b20));
+  SLOW_PROC_DATA *data = const_cast<SLOW_PROC_DATA *>(GetSlowProcDataConst(unknown5af0Data.unknown5b20));
   if (data == nullptr) {
     return;
   }
@@ -839,7 +839,7 @@ void BattleGlobal::RegisterElementalComboCamera(mm::mtl::IntrusivePtr<fw::Camera
 }
 
 // Inferred role: names of the Bdat flags that enable the map revision of each driver; original name unknown.
-static const char *const unknown002[MAP_DRIVER_REV_NUM] = {"Rex", "Nia", "Sieg", "Tora", "Vandamme", "Melef", "Sin", "Metsu", "Sin2"};
+static const char *const unknown003[MAP_DRIVER_REV_NUM] = {"Rex", "Nia", "Sieg", "Tora", "Vandamme", "Melef", "Sin", "Metsu", "Sin2"};
 
 void BattleGlobal::UpdateMapRev() {
   int area = gf::GfGameUtil::getAntiBladeAreaBdatId();
@@ -859,7 +859,7 @@ void BattleGlobal::UpdateMapRev() {
       u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_MAP_REV);
       mm::mtl::FixStr<32> name;
       for (int i = 0; i < MAP_DRIVER_REV_NUM; i++) {
-        int isEnable = Bdat::getFlagVal(bdat, "Flag", area, unknown002[i]);
+        int isEnable = Bdat::getFlagVal(bdat, "Flag", area, unknown003[i]);
         MAP_DRIVER_REV_DATA *rev = &unknown5ac0[i];
         if (isEnable == 0) {
           rev->unknown00_0 = 1000;

@@ -37,37 +37,35 @@ public:
     gf::GF_OBJ_HANDLE *unknown10;   // Inferred role: driver handle; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown18;   // Inferred role: blade handle; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown20;   // Inferred role: target handle; original member name unknown.
-    u64 unknown28;
-    u64 unknown30;
-    u64 unknown38;
-    int unknown40; // Inferred role: step; original member name unknown.
-    int unknown44;
-    u16 unknown48;
-    u16 unknown4a;
-    int unknown4c;
-    u8 unknown50;
-    s8 unknown51;
-    u8 unknown52;
-    u8 unknown53; // Inferred role: movie step; original member name unknown.
-    u16 unknown54;
-    u16 unknown56;
-    u8 unknown58;
-    u8 unknown59;
-    u8 unknown5a; // Inferred role: slot; original member name unknown.
-    u8 unknown5b;
-    union {
-      u8 unknown5c;
-      struct {
-        u8 unknown5c_0 : 1;
-        u8 unknown5c_1 : 1;
-        u8 unknown5c_2 : 1; // Inferred role: update attack data; original member name unknown.
-        u8 unknown5c_3 : 1; // Inferred role: last attack driver; original member name unknown.
-        u8 unknown5c_4 : 1; // Role and original member name unknown.
-        u8 unknown5c_5 : 1; // Role and original member name unknown.
-        u8 unknown5c_6 : 1; // Inferred role: display third character; original member name unknown.
-        u8 : 1;
-      };
+    u64 unknown28;                  // Role and original member name unknown.
+    u64 unknown30;                  // Role and original member name unknown.
+    u64 unknown38;                  // Role and original member name unknown.
+    int unknown40;                  // Inferred role: step; original member name unknown.
+    int unknown44;                  // Role and original member name unknown.
+    u16 unknown48;                  // Role and original member name unknown.
+    u16 unknown4a;                  // Role and original member name unknown.
+    int unknown4c;                  // Role and original member name unknown.
+    u8 unknown50;                   // Role and original member name unknown.
+    s8 unknown51;                   // Role and original member name unknown.
+    u8 unknown52;                   // Role and original member name unknown.
+    u8 unknown53;                   // Inferred role: movie step; original member name unknown.
+    struct unknown001 {
+      u16 unknown54; // Role and original member name unknown.
+      u16 unknown56; // Role and original member name unknown.
+      u8 unknown58;  // Role and original member name unknown.
+      u8 unknown59;  // Role and original member name unknown.
+      u8 unknown5a;  // Inferred role: slot; original member name unknown.
+      u8 unknown5b;  // Role and original member name unknown.
     };
+    unknown001 unknown54; // Inferred role: the eight bytes Reset clears with one store; original member name unknown.
+    u8 unknown5c_0 : 1;   // Role and original member name unknown.
+    u8 unknown5c_1 : 1;   // Role and original member name unknown.
+    u8 unknown5c_2 : 1;   // Inferred role: update attack data; original member name unknown.
+    u8 unknown5c_3 : 1;   // Inferred role: last attack driver; original member name unknown.
+    u8 unknown5c_4 : 1;   // Role and original member name unknown.
+    u8 unknown5c_5 : 1;   // Role and original member name unknown.
+    u8 unknown5c_6 : 1;   // Inferred role: display third character; original member name unknown.
+    u8 : 1;
   };
 
   enum PROGRESS_ID {};
@@ -115,7 +113,8 @@ public:
 static_assert(sizeof(SpAttackManager::PROC_DATA) == 0x60, "");
 static_assert(offsetof(SpAttackManager::PROC_DATA, unknown40) == 0x40, "");
 static_assert(offsetof(SpAttackManager::PROC_DATA, unknown53) == 0x53, "");
-static_assert(offsetof(SpAttackManager::PROC_DATA, unknown5a) == 0x5a, "");
+static_assert(offsetof(SpAttackManager::PROC_DATA, unknown54) == 0x54, "");
+static_assert(offsetof(SpAttackManager::PROC_DATA::unknown001, unknown5a) == 0x6, "");
 static_assert(offsetof(SpAttackManager, unknown08) == 0x8, "");
 static_assert(offsetof(SpAttackManager, unknown28) == 0x28, "");
 static_assert(offsetof(SpAttackManager, unknown10) == 0x10, "");

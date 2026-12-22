@@ -31,7 +31,12 @@ void SpAttackManager::PROC_DATA::Reset() {
     unknown08 = nullptr;
   }
   // The assignment order reproduces the game's store schedule.
-  u8 flags = unknown5c & 0x88;
+  unknown5c_0 = 0;
+  unknown5c_1 = 0;
+  unknown5c_2 = 0;
+  unknown5c_4 = 0;
+  unknown5c_5 = 0;
+  unknown5c_6 = 0;
   unknown50 = 0;
   unknown10 = gf::unknown020;
   unknown18 = gf::unknown020;
@@ -44,9 +49,8 @@ void SpAttackManager::PROC_DATA::Reset() {
   unknown4a = 0;
   unknown4c = 0;
   unknown20 = gf::unknown020;
-  memset(&unknown54, 0, 8);
+  memset(&unknown54, 0, sizeof(unknown54));
   unknown53 = 0;
-  unknown5c = flags;
   unknown51 = -1;
   unknown52 = 0;
 }
@@ -162,7 +166,7 @@ int SpAttackManager::GetSpAttackSlot(gf::GF_OBJ_HANDLE *handle) const {
     return SP_ATTACK_SLOT_NONE;
   }
 
-  return proc->unknown5a;
+  return proc->unknown54.unknown5a;
 }
 
 gf::GF_OBJ_HANDLE *SpAttackManager::GetTargetHandle(gf::GF_OBJ_HANDLE *handle) const {
