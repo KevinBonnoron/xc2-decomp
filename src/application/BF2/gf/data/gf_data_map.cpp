@@ -310,16 +310,16 @@ WEATHERID GfDataMap::getWeatherIdByWeaType(u32 map, WEATYPE weatherType) {
   return WEATHER_F;
 }
 
-CLOUD_SEA GfDataMap::getCloudType(u32 map) { return static_cast<CLOUD_SEA>(GfDataManager::getDataGame()->unknown10a53c[map].unknown1c != 0); }
+CLOUD_SEA GfDataMap::getCloudType(u32 map) { return static_cast<CLOUD_SEA>(GfDataManager::getDataGame()->m_weather.unknown00[map].unknown1c != 0); }
 
 void GfDataMap::setCloudType(u32 map, CLOUD_SEA cloudType) {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  dataGame->unknown10a53c[map].unknown1c = cloudType != 0;
+  dataGame->m_weather.unknown00[map].unknown1c = cloudType != 0;
 }
 
 void GfDataMap::resetCloudType() {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  for (unknown119 &info : dataGame->unknown10a53c) {
+  for (unknown119 &info : dataGame->m_weather.unknown00) {
     info.unknown1c = 0;
   }
 }

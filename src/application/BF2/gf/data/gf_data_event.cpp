@@ -8,6 +8,7 @@
 #include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_game_flag.h"
 #include "mm_mtl/bitflag.h"
+#include "mm_mtl/fixed_array.h"
 
 #include <string.h>
 
@@ -296,8 +297,8 @@ bool GfDataEvent::isSaveEvent(u32 event) {
 }
 
 bool GfDataEvent::isSavedEvent(u32 event, const SDataGame &dataGame) {
-  for (u32 index = 0; index < dataGame.unknown1171d4; index++) {
-    if (dataGame.unknown10ae84[index].unknown00 == event) {
+  for (u32 index = 0; index < dataGame.unknown10ae84.unknownc350; index++) {
+    if (dataGame.unknown10ae84.unknown00[index].unknown00 == event) {
       return true;
     }
   }

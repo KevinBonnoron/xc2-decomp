@@ -2240,8 +2240,8 @@ static void unknown086(unknown125 &entry, u32 event) {
 
 // Inferred helper: appends a saved event entry unless the list is full; original name unknown.
 static void unknown087(SDataGame &dataGame, const unknown125 &entry) {
-  if (dataGame.unknown1171d4 < 500) {
-    dataGame.unknown10ae84[dataGame.unknown1171d4++] = entry;
+  if (dataGame.unknown10ae84.unknownc350 < 500) {
+    dataGame.unknown10ae84.unknown00[dataGame.unknown10ae84.unknownc350++] = entry;
   }
 }
 
@@ -3010,8 +3010,8 @@ bool GfGameUtil::setupSaveAchievementPopup(u32 blade, u32 achievement, u32 level
   }
 
   SDataGame *dataGame = GfDataManager::getDataGame();
-  if (dataGame->unknown117688 < ACHIEVEMENT_UNKNOWN_300) {
-    unknown107 &popup = dataGame->unknown1171d8[dataGame->unknown117688++];
+  if (dataGame->unknown1171d8.unknown4b0 < ACHIEVEMENT_UNKNOWN_300) {
+    unknown107 &popup = dataGame->unknown1171d8.unknown00[dataGame->unknown1171d8.unknown4b0++];
     popup.unknown00 = blade;
     popup.unknown02 = achievement;
     popup.unknown03 = level;
@@ -3022,9 +3022,9 @@ bool GfGameUtil::setupSaveAchievementPopup(u32 blade, u32 achievement, u32 level
 
 void GfGameUtil::execSaveAchievementPopup(u32 blade) {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  u32 &popupNum = dataGame->unknown117688;
+  u32 &popupNum = dataGame->unknown1171d8.unknown4b0;
   for (u32 index = 0; index < popupNum;) {
-    unknown107 &popup = dataGame->unknown1171d8[index];
+    unknown107 &popup = dataGame->unknown1171d8.unknown00[index];
     if (popup.unknown00 != blade) {
       index++;
       continue;
@@ -3036,7 +3036,7 @@ void GfGameUtil::execSaveAchievementPopup(u32 blade) {
       break;
     }
 
-    popup = dataGame->unknown1171d8[popupNum - 1];
+    popup = dataGame->unknown1171d8.unknown00[popupNum - 1];
     popupNum--;
   }
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_array.h"
 #include "types.h"
 #include <stddef.h>
 
@@ -79,6 +80,12 @@ struct unknown119 {
 
 static_assert(offsetof(unknown119, unknown1c) == 0x1c, "");
 static_assert(sizeof(unknown119) == 0x20, "");
+
+struct SDataWeather {
+  mm::mtl::FixedArray<unknown119, 64> unknown00; // Inferred role: map infos; original member name unknown.
+};
+
+static_assert(sizeof(SDataWeather) == 0x800, "");
 
 class GfDataMap {
 public:
