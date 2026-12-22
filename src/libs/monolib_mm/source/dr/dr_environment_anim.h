@@ -11,6 +11,7 @@ struct Vec3;
 
 namespace ml {
 class DrFogObjGbl;
+class DrLightObjAmb;
 class DrLightObjDir;
 class DrLightObjPnt;
 class DrLightObjSpt;
@@ -44,12 +45,14 @@ struct LgtObjData {
   u32 unknown08;    // Inferred role: flags, bit 0 enables the range check; original member name unknown.
   f32 unknown0c[3]; // Inferred role: color; original member name unknown.
   f32 unknown18;    // Inferred role: intensity; original member name unknown.
-  u8 _1c[0x22 - 0x1c];
+  f32 unknown1c;    // Inferred role: shadow range of a spot light; original member name unknown.
+  u8 _20[0x22 - 0x20];
   u16 unknown22; // Inferred role: group; original member name unknown.
   f32 unknown24; // Inferred role: light intensity scale, 1.0 when zero; original member name unknown.
   u16 unknown28; // Inferred role: animation index; original member name unknown.
   u16 unknown2a; // Inferred role: offset of the rotation values in floats; original member name unknown.
-  u8 _2c[0x30 - 0x2c];
+  u16 unknown2c; // Inferred role: time index passed to DrEnvironmentTime::calcTimeInfo; original member name unknown.
+  u16 unknown2e; // Inferred role: index of the weather variant list; original member name unknown.
 };
 
 static_assert(offsetof(LgtObjData, unknown04) == 0x04, "");
@@ -114,6 +117,7 @@ public:
   void setFrame(f32 frame);
   void calcFrameUpdate(const LgtObjData *obj, f32 frame);
   void calcFogFrameUpdate(const LgtGlbFogObj *obj, f32 frame);
+  void calcAnimAmbient(DrLightObjAmb *light, const LgtObjData *data, f32 frame);
   void calcAnimDir(DrLightObjDir *light, const LgtObjData *data, f32 frame);
   void setupAnmVal(const f32 *values);
   void calcAnmMatrix(mm::Mat44 &matrix);
@@ -185,6 +189,7 @@ public:
   void envfog_parm_color_sunB(DrFogObjGbl *fog, const LgtAnimInf *inf, f32 frame);
   u16 getBitAttr(const LgtAnimInf *inf, f32 frame);
 
+  static void (DrEnvironmentAnim::*s_pCallAmb[])(const LgtAnimInf *inf, f32 frame);
   static void (DrEnvironmentAnim::*s_pFogAnim[])(DrFogObjGbl *fog, const LgtAnimInf *inf, f32 frame);
   static void (DrEnvironmentAnim::*s_pCallDir[])(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame);
   static void (DrEnvironmentAnim::*s_pCallPnt[])(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame);

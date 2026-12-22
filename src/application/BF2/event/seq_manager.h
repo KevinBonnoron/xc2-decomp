@@ -286,7 +286,8 @@ private:
   SeqInfo m_seqInfo;                        // Inferred role: info; original member name unknown.
   int unknown2840;                          // Inferred role: next event; original member name unknown.
   int unknown2844;                          // Inferred role: previous category; original member name unknown.
-  u64 unknown2848;                          // Role and original member name unknown; cleared by init.
+  int unknown2848;                          // Inferred role: model reuse counter; original member name unknown.
+  int unknown284c;                          // Role and original member name unknown; cleared by init.
   u32 unknown2850;                          // Inferred role: login state; original member name unknown.
   u8 _2854[0x2858 - 0x2854];
 };

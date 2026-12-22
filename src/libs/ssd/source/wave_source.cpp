@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "ssd/ssd_sound.h"
 #include "ssd/ssd_sound_core.h"
 #include "ssd/ssd_text.h"
@@ -50,7 +52,7 @@ u8 *WaveSource::GetDataAddress(int index) const {
   return unknown80 + offset;
 }
 
-u32 WaveSource::GetDataSize() const {
+size_t WaveSource::GetDataSize() const {
   if (unknown34 == unknown001_3) {
     return unknown70->unknown34;
   }

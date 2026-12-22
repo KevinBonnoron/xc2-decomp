@@ -118,6 +118,7 @@ public:
     Impl();
     void initPad();
     void stateInitialize(f32 time);
+    void stateFinalize(f32 time);
     void stateUpdate(f32 time);
     void updatePad(f32 time);
     void updateNpad();

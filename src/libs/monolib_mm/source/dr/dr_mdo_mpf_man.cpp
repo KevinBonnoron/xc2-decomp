@@ -25,7 +25,7 @@ DrMdoMpfMan::DrMdoMpfMan(DrMan *man)
   u8 *memory = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, 0x2e5a20, 0x10, false, "no name", 0));
   unknowne8 = static_cast<_MPFWorkAutoInf *>(static_cast<void *>(memory + 0x2000));
   unknown3d28 = memory;
-  unknown3d00 = memory;
+  unknown3d00 = static_cast<u32 *>(static_cast<void *>(memory));
   unknown3d10 = memory + 0x2c2000;
   m_mPFWorkAutoPos = static_cast<_MPFWorkAutoPos *>(static_cast<void *>(memory + 0x2e2000));
   unknown3d38 = static_cast<f32 *>(static_cast<void *>(memory + 0x2e3e00));

@@ -101,7 +101,7 @@ f32 GfBdatLookAt::getMaxLower() {
   return 5.0f;
 }
 
-u16 GfBdatLookAt::getCharaType(u32 category, u32 refId) {
+u32 GfBdatLookAt::getCharaType(u32 category, u32 refId) {
   if (unknown28) {
     return getCharactorInfo(category, refId).unknown02;
   }

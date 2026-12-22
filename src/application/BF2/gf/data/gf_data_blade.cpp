@@ -795,6 +795,25 @@ SDataBladeAchievement *GfDataBlade::getAchievInfo(u32 blade, u32 line) {
   return &dataBlade->unknownc4[0];
 }
 
+bool GfDataBlade::isCompleteAchievement(u32 blade) {
+  if (getSDataBlade(blade).unknown664 < 5) {
+    return false;
+  }
+  for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_9; line++) {
+    SDataBladeAchievement *achievInfo = getAchievInfo(blade, line);
+    for (u32 level = ACHIEVEMENT_UNKNOWN_5; level > 1; level--) {
+      AchievQuest &achievQuest = achievInfo->m_achievQuest[level - 1];
+      if (achievQuest.m_questID.empty()) {
+        continue;
+      }
+      if ((achievQuest.unknown0c & 1) == 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 u32 GfDataBlade::getKizunaringMax(u32 blade) {
   u32 count = 0;
   for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {

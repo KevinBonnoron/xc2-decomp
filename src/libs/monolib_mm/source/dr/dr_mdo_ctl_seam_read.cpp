@@ -121,7 +121,7 @@ template <typename T> inline void DrMdoCtlSeamRead::unknown007(DrResMdoSeamMemOb
   call->unknown1e = kind;
   call->unknown1c = handle;
   call->unknown18 = wait->unknown08;
-  call->unknown1a = wait->unknown0c;
+  call->unknown1a = static_cast<u8>(wait->unknown0c);
 }
 
 void DrMdoCtlSeamRead::callBaseMapStream(_wkSeamReadWait *wait) {
@@ -197,7 +197,7 @@ void DrMdoCtlSeamRead::callInstMapStream(_wkSeamReadWait *wait) {
         call->unknown1e = 2;
         call->unknown1c = handle;
         call->unknown18 = wait->unknown08;
-        call->unknown1a = wait->unknown0c;
+        call->unknown1a = static_cast<u8>(wait->unknown0c);
         unknownc7c |= 0x10000;
         return;
       }

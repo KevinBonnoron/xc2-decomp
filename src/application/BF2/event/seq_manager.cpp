@@ -14,14 +14,17 @@
 #include "event/debug_manager.h"
 #include "event/effect_manager.h"
 #include "event/env_manager.h"
+#include "event/extend.h"
 #include "event/fade_ctrl.h"
 #include "event/fade_manager.h"
 #include "event/fade_planner.h"
+#include "event/form_manager.h"
 #include "event/frame_manager.h"
 #include "event/hide_manager.h"
 #include "event/light_manager.h"
 #include "event/lipsync_manager.h"
 #include "event/manager.h"
+#include "event/mdlstm_data.h"
 #include "event/mdlstm_manager.h"
 #include "event/memory_manager.h"
 #include "event/motstm_manager.h"
@@ -70,6 +73,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
+#include "mtl/alloc_handle.h"
 #include "scn/scn_render_dr_sys_parm_acc.h"
 
 namespace gf {
@@ -868,6 +872,7 @@ void SeqManager::init() {
   m_start_loading.unknown08 = false;
   unknown170 &= ~(FLAG_UNKNOWN_4 | FLAG_UNKNOWN_5 | FLAG_UNKNOWN_6 | FLAG_UNKNOWN_7 | FLAG_UNKNOWN_8);
   unknown2848 = 0;
+  unknown284c = 0;
   m_seqInfo.setup(Manager::get()->getSceneName());
   if (!m_seqInfo.exist()) {
     return;
@@ -959,6 +964,114 @@ void SeqManager::init() {
   if (!(unknown170 & FLAG_UNKNOWN_2)) {
     param.val(1).setS32(m_seqInfo.unknown48);
     unknown200.push_back(&m_start_notice, param);
+  }
+}
+
+void SeqManager::setupScene() {
+  m_start_loading.unknown08 = false;
+  m_seqInfo.setup(Manager::get()->getSceneName());
+  if (!m_seqInfo.exist()) {
+    return;
+  }
+  if (*m_seqInfo.unknown58 != '\0') {
+    mm::mtl::Singleton<MstxtManager>::getPtr()->load(m_seqInfo.unknown58);
+  }
+  if (m_seqInfo.unknown54 == 3) {
+    mm::mtl::Singleton<LipsyncManager>::getPtr()->load(mm::mtl::Singleton<Extend>::getPtr()->filename(m_seqInfo.unknown58));
+  }
+  if (m_seqInfo.unknown54 > 2) {
+    mm::mtl::Singleton<EffectManager>::getPtr()->load(m_seqInfo.unknown04.c_str());
+  }
+  if (m_seqInfo.unknown54 == 4) {
+    mm::mtl::Singleton<FrameManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<CharaManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<EffectManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<CamManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<LightManager>::getPtr()->setStreamMode(true);
+  } else {
+    mm::mtl::Singleton<FrameManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<CharaManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<EffectManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<CamManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<LightManager>::getPtr()->setStreamMode(false);
+  }
+  // Written on the flag word, as the BgmManager hand over flag of exec::update is: through setUseHood the select has the other polarity.
+  if (m_seqInfo.unknown110 != 0) {
+    mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 |= CharaManager::FLAG_UNKNOWN_5;
+  } else {
+    mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 &= ~CharaManager::FLAG_UNKNOWN_5;
+  }
+  if (m_seqInfo.unknown54 == 4) {
+    if (!(unknown170 & FLAG_UNKNOWN_4)) {
+      mm::mtl::Singleton<MdlstmManager>::getPtr()->create(mm::mtl::Singleton<MemoryManager>::getPtr()->getResHandle());
+    }
+    unknown170 |= FLAG_UNKNOWN_4;
+    if (!(unknown170 & FLAG_UNKNOWN_5)) {
+      mm::mtl::Singleton<MotstmManager>::getPtr()->create(mm::mtl::Singleton<MemoryManager>::getPtr()->getMotstmHandle());
+    }
+    mm::mtl::Singleton<MotstmManager>::getPtr()->loadStream(Manager::get()->getSceneName());
+    unknown170 |= FLAG_UNKNOWN_5;
+  }
+  if (!mm::mtl::Singleton<DebugManager>::getPtr()->isDisableReuse() && __builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf09370100") == 0) {
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->setReuseEnable(true);
+  }
+  if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isReuseEnable()) {
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->setReuseFlag(unknown2848);
+    unknown2848++;
+  }
+  if (m_seqInfo.unknown115) {
+    if (!(unknown170 & FLAG_UNKNOWN_6)) {
+      mm::mtl::Singleton<CsSndManager>::getPtr()->preloadAuto(m_seqInfo.unknown04.c_str());
+    }
+    unknown170 |= FLAG_UNKNOWN_6;
+  }
+  if (m_seqInfo.unknown54 == CATEGORY_UNKNOWN_5) {
+    if (!mm::mtl::Singleton<DebugManager>::getPtr()->isMovieDebug() && !(unknown170 & FLAG_UNKNOWN_7)) {
+      mm::mtl::Singleton<MovieManager>::getPtr()->preloadAuto(m_seqInfo.unknown04.c_str(), false);
+    }
+    unknown170 |= FLAG_UNKNOWN_7;
+  }
+  if (Manager::get()->getPlayParam(3) != 0) {
+    MdlstmData::Info info = {};
+    info.unknown00 = gf::GfDataBlade::getResourceNameModel(Manager::get()->getPlayParam(3));
+    info.unknown84 = 2;
+    info.unknown88 = Manager::get()->getPlayParam(3);
+    info.unknown8c = 0;
+    info.unknown90 = false;
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->addReplaceInfo(info);
+  }
+  unsigned char *bdat = Bdat::getFP("EVT_listBl");
+  if (Bdat::getIdTop(bdat) <= m_seqInfo.unknown48 && m_seqInfo.unknown48 < Bdat::getIdTop(bdat) + Bdat::getIdCount(bdat)) {
+    mm::mtl::Singleton<SeManager>::get().load("se_ev_bl_create");
+  }
+  if (*m_seqInfo.unknown108 != '\0') {
+    mm::mtl::Singleton<LightManager>::getPtr()->loadEvtLight(m_seqInfo.unknown108);
+  }
+  if (__builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf01010100") == 0 || __builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf01030100") == 0) {
+    mm::mtl::Singleton<UIManager>::getPtr()->startOpeningTelop();
+  }
+  if (__builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf10470100") == 0) {
+    mm::mtl::Singleton<UIManager>::getPtr()->openStaffroll();
+  }
+  if (m_seqInfo.unknown54 < 3 || __builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf08030100") == 0) {
+    mm::mtl::Singleton<SkipManager>::getPtr()->setSkipFastEnable(false);
+  } else {
+    mm::mtl::Singleton<SkipManager>::getPtr()->setSkipFastEnable(true);
+  }
+  CmdParam param;
+  param.val(0).setUserdata(this);
+  unknown200.push_back(&m_start_loading, param);
+  switch (m_seqInfo.unknown54) {
+  case 1:
+    param.val(1).setS32(9999);
+    unknown200.push_back(&m_start_other, param);
+    break;
+  case 2:
+    if (m_seqInfo.unknown12c != 0) {
+      param.val(1).setS32(mm::mtl::Singleton<FormManager>::getPtr()->getReplaceNum(m_seqInfo.unknown12c));
+      unknown200.push_back(&m_start_other, param);
+    }
+    break;
   }
 }
 

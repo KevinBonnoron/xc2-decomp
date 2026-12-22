@@ -283,6 +283,45 @@ void GfMenuObjCharSelect::dispOffCopyChar(ui::UIObjectAcc &acc, u32 type) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves out or dims one character layer of the sub menu. User: GfMenuObjCharSelect::moveCharSubMenuOut (0x7100432334, 236 instructions).
+// Written in the loop, the body of the first unrolled copy of the arm without `all` goes out of line (252 instructions); a helper for the selected character alone gives 251,
+// one for the dim statements 252.
+static void moveCharLayer(GfMenuObjUtil::CtrlParam &param, ui::UIObjectAcc &acc, u32 i, u32 kind, mm::mtl::FixedArray<int, 8> &controls, bool all) {
+  u32 layer = acc.searchChild(unknown008[i]);
+  if (i == kind) {
+    u32 move;
+    if (kind != 0) {
+      move = acc.searchChild("LAY_char_bl_move");
+    } else {
+      move = acc.searchChild("LAY_char_dr_move");
+    }
+    param.unknown007("warp_l", 0);
+    param.unknown11 = true;
+    GfMenuObjUtil::startCtrl(move, param, nullptr);
+    param.unknown004("fade_in_r");
+    param.unknown11 = true;
+    controls[kind] = GfMenuObjUtil::startCtrl(layer, param, nullptr);
+  } else if (all) {
+    param.unknown08 = 1;
+    param.unknown0c = 0;
+    param.unknown00 = 0.4f;
+    GfMenuObjUtil::startCtrl(layer, param, nullptr);
+  }
+}
+
+void GfMenuObjCharSelect::moveCharSubMenuOut(ui::UIObjectAcc &acc, u32 kind, mm::mtl::FixedArray<int, 8> controls, bool all) {
+  GfMenuObjUtil::CtrlParam param;
+  for (u32 i = 0; i < 4; i++) {
+    moveCharLayer(param, acc, i, kind, controls, all);
+  }
+  u32 status = acc.searchChild("LAY_status");
+  param.unknown08 = 1;
+  param.unknown0c = 0;
+  param.unknown00 = 0.4f;
+  GfMenuObjUtil::startCtrl(status, param, nullptr);
+}
+
 void GfMenuObjCharSelect::moveCharSubMenuIn(ui::UIObjectAcc &acc, u32 kind, mm::mtl::FixedArray<int, 8> controls, bool fade, bool solo) {
   GfMenuObjUtil::CtrlParam param;
   ui::UIObjectAcc menu(acc.searchChild("LAY_sub_menu"));

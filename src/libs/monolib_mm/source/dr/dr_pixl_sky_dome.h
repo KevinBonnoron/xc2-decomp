@@ -33,9 +33,7 @@ public:
   u8 _18[0x20 - 0x18];
   mm::Vec3 unknown20; // Inferred role: set by the constructor only; original member name unknown.
   mm::Vec3 unknown30; // Inferred role: set by the constructor only; original member name unknown.
-  f32 unknown40;      // Inferred role: set by the constructor only; original member name unknown.
-  s32 unknown44;      // Inferred role: set by the constructor only; original member name unknown.
-  s32 unknown48;      // Inferred role: set by the constructor only; original member name unknown.
+  mm::Vec3 unknown40; // Inferred role: set by the constructor only; original member name unknown.
 };
 
 static_assert(offsetof(DrPixlSkyDome, m_drMan) == 0x00, "");
@@ -45,6 +43,5 @@ static_assert(offsetof(DrPixlSkyDome, unknown14) == 0x14, "");
 static_assert(offsetof(DrPixlSkyDome, unknown20) == 0x20, "");
 static_assert(offsetof(DrPixlSkyDome, unknown30) == 0x30, "");
 static_assert(offsetof(DrPixlSkyDome, unknown40) == 0x40, "");
-static_assert(offsetof(DrPixlSkyDome, unknown48) == 0x48, "");
 
 } // namespace ml

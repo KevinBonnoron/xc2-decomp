@@ -171,6 +171,13 @@ public:
   ~DrPixlPostParm();
   DrPixlPostParm &operator=(const DrPixlPostParm &parm);
   void calcOfsRenderCheck(f32 x, f32 y);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: restarts the reduction with a render mode. User: DrMan::beginSetup (0x71007c9c30, 768 instructions, three call sites). Forms tried without the helper: the two stores
+  // written through unknown120[unknown1c98] at each site give 774 instructions.
+  void restartReduction(s32 mode) {
+    unknownfe4 = mode;
+    unknownfe8 = 0;
+  }
   void calcReductionBuffer(int &width, int &height);
   bool isReductionBuffer(const DrCalcGpuCost *gpuCost, bool isAuto, int width, int height);
   bool updateSpec();
@@ -337,7 +344,7 @@ public:
   bool m_dofHLvMode; // Inferred role: dof h lv mode; named after the game accessor ml::ScnRenderDrSysParmAcc::isDofHLvMode.
   bool unknown21b;   // Inferred role: dof down sec; original member name unknown.
   bool m_dOFAutoFocus; // Inferred role: dof auto focus; named after the game accessor ml::ScnRenderDrSysParmAcc::isDOFAutoFocus.
-  u8 _021d[0x021e - 0x021d];
+  bool unknown21d;     // Inferred role: dof debug render, gates the target debug renders of DrPixlPostObjDepthofField::debugRender (0x7100856c34); original member name unknown.
   bool m_DOFAutoFocusDebug;
   u8 _021f[0x0220 - 0x021f];
   f32 m_doFPixlRatio;      // Inferred role: dof pixl ratio; named after the game accessor ml::ScnRenderDrSysParmAcc::getDoFPixlRatio.
@@ -534,15 +541,17 @@ public:
   bool unknown103d;     // Inferred role: temporal shadow history valid; original member name unknown.
   bool m_charDirShadow; // Inferred role: char dir shadow; named after the game accessor ml::ScnRenderDrSysParmAcc::isCharDirShadow.
   u8 _103f[0x1048 - 0x103f];
-  f32 unknown1048; // Inferred role: temporal shadow buffer scale; original member name unknown.
-  u8 _104c[0x105f - 0x104c];
+  f32 unknown1048;  // Inferred role: temporal shadow buffer scale; original member name unknown.
+  bool unknown104c; // Inferred role: renders every shadow cache object; original member name unknown.
+  u8 _104d[0x105f - 0x104d];
   bool unknown105f; // Inferred role: fade direction flag of the global IBL direct render (DrShdLgtGlobalIBL::renderDirect, `ldrb w8, [x8, x9]` with x9 = 0x105f at 0x7100898558); original member name
                     // unknown.
   bool unknown1060; // Inferred role: jitter offset flag of the global IBL gScreenInfo (DrShdLgtGlobalIBL::renderByLinkList, 0x7100896f80); original member name unknown.
   bool unknown1061; // Inferred role: selects the IBL pixl objs; original member name unknown.
   u8 _1062[0x1064 - 0x1062];
-  f32 unknown1064; // Inferred role: toon gradation value set from the ambient light data; original member name unknown.
-  u8 _1068[0x1074 - 0x1068];
+  f32 unknown1064;  // Inferred role: toon gradation value set from the ambient light data; original member name unknown.
+  bool unknown1068; // Inferred role: keeps the toon gradation value from the time data; original member name unknown.
+  u8 _1069[0x1074 - 0x1069];
   bool unknown1074; // Inferred role: 3D LUT debug display flag, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
   u8 _1075[0x1078 - 0x1075];
   s32 unknown1078; // Inferred role: 3D LUT debug display slice, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
@@ -766,6 +775,7 @@ static_assert(offsetof(DrPixlPostParm, unknown103c) == 0x103c, "");
 static_assert(offsetof(DrPixlPostParm, unknown103d) == 0x103d, "");
 static_assert(offsetof(DrPixlPostParm, m_charDirShadow) == 0x103e, "");
 static_assert(offsetof(DrPixlPostParm, unknown1048) == 0x1048, "");
+static_assert(offsetof(DrPixlPostParm, unknown104c) == 0x104c, "");
 static_assert(offsetof(DrPixlPostParm, unknown105f) == 0x105f, "");
 static_assert(offsetof(DrPixlPostParm, unknown1060) == 0x1060, "");
 static_assert(offsetof(DrPixlPostParm, unknown1061) == 0x1061, "");

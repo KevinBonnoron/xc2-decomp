@@ -57,7 +57,7 @@ public:
   CreateInfo m_createInfo;                    // Inferred role: map, map of the area and area bounds that the atlas was created with; original member name unknown.
   mm::mtl::Vector<BdatInfo> unknown30;        // Inferred role: level bdat infos; original member name unknown.
   int unknown58;                              // Inferred role: first level bdat id; original member name unknown.
-  gmk::GmkSet *unknown60;                     // Inferred role: gimmick set of the locators; original member name unknown.
+  const gmk::GmkSet *unknown60;               // Inferred role: gimmick set of the locators; original member name unknown.
   gmk::GmkSet unknown70;                      // Inferred role: gimmick set of another map; original member name unknown.
   mm::mtl::Vector<GfGmkLocators> unknown410;  // Inferred role: locators; original member name unknown.
   void (GfGmkLocatorAtlas::*unknown438)(f32); // Inferred role: seq; original member name unknown.

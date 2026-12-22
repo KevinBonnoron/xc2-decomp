@@ -3,6 +3,7 @@
 #include "dr/dr_fog_obj_gbl.h"
 #include "dr/dr_light_obj.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace ml {
@@ -85,6 +86,26 @@ static f32 unknown090(DrEnvironmentAnim *anim, void (DrEnvironmentAnim::*const *
   return anim->unknown5c * scale;
 }
 
+// The frame pointer is formed before the range: DrEnvironmentObjLgt::callback_Calc_Ambient, which inlines this body, loads the frame table before
+// the command table (4 rows differ with the pointer formed after it).
+void DrEnvironmentAnim::calcAnimAmbient(DrLightObjAmb *light, const LgtObjData *data, f32 frame) {
+  u16 index = data->unknown28;
+  const f32 *animFrame = &unknown30[index];
+  const unknown001 *range = unknown00 + index;
+  const LgtAnimInf *inf = m_lgtAnimInf + range->unknown00;
+  unknown38 = mm::Col3(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
+  unknown5c = data->unknown18;
+  u32 num = range->unknown02;
+  for (u32 i = 0; i < num; i++, inf++) {
+    (this->*s_pCallAmb[inf->unknown0c])(inf, *animFrame);
+  }
+  f32 intensity = unknown5c * frame;
+  mm::Col3 color(unknown38.r * intensity, intensity * unknown38.g, intensity * unknown38.b);
+  light->unknown30.r = color.r;
+  light->unknown30.g = color.g;
+  light->unknown30.b = color.b;
+}
+
 // As calcAnimPnt: the same head and the same two locals; the direction light has no bit 18 arm and its color is a Col3 temporary stored
 // component-wise; the matrix block inlines DrLightObjDir::setMat (decision 41).
 void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data, f32 frame) {
@@ -107,6 +128,25 @@ void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data
     mm::Mat44 matrix;
     calcAnmMatrix(matrix);
     light->setMat(matrix);
+  }
+}
+
+void DrEnvironmentAnim::calcAnmMatrix(mm::Mat44 &matrix) {
+  matrix = mm::Mat44::identity;
+  if (unknown60[2] != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.unknown017(unknown60[2] * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
+  }
+  if (unknown60[1] != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.setRotY(unknown60[1] * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
+  }
+  if (unknown60[0] != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.unknown016(unknown60[0] * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
   }
 }
 

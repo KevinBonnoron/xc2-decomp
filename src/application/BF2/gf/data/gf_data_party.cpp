@@ -14,7 +14,6 @@
 
 namespace gf {
 
-constexpr u32 PARTY_UNKNOWN_10 = 10;                  // Inferred role: party member count; original name unknown.
 constexpr u32 PARTY_UNKNOWN_3 = 3;                    // Inferred role: party battle member count; original name unknown.
 constexpr u32 WEAPON_UNKNOWN_8 = 8;                   // Inferred role: weapon num per blade; original name unknown.
 constexpr u32 MEMBER_UNKNOWN_4294967295 = 0xffffffff; // Inferred role: member none; original name unknown.

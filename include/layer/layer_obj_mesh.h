@@ -45,6 +45,7 @@ public:
   void call_uniform_number(LayerArgMdlRenInf &info);
   void call_uniform_uvscl(LayerArgMdlRenInf &info);
   void call_uniform_noImage(LayerArgMdlRenInf &info);
+  void call_uniform_win(LayerArgMdlRenInf &info);
   void call_uniform_win_ga_X(LayerArgMdlRenInf &info);
   void call_uniform_win_ga_Y(LayerArgMdlRenInf &info);
   void call_uniform_win_height(LayerArgMdlRenInf &info);

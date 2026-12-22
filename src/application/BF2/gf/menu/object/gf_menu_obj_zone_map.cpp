@@ -9,6 +9,7 @@
 #include "gf/field/gf_field_gimmick.h"
 #include "gf/field/gf_gmk_locator_atlas.h"
 #include "gf/game/gf_game_cond.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_world_map_adapter.h"
@@ -24,6 +25,7 @@
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h"
@@ -666,6 +668,54 @@ void GfMenuObjZoneMap::initialize() {
       }
     }
   }
+}
+
+bool GfMenuObjZoneMap::seqTexDraw() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  mm::mtl::FixStr<32> name = unknown74;
+  ui::UIObjectAcc floor(main.searchDuplicatedChild(name.c_str(), 0));
+  if (floor.isValid()) {
+    ui::UIObjectAcc zonemap(main.searchChild("LAY_zonemap"));
+    mm::Rect<s16> frame;
+    zonemap.getLayoutRect("zmap_frame", frame);
+    mm::Rect<s16> rect;
+    floor.getRect(rect, ui::UIObjectAcc::RECT_GLOBAL | ui::UIObjectAcc::RECT_SCALED);
+    mm::Pnt<s16> center;
+    center.x = frame.x + frame.width / 2;
+    center.y = frame.y + frame.height / 2;
+    floor.setPosCenter(center);
+    unknown3104 = center;
+    mm::Vec2 scale(frame.width, frame.height);
+    scale.x /= rect.width;
+    scale.y /= rect.height;
+    if (scale.x < scale.y) {
+      scale.y = scale.x;
+    } else {
+      scale.x = scale.y;
+    }
+    if (scale.y > 3.0f) {
+      scale = mm::Vec2(3.0f, 3.0f);
+    }
+    floor.setScale(scale);
+    unknown3110 = scale;
+    floor.setRot(3.1415927f);
+    u32 map = GfMenuReference::getReferenceWorldMapID();
+    u32 level = getFloor();
+    mm::Aabb area;
+    getFloorAABB(map, level, area, unknown3120);
+    GfGmkLocatorAtlas::CreateInfo info;
+    info.unknown00 = map;
+    info.unknown04 = level;
+    info.unknown10.min = area.min;
+    info.unknown10.max = area.max;
+    GfFieldGimmick::get()->m_gmkLocatorAtlas.create(info);
+    unknown3124 = false;
+    if (GfGameManager::getMapID() == map) {
+      const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+      unknown3124 = area.unknown011(position);
+    }
+  }
+  return true;
 }
 
 } // namespace gf

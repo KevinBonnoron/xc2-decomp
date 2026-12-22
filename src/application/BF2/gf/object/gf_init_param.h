@@ -157,7 +157,7 @@ public:
     u8 unknown02; // Inferred role: attribute; original member name unknown.
     u8 _03[0x04 - 0x03];
     u16 unknown04; // Inferred role: blade; original member name unknown.
-    u8 _06[0x08 - 0x06];
+    u16 unknown06; // Inferred role: partner blade of the death blow; original member name unknown.
   };
 
   static const u32 WEAPON_UNKNOWN_32 = 32; // Inferred role: weapon max; original name unknown.

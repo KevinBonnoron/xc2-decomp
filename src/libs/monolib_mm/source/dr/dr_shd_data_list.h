@@ -29,6 +29,8 @@ public:
   ~DrShdDataList();
   void createWork();
   void createShader();
+  void createSphere(DrMan *drMan);
+  void createSpot(DrMan *drMan);
   void createRainDropGeometry(DrMan *drMan);
   void createAlphaTestBlock();
   void releaseShader();

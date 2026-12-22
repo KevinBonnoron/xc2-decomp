@@ -2,8 +2,10 @@
 
 #include <algorithm>
 
+#include "bdat.h"
 #include "framework/debug/debug_draw.h"
 #include "fw/fw_transform.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
@@ -14,6 +16,7 @@
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
@@ -25,6 +28,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/vector.h"
@@ -125,6 +129,30 @@ void GfRelSmnEnemy::debugDraw() const {
       matrix.rows[3][1] += 0.1f;
       fw::debug::drawCircleLine(matrix, unknown40, mm::Col4::blue);
       fw::debug::drawCircleLine(matrix, unknown44, mm::Col4::red);
+    }
+  }
+}
+
+void GfRelSmnEnemy::updatePopEnemy() {
+  u8 *bdat = GfDataBdat::getFP(57);
+  GfObjAcc acc(m_createInfo.m_GF_OBJ_HANDLE);
+  for (PopInfo &info : unknown50) {
+    mm::Vec3 position;
+    if (!info.unknown20 && getPopPos(position, info)) {
+      mm::Vec3 rotation(0.0f, 0.0f, 0.0f);
+      mm::unknown018(acc.getWorldTransform().unknown10, rotation);
+      Bdat::uVal unique = Bdat::getArrayVal(bdat, "Unique", m_createInfo.unknown08, info.unknown00);
+      GF_OBJ_HANDLE *handle = GfObjFactory::createSmnEnemy(info.unknown02, position, rotation, unique.valueS16 == 0);
+      if (handle != unknown020) {
+        GfGameUtil::setGameObjWait(handle, true);
+        GfObjSetupEnemy *setup = GfObjUtil::getObjSetup<GfObjSetupEnemy>(handle);
+        setup->validateBy_pop_act_type(unique.valueU8);
+        if (unknown78.m_buffer != nullptr) {
+          unknown78.push_back(std::make_pair(&info, handle));
+          info.unknown20 = true;
+          return;
+        }
+      }
     }
   }
 }

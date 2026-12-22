@@ -107,6 +107,8 @@ enum ActivateType {
 
 enum DBSLOT {
   DBSLOT_UNKNOWN_0, // Inferred role: death blow slot 0; original name unknown.
+  DBSLOT_UNKNOWN_1, // Inferred role: death blow slot 1; original name unknown.
+  DBSLOT_UNKNOWN_2, // Inferred role: death blow slot 2; original name unknown.
 };
 enum FAVORITE {
   FAVORITE_UNKNOWN_0, // Inferred role: favorite category 0; original name unknown.
@@ -297,6 +299,7 @@ public:
   static int getDebugAppendDeathBlowEabFileIdx(u32 index);
   static int getWeaponSwtFileIdx(int slot);
   static int getWeaponAnmFileIdx(int slot);
+  static bool isNeedAttributeResource(u32 driver, u32 blade);
   static bool isNeedAttributeResourceDeathBlow(u32 driver, u32 blade);
   static const char *getBelongingMountBone();
   static const char *getBelongingMountBoneA();

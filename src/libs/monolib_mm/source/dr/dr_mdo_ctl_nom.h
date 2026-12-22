@@ -17,6 +17,7 @@ class CloudMdlDataObj;
 
 namespace ml {
 class DrCalcStmListObj;
+class DrCalcViewWork;
 class DrMan;
 class DrMdoNomAfterImage;
 class DrResEtcPamObj;
@@ -99,6 +100,8 @@ public:
   void updateOffsetInfo();
   bool stmResSetup();
   void updateVanishEffectParams();
+  void updateEtcMdl();
+  void calcScreenShare(DrCalcViewWork *viewWork);
   void updateRimBloomParams();
   void updateAfterImage();
   void calcMdlUniformBlock();

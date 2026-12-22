@@ -127,6 +127,34 @@ static inline Quat slerp(const Quat &qs, const Quat &qe, f32 t) {
   return end;
 }
 
+// Inferred helper: interpolation of two normalized quaternions without the shortest-arc flip, the result not normalized; original name unknown. Evidence: inlined in
+// fw::SlopeGroundSolver::calcRotate (0x7100184f94), which normalizes the result itself.
+// Internal linkage: like slerp.
+static inline void unknown021(Quat &result, const Quat &qs, const Quat &qe, f32 t) {
+  // __LINE__ must be 0x558 and 0x559 as in the original header: they are the line arguments of the asserts.
+#line 1368
+  MM_ASSERT(qs.isNormalized());
+  MM_ASSERT(qe.isNormalized());
+  f32 cosine = qe.x * qs.x + qe.y * qs.y + qe.z * qs.z + qe.w * qs.w;
+  if (cosine >= 1.0f) {
+    cosine = 1.0f;
+  } else if (cosine <= -1.0f) {
+    cosine = -1.0f;
+  }
+  f32 angle = mm::acos(cosine);
+  if (fabsf(angle) < 0.000001f) {
+    result = qe;
+  } else {
+    f32 inverseSine = 1.0f / sinf(angle);
+    f32 startWeight = sinf((1.0f - t) * angle) * inverseSine;
+    f32 endWeight = inverseSine * sinf(t * angle);
+    result.x = startWeight * qs.x + endWeight * qe.x;
+    result.y = startWeight * qs.y + endWeight * qe.y;
+    result.z = startWeight * qs.z + endWeight * qe.z;
+    result.w = startWeight * qs.w + endWeight * qe.w;
+  }
+}
+
 // Inferred helper: quaternion of Euler angles, the products of the sines and cosines of the half angles (the three half angles are computed before
 // the first sinf call); original name unknown. Evidence: the same statements are inlined in event::CharaEvaPlayer::update (0x71000c98c4),
 // fw::FootPlacementIKSolver::setGroundAngle, gf::npc::StateWalk::seqWaitMoveEnd and, stored into a quaternion of the caller,

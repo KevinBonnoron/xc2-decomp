@@ -215,22 +215,18 @@ public:
   virtual bool SweepAndPruneUpdate() { return false; }
   virtual void consistentUpdate() {}
 
-  IDColiObj *unknown08; // Inferred role: prev; original member name unknown.
-  IDColiObj *unknown10; // Inferred role: next; original member name unknown.
-  u32 unknown18;        // Inferred role: state; original member name unknown.
-  u32 unknown1c;        // Inferred role: update flags; original member name unknown.
-  u32 unknown20;        // Inferred role: attr; original member name unknown.
-  unknown098 unknown24; // Inferred role: type; original member name unknown.
-  u32 m_materialData;   // Inferred role: material data; named after the game accessor idcoli::IDColiParmsBase::getMaterialData.
-  u32 m_materialBit;    // Inferred role: material bit; named after the game accessor idcoli::IDColiParmsBase::getMaterialBit.
-  u64 _30;
-  u64 _38;
-  u32 _40;
-  void *m_userData; // Inferred role: user data; named after the game accessor idcoli::IDColiParmsBase::getUserData.
+  IDColiObj *unknown08;      // Inferred role: prev; original member name unknown.
+  IDColiObj *unknown10;      // Inferred role: next; original member name unknown.
+  u32 unknown18;             // Inferred role: state; original member name unknown.
+  u32 unknown1c;             // Inferred role: update flags; original member name unknown.
+  u32 unknown20;             // Inferred role: attr; original member name unknown.
+  unknown098 unknown24;      // Inferred role: type; original member name unknown.
+  unknown250 m_materialData; // Inferred role: material data of the object; named after the game accessor idcoli::IDColiParmsBase::getMaterialData.
+  void *m_userData;          // Inferred role: user data; named after the game accessor idcoli::IDColiParmsBase::getUserData.
 };
 
 static_assert(offsetof(IDColiObj, unknown18) == 0x18, "");
-static_assert(offsetof(IDColiObj, m_materialBit) == 0x2c, "");
+static_assert(offsetof(IDColiObj, m_materialData) == 0x28, "");
 static_assert(offsetof(IDColiObj, m_userData) == 0x48, "");
 static_assert(sizeof(IDColiObj) == 0x50, "");
 
@@ -407,22 +403,26 @@ static_assert(offsetof(unknown008, unknownb0) == 0xb0, "");
 static_assert(sizeof(unknown008) == 0xc0, "");
 
 struct CHCLBaseData {
-  mm::Vec3 unknown00; // Inferred role: size; original member name unknown.
-  u8 _10[0x50 - 0x10];
+  mm::Vec3 unknown00;  // Inferred role: size; original member name unknown.
+  mm::Mat44 unknown10; // Inferred role: local matrix; original member name unknown.
 };
 
+static_assert(offsetof(CHCLBaseData, unknown10) == 0x10, "");
 static_assert(sizeof(CHCLBaseData) == 0x50, "");
 
 struct CHCLBaseInfo {
   u16 unknown00; // Inferred role: primitive type; original member name unknown.
-  u8 _02[0x06 - 0x02];
+  u8 _02[0x04 - 0x02];
+  u16 unknown04; // Inferred role: index of the bone matrix; original member name unknown.
   u16 unknown06; // Inferred role: index of the link bone matrix; original member name unknown.
-  u8 _08[0x0c - 0x08];
+  u32 unknown08; // Inferred role: flags (bit 1: follows a bone matrix, bit 2: has a local matrix); original member name unknown.
   u32 unknown0c; // Inferred role: index of the grand record; original member name unknown.
   u8 _10[0x18 - 0x10];
 };
 
+static_assert(offsetof(CHCLBaseInfo, unknown04) == 0x4, "");
 static_assert(offsetof(CHCLBaseInfo, unknown06) == 0x6, "");
+static_assert(offsetof(CHCLBaseInfo, unknown08) == 0x8, "");
 static_assert(offsetof(CHCLBaseInfo, unknown0c) == 0xc, "");
 static_assert(sizeof(CHCLBaseInfo) == 0x18, "");
 
@@ -511,7 +511,7 @@ public:
 
   // Inferred helper: whether the test can reach this object (owner state, skipped object, material bits, bounds); original name unknown.
   bool unknown171(const IDColiResult &result, const IDColiInput &input) const {
-    if ((m_iDColiObj->unknown1c & 0x80) || result.unknown108 == m_iDColiObj || (result.unknowne8 & m_iDColiObj->m_materialBit)) {
+    if ((m_iDColiObj->unknown1c & 0x80) || result.unknown108 == m_iDColiObj || (result.unknowne8 & m_iDColiObj->m_materialData.m_materialBit)) {
       return false;
     }
     if (unknown50.x < input.unknown10.x || unknown60.x > input.unknown00.x || unknown50.z < input.unknown10.z || unknown60.z > input.unknown00.z || unknown50.y < input.unknown10.y ||
@@ -1395,7 +1395,7 @@ public:
   void clearState(ColiState state);
   void setMaterialBit(u32 bit);
   u32 getMaterialBit() const;
-  u32 *getMaterialData();
+  unknown250 *getMaterialData();
   void setOffMaterialBit(u32 bit);
   u32 getOffMaterialBit() const;
   void setMatrix(const mm::Mat44 &matrix);

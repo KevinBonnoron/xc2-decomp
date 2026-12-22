@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "dr/dr_calc_clip_man.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_ctl_seam.h"
@@ -355,8 +356,8 @@ void DrResMdoSeamWrkBase::seachDefShadowBaseMapRenderChild(DrPixlShadowObj *shad
 }
 
 void DrResMdoSeamWrkBase::stockRenderListBaseMap(int base, u32 kind, u32 index, u32 vertex, bool isAlpha, int unknown) {
-  unknown504 *entry = &unknown150[unknown170];
   int slot = base + kind;
+  unknown504 *entry = &unknown150[unknown170];
   if (isAlpha) {
     if (unknown120[1][slot] == nullptr) {
       unknown110[1][unknown130[1][kind] + m_mdoWrkMatRes->unknown30 * kind] = entry;
@@ -379,6 +380,106 @@ void DrResMdoSeamWrkBase::stockRenderListBaseMap(int base, u32 kind, u32 index, 
   entry->unknown06 = vertex;
   entry->unknown04 = 0;
   unknown170++;
+}
+
+void DrResMdoSeamWrkBase::callRenderListBaseMap(const MdsMdlInfoHeader *info, u32 offset, u32 vertex, bool isNear, int bit, bool isFade) {
+  int base = info->unknown0e * 8;
+  if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) {
+    unknown8c |= 1;
+    bool isAlpha = isNear || isFade || (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_15);
+    if (!(info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14)) {
+      isAlpha = false;
+    }
+    stockRenderListBaseMap(base, 0, offset, vertex, isAlpha, bit);
+    if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) {
+      unknown8c |= 0x10;
+      stockRenderListBaseMap(base, 4, offset, vertex, false, bit);
+    }
+    if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) {
+      unknown8c |= 0x40;
+      stockRenderListBaseMap(base, 7, offset, vertex, true, bit);
+    }
+  } else if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) {
+    unknown8c |= 0x10;
+    stockRenderListBaseMap(base, 4, offset, vertex, false, bit);
+  } else if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_6) {
+    unknown8c |= 0x20;
+    stockRenderListBaseMap(base, 5, offset, vertex, false, bit);
+  } else if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_3) {
+    unknown8c |= 2;
+    stockRenderListBaseMap(base, 1, offset, vertex, false, bit);
+  }
+  if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_5) {
+    unknown8c |= 8;
+    stockRenderListBaseMap(base, 3, offset, vertex, false, bit);
+  }
+  if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_2) {
+    unknown8c |= 4;
+    stockRenderListBaseMap(base, 2, offset, vertex, false, bit);
+  }
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_25) {
+    unknown8c |= 0x40000;
+  }
+  if ((m_mdoWrkMatRes->unknown28 + info->unknown0e)->unknown04 & MdsMatInfoHeader::unknown015_23) {
+    if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_6) {
+      unknown8c |= 0x200;
+    } else {
+      unknown8c |= 0x100;
+    }
+  }
+  unknownc0[info->unknown0e >> 5] |= 1 << (info->unknown0e & 0x1f);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+static bool isSphereInView(const DrCalcViewWork *view, const mm::Vec3 &position, f32 radius) { return view->m_drCalcClipWorkViewPlane.clipTest(position, radius); }
+
+u32 DrResMdoSeamWrkBase::updateRenderList(DrCalcViewWork *view, DrCalcClipMan *clip, u16 *textureFlags, DrResMdoSeamTexture *textures, u16 *texListFlags, DrResMdoSeamTexList *texLists,
+                                          DrMdoCtlSeamBaseMap *ctl, const MdsSeamOfsTexTblData *table, u32 flags) {
+  f32 level;
+  bool isSecond;
+  u32 noHeight;
+  if (!(m_mdsSeamBaseMapHead->unknown00 & 1)) {
+    noHeight = flags & 0xa0;
+    level = !(flags & 0x80) ? 1.0f : 0.5f;
+    isSecond = (flags & 0x100) != 0;
+  } else {
+    noHeight = flags & 0x20;
+    level = 1.0f;
+    isSecond = false;
+  }
+  unknown80 = 3000.0f;
+  beginBaseMapRenderList();
+  unknowna0 &= ~0x100;
+  if (callTexReadUpdate(texListFlags, texLists, ctl)) {
+    return 0;
+  }
+  if (unknown17a >= 0x14) {
+    return 0;
+  }
+  DrResMdoSeamParmRead &parmRead = ctl->m_drResMdoSeamParmRead;
+  releaseReadVertexList(ctl, view);
+  calcReadVertexList(&parmRead, parmRead.unknown50, level, isSecond);
+  for (s32 i = 0; i < parmRead.unknown40; i++) {
+    calcReadVertexList(&parmRead, parmRead.unknown10[i], level, isSecond);
+  }
+  calcCacheInfo();
+  seachReadBaseMapMdl(view->unknown400, m_mdsSeamBaMpTreeData);
+  for (s32 i = 0; i < parmRead.unknown40; i++) {
+    seachReadBaseMapMdl(parmRead.unknown10[i], m_mdsSeamBaMpTreeData);
+  }
+  calcCheckClipInfo(clip);
+  size_t id = unknown18->unknown24;
+  if ((id == 0 || !(ctl->m_drResMdoSeamParmRead.unknown60[id >> 5] & (1 << (id & 0x1f)))) && isSphereInView(view, *reinterpret_cast<const mm::Vec3 *>(unknown18->unknown18), unknown18->unknown30)) {
+    MdoArgSeamBase arg;
+    arg.m_drCalcClipMan = clip;
+    arg.m_drCalcViewWork = view;
+    DrMan *man = DrMan::getIns();
+    arg.unknown00 = man->unknown1cd8[man->unknown1ccc];
+    seachBaseMapMdl(arg, m_mdsSeamBaMpTreeData);
+  }
+  calcStaemBaseMapMdl(textureFlags, textures, &parmRead, table, noHeight == 0);
+  m_drResMdoAlpTbl->updateInstace();
+  return unknown8c;
 }
 
 void DrResMdoSeamWrkBase::calcCacheInfo() {

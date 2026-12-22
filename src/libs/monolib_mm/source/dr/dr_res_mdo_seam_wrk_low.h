@@ -77,9 +77,12 @@ public:
   DrResMdoSeamMemObj *m_drResMdoSeamMemObj;     // Inferred role: memory object; original member name unknown.
   unknown504 *unknown38;                        // Inferred role: render entries; original member name unknown.
   DrResMdoAlpTbl *m_drResMdoAlpTbl;             // Inferred role: alpha table; original member name unknown.
-  u8 _48[0x58 - 0x48];
+  unknown504 **unknown48;                       // Inferred role: first render entries per material and render type; original member name unknown.
+  u8 _50[0x58 - 0x50];
   unknown504 **unknown58; // Inferred role: first alpha render entries per material and kind; original member name unknown.
-  u8 _60[0x78 - 0x60];
+  u8 _60[0x68 - 0x60];
+  s32 *unknown68; // Inferred role: render entry num per render type; original member name unknown.
+  u8 _70[0x78 - 0x70];
   s32 *unknown78; // Inferred role: alpha render entry num per kind; original member name unknown.
   u8 _80[0x88 - 0x80];
   void *unknown88; // Inferred role: allocated buffer; original member name unknown.

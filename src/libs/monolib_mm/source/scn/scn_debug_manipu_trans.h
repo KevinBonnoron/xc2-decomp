@@ -28,7 +28,8 @@ public:
   int getSelectedAxisPlanePick(EventView *event, const mm::Vec3 &position);
 
   u8 _360[0x380 - 0x360];
-  u64 unknown380; // Inferred role: unknown, cleared by the constructor; original member name unknown.
+  s32 unknown380; // Inferred role: mouse offset x of the pick, cleared by the constructor; original member name unknown.
+  s32 unknown384; // Inferred role: mouse offset y of the pick, cleared by the constructor; original member name unknown.
   s32 unknown388; // Inferred role: unknown, 7 set by the constructor; original member name unknown.
 };
 

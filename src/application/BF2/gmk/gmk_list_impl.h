@@ -3,7 +3,9 @@
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/vector.h"
 #include "types.h"
 
 namespace gmk {
@@ -37,6 +39,23 @@ bool TGmkList<T, BDAT_INFO, MAGIC, VERSION, GOB>::initGmkBdatInfo(BDAT_INFO &bda
     return true;
   }
   return false;
+}
+
+// Inferred role: moves the points of a route point list by the matrix of the list; original name unknown.
+template <typename T> static void unknown004(const IGmkList &list, mm::mtl::Vector<T> &gmkInsts) {
+  if (!list.getCreateInfo().unknown002()) {
+    return;
+  }
+  mm::Mat44 matrix;
+  list.getCreateInfo().unknown003(matrix);
+  u32 num = list.getInstNum();
+  for (u32 i = 0; i < num; i++) {
+    typename T::Data *gmkData = gmkInsts[i].getData();
+    mm::Mat44 world;
+    world.unknown007(gmkData->unknown00);
+    world.unknown002(world, matrix);
+    gmkData->unknown00 = world.unknown004();
+  }
 }
 
 } // namespace gmk

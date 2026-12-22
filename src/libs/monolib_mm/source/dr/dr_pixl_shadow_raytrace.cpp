@@ -8,6 +8,7 @@
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
+#include "dr/dr_pixl_post_obj.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_shd_data_list.h"
@@ -19,6 +20,8 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -41,7 +44,7 @@ f32 calcHaltonSequence(u32 index, u32 base) {
 namespace ml {
 // Inferred role: first call flag of temporalFiltering, its only user (0x71008c6420): EXEC_CLEAR is declared 1 until it is set, 2 after;
 // file static at 0x7101bd7464, no game symbol; original name unknown.
-static bool unknown001;
+static bool unknown922;
 
 DrPixlShadowRaytrace::DrPixlShadowRaytrace(DrMan *man) : m_drMan(man), unknown10(true) {
   unknown18 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
@@ -105,11 +108,11 @@ void DrPixlShadowRaytrace::temporalFiltering() {
   DrShdDataObj *shader = shdList->getShadowShdObj(5);
   // Decision 2026-11-13 (ruling 1): the local places the `cinc` before the getDeclarationOfs call, as the game does (the ternary in the argument
   // gives 314 instructions). The game reloads the flag after the call and stores it only when clear (0x71008c64c4-0x71008c64cc); a plain
-  // `unknown001 = true;` gives 314 instructions.
-  u32 execClear = unknown001 ? 2 : 1;
+  // `unknown922 = true;` gives 314 instructions.
+  u32 execClear = unknown922 ? 2 : 1;
   shader->setDeclarationIdx(shader->getDeclarationOfs("EXEC_CLEAR"), execClear);
-  if (!unknown001) {
-    unknown001 = true;
+  if (!unknown922) {
+    unknown922 = true;
   }
   shdList->bindTriangle();
   shader->setupShader(0u);
@@ -184,6 +187,68 @@ void DrPixlShadowRaytrace::temporalFiltering() {
   uniform.setUniformBlock();
   shdList->renderQuads();
   target->setColorInvalidate();
+}
+
+void DrPixlShadowRaytrace::blurPassSub(BlurAxis axis, DrPixlRenderTarget *source, DrPixlRenderTarget *destination) {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getShadowShdObj(4);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("TAP_AXIS"), axis);
+  shdList->bindTriangleTex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 param = uniform.unknown001("gParam");
+  u32 viewUp = uniform.unknown001("gViewUp");
+  u32 coordToUv = uniform.unknown001("gCoordToUV");
+  u32 scal = uniform.unknown001("gScal");
+  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSource");
+  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
+  int normalLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNormal");
+  int raytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTRaytrace");
+  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  mm::Vec4 paramValue = mm::Vec4::zero;
+  paramValue.x = 0.5f;
+  paramValue.y = 0.0f;
+  paramValue.z = postParm->unknown1010 * 0.5f;
+  uniform.setF32SetVec4(param, &paramValue.x);
+  // The game stores w before x, y and z: `mm::Vec4 up(direction, w)` gives 279 of 280 instructions.
+  const mm::Mat44 &view = viewWork->unknown40;
+  mm::Vec3 direction(view.rows[0][0] * 0.0f + view.rows[1][0] + view.rows[2][0] * 0.0f + view.rows[3][0] * 0.0f,
+                     view.rows[0][1] * 0.0f + view.rows[1][1] + view.rows[2][1] * 0.0f + view.rows[3][1] * 0.0f,
+                     view.rows[0][2] * 0.0f + view.rows[1][2] + view.rows[2][2] * 0.0f + view.rows[3][2] * 0.0f);
+  mm::Vec4 up;
+  up.w = view.rows[0][3] * 0.0f + view.rows[1][3] + view.rows[2][3] * 0.0f + view.rows[3][3] * 0.0f;
+  up.x = direction.x;
+  up.y = direction.y;
+  up.z = direction.z;
+  uniform.setF32SetVec4(viewUp, &up.x);
+  mm::Vec4 coord;
+  f32 width = static_cast<f32>(destination->unknownbc);
+  coord.x = 1.0f / width;
+  f32 height = static_cast<f32>(destination->unknownc0);
+  coord.y = 1.0f / height;
+  coord.z = 0.5f / width;
+  coord.w = 0.5f / height;
+  uniform.setF32SetVec4(coordToUv, &coord.x);
+  f32 scale[4];
+  unknown950(scale, static_cast<f32>(source->unknownbc), static_cast<f32>(source->unknownc0));
+  uniform.setF32SetVec4(scal, scale);
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->beginTexSampling(2, 0);
+  apCache->setTexture(*source->unknown70, sourceLocation);
+  apCache->setTexture(*m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getDownDepth()->unknown70, depthLocation);
+  apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(1)->unknown70, etcLocation);
+  apCache->beginTexSampling(2, 1);
+  apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(2)->unknown70, normalLocation);
+  apCache->setTexture(*unknown18->unknown70, raytraceLocation);
+  destination->setRenderTarget();
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderTriangle();
+  destination->setColorInvalidate();
 }
 
 grlib::CGLibRenderTarget *DrPixlShadowRaytrace::getTemporalOutputTexture() { return unknown20[DrMan::s_nDblIdx]; }

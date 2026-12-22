@@ -246,6 +246,40 @@ void GfMenuObjExpGet::removeObject(ui::UIObjectAcc acc) {
   acc.setTerm();
 }
 
+void GfMenuObjExpGet::removeExpGet(ui::UIObjectAcc acc, ui::UIObjectAcc item, u32 type) {
+  using ExpGetQueue = mm::mtl::Queue<ExpGetInfo>;
+  if (type == 1) {
+    removeObject2(item);
+  } else {
+    removeObject(item);
+    if (type == 2 && !GfMenuManyObjects::get()->unknown50[GfMenuManyObjects::unknown001_5]) {
+      ExpGetQueue *queue = static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[GfMenuManyObjects::unknown001_5]);
+      if (queue != nullptr && !queue->empty()) {
+        ExpGetInfo info = queue->front();
+        sendOpen(acc.unknown10, info);
+        GfMenuManyObjects::remove<ExpGetInfo>(GfMenuManyObjects::unknown001_5, info.unknown08);
+      }
+    }
+  }
+  const auto queueType = GfMenuManyObjects::unknown001_4;
+  size_t i = 0;
+  size_t count = 0;
+  size_t size = static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[queueType])->size();
+  for (; i < size; i++) {
+    GfMenuManyObjects *pooled = GfMenuManyObjects::get();
+    if (!pooled->unknown50[queueType]) {
+      ExpGetQueue *queue = static_cast<ExpGetQueue *>(pooled->unknown10[queueType]);
+      if (queue != nullptr && !queue->empty()) {
+        count += (*queue)[static_cast<u32>(i)].m_openParam.unknown00 == 2;
+      }
+    }
+    size = static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[queueType])->size();
+  }
+  if (count == 0 && !static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[GfMenuManyObjects::unknown001_5])->empty()) {
+    GfMenuManyObjects::closeAll<ExpGetInfo>(GfMenuManyObjects::unknown001_5, &GfMenuObjExpGet::close2);
+  }
+}
+
 void GfMenuObjExpGet::sendOpen(u32 handle, const ExpGetInfo &info) {
   ui::EventData event;
   event.unknown00 = GfMenuTypes::unknown003_33;

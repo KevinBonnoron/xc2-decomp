@@ -224,6 +224,126 @@ grlib::CGLibOneUniformBlock *DrShdDataList::getAlphaTestUniform(f32 alphaRef) {
   return &unknown9a8.m_items[index];
 }
 
+// Inferred role: writes the six indices of a quad between two rows of a ring mesh; original name unknown. Same body as cloud's unknown013, which is file-local there.
+static void unknown1050(u16 *index, int &n, int topBase, int bottomBase, int j, int next) {
+  index[n++] = topBase + j;
+  index[n++] = topBase + next;
+  index[n++] = bottomBase + j;
+  index[n++] = bottomBase + j;
+  index[n++] = topBase + next;
+  index[n++] = bottomBase + next;
+}
+
+void DrShdDataList::createSphere(DrMan *drMan) {
+  void *buffer;
+  u32 size;
+  unknown638[5].createVertexBuff(0x10f8, 0xc);
+  unknown638[5].lock(&buffer, &size);
+  f32 *vertex = static_cast<f32 *>(buffer);
+  vertex[0] = 0.0f;
+  vertex[1] = 1.1f;
+  vertex[2] = 0.0f;
+  int v = 3;
+  for (int i = 1; i < 19; i++) {
+    f32 angle = static_cast<f32>(i) / 20.0f * 3.1415927f;
+    f32 y = cosf(angle) * 1.1f;
+    f32 r = sinf(angle) * 1.1f;
+    for (int j = 0; j < 20; j++) {
+      f32 theta = static_cast<f32>(j) / 20.0f * 6.2831853f;
+      f32 sinTheta = sinf(theta) * 1.1f;
+      f32 cosTheta = cosf(theta) * 1.1f;
+      vertex[v] = r * sinTheta;
+      vertex[v + 1] = y;
+      vertex[v + 2] = r * cosTheta;
+      v += 3;
+    }
+  }
+  vertex[v] = 0.0f;
+  vertex[v + 1] = -1.0f;
+  vertex[v + 2] = 0.0f;
+  unknown638[5].unlock();
+  unknown818[3].createIndexBuff(0x870, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[3].lock(&buffer, &size);
+  u16 *index = static_cast<u16 *>(buffer);
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int next = i + 1;
+    if (next == 20) {
+      next = 0;
+    }
+    index[n++] = 0;
+    index[n++] = next + 1;
+    index[n++] = i + 1;
+    index[n + 57] = 361;
+    index[n + 58] = i + 341;
+    index[n + 59] = next + 341;
+  }
+  n += 60;
+  for (int i = 1; i < 18; i++) {
+    int topBase = (i - 1) * 20 + 1;
+    int bottomBase = i * 20 + 1;
+    for (int j = 0; j < 20; j++) {
+      int next = j == 19 ? 0 : j + 1;
+      unknown1050(index, n, topBase, bottomBase, j, next);
+    }
+  }
+  unknown818[3].unlock();
+}
+
+void DrShdDataList::createSpot(DrMan *drMan) {
+  void *buffer;
+  u32 size;
+  unknown638[7].createVertexBuff(0x888, 0xc);
+  unknown638[7].lock(&buffer, &size);
+  f32 *vertex = static_cast<f32 *>(buffer);
+  vertex[0] = 0.0f;
+  vertex[1] = 0.0f;
+  vertex[2] = -1.1f;
+  int v = 3;
+  for (int i = 1; i < 10; i++) {
+    f32 angle = static_cast<f32>(i) / 18.0f * 3.1415927f;
+    f32 y = cosf(angle);
+    f32 r = sinf(angle) * 1.1f;
+    for (int j = 0; j < 20; j++) {
+      f32 theta = static_cast<f32>(j) / 20.0f * 6.2831853f;
+      f32 sinTheta = sinf(theta) * 1.1f;
+      f32 cosTheta = cosf(theta) * 1.1f;
+      vertex[v] = r * sinTheta;
+      vertex[v + 1] = r * cosTheta;
+      vertex[v + 2] = -(y * 1.1f);
+      v += 3;
+    }
+  }
+  vertex[v] = vertex[v + 1] = vertex[v + 2] = 0.0f;
+  unknown638[7].unlock();
+  unknown818[5].createIndexBuff(0x438, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[5].lock(&buffer, &size);
+  u16 *index = static_cast<u16 *>(buffer);
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int next = i + 1;
+    if (next == 20) {
+      next = 0;
+    }
+    index[n++] = 0;
+    index[n++] = next + 1;
+    index[n++] = i + 1;
+    index[n + 57] = 181;
+    index[n + 58] = i + 161;
+    index[n + 59] = next + 161;
+  }
+  n += 60;
+  for (int i = 1; i < 9; i++) {
+    int topBase = (i - 1) * 20 + 1;
+    int bottomBase = i * 20 + 1;
+    for (int j = 0; j < 20; j++) {
+      int next = j == 19 ? 0 : j + 1;
+      unknown1050(index, n, topBase, bottomBase, j, next);
+    }
+  }
+  unknown818[5].unlock();
+}
+
 // 0x710089c2ac. The vertices are five floats each (x, y, z, u, v): 25 for the top ring, 25 for the bottom ring and 24 (the
 // last of each 25 is never written) for each cap, whose centre vertices sit at y = +-1.5. The unused parameter is the
 // DrMan the other geometry builders of this class take as well; the body never reads it.

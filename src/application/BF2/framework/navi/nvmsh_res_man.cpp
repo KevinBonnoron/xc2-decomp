@@ -312,6 +312,35 @@ void NvmshResMan::resourceNaviUpdate() {
   }
 }
 
+NvmshResData *NvmshResMan::createNaviDataRead(const _NvMhAllReadObj *readObj, int slot, int cell) {
+  if (unknown16a0 == 0) {
+    return nullptr;
+  }
+
+  NvmshResMemObj *piece = unknown48->createFreeObj(readObj->unknown08);
+  if (piece == nullptr) {
+    return nullptr;
+  }
+
+  NvmshResData *data = unknown15d0[unknown16a0 - 1];
+  data->unknownc8 = piece;
+  ml::DevFileParamTh param;
+  param.unknown40 = piece->unknown18;
+  param.unknown48 = readObj->unknown08;
+  param.unknown00 = unknown68.c_str();
+  param.unknown4c = readObj->unknown04;
+  param.unknown50 = readObj->unknown08;
+  param.unknown60 = this;
+  param.unknown68 = 1;
+  m_fileHandleTh[slot] = ml::DevFileTh::readFile(param);
+  data->unknown00 |= 2;
+  data->setReadData(readObj, cell);
+  unknown16a4 |= 0x10000 << slot;
+  unknown16a4 |= 0x100000 << slot;
+  unknown16a0--;
+  return data;
+}
+
 // Inferred helper: fills the connect tables of one layer from its connect resource; original name unknown. The names
 // unknown001 to unknown003 are taken in the unit (nvmsh_res_obj.cpp), so this one is the next free name.
 static void unknown004(NvmshResMan *resMan, int layer, const u8 *resource) {

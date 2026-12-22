@@ -16,12 +16,50 @@ namespace ml {
 
 ScnDebugManipuTrans::ScnDebugManipuTrans(Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale) : ScnDebugManipuObj(SCNMANIPU_UNKNOWN_0, scn, matrix, scale) {
   unknown380 = 0;
+  unknown384 = 0;
   unknown388 = 7;
 }
 
 ScnDebugManipuTrans::~ScnDebugManipuTrans() {}
 
 void ScnDebugManipuTrans::setRadius(f32 radius) {}
+
+bool ScnDebugManipuTrans::checkMouseButtonDown(EventView *event) {
+  if (!unknown20 || (event->unknown28 & 1) != 0) {
+    return false;
+  }
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10);
+  mm::Vec3 screen;
+  ScnCamUtil::getScreenPos(screen, m_scn->getCam(event->unknown18), false, position);
+  screen.z = 0.0f;
+  int pick = getSelectedAxisPlanePick(event, position);
+  if (pick == 0) {
+    pick = getSelectedAxisArrowPick(event, position);
+    if (pick == 0) {
+      unknown18 = 0;
+      unknown1c = 0;
+      return false;
+    }
+  }
+  if (event->unknown28 != 0) {
+    if (pick == 1) {
+      pick = 6;
+    } else if (pick == 2) {
+      pick = 5;
+    } else if (pick == 3) {
+      pick = 4;
+    }
+  }
+  unknown18 = pick;
+  unknown1c = pick;
+  if (pick >= 4 && pick <= 7) {
+    unknown388 = pick;
+  }
+  mm::Pnt<int> delta(static_cast<int>(screen.x) - event->unknown08.x, static_cast<int>(screen.y) - event->unknown08.y);
+  unknown380 = delta.x;
+  unknown384 = delta.y;
+  return true;
+}
 
 bool ScnDebugManipuTrans::checkMouseButtonUp(EventView *event) {
   if (!unknown20) {

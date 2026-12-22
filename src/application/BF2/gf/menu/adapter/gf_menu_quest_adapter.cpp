@@ -7,6 +7,7 @@
 #include "gf/data/gf_object_type.h"
 #include "gf/game/quest/gf_quest_info.h"
 #include "gf/game/quest/gf_quest_manager.h"
+#include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
@@ -541,6 +542,36 @@ bool GfMenuQuestAdapter::getParamRewardText(QuestID quest, u32 type, mm::mtl::Fi
     }
   }
   return result;
+}
+
+bool GfMenuQuestAdapter::getParamDisp(QuestID quest, u32 type) {
+  if (quest.empty()) {
+    return false;
+  }
+  switch (type) {
+  case unknown002_53: {
+    QuestID progress = GfQuestInfo::getProgressQuest(quest);
+    if (GfQuestInfo::getQuestTaskWeatherInfo(QuestTaskParam(progress, unknown98, TASK_STATE_UNKNOWN_0)) != -1) {
+      return true;
+    }
+    if (GfQuestInfo::getQuestTaskTimeInfo(QuestTaskParam(progress, unknown98, TASK_STATE_UNKNOWN_0)) != -1) {
+      return true;
+    }
+    mm::mtl::FixedVector<u16, 32> characters;
+    if (GfQuestUtil::getNeedCharacterByQuestTask(characters, quest, 0) && !characters.empty()) {
+      return true;
+    }
+    return false;
+  }
+  case unknown002_54:
+    return GfQuestTask::isCompleteFlag(QuestTaskParam(GfQuestInfo::getProgressQuest(quest), unknown98, TASK_STATE_UNKNOWN_0));
+  case unknown002_55:
+    return GfQuestInfo::isQuestFin(quest);
+  case unknown002_56:
+    return GfQuestManager::getCurrentQuest(QTYPE_UNKNOWN_0) == quest;
+  default:
+    return false;
+  }
 }
 
 bool GfMenuQuestAdapter::getQuestText(QuestID quest, u32 line, const char **text) {

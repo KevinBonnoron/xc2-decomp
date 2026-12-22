@@ -71,6 +71,7 @@ public:
   void updateView(int viewNum);
   void updateUniformBlock(int viewNum);
   void updateUniformBlockImpl(int viewNum);
+  void updateUB_IBLPos_WS(u8 *work, int viewNum);
   void render(DrShdLgtMan *man);
   void renderGlobalIBL(DrShdLgtMan *man);
   void renderIndexTable();

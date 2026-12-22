@@ -142,6 +142,17 @@ public:
   void createShadowParmDisplayList(wkPixlManRes *res);
   void setupCate(int cate);
   void delViewInfo(int index);
+  void addViewInfo(int index, int width, int height, bool unknown1, bool unknown2);
+  // Inferred role: resources of a view; original name unknown.
+  wkPixlManRes &unknown070(int view) { return unknown10[view]; }
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: sets a movie texture and its mip filter. User: DrMan::beginSetup (0x71007c9c30, 768 instructions). Forms tried without the helper: the two stores written out 772; a copy
+  // of the DR_MODEL_TEXTURE, a reference to it or two locals for its fields 772..776; a DrPixlMan pointer declared before the loop 765; a DrPixlMan pointer or reference declared in
+  // the arm gives 768 with 8 differing rows.
+  void setMovieTexture(int index, grlib::CGLibTextureBuffer *texture, bool isMip) {
+    unknown808[index] = texture;
+    unknown828[index] = isMip;
+  }
   void updateShadowDisplayList();
   void beforUpdate(int view);
   DrPixlRenderTarget *getResponsiveAAMask();
@@ -206,6 +217,7 @@ public:
   grlib::CGLibTextureBuffer *getDammyTexObj();
   void offScreenAlphaEnd();
   void debugDeferredRenderAlbedoAndFogRatio(int x, int y, int width, int height);
+  void debugDeferredRenderNormalShadow(int x, int y, int width, int height);
   DrPixlRenderTarget *getDeactivePixlObj(int type);
   DrPixlRenderTarget *getSpecIBLObj();
   DrPixlRenderTarget *getDiffIBLObj();

@@ -37,7 +37,6 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_mtl/delegate.h"
-#include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
@@ -712,10 +711,7 @@ u32 GfComEffectCaster::effectStart(const EffectSetUp &setup, const char *pointNa
     param.unknownb9 = 0;
     param.unknownba = false;
     param.unknownbb = false;
-    param.unknownbc = false;
-    param.unknownbd = false;
-    param.unknownbe = false;
-    param.unknownbf = false;
+    param.unknownbc = 0.0f;
     param.unknown80 = mm::Vec3::zero;
     param.unknown90 = mm::Vec3::zero;
     param.unknowna0 = 0;
@@ -848,6 +844,73 @@ u32 GfComEffectCaster::effectStart(const EffectSetUp &setup, const char *pointNa
     }
   }
   return effect;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the base matrix and scale of a param, from the caster's effect point, the bound frame, or the ground below the caster.
+static void calcBaseMtx(GfComEffectCaster *caster, GfComEffectCaster::Param *param, mm::Mat44 &matrix, f32 &scale) {
+  matrix = caster->m_effectCaster->unknown60;
+  if (param->unknowna8 == unknown020) {
+    if (param->unknown34.length() > 0) {
+      if (param->unknown6e && param->unknown60.get() != nullptr) {
+        param->unknown60->syncWorldMatrix();
+        matrix = param->unknown60->unknown60;
+      } else {
+        fw::EffectPoint *point = caster->m_effectCaster->unknown10;
+        if (point != nullptr) {
+          int index = point->getPointIndex(param->unknown34.c_str());
+          matrix.unknown009(caster->m_effectCaster->unknown10->getPointTransform(index), caster->m_effectCaster->unknown60);
+          if (!param->unknowna2) {
+            scale = caster->m_effectCaster->unknown10->getScale(index).x * scale;
+          }
+        }
+      }
+    }
+    if (param->unknown68 != 0x100) {
+      return;
+    }
+  }
+  GfEnvProperty *env = static_cast<GfObj *>(caster->unknown08)->getComponent<GfComProperty>()->unknown28.get();
+  if (env != nullptr) {
+    if ((env->unknown2d0 & 1) != 0) {
+      matrix.rows[3][1] = env->unknown280.unknown00;
+      param->unknownbc = env->unknown280.unknown00;
+      param->unknownbb = true;
+    } else if (env->unknown003(0)) {
+      matrix.rows[3][1] = env->unknown00[0].unknown00.y;
+      param->unknownbc = env->unknown00[0].unknown00.y;
+      param->unknownbb = true;
+    } else if (param->unknownbb) {
+      matrix.rows[3][1] = param->unknownbc;
+    }
+  }
+}
+
+void GfComEffectCaster::calcMtxAndScale(GfComEffectCaster *caster, Param *param, f32 time, bool unknown, effect::SendParam &sendParam) {
+  mm::Mat44 matrix;
+  f32 scale = time;
+  if (caster != nullptr) {
+    calcBaseMtx(caster, param, matrix, scale);
+  }
+  sendParam.unknown00 = matrix;
+  f32 effectScale = param->unknowna2 ? 1.0f : unknown114a8;
+  mm::Vec3 offset = param->unknown80 * effectScale;
+  mm::Vec3 position = sendParam.unknown00.unknown004();
+  memset(sendParam.unknown00.rows[3], 0, sizeof(f32) * 3);
+  if (!param->unknowna0) {
+    offset = sendParam.unknown00.unknown023(offset);
+  }
+  mm::Mat44 rotation;
+  rotation.unknown011(param->unknown90);
+  if (!param->unknowna1) {
+    sendParam.unknown00 = rotation * sendParam.unknown00;
+  } else {
+    sendParam.unknown00 = rotation;
+  }
+  sendParam.unknown00.setTrans(position + offset);
+  sendParam.unknown70 = param->unknown80;
+  sendParam.unknown60 = mm::Vec3(scale, scale, scale);
+  sendParam.unknowna6 = param->unknown6a;
 }
 
 // Decision 41: defined `inline` (linkonce) under its real name for the unused fourth argument. effectStart sets w3 for it (`cset w3, eq` at 0x7100506c10, `bl updateParam` at
@@ -1086,6 +1149,63 @@ bool GfComEffectCaster::removeMountEffectEv(u32 effect) {
   return false;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves the translation of a matrix. With the three sums written out in applyEvent, or the offset passed as a vector, 28 rows differ (533 instructions).
+static void addTranslation(mm::Mat44 &matrix, f32 x, f32 y, f32 z) {
+  matrix.rows[3][0] += x;
+  matrix.rows[3][1] += y;
+  matrix.rows[3][2] += z;
+}
+
+void GfComEffectCaster::applyEvent(const fw::UpdateInfo &info) {
+  for (EventEfHandleTbl *tbl = unknownc3b0.begin(); tbl != unknownc3b0.end();) {
+    if (m_effectCaster != nullptr) {
+      mm::Mat44 matrix;
+      effect::SendParam sendParam;
+      mm::Vec3 offset = tbl->unknown30;
+      matrix = m_effectCaster->unknown60;
+      if (tbl->unknown00.length() > 0) {
+        if (tbl->unknown41 && tbl->unknown28.get() != nullptr) {
+          tbl->unknown28->syncWorldMatrix();
+          matrix = tbl->unknown28->unknown60;
+        } else {
+          fw::EffectPoint *point = m_effectCaster->unknown10;
+          if (point != nullptr) {
+            int index = point->getPointIndex(tbl->unknown00.c_str());
+            matrix.unknown009(m_effectCaster->unknown10->getPointTransform(index), m_effectCaster->unknown60);
+          }
+        }
+      }
+      sendParam.unknown00 = matrix;
+      matrix.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
+      if (!tbl->unknown40) {
+        offset = matrix.unknown023(offset);
+      }
+      addTranslation(sendParam.unknown00, offset.x, offset.y, offset.z);
+      if (!tbl->unknown42) {
+        fw::EffectManager::get()->setParamPosOnly(tbl->unknown24, &sendParam);
+      } else {
+        fw::EffectManager::get()->setParamPosOnly2(tbl->unknown24, &sendParam);
+      }
+    }
+    if (!fw::EffectManager::get()->isExist(tbl->unknown24)) {
+      if (tbl->unknown41) {
+        if (m_effectPoint == nullptr) {
+          GfComModel *model = unknown08->getComponent<GfComModel>();
+          if (model != nullptr) {
+            model->destroyBoneReferenceFrame(tbl->unknown00.c_str());
+          }
+        } else {
+          m_effectPoint->unknown88(tbl->unknown00.c_str());
+        }
+      }
+      tbl = unknownc3b0.erase(tbl);
+    } else {
+      tbl++;
+    }
+  }
+}
+
 GF_OBJ_HANDLE *GfComEffectCaster::getWeaponHandle(u16 weapon) {
   if (weapon == 3 || weapon == 4) {
     return GfGameUtil::getDriverWeaponRight(static_cast<GfObj *>(unknown08)->unknownf8);
@@ -1130,6 +1250,42 @@ u32 GfComEffectCaster::calcFollowAnnotetionTag(Param *param, effect::SendParam &
     return getHeightAboveGround() > 3.0f ? 0 : 2;
   default:
     return GfEffectGround::isOnWaterSurface(this) ? 2 : 0;
+  }
+}
+
+void EffectCaster::update(const fw::UpdateInfo &info) {
+  if (unknown08.get() != nullptr) {
+    unknown08->syncWorldMatrix();
+    unknown60 = unknown08->unknown60;
+    mm::Mat44 matrix(unknown60);
+    setScl(1.0f);
+    setEfpMat(unknown60, "root", 0);
+    if (unknown10 != nullptr) {
+      int index = 1;
+      for (int i = 0; i < unknown10->getPointCount(); i++) {
+        const char *name = unknown10->getPointName(i);
+        if (unknown10->isDirty(i)) {
+          matrix.unknown009(unknown10->getPointTransform(i), unknown60);
+          setEfpMat(matrix, name, index);
+          unknown10->setDirty(i, false);
+          index++;
+        }
+      }
+    }
+  }
+}
+
+void EffectCaster::postUpdate(const fw::UpdateInfo &info) {
+  if (m_comEffectCaster != nullptr) {
+    m_comEffectCaster->apply(info);
+    m_comEffectCaster->applyEvent(info);
+    if (m_comEffectCaster != nullptr) {
+      setMotionFrame(m_comEffectCaster->unknown114a0);
+      setStateName(m_comEffectCaster->unknown11478.c_str());
+    }
+  }
+  if (unknowna0) {
+    fw::EffectManager::get()->unknown020(unknown60);
   }
 }
 

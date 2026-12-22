@@ -1,15 +1,22 @@
 #include "gf/menu/object/gf_menu_obj_target_cursor.h"
 
+#include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_party.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_pos_adapter.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_mtl/delegate.h" // IWYU pragma: keep
 #include "mm_mtl/fixstr.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
+#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -320,6 +327,72 @@ void GfMenuObjTargetCursor::MainListener::reciveEvent(const ui::EventData &event
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;
+  }
+}
+
+void GfMenuObjTargetCursor::update() {
+  GfMenuObject::update();
+  ui::UIObjectAcc acc(unknown24);
+  if (acc.isValid()) {
+    unknown40.unknown003();
+    unknown2d0.unknown003();
+    if (!acc.isTerm()) {
+      if (m_GF_OBJ_HANDLE == GfMenuManager::getTargetObjHandle()) {
+        GfObjAcc objAcc(GfMenuManager::getTargetObjHandle());
+        if (objAcc.isValid()) {
+          u32 isBattle = GfMenuObjUtil::isInBattle(objAcc.getHandle());
+          if (unknown56c != isBattle) {
+            ui::EventData event;
+            event.unknown00 = 0x120;
+            event.unknown08 = isBattle;
+            ui::UIManager::get()->requestObjectEvent(unknown24, event, 0.0f);
+            unknown56c = isBattle;
+          }
+        }
+        if (unknown30 != GfMenuManager::getCurCameraType()) {
+          ui::EventData event;
+          event.unknown00 = 0x102;
+          event.unknown08 = GfMenuManager::getCurCameraType();
+          ui::UIManager::get()->requestObjectEvent(unknown24, event, 0.0f);
+          unknown30 = GfMenuManager::getCurCameraType();
+        }
+      } else {
+        GfObjAcc objAcc(GfMenuManager::getTargetObjHandle());
+        ui::EventData event;
+        if (objAcc.isValid() && objAcc.getType() == OBJECT_TYPE_ENEMY) {
+          event.unknown00 = 0x100;
+          u32 rank;
+          {
+            DataParamAcc paramAcc(objAcc.getHandle());
+            int level = paramAcc.getLevel(false);
+            int leaderLevel = GfGameParty::getLeaderLevel();
+            if (level == leaderLevel) {
+              rank = 3;
+            } else if (level > leaderLevel) {
+              int diff = level - leaderLevel;
+              rank = diff < 3 ? 3 : (diff < 6 ? 2 : 1);
+            } else if (level < leaderLevel) {
+              int diff = leaderLevel - level;
+              rank = diff < 3 ? 3 : (diff < 6 ? 4 : 5);
+            } else {
+              rank = 0;
+            }
+          }
+          event.unknown0c = rank;
+          unknown56c = 0;
+        } else {
+          event.unknown00 = 0x101;
+        }
+        event.unknown08 = unknown30;
+        ui::UIManager::get()->requestObjectEvent(unknown24, event, 0.0f);
+        m_GF_OBJ_HANDLE = GfMenuManager::getTargetObjHandle();
+        if (event.unknown00 == 0x100) {
+          MenuOffset offset;
+          GfMenuBdat::getMenuOffset(GfGameUtil::getUiOffsetId(m_GF_OBJ_HANDLE), offset);
+          m_menuPosAdapter->changeReference(m_GF_OBJ_HANDLE, &offset);
+        }
+      }
+    }
   }
 }
 

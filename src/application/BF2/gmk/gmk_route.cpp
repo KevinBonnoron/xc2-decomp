@@ -542,6 +542,10 @@ void GmkRoutePoint::debugDraw() const {
 
 void GmkRoutePoint::debugUpdateMmf() {}
 
+void GmkRoutePointList::createGmk(void *data) {
+  TGmkList::createGmk(data);
+  unknown004(*this, gmkInsts);
+}
 } // namespace gmk
 
 // mm::Line2::getNearestPos (1.0.0: 0x7100606464, 109 instructions) is defined in this unit, between GmkRoute::debugUpdateMmf and GmkRoutePoint::create;

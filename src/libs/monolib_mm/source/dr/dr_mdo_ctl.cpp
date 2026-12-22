@@ -4,12 +4,16 @@
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
+#include "dr/dr_mdo_ctl_mpf_work.h"
 #include "dr/dr_mdo_ctl_nom.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_shd_set.h"
 #include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_res_etc_uniform_obj.h"
 #include "dr/dr_res_mdo_vertex.h"
+#include "dr/dr_res_mpf_sampler.h"
+#include "dr/dr_res_shd.h"
+#include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_man.h"
 #include "dr/dr_shd_mdo_dec_ext_tbl.h"
 #include "dr/dr_shd_mdo_ext_tbl_obj.h"
@@ -17,13 +21,18 @@
 #include "grlib/cglib_ctl_vertex.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_one_uniform_block.h"
+#include "grlib/cglib_polygon.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
+#include "grlib/cglib_vtx_stm_out.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 
+namespace grlib {
+class CGLibVtxVertex;
+} // namespace grlib
+
 namespace ml {
-class DrShdDataList;
 
 // 0x71007f0b0c, 65 instructions: DrMdoSetup's constructor (DrMdoAnim, DrMdoNode, DrMdoMat) inlined, then the vtable of DrMdoCtl.
 DrMdoCtl::DrMdoCtl(int viewNum) : DrMdoSetup(viewNum) {}
@@ -674,8 +683,234 @@ void DrMdoCtl::createMaterialLgtPrePassDisplaList(const MdsMatInfoHeader *header
   setShader(mat, header, unknown30->m_mdsMatTechnique + shader->unknown00, shader->unknown06, 0, 0);
 }
 
+// Inferred role: binds the two weight uniform blocks of a stream out shader, the old ones for the pre pass; original name unknown.
+static inline void unknown923(const MdoWrkMatRes &matRes, const DrResShdStreamOut &shader, bool isPrePass) {
+  grlib::CGLibTriUniformBlock *mofBlock = matRes.unknown98;
+  grlib::CGLibTriUniformBlock &mdlBlock = (*matRes.unknowna0)[0];
+  if (isPrePass) {
+    mofBlock->setOldUniformBlock(shader.unknown08[1]);
+    mdlBlock.setOldUniformBlock(shader.unknown08[0]);
+  } else {
+    mofBlock->setUniformBlock(shader.unknown08[1]);
+    mdlBlock.setUniformBlock(shader.unknown08[0]);
+  }
+}
+
+void DrMdoCtl::createWeightVtx(int renderType, u32 alphaFlags, u32 lodFlags, bool isPrePass) {
+  DrShdDataList *list = m_drMan->m_drShdMan->m_drShdDataList;
+  grlib::CGLibPolygon::setRasterizer(1);
+  grlib::CGLibVtxStmOut &streamOut = isPrePass ? list->unknown980 : list->unknown958;
+  if (unknown30->m_drResMdoVertex->unknown40 != nullptr) {
+    DrResShdStreamOut *shader = list->getStmOutObj(4);
+    grlib::CGLibVtxVertex *vertex = unknown30->m_drResMdoVertex->getWeightVertex();
+    int types[2] = {renderType, 0};
+    int count = 1;
+    if (renderType == 0) {
+      if (!(alphaFlags & 1)) {
+        types[0] = 4;
+      } else if (alphaFlags & 0x30) {
+        types[1] = 4;
+        count = 2;
+      }
+    } else if (renderType == 4 || renderType == 5) {
+      types[0] = 4;
+    } else if (renderType == 6) {
+      types[0] = 0;
+    }
+    grlib::CGLibTriUniformBlock *mofBlock = unknown30->unknown98;
+    grlib::CGLibTriUniformBlock &mdlBlock = (*unknown30->unknowna0)[0];
+    int decNum = -1;
+    for (int i = 0; i < count; i++) {
+      // The binding is written out here although unknown923 does the same (ruling 8, by measure): calling it in this loop gives 294 of 295 instructions.
+      for (int pass = 0; pass < 4; pass++) {
+        if (lodFlags & (1 << pass)) {
+          const unknown054 *info = unknown30->m_drResMdoVertex->getWeightVertexInfo(types[i], pass);
+          if (info != nullptr) {
+            int num = info->unknown1e;
+            if (decNum != num) {
+              shader->setDecNum(num);
+              shader->setupStreamShader(0);
+              if (decNum == -1) {
+                if (isPrePass) {
+                  mofBlock->setOldUniformBlock(shader->unknown08[1]);
+                  mdlBlock.setOldUniformBlock(shader->unknown08[0]);
+                } else {
+                  mofBlock->setUniformBlock(shader->unknown08[1]);
+                  mdlBlock.setUniformBlock(shader->unknown08[0]);
+                }
+              }
+              decNum = num;
+            }
+            grlib::CGLibCtlVertex::setVertex(*vertex, info->unknown04 * 0xc);
+            int offset = info->unknown00 * 0x30;
+            streamOut.setStorageBuffer(0, offset, streamOut.getSize() - offset);
+            list->renderPoint(info->unknown08);
+          }
+        }
+      }
+    }
+  } else {
+    DrResShdStreamOut *shader = list->getStmOutObj(0);
+    if (renderType == 4) {
+      u32 count = unknown30->m_drResMdoVertex->setWeightVertexBind(4);
+      shader->setupStreamShader(0);
+      unknown923(*unknown30, *shader, isPrePass);
+      streamOut.setStorageBuffer(2, 0, streamOut.getSize());
+      list->renderPoint(count);
+    } else {
+      bool isSecond = false;
+      u32 type;
+      if (renderType == 0) {
+        if (alphaFlags & 1) {
+          u32 lod = alphaFlags & 0x10;
+          isSecond = lod != 0;
+          type = lod >> 2;
+        } else {
+          type = 4;
+        }
+      } else if (renderType == 5 || renderType == 6) {
+        type = 0;
+      } else {
+        type = renderType;
+      }
+      u32 count = unknown30->m_drResMdoVertex->setWeightVertexBind(type);
+      shader->setupStreamShader(0);
+      unknown923(*unknown30, *shader, isPrePass);
+      streamOut.setStorageBuffer(2, 0, streamOut.getSize());
+      list->renderPoint(count);
+      if (isSecond) {
+        u32 secondCount = unknown30->m_drResMdoVertex->setWeightVertexBind(renderType);
+        if (secondCount != 0) {
+          streamOut.setStorageBuffer(2, count * 0x30, streamOut.getSize());
+          list->renderPoint(secondCount);
+        }
+      }
+    }
+  }
+  grlib::CGLibPolygon::setRasterizer(0);
+}
+
 void DrMdoCtl::waitWeightVtx() { grlib::CGLibCtlShader::setMemoryBarrierBit(0x21); }
 
 void DrMdoCtl::waitBeginWeightVtx() { grlib::CGLibCtlShader::setMemoryBarrierBit(1); }
+
+// Inferred role: culling of an mpf material, from its extension data; original name unknown.
+static inline void unknown920(DrMdoCtl &ctl, const MdsMpfMatInfoHeader *mat) {
+  u32 cull = DR_AP_CULL_TYPE_UNKNOWN_2;
+  if (mat->unknown04 & 0x100) {
+    const u8 *resource = ctl.unknown30->unknown10;
+    const MdsMpfMatExtData *data = reinterpret_cast<const MdsMpfMatExtData *>(resource + reinterpret_cast<const DrMdoSetup::unknown003 *>(resource)->unknown10) + mat->unknown12;
+    if (data->unknown24 & 2) {
+      cull = data->unknown26;
+    }
+  }
+  ctl.m_drMan->m_drAPCache->setupCulling(static_cast<DrApCullType>(cull));
+}
+
+void DrMdoCtl::mpfZPrePassRender(int index, const MdsMdlInfoHeader *header, DrMdoCtlMpfWork *work, grlib::CGLibVtxInstans *instans) {
+  DrShdDataList *list = m_drMan->m_drShdMan->m_drShdDataList;
+  const MdsMpfMatInfoHeader *mat = unknown30->unknown28_1 + header->unknown0e;
+  const DrResMpfSampler *sampler = unknown30->m_drResMpfSampler + header->unknown0e;
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
+  int vertexMax = unknown30->m_drResMdoVertex->getVertexMax(header->unknown08);
+  const _wkMpfObjSelect *select = &work->m_wkMpfObjSelect[index];
+  int instStride = (mat->unknown04 & 0x40) ? 0x18 : 0x38;
+  unknown920(*this, mat);
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
+  if (mat->unknown04 & 0x10000) {
+    setupMpfShader(list, mat->unknown0e, mat, sampler, false);
+    for (int i = 0; i < select->unknown26; i++) {
+      if (select->unknown00[i] != 0) {
+        grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown08[i], 1, 1);
+        unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown00[i]);
+      }
+    }
+    if (select->unknown22 & 8) {
+      setupMpfShader(list, mat->unknown0e, mat, sampler, true);
+      for (int i = 0; i < select->unknown26; i++) {
+        if (select->unknown10[i] != 0) {
+          grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown18[i], 1, 1);
+          unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown10[i]);
+        }
+      }
+    }
+  } else {
+    setupMpfShader(list, mat->unknown0c, mat, sampler, false);
+    if (select->unknown2c != 0) {
+      grlib::CGLibCtlVertex::setInstanceVertex(*instans, select->unknown2e, select->unknown28, 1, 1);
+    }
+    int stride = mat->unknown0c == 0x17 ? 0x34 : 0x18;
+    list->unknown958.begin(stride);
+    list->renderPoint(vertexMax, select->unknown26);
+    list->unknown958.end(select->unknown26 * vertexMax);
+    setupMpfShader(list, mat->unknown0e, mat, sampler, false);
+    for (int i = 0; i < select->unknown26; i++) {
+      if (select->unknown00[i] != 0) {
+        grlib::CGLibCtlVertex::setStreamOutVertex(list->unknown958, stride, stride * vertexMax * i, 1, 0);
+        grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown08[i], 2, 1);
+        unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown00[i]);
+      }
+    }
+    if (select->unknown22 & 8) {
+      setupMpfShader(list, mat->unknown0e, mat, sampler, true);
+      for (int i = 0; i < select->unknown26; i++) {
+        if (select->unknown10[i] != 0) {
+          grlib::CGLibCtlVertex::setStreamOutVertex(list->unknown958, stride, stride * vertexMax * i, 1, 0);
+          grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown18[i], 2, 1);
+          unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown10[i]);
+        }
+      }
+    }
+  }
+}
+
+void DrMdoCtl::mpfDrawRender(int index, const MdsMdlInfoHeader *header, DrMdoCtlMpfWork *work, grlib::CGLibVtxInstans *instans) {
+  DrShdDataList *list = m_drMan->m_drShdMan->m_drShdDataList;
+  const MdsMpfMatInfoHeader *mat = unknown30->unknown28_1 + header->unknown0e;
+  const DrResMpfSampler *sampler = unknown30->m_drResMpfSampler + header->unknown0e;
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
+  int vertexMax = unknown30->m_drResMdoVertex->getVertexMax(header->unknown08);
+  const _wkMpfObjSelect *select = &work->m_wkMpfObjSelect[index];
+  int instStride = (mat->unknown04 & 0x40) ? 0x18 : 0x38;
+  unknown920(*this, mat);
+  if (mat->unknown04 & 0x10000) {
+    setupMpfShader(list, mat->unknown10, mat, sampler, false);
+    for (int i = 0; i < select->unknown26; i++) {
+      if (select->unknown00[i] != 0) {
+        grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown08[i], 1, 1);
+        unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown00[i]);
+      }
+      if (select->unknown10[i] != 0) {
+        grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown18[i], 1, 1);
+        unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown10[i]);
+      }
+    }
+  } else {
+    grlib::CGLibVtxStmOut &streamOut = list->unknown958;
+    setupMpfShader(list, mat->unknown0c, mat, sampler, false);
+    if (select->unknown2c != 0) {
+      grlib::CGLibCtlVertex::setInstanceVertex(*instans, select->unknown2e, select->unknown28, 1, 1);
+    }
+    int stride = mat->unknown0c == 0x17 ? 0x34 : 0x18;
+    streamOut.begin(stride);
+    list->renderPoint(vertexMax, select->unknown26);
+    streamOut.end(select->unknown26 * vertexMax);
+    setupMpfShader(list, mat->unknown10, mat, sampler, false);
+    for (int i = 0; i < select->unknown26; i++) {
+      grlib::CGLibCtlVertex::setStreamOutVertex(streamOut, stride, stride * vertexMax * i, 1, 0);
+      if (select->unknown00[i] != 0) {
+        grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown08[i], 2, 1);
+        unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown00[i]);
+      }
+      if (select->unknown10[i] != 0) {
+        grlib::CGLibCtlVertex::setInstanceVertex(*instans, instStride, select->unknown18[i], 2, 1);
+        unknown30->m_drResMdoVertex->renderIns(header->unknown0a, select->unknown10[i]);
+      }
+    }
+  }
+}
 
 } // namespace ml

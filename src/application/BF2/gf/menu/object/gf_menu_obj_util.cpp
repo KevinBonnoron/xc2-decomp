@@ -258,6 +258,98 @@ u32 GfMenuObjUtil::playAnime(u32 handle, const char *name, const char *anime) {
 
 u32 GfMenuObjUtil::getMenuIcon(u32 id) { return Bdat::getVal(GfDataBdat::getFP(BDAT_MNU_ICON_LIST), "icon_index", id).valueU8; }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether a blade has the arts of the condition at its level. User: GfMenuObjUtil::getMissionCondBladeCount (0x71004df500, 241 instructions).
+// Written in the case the compare arm becomes a `cinc` per slot (237 instructions). A helper taking the counter gives 243, one returning the number counted 256, one for
+// the level test alone 230 to 244.
+static bool hasMatchingArts(const GfRequestBladeData &data, DataParamAcc &acc) {
+  for (u32 slot = 0; slot < 3; slot++) {
+    u32 value = data.unknown00 == 5 ? data.unknown04 : 0;
+    if (value == acc.getBladeArts(slot, false)) {
+      if (data.unknown00 == 5) {
+        if (data.unknown08 <= acc.getBladeArtsLevel(slot, false)) {
+          return true;
+        }
+      } else {
+        // The game reads the level and drops it.
+        acc.getBladeArtsLevel(slot, false);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the same test for the field skills. User: GfMenuObjUtil::getMissionCondBladeCount (0x71004df500, 241 instructions).
+// Forms measured as for hasMatchingArts.
+static bool hasMatchingFieldSkill(const GfRequestBladeData &data, DataParamAcc &acc) {
+  for (u32 slot = 0; slot < 3; slot++) {
+    u32 value = data.unknown00 == 6 ? data.unknown04 : 0;
+    if (value == acc.getFieldSkill(slot, false)) {
+      if (data.unknown00 == 6) {
+        if (data.unknown08 <= acc.getFieldSkillLevel(slot, false)) {
+          return true;
+        }
+      } else {
+        // The game reads the level and drops it.
+        acc.getFieldSkillLevel(slot, false);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+u32 GfMenuObjUtil::getMissionCondBladeCount(const GfRequestBladeData &data, const GfMenuBladeList *list) {
+  u32 count = 0;
+  for (u32 i = 0; i < list->getSize(); i++) {
+    u32 blade = list->getContents(i).unknown00;
+    if (blade == 0) {
+      continue;
+    }
+    DataParamAcc acc(OBJECT_TYPE_BLADE, blade, GIMMICK_TYPE_UNKNOWN_0);
+    switch (data.unknown00) {
+    case 1:
+      if (data.unknown04 == acc.getWeaponType(-1, false)) {
+        count++;
+      }
+      break;
+    case 2:
+      if (data.unknown08 <= GfDataBlade::getBladePower(acc.isValid() ? acc.getBdatId() : 0)) {
+        count++;
+      }
+      break;
+    case 3:
+      if (data.unknown04 == acc.getQuestRace()) {
+        count++;
+      }
+      break;
+    case 4:
+      if (data.unknown04 == acc.getGender()) {
+        count++;
+      }
+      break;
+    case 5:
+      if (hasMatchingArts(data, acc)) {
+        count++;
+      }
+      break;
+    case 6:
+      if (hasMatchingFieldSkill(data, acc)) {
+        count++;
+      }
+      break;
+    case 7:
+      if (data.unknown04 == acc.getAttribute(-1, false)) {
+        count++;
+      }
+      break;
+    }
+  }
+  return count;
+}
+
 bool GfMenuObjUtil::checkMissionCond(u32 mission, const GfMenuBladeList *list) {
   GfRequestBladeData data = {};
   if (GfGameMercenaries::getMissionFlag(mission) != 1) {

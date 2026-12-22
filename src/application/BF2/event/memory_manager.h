@@ -41,6 +41,8 @@ public:
   const mtl::ALLOC_HANDLE &getStaticHandle() const { return unknown1c; }
   const mtl::ALLOC_HANDLE &getSysHandle() const { return unknown20; }
   const mtl::ALLOC_HANDLE &getResHandle() const { return unknown24; }
+  // Inferred role: handle of the motion stream heap; original name unknown.
+  const mtl::ALLOC_HANDLE &getMotstmHandle() const { return unknown28; }
 
 private:
   u32 unknown10;               // Inferred role: flags; original member name unknown.

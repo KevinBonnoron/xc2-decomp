@@ -477,6 +477,7 @@ struct MdsMdlInfoHeader {
                                // partsInstanceZPrepassBillRender (0x71007f3734); original name unknown.
     FLAG_UNKNOWN_13 = 1 << 13, // Inferred role: renders with the mesh parts render index; original name unknown.
     FLAG_UNKNOWN_14 = 1 << 14, // Inferred role: instance mesh drawn by partsInstanceZPrepassRender, a billboard drawn by partsInstanceZPrepassBillRender when clear; original name unknown.
+    FLAG_UNKNOWN_15 = 1 << 15, // Inferred role: puts the mesh into the alpha render list, tested by DrResMdoSeamWrkBase::callRenderListBaseMap (0x710087e1a8); original name unknown.
     FLAG_UNKNOWN_17 = 1 << 17, // Inferred role: skinned mesh, excluded from the base shadow render; original name unknown.
     FLAG_UNKNOWN_20 = 1 << 20, // Inferred role: unknown, selects the second group of pre pass shaders (0x1d-0x1f) of partsInstanceZPrepassBillRender (0x71007f3734); original name unknown.
     FLAG_UNKNOWN_23 = 1 << 23, // Inferred role: has etc vertices; original name unknown.
@@ -543,12 +544,23 @@ static_assert(offsetof(MdsMdlTopHeader, unknown18) == 0x18, "");
 static_assert(offsetof(MdsMdlTopHeader, unknown28) == 0x28, "");
 static_assert(sizeof(MdsMdlTopHeader) == 0x44, "");
 
+// Inferred role: flag wave parameters; original type name unknown. updateFlagWaveTbl (0x7100808f04) reads offsets 0x00..0x18 at stride 0x30.
+struct unknown705 {
+  f32 unknown00;    // Inferred role: wave height; original member name unknown.
+  f32 unknown04;    // Inferred role: wave width; original member name unknown.
+  f32 unknown08;    // Inferred role: wave angle in degrees; original member name unknown.
+  f32 unknown0c[4]; // Inferred role: wave parameters; original member name unknown.
+  u8 _1c[0x30 - 0x1c];
+};
+
+static_assert(sizeof(unknown705) == 0x30, "");
+
 // Inferred role: flag wave uniform table; original type name unknown. Layout evidence: the stores of DrMdoMat::getFlagWaveRes (0x71008285e0).
 struct unknown009 {
-  const u16 *unknown00; // Inferred role: uniform index per wave; original member name unknown.
-  const u8 *unknown08;  // Inferred role: wave data in the material data; original member name unknown.
-  s32 unknown10;        // Inferred role: wave count; original member name unknown.
-  u8 unknown14;         // Inferred role: set by the material init; original member name unknown.
+  const u16 *unknown00;        // Inferred role: uniform index per wave; original member name unknown.
+  const unknown705 *unknown08; // Inferred role: wave data in the material data; original member name unknown.
+  s32 unknown10;               // Inferred role: wave count; original member name unknown.
+  u8 unknown14;                // Inferred role: set by the material init; original member name unknown.
   u8 _15[0x18 - 0x15];
   grlib::CGLibUniformArray<grlib::CGLibTriUniformBlock> *unknown18; // Inferred role: uniforms; original member name unknown.
   f32 *unknown20;                                                   // Inferred role: random offset of each wave; original member name unknown.

@@ -92,6 +92,17 @@ void DrShdLgtGlobalIBL::updateUB_ToProxySpace(u8 *work, int viewNum) {
   }
 }
 
+void DrShdLgtGlobalIBL::updateUB_IBLPos_WS(u8 *work, int viewNum) {
+  unknown001 &view = unknown10[viewNum];
+  for (int i = 0; i < 32; i++) {
+    mm::Vec4 position = mm::Vec4::zero;
+    const DrLightObjGlobalIBL *obj = view.unknown40[i].m_drLightObjGlobalIBL;
+    position = obj == nullptr ? position : mm::Vec4(obj->unknown390, 1.0f);
+    grlib::ShdF32SetVec4(reinterpret_cast<f32 *>(work), &position.x);
+    work += sizeof(mm::Vec4);
+  }
+}
+
 void DrShdLgtGlobalIBL::getSHAverage(mm::Vec3 &average, u32 index) const {
   const unknown001 &view = unknown10[m_drMan->unknown1c98];
   average.x = view.unknown340[index * 3].rows[3][3];

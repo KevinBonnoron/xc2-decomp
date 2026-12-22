@@ -24,8 +24,8 @@ const DrShdLgtClustered::unknown001 DrShdLgtClustered::c_ClusterSettings[4] = {
 };
 
 DrShdLgtClustered::DrShdLgtClustered(DrMan *drMan, bool isLowResolution)
-    : DrShdLgtDynamic(drMan), unknown18(isLowResolution), unknown660(nullptr), unknown668(0), unknown66c(0), unknown670(nullptr), unknown678(nullptr), unknown680(nullptr), unknown688(nullptr),
-      unknown690(0), unknown694(0), unknown698(nullptr) {
+    : m_drMan(drMan), unknown18(isLowResolution), unknown660(nullptr), unknown668(0), unknown66c(0), unknown670(nullptr), unknown678(nullptr), unknown680(nullptr), unknown688(nullptr), unknown690(0),
+      unknown694(0), unknown698(nullptr) {
   createWork();
 }
 

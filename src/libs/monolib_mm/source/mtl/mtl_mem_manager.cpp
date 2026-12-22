@@ -1486,6 +1486,51 @@ template <int N> AllocatorType AssetAllocator<N>::getType() const { return ALLOC
 
 template <int N> void *AssetAllocator<N>::allocate(size_t size, size_t alignment) { return allocate(size, alignment, "", 0); }
 
+template <int N> void *AssetAllocator<N>::allocate_tail(size_t size, size_t alignment, const char *file, int line) {
+  typedef typename mm::mtl::FixedList<SMemChunk, N>::iterator iterator;
+  if (unknown30.size() == 0) {
+    return nullptr;
+  }
+  size_t length = unknown110a0 < size ? size : unknown110a0;
+  size_t align = alignment > 4 ? alignment : 4;
+  int blocks = length / unknown110a0 + (length % unknown110a0 != 0);
+  iterator stop = --unknown30.begin();
+  iterator last = --unknown30.end();
+  SMemChunk chunk;
+  for (iterator it = last; it != stop; --it) {
+    int rest = it->unknown10 - blocks;
+    if (rest < 0) {
+      continue;
+    }
+    int tail = it->unknown0c + rest;
+    size_t misalignment = reinterpret_cast<size_t>(unknown001(tail)) % align;
+    int back = 0;
+    if (misalignment != 0) {
+      back = misalignment / unknown110a0;
+    }
+    if (back > rest) {
+      continue;
+    }
+    chunk.unknown00 = file;
+    chunk.unknown08 = line;
+    chunk.unknown0c = tail - back;
+    chunk.unknown10 = blocks;
+    int start = chunk.unknown0c;
+    unknown8860.push_back(chunk);
+    if (back >= 1) {
+      chunk.unknown0c = start + blocks;
+      chunk.unknown10 = back;
+      addFreeList(chunk);
+    }
+    it->unknown10 -= back + blocks;
+    if (it->unknown0c == start) {
+      unknown30.erase(it);
+    }
+    return unknown001(start);
+  }
+  return nullptr;
+}
+
 template <int N> void AssetAllocator<N>::deallocate(void *pointer, size_t size) {
   if (pointer != nullptr) {
     SMemChunk chunk;

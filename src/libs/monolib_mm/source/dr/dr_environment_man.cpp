@@ -23,12 +23,18 @@
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_parm.h"
+#include "dr/dr_pixl_shadow_man.h"
+#include "dr/dr_pixl_shadow_obj.h"
+#include "dr/dr_pixl_shadow_obj_spt.h"
 #include "dr/dr_res_wrk_clip_list.h"
+#include "dr/dr_shd_lgt_clustered.h"
+#include "dr/dr_shd_lgt_hybrid.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
 #include "ml/file_res_th.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -50,6 +56,37 @@ class CGLibTextureBuffer;
 // clang-format on
 
 namespace ml {
+
+// Inferred role: color of a light scaled by its intensity and by the check weight of its list; original name unknown.
+static mm::Col3 unknown1154(f32 scale, const LgtObjData *data) {
+  mm::Col3 color(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
+  f32 intensity = scale * data->unknown18;
+  return mm::Col3(color.r * intensity, color.g * intensity, color.b * intensity);
+}
+
+// Inferred role: sets a light color, blended from the current one while the time blend runs; original name unknown.
+static void unknown1151(mm::Col3 &destination, const mm::Col3 &color, const DrEnvironmentTime &time) {
+  if (time.unknown20 != 0.0f) {
+    mm::Col3 current = destination;
+    mm::Col3 delta = color - current;
+    destination = current + time.unknown18 * delta;
+  } else {
+    destination = color;
+  }
+}
+
+// Inferred role: gives a spot light a shadow of the given type; original name unknown.
+static void unknown1153(DrLightObjSpt *light, int type) {
+  light->releaseSpt();
+  light->m_drPixlShadowObj = light->m_drPixlMan->unknown7f0->m_drPixlShadowMan->createSptShadow(light, type);
+  if (light->m_drPixlShadowObj != nullptr) {
+    light->unknown1c |= DrLightObj::FLAG_UNKNOWN_0;
+    if (light->isInstSelMapShadow()) {
+      light->m_drPixlShadowObj->setInstSelMapShadow(true);
+    }
+    static_cast<DrPixlShadowObjSpt *>(light->m_drPixlShadowObj)->unknown22c.y = light->unknownd8;
+  }
+}
 
 void DrEnvironmentObj::release() { unknown8c |= FLAG_UNKNOWN_30 << DrMan::s_nDblStockIdx; }
 
@@ -258,7 +295,7 @@ void DrEnvironmentObjLgt::setupDirectinal(DrEnvironmentLgtList *list, DrLightObj
   light->unknown80.r = color.r;
   light->unknown80.g = color.g;
   light->unknown80.b = color.b;
-  light->setMat(pos->unknown00);
+  light->setMat(&pos->unknown00.rows[0][0]);
   light->unknown90 = dir->unknown04;
   list->m_lightObj = light;
 }
@@ -268,7 +305,7 @@ void DrEnvironmentObjLgt::setupPoint(DrEnvironmentLgtList *list, DrLightObjPnt *
   mm::Col3 color(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
   f32 intensity = data->unknown18;
   light->unknown90 = mm::Col3(color.r * intensity, color.g * intensity, color.b * intensity);
-  light->setMat(pos->unknown00);
+  light->setMat(&pos->unknown00.rows[0][0]);
   light->unknownb0 = pnt->unknown08;
   light->m_size = pos->unknown4c;
   light->unknownac = pnt->unknown0c;
@@ -290,7 +327,7 @@ void DrEnvironmentObjLgt::setupSpot(DrEnvironmentLgtList *list, DrLightObjSpt *l
   mm::Col3 color(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
   f32 intensity = data->unknown18;
   light->unknownb0 = mm::Col3(color.r * intensity, color.g * intensity, color.b * intensity);
-  light->setMat(pos->unknown00);
+  light->setMat(&pos->unknown00.rows[0][0]);
   light->m_size = pos->unknown4c;
   light->unknownbc = spt->unknown10;
   light->unknownd0 = spt->unknown0c;
@@ -535,10 +572,7 @@ void DrEnvironmentObjLgt::debugRenderLgt2D() {
 bool DrEnvironmentObjLgt::callback_Chk_Ambinet_Directional(DrEnvironmentLgtList *list, DrCalcViewWork *viewWork, const LgtObjData *data) {
   if (data->unknown08 & 1) {
     const LgtPosData *pos = list->m_lgtPosData;
-    f32 x = unknown210.x - pos->unknown50[0];
-    f32 y = unknown210.y - pos->unknown50[1];
-    f32 z = unknown210.z - pos->unknown50[2];
-    if (x * x + y * y + z * z > pos->unknown5c * pos->unknown5c) {
+    if (unknown1155(pos) > pos->unknown5c * pos->unknown5c) {
       return false;
     }
   }
@@ -561,10 +595,7 @@ bool DrEnvironmentObjLgt::callback_Chk_Point(DrEnvironmentLgtList *list, DrCalcV
     return false;
   }
   if (data->unknown08 & 1) {
-    f32 x = unknown210.x - pos->unknown50[0];
-    f32 y = unknown210.y - pos->unknown50[1];
-    f32 z = unknown210.z - pos->unknown50[2];
-    f32 distSq = x * x + y * y + z * z;
+    f32 distSq = unknown1155(pos);
     f32 range = pos->unknown5c + pos->unknown4c;
     if (distSq > range * range) {
       return false;
@@ -601,10 +632,7 @@ bool DrEnvironmentObjLgt::callback_Chk_Spot(DrEnvironmentLgtList *list, DrCalcVi
     return false;
   }
   if (data->unknown08 & 1) {
-    f32 x = unknown210.x - pos->unknown50[0];
-    f32 y = unknown210.y - pos->unknown50[1];
-    f32 z = unknown210.z - pos->unknown50[2];
-    f32 distSq = x * x + y * y + z * z;
+    f32 distSq = unknown1155(pos);
     f32 range = pos->unknown5c + pos->unknown4c;
     if (distSq > range * range) {
       return false;
@@ -640,6 +668,146 @@ bool DrEnvironmentObjLgt::callback_Chk_LocalIBL(DrEnvironmentLgtList *list, DrCa
   }
   const mm::Vec3 &position = light->unknown110;
   return viewWork->m_drCalcClipWorkViewPlane.clipTest(position, light->unknown120);
+}
+
+bool DrEnvironmentObjLgt::callback_Calc_Ambient(DrEnvironmentLgtList *list, DrCalcViewWork *viewWork) {
+  DrLightObjAmb *light = static_cast<DrLightObjAmb *>(list->m_lightObj);
+  const LgtObjData *data = unknown1150(list->m_lgtObjData);
+  if (data->unknown08 & 0x4000000) {
+    if (data->unknown08 & 0x10000) {
+      m_drEnvironmentAnim.calcAnimAmbient(light, data, list->unknown18);
+    } else {
+      mm::Col3 color(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
+      f32 intensity = list->unknown18 * data->unknown18;
+      light->unknown30 = mm::Col3(color.r * intensity, color.g * intensity, color.b * intensity);
+    }
+  } else if (data->unknown08 & 0x2000000) {
+    DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+    f32 value = postParm->unknown1064;
+    mm::Col3 color;
+    m_drEnvironmentTime.calcTimeInfo(color, value, list->unknown18, data->unknown2c);
+    // Ruling 8: unknown1151 written out, its reference parameter makes the game's two direct stores of the copy an address add (225 instructions against 224).
+    if (m_drEnvironmentTime.unknown20 != 0.0f) {
+      mm::Col3 current = light->unknown30;
+      mm::Col3 delta = color - current;
+      light->unknown30 = current + m_drEnvironmentTime.unknown18 * delta;
+    } else {
+      light->unknown30 = color;
+    }
+    if (!postParm->unknown1068) {
+      postParm->unknown1064 = value;
+    }
+  } else if (data->unknown08 & 0x10000) {
+    m_drEnvironmentAnim.calcAnimAmbient(light, data, list->unknown18);
+  } else {
+    unknown1151(light->unknown30, unknown1154(list->unknown18, data), m_drEnvironmentTime);
+  }
+  if (!(unknown204 & 2)) {
+    unknown204 |= 2;
+    unknown230 = light->unknown30;
+  }
+  return true;
+}
+
+bool DrEnvironmentObjLgt::callback_Calc_Point(DrEnvironmentLgtList *list, DrCalcViewWork *viewWork) {
+  const LgtObjData *data = list->m_lgtObjData;
+  DrLightObjPnt *light = static_cast<DrLightObjPnt *>(list->m_lightObj);
+  const unknown004 *pnt = reinterpret_cast<const unknown004 *>(reinterpret_cast<const u8 *>(m_lgtFileHeader) + data->unknown00);
+  light->unknownb0 = pnt->unknown08;
+  light->unknownb4[0] = pnt->unknown1c;
+  light->unknownb4[1] = pnt->unknown10;
+  if (data->unknown08 & 0x2000000) {
+    f32 value = light->unknowna8;
+    mm::Col3 color;
+    m_drEnvironmentTime.calcTimeInfo(color, value, list->unknown18, data->unknown2c);
+    if (!light->isSubtract()) {
+      if (color.r <= 0.0f && color.g <= 0.0f && color.b <= 0.0f) {
+        return false;
+      }
+    } else if (color.r >= 1.0f && color.g >= 1.0f && color.b >= 1.0f) {
+      return false;
+    }
+    unknown1151(light->unknown90, color, m_drEnvironmentTime);
+  } else if (data->unknown08 & 0x10000) {
+    m_drEnvironmentAnim.calcAnimPnt(light, data, list->unknown18);
+  } else {
+    light->unknown90 = unknown1154(list->unknown18, data);
+  }
+  if (data->unknown08 & 0x400) {
+    mm::Mat44 position(list->m_lgtPosData->unknown00);
+    mm::Mat44 matrix;
+    matrix.unknown008(position, viewWork->unknown00);
+    light->setMat(matrix);
+  }
+  DrShdLgtMan *shdLgtMan = m_drMan->m_drShdMan->m_drShdLgtMan;
+  if (light->isSubtract()) {
+    shdLgtMan->m_drShdLgtClustered->stockPntList(light);
+  } else {
+    shdLgtMan->m_hybridLight->stockPntList(light);
+  }
+  return true;
+}
+
+bool DrEnvironmentObjLgt::callback_Calc_Spot(DrEnvironmentLgtList *list, DrCalcViewWork *viewWork) {
+  const LgtObjData *data = list->m_lgtObjData;
+  DrLightObjSpt *light = static_cast<DrLightObjSpt *>(list->m_lightObj);
+  const unknown005 *spt = reinterpret_cast<const unknown005 *>(reinterpret_cast<const u8 *>(m_lgtFileHeader) + data->unknown00);
+  if (data->unknown08 & 0x2000000) {
+    f32 value = light->unknowncc;
+    mm::Col3 color;
+    m_drEnvironmentTime.calcTimeInfo(color, value, list->unknown18, data->unknown2c);
+    if (color.r <= 0.0f && color.g <= 0.0f && color.b <= 0.0f) {
+      return false;
+    }
+    unknown1151(light->unknownb0, color, m_drEnvironmentTime);
+  } else if (data->unknown08 & 0x10000) {
+    m_drEnvironmentAnim.calcAnimSpt(light, data, list->unknown18);
+  } else {
+    light->unknownb0 = unknown1154(list->unknown18, data);
+  }
+  if (data->unknown08 & 0x404) {
+    const LgtPosData *pos = list->m_lgtPosData;
+    if (data->unknown08 & 0x400) {
+      mm::Mat44 position(pos->unknown00);
+      position.rows[3][0] += viewWork->unknown400.x;
+      position.rows[3][1] += viewWork->unknown400.y;
+      position.rows[3][2] += viewWork->unknown400.z;
+      mm::Mat44 matrix;
+      matrix.unknown008(position, viewWork->unknown00);
+      light->setMat(matrix);
+      if (data->unknown08 & 4) {
+        if (!light->isShadowLight()) {
+          unknown1153(light, s_nShadowTexType[spt->unknown02]);
+        }
+        light->unknowncc = spt->unknown04;
+      }
+    } else if (data->unknown08 & 4) {
+      f32 distSq = unknown1155(pos);
+      f32 range = data->unknown1c;
+      if (distSq <= range * range) {
+        if (!light->isShadowLight()) {
+          unknown1153(light, s_nShadowTexType[spt->unknown02]);
+        }
+        f32 fadeStart = range * 0.75f;
+        f32 value = spt->unknown04;
+        if (distSq > fadeStart * fadeStart) {
+          value *= 1.0f - (sqrtf(distSq) - fadeStart) / (range - fadeStart);
+        }
+        light->unknowncc = value;
+        return true;
+      }
+      if (light->isShadowLight()) {
+        light->deleteSptShadow();
+      }
+    }
+  }
+  DrShdLgtMan *shdLgtMan = m_drMan->m_drShdMan->m_drShdLgtMan;
+  if (light->isSubtract()) {
+    shdLgtMan->m_drShdLgtClustered->stockSptList(light);
+  } else {
+    shdLgtMan->m_hybridLight->stockSptList(light);
+  }
+  return true;
 }
 
 bool DrEnvironmentObjLgt::callback_Calc_Non(DrEnvironmentLgtList *list, DrCalcViewWork *viewWork) { return true; }
@@ -689,6 +857,8 @@ void DrEnvironmentObjLgt::callback_Relase_Spot(DrLightObj *light) {
     static_cast<DrLightObjSpt *>(light)->deleteSptShadow();
   }
 }
+
+int DrEnvironmentObjLgt::s_nShadowTexType[7] = {0, 1, 2, 3, 4, 5, 6};
 
 void (DrEnvironmentObjLgt::*DrEnvironmentObjLgt::s_pCallEnvRelase[])(DrLightObj *light) = {
     &DrEnvironmentObjLgt::callback_Relase_Non,

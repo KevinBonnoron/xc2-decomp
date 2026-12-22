@@ -10,6 +10,19 @@
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "nn/hid.h"
+#include "nn/os.h"
+
+// Public SDK names, as in open-ead nnheaders (https://github.com/open-ead/nnheaders), missing from nn/os.h; the size is that of the game symbol ml::pad_detail::g_TimerEvent.
+namespace nn {
+namespace os {
+struct alignas(8) TimerEventType {
+  u8 _00[0x40];
+};
+void FinalizeTimerEvent(TimerEventType *event);
+void StopTimerEvent(TimerEventType *event);
+void WaitTimerEvent(TimerEventType *event);
+} // namespace os
+} // namespace nn
 
 namespace ml {
 
@@ -19,6 +32,28 @@ namespace pad_detail {
 static CriticalSection &unknown005() {
   static CriticalSection sect;
   return sect;
+}
+
+bool g_IsQuitRequired;
+nn::os::ThreadType g_thread;
+nn::os::TimerEventType g_TimerEvent;
+
+void VibrationNodeThreadFunction(void *argument) {
+  while (!g_IsQuitRequired) {
+    nn::os::WaitTimerEvent(&g_TimerEvent);
+    {
+      CS lock(unknown005());
+      nn::hid::VibrationNode::Update();
+    }
+  }
+  nn::os::StopTimerEvent(&g_TimerEvent);
+}
+
+void finalizeVidThread() {
+  g_IsQuitRequired = true;
+  nn::os::WaitThread(&g_thread);
+  nn::os::DestroyThread(&g_thread);
+  nn::os::FinalizeTimerEvent(&g_TimerEvent);
 }
 
 template <typename Set, typename Button> static inline void unknown006(u32 &btn, const Set &buttons, Button button, u32 flag) {
@@ -39,6 +74,37 @@ inline DevPadNx::Impl::Impl() : unknown4538(0), unknown453c(0), unknown4540(-1),
   unknown4538 = 0;
   unknown20 = 0;
   unknown0000.bind(this, &Impl::stateInitialize);
+}
+
+void DevPadNx::Impl::stateFinalize(f32 time) {
+  pad_detail::finalizeVidThread();
+  for (int i = 0; i < unknown453c; i++) {
+    stopVibration(i < 4 ? unknown3638[i] : unknown43b8);
+  }
+  for (auto &entry : unknown38) {
+    if (entry.unknown00 != nullptr) {
+      entry.unknown18.Stop();
+      if (entry.unknown00 != nullptr) {
+        mtl::MemManager::deallocate(entry.unknown00, 0, false);
+        entry.unknown00 = nullptr;
+      }
+    }
+    entry.unknown08 = 0;
+    entry.unknown10 = -1;
+  }
+  unknown0000 = {};
+}
+
+void DevPadNx::Impl::release() {
+  unknown20 = 4;
+  unknown0000.bind(this, &Impl::stateFinalize);
+  // Written out as in Impl::Impl and initPad: as a member helper called three times it is not inlined (release 9 instructions against 184).
+  for (auto &pad : unknown3638) {
+    pad.unknown004();
+  }
+  for (auto &pad : unknown3c38) {
+    pad.unknown004();
+  }
 }
 
 void DevPadNx::Impl::initPad() {

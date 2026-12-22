@@ -22,11 +22,11 @@ public:
 
   // Inferred role: hardware voice of one channel; original type name unknown.
   struct unknown003 {
-    nn::audio::VoiceType unknown00; // Inferred role: voice; original member name unknown.
-    u8 _08[0x98 - 0x08];
-    void *unknown98[3]; // Inferred role: channel buffers; original member name unknown.
-    int unknownb0;      // Inferred role: current buffer; original member name unknown.
-    int unknownb4;      // Inferred role: hardware voice count; original member name unknown.
+    nn::audio::VoiceType unknown00;     // Inferred role: voice; original member name unknown.
+    nn::audio::WaveBuffer unknown08[3]; // Inferred role: wave buffers; original member name unknown.
+    void *unknown98[3];                 // Inferred role: channel buffers; original member name unknown.
+    int unknownb0;                      // Inferred role: current buffer; original member name unknown.
+    int unknownb4;                      // Inferred role: hardware voice count; original member name unknown.
   };
 
   VoiceHandle();
