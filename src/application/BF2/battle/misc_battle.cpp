@@ -22,6 +22,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "scn/scn_obj_acc.h"
 
@@ -41,6 +42,8 @@ void Misc::GetCrossDirection(const mm::Vec3 &direction, mm::Vec3 &cross, CROSS_M
   cross.z = mode == CROSS_MODE_LEFT ? x : -x;
   cross.y = 0.0f;
 }
+
+void Misc::GetPostureDirection(const mm::Quat &posture, mm::Vec3 &direction) { posture.unknown006(mm::Vec3::unitZ, direction); }
 
 bool Misc::CalcDirection(const mm::Vec3 &from, const mm::Vec3 &to, mm::Vec3 &direction) {
   mm::Vec3 vector;

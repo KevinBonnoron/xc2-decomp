@@ -402,6 +402,24 @@ void BattleGlobal::InitializeConditionParameter() {
   }
 }
 
+void BattleGlobal::DeleteElementalComboSlow() {
+  DeleteSlow(unknown5af0Data.unknown5b20);
+  unknown5af0Data.unknown5b20 = 0;
+  for (int type = 0; type < 2; type++) {
+    u32 effect = unknown5af0Data.unknown5b18[type];
+    if (effect == 0) {
+      continue;
+    }
+    if (unknown5af0Data.unknown5b08[type] != nullptr) {
+      unknown5af0Data.unknown5b08[type]->setSpeed(effect, 1.0f);
+    } else if (fw::EffectManager::get() != nullptr) {
+      fw::EffectManager::get()->setSpeed(effect, 1.0f);
+    }
+    unknown5af0Data.unknown5b08[type] = nullptr;
+    unknown5af0Data.unknown5b18[type] = 0;
+  }
+}
+
 void BattleGlobal::RegisterElementalComboSlow() {
   DeleteElementalComboSlow();
   int slow = BattleGlobal::get()->RegisterSlow(0.01f, 10.0f, 0.0f);
