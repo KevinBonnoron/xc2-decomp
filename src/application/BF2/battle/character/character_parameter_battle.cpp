@@ -142,10 +142,9 @@ gf::GfObj *CharacterParameter::GetBuddyObject() const { return gf::GfObjUtil::ge
 
 void CharacterParameter::InitializeAttackParam() {
   unknownb0 = 0;
-  // The game clears the attack parameter block from unknownb4 through the bitfields at 0xbc as one 9-byte store
-  // pair, leaving unknownb2 untouched; separate field assignments split the stores.
-  __builtin_memset(&unknownb4, 0, 9);
-  unknownbc_7 = 1;
+  // The game clears the 9-byte block at 0xb4..0xbc without touching unknownb2.
+  __builtin_memset(&unknownb4Data, 0, sizeof(unknownb4Data));
+  unknownb4Data.unknownbc_7 = 1;
 }
 
 bool CharacterParameter::InitializeEnhance() const {
@@ -900,7 +899,7 @@ void PlayerParameter::AddUseWeapon(int weapon) {
 
 f32 PlayerParameter::GetUseWeaponRate(int weapon) const {
   if (unknown65c == 0) {
-    return weapon == unknownbc_0 ? 1.0f : 0.0f;
+    return weapon == unknownb4Data.unknownbc_0 ? 1.0f : 0.0f;
   }
 
   u32 count = unknown5f0[weapon];
