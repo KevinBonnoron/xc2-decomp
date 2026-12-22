@@ -42,13 +42,6 @@ namespace gf {
 struct GF_OBJ_HANDLE;
 } // namespace gf
 
-// Temporary device (decision 51 in docs/decisions.md): LocatorPrecious::create calls GmkManager::traverseGmkInst<LocatorPrecious> out of line (0x71002dd354, 0x14c bytes),
-// and the instance this template body gives does not match: the game calls onTraverse through the unknown134 base subobject (`add x20, x2, #24`, slot 0, hoisted
-// before the loop), where the body calls it through LocatorPrecious's own vtable (slot 7, no adjustment), 82 instructions against 83. The body matches the other instances
-// (GfGmkBladeTraverser, GfUnpopBladeIds, GmkInstDispTraverserByBdatId...), so it stays; this declaration only keeps the non-matching instance from being emitted. The
-// instance remains a target listed by `check`. Remove the declaration as soon as the instance matches.
-extern template bool gmk::GmkManager::traverseGmkInst<gf::LocatorPrecious>(gmk::GmkType, gf::LocatorPrecious &) const;
-
 namespace gf {
 
 bool getPopPos(mm::Vec3 &position, const gmk::AGmkBase &gmk) {

@@ -1350,7 +1350,7 @@ class unknown002 {
 public:
   explicit unknown002(int enemy) : unknown00(enemy) {}
 
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     if (!gmk.isValid()) {
       return;
     }

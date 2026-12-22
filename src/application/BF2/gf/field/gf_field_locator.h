@@ -64,6 +64,7 @@ static_assert(offsetof(AFieldLocator, m_mapBdatId) == 0x10, "");
 class unknown134 {
 public:
   virtual void onTraverse(const gmk::AGmkBase &gmk) = 0;
+  void operator()(const gmk::AGmkBase &gmk) { onTraverse(gmk); }
 };
 
 class LocatorBat_EnemyID : public AFieldLocator {

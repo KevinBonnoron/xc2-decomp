@@ -104,7 +104,7 @@ template <typename T> bool GmkManager::traverseGmkInst(GmkType type, T &traverse
     for (u32 index = 0; index < num; index++) {
       const AGmkBase *gmk = list->getInst(index);
       if (gmk != nullptr) {
-        traverser.onTraverse(*gmk);
+        traverser(*gmk);
       }
     }
   }

@@ -948,6 +948,7 @@ class GmkInstDispTraverserByBdatId {
 public:
   GmkInstDispTraverserByBdatId(int bdatId, bool isDisp, bool isValidate) : unknown08(bdatId), unknown0c(isDisp), unknown0d(isValidate), unknown0e(false) {}
   virtual void onTraverse(const AGmkBase &gmk);
+  void operator()(const AGmkBase &gmk) { onTraverse(gmk); }
 
   int unknown08;  // Inferred role: bdat id, every gimmick when not positive; original member name unknown.
   bool unknown0c; // Inferred role: display; original member name unknown.

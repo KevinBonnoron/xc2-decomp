@@ -5,6 +5,7 @@
 
 #include "apps/framework_launcher.h"
 #include "apps/scene_build_info.h"
+#include "execute/title/title_applet.h"
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
 #include "layer/layer_acc_manager.h"
@@ -30,7 +31,6 @@ class LayerManager;
 } // namespace layer
 
 namespace tl {
-class TitleApplet;
 
 // Inferred role: creates the title work under the desktop and gives it the wid of the application view; original name unknown. The game holds this body in each
 // of the four execute functions (1.0.0: 0x71001427b8, 0x7100142910, 0x7100142994, 0x7100142a18), none of which calls a helper.

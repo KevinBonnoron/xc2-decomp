@@ -290,7 +290,7 @@ namespace {
 
 // Inferred role: asks the summoned enemy gimmicks around a position to pop their enemies; original name unknown.
 struct unknown004 {
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     if (!gmk.isValid()) {
       return;
     }

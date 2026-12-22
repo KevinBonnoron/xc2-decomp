@@ -266,7 +266,7 @@ class unknown003 {
 public:
   explicit unknown003(const mm::Vec3 &position) : unknown08(position), unknown10(false) {}
 
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     const gmk::GmkSalvage &salvage = static_cast<const gmk::GmkSalvage &>(gmk);
     const mm::Vec3 &position = salvage.m_createBaseInfo.m_xform->unknown00;
     f32 x = position.x - unknown08.x;
@@ -305,7 +305,7 @@ class unknown004 {
 public:
   explicit unknown004(const mm::Vec3 &position) : unknown08(position) {}
 
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     const gmk::GmkSalvage &salvage = static_cast<const gmk::GmkSalvage &>(gmk);
     const mm::Vec3 &position = salvage.m_createBaseInfo.m_xform->unknown00;
     f32 x = position.x - unknown08.x;

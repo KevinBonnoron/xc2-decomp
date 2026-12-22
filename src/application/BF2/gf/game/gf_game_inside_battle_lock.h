@@ -26,6 +26,7 @@ public:
   static void destroy();
   static void update(const fw::UpdateInfo &info);
   void updateInfos();
+  template <typename T> void updateInfoByGmk();
   static void updateInfo(GF_OBJ_HANDLE *handle);
   static bool isInside(GF_OBJ_HANDLE *handle);
   static bool isInside(const mm::Vec3 &position);
