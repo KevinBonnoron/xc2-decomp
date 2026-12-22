@@ -277,8 +277,8 @@ public:
   u8 unknown5a4;          // Role and original member name unknown.
   u8 unknown5a5;          // Inferred role: elemental combo id; original member name unknown.
   u8 _5a6[0x5a7 - 0x5a6];
-  u8 unknown5a7_0 : 6; // Inferred role: object type; original member name unknown.
-  u8 : 2;
+  u8 unknown5a7_0 : 6;  // Inferred role: object type; original member name unknown.
+  u8 unknown5a7_6 : 2;  // Inferred role: hit SE kind; original member name unknown.
   u16 unknown5a8_0 : 4; // Inferred role: size class; original member name unknown.
   u16 : 4;
   u8 m_perfectAvoid : 5;

@@ -164,6 +164,7 @@ public:
   void Tutorial(BTL_TUTORIAL_COND cond, int combo, void *character);
   void ResetBGM();
   void InitializeConditionParameter();
+  void InitializeDebuffFlag();
   void DeleteElementalComboSlow();
   void DeleteDelayElementalComboSlow(f32 delay);
   void DeleteElementalComboCamera();
@@ -262,12 +263,14 @@ public:
   u8 _5abc[0x5ac0 - 0x5abc];
   MAP_DRIVER_REV_DATA unknown5ac0[9]; // Inferred role: map driver revisions; original member name unknown.
   int unknown5ae4;                    // Inferred role: anti blade area bdat id; original member name unknown.
-  struct CHAIN_COUNT_DATA {
+  // Inferred role: chain count data; original type name unknown.
+  struct unknown004 {
     u32 unknown5ae8; // Inferred role: chain count; original member name unknown.
     int unknown5aec; // Inferred role: chain stage; original member name unknown.
   };
-  CHAIN_COUNT_DATA unknown5ae8Data; // Inferred role: chain count data; original member name unknown.
-  struct ELEMENTAL_COMBO_DATA {
+  unknown004 unknown5ae8; // Inferred role: chain count data; original member name unknown.
+  // Inferred role: elemental combo state; original type name unknown.
+  struct unknown005 {
     gf::GF_OBJ_HANDLE *unknown5af0; // Role and original member name unknown.
     gf::GF_OBJ_HANDLE *m_elementalComboImmortal;
     mm::mtl::IntrusivePtr<fw::Camera> unknown5b00; // Inferred role: elemental combo camera; original member name unknown.
@@ -275,8 +278,8 @@ public:
     u32 unknown5b18[2];                            // Inferred role: slow effect ids; original member name unknown.
     u32 unknown5b20;                               // Inferred role: elemental combo slow id; original member name unknown.
   };
-  ELEMENTAL_COMBO_DATA unknown5af0Data; // Inferred role: elemental combo state; original member name unknown.
-  gf::GF_OBJ_HANDLE *unknown5b28;       // Inferred role: unite combo target; original member name unknown.
+  unknown005 unknown5af0;         // Inferred role: elemental combo state; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown5b28; // Inferred role: unite combo target; original member name unknown.
   u8 _5b30[0x5b38 - 0x5b30];
   mm::mtl::IntrusivePtr<fw::Camera> unknown5b38; // Inferred role: unite combo camera; original member name unknown.
   u8 _5b40[0x5b5f - 0x5b40];
@@ -355,7 +358,7 @@ static_assert(sizeof(BattleGlobal::LINK_JOIN_DATA) == 0x10, "");
 static_assert(offsetof(BattleGlobal, unknown620) == 0x620, "");
 static_assert(offsetof(BattleGlobal, unknown5a88) == 0x5a88, "");
 static_assert(offsetof(BattleGlobal, unknown5ae4) == 0x5ae4, "");
-static_assert(offsetof(BattleGlobal, unknown5af0Data) == 0x5af0, "");
+static_assert(offsetof(BattleGlobal, unknown5af0) == 0x5af0, "");
 static_assert(offsetof(BattleGlobal, unknown6b8) == 0x6b8, "");
 static_assert(offsetof(BattleGlobal, unknown6c0) == 0x6c0, "");
 static_assert(offsetof(BattleGlobal, unknown864) == 0x864, "");
@@ -368,7 +371,7 @@ static_assert(offsetof(BattleGlobal, unknown5aa8) == 0x5aa8, "");
 static_assert(offsetof(BattleGlobal, unknown5ab0) == 0x5ab0, "");
 static_assert(offsetof(BattleGlobal, unknown5ac0) == 0x5ac0, "");
 static_assert(offsetof(BattleGlobal, unknown5b28) == 0x5b28, "");
-static_assert(sizeof(BattleGlobal::ELEMENTAL_COMBO_DATA) == 0x38, "");
+static_assert(sizeof(BattleGlobal::unknown005) == 0x38, "");
 static_assert(offsetof(BattleGlobal, unknown5b38) == 0x5b38, "");
 static_assert(offsetof(BattleGlobal, unknown5b5f) == 0x5b5f, "");
 static_assert(offsetof(BattleGlobal, unknown5b68) == 0x5b68, "");
