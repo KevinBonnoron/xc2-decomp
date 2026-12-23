@@ -30,7 +30,7 @@ u16 UICtrlObject::getEventCtrlObjID(const EventData &event) { return event.unkno
 
 u16 UICtrlObject::getEventType(const EventData &event) { return event.unknown08 >> 16; }
 
-void UICtrlObject::getEventParam(const EventData &event, u32 index, uiEventParam &param) { param.valueU32 = (&event.unknown08)[index]; }
+void UICtrlObject::getEventParam(const EventData &event, u32 index, uiEventParam &param) { param.valueU32 = event.unknown08_params[index]; }
 
 void UICtrlObject::sendEvent(u16 type, const uiEventParam *param0, const uiEventParam *param1, const uiEventParam *param2) {
   UIEventManager *manager = UIEventManager::get();

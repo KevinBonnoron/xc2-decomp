@@ -101,8 +101,8 @@ void GfMenuObjLocationTelop::MainListener::reciveEvent(const ui::EventData &even
     }
     ui::UIObjectAcc text(acc.unknown10, textName);
     GfMenuObject::setText(text.unknown10, event.unknown08);
-    const char *animation;
     u32 jingle;
+    const char *animation;
     if (event.unknown10 == 0) {
       jingle = 1;
       GfMenuObjUtil::setChildDisp(handle, "TXT_index_landmark", true);

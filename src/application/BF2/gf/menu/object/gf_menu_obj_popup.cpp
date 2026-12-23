@@ -218,13 +218,24 @@ void GfMenuObjPopup::close(u32 handle) {
 }
 
 void GfMenuObjPopup::sendOpen(u32 handle, const PopupInfo &info) {
-  ui::EventData event;
-  event.unknown00 = GfMenuTypes::unknown003_33;
+  ui::EventData event(GfMenuTypes::unknown003_33);
   event.unknown08 = info.m_openParam.unknown00;
   event.unknown0c = info.m_openParam.unknown04;
   event.unknown10 = info.m_openParam.unknown08;
   event.unknown14 = info.m_openParam.unknown0c;
   ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
+}
+
+bool GfMenuObjPopup::seqExecContinue() {
+  ui::UIObjectAcc acc(unknown18);
+  ui::UIObjectAcc main(acc.searchChild("LAY_main"));
+  mm::mtl::Queue<PopupInfo> *queue = static_cast<mm::mtl::Queue<PopupInfo> *>(GfMenuManyObjects::get()->unknown10[GfMenuManyObjects::unknown001_7]);
+  GfMenuManyObjects::get()->unknown50[GfMenuManyObjects::unknown001_7] = false;
+  if (queue != nullptr && !queue->empty()) {
+    PopupInfo info = queue->front();
+    sendOpen(main.unknown10, info);
+  }
+  return true;
 }
 
 void GfMenuObjPopup::setFlagIcon(ui::UIObjectAcc &acc, u32 flag) {

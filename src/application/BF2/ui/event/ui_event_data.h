@@ -15,49 +15,57 @@ struct EventData {
     unknown0c = 0;
   }
 
+  // Inferred from GfMenuObjPopup::seqExecContinue (0x71004b321c), which needs the parameters zeroed in offset order.
+  explicit EventData(u16 type) : unknown00(type), unknown08(0), unknown0c(0), unknown10(0), unknown14(0) {}
+
   u16 unknown00; // Inferred role: type; original member name unknown.
   u8 _02[0x08 - 0x02];
   union {
-    u64 unknown08_u64;   // 64-bit view of the first two parameter slots: stored whole by GfMenuObjBalloon::openEventSelectMoney, GfMenuObjBattleTelop::openUniteCombo and
-                         // GfMenuObjButtonChallenge::start; GfMenuObjOpeningTelop's MainListener loads 0x08/0x0c with one 64-bit load; original member name unknown.
-    void *unknown08_ptr; // Pointer view of the first two slots: GfMenuObjBalloon's SelMoneyListener and GfMenuObjQuestReward's RewardListener read the parameter pointer their openers store there;
-                         // original member name unknown.
+    u32 unknown08_params[4]; // The four parameter slots as an array, indexed by UICtrlObject::getEventParam (0x71006cfacc); original member name unknown.
     struct {
       union {
-        u32 unknown08;     // Inferred role: param0; original member name unknown.
-        f32 unknown08_f32; // View of the first parameter slot: read as a float by GfMenuObjZoneTelop's MainListener::reciveEvent; original member name unknown.
+        u64 unknown08_u64;   // 64-bit view of the first two parameter slots: stored whole by GfMenuObjBalloon::openEventSelectMoney, GfMenuObjBattleTelop::openUniteCombo and
+                             // GfMenuObjButtonChallenge::start; GfMenuObjOpeningTelop's MainListener loads 0x08/0x0c with one 64-bit load; original member name unknown.
+        void *unknown08_ptr; // Pointer view of the first two slots: GfMenuObjBalloon's SelMoneyListener and GfMenuObjQuestReward's RewardListener read the parameter pointer their openers store there;
+                             // original member name unknown.
         struct {
-          u16 unknown08_u16; // Inferred role: param0 low half; original member name unknown.
-          u16 unknown0a;     // Inferred role: param0 high half; original member name unknown.
+          union {
+            u32 unknown08;     // Inferred role: param0; original member name unknown.
+            f32 unknown08_f32; // View of the first parameter slot: read as a float by GfMenuObjZoneTelop's MainListener::reciveEvent; original member name unknown.
+            struct {
+              u16 unknown08_u16; // Inferred role: param0 low half; original member name unknown.
+              u16 unknown0a;     // Inferred role: param0 high half; original member name unknown.
+            };
+          };
+          union {
+            u32 unknown0c;        // Inferred role: param1; original member name unknown.
+            f32 unknown0c_f32;    // View of the second parameter slot as a float; original member name unknown.
+            bool unknown0c_0 : 1; // View of param1 bit 0: the game tests it with ldrb + tbnz (0x71003ee39c).
+            struct {
+              u16 unknown0c_u16; // Inferred role: param1 low half; original member name unknown.
+              u16 unknown0e;     // Inferred role: param1 high half; original member name unknown.
+            };
+          };
         };
       };
       union {
-        u32 unknown0c;        // Inferred role: param1; original member name unknown.
-        f32 unknown0c_f32;    // View of the second parameter slot as a float; original member name unknown.
-        bool unknown0c_0 : 1; // View of param1 bit 0: the game tests it with ldrb + tbnz (0x71003ee39c).
+        u64 unknown10_u64; // 8-aligned 64-bit view of the last parameter slot: the game zeroes it with one str xzr.
         struct {
-          u16 unknown0c_u16; // Inferred role: param1 low half; original member name unknown.
-          u16 unknown0e;     // Inferred role: param1 high half; original member name unknown.
-        };
-      };
-    };
-  };
-  union {
-    u64 unknown10_u64; // 8-aligned 64-bit view of the last parameter slot: the game zeroes it with one str xzr.
-    struct {
-      union {
-        u32 unknown10;     // Inferred role: param2; original member name unknown.
-        f32 unknown10_f32; // View of the third parameter slot as a float; original member name unknown.
-        struct {
-          u16 unknown10_u16; // Inferred role: param2 low half; original member name unknown.
-          u16 unknown12;     // Inferred role: param2 high half; original member name unknown.
-        };
-      };
-      union {
-        u32 unknown14; // Inferred role: param3; original member name unknown.
-        struct {
-          u16 unknown14_u16; // Inferred role: param3 low half; stored with strh by the CommonText open sender; original member name unknown.
-          u16 unknown16;     // Inferred role: param3 high half; written with strh and read with ldrh by the CommonText event senders and listener; original member name unknown.
+          union {
+            u32 unknown10;     // Inferred role: param2; original member name unknown.
+            f32 unknown10_f32; // View of the third parameter slot as a float; original member name unknown.
+            struct {
+              u16 unknown10_u16; // Inferred role: param2 low half; original member name unknown.
+              u16 unknown12;     // Inferred role: param2 high half; original member name unknown.
+            };
+          };
+          union {
+            u32 unknown14; // Inferred role: param3; original member name unknown.
+            struct {
+              u16 unknown14_u16; // Inferred role: param3 low half; stored with strh by the CommonText open sender; original member name unknown.
+              u16 unknown16;     // Inferred role: param3 high half; written with strh and read with ldrh by the CommonText event senders and listener; original member name unknown.
+            };
+          };
         };
       };
     };
