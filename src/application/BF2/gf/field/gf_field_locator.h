@@ -341,6 +341,7 @@ public:
   void createLocatorPreciousPreorder(const gmk::GmkPrecious &gmk);
   void update();
   bool isOtherMap() const;
+  void debugDraw() const;
   static bool isIconIdPreorder(int iconId);
 
   CreateInfoByQuest m_createInfoByQuest; // Inferred role: quest task; original member name unknown.

@@ -1,6 +1,7 @@
 #include "dr/dr_environment_man.h"
 
 #include <math.h>
+#include <new>
 #include <string.h>
 
 #include "dr/dr_ap_gx_type.h"
@@ -26,6 +27,7 @@
 #include "dr/dr_pixl_shadow_man.h"
 #include "dr/dr_pixl_shadow_obj.h"
 #include "dr/dr_pixl_shadow_obj_spt.h"
+#include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_wrk_clip_list.h"
 #include "dr/dr_shd_lgt_clustered.h"
 #include "dr/dr_shd_lgt_hybrid.h"
@@ -255,6 +257,199 @@ void DrEnvironmentObjLgt::releaseLgt() {
 
 void DrEnvironmentObjLgt::resourceInit() { setupLgt(unknown150); }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a
+// sibling build gives a symbol.
+// Sets the lights of the file up from their objects and positions. User: DrEnvironmentObjLgt::setupLgt (0x71007e0388, 882 instructions). Without it:
+// written in setupLgt, 882 instructions with 1 wrong branch target, 4 blocks and 13 rows differing; a private member function is not inlined (715).
+static void setupLights(DrEnvironmentObjLgt *self, const LgtFileHeader *header, const DrEnvironmentObjLgt::unknown010 *objTable, int screen) {
+  self->m_lgtObjData = reinterpret_cast<const LgtObjData *>(reinterpret_cast<const u8 *>(self->m_lgtFileHeader) + objTable->unknown04);
+  const DrEnvironmentObjLgt::unknown011 *posTable = reinterpret_cast<const DrEnvironmentObjLgt::unknown011 *>(reinterpret_cast<const u8 *>(self->m_lgtFileHeader) + header->unknown0c);
+  int lightNum = posTable->unknown00;
+  const LgtObjData *data = self->m_lgtObjData;
+  const LgtPosData *posList = reinterpret_cast<const LgtPosData *>(reinterpret_cast<const u8 *>(self->m_lgtFileHeader) + posTable->unknown04);
+  int ambNum = 0;
+  int dirNum = 0;
+  int pntNum = 0;
+  int sptNum = 0;
+  int iblNum = 0;
+  for (int i = 0; i < lightNum; i++, data++) {
+    const LgtPosData *pos = posList++;
+    self->unknown198[i].unknown1c = i;
+    switch (data->unknown04) {
+    case 0:
+      self->setupAmbient(&self->unknown198[i], &self->m_drLightObjAmb[ambNum], data, screen);
+      ambNum++;
+      break;
+    case 1:
+      self->setupDirectinal(&self->unknown198[i], &self->m_drLightObjDir[dirNum], data, pos);
+      dirNum++;
+      break;
+    case 2:
+      self->setupPoint(&self->unknown198[i], &self->m_drLightObjPnt[pntNum], data, pos);
+      pntNum++;
+      break;
+    case 3:
+      self->setupSpot(&self->unknown198[i], &self->m_drLightObjSpt[sptNum], data, pos);
+      sptNum++;
+      break;
+    case 6:
+      self->setupLocalIBL(&self->unknown198[i], &self->m_drLightObjLocalIBL[iblNum], data, pos);
+      iblNum++;
+      break;
+    }
+    self->unknown198[i].m_lgtObjData = data;
+    self->unknown198[i].m_lgtPosData = pos;
+  }
+  self->m_lgtPosTreeRange = reinterpret_cast<const LgtPosTreeRange *>(reinterpret_cast<const u8 *>(self->m_lgtFileHeader) + posTable->unknown0c);
+  *self->unknown1a0 = nullptr;
+  *self->unknown1a8 = nullptr;
+}
+
+void DrEnvironmentObjLgt::setupLgt(int screen) {
+  unknown1fc = 0;
+  unknown200 = 0;
+  const LgtFileHeader *header = m_lgtFileHeader;
+  const u8 *base = reinterpret_cast<const u8 *>(header);
+  const unknown010 *objTable = reinterpret_cast<const unknown010 *>(base + header->unknown08);
+  const unknown001 *fogTable = reinterpret_cast<const unknown001 *>(base + header->unknown14);
+  int size = 0;
+  if (header->unknown08 != 0) {
+    unknown1fc = objTable->unknown00;
+    size = objTable->unknown10 * sizeof(DrLightObjAmb) + objTable->unknown14 * sizeof(DrLightObjDir) + objTable->unknown18 * sizeof(DrLightObjPnt) + objTable->unknown1c * sizeof(DrLightObjSpt);
+    if (header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_7) {
+      size += objTable->unknown2c * sizeof(DrLightObjLocalIBL);
+    }
+  }
+  if (header->unknown14 != 0) {
+    unknown200 = fogTable->unknown04;
+    size += unknown200 * sizeof(DrFogObjGbl);
+  }
+  if (header->unknown08 != 0) {
+    size += DrEnvironmentTex::getTextureWork(objTable->unknown0c);
+    if (header->unknown20 != 0) {
+      size += DrEnvironmentAnim::getAnimWork(base, header->unknown20);
+    } else {
+      size += DrEnvironmentAnim::getAnimWork(base, objTable->unknown28);
+    }
+    size += objTable->unknown00 * sizeof(DrEnvironmentLgtList);
+    size += objTable->unknown00 * sizeof(DrEnvironmentLgtList *) * 2;
+    size = unknown990(size);
+    int bitSize = (unknown1fc / 32 + 1) * sizeof(u32);
+    size += unknown990(bitSize);
+  }
+  if (header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_16) {
+    size += sizeof(DrResWrkClipList);
+    size = unknown990(size);
+    size += DrResWrkClipList::calcWorkSize(base, header->unknown2c);
+  } else {
+    m_drResWrkClipList = nullptr;
+  }
+  if (size != 0) {
+    unknown180 = mtl::MemManager::allocate(m_drMan->unknown14, size, 0x20, false, "no name", 0);
+  }
+
+  u32 offset = 0;
+  if (header->unknown08 != 0) {
+    if (objTable->unknown10 != 0) {
+      m_drLightObjAmb = reinterpret_cast<DrLightObjAmb *>(static_cast<u8 *>(unknown180) + offset);
+      for (u32 i = 0; i < objTable->unknown10; i++) {
+        new (&m_drLightObjAmb[i]) DrLightObjAmb(m_drMan->m_drPixlMan);
+      }
+      offset += objTable->unknown10 * sizeof(DrLightObjAmb);
+      offset += (0x10 - offset % 0x10) % 0x10;
+    }
+    unknown1e8 = objTable->unknown10;
+    if (objTable->unknown14 != 0) {
+      m_drLightObjDir = reinterpret_cast<DrLightObjDir *>(static_cast<u8 *>(unknown180) + offset);
+      for (u32 i = 0; i < objTable->unknown14; i++) {
+        new (&m_drLightObjDir[i]) DrLightObjDir(m_drMan->m_drPixlMan);
+      }
+      offset += objTable->unknown14 * sizeof(DrLightObjDir);
+      offset += (0x10 - offset % 0x10) % 0x10;
+    }
+    unknown1ec = objTable->unknown14;
+    if (objTable->unknown18 != 0) {
+      m_drLightObjPnt = reinterpret_cast<DrLightObjPnt *>(static_cast<u8 *>(unknown180) + offset);
+      for (u32 i = 0; i < objTable->unknown18; i++) {
+        new (&m_drLightObjPnt[i]) DrLightObjPnt(m_drMan->m_drPixlMan);
+      }
+      offset += objTable->unknown18 * sizeof(DrLightObjPnt);
+      offset += (0x10 - offset % 0x10) % 0x10;
+    }
+    unknown1f0 = objTable->unknown18;
+    if (objTable->unknown1c != 0) {
+      m_drLightObjSpt = reinterpret_cast<DrLightObjSpt *>(static_cast<u8 *>(unknown180) + offset);
+      for (u32 i = 0; i < objTable->unknown1c; i++) {
+        new (&m_drLightObjSpt[i]) DrLightObjSpt(m_drMan->m_drPixlMan);
+      }
+      offset += objTable->unknown1c * sizeof(DrLightObjSpt);
+      offset += (0x10 - offset % 0x10) % 0x10;
+    }
+    unknown1f4 = objTable->unknown1c;
+    if ((header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_7) && objTable->unknown2c != 0) {
+      m_drLightObjLocalIBL = reinterpret_cast<DrLightObjLocalIBL *>(static_cast<u8 *>(unknown180) + offset);
+      for (u32 i = 0; i < objTable->unknown2c; i++) {
+        new (&m_drLightObjLocalIBL[i]) DrLightObjLocalIBL();
+      }
+      offset += objTable->unknown2c * sizeof(DrLightObjLocalIBL);
+      offset += (0x10 - offset % 0x10) % 0x10;
+      unknown1f8 = objTable->unknown2c;
+    }
+  }
+  if (header->unknown14 != 0) {
+    m_drFogObjGbl = reinterpret_cast<DrFogObjGbl *>(static_cast<u8 *>(unknown180) + offset);
+    for (int i = 0; i < unknown200; i++) {
+      new (&m_drFogObjGbl[i]) DrFogObjGbl(m_drMan);
+    }
+    offset += unknown200 * sizeof(DrFogObjGbl);
+    const LgtGlbFogObj *fog = reinterpret_cast<const LgtGlbFogObj *>(reinterpret_cast<const u8 *>(m_lgtFileHeader) + fogTable->unknown00);
+    m_lgtGlbFogObj = fog;
+    for (int i = 0; i < unknown200; i++, fog++) {
+      setupFog(&m_drFogObjGbl[i], fog);
+    }
+  }
+  if (header->unknown08 != 0) {
+    if (objTable->unknown0c != 0) {
+      m_drEnvironmentTex.setupTexture(
+          static_cast<u8 *>(unknown180) + offset, objTable->unknown0c, reinterpret_cast<const u8 *>(m_lgtFileHeader) + objTable->unknown08, reinterpret_cast<const u8 *>(m_lgtFileHeader));
+      offset += DrEnvironmentTex::getTextureWork(objTable->unknown0c);
+    }
+    if (header->unknown20 != 0) {
+      m_maxFrame = m_drEnvironmentAnim.setupAnim(static_cast<u8 *>(unknown180) + offset, reinterpret_cast<const u8 *>(m_lgtFileHeader), header->unknown20);
+      offset += DrEnvironmentAnim::getAnimWork(reinterpret_cast<const u8 *>(m_lgtFileHeader), header->unknown20);
+    } else if (objTable->unknown28 != 0) {
+      m_maxFrame = m_drEnvironmentAnim.setupAnim(static_cast<u8 *>(unknown180) + offset, reinterpret_cast<const u8 *>(m_lgtFileHeader), objTable->unknown28);
+      offset += DrEnvironmentAnim::getAnimWork(reinterpret_cast<const u8 *>(m_lgtFileHeader), objTable->unknown28);
+    }
+    unknown198 = reinterpret_cast<DrEnvironmentLgtList *>(static_cast<u8 *>(unknown180) + offset);
+    offset += objTable->unknown00 * sizeof(DrEnvironmentLgtList);
+    unknown1a0 = reinterpret_cast<DrEnvironmentLgtList **>(static_cast<u8 *>(unknown180) + offset);
+    offset += objTable->unknown00 * sizeof(DrEnvironmentLgtList *);
+    unknown1a8 = reinterpret_cast<DrEnvironmentLgtList **>(static_cast<u8 *>(unknown180) + offset);
+    offset += objTable->unknown00 * sizeof(DrEnvironmentLgtList *);
+    offset += (0x20 - offset % 0x20) % 0x20;
+    unknown188 = reinterpret_cast<u32 *>(static_cast<u8 *>(unknown180) + offset);
+    int bitSize = (unknown1fc / 32 + 1) * sizeof(u32);
+    offset += unknown990(bitSize);
+
+    setupLights(this, header, objTable, screen);
+  }
+  if (header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_16) {
+    m_drResWrkClipList = reinterpret_cast<DrResWrkClipList *>(static_cast<u8 *>(unknown180) + offset);
+    offset += sizeof(DrResWrkClipList);
+    offset += (0x20 - offset % 0x20) % 0x20;
+    m_drResWrkClipList->setupWork(static_cast<u8 *>(unknown180) + offset, reinterpret_cast<const u8 *>(m_lgtFileHeader), header->unknown2c);
+  }
+  unknown1e0 = 0;
+  unknown1e4 = 0;
+  m_drEnvironmentTime.setEnvTimeData(header, reinterpret_cast<const u8 *>(m_lgtFileHeader), header->unknown04 == 10008);
+  if (header->unknown24 != 0) {
+    const u8 *file = reinterpret_cast<const u8 *>(m_lgtFileHeader);
+    unknown178 = reinterpret_cast<const unknown008 *>(file + reinterpret_cast<const unknown012 *>(file + header->unknown24)->unknown04);
+    unknown8c |= FLAG_UNKNOWN_1;
+  }
+}
+
 void DrEnvironmentObjLgt::setupFog(DrFogObjGbl *fog, const LgtGlbFogObj *data) {
   fog->unknown20 = mm::Col3(data->unknown00[0], data->unknown00[1], data->unknown00[2]);
   fog->unknown2c = mm::Col3(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
@@ -390,7 +585,7 @@ void DrEnvironmentObjLgt::changeMemCall(const void *data) {
     const u8 *file = reinterpret_cast<const u8 *>(m_lgtFileHeader);
     m_lgtGlbFogObj = reinterpret_cast<const LgtGlbFogObj *>(file + reinterpret_cast<const unknown001 *>(file + header->unknown14)->unknown00);
   }
-  if (header->unknown28 & 0x10000) {
+  if (header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_16) {
     m_drResWrkClipList->changeMemCall(reinterpret_cast<const u8 *>(m_lgtFileHeader), header->unknown2c);
   }
   m_drEnvironmentTime.changeMemEnvTimeData(header, reinterpret_cast<const u8 *>(m_lgtFileHeader));

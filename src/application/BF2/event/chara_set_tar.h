@@ -68,7 +68,10 @@ public:
   mm::Vec3 unknown50; // Inferred role: eye position; original member name unknown.
   TarAxis m_tarAxis;  // Inferred role: axis; original member name unknown.
   mm::Vec3 unknown80; // Inferred role: tar; original member name unknown.
-  u8 _90[0xb0 - 0x90];
+  u32 unknown90;      // Inferred role: aim mode; original member name unknown.
+  u8 _94[0xa0 - 0x94];
+  f32 unknowna0; // Inferred role: frames of the blend out; original member name unknown.
+  u8 _a4[0xb0 - 0xa4];
 };
 
 static_assert(sizeof(CharaSetTar) == 0xb0, "");

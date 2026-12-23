@@ -16,6 +16,7 @@
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/algorithm.h"
@@ -87,6 +88,29 @@ DrIrrVolSector::DrIrrVolSector(const SSectorInfo *sectorInfo, const SCascadeInfo
 DrIrrVolSector::~DrIrrVolSector() {}
 
 const SLightProbe *DrIrrVolSector::getProbe(int index) const { return m_sSectorInfo->m_sLightProbe + index; }
+
+bool DrIrrVolSector::searchNearestProbe(const mm::Vec3 &position, int &index) const {
+  u32 layer = static_cast<u32>((position.y - m_sSectorInfo->unknown00.min.y) / m_sSectorInfo->unknown20);
+  f32 height = m_sSectorInfo->unknown20;
+  u32 last = static_cast<u32>((m_sSectorInfo->unknown00.max.y - m_sSectorInfo->unknown00.min.y) / height + 0.5f) - 1;
+  if (layer > last) {
+    layer = last;
+  }
+  const unknown901 &grid = m_sSectorInfo->unknown28[layer];
+  int count = grid.unknown00;
+  mm::Vec3 origin = m_sSectorInfo->unknown00.min;
+  origin.y += height * layer;
+  mm::Vec3 relative;
+  relative = -origin;
+  relative += position;
+  f32 step = height / grid.unknown00;
+  int x = mm::clamp(static_cast<int>(relative.x / step), 0, count - 1);
+  int y = mm::clamp<int>(static_cast<u32>(relative.y / step), 0, count - 1);
+  int z = mm::clamp(static_cast<int>(relative.z / step), 0, count - 1);
+  int cell = grid.unknown04 + z + (y + x * count) * count;
+  index = m_sSectorInfo->unknown30[cell] + grid.unknown08;
+  return true;
+}
 
 // The game copies the entry to a stack temp (two 64 bit loads, 15 instructions) and calls setFloat with a real call; the position, terms and direction arguments
 // are unused. The array local filled by a loop (the form of updateIrrVolByGlobalProbe below) keeps that temp: a mm::Col4 copy is promoted to registers (5 instructions,

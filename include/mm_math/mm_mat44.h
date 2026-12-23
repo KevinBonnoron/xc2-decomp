@@ -40,6 +40,33 @@ struct alignas(16) Mat44 {
     rows[3][3] = 1.0f;
   }
 
+  // Inferred helper: setRotXYZ with the fourth column written last; original name unknown. Evidence: the store grouping of ml::DrLightObjDir::setDir inlined with a constant
+  // direction in ml::DrLightMan::DrLightMan (1.0.0: 0x71007e76c4).
+  void unknown024(const Vec3 &rot) {
+    f32 sinX = sinf(rot.x);
+    f32 cosX = cosf(rot.x);
+    f32 sinY = sinf(rot.y);
+    f32 cosY = cosf(rot.y);
+    f32 sinZ = sinf(rot.z);
+    f32 cosZ = cosf(rot.z);
+    rows[0][0] = cosY * cosZ;
+    rows[0][1] = cosY * sinZ;
+    rows[0][2] = -sinY;
+    rows[1][0] = sinX * sinY * cosZ - cosX * sinZ;
+    rows[1][1] = sinX * sinY * sinZ + cosX * cosZ;
+    rows[1][2] = sinX * cosY;
+    rows[2][0] = cosX * sinY * cosZ + sinX * sinZ;
+    rows[2][1] = cosX * sinY * sinZ - sinX * cosZ;
+    rows[2][2] = cosX * cosY;
+    rows[3][0] = 0.0f;
+    rows[3][1] = 0.0f;
+    rows[3][2] = 0.0f;
+    rows[0][3] = 0.0f;
+    rows[1][3] = 0.0f;
+    rows[2][3] = 0.0f;
+    rows[3][3] = 1.0f;
+  }
+
   void setRotY(f32 rotY) {
     f32 sinY = sinf(rotY);
     f32 cosY = cosf(rotY);
@@ -107,6 +134,53 @@ struct alignas(16) Mat44 {
     rows[3][3] = 1.0f;
   }
 
+  // Inferred helpers: rotation matrix of Euler angles as the product of the single-axis rotations in the order named (Y, Z, X; X, Z, Y; Y, X, Z; Z, Y, X), the first product formed before the
+  // third rotation is built; original names unknown. Evidence: the four product cases of event::CamEvaPlayer::getCamLook_roll (1.0.0: 0x71000ae044), whose rotation is read as a whole before
+  // the first sinf.
+  __attribute__((always_inline)) void unknown018(Vec3 rotation) {
+    Mat44 rotY;
+    rotY.setRotY(rotation.y);
+    Mat44 rotZ;
+    rotZ.unknown017(rotation.z);
+    *this = rotY * rotZ;
+    Mat44 rotX;
+    rotX.unknown016(rotation.x);
+    *this = *this * rotX;
+  }
+
+  __attribute__((always_inline)) void unknown019(Vec3 rotation) {
+    Mat44 rotX;
+    rotX.unknown016(rotation.x);
+    Mat44 rotZ;
+    rotZ.unknown017(rotation.z);
+    *this = rotX * rotZ;
+    Mat44 rotY;
+    rotY.setRotY(rotation.y);
+    *this = *this * rotY;
+  }
+
+  __attribute__((always_inline)) void unknown020(Vec3 rotation) {
+    Mat44 rotY;
+    rotY.setRotY(rotation.y);
+    Mat44 rotX;
+    rotX.unknown016(rotation.x);
+    *this = rotY * rotX;
+    Mat44 rotZ;
+    rotZ.unknown017(rotation.z);
+    *this = *this * rotZ;
+  }
+
+  __attribute__((always_inline)) void unknown021(const Vec3 &rotation) {
+    Mat44 rotZ;
+    rotZ.unknown017(rotation.z);
+    Mat44 rotY;
+    rotY.setRotY(rotation.y);
+    *this = rotZ * rotY;
+    Mat44 rotX;
+    rotX.unknown016(rotation.x);
+    *this = *this * rotX;
+  }
+
   // Inferred helper: perspective projection of a vertical fov (radians), aspect, near and far clip; original name unknown. Evidence: the projection of ml::DrCalcViewWork::begin (1.0.0:
   // 0x71008aa6a4), where the game computes the address of unknown180 (`add x21, x19, #384`) before the second tanf, as the argument of an inlined call, and loads fov, aspect, near and far as
   // its arguments; ml::ScnCamUtil::getPerspective (0x7100743494) is the same formula with the values read from the camera. The body written out in begin gives 3260 instructions against 3248
@@ -146,6 +220,7 @@ struct alignas(16) Mat44 {
     Vec3 direction = position - target;
     if (fabsf(direction.x) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
       rows[3][0] = -position.x;
+      rows[1][0] = 0.0f;
       rows[0][0] = 1.0f;
       rows[2][0] = 0.0f;
       rows[1][1] = 0.0f;
@@ -153,13 +228,11 @@ struct alignas(16) Mat44 {
       rows[0][2] = 0.0f;
       rows[2][2] = 0.0f;
       if (!(direction.y <= 0.0f)) {
-        rows[1][0] = 0.0f;
         rows[2][1] = -1.0f;
         rows[3][1] = position.z;
         rows[1][2] = 1.0f;
         rows[3][2] = -position.y;
       } else {
-        rows[1][0] = 0.0f;
         rows[2][1] = 1.0f;
         rows[3][1] = -position.z;
         rows[1][2] = -1.0f;
@@ -410,7 +483,7 @@ struct alignas(16) Mat44 {
   }
 
   // Inferred 2x2 minor of rows p and q, columns a and b; original name unknown.
-  static f32 unknown013(const f32 (&m)[4][4], u32 p, u32 q, u32 a, u32 b) { return m[p][a] * m[q][b] - m[q][a] * m[p][b]; }
+  static f32 unknown013(const f32 (&m)[16], u32 p, u32 q, u32 a, u32 b) { return m[p * 4 + a] * m[q * 4 + b] - m[q * 4 + a] * m[p * 4 + b]; }
 
   // Inferred adjugate/determinant inverse of `source` stored into this; original helper name unknown.
   // Matches fw::CameraLayer::getMtx (1.0.0: 0x71001577d0, 244 instructions) and
@@ -425,29 +498,31 @@ struct alignas(16) Mat44 {
   // IDColiGrdMoveObj::update reads the source where it is: the game loads it again after the assert call,
   // while a local copy of it (every value held in a register across the call) gives 400 instructions and
   // a stack frame of 192 bytes against the game's 128.
+  // It reads the elements through the flat view: through rows[r][c] the source gets one more address before its first load, so the store of its last element is no longer forwarded to the
+  // load, and one fmul of event::ManiManager::addManipulate (1.0.0: 0x710010a6dc) has its operands swapped.
   __attribute__((always_inline)) void unknown014(const Mat44 &source) {
-    const auto &m = source.rows;
+    const auto &m = source.unknown00;
     Mat44 result;
-    result.rows[0][0] = m[1][1] * unknown013(m, 2, 3, 2, 3) - m[1][2] * unknown013(m, 2, 3, 1, 3) + m[1][3] * unknown013(m, 2, 3, 1, 2);
-    result.rows[1][0] = -(m[1][0] * unknown013(m, 2, 3, 2, 3) - m[1][2] * unknown013(m, 2, 3, 0, 3) + m[1][3] * unknown013(m, 2, 3, 0, 2));
-    result.rows[2][0] = m[1][0] * unknown013(m, 2, 3, 1, 3) - m[1][1] * unknown013(m, 2, 3, 0, 3) + m[1][3] * unknown013(m, 2, 3, 0, 1);
-    result.rows[3][0] = -(m[1][0] * unknown013(m, 2, 3, 1, 2) - m[1][1] * unknown013(m, 2, 3, 0, 2) + m[1][2] * unknown013(m, 2, 3, 0, 1));
-    f32 det = m[0][0] * result.rows[0][0] + m[0][1] * result.rows[1][0] + m[0][2] * result.rows[2][0] + m[0][3] * result.rows[3][0];
+    result.rows[0][0] = m[5] * unknown013(m, 2, 3, 2, 3) - m[6] * unknown013(m, 2, 3, 1, 3) + m[7] * unknown013(m, 2, 3, 1, 2);
+    result.rows[1][0] = -(m[4] * unknown013(m, 2, 3, 2, 3) - m[6] * unknown013(m, 2, 3, 0, 3) + m[7] * unknown013(m, 2, 3, 0, 2));
+    result.rows[2][0] = m[4] * unknown013(m, 2, 3, 1, 3) - m[5] * unknown013(m, 2, 3, 0, 3) + m[7] * unknown013(m, 2, 3, 0, 1);
+    result.rows[3][0] = -(m[4] * unknown013(m, 2, 3, 1, 2) - m[5] * unknown013(m, 2, 3, 0, 2) + m[6] * unknown013(m, 2, 3, 0, 1));
+    f32 det = m[0] * result.rows[0][0] + m[1] * result.rows[1][0] + m[2] * result.rows[2][0] + m[3] * result.rows[3][0];
     if (!(fabsf(det) > 1.0e-6f)) {
       MMStdBase::mmAssert("mm::abs(det) > MM_FLOAT_EPSILON", __FILE__, 2993);
     }
-    result.rows[0][1] = -(m[0][1] * unknown013(m, 2, 3, 2, 3) - m[0][2] * unknown013(m, 2, 3, 1, 3) + m[0][3] * unknown013(m, 2, 3, 1, 2));
-    result.rows[0][2] = m[0][1] * unknown013(m, 1, 3, 2, 3) - m[0][2] * unknown013(m, 1, 3, 1, 3) + m[0][3] * unknown013(m, 1, 3, 1, 2);
-    result.rows[0][3] = -(m[0][1] * unknown013(m, 1, 2, 2, 3) - m[0][2] * unknown013(m, 1, 2, 1, 3) + m[0][3] * unknown013(m, 1, 2, 1, 2));
-    result.rows[1][1] = m[0][0] * unknown013(m, 2, 3, 2, 3) - m[0][2] * unknown013(m, 2, 3, 0, 3) + m[0][3] * unknown013(m, 2, 3, 0, 2);
-    result.rows[1][2] = -(m[0][0] * unknown013(m, 1, 3, 2, 3) - m[0][2] * unknown013(m, 1, 3, 0, 3) + m[0][3] * unknown013(m, 1, 3, 0, 2));
-    result.rows[1][3] = m[0][0] * unknown013(m, 1, 2, 2, 3) - m[0][2] * unknown013(m, 1, 2, 0, 3) + m[0][3] * unknown013(m, 1, 2, 0, 2);
-    result.rows[2][1] = -(m[0][0] * unknown013(m, 2, 3, 1, 3) - m[0][1] * unknown013(m, 2, 3, 0, 3) + m[0][3] * unknown013(m, 2, 3, 0, 1));
-    result.rows[2][2] = m[0][0] * unknown013(m, 1, 3, 1, 3) - m[0][1] * unknown013(m, 1, 3, 0, 3) + m[0][3] * unknown013(m, 1, 3, 0, 1);
-    result.rows[2][3] = -(m[0][0] * unknown013(m, 1, 2, 1, 3) - m[0][1] * unknown013(m, 1, 2, 0, 3) + m[0][3] * unknown013(m, 1, 2, 0, 1));
-    result.rows[3][1] = m[0][0] * unknown013(m, 2, 3, 1, 2) - m[0][1] * unknown013(m, 2, 3, 0, 2) + m[0][2] * unknown013(m, 2, 3, 0, 1);
-    result.rows[3][2] = -(m[0][0] * unknown013(m, 1, 3, 1, 2) - m[0][1] * unknown013(m, 1, 3, 0, 2) + m[0][2] * unknown013(m, 1, 3, 0, 1));
-    result.rows[3][3] = m[0][0] * unknown013(m, 1, 2, 1, 2) - m[0][1] * unknown013(m, 1, 2, 0, 2) + m[0][2] * unknown013(m, 1, 2, 0, 1);
+    result.rows[0][1] = -(m[1] * unknown013(m, 2, 3, 2, 3) - m[2] * unknown013(m, 2, 3, 1, 3) + m[3] * unknown013(m, 2, 3, 1, 2));
+    result.rows[0][2] = m[1] * unknown013(m, 1, 3, 2, 3) - m[2] * unknown013(m, 1, 3, 1, 3) + m[3] * unknown013(m, 1, 3, 1, 2);
+    result.rows[0][3] = -(m[1] * unknown013(m, 1, 2, 2, 3) - m[2] * unknown013(m, 1, 2, 1, 3) + m[3] * unknown013(m, 1, 2, 1, 2));
+    result.rows[1][1] = m[0] * unknown013(m, 2, 3, 2, 3) - m[2] * unknown013(m, 2, 3, 0, 3) + m[3] * unknown013(m, 2, 3, 0, 2);
+    result.rows[1][2] = -(m[0] * unknown013(m, 1, 3, 2, 3) - m[2] * unknown013(m, 1, 3, 0, 3) + m[3] * unknown013(m, 1, 3, 0, 2));
+    result.rows[1][3] = m[0] * unknown013(m, 1, 2, 2, 3) - m[2] * unknown013(m, 1, 2, 0, 3) + m[3] * unknown013(m, 1, 2, 0, 2);
+    result.rows[2][1] = -(m[0] * unknown013(m, 2, 3, 1, 3) - m[1] * unknown013(m, 2, 3, 0, 3) + m[3] * unknown013(m, 2, 3, 0, 1));
+    result.rows[2][2] = m[0] * unknown013(m, 1, 3, 1, 3) - m[1] * unknown013(m, 1, 3, 0, 3) + m[3] * unknown013(m, 1, 3, 0, 1);
+    result.rows[2][3] = -(m[0] * unknown013(m, 1, 2, 1, 3) - m[1] * unknown013(m, 1, 2, 0, 3) + m[3] * unknown013(m, 1, 2, 0, 1));
+    result.rows[3][1] = m[0] * unknown013(m, 2, 3, 1, 2) - m[1] * unknown013(m, 2, 3, 0, 2) + m[2] * unknown013(m, 2, 3, 0, 1);
+    result.rows[3][2] = -(m[0] * unknown013(m, 1, 3, 1, 2) - m[1] * unknown013(m, 1, 3, 0, 2) + m[2] * unknown013(m, 1, 3, 0, 1));
+    result.rows[3][3] = m[0] * unknown013(m, 1, 2, 1, 2) - m[1] * unknown013(m, 1, 2, 0, 2) + m[2] * unknown013(m, 1, 2, 0, 1);
     f32 invDet = 1.0f / det;
     result.rows[0][0] *= invDet;
     result.rows[0][1] *= invDet;
@@ -507,7 +582,11 @@ struct alignas(16) Mat44 {
     memcpy(this, &ma, sizeof(Mat44));
   }
 
-  f32 rows[4][4];
+  // The flat view must stay the first member: clang 3.9 types the union after it, and with rows first InstCombine turns every flat access back into rows[r][c].
+  union {
+    f32 unknown00[16]; // Inferred role: the sixteen elements, row by row; original member name unknown.
+    f32 rows[4][4];
+  };
 };
 
 static_assert(sizeof(Mat44) == 0x40, "");

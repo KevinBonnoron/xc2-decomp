@@ -1,5 +1,7 @@
 #include "event/chara_play_talk.h"
 
+#include "bdat.h"
+#include "event/chara_facial_util.h"
 #include "event/chara_obj.h"
 #include "event/chara_play_facial.h"
 #include "event/chara_weight_item.h"
@@ -20,6 +22,10 @@
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/singleton.h"
+
+namespace gf {
+class GfObj;
+} // namespace gf
 
 namespace event {
 
@@ -46,6 +52,55 @@ void CharaPlayTalk::idle() {
     unknown64 = 1.0f;
   }
   unknown08 = 0;
+}
+
+void CharaPlayTalk::play(bool isManual, f32 life, s32 type, bool isBdat, bool isLip, f32 lipWeight, f32 lipSpeed, f32 headWeight, f32 headSpeed) {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(unknown10);
+  if (obj != nullptr) {
+    u32 isSkip = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip();
+    const char *bdatName = CharaFacialUtil::getFacialBdat(obj);
+    if (*bdatName == '\0') {
+      return;
+    }
+    unsigned char *bdat = Bdat::getFP(bdatName);
+    const char *name = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, "name", type, 7));
+    f32 bdatWeight = 1.0f;
+    if (lipWeight < 0.0f) {
+      lipWeight = Bdat::unknown008(bdat, "talk_lip_weight", type);
+    } else if (isBdat) {
+      bdatWeight = Bdat::unknown008(bdat, "talk_lip_weight", type);
+    }
+    if (lipSpeed < 0.0f) {
+      lipSpeed = Bdat::unknown008(bdat, "talk_lip_speed", type);
+    }
+    if (headWeight < 0.0f) {
+      headWeight = Bdat::unknown008(bdat, "talk_head_weight", type);
+    }
+    if (headSpeed < 0.0f) {
+      headSpeed = Bdat::unknown008(bdat, "talk_head_speed", type);
+    }
+    f32 blend = static_cast<s16>(Bdat::getValCheck(bdat, "talk_blend", type, 5));
+    m_charaWeightPlayer->easeIn(gf::ANIM_LAYER_UNKNOWN_4, "S_lip_talk", isSkip == 0 ? blend : 0.0f, bdatWeight * lipWeight, lipSpeed, CV_TYPE_UNKNOWN_1, WEIGHT_LAYER_UNKNOWN_0);
+    m_charaWeightPlayer->easeIn(gf::ANIM_LAYER_UNKNOWN_2, "S_headtalk", isSkip == 0 ? blend : 0.0f, headWeight, headSpeed, CV_TYPE_UNKNOWN_1, WEIGHT_LAYER_UNKNOWN_0);
+    unknown38 = name;
+    unknown2c = type;
+    unknown28 = life;
+    unknown30 = 0;
+    unknown5c = bdatWeight;
+    unknown60 = 1.0f;
+    unknown64 = bdatWeight * lipWeight;
+    unknown40 = isBdat;
+    unknown41 = isLip;
+    unknown44 = lipWeight;
+    unknown48 = lipSpeed;
+    unknown4c = headWeight;
+    unknown50 = headSpeed;
+    unknown54 = blend;
+    unknown58 = blend;
+  }
+  unknown08 = FLAG_UNKNOWN_0;
+  setFlag(FLAG_UNKNOWN_1, life <= 0.0f);
+  setFlag(FLAG_UNKNOWN_3, isManual);
 }
 
 ICmd::RESULT CharaPlayTalk::update(const Param &param) {

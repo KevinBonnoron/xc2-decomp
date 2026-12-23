@@ -1,8 +1,13 @@
 #include "dr/dr_pixl_post_obj_glass_br.h"
 
+#include <algorithm>
+#include <math.h>
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
+#include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
@@ -12,7 +17,11 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_state.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "ml/rand.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -98,6 +107,61 @@ void DrPixlPostObjGlassBr::renderGlass() {
   m_cGLibDblUniformBlock.setUniformBlock(blockOffset);
   m_cGLibVtxIndex.drawIndex();
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+}
+
+namespace {
+// Inferred role: point of the glass pattern; original type name unknown.
+struct unknown002 {
+  f32 unknown00; // Inferred role: x; original member name unknown.
+  f32 unknown04; // Inferred role: y; original member name unknown.
+};
+} // namespace
+
+void DrPixlPostObjGlassBr::posInt() {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  unknown508 |= FLAG_UNKNOWN_1;
+  const unknown002 *points = static_cast<const unknown002 *>(unknown4f0->unknown002(unknown4f0->unknown08));
+  f32 radius = sqrtf(12.5f);
+  for (int i = 0; i < unknown500; i++, points++) {
+    const unknown002 &point = *points;
+    f32 x = point.unknown00 * 0.125f;
+    f32 y = point.unknown04 / 4.5f;
+    x -= postParm->unknown4f0;
+    y -= postParm->unknown4f4;
+    f32 length = sqrtf(x * x + y * y);
+    f32 directionX = 1.0f;
+    f32 directionY = 0.0f;
+    if (!(length <= 0.0001f)) {
+      directionX = x / length;
+      directionY = y / length;
+    }
+    f32 rate = std::min(std::max(1.0f + length / -radius, 0.0f), 1.0f) * 0.01f;
+    f32 speed = rate * postParm->unknown500;
+    unknown4f8[i].unknown00 = mm::Vec3(point.unknown00, point.unknown04, 0.0f);
+    unknown4f8[i].unknown10 = mm::Vec3(directionX * speed, directionY * speed, rate * postParm->unknown504);
+    f32 axisX = (mtRand(0x200) - 256.0f) / 256.0f * 2.0f;
+    f32 axisY = (mtRand(0x200) - 256.0f) / 256.0f * 2.0f;
+    unknown4f8[i].unknown20 = mm::Vec3(axisX, axisY, 0.0f);
+    if (!(fabsf(unknown4f8[i].unknown20.x) <= 0.001f) || !(fabsf(unknown4f8[i].unknown20.y) <= 0.001f)) {
+      unknown4f8[i].unknown20.unknown001();
+    } else {
+      mm::Vec3 &axis = unknown4f8[i].unknown20;
+      axis.x = 1.0f;
+      axis.y = 0.0f;
+      axis.z = 0.0f;
+    }
+    unknown4f8[i].unknown30 = 0.0f;
+    unknown4f8[i].unknown34 = (mtRand(0x200) - 256.0f) / 256.0f * 0.1f;
+    if (fabsf(unknown4f8[i].unknown34) <= 0.001f) {
+      unknown4f8[i].unknown34 = 0.01f;
+    }
+  }
+  unknown057 *screen = m_drMan->unknown5b8;
+  unknown4a0.unknown022(0.7853982f, static_cast<f32>(screen->unknown28) / static_cast<f32>(screen->unknown2c), 0.1f, 100.0f);
+  f32 sine = sinf(0.7853982f * 0.5f);
+  f32 cosine = sqrtf(1.0f - sine * sine);
+  unknown504 = -4.5f / sine * cosine + 0.025f;
+  unknown50c = 0.0f;
 }
 
 void DrPixlPostObjGlassBr::release() {

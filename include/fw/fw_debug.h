@@ -23,6 +23,8 @@ void drawFont(int x, int y, const mm::Col4 &color, const char *format, ...);
 bool drawBox(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
 bool drawBoxLine(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
 bool drawAxis(const mm::Mat44 &matrix, float length);
+bool drawCircleLine(const mm::Mat44 &matrix, float radius, const mm::Col4 &color);
+bool drawArrow(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Col4 &color);
 
 } // namespace debug
 } // namespace fw

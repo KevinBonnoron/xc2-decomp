@@ -17,6 +17,7 @@
 #include "ml/reslist.h"
 #include "ml/rom_mount.h"
 #include "ml/thread.h"
+#include "ml/work_cpu.h"
 #include "ml/work_obj.h"
 #include "ml/work_root.h"
 #include "ml/work_system.h"
@@ -103,6 +104,9 @@ mm::mtl::FixStr<256> unknown121;
 
 // Inferred role: second argument of initializePath, tells the constructor to register the archive accessor; original name unknown.
 bool unknown122;
+
+// Inferred role: parameters given to setup; original name unknown.
+DevFileTh::SetupParam unknown126;
 
 } // namespace
 
@@ -447,6 +451,141 @@ bool unknown004(unknown003 &list, FileHandleTh *handle) {
 }
 
 } // namespace
+
+DevFileTh::Impl::Impl() : unknown5893c(false), unknown5a340(), unknown5a344(), unknown5a3a0(false), unknown5a3a4(0), unknown5a3a8(), unknown5a3b0() {
+  // The value-initialization of the last two members above is visible: the game zero-fills them before their constructors.
+  unknown58938 = 0;
+  m_iWorkEvent = nullptr;
+  for (u32 i = 0; i < 8; i++) {
+    unknown588b0[i] = nullptr;
+  }
+  for (u32 i = 0; i < 8; i++) {
+    unknown588f0[i] = nullptr;
+  }
+  unknown58930.clear();
+  m_initialized = false;
+  unknown5a340 = mtl::MemManager::create(MlMem::getProductMem(), 0x50000, "FileDevMem", true, static_cast<mtl::AllocatorType>(1), 0x80);
+  unknown5a344 = mtl::MemManager::create(MlMem::getProductMem(), 0xa00000, "FileArcMem", true, static_cast<mtl::AllocatorType>(1), 0x80);
+  unknown58940.assign(FileHandleTh());
+  new (unknown5a340) DevFileNxTh(unknown5a340);
+  new (unknown5a340) DevFileArchiveNx(unknown5a340);
+  new (unknown5a340) DevFileBlackListNxTh(unknown5a340);
+  new (unknown5a340) DevFileArchiver(unknown5a344);
+  for (size_t i = 0; i < unknown126.unknown00; i++) {
+    Thread *thread = Thread::create("DevFileThread", false, thFileLoader, this, 0x10000, WorkCpu::getSubWorkCPUID(), -2);
+    if (thread != nullptr) {
+      unknown08808.push_back(thread);
+    }
+  }
+}
+
+DevFileTh::Impl::~Impl() {
+  unknown5a3a0 = true;
+  unknown5a3a8.notify_all();
+  while (unknown5a3a4 > 0) {
+    nn::os::SleepThread(nn::TimeSpan::FromNanoSeconds(1000000));
+  }
+  // Not a `for` loop: clang then drops the assertion of operator[], which the game keeps (0x7100730c8c).
+  if (!unknown08808.empty()) {
+    size_t i = 0;
+    do {
+      if (*unknown08808.at(i) != nullptr) {
+        unknown08808[i]->release();
+      }
+    } while (++i < unknown08808.size());
+  }
+  while (!unknown00000.empty()) {
+    DevFileJobTh *job = unknown00000.front();
+    unknown00000.pop_front();
+    releaseRequest(job);
+  }
+  while (!unknown02d20.empty()) {
+    DevFileJobTh *job = unknown02d20.front();
+    unknown02d20.pop_front();
+    releaseRequest(job);
+  }
+  while (!unknown05a40.empty()) {
+    DevFileJobTh *job = unknown05a40.front();
+    unknown05a40.pop_front();
+    releaseRequest(job);
+  }
+  for (u32 i = 0; i < 8; i++) {
+    unknown588b0[i] = nullptr;
+  }
+  for (u32 i = 0; i < 8; i++) {
+    unknown588f0[i] = nullptr;
+  }
+  unknown58930.clear();
+  delete DevFileNxTh::get();
+  delete DevFileArchiveNx::get();
+  delete DevFileBlackListNxTh::get();
+  delete DevFileArchiver::get();
+  if (unknown5a344.isValid()) {
+    mtl::MemManager::erase(unknown5a344);
+    unknown5a344 = mtl::ALLOC_HANDLE();
+  }
+  if (unknown5a340.isValid()) {
+    mtl::MemManager::erase(unknown5a340);
+    unknown5a340 = mtl::ALLOC_HANDLE();
+  }
+}
+
+void DevFileTh::Impl::thUpdate() {
+  while (!unknown5a3a0) {
+    DevFileJobTh *job = nullptr;
+    FileHandleTh *handle = nullptr;
+    {
+      CS cs(unknown5a350);
+      if (!unknown00000.empty()) {
+        job = unknown00000.front();
+        handle = job->m_fileHandleTh;
+        unknown00000.pop_front();
+        unknown02d20.push_back(job);
+        if (handle->unknown00 >= FileHandleTh::FTYPE_UNKNOWN_1 && handle->unknown00 <= FileHandleTh::FTYPE_UNKNOWN_3) {
+          handle->unknown94 |= 0x80000;
+        } else if (handle->unknown00 == FileHandleTh::FTYPE_UNKNOWN_4) {
+          handle->unknown94 |= 0x200000;
+        }
+        job->unknown08 = 1;
+      }
+    }
+    if (job != nullptr) {
+      job->asyncUpdate();
+      CS cs(unknown5a350);
+      if (handle->unknown00 >= FileHandleTh::FTYPE_UNKNOWN_1 && handle->unknown00 <= FileHandleTh::FTYPE_UNKNOWN_3) {
+        handle->unknown94 &= ~0x80000;
+      } else if (handle->unknown00 == FileHandleTh::FTYPE_UNKNOWN_4) {
+        handle->unknown94 &= ~0x200000;
+      }
+      unknown02d20.erase(mm::mtl::find(unknown02d20.begin(), unknown02d20.end(), job));
+      unknown05a40.push_back(job);
+    }
+    std::unique_lock<std::mutex> lock(unknown5a3b0);
+    unknown5a3a8.wait(lock, [this] {
+      CS cs(unknown5a350);
+      return !unknown00000.empty() || unknown5a3a0;
+    });
+  }
+}
+
+void DevFileTh::Impl::appendRequest(DevFileJobTh *job) {
+  CS cs(unknown5a350);
+  unknown003::iterator it = unknown00000.begin();
+  for (; it != unknown00000.end(); ++it) {
+    const FileHandleTh *handle = (*it)->m_fileHandleTh;
+    if (job->m_fileHandleTh < handle) {
+      break;
+    }
+  }
+  if (it != unknown00000.end()) {
+    unknown00000.insert(it, job);
+  } else {
+    unknown00000.push_back(job);
+  }
+  unknown5a3a8.notify_one();
+}
+
+void DevFileTh::setup(const SetupParam &param) { unknown126 = param; }
 
 bool DevFileTh::Impl::isValidHandle(FileHandleTh *handle) {
   CS cs(unknown5a350);

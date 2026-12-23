@@ -10,6 +10,7 @@
 #include "framework/object/updatable_object.h"
 #include "framework/reference_frame.h"
 #include "fw/fw_camera.h"
+#include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
@@ -67,6 +68,63 @@ const fw::Transform &GfComPropertyPc::getLocomotion() const {
   static const fw::Transform unknown014 = {mm::Vec3::zero, mm::Quat::identity}; // Inferred role: identity; original name unknown.
   const fw::Transform &locomotion = unknown110.unknown110_2 ? m_locomotion : unknown014;
   return locomotion;
+}
+
+void GfComPropertyPc::setup(const SetupInfo &info) {
+  unknown38 = info.unknown00;
+  unknown3c = info.unknown04;
+  unknown40 = info.unknown08;
+  resetInput();
+  if (info.unknown0c) {
+    unknown110.unknown113_7 = true;
+  } else {
+    unknown110.unknown113_7 = false;
+  }
+  if (info.unknown0c) {
+    unknown110.unknown111_6 = true;
+  } else {
+    unknown110.unknown111_6 = false;
+  }
+  unknown110.unknown110_3 = true;
+  unknown110.unknown110_4 = true;
+  unknown110.unknown111_0 = true;
+  if (unknown38 == 0) {
+    unknown110.unknown111_2 = true;
+  } else {
+    unknown110.unknown111_2 = false;
+  }
+
+  const fw::ReferenceFrame *frame = unknown08->getComponent<GfComTransform>()->unknown001().operator->();
+  unknown160 = frame->unknown40;
+  unknown180 = unknown160;
+  syncDirection();
+
+  {
+    mm::Mat44 view;
+    view.unknown030(mm::Vec3(0.0f, 5.0f, 20.0f), mm::Vec3::zero, 0.0f);
+    setViewMtx(view);
+  }
+  updateWorldDirs();
+  if (unknown40 > FLT_EPSILON) {
+    mm::Vec3 head = unknown1e0 * unknown40;
+    head += unknown160.unknown00;
+    unknown50 = head;
+  }
+  resetParams();
+
+  {
+    DataParamAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
+    unknown2f0 = static_cast<u16>(acc.getChestHeight()) * 0.01f;
+    unknown2f4 = (unknown2f0 + unknown2f0) / 3.0f;
+    unknown2f8 = static_cast<u16>(acc.getLandingHeight()) * 0.01f;
+  }
+
+  m_propertyField.setup(*this);
+  m_battleProperty.setup(*this);
+  getEnvSensor()->unknown021(m_propertyField.getWallHeightOffset());
+
+  MsgObjectFlushProperty message;
+  procMsgObjectFlushProperty(static_cast<GfObj *>(unknown08), message);
 }
 
 void GfComPropertyPc::setLocomotion(const anm::QsTransform &locomotion) {

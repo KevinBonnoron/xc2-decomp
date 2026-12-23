@@ -70,21 +70,20 @@ enum InputID {
 
 class GfComPropertyPc : public GfComProperty {
 public:
-  // Layout and defaults from the stores of createComponent (0x710058e1cc) before setup; member roles unknown.
-  struct SetupInfo {
-    SetupInfo() : unknown08(0.0f), unknown0c(false) {}
-
-    u32 unknown00;
-    u32 unknown04;
-    f32 unknown08;
-    bool unknown0c;
-  };
-
-  void setup(const SetupInfo &info);
   struct Input {
     f32 unknown00;                     // Inferred role: x; original member name unknown.
     f32 unknown04;                     // Inferred role: y; original member name unknown.
     mm::mtl::unknown027<32> unknown08; // Inferred role: flags; original member name unknown.
+  };
+
+  // Layout and defaults from the stores of createComponent (0x710058e1cc) before setup.
+  struct SetupInfo {
+    SetupInfo() : unknown08(0.0f), unknown0c(false) {}
+
+    u32 unknown00;  // Inferred role: player id; original member name unknown.
+    u32 unknown04;  // Inferred role: value copied into unknown3c; original member name unknown.
+    f32 unknown08;  // Inferred role: head height; original member name unknown.
+    bool unknown0c; // Inferred role: value of two flags; original member name unknown.
   };
 
   static mm::mtl::RTTI m_rtti;
@@ -99,6 +98,7 @@ public:
   const fw::Transform &getLocomotion() const;
   void setPadControl(bool padControl);
   void resetParams();
+  void setup(const SetupInfo &info);
   void cleanup();
   void writeBack();
   void setLocomotion(const anm::QsTransform &locomotion);

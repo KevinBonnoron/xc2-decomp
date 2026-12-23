@@ -37,7 +37,9 @@ void NvmshUtil::getPosCenterToXZLine(mm::Vec3 &result, const mm::Vec3 &position,
   f32 lengthSq = d.x * d.x + d.z * d.z;
   f32 ratio = 0.0f;
   if (fabsf(lengthSq) >= 0.001f) {
-    ratio = (d.x * (position.x - begin.x) + d.z * (position.z - begin.z)) / lengthSq;
+    f32 x = position.x - begin.x;
+    f32 z = position.z - begin.z;
+    ratio = (d.x * x + d.z * z) / lengthSq;
   }
 
   if (minRatio > ratio) {
@@ -812,6 +814,9 @@ void NvmshUtilColi::setAttr(bool enable, u32 attr) {
   }
 }
 
+// Inferred helper: index of a world grid cell. It takes the cell by value: only then does the game's word load of the two halves appear; original name unknown.
+static inline int unknown091(unknown090 cell, int width) { return cell.unknown02 * width + cell.unknown00; }
+
 // Returns false when the result has no way point tree, or when the radius must not be recomputed.
 bool NvmshUtilColi::coliWayPoint(bool flag) {
   const _NaviCalcResTbl *resTable = m_nvmshColiResult->m_naviCalcResTbl;
@@ -868,12 +873,100 @@ bool NvmshUtilColi::treeWayPoint(const _NvMhWayPointTree *tree) {
   return false;
 }
 
+bool NvmshUtilColi::checkWayPoint(int index) {
+  if (unknown7c != -1 && unknown7c != index) {
+    return false;
+  }
+
+  const unknown016 *table = unknown20->unknown08;
+  u16 flags = table[index].unknown00;
+  const unknown016 *entry = &table[index];
+  f32 x1;
+  f32 x2;
+  f32 y1;
+  f32 z1;
+  f32 y2;
+  f32 z2;
+  if ((flags & 1) == 0) {
+    x2 = entry->unknown10;
+    if (x2 < unknown50.x) {
+      return false;
+    }
+    x1 = entry->unknown04;
+    if (x1 > unknown40.x) {
+      return false;
+    }
+  } else {
+    x1 = entry->unknown04;
+    if (x1 < unknown50.x) {
+      return false;
+    }
+    x2 = entry->unknown10;
+    if (x2 > unknown40.x) {
+      return false;
+    }
+  }
+  if ((flags & 2) == 0) {
+    y2 = entry->unknown14;
+    if (y2 < unknown50.y) {
+      return false;
+    }
+    y1 = entry->unknown08;
+    if (y1 > unknown40.y) {
+      return false;
+    }
+  } else {
+    y1 = entry->unknown08;
+    if (y1 < unknown50.y) {
+      return false;
+    }
+    y2 = entry->unknown14;
+    if (y2 > unknown40.y) {
+      return false;
+    }
+  }
+  if ((flags & 4) == 0) {
+    z2 = entry->unknown18;
+    if (z2 < unknown50.z) {
+      return false;
+    }
+    z1 = entry->unknown0c;
+    if (z1 > unknown40.z) {
+      return false;
+    }
+  } else {
+    z1 = entry->unknown0c;
+    if (z1 < unknown50.z) {
+      return false;
+    }
+    z2 = entry->unknown18;
+    if (z2 > unknown40.z) {
+      return false;
+    }
+  }
+
+  mm::Vec3 hit;
+  NvmshUtil::getPosCenterToLine(hit, m_nvmshColiResult->unknown00, mm::Vec3(x1, y1, z1), mm::Vec3(x2, y2, z2), 0.0f, 1.0f);
+  mm::Vec3 offset = hit - m_nvmshColiResult->unknown00;
+  if (unknown74 >= offset.unknown005(offset)) {
+    m_nvmshColiResult->unknown9d = 1;
+    m_nvmshColiResult->unknown70.unknown00 = index;
+    m_nvmshColiResult->unknown70.unknown02 = 0xff;
+    m_nvmshColiResult->unknown70.unknown03 = 0xff;
+    m_nvmshColiResult->unknown84 = unknown74;
+    m_nvmshColiResult->unknown8c = unknown74;
+    m_nvmshColiResult->unknown20 = hit;
+    m_nvmshColiResult->unknown9c = 0;
+    return true;
+  }
+  return false;
+}
+
 void NvmshUtilColi::setupGrpInfo() {
   if (unknown84 != 0) {
     const _NaviCalcResTbl *resTable = m_nvmshColiResult->m_naviCalcResTbl;
     int width = resTable->unknown1b8->unknown00->unknown00;
-    u32 cell = unknown10->unknown10->unknown08;
-    int index = (cell >> 16) * width + (cell & 0xffff);
+    int index = unknown091(unknown10->unknown10->unknown08, width);
     u16 offset = resTable->unknown158[resTable->unknown150[index] * 2 - 1];
     unknown30 = resTable->unknown188 + offset;
     unknown28 = unknown10->unknown48;
@@ -893,8 +986,7 @@ bool NvmshUtilColi::testWideAreaOldMeshPointRay(NvmshColiResult *result, const _
       if (unknown84 != 0) {
         const _NaviCalcResTbl *resTable = result->m_naviCalcResTbl;
         const unknown003 *header = resTable->unknown1b8;
-        u32 gridCell = unknown10->unknown10->unknown08;
-        int index = header->unknown00->unknown00 * (gridCell >> 16) + (gridCell & 0xffff);
+        int index = unknown091(unknown10->unknown10->unknown08, header->unknown00->unknown00);
         u16 offset = resTable->unknown158[resTable->unknown150[index] * 2 - 1];
         unknown30 = resTable->unknown188 + offset;
         unknown28 = unknown10->unknown48;
@@ -992,8 +1084,7 @@ bool NvmshUtilColi::testPointRay(NvmshColiResult *result) {
         if (unknown84 != 0) {
           const _NaviCalcResTbl *table = result->m_naviCalcResTbl;
           const unknown003 *header = table->unknown1b8;
-          u32 gridCell = unknown10->unknown10->unknown08;
-          int index = header->unknown00->unknown00 * (gridCell >> 16) + (gridCell & 0xffff);
+          int index = unknown091(unknown10->unknown10->unknown08, header->unknown00->unknown00);
           u16 offset = table->unknown158[table->unknown150[index] * 2 - 1];
           unknown30 = table->unknown188 + offset;
           unknown28 = unknown10->unknown48;
@@ -1016,6 +1107,55 @@ bool NvmshUtilColi::testPointRay(NvmshColiResult *result) {
     found |= coliWayPoint(found);
   }
   return found;
+}
+
+bool NvmshUtilColi::coliMeshRangeRay(int index) {
+  if (unknown78 != index) {
+    return false;
+  }
+
+  const NvmshResObj *object = unknown10;
+  const unknown030 *mesh = &object->unknown18[index];
+  if ((m_attr & mesh->unknown01) != 0 || (unknown84 != 0 && unknown84 != unknown30[unknown28[index]])) {
+    return false;
+  }
+
+  int count = mesh->unknown00;
+  const unknown033 *vertices = object->unknown20;
+  const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
+  const unknown001 *header = object->unknown10;
+  const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + count * 4 - 4));
+  for (int e = 0; e < count; e++, edge++) {
+    if ((edge->unknown02 & 0x4000) != 0) {
+      continue;
+    }
+
+    mm::Vec3 begin = unknown034(header, vertices[indices[e]]);
+    mm::Vec3 end = unknown034(header, vertices[indices[(e + 1) % count]]);
+    mm::Vec3 closest;
+    NvmshUtil::getPosCenterToXZLine(closest, m_nvmshColiResult->unknown00, begin, end, 0.0f, 1.0f);
+    mm::Vec3 offset = closest - m_nvmshColiResult->unknown00;
+    f32 distanceXZ = offset.x * offset.x + offset.z * offset.z;
+    if (unknown89 != 0 && distanceXZ > 0.01f) {
+      mm::Vec3 normal = offset;
+      normal.unknown001();
+      if (unknown60.unknown005(normal) <= 0.2f) {
+        continue;
+      }
+    }
+
+    if (m_nvmshColiResult->unknown94 >= distanceXZ) {
+      m_nvmshColiResult->unknown94 = distanceXZ;
+      m_nvmshColiResult->unknown70.unknown00 = index;
+      m_nvmshColiResult->unknown70.unknown02 = unknown10->unknown10->unknown08.unknown00;
+      m_nvmshColiResult->unknown70.unknown03 = unknown10->unknown10->unknown08.unknown02;
+      m_nvmshColiResult->unknown20 = closest;
+      m_nvmshColiResult->unknown98 = e;
+      m_nvmshColiResult->unknown9c = 1;
+      return true;
+    }
+  }
+  return false;
 }
 
 bool NvmshUtilColi::treePointRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshPointRay, &NvmshUtilColi::treePointRay>(this, tree); }

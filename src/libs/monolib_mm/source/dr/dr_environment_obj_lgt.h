@@ -193,6 +193,7 @@ public:
   void setupDirectinal(DrEnvironmentLgtList *list, DrLightObjDir *light, const LgtObjData *data, const LgtPosData *pos);
   void setupPoint(DrEnvironmentLgtList *list, DrLightObjPnt *light, const LgtObjData *data, const LgtPosData *pos);
   void setupSpot(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos);
+  void setupLocalIBL(DrEnvironmentLgtList *list, DrLightObjLocalIBL *light, const LgtObjData *data, const LgtPosData *pos);
   void setupBox(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos);
   void setupCapsule(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos);
   void setupOfsPos();

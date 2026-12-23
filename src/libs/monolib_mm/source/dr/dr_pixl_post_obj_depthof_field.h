@@ -4,12 +4,9 @@
 #include "dr/dr_pixl_post_obj.h"
 #include "types.h"
 
-namespace grlib {
-class CGLibRenderTarget;
-} // namespace grlib
-
 namespace ml {
 class DrMan;
+class DrPixlRenderTarget;
 class DrPixlMan;
 class DrPixlPostMan;
 
@@ -24,20 +21,21 @@ public:
   void renderDofScaleDown();
   void renderDofPass();
   void renderCalc();
+  void debugRender();
   void resetColorBuff();
   void releaseColorBuff();
 
-  grlib::CGLibRenderTarget *unknown18; // Inferred role: render target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown20; // Inferred role: render target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown28; // Inferred role: render target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown30; // Inferred role: render target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown38; // Inferred role: render target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown40; // Inferred role: render target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown48; // Inferred role: render target; original member name unknown.
-  s32 unknown50;                       // Inferred role: dof pixl lv; original member name unknown.
-  f32 unknown54;                       // Inferred role: dof pixl scale; original member name unknown.
-  bool unknown58;                      // Inferred role: clear request; original member name unknown.
-  bool unknown59;                      // Inferred role: color filter trans z; original member name unknown.
+  DrPixlRenderTarget *unknown18; // Inferred role: render target; original member name unknown.
+  DrPixlRenderTarget *unknown20; // Inferred role: render target; original member name unknown.
+  DrPixlRenderTarget *unknown28; // Inferred role: render target; original member name unknown.
+  DrPixlRenderTarget *unknown30; // Inferred role: render target; original member name unknown.
+  DrPixlRenderTarget *unknown38; // Inferred role: render target; original member name unknown.
+  DrPixlRenderTarget *unknown40; // Inferred role: render target; original member name unknown.
+  DrPixlRenderTarget *unknown48; // Inferred role: render target; original member name unknown.
+  s32 unknown50;                 // Inferred role: dof pixl lv; original member name unknown.
+  f32 unknown54;                 // Inferred role: dof pixl scale; original member name unknown.
+  bool unknown58;                // Inferred role: clear request; original member name unknown.
+  bool unknown59;                // Inferred role: color filter trans z; original member name unknown.
   u8 _5a[0x5c - 0x5a];
   f32 unknown5c[12][2]; // Inferred role: sample offsets of the dof passes, pairs around 0.5; original member name unknown.
   u8 _bc[0xc0 - 0xbc];

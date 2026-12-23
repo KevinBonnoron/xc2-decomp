@@ -28,7 +28,8 @@ public:
     f32 unknown5860;                                // Inferred role: set by the constructor; original member name unknown.
     u8 _5864[0x5870 - 0x5864];
     mm::Mat44 unknown5870; // Inferred role: shadow matrix; original member name unknown.
-    u8 _58b0[0x5940 - 0x58b0];
+    mm::Mat44 unknown58b0; // Inferred role: shadow matrix of the draw work info; original member name unknown.
+    u8 _58f0[0x5940 - 0x58f0];
     grlib::CGLibDepthTarget m_cGLibDepthTarget; // Inferred role: shadow direction depth target; original member name unknown.
   };
 

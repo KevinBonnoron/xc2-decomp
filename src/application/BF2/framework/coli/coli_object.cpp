@@ -360,15 +360,21 @@ void ColiObject::resetCharacter(f32 height, f32 radius) {
   }
 }
 
-void ColiObject::setMatrix(const mm::Mat44 &matrix) {
-  f32 scale = unknowne0;
-  m_matrix = matrix;
+// Inferred role: the matrix with its axes multiplied by the scale of the collision object; original name unknown.
+static mm::Mat44 unknown002(const mm::Mat44 &matrix, f32 scale) {
   mm::Mat44 world(matrix);
   for (u32 row = 0; row < 3; row++) {
     for (u32 column = 0; column < 3; column++) {
       world.rows[row][column] = scale * world.rows[row][column];
     }
   }
+  return world;
+}
+
+void ColiObject::setMatrix(const mm::Mat44 &matrix) {
+  f32 scale = unknowne0;
+  m_matrix = matrix;
+  mm::Mat44 world = unknown002(matrix, scale);
   world = unknown60 * world;
   if (m_coliObject != nullptr) {
     if (m_coliObject->unknown24 == idcoli::unknown098_1) {
@@ -384,12 +390,7 @@ void ColiObject::setMatrix(const mm::Mat44 &matrix) {
 void ColiObject::setInstantlyMatrix(const mm::Mat44 &matrix) {
   f32 scale = unknowne0;
   m_matrix = matrix;
-  mm::Mat44 world(matrix);
-  for (u32 row = 0; row < 3; row++) {
-    for (u32 column = 0; column < 3; column++) {
-      world.rows[row][column] = scale * world.rows[row][column];
-    }
-  }
+  mm::Mat44 world = unknown002(matrix, scale);
   world = unknown60 * world;
   if (m_coliObject != nullptr) {
     if (m_coliObject->unknown24 == idcoli::unknown098_1) {

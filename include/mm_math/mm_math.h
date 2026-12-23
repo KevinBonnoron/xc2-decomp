@@ -16,8 +16,10 @@ const f32 RAD_TO_DEG = 180.0f / 3.1415927f;
 
 template <typename T> T clamp(T value, T mi, T ma) {
   // __LINE__ must be 819 as in the original header: it is the line argument of the assert.
+  // clang-format off
 #line 819
-  MM_ASSERT(mi <= ma);
+  MM_ASSERT(mi<=ma); // The game's assert string has no spaces.
+  // clang-format on
   if (value < mi) {
     return mi;
   }
@@ -27,8 +29,10 @@ template <typename T> T clamp(T value, T mi, T ma) {
 
 inline f32 clamp(const f32 &value, const f32 &mi, const f32 &ma) {
   // __LINE__ must be 819 as in the original header: it is the line argument of the assert.
+  // clang-format off
 #line 819
-  MM_ASSERT(mi <= ma);
+  MM_ASSERT(mi<=ma); // The game's assert string has no spaces.
+  // clang-format on
   if (value < mi) {
     return mi;
   }
@@ -42,8 +46,10 @@ template <typename T> const T &max(const T &a, const T &b) { return a < b ? b : 
 
 template <typename T> void clampRef(T &value, const T &mi, const T &ma) {
   // __LINE__ must be 801 as in the original header: it is the line argument of the assert.
+  // clang-format off
 #line 801
-  MM_ASSERT(mi <= ma);
+  MM_ASSERT(mi<=ma); // The game's assert string has no spaces.
+  // clang-format on
   if (value < mi) {
     value = mi;
   } else if (value > ma) {

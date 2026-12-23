@@ -38,6 +38,14 @@ public:
   bool isManual() const { return (unknown08 & FLAG_UNKNOWN_3) != 0; }
 
 private:
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md, decision 2026-11-14 #26): inline flag helper, no game symbol gives its name; rename if a sibling build gives a symbol.
+  void setFlag(u32 flag, bool isSet) {
+    if (isSet) {
+      unknown08 |= flag;
+    } else {
+      unknown08 &= ~flag;
+    }
+  }
   u32 unknown08;                          // Inferred role: flags; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown10;           // Inferred role: handle; original member name unknown.
   CharaPlayFacial *m_charaPlayFacial;     // Role and original member name unknown.

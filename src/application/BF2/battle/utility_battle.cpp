@@ -363,6 +363,57 @@ void Utility::RegisterEnemyBook(ENBOOK_TYPE type, gf::GF_OBJ_HANDLE *handle, int
   }
 }
 
+void Utility::AI_SetResistantAttr(int attribute) {
+  mm::mtl::FixedVector<u8, 90> list;
+  if (GetCharacterList(list, GetLeader(), CHECK_CHR_NUM_MODE_ENEMY, CHARACTER_LIST_BATTLE | CHARACTER_LIST_ALIVE | CHARACTER_LIST_EXCLUDE_BLADE) < 1) {
+    return;
+  }
+
+  for (u8 id : list) {
+    int characterId = id;
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(characterId);
+    CharacterParameter *parameter = character->GetCharacterParameter(true);
+    if (parameter != nullptr && parameter->IsEnemyParameter()) {
+      parameter->unknown59e |= 1 << attribute;
+    }
+  }
+}
+
+bool Utility::AI_IsPartyMember(u32 id) {
+  mm::mtl::FixedVector<u8, 90> list;
+  gf::GF_OBJ_HANDLE *leaderHandle = gf::GfGameManager::getPartyLeaderDriver();
+  CharacterManager *characterManager = CharacterManager::get();
+  BattleCharacter *leader = characterManager->GetCharacterConst(leaderHandle);
+  if (leader == nullptr) {
+    return false;
+  }
+
+  bool isPlayer = leader->IsPlayer();
+  int first = 0;
+  int last = CHARACTER_COUNT - 1;
+  if (isPlayer) {
+    last = CHARACTER_PLAYER_COUNT - 1;
+  } else {
+    first = CHARACTER_PLAYER_COUNT;
+  }
+  for (int characterId = first; characterId <= last; characterId++) {
+    BattleCharacter *character = characterManager->GetCharacterConst(characterId);
+    if (character != nullptr) {
+      list.push_back(static_cast<u8>(characterId));
+    }
+  }
+
+  for (u8 listId : list) {
+    int characterId = listId;
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(characterId);
+    if (character->unknowncc8 == static_cast<int>(id)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 int Utility::AI_GetCharacterID(gf::GF_OBJ_HANDLE *handle) {
   BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
   if (character != nullptr) {

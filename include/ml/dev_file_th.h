@@ -1,5 +1,7 @@
 #pragma once
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
 #include <stddef.h>
 
 #include "ml/critical_section.h"
@@ -212,27 +214,35 @@ public:
       return unknown588b0[media];
     }
 
-    mm::mtl::FixedList<DevFileJobTh *, 640> unknown00000; // Inferred role: waiting jobs; original member name unknown.
-    mm::mtl::FixedList<DevFileJobTh *, 640> unknown02d20; // Inferred role: loading jobs; original member name unknown.
-    mm::mtl::FixedList<DevFileJobTh *, 640> unknown05a40; // Inferred role: finished jobs; original member name unknown.
-    u8 _08760[0x8808 - 0x8760];
+    mm::mtl::FixedList<DevFileJobTh *, 640> unknown00000;          // Inferred role: waiting jobs; original member name unknown.
+    mm::mtl::FixedList<DevFileJobTh *, 640> unknown02d20;          // Inferred role: loading jobs; original member name unknown.
+    mm::mtl::FixedList<DevFileJobTh *, 640> unknown05a40;          // Inferred role: finished jobs; original member name unknown.
+    mm::mtl::FixedList<DevFileJobTh *, 8> unknown08760;            // Inferred role: list only constructed and destroyed; original member name unknown.
     mm::mtl::FixedVector<Thread *, 8> unknown08808;                // Inferred role: file loader threads; original member name unknown.
     mm::mtl::FixedObjectAllocator<FileHandleTh, 640> unknown08850; // Inferred role: file handle pool; original member name unknown.
     DevFileAccessor *unknown588b0[8];                              // Inferred role: accessor per media; original member name unknown.
     DevFileAccessor *unknown588f0[8];                              // Inferred role: archive accessor per media; original member name unknown.
     mm::mtl::unknown027<8> unknown58930;                           // Inferred role: initialized media, bit per accessor (Impl::initialize, 0x71007314c4); original member name unknown.
     bool m_initialized;
-    u8 _58935[0x58940 - 0x58935];
+    s32 unknown58938;                                   // Role and original member name unknown.
+    bool unknown5893c;                                  // Role and original member name unknown.
     mm::mtl::FixedArray<FileHandleTh, 13> unknown58940; // Inferred role: handles of the opened files, one per file channel; original member name unknown.
     mtl::ALLOC_HANDLE unknown5a340;                     // Inferred role: file memory handle given to created jobs and handles; original member name unknown.
-    u8 _5a344[0x5a348 - 0x5a344];
-    IWorkEvent *m_iWorkEvent;       // Inferred role: registered event callback; original member name unknown.
-    CriticalSection unknown5a350;   // Inferred role: job lock; original member name unknown.
-    CriticalSection unknown5a378;   // Inferred role: read lock; original member name unknown.
-    std::atomic<bool> unknown5a3a0; // Inferred role: loader thread stop request; original member name unknown.
-    u8 _5a3a1[0x5a3a4 - 0x5a3a1];
-    std::atomic<s32> unknown5a3a4; // Inferred role: running loader threads; original member name unknown.
-    u8 _5a3a8[0x5a3d0 - 0x5a3a8];  // Size evidence: DevFileTh::DevFileTh (0x71007352dc) passes 0x5a3d0 to operator new for the object.
+    mtl::ALLOC_HANDLE unknown5a344;                     // Inferred role: memory of the archiver; original member name unknown.
+    IWorkEvent *m_iWorkEvent;                           // Inferred role: registered event callback; original member name unknown.
+    CriticalSection unknown5a350;                       // Inferred role: job lock; original member name unknown.
+    CriticalSection unknown5a378;                       // Inferred role: read lock; original member name unknown.
+    std::atomic<bool> unknown5a3a0;                     // Inferred role: loader thread stop request; original member name unknown.
+    std::atomic<s32> unknown5a3a4;                      // Inferred role: running loader threads; original member name unknown.
+    std::condition_variable unknown5a3a8;               // Inferred role: signals the loader threads; original member name unknown.
+    std::mutex unknown5a3b0;                            // Inferred role: mutex of the condition variable; original member name unknown.
+  };
+
+  // Inferred role: parameters of setup, read by the constructor of Impl; original member names unknown.
+  struct SetupParam {
+    u32 unknown00 = 3;      // Inferred role: number of loader threads.
+    bool unknown04 = true;  // Role and original member name unknown.
+    bool unknown05 = false; // Role and original member name unknown.
   };
 
   DevFileTh(const char *name, WorkObj *parent);
@@ -283,6 +293,7 @@ public:
   static void registArchive(MEDIA media, const char *path, const char *file, const char *name);
   static void removeArchive(MEDIA media, const char *name);
   static bool removeFileJob(DevFileJob *job);
+  static void setup(const SetupParam &param);
   static bool getReadingInfo(mm::mtl::FixStr<256> &name, f32 &ratio);
   static bool getWritingInfo(mm::mtl::FixStr<256> &name, f32 &ratio);
   static void enableLapTimeForDebug(bool enable);
@@ -309,6 +320,13 @@ public:
   u8 _1c8;
   bool unknown1c9; // Inferred role: now saving; original member name unknown.
 };
+
+static_assert(offsetof(DevFileTh::Impl, unknown08808) == 0x8808, "");
+static_assert(offsetof(DevFileTh::Impl, unknown588b0) == 0x588b0, "");
+static_assert(offsetof(DevFileTh::Impl, unknown58940) == 0x58940, "");
+static_assert(offsetof(DevFileTh::Impl, unknown5a3a8) == 0x5a3a8, "");
+static_assert(offsetof(DevFileTh::Impl, unknown5a3b0) == 0x5a3b0, "");
+static_assert(sizeof(DevFileTh::Impl) == 0x5a3d0, "");
 
 static_assert(offsetof(DevFileTh::Impl, unknown02d20) == 0x2d20, "");
 static_assert(offsetof(DevFileTh::Impl, unknown05a40) == 0x5a40, "");

@@ -30,7 +30,8 @@ FORBIDDEN = [
     ("goto", re.compile(r"\bgoto\b")),
     ("noinline or other attribute", re.compile(r"__attribute__")),
     ("volatile", re.compile(r"\bvolatile\b")),
-    ("inline asm", re.compile(r"\b(asm|__asm__)\b")),
+    # The keyword is followed by its string, a qualifier or the end of the line; ".asm" in a string is a file extension.
+    ("inline asm", re.compile(r"\b__asm(__)?\b|(?<!\.)\basm\b(?=\s*(\(|\{|volatile\b|goto\b|inline\b|$))")),
     ("raw offset on this", re.compile(r"reinterpret_cast<[^>]*>\(\s*this\s*\)\s*\+|\(\s*u8\s*\*\s*\)\s*this")),
     ("raw offset on a pointer", re.compile(r"_cast<(const )?(u8|char|s8|void) \*>\(.*\)\s*\+\s*0x|\(\s*(const )?(u8|char) \*\s*\)\s*\w+\s*\+\s*0x")),
     ("type punning through a u64 pointer", re.compile(r"reinterpret_cast<(const )?u64 \*>")),

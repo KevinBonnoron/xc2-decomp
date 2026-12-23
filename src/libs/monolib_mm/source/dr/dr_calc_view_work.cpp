@@ -271,6 +271,24 @@ void DrCalcViewWork::begin(int loop) {
   info.unknown55c = m_drMan->unknown5b8->unknown24;
 }
 
+// The s16 counter over the two-dimensional source keeps the inline cost above the threshold (305 against 275), so begin() calls it.
+void DrCalcViewWork::updateDitherMatrix() {
+  u32 matrix[8][8];
+  GenerateBayerDitherMatrix(matrix[0], 8);
+  unknownb10[0] = 0.0f;
+  unknownb10[1] = 0.0f;
+  for (s16 i = 0; i < 8; i++) {
+    unknownb20[i * 8 + 0] = matrix[i][0];
+    unknownb20[i * 8 + 1] = matrix[i][1];
+    unknownb20[i * 8 + 2] = matrix[i][2];
+    unknownb20[i * 8 + 3] = matrix[i][3];
+    unknownb20[i * 8 + 4] = matrix[i][4];
+    unknownb20[i * 8 + 5] = matrix[i][5];
+    unknownb20[i * 8 + 6] = matrix[i][6];
+    unknownb20[i * 8 + 7] = matrix[i][7];
+  }
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
 // symbol. Role: writes the fog table to its uniform block. Written inline in end() (directly or through fogTbl) the game's load of m_drMan->m_drFogMan before getBuff
 // (0x71008ada6c) comes after it (5 differing lines).
@@ -579,7 +597,7 @@ int DrCalcViewWork::unistatic_dither_matrix(f32 *work) {
   mm::Mat44 matrices[4];
   for (int i = 0; i < 8; i++) {
     for (int j = 0; j < 8; j++) {
-      f32 value = (static_cast<f32>(unknownb20[i][j]) + 1.0f) / 65.0f;
+      f32 value = (static_cast<f32>(unknownb20[i * 8 + j]) + 1.0f) / 65.0f;
       matrices[i / 4 * 2 + j / 4].rows[i % 4][j % 4] = value;
     }
   }
@@ -602,7 +620,7 @@ int DrCalcViewWork::unistatic_inv_dither_matrix(f32 *work) {
   mm::Mat44 matrices[4];
   for (int i = 0; i < 8; i++) {
     for (int j = 0; j < 8; j++) {
-      f32 value = (static_cast<f32>(0x3f - unknownb20[i][j]) + 1.0f) / 65.0f;
+      f32 value = (static_cast<f32>(0x3f - unknownb20[i * 8 + j]) + 1.0f) / 65.0f;
       matrices[i / 4 * 2 + j / 4].rows[i % 4][j % 4] = value;
     }
   }

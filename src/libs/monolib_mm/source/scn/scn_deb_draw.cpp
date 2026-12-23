@@ -35,6 +35,7 @@
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_sphere.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
@@ -710,9 +711,39 @@ void DebDraw::clear() {
   }
 }
 
+void DebDraw::setPerspective(f32 fovy, f32 nearClip, f32 farClip, const mm::Mat44 &view, const mm::Vec3 *position) {
+  if (m_cacheDraw->setPers(view, fovy, nearClip, farClip, position)) {
+    return;
+  }
+  if (position != nullptr) {
+    unknown160 = *position;
+  } else {
+    unknown160 = mm::Vec3::zero;
+  }
+  unknown30 = view.unknown004();
+  unknownc0.unknown007(mm::Vec3(-unknown30.x, -unknown30.y, -unknown30.z));
+
+  unknown80 = view;
+  unknown80.setTrans(mm::Vec3NA(mm::Vec3::zero));
+  unknown40.unknown014(unknown80);
+  unknown08 = (unknown08 & ~0xc) | 8;
+  DevGraph::get()->getPersSys(unknown100, fovy, nearClip, farClip);
+}
+
+void DebDraw::setPerspective(const mm::Mat44 &projection, const mm::Mat44 &view) {
+  unknown160 = mm::Vec3::zero;
+  unknown30 = view.unknown004();
+  unknownc0.unknown007(mm::Vec3(-unknown30.x, -unknown30.y, -unknown30.z));
+  unknown80 = view;
+  unknown80.setTrans(mm::Vec3::zero);
+  unknown40.unknown014(unknown80);
+  unknown08 = (unknown08 & ~0xc) | 8;
+  unknown100 = projection;
+}
+
 // Written out (ruling 8): the product of the matrix argument with the model matrix (identity moved by minus the camera position, the unknown30 reads come after the identity stores) is 16
 // statements. Mat44::unknown008/unknown009, Mat44::unknown001 or a file-local function for it (1.0.0: 0x7100705814, 127 instructions) differ in the order of the operands of the last add of
-// each column 3 element (4 instructions), and Mat44::unknown007 (Vec3 by value) stores rows[2][2] and rows[2][3] as two words (stp w, wzr) where the game has one 64-bit store. The gate's
+// each column 3 element (4 instructions). The gate's
 // report of the repeated product statements is therefore kept.
 void DebDraw::setMatrix(const mm::Mat44 &matrix) {
   if (!m_cacheDraw->setMatrix(matrix)) {

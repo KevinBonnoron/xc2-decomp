@@ -5,6 +5,7 @@
 #include "mm/mm_std_base.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/construct.h"
+#include "mm_mtl/fixed_vector.h"
 #include "types.h"
 
 namespace mm {
@@ -17,23 +18,32 @@ public:
 
   ~FixedObjectAllocator() {
     for (u32 i = 0; i < m_capacity; i++) {
-      if (unknown001.test(i)) {
-        unknown001.unknown004(i);
-      }
+      destroySlot(i);
     }
     m_allocated = 0;
   }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a
+  // sibling build gives a symbol. User: DevFileTh::Impl::~Impl (0x7100730bbc). Tried without it: the same statements in the loop of the destructor,
+  // where clang inlines ~T and then leaves the whole destructor out of line in the user.
+  void destroySlot(u32 i) {
+    if (unknown001.unknown005(i)) {
+      reinterpret_cast<T *>(&unknown00[i * static_cast<u32>(sizeof(T)) / sizeof(Unit)])->~T();
+      unknown001.set(i, false);
+    }
+  }
+
   void clear();
 
+  // Compared as unit pointers: byte pointers swap the operands of both compares in deallocate (0x71007329d8).
   // The assert lines of the game: their constants change the instruction encoding.
 #line 82
-  bool valid_pointer(const T *p) const { return reinterpret_cast<const u8 *>(p) <= unknown00 + sizeof(unknown00) && unknown00 <= reinterpret_cast<const u8 *>(p); }
+  bool valid_pointer(const T *p) const { return reinterpret_cast<const Unit *>(p) <= unknown00 + sizeof(unknown00) / sizeof(Unit) && unknown00 <= reinterpret_cast<const Unit *>(p); }
 
   // Inferred role: slot index of an object; original name unknown.
   u32 unknown003(const T *p) const {
     MM_ASSERT(valid_pointer(p));
-    u32 offset = reinterpret_cast<const u8 *>(p) - unknown00;
+    u32 offset = reinterpret_cast<const u8 *>(p) - reinterpret_cast<const u8 *>(unknown00);
     return offset / static_cast<u32>(sizeof(T));
   }
 
@@ -81,8 +91,11 @@ public:
   T *unknown002() { return reinterpret_cast<T *>(unknown00); }
   const T *unknown002() const { return reinterpret_cast<const T *>(unknown00); }
 
-  alignas(T) u8 unknown00[sizeof(T) * N]; // Inferred role: object storage; original member name unknown.
-  unknown027<N> unknown001;               // Inferred role: used-slot bitflag; original member name unknown (offset depends on N).
+  // Storage unit of the alignment of T: the game addresses the slot it destroys in these units (`uxtw #4` at 0x7100731120).
+  typedef typename FixedVectorUnit<alignof(T)>::type Unit;
+
+  alignas(T) Unit unknown00[sizeof(T) * N / sizeof(Unit)]; // Inferred role: object storage; original member name unknown.
+  unknown027<N> unknown001;                                // Inferred role: used-slot bitflag; original member name unknown (offset depends on N).
   u32 m_allocated;
   u32 m_capacity;
 };

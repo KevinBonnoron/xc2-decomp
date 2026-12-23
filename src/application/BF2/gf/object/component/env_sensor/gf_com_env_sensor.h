@@ -153,7 +153,7 @@ public:
   // Layout evidence: StateUtilField::isWallAdsorption fills it and passes it to searchHorizon, whose accesses are the
   // offsets below.
   struct HorizonPacket {
-    HorizonPacket() : unknown24(0.0f), unknown34(0), unknown38(nullptr) {}
+    HorizonPacket() : unknown10(mm::Vec3::zero), unknown20(0.0f), unknown24(0.0f), unknown34(0), unknown38(nullptr) {}
 
     u32 unknown00; // Inferred role: requested searches (bits 4, 5 and 6); original member name unknown.
     u8 _04[0x10 - 0x04];
@@ -254,7 +254,10 @@ public:
   unknown006 unknown150;       // Inferred role: horizontal wall info; original member name unknown.
   GroundInfo m_groundInfo;     // Inferred role: climb end ground; original member name unknown.
   unknown003 unknown260;       // Inferred role: descend wall info; original member name unknown.
-  f32 unknown290;              // Inferred role: unknown scale; original member name unknown.
+  // Inferred role: sets unknown290; original name unknown.
+  void unknown021(f32 scale) { unknown290 = scale; }
+
+  f32 unknown290; // Inferred role: unknown scale; original member name unknown.
   u8 _294[0x2a0 - 0x294];
 };
 

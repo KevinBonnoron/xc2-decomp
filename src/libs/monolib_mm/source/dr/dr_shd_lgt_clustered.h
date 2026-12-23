@@ -105,6 +105,7 @@ public:
   bool planeVsCone(const mm::Vec3 &first, const mm::Vec3 &normal, const mm::Vec3 &second, const mm::Vec3 &direction, f32 range, f32 angle) const;
   const unknown001 *getClusterSetting(u32 cate) const;
   void updateCluster();
+  void calcBoundingOnGrid(int &xMin, int &xMax, int &yMin, int &yMax, int &zMin, int &zMax, const mm::Vec3 &position, float range);
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // Forms tried without it in stockPntList (0x71008919ac): `a0 ? a4 : 2.0f`, `!a0 ? 2.0f : a4`, `a0 == false ? ...`, if/else, `intensity = 2.0f; if (a0) intensity = a4;`,

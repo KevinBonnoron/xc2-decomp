@@ -42,6 +42,20 @@ struct unknown789 {
 
 static_assert(offsetof(unknown789, unknown18) == 0x18, "");
 
+// Inferred role: start of the model file header that DrMdoMat::unknown50 points at in DrMdoCtlNom and DrMdoCtlPos; original type name unknown.
+struct unknown851 {
+  u8 _00[0x14 - 0x00];
+  u32 unknown14; // Inferred role: offset of the vertex data, 0 when there is none; original member name unknown.
+};
+
+static_assert(offsetof(unknown851, unknown14) == 0x14, "");
+
+// Inferred role: character mark data at MdsMatTopHeader::unknown24; original type name unknown.
+struct unknown852 {
+  u32 unknown00; // Inferred role: character mark texture count; original member name unknown.
+  u32 unknown04; // Inferred role: offset of the character mark texture table; original member name unknown.
+};
+
 struct MdsMatTopHeader {
   // Inferred role: material data flag of unknown44; original type name unknown.
   enum Flag {
@@ -49,6 +63,14 @@ struct MdsMatTopHeader {
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: has the display call table; original name unknown.
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: has the fur shader table; original name unknown.
     FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: has the avatar map color table; original name unknown.
+    FLAG_UNKNOWN_6 = 1 << 6, // Inferred role: has the flag wave table; original name unknown.
+  };
+
+  // Inferred role: material data flag of unknown40; original type name unknown.
+  enum AvatarFlag {
+    AVATAR_FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: has the first avatar uniform block; original name unknown.
+    AVATAR_FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: has the second avatar uniform block; original name unknown.
+    AVATAR_FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: has the avatar base color; original name unknown.
   };
 
   u32 unknown00; // Inferred role: offset of the material infos; original member name unknown.
@@ -59,14 +81,13 @@ struct MdsMatTopHeader {
   u32 unknown14; // Inferred role: base value count; original member name unknown.
   u8 _18[0x20 - 0x18];
   u32 unknown20; // Inferred role: offset of the material callbacks; original member name unknown.
-  u8 _24[0x28 - 0x24];
+  u32 unknown24; // Inferred role: offset of the character mark table; original member name unknown.
   u32 unknown28; // Inferred role: offset of the techniques; original member name unknown.
   u8 _2c[0x34 - 0x2c];
   u32 unknown34; // Inferred role: offset of the timer table; original member name unknown.
   u32 unknown38; // Inferred role: value copied into MdoWrkMatRes::unknown34; original member name unknown.
   u32 unknown3c; // Inferred role: offset of the texture infos; original member name unknown.
-  u8 unknown40;  // Inferred role: flags; bit 2 has the avatar base color; original member name unknown.
-  u8 _41[0x44 - 0x41];
+  u32 unknown40; // Inferred role: AvatarFlag bits; original member name unknown.
   u32 unknown44; // Inferred role: flags; original member name unknown.
   u32 unknown48; // Inferred role: offset of the avatar base color; original member name unknown.
   u32 unknown4c; // Inferred role: offset of the display call table; original member name unknown.
@@ -74,6 +95,7 @@ struct MdsMatTopHeader {
   u32 unknown54; // Inferred role: offset of the avatar map color table; original member name unknown.
   u8 _58[0x5c - 0x58];
   u32 unknown5c; // Inferred role: offset of the sampler data, 0 when there is none; original member name unknown.
+  u32 unknown60; // Inferred role: offset of the flag wave table; original member name unknown.
 };
 
 static_assert(offsetof(MdsMatTopHeader, unknown00) == 0x00, "");
@@ -383,23 +405,23 @@ static_assert(sizeof(unknown704) == 0x08, "");
 
 // Inferred role: fur shader source entry; original type name unknown.
 struct unknown005 {
-  u32 unknown00;
-  u32 unknown04;
-  u32 unknown08;
-  u32 unknown0c;
-  u32 unknown10;
+  s32 unknown00; // Inferred role: layer count; original member name unknown.
+  f32 unknown04; // Inferred role: draw range; original member name unknown.
+  f32 unknown08; // Inferred role: fur length; original member name unknown.
+  f32 unknown0c; // Inferred role: fur length scale; original member name unknown.
+  f32 unknown10; // Inferred role: fur shadow; original member name unknown.
 };
 
 static_assert(sizeof(unknown005) == 0x14, "");
 
 // Inferred role: fur shader work entry; original type name unknown.
 struct unknown006 {
-  u32 unknown00;
-  u32 unknown04;
-  u32 unknown08;
-  u32 unknown0c;
-  u32 unknown10;
-  u32 unknown14;
+  s32 unknown00; // Inferred role: layer count; original member name unknown.
+  s32 unknown04; // Inferred role: drawn layer count; original member name unknown.
+  f32 unknown08; // Inferred role: draw range; original member name unknown.
+  f32 unknown0c; // Inferred role: fur length; original member name unknown.
+  f32 unknown10; // Inferred role: fur length scale; original member name unknown.
+  f32 unknown14; // Inferred role: fur shadow; original member name unknown.
 };
 
 static_assert(sizeof(unknown006) == 0x18, "");
@@ -1087,6 +1109,7 @@ public:
   void matCall_AccMulVal3(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_AccMulVal4(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_WaterFog(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
+  void matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_CalcBloom(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_OutLineVal(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_ToonId(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
@@ -1109,7 +1132,7 @@ public:
   DrShdMdoDecExtTbl *m_drShdMdoDecExtTbl;         // Inferred role: dec ext tbl; original member name unknown.
   mm::Col3 *m_avatarMapColor;                     // Inferred role: avatar map colors; named after the game accessor ml::ScnObjAccResAvatar::getAvatarMapColor.
   const MdsMatCharMkTexTbl *m_mdsMatCharMkTexTbl; // Inferred role: char mk textures; original member name unknown.
-  const void *unknown50;                          // Inferred role: dammy data; original member name unknown.
+  const void *unknown50;                          // Inferred role: model file data, its header gives the vertex data offset (unknown851); original member name unknown.
   DrMdoSmlShadowObj *m_drMdoSmlShadowObj;         // Inferred role: sml shadow; original member name unknown.
   mm::Mat44 *unknown60[2];                        // Inferred role: matrix of each buffer; original member name unknown.
   mm::Mat44 m_matrix;

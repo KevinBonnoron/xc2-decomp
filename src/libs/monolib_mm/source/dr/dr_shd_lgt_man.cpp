@@ -17,6 +17,8 @@
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 
+#include <math.h>
+
 namespace ml {
 
 DrShdLgtMan::DrShdLgtMan(DrMan *drMan) : m_drMan(drMan), m_fileResTh(nullptr), m_hybridLight(nullptr), m_drShdLgtClustered(nullptr) {
@@ -146,6 +148,25 @@ void DrShdLgtMan::setupLgtBuff() {
     DrAPGxType::setupBlend(7);
     m_drMan->m_drPixlMan->selectLightRenderTarget();
   }
+}
+
+void DrShdLgtMan::renderDebugSpt(DrLightObjSpt *light) {
+  mm::Quat rotation = mm::Quat::identity;
+  const mm::Vec3 &direction = light->unknown90;
+  // The game compares with -0.0f (0x710089dd50, constant 0x80000000) and normalises the axis twice.
+  if (direction.z != -0.0f) {
+    mm::Vec3 axis;
+    axis.unknown004(direction, -mm::Vec3::unitZ);
+    f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    axis.unknown002();
+    axis.unknown002();
+    f32 sine = sinf(length * 0.5f);
+    rotation.w = cosf(length * 0.5f);
+    rotation.x = axis.x * sine;
+    rotation.y = axis.y * sine;
+    rotation.z = axis.z * sine;
+  }
+  renderDebug(RENDER_DEBUG_TYPE_UNKNOWN_1, light->m_pos, rotation, mm::Vec3::unit * light->unknowndc, light->unknownb0);
 }
 
 void DrShdLgtMan::renderDebugPnt(DrLightObjPnt *light) { renderDebug(RENDER_DEBUG_TYPE_UNKNOWN_0, light->m_pos, mm::Quat::identity, mm::Vec3::unit * light->unknownb4[0], light->unknown90); }
