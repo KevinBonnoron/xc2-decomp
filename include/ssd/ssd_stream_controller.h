@@ -20,6 +20,8 @@ public:
   s64 InitStream(WaveSource *source, u64 bufferSize, u64 size);
   void Execution();
   void ExecOpenStream();
+  void ExecOpusDecode();
+  bool decodeFrames(StreamBuffer &buffer, nn::codec::OpusDecoder &decoder, u8 *&output, int &frame, size_t frameSize, u64 remain);
   void ExecReadStream(Result (StreamBuffer::*read)(const void *data, u64 size, bool mark));
   int OutData(u8 *buffer, u64 size, u64 *outSize, bool *isMark);
   u32 SampleToPosition(int sample);
@@ -81,7 +83,9 @@ public:
   u8 _220[0x228 - 0x220];
   u64 unknown228; // Inferred role: loop start position; original member name unknown.
   u64 unknown230; // Inferred role: loop end position; original member name unknown.
-  u8 _238[0x248 - 0x238];
+  u8 _238[0x240 - 0x238];
+  int unknown240;        // Inferred role: loop start frame; original member name unknown.
+  int unknown244;        // Inferred role: loop end frame; original member name unknown.
   int unknown248;        // Inferred role: frame count; original member name unknown.
   unknown001 unknown24c; // Inferred role: loop count and remain loop count, cleared as one 64-bit store by the constructor (0x710099f154); original member name unknown.
   u8 _254[0x258 - 0x254];

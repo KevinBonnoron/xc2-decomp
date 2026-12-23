@@ -1,3 +1,6 @@
+#include <stddef.h>
+
+#include "nn/codec.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_file_stream.h"
 #include "ssd/ssd_memory_buffer.h"
@@ -290,6 +293,67 @@ void StreamController::ExecReadStream(Result (StreamBuffer::*read)(const void *d
       }
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: decodes Opus frames into the output buffer until it is full; returns true when a decode fails. User: ExecOpusDecode (0x710099fd34). Tried: the loop written in ExecOpusDecode, 118 instructions
+// against 119 (the four exits of the loop do not join); this helper reading m_streamBuffer and unknown188 itself, 119 with 3 register rows.
+inline bool StreamController::decodeFrames(StreamBuffer &buffer, nn::codec::OpusDecoder &decoder, u8 *&output, int &frame, size_t frameSize, u64 remain) {
+  size_t consumed;
+  int sampleCount;
+  u8 input[0x400];
+  bool isMark;
+  u64 inputSize;
+  do {
+    int size = unknown1c0[frame + 1] - unknown1c0[frame];
+    buffer.OutData8(input, size, &inputSize, &isMark);
+    if (inputSize == 0) {
+      break;
+    }
+    if (decoder.DecodeInterleaved(&consumed, &sampleCount, reinterpret_cast<s16 *>(output), frameSize, input, size) != 0) {
+      return true;
+    }
+    output += frameSize;
+    frame++;
+    if (unknownf2) {
+      if (frame >= unknown244) {
+        frame = unknown240;
+      }
+    } else if (frame >= m_waveSource.unknown68) {
+      break;
+    }
+    remain -= static_cast<int>(frameSize);
+  } while (remain != 0);
+  return false;
+}
+
+void StreamController::ExecOpusDecode() {
+  if (unknownf7 || unknownf6) {
+    unknown1f0 = 1;
+    return;
+  }
+  if ((unknown1f0 & ~1) != 2) {
+    return;
+  }
+  int frame = unknown1ec;
+  if (frame >= m_waveSource.unknown68) {
+    unknown1d8 = 0;
+    unknown1f0 = 4;
+    return;
+  }
+  f64 startTime = SystemCorePlatform::GetSystemTime();
+  unknown1f0 = 3;
+  size_t frameSize = m_waveSource.unknown5c * m_waveSource.unknown35 * sizeof(s16);
+  u8 *output = unknown1c8;
+  u64 remain = unknown1d0 / frameSize * frameSize;
+  if (remain != 0 && decodeFrames(m_streamBuffer, unknown188, output, frame, frameSize, remain)) {
+    unknown1f0 = 1;
+  }
+  unknown1d8 = output - unknown1c8;
+  unknown1e0 = SystemCorePlatform::GetSystemTime() - startTime;
+  unknown1e8 = frame - unknown1ec;
+  unknown1ec = frame;
+  unknown1f0 = unknownf7 == false || unknownf6 == false ? 4 : 1;
 }
 
 u64 StreamController::SizeToReadPosition(u64 size) {
