@@ -97,6 +97,43 @@ int BattleGlobal::GetNormalAttackArtsID(int type, int weapon, int index) const {
 
 const BattleGlobal::ELEMENTAL_COMBO_FLOW_DATA *BattleGlobal::GetElementalComboFlowData(int combo) const { return &unknown56a0[combo >= 0 && combo < ELEMENTAL_COMBO_NUM ? combo : 0]; }
 
+int BattleGlobal::GetElementalComboEffectFlag(int combo) const { return GetElementalComboEffectFlagByFlow(*GetElementalComboFlowData(combo)); }
+
+int BattleGlobal::GetElementalComboEffectFlagByFlow(const ELEMENTAL_COMBO_FLOW_DATA &flow) const {
+  const ELEMENTAL_COMBO_FLOW_DATA *stack[3];
+  int flags = 0;
+  int depth = 0;
+  int attr = 1;
+  const ELEMENTAL_COMBO_FLOW_DATA *current = &flow;
+  while (true) {
+    if (current->unknown01_0 > 2) {
+      flags |= 1 << current->unknown01_3;
+    } else {
+      bool found = false;
+      for (; attr <= 8; attr++) {
+        u8 next = current->unknown02[attr][0];
+        if (next != 0) {
+          stack[depth] = current;
+          depth++;
+          current = GetElementalComboFlowData(next);
+          attr = 1;
+          found = true;
+          break;
+        }
+      }
+      if (found) {
+        continue;
+      }
+    }
+    if (--depth < 0) {
+      break;
+    }
+    attr = current->unknown01_3 + 1;
+    current = stack[depth];
+  }
+  return flags;
+}
+
 int BattleGlobal::GetElementalComboStage(int combo) const { return GetElementalComboFlowData(combo)->unknown01_0; }
 
 int BattleGlobal::GetFirstStageElementalComboData(int combo) const {

@@ -146,6 +146,8 @@ public:
   void Finalize();
   int GetNormalAttackArtsID(int type, int weapon, int index) const;
   const ELEMENTAL_COMBO_FLOW_DATA *GetElementalComboFlowData(int combo) const;
+  int GetElementalComboEffectFlag(int combo) const;
+  int GetElementalComboEffectFlagByFlow(const ELEMENTAL_COMBO_FLOW_DATA &flow) const;
   int GetElementalComboStage(int combo) const;
   int GetFirstStageElementalComboData(int combo) const;
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
