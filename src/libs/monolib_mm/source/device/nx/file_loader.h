@@ -3,6 +3,7 @@
 
 #include "mtl/mem_manager.h"
 #include "nn/fs.h"
+#include "nn/result.h"
 #include "types.h"
 
 namespace ml {
@@ -11,6 +12,11 @@ namespace detail {
 // Name from the symbols (ml::detail::FileLoader::readFile); the layout is inferred from the destructor and readFile.
 class FileLoader {
 public:
+  explicit FileLoader(const char *path) {
+    unknown08 = nn::fs::OpenFile(&unknown00, path, 1).IsSuccess();
+    unknown10 = nullptr;
+    unknown18 = 0;
+  }
   ~FileLoader();
   void readFile();
 

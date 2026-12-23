@@ -25,7 +25,6 @@ struct Color4u8Type {
 // initializer would turn into extra stores.
 // Inferred name; the selector only exists because this header does not include <type_traits>.
 template <int N> struct BitFlagSetStorage;
-
 template <> struct BitFlagSetStorage<32> {
   using Type = u32;
 };
