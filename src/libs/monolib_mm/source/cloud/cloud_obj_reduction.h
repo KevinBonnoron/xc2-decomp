@@ -49,8 +49,8 @@ public:
   grlib::CGLibPixlCounter unknown2b30;  // Inferred role: original member name unknown.
   int unknown2b48;                      // Inferred role: original member name unknown.
   int unknown2b4c;                      // Inferred role: original member name unknown.
-  u8 _2b50[0x2b54 - 0x2b50];
-  bool unknown2b54; // Inferred role: original member name unknown.
+  u32 unknown2b50;                      // Inferred role: hidden plane flag; original member name unknown.
+  bool unknown2b54;                     // Inferred role: original member name unknown.
 };
 
 static_assert(offsetof(CloudObjReduction, unknown00) == 0x00, "");
