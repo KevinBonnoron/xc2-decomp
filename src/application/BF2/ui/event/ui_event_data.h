@@ -46,7 +46,8 @@ struct EventData {
     u64 unknown10_u64; // 8-aligned 64-bit view of the last parameter slot: the game zeroes it with one str xzr.
     struct {
       union {
-        u32 unknown10; // Inferred role: param2; original member name unknown.
+        u32 unknown10;     // Inferred role: param2; original member name unknown.
+        f32 unknown10_f32; // View of the third parameter slot as a float; original member name unknown.
         struct {
           u16 unknown10_u16; // Inferred role: param2 low half; original member name unknown.
           u16 unknown12;     // Inferred role: param2 high half; original member name unknown.
@@ -74,6 +75,7 @@ static_assert(offsetof(EventData, unknown0c_f32) == 0x0c, "");
 static_assert(offsetof(EventData, unknown0c_u16) == 0x0c, "");
 static_assert(offsetof(EventData, unknown0e) == 0x0e, "");
 static_assert(offsetof(EventData, unknown10) == 0x10, "");
+static_assert(offsetof(EventData, unknown10_f32) == 0x10, "");
 static_assert(offsetof(EventData, unknown10_u16) == 0x10, "");
 static_assert(offsetof(EventData, unknown12) == 0x12, "");
 static_assert(offsetof(EventData, unknown14) == 0x14, "");

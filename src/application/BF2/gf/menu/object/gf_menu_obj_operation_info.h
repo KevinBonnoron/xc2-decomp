@@ -24,11 +24,16 @@ public:
   };
 
   struct DupItem {
-    u32 unknown00; // Inferred role: duplicated item object; original member name unknown.
-    u32 unknown04; // Inferred role: button icon; original member name unknown.
-    u32 unknown08; // Inferred role: text; original member name unknown.
-    u16 unknown0c; // Inferred role: sort key; original member name unknown.
-    u8 unknown0e;  // Inferred role: displayed flag; original member name unknown.
+    // Inferred role: displayed action, exchanged as a whole by the sort; original type name unknown.
+    struct unknown002 {
+      u32 unknown00; // Inferred role: button icon; original member name unknown.
+      u32 unknown04; // Inferred role: text; original member name unknown.
+      u16 unknown08; // Inferred role: sort key; original member name unknown.
+      u8 unknown0a;  // Inferred role: displayed flag; original member name unknown.
+    };
+
+    u32 unknown00;        // Inferred role: duplicated item object; original member name unknown.
+    unknown002 unknown04; // Inferred role: displayed action; original member name unknown.
   };
 
   struct InputObj {
@@ -56,6 +61,7 @@ public:
   static void setActionEnable(u32 param0, u32 param1, bool param2);
   static void moveGuide(u32 param0, bool param1);
   static void fadeGuide(bool param0);
+  static void setupListSub(u32 list, InputObj &input, mm::mtl::FixedVector<DupItem, 16> &dups, u32 &count);
   static void setupList(u32 list, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups);
   static bool exchangeTextRemove(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action);
   static bool exchangeTextAdd(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action, u32 value);
@@ -76,8 +82,8 @@ public:
 static_assert(offsetof(GfMenuObjOperationInfo::MainListener, m_menuObjOperationInfo) == 0x20, "");
 static_assert(sizeof(GfMenuObjOperationInfo::MainListener) == 0x28, "");
 static_assert(sizeof(GfMenuObjOperationInfo::DupItem) == 0x10, "");
-static_assert(offsetof(GfMenuObjOperationInfo::DupItem, unknown0c) == 0x0c, "");
-static_assert(offsetof(GfMenuObjOperationInfo::DupItem, unknown0e) == 0x0e, "");
+static_assert(offsetof(GfMenuObjOperationInfo::DupItem, unknown04) == 0x04, "");
+static_assert(offsetof(GfMenuObjOperationInfo::DupItem::unknown002, unknown08) == 0x08, "");
 static_assert(sizeof(GfMenuObjOperationInfo::InputObj) == 0x50, "");
 static_assert(offsetof(GfMenuObjOperationInfo::InputObj, unknown08) == 0x08, "");
 static_assert(offsetof(GfMenuObjOperationInfo, unknown28) == 0x28, "");

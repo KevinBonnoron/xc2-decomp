@@ -44,7 +44,7 @@
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
-#include "ui/ctrl/ui_ctrl_object.h"
+#include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
@@ -1549,6 +1549,204 @@ bool GfMenuObjWorldMap::seqTexDraw() {
     }
   }
   return true;
+}
+
+// Ruling 8: the two field skill blocks of case 6 and the two zoom blocks of case 8 are written out. A file-local static inline helper for one field skill gives 785 instructions against the game's
+// 784; one for the zoom gives 782.
+void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    acc.setDisp(false);
+    GfMenuObject::disableInput(handle);
+    unknown0c = 0;
+    unknown10 = 0;
+    ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
+    text.setAlpha(0.0f);
+    ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
+    skill.setAlpha(0.0f);
+    return;
+  }
+  case 3:
+    if (event.unknown08 == 1) {
+      GfMenuObject::enableInput(handle);
+      GfMenuObjOperationInfo::add(acc.unknown10, acc.searchChild("LAY_icon_filter"), 0, 0);
+      bool isOn = (m_menuObjWorldMap->unknown2f84 & 1) != 0;
+      GfMenuObjOperationInfo::changeText(acc.searchChild("LAY_icon_filter"), 0xb, isOn);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+    }
+    return;
+  case 6: {
+    u32 index = event.unknown08;
+    sendEvent(owner.searchChild("LAY_point_sellect"), GfMenuTypes::unknown003_257, index, 0);
+    bool isText = false;
+    bool isSkill = false;
+    if (static_cast<int>(index) >= 0) {
+      int object = m_menuObjWorldMap->unknown6b8->getObject(index);
+      int type = -1;
+      int node = -1;
+      for (int i = 0; i < 10; i++) {
+        for (u32 j = 0; j < m_menuObjWorldMap->unknown6c0[i].size(); j++) {
+          if (object == m_menuObjWorldMap->unknown6c0[i][j]) {
+            type = i;
+            node = j;
+            break;
+          }
+        }
+      }
+      if (node != -1 && type == 1) {
+        for (u32 i = 0; i < m_menuObjWorldMap->unknown320->getSize(); i++) {
+          const MenuZoneMapInfo &info = m_menuObjWorldMap->unknown320->getContents(i);
+          if (info.unknown10 == node) {
+            ui::UIObjectAcc cursor(acc.unknown10, "TXT_frame_cursor");
+            cursor.setText(ui::UIStr(GfDataBdat::getFP(0x174), info.unknown04));
+            isText = true;
+          }
+        }
+      } else if (node != -1 && type == 8) {
+        for (u32 i = 0; i < m_menuObjWorldMap->unknown328->getSize(); i++) {
+          const MenuZoneMapInfo &info = m_menuObjWorldMap->unknown328->getContents(i);
+          if (info.unknown10 == node) {
+            u8 *bdat = GfDataBdat::getFP(0x60);
+            MenuFieldSkill skill;
+            m_menuObjWorldMap->m_menuFieldSkillList->clear();
+            s16 id1 = Bdat::getValCheck(bdat, "FieldSkillID1", info.unknown00, 2);
+            if (id1 != 0) {
+              u32 skillId = static_cast<u16>(id1);
+              ui::UIObjectAcc base(acc.unknown10, "IMG_field_skill_base@01");
+              skill.unknown00 = id1;
+              skill.unknown02 = Bdat::getValCheck(bdat, "FieldSkillLevel1", info.unknown00, 1);
+              m_menuObjWorldMap->m_menuFieldSkillList->addContents(skill);
+              if (static_cast<u32>(m_menuObjWorldMap->getTotalFieldSkillLv(skillId)) < skill.unknown02) {
+                base.startAnimationFromIndex(1, false);
+              } else {
+                base.startAnimationFromIndex(2, false);
+              }
+            }
+            s16 id2 = Bdat::getValCheck(bdat, "FieldSkillID2", info.unknown00, 2);
+            if (id2 != 0) {
+              u32 skillId = static_cast<u16>(id2);
+              ui::UIObjectAcc base(acc.unknown10, "IMG_field_skill_base@02");
+              skill.unknown00 = id2;
+              skill.unknown02 = Bdat::getValCheck(bdat, "FieldSkillLevel2", info.unknown00, 1);
+              m_menuObjWorldMap->m_menuFieldSkillList->addContents(skill);
+              if (static_cast<u32>(m_menuObjWorldMap->getTotalFieldSkillLv(skillId)) < skill.unknown02) {
+                base.startAnimationFromIndex(1, false);
+              } else {
+                base.startAnimationFromIndex(2, false);
+              }
+            }
+            isSkill = true;
+          }
+        }
+      }
+    }
+    ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
+    text.setAlpha(isText ? 1.0f : 0.0f);
+    ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
+    skill.setAlpha(isSkill ? 1.0f : 0.0f);
+    if (index != 0xffffffff) {
+      if (unknown10 == 1) {
+        unknown10 = 0;
+      } else {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    return;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 0xc:
+      m_menuObjWorldMap->unknown2e8 += 0.25f;
+      if (m_menuObjWorldMap->unknown2e8 > 2.0f) {
+        m_menuObjWorldMap->unknown2e8 = 2.0f;
+        GfMenuObjUtil::playSECommon(2);
+      } else {
+        GfMenuObjUtil::playSE(0x37);
+      }
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+      GfMenuObject::changePointerRegionScale(acc.unknown10, m_menuObjWorldMap->unknown2e8);
+      break;
+    case 0xd:
+      m_menuObjWorldMap->unknown2e8 -= 0.25f;
+      if (m_menuObjWorldMap->unknown2e8 < 1.0f) {
+        m_menuObjWorldMap->unknown2e8 = 1.0f;
+        GfMenuObjUtil::playSECommon(2);
+      } else {
+        GfMenuObjUtil::playSE(0x38);
+      }
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+      GfMenuObject::changePointerRegionScale(acc.unknown10, m_menuObjWorldMap->unknown2e8);
+      break;
+    }
+    return;
+  case 10: {
+    ui::UIObjectAcc cursor(acc.unknown10, "IMG_areacursor");
+    s16 x = event.unknown08_u16;
+    s16 y = event.unknown0a;
+    if (m_menuObjWorldMap->unknown2e0 == nullptr) {
+      cursor.setPosCenter(mm::Pnt<s16>(x, y));
+    } else {
+      f32 scale = event.unknown10_f32;
+      bool immediate = event.unknown0c_u16 == 1;
+      m_menuObjWorldMap->unknown2e0->movePoint(mm::Pnt<s16>(x, y), immediate);
+      m_menuObjWorldMap->unknown2e0->setScale(scale, true);
+    }
+    return;
+  }
+  case 0x101: {
+    u32 object = m_menuObjWorldMap->refreshZoneMap(m_menuObjWorldMap->unknown2f0->getIndex(false));
+    if (object != 0) {
+      ui::UIObjectAcc icon(object);
+      mm::Pnt<s16> pos;
+      icon.getPosCenter(pos);
+      GfMenuObject::changePointerPos(handle, pos);
+      ui::EventData move;
+      move.unknown00 = 10;
+      move.unknown08_u16 = pos.x;
+      move.unknown0a = pos.y;
+      move.unknown0c_u16 = 1;
+      move.unknown10_f32 = m_menuObjWorldMap->unknown2e8;
+      ui::UIManager::get()->requestObjectEvent(handle, move, 0.0f);
+      ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
+      text.setAlpha(0.0f);
+      ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
+      skill.setAlpha(0.0f);
+    }
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+    return;
+  }
+  case 0x103: {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 1;
+    param.unknown00 = 0.3f;
+    param.unknown04 = 1;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    unknown10 = 1;
+    return;
+  }
+  case 0x104: {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 2;
+    param.unknown00 = 0.3f;
+    param.unknown04 = 2;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    acc.setDisp(false);
+    GfMenuObject::disableInput(handle);
+    GfMenuObjOperationInfo::remove(acc.unknown10, acc.searchChild("LAY_icon_filter"), 0, 0);
+    ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
+    text.setAlpha(0.0f);
+    ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
+    skill.setAlpha(0.0f);
+    return;
+  }
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
 }
 
 } // namespace gf
