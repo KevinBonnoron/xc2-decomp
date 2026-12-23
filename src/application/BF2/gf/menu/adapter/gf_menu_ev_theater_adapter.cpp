@@ -69,11 +69,7 @@ GfMenuEvTherterAdapter *GfMenuEvTherterAdapter::createFromList(u32 handle, u32 t
   // __LINE__ must be 154 as in the original source: it is the line argument of operator new.
 #line 154
   ListConverter *converter = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListConverter(list, listIndex);
-  GfMenuEvTherterAdapter *adapter = create(handle, type, converter->getEvTheaterID(), isUpdateAlways);
-  if (adapter != nullptr) {
-    adapter->m_iConverter = converter;
-  }
-  return adapter;
+  return createFromCoverter(handle, type, converter, isUpdateAlways);
 }
 
 GfMenuEvTherterAdapter *GfMenuEvTherterAdapter::createFromCoverter(u32 handle, u32 type, IConverter *converter, bool isUpdateAlways) {
