@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "framework/debug/debug_draw.h"
 #include "framework/object/updatable_object.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_object_type.h"
@@ -12,6 +13,8 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/param/access/gf_param_access.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -77,6 +80,22 @@ void LurePlugin::update(GfComBehaviorPc &behavior, const fw::UpdateInfo &info) {
   if (m_GF_OBJ_HANDLE != target) {
     m_GF_OBJ_HANDLE = target;
   }
+}
+
+void LurePlugin::drawDebug(GfComBehaviorPc &behavior) {
+  GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+  const mm::Vec3 position = property->unknown160.unknown00;
+  const mm::Quat rotation = property->unknown160.unknown10;
+  const AccessParam *param = getParam();
+  const f32 height = param->accessUpper + param->accessDown;
+  const f32 offsetY = (param->accessUpper - param->accessDown) * 0.5f;
+  mm::Mat44 matrix;
+  matrix.unknown007(position + rotation.rotate(mm::Vec3::unitZ * param->offsetFront) + mm::Vec3::unitY * offsetY);
+  mm::Col4 color = mm::Col4::blue;
+  if (m_GF_OBJ_HANDLE != unknown020) {
+    color = mm::Col4::red;
+  }
+  fw::debug::drawCylinderLine(matrix, height, param->accessRadius, color, 8);
 }
 
 } // namespace pc

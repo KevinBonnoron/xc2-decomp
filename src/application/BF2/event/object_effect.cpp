@@ -4,6 +4,8 @@
 #include "event/data_manager.h"
 #include "event/effect_manager.h"
 #include "event/effect_obj.h"
+#include "event/frame_manager.h"
+#include "event/i_attach_actor.h"
 #include "event/mani_manager.h"
 #include "event/memory_manager.h"
 #include "event/object_manager.h"
@@ -188,5 +190,28 @@ void ObjectEffect::setMount(IAttachActor *mount, const char *bone, const mm::Vec
 }
 
 size_t ObjectEffect::getEffCount() const { return m_effectObj->getEffCount(); }
+
+void ObjectEffect::update() {
+  const FrameInfo &info = mm::mtl::Singleton<FrameManager>::getPtr()->frameInfo();
+  m_effectObj->update(info);
+  if (mm::mtl::Singleton<EffectManager>::getPtr()->isEffectDisp()) {
+    if (unknownb0 != nullptr) {
+      unknownb0->getMat(unknown110);
+      unknown150 = unknownb0->getName();
+      return;
+    }
+    if (unknownc0 != nullptr) {
+      mm::Mat44 mat;
+      if (!unknown100) {
+        unknownc0->getEfpMatGlobal(mat, unknownc8.c_str());
+      } else {
+        unknownc0->getBoneMatGlobal(mat, unknownc8.c_str());
+      }
+      unknown110.unknown007(mm::Vec3(unknownf0.x, unknownf0.y, unknownf0.z));
+      unknown110.unknown009(unknown110, mat);
+      unknown150 = unknownc0->getName();
+    }
+  }
+}
 
 } // namespace event

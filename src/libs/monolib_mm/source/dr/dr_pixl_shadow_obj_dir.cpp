@@ -153,9 +153,10 @@ void DrPixlShadowObjDir::debugInfo() {
   matrix.unknown012();
   matrix.unknown002(matrix, projection);
   mm::Mat44d world;
-  const f32 *source = &matrix.rows[0][0];
-  for (int i = 0; i < 16; i++) {
-    world.values[i] = source[i];
+  for (int row = 0; row < 4; row++) {
+    for (int column = 0; column < 4; column++) {
+      world.values[row * 4 + column] = matrix.rows[row][column];
+    }
   }
   world.unknown012();
   static const mm::Vec3d corners[4] = {mm::Vec3d(-1.0, -1.0, 1.0), mm::Vec3d(1.0, -1.0, 1.0), mm::Vec3d(1.0, 1.0, 1.0), mm::Vec3d(-1.0, 1.0, 1.0)};

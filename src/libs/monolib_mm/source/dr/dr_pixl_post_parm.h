@@ -428,8 +428,9 @@ public:
   f32 unknown2ec;  // Inferred role: value of the system ini key toonDirElevation; original member name unknown.
   bool unknown2f0; // Inferred role: enables the movement of unknown2e4; original member name unknown.
   u8 _02f1[0x02f4 - 0x02f1];
-  f32 unknown2f4; // Inferred role: value of the system ini key toonDirPntSptRatio; original member name unknown.
-  u8 _02f8[0x02fc - 0x02f8];
+  f32 unknown2f4;  // Inferred role: value of the system ini key toonDirPntSptRatio; original member name unknown.
+  bool unknown2f8; // Inferred role: flag bit 5 of the light shaders; original member name unknown.
+  u8 _02f9[0x02fc - 0x02f9];
   f32 unknown2fc;       // Inferred role: end of the toon range; original member name unknown.
   f32 unknown300;       // Inferred role: start of the toon range; original member name unknown.
   bool m_defferedColor; // Inferred role: deffered color; named after the game accessor ml::ScnRenderDrSysParmAcc::isDefferedColor.
@@ -495,7 +496,9 @@ public:
   bool m_gBuffDebug; // Inferred role: g buff debug; named after the game accessor ml::ScnRenderDrSysParmAcc::setGBuffDebug.
   bool unknown489;   // Inferred role: SSR debug; original member name unknown.
   bool unknown48a;   // Inferred role: SSR; original member name unknown.
-  u8 _048b[0x04a0 - 0x048b];
+  u8 _048b[0x048c - 0x048b];
+  f32 unknown48c; // Inferred role: depth value of the pixel manager in sRGB mode; original member name unknown.
+  u8 _0490[0x04a0 - 0x0490];
   f32 unknown4a0; // Inferred role: value of the system ini key cloud_h_min; original member name unknown.
   f32 unknown4a4; // Inferred role: value of the system ini key cloud_h_max; original member name unknown.
   u8 _04a8[0x04b0 - 0x04a8];
@@ -599,7 +602,10 @@ public:
   f32 unknown1044;  // Inferred role: value of the system ini key shwHalfLamParm; original member name unknown.
   f32 unknown1048;  // Inferred role: temporal shadow buffer scale; original member name unknown.
   bool unknown104c; // Inferred role: renders every shadow cache object; original member name unknown.
-  u8 _104d[0x105f - 0x104d];
+  u8 _104d[0x105c - 0x104d];
+  bool unknown105c; // Inferred role: turns the fog bit of the light shaders off; original member name unknown.
+  bool unknown105d; // Inferred role: turns the fog bit of the light shaders off; original member name unknown.
+  u8 _105e[0x105f - 0x105e];
   bool unknown105f; // Inferred role: fade direction flag of the global IBL direct render (DrShdLgtGlobalIBL::renderDirect, `ldrb w8, [x8, x9]` with x9 = 0x105f at 0x7100898558); original member name
                     // unknown.
   bool unknown1060; // Inferred role: jitter offset flag of the global IBL gScreenInfo (DrShdLgtGlobalIBL::renderByLinkList, 0x7100896f80); original member name unknown.

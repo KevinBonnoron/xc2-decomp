@@ -33,7 +33,6 @@ struct MsgDebugNotifyReloadLookAtBdat;
 struct MsgGameChangeTarget;
 struct MsgObjectNotifyDamage;
 struct MsgObjectNotifyDead;
-struct MsgPcFieldDrawDebug;
 struct MsgPcFieldElvWarp;
 struct MsgPcFieldGetFallMaxHeight;
 struct MsgPcFieldNotifyHighJump;
@@ -52,10 +51,15 @@ class Agent;
 struct CallBackCache;
 
 enum {
+  MSG_PC_UNKNOWN_16777220 = 0x1000004, // Inferred role: msg debug notify reload look at bdat; original name unknown.
   MSG_PC_UNKNOWN_16777221 = 0x1000005, // Inferred role: msg pc get state; original name unknown.
+  MSG_PC_UNKNOWN_16777223 = 0x1000007, // Inferred role: msg pc reset state; original name unknown.
   MSG_PC_UNKNOWN_16777225 = 0x1000009, // Inferred role: msg pc apply field damage; original name unknown.
+  MSG_PC_UNKNOWN_16777230 = 0x100000e, // Inferred role: msg pc field draw debug; original name unknown.
+  MSG_PC_UNKNOWN_16777231 = 0x100000f, // Inferred role: msg pc field notify wall; original name unknown.
   MSG_PC_UNKNOWN_16777241 = 0x1000019, // Inferred role: msg pc field warp; original name unknown.
   MSG_PC_UNKNOWN_16777243 = 0x100001b, // Inferred role: msg pc field change control mode; original name unknown.
+  MSG_PC_UNKNOWN_16777255 = 0x1000027, // Inferred role: msg pc field get access target; original name unknown.
 };
 
 // Layout evidence: StateFieldWaterNormal::procMsgPcFieldWaterWarp (0x7100561cbc) builds it on the stack and
@@ -107,6 +111,15 @@ struct MsgPcFieldGetAccessTarget : fw::Message {
 };
 
 static_assert(offsetof(MsgPcFieldGetAccessTarget, m_GF_OBJ_HANDLE) == 0x08, "");
+
+// Layout evidence: GfComBehaviorPc::procMsgPcFieldDrawDebugAccess switches on the member at 0x8 and passes the member at 0xc to AccessPlugin::drawDebug.
+struct MsgPcFieldDrawDebug : fw::Message {
+  u32 unknown08; // Inferred role: what to draw; original member name unknown.
+  u32 unknown0c; // Inferred role: index of the access param; original member name unknown.
+};
+
+static_assert(offsetof(MsgPcFieldDrawDebug, unknown08) == 0x08, "");
+static_assert(offsetof(MsgPcFieldDrawDebug, unknown0c) == 0x0c, "");
 
 class GfComBehaviorPc : public GfComBehavior {
 public:

@@ -373,7 +373,7 @@ public:
   bool unknown1d6c; // Inferred role: seam env map render skip; original member name unknown.
   bool unknown1d6d; // Inferred role: seam low map render skip; original member name unknown.
   bool unknown1d6e; // Inferred role: skips the light buffer render of DrPixlDeferred::fastDeferredRender; original member name unknown.
-  u8 _1d6f[0x1d70 - 0x1d6f];
+  bool unknown1d6f; // Inferred role: drops the directional light colors of the light shaders; original member name unknown.
   bool unknown1d70; // Inferred role: shadow light skip; original member name unknown.
   bool m_fogSkip;   // Inferred role: fog skip; named after the game accessor ml::ScnRenderDrSysParmAcc::setFogSkip.
   u8 _1d72[0x1d73 - 0x1d72];
@@ -404,8 +404,8 @@ public:
   bool m_seamMapStmOk[2];
   bool m_cameraLight; // Inferred role: camera light; named after the game accessor ml::ScnRenderDrSysParmAcc::setCameraLight.
   u8 _1da1[0x1da4 - 0x1da1];
-  s32 unknown1da4; // Inferred role: dynamic light type; original member name unknown.
-  u8 _1da8[0x1dac - 0x1da8];
+  s32 unknown1da4;      // Inferred role: dynamic light type; original member name unknown.
+  s32 unknown1da8;      // Inferred role: light shader mode, passed to it as a float; original member name unknown.
   bool unknown1dac[14]; // Inferred role: debug requests to reload a shader or a file, one flag per type, cleared by debugUpdate; original member name unknown.
   u8 _1dba[0x1dbc - 0x1dba];
   s32 unknown1dbc; // Inferred role: render skip; original member name unknown.
@@ -421,7 +421,8 @@ public:
   u8 _1e09[0x1e0c - 0x1e09];
   s32 unknown1e0c;  // Inferred role: toon ambient; original member name unknown.
   bool unknown1e10; // Inferred role: quarter depth; original member name unknown.
-  u8 _1e11[0x1e20 - 0x1e11];
+  bool unknown1e11; // Inferred role: flag bit 4 of the light shaders; original member name unknown.
+  u8 _1e12[0x1e20 - 0x1e12];
 };
 
 static_assert(offsetof(DrMan, unknown08) == 0x0008, "");

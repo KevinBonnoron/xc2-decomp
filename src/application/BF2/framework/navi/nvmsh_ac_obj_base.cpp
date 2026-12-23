@@ -197,6 +197,181 @@ bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::
   return calcChacheRoot(resTable, beginPos, endPos, beginId, endId, param6, param7, flag);
 }
 
+// Inferred helper: world position of a mesh vertex. It takes the vertex by value: only then does the game's word load of x and y appear; original name unknown.
+static void unknown094(mm::Vec3 &pos, const unknown001 *header, unknown033 vertex) {
+  pos = mm::Vec3(vertex.unknown00, vertex.unknown02, vertex.unknown04);
+  pos *= header->unknown68;
+  pos.x += header->unknown5c;
+  pos.y += header->unknown60;
+  pos.z += header->unknown64;
+}
+
+bool NvmshAcObjBase::calcChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7,
+                                    bool flag) {
+  const unknown003 *grid = resTable->unknown1b8;
+  mm::Vec3 direction;
+  direction.x = endPos.x - beginPos.x;
+  direction.y = endPos.y - beginPos.y;
+  direction.z = endPos.z - beginPos.z;
+  int x = beginId.unknown02 - grid->unknown48_s16.unknown00;
+  int y = beginId.unknown03 - grid->unknown48_s16.unknown02;
+  x = static_cast<u8>(x);
+  y = static_cast<u8>(y);
+  if (x < 5 && y < 5 && resTable->unknown08[y * 5 + x] != nullptr) {
+    bool isFound = false;
+    bool isEnd = false;
+    int count = 1;
+    _NaviStMeshId start;
+    start.unknown00 = beginId.unknown00;
+    start.unknown02 = x;
+    start.unknown03 = y;
+    _NaviStMeshId target;
+    target.unknown02 = endId.unknown02 - grid->unknown48;
+    target.unknown03 = endId.unknown03 - (static_cast<u32>(grid->unknown48) >> 16);
+    target.unknown00 = endId.unknown00;
+
+    _NaviStMeshId idsA[16];
+    _NaviStMeshId idsB[16];
+    s16 skipsA[16];
+    s16 skipsB[16];
+    idsA[0] = start;
+    skipsA[0] = -1;
+    _NaviStMeshId *current = idsA;
+    _NaviStMeshId *next = idsB;
+    s16 *currentSkips = skipsA;
+    s16 *nextSkips = skipsB;
+    int nextCount;
+    for (int depth = 0; depth < 8; depth++) {
+      nextCount = 0;
+      for (int i = 0; i < count; i++) {
+        const _NaviStMeshId &id = current[i];
+        if (target.unknown00_u32 == id.unknown00_u32) {
+          isFound = true;
+          isEnd = true;
+          break;
+        }
+
+        const NvmshResObj *cell = resTable->unknown08[id.unknown03 * 5 + id.unknown02];
+        const unknown030 *mesh = cell->unknown18 + id.unknown00;
+        const unknown033 *vertices = cell->unknown20;
+        const u16 *indices = reinterpret_cast<const u16 *>(cell->unknown08 + mesh->unknown04);
+        const unknown001 *header = cell->unknown10;
+        const int skip = currentSkips[i];
+        const _NvMhMeshAdjacency *edges = reinterpret_cast<const _NvMhMeshAdjacency *>(cell->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+        mm::Vec3 begin;
+        mm::Vec3 end;
+        for (int e = 0; e < mesh->unknown00; e++, edges++) {
+          if (skip == e || (edges->unknown02 & 0x4000) == 0) {
+            continue;
+          }
+
+          unknown094(begin, header, vertices[indices[e]]);
+          unknown094(end, header, vertices[indices[(e + 1) % static_cast<int>(mesh->unknown00)]]);
+          if (!NvmshUtil::getSubLineToLine(beginPos, direction, begin, end, param6, param7)) {
+            continue;
+          }
+
+          _NaviStMeshId nextId;
+          nextId.unknown00_u32 = id.unknown00_u32;
+          if (static_cast<s16>(edges->unknown02) < 0) {
+            int dx;
+            int dy;
+            NvmshUtil::getConectDirXY(dx, dy, edges);
+            int cellX = id.unknown02;
+            int cellY = dy + id.unknown03;
+            cellX += dx;
+            if (cellY > 4 || cellX > 4 || (cellY | cellX) < 0 || resTable->unknown08[cellY * 5 + cellX] == nullptr) {
+              continue;
+            }
+            nextId.unknown02 = cellX;
+            nextId.unknown03 = cellY;
+          }
+          nextId.unknown00 = edges->unknown00;
+
+          if (!flag || (mesh->unknown01 & 1) != 0 || (resTable->unknown08[nextId.unknown03 * 5 + nextId.unknown02]->unknown18[nextId.unknown00].unknown01 & 1) == 0) {
+            next[nextCount].unknown00 = nextId.unknown00;
+            next[nextCount].unknown02 = nextId.unknown02;
+            next[nextCount].unknown03 = nextId.unknown03;
+            nextSkips[nextCount] = edges->unknown02 & 7;
+            nextCount++;
+            if (nextCount > 15) {
+              i = count;
+              break;
+            }
+          }
+        }
+      }
+
+      if (isEnd) {
+        break;
+      }
+      if (nextCount == 0) {
+        isEnd = true;
+        break;
+      }
+
+      count = nextCount;
+      _NaviStMeshId *ids = current;
+      current = next;
+      next = ids;
+      s16 *skips = currentSkips;
+      currentSkips = nextSkips;
+      nextSkips = skips;
+    }
+    return isEnd && isFound;
+  }
+
+  return false;
+}
+
+bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag) {
+  const unknown003 *header = resTable->unknown1b8;
+  int x = endId.unknown02 - static_cast<s16>(header->unknown48);
+  int y = endId.unknown03 - static_cast<s16>(header->unknown48 >> 16);
+  if (y > 4 || x > 4 || (y | x) < 0) {
+    return false;
+  }
+
+  const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+  if (cell == nullptr) {
+    return false;
+  }
+
+  mm::Vec3 center;
+  NvmshUtil::getPoliCenter(center, cell, endId.unknown00);
+  return calcChacheRoot(resTable, beginPos, center, beginId, endId, param6, param7, flag);
+}
+
+bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res) {
+  bool isFailed = false;
+  if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {
+    if ((unknown28 & 0x1000) == 0) {
+      calcTargetVecColiAddPos(unknown110, res.unknown20, res.unknown10);
+    } else {
+      calcTargetVecLine(unknown110, res.unknown20);
+    }
+  } else if (unknown52 == unknown50) {
+    isFailed = !checkChacheRoot(resTable, res.unknown10, res.unknown20, res.unknown30, res.unknown34, 0.0f, 1.0f, false);
+    if ((unknown28 & 0x1000) == 0) {
+      calcTargetVecColiAddPos(unknown110, res.unknown20, res.unknown10);
+    } else {
+      calcTargetVecLine(unknown110, res.unknown20);
+    }
+  } else {
+    const _NaviStMeshId &next = m_naviStMeshId[unknown52];
+    if (res.unknown30.unknown00_u32 != next.unknown00_u32 && (unknown28 & 0x1000) == 0) {
+      isFailed = !checkChacheRoot(resTable, res.unknown10, res.unknown30, next, 0.0f, 1.0f, false);
+    }
+
+    if (res.unknown34.unknown00_u32 != m_naviStMeshId[unknown50 - 1].unknown00_u32) {
+      isFailed |= !checkChacheRoot(resTable, res.unknown20, res.unknown34, m_naviStMeshId[unknown50 - 1], 0.0f, 1.0f, false);
+    }
+
+    calcRootMeshVec(resTable, res);
+  }
+  return !isFailed;
+}
+
 void NvmshAcObjBase::calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res) {
   const unknown003 *header = resTable->unknown1b8;
   int x = res.unknown30.unknown02 - header->unknown48_s16.unknown00;

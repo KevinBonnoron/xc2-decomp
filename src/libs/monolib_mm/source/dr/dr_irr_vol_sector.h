@@ -25,9 +25,20 @@ struct SLightProbe {
 
 static_assert(sizeof(SLightProbe) == 0x50, "");
 
+// Inferred role: probe grid of one height layer of a sector; original type name unknown.
+struct unknown901 {
+  u32 unknown00; // Inferred role: cells per side; original member name unknown.
+  u32 unknown04; // Inferred role: first cell in the grid table; original member name unknown.
+  s32 unknown08; // Inferred role: first probe; original member name unknown.
+};
+
 struct SSectorInfo {
   mm::Aabb unknown00; // Inferred role: bounds, drawn by DrIrrVolResMan::drawDebugInfo; original member name unknown.
-  u8 _20[0x40 - 0x20];
+  f32 unknown20;      // Inferred role: layer height; original member name unknown.
+  u8 _24[0x28 - 0x24];
+  const unknown901 *unknown28; // Inferred role: height layers; original member name unknown.
+  const u8 *unknown30;         // Inferred role: probe index of each cell; original member name unknown.
+  u8 _38[0x40 - 0x38];
   const SLightProbe *m_sLightProbe; // Inferred role: probes; original member name unknown.
 };
 
@@ -77,6 +88,7 @@ public:
   DrIrrVolSector(const SSectorInfo *sectorInfo, const SCascadeInfo *cascadeInfo);
   ~DrIrrVolSector();
   const SLightProbe *getProbe(int index) const;
+  bool searchNearestProbe(const mm::Vec3 &position, int &index) const;
   void updateIrrVolByProbe(u32 x, u32 y, u32 z, u32 index, const SLightProbe &probe, const mm::Vec3 &position, const SHTerms &terms, const mm::Vec3 &direction, grlib::CGLibAcc3DTexture &texture);
 
   const SSectorInfo *m_sSectorInfo; // Inferred role: sector info; original member name unknown.

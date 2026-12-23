@@ -1,6 +1,7 @@
 #include "dr/dr_light_man.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_clip_work_view_plane.h"
@@ -35,6 +36,36 @@ void unknown022(DrResChankList<DrLightObj> &list, DrResChankList<DrLightObj> &re
 }
 
 } // namespace
+
+DrLightMan::DrLightMan(DrMan *drMan)
+    : unknown000(), unknown010(), unknown020(), unknown030(), m_drMan(drMan), m_drLightObjAmb(nullptr), m_drLightObjDir(nullptr), unknown100(0), unknown104(0), unknown108(0), unknown10c(0),
+      unknown1b8(false) {
+  memset(unknown040, 0, sizeof(unknown040));
+  memset(unknown060, 0, sizeof(unknown060));
+  memset(unknown080, 0, sizeof(unknown080));
+  memset(unknown0a0, 0, sizeof(unknown0a0));
+  memset(&unknown0c0, 0, sizeof(unknown0c0));
+  memset(&unknown0d0, 0, sizeof(unknown0d0));
+  m_drShdLgtMan = drMan->m_drShdMan->m_drShdLgtMan;
+  m_drLightObjAmb = createAmbLight();
+  m_drLightObjAmb->unknown30 = mm::Col3(1.0f, 1.0f, 1.0f);
+  m_drLightObjDir = createDirLight();
+  m_drLightObjDir->unknown80 = mm::Col3(M_PI, M_PI, M_PI);
+  mm::Vec3 direction(1.0f, -1.0f, -1.0f);
+  direction.unknown001();
+  m_drLightObjDir->setDir(direction);
+  unknown120 = mm::Col3(0.6f, 0.3f, 0.3f);
+  unknown12c = mm::Col3(0.2f, 0.2f, 0.2f);
+  unknown110.x = 1.0f;
+  unknown110.y = -1.0f;
+  unknown110.z = -1.0f;
+  unknown110.unknown001();
+  unknown164 = 1.0f;
+  unknown140 = unknown110;
+  unknown160 = 1.0f;
+  unknown1b0[0] = 1.0f;
+  unknown1b0[1] = 1.0f;
+}
 
 void DrLightMan::render() {}
 

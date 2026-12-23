@@ -1,6 +1,7 @@
 #include "gf/field/gf_field_locator.h"
 
 #include "bdat.h"
+#include "fw/fw_debug.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
@@ -36,6 +37,9 @@
 #include "gmk/gmk_set.h"
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -1115,6 +1119,46 @@ void GfFieldLocator::createLocatorPreciousPreorder(const gmk::GmkPrecious &gmk) 
 void GfFieldLocator::update() {
   if (m_aFieldLocator != nullptr) {
     m_aFieldLocator->update();
+  }
+}
+
+void GfFieldLocator::debugDraw() const {
+  if (m_aFieldLocator == nullptr) {
+    return;
+  }
+  if (isOtherMap()) {
+    if (gmk::isPlayerExist()) {
+      const mm::Vec3 &playerPosition = gmk::getPlayerPos();
+      mm::Mat44 matrix;
+      matrix.unknown007(playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f));
+      fw::debug::drawCircleLine(matrix, 0.1f, mm::Col4::yellow);
+      mm::Vec2 screen;
+      if (gmk::toScreenPos(screen, playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f))) {
+        mm::mtl::FixStr<16> text;
+        text.format("%d", m_aFieldLocator->getIconBdatId());
+        fw::debug::drawFont(static_cast<int>(screen.x), static_cast<int>(screen.y), mm::Col4::white, text.c_str());
+      }
+    }
+  } else if (m_aFieldLocator != nullptr) {
+    u32 count = m_aFieldLocator->getPosNum();
+    for (u32 index = 0; index < count; index++) {
+      const mm::Vec3 *position = m_aFieldLocator->getPos(index);
+      fw::debug::drawArrow(*position + mm::Vec3::unitY + mm::Vec3(0.0f, 2.0f, 0.0f), *position + mm::Vec3(0.0f, 2.0f, 0.0f), mm::Col4::red);
+      if (gmk::isPlayerExist()) {
+        const mm::Vec3 &playerPosition = gmk::getPlayerPos();
+        mm::Vec3 head = playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f);
+        mm::Vec3 direction = *position - playerPosition;
+        direction.unknown001();
+        mm::Vec3 target = direction + playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f);
+        fw::debug::drawArrow(head, target, mm::Col4::yellow);
+        mm::Vec2 screen;
+        if (gmk::toScreenPos(screen, target)) {
+          mm::mtl::FixStr<16> text;
+          text.format("%d", m_aFieldLocator->getIconBdatId());
+          fw::debug::drawFont(static_cast<int>(screen.x), static_cast<int>(screen.y), mm::Col4::white, text.c_str());
+        }
+      }
+    }
   }
 }
 

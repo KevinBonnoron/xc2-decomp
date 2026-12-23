@@ -2,10 +2,13 @@
 
 #include <string.h>
 
+#include "cloud/cloud_man.h"
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_draw_work_info.h"
+#include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_deferred.h"
@@ -14,6 +17,9 @@
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj.h"
+#include "dr/dr_pixl_post_obj_cube_map_ibl.h"
+#include "dr/dr_pixl_post_obj_motion_blur.h"
+#include "dr/dr_pixl_post_obj_motion_blur2.h"
 #include "dr/dr_pixl_post_obj_tssao.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_cube_map_array_mip_map.h"
@@ -42,10 +48,12 @@
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/cglib_uniform_array.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -927,6 +935,91 @@ grlib::CGLibDepthTarget *DrPixlMan::getSeparateTransDepthObj() {
   return getDepthObj();
 }
 
+void DrPixlMan::beforUpdate(int view) {
+  if (view == 0) {
+    if (DrMan::isSRGBMode()) {
+      unknown00 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown48c;
+    } else {
+      unknown00 = 1.0f;
+    }
+
+    m_drPixlShadowCacheMan->update();
+  }
+
+  unknown7f0->m_drPixlPostMan->beginUpdate();
+  unknown7f0->m_drPixlShadowMan->beforUpdate();
+  DrMan *drMan = m_drMan;
+  s32 index = drMan->unknown1c98;
+  drMan->m_iDrDrawWorkInfo[index].unknown00 = unknown7f0->unknown00[5][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown08 = unknown7f0->unknown1a0[DrMan::s_nDblIdx];
+  drMan->m_iDrDrawWorkInfo[index].unknown10 = unknown7f0->unknown1a0[DrMan::s_nDblIdx]->unknown120;
+  drMan->m_iDrDrawWorkInfo[index].unknown20 = unknown7f0->unknown00[4][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown28 = unknown7f0->unknown00[0][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown30 = unknown7f0->unknown00[2][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown18 = unknown7f0->m_drPixlPostMan->unknownc0[DrMan::s_nDblIdx];
+  drMan->m_iDrDrawWorkInfo[index].unknown50 = unknown10[0].m_drPixlDeferred->getShadowMapTexture();
+  drMan->m_iDrDrawWorkInfo[index].unknown58 = m_drMan->unknown120[m_drMan->unknown1c98]->m_TMAAOn ? unknown7f0->unknown00[18][0] : nullptr;
+  drMan->m_iDrDrawWorkInfo[index].unknown60 = unknown7f0->m_drPixlPostMan->unknownd0;
+  drMan->m_iDrDrawWorkInfo[index].unknown68 = unknown7f0->unknown150;
+  drMan->m_iDrDrawWorkInfo[index].unknown70 = unknown7f0->unknown158;
+  drMan->m_iDrDrawWorkInfo[index].unknown78 = unknown7f0->unknown160;
+  drMan->m_iDrDrawWorkInfo[index].unknown80 = m_drMan->unknown120[m_drMan->unknown1c98]->m_TMAAOn ? unknown7f0->unknown168 : nullptr;
+  drMan->m_iDrDrawWorkInfo[index].unknown88 = m_drMan->unknown120[m_drMan->unknown1c98]->unknownfb4 ? unknown7f0->unknown1b0 : unknown7f0->unknown1a0[DrMan::s_nDblIdx];
+  DrPixlShadowCacheMan *cacheMan = m_drPixlShadowCacheMan;
+  DrLightMan *lightMan = m_drMan->unknown588;
+  for (int i = 0; i < 4; i++) {
+    drMan->m_iDrDrawWorkInfo[index].m_shadowTex[i] = cacheMan->m_SHCACHE_WORK_TBL[i].m_cGLibDepthTarget.unknown128;
+  }
+  for (int i = 0; i < 3; i++) {
+    drMan->m_iDrDrawWorkInfo[index].m_shadowMatrix[i] = cacheMan->m_SHCACHE_WORK_TBL[i].unknown58b0;
+  }
+  for (int i = 0; i < 3; i++) {
+    drMan->m_iDrDrawWorkInfo[index].m_shadowOfs[i] = cacheMan->m_SHCACHE_WORK_TBL[i].unknown5858;
+  }
+  drMan->m_iDrDrawWorkInfo[index].unknown4f0 = cacheMan->m_SHCACHE_WORK_TBL[3].unknown58b0;
+  drMan->m_iDrDrawWorkInfo[index].unknown530 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown10dc;
+  if (lightMan->unknown1b9) {
+    drMan->m_iDrDrawWorkInfo[index].unknown4ec = lightMan->unknown160;
+  } else {
+    drMan->m_iDrDrawWorkInfo[index].unknown4ec = 0.0f;
+  }
+  DrPixlPostObjMotionBlur2 *motionBlur2 = unknown7f0->m_drPixlPostMan->m_drPixlPostObjMotionBlur2;
+  if (motionBlur2 != nullptr && m_drMan->unknown120[view]->m_motBlur2) {
+    drMan->m_iDrDrawWorkInfo[index].unknown38 = motionBlur2->unknown28;
+  } else {
+    DrPixlPostObjMotionBlur *motionBlur = unknown7f0->m_drPixlPostMan->m_drPixlPostObjMotionBlur;
+    if (motionBlur != nullptr) {
+      drMan->m_iDrDrawWorkInfo[index].unknown38 = motionBlur->unknown28;
+    } else {
+      drMan->m_iDrDrawWorkInfo[index].unknown38 = nullptr;
+    }
+  }
+  drMan->m_iDrDrawWorkInfo[index].unknown40 = unknown7f0->unknown00[6][0];
+  if (m_drMan->unknown120[m_drMan->unknown1c98]->m_bloomOn && (unknown7f0->m_drPixlPostMan->unknownf8 & DrPixlPostMan::FLAG_UNKNOWN_16)) {
+    drMan->m_iDrDrawWorkInfo[index].unknown48 = unknown7f0->unknown00[7][0];
+  } else {
+    drMan->m_iDrDrawWorkInfo[index].unknown48 = nullptr;
+  }
+  drMan->m_iDrDrawWorkInfo[index].unknown544 = unknown7f0->unknown188;
+  drMan->m_iDrDrawWorkInfo[index].unknown548 = m_drMan->unknown120[view]->m_borderBlmSub * (1.0f / unknown7f0->unknown188);
+  drMan->m_iDrDrawWorkInfo[index].unknown54c = m_drMan->unknown120[view]->m_motBlur2;
+  DrPixlPostObjCubeMapIBL *cubeMapIBL = unknown10[view].m_drPixlPostMan->m_drPixlPostObjCubeMapIBL;
+  if (cubeMapIBL != nullptr) {
+    for (u32 i = 0; i < 3; i++) {
+      drMan->m_iDrDrawWorkInfo[index].unknown2a0[i] = cubeMapIBL->getSHMatrix(i);
+    }
+  }
+  cloud::CloudMan *cloudMan = m_drMan->unknown1e00;
+  if (cloudMan != nullptr) {
+    drMan->m_iDrDrawWorkInfo[index].unknown280[0] = cloudMan->getPlaneCol(0);
+    drMan->m_iDrDrawWorkInfo[index].unknown280[1] = cloudMan->getPlaneCol(1);
+  }
+  unknown7f0->unknown1dc = false;
+  drMan->m_iDrDrawWorkInfo[index].unknown570 = &unknown7f0->unknown1dc;
+  drMan->m_iDrDrawWorkInfo[index].unknown564 = m_drMan->m_renderSpecMode;
+  drMan->m_iDrDrawWorkInfo[index].unknown1d0 = DrPixlMemMan::get()->m_mem1AlphaFree;
+}
+
 void DrPixlMan::afterUpdate(int loop) {
   unknown7f0->m_drPixlPostMan->update();
   if (loop == 0) {
@@ -1629,6 +1722,141 @@ void DrPixlMan::debugRenderCh(const grlib::CGLibTextureBuffer &texture, int x, i
   uniform.setUniformBlock();
   m_drMan->m_drAPCache->beginTexSampling(2, 0);
   m_drMan->m_drAPCache->setTexture(texture, location);
+  shdList->renderQuads();
+}
+
+void DrPixlMan::debugRenderCube(const grlib::CGLibTextureBuffer &texture, u32 face, u32 level, bool isAlpha, int x, int y, int width, int height, bool isGamma, f32 scale) {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrShdMan *shdMan = m_drMan->m_drShdMan;
+  DrAPGxType::setupScreenQuads(false);
+  DrShdDataList *shdList = shdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getDebugShdObj(8);
+  u32 applyGamma = 2;
+  if (isGamma) {
+    applyGamma = 1;
+  }
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_GAMMA"), applyGamma);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_ARRAY"), 1);
+  shdList->bindShdVertex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 ofsPos = uniform.unknown001("ofspos");
+  u32 proj = uniform.unknown001("proj");
+  int screenWidth = m_drMan->unknown5b8->unknown28;
+  int screenHeight = m_drMan->unknown5b8->unknown2c;
+  f32 scaleX = static_cast<f32>(width) / static_cast<f32>(screenWidth);
+  f32 scaleY = static_cast<f32>(height) / static_cast<f32>(screenHeight);
+  mm::Rect<f32> rect(-(1.0f - scaleX) + static_cast<f32>(x) / static_cast<f32>(screenWidth) * 2.0f, (1.0f - scaleY) - static_cast<f32>(y) / static_cast<f32>(screenHeight) * 2.0f, scaleX, scaleY);
+  uniform.setF32SetVec4(ofsPos, &rect.x);
+  uniform.setMat44SetMat44(proj, viewWork->unknown1c0);
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTex");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  if (isAlpha) {
+    apCache->beginCubeTextureSampling(level != 0);
+  } else {
+    apCache->beginCubeTexturePointSampling(level != 0);
+  }
+  m_drMan->m_drAPCache->setTexture(texture, location);
+  u32 gmat = uniform.unknown001("gmat");
+  u32 gParam = uniform.unknown001("gParam");
+  mm::Mat44 matrix;
+  switch (face) {
+  case 0:
+    matrix.setRotY(-1.5707964f);
+    break;
+  case 1:
+    matrix.setRotY(1.5707964f);
+    break;
+  case 2:
+    matrix.unknown016(1.5707964f);
+    break;
+  case 3:
+    matrix.unknown016(-1.5707964f);
+    break;
+  case 4:
+    matrix.setRotY(0.0f);
+    break;
+  case 5:
+    matrix.setRotY(3.1415927f);
+    break;
+  }
+  // Decision 62: for a face above 5 the game passes the matrix unset (b.hi at 0x71008479e8 to 0x7100847bb4).
+  uniform.setMat44SetMat44(gmat, matrix);
+  mm::Vec4 param;
+  param.x = level;
+  param.y = scale; // Decision 62: z and w are passed unset, the game only stores x and y (0x7100847bd8).
+  uniform.setVec4SetVec4(gParam, param);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
+}
+
+void DrPixlMan::debugRenderCubeArray(const grlib::CGLibTextureBuffer &texture, u32 index, u32 face, u32 level, bool isAlpha, int x, int y, int width, int height, bool isGamma, f32 scale) {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrShdMan *shdMan = m_drMan->m_drShdMan;
+  DrAPGxType::setupScreenQuads(false);
+  DrShdDataList *shdList = shdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getDebugShdObj(8);
+  u32 applyGamma = 2;
+  if (isGamma) {
+    applyGamma = 1;
+  }
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_GAMMA"), applyGamma);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_ARRAY"), 2);
+  shdList->bindShdVertex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 ofsPos = uniform.unknown001("ofspos");
+  u32 proj = uniform.unknown001("proj");
+  int screenWidth = m_drMan->unknown5b8->unknown28;
+  int screenHeight = m_drMan->unknown5b8->unknown2c;
+  f32 scaleX = static_cast<f32>(width) / static_cast<f32>(screenWidth);
+  f32 scaleY = static_cast<f32>(height) / static_cast<f32>(screenHeight);
+  mm::Rect<f32> rect(-(1.0f - scaleX) + static_cast<f32>(x) / static_cast<f32>(screenWidth) * 2.0f, (1.0f - scaleY) - static_cast<f32>(y) / static_cast<f32>(screenHeight) * 2.0f, scaleX, scaleY);
+  uniform.setF32SetVec4(ofsPos, &rect.x);
+  uniform.setMat44SetMat44(proj, viewWork->unknown1c0);
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTex");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  if (isAlpha) {
+    apCache->beginCubeTextureSampling(level != 0);
+  } else {
+    apCache->beginCubeTexturePointSampling(level != 0);
+  }
+  m_drMan->m_drAPCache->setTexture(texture, location);
+  u32 gmat = uniform.unknown001("gmat");
+  u32 gParam = uniform.unknown001("gParam");
+  mm::Mat44 matrix;
+  switch (face) {
+  case 0:
+    matrix.setRotY(-1.5707964f);
+    break;
+  case 1:
+    matrix.setRotY(1.5707964f);
+    break;
+  case 2:
+    matrix.unknown016(1.5707964f);
+    break;
+  case 3:
+    matrix.unknown016(-1.5707964f);
+    break;
+  case 4:
+    matrix.setRotY(0.0f);
+    break;
+  case 5:
+    matrix.setRotY(3.1415927f);
+    break;
+  }
+  // Decision 62: for a face above 5 the game passes the matrix unset (b.hi at 0x7100847ea8 to 0x7100848074).
+  uniform.setMat44SetMat44(gmat, matrix);
+  mm::Vec4 param;
+  param.x = level;
+  param.y = scale;
+  param.z = index; // Decision 62: w is passed unset, the game only stores x, y and z (0x7100848098, 0x71008480a4).
+  uniform.setVec4SetVec4(gParam, param);
+  uniform.updateData();
+  uniform.setUniformBlock();
   shdList->renderQuads();
 }
 

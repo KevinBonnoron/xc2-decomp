@@ -194,11 +194,15 @@ public:
   mm::Vec3 unknown40; // Inferred role: lower corner of the tested box; original member name unknown.
   u8 _50[0x70 - 0x50];
   _NaviStMeshId unknown70; // Inferred role: mesh id compared with NvmshUtilColi::unknown3c; original member name unknown.
-  u8 _74[0x8c - 0x74];
-  u32 unknown8c; // Inferred role: copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
-  u8 _90[0x9c - 0x90];
-  u8 unknown9c; // Inferred role: hit flag, bit 0 of the flags of seachNaviMesh; original member name unknown.
-  u8 unknown9d; // Inferred role: bit 2 of the flags of seachNaviMesh; original member name unknown.
+  u8 _74[0x84 - 0x74];
+  f32 unknown84; // Inferred role: best distance so far; original member name unknown.
+  u8 _88[4];
+  f32 unknown8c; // Inferred role: squared range in the xz plane, copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
+  u8 _90[4];
+  f32 unknown94; // Inferred role: squared distance of the nearest edge so far; original member name unknown.
+  u32 unknown98; // Inferred role: edge the hit position lies on; original member name unknown.
+  u8 unknown9c;  // Inferred role: hit flag, bit 0 of the flags of seachNaviMesh; original member name unknown.
+  u8 unknown9d;  // Inferred role: bit 2 of the flags of seachNaviMesh; original member name unknown.
   u8 _9e[0xa0 - 0x9e];
   const _NaviCalcResTbl *m_naviCalcResTbl; // Inferred role: per-layer navigation calculation table. Named after the game type (decision 58).
   _NaviCalcResInfo *m_naviCalcResInfo;     // Inferred role: calculation info of the search. Named after the game type (decision 58).
@@ -244,11 +248,11 @@ public:
   _NaviStMeshId unknown3c;            // Inferred role: compared with the result's mesh id; original member name unknown.
   mm::Vec3 unknown40;                 // Inferred role: corner of the way point box; original member name unknown.
   mm::Vec3 unknown50;                 // Inferred role: opposite corner of the way point box; original member name unknown.
-  u8 _60[0x70 - 0x60];
-  f32 unknown70; // Inferred role: 3.0f; original member name unknown.
-  f32 unknown74; // Inferred role: unknown70 squared; original member name unknown.
-  int unknown78; // Inferred role: -1; original member name unknown.
-  u16 unknown7c; // Inferred role: 0xffff; original member name unknown.
+  mm::Vec3 unknown60;                 // Inferred role: direction an edge normal has to point along; original member name unknown.
+  f32 unknown70;                      // Inferred role: 3.0f; original member name unknown.
+  f32 unknown74;                      // Inferred role: unknown70 squared; original member name unknown.
+  int unknown78;                      // Inferred role: -1; original member name unknown.
+  s16 unknown7c;                      // Inferred role: -1; original member name unknown.
   u8 _7e[2];
   u32 m_attr;    // Name from setAttr; original member name unknown.
   u32 unknown84; // Inferred role: unknown; original member name unknown.

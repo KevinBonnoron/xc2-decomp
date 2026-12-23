@@ -10,6 +10,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 
@@ -73,9 +74,11 @@ private:
   RotAxis m_rotAxis;       // Inferred role: rot axis; original member name unknown.
   IAttachActor *unknownb0; // Inferred role: caster; original member name unknown.
   u8 _b8[0xc0 - 0xb8];
-  IAttachActor *unknownc0;        // Inferred role: mount; original member name unknown.
-  mm::mtl::FixStr<32> unknownc8;  // Inferred role: mount bone; original member name unknown.
-  mm::Vec3 unknownf0;             // Inferred role: mount offset; original member name unknown.
+  IAttachActor *unknownc0;       // Inferred role: mount; original member name unknown.
+  mm::mtl::FixStr<32> unknownc8; // Inferred role: mount bone; original member name unknown.
+  u8 _0ec[0xf0 - 0xec];
+  mm::Vec3NA unknownf0; // Inferred role: mount offset; original member name unknown.
+  u8 _0fc[0x100 - 0xfc];
   bool unknown100;                // Inferred role: mount rotate; original member name unknown.
   ATTACH_TYPE unknown104;         // Inferred role: attach type; original member name unknown.
   mm::Mat44 unknown110;           // Inferred role: attach mat; original member name unknown.

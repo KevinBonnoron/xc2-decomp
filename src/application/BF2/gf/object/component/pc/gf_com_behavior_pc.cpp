@@ -8,6 +8,7 @@
 #include "anm/anm_asm_listener.h"
 #include "framework/coli/coli_charactor_proxy.h"
 #include "framework/coli/coli_object.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/ik/ik_placement_ground_solver.h"
 #include "framework/ik/ik_slope_ground_solver.h"
 #include "framework/ik/ik_two_chara_ground_solver.h"
@@ -18,8 +19,10 @@
 #include "fw/fw_coli_check.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_bdat_lookat.h"
 #include "gf/field/gf_field_lod.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_message.h"
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/game/gf_game_player_picker.h"
 #include "gf/game/gf_game_speed.h"
@@ -39,10 +42,12 @@
 #include "gf/object/component/gf_com_ik.h"
 #include "gf/object/component/gf_com_sound.h"
 #include "gf/object/component/gf_com_transform.h"
+#include "gf/object/component/gf_component.h"
 #include "gf/object/component/gimmick/gf_com_behavior_gmk.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/component/pc/battle/gf_pc_battle_states.h"
 #include "gf/object/component/pc/field/gf_pc_field_states.h"
+#include "gf/object/component/pc/field/gf_pc_param_field.h"
 #include "gf/object/component/pc/gf_pc_agent.h"
 #include "gf/object/component/pc/gf_pc_ai_agent.h"
 #include "gf/object/component/pc/gf_pc_pad_agent.h"
@@ -75,7 +80,9 @@
 #include "gf/request/gf_req_scom.h"
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_quat.h"
@@ -239,7 +246,137 @@ void GfComBehaviorPc::callbackSound(const fw::ResSoundData &data, fw::SoundResSo
   }
 }
 
+bool GfComBehaviorPc::recieveMessage(fw::MessageObject *sender, fw::Message &message) {
+  switch (message.unknown00) {
+  default:
+    GfStateBase::unknown001 event;
+    event.unknown00 = sender;
+    event.unknown08 = &message;
+    if (!m_hfsm.execEvent(&event)) {
+      return false;
+    }
+    break;
+  case MSG_UNKNOWN_16777219:
+    break;
+  case MSG_PC_UNKNOWN_16777220:
+    procMsgDebugNotifyReloadLookAtBdat(sender, static_cast<MsgDebugNotifyReloadLookAtBdat &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777221:
+    procMsgPcGetState(sender, static_cast<MsgPcGetState &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777223:
+    procMsgPcResetState(sender, static_cast<MsgPcResetState &>(message));
+    break;
+  case MSG_UNKNOWN_16777224:
+    procMsgPcGetLookPoint(sender, static_cast<MsgPcGetLookPoint &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777225:
+    procMsgPcApplyFieldDamage(sender, static_cast<MsgPcApplyFieldDamage &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777230:
+    procMsgPcFieldDrawDebugAccess(sender, static_cast<MsgPcFieldDrawDebug &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777231:
+    procMsgPcFieldNotifyWall(sender, static_cast<MsgPcFieldNotifyWall &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777234:
+    procMsgPcFieldNotifyWallJumpStart(sender, static_cast<MsgPcFieldNotifyWallJumpStart &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777237:
+    procMsgPcFieldNotifyHighJump(sender, static_cast<MsgPcFieldNotifyHighJump &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777239:
+    procMsgPcFieldNotifyWaterWarp(sender, static_cast<MsgPcFieldNotifyWaterWarp &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777241:
+    procMsgPcFieldWarp(sender, static_cast<MsgPcFieldWarp &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777243:
+    procMsgPcFieldChangeControlMode(sender, static_cast<MsgPcFieldChangeControlMode &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777247:
+    procMsgPcFieldNotifyWaterWarpBuddy(sender, static_cast<MsgPcFieldNotifyWaterWarpBuddy &>(message));
+    break;
+  case MSG_PC_FIELD_UNKNOWN_16777253:
+    procMsgPcFieldReqFallDeadMotion(sender, static_cast<MsgPcFieldReqFallDeadMotion &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777255:
+    procMsgPcFieldGetAccessTarget(sender, static_cast<MsgPcFieldGetAccessTarget &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777256:
+    procMsgPcFieldElvWarp(sender, static_cast<MsgPcFieldElvWarp &>(message));
+    break;
+  case MSG_PC_FIELD_UNKNOWN_16777257:
+    procMsgPcFieldGetFallMaxHeight(sender, static_cast<MsgPcFieldGetFallMaxHeight &>(message));
+    break;
+  case MSG_PC_FIELD_UNKNOWN_16777258:
+    procMsgPcFieldSetFallMaxHeight(sender, static_cast<MsgPcFieldSetFallMaxHeight &>(message));
+    break;
+  case MSG_GAME_UNKNOWN_16777259:
+    procMsgGameChangeTarget(sender, static_cast<MsgGameChangeTarget &>(message));
+    break;
+  case MSG_OBJECT_UNKNOWN_16777271:
+    procMsgObjectNotifyDamage(sender, static_cast<MsgObjectNotifyDamage &>(message));
+    break;
+  case MSG_OBJECT_UNKNOWN_16777272:
+    procMsgObjectNotifyDead(sender, static_cast<MsgObjectNotifyDead &>(message));
+    break;
+  case MSG_UNKNOWN_16777286:
+    procMsgObjectGetVelocity(sender, static_cast<MsgObjectGetVelocity &>(message));
+    break;
+  }
+  return true;
+}
+
 void GfComBehaviorPc::procMsgActivateComponentDebugWindow(fw::MessageObject *sender, MsgDebugActivateComponentWindow &message) {}
+
+// Inferred role: pick up area of the pc param list entry 5, also read by GfFobjDropitem::canGetItem; original type name unknown.
+struct unknown900 {
+  f32 unknown00; // Inferred role: horizontal radius; original member name unknown.
+  f32 unknown04; // Inferred role: height above; original member name unknown.
+  f32 unknown08; // Inferred role: depth below; original member name unknown.
+};
+
+void GfComBehaviorPc::procMsgPcFieldDrawDebugAccess(fw::MessageObject *sender, MsgPcFieldDrawDebug &message) {
+  switch (message.unknown08) {
+  case 0: {
+    pc::AccessPlugin *plugin = unknown001<pc::AccessPlugin>(4);
+    if (plugin != nullptr) {
+      plugin->drawDebug(*this, message.unknown0c);
+    }
+    break;
+  }
+  case 1: {
+    pc::LookAtPlugin *plugin = unknown001<pc::LookAtPlugin>(5);
+    if (plugin != nullptr) {
+      plugin->drawDebug();
+    }
+    break;
+  }
+  case 2: {
+    GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
+    const mm::Vec3 position = property->unknown160.unknown00;
+    const fw::ParamList *paramList = fw::ParamManager::get()->unknown408[5].operator->();
+    const unknown900 *param = nullptr;
+    if (paramList->unknown0c > 5) {
+      param = static_cast<const unknown900 *>(paramList->unknown10[5].param);
+    }
+    const f32 height = param->unknown04 + param->unknown08;
+    const f32 offset = (param->unknown04 - param->unknown08) * 0.5f;
+    mm::Mat44 matrix;
+    matrix.unknown007(position + mm::Vec3::unitY * offset);
+    fw::debug::drawCylinderLine(matrix, height, param->unknown00, mm::Col4::blue, 8);
+    break;
+  }
+  case 3: {
+    pc::LurePlugin *plugin = unknown001<pc::LurePlugin>(15);
+    if (plugin != nullptr) {
+      plugin->drawDebug(*this);
+    }
+    break;
+  }
+  }
+}
 
 const mm::mtl::RTTI *GfComBehaviorPc::getRTTI() const { return &m_rtti; }
 
@@ -1000,6 +1137,138 @@ void GfComBehaviorPc::integrateMoveChildHeight(const fw::UpdateInfo &info, GfCom
     property.syncDirection();
     transform->unknown18->unknown002().unknown00.y += height;
   }
+}
+
+void GfComBehaviorPc::integrateMoveWall(const fw::UpdateInfo &info, GfComPropertyPc &property) {
+  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
+  if (coli == nullptr) {
+    return;
+  }
+  fw::ColiCharactorProxy proxy;
+  proxy.m_coliObject = coli;
+  const fw::Transform &locomotion = property.getLocomotion();
+  const EnviromentSensor::unknown003 *wall = pc::StateUtilField::getWallInfoBase(property);
+  if (wall == nullptr) {
+    return;
+  }
+  const pc::WallCommonParam *param = property.m_propertyField.unknown004(15).get<pc::WallCommonParam>();
+
+  mm::Vec3 move;
+  fw::Transform world = property.unknown160;
+  mm::Vec3 result;
+  move = wall->unknown00.normal * param->wallFloat;
+  proxy.integrate(move, mm::Vec3::zero, &result);
+  world.unknown00 += result;
+  mm::Mat44 matrix;
+  world.unknown001(matrix);
+  coli->setInstantlyMatrix(matrix);
+
+  // Ruling 8: the statements of mm::unknown011 written out again (1.0.0: 0x7100568d80, 1194 instructions). The call `mm::unknown011(world.unknown10, locomotion.unknown00, move)` gives 1194
+  // instructions too, but differs from 0x7100569018 on.
+  const mm::Quat &rotation = world.unknown10;
+  const mm::Vec3 &vector = locomotion.unknown00;
+  f32 tx = rotation.y * vector.z - rotation.z * vector.y + rotation.w * vector.x;
+  f32 ty = rotation.z * vector.x - vector.z * rotation.x + vector.y * rotation.w;
+  f32 tz = vector.y * rotation.x - rotation.y * vector.x + vector.z * rotation.w;
+  f32 tw = -vector.x * rotation.x - rotation.y * vector.y - vector.z * rotation.z;
+  move.x = -(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx;
+  move.y = -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty;
+  move.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
+  move += property.unknown80 * info.unknown04;
+  move.y += property.unknown90 * info.unknown04;
+  EnviromentSensor::GroundInfo *ground = pc::StateUtil::getGroundInfo(*this);
+  if (ground != nullptr) {
+    f32 height = (world.unknown00 + move).y - ground->unknown00.y;
+    if (height <= 0.0f) {
+      move += ground->unknown10.normal * -height;
+    }
+  }
+  proxy.integrate(move, mm::Vec3::zero, &result);
+  world.unknown00 += result;
+  world.unknown001(matrix);
+  coli->setInstantlyMatrix(matrix);
+
+  EnviromentSensor::unknown006 found;
+  EnviromentSensor::HorizonPacket packet;
+  packet.unknown00 = 0x40;
+  if (property.m_propertyField.unknown12_0) {
+    packet.unknown10 = wall->unknown00.normal;
+  } else {
+    packet.unknown10 = property.unknown1e0;
+  }
+  packet.unknown30 = 0.05f;
+  packet.unknown20 = 0.0f;
+  packet.unknown24 = param->moveSearchLength;
+  packet.unknown38 = &found;
+  EnviromentSensor::searchHorizon(world.unknown00, &packet);
+  mm::Plane plane = wall->unknown00;
+  if (((packet.unknown34 >> 6) & 1) && found.unknown60.unknown24_4) {
+    plane = found.unknown60.unknown00;
+  }
+  const mm::Vec3 position = world.unknown00;
+  f32 distance = plane.normal.unknown005(position) + plane.distance - property.m_propertyField.unknown18;
+  move = plane.normal * -distance;
+  proxy.integrate(move, mm::Vec3::zero, &result);
+  world.unknown00 += result;
+
+  world.unknown10 = mm::Quat::mul(world.unknown10, locomotion.unknown10);
+  f32 angle = property.unknown94 * info.unknown04;
+  world.unknown10.unknown012(angle * 0.5f);
+
+  const mm::Vec3 forward(-plane.normal.x, -plane.normal.y, -plane.normal.z);
+  mm::Vec3 side;
+  side.unknown004(mm::Vec3::unitY, forward);
+  if (!side.unknown003()) {
+    side.unknown001();
+    mm::Vec3 up;
+    up.unknown004(forward, side);
+    up.unknown001();
+    mm::Mat44 basis;
+    basis.rows[0][0] = side.x;
+    basis.rows[0][1] = side.y;
+    basis.rows[0][2] = side.z;
+    basis.rows[1][0] = up.x;
+    basis.rows[1][1] = up.y;
+    basis.rows[1][2] = up.z;
+    basis.rows[2][0] = forward.x;
+    basis.rows[2][1] = forward.y;
+    basis.rows[2][2] = forward.z;
+    mm::Vec3 target = mm::matrixToEuler(basis);
+    target.x = mm::unknown003(target.x);
+    target.y = mm::unknown003(target.y);
+    target.z = mm::unknown003(target.z);
+    mm::Vec3 current;
+    current = mm::quatToEuler(world.unknown10);
+    current.x = mm::unknown003(current.x);
+    current.y = mm::unknown003(current.y);
+    current.z = mm::unknown003(current.z);
+    mm::Vec3 difference = target - current;
+    difference.x = mm::unknown003(difference.x);
+    difference.y = mm::unknown003(difference.y);
+    difference.z = mm::unknown003(difference.z);
+    f32 signX = difference.x >= 0.0f ? 1.0f : -1.0f;
+    f32 signY = difference.y >= 0.0f ? 1.0f : -1.0f;
+    f32 signZ = difference.z >= 0.0f ? 1.0f : -1.0f;
+    f32 absX = difference.x * signX;
+    f32 absY = difference.y * signY;
+    f32 absZ = difference.z * signZ;
+    mm::Vec3 step = mm::Vec3::zero;
+    const f32 maxX = param->rotSpeedX * info.unknown04;
+    if (absX >= param->rotThreasouldX) {
+      step.x = absX <= maxX ? absX : maxX;
+    }
+    const f32 maxY = param->rotSpeedY * info.unknown04;
+    if (absY >= param->rotThreasouldY) {
+      step.y = absY <= maxY ? absY : maxY;
+    }
+    const f32 maxZ = param->rotSpeedZ * info.unknown04;
+    if (absZ >= param->rotThreasouldZ) {
+      step.z = absZ <= maxZ ? absZ : maxZ;
+    }
+    mm::unknown009(world.unknown10, current + mm::Vec3(signX * step.x, signY * step.y, signZ * step.z));
+  }
+  property.unknown160 = world;
+  property.syncDirection();
 }
 
 void GfComBehaviorPc::onWarpWall(GfComPropertyPc &property) {

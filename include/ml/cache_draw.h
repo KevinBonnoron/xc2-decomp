@@ -245,7 +245,7 @@ public:
       unknown4c = fovy;
       unknown50 = nearClip;
       unknown54 = farClip;
-      unknown58 = position;
+      unknown58 = mm::Vec3NA(position);
     }
     void flush(DebDraw *draw) override;
     mm::Mat44 unknown0c;  // Inferred role: matrix; original member name unknown.

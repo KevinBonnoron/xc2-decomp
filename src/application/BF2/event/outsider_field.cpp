@@ -4,8 +4,14 @@
 #include "event/cam_motion.h"
 #include "event/cam_obj.h"
 #include "event/group_manager.h"
+#include "event/manager.h"
 #include "event/object_camera.h"
 #include "event/object_manager.h"
+#include "fw/fw_debug.h"
+#include "ml/scn.h"
+#include "ml/scn_cam_util.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_mtl/singleton.h"
 
 namespace event {
@@ -62,6 +68,22 @@ void OutsiderField::setField(TYPE type, const mm::Vec3 &pos, f32 radius) {
   unknown00 = type;
   unknown10 = pos;
   unknown20 = radius;
+}
+
+void OutsiderField::draw() {
+  if (unknown00 < TYPE_UNKNOWN_1) {
+    return;
+  }
+  ml::ScnObjCam *cam = Manager::get()->getScn()->getCam(-1);
+  f32 radius = unknown40 > 0.0f ? unknown40 : 0.1f;
+  mm::Mat44 matrix;
+  matrix.unknown007(unknown30 + mm::Vec3(0.0f, 0.025f, 0.0f));
+  fw::debug::drawCircleLine(matrix, radius, mm::Col4(0.5f, 0.5f, 0.5f, 1.0f));
+  mm::Vec3 screen;
+  if (ml::ScnCamUtil::getScreenPos(screen, cam, unknown30)) {
+    fw::debug::drawFontColor(mm::Col4(0.5f, 0.5f, 0.5f, 1.0f));
+    fw::debug::drawFont(static_cast<s32>(screen.x), static_cast<s32>(screen.y), "OUTSIDER");
+  }
 }
 
 bool OutsiderField::isInside(const mm::Vec3 &pos) const {

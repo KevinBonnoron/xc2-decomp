@@ -18,6 +18,7 @@ public:
   ~DrCalcViewWork();
   void begin(int loop);
   void updateDitherMatrix();
+  static void GenerateBayerDitherMatrix(u32 *matrix, u32 size);
   void end();
   // Uniform writers run by end() into the static and per view uniform blocks, in this order.
   static int (DrCalcViewWork::*s_pStockStatic[16])(f32 *work, bool isStatic);
@@ -161,7 +162,7 @@ public:
   f32 unknownb00[4];   // Inferred role: dither tmaa values; original member name unknown.
   f32 unknownb10[2];   // Inferred role: dither param; original member name unknown.
   u8 _b18[0xb20 - 0xb18];
-  u32 unknownb20[8][8]; // Inferred role: 8x8 dither pattern, 0 to 63, the source of the gDither matrix uniforms (unistatic_dither_matrix, 1.0.0: 0x71008b1d60); original member name unknown.
+  u32 unknownb20[64]; // Inferred role: 8x8 dither pattern, 0 to 63, row by row, the source of the gDither matrix uniforms (unistatic_dither_matrix, 1.0.0: 0x71008b1d60); original member name unknown.
   // Inferred role: matrix passed as the gDither uniform of DrPixlPostObjTSSAO::passSSAO (0x71008c2388); original member name unknown.
   mm::Mat44 unknownc20;
 };

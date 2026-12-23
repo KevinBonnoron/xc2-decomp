@@ -16,11 +16,15 @@
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
+#include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "ml/scn.h"
+#include "ml/win_view.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -69,13 +73,13 @@ DrPixlPostObjDepthofField::DrPixlPostObjDepthofField(DrMan *drMan, DrPixlMan *pi
 }
 
 DrPixlPostObjDepthofField::~DrPixlPostObjDepthofField() {
-  unknown001(unknown18);
-  unknown001(unknown20);
-  unknown001(unknown28);
-  unknown001(unknown30);
-  unknown001(unknown38);
-  unknown001(unknown48);
-  unknown001(unknown40);
+  unknown120(unknown18);
+  unknown120(unknown20);
+  unknown120(unknown28);
+  unknown120(unknown30);
+  unknown120(unknown38);
+  unknown120(unknown48);
+  unknown120(unknown40);
 }
 
 void DrPixlPostObjDepthofField::update() {
@@ -450,6 +454,70 @@ void DrPixlPostObjDepthofField::renderCalc() {
   uniform.setUniformBlock();
   shdList->renderTriangle();
   DrAPGxType::setupBlend(0);
+}
+
+void DrPixlPostObjDepthofField::debugRender() {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (postParm->unknown21d) {
+    unknown18->debugRender(0, 0, 256, 256, false, false, 1.0f, true);
+    unknown18->debugRender(256, 0, 256, 256, true, false, 1.0f, true);
+    unknown20->debugRender(512, 0, 256, 256, false, false, 1.0f, true);
+    unknown28->debugRender(768, 0, 256, 256, false, false, 1.0f, true);
+    unknown30->debugRender(1024, 0, 256, 256, false, false, 1.0f, true);
+    unknown38->debugRender(128, 288, 64, 64, false, false, 1.0f, true);
+    unknown40->debugRender(256, 288, 10, 10, false, false, 1.0f, true);
+    unknown48->debugRender(320, 288, 10, 10, false, false, 1.0f, true);
+  }
+  if (postParm->m_dOFAutoFocus && postParm->m_DOFAutoFocusDebug) {
+    DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+    DrAPCache *apCache = m_drMan->m_drAPCache;
+    DrShdDataObj *shader = shdList->getDebugShdObj(11);
+    shdList->bindShdVertex();
+    shader->setupShader(0u);
+    grlib::CGLibUniformEtcUtility uniform(shader);
+    uniform.setUseUniformBlock("U_POST");
+    int textureLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    u32 sclOffset = uniform.unknown001("scl");
+    u32 sampOffset = uniform.unknown001("samp");
+    f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown28);
+    f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown2c);
+    f32 scl[4];
+    f32 samp[4];
+    scl[0] = 1.0f / width * 32.0f;
+    scl[1] = 1.0f / height * 32.0f;
+    samp[2] = 0.0f;
+    samp[3] = 0.0f;
+    apCache->beginTexSampling(2, 0);
+    apCache->setTexture(*unknown38->unknown70, textureLocation);
+    for (int i = 0; i < 11; i++) {
+      scl[2] = unknown5c[i][0] * 2.0f - 1.0f;
+      scl[3] = 1.0f - unknown5c[i][1] * 2.0f;
+      int quad = i / 4;
+      int cell = i % 4;
+      int half = i / 8;
+      int column = quad % 2 * 2 + cell % 2;
+      int row = cell / 2 + half * 2;
+      samp[0] = column * 0.25f + 0.125f;
+      samp[1] = 1.0f - (row * 0.25f + 0.125f);
+      samp[2] = postParm->m_dOFFocusNum != 0 && i == postParm->m_dOFFocusNum - 1 ? 1.0f : 0.0f;
+      uniform.setF32SetVec4(sclOffset, scl);
+      uniform.setF32SetVec4(sampOffset, samp);
+      uniform.updateData();
+      uniform.setUniformBlock();
+      shdList->renderQuads();
+      uniform.unknown20.Rebuilding();
+      static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
+    }
+    WinView *view = m_drMan->unknown68->getView(-1);
+    view->fontColor(mm::Col4(1.0f, 0.6f, 0.7f, 1.0f));
+    view->fontScale(1.0f, 1.0f);
+    for (int i = 0; i < 11; i++) {
+      mm::Vec2 text((unknown5c[i][0] * 2.0f - 1.0f + 1.0f) * 0.5f, (unknown5c[i][1] * 2.0f - 1.0f + 1.0f) * 0.5f);
+      text.x *= static_cast<f32>(m_drMan->unknown5b8->unknown28);
+      text.y = text.y * static_cast<f32>(m_drMan->unknown5b8->unknown2c) - 32.0f;
+      view->font(static_cast<int>(text.x), static_cast<int>(text.y), "%d", i + 1);
+    }
+  }
 }
 
 } // namespace ml

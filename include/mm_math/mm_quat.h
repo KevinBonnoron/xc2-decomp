@@ -45,7 +45,7 @@ struct alignas(16) Quat {
     f32 cosine = cosf(half);
     f32 newX = sine * z + cosine * x;
     f32 newY = sine * w + cosine * y;
-    z = cosine * z - sine * x;
+    z = -sine * x + cosine * z;
     w = cosine * w - sine * y;
     x = newX;
     y = newY;

@@ -18,6 +18,13 @@ struct Vec3NA {
 
   operator Vec3() const { return Vec3(x, y, z); }
 
+  Vec3NA &operator=(const Vec3 &vector) {
+    x = vector.x;
+    y = vector.y;
+    z = vector.z;
+    return *this;
+  }
+
   Vec3NA &operator=(const Vec3NA &vector) {
     x = vector.x;
     y = vector.y;

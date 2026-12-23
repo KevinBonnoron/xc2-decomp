@@ -21,11 +21,19 @@ static_assert(offsetof(_NvMhAllReadObj, unknown08) == 0x08, "");
 static_assert(offsetof(_NvMhAllReadObj, unknown0c) == 0x0c, "");
 static_assert(sizeof(_NvMhAllReadObj) == 0x10, "");
 
+// Cell of the world grid. The original type name is unknown.
+struct unknown090 {
+  u16 unknown00; // Inferred role: cell x; original member name unknown.
+  u16 unknown02; // Inferred role: cell y; original member name unknown.
+};
+
+static_assert(sizeof(unknown090) == 0x04, "");
+
 // Prefix of the .nvmh resource image. NvmshResObj::createNavi reads these offsets from the image, not from the
 // _NvMhAllReadObj entries; the original type name is unknown.
 struct unknown001 {
   u8 _00[0x08];
-  u32 unknown08; // Inferred role: cell of the world grid, x in the low half and y in the high half; original member name unknown.
+  unknown090 unknown08; // Inferred role: cell of the world grid; original member name unknown.
   u8 _0c[0x18 - 0x0c];
   f32 unknown18; // Inferred role: origin x of the mesh tree boxes; original member name unknown.
   f32 unknown1c; // Inferred role: origin y of the mesh tree boxes; original member name unknown.

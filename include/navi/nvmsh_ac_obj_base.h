@@ -48,8 +48,8 @@ struct _NaviTempColiResl {
   mm::Vec3 unknown20;      // Inferred role: end hit position; original member name unknown.
   _NaviStMeshId unknown30; // Inferred role: begin mesh id; original member name unknown.
   _NaviStMeshId unknown34; // Inferred role: end mesh id; original member name unknown.
-  u32 unknown38;           // Inferred role: unknown; original member name unknown.
-  u32 unknown3c;           // Inferred role: unknown; original member name unknown.
+  f32 unknown38;           // Inferred role: squared range of the begin hit; original member name unknown.
+  f32 unknown3c;           // Inferred role: squared range of the end hit; original member name unknown.
 };
 
 static_assert(offsetof(_NaviTempColiResl, unknown10) == 0x10, "");
@@ -334,6 +334,8 @@ public:
   void calcTargetVecColi(const mm::Vec3 &start, const mm::Vec3 &end);
   void calcTargetVecColiAddPos(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Vec3 &addPos);
   bool checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
+  bool checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
+  bool checkChacheRoot(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   bool calcChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
   void calcWayPointOptimization(_NaviCalcResTbl *resTable);
   void createPosRootReadInfo(const _NaviCalcResTbl *resTable);
