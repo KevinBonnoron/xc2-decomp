@@ -7,6 +7,7 @@
 #include "ml/critical_section.h"
 #include "ml/dev_file_th.h"
 #include "ml/device.h"
+#include "ml/error_applet.h"
 #include "ml/file_handle_th.h"
 #include "ml/ml_mem.h"
 #include "ml/rom_mount.h"
@@ -63,6 +64,8 @@ void SetAllocator(void *(*allocate)(size_t size), void (*deallocate)(void *point
 namespace ml {
 
 namespace dfn_detail {
+
+bool createDirectoryRecursively(const char *path);
 
 mm::mtl::HeapAllocator g_allocator;
 
@@ -317,6 +320,112 @@ bool DevFileNxTh::getFilesBlock(char *&files, int &num, mtl::ALLOC_HANDLE handle
   cursor = files;
   unknown125(directory, cursor, num, remaining, extension);
   return true;
+}
+
+// Inferred role: a write failed because the storage is full (file system result 2, descriptions 30 to 45); original name unknown.
+static inline bool unknown149(const nn::Result &status) { return status.GetModule() == 2 && status.GetDescription() >= 30 && status.GetDescription() <= 45; }
+
+// Inferred role: the result is nn::fs "path not found"; original name unknown. The result is passed by value.
+static inline bool unknown150(nn::Result status) { return status.GetInnerValueForDebug() == 0x202; }
+
+// Inferred role: the result is the one that stops the deletion of the old file; original name unknown.
+static inline bool unknown151(nn::Result status) { return status.GetInnerValueForDebug() == 0xe02; }
+
+bool DevFileNxTh::writeBlock(FileHandleTh *handle, DevFileResult &result) {
+  CS lock(getWriteLock());
+  mm::mtl::FixStr<256> path;
+  getMediaPath(path, handle->unknown98.c_str());
+  if (!dfn_detail::createDirectoryRecursively(path.c_str())) {
+    result.unknown00 = 2;
+    return false;
+  }
+  if (DevFileTh::getMediaType(path.c_str()) == MEDIA_UNKNOWN_6 && !m_mountSave) {
+    result.unknown00 = 1;
+    return false;
+  }
+  nn::Result status;
+  nn::fs::DirectoryEntryType type;
+  status = nn::fs::GetEntryType(&type, path.c_str());
+  bool isCreate = unknown150(status);
+  if (!isCreate && (handle->unknown94 & 0x10) == 0) {
+    bool isChanged = false;
+    {
+      unknown002 file;
+      file.isOpen = nn::fs::OpenFile(&file.handle, path.c_str(), 1).IsSuccess();
+      if (file.isOpen) {
+        s64 size = static_cast<int>(DevFileUtilNx::getFileSize(file.handle));
+        if (size > 0) {
+          isChanged = size != static_cast<u32>(handle->unknown18);
+        }
+      }
+    }
+    if (isChanged) {
+      status = nn::fs::DeleteFile(path.c_str());
+      if (unknown151(status)) {
+        result.unknown00 = 3;
+        SystemErrorApplet::showApplet(status);
+        return false;
+      }
+      isCreate = true;
+    }
+  }
+  if (isCreate) {
+    if ((handle->unknown94 & 0x10) == 0) {
+      status = nn::fs::CreateFile(path.c_str(), static_cast<u32>(handle->unknown18));
+    } else {
+      status = nn::fs::CreateFile(path.c_str(), 0);
+    }
+    if (unknown150(status)) {
+      result.unknown00 = 2;
+      SystemErrorApplet::showApplet(status);
+      return false;
+    }
+    if (unknown149(status)) {
+      result.unknown00 = 4;
+      SystemErrorApplet::showApplet(status);
+      return false;
+    }
+  }
+  nn::fs::FileHandle file;
+  if ((handle->unknown94 & 0x10) == 0) {
+    status = nn::fs::OpenFile(&file, path.c_str(), 2);
+  } else {
+    status = nn::fs::OpenFile(&file, path.c_str(), 6);
+  }
+  if (!status.IsSuccess()) {
+    if (status.GetInnerValueForDebug() == 0x202) {
+      result.unknown00 = 2;
+    } else if (status.GetInnerValueForDebug() == 0xe02) {
+      result.unknown00 = 3;
+    } else {
+      result.unknown00 = 5;
+    }
+    SystemErrorApplet::showApplet(status);
+    return false;
+  }
+  long offset;
+  if ((handle->unknown94 & 0x10) != 0) {
+    long size = 0;
+    status = nn::fs::GetFileSize(&size, file);
+    offset = status.IsSuccess() ? size : 0;
+  } else {
+    offset = static_cast<u32>(handle->unknown14);
+  }
+  status = nn::fs::WriteFile(file, offset, handle->unknown08, static_cast<u32>(handle->unknown18), nn::fs::WriteOption{nn::fs::WriteOptionFlag_Flush});
+  bool isWritten = status.IsSuccess();
+  if (!isWritten) {
+    if (unknown149(status)) {
+      result.unknown00 = 4;
+      SystemErrorApplet::showApplet(status);
+    } else {
+      result.unknown00 = 6;
+      SystemErrorApplet::showApplet(status);
+    }
+  } else {
+    result.unknown00 = 0;
+  }
+  nn::fs::CloseFile(file);
+  return isWritten;
 }
 
 bool DevFileNxTh::readBlock(FileHandleTh *handle, const char *path) {

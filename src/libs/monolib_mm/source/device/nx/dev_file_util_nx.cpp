@@ -15,7 +15,7 @@ namespace ml {
 s64 DevFileUtilNx::getFileSize(nn::fs::FileHandle &handle) {
   s64 size = 0;
   nn::Result result = nn::fs::GetFileSize(&size, handle);
-  return result.IsSuccess() ? size : -1;
+  return result.IsFailure() ? -1 : size;
 }
 
 s64 DevFileUtilNx::getFileSize(const char *path) {

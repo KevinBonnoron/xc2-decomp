@@ -9,6 +9,8 @@
 // the layouts come from the stack layout of ml::ControllerApplet::showApplet. The member names are unknown.
 
 namespace nn {
+class TimeSpan;
+
 namespace util {
 
 // Public SDK name, as in open-ead nnheaders include/nn/util/MathTypes.h (https://github.com/open-ead/nnheaders).
@@ -23,6 +25,7 @@ struct Color4u8Type {
 // initializer would turn into extra stores.
 // Inferred name; the selector only exists because this header does not include <type_traits>.
 template <int N> struct BitFlagSetStorage;
+
 template <> struct BitFlagSetStorage<32> {
   using Type = u32;
 };
@@ -266,11 +269,13 @@ static_assert(sizeof(VibrationModulation) == 0x10, "");
 
 // Base of VibrationPlayer and VibrationTarget: playVibration passes both to VibrationNodeConnection::Connect without
 // adjusting the pointer (0x7100726b88-0x7100726ba4), so the VibrationNode subobject starts at offset 0. No data member
-// is evidenced, and the measured sizes below include it as an empty base. The static DefaultVibrationSampleInterval
-// import is left out because its type is unknown (initializeVidThread loads eight bytes, 0x7100724fdc).
+// is evidenced, and the measured sizes below include it as an empty base. DefaultVibrationSampleInterval is the import
+// _ZN2nn3hid13VibrationNode30DefaultVibrationSampleIntervalE; initializeVidThread loads its eight bytes once
+// (0x7100724fdc) and passes them as both TimeSpan arguments of StartPeriodicTimerEvent, so it is a TimeSpan.
 class VibrationNode {
 public:
   static void Update();
+  static const TimeSpan DefaultVibrationSampleInterval;
 };
 
 // The size is the distance between the two targets of ml::DevPadNx::Impl::PadData: FixedArray<PadData, 4>'s
