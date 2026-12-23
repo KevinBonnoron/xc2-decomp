@@ -30,18 +30,14 @@ void EffectMoveComponent::Initialize() {
 }
 
 f32 EffectMoveComponent::CalcFakeGravity(const mm::Vec3 &position, const mm::Vec3 &target, f32 time) const {
-  union {
-    u32 bits;
-    f32 value;
-  } y;
-  y.bits = reinterpret_cast<const u32 &>(unknown50.y);
+  mm::Vec3 direction = unknown50;
   f32 result = time;
   if (result < 0.0f) {
-    result = Misc::CalcLengthXZ(position, target) / (sqrtf(1.0f - y.value * y.value) * unknown6c);
+    result = Misc::CalcLengthXZ(position, target) / (sqrtf(1.0f - direction.y * direction.y) * unknown6c);
   }
   if (result > 0.0f) {
     f32 t = result * (1.0f / 30.0f);
-    return (target.y - position.y - result * (unknown6c * y.value)) * -2.0f / (t * t);
+    return (target.y - position.y - result * (unknown6c * direction.y)) * -2.0f / (t * t);
   }
   return 9.80665f;
 }
