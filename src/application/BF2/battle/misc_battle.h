@@ -33,6 +33,11 @@ public:
     TRANS_TYPE_DIRECTION,
   };
 
+  enum ANGLE_MODE {
+    ANGLE_MODE_UNKNOWN_0,
+    ANGLE_MODE_UNKNOWN_1,
+  };
+
   struct SEGMENT_2D {
     mm::Pnt<f32> unknown00; // Inferred role: start point; original member name unknown.
     mm::Pnt<f32> unknown08; // Inferred role: end point; original member name unknown.
@@ -46,6 +51,8 @@ public:
   static bool CalcDirection(const mm::Vec3 &from, const mm::Vec3 &to, mm::Vec3 &direction);
   static f32 CalcAngle(const mm::Vec3 &from, const mm::Vec3 &to, bool isSigned);
   static f32 CalcRotY(const mm::Vec3 &direction);
+  static void CalcRotAxis(const mm::Vec3 &direction, mm::Vec3 &axis);
+  static f32 CalcLookAtAngle(const mm::Vec3 &from, const mm::Vec3 &to, ANGLE_MODE mode);
   static f32 CalcSlipDirection(const mm::Vec3 &direction, mm::Vec3 &slip, f32 angle);
   static bool NormalizeXZ(mm::Vec3 &vector);
   static f32 CalcLength(const mm::Vec3 &from, const mm::Vec3 &to);

@@ -80,6 +80,48 @@ f32 Misc::CalcAngle(const mm::Vec3 &from, const mm::Vec3 &to, bool isSigned) {
 
 f32 Misc::CalcRotY(const mm::Vec3 &direction) { return CalcAngle(mm::Vec3::unitZ, direction, true); }
 
+f32 Misc::CalcLookAtAngle(const mm::Vec3 &from, const mm::Vec3 &to, ANGLE_MODE mode) {
+  f32 x = to.x - from.x;
+  f32 z = to.z - from.z;
+  f32 angle;
+  if (mode != ANGLE_MODE_UNKNOWN_0) {
+    f32 length = sqrtf(x * x + z * z);
+    if (length <= NORMALIZE_LENGTH_MIN) {
+      return 0.0f;
+    }
+    x = 1.0f / length;
+    z = to.y - from.y;
+    angle = atanf(x * z);
+  } else {
+    f32 ratio;
+    if (fabsf(x) > NORMALIZE_LENGTH_MIN) {
+      ratio = z / x;
+    } else {
+      ratio = z * 1000000.0f;
+    }
+    angle = atanf(ratio);
+  }
+  if (x < 0.0f && fabsf(x) > NORMALIZE_LENGTH_MIN) {
+    if (z < 0.0f) {
+      angle += -3.1415927f;
+    } else {
+      angle += 3.1415927f;
+    }
+  }
+  return angle;
+}
+
+void Misc::CalcRotAxis(const mm::Vec3 &direction, mm::Vec3 &axis) {
+  mm::Vec3 normalized = direction;
+  Normalize(normalized);
+  if (normalized.y < 0.95f) {
+    axis.unknown004(mm::Vec3(0.0f, 1.0f, 0.0f), normalized);
+  } else {
+    axis.unknown004(normalized, mm::Vec3(1.0f, 0.0f, 0.0f));
+  }
+  Normalize(axis);
+}
+
 f32 Misc::CalcSlipDirection(const mm::Vec3 &direction, mm::Vec3 &slip, f32 angle) {
   f32 result = CalcAngle(mm::Vec3::unitY, direction, false);
   if (result < angle) {
@@ -189,6 +231,22 @@ void Misc::RandomVectorXZ(mm::Vec3 &vector) {
   NormalizeXZ(vector);
 }
 
+bool Misc::GetObjectTransform(const gf::GfObj *obj, mm::Vec3 &transform, TRANS_TYPE type) {
+  if (obj == nullptr) {
+    return false;
+  }
+  gf::GfObjAcc objectAcc(const_cast<gf::GfObj *>(obj));
+  const fw::Transform &world = objectAcc.getWorldTransform();
+  if (type == TRANS_TYPE_POSITION) {
+    transform = world.unknown00;
+  } else if (type == TRANS_TYPE_DIRECTION) {
+    world.unknown10.unknown006(mm::Vec3::unitZ, transform);
+  } else {
+    return false;
+  }
+  return true;
+}
+
 bool Misc::GetObjectTransform(gf::GF_OBJ_HANDLE *handle, mm::Vec3 &transform, TRANS_TYPE type) {
   if (handle == gf::unknown020) {
     return false;
@@ -266,6 +324,32 @@ void Misc::GetKizunaMinMax(int stage, int &minimum, int &maximum) {
 }
 
 int Misc::CovertKizunaStageToID(int stage) { return KIZUNA_STAGE_TO_ID - stage; }
+
+int Misc::GetKizunaStage(int kizuna, f32 *rate) {
+  for (int stage = 0; stage < 6; stage++) {
+    int minimum;
+    int maximum;
+    GetKizunaMinMax(stage, minimum, maximum);
+    if (minimum <= kizuna && kizuna <= maximum) {
+      if (rate != nullptr) {
+        if (minimum >= kizuna) {
+          *rate = 0.0f;
+        } else if (maximum <= kizuna) {
+          *rate = 1.0f;
+        } else {
+          f32 span = static_cast<f32>(maximum - minimum);
+          f32 offset = static_cast<f32>(kizuna - minimum);
+          *rate = offset / span;
+        }
+      }
+      return stage;
+    }
+  }
+  if (rate != nullptr) {
+    *rate = 1.0f;
+  }
+  return 6;
+}
 
 bool Misc::CheckOnSegment2D(const mm::Pnt<f32> &point, const Misc::SEGMENT_2D &segment) {
   if (NORMALIZE_LENGTH_MIN < segment.unknown08.x - segment.unknown00.x) {
@@ -375,6 +459,30 @@ f32 Misc::GetLandHeight(const mm::Vec3 &position, f32 distance, bool isUnder) {
   }
 
   return result.y;
+}
+
+bool Misc::IsInWater(const mm::Vec3 &position, f32 depth) {
+  mm::Vec3 pos = position;
+  pos.y += depth;
+  mm::Vec3 result;
+  bool found = fw::ColiCheck::getSnapPos(result, pos, depth + 15.0f, 3);
+  f32 first = position.y - 3000.0f;
+  if (found) {
+    first = result.y;
+  }
+  if (first < position.y || !(first > position.y - 2999.0f)) {
+    return false;
+  }
+  pos = position;
+  pos.y += depth;
+  f32 range = depth + 5.0f;
+  f32 height;
+  if (fw::ColiCheck::getSnapPos(result, pos, range, 0x80000060) || (pos.y -= range, fw::ColiCheck::getSnapPos(result, pos, 10.0f, 0x80000060))) {
+    height = result.y;
+  } else {
+    height = position.y - 3000.0f;
+  }
+  return !(height > position.y - 2999.0f) | (height < position.y) | (height > first);
 }
 
 void Misc::SetVolumeFadeRate(gf::GF_OBJ_HANDLE *handle, f32 rate, u32 attribute, int parts) {
