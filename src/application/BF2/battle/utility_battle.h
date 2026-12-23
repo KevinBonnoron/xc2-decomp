@@ -166,6 +166,8 @@ public:
   static int AI_GetDeadCharacterNum(gf::GF_OBJ_HANDLE *handle, CHECK_CHR_NUM_MODE mode);
   static void AI_AddKizuna(gf::GF_OBJ_HANDLE *handle, int kizuna);
   static int AI_GetKizunaStage(gf::GF_OBJ_HANDLE *handle);
+  static bool AI_IsPartyMember(u32 id);
+  static void AI_SetResistantAttr(int attribute);
   static int AI_GetSpAttackLevel(gf::GF_OBJ_HANDLE *handle);
   static bool AI_StartSpAttack(gf::GF_OBJ_HANDLE *handle);
   static bool AI_IsEnableSpAttack(gf::GF_OBJ_HANDLE *handle, int level);
