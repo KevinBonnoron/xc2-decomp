@@ -58,7 +58,7 @@ IDColiManager::IDColiManager(ml::Scn *scn, mtl::ALLOC_HANDLE handle, u32 size) {
   m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
   m_ALLOC_HANDLE = mtl::MemManager::create(handle, size, "Collision", false);
   m_allocator.setMemHandle(m_ALLOC_HANDLE);
-  memset(unknown08, 0, sizeof(unknown08) + sizeof(unknown48) + sizeof(_c8));
+  memset(unknown08, 0, sizeof(unknown08) + sizeof(unknown48) + sizeof(unknown68) + sizeof(unknown88) + sizeof(unknowna8) + sizeof(_c8));
   s_nDebIdx = 0;
   s_nStkIdx = 1;
   m_subNum = 0;
@@ -92,27 +92,14 @@ IDColiManager::~IDColiManager() {
 
 void IDColiManager::release() {
   for (int i = 0; i < 2; i++) {
-    for (int j = 0; j < 4; j++) {
-      IDColiObj *object = unknown48[j][i].m_head;
-      while (object != nullptr) {
-        IDColiObj *next = object->unknown10;
-        delete object;
-        object = next;
-      }
-      unknown48[j][i].m_head = nullptr;
-      unknown48[j][i].m_tail = nullptr;
-    }
+    unknown48[i].unknown004();
+    unknown68[i].unknown004();
+    unknown88[i].unknown004();
+    unknowna8[i].unknown004();
   }
 
   for (int i = 0; i < 4; i++) {
-    IDColiObj *object = unknown08[i].m_head;
-    while (object != nullptr) {
-      IDColiObj *next = object->unknown10;
-      delete object;
-      object = next;
-    }
-    unknown08[i].m_head = nullptr;
-    unknown08[i].m_tail = nullptr;
+    unknown08[i].unknown004();
   }
 }
 
@@ -121,6 +108,17 @@ void IDColiManager::update() {
   for (int i = 0; i < 4; i++) {
     updateList(unknown08[i]);
   }
+}
+
+void IDColiManager::addDelUpdate() {
+  addList(unknown08[0], unknown48[s_nDebIdx], false);
+  addList(unknown08[1], unknown68[s_nDebIdx], true);
+  addList(unknown08[2], unknown88[s_nDebIdx], true);
+  addList(unknown08[3], unknowna8[s_nDebIdx], false);
+  delList(unknown08[0], false);
+  delList(unknown08[1], true);
+  delList(unknown08[2], true);
+  delList(unknown08[3], false);
 }
 
 void IDColiManager::objUpdate() {
@@ -147,28 +145,28 @@ IDColiObj *IDColiManager::createColiGrand(const void *binary) {
   ml::CS cs(getCriticalSection());
   IDColiObjGrand *object = new (m_ALLOC_HANDLE) IDColiObjGrand();
   object->createGrand(m_ALLOC_HANDLE, binary);
-  unknown48[0][s_nStkIdx].unknown001(object);
+  unknown48[s_nStkIdx].unknown001(object);
   return object;
 }
 
 IDColiObj *IDColiManager::createColiCharacter() {
   ml::CS cs(getCriticalSection());
   IDColiObjCharCheck *object = new (m_ALLOC_HANDLE) IDColiObjCharCheck(unknownd8[0]);
-  unknown48[1][s_nStkIdx].unknown001(object);
+  unknown68[s_nStkIdx].unknown001(object);
   return object;
 }
 
 IDColiObj *IDColiManager::createColiPhantom() {
   ml::CS cs(getCriticalSection());
   IDColiObjPhantomCheck *object = new (m_ALLOC_HANDLE) IDColiObjPhantomCheck(unknownd8[1]);
-  unknown48[2][s_nStkIdx].unknown001(object);
+  unknown88[s_nStkIdx].unknown001(object);
   return object;
 }
 
 IDColiObj *IDColiManager::createColiGrdChar() {
   ml::CS cs(getCriticalSection());
   IDColiObjGrdChar *object = new (m_ALLOC_HANDLE) IDColiObjGrdChar();
-  unknown48[3][s_nStkIdx].unknown001(object);
+  unknowna8[s_nStkIdx].unknown001(object);
   return object;
 }
 
@@ -213,8 +211,7 @@ void IDColiManager::addList(ColiLinkList<IDColiObj> &list, ColiLinkList<IDColiOb
     object = next;
   }
 
-  source.m_head = nullptr;
-  source.m_tail = nullptr;
+  source = ColiLinkList<IDColiObj>();
 }
 
 void IDColiManager::updateConsistentList(ColiLinkList<IDColiObj> &list) {

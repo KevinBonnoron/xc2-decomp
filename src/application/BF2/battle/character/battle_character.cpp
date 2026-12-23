@@ -389,7 +389,7 @@ inline bool BattleCharacter::IsBanOperate() const {
   if (unknownf82 != 0 && !ChainAttackManager::get()->IsSelectAction()) {
     return true;
   }
-  if (BattleGlobal::get()->unknown5b38.get() != nullptr || BattleGlobal::get()->unknown65df_0 || BattleGlobal::get()->unknown5af0Data.unknown5b00.get() != nullptr) {
+  if (BattleGlobal::get()->unknown5b38.get() != nullptr || BattleGlobal::get()->unknown65df_0 || BattleGlobal::get()->unknown5af0.unknown5b00.get() != nullptr) {
     return true;
   }
   if (SpAttackManager::get()->unknown08.get() != nullptr) {
@@ -1117,7 +1117,7 @@ bool BattleCharacter::IsNoDamage(bool) const {
     if (global->unknown5b38.get() != nullptr) {
       return true;
     }
-    if (global->unknown65df_0 || global->unknown5af0Data.unknown5b00.get() != nullptr) {
+    if (global->unknown65df_0 || global->unknown5af0.unknown5b00.get() != nullptr) {
       return true;
     }
     if (SpAttackManager::get()->unknown08.get() != nullptr) {
@@ -1450,6 +1450,35 @@ void BattleCharacter::EndBladeTimer(BLADE_TIMER_MODE mode) {
     unknowncd0 = 0.0f;
     unknownf77_1 = 0;
   }
+}
+
+void BattleCharacter::PlayHitSE(int kind, bool isCritical, const mm::Vec3 *position) {
+  const CharacterParameter *parameter = GetCharacterParameterConst(false);
+  if (parameter == nullptr) {
+    return;
+  }
+  int hitKind = parameter->unknown5a7_6;
+  int se;
+  if (hitKind == 0) {
+    if (kind == 1) {
+      se = 1 + isCritical;
+    } else if (kind == 2) {
+      se = 3 + isCritical;
+    } else {
+      return;
+    }
+  } else if (hitKind == 1) {
+    if (kind == 1) {
+      se = 5 + isCritical;
+    } else if (kind == 2) {
+      se = 7 + isCritical;
+    } else {
+      return;
+    }
+  } else {
+    return;
+  }
+  PlaySE(BTL_SE_HIT, se, position, true);
 }
 
 void BattleCharacter::PlayHitAttrSE(int attribute, const mm::Vec3 *position) {
@@ -2618,7 +2647,7 @@ u32 BattleCharacter::CreateElementalComboEffect(int combo) {
           caster->recieveMessage(obj, message);
           BattleGlobal *global = BattleGlobal::get();
           gf::GF_OBJ_HANDLE *handle = unknown118;
-          bool isTarget = global->unknown5af0Data.unknown5af0 == handle;
+          bool isTarget = global->unknown5af0.unknown5af0 == handle;
           if (message.unknown18 != 0) {
             if (isTarget) {
               global->RegisterElementalComboInvalidSlowEffect(1, message.unknown18, caster);
@@ -2886,7 +2915,7 @@ f32 BattleCharacter::GetChainSec() {
 
 bool BattleCharacter::IsInvalidDead(bool isIgnoreBattle) const {
   gf::GF_OBJ_HANDLE *handle = unknown118;
-  if ((!isIgnoreBattle && !BattleGlobal::get()->IsEnableBattle()) || BattleGlobal::get()->unknown5af0Data.m_elementalComboImmortal == handle) {
+  if ((!isIgnoreBattle && !BattleGlobal::get()->IsEnableBattle()) || BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == handle) {
     return true;
   }
   if (!m_player) {
@@ -3432,5 +3461,45 @@ const ARTS_SLOT_DATA &BattleCharacter::GetSupportSlotData(int slot) const { retu
 const ARTS_SLOT_DATA &BattleCharacter::GetArtsSlotData(int slot, bool isTalent, int index) const { return *unknown008(this, index)->GetSlotDataConst(slot, isTalent); }
 
 void BattleCharacter::GetSlotArtsData(ARTS_DATA &data, int slot, bool isTalent, int index) const { unknown008(this, index)->GetSlotDataConst(slot, isTalent)->GetArtsData(data); }
+
+void BattleCharacter::GetObjectNearPosition(const mm::Vec3 &first, const mm::Vec3 &second, f32 scale, mm::Vec3 &position, mm::Vec3 *directionOut) const {
+  mm::Vec3 direction;
+  Misc::CalcDirectionXZ(second, first, direction);
+  mm::Vec3 nearPosition;
+  nearPosition.x = direction.x * scale;
+  nearPosition.y = direction.y * scale;
+  nearPosition.z = direction.z * scale;
+  nearPosition.x += second.x;
+  nearPosition.y += second.y;
+  nearPosition.z += second.z;
+  if (directionOut != nullptr) {
+    *directionOut = direction;
+  }
+  position = nearPosition;
+}
+
+void BattleCharacter::ExitSendPowerProc(f32 time) {
+  if (unknown10a0 < 0) {
+    return;
+  }
+  if (unknown10a0 == 0) {
+    unknown10a0 = -1;
+    unknown10a4 = 1.0f;
+    unknown10a8 = 0.0f;
+  } else if (unknown10a0 == 1 || unknown10a0 == 2) {
+    unknown10a0 = 3;
+    unknown10a4 = time;
+  }
+}
+
+bool BattleCharacter::IsEnableSpeakVoice() const {
+  bool isEnable = false;
+  if (!IsDead(0)) {
+    if (unknown10c6_0 == 0) {
+      isEnable = true;
+    }
+  }
+  return isEnable;
+}
 
 } // namespace btl

@@ -176,6 +176,48 @@ u32 GfMenuReference::getFieldSkillMax() {
   return 0;
 }
 
+void GfMenuReference::updateFieldSkillList() {
+  GfMenuReference *reference = get();
+  if (reference != nullptr) {
+    reference->unknown4ca48.clear();
+    mm::mtl::FixedVector<FieldSkillInfo, 27> skills;
+    mm::mtl::FixedVector<u16, 16> drivers;
+    GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_2, 0);
+    for (u32 i = 0; i < drivers.size(); i++) {
+      DataParamAcc driver(OBJECT_TYPE_PC, drivers[i], GIMMICK_TYPE_UNKNOWN_0);
+      if (driver.isValid()) {
+        for (int slot = 0; slot < 3; slot++) {
+          u32 blade = driver.getBlade(slot, false);
+          if (GfMenuObjUtil::isValidBlade(blade)) {
+            DataParamAcc bladeAcc(OBJECT_TYPE_BLADE, blade, GIMMICK_TYPE_UNKNOWN_0);
+            if (bladeAcc.isValid()) {
+              for (u32 skill = 0; skill < 3; skill++) {
+                if (bladeAcc.getFieldSkill(skill, false) != 0) {
+                  FieldSkillInfo info;
+                  info.unknown00 = bladeAcc.getFieldSkill(skill, false);
+                  info.unknown02 = bladeAcc.getFieldSkillLevel(skill, false);
+                  skills.push_back(info);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    for (u32 i = 0; i < skills.size(); i++) {
+      u32 index;
+      for (index = 0; index < reference->unknown4ca48.size(); index++) {
+        if (reference->unknown4ca48[index].unknown00 == skills[i].unknown00) {
+          reference->unknown4ca48[index].unknown02 += skills[i].unknown02;
+        }
+      }
+      if (index == reference->unknown4ca48.size()) {
+        reference->unknown4ca48.push_back(skills[i]);
+      }
+    }
+  }
+}
+
 void GfMenuReference::getFieldSkillInfo(u8 index, FieldSkillInfo &info) {
   GfMenuReference *reference = get();
   if (reference != nullptr && index < reference->unknown4ca48.size()) {
@@ -1006,6 +1048,30 @@ u32 GfMenuReference::getBladeVirtualEquipOrbSlot() {
     return reference->unknown4ccd4.unknown04;
   }
   return 0;
+}
+
+bool GfMenuReference::isPartyStatusLock() {
+  GfMenuReference *reference = get();
+  if (reference != nullptr) {
+    return reference->unknown4cf08.unknown009();
+  }
+  return false;
+}
+
+void GfMenuReference::setPartyStatusLock(u32 index, bool isLock) {
+  GfMenuReference *reference = get();
+  if (reference != nullptr) {
+    bool wasLock = isPartyStatusLock();
+    reference->unknown4cf08.unknown010(index, isLock);
+    if (wasLock != isPartyStatusLock()) {
+      if (isPartyStatusLock()) {
+        reference->unknown4cf0c = 0;
+        GfMenuObjPartyStatus::lock(isPartyStatusLock());
+      } else {
+        reference->unknown4cf0c = 0x1e;
+      }
+    }
+  }
 }
 
 GF_SEARCH_OBJ *GfMenuReference::createList(GF_SEARCH_OBJ *searchObj) {

@@ -2713,6 +2713,43 @@ void GfMenuObjShop::updateOrbRecipe() {
   GfMenuObject::sendEvent(acc.searchSibiling("LAY_orb_rcp"), event, 0.0f);
 }
 
+void GfMenuObjShop::refreshOrbRecipeOperation() {
+  ui::UIObjectAcc acc(unknown18, "LAY_orb_rcp");
+  if (acc.isValid()) {
+    unknownf0->getIndex(false);
+    if (unknown130.size() != 0) {
+      u32 max = unknown168[7]->unknown0c;
+      u32 rest = unknown168[6]->unknown0c;
+      s16 owned = unknown130[unknownf0->getIndex(false)];
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 1, rest == max);
+      bool canAdd = rest < max;
+      bool canIncrease = canAdd && owned < unknownf0->getContents(unknownf0->getIndex(false)).unknown08;
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 9, canIncrease);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 10, owned > 0);
+      mm::mtl::FixStr<32> name;
+      for (u32 i = 0; i < 8; i++) {
+        if (i >= unknownf0->getSize()) {
+          break;
+        }
+        s16 have = unknown130[unknownf0->getPageIndex(i)];
+        s16 limit = unknownf0->getContents(unknownf0->getPageIndex(i)).unknown08;
+        bool enable = canAdd && have < limit;
+        name.format("IMG_orb_rcp_item_set_r@%02d", i + 1);
+        {
+          ui::UIObjectAcc right(acc.unknown10, name.c_str());
+          right.setAlpha(enable ? 1.0f : 0.5f);
+        }
+        enable = have > 0;
+        name.format("IMG_orb_rcp_item_set_l@%02d", i + 1);
+        {
+          ui::UIObjectAcc left(acc.unknown10, name.c_str());
+          left.setAlpha(enable ? 1.0f : 0.5f);
+        }
+      }
+    }
+  }
+}
+
 } // namespace gf
 
 template bool mm::mtl::Delegate<bool()>::memberFuncInvoker<gf::GfMenuSequence<gf::GfMenuObjShop, 8>>(const mm::mtl::Delegate<bool()> *);

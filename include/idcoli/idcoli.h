@@ -103,6 +103,18 @@ template <typename T> struct ColiLinkList {
     object->unknown10 = nullptr;
   }
 
+  // Inferred helper: deletes every object and empties the list; original name unknown.
+  void unknown004() {
+    T *object = m_head;
+    while (object != nullptr) {
+      T *following = object->unknown10;
+      delete object;
+      object = following;
+    }
+    m_head = nullptr;
+    m_tail = nullptr;
+  }
+
   T *m_head;
   T *m_tail;
 };
@@ -452,6 +464,7 @@ struct unknown022 {
   unknown061 unknown28; // Inferred role: check list of the parts tested by ColiCheckType_UNKNOWN_2; original member name unknown.
   u32 unknown30;        // Inferred role: move record tbl offset, followed by the grand records; original member name unknown.
   s32 unknown34;        // Inferred role: grand count; original member name unknown.
+  unknown061 unknown38; // Inferred role: list of the parts that move the character; original member name unknown.
 };
 
 static_assert(offsetof(unknown022, unknown0c) == 0xc, "");
@@ -460,12 +473,15 @@ static_assert(offsetof(unknown022, unknown20) == 0x20, "");
 static_assert(offsetof(unknown022, unknown28) == 0x28, "");
 static_assert(offsetof(unknown022, unknown30) == 0x30, "");
 static_assert(offsetof(unknown022, unknown34) == 0x34, "");
+static_assert(offsetof(unknown022, unknown38) == 0x38, "");
 
 struct unknown019;
 
 struct unknown008 {
   unknown019 *unknown00; // Inferred role: ground character collision object, set over the primitive work; original member name unknown.
-  u8 _08[0xb0 - 0x08];
+  u8 _08[0x60 - 0x08];
+  mm::Vec3 unknown60; // Inferred role: move of the part; original member name unknown.
+  u8 _70[0xb0 - 0x70];
   IDColiBaseType unknownb0; // Inferred role: primitive type; original member name unknown.
   u8 _b4[0xc0 - 0xb4];
 };
@@ -1201,8 +1217,11 @@ public:
   void debugDrawGrand(bool isDraw);
   void debugDrawPhantom(bool isDraw);
 
-  ColiLinkList<IDColiObj> unknown08[4];    // Inferred role: object lists; original member name unknown.
-  ColiLinkList<IDColiObj> unknown48[4][2]; // Inferred role: object lists waiting to be added or removed; original member name unknown.
+  ColiLinkList<IDColiObj> unknown08[4]; // Inferred role: object lists; original member name unknown.
+  ColiLinkList<IDColiObj> unknown48[2]; // Inferred role: ground objects waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknown68[2]; // Inferred role: characters waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknown88[2]; // Inferred role: phantoms waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknowna8[2]; // Inferred role: ground characters waiting to be added; original member name unknown.
   u8 _c8[0xd8 - 0xc8];
   IDColiTreeTop *unknownd8[2]; // Inferred role: tree tops; original member name unknown.
   u32 *m_gblIdTbl;
@@ -1216,6 +1235,9 @@ static_assert(offsetof(IDColiManager, m_ALLOC_HANDLE) == 0xf4, "");
 static_assert(offsetof(IDColiManager, m_allocator) == 0xf8, "");
 static_assert(sizeof(IDColiManager) == 0x108, "");
 static_assert(offsetof(IDColiManager, unknown48) == 0x48, "");
+static_assert(offsetof(IDColiManager, unknown68) == 0x68, "");
+static_assert(offsetof(IDColiManager, unknown88) == 0x88, "");
+static_assert(offsetof(IDColiManager, unknowna8) == 0xa8, "");
 static_assert(offsetof(IDColiManager, unknownd8) == 0xd8, "");
 static_assert(offsetof(IDColiManager, m_gblIdTbl) == 0xe8, "");
 
@@ -1377,6 +1399,8 @@ public:
   bool calcWallHitChkVec(const mm::Vec3 &normal, const mm::Vec3 &position, wrlResTempVec *wallVec);
   void calcVecDeceleration(f32 &value, mm::Vec3 vector);
   bool calcColiSubShapeParms();
+  // Inferred helper: sets or clears a bit of the attr word of the moved object; original name unknown.
+  void unknown910(u32 bit, u32 isSet);
 
   int unknown120; // Inferred role: wall direction count; original member name unknown.
   u32 unknown124; // Inferred role: hit count of the vertical test; original member name unknown.

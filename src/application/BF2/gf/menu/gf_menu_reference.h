@@ -49,7 +49,8 @@ public:
   };
 
   struct FieldSkillInfo {
-    u32 unknown00; // Inferred role: id; original member name unknown.
+    u16 unknown00; // Inferred role: id; original member name unknown.
+    u8 unknown02;  // Inferred role: level; original member name unknown.
   };
 
   struct ElemComboRoot {
@@ -112,6 +113,7 @@ public:
   static void postReset();
   static u32 getFieldSkillMax();
   static void getFieldSkillInfo(u8 index, FieldSkillInfo &info);
+  static void updateFieldSkillList();
   static void setArtsPaletteInfo(u8 index, const ArtsPaletteInfo &info);
   static void setArtsPaletteEnable(u8 index, bool isEnable, u32 disableFlags);
   static const ArtsPaletteInfo &getArtsPaletteInfo(u8 index);
@@ -207,6 +209,7 @@ public:
   static ml::CriticalSection &getCriticalSection();
   static ui::UIStr &getReferenceString(u16 index);
   static void setReferenceString(ui::UIStr &string, u16 index);
+  static bool isPartyStatusLock();
   static void setPartyStatusLock(u32 index, bool isLock);
   static void clearPartyStatusLock();
   static void setPaletteModeReverse(bool isReverse);
@@ -218,7 +221,7 @@ public:
   mm::mtl::FixedList<GF_SEARCH_OBJ *, 32> unknown4c7d8;    // Inferred role: search objects whose reference list is destroyed at the next update; original member name unknown.
   ml::CriticalSection m_criticalSection;                   // Inferred role: critical section; named after the game accessor gf::GfMenuReference::getCriticalSection.
   bool unknown4ca40;                                       // Inferred role: initialized; original member name unknown.
-  mm::mtl::FixedVector<FieldSkillInfo, 28> unknown4ca48;   // Inferred role: field skills; original member name unknown.
+  mm::mtl::FixedVector<FieldSkillInfo, 27> unknown4ca48;   // Inferred role: field skills; original member name unknown.
   unknown005 unknown4cac0[ARTS_PALETTE_UNKNOWN_3];         // Inferred role: arts palettes; original member name unknown.
   u8 _4cb38[0x4cb3c - 0x4cb38];
   bool unknown4cb3c;   // Inferred role: just range; original member name unknown.

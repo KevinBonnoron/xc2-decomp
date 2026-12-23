@@ -101,6 +101,9 @@ public:
   iterator end() { return iterator(buffer(), mFront + mSize); }
   const_iterator begin() const { return const_iterator(buffer(), mFront); }
   const_iterator end() const { return const_iterator(buffer(), mFront + mSize); }
+  const_iterator cbegin() const { return begin(); }
+  // end() const with the sum the other way round: gf::GfGameVisible::updateImpl (1.0.0: 0x7100357094) adds the front index first, GfGameVoice's const loops the size.
+  const_iterator cend() const { return const_iterator(buffer(), mSize + mFront); }
 
   // __LINE__ must be 368 as in the original header: it is the line argument of the assert.
 #line 367

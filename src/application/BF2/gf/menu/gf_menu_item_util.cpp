@@ -404,4 +404,28 @@ bool GfMenuItemUtil::convShopIcon(u32 icon, ItemType::Type &type, u32 &param) {
   return false;
 }
 
+bool GfMenuItemUtil::getIconNumber(ItemType::Type type, u32 param, u32 &number, bool unknown) {
+  if (param != 0 && !unknown && type == ItemType::ITEM_TYPE_UNKNOWN_10) {
+    number = param + 12;
+    return true;
+  }
+  if (!unknown && type == ItemType::ITEM_TYPE_UNKNOWN_7) {
+    number = param + 12;
+    return true;
+  }
+  if (!unknown && type == ItemType::ITEM_TYPE_UNKNOWN_2 && param != 0) {
+    number = param + 35;
+    return true;
+  }
+  if (type < ItemType::ITEM_TYPE_UNKNOWN_1) {
+    return false;
+  }
+  if (type >= ItemType::ITEM_TYPE_UNKNOWN_16 && type <= ItemType::ITEM_TYPE_UNKNOWN_20) {
+    number = type + 30;
+    return true;
+  }
+  number = (type > 4 ? -2 : -1) + (type > 11) + type - (type > 13);
+  return true;
+}
+
 } // namespace gf

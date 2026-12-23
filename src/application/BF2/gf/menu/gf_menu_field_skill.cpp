@@ -19,6 +19,23 @@ GfMenuFieldSkill::GfMenuFieldSkill(const GfSetupParam &param)
   unknown1f8 = GfMenuCallContext::create();
 }
 
+void GfMenuFieldSkill::build(const GfSetupParam &param) {
+#line 70
+  GfMenuFieldSkill *skill = new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfMenuFieldSkill(param);
+  skill->m_fsm.beginSetup(skill, 9);
+  skill->m_fsm.registerState<StateIdle>(0);
+  skill->m_fsm.registerState<StateStart>(1);
+  skill->m_fsm.registerState<StateDispInfo>(2);
+  skill->m_fsm.registerState<StateDispTotal>(3);
+  skill->m_fsm.registerState<StateDispResult>(6);
+  skill->m_fsm.registerState<StateWait>(4);
+  skill->m_fsm.registerState<StateTotalNext>(5);
+  skill->m_fsm.registerState<StateSkip>(7);
+  skill->m_fsm.registerState<StateQuit>(8);
+  skill->m_fsm.endSetup();
+  skill->m_fsm.setState(0);
+}
+
 GfMenuFieldSkill::~GfMenuFieldSkill() { mm::mtl::safeRelease(unknown1f8); }
 
 void GfMenuFieldSkill::destroy() {

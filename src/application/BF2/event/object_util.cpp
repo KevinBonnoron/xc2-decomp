@@ -16,6 +16,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
@@ -281,6 +282,44 @@ void ObjectUtil::drawEffectCaster(const char *name, const mm::Vec3 &position, bo
     fw::debug::drawFont(textX, textY, "mount  %s.%s", name, bone);
   } else {
     fw::debug::drawFont(textX, textY, "caster %s", name);
+  }
+}
+
+void ObjectUtil::drawCamera(const mm::Vec3 &position, const mm::Vec3 &rotation, const mm::Vec3 &target, f32 fov, f32 scale, const mm::Col4 &color) {
+  mm::Mat44 matrix;
+  matrix.unknown010(scale, scale, scale);
+  mm::Mat44 rotate;
+  rotate.unknown015(rotation);
+  matrix = matrix * rotate;
+  mm::Vec3 pos = position;
+  matrix.setTrans(pos);
+  fw::debug::drawCompareZ(false);
+  ml::ScnObjCam *cam = Manager::sys()->getScn()->getCam(-1);
+  mm::Vec3 screen;
+  if (ml::ScnCamUtil::getScreenPos(screen, cam, position)) {
+    fw::debug::drawBoxLine(matrix, mm::Vec3(2.0f, 2.5f, 3.5f), color);
+    f32 rad = fov * mm::DEG_TO_RAD;
+    f32 depth = cosf(rad * 0.5f) * -3.0f;
+    f32 width = sinf(rad) * 3.0f;
+    f32 height = width * 1.612f;
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3::zero), matrix.unknown023(mm::Vec3(height, width, depth)), color);
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3::zero), matrix.unknown023(mm::Vec3(-height, width, depth)), color);
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3::zero), matrix.unknown023(mm::Vec3(-height, -width, depth)), color);
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3::zero), matrix.unknown023(mm::Vec3(height, -width, depth)), color);
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3(height, -width, depth)), matrix.unknown023(mm::Vec3(height, width, depth)), color);
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3(height, width, depth)), matrix.unknown023(mm::Vec3(-height, width, depth)), color);
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3(-height, width, depth)), matrix.unknown023(mm::Vec3(-height, -width, depth)), color);
+    fw::debug::drawLine(matrix.unknown023(mm::Vec3(-height, -width, depth)), matrix.unknown023(mm::Vec3(height, -width, depth)), color);
+  }
+  if (ml::ScnCamUtil::getScreenPos(screen, cam, target)) {
+    s32 x = screen.x;
+    s32 y = screen.y;
+    mm::Pnt<int> left(x - 10, y);
+    mm::Pnt<int> right(x + 10, y);
+    mm::Pnt<int> top(x, y - 10);
+    mm::Pnt<int> bottom(x, y + 10);
+    fw::debug::drawLine2D(left, right, color);
+    fw::debug::drawLine2D(top, bottom, color);
   }
 }
 

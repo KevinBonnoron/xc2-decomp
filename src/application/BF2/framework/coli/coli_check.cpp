@@ -3,6 +3,7 @@
 #include "framework/framework.h"
 #include "fw/fw_coli_check.h"
 #include "idcoli/idcoli.h"
+#include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/rtti.h"
@@ -71,6 +72,45 @@ void ColiCheckCallback::coli_callback(void *userData) {
   hit.unknown38 = userData;
   hit.object = object;
   hit.unknown48 = HIT_FLAG_UNKNOWN_2;
+  if (object != nullptr) {
+    hit.unknown48 |= HIT_FLAG_UNKNOWN_3;
+  }
+  unknown08->hits.push_back(hit);
+  unknown08->hitCount++;
+}
+
+void ColiCheckCallback::coli_param_callback(void *userData, const idcoli::IDColiCallArg &arg) {
+  if (unknown08 == nullptr) {
+    return;
+  }
+
+  if (unknown08->hits.size() == unknown08->hits.capacity()) {
+    u32 frame = Framework::getFrameCount();
+    if (m_prevWarningFrame != frame) {
+      m_prevWarningFrame = frame;
+    }
+    return;
+  }
+
+  ContactInfo hit;
+  hit.position = arg.unknown00;
+  hit.normal = arg.unknown10;
+  if (unknown10) {
+    hit.unknown20 = arg.unknown20;
+  } else {
+    hit.unknown20 = mm::Vec3::zero;
+  }
+  hit.unknown30 = arg.unknown30;
+  ColiObject *object = nullptr;
+  if (userData != nullptr) {
+    ColiObjUserData *data = static_cast<ColiObjUserData *>(userData);
+    if (data->getRTTI()->isKindOf(&ColiObjUserData::m_rtti)) {
+      object = ColiCheck::getObjectFromUserData(data->unknown08);
+    }
+  }
+  hit.unknown38 = userData;
+  hit.object = object;
+  hit.unknown48 = HIT_FLAG_UNKNOWN_0 | HIT_FLAG_UNKNOWN_1 | HIT_FLAG_UNKNOWN_2 | HIT_FLAG_UNKNOWN_4;
   if (object != nullptr) {
     hit.unknown48 |= HIT_FLAG_UNKNOWN_3;
   }

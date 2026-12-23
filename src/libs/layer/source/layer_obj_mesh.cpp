@@ -187,6 +187,71 @@ void LayerObjMesh::call_uniform_win(LayerArgMdlRenInf &info) {
   info.unknown30 += 72;
 }
 
+// Inferred layout of the window data of setUniformWinGaX; original type and member names unknown.
+struct unknown030 {
+  u16 unknown00; // Inferred role: left border width; original member name unknown.
+  u16 unknown02; // Inferred role: image height; original member name unknown.
+  u16 unknown04; // Inferred role: right border width; original member name unknown.
+  u16 _06;
+  u16 unknown08; // Inferred role: image width; original member name unknown.
+};
+
+void LayerObjMesh::setUniformWinGaX(LayerArgMdlRenInf &info, bool isScale) {
+  LayerResMatrix matrix;
+  LayerObjUtil::updatePosMatrixUniformBlock(info.unknown30, matrix, reinterpret_cast<const LayerResMatrix *>(info.m_layerResNode), *info.m_layerResMatrix, unknown1fc, (unknowna8 >> 11) & 0x1);
+  info.unknown30 += 8;
+  const unknown030 *window = reinterpret_cast<const unknown030 *>(unknown298->unknown30 + info.m_lyrMeshData->unknown04);
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  f32 scaleW = 1.0f / getWinSclW(matrix) * shader->unknown56c;
+  f32 scaleH = 1.0f / getWinSclH(matrix) * shader->unknown570;
+  f32 inverse = 1.0f / (shader->unknown564 * 0.5f);
+  f32 borderL = window->unknown00;
+  f32 height = inverse * ((m_layerResDispInfo.unknown04 - m_layerResDispInfo.unknown08.y) * shader->m_screenHeight);
+  f32 ratio = height / window->unknown02;
+  f32 innerHeight = mm::max(height, 0.0f);
+  f32 edgeH = scaleH * innerHeight;
+  borderL *= ratio;
+  f32 borderR = window->unknown04 * ratio;
+  f32 width = inverse * ((m_layerResDispInfo.unknown00 - m_layerResDispInfo.unknown08.x) * shader->m_screenWidth);
+  width -= borderL + borderR;
+  if (width < 0.0f) {
+    borderL += width * 0.5f;
+  }
+  f32 innerWidth = mm::max(width, 0.0f);
+  borderL *= scaleW;
+  borderR *= scaleW;
+  f32 edgeW = scaleW * innerWidth;
+  f32 *uniform = info.unknown30;
+  uniform[0] = borderL;
+  uniform[1] = edgeH;
+  uniform[2] = 0.0f;
+  uniform[3] = 0.0f;
+  uniform[4] = borderR;
+  uniform[5] = edgeH;
+  uniform[6] = edgeW + borderL;
+  uniform[7] = 0.0f;
+  uniform[8] = edgeW;
+  uniform[9] = edgeH;
+  uniform[10] = borderL;
+  uniform[11] = 0.0f;
+  uniform += 36;
+  for (s32 i = 0; i < 2; i++, uniform += 4) {
+    uniform[0] = 1.0f;
+    uniform[1] = 1.0f;
+    uniform[2] = 0.0f;
+    uniform[3] = 0.0f;
+  }
+  f32 ratioW = 1.0f;
+  if (!isScale) {
+    ratioW = innerWidth / window->unknown08;
+  }
+  uniform[0] = ratioW;
+  uniform[1] = 1.0f;
+  uniform[2] = 0.0f;
+  uniform[3] = 0.0f;
+  info.unknown30 += 72;
+}
+
 void LayerObjMesh::call_uniform_icon(LayerArgMdlRenInf &info) {
   LayerObjUtil::updatePosMatrixUniformBlock(info.unknown30, reinterpret_cast<const LayerResMatrix *>(info.m_layerResNode), *info.m_layerResMatrix, unknown1fc, (unknowna8 >> 11) & 0x1);
   info.unknown30 += 8;

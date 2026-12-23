@@ -28,6 +28,7 @@ public:
   static void drawObject(const mm::Vec3 &position, const mm::Vec3 &rotation, const mm::Col4 &color);
   static void drawActor(const mm::Vec3 &position, f32 rotationY, f32 height, const mm::Col4 &color, const mm::Vec3 *target);
   static void drawCameraInfo(int x, int y, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &rotation, f32 lens, bool isFocal);
+  static void drawCamera(const mm::Vec3 &position, const mm::Vec3 &rotation, const mm::Vec3 &target, f32 fov, f32 scale, const mm::Col4 &color);
   static void drawChara(const char *name, const mm::Vec3 &position, const mm::Vec3 &rotation, const char *target, f32 height, gf::GF_OBJ_HANDLE *handle);
   static void drawEffect(const char *name, const mm::Vec3 &position, const mm::Vec3 &rotation, const mm::Vec3 &scale, const mm::Col4 &color, unsigned long count);
   static void drawState(const mm::Vec3 &position, f32 height, gf::GF_OBJ_HANDLE *handle);

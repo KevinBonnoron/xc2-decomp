@@ -253,6 +253,8 @@ public:
   int GetArtsAttr(const ARTS_DATA &data, u32 attack) const;
   f32 GetAnimationMoveLength(f32, f32, bool);
   bool GetObjectNearPosition(gf::GF_OBJ_HANDLE *handle, gf::GF_OBJ_HANDLE *target, mm::Vec3 &position, mm::Vec3 *, mm::Vec3 *) const;
+  void GetObjectNearPosition(const mm::Vec3 &, const mm::Vec3 &, f32, mm::Vec3 &, mm::Vec3 *) const;
+  void ExitSendPowerProc(f32 time);
   void CalcLocomotionMoveRate(f32 maxRate);
   bool IsNoDamage(bool) const;
   bool GetTargetPosDirection(const mm::Vec3 &position, mm::Vec3 &direction, bool, bool) const;
@@ -296,6 +298,7 @@ public:
   void StartBladeTimer(BLADE_TIMER_MODE mode);
   void EndBladeTimer(BLADE_TIMER_MODE mode);
   bool PlaySE(BTL_SE se, int number, const mm::Vec3 *position, bool isFollow);
+  void PlayHitSE(int kind, bool isCritical, const mm::Vec3 *position);
   void PlayHitAttrSE(int attribute, const mm::Vec3 *position);
   void PlayHitBulletSE(int attribute, const mm::Vec3 *position);
   int GetIKData(f32 &weight, f32 &height) const;
@@ -688,7 +691,7 @@ public:
   u8 _1090[0x10a0 - 0x1090];
   int unknown10a0; // Inferred role: send power state; original member name unknown.
   f32 unknown10a4; // Inferred role: send power time; original member name unknown.
-  u32 unknown10a8; // Inferred role: send power value; original member name unknown.
+  f32 unknown10a8; // Inferred role: send power value; original member name unknown.
   u16 unknown10ac; // Inferred role: full burst counter; original member name unknown.
   u8 unknown10ae;  // Inferred role: full burst count; original member name unknown.
   u8 _10af[0x10b0 - 0x10af];
