@@ -60,8 +60,11 @@ struct GfObjPropertyCharacter {
     }
   }
 
-  u32 unknown00;                        // Inferred role: max hp; original member name unknown.
-  u32 unknown04;                        // Inferred role: hp; original member name unknown.
+  u32 unknown00; // Inferred role: max hp; original member name unknown.
+  u32 unknown04; // Inferred role: hp; original member name unknown.
+  // Inferred role: sets the level; original member name unknown.
+  void unknown002(u16 level) { unknown08 = level; }
+
   u16 unknown08;                        // Inferred role: level; original member name unknown.
   mm::mtl::Array<unknown001> unknown10; // Inferred role: one state per row of the BTL_Buff table; original member name unknown.
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE;       // Inferred role: target, copied from the property component by GfComProperty::flush; original member name unknown.

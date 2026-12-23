@@ -48,7 +48,7 @@ bool TaskFieldCheckWarp::testCondition(const BlackBoardField &blackBoard) {
   if (isBusy) {
     return false;
   }
-  return !blackBoard.m_comPropertyPc->unknown111_3;
+  return !blackBoard.m_comPropertyPc->unknown110.unknown111_3;
 }
 
 void TaskFieldCheckWarp::update(BlackBoardField &blackBoard) {
@@ -135,9 +135,11 @@ void TaskFieldCheckWarpBattleWaterDead::onCreate(BlackBoardField &blackBoard, co
   }
 }
 
-bool TaskFieldCheckWarpBattleWaterDead::testCondition(const BlackBoardField &blackBoard) { return blackBoard.m_comPropertyPc->m_propertyField.unknown11_7 && blackBoard.m_comPropertyPc->unknown111_3; }
+bool TaskFieldCheckWarpBattleWaterDead::testCondition(const BlackBoardField &blackBoard) {
+  return blackBoard.m_comPropertyPc->m_propertyField.unknown11_7 && blackBoard.m_comPropertyPc->unknown110.unknown111_3;
+}
 
-bool TaskFieldCheckWarpFallDead::testCondition(const BlackBoardField &blackBoard) { return blackBoard.m_comPropertyPc->unknown111_3; }
+bool TaskFieldCheckWarpFallDead::testCondition(const BlackBoardField &blackBoard) { return blackBoard.m_comPropertyPc->unknown110.unknown111_3; }
 
 void TaskFieldCheckWarpFallDead::update(BlackBoardField &blackBoard) {
   GfComPropertyPc *property = blackBoard.m_comPropertyPc;

@@ -27,7 +27,7 @@ void StateField::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   StateUtil::setEnableDownIK(*behavior, false);
   StateUtil::switchPlacementIK(*behavior, true);
   StateUtil::setEnableHeadDetectForSwitcher(*behavior, true);
-  behavior->getProperty()->unknown110_0 = true;
+  behavior->getProperty()->unknown110.unknown110_0 = true;
   StateUtil::setEnvSensor(*behavior, 0xd0, true);
   StateUtil::setFallDamageDisable(*behavior, false);
   StateUtil::setEnableSpineIK(*behavior, true);
@@ -45,7 +45,7 @@ void StateField::leave(GfComBehaviorPc *behavior, ai::State *next) {
   StateUtilField::setAutoRun(*property, false);
   StateUtilField::setLookAtFlag(*behavior, false);
   StateUtil::setEnableAgentField(*behavior, false);
-  property->unknown110_0 = false;
+  property->unknown110.unknown110_0 = false;
   StateUtil::setEnvSensor(*behavior, 0xd0, false);
   StateUtil::setEnableHeadDetectForSwitcher(*behavior, false);
   StateUtil::setEnableSpineIK(*behavior, false);
@@ -80,7 +80,7 @@ void StateField::onDead(GfComBehaviorPc *behavior, MsgObjectNotifyDead &message)
     MsgPcFieldReqFallDeadMotion request;
     StateUtil::sendMessageToBuddy(*behavior, request);
   } else {
-    bool isSlide = property->unknown110_4;
+    bool isSlide = property->unknown110.unknown110_4;
     comAsm->setState("S_idle", ANIM_LAYER_UNKNOWN_0);
     if (!isSlide) {
       if (!StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_DOWN_00)) {

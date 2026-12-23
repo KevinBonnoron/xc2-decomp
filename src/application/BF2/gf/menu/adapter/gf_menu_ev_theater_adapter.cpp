@@ -4,6 +4,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/list/gf_menu_id_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_object_plugin.h"
 #include "ui/ui_str.h"
@@ -64,6 +65,17 @@ bool GfMenuEvTherterAdapter::update_Thumb(u32 evTheater) {
   return false;
 }
 
+GfMenuEvTherterAdapter *GfMenuEvTherterAdapter::createFromList(u32 handle, u32 type, GfMenuIDList *list, int listIndex, bool isUpdateAlways) {
+  // __LINE__ must be 154 as in the original source: it is the line argument of operator new.
+#line 154
+  ListConverter *converter = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListConverter(list, listIndex);
+  GfMenuEvTherterAdapter *adapter = create(handle, type, converter->getEvTheaterID(), isUpdateAlways);
+  if (adapter != nullptr) {
+    adapter->m_iConverter = converter;
+  }
+  return adapter;
+}
+
 GfMenuEvTherterAdapter *GfMenuEvTherterAdapter::createFromCoverter(u32 handle, u32 type, IConverter *converter, bool isUpdateAlways) {
   GfMenuEvTherterAdapter *adapter = create(handle, type, converter->getEvTheaterID(), isUpdateAlways);
   if (adapter != nullptr) {
@@ -100,6 +112,20 @@ void GfMenuEvTherterAdapter::update(const fw::UpdateInfo &info) {
     }
     unknown20 &= ~FLAG_UNKNOWN_0;
   }
+}
+
+u32 GfMenuEvTherterAdapter::ListConverter::getEvTheaterID() {
+  int index = listIndex;
+  if (list == nullptr) {
+    return 0;
+  }
+  if (index == -1) {
+    return list->getContents(list->getIndex(false)).unknown00;
+  }
+  if (index >= static_cast<int>(list->getSize())) {
+    return 0;
+  }
+  return list->getContents(listIndex).unknown00;
 }
 
 u32 GfMenuEvTherterAdapter::ReferenceConverter::getEvTheaterID() {

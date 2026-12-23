@@ -8,7 +8,7 @@
 #include "ui/event/ui_object_listener.h"
 
 namespace ui {
-class UICtrlCursorSelect;
+class UICtrlFrame;
 class UIObjectAcc;
 class UISelectObjList;
 } // namespace ui
@@ -117,10 +117,10 @@ public:
   bool seqWaitVoice();
 
   u8 _24[0x28 - 0x24];
-  ui::UISelectObjList *unknown28;    // Inferred role: node objects; original member name unknown.
-  ui::UICtrlCursorSelect *unknown30; // Inferred role: node cursor; original member name unknown.
-  bool unknown38;                    // Inferred role: unused, cleared at start; original member name unknown.
-  bool unknown39;                    // Inferred role: skill detail shown; original member name unknown.
+  ui::UISelectObjList *unknown28; // Inferred role: node objects; original member name unknown.
+  ui::UICtrlFrame *unknown30;     // Inferred role: node cursor frame; original member name unknown.
+  bool unknown38;                 // Inferred role: unused, cleared at start; original member name unknown.
+  bool unknown39;                 // Inferred role: skill detail shown; original member name unknown.
   u8 _3a[0x3c - 0x3a];
   u32 unknown3c; // Inferred role: ring level of the selected node; original member name unknown.
   int unknown40; // Inferred role: selected node index, -1 at start; original member name unknown.

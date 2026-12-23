@@ -282,6 +282,9 @@ public:
   // Layout evidence: setup (0x7100505c34) copies the word at 0x00 to unknown1149c, the word at 0x10 to unknown113c0, the word at 0x14 to unknown10 and the float at 0x18 to unknown114a8;
   // setupEfp (0x7100506134) reads the asset handle at 0x08 and the layer at 0x10.
   struct SetupInfo {
+    // createComponent (0x710058e1cc) writes no default before it fills the members.
+    SetupInfo() {}
+
     u32 unknown00; // Inferred role: caster type; original member name unknown.
     u8 _04[0x08 - 0x04];
     GF_ASSET_HANDLE *unknown08; // Inferred role: asset handle; original member name unknown.
@@ -386,6 +389,7 @@ public:
   u32 unknown114a4;                 // Inferred role: asm loop restarted; original member name unknown.
   f32 unknown114a8;                 // Inferred role: effect scale; original member name unknown.
   s32 unknown114ac;                 // Inferred role: current weapon switch; original member name unknown.
+  u8 _114b0[0x114c0 - 0x114b0];     // createComponent allocates 0x114c0 bytes for this class (operator new at 0x710059a5c4).
 };
 
 static_assert(offsetof(GfComEffectCaster, unknown14) == 0x14, "");
@@ -413,7 +417,7 @@ static_assert(offsetof(GfComEffectCaster, unknown114a0) == 0x114a0, "");
 static_assert(offsetof(GfComEffectCaster, unknown114a4) == 0x114a4, "");
 static_assert(offsetof(GfComEffectCaster, unknown114a8) == 0x114a8, "");
 static_assert(offsetof(GfComEffectCaster, unknown114ac) == 0x114ac, "");
-static_assert(sizeof(GfComEffectCaster) == 0x114b0, "");
+static_assert(sizeof(GfComEffectCaster) == 0x114c0, "");
 static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown08) == 0x08, "");
 static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown10) == 0x10, "");
 static_assert(offsetof(GfComEffectCaster::SetupInfo, unknown14) == 0x14, "");

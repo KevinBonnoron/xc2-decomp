@@ -257,7 +257,7 @@ void AIAgentField::procMsgPcFieldNotifyWaterWarp(fw::MessageObject *sender, MsgP
   BlackBoardField *blackBoard = m_behaviorTree.unknown001<BlackBoardField>();
   GfComPropertyPc *property = blackBoard->m_comPropertyPc;
   GfPropertyField &field = property->m_propertyField;
-  if (property->unknown110_5) {
+  if (property->unknown110.unknown110_5) {
     const MsgPcFieldNotifyWarp *info = message.m_msgPcFieldNotifyWarp;
     fw::Transform transform;
     transform.unknown00 = info->unknown10;
@@ -279,7 +279,7 @@ void AIAgentField::procMsgPcFieldNotifyWaterWarpBuddy(fw::MessageObject *sender,
   BlackBoardField *blackBoard = m_behaviorTree.unknown001<BlackBoardField>();
   GfComPropertyPc *property = blackBoard->m_comPropertyPc;
   GfPropertyField &field = property->m_propertyField;
-  if (property->unknown110_5) {
+  if (property->unknown110.unknown110_5) {
     const MsgPcFieldNotifyWarp *info = message.m_msgPcFieldNotifyWarp;
     fw::Transform transform;
     transform.unknown00 = info->unknown10;

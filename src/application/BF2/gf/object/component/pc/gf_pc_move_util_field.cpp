@@ -33,7 +33,7 @@ f32 MoveUtilField::getSpeedEffect(GfComPropertyPc &property) {
   speed += bonus - 1.0f;
   if (property.unknown114 == 2) {
     const FieldParam *param = property.m_propertyField.unknown004(0).get<FieldParam>();
-    const f32 &slow = property.unknown111_5 ? param->poisonSlow : param->waterSlow;
+    const f32 &slow = property.unknown110.unknown111_5 ? param->poisonSlow : param->waterSlow;
     speed -= slow;
   }
   return speed;
@@ -246,7 +246,7 @@ void setMoveSwimPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *pa
     packet->unknown30 = property.unknown1e0;
   }
   packet->unknown40 = property.unknown1e0;
-  if (property.unknown111_5) {
+  if (property.unknown110.unknown111_5) {
     packet->unknown50 = 1.0f - property.m_propertyField.unknown001()->poisonSlow;
   }
   if (IsBuddy(property)) {

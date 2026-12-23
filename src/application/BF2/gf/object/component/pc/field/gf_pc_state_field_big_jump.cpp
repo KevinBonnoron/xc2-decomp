@@ -69,7 +69,7 @@ void StateFieldBigJump::leave(GfComBehaviorPc *behavior, ai::State *next) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   const MsgPcFieldNotifyBigJump *info = property->m_propertyField.getBigJumpInfo();
   if (info != nullptr) {
-    if (property->unknown111_2) {
+    if (property->unknown110.unknown111_2) {
       SCOM_QUEST_GIMMICK::createJump(info->unknown3c, 0.0f);
     }
     property->m_propertyField.setBigJumpInfo(nullptr);

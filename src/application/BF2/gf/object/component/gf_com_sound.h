@@ -19,6 +19,10 @@ namespace fw {
 class MessageObject;
 } // namespace fw
 
+namespace fw {
+struct ResSoundTriggerInfo;
+} // namespace fw
+
 namespace gf {
 class GfComAsm;
 class GfComEvtAnim;
@@ -138,10 +142,10 @@ public:
     }
   }
 
-  fw::SoundVariableTable m_soundVariableTable;                   // Inferred role: sound variables; original member name unknown.
-  mm::mtl::List<SoundInfo> unknown30;                            // Inferred role: playing sounds; original member name unknown.
-  fw::SoundUpdater m_soundUpdater;                               // Inferred role: updater that flushes the sounds of the layer; original member name unknown.
-  bool (*unknown128)(GfComSound *sound, const void *annotation); // Inferred role: filter of the sound callbacks, called by callbackAnimImpl; original member name unknown.
+  fw::SoundVariableTable m_soundVariableTable;                                      // Inferred role: sound variables; original member name unknown.
+  mm::mtl::List<SoundInfo> unknown30;                                               // Inferred role: playing sounds; original member name unknown.
+  fw::SoundUpdater m_soundUpdater;                                                  // Inferred role: updater that flushes the sounds of the layer; original member name unknown.
+  bool (*unknown128)(GfComSound *sound, const fw::ResSoundTriggerInfo &annotation); // Inferred role: filter of the sound callbacks, called by callbackAnimImpl; original member name unknown.
   mm::mtl::Delegate<void(const fw::ResSoundData &, fw::SoundResSourceManager::CustomInfo *)>
       unknown130;                  // Inferred role: callback customizing a sound resource, set by GfComBehaviorPc::setup; original member name unknown.
   bool unknown150;                 // Inferred role: set up; original member name unknown.

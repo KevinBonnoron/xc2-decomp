@@ -328,7 +328,7 @@ void GfComSound::callbackAnimImpl(const CallBackCache &cache) {
     return;
   }
   const unknown004 *sound = static_cast<const unknown004 *>(annotation->unknown10_ptr);
-  if (unknown128 != nullptr && !unknown128(this, sound)) {
+  if (unknown128 != nullptr && !unknown128(this, *static_cast<const fw::ResSoundTriggerInfo *>(annotation->unknown10_ptr))) {
     return;
   }
   switch (sound->unknown08) {

@@ -26,7 +26,7 @@ void ColVelCalculatorPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateI
   EnviromentSensor *sensor = property->getEnvSensor();
   u32 state = sensor->unknown24;
   EnviromentSensor::GroundInfo *ground = (state & 1) != 0 ? &sensor->m_verticalData : nullptr;
-  if (property->unknown110_4) {
+  if (property->unknown110.unknown110_4) {
     property->getEnvSensor();
     mm::Vec3 velocity = mm::Vec3::zero;
     bool isOnSlide = StateUtil::isOnSlideGround(behavior);

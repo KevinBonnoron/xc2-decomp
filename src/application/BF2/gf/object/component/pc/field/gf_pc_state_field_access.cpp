@@ -26,7 +26,7 @@ void StateFieldAccess::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   GfObj *target = StateUtilField::getAccessTarget(*behavior);
   if (target != nullptr) {
-    if (property->unknown111_2) {
+    if (property->unknown110.unknown111_2) {
       MsgPcGetElvLift lift;
       // Single-use local that places the receiver (target + 0xe0, `mov x22,x21` at 0x7100553c2c): the game loads the vtable of the receiver (0x7100553c30) before the sender (ldr x9,[x19,#8] at
       // 0x7100553c34), whereas the second send (0x7100553c94) loads the sender first. Written directly, or with recieveMessage called on the target, the sender comes first or the function differs.
@@ -63,7 +63,7 @@ void StateFieldAccess::leave(GfComBehaviorPc *behavior, ai::State *next) {
   StateUtilField::setSpecialActStatus(*behavior, false);
   StateUtil::setEnableDownIK(*behavior, false);
   GfObjUtil::setInvincible(getOwnerObject(behavior)->unknownf8, false, false);
-  behavior->unknown08->getComponent<GfComPropertyPc>()->unknown112_0 = false;
+  behavior->unknown08->getComponent<GfComPropertyPc>()->unknown110.unknown112_0 = false;
 }
 
 void StateFieldAccess::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {

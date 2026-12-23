@@ -282,7 +282,7 @@ bool BattleCharacter::IsOnSlide() const {
     return false;
   }
 
-  return GetObject()->getComponent<gf::GfComPropertyPc>()->unknown110_7;
+  return GetObject()->getComponent<gf::GfComPropertyPc>()->unknown110.unknown110_7;
 }
 
 void BattleCharacter::TurnObject(gf::GF_OBJ_HANDLE *handle, bool a, bool b) {

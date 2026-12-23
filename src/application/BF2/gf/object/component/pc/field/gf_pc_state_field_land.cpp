@@ -36,7 +36,7 @@ void StateFieldLand::leave(GfComBehaviorPc *behavior, ai::State *next) {
 void StateFieldLand::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   GfComAsm *comAsm = behavior->unknown08->getComponent<GfComAsm>();
-  if (!property->unknown111_2 || !GfGameManager::isGmkTutorialSequenceOK()) {
+  if (!property->unknown110.unknown111_2 || !GfGameManager::isGmkTutorialSequenceOK()) {
     if (property->existInputXY() && StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_MOVE)) {
       if (!StateUtilField::isInputInverseDir(*property)) {
         reqState(STATE_ID_UNKNOWN_7);
@@ -46,7 +46,7 @@ void StateFieldLand::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &inf
       return;
     }
 
-    if (!property->unknown110_4 && StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_FALL)) {
+    if (!property->unknown110.unknown110_4 && StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_FALL)) {
       reqState(STATE_ID_UNKNOWN_15);
       return;
     }

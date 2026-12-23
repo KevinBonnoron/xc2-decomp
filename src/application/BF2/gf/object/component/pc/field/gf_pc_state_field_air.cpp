@@ -44,7 +44,7 @@ void StateFieldAir::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info
     return;
   }
 
-  if (!property->unknown111_3) {
+  if (!property->unknown110.unknown111_3) {
     if (!StateUtilField::isSwimFromAir(*property)) {
       if (!StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_WATERIDLE)) {
         return;

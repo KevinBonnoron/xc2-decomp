@@ -103,7 +103,7 @@ const AccessParam *AccessPlugin::getParam(u32 index) const {
 }
 
 u32 AccessPlugin::getParamIndex(GfComPropertyPc &property) const {
-  if (property.unknown113_7) {
+  if (property.unknown110.unknown113_7) {
     return property.m_propertyField.unknown10_4 | 2;
   }
   return property.m_propertyField.unknown10_4;

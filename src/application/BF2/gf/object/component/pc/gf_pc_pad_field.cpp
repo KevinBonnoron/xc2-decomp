@@ -42,13 +42,13 @@ void PadField::wallReleaseAction() const { setInput(INPUT_ID_UNKNOWN_3); }
 void PadField::lureAction() const { setInput(INPUT_ID_UNKNOWN_4); }
 
 void PadField::moveFront(f32 value) {
-  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110_0) {
+  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110.unknown110_0) {
     m_comPropertyPc->unknown60.unknown04 = value;
   }
 }
 
 void PadField::moveSide(f32 value) {
-  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110_0) {
+  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110.unknown110_0) {
     m_comPropertyPc->unknown60.unknown00 = value;
   }
 }

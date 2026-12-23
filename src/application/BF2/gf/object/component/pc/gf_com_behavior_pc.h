@@ -121,6 +121,9 @@ public:
 
   // Layout evidence: setup (0x71005646e4) reads the first state at 0x0 and the eye blink enable at 0x4.
   struct SetupInfo {
+    // createComponent (0x710058e1cc) builds it from the two values.
+    SetupInfo(u32 state, bool eyeBlink) : unknown00(state), unknown04(eyeBlink) {}
+
     u32 unknown00;  // Inferred role: first state id; original member name unknown.
     bool unknown04; // Inferred role: eye blink enable; original member name unknown.
   };
