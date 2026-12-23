@@ -90,6 +90,19 @@ void KIZUNA_GAUGE_DATA::ResetTimingFlag() {
   unknown19_2 = false;
 }
 
+void KIZUNA_GAUGE_DATA::SetKizunaStage(int stage, f32 rate, bool isForce) {
+  rate = mm::clamp(rate, 0.0f, 1.0f);
+  f32 inverseRate = 1.0f - rate;
+  int minimum;
+  int maximum;
+  Misc::GetKizunaMinMax(stage, minimum, maximum);
+  f32 minimumRate = static_cast<f32>(minimum) * rate;
+  f32 maximumRate = static_cast<f32>(maximum) * inverseRate;
+  f32 value = minimumRate + maximumRate;
+  value = value < static_cast<f32>(maximum) ? value : static_cast<f32>(maximum);
+  SetGauge(value, isForce);
+}
+
 void GROUP_BLADE_DATA::Initialize(int blade, int driver, int index) {
   unknown28_0 = index < 3;
   if (index > 2) {
