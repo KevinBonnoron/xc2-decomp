@@ -1,6 +1,9 @@
 #include "gf/menu/object/gf_menu_obj_quest_list.h"
 
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_quest.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/game/quest/gf_quest_id.h"
 #include "gf/game/quest/gf_quest_info.h"
 #include "gf/game/quest/gf_quest_manager.h"
@@ -34,6 +37,7 @@
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
+#include "ui/ui_str.h"
 
 namespace gf {
 
@@ -1096,6 +1100,224 @@ void GfMenuObjQuestList::TabListener::reciveEvent(const ui::EventData &event, u3
       m_menuObjQuestList->sendUpdateEvent(acc.searchSibiling("LAY_thumb"), 0);
       m_menuObjQuestList->sendUpdateEvent(acc.searchSibiling("LAY_list"), 0);
     }
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+static u32 closeTab(GfMenuObjQuestList::TabSelectListener *listener) {
+  listener->m_menuObjQuestList->unknown48->setDisp(false);
+  GfMenuObjUtil::playSECommonDecide();
+  return 1;
+}
+
+static u32 setupTab(GfMenuObjQuestList::TabSelectListener *listener) {
+  listener->m_menuObjQuestList->unknown48->setDisp(false);
+  GfMenuObjUtil::playSECommonDecide();
+  listener->m_menuObjQuestList->setupList(0);
+  return 2;
+}
+
+static bool selectFilter(GfMenuObjQuestList::TabSelectListener *listener, int index) {
+  switch (index) {
+  case 0:
+    listener->m_menuObjQuestList->unknown5c = 0;
+    return true;
+  case 1:
+    listener->m_menuObjQuestList->unknown5c = 1;
+    return true;
+  case 2:
+    listener->m_menuObjQuestList->unknown5c = 2;
+    return true;
+  case 3:
+    listener->m_menuObjQuestList->unknown5c = 3;
+    return true;
+  }
+  return false;
+}
+
+static bool selectOrder(GfMenuObjQuestList::TabSelectListener *listener, int index) {
+  switch (index) {
+  case 0:
+    listener->m_menuObjQuestList->unknown60 = 0;
+    return true;
+  case 1:
+    listener->m_menuObjQuestList->unknown60 = 1;
+    return true;
+  }
+  return false;
+}
+
+void GfMenuObjQuestList::TabSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    u32 previous = event.unknown0c;
+    if (index != 0xffffffff) {
+      mm::mtl::FixStr<32> name;
+      name.format("TXT_tab_select_item@%02d", previous + 1);
+      if (previous != 0xffffffff) {
+        ui::UIObjectAcc prev(m_menuObjQuestList->unknown80->getObject(previous), name.c_str());
+        prev.loadDefColor();
+      }
+      m_menuObjQuestList->unknown80->setIndex(index);
+      name.format("TXT_tab_select_item@%02d", index + 1);
+      ui::UIObjectAcc select(m_menuObjQuestList->unknown80->getSelectObject(), name.c_str());
+      GfMenuObjUtil::setColMulandAdd(select.unknown10, "txt_normal");
+    }
+    if (previous != 0xffffffff && index != previous) {
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    break;
+  }
+  case 8: {
+    u32 result;
+    switch (event.unknown0c) {
+    case 1: {
+      int index = event.unknown08;
+      if (unknown14 != index) {
+        switch (unknown0c) {
+        case 0:
+          if (index == 0) {
+            m_menuObjQuestList->changeView(index);
+            result = closeTab(this);
+          } else if (index == 1) {
+            m_menuObjQuestList->changeView(index);
+            result = closeTab(this);
+          } else {
+            result = closeTab(this);
+          }
+          break;
+        case 1:
+          if (selectFilter(this, index)) {
+            result = setupTab(this);
+          } else {
+            result = closeTab(this);
+          }
+          break;
+        case 2:
+          if (selectOrder(this, index)) {
+            result = setupTab(this);
+          } else {
+            result = closeTab(this);
+          }
+          break;
+        default:
+          result = closeTab(this);
+          break;
+        }
+      } else {
+        result = closeTab(this);
+      }
+      break;
+    }
+    case 2:
+      GfMenuObjUtil::playSECommonCancel();
+      result = 0;
+      break;
+    default:
+      return;
+    }
+    m_menuObjQuestList->sendResumeEvent(acc.getParentHandle(), result);
+    GfMenuObject::sendCloseEvent(acc.unknown10, 0, 0.0f);
+    break;
+  }
+  case 0x21: {
+    int tab = event.unknown08;
+    mm::mtl::FixStr<32> layout;
+    u32 count = 0;
+    {
+      mm::mtl::FixStr<32> name;
+      u8 *fp = GfDataBdat::getFP(BDAT_MNU_MSG_QLIST_TAB);
+      if (fp == nullptr) {
+        break;
+      }
+      for (u32 i = 0; i < m_menuObjQuestList->unknown80->getSize(); i++) {
+        name.format("item%02d", i + 1);
+        if (Bdat::getMember(fp, name.c_str()) == nullptr) {
+          continue;
+        }
+        u16 id = Bdat::getVal(fp, name.c_str(), tab + 1).valueU16;
+        if (id == 0) {
+          continue;
+        }
+        name.format("TXT_tab_select_item@%02d", i + 1);
+        ui::UIObjectAcc item(acc.unknown10, name.c_str());
+        u8 *file = tab == 1 && i != 0 ? GfDataBdat::getFP(BDAT_MENU_QUEST_CATE_MS) : GfDataBdat::getFP(BDAT_MENU_MS);
+        item.setText(ui::UIStr(file, id));
+        item.loadDefColor();
+        count++;
+      }
+    }
+    layout.format("tab_arrow_layout_%d", tab + 1);
+    acc.setLayout(acc.unknown10, layout.c_str());
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown005(1, 0.1f);
+    param.unknown04 = 1;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    u32 i = 0;
+    if (i < m_menuObjQuestList->unknown80->getSize()) {
+      do {
+        u32 object = m_menuObjQuestList->unknown80->getObject(i);
+        if (i < count) {
+          ui::UIObjectAcc(object).setDisp(true);
+        } else {
+          ui::UIObjectAcc(object).setDisp(false);
+        }
+      } while (++i < m_menuObjQuestList->unknown80->getSize());
+    }
+    m_menuObjQuestList->unknown48->setDisp(false);
+    unknown0c = tab;
+    unknown10 = count;
+    break;
+  }
+  case 3:
+    if (event.unknown08 == 1) {
+      int index;
+      switch (unknown0c) {
+      case 0:
+        index = m_menuObjQuestList->unknown58;
+        break;
+      case 1:
+        index = m_menuObjQuestList->unknown5c;
+        break;
+      case 2:
+        index = m_menuObjQuestList->unknown60;
+        break;
+      default:
+        index = 0;
+        break;
+      }
+      unknown14 = index;
+      GfMenuObject::enableInput(acc.unknown10);
+      GfMenuObject::resetInputSelection(acc.unknown10);
+      GfMenuObject::setupInputSelection(acc.unknown10, index, unknown10);
+      m_menuObjQuestList->unknown48->setDisp(true);
+      {
+        ui::UIObjectAcc cursor(m_menuObjQuestList->unknown18, "IMG_tab_select_cursor");
+        cursor.setAlpha(0.0f);
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown005(1, 0.1f);
+        GfMenuObjUtil::startCtrl(cursor.unknown10, param, nullptr);
+      }
+      GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+    }
+    break;
+  case 0x22: {
+    for (u32 i = 0; i < m_menuObjQuestList->unknown80->getSize(); i++) {
+      ui::UIObjectAcc(m_menuObjQuestList->unknown80->getObject(i)).setDisp(true);
+    }
+    ui::UIObjectAcc(acc.searchSibiling("IMG_tab_select_cursor")).setDisp(false);
+    acc.setDisp(false);
+    GfMenuObject::disableInput(acc.unknown10);
+    GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
     break;
   }
   default:
