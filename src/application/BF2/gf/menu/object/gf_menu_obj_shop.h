@@ -88,19 +88,22 @@ public:
 
   class StoreListListener : public ui::UIObjectListener {
   public:
-    StoreListListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    StoreListListener(GfMenuObjShop *owner) : unknown0c(0), _10(), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Role and original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 
   class SellListListener : public ui::UIObjectListener {
   public:
-    SellListListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    SellListListener(GfMenuObjShop *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Role and original member name unknown.
+    u32 unknown10; // Role and original member name unknown.
+    u8 _14[0x1c - 0x14];
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 
