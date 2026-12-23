@@ -30,12 +30,16 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
-#include "ui/ctrl/ui_ctrl_object.h"
+#include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/input/ui_input_layer.h"
+#include "ui/input/ui_input_manager.h"
+#include "ui/input/ui_input_pointer.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_sync_plugin.h"
 #include "ui/stream/ui_stream_manager.h"
+#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gmo_zone_map {
@@ -481,6 +485,108 @@ void GfMenuObjZoneMap::HelpListener::reciveEvent(const ui::EventData &event, u32
     ui::UIObjectListener::reciveEvent(event, handle);
     break;
   }
+}
+
+void GfMenuObjZoneMap::ZoneMapListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjZoneMap->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    m_menuObjZoneMap->unknown33c0 = setupMapList(m_menuObjZoneMap->unknown28);
+    m_menuObjZoneMap->unknown28->setGroupMode(m_menuObjZoneMap->unknown33c0);
+    setupZoneMap(owner, m_menuObjZoneMap->unknown28, m_menuObjZoneMap->unknown30, false);
+    GfMenuObject::setupInputSelection(handle, -1, m_menuObjZoneMap->unknown30->getSize());
+    GfMenuObject::disableInput(handle);
+    GfMenuObjUtil::setChildDisp(acc.unknown10, "IMG_cursor", false);
+    GfMenuObjUtil::setChildDisp(acc.unknown10, "IMG_cursorline_w", false);
+    GfMenuObjUtil::setChildDisp(acc.unknown10, "IMG_cursorline_h", false);
+    unknown0c = 0;
+    return;
+  case 6: {
+    u32 index = event.unknown08;
+    if (static_cast<int>(index) >= 0) {
+      // The result is unused, but the game keeps the bounds asserts of the access (0x71004ef758).
+      m_menuObjZoneMap->unknown48->getContents(index);
+      sendEvent(owner.searchChild("LAY_point_sellect"), GfMenuTypes::unknown003_257, index);
+      return;
+    }
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 9:
+      m_menuObjZoneMap->unknown40 += 0.25f;
+      if (m_menuObjZoneMap->unknown40 > 2.0f) {
+        m_menuObjZoneMap->unknown40 = 2.0f;
+      }
+      GfMenuObject::changePointerRegionScale(acc.unknown10, m_menuObjZoneMap->unknown40);
+      break;
+    case 10:
+      m_menuObjZoneMap->unknown40 -= 0.25f;
+      if (m_menuObjZoneMap->unknown40 < 1.0f) {
+        m_menuObjZoneMap->unknown40 = 1.0f;
+      }
+      GfMenuObject::changePointerRegionScale(acc.unknown10, m_menuObjZoneMap->unknown40);
+      break;
+    }
+    return;
+  case 10: {
+    ui::UIObjectAcc cursor(acc.unknown10, "IMG_cursor");
+    s16 x = event.unknown08_u16;
+    s16 y = event.unknown0a;
+    if (m_menuObjZoneMap->unknown38 != nullptr) {
+      f32 scale = event.unknown0c_f32;
+      bool immediate = event.unknown0c_u16 == 1;
+      m_menuObjZoneMap->unknown38->movePoint(mm::Pnt<s16>(x, y), immediate);
+      m_menuObjZoneMap->unknown38->setScale(scale, true);
+    } else {
+      cursor.setPosCenter(mm::Pnt<s16>(x, y));
+    }
+    return;
+  }
+  case 0x101: {
+    u32 index = event.unknown08;
+    const MenuZoneMapInfo &info = m_menuObjZoneMap->unknown48->getContents(index);
+    if (m_menuObjZoneMap->unknown0a0[info.unknown0c].size() != 0) {
+      u32 object = m_menuObjZoneMap->unknown0a0[info.unknown0c][m_menuObjZoneMap->unknown48->getContents(index).unknown10];
+      if (object != 0) {
+        mm::Pnt<s16> pos;
+        ui::UIObjectAcc(object).getPosCenter(pos);
+        // GfMenuObject::changePointerPos and UIInputManager::changePointerPos written out: the event is sent only when the pointer exists, and the call gives 338 instructions against 353.
+        u32 input = ui::UIInputManager::get()->searchInputHandle(handle);
+        if (input != 0) {
+          ui::UIInputLayer *layer = ui::UIInputManager::get()->getInputLayer(input);
+          if (layer != nullptr) {
+            ui::UIInputPointer *pointer = layer->castUIInputPointer();
+            if (pointer != nullptr) {
+              pointer->changePointerPos(pos);
+              ui::EventData move;
+              move.unknown00 = 10;
+              move.unknown08_u16 = pos.x;
+              move.unknown0a = pos.y;
+              move.unknown0c_f32 = 1.0f;
+              ui::UIManager::get()->requestObjectEvent(handle, move, 0.0f);
+            }
+          }
+        }
+      }
+    }
+    return;
+  }
+  case 0x102:
+    GfMenuObjUtil::setChildDisp(owner.unknown10, "IMG_cursor", true);
+    GfMenuObjUtil::setChildDisp(owner.unknown10, "IMG_cursorline_w", true);
+    GfMenuObjUtil::setChildDisp(owner.unknown10, "IMG_cursorline_h", true);
+    GfMenuObject::enableInput(handle);
+    break;
+  case 0x103:
+    GfMenuObjUtil::setChildDisp(owner.unknown10, "IMG_cursor", false);
+    GfMenuObjUtil::setChildDisp(owner.unknown10, "IMG_cursorline_w", false);
+    GfMenuObjUtil::setChildDisp(owner.unknown10, "IMG_cursorline_h", false);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
 }
 
 void GfMenuObjZoneMap::MapSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {

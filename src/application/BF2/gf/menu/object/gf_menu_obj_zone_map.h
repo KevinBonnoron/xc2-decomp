@@ -13,7 +13,7 @@
 #include "ui/event/ui_object_listener.h"
 
 namespace ui {
-class UICtrlObject;
+class UICtrlFrame;
 class UISelectObjList;
 class UIObjectAcc;
 } // namespace ui
@@ -41,10 +41,11 @@ public:
 
   class ZoneMapListener : public ui::UIObjectListener {
   public:
-    ZoneMapListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
+    ZoneMapListener(GfMenuObjZoneMap *owner) : unknown0c(0), _10(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    u32 unknown0c; // Role and original member name unknown, cleared when the map is set up.
+    u8 _10[0x1c - 0x10];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
@@ -118,7 +119,7 @@ public:
   u8 _24[0x28 - 0x24];
   GfMenuZoneMapList *unknown28;   // Inferred role: maps; original member name unknown.
   ui::UISelectObjList *unknown30; // Inferred role: map objects; original member name unknown.
-  ui::UICtrlObject *unknown38;    // Inferred role: control; original member name unknown.
+  ui::UICtrlFrame *unknown38;     // Inferred role: cursor frame; original member name unknown.
   f32 unknown40;                  // Role and original member name unknown, set to 1.0f by the constructor.
   u8 _44[0x48 - 0x44];
   GfMenuZoneMapList *unknown48;                                       // Inferred role: points; original member name unknown.
