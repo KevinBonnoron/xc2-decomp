@@ -25,11 +25,6 @@ static_assert(sizeof(SkelLabel) == 0x08, "");
 
 class Skeleton : public ReferenceObject {
 public:
-  // The game never constructs a Skeleton from scratch: SkeletonImporter::import rebuilds it in place from the
-  // loaded blob (0x71009571e8), so the serialising constructor only writes the vtable and leaves every array to
-  // the blob, which is why each one takes the SerialiseArg overload instead of default construction.
-  explicit Skeleton(const SerialiseArg &arg) : ReferenceObject(arg), unknown20(arg), unknown30(arg), unknown40(arg), unknown50(arg), unknown60(arg), unknown70(arg), unknown80(arg), unknown90(arg) {}
-
   static const u16 INVALID_BONE = 0xffff;
 
   // Inferred role: bone; original type name unknown.
