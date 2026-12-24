@@ -413,9 +413,10 @@ public:
   f32 unknown2ac; // Inferred role: value of the system ini key toonCharShadowAlpha; original member name unknown.
   f32 unknown2b0; // Inferred role: value of the system ini key toonCharShadowMin; original member name unknown.
   u8 _02b4[0x02b8 - 0x02b4];
-  f32 unknown2b8; // Inferred role: toon rim light angle x in degrees; original member name unknown.
-  f32 unknown2bc; // Inferred role: toon rim light angle y in degrees; original member name unknown.
-  u8 _02c0[0x02c4 - 0x02c0];
+  f32 unknown2b8;  // Inferred role: toon rim light angle x in degrees; original member name unknown.
+  f32 unknown2bc;  // Inferred role: toon rim light angle y in degrees; original member name unknown.
+  bool unknown2c0; // Inferred role: outline flag tested by DrMdoCtlNom::zPrePassRender (0x710080e2fc) with the outline range start unknown2d0; original member name unknown.
+  u8 _02c1[0x02c4 - 0x02c1];
   f32 unknown2c4; // Inferred role: outline value scale; original member name unknown.
   u8 _02c8[0x02cc - 0x02c8];
   f32 unknown2cc; // Inferred role: outline range end; original member name unknown.

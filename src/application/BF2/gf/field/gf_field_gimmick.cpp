@@ -2,11 +2,11 @@
 // clang-format off
 #include "gf/field/gf_mob_slot_manager.cpp"
 #include "gf/data/gf_data_blade.h"
+#include "gf/object/gf_obj_util.h"
 // clang-format on
 
 #include "gf/field/gf_field_gimmick.h"
 #include "fw/fw_update_info.h"
-#include "gf/asset/gf_slot.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
