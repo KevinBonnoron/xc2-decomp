@@ -137,7 +137,11 @@ static_assert(sizeof(NvmshUtilConect) == 0x10, "");
 // copies the whole 12 bytes as a unit.
 struct _NaviClcMeshId {
   s32 unknown00; // Inferred role: mesh id compared by the goal tables; original member name unknown.
-  u8 _04[8];
+  u16 unknown04; // Inferred role: mesh index; original member name unknown.
+  u16 unknown06; // Inferred role: cache grid cell of the mesh; original member name unknown.
+  u8 unknown08;  // Inferred role: cache grid x; original member name unknown.
+  u8 unknown09;  // Inferred role: cache grid y; original member name unknown.
+  u16 unknown0a; // Inferred role: connection the mesh was entered by; original member name unknown.
 };
 
 static_assert(sizeof(_NaviClcMeshId) == 0x0c, "");
@@ -157,8 +161,8 @@ public:
   bool seachAStar(NvmshAStarResult *result);
   bool calcAStar();
   bool stockResult(const _NaviClcMeshId *param1, const _NaviClcMeshId *param2);
-  int stockFastResult(u32 *unknown, const _NaviClcMeshId *param2);
-  int stockEndResult(u32 *unknown, const _NaviClcMeshId *param2, int param3);
+  int stockFastResult(u32 *mask, const _NaviClcMeshId *start);
+  int stockEndResult(u32 *mask, const _NaviClcMeshId *start, int index);
   void stockGridTbl(const u32 *unknown);
   bool stockFastGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);
   bool stockEndGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);
@@ -167,12 +171,15 @@ public:
   NvmshAStarResult *unknown00; // Inferred role: search result; original member name unknown.
   u8 unknown08;                // Inferred role: set by findPosRoot from state bit 17; original member name unknown.
   u8 unknown09;                // Inferred role: set by findPosRoot from state bit 18; original member name unknown.
-  u8 _0a[0x20 - 0x0a];
-  const unknown003 *unknown20; // Inferred role: grid header whose origin the stored cells are relative to; original member name unknown.
-  u8 _28[0x38 - 0x28];
-  s32 unknown38;            // Inferred role: clamped to 4 by the two goal stores; original member name unknown.
-  unknown014 unknown3c[10]; // Inferred role: goal entries; original member name unknown.
-  s32 unknown12c;           // Inferred role: number of goal entries; original member name unknown.
+  u8 _0a[0x10 - 0x0a];
+  const _NaviCalcResTbl *unknown10; // Inferred role: calculation table searched; original member name unknown.
+  _NaviCalcResInfo *unknown18;      // Inferred role: calculation info of the search; original member name unknown.
+  const unknown003 *unknown20;      // Inferred role: grid header whose origin the stored cells are relative to; original member name unknown.
+  u32 *unknown28;                   // Inferred role: bit table of the meshes reached; original member name unknown.
+  u16 *unknown30;                   // Inferred role: cost of each mesh, bit 15 marking the end that reached it; original member name unknown.
+  s32 unknown38;                    // Inferred role: clamped to 4 by the two goal stores; original member name unknown.
+  unknown014 unknown3c[10];         // Inferred role: goal entries; original member name unknown.
+  s32 unknown12c;                   // Inferred role: number of goal entries; original member name unknown.
 };
 
 static_assert(offsetof(NvmshUtilSeach, unknown00) == 0x00, "");

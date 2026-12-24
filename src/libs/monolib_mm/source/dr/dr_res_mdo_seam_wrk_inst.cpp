@@ -817,6 +817,84 @@ void DrResMdoSeamWrkInst::seachReadMdlList(u16 *vertexTbl, u16 *textureTbl, DrRe
   }
 }
 
+// Inferred helper: true when the main read position and every other read position are outside the read collision boxes; original name unknown.
+static inline bool unknown933(DrResMdoSeamWrkInst *wrk, const DrResMdoSeamParmRead *parmRead) {
+  if (!wrk->callReadColiTest(parmRead->unknown50, true)) {
+    return false;
+  }
+  for (int i = 0; i < parmRead->unknown40; i++) {
+    if (!wrk->callReadColiTest(parmRead->unknown10[i], false)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+u32 DrResMdoSeamWrkInst::updateRenderList(MdoArgSeamUpdate &arg) {
+  bool isHeight = (arg.unknown40 & 0x20) == 0;
+  if (arg.unknown40 & 0x80) {
+    isHeight = (m_mdsSeamInstMapHead->unknown00 & 1) && isHeight;
+  }
+  calcEtcInstPos(arg.m_drMdoCtlSeamInstMap);
+  DrResMdoSeamParmRead *parmRead = &arg.m_drMdoCtlSeamInstMap->m_drResMdoSeamParmRead;
+  callReadOffColiTest(parmRead->unknown50, parmRead);
+  bool isChange;
+  bool isTex;
+  if ((unknown18->unknown3e & 1) == 0) {
+    beginRenderList(arg.unknown08);
+    bool isOut = unknown933(this, parmRead);
+    isTex = callTexReadUpdate(arg.unknown28, arg.m_drResMdoSeamTexList, arg.m_drMdoCtlSeamInstMap, isOut);
+    isChange = unknown88 > 0x13 || isOut || isTex;
+    seachEtcInstPos(parmRead, arg.m_drMdoCtlSeamInstMap, isChange);
+    if (unknown88 > 0x13) {
+      return 0;
+    }
+    calcCacheInfo();
+    calcEtcInstPosUpdate(arg.m_drMdoCtlSeamInstMap);
+    if (!isChange) {
+      u64 id = unknown18->unknown24;
+      if (id == 0 || (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) == 0) {
+        unknown8a |= 0x10;
+        seachRenderMdlList(arg);
+        if (unknown74 != 0) {
+          createRenderList(arg);
+        }
+      }
+      seachReadMdlList(arg.unknown08, arg.unknown18, arg.m_drResMdoSeamVertex, arg.m_drResMdoSeamTexture, arg.m_drMdoCtlSeamInstMap);
+      seachNewStreamList(arg.unknown08, arg.m_drResMdoSeamVertex, arg.unknown18, arg.m_drResMdoSeamTexture, parmRead, arg.m_mdsSeamOfsTexTblData, isHeight);
+    }
+  } else {
+    bool isOut = unknown933(this, parmRead);
+    isTex = callTexReadUpdate(arg.unknown28, arg.m_drResMdoSeamTexList, arg.m_drMdoCtlSeamInstMap, isOut);
+    isChange = isOut || isTex;
+    if (unknown88 > 0x13) {
+      return 0;
+    }
+    calcCacheInfo();
+    calcEtcInstPosUpdate(arg.m_drMdoCtlSeamInstMap);
+    if (unknown74 != 0 && !isChange) {
+      createRenderList(arg);
+    }
+    if (!isChange) {
+      u64 id = unknown18->unknown24;
+      if (id == 0 || (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) == 0) {
+        unknown8a |= 0x10;
+      }
+      DrResMdoSeamWrkPosInst::seachCalcTbl(arg.unknown08, arg.unknown18, arg.m_drResMdoSeamVertex, arg.m_drResMdoSeamTexture, parmRead);
+      for (int i = 0; i < unknown140; i++) {
+        unknown128 = unknown120[i];
+        unknown128->seachReadTreeMdl(unknown156);
+      }
+      seachNewStreamList(arg.unknown08, arg.m_drResMdoSeamVertex, arg.unknown18, arg.m_drResMdoSeamTexture, parmRead, arg.m_mdsSeamOfsTexTblData, isHeight);
+    }
+  }
+  if (isChange && !isTex) {
+    seachCheckStreamList(arg.unknown18, arg.m_drResMdoSeamTexture);
+  }
+  seachShadowCheck(arg.m_drResMdoInstAnmObj);
+  return unknown74 != 0;
+}
+
 bool DrResMdoSeamWrkInst::linkShadowRenderMdl(u32 index, DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl, f32 range) {
   unknown128 = unknown120[0];
   unknown48 = unknown128->getShwBitTbl(cache.unknown8f2);

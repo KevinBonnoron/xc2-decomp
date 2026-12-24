@@ -726,6 +726,61 @@ void NvmshAcObjBase::calcMoveVecRay(_NaviCalcResTbl *resTable, _NaviCalcResInfo 
   unknown0c = coli.testMeshVectorRay(resTable, begin, next, res.unknown10, target);
 }
 
+void NvmshAcObjBase::calcRootMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res) {
+  if ((unknown28 & 0x1000) != 0) {
+    calcWayPointMeshVec(resTable);
+    return;
+  }
+
+  if ((unknown28 & 0x400) != 0) {
+    if (res.unknown38 <= 0.2f * 0.2f) {
+      calcCenterMeshVec(resTable, res);
+    } else {
+      calcTargetVecLine(unknown110, res.unknown10);
+    }
+    return;
+  }
+
+  if ((unknown28 & 0x40000) != 0 && unknown52 + 1 < unknown50) {
+    const _NaviStMeshId &first = m_naviStMeshId[unknown52];
+    const unknown003 *header = resTable->unknown1b8;
+    int x = first.unknown02 - header->unknown48_s16.unknown00;
+    int y = first.unknown03 - header->unknown48_s16.unknown02;
+    const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+    const unknown030 *mesh = cell->unknown18 + first.unknown00;
+    if ((mesh->unknown01 & 0x20) != 0) {
+      const unknown031 *list = cell->unknown38 + mesh->unknown02;
+      int count = list->unknown00;
+      const unknown032 *entry = cell->unknown40 + list->unknown02;
+      for (int i = 0; i < count; i++, entry++) {
+        const unknown007 *pair = &resTable->unknown190.unknown10[entry->unknown02];
+        const unknown029 *connect = &pair->unknown00[0];
+        if ((entry->unknown00 & 1) != 0) {
+          connect = &pair->unknown00[1];
+        }
+        if (connect->unknown00 == m_naviStMeshId[unknown52 + 1].unknown02 && connect->unknown01 == m_naviStMeshId[unknown52 + 1].unknown03 &&
+            connect->unknown02 == m_naviStMeshId[unknown52 + 1].unknown00) {
+          const unknown016 *wayPoint = &resTable->unknown190.unknown08[entry->unknown02];
+          mm::Vec3 target;
+          if ((entry->unknown00 & 1) != 0) {
+            target = mm::Vec3(wayPoint->unknown04);
+          } else {
+            target = mm::Vec3(wayPoint->unknown10);
+          }
+          calcTargetVecLine(unknown110, target);
+          return;
+        }
+      }
+    }
+  }
+
+  if (res.unknown30.unknown00_u32 == m_naviStMeshId[unknown52].unknown00_u32) {
+    calcAdjMeshVec(resTable, res.unknown10, res.unknown30);
+  } else {
+    calcNextMeshVec(resTable, res.unknown10, res.unknown30);
+  }
+}
+
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
 NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }
