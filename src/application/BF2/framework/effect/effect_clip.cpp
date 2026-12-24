@@ -25,6 +25,21 @@ EffectResData *EffectResData::createEffectResData(const SetupInfo &info) {
   return data;
 }
 
+void EffectResData::init(const SetupInfo &info) {
+  u32 count = 0;
+  for (u32 i = 0; i < info.unknown08.size(); i++) {
+    u32 size = info.unknown08[i].unknown08 / sizeof(EffectAnnotationTbl);
+    count += info.unknown08[i].unknown00 != nullptr ? size : 0;
+  }
+  unknown10.reserve(count, 16);
+  for (u32 i = 0; i < info.unknown08.size(); i++) {
+    u32 size = info.unknown08[i].unknown08 / sizeof(EffectAnnotationTbl);
+    if (info.unknown08[i].unknown00 != nullptr) {
+      initSub(size, info.unknown08[i].unknown00);
+    }
+  }
+}
+
 void EffectResData::term() { unknown10.clear(); }
 
 // Inferred helper: playback length in frames of the last clip of a state, 3000 when the state is unknown; original name unknown.
