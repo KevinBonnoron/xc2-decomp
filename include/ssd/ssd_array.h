@@ -40,6 +40,15 @@ public:
     unknown10[unknown08] = value;
     unknown08++;
   }
+  // Inferred role: append value like unknown003, growing through SetSize; original name unknown.
+  void unknown004(const T &value) {
+    int count = unknown08;
+    if (unknown0c <= count) {
+      SetSize(unknown0c + 16);
+    }
+    unknown10[unknown08] = value;
+    unknown08++;
+  }
 
   int unknown08; // Inferred role: element count; original member name unknown.
   int unknown0c; // Inferred role: capacity; original member name unknown.
