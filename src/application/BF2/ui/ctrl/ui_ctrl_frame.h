@@ -27,7 +27,6 @@ public:
   // Name from the symbols Vector<UICtrlFrame::ObjPosInfo>::erase (0x71006cd474) and expand (0x71006cd5e0). The copy constructor assigns in its body: with a member initializer list (or the implicit
   // one) expand uses the source and destination registers the other way round.
   struct ObjPosInfo {
-    ObjPosInfo() {}
     ObjPosInfo(const ObjPosInfo &other) : unknown00(other.unknown00) {
       unknown04.x = other.unknown04.x;
       unknown04.y = other.unknown04.y;
