@@ -154,6 +154,55 @@ bool GfGameCond::isQuest(u32 condition) {
   return emptyCount != QUEST_UNKNOWN_2 * 2;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves a quest out of the states the condition excludes, to the first state outside of [min, max]. User: GfGameCond::applyQuest (0x7100311c6c, 158 instructions). The two passes of the
+// unrolled state loop compare differently in the game (cmp #3; b.hs at 0x7100311ec4, cmp #2; b.hi at 0x7100311ed4), which a chain of tests on max does not give. Written in applyQuest: 159.
+static void leaveQuestStates(u32 condition, u32 index, QuestID quest) {
+  u32 state = GfQuestInfo::getState(quest);
+  u32 min = s_bdatCond->getConditionQuestNotQuestFlagMin(condition, index);
+  u32 max = s_bdatCond->getConditionQuestNotQuestFlagMax(condition, index);
+  if (min <= state && state <= max) {
+    for (u32 next = QSTATE_UNKNOWN_0; next <= QSTATE_UNKNOWN_3; next++) {
+      if (next < min || max < next) {
+        GfQuestInfo::setState(quest, static_cast<QSTATE>(next));
+        break;
+      }
+    }
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves a quest to the last state the condition asks for. User: GfGameCond::applyQuest (0x7100311c6c, 158 instructions). Written in applyQuest: 159; both helpers written in it: 160.
+static void enterQuestStates(u32 condition, u32 index, QuestID quest) {
+  u32 state = GfQuestInfo::getState(quest);
+  u32 min = s_bdatCond->getConditionQuestQuestFlagMin(condition, index);
+  u32 max = s_bdatCond->getConditionQuestQuestFlagMax(condition, index);
+  if (min > state || state > max) {
+    GfQuestInfo::setState(quest, static_cast<QSTATE>(max));
+  }
+}
+
+void GfGameCond::applyQuest(u32 condition) {
+  for (u32 i = 0; i < 2; i++) {
+    u32 questFlag = s_bdatCond->getConditionQuestNotQuestFlag(condition, i);
+    QuestID quest;
+    quest.unknown00 = questFlag;
+    quest.unknown02 = questFlag >> 16;
+    if (!quest.empty()) {
+      leaveQuestStates(condition, i, quest);
+    }
+  }
+  for (u32 i = 0; i < 2; i++) {
+    u32 questFlag = s_bdatCond->getConditionQuestQuestFlag(condition, i);
+    QuestID quest;
+    quest.unknown00 = questFlag;
+    quest.unknown02 = questFlag >> 16;
+    if (!quest.empty()) {
+      enterQuestStates(condition, i, quest);
+    }
+  }
+}
+
 bool GfGameCond::isScenario(u32 condition) {
   u16 scenario = GfDataUtil::getScenarioFlag();
   u16 scenarioMin = s_bdatCond->getConditionScenarioScenarioMin(condition);

@@ -113,6 +113,7 @@ public:
   bool seqTexDraw();
   bool seqTexLoad();
   bool seqNext();
+  bool seqGimik();
   bool seqTexDelete();
   bool seqTexDeleteWait();
   bool seqTexLoadWait();

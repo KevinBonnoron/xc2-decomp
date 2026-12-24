@@ -241,9 +241,11 @@ static_assert(sizeof(unknown006) == 0x28, "");
 struct _NaviCalcResInfo {
   u8 _00[0x18];
   u32 *unknown18; // Inferred role: bit table of the meshes tested by NvmshUtilColi; original member name unknown.
+  u8 _20[0x40 - 0x20];
 };
 
 static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");
+static_assert(sizeof(_NaviCalcResInfo) == 0x40, "");
 
 // Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
 // checkChacheRoot reads; calcNaviInfoUpdate (0x71008efd94) fills the way point tables at 0x190. The offsets at 0x140,
@@ -346,6 +348,7 @@ public:
   void calcMoveVecRay(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
   int seachNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
   bool seachNaviMesh(NvmshColiResult &result, int index);
+  bool seachNaviMesh(NvmshColiResult &result, const _NaviStMeshId &meshId, bool flag, const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius);
   int seachWideAreaNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
   bool seachWideAreaNaviMesh(NvmshColiResult &result, int index);
   bool stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable);
