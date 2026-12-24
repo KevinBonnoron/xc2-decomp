@@ -18,6 +18,7 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_field_skill_adapter.h"
 #include "gf/menu/adapter/gf_menu_world_map_adapter.h"
 #include "gf/menu/adapter/gf_menu_zone_map_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
@@ -42,11 +43,13 @@
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
+#include "ui/input/ui_input_pointer.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/stream/ui_stream_manager.h"
@@ -1367,6 +1370,104 @@ u32 GfMenuObjWorldMap::getFloor() {
   }
   u16 image = unknown2f0->getContents(unknown2f0->getIndex(false)).unknown00;
   return Bdat::getVal(unknown2f78, "menuMapImage", image).valueU16;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Written inside GfMenuObjWorldMap::seqNext (0x71004eceb4), the control parameter lies below the accessor of LAY_main instead of sharing the slot of the frame setting above it.
+static void openZoneScrollBar(u32 handle) {
+  GfMenuObjUtil::CtrlParam scroll;
+  scroll.unknown005(1, 0.3f);
+  scroll.unknown0c = 1;
+  GfMenuObjUtil::startCtrl(handle, scroll, nullptr);
+}
+
+bool GfMenuObjWorldMap::seqNext() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  GfMenuObjUtil::CtrlParam param;
+  param.unknown005(1, 0.1f);
+  param.unknown04 = 1;
+  GfMenuObjUtil::startCtrl(main.searchChild("LAY_floor"), param, nullptr);
+  mm::Rect<s16> rect;
+  ui::UIObjectAcc(main.searchChild("IMG_frame")).getRect(rect, 2);
+  {
+    ui::UIInputPointer::SelectionSetup selection;
+    selection.unknown10 = unknown6b8;
+    selection.unknown08 = 0x100010;
+    selection.unknown00 = rect;
+    GfMenuObject::setupPointerSelection(main.searchChild("LAY_zonemap"), selection);
+  }
+  {
+    ui::UICtrlFrame::Setting setting;
+    setting.unknown08 = unknown694.c_str();
+    setting.unknown00 = "IMG_frame";
+    setting.unknown10 = "LAY_frame_cursor";
+    setting.unknown20 = 0x20;
+    setting.unknown2c = 0.2f;
+    setting.unknown24 = 0.2f;
+    setting.unknown38 = unknown6b8;
+    setting.unknown18 = "LAY_icon";
+    unknown2e0 = ui::UICtrlFrame::create(main.searchChild("LAY_frame"), setting);
+    if (unknown2e0 != nullptr) {
+      unknown2e0->setupEventHanding(main.searchChild("LAY_zonemap"), 3);
+      main.setDispChild(true, "LAY_frame_cursor");
+      {
+        ui::UIObjectAcc pointer(main.unknown10, "IMG_frame_cursor_pointer");
+        pointer.startAnimation("loop", false);
+      }
+      {
+        ui::UIObjectAcc text(main.unknown10, "LAY_frame_cursor_text");
+        GfMenuObjUtil::DockingOption option;
+        option.unknown04 = mm::Pnt<s16>(0, -40);
+        option.unknown08 = rect;
+        option.unknown08.x -= 0x40;
+        option.unknown08.width += 0x80;
+        GfMenuObjUtil::createDockPluginEx(text.unknown10, main.searchChild("LAY_frame_cursor"), 3, option);
+        text.setAlpha(0.0f);
+      }
+      {
+        ui::UIObjectAcc skill(main.unknown10, "LAY_field_skill");
+        GfMenuObjUtil::DockingOption option;
+        option.unknown04 = mm::Pnt<s16>(0, -76);
+        option.unknown08 = rect;
+        option.unknown08.x -= 0x40;
+        option.unknown08.width += 0x80;
+        option.unknown08.height += 0x40;
+        GfMenuObjUtil::createDockPluginEx(skill.unknown10, main.searchChild("LAY_frame_cursor"), 3, option);
+        skill.setAlpha(0.0f);
+      }
+      mm::mtl::FixStr<32> name;
+      int count = main.countChild("LAY_field_skill@%02d", 1);
+      for (int i = 0; i < count; i++) {
+        name.format("TXT_field_skill_name@%02d", i + 1);
+        GfMenuFieldSkillAdapter *adapter = GfMenuFieldSkillAdapter::createFromList(main.searchChild(name.c_str()), 0, m_menuFieldSkillList, i);
+        if (adapter != nullptr) {
+          adapter->setUpdateAfter();
+          name.format("LAY_field_skill@%02d", i + 1);
+          adapter->unknown24 = main.searchChild(name.c_str());
+        }
+        name.format("TXT_field_skill_lv@%02d", i + 1);
+        adapter = GfMenuFieldSkillAdapter::createFromList(main.searchChild(name.c_str()), 1, m_menuFieldSkillList, i);
+        if (adapter != nullptr) {
+          adapter->setUpdateAfter();
+        }
+      }
+      unknown2e8 = 1.0f;
+    }
+  }
+  unknown164(main.searchChild("LAY_zonemap"), 0x101);
+  if (!unknown2f0->isGroupMode()) {
+    if (unknown2f0->getSize() == 0) {
+      ui::UIObjectAcc point(main.unknown10, "LAY_point_sellect");
+      point.setDisp(true);
+      GfMenuObject::setupInputSelection(point.unknown10, -1, 0);
+      GfMenuObject::enableFSInput(2);
+      GfMenuObjOperationInfo::add(point.unknown10, 0, 0, 0);
+      openZoneScrollBar(point.searchChild("LAY_zone_scroll_bar"));
+    } else {
+      unknown163(main.searchChild("LAY_point_sellect"), 0x103, 0);
+    }
+  }
+  return true;
 }
 
 bool GfMenuObjWorldMap::seqTexDelete() {

@@ -60,6 +60,8 @@ public:
   };
 
   struct DockingOption {
+    DockingOption() : unknown00(0), unknown04(0, 0), unknown08(mm::Rect<s16>::zero()) {}
+
     u32 unknown00;           // Inferred role: align type; original member name unknown.
     mm::Pnt<s16> unknown04;  // Inferred role: offset; original member name unknown.
     mm::Rect<s16> unknown08; // Inferred role: area; original member name unknown.
