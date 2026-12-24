@@ -703,6 +703,19 @@ int DrCalcViewWork::unistatic_mpf_OldViewPos(f32 *work) {
   return 4;
 }
 
+int DrCalcViewWork::unistatic_mpf_Dither(f32 *work) {
+  grlib::CGLibTextureBuffer &texture = m_drMan->m_drIniSys->unknown98[1];
+  f32 width = texture.getWidth();
+  f32 height = texture.getHeight();
+  work[0] = m_drMan->unknown5b8->unknown18 * 0.25f;
+  f32 y = (1.0f / height) * m_drMan->unknown5b8->unknown1c;
+  work[1] = y;
+  work[2] = 4.0f / width;
+  f32 w = width * 0.25f;
+  work[3] = w;
+  return 4;
+}
+
 int DrCalcViewWork::unistatic_digher_val(f32 *work, bool isJitter) {
   grlib::CGLibTextureBuffer &texture = m_drMan->m_drIniSys->unknown98[1];
   f32 width = texture.getWidth();
