@@ -16,6 +16,58 @@ struct alignas(16) Mat44 {
 
   Mat44() {}
 
+  Mat44(f32 m00, f32 m01, f32 m02, f32 m03, f32 m10, f32 m11, f32 m12, f32 m13, f32 m20, f32 m21, f32 m22, f32 m23, f32 m30, f32 m31, f32 m32, f32 m33) {
+    rows[0][0] = m00;
+    rows[0][1] = m01;
+    rows[0][2] = m02;
+    rows[0][3] = m03;
+    rows[1][0] = m10;
+    rows[1][1] = m11;
+    rows[1][2] = m12;
+    rows[1][3] = m13;
+    rows[2][0] = m20;
+    rows[2][1] = m21;
+    rows[2][2] = m22;
+    rows[2][3] = m23;
+    rows[3][0] = m30;
+    rows[3][1] = m31;
+    rows[3][2] = m32;
+    rows[3][3] = m33;
+  }
+
+  // Inferred operators (with the constructor above): the element-wise arithmetic of DrPixlPostObjCubeMapMultiIBL::generateSH2 (1.0.0: 0x71008b9c58).
+  Mat44 operator*(f32 scale) const {
+    return Mat44(rows[0][0] * scale,
+                 rows[0][1] * scale,
+                 rows[0][2] * scale,
+                 rows[0][3] * scale,
+                 rows[1][0] * scale,
+                 rows[1][1] * scale,
+                 rows[1][2] * scale,
+                 rows[1][3] * scale,
+                 rows[2][0] * scale,
+                 rows[2][1] * scale,
+                 rows[2][2] * scale,
+                 rows[2][3] * scale,
+                 rows[3][0] * scale,
+                 rows[3][1] * scale,
+                 rows[3][2] * scale,
+                 rows[3][3] * scale);
+  }
+  Mat44 operator+(const Mat44 &matrix) const {
+    Mat44 result;
+    for (int i = 0; i < 16; i++) {
+      result.unknown00[i] = unknown00[i] + matrix.unknown00[i];
+    }
+    return result;
+  }
+  Mat44 &operator+=(const Mat44 &matrix) {
+    for (int i = 0; i < 16; i++) {
+      unknown00[i] = unknown00[i] + matrix.unknown00[i];
+    }
+    return *this;
+  }
+
   void setRotXYZ(const Vec3 &rot) {
     f32 sinX = sinf(rot.x);
     f32 cosX = cosf(rot.x);
