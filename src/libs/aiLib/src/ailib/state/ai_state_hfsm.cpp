@@ -12,15 +12,15 @@ template void mm::mtl::Queue<void *>::push_back(void *const &);
 namespace ai {
 
 Hfsm::Hfsm(mm::mtl::IAllocator *allocator)
-    : unknown00(nullptr), m_pState(nullptr), m_stateInfos(allocator), unknown38(allocator), unknown68(allocator), unknown70(nullptr), unknown78(0), m_setup(false), m_inside(false) {}
+    : unknown00(nullptr), m_pState(nullptr), m_stateInfos(allocator), m_stateBufferQueue(allocator), unknown68(allocator), unknown70(nullptr), unknown78(0), m_setup(false), m_inside(false) {}
 
 void Hfsm::endSetup() {
   m_setup = false;
-  u32 capacity = unknown38.capacity();
+  u32 capacity = m_stateBufferQueue.capacity();
   u8 *buffer = static_cast<u8 *>(unknown68->allocate(unknown78 * capacity, 16));
   unknown70 = buffer;
   for (u32 i = 0; i < capacity; i++) {
-    unknown38.unknown001(buffer);
+    m_stateBufferQueue.unknown001(buffer);
     buffer += unknown78;
   }
 }
@@ -32,7 +32,7 @@ void Hfsm::beginSetup(void *owner, u32 stateCount, u32 maxDepth) {
   MM_ASSERT(maxDepth <= MAX_DEPTH);
   unknown00 = owner;
   m_stateInfos.resize(stateCount);
-  unknown38.reserve(maxDepth * 2);
+  m_stateBufferQueue.reserve(maxDepth * 2);
   m_setup = true;
 }
 
@@ -44,7 +44,7 @@ void Hfsm::setState(u32 state) {
 
 void Hfsm::cleanup() {
   clearState();
-  unknown38.clear();
+  m_stateBufferQueue.clear();
   unknown68->deallocate(unknown70);
 }
 
@@ -56,7 +56,7 @@ void Hfsm::clearState() {
   while (state != nullptr) {
     State *next = state->unknown10;
     state->~State();
-    unknown38.push_back(state);
+    m_stateBufferQueue.push_back(state);
     state = next;
   }
   m_pState = nullptr;

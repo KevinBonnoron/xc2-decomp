@@ -495,6 +495,7 @@ public:
   f32 GetLandHeight() const;
   bool IsEnableRecastSpAttack() const;
   void WarpMirrorCopy();
+  bool SetFallDead();
   bool SetBlow(const mm::Vec3 &direction, f32 horizontalRate, f32 verticalRate, f32 time);
   f32 GetPosLandHeight(const mm::Vec3 &position, f32, f32) const;
   void ModifyMoveData_FloatWater();

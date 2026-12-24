@@ -1137,3 +1137,9 @@ clang's GVN reads two neighbouring members with one wide load only when the firs
 The last pass that touches float registers, `AArch64A57FPLoadBalancing`, alternates odd and even destination registers for the `fmul` and `fmadd` chains of a block. `s0` in the game and `s3` for us with the
 same instructions everywhere else is this pass (`llc -debug-only=aarch64-a57-fp-load-balancing` shows it). A chain whose last use the pass cannot see is left alone, and a named variable has that effect:
 `weight = (...) * 0.5f; weight -= 2.0f;` matches in the same listener where `weight = (...) * 0.5f - 2.0f;` does not.
+
+### The asserts of unwritten functions name members (2026-12-24)
+
+`check` compares the assert strings of the functions we wrote, so a member keeps its `unknownXX` name as long as the function that asserts on it is missing. Search the strings of the game for the identifiers our
+sources do not have (`pRange->limitAngleUp`, `!limit.fwdLS.isZero()`, `m_stateInfos[stateID].createFunc`), then read the load before the assert to see which offset each name belongs to. The two `solve` functions
+of the anm IK solvers gave eight names that way.
