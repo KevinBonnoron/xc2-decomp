@@ -158,6 +158,25 @@ bool StateUtilField::isSlideGroundLanding(GfComPropertyPc &property) {
   return mm::acos(cosine) * mm::RAD_TO_DEG > param->minAngle;
 }
 
+bool StateUtilField::isSlideSlope(GfComPropertyPc &property) {
+  EnviromentSensor *sensor = property.getEnvSensor();
+  bool isSlope = false;
+  bool isLanding;
+  if (sensor->unknown24_0 && ((sensor->m_verticalData.unknown30 >> 5) & 1)) {
+    const SlideParam *param = property.unknown004();
+    const mm::Plane &plane = sensor->m_verticalData.unknown10;
+    f32 cosine = mm::clamp(plane.normal.x * mm::Vec3::unitY.x + plane.normal.y * mm::Vec3::unitY.y + plane.normal.z * mm::Vec3::unitY.z, -1.0f, 1.0f);
+    if (mm::acos(cosine) * mm::RAD_TO_DEG > param->minAngle) {
+      f32 height = property.unknown160.unknown00.y - sensor->m_verticalData.unknown00.y;
+      isLanding = height >= -0.001f && height <= param->slideLandHeight;
+      isSlope = true;
+    }
+  }
+  // Decision 62: isLanding is declared without a value: `&&` does not read it without a slope, but the game's `and` does (w9 is set only at 0x710055055c and 0x710055058c; the branches at
+  // 0x7100550448, 0x7100550450 and 0x710055053c skip both, and 0x7100550574 is `and w0, w9, w8`). Against 94 instructions, `isLanding = false;` first gives 95.
+  return isSlope && isLanding;
+}
+
 bool StateUtilField::isEndSlipPosuture(GfComBehaviorPc &behavior) {
   GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
   const SlideParam *param = property->unknown004();

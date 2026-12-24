@@ -59,6 +59,7 @@ public:
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
   void UpdateProc(const fw::UpdateInfo &updateInfo);
+  int GetFreeDataIndex() const;
 
   u8 _08[0x10 - 0x08];
   EFFECT_DATA unknown10[EFFECT_DATA_COUNT];                     // Inferred role: effects; original member name unknown.

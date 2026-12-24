@@ -67,6 +67,16 @@ void EffectManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpda
 
 void EffectManager::PreUpdateProc(const fw::UpdateInfo &) {}
 
+int EffectManager::GetFreeDataIndex() const {
+  for (int i = 0; i < EFFECT_DATA_COUNT; i++) {
+    bool isUsed = unknown10[i].unknown261;
+    if (!isUsed) {
+      return i;
+    }
+  }
+  return -1;
+}
+
 void EffectManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
 
 } // namespace btl

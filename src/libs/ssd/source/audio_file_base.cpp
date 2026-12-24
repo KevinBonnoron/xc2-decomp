@@ -62,6 +62,26 @@ Result AudioFileBase::OpenFileBase(AudioFileBase **file, const TextRef &name) {
   return result;
 }
 
+Result AudioFileBase::OpenFileBase(AudioFileBase **file, IoStreamBase *stream) {
+  MediaFileType fileType = MEDIA_FILE_TYPE_UNKNOWN_1;
+  MediaContentsHeader::CheckFileType(stream, &fileType);
+  AudioFileBase *base = CreateFileBase(fileType, nullptr);
+  if (file == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  base->Open(stream);
+  Allocator::Block *block = SoundMemory::allocator_->NewBufferImpl(0x800, 1, 16);
+  void *buffer = block != nullptr ? block->unknown08 : nullptr;
+  base->unknown10 = buffer;
+  base->PreLoad();
+  base->unknown10 = nullptr;
+  Allocator *allocator = SoundMemory::allocator_;
+  allocator->DeleteBufferImpl(allocator->GetMemoryBlock(buffer));
+  base->unknown1a = false;
+  *file = base;
+  return static_cast<Result>(0);
+}
+
 AudioFileBase *AudioFileBase::CreateFileBase(MediaFileType fileType, u8 *data) {
   AudioFileBase *file;
   bool allocated;

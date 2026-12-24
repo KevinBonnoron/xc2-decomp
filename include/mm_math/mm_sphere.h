@@ -1,11 +1,16 @@
 #pragma once
 #include <math.h>
 
+#include <string.h>
+
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_aabb.h"
 #include "mm_math/mm_line2.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_obb.h"
 #include "mm_math/mm_prim_base.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -18,8 +23,39 @@ public:
     unknown004(rot, matrix);
     scale = Vec3(1.0f, 1.0f, 1.0f);
   }
-  void getOBB(Obb &obb) const override;
-  void getAABB(Aabb &aabb) const override;
+  Sphere(const Vec3 &position, f32 radius) : PrimBase(PRIM_SPHERE) {
+    pos = position;
+    scale = Vec3(radius, radius, radius);
+    rot = Quat::identity;
+  }
+  // The virtual members are defined in the class: they and the vtable are weak in Torna (_ZNK2mm6Sphere6getOBBERNS_3ObbE, getAABB, isCollide, _ZTVN2mm6SphereE), while those of mm::Cube are global.
+  void getOBB(Obb &obb) const override {
+    // Decision 62: the game multiplies the rotation by a matrix that nothing wrote (fmov s0, wzr and fmul s0, s0, s0 at 0x710073b0d4 and 0x710073b0e4). With the matrix set to
+    // the identity first: 153 instructions against 73; set to zero: 73 instructions with 13 not aligned.
+    Mat44 matrix;
+    Mat44 rotation;
+    mm::unknown001(rotation, rot);
+    matrix.unknown009(matrix, rotation);
+    Vec3 position;
+    memcpy(&position, &pos, sizeof(f32) * 3);
+    matrix.setTrans(position);
+    obb.setMat(matrix, scale);
+  }
+  void getAABB(Aabb &aabb) const override {
+    const Vec3 &position = getPos();
+    f32 radius = scale.x;
+    Vec3 max;
+    max.x = radius + position.x;
+    max.y = radius + position.y;
+    max.z = radius + position.z;
+    const Vec3 &center = getPos();
+    radius = scale.x;
+    Vec3 min;
+    min.x = center.x - radius;
+    min.y = center.y - radius;
+    min.z = center.z - radius;
+    aabb.set(max, min);
+  }
   // The two line tests are defined here: they are weak in the sibling build (dynamic symbols of its main.bin), and the callers depend on it (a line passed to a
   // weak function is loaded again after every sqrtf).
   bool isCross(const Line2 &line) const {
@@ -112,7 +148,17 @@ public:
     Vec3 firstEnd = line.end - first;
     return firstStart.x * firstEnd.x + firstStart.y * firstEnd.y + firstStart.z * firstEnd.z > 0.0f ? 0 : 2;
   }
-  bool isCollide(const PrimBase &prim) const override;
+  bool isCollide(const PrimBase &prim) const override {
+    switch (prim.getType()) {
+    case PRIM_CUBE:
+      return prim.isCollide(*this);
+    case PRIM_CYLINDER:
+      return prim.isCollide(*this);
+    case PRIM_SPHERE:
+      return isCollideSphere(*this);
+    }
+    return false;
+  }
 
   // __LINE__ must be 321 as in the original header: it is the line argument of the assert.
 #line 319

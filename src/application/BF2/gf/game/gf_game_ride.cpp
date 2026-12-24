@@ -209,6 +209,19 @@ bool GfGameRide::isRider(GF_OBJ_HANDLE *handle) {
   return false;
 }
 
+bool GfGameRide::isRideOnPair() {
+  GfObjSetup *setup = GfObjUtil::getObjSetup(GfGameManager::getPartyLeaderDriver());
+  bool isRide;
+  bool isLeader = false;
+  if (setup != nullptr && GfGameScene::get() != nullptr) {
+    isRide = GfGameScene::get()->isRideParty(setup->unknown14);
+    isLeader = true;
+  }
+  // Decision 62: isRide is declared without a value: `&&` does not read it without a setup or a scene, but the game's `and` does (w0 is set by the call only; the branches at 0x7100332c04 and
+  // 0x7100332c14 skip it and 0x7100332c30 is `and w0, w0, w8`). Against 18 instructions, `isRide = false;` first gives 16.
+  return isLeader && isRide;
+}
+
 GfGameRide::GfGameRide() : unknown28(unknown020), unknown30(unknown020) {}
 
 GfGameRide::~GfGameRide() {}

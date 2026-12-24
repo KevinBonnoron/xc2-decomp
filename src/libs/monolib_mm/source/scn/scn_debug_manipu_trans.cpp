@@ -173,6 +173,57 @@ int ScnDebugManipuTrans::getSelectedAxisArrowPick(EventView *event, const mm::Ve
   return 0;
 }
 
+int ScnDebugManipuTrans::getSelectedAxisPlanePick(EventView *event, const mm::Vec3 &position) {
+  ScnObjCam *cam = m_scn->getCam(event->unknown18);
+  mm::Vec3 origin;
+  bool isOriginVisible = ScnCamUtil::getScreenPos(origin, cam, false, position);
+  mm::Vec3 sideScreen;
+  bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+  if (!isOriginVisible || !isSideVisible) {
+    return 0;
+  }
+  origin.z = 0.0f;
+  sideScreen.z = 0.0f;
+  mm::Vec3 delta = origin - sideScreen;
+  f32 scale = 12.0f / sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  mm::Vec3 first;
+  mm::Vec3 second;
+  mm::Vec3 third;
+  mm::Vec3 fourth;
+  // Decision 62: with unknown388 outside 4..7 the game passes the four unwritten corners to checkPointPos4 (b.hi at 0x710074ed48 to 0x710074f46c, after the stores of case 7). 560 instructions;
+  // zeroing the corners before the switch gives 572, in a `default:` arm 573.
+  switch (unknown388) {
+  case 4:
+    ScnCamUtil::getScreenPos(first, cam, false, unknown30.unknown023(mm::Vec3(scale, scale, 0.0f)) + position);
+    ScnCamUtil::getScreenPos(second, cam, false, unknown30.unknown023(mm::Vec3(scale, -scale, 0.0f)) + position);
+    ScnCamUtil::getScreenPos(third, cam, false, unknown30.unknown023(mm::Vec3(-scale, -scale, 0.0f)) + position);
+    ScnCamUtil::getScreenPos(fourth, cam, false, unknown30.unknown023(mm::Vec3(-scale, scale, 0.0f)) + position);
+    break;
+  case 5:
+    ScnCamUtil::getScreenPos(first, cam, false, unknown30.unknown023(mm::Vec3(scale, 0.0f, scale)) + position);
+    ScnCamUtil::getScreenPos(second, cam, false, unknown30.unknown023(mm::Vec3(scale, 0.0f, -scale)) + position);
+    ScnCamUtil::getScreenPos(third, cam, false, unknown30.unknown023(mm::Vec3(-scale, 0.0f, -scale)) + position);
+    ScnCamUtil::getScreenPos(fourth, cam, false, unknown30.unknown023(mm::Vec3(-scale, 0.0f, scale)) + position);
+    break;
+  case 6:
+    ScnCamUtil::getScreenPos(first, cam, false, unknown30.unknown023(mm::Vec3(0.0f, scale, scale)) + position);
+    ScnCamUtil::getScreenPos(second, cam, false, unknown30.unknown023(mm::Vec3(0.0f, scale, -scale)) + position);
+    ScnCamUtil::getScreenPos(third, cam, false, unknown30.unknown023(mm::Vec3(0.0f, -scale, -scale)) + position);
+    ScnCamUtil::getScreenPos(fourth, cam, false, unknown30.unknown023(mm::Vec3(0.0f, -scale, scale)) + position);
+    break;
+  case 7:
+    first = mm::Vec3(origin.x + 12.0f, origin.y + 12.0f, 0.0f);
+    second = mm::Vec3(origin.x + 12.0f, origin.y - 12.0f, 0.0f);
+    third = mm::Vec3(origin.x - 12.0f, origin.y - 12.0f, 0.0f);
+    fourth = mm::Vec3(origin.x - 12.0f, origin.y + 12.0f, 0.0f);
+    break;
+  }
+  if (ScnUtil::checkPointPos4(first, second, third, fourth, event->unknown08)) {
+    return unknown388;
+  }
+  return 0;
+}
+
 void ScnDebugManipuTrans::render(DebDraw *debDraw) {
   if (!unknown20) {
     return;

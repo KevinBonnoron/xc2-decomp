@@ -1,8 +1,13 @@
 #include "battle/effect/effect_move_component.h"
 
+#include <math.h>
+
 #include "battle/battle_global.h"
 #include "battle/misc_battle.h"
+#include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "gf/object/gf_obj_acc.h"
+#include "mm_math/mm_mat44.h"
 
 namespace btl {
 
@@ -22,6 +27,19 @@ void EffectMoveComponent::Initialize() {
   unknown50 = mm::Vec3::zero;
   unknown60 = 0.0f;
   unknowna5 = MOVE_TYPE_NONE;
+}
+
+f32 EffectMoveComponent::CalcFakeGravity(const mm::Vec3 &position, const mm::Vec3 &target, f32 time) const {
+  mm::Vec3 direction = unknown50;
+  f32 result = time;
+  if (result < 0.0f) {
+    result = Misc::CalcLengthXZ(position, target) / (sqrtf(1.0f - direction.y * direction.y) * unknown6c);
+  }
+  if (result > 0.0f) {
+    f32 t = result * (1.0f / 30.0f);
+    return (target.y - position.y - result * (unknown6c * direction.y)) * -2.0f / (t * t);
+  }
+  return 9.80665f;
 }
 
 void EffectMoveComponent::SetGravity(f32 gravity) { this->unknown84 = gravity * 0.5f; }
@@ -49,6 +67,41 @@ void EffectMoveComponent::UpdateNormal(f32 time, f32 frame, const mm::Vec3 &) {
       bool isAccel = unknown78 > 0.0f ? nextSpeed < unknown70 : nextSpeed > unknown70;
       unknown6c = isAccel ? nextSpeed : unknown70;
     }
+  }
+}
+
+void EffectMoveComponent::UpdateLinkObj(f32 time, f32 frame, const mm::Vec3 &position) {
+  mm::Vec3 linkPosition = mm::Mat44::identity.unknown004();
+  gf::GfObjAcc acc(unknown00_1.unknown00);
+  int bone = acc.getBoneIdx(unknown00_1.unknown08);
+  if (bone >= 0) {
+    fw::Transform transform;
+    acc.getBoneTransform(transform, bone);
+    linkPosition = transform.unknown00;
+  }
+  f32 remaining;
+  f32 ratio;
+  if (unknown00_1.unknown10 <= frame) {
+    remaining = 0.0f;
+    ratio = 1.0f;
+  } else {
+    remaining = unknown00_1.unknown10 - frame;
+    ratio = frame / unknown00_1.unknown10;
+  }
+  unknown00_1.unknown10 = remaining;
+  f32 blend = 1.0f - ratio;
+  mm::Vec3 blended = position * blend + linkPosition * ratio;
+  unknown40.x = blended.x - position.x;
+  unknown40.y = blended.y - position.y;
+  unknown40.z = blended.z - position.z;
+  if (ratio < 1.0f && unknown84 != 0.0f) {
+    f32 velocity = unknown6c * frame;
+    velocity = unknown50.y * velocity;
+    f32 previous = unknown88;
+    unknown88 = previous + time;
+    f32 gravity = velocity;
+    gravity -= unknown84 * (unknown88 * unknown88 - previous * previous);
+    unknown40.y += __builtin_fmaxf(gravity, 0.0f);
   }
 }
 
