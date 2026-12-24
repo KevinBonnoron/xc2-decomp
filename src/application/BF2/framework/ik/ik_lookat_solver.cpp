@@ -1,13 +1,18 @@
 #include <stddef.h>
 
+#include "anm/anm_look_at_ik_solver.h"
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
 #include "framework/ik/ik_look_at_solver.h"
+#include "framework/ik/ik_solver.h"
 #include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
+#include "framework/reference_frame.h"
 #include "framework/reflection.h"
 #include "fw/fw_param_manager.h"
+#include "fw/fw_transform.h"
+#include "fw/fw_update_info.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_quat_impl_nx.h"
@@ -17,7 +22,6 @@
 #include "types.h"
 
 namespace fw {
-class ReferenceFrame;
 
 void LookAtIkSolver::BoxLimit::createReflection(Reflection *reflection, const char *name, u32 index) {
 #line 23
@@ -63,11 +67,11 @@ bool LookAtIkSolver::setupLimit(const ParamAdapter &param, const char *boneName,
 void LookAtIkSolver::resetLimit() {
   mm::Quat rotation = unknown18->getBoneModelSpace(unknownc8).unknown10;
   mm::Quat::inverse(rotation);
-  unknown50 = mm::Vec3::zero;
-  unknown40 = rotation.rotate(mm::Vec3::unitZ);
-  unknown60 = mm::Vec3::unitZ;
-  unknown70 = 3.1415927f;
-  unknown90 = mm::Vec3::unitY;
+  unknown40.unknown10 = mm::Vec3::zero;
+  unknown40.unknown00 = rotation.rotate(mm::Vec3::unitZ);
+  unknown40.unknown20 = mm::Vec3::unitZ;
+  unknown40.unknown30 = 3.1415927f;
+  unknown80.unknown10 = mm::Vec3::unitY;
   resetLimitParam();
 }
 
@@ -88,10 +92,41 @@ void LookAtIkSolver::startTargetFade(f32 time) {
 
 void LookAtIkSolver::resetLimitParam() {
   const f32 *limit = m_paramAdapter.get<f32>();
-  unknown80 = limit[0] * mm::DEG_TO_RAD;
-  unknown84 = limit[1] * mm::DEG_TO_RAD;
-  unknown88 = limit[2] * mm::DEG_TO_RAD;
-  unknown8c = limit[3] * mm::DEG_TO_RAD;
+  unknown80.unknown00 = limit[0] * mm::DEG_TO_RAD;
+  unknown80.unknown04 = limit[1] * mm::DEG_TO_RAD;
+  unknown80.unknown08 = limit[2] * mm::DEG_TO_RAD;
+  unknown80.unknown0c = limit[3] * mm::DEG_TO_RAD;
+}
+
+void LookAtIkSolver::calcIK(const UpdateInfo &info) {
+  if (unknown24 != unknown002_2) {
+    mm::Quat rotation;
+    unknownb0 = unknown003(unknown10->unknown40.unknown00, unknown10->unknown40.unknown10, unknowna0, rotation);
+    mm::unknown010(rotation, unknownb0);
+  }
+  mm::Vec3 target = unknownb0;
+  if (target.y >= 0.0f) {
+    target.y = target.y * unknowncc;
+  } else {
+    target.y = target.y * unknownd0;
+  }
+
+  anm::QsTransform transform = unknown18->getBoneModelSpace(unknownc8);
+  anm::LookAtIKSolver::solve(unknown40, target, unknown20, &transform, &unknown80);
+  if (unknownd4) {
+    f32 t;
+    unknownf0 = info.unknown04 + unknownf0;
+    if (unknownf0 >= unknownf4) {
+      unknownd4 = false;
+      t = 1.0f;
+    } else {
+      t = unknownf0 / unknownf4;
+    }
+    t = calcBezier(t, 0.0f, 1.0f);
+    unknown005(transform.unknown10, unknowne0, transform.unknown10, t);
+    unknown004(transform.unknown10);
+  }
+  unknown18->setBoneModelSpace(unknownc8, transform, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);
 }
 
 void LookAtIkSolver::onDisable() {
