@@ -132,7 +132,8 @@ public:
   u32 unknown338;                                    // Role and original member name unknown.
   u8 _33c[0x340 - 0x33c];
   GfMenuReferenceItem *m_menuReferenceItem; // Inferred role: reference item; original member name unknown.
-  void *unknown348;                         // Role, type and original member name unknown, cleared by the constructor.
+  u32 unknown348;                           // Inferred role: set while the circuit expansion error is open; original member name unknown.
+  u32 unknown34c;                           // Inferred role: shown state of the item list window; original member name unknown.
   u32 unknown350;                           // Inferred role: selected sort of the item list; original member name unknown.
   u8 _354[0x358 - 0x354];
   mm::mtl::IntrusivePtr<GfMenuReferenceNumber> unknown358; // Inferred role: reference number; original member name unknown.

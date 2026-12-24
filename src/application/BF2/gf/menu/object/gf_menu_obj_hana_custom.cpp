@@ -36,6 +36,7 @@
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
+#include "ui/ui_util.h"
 
 namespace gf {
 
@@ -65,7 +66,7 @@ static const char *const unknown003[] = {"parts_category_one_S18_L1C12", "parts_
 
 GfMenuObjHanaCustom::GfMenuObjHanaCustom(u32 handle)
     : GfMenuObject(handle), unknown28(nullptr), unknown30(nullptr), unknown38(nullptr), unknown40(nullptr), unknown80(0), unknown84(0), m_menuItemList(nullptr), unknown90(nullptr), unknown98(nullptr),
-      m_menuCallContext(nullptr), unknown0a8(this), m_menuReferenceItem(nullptr), unknown348(nullptr), unknown350(0) {
+      m_menuCallContext(nullptr), unknown0a8(this), m_menuReferenceItem(nullptr), unknown348(0), unknown34c(0), unknown350(0) {
   for (int i = 0; i < 7; i++) {
     unknown48[i] = nullptr;
   }
@@ -1103,6 +1104,256 @@ void GfMenuObjHanaCustom::initialize() {
   unknown358 = unknown160();
   unknown358->unknown162(0);
   GfMenuObject::initialize();
+}
+
+// Inferred role: item type of each parts category of the parts list; original name unknown.
+struct unknown004 {
+  u32 unknown00;            // Inferred role: parts category; original member name unknown.
+  ItemType::Type unknown04; // Inferred role: item type; original member name unknown.
+};
+
+static const unknown004 unknown005[] = {
+    {1, ItemType::ITEM_TYPE_UNKNOWN_16},
+    {2, ItemType::ITEM_TYPE_UNKNOWN_17},
+    {3, ItemType::ITEM_TYPE_UNKNOWN_19},
+    {4, ItemType::ITEM_TYPE_UNKNOWN_19},
+    {5, ItemType::ITEM_TYPE_UNKNOWN_19},
+    {6, ItemType::ITEM_TYPE_UNKNOWN_20},
+    {7, ItemType::ITEM_TYPE_UNKNOWN_20},
+    {8, ItemType::ITEM_TYPE_UNKNOWN_20},
+    {9, ItemType::ITEM_TYPE_UNKNOWN_18},
+    {10, ItemType::ITEM_TYPE_UNKNOWN_18},
+    {11, ItemType::ITEM_TYPE_UNKNOWN_18},
+    {12, ItemType::ITEM_TYPE_UNKNOWN_20},
+    {13, ItemType::ITEM_TYPE_UNKNOWN_20},
+    {14, ItemType::ITEM_TYPE_UNKNOWN_20},
+};
+
+// Same argument order as in GfMenuObjBlKizunaRing, where the forms tried are listed.
+static bool isSameCall(u32 param, u32 call) { return call == param; }
+
+void GfMenuObjHanaCustom::PartsListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjHanaCustom->unknown18);
+  ui::UIObjectAcc acc(handle);
+  u32 blade = GfMenuReference::getReferenceBladeID(0);
+  switch (event.unknown00) {
+  case 1:
+    updatePartsList(acc, m_menuObjHanaCustom->unknown28, m_menuObjHanaCustom->unknown38, m_menuObjHanaCustom->unknown48);
+    setupPartsList(acc, m_menuObjHanaCustom->unknown28, m_menuObjHanaCustom->unknown38, m_menuObjHanaCustom->m_menuReferenceItem, m_menuObjHanaCustom->unknown48);
+    refreshPartsList(acc, m_menuObjHanaCustom->unknown48);
+    GfMenuObject::setupInputSelection(handle, 0, 7);
+    unknown164(handle, GfMenuTypes::unknown003_257);
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    u32 previous = event.unknown0c;
+    {
+      m_menuObjHanaCustom->unknown28->getIndex(true);
+      m_menuObjHanaCustom->unknown28->setIndex(index);
+      u32 column = m_menuObjHanaCustom->unknown28->getIndex(true);
+      mm::mtl::FixStr<32> name;
+      u32 last = m_menuObjHanaCustom->unknown48[column]->getSize() - 1;
+      if (m_menuObjHanaCustom->unknown80 > last) {
+        m_menuObjHanaCustom->unknown80 = last;
+      }
+      ui::UIObjectAcc cursor(acc.searchChild("IMG_parts_cursor"));
+      name.format("LAY_parts@%02d%02d", column + 1, m_menuObjHanaCustom->unknown80 + 1);
+      ui::UIObjectAcc slot(acc.searchChild(name.c_str()));
+      ui::UIUtil::setDockPos(cursor.unknown10, slot.unknown10, 0, true);
+      GfMenuObjHanaCustom *custom = m_menuObjHanaCustom;
+      u32 part = custom->unknown28->getContents(custom->unknown28->getIndex(false)).unknown00 + custom->unknown80;
+      MenuItemInfo equip;
+      getEquipItem(blade, part, equip);
+      m_menuObjHanaCustom->m_menuReferenceItem->m_menuItemInfo = equip;
+      ui::UIObjectAcc window(owner.searchChild("LAY_parts_window"));
+      refreshItemInfo(window, m_menuObjHanaCustom->m_menuItemList, part, 2);
+      ui::UIObjectAcc index1(acc.searchChild("TXT_hp_partsinfo_index"));
+      ui::UIObjectAcc index2(acc.searchChild("TXT_hp_partsinfo_index2"));
+      ui::UIObjectAcc headEnergy(acc.searchChild("LAY_head_en"));
+      ui::UIObjectAcc headPower(acc.searchChild("LAY_head_pow"));
+      ui::UIObjectAcc headName(acc.searchChild("TXT_head_name@01"));
+      index1.setDisp(part != 15);
+      headEnergy.setDisp(part != 15);
+      index2.setDisp(part == 15);
+      headPower.setDisp(part == 15);
+      headName.setDisp(part != 15);
+      m_menuObjHanaCustom->unknown358->unknown0c = part;
+    }
+    if (previous != 0xffffffff && index != previous) {
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1: {
+      GfMenuObjHanaCustom *custom = m_menuObjHanaCustom;
+      u32 part = custom->unknown28->getContents(custom->unknown28->getIndex(false)).unknown00 + custom->unknown80;
+      if (isExpand(blade, part)) {
+        ui::UIObjectAcc ether(owner.searchChild("LAY_need_ether"));
+        ether.setDisp(true);
+        RESULT_HANA result;
+        if (!isExpandCircuit(blade, part, result)) {
+          u32 error = result == RESULT_HANA_UNKNOWN_3 ? 0xc : 0xb;
+          GfMenuObjCommonText::openError(m_menuObjHanaCustom->m_menuCallContext, error, 0);
+          GfMenuObject::setCallContextEventHandler(m_menuObjHanaCustom->m_menuCallContext, acc.unknown10);
+          m_menuObjHanaCustom->unknown348 = 1;
+          GfMenuObjUtil::playSECommon(2);
+        } else {
+          m_menuObjHanaCustom->m_menuCallContext->reset();
+          u32 text = part == 15 ? 0xd3 : 0x45;
+          GfMenuObjCommonText::open(m_menuObjHanaCustom->m_menuCallContext, text, 0);
+          GfMenuObject::setCallContextEventHandler(m_menuObjHanaCustom->m_menuCallContext, acc.unknown10);
+          m_menuObjHanaCustom->unknown348 = 0;
+        }
+        break;
+      }
+      RESULT_HANA openResult;
+      if (isExpandParts(part) && !GfMenuHanaAdapter::isOpenCircuit(blade, part, openResult)) {
+        GfMenuObjCommonText::openError(m_menuObjHanaCustom->m_menuCallContext, 0x10, 0);
+        GfMenuObjUtil::playSECommon(2);
+        break;
+      }
+      for (u32 i = 0; i < sizeof(unknown005) / sizeof(unknown005[0]); i++) {
+        if (unknown005[i].unknown00 == part) {
+          updateItemList(m_menuObjHanaCustom->m_menuItemList, unknown005[i].unknown04);
+          u16 sortId = GfMenuObjSort::getSortID(GfMenuHanaAdapter::getSortTableId(part), 0);
+          m_menuObjHanaCustom->m_menuItemList->sort(sortId, false);
+          break;
+        }
+      }
+      if (m_menuObjHanaCustom->m_menuItemList->getSize() != 0) {
+        GfMenuObjSort::setSortLabelText(GfMenuObjSort::getSortID(GfMenuHanaAdapter::getSortTableId(part), 0), owner.searchChild("TXT_item_sort_label"));
+        m_menuObjHanaCustom->unknown350 = 0;
+        unknown164(handle, GfMenuTypes::unknown003_258);
+        unknown163(owner.searchChild("LAY_sub_window"), GfMenuTypes::unknown003_257, 0);
+        GfMenuObjUtil::playSECommonDecide();
+      } else {
+        GfMenuObjUtil::playSECommon(2);
+      }
+      break;
+    }
+    case 2:
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown163(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0);
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    case 10: {
+      GfMenuObjHanaCustom *custom = m_menuObjHanaCustom;
+      u32 part = custom->unknown28->getContents(custom->unknown28->getIndex(false)).unknown00 + custom->unknown80;
+      if (part == 1 || part == 2 || part == 15) {
+        GfMenuObjCommonText::openError(m_menuObjHanaCustom->m_menuCallContext, 0x11, 0);
+        GfMenuObjUtil::playSECommon(2);
+        break;
+      }
+      if (GfMenuHanaAdapter::getEquipParts(blade, part) != 0) {
+        removeParts(blade, part);
+        refreshPartsList(acc, m_menuObjHanaCustom->unknown48);
+        refreshEquipList(owner, blade);
+        MenuItemInfo &item = m_menuObjHanaCustom->m_menuReferenceItem->m_menuItemInfo;
+        item.unknown00 = ItemType::ITEM_TYPE_UNKNOWN_0;
+        item.unknown04 = 0;
+        item.unknown08 = 0;
+        item.m_itemHandle = GfItemHandle(0);
+        GfMenuObjUtil::playSECommonCancel();
+      }
+      break;
+    }
+    case 11: {
+      u32 column = m_menuObjHanaCustom->unknown28->getIndex(true);
+      int row = m_menuObjHanaCustom->unknown80 + 1;
+      int size = m_menuObjHanaCustom->unknown48[column]->getSize();
+      int next = row < size ? row : 0;
+      m_menuObjHanaCustom->unknown80 = next;
+      mm::mtl::FixStr<32> name;
+      name.format("LAY_parts@%02d%02d", column + 1, next + 1);
+      ui::UIObjectAcc slot(acc.searchChild(name.c_str()));
+      ui::UIObjectAcc cursor(acc.searchChild("IMG_parts_cursor"));
+      ui::UIUtil::setDockPos(cursor.unknown10, slot.unknown10, 0, true);
+      cursor.setDisp(true);
+      u32 current = m_menuObjHanaCustom->unknown80;
+      GfMenuIDList *list = m_menuObjHanaCustom->unknown48[column];
+      u32 part = list->getContents(current).unknown00;
+      MenuItemInfo equip;
+      getEquipItem(blade, part, equip);
+      m_menuObjHanaCustom->m_menuReferenceItem->m_menuItemInfo = equip;
+      m_menuObjHanaCustom->unknown358->unknown0c = part;
+      GfMenuObjUtil::playSECommonCursor();
+      break;
+    }
+    case 12: {
+      u32 column = m_menuObjHanaCustom->unknown28->getIndex(true);
+      int row = m_menuObjHanaCustom->unknown80 - 1;
+      if (row < 0) {
+        row = m_menuObjHanaCustom->unknown48[column]->getSize() - 1;
+      }
+      m_menuObjHanaCustom->unknown80 = row;
+      mm::mtl::FixStr<32> name;
+      name.format("LAY_parts@%02d%02d", column + 1, row + 1);
+      ui::UIObjectAcc slot(acc.searchChild(name.c_str()));
+      ui::UIObjectAcc cursor(acc.searchChild("IMG_parts_cursor"));
+      ui::UIUtil::setDockPos(cursor.unknown10, slot.unknown10, 0, true);
+      cursor.setDisp(true);
+      GfMenuIDList *list = m_menuObjHanaCustom->unknown48[column];
+      u32 current = m_menuObjHanaCustom->unknown80;
+      u32 part = list->getContents(current).unknown00;
+      MenuItemInfo equip;
+      getEquipItem(blade, part, equip);
+      m_menuObjHanaCustom->m_menuReferenceItem->m_menuItemInfo = equip;
+      m_menuObjHanaCustom->unknown358->unknown0c = part;
+      GfMenuObjUtil::playSECommonCursor();
+      break;
+    }
+    case 13: {
+      int shown = m_menuObjHanaCustom->unknown34c;
+      u32 equipList = owner.searchChild("LAY_equip_list");
+      if (shown == 0) {
+        unknown164(equipList, GfMenuTypes::unknown003_33);
+        ui::UIObjectAcc info(owner.searchChild("LAY_parts_info"));
+        GfMenuObject::hookCtrlEvent(info.unknown10, GfMenuObjUtil::setCommonFadeOut(info.unknown10, 2, 2));
+        m_menuObjHanaCustom->unknown34c = 1;
+      } else {
+        unknown164(equipList, GfMenuTypes::unknown003_34);
+        ui::UIObjectAcc info(owner.searchChild("LAY_parts_info"));
+        GfMenuObject::hookCtrlEvent(info.unknown10, GfMenuObjUtil::setCommonFadeIn(info.unknown10, 1, 2));
+        m_menuObjHanaCustom->unknown34c = 0;
+      }
+      GfMenuObjUtil::playSECommonDecide();
+      break;
+    }
+    }
+    break;
+  case 0x41: {
+    m_menuObjHanaCustom->m_menuItemList->getContents(m_menuObjHanaCustom->m_menuItemList->getIndex(false));
+    if (isSameCall(event.unknown08, m_menuObjHanaCustom->m_menuCallContext->unknown0c)) {
+      if ((event.unknown10 | m_menuObjHanaCustom->unknown348) == 0) {
+        u32 part = m_menuObjHanaCustom->getPartsId();
+        expandCircuit(blade, part);
+        m_menuObjHanaCustom->unknown338 = 0;
+        m_menuObjHanaCustom->unknown0a8.unknown005();
+        m_menuObjHanaCustom->unknown0a8.unknown002(&GfMenuObjHanaCustom::seqLineAnime);
+        unknown164(handle, GfMenuTypes::unknown003_258);
+      }
+      ui::UIObjectAcc ether(owner.searchChild("LAY_need_ether"));
+      ether.setDisp(false);
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_257: {
+    ui::UIObjectAcc cursor(acc.searchChild("IMG_parts_cursor"));
+    cursor.setDisp(true);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    GfMenuObject::enableInput(handle);
+    break;
+  }
+  case GfMenuTypes::unknown003_258:
+    GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+    GfMenuObject::disableInput(handle);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 } // namespace gf
