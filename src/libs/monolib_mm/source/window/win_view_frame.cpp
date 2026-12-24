@@ -267,6 +267,40 @@ void WinViewFrame::renderTitle(DebDraw *draw) const {
   renderFrame(draw, mm::Rect<int>(0, 0, width, static_cast<s16>(unknown60 * 2 + 0x16)));
 }
 
+// Inline: render (same unit) reloads its rect after renderTitle (0x71007683c0), so no attribute of this function is inferred there.
+inline void WinViewFrame::renderFrame(DebDraw *draw, const mm::Rect<int> &rect) const {
+  mm::Col4 light = getColorTransparency();
+  draw->setCol(mm::Col4(light.r * 1.2f, light.g * 1.2f, light.b * 1.2f, light.a));
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), unknown60, rect.height));
+  draw->end();
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(mm::Pnt<int>(rect.x, static_cast<s16>(rect.y + rect.height - unknown60)), rect.width, unknown60));
+  draw->end();
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(mm::Pnt<int>(static_cast<s16>(rect.x + rect.width - unknown60), rect.y), unknown60, rect.height));
+  draw->end();
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), rect.width, unknown60));
+  draw->end();
+  mm::Col4 dark = getColorTransparency();
+  draw->setCol(mm::Col4(dark.r * 0.8f, dark.g * 0.8f, dark.b * 0.8f, dark.a));
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(
+      static_cast<s16>(rect.x + static_cast<u16>(unknown60) - 1), static_cast<s16>(rect.y + static_cast<u16>(unknown60)), 1, static_cast<s16>(rect.height - static_cast<u16>(unknown60) * 2)));
+  draw->end();
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(
+      static_cast<s16>(rect.x + static_cast<u16>(unknown60)), static_cast<s16>(rect.y + static_cast<u16>(unknown60) - 1), static_cast<s16>(rect.width - static_cast<u16>(unknown60) * 2), 1));
+  draw->end();
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(mm::Pnt<int>(static_cast<s16>(rect.x - 1), static_cast<s16>(rect.y + rect.height - 1)), rect.width, 1));
+  draw->end();
+  draw->begin(9, 1);
+  draw->add(mm::Rect<int>(mm::Pnt<int>(static_cast<s16>(rect.x + rect.width - 1), rect.y), 1, rect.height));
+  draw->end();
+}
+
 // 1.0.0: 0x7100768cec. The colour of each draw is built by an inlined getColorTransparency (the transparency product comes before the three scaled components; written inside
 // the Col4 constructor the loads and products are scheduled differently); the two arms repeat the draw sequence as the game does. The second rect of the vertical arm adds the border
 // to the rect position with the rect operand first (`rect.x + unknown60 - 1`): the game loads the position before the border, the other operand order gives `add w8, w8, w9`.

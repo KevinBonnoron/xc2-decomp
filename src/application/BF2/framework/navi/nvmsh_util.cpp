@@ -1165,6 +1165,8 @@ bool NvmshUtilColi::treeRadiusRay(const _NvMhMeshTree *tree) { return unknown021
 
 bool NvmshUtilColi::treeRangeRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeRay, &NvmshUtilColi::treeRangeRay>(this, tree); }
 
+// found is an int whose bit 0 is tested: the game keeps it in a w register and branches with tbz #0; with a bool, clang gives one instruction more (292 against 291 in stockFastResult) in every form
+// tried.
 int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
   _NaviStMeshId *route = unknown00->unknown30;
   int capacity = unknown00->unknown3c;

@@ -1291,6 +1291,8 @@ void DrMdoCtlNom::shadowRender() {
   }
 }
 
+// The mesh parts lookup repeats shwRender and thicknessRender (ruling 8): through a shared static helper those two still match, while this function keeps its 144 instructions with another target
+// for the empty list branch (clang then forwards unknown30 to the loop test and skips the reload of 0x710080e4b8).
 void DrMdoCtlNom::zPrePassRender() {
   unknown17a = -1;
   unknownf2 = 0;
