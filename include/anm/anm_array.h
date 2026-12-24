@@ -33,7 +33,7 @@ public:
   T *operator->() const { return m_pData; }
 
   // __LINE__ must be 69 as in the original header: it is the line argument of the assert.
-#line 67
+#line 68
   ArrayIterartor &operator++() {
     MM_ASSERT(m_pData);
     ++m_pData;

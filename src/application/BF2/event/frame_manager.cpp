@@ -422,6 +422,28 @@ void FrameManager::shiftFrame(f32 frame) {
   }
 }
 
+void FrameManager::shiftLeft(bool isCut, f32 frame) {
+  for (size_t i = 0; i < unknown168.size(); i++) {
+    size_t index = unknown168.size() - 1 - i;
+    if (isCut && !unknown168[index].unknown04) {
+      continue;
+    }
+    if (unknown168[index].unknown00 < m_frame) {
+      unknown13c = unknown168[index].unknown00;
+      this->m_frame = unknown13c;
+      mm::mtl::Singleton<TodoManager>::getPtr()->undoredo(unknown168[index].unknown00, false, false);
+      // The game reads the element here and drops it (the assert of operator[] at 0x7100126fac).
+      unknown168[index];
+      if (frame < 0.0f || unknown168[index].unknown00 <= frame) {
+        return;
+      }
+    }
+  }
+  unknown13c = 0.0f;
+  this->m_frame = unknown13c;
+  mm::mtl::Singleton<TodoManager>::getPtr()->undoredo(m_frame, false, false);
+}
+
 void FrameManager::shiftRight(bool isCut, f32 frame) {
   unknown14 |= DISP_FLAG_UNKNOWN_2;
   unknown1184 = 0;
