@@ -10,10 +10,8 @@
 #include "cloud/cloud_shader_man.h"
 #include "cloud/cloud_uniform.h"
 #include "cloud/cloud_vertex_man.h"
-#include "dr/dr_draw_work_info.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
-#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_dec_shader.h"
 #include "grlib/cglib_depth_ctl.h"
 #include "grlib/cglib_etc_uniform_block.h"
@@ -24,7 +22,6 @@
 #include "grlib/cglib_state.h"
 #include "grlib/cglib_texture.h"
 #include "grlib/cglib_texture_buffer.h"
-#include "grlib/shd_util.h"
 #include "mm_math/mm_col4.h"
 
 namespace cloud {
@@ -139,38 +136,10 @@ void CloudObjReduction::imgUpdate() {
 }
 
 void CloudObjReduction::update() {
-  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
-  f32 *fog = params->unknown00->m_fogTbl;
-  f32 *buff = static_cast<f32 *>(unknown00.getBuff());
-  grlib::ShdMat44TransposeMat44(buff, params->unknown110);
-  grlib::ShdF32SetF32Array(buff + 0x10, fog, 0x18);
-  unknown00.grlib::CGLibDblUniformBlock::updateData();
-  CloudCalcParams *params2 = CloudMan::get()->unknown50->unknown38;
-  u32 redWidth = static_cast<u32>(unknown2b48);
-  u32 redHeight = static_cast<u32>(unknown2b4c);
-  f32 *buff2 = static_cast<f32 *>(unknown38.getBuff());
-  buff2[0] = params2->unknown3d0 - params2->unknown3cc;
-  buff2[1] = params2->unknown3d0 * params2->unknown3cc;
-  buff2[2] = params2->unknown3d0;
-  buff2[3] = 0.0f;
-  grlib::CGLibRenderTarget *renderTarget = params2->unknown420;
-  f32 widthRatio = static_cast<f32>(renderTarget->unknownbc) / static_cast<f32>(redWidth);
-  f32 heightRatio = static_cast<f32>(renderTarget->unknownc0) / static_cast<f32>(redHeight);
-  buff2[4] = -(widthRatio * 0.5f / static_cast<f32>(renderTarget->unknownbc));
-  buff2[5] = -(heightRatio * 0.5f / static_cast<f32>(renderTarget->unknownc0));
-  buff2[6] = 1.0f / static_cast<f32>(redWidth);
-  buff2[7] = 1.0f / static_cast<f32>(redHeight);
-  f32 zero = 0.0f * (1.0f / static_cast<f32>(redWidth));
-  buff2[8] = zero;
-  buff2[9] = zero;
-  buff2[10] = zero;
-  buff2[11] = 1.0f / static_cast<f32>(redWidth);
-  buff2[12] = 1.0f / static_cast<f32>(redWidth);
-  buff2[13] = zero;
-  buff2[14] = 1.0f / static_cast<f32>(redWidth);
-  buff2[15] = 1.0f / static_cast<f32>(redWidth);
-  unknown2b50 = 1;
-  unknown38.grlib::CGLibDblUniformBlock::updateData();
+  unknown00.createGlbFogUniform();
+  unknown00.updateData();
+  unknown2b50 = unknown38.createDownDepthUniform(unknown2b48, unknown2b4c);
+  unknown38.updateData();
 }
 
 void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {

@@ -49,7 +49,7 @@ public:
   grlib::CGLibPixlCounter unknown2b30;  // Inferred role: original member name unknown.
   int unknown2b48;                      // Inferred role: original member name unknown.
   int unknown2b4c;                      // Inferred role: original member name unknown.
-  u32 unknown2b50;                      // Inferred role: hidden plane flag; original member name unknown.
+  u32 unknown2b50;                      // Inferred role: result of createDownDepthUniform; original member name unknown.
   bool unknown2b54;                     // Inferred role: original member name unknown.
 };
 
