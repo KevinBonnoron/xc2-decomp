@@ -45,6 +45,7 @@ const GfEnvProperty::GROUND_INDEX unknown002[6] = {GfEnvProperty::GROUND_INDEX_U
 // strength reduction meets the two arrays.
 const u16 &getFootBone(const u16 (&array)[6], u32 index) { return array[index]; }
 
+// Inferred role: bone index of a label, INVALID_BONE without a skeleton; original name unknown.
 static u16 unknown004(const anm::Skeleton *skeleton, anm::LabelType type, u16 id) { return skeleton != nullptr ? skeleton->unknown006(type, id) : anm::Skeleton::INVALID_BONE; }
 
 } // namespace
@@ -108,6 +109,7 @@ void GfComEnvSensor::setup(const SetupInfo &info) {
     }
   }
 
+  // Always true (unknown2bc is a u16), but the game keeps the test: cmn w8, #0x1 at 0x710051b8a4. Without it, or with INVALID_BONE, 353 instructions against 360.
   if (unknown2bc != -1) {
     unknown2c0[2] = 1;
     unknown2c0[3] = 1;

@@ -73,7 +73,7 @@ public:
 
     mm::Vec3 unknown00; // Inferred role: foot position; original member name unknown.
     mm::Vec3 unknown10; // Inferred role: ground normal; original member name unknown.
-    f32 unknown20;      // Inferred role: unknown; original member name unknown.
+    f32 unknown20;      // Role and original member name unknown.
     bool unknown24;     // Inferred role: ground hit; original member name unknown.
   };
 
