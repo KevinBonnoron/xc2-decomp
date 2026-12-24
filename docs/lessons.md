@@ -1190,3 +1190,21 @@ of the anm IK solvers gave eight names that way.
 - **Write the interpolation and the product as the library does.** `mm::lerp` writes each component through a result reference, `mm::Mat44::operator+` loops over 16 elements, `operator*(f32)` calls the constructor:
   three forms in one library, each decided by a match (`DrPixlToonGrad::render`, `generateSH2`).
 - **An idiom that a matched function of the same unit already uses is evidence.** `(y | x) < 0` looks like compiler output, but `checkChacheRoot` matches only with it, and `getGblConectId` too.
+
+### Hierarchies, tables and small shared forms (2026-12-24, evening)
+
+- **Members stored before the vtable are base classes.** The constructor of `DrEnvironmentObjLgt` (0x71007dff5c, 60) writes the values of its textures, time and animation before its own vtable: they are base classes, not
+  members. About 500 orders of statements had not moved it, and `DrEnvironmentMan::createObj` (94) matched with it.
+- **A field that holds two unrelated user types and only clears their first member is a `T **`.** `DrResQueryObj` + 0x28 is the address of the query pointer of its user: no union and no common base is needed
+  (`DrPixlOccQuery`, four functions).
+- **Two loads against one merged load.** Clang merges two neighbouring words in one 64-bit load for direct members, a plain sub-struct or an array. A member function of a named sub-struct keeps them apart
+  (`DevKeyboard::ikCharDown`, 82).
+- **Tests on consecutive values are often a loop with `break`.** `GfMenuObjPouch2::refreshResult` (518) stayed at 474 instructions until its favorite checks were loops: the outer loop is then small enough for the
+  unswitch pass, which runs before the inner loops are unrolled.
+- **Three loops that differ by one condition are one function with a comparator.** `WinView::applyPrio` (256) matches with a template pass and three comparators, and has 241 instructions with the tests in the loops.
+- **A test that the game keeps and ours skips on some paths** is jump threading. Two named locals read before the test make the join block too large to be threaded (`DrEnvironmentTime::calcTimeInfo`, 146).
+- **One stray store: move whole groups of statements.** `ssd::SystemCore::Init` (289) matched when its four counters moved before the frame rate, after 345 orders of the last statements only.
+- **The loop form of an inlined callee counts in its callers.** `FixedList::clear` as a `while` loop removed a swap of two registers that 60 spellings of the caller had not
+  (`FixedObjectAllocator::clear`, 90). A loop over `p[i]` and one over `p++` differ by the width of the counter and by the place of the base load.
+- **Try without the helper again at the end.** `calcTimeInfo` first matched with a template and an accessor for the key search, then with the search written in place: the simpler form stays.
+- **"N/N functions match" does not mean that a class is complete.** Read the second number of `check <class>`, "N left to decompile".
