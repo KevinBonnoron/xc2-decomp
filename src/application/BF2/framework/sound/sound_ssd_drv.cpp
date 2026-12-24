@@ -30,6 +30,7 @@
 #include "ssd/ssd_sound_core.h"
 #include "ssd/ssd_sound_listener.h"
 #include "ssd/ssd_text.h"
+#include "ssd/ssd_wave_info.h"
 #include "ssd/ssd_wave_source.h"
 
 namespace ssd {
@@ -1022,7 +1023,7 @@ SoundSsdSource::~SoundSsdSource() {
 
 bool SoundSsdSource::isLoop() const {
   if (unknown10 != nullptr) {
-    return unknown10->unknown50;
+    return unknown10->unknown44.unknown0c;
   }
 
   return false;
@@ -1114,7 +1115,7 @@ bool SoundSsdPlayer::isLoop() const {
   if (isValid()) {
     ssd::WaveSource *source = unknown80->unknown10;
     if (source != nullptr) {
-      return source->unknown50;
+      return source->unknown44.unknown0c;
     }
   }
 

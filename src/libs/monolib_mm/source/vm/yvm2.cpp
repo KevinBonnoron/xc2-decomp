@@ -394,6 +394,39 @@ void **vmWkGet(unknown007 *pThread, int idx) {
   return &pThread->unknown68[idx];
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the scramble of encodeScrambleSub over size bytes, each word taken apart with shifts. User: unknown035, inlined in encodeScramble (1.0.0: 0x7100786b80). Forms tried without it
+// (measured): encodeScrambleSub inlined, and this loop written in unknown035 (73 to 87 instructions against 61).
+static void scrambleWords(u32 *pWord, int size) {
+  for (int i = 0; i < size; i += 4, pWord++) {
+    u8 b[4];
+    for (int k = 0; k < 4; k++) {
+      b[k] = reinterpret_cast<u8 *>(pWord)[k];
+    }
+    u32 word;
+    memcpy(&word, b, 4);
+    b[0] = ((word >> 2) & 0x3f) | ((word >> 18) & 0xc0);
+    b[1] = ((word >> 10) & 0x3f) | ((word << 6) & 0xc0);
+    b[2] = ((word >> 18) & 0x3f) | ((word >> 2) & 0xc0);
+    b[3] = ((word >> 26) & 0x3f) | ((word >> 10) & 0xc0);
+    memcpy(pWord, b, 4);
+  }
+}
+
+// Inferred role: scrambles the strings of a pool, from the end of its entries to endOffset; original name unknown.
+static void unknown035(sSbHeader *pSb, int poolOffset, int endOffset) {
+  unknown001 *pPool = VM_OFFSET(unknown001, pSb, poolOffset);
+  char *entries = VM_OFFSET(char, pPool, pPool->unknown00);
+  u32 *pWord = reinterpret_cast<u32 *>(entries + pPool->num * pPool->unknown08);
+  int size = VM_OFFSET(char, pSb, endOffset) - reinterpret_cast<char *>(pWord);
+  scrambleWords(pWord, size / 4 * 4);
+}
+
+void encodeScramble(sSbHeader *pSb) {
+  unknown035(pSb, pSb->unknown0c, pSb->unknown10);
+  unknown035(pSb, pSb->unknown18, pSb->unknown1c);
+}
+
 #line 1493
 char *vmIdPoolGet(sSbHeader *pSb, int no) {
   unknown001 *pId = VM_OFFSET(unknown001, pSb, pSb->unknown0c);

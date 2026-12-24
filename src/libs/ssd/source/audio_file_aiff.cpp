@@ -5,6 +5,7 @@
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_io_stream.h"
 #include "ssd/ssd_text.h"
+#include "ssd/ssd_wave_info.h"
 #include "types.h"
 
 namespace ssd {
@@ -67,8 +68,8 @@ void AudioFileAiff::ReadAiffSound(AudioChunk *chunk) {
   m_ioStreamBase->GetPosition(&position);
   u32 offset = position + sound.unknown08;
   u32 size = sound.m_audioChunk.unknown04 - 8;
-  unknown20 = offset;
-  unknown24 = size;
+  dataInfo_.unknown04 = offset;
+  dataInfo_.unknown08 = size;
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_CURRENT, size, nullptr);
 }
 
@@ -127,11 +128,11 @@ void AudioFileAiff::ReadAiffInstrument(AudioChunk *chunk) {
 }
 
 void AudioFileAiff::CheckAiffLoopPosition() {
-  unknown50 = false;
-  unknown44 = 0;
-  unknown48 = unknown30;
-  unknown4c = 0;
-  unknown4e = 0;
+  unknown44.unknown0c = false;
+  unknown44.unknown00 = 0;
+  unknown44.unknown04 = dataInfo_.unknown14;
+  unknown44.unknown08 = 0;
+  unknown44.unknown0a = 0;
   if (m_audioMarkerList.unknown002() != m_audioMarkerList.unknown003() && (unknown98.unknown00.unknown02 != 0 || unknown98.unknown00.unknown04 != 0)) {
     AudioMarker *begin = m_audioMarkerList.GetMarkerDataByID(unknown98.unknown00.unknown02);
     if (begin != nullptr) {
@@ -139,11 +140,11 @@ void AudioFileAiff::CheckAiffLoopPosition() {
       if (end != nullptr) {
         u32 start = begin->unknown1c;
         u32 stop = end->unknown1c;
-        unknown44 = start;
-        unknown48 = stop;
-        unknown4c = unknown98.unknown00.unknown02;
-        unknown4e = unknown98.unknown00.unknown04;
-        unknown50 = true;
+        unknown44.unknown00 = start;
+        unknown44.unknown04 = stop;
+        unknown44.unknown08 = unknown98.unknown00.unknown02;
+        unknown44.unknown0a = unknown98.unknown00.unknown04;
+        unknown44.unknown0c = true;
       }
     }
   }

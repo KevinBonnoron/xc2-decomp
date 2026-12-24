@@ -2,6 +2,7 @@
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
 #include "gf/data/gf_bdat_wrapper.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/behavior/gf_com_behavior_npc.h"
 #include "gf/object/gf_obj.h"
@@ -99,6 +100,31 @@ void GmkNpc::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   u16 invisibleXZ = DistHvCond::clampDepopDist(bdat.getValCheck("Invisible_XZ", id, BDAT_TYPE_UNKNOWN_2), visibleXZ);
   u16 invisibleY = DistHvCond::clampDepopDist(bdat.getValCheck("Invisible_Y", id, BDAT_TYPE_UNKNOWN_2), visibleY);
   unknown28.set(invisibleXZ, invisibleY);
+}
+
+bool GmkNpc::BdatInfo::isPopCommonCondMatched(const AGmkBase &gmk) const {
+  if (unknown02 != 0) {
+    if (!gmk.m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet->m_gmkNpcManager.isGroupCondMatched(unknown02)) {
+      return false;
+    }
+  } else {
+    if (m_scenarioFlagCond.isEnable() && !m_scenarioFlagCond.isMatch()) {
+      return false;
+    }
+    if (m_questFlagCond.isEnable() && !m_questFlagCond.isMatch()) {
+      return false;
+    }
+    if (m_timeCond.isEnable() && !m_timeCond.isMatch()) {
+      return false;
+    }
+    if (unknown00 != 0 && !gf::GfGameCond::isGameCond(unknown00)) {
+      return false;
+    }
+  }
+  if (gf::GfGameManager::isBattle() && unknown04 == 1) {
+    return false;
+  }
+  return true;
 }
 
 void GmkNpc::BdatInfo::debugDraw(const AGmkBase &gmk) const {}

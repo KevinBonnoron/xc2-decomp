@@ -1121,3 +1121,19 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **Never written bytes of a local get their own stack slot.** In a tagged record, declare the generic variant first: its three spare bytes have alignment 1, a `{u8, u16}` pair there has alignment 8 and moves the frame (`vmCodeExecSub`).
 - **The place of one `case` can change another.** A load merged across cases (PRE) disappears when a case moves; `-mllvm -enable-load-pre=false` shows which one. Two identical cases kept apart also weigh differently from one shared label.
 - **Read the open pull requests side by side.** The body of `CloudObjReduction::update` was two functions of the neighbouring class, inlined.
+
+### Merged loads show the alignment of a member (2026-12-24)
+
+clang's GVN reads two neighbouring members with one wide load only when the first one is known to be aligned to the wide size. A direct member of a class whose alignment is 8 is aligned to 8 at offsets
+0x10, 0x18, 0x110...; a member of a sub-object made of ints, floats or bytes is only aligned to the alignment of that sub-object, whatever its offset. So:
+
+- The game has two loads (`ldr w`, `ldr w`) where we have `ldr x` and a shift: the first member belongs to a sub-object of alignment 4 or less (a nested struct, an array, a `Pnt<int>`, a bit set). Give it
+  its real type; it is evidence for the layout, not a trick. `GfMenuObjButtonChallenge2::RingListener` keeps its three state words that way (820 instructions, 822 with direct members).
+- The game has `ldr x` where we have two loads: the members are direct members, or their sub-object is aligned to 8.
+- When several functions disagree with us on the same two members, the layout is wrong, not the functions.
+
+### One float register off by an odd or even number (2026-12-24)
+
+The last pass that touches float registers, `AArch64A57FPLoadBalancing`, alternates odd and even destination registers for the `fmul` and `fmadd` chains of a block. `s0` in the game and `s3` for us with the
+same instructions everywhere else is this pass (`llc -debug-only=aarch64-a57-fp-load-balancing` shows it). A chain whose last use the pass cannot see is left alone, and a named variable has that effect:
+`weight = (...) * 0.5f; weight -= 2.0f;` matches in the same listener where `weight = (...) * 0.5f - 2.0f;` does not.
