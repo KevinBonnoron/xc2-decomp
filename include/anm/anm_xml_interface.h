@@ -7,7 +7,7 @@ namespace anm {
 
 // Element of a parsed document. The importers pass it by value in one register (skd::setResCollision, 0x710097570c).
 struct ElementHandle {
-  void *unknown00; // Inferred role: element of the parser; original member name unknown.
+  void *pImpl; // Name from the "hNodeGroup.pImpl" assertion of skd_importer.cpp (0x7100977478).
 };
 
 // Names and slot order from the vtable of vw::AnmXmlParse, which implements it in Xenoblade Chronicles Definitive Edition (vtable 0x7101396698 there). It has no virtual destructor. The importers
