@@ -162,10 +162,11 @@ public:
   T *erase(T *it) {
 #line 345
     MM_ASSERT(validate_iterator(it));
-    if (it == end()) {
+    T *last = end();
+    if (it == last) {
       return it;
     }
-    copy(it + 1, end(), it);
+    copy(it + 1, last, it);
     --m_size;
     destroy(end());
     return it;

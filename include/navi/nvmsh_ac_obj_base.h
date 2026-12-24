@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "navi/nvmsh_ac_obj.h"
 #include "types.h"
 
@@ -180,12 +181,8 @@ static_assert(sizeof(_NvMhMeshTree) == 0x10, "");
 struct unknown016 {
   u16 unknown00; // Inferred role: bit n set when the first point holds the maximum of axis n; original member name unknown.
   u8 _02[2];
-  f32 unknown04; // Inferred role: first point x; original member name unknown.
-  f32 unknown08; // Inferred role: first point y; original member name unknown.
-  f32 unknown0c; // Inferred role: first point z; original member name unknown.
-  f32 unknown10; // Inferred role: second point x; original member name unknown.
-  f32 unknown14; // Inferred role: second point y; original member name unknown.
-  f32 unknown18; // Inferred role: second point z; original member name unknown.
+  mm::Vec3NA unknown04; // Inferred role: first point; original member name unknown.
+  mm::Vec3NA unknown10; // Inferred role: second point; original member name unknown.
 };
 
 static_assert(sizeof(unknown016) == 0x1c, "");
@@ -244,9 +241,11 @@ static_assert(sizeof(unknown006) == 0x28, "");
 struct _NaviCalcResInfo {
   u8 _00[0x18];
   u32 *unknown18; // Inferred role: bit table of the meshes tested by NvmshUtilColi; original member name unknown.
+  u8 _20[0x40 - 0x20];
 };
 
 static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");
+static_assert(sizeof(_NaviCalcResInfo) == 0x40, "");
 
 // Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
 // checkChacheRoot reads; calcNaviInfoUpdate (0x71008efd94) fills the way point tables at 0x190. The offsets at 0x140,
@@ -255,7 +254,9 @@ static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");
 struct _NaviCalcResTbl {
   u8 _00[0x08];
   const NvmshResObj *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
-  u8 _d0[0x13c - 0xd0];
+  u32 unknownd0[25];                // Inferred role: first bit of each cell in the visited bit table; original member name unknown.
+  u8 _134[4];
+  u32 unknown138;                // Inferred role: byte size of the visited bit table; original member name unknown.
   u32 unknown13c;                // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
   const NvmshResObj *unknown140; // Inferred role: first data block of the cell holding the previous position, tested by resourceNaviUpdate (0x71008f01e4) and stored by calcNaviObjUpdate
                                  // (0x71008effa4); original member name unknown.
@@ -329,6 +330,9 @@ public:
   void calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcRootMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
+  void calcWayPointMeshVec(const _NaviCalcResTbl *resTable);
+  void calcAdjMeshVec(const _NaviCalcResTbl *resTable, const mm::Vec3 &position, const _NaviStMeshId &meshId);
+  void calcNextMeshVec(const _NaviCalcResTbl *resTable, const mm::Vec3 &position, const _NaviStMeshId &meshId);
   void setMoveVec(const mm::Vec3 &vector);
   void calcTargetVecLine(const mm::Vec3 &start, const mm::Vec3 &end);
   void calcTargetVecColi(const mm::Vec3 &start, const mm::Vec3 &end);
@@ -344,6 +348,7 @@ public:
   void calcMoveVecRay(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
   int seachNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
   bool seachNaviMesh(NvmshColiResult &result, int index);
+  bool seachNaviMesh(NvmshColiResult &result, const _NaviStMeshId &meshId, bool flag, const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius);
   int seachWideAreaNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
   bool seachWideAreaNaviMesh(NvmshColiResult &result, int index);
   bool stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable);

@@ -21,6 +21,7 @@ class FileHandleTh;
 namespace navi {
 
 class NvmshResMemMan;
+struct _NaviCalcResInfo;
 struct _NaviCalcResTbl;
 struct unknown003;
 
@@ -156,9 +157,9 @@ public:
   u8 _16b0[0x16b8 - 0x16b0];
   // The two calculation layers zeroed by notResCall: it clears 0x380 bytes and points the unknown1b8 of both at the read
   // range. calcNaviInfoUpdate (0x71008efb00) fills their way point tables at 0x190 and 0x350.
-  _NaviCalcResTbl *m_naviCalcResTbl; // Inferred role: per-layer calculation tables. Named after the game type (decision 58).
-  u8 _16c0[0x16c8 - 0x16c0];
-  unknown003 *unknown16c8; // Inferred role: read range of the navigation mesh; original member name unknown.
+  _NaviCalcResTbl *m_naviCalcResTbl;   // Inferred role: per-layer calculation tables. Named after the game type (decision 58).
+  _NaviCalcResInfo *m_naviCalcResInfo; // Inferred role: per-layer search work areas. Named after the game type (decision 58).
+  unknown003 *unknown16c8;             // Inferred role: read range of the navigation mesh; original member name unknown.
   u8 _16d0[8];
   u8 *unknown16d8; // Inferred role: pool of the agents' root list buffers, read by the NvmshAcMan constructor; original member name unknown.
   u8 _16e0[4];
@@ -179,6 +180,7 @@ static_assert(offsetof(NvmshResMan, unknown16a0) == 0x16a0, "");
 static_assert(offsetof(NvmshResMan, unknown16a4) == 0x16a4, "");
 static_assert(offsetof(NvmshResMan, unknown16a8) == 0x16a8, "");
 static_assert(offsetof(NvmshResMan, m_naviCalcResTbl) == 0x16b8, "");
+static_assert(offsetof(NvmshResMan, m_naviCalcResInfo) == 0x16c0, "");
 static_assert(offsetof(NvmshResMan, unknown16c8) == 0x16c8, "");
 static_assert(offsetof(NvmshResMan, unknown16d8) == 0x16d8, "");
 static_assert(offsetof(NvmshResMan, unknown16e4) == 0x16e4, "");
