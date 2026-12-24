@@ -68,10 +68,10 @@ void LookAtIkSolver::resetLimit() {
   mm::Quat rotation = unknown18->getBoneModelSpace(unknownc8).unknown10;
   mm::Quat::inverse(rotation);
   unknown40.unknown10 = mm::Vec3::zero;
-  unknown40.unknown00 = rotation.rotate(mm::Vec3::unitZ);
-  unknown40.unknown20 = mm::Vec3::unitZ;
-  unknown40.unknown30 = 3.1415927f;
-  unknown80.unknown10 = mm::Vec3::unitY;
+  unknown40.fwdLS = rotation.rotate(mm::Vec3::unitZ);
+  unknown40.limitAxisMS = mm::Vec3::unitZ;
+  unknown40.limitAngle = 3.1415927f;
+  unknown80.upAxisMS = mm::Vec3::unitY;
   resetLimitParam();
 }
 
@@ -92,10 +92,10 @@ void LookAtIkSolver::startTargetFade(f32 time) {
 
 void LookAtIkSolver::resetLimitParam() {
   const f32 *limit = m_paramAdapter.get<f32>();
-  unknown80.unknown00 = limit[0] * mm::DEG_TO_RAD;
-  unknown80.unknown04 = limit[1] * mm::DEG_TO_RAD;
-  unknown80.unknown08 = limit[2] * mm::DEG_TO_RAD;
-  unknown80.unknown0c = limit[3] * mm::DEG_TO_RAD;
+  unknown80.limitAngleUp = limit[0] * mm::DEG_TO_RAD;
+  unknown80.limitAngleDown = limit[1] * mm::DEG_TO_RAD;
+  unknown80.limitAngleLeft = limit[2] * mm::DEG_TO_RAD;
+  unknown80.limitAngleRight = limit[3] * mm::DEG_TO_RAD;
 }
 
 void LookAtIkSolver::calcIK(const UpdateInfo &info) {

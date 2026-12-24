@@ -109,7 +109,7 @@ void LookIkSolver::setFrontMS(const mm::Vec3 &front) {
   }
 
   if (unknown28.get() != nullptr) {
-    unknown28.get()->unknown40.unknown20 = front;
+    unknown28.get()->unknown40.limitAxisMS = front;
   }
 }
 

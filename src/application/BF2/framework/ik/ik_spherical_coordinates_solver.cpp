@@ -78,8 +78,8 @@ void SphericalCoordinatesIkSolver::solve(const UpdateInfo &info) {
 void SphericalCoordinatesIkSolver::resetLimit() {
   mm::Quat rotation = unknown18->getBoneModelSpace(unknown70).unknown10;
   mm::Quat::inverse(rotation);
-  unknown20.unknown00 = rotation.rotate(mm::Vec3::unitZ);
-  unknown20.unknown10 = mm::Vec3::unitY;
+  unknown20.fwdLS = rotation.rotate(mm::Vec3::unitZ);
+  unknown20.upAxisMS = mm::Vec3::unitY;
   unknown20.unknown30 = true;
   resetLimitParam();
 }
