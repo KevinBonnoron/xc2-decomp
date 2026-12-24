@@ -859,6 +859,7 @@ bool GfMenuObjButtonChallenge2::seqResultStart() {
   unknown35c = 30;
   return true;
 }
+
 // Inferred role: the challenge button of a pad input, 0 for another input; original name unknown.
 static u8 unknown101(u32 input) {
   switch (input) {
@@ -906,7 +907,7 @@ void GfMenuObjButtonChallenge2::MainListener::reciveEvent(const ui::EventData &e
     m_menuObjButtonChallenge2->m_openParam = *param;
     {
       ui::EventData data(0x105);
-      // The game zeroes these three a second time, from the last one; without it the order of its stores differs.
+      // Zeroed again after the constructor, from the last one: without these three lines the stores of the game are in another order.
       data.unknown14 = 0;
       data.unknown10 = 0;
       data.unknown0c = 0;
