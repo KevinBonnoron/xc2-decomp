@@ -318,6 +318,70 @@ void GfComBehaviorEnemy::setStateId(enemy::STATE_ID stateId) {
   m_hfsm.setState(stateId);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is onPopped (0x7100519704, 133 instructions): the pop_act_type value of the gimmick's BDAT row, 0 without a row. Forms tried without the helper: the local written
+// before the switch as u8 or u32, with and without a cast, gives 133 instructions with 2 wrong branch targets (the path without a row is not threaded to the case 0 arm).
+static u8 getPopActType(const gmk::AGmkBase *gmkInst) {
+  u8 *bdat = gmkInst->getBindedBdatFp();
+  if (bdat == nullptr) {
+    return 0;
+  }
+
+  return Bdat::getValCheck(bdat, "pop_act_type", gmkInst->m_createInfo.unknown18, 1);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is onPopped (0x7100519704, 133 instructions). Forms tried without the helper, with getPopActType: the two comparisons written in the function with the local as u8 or
+// s32 give 139 instructions (the test is threaded into every case of the switch).
+static bool isPopActType3Or4(s32 popActType) { return popActType == 3 || popActType == 4; }
+
+void GfComBehaviorEnemy::onPopped() {
+  createBehField();
+  GfObjSetupEnemy *setup = GfObjUtil::getObjSetup<GfObjSetupEnemy>(static_cast<GfObj *>(unknown08)->unknownf8);
+  enemy::STATE_ID stateId;
+  GfObjAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
+  if (acc.isEnemyBlade()) {
+    stateId = enemy::STATE_ID_UNKNOWN_15;
+  } else {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(static_cast<GfObj *>(unknown08)->unknownf8);
+    if (gmkInst == nullptr) {
+      stateId = enemy::STATE_ID_UNKNOWN_1;
+      if (setup->unknownb2) {
+        unknown54e2 = true;
+      }
+    } else {
+      u8 popActType = getPopActType(gmkInst);
+      switch (popActType) {
+      case 0:
+        stateId = setup->unknownb1 ? enemy::STATE_ID_UNKNOWN_0 : getNextFieldStateId();
+        break;
+      case 1:
+        stateId = enemy::STATE_ID_UNKNOWN_4;
+        break;
+      case 2:
+        stateId = enemy::STATE_ID_UNKNOWN_5;
+        break;
+      case 3:
+        stateId = enemy::STATE_ID_UNKNOWN_6;
+        break;
+      case 4:
+        stateId = enemy::STATE_ID_UNKNOWN_7;
+        break;
+      default:
+        stateId = enemy::STATE_ID_UNKNOWN_1;
+        break;
+      }
+      if (m_behaviorEnemyField.unknown37 != 0 && (isOtherMemberBattle<gmk::GmkEnemy>() || isOtherMemberBattle<gmk::GmkRoutedEnemy>())) {
+        stateId = enemy::STATE_ID_UNKNOWN_0;
+      }
+      if (isPopActType3Or4(popActType) && setup->unknownb1) {
+        unknown54e2 = true;
+      }
+    }
+  }
+  setStateId(stateId);
+}
+
 fw::ColiMoveObject *GfComBehaviorEnemy::getColiObject() const {
   GfComCollider *collider = unknown08->getComponent<GfComCollider>();
   if (collider != nullptr) {
