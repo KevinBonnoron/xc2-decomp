@@ -123,8 +123,8 @@ void LookAtIkSolver::calcIK(const UpdateInfo &info) {
       t = unknownf0 / unknownf4;
     }
     t = calcBezier(t, 0.0f, 1.0f);
-    unknown005(transform.unknown10, unknowne0, transform.unknown10, t);
-    unknown004(transform.unknown10);
+    unknown004(transform.unknown10, unknowne0, transform.unknown10, t);
+    transform.unknown10.unknown013();
   }
   unknown18->setBoneModelSpace(unknownc8, transform, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);
 }

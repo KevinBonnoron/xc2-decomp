@@ -116,13 +116,13 @@ void SpineIkSolver::calcIK(const UpdateInfo &info) {
     }
     t = calcBezier(t, 0.0f, 1.0f);
     if (unknown34.unknown00 != anm::Skeleton::INVALID_BONE) {
-      unknown005(transform.unknown10, unknown90, transform.unknown10, t);
-      unknown004(transform.unknown10);
+      unknown004(transform.unknown10, unknown90, transform.unknown10, t);
+      transform.unknown10.unknown013();
       isSolved = true;
     }
     if (unknown34.unknown02 != anm::Skeleton::INVALID_BONE) {
-      unknown005(endTransform.unknown10, unknowna0, endTransform.unknown10, t);
-      unknown004(endTransform.unknown10);
+      unknown004(endTransform.unknown10, unknowna0, endTransform.unknown10, t);
+      endTransform.unknown10.unknown013();
       isEndSolved = true;
     }
   }

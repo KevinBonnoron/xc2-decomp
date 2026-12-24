@@ -1,5 +1,4 @@
 #pragma once
-#include <math.h>
 #include <stddef.h>
 
 #include "mm_math/mm_quat.h"
@@ -47,17 +46,8 @@ static inline mm::Vec3 unknown003(const mm::Vec3 &position, const mm::Quat &orie
   return point - position;
 }
 
-// Inferred helper: normalizes the quaternion; original name unknown.
-static inline void unknown004(mm::Quat &rotation) {
-  f32 inverseLength = 1.0f / sqrtf(rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z + rotation.w * rotation.w);
-  rotation.x *= inverseLength;
-  rotation.y *= inverseLength;
-  rotation.z *= inverseLength;
-  rotation.w *= inverseLength;
-}
-
 // Inferred helper: blend of two quaternions along the shortest arc, normalized; original name unknown.
-static inline void unknown005(mm::Quat &result, const mm::Quat &start, const mm::Quat &target, f32 t) {
+static inline void unknown004(mm::Quat &result, const mm::Quat &start, const mm::Quat &target, f32 t) {
   f32 dot = start.x * target.x + start.y * target.y + start.z * target.z + start.w * target.w;
   f32 sign = dot >= 0.0f ? 1.0f : -1.0f;
   mm::Quat end(target.x * sign, target.y * sign, target.z * sign, target.w * sign);
@@ -67,7 +57,7 @@ static inline void unknown005(mm::Quat &result, const mm::Quat &start, const mm:
   result.y = first.y + second.y;
   result.z = first.z + second.z;
   result.w = first.w + second.w;
-  unknown004(result);
+  result.unknown013();
 }
 
 static_assert(offsetof(IkSolver, unknown10) == 0x10, "");
