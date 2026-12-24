@@ -943,6 +943,277 @@ bool GfMenuObjButtonChallenge2::seqResultStart() {
   unknown35c = 30;
   return true;
 }
+// Inferred role: detaches the ring updater of a challenge; original name unknown. The owner is read again here: with the updater taken
+// in the caller (a single-use pointer local or a reference argument) the listener loads it in another order (820 instructions, 3 differing rows).
+static inline void unknown011(GfMenuObjButtonChallenge2 *owner, int index) {
+  ui::UICtrlSimpleUpdater<ui::UICtrlSimple<1>> &updater = owner->unknown3b8[index].unknown28;
+  if (updater.ctrl != nullptr) {
+    ui::UICtrlManager::get()->delUpdater(updater);
+  }
+  updater.ctrl = nullptr;
+}
+
+// Inferred role: stops the ring interpolation of a challenge; original name unknown.
+static inline void unknown008(GfMenuObjButtonChallenge2::RingListener &listener, const int &index) {
+  auto &rings = listener.m_menuObjButtonChallenge2->unknown3b8;
+  rings[index].unknown00.time = rings[index].unknown00.duration;
+  unknown011(listener.m_menuObjButtonChallenge2, index);
+}
+
+// Inferred role: changes the speed of a running ring; original name unknown. Written in the listener, 3 instructions differ.
+static inline void unknown009(GfMenuObjButtonChallenge2 *owner, int index, f32 speedFactor) {
+  if (owner->unknown3b8[index].unknown00.isBusy()) {
+    owner->unknown3b8[index].unknown00.speedFactor = speedFactor;
+  }
+}
+
+// Inferred role: resumes a paused ring; original name unknown. Written in the listener, 2 instructions differ.
+static inline void unknown010(GfMenuObjButtonChallenge2 *owner, int index) { owner->unknown3b8[index].unknown00.pause = false; }
+
+void GfMenuObjButtonChallenge2::RingListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    unknown0c = 0;
+    unknown14 = 0;
+    break;
+  case 3:
+    // The game tests for 0 before testing for 1 (cbz, then cmp #1): `event.unknown08 == 1` alone and a switch with an empty case 0 give 819 instructions.
+    if (event.unknown08 != 0 && unknown0c != 0 && event.unknown08 == 1) {
+      unknown010(m_menuObjButtonChallenge2, unknown14);
+    }
+    break;
+  case GfMenuTypes::unknown003_33: {
+    GfMenuObjButtonChallenge2 *owner = m_menuObjButtonChallenge2;
+    u16 index = event.unknown08_u16;
+    mm::mtl::FixStr<32> name;
+    s16 maxSize = owner->unknown3b2;
+    s16 minSize = owner->unknown3b0;
+    if (unknown0c == 1) {
+      int ctrl = GfMenuObjUtil::getCtrlID(acc.unknown10);
+      if (ctrl != -1) {
+        GfMenuObjUtil::stopCtrl(ctrl);
+      }
+      m_menuObjButtonChallenge2->setRingScaleV2(index, 1.0f);
+      unknown008(*this, index);
+      GfMenuObject::releaseTimer(acc.unknown10);
+      acc.setDisp(false);
+    }
+    GfMenuObjButtonChallenge2::unknown002 *challenge = &owner->m_openParam.unknown08[index];
+    u8 inputType = challenge->unknown01;
+    f32 frames = static_cast<f32>(static_cast<u32>(inputType == 1 ? challenge->unknown10 - challenge->unknown0c : challenge->unknown0e - challenge->unknown0c));
+    f32 duration = frames * 0.033333335f;
+    u32 number = index + 1;
+    {
+      name.format("LAY_challenge_hit_v2@%02d", number);
+      ui::UIObjectAcc hit(acc.unknown10, name.c_str());
+      if (inputType == 1) {
+        f32 rate = static_cast<f32>(maxSize - minSize) / frames;
+        u32 sweet = challenge->unknown0e - challenge->unknown0c;
+        u32 range = challenge->unknown12;
+        f32 before = static_cast<f32>(sweet - range);
+        u32 after = sweet + range;
+        name.format("POL_challenge_hit_b@%02d", number);
+        ui::UIShapeRing *hitRing = unknown003(ui::UIObjectAcc(acc.unknown10, name.c_str()).getShape());
+        if (hitRing != nullptr) {
+          f32 weight = (m_menuObjButtonChallenge2->unknown3b2 - rate * before - m_menuObjButtonChallenge2->unknown3b0) * 0.5f;
+          weight -= 2.0f;
+          hitRing->setScale((m_menuObjButtonChallenge2->unknown3b0 + weight) / m_menuObjButtonChallenge2->unknown3b0);
+          hitRing->setWeightScale(weight);
+        }
+        name.format("POL_challenge_hit_b_glow@%02d", number);
+        ui::UIShapeRing *glowRing = unknown003(ui::UIObjectAcc(acc.unknown10, name.c_str()).getShape());
+        if (glowRing != nullptr) {
+          glowRing->setScale((m_menuObjButtonChallenge2->unknown3b2 - rate * before + 12.0f) / m_menuObjButtonChallenge2->unknown3b0);
+        }
+        name.format("POL_challenge_hit_a@%02d", number);
+        ui::UIShapeRing *rangeRing = unknown003(ui::UIObjectAcc(acc.unknown10, name.c_str()).getShape());
+        if (rangeRing != nullptr) {
+          f32 size = rate * after;
+          f32 weight = (m_menuObjButtonChallenge2->unknown3b2 - size - m_menuObjButtonChallenge2->unknown3b0) * 0.5f;
+          weight -= 2.0f;
+          rangeRing->setScale((m_menuObjButtonChallenge2->unknown3b0 + weight) / m_menuObjButtonChallenge2->unknown3b0);
+          rangeRing->setWeightScale(weight);
+        }
+      } else {
+        m_menuObjButtonChallenge2->unknown498 = challenge->unknown10;
+      }
+      hit.setDisp(inputType == 1);
+    }
+    {
+      ui::UIObjectAcc parent(acc.getParentHandle());
+      name.format("IMG_challenge_hit_eff_v2@%02d", number);
+      ui::UIObjectAcc effect(m_menuObjButtonChallenge2->unknown18, name.c_str());
+      mm::mtl::FixStr<32> layout;
+      layout.format("new_ring%02d_%02d", owner->m_openParam.unknown08.size(), number);
+      parent.setLayout(acc.unknown10, layout.c_str());
+      parent.setLayout(effect.unknown10, layout.c_str());
+      effect.setDisp(false);
+    }
+    {
+      name.format("IMG_challenge_btn_v2@%02d", number);
+      ui::UIObjectAcc button(acc.unknown10, name.c_str());
+      name.format("LAY_challenge_btn_push_v2@%02d", number);
+      ui::UIObjectAcc push(acc.unknown10, name.c_str());
+      u8 type = challenge->unknown01;
+      bool isMashing = type == 2;
+      bool isPush = !isMashing;
+      button.setDisp(isPush);
+      push.setDisp(isMashing);
+      u8 kind = challenge->unknown00;
+      if (kind == 5) {
+        kind = ml::mtRand() % 4 + 1;
+        challenge->unknown00 = kind;
+      }
+      if (type == 2) {
+        name.format("IMG_challenge_btn_push_v2@%02d", number);
+        ui::UIObjectAcc pushButton(acc.unknown10, name.c_str());
+        pushButton.startAnimationFromIndex(challenge->unknown00 < 6 ? unknown004[challenge->unknown00] + 1 : 1, false);
+      } else {
+        button.setImageIndex(kind < 6 ? unknown004[kind] : 0);
+      }
+      name.format("LAY_ring_v2@%02d", number);
+      {
+        ui::UIObjectAcc ringLayer(acc.unknown10, name.c_str());
+        ringLayer.setDisp(isPush);
+      }
+    }
+    f32 to = static_cast<f32>(m_menuObjButtonChallenge2->unknown3b0) / m_menuObjButtonChallenge2->unknown3b2;
+    unknown007(m_menuObjButtonChallenge2->unknown3b8[index].unknown00, duration, to);
+    GfMenuObjButtonChallenge2::unknown005 &target = m_menuObjButtonChallenge2->unknown3b8[index];
+    target.unknown28.ctrl = &target.unknown00;
+    ui::UICtrlManager::get()->addUpdater(target.unknown28);
+    u16 start = challenge->unknown0c;
+    if (start - 4 >= 3) {
+      m_menuObjButtonChallenge2->unknown3b8[index].unknown00.pause = true;
+      f32 delay = (start - 6) * 0.033333335f;
+      if (start - 4 == 3) {
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown008("cmn_fade_emotion", "fade_in");
+        param.unknown00 = delay;
+        param.unknown04 = 1;
+        GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+      } else {
+        GfMenuObject::registTimer(acc.unknown10, index, delay, false);
+      }
+    } else {
+      acc.setDisp(true);
+    }
+    unknown14 = index;
+    unknown0c = 1;
+    break;
+  }
+  case 0xb: {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown008("cmn_fade_emotion", "fade_in");
+    param.unknown00 = 4 * 0.033333335f;
+    param.unknown04 = 1;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    unknown10 = 1;
+    break;
+  }
+  case 0x102: {
+    f32 speedFactor = event.unknown08_f32;
+    if (speedFactor > 1.0f) {
+      speedFactor = 1.0f;
+    }
+    unknown009(m_menuObjButtonChallenge2, unknown14, speedFactor);
+    GfMenuObject::setTimerSpeedFactor(acc.unknown10, speedFactor);
+    break;
+  }
+  case 0x103: {
+    if (unknown10 == 1) {
+      int index = unknown14;
+      if (index < m_menuObjButtonChallenge2->m_openParam.unknown08.size()) {
+        if (m_menuObjButtonChallenge2->m_openParam.unknown08[index].unknown01 == 1) {
+          GfMenuObjUtil::CtrlParam param;
+          param.unknown08 = 2;
+          param.unknown00 = 4 * 0.033333335f;
+          param.unknown14 = 10;
+          param.unknown04 = 2;
+          GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+          unknown10 = 0;
+        } else {
+          mm::mtl::FixStr<32> name;
+          name.format("IMG_challenge_btn_push_eff@%02d", index + 1);
+          {
+            ui::UIObjectAcc effect(acc.unknown10, name.c_str());
+            effect.startAnimation("loop", false);
+            effect.setDisp(true);
+          }
+          name.format("IMG_challenge_btn_push_arw@%02d", unknown14 + 1);
+          ui::UIObjectAcc arrow(acc.unknown10, name.c_str());
+          arrow.startAnimation("loop", false);
+          arrow.setDisp(true);
+        }
+        unknown008(*this, unknown14);
+        unknown0c = 0;
+      }
+    }
+    break;
+  }
+  case 0x104: {
+    if (unknown10 == 1) {
+      int index = unknown14;
+      if (index < m_menuObjButtonChallenge2->m_openParam.unknown08.size() && m_menuObjButtonChallenge2->m_openParam.unknown08[index].unknown01 != 1) {
+        mm::mtl::FixStr<32> name;
+        name.format("LAY_challenge_btn_push_v2@%02d", index + 1);
+        ui::UIObjectAcc push(acc.unknown10, name.c_str());
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown08 = 2;
+        param.unknown00 = 4 * 0.033333335f;
+        param.unknown14 = 10;
+        param.unknown04 = 2;
+        GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+        name.format("IMG_challenge_btn_push_eff@%02d", unknown14 + 1);
+        {
+          ui::UIObjectAcc effect(acc.unknown10, name.c_str());
+          effect.stopAnimation();
+          effect.setDisp(false);
+        }
+        name.format("IMG_challenge_btn_push_arw@%02d", unknown14 + 1);
+        {
+          ui::UIObjectAcc arrow(acc.unknown10, name.c_str());
+          arrow.startAnimation("pause", false);
+          arrow.setDisp(false);
+        }
+        unknown10 = 0;
+      }
+    }
+    break;
+  }
+  case 0x105: {
+    u16 index = event.unknown08_u16;
+    mm::mtl::FixStr<32> name;
+    int ctrl = GfMenuObjUtil::getCtrlID(acc.unknown10);
+    if (ctrl != -1) {
+      GfMenuObjUtil::stopCtrl(ctrl);
+    }
+    m_menuObjButtonChallenge2->setRingScaleV2(index, 1.0f);
+    unknown008(*this, index);
+    GfMenuObject::releaseTimer(acc.unknown10);
+    name.format("IMG_challenge_btn_push_eff@%02d", index + 1);
+    {
+      ui::UIObjectAcc effect(acc.unknown10, name.c_str());
+      effect.stopAnimation();
+      effect.setDisp(false);
+    }
+    name.format("IMG_challenge_btn_push_arw@%02d", index + 1);
+    {
+      ui::UIObjectAcc arrow(acc.unknown10, name.c_str());
+      arrow.startAnimation("pause", false);
+      arrow.setDisp(false);
+    }
+    acc.setDisp(false);
+    unknown0c = 0;
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
 
 // Inferred role: the challenge button of a pad input, 0 for another input; original name unknown.
 static u8 unknown101(u32 input) {

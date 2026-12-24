@@ -66,10 +66,16 @@ public:
 
   class RingListener : public ui::UIObjectListener {
   public:
-    RingListener(GfMenuObjButtonChallenge2 *owner) : _0c(), m_menuObjButtonChallenge2(owner) {}
+    RingListener(GfMenuObjButtonChallenge2 *owner) : unknown0c(0), unknown10(0), unknown14(0), _18(), m_menuObjButtonChallenge2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    // A nested struct keeps the game's separate 32-bit loads of unknown10 and unknown14; as plain members GVN reads both at once (822 instructions).
+    struct {
+      int unknown0c; // Inferred role: 1 while the ring runs; original member name unknown.
+      int unknown10; // Inferred role: 1 while the close animation is pending; original member name unknown.
+      int unknown14; // Inferred role: challenge of the ring; original member name unknown.
+    };
+    u8 _18[0x1c - 0x18];
     GfMenuObjButtonChallenge2 *m_menuObjButtonChallenge2; // Inferred role: owner; original member name unknown.
   };
 
