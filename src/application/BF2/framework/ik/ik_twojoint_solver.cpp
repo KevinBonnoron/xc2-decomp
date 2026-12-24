@@ -36,41 +36,38 @@ TwoJointIkSolver *TwoJointIkSolver::create(const Description &description, mm::m
   return solver;
 }
 
+// Inferred helper: finds a required bone; original name unknown.
+static inline bool unknown004(const anm::Skeleton &skeleton, const char *name, u16 &bone) {
+  if (name == nullptr) {
+    return false;
+  }
+
+  u16 index = skeleton.getBoneID(name);
+  if (index == anm::Skeleton::INVALID_BONE) {
+    return false;
+  }
+
+  bone = index;
+  return true;
+}
+
 bool TwoJointIkSolver::setupLimit(const Description &description, mm::mtl::IntrusivePtr<ReferenceFrame> &frame, anm::Pose &pose) {
   bind(frame, pose);
   const anm::Skeleton *skeleton = unknown18->unknown18;
-  if (description.unknown00[0] == nullptr) {
+  if (!unknown004(*skeleton, description.unknown00[0], unknown40.unknown00[0])) {
     return false;
   }
 
-  u16 index = skeleton->getBoneID(description.unknown00[0]);
-  if (index == anm::Skeleton::INVALID_BONE) {
+  if (!unknown004(*skeleton, description.unknown00[1], unknown40.unknown00[1])) {
     return false;
   }
 
-  unknown40.unknown00[0] = index;
-  if (description.unknown00[1] == nullptr) {
+  if (!unknown004(*skeleton, description.unknown00[2], unknown40.unknown00[2])) {
     return false;
   }
 
-  index = skeleton->getBoneID(description.unknown00[1]);
-  if (index == anm::Skeleton::INVALID_BONE) {
-    return false;
-  }
-
-  unknown40.unknown00[1] = index;
-  if (description.unknown00[2] == nullptr) {
-    return false;
-  }
-
-  index = skeleton->getBoneID(description.unknown00[2]);
-  if (index == anm::Skeleton::INVALID_BONE) {
-    return false;
-  }
-
-  unknown40.unknown00[2] = index;
   if (description.unknown00[3] != nullptr) {
-    index = skeleton->getBoneID(description.unknown00[3]);
+    u16 index = skeleton->getBoneID(description.unknown00[3]);
     if (index == anm::Skeleton::INVALID_BONE) {
       return false;
     }
@@ -79,7 +76,7 @@ bool TwoJointIkSolver::setupLimit(const Description &description, mm::mtl::Intru
   }
 
   if (description.unknown00[4] != nullptr) {
-    index = skeleton->getBoneID(description.unknown00[4]);
+    u16 index = skeleton->getBoneID(description.unknown00[4]);
     if (index == anm::Skeleton::INVALID_BONE) {
       return false;
     }
