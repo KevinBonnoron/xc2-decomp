@@ -23,6 +23,10 @@ public:
     m_reqState = state;
   }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Single user: Hfsm::setStateImpl (0x7100945670), which loads this object before the child it passes; the plain assignment loads the child first (2 rows).
+  void setChild(State *child) { unknown10 = child; }
+
   u32 m_state; // Inferred role: state id; named after the game accessor gf::GfGameState::getState.
   u32 m_reqState;
   State *unknown10; // Inferred role: child state; original member name unknown.

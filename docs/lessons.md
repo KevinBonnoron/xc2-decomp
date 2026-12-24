@@ -1137,3 +1137,37 @@ clang's GVN reads two neighbouring members with one wide load only when the firs
 The last pass that touches float registers, `AArch64A57FPLoadBalancing`, alternates odd and even destination registers for the `fmul` and `fmadd` chains of a block. `s0` in the game and `s3` for us with the
 same instructions everywhere else is this pass (`llc -debug-only=aarch64-a57-fp-load-balancing` shows it). A chain whose last use the pass cannot see is left alone, and a named variable has that effect:
 `weight = (...) * 0.5f; weight -= 2.0f;` matches in the same listener where `weight = (...) * 0.5f - 2.0f;` does not.
+
+### The asserts of unwritten functions name members (2026-12-24)
+
+`check` compares the assert strings of the functions we wrote, so a member keeps its `unknownXX` name as long as the function that asserts on it is missing. Search the strings of the game for the identifiers our
+sources do not have (`pRange->limitAngleUp`, `!limit.fwdLS.isZero()`, `m_stateInfos[stateID].createFunc`), then read the load before the assert to see which offset each name belongs to. The two `solve` functions
+of the anm IK solvers gave eight names that way.
+
+### Shared helpers and small forms (2026-12-24)
+
+- **One instruction too many in a shared helper can mean that it takes the whole record.** `GfMobSlotManager` disposes a mob and the ones bound to it in two functions; with the handle as argument both have one instruction
+  too many, with the info of the mob both match, because the game reads the handle again after the calls.
+- **Look for the template that already walks the list.** `createMobInfos` matched with its own loop over the gimmick sets, and matches as well with a functor given to `GmkManager::traverseGmkInst`, the shorter and original form.
+- **`for (it = c.begin(), end = c.end(); it != end; ++it)` is not `it != c.end()`.** With the first form the load of `begin()` stays ahead of the loop test and is forwarded from the preceding loop (`Hfsm::setStateImpl`).
+- **Twin loops may convert differently.** The two final loops of `Hfsm::setStateImpl` start at `static_cast<int>(size()) - 1` and `static_cast<u32>(size()) - 1`; the same cast in both gives 494 or 502 instructions against 495.
+- **Clang's Reassociate swaps the operands of a commutative product each time it runs when their ranks tie.** The rank of a load is its place in the block, so the order of the two loads before the product decides, and a
+  function that is inlined goes through the pass once more than its standalone copy.
+- **A member read through a method of a named sub-struct has the alignment of that sub-struct.** Through an anonymous struct, or a method of the outer class, it can keep the alignment of the class
+  (`GfComPropertyPc::unknown110`, `onWarpNormal`).
+- **Raise the scan limit to locate the cause.** If the rows disappear with `-mllvm -memdep-block-scan-limit=N`, the block has too many IR instructions (debug values count too): look at what is inlined into it, not at the rows.
+
+### What the code around a difference says about the source (2026-12-24)
+
+- **A caller that inlines a chain whose standalone copies call each other was compiled before its callees: look for a table of (member) function pointers.** Clang's inliner goes from the callees to the callers, so
+  a callee that has already absorbed its own callees is too expensive (`decItem` 320, `erase` 375, against 275), and direct calls stay calls. With a constant table walked by a small loop, clang unrolls the loop,
+  the calls become direct only then, and the callees may not have been visited yet: each body is still small and the whole chain goes in. `GfMenuItemList::setupFromBox` went from 282 to 728 of 728 instructions
+  by replacing four `if (flags & bit) filterX();` with a loop over a table. Check the binding in Torna first (`work/torna_bindings.json`): if the callees are weak there, they are defined in the class instead.
+- **`cmp #3; b.hs` against `cmp #2; b.hi` is not `<` against `<=`.** InstCombine gives one canonical form and SelectionDAG inverts it when the true successor is the next block, so the row says that a block sits
+  elsewhere: the structure of the source differs. `GfGameCond::applyQuest` had a chain `max == 0`, `max == 1`, `max < 3`; the original is a loop over the states that clang unrolls completely.
+- **Compare the repeated copies of an unrolled loop with each other.** The first pass keeps the source order of the blocks and the later ones are appended in reverse post order; a difference between two copies
+  in the game shows an inner loop or a block order that a hand-written chain does not have.
+- **A chain of tests on consecutive constants or bits is often a loop.** Both cases above were written as `if` chains in every draft.
+- **Write a far draft again from the disassembly.** `getLocatorData` (475), `importXML` (2188), `setResCollision` (610) and `FootPlacementIKSolver::solveImpl` (313) matched within an hour from a blank page, after
+  weeks of edits to old drafts.
+- **Measure again what an older rule refused.** `registerSoundTrigger` (144) and `DrMdoSmlShadowObj::renderNode` (336) had matching drafts, put aside before decisions 61 and 62.

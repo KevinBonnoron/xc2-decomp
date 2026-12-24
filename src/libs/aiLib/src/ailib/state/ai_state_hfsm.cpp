@@ -12,15 +12,15 @@ template void mm::mtl::Queue<void *>::push_back(void *const &);
 namespace ai {
 
 Hfsm::Hfsm(mm::mtl::IAllocator *allocator)
-    : unknown00(nullptr), m_pState(nullptr), m_stateInfos(allocator), unknown38(allocator), unknown68(allocator), unknown70(nullptr), unknown78(0), m_setup(false), m_inside(false) {}
+    : unknown00(nullptr), m_pState(nullptr), m_stateInfos(allocator), m_stateBufferQueue(allocator), unknown68(allocator), unknown70(nullptr), unknown78(0), m_setup(false), m_inside(false) {}
 
 void Hfsm::endSetup() {
   m_setup = false;
-  u32 capacity = unknown38.capacity();
+  u32 capacity = m_stateBufferQueue.capacity();
   u8 *buffer = static_cast<u8 *>(unknown68->allocate(unknown78 * capacity, 16));
   unknown70 = buffer;
   for (u32 i = 0; i < capacity; i++) {
-    unknown38.unknown001(buffer);
+    m_stateBufferQueue.unknown001(buffer);
     buffer += unknown78;
   }
 }
@@ -32,7 +32,7 @@ void Hfsm::beginSetup(void *owner, u32 stateCount, u32 maxDepth) {
   MM_ASSERT(maxDepth <= MAX_DEPTH);
   unknown00 = owner;
   m_stateInfos.resize(stateCount);
-  unknown38.reserve(maxDepth * 2);
+  m_stateBufferQueue.reserve(maxDepth * 2);
   m_setup = true;
 }
 
@@ -42,9 +42,79 @@ void Hfsm::setState(u32 state) {
   setStateImpl(state);
 }
 
+void Hfsm::setStateImpl(u32 stateID) {
+  State *state = m_pState;
+  if (state != nullptr && state->m_state == stateID) {
+#line 104
+    MM_ASSERT(m_stateInfos[stateID].createFunc);
+    MM_ASSERT(!m_stateBufferQueue.empty());
+    void *buffer = m_stateBufferQueue.unknown003();
+    m_pState = m_stateInfos[stateID].createFunc(buffer);
+    m_pState->m_state = stateID;
+    m_pState->setChild(state->unknown10);
+    state->onLeave(unknown00, m_pState);
+    m_pState->onEnter(unknown00, state);
+    state->~State();
+    m_stateBufferQueue.push_back(state);
+    return;
+  }
+
+  mm::mtl::FixedQueue<State *, MAX_DEPTH> current;
+  for (State *it = state; it != nullptr; it = it->unknown10) {
+    current.push_front(it);
+  }
+  mm::mtl::FixedQueue<u32, MAX_DEPTH> target;
+  const StateInfo *info = &m_stateInfos[stateID];
+  target.push_front(stateID);
+  while (info->unknown08 != 0xffffffff) {
+    target.push_front(info->unknown08);
+    info = &m_stateInfos[info->unknown08];
+  }
+
+  State *parent = nullptr;
+  while (!current.empty() && !target.empty()) {
+    State *front = current.front();
+    if (front->m_state != target.front()) {
+      break;
+    }
+    current.pop_front();
+    target.pop_front();
+    parent = front;
+  }
+
+  mm::mtl::FixedQueue<State *, MAX_DEPTH> created;
+  State *newest = parent;
+  for (mm::mtl::FixedQueue<u32, MAX_DEPTH>::iterator it = target.begin(), end = target.end(); it != end; ++it) {
+    u32 createStateID = *it;
+#line 170
+    MM_ASSERT(m_stateInfos[createStateID].createFunc);
+    MM_ASSERT(!m_stateBufferQueue.empty());
+    void *buffer = m_stateBufferQueue.unknown003();
+    State *newState = m_stateInfos[createStateID].createFunc(buffer);
+    newState->m_state = createStateID;
+    newState->unknown10 = newest;
+    created.push(newState);
+    newest = newState;
+  }
+
+  // The two loops convert the size differently (decision 61): int in both gives 502 instructions, u32 in both 494, no cast 499.
+  for (int i = static_cast<int>(current.size()) - 1; i >= 0; i--) {
+    current[i]->onLeave(unknown00, newest);
+  }
+  for (mm::mtl::FixedQueue<State *, MAX_DEPTH>::iterator it = created.begin(), end = created.end(); it != end; ++it) {
+    (*it)->onEnter(unknown00, state);
+  }
+  for (int i = static_cast<u32>(current.size()) - 1; i >= 0; i--) {
+    State *old = current[i];
+    old->~State();
+    m_stateBufferQueue.push_back(old);
+  }
+  m_pState = newest;
+}
+
 void Hfsm::cleanup() {
   clearState();
-  unknown38.clear();
+  m_stateBufferQueue.clear();
   unknown68->deallocate(unknown70);
 }
 
@@ -56,7 +126,7 @@ void Hfsm::clearState() {
   while (state != nullptr) {
     State *next = state->unknown10;
     state->~State();
-    unknown38.push_back(state);
+    m_stateBufferQueue.push_back(state);
     state = next;
   }
   m_pState = nullptr;

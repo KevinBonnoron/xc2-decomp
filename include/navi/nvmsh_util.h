@@ -137,7 +137,11 @@ static_assert(sizeof(NvmshUtilConect) == 0x10, "");
 // copies the whole 12 bytes as a unit.
 struct _NaviClcMeshId {
   s32 unknown00; // Inferred role: mesh id compared by the goal tables; original member name unknown.
-  u8 _04[8];
+  u16 unknown04; // Inferred role: mesh index; original member name unknown.
+  u16 unknown06; // Inferred role: cache grid cell of the mesh; original member name unknown.
+  u8 unknown08;  // Inferred role: cache grid x; original member name unknown.
+  u8 unknown09;  // Inferred role: cache grid y; original member name unknown.
+  u16 unknown0a; // Inferred role: connection the mesh was entered by; original member name unknown.
 };
 
 static_assert(sizeof(_NaviClcMeshId) == 0x0c, "");
@@ -157,8 +161,8 @@ public:
   bool seachAStar(NvmshAStarResult *result);
   bool calcAStar();
   bool stockResult(const _NaviClcMeshId *param1, const _NaviClcMeshId *param2);
-  int stockFastResult(u32 *unknown, const _NaviClcMeshId *param2);
-  int stockEndResult(u32 *unknown, const _NaviClcMeshId *param2, int param3);
+  int stockFastResult(u32 *mask, const _NaviClcMeshId *start);
+  int stockEndResult(u32 *mask, const _NaviClcMeshId *start, int index);
   void stockGridTbl(const u32 *unknown);
   bool stockFastGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);
   bool stockEndGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);
@@ -167,12 +171,15 @@ public:
   NvmshAStarResult *unknown00; // Inferred role: search result; original member name unknown.
   u8 unknown08;                // Inferred role: set by findPosRoot from state bit 17; original member name unknown.
   u8 unknown09;                // Inferred role: set by findPosRoot from state bit 18; original member name unknown.
-  u8 _0a[0x20 - 0x0a];
-  const unknown003 *unknown20; // Inferred role: grid header whose origin the stored cells are relative to; original member name unknown.
-  u8 _28[0x38 - 0x28];
-  s32 unknown38;            // Inferred role: clamped to 4 by the two goal stores; original member name unknown.
-  unknown014 unknown3c[10]; // Inferred role: goal entries; original member name unknown.
-  s32 unknown12c;           // Inferred role: number of goal entries; original member name unknown.
+  u8 _0a[0x10 - 0x0a];
+  const _NaviCalcResTbl *unknown10; // Inferred role: calculation table searched; original member name unknown.
+  _NaviCalcResInfo *unknown18;      // Inferred role: calculation info of the search; original member name unknown.
+  const unknown003 *unknown20;      // Inferred role: grid header whose origin the stored cells are relative to; original member name unknown.
+  u32 *unknown28;                   // Inferred role: bit table of the meshes reached; original member name unknown.
+  u16 *unknown30;                   // Inferred role: cost of each mesh, bit 15 marking the end that reached it; original member name unknown.
+  s32 unknown38;                    // Inferred role: clamped to 4 by the two goal stores; original member name unknown.
+  unknown014 unknown3c[10];         // Inferred role: goal entries; original member name unknown.
+  s32 unknown12c;                   // Inferred role: number of goal entries; original member name unknown.
 };
 
 static_assert(offsetof(NvmshUtilSeach, unknown00) == 0x00, "");
@@ -187,22 +194,33 @@ static_assert(offsetof(NvmshUtilSeach, unknown12c) == 0x12c, "");
 // (0x71008f0d1c), which stores the argument at NvmshUtilColi::unknown08.
 class NvmshColiResult {
 public:
-  mm::Vec3 unknown00; // Inferred role: position expanded and shrunk by the radius in coliWayPoint; original member name unknown.
-  mm::Vec3 unknown10; // Inferred role: point tested by testPointRay; original member name unknown.
-  mm::Vec3 unknown20; // Inferred role: hit position copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
-  mm::Vec3 unknown30; // Inferred role: upper corner of the tested box; original member name unknown.
-  mm::Vec3 unknown40; // Inferred role: lower corner of the tested box; original member name unknown.
-  u8 _50[0x70 - 0x50];
+  // Inferred role: sets the tested position and the range around it; original name unknown.
+  void unknown001(const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius);
+  // Inferred role: clears the best hit and recomputes the squared ranges; original name unknown.
+  void unknown002();
+  // Inferred role: sets a tested point with no range around it; original name unknown.
+  void unknown003(const mm::Vec3 &position, f32 height1, f32 height2);
+
+  mm::Vec3 unknown00;      // Inferred role: position expanded and shrunk by the radius in coliWayPoint; original member name unknown.
+  mm::Vec3 unknown10;      // Inferred role: point tested by testPointRay; original member name unknown.
+  mm::Vec3 unknown20;      // Inferred role: hit position copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
+  mm::Vec3 unknown30;      // Inferred role: upper corner of the tested box; original member name unknown.
+  mm::Vec3 unknown40;      // Inferred role: lower corner of the tested box; original member name unknown.
+  mm::Vec3 unknown50;      // Inferred role: upper corner of the search box; original member name unknown.
+  mm::Vec3 unknown60;      // Inferred role: lower corner of the search box; original member name unknown.
   _NaviStMeshId unknown70; // Inferred role: mesh id compared with NvmshUtilColi::unknown3c; original member name unknown.
-  u8 _74[0x84 - 0x74];
-  f32 unknown84; // Inferred role: best distance so far; original member name unknown.
-  u8 _88[4];
-  f32 unknown8c; // Inferred role: squared range in the xz plane, copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
-  u8 _90[4];
-  f32 unknown94; // Inferred role: squared distance of the nearest edge so far; original member name unknown.
-  u32 unknown98; // Inferred role: edge the hit position lies on; original member name unknown.
-  u8 unknown9c;  // Inferred role: hit flag, bit 0 of the flags of seachNaviMesh; original member name unknown.
-  u8 unknown9d;  // Inferred role: bit 2 of the flags of seachNaviMesh; original member name unknown.
+  f32 unknown74;           // Inferred role: height of the tested position; original member name unknown.
+  f32 unknown78;           // Inferred role: largest height difference accepted above; original member name unknown.
+  f32 unknown7c;           // Inferred role: largest height difference accepted below, negated; original member name unknown.
+  f32 unknown80;           // Inferred role: larger of the two heights; original member name unknown.
+  f32 unknown84;           // Inferred role: best distance so far; original member name unknown.
+  f32 unknown88;           // Inferred role: radius; original member name unknown.
+  f32 unknown8c;           // Inferred role: squared range in the xz plane, copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
+  f32 unknown90;           // Inferred role: search radius; original member name unknown.
+  f32 unknown94;           // Inferred role: squared distance of the nearest edge so far; original member name unknown.
+  u32 unknown98;           // Inferred role: edge the hit position lies on; original member name unknown.
+  u8 unknown9c;            // Inferred role: hit flag, bit 0 of the flags of seachNaviMesh; original member name unknown.
+  u8 unknown9d;            // Inferred role: bit 2 of the flags of seachNaviMesh; original member name unknown.
   u8 _9e[0xa0 - 0x9e];
   const _NaviCalcResTbl *m_naviCalcResTbl; // Inferred role: per-layer navigation calculation table. Named after the game type (decision 58).
   _NaviCalcResInfo *m_naviCalcResInfo;     // Inferred role: calculation info of the search. Named after the game type (decision 58).
@@ -218,17 +236,73 @@ static_assert(offsetof(NvmshColiResult, m_naviCalcResInfo) == 0xa8, "");
 // sp+0x140, so the result is 0xb0 bytes and 16-byte aligned.
 static_assert(sizeof(NvmshColiResult) == 0xb0, "");
 
+inline void NvmshColiResult::unknown002() {
+  unknown9c = unknown88 != 0.0f;
+  unknown98 = 0;
+  unknown84 = unknown80;
+  unknown8c = unknown88 * unknown88;
+  unknown94 = unknown90 * unknown90;
+  unknown9d = 0;
+}
+
+inline void NvmshColiResult::unknown001(const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius) {
+  unknown88 = radius;
+  unknown78 = height1;
+  unknown90 = seachRadius;
+  unknown8c = radius * radius;
+  unknown94 = seachRadius * seachRadius;
+  unknown7c = -height2;
+  unknown00 = position;
+  unknown10 = position;
+  unknown74 = position.y;
+  unknown10.y += height1;
+  unknown30 = unknown10;
+  unknown40 = position;
+  unknown40.y -= height2;
+  unknown50 = unknown10;
+  unknown60 = unknown40;
+  unknown30 += mm::Vec3(radius, 0.0f, radius);
+  unknown40 -= mm::Vec3(radius, 0.0f, radius);
+  unknown50 += mm::Vec3(seachRadius, 0.0f, seachRadius);
+  unknown60 -= mm::Vec3(seachRadius, 0.0f, seachRadius);
+  unknown80 = height1 > height2 ? height1 : height2;
+  unknown002();
+}
+
+// unknown90 is left unwritten: the unknown002 call reads it for unknown94, and NvmshAccUtil::testNaviRandRange
+// (0x71008f208c) and testNaviStraightLine (0x71008f1584) load it with no store anywhere (decision 62). Writing it here
+// removes that load.
+inline void NvmshColiResult::unknown003(const mm::Vec3 &position, f32 height1, f32 height2) {
+  unknown88 = 0.0f;
+  unknown98 = 0;
+  unknown9c = 0;
+  unknown9d = 0;
+  unknown78 = height1;
+  unknown7c = -height2;
+  unknown00 = position;
+  unknown10 = position;
+  unknown74 = position.y;
+  unknown10.y += height1;
+  unknown30 = unknown10;
+  unknown40 = position;
+  unknown40.y -= height2;
+  unknown80 = height1 > height2 ? height1 : height2;
+  unknown002();
+}
+
 // Collision tests against the navigation mesh.
 class NvmshUtilColi {
 public:
   NvmshUtilColi();
   void setAttr(bool enable, u32 attr);
   bool testPointRay(NvmshColiResult *result);
+  bool testPointRadius(NvmshColiResult *result);
   bool testMeshVectorRay(const _NaviCalcResTbl *resTable, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, const mm::Vec3 &beginPos, const mm::Vec3 &endPos);
   bool coliWayPoint(bool flag);
   bool treeWayPoint(const _NvMhWayPointTree *tree);
   bool checkWayPoint(int index);
   void setupGrpInfo();
+  bool testOldMeshPointRay(NvmshColiResult *result, const _NaviStMeshId *meshId, bool flag);
   bool testWideAreaOldMeshPointRay(NvmshColiResult *result, const _NaviStMeshId *meshId);
   bool treePointRay(const _NvMhMeshTree *tree);
   bool coliMeshPointRay(int index);

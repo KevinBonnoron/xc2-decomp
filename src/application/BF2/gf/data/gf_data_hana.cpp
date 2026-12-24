@@ -19,13 +19,13 @@ constexpr u32 RANK_UNKNOWN_20 = 20;                       // Inferred role: powe
 void EquipHana::setArtsParts(u32 parts, u32 handle, u32 index) {
   unknown04[index].unknown04 = parts;
   unknown04[index].unknown0a = handle;
-  unknown04[index].m_artsEnhance = GfBdatItem::get()->getITM_HanaArtsEnhEnhance(parts);
+  unknown04[index].unknown00 = GfBdatItem::get()->getITM_HanaArtsEnhEnhance(parts);
 }
 
 void EquipHana::setNArtsParts(u32 parts, u32 handle, u32 index) {
   unknown28[index].unknown04 = parts;
   unknown28[index].unknown0a = handle;
-  unknown28[index].m_artsEnhance = GfBdatItem::get()->getITM_HanaNArtsSetNArts(parts);
+  unknown28[index].unknown00 = GfBdatItem::get()->getITM_HanaNArtsSetNArts(parts);
   unknown28[index].unknown02 = GfBdatItem::get()->getITM_HanaNArtsSetNArtsRecastRev(parts);
 }
 
@@ -97,7 +97,7 @@ u32 GfDataHana::getAttribute(u32 blade) {
   return GfBdatItem::get()->getITM_HanaAtrAtr(attribute);
 }
 
-u16 GfDataHana::getArtsEnhance(u32 blade, u32 slot) { return GfDataBlade::getSDataBlade(blade).m_equipParts.unknown04[slot].m_artsEnhance; }
+u16 GfDataHana::getArtsEnhance(u32 blade, u32 slot) { return GfDataBlade::getSDataBlade(blade).m_equipParts.unknown04[slot].unknown00; }
 
 EquipHana *GfDataHana::getEquipParts(u32 blade) { return &GfDataBlade::getSDataBlade(blade).m_equipParts; }
 
@@ -222,7 +222,7 @@ void GfDataHana::setEquipArtsParts(u32 blade, u32 slot, u32 parts, GfItemHandle 
   unknown066 &arts = dataBlade.m_equipParts.unknown04[slot];
   arts.unknown04 = parts;
   arts.unknown0a = artsHandle.value;
-  arts.m_artsEnhance = GfBdatItem::get()->getITM_HanaArtsEnhEnhance(parts);
+  arts.unknown00 = GfBdatItem::get()->getITM_HanaArtsEnhEnhance(parts);
 }
 
 void GfDataHana::getEquipCondenserParts(mm::mtl::FixedArray<u16, 3> &condenser, u32 blade) { condenser = GfDataBlade::getSDataBlade(blade).m_equipParts.unknown4c; }
@@ -307,13 +307,13 @@ u32 GfDataHana::getEquipPower(const EquipHana &equipParts) {
   }
 
   for (u32 slot = 0; slot < 3; slot++) {
-    if (equipParts.unknown04[slot].m_artsEnhance != 0) {
+    if (equipParts.unknown04[slot].unknown00 != 0) {
       power += bdatItem->getITM_HanaArtsEnhNeedPow(equipParts.unknown04[slot].unknown04);
     }
   }
 
   for (u32 slot = 0; slot < 3; slot++) {
-    if (equipParts.unknown28[slot].m_artsEnhance != 0) {
+    if (equipParts.unknown28[slot].unknown00 != 0) {
       power += bdatItem->getITM_HanaNArtsSetNeedPow(equipParts.unknown28[slot].unknown04);
     }
   }

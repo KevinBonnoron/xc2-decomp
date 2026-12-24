@@ -1,7 +1,7 @@
 #include "framework/effect/effect_manager.h"
 
 #include <math.h>
-#include <string.h>
+#include <sched.h>
 
 #include "bdat.h"
 #include "dr/dr_creator.h"
@@ -603,7 +603,7 @@ bool EffectManager::commonLoaded() {
       if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
         const unknown016 *file = static_cast<const unknown016 *>(entry.unknown00->getAssetData());
         RimBloomCalc &calc = m_rimBloomCalc[i + top];
-        memcpy(calc.unknownc60, file->unknown00, sizeof(calc.unknownc60));
+        memcpy(&calc.unknownc60, file->unknown00, sizeof(calc.unknownc60));
         const unknown017 *curve = &file->unknown20;
         for (int channel = 0; channel < 3; channel++) {
           RimBloomCalc::unknown002 values;
