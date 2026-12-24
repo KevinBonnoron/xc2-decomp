@@ -1156,3 +1156,18 @@ of the anm IK solvers gave eight names that way.
 - **A member read through a method of a named sub-struct has the alignment of that sub-struct.** Through an anonymous struct, or a method of the outer class, it can keep the alignment of the class
   (`GfComPropertyPc::unknown110`, `onWarpNormal`).
 - **Raise the scan limit to locate the cause.** If the rows disappear with `-mllvm -memdep-block-scan-limit=N`, the block has too many IR instructions (debug values count too): look at what is inlined into it, not at the rows.
+
+### What the code around a difference says about the source (2026-12-24)
+
+- **A caller that inlines a chain whose standalone copies call each other was compiled before its callees: look for a table of (member) function pointers.** Clang's inliner goes from the callees to the callers, so
+  a callee that has already absorbed its own callees is too expensive (`decItem` 320, `erase` 375, against 275), and direct calls stay calls. With a constant table walked by a small loop, clang unrolls the loop,
+  the calls become direct only then, and the callees may not have been visited yet: each body is still small and the whole chain goes in. `GfMenuItemList::setupFromBox` went from 282 to 728 of 728 instructions
+  by replacing four `if (flags & bit) filterX();` with a loop over a table. Check the binding in Torna first (`work/torna_bindings.json`): if the callees are weak there, they are defined in the class instead.
+- **`cmp #3; b.hs` against `cmp #2; b.hi` is not `<` against `<=`.** InstCombine gives one canonical form and SelectionDAG inverts it when the true successor is the next block, so the row says that a block sits
+  elsewhere: the structure of the source differs. `GfGameCond::applyQuest` had a chain `max == 0`, `max == 1`, `max < 3`; the original is a loop over the states that clang unrolls completely.
+- **Compare the repeated copies of an unrolled loop with each other.** The first pass keeps the source order of the blocks and the later ones are appended in reverse post order; a difference between two copies
+  in the game shows an inner loop or a block order that a hand-written chain does not have.
+- **A chain of tests on consecutive constants or bits is often a loop.** Both cases above were written as `if` chains in every draft.
+- **Write a far draft again from the disassembly.** `getLocatorData` (475), `importXML` (2188), `setResCollision` (610) and `FootPlacementIKSolver::solveImpl` (313) matched within an hour from a blank page, after
+  weeks of edits to old drafts.
+- **Measure again what an older rule refused.** `registerSoundTrigger` (144) and `DrMdoSmlShadowObj::renderNode` (336) had matching drafts, put aside before decisions 61 and 62.

@@ -559,6 +559,18 @@ bool NvmshAcObjBase::stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *
   return false;
 }
 
+bool NvmshAcObjBase::seachNaviMesh(NvmshColiResult &result, const _NaviStMeshId &meshId, bool flag, const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius) {
+  result.unknown001(position, height1, height2, radius, seachRadius);
+  NvmshUtilColi coli;
+  if ((unknown28 & 2) != 0) {
+    if (coli.testOldMeshPointRay(&result, &meshId, flag)) {
+      return true;
+    }
+    result.unknown002();
+  }
+  return coli.testPointRadius(&result);
+}
+
 int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res) {
   rootReset();
   if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {

@@ -1,4 +1,8 @@
 #pragma once
+#include <stddef.h>
+
+#include <iterator>
+
 #include "mm/mm_std_base.h"
 
 namespace mm {
@@ -38,12 +42,16 @@ template <typename T> class IntrusiveList : public IntrusiveListBase {
 public:
   class iterator {
   public:
+    typedef std::bidirectional_iterator_tag iterator_category;
+    typedef T value_type;
+    typedef ptrdiff_t difference_type;
+    typedef T *pointer;
+    typedef T &reference;
+
     explicit iterator(T *node) : m_node(node) {}
 
-    T &operator*() const {
-      MM_ASSERT(m_node);
-      return *m_node;
-    }
+    // The game's std::lower_bound in fw::CameraLayer::push asserts operator->'s line when it reads an element.
+    T &operator*() const { return *operator->(); }
 
     // The assertion lines of the game change the register allocation of the loops over a list.
 #line 70
