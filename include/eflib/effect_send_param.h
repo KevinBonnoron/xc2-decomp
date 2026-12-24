@@ -15,9 +15,7 @@ struct alignas(16) SendParam {
   SendParam() : unknown00(mm::Mat44::identity) {
     unknown40 = mm::Col4(1.0f, 1.0f, 1.0f, 1.0f);
     unknown50 = 0;
-    unknown60.y = 1.0f;
-    unknown60.z = 1.0f;
-    unknown60.x = 1.0f;
+    unknown60.x = unknown60.y = unknown60.z = 1.0f;
     unknown70.x = 0;
     unknown70.y = 0;
     unknown70.z = 0;

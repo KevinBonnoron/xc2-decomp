@@ -14,6 +14,7 @@
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/object/updatable_object.h"
+#include "fw/fw_coli_check.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_transform.h"
 #include "gf/asset/gf_asset_def.h"
@@ -36,6 +37,8 @@
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
+#include "idcoli/idcoli_util_coli.h"
+#include "mm_math/mm_col4.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
@@ -345,6 +348,46 @@ void GfComEffectCaster::procMsgFxForceCancel(fw::MessageObject *object, MsgFxFor
 }
 
 void GfComEffectCaster::procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootPrint &message) { GfEffectGround::emitFootStepEffect(this, message); }
+
+static const char *const unknown008[] = {"EFP_WLK_101", "EFP_WLK_001"}; // Inferred role: right and left foot effect points; original name unknown.
+
+void GfComEffectCaster::procMsgFxFootPrintEv(fw::MessageObject *object, MsgFxFootPrintEv &message) {
+  if (fw::EffectManager::get() == nullptr) {
+    return;
+  }
+  int foot = message.unknown08 == 1 ? 0 : message.unknown08 == 0 ? 1 : -1;
+  mm::mtl::FixStr<128> name("cmn_100_000");
+  mm::Mat44 matrix;
+  if (!getEfpMatrix(unknown008[foot], matrix)) {
+    return;
+  }
+  u32 effect = fw::EffectManager::get()->create(name.c_str(), nullptr, true);
+  message.unknown0c = effect;
+  if (unknown10 != 0) {
+    fw::EffectManager::get()->setViewnum(effect, unknown10);
+  }
+  effect::SendParam sendParam;
+  sendParam.unknown00 = matrix;
+  fw::ColiCheckConfig config;
+  config.unknown08 = 0.0f;
+  config.unknown04 = 0xffffffff;
+  config.unknown0c = 0.0f;
+  config.unknown14 = false;
+  config.unknown00 = 9;
+  config.unknown15 = false;
+  config.unknown10 = 1;
+  fw::TColiCheckResult<256> result;
+  mm::Vec3 start = matrix.unknown004() + mm::Vec3(0.0f, 10.0f, 0.0f);
+  mm::Vec3 end = matrix.unknown004() - mm::Vec3(0.0f, 10.0f, 0.0f);
+  fw::ColiCheck::testLineChara(result, start, end, config);
+  if (result.getCount() != 0) {
+    sendParam.unknown40.r = result.getMaterial(0).unknown18[0] / 255.0f;
+    sendParam.unknown40.g = result.getMaterial(0).unknown18[1] / 255.0f;
+    sendParam.unknown40.b = result.getMaterial(0).unknown18[2] / 255.0f;
+    sendParam.unknown40.a = result.getMaterial(0).unknown18[3] / 255.0f;
+  }
+  fw::EffectManager::get()->setParam(effect, &sendParam);
+}
 
 void GfComEffectCaster::procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message) { GfEffectGround::emitSplashdownEffect(this, message.unknown08); }
 
