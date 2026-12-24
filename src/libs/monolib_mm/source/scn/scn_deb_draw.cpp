@@ -1646,6 +1646,29 @@ void DebDraw::renderCircle(const mm::Mat44 &matrix, f32 radius, int division) {
   }
 }
 
+// The angle is written out in each call: with a local for it the vertex function and center.x are not hoisted into the guard and latch of the loop, as the game does.
+void DebDraw::renderFan(const mm::Vec3 &center, f32 radius, f32 direction, f32 angle) {
+  if (!m_cacheDraw->renderFan(center, radius, direction, angle)) {
+    u32 flags = unknown08;
+    int division = static_cast<int>(angle / 0.17453294f) + 1;
+    begin(3, division + 3);
+    if (!(flags & 8)) {
+      add(mm::Vec3(center.x, center.y, center.z));
+      for (int i = 0; i <= division; i++) {
+        add(center.x + sinf((angle / division) * i - angle * 0.5f + direction) * radius, center.y + cosf((angle / division) * i - angle * 0.5f + direction) * radius, 0.0f);
+      }
+      add(center.x, center.y, center.z);
+    } else {
+      add(mm::Vec3(center.x, center.y, center.z));
+      for (int i = 0; i <= division; i++) {
+        add(center.x + sinf((angle / division) * i - angle * 0.5f + direction) * radius, center.y, center.z + cosf((angle / division) * i - angle * 0.5f + direction) * radius);
+      }
+      add(center.x, center.y, center.z);
+    }
+    end();
+  }
+}
+
 void DebDraw::renderFanFill(const mm::Vec3 &center, f32 radius, f32 direction, f32 angle) {
   if (!m_cacheDraw->renderFanFill(center, radius, direction, angle)) {
     u32 flags = unknown08;

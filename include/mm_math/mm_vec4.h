@@ -32,8 +32,12 @@ struct alignas(16) Vec4 {
     return *this;
   }
 
-  Vec4 operator*(f32 scale) const { return Vec4(x * scale, y * scale, z * scale, w * scale); }
   Vec4 operator+(const Vec4 &vector) const { return Vec4(x + vector.x, y + vector.y, z + vector.z, w + vector.w); }
+  Vec4 operator-(const Vec4 &vector) const { return Vec4(x - vector.x, y - vector.y, z - vector.z, w - vector.w); }
+  Vec4 operator-() const { return Vec4(-x, -y, -z, -w); }
+  Vec4 operator*(const Vec4 &vector) const { return Vec4(x * vector.x, y * vector.y, z * vector.z, w * vector.w); }
+  Vec4 operator*(f32 scale) const { return Vec4(x * scale, y * scale, z * scale, w * scale); }
+  Vec4 operator/(const Vec4 &vector) const { return Vec4(x / vector.x, y / vector.y, z / vector.z, w / vector.w); }
 
   // Inferred role: normalizes x, y and z, zero when shorter than 1e-6; original name unknown.
   void unknown001() {

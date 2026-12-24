@@ -1156,3 +1156,31 @@ of the anm IK solvers gave eight names that way.
 - **A member read through a method of a named sub-struct has the alignment of that sub-struct.** Through an anonymous struct, or a method of the outer class, it can keep the alignment of the class
   (`GfComPropertyPc::unknown110`, `onWarpNormal`).
 - **Raise the scan limit to locate the cause.** If the rows disappear with `-mllvm -memdep-block-scan-limit=N`, the block has too many IR instructions (debug values count too): look at what is inlined into it, not at the rows.
+
+### What the code around a difference says about the source (2026-12-24)
+
+- **A caller that inlines a chain whose standalone copies call each other was compiled before its callees: look for a table of (member) function pointers.** Clang's inliner goes from the callees to the callers, so
+  a callee that has already absorbed its own callees is too expensive (`decItem` 320, `erase` 375, against 275), and direct calls stay calls. With a constant table walked by a small loop, clang unrolls the loop,
+  the calls become direct only then, and the callees may not have been visited yet: each body is still small and the whole chain goes in. `GfMenuItemList::setupFromBox` went from 282 to 728 of 728 instructions
+  by replacing four `if (flags & bit) filterX();` with a loop over a table. Check the binding in Torna first (`work/torna_bindings.json`): if the callees are weak there, they are defined in the class instead.
+- **`cmp #3; b.hs` against `cmp #2; b.hi` is not `<` against `<=`.** InstCombine gives one canonical form and SelectionDAG inverts it when the true successor is the next block, so the row says that a block sits
+  elsewhere: the structure of the source differs. `GfGameCond::applyQuest` had a chain `max == 0`, `max == 1`, `max < 3`; the original is a loop over the states that clang unrolls completely.
+- **Compare the repeated copies of an unrolled loop with each other.** The first pass keeps the source order of the blocks and the later ones are appended in reverse post order; a difference between two copies
+  in the game shows an inner loop or a block order that a hand-written chain does not have.
+- **A chain of tests on consecutive constants or bits is often a loop.** Both cases above were written as `if` chains in every draft.
+- **Write a far draft again from the disassembly.** `getLocatorData` (475), `importXML` (2188), `setResCollision` (610) and `FootPlacementIKSolver::solveImpl` (313) matched within an hour from a blank page, after
+  weeks of edits to old drafts.
+- **Measure again what an older rule refused.** `registerSoundTrigger` (144) and `DrMdoSmlShadowObj::renderNode` (336) had matching drafts, put aside before decisions 61 and 62.
+
+### The debug information counts: measuring a scan window (2026-12-24)
+
+- **The game was compiled with full debug information.** With `-gline-tables-only` instead of `-g`, 198 functions that match today stop matching; without any
+  debug information 29 of the 38 matching functions of `gf::GfReqCommand` do. So a named
+  local, and each parameter of an inlined function, can change the code although it has no instruction of its own: `llvm.dbg.value` is a call in the IR.
+- **Where it counts.** The call-site scan of MemDep (dead store elimination of a `memcpy`, `memset` or call) gives up after about 100 IR instructions, debug values included. Typical symptom: right shape, no wrong
+  target, and a few zero stores that the game drops and we keep, or the reverse.
+- **How to measure it.** Print the IR with `-mllvm -print-before-all -mllvm -filter-print-funcs=<mangled name>`, take the dump before "Dead Store Elimination", and count the lines from the store to the `memcpy` that
+  overwrites it. In `GfReqCommand::execMapjump` (0x71005bdcac, 697) the zeros of position 4 are dropped at 102 lines and kept at 103, and those of position 5, two lines further, must be kept: the source has 101 or 102.
+- **What moves the count.** An implicit copy operator of a struct with an array has one debug value per element and more; an operator written out with an `int` loop has three in all, with a `size_t` loop one more per
+  element; a setter adds one per parameter; a named reference adds one. The implicit operator gave 104 (699 instructions), the written one 100 (695), and with the reference that the next call uses too, 101: a match.
+- **Use it to locate, not to pad.** The form must be natural by itself: a local that has two uses, an operator the class can have. Do not add locals only to reach a number.

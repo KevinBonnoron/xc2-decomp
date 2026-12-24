@@ -15,12 +15,10 @@ public:
   };
 
   struct Row {
-    u32 unknown00;    // Inferred role: first value of the row; original member name unknown.
-    bool unknown04;   // Inferred role: row is a blank line; original member name unknown.
-    u32 unknown08;    // Inferred role: second value of the row; original member name unknown.
-    Column unknown10; // Inferred role: first column; original member name unknown.
-    Column unknown28; // Inferred role: second column; original member name unknown.
-    Column unknown40; // Inferred role: third column; original member name unknown.
+    u32 unknown00;       // Inferred role: first value of the row; original member name unknown.
+    bool unknown04;      // Inferred role: row is a blank line; original member name unknown.
+    u32 unknown08;       // Inferred role: second value of the row; original member name unknown.
+    Column unknown10[3]; // Inferred role: columns; original member name unknown.
   };
 
   CreditReader();
@@ -39,8 +37,6 @@ public:
 static_assert(offsetof(CreditReader::Column, unknown10) == 0x10, "");
 static_assert(sizeof(CreditReader::Column) == 0x18, "");
 static_assert(offsetof(CreditReader::Row, unknown10) == 0x10, "");
-static_assert(offsetof(CreditReader::Row, unknown28) == 0x28, "");
-static_assert(offsetof(CreditReader::Row, unknown40) == 0x40, "");
 static_assert(sizeof(CreditReader::Row) == 0x58, "");
 static_assert(offsetof(CreditReader, unknown08) == 0x08, "");
 static_assert(offsetof(CreditReader, m_rowCount) == 0x10, "");
