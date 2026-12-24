@@ -1438,3 +1438,7 @@ int NvmshUtilSeach::stockEndResult(u32 *mask, const _NaviClcMeshId *start, int i
 }
 
 } // namespace navi
+
+// The game builds this file in the same unit: NvmshUtilColi::setAttr (0x71008f0cf8), testPointRadius (0x71008f0d1c), testPointRay (0x71008f16d0) and testMeshVectorRay (0x71008f1954) sit between
+// the functions of NvmshAccUtil (0x71008f0b4c to 0x71008f2268), each after its first caller.
+#include "nvmsh_acc_util.cpp"
