@@ -66,15 +66,18 @@ public:
 
   class RingListener : public ui::UIObjectListener {
   public:
-    RingListener(GfMenuObjButtonChallenge2 *owner) : unknown0c(0), unknown10(0), unknown14(0), _18(), m_menuObjButtonChallenge2(owner) {}
+    RingListener(GfMenuObjButtonChallenge2 *owner) : unknown0c(), _18(), m_menuObjButtonChallenge2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    // A nested struct keeps the game's separate 32-bit loads of unknown10 and unknown14; as plain members GVN reads both at once (822 instructions).
-    struct {
-      int unknown0c; // Inferred role: 1 while the ring runs; original member name unknown.
-      int unknown10; // Inferred role: 1 while the close animation is pending; original member name unknown.
-      int unknown14; // Inferred role: challenge of the ring; original member name unknown.
+    // Inferred role: state of the ring; original type name unknown. A sub-object, not direct members: the game reads 0x10 and 0x14 with two 32-bit loads, while clang widens the load of a direct
+    // member (aligned to 8 at 0x10) to both (822 instructions against 820); a member of a sub-object of ints is only aligned to 4.
+    struct unknown012 {
+      int unknown00; // Inferred role: 1 while the ring runs; original member name unknown.
+      int unknown04; // Inferred role: 1 while the close animation is pending; original member name unknown.
+      int unknown08; // Inferred role: challenge of the ring; original member name unknown.
     };
+
+    unknown012 unknown0c; // Inferred role: state of the ring; original member name unknown.
     u8 _18[0x1c - 0x18];
     GfMenuObjButtonChallenge2 *m_menuObjButtonChallenge2; // Inferred role: owner; original member name unknown.
   };
