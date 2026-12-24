@@ -26,6 +26,7 @@
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_occ_uniform_obj.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -816,6 +817,84 @@ void DrResMdoSeamWrkInst::seachReadMdlList(u16 *vertexTbl, u16 *textureTbl, DrRe
   }
 }
 
+// Inferred helper: true when the main read position and every other read position are outside the read collision boxes; original name unknown.
+static inline bool unknown933(DrResMdoSeamWrkInst *wrk, const DrResMdoSeamParmRead *parmRead) {
+  if (!wrk->callReadColiTest(parmRead->unknown50, true)) {
+    return false;
+  }
+  for (int i = 0; i < parmRead->unknown40; i++) {
+    if (!wrk->callReadColiTest(parmRead->unknown10[i], false)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+u32 DrResMdoSeamWrkInst::updateRenderList(MdoArgSeamUpdate &arg) {
+  bool isHeight = (arg.unknown40 & 0x20) == 0;
+  if (arg.unknown40 & 0x80) {
+    isHeight = (m_mdsSeamInstMapHead->unknown00 & 1) && isHeight;
+  }
+  calcEtcInstPos(arg.m_drMdoCtlSeamInstMap);
+  DrResMdoSeamParmRead *parmRead = &arg.m_drMdoCtlSeamInstMap->m_drResMdoSeamParmRead;
+  callReadOffColiTest(parmRead->unknown50, parmRead);
+  bool isChange;
+  bool isTex;
+  if ((unknown18->unknown3e & 1) == 0) {
+    beginRenderList(arg.unknown08);
+    bool isOut = unknown933(this, parmRead);
+    isTex = callTexReadUpdate(arg.unknown28, arg.m_drResMdoSeamTexList, arg.m_drMdoCtlSeamInstMap, isOut);
+    isChange = unknown88 > 0x13 || isOut || isTex;
+    seachEtcInstPos(parmRead, arg.m_drMdoCtlSeamInstMap, isChange);
+    if (unknown88 > 0x13) {
+      return 0;
+    }
+    calcCacheInfo();
+    calcEtcInstPosUpdate(arg.m_drMdoCtlSeamInstMap);
+    if (!isChange) {
+      u64 id = unknown18->unknown24;
+      if (id == 0 || (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) == 0) {
+        unknown8a |= 0x10;
+        seachRenderMdlList(arg);
+        if (unknown74 != 0) {
+          createRenderList(arg);
+        }
+      }
+      seachReadMdlList(arg.unknown08, arg.unknown18, arg.m_drResMdoSeamVertex, arg.m_drResMdoSeamTexture, arg.m_drMdoCtlSeamInstMap);
+      seachNewStreamList(arg.unknown08, arg.m_drResMdoSeamVertex, arg.unknown18, arg.m_drResMdoSeamTexture, parmRead, arg.m_mdsSeamOfsTexTblData, isHeight);
+    }
+  } else {
+    bool isOut = unknown933(this, parmRead);
+    isTex = callTexReadUpdate(arg.unknown28, arg.m_drResMdoSeamTexList, arg.m_drMdoCtlSeamInstMap, isOut);
+    isChange = isOut || isTex;
+    if (unknown88 > 0x13) {
+      return 0;
+    }
+    calcCacheInfo();
+    calcEtcInstPosUpdate(arg.m_drMdoCtlSeamInstMap);
+    if (unknown74 != 0 && !isChange) {
+      createRenderList(arg);
+    }
+    if (!isChange) {
+      u64 id = unknown18->unknown24;
+      if (id == 0 || (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) == 0) {
+        unknown8a |= 0x10;
+      }
+      DrResMdoSeamWrkPosInst::seachCalcTbl(arg.unknown08, arg.unknown18, arg.m_drResMdoSeamVertex, arg.m_drResMdoSeamTexture, parmRead);
+      for (int i = 0; i < unknown140; i++) {
+        unknown128 = unknown120[i];
+        unknown128->seachReadTreeMdl(unknown156);
+      }
+      seachNewStreamList(arg.unknown08, arg.m_drResMdoSeamVertex, arg.unknown18, arg.m_drResMdoSeamTexture, parmRead, arg.m_mdsSeamOfsTexTblData, isHeight);
+    }
+  }
+  if (isChange && !isTex) {
+    seachCheckStreamList(arg.unknown18, arg.m_drResMdoSeamTexture);
+  }
+  seachShadowCheck(arg.m_drResMdoInstAnmObj);
+  return unknown74 != 0;
+}
+
 bool DrResMdoSeamWrkInst::linkShadowRenderMdl(u32 index, DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl, f32 range) {
   unknown128 = unknown120[0];
   unknown48 = unknown128->getShwBitTbl(cache.unknown8f2);
@@ -949,6 +1028,55 @@ void DrResMdoSeamWrkInst::seachDefShadowInstMapRender(DrPixlShadowObj *shadow, D
       const unknown405 *etcData = reinterpret_cast<const unknown405 *>(unknown128->unknown00);
       for (int j = 0; j < etcData->unknown18; j++) {
         seachDefShadowInstMapRenderChild(shadow, ctl, unknown128->m_mdsPosRangeTreeData + j);
+      }
+    }
+  }
+}
+
+void DrResMdoSeamWrkInst::renderShadowPosAnime(DrMdoCtlSeamInstMap *ctl, DrResMdoInstAnmObj *anm, u32 index) {
+  for (int i = 0; i < unknown140; i++) {
+    if (unknown120[i]->unknown68 != 0) {
+      DrPixlShadowCacheMan *cache = DrMan::get()->m_drPixlMan->m_drPixlShadowCacheMan;
+      const u32 *vertices = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(m_mdsSeamInstMapHead) + m_mdsSeamInstMapHead->unknown28);
+      u32 partIndex = unknown120[i]->unknown64;
+      int count = unknown120[i]->unknown68;
+      for (int j = 0; j < count; j++, partIndex++) {
+        DrResMdoInstPartsAnm *part = nullptr;
+        if (anm->unknown00 != nullptr) {
+          part = &anm->m_drResMdoInstPartsAnm[partIndex];
+        }
+        if (part->m_drResMdoPosInstAnm == nullptr || (part->m_drResMdoPosInstAnm->unknown150 & (8u << index)) == 0) {
+          continue;
+        }
+        DrResMdoPos *pos = part->m_drResMdoPos;
+        const MdsPosKeepData *keep = pos->m_mdsPosKeepData;
+        u32 gbl = keep->unknown62;
+        if (gbl != 0 && (unknown40[gbl >> 5] & (1u << (gbl & 31))) != 0) {
+          continue;
+        }
+        f32 alpha = 1.0f;
+        if (anm->unknown00 != nullptr) {
+          alpha = anm->getObj(pos->unknown18)->m_alpha;
+        }
+        if (!(alpha > 0.0f)) {
+          continue;
+        }
+        const DrMdoCtlPos::unknown018 *range = unknown30 + keep->unknown5c;
+        if (range->unknown04 > 0) {
+          f32 dx = unknown1c0->unknown400.x - keep->unknown00.rows[3][0];
+          f32 dy = unknown1c0->unknown400.y - keep->unknown00.rows[3][1];
+          f32 dz = unknown1c0->unknown400.z - keep->unknown00.rows[3][2];
+          f32 distSq = dx * dx + dy * dy + dz * dz;
+          const DrMdoCtlPos::unknown019 *lod = unknown38 + (range->unknown00 & 0x0fffffff);
+          for (int k = 0; k < range->unknown04; k++, lod++) {
+            if (distSq <= lod->unknown04 * lod->unknown04 && (unknownd0[lod->unknown08 >> 5] & (1u << (lod->unknown08 & 31))) != 0) {
+              mm::Mat44 matrix;
+              matrix.unknown009(keep->unknown00, cache->m_SHCACHE_WORK_TBL[cache->unknown187a8].unknown5870);
+              ctl->renderInstShadowCacheRender(this, matrix, vertices[lod->unknown08], m_mdoWrkMatRes->m_mdsMdlTopHeader + lod->unknown08);
+              break;
+            }
+          }
+        }
       }
     }
   }

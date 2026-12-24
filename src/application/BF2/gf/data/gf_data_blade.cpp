@@ -2202,9 +2202,17 @@ void GfDataBlade::setAttributeForDebug(u32 blade, u8 attribute) {
 
 unknown108 *GfDataBlade::getArts(u32 blade, u32 slot) { return &getSDataBlade(blade).unknown3c[slot]; }
 
+unknown105 *GfDataBlade::getNArts(u32 blade, u32 slot) {
+  if (blade - BLADE_UNKNOWN_1005 < BLADE_HANA_UNKNOWN_3) {
+    return &GfDataHana::getEquipParts(blade)->unknown28[slot];
+  }
+
+  return &getSDataBlade(blade).unknown60[slot];
+}
+
 u32 GfDataBlade::getArtsEnhance(u32 blade, u32 slot) {
   if (blade - BLADE_UNKNOWN_1005 < BLADE_HANA_UNKNOWN_3) {
-    return getSDataBlade(blade).m_equipParts.unknown04[slot].m_artsEnhance;
+    return getSDataBlade(blade).m_equipParts.unknown04[slot].unknown00;
   }
 
   return 0;

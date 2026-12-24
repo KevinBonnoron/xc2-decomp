@@ -14,9 +14,11 @@
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/object/updatable_object.h"
+#include "framework/render/rim_bloom_calc.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_transform.h"
+#include "fw/fw_update_info.h"
 #include "gf/asset/gf_asset_def.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_resource.h"
@@ -38,11 +40,13 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "idcoli/idcoli_util_coli.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
+#include "scn/scn_obj_acc.h"
 #include "scn/scn_obj_model_dr_sys.h"
 
 namespace ml {
@@ -349,7 +353,7 @@ void GfComEffectCaster::procMsgFxForceCancel(fw::MessageObject *object, MsgFxFor
 
 void GfComEffectCaster::procMsgFxFootPrint(fw::MessageObject *object, MsgFxFootPrint &message) { GfEffectGround::emitFootStepEffect(this, message); }
 
-static const char *const unknown008[] = {"EFP_WLK_101", "EFP_WLK_001"}; // Inferred role: right and left foot effect points; original name unknown.
+static const char *const unknown010[] = {"EFP_WLK_101", "EFP_WLK_001"}; // Inferred role: right and left foot effect points; original name unknown.
 
 void GfComEffectCaster::procMsgFxFootPrintEv(fw::MessageObject *object, MsgFxFootPrintEv &message) {
   if (fw::EffectManager::get() == nullptr) {
@@ -358,7 +362,7 @@ void GfComEffectCaster::procMsgFxFootPrintEv(fw::MessageObject *object, MsgFxFoo
   int foot = message.unknown08 == 1 ? 0 : message.unknown08 == 0 ? 1 : -1;
   mm::mtl::FixStr<128> name("cmn_100_000");
   mm::Mat44 matrix;
-  if (!getEfpMatrix(unknown008[foot], matrix)) {
+  if (!getEfpMatrix(unknown010[foot], matrix)) {
     return;
   }
   u32 effect = fw::EffectManager::get()->create(name.c_str(), nullptr, true);
@@ -721,6 +725,167 @@ fw::EffectPack *GfComEffectCaster::getWeaponEffectPack(const char *name) {
     }
   }
   return pack;
+}
+
+// Inferred role: alpha of an object, zero while it is not displayed; original name unknown.
+static inline f32 unknown008(const GfObjAcc &acc) {
+  f32 alpha = acc.getAlpha();
+  f32 disp = acc.isDisp(static_cast<OBJDISP>(0)) ? 1.0f : 0.0f;
+  return alpha * disp;
+}
+
+void GfComEffectCaster::apply(const fw::UpdateInfo &info) {
+  GF_OBJ_HANDLE *handle = static_cast<GfObj *>(unknown08)->unknownf8;
+  GF_OBJ_HANDLE *leader = GfGameManager::getPartyLeader();
+  f32 frameRate = info.unknown08;
+  f32 animRate = 1.0f;
+  GfComAsm *comAsm = static_cast<GfObj *>(unknown08)->getComponent<GfComAsm>();
+  if (comAsm != nullptr) {
+    if (comAsm->getStateName() != nullptr) {
+      unknown11478 = comAsm->getStateName();
+    }
+    f32 localTime = comAsm->getLocalTime(ANIM_LAYER_UNKNOWN_0);
+    if (localTime < unknown114a0) {
+      unknown114a4 = 1;
+    }
+    unknown114a0 = localTime;
+    frameRate = info.unknown08;
+    animRate = frameRate * comAsm->getSpeed(ANIM_LAYER_UNKNOWN_0);
+    if (animRate <= 0.000001f) {
+      animRate = 0.00001f;
+    }
+  }
+
+  GfObjAcc acc(static_cast<GfObj *>(unknown08));
+  u32 weaponType = 0;
+  bool isHidden = false;
+  if (unknown1149c == 0) {
+    {
+      DataParamAcc paramAcc(acc.getHandle());
+      weaponType = GfDataWeapon::getAsmWeaponType(paramAcc.getWeaponType(-1, false));
+    }
+    isHidden = weaponType == 1;
+  }
+
+  for (Param *param = unknown3a0.begin(); param != unknown3a0.end();) {
+    f32 alpha = unknown008(acc);
+    GfComEffectCaster *caster = this;
+    if (param->unknownb0 != unknown020) {
+      GfObj *obj = GfGameObj::getObj(param->unknownb0);
+      if (obj != nullptr) {
+        caster = obj->getComponent<GfComEffectCaster>();
+      }
+    }
+    if (param->unknownb8) {
+      if (param->unknowna8 != unknown020) {
+        GfObjAcc targetAcc(param->unknowna8);
+        if (targetAcc.isValid()) {
+          GfComEffectCaster *target = targetAcc.getObj()->getComponent<GfComEffectCaster>();
+          if (target != nullptr) {
+            bool isLeader = param->unknowna8 == GfGameManager::getPartyLeader();
+            updateParam(target, param, param->unknown70, isLeader);
+          }
+        }
+      } else if (m_effectCaster != nullptr) {
+        updateParam(caster, param, param->unknown70, handle == leader);
+      }
+    }
+    if (caster != nullptr) {
+      if (param->unknown68 >= 3 && param->unknown68 <= 6 && param->unknown6c != 0) {
+        GfObjAcc casterAcc(static_cast<GfObj *>(caster->unknown08));
+        alpha = unknown008(casterAcc);
+      }
+      fw::EffectManager::get()->setAlpha(param->unknown58, alpha);
+      if (param->unknown6f != 0 && isHidden) {
+        fw::EffectManager::get()->setAlpha(param->unknown58, 0.0f);
+      }
+    }
+    f32 speed;
+    if (param->unknown6d != 0) {
+      speed = fw::EffectManager::get()->unknown358 * param->unknown30;
+    } else if (param->unknowna3 != 0) {
+      speed = animRate * param->unknown30;
+    } else {
+      speed = info.unknown08 * param->unknown30;
+    }
+    fw::EffectManager::get()->setSpeed(param->unknown58, speed);
+    if (param->unknown28 >= 0.0f) {
+      param->unknown28 += speed * (1.0f / 30.0f);
+    }
+    if (param->unknown24 >= 0.0f && param->unknown2c >= 0.0f) {
+      param->unknown24 += info.unknown04 * 30.0f * (param->unknowna3 == 0 ? frameRate : animRate);
+      if (param->unknown24 >= param->unknown2c) {
+        effectEnd(param->unknown58);
+        param->unknown24 = -1.0f;
+      }
+    }
+    if (!fw::EffectManager::get()->isExist(param->unknown58)) {
+      if (param->unknown6e && m_effectPoint != nullptr) {
+        m_effectPoint->unknown88(param->unknown34.c_str());
+      }
+      param = unknown3a0.erase(param);
+    } else {
+      param++;
+    }
+  }
+
+  if (unknown1149c == 3 || unknown1149c == 4) {
+    mm::Mat44 &weaponMatrix = unknown113d0;
+    unknown11410 = weaponMatrix;
+    if (!getEfpMatrix("EFP_WPN_001", weaponMatrix)) {
+      weaponMatrix = mm::Mat44::identity;
+    }
+  }
+
+  if (unknown1c > -1.0f) {
+    GfComModel *model = static_cast<GfObj *>(unknown08)->getComponent<GfComModel>();
+    fw::ModelObject *modelObject = model != nullptr ? model->unknown18 : nullptr;
+    if (modelObject != nullptr) {
+      unknown1c += animRate * (1.0f / 30.0f);
+      ml::ScnObjAccRimBloom rimBloom(modelObject->getInterface());
+      fw::EffectManager *manager = fw::EffectManager::get();
+      const fw::RimBloomCalc *const calcs = manager->m_rimBloomCalc;
+      const fw::RimBloomCalc &calc = calcs[unknown18];
+      const f32 *color = calc.unknownc60.unknown00;
+      f32 end = calc.unknownc80;
+      f32 rate = 1.0f;
+      f32 time = unknown1c;
+      f32 loopStart = calc.unknownc60.unknown18;
+      f32 loopEnd = calc.unknownc60.unknown1c;
+      if (0.0f < loopStart && 0.0f < loopEnd) {
+        if (!unknown14) {
+          f32 length = end - loopEnd;
+          end = length + unknown20;
+          rate = 1.0f - (time - unknown20) / length;
+          time = unknown20;
+        } else if (loopEnd <= time) {
+          unknown1c = loopStart;
+        }
+      }
+      f32 blackRatio;
+      f32 emissive;
+      f32 power;
+      if (unknown1c < end) {
+        blackRatio = rate * calc.getVal(time, 2);
+        emissive = rate * calc.getVal(time, 0);
+        power = calc.getVal(time, 1);
+        power += (1.0f - power) * (1.0f - rate);
+      } else {
+        blackRatio = 0.0f;
+        emissive = 0.0f;
+        power = 0.0f;
+        unknown1c = -1.0f;
+      }
+      rimBloom.setRimColor(mm::Col3(color[0], color[1], color[2]));
+      rimBloom.setBlackRatio(blackRatio);
+      rimBloom.setRimEmissive(emissive);
+      rimBloom.setRimPower(power);
+    }
+  }
+
+  if (unknown1149c == 0) {
+    setupEfTail(weaponType);
+  }
 }
 
 // Inferred table: the attribute names that effectStart appends to an effect name (0x710119b8f0, after the vtable); original name unknown.

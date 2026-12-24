@@ -34,6 +34,7 @@ public:
   static GrlSurfaceFormat s_DepthBufferFormat;
   static GrlSurfaceFormat s_QuaterNormalFormat;
   static GrlSurfaceFormat s_SsrFormat;
+  static GrlSurfaceFormat s_VolumeFormat; // Name from the game symbol _ZN2ml12DrPixlFormat14s_VolumeFormatE (the static DrPixlPostObjVolume::calcColorBuff reads).
   static GrlSurfaceFormat s_SSAOWorkFormat;
   static GrlSurfaceFormat s_SSAOOutFormat;
   static const f32 s_fPixelScale[19]; // Name from the game symbol _ZN2ml12DrPixlFormat13s_fPixelScaleE; also in torna and xc1de.
