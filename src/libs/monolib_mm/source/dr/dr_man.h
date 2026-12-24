@@ -415,7 +415,9 @@ public:
   u8 _1dc8[0x1de4 - 0x1dc8];
   u32 unknown1de4;  // Inferred role: histgram size shift; original member name unknown.
   bool unknown1de8; // Inferred role: histgram uses the tone map target; original member name unknown.
-  u8 _1de9[0x1e00 - 0x1de9];
+  u8 _1de9[0x1df8 - 0x1de9];
+  s32 unknown1df8; // Inferred role: offset added to the auto mpf density level; original member name unknown.
+  u8 _1dfc[0x1e00 - 0x1dfc];
   cloud::CloudMan *unknown1e00; // Inferred role: cloud man; original member name unknown.
   bool m_toonDirLightScale;     // Inferred role: toon dir light scale; named after the game accessor ml::ScnRenderDrSysParmAcc::setToonDirLightScale.
   u8 _1e09[0x1e0c - 0x1e09];
@@ -538,6 +540,7 @@ static_assert(offsetof(DrMan, unknown1dbc) == 0x1dbc, "");
 static_assert(offsetof(DrMan, unknown1dc0) == 0x1dc0, "");
 static_assert(offsetof(DrMan, unknown1de4) == 0x1de4, "");
 static_assert(offsetof(DrMan, unknown1de8) == 0x1de8, "");
+static_assert(offsetof(DrMan, unknown1df8) == 0x1df8, "");
 static_assert(offsetof(DrMan, unknown1e00) == 0x1e00, "");
 static_assert(offsetof(DrMan, m_toonDirLightScale) == 0x1e08, "");
 static_assert(offsetof(DrMan, unknown1e0c) == 0x1e0c, "");
