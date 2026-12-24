@@ -224,9 +224,7 @@ void GmkJump::validateIconPos() {
     rotation = point->unknown0c;
   }
   param.unknown00.setRotY(rotation);
-  param.unknown00.rows[3][0] += position.x;
-  param.unknown00.rows[3][1] += position.y;
-  param.unknown00.rows[3][2] += position.z;
+  param.unknown00.unknown025(position);
   param.unknowna3 = unknown79 && debugIsDispGmkType(getGmkType());
   fw::EffectManager::get()->setParam(unknown70, &param);
 }

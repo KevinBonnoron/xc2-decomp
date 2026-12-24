@@ -12,10 +12,15 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/quest/gf_quest_util.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
+#include "gf/object/component/enemy/gf_enemy_state_id.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_manager.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_enemy/gmk_enemy_impl.h" // IWYU pragma: keep
@@ -229,7 +234,7 @@ bool GmkEnemyInsts::PopInfo::isPopFinished() const {
     if (info.unknown00 != 0 && Bdat::getFlagVal(arrange, "Flag", info.unknown00, "Named") != 0 && gf::GfDataEnemy::getEnemySuppress(info.unknown00) != 0) {
       continue;
     }
-    if (info.unknown04 != info.unknown001() + info.unknown20_0 + info.unknown21_0) {
+    if (!info.unknown002()) {
       return false;
     }
   }
@@ -241,6 +246,89 @@ bool GmkEnemyInsts::PopInfo::isPopFinished() const {
 // info.unknown10->end(), handle)` written in the function gives 246 instructions (the vector pointer is loaded again after each assert of begin() and end()) against the game's 227; with the helper
 // taking the vector by reference it matches.
 static gf::GF_OBJ_HANDLE **findHandle(mm::mtl::Vector<gf::GF_OBJ_HANDLE *> &handles, gf::GF_OBJ_HANDLE *handle) { return mm::mtl::find(handles.begin(), handles.end(), handle); }
+
+void GmkEnemyInsts::PopInfo::update(const GmkEnemyInsts &insts, const IPopXformFinder &finder) {
+  AGmkBase *gmk = insts.m_createInfo.m_aGmkBase;
+  if (!gmk->canCreateGameEntity()) {
+    return;
+  }
+  bool canPopSquad = false;
+  u16 priority = static_cast<u8>(!unknown00);
+  u16 squadId = insts.m_bdatInfo.unknown04;
+  for (size_t i = 0; i < 4; i++) {
+    PopEnemyInfo &info = m_popEnemyInfo[i];
+    if (info.unknown10 == nullptr || info.unknown18 == nullptr) {
+      continue;
+    }
+    if (squadId != 0) {
+      if (i == 0) {
+        const PopEnemyInfo &head = m_popEnemyInfo[0];
+        if (head.unknown18 != nullptr && static_cast<u8>(static_cast<u32>(info.unknown10->size()) + static_cast<u32>(head.unknown18->size())) != 0) {
+          gf::GF_OBJ_HANDLE *first;
+          if (head.unknown18->size() == 0) {
+            first = info.unknown10->unknown002(0);
+          } else {
+            first = head.unknown18->unknown002(0);
+          }
+          canPopSquad = canPopSquadMember(first);
+        }
+      } else if (!canPopSquad) {
+        return;
+      }
+      u32 num = insts.m_popInfo.unknown001();
+      bool isBusy = false;
+      for (u32 j = 0; j < num; j++) {
+        gf::GfObjAcc acc(insts.getGobInst(j));
+        gf::GfObj *obj = acc.getObj();
+        if (obj != nullptr) {
+          gf::GfComBehaviorEnemy *behavior = obj->getComponent<gf::GfComBehaviorEnemy>();
+          if (behavior != nullptr) {
+            if (behavior->getStateId() != gf::enemy::STATE_ID_UNKNOWN_13) {
+              continue;
+            }
+            isBusy = true;
+            break;
+          }
+        }
+      }
+      if (isBusy) {
+        continue;
+      }
+    }
+    u8 count = info.unknown10->size() + info.unknown18->size();
+    count += info.unknown20;
+    count += info.unknown21;
+    while (count < info.unknown04) {
+      u32 enemyId = info.unknown00;
+      int remain = gf::GfQuestUtil::getEnemyPopRemainNumber(enemyId);
+      if (remain < 0 || (remain != 0 && remain > static_cast<int>(gf::GfGameUtil::getObjNumberByEnArrangeId(enemyId)))) {
+        gf::GF_OBJ_HANDLE *handle = gf::GfObjFactory::createGmkEnemy(info.unknown00, info.unknown02, priority, mm::Vec3::zero, mm::Vec3::zero, true);
+        if (handle == gf::unknown020) {
+          return;
+        }
+        gf::GfGameUtil::setGameObjWait(handle, true);
+        insts.validateDisp(handle);
+        gf::GfObjSetupEnemy *setup = gf::GfObjUtil::getObjSetup<gf::GfObjSetupEnemy>(handle);
+        setup->validateBy_pop_act_type(unknown01);
+        setup->unknowna8 = info.unknown05;
+        setup->unknownac = insts.m_forcePopEnemyInfo.unknown04;
+        setup->unknownb0 = info.unknown0c && finder.isYSnap();
+        setup->unknownb1 = insts.m_bdatInfo.unknown03;
+        if (info.unknown06 == 1) {
+          setup->unknown20.y = setup->unknown20.y - info.unknown08 * setup->unknown40;
+        }
+        info.unknown10->push_back(handle);
+        gmk->bindToGameObj(handle);
+        if (insts.m_bdatInfo.unknown0c) {
+          gf::GfObjManager::get()->setMultiBind(handle, 65001, 2, false);
+        }
+        return;
+      }
+      info.unknown21++;
+      count++;
+    }
+  }
+}
 
 void GmkEnemyInsts::PopInfo::removeGobInst(gf::GF_OBJ_HANDLE *handle, bool isDead) {
   if (handle == gf::unknown020 || unknown02 == 0) {
@@ -262,7 +350,7 @@ void GmkEnemyInsts::PopInfo::removeGobInst(gf::GF_OBJ_HANDLE *handle, bool isDea
       info.unknown18->erase(it);
     }
     if (isDead) {
-      info.unknown20_0++;
+      info.unknown20++;
     }
     break;
   }
@@ -281,8 +369,8 @@ void GmkEnemyInsts::PopInfo::removeGobInst(gf::GF_OBJ_HANDLE *handle, bool isDea
     dispose();
   } else if (!isDead) {
     for (u32 i = 0; i < 4; i++) {
-      m_popEnemyInfo[i].unknown20_0 = 0;
-      m_popEnemyInfo[i].unknown21_0 = 0;
+      m_popEnemyInfo[i].unknown20 = 0;
+      m_popEnemyInfo[i].unknown21 = 0;
     }
   }
   if (!isDead) {
@@ -441,7 +529,7 @@ bool GmkEnemyInsts::PopInfo::findPopPosRot(mm::Vec3 &position, mm::Vec3 &rotatio
 
 bool GmkEnemyInsts::isQuestDead() const {
   for (u32 i = 0; i < 4; i++) {
-    if (m_popInfo.m_popEnemyInfo[i].unknown21_0 != m_popInfo.m_popEnemyInfo[i].unknown04) {
+    if (m_popInfo.m_popEnemyInfo[i].unknown21 != m_popInfo.m_popEnemyInfo[i].unknown04) {
       return false;
     }
   }

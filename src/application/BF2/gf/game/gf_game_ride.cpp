@@ -88,8 +88,7 @@ void GfGameRide::rideOn() {
       unknown070 *move = property != nullptr ? property->unknown18 : nullptr;
       if (move != nullptr) {
         MsgPcFieldWarp warp;
-        warp.m_transform.unknown00 = move->unknown10;
-        warp.m_transform.unknown10 = move->unknown20;
+        warp.m_transform = move->unknown10;
         warp.unknown30 = true;
         sendMessage(vehicleObj, warp);
       }

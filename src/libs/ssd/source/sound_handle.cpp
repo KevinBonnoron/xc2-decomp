@@ -14,6 +14,7 @@
 #include "ssd/ssd_stream_controller.h"
 #include "ssd/ssd_text.h"
 #include "ssd/ssd_voice_handle.h"
+#include "ssd/ssd_wave_info.h"
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
 
@@ -388,7 +389,7 @@ long SoundHandle::GetDataTime(f32 *time) const {
   WaveSource *waveSource = voice->unknown002();
   f32 dataTime;
   if (waveSource->unknown18) {
-    dataTime = waveSource->unknown30 / waveSource->unknown2c;
+    dataTime = waveSource->dataInfo_.unknown14 / waveSource->dataInfo_.unknown10;
   } else {
     dataTime = 0.0f;
   }
@@ -486,7 +487,7 @@ long SoundHandle::SetRemainLoopCount(int count) {
   if (voice->m_streamController == nullptr) {
     return -44;
   }
-  if (!voice->m_streamController->m_waveSource.unknown50) {
+  if (!voice->m_streamController->m_waveSource.unknown44.unknown0c) {
     return -1;
   }
   return set_result(voice->SetRemainLoopCount(count));

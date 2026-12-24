@@ -25,6 +25,7 @@
 #include "gf/game/gf_game_message.h"
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/game/gf_game_player_picker.h"
+#include "gf/game/gf_game_ride.h"
 #include "gf/game/gf_game_speed.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/animation/gf_com_asm.h"
@@ -51,6 +52,7 @@
 #include "gf/object/component/pc/gf_pc_agent.h"
 #include "gf/object/component/pc/gf_pc_ai_agent.h"
 #include "gf/object/component/pc/gf_pc_pad_agent.h"
+#include "gf/object/component/pc/gf_pc_property_battle.h"
 #include "gf/object/component/pc/gf_pc_property_field.h"
 #include "gf/object/component/pc/gf_pc_state_id.h"
 #include "gf/object/component/pc/gf_pc_state_util.h"
@@ -1269,6 +1271,58 @@ void GfComBehaviorPc::integrateMoveWall(const fw::UpdateInfo &info, GfComPropert
   }
   property.unknown160 = world;
   property.syncDirection();
+}
+
+void GfComBehaviorPc::onWarpNormal(GfComPropertyPc &property) {
+  GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+  const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();
+  unknown08->getComponent<GfComEnvSensor>()->flushEnv(world);
+  property.flush();
+  GfComAsm *comAsm = unknown08->getComponent<GfComAsm>();
+  if (property.m_propertyField.unknown11_7 && property.unknown110.unknown002()) {
+    if (GfGameManager::isBattle()) {
+      MsgPcBattleStart start(2);
+      property.m_battleProperty.SetStartCondition(start);
+      m_hfsm.setState(pc::STATE_ID_UNKNOWN_63);
+    }
+  } else if (property.unknown114 == 3) {
+    if (comAsm != nullptr && comAsm->setState("S_wateridle", ANIM_LAYER_UNKNOWN_0)) {
+      m_hfsm.setState(pc::STATE_ID_UNKNOWN_20);
+      if (GfGameRide::isVehicle(static_cast<GfObj *>(unknown08)->unknownf8)) {
+        pc::StateUtilField::notifyRiderEvent(*this, pc::VEHICLE_EVENT_UNKNOWN_2);
+      }
+    }
+  } else if (comAsm != nullptr && comAsm->setState("S_idle", ANIM_LAYER_UNKNOWN_0)) {
+    m_hfsm.setState(pc::STATE_ID_UNKNOWN_3);
+    if (GfGameRide::isVehicle(static_cast<GfObj *>(unknown08)->unknownf8)) {
+      pc::StateUtilField::notifyRiderEvent(*this, pc::VEHICLE_EVENT_UNKNOWN_2);
+    }
+  }
+  property.unknown007();
+  property.unknown90 = 0.0f;
+  property.unknownc0 = 0.0f;
+  property.unknown110.unknown110_7 = false;
+  property.unknown110.unknown110_4 = true;
+  GfComDynamics *dynamics = unknown08->getComponent<GfComDynamics>();
+  if (dynamics != nullptr) {
+    dynamics->resetMovement();
+  }
+  pc::FallDamagePlugin *fallDamage = unknown001<pc::FallDamagePlugin>(7);
+  if (fallDamage != nullptr) {
+    fallDamage->cacheMaxHeight(true);
+  }
+  pc::FallDistancePlugin *fallDistance = unknown001<pc::FallDistancePlugin>(17);
+  if (fallDistance != nullptr) {
+    fallDistance->cacheMaxHeight(true);
+  }
+  const pc::WarpParam *param = property.unknown006();
+  SCOM_OBJ_ALPHA::create(static_cast<GfObj *>(unknown08)->unknownf8, 0.0f, 0.0f);
+  SCOM_OBJ_ALPHA::create(static_cast<GfObj *>(unknown08)->unknownf8, param->fadeTime, 1.0f);
+  GfObj *obj = GfObjUtil::getObj(static_cast<GfObj *>(unknown08)->unknownf8);
+  if (obj != nullptr) {
+    MsgObjectStopAutoHeal message(false);
+    static_cast<GfObj *>(unknown08)->sendMessage(obj, message);
+  }
 }
 
 void GfComBehaviorPc::onWarpWall(GfComPropertyPc &property) {

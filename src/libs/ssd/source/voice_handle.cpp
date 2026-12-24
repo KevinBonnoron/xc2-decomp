@@ -17,6 +17,7 @@
 #include "ssd/ssd_sound_param.h"
 #include "ssd/ssd_stream_controller.h"
 #include "ssd/ssd_voice_handle.h"
+#include "ssd/ssd_wave_info.h"
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
 
@@ -201,7 +202,7 @@ Result VoiceHandle::GetPlayPosition(u64 *position) const {
     current = limit;
   }
   u64 result = current;
-  if (!waveSource_->unknown50) {
+  if (!waveSource_->unknown44.unknown0c) {
     result = unknown698;
     if (current <= unknown698) {
       result = current;
@@ -218,12 +219,12 @@ Result VoiceHandle::GetPlaySample(unsigned long long *sample) const {
     return result;
   }
   u64 value = 0;
-  if (waveSource_->unknown34 == WaveSource::unknown001_3) {
+  if (waveSource_->unknown34.unknown00 == WaveSource::unknown001_3) {
     if (waveSource_->unknown18) {
       value = position * 14 / 8;
     }
-  } else if (waveSource_->unknown18 && waveSource_->unknown40 != 0) {
-    value = static_cast<u32>(position / waveSource_->unknown40);
+  } else if (waveSource_->unknown18 && waveSource_->unknown34.unknown0c != 0) {
+    value = static_cast<u32>(position / waveSource_->unknown34.unknown0c);
   }
   *sample = value;
   return result;
@@ -235,20 +236,20 @@ Result VoiceHandle::GetPlayTime(f32 *time) const {
   if (result >= 0) {
     WaveSource *source = waveSource_;
     f32 value = 0.0f;
-    if (source->unknown34 == WaveSource::unknown001_3) {
+    if (source->unknown34.unknown00 == WaveSource::unknown001_3) {
       bool hasData = source->unknown18;
       f32 sample = static_cast<f32>(position * 14 / 8);
       if (hasData == false) {
         sample = 0.0f;
       }
-      value = sample / source->unknown2c;
+      value = sample / source->dataInfo_.unknown10;
     } else if (source->unknown18) {
       f32 sample = 0.0f;
-      if (source->unknown40 != 0) {
-        u64 count = static_cast<u32>(position / source->unknown40);
+      if (source->unknown34.unknown0c != 0) {
+        u64 count = static_cast<u32>(position / source->unknown34.unknown0c);
         sample = count;
       }
-      value = sample / source->unknown2c;
+      value = sample / source->dataInfo_.unknown10;
     }
     *time = value;
   }
@@ -401,10 +402,10 @@ Result VoiceHandle::GetFilePosition(u64 *position) const {
 }
 
 Result VoiceHandle::GetLoopTime(bool *isLoop, f32 *begin, f32 *end) {
-  f32 sampleRate = waveSource_->unknown2c;
-  *isLoop = waveSource_->unknown50;
-  *begin = waveSource_->unknown44 / sampleRate;
-  *end = waveSource_->unknown48 / sampleRate;
+  f32 sampleRate = waveSource_->dataInfo_.unknown10;
+  *isLoop = waveSource_->unknown44.unknown0c;
+  *begin = waveSource_->unknown44.unknown00 / sampleRate;
+  *end = waveSource_->unknown44.unknown04 / sampleRate;
   return static_cast<Result>(0);
 }
 

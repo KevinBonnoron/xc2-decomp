@@ -694,7 +694,7 @@ bool StateUtilField::isNearPlayerWall(GfComPropertyPc &property, const mm::Vec3 
     }
     const GfObjProperty *other = GfObjUtil::getProperty(handle);
     if (other->unknown18->unknown00 == PROPERTY_MOVE_UNKNOWN_3) {
-      mm::Vec3 diff = position - other->unknown18->unknown10;
+      mm::Vec3 diff = position - other->unknown18->unknown10.unknown00;
       if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= rangeSq) {
         return true;
       }
@@ -708,7 +708,7 @@ bool StateUtilField::isNearPlayer(GfComPropertyPc &property, const mm::Vec3 &pos
   GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
   for (u64 i = 0; i < 6; i++) {
     if (i != property.unknown38 && formation->unknown1a0[i].m_playerHandle != unknown020) {
-      mm::Vec3 diff = position - GfObjUtil::getProperty(formation->unknown1a0[i].m_playerHandle)->unknown18->unknown10;
+      mm::Vec3 diff = position - GfObjUtil::getProperty(formation->unknown1a0[i].m_playerHandle)->unknown18->unknown10.unknown00;
       if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= rangeSq) {
         return true;
       }
