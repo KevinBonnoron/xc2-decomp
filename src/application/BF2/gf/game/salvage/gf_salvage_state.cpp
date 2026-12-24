@@ -1,10 +1,12 @@
 #include <math.h>
+#include <stddef.h>
 
 #include "bdat.h"
 #include "fw/fw_pad.h"
 #include "gf/camera/gf_camera_player.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_salvage.h"
 #include "gf/event/gf_event.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/game/gf_game_speed.h"
@@ -55,6 +57,46 @@ constexpr u32 FRAME_UNKNOWN_10 = 10;         // Inferred role: fade frame; origi
 constexpr int SALVAGE_ID_UNKNOWN_42 = 0x2a;  // Inferred role: salvage id no time lapse; original name unknown.
 constexpr int LAPSED_TIME_UNKNOWN_120 = 120; // Inferred role: lapsed time range; original name unknown.
 constexpr int LAPSED_TIME_UNKNOWN_300 = 300; // Inferred role: lapsed time base; original name unknown.
+
+void StateSalvageSkillCheck::enter(GfGameSalvage *salvage, ai::State *) {
+  ml::DevClock::getClockNow(unknown18);
+  salvage->unknownb0 = 0;
+  salvage->unknownb4 = 0;
+  salvage->clearLogSkill();
+  unknown20.clear();
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_FIELD_SKILL_RANDOM);
+  u32 chances[4]; // The game's array takes 16 bytes; only the three levels are used.
+  chances[0] = static_cast<u8>(Bdat::getValCheck(bdat, "Level1Chance", 8, 1));
+  chances[1] = static_cast<u8>(Bdat::getValCheck(bdat, "Level2Chance", 8, 1));
+  chances[2] = static_cast<u8>(Bdat::getValCheck(bdat, "Level3Chance", 8, 1));
+  GfMenuFieldSkill::StartParam param;
+  // Without these stores the zero stores of the constructor come out in another order.
+  param.unknown100 = nullptr;
+  param.unknown08.clear();
+  param.unknown00 = 0;
+  mm::mtl::FixedVector<u16, 422> blades;
+  if (GfDataSalvage::getSalvageSkillBlade(blades)) {
+    size_t count = blades.size();
+    for (int i = 0; i < count; i++) {
+      u16 blade = blades[i];
+      u32 level = GfDataSalvage::getSalvageSkillLevel(blade);
+      bool isSuccess = false;
+      u32 chance = chances[level - 1];
+      if (ml::mtRand(100) < chance) {
+        isSuccess = true;
+        salvage->unknownb4 += level;
+        GfMenuFieldSkill::BladeSkillInfo info = {blade, 9, static_cast<u8>(level)};
+        if (param.unknown08.size() != param.unknown08.capacity()) {
+          param.unknown08.push_back(info);
+        }
+      }
+      salvage->setLogSkill(isSuccess, level);
+    }
+    if (param.unknown08.size() != 0) {
+      GfMenuFieldSkill::start(param);
+    }
+  }
+}
 
 void StateSalvageSkillCheck::leave(GfGameSalvage *, ai::State *) {}
 
@@ -141,7 +183,7 @@ void StateSalvageItemSelect::update(GfGameSalvage *salvage, const fw::UpdateInfo
 }
 
 void StateSalvageSetupFadeOut::enter(GfGameSalvage *, ai::State *) {
-  ml::DevClock::getClockNow(startClock);
+  ml::DevClock::getClockNow(unknown18);
   SCOM_FADE::create(0, FRAME_UNKNOWN_10, mm::Col4::black);
   GfEvent::callSalvageStateChange(GfGameSalvage::STATE_UNKNOWN_4);
 }
@@ -150,7 +192,7 @@ void StateSalvageSetupFadeOut::leave(GfGameSalvage *, ai::State *) {}
 
 void StateSalvageSetupFadeOut::update(GfGameSalvage *, const fw::UpdateInfo &) {
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
+  ml::DevClock::getTimeNow(time, unknown18);
   if (time >= unknown015) {
     reqState(m_state + 1);
   }
@@ -178,7 +220,7 @@ void StateSalvageLoad::update(GfGameSalvage *salvage, const fw::UpdateInfo &) {
 }
 
 void StateSalvageSetupFadeIn::enter(GfGameSalvage *salvage, ai::State *) {
-  ml::DevClock::getClockNow(startClock);
+  ml::DevClock::getClockNow(unknown18);
   salvage->setPartyDisp(false);
   SCOM_FADE::create(0, FRAME_UNKNOWN_10, mm::Col4(0.0f, 0.0f, 0.0f, 0.0f));
   GfEvent::callSalvageStateChange(GfGameSalvage::STATE_UNKNOWN_6);
@@ -188,7 +230,7 @@ void StateSalvageSetupFadeIn::leave(GfGameSalvage *, ai::State *) {}
 
 void StateSalvageSetupFadeIn::update(GfGameSalvage *, const fw::UpdateInfo &) {
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
+  ml::DevClock::getTimeNow(time, unknown18);
   if (time >= unknown016) {
     reqState(m_state + 1);
   }
@@ -198,7 +240,7 @@ void StateSalvageSetupFadeIn::update(GfGameSalvage *, const fw::UpdateInfo &) {
 }
 
 void StateSalvageStartVoice::enter(GfGameSalvage *salvage, ai::State *) {
-  ml::DevClock::getClockNow(startClock);
+  ml::DevClock::getClockNow(unknown18);
   if (salvage->unknownb4 != 0) {
     salvage->playVoice(GfGameSalvage::VOICETYPE_UNKNOWN_1);
   } else {
@@ -400,7 +442,7 @@ void StateSalvageDiveEnd::update(GfGameSalvage *salvage, const fw::UpdateInfo &)
 }
 
 void StateSalvageDiveFadeOut::enter(GfGameSalvage *, ai::State *) {
-  ml::DevClock::getClockNow(startClock);
+  ml::DevClock::getClockNow(unknown18);
   SCOM_FADE::create(0, FRAME_UNKNOWN_10, mm::Col4::black);
 }
 
@@ -408,7 +450,7 @@ void StateSalvageDiveFadeOut::leave(GfGameSalvage *, ai::State *) {}
 
 void StateSalvageDiveFadeOut::update(GfGameSalvage *, const fw::UpdateInfo &) {
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
+  ml::DevClock::getTimeNow(time, unknown18);
   if (time >= unknown017) {
     reqState(m_state + 1);
   }
@@ -418,7 +460,7 @@ void StateSalvageDiveFadeOut::update(GfGameSalvage *, const fw::UpdateInfo &) {
 }
 
 void StateSalvageDiveFadeWait::enter(GfGameSalvage *salvage, ai::State *) {
-  ml::DevClock::getClockNow(startClock);
+  ml::DevClock::getClockNow(unknown18);
   if (salvage->getBindedBdatId() != SALVAGE_ID_UNKNOWN_42 && !salvage->isChaseKikuInSupervia()) {
     int lapsedTime = ml::mtRand(-LAPSED_TIME_UNKNOWN_120, LAPSED_TIME_UNKNOWN_120 + 1) + LAPSED_TIME_UNKNOWN_300;
     int hour = GfFieldTime::get()->getHour();
@@ -471,7 +513,7 @@ void StateSalvageDiveFadeWait::leave(GfGameSalvage *salvage, ai::State *) {
 
 void StateSalvageDiveFadeWait::update(GfGameSalvage *, const fw::UpdateInfo &) {
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
+  ml::DevClock::getTimeNow(time, unknown18);
   if (time >= unknown036) {
     reqState(m_state + 1);
   }
@@ -481,7 +523,7 @@ void StateSalvageDiveFadeWait::update(GfGameSalvage *, const fw::UpdateInfo &) {
 }
 
 void StateSalvageDiveFadeIn::enter(GfGameSalvage *salvage, ai::State *) {
-  ml::DevClock::getClockNow(startClock);
+  ml::DevClock::getClockNow(unknown18);
   SCOM_FADE::create(0, FRAME_UNKNOWN_10, mm::Col4(0.0f, 0.0f, 0.0f, 0.0f));
   salvage->playClimbReady();
   salvage->playWireStart(0.0f, 2.0f, 0.3f);
@@ -491,7 +533,7 @@ void StateSalvageDiveFadeIn::leave(GfGameSalvage *, ai::State *) {}
 
 void StateSalvageDiveFadeIn::update(GfGameSalvage *, const fw::UpdateInfo &) {
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
+  ml::DevClock::getTimeNow(time, unknown18);
   if (time >= unknown017) {
     reqState(m_state + 1);
   }
@@ -560,8 +602,8 @@ void StateSalvageClimbStart::update(GfGameSalvage *salvage, const fw::UpdateInfo
 }
 
 void StateSalvageResult::enter(GfGameSalvage *salvage, ai::State *) {
-  ml::DevClock::getClockNow(startClock);
-  isVibrated = false;
+  ml::DevClock::getClockNow(unknown18);
+  unknown20 = false;
   salvage->destroyCameraClimb();
   salvage->playCameraCut01();
   salvage->execPop();
@@ -574,9 +616,9 @@ void StateSalvageResult::update(GfGameSalvage *salvage, const fw::UpdateInfo &) 
     reqState(GfGameSalvage::STATE_UNKNOWN_20);
   }
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
-  if (time >= 1.0f && !isVibrated) {
-    isVibrated = true;
+  ml::DevClock::getTimeNow(time, unknown18);
+  if (time >= 1.0f && !unknown20) {
+    unknown20 = true;
     int num = salvage->getTBoxNum();
     if (num - 1U < 3) {
       static const fw::VibrationID TBOX_VIBRATION[3] = {fw::VIBRATION_ID_UNKNOWN_2, fw::VIBRATION_ID_UNKNOWN_8, fw::VIBRATION_ID_UNKNOWN_9};
@@ -635,7 +677,7 @@ void StateSalvageResultUi::update(GfGameSalvage *, const fw::UpdateInfo &) {
   }
 }
 
-void StateSalvagePartyFormDelay::enter(GfGameSalvage *, ai::State *) { ml::DevClock::getClockNow(startClock); }
+void StateSalvagePartyFormDelay::enter(GfGameSalvage *, ai::State *) { ml::DevClock::getClockNow(unknown18); }
 
 void StateSalvagePartyFormDelay::leave(GfGameSalvage *salvage, ai::State *) {
   PlayerCamera::setOnceOff();
@@ -646,25 +688,25 @@ void StateSalvagePartyFormDelay::leave(GfGameSalvage *salvage, ai::State *) {
 
 void StateSalvagePartyFormDelay::update(GfGameSalvage *, const fw::UpdateInfo &) {
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
+  ml::DevClock::getTimeNow(time, unknown18);
   if (time >= unknown038) {
     reqState(m_state + 1);
   }
 }
 
-void StateSalvageCamWait::enter(GfGameSalvage *, ai::State *) { ml::DevClock::getClockNow(startClock); }
+void StateSalvageCamWait::enter(GfGameSalvage *, ai::State *) { ml::DevClock::getClockNow(unknown18); }
 
 void StateSalvageCamWait::leave(GfGameSalvage *, ai::State *) {}
 
 void StateSalvageCamWait::update(GfGameSalvage *, const fw::UpdateInfo &) {
   f32 time = 0.0f;
-  ml::DevClock::getTimeNow(time, startClock);
+  ml::DevClock::getTimeNow(time, unknown18);
   if (time >= unknown039) {
     reqState(m_state + 1);
   }
 }
 
-void StateSalvageFinish::enter(GfGameSalvage *, ai::State *) { ml::DevClock::getClockNow(startClock); }
+void StateSalvageFinish::enter(GfGameSalvage *, ai::State *) { ml::DevClock::getClockNow(unknown18); }
 
 void StateSalvageFinish::leave(GfGameSalvage *, ai::State *) {
   GfGameUtil::setDispByGmkType(gmk::GMK_TYPE_SALVAGE, true);
