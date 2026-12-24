@@ -35,6 +35,9 @@ namespace gf {
 // Inferred role: layout names of the positions of the three blades of the driver detail; original name unknown.
 static const char *const unknown002[] = {"1st_blade_position", "2nd_blade_position", "3rd_blade_position"};
 
+// Inferred role: letter of the cursor layout of a list; original name unknown.
+static char unknown003(u32 index) { return index == 0 ? 'a' : index == 1 ? 'b' : 'a'; }
+
 GfMenuObjPartyForm2::GfMenuObjPartyForm2(u32 handle)
     : GfMenuObject(handle), unknown38(false), unknown40(), unknown60(0xff), unknown64(0xff), unknown68(this), unknown2f8(0), unknown2fc(-1), unknown300(-1), unknown304(-1), unknown308(0),
       m_menuCallContext(nullptr), m_menuFieldSkillList(nullptr) {}
@@ -431,6 +434,48 @@ void GfMenuObjPartyForm2::swapDriver(u32 index, u32 other) {
       first.setDisp(secondDisp);
       second.setDisp(firstDisp);
     }
+  }
+}
+
+void GfMenuObjPartyForm2::changeCursorMode(u32 mode) {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  if (main.isValid()) {
+    mm::mtl::FixStr<32> name;
+    name.format("LAY_cursor_%c", unknown003(mode));
+    {
+      ui::UIObjectAcc cursor(main.unknown10, name.c_str());
+      cursor.setAddColor("yellow");
+      cursor.setDisp(true);
+    }
+    main.setDispChild(true, "IMG_head_cursor");
+    // A switch with case 1 first: the game keeps the choice of the letter in the default arm, although it cannot be 'b' there. As an if-chain the
+    // compiler knows that and drops the selects (105 instructions against 111).
+    switch (unknown60) {
+    case 1:
+      name.format("LAY_cursor_%c", 'b');
+      main.setDispChild(false, name.c_str());
+      break;
+    case 0xff:
+      break;
+    default:
+      name.format("LAY_cursor_%c", unknown003(unknown60));
+      ui::UIObjectAcc(main.unknown10, name.c_str()).setAddColor("cmm_themeA");
+      break;
+    }
+    {
+      ui::UIObjectAcc drSel(main.unknown10, "LAY_dr_sel");
+      if (mode == 1) {
+        if (unknown40[unknown60].unknown00->getIndex(false) == 0) {
+          unknown40[1].unknown00->setIndex(1);
+        } else {
+          unknown40[1].unknown00->setIndex(0);
+        }
+      }
+      GfMenuObject::setupInputSelectionFromList(drSel.unknown10, *unknown40[mode].unknown00);
+      GfMenuObject::enableInput(drSel.unknown10);
+    }
+    unknown64 = unknown60;
+    unknown60 = mode;
   }
 }
 
