@@ -25,19 +25,28 @@ public:
     mm::mtl::FixedVector<unknown001, 64> unknown18; // Inferred role: keys; original member name unknown.
   };
 
+  // Inferred role: header of the rim bloom file, copied as it is; original type name unknown.
+  struct unknown003 {
+    f32 unknown00[3]; // Inferred role: rim color; original member name unknown.
+    u8 _0c[0x18 - 0x0c];
+    f32 unknown18; // Inferred role: loop start time; original member name unknown.
+    f32 unknown1c; // Inferred role: loop end time; original member name unknown.
+  };
+
   RimBloomCalc() : unknownc80(0.0f) {}
   f32 getVal(f32 time, u32 channel) const;
   void calcEndFrame();
   f32 calcValFromCurve(f32 time, u32 channel) const;
 
   unknown002 unknown00[3];
-  u8 unknownc60[0xc80 - 0xc60]; // Inferred role: header of the rim bloom file, copied as it is; original member name unknown.
-  f32 unknownc80;               // Inferred role: time of the last key of all channels; original member name unknown.
+  unknown003 unknownc60; // Inferred role: header of the rim bloom file; original member name unknown.
+  f32 unknownc80;        // Inferred role: time of the last key of all channels; original member name unknown.
 };
 
 static_assert(sizeof(RimBloomCalc::unknown001) == 0x10, "");
 static_assert(offsetof(RimBloomCalc::unknown002, unknown18) == 0x18, "");
 static_assert(sizeof(RimBloomCalc::unknown002) == 0x420, "");
+static_assert(offsetof(RimBloomCalc, unknownc60) == 0xc60, "");
 static_assert(offsetof(RimBloomCalc, unknownc80) == 0xc80, "");
 
 } // namespace fw
