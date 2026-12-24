@@ -34,6 +34,10 @@ public:
   void updateUB_ToProxySpace(u8 *work);
   void updateUB_ShMatrixList(u8 *work);
   void updateUB_IBLPos_WS(u8 *work);
+  void updateUniformBlock();
+  // Offsets and writers of the three parts of the uniform block (0x7100f83ec8 and 0x71011b4968); the names are the game's.
+  static const size_t s_UBElemnentSize[3];
+  static void (DrPixlPostObjCubeMapIBL::*const s_FuncUpdateUBTable[3])(u8 *work);
   void getViewMatrixForFiltering(u32 face, mm::Mat44 &matrix) const;
 
   bool unknown18; // Inferred role: initialize flag; original member name unknown.

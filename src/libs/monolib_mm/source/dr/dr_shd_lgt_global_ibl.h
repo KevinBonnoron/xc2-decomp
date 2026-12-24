@@ -73,6 +73,7 @@ public:
   void update(int viewNum);
   void updateView(int viewNum);
   void updateUniformBlock(int viewNum);
+  bool findSlotByPosition(const mm::Vec3 &position, u32 &slot, f32 *sh, mm::Mat44 &proxy, mm::Vec3 &iblPosition) const;
   void updateUniformBlockImpl(int viewNum);
   void updateUB_IBLPos_WS(u8 *work, int viewNum);
   void render(DrShdLgtMan *man);

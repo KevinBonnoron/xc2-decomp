@@ -380,7 +380,7 @@ public:
   bool unknown1d73; // Inferred role: simple shadow render skip, read by DrMdoSmlShadowMan::shadowRender; original member name unknown.
   u8 _1d74[0x1d75 - 0x1d74];
   bool unknown1d75; // Inferred role: IBL skip; original member name unknown.
-  bool unknown1d76; // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
+  u8 unknown1d76;   // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
   bool unknown1d77; // Inferred role: value of the system ini key aoskip; original member name unknown.
   bool unknown1d78; // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
   u8 _1d79[0x1d7a - 0x1d79];

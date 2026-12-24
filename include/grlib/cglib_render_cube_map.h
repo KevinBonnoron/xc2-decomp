@@ -5,6 +5,7 @@
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_render_array.h"
 #include "grlib/cglib_render_target.h"
+#include "grlib/cglib_render_target_base.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "types.h"
 
@@ -39,7 +40,8 @@ public:
 static_assert(offsetof(CGLibRenderCubeMap, unknown70) == 0x70, "");
 static_assert(sizeof(CGLibRenderCubeMap) == 0x208, "");
 
-class CGLibRenderCubeMapMipMap : public CGLibTextureBuffer {
+// A render target base: ml::DrPixlPostObjCubeMapIBL::render (0x7100836eac) calls CGLibRenderTargetBase::setColorInvalidate (0x7100790ea8) on it.
+class CGLibRenderCubeMapMipMap : public CGLibRenderTargetBase {
 public:
   CGLibRenderCubeMapMipMap();
   ~CGLibRenderCubeMapMipMap();
@@ -55,7 +57,6 @@ public:
   void setRenderTarget(GrlCubeMapFace face, u32 mipmap);
   void setRenderTarget(GrlCubeMapFace face, u32 mipmap, CGLibDepthBuffer &depthBuffer);
 
-  CGLibTextureBuffer *unknown70;     // Inferred role: texture; original member name unknown.
   CGLibColorBuffer unknown78[6][16]; // Inferred role: face mipmap color buffers; original member name unknown.
   bool unknown1878;                  // Inferred role: res area; original member name unknown.
   u32 unknown187c;                   // Inferred role: width; original member name unknown.

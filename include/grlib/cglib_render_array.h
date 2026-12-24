@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "grlib/cglib_render_target.h"
+#include "grlib/cglib_render_target_base.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "types.h"
 
@@ -59,7 +60,9 @@ public:
 static_assert(offsetof(CGLibRenderArray, unknown70) == 0x70, "");
 static_assert(offsetof(CGLibRenderArray, unknown90) == 0x90, "");
 
-class CGLibRenderArrayCubeMap : public CGLibTextureBuffer {
+// A render target base (the texture at 0x70 is its member): ml::DrPixlPostObjCubeMapMultiIBL::relightCubeMap2 (0x71008b9580) calls
+// CGLibRenderTargetBase::setColorInvalidate (0x7100790ea8) on a cube map array, and the constructor (0x7100792e14) stores the object at 0x70.
+class CGLibRenderArrayCubeMap : public CGLibRenderTargetBase {
 public:
   CGLibRenderArrayCubeMap();
   ~CGLibRenderArrayCubeMap();
@@ -84,13 +87,12 @@ public:
 
   u32 getFaceBufferNum() const { return unknown8c + unknown90 * unknown8c; }
 
-  CGLibTextureBuffer *unknown70; // Inferred role: texture; original member name unknown.
-  CGLibColorBuffer *unknown78;   // Inferred role: color buffers; original member name unknown.
-  bool unknown80;                // Inferred role: res area; original member name unknown.
-  u32 unknown84;                 // Inferred role: array width; original member name unknown.
-  u32 unknown88;                 // Inferred role: array height; original member name unknown.
-  u32 unknown8c;                 // Inferred role: slice num; original member name unknown.
-  u32 unknown90;                 // Inferred role: mipmap num; original member name unknown.
+  CGLibColorBuffer *unknown78; // Inferred role: color buffers; original member name unknown.
+  bool unknown80;              // Inferred role: res area; original member name unknown.
+  u32 unknown84;               // Inferred role: array width; original member name unknown.
+  u32 unknown88;               // Inferred role: array height; original member name unknown.
+  u32 unknown8c;               // Inferred role: slice num; original member name unknown.
+  u32 unknown90;               // Inferred role: mipmap num; original member name unknown.
 };
 
 static_assert(offsetof(CGLibRenderArrayCubeMap, unknown70) == 0x70, "");

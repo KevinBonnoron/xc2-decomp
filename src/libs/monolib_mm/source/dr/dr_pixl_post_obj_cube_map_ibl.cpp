@@ -1,19 +1,41 @@
 #include "dr/dr_pixl_post_obj_cube_map_ibl.h"
 
+#include <math.h>
 #include <string.h>
 
+#include "dr/dr_ap_cache.h"
+#include "dr/dr_ap_gx_type.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_cube_map_mip_map.h"
+#include "dr/dr_shd_data_list.h"
+#include "dr/dr_shd_data_obj.h"
+#include "dr/dr_shd_lgt_global_ibl.h"
+#include "dr/dr_shd_lgt_man.h"
+#include "dr/dr_shd_man.h"
 #include "grlib/cglib_dbl_uniform_block.h"
+#include "grlib/cglib_etc_uniform_block.h"
+#include "grlib/cglib_render_array.h"
+#include "grlib/cglib_shader.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "grlib/cglib_uni_base_utility.h"
 #include "grlib/shd_util.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
 namespace ml {
+
+const size_t DrPixlPostObjCubeMapIBL::s_UBElemnentSize[3] = {0xc0, 0x40, 0x10};
+
+void (DrPixlPostObjCubeMapIBL::*const DrPixlPostObjCubeMapIBL::s_FuncUpdateUBTable[3])(u8 *work) = {
+    &DrPixlPostObjCubeMapIBL::updateUB_ShMatrixList,
+    &DrPixlPostObjCubeMapIBL::updateUB_ToProxySpace,
+    &DrPixlPostObjCubeMapIBL::updateUB_IBLPos_WS,
+};
 
 DrPixlPostObjCubeMapIBL::DrPixlPostObjCubeMapIBL(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan), unknown18(true), unknown210(0), unknown214(0) {
   for (int i = 0; i < 2; i++) {
@@ -187,6 +209,121 @@ void DrPixlPostObjCubeMapIBL::getViewMatrixForFiltering(u32 face, mm::Mat44 &mat
     matrix.rows[3][3] = 1.0f;
     break;
   }
+}
+
+void DrPixlPostObjCubeMapIBL::updateUniformBlock() {
+  u8 *buffer = reinterpret_cast<u8 *>(m_uniformBlock->getBuff());
+  for (int i = 0; i < 3; i++) {
+    (this->*s_FuncUpdateUBTable[i])(buffer);
+    buffer += s_UBElemnentSize[i];
+  }
+  m_uniformBlock->updateData();
+}
+
+void DrPixlPostObjCubeMapIBL::render() {
+  if (m_drMan->isIBLSkip()) {
+    return;
+  }
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrShdLgtGlobalIBL *globalIBL = m_drMan->m_drShdMan->m_drShdLgtMan->m_drShdLgtGlobalIBL;
+  u32 slot = 0;
+  mm::Vec3 iblPosition;
+  if (!globalIBL->findSlotByPosition(viewWork->unknown400, slot, m_shMatrix[unknown214][0].unknown00, unknown1c0, iblPosition)) {
+    return;
+  }
+  f32 blend;
+  if (unknown18) {
+    unknown210 = 0;
+    blend = 1.0f;
+    unknown18 = false;
+  } else if (viewWork->unknown9a9) {
+    unknown210 = 0;
+    blend = 1.0f;
+  } else {
+    int frame;
+    if (fabsf(iblPosition.x - unknown200.x) <= 1.0e-6f && fabsf(iblPosition.y - unknown200.y) <= 1.0e-6f && fabsf(iblPosition.z - unknown200.z) <= 1.0e-6f) {
+      frame = unknown210;
+      blend = static_cast<f32>(frame) / -30.0f + 1.0f;
+    } else {
+      frame = 30;
+      blend = 0.0f;
+      unknown210 = frame;
+    }
+    if (frame > 0) {
+      unknown210 = frame - 1;
+    }
+  }
+  unknown200 = iblPosition;
+  if (blend < 1.0f) {
+    f32 inverse = 1.0f - blend;
+    for (int k = 0; k < 3; k++) {
+      for (int i = 0; i < 16; i++) {
+        m_shMatrix[unknown214][k].unknown00[i] = inverse * m_shMatrix[unknown214 ^ 1][k].unknown00[i] + blend * m_shMatrix[unknown214][k].unknown00[i];
+      }
+    }
+  }
+  DrAPGxType::setupScreenQuads(false);
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(0x34);
+  u32 blendPrevFrame = blend < 1.0f ? 1 : 2;
+  shader->setDeclarationIdx(shader->getDeclarationOfs("BLEND_PREV_FRAME"), blendPrevFrame);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("USE_CUBE_ARRAY_TEX"), 2);
+  shdList->bindQuadsTex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_PASS");
+  u32 matOffset = uniform.unknown001("gMat");
+  u32 passOffset = uniform.unknown001("gPassParm");
+  int curLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCur");
+  int prevLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrev");
+  DrPixlRenderCubeMapMipMap *previous = m_premTexture[unknown214 ^ 1];
+  grlib::CGLibRenderArrayCubeMap *current = m_drMan->m_drPixlMan->unknown7f0->unknown1f0;
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->beginCubeTexturePointSampling(true);
+  apCache->setTexture(*current->unknown70, curLocation);
+  apCache->setTexture(*previous->unknown70, prevLocation);
+  mm::Mat44 matrix;
+  mm::Vec4 passParm;
+  for (int face = 0; face < 6; face++) {
+    for (u32 mip = 0; mip <= m_premMipCount; mip++) {
+      DrPixlRenderCubeMapMipMap *target = m_premTexture[unknown214];
+      target->setRenderTarget(static_cast<grlib::GrlCubeMapFace>(face), mip);
+      passParm = mm::Vec4(static_cast<f32>(mip), static_cast<f32>(slot), blend, 0.0f);
+      uniform.setVec4SetVec4(passOffset, passParm);
+      switch (face) {
+      case 0:
+        matrix.setRotY(1.5707964f);
+        break;
+      case 1:
+        matrix.setRotY(-1.5707964f);
+        break;
+      case 2:
+        matrix.unknown016(-1.5707964f);
+        break;
+      case 3:
+        matrix.unknown016(1.5707964f);
+        break;
+      case 4:
+        matrix.setRotY(0.0f);
+        break;
+      case 5:
+        matrix.setRotY(3.1415927f);
+        break;
+      }
+      uniform.setMat44SetMat44(matOffset, matrix);
+      uniform.updateData();
+      uniform.setUniformBlock();
+      shdList->renderQuads();
+      uniform.unknown20.Rebuilding();
+      static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
+      target->setColorInvalidate();
+    }
+  }
+  if (unknown18) {
+    unknown18 = false;
+  }
+  unknown214 ^= 1;
+  updateUniformBlock();
 }
 
 } // namespace ml

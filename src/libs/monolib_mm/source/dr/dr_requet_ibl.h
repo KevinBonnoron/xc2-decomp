@@ -4,6 +4,7 @@
 #include "types.h"
 
 namespace grlib {
+class CGLibRenderArrayCubeMap;
 class CGLibTextureBuffer;
 } // namespace grlib
 
@@ -27,12 +28,15 @@ public:
   const mm::Col3 *getAdditionalAmbient() const;
   int getVersion() const;
 
-  u8 _00[0x18 - 0x00];
+  u32 unknown00;                             // Inferred role: cube map index in the array; original member name unknown.
+  grlib::CGLibRenderArrayCubeMap *unknown08; // Inferred role: cube map array that relightCubeMap2 renders into; original member name unknown.
+  u8 _10[0x18 - 0x10];
   DrLightObjGlobalIBL *m_drLightObjGlobalIBL; // Inferred role: light; original member name unknown.
   u64 unknown20;                              // Inferred role: request id (light address); original member name unknown.
   u8 *unknown28;                              // Inferred role: request state; original member name unknown.
 };
 
+static_assert(offsetof(DrRequetIBL, unknown08) == 0x08, "");
 static_assert(offsetof(DrRequetIBL, m_drLightObjGlobalIBL) == 0x18, "");
 static_assert(offsetof(DrRequetIBL, unknown20) == 0x20, "");
 static_assert(offsetof(DrRequetIBL, unknown28) == 0x28, "");
