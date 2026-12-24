@@ -14,6 +14,7 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
 #include "types.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
@@ -21,6 +22,7 @@
 #include "ui/shape/ui_shape_ring.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
+#include "ui/ui_util.h"
 
 namespace gf {
 
@@ -719,6 +721,88 @@ bool GfMenuObjButtonChallenge2::seqResultWait() {
   ui::UIObjectAcc result(unknown18, "LAY_result");
   result.setDisp(false);
   return true;
+}
+
+// Inferred role: starts a ring interpolation over one range; original name unknown.
+static inline void unknown006(ui::UICtrlSimple<1> &ctrl, const ui::UICtrlSimple<1>::Range (&ranges)[1], f32 duration) {
+  ctrl.time = 0.0f;
+  ctrl.duration = duration;
+  ctrl.speedFactor = 1.0f;
+  ctrl.curve = ui::UIUtil::getCurve(ui::CURVE_TYPE_LINEAR);
+  ctrl.ranges[0] = ranges[0];
+  ctrl.values[0] = ranges[0].from;
+  ctrl.loop = false;
+}
+
+// Inferred role: shrinks a ring from its full size; original name unknown.
+static inline void unknown007(ui::UICtrlSimple<1> &ctrl, f32 duration, f32 to) {
+  ui::UICtrlSimple<1>::Range ranges[1];
+  ranges[0].from = 1.0f;
+  ranges[0].to = to;
+  unknown006(ctrl, ranges, duration);
+}
+
+bool GfMenuObjButtonChallenge2::seqMovePush() {
+  if (!unknown358) {
+    unknown007(unknown368, 1000.0f / (m_openParam.unknown00 * 30.0f), static_cast<f32>(unknown3b0) / unknown3b2);
+    if (unknown390.ctrl != nullptr) {
+      ui::UICtrlManager::get()->delUpdater(unknown390);
+    }
+    unknown390.ctrl = &unknown368;
+    ui::UICtrlManager::get()->addUpdater(unknown390);
+    GfMenuObjUtil::playSE(0x30);
+    unknown358 = true;
+  } else if (unknown35a == 0 && unknown368.time != unknown368.duration) {
+    f32 scale = unknown368.values[0];
+    if (unknown348.size() == unknown348.capacity()) {
+      unknown348.clear();
+    }
+    unknown348.push_back(scale);
+    setRingScale(scale);
+  } else {
+    unknown358 = false;
+    if (unknown390.ctrl != nullptr) {
+      ui::UICtrlManager::get()->delUpdater(unknown390);
+    }
+    unknown390.ctrl = nullptr;
+    if (unknown35a == 1) {
+      unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqSuccess);
+    } else {
+      unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqFailed);
+    }
+    return true;
+  }
+  return false;
+}
+
+bool GfMenuObjButtonChallenge2::seqMoveMashing() {
+  if (!unknown358) {
+    unknown007(unknown368, 1000.0f / (m_openParam.unknown00 * 30.0f), static_cast<f32>(unknown3b0) / unknown3b2);
+    if (unknown390.ctrl != nullptr) {
+      ui::UICtrlManager::get()->delUpdater(unknown390);
+    }
+    unknown390.ctrl = &unknown368;
+    ui::UICtrlManager::get()->addUpdater(unknown390);
+    unknown358 = true;
+    ui::UIObjectAcc main(unknown18, "LAY_main");
+    GfMenuObject::enableInput(main.unknown10);
+  } else if (unknown368.time != unknown368.duration) {
+    f32 scale = unknown368.values[0];
+    if (unknown348.size() == unknown348.capacity()) {
+      unknown348.clear();
+    }
+    unknown348.push_back(scale);
+    setRingScale(scale);
+  } else {
+    unknown358 = false;
+    if (unknown390.ctrl != nullptr) {
+      ui::UICtrlManager::get()->delUpdater(unknown390);
+    }
+    unknown390.ctrl = nullptr;
+    unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqWaitMashing);
+    return true;
+  }
+  return false;
 }
 
 bool GfMenuObjButtonChallenge2::seqWaitMashing() {

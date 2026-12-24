@@ -131,7 +131,7 @@ public:
   f32 unknown9c;                                           // Role and original member name unknown, 1.0 at start.
   GfMenuSequence<GfMenuObjButtonChallenge2, 8> unknown0a0; // Inferred role: queued steps; original member name unknown.
   mm::mtl::FixedVector<int, 4> unknown330;                 // Inferred role: running controls; original member name unknown.
-  mm::mtl::FixedVector<f32, 2> unknown348;                 // Role and original member name unknown.
+  mm::mtl::FixedVector<f32, 1> unknown348;                 // Role and original member name unknown.
   bool unknown358;                                         // Role and original member name unknown, cleared by the constructor.
   bool unknown359;                                         // Inferred role: challenge result notified flag; original member name unknown, cleared by the constructor.
   u16 unknown35a;                                          // Role and original member name unknown, cleared by the constructor.
