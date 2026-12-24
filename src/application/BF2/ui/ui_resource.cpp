@@ -23,8 +23,8 @@ bool UIResource::isValid() const {
     return false;
   }
 
-  for (fw::CommonResource *const *it = unknown30.begin(); it != unknown30.end(); ++it) {
-    if ((*it)->valid() && (*it)->getAssetSize() == 0) {
+  for (const ResourceInfo *it = unknown30.begin(); it != unknown30.end(); ++it) {
+    if (it->unknown00->valid() && it->unknown00->getAssetSize() == 0) {
       return false;
     }
   }
@@ -33,14 +33,14 @@ bool UIResource::isValid() const {
 
 bool UIResource::isLoading() const {
   if (unknown30.capacity() != 0 && unknown30.size() != 0) {
-    for (fw::CommonResource *const *it = unknown30.begin(); it != unknown30.end(); ++it) {
-      if (!(*it)->valid()) {
+    for (const ResourceInfo *it = unknown30.begin(); it != unknown30.end(); ++it) {
+      if (!it->unknown00->valid()) {
         return true;
       }
     }
 
     if (unknown58.capacity() != 0) {
-      for (const RenderView *it = unknown58.begin(); it != unknown58.end(); ++it) {
+      for (const RenderViewInfo *it = unknown58.begin(); it != unknown58.end(); ++it) {
         if (!it->unknown00->unknown35) {
           return true;
         }
@@ -56,7 +56,7 @@ void UIResource::releaseRenderViewList() {
   }
 
   ml::ScnRenderDrSysParmAcc parmAcc(ml::Scn::get()->unknown38, 0);
-  for (RenderView *it = unknown58.begin(); it != unknown58.end(); ++it) {
+  for (RenderViewInfo *it = unknown58.begin(); it != unknown58.end(); ++it) {
     if (it->unknown00 != nullptr) {
       parmAcc.deleteAddRenderView(it->unknown00);
       if (it->unknown00 != nullptr) {
@@ -73,9 +73,9 @@ void UIResource::releaseResourceList() {
     return;
   }
 
-  for (fw::CommonResource **it = unknown30.begin(); it != unknown30.end(); ++it) {
-    if (*it != nullptr) {
-      mm::mtl::safeRelease(*it);
+  for (ResourceInfo *it = unknown30.begin(); it != unknown30.end(); ++it) {
+    if (it->unknown00 != nullptr) {
+      mm::mtl::safeRelease(it->unknown00);
     }
   }
   unknown30.destroy();
@@ -86,7 +86,7 @@ void UIResource::releaseCaptureList() {
     return;
   }
 
-  for (Capture *it = unknown80.begin(); it != unknown80.end(); ++it) {
+  for (CaptureInfo *it = unknown80.begin(); it != unknown80.end(); ++it) {
     if (it->unknown00 != nullptr) {
       delete it->unknown00;
       it->unknown00 = nullptr;
@@ -100,15 +100,15 @@ ml::ScnRenderDrViewCtrl *UIResource::searchRednerView(const char *name) const {
     return nullptr;
   }
 
-  for (fw::CommonResource *const *it = unknown30.begin(); it != unknown30.end(); ++it) {
-    if ((*it)->valid() && (*it)->getAssetSize() == 0) {
+  for (const ResourceInfo *it = unknown30.begin(); it != unknown30.end(); ++it) {
+    if (it->unknown00->valid() && it->unknown00->getAssetSize() == 0) {
       return nullptr;
     }
   }
 
   if (unknown58.capacity() != 0) {
     u32 hash = mm::mtl::hashStrCrc(name);
-    for (const RenderView *it = unknown58.begin(); it != unknown58.end(); ++it) {
+    for (const RenderViewInfo *it = unknown58.begin(); it != unknown58.end(); ++it) {
       if (it->unknown00 != nullptr && it->unknown08 == hash) {
         return it->unknown00;
       }
@@ -118,20 +118,20 @@ ml::ScnRenderDrViewCtrl *UIResource::searchRednerView(const char *name) const {
 }
 
 ml::ScnRenderDrCapture *UIResource::searchCapture(const char *name) {
-  const mm::mtl::Vector<fw::CommonResource *> &resources = unknown30;
+  const mm::mtl::Vector<ResourceInfo> &resources = unknown30;
   if (resources.capacity() == 0 || resources.size() == 0) {
     return nullptr;
   }
 
-  for (fw::CommonResource *const *it = resources.begin(); it != resources.end(); ++it) {
-    if ((*it)->valid() && (*it)->getAssetSize() == 0) {
+  for (const ResourceInfo *it = resources.begin(); it != resources.end(); ++it) {
+    if (it->unknown00->valid() && it->unknown00->getAssetSize() == 0) {
       return nullptr;
     }
   }
 
   if (unknown80.capacity() != 0) {
     u32 hash = mm::mtl::hashStrCrc(name);
-    for (Capture *it = unknown80.begin(); it != unknown80.end(); ++it) {
+    for (CaptureInfo *it = unknown80.begin(); it != unknown80.end(); ++it) {
       if (it->unknown00 != nullptr && it->unknown20 == hash) {
         return &it->unknown08;
       }
@@ -145,19 +145,23 @@ fw::CommonResource *UIResource::search(const char *name) const {
     return nullptr;
   }
 
-  for (fw::CommonResource *const *it = unknown30.begin(); it != unknown30.end(); ++it) {
-    if ((*it)->valid() && (*it)->getAssetSize() == 0) {
+  for (const ResourceInfo *it = unknown30.begin(); it != unknown30.end(); ++it) {
+    if (it->unknown00->valid() && it->unknown00->getAssetSize() == 0) {
       return nullptr;
     }
   }
 
-  for (fw::CommonResource *const *it = unknown30.begin(); it != unknown30.end(); ++it) {
-    const char *assetName = (*it)->getAssetName();
-    if ((*it)->valid() && assetName != nullptr && strcmp(assetName, name) == 0) {
-      return *it;
+  for (const ResourceInfo *it = unknown30.begin(); it != unknown30.end(); ++it) {
+    const char *assetName = it->unknown00->getAssetName();
+    if (it->unknown00->valid() && assetName != nullptr && strcmp(assetName, name) == 0) {
+      return it->unknown00;
     }
   }
   return nullptr;
 }
 
 } // namespace ui
+
+template void mm::mtl::Vector<ui::UIResource::ResourceInfo>::expand(size_t, size_t);
+template void mm::mtl::Vector<ui::UIResource::RenderViewInfo>::expand(size_t, size_t);
+template void mm::mtl::Vector<ui::UIResource::CaptureInfo>::expand(size_t, size_t);
