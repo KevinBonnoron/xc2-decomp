@@ -13,7 +13,6 @@ namespace ml {
 class DrMan;
 class DrPixlMan;
 class DrResQueryAcc;
-class DrResUseQueryObj;
 class DrShdDataList;
 class DrShdDataObj;
 
@@ -28,13 +27,14 @@ struct DrResQueryObj {
   DrResQueryObj *unknown00;                         // Inferred role: next; original member name unknown.
   DrResQueryObj *unknown08;                         // Inferred role: prev; original member name unknown.
   grlib::CGLibOcclusionQuery m_cGLibOcclusionQuery; // Inferred role: query; original member name unknown.
-  DrResUseQueryObj *m_drResUseQueryObj;             // Inferred role: user; original member name unknown.
-  DrResQueryObj *unknown30;                         // Inferred role: sub next; original member name unknown.
-  u32 unknown38;                                    // Inferred role: flags; original member name unknown.
+  // Inferred role: the query pointer of the user (DrResUseQueryObj or DrResQueryAcc), cleared when the query is taken back; original member name unknown.
+  DrResQueryObj **unknown28;
+  DrResQueryObj *unknown30; // Inferred role: sub next; original member name unknown.
+  u32 unknown38;            // Inferred role: flags; original member name unknown.
 };
 
 static_assert(offsetof(DrResQueryObj, m_cGLibOcclusionQuery) == 0x10, "");
-static_assert(offsetof(DrResQueryObj, m_drResUseQueryObj) == 0x28, "");
+static_assert(offsetof(DrResQueryObj, unknown28) == 0x28, "");
 static_assert(offsetof(DrResQueryObj, unknown38) == 0x38, "");
 
 class DrPixlOccQuery {
@@ -76,6 +76,7 @@ public:
   void releaseObj(DrResQueryObj *obj);
   void update();
   void occRenderAABB(DrResQueryAcc *acc, const mm::Vec3 &center, const mm::Vec3 &size);
+  void occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 &matrix, const mm::Vec3 &center, const mm::Vec3 &size);
   void occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 *matrices, const u32 *bits, int count);
 
   DrMan *unknown00;               // Inferred role: owner; original member name unknown.
