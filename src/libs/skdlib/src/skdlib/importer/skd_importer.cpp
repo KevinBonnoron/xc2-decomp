@@ -253,6 +253,7 @@ void setResCollision(anm::ElementHandle element, anm::XmlInterface &xml, mm::mtl
   array.resize(16);
   anm::parseArrayStr(text, &array);
   mm::Mat44 matrix;
+  // Written out in the original: two nested loops, with a computed or a running index, stay loops (474 instructions against 610).
   matrix.rows[0][0] = atof(array[0].c_str());
   matrix.rows[0][1] = atof(array[1].c_str());
   matrix.rows[0][2] = atof(array[2].c_str());
