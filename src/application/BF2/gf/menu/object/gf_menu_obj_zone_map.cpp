@@ -377,6 +377,20 @@ u32 GfMenuObjZoneMap::getFloor() {
   return Bdat::getVal(unknown33c8, "menuMapImage", image).valueU16;
 }
 
+void GfMenuObjZoneMap::loadTex() {
+  if (unknown33d0 != getFloor()) {
+    unknown33d0 = getFloor();
+    unknown3130.unknown005();
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDelete);
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDeleteWait);
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexLoad);
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexLoadWait);
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDraw);
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqGimik);
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqNext);
+  }
+}
+
 bool GfMenuObjZoneMap::seqNext() {
   ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
   GfMenuObjUtil::CtrlParam param;
