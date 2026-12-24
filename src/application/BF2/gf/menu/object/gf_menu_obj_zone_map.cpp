@@ -377,6 +377,36 @@ u32 GfMenuObjZoneMap::getFloor() {
   return Bdat::getVal(unknown33c8, "menuMapImage", image).valueU16;
 }
 
+bool GfMenuObjZoneMap::seqNext() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  GfMenuObjUtil::CtrlParam param;
+  param.unknown005(1, 0.15f);
+  param.unknown04 = 1;
+  GfMenuObjUtil::startCtrl(main.searchChild("LAY_floor"), param, nullptr);
+  {
+    ui::UIInputPointer::SelectionSetup selection;
+    selection.unknown10 = unknown98;
+    selection.unknown08 = 0x100010;
+    ui::UIObjectAcc(main.searchChild("IMG_frame")).getRect(selection.unknown00, 2);
+    GfMenuObject::setupPointerSelection(main.searchChild("LAY_zonemap"), selection);
+  }
+  ui::UICtrlFrame::Setting setting;
+  setting.unknown08 = unknown74.c_str();
+  setting.unknown00 = "IMG_frame";
+  setting.unknown10 = "IMG_cursor";
+  setting.unknown20 = 0xc;
+  setting.unknown2c = 0.2f;
+  setting.unknown24 = 0.2f;
+  setting.unknown38 = unknown98;
+  setting.unknown18 = "LAY_icon";
+  unknown38 = ui::UICtrlFrame::create(main.searchChild("LAY_frame"), setting);
+  if (unknown38 != nullptr) {
+    unknown38->setupEventHanding(main.searchChild("LAY_zonemap"), 3);
+    unknown163(main.searchChild("LAY_zonemap"), 0x101, unknown48->getIndex(false));
+  }
+  return true;
+}
+
 bool GfMenuObjZoneMap::seqTexDelete() {
   ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
   if (unknown70) {

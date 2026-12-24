@@ -111,6 +111,7 @@ public:
   static void closeIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedArray<mm::mtl::FixedVector<u32, 256>, 12> &icons);
   u32 getFloor();
   bool seqTexDraw();
+  bool seqNext();
   bool seqTexDelete();
   bool seqTexDeleteWait();
   bool seqTexLoadWait();
