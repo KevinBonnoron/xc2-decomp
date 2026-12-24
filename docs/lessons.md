@@ -1174,7 +1174,8 @@ of the anm IK solvers gave eight names that way.
 
 ### The debug information counts: measuring a scan window (2026-12-24)
 
-- **The game was compiled with full debug information.** With `-gline-tables-only` instead of `-g`, 198 functions that match today stop matching; without debug information almost every function does. So a named
+- **The game was compiled with full debug information.** With `-gline-tables-only` instead of `-g`, 198 functions that match today stop matching; without any
+  debug information 29 of the 38 matching functions of `gf::GfReqCommand` do. So a named
   local, and each parameter of an inlined function, can change the code although it has no instruction of its own: `llvm.dbg.value` is a call in the IR.
 - **Where it counts.** The call-site scan of MemDep (dead store elimination of a `memcpy`, `memset` or call) gives up after about 100 IR instructions, debug values included. Typical symptom: right shape, no wrong
   target, and a few zero stores that the game drops and we keep, or the reverse.

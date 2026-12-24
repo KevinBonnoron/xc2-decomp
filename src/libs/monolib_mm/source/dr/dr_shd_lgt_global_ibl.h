@@ -75,6 +75,7 @@ public:
   void updateUniformBlock(int viewNum);
   void updateUniformBlockImpl(int viewNum);
   void debugRender2D(int viewNum);
+  bool findSlotByPosition(const mm::Vec3 &position, u32 &index, f32 *shMatrices, mm::Mat44 &world, mm::Vec3 &center) const;
   void updateUB_IBLPos_WS(u8 *work, int viewNum);
   void render(DrShdLgtMan *man);
   void renderGlobalIBL(DrShdLgtMan *man);

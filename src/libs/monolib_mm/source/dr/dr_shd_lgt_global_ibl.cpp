@@ -160,10 +160,10 @@ void DrShdLgtGlobalIBL::render(DrShdLgtMan *man) {
   }
 }
 
-// Inferred role: slot of a light object with a requested state and a ready previous state; original name unknown. The states are tested in a loop: written out as three
-// compares the game's byte loads are merged into a word load (152 instructions against 157).
-static inline bool unknown004(const DrShdLgtGlobalIBL::unknown002 &slot) {
-  if (slot.m_drLightObjGlobalIBL != nullptr && slot.unknown04[(slot.unknown08 + 2) % 3] != 3) {
+// Inferred role: slot with a requested state and a ready previous state; original name unknown. The states are tested in a loop: written out as three compares the game's
+// byte loads are merged into a word load.
+static inline bool unknown005(const DrShdLgtGlobalIBL::unknown002 &slot) {
+  if (slot.unknown04[(slot.unknown08 + 2) % 3] != 3) {
     for (int i = 0; i < 3; i++) {
       if (slot.unknown04[i] == 2) {
         return true;
@@ -172,6 +172,9 @@ static inline bool unknown004(const DrShdLgtGlobalIBL::unknown002 &slot) {
   }
   return false;
 }
+
+// Inferred role: slot that has a light object and passes unknown005; original name unknown.
+static inline bool unknown004(const DrShdLgtGlobalIBL::unknown002 &slot) { return slot.m_drLightObjGlobalIBL != nullptr && unknown005(slot); }
 
 void DrShdLgtGlobalIBL::renderIndexTable() {
   unknown001 &view = unknown10[m_drMan->unknown1c98];
@@ -244,6 +247,45 @@ void DrShdLgtGlobalIBL::getLowestPrioritySH(mm::Mat44 &red, mm::Mat44 &green, mm
 }
 
 void DrShdLgtGlobalIBL::addObj(DrLightObjGlobalIBL *obj, int viewNum) { unknown10[viewNum].unknown00.push_back(obj); }
+
+// Inferred role: slot of a light object, and the address of the slot's object pointer; original name unknown.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. User: findSlotByPosition (0x71008956a4). The game keeps both &slot and &slot->object after the unrolled search and tests the object through the latter.
+// Forms tried without the second result, all with one value after the search: range-for, pointer for, while, a reference to the object in the loop, find_if, an out
+// parameter for the slot, index loops (not unrolled); with both results in two locals of the caller the loop is not unrolled.
+static const DrShdLgtGlobalIBL::unknown002 *findSlot(const mm::mtl::FixedArray<DrShdLgtGlobalIBL::unknown002, 32> &slots, DrLightObjGlobalIBL *const &obj, DrLightObjGlobalIBL *const *&light) {
+  for (const DrShdLgtGlobalIBL::unknown002 &slot : slots) {
+    if (slot.m_drLightObjGlobalIBL == obj) {
+      light = &slot.m_drLightObjGlobalIBL;
+      return &slot;
+    }
+  }
+  return nullptr;
+}
+
+bool DrShdLgtGlobalIBL::findSlotByPosition(const mm::Vec3 &position, u32 &index, f32 *shMatrices, mm::Mat44 &world, mm::Vec3 &center) const {
+  const unknown001 &view = unknown10[m_drMan->unknown1c98];
+  for (auto *const *it = view.unknown1b40.begin(), *const *end = view.unknown1b40.end(); it != end; it++) {
+    if (!(*it)->isInRange(position)) {
+      continue;
+    }
+    DrLightObjGlobalIBL *const *light;
+    const unknown002 *slot = findSlot(view.unknown40, *it, light);
+    if (slot == nullptr || *light == nullptr || !unknown005(*slot)) {
+      return false;
+    }
+    u32 matrixIndex = slot->unknown00;
+    world = (*light)->unknown3d0;
+    center = (*light)->unknown390;
+    if (matrixIndex == 0xffffffff) {
+      return false;
+    }
+    index = matrixIndex;
+    memcpy(shMatrices, &view.unknown340[static_cast<s32>(matrixIndex) * 3], sizeof(mm::Mat44) * 3);
+    return true;
+  }
+  return false;
+}
 
 void DrShdLgtGlobalIBL::removeObj(DrLightObjGlobalIBL *obj, int viewNum) {
   for (int i = 0; i < 32; i++) {
