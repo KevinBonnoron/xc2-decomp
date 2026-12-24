@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm/mm_std_base.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/reference_object.h"
 #include "types.h"
@@ -16,6 +17,12 @@ enum ObjectType {
   OBJECT_TYPE_UNKNOWN_0 = 0,
   OBJECT_TYPE_UNKNOWN_1 = 1,
   OBJECT_TYPE_UNKNOWN_2 = 2,
+};
+
+// Value of WindObject::m_filter, named by the assertion "m_filter == FILTER_DYNAMIC" that fw::WindProbe::update (0x71001b02d4) inlines; the enumeration name is unknown.
+// wnd::BroadPhazeOctree only refreshes the proxy of the probes that have it.
+enum {
+  FILTER_DYNAMIC = 1,
 };
 
 // Member names come from the assertions of WindObject::WindObject ("info.pTransform", "info.pShape").
@@ -78,10 +85,18 @@ public:
   WindObject(ObjectType type, const WindObjectCreateInfo &info);
   virtual ~WindObject();
 
+  // Inferred name. Inlined into fw::WindProbe::update (0x71001b02d4), which passes line 69 of this header to the assertion; bit 0 of unknown68 asks the broad phase for an update.
+  void setTransform(const Transform &transform) {
+#line 69
+    MM_ASSERT(m_filter == FILTER_DYNAMIC);
+    unknown30 = transform;
+    unknown68 |= 1;
+  }
+
   ObjectType unknown20;             // Inferred role: object type; original member name unknown.
   Transform unknown30;              // Inferred role: transform, passed to Shape::calcAABB; original member name unknown.
   Shape *m_pShape;                  // Inferred role: shape, named by the assertion of wnd_broad_phaze_interface.h.
-  u32 unknown58;                    // Role unknown, copied from WindObjectCreateInfo::unknown10; original member name unknown.
+  u32 m_filter;                     // Copied from WindObjectCreateInfo::unknown10; named by the assertion of setTransform.
   BroadPhazeProxy *m_pProxy;        // Inferred role: broad phase proxy, named by the assertion of wnd_object.cpp.
   u32 unknown68;                    // Role and original member name unknown.
   unknown003<WindObject> unknown70; // Inferred role: node of the delayed erase list; original member name unknown.
@@ -90,7 +105,7 @@ public:
 static_assert(offsetof(WindObject, unknown20) == 0x20, "");
 static_assert(offsetof(WindObject, unknown30) == 0x30, "");
 static_assert(offsetof(WindObject, m_pShape) == 0x50, "");
-static_assert(offsetof(WindObject, unknown58) == 0x58, "");
+static_assert(offsetof(WindObject, m_filter) == 0x58, "");
 static_assert(offsetof(WindObject, m_pProxy) == 0x60, "");
 static_assert(offsetof(WindObject, unknown68) == 0x68, "");
 static_assert(offsetof(WindObject, unknown70) == 0x70, "");

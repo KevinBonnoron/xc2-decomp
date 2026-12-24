@@ -57,4 +57,14 @@ WindProbe::~WindProbe() {
   }
 }
 
+void WindProbe::update() {
+  if (unknown28.get() != nullptr && unknown20 != nullptr) {
+    const mm::Quat &rotation = unknown28->unknown40.unknown10;
+    wnd::Transform transform;
+    transform.unknown00 = unknown28->unknown40.unknown00 + rotation.rotate(mm::Vec3(0.0f, unknown30, 0.0f));
+    transform.unknown10 = rotation;
+    unknown20->setTransform(transform);
+  }
+}
+
 } // namespace fw
