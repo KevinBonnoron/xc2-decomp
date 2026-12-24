@@ -140,11 +140,7 @@ f32 DrLightObjGlobalIBL::calcSimilarity(const DrLightObjGlobalIBL &other) const 
 // Inferred role: irradiance of an sh matrix towards a direction; original name unknown. The same formula as irrvol::calcIrradiance (0x71007ea56c); the game builds irrvol in the next unit
 // (0x71007dad8c and after), so this unit holds its own copy, which both overloads of initializeFromBuffer inline.
 static f32 unknown004(const mm::Mat44 &matrix, const mm::Vec4 &normal) {
-  mm::Vec4 result;
-  result.x = normal.x * matrix.rows[0][0] + normal.y * matrix.rows[1][0] + normal.z * matrix.rows[2][0] + normal.w * matrix.rows[3][0];
-  result.y = normal.x * matrix.rows[0][1] + normal.y * matrix.rows[1][1] + normal.z * matrix.rows[2][1] + normal.w * matrix.rows[3][1];
-  result.z = normal.x * matrix.rows[0][2] + normal.y * matrix.rows[1][2] + normal.z * matrix.rows[2][2] + normal.w * matrix.rows[3][2];
-  result.w = normal.x * matrix.rows[0][3] + normal.y * matrix.rows[1][3] + normal.z * matrix.rows[2][3] + normal.w * matrix.rows[3][3];
+  mm::Vec4 result = normal * matrix;
   return normal.x * result.x + normal.y * result.y + normal.z * result.z + normal.w * result.w;
 }
 
