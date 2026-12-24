@@ -98,6 +98,110 @@ LayerResFontInfo *LayerFontDrawBuffer::createChar(const wchar_t *text) {
   return m_layerResFontInfo;
 }
 
+void LayerFontDrawBuffer::endWorkSetup() {
+  const LayerFontResObj::unknown002 *texture = m_layerFontResObj->unknown58;
+  const unknown026 *lines = m_layerResFontInfo->unknown48;
+  u32 count = 0;
+  for (u32 i = 0; i <= unknown49c; i++) {
+    if (lines[i].unknown00 != 0) {
+      count++;
+    }
+  }
+  f32 pitch = unknown38 != 0 ? (static_cast<f32>(texture->unknown08) - m_layerFontResObj->unknown74) * m_lyrFontStyleData->unknown10
+                             : (static_cast<f32>(texture->unknown0c) - m_layerFontResObj->unknown74) * m_lyrFontStyleData->unknown10;
+  f32 size[2];
+  size[unknown3c] = m_lyrFontStyleData->unknown18;
+  size[unknown40] = pitch * m_lyrFontStyleData->unknown1a + static_cast<f32>((m_lyrFontStyleData->unknown1a - 1) * m_lyrFontStyleData->unknown1c);
+  u16 pos[2] = {0, 0};
+  if (unknown4a0 != 0 || unknown4a4 != 0) {
+    f32 offset[2] = {0.0f, 0.0f};
+    if (unknown4a4 != 0) {
+      f32 total = count * pitch + static_cast<f32>(m_lyrFontStyleData->unknown1c * (count - 1));
+      if (unknown4a4 == 1) {
+        offset[unknown40] = (size[unknown40] - total) * 0.5f;
+      } else if (unknown4a4 == 2) {
+        offset[unknown40] = size[unknown40] - total;
+      }
+    }
+    pos[unknown40] = static_cast<s32>(offset[unknown40]);
+    bool isFirst = true;
+    for (u32 i = 0; i <= unknown49c; i++) {
+      const unknown026 *line = &m_layerResFontInfo->unknown48[i];
+      if (line->unknown00 == 0) {
+        continue;
+      }
+      offset[unknown3c] = size[unknown3c] - line->unknown00;
+      if (unknown4a0 != 2) {
+        if (unknown4a0 == 1) {
+          offset[unknown3c] *= 0.5f;
+        } else {
+          offset[unknown3c] = 0.0f;
+        }
+      }
+      if (offset[unknown3c] > 0.0f || offset[unknown40] > 0.0f) {
+        if (isFirst) {
+          pos[unknown3c] = static_cast<s32>(offset[unknown3c]);
+        } else if (pos[unknown3c] > static_cast<u32>(static_cast<s32>(offset[unknown3c]))) {
+          pos[unknown3c] = static_cast<s32>(offset[unknown3c]);
+        }
+        if (line->unknown04 >= 0) {
+          s32 j = line->unknown04;
+          unknown001 *instance = &unknown48[line->unknown04];
+          for (; j <= line->unknown06; j++, instance++) {
+            instance->unknown00[2] += offset[0];
+            instance->unknown00[3] += offset[1];
+          }
+        }
+        if (line->unknown0c >= 0) {
+          s32 j = line->unknown0c;
+          unknown001 *instance = &unknown58[line->unknown0c];
+          for (; j <= line->unknown0e; j++, instance++) {
+            instance->unknown00[2] += offset[0];
+            instance->unknown00[3] += offset[1];
+          }
+        }
+      } else {
+        pos[unknown3c] = 0;
+      }
+      isFirst = false;
+    }
+  }
+  u16 pixelX = 0;
+  u16 pixelY = 0;
+  if (m_layerObjFont->m_displayArea == 1) {
+    size[0] = unknown4c0[0];
+    size[1] = unknown4c0[1];
+    pixelX = pos[0];
+    pixelY = pos[1];
+  }
+  f32 inverseWidth = 1.0f / size[0];
+  f32 inverseHeight = 1.0f / size[1];
+  unknown001 *instance = unknown48;
+  for (u32 i = 0; i < unknown4b8; i++, instance++) {
+    instance->unknown00[0] *= inverseWidth;
+    instance->unknown00[1] *= inverseHeight;
+    instance->unknown00[2] *= inverseWidth;
+    instance->unknown00[3] *= inverseHeight;
+  }
+  unknown001 *icon = unknown58;
+  for (u32 i = 0; i < unknown4bc; i++, icon++) {
+    icon->unknown00[0] *= inverseWidth;
+    icon->unknown00[1] *= inverseHeight;
+    icon->unknown00[2] *= inverseWidth;
+    icon->unknown00[3] *= inverseHeight;
+  }
+  f32 width = size[0] * LayerManager::get()->getScreenDivWidth();
+  f32 height = size[1] * LayerManager::get()->getScreenDivWidth();
+  m_layerResFontInfo->unknown40 = unknown4b8;
+  m_layerResFontInfo->unknown30 = unknown4bc;
+  LayerObjFont *font = m_layerObjFont;
+  font->m_fontPixelX = pos[0];
+  font->m_fontPixelY = pos[1];
+  font->m_fontPixelWidth = unknown4c0[0];
+  font->m_fontPixelHeight = unknown4c0[1];
+  m_layerObjFont->m_layerResRenderInfo.unknown002(width, height, pixelX, pixelY, static_cast<u32>(size[0]), static_cast<u32>(size[1]));
+}
+
 void LayerFontDrawBuffer::fontCnt() {
   unknown026 *line = &m_layerResFontInfo->unknown48[unknown49c];
   if (line->unknown04 == -1) {

@@ -1,5 +1,7 @@
 #include "gmk/gmk_foot_print.h"
+#include "framework/debug/debug_draw.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_line2.h"
 
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_wrapper.h"
@@ -93,6 +95,45 @@ void GmkRoutedFootPrint::debugDraw(bool isSelected) const {
     color = mm::Col4::gray;
   }
   debugDrawRoute(color);
+}
+
+void GmkRoutedFootPrint::debugDrawRoute(const mm::Col4 &color) const {
+  u32 num = getRoutePointNum();
+  for (u32 i = 0; i + 1 < num; i++) {
+    mm::Vec3 start;
+    mm::Vec3 end;
+    if (getRoutePointPos(start, i) && getRoutePointPos(end, i + 1)) {
+      fw::debug::drawLine(start, end, color);
+    }
+  }
+}
+
+bool GmkRoutedFootPrint::getNearestPos(mm::Vec3 &nearestPos, const mm::Vec3 &position) const {
+  u32 num = getRoutePointNum();
+  if (num < 2) {
+    return false;
+  }
+  mm::Vec3 previous;
+  if (!getRoutePointPos(previous, 0)) {
+    return false;
+  }
+  mm::Vec3 nearest;
+  f32 best = 1.0e12f;
+  for (u32 i = 1; i < num; i++) {
+    mm::Vec3 current;
+    if (!getRoutePointPos(current, i)) {
+      return false;
+    }
+    mm::Line2 line;
+    line.unknown001(previous, current);
+    f32 distance = line.getNearestPos(nearest, position);
+    if (distance < best) {
+      nearestPos = nearest;
+      best = distance;
+    }
+    previous = current;
+  }
+  return true;
 }
 
 void GmkRoutedFootPrint::create(const CreateInfo &info) {

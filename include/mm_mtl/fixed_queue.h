@@ -106,6 +106,13 @@ public:
   // end() const with the sum the other way round: gf::GfGameVisible::updateImpl (1.0.0: 0x7100357094) adds the front index first, GfGameVoice's const loops the size.
   const_iterator cend() const { return const_iterator(buffer(), mSize + mFront); }
 
+  // __LINE__ must be 354 as in the original header: it is the line argument of the assert.
+#line 353
+  T &front() {
+    MM_ASSERT(!empty());
+    return buffer()[mFront];
+  }
+
   // __LINE__ must be 368 as in the original header: it is the line argument of the assert.
 #line 367
   T &operator[](size_t index) {
@@ -118,11 +125,6 @@ public:
   const T &operator[](size_t index) const {
     MM_ASSERT(index < N);
     return reinterpret_cast<const T *>(mBuffer)[(mFront + index) % N];
-  }
-
-  T &front() {
-    MM_ASSERT(!empty());
-    return buffer()[mFront];
   }
 
   // __LINE__ must be 400 as in the original header: it is the line argument of the assert.
