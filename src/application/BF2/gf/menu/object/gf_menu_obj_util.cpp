@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "battle/arts_data.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/lang_util.h"
 #include "framework/sound/sound_manager.h"
@@ -257,6 +259,95 @@ u32 GfMenuObjUtil::playAnime(u32 handle, const char *name, const char *anime) {
 }
 
 u32 GfMenuObjUtil::getMenuIcon(u32 id) { return Bdat::getVal(GfDataBdat::getFP(BDAT_MNU_ICON_LIST), "icon_index", id).valueU8; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Sets the reaction icon from the first hit that has a reaction, returns 2 when it has an icon and 0 otherwise. Written into getArtsIconInfo with a bool flag the loop gives 125 instructions against
+// 126.
+static int setArtsReactionIcon(const btl::ARTS_DATA &data, GfMenuObjUtil::ArtsIconInfo &info) {
+  for (u32 i = 0; i < data.unknown09_3; i++) {
+    switch (data.unknown30[i].unknown02) {
+    case 0:
+      continue;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+      info.unknown08 = 1;
+      return 2;
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+      info.unknown08 = 2;
+      return 2;
+    case 1:
+      info.unknown08 = 3;
+      return 2;
+    case 2:
+      info.unknown08 = 4;
+      return 2;
+    case 3:
+      info.unknown08 = 5;
+      return 2;
+    case 4:
+      info.unknown08 = 6;
+      return 2;
+    }
+    break;
+  }
+  return 0;
+}
+
+bool GfMenuObjUtil::getArtsIconInfo(u32 arts, u32 level, ArtsIconInfo &info) {
+  if (arts == 0) {
+    return false;
+  }
+  btl::ARTS_DATA data;
+  btl::Utility::GetArtsData(btl::ARTS_DATA::DATA_TYPE_DRIVER, arts, data);
+  info = ArtsIconInfo();
+  if (data.unknown03_0 == 11) {
+    info.unknown00 = 13;
+  } else if (data.unknown03_0 == btl::ARTS_DATA::ARTS_TYPE_HEAL) {
+    info.unknown00 = 12;
+    if (data.unknown03_5 == 3) {
+      info.unknown10 = 3;
+    }
+  } else {
+    info.unknown00 = 0;
+    info.unknown04 = 0;
+    if (level - 1 < 5) {
+      u16 enhance = data.unknown90[level - 1].unknown04;
+      if (enhance != 0) {
+        u16 effect = Bdat::getVal(GfDataBdat::getFP(BDAT_BTL_ENHANCE), "EnhanceEffect", enhance).valueU16;
+        if (effect != 0) {
+          info.unknown04 = Bdat::getVal(GfDataBdat::getFP(BDAT_BTL_ENHANCE_EFF), "Icon", effect).valueU8 + 4;
+        }
+      }
+    }
+    info.unknown08 = 0;
+    int reaction = setArtsReactionIcon(data, info);
+    switch (data.unknown0a_0) {
+    case 0:
+      info.unknown10 = 0;
+      break;
+    case 1:
+    case 5:
+      info.unknown10 = 2;
+      break;
+    case 2:
+    case 3:
+    case 4:
+      info.unknown10 = 1;
+      break;
+    }
+    if (reaction == 0) {
+      info.unknown00 = data.unknown1e_2 + 4;
+    }
+  }
+  return true;
+}
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Role: whether a blade has the arts of the condition at its level. User: GfMenuObjUtil::getMissionCondBladeCount (0x71004df500, 241 instructions).
