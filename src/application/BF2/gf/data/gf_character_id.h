@@ -46,6 +46,7 @@ enum {
   BLADE_UNKNOWN_1049 = 1049, // Inferred role: blade of the table of GfAchievManager::getBladeByAchievementSet (0x7100f69e84); original name unknown.
   BLADE_UNKNOWN_1050 = 1050, // Inferred role: blade real alias; original name unknown.
   BLADE_UNKNOWN_1051 = 1051, // Inferred role: blade act first; original name unknown.
+  BLADE_UNKNOWN_1072 = 1072, // Inferred role: blade of the fixed weapon of drivers 1, 2, 3 and 6 (GfObjFactory, 0x7100585a44); original name unknown.
   BLADE_UNKNOWN_1073 = 1073,
   BLADE_UNKNOWN_1074 = 1074, // Inferred role: Homuri loaded when GfDataBlade::isHomuriNameHikari; original name unknown.
   BLADE_UNKNOWN_1078 = 1078,

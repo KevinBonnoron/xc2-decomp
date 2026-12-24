@@ -145,6 +145,7 @@ public:
   void calcCacheInfo();
   void beginRenderList(u16 *textureFlags);
   void seachRenderMdlList(MdoArgSeamUpdate &update);
+  void createRenderList(MdoArgSeamUpdate &arg);
   void seachReadMdlList(u16 *vertexTbl, u16 *textureTbl, DrResMdoSeamVertex *seamVertex, DrResMdoSeamTexture *seamTexture, DrMdoCtlSeamInstMap *ctl);
   void seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex *seamVertex, u16 *textureTbl, DrResMdoSeamTexture *seamTexture, DrResMdoSeamParmRead *parmRead, const MdsSeamOfsTexTblData *table,
                           bool isHeight);

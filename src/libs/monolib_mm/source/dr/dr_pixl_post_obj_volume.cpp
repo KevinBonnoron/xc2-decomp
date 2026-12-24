@@ -7,7 +7,9 @@
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj.h"
 #include "dr/dr_pixl_post_parm.h"
@@ -59,6 +61,19 @@ DrPixlPostObjVolume::~DrPixlPostObjVolume() {
   unknown120(unknown18[0]);
   unknown120(unknown18[1]);
   unknown120(unknown28);
+}
+
+void DrPixlPostObjVolume::calcColorBuff() {
+  f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18) * 0.2f;
+  f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c) * 0.2f;
+  calc1PixlOfs(width, height);
+  if (unknown18[0] != nullptr) {
+    unknown18[0]->setTextureInfo(width, height, DrPixlFormat::s_VolumeFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown150[0]);
+  }
+  if (unknown18[1] != nullptr) {
+    unknown18[1]->setTextureInfo(width, height, DrPixlFormat::s_VolumeFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown150[1]);
+  }
+  unknown28->setTextureInfo(width, height, DrPixlFormat::s_VolumeFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown150[2]);
 }
 
 void DrPixlPostObjVolume::resetColorBuff() { calcColorBuff(); }
