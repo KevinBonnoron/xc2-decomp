@@ -323,6 +323,69 @@ u32 GfMenuItemList::getSortRarity(const MenuItemInfo &info) {
   return GfDataItem::getRarity(info.unknown04);
 }
 
+// Inferred role: filter of each bit of FiltertInfo::unknown00; original name unknown. Evidence: setupFromBox (0x71003d9254) inlines filterRarity and filterRarityMore with decItem, findItem and
+// Vector::erase, whose standalone copies call each other, and their cost is over the threshold: clang visited setupFromBox before its callees, which direct calls do not allow (282 instructions
+// against 728). addListFromBox matches in both forms.
+static void (GfMenuItemList::*const unknown004[])(const GfMenuItemList::FiltertInfo &) = {
+    &GfMenuItemList::filterRarity,
+    &GfMenuItemList::filterRarityMore,
+    &GfMenuItemList::filterCollectionType,
+    &GfMenuItemList::filterFavoriteType,
+};
+
+void GfMenuItemList::setupFromBox(const ItemBoxSetup &setup) {
+  SetupParam param = setup.m_setupParam;
+  mm::mtl::FixedVector<GfItem, 1024> items;
+  bool canCount = GfMenuItemUtil::canCountStack(setup.unknown14);
+  GfItemUtil::getInfo(items, setup.unknown14, false);
+  if (items.size() == 0) {
+    clear();
+    return;
+  }
+  if (setup.unknown14 == ItemType::ITEM_TYPE_UNKNOWN_12) {
+    for (GfItem *it = items.begin(); it != items.end();) {
+      ItemProperty property;
+      GfItemUtil::getProperty(property, it->unknown00, 0);
+      if (property.unknown46 < 0) {
+        items.erase(it);
+      } else {
+        it++;
+      }
+    }
+  }
+  UIListInfo<MenuItemInfo>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+  if (isValid()) {
+    MenuItemInfo info;
+    for (u32 i = 0; i < items.size(); i++) {
+      info.unknown00 = setup.unknown14;
+      info.unknown04 = items[i].unknown00;
+      if (canCount) {
+        info.unknown08 = items[i].unknown02;
+      } else {
+        info.unknown08 = 1;
+      }
+      info.m_itemHandle = items[i].m_itemHandle;
+      if (info.unknown08 != 0 || setup.unknown29) {
+        if (setup.unknown2a && !GfDataItem::isEnableSell(info.unknown04)) {
+          continue;
+        }
+        if (setup.unknown2b && GfItemUtil::getEquipChar(items[i].m_itemHandle) != 0) {
+          continue;
+        }
+        addContents(info);
+      }
+    }
+    if (setup.m_filtertInfo == nullptr) {
+      return;
+    }
+    for (u32 i = 0; i < 4; i++) {
+      if ((setup.m_filtertInfo->unknown00 & (1 << i)) != 0) {
+        (this->*unknown004[i])(*setup.m_filtertInfo);
+      }
+    }
+  }
+}
+
 void GfMenuItemList::filterRarity(const FiltertInfo &filter) {
   for (u32 i = 0; i < getSize();) {
     MenuItemInfo info = getContents(i);
@@ -440,17 +503,10 @@ void GfMenuItemList::addListFromBox(const ItemBoxSetup &setup) {
       if (setup.m_filtertInfo == nullptr) {
         return;
       }
-      if ((setup.m_filtertInfo->unknown00 & 1) != 0) {
-        filterRarity(*setup.m_filtertInfo);
-      }
-      if ((setup.m_filtertInfo->unknown00 & 2) != 0) {
-        filterRarityMore(*setup.m_filtertInfo);
-      }
-      if ((setup.m_filtertInfo->unknown00 & 4) != 0) {
-        filterCollectionType(*setup.m_filtertInfo);
-      }
-      if ((setup.m_filtertInfo->unknown00 & 8) != 0) {
-        filterFavoriteType(*setup.m_filtertInfo);
+      for (u32 i = 0; i < 4; i++) {
+        if ((setup.m_filtertInfo->unknown00 & (1 << i)) != 0) {
+          (this->*unknown004[i])(*setup.m_filtertInfo);
+        }
       }
     }
   }
