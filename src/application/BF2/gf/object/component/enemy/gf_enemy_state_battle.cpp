@@ -1,5 +1,7 @@
 #include "gf/object/component/enemy/gf_enemy_state_battle.h"
 
+#include <math.h>
+
 #include "anm/anm_res_asm.h"
 #include "battle/battle_global.h"
 #include "battle/btl_system_balance_access.h"
@@ -28,6 +30,7 @@
 #include "gf/object/component/enemy/gf_enemy_asm_callback.h"
 #include "gf/object/component/enemy/gf_enemy_battle_property.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
+#include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -35,7 +38,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
-#include <math.h>
+#include "mm_mtl/unique_ptr.h"
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -105,6 +108,30 @@ bool StateBattleBase::IsBlade() const { return GetEnemyParameterConst()->btl::Ch
 void StateBattleActionBase::BeforeUpdate(btl::BattleCharacter *character, GfComBehaviorEnemy *behavior, const fw::UpdateInfo &info) { character->BeforeUpdate(info); }
 
 void StateBattleActionBase::Update(btl::BattleCharacter *character, GfComBehaviorEnemy *behavior, const fw::UpdateInfo &info) { character->Update(); }
+
+void StateBattleActionBase::AfterUpdate(btl::BattleCharacter *character, GfComBehaviorEnemy *behavior, const fw::UpdateInfo &info) {
+  character->AfterUpdate();
+  if (info.unknown04 <= 0.000001f) {
+    return;
+  }
+  GfComPropertyEnemy *property = GetProperty();
+  if (character->unknownf94_0 && property->unknown18) {
+    property->unknown18->handle = character->unknown120;
+  }
+  if (character->unknownf91_5) {
+    behavior->rotProc(character->unknown90);
+  }
+  if (!character->unknownf8d_5) {
+    f32 speed = character->unknownd94 * 30.0f;
+    speed *= info.unknown04;
+    behavior->rotProc(speed);
+    mm::Vec3 move;
+    character->GetMoveDataPerSec(move);
+    behavior->unknown54d0 = move;
+    move *= info.unknown04;
+    behavior->moveProc(move);
+  }
+}
 
 bool StateBattleActionBase::recieveMessage(void *owner, fw::MessageObject *sender, fw::Message &message) {
   if (message.unknown00 == MSG_OBJECT_UNKNOWN_16777279) {
