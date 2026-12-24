@@ -37,7 +37,7 @@ TwoJointIkSolver *TwoJointIkSolver::create(const Description &description, mm::m
 }
 
 // Inferred helper: finds a required bone; original name unknown.
-static inline bool unknown004(const anm::Skeleton &skeleton, const char *name, u16 &bone) {
+static inline bool unknown006(const anm::Skeleton &skeleton, const char *name, u16 &bone) {
   if (name == nullptr) {
     return false;
   }
@@ -54,15 +54,15 @@ static inline bool unknown004(const anm::Skeleton &skeleton, const char *name, u
 bool TwoJointIkSolver::setupLimit(const Description &description, mm::mtl::IntrusivePtr<ReferenceFrame> &frame, anm::Pose &pose) {
   bind(frame, pose);
   const anm::Skeleton *skeleton = unknown18->unknown18;
-  if (!unknown004(*skeleton, description.unknown00[0], unknown40.unknown00[0])) {
+  if (!unknown006(*skeleton, description.unknown00[0], unknown40.unknown00[0])) {
     return false;
   }
 
-  if (!unknown004(*skeleton, description.unknown00[1], unknown40.unknown00[1])) {
+  if (!unknown006(*skeleton, description.unknown00[1], unknown40.unknown00[1])) {
     return false;
   }
 
-  if (!unknown004(*skeleton, description.unknown00[2], unknown40.unknown00[2])) {
+  if (!unknown006(*skeleton, description.unknown00[2], unknown40.unknown00[2])) {
     return false;
   }
 
