@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "bdat.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
@@ -96,17 +97,15 @@ struct unknown070 {
   unknown070()
       : unknown00(0), unknown50(mm::Vec3::unitY, 0.0f), unknown70(0), unknown74(0.0f), unknown78(0.0f), unknown7c(false), unknown7d(false), unknown7e(false), unknown7f(false), unknown80(false),
         unknown90(mm::Vec3(1.0f, 0.0f, 0.0f), 0.0f), unknownb0(0), unknownb4(1), unknownb8(0.0f), m_GF_OBJ_HANDLE(unknown020), unknownc8(0.0f) {
-    unknown10 = mm::Vec3::zero;
-    unknown20 = mm::Quat::identity;
-    unknown30 = mm::Vec3::zero;
-    unknown40 = mm::Quat::identity;
+    unknown10.unknown00 = mm::Vec3::zero;
+    unknown10.unknown10 = mm::Quat::identity;
+    unknown30.unknown00 = mm::Vec3::zero;
+    unknown30.unknown10 = mm::Quat::identity;
   }
 
   u32 unknown00;                  // Inferred role: type; original member name unknown.
-  mm::Vec3 unknown10;             // Inferred role: position; original member name unknown.
-  mm::Quat unknown20;             // Inferred role: rotation; original member name unknown.
-  mm::Vec3 unknown30;             // Inferred role: second position, whose y is the height compared with the water surface by GfEffectGround; original member name unknown.
-  mm::Quat unknown40;             // Inferred role: second rotation; original member name unknown.
+  fw::Transform unknown10;        // Inferred role: transform; original member name unknown.
+  fw::Transform unknown30;        // Inferred role: second transform, whose height is compared with the water surface by GfEffectGround; original member name unknown.
   mm::Plane unknown50;            // Inferred role: plane built from Vec3::unitY by the constructor; original member name unknown.
   f32 unknown70;                  // Inferred role: ground height copied from the pc; original member name unknown.
   f32 unknown74;                  // Inferred role: unknown height; original member name unknown.
@@ -125,9 +124,7 @@ struct unknown070 {
 };
 
 static_assert(offsetof(unknown070, unknown10) == 0x10, "");
-static_assert(offsetof(unknown070, unknown20) == 0x20, "");
 static_assert(offsetof(unknown070, unknown30) == 0x30, "");
-static_assert(offsetof(unknown070, unknown40) == 0x40, "");
 static_assert(offsetof(unknown070, unknown50) == 0x50, "");
 static_assert(offsetof(unknown070, unknown70) == 0x70, "");
 static_assert(offsetof(unknown070, unknownb0) == 0xb0, "");

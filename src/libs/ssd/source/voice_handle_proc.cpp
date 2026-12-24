@@ -8,6 +8,7 @@
 #include "ssd/ssd_sound_core.h"
 #include "ssd/ssd_stream_controller.h"
 #include "ssd/ssd_voice_handle.h"
+#include "ssd/ssd_wave_info.h"
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
 
@@ -56,9 +57,9 @@ void VoiceHandle::UpdateAudioInternal(f32 deltaTime) {
 // (measured: one memcpy of 0x36 bytes is 198 instructions against the game's 210).
 void VoiceHandle::UpdateAudioStream(f32 deltaTime) {
   if (m_streamController->unknownf0 && !waveSource_->unknown18) {
-    memcpy(&waveSource_->unknown1c, &m_streamController->m_waveSource.unknown1c, 0x18);
-    memcpy(&waveSource_->unknown34, &m_streamController->m_waveSource.unknown34, 0x10);
-    memcpy(&waveSource_->unknown44, &m_streamController->m_waveSource.unknown44, 0x0e);
+    memcpy(&waveSource_->dataInfo_, &m_streamController->m_waveSource.dataInfo_, 0x18);
+    memcpy(&waveSource_->unknown34.unknown00, &m_streamController->m_waveSource.unknown34.unknown00, 0x10);
+    memcpy(&waveSource_->unknown44.unknown00, &m_streamController->m_waveSource.unknown44.unknown00, 0x0e);
     waveSource_->unknown18 = true;
   }
   if (waveSource_->unknown18 && m_streamController->unknownf0 && unknown669 != 0) {
@@ -129,10 +130,10 @@ void VoiceHandle::UpdateAudioVoice(f32 deltaTime) {
     SSD_ASSERT(unknown78 != nullptr, u"Assert : \"%s\" = nullptr, %s:%d", u"bufferProcess_", u"D:/ssd/ssd51/ssd/sources/voice_handle_proc.cpp", 0x1ba);
     (this->*unknown78)();
     u64 playedSample = nn::audio::GetVoicePlayedSampleCount(&unknown90[0].unknown00);
-    if (waveSource_->unknown34 == WaveSource::unknown001_3) {
+    if (waveSource_->unknown34.unknown00 == WaveSource::unknown001_3) {
       unknown680 = playedSample * 8 / 14;
     } else {
-      unknown680 = waveSource_->unknown40 * playedSample;
+      unknown680 = waveSource_->unknown34.unknown0c * playedSample;
     }
     int waveBufferCount = nn::audio::GetWaveBufferCount(&unknown90[0].unknown00);
     isSDKPlaying_ = waveBufferCount != 0;
@@ -205,19 +206,19 @@ Result VoiceHandle::AcquireBuffer() {
   unknown88 = 0;
   isAllocHWVoice_ = true;
   const WaveSource *wave = unknown002();
-  unknown698 = static_cast<u64>(wave->unknown30) * wave->unknown40;
-  switch (wave->unknown34) {
+  unknown698 = static_cast<u64>(wave->dataInfo_.unknown14) * wave->unknown34.unknown0c;
+  switch (wave->unknown34.unknown00) {
   case 1:
-    numChannel_ = wave->unknown35;
+    numChannel_ = wave->unknown34.unknown01;
     numSource_ = 1;
     break;
   case WaveSource::unknown001_4:
-    numChannel_ = wave->unknown35;
+    numChannel_ = wave->unknown34.unknown01;
     numSource_ = 1;
     break;
   case WaveSource::unknown001_3:
     numChannel_ = 1;
-    numSource_ = wave->unknown35;
+    numSource_ = wave->unknown34.unknown01;
     break;
   default:
     numChannel_ = 0;
@@ -229,9 +230,9 @@ Result VoiceHandle::AcquireBuffer() {
   if (!wave->unknown19) {
     isAutoStop_ = true;
     nn::audio::SampleFormat format = nn::audio::SampleFormat_PcmInt8;
-    if (wave->unknown34 == WaveSource::unknown001_3) {
+    if (wave->unknown34.unknown00 == WaveSource::unknown001_3) {
       format = nn::audio::SampleFormat_Adpcm;
-    } else if (wave->unknown38 == 16) {
+    } else if (wave->unknown34.unknown04 == 16) {
       format = nn::audio::SampleFormat_PcmInt16;
     }
     for (int i = 0; i < numSource_; i++) {
@@ -244,31 +245,31 @@ Result VoiceHandle::AcquireBuffer() {
         context = adpcm->unknown00 + 0x40;
         contextSize = 6;
       }
-      isAcquired = nn::audio::AcquireVoiceSlot(&m_systemCore->unknown168, &unknown90[i].unknown00, static_cast<int>(wave->unknown2c + 0.5f), numChannel_, format, 0, header, 0x20);
+      isAcquired = nn::audio::AcquireVoiceSlot(&m_systemCore->unknown168, &unknown90[i].unknown00, static_cast<int>(wave->dataInfo_.unknown10 + 0.5f), numChannel_, format, 0, header, 0x20);
       if (isAcquired) {
         unknown90[i].unknownb4 = numChannel_;
         static_cast<SystemCore *>(SoundCore::instance_)->m_hWAllocVoiceCount += numChannel_;
-        bool isLoop = wave->unknown50;
+        bool isLoop = wave->unknown44.unknown0c;
         nn::audio::WaveBuffer *buffer = &unknown90[i].unknown08[0];
         buffer->buffer = wave->GetDataAddress(i);
         buffer->bufferSize = wave->GetDataSize();
         buffer->startSampleOffset = 0;
         if (!isLoop) {
-          buffer->endSampleOffset = wave->unknown30;
+          buffer->endSampleOffset = wave->dataInfo_.unknown14;
           buffer->context = nullptr;
           buffer->shouldLoop = false;
           buffer->isEndOfStream = false;
           buffer->contextSize = 0;
           nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, buffer);
         } else {
-          setIntroWaveBuffer(buffer, wave->unknown44);
+          setIntroWaveBuffer(buffer, wave->unknown44.unknown00);
           nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, buffer);
           unknown88++;
           buffer = &unknown90[i].unknown08[1];
           buffer->buffer = wave->GetDataAddress(i);
           buffer->bufferSize = wave->GetDataSize();
-          buffer->startSampleOffset = wave->unknown44;
-          buffer->endSampleOffset = wave->unknown48;
+          buffer->startSampleOffset = wave->unknown44.unknown00;
+          buffer->endSampleOffset = wave->unknown44.unknown04;
           buffer->context = const_cast<void *>(context);
           buffer->shouldLoop = true;
           buffer->isEndOfStream = false;
@@ -286,9 +287,9 @@ Result VoiceHandle::AcquireBuffer() {
       ReleaseBuffer();
     }
     nn::audio::SampleFormat format;
-    switch (wave->unknown34) {
+    switch (wave->unknown34.unknown00) {
     case 1:
-      format = wave->unknown38 == 16 ? nn::audio::SampleFormat_PcmInt16 : nn::audio::SampleFormat_PcmInt8;
+      format = wave->unknown34.unknown04 == 16 ? nn::audio::SampleFormat_PcmInt16 : nn::audio::SampleFormat_PcmInt8;
       break;
     case WaveSource::unknown001_3:
       format = nn::audio::SampleFormat_Adpcm;
@@ -311,7 +312,7 @@ Result VoiceHandle::AcquireBuffer() {
       for (int j = 0; j < 3; j++) {
         unknown90[i].unknown98[j] = buffer + unknown670 * j;
       }
-      isAcquired = nn::audio::AcquireVoiceSlot(&m_systemCore->unknown168, &unknown90[i].unknown00, static_cast<int>(wave->unknown2c + 0.5f), numChannel_, format, 0, header, headerSize);
+      isAcquired = nn::audio::AcquireVoiceSlot(&m_systemCore->unknown168, &unknown90[i].unknown00, static_cast<int>(wave->dataInfo_.unknown10 + 0.5f), numChannel_, format, 0, header, headerSize);
       if (isAcquired) {
         unknown90[i].unknownb4 = numChannel_;
         static_cast<SystemCore *>(SoundCore::instance_)->m_hWAllocVoiceCount += numChannel_;
@@ -360,7 +361,7 @@ Result VoiceHandle::SetPlayPositionImpl() {
   } else {
     WaveSource *source = &stream->m_waveSource;
     if (unknown669 == 3) {
-      position = source->TimeToSample(unknown6a0.unknown01) * source->unknown40;
+      position = source->TimeToSample(unknown6a0.unknown01) * source->unknown34.unknown0c;
     } else if (unknown669 == 2) {
       position = source->SampleToPosition(static_cast<u32>(unknown6a0.unknown00));
     } else {

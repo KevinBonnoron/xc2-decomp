@@ -5,6 +5,7 @@
 #include "ssd/ssd_buffer.h"
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_io_stream.h"
+#include "ssd/ssd_wave_info.h"
 #include "types.h"
 
 namespace ssd {
@@ -63,7 +64,7 @@ Result AudioFileWave::Close() {
 }
 
 void AudioFileWave::SetPositionBySample(u64 sample) {
-  u64 position = unknown20 + sample;
+  u64 position = dataInfo_.unknown04 + sample;
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_BEGIN, position, nullptr);
 }
 
@@ -79,21 +80,21 @@ Result AudioFileWave::PreLoad() {
   u64 headerSize;
   u64 position;
   m_ioStreamBase->GetSize(&fileSize);
-  unknown1c = fileSize;
+  dataInfo_.fileSize_ = fileSize;
   m_ioStreamBase->Read(0xc, &header, &headerSize);
   m_ioStreamBase->GetSize(&totalSize);
-  unknown20 = 0;
-  unknown24 = 0;
-  unknown34 = 1;
-  unknown30 = 0;
-  unknown44 = 0;
-  unknown48 = 0;
-  unknown4c = 0;
-  unknown4e = 0;
-  unknown50 = false;
+  dataInfo_.unknown04 = 0;
+  dataInfo_.unknown08 = 0;
+  unknown34.unknown00 = 1;
+  dataInfo_.unknown14 = 0;
+  unknown44.unknown00 = 0;
+  unknown44.unknown04 = 0;
+  unknown44.unknown08 = 0;
+  unknown44.unknown0a = 0;
+  unknown44.unknown0c = false;
   NewReadBuffer(0x400);
   m_ioStreamBase->GetPosition(&position);
-  while (position < unknown1c) {
+  while (position < dataInfo_.fileSize_) {
     AudioChunk chunk;
     chunk.unknown00 = 0;
     chunk.unknown04 = 0;
@@ -122,12 +123,12 @@ Result AudioFileWave::PreLoad() {
     }
     m_ioStreamBase->GetPosition(&position);
   }
-  SSD_ASSERT(unknown1c == position, u"Assert : \"%s\", %s:%d", u"dataInfo_.fileSize_ == position", u"D:/ssd/ssd51/ssd/sources/media/audio_file_wav.cpp", 106);
+  SSD_ASSERT(dataInfo_.fileSize_ == position, u"Assert : \"%s\", %s:%d", u"dataInfo_.fileSize_ == position", u"D:/ssd/ssd51/ssd/sources/media/audio_file_wav.cpp", 106);
   Result result;
-  if (unknown20 == 0) {
+  if (dataInfo_.unknown04 == 0) {
     result = static_cast<Result>(-1);
   } else {
-    unknown30 = unknown40 != 0 ? unknown24 / unknown40 : 0;
+    dataInfo_.unknown14 = unknown34.unknown0c != 0 ? dataInfo_.unknown08 / unknown34.unknown0c : 0;
     SetPositionBySample(0);
     result = static_cast<Result>(0);
   }
@@ -143,21 +144,21 @@ void AudioFileWave::ReadWaveInfo(AudioChunk *chunk) {
   unknown003 *buffer = static_cast<unknown003 *>(unknown10);
   m_ioStreamBase->Read(size, &buffer->unknown08, nullptr);
   u16 channels = buffer->unknown0a;
-  unknown35 = channels;
-  unknown3c = unknown38 >> 3;
-  unknown40 = (channels & 0xff) * unknown3c;
-  unknown38 = buffer->unknown16;
-  unknown3c = unknown38 >> 3;
-  unknown40 = unknown35 * unknown3c;
-  unknown2c = buffer->unknown0c;
+  unknown34.unknown01 = channels;
+  unknown34.unknown08 = unknown34.unknown04 >> 3;
+  unknown34.unknown0c = (channels & 0xff) * unknown34.unknown08;
+  unknown34.unknown04 = buffer->unknown16;
+  unknown34.unknown08 = unknown34.unknown04 >> 3;
+  unknown34.unknown0c = unknown34.unknown01 * unknown34.unknown08;
+  dataInfo_.unknown10 = buffer->unknown0c;
 }
 
 void AudioFileWave::ReadWaveSound(AudioChunk *chunk) {
   u64 position;
   m_ioStreamBase->GetPosition(&position);
   u64 size = chunk->unknown04;
-  unknown20 = position;
-  unknown24 = size;
+  dataInfo_.unknown04 = position;
+  dataInfo_.unknown08 = size;
   u64 skip = size + (size & 1);
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_CURRENT, skip, nullptr);
 }
@@ -169,11 +170,11 @@ void AudioFileWave::ReadWaveLoopPosition(AudioChunk *chunk) {
     if (buffer->unknown24 != 0) {
       u32 start = buffer->unknown34;
       u32 end = buffer->unknown38;
-      unknown44 = start;
-      unknown48 = end;
-      unknown4c = 1;
-      unknown4e = 2;
-      unknown50 = start != end;
+      unknown44.unknown00 = start;
+      unknown44.unknown04 = end;
+      unknown44.unknown08 = 1;
+      unknown44.unknown0a = 2;
+      unknown44.unknown0c = start != end;
     }
   }
 }
@@ -188,34 +189,34 @@ Result AudioFileWave::PreSave() {
   format.m_audioChunk.unknown00 = 0x20746d66;
   format.m_audioChunk.unknown04 = 0x10;
   format.unknown08 = 1;
-  format.unknown0a = unknown35;
-  format.unknown0c = static_cast<u32>(unknown2c);
-  format.unknown10 = unknown40 * format.unknown0c;
-  format.unknown14 = unknown40;
-  format.unknown16 = unknown38;
+  format.unknown0a = unknown34.unknown01;
+  format.unknown0c = static_cast<u32>(dataInfo_.unknown10);
+  format.unknown10 = unknown34.unknown0c * format.unknown0c;
+  format.unknown14 = unknown34.unknown0c;
+  format.unknown16 = unknown34.unknown04;
   m_ioStreamBase->Write(0x18, &format, nullptr);
-  if (unknown50) {
+  if (unknown44.unknown0c) {
     unknown003 loop;
     ClearMemory8(&loop, 0x44);
     loop.m_audioChunk.unknown00 = 0x6c706d73;
     loop.m_audioChunk.unknown04 = 0x3c;
     loop.unknown24 = 1;
-    loop.unknown34 = unknown44;
-    loop.unknown38 = unknown48;
+    loop.unknown34 = unknown44.unknown00;
+    loop.unknown38 = unknown44.unknown04;
     m_ioStreamBase->Write(0x44, &loop, nullptr);
   }
   return static_cast<Result>(0);
 }
 
 Result AudioFileWave::SaveAudioData(const s16 *data, int count) {
-  u32 size = unknown40 * count;
+  u32 size = unknown34.unknown0c * count;
   AudioChunk chunk;
   chunk.unknown00 = 0x61746164;
   chunk.unknown04 = size;
   m_ioStreamBase->Write(8, &chunk, nullptr);
   u64 position;
   m_ioStreamBase->GetPosition(&position);
-  unknown20 = position;
+  dataInfo_.unknown04 = position;
   WriteBySamples(data, count);
   return static_cast<Result>(0);
 }

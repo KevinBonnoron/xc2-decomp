@@ -83,6 +83,7 @@ public:
   void updateImmediate(f32 deltaTime);
   void addGmkNpc(AGmkNpc *npc);
   void removeGmkNpc(AGmkNpc *npc);
+  bool isGroupCondMatched(u16 group) const;
   GmkNpcIdInfo *getNpcIdInfoByNpcId(int npcId);
   const GmkNpcIdInfo *getNpcIdInfoByNpcId(int npcId) const;
   static int getNpcIdInfoIdxFromNpcId(int npcId);

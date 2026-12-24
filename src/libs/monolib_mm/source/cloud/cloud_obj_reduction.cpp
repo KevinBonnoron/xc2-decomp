@@ -135,6 +135,13 @@ void CloudObjReduction::imgUpdate() {
   }
 }
 
+void CloudObjReduction::update() {
+  unknown00.createGlbFogUniform();
+  unknown00.updateData();
+  unknown2b50 = unknown38.createDownDepthUniform(unknown2b48, unknown2b4c);
+  unknown38.updateData();
+}
+
 void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   f32 width = static_cast<f32>(target.unknownbc);
   f32 height = static_cast<f32>(target.unknownc0);

@@ -170,6 +170,34 @@ void detectCollisionCapsules(const ResNodeCollision &nodeCollision, const Collio
 
 void detectCollisionPlanes(const ResNodeCollision &nodeCollision, const CollionArray &collisions, u32 mask, NodeArray *nodes) { unknown002(nodeCollision, collisions.unknown58, mask, nodes); }
 
+void CalcUtil::cacheNode(anm::Pose &pose, NodeArray *nodes) {
+  const anm::Skeleton *skeleton = pose.unknown18;
+  u32 count = nodes->unknown10.size();
+  for (u32 i = 0; i < count; i++) {
+    Node &node = nodes->unknown10[i];
+    const anm::QsTransform &transform = pose.getBoneModelSpace(node.unknowna0);
+    node.unknown70 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    const anm::QsTransform &localTransform = pose.getBoneLocalSpace(node.unknowna0);
+    node.unknown80 = mm::Vec3(localTransform.unknown00.x, localTransform.unknown00.y, localTransform.unknown00.z);
+    u16 parent = skeleton->unknown20[node.unknowna0];
+    if (parent != anm::Skeleton::INVALID_BONE) {
+      const anm::QsTransform &parentTransform = pose.getBoneModelSpace(parent);
+      node.unknown90 = mm::Vec3(transform.unknown00.x - parentTransform.unknown00.x, transform.unknown00.y - parentTransform.unknown00.y, transform.unknown00.z - parentTransform.unknown00.z);
+      if (node.unknown90.unknown003()) {
+        node.unknown90 = -mm::Vec3::unitY;
+      } else {
+        node.unknown90.unknown001();
+      }
+    } else {
+      // By component: `= -mm::Vec3::unitY` as above pairs the stores of x and y (155 instructions against 156).
+      mm::Vec3 up = mm::Vec3::unitY;
+      node.unknown90.x = -up.x;
+      node.unknown90.y = -up.y;
+      node.unknown90.z = -up.z;
+    }
+  }
+}
+
 void CalcUtil::writeBackNode(anm::Pose &pose, NodeArray *nodes) {
   const anm::Skeleton *skeleton = pose.unknown18;
   u32 count = nodes->unknown10.size();
@@ -383,6 +411,23 @@ void CalcUtil::buildDetectCollisionJobs(const CollionArray &collisions, const No
 NodeArray::NodeArray(mm::mtl::IAllocator *allocator, const anm::Array<ResNode> &resNodes, const anm::Array<ResNodeCollision> &resNodeCollisions)
     : unknown00(&resNodes), unknown08(&resNodeCollisions), unknown10(allocator) {
   unknown10.resize(resNodes.size());
+}
+
+// Inferred helper: moves a point into the coordinate system of the transform; original name unknown.
+static inline void unknown004(const anm::QsTransform &transform, mm::Vec3 &point) {
+  mm::unknown010(transform.unknown10, point);
+  point += mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+}
+
+void CalcUtil::convertCoordinateSystem(const anm::QsTransform &transform, NodeArray *nodes) {
+  u32 count = nodes->unknown10.size();
+  for (u32 i = 0; i < count; i++) {
+    Node &node = nodes->unknown10[i];
+    unknown004(transform, node.unknown00);
+    unknown004(transform, node.unknown20);
+    unknown004(transform, node.unknown30);
+    node.unknown40 = mm::Quat::mul(transform.unknown10, node.unknown40);
+  }
 }
 
 } // namespace skd

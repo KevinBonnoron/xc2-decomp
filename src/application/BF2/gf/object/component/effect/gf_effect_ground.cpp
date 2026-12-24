@@ -2,6 +2,7 @@
 
 #include "bdat.h"
 #include "eflib/effect_send_param.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_manager.h"
@@ -63,7 +64,7 @@ bool GfEffectGround::tryGetWaterDepth(const GfComEffectCaster *caster, const GfC
       return false;
     }
     if (property->unknown18 != nullptr) {
-      depth = waterInfo->unknown00 - property->unknown18->unknown30.y;
+      depth = waterInfo->unknown00 - property->unknown18->unknown30.unknown00.y;
       return true;
     }
   }

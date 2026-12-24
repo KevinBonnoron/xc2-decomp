@@ -484,10 +484,7 @@ void GfFieldMapGimmick::seqMapObj_init(f32) {
           fw::EffectManager::get()->setCategory(effect, static_cast<fw::EF_CATEGORY>(1));
           effect::SendParam param;
           param.unknown00.unknown011(mapObj->m_createBaseInfo.m_xform->unknown10);
-          mm::Vec3 position = mapObj->m_createBaseInfo.m_xform->unknown00;
-          param.unknown00.rows[3][0] += position.x;
-          param.unknown00.rows[3][1] += position.y;
-          param.unknown00.rows[3][2] += position.z;
+          param.unknown00.unknown025(mapObj->m_createBaseInfo.m_xform->unknown00);
           param.unknown60.x = mapObj->m_createBaseInfo.m_xform->unknown20.x;
           fw::EffectManager::get()->setParam(effect, &param);
         }
