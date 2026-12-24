@@ -141,14 +141,9 @@ void DrPixlOccQuery::update() {
 void DrPixlOccQuery::end() { DrAPGxType::endOccQuery(); }
 
 void DrPixlOccQuery::occRenderAABB(DrResQueryAcc *acc, const mm::Vec3 &center, const mm::Vec3 &size) {
-  DrResQueryObj *obj = acc->m_drResQueryObj;
+  DrResQueryObj *obj = unknown003(acc->m_drResQueryObj);
   if (obj == nullptr) {
-    obj = createObj();
-    if (obj == nullptr) {
-      return;
-    }
-    acc->m_drResQueryObj = obj;
-    obj->unknown28 = &acc->m_drResQueryObj;
+    return;
   }
   obj->unknown38 |= DrResUseQueryObj::unknown001_1;
   if (unknown28 != 1) {
@@ -170,14 +165,9 @@ void DrPixlOccQuery::occRenderAABB(DrResQueryAcc *acc, const mm::Vec3 &center, c
 }
 
 void DrPixlOccQuery::occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 &matrix, const mm::Vec3 &center, const mm::Vec3 &size) {
-  DrResQueryObj *obj = acc->m_drResQueryObj;
+  DrResQueryObj *obj = unknown003(acc->m_drResQueryObj);
   if (obj == nullptr) {
-    obj = createObj();
-    if (obj == nullptr) {
-      return;
-    }
-    acc->m_drResQueryObj = obj;
-    obj->unknown28 = &acc->m_drResQueryObj;
+    return;
   }
   obj->unknown38 |= DrResUseQueryObj::unknown001_1;
   if (unknown28 != 1) {
@@ -208,14 +198,9 @@ void DrPixlOccQuery::occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 *matri
   for (int i = 0; i < count; i++) {
     if (bits[i >> 5] & (1 << (i & 31))) {
       if (obj == nullptr) {
-        obj = acc->m_drResQueryObj;
+        obj = unknown003(acc->m_drResQueryObj);
         if (obj == nullptr) {
-          obj = createObj();
-          if (obj == nullptr) {
-            return;
-          }
-          acc->m_drResQueryObj = obj;
-          obj->unknown28 = &acc->m_drResQueryObj;
+          return;
         }
       } else {
         DrResQueryObj *next = obj->unknown30;

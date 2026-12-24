@@ -79,6 +79,19 @@ public:
   void occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 &matrix, const mm::Vec3 &center, const mm::Vec3 &size);
   void occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 *matrices, const u32 *bits, int count);
 
+  // Inferred role: the query of a user, taken from the pool the first time; original name unknown.
+  DrResQueryObj *unknown003(DrResQueryObj *&query) {
+    DrResQueryObj *obj = query;
+    if (obj == nullptr) {
+      obj = createObj();
+      if (obj != nullptr) {
+        query = obj;
+        obj->unknown28 = &query;
+      }
+    }
+    return obj;
+  }
+
   DrMan *unknown00;               // Inferred role: owner; original member name unknown.
   DrPixlMan *unknown08;           // Inferred role: pixl man; original member name unknown.
   DrShdDataList *m_drShdDataList; // Inferred role: shader data list; original member name unknown.
