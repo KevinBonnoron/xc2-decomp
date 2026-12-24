@@ -468,6 +468,7 @@ void GfMenuObjCmnStatus::MainListener::reciveEvent(const ui::EventData &event, u
     break;
   }
 }
+
 // Inferred helper: fades a status page in from the left or the right; original name unknown.
 static void unknown002(u32 handle, int right) {
   GfMenuObjUtil::CtrlParam param;

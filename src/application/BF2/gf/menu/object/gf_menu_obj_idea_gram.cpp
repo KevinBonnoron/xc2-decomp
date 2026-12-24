@@ -168,8 +168,10 @@ static void unknown006(u32 handle, u8 idea, u8 level, bool isAdd) {
   }
 }
 
-// Inferred role: idea named by an event parameter; original name unknown. The reference keeps the byte load of the game: a u32 read by value is widened to both parameters.
-static inline u8 unknown008(const u32 &param) { return param; }
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: idea named by the first parameter of an event. User: GfMenuObjIdeaGram::MainListener::reciveEvent (0x71004768c8), case 0x100. Tried: `u8 idea = event.unknown08;`, the unknown08_u16 view and
+// the array view, 438 instructions each against 436 (clang widens the load to both parameters).
+static inline u8 getIdeaParam(const u32 &param) { return param; }
 
 void GfMenuObjIdeaGram::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
@@ -209,7 +211,7 @@ void GfMenuObjIdeaGram::MainListener::reciveEvent(const ui::EventData &event, u3
     }
     break;
   case 0x100: {
-    u8 idea = unknown008(event.unknown08);
+    u8 idea = getIdeaParam(event.unknown08);
     if (idea < SDataIdea::IDEA_UNKNOWN_4) {
       int value = event.unknown0c;
       u32 delta = unknown48.unknown00[idea].unknown00 - unknown28.unknown00[idea].unknown00;
