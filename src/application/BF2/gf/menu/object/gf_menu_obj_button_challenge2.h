@@ -56,10 +56,11 @@ public:
 
   class MainListener : public ui::UIObjectListener {
   public:
-    MainListener(GfMenuObjButtonChallenge2 *owner) : _0c(), m_menuObjButtonChallenge2(owner) {}
+    MainListener(GfMenuObjButtonChallenge2 *owner) : unknown0c(0), _10(), m_menuObjButtonChallenge2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: 1 while a challenge is open; original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjButtonChallenge2 *m_menuObjButtonChallenge2; // Inferred role: owner; original member name unknown.
   };
 
@@ -101,6 +102,7 @@ public:
   bool seqResultWait();
   bool seqWaitMashing();
   void pushChallengeButtonV2(u8 button);
+  void pushChallengeButton(u8 button);
   bool seqClose();
   bool seqSuccess();
   bool seqFailed();

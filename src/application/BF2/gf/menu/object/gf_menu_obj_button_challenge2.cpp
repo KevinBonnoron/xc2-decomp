@@ -859,6 +859,121 @@ bool GfMenuObjButtonChallenge2::seqResultStart() {
   unknown35c = 30;
   return true;
 }
+// Inferred role: the challenge button of a pad input, 0 for another input; original name unknown.
+static u8 unknown101(u32 input) {
+  switch (input) {
+  case 9:
+    return 1;
+  case 10:
+    return 2;
+  case 11:
+    return 3;
+  case 12:
+    return 4;
+  }
+  return 0;
+}
+
+// Inferred role: whether the challenges are of the second kind; original name unknown.
+static bool unknown100(const GfMenuObjButtonChallenge2::OpenParam &param) { return param.unknown08.size() != 0 && param.unknown08[0].unknown0e != 0 && param.unknown08[0].unknown10 != 0; }
+
+void GfMenuObjButtonChallenge2::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    GfMenuObject::disableInput(acc.unknown10);
+    acc.setDisp(false);
+    unknown0c = 0;
+    return;
+  case 8: {
+    u8 button = unknown101(event.unknown0c);
+    if (!unknown100(m_menuObjButtonChallenge2->m_openParam)) {
+      m_menuObjButtonChallenge2->pushChallengeButton(button);
+    } else {
+      m_menuObjButtonChallenge2->pushChallengeButtonV2(button);
+    }
+    return;
+  }
+  case GfMenuTypes::unknown003_33: {
+    OpenParam *param = static_cast<OpenParam *>(event.unknown08_ptr);
+    m_menuObjButtonChallenge2->unknown90 = event.unknown10;
+    m_menuObjButtonChallenge2->unknown94 = 0;
+    m_menuObjButtonChallenge2->stopSeqCtrl();
+    m_menuObjButtonChallenge2->unknown35a = 0;
+    m_menuObjButtonChallenge2->unknown35e = 0;
+    m_menuObjButtonChallenge2->unknown98 = 0;
+    acc.setDispChild(false, "LAY_result");
+    m_menuObjButtonChallenge2->m_openParam = *param;
+    {
+      ui::EventData data(0x105);
+      // The game zeroes these three a second time, from the last one; without it the order of its stores differs.
+      data.unknown14 = 0;
+      data.unknown10 = 0;
+      data.unknown0c = 0;
+      mm::mtl::FixStr<32> name;
+      for (u32 i = 0; i < 3; i++) {
+        data.unknown08 = i;
+        name.format("LAY_challenge_v2@%02d", i + 1);
+        GfMenuObject::sendEvent(acc.searchChild(name.c_str()), data, 0.0f);
+      }
+    }
+    acc.setDispChild(false, "LAY_challenge_v2@04");
+    if (!unknown100(*param)) {
+      m_menuObjButtonChallenge2->unknown348.clear();
+      m_menuObjButtonChallenge2->setup(*param, 0, true);
+      m_menuObjButtonChallenge2->unknown0a0.unknown005();
+      m_menuObjButtonChallenge2->unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqStart);
+    } else {
+      m_menuObjButtonChallenge2->setupV2(*param);
+      m_menuObjButtonChallenge2->unknown0a0.unknown005();
+      m_menuObjButtonChallenge2->unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqRunningV2);
+      GfMenuObject::enableInput(acc.unknown10);
+      acc.setDisp(true);
+    }
+    delete param;
+    unknown0c = 1;
+    return;
+  }
+  case GfMenuTypes::unknown003_34:
+    if (unknown0c == 1) {
+      m_menuObjButtonChallenge2->stopSeqCtrl();
+      GfMenuObject::disableInput(acc.unknown10);
+      m_menuObjButtonChallenge2->unknown0a0.unknown005();
+      m_menuObjButtonChallenge2->unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqClose);
+      m_menuObjButtonChallenge2->unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqEnd);
+      unknown0c = 0;
+    }
+    return;
+  case 0x101:
+    if (!unknown100(m_menuObjButtonChallenge2->m_openParam)) {
+      m_menuObjButtonChallenge2->m_openParam.m_optionParam.unknown00 = false;
+    } else {
+      m_menuObjButtonChallenge2->unknown4a0 = true;
+    }
+    return;
+  case 0x102:
+    m_menuObjButtonChallenge2->unknown9c = event.unknown08_f32;
+    if (m_menuObjButtonChallenge2->unknown9c > 1.0f) {
+      m_menuObjButtonChallenge2->unknown9c = 1.0f;
+    }
+    if (!unknown100(m_menuObjButtonChallenge2->m_openParam)) {
+      if (m_menuObjButtonChallenge2->unknown358) {
+        for (u32 i = 0; i < m_menuObjButtonChallenge2->unknown330.size(); i++) {
+          GfMenuObjUtil::setCtrlSpeedFactor(m_menuObjButtonChallenge2->unknown330[i], m_menuObjButtonChallenge2->unknown9c);
+        }
+      }
+    } else {
+      mm::mtl::FixStr<32> name;
+      for (u32 i = 0; i < m_menuObjButtonChallenge2->m_openParam.unknown08.size(); i++) {
+        name.format("LAY_challenge_v2@%02d", i + 1);
+        GfMenuObject::sendEvent(acc.searchChild(name.c_str()), event, 0.0f);
+      }
+    }
+    break;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
+
 } // namespace gf
 
 template bool mm::mtl::Delegate<bool()>::memberFuncInvoker<gf::GfMenuObjButtonChallenge2>(const mm::mtl::Delegate<bool()> *);
