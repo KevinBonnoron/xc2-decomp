@@ -36,7 +36,7 @@ struct ForcePopEnemyInfo {
   u8 unknown01;  // Role and original member name unknown.
   u8 unknown02;  // Role and original member name unknown.
   u8 unknown03;  // Role and original member name unknown.
-  u32 unknown04; // Role and original member name unknown.
+  f32 unknown04; // Role and original member name unknown.
 };
 
 static_assert(sizeof(ForcePopEnemyInfo) == 0x8, "");
@@ -109,8 +109,8 @@ public:
 
     struct PopEnemyInfo {
       PopEnemyInfo()
-          : unknown00(0), unknown02(0), unknown03(0), unknown04(0), unknown05(0), unknown06(0), unknown07(0), unknown08(0.0f), unknown0c(0), unknown10(nullptr), unknown18(nullptr), unknown20_0(0),
-            unknown21_0(0), unknown24(0.0f) {}
+          : unknown00(0), unknown02(0), unknown03(0), unknown04(0), unknown05(0), unknown06(0), unknown07(0), unknown08(0.0f), unknown0c(0), unknown10(nullptr), unknown18(nullptr), unknown20(0),
+            unknown21(0), unknown24(0.0f) {}
       ~PopEnemyInfo() { dispose(); }
       void dispose();
 
@@ -121,6 +121,10 @@ public:
         }
         return (unknown10->size() + unknown18->size()) & 0xff;
       }
+
+      // Inferred helper: whether every enemy of this entry is there, removed or defeated; original name unknown. A member, not the comparison written in PopInfo::isPopFinished (0x71005ee5b4):
+      // clang then widens the load of the two counters to the game's halfword (59 instructions; 60 with two byte loads).
+      bool unknown002() const { return unknown04 == unknown001() + unknown20 + unknown21; }
 
       u16 unknown00; // Inferred role: enemy id; original member name unknown.
       u8 unknown02;  // Inferred role: enemy level; original member name unknown.
@@ -134,11 +138,8 @@ public:
       u8 _0d[0x10 - 0x0d];
       mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown10; // Inferred role: game objects; original member name unknown.
       mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown18; // Inferred role: game objects; original member name unknown.
-      // Two counters in the halfword at 0x20: PopInfo::isPopFinished (0x71005ee5b4) loads both with one halfword load, PopInfo::removeGobInst (0x71005ee6a0) increments the first with a byte
-      // load and store. Measured on those two functions: plain u8 members give isPopFinished 12 differing rows, bit-fields of type u16 or u32 give removeGobInst one row (an `ldr w9, [x8, #40]`),
-      // bit-fields of type u8 match both.
-      u8 unknown20_0 : 8; // Inferred role: number of enemies removed as dead; original member name unknown.
-      u8 unknown21_0 : 8; // Inferred role: number of defeated enemies; original member name unknown.
+      u8 unknown20;                                    // Inferred role: number of enemies removed as dead; original member name unknown.
+      u8 unknown21;                                    // Inferred role: number of defeated enemies; original member name unknown.
       u8 _22[0x24 - 0x22];
       f32 unknown24; // Inferred role: seconds since the pop attempts started, validatePopPos adds the frame time and compares it with 5.0; original member name unknown.
     };
@@ -161,6 +162,7 @@ public:
     bool hasTypeGenus(u8 genus, bool flag) const;
     void validatePopPos(f32 deltaTime, const GmkEnemyInsts &insts, const IPopXformFinder &finder);
     bool findPopPosRot(mm::Vec3 &position, mm::Vec3 &rotation, gf::GF_OBJ_HANDLE *handle, const PopEnemyInfo &info, const IPopXformFinder &finder);
+    void update(const GmkEnemyInsts &insts, const IPopXformFinder &finder);
 
     bool unknown00; // Inferred role: enemy priority, the bdat flag ene_priority (PopInfo::create 0x71005ed1ac); original member name unknown.
     u8 unknown01;   // Inferred role: pop act type, the bdat value pop_act_type; original member name unknown.

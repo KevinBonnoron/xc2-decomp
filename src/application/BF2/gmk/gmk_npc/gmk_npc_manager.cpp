@@ -6,6 +6,8 @@
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/field/gf_field_time.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/behavior/gf_com_behavior_npc.h"
 #include "gf/object/gf_obj.h"
@@ -14,6 +16,8 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
+#include "gmk/gmk_bdat.h"
+#include "gmk/gmk_cond.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_npc/gmk_npc.h"
 #include "mm_math/mm_vec3.h"
@@ -35,6 +39,35 @@ int GmkNpcManager::getNpcIdInfoIdxFromNpcId(int npcId) {
   int blCount = Bdat::getIdCount(chrBl);
   int listTop = Bdat::getIdTop(npcList);
   return drCount + npcId + blCount - listTop;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Tells whether the game condition of an NPC group lets it pop, for GmkNpcManager::isGroupCondMatched (1.0.0: 0x71005f87c0), which masks the condition again before GfGameCond::isGameCond
+// (0x71005f8944). Forms tried without it: the test written in the function (107 instructions).
+static bool isGameCondMatched(u16 condition) { return condition == 0 || gf::GfGameCond::isGameCond(condition); }
+
+bool GmkNpcManager::isGroupCondMatched(u16 group) const {
+  CBdatWrapper bdat = {Bdat::getFP("FLD_NpcGroupId")};
+  ScenarioFlagCond scenario(bdat.getValCheck("ScenarioFlagMin", group, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", group, BDAT_TYPE_UNKNOWN_2));
+  if (scenario.unknown00 <= scenario.unknown02 && scenario.isEnable() && !scenario.isMatch()) {
+    return false;
+  }
+  QuestFlagCond quest;
+  quest.set(bdat.getValCheck("QuestFlag", group, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", group, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", group, BDAT_TYPE_UNKNOWN_1));
+  if (quest.isEnable() && !quest.isMatch()) {
+    return false;
+  }
+  u16 timeRange = bdat.getValCheck("TimeRange", group, BDAT_TYPE_UNKNOWN_2);
+  if (timeRange != 0) {
+    if (gf::GfFieldTime::get() == nullptr || (gf::GfFieldTime::get()->getTimeRangeBits() & timeRange) == 0) {
+      return false;
+    }
+  }
+  u16 condition = bdat.getValCheck("Condition", group, BDAT_TYPE_UNKNOWN_2);
+  if (!isGameCondMatched(condition)) {
+    return false;
+  }
+  return true;
 }
 
 void GmkNpcIdInfo::addGmkNpc(AGmkNpc *npc) {

@@ -1108,3 +1108,32 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **Eight corners of a box are three nested loops over one table of signs**, with `mm::min` and `mm::max` in the innermost one (`DrShdLgtClustered::calcBoundingOnGrid`).
 - **A clamp whose branch must stay:** return from the clamp arm of the helper instead of assigning the value.
 - **A draft measured in the wrong unit misleads.** Build it through the file that includes it in the game's order (`scn.cpp`, `gf_data.cpp`): a draft recorded at 805 of 806 matched unchanged.
+
+## Original forms of shared types (2026-12-24)
+
+- **A struct of floats returned through x8 has a user-provided copy constructor.** A trivially copyable one of up to four floats comes back in s0 to s3. `mm::Quat` goes through memory (`SlopeGroundSolver::calcRotate`), `mm::Col4` does not.
+- **`Vector<T>::resize` shows the default constructor of T:** new elements left unset mean an empty `T() {}`, a zero fill means a trivial or defaulted one. It also shows the copy: one `memcpy` for the block, or a loop with one copy per element.
+- **A form that fails 20 functions with the right instruction count is close, one that fails 100 is not.** Measure each variant of a shared type on the whole tree before giving it up, and look for what the failing functions share: for `mm::Quat` it was one helper (`mul`), then one struct.
+- **Two populations of the same initialisation are two constructors.** `ui::EventData` stores its parameters in one order in some senders and in another in the rest: `EventData()` and `EventData(u16 type)`.
+- **How stores merge depends on how unions and structs are nested.** The parameters of `ui::EventData` are one union with an array view. `x = T();` also merges differently from clearing the members one by one.
+- **An empty constructor can keep the address of a member alive.** EarlyCSE runs before inlining and shares it with a later assignment in the same function. In the property structs the position and rotation pairs were `fw::Transform` members, and the plain assignments matched again.
+- **An integer load of a float that is compared and stored means the whole vector or colour was copied** (`mm::Vec3 direction = unknown50;`, `mm::Col4 result = color;`). No helper and no union is needed.
+- **Never written bytes of a local get their own stack slot.** In a tagged record, declare the generic variant first: its three spare bytes have alignment 1, a `{u8, u16}` pair there has alignment 8 and moves the frame (`vmCodeExecSub`).
+- **The place of one `case` can change another.** A load merged across cases (PRE) disappears when a case moves; `-mllvm -enable-load-pre=false` shows which one. Two identical cases kept apart also weigh differently from one shared label.
+- **Read the open pull requests side by side.** The body of `CloudObjReduction::update` was two functions of the neighbouring class, inlined.
+
+### Merged loads show the alignment of a member (2026-12-24)
+
+clang's GVN reads two neighbouring members with one wide load only when the first one is known to be aligned to the wide size. A direct member of a class whose alignment is 8 is aligned to 8 at offsets
+0x10, 0x18, 0x110...; a member of a sub-object made of ints, floats or bytes is only aligned to the alignment of that sub-object, whatever its offset. So:
+
+- The game has two loads (`ldr w`, `ldr w`) where we have `ldr x` and a shift: the first member belongs to a sub-object of alignment 4 or less (a nested struct, an array, a `Pnt<int>`, a bit set). Give it
+  its real type; it is evidence for the layout, not a trick. `GfMenuObjButtonChallenge2::RingListener` keeps its three state words that way (820 instructions, 822 with direct members).
+- The game has `ldr x` where we have two loads: the members are direct members, or their sub-object is aligned to 8.
+- When several functions disagree with us on the same two members, the layout is wrong, not the functions.
+
+### One float register off by an odd or even number (2026-12-24)
+
+The last pass that touches float registers, `AArch64A57FPLoadBalancing`, alternates odd and even destination registers for the `fmul` and `fmadd` chains of a block. `s0` in the game and `s3` for us with the
+same instructions everywhere else is this pass (`llc -debug-only=aarch64-a57-fp-load-balancing` shows it). A chain whose last use the pass cannot see is left alone, and a named variable has that effect:
+`weight = (...) * 0.5f; weight -= 2.0f;` matches in the same listener where `weight = (...) * 0.5f - 2.0f;` does not.

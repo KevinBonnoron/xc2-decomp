@@ -13,7 +13,8 @@ struct alignas(16) Quat {
   static const Quat identity; // Name from the game symbol _ZN2mm4Quat8identityE; also in torna and xc1de.
   // User-provided copy: the game returns a Quat through memory (x8 in fw::SlopeGroundSolver::calcRotate, 0x7100184f94), where a trivially copyable struct of four floats comes back in s0 to s3, and it
   // copies the Quat of ml::AttrTransform apart from the members after it. A copy component by component fails 102 functions.
-  Quat() = default;
+  // Empty default constructor: Vector<mm::Quat>::resize (0x710095a380) leaves the new elements unset, where `= default` zeroes them.
+  Quat() {}
   Quat(f32 x, f32 y, f32 z, f32 w) : x(x), y(y), z(z), w(w) {}
   Quat(const Quat &q) { memcpy(this, &q, sizeof(Quat)); }
 

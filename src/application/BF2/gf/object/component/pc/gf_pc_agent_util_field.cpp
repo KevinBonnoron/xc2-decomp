@@ -120,7 +120,7 @@ bool AgentUtilField::calcParentPlayerPush(GfComPropertyPc &property, const mm::V
       }
       GfObjProperty *other = GfObjUtil::getProperty(formation->unknown1a0[i].m_playerHandle);
       if (other != nullptr && other->unknown18->unknown00 == PROPERTY_MOVE_UNKNOWN_3) {
-        mm::Vec3 offset = other->unknown18->unknown10 - position;
+        mm::Vec3 offset = other->unknown18->unknown10.unknown00 - position;
         const mm::Vec3 &normal = wallInfo->unknown00.normal;
         f32 dot = offset.x * normal.x + offset.y * normal.y + offset.z * normal.z;
         mm::Vec3 projection(normal.x * dot, normal.y * dot, normal.z * dot);
@@ -158,7 +158,7 @@ bool AgentUtilField::existNearChimbPlayer(GfComPropertyPc &property, const mm::V
     if (formation->unknown1a0[i].unknown10) {
       GfObjProperty *other = GfObjUtil::getProperty(formation->unknown1a0[i].m_playerHandle);
       if (other != nullptr && other->unknown18->unknown00 == PROPERTY_MOVE_UNKNOWN_3) {
-        mm::Vec3 offset = other->unknown18->unknown10 - position;
+        mm::Vec3 offset = other->unknown18->unknown10.unknown00 - position;
         isExist |= sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z) - param->nearRange < 0.0f;
       }
     }

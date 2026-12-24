@@ -1,5 +1,8 @@
 #include "gmk/gmk_enemy/gmk_routed_enemy.h"
 
+#include <math.h>
+
+#include "framework/debug/debug_draw.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/enemy/gf_behavior_enemy_field.h"
@@ -15,7 +18,11 @@
 #include "gmk/gmk_route_navi.h"
 #include "gmk/gmk_set.h"
 #include "gmk/gmk_squad.h"
+#include "ml/rand.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -100,6 +107,21 @@ void GmkRoutedEnemy::createRouteNavis(u32 num) {
     for (std::pair<gf::GF_OBJ_HANDLE *, GmkRouteNavi> *it = unknown1d8.begin(); it != unknown1d8.end(); ++it) {
       it->first = gf::unknown020;
     }
+  }
+}
+
+void GmkRoutedEnemy::debugDraw() const {
+  if (!isValid()) {
+    return;
+  }
+  GmkRoute::debugDraw(m_gmkEnemyInsts.unknown178 & GmkEnemyInsts::unknown004_0);
+  f32 repopTime = m_gmkEnemyInsts.unknown170;
+  mm::Vec3 position;
+  mm::Vec2 screen;
+  if (repopTime > 0.0f && getRoutePointPos(position, 0) && toScreenPos(screen, position)) {
+    mm::mtl::FixStr<128> text;
+    text.format("repop-time=%.1f", repopTime);
+    fw::debug::drawFont(static_cast<int>(screen.x), static_cast<int>(screen.y) + 24, mm::Col4::green, text.c_str());
   }
 }
 
@@ -261,6 +283,110 @@ void GmkRoutedEnemyPointList::createGmk(void *data) {
   TGmkList::createGmk(data);
   unknown004(*this, gmkInsts);
 }
+
+bool GmkRoutedEnemy::PopXformFinder::findPosRot(mm::Vec3 &position, mm::Vec3 &rotation, gf::GF_OBJ_HANDLE *handle, const GmkEnemyInsts::PopInfo::PopEnemyInfo &info) const {
+  GmkRouteNavi *navi = m_gmkRoutedEnemy->findFreeRouteNavi();
+  if (navi == nullptr) {
+    return false;
+  }
+  int index;
+  if (getSquadMemberIndex(index, handle)) {
+    u32 num = m_gmkRoutedEnemy->m_gmkEnemyInsts.m_popInfo.unknown001();
+    if (num == 0) {
+      return false;
+    }
+    u32 i = 0;
+    for (;;) {
+      gf::GfObjAcc acc(m_gmkRoutedEnemy->m_gmkEnemyInsts.getGobInst(i));
+      gf::GfObj *obj = acc.getObj();
+      if (obj != nullptr) {
+        gf::GfComBehaviorEnemy *behavior = obj->getComponent<gf::GfComBehaviorEnemy>();
+        if (behavior != nullptr && behavior->m_behaviorEnemyField.m_gmkSquadNavi.unknown001() && behavior->m_behaviorEnemyField.m_gmkSquadNavi.unknown28 == 0 && acc.isValidTransform()) {
+          m_gmkRoutedEnemy->m_gmkEnemyInsts.m_gmkSquad->getPosRotY(position, rotation.y, index);
+          break;
+        }
+      }
+      i++;
+      if (i >= num) {
+        return false;
+      }
+    }
+  } else {
+    GmkRouteNavi::CreateInfo createInfo(m_gmkRoutedEnemy);
+    createInfo.unknown0c = ml::mtRandf1(-1.0f, 1.0f);
+    navi->create(createInfo);
+    if (!navi->isValid()) {
+      return false;
+    }
+    GmkRouteNavi::InitResult result;
+    const GmkRoutedEnemy::Data *data = m_gmkRoutedEnemy->getData();
+    int popIndex = data->unknown14;
+    if (popIndex < 0) {
+      if (!navi->initAtRandom(result)) {
+        return false;
+      }
+    } else {
+      // Read once here (decision 61): with data->unknown00 in the call to init, or getData() again, the load comes later and 25 words differ.
+      int firstIndex = data->unknown00;
+      if (!m_gmkRoutedEnemy->isPopPointRouteEnd(*navi)) {
+        if (!navi->init(result, popIndex - firstIndex, 0.0f)) {
+          return false;
+        }
+      }
+      if (!(data->unknown0c & GmkRoute::FLAG_UNKNOWN_0)) {
+        bool isReverse = navi->unknowna4;
+        int from;
+        int to;
+        bool isFrom = isReverse;
+        if (data->unknown00 == data->unknown14 || data->unknown04 - 1 == data->unknown14) {
+          if (data->unknown00 == data->unknown14) {
+            isFrom = !isReverse;
+            if (isFrom) {
+              from = data->unknown00;
+              to = data->unknown00 + 1;
+            } else {
+              from = data->unknown00 + 1;
+              to = data->unknown00;
+            }
+          } else {
+            from = data->unknown14;
+            to = data->unknown14 - 1;
+            if (!isReverse) {
+              from = data->unknown14 - 1;
+              to = data->unknown14;
+            }
+          }
+          mm::Vec3 fromPosition;
+          mm::Vec3 toPosition;
+          if (!m_gmkRoutedEnemy->getRoutePointPos(fromPosition, from - data->unknown00) || !m_gmkRoutedEnemy->getRoutePointPos(toPosition, to - data->unknown00)) {
+            return false;
+          }
+          result.position = isFrom ? fromPosition : toPosition;
+          result.direction = toPosition - fromPosition;
+          if (!result.direction.unknown003()) {
+            result.direction.unknown001();
+          }
+        }
+      }
+    }
+    position = result.position;
+    rotation.y = atan2f(result.direction.x, result.direction.z);
+  }
+  rotation.z = 0.0f;
+  rotation.x = 0.0f;
+  if (info.unknown0c != 0) {
+    mm::Vec3 start = position;
+    start.y += 3.0f;
+    if (!getYSnapPos(position, start, 6.0f)) {
+      return false;
+    }
+    if (!isNaviMeshExist(position)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 } // namespace gmk
 
 template void mm::mtl::Vector<gmk::GmkRoutedEnemyPoint::BdatInfo>::expand(size_t, size_t);
