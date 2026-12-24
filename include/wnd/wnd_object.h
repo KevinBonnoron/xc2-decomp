@@ -85,7 +85,8 @@ public:
   WindObject(ObjectType type, const WindObjectCreateInfo &info);
   virtual ~WindObject();
 
-  // Inferred name. Inlined into fw::WindProbe::update (0x71001b02d4), which passes line 69 of this header to the assertion; bit 0 of unknown68 asks the broad phase for an update.
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: moves the object. Inlined into fw::WindProbe::update (0x71001b02d4), which passes line 69 of this header to the assertion; bit 0 of unknown68 asks the broad phase for an update.
   void setTransform(const Transform &transform) {
 #line 69
     MM_ASSERT(m_filter == FILTER_DYNAMIC);

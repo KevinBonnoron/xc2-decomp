@@ -11,6 +11,7 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_cube_map_mip_map.h"
+#include "dr/dr_shd_cube_cap_filter.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_lgt_global_ibl.h"
@@ -290,26 +291,7 @@ void DrPixlPostObjCubeMapIBL::render() {
       target->setRenderTarget(static_cast<grlib::GrlCubeMapFace>(face), mip);
       passParm = mm::Vec4(static_cast<f32>(mip), static_cast<f32>(slot), blend, 0.0f);
       uniform.setVec4SetVec4(passOffset, passParm);
-      switch (face) {
-      case 0:
-        matrix.setRotY(1.5707964f);
-        break;
-      case 1:
-        matrix.setRotY(-1.5707964f);
-        break;
-      case 2:
-        matrix.unknown016(-1.5707964f);
-        break;
-      case 3:
-        matrix.unknown016(1.5707964f);
-        break;
-      case 4:
-        matrix.setRotY(0.0f);
-        break;
-      case 5:
-        matrix.setRotY(3.1415927f);
-        break;
-      }
+      unknown906(face, matrix);
       uniform.setMat44SetMat44(matOffset, matrix);
       uniform.updateData();
       uniform.setUniformBlock();

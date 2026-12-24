@@ -257,26 +257,7 @@ void DrPixlPostObjCubeMapMultiIBL::relightCubeMap2(DrRequetIBL &request) {
       }
       isRebuild = true;
       mm::Mat44 matrix;
-      switch (face) {
-      case 0:
-        matrix.setRotY(1.5707964f);
-        break;
-      case 1:
-        matrix.setRotY(-1.5707964f);
-        break;
-      case 2:
-        matrix.unknown016(-1.5707964f);
-        break;
-      case 3:
-        matrix.unknown016(1.5707964f);
-        break;
-      case 4:
-        matrix.setRotY(0.0f);
-        break;
-      case 5:
-        matrix.setRotY(3.1415927f);
-        break;
-      }
+      unknown906(face, matrix);
       passUniform.setF32SetMat44(matrixOffset, &matrix.rows[0][0]);
       f32 lod[4];
       lod[0] = static_cast<f32>(mip);
