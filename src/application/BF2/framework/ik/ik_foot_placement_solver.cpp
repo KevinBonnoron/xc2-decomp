@@ -10,8 +10,10 @@
 #include "framework/ik/ik_raycaster.h"
 #include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
+#include "framework/reference_frame.h"
 #include "framework/reflection.h"
 #include "fw/fw_param_manager.h"
+#include "fw/fw_transform.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat_impl_nx.h"
@@ -132,6 +134,28 @@ void FootPlacementIKSolver::solve(const UpdateInfo &info) {
     static Raycaster defaultRaycaster;
     solveImpl(defaultRaycaster);
   }
+}
+
+void FootPlacementIKSolver::solveImpl(anm::RaycastInterface &raycaster) {
+  u16 ankleBone = unknown20->m_desc.ankleBone;
+  anm::FootPlacementIKSolver::Input input;
+  input.unknown00 = unknown18->getBoneModelSpace(ankleBone);
+  const Transform &world = unknown10->unknown40;
+  input.unknown30.unknown00 = mm::Vec4(world.unknown00, 1.0f);
+  input.unknown30.unknown10 = world.unknown10;
+  input.unknown30.unknown20 = mm::Vec4(mm::Vec3::unit, 1.0f);
+  mm::Quat::mul(unknownb0, unknownc0).unknown006(mm::Vec3::unitY, input.unknown70);
+  input.unknown60 = 0.0f;
+  input.unknown80 = unknowna0.test(FLAG_UNKNOWN_0);
+  input.pRaycastInterface = &raycaster;
+  input.unknown90 = getRaycastUp();
+  input.unknown94 = getRaycastDown();
+
+  anm::FootPlacementIKSolver::Output output;
+  unknown20->doFootPlacement(input, &output, unknown18);
+  unknowna0.set(FLAG_UNKNOWN_1, output.unknown24);
+  unknown60 = output.unknown00;
+  unknowna0.set(FLAG_UNKNOWN_4, unknown20->unknowna0 >= 1.0f);
 }
 
 f32 FootPlacementIKSolver::getRaycastUp() const {

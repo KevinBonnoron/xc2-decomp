@@ -13,15 +13,6 @@ struct Skeleton::CompTruck {
   bool operator()(const ExtraTruckSlot &lhs, const char *rhs) const { return strcmp(lhs.unknown00, rhs) < 0; }
 };
 
-struct Skeleton::CompLable {
-  bool operator()(const SkelLabel &lhs, const LabelKey &rhs) const {
-    if (lhs.unknown00 == rhs.unknown00) {
-      return lhs.unknown04 < rhs.unknown04;
-    }
-    return lhs.unknown00 < rhs.unknown00;
-  }
-};
-
 u16 Skeleton::getExtraTruckSlotID(const char *name) const {
   if (unknown50.size() != 0) {
     ArrayIterartor<const ExtraTruckSlot> it = std::lower_bound(unknown50.begin(), unknown50.end(), name, CompTruck());
