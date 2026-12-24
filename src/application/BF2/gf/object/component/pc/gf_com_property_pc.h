@@ -195,8 +195,8 @@ public:
   f32 unknownf0;      // Role and original member name unknown; compared with the start time of the slide param by StateUtilField::isStartSlidePosuture.
   u8 _f4[0x100 - 0xf4];
   mm::Vec3 unknown100; // Inferred role: offset added to the fall speed; original member name unknown.
-  // Inferred role: state flags; original type name unknown. Nested so that StateFieldOnGround::update (0x7100563b40) and GfComBehaviorPc::onWarpNormal read one flag through a bool accessor: as direct
-  // members of the 16-aligned class the flags are loaded with unknown114 in one 64-bit load.
+  // Inferred role: state flags; original type name unknown. Nested so that StateFieldOnGround::update (0x7100563b40), GfComBehaviorPc::onWarpNormal and TaskFieldCheckWarpBattleWaterDead::update read
+  // one flag through a bool accessor: as direct members of the 16-aligned class the flags are loaded with unknown114 in one 64-bit load.
   struct unknown040 {
     unknown040()
         : unknown110_0(false), unknown110_1(false), unknown110_2(false), unknown110_3(false), unknown110_4(false), unknown110_5(false), unknown110_6(false), unknown110_7(false), unknown111_0(false),
@@ -227,6 +227,8 @@ public:
     bool unknown001() const { return unknown110_4; }
     // Inferred role: the dead flag; original name unknown.
     bool unknown002() const { return unknown111_3; }
+    // Inferred role: the battle control flag; original name unknown.
+    bool unknown003() const { return unknown110_1; }
   } unknown110;
   s32 unknown114; // Inferred role: ground type, 3 in water (the field AI then reads the water params); original member name unknown.
   f32 unknown118; // Inferred role: water height compared by StateUtilField::isInterruptionWater; original member name unknown.
