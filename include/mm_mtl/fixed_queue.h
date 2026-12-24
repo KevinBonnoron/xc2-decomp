@@ -1,6 +1,7 @@
 #pragma once
 #include "mm/mm_std_base.h"
 #include "types.h"
+#include <new>
 #include <stddef.h>
 
 namespace mm {
@@ -101,6 +102,9 @@ public:
   iterator end() { return iterator(buffer(), mFront + mSize); }
   const_iterator begin() const { return const_iterator(buffer(), mFront); }
   const_iterator end() const { return const_iterator(buffer(), mFront + mSize); }
+  const_iterator cbegin() const { return begin(); }
+  // end() const with the sum the other way round: gf::GfGameVisible::updateImpl (1.0.0: 0x7100357094) adds the front index first, GfGameVoice's const loops the size.
+  const_iterator cend() const { return const_iterator(buffer(), mSize + mFront); }
 
   // __LINE__ must be 368 as in the original header: it is the line argument of the assert.
 #line 367
@@ -167,7 +171,13 @@ public:
   void push(const T &value) {
     MM_ASSERT(!full());
     T &slot = element((mFront + mSize) % N);
-    slot = value;
+    // The game copy constructs an element that has its own copy constructor (mm::Rect: four word moves in DevGraphQue::pushRect) and assigns a trivially
+    // copyable one (the padding is not copied: MsgParam::Param).
+    if (__has_trivial_copy(T)) {
+      slot = value;
+    } else {
+      new (&slot) T(value);
+    }
     mSize++;
   }
 

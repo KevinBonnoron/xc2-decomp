@@ -98,7 +98,7 @@ public:
 #line 230
   void push_back(T *ptr) {
     MM_ASSERT(ptr);
-    linkNode(ptr, &m_head);
+    linkNode(unknown070(ptr), &m_head);
     m_size++;
   }
 
@@ -156,6 +156,11 @@ public:
     }
     return last;
   }
+
+private:
+  // Inferred helpers: an element as the node it links, through its node class when it has one; original name unknown.
+  template <typename U> static IntrusiveListNode<U> *unknown070(IntrusiveListNode<U> *node) { return node; }
+  static IntrusiveListNodeBase *unknown070(IntrusiveListNodeBase *node) { return node; }
 };
 
 } // namespace mtl

@@ -2,9 +2,13 @@
 
 #include "event/bou_rect.h"
 #include "event/data_manager.h"
+#include "event/effect_manager.h"
 #include "event/effect_obj.h"
+#include "event/frame_manager.h"
+#include "event/i_attach_actor.h"
 #include "event/mani_manager.h"
 #include "event/memory_manager.h"
+#include "event/object_manager.h"
 #include "event/object_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/singleton.h"
@@ -24,6 +28,27 @@ ObjectEffect::ObjectEffect(const char *name) : Object(OBJTYPE_UNKNOWN_4, name) {
   unknown104 = static_cast<ATTACH_TYPE>(0);
   unknown110 = mm::Mat44::identity;
   unknown150.clear();
+}
+
+void ObjectEffect::render(const mm::Col4 &color) {
+  if (mm::mtl::Singleton<ObjectManager>::getPtr()->isDisp() && getEffCount() != 0) {
+    ObjectUtil::drawObject(getPos(), getRot(), color);
+  }
+  if (mm::mtl::Singleton<EffectManager>::getPtr()->isEffectDisp() && getEffCount() != 0) {
+    mm::Vec3 pos = getPos();
+    if (unknownb0 != nullptr) {
+      pos = unknown110.unknown004();
+    }
+    if (unknownc0 != nullptr) {
+      pos = unknown110.unknown004();
+    }
+    if (m_effectObj != nullptr) {
+      m_effectObj->renderEffect(pos);
+      if (m_effectObj != nullptr) {
+        m_effectObj->renderEva(pos);
+      }
+    }
+  }
 }
 
 void ObjectEffect::OnBouRender(const IBouCallback::RenderParam &param) { ObjectUtil::drawObject(getPos(), getRot(), param.color); }
@@ -165,5 +190,28 @@ void ObjectEffect::setMount(IAttachActor *mount, const char *bone, const mm::Vec
 }
 
 size_t ObjectEffect::getEffCount() const { return m_effectObj->getEffCount(); }
+
+void ObjectEffect::update() {
+  const FrameInfo &info = mm::mtl::Singleton<FrameManager>::getPtr()->frameInfo();
+  m_effectObj->update(info);
+  if (mm::mtl::Singleton<EffectManager>::getPtr()->isEffectDisp()) {
+    if (unknownb0 != nullptr) {
+      unknownb0->getMat(unknown110);
+      unknown150 = unknownb0->getName();
+      return;
+    }
+    if (unknownc0 != nullptr) {
+      mm::Mat44 mat;
+      if (!unknown100) {
+        unknownc0->getEfpMatGlobal(mat, unknownc8.c_str());
+      } else {
+        unknownc0->getBoneMatGlobal(mat, unknownc8.c_str());
+      }
+      unknown110.unknown007(mm::Vec3(unknownf0.x, unknownf0.y, unknownf0.z));
+      unknown110.unknown009(unknown110, mat);
+      unknown150 = unknownc0->getName();
+    }
+  }
+}
 
 } // namespace event

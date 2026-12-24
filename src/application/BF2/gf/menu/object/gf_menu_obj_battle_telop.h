@@ -31,11 +31,17 @@ public:
 
   class UniteComboListener : public ui::UIObjectListener {
   public:
-    UniteComboListener(GfMenuObjBattleTelop *owner) : unknown0c(0), unknown10(0), unknown14(0), unknown18(0), m_menuObjBattleTelop(owner) {}
+    // Inferred role: combo display state; original type name unknown. Evidence that the two values are one object: in reciveEvent the game clears them with one 64-bit store when the telop is closed
+    // (stur xzr, 0x71003f1378) and with two 32-bit stores when it is set up (stp wzr, wzr, 0x71003f1c00). Two plain int members give one 64-bit store in both places (789 instructions against 788).
+    struct unknown009 {
+      int unknown00; // Inferred role: combo display state (1 fight combo shown, 2 bonus shown, 4 elemental combo shown); original member name unknown.
+      int unknown04; // Inferred role: combo shown flag; original member name unknown.
+    };
+
+    UniteComboListener(GfMenuObjBattleTelop *owner) : unknown0c(), unknown14(0), unknown18(0), m_menuObjBattleTelop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    int unknown0c;                              // Inferred role: combo display state (1 fight combo shown, 2 bonus shown, 4 elemental combo shown); original member name unknown.
-    int unknown10;                              // Inferred role: combo shown flag; original member name unknown.
+    unknown009 unknown0c;                       // Inferred role: combo display state; original member name unknown.
     int unknown14;                              // Inferred role: number of combo steps; original member name unknown.
     int unknown18;                              // Inferred role: element combo control, -1 when none; original member name unknown.
     GfMenuObjBattleTelop *m_menuObjBattleTelop; // Inferred role: owner; original member name unknown.
@@ -86,7 +92,7 @@ static_assert(offsetof(GfMenuObjBattleTelop::MainListener::unknown004, unknown04
 static_assert(offsetof(GfMenuObjBattleTelop::MainListener, m_menuObjBattleTelop) == 0x20, "");
 static_assert(sizeof(GfMenuObjBattleTelop::MainListener) == 0x28, "");
 static_assert(offsetof(GfMenuObjBattleTelop::UniteComboListener, unknown0c) == 0x0c, "");
-static_assert(offsetof(GfMenuObjBattleTelop::UniteComboListener, unknown10) == 0x10, "");
+static_assert(offsetof(GfMenuObjBattleTelop::UniteComboListener::unknown009, unknown04) == 0x04, "");
 static_assert(offsetof(GfMenuObjBattleTelop::UniteComboListener, unknown14) == 0x14, "");
 static_assert(offsetof(GfMenuObjBattleTelop::UniteComboListener, unknown18) == 0x18, "");
 static_assert(offsetof(GfMenuObjBattleTelop::UniteComboListener, m_menuObjBattleTelop) == 0x20, "");

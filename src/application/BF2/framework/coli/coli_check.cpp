@@ -3,6 +3,7 @@
 #include "framework/framework.h"
 #include "fw/fw_coli_check.h"
 #include "idcoli/idcoli.h"
+#include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/rtti.h"
@@ -71,6 +72,45 @@ void ColiCheckCallback::coli_callback(void *userData) {
   hit.unknown38 = userData;
   hit.object = object;
   hit.unknown48 = HIT_FLAG_UNKNOWN_2;
+  if (object != nullptr) {
+    hit.unknown48 |= HIT_FLAG_UNKNOWN_3;
+  }
+  unknown08->hits.push_back(hit);
+  unknown08->hitCount++;
+}
+
+void ColiCheckCallback::coli_param_callback(void *userData, const idcoli::IDColiCallArg &arg) {
+  if (unknown08 == nullptr) {
+    return;
+  }
+
+  if (unknown08->hits.size() == unknown08->hits.capacity()) {
+    u32 frame = Framework::getFrameCount();
+    if (m_prevWarningFrame != frame) {
+      m_prevWarningFrame = frame;
+    }
+    return;
+  }
+
+  ContactInfo hit;
+  hit.position = arg.unknown00;
+  hit.normal = arg.unknown10;
+  if (unknown10) {
+    hit.unknown20 = arg.unknown20;
+  } else {
+    hit.unknown20 = mm::Vec3::zero;
+  }
+  hit.unknown30 = arg.unknown30;
+  ColiObject *object = nullptr;
+  if (userData != nullptr) {
+    ColiObjUserData *data = static_cast<ColiObjUserData *>(userData);
+    if (data->getRTTI()->isKindOf(&ColiObjUserData::m_rtti)) {
+      object = ColiCheck::getObjectFromUserData(data->unknown08);
+    }
+  }
+  hit.unknown38 = userData;
+  hit.object = object;
+  hit.unknown48 = HIT_FLAG_UNKNOWN_0 | HIT_FLAG_UNKNOWN_1 | HIT_FLAG_UNKNOWN_2 | HIT_FLAG_UNKNOWN_4;
   if (object != nullptr) {
     hit.unknown48 |= HIT_FLAG_UNKNOWN_3;
   }
@@ -411,6 +451,27 @@ bool ColiCheck::moveColi(mm::Vec3 &result, const mm::Vec3 &position, const mm::V
   }
 
   result = mm::Vec3::zero;
+  return false;
+}
+
+bool ColiCheck::getSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance, u32 mask) {
+  ColiCheckConfig config;
+  TColiCheckResult<256> hits;
+  config.unknown08 = 0.0f;
+  config.unknown0c = 0.0f;
+  hits.clear();
+  config.unknown14 = true;
+  config.unknown10 = 1;
+  config.unknown15 = false;
+  config.unknown00 = ColiCheckConfig::FLAG_UNKNOWN_0 | ColiCheckConfig::FLAG_UNKNOWN_3;
+  config.unknown04 = mask;
+  mm::Vec3 end(position.x, position.y - distance, position.z);
+  testLine(hits, position, end, config);
+  if (hits.isHit) {
+    result = hits.getPosition(0);
+    return true;
+  }
+  result = position;
   return false;
 }
 

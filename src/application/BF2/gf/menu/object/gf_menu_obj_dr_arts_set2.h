@@ -8,13 +8,8 @@
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
 
-namespace mm {
-namespace mtl {
-class ReferenceObject;
-} // namespace mtl
-} // namespace mm
-
 namespace ui {
+class UISelectObjList;
 class UIObjectAcc;
 } // namespace ui
 
@@ -39,19 +34,22 @@ public:
 
   class WpnTypeListener : public ui::UIObjectListener {
   public:
-    WpnTypeListener(GfMenuObjDrArtsSet2 *owner) : _0c(), m_menuObjDrArtsSet2(owner) {}
+    WpnTypeListener(GfMenuObjDrArtsSet2 *owner) : unknown0c(), unknown10(), _14(), m_menuObjDrArtsSet2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Role and original member name unknown, set to -1 on the open event.
+    int unknown10; // Inferred role: operation info added flag; original member name unknown.
+    u8 _14[0x1c - 0x14];
     GfMenuObjDrArtsSet2 *m_menuObjDrArtsSet2; // Inferred role: owner; original member name unknown.
   };
 
   class ArtsListListener : public ui::UIObjectListener {
   public:
-    ArtsListListener(GfMenuObjDrArtsSet2 *owner) : _0c(), m_menuObjDrArtsSet2(owner) {}
+    ArtsListListener(GfMenuObjDrArtsSet2 *owner) : unknown0c(), _10(), m_menuObjDrArtsSet2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    u32 unknown0c; // Inferred role: whether the driver status window was open; original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjDrArtsSet2 *m_menuObjDrArtsSet2; // Inferred role: owner; original member name unknown.
   };
 
@@ -84,6 +82,7 @@ public:
   static void setupArtsList(ui::UIObjectAcc &acc, GfMenuArtsList *list, mm::mtl::IntrusivePtr<GfMenuReferenceNumber> wpnType, mm::mtl::IntrusivePtr<GfMenuReferenceNumber> artsIndex);
   static void refreshArtsNeedWP(ui::UIObjectAcc &acc, GfMenuArtsList *list, u32 driver, u32 weaponType);
   static void refreshLvUpWpn(ui::UIObjectAcc &acc, u32 driver, const mm::mtl::FixedVector<u32, 27> &weaponTypes);
+  static void setupWpnTypeIcon(ui::UIObjectAcc &acc, mm::mtl::FixedVector<u32, 27> &weaponTypes, GfMenuBladeList *blades);
   static void setupArtsDetail(ui::UIObjectAcc &acc, GfMenuArtsList *list, mm::mtl::IntrusivePtr<GfMenuReferenceNumber> number);
   bool seqReturnWeaponSelect();
   bool seqSelectItem();
@@ -104,13 +103,13 @@ public:
   mm::mtl::IntrusivePtr<GfMenuReferenceNumber> unknown0a0; // Inferred role: reference number; original member name unknown.
   mm::mtl::IntrusivePtr<GfMenuReferenceNumber> unknown0a8; // Inferred role: reference number; original member name unknown.
   u8 _b0[0xb8 - 0xb0];
-  mm::mtl::ReferenceObject *unknown0b8; // Inferred role: reference-counted object; type and original member name unknown.
-  GfMenuCallContext *unknown0c0;        // Inferred role: call context; original member name unknown.
-  GfMenuCallContext *unknown0c8;        // Inferred role: call context; original member name unknown.
-  int unknown0d0;                       // Role and original member name unknown, set to -1 by the constructor.
-  int unknown0d4;                       // Role and original member name unknown, set to -1 by the constructor.
-  GfMenuArtsList *m_menuArtsList;       // Inferred role: arts; original member name unknown.
-  bool unknown0e0;                      // Role and original member name unknown, cleared by the constructor.
+  ui::UISelectObjList *unknown0b8; // Inferred role: weapon type objects; original member name unknown.
+  GfMenuCallContext *unknown0c0;   // Inferred role: call context; original member name unknown.
+  GfMenuCallContext *unknown0c8;   // Inferred role: call context; original member name unknown.
+  int unknown0d0;                  // Role and original member name unknown, set to -1 by the constructor.
+  int unknown0d4;                  // Role and original member name unknown, set to -1 by the constructor.
+  GfMenuArtsList *m_menuArtsList;  // Inferred role: arts; original member name unknown.
+  bool unknown0e0;                 // Role and original member name unknown, cleared by the constructor.
   u8 _e1[0xe8 - 0xe1];
   GfMenuBladeList *m_menuBladeList;                  // Inferred role: blades; original member name unknown.
   GfMenuItemList *m_menuItemList;                    // Inferred role: items; original member name unknown.

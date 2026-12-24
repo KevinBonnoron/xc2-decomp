@@ -17,7 +17,7 @@ namespace btl {
 constexpr int ELEMENTAL_STAGE_NONE = 3;
 
 ElementalComboManager::~ElementalComboManager() {
-  if (BattleGlobal::get()->m_elementalComboImmortal == unknown08) {
+  if (BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == unknown08) {
     BattleGlobal::get()->SetElementalComboImmortal(reinterpret_cast<gf::GF_OBJ_HANDLE *>(-1));
   }
   if (BattleGlobal::get()->unknown5b28 == unknown08 && !BattleGlobal::get()->unknown5b5f) {
@@ -273,6 +273,31 @@ f32 ElementalComboManager::CalcRestTimeRatio(const ELEMENTAL_COMBO_DATA &combo) 
     return 1.0f;
   }
   return combo.unknown10 / combo.unknown0c;
+}
+
+void ElementalComboManager::MulRestTimeSpeed(f32 speed) {
+  for (int i = 0; i < ELEMENTAL_COMBO_COUNT; i++) {
+    ELEMENTAL_COMBO_DATA &combo = unknown6b8[i];
+    if (combo.unknown76 != 0) {
+      u16 value = static_cast<u16>(static_cast<f32>(combo.unknown74) * 0.0005f * speed * 2000.0f);
+      if (value > 64000) {
+        value = 64000;
+      }
+      combo.unknown74 = value;
+    }
+  }
+}
+
+void ElementalComboManager::SetRestTimeSpeed(f32 speed) {
+  u16 value = static_cast<u16>(speed * 2000.0f);
+  if (value > 64000) {
+    value = 64000;
+  }
+  for (int i = 0; i < ELEMENTAL_COMBO_COUNT; i++) {
+    if (unknown6b8[i].unknown76 != 0) {
+      unknown6b8[i].unknown74 = value;
+    }
+  }
 }
 
 void ElementalComboManager::SetElementalValue(int attribute, f32 value) {

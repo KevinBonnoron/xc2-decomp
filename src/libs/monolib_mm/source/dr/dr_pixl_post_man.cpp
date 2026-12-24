@@ -59,6 +59,39 @@ class CGLibDepthBuffer;
 
 namespace ml {
 
+DrPixlPostMan::DrPixlPostMan(DrMan *drMan, DrPixlMan *pixlMan, int)
+    : m_drMan(drMan), m_drPixlMan(pixlMan), m_drPixlPostObj3dLut(nullptr), m_drPixlPostObjToneMap(nullptr), m_drPixlPostObjBloom(nullptr), m_drPixlPostObjVolume(nullptr),
+      m_drPixlPostObjDepthofField(nullptr), m_drPixlPostObjFxAA(nullptr), m_drPixlPostObjCubeMapMultiIBL(nullptr), m_drPixlPostObjCubeMapIBL(nullptr), m_drPixlPostObjMotionBlur(nullptr),
+      m_drPixlPostObjMotionBlur2(nullptr), m_drPixlPostObjHistgram(nullptr), m_drPixlPostObjTMAA(nullptr), m_drPixlPostObjSSR(nullptr), m_drPixlPostObjTSSAO(nullptr),
+      m_drPixlPostObjExpStencil(nullptr), m_drPixlSkyDome(nullptr), m_drPixlToonGrad(nullptr), m_drPixlPostObjRainDrop(nullptr), m_drPixlPostObjGlassBr(nullptr), m_drPixlPostObjCapture(nullptr),
+      m_drPixlPostObjUnbranchToDepth(nullptr), unknownc0(), unknownd0(nullptr), unknownd8(nullptr), unknowne0(nullptr), unknowne8(nullptr), m_drResUseQueryObj(nullptr), unknownf8(0),
+      unknown108(0.0f) {
+  m_drPixlPostObj3dLut = new (drMan->unknown0c) DrPixlPostObj3dLut(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjToneMap = new (m_drMan->unknown0c) DrPixlPostObjToneMap(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjFxAA = new (m_drMan->unknown0c) DrPixlPostObjFxAA(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjCubeMapMultiIBL = new (m_drMan->unknown0c) DrPixlPostObjCubeMapMultiIBL(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjCubeMapIBL = new (m_drMan->unknown0c) DrPixlPostObjCubeMapIBL(m_drMan, m_drPixlMan, this);
+  unknownc0[0] = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknownc0[1] = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknowne0 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknowne8 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  m_drPixlPostObjBloom = new (m_drMan->unknown0c) DrPixlPostObjBloom(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjVolume = new (m_drMan->unknown0c) DrPixlPostObjVolume(m_drMan, m_drPixlMan, this);
+  m_drPixlSkyDome = new (m_drMan->unknown0c) DrPixlSkyDome(m_drMan);
+  m_drPixlPostObjRainDrop = new (m_drMan->unknown0c) DrPixlPostObjRainDrop(m_drMan, m_drPixlMan, this);
+  m_drPixlToonGrad = new (m_drMan->unknown0c) DrPixlToonGrad(m_drMan);
+  m_drPixlPostObjTMAA = new (m_drMan->unknown0c) DrPixlPostObjTMAA(m_drMan, pixlMan, this);
+  m_drPixlPostObjSSR = new (m_drMan->unknown0c) DrPixlPostObjSSR(m_drMan, pixlMan, this);
+  m_drPixlPostObjTSSAO = new (m_drMan->unknown0c) DrPixlPostObjTSSAO(m_drMan, pixlMan, this);
+  m_drPixlPostObjExpStencil = new (m_drMan->unknown0c) DrPixlPostObjExpStencil(m_drMan);
+  m_drResUseQueryObj = new (m_drMan->unknown0c) DrResUseQueryObj();
+  m_drPixlPostObjHistgram = new (m_drMan->unknown0c) DrPixlPostObjHistgram(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjUnbranchToDepth = new (m_drMan->unknown0c) DrPixlPostObjUnbranchToDepth(m_drMan, m_drPixlMan, this);
+  m_drPixlShadowRaytrace = new (m_drMan->unknown0c) DrPixlShadowRaytrace(m_drMan);
+  setupDepthBuff();
+  unknownd8 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+}
+
 DrPixlPostMan::~DrPixlPostMan() {
   if (m_drResUseQueryObj != nullptr) {
     delete m_drResUseQueryObj;
@@ -562,8 +595,8 @@ void DrPixlPostMan::renderDeferredTemporal() {
     unknownf8 &= ~FLAG_UNKNOWN_22;
     isReset = true;
   }
-  if (m_drMan->m_autoResetScene) {
-    isReset |= viewWork->unknown9aa != 0;
+  if (m_drMan->m_autoResetScene && viewWork->unknown9aa) {
+    isReset = true;
   }
   // Both indices are locals: written inside the arguments of their calls the function has 1122 instructions against the game's 1123 (measured).
   u32 execClear = isReset ? 1 : (isUpsGlobalIbl ? 2 : 1);

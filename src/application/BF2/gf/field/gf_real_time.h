@@ -6,6 +6,11 @@ namespace gf {
 // The bit-fields are also read as one 64-bit word: tl::TitleStateDebugSaveContinue::enter (1.0.0: 0x710014783c) compares two times as 64-bit words (`cmp x22, x8`) and
 // tests the year in the top bits of the word (`lsr x9, x22, #51; cbz`). The anonymous struct is a GNU extension of Clang.
 struct RealTime {
+  RealTime &operator=(const RealTime &other) {
+    unknown00 = other.unknown00;
+    return *this;
+  }
+
   union {
     u64 unknown00; // Inferred role: the whole time as a word; original member name unknown.
     struct {

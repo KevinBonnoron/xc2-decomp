@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/fixstr.h"
 #include "types.h"
 
 namespace fw {
@@ -20,12 +21,7 @@ public:
 
   // Inferred role: curve of one channel; original type name unknown.
   struct unknown002 {
-    unknown002() : unknown00(false), unknown10(0) {}
-
-    bool unknown00; // Inferred role: unknown; original member name unknown.
-    u8 _01[0x10 - 0x01];
-    u32 unknown10; // Inferred role: unknown; original member name unknown.
-    u8 _14[0x18 - 0x14];
+    mm::mtl::FixStr<16> unknown00;                  // Inferred role: channel name; original member name unknown.
     mm::mtl::FixedVector<unknown001, 64> unknown18; // Inferred role: keys; original member name unknown.
   };
 
@@ -35,8 +31,8 @@ public:
   f32 calcValFromCurve(f32 time, u32 channel) const;
 
   unknown002 unknown00[3];
-  u8 _c60[0xc80 - 0xc60];
-  f32 unknownc80; // Inferred role: time of the last key of all channels; original member name unknown.
+  u8 unknownc60[0xc80 - 0xc60]; // Inferred role: header of the rim bloom file, copied as it is; original member name unknown.
+  f32 unknownc80;               // Inferred role: time of the last key of all channels; original member name unknown.
 };
 
 static_assert(sizeof(RimBloomCalc::unknown001) == 0x10, "");

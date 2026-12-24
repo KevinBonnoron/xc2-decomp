@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <string.h>
 
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
@@ -46,24 +47,58 @@ struct unknown107 {
 
 static_assert(sizeof(unknown107) == 0x04, "");
 
+// Inferred role: save data order parent quests; original type name unknown.
+struct unknown176 {
+  unknown176() : m_questData(), unknown400(0) {}
+
+  QuestData m_questData[256]; // Inferred role: quests; original member name unknown.
+  u32 unknown400;             // Inferred role: count; original member name unknown.
+};
+
+static_assert(sizeof(unknown176) == 0x404, "");
+
+// Inferred role: save data saved events; original type name unknown.
+struct unknown183 {
+  // Written out: with FixedArray::assign SDataGame::SDataGame (0x7100143f28) has 1101 instructions against 1102, with std::fill or std::fill_n 1103, with an index loop 1084.
+  unknown183() : unknownc350(0) {
+    unknown125 event;
+    unknown125 *saved = unknown00.begin();
+    for (size_t n = 500; n != 0; --n) {
+      *saved++ = event;
+    }
+  }
+
+  mm::mtl::FixedArray<unknown125, 500> unknown00; // Inferred role: events; original member name unknown.
+  u32 unknownc350;                                // Inferred role: count; original member name unknown.
+};
+
+static_assert(sizeof(unknown183) == 0xc354, "");
+
+// Inferred role: save data achievement popups; original type name unknown.
+struct unknown177 {
+  unknown177() : unknown00(), unknown4b0(0) {}
+
+  unknown107 unknown00[300]; // Inferred role: popups; original member name unknown.
+  u32 unknown4b0;            // Inferred role: count; original member name unknown.
+};
+
+static_assert(sizeof(unknown177) == 0x4b4, "");
+
 struct SDataGame {
-  u32 m_money;   // Inferred role: money; named after the game accessor gf::GfDataUtil::getMoney.
-  u32 unknown04; // Inferred role: landmark point; original member name unknown.
-  u8 _000008[0x000010 - 0x000008];
-  mm::Vec3 unknown10;     // Inferred role: landmark pos; original member name unknown.
-  f32 unknown20;          // Inferred role: landmark rot y; original member name unknown.
-  u16 unknown24;          // Inferred role: time stop; original member name unknown.
-  u16 unknown26;          // Inferred role: start chapter save; original member name unknown.
-  u16 m_eventChapterSave; // Inferred role: event chapter save; named after the game accessor gf::GfDataUtil::getEventChapterSave.
-  u8 _00002a[0x00002c - 0x00002a];
-  mm::mtl::FixedArray<SDataDriver, 16> unknown2c;   // Inferred role: drivers; original member name unknown.
-  mm::mtl::FixedArray<SDataBlade, 422> unknown5a2c; // Inferred role: blades; original member name unknown.
-  unknown124 m_sDataParty;                          // Inferred role: party; named after the game accessor gf::GfDataParty::getSDataParty.
-  ItemBox m_itemBox;                                // Inferred role: item box; named after the game accessor gf::GfDataItem::getItemBox.
-  GameFlag m_gameFlag;                              // Inferred role: game flag; original member name unknown.
-  QuestID m_scenario;                               // Inferred role: scenario; named after the game accessor gf::GfDataQuest::getScenario.
-  QuestID m_select;                                 // Inferred role: select; named after the game accessor gf::GfDataQuest::getSelect.
-  u8 _1097ec[0x1097f0 - 0x1097ec];
+  u32 m_money;                                         // Inferred role: money; named after the game accessor gf::GfDataUtil::getMoney.
+  u32 unknown04;                                       // Inferred role: landmark point; original member name unknown.
+  mm::Vec3 unknown10;                                  // Inferred role: landmark pos; original member name unknown.
+  f32 unknown20;                                       // Inferred role: landmark rot y; original member name unknown.
+  u16 unknown24;                                       // Inferred role: time stop; original member name unknown.
+  u16 unknown26;                                       // Inferred role: start chapter save; original member name unknown.
+  u16 m_eventChapterSave;                              // Inferred role: event chapter save; named after the game accessor gf::GfDataUtil::getEventChapterSave.
+  mm::mtl::FixedArray<SDataDriver, 16> unknown2c;      // Inferred role: drivers; original member name unknown.
+  mm::mtl::FixedArray<SDataBlade, 422> unknown5a2c;    // Inferred role: blades; original member name unknown.
+  unknown124 m_sDataParty;                             // Inferred role: party; named after the game accessor gf::GfDataParty::getSDataParty.
+  ItemBox m_itemBox;                                   // Inferred role: item box; named after the game accessor gf::GfDataItem::getItemBox.
+  GameFlag m_gameFlag;                                 // Inferred role: game flag; original member name unknown.
+  QuestID m_scenario;                                  // Inferred role: scenario; named after the game accessor gf::GfDataQuest::getScenario.
+  QuestID m_select;                                    // Inferred role: select; named after the game accessor gf::GfDataQuest::getSelect.
   unknown118 m_sDataMap;                               // Inferred role: map; named after the game accessor gf::GfDataMap::getSDataMap.
   GameTime m_gameTime;                                 // Inferred role: game time; original member name unknown.
   ElapseTime m_elapseTime;                             // Inferred role: elapse time; original member name unknown.
@@ -71,18 +106,16 @@ struct SDataGame {
   f32 m_playerCameraDistance;                          // Inferred role: player camera distance; named after the game accessor gf::GfDataUtil::getPlayerCameraDistance.
   u32 m_gameClearCount;                                // Inferred role: game clear count; named after the game accessor gf::GfDataUtil::getGameClearCount.
   mm::mtl::FixedVector<unknown106, 128> m_taskAchieve; // Inferred role: task achieves; named after the game accessor gf::GfDataQuest::getTaskAchieve.
-  QuestData m_questData[256];                          // Inferred role: order parent quests; original member name unknown.
-  u32 unknown10a538;                                   // Inferred role: order parent quest count; original member name unknown.
-  mm::mtl::FixedArray<unknown119, 64> unknown10a53c;   // Inferred role: map infos; original member name unknown.
+  unknown176 unknown10a138;                            // Inferred role: order parent quests; original member name unknown.
+  SDataWeather m_weather;                              // Inferred role: weather; named after its type.
   u32 m_ether;                                         // Inferred role: ether; named after the game accessor gf::GfDataHana::getEther.
   f32 unknown10ad40;                                   // Inferred role: achievement walk move; original member name unknown.
   f32 unknown10ad44;                                   // Inferred role: achievement swim move; original member name unknown.
   u32 unknown10ad48;                                   // Inferred role: assure point; original member name unknown.
   u32 unknown10ad4c;                                   // Inferred role: assure count; original member name unknown.
   u16 m_rareBladeAppearType;                           // Inferred role: rare blade appear type; named after the game accessor gf::GfDataBladeCreate::setRareBladeAppearType.
-  u8 _10ad52[0x10ad54 - 0x10ad52];
-  u32 m_coin;              // Inferred role: coin; named after the game accessor gf::GfDataUtil::getCoin.
-  u32 unknown10ad58[4];    // Inferred role: saved hp; original member name unknown.
+  u32 m_coin;                                          // Inferred role: coin; named after the game accessor gf::GfDataUtil::getCoin.
+  u32 unknown10ad58[3];                                // Inferred role: saved hp; original member name unknown.
   RealTime m_saveRealTime; // Inferred role: save real time; passed by address to GfFieldTime::getRealTime by GfGameUtilSaveData::setupGameSaveData (0x71003558b8); named after the game accessor
                            // gf::GfDataUtil::getSaveRealTime.
   f32 m_cameraHeight;      // Inferred role: camera height; named after the game accessor gf::GfDataUtil::getCameraHeight.
@@ -95,15 +128,19 @@ struct SDataGame {
   u8 m_collectFlagNewVersion;                                 // Inferred role: collect flag new version; named after the game accessor gf::GfDataUtil::isCollectFlagNewVersion.
   u8 unknown10ae81;                                           // Inferred role: clear save data; original member name unknown.
   u8 m_cameraSide;                                            // Inferred role: camera side; named after the game accessor gf::GfDataUtil::getCameraSide.
-  u8 _10ae83[0x10ae84 - 0x10ae83];
-  unknown125 unknown10ae84[500]; // Inferred role: saved events; original member name unknown.
-  u32 unknown1171d4;             // Inferred role: saved event num; original member name unknown.
-  unknown107 unknown1171d8[300]; // Inferred role: achievement popups; original member name unknown.
-  u32 unknown117688;             // Inferred role: achievement popup num; original member name unknown.
-  u8 _11768c[0x117690 - 0x11768c];
+  unknown183 unknown10ae84;                                   // Inferred role: saved events; original member name unknown.
+  unknown177 unknown1171d8;                                   // Inferred role: achievement popups; original member name unknown.
 
-  SDataGame();
-  SDataGame &operator=(const SDataGame &dataGame);
+  SDataGame()
+      : m_money(0), unknown04(0), unknown10(mm::Vec3::zero), unknown20(0.0f), unknown24(0), unknown26(0), m_eventChapterSave(0), m_sDataParty(), m_itemBox(), m_gameFlag(), m_scenario(), m_select(),
+        m_gameTime(), m_elapseTime(), m_playerCameraDistance(6.0f), m_gameClearCount(0), m_ether(0), unknown10ad40(0.0f), unknown10ad44(0.0f), unknown10ad48(0), unknown10ad4c(0),
+        m_rareBladeAppearType(0), m_coin(0), m_saveRealTime(), m_cameraHeight(-0.5f), m_cameraYaw(0.0f), m_cameraPitch(0.0f), m_cameraFreeMode(0), unknown10ae7d(0), m_autoEventAfterLoad(0),
+        m_collectFlagNewVersion(0), unknown10ae81(0), m_cameraSide(1) {
+    unknown10ad58[0] = 0;
+    unknown10ad58[1] = 0;
+    unknown10ad58[2] = 0;
+    memset(unknown10ad74.begin(), 0, unknown10ad74.size());
+  }
 
   // Inferred helper: copies one game flag of a size from another save game; original name unknown. Inlined in GfGameUtil::setupNewGameParam (0x7100351354) and in
   // GfGameUtilSaveData::setupGameSaveData (0x7100355178).
@@ -145,9 +182,8 @@ static_assert(offsetof(SDataGame, m_sDataMercenaries) == 0x1098c8, "");
 static_assert(offsetof(SDataGame, m_playerCameraDistance) == 0x109b28, "");
 static_assert(offsetof(SDataGame, m_gameClearCount) == 0x109b2c, "");
 static_assert(offsetof(SDataGame, m_taskAchieve) == 0x109b30, "");
-static_assert(offsetof(SDataGame, m_questData) == 0x10a138, "");
-static_assert(offsetof(SDataGame, unknown10a538) == 0x10a538, "");
-static_assert(offsetof(SDataGame, unknown10a53c) == 0x10a53c, "");
+static_assert(offsetof(SDataGame, unknown10a138) == 0x10a138, "");
+static_assert(offsetof(SDataGame, m_weather) == 0x10a53c, "");
 static_assert(offsetof(SDataGame, m_ether) == 0x10ad3c, "");
 static_assert(offsetof(SDataGame, unknown10ad40) == 0x10ad40, "");
 static_assert(offsetof(SDataGame, unknown10ad44) == 0x10ad44, "");
@@ -167,9 +203,7 @@ static_assert(offsetof(SDataGame, m_autoEventAfterLoad) == 0x10ae7e, "");
 static_assert(offsetof(SDataGame, m_collectFlagNewVersion) == 0x10ae80, "");
 static_assert(offsetof(SDataGame, m_cameraSide) == 0x10ae82, "");
 static_assert(offsetof(SDataGame, unknown10ae84) == 0x10ae84, "");
-static_assert(offsetof(SDataGame, unknown1171d4) == 0x1171d4, "");
 static_assert(offsetof(SDataGame, unknown1171d8) == 0x1171d8, "");
-static_assert(offsetof(SDataGame, unknown117688) == 0x117688, "");
 static_assert(sizeof(SDataGame) == 0x117690, "");
 
 struct SDataSave : SDataSystem {

@@ -78,6 +78,9 @@ public:
   static void updateEquipItemList(GfMenuItemList *list, u32 driverIndex);
   static void setupSlot(ui::UIObjectAcc &acc, GfMenuItemList *list, u32 driverIndex);
   static void setupItemList(ui::UIObjectAcc &acc, GfMenuItemList *list, ui::UISelectObjList *objects);
+  static void refreshItemList(ui::UIObjectAcc &acc, GfMenuItemList *list, ui::UISelectObjList *objects, GfMenuDriverList *drivers, u32 driverIndex, u32 slot);
+  static bool removeItem(ui::UIObjectAcc &acc, GfMenuItemList *equipList, GfMenuItemList *list, ui::UISelectObjList *objects, GfMenuDriverList *drivers, u32 driverIndex, u32 driver, u32 slot,
+                         GfMenuCallContext *context);
 
   u32 unknown24;  // Role and original member name unknown, cleared by the constructor.
   bool unknown28; // Role and original member name unknown, cleared by the constructor.
@@ -91,8 +94,8 @@ public:
   GfMenuCallContext *unknown60;                         // Inferred role: call context; original member name unknown.
   GfMenuDriverList *m_menuDriverList;                   // Inferred role: drivers; original member name unknown.
   GfMenuCallContext *unknown70;                         // Inferred role: call context; original member name unknown.
-  u8 _78[0x7c - 0x78];
-  u32 unknown7c; // Role and original member name unknown, cleared by the constructor.
+  u32 unknown78;                                        // Inferred role: kind of the pending dialog; original member name unknown.
+  u32 unknown7c;                                        // Role and original member name unknown, cleared by the constructor.
 };
 
 static_assert(offsetof(GfMenuObjDrEquip2::MainListener, m_menuObjDrEquip2) == 0x20, "");

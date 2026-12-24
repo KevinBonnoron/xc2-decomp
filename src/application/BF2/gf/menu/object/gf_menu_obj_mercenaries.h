@@ -35,7 +35,16 @@ public:
     MainListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
+  };
+
+  class LocationListener : public ui::UIObjectListener {
+  public:
+    LocationListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
   };
 
@@ -44,7 +53,7 @@ public:
     LocationSelectListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
   };
 
@@ -53,7 +62,7 @@ public:
     MissionFieldSkillListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
   };
 
@@ -62,7 +71,7 @@ public:
     MissionListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
   };
 
@@ -71,7 +80,7 @@ public:
     MissionDetailListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
   };
 
@@ -80,7 +89,7 @@ public:
     MissionRewardListener(GfMenuObjMercenaries *owner) : _0c(), m_menuObjMercenaries(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjMercenaries *m_menuObjMercenaries; // Inferred role: owner; original member name unknown.
   };
 
@@ -165,8 +174,7 @@ public:
   GfMenuBladeList *unknown0b8;      // Inferred role: blades; original member name unknown.
   GfMenuBladeList *unknown0c0;      // Inferred role: blades; original member name unknown.
   GfMenuBladeList *unknown0c8;      // Inferred role: blades; original member name unknown.
-  u64 unknown0d0;                   // Role and original member name unknown, cleared by the constructor.
-  u64 unknown0d8;                   // Role and original member name unknown, cleared by the constructor.
+  u16 unknown0d0[8];                // Role and original member name unknown, cleared by the constructor.
   u16 unknown0e0;                   // Role and original member name unknown, cleared by the constructor.
   u8 _e2[0xe8 - 0xe2];
   GfMenuSequence<GfMenuObjMercenaries, 8> unknown0e8; // Inferred role: queued steps; original member name unknown.

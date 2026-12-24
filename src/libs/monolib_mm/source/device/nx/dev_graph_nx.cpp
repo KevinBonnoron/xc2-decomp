@@ -6,6 +6,7 @@
 #include "grlib/cglib_state.h"
 #include "ml/cache_draw.h"
 #include "ml/deb_draw_cmd.h"
+#include "ml/dev_clock.h"
 #include "ml/reslist.h"
 #include "ml/win_proc_root.h"
 #include "ml/win_view_root.h"
@@ -15,10 +16,18 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_rect.h"
+#include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
 namespace ml {
+
+namespace {
+
+// Inferred role: font name set by entrySasakiFont; original name unknown.
+mm::mtl::FixStr<64> unknown116;
+
+} // namespace
 
 DevGraphNx::DevGraphNx(const char *name, WorkObj *parent) : DevGraph(name, parent), unknown370(0), unknown6d0(nullptr) {}
 
@@ -65,6 +74,19 @@ void DevGraphNx::renderEndSys() {
   if (get() != nullptr) {
     setRenderState(RSTAT_UNKNOWN_1);
   }
+}
+
+void DevGraphNx::renderSyncSys() {
+  if (DevGraph::get() == nullptr || wkIsShutdown()) {
+    return;
+  }
+  WorkCpu::runThread(WorkCpu::getRenderCPUID(), thSync, this, nullptr, nullptr, false, WKCPU_SYNC_UNKNOWN_1);
+  // Decision 62: when getTimeNow fails the loop compares time, never written (cbz x23 at 0x7100722ab0 and tbnz w8, #4 at 0x7100722ab8 to the compare). With `f32 time = 0.0f;`: 113 instructions
+  // against 112.
+  f32 time;
+  do {
+    DevClock::getTimeNow(time, WorkCpu::getBeginClock(true));
+  } while (!(DevGraph::getFrameSyncSec() * 0.997f < time));
 }
 
 u32 DevGraphNx::thSync(void *argument, void *userData) {
@@ -141,5 +163,7 @@ u32 DevGraphNx::thDestroy(void *argument, void *userData) {
   grlib::CGLibManager::get()->deviceRelease();
   return 1;
 }
+
+void DevGraphNx::entrySasakiFont(const char *name) { unknown116 = name; }
 
 } // namespace ml

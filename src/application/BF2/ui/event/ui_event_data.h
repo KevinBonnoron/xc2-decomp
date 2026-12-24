@@ -6,7 +6,14 @@
 namespace ui {
 
 struct EventData {
-  EventData() : unknown00(0), unknown08(0), unknown0c(0), unknown10(0), unknown14(0) {}
+  // The store order (0x10/0x14 before 0x08/0x0c) is the game's at 0x6d9e3c; a mem-initializer list swaps that pair.
+  EventData() {
+    unknown00 = 0;
+    unknown10 = 0;
+    unknown14 = 0;
+    unknown08 = 0;
+    unknown0c = 0;
+  }
 
   u16 unknown00; // Inferred role: type; original member name unknown.
   u8 _02[0x08 - 0x02];

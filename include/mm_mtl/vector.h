@@ -157,23 +157,25 @@ public:
     }
 
     m_alignment = unknown001();
-    if (m_buffer == nullptr) {
+    if (m_buffer != nullptr) {
+      if (static_cast<long>(size - m_capacity) > 0) {
+        extend(size, unknown001());
+      } else {
+        long count = size - m_size;
+        if (count < 0) {
+          for (long i = -count; i > 0; i--) {
+            pop_back();
+          }
+        } else if (count != 0) {
+          construct_n(m_buffer + m_size, count);
+          m_size += count;
+        }
+      }
+    } else {
       m_buffer = static_cast<T *>(m_allocator->allocate(size * sizeof(T), unknown001()));
       m_capacity = size;
       construct_n(begin(), size);
       m_size += size;
-    } else if (static_cast<long>(size - m_capacity) > 0) {
-      extend(size, unknown001());
-    } else {
-      long count = size - m_size;
-      if (count < 0) {
-        for (long i = -count; i > 0; i--) {
-          pop_back();
-        }
-      } else if (count != 0) {
-        construct_n(m_buffer + m_size, count);
-        m_size += count;
-      }
     }
   }
   void resize(size_t size, const T &value) {

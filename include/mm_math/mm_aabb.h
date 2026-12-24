@@ -27,6 +27,13 @@ struct Aabb {
   Aabb &operator+=(const Vec3 &offset);
   Aabb &operator-=(const Vec3 &offset);
   void getCenter(Vec3 &center) const;
+  // Inferred role: whether a point is inside the box, lower bounds included and upper bounds excluded; original name unknown.
+  bool unknown011(const Vec3 &point) const {
+    if (point.x < min.x || max.x <= point.x || point.y < min.y || max.y <= point.y || point.z < min.z || max.z <= point.z) {
+      return false;
+    }
+    return true;
+  }
 
   Vec3 min;
   Vec3 max;

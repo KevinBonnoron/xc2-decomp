@@ -2,9 +2,12 @@
 
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_mercenaries.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
@@ -16,7 +19,9 @@
 #include "gf/menu/list/gf_menu_driver_list.h"
 #include "gf/menu/object/gf_menu_obj_char_select.h"
 #include "gf/menu/object/gf_menu_obj_cmn_status.h"
+#include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
+#include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_sort.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_command.h"
@@ -186,6 +191,630 @@ void GfMenuObjBladeSet2::MainListener::reciveEvent(const ui::EventData &event, u
     setFadeOut(handle);
     break;
   case 0x41:
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether a driver other than Rex asks for a blade only Rex engages. User: GfMenuObjBladeSet2::BladeListListener::reciveEvent 0x710040ccc4. The game calls isEnableEngageRex before it tests
+// the driver; a local for the result in the case gives 1058 instructions against the game's 1057.
+static inline bool isOtherDriverForRexBlade(u32 driver, bool isRexBlade) { return driver != 1 && isRexBlade; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether Rex asks for a blade he cannot engage. User: GfMenuObjBladeSet2::BladeListListener::reciveEvent 0x710040ccc4. The game keeps the negated result of the second call across the
+// driver test (`eor w8, w0, #1; tbz w8`); written in the condition the test folds to one tbnz.
+static inline bool isRexBarredFromBlade(u32 driver, bool isDisabled) { return driver == 1 && isDisabled; }
+
+// Inferred helper: answers the message opened from the list; original name unknown. The reply is a parameter: the game loads it before it tests the message.
+static inline void unknown004(GfMenuObjBladeSet2::BladeListListener &listener, ui::UIObjectAcc &owner, u32 handle, u16 result) {
+  switch (listener.m_menuObjBladeSet2->unknown68) {
+  case 0x34:
+  case 0xbd:
+  case 0xc5:
+  case 0xc6:
+    if (result == 0) {
+      if (listener.m_menuObjBladeSet2->unknown68 == 0xbd) {
+        u32 team = GfDataMercenaries::getTeamID(listener.m_menuObjBladeSet2->unknown38->getContents(listener.m_menuObjBladeSet2->unknown38->getIndex(false)).unknown00);
+        GfGameMercenaries::cancelMission(GfDataMercenaries::getTeamMission(team));
+        GfGameMercenaries::clearTeamMember(team);
+      }
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_259, 0, 0);
+      unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_257, 0, 0);
+      listener.m_menuObjBladeSet2->unknown88 = true;
+    } else {
+      unknown164(handle, GfMenuTypes::unknown003_257);
+    }
+    break;
+  }
+  GfMenuObjOperationInfo::setDisp(true);
+}
+
+// Inferred helper: reads the referenced blade, then returns the blade of the list at the index; original name unknown. The index is a parameter: the game loads it before it asks for the reference.
+static inline u32 unknown006(GfMenuObjBladeSet2::BladeListListener &listener, u32 index, u32 &previousBlade) {
+  previousBlade = GfMenuReference::getReferenceBladeID(0);
+  return listener.m_menuObjBladeSet2->unknown38->getContents(index).unknown00;
+}
+
+// Ruling 8: the change of the referenced blade is written out for event 6 and for event 0x148. A file-local helper taking the menu object, the owner accessor and the index is not inlined with two
+// callers (841 instructions against 1057), and inlined its accessors would share stack slots: the game gives each copy of the temporary accessor its own (sp+40 and sp+16). BladeSlotListener
+// writes the same steps out for events 6, 0x101 and 0xd, with their own slots (sp+96, sp+72 and sp+24).
+void GfMenuObjBladeSet2::BladeListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjBladeSet2->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    GfMenuObjBladeSet2::setupBldeList(acc, m_menuObjBladeSet2->unknown38, m_menuObjBladeSet2->unknown28);
+    GfMenuObjUtil::CursorParam param;
+    param.unknown00 = ui::UIObjectAcc(handle).getParentHandle();
+    param.unknown04 = acc.searchChild("IMG_blcursor_list");
+    param.m_cursorSetting.unknown08 = "loop";
+    param.unknown1a = 0;
+    param.unknown08 = "IMG_facebase@%02d";
+    param.m_cursorSetting.unknown18 = 0;
+    m_menuObjBladeSet2->unknown40 = GfMenuObjUtil::createCursor(param);
+    u32 driver = GfMenuReference::getReferenceDriverID(0);
+    m_menuObjBladeSet2->createBladeList(driver, m_menuObjBladeSet2->unknown38);
+    GfMenuObject::disableInput(handle);
+    GfMenuObjSort::setSortLabelText(GfMenuObjSort::getSortID(1, 0), owner.searchChild("TXT_index_sort_label"));
+    m_menuObjBladeSet2->unknown90 = 0;
+    unknown0c = 0;
+    break;
+  }
+  case 6: {
+    u32 index = event.unknown08;
+    u32 previous = event.unknown0c;
+    m_menuObjBladeSet2->unknown38->setIndex(index);
+    int rowOffset = m_menuObjBladeSet2->unknown38->getRowOffset();
+    int columnSize = m_menuObjBladeSet2->unknown38->getColumnSize();
+    u32 pageIndex = index - columnSize * rowOffset;
+    if (m_menuObjBladeSet2->unknown40->inputChange(pageIndex)) {
+      u32 previousBlade;
+      u32 blade = unknown006(*this, index, previousBlade);
+      bool isDifferentImage = GfMenuObjUtil::isBladeDifferentImage(blade, GfMenuReference::getReferenceBladeID(0));
+      GfMenuReference::setReferenceBladeID(0, blade);
+      if (isDifferentImage) {
+        ui::UIObjectAcc image(owner.unknown10, "IMG_blimg01");
+        int ctrl = GfMenuObjUtil::getCtrlID(image.unknown10);
+        if (ctrl != -1) {
+          GfMenuObjUtil::stopCtrl(ctrl);
+          image.setAlpha(0.0f);
+        }
+        if (previousBlade == 0) {
+          m_menuObjBladeSet2->unknown338.unknown005();
+          m_menuObjBladeSet2->unknown338.unknown002(&GfMenuObjBladeSet2::seqOpenImage);
+          ui::UIObjectAcc(owner.unknown10, "IMG_blimg01").setAlpha(0.0f);
+        }
+      }
+      GfMenuReference::setDriverVirtualBladeID(blade);
+    }
+    if (previous != 0xffffffff && index != previous) {
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    m_menuObjBladeSet2->refreshBladeList();
+    unknown0c = index;
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1: {
+      u32 blade = m_menuObjBladeSet2->unknown38->getContents(event.unknown08).unknown00;
+      if (blade == 0) {
+        GfMenuObjUtil::playSECommon(2);
+        break;
+      }
+      u32 driver = GfMenuReference::getReferenceDriverID(0);
+      if (driver == 1) {
+        // The result is unused: the game calls and drops it (0x710040d6d4), probably what is left of a stripped check.
+        GfGameManager::isRexAwakening();
+      }
+      if (blade == m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00) {
+        GfMenuObjUtil::playSECommon(2);
+        break;
+      }
+      u8 result = 0;
+      if (GfMenuObjBladeSet2::checkBladeSet(blade, m_menuObjBladeSet2->unknown28) && !GfMenuObjBladeSet2::checkInSlot(blade, m_menuObjBladeSet2->unknown28)) {
+        u32 current = m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00;
+        if (GfDataBlade::getSetDriver(blade) != 0) {
+          u32 remove = GfMenuObjUtil::canRemoveBladeEx(blade, driver, nullptr);
+          if (remove != 0) {
+            result = remove == 2 ? 2 : 1;
+          }
+        }
+        u32 remove = GfMenuObjUtil::canRemoveBladeEx(current, 0, nullptr);
+        if (remove != 0) {
+          if (remove == 3) {
+            remove = GfDataBlade::getCreator(blade) == GfDataBlade::getCreator(current) ? 0 : 3;
+          }
+          if (remove != 0) {
+            result = 1;
+          }
+        }
+      }
+      if (m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00 == 0) {
+        if (blade == m_menuObjBladeSet2->unknown28->getContents(0).unknown00) {
+          result = 3;
+        }
+      }
+      switch (result) {
+      case 0: {
+        unknown164(handle, GfMenuTypes::unknown003_258);
+        if (GfDataBlade::isActivateMercenaryTeam(blade)) {
+          m_menuObjBladeSet2->unknown60->reset();
+          m_menuObjBladeSet2->unknown68 = 0xbd;
+          GfMenuObjCommonText::openMissionStop(m_menuObjBladeSet2->unknown60, m_menuObjBladeSet2->unknown68, blade);
+        } else {
+          if (isOtherDriverForRexBlade(driver, GfDataBlade::isEnableEngageRex(blade))) {
+            m_menuObjBladeSet2->unknown60->reset();
+            m_menuObjBladeSet2->unknown68 = 0xc6;
+          } else if (isRexBarredFromBlade(driver, !GfDataBlade::isEnableEngageRex(blade)) && GfDataBlade::getCreator(blade) != 1) {
+            m_menuObjBladeSet2->unknown60->reset();
+            m_menuObjBladeSet2->unknown68 = 0xc5;
+          } else {
+            unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_259, 0, 0);
+            GfMenuObjUtil::playSECommonDecide();
+            return;
+          }
+          GfMenuObjCommonText::open(m_menuObjBladeSet2->unknown60, m_menuObjBladeSet2->unknown68, 0);
+        }
+        GfMenuObject::setCallContextEventHandler(m_menuObjBladeSet2->unknown60, handle);
+        GfMenuObjUtil::playSECommonDecide();
+        return;
+      }
+      case 2:
+        m_menuObjBladeSet2->unknown68 = 0xda;
+        break;
+      case 3:
+        m_menuObjBladeSet2->unknown68 = 0xd2;
+        break;
+      case 1:
+        m_menuObjBladeSet2->unknown68 = 0x14;
+        break;
+      default:
+        return;
+      }
+      m_menuObjBladeSet2->unknown60->reset();
+      GfMenuObjCommonText::open(m_menuObjBladeSet2->unknown60, m_menuObjBladeSet2->unknown68, 0);
+      GfMenuObject::setCallContextEventHandler(m_menuObjBladeSet2->unknown60, handle);
+      break;
+    }
+    case 2:
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_257, 0, 0);
+      GfMenuReference::setDriverVirtualBladeID(0);
+      GfMenuObjMainMenu2::disableCharChange();
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    case 0xd:
+      m_menuObjBladeSet2->unknown94++;
+      if (m_menuObjBladeSet2->unknown94 >= 3) {
+        m_menuObjBladeSet2->unknown94 = 0;
+      }
+      refreshBladeInfo(owner, m_menuObjBladeSet2->unknown94);
+      GfMenuObjUtil::playSE(0x1c);
+      break;
+    case 0x11:
+      GfMenuObjSort::open(acc.unknown10, owner.searchChild("TXT_index_sort_label"), 1, m_menuObjBladeSet2->unknown90);
+      GfMenuObject::disableInput(handle);
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      break;
+    }
+    break;
+  case 0x41:
+    if (m_menuObjBladeSet2->unknown60 == nullptr || m_menuObjBladeSet2->unknown60->unknown0c != event.unknown08) {
+      break;
+    }
+    unknown004(*this, owner, handle, event.unknown10_u16);
+    break;
+  case GfMenuTypes::unknown003_257: {
+    m_menuObjBladeSet2->unknown40->open(0);
+    m_menuObjBladeSet2->unknown40->setDisp(true);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    GfMenuObjOperationInfo::setGuideText(0x1c, 0);
+    GfMenuObject::resetInputSelection(handle);
+    u32 size = m_menuObjBladeSet2->unknown38->getSize();
+    if (size % 5 != 0) {
+      size += 5 - size % 5;
+    }
+    GfMenuObject::setupInputSelection(handle, m_menuObjBladeSet2->unknown38->getIndex(false), size);
+    unknown0c = m_menuObjBladeSet2->unknown38->getIndex(false);
+    GfMenuObject::setupPadLineSelection(handle, 5);
+    GfMenuObject::enableInput(handle);
+    if (m_menuObjBladeSet2->unknown98 == 0) {
+      GfMenuObjMainMenu2::openCharChange(acc.unknown10, 0, false);
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_258:
+    m_menuObjBladeSet2->unknown40->setDisp(false);
+    GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+    GfMenuObject::disableInput(handle);
+    break;
+  case 0x140:
+    GfMenuReference::setReferenceDriverID(0, event.unknown08);
+    unknown164(handle, GfMenuTypes::unknown003_258);
+    unknown158(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_257, 1, 0.0f);
+    break;
+  case 0x148:
+    GfMenuObject::enableInput(handle);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    if (m_menuObjBladeSet2->unknown90 != event.unknown08) {
+      u32 sortId = GfMenuObjSort::getSortID(1, event.unknown08);
+      if ((sortId & 0xfffe) == 4) {
+        m_menuObjBladeSet2->unknown38->sort(sortId, true);
+      } else {
+        m_menuObjBladeSet2->unknown38->sort(sortId, false);
+      }
+      m_menuObjBladeSet2->unknown90 = event.unknown08;
+      u32 previousBlade;
+      u32 blade = unknown006(*this, unknown0c, previousBlade);
+      bool isDifferentImage = GfMenuObjUtil::isBladeDifferentImage(blade, GfMenuReference::getReferenceBladeID(0));
+      GfMenuReference::setReferenceBladeID(0, blade);
+      if (isDifferentImage) {
+        ui::UIObjectAcc image(owner.unknown10, "IMG_blimg01");
+        int ctrl = GfMenuObjUtil::getCtrlID(image.unknown10);
+        if (ctrl != -1) {
+          GfMenuObjUtil::stopCtrl(ctrl);
+          image.setAlpha(0.0f);
+        }
+        if (previousBlade == 0) {
+          m_menuObjBladeSet2->unknown338.unknown005();
+          m_menuObjBladeSet2->unknown338.unknown002(&GfMenuObjBladeSet2::seqOpenImage);
+          ui::UIObjectAcc(owner.unknown10, "IMG_blimg01").setAlpha(0.0f);
+        }
+      }
+      GfMenuReference::setDriverVirtualBladeID(blade);
+      m_menuObjBladeSet2->refreshBladeList();
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred role: cursor target names of the team slots; original name unknown.
+static const char *const unknown005[] = {"IMG_tfacebase@01", "IMG_tfacebase@02", "IMG_tfacebase@03"};
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the answer of the removal message is yes. User: GfMenuObjBladeSet2::BladeSlotListener::reciveEvent 0x710040a9b0. The two tests have to reach the branch as one value: written
+// in the condition the blocks after it are laid out in another order (1581 instructions against 1580).
+static inline bool isRemoveAccepted(u16 result, u32 call) { return result == 0 && call == 0x13; }
+
+void GfMenuObjBladeSet2::BladeSlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjBladeSet2->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    setupBldeSlot(acc, m_menuObjBladeSet2->unknown28);
+    GfMenuObjOperationInfo::setGuideText(0x1b, 0);
+    GfMenuObjMainMenu2::setSubIndexText(8);
+    GfMenuObjUtil::CursorParam param;
+    param.unknown00 = ui::UIObjectAcc(handle).getParentHandle();
+    param.unknown04 = acc.searchChild("IMG_blcursor_team");
+    param.unknown1a = 0;
+    param.m_cursorSetting.unknown18 = 0;
+    param.m_cursorSetting.unknown08 = "loop";
+    param.unknown10 = unknown005;
+    param.unknown18 = 3;
+    m_menuObjBladeSet2->unknown30 = GfMenuObjUtil::createCursor(param);
+    m_menuObjBladeSet2->unknown30->open(0);
+    GfMenuReference::setReferenceBladeID(0, 0);
+    unknown003(handle, GfMenuTypes::unknown003_257, 1, 0);
+    unknown003(owner.searchChild("LAY_bl_list"), GfMenuTypes::unknown003_258, 0, 0);
+    GfMenuObjUtil::setChildDisp(handle, "LAY_release", false);
+    break;
+  }
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 previous = event.unknown0c;
+      m_menuObjBladeSet2->unknown28->setIndex(index);
+      u32 selected = m_menuObjBladeSet2->unknown28->getIndex(false);
+      GfMenuObjOperationInfo::setActionEnable(handle, 0xc, true);
+      u32 blade = m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00;
+      u32 previousBlade = GfMenuReference::getReferenceBladeID(0);
+      bool isDifferentImage = GfMenuObjUtil::isBladeDifferentImage(blade, previousBlade);
+      GfMenuReference::setReferenceBladeID(0, blade);
+      if (isDifferentImage) {
+        ui::UIObjectAcc image(owner.unknown10, "IMG_blimg01");
+        int ctrl = GfMenuObjUtil::getCtrlID(image.unknown10);
+        if (ctrl != -1) {
+          GfMenuObjUtil::stopCtrl(ctrl);
+          image.setAlpha(0.0f);
+        }
+        if (previousBlade == 0) {
+          m_menuObjBladeSet2->unknown338.unknown005();
+          m_menuObjBladeSet2->unknown338.unknown002(&GfMenuObjBladeSet2::seqOpenImage);
+          ui::UIObjectAcc(owner.unknown10, "IMG_blimg01").setAlpha(0.0f);
+        }
+      }
+      GfMenuObjOperationInfo::setActionEnable(handle, 0xe, blade != 0);
+      u32 slot;
+      if (!GfMenuObjUtil::isValidBlade(blade)) {
+        u32 driver = GfMenuReference::getReferenceDriverID(0);
+        bool hasHomura = GfMenuObjUtil::hasHomura(driver);
+        u32 first = m_menuObjBladeSet2->unknown28->getContents(0).unknown00;
+        u32 set = GfDataBlade::getDriverSetID(hasHomura && first == BLADE_HIKARI ? BLADE_HOMURA : first);
+        slot = m_menuObjBladeSet2->unknown28->getIndex(false) + set;
+        if (slot > 2) {
+          slot %= 3;
+        }
+      } else {
+        slot = GfDataBlade::getDriverSetID(blade);
+        if (slot == 3) {
+          slot = GfDataBlade::getDriverSetID(BLADE_HOMURA);
+        }
+      }
+      if (slot != 0xffffffff) {
+        GfMenuReference::setDriverVirtualBladeSlot(slot);
+      }
+      m_menuObjBladeSet2->unknown30->inputChange(selected);
+      m_menuObjBladeSet2->unknown8c = selected;
+      if (previous != 0xffffffff && index != previous) {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_257: {
+    u32 type = event.unknown08;
+    u32 selected = m_menuObjBladeSet2->unknown28->getIndex(false);
+    if (type - 1 < 2) {
+      u32 driver = GfMenuReference::getReferenceDriverID(0);
+      refreshBladeSlot(m_menuObjBladeSet2->unknown28);
+      GfMenuObject::setupInputSelection(handle, selected, GfMenuObjUtil::getBladeSlotMax());
+      GfMenuObject::enableInput(handle);
+      m_menuObjBladeSet2->createBladeList(driver, m_menuObjBladeSet2->unknown38);
+      m_menuObjBladeSet2->refreshBladeList();
+    }
+    u32 previousBlade = GfMenuReference::getReferenceBladeID(0);
+    u32 blade = m_menuObjBladeSet2->unknown28->getContents(selected).unknown00;
+    bool isDifferentImage = GfMenuObjUtil::isBladeDifferentImage(blade, GfMenuReference::getReferenceBladeID(0));
+    GfMenuReference::setReferenceBladeID(0, blade);
+    if (isDifferentImage) {
+      ui::UIObjectAcc image(owner.unknown10, "IMG_blimg01");
+      int ctrl = GfMenuObjUtil::getCtrlID(image.unknown10);
+      if (ctrl != -1) {
+        GfMenuObjUtil::stopCtrl(ctrl);
+        image.setAlpha(0.0f);
+      }
+      if (previousBlade == 0) {
+        m_menuObjBladeSet2->unknown338.unknown005();
+        m_menuObjBladeSet2->unknown338.unknown002(&GfMenuObjBladeSet2::seqOpenImage);
+        ui::UIObjectAcc(owner.unknown10, "IMG_blimg01").setAlpha(0.0f);
+      }
+    }
+    GfMenuReference::setDriverVirtualBladeID(0);
+    if (type != 2) {
+      m_menuObjBladeSet2->unknown30->setDisp(true);
+      for (int i = 0; i < 3; i++) {
+        mm::mtl::FixStr<32> name;
+        name.format("IMG_tfram@%02d", i + 1);
+        ui::UIObjectAcc(acc.searchChild(name.c_str())).setImageIndex(0);
+      }
+      GfMenuObjOperationInfo::setDisp(true);
+      GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+      GfMenuObjOperationInfo::setGuideText(0x1b, 0);
+      GfMenuObjOperationInfo::setActionEnable(handle, 0xc, false);
+      GfMenuObject::enableInput(handle);
+      if (m_menuObjBladeSet2->unknown98 == 0) {
+        GfMenuObjMainMenu2::openCharChange(acc.unknown10, 0, false);
+      }
+    }
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1:
+      if (m_menuObjBladeSet2->unknown38->getSize() != 0) {
+        unknown164(handle, GfMenuTypes::unknown003_258);
+        unknown003(owner.searchChild("LAY_bl_list"), GfMenuTypes::unknown003_257, 0, 0);
+        GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+        GfMenuObjUtil::playSECommonDecide();
+      }
+      break;
+    case 2:
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown003(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0, 0);
+      GfMenuReference::setDriverVirtualBladeSlot(0);
+      GfMenuObjMainMenu2::disableCharChange();
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    case 0xd:
+      m_menuObjBladeSet2->unknown94++;
+      if (m_menuObjBladeSet2->unknown94 >= 3) {
+        m_menuObjBladeSet2->unknown94 = 0;
+      }
+      refreshBladeInfo(owner, m_menuObjBladeSet2->unknown94);
+      GfMenuObjUtil::playSE(0x1c);
+      break;
+    case 0xe: {
+      u32 blade = m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00;
+      if (blade == 0) {
+        break;
+      }
+      bool canRemove = GfMenuObjUtil::canRemoveBlade(blade, nullptr);
+      int count = 0;
+      for (u32 i = 0; i < m_menuObjBladeSet2->unknown28->getSize(); i++) {
+        count += GfMenuObjUtil::isValidBlade(m_menuObjBladeSet2->unknown28->getContents(i).unknown00);
+      }
+      canRemove &= count != 1;
+      m_menuObjBladeSet2->unknown60->reset();
+      // The call is written in both arms: with one call after the branch the two constants become a select (1578 instructions against 1580).
+      if (canRemove) {
+        m_menuObjBladeSet2->unknown68 = 0x13;
+        GfMenuObjCommonText::open(m_menuObjBladeSet2->unknown60, m_menuObjBladeSet2->unknown68, 0);
+      } else {
+        m_menuObjBladeSet2->unknown68 = 0x14;
+        GfMenuObjCommonText::open(m_menuObjBladeSet2->unknown60, m_menuObjBladeSet2->unknown68, 0);
+      }
+      GfMenuObject::setCallContextEventHandler(m_menuObjBladeSet2->unknown60, handle);
+      GfMenuObject::disableInput(handle);
+      GfMenuObjOperationInfo::setDisp(false);
+      break;
+    }
+    case 0x11:
+      GfMenuObjSort::open(acc.unknown10, owner.searchChild("TXT_index_sort_label"), 1, m_menuObjBladeSet2->unknown90);
+      GfMenuObject::disableInput(handle);
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      break;
+    }
+    break;
+  case 0xd:
+    if (event.unknown08 == 4 && event.unknown0c == 0) {
+      m_menuObjBladeSet2->unknown338.unknown005();
+      m_menuObjBladeSet2->unknown338.unknown002(&GfMenuObjBladeSet2::seqOpenImage);
+      ui::UIObjectAcc(owner.unknown10, "IMG_blimg01").setAlpha(0.0f);
+    }
+    break;
+  case 0x41:
+    if (m_menuObjBladeSet2->unknown60 == nullptr || m_menuObjBladeSet2->unknown60->unknown0c != event.unknown08) {
+      break;
+    }
+    if (isRemoveAccepted(event.unknown10_u16, m_menuObjBladeSet2->unknown68)) {
+      RQ_SETUP_BLADE info;
+      u32 driver = GfMenuReference::getReferenceDriverID(0);
+      u32 blade = m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00;
+      makeSetupBlade_Remove(info, driver, blade);
+      if (driver == 1 && GfDataBlade::getCreator(blade) != 1) {
+        GfDataBlade::setEnableEngageRex(blade, false);
+      }
+      m_menuObjBladeSet2->m_GF_SCOM_HANDLE = SCOM_SET_BLADE::create(info);
+      m_menuObjBladeSet2->unknowna0.unknown004(2);
+      m_menuObjBladeSet2->unknowna0.unknown002(&GfMenuObjBladeSet2::seqReturnBlSlot);
+      GfMenuObject::disableInput(handle);
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      m_menuObjBladeSet2->unknown88 = true;
+      GfMenuObjOperationInfo::setActionEnable(handle, 0xe, false);
+    } else {
+      GfMenuObject::enableInput(handle);
+      GfMenuObjOperationInfo::setDisp(true);
+    }
+    break;
+  case 0x42:
+    if (event.unknown08 == m_menuObjBladeSet2->unknown80->unknown0c) {
+      GfMenuObject::enableInput(handle);
+      GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    }
+    break;
+  case GfMenuTypes::unknown003_258:
+    GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+    GfMenuObject::disableInput(handle);
+    break;
+  case GfMenuTypes::unknown003_259: {
+    u32 driver = GfMenuReference::getReferenceDriverID(0);
+    GfMenuObjUtil::getDriverPartyID(driver);
+    DataParamAcc param(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    bool hasHomura = GfMenuObjUtil::hasHomura(driver);
+    u32 selected = m_menuObjBladeSet2->unknown38->getContents(m_menuObjBladeSet2->unknown38->getIndex(false)).unknown00;
+    SCOM_FIELD_VOICE::createEngage(selected);
+    u32 blade = hasHomura && selected == BLADE_HIKARI ? BLADE_HOMURA : selected;
+    u32 index = m_menuObjBladeSet2->unknown28->getIndex(false);
+    int set = param.getBladeSet(false);
+    if (set == 3) {
+      set = GfDataBlade::getDriverSetID(BLADE_HOMURA);
+    }
+    int slot = set + index;
+    if (slot >= GfMenuObjUtil::getBladeSlotMax()) {
+      slot -= GfMenuObjUtil::getBladeSlotMax();
+    }
+    // Ruling 8: the end of the request is written out here, after the search and for event 0x41. A helper sending the command is not inlined with three callers (1446 instructions against 1580) and
+    // one choosing the current blade of the request gives 1577.
+    for (u32 found = 0; found < GfMenuObjUtil::getBladeSlotMax(); found++) {
+      if (param.getBlade(found, false) == blade) {
+        RQ_SETUP_BLADE info;
+        for (u32 i = 0; i < 5; i++) {
+          if (slot == i) {
+            info.unknown04[i] = blade;
+          } else if (found == i) {
+            info.unknown04[i] = m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00;
+          } else {
+            info.unknown04[i] = param.getBlade(i, false);
+          }
+          if (hasHomura && i < 3 && info.unknown04[i] == BLADE_HIKARI) {
+            info.unknown04[i] = BLADE_HOMURA;
+          }
+        }
+        if (info.unknown04[set] != 0) {
+          slot = set;
+        }
+        info.unknown00 = driver;
+        info.unknown02 = info.unknown04[slot];
+        if (info.unknown02 == BLADE_HOMURA && GfDataBlade::isHikariCurrent()) {
+          info.unknown02 = BLADE_HIKARI;
+        }
+        m_menuObjBladeSet2->m_GF_SCOM_HANDLE = SCOM_SET_BLADE::create(info);
+        m_menuObjBladeSet2->unknowna0.unknown004(2);
+        m_menuObjBladeSet2->unknowna0.unknown002(&GfMenuObjBladeSet2::seqReturnBlSlot);
+        GfMenuObject::disableInput(handle);
+        GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+        return;
+      }
+    }
+    RQ_SETUP_BLADE info;
+    for (u32 i = 0; i < 5; i++) {
+      if (slot == i) {
+        info.unknown04[i] = blade;
+      } else {
+        info.unknown04[i] = param.getBlade(i, false);
+      }
+      if (hasHomura && i < 3 && info.unknown04[i] == BLADE_HIKARI) {
+        info.unknown04[i] = BLADE_HOMURA;
+      }
+    }
+    if (info.unknown04[set] != 0) {
+      slot = set;
+    }
+    info.unknown00 = driver;
+    info.unknown02 = info.unknown04[slot];
+    if (info.unknown02 == BLADE_HOMURA && GfDataBlade::isHikariCurrent()) {
+      info.unknown02 = BLADE_HIKARI;
+    }
+    u32 setDriver = GfDataBlade::getSetDriver(blade);
+    if (setDriver != 0) {
+      SCOM_PARTY_ADD::removeBlade(setDriver, GfDataBlade::getDriverSetID(blade), true);
+      // Two calls as in the game: `driver == 1` as the argument gives a cset (1576 instructions against 1580).
+      if (driver == 1) {
+        GfDataBlade::setEnableEngageRex(blade, true);
+      } else {
+        GfDataBlade::setEnableEngageRex(blade, false);
+      }
+      m_menuObjBladeSet2->unknowna0.unknown004(4);
+    } else if (driver == 1 && GfGameManager::isRexAwakening() && GfDataBlade::getSetDriver(blade) != 1) {
+      GfDataBlade::setEnableEngageRex(blade, true);
+    }
+    u32 current = m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00;
+    if (current != 0 && GfDataBlade::isEnableEngageRex(current)) {
+      GfDataBlade::setEnableEngageRex(current, false);
+    }
+    m_menuObjBladeSet2->m_GF_SCOM_HANDLE = SCOM_SET_BLADE::create(info);
+    m_menuObjBladeSet2->unknowna0.unknown004(2);
+    m_menuObjBladeSet2->unknowna0.unknown002(&GfMenuObjBladeSet2::seqReturnBlSlot);
+    GfMenuObject::disableInput(handle);
+    GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+    break;
+  }
+  case 0x140:
+    GfMenuReference::setReferenceDriverID(0, event.unknown08);
+    unknown158(handle, GfMenuTypes::unknown003_257, 2, 0.0f);
+    break;
+  case 0x148:
+    GfMenuObject::enableInput(handle);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    if (m_menuObjBladeSet2->unknown90 != event.unknown08) {
+      u32 sortId = GfMenuObjSort::getSortID(1, event.unknown08);
+      if ((sortId & 0xfffe) == 4) {
+        m_menuObjBladeSet2->unknown38->sort(sortId, true);
+      } else {
+        m_menuObjBladeSet2->unknown38->sort(sortId, false);
+      }
+      m_menuObjBladeSet2->unknown90 = event.unknown08;
+      m_menuObjBladeSet2->refreshBladeList();
+    }
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);

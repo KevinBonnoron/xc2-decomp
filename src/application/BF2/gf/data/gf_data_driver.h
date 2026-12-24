@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <string.h>
 
 #include "gf/data/gf_data_idea.h"
 #include "gf/data/gf_item_handle.h"
@@ -27,15 +28,24 @@ struct unknown114 {
 
 // Inferred role: save data driver accessory; original type name unknown.
 struct unknown115 {
+  unknown115() : m_equipAcce(0) { m_equipAcceHandle = GfItemHandle(0); }
+
   GfItemHandle m_equipAcceHandle; // Inferred role: handle; named after the game accessor gf::GfDataDriver::getEquipAcceHandle.
   u16 m_equipAcce;                // Inferred role: item; named after the game accessor gf::GfDataDriver::getEquipAcce.
   u8 _06[0x08 - 0x06];
 };
 
 struct SDataPouch {
+  SDataPouch() {
+    unknown04 = 0;
+    unknown00 = 0.0f;
+    _06 = 0;
+  }
+
   f32 unknown00; // Inferred role: time; original member name unknown.
   u16 unknown04; // Inferred role: item; original member name unknown.
   u8 _06;
+  u8 _07; // Declared so that a copy takes all 8 bytes, as the game does (GfPouchUtil::execOpen).
 };
 
 // Evidence: gf::GfDataBlade::getPouchEnhanceFavorite (0x71002a5f64) fills the 12-byte elements of a mm::mtl::FixedVector<gf::EnhanceFavorite, 64> with a float 1.0 at 0x0 and three halfwords at 0x4,
@@ -64,38 +74,55 @@ static_assert(offsetof(unknown116, unknown08) == 0x08, "");
 static_assert(sizeof(unknown116) == 0x0a, "");
 
 struct SDataDriver {
-  SDataIdea m_idea;        // Inferred role: idea; named after the game accessor gf::DataObjDriver::getIdea.
-  u16 m_dataType;          // Inferred role: activate; named after the game accessor gf::DataObjDriver::getDataType.
-  u16 unknown22;           // Inferred role: id; original member name unknown.
-  s16 m_bladeSet;          // Inferred role: blade set; named after the game accessor gf::GfDataDriver::getBladeSet.
-  u16 unknown26[5];        // Inferred role: blades; original member name unknown.
-  unknown116 unknown30[5]; // Inferred role: skill rows; original member name unknown.
-  unknown116 unknown62[5]; // Inferred role: hidden skill rows; original member name unknown.
-  u16 m_level;             // Inferred role: level; named after the game accessor gf::GfDataDriver::getLevel.
-  u16 unknown96;           // Inferred role: hp max; original member name unknown.
-  u16 unknown98;           // Inferred role: strength; original member name unknown.
-  u16 unknown9a;           // Inferred role: power ether; original member name unknown.
-  u16 unknown9c;           // Inferred role: dex; original member name unknown.
-  u16 unknown9e;           // Inferred role: agility; original member name unknown.
-  u16 unknowna0;           // Inferred role: luck; original member name unknown.
-  u16 unknowna2;           // Inferred role: p armor; original member name unknown.
-  u16 unknowna4;           // Inferred role: e armor; original member name unknown.
-  u8 unknowna6;            // Inferred role: critical rate; original member name unknown.
-  u8 unknowna7;            // Inferred role: guard rate; original member name unknown.
-  u8 _0a8[0x0b0 - 0x0a8];
-  u32 m_exp;                          // Inferred role: exp; named after the game accessor gf::GfDataDriver::getExp.
-  u32 m_battleExp;                    // Inferred role: battle exp; named after the game accessor gf::GfDataDriver::getBattleExp.
-  u32 m_skillPoint;                   // Inferred role: skill point; named after the game accessor gf::GfDataDriver::getSkillPoint.
-  u32 unknownbc;                      // Inferred role: total skill point; original member name unknown.
-  unknown114 unknownc0[28];           // Inferred role: weapons; original member name unknown.
-  u8 unknown2f0[0x570 - 0x2f0];       // Inferred role: arts level; original member name unknown.
-  u8 unknown570;                      // Inferred role: scenario mask; original member name unknown.
-  u8 unknown571;                      // Inferred role: attached party; original member name unknown.
-  u8 unknown572;                      // Inferred role: equip default acce; original member name unknown.
-  u8 unknown573;                      // Inferred role: kizunaring complete flags, set by GfDataDriver::setKizunaringComplete; original member name unknown.
-  unknown115 unknown574[2];           // Inferred role: accessories; original member name unknown.
-  SDataPouch m_pouchData[3];          // Inferred role: pouches; named after the game accessor gf::GfDataDriver::getPouchData.
-  mm::mtl::unknown027<28> unknown59c; // Inferred role: activate weapon types; original member name unknown.
+  SDataDriver()
+      : m_idea(), m_dataType(0), unknown22(0), m_bladeSet(-1), unknown30(), unknown62(), m_level(1), unknown96(100), unknown98(0), unknown9a(0), unknown9c(0), unknown9e(0), unknowna0(0), unknowna2(0),
+        unknowna4(0), unknowna6(0), unknowna7(0), unknowna8(), m_exp(0), m_battleExp(0), m_skillPoint(0), unknownbc(0), unknown570(0), unknown571(0), unknown572(0), unknown573(0), unknown59c() {
+    m_pouchData[0]._06 = 1;
+    unknown59c.clear();
+    for (int i = 0; i < unknownc0.size(); i++) {
+      unknown114 &weapon = unknownc0[i];
+      weapon = unknown114();
+    }
+    memset(unknown2f0, 0, sizeof(unknown2f0));
+    for (int i = 0; i < unknown26.size(); i++) {
+      unknown26[i] = 0;
+      unknown30[i] = unknown116();
+      unknown62[i] = unknown116();
+    }
+  }
+
+  SDataIdea m_idea;                               // Inferred role: idea; named after the game accessor gf::DataObjDriver::getIdea.
+  u16 m_dataType;                                 // Inferred role: activate; named after the game accessor gf::DataObjDriver::getDataType.
+  u16 unknown22;                                  // Inferred role: id; original member name unknown.
+  s16 m_bladeSet;                                 // Inferred role: blade set; named after the game accessor gf::GfDataDriver::getBladeSet.
+  mm::mtl::FixedArray<u16, 5> unknown26;          // Inferred role: blades; original member name unknown.
+  mm::mtl::FixedArray<unknown116, 5> unknown30;   // Inferred role: skill rows; original member name unknown.
+  mm::mtl::FixedArray<unknown116, 5> unknown62;   // Inferred role: hidden skill rows; original member name unknown.
+  u16 m_level;                                    // Inferred role: level; named after the game accessor gf::GfDataDriver::getLevel.
+  u16 unknown96;                                  // Inferred role: hp max; original member name unknown.
+  u16 unknown98;                                  // Inferred role: strength; original member name unknown.
+  u16 unknown9a;                                  // Inferred role: power ether; original member name unknown.
+  u16 unknown9c;                                  // Inferred role: dex; original member name unknown.
+  u16 unknown9e;                                  // Inferred role: agility; original member name unknown.
+  u16 unknowna0;                                  // Inferred role: luck; original member name unknown.
+  u16 unknowna2;                                  // Inferred role: p armor; original member name unknown.
+  u16 unknowna4;                                  // Inferred role: e armor; original member name unknown.
+  u8 unknowna6;                                   // Inferred role: critical rate; original member name unknown.
+  u8 unknowna7;                                   // Inferred role: guard rate; original member name unknown.
+  u32 unknowna8[2];                               // Inferred role: zeroed by the constructor; original member name unknown.
+  u32 m_exp;                                      // Inferred role: exp; named after the game accessor gf::GfDataDriver::getExp.
+  u32 m_battleExp;                                // Inferred role: battle exp; named after the game accessor gf::GfDataDriver::getBattleExp.
+  u32 m_skillPoint;                               // Inferred role: skill point; named after the game accessor gf::GfDataDriver::getSkillPoint.
+  u32 unknownbc;                                  // Inferred role: total skill point; original member name unknown.
+  mm::mtl::FixedArray<unknown114, 28> unknownc0;  // Inferred role: weapons; original member name unknown.
+  u8 unknown2f0[0x570 - 0x2f0];                   // Inferred role: arts level; original member name unknown.
+  u8 unknown570;                                  // Inferred role: scenario mask; original member name unknown.
+  u8 unknown571;                                  // Inferred role: attached party; original member name unknown.
+  u8 unknown572;                                  // Inferred role: equip default acce; original member name unknown.
+  u8 unknown573;                                  // Inferred role: kizunaring complete flags, set by GfDataDriver::setKizunaringComplete; original member name unknown.
+  mm::mtl::FixedArray<unknown115, 2> unknown574;  // Inferred role: accessories; original member name unknown.
+  mm::mtl::FixedArray<SDataPouch, 3> m_pouchData; // Inferred role: pouches; named after the game accessor gf::GfDataDriver::getPouchData.
+  mm::mtl::unknown027<28> unknown59c;             // Inferred role: activate weapon types; original member name unknown.
 };
 
 enum ActivateType {
@@ -107,6 +134,8 @@ enum ActivateType {
 
 enum DBSLOT {
   DBSLOT_UNKNOWN_0, // Inferred role: death blow slot 0; original name unknown.
+  DBSLOT_UNKNOWN_1, // Inferred role: death blow slot 1; original name unknown.
+  DBSLOT_UNKNOWN_2, // Inferred role: death blow slot 2; original name unknown.
 };
 enum FAVORITE {
   FAVORITE_UNKNOWN_0, // Inferred role: favorite category 0; original name unknown.
@@ -297,6 +326,7 @@ public:
   static int getDebugAppendDeathBlowEabFileIdx(u32 index);
   static int getWeaponSwtFileIdx(int slot);
   static int getWeaponAnmFileIdx(int slot);
+  static bool isNeedAttributeResource(u32 driver, u32 blade);
   static bool isNeedAttributeResourceDeathBlow(u32 driver, u32 blade);
   static const char *getBelongingMountBone();
   static const char *getBelongingMountBoneA();

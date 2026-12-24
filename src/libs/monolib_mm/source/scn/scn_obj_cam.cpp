@@ -10,6 +10,7 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_sphere.h"
 #include "mm_math/mm_vec3.h"
@@ -121,6 +122,13 @@ void ScnObjCam::setTargetMat(const mm::Vec3 &target, const mm::Mat44 &matrix) {
   updateViewMatrix(true);
 }
 
+void ScnObjCam::setViewMatrix(const mm::Mat44 &matrix) {
+  RENDER_INFO *info = unknown70.m_back;
+  info->unknown00.unknown30.unknown014(matrix);
+  info->unknown00.unknown130 |= AttrTransform::FLAG_UNKNOWN_0;
+  updateViewMatrix(false);
+}
+
 WinView *ScnObjCam::getView() { return m_scn->m_scnCamMan->getView(m_info); }
 
 const WinView *ScnObjCam::getView() const { return m_scn->m_scnCamMan->getView(m_info); }
@@ -136,6 +144,80 @@ void ScnObjCam::apply() {
   ScnRenderDrSys *render = m_scn->unknown38;
   if (render != nullptr) {
     render->applyCamera(this);
+  }
+}
+
+void ScnObjCam::updateViewMatrix(bool isUpdate) {
+  updateFovNearFar();
+  RENDER_INFO *info = unknown70.m_back;
+  info->unknown00.update();
+  mm::Mat44 &frustum = info->unknown160;
+  f32 top = info->unknown150[3];
+  f32 bottom = info->unknown150[2];
+  f32 left = info->unknown150[0];
+  f32 right = info->unknown150[1];
+  f32 nearClip = info->unknown1f4;
+  f32 farClip = info->unknown1f8;
+  f32 depth = farClip - nearClip;
+  f32 scaleX = (nearClip + nearClip) / (right - left);
+  f32 scaleY = (nearClip + nearClip) / (top - bottom);
+  f32 offsetX = -(left + right) / (right - left);
+  f32 offsetY = -(top + bottom) / (top - bottom);
+  f32 depthScale = nearClip / depth;
+  f32 depthOffset = -(nearClip * farClip) / depth;
+  frustum.rows[0][0] = scaleX;
+  frustum.rows[0][1] = 0.0f;
+  frustum.rows[0][2] = 0.0f;
+  frustum.rows[0][3] = 0.0f;
+  frustum.rows[1][0] = 0.0f;
+  frustum.rows[1][1] = scaleY;
+  frustum.rows[1][2] = 0.0f;
+  frustum.rows[1][3] = 0.0f;
+  frustum.rows[2][0] = offsetX;
+  frustum.rows[2][1] = offsetY;
+  frustum.rows[2][2] = depthScale;
+  frustum.rows[2][3] = 1.0f;
+  frustum.rows[3][0] = 0.0f;
+  frustum.rows[3][1] = 0.0f;
+  frustum.rows[3][2] = depthOffset;
+  frustum.rows[3][3] = 0.0f;
+  info->unknown1a0.unknown022(info->unknown1e8 * 0.017453292f, info->unknown1f0, info->unknown1f4, info->unknown1f8);
+  unknown5c = true;
+  if (!isUpdate) {
+    mm::Vec3 axis = info->unknown00._120.rotate(mm::Vec3(0.0f, 0.0f, info->m_targetDist));
+    info->m_targetPos.y = info->unknown00.unknown10.y - axis.y;
+    info->m_targetPos.x = info->unknown00.unknown10.x - axis.x;
+    info->m_targetPos.z = info->unknown00.unknown10.z - axis.z;
+  }
+  f32 cotangent = 1.0f / tanf(info->unknown1e8 * 0.017453292f * 0.5f);
+  f32 screenAspect = unknown70.m_front->unknown1f0 * DevGraph::getScreenScaleW();
+  f32 sideScale = 1.0f / sqrtf(cotangent * cotangent + 1.0f);
+  f32 topScale = 1.0f / sqrtf(cotangent * cotangent + screenAspect * screenAspect);
+  mm::Plane *local = info->unknown200;
+  local[0].unknown002(mm::Vec3(0.0f, 0.0f, 1.0f), info->unknown1f8);
+  local[1].unknown002(mm::Vec3(0.0f, 0.0f, -1.0f), -info->unknown1f4);
+  local[2].unknown002(mm::Vec3(0.0f, sideScale * -cotangent, -sideScale), 0.0f);
+  local[3].unknown002(mm::Vec3(0.0f, cotangent * sideScale, -sideScale), 0.0f);
+  local[4].unknown002(mm::Vec3(cotangent * topScale, 0.0f, -(screenAspect * topScale)), 0.0f);
+  local[5].unknown002(mm::Vec3(topScale * -cotangent, 0.0f, -(screenAspect * topScale)), 0.0f);
+  for (int i = 0; i < 6; i++) {
+    const mm::Mat44 &world = info->unknown00.unknown70;
+    const mm::Mat44 &inverse = info->unknown00.unknownb0;
+    const mm::Vec3 &position = info->unknown00.unknown10;
+    mm::Plane &global = info->unknown2c0[i];
+    const mm::Vec3 &normal = local[i].normal;
+    f32 offsetX = position.x * inverse.rows[0][0] + position.y * inverse.rows[1][0] + position.z * inverse.rows[2][0];
+    f32 offsetY = position.x * inverse.rows[0][1] + position.y * inverse.rows[1][1] + position.z * inverse.rows[2][1];
+    f32 offsetZ = position.x * inverse.rows[0][2] + position.y * inverse.rows[1][2] + position.z * inverse.rows[2][2];
+    f32 distance = local[i].distance - (offsetX * normal.x + offsetY * normal.y + offsetZ * normal.z);
+    f32 axisX = normal.x * world.rows[0][0] + normal.y * world.rows[1][0] + normal.z * world.rows[2][0];
+    f32 axisY = normal.x * world.rows[0][1] + normal.y * world.rows[1][1] + normal.z * world.rows[2][1];
+    f32 axisZ = normal.x * world.rows[0][2] + normal.y * world.rows[1][2] + normal.z * world.rows[2][2];
+    global.normal.y = axisY;
+    global.normal.x = axisX;
+    global.normal.z = axisZ;
+    global.unknown001();
+    global.distance = distance;
   }
 }
 

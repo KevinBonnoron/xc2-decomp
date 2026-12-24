@@ -17,6 +17,7 @@ public:
   static bool setPerspective(const Scn *scn, DebDraw *debDraw, const WinView *view);
   static bool checkLineRect(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Rect<int> &rect);
   static bool checkPointPos4(const mm::Vec3 &first, const mm::Vec3 &second, const mm::Vec3 &third, const mm::Vec3 &fourth, const mm::Pnt<int> &point);
+  static bool getLine2Point(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, mm::Vec3 &result);
   static bool isCrossLine(const mm::Pnt<int> &a, const mm::Pnt<int> &b, const mm::Pnt<int> &c, const mm::Pnt<int> &d);
 };
 

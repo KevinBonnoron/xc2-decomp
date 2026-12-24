@@ -2,10 +2,12 @@
 #include <stddef.h>
 
 #include "dr/dr_mdo_setup.h"
+#include "grlib/cglib_etc_uniform_block.h"
+#include "grlib/shd_util.h"
+#include "mm_math/mm_mat44.h"
 #include "types.h"
 
 namespace mm {
-struct Mat44;
 struct Vec3;
 } // namespace mm
 
@@ -108,6 +110,9 @@ public:
   void createNodeAnm(const MdsMatInfoHeader *header, int index);
   void createInstanceDefRender(const MdsMdlInfoHeader *header, grlib::CGLibVtxInstans *instans, u32 offset, u32 stride, u32 instanceCount);
   void partsInstanceDefRender(const MdoInstanceDrawArg &arg);
+  inline void unknown802(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &end, const s32 &count);
+  inline void unknown803(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &base, const s32 &extra);
+  inline void callnstanceDefRender(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &offset);
   void partsZPrePassRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, DrResMdoAlpTbl *alpTbl, u32 alpIndex);
   void partsShadowRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, int shaderParam2);
   void partsShadowBaseRender(const MdsMdlTopHeader *top);
@@ -129,6 +134,12 @@ public:
   void unknown004(int index);
   // Inferred role: renders a mdl info with its render index or its mesh parts render index, repeated by the shadow render functions; original name unknown.
   void unknown005(const MdsMdlInfoHeader *info);
+  // Inferred role: uploads a matrix to an etc uniform block and makes it the current one, repeated by the shadow cache render functions; original name unknown.
+  void unknown167(grlib::CGLibEtcUniformBlock &uniform, const mm::Mat44 &matrix) {
+    grlib::ShdMat44TransposeMat44(reinterpret_cast<f32 *>(uniform.getBuff()), matrix);
+    uniform.updateData(sizeof(mm::Mat44));
+    unknown170 = &uniform;
+  }
   static void waitWeightVtx();
   static void waitBeginWeightVtx();
 

@@ -14,7 +14,6 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
-#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 
@@ -115,37 +114,7 @@ bool getScreenPos(mm::Vec3 &screenPos, const mm::Vec3 &position) {
   return true;
 }
 
-void getEulerRotateModel(mm::Vec3 &euler, const mm::Quat &quat) {
-  f32 x2 = quat.x + quat.x;
-  f32 y2 = quat.y + quat.y;
-  f32 z2 = quat.z + quat.z;
-  f32 r = -(quat.x * z2 - y2 * quat.w);
-  if (r >= 1.0f) {
-    r = 1.0f;
-  } else if (r <= -1.0f) {
-    r = -1.0f;
-  }
-  euler.y = mm::asin(r);
-  f32 xx = x2 * quat.x;
-  f32 xy = y2 * quat.x;
-  f32 wz = z2 * quat.w;
-  f32 zz = z2 * quat.z;
-  if (euler.y < 1.5707964f) {
-    if (euler.y > -1.5707964f) {
-      f32 yz = z2 * quat.y;
-      f32 wx = x2 * quat.w;
-      f32 yy = y2 * quat.y;
-      euler.x = atan2f(wx + yz, 1.0f - (xx + yy));
-      euler.z = atan2f(xy + wz, 1.0f - (zz + yy));
-    } else {
-      euler.x = -atan2f(xy - wz, 1.0f - (xx + zz));
-      euler.z = 0.0f;
-    }
-  } else {
-    euler.x = atan2f(xy - wz, 1.0f - (xx + zz));
-    euler.z = 0.0f;
-  }
-}
+void getEulerRotateModel(mm::Vec3 &euler, const mm::Quat &quat) { mm::unknown018(quat, euler); }
 
 void getEulerRotateCamera(mm::Vec3 &euler, const mm::Quat &quat) { mm::quatToEuler(quat, euler); }
 

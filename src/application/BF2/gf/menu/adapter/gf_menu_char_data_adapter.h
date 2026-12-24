@@ -155,6 +155,7 @@ public:
   static GfMenuCharDataAdapter *createFromDriverList(u32 handle, u32 type, const GfMenuDriverList *list, int index, bool isUpdateAlways);
   static GfMenuCharDataAdapter *createFromBladeList(u32 handle, u32 type, const GfMenuBladeList *list, int index, bool isUpdateAlways);
   static GfMenuCharDataAdapter *createFromEnemyList(u32 handle, u32 type, const GfMenuEnemyList *list, int index, bool isUpdateAlways);
+  static GfMenuCharDataAdapter *createFromEnBookList(u32 handle, u32 type, const GfMenuIDList *list, int index, bool isUpdateAlways);
   static GfMenuCharDataAdapter *createFromReferenceDriver(u32 handle, u32 type, u32 index, bool isUpdateAlways);
   static GfMenuCharDataAdapter *createFromReferenceBlade(u32 handle, u32 type, u32 index, bool isUpdateAlways);
   static GfMenuCharDataAdapter *createFromBladeSet(u32 handle, u32 type, u32 driver, int slot, bool isUpdateAlways);

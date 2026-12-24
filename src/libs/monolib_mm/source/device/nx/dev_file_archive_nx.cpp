@@ -8,6 +8,7 @@
 #include "ml/dev_file_th.h"
 #include "ml/file_handle_th.h"
 #include "ml/thread.h"
+#include "ml/thread_util.h"
 #include "ml/work_cpu.h"
 #include "mm_mtl/fixstr.h" // IWYU pragma: keep
 #include "mm_mtl/internal/fixed_object_allocator.h"
@@ -176,6 +177,8 @@ void DevFileArchiveNx::thUpdate(void *argument) {
 
 u32 DevFileArchiveNx::addressAlignment() { return 16; }
 
+const char *DevFileArchiveNx::getMediaRootPath() const { return DevFileTh::getDvdRoot(); }
+
 DevFileJobTh *DevFileArchiveNx::createLoader(mtl::ALLOC_HANDLE handle) { return new (handle) DevFileJobTh(); }
 
 DevFileJobTh *DevFileArchiveNx::createWriter(mtl::ALLOC_HANDLE handle) { return nullptr; }
@@ -214,6 +217,34 @@ void DevFileArchiveNx::normalizeFileName(mm::mtl::FixStr<256> &fileName) {
     fileName.insert(0, 1, '/');
   }
   mm::mtl::unknown002(fileName);
+}
+
+bool DevFileArchiveNx::readBlockSlice(FileHandleTh *handle, const char *path, void *buffer, u32 size) {
+  bool isRead = false;
+  if ((handle->unknown94 & 0x10000) == 0 && DevFileBlackListNxTh::get()->check(handle->unknown98.c_str())) {
+    mm::mtl::FixStr<256> name(handle->unknown98.c_str());
+    normalizeFileName(name);
+    DevFileArchiver::FileInfoResult info;
+    bool found = DevFileArchiver::get()->getFileInfo(MEDIA_UNKNOWN_0, name.c_str(), info);
+    if (info.unknown88.unknown14 != -1 && found && (info.unknown88.unknown10 & 1) == 0) {
+      mm::mtl::FixStr<256> mediaFile;
+      DevFileTh::makeMediaFileName(mediaFile, path, info.unknown04.c_str());
+      u64 threadId = ThreadUtil::getCurrentID();
+      nn::fs::FileHandle *file = unknown20->addThreadFilehandle(threadId, mediaFile);
+      if (file != nullptr) {
+        s64 storedSize = info.unknown88.unknown08;
+        if (info.unknown88.unknown10 & 2) {
+          storedSize += 48;
+        }
+        FileReadResult result;
+        isRead = DevFileUtilNx::readFileSlice(handle, *file, storedSize, info.unknown88.unknown00, buffer, size, result);
+        if (isRead) {
+          handle->setTime(result.unknown0c, result.unknown10);
+        }
+      }
+    }
+  }
+  return isRead;
 }
 
 bool DevFileArchiveNx::rfOpen(FileHandleTh *handle, const char *path) {

@@ -33,10 +33,10 @@ void FileHandleTh::init(FTYPE type) {
   unknown94 = 0;
   m_time = 0;
   unknown1d0 = 0;
-  unknown1d4 = 0;
   unknown1d8 = 0;
   unknown24 = 0;
   unknown1e8 = CBM_UNKNOWN_0;
+  unknown1d4 = 0;
 }
 
 void FileHandleTh::setup(const DevFileParamTh &param) {
@@ -95,13 +95,13 @@ FileHandleTh::~FileHandleTh() {
 void FileHandleTh::releaseBuffer() {
   if (unknown00 == FTYPE_UNKNOWN_1) {
     if (unknown08 != nullptr && unknown70 == nullptr) {
-      if (mtl::MemManager::valid(m_ALLOC_HANDLE, true)) {
-        if (unknown08 == nullptr) {
-          return;
-        }
+      // The game stores the null pointer separately on the two paths (0x71007311b8 in DevFileTh::Impl::~Impl).
+      if (!mtl::MemManager::valid(m_ALLOC_HANDLE, true)) {
+        unknown08 = nullptr;
+      } else if (unknown08 != nullptr) {
         mtl::MemManager::deallocate(unknown08, 0, false);
+        unknown08 = nullptr;
       }
-      unknown08 = nullptr;
     }
   } else if (unknown00 == FTYPE_UNKNOWN_2) {
     if (unknown08 != nullptr && unknown70 == nullptr) {

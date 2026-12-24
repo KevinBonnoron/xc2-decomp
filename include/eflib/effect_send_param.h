@@ -18,9 +18,9 @@ struct alignas(16) SendParam {
     unknown60.y = 1.0f;
     unknown60.z = 1.0f;
     unknown60.x = 1.0f;
-    unknown70 = 0;
-    unknown74 = 0;
-    unknown78 = 0;
+    unknown70.x = 0;
+    unknown70.y = 0;
+    unknown70.z = 0;
     unknowna2 = 0;
     unknowna3 = 1;
     unknowna4 = 0;
@@ -35,35 +35,31 @@ struct alignas(16) SendParam {
     unknown88 = -1.0f;
     unknown8c = -1.0f;
     unknown98 = -1.0f;
-    unknown9c = 0.0f;
+    unknown9c = 0;
     unknowna8 = 0;
   }
 
   mm::Mat44 unknown00; // Inferred role: matrix; original member name unknown.
   mm::Col4 unknown40;  // Inferred role: color; original member name unknown.
   u64 unknown50;       // Role and original member name unknown.
-  u8 _58[0x60 - 0x58];
-  mm::Vec3 unknown60; // Inferred role: scale; original member name unknown.
-  f32 unknown70;      // Role and original member name unknown.
-  f32 unknown74;      // Role and original member name unknown.
-  f32 unknown78;      // Role and original member name unknown.
-  u8 _7c[0x80 - 0x7c];
-  f32 unknown80; // Role and original member name unknown.
-  f32 unknown84; // Inferred role: scale or speed; original member name unknown.
-  f32 unknown88; // Role and original member name unknown.
-  f32 unknown8c; // Role and original member name unknown.
-  f32 unknown90; // Role and original member name unknown.
-  f32 unknown94; // Role and original member name unknown.
-  f32 unknown98; // Role and original member name unknown.
-  f32 unknown9c; // Role and original member name unknown.
-  u16 unknowna0; // Role and original member name unknown.
-  u8 unknowna2;  // Role and original member name unknown.
-  u8 unknowna3;  // Role and original member name unknown.
-  u8 unknowna4;  // Role and original member name unknown.
-  u8 unknowna5;  // Role and original member name unknown.
-  u8 unknowna6;  // Role and original member name unknown.
-  u8 unknowna7;  // Role and original member name unknown.
-  u8 unknowna8;  // Role and original member name unknown.
+  mm::Vec3 unknown60;  // Inferred role: scale; original member name unknown.
+  mm::Vec3 unknown70;  // Role and original member name unknown.
+  f32 unknown80;       // Role and original member name unknown.
+  f32 unknown84;       // Inferred role: scale or speed; original member name unknown.
+  f32 unknown88;       // Role and original member name unknown.
+  f32 unknown8c;       // Role and original member name unknown.
+  f32 unknown90;       // Role and original member name unknown.
+  f32 unknown94;       // Role and original member name unknown.
+  f32 unknown98;       // Role and original member name unknown.
+  u32 unknown9c;       // Inferred role: category, stored by es_set_category and copied as a word by es_conv_param; original member name unknown.
+  u16 unknowna0;       // Role and original member name unknown.
+  u8 unknowna2;        // Role and original member name unknown.
+  u8 unknowna3;        // Role and original member name unknown.
+  u8 unknowna4;        // Role and original member name unknown.
+  u8 unknowna5;        // Role and original member name unknown.
+  u8 unknowna6;        // Role and original member name unknown.
+  u8 unknowna7;        // Role and original member name unknown.
+  u8 unknowna8;        // Role and original member name unknown.
 };
 
 static_assert(offsetof(SendParam, unknown40) == 0x40, "");

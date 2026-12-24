@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <stddef.h>
+#include <string.h>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -78,6 +79,32 @@ public:
     EffectPack *unknown08;     // Inferred role: pack; original member name unknown.
   };
 
+  // Inferred role: common effect file and the way it is handled once loaded (0 pack, 1 texture, 2 model); original type name unknown.
+  struct unknown015 {
+    const char *unknown00; // Inferred role: path; original member name unknown.
+    int unknown08;         // Inferred role: kind; original member name unknown.
+  };
+
+  // Inferred role: parameters of one kizuna line level, read from EFF_KizunaLink; original type name unknown.
+  struct unknown006 {
+    f32 unknown00; // Inferred role: WaveSpeed / 100; original member name unknown.
+    f32 unknown04; // Inferred role: WavePower / 100; original member name unknown.
+    f32 unknown08; // Inferred role: WaveInterval / 100; original member name unknown.
+    f32 unknown0c; // Inferred role: UTiling / 100; original member name unknown.
+    f32 unknown10; // Inferred role: VTiling / 100; original member name unknown.
+    f32 unknown14; // Inferred role: UScroll / 100; original member name unknown.
+    f32 unknown18; // Inferred role: VScroll / 100; original member name unknown.
+    f32 unknown1c; // Inferred role: Bloom / 100; original member name unknown.
+    u8 unknown20;  // Inferred role: Red1; original member name unknown.
+    u8 unknown21;  // Inferred role: Green1; original member name unknown.
+    u8 unknown22;  // Inferred role: Blue1; original member name unknown.
+    u8 unknown23;  // Inferred role: Alpha1; original member name unknown.
+    u8 unknown24;  // Inferred role: Red2; original member name unknown.
+    u8 unknown25;  // Inferred role: Green2; original member name unknown.
+    u8 unknown26;  // Inferred role: Blue2; original member name unknown.
+    u8 unknown27;  // Inferred role: Alpha2; original member name unknown.
+  };
+
   class KizunaWork {
   public:
     static const u32 unknown001 = 20; // Inferred role: rope point count; original name unknown.
@@ -87,6 +114,7 @@ public:
     ~KizunaWork();
     void term();
     void init();
+    void update();
 
     f32 unknown00; // Inferred role: gravity; original member name unknown.
     u32 unknown04; // Inferred role: line level; original member name unknown.
@@ -114,8 +142,9 @@ public:
   typedef std::unordered_map<std::string, EffectPack *, std::hash<std::string>, std::equal_to<std::string>, ml::StlCustomAllocator<std::pair<const std::string, EffectPack *>>> PackMap;
   typedef std::unordered_map<std::string, EffectData *, std::hash<std::string>, std::equal_to<std::string>, ml::StlCustomAllocator<std::pair<const std::string, EffectData *>>> DataMap;
 
-  static bool s_bEFP;      // Game symbol fw::EffectManager::s_bEFP (_ZN2fw13EffectManager6s_bEFPE).
-  static bool s_bDispCost; // Game symbol fw::EffectManager::s_bDispCost (_ZN2fw13EffectManager11s_bDispCostE).
+  static const unknown015 s_loadFileName[4]; // Game symbol fw::EffectManager::s_loadFileName (_ZN2fw13EffectManager14s_loadFileNameE).
+  static bool s_bEFP;                        // Game symbol fw::EffectManager::s_bEFP (_ZN2fw13EffectManager6s_bEFPE).
+  static bool s_bDispCost;                   // Game symbol fw::EffectManager::s_bDispCost (_ZN2fw13EffectManager11s_bDispCostE).
 
   EffectManager(mm::mtl::IAllocator *allocator, u32 count, ml::Scn *scn);
   ~EffectManager() override;
@@ -182,6 +211,8 @@ public:
   void setViewnum(u32 handle, u32 viewnum);
   void setParamPosOnly(u32 handle, const effect::SendParam *param);
   void setParamPosOnly2(u32 handle, const effect::SendParam *param);
+  // Inferred role: stores the root matrix of a caster; original name unknown.
+  void unknown020(const mm::Mat44 &matrix) { memcpy(unknown760, &matrix, sizeof(unknown760)); }
   void setParam(u32 handle, const effect::SendParam *param);
   void setParam(u32 handle, const mm::Mat44 &matrix, const mm::Vec3 &scale, u8 unknown);
   void setParam(u32 handle, const mm::Vec3 &position, f32 scale);
@@ -298,7 +329,7 @@ public:
   const ml::MdlVtxParticle *m_mdlVtxParticle[32];                             // Inferred role: dead particle params per attribute; original member name unknown (type-derived).
   KizunaWork unknown353e0[unknown002];                                        // Inferred role: kizuna lines; original member name unknown.
   mm::mtl::FixedVector<grlib::CGLibTextureBuffer *, unknown004> unknown37760; // Inferred role: kizuna line textures; original member name unknown.
-  u8 _37868[0x37958 - 0x37868];
+  unknown006 unknown37868[6];                                                 // Inferred role: kizuna line level parameters; original member name unknown.
   f32 unknown37958[8]; // Inferred role: speed of each effect category, passed to effect::SystemManager::setCategorySpd; original member name unknown.
   u8 _37978[0x37980 - 0x37978];
 };

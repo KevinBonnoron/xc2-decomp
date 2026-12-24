@@ -11,6 +11,7 @@
 
 namespace ui {
 class UICtrlCursorSelect;
+class UIObjectAcc;
 class UISelectObjList;
 } // namespace ui
 
@@ -23,16 +24,20 @@ class GfMenuObjBladeBook : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjBladeBook *owner) : _0c(), m_menuObjBladeBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjBladeBook *m_menuObjBladeBook; // Inferred role: owner; original member name unknown.
   };
 
-  // Only the members that reciveEvent (1.0.0: 0x71003f29d4) reads are declared: the constructor is inlined in
-  // GfMenuObjBladeBook::initialize, which is not matched, so the rest of the layout is not proven.
+  // The game's constructor (inlined in GfMenuObjBladeBook::initialize, 1.0.0: 0x71003f2078) clears 0x0c..0x1c and stores the owner at 0x20.
   class ListListener : public ui::UIObjectListener {
   public:
+    ListListener(GfMenuObjBladeBook *owner) : _0c(), m_menuObjBladeBook(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjBladeBook *m_menuObjBladeBook; // Inferred role: owner; original member name unknown.
   };
 
@@ -56,6 +61,7 @@ public:
   void getScreenOverSize(u32 handle, f32 scale, s16 &width, s16 &height);
   void setPreviewScale(u32 step);
   void refreshBladeList();
+  void refreshBladeInfo(ui::UIObjectAcc &acc, u32 type);
   bool seqOpenImage();
   bool seqEffReleaseA();
   bool seqEffReleaseB();

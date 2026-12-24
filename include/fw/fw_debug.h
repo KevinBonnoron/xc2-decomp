@@ -20,9 +20,11 @@ void drawLineSquare2D(const mm::Rect<int> &rect, const mm::Col4 &color);
 void drawLine2D(const mm::Pnt<int> &start, const mm::Pnt<int> &end, const mm::Col4 &color);
 void drawCompareZ(bool isCompare);
 void drawFont(int x, int y, const mm::Col4 &color, const char *format, ...);
-void drawBox(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
-void drawBoxLine(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
+bool drawBox(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
+bool drawBoxLine(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
 bool drawAxis(const mm::Mat44 &matrix, float length);
+bool drawCircleLine(const mm::Mat44 &matrix, float radius, const mm::Col4 &color);
+bool drawArrow(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Col4 &color);
 
 } // namespace debug
 } // namespace fw

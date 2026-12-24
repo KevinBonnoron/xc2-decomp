@@ -109,6 +109,8 @@ void GfMenuObjPouch::updateItemList(GfMenuItemList *list) {
   GfMenuItemList::ItemBoxSetup setup;
   setup.unknown28 = true;
   setup.unknown29 = true;
+  setup.unknown2a = false;
+  setup.unknown2b = false;
   setup.unknown14 = ItemType::ITEM_TYPE_UNKNOWN_10;
   setup.m_setupParam.unknown08 = 10;
   list->setupFromBox(setup);
@@ -231,6 +233,102 @@ void GfMenuObjPouch::PouchListener::reciveEvent(const ui::EventData &event, u32 
   case 0x41:
     if (m_menuObjPouch->m_menuCallContext != nullptr && m_menuObjPouch->m_menuCallContext->unknown0c == event.unknown08 && m_menuObjPouch->unknown4c == 0x15) {
       GfMenuObject::enableInput(handle);
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjPouch::ItemListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  ui::UIObjectAcc owner(m_menuObjPouch->unknown18);
+  switch (event.unknown00) {
+  case 1: {
+    updateItemList(m_menuObjPouch->m_menuItemList);
+    setupItemList(acc, m_menuObjPouch->m_menuItemList);
+    GfMenuObjUtil::CursorParam param;
+    param.unknown00 = handle;
+    param.unknown04 = acc.searchChild("IMG_item_cursor");
+    param.unknown08 = "LAY_item@%02d";
+    param.unknown1a = 1;
+    // The game stores the default dock type after the type, right before createCursor; the constructor's store is dead after the call to searchChild.
+    param.m_cursorSetting.unknown18 = 1;
+    m_menuObjPouch->unknown30 = GfMenuObjUtil::createCursor(param);
+    GfMenuObjUtil::setChildDisp(handle, "LAY_item_scroll_bar", true);
+    ui::UIObjectAcc bar(m_menuObjPouch->unknown18, "IMG_item_scroll_bar");
+    if (bar.isValid()) {
+      GfMenuObjUtil::createVScrollBarPlugin(bar.unknown10, m_menuObjPouch->m_menuItemList, "IMG_item_scroll_bar_base", true);
+      bar.setDisp(true);
+      bar.setAddColor("gray");
+    }
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  case 6: {
+    u32 index = event.unknown08;
+    m_menuObjPouch->m_menuItemList->setIndex(index);
+    u32 cursor = m_menuObjPouch->m_menuItemList->getIndex(true);
+    if (m_menuObjPouch->unknown30->inputChange(cursor)) {
+      const MenuItemInfo &info = m_menuObjPouch->m_menuItemList->getContents(m_menuObjPouch->m_menuItemList->getIndex(false));
+      m_menuObjPouch->unknown50.get()->m_menuItemInfo = info;
+    }
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1: {
+      // Bare call: the game calls getPouch and never reads the result.
+      GfPouchUtil::getPouch(0, m_menuObjPouch->unknown48);
+      u32 item = m_menuObjPouch->m_menuItemList->getContents(m_menuObjPouch->m_menuItemList->getIndex(false)).unknown04;
+      m_menuObjPouch->m_menuCallContext->reset();
+      if (GfPouchUtil::isEnableSetItem(0, m_menuObjPouch->unknown48, item)) {
+        m_menuObjPouch->unknown4c = 0x17;
+        GfMenuObjCommonText::open(m_menuObjPouch->m_menuCallContext, m_menuObjPouch->unknown4c, 0);
+        GfMenuObject::setCallContextEventHandler(m_menuObjPouch->m_menuCallContext, handle);
+        break;
+      }
+      m_menuObjPouch->unknown4c = 0x16;
+      GfMenuObjCommonText::open(m_menuObjPouch->m_menuCallContext, m_menuObjPouch->unknown4c, 0);
+      GfMenuObject::setCallContextEventHandler(m_menuObjPouch->m_menuCallContext, handle);
+      GfMenuObject::disableInput(handle);
+      break;
+    }
+    case 2:
+      unknown164(handle, GfMenuTypes::unknown003_34);
+      unknown163(owner.searchChild("LAY_pouch"), GfMenuTypes::unknown003_33, 0);
+      break;
+    }
+    break;
+  case GfMenuTypes::unknown003_33:
+    updateItemList(m_menuObjPouch->m_menuItemList);
+    m_menuObjPouch->unknown30->open(0);
+    GfMenuObject::setupInputSelectionFromList(handle, *m_menuObjPouch->m_menuItemList);
+    GfMenuObject::enableInput(handle);
+    GfMenuObjOperationInfo::open(handle, 0, 0, 0);
+    break;
+  case GfMenuTypes::unknown003_34:
+    m_menuObjPouch->unknown30->setDisp(false);
+    GfMenuObject::disableInput(handle);
+    break;
+  case 0x41:
+    if (m_menuObjPouch->m_menuCallContext != nullptr && m_menuObjPouch->m_menuCallContext->unknown0c == event.unknown08) {
+      if (m_menuObjPouch->unknown4c != 0x17) {
+        if (m_menuObjPouch->unknown4c == 0x16) {
+          GfMenuObject::enableInput(handle);
+        }
+        break;
+      }
+      if (event.unknown10_u16 == 0) {
+        u32 item = m_menuObjPouch->m_menuItemList->getContents(m_menuObjPouch->m_menuItemList->getIndex(false)).unknown04;
+        SDataPouch pouch = GfPouchUtil::getPouch(0, m_menuObjPouch->unknown48);
+        pouch.unknown04 = item;
+        GfPouchUtil::setPouch(0, m_menuObjPouch->unknown48, pouch);
+        updateItemList(m_menuObjPouch->m_menuItemList);
+        unknown164(handle, GfMenuTypes::unknown003_34);
+        unknown163(owner.searchChild("LAY_pouch"), GfMenuTypes::unknown003_33, 0);
+      }
     }
     break;
   default:

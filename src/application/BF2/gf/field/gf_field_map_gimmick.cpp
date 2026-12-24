@@ -2,12 +2,16 @@
 
 #include "bdat.h"
 #include "dr/dr_man.h"
+#include "eflib/effect_send_param.h"
+#include "framework/coli/coli_object.h"
+#include "framework/effect/effect_manager.h"
 #include "framework/script/script_manager.h"
 #include "framework/sound/sound_manager.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/field/gf_field_lod.h"
+#include "gf/field/gf_field_manager.h"
 #include "gf/field/gf_field_sound.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
@@ -17,6 +21,7 @@
 #include "gf/menu/gf_menu_common_window_param.h"
 #include "gf/menu/gf_menu_field_skill.h"
 #include "gf/menu/gf_menu_manager.h"
+#include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gimmick/gf_com_behavior_gmk.h"
 #include "gf/object/component/pc/gf_pc_property_field.h"
 #include "gf/object/gf_obj.h"
@@ -30,9 +35,19 @@
 #include "gmk/gmk_jump.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_map_gimmick.h"
+#include "gmk/gmk_map_obj.h"
 #include "gmk/gmk_warp.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/array.h"
+#include "mm_mtl/vector.h"
+
+namespace fw {
+class EffectPack;
+class SoundPack;
+enum EF_CATEGORY : int;
+enum SoundCategory : int;
+} // namespace fw
 
 namespace gf {
 
@@ -406,6 +421,94 @@ void GfFieldMapGimmick::seqLod_waitToEndAnim(f32) {
   }
 }
 
+// Inferred role: the game object behind a handle; original name unknown.
+static GfObj *unknown001(GF_OBJ_HANDLE *handle) {
+  GfObjAcc acc(handle);
+  return acc.getObj();
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The map object gimmick of a bdat id. With the lookup written in seqMapObj_init the manager is loaded before the id is extended (one more instruction).
+static const gmk::GmkMapObj *findMapObj(u32 bdatId) { return static_cast<const gmk::GmkMapObj *>(gmk::GmkManager::get()->findFirstGmkInstByBdatId(gmk::GmkMapObj::GMK_TYPE, bdatId)); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+static void playMapObjSe(u32 &handle, u32 seId, fw::SoundPack *pack, const gmk::GmkMapObj *mapObj) {
+  handle = fw::SoundManager::get()->playSe(seId, pack, 1.0f, static_cast<fw::SoundCategory>(0));
+  fw::SoundManager::get()->isLoop(handle);
+  fw::SoundManager::get()->setPos(handle, mapObj->m_createBaseInfo.m_xform->unknown00);
+}
+
+void GfFieldMapGimmick::seqMapObj_init(f32) {
+  const gmk::AGmkBase *gmk = m_gmkAcc.m_aGmkBase;
+  u8 *bdat = gmk->getBindedBdatFp();
+  int id = gmk->m_createInfo.unknown18;
+  s16 mapObjId = Bdat::getValCheck(bdat, "mapobjID", id, gmk::BDAT_TYPE_UNKNOWN_2);
+  if (mapObjId == 0) {
+    unknown238 = nullptr;
+    return;
+  }
+  const gmk::GmkMapObj *mapObj = findMapObj(static_cast<u16>(mapObjId));
+  if (mapObj == nullptr) {
+    dispose();
+    return;
+  }
+  GF_OBJ_HANDLE *handle = mapObj->unknown48;
+  if (unknown001(handle) == nullptr) {
+    return;
+  }
+  mapObj->unknown51 = true;
+  mapObj->unknown52 = false;
+  if (Bdat::getFlagVal(bdat, "flag", id, "mapobj_fadeOUT_collision") == 0) {
+    GfObj *obj = unknown001(handle);
+    if (obj != nullptr) {
+      const GfComCollider *collider = obj->getComponent<GfComCollider>();
+      if (collider != nullptr) {
+        for (u32 i = 0; i < 2; i++) {
+          fw::ColiObject *coli = collider->unknown18[i];
+          if (coli != nullptr) {
+            coli->setActivate(false);
+          }
+        }
+      }
+    }
+  }
+  mapObj->reqDisposeGob(gmk::toBdatF32(Bdat::getValCheck(bdat, "mapobj_fadeOUT_TIME", id, gmk::BDAT_TYPE_UNKNOWN_8)), 1);
+  fw::EffectPack *pack = GfFieldManager::getEffectPack();
+  if (pack != nullptr) {
+    const char *name = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, "mapobjeffect", id, gmk::BDAT_TYPE_UNKNOWN_7));
+    if (name != nullptr && name[0] != '\0') {
+      void *asset = fw::EffectManager::get()->search(name, pack);
+      if (asset != nullptr && !fw::EffectManager::get()->isLoop(asset)) {
+        u32 effect = fw::EffectManager::get()->create(asset, true);
+        if (effect != 0) {
+          fw::EffectManager::get()->setCategory(effect, static_cast<fw::EF_CATEGORY>(1));
+          effect::SendParam param;
+          param.unknown00.unknown011(mapObj->m_createBaseInfo.m_xform->unknown10);
+          mm::Vec3 position = mapObj->m_createBaseInfo.m_xform->unknown00;
+          param.unknown00.rows[3][0] += position.x;
+          param.unknown00.rows[3][1] += position.y;
+          param.unknown00.rows[3][2] += position.z;
+          param.unknown60.x = mapObj->m_createBaseInfo.m_xform->unknown20.x;
+          fw::EffectManager::get()->setParam(effect, &param);
+        }
+      }
+    }
+  }
+  u16 seId = Bdat::getValCheck(bdat, "mapobjSE", id, gmk::BDAT_TYPE_UNKNOWN_2);
+  if (seId != 0) {
+    if (unknown4d0 != 0) {
+      if (fw::SoundManager::get()->isLoop(unknown4d0)) {
+        fw::SoundManager::get()->stopSe(unknown4d0, 0.0f);
+      }
+      unknown4d0 = 0;
+    }
+    playMapObjSe(unknown4d0, seId, GfFieldSound::get()->getMapPack(), mapObj);
+  }
+  unknown248 = static_cast<u16>(Bdat::getValCheck(bdat, "mapobj_nextwait", id, gmk::BDAT_TYPE_UNKNOWN_2));
+  unknown24c = 0.0f;
+  unknown238 = &GfFieldMapGimmick::seqMapObj_nextwait;
+}
+
 void GfFieldMapGimmick::seqMapObj_nextwait(f32 deltaTime) {
   unknown24c += deltaTime;
   if (unknown24c < unknown248) {
@@ -518,10 +621,10 @@ void GfFieldWarp::onFsSucceeded() {
       if (self != nullptr) {
         MsgPcFieldNotifyWarp message;
         const gmk::GmkWarp::unknown004 *points = warp->unknown005();
-        const f32 *position = m_GF_OBJ_HANDLE == warp->unknown50[0] ? points[1].unknown00 : points[0].unknown00;
-        message.unknown10.x = position[0];
-        message.unknown10.y = position[1];
-        message.unknown10.z = position[2];
+        const mm::Vec3 &position = m_GF_OBJ_HANDLE == warp->unknown50[0] ? points[1] : points[0];
+        message.unknown10.x = position.x;
+        message.unknown10.y = position.y;
+        message.unknown10.z = position.z;
         message.unknown20 = m_GF_OBJ_HANDLE == warp->unknown50[0] ? points[1].unknown0c : points[0].unknown0c;
         message.unknown28 = warp->getBindedBdatFp();
         message.unknown30 = warp->m_createInfo.unknown18;

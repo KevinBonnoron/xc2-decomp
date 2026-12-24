@@ -3,15 +3,24 @@
 #include <math.h>
 
 #include "bdat.h"
+#include "fw/fw_transform.h"
+#include "gf/data/gf_bdat_chrenarrange.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_obj_enemy.h"
+#include "gf/object/component/enemy/gf_beh_field_owner.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
+#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gmk/gmk_base.h"
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/unique_ptr.h"
 
 namespace gf {
 
@@ -114,6 +123,63 @@ void GfFieldEnemySensor::createByGmkBattleLock() {
   createInfo.unknown04 = gmk::GMK_TYPE_BATTLE_LOCK;
   createInfo.unknown08 = m_createInfo.unknown4c;
   m_gmkAcc.create(createInfo);
+}
+
+void GfFieldEnemySensor::update(GF_OBJ_HANDLE *handle, const IGfBehFieldOwner &owner) {
+  unknown98 = false;
+  unknown99 = false;
+  unknownf0 = false;
+  if (m_createInfo.unknown44 <= 0) {
+    return;
+  }
+  if (!gmk::isPlayerExist()) {
+    return;
+  }
+  GfObjAcc acc(handle);
+  if (!acc.isValidTransform()) {
+    return;
+  }
+  if (!m_gmkAcc.isValid() && !GfBdatChrEnArrange::get()->isChrEnArrangeFlagAlwaysAttack(owner.getBdatId_CHR_EnArrange())) {
+    DataParamAcc leader(GfGameManager::getPartyLeaderDriver());
+    u32 leaderLevel = leader.getLevel(false);
+    DataParamAcc self(handle);
+    u32 level = self.getLevel(false);
+    if (level + 8 <= leaderLevel) {
+      return;
+    }
+  }
+  unknown80 = GfGameObjEnemy::isGenusLink(handle);
+  GfComEnvSensor *envSensor = acc.getObj()->getComponent<GfComEnvSensor>();
+  bool isSensorOff = envSensor != nullptr && envSensor->unknown360.get()->unknown00 != 0;
+  const mm::Vec3 &playerPos = gmk::getPlayerPos();
+  if (!isSensorOff) {
+    const fw::Transform &transform = unknown61 ? owner.getTransformToSearchPlayer() : acc.getWorldTransform();
+    mm::Vec3 delta = playerPos - transform.unknown00;
+    f32 distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    f32 rate = static_cast<f32>(GfGameManager::getOwnerBonus()->unknown00[OWNER_BONUS_UNKNOWN_9]) * -0.01f + 1.0f;
+    if (rate < 0.5f) {
+      rate = 0.5f;
+    } else if (rate > 1.0f) {
+      rate = 1.0f;
+    }
+    f32 radiusSq = unknown90 * rate * rate;
+    unknown98 = distanceSq <= radiusSq;
+    if (distanceSq > 0.000001f) {
+      const mm::Vec3 &axis = unknown61 ? mm::Vec3::unitX : mm::Vec3::unitZ;
+      mm::Quat rotation = mm::Quat::mul(unknown70, transform.unknown10);
+      mm::Vec3 front = rotation.rotate(axis);
+      mm::Vec3 direction = delta * (1.0f / sqrtf(distanceSq));
+      f32 dot = direction.unknown005(front);
+      unknown99 = unknown94 < dot;
+    } else {
+      unknown99 = true;
+    }
+    unknownac = distanceSq <= unknowna8;
+  }
+  if (unknown60 != 0 && m_gmkAcc.isValid()) {
+    unknownf0 = m_gmkAcc.m_aGmkBase->isInsideShape(playerPos, 0.0f);
+  }
+  debugDraw(handle, owner);
 }
 
 void GfFieldEnemySensor::debugDraw(GF_OBJ_HANDLE *handle, const IGfBehFieldOwner &) const {

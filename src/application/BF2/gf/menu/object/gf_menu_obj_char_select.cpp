@@ -8,6 +8,8 @@
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_data_party.h"
+#include "gf/data/gf_data_util.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
@@ -282,6 +284,45 @@ void GfMenuObjCharSelect::dispOffCopyChar(ui::UIObjectAcc &acc, u32 type) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: moves out or dims one character layer of the sub menu. User: GfMenuObjCharSelect::moveCharSubMenuOut (0x7100432334, 236 instructions).
+// Written in the loop, the body of the first unrolled copy of the arm without `all` goes out of line (252 instructions); a helper for the selected character alone gives 251,
+// one for the dim statements 252.
+static void moveCharLayer(GfMenuObjUtil::CtrlParam &param, ui::UIObjectAcc &acc, u32 i, u32 kind, mm::mtl::FixedArray<int, 8> &controls, bool all) {
+  u32 layer = acc.searchChild(unknown008[i]);
+  if (i == kind) {
+    u32 move;
+    if (kind != 0) {
+      move = acc.searchChild("LAY_char_bl_move");
+    } else {
+      move = acc.searchChild("LAY_char_dr_move");
+    }
+    param.unknown007("warp_l", 0);
+    param.unknown11 = true;
+    GfMenuObjUtil::startCtrl(move, param, nullptr);
+    param.unknown004("fade_in_r");
+    param.unknown11 = true;
+    controls[kind] = GfMenuObjUtil::startCtrl(layer, param, nullptr);
+  } else if (all) {
+    param.unknown08 = 1;
+    param.unknown0c = 0;
+    param.unknown00 = 0.4f;
+    GfMenuObjUtil::startCtrl(layer, param, nullptr);
+  }
+}
+
+void GfMenuObjCharSelect::moveCharSubMenuOut(ui::UIObjectAcc &acc, u32 kind, mm::mtl::FixedArray<int, 8> controls, bool all) {
+  GfMenuObjUtil::CtrlParam param;
+  for (u32 i = 0; i < 4; i++) {
+    moveCharLayer(param, acc, i, kind, controls, all);
+  }
+  u32 status = acc.searchChild("LAY_status");
+  param.unknown08 = 1;
+  param.unknown0c = 0;
+  param.unknown00 = 0.4f;
+  GfMenuObjUtil::startCtrl(status, param, nullptr);
+}
+
 void GfMenuObjCharSelect::moveCharSubMenuIn(ui::UIObjectAcc &acc, u32 kind, mm::mtl::FixedArray<int, 8> controls, bool fade, bool solo) {
   GfMenuObjUtil::CtrlParam param;
   ui::UIObjectAcc menu(acc.searchChild("LAY_sub_menu"));
@@ -397,6 +438,49 @@ void GfMenuObjCharSelect::dispOffChar(u32 type) {
 }
 
 void GfMenuObjCharSelect::execCharPosScale(u32 type) { unknown159(unknown001, 0x109, type); }
+
+void GfMenuObjCharSelect::updateSpecialOperation() {
+  ui::UIObjectAcc acc(unknown18, "LAY_char");
+  u32 operation = 0xff;
+  bool isSpecial = false;
+  if (unknown3f8 == 0) {
+    if (GfMenuReference::getReferenceDriverID(0) == 2) {
+      bool isEnable = GfDataUtil::getScenarioFlag() >= 7042;
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, isEnable);
+      if (isEnable) {
+        operation = 2;
+      }
+    } else {
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, false);
+    }
+  } else {
+    u32 blade = GfMenuReference::getReferenceBladeID(0);
+    if (blade == 1001 && GfDataUtil::getScenarioFlag() > 5000) {
+      operation = 0;
+      isSpecial = true;
+    } else if (blade == 1002 && GfDataUtil::getScenarioFlag() > 5000) {
+      operation = 1;
+      isSpecial = true;
+    } else if (blade == 1011) {
+      u16 flag = GfDataUtil::getScenarioFlag();
+      bool isEnable = flag >= 7042;
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, isEnable);
+      // Not `flag >= 7042`: only the negated form keeps the game's second test (`cmp #3521; b.lo`).
+      if (!(flag < 7042)) {
+        operation = 3;
+      }
+    } else {
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, false);
+    }
+  }
+  if (isSpecial) {
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, true);
+  }
+  if (operation != 0xff) {
+    GfMenuObjOperationInfo::changeText(acc.unknown10, 0xd, operation);
+  }
+  unknown748 = operation;
+}
 
 int GfMenuObjCharSelect::getEquipBladeNum(u32 driver, const mm::mtl::FixedArray<DriverData, 5> &party) {
   int num = 0;
@@ -1876,6 +1960,57 @@ void GfMenuObjCharSelect::setupCharSubMenu(ui::UIObjectAcc &acc, mm::mtl::FixedV
       icon.setDisp(false);
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Requests an event with its type and first parameter on a UI object. Its user refreshCharSelect (0x710042e5fc) gets the game's stack slot order only with the event local of a helper (the event
+// shares the slot of the first blade layer, ahead of the main layer); written inline the slots differ.
+static inline void requestTypedObjectEvent(u32 handle, u16 type, u32 param0) {
+  ui::EventData event;
+  event.unknown10_u64 = 0;
+  event.unknown0c = 0;
+  event.unknown00 = type;
+  event.unknown08 = param0;
+  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
+}
+
+void GfMenuObjCharSelect::refreshCharSelect(u32 character) {
+  ui::UIObjectAcc acc(unknown18, "LAY_main");
+  m_menuDriverList->getIndex(false);
+  u32 index = 0;
+  for (u32 i = 0; i < m_menuDriverList->getSize(); i++) {
+    if (m_menuDriverList->getContents(i).unknown00 == character) {
+      index = i;
+      break;
+    }
+  }
+  m_menuDriverList->setIndex(index);
+  u32 driver = m_menuDriverList->getContents(m_menuDriverList->getIndex(false)).unknown00;
+  adjustBladeList(unknown3a8, unknown50, unknown30, driver);
+  u32 count = 0;
+  for (u32 i = 0; i < 3; i++) {
+    u32 blade = unknown3a8[index].unknown04[i];
+    ui::UIObjectAcc layer(acc.searchChild(unknown008[i + 1]));
+    ui::UIObjectAcc status(acc.searchChild(unknown010[i + 1]));
+    if (GfMenuObjUtil::isValidBlade(blade)) {
+      layer.setDisp(true);
+      status.setDisp(true);
+      count++;
+    } else {
+      layer.setDisp(false);
+      status.setDisp(false);
+    }
+  }
+  requestTypedObjectEvent(acc.searchChild("LAY_char"), 0x101, count);
+  ui::UIObjectAcc icon(acc.searchChild("LAY_status_dr"), "IMG_status_dr_icon");
+  if (GfDataParty::isPartyBattleMember(driver)) {
+    icon.setImageIndex(GfDataParty::getDriverPartyID(driver));
+    icon.setDisp(true);
+  } else {
+    icon.setDisp(false);
+  }
+  GfMenuReference::setReferenceDriverID(0, driver);
+  setDriverPos(acc, unknown3a8, driver);
 }
 
 u32 GfMenuObjCharSelect::refreshDriver(ui::UIObjectAcc acc, u32 driver) {

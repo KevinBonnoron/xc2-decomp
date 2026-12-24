@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "bdat.h"
 #include "event/alpha_manager.h"
 #include "event/alpha_obj.h"
 #include "event/attach_actor_base.h"
@@ -19,6 +20,7 @@
 #include "event/mdlstm_manager.h"
 #include "event/model_manager.h"
 #include "event/model_obj.h"
+#include "event/model_util.h"
 #include "event/offscr_manager.h"
 #include "event/skip_manager.h"
 #include "event/tar_axis.h"
@@ -362,11 +364,11 @@ void CharaObj::exitModelStream() {
   m_charaSetPos.unknown08 = gf::unknown020;
   m_charaSetRot.unknown08 = gf::unknown020;
   m_charaSetTar.unknown10 = gf::unknown020;
-  m_charaSetTar.unknown18 = 0;
-  m_charaSetTar.unknown20 = 0;
-  m_charaSetTar.unknown28 = 0;
-  m_charaSetTar.unknown30 = 0;
-  m_charaSetTar.unknown38 = 0;
+  m_charaSetTar.m_charaTarPlayer = nullptr;
+  m_charaSetTar.m_charaTarPlayerMot = nullptr;
+  m_charaSetTar.m_charaLensPlayer = nullptr;
+  m_charaSetTar.m_charaDysUpdater = nullptr;
+  m_charaSetTar.m_iAttachActor = nullptr;
   m_charaSetTar.unknown40.x = 0.0f;
   m_charaSetTar.unknown40.y = 1.0f;
   m_charaSetTar.unknown40.z = 0.0f;
@@ -409,6 +411,22 @@ void CharaObj::renderBone() {
       static_cast<AttachActorBase *>(m_iAttachActor)->render();
     }
   }
+}
+
+void CharaObj::tail(const FrameInfo &info) {
+  if (!unknownca0.test(FLAG_UNKNOWN_3)) {
+    return;
+  }
+  unknown29d8.update();
+  m_charaPartUpdater.updateRequest();
+  m_charaEffectPlayer.update(info.unknown0c);
+  m_charaTarPlayer.update(info.unknown0c);
+  m_charaTarPlayerMot.update(info.unknown0c);
+  m_charaLensPlayer.update(info.unknown0c);
+  m_charaIKUpdater.update(info.unknown0c);
+  m_charaWinkPlayer.update(info.unknown0c);
+  m_charaWeightPlayer.update(info.unknown0c);
+  m_charaDysUpdater.update(info.unknown0c);
 }
 
 void CharaObj::setPos(const mm::Vec3 &pos) {
@@ -726,6 +744,160 @@ void CharaObj::playMotion(const char *name, f32 frame, f32 blend, f32 speed) {
   }
 }
 
+// Inferred role: plays the idle motion of the driver or blade on both weapons; original name unknown.
+template <class T> static void unknown900(T *model, gf::GF_OBJ_HANDLE *const &handle) {
+  if (model == nullptr) {
+    return;
+  }
+  gf::GF_OBJ_HANDLE *weapon = model->getWeaponHandleRight();
+  if (weapon != gf::unknown020) {
+    const char *motion = gf::GfObjUtil::getAssetMotionName(weapon);
+    const char *base = gf::GfObjUtil::getModelBaseName(handle);
+    if (motion != nullptr && base != nullptr && *motion != '\0' && *base != '\0') {
+      mm::mtl::FixStr<64> name;
+      name.format("%s_%s_idle", motion, base);
+      model->playAnimWeaponRightCS(name.c_str());
+    }
+  }
+  weapon = model->getWeaponHandleLeft();
+  if (weapon != gf::unknown020) {
+    const char *motion = gf::GfObjUtil::getAssetMotionName(weapon);
+    const char *base = gf::GfObjUtil::getModelBaseName(handle);
+    if (motion != nullptr && base != nullptr && *motion != '\0' && *base != '\0') {
+      mm::mtl::FixStr<64> name;
+      name.format("%s_%s_idle", motion, base);
+      model->playAnimWeaponLeftCS(name.c_str());
+    }
+  }
+  model->setWeaponFieldMount();
+}
+
+// Inferred role: the type of the model, -1 without a model; original name unknown.
+static int unknown901(const gf::GfEvtModel *model) { return model != nullptr ? model->unknown18 : -1; }
+
+// Inferred role: shows or hides one weapon of the model; original name unknown.
+template <class T> static void unknown902(T *model, bool isLeft, bool isDisp) {
+  if (model != nullptr) {
+    model->setDispWeapon(isLeft, isDisp);
+  }
+}
+
+// 0x71000c60e0, 1152 instructions. isDisp is a variable: the game reads the name again after the value.
+void CharaObj::initModelStream() {
+  if (m_modelObj != nullptr) {
+    if (unknownca4 == STATE_UNKNOWN_4) {
+      mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 1.0f, 1.0f);
+    }
+    if (unknownca4 == STATE_UNKNOWN_5) {
+      mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 1.0f, 1.0f);
+    }
+    return;
+  }
+  exitModelStream();
+  bool isStream = false;
+  bool isWeapon = false;
+  u32 weaponId = 0;
+  bool isLeft = false;
+  m_modelObj = nullptr;
+  if (unknownca4 == STATE_UNKNOWN_5) {
+    isStream = true;
+    switch (unknowncec) {
+    case CHARA_TYPE_UNKNOWN_1:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_1, unknowncf0, unknownd3c);
+      break;
+    case CHARA_TYPE_UNKNOWN_2:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_2, unknowncf0, unknownd3c);
+      break;
+    case CHARA_TYPE_UNKNOWN_3:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_3, unknowncf0, unknownd3c);
+      break;
+    case CHARA_TYPE_UNKNOWN_5:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_4, unknowncf0, unknownd3c);
+      break;
+    default:
+      break;
+    }
+  }
+  if (m_modelObj == nullptr && unknownca4 == STATE_UNKNOWN_4) {
+    m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(unknowncf4.c_str(), unknownd3c);
+    if (m_modelObj->unknown10 == MODEL_TYPE_UNKNOWN_5) {
+      weaponId = m_modelObj->unknown14;
+      isLeft = m_modelObj->m_OPTION.unknown04 != 0;
+      isWeapon = true;
+    }
+  }
+  unknownd40 = m_modelObj->unknown120;
+  unknownd48 = m_modelObj->unknown128;
+  m_charaIKUpdater.create(unknownd40);
+  m_charaWeightPlayer.create(unknownd40, this);
+  m_charaTarPlayer.create(unknownd40, &m_charaIKUpdater);
+  m_charaTarPlayerMot.create(unknownd40, &m_charaWeightPlayer);
+  m_charaLensPlayer.create(&m_charaIKUpdater);
+  m_charaDysUpdater.create(unknownd40);
+  m_charaEffectPlayer.create(unknownd40);
+  m_charaPartUpdater.create(unknownd40, unknownd48);
+  m_charaWinkPlayer.create(&m_charaWeightPlayer);
+  m_charaSetPos.unknown08 = unknownd40;
+  m_charaSetRot.unknown08 = unknownd40;
+  m_charaSetTar.unknown019(unknownd40, &m_charaTarPlayer, &m_charaTarPlayerMot, &m_charaLensPlayer, &m_charaDysUpdater, m_iAttachActor);
+  m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+  m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaLinerPos.unknown18 = unknownd3c;
+  m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaPlayMotion.unknown10 = unknownd40;
+  m_charaPlayMotion.m_charaIKUpdater = &m_charaIKUpdater;
+  m_charaPlayMotion.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaPlayMotion.unknown08 = !(isStream || isWeapon);
+  m_charaPlayEva.unknown10 = unknownd48;
+  m_charaPlayEva.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaPlayEva.unknown08 = isStream ? CharaPlayEva::FLAG_UNKNOWN_0 : 0;
+  if (isWeapon) {
+    m_charaPlayEva.unknown08 |= CharaPlayEva::FLAG_UNKNOWN_1;
+  }
+  m_charaPlayEvaEff.unknown10 = unknownd48;
+  m_charaPlayEvaEff.m_charaEffectPlayer = &m_charaEffectPlayer;
+  m_charaPlayEvaEff.unknown08 = 0;
+  m_charaHideWpn.unknown08.clear();
+  if (isWeapon) {
+    m_charaHideWpn.unknown08.set(CharaHideWpn::FLAG_UNKNOWN_0, true);
+    m_charaHideWpn.unknown08.set(CharaHideWpn::FLAG_UNKNOWN_1, isLeft);
+    m_charaHideWpn.unknown0c = weaponId;
+  } else {
+    m_charaHideWpn.unknown08.set(CharaHideWpn::FLAG_UNKNOWN_0, false);
+  }
+  m_charaMount.unknown08 = unknownd48;
+  m_charaFade.unknown08 = unknownd40;
+  m_charaSetIdle.unknown10 = unknownd40;
+  m_charaSetIdle.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaMount.m_charaDysUpdater = &m_charaDysUpdater;
+  if (unknownca0.test(FLAG_UNKNOWN_1)) {
+    static_cast<AttachActorCS *>(m_iAttachActor)->setActor(unknownd40);
+  }
+  ModelUtil::setupRenderState(unknownd40);
+  CharaUtil::setGravity(unknownd40, false);
+  m_charaIKUpdater.setFootIK(false, CharaIKUpdater::FOOT_TYPE_UNKNOWN_0);
+  if (unknownd38 != 0) {
+    const char *names[] = {"ExtraParts1", "ExtraParts2", "ExtraParts3", "ExtraParts4", "ExtraParts5", "ExtraParts6", nullptr};
+    u8 *bdat = Bdat::getFP("RSC_NpcList");
+    Bdat::getIdTop(bdat);
+    Bdat::getIdCount(bdat);
+    for (const char **name = names; *name != nullptr; name++) {
+      bool isDisp = Bdat::getVal(bdat, *name, unknownd38).valueU8;
+      m_charaPartUpdater.setExtDisp(*name, isDisp);
+    }
+  }
+  if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_0) {
+    unknown900(static_cast<gf::GfEvtModelDriver *>(unknownd48), unknownd40);
+  }
+  if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_1) {
+    unknown900(static_cast<gf::GfEvtModelBlade *>(unknownd48), unknownd40);
+  }
+  updateScaleWeapon();
+  updateHideWeapon(false);
+  updateHideWeapon(true);
+  updateDispJiji();
+}
+
 void CharaObj::playMotionABC(const char *nameA, const char *nameB, const char *nameC, f32 frameA, f32 frameB, f32 frameC, f32 blendA, f32 blendB, f32 blendC) {
   if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
     return;
@@ -924,6 +1096,22 @@ void CharaObj::setScaleWeapon(f32 scale) {
 void CharaObj::updateScaleWeapon() {
   if (unknownd48 != nullptr && unknownd48->unknown18 == gf::GF_EVT_MODEL_UNKNOWN_2) {
     static_cast<gf::GfEvtModelWeapon *>(unknownd48)->setScale(unknown3048);
+  }
+}
+
+// 0x71000c8804, 50 instructions. isDisp is computed before the guard: inside it the mask of isLeft is shared with the first call's argument (49 instructions).
+void CharaObj::updateHideWeapon(bool isLeft) {
+  bool isDisp = unknown304c[isLeft] == 0;
+  if (unknownd48 != nullptr) {
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_0) {
+      unknown902(static_cast<gf::GfEvtModelDriver *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_1) {
+      unknown902(static_cast<gf::GfEvtModelBlade *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_5) {
+      unknown902(static_cast<gf::GfEvtModelEnemy *>(unknownd48), isLeft, isDisp);
+    }
   }
 }
 

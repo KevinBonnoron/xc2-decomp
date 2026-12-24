@@ -251,7 +251,7 @@ public:
   void flushViewport();
   void pushRect(const mm::Rect<int> &viewport, const mm::Rect<int> &scissor, const mm::Rect<int> &renderRect, bool isFlush);
   void popRect();
-  void pushWholeRect(const mm::Rect<int> &rect, bool isFlush);
+  void unknown001(const mm::Rect<int> &rect, bool isFlush);
   mm::Rect<int> &getViewport();
   mm::Rect<int> &getRenderRect();
   GraphQue *createQue(u32 size);
@@ -280,15 +280,14 @@ static_assert(offsetof(DevGraphQue, unknown58) == 0x58, "");
 static_assert(offsetof(DevGraphQue, unknown268) == 0x268, "");
 static_assert(offsetof(DevGraphQue, unknown478) == 0x478, "");
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Pushes one rect as viewport and scissor, with a render rect of the same size at the origin. The DevGraphQue constructor (1.0.0: 0x7100714a14, 92 instructions) builds the root rect at sp+0x10 and
-// the render rect at sp+0x20 (0x7100714af0-0x7100714afc), a slot it reuses after the call (str w8, [sp, #0x20] at 0x7100714b28): the render rect is the stack object of an inlined callee.
-// DevGraphQue::popRect (0x71007133e0, not matched) holds the same call with true (0x71007134a0-0x71007134c4).
-// Forms tried without the helper, written in the constructor, all 92 instructions with the two rects in other stack slots unless said: the render rect as a temporary argument, as a named local
-// after the root rect, as a named local before it (both built from width and height locals), in a block of its own, both rects in one block (three orders), the root rect copied from the render
-// rect, three temporaries (94). One form matches, a block that declares the render rect first and assigns it after the root rect is built: it needs that declaration order only to choose the
-// stack slot, the same block with the render rect initialised where it is declared does not match. A helper that also builds the root rect does not match either.
-inline void DevGraphQue::pushWholeRect(const mm::Rect<int> &rect, bool isFlush) { pushRect(rect, rect, mm::Rect<int>(0, 0, rect.width, rect.height), isFlush); }
+// Inferred role: pushes one rect as viewport and scissor, with a render rect of the same size at the origin; original name unknown. The DevGraphQue constructor (1.0.0: 0x7100714a14, 92 instructions)
+// builds the root rect at sp+0x10 and the render rect at sp+0x20 (0x7100714af0-0x7100714afc), a slot it reuses after the call (str w8, [sp, #0x20] at 0x7100714b28): the render rect is the stack
+// object of an inlined callee. DevGraphQue::popRect (0x71007133e0) calls it with true (0x71007134a0-0x71007134c4). Forms tried without the helper, written in the constructor, all 92 instructions with
+// the two rects in other stack slots unless said: the render rect as a temporary argument, as a named local after the root rect, as a named local before it (both built from width and height locals),
+// in a block of its own, both rects in one block (three orders), the root rect copied from the render rect, three temporaries (94). One form matches, a block that declares the render rect first and
+// assigns it after the root rect is built: it needs that declaration order only to choose the stack slot, the same block with the render rect initialised where it is declared does not match. A helper
+// that also builds the root rect does not match either.
+inline void DevGraphQue::unknown001(const mm::Rect<int> &rect, bool isFlush) { pushRect(rect, rect, mm::Rect<int>(0, 0, rect.width, rect.height), isFlush); }
 
 inline void GraphQue::unknown001() {
   unknown28 = unknown10[m_devGraphQue->m_even];

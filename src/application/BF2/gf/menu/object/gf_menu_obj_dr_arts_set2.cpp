@@ -1,8 +1,11 @@
 #include "gf/menu/object/gf_menu_obj_dr_arts_set2.h"
 
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_driver_arts.h"
 #include "gf/data/gf_item_id.h"
+#include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
 #include "gf/menu/adapter/gf_menu_arts_adapter.h"
@@ -10,6 +13,7 @@
 #include "gf/menu/adapter/gf_menu_diff_adapter.h"
 #include "gf/menu/adapter/gf_menu_weapon_type_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_reference_number.h"
 #include "gf/menu/gf_menu_types.h"
@@ -17,18 +21,22 @@
 #include "gf/menu/list/gf_menu_blade_list.h"
 #include "gf/menu/list/gf_menu_item_list.h"
 #include "gf/menu/object/gf_menu_obj_char_select.h"
+#include "gf/menu/object/gf_menu_obj_cmn_status.h"
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
+#include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/util/gf_equip_util.h"
 #include "gf/util/gf_item_util.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
+#include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
@@ -181,6 +189,418 @@ void GfMenuObjDrArtsSet2::MainListener::reciveEvent(const ui::EventData &event, 
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjDrArtsSet2::WpnTypeListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjDrArtsSet2->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    setupWpnType(acc, m_menuObjDrArtsSet2->unknown0a0, m_menuObjDrArtsSet2->m_menuArtsList, m_menuObjDrArtsSet2->m_menuBladeList);
+    if (m_menuObjDrArtsSet2->unknown28.size() != 0) {
+      GfMenuObject::setupInputSelection(handle, 0, m_menuObjDrArtsSet2->unknown28.size());
+      GfMenuObject::setupPadLineSelection(handle, 7);
+    }
+    ui::UISelectObjList::CreateParam createParam;
+    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+    m_menuObjDrArtsSet2->unknown0b8 = ui::UISelectObjList::create(createParam);
+    m_menuObjDrArtsSet2->unknown0b8->pickupObject(acc.unknown10, "LAY_wpn@%02d", 1);
+    if (!GfGameManager::isClearGame()) {
+      acc.setDispChild(false, "LAY_wpn_list_ex");
+    } else {
+      m_menuObjDrArtsSet2->unknown0b8->pickupObject(acc.unknown10, "LAY_wpn@%02d", 0xf);
+    }
+    acc.setDisp(false);
+    unknown0c = -1;
+    unknown10 = 0;
+    break;
+  }
+  case GfMenuTypes::unknown003_257: {
+    u32 driver = GfMenuReference::getReferenceDriverID(0);
+    refreshLvUp(acc, driver, m_menuObjDrArtsSet2->unknown0a0->unknown0c, m_menuObjDrArtsSet2->m_menuArtsList);
+    refreshLvUpWpn(acc, driver, m_menuObjDrArtsSet2->unknown28);
+    GfMenuObjOperationInfo::setActionEnable(handle, 9, m_menuObjDrArtsSet2->m_menuItemList->getSize() != 0);
+    GfMenuObject::enableInput(handle);
+    GfMenuObjCmnStatus::setInputEnable();
+    GfMenuObjMainMenu2::setCloseKeyEnable(true);
+    GfMenuObjMainMenu2::openCharChange(acc.unknown10, 0, false);
+    break;
+  }
+  case 3:
+    switch (event.unknown08) {
+    case 1:
+      if (m_menuObjDrArtsSet2->unknown28.size() != 0) {
+        GfMenuObject::enableInput(handle);
+        GfMenuObjMainMenu2::openCharChange(acc.unknown10, 0, false);
+      }
+      break;
+    case 2:
+      acc.setDisp(false);
+      break;
+    }
+    break;
+  case 6: {
+    int index = event.unknown08;
+    int prev = event.unknown0c;
+    if (index >= 0 && index < m_menuObjDrArtsSet2->unknown28.size()) {
+      mm::mtl::FixStr<32> name;
+      m_menuObjDrArtsSet2->unknown0a0->unknown162(m_menuObjDrArtsSet2->unknown28[index]);
+      if (prev != -1) {
+        name.format("IMG_wpn_select@%02d", prev + 1);
+        acc.setDispChild(false, name.c_str());
+      }
+      name.format("IMG_wpn_select@%02d", index + 1);
+      acc.setDispChild(true, name.c_str());
+      m_menuObjDrArtsSet2->unknown0b8->setIndex(index);
+      {
+        GfMenuObjUtil::CtrlParam select;
+        select.unknown008("cmn_fade_emotion", "fade_in_select");
+        select.unknown11 = true;
+        GfMenuObjUtil::startCtrl(m_menuObjDrArtsSet2->unknown0b8->getSelectObject(), select, nullptr);
+      }
+      u32 driver = GfMenuReference::getReferenceDriverID(0);
+      u32 weaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+      refreshArtsList(acc, m_menuObjDrArtsSet2->m_menuArtsList, driver, weaponType, m_menuObjDrArtsSet2->m_menuBladeList);
+      refreshLvUp(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList);
+      {
+        GfMenuObjUtil::CtrlParam info;
+        info.unknown004("fade_in_l");
+        info.unknown11 = true;
+        info.unknown14 = 8;
+        GfMenuObjUtil::startCtrl(acc.searchChild("LAY_wpn_arts_info"), info, nullptr);
+      }
+      // `prev != -1 && index != prev` is folded with the `prev != -1` test above and costs one instruction more (719 against the game's 718); the early-out form matches.
+      if (prev == -1 || index == prev) {
+        break;
+      }
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1:
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      GfMenuObject::disableInput(handle);
+      unknown10 = 0;
+      GfMenuObject::sendCloseEvent(acc.unknown10, 0, 0.0f);
+      GfMenuObject::sendOpenEvent(acc.searchSibiling("LAY_arts"), 0, 0.0f);
+      GfMenuObject::setCallContextEventHandler(m_menuObjDrArtsSet2->unknown0c8, 0);
+      GfMenuObjMainMenu2::closeCharChange();
+      GfMenuObjUtil::playSECommonDecide();
+      break;
+    case 2:
+      GfMenuObject::sendCloseEvent(owner.searchChild("LAY_main"), 0, 0.0f);
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      GfMenuObject::disableInput(handle);
+      unknown10 = 0;
+      GfMenuObjMainMenu2::disableCharChange();
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    case 9: {
+      u32 driver = GfMenuReference::getReferenceDriverID(0);
+      u32 weaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+      if (checkArtsLvUp(driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, 0) == UNKNOWN001_UNKNOWN_4 &&
+          checkArtsLvUp(driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, 1) == UNKNOWN001_UNKNOWN_4 &&
+          checkArtsLvUp(driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, 2) == UNKNOWN001_UNKNOWN_4 &&
+          checkArtsLvUp(driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, 3) == UNKNOWN001_UNKNOWN_4) {
+        GfMenuManager::openCommonWindow(0xd9);
+      } else {
+        GfMenuObject::disableInput(handle);
+        GfMenuObjMainMenu2::disableCharChange();
+        m_menuObjDrArtsSet2->unknown0f8.unknown002(&GfMenuObjDrArtsSet2::seqSelectItem);
+        GfMenuObjCmnStatus::setInputDisable();
+        GfMenuObjMainMenu2::setCloseKeyEnable(false);
+      }
+      break;
+    }
+    case 0x12: {
+      bool isOpen = GfMenuObjCmnStatus::swapDrStatus();
+      GfMenuObjOperationInfo::changeText(handle, 0x12, !isOpen);
+      break;
+    }
+    }
+    break;
+  case GfMenuTypes::unknown003_33: {
+    int type = event.unknown08;
+    {
+      GfMenuBladeList::DriverSetup setup;
+      setup.unknown18 = GfMenuReference::getReferenceDriverID(0);
+      setup.unknown14 = 1;
+      m_menuObjDrArtsSet2->m_menuBladeList->setupFromDriver(setup);
+    }
+    if (type == 1) {
+      setupWpnTypeIcon(acc, m_menuObjDrArtsSet2->unknown28, m_menuObjDrArtsSet2->m_menuBladeList);
+      GfMenuObject::resetInputSelection(handle);
+      GfMenuObject::setupInputSelection(handle, 0, m_menuObjDrArtsSet2->unknown28.size());
+      GfMenuObject::setupPadLineSelection(handle, 7);
+    }
+    u32 driver = GfMenuReference::getReferenceDriverID(0);
+    u32 weaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+    refreshLvUp(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList);
+    refreshArtsList(acc, m_menuObjDrArtsSet2->m_menuArtsList, driver, weaponType, m_menuObjDrArtsSet2->m_menuBladeList);
+    if (unknown10 == 0) {
+      GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+      unknown10 = 1;
+    }
+    GfMenuObjOperationInfo::changeText(handle, 0x12, !GfMenuObjCmnStatus::isOpenDrStatus());
+    GfMenuObjOperationInfo::setActionEnable(handle, 9, m_menuObjDrArtsSet2->m_menuItemList->getSize() != 0);
+    GfMenuObjOperationInfo::setGuideText(0xd, 0);
+    refreshLvUpWpn(acc, GfMenuReference::getReferenceDriverID(0), m_menuObjDrArtsSet2->unknown28);
+    setFadeIn(handle, 0, "LAY_wpn_info");
+    setFadeInBG(acc.searchChild("LAY_wpn_bg"));
+    acc.setDisp(true);
+    break;
+  }
+  case GfMenuTypes::unknown003_34:
+    setFadeOut(handle, 0, "LAY_wpn_info");
+    setFadeOutBG(acc.searchChild("LAY_wpn_bg"));
+    break;
+  case 0x140: {
+    GfMenuReference::setReferenceDriverID(0, event.unknown08);
+    acc.setDisp(false);
+    {
+      ui::EventData open;
+      open.unknown00 = GfMenuTypes::unknown003_33;
+      open.unknown08 = 1;
+      ui::UIManager::get()->requestObjectEvent(handle, open, 0.0f);
+    }
+    GfMenuObjCharSelect::execCharPosScale(0);
+    mm::mtl::FixStr<32> name;
+    for (u32 i = 0; i < m_menuObjDrArtsSet2->unknown0b8->getSize(); i++) {
+      name.format("IMG_wpn_select@%02d", i + 1);
+      acc.setDispChild(false, name.c_str());
+    }
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjDrArtsSet2::ArtsListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjDrArtsSet2->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    setupArtsList(acc, m_menuObjDrArtsSet2->m_menuArtsList, m_menuObjDrArtsSet2->unknown0a0, m_menuObjDrArtsSet2->unknown0a8);
+    GfMenuObject::disableInput(handle);
+    acc.setDisp(false);
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      GfMenuObject::enableInput(handle);
+      GfMenuObject::setCallContextEventHandler(m_menuObjDrArtsSet2->unknown0c8, acc.unknown10);
+    }
+    break;
+  case 6: {
+    u32 index = event.unknown08;
+    u32 prev = event.unknown0c;
+    m_menuObjDrArtsSet2->m_menuArtsList->setIndex(index);
+    m_menuObjDrArtsSet2->unknown0a8->unknown162(index);
+    refreshArtsSelect(acc, index, m_menuObjDrArtsSet2->unknown0d4);
+    m_menuObjDrArtsSet2->unknown0d0 = index;
+    u32 driver = GfMenuReference::getReferenceDriverID(0);
+    u32 weaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+    unknown001 result = checkArtsLvUp(driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, index);
+    refreshLvCap(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, index);
+    acc.setDispChild(result != UNKNOWN001_UNKNOWN_4, "LAY_arts_detail_b");
+    acc.setDispChild(result != UNKNOWN001_UNKNOWN_4, "IMG_arts_detail_arrow");
+    if (prev != 0xffffffff && index != prev) {
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    break;
+  }
+  case 8: {
+    int selected = m_menuObjDrArtsSet2->unknown0d0;
+    int held = m_menuObjDrArtsSet2->unknown0d4;
+    switch (event.unknown0c) {
+    case 1: {
+      u32 driver = GfMenuReference::getReferenceDriverID(0);
+      u32 weaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+      if (held >= 0) {
+        m_menuObjDrArtsSet2->m_menuArtsList->swapContents(selected, m_menuObjDrArtsSet2->unknown0d4);
+        mm::mtl::FixedArray<u32, 3> slotArts;
+        for (u32 i = 0; i < 3; i++) {
+          slotArts[i] = m_menuObjDrArtsSet2->m_menuArtsList->getContents(i).unknown00;
+        }
+        GfDataDriverArts::setSlotArts(driver, weaponType, slotArts);
+        m_menuObjDrArtsSet2->unknown0d4 = -1;
+        GfMenuObjOperationInfo::setGuideText(0xe, 0);
+        GfMenuObjOperationInfo::setActionEnable(handle, 9, true);
+        {
+          ui::UIObjectAcc input(acc.searchChild("LAY_arts_input"));
+          int ctrl = GfMenuObjUtil::getCtrlID(input.unknown10);
+          if (ctrl != -1) {
+            GfMenuObjUtil::stopCtrl(ctrl);
+          }
+          input.setDisp(false);
+        }
+        u32 currentDriver = GfMenuReference::getReferenceDriverID(0);
+        u32 currentWeaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+        refreshArtsSelect(acc, selected, m_menuObjDrArtsSet2->unknown0d4);
+        refreshArtsNeedWP(acc, m_menuObjDrArtsSet2->m_menuArtsList, currentDriver, currentWeaponType);
+        GfMenuObjUtil::playSE(0xb);
+        GfMenuObjOperationInfo::setActionEnable(handle, 0xc, true);
+        GfMenuObjOperationInfo::changeText(handle, 2, false);
+        GfMenuObjUtil::playSECommonDecide();
+        break;
+      }
+      u32 current = m_menuObjDrArtsSet2->unknown0d0;
+      u32 arts = m_menuObjDrArtsSet2->m_menuArtsList->getContents(current).unknown00;
+      u32 level = m_menuObjDrArtsSet2->m_menuArtsList->getContents(current).unknown04;
+      GfDataDriver::getLevel(driver);
+      if (arts == 0) {
+        break;
+      }
+      unknown001 result;
+      if (level < GfDataDriverArts::getLevelMax(arts)) {
+        result = GfDataDriverArts::getNeedLevelupWp(driver, arts) > GfDataDriverArts::getWp(driver, weaponType) ? UNKNOWN001_UNKNOWN_5 : UNKNOWN001_UNKNOWN_0;
+      } else {
+        result = UNKNOWN001_UNKNOWN_4;
+      }
+      m_menuObjDrArtsSet2->unknown0c0->reset();
+      if (result != UNKNOWN001_UNKNOWN_0) {
+        GfMenuObjCommonText::openError(m_menuObjDrArtsSet2->unknown0c0, result, 0);
+        GfMenuObjUtil::playSECommon(2);
+        break;
+      }
+      GfMenuObjCommonText::open(m_menuObjDrArtsSet2->unknown0c0, 0x19, 0);
+      GfMenuObject::setCallContextEventHandler(m_menuObjDrArtsSet2->unknown0c0, handle);
+      GfMenuObjOperationInfo::setDisp(false);
+      GfMenuObjUtil::playSECommonDecide();
+      break;
+    }
+    case 2:
+      if (held < 0) {
+        // The accessor block (two names, loadDefColor and setImageIndex) is written out here and in case 0x41 (ruling 8): as a file-local helper
+        // the game's call is not inlined and the function has 836 instructions against 902.
+        mm::mtl::FixStr<32> name;
+        name.format("TXT_arts_name@%02d", selected + 1);
+        ui::UIObjectAcc artsName(acc.searchChild(name.c_str()));
+        name.format("IMG_arts_icon_glow@%02d", selected + 1);
+        ui::UIObjectAcc glow(acc.searchChild(name.c_str()));
+        if (artsName.isValid()) {
+          artsName.loadDefColor();
+        }
+        if (glow.isValid()) {
+          glow.setImageIndex(0);
+        }
+        GfMenuObject::sendCloseEvent(handle, 0, 0.0f);
+        GfMenuObject::sendOpenEvent(owner.searchChild("LAY_wpn"), 0, 0.0f);
+        GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+        GfMenuObject::disableInput(handle);
+      } else {
+        m_menuObjDrArtsSet2->unknown0d4 = -1;
+        GfMenuObjOperationInfo::setGuideText(0xe, 0);
+        GfMenuObjOperationInfo::setActionEnable(handle, 0xc, true);
+        GfMenuObjOperationInfo::changeText(handle, 2, false);
+        refreshArtsSelect(acc, selected, m_menuObjDrArtsSet2->unknown0d4);
+      }
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    case 0xc:
+      if (selected == held || held >= 0) {
+        break;
+      }
+      m_menuObjDrArtsSet2->unknown0d4 = selected;
+      refreshArtsSelect(acc, selected, m_menuObjDrArtsSet2->unknown0d4);
+      GfMenuObjOperationInfo::setGuideText(0xf, 0);
+      GfMenuObjOperationInfo::setActionEnable(handle, 0xc, false);
+      GfMenuObjOperationInfo::changeText(handle, 2, true);
+      GfMenuObjUtil::playSECommonDecide();
+      break;
+    case 0x12: {
+      bool isOpen = GfMenuObjCmnStatus::swapDrStatus();
+      GfMenuObjOperationInfo::changeText(handle, 0x12, !isOpen);
+      break;
+    }
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_33: {
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    GfMenuObjOperationInfo::changeText(handle, 0x12, !GfMenuObjCmnStatus::isOpenDrStatus());
+    GfMenuObjOperationInfo::setGuideText(0xe, 0);
+    u32 driver = GfMenuReference::getReferenceDriverID(0);
+    u32 weaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+    mm::mtl::FixedArray<u32, 4> arts;
+    u32 count = GfMenuObjUtil::getEnableArts(arts, driver, weaponType);
+    if (count < 4) {
+      count = 3;
+    }
+    GfMenuObject::resetInputSelection(handle);
+    GfMenuObject::setupInputSelection(handle, 0, count);
+    refreshArtsNeedWP(acc, m_menuObjDrArtsSet2->m_menuArtsList, driver, weaponType);
+    setFadeIn(handle, 0, nullptr);
+    u32 wasOpen = 0;
+    if (GfMenuObjCmnStatus::isOpenDrStatus()) {
+      GfMenuObjCmnStatus::closeDrStatus();
+      wasOpen = 1;
+    }
+    unknown0c = wasOpen;
+    break;
+  }
+  case GfMenuTypes::unknown003_34:
+    if (unknown0c == 1) {
+      GfMenuObjCmnStatus::openDrStatus(1, -1);
+    }
+    setFadeOut(handle, 0, nullptr);
+    break;
+  case 0x41: {
+    int call = event.unknown08;
+    u32 param3 = event.unknown14;
+    u32 param2 = event.unknown10;
+    if (m_menuObjDrArtsSet2->unknown0c0->unknown0c == call) {
+      if (event.unknown10_u16 == 0) {
+        u32 driver = GfMenuReference::getReferenceDriverID(0);
+        u32 weaponType = m_menuObjDrArtsSet2->unknown0a0->unknown0c;
+        u32 selected = m_menuObjDrArtsSet2->unknown0d0;
+        GfGameUtil::execDriverArtsLevelUp(driver, m_menuObjDrArtsSet2->m_menuArtsList->getContents(selected).unknown00, m_menuObjDrArtsSet2->m_menuArtsList->getContents(selected).unknown04 + 1);
+        refreshArtsList(acc, m_menuObjDrArtsSet2->m_menuArtsList, driver, weaponType, m_menuObjDrArtsSet2->m_menuBladeList);
+        refreshArtsNeedWP(acc, m_menuObjDrArtsSet2->m_menuArtsList, driver, weaponType);
+        unknown001 state = checkArtsLvUp(driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
+        acc.setDispChild(state != UNKNOWN001_UNKNOWN_4, "LAY_arts_detail_b");
+        acc.setDispChild(state != UNKNOWN001_UNKNOWN_4, "IMG_arts_detail_arrow");
+        refreshLvCap(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
+        refreshParam(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
+        u32 effect = owner.searchChild("LAY_lvup_eff");
+        ui::EventData open;
+        open.unknown00 = GfMenuTypes::unknown003_33;
+        ui::UIManager::get()->requestObjectEvent(effect, open, 0.0f);
+        GfMenuObject::disableInput(handle);
+        GfMenuObjUtil::playSE(10);
+      }
+      GfMenuObjOperationInfo::setDisp(true);
+    }
+    GfMenuCallContext *context = m_menuObjDrArtsSet2->unknown0c8;
+    if (context != nullptr && context->unknown0c == call && param2 == 0) {
+      GfMenuReference::setReferenceDriverID(0, param3);
+      u32 number = m_menuObjDrArtsSet2->unknown0d0 + 1;
+      mm::mtl::FixStr<32> name;
+      name.format("TXT_arts_name@%02d", number);
+      ui::UIObjectAcc artsName(acc.searchChild(name.c_str()));
+      name.format("IMG_arts_icon_glow@%02d", number);
+      ui::UIObjectAcc glow(acc.searchChild(name.c_str()));
+      artsName.loadDefColor();
+      glow.setImageIndex(0);
+      GfMenuObject::sendCloseEvent(handle, 0, 0.0f);
+      GfMenuObject::sendOpenEvent(owner.searchChild("LAY_wpn"), 1, 0.0f);
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      GfMenuObject::disableInput(handle);
+    }
+    break;
+  }
+  default:
+    if (event.unknown00 == GfMenuTypes::unknown003_258) {
+      GfMenuObject::enableInput(handle);
+    } else {
+      ui::UIObjectListener::reciveEvent(event, handle);
+    }
     break;
   }
 }
@@ -464,6 +884,114 @@ void GfMenuObjDrArtsSet2::refreshArtsNeedWP(ui::UIObjectAcc &acc, GfMenuArtsList
     } else {
       GfMenuObjUtil::setColMulandAdd(text.unknown10, "txt_warning");
       text.setBorderWeight(2.0f);
+    }
+  }
+}
+
+void GfMenuObjDrArtsSet2::setupWpnTypeIcon(ui::UIObjectAcc &acc, mm::mtl::FixedVector<u32, 27> &weaponTypes, GfMenuBladeList *blades) {
+  u32 driver = GfMenuReference::getReferenceDriverID(0);
+  mm::mtl::FixedVector<u32, 27> bladeTypes;
+  for (u32 i = 0; i < blades->getSize(); i++) {
+    bladeTypes.push_back(GfDataBlade::getBladeWpnType(blades->getContents(i).unknown00));
+  }
+  weaponTypes.clear();
+  GfDataDriver::getEquipWpnType(weaponTypes, driver);
+  for (u32 *it = weaponTypes.begin(); it != weaponTypes.end();) {
+    mm::mtl::FixedArray<u32, 4> arts;
+    GfMenuObjUtil::getEnableArts(arts, driver, *it);
+    u32 learned = 0;
+    while (learned < 4 && GfDataDriverArts::getArtsLevel(driver, arts[learned]) == 0) {
+      learned++;
+    }
+    if (*it == 0x11) {
+      if (GfMenuObjUtil::isValidBlade(GfDataDriver::getBlade(driver, -1))) {
+        weaponTypes.erase(it);
+      } else {
+        ++it;
+      }
+    } else if (learned == 4) {
+      weaponTypes.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  // The five searches are written out: a helper taking the type gives 485 instructions with 34 differing lines.
+  u32 front = 0;
+  switch (driver) {
+  case 1:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 1) {
+        weaponTypes.erase(it);
+        front = 1;
+        break;
+      }
+    }
+    break;
+  case 2:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 3) {
+        weaponTypes.erase(it);
+        front = 3;
+        break;
+      }
+    }
+    break;
+  case 3:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 8) {
+        weaponTypes.erase(it);
+        front = 8;
+        break;
+      }
+    }
+    break;
+  case 5:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 9) {
+        weaponTypes.erase(it);
+        front = 9;
+        break;
+      }
+    }
+    break;
+  case 6:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 7) {
+        weaponTypes.erase(it);
+        front = 7;
+        break;
+      }
+    }
+    break;
+  }
+  if (front != 0) {
+    weaponTypes.insert(weaponTypes.begin(), front);
+  }
+  ui::UIObjectAcc bladeLayer(acc.unknown10, "LAY_wpn_blade");
+  bladeLayer.setDisp(true);
+  mm::mtl::FixStr<32> name;
+  for (u32 i = 0; i < 21; i++) {
+    name.format("IMG_wpn_icon@%02d", i + 1);
+    ui::UIObjectAcc icon(acc.searchChild(name.c_str()));
+    if (icon.unknown08 != nullptr) {
+      name.format("IMG_wpn_lvup@%02d", i + 1);
+      ui::UIObjectAcc levelUp(acc.searchChild(name.c_str()));
+      if (i < weaponTypes.size() && weaponTypes[i] != 0) {
+        icon.setImageIndex(weaponTypes[i] - 1);
+        icon.setDisp(true);
+        u32 &type = weaponTypes[i];
+        if (mm::mtl::find(bladeTypes.begin(), bladeTypes.end(), type) != bladeTypes.end()) {
+          icon.setMulColor("white");
+        } else if (weaponTypes[i] == 0x11) {
+          icon.setMulColor("white");
+          bladeLayer.setDisp(false);
+        } else {
+          icon.setMulColor("dr_thema01_light");
+        }
+      } else {
+        icon.setDisp(false);
+      }
+      levelUp.setDisp(icon.isDisp());
     }
   }
 }

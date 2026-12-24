@@ -99,6 +99,10 @@ public:
   void unbind();
   void bind(anm::ASMControl *asmControl, anm::Pose *pose, anm::ExtraTruckBuffer *extraTruckBuffer);
   void samplePose() override;
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: samples the pose in the space of the bones or not. Single user: gf::GfComAsm::setup (0x71004f7cb4). With the member assigned in the caller (15 forms of the flag assignment) the game's 114
+  // instructions come out with the sampler address in x20 instead of x24 (3 rows).
+  void setLocalSpace(bool isLocalSpace) { unknown32 = isLocalSpace; }
 
   anm::ASMControl *unknown18;       // Inferred role: asm control; original member name unknown.
   anm::Pose *unknown20;             // Inferred role: pose; original member name unknown.

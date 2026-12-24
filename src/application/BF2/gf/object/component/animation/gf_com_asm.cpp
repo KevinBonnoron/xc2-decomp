@@ -4,6 +4,7 @@
 
 #include "anm/anm_additive_info.h" // IWYU pragma: keep
 #include "anm/anm_asm_control.h"
+#include "anm/anm_factory.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_res_asm.h"
 #include "anm/anm_res_state_data.h"
@@ -13,12 +14,16 @@
 #include "framework/anim/anim_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/gf_component.h"
+#include "gf/object/component/model/gf_com_model.h"
+#include "gf/object/gf_obj.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/map.h"
 
 namespace anm {
 class Binding;
+class ExtraTruckBuffer;
+class Pose;
 } // namespace anm
 
 namespace gf {
@@ -47,6 +52,40 @@ GfComAsm::GfComAsm() : unknown10(nullptr), unknown148(getAllocator(ALLOCATOR_UNK
 }
 
 GfComAsm::~GfComAsm() {}
+
+void GfComAsm::setup(const SetupInfo &info) {
+  if (info.resAsm == nullptr) {
+    return;
+  }
+
+  GfComModel *model = static_cast<GfObj *>(unknown08)->getComponent<GfComModel>();
+  if (model == nullptr || model->unknown30 == nullptr) {
+    return;
+  }
+
+  anm::Pose *pose = model->unknown30;
+  anm::ExtraTruckBuffer *extraTruckBuffer = model->unknown38;
+  unknown10 = anm::Factory::createASMControl(*info.resAsm, *getAllocator(ALLOCATOR_UNKNOWN_7));
+  if (unknown10 != nullptr) {
+    unknown10->setListener(&m_asmLisener);
+    if (info.state != nullptr) {
+      unknown10->unknown70[ANIM_LAYER_UNKNOWN_0].setState(info.state, static_cast<anm::StartFrameType>(info.startFrame));
+    }
+    fw::AnimationManager *manager = fw::AnimationManager::get();
+    if (manager != nullptr) {
+      m_animAsmUpdater.bind(unknown10);
+      if (m_animAsmUpdater.unknown18 != nullptr) {
+        manager->addControlUpdater(getLayer(), m_animAsmUpdater);
+      }
+      m_animAsmPoseSampler.setLocalSpace(info.isLocalSpace);
+      m_animAsmPoseSampler.bind(unknown10, pose, extraTruckBuffer);
+      if (m_animAsmPoseSampler.unknown18 != nullptr && m_animAsmPoseSampler.unknown20 != nullptr) {
+        manager->addPoseSampler(getLayer(), m_animAsmPoseSampler);
+      }
+    }
+  }
+  unknown148.reserve(32);
+}
 
 void GfComAsm::cleanup() {
   unknown148.clear();

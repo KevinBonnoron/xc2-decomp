@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 #include "rcha/rcha_anm.h"
 #include "types.h"
@@ -21,6 +22,32 @@ public:
   int getFrameCount() const { return unknown199c; }
 
 protected:
+  // Inferred role: finds the track of each name, stores its index in slots and sets found; original name unknown.
+  void unknown003(const char *const *names, int count, bool &found, int *slots) {
+    for (int i = 0; i < unknown1990; i++) {
+      for (int j = 0; j < count; j++) {
+        if (m_rchaAnm[i].unknown84 == hashStr(names[j])) {
+          m_rchaAnm[i].unknown00 = names[j];
+          slots[j] = i;
+          found = true;
+        }
+      }
+    }
+  }
+
+  // Inferred role: finds the first track of each name and stores its index in slots; original name unknown.
+  void unknown004(const char *const *names, u32 count, int *slots) {
+    for (int i = 0; i < unknown1990; i++) {
+      for (u32 j = 0; j < count; j++) {
+        if (m_rchaAnm[i].unknown84 == hashStr(names[j])) {
+          m_rchaAnm[i].unknown00 = names[j];
+          slots[j] = i;
+          break;
+        }
+      }
+    }
+  }
+
   mtl::ALLOC_HANDLE m_ALLOC_HANDLE;    // Inferred role: allocation handle given to setup; original member name unknown.
   RchaAnm m_rchaAnm[TRACK_UNKNOWN_48]; // Inferred role: tracks; original member name unknown.
   int unknown1990;                     // Inferred role: track count; original member name unknown.

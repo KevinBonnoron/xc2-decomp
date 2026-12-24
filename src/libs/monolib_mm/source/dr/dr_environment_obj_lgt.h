@@ -7,6 +7,7 @@
 #include "dr/dr_environment_time.h"
 #include "dr/dr_man.h"
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -24,7 +25,7 @@ class DrResWrkClipList;
 class DrShdLgtMan;
 
 struct LgtPosData {
-  f32 unknown00[16]; // Inferred role: matrix, passed to the setMat of the lights; original member name unknown.
+  mm::Mat44 unknown00; // Inferred role: matrix, passed to the setMat of the lights; original member name unknown.
   u8 _40[0x4c - 0x40];
   f32 unknown4c;    // Inferred role: light size; original member name unknown.
   f32 unknown50[3]; // Inferred role: range center; original member name unknown.
@@ -64,6 +65,12 @@ public:
     u32 unknown04; // Inferred role: fog count; original member name unknown.
   };
 
+  // Inferred type: weather variant of a light, at unknown008::unknown04; the original type name is unknown.
+  struct unknown013 {
+    u16 unknown00; // Inferred role: weather; original member name unknown.
+    u16 unknown02; // Inferred role: index of the LgtObjData of the variant; original member name unknown.
+  };
+
   // Inferred type: directional light data of the light file, at LgtObjData::unknown00; the original type name is unknown.
   struct unknown002 {
     u8 _00;
@@ -83,12 +90,16 @@ public:
     u8 _02[0x08 - 0x02];
     f32 unknown08; // Inferred role: spe intensity; original member name unknown.
     f32 unknown0c; // Inferred role: light value copied into DrLightObjPnt::unknownac; original member name unknown.
+    f32 unknown10; // Inferred role: light value copied into DrLightObjPnt::unknownb4[1]; original member name unknown.
+    u8 _14[0x1c - 0x14];
+    f32 unknown1c; // Inferred role: light value copied into DrLightObjPnt::unknownb4[0]; original member name unknown.
   };
 
   // Inferred type: spot light data of the light file, at LgtObjData::unknown00; the original type name is unknown.
   struct unknown005 {
     u16 unknown00; // Inferred role: soft shadow when 1; original member name unknown.
-    u8 _02[0x08 - 0x02];
+    u16 unknown02; // Inferred role: shadow type, index of s_nShadowTexType; original member name unknown.
+    f32 unknown04; // Inferred role: light value copied into DrLightObjSpt::unknowncc while it has a shadow; original member name unknown.
     f32 unknown08; // Inferred role: light value copied into DrLightObjSpt::unknowne0; original member name unknown.
     f32 unknown0c; // Inferred role: light value copied into DrLightObjSpt::unknownd0; original member name unknown.
     f32 unknown10; // Inferred role: angle; original member name unknown.
@@ -138,6 +149,31 @@ public:
   // Inferred role: tells whether the DrMan global table hides the light of index id (0 is never hidden); original name unknown.
   bool unknown006(u32 id) const { return id != 0 && m_drMan->isGblIdx(id); }
 
+  // Inferred role: squared distance from the camera to the range center of a light; original name unknown.
+  f32 unknown1155(const LgtPosData *pos) const {
+    f32 x = unknown210.x - pos->unknown50[0];
+    f32 y = unknown210.y - pos->unknown50[1];
+    f32 z = unknown210.z - pos->unknown50[2];
+    return x * x + y * y + z * z;
+  }
+
+  // Inferred role: the variant of a light for the current weather, the light itself when it has none; original name unknown.
+  const LgtObjData *unknown1150(const LgtObjData *data) const {
+    if (data->unknown08 & 0x800) {
+      const unknown008 *list = unknown178 + data->unknown2e;
+      if (list->unknown08 != unknown208) {
+        const unknown013 *variant = reinterpret_cast<const unknown013 *>(reinterpret_cast<const u8 *>(m_lgtFileHeader) + list->unknown04);
+        for (int i = 0; i < list->unknown00; i++, variant++) {
+          if (variant->unknown00 == unknown208) {
+            data = m_lgtObjData + variant->unknown02;
+            break;
+          }
+        }
+      }
+    }
+    return data;
+  }
+
   // Inferred role: swaps the render list buffers and starts an empty frame list; original name unknown.
   void unknown007() {
     DrEnvironmentLgtList **lists = unknown1a0;
@@ -157,6 +193,7 @@ public:
   void setupDirectinal(DrEnvironmentLgtList *list, DrLightObjDir *light, const LgtObjData *data, const LgtPosData *pos);
   void setupPoint(DrEnvironmentLgtList *list, DrLightObjPnt *light, const LgtObjData *data, const LgtPosData *pos);
   void setupSpot(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos);
+  void setupLocalIBL(DrEnvironmentLgtList *list, DrLightObjLocalIBL *light, const LgtObjData *data, const LgtPosData *pos);
   void setupBox(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos);
   void setupCapsule(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos);
   void setupOfsPos();
@@ -193,6 +230,7 @@ public:
   void callback_Relase_Spot(DrLightObj *light);
   void callback_Fog_Gbl(DrFogObjGbl *fog, DrCalcViewWork *viewWork, const LgtGlbFogObj *data);
 
+  static int s_nShadowTexType[7];
   static void (DrEnvironmentObjLgt::*s_pCallEnvRelase[])(DrLightObj *light);
   static bool (DrEnvironmentObjLgt::*s_pCallEnvChk[])(DrEnvironmentLgtList *list, DrCalcViewWork *viewWork, const LgtObjData *data);
   static bool (DrEnvironmentObjLgt::*s_pCallCalcEnv[])(DrEnvironmentLgtList *list, DrCalcViewWork *viewWork);

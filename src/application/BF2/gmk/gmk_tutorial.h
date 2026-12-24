@@ -63,6 +63,11 @@ static_assert(offsetof(GmkTutorial, m_gmkPhantom) == 0x60, "");
 static_assert(offsetof(GmkTutorial, unknownf0) == 0xf0, "");
 static_assert(sizeof(GmkTutorial) == 0x100, "");
 
+template <> inline void unknown022<GmkTutorialGob>(u8 *record, const char *strings) {
+  GmkTutorial::Data *data = reinterpret_cast<GmkTutorial::Data *>(record);
+  data->unknown00 = strings + reinterpret_cast<u64>(data->unknown00);
+}
+
 class GmkTutorialList : public TGmkList<GmkTutorial, GmkTutorial::BdatInfo, 0x4f545554, 4, GmkTutorialGob> {
 public:
   explicit GmkTutorialList(u32 updateGmkNumPerFrame);

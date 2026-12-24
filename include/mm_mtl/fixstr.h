@@ -96,6 +96,18 @@ public:
     return -1;
   }
 
+  // Inferred role: index of the first occurrence of ch, -1 when missing; no game symbol, original name unknown. The game inlines it into
+  // fw::debug::DebugInputKeyboard::updateImpl (1.0.0: 0x710016201c), where the search of the symbol characters counts up from 0 and returns the
+  // index (`cmp w8, #1; b.lt` guard, `ldrb [x10, #8]`, `add x9, x9, #1; cmp x9, x8`).
+  int unknown005(char ch) const {
+    for (int i = 0; i < length(); i++) {
+      if (mData[i] == ch) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   FixStr &operator+=(const char *pszBack) {
     // __LINE__ must be 485 and 487 as in the original header: they are the line arguments of the asserts.
 #line 485

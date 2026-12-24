@@ -6,6 +6,7 @@
 #include "eflib/effect_send_param.h"
 #include "framework/coli/coli_manager.h"
 #include "framework/effect/effect_manager.h"
+#include "framework/memory/framework_memory.h"
 #include "fw/fw_debug.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_update_info.h"
@@ -13,6 +14,7 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/field/gf_field_manager.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
@@ -361,6 +363,22 @@ void GfFieldLod::validateBySaveData() {
   }
 }
 
+void GfFieldLod::createBdatInfos() {
+  unknown810.destroy();
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_LODLIST);
+  int top = Bdat::getIdTop(bdat);
+  int count = Bdat::getIdCount(bdat);
+  unknown810.setAllocator(fw::FrameworkMemory::getAllocator(5));
+  unknown810.reserve(count);
+  for (int i = 0; i < count; i++) {
+    int bdatId = top + i;
+    if (m_fieldLodColiAnim.isLodIdExist(unknown08[bdatId - top])) {
+      unknown810.push_back(BdatInfo(0));
+      unknown810.back().create(bdatId);
+    }
+  }
+}
+
 void GfFieldLod::disposeBdatInfos() { unknown810.destroy(); }
 
 void GfFieldLod::updateBdatInfos() {
@@ -448,6 +466,25 @@ GfFieldLod::BdatInfo::BdatInfo(u16 bdatId) : unknown00(0), unknown04(0.0f), unkn
   }
 }
 
+// Inferred role: whether any of the three conditions is set; original name unknown.
+static bool unknown005(const GfFieldLod::BdatInfo::CondInfo &cond) { return cond.m_scenarioFlagCond.isEnable() || cond.m_questFlagCond.isEnable() || cond.unknown08 != 0; }
+
+bool GfFieldLod::BdatInfo::CondInfo::isCondMatched() const {
+  if (!unknown005(*this)) {
+    return false;
+  }
+  if (m_scenarioFlagCond.isEnable() && !m_scenarioFlagCond.isMatch()) {
+    return false;
+  }
+  if (m_questFlagCond.isEnable() && !m_questFlagCond.isMatch()) {
+    return false;
+  }
+  if (unknown08 != 0 && !GfGameCond::isGameCond(unknown08)) {
+    return false;
+  }
+  return true;
+}
+
 void GfFieldLod::BdatInfo::create(u16 bdatId) {
   unknown0c = bdatId;
   u8 *bdat = GfDataBdat::getFP(BDAT_FLD_LODLIST);
@@ -483,6 +520,37 @@ void GfFieldLod::BdatInfo::create(u16 bdatId) {
 }
 
 void GfFieldLod::BdatInfo::dispose() { unknown0c = 0; }
+
+void GfFieldLod::BdatInfo::update() {
+  if (unknown0c == 0) {
+    return;
+  }
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_LODLIST);
+  for (u64 i = 0; i < 3; i++) {
+    CondInfo &cond = m_condInfo[i];
+    if (unknown005(cond)) {
+      if (cond.isCondMatched()) {
+        if (!cond.unknown0a) {
+          cond.unknown0a = true;
+          mm::mtl::FixStr<32> name;
+          name.format("VisibleChange%d", i + 1);
+          int visible = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str());
+          GfFieldLod::get()->setFade(unknown0c, visible != 0, true);
+          name.format("AnimReverseChange%d", i + 1);
+          int animReverse = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str());
+          name.format("AnimReverseSkip%d", i + 1);
+          int animReverseSkip = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str());
+          GfFieldLod::get()->setAnimReverse(unknown0c, animReverse != 0, animReverseSkip != 0);
+          name.format("AnimPause%d", i + 1);
+          f32 speed = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str()) != 0 ? 0.0f : 1.0f;
+          GfFieldLod::get()->setPlaySpeed(unknown0c, speed);
+        }
+        return;
+      }
+      cond.unknown0a = false;
+    }
+  }
+}
 
 void GfFieldLod::BdatInfo::dirtyCache() {
   if (unknown0c != 0) {

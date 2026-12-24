@@ -112,7 +112,7 @@ void BattleCharacter::ResetHateRingData() {
   }
 }
 
-void BattleCharacter::ResetDelayVoice() { unknowndd0 = -1; }
+void BattleCharacter::ResetDelayVoice() { unknowndd0.unknown00 = -1; }
 
 void BattleCharacter::ResetCustomVoiceData() {
   unknownf5c = 0;
@@ -145,10 +145,9 @@ void BattleCharacter::SetupCustomVoiceData() {
 
 const CharacterParameter *BattleCharacter::GetCharacterParameterConst(bool) const {
   if (unknown168 == nullptr) {
-    if (unknownf6a < 0) {
-      return nullptr;
+    if (unknownf6a >= 0) {
+      unknown168 = DataManager::get()->GetCharacterParameterConst(unknownf6a);
     }
-    unknown168 = DataManager::get()->GetCharacterParameterConst(unknownf6a);
   }
   return unknown168;
 }
@@ -390,7 +389,7 @@ inline bool BattleCharacter::IsBanOperate() const {
   if (unknownf82 != 0 && !ChainAttackManager::get()->IsSelectAction()) {
     return true;
   }
-  if (BattleGlobal::get()->unknown5b38.get() != nullptr || BattleGlobal::get()->unknown65df_0 || BattleGlobal::get()->unknown5b00.get() != nullptr) {
+  if (BattleGlobal::get()->unknown5b38.get() != nullptr || BattleGlobal::get()->unknown65df_0 || BattleGlobal::get()->unknown5af0.unknown5b00.get() != nullptr) {
     return true;
   }
   if (SpAttackManager::get()->unknown08.get() != nullptr) {
@@ -1118,7 +1117,7 @@ bool BattleCharacter::IsNoDamage(bool) const {
     if (global->unknown5b38.get() != nullptr) {
       return true;
     }
-    if (global->unknown65df_0 || global->unknown5b00.get() != nullptr) {
+    if (global->unknown65df_0 || global->unknown5af0.unknown5b00.get() != nullptr) {
       return true;
     }
     if (SpAttackManager::get()->unknown08.get() != nullptr) {
@@ -1451,6 +1450,35 @@ void BattleCharacter::EndBladeTimer(BLADE_TIMER_MODE mode) {
     unknowncd0 = 0.0f;
     unknownf77_1 = 0;
   }
+}
+
+void BattleCharacter::PlayHitSE(int kind, bool isCritical, const mm::Vec3 *position) {
+  const CharacterParameter *parameter = GetCharacterParameterConst(false);
+  if (parameter == nullptr) {
+    return;
+  }
+  int hitKind = parameter->unknown5a7_6;
+  int se;
+  if (hitKind == 0) {
+    if (kind == 1) {
+      se = 1 + isCritical;
+    } else if (kind == 2) {
+      se = 3 + isCritical;
+    } else {
+      return;
+    }
+  } else if (hitKind == 1) {
+    if (kind == 1) {
+      se = 5 + isCritical;
+    } else if (kind == 2) {
+      se = 7 + isCritical;
+    } else {
+      return;
+    }
+  } else {
+    return;
+  }
+  PlaySE(BTL_SE_HIT, se, position, true);
 }
 
 void BattleCharacter::PlayHitAttrSE(int attribute, const mm::Vec3 *position) {
@@ -1935,6 +1963,69 @@ void BattleCharacter::ReviveHeal(BattleCharacter *reviver) {
   HealByRate(parameter->GetMaxHP(), rate, 7, reviver);
 }
 
+void BattleCharacter::HealHpRate(f32 rate, int type, BattleCharacter *healer) {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+  HealByRate(parameter->GetMaxHP(), rate, type, healer);
+}
+
+void BattleCharacter::HealFriendByRate(u32 value, f32 rate, int type, BattleCharacter *healer) {
+  mm::mtl::FixedVector<u8, 90> list;
+  Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+  CharacterManager *characterManager = CharacterManager::get();
+  for (u8 id : list) {
+    characterManager->GetCharacterConst(id)->HealByRate(value, rate, type, healer);
+  }
+}
+
+void BattleCharacter::HealFriendHpRate(f32 rate, int type, BattleCharacter *healer) {
+  mm::mtl::FixedVector<u8, 90> list;
+  Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+  CharacterManager *characterManager = CharacterManager::get();
+  for (u8 id : list) {
+    characterManager->GetCharacterConst(id)->HealHpRate(rate, type, healer);
+  }
+}
+
+int BattleCharacter::IsEnableBladeGuard() const {
+  const BattleCharacter *character = this;
+  const CharacterParameter *buddy;
+  while ((buddy = character->GetCharacterParameterConst(true)) != nullptr && !buddy->m_invalidTarget && buddy->unknown10 != gf::unknown020) {
+    character = CharacterManager::get()->GetCharacterConst(buddy->unknown10);
+    if (character == nullptr) {
+      return 0;
+    }
+  }
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  if (parameter == nullptr || !parameter->m_invalidTarget || parameter->unknown1c < 0) {
+    return 0;
+  }
+  const GROUP_DATA &group = DataManager::get()->unknown10758[parameter->unknown1c];
+  if (!group.unknown105_5) {
+    return 0;
+  }
+  return group.unknown105_0;
+}
+
+bool BattleCharacter::IsEnableCancelReaction() const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter != nullptr && parameter->m_invalidTarget) {
+    return false;
+  }
+  if (!m_player) {
+    parameter = GetCharacterParameterConst(true);
+    if (parameter == nullptr) {
+      return false;
+    }
+    if (parameter->m_invalidTarget || parameter->unknown10 == gf::unknown020 || m_driverType != 0) {
+      return false;
+    }
+  }
+  return unknown10c6_5 != 1 && unknown10c6_5 != 2;
+}
+
 void BattleCharacter::LandingCallback() {}
 
 void BattleCharacter::BoundCallback() {}
@@ -2132,10 +2223,25 @@ void BattleCharacter::AddRecast(f32 recast, bool isRate, int slot) { AddSlotReca
 
 void BattleCharacter::RegisterDelayVoice(DELAY_VOICE_TYPE type, f32 time, int voice, int group, int priority) {
   if (type == DELAY_VOICE_TYPE_NORMAL) {
-    unknowndd0 = time * (1.0f / FRAME_RATE) * DELAY_VOICE_TIME_SCALE;
-    unknowndd2 = priority;
-    unknowndd4 = group;
-    unknowndd6 = voice;
+    unknowndd0.unknown00 = time * (1.0f / FRAME_RATE) * DELAY_VOICE_TIME_SCALE;
+    unknowndd0.unknown02 = priority;
+    unknowndd0.unknown04 = group;
+    unknowndd0.unknown06 = voice;
+  }
+}
+
+// The delay voice time is read through a reference: read through `this` (alignment 8), GVN widens the load of unknown00 into one 8-byte load
+// that also serves the argument loads of NotifyTrigger (37 instructions against the game's 31 at 0x71000340f0).
+void BattleCharacter::DelayVoiceProc() {
+  unknown009 &voice = unknowndd0;
+  if (voice.unknown00 != 0xffff) {
+    int elapsed = unknownf93_6 ? 0 : static_cast<int>(unknowncc0 * unknownf58 * DELAY_VOICE_TIME_SCALE);
+    int rest = voice.unknown00 - elapsed;
+    if (voice.unknown00 <= elapsed) {
+      TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(voice.unknown06), voice.unknown04, voice.unknown02);
+      rest = 0xffff;
+    }
+    voice.unknown00 = rest;
   }
 }
 
@@ -2293,6 +2399,20 @@ bool BattleCharacter::SetAngry(bool isAngry, f32 time) {
   }
 
   return parameter->SetAngry(isAngry, time);
+}
+
+void BattleCharacter::DispBladeLine(bool isOn, f32 time) {
+  if ((isOn || unknownf95_0) && gf::GfObjUtil::getObj(unknown118) != nullptr) {
+    gf::GfComAsm *comAsm = gf::GfObjUtil::getObj(unknown118)->getComponent<gf::GfComAsm>();
+    if (comAsm != nullptr) {
+      if (isOn) {
+        comAsm->easeIn("S_skinline", time, static_cast<gf::AnimLayer>(6));
+      } else {
+        comAsm->easeOut("S_skinline", time, static_cast<gf::AnimLayer>(6));
+      }
+      unknownf95_0 = isOn;
+    }
+  }
 }
 
 ActionCommand *BattleCharacter::GetActionCommand(ACTION_ID action, bool isSet) {
@@ -2482,6 +2602,17 @@ void BattleCharacter::ActionCommandRescue(const ActionCommand *, ActionCommand::
 
 void BattleCharacter::ActionCommandEndRescue() {}
 
+bool BattleCharacter::CheckIdeaJustLevel(int level) const {
+  if (level < 0) {
+    return true;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return false;
+  }
+  return static_cast<int>(parameter->GetLevel()) - BtlSystemBalanceAccess::get()->unknownea <= level;
+}
+
 void BattleCharacter::AddIdea(u32 idea, u32 point) { gf::SCOM_ADD_IDEA::create(unknown118, idea, point); }
 
 void BattleCharacter::SetNoDamageTime(f32 time) { unknown10e0 = unknown10e0 > time ? unknown10e0 : time; }
@@ -2516,7 +2647,7 @@ u32 BattleCharacter::CreateElementalComboEffect(int combo) {
           caster->recieveMessage(obj, message);
           BattleGlobal *global = BattleGlobal::get();
           gf::GF_OBJ_HANDLE *handle = unknown118;
-          bool isTarget = global->unknown5af0 == handle;
+          bool isTarget = global->unknown5af0.unknown5af0 == handle;
           if (message.unknown18 != 0) {
             if (isTarget) {
               global->RegisterElementalComboInvalidSlowEffect(1, message.unknown18, caster);
@@ -2620,6 +2751,17 @@ void BattleCharacter::NotifyBuddySufferFightCombo(int, int fightCombo) {
 }
 
 void BattleCharacter::NotifyKillSpAttack() { PlayCustomVoice(9); }
+
+bool BattleCharacter::NotifyBuddyAvoid(int level) {
+  if (!IsCustomVoice(6)) {
+    return false;
+  }
+  const CUSTOM_VOICE_DATA *data = GetCustomVoiceData(6, nullptr);
+  if (data == nullptr || level < data->unknown01) {
+    return false;
+  }
+  return PlayCustomVoice(6);
+}
 
 void BattleCharacter::NotifyLostHateTarget(int) {
   if (!IsCustomVoice(5)) {
@@ -2773,7 +2915,7 @@ f32 BattleCharacter::GetChainSec() {
 
 bool BattleCharacter::IsInvalidDead(bool isIgnoreBattle) const {
   gf::GF_OBJ_HANDLE *handle = unknown118;
-  if ((!isIgnoreBattle && !BattleGlobal::get()->IsEnableBattle()) || BattleGlobal::get()->m_elementalComboImmortal == handle) {
+  if ((!isIgnoreBattle && !BattleGlobal::get()->IsEnableBattle()) || BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == handle) {
     return true;
   }
   if (!m_player) {
@@ -3300,6 +3442,64 @@ void BattleCharacter::PreManagerUpdate(const fw::UpdateInfo &) {
       unknownf82 &= 0xf7;
     }
   }
+}
+
+// Inferred role: gets the arts palette of the cached parameter without testing it for null; original function name unknown.
+// The call form through GetCharacterParameterConst gives 22 instructions for GetSupportSlotData (0x7100031520) against the game's 25: the
+// null parameter of an invalid id is simplified away. Written out in a helper that calls the palette, the null path stays.
+static const ARTS_PALETTE_DATA *unknown008(const BattleCharacter *character, int index) {
+  const CharacterParameter *parameter = character->unknown168;
+  if (parameter == nullptr && character->unknownf6a >= 0) {
+    parameter = DataManager::get()->GetCharacterParameterConst(character->unknownf6a);
+    character->unknown168 = parameter;
+  }
+  return parameter->GetArtsPaletteDataConst(index);
+}
+
+const ARTS_SLOT_DATA &BattleCharacter::GetSupportSlotData(int slot) const { return *unknown008(this, -1)->GetSupportSlotDataConst(slot); }
+
+const ARTS_SLOT_DATA &BattleCharacter::GetArtsSlotData(int slot, bool isTalent, int index) const { return *unknown008(this, index)->GetSlotDataConst(slot, isTalent); }
+
+void BattleCharacter::GetSlotArtsData(ARTS_DATA &data, int slot, bool isTalent, int index) const { unknown008(this, index)->GetSlotDataConst(slot, isTalent)->GetArtsData(data); }
+
+void BattleCharacter::GetObjectNearPosition(const mm::Vec3 &first, const mm::Vec3 &second, f32 scale, mm::Vec3 &position, mm::Vec3 *directionOut) const {
+  mm::Vec3 direction;
+  Misc::CalcDirectionXZ(second, first, direction);
+  mm::Vec3 nearPosition;
+  nearPosition.x = direction.x * scale;
+  nearPosition.y = direction.y * scale;
+  nearPosition.z = direction.z * scale;
+  nearPosition.x += second.x;
+  nearPosition.y += second.y;
+  nearPosition.z += second.z;
+  if (directionOut != nullptr) {
+    *directionOut = direction;
+  }
+  position = nearPosition;
+}
+
+void BattleCharacter::ExitSendPowerProc(f32 time) {
+  if (unknown10a0 < 0) {
+    return;
+  }
+  if (unknown10a0 == 0) {
+    unknown10a0 = -1;
+    unknown10a4 = 1.0f;
+    unknown10a8 = 0.0f;
+  } else if (unknown10a0 == 1 || unknown10a0 == 2) {
+    unknown10a0 = 3;
+    unknown10a4 = time;
+  }
+}
+
+bool BattleCharacter::IsEnableSpeakVoice() const {
+  bool isEnable = false;
+  if (!IsDead(0)) {
+    if (unknown10c6_0 == 0) {
+      isEnable = true;
+    }
+  }
+  return isEnable;
 }
 
 } // namespace btl

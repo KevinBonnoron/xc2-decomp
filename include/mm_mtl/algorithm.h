@@ -104,8 +104,12 @@ template <typename T> void copy(const T *first, const T *last, T *result) {
     size_t count = last - first;
     __builtin_memcpy(result, first, count * sizeof(T));
   } else {
-    while (first != last) {
-      *result++ = *first++;
+    // Guarded do-while: a while loop gives the other operand order of the game's compare, and advancing `first` another exit test.
+    const T *it = first;
+    if (it != last) {
+      do {
+        *result++ = *it++;
+      } while (it != last);
     }
   }
 }

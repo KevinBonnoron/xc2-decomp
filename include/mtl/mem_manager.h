@@ -208,6 +208,16 @@ private:
 
   static_assert(sizeof(unknown001) == 0x2018, "");
 
+  // Inferred role: empties the table from region handles to regions; original name unknown.
+  // Evidence: game 0x710077f158 unrolls by 4 with a 64-bit byte offset; an index loop alone unrolls by 2 (47 insns), a pointer-only loop by 4 but with another shape.
+  static void unknown026() {
+    unknown002 *slot = s_ptrMap.unknown00;
+    for (size_t i = 0; i < 512; i++, slot++) {
+      slot->m_region = nullptr;
+      slot->unknown08 = 0;
+    }
+  }
+
   static bool s_bInitialize;
   static bool m_collectCallstack;
   static ALLOC_HANDLE s_hLastFree;

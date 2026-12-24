@@ -7,7 +7,9 @@ Run from the repository root: python3 -I tools/quality_gate.py [base] [head]
   type punning through u64 pointers);
 - destructors declared in the added code without a definition anywhere;
 - duplicated code: a changed function that shares a run of statements with another function (an existing
-  helper copied inline, or the same body pasted into several new functions).
+  helper copied inline, or the same body pasted into several new functions). Statements are compared after
+  dropping grouping parentheses, `this->`, the function's own class qualifier and `== true` / `!= false`, and
+  ordering the operands of a simple commutative operation, so these spellings do not hide a copy.
 Exits 1 when it finds anything.
 """
 import re
@@ -28,7 +30,8 @@ FORBIDDEN = [
     ("goto", re.compile(r"\bgoto\b")),
     ("noinline or other attribute", re.compile(r"__attribute__")),
     ("volatile", re.compile(r"\bvolatile\b")),
-    ("inline asm", re.compile(r"\b(asm|__asm__)\b")),
+    # The keyword is followed by its string, a qualifier or the end of the line; ".asm" in a string is a file extension.
+    ("inline asm", re.compile(r"\b__asm(__)?\b|(?<!\.)\basm\b(?=\s*(\(|\{|volatile\b|goto\b|inline\b|$))")),
     ("raw offset on this", re.compile(r"reinterpret_cast<[^>]*>\(\s*this\s*\)\s*\+|\(\s*u8\s*\*\s*\)\s*this")),
     ("raw offset on a pointer", re.compile(r"_cast<(const )?(u8|char|s8|void) \*>\(.*\)\s*\+\s*0x|\(\s*(const )?(u8|char) \*\s*\)\s*\w+\s*\+\s*0x")),
     ("type punning through a u64 pointer", re.compile(r"reinterpret_cast<(const )?u64 \*>")),
@@ -148,12 +151,52 @@ def functions(path, text):
     return found
 
 
-def skeleton(line):
+TERM = r"(?:->|[\w.\[\]])+"
+COMMUTATIVE = re.compile(rf"(?P<pre>^|\(|,\s|(?<![=!<>])=\s|return\s)(?P<a>{TERM}) (?P<op>\+|\*|==|!=|&&|\|\||&|\||\^) (?P<b>{TERM})(?=\)|,|;|$)")
+
+
+def drop_grouping(s):
+    """`s` without the parentheses that only group: those not opened right after a name, `>`, `]` or `)`."""
+    keep, stack = [True] * len(s), []
+    for i, c in enumerate(s):
+        if c == "(":
+            prev = s[:i].rstrip()[-1:]
+            word = re.search(r"(\w+)\s*$", s[:i])
+            grouping = not (prev.isalnum() or prev in "_>])") or (word is not None and word.group(1) in KEYWORDS)
+            stack.append((i, grouping))
+        elif c == ")":
+            if not stack:
+                return s
+            j, grouping = stack.pop()
+            if grouping:
+                keep[i] = keep[j] = False
+    if stack:
+        return s
+    return re.sub(r"\s+", " ", "".join(c for c, k in zip(s, keep) if k)).strip()
+
+
+def normalise(s, owner=None):
+    """One spelling for statements that differ only by grouping, `this->`, the own class qualifier, a comparison
+    with a bool literal or the order of a commutative operation's operands."""
+    s = re.sub(r"\bthis->", "", s)
+    if owner:
+        s = re.sub(rf"(?<![\w:]){re.escape(owner)}::", "", s)
+    s = re.sub(r"\s(?:==\strue|!=\sfalse)\b", "", s)
+    def ordered(m):
+        a, b = sorted((m.group("a"), m.group("b")))
+        return f"{m.group('pre')}{a} {m.group('op')} {b}"
+    return drop_grouping(COMMUTATIVE.sub(ordered, s))
+
+
+def skeleton(line, owner=None):
     """A statement with every plain identifier (locals, members) replaced, keeping calls and constants."""
     s = line.strip()
     if TRIVIAL.match(s):
         return None
     s = re.sub(r"^(const )?[\w:<>]+ \*?&?(\w+) = ", r"\2 = ", s)  # a declaration reads like an assignment
+    s = normalise(s, owner)
+    if TRIVIAL.match(s):
+        return None
     def name(m):
         word = m.group(1)
         if word in KEYWORDS or re.fullmatch(r"unknown[0-9a-f_]+|m_\w+|_[0-9a-f]+", word):
@@ -176,7 +219,7 @@ RELEASE_TEST = rf"if \((?P<p>{POINTER})(?: != (?:nullptr|0))?\) \{{ delete(?:\[\
 RELEASE_IDIOM = [re.compile(RELEASE_TEST + r" (?P=p) = nullptr; \}"), re.compile(RELEASE_TEST + r" \} (?P=p) = nullptr;")]
 
 
-def statements(body):
+def statements(body, owner=None):
     """The normalised statements of a function body. A release idiom becomes None: it never matches anything, and
     no run of statements that contains it is compared, so it neither forms a duplicate nor joins a longer run."""
     lines = [s for s in (l.strip() for _, l in body) if s]
@@ -188,7 +231,7 @@ def statements(body):
             out.append(None)
             k += span
             continue
-        sk = skeleton(lines[k])
+        sk = skeleton(lines[k], owner)
         if sk:
             out.append(sk)
         k += 1
@@ -234,7 +277,7 @@ def main():
             where[key] = f"{path}:{first} {name}"
             if not path.startswith(EMBEDDED_DUPLICATES) and any(first <= n <= last for n in added.get(path, ())):
                 changed.add(key)
-            bodies[key] = statements(body)
+            bodies[key] = statements(body, name.split("::")[-2] if "::" in name else None)
 
     # (A) a changed function holds the whole body of another function: it should call it.
     def contains(outer, inner):

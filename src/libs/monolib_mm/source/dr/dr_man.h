@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "dr/dr_draw_work_info.h"
+#include "dr/dr_mem_handle_allocator.h"
 #include "ml/work_background.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec3.h"
@@ -68,7 +69,7 @@ static_assert(sizeof(DR_CAPCUBE_PARAM) == 0x68, "");
 struct DR_VIEW_PARAM {
   s32 unknown00;                         // Inferred role: view position x; original member name unknown.
   s32 unknown04;                         // Inferred role: view position y; original member name unknown.
-  s32 unknown08;                         // Inferred role: render system id; original member name unknown.
+  u32 unknown08;                         // Inferred role: render system id; original member name unknown.
   bool unknown0c;                        // Role and original member name unknown.
   bool unknown0d;                        // Role and original member name unknown.
   bool unknown0e;                        // Role and original member name unknown.
@@ -106,16 +107,18 @@ static_assert(sizeof(DR_MODEL_TEXTURE) == 0x10, "");
 
 // Inferred role: screen info; original type name unknown.
 struct unknown057 {
-  u8 _00[0x18 - 0x00];
-  s32 unknown18; // Inferred role: width; original member name unknown.
-  s32 unknown1c; // Inferred role: height; original member name unknown.
-  s32 unknown20; // Inferred role: render width; original member name unknown.
-  s32 unknown24; // Inferred role: render height; original member name unknown.
-  s32 unknown28; // Inferred role: screen width; original member name unknown.
-  s32 unknown2c; // Inferred role: screen height; original member name unknown.
-  s32 unknown30; // Inferred role: divisor of the screen share of a model (DrMdoMat::oneTextureStream); original member name unknown.
-  u8 _34[0x38 - 0x34];
-  u32 unknown38; // Inferred role: view flags; original member name unknown.
+  s32 *unknown00;       // Inferred role: view size source, copied from DR_VIEW_PARAM; original member name unknown.
+  const f32 *unknown08; // Inferred role: x resolution scale; original member name unknown.
+  const f32 *unknown10; // Inferred role: y resolution scale; original member name unknown.
+  s32 unknown18;        // Inferred role: width; original member name unknown.
+  s32 unknown1c;        // Inferred role: height; original member name unknown.
+  s32 unknown20;        // Inferred role: render width; original member name unknown.
+  s32 unknown24;        // Inferred role: render height; original member name unknown.
+  s32 unknown28;        // Inferred role: screen width; original member name unknown.
+  s32 unknown2c;        // Inferred role: screen height; original member name unknown.
+  s32 unknown30;        // Inferred role: divisor of the screen share of a model (DrMdoMat::oneTextureStream); original member name unknown.
+  s32 unknown34;        // Inferred role: view index; original member name unknown.
+  u32 unknown38;        // Inferred role: view flags; original member name unknown.
   u8 _3c[0x40 - 0x3c];
 };
 
@@ -138,6 +141,14 @@ public:
   void deleteAddRenderSystem(u32 id);
   void begin();
   void beginSetup();
+  // Inferred role: makes the managers of a view current; original name unknown.
+  void unknown072(int view) {
+    m_drCalcMan = unknowna0[view];
+    unknown588 = unknownc0[view];
+    m_drFogMan = unknowne0[view];
+    m_drEnvironmentMan = unknown100[view];
+    m_drIBLMan = unknown140[view];
+  }
   void end();
   void endSetup();
   void debugUpdate();
@@ -171,6 +182,8 @@ public:
   void openHistgramDebugWindow(WinProc *window);
   void memcpyLcDMA(void *destination, const void *source, u32 size);
   u32 getMem1AlphaFree();
+  // Inferred role: sets the seam map open mode; original name unknown. Without it ScnRenderDrSysParmAcc::setSeamMapOpenMode keeps its 5 instructions but does not match.
+  void unknown073(bool seamMapOpenMode) { m_seamMapOpenMode = seamMapOpenMode; }
   void setGblIdx(s32 id);
   void offGblIdx(s32 id);
   // Name from Xenoblade Chronicles DE: _ZNK2ml5DrMan8isGblIdxEi (same class, same bit test of the global index table; the DE copy also tests a second table).
@@ -240,6 +253,8 @@ public:
   static s32 s_nDblMemIdx;
   static s32 s_nDblNowIdx;
   static s32 s_nTriNowIdx;
+  void setToonDirLightScale(bool toonDirLightScale) { m_toonDirLightScale = toonDirLightScale; }
+
   static bool s_bSRGBMode;
   static bool s_bFogSRGB;
   static bool s_bSeamDebug;
@@ -251,7 +266,11 @@ public:
   mtl::ALLOC_HANDLE unknown18; // Inferred role: mem; original member name unknown.
   mtl::ALLOC_HANDLE unknown1c; // Inferred role: mem data ("DrData"); original member name unknown.
   mtl::ALLOC_HANDLE unknown20; // Inferred role: mem; original member name unknown.
-  u8 _0024[0x0068 - 0x0024];
+  u8 _0024[0x0028 - 0x0024];
+  DrMemHandleAllocator unknown28;                        // Inferred role: allocator of the sys memory; original member name unknown.
+  DrMemHandleAllocator unknown38;                        // Inferred role: allocator of the class memory (DrShdLgtGlobalIBL gives it to its lists, 0x7100893958); original member name unknown.
+  DrMemHandleAllocator unknown48;                        // Inferred role: allocator of the work memory; original member name unknown.
+  DrMemHandleAllocator unknown58;                        // Inferred role: allocator of the gx work memory; original member name unknown.
   Scn *unknown68;                                        // Inferred role: scn passed to the constructor, DrCalcViewWork::begin (1.0.0: 0x71008aa6e0) takes its camera; original member name unknown.
   DrIniSys *m_drIniSys;                                  // Inferred role: ini sys; original member name unknown.
   DrPixlMan *m_drPixlMan;                                // Inferred role: pixl man; original member name unknown.
@@ -303,13 +322,14 @@ public:
   f32 m_mdlSpd;             // Inferred role: mdl spd; named after the game accessor ml::ScnRenderDrSysParmAcc::getMdlSpd.
   f32 unknown1c8c;          // Inferred role: model speed scaled by the global speed; original member name unknown.
   f32 m_gamma;              // Inferred role: gamma; named after the game accessor ml::ScnRenderDrSysParmAcc::getGamma.
-  u8 _1c94[0x1c98 - 0x1c94];
-  s32 unknown1c98; // Inferred role: view index; original member name unknown.
-  u32 unknown1c9c; // Inferred role: view render skip; original member name unknown.
+  s32 unknown1c94;          // Inferred role: additional view count; original member name unknown.
+  s32 unknown1c98;          // Inferred role: view index; original member name unknown.
+  u32 unknown1c9c;          // Inferred role: view render skip; original member name unknown.
   u8 _1ca0[0x1ca4 - 0x1ca0];
-  f32 unknown1ca4[2]; // Inferred role: time vals; original member name unknown.
-  f32 m_timerVal;     // Inferred role: timer val; named after the game accessor ml::ScnRenderDrSysParmAcc::getTimerVal.
-  u8 _1cb0[0x1cc0 - 0x1cb0];
+  f32 unknown1ca4[2];    // Inferred role: time vals; original member name unknown.
+  f32 m_timerVal;        // Inferred role: timer val; named after the game accessor ml::ScnRenderDrSysParmAcc::getTimerVal.
+  f32 unknown1cb0[2];    // Inferred role: resolution scale of the frame; original member name unknown.
+  f32 unknown1cb8[2];    // Inferred role: applied resolution scale; original member name unknown.
   bool unknown1cc0;      // Inferred role: home menu opened; original member name unknown.
   bool m_autoResetScene; // Inferred role: auto reset scene; named after the game accessor ml::ScnRenderDrSysParmAcc::setAutoResetScene.
   bool unknown1cc2; // Inferred role: render list flag, set to true by the constructor (0x71007c885c) and tested by DrMdoCtlNom::createRenderList, DrMdoCtlPos::createPosRenderList and the base and
@@ -318,18 +338,19 @@ public:
   bool m_mdlHeightTexSkip;  // Inferred role: mdl height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isMdlHeightTexSkip.
   bool m_heightTexSkip;     // Inferred role: height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isHeightTexSkip.
   bool m_seamHeightTexSkip; // Inferred role: seam height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isSeamHeightTexSkip.
-  bool m_seamMapOpenMode;   // Inferred role: seam map open mode; named after the game accessor ml::ScnRenderDrSysParmAcc::isSeamMapOpenMode.
+  u8 m_seamMapOpenMode;     // Inferred role: seam map open mode; named after the game accessor ml::ScnRenderDrSysParmAcc::isSeamMapOpenMode.
   bool m_screenDispOff;     // Inferred role: screen disp off; named after the game accessor ml::ScnRenderDrSysParmAcc::setScreenDispOff.
   bool m_writeZBuffer;      // Inferred role: write z buffer; named after the game accessor ml::ScnRenderDrSysParmAcc::setWriteZBuffer.
   u8 _1cca[0x1ccc - 0x1cca];
   s32 unknown1ccc;    // Inferred role: operation mode index of the distance tables; original member name unknown.
   f32 unknown1cd0[2]; // Inferred role: pos model far render distance per operation mode; original member name unknown.
-  u8 _1cd8[0x1cfc - 0x1cd8];
-  s32 unknown1cfc; // Inferred role: seam read lv; original member name unknown.
-  f32 unknown1d00; // Inferred role: seam base map read distance, added to the read check distance by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
-  f32 unknown1d04; // Inferred role: seam base map vertex read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
-  f32 unknown1d08; // Inferred role: seam base map vertex middle read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
-  f32 unknown1d0c; // Inferred role: seam low map read distance, added to the read check distance by DrMdoCtlSeamLowMap::readLowMapCheck; original member name unknown.
+  f32 unknown1cd8[8]; // Inferred role: seam base map render distance per operation mode; original member name unknown.
+  s32 unknown1cf8;    // Inferred role: value of the system ini key gpucount; original member name unknown.
+  s32 unknown1cfc;    // Inferred role: seam read lv; original member name unknown.
+  f32 unknown1d00;    // Inferred role: seam base map read distance, added to the read check distance by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
+  f32 unknown1d04;    // Inferred role: seam base map vertex read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
+  f32 unknown1d08;    // Inferred role: seam base map vertex middle read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
+  f32 unknown1d0c;    // Inferred role: seam low map read distance, added to the read check distance by DrMdoCtlSeamLowMap::readLowMapCheck; original member name unknown.
   u8 _1d10[0x1d18 - 0x1d10];
   void *unknown1d18;               // Inferred role: memory block released by the destructor; original member name unknown.
   u32 *m_gblIdx;                   // Named after setGblIdx and offGblIdx, which write its bits; Xenoblade Chronicles DE has isGblIdx and clearGblIdx on its table.
@@ -350,9 +371,9 @@ public:
   bool unknown1d6a; // Inferred role: occlusion render skip; original member name unknown.
   bool unknown1d6b; // Inferred role: seam mpf map render skip; original member name unknown.
   bool unknown1d6c; // Inferred role: seam env map render skip; original member name unknown.
-  u8 _1d6d[0x1d6e - 0x1d6d];
+  bool unknown1d6d; // Inferred role: seam low map render skip; original member name unknown.
   bool unknown1d6e; // Inferred role: skips the light buffer render of DrPixlDeferred::fastDeferredRender; original member name unknown.
-  u8 _1d6f[0x1d70 - 0x1d6f];
+  bool unknown1d6f; // Inferred role: drops the directional light colors of the light shaders; original member name unknown.
   bool unknown1d70; // Inferred role: shadow light skip; original member name unknown.
   bool m_fogSkip;   // Inferred role: fog skip; named after the game accessor ml::ScnRenderDrSysParmAcc::setFogSkip.
   u8 _1d72[0x1d73 - 0x1d72];
@@ -360,7 +381,7 @@ public:
   u8 _1d74[0x1d75 - 0x1d74];
   bool unknown1d75; // Inferred role: IBL skip; original member name unknown.
   bool unknown1d76; // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
-  u8 _1d77[0x1d78 - 0x1d77];
+  bool unknown1d77; // Inferred role: value of the system ini key aoskip; original member name unknown.
   bool unknown1d78; // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
   u8 _1d79[0x1d7a - 0x1d79];
   bool unknown1d7a;   // Inferred role: shadow map override; original member name unknown.
@@ -383,13 +404,15 @@ public:
   bool m_seamMapStmOk[2];
   bool m_cameraLight; // Inferred role: camera light; named after the game accessor ml::ScnRenderDrSysParmAcc::setCameraLight.
   u8 _1da1[0x1da4 - 0x1da1];
-  s32 unknown1da4; // Inferred role: dynamic light type; original member name unknown.
-  u8 _1da8[0x1dac - 0x1da8];
+  s32 unknown1da4;      // Inferred role: dynamic light type; original member name unknown.
+  s32 unknown1da8;      // Inferred role: light shader mode, passed to it as a float; original member name unknown.
   bool unknown1dac[14]; // Inferred role: debug requests to reload a shader or a file, one flag per type, cleared by debugUpdate; original member name unknown.
   u8 _1dba[0x1dbc - 0x1dba];
   s32 unknown1dbc; // Inferred role: render skip; original member name unknown.
   s16 unknown1dc0; // Inferred role: render stage request (renderView clears 1 before and 2 after the deferred render); original member name unknown.
-  u8 _1dc2[0x1de4 - 0x1dc2];
+  u8 _1dc2[0x1dc4 - 0x1dc2];
+  s32 unknown1dc4; // Inferred role: view index of the main additional view; original member name unknown.
+  u8 _1dc8[0x1de4 - 0x1dc8];
   u32 unknown1de4;  // Inferred role: histgram size shift; original member name unknown.
   bool unknown1de8; // Inferred role: histgram uses the tone map target; original member name unknown.
   u8 _1de9[0x1e00 - 0x1de9];
@@ -398,7 +421,8 @@ public:
   u8 _1e09[0x1e0c - 0x1e09];
   s32 unknown1e0c;  // Inferred role: toon ambient; original member name unknown.
   bool unknown1e10; // Inferred role: quarter depth; original member name unknown.
-  u8 _1e11[0x1e20 - 0x1e11];
+  bool unknown1e11; // Inferred role: flag bit 4 of the light shaders; original member name unknown.
+  u8 _1e12[0x1e20 - 0x1e12];
 };
 
 static_assert(offsetof(DrMan, unknown08) == 0x0008, "");

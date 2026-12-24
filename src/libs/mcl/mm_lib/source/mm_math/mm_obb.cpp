@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "mm_math/mm_aabb.h"
 #include "mm_math/mm_line.h"
 #include "mm_math/mm_line2.h"
 #include "mm_math/mm_plane.h"
@@ -9,46 +10,6 @@
 #include "mm_math/mm_sphere.h"
 
 namespace mm {
-
-bool Sphere::isCross(const Line2 &line) const {
-  Vec3 toStart = getPos() - line.start;
-  f32 normalX = toStart.y * line.direction.z - toStart.z * line.direction.y;
-  f32 normalY = toStart.z * line.direction.x - toStart.x * line.direction.z;
-  f32 normalZ = toStart.x * line.direction.y - toStart.y * line.direction.x;
-  if (sqrtf(normalX * normalX + normalY * normalY + normalZ * normalZ) > scale.x + 0.000001f) {
-    return false;
-  }
-  Vec3 toEnd = getPos() - line.end;
-  // getPos() is virtual and the game calls it twice for the end delta (blr at 0x71009b589c, the deltas kept in registers, then at 0x71009b58c8 for
-  // the dot product); with one shared delta vector the same lines of getCross give 224 instructions against the game's 239.
-  Vec3 toEnd2 = getPos() - line.end;
-  f32 along = toEnd2.x * line.direction.x + toEnd2.y * line.direction.y + toEnd2.z * line.direction.z;
-  f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
-  if (distance - along < 0.000001f) {
-    return false;
-  }
-  f32 height = sqrtf(distance * distance - along * along);
-  if (scale.x - height < 0.000001f) {
-    return false;
-  }
-  f32 half = sqrtf(scale.x * scale.x - height * height);
-  Vec3 point = line.direction * (along - half) + line.end;
-  Vec3 startOffset = line.start - getPos();
-  f32 startDistance = startOffset.x * startOffset.x + startOffset.y * startOffset.y + startOffset.z * startOffset.z;
-  bool startInner = startDistance < scale.x * scale.x;
-  Vec3 endOffset = line.end - getPos();
-  f32 endDistance = endOffset.x * endOffset.x + endOffset.y * endOffset.y + endOffset.z * endOffset.z;
-  bool endInner = endDistance < scale.x * scale.x;
-  if (startInner && endInner) {
-    return false;
-  }
-  if (startInner != endInner) {
-    return true;
-  }
-  Vec3 pointStart = line.start - point;
-  Vec3 pointEnd = line.end - point;
-  return pointEnd.x * pointStart.x + pointEnd.y * pointStart.y + pointEnd.z * pointStart.z <= 0.0f;
-}
 
 Obb::Obb() : matrix(Mat44::identity), size(1.0f, 1.0f, 1.0f) {}
 
@@ -82,6 +43,52 @@ Obb &Obb::operator=(const Obb &obb) {
 void Obb::setMat(const Mat44 &matrix, const Vec3 &size) {
   this->matrix = matrix;
   this->size = size;
+}
+
+// 1.0.0: 0x71009b64dc. Vertices 0, 2, 4 and 6 are corners of the box; the odd ones lose or gain axisZ only once and lie in the middle of an edge, as in the game.
+// The four far vertices are copied before the step is added to them, and `minus` is declared after the first two: other statement orders change the
+// instruction order here and in the three inlined copies (getAABB, isCross and isCrossInner).
+void Obb::getVertices(Vec3 *vertices) const {
+  Vec3 axisX = Vec3(matrix.rows[0][0], matrix.rows[0][1], matrix.rows[0][2]) * size.x;
+  Vec3 axisY = Vec3(matrix.rows[1][0], matrix.rows[1][1], matrix.rows[1][2]) * size.y;
+  Vec3 axisZ = Vec3(matrix.rows[2][0], matrix.rows[2][1], matrix.rows[2][2]) * size.z;
+  Vec3 center = matrix.unknown004();
+  Vec3 plus = axisX + center;
+  Vec3 step = axisY + axisZ;
+  vertices[0] = plus;
+  vertices[0] -= step;
+  step -= axisZ;
+  vertices[1] = plus;
+  vertices[1] -= step;
+  Vec3 minus = center - axisX;
+  step -= axisZ;
+  vertices[2] = minus;
+  vertices[2] -= step;
+  step = axisZ + step;
+  vertices[3] = minus;
+  vertices[3] -= step;
+  vertices[4] = plus;
+  vertices[5] = plus;
+  vertices[6] = minus;
+  vertices[7] = minus;
+  step = axisZ + step;
+  vertices[4] += step;
+  step -= axisZ;
+  vertices[5] += step;
+  step -= axisZ;
+  vertices[6] += step;
+  step = axisZ + step;
+  vertices[7] += step;
+}
+
+void Obb::getAABB(Aabb &aabb) const {
+  Vec3 vertices[8];
+  getVertices(vertices);
+  aabb.min = Vec3(1000000000000.0f, 1000000000000.0f, 1000000000000.0f);
+  aabb.max = Vec3(-1000000000000.0f, -1000000000000.0f, -1000000000000.0f);
+  for (u32 i = 0; i < 8; i++) {
+    aabb.apply(vertices[i]);
+  }
 }
 
 // 1.0.0: 0x71009b6f28. The six intersections of the line with the planes of the box are kept as points; the first two that lie inside the other five planes are the result.
@@ -195,56 +202,149 @@ bool Obb::isInner(const Sphere &sphere) const {
   return true;
 }
 
-u32 Sphere::getCross(Vec3 &first, Vec3 &second, const Line2 &line) const {
-  Vec3 toStart = getPos() - line.start;
-  f32 normalX = toStart.y * line.direction.z - toStart.z * line.direction.y;
-  f32 normalY = toStart.z * line.direction.x - toStart.x * line.direction.z;
-  f32 normalZ = toStart.x * line.direction.y - toStart.y * line.direction.x;
-  if (sqrtf(normalX * normalX + normalY * normalY + normalZ * normalZ) > scale.x + 0.000001f) {
-    return 0;
+// 1.0.0: 0x71009b7640. True when the surface of the sphere meets the box: not when the sphere is inside every face, else when the center is inside, when
+// the foot point on a face plane is in the box and near enough, or when an edge between the vertices crosses the sphere.
+bool Obb::isCross(const Sphere &sphere) const {
+  Plane planes[6];
+  getPlane(planes);
+  Vec3 points[6];
+  f32 distances[6];
+  u32 within = 0;
+  for (u32 i = 0; i < 6; i++) {
+    const Vec3 &position = sphere.getPos();
+    distances[i] = position.unknown005(planes[i].normal) + planes[i].distance;
+    if (distances[i] <= -sphere.scale.x) {
+      within++;
+    }
   }
-  Vec3 toEnd = getPos() - line.end;
-  // Second getPos() call of the game (0x71009b7f08), see isCross.
-  Vec3 toEnd2 = getPos() - line.end;
-  f32 along = toEnd2.x * line.direction.x + toEnd2.y * line.direction.y + toEnd2.z * line.direction.z;
-  f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
-  if (distance - along < 0.000001f) {
-    return 0;
+  if (within == 6) {
+    return false;
   }
-  f32 height = sqrtf(distance * distance - along * along);
-  if (scale.x - height < 0.000001f) {
-    return 0;
+  u32 inside = 0;
+  for (u32 i = 0; i < 6; i++) {
+    if (distances[i] < 0.000001f) {
+      inside++;
+    }
   }
-  f32 half = sqrtf(scale.x * scale.x - height * height);
-  f32 nearStep = along - half;
-  first.x = line.direction.x * nearStep;
-  first.y = line.direction.y * nearStep;
-  first.z = line.direction.z * nearStep;
-  first += line.end;
-  f32 farStep = along + half;
-  second.x = line.direction.x * farStep;
-  second.y = line.direction.y * farStep;
-  second.z = line.direction.z * farStep;
-  second += line.end;
-  Vec3 startOffset = line.start - getPos();
-  f32 startDistance = startOffset.x * startOffset.x + startOffset.y * startOffset.y + startOffset.z * startOffset.z;
-  bool startInner = startDistance < scale.x * scale.x;
-  Vec3 endOffset = line.end - getPos();
-  f32 endDistance = endOffset.x * endOffset.x + endOffset.y * endOffset.y + endOffset.z * endOffset.z;
-  bool endInner = endDistance < scale.x * scale.x;
-  if (startInner && endInner) {
-    return 0;
+  if (inside == 6) {
+    return true;
   }
-  if (startInner && !endInner) {
-    return 1;
+  for (u32 i = 0; i < 6; i++) {
+    if (distances[i] > sphere.scale.x) {
+      return false;
+    }
+    const Vec3 &position = sphere.getPos();
+    const Vec3 &normal = planes[i].normal;
+    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    if (!(fabsf(lengthSq) < 0.000001f)) {
+      f32 t = -((normal.x * position.x + normal.y * position.y + normal.z * position.z) + planes[i].distance) / lengthSq;
+      points[i].x = normal.x * t;
+      points[i].y = normal.y * t;
+      points[i].z = normal.z * t;
+      points[i] += position;
+    }
   }
-  if (!startInner && endInner) {
-    first = second;
-    return 1;
+  for (u32 i = 0; i < 6; i++) {
+    u32 count = 0;
+    for (u32 j = 0; j < 6; j++) {
+      if (points[i].unknown005(planes[j].normal) + planes[j].distance < 0.000001f) {
+        count++;
+      }
+    }
+    if (count == 6 && distances[i] <= sphere.scale.x + 0.000001f) {
+      return true;
+    }
   }
-  Vec3 firstStart = line.start - first;
-  Vec3 firstEnd = line.end - first;
-  return firstStart.x * firstEnd.x + firstStart.y * firstEnd.y + firstStart.z * firstEnd.z > 0.0f ? 0 : 2;
+  Vec3 vertices[8];
+  getVertices(vertices);
+  u32 i = 0;
+  Line2 line;
+  Vec3 first;
+  Vec3 second;
+  do {
+    if (i >= 4) {
+      return false;
+    }
+    u32 next = (i + 1) & 3;
+    line.set(vertices[i], vertices[next]);
+    if (sphere.getCross(first, second, line) != 0) {
+      return true;
+    }
+    line.set(vertices[i + 4], vertices[next + 4]);
+    if (sphere.getCross(first, second, line) != 0) {
+      return true;
+    }
+    line.set(vertices[i], vertices[i + 4]);
+    i++;
+  } while (!(sphere.getCross(first, second, line) != 0));
+  return true;
+}
+
+// 1.0.0: 0x71009b81c4. Like isCross, but true at once when the center is inside and without the rejection of a sphere that holds the whole box; the edges are
+// tested with Sphere::isCross.
+bool Obb::isCrossInner(const Sphere &sphere) const {
+  Plane planes[6];
+  getPlane(planes);
+  Vec3 points[6];
+  f32 distances[6];
+  u32 inside = 0;
+  for (u32 i = 0; i < 6; i++) {
+    const Vec3 &position = sphere.getPos();
+    distances[i] = position.unknown005(planes[i].normal) + planes[i].distance;
+    if (distances[i] < 0.000001f) {
+      inside++;
+    }
+  }
+  if (inside == 6) {
+    return true;
+  }
+  for (u32 i = 0; i < 6; i++) {
+    if (distances[i] > sphere.scale.x) {
+      return false;
+    }
+    const Vec3 &position = sphere.getPos();
+    const Vec3 &normal = planes[i].normal;
+    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    if (!(fabsf(lengthSq) < 0.000001f)) {
+      f32 t = -((normal.x * position.x + normal.y * position.y + normal.z * position.z) + planes[i].distance) / lengthSq;
+      points[i].x = normal.x * t;
+      points[i].y = normal.y * t;
+      points[i].z = normal.z * t;
+      points[i] += position;
+    }
+  }
+  for (u32 i = 0; i < 6; i++) {
+    u32 count = 0;
+    for (u32 j = 0; j < 6; j++) {
+      if (points[i].unknown005(planes[j].normal) + planes[j].distance < 0.000001f) {
+        count++;
+      }
+    }
+    if (count == 6 && distances[i] <= sphere.scale.x + 0.000001f) {
+      return true;
+    }
+  }
+  Vec3 vertices[8];
+  getVertices(vertices);
+  u32 i = 0;
+  Line2 line;
+  do {
+    if (i >= 4) {
+      return false;
+    }
+    u32 next = (i + 1) & 3;
+    line.set(vertices[i], vertices[next]);
+    if (sphere.isCross(line)) {
+      return true;
+    }
+    line.set(vertices[i + 4], vertices[next + 4]);
+    if (sphere.isCross(line)) {
+      return true;
+    }
+    line.set(vertices[i], vertices[i + 4]);
+    i++;
+  } while (!sphere.isCross(line));
+  return true;
 }
 
 } // namespace mm

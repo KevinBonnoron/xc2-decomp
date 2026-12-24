@@ -19,10 +19,12 @@ struct SaveMenuInfo {
   // Inferred role: party member row; original type name unknown.
   struct unknown001 {
     u16 unknown00;    // Inferred role: driver; original member name unknown.
-    u16 unknown02;    // Inferred role: blade set; original member name unknown.
+    s16 unknown02;    // Inferred role: blade set; original member name unknown.
     u16 unknown04;    // Inferred role: level; original member name unknown.
     u16 unknown06[5]; // Inferred role: blades; original member name unknown.
   };
+
+  SaveMenuInfo() : unknowna0(), unknowna8() {}
 
   unknown001 unknown00[10];                 // Inferred role: party members; original member name unknown.
   RealTime unknowna0;                       // Inferred role: save real time; original member name unknown.

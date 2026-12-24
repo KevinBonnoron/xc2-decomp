@@ -16,6 +16,7 @@
 #include "dr/dr_mdo_ctl.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_texture_man.h"
+#include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
@@ -31,7 +32,9 @@
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_occ_uniform_obj.h"
 #include "dr/dr_res_wrk_clip_list.h"
+#include "grlib/cglib_etc_uniform_block.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -184,7 +187,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   offset += (0x20 - offset % 0x20) % 0x20;
   unknown2b0 = reinterpret_cast<const unknown020 *>(unknown220 + offset);
   offset += unknown30->unknown170 * 0x20u;
-  unknown2b8 = unknown220 + offset;
+  unknown2b8 = reinterpret_cast<const unknown020 **>(unknown220 + offset);
   offset += unknown30->unknown170 * 8u;
   offset += (0x20 - offset % 0x20) % 0x20;
   unknown240 = reinterpret_cast<u32 *>(unknown220 + offset);
@@ -393,6 +396,48 @@ void DrMdoCtlPos::createRenderDisplayList(const MdsMdlInfoHeader *, int, _MdoIns
 void DrMdoCtlPos::createThicknessRenderFirstDisplayList() { createThicknessRenderDisplayListSub(true); }
 
 void DrMdoCtlPos::createThicknessRenderSecondDisplayList() { createThicknessRenderDisplayListSub(false); }
+
+// The header count is read before the header pointer is built (the game loads both with one `ldp` at 0x7100817244).
+void DrMdoCtlPos::createThicknessRenderDisplayListSub(bool isFirst) {
+  if (unknown260 == 0) {
+    return;
+  }
+  unknownf8 = (unknownf8 & ~0x40000040) | unknown028_6;
+  unknown17a = -1;
+  unknown001();
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  unknownf2 = 0;
+  unknownf4 = 0;
+  m_drMan->m_drAPCache->setupCulling(static_cast<DrApCullType>(isFirst));
+  MdoInstancePrePassArg arg;
+  arg.unknown0c = 0x34;
+  arg.unknown21 = isFirst;
+  u32 count = unknown260;
+  for (u32 i = 0; i < count; i++) {
+    const unknown020 &list = unknown2b0[i];
+    int instanceCount = list.unknown00 - list.unknown02;
+    if (instanceCount == 0) {
+      continue;
+    }
+    const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + list.unknown0c;
+    arg.unknown20 = false;
+    if (list.unknown08 & 1) {
+      arg.unknown20 = true;
+    }
+    arg.unknown08 = list.unknown14 + list.unknown02 * 0x34;
+    arg.unknown10 = instanceCount - list.unknown04;
+    arg.unknown14 = list.unknown04;
+    arg.unknown18 = list.unknown06;
+    int headerCount = top->unknown04;
+    arg.m_mdsMdlInfoHeader = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+    for (int j = 0; j < headerCount; j++, arg.m_mdsMdlInfoHeader++) {
+      if ((arg.m_mdsMdlInfoHeader->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) && (arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14) &&
+          !(arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17)) {
+        partsInstanceThicknessRender(arg);
+      }
+    }
+  }
+}
 
 void DrMdoCtlPos::callPosRender(u32 renderType) {
   u32 count = unknown260;
@@ -671,6 +716,73 @@ bool DrMdoCtlPos::shadowCacheRender(DrPixlShadowCacheObj &cache) {
     unknown368 |= cache.unknown8e8;
   }
   return true;
+}
+
+void DrMdoCtlPos::shadowCacheAddRender(int index) {
+  if ((m_disp & unknown038_0) == 0 || (unknown262 == 0 && (m_drResMdoInstAnmObj.unknown00 == nullptr || m_drResMdoInstAnmObj.unknown00->unknown08 == 0))) {
+    return;
+  }
+  // The game zero-extends the index for the table, as shadowCacheRender does with its id.
+  u32 id = index;
+  unknown37c = DrPixlShadowCacheMan::SHADOW_CHECK_RANGE_TBL[id];
+  m_drMan->m_drPixlMan->setupShadowUnifrom(index);
+  unknown001();
+  unknown30->m_drResMdoVertex->beginVertexSetup();
+  u32 count = unknown262;
+  if (count != 0) {
+    grlib::CGLibVtxInstans *instans = m_drMan->m_drMdlMan->m_drMdoVertexMan->unknown10;
+    for (u32 i = 0; i < count; i++) {
+      const unknown020 *list = unknown2b8[i];
+      const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + list->unknown0c;
+      if (top->unknown08 & 4) {
+        unknown30->unknown148->unknown20 = list->unknown12;
+        partsPosNoamShadowRender(top, instans, list->unknown14, 0x34, list->unknown00);
+      }
+    }
+  }
+  DrPixlShadowCacheMan *cacheMan = m_drMan->m_drPixlMan->m_drPixlShadowCacheMan;
+  // The game reads the global index table once before the loop (isGblIdx written out on this pointer: the member function reloads it per iteration).
+  const u32 *gblIdx = m_drMan->m_gblIdx;
+  for (int i = 0; i < (m_drResMdoInstAnmObj.unknown00 != nullptr ? m_drResMdoInstAnmObj.unknown00->unknown18 : 0); i++) {
+    DrResMdoInstPartsAnm *anm = nullptr;
+    if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
+      anm = m_drResMdoInstAnmObj.m_drResMdoInstPartsAnm + i;
+    }
+    if (anm->m_drResMdoPosInstAnm == nullptr || (anm->m_drResMdoPosInstAnm->unknown150 & (8 << index)) == 0) {
+      continue;
+    }
+    DrResMdoPos *pos = anm->m_drResMdoPos;
+    const MdsPosKeepData *keep = pos->m_mdsPosKeepData;
+    u32 gbl = keep->unknown62;
+    if (gbl != 0 && (gblIdx[gbl >> 5] & (1 << (gbl & 31))) != 0) {
+      continue;
+    }
+    if (m_drResMdoInstAnmObj.unknown00 == nullptr || m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha > 0.0f) {
+      const unknown018 *range = unknown1b0 + keep->unknown5c;
+      int lodCount = range->unknown04;
+      if (lodCount < 1) {
+        continue;
+      }
+      DrCalcViewWork *viewWork = m_drCalcViewWork;
+      f32 x = viewWork->unknown400.x - keep->unknown00.rows[3][0];
+      f32 y = viewWork->unknown400.y - keep->unknown00.rows[3][1];
+      f32 z = viewWork->unknown400.z - keep->unknown00.rows[3][2];
+      f32 distance = x * x + y * y + z * z;
+      const unknown019 *lod = unknown1b8 + (range->unknown00 & 0xfffffff);
+      for (int j = 0; j < lodCount; j++, lod++) {
+        if (distance <= lod->unknown04 * lod->unknown04) {
+          mm::Mat44 matrix;
+          matrix.unknown009(keep->unknown00, cacheMan->m_SHCACHE_WORK_TBL[cacheMan->unknown187a8].unknown5870);
+          grlib::CGLibEtcUniformBlock uniform;
+          unknown167(uniform, matrix);
+          unknown178 |= 2;
+          partsPosShadowRender(unknown30->m_mdsMdlTopHeader + lod->unknown08);
+          partsPosNukiShadowRender(unknown30->m_mdsMdlTopHeader + lod->unknown08);
+          break;
+        }
+      }
+    }
+  }
 }
 
 void DrMdoCtlPos::nomTreeShadowRenderMdl(const MdsPosRangeTreeData *tree, DrPixlShadowObj *shadow) {

@@ -3,8 +3,8 @@
 #include "framework/effect/effect_manager.h"
 #include "framework/effect/effect_point.h"
 #include "framework/framework.h"
+#include "framework/reference_frame.h"
 #include "mm_mtl/fixed_vector.h"
-#include "mm_mtl/reference_object.h"
 
 namespace fw {
 

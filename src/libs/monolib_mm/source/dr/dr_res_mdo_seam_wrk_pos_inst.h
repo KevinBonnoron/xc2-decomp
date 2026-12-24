@@ -21,12 +21,33 @@ class DrResMdoSeamVertex;
 struct MdsPosKeepData;
 struct MdsPosRangeTreeData;
 
+// Inferred role: node of the read tree of the position data; original type name unknown.
+// Layout evidence: DrResMdoSeamWrkPosInst::chankReadTreeMdl (1.0.0: 0x710088ca50): the box center at +0x00 and the half extents at +0x10, the offsets of the child index list at +0x0c, of the
+// vertex index list at +0x1c and of the texture index list at +0x20, the counts at +0x24, +0x26 and +0x28 and the flags at +0x2a (the texture count and the flags are read with one word load after the
+// vertex loop).
 struct MdsPosReadTreeData {
-  u8 _00[0x2a - 0x00];
+  f32 unknown00; // Inferred role: center x; original member name unknown.
+  f32 unknown04; // Inferred role: center y; original member name unknown.
+  f32 unknown08; // Inferred role: center z; original member name unknown.
+  u32 unknown0c; // Inferred role: offset of the child index list; original member name unknown.
+  f32 unknown10; // Inferred role: half extent x; original member name unknown.
+  f32 unknown14; // Inferred role: half extent y; original member name unknown.
+  f32 unknown18; // Inferred role: half extent z; original member name unknown.
+  u32 unknown1c; // Inferred role: offset of the vertex index list; original member name unknown.
+  u32 unknown20; // Inferred role: offset of the texture index list; original member name unknown.
+  u16 unknown24; // Inferred role: child count; original member name unknown.
+  u16 unknown26; // Inferred role: vertex index count; original member name unknown.
+  u16 unknown28; // Inferred role: texture index count; original member name unknown.
   u16 unknown2a; // Inferred role: read flags; original member name unknown.
   u8 _2c[0x30 - 0x2c];
 };
 
+static_assert(offsetof(MdsPosReadTreeData, unknown0c) == 0x0c, "");
+static_assert(offsetof(MdsPosReadTreeData, unknown10) == 0x10, "");
+static_assert(offsetof(MdsPosReadTreeData, unknown1c) == 0x1c, "");
+static_assert(offsetof(MdsPosReadTreeData, unknown20) == 0x20, "");
+static_assert(offsetof(MdsPosReadTreeData, unknown24) == 0x24, "");
+static_assert(offsetof(MdsPosReadTreeData, unknown26) == 0x26, "");
 static_assert(offsetof(MdsPosReadTreeData, unknown2a) == 0x2a, "");
 static_assert(sizeof(MdsPosReadTreeData) == 0x30, "");
 
@@ -43,7 +64,8 @@ struct unknown404 {
   u8 _24[0x28 - 0x24];
   s32 unknown28; // Inferred role: range tree offset; original member name unknown.
   s32 unknown2c; // Inferred role: root range tree num; original member name unknown.
-  u8 _30[0x3c - 0x30];
+  u8 _30[0x38 - 0x30];
+  u32 unknown38; // Inferred role: offset of the model texture entries; original member name unknown.
   u32 unknown3c; // Inferred role: model count of the position data, sizes the read model bit table; original member name unknown.
   u8 _40[0x4c - 0x40];
   u32 unknown4c; // Inferred role: read table offsets offset; original member name unknown.
@@ -57,6 +79,7 @@ static_assert(offsetof(unknown404, unknown18) == 0x18, "");
 static_assert(offsetof(unknown404, unknown20) == 0x20, "");
 static_assert(offsetof(unknown404, unknown28) == 0x28, "");
 static_assert(offsetof(unknown404, unknown2c) == 0x2c, "");
+static_assert(offsetof(unknown404, unknown38) == 0x38, "");
 static_assert(offsetof(unknown404, unknown3c) == 0x3c, "");
 static_assert(offsetof(unknown404, unknown4c) == 0x4c, "");
 static_assert(offsetof(unknown404, unknown54) == 0x54, "");
@@ -83,15 +106,33 @@ static_assert(offsetof(unknown405, unknown18) == 0x18, "");
 static_assert(offsetof(unknown405, unknown2c) == 0x2c, "");
 static_assert(offsetof(unknown405, unknown34) == 0x34, "");
 
+// Inferred role: entry of the position tree, the keys of one position index; original type name unknown.
+struct unknown409 {
+  u32 unknown00; // Inferred role: offset of the keys in the position data; original member name unknown.
+  s32 unknown04; // Inferred role: key count; original member name unknown.
+};
+
+static_assert(sizeof(unknown409) == 0x08, "");
+
+// Inferred role: key of a position tree entry, 8 bytes; original type name unknown.
+struct unknown410 {
+  u16 unknown00; // Inferred role: clip flag index; original member name unknown.
+  u16 unknown02; // Inferred role: kind, 0 and 1 are the two results; original member name unknown.
+  u16 unknown04; // Inferred role: rank; original member name unknown.
+  u8 _06[0x08 - 0x06];
+};
+
+static_assert(sizeof(unknown410) == 0x08, "");
+
 class DrResMdoSeamWrkPosInst {
 public:
   // Inferred role: shared work of the position tree; original type name unknown.
   struct unknown001 {
-    const u8 *unknown00; // Inferred role: position data; original member name unknown.
-    const u8 *unknown08; // Inferred role: tree; original member name unknown.
-    s32 unknown10;       // Inferred role: tree num; original member name unknown.
-    s32 unknown14;       // Inferred role: bit table size; original member name unknown.
-    u32 *unknown18;      // Inferred role: bit table; original member name unknown.
+    const u8 *unknown00;         // Inferred role: position data; original member name unknown.
+    const unknown409 *unknown08; // Inferred role: tree; original member name unknown.
+    s32 unknown10;               // Inferred role: tree num; original member name unknown.
+    s32 unknown14;               // Inferred role: bit table size; original member name unknown.
+    u32 *unknown18;              // Inferred role: bit table; original member name unknown.
   };
 
   // Inferred role: offsets of the position read tables; original type name unknown.

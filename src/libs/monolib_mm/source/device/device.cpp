@@ -11,9 +11,20 @@
 #include "ml/work_cpu.h"
 #include "ml/work_system.h"
 #include "ml/work_util.h"
+#include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 
 namespace ml {
+
+namespace {
+
+// Inferred role: name of the last child device that isAllReady found not ready; original name unknown.
+mm::mtl::FixStr<64> unknown114;
+
+// Inferred role: name of the last child device that isColdStartReady found not ready; original name unknown.
+mm::mtl::FixStr<64> unknown115;
+
+} // namespace
 
 Device::Device(const char *name, WorkObj *parent) : WorkObj(name, parent, 0x20), unknown1b0(-1), m_languageInfo(nullptr) {}
 
@@ -28,6 +39,44 @@ void Device::createPort(const char *name) {
   if (device != nullptr && !device->wkIsShutdown()) {
     device->createDevicePort(name);
   }
+}
+
+bool Device::isAllReady() {
+  Device *device = get();
+  if (!device->wkIsWaitException() && device->wkIsActive()) {
+    bool result = true;
+    for (reslist<WorkObj *>::Node *node = get()->wkGetChild()->begin(); node != get()->wkGetChild()->end(); node = node->getNext()) {
+      WorkObj *child = node->value;
+      bool isReady = !child->wkIsWaitException() && child->wkIsActive();
+      if (!isReady) {
+        // The game loads the node's value again for the name (isAllReady, 0x710070e034): `child->unknown08` gives 139 instructions against 140.
+        unknown114 = node->value->unknown08;
+      }
+      result &= isReady;
+    }
+    return result;
+  }
+  return false;
+}
+
+bool Device::isColdStartReady() {
+  Device *device = get();
+  if (!device->wkIsWaitException() && device->wkIsActive()) {
+    bool result = true;
+    for (reslist<WorkObj *>::Node *node = get()->wkGetChild()->begin(); node != get()->wkGetChild()->end(); node = node->getNext()) {
+      WorkObj *child = node->value;
+      if (static_cast<DevBase *>(child)->_1a8 & 1) {
+        bool isReady = !child->wkIsWaitException() && child->wkIsActive();
+        if (!isReady) {
+          // The game reloads the node's value here too (isColdStartReady, 0x710070e264): `child->unknown08` gives 138 instructions against 139.
+          unknown115 = node->value->unknown08;
+        }
+        result &= isReady;
+      }
+    }
+    return result;
+  }
+  return false;
 }
 
 bool Device::isHotStartDestructed() {

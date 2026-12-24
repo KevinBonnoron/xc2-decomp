@@ -1,5 +1,10 @@
 #include "gmk/gmk_form_pc.h"
+#include "framework/debug/debug_draw.h"
 #include "gmk/gmk_form_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_set.h"
@@ -37,6 +42,41 @@ template <GmkType TYPE, typename FORM_PCNPC> void TGmkFormPc<TYPE, FORM_PCNPC>::
 
 template <GmkType TYPE, typename FORM_PCNPC> const IGmkList *TGmkFormPc<TYPE, FORM_PCNPC>::getBindedFormPcnpcList() const {
   return m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet->unknown1b8[FORM_PCNPC::GMK_TYPE];
+}
+
+template <GmkType TYPE, typename FORM_PCNPC> void TGmkFormPc<TYPE, FORM_PCNPC>::debugDraw() const {
+  // The game calls isValid() twice.
+  isValid();
+  if (!isValid()) {
+    return;
+  }
+  const Data *data = getData();
+  // The block lets the first arrow's end point and colour give their stack slots to the temporaries below, as in the game.
+  {
+    mm::Vec3 direction = unknown017(mm::Vec3::unitZ, data->unknown0c);
+    mm::Vec3 end = direction + data->unknown001();
+    mm::Col4 color;
+    color.r = mm::Col3::yellow.r;
+    color.g = mm::Col3::yellow.g;
+    color.b = mm::Col3::yellow.b;
+    color.a = 1.0f;
+    fw::debug::drawArrow(data->unknown001(), end, color);
+  }
+  const IGmkList *list = getBindedFormPcnpcList();
+  if (list != nullptr && list->getInstNum() != 0) {
+    u32 num = getData()->unknown14 - getData()->unknown10;
+    for (u32 i = 0; i < num; i++) {
+      const IGmkList *memberList = getBindedFormPcnpcList();
+      u32 index = getData()->unknown10 + i;
+      memberList->getInstNum();
+      const typename FORM_PCNPC::Data *member = static_cast<const FORM_PCNPC *>(memberList->getInst(index))->getData();
+      mm::Mat44 rotation;
+      rotation.setRotY(member->unknown0c);
+      mm::Vec3 directionM = rotation.unknown023(mm::Vec3::unitZ);
+      fw::debug::drawArrow(member->unknown001(), member->unknown001() + directionM, mm::Col4(mm::Col3::cyan.r, mm::Col3::cyan.g, mm::Col3::cyan.b, 1.0f));
+      fw::debug::drawLine(data->unknown001(), member->unknown001(), mm::Col4(mm::Col3::white.r, mm::Col3::white.g, mm::Col3::white.b, 1.0f));
+    }
+  }
 }
 
 template class TGmkFormPcnpc<GMK_TYPE_FORM_PCNPC>;

@@ -150,6 +150,67 @@ void GfMenuObjPartyForm3::setupDriverSelect(ui::UIObjectAcc &acc, GfMenuDriverLi
   }
 }
 
+// Inferred role: layout names of the driver plates; original names unknown. The game keeps two writable tables (0x71011999a8 and 0x71011999c0)
+// and reads the second one at `i - 1`.
+static const char *unknown002[3] = {"dr_plate01", "dr_plate02", "dr_plate03"};
+static const char *unknown003[4] = {"dr_plate04", "dr_plate05", "dr_plate06", "dr_plate07"};
+
+// The two modes repeat the control start (ruling 8, 2 copies): the game merges them only in the machine code, so each arm ends with its own call and hook test.
+void GfMenuObjPartyForm3::setupDriverLayout(ui::UIObjectAcc &acc, u32 first, u32 second, mm::mtl::FixedArray<mm::mtl::IntrusivePtr<GfMenuReferenceNumber>, 7> &numbers, u32 mode) {
+  mm::mtl::FixStr<32> name;
+  for (u32 i = 0; i < 7; i++) {
+    name.format("LAY_dr@%02d", i + 1);
+    ui::UIObjectAcc layer(acc.searchChild(name.c_str()));
+    if (i < second + first) {
+      layer.setDisp(true);
+      u32 number = i;
+      const char *plate;
+      if (i < first) {
+        plate = unknown002[i];
+      } else {
+        plate = unknown003[i - 1];
+        number = 3;
+      }
+      numbers[i]->unknown162(number);
+      if (mode == 0) {
+        if (plate != nullptr) {
+          acc.setLayout(layer.unknown10, plate);
+        } else {
+          acc.setLayout(layer.unknown10, "dr_plate07");
+        }
+      } else {
+        GfMenuObjUtil::CtrlParam param;
+        if (mode == 1) {
+          param.unknown005(0x8000, i * 0.03125f + 0.1f);
+          param.unknown0c = 1;
+          param.unknown04 = 3;
+          int ctrl = GfMenuObjUtil::startCtrl(layer.unknown10, param, nullptr);
+          if (second + first - 1 == i) {
+            hookCtrlEvent(acc.unknown10, ctrl);
+          }
+        } else {
+          mm::Rect<s16> rect;
+          acc.getLayoutRect(plate, rect);
+          mm::Pnt<s16> pos;
+          layer.getPos(pos);
+          pos.x = rect.x;
+          layer.setPos(pos);
+          param.unknown005(0x80, i * 0.03125f + 0.1f);
+          param.unknown0c = 1;
+          param.unknown04 = 4;
+          param.unknown26 = mm::Pnt<s16>(rect.x, rect.y);
+          int ctrl = GfMenuObjUtil::startCtrl(layer.unknown10, param, nullptr);
+          if (second + first - 1 == i) {
+            hookCtrlEvent(acc.unknown10, ctrl);
+          }
+        }
+      }
+    } else {
+      layer.setDisp(false);
+    }
+  }
+}
+
 void GfMenuObjPartyForm3::sendEvent(u32 handle, u32 type, u32 param) { unknown140(handle, type, param, 0.0f); }
 
 int GfMenuObjPartyForm3::setFadeIn(u32 handle) {

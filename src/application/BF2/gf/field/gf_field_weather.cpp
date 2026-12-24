@@ -250,7 +250,7 @@ static unknown119 &unknown001(u32 map) {
   if (map != 0) {
     const char *resource = GfBdatMaplist::get()->getMaplistresource(map);
     if (resource != nullptr) {
-      for (unknown119 &info : GfDataManager::getDataGame()->unknown10a53c) {
+      for (unknown119 &info : GfDataManager::getDataGame()->m_weather.unknown00) {
         if (__builtin_strcmp(info.m_weatherParam.unknown00, resource) == 0) {
           return info;
         }
@@ -789,14 +789,14 @@ const char *GfFieldWeather::getWeatherName() { return GfDataMap::getWeatherName(
 
 void GfFieldWeather::setupGame() {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  if (dataGame->unknown10a53c[0].m_weatherParam.unknown00[0] != '\0') {
+  if (dataGame->m_weather.unknown00[0].m_weatherParam.unknown00[0] != '\0') {
     return;
   }
 
   GfBdatMaplist *bdatMaplist = GfBdatMaplist::get();
   for (u32 map = bdatMaplist->getMaplistStart(); map < bdatMaplist->getMaplistEnd(); map++) {
     const char *resource = bdatMaplist->getMaplistresource(map);
-    for (unknown119 &info : dataGame->unknown10a53c) {
+    for (unknown119 &info : dataGame->m_weather.unknown00) {
       WeatherParam &param = info.m_weatherParam;
       if (__builtin_strcmp(param.unknown00, resource) == 0) {
         break;
@@ -810,7 +810,7 @@ void GfFieldWeather::setupGame() {
   }
 
   u32 map = GfDataMap::getMapID(GfDataManager::getDataGame()->m_sDataMap.m_skipTravelID);
-  setCloudSeaForDebug(map, static_cast<CLOUD_SEA>(dataGame->unknown10a53c[map].unknown1c));
+  setCloudSeaForDebug(map, static_cast<CLOUD_SEA>(dataGame->m_weather.unknown00[map].unknown1c));
 }
 
 void GfFieldWeather::updateCloudSea(const fw::UpdateInfo &) {
@@ -864,7 +864,7 @@ CLOUD_SEA GfFieldWeather::getCloudSeaCondition() { return GfGameEnv::getCloudTyp
 
 CLOUD_SEA GfFieldWeather::getCloudSea(u32 map) {
   if (map != 0) {
-    return static_cast<CLOUD_SEA>(GfDataManager::getDataGame()->unknown10a53c[map].unknown1c != 0);
+    return static_cast<CLOUD_SEA>(GfDataManager::getDataGame()->m_weather.unknown00[map].unknown1c != 0);
   }
 
   return GfGameEnv::getCurrentCloudSea();

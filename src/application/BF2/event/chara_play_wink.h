@@ -28,10 +28,12 @@ public:
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: manual lens flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: play flag; original name unknown.
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: loop flag; original name unknown.
+    FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: blends the lens when the wink ends; original name unknown.
   };
 
   virtual void init();
   void update();
+  void play(int type, f32 life, bool isLens, const mm::Vec2 &lens, ObjectChara *target, bool isBlendIn, bool isBlendOut);
   void idle();
   virtual RESULT update(const Param &param);
   virtual void term();
@@ -39,6 +41,15 @@ public:
 
 private:
   mm::Vec2 calcLensXYFromTarAxis(const mm::Vec3 &target);
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md, decision 2026-11-14 #26): inline flag helper, no game symbol gives its name; rename if a sibling build gives a symbol.
+  void setFlag(u32 flag, bool isSet) {
+    if (isSet) {
+      unknown08 |= flag;
+    } else {
+      unknown08 &= ~flag;
+    }
+  }
 
   u32 unknown08;                      // Inferred role: flags; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown10;       // Inferred role: handle; original member name unknown.

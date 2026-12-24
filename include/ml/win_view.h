@@ -20,6 +20,9 @@ namespace ml {
 class IWorkEvent;
 class WinProc;
 
+// Inferred role: whether the state flags of a view leave its frame on screen; original name unknown.
+inline bool unknown851(const u32 &flags) { return (flags & 3) == 0; }
+
 class WinView : public WorkObj, public FontLayer {
 public:
   // Inferred base: the constructor runs the WinViewPort constructor and updateViewPort inlines WinViewPort::setSize.
@@ -124,7 +127,7 @@ inline mm::Rect<int> WinViewFrame::unknown001(bool isBack) const {
   mm::Pnt<int> size = m_info->getSize(isBack);
   mm::Rect<int> rect(viewInfo->m_winViewFrame.unknown58, size);
   u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
     s16 border = unknown60;
     rect.width = size.x + border * 2;
     if (frameFlags & 2) {

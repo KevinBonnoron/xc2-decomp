@@ -20,6 +20,20 @@ void CharaWinkPlayer::destroy() {
   m_charaWeightPlayer = nullptr;
 }
 
+void CharaWinkPlayer::update(f32 delta) {
+  if (m_charaWeightPlayer == nullptr) {
+    return;
+  }
+  State prev = nullptr;
+  while (prev != unknown18) {
+    prev = unknown18;
+    if (!prev) {
+      break;
+    }
+    (this->*prev)();
+  }
+}
+
 void CharaWinkPlayer::open(bool isDirect) {
   m_charaWeightPlayer->easeOut(gf::ANIM_LAYER_UNKNOWN_3, "S_eye_close", isDirect ? 0.0f : 4.0f, CV_TYPE_UNKNOWN_1, WEIGHT_LAYER_UNKNOWN_1);
   unknown30 = "open";

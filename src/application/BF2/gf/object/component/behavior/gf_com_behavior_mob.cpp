@@ -38,6 +38,7 @@
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_mob/gmk_mob.h"
 #include "gmk/gmk_mob/gmk_routed_mob.h"
+#include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
@@ -222,6 +223,44 @@ void GfComBehaviorMob::setStateId(mob::STATE_ID stateId) {
   if (getStateId() != stateId) {
     m_hfsm.setState(stateId);
   }
+}
+
+bool GfComBehaviorMob::isStateCondMatch(mob::STATE_ID stateId) {
+  switch (stateId) {
+  case mob::STATE_ID_UNKNOWN_0:
+    return true;
+  case mob::STATE_ID_UNKNOWN_1:
+    return mob::StateMove::isCondMatch(*this);
+  case mob::STATE_ID_UNKNOWN_2: {
+    gmk::AGmkBase *gmkInst = getBindedGmkInst();
+    if (gmkInst != nullptr) {
+      switch (gmkInst->getGmkType()) {
+      case gmk::GMK_TYPE_MOB:
+      case gmk::GMK_TYPE_NPC:
+        return gmkInst->m_createBaseInfo.unknown10->unknown0c != gmk::SHAPE_TYPE_UNKNOWN_1;
+      default:
+        break;
+      }
+    }
+    break;
+  }
+  case mob::STATE_ID_UNKNOWN_3:
+    return mob::StateSquadMember::isCondMatch(*this);
+  case mob::STATE_ID_UNKNOWN_4: {
+    bool isOutOfReaction =
+        !gmk::isPlayerExist() || !(0.0f < m_bdatInfo.unknown00) || m_bdatInfo.unknown06_0 == 0 || m_bdatInfo.unknown04_0 == 0 || m_bdatInfo.unknown00 < unknown53d0 || 4.0f < unknown53d4;
+    if (isOutOfReaction) {
+      unknown53d8 = false;
+    } else if (!unknown53d8) {
+      unknown53d8 = true;
+      return ml::mtRandf1() < static_cast<f32>(m_bdatInfo.unknown04_0) * 0.01f;
+    }
+    break;
+  }
+  case mob::STATE_ID_UNKNOWN_5:
+    return npc::StateBattle<GfComBehaviorMob>::isCondMatch(*this);
+  }
+  return false;
 }
 
 void GfComBehaviorMob::setup() {

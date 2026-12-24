@@ -257,6 +257,10 @@ void GmkRoutedEnemy::onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HAN
   }
 }
 
+void GmkRoutedEnemyPointList::createGmk(void *data) {
+  TGmkList::createGmk(data);
+  unknown004(*this, gmkInsts);
+}
 } // namespace gmk
 
 template void mm::mtl::Vector<gmk::GmkRoutedEnemyPoint::BdatInfo>::expand(size_t, size_t);

@@ -53,7 +53,12 @@ public:
     f32 unknown00; // Inferred role: minimum distance, cleared by Init; original member name unknown.
     f32 unknown04; // Inferred role: value set to 1.0 by Init; original member name unknown.
     f32 unknown08; // Inferred role: maximum distance, set to 100.0 by Init; original member name unknown.
-    int unknown0c; // Inferred role: value cleared by Init; original member name unknown.
+    // Inferred role: volume at the maximum distance; Init clears it as an int and VoiceHandle::Prepare reads it as a float (ldr s0 at 0x7100998db0 against the int store of Init); original member name
+    // unknown.
+    union {
+      int unknown0c;
+      f32 unknown0c_f32;
+    };
     f32 unknown10; // Inferred role: value set to 1.0 by Init; original member name unknown.
   };
 

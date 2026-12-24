@@ -163,7 +163,7 @@ void StateBattle::Update(btl::BattleCharacter *character, GfComBehaviorEnemy *be
     if (character->unknowncc8 == 0x51c) {
       if (!btl::DataManager::get()->IsSpecialEffects(2)) {
         unknown24 = 0.0f;
-      } else if (btl::BattleGlobal::get()->unknown5b00.get() == nullptr && btl::SpAttackManager::get()->unknown08.get() == nullptr && !btl::ChainAttackManager::get()->IsProc(true)) {
+      } else if (btl::BattleGlobal::get()->unknown5af0.unknown5b00.get() == nullptr && btl::SpAttackManager::get()->unknown08.get() == nullptr && !btl::ChainAttackManager::get()->IsProc(true)) {
         unknown24 -= info.unknown04;
         if (unknown24 <= 0.0f) {
           unknown24 += 4.0f;

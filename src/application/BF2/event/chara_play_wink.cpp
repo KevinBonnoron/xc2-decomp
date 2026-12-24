@@ -2,13 +2,18 @@
 
 #include <math.h>
 
+#include "bdat.h"
 #include "event/chara_lens_player.h"
+#include "event/chara_obj.h"
 #include "event/chara_play_facial.h"
 #include "event/chara_set_tar.h"
 #include "event/chara_wink_player.h"
+#include "event/cmd_variable.h"
+#include "event/frame_manager.h"
 #include "event/i_attach_actor.h"
 #include "event/manager.h"
 #include "event/object_chara.h"
+#include "event/object_manager.h"
 #include "event/skip_manager.h"
 #include "fw/fw_debug.h"
 #include "gf/object/gf_obj_util.h"
@@ -20,11 +25,51 @@
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/singleton.h"
 
+namespace gf {
+class GfObj;
+} // namespace gf
+
 namespace event {
 
 void CharaPlayWink::init() { unknown08 = 0; }
 
 void CharaPlayWink::term() { idle(); }
+
+void CharaPlayWink::play(int type, f32 life, bool isLens, const mm::Vec2 &lens, ObjectChara *target, bool isBlendIn, bool isBlendOut) {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(unknown10);
+  if (obj != nullptr) {
+    u32 isSkip = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip();
+    unsigned char *bdat = Bdat::getFP("EVT_winktype");
+    const char *name = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, "name", type, 7));
+    switch (type) {
+    case 0:
+      m_charaWinkPlayer->idle(isSkip);
+      break;
+    case 1:
+      m_charaWinkPlayer->open(isSkip);
+      break;
+    case 2:
+      m_charaWinkPlayer->close(isSkip);
+      break;
+    }
+    bool isBlendLens = !mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() && isBlendIn;
+    mm::Vec2 value = lens;
+    if (isLens) {
+      if (target != nullptr) {
+        value = calcLensXYFromTarAxis(target->getEyePos());
+      }
+    }
+    m_charaLensPlayer->setManualTarget(isLens, value, !isBlendLens);
+    unknown60 = life;
+    unknown68 = name;
+    setFlag(FLAG_UNKNOWN_0, isLens);
+    setFlag(FLAG_UNKNOWN_3, isBlendOut);
+    unknown70 = lens;
+    m_objectChara = target;
+  }
+  setFlag(FLAG_UNKNOWN_1, true);
+  setFlag(FLAG_UNKNOWN_2, life <= 0.0f);
+}
 
 mm::Vec2 CharaPlayWink::calcLensXYFromTarAxis(const mm::Vec3 &target) {
   mm::Vec2 result(0.0f, 0.0f);
@@ -53,6 +98,41 @@ void CharaPlayWink::update() {
     mm::Vec2 lens = calcLensXYFromTarAxis(m_objectChara->getEyePos());
     m_charaLensPlayer->setManualTarget(true, lens, isSkip);
   }
+}
+
+ICmd::RESULT CharaPlayWink::update(const Param &param) {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(unknown10);
+  if (obj == nullptr || m_charaPlayFacial == nullptr) {
+    return RESULT_UNKNOWN_1;
+  }
+  f32 delta = static_cast<CharaObj *>(param.val(0).getUserdata())->getFrameInfo().unknown04;
+  if (param.getFrame() <= 0) {
+    int type = param.val(1).getS32();
+    f32 life = param.val(2).getF32();
+    bool isLens = param.val(3).getBool();
+    mm::Vec2 lens(param.val(4).getF32(), param.val(5).getF32());
+    int index = param.val(6).getS32();
+    bool isBlendIn = param.val(7).getBool();
+    bool isBlendOut = param.val(8).getBool();
+    ObjectChara *target = nullptr;
+    if (isLens && index >= 0) {
+      if (mm::mtl::Singleton<ObjectManager>::getPtr() != nullptr && static_cast<int>(mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount()) <= index) {
+        index = mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() - 1;
+      }
+      target = mm::mtl::Singleton<ObjectManager>::getPtr()->getChara(index);
+    }
+    play(type, life, isLens, lens, target, isBlendIn, isBlendOut);
+  } else {
+    update();
+  }
+  m_charaWinkPlayer->setDisableIdle((m_charaPlayFacial->unknown08 & CharaPlayFacial::FLAG_UNKNOWN_3) != 0);
+  if ((unknown08 & FLAG_UNKNOWN_2) == 0) {
+    unknown60 -= delta;
+    if (unknown60 < 0.0f) {
+      play(0, -1.0f, false, mm::Vec2::zero, nullptr, (unknown08 & FLAG_UNKNOWN_3) != 0, false);
+    }
+  }
+  return RESULT_UNKNOWN_2;
 }
 
 void CharaPlayWink::idle() {

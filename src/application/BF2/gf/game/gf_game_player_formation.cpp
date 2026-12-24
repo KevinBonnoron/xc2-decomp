@@ -7,6 +7,8 @@
 #include "gf/event/gf_event.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
@@ -90,6 +92,38 @@ void GfGamePlayerFormation::calcTargetTransform(const fw::Transform &transform, 
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Written out in stopPlayer (1.0.0: 0x710032f264) the two loop pointers take each other's registers (9 rows); split conditions, element references and a block-wide continue give the same.
+inline bool GfGamePlayerFormation::isStopIgnored(u32 index, u32 playerId) const {
+  return index == playerId || unknown1a0[index].m_playerHandle == unknown020 || (!unknown1a0[index].unknown10 && unknown1a0[index].unknown00 == playerId);
+}
+
+bool GfGamePlayerFormation::stopPlayer(u32 playerId, const mm::Vec3 &position, f32 distance) {
+  for (u32 i = 0; i < PLAYER_UNKNOWN_6; i++) {
+    if (isStopIgnored(i, playerId)) {
+      continue;
+    }
+    const mm::Vec3 &current = unknowne0[playerId].unknown00;
+    const mm::Vec3 &other = unknowne0[i].unknown00;
+    mm::Vec3 toOther(other.x - current.x, 0.0f, other.z - current.z);
+    if (!(toOther.unknown005(toOther) <= distance * distance)) {
+      continue;
+    }
+    mm::Vec3 toPosition(position.x - current.x, 0.0f, position.z - current.z);
+    mm::Vec3 next(other.x - position.x, 0.0f, other.z - position.z);
+    f32 dot = toOther.unknown005(toPosition);
+    f32 cross = (-toPosition).unknown005(next);
+    f32 back = next.unknown005(next);
+    // int: a bool gives 41 rows.
+    int isBehind = !(dot >= 0.0f && cross >= 0.0f);
+    if (!(back <= distance * distance) && isBehind != 0) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
 const fw::Transform &GfGamePlayerFormation::getFollowTransform(u32 playerId) const {
   u32 followIndex = unknown1a0[playerId].unknown00;
   if (followIndex != PLAYER_ID_UNKNOWN_4294967295) {
@@ -138,6 +172,30 @@ void GfGamePlayerFormation::swapFormation(u32 playerId, u32 otherPlayerId) {
   notifyChangePlayerID(this, otherPlayerId);
 
   GfEvent::callSwapFormation(playerId, otherPlayerId);
+}
+
+void GfGamePlayerFormation::drawDebug(u32 formation) {
+  GfObj *obj = GfObjUtil::getObj(unknown1a0[0].m_playerHandle);
+  if (obj == nullptr) {
+    return;
+  }
+
+  GfObjAcc acc(obj);
+  const fw::Transform &transform = acc.getWorldTransform();
+  const fw::ParamList *paramList = fw::ParamManager::get()->unknown408[6].operator->();
+  const FormationParam *param = static_cast<const FormationParam *>(paramList->unknown10[formation].param);
+  mm::Mat44 matrix;
+  f32 mirror = unknown234 ? -1.0f : 1.0f;
+  matrix.unknown007(transform.unknown00 + transform.unknown10.rotate(mm::Vec3(param->offsets[0].x * mirror, 0.0f, param->offsets[0].y)));
+  fw::debug::drawCylinderLine(matrix, 2.0f, 1.0f, mm::Col4::green, 8);
+  matrix.unknown007(transform.unknown00 + transform.unknown10.rotate(mm::Vec3(mirror * param->offsets[1].x, 0.0f, param->offsets[1].y)));
+  fw::debug::drawCylinderLine(matrix, 2.0f, 1.0f, mm::Col4::red, 8);
+  matrix.unknown007(transform.unknown00 + transform.unknown10.rotate(mm::Vec3(mirror * (param->offsets[1].x + param->offsets[2].x), 0.0f, param->offsets[1].y + param->offsets[2].y)));
+  fw::debug::drawCylinderLine(matrix, 2.0f, 1.0f, mm::Col4::magenta, 8);
+  matrix.unknown007(transform.unknown00 + transform.unknown10.rotate(mm::Vec3(mirror * param->offsets[3].x, 0.0f, param->offsets[3].y)));
+  fw::debug::drawCylinderLine(matrix, 2.0f, 1.0f, mm::Col4::blue, 8);
+  matrix.unknown007(transform.unknown00 + transform.unknown10.rotate(mm::Vec3(mirror * (param->offsets[3].x + param->offsets[4].x), 0.0f, param->offsets[3].y + param->offsets[4].y)));
+  fw::debug::drawCylinderLine(matrix, 2.0f, 1.0f, mm::Col4::cyan, 8);
 }
 
 void GfGamePlayerFormation::drawDebugRandomTalk() {

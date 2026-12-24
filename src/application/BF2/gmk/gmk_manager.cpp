@@ -297,6 +297,137 @@ bool GmkManager::traverseGmkGameObj(IGmkGameObjTraverser &traverser) const {
   return true;
 }
 
+// Inferred helper: the number of game objects of the instances of an enemy or a mob; original name unknown. The GmkRoutedEnemy instance of isGmkValidViewUnbound (0x71005e0d5c) and the
+// GmkRoutedEnemy case of GmkSet::traverseGmkGameObj (0x71005dba38) only fold the offset 0x50 of its instances into every access (the game's code) when the number comes from a helper.
+template <typename T> static u32 unknown019(const T &gmk) { return unknown012(unknown011(gmk)); }
+
+// Inferred helper: passes a game object to a traverser unless it is the invalid handle; original name unknown.
+static void unknown018(IGmkGameObjTraverser &traverser, gf::GF_OBJ_HANDLE *handle) {
+  if (handle != gf::unknown020) {
+    traverser.unknown001(handle);
+  }
+}
+
+bool GmkSet::traverseGmkGameObj(IGmkGameObjTraverser &traverser) const {
+  if (!isValid() || &GmkSet::seqUpdate != unknown388) {
+    return false;
+  }
+  for (const IGmkList *list : unknown1b8) {
+    if (list == nullptr || !list->isValid()) {
+      continue;
+    }
+    u32 num = list->getInstNum();
+    for (u32 i = 0; i < num; i++) {
+      const AGmkBase *gmk = list->getInst(i);
+      if (gmk == nullptr || !gmk->isValid()) {
+        continue;
+      }
+      switch (gmk->getGmkType()) {
+      case GMK_TYPE_ENEMY: {
+        const GmkEnemy &enemy = static_cast<const GmkEnemy &>(*gmk);
+        u32 count = unknown019(enemy);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(enemy), j));
+        }
+        break;
+      }
+      case GMK_TYPE_ROUTED_ENEMY: {
+        const GmkRoutedEnemy &enemy = static_cast<const GmkRoutedEnemy &>(*gmk);
+        u32 count = unknown019(enemy);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(enemy), j));
+        }
+        break;
+      }
+      case GMK_TYPE_NPC:
+        unknown018(traverser, static_cast<const GmkNpc &>(*gmk).getGobInst());
+        break;
+      case GMK_TYPE_ROUTED_NPC:
+        unknown018(traverser, static_cast<const GmkRoutedNpc &>(*gmk).getGobInst());
+        break;
+      case GMK_TYPE_MAP_OBJ:
+        unknown018(traverser, static_cast<const GmkMapObj &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_ROUTED_MAP_OBJ:
+        unknown018(traverser, static_cast<const GmkRoutedMapObj &>(*gmk).unknown50);
+        break;
+      case GMK_TYPE_TBOX:
+        unknown018(traverser, static_cast<const GmkTbox &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_MOB: {
+        const GmkMob &mob = static_cast<const GmkMob &>(*gmk);
+        u32 count = unknown019(mob);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(mob), j));
+        }
+        break;
+      }
+      case GMK_TYPE_ROUTED_MOB: {
+        const GmkRoutedMob &mob = static_cast<const GmkRoutedMob &>(*gmk);
+        u32 count = unknown019(mob);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(mob), j));
+        }
+        break;
+      }
+      case GMK_TYPE_COLLECTION:
+        unknown018(traverser, static_cast<const GmkCollection &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_SALVAGE: {
+        const GmkSalvage &salvage = static_cast<const GmkSalvage &>(*gmk);
+        unknown018(traverser, salvage.unknown58);
+        u32 locatorNum = salvage.getGmkSalvageLocatorNum();
+        for (u32 j = 0; j < locatorNum; j++) {
+          const GmkSalvageLocator *locator = salvage.getGmkSalvageLocator(j);
+          if (locator != nullptr) {
+            traverser.unknown001(locator->unknownc0);
+          }
+        }
+        break;
+      }
+      case GMK_TYPE_MAP_GIMMICK:
+        unknown018(traverser, static_cast<const GmkMapGimmick &>(*gmk).unknown60);
+        break;
+      case GMK_TYPE_PRECIOUS:
+        unknown018(traverser, static_cast<const GmkPrecious &>(*gmk).unknown58);
+        break;
+      case GMK_TYPE_GRAVE:
+        unknown018(traverser, static_cast<const GmkGrave &>(*gmk).unknown50);
+        break;
+      case GMK_TYPE_KIZUNA_TALK:
+        unknown018(traverser, static_cast<const GmkKizunaTalk &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_JUMP:
+        unknown018(traverser, static_cast<const GmkJump &>(*gmk).unknown58);
+        break;
+      case GMK_TYPE_WARP: {
+        const GmkWarp &warp = static_cast<const GmkWarp &>(*gmk);
+        for (u32 j = 0; j < GmkWarp::POINT_UNKNOWN_2; j++) {
+          unknown018(traverser, warp.unknown50[j]);
+        }
+        break;
+      }
+      case GMK_TYPE_DOOR:
+        unknown018(traverser, static_cast<const GmkDoor &>(*gmk).unknown2b8);
+        break;
+      case GMK_TYPE_ELEVATOR: {
+        const GmkElevator &elevator = static_cast<const GmkElevator &>(*gmk);
+        for (u32 j = 0; j < 4; j++) {
+          unknown018(traverser, elevator.unknown290[j]);
+        }
+        break;
+      }
+      case GMK_TYPE_BLADE:
+        unknown018(traverser, static_cast<const GmkBlade &>(*gmk).unknown48);
+        break;
+      default:
+        break;
+      }
+    }
+  }
+  return true;
+}
+
 const AGmkBase *GmkSet::findFirstGmkInstByBdatId(GmkType type, int bdatId) const {
   IGmkList *list = unknown1b8[type];
   if (list == nullptr) {
@@ -630,14 +761,20 @@ void GmkSet::seqUpdate(f32 deltaTime) {
   }
 }
 
+// The helper below has one user, isGmkValidViewUnbound (0x71005e0d5c, the GmkRoutedEnemy instance). With `const auto &insts = unknown011(enemy)` bound once, or with the calls
+// written at each use, that instance keeps gmk + 0x50 in x19 for every load (97 instructions) where the game folds the offset into each access and adds 0x50 only for the loop (98); a
+// helper is simplified on its own before it is inlined, which folds the offset (with unknown019, the other one that does so). The GmkEnemy, GmkMob and GmkRoutedMob instances match with both forms.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+template <typename T> static bool isInstsPopFinished(const T &gmk) { return unknown011(gmk).isPopFinished(); }
+
 template <typename T> bool isGmkValidViewUnbound(const AGmkBase &gmk) {
-  const auto &insts = unknown011(static_cast<const T &>(gmk));
-  if (!insts.isPopFinished()) {
+  const T &enemy = static_cast<const T &>(gmk);
+  if (!isInstsPopFinished(enemy)) {
     return false;
   }
-  u32 num = unknown012(insts);
+  u32 num = unknown019(enemy);
   for (u32 i = 0; i < num; i++) {
-    gf::GF_OBJ_HANDLE *handle = unknown013(insts, i);
+    gf::GF_OBJ_HANDLE *handle = unknown013(unknown011(enemy), i);
     if (handle == gf::unknown020 || gf::GfObjUtil::isSearchEmptyResource(handle)) {
       continue;
     }
@@ -647,10 +784,6 @@ template <typename T> bool isGmkValidViewUnbound(const AGmkBase &gmk) {
   }
   return true;
 }
-
-// The GmkEnemy, GmkMob and GmkRoutedMob instances match with this body. The GmkRoutedEnemy one (0x71005e0d5c) keeps the instance address
-// as gmk + 0x50 for every load where the game's code folds the offset into each access, so it stays unmatched and is not emitted.
-template <> bool isGmkValidViewUnbound<GmkRoutedEnemy>(const AGmkBase &gmk);
 
 // Inferred helper: checks the view of a game object that has a resource to wait for; original name unknown.
 static bool unknown005(gf::GF_OBJ_HANDLE *handle) {
@@ -815,6 +948,7 @@ class GmkInstDispTraverserByBdatId {
 public:
   GmkInstDispTraverserByBdatId(int bdatId, bool isDisp, bool isValidate) : unknown08(bdatId), unknown0c(isDisp), unknown0d(isValidate), unknown0e(false) {}
   virtual void onTraverse(const AGmkBase &gmk);
+  void operator()(const AGmkBase &gmk) { onTraverse(gmk); }
 
   int unknown08;  // Inferred role: bdat id, every gimmick when not positive; original member name unknown.
   bool unknown0c; // Inferred role: display; original member name unknown.

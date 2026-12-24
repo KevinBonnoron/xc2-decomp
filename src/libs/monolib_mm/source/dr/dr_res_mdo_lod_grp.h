@@ -19,7 +19,9 @@ public:
   union {
     u32 unknown10; // Inferred role: flags; original member name unknown.
     struct {
-      u8 : 5;
+      u8 : 1;
+      bool unknown10_1 : 1; // Inferred role: set when a part is drawn (bit 1 of unknown10); original member name unknown.
+      u8 : 3;
       bool unknown10_5 : 1; // Inferred role: lod change flag; original member name unknown.
     };
   };

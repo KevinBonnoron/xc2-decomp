@@ -27,7 +27,7 @@ namespace ml {
 // Inferred role: uniform block of the vertex mesh written by updateUniform (the size 0x130 is given to setup by updateInit); original type name unknown.
 // Evidence: updateUniform (0x710087b130) writes the four matrices with ShdMat44TransposeMat34 (twelve floats each) at 0x10, 0x40, 0x70 and 0xa0, unknownd0 (the render count less one, sub w8 at
 // 0x710087b5cc) as an integer, unknownd4 as a copy of the u32 unknown84, and the other members as floats.
-struct unknown001 {
+struct unknown985 {
   f32 unknown00;
   f32 unknown04;
   f32 unknown08;
@@ -62,20 +62,20 @@ struct unknown001 {
   f32 unknown12c;
 };
 
-static_assert(offsetof(unknown001, unknown10) == 0x10, "");
-static_assert(offsetof(unknown001, unknown40) == 0x40, "");
-static_assert(offsetof(unknown001, unknown70) == 0x70, "");
-static_assert(offsetof(unknown001, unknowna0) == 0xa0, "");
-static_assert(offsetof(unknown001, unknownd0) == 0xd0, "");
-static_assert(offsetof(unknown001, unknownd4) == 0xd4, "");
-static_assert(offsetof(unknown001, unknownd8) == 0xd8, "");
-static_assert(offsetof(unknown001, unknownec) == 0xec, "");
-static_assert(offsetof(unknown001, unknownf0) == 0xf0, "");
-static_assert(offsetof(unknown001, unknown100) == 0x100, "");
-static_assert(offsetof(unknown001, unknown110) == 0x110, "");
-static_assert(offsetof(unknown001, unknown120) == 0x120, "");
-static_assert(offsetof(unknown001, unknown12c) == 0x12c, "");
-static_assert(sizeof(unknown001) == 0x130, "");
+static_assert(offsetof(unknown985, unknown10) == 0x10, "");
+static_assert(offsetof(unknown985, unknown40) == 0x40, "");
+static_assert(offsetof(unknown985, unknown70) == 0x70, "");
+static_assert(offsetof(unknown985, unknowna0) == 0xa0, "");
+static_assert(offsetof(unknown985, unknownd0) == 0xd0, "");
+static_assert(offsetof(unknown985, unknownd4) == 0xd4, "");
+static_assert(offsetof(unknown985, unknownd8) == 0xd8, "");
+static_assert(offsetof(unknown985, unknownec) == 0xec, "");
+static_assert(offsetof(unknown985, unknownf0) == 0xf0, "");
+static_assert(offsetof(unknown985, unknown100) == 0x100, "");
+static_assert(offsetof(unknown985, unknown110) == 0x110, "");
+static_assert(offsetof(unknown985, unknown120) == 0x120, "");
+static_assert(offsetof(unknown985, unknown12c) == 0x12c, "");
+static_assert(sizeof(unknown985) == 0x130, "");
 
 // The statement order is the one found to match: neither the order of the members nor the store order of the game (0x710087ab80) gives the
 // game's bytes. unknown84 is stored twice because the game's 64-bit zero store at 0x80 covers it before the 40000 store.
@@ -176,7 +176,7 @@ void DrResMdoVtxMeshObj::update(const mm::Mat44 &matrix, f32 param2, f32 param3)
 
 void DrResMdoVtxMeshObj::updateUniform(const mm::Mat44 &matrix, f32 param2, f32 param3) {
   DrCalcViewWork *view = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
-  unknown001 *uniform = static_cast<unknown001 *>(m_cGLibDblUniformBlock.getBuff());
+  unknown985 *uniform = static_cast<unknown985 *>(m_cGLibDblUniformBlock.getBuff());
   uniform->unknown00 = unknown12c * 0.002f;
   uniform->unknown04 = 0.5f;
   uniform->unknown08 = unknown130;

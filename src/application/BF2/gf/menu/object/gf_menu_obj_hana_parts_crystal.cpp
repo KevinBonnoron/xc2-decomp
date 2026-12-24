@@ -265,6 +265,127 @@ void GfMenuObjHanaPartsCrystal::MainListener::reciveEvent(const ui::EventData &e
   }
 }
 
+void GfMenuObjHanaPartsCrystal::PartsListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjHanaPartsCrystal->unknown18);
+  ui::UIObjectAcc acc(handle);
+  GfMenuReference::getReferenceBladeID(0);
+  switch (event.unknown00) {
+  case 1: {
+    setupPartsList(acc, m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->unknown30);
+    ui::UICtrlCursorColor::CursorSetting setting;
+    setting.unknown00 = "IMG_mplist_sltag@%02d";
+    setting.unknown08 = "TXT_partsname@%02d";
+    m_menuObjHanaPartsCrystal->unknown38 = ui::UICtrlCursorColor::create(handle, setting, m_menuObjHanaPartsCrystal->unknown30);
+    m_menuObjHanaPartsCrystal->unknown38->open(0);
+    updatePartsList(acc, m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->unknown30);
+    GfMenuObject::setupInputSelection(handle, 0, m_menuObjHanaPartsCrystal->m_menuIDList->getSize());
+    GfMenuObject::enableInput(handle);
+    break;
+  }
+  case 6: {
+    u32 index = event.unknown08;
+    m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(true);
+    m_menuObjHanaPartsCrystal->m_menuIDList->setIndex(index);
+    u32 cursor = m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(true);
+    if (m_menuObjHanaPartsCrystal->unknown38->inputChange(cursor)) {
+      makeCategoryItemList(m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->m_menuItemList);
+      m_menuObjHanaPartsCrystal->unknown50->setDisp(false);
+      u32 category = m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+      GfMenuObjHanaCustom::refreshItemInfo(owner, m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+    }
+    break;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      if (m_menuObjHanaPartsCrystal->m_menuItemList->getSize() != 0) {
+        unknown164(handle, GfMenuTypes::unknown003_258);
+        unknown163(owner.searchChild("LAY_recry_window"), GfMenuTypes::unknown003_257, 0);
+      }
+    } else if (event.unknown0c == 2) {
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown163(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0);
+    }
+    break;
+  case GfMenuTypes::unknown003_257:
+    GfMenuObject::enableInput(handle);
+    break;
+  case GfMenuTypes::unknown003_258:
+    GfMenuObject::disableInput(handle);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The game loads the event word before the item list (0x7100470d48): written in the case, the list is loaded first (1 differing line).
+// User: GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent 0x7100470c4c.
+static void changeItemCursor(GfMenuObjHanaPartsCrystal::ItemListListener &listener, ui::UIObjectAcc &acc, u32 index) {
+  listener.m_menuObjHanaPartsCrystal->m_menuItemList->setIndex(index);
+  u32 cursor = listener.m_menuObjHanaPartsCrystal->m_menuItemList->getIndex(true);
+  if (listener.m_menuObjHanaPartsCrystal->unknown50->inputChange(cursor)) {
+    u32 category = listener.m_menuObjHanaPartsCrystal->m_menuIDList->getContents(listener.m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+    GfMenuObjHanaCustom::refreshItemInfo(acc, listener.m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+  }
+}
+
+void GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjHanaPartsCrystal->unknown18);
+  ui::UIObjectAcc acc(handle);
+  GfMenuReference::getReferenceBladeID(0);
+  switch (event.unknown00) {
+  case 1: {
+    m_menuObjHanaPartsCrystal->unknown48->clear();
+    m_menuObjHanaPartsCrystal->unknown48->pickupObject(acc.unknown10, "LAY_reclist_tag@%02d", 1);
+    setupItemList(acc, m_menuObjHanaPartsCrystal->m_menuItemList, m_menuObjHanaPartsCrystal->unknown48);
+    ui::UICtrlCursorColor::CursorSetting setting;
+    setting.unknown00 = "IMG_reclist_sltag@%02d";
+    setting.unknown08 = "TXT_recpartsname@%02d";
+    m_menuObjHanaPartsCrystal->unknown50 = ui::UICtrlCursorColor::create(handle, setting, m_menuObjHanaPartsCrystal->unknown48);
+    m_menuObjHanaPartsCrystal->unknown50->setDisp(false);
+    GfMenuObjUtil::createVScrollBarPlugin(acc.searchChild("IMG_melist_scr_point"), m_menuObjHanaPartsCrystal->m_menuItemList, "IMG_melist_scr_line", false);
+    makeCategoryItemList(m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->m_menuItemList);
+    u32 category = m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+    GfMenuObjHanaCustom::refreshItemInfo(acc, m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  case 6:
+    changeItemCursor(*this, acc, event.unknown08);
+    break;
+  case 8:
+    switch (event.unknown0c) {
+    case 1:
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown163(owner.searchChild("LAY_recrys_diarog"), GfMenuTypes::unknown003_257, 0);
+      break;
+    case 2:
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown163(owner.searchChild("LAY_partsmake_window"), GfMenuTypes::unknown003_257, 0);
+      break;
+    }
+    break;
+  case GfMenuTypes::unknown003_257: {
+    makeCategoryItemList(m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->m_menuItemList);
+    u32 category = m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+    GfMenuObjHanaCustom::refreshItemInfo(acc, m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+    u32 index = m_menuObjHanaPartsCrystal->m_menuItemList->getIndex(false);
+    GfMenuObject::setupInputSelection(handle, index, m_menuObjHanaPartsCrystal->m_menuItemList->getSize());
+    GfMenuObject::enableInput(handle);
+    break;
+  }
+  case GfMenuTypes::unknown003_258:
+    m_menuObjHanaPartsCrystal->unknown50->setDisp(false);
+    m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false));
+    GfMenuObject::disableInput(handle);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
 void GfMenuObjHanaPartsCrystal::NumSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjHanaPartsCrystal->unknown18);
   ui::UIObjectAcc acc(handle);

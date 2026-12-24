@@ -32,6 +32,7 @@ static_assert(sizeof(GfDropitemInfo) == 0x10, "");
 class GfFobjDropitem {
 public:
   struct BdatInfo {
+    BdatInfo() : unknown00(0), unknown02(0), unknown04(false) {}
     void create(s32 id);
 
     u16 unknown00; // Inferred role: sound of the drop; original member name unknown.
@@ -79,11 +80,8 @@ public:
   void disposeEffect();
   void createEffect();
 
-  u16 unknown08;  // Role and original member name unknown.
-  u16 unknown0a;  // Role and original member name unknown.
-  bool unknown0c; // Role and original member name unknown.
-  u8 _0d;
-  s8 unknown0e; // Inferred role: rarity of the item, index of its effect; original member name unknown.
+  BdatInfo unknown08; // Inferred role: bdat values of the drop; original member name unknown.
+  s8 unknown0e;       // Inferred role: rarity of the item, index of its effect; original member name unknown.
   u8 _0f;
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: object; original member name unknown.
   u8 _18[0x20 - 0x18];

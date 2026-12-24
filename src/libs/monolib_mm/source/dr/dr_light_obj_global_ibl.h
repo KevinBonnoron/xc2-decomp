@@ -58,6 +58,9 @@ public:
   ~DrLightObjGlobalIBL();
   void update();
   int getPriority() const;
+  // Inferred role: read access to a mesh through the const subscript, the one the asserts of DrShdLgtGlobalIBL::renderLinkList (0x7100895eb8) name for every data
+  // read; original name unknown.
+  const MeshData &unknown011(u32 index) const { return unknown20[index]; }
   void bindVertex(u32 index);
   void drawVertex();
   void beginOccQuery();

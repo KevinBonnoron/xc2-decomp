@@ -5,11 +5,17 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/gf_menu_bdat.h"
+#include "gf/menu/gf_menu_flag.h"
 #include "gf/menu/gf_menu_object.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/reference_object.h"
 #include "types.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
@@ -17,6 +23,7 @@
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
+#include "ui/ui_util.h"
 
 namespace gf {
 
@@ -103,6 +110,127 @@ void GfMenuObjCommonJog::pop(GfMenuCallContext *context) {
     event.unknown00 = 0x103;
     GfMenuObject::sendEvent(context->unknown14, event, 0.0f);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Sets the object the ring control rotates, for GfMenuObjCommonJog::setup (0x710043a58c): the game loads unknown38 before the searchChild call. Without the helper the direct store
+// `unknown38->unknownd8 = main.searchChild("IMG_ring")` and a local for the object both give 377 of 377 instructions with 2 differing blocks.
+static void setRingRotateObject(ui::UICtrlRevolveSelect *ring, u32 object) { ring->unknownd8 = object; }
+
+bool GfMenuObjCommonJog::setup(u32 menu, int select) {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  if (!main.isValid()) {
+    return false;
+  }
+  main.setDisp(true);
+  if (unknown28->getSize() != 0) {
+    for (u32 i = 0; i < unknown28->getSize(); i++) {
+      ui::UIObjectAcc item(unknown28->getObject(i));
+      item.setTerm();
+    }
+    unknown28->clear();
+  }
+  if (unknown30->getSize() != 0) {
+    for (u32 i = 0; i < unknown30->getSize(); i++) {
+      ui::UIObjectAcc text(unknown30->getObject(i));
+      text.setTerm();
+    }
+    unknown30->clear();
+  }
+  u8 *table = GfDataBdat::getFP(BDAT_MNU_CMN_JOG);
+  if (!GfMenuBdat::isValidBdatID(table, menu)) {
+    return false;
+  }
+  s16 width = 0;
+  if (GfDataBdat::getFP(BDAT_MENU_JOG_MS) == nullptr) {
+    return false;
+  }
+  unknown48 = Bdat::getFP(Bdat::getVal(table, "item_sheet", menu).valueString);
+  if (unknown48 == nullptr) {
+    return false;
+  }
+  unknown50 = GfDataBdat::getFP(BDAT_MNU_FSMENU);
+  if (unknown50 == nullptr) {
+    return false;
+  }
+  const char *themeColor = Bdat::getVal(table, "theme_col", menu).valueString;
+  if (select == -1) {
+    select = Bdat::getVal(table, "def_select", menu).valueU8;
+  }
+  int top = Bdat::getIdTop(unknown48);
+  for (int i = 0; i < Bdat::getIdCount(unknown48); i++) {
+    ui::UIObjectAcc ring(main.unknown10, "LAY_ring");
+    ui::UIObjectAcc item(ring.duplicateChild("LAY_item"));
+    ui::UIObjectAcc text(ring.duplicateChild("TXT_item"));
+    ui::UIObjectAcc icon(item.unknown10, "IMG_item_icon");
+    ui::UIObjectAcc lock(item.unknown10, "IMG_item_lock");
+    if (select == i) {
+      s16 height;
+      item.setScale(mm::Vec2(1.0f, 1.0f));
+      item.getSize(true, width, height);
+    } else {
+      item.setScale(mm::Vec2(0.5f, 0.5f));
+    }
+    int id = top + i;
+    u16 sheetId = Bdat::getVal(unknown48, "fs_menu_id", id).valueU16;
+    icon.setImageIndex(Bdat::getVal(unknown50, "icon", sheetId).valueU16);
+    u16 lockFlag = Bdat::getVal(unknown48, "lock_flag", id).valueU16;
+    if (lockFlag != 0) {
+      lock.setDisp(GfMenuFlag::get1(lockFlag) == 0);
+      icon.setDisp(!lock.isDisp());
+    }
+    if (themeColor != nullptr) {
+      if (icon.isDisp()) {
+        icon.setAddColor(themeColor);
+      } else {
+        lock.setAddColor(themeColor);
+      }
+      ui::UIObjectAcc(item.unknown10, "IMG_item_theme").setAddColor(themeColor);
+    }
+    unknown28->addObject(item.unknown10);
+    if (unknown48 != nullptr) {
+      Bdat::getIdTop(unknown48);
+      u32 textId = Bdat::getVal(unknown48, "txt", id).valueU16;
+      {
+        ui::UIStr str(GfDataBdat::getFP(BDAT_MENU_JOG_MS), textId);
+        text.setText(str);
+      }
+      GfMenuObjUtil::createSyncPlugin(text.unknown10, item.unknown10, 0x3e);
+    }
+    unknown30->addObject(text.unknown10);
+  }
+  unknown28->setIndex(select);
+  if (unknown38 != nullptr) {
+    u16 range = Bdat::getVal(table, "angle_range", menu).valueU16;
+    unknown38->resetAngelRange(range);
+    unknown38->reset();
+    GfMenuObject::setPadLoopSetting(main.unknown10, range == 360);
+  } else {
+    ui::UICtrlRevolveSelect::RevolveSetting setting;
+    {
+      mm::Rect<s16> rect;
+      main.getLayoutRect("ring", rect);
+      setting.unknown14 = Bdat::getVal(table, "start_angle", menu).valueU16;
+      setting.unknown00 = Bdat::getVal(table, "angle_range", menu).valueU16;
+      setting.unknown02 = 0;
+      setting.unknown03 = 0;
+      setting.unknown08 = mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      setting.unknown0c = rect.width / 2 - 40;
+      setting.unknown04 = 0.25f;
+      setting.unknown10 = 0.5f;
+      setting.unknown28 = ui::CURVE_TYPE_SIN90;
+      setting.unknown2c = 0.25f;
+      unknown58 = ui::UIUtil::getScreenWidth() - rect.x + width / 2;
+    }
+    unknown38 = ui::UICtrlRevolveSelect::create(main.searchChild("LAY_ring"), setting, unknown28);
+    if (unknown38 != nullptr) {
+      unknown38->setupEventHanding(main.unknown10, 1);
+      setRingRotateObject(unknown38, main.searchChild("IMG_ring"));
+      unknown38->moveCenterOffset(mm::Pnt<s16>(unknown58, 0), false);
+    }
+  }
+  GfMenuObject::setupInputSelectionFromList(main.unknown10, *unknown28);
+  return true;
 }
 
 void GfMenuObjCommonJog::startJogChange(u16 menu, int select) {
@@ -231,6 +359,100 @@ void GfMenuObjCommonJog::MainListener::reciveEvent(const ui::EventData &event, u
     if (!m_menuObjCommonJog->unknown68.empty()) {
       const GfMenuObjCommonJog::unknown002 &last = m_menuObjCommonJog->unknown68.back();
       m_menuObjCommonJog->startJogChange(last.unknown00, last.unknown02);
+    }
+    break;
+  }
+}
+
+void GfMenuObjCommonJog::listenerItemRevlover(const ui::EventData &event) {
+  switch (ui::UICtrlObject::getEventType(event)) {
+  case 0: {
+    ui::uiEventParam time;
+    ui::UICtrlObject::getEventParam(event, 1, time);
+    if (time.valueF32 != 0.0f) {
+      u32 object = unknown28->getSelectObject();
+      if (object != 0) {
+        if (unknown40 == object) {
+          return;
+        }
+        if (unknown40 != 0) {
+          GfMenuObjUtil::CtrlParam param;
+          param.unknown08 = 0x80000;
+          param.unknown00 = time.valueF32;
+          param.unknown2c = 0.5f;
+          GfMenuObjUtil::startCtrl(unknown40, param, nullptr);
+        }
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown08 = 0x80000;
+        param.unknown00 = time.valueF32;
+        param.unknown2c = 1.0f;
+        GfMenuObjUtil::startCtrl(object, param, nullptr);
+      }
+      ui::uiEventParam angle;
+      ui::UICtrlObject::getEventParam(event, 3, angle);
+      for (u32 i = 0; i < unknown28->getSize(); i++) {
+        ui::UIObjectAcc item(unknown28->getObject(i), "IMG_item_base");
+        if (item.isValid()) {
+          GfMenuObjUtil::CtrlParam param;
+          param.unknown08 = 0x800000;
+          param.unknown00 = time.valueF32;
+          param.unknown34 = angle.valueF32 * 8.0f * mm::DEG_TO_RAD;
+          GfMenuObjUtil::startCtrl(item.unknown10, param, nullptr);
+        }
+      }
+    }
+    break;
+  }
+  case 1:
+    ui::UIObjectAcc(unknown28->getSelectObject(), "IMG_item_icon").isDisp();
+    break;
+  case 2: {
+    ui::uiEventParam time;
+    ui::UICtrlObject::getEventParam(event, 1, time);
+    if (time.valueF32 != 0.0f) {
+      GfMenuObjUtil::setChildDisp(unknown18, "IMG_ring_roll_up", false);
+      GfMenuObjUtil::setChildDisp(unknown18, "IMG_ring_roll_down", false);
+    }
+    break;
+  }
+  case 3:
+    if (unknown5c) {
+      GfMenuObjUtil::setChildDisp(unknown18, "IMG_ring_roll_up", true);
+      GfMenuObjUtil::setChildDisp(unknown18, "IMG_ring_roll_down", true);
+      ui::UIObjectAcc item(unknown28->getSelectObject(), "IMG_item_base");
+      item.setDisp(true);
+      ui::UIObjectAcc main(unknown18, "LAY_main");
+      if (main.isValid()) {
+        if (unknown60 == 0) {
+          addResultCallContext(main.unknown10, 0, 0);
+        } else {
+          addResultCallContext(main.unknown10, 5, static_cast<u16>(unknown68.size()));
+          unknown60 = 0;
+        }
+      }
+      ui::UIObjectAcc(unknown28->getSelectObject(), "IMG_item_icon").isDisp();
+    } else {
+      ui::UIObjectAcc main(unknown18, "LAY_main");
+      if (main.isValid()) {
+        if (unknown60 == 0) {
+          addResultCallContext(main.unknown10, 1, 0);
+        } else {
+          ui::EventData reply;
+          reply.unknown00 = 0x21;
+          reply.unknown08 = unknown60;
+          reply.unknown0c = unknown64;
+          sendEvent(main.unknown10, reply, 0.0f);
+          if (unknown68.empty() || unknown60 != unknown68.back().unknown00) {
+            unknown002 entry;
+            entry.unknown00 = unknown5e;
+            entry.unknown02 = unknown28->getIndex(false);
+            unknown68.push_back(entry);
+          } else {
+            unknown68.pop_back();
+          }
+          unknown5e = unknown60;
+        }
+      }
     }
     break;
   }

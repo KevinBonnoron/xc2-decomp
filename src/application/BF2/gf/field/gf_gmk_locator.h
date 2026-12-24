@@ -19,8 +19,8 @@ public:
   struct CreateInfo {
     CreateInfo() : unknown00(nullptr), unknown08(false) {}
 
-    gmk::AGmkBase *unknown00; // Inferred role: gimmick; original member name unknown.
-    bool unknown08;           // Inferred role: follow the gimmick through an accessor; original member name unknown.
+    const gmk::AGmkBase *unknown00; // Inferred role: gimmick; original member name unknown.
+    bool unknown08;                 // Inferred role: follow the gimmick through an accessor; original member name unknown.
   };
 
   explicit GfGmkLocator(const CreateInfo *info);

@@ -1,5 +1,11 @@
 #pragma once
 #include "types.h"
+
+namespace mm {
+struct Mat44;
+struct Vec3;
+} // namespace mm
+
 namespace effect {
 struct SendParam;
 } // namespace effect
@@ -7,7 +13,6 @@ struct SendParam;
 namespace gf {
 class GfComEffectCaster;
 class GfEnvProperty;
-
 struct GfCharaWaterInfo;
 struct MsgFxFootPrint;
 
@@ -22,6 +27,7 @@ public:
     SWIM_EFFECT_STATE_UNKNOWN_3 = 3,
   };
 
+  static void calcGroundMtx(const mm::Vec3 &position, const mm::Vec3 &normal, mm::Vec3 &forward, mm::Mat44 &matrix);
   static u32 getWaterHeightState(const GfComEffectCaster *caster);
   static bool getGroundEffectFileName(const GfComEffectCaster *caster, u32 type, const char *&fileName);
   static u32 getGroundMaterial(GfEnvProperty *env, const GfComEffectCaster *caster);

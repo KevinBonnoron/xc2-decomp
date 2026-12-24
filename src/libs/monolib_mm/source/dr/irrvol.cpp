@@ -1,5 +1,6 @@
 #include "dr/irrvol.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -11,11 +12,14 @@
 #include "dr/dr_irr_vol_sector.h"
 #include "dr/dr_man.h"
 #include "grlib/cglib_acc_util_texture.h"
+#include "grlib/cglib_texture.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "ml/cache_draw.h"
 #include "ml/dev_file_th.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/algorithm.h"
@@ -88,6 +92,29 @@ DrIrrVolSector::~DrIrrVolSector() {}
 
 const SLightProbe *DrIrrVolSector::getProbe(int index) const { return m_sSectorInfo->m_sLightProbe + index; }
 
+bool DrIrrVolSector::searchNearestProbe(const mm::Vec3 &position, int &index) const {
+  u32 layer = static_cast<u32>((position.y - m_sSectorInfo->unknown00.min.y) / m_sSectorInfo->unknown20);
+  f32 height = m_sSectorInfo->unknown20;
+  u32 last = static_cast<u32>((m_sSectorInfo->unknown00.max.y - m_sSectorInfo->unknown00.min.y) / height + 0.5f) - 1;
+  if (layer > last) {
+    layer = last;
+  }
+  const unknown901 &grid = m_sSectorInfo->unknown28[layer];
+  int count = grid.unknown00;
+  mm::Vec3 origin = m_sSectorInfo->unknown00.min;
+  origin.y += height * layer;
+  mm::Vec3 relative;
+  relative = -origin;
+  relative += position;
+  f32 step = height / grid.unknown00;
+  int x = mm::clamp(static_cast<int>(relative.x / step), 0, count - 1);
+  int y = mm::clamp<int>(static_cast<u32>(relative.y / step), 0, count - 1);
+  int z = mm::clamp(static_cast<int>(relative.z / step), 0, count - 1);
+  int cell = grid.unknown04 + z + (y + x * count) * count;
+  index = m_sSectorInfo->unknown30[cell] + grid.unknown08;
+  return true;
+}
+
 // The game copies the entry to a stack temp (two 64 bit loads, 15 instructions) and calls setFloat with a real call; the position, terms and direction arguments
 // are unused. The array local filled by a loop (the form of updateIrrVolByGlobalProbe below) keeps that temp: a mm::Col4 copy is promoted to registers (5 instructions,
 // tail call to setFloat).
@@ -126,6 +153,33 @@ DrIrrVolCascade::~DrIrrVolCascade() {
 
 void DrIrrVolCascade::createSector(void *buffer, u32 index) {}
 
+void DrIrrVolCascade::createResources() {
+  unknown5a0.x = m_sCascadeInfo->unknown20 * 65.0f;
+  unknown5a0.y = m_sCascadeInfo->unknown20 * 35.0f;
+  unknown5a0.z = m_sCascadeInfo->unknown20 * 65.0f;
+  u32 width = static_cast<u32>(unknown5a0.x / m_sCascadeInfo->unknown20 + 0.5f);
+  u32 height = static_cast<u32>(unknown5a0.y / m_sCascadeInfo->unknown20 + 0.5f);
+  u32 depth = static_cast<u32>(unknown5a0.z / m_sCascadeInfo->unknown20 + 0.5f);
+  m_irrVolUVScale = mm::Vec3(1.0f / unknown5a0.x, 1.0f / unknown5a0.y, 1.0f / unknown5a0.z);
+  unknown5c0[2] = depth;
+  unknown5c0[1] = height;
+  unknown5c0[0] = width;
+  m_uVPerPixl = mm::Vec3(1.0f / width, 1.0f / height, 1.0f / depth);
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 3; j++) {
+      grlib::CGLibTexture::createVolumeTextureBuff(unknown5e8[i][j], unknown5c0[0], unknown5c0[1], unknown5c0[2], GRL_SURFACE_FORMAT_RGBA8);
+    }
+  }
+  unknown550[0] = unknown550[1] = true;
+  if (unknown890 != nullptr) {
+    delete[] unknown890;
+    unknown890 = nullptr;
+  }
+  u32 count = unknown5c0[0] * unknown5c0[1] * unknown5c0[2];
+  unknown890 = new (DrMan::get()->unknown14) int[count];
+  std::fill(unknown890, unknown890 + count, -1);
+}
+
 // The game (1.0.0: 0x71007eaf30) keeps tbnz w1 and tbnz w2 as two tests and computes x % 9 unsigned (umull) but z % 9 signed (smull). With the sign tests
 // next to each other (`x < 0 || z < 0 || x >= count || ...`) clang folds them into `orr` + one tbnz (SimplifyCFG's branch folding, then InstCombine) and makes
 // both modulos signed: 48 instructions against the game's 43. Testing each axis in turn, sign then count, keeps the two tests (the count load sits between
@@ -154,6 +208,53 @@ DrIrrVolSector *DrIrrVolCascade::getSectorInstance(int x, int z) const {
     return nullptr;
   }
   return unknown20[index];
+}
+
+void DrIrrVolCascade::updateSectorResources(const mm::Vec3 &position) {
+  if (unknown5e0 == 0) {
+    unknown530 = static_cast<int>((position.x - m_sCascadeInfo->unknown00.min.x) / m_sCascadeInfo->unknown24);
+    unknown534 = static_cast<int>((position.z - m_sCascadeInfo->unknown00.min.z) / m_sCascadeInfo->unknown24);
+    unknown538 = unknown530 - 4;
+    unknown53c = unknown534 - 4;
+  }
+  for (int x = 0; x < 9; x++) {
+    for (int z = 0; z < 9; z++) {
+      int i = x * 9 + z;
+      DrIrrVolResObj *resource = unknown2a8[i];
+      if (resource != nullptr) {
+        int sectorX = resource->unknown24 / unknown54c;
+        int sectorZ = resource->unknown24 % unknown54c;
+        if (getSectorResourceIndex(sectorX, sectorZ) < 0) {
+          if (unknown20[i] != nullptr) {
+            delete unknown20[i];
+            unknown20[i] = nullptr;
+          }
+          resource->m_drIrrVolResMan->releaseSector(resource);
+          unknown2a8[i] = nullptr;
+        }
+      }
+    }
+  }
+  for (int x = 0; x < 9; x++) {
+    for (int z = 0; z < 9; z++) {
+      int index = getSectorResourceIndex(unknown538 + x, unknown53c + z);
+      if (index >= 0 && unknown2a8[index] == nullptr) {
+        unknown2a8[index] = m_drIrrVolResMan->loadSector(unknown54c * (unknown538 + x) + unknown53c + z);
+      }
+    }
+  }
+  for (int x = 0; x < 9; x++) {
+    for (int z = 0; z < 9; z++) {
+      int i = x * 9 + z;
+      if (unknown20[i] == nullptr) {
+        DrIrrVolResObj *resource = unknown2a8[i];
+        if (resource != nullptr && resource->unknown20 > 0) {
+          unknown20[i] = new (DrMan::get()->unknown0c) DrIrrVolSector(resource->m_sSectorInfo, m_sCascadeInfo);
+        }
+      }
+    }
+  }
+  m_drIrrVolResMan->update();
 }
 
 void DrIrrVolCascade::calcWorldPosFromVolumeUV(mm::Vec3 &result, const mm::Vec3 &uv) const {

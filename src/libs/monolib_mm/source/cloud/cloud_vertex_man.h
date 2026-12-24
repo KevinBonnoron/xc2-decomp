@@ -8,7 +8,14 @@ class CGLibVtxVertex;
 
 namespace cloud {
 
-enum CloudVertexType {};
+enum CloudVertexType {
+  CLOUD_VERTEX_TYPE_UNKNOWN_0 = 0, // Inferred role: vertex type 0; original enumerator name unknown.
+  CLOUD_VERTEX_TYPE_UNKNOWN_1 = 1, // Inferred role: vertex type 1; original enumerator name unknown.
+  CLOUD_VERTEX_TYPE_UNKNOWN_2 = 2, // Inferred role: vertex type 2; original enumerator name unknown.
+  CLOUD_VERTEX_TYPE_UNKNOWN_3 = 3, // Inferred role: vertex type 3; original enumerator name unknown.
+  CLOUD_VERTEX_TYPE_UNKNOWN_5 = 5, // Inferred role: vertex type 5; original enumerator name unknown.
+  CLOUD_VERTEX_TYPE_UNKNOWN_8 = 8, // Inferred role: vertex type 8; original enumerator name unknown.
+};
 
 class CloudVertexMan {
 public:

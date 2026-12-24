@@ -6,13 +6,12 @@
 #include "gmk/gmk_cond.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
-#include "gmk/gmk_route.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
 
 namespace mm {
 struct Col4;
-struct Vec3;
 } // namespace mm
 
 namespace gmk {
@@ -79,6 +78,10 @@ public:
     void create(CBdatWrapper, int, const AGmkBase &) {}
   };
 
+  struct Data {
+    mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
+  };
+
   static const GmkType GMK_TYPE = GMK_TYPE_ROUTED_FOOT_PRINT_POINT; // Inferred name; shared by every gimmick class for the TGmkList templates.
 
   GmkRoutedFootPrintPoint();
@@ -96,7 +99,7 @@ public:
   u32 unknown50;           // Inferred role: effect handle; original member name unknown.
   bool unknown54;          // Inferred role: disp; original member name unknown.
 
-  const GmkRoutePoint::Data *getData() const { return static_cast<const GmkRoutePoint::Data *>(m_createInfo.unknown08); }
+  const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
 };
 
 static_assert(offsetof(GmkRoutedFootPrintPoint, m_distHvCond) == 0x48, "");

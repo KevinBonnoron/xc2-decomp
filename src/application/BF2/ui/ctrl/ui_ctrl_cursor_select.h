@@ -9,6 +9,7 @@
 
 namespace ui {
 
+class UIObjectAcc;
 class UISelectObjList;
 
 class UICtrlCursorSelect : public UICtrlObject {
@@ -45,6 +46,7 @@ public:
   void setAddColor(const char *name);
   void setMulColor(const char *name);
   void setAlpha(f32 alpha);
+  void calcFit(UIObjectAcc &acc, UIObjectAcc &target);
 
   CursorSetting unknown30;    // Inferred role: setting; original member name unknown.
   UISelectObjList *unknown58; // Inferred role: list; original member name unknown.

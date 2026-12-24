@@ -1,5 +1,6 @@
 #include "dr/dr_man.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "cloud/cloud_man.h"
@@ -34,6 +35,7 @@
 #include "dr/dr_mdo_texture_man.h"
 #include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_mdo_zsort.h"
+#include "dr/dr_pixl_deferred.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
@@ -52,8 +54,10 @@
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_debug.h"
 #include "grlib/cglib_manager.h"
+#include "grlib/cglib_render_target.h"
 #include "grlib/cglib_state.h"
 #include "ml/critical_section.h"
+#include "ml/dev_perf.h"
 #include "ml/work_cpu.h"
 #include "mtl/mem_manager.h"
 
@@ -215,11 +219,7 @@ void DrMan::apply(int loop) {
       applyView(view);
     }
   }
-  m_drCalcMan = unknowna0[0];
-  unknown588 = unknownc0[0];
-  m_drFogMan = unknowne0[0];
-  m_drEnvironmentMan = unknown100[0];
-  m_drIBLMan = unknown140[0];
+  unknown072(0);
   m_drGlobalIBLMan = unknown160[0];
   m_drPixlMan->setupCate(0);
   m_drMdlMan->setupCate(0);
@@ -292,11 +292,7 @@ void DrMan::renderView(int view) {
     index = 0;
   }
   m_drResFilterData->unknown100 = index;
-  m_drCalcMan = unknowna0[view];
-  unknown588 = unknownc0[view];
-  m_drFogMan = unknowne0[view];
-  m_drEnvironmentMan = unknown100[view];
-  m_drIBLMan = unknown140[view];
+  unknown072(view);
   m_drPixlMan->setupCate(view);
   m_drMdlMan->setupCate(view);
   m_drShdMan->setupCate(view);
@@ -501,6 +497,34 @@ bool DrMan::isTemporalUPSToGlobalIBL() const {
     return false;
   }
   return m_drShdMan->m_drShdLgtMan->m_drShdLgtGlobalIBL->isEnable();
+}
+
+DrMdlMan::DrMdlMan(DrMan *drMan)
+    : m_drMan(drMan), m_drMdoVertexMan(nullptr), m_drMdoTextureMan(nullptr), m_drMdoSamplerMan(nullptr), m_drMdoMpfMan(nullptr), m_drMdoTexSimpleMan(nullptr), m_drMdoSmlShadowMan(nullptr),
+      unknown0a8{}, unknown0e8{}, unknown108{}, unknown148{}, unknown188{}, unknown1a8{}, unknown1e8{}, unknown1f8{} {
+  m_drGpuCheckRender = nullptr;
+  unknown238 = 0;
+  unknown23c = 0xffffffff;
+  unknown240 = 0;
+  unknown050[0] = nullptr;
+  unknown050[1] = nullptr;
+  unknown050[2] = nullptr;
+  unknown050[3] = nullptr;
+  unknown220 = unknown0a8;
+  unknown228 = unknown148;
+  memset(unknown070, 0, sizeof(unknown070));
+  unknown230 = unknown070;
+  memset(unknown220, 0, sizeof(unknown0a8) + sizeof(unknown0e8) + sizeof(unknown108) + sizeof(unknown148) + sizeof(unknown188) + sizeof(unknown1a8) + sizeof(unknown1e8) + sizeof(unknown1f8));
+  m_drMdoVertexMan = new (m_drMan->unknown10) DrMdoVertexMan();
+  m_drMdoTextureMan = new (m_drMan->unknown10) DrMdoTextureMan(m_drMan);
+  m_drMdoSamplerMan = new (m_drMan->unknown10) DrMdoSamplerMan(m_drMan);
+  unknown050[0] = new (m_drMan->unknown0c) DrMdoZSortMan(m_drMan);
+  unknown218 = unknown050[0];
+  m_drMdoTexSimpleMan = new (m_drMan->unknown0c) DrMdoTexSimpleMan(m_drMan);
+  m_drMdoSmlShadowMan = new (m_drMan->unknown0c) DrMdoSmlShadowMan(m_drMan);
+  m_drResOccUniformObj = new (m_drMan->unknown0c) DrResOccUniformObj(m_drMan, 0xff);
+  m_drResEtcUniformObj = new (m_drMan->unknown0c) DrResEtcUniformObj(m_drMan, 0x200, 0x80000, 0x200);
+  m_drGpuCheckRender = new (m_drMan->unknown0c) DrGpuCheckRender();
 }
 
 DrMdlMan::~DrMdlMan() {
@@ -1328,6 +1352,241 @@ void DrMan::begin() {
   }
 }
 
+void DrMan::beginSetup() {
+  s32 index = s_nDblIdx;
+  m_allMiddelTexStmChk[index] = false;
+  m_seamMapStmOk[index] = false;
+  unknown1c8c = m_glbSpd * m_mdlSpd;
+  f32 difference = unknown1ca4[index] - m_timerVal;
+  m_timerVal = fabsf(difference) < 0.2f ? m_timerVal + difference * 0.1f : unknown1ca4[index];
+  if (unknown1cc0) {
+    m_drPixlMan->callFgShadowCacheUpdate();
+    unknown1cc0 = false;
+  }
+  bool isHandheld = DevPerf::getOperationMode() == 0;
+  unknown1c60 = !isHandheld;
+  unknown1ccc = isHandheld;
+  u8 &captureMode = unknown1c81[s_nDblIdx];
+  if (captureMode != 0) {
+    switch (captureMode) {
+    case 1:
+      unknown1c83 = true;
+      break;
+    case 2:
+      unknown1c83 = false;
+      break;
+    }
+    captureMode = 0;
+  }
+  m_drCalcGpuCost->update(unknown120[0]);
+  if (unknown350[s_nDblIdx] != 0) {
+    int count = unknown350[s_nDblIdx];
+    for (int i = 0; i < count; i++) {
+      const DR_VIEW_PARAM &param = unknown190[s_nDblIdx][i];
+      unknown1c98 = param.unknown08;
+      *unknown120[static_cast<s32>(param.unknown08)] = m_drIniSys->m_drPixlPostParm;
+      unknown120[unknown1c98]->restartReduction(3);
+      unknown5b8 = &unknown440[param.unknown08];
+      if (param.unknown0d) {
+        unknown5b8->unknown18 = unknown440[0].unknown28;
+        unknown5b8->unknown1c = unknown440[0].unknown2c;
+      } else {
+        unknown5b8->unknown18 = param.unknown00;
+        unknown5b8->unknown1c = param.unknown04;
+      }
+      s32 area = unknown5b8->unknown18 * unknown5b8->unknown1c;
+      unknown5b8->unknown20 = unknown5b8->unknown18;
+      unknown5b8->unknown24 = unknown5b8->unknown1c;
+      unknown5b8->unknown28 = unknown5b8->unknown18;
+      unknown5b8->unknown2c = unknown5b8->unknown1c;
+      unknown5b8->unknown30 = area;
+      unknown5b8->unknown00 = param.unknown10;
+      unknown5b8->unknown34 = param.unknown08;
+      unknown5b8->unknown08 = param.unknown20;
+      unknown5b8->unknown10 = param.unknown28;
+      if (param.unknown0d) {
+        unknowna0[param.unknown08] = new (unknown0c) DrCalcMan(this, 0);
+      } else {
+        unknowna0[param.unknown08] = new (unknown0c) DrCalcMan(this, param.unknown08);
+      }
+      m_drCalcMan = unknowna0[param.unknown08];
+      unknownc0[param.unknown08] = new (unknown0c) DrLightMan(this);
+      unknown588 = unknownc0[param.unknown08];
+      unknowne0[param.unknown08] = new (unknown0c) DrFogMan(this);
+      unknowne0[param.unknown08]->unknownd1 = false;
+      m_drFogMan = unknowne0[param.unknown08];
+      unknown100[param.unknown08] = new (unknown0c) DrEnvironmentMan(this, unknownc0[param.unknown08], unknowne0[param.unknown08], param.unknown08);
+      m_drEnvironmentMan = unknown100[param.unknown08];
+      unknown140[param.unknown08] = new (unknown0c) DrIBLMan(this, param.unknown08);
+      m_drIBLMan = unknown140[param.unknown08];
+      unknown160[param.unknown08] = new (unknown0c) DrGlobalIBLMan(this, param.unknown08);
+      m_drGlobalIBLMan = unknown160[param.unknown08];
+      m_drPixlMan->addViewInfo(unknown5b8->unknown34, unknown5b8->unknown18, unknown5b8->unknown1c, param.unknown0c, param.unknown0d);
+      m_drMdlMan->addViewInfo(unknown5b8->unknown34);
+      m_drShdMan->addViewInfo(unknown5b8->unknown34);
+      if (param.unknown0e) {
+        unknown1dc4 = unknown1c98;
+      }
+      if (param.unknown30 != nullptr) {
+        grlib::CGLibRenderTarget *target = m_drPixlMan->unknown070(param.unknown08).unknown1d0;
+        if (target != nullptr) {
+          *param.unknown30 = target->unknown70;
+        } else {
+          *param.unknown30 = nullptr;
+        }
+      }
+      unknown5b8->unknown38 = 1;
+      if (param.unknown0d) {
+        unknown5b8->unknown38 |= 2;
+      }
+      if (param.unknown18 != nullptr) {
+        *param.unknown18 = true;
+      }
+      m_drPixlMan->unknown070(param.unknown08).m_drPixlPostMan->resetColorBuff();
+      m_drPixlMan->unknown070(param.unknown08).m_drPixlDeferred->resetColorBuff();
+      m_drShdMan->resetColorBuff(param.unknown08);
+      unknown120[unknown1c98]->unknownfe4 = 0;
+      unknown1c94++;
+    }
+    unknown5b8 = unknown440;
+    unknown350[s_nDblIdx] = 0;
+  }
+  if (unknown378[s_nDblIdx] != 0) {
+    int count = unknown378[s_nDblIdx];
+    for (int i = 0; i < count; i++) {
+      int view = unknown358[s_nDblIdx][i];
+      unknown5b8 = &unknown440[view];
+      if (unknown440[view].unknown38 & 1) {
+        m_drMdlMan->delViewInfo(view);
+        if (unknown100[view] != nullptr) {
+          delete unknown100[view];
+          unknown100[view] = nullptr;
+        }
+        if (unknowne0[view] != nullptr) {
+          delete unknowne0[view];
+          unknowne0[view] = nullptr;
+        }
+        if (unknownc0[view] != nullptr) {
+          delete unknownc0[view];
+          unknownc0[view] = nullptr;
+        }
+        if (unknowna0[view] != nullptr) {
+          delete unknowna0[view];
+          unknowna0[view] = nullptr;
+        }
+        if (unknown140[view] != nullptr) {
+          delete unknown140[view];
+          unknown140[view] = nullptr;
+        }
+        if (unknown160[view] != nullptr) {
+          delete unknown160[view];
+          unknown160[view] = nullptr;
+        }
+        m_drPixlMan->delViewInfo(view);
+        m_drShdMan->delViewInfo(view);
+        unknown5b8->unknown38 = 0;
+        unknown1c94--;
+      }
+    }
+    unknown5b8 = unknown440;
+    unknown378[s_nDblIdx] = 0;
+  }
+  if (unknown438[s_nDblIdx] != 0) {
+    s32 buffer = s_nDblIdx;
+    for (int i = 0; i < 4; i++) {
+      if (unknown438[buffer] & (1 << i)) {
+        m_drPixlMan->setMovieTexture(i, unknown3b8[buffer][i].unknown00, unknown3b8[buffer][i].unknown08);
+      }
+    }
+    unknown438[buffer] = 0;
+  }
+  unknown1cb0[0] = 1.0f;
+  unknown1cb0[1] = 1.0f;
+  bool isScale = false;
+  for (int i = 1; i < 4; i++) {
+    if ((unknown440[i].unknown38 & 3) == 3) {
+      unknown1cb0[0] = *unknown440[i].unknown08;
+      unknown1cb0[1] = *unknown440[i].unknown10;
+      isScale = true;
+    }
+  }
+  if (isScale) {
+    unknown440[0].unknown38 |= 4;
+  } else {
+    unknown440[0].unknown38 &= ~4;
+  }
+  m_drAPCache->begin();
+  for (int i = 0; i < 4; i++) {
+    if (!(unknown440[i].unknown38 & 1)) {
+      continue;
+    }
+    unknown5b8 = &unknown440[i];
+    unknown1c98 = i;
+    unknown072(i);
+    m_drGlobalIBLMan = unknown160[i];
+    m_drPixlMan->setupCate(i);
+    m_drMdlMan->setupCate(i);
+    bool isReset = false;
+    bool isOfsReset = false;
+    if (unknown1c98 == 0) {
+      if (unknown5b8->unknown38 & 4) {
+        if (!(unknown5b8->unknown38 & 8) || unknown1cb0[0] != unknown1cb8[0] || unknown1cb0[1] != unknown1cb8[1]) {
+          unknown5b8->unknown38 |= 8;
+          isReset = true;
+        }
+        unknown1cb8[0] = unknown1cb0[0];
+        unknown1cb8[1] = unknown1cb0[1];
+        isOfsReset = isReset;
+      } else {
+        if (unknown5b8->unknown38 & 8) {
+          unknown5b8->unknown38 &= ~8;
+          isReset = true;
+        }
+        unknown1cb8[0] = 1.0f;
+        unknown1cb8[1] = 1.0f;
+      }
+    }
+    if (!(unknown5b8->unknown38 & 4)) {
+      bool isChange = isReset | unknown120[unknown1c98]->isReductionBuffer(m_drCalcGpuCost, true, unknown5b8->unknown28, unknown5b8->unknown2c);
+      if (isReset) {
+        unknown120[unknown1c98]->restartReduction(3);
+      }
+      if (isChange) {
+        unknown5b8->unknown20 = unknown5b8->unknown28;
+        unknown5b8->unknown24 = unknown5b8->unknown2c;
+        unknown5b8->unknown18 = unknown5b8->unknown28;
+        unknown5b8->unknown1c = unknown5b8->unknown2c;
+        unknown120[unknown1c98]->calcReductionBuffer(unknown5b8->unknown18, unknown5b8->unknown1c);
+        unknown5b8->unknown30 = unknown5b8->unknown18 * unknown5b8->unknown1c;
+        m_drPixlMan->resetColorBuff(isOfsReset);
+        if (unknown120[unknown1c98]->unknownfe4 == 1 || unknown120[unknown1c98]->unknownfe4 == 3) {
+          m_drShdMan->resetColorBuff(unknown1c98);
+        }
+      }
+      if (isReset) {
+        unknown120[unknown1c98]->unknownfe4 = 0;
+      }
+    } else {
+      unknown120[unknown1c98]->calcOfsRenderCheck(unknown1cb8[0], unknown1cb8[1]);
+      if (isReset) {
+        f32 width = unknown5b8->unknown18;
+        f32 height = unknown5b8->unknown1c * unknown1cb8[1];
+        width *= unknown1cb8[0];
+        unknown5b8->unknown18 = width;
+        unknown5b8->unknown1c = height;
+        unknown5b8->unknown20 = unknown5b8->unknown18;
+        unknown5b8->unknown24 = unknown5b8->unknown1c;
+        unknown5b8->unknown30 = unknown5b8->unknown18 * unknown5b8->unknown1c;
+        unknown120[unknown1c98]->restartReduction(3);
+        m_drPixlMan->resetColorBuff(isOfsReset);
+        m_drShdMan->resetColorBuff(unknown1c98);
+        unknown120[unknown1c98]->unknownfe4 = 0;
+      }
+    }
+    m_drPixlMan->displayUpdate();
+  }
+}
+
 void DrMan::debugUpdate() {
   int type = 0;
   while (!unknown1dac[type]) {
@@ -1407,11 +1666,7 @@ void DrMan::applyView(int view) {
   m_iDrDrawWorkInfo[view].unknown560 = view;
   m_iDrDrawWorkInfo[view].unknown568 = unknown1d62;
   m_drResFilterData->unknown100 = view;
-  m_drCalcMan = unknowna0[view];
-  unknown588 = unknownc0[view];
-  m_drFogMan = unknowne0[view];
-  m_drEnvironmentMan = unknown100[view];
-  m_drIBLMan = unknown140[view];
+  unknown072(view);
   m_drGlobalIBLMan = unknown160[view];
   m_drMdlMan->setupCate(view);
   m_drShdMan->setupCate(view);

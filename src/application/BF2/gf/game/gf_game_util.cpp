@@ -24,6 +24,8 @@
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_driver_skill.h"
 #include "gf/data/gf_data_enemy.h"
+#include "gf/data/gf_data_event.h"
+#include "gf/data/gf_data_field_skill.h"
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_item.h"
@@ -44,6 +46,7 @@
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"
 #include "gf/field/gf_real_time.h"
+#include "gf/game/event/gf_game_event.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
@@ -103,6 +106,7 @@
 #include "gmk/gmk_set.h"
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
+#include "ml/rand.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -600,6 +604,69 @@ void GfGameUtil::findBladeSkillList(mm::mtl::FixedVector<GfMenuFieldSkill::Blade
       }
     }
   }
+}
+
+bool GfGameUtil::evalSumFs(int condition, u32 option) {
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_FIELD_SKILL_SETTING);
+  u16 skill1 = Bdat::getValCheck(bdat, "FieldSkillID1", condition, 2);
+  u32 id1 = skill1;
+  u32 level1 = 0;
+  if (skill1) {
+    level1 = Bdat::getValCheck(bdat, "FieldSkillLevel1", condition, 1);
+  }
+  u16 skill2 = Bdat::getValCheck(bdat, "FieldSkillID2", condition, 2);
+  u32 id2 = skill2;
+  u32 level2 = 0;
+  if (skill2) {
+    level2 = Bdat::getValCheck(bdat, "FieldSkillLevel2", condition, 1);
+  }
+
+  bool isMet = true;
+  if (skill1) {
+    u32 sum = getFsLevelSum(id1);
+    isMet = static_cast<u8>(level1) <= sum;
+  }
+  bool isComplete = false;
+  if (!skill2) {
+    GfDataFieldSkill::setFieldSkillSettingAccessed(condition);
+    isComplete = isMet;
+  } else {
+    u32 sum = getFsLevelSum(id2);
+    isMet &= static_cast<u8>(level2) <= sum;
+    GfDataFieldSkill::setFieldSkillSettingAccessed(condition);
+    isComplete = isMet;
+  }
+  if (isComplete) {
+    GfDataFieldSkill::setFieldSkillSettingComplete(condition);
+  }
+
+  {
+    GfMenuFieldSkill::StartParam param;
+    // Without this store the zero stores of the constructor come out in another order: 2 rows.
+    param.unknown100 = nullptr;
+    param.unknown00 = 1;
+    if (skill1) {
+      findBladeSkillList(param.unknown08, id1);
+    }
+    if (skill2) {
+      findBladeSkillList(param.unknown08, id2);
+    }
+    param.unknown100 = GfDataBdat::getFP(BDAT_FLD_FIELDSKILLPLACE);
+    param.unknown108 = static_cast<u16>(Bdat::getValCheck(bdat, "Name", condition, 2));
+    param.unknown110 = GfDataBdat::getFP(BDAT_FLD_GMKNAME);
+    param.unknown118 = option;
+    param.unknown11c = condition;
+    param.unknown120.push_back({skill1, static_cast<u8>(level1)});
+    param.unknown120.push_back({skill2, static_cast<u8>(level2)});
+    param.unknown130 = !isComplete;
+    GfMenuFieldSkill::start(param);
+  }
+
+  if (isComplete) {
+    SCOM_FIELD_SKILL::create(id1);
+    SCOM_FIELD_SKILL::create(id2);
+  }
+  return isComplete;
 }
 
 u32 GfGameUtil::getFsLevelSum(u32 fieldSkill) {
@@ -1347,7 +1414,7 @@ class unknown002 {
 public:
   explicit unknown002(int enemy) : unknown00(enemy) {}
 
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     if (!gmk.isValid()) {
       return;
     }
@@ -2218,6 +2285,80 @@ u32 GfGameUtil::execAddRareBlade(const SDataBlade &dataBlade) {
   return blade;
 }
 
+// Inferred helper: fills a saved event entry with the game state of the moment; original name unknown (0x7100356c34).
+static void unknown086(unknown125 &entry, u32 event) {
+  entry.unknown00 = event;
+  GfFieldTime *fieldTime = GfFieldTime::get();
+  if (fieldTime != nullptr) {
+    entry.unknown4c = fieldTime->getGameTime();
+  }
+
+  entry.unknown50 = GfFieldWeather::getCurrentMapWeatherID(false);
+  entry.unknown52 = GfFieldWeather::getCurrentWtrType(false);
+  for (u32 i = 0; i < 9; i++) {
+    DataParamAcc acc(OBJECT_TYPE_PC, i + 1, GIMMICK_TYPE_UNKNOWN_0);
+    entry.unknown0e[i] = acc.getEquipWeapon(-1, false);
+    entry.unknown2e[i] = acc.getBlade(-1, false);
+  }
+}
+
+// Inferred helper: appends a saved event entry unless the list is full; original name unknown.
+static void unknown087(SDataGame &dataGame, const unknown125 &entry) {
+  if (dataGame.unknown10ae84.unknownc350 < 500) {
+    dataGame.unknown10ae84.unknown00[dataGame.unknown10ae84.unknownc350++] = entry;
+  }
+}
+
+// The three arms write out the lookup of the data game, the saved event test and the entry set up (ruling 8; 3 repeats of 5 statements): a helper that takes the entry from the caller constructs it
+// before the saved event test, where the game constructs it after (182 instructions against 151); the game calls getDataGame once per arm.
+void GfGameUtil::setWatchedEvent(u32 event) {
+  GfDataEvent::setWatchedEventFlag(event);
+  if (GfDataEvent::isSaveScenarioEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    unknown087(*dataGame, entry);
+  } else if (GfDataEvent::isBladeQuestEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    entry.unknown02 = GfDataEvent::getBladeQuestDriver(event);
+    unknown087(*dataGame, entry);
+  } else if (GfDataEvent::isBladeCreateEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    u32 blade = GfGameEvent::getPlayBladeId();
+    if (blade != 0) {
+      entry.unknown02 = GfDataBlade::getCreator(blade);
+      entry.unknown08 = GfDataBlade::getAttribute(blade) & 0xff;
+      for (u32 part = 0; part < 4; part++) {
+        if (GfDataBlade::getExtraParts(blade, part)) {
+          entry.unknown0a = part;
+          break;
+        }
+      }
+
+      entry.unknown04 = blade;
+      entry.unknown06 = GfDataBlade::getVoiceID(blade);
+    }
+
+    unknown087(*dataGame, entry);
+  }
+}
+
 u32 GfGameUtil::execAddCommonBlade(const SDataBlade &dataBlade) {
   u32 blade = GfDataBlade::addCommonBlade(dataBlade);
   if (blade != 0) {
@@ -2832,6 +2973,62 @@ void GfGameUtil::execDriverDead(u32 driver) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The game holds this loop twice in its only user, GfGameUtil::execBoosterAddForReleaseBlade (0x710034f660).
+static u32 findBoosterByCategory(u32 category) {
+  const GfBdatItem *bdatItem = GfBdatItem::get();
+  for (u32 booster = bdatItem->getBoosterStart(), end = bdatItem->getBoosterEnd(); booster < end; booster++) {
+    if (bdatItem->getBoosterCategory(booster) == category) {
+      return booster;
+    }
+  }
+  return bdatItem->getBoosterStart();
+}
+
+bool GfGameUtil::execBoosterAddForReleaseBlade(mm::mtl::FixedVector<GfItem, 1024> &items, u32 blade) {
+  const GfBdatBlade *bdatBlade = GfBdatBlade::get();
+  u32 crownPoint = GfDataBlade::getCrownPoint(blade);
+  u32 releaseLevel = GfDataBlade::getKeyReleaseLevel(blade);
+  if (GfDataBlade::getKizunaringCompleteNum(blade) == 0) {
+    releaseLevel = 0;
+  }
+  u32 reward = bdatBlade->getBLD_ReleaceRewardReleace(crownPoint, releaseLevel);
+  if (GfDataBlade::isCompleteAchievement(blade)) {
+    reward = bdatBlade->getBLD_ReleaceRewardReleace007(crownPoint);
+  }
+
+  if (GfItemUtil::getType(reward) == ItemType::ITEM_TYPE_UNKNOWN_2) {
+    u32 count = reward / 2 + reward % 2;
+    u32 randomCount = reward - count;
+    mm::mtl::FixedVector<u16, 64> boosters;
+    u32 booster = findBoosterByCategory(GfDataBlade::getIdeaTypeByAttribute(blade));
+    for (u32 i = 0; i < count; i++) {
+      boosters.push_back(booster);
+    }
+    for (u32 i = 0; i < randomCount; i++) {
+      boosters.push_back(findBoosterByCategory(ml::mtRand(4)));
+    }
+
+    u32 money = 0;
+    for (u16 &item : boosters) {
+      if (GfItemUtil::isEnableAddItemBox(item, 1)) {
+        GfItemUtil::addItemBox(item, 1);
+        items.push_back(GfItemUtil::getInfo(item));
+      } else {
+        ItemProperty property;
+        GfItemUtil::getProperty(property, item, 0);
+        money += property.m_itemPrice.unknown08;
+      }
+    }
+    SCOM_ADD_MONEY::create(money);
+  } else if (GfItemUtil::isEnableAddItemBox(reward, 1)) {
+    GfItemUtil::addItemBox(reward, 1);
+    items.push_back(GfItemUtil::getInfo(reward));
+  }
+
+  return !items.empty();
+}
+
 void GfGameUtil::setPartyChange10020() {
   for (u32 index = 0; index < BLADE_UNKNOWN_422; index++) {
     u32 blade = GfDataBlade::getBladeID(index);
@@ -2877,8 +3074,8 @@ bool GfGameUtil::setupSaveAchievementPopup(u32 blade, u32 achievement, u32 level
   }
 
   SDataGame *dataGame = GfDataManager::getDataGame();
-  if (dataGame->unknown117688 < ACHIEVEMENT_UNKNOWN_300) {
-    unknown107 &popup = dataGame->unknown1171d8[dataGame->unknown117688++];
+  if (dataGame->unknown1171d8.unknown4b0 < ACHIEVEMENT_UNKNOWN_300) {
+    unknown107 &popup = dataGame->unknown1171d8.unknown00[dataGame->unknown1171d8.unknown4b0++];
     popup.unknown00 = blade;
     popup.unknown02 = achievement;
     popup.unknown03 = level;
@@ -2889,9 +3086,9 @@ bool GfGameUtil::setupSaveAchievementPopup(u32 blade, u32 achievement, u32 level
 
 void GfGameUtil::execSaveAchievementPopup(u32 blade) {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  u32 &popupNum = dataGame->unknown117688;
+  u32 &popupNum = dataGame->unknown1171d8.unknown4b0;
   for (u32 index = 0; index < popupNum;) {
-    unknown107 &popup = dataGame->unknown1171d8[index];
+    unknown107 &popup = dataGame->unknown1171d8.unknown00[index];
     if (popup.unknown00 != blade) {
       index++;
       continue;
@@ -2903,7 +3100,7 @@ void GfGameUtil::execSaveAchievementPopup(u32 blade) {
       break;
     }
 
-    popup = dataGame->unknown1171d8[popupNum - 1];
+    popup = dataGame->unknown1171d8.unknown00[popupNum - 1];
     popupNum--;
   }
 }

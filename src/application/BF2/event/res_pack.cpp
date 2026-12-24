@@ -1,5 +1,9 @@
 #include "event/res_pack.h"
 
+#include <stddef.h>
+
+#include "event/i_res_pack_event.h"
+
 #include "event/extend.h"
 #include "event/memory_manager.h"
 #include "fw/fw_debug.h"
@@ -56,6 +60,26 @@ void ResPack::draw() {
   } else {
     fw::debug::drawFontColor(mm::Col4(0.7f, 0.7f, 1.0f, 1.0f));
     fw::debug::drawFont(340, 205, "COMPLEATE ->");
+  }
+}
+
+void ResPack::func_loading() {
+  if (unknowna8->valid()) {
+    void *base = unknowna8->getAssetData();
+    const Data *data = static_cast<const Data *>(base);
+    if (data != nullptr) {
+      const File *files = static_cast<const File *>(base);
+      for (u32 i = 0; i < data->count; i++) {
+        const char *path = files[i].unknown20;
+        u32 size = files[i].unknown14;
+        IResPackEvent::PARAM param;
+        param.adr = reinterpret_cast<void *>(files[i].unknown10 + reinterpret_cast<size_t>(base));
+        param.path = path;
+        param.size = size;
+        m_iResPackEvent->OnPackEvent(param);
+      }
+    }
+    unknown98 = nullptr;
   }
 }
 

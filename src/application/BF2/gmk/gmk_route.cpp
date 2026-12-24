@@ -19,6 +19,7 @@
 #include "mm_math/mm_line2.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec3.h"
 
 namespace gmk {
 
@@ -29,7 +30,10 @@ namespace {
 
 mm::Vec3 getSidePos(const GmkRoutePoint::Data &data, f32 width) {
   mm::Vec3 offset(width * data.unknown10, width * data.unknown14, width * data.unknown18);
-  return offset + data.unknown00;
+  offset.x += data.unknown00.x;
+  offset.y += data.unknown00.y;
+  offset.z += data.unknown00.z;
+  return offset;
 }
 
 } // namespace
@@ -507,6 +511,26 @@ void GmkRoute::debugDraw(bool isSelected) const {
   debugDrawRoute(color);
 }
 
+void GmkRoute::debugDrawRoute(const mm::Col4 &color) const {
+  u32 num = getRoutePointNum();
+  if (num >= 2) {
+    for (u32 i = 0; i + 1 < num; i++) {
+      mm::Vec3 start;
+      mm::Vec3 end;
+      if (getRoutePointPos(start, i) && getRoutePointPos(end, i + 1)) {
+        fw::debug::drawLine(start, end, color);
+      }
+    }
+  }
+  if (isClosed()) {
+    mm::Vec3 start;
+    mm::Vec3 end;
+    if (getRoutePointPos(start, num - 1) && getRoutePointPos(end, 0)) {
+      fw::debug::drawLine(start, end, color);
+    }
+  }
+}
+
 void GmkRoute::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {}
 
 const IGmkList *GmkRoute::getBindedRoutePointList() const { return m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet->unknown1b8[GMK_TYPE_ROUTE_POINT]; }
@@ -541,6 +565,39 @@ void GmkRoutePoint::debugDraw() const {
 }
 
 void GmkRoutePoint::debugUpdateMmf() {}
+
+void GmkRoutePointList::createGmk(void *data) {
+  TGmkList::createGmk(data);
+  unknown004(*this, gmkInsts);
+}
+
+bool GmkRoute::getNearestPos(mm::Vec3 &nearestPos, const mm::Vec3 &position) const {
+  u32 num = getRoutePointNum();
+  if (num < 2) {
+    return false;
+  }
+  mm::Vec3 previous;
+  if (!getRoutePointPos(previous, 0)) {
+    return false;
+  }
+  mm::Vec3 nearest;
+  f32 best = 1.0e12f;
+  for (u32 i = 1; i < num; i++) {
+    mm::Vec3 current;
+    if (!getRoutePointPos(current, i)) {
+      return false;
+    }
+    mm::Line2 line;
+    line.unknown001(previous, current);
+    f32 distance = line.getNearestPos(nearest, position);
+    if (distance < best) {
+      nearestPos = nearest;
+      best = distance;
+    }
+    previous = current;
+  }
+  return true;
+}
 
 } // namespace gmk
 

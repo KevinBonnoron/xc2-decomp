@@ -32,7 +32,7 @@ public:
   Result Quit();
   const unknown002 *GetAdpcmHeader(int index) const;
   u8 *GetDataAddress(int index) const;
-  u32 GetDataSize() const;
+  size_t GetDataSize() const;
   Result InitWithFile(const TextRef &name);
   void SetName(const TextRef &text);
   u64 TimeToSample(f32 time) const;

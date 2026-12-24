@@ -16,9 +16,7 @@
 #include "dr/dr_res_mdo_seam_wrk_inst.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "grlib/cglib_etc_uniform_block.h"
-#include "grlib/shd_util.h"
 #include "mm_math/mm_col4.h"
-#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 
@@ -87,6 +85,100 @@ void DrMdoCtlSeamInstMap::releaseFreeSeamInst(DrResMdoSeamWrkInst *inst) {
   if (mem != nullptr) {
     inst->m_drResMdoSeamMemObj = nullptr;
     m_drResMdoSeamMemMan.releaseFreeObj(mem);
+  }
+}
+
+// Inferred role: render pass flag of each render type; original name unknown.
+static const u32 unknown982[] = {1, 8, 4, 0x20, 2, 0x40};
+
+void DrMdoCtlSeamInstMap::renderSeamInstMap(int renderType) {
+  if (m_drMan->unknown1d6a) {
+    return;
+  }
+  DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00;
+  MdoInstanceDrawArg arg;
+  arg.unknown0c = 0x34;
+  for (; inst != nullptr; inst = inst->unknown08) {
+    unknown30 = inst->m_mdoWrkMatRes;
+    if (unknown30 != nullptr && inst->unknown74 != 0) {
+      inst->beginMdl();
+      while (DrResMdoSeamWrkInst::unknown002 *info = inst->getMdlInfo()) {
+        arg.unknown08 = info->unknown14;
+        arg.unknown20 = info->unknown10;
+        s32 mode = (info->unknown08 & 1) + 1;
+        if (renderType == 1) {
+          mode = 2;
+        }
+        if (info->unknown0e == 0xffff) {
+          unknown30->m_drResMdoVertex = inst->m_drResMdoVertex;
+        } else {
+          unknown30->m_drResMdoVertex = unknown220.unknown20[unknownbd0[info->unknown0e] - 1u].m_drResMdoVertex;
+        }
+        changeSeamMatInfo();
+        unknown30->m_drResMdoVertex->beginVertexSetup();
+        const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader + info->unknown0c;
+        if ((top->unknown08 & 4) != 0) {
+          unknown30->unknown148->unknown20 = info->unknown12;
+          arg.unknown24 = info->unknown12;
+        }
+        if ((top->unknown08 & 0x20) != 0) {
+          arg.unknown2c = info->unknown0a;
+        }
+        s32 headerCount = top->unknown04;
+        arg.m_mdsMdlInfoHeader = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+        if (renderType == 0 || renderType == 1 || renderType == 3) {
+          for (s32 i = 0; i < headerCount; i++, arg.m_mdsMdlInfoHeader++) {
+            if ((arg.m_mdsMdlInfoHeader->unknown04 & unknown982[renderType]) != 0 && (unknown30->m_materialRes + arg.m_mdsMdlInfoHeader->unknown0e)->unknown08.a > 0.0f) {
+              if ((arg.m_mdsMdlInfoHeader->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_17) == 0) {
+                bool isBillboard = (arg.m_mdsMdlInfoHeader->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) != 0;
+                s32 count = info->unknown00;
+                arg.unknown10 = count;
+                if (isBillboard) {
+                  arg.unknown14 = count;
+                  arg.unknown18 = 0;
+                  arg.unknown1c = 0;
+                  arg.unknown28 = 0;
+                  arg.unknown08 = info->unknown14;
+                  if (count == 0) {
+                    continue;
+                  }
+                } else {
+                  arg.unknown14 = info->unknown02;
+                  arg.unknown18 = info->unknown04;
+                  arg.unknown1c = info->unknown06;
+                  arg.unknown28 = mode;
+                  arg.unknown08 = info->unknown14;
+                }
+              } else {
+                arg.unknown10 = info->unknown00;
+                arg.unknown14 = info->unknown00;
+                arg.unknown18 = 0;
+                arg.unknown1c = 0;
+                arg.unknown28 = 0;
+                arg.unknown08 = info->unknown14;
+              }
+              partsInstanceDefRender(arg);
+            }
+          }
+        } else {
+          s32 instanceCount = info->unknown00 - info->unknown06;
+          if (instanceCount != 0) {
+            // unknown28 is cleared again below: the game keeps both stores.
+            arg.unknown28 = 0;
+            arg.unknown10 = instanceCount;
+            arg.unknown14 = info->unknown02;
+            arg.unknown18 = info->unknown04 - info->unknown06;
+            arg.unknown1c = 0;
+            arg.unknown28 = 0;
+            for (s32 i = 0; i < headerCount; i++, arg.m_mdsMdlInfoHeader++) {
+              if ((arg.m_mdsMdlInfoHeader->unknown04 & unknown982[renderType]) != 0 && (unknown30->m_materialRes + arg.m_mdsMdlInfoHeader->unknown0e)->unknown08.a > 0.0f) {
+                partsInstanceDefRender(arg);
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -376,9 +468,7 @@ void DrMdoCtlSeamInstMap::renderInstShadowCacheRender(DrResMdoSeamWrkInst *inst,
   }
   unknown30->m_drResMdoVertex->beginVertexSetup();
   grlib::CGLibEtcUniformBlock uniform;
-  grlib::ShdMat44TransposeMat44(reinterpret_cast<f32 *>(uniform.getBuff()), matrix);
-  uniform.updateData(sizeof(mm::Mat44));
-  unknown170 = &uniform;
+  unknown167(uniform, matrix);
   unknown178 |= 2;
   partsPosShadowRender(top);
   partsPosNukiShadowRender(top);

@@ -1,5 +1,11 @@
 #include "framework/effect/effect_clip.h"
 
+#include <string.h>
+
+#include "anm/anm_asm_listener.h"
+#include "anm/anm_res_asm.h"
+#include "anm/anm_res_clip_data.h"
+#include "anm/anm_res_state_data.h"
 #include "framework/memory/framework_memory.h"
 
 namespace fw {
@@ -20,6 +26,117 @@ EffectResData *EffectResData::createEffectResData(const SetupInfo &info) {
 }
 
 void EffectResData::term() { unknown10.clear(); }
+
+// Inferred helper: playback length in frames of the last clip of a state, 3000 when the state is unknown; original name unknown.
+static f32 unknown001(anm::ResASM *resAsm, const char *name) {
+  const anm::ResStateData *state = resAsm->findResStateData(name);
+  f32 frames = 3000.0f;
+  if (state != nullptr && state->unknown08.size() != 0) {
+    for (u32 i = 0; i < state->unknown08.size(); i++) {
+      frames = state->unknown08[i].unknown14 * 30.0f;
+    }
+  }
+  return frames;
+}
+
+// Ruling 8: the start frame block (clamp, the two flag bytes, setFrameAnnotation) is written out in cases 1, 6 and 7, and cases 6 and 7 share the end frame block too (case 7 adds the leave
+// annotation). A helper for the start block gives 319 instructions with 6 differing rows, one for the whole body of cases 6 and 7 gives 319 with 12 rows: the clamp compares come out as
+// `frame > limit` (fcmp operand order and b.le against b.pl) when the limit is an argument.
+void EffectResData::registerAsmAnnotation(anm::ResASM *resAsm, u32 type, const char *name) {
+  for (EffectAnnotationData *it = unknown10.begin(); it != unknown10.end(); ++it) {
+    anm::AsmAnnotetion annotation;
+    annotation.unknown00 = name;
+    annotation.unknown08 = 3;
+    annotation.unknown10_ptr = it;
+    f32 start = unknown001(resAsm, it->unknown00.c_str());
+    f32 startRound = start > 0.0f ? 0.5f : -0.5f;
+    f32 end = unknown001(resAsm, it->unknown28.c_str());
+    f32 endRound = end > 0.0f ? 0.5f : -0.5f;
+    f32 startLimit = static_cast<f32>(static_cast<s32>(start + startRound)) - 0.1f;
+    f32 endLimit = static_cast<f32>(static_cast<s32>(end + endRound)) - 0.1f;
+    switch (it->unknownf0.unknown14) {
+    case 1: {
+      f32 frame = it->unknown24;
+      if (frame == -1.0f) {
+        resAsm->setEnterAnnotation(type, it->unknown00.c_str(), annotation);
+      } else {
+        if (startLimit < frame) {
+          it->unknown24 = startLimit;
+          frame = startLimit;
+        }
+        it->unknownf0.unknown20 = 1;
+        it->unknownf0.unknown21 = 0;
+        resAsm->setFrameAnnotation(type, it->unknown00.c_str(), frame, annotation);
+      }
+      break;
+    }
+    case 5: {
+      resAsm->setEnterAnnotation(type, it->unknown00.c_str(), annotation);
+      if (it->unknown9c.length() > 0 && strcmp(it->unknown9c.c_str(), it->unknown00.c_str()) != 0) {
+        mm::mtl::FixStr<64> buffer;
+        buffer.format("%s_%02d", it->unknown9c.c_str(), 0);
+        resAsm->setLeaveAnnotation(type, buffer.c_str(), annotation);
+        buffer.format("%s_%02d", it->unknown9c.c_str(), 1);
+        resAsm->setLeaveAnnotation(type, buffer.c_str(), annotation);
+        buffer.format("%s_%02d", it->unknown9c.c_str(), 2);
+        resAsm->setLeaveAnnotation(type, buffer.c_str(), annotation);
+      } else {
+        resAsm->setLeaveAnnotation(type, it->unknown00.c_str(), annotation);
+      }
+      break;
+    }
+    case 6: {
+      f32 frame = it->unknown24;
+      if (startLimit < frame) {
+        it->unknown24 = startLimit;
+        frame = startLimit;
+      }
+      it->unknownf0.unknown20 = 1;
+      it->unknownf0.unknown21 = 0;
+      resAsm->setFrameAnnotation(type, it->unknown00.c_str(), frame, annotation);
+      frame = it->unknown4c.unknown00;
+      if (endLimit < frame) {
+        it->unknown4c.unknown00 = endLimit;
+        frame = endLimit;
+      }
+      it->unknownf0.unknown20 = 0;
+      it->unknownf0.unknown21 = 1;
+      if (strcmp(it->unknown00.c_str(), it->unknown28.c_str()) != 0 || it->unknown4c.unknown00 > 0.0f) {
+        resAsm->setFrameAnnotation(type, it->unknown28.c_str(), frame, annotation);
+      } else {
+        it->unknownf0.unknown14 = 1;
+      }
+      break;
+    }
+    case 7: {
+      f32 frame = it->unknown24;
+      if (startLimit < frame) {
+        it->unknown24 = startLimit;
+        frame = startLimit;
+      }
+      it->unknownf0.unknown20 = 1;
+      it->unknownf0.unknown21 = 0;
+      resAsm->setFrameAnnotation(type, it->unknown00.c_str(), frame, annotation);
+      frame = it->unknown4c.unknown00;
+      if (endLimit < frame) {
+        it->unknown4c.unknown00 = endLimit;
+        frame = endLimit;
+      }
+      it->unknownf0.unknown20 = 0;
+      it->unknownf0.unknown21 = 1;
+      if (strcmp(it->unknown00.c_str(), it->unknown28.c_str()) != 0 || it->unknown4c.unknown00 > 0.0f) {
+        resAsm->setFrameAnnotation(type, it->unknown28.c_str(), frame, annotation);
+      } else {
+        it->unknownf0.unknown14 = 1;
+      }
+      resAsm->setLeaveAnnotation(type, it->unknown00.c_str(), annotation);
+      break;
+    }
+    }
+  }
+
+  resAsm->sortAnnotation(type);
+}
 
 } // namespace fw
 template void mm::mtl::Vector<fw::EffectAnnotationData>::expand(size_t, size_t);

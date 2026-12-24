@@ -134,16 +134,26 @@ bool GfGameSalvage::isStateWait() { return get()->m_fsm.getState()->m_state == S
 
 void GfGameSalvage::cancelSalvage() {}
 
+// Inferred role: creates the gimmick camera of a name of the table; original name unknown. The reference keeps the table from being folded, as in the game.
+static inline mm::mtl::IntrusivePtr<fw::Camera> unknown302(const char *const &name, const mm::Vec3 &position, f32 rotation) { return GimmickCamera::create(name, position, rotation); }
+
+void GfGameSalvage::createCameraDiveStart(const mm::Vec3 &position, f32 rotation) {
+  fw::CameraManager *manager = fw::CameraManager::get();
+  unknown80 = unknown302(unknown014[1], position, rotation);
+  static_cast<GimmickCamera *>(unknown80.get())->setAuto(false);
+  manager->unknown20[0].push(unknown80, 0.0f);
+}
+
 void GfGameSalvage::createCameraDive(AnimationType animation, const mm::Vec3 &position, f32 rotation) {
   fw::CameraManager *manager = fw::CameraManager::get();
-  unknown88 = GimmickCamera::create(unknown014[animation], position, rotation);
+  unknown88 = unknown302(unknown014[animation], position, rotation);
   static_cast<GimmickCamera *>(unknown88.get())->setAuto(false);
   manager->unknown20[0].push(unknown88, 0.0f);
 }
 
 void GfGameSalvage::createCameraClimb(AnimationType animation, const mm::Vec3 &position, f32 rotation) {
   fw::CameraManager *manager = fw::CameraManager::get();
-  unknown90 = GimmickCamera::create(unknown014[animation], position, rotation);
+  unknown90 = unknown302(unknown014[animation], position, rotation);
   static_cast<GimmickCamera *>(unknown90.get())->setAuto(false);
   manager->unknown20[0].push(unknown90, 0.0f);
 }
@@ -266,7 +276,7 @@ class unknown003 {
 public:
   explicit unknown003(const mm::Vec3 &position) : unknown08(position), unknown10(false) {}
 
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     const gmk::GmkSalvage &salvage = static_cast<const gmk::GmkSalvage &>(gmk);
     const mm::Vec3 &position = salvage.m_createBaseInfo.m_xform->unknown00;
     f32 x = position.x - unknown08.x;
@@ -305,7 +315,7 @@ class unknown004 {
 public:
   explicit unknown004(const mm::Vec3 &position) : unknown08(position) {}
 
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     const gmk::GmkSalvage &salvage = static_cast<const gmk::GmkSalvage &>(gmk);
     const mm::Vec3 &position = salvage.m_createBaseInfo.m_xform->unknown00;
     f32 x = position.x - unknown08.x;
@@ -651,6 +661,68 @@ void GfGameSalvage::clearLogButtonChallenge() {}
 void GfGameSalvage::setLogButtonChallengeResult(int) {}
 
 void GfGameSalvage::setLogLapsedTime(int) {}
+
+// Inferred role: climb tables of the raffle results; original type name unknown.
+struct unknown300 {
+  int unknown00[4][3];  // Inferred role: climb pattern of a raffle result; original member name unknown.
+  int unknown30[9][3];  // Inferred role: climb animations of a pattern; original member name unknown.
+  int unknown9c[9][4];  // Inferred role: climb vibrations of a pattern; original member name unknown.
+  int unknown12c[9][5]; // Inferred role: climb voices of a pattern; original member name unknown.
+};
+
+// Inferred role: climb tables; original name unknown. Not const: the game keeps it in the writable data.
+static unknown300 unknown301 = {
+    {{1, 5, 9}, {2, 6, 9}, {3, 7, 9}, {4, 8, 9}},
+    {{5, 6, 7}, {5, 6, 7}, {7, 8, 9}, {8, 9, -1}, {5, 6, 7}, {5, 6, 7}, {7, 8, 9}, {8, 9, -1}, {10, -1, -1}},
+    {{4, -1, -1, -1}, {4, 5, -1, -1}, {4, 18, -1, -1}, {4, 19, -1, -1}, {20, 4, -1, -1}, {20, 5, -1, -1}, {20, 18, -1, -1}, {20, 19, -1, -1}, {6, 18, 19, 5}},
+    {{0, 1, 10, -1, -1}, {3, 4, 10, -1, -1}, {2, 3, 9, 10, -1}, {4, 5, 9, -1, -1}, {0, 1, 6, 10, -1}, {3, 4, 6, 10, -1}, {2, 3, 6, 9, 10}, {4, 5, 6, 9, -1}, {7, 8, -1, -1, -1}}};
+
+void GfGameSalvage::calcClimb() {
+  RaffleRet raffle;
+  getRaffleResult(raffle);
+  int row = 0;
+  switch (raffle.unknown04) {
+  case 4:
+    row = 1;
+    break;
+  case 5:
+    row = 2;
+    break;
+  case 6:
+    row = 3;
+    break;
+  }
+  int column = 2;
+  if (!raffle.unknown09) {
+    column = raffle.unknown08;
+  }
+  u32 pattern = unknown301.unknown00[row][column] - 1;
+  size_t animationNum = 0;
+  for (int value : unknown301.unknown30[pattern]) {
+    if (value == -1) {
+      break;
+    }
+    animationNum++;
+  }
+  m_climbAnimationType = static_cast<AnimationType>(unknown301.unknown30[pattern][static_cast<u32>(ml::mtRand() % animationNum)]);
+  size_t voiceNum = 0;
+  for (int value : unknown301.unknown12c[pattern]) {
+    if (value == -1) {
+      break;
+    }
+    voiceNum++;
+  }
+  unknownd4 = unknown301.unknown12c[pattern][static_cast<u32>(ml::mtRand() % voiceNum)];
+  size_t vibrationNum = 0;
+  for (int value : unknown301.unknown9c[pattern]) {
+    if (value == -1) {
+      break;
+    }
+    vibrationNum++;
+  }
+  // The game picks the vibration from the voice table with the vibration count.
+  unknownd8 = unknown301.unknown12c[pattern][static_cast<u32>(ml::mtRand() % vibrationNum)];
+}
 
 } // namespace gf
 

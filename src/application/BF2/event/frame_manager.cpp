@@ -6,13 +6,18 @@
 #include "event/cpu_manager.h"
 #include "event/cs_snd_manager.h"
 #include "event/manager.h"
+#include "event/mdlstm_manager.h"
+#include "event/motstm_manager.h"
 #include "event/movie_manager.h"
 #include "event/skip_manager.h"
+#include "event/todo_manager.h"
 #include "event/voice_manager.h"
 #include "fw/fw_debug.h"
+#include "fw/fw_pad.h"
 #include "gf/gf_pause.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 
@@ -125,6 +130,26 @@ void FrameManager::login() {
   unknown138 = 0.0f;
 }
 
+void FrameManager::init() {
+  unknown18 &= PAUSE_PRESERVED_UNKNOWN_14;
+  unknown10 = 0;
+  unknown004();
+  unknown14 &= ~DISP_FLAG_UNKNOWN_2;
+}
+
+void FrameManager::end() {
+  for (u32 i = 0; i < PAUSE_TYPE_UNKNOWN_17; i++) {
+    if (unknown20[i] != reinterpret_cast<gf::GF_PAUSE_HANDLE *>(-1)) {
+      gf::GfPause::destroyHandle(unknown20[i]);
+    }
+    unknown20[i] = reinterpret_cast<gf::GF_PAUSE_HANDLE *>(-1);
+  }
+  unknown18 &= PAUSE_PRESERVED_UNKNOWN_14;
+  unknown10 = 0;
+  unknown004();
+  unknown14 &= ~DISP_FLAG_UNKNOWN_2;
+}
+
 void FrameManager::initPage() {
   m_maxFrame = unknown003;
   m_pageName = "";
@@ -139,6 +164,104 @@ void FrameManager::initPage() {
   unknown160 = 0.0f;
   unknown10 |= FLAG_UNKNOWN_8;
   CpuManager::get().start();
+}
+
+void FrameManager::update() {
+  fw::PadManager::getControlPadData(0);
+  bool isAcc = false;
+  f32 next = m_frame + 1.0f;
+  if (isPause(PAUSE_TYPE_UNKNOWN_17_2)) {
+    next = m_frame;
+  }
+  f32 target = next;
+  if (unknown10 & FLAG_UNKNOWN_1) {
+    if (mm::mtl::Singleton<CsSndManager>::getPtr()->isPlay() && unknown18 == 0) {
+      f32 sync = mm::mtl::Singleton<CsSndManager>::getPtr()->getSyncFrame();
+      f32 frame = mm::min(m_frame + 10.0f, sync);
+      if (m_accType == ACC_TYPE_UNKNOWN_1) {
+        if (next < frame) {
+          frame = static_cast<int>(frame);
+          isAcc = true;
+          target = mm::min(frame, unknown158);
+        }
+      } else if (m_accType == ACC_TYPE_UNKNOWN_2) {
+        if (next < frame) {
+          isAcc = true;
+          target = mm::min(frame, unknown158);
+        }
+      }
+    }
+  }
+  if ((unknown10 & FLAG_UNKNOWN_2) && unknown18 == 0) {
+    f32 cpuFrame = mm::mtl::Singleton<CpuManager>::getPtr()->getFrame();
+    f32 frame = mm::min(m_frame + 10.0f, cpuFrame);
+    if (m_accType == ACC_TYPE_UNKNOWN_1) {
+      if (target < frame) {
+        frame = static_cast<int>(frame);
+        target = mm::min(frame, unknown158);
+        isAcc = true;
+      }
+    } else if (m_accType == ACC_TYPE_UNKNOWN_2 && target < frame) {
+      target = mm::min(frame, unknown158);
+      isAcc = true;
+    }
+  }
+  if ((unknown10 & FLAG_UNKNOWN_7) && unknown18 == 0) {
+    target = target < unknown154 ? unknown154 : target;
+    unknown10 &= ~FLAG_UNKNOWN_7;
+  }
+  f32 result = target;
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkip()) {
+    result = unknown158;
+    f32 end = mm::mtl::Singleton<SkipManager>::getPtr()->getEndFrame();
+    result = result < end ? result : end;
+    result = target < result ? result : target;
+  }
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    result = m_maxFrame;
+  }
+  if (!mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    if ((unknown10 & FLAG_UNKNOWN_0) && result > 0.0f) {
+      if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(result)) {
+        if (next < result) {
+          result = next;
+          if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(next)) {
+            result = m_frame;
+          }
+        } else {
+          result = m_frame;
+        }
+      }
+    }
+    if ((unknown10 & FLAG_UNKNOWN_0) && result > 0.0f) {
+      if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(result)) {
+        if (next < result) {
+          result = next;
+          if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(next)) {
+            result = m_frame;
+          }
+        } else {
+          result = m_frame;
+        }
+      }
+    }
+    if ((unknown10 & FLAG_UNKNOWN_3) && unknown14c < result) {
+      result = unknown14c;
+    }
+    if ((unknown10 & FLAG_UNKNOWN_5) && unknown150 <= result) {
+      unknown10 = (unknown10 & ~(FLAG_UNKNOWN_5 | FLAG_UNKNOWN_6)) | FLAG_UNKNOWN_6;
+      result = unknown150;
+    }
+    if (m_maxFrame < result) {
+      result = m_maxFrame;
+    }
+  }
+  f32 delta = result - next;
+  if (!isAcc) {
+    delta = 0.0f;
+  }
+  unknown13c = result;
+  unknown160 = delta;
 }
 
 void FrameManager::render() {
@@ -299,6 +422,46 @@ void FrameManager::shiftFrame(f32 frame) {
   }
 }
 
+void FrameManager::shiftRight(bool isCut, f32 frame) {
+  unknown14 |= DISP_FLAG_UNKNOWN_2;
+  unknown1184 = 0;
+  for (size_t i = 0; i < unknown168.size(); i++) {
+    if (isCut && !unknown168[i].unknown04) {
+      continue;
+    }
+    if (m_frame < unknown168[i].unknown00) {
+      if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(unknown168[i].unknown00)) {
+        return;
+      }
+      if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(unknown168[i].unknown00)) {
+        return;
+      }
+      if (unknown168[i].unknown00 < unknown144) {
+        unknown13c = unknown168[i].unknown00;
+        this->m_frame = unknown13c;
+        mm::mtl::Singleton<TodoManager>::getPtr()->undoredo(m_frame, false, false);
+        mm::mtl::Singleton<CsSndManager>::getPtr()->setSyncFrame(m_frame);
+      } else {
+        mm::mtl::Singleton<SkipManager>::getPtr()->skip(true, unknown168[i].unknown00);
+        mm::mtl::Singleton<CsSndManager>::getPtr()->setSyncFrame(m_frame);
+      }
+      if (frame < 0.0f || frame <= unknown168[i].unknown00) {
+        return;
+      }
+    }
+  }
+  if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(m_maxFrame)) {
+    return;
+  }
+  if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(m_maxFrame)) {
+    return;
+  }
+  unknown13c = m_maxFrame;
+  this->m_frame = unknown13c;
+  mm::mtl::Singleton<TodoManager>::getPtr()->undoredo(m_frame, false, false);
+  mm::mtl::Singleton<CsSndManager>::getPtr()->setSyncFrame(m_frame);
+}
+
 void FrameManager::setAccframe(bool isAcc, ACC_TYPE type) { m_accType = isAcc ? type : ACC_TYPE_UNKNOWN_0; }
 
 ACC_TYPE FrameManager::getAccType() const { return m_accType; }
@@ -329,5 +492,43 @@ void FrameManager::setSyncframe(bool isSync) { setDispFlag(DISP_FLAG_UNKNOWN_1, 
 bool FrameManager::isSyncframe() const { return (unknown14 & DISP_FLAG_UNKNOWN_1) != 0; }
 
 bool FrameManager::isWaiting() const { return (unknown10 & FLAG_UNKNOWN_9) != 0; }
+
+void FrameManager::OnEventProc(MSG_TYPE type) {
+  switch (type) {
+  case MSG_TYPE_UNKNOWN_1:
+    login();
+    break;
+  case MSG_TYPE_UNKNOWN_4:
+    init();
+    pause(PAUSE_TYPE_UNKNOWN_0, true);
+    setFlag(FLAG_UNKNOWN_9, true);
+    break;
+  case MSG_TYPE_UNKNOWN_7:
+    initPage();
+    break;
+  case MSG_TYPE_UNKNOWN_8:
+    initPage();
+    pause(PAUSE_TYPE_UNKNOWN_0, false);
+    setFlag(FLAG_UNKNOWN_9, false);
+    break;
+  case MSG_TYPE_UNKNOWN_12:
+    end();
+    break;
+  case MSG_TYPE_UNKNOWN_14:
+    update();
+    break;
+  case MSG_TYPE_UNKNOWN_16:
+    render();
+    break;
+  case MSG_TYPE_UNKNOWN_18:
+    tail();
+    break;
+  case MSG_TYPE_UNKNOWN_19:
+    tailAlways();
+    break;
+  default:
+    break;
+  }
+}
 
 } // namespace event

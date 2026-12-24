@@ -2,20 +2,30 @@
 
 #include <string.h>
 
+#include "bdat.h"
 #include "event/bou_manager.h"
 #include "event/debug_manager.h"
+#include "event/manager.h"
 #include "event/memory_manager.h"
 #include "event/object_camera.h"
 #include "event/object_chara.h"
 #include "event/object_effect.h"
 #include "event/object_light.h"
 #include "event/object_party_list.h"
+#include "event/pos_axis.h"
+#include "event/rot_axis.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_party.h"
+#include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
@@ -226,17 +236,97 @@ bool ObjectList::isLoadingSub(Object *object) const {
   return false;
 }
 
-ObjectChara *ObjectList::createGfObj(const char *name, gf::GF_OBJ_HANDLE *handle) {
-  ObjectChara *chara = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) ObjectChara(name);
-  chara->createGfObj(handle);
-  unknown58->addChild(chara);
-  unknown88++;
+inline void ObjectList::unknown001(ObjectChara *chara) {
   mm::mtl::Singleton<BouManager>::getPtr()->push(chara);
   m_object = chara;
   if (m_objectChara == nullptr) {
     m_objectChara = chara;
   }
+}
+
+ObjectChara *ObjectList::createGfObjTalk(const char *name) {
+  gf::GF_OBJ_HANDLE *handle = mm::mtl::PtrSingleton<Manager>::get()->getObjHandle();
+  if (gf::GfObjUtil::getObj(handle) != nullptr) {
+    return createGfObj(name, handle);
+  }
+  u32 id = mm::mtl::PtrSingleton<Manager>::get()->getPlayParam(0);
+  if (id <= 2000) {
+    id = 2004;
+  }
+  ObjectChara *chara = createGfObj(name, CHARA_TYPE_UNKNOWN_3, id, 0, 0);
+  adjestDefaultPos(chara, true);
   return chara;
+}
+
+ObjectChara *ObjectList::createGfObj(const char *name, gf::GF_OBJ_HANDLE *handle) {
+  ObjectChara *chara = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) ObjectChara(name);
+  chara->createGfObj(handle);
+  unknown58->addChild(chara);
+  unknown88++;
+  unknown001(chara);
+  return chara;
+}
+
+// The three Bdat calls are written out in every case on purpose (ruling 8): the game's branch folder merges their tail after a jump table (130 instructions); choosing the table name
+// first and calling once after the switch gives a name lookup table (119 instructions).
+ObjectChara *ObjectList::createGfObj(const char *name, CHARA_TYPE type, u32 id, u32 param3, u32 param4) {
+  unsigned char *bdat;
+  switch (type) {
+  case CHARA_TYPE_UNKNOWN_1:
+    bdat = Bdat::getFP("CHR_Dr");
+    Bdat::getIdTop(bdat);
+    Bdat::getIdCount(bdat);
+    break;
+  case CHARA_TYPE_UNKNOWN_2:
+    bdat = Bdat::getFP("CHR_Bl");
+    Bdat::getIdTop(bdat);
+    Bdat::getIdCount(bdat);
+    break;
+  case CHARA_TYPE_UNKNOWN_3:
+    bdat = Bdat::getFP("RSC_NpcList");
+    Bdat::getIdTop(bdat);
+    Bdat::getIdCount(bdat);
+    break;
+  case CHARA_TYPE_UNKNOWN_5:
+    bdat = Bdat::getFP("CHR_EnArrange");
+    Bdat::getIdTop(bdat);
+    Bdat::getIdCount(bdat);
+    break;
+  default:
+    break;
+  }
+  ObjectChara *chara = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) ObjectChara(name);
+  chara->createGfObj(type, id, param3, param4);
+  unknown58->addChild(chara);
+  unknown88++;
+  unknown001(chara);
+  adjestDefaultPos(chara, false);
+  return chara;
+}
+
+void ObjectList::adjestDefaultPos(ObjectChara *chara, bool isForce) {
+  gf::GfComTransform *transform = gf::GfGameParty::getLeaderTransform();
+  if (transform == nullptr) {
+    return;
+  }
+  mm::Vec3 position;
+  mm::Vec3 rotation;
+  if (isForce) {
+    mm::Mat44 mat;
+    mm::quatToMatrix(mat, transform->getRotation());
+    const mm::Vec3 &leader = transform->getPosition();
+    f32 leaderZ = leader.z;
+    position = mm::Vec3(leader.x + (mat.rows[0][0] * 0.0f + mat.rows[1][0] * 0.0f + mat.rows[2][0]),
+                        leader.y + (mat.rows[0][1] * 0.0f + mat.rows[1][1] * 0.0f + mat.rows[2][1]),
+                        leaderZ + (mat.rows[0][2] * 0.0f + mat.rows[1][2] * 0.0f + mat.rows[2][2]));
+    rotation = mm::quatToEuler(transform->getRotation());
+    rotation.y += 3.1415927f;
+  } else {
+    position = transform->getPosition();
+    rotation = mm::quatToEuler(transform->getRotation());
+  }
+  chara->setPosAxis(PosAxis(1, position));
+  chara->setRotAxis(RotAxis(1, rotation.x, rotation.y, rotation.z));
 }
 
 ObjectChara *ObjectList::createGfObjPcByWalkID(const char *name, u32 walkID, u32 param2) {
@@ -271,6 +361,16 @@ ObjectChara *ObjectList::createGfObjPartyIn(const char *name, CHARA_TYPE type, u
     return createGhost(name);
   }
   return createGfObj(name, type, id, param3, param4);
+}
+
+ObjectChara *ObjectList::createGhost(const char *name) {
+  ObjectChara *chara = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) ObjectChara(name);
+  chara->createGhost();
+  unknown58->addChild(chara);
+  unknown88++;
+  unknown001(chara);
+  adjestDefaultPos(chara, false);
+  return chara;
 }
 
 ObjectChara *ObjectList::createGfObjPcByBladeID(const char *name, u32 bladeID, u32 param2) {
@@ -317,6 +417,16 @@ gf::GF_OBJ_HANDLE *ObjectList::getBladeByDriver(u32 driverID) {
 u32 ObjectList::getBladeIdByDriver(u32 driverID) const {
   u32 bladeID = gf::GfDataDriver::getBlade(driverID, -1);
   return bladeID == 0 ? 1001 : bladeID;
+}
+
+ObjectChara *ObjectList::createModel(const char *name, const char *model, u32 param2, u32 param3) {
+  ObjectChara *chara = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) ObjectChara(name);
+  chara->createModel(model, param2, param3);
+  unknown58->addChild(chara);
+  unknown88++;
+  unknown001(chara);
+  adjestDefaultPos(chara, false);
+  return chara;
 }
 
 ObjectCamera *ObjectList::createCamera(const char *name, u32 id) {

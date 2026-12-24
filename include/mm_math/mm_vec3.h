@@ -10,6 +10,8 @@ inline bool isValidFloat(f32 value) {
   return bits != 0xcccccccc && (bits & 0x7f800000) != 0x7f800000;
 }
 
+struct Vec3NA;
+
 struct alignas(16) Vec3 {
   static const Vec3 zero;  // Name from the game symbol _ZN2mm4Vec34zeroE; also in torna and xc1de.
   static const Vec3 unit;  // Name from the game symbol _ZN2mm4Vec34unitE; also in torna and xc1de.
@@ -33,6 +35,8 @@ struct alignas(16) Vec3 {
     return *this;
   }
 
+  Vec3 &operator=(const Vec3NA &vector);
+
   Vec3 &operator=(Vec3 &&vector) {
     if (this != &vector) {
       x = vector.x;
@@ -46,6 +50,7 @@ struct alignas(16) Vec3 {
 
   Vec3 operator-(const Vec3 &vector) const { return Vec3(x - vector.x, y - vector.y, z - vector.z); }
 
+  Vec3 operator-() const { return Vec3(-x, -y, -z); }
   Vec3 operator*(f32 scale) const { return Vec3(x * scale, y * scale, z * scale); }
 
   Vec3 &operator+=(const Vec3 &vector) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 
 namespace mm {
@@ -23,6 +24,8 @@ public:
     }
   }
 
+  // The assert line of the game (27).
+#line 26
   void set(unsigned int index) {
     MM_ASSERT(index < Size);
     mBits[wordIndex(index)] |= bit(index);
@@ -99,8 +102,26 @@ public:
     return (bit(index) & mBits[0]) != 0;
   }
 
+  // Inferred role: tells whether any bit is set; original name unknown. The game keeps the loop over a single word (gf::GfMenuReference::isPartyStatusLock, 0x71003cd7f8,
+  // 18 instructions): with `i++` clang folds it (12), whatever the condition.
+  bool unknown009() const {
+    for (unsigned int i = 0; i != unknown003; i = mm::min(i + 1, static_cast<unsigned int>(unknown003))) {
+      if (unknown001(i) != 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // Inferred role: one word of the bits; original name unknown.
   unsigned int unknown001(unsigned int word) const { return mBits[word]; }
+
+  // Inferred role: writes one bit; original name unknown. The assert line of the game (104), seen in gf::GfMenuReference::setPartyStatusLock.
+#line 103
+  void unknown010(unsigned int index, bool value) {
+    MM_ASSERT(index < Size);
+    unknown008(wordIndex(index), bit(index), value);
+  }
 
 private:
   // Inferred role: update the selected word; original name unknown. Both writers compute the word and mask before the load

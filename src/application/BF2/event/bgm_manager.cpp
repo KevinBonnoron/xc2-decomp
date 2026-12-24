@@ -1,5 +1,6 @@
 #include "event/bgm_manager.h"
 
+#include "event/bgm_util.h"
 #include "event/debug_manager.h"
 #include "event/extend.h"
 #include "event/frame_manager.h"
@@ -36,6 +37,71 @@ void BgmManager::clear() {
   unknown18 = "";
   unknown7c = 0.0f;
   unknown10 = 0;
+}
+
+// Inferred role: fills the setup of a bgm play, for BgmManager::update and BgmManager::play; original name unknown.
+// Their seconds are computed before the name copy only through the helper (written out, update is 248 instructions against the game's 253).
+static void unknown038(gf::EventBgmSetup &setup, const char *file, f32 volume, f32 volumeSeconds, f32 fadeSeconds, f32 startSeconds, f32 delaySeconds, f32 fadeOutSeconds, f32 overTimeSeconds,
+                       bool isKeep) {
+  setup.unknown00 = file;
+  setup.m_playBgmVolume = volume;
+  setup.unknown48 = volumeSeconds;
+  setup.unknown4c = fadeSeconds;
+  setup.unknown50 = startSeconds;
+  setup.unknown54 = delaySeconds;
+  setup.unknown58 = fadeOutSeconds;
+  setup.unknown60 = isKeep;
+  setup.unknown5c = overTimeSeconds;
+  setup.unknown62 = true;
+  setup.unknown65 = true;
+  if (!isKeep) {
+    setup.unknown63 = true;
+    if (volume > 0.0f) {
+      setup.unknown64 = true;
+    }
+  }
+}
+
+void BgmManager::update() {
+  if (!(unknown10 & FLAG_UNKNOWN_1)) {
+    return;
+  }
+  const FrameInfo &info = mm::mtl::Singleton<FrameManager>::getPtr()->frameInfo();
+  if (!mm::mtl::Singleton<FrameManager>::getPtr()->isPause(FrameManager::PAUSE_TYPE_UNKNOWN_17_2)) {
+    if (!mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() && !gf::GfGameEvent::isPlayBgm()) {
+      stop();
+    }
+  }
+  if (unknown10 & FLAG_UNKNOWN_6) {
+    if (unknown84-- < 1) {
+      gf::EventBgmSetup setup;
+      const char *file = unknown18.c_str()[0] == '\0' ? "" : mm::mtl::Singleton<Extend>::getPtr()->wav(unknown18.c_str());
+      unknown038(setup,
+                 file,
+                 unknown5c,
+                 unknown60 * TO_SEC,
+                 unknown64 * TO_SEC,
+                 __builtin_fmaxf(unknown80 + unknown68 - unknown6c, 0.0f) * TO_SEC,
+                 0.0f,
+                 unknown70 * TO_SEC,
+                 unknown74 >= 0.0f ? unknown74 * TO_SEC : -1.0f,
+                 (unknown10 & FLAG_UNKNOWN_4) != 0);
+      gf::GfGameEvent::playBgm(setup);
+      setFlag(FLAG_UNKNOWN_6, false);
+    }
+  }
+  if (!(unknown10 & FLAG_UNKNOWN_3)) {
+    unknown7c -= info.unknown04;
+    if (unknown7c < 0.0f && (unknown10 & FLAG_UNKNOWN_1)) {
+      stop();
+    }
+  }
+  if (unknown10 & FLAG_UNKNOWN_2) {
+    unknown6c -= info.unknown04;
+    if (unknown6c < 0.0f) {
+      setFlag(FLAG_UNKNOWN_2, false);
+    }
+  }
 }
 
 void BgmManager::render() {
@@ -107,6 +173,46 @@ void BgmManager::stop() {
 }
 
 void BgmManager::setHandOver(bool isHandOver) { setFlag(FLAG_UNKNOWN_0, isHandOver); }
+
+void BgmManager::play(const char *name, f32 playFrame, f32 volume, f32 volumeFrame, f32 fadeFrame, f32 delayFrame, f32 fadeOutFrame, f32 startFrame, bool isKeep, f32 overTimeFrame) {
+  mm::mtl::FixStr<64> fieldName;
+  if (BgmUtil::checkFieldBgm(name, fieldName)) {
+    mm::mtl::Singleton<DebugManager>::getPtr()->playMessage("[ev]bgm exchange %s -> %s", name, fieldName.c_str());
+    name = fieldName.c_str();
+  }
+  mm::mtl::FixStr<64> path;
+  if (name[0] != '\0') {
+    path += "/stream/";
+    path += name;
+  }
+  gf::EventBgmSetup setup;
+  unknown038(setup,
+             name[0] == '\0' ? "" : mm::mtl::Singleton<Extend>::getPtr()->wav(path.c_str()),
+             volume,
+             volumeFrame * TO_SEC,
+             fadeFrame * TO_SEC,
+             startFrame * TO_SEC,
+             delayFrame * TO_SEC,
+             fadeOutFrame * TO_SEC,
+             overTimeFrame >= 0.0f ? overTimeFrame * TO_SEC : -1.0f,
+             isKeep);
+  gf::GfGameEvent::playBgm(setup);
+  unknown18 = path.c_str();
+  unknown5c = volume;
+  unknown60 = volumeFrame;
+  unknown64 = fadeFrame;
+  unknown68 = startFrame;
+  unknown6c = delayFrame;
+  unknown70 = fadeOutFrame;
+  unknown74 = overTimeFrame >= 0.0f ? overTimeFrame : -1.0f;
+  unknown7c = playFrame;
+  m_startedTotalFrame = mm::mtl::Singleton<FrameManager>::getPtr()->getTotalFrame();
+  setFlag(FLAG_UNKNOWN_1, true);
+  setFlag(FLAG_UNKNOWN_3, playFrame <= 0.0f);
+  setFlag(FLAG_UNKNOWN_2, delayFrame > 0.0f);
+  setFlag(FLAG_UNKNOWN_4, isKeep);
+  setFlag(FLAG_UNKNOWN_6, false);
+}
 
 void BgmManager::playDefaultBgm(f32 fadeFrame) {
   if (fadeFrame >= 0.0f) {

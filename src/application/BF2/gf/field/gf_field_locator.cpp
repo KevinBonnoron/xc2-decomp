@@ -1,6 +1,7 @@
 #include "gf/field/gf_field_locator.h"
 
 #include "bdat.h"
+#include "fw/fw_debug.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
@@ -36,18 +37,14 @@
 #include "gmk/gmk_set.h"
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
 struct GF_OBJ_HANDLE;
 } // namespace gf
-
-// Temporary device (decision 51 in docs/decisions.md): LocatorPrecious::create calls GmkManager::traverseGmkInst<LocatorPrecious> out of line (0x71002dd354, 0x14c bytes),
-// and the instance this template body gives does not match: the game calls onTraverse through the unknown134 base subobject (`add x20, x2, #24`, slot 0, hoisted
-// before the loop), where the body calls it through LocatorPrecious's own vtable (slot 7, no adjustment), 82 instructions against 83. The body matches the other instances
-// (GfGmkBladeTraverser, GfUnpopBladeIds, GmkInstDispTraverserByBdatId...), so it stays; this declaration only keeps the non-matching instance from being emitted. The
-// instance remains a target listed by `check`. Remove the declaration as soon as the instance matches.
-extern template bool gmk::GmkManager::traverseGmkInst<gf::LocatorPrecious>(gmk::GmkType, gf::LocatorPrecious &) const;
 
 namespace gf {
 
@@ -893,7 +890,7 @@ void LocatorGimmick::update() {
     if (!warp->unknown002()->isPopCondCommonMatched()) {
       return;
     }
-    m_pos = warp->unknown003()->unknown00;
+    m_pos = *warp->unknown005();
     break;
   }
   case gmk::GmkDoor::GMK_TYPE:
@@ -1122,6 +1119,46 @@ void GfFieldLocator::createLocatorPreciousPreorder(const gmk::GmkPrecious &gmk) 
 void GfFieldLocator::update() {
   if (m_aFieldLocator != nullptr) {
     m_aFieldLocator->update();
+  }
+}
+
+void GfFieldLocator::debugDraw() const {
+  if (m_aFieldLocator == nullptr) {
+    return;
+  }
+  if (isOtherMap()) {
+    if (gmk::isPlayerExist()) {
+      const mm::Vec3 &playerPosition = gmk::getPlayerPos();
+      mm::Mat44 matrix;
+      matrix.unknown007(playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f));
+      fw::debug::drawCircleLine(matrix, 0.1f, mm::Col4::yellow);
+      mm::Vec2 screen;
+      if (gmk::toScreenPos(screen, playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f))) {
+        mm::mtl::FixStr<16> text;
+        text.format("%d", m_aFieldLocator->getIconBdatId());
+        fw::debug::drawFont(static_cast<int>(screen.x), static_cast<int>(screen.y), mm::Col4::white, text.c_str());
+      }
+    }
+  } else if (m_aFieldLocator != nullptr) {
+    u32 count = m_aFieldLocator->getPosNum();
+    for (u32 index = 0; index < count; index++) {
+      const mm::Vec3 *position = m_aFieldLocator->getPos(index);
+      fw::debug::drawArrow(*position + mm::Vec3::unitY + mm::Vec3(0.0f, 2.0f, 0.0f), *position + mm::Vec3(0.0f, 2.0f, 0.0f), mm::Col4::red);
+      if (gmk::isPlayerExist()) {
+        const mm::Vec3 &playerPosition = gmk::getPlayerPos();
+        mm::Vec3 head = playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f);
+        mm::Vec3 direction = *position - playerPosition;
+        direction.unknown001();
+        mm::Vec3 target = direction + playerPosition + mm::Vec3(0.0f, 2.0f, 0.0f);
+        fw::debug::drawArrow(head, target, mm::Col4::yellow);
+        mm::Vec2 screen;
+        if (gmk::toScreenPos(screen, target)) {
+          mm::mtl::FixStr<16> text;
+          text.format("%d", m_aFieldLocator->getIconBdatId());
+          fw::debug::drawFont(static_cast<int>(screen.x), static_cast<int>(screen.y), mm::Col4::white, text.c_str());
+        }
+      }
+    }
   }
 }
 

@@ -10,6 +10,7 @@ template <typename T> struct Rect {
   Rect() {}
   Rect(T x, T y, T width, T height) : x(x), y(y), width(width), height(height) {}
   Rect(const Pnt<T> &pos, const Pnt<T> &size) : x(pos.x), y(pos.y), width(size.x), height(size.y) {}
+  Rect(const Pnt<T> &pos, const T &width, const T &height) : x(pos.x), y(pos.y), width(width), height(height) {}
   Rect(const Rect &other) : x(other.x), y(other.y), width(other.width), height(other.height) {}
 
   static const Rect &zero() {

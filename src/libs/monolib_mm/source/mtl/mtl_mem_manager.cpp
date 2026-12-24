@@ -524,12 +524,7 @@ void MemManager::terminate() {
   _region->clear();
   unknown003.deallocate(_region);
   _region = nullptr;
-  // Evidence: game 0x710077f158 unrolls by 4 with a 64-bit byte offset; an index loop alone unrolls by 2 (47 insns), a pointer-only loop by 4 but with another shape.
-  unknown002 *slot = s_ptrMap.unknown00;
-  for (size_t i = 0; i < 512; i++, slot++) {
-    slot->m_region = nullptr;
-    slot->unknown08 = 0;
-  }
+  unknown026();
   unknown003.destroy(true);
 }
 
@@ -1208,6 +1203,17 @@ void CallStackManager::initialize() {
   }
 }
 
+// Inferred role: backing store of unknown003, the heap of the memory manager records (0x71014c7900); original name unknown.
+static u8 unknown025[0x700000];
+
+void MemManager::initialize() {
+  CallStackManager::initialize();
+  unknown003.create(unknown025, sizeof(unknown025), "MemManagerHeap");
+  unknown026();
+  _region = new (unknown003.allocate(sizeof(mm::mtl::FixedObjectAllocator<Region, 512>), 8)) mm::mtl::FixedObjectAllocator<Region, 512>;
+  s_bInitialize = true;
+}
+
 void CallStackManager::finalize() {
   if (m_buffer != nullptr) {
     m_allocator.destroy(false);
@@ -1340,6 +1346,33 @@ bool DlAllocator::hasMemory(const void *pointer) const {
   return false;
 }
 
+// The first three conditions of the match go through a local: written as one `&&` chain, the index is tested before the pointer (6 differing rows).
+size_t DlAllocator::getAllocSize(const void *pointer) const {
+  mstate m = unknown30;
+  if (pointer != nullptr && m != nullptr) {
+    if (ok_magic(m)) {
+      ensure_initialization();
+      if (is_initialized(m)) {
+        int index = 0;
+        for (msegmentptr s = &m->seg; s != nullptr; s = s->next) {
+          mchunkptr q = align_as_chunk(s->base);
+          while (segment_holds(s, q) && q != m->top && q->head != FENCEPOST_HEAD) {
+            void *memory = chunk2mem(q);
+            size_t size = chunksize(q);
+            bool match = memory == pointer && index > 0 && is_inuse(q);
+            if (match && unknown015(memory) == unknown016(q)->unknown08) {
+              return size;
+            }
+            q = chunk_plus_offset(q, size);
+            index++;
+          }
+        }
+      }
+    }
+  }
+  return 0;
+}
+
 bool DlAllocator::getMemInfo1(MemoryInfo1 *info, u32 num) const {
   mstate m = unknown30;
   if (m != nullptr && ok_magic(m)) {
@@ -1452,6 +1485,51 @@ template <int N> void AssetAllocator<N>::destroy() {
 template <int N> AllocatorType AssetAllocator<N>::getType() const { return ALLOCATOR_TYPE_UNKNOWN_2; }
 
 template <int N> void *AssetAllocator<N>::allocate(size_t size, size_t alignment) { return allocate(size, alignment, "", 0); }
+
+template <int N> void *AssetAllocator<N>::allocate_tail(size_t size, size_t alignment, const char *file, int line) {
+  typedef typename mm::mtl::FixedList<SMemChunk, N>::iterator iterator;
+  if (unknown30.size() == 0) {
+    return nullptr;
+  }
+  size_t length = unknown110a0 < size ? size : unknown110a0;
+  size_t align = alignment > 4 ? alignment : 4;
+  int blocks = length / unknown110a0 + (length % unknown110a0 != 0);
+  iterator stop = --unknown30.begin();
+  iterator last = --unknown30.end();
+  SMemChunk chunk;
+  for (iterator it = last; it != stop; --it) {
+    int rest = it->unknown10 - blocks;
+    if (rest < 0) {
+      continue;
+    }
+    int tail = it->unknown0c + rest;
+    size_t misalignment = reinterpret_cast<size_t>(unknown001(tail)) % align;
+    int back = 0;
+    if (misalignment != 0) {
+      back = misalignment / unknown110a0;
+    }
+    if (back > rest) {
+      continue;
+    }
+    chunk.unknown00 = file;
+    chunk.unknown08 = line;
+    chunk.unknown0c = tail - back;
+    chunk.unknown10 = blocks;
+    int start = chunk.unknown0c;
+    unknown8860.push_back(chunk);
+    if (back >= 1) {
+      chunk.unknown0c = start + blocks;
+      chunk.unknown10 = back;
+      addFreeList(chunk);
+    }
+    it->unknown10 -= back + blocks;
+    if (it->unknown0c == start) {
+      unknown30.erase(it);
+    }
+    return unknown001(start);
+  }
+  return nullptr;
+}
 
 template <int N> void AssetAllocator<N>::deallocate(void *pointer, size_t size) {
   if (pointer != nullptr) {

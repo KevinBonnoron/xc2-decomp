@@ -160,6 +160,20 @@ struct unknown751 {
 
 static_assert(offsetof(unknown751, unknown04) == 0x04, "");
 
+// Inferred role: box of the seam resource; original type name unknown.
+struct unknown752 {
+  f32 unknown00[3]; // Inferred role: maximum corner; original member name unknown.
+  f32 unknown0c[3]; // Inferred role: minimum corner; original member name unknown.
+  u8 _18[8];
+};
+
+// Inferred role: collision table of the seam resource; original type name unknown.
+struct unknown753 {
+  u8 _00[8];
+  s32 unknown08; // Inferred role: entry count; original member name unknown.
+  u32 unknown0c; // Inferred role: offset of the entries; original member name unknown.
+};
+
 // Inferred role: seam resource header; original type name unknown.
 struct unknown061 {
   u8 _00[0x18];
@@ -197,11 +211,15 @@ struct unknown061 {
   u8 _ac[0xb8 - 0xac];
   s32 unknownb8; // Inferred role: low map count; original member name unknown.
   u32 unknownbc; // Inferred role: offset of the low map entries; original member name unknown.
-  u8 _c0[0xc8 - 0xc0];
+  u32 unknownc0; // Inferred role: flags of the environment data; original member name unknown.
+  u8 _c4[0xc8 - 0xc4];
   u32 unknownc8; // Inferred role: offset of the mpf poli table; original member name unknown.
   u8 _cc[0xd0 - 0xcc];
   u32 unknownd0; // Inferred role: offset of the base vertex table; original member name unknown.
-  u8 _d4[0xe8 - 0xd4];
+  u32 unknownd4; // Inferred role: offset of the environment collision data; original member name unknown.
+  u32 unknownd8; // Inferred role: offset of the box table; original member name unknown.
+  s32 unknowndc; // Inferred role: box count; original member name unknown.
+  u8 _e0[0xe8 - 0xe0];
   u32 unknowne8; // Inferred role: offset of the cloud model data; original member name unknown.
 };
 
@@ -467,8 +485,8 @@ public:
   DrResMdoInstMdlInfo *m_drResMdoInstMdlInfo;              // Inferred role: instance model info; original member name unknown.
   void *m_coliListTbl[2];
   u32 m_coliListMax[2];
-  DrResEtcTexList *m_drResEtcTexList; // Inferred role: texture list; original member name unknown.
-  u8 _660[0x698 - 0x660];
+  DrResEtcTexList *m_drResEtcTexList;      // Inferred role: texture list; original member name unknown.
+  wkSeamReadPacDataInf unknown660;         // Inferred role: packet of the read parameters; original member name unknown.
   DrResMdoInstAnmObj m_drResMdoInstAnmObj; // Inferred role: inst anm object; original member name unknown.
   unknown060 unknown6c8;                   // Inferred role: etc pos list; original member name unknown.
   const unknown097 *unknown6d8;            // Inferred role: global IBL list; original member name unknown.

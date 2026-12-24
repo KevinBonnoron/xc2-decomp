@@ -22,6 +22,7 @@
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "types.h"
+#include <math.h>
 
 namespace fw {
 
@@ -42,6 +43,8 @@ template <typename T> int getPadNo(const T &name) {
 template int getPadNo<mm::mtl::FixStr<32>>(const mm::mtl::FixStr<32> &);
 
 } // namespace detail
+
+PadManager::PadManager() : unknown740(), unknown1940() { initialize(); }
 
 PadManager::~PadManager() {}
 
@@ -231,6 +234,60 @@ void PadManager::update(const UpdateInfo &info) {
     } else {
       unknown2ea0[i].unknown001();
     }
+  }
+}
+
+// Inferred role: turns one stick axis into its two digital keys (hold, trigger and release); original name unknown.
+static void unknown004(PadData &pad, f32 axis, u32 prev, u32 positive, u32 negative) {
+  u32 mask = ~(positive | negative);
+  pad.unknown00 &= mask;
+  pad.unknown08 &= mask;
+  pad.unknown04 &= mask;
+  if (fabsf(axis) > 0.6f) {
+    u32 trigger = pad.unknown04;
+    if (axis > 0.0f) {
+      pad.unknown00 |= positive;
+      if ((prev & positive) == 0) {
+        pad.unknown04 = trigger | positive;
+      } else {
+        pad.unknown04 = trigger;
+      }
+    } else {
+      pad.unknown00 |= negative;
+      if ((prev & negative) == 0) {
+        pad.unknown04 = trigger | negative;
+      } else {
+        pad.unknown04 = trigger;
+      }
+    }
+  } else if ((prev & positive) != 0) {
+    pad.unknown08 |= positive;
+  } else if ((prev & negative) != 0) {
+    pad.unknown08 |= negative;
+  }
+}
+
+// Inferred role: whether the stick lies inside the dead zone given by the two thresholds; original name unknown.
+static bool unknown005(f32 thresholdX, f32 thresholdY, f32 x, f32 y) { return x * x + y * y < thresholdX * thresholdX + thresholdY * thresholdY; }
+
+void PadManager::updatePadData(int padNo, PadData &pad, u32 prev, PadWorkArray &works, f32 deltaTime) {
+  pad.unknown40 = ml::DevPad::isConnectPad(padNo);
+  pad.unknown44 = ml::DevPad::getStylePad(padNo);
+  pad.unknown3c = padNo;
+  unknown004(pad, pad.unknown1c, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_18), getPadKey(PAD_ACT_KEY_UNKNOWN_20));
+  unknown004(pad, pad.unknown20, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_17), getPadKey(PAD_ACT_KEY_UNKNOWN_19));
+  unknown004(pad, pad.unknown24, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_22), getPadKey(PAD_ACT_KEY_UNKNOWN_24));
+  unknown004(pad, pad.unknown28, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_21), getPadKey(PAD_ACT_KEY_UNKNOWN_23));
+  pad.unknown0c = updateRepeat(padNo, pad, works, deltaTime);
+  pad.unknown18 = updateCnt(padNo, pad, works, deltaTime);
+  pad.unknown14 = updateHold(padNo, pad, works, deltaTime);
+  if (unknown005(pad.m_aLXThreshold, pad.m_aLYThreshold, pad.unknown1c, pad.unknown20)) {
+    pad.unknown1c = 0.0f;
+    pad.unknown20 = 0.0f;
+  }
+  if (unknown005(pad.m_aRXThreshold, pad.m_aRYThreshold, pad.unknown24, pad.unknown28)) {
+    pad.unknown24 = 0.0f;
+    pad.unknown28 = 0.0f;
   }
 }
 

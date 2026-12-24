@@ -2,8 +2,14 @@
 
 #include <math.h>
 
+#include "event/chara_dys_updater.h"
+#include "event/chara_lens_player.h"
+#include "event/chara_tar_player.h"
+#include "event/skip_manager.h"
+#include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_mtl/singleton.h"
 
 namespace event {
 
@@ -119,6 +125,21 @@ mm::Vec3 CharaSetTar::calcWaistTar(const mm::Vec3 &from, const mm::Vec3 &to, con
   mm::Vec3 result = origin + direction * length;
   result.y = base.y;
   return result;
+}
+
+// The blend frames are chosen at each call: a single local is one non-constant argument to setEnable, and the game has a call with each value.
+void CharaSetTar::idle() {
+  if (gf::GfObjUtil::getObj(unknown10) != nullptr) {
+    u32 aim = unknown90;
+    u32 isSkip = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip();
+    bool isAim = aim == 1 && isSkip == 0;
+    m_charaTarPlayer->setEnable(false, isAim ? unknowna0 : 0.0f, false);
+    m_charaTarPlayerMot->setEnable(false, isAim ? unknowna0 : 0.0f, false);
+    m_charaLensPlayer->setAutoTarget(mm::Vec2::zero, unknown90 == 0);
+    if (!isAim) {
+      m_charaDysUpdater->resetMovement(0);
+    }
+  }
 }
 
 void CharaSetTar::term() {

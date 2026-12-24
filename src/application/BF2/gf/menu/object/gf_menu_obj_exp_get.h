@@ -54,6 +54,7 @@ public:
   static void close2(u32 handle);
   static void removeObject(ui::UIObjectAcc acc);
   static void removeObject2(ui::UIObjectAcc acc);
+  static void removeExpGet(ui::UIObjectAcc acc, ui::UIObjectAcc item, u32 type);
   static void setupPlugin(u32 handle, u32 type);
   static const char *setupScreen(u32 handle, int type, int amount, int, int bonus);
   static void sendOpen(u32 handle, const ExpGetInfo &info);

@@ -36,10 +36,11 @@ public:
 
   class StatusListener : public ui::UIObjectListener {
   public:
-    StatusListener(GfMenuObjChainAttack *owner) : _0c(), m_menuObjChainAttack(owner) {}
+    StatusListener(GfMenuObjChainAttack *owner) : unknown0c(0), _10(), m_menuObjChainAttack(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: status shown flag, set by the event 3 and cleared by the events 1 and 0x22; original member name unknown.
+    u8 _10[0x1c - 0x10];
     u8 _1c[0x20 - 0x1c];
     GfMenuObjChainAttack *m_menuObjChainAttack; // Inferred role: owner; original member name unknown.
   };
@@ -93,19 +94,17 @@ public:
   void finalize() override;
   void update() override;
   bool isEnableSelect(u32 handle, int index) override;
+  // Inferred role: resets the resistance level of every attribute to 3; original name unknown.
+  void unknown004() {
+    for (u32 i = 0; i < 9; i++) {
+      unknown30[i] = 3;
+    }
+  }
 
-  u64 unknown30; // Role and original member name unknown, cleared by the constructor.
-  u64 unknown38; // Role and original member name unknown, cleared by the constructor.
-  u64 unknown40; // Role and original member name unknown, cleared by the constructor.
-  u64 unknown48; // Role and original member name unknown, cleared by the constructor.
-  u32 unknown50; // Role and original member name unknown, cleared by the constructor.
+  int unknown30[9]; // Inferred role: resistance level of each attribute (index 1 to 8) the status layout shows, set from the target enemy by the event 0x21; original member name unknown.
 };
 
 static_assert(offsetof(GfMenuObjChainAttack, unknown30) == 0x30, "");
-static_assert(offsetof(GfMenuObjChainAttack, unknown38) == 0x38, "");
-static_assert(offsetof(GfMenuObjChainAttack, unknown40) == 0x40, "");
-static_assert(offsetof(GfMenuObjChainAttack, unknown48) == 0x48, "");
-static_assert(offsetof(GfMenuObjChainAttack, unknown50) == 0x50, "");
 static_assert(sizeof(GfMenuObjChainAttack) == 0x58, "");
 
 static_assert(offsetof(GfMenuObjChainAttack::ResultParam, unknown04) == 0x4, "");

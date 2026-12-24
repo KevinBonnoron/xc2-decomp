@@ -191,17 +191,17 @@ void GfGameStuckMeter::update(f32 deltaTime) {
     const fw::unknown134 *shape = base != nullptr && base->unknown00 == fw::unknown031::TYPE_UNKNOWN_3 ? static_cast<const fw::unknown134 *>(base) : nullptr;
     if (isStuck()) {
       if (shape != nullptr) {
-        f32 radius = shape->unknown04 * 0.99f <= 0.05f ? 0.05f : shape->unknown04 * 0.99f;
-        f32 height = shape->unknown08 * 0.99f <= 0.05f ? 0.05f : shape->unknown08 * 0.99f;
-        coli->resetCharacter(radius, height);
+        f32 height = shape->unknown04 * 0.99f <= 0.05f ? 0.05f : shape->unknown04 * 0.99f;
+        f32 radius = shape->unknown08 * 0.99f <= 0.05f ? 0.05f : shape->unknown08 * 0.99f;
+        coli->resetCharacter(height, radius);
       } else {
         coli->unknowne0 = coli->unknowne0 * 0.99f <= 0.05f ? 0.05f : coli->unknowne0 * 0.99f;
       }
     } else if (isRestore) {
       if (shape != nullptr) {
-        f32 radius = unknown18 < shape->unknown04 * 1.1f ? unknown18 : shape->unknown04 * 1.1f;
-        f32 height = unknown1c < shape->unknown08 * 1.1f ? unknown1c : shape->unknown08 * 1.1f;
-        coli->resetCharacter(radius, height);
+        f32 height = unknown18 < shape->unknown04 * 1.1f ? unknown18 : shape->unknown04 * 1.1f;
+        f32 radius = unknown1c < shape->unknown08 * 1.1f ? unknown1c : shape->unknown08 * 1.1f;
+        coli->resetCharacter(height, radius);
       } else {
         f32 scale = coli->unknowne0 * 1.1f;
         coli->unknowne0 = unknown20 < scale ? unknown20 : scale;

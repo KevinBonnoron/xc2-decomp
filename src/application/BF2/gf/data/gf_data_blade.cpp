@@ -32,6 +32,7 @@
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/event/gf_event.h"
+#include "gf/game/quest/gf_achiev_quest.h"
 #include "gf/game/quest/gf_quest_id.h"
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "mm_mtl/algorithm.h"
@@ -140,6 +141,78 @@ u32 unknown004(u32 blade) {
 }
 
 } // namespace
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The loop body of 0x710029cf5c written in the loop bases both unswitched loops on the flags (6 rows) or, without the reference, both on the achievement field.
+static inline void setupAchievementLevel(SDataBladeAchievement &achievInfo, AchievQuest &achievQuest, QuestListAcc *questListAcc, u32 line, u32 blade, u32 level) {
+  u32 achievement = questListAcc->getFLD_AchievementSetAchievementID(achievInfo.unknown00, level - 1);
+  u32 index = GfDataBlade::getAchievementQuestPrefix(blade, line, level);
+  GfDataQuest::registAchievementBlade(static_cast<u16>(index), blade);
+  if (achievement == 0) {
+    return;
+  }
+  if (line == 9 && level == 1) {
+    achievQuest.unknown0c |= 1;
+  }
+  u32 task = questListAcc->getFLD_AchievementListTask(achievement);
+  QuestID quest(task, index);
+  if (quest.unknown02 == 0) {
+    quest.unknown02 = task >> 16;
+  }
+  if (!quest.empty()) {
+    achievQuest.m_questID = quest;
+    achievQuest.unknown18 = achievement;
+  }
+}
+
+// Inferred role: registers the achievements of one line for a blade, fills the quests of the achievements and raises the line to the number of completed ones; no game symbol, original name unknown
+// (game: 0x710029cf5c).
+static void unknown053(SDataBladeAchievement &achievInfo, u32 line, u32 blade) {
+  if (achievInfo.unknown00 == 0) {
+    return;
+  }
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  for (u32 level = 1; level <= ACHIEVEMENT_UNKNOWN_5; level++) {
+    setupAchievementLevel(achievInfo, achievInfo.m_achievQuest[level - 1], questListAcc, line, blade, level);
+  }
+
+  u32 count = 0;
+  for (u32 level = 0; level < ACHIEVEMENT_UNKNOWN_5; level++) {
+    if ((achievInfo.m_achievQuest[level].unknown0c & 1) != 0) {
+      count++;
+    }
+  }
+  if (GfDataBlade::getSkillLineLevel(blade, line) < count) {
+    GfDataBlade::setSkillLevel(blade, line, count);
+  }
+}
+
+void GfDataBlade::setupSDataBladeAchievement(SDataBlade &dataBlade, bool isNew) {
+  u32 blade = dataBlade.unknown06;
+  if (!isNew) {
+    setupAchievInfo(dataBlade.unknownc4[0], 0, blade);
+    setupAchievInfo(dataBlade.unknownc4[1], 1, blade);
+    setupAchievInfo(dataBlade.unknownc4[2], 2, blade);
+    setupAchievInfo(dataBlade.unknown274[0], 3, blade);
+    setupAchievInfo(dataBlade.unknown274[1], 4, blade);
+    setupAchievInfo(dataBlade.unknown274[2], 5, blade);
+    setupAchievInfo(dataBlade.unknown424[0], 6, blade);
+    setupAchievInfo(dataBlade.unknown424[1], 7, blade);
+    setupAchievInfo(dataBlade.unknown424[2], 8, blade);
+    setupAchievInfo(dataBlade.m_achievInfo, 9, blade);
+    dataBlade.unknown664 = 1;
+  }
+  unknown053(dataBlade.unknownc4[0], 0, blade);
+  unknown053(dataBlade.unknownc4[1], 1, blade);
+  unknown053(dataBlade.unknownc4[2], 2, blade);
+  unknown053(dataBlade.unknown274[0], 3, blade);
+  unknown053(dataBlade.unknown274[1], 4, blade);
+  unknown053(dataBlade.unknown274[2], 5, blade);
+  unknown053(dataBlade.unknown424[0], 6, blade);
+  unknown053(dataBlade.unknown424[1], 7, blade);
+  unknown053(dataBlade.unknown424[2], 8, blade);
+  unknown053(dataBlade.m_achievInfo, 9, blade);
+}
 
 void GfDataBlade::initSaveData(SDataGame &dataGame) {
   for (u32 i = 0; i < BLADE_UNKNOWN_422; i++) {
@@ -795,6 +868,25 @@ SDataBladeAchievement *GfDataBlade::getAchievInfo(u32 blade, u32 line) {
   return &dataBlade->unknownc4[0];
 }
 
+bool GfDataBlade::isCompleteAchievement(u32 blade) {
+  if (getSDataBlade(blade).unknown664 < 5) {
+    return false;
+  }
+  for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_9; line++) {
+    SDataBladeAchievement *achievInfo = getAchievInfo(blade, line);
+    for (u32 level = ACHIEVEMENT_UNKNOWN_5; level > 1; level--) {
+      AchievQuest &achievQuest = achievInfo->m_achievQuest[level - 1];
+      if (achievQuest.m_questID.empty()) {
+        continue;
+      }
+      if ((achievQuest.unknown0c & 1) == 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 u32 GfDataBlade::getKizunaringMax(u32 blade) {
   u32 count = 0;
   for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {
@@ -1263,6 +1355,86 @@ u32 GfDataBlade::getSetDriver(u32 blade) {
 
 bool GfDataBlade::isDummyBlade(u32 blade) { return (blade == BLADE_DUMMY_UNKNOWN_1012 || blade == BLADE_DUMMY_UNKNOWN_1013) || blade == BLADE_DUMMY_UNKNOWN_1073; }
 
+namespace {
+void unknown046(u32 driver, mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &equipped); // Defined in gf_data_driver.cpp, later in the unit.
+} // namespace
+
+// Inferred role: equips a driver from the reserver blades; original name unknown.
+static inline void unknown051(u32 driver) {
+  mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> equipped;
+  unknown046(driver, equipped);
+}
+
+// Inferred role: equips the dummy blade of a driver that has one; original name unknown.
+static inline void unknown052(u32 driver) {
+  u32 blade = GfDataDriver::getDummyBlade(driver);
+  if (blade != 0) {
+    GfDataBlade::setActivateReserver(blade);
+    GfDataDriver::setBlade(driver, blade, -1);
+  }
+}
+
+bool GfDataBlade::setActivateUnuse(u32 blade) {
+  if (blade == 0 || getSDataBlade(blade).m_dataType == 0) {
+    return false;
+  }
+
+  SDataBlade &dataBlade = getSDataBlade(blade);
+  ActivateType activateType = getBladeActivateType(dataBlade);
+  if (blade == BLADE_HOMURA) {
+    if (GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HIKARI) >= 0) {
+      setHikariCurrent(true);
+    }
+  }
+  if (blade == BLADE_HIKARI) {
+    if (GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HOMURA) >= 0) {
+      setHikariCurrent(false);
+    }
+  }
+
+  bool isChanged = false;
+  if (dataBlade.m_dataType != 0) {
+    dataBlade.m_dataType = 0;
+    isChanged = true;
+  }
+
+  u32 driver = getSetDriver(blade);
+  int setId = getDriverSetID(blade);
+  if (GfDataDriver::unsetBlade(blade)) {
+    DataParamAcc paramAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    if (paramAcc.getBladeSet(false) < 0) {
+      unknown051(driver);
+    }
+    if (paramAcc.getBladeSet(false) < 0) {
+      // The game runs the whole block twice (two constants -1, one per block).
+      unknown052(driver);
+      unknown052(driver);
+    }
+    if (blade == BLADE_HOMURA && getDriverSetID(BLADE_HIKARI) == 3) {
+      SDataDriver &dataDriver = GfDataDriver::getSDataDriver(driver);
+      dataDriver.unknown26[setId] = BLADE_HIKARI;
+      dataDriver.unknown26[3] = 0;
+      if (dataDriver.m_bladeSet == 3) {
+        dataDriver.m_bladeSet = setId;
+      }
+    }
+  }
+  if (isCommonBlade(blade)) {
+    unknown122 *mercenaries = GfDataMercenaries::getSDataMercenaries();
+    // The results of the two calls are unused in the game.
+    GfDataMercenaries::getLevel();
+    GfDataManager::getDataGame();
+    if (mercenaries->unknowne0[dataBlade.unknown89c] == blade) {
+      mercenaries->unknowne0[dataBlade.unknown89c] = 0;
+    }
+    dataBlade.unknown89c = -1;
+    dataBlade.unknown89f = 0;
+  }
+
+  GfEvent::callBladeActivate(blade, activateType, ACTIVATE_TYPE_UNKNOWN_0);
+  return isChanged;
+}
+
 bool GfDataBlade::setActivateMercenaryTeam(u32 blade) {
   getSDataBlade(blade).m_dataType = 2;
   return true;
@@ -1400,6 +1572,20 @@ ActivateType GfDataBlade::getBladeActivateType(const SDataBlade &dataBlade) {
   }
 
   return activateType;
+}
+
+bool GfDataBlade::isBattleMember(u32 blade) {
+  u32 driver = getSetDriver(blade);
+  bool result = false;
+  if (driver != 0) {
+    if (GfDataDriver::getSDataDriver(driver).m_dataType == 1) {
+      if (static_cast<u32>(GfDataParty::getDriverPartyID(driver)) < 3) {
+        result = true;
+      }
+    }
+  }
+
+  return result;
 }
 
 void GfDataBlade::setKizunaringComplete(u32 blade) { getSDataBlade(blade).m_kizunaringComplete = 1; }

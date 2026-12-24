@@ -62,11 +62,25 @@ struct Line2 {
     return sqrtf(min(startDistance, endDistance));
   }
 
+  // Inferred role: the segment from start to end with the unit direction from end to start; original name unknown.
   void set(const Vec3 &start, const Vec3 &end) {
     direction.x = start.x - end.x;
     direction.y = start.y - end.y;
     direction.z = start.z - end.z;
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    unknown002(start, end, sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z));
+  }
+
+  // Inferred role: set() with the length summed through unknown005, which GmkRoute::getNearestPos needs for its operand order. PrimCapsule::add
+  // and GmkSeLine::updateInActiveList need the written-out sum of set(). Original name unknown.
+  void unknown001(const Vec3 &start, const Vec3 &end) {
+    direction.x = start.x - end.x;
+    direction.y = start.y - end.y;
+    direction.z = start.z - end.z;
+    unknown002(start, end, sqrtf(direction.unknown005(direction)));
+  }
+
+  // Inferred role: the part set() and unknown001() share; original name unknown.
+  void unknown002(const Vec3 &start, const Vec3 &end, f32 length) {
     if (length <= 0.000001f) {
       direction = Vec3::zero;
     } else {

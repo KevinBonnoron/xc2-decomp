@@ -19,7 +19,7 @@ struct Vector3 {
 void MakeIdentityf34(Mat34 *matrix);
 void GetMatAxes(Vector3 *axisX, Vector3 *axisY, Vector3 *axisZ, Vector3 *translation, const Mat34 &matrix);
 
-void Mat34LookAt(Mat34 *matrix, const Vec3 *position, const Vec3 *look, const Vec3 *up);
+Mat34 *Mat34LookAt(Mat34 *matrix, const Vec3 *position, const Vec3 *look, const Vec3 *up);
 Vec3 *Vec3Transform(const Mat34 *matrix, const Vec3 *in, Vec3 *out);
 
 class SoundListener : public Object {

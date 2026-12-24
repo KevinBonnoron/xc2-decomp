@@ -4,7 +4,10 @@
 #include <new>
 #include <string.h>
 
+#include "dr/dr_calc_clip_man.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_ctl_seam.h"
@@ -51,6 +54,13 @@ static_assert(sizeof(unknown407) == 0x50, "");
 struct unknown408 {
   s32 unknown00; // Inferred role: box count; original member name unknown.
   u32 unknown04; // Inferred role: offset of the boxes; original member name unknown.
+};
+
+// Inferred role: texture list of a model of the position data at the offset unknown38 of unknown404 (stride 0x10); original type name unknown.
+struct unknown411 {
+  u32 unknown00; // Inferred role: offset of the texture indices (u16) from the position data; original member name unknown.
+  s32 unknown04; // Inferred role: texture index count; original member name unknown.
+  u8 _08[0x10 - 0x08];
 };
 
 } // namespace
@@ -555,6 +565,63 @@ u32 DrResMdoSeamWrkInst::isSubMdl(u32 index) {
   return unknownd0[bit >> 5] & (1 << (bit & 0x1f));
 }
 
+// 0x71008854b4. The game multiplies the model count unsigned (`50u`) and keeps the size in 32 bits (`sxtw x2, w8`); the signed multiply widens to 64 bits (measured). The data of the texture
+// lists is addressed from the member unknown28, which the game loads again after the bit stores, while the count and the offset come from the pointer read before them.
+void DrResMdoSeamWrkInst::beginRenderList(u16 *textureFlags) {
+  unknown144 = 0;
+  unknown148 = 0;
+  for (int i = 0; i < unknown140; i++) {
+    DrResMdoSeamMemObj *memObj = unknown120[i]->m_drResMdoSeamMemObj;
+    if (memObj != nullptr && memObj->m_size != 0) {
+      unknown144 += memObj->m_size;
+      unknown148++;
+    }
+  }
+  unknown14c = 0;
+  unknown154 = 0;
+  unknown70 = 0;
+  unknown74 = 0;
+  unknown1b0 = nullptr;
+  unknown152 = 0;
+  memset(unknowna0, 0, unknown7c);
+  int size = m_mdoWrkMatRes->unknown170 * 50u;
+  size += (32 - size % 32) % 32;
+  memset(unknown160[0], 0, size);
+  const MdsSeamInstMapHead *head = m_mdsSeamInstMapHead;
+  const unknown404 *pos = unknown28;
+  s32 headCount = head->unknown2c;
+  const u32 *index = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(head) + head->unknown28);
+  for (int i = 0; i < headCount; i++) {
+    if (index[i] == 0xffff || textureFlags[index[i]] != 0) {
+      unknownd0[i >> 5] |= 1 << (i & 0x1f);
+    }
+  }
+  s32 count = pos->unknown3c;
+  if (!(unknown18->unknown3e & 2)) {
+    const unknown411 *lists = reinterpret_cast<const unknown411 *>(reinterpret_cast<const u8 *>(unknown28) + pos->unknown38);
+    for (int i = 0; i < count; i++) {
+      const u16 *textures = reinterpret_cast<const u16 *>(reinterpret_cast<const u8 *>(unknown28) + lists[i].unknown00);
+      bool isRead = true;
+      for (s32 j = 0; j < lists[i].unknown04; j++, textures++) {
+        if (textureFlags[*textures] == 0) {
+          isRead = false;
+          break;
+        }
+      }
+      if (isRead) {
+        unknownd0[(i + headCount) >> 5] |= 1 << ((i + headCount) & 0x1f);
+      }
+    }
+  } else if (m_drResMdoSeamWrkInst != nullptr) {
+    m_drResMdoSeamWrkInst->beginRenderList(textureFlags);
+    for (int i = 0; i < count; i++) {
+      if (m_drResMdoSeamWrkInst->isSubMdl(i)) {
+        unknownd0[(headCount + i) >> 5] |= 1 << ((headCount + i) & 0x1f);
+      }
+    }
+  }
+}
+
 void DrResMdoSeamWrkInst::linkRenderMdlList(u32 index, MdoArgSeamInst &arg) {
   unknown128 = unknown120[0];
   chankRenderMdl(unknown128->m_mdsPosRangeTreeData + unknown128->unknown10[index], arg);
@@ -587,6 +654,41 @@ void DrResMdoSeamWrkInst::callShadowCacheInstUpdate(u64 mask) {
     }
   }
   unknown158 &= ~mask;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: renders the child chunks of a range tree node and returns whether one of them was drawn. The game masks the accumulated byte at the loop exit only
+// (0x7100886450); the same code written in chankRenderMdl has 85 instructions against 86.
+static u8 renderChildChunks(DrResMdoSeamWrkInst *self, const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
+  u32 count = tree->unknown1c;
+  if (count == 0) {
+    return 0;
+  }
+  u8 flag = 0;
+  const u16 *child = reinterpret_cast<const u16 *>(self->unknown128->unknown00 + tree->unknown14);
+  for (u32 i = 0; i < count; i++) {
+    flag |= self->chankRenderMdl(self->unknown128->m_mdsPosRangeTreeData + *child++, arg);
+  }
+  return flag & 1;
+}
+
+bool DrResMdoSeamWrkInst::chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
+  DrCalcViewWork *viewWork = unknown1c0;
+  f32 x = viewWork->unknown400.x - tree->unknown00[0];
+  f32 y = viewWork->unknown400.y - tree->unknown00[1];
+  f32 z = viewWork->unknown400.z - tree->unknown00[2];
+  if (x * x + y * y + z * z > tree->unknown10) {
+    return false;
+  }
+  if (!viewWork->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c)) {
+    return false;
+  }
+  u8 isRender = renderChildChunks(this, tree, arg);
+  bool result = isRender != 0;
+  if (tree->unknown1e != 0) {
+    result = clipRenderMdl(tree, arg) | isRender;
+  }
+  return result;
 }
 
 bool DrResMdoSeamWrkInst::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
@@ -635,6 +737,62 @@ void DrResMdoSeamWrkInst::seachShadowCheck(DrResMdoInstAnmObj *anm) {
         if (posAnm != nullptr && (posAnm->unknown150 & 0x38) != 0) {
           unknown8a |= 0x80;
           return;
+        }
+      }
+    }
+  }
+}
+
+void DrResMdoSeamWrkInst::seachRenderMdlList(MdoArgSeamUpdate &update) {
+  MdoArgSeamInst arg;
+  arg.unknown04 = true;
+  arg.unknown00 = 0;
+  arg.unknown08 = 999999.0f;
+  DrMan *man = DrMan::getIns();
+  f32 range = man->unknown1cd0[man->unknown1ccc];
+  arg.unknown0c = range * range;
+  arg.m_drResMdoInstAnmObj = update.m_drResMdoInstAnmObj;
+  arg.m_drCalcClipMan = update.m_drCalcClipMan;
+  unknown128 = unknown120[0];
+  const unknown404 *data = unknown28;
+  for (int i = 0; i < data->unknown2c; i++) {
+    chankRenderMdl(unknown128->m_mdsPosRangeTreeData + i, arg);
+  }
+  for (int i = 1; i < unknown140; i++) {
+    unknown128 = unknown120[i];
+    const unknown405 *etcData = reinterpret_cast<const unknown405 *>(unknown128->unknown00);
+    for (int j = 0; j < etcData->unknown18; j++) {
+      chankRenderMdl(unknown128->m_mdsPosRangeTreeData + j, arg);
+    }
+  }
+  for (int i = 0; i < unknown140; i++) {
+    unknown128 = unknown120[i];
+    int count = unknown128->unknown68;
+    u32 index = unknown128->unknown64;
+    if (count > 0) {
+      for (; count != 0; index++, count--) {
+        DrResMdoInstAnmObj *anm = update.m_drResMdoInstAnmObj;
+        DrResMdoInstPartsAnm *parts = nullptr;
+        if (anm->unknown00 != nullptr) {
+          parts = &anm->m_drResMdoInstPartsAnm[index];
+        }
+        if (parts->m_drResMdoPosInstAnm == nullptr || (parts->m_drResMdoPosInstAnm->unknown150 & 4) != 0) {
+          DrResMdoPos *pos = parts->m_drResMdoPos;
+          u32 gbl = pos->m_mdsPosKeepData->unknown62;
+          if (gbl == 0 || (unknown40[gbl >> 5] & (1 << (gbl & 0x1f))) == 0) {
+            f32 objAlpha = 1.0f;
+            if (anm->unknown00 != nullptr) {
+              objAlpha = anm->getObj(pos->unknown18)->m_alpha;
+            }
+            if (objAlpha > 0.0f) {
+              if (objAlpha < 1.0f) {
+                arg.unknown00 = objAlpha * 255.0f;
+              } else {
+                arg.unknown00 = 0;
+              }
+              objPartsRenderMdl(pos->m_mdsPosKeepData, pos, arg);
+            }
+          }
         }
       }
     }
@@ -859,7 +1017,7 @@ void DrResMdoSeamWrkPosInst::changeMemBaseInstPos(const u8 *data) {
     unknown001 *work = unknown40;
     const u8 *base = unknown00;
     work->unknown00 = base;
-    work->unknown08 = base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00;
+    work->unknown08 = reinterpret_cast<const unknown409 *>(base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00);
   }
 }
 
@@ -891,6 +1049,156 @@ void DrResMdoSeamWrkPosInst::seachCalcTbl(u16 *vertexTbl, u16 *textureTbl, DrRes
 
 void DrResMdoSeamWrkPosInst::delCall() { unknown74 |= 2; }
 
+void DrResMdoSeamWrkPosInst::update() {
+  if (unknown74 & 2) {
+    return;
+  }
+  unknown001 *work = unknown40;
+  if (work == nullptr) {
+    return;
+  }
+  DrCalcClipMan *clipMan = DrMan::getIns()->m_drCalcMan->m_drCalcClipMan;
+  memset(work->unknown18, 0, work->unknown14);
+  if (clipMan->unknown70 == nullptr) {
+    return;
+  }
+  const unknown409 *node = work->unknown08;
+  for (int i = 0; i < work->unknown10; i++, node++) {
+    int rank = 0;
+    bool isSet = false;
+    const unknown410 *key = reinterpret_cast<const unknown410 *>(work->unknown00 + node->unknown00);
+    for (int j = 0; j < node->unknown04; j++, key++) {
+      u32 kind = key->unknown02;
+      if (rank > key->unknown04) {
+        break;
+      }
+      if (clipMan->unknown70[key->unknown00 >> 5] & (1 << (key->unknown00 & 0x1f))) {
+        rank = key->unknown04;
+        isSet = kind == 0;
+      } else {
+        isSet |= kind == 1;
+      }
+    }
+    if (isSet) {
+      work->unknown18[i >> 5] |= 1 << (i & 0x1f);
+    }
+  }
+}
+
+static void unknown303(DrResMdoSeamWrkPosInst *wrk, const MdsPosReadTreeData *tree, f32 level) {
+  if (tree->unknown26 != 0) {
+    s16 count = tree->unknown26;
+    const u16 *list = reinterpret_cast<const u16 *>(wrk->unknown00 + tree->unknown1c);
+    for (int i = 0; i < count; i++, list++) {
+      u32 index = wrk->unknown30[*list];
+      u16 slot = DrResMdoSeamWrkPosInst::s_pVertexTbl[index];
+      if (slot != 0) {
+        DrResMdoSeamWrkPosInst::s_pSeamVertex[slot - 1].unknown2a = 0;
+      } else {
+        DrResMdoSeamWrkPosInst::s_pParmRead->setStockVertex(level, index);
+      }
+    }
+  }
+}
+
+static void unknown304(DrResMdoSeamWrkPosInst *wrk, const MdsPosReadTreeData *tree, f32 level) {
+  if (tree->unknown28 != 0) {
+    s16 count = tree->unknown28;
+    const u16 *list = reinterpret_cast<const u16 *>(wrk->unknown00 + tree->unknown20);
+    for (int i = 0; i < count; i++, list++) {
+      u32 index = wrk->unknown38[*list];
+      u16 slot = DrResMdoSeamWrkPosInst::s_pTextureTbl[index];
+      if (slot != 0) {
+        DrResMdoSeamWrkPosInst::s_pSeamTexture[slot - 1].unknowna0 = 0;
+      } else {
+        DrResMdoSeamWrkPosInst::s_pParmRead->setStockTexture(level, index);
+      }
+    }
+  }
+}
+
+template <typename Recurse> static void unknown305(DrResMdoSeamWrkPosInst *wrk, const MdsPosReadTreeData *tree, Recurse recurse) {
+  int childCount = tree->unknown24;
+  if (childCount != 0) {
+    const u16 *children = reinterpret_cast<const u16 *>(wrk->unknown00 + tree->unknown0c);
+    for (int i = 0; i < childCount; i++) {
+      recurse(wrk->m_mdsPosReadTreeData + children[i]);
+    }
+  }
+}
+
+static bool unknown306(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 scale) {
+  f32 dx = fabsf(position.x - tree->unknown00);
+  f32 dy = fabsf(position.y - tree->unknown04);
+  f32 dz = fabsf(position.z - tree->unknown08);
+  return tree->unknown10 * scale < dx || tree->unknown14 * scale < dy || tree->unknown18 * scale < dz;
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeMdl(const MdsPosReadTreeData *tree, const mm::Vec3 &position) {
+  if (unknown306(tree, position, 1.0f)) {
+    return;
+  }
+  if (tree->unknown2a & 3) {
+    unknown303(this, tree, 0.0f);
+    unknown304(this, tree, 0.0f);
+  }
+  if (tree->unknown2a & 4) {
+    unknown74 |= 1;
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeMdl(child, position); });
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeTextureOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position) {
+  if (unknown306(tree, position, 1.0f)) {
+    return;
+  }
+  if (tree->unknown2a & 1) {
+    unknown304(this, tree, 0.0f);
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeTextureOnly(child, position); });
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeMdlOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position) {
+  if (unknown306(tree, position, 1.0f)) {
+    return;
+  }
+  if (tree->unknown2a & 2) {
+    unknown303(this, tree, 0.0f);
+  }
+  if (tree->unknown2a & 4) {
+    unknown74 |= 1;
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeMdlOnly(child, position); });
+}
+
+// The box test stays written out (ruling 8, measured): with unknown306 (the helper of chankReadTreeMdl, 0x710088ca50) for the box test and again with `range` for the second test, this function has
+// 112 instructions where the game has 114; the other four functions match with the helper.
+void DrResMdoSeamWrkPosInst::chankReadTreeMdlRangeOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 range) {
+  f32 dx = fabsf(position.x - tree->unknown00);
+  f32 dy = fabsf(position.y - tree->unknown04);
+  f32 dz = fabsf(position.z - tree->unknown08);
+  if (tree->unknown10 < dx || tree->unknown14 < dy || tree->unknown18 < dz) {
+    return;
+  }
+  if ((tree->unknown2a & 2) && tree->unknown10 * range >= dx && tree->unknown14 * range >= dy && tree->unknown18 * range >= dz) {
+    unknown303(this, tree, range);
+  }
+  if (tree->unknown2a & 4) {
+    unknown74 |= 1;
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeMdlRangeOnly(child, position, range); });
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeTextureRangeOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 range) {
+  if (unknown306(tree, position, range)) {
+    return;
+  }
+  if (tree->unknown2a & 1) {
+    unknown304(this, tree, range);
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeTextureRangeOnly(child, position, range); });
+}
+
 void DrResMdoSeamWrkPosInst::changeMemEtcInstPos() {
   const u8 *data = m_drResMdoSeamMemObj->m_buffer;
   const unknown405 *header = reinterpret_cast<const unknown405 *>(data);
@@ -912,7 +1220,7 @@ void DrResMdoSeamWrkPosInst::changeMemEtcInstPos() {
     unknown001 *work = unknown40;
     const u8 *base = unknown00;
     work->unknown00 = base;
-    work->unknown08 = base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00;
+    work->unknown08 = reinterpret_cast<const unknown409 *>(base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00);
   }
 }
 

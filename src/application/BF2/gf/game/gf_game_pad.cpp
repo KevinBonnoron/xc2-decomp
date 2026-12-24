@@ -53,6 +53,9 @@ GfGamePad::~GfGamePad() {}
 
 void GfGamePad::clear() {}
 
+#line 67
+void GfGamePad::build(const GfSetupParam &param) { new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfGamePad(param); }
+
 void GfGamePad::destroy() {
   GfGamePad *pad = get();
   pad->finalize();

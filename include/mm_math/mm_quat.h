@@ -1,5 +1,6 @@
 #pragma once
 #include <math.h>
+#include <string.h>
 
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_vec3.h"
@@ -10,10 +11,24 @@ namespace mm {
 struct alignas(16) Quat {
   static const Quat zero;     // Name from the game symbol _ZN2mm4Quat4zeroE; also in torna and xc1de.
   static const Quat identity; // Name from the game symbol _ZN2mm4Quat8identityE; also in torna and xc1de.
+  // User-provided copy: the game returns a Quat through memory (x8 in fw::SlopeGroundSolver::calcRotate, 0x7100184f94), where a trivially copyable struct of four floats comes back in s0 to s3, and it
+  // copies the Quat of ml::AttrTransform apart from the members after it. A copy component by component fails 102 functions.
+  // Empty default constructor: Vector<mm::Quat>::resize (0x710095a380) leaves the new elements unset, where `= default` zeroes them.
+  Quat() {}
+  Quat(f32 x, f32 y, f32 z, f32 w) : x(x), y(y), z(z), w(w) {}
+  Quat(const Quat &q) { memcpy(this, &q, sizeof(Quat)); }
+
   bool isValid() const;
   bool isZero() const;
   bool isNormalized() const;
+  // Inferred role: true when every component is within 1e-6 of the identity's; original name unknown.
+  // Evidence: gf::GfComPropertyPc::procMsgObjectFlushProperty (1.0.0: 0x710057005c).
+  bool unknown003() const;
   Vec3 rotate(const Vec3 &vector) const;
+  // Inferred helper: rotate() into a result of the caller, each component stored before the next one is computed; original name unknown. A member, not the statements of unknown011:
+  // fw::WindForceCalculator::calcForce (1.0.0: 0x71001669bc) rotates the node position through it (415 instructions); with `position = q.rotate(v)` nine operand orders differ, and
+  // unknown011 (internal linkage) loads the vector components in another order.
+  void unknown006(const Vec3 &vector, Vec3 &result) const;
   static Quat mul(const Quat &qa, const Quat &qb);
   static void inverse(Quat &qa);
   // Inferred role: returns the inverse (the conjugate over the squared length, asserting that the quaternion is not zero); original name unknown. Evidence: inlined in
@@ -38,11 +53,13 @@ struct alignas(16) Quat {
     f32 cosine = cosf(half);
     f32 newX = sine * z + cosine * x;
     f32 newY = sine * w + cosine * y;
-    z = cosine * z - sine * x;
+    z = -sine * x + cosine * z;
     w = cosine * w - sine * y;
     x = newX;
     y = newY;
   }
+
+  void unknown007(const Quat &qb);
 
   f32 x;
   f32 y;
@@ -55,6 +72,8 @@ inline bool Quat::isValid() const { return isValidFloat(x) && isValidFloat(y) &&
 inline bool Quat::isZero() const { return fabsf(zero.x - x) <= 0.000001f && fabsf(zero.y - y) <= 0.000001f && fabsf(zero.z - z) <= 0.000001f && fabsf(zero.w - w) <= 0.000001f; }
 
 inline bool Quat::isNormalized() const { return fabsf(x * x + y * y + z * z + w * w - 1.0f) < 0.000001f; }
+
+inline bool Quat::unknown003() const { return fabsf(identity.x - x) <= 0.000001f && fabsf(identity.y - y) <= 0.000001f && fabsf(identity.z - z) <= 0.000001f && fabsf(identity.w - w) <= 0.000001f; }
 
 inline Vec3 Quat::rotate(const Vec3 &vector) const {
   f32 tx = y * vector.z - z * vector.y + w * vector.x;
@@ -77,12 +96,40 @@ __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat 
     MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
   }
 
-  Quat result;
-  result.x = qb.y * qa.z - qb.z * qa.y + qa.x * qb.w + qb.x * qa.w;
-  result.y = qb.z * qa.x - qb.x * qa.z + qa.y * qb.w + qb.y * qa.w;
-  result.z = qb.x * qa.y - qb.y * qa.x + qa.z * qb.w + qb.z * qa.w;
-  result.w = qb.w * qa.w - qb.x * qa.x - qb.y * qa.y - qb.z * qa.z;
-  return result;
+  return Quat(qb.y * qa.z - qb.z * qa.y + qa.x * qb.w + qb.x * qa.w,
+              qb.z * qa.x - qb.x * qa.z + qa.y * qb.w + qb.y * qa.w,
+              qb.x * qa.y - qb.y * qa.x + qa.z * qb.w + qb.z * qa.w,
+              qb.w * qa.w - qb.x * qa.x - qb.y * qa.y - qb.z * qa.z);
+}
+
+// Inferred role: quaternion product in place, with the checks of mul; original name unknown. The new w reads the x, y and z that the next three statements
+// overwrite. Evidence: inlined in gf::GfComBehaviorEnemy::rotProc(const mm::Quat &) (1.0.0: 0x7100517a5c), which stores w before z; `q = mul(q, other)` differs in 6 rows.
+__attribute__((always_inline)) inline void Quat::unknown007(const Quat &qb) {
+  if (!isValid()) {
+    MMStdBase::mmPrint("qa[%f %f %f %f]\n", x, y, z, w);
+  }
+
+  if (!qb.isValid()) {
+    MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
+  }
+
+  f32 newX = qb.y * z - qb.z * y + x * qb.w + qb.x * w;
+  f32 newY = qb.z * x - qb.x * z + y * qb.w + qb.y * w;
+  f32 newZ = qb.x * y - qb.y * x + z * qb.w + qb.z * w;
+  w = qb.w * w - qb.x * x - qb.y * y - qb.z * z;
+  x = newX;
+  y = newY;
+  z = newZ;
+}
+
+inline void Quat::unknown006(const Vec3 &vector, Vec3 &result) const {
+  f32 tx = y * vector.z - z * vector.y + w * vector.x;
+  f32 ty = z * vector.x - vector.z * x + vector.y * w;
+  f32 tz = vector.y * x - y * vector.x + vector.z * w;
+  f32 tw = -vector.x * x - y * vector.y - vector.z * z;
+  result.x = -(z * ty) + y * tz - x * tw + w * tx;
+  result.y = -(x * tz) + z * tx - y * tw + w * ty;
+  result.z = -(y * tx) + x * ty - z * tw + w * tz;
 }
 
 // Defined in mm_math.h, which includes this header.
@@ -120,6 +167,52 @@ static inline Quat slerp(const Quat &qs, const Quat &qe, f32 t) {
   end.z = qs.z * startWeight + end.z * endWeight;
   end.w = qs.w * startWeight + end.w * endWeight;
   return end;
+}
+
+// Inferred helper: axis and angle of a normalized quaternion; original name unknown. Evidence: inlined twice in gf::TFieldExecCmdTurn<...>::update
+// (0x7100516060, 0x7100522538), whose assert "qa.isNormalized()" names this file.
+// Internal linkage: like slerp.
+static inline void unknown024(const Quat &qa, Vec3 &axis, f32 &angle) {
+  // __LINE__ must be 0x5d0 as in the original header: it is the line argument of the assert.
+#line 1488
+  MM_ASSERT(qa.isNormalized());
+  axis = Vec3(qa.x, qa.y, qa.z);
+  f32 half = mm::acos(qa.w);
+  angle = half + half;
+  f32 sine = sinf(half);
+  if (fabsf(sine) < 0.000001f) {
+    axis = Vec3::zero;
+  } else {
+    axis *= 1.0f / sine;
+  }
+}
+
+// Inferred helper: interpolation of two normalized quaternions without the shortest-arc flip, the result not normalized; original name unknown. Evidence: inlined in
+// fw::SlopeGroundSolver::calcRotate (0x7100184f94), which normalizes the result itself.
+// Internal linkage: like slerp.
+static inline void unknown021(Quat &result, const Quat &qs, const Quat &qe, f32 t) {
+  // __LINE__ must be 0x558 and 0x559 as in the original header: they are the line arguments of the asserts.
+#line 1368
+  MM_ASSERT(qs.isNormalized());
+  MM_ASSERT(qe.isNormalized());
+  f32 cosine = qe.x * qs.x + qe.y * qs.y + qe.z * qs.z + qe.w * qs.w;
+  if (cosine >= 1.0f) {
+    cosine = 1.0f;
+  } else if (cosine <= -1.0f) {
+    cosine = -1.0f;
+  }
+  f32 angle = mm::acos(cosine);
+  if (fabsf(angle) < 0.000001f) {
+    result = qe;
+  } else {
+    f32 inverseSine = 1.0f / sinf(angle);
+    f32 startWeight = sinf((1.0f - t) * angle) * inverseSine;
+    f32 endWeight = inverseSine * sinf(t * angle);
+    result.x = startWeight * qs.x + endWeight * qe.x;
+    result.y = startWeight * qs.y + endWeight * qe.y;
+    result.z = startWeight * qs.z + endWeight * qe.z;
+    result.w = startWeight * qs.w + endWeight * qe.w;
+  }
 }
 
 // Inferred helper: quaternion of Euler angles, the products of the sines and cosines of the half angles (the three half angles are computed before

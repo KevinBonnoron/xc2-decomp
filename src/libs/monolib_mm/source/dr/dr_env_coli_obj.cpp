@@ -1,5 +1,7 @@
 #include "dr/dr_env_coli_obj.h"
 
+#include <math.h>
+
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
@@ -54,7 +56,7 @@ struct unknown004 {
 // Inferred role: env coli data header; original type name unknown.
 struct unknown006 {
   u8 _00[0x04];
-  s32 unknown04; // Inferred role: post parameter index; original member name unknown.
+  s32 unknown04; // Inferred role: post parameter version (10006 is the one calcParams reads); original member name unknown.
   u8 _08[0x18 - 0x08];
   u32 unknown18; // Inferred role: post parameters offset; original member name unknown.
 };
@@ -65,7 +67,9 @@ struct unknown007 {
   u32 unknown04; // Inferred role: post parameter index list offset; original member name unknown.
   u8 _08[0x0c - 0x08];
   u32 unknown0c; // Inferred role: post data list offset; original member name unknown.
-  u8 _10[0x1c - 0x10];
+  u8 _10[0x14 - 0x10];
+  u32 unknown14; // Inferred role: post parameter list offset; original member name unknown.
+  u8 _18[0x1c - 0x18];
   u32 unknown1c; // Inferred role: cloud sky parameter list offset; original member name unknown.
   u8 _20[0x24 - 0x20];
   u32 unknown24; // Inferred role: cloud plane parameter list offset; original member name unknown.
@@ -270,11 +274,15 @@ void DrEnvColiParameter::updateBloomParams() {
   postParm->m_borderBlmSecSub = defaultParm.m_borderBlmSecSub;
   postParm->m_borderBlmSecMul = defaultParm.m_borderBlmSecMul;
   postParm->m_borderBlmMax = defaultParm.m_borderBlmMax;
-  for (int i = 0; i < 10; i++) {
-    postParm->m_blmWeight[i] = defaultParm.m_blmWeight[i];
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 5; j++) {
+      postParm->m_blmWeight[i][j] = defaultParm.m_blmWeight[i][j];
+    }
   }
-  for (int i = 0; i < 15; i++) {
-    postParm->m_blmStr[i] = defaultParm.m_blmStr[i];
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < 5; j++) {
+      postParm->m_blmStr[i][j] = defaultParm.m_blmStr[i][j];
+    }
   }
   postParm->unknownc0[0] = defaultParm.unknownc0[0];
   postParm->unknownc4 = defaultParm.unknownc4;
@@ -1061,6 +1069,733 @@ template <> void convertEnvColiPostParameterVer<10005, 10006>(const EnvColiPostP
     to.unknown1b0[i] = from.unknown1b0[i];
   }
   to.unknown1ec = 0.0f;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: blends three values of the post parameters towards the interpolation of two records (the rain drop layer values). User: ml::DrEnvColiParameter::calcParams (1.0.0: 0x71007d2790). Written in
+// calcParams as a nested loop over the five rows: 2952 instructions against 3064; as one loop over the 15 values: 2943.
+static void blendLayerValues(f32 *dst, const f32 *from, const f32 *to, f32 rate, f32 ratio, f32 inverse) {
+  for (int i = 0; i < 3; i++) {
+    dst[i] += rate * ((ratio * from[i] + inverse * to[i]) - dst[i]);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: save step of an override group that has no parameter to save; the ten groups it is called for are those whose restore step only clears the flag. User: ml::DrEnvColiParameter::calcParams
+// (1.0.0: 0x71007d2790). Without the ten calls: 3076 instructions against 3064, 382 differing rows. Ten `bool &` locals in their place match too.
+static void saveGroupWithoutParameters(bool &isOverride) {}
+
+void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
+  const unknown007 *header = reinterpret_cast<const unknown007 *>(unknown20);
+  u32 time = static_cast<s32>(m_drEnvColiMan->unknown68 * ENVCOLI_TIMEVAL);
+  u32 weatherBit = 1 << m_drEnvColiMan->unknown74;
+  u32 stockIdx = DrMan::s_nDblStockIdx;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  const EnvColiPostData *postDataList = reinterpret_cast<const EnvColiPostData *>(unknown20 + header->unknown0c) + index;
+  const EnvColiPostData *current = nullptr;
+  const EnvColiPostData *latest = nullptr;
+  const EnvColiPostData *postData = postDataList;
+  for (s32 i = 0; i < num; i++, postData++) {
+    if (postData->unknown04 & weatherBit) {
+      if (latest == nullptr) {
+        latest = postData;
+      } else if (latest->unknown10 <= postData->unknown10) {
+        latest = postData;
+      }
+      if (postData->unknown10 < time) {
+        current = postData;
+      }
+    }
+  }
+  const EnvColiPostData *selected = current == nullptr ? latest : current;
+  const EnvColiPostData *other = nullptr;
+  postData = postDataList;
+  for (s32 i = 0; i < num; i++, postData++) {
+    if ((postData->unknown04 & weatherBit) != 0 && postData->unknown10 < selected->unknown10) {
+      other = postData;
+    }
+  }
+  if (other == nullptr) {
+    other = latest;
+  }
+  if (selected == nullptr) {
+    return;
+  }
+  f32 ratio = 0.0f;
+  if (other != selected && selected->unknown12 != 0) {
+    f32 start = selected->unknown10 * ENVCOLI_TIMEVAL_DIV;
+    f32 duration = selected->unknown12 * ENVCOLI_TIMEVAL_DIV;
+    f32 elapsed = m_drEnvColiMan->unknown68;
+    if (elapsed < start) {
+      elapsed += 1.0f;
+    }
+    elapsed -= start;
+    if (elapsed < duration) {
+      ratio = elapsed / duration;
+    }
+  }
+  postParm->m_lightNum = selected->unknown0c;
+  postParm->m_inOut = (selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_0) != 0;
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  cloud::CloudMan *cloudMan = m_drMan->unknown1e00;
+  if ((selected->unknown08 & (EnvColiPostData::FLAG_UNKNOWN_1 | EnvColiPostData::FLAG_UNKNOWN_3 | EnvColiPostData::FLAG_UNKNOWN_4)) != 0) {
+    if ((selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_1) != 0) {
+      cloudMan->planeOn(true);
+      if ((selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_5) != 0) {
+        cloudMan->planeSideOn(true);
+      } else {
+        cloudMan->planeSideOn(false);
+      }
+      viewWork->unknown7a8 = true;
+    } else {
+      cloudMan->planeOn(false);
+      cloudMan->planeSideOn(false);
+      viewWork->unknown7a8 = false;
+    }
+    if ((selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_3) != 0) {
+      cloudMan->skyOn(true);
+    } else {
+      cloudMan->skyOn(false);
+    }
+    if ((selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_4) != 0) {
+      cloudMan->mdlOn(true);
+    } else {
+      cloudMan->mdlOn(false);
+    }
+    if (header->unknown24 != 0 || header->unknown1c != 0 || header->unknown34 != 0) {
+      updateCloudParams(ratio, false, selected, other);
+    }
+    viewWork->unknown7ac = cloudMan->getHeight();
+    viewWork->unknown7a9 = cloudMan->isHole();
+  } else {
+    cloudMan->planeOn(false);
+    cloudMan->skyOn(false);
+    cloudMan->mdlOn(false);
+    cloudMan->planeSideOn(false);
+    viewWork->unknown7a8 = false;
+  }
+  unknown039 &sceneParm = postParm->unknown514[stockIdx];
+  if (!sceneParm.m_overrideColorFilter || sceneParm.m_colorFilterNum < 0) {
+    u32 texture = selected->unknown1e;
+    postParm->unknown26c = texture;
+    if ((selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_2) != 0) {
+      postParm->m_colorFilterTransZ = true;
+      texture = selected->unknown24;
+    }
+    postParm->unknown278 = texture;
+    texture = other->unknown1e;
+    postParm->unknown28c = texture;
+    if ((other->unknown08 & EnvColiPostData::FLAG_UNKNOWN_2) != 0) {
+      postParm->m_colorFilterTransZ = true;
+      texture = other->unknown24;
+    }
+    postParm->unknown290 = texture;
+    postParm->unknown294 = ratio > 0.0f ? ratio : 1.0f;
+    postParm->unknown298 = m_drEnvColiMan->unknown6c;
+    postParm->m_colorFilterFrm = 0.0f;
+  }
+  f32 wetnessFirst = postParm->unknown10a4;
+  f32 wetnessSecond = postParm->unknown10a8;
+  f32 wetness = postParm->unknown109c;
+  f32 step = m_drMan->m_glbSpd * 0.033333335f;
+  DrIniSys::WetSetting wet;
+  m_drMan->m_drIniSys->getWetnessSetting(m_drEnvColiMan->unknown74, wet);
+  f32 firstStep = wet.unknown04 != 0 ? step * (1.0f / wet.unknown04 * (wet.unknown00 ? 1.0f : -1.0f)) : (wet.unknown00 ? 1.0f : -1.0f);
+  f32 secondStep = wet.unknown08 != 0 ? step * (1.0f / wet.unknown08 * (wet.unknown00 ? 1.0f : -1.0f)) : (wet.unknown00 ? 1.0f : -1.0f);
+  if (firstStep != 0.0f) {
+    wetnessFirst = mm::clamp(wetnessFirst + firstStep, 0.0f, 1.0f);
+  }
+  if ((firstStep > 0.0f && wetnessFirst >= 0.999f) || (firstStep < 0.0f && wetnessFirst <= 0.001f)) {
+    wetnessFirst = firstStep > 0.0f ? 1.0f : 0.0f;
+    wetnessSecond = mm::clamp(wetnessSecond + secondStep, 0.0f, 1.0f);
+  }
+  if (wetness != wet.unknown0c) {
+    f32 direction = wet.unknown0c - wetness >= 0.0f ? 1.0f : -1.0f;
+    f32 next = wetness + direction * mm::fabs(firstStep);
+    // The game keeps both arms as branches (0x71007d2894: b.lt, an fcmp and fcsel in each arm, the arms joining the skip edge of
+    // the != test): a call in one arm keeps SimplifyCFG from folding them. A call to mm::min fits the first arm (a < b ? a : b);
+    // mm::max compares the other way round (a < b ? b : a, fcsel mi), the game's second arm is a > b ? a : b.
+    if (direction >= 0.0f) {
+      wetness = mm::min(wet.unknown0c, next);
+    } else {
+      wetness = wet.unknown0c > next ? wet.unknown0c : next;
+    }
+  }
+  f32 rainWetness = postParm->unknown10ac;
+  f32 down = -(1.0f / (static_cast<f32>(postParm->unknown10b8) / 30.0f));
+  f32 up = 1.0f / (static_cast<f32>(postParm->unknown10bc) / 30.0f);
+  f32 rainStep = (selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_0) != 0 ? down : up;
+  rainWetness = mm::clamp(rainWetness + step * rainStep, 0.0f, 1.0f);
+  f32 wetnessRatio = wetnessFirst * rainWetness;
+  postParm->unknown1090 = wetnessRatio;
+  postParm->unknown10a0 = wetnessSecond;
+  postParm->unknown10a4 = wetnessFirst;
+  postParm->unknown10a8 = wetnessSecond;
+  postParm->unknown109c = wetness;
+  postParm->unknown10b0 = firstStep;
+  postParm->unknown10b4 = secondStep;
+  postParm->unknown10ac = rainWetness;
+  f32 rainDropStep = m_drMan->m_glbSpd * 0.033333335f;
+  f32 rainDrop = postParm->unknown3c0[0] + rainDropStep * ((selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_0) != 0 ? -1.0f : 1.0f) * 0.5f;
+  f32 rainDropMax = postParm->unknown3c0[1];
+  postParm->unknown3c0[0] = mm::clamp(rainDrop, 0.0f, rainDropMax);
+  u32 rainFrames = selected->unknown30;
+  if (rainFrames == 0) {
+    rainFrames = static_cast<u32>(postParm->getWeatherFrame());
+  }
+  postParm->unknown10c0 = rainFrames;
+  m_drEnvColiMan->updateRainDropFade(isReset);
+  f32 value = postParm->unknown2e4;
+  if (postParm->unknown2f0) {
+    f32 valueStepBase = m_drMan->m_glbSpd * 0.033333335f;
+    f32 valueStep = valueStepBase * 3.3333333f;
+    value += valueStep * ((selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_0) != 0 ? 1.0f : -1.0f);
+  }
+  f32 minValue = postParm->unknown2e8;
+  postParm->unknown2e4 = mm::clamp(value, minValue, 1.0f);
+  const EnvColiPostParameterVer<10006> *from = nullptr;
+  const EnvColiPostParameterVer<10006> *to = nullptr;
+  if (unknown28 == 10006) {
+    const u8 *parameters = unknown20 + header->unknown14;
+    from = reinterpret_cast<const EnvColiPostParameterVer<10006> *>(parameters) + selected->unknown00;
+    to = reinterpret_cast<const EnvColiPostParameterVer<10006> *>(parameters) + other->unknown00;
+  }
+  postParm->unknownf54 = false;
+  if (m_drMan->m_drCalcMan->m_drCalcViewWork != nullptr) {
+    f32 tone = from->unknown00;
+    if (ratio != 0.0f) {
+      tone = ratio * from->unknown00 + (1.0f - ratio) * to->unknown00;
+    }
+    if ((m_drMan->m_drCalcMan->m_drCalcViewWork->unknown9a9 && postParm->m_toneMax != tone) || postParm->unknown1104) {
+      postParm->unknownf54 = true;
+    }
+  }
+  if (ratio != 0.0f) {
+    f32 inverse = 1.0f - ratio;
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->m_toneMax = postParm->m_toneMax + rate * ((ratio * from->unknown00 + inverse * to->unknown00) - postParm->m_toneMax);
+      postParm->m_toneMin = postParm->m_toneMin + rate * ((ratio * from->unknown04 + inverse * to->unknown04) - postParm->m_toneMin);
+      postParm->m_toneRatio = postParm->m_toneRatio + rate * ((ratio * from->unknown08 + inverse * to->unknown08) - postParm->m_toneRatio);
+      postParm->m_toneRatioLast = postParm->m_toneRatioLast + rate * ((ratio * from->unknown0c + inverse * to->unknown0c) - postParm->m_toneRatioLast);
+      postParm->m_toneBlmMax = postParm->m_toneBlmMax + rate * ((ratio * from->unknown10 + inverse * to->unknown10) - postParm->m_toneBlmMax);
+      postParm->m_toneBlmMin = postParm->m_toneBlmMin + rate * ((ratio * from->unknown14 + inverse * to->unknown14) - postParm->m_toneBlmMin);
+      postParm->m_toneBlmRatio = postParm->m_toneBlmRatio + rate * ((ratio * from->unknown18 + inverse * to->unknown18) - postParm->m_toneBlmRatio);
+      postParm->m_toneBlmRatioLast = postParm->m_toneBlmRatioLast + rate * ((ratio * from->unknown1c + inverse * to->unknown1c) - postParm->m_toneBlmRatioLast);
+      postParm->unknown28 = postParm->unknown28 + rate * ((ratio * from->unknown20 + inverse * to->unknown20) - postParm->unknown28);
+      postParm->unknown2c = postParm->unknown2c + rate * ((ratio * from->unknown24 + inverse * to->unknown24) - postParm->unknown2c);
+      postParm->unknown30 = postParm->unknown30 + rate * ((ratio * from->unknown28 + inverse * to->unknown28) - postParm->unknown30);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->m_borderBlmSub = postParm->m_borderBlmSub + rate * ((ratio * from->unknown2c[0] + inverse * to->unknown2c[0]) - postParm->m_borderBlmSub);
+      postParm->m_borderBlmMul = postParm->m_borderBlmMul + rate * ((ratio * from->unknown2c[1] + inverse * to->unknown2c[1]) - postParm->m_borderBlmMul);
+      postParm->m_borderBlmSecSub = postParm->m_borderBlmSecSub + rate * ((ratio * from->unknown2c[2] + inverse * to->unknown2c[2]) - postParm->m_borderBlmSecSub);
+      postParm->m_borderBlmSecMul = postParm->m_borderBlmSecMul + rate * ((ratio * from->unknown2c[3] + inverse * to->unknown2c[3]) - postParm->m_borderBlmSecMul);
+      postParm->m_borderBlmMax = postParm->m_borderBlmMax + rate * ((ratio * from->unknown2c[4] + inverse * to->unknown2c[4]) - postParm->m_borderBlmMax);
+      for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 5; j++) {
+          postParm->m_blmWeight[i][j] = postParm->m_blmWeight[i][j] + rate * ((ratio * from->unknown40[i].unknown00[j] + inverse * to->unknown40[i].unknown00[j]) - postParm->m_blmWeight[i][j]);
+        }
+      }
+      // One loop per row: a nested loop over the three rows stays rolled (2980 instructions against the game's straight line 3064), a flat one over the 15 values too (2954).
+      for (int j = 0; j < 5; j++) {
+        postParm->m_blmStr[0][j] = postParm->m_blmStr[0][j] + rate * ((ratio * from->unknown40[2].unknown00[j] + inverse * to->unknown40[2].unknown00[j]) - postParm->m_blmStr[0][j]);
+      }
+      for (int j = 0; j < 5; j++) {
+        postParm->m_blmStr[1][j] = postParm->m_blmStr[1][j] + rate * ((ratio * from->unknown40[3].unknown00[j] + inverse * to->unknown40[3].unknown00[j]) - postParm->m_blmStr[1][j]);
+      }
+      for (int j = 0; j < 5; j++) {
+        postParm->m_blmStr[2][j] = postParm->m_blmStr[2][j] + rate * ((ratio * from->unknown40[4].unknown00[j] + inverse * to->unknown40[4].unknown00[j]) - postParm->m_blmStr[2][j]);
+      }
+      postParm->unknownc0[0] = postParm->unknownc0[0] + rate * ((ratio * from->unknowna4 + inverse * to->unknowna4) - postParm->unknownc0[0]);
+      postParm->unknownc4 =
+          static_cast<u32>(rate * ((ratio * static_cast<f32>(from->unknowna8) + inverse * static_cast<f32>(to->unknowna8)) - static_cast<f32>(postParm->unknownc4))) + postParm->unknownc4;
+      postParm->m_blmLensSub = postParm->m_blmLensSub + rate * ((ratio * from->unknownac[0] + inverse * to->unknownac[0]) - postParm->m_blmLensSub);
+      postParm->m_blmLensMul = postParm->m_blmLensMul + rate * ((ratio * from->unknownac[1] + inverse * to->unknownac[1]) - postParm->m_blmLensMul);
+      postParm->m_blmLensMax =
+          static_cast<s32>(rate * ((ratio * static_cast<f32>(from->unknownb4) + inverse * static_cast<f32>(to->unknownb4)) - static_cast<f32>(postParm->m_blmLensMax))) + postParm->m_blmLensMax;
+      postParm->m_blmLensRot = postParm->m_blmLensRot + rate * ((ratio * from->unknownb8[0] + inverse * to->unknownb8[0]) - postParm->m_blmLensRot);
+      postParm->m_blmLensWeight = postParm->m_blmLensWeight + rate * ((ratio * from->unknownb8[1] + inverse * to->unknownb8[1]) - postParm->m_blmLensWeight);
+      postParm->m_blmLensDecay = postParm->m_blmLensDecay + rate * ((ratio * from->unknownb8[2] + inverse * to->unknownb8[2]) - postParm->m_blmLensDecay);
+      postParm->m_blmLensStrength = postParm->m_blmLensStrength + rate * ((ratio * from->unknownb8[3] + inverse * to->unknownb8[3]) - postParm->m_blmLensStrength);
+      postParm->m_blmLensParmMax = postParm->m_blmLensParmMax + rate * ((ratio * from->unknownb8[4] + inverse * to->unknownb8[4]) - postParm->m_blmLensParmMax);
+      postParm->m_blmLensUVDecay = postParm->m_blmLensUVDecay + rate * ((ratio * from->unknownb8[5] + inverse * to->unknownb8[5]) - postParm->m_blmLensUVDecay);
+      postParm->m_godRayWeight = postParm->m_godRayWeight + rate * ((ratio * from->unknownd0[0] + inverse * to->unknownd0[0]) - postParm->m_godRayWeight);
+      postParm->m_godRayDecay = postParm->m_godRayDecay + rate * ((ratio * from->unknownd0[1] + inverse * to->unknownd0[1]) - postParm->m_godRayDecay);
+      postParm->m_godRayStrength = postParm->m_godRayStrength + rate * ((ratio * from->unknownd0[2] + inverse * to->unknownd0[2]) - postParm->m_godRayStrength);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown178 = postParm->unknown178 + rate * ((ratio * from->unknowndc[0] + inverse * to->unknowndc[0]) - postParm->unknown178);
+      postParm->unknown17c = postParm->unknown17c + rate * ((ratio * from->unknowndc[1] + inverse * to->unknowndc[1]) - postParm->unknown17c);
+      postParm->unknown180 = postParm->unknown180 + rate * ((ratio * from->unknowndc[2] + inverse * to->unknowndc[2]) - postParm->unknown180);
+      postParm->unknown184 = postParm->unknown184 + rate * ((ratio * from->unknowndc[3] + inverse * to->unknowndc[3]) - postParm->unknown184);
+      postParm->unknown188 = postParm->unknown188 + rate * ((ratio * from->unknowndc[4] + inverse * to->unknowndc[4]) - postParm->unknown188);
+      postParm->unknown18c = postParm->unknown18c + rate * ((ratio * from->unknowndc[5] + inverse * to->unknowndc[5]) - postParm->unknown18c);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown218 = (from->unknown1f0 & EnvColiPostParameterVer<10006>::FLAG_UNKNOWN_0) != 0;
+      postParm->m_dofHLvMode = (from->unknown1f0 & EnvColiPostParameterVer<10006>::FLAG_UNKNOWN_1) != 0;
+      postParm->m_dOFAutoFocus = (from->unknown1f0 & EnvColiPostParameterVer<10006>::FLAG_UNKNOWN_2) != 0;
+      postParm->m_doFPixlRatio = postParm->m_doFPixlRatio + rate * ((ratio * from->unknownf4[0] + inverse * to->unknownf4[0]) - postParm->m_doFPixlRatio);
+      postParm->m_doFDistance = postParm->m_doFDistance + rate * ((ratio * from->unknownf4[1] + inverse * to->unknownf4[1]) - postParm->m_doFDistance);
+      postParm->m_doFRange = postParm->m_doFRange + rate * ((ratio * from->unknownf4[2] + inverse * to->unknownf4[2]) - postParm->m_doFRange);
+      postParm->m_doFStrength = postParm->m_doFStrength + rate * ((ratio * from->unknownf4[3] + inverse * to->unknownf4[3]) - postParm->m_doFStrength);
+      postParm->m_doFLens = postParm->m_doFLens + rate * ((ratio * from->unknownf4[4] + inverse * to->unknownf4[4]) - postParm->m_doFLens);
+      postParm->m_doFBlend = postParm->m_doFBlend + rate * ((ratio * from->unknownf4[5] + inverse * to->unknownf4[5]) - postParm->m_doFBlend);
+      postParm->m_dofPixlLv =
+          static_cast<s32>(rate * ((ratio * static_cast<f32>(from->unknown10c[0]) + inverse * static_cast<f32>(to->unknown10c[0])) - static_cast<f32>(postParm->m_dofPixlLv))) + postParm->m_dofPixlLv;
+      postParm->m_dOFFocusNum = static_cast<s32>(rate * ((ratio * static_cast<f32>(from->unknown10c[1]) + inverse * static_cast<f32>(to->unknown10c[1])) - static_cast<f32>(postParm->m_dOFFocusNum))) +
+                                postParm->m_dOFFocusNum;
+      postParm->m_dOFFocusRatio = postParm->m_dOFFocusRatio + rate * ((ratio * from->unknown114[0] + inverse * to->unknown114[0]) - postParm->m_dOFFocusRatio);
+      postParm->m_dOFFocusMin = postParm->m_dOFFocusMin + rate * ((ratio * from->unknown114[1] + inverse * to->unknown114[1]) - postParm->m_dOFFocusMin);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown27c = postParm->unknown27c + rate * ((ratio * from->unknown11c[0] + inverse * to->unknown11c[0]) - postParm->unknown27c);
+      postParm->unknown280 = postParm->unknown280 + rate * ((ratio * from->unknown11c[1] + inverse * to->unknown11c[1]) - postParm->unknown280);
+      postParm->unknown284 = postParm->unknown284 + rate * ((ratio * from->unknown11c[2] + inverse * to->unknown11c[2]) - postParm->unknown284);
+      postParm->unknown288 = postParm->unknown288 + rate * ((ratio * from->unknown11c[3] + inverse * to->unknown11c[3]) - postParm->unknown288);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown364.m_shadowChacheAngle = postParm->unknown364.m_shadowChacheAngle + rate * ((ratio * from->unknown144 + inverse * to->unknown144) - postParm->unknown364.m_shadowChacheAngle);
+      for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+          postParm->unknown364.unknown1c[i * 3 + j] =
+              postParm->unknown364.unknown1c[i * 3 + j] + rate * ((ratio * from->unknown148[i].unknown00[j] + inverse * to->unknown148[i].unknown00[j]) - postParm->unknown364.unknown1c[i * 3 + j]);
+        }
+      }
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown78;
+      for (int i = 0; i < 5; i++) {
+        postParm->unknown3c0[1 + i] = postParm->unknown3c0[1 + i] + rate * ((ratio * from->unknown16c[i] + inverse * to->unknown16c[i]) - postParm->unknown3c0[1 + i]);
+      }
+      for (s32 i = 0; i < 3; i++) {
+        postParm->unknown3dc[i][0] += rate * ((ratio * from->unknown180.unknown00[i * 4 + 0] + inverse * to->unknown180.unknown00[i * 4 + 0]) - postParm->unknown3dc[i][0]);
+        postParm->unknown3dc[i][1] += rate * ((ratio * from->unknown180.unknown00[i * 4 + 1] + inverse * to->unknown180.unknown00[i * 4 + 1]) - postParm->unknown3dc[i][1]);
+        postParm->unknown3dc[i][2] += rate * ((ratio * from->unknown180.unknown00[i * 4 + 2] + inverse * to->unknown180.unknown00[i * 4 + 2]) - postParm->unknown3dc[i][2]);
+        postParm->unknown3dc[i][3] += rate * ((ratio * from->unknown180.unknown00[i * 4 + 3] + inverse * to->unknown180.unknown00[i * 4 + 3]) - postParm->unknown3dc[i][3]);
+      }
+      // The fifteen values go through the helper, once per row: a nested loop over the five rows stays rolled (2952 instructions against 3064) and a flat loop
+      // over the 15 values too (2943); the helper, with its loop or its three statements, gives 3064.
+      blendLayerValues(postParm->unknown40c[0], from->unknown1b0[0].unknown00, to->unknown1b0[0].unknown00, rate, ratio, inverse);
+      blendLayerValues(postParm->unknown40c[1], from->unknown1b0[1].unknown00, to->unknown1b0[1].unknown00, rate, ratio, inverse);
+      blendLayerValues(postParm->unknown40c[2], from->unknown1b0[2].unknown00, to->unknown1b0[2].unknown00, rate, ratio, inverse);
+      blendLayerValues(postParm->unknown40c[3], from->unknown1b0[3].unknown00, to->unknown1b0[3].unknown00, rate, ratio, inverse);
+      blendLayerValues(postParm->unknown40c[4], from->unknown1b0[4].unknown00, to->unknown1b0[4].unknown00, rate, ratio, inverse);
+      postParm->unknown45c += rate * ((ratio * from->unknown1ec + inverse * to->unknown1ec) - postParm->unknown45c);
+    }
+  } else {
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->m_toneMax += rate * (from->unknown00 - postParm->m_toneMax);
+      postParm->m_toneMin += rate * (from->unknown04 - postParm->m_toneMin);
+      postParm->m_toneRatio += rate * (from->unknown08 - postParm->m_toneRatio);
+      postParm->m_toneRatioLast += rate * (from->unknown0c - postParm->m_toneRatioLast);
+      postParm->m_toneBlmMax += rate * (from->unknown10 - postParm->m_toneBlmMax);
+      postParm->m_toneBlmMin += rate * (from->unknown14 - postParm->m_toneBlmMin);
+      postParm->m_toneBlmRatio += rate * (from->unknown18 - postParm->m_toneBlmRatio);
+      postParm->m_toneBlmRatioLast += rate * (from->unknown1c - postParm->m_toneBlmRatioLast);
+      postParm->unknown28 += rate * (from->unknown20 - postParm->unknown28);
+      postParm->unknown2c += rate * (from->unknown24 - postParm->unknown2c);
+      postParm->unknown30 += rate * (from->unknown28 - postParm->unknown30);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->m_borderBlmSub += rate * (from->unknown2c[0] - postParm->m_borderBlmSub);
+      postParm->m_borderBlmMul += rate * (from->unknown2c[1] - postParm->m_borderBlmMul);
+      postParm->m_borderBlmSecSub += rate * (from->unknown2c[2] - postParm->m_borderBlmSecSub);
+      postParm->m_borderBlmSecMul += rate * (from->unknown2c[3] - postParm->m_borderBlmSecMul);
+      postParm->m_borderBlmMax += rate * (from->unknown2c[4] - postParm->m_borderBlmMax);
+      for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 5; j++) {
+          postParm->m_blmWeight[i][j] += rate * (from->unknown40[i].unknown00[j] - postParm->m_blmWeight[i][j]);
+        }
+      }
+      for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 5; j++) {
+          postParm->m_blmStr[i][j] += rate * (from->unknown40[2 + i].unknown00[j] - postParm->m_blmStr[i][j]);
+        }
+      }
+      postParm->unknownc0[0] += rate * (from->unknowna4 - postParm->unknownc0[0]);
+      postParm->unknownc4 = static_cast<u32>(rate * static_cast<f32>(from->unknowna8 - postParm->unknownc4)) + postParm->unknownc4;
+      postParm->m_blmLensSub += rate * (from->unknownac[0] - postParm->m_blmLensSub);
+      postParm->m_blmLensMul += rate * (from->unknownac[1] - postParm->m_blmLensMul);
+      postParm->m_blmLensMax = static_cast<s32>(rate * static_cast<f32>(from->unknownb4 - postParm->m_blmLensMax)) + postParm->m_blmLensMax;
+      postParm->m_blmLensRot += rate * (from->unknownb8[0] - postParm->m_blmLensRot);
+      postParm->m_blmLensWeight += rate * (from->unknownb8[1] - postParm->m_blmLensWeight);
+      postParm->m_blmLensDecay += rate * (from->unknownb8[2] - postParm->m_blmLensDecay);
+      postParm->m_blmLensStrength += rate * (from->unknownb8[3] - postParm->m_blmLensStrength);
+      postParm->m_blmLensParmMax += rate * (from->unknownb8[4] - postParm->m_blmLensParmMax);
+      postParm->m_blmLensUVDecay += rate * (from->unknownb8[5] - postParm->m_blmLensUVDecay);
+      postParm->m_godRayWeight += rate * (from->unknownd0[0] - postParm->m_godRayWeight);
+      postParm->m_godRayDecay += rate * (from->unknownd0[1] - postParm->m_godRayDecay);
+      postParm->m_godRayStrength += rate * (from->unknownd0[2] - postParm->m_godRayStrength);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown178 += rate * (from->unknowndc[0] - postParm->unknown178);
+      postParm->unknown17c += rate * (from->unknowndc[1] - postParm->unknown17c);
+      postParm->unknown180 += rate * (from->unknowndc[2] - postParm->unknown180);
+      postParm->unknown184 += rate * (from->unknowndc[3] - postParm->unknown184);
+      postParm->unknown188 += rate * (from->unknowndc[4] - postParm->unknown188);
+      postParm->unknown18c += rate * (from->unknowndc[5] - postParm->unknown18c);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown218 = (from->unknown1f0 & EnvColiPostParameterVer<10006>::FLAG_UNKNOWN_0) != 0;
+      postParm->m_dofHLvMode = (from->unknown1f0 & EnvColiPostParameterVer<10006>::FLAG_UNKNOWN_1) != 0;
+      postParm->m_dOFAutoFocus = (from->unknown1f0 & EnvColiPostParameterVer<10006>::FLAG_UNKNOWN_2) != 0;
+      postParm->m_doFPixlRatio += rate * (from->unknownf4[0] - postParm->m_doFPixlRatio);
+      postParm->m_doFDistance += rate * (from->unknownf4[1] - postParm->m_doFDistance);
+      postParm->m_doFRange += rate * (from->unknownf4[2] - postParm->m_doFRange);
+      postParm->m_doFStrength += rate * (from->unknownf4[3] - postParm->m_doFStrength);
+      postParm->m_doFLens += rate * (from->unknownf4[4] - postParm->m_doFLens);
+      postParm->m_doFBlend += rate * (from->unknownf4[5] - postParm->m_doFBlend);
+      postParm->m_dofPixlLv = static_cast<s32>(rate * static_cast<f32>(from->unknown10c[0] - postParm->m_dofPixlLv)) + postParm->m_dofPixlLv;
+      postParm->m_dOFFocusNum = static_cast<s32>(rate * static_cast<f32>(from->unknown10c[1] - postParm->m_dOFFocusNum)) + postParm->m_dOFFocusNum;
+      postParm->m_dOFFocusRatio += rate * (from->unknown114[0] - postParm->m_dOFFocusRatio);
+      postParm->m_dOFFocusMin += rate * (from->unknown114[1] - postParm->m_dOFFocusMin);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown27c += rate * (from->unknown11c[0] - postParm->unknown27c);
+      postParm->unknown280 += rate * (from->unknown11c[1] - postParm->unknown280);
+      postParm->unknown284 += rate * (from->unknown11c[2] - postParm->unknown284);
+      postParm->unknown288 += rate * (from->unknown11c[3] - postParm->unknown288);
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown6c;
+      postParm->unknown364.m_shadowChacheAngle += rate * (from->unknown144 - postParm->unknown364.m_shadowChacheAngle);
+      for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+          postParm->unknown364.unknown1c[i * 3 + j] += rate * (from->unknown148[i].unknown00[j] - postParm->unknown364.unknown1c[i * 3 + j]);
+        }
+      }
+    }
+    {
+      f32 rate = m_drEnvColiMan->unknown78;
+      for (int i = 0; i < 5; i++) {
+        postParm->unknown3c0[1 + i] += rate * (from->unknown16c[i] - postParm->unknown3c0[1 + i]);
+      }
+      for (s32 i = 0; i < 3; i++) {
+        for (s32 j = 0; j < 4; j++) {
+          postParm->unknown3dc[i][j] += rate * (from->unknown180.unknown00[i * 4 + j] - postParm->unknown3dc[i][j]);
+        }
+      }
+      for (int i = 0; i < 5; i++) {
+        for (int j = 0; j < 3; j++) {
+          postParm->unknown40c[i][j] += rate * (from->unknown1b0[i].unknown00[j] - postParm->unknown40c[i][j]);
+        }
+      }
+      postParm->unknown45c += rate * (from->unknown1ec - postParm->unknown45c);
+    }
+  }
+  postParm->unknown364.m_shadowChacheAngle = from->unknown144;
+  if (sceneParm.unknown04) {
+    postParm->unknown03 = true;
+    postParm->unknown04 = sceneParm.unknown08;
+  } else {
+    postParm->unknown03 = false;
+    postParm->unknown04 = 1.0f;
+  }
+  if (!sceneParm.unknown00) {
+    sceneParm.unknown0c[0] = postParm->m_toneMax;
+    sceneParm.unknown0c[1] = postParm->m_toneMin;
+    sceneParm.unknown0c[2] = postParm->m_toneRatio;
+    sceneParm.unknown0c[3] = postParm->m_toneRatioLast;
+    sceneParm.unknown0c[4] = postParm->m_toneBlmMax;
+    sceneParm.unknown0c[5] = postParm->m_toneBlmMin;
+    sceneParm.unknown0c[6] = postParm->m_toneBlmRatio;
+    sceneParm.unknown0c[7] = postParm->m_toneBlmRatioLast;
+    sceneParm.unknown0c[8] = postParm->unknown28;
+    sceneParm.unknown0c[9] = postParm->unknown2c;
+    sceneParm.unknown0c[10] = postParm->unknown30;
+  }
+  if (!sceneParm.unknown40) {
+    sceneParm.unknown48[0] = postParm->m_borderBlmSub;
+    sceneParm.unknown48[1] = postParm->m_borderBlmMul;
+    sceneParm.unknown48[2] = postParm->m_borderBlmSecSub;
+    sceneParm.unknown48[3] = postParm->m_borderBlmSecMul;
+    sceneParm.unknown48[4] = postParm->m_borderBlmMax;
+    for (int i = 0; i < 2; i++) {
+      for (int j = 0; j < 5; j++) {
+        sceneParm.unknown48[5 + i * 5 + j] = postParm->m_blmWeight[i][j];
+      }
+    }
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 5; j++) {
+        sceneParm.unknown48[15 + i * 5 + j] = postParm->m_blmStr[i][j];
+      }
+    }
+    sceneParm.unknownc8 = postParm->unknownc0[0];
+    sceneParm.unknowncc = postParm->unknownc4;
+    sceneParm.unknownd0[0] = postParm->m_blmLensSub;
+    sceneParm.unknownd0[1] = postParm->m_blmLensMul;
+    sceneParm.unknownd8 = postParm->m_blmLensMax;
+    sceneParm.unknowndc[0] = postParm->m_blmLensRot;
+    sceneParm.unknowndc[1] = postParm->m_blmLensWeight;
+    sceneParm.unknowndc[2] = postParm->m_blmLensDecay;
+    sceneParm.unknowndc[3] = postParm->m_blmLensStrength;
+    sceneParm.unknowndc[4] = postParm->m_blmLensParmMax;
+    sceneParm.unknowndc[5] = postParm->m_blmLensUVDecay;
+    sceneParm.unknownf8[0] = postParm->m_godRayWeight;
+    sceneParm.unknownf8[1] = postParm->m_godRayDecay;
+    sceneParm.unknownf8[2] = postParm->m_godRayStrength;
+  }
+  saveGroupWithoutParameters(sceneParm.unknown104);
+  saveGroupWithoutParameters(sceneParm.unknown118);
+  if (!sceneParm.unknown17c) {
+    sceneParm.unknown180[0] = postParm->unknown178;
+    sceneParm.unknown180[1] = postParm->unknown17c;
+    sceneParm.unknown180[2] = postParm->unknown180;
+    sceneParm.unknown180[3] = postParm->unknown184;
+    sceneParm.unknown180[4] = postParm->unknown188;
+    sceneParm.unknown180[5] = postParm->unknown18c;
+  }
+  saveGroupWithoutParameters(sceneParm.unknown19c);
+  saveGroupWithoutParameters(sceneParm.unknown1d2);
+  saveGroupWithoutParameters(sceneParm.m_overrideMotBlur);
+  if (!sceneParm.m_overrideDOF) {
+    sceneParm.m_dOF = postParm->unknown218;
+    sceneParm.m_dOFHlv = postParm->m_dofHLvMode;
+    sceneParm.m_dOFAutoFocus = postParm->m_dOFAutoFocus;
+    sceneParm.m_doFPixlRatio = postParm->m_doFPixlRatio;
+    sceneParm.m_doFDistance = postParm->m_doFDistance;
+    sceneParm.m_doFRange = postParm->m_doFRange;
+    sceneParm.m_doFStrength = postParm->m_doFStrength;
+    sceneParm.m_doFLens = postParm->m_doFLens;
+    sceneParm.m_doFBlend = postParm->m_doFBlend;
+    sceneParm.m_doFPixlLv = postParm->m_dofPixlLv;
+    sceneParm.m_doFocusNum = postParm->m_dOFFocusNum;
+    sceneParm.m_doFDofFocusRat = postParm->m_dOFFocusRatio;
+    sceneParm.m_dofFocusMin = postParm->m_dOFFocusMin;
+  }
+  saveGroupWithoutParameters(sceneParm.unknown250);
+  if (!sceneParm.m_overrideColorFilter) {
+    sceneParm.unknown284[0] = postParm->unknown27c;
+    sceneParm.unknown284[1] = postParm->unknown280;
+    sceneParm.unknown284[2] = postParm->unknown284;
+    sceneParm.unknown284[3] = postParm->unknown288;
+  }
+  saveGroupWithoutParameters(sceneParm.unknown2a6);
+  saveGroupWithoutParameters(sceneParm.unknown30c);
+  if (!sceneParm.unknown368) {
+    sceneParm.unknown388[0] = postParm->unknown364.m_shadowChacheAngle;
+    for (int i = 0; i < 9; i++) {
+      sceneParm.unknown388[1 + i] = postParm->unknown364.unknown1c[i];
+    }
+  }
+  saveGroupWithoutParameters(sceneParm.unknown3b1);
+  if (!sceneParm.unknown3c4) {
+    // Written out: the game loads the pairs 0x3c8/0x3cc and 0x3d0/0x3d4 with one `ldr x` and a `lsr` each (GVN widens the first load of a pair only when it has
+    // alignment 8, which a constant index gives and a loop counter does not); as a loop over the five values the function has 4 differing lines there (`ldr w` each).
+    sceneParm.unknown3d0[0] = postParm->unknown3c0[1];
+    sceneParm.unknown3d0[1] = postParm->unknown3c0[2];
+    sceneParm.unknown3d0[2] = postParm->unknown3c0[3];
+    sceneParm.unknown3d0[3] = postParm->unknown3c0[4];
+    sceneParm.unknown3d0[4] = postParm->unknown3c0[5];
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 4; j++) {
+        sceneParm.unknown3e8[i * 4 + j] = postParm->unknown3dc[i][j];
+      }
+    }
+    for (int i = 0; i < 5; i++) {
+      for (int j = 0; j < 3; j++) {
+        sceneParm.unknown3e8[12 + i * 3 + j] = postParm->unknown40c[i][j];
+      }
+    }
+    sceneParm.unknown468 = postParm->unknown45c;
+  }
+  saveGroupWithoutParameters(sceneParm.unknown46e);
+  if (sceneParm.m_overrideColorFilter) {
+    s32 filterNum = sceneParm.m_colorFilterNum;
+    bool isChanged = postParm->unknown26c != filterNum || postParm->unknown278 != sceneParm.m_colorFilterFarNum || m_drMan->unknown1c98 != 0;
+    if (filterNum >= 0) {
+      postParm->unknown28c = filterNum;
+      postParm->unknown26c = filterNum;
+      postParm->unknown290 = sceneParm.m_colorFilterFarNum;
+      postParm->unknown278 = sceneParm.m_colorFilterFarNum;
+      postParm->m_colorFilterTransZ = filterNum != sceneParm.m_colorFilterFarNum;
+      postParm->unknown294 = 1.0f;
+    }
+    if (isChanged) {
+      postParm->unknown298 = 0.0f;
+      postParm->m_colorFilterFrm = sceneParm.m_colorFilterFrm;
+    }
+    f32 frame = postParm->m_colorFilterFrm;
+    // The two flag stores are shared by both arms in the game (0x71007d5248: strb, strb after the join, the values reach it in
+    // registers); u8 locals reproduce that. Stores written in each arm keep two copies (the join of an empty tail is removed early).
+    u8 isFilterSet;
+    u8 isFilterCleared;
+    if (frame == 0.0f) {
+      postParm->unknown298 = 1.0f;
+      isFilterSet = 0;
+      isFilterCleared = 0;
+    } else {
+      postParm->unknown298 = fminf(m_drMan->m_glbSpd / frame, 1.0f);
+      postParm->m_colorFilterFrm = fmaxf(frame - m_drMan->m_glbSpd, 0.0f);
+      isFilterSet = filterNum >= 0;
+      isFilterCleared = filterNum < 0;
+    }
+    postParm->unknown29c = isFilterSet;
+    postParm->unknown29d = isFilterCleared;
+  } else {
+    postParm->unknown29c = false;
+    postParm->unknown29d = false;
+  }
+  if (m_drMan->unknown1c98 != 0) {
+    postParm->unknown298 = 1.0f;
+    postParm->unknown28c = postParm->unknown26c;
+    postParm->unknown290 = postParm->unknown278;
+  }
+  if (!sceneParm.unknown46c) {
+    postParm->m_shwRaytrace = m_drMan->m_drIniSys->m_drPixlPostParm.isShwRaytrace();
+  }
+  postParm->m_motBlur2 = sceneParm.m_overrideMotBlur ? sceneParm.m_motBlur2 : m_drMan->m_drIniSys->m_drPixlPostParm.m_motBlur2;
+  if (sceneParm.unknown00) {
+    sceneParm.unknown00 = false;
+    postParm->m_toneMax = sceneParm.unknown0c[0];
+    postParm->m_toneMin = sceneParm.unknown0c[1];
+    postParm->m_toneRatio = sceneParm.unknown0c[2];
+    postParm->m_toneRatioLast = sceneParm.unknown0c[3];
+    postParm->m_toneBlmMax = sceneParm.unknown0c[4];
+    postParm->m_toneBlmMin = sceneParm.unknown0c[5];
+    postParm->m_toneBlmRatio = sceneParm.unknown0c[6];
+    postParm->m_toneBlmRatioLast = sceneParm.unknown0c[7];
+    postParm->unknown28 = sceneParm.unknown0c[8];
+    postParm->unknown2c = sceneParm.unknown0c[9];
+    postParm->unknown30 = sceneParm.unknown0c[10];
+  }
+  if (sceneParm.unknown40) {
+    sceneParm.unknown40 = false;
+    postParm->m_borderBlmSub = sceneParm.unknown48[0];
+    postParm->m_borderBlmMul = sceneParm.unknown48[1];
+    postParm->m_borderBlmSecSub = sceneParm.unknown48[2];
+    postParm->m_borderBlmSecMul = sceneParm.unknown48[3];
+    postParm->m_borderBlmMax = sceneParm.unknown48[4];
+    for (int i = 0; i < 2; i++) {
+      for (int j = 0; j < 5; j++) {
+        postParm->m_blmWeight[i][j] = sceneParm.unknown48[5 + i * 5 + j];
+      }
+    }
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 5; j++) {
+        postParm->m_blmStr[i][j] = sceneParm.unknown48[15 + i * 5 + j];
+      }
+    }
+    postParm->unknownc0[0] = sceneParm.unknownc8;
+    postParm->unknownc4 = sceneParm.unknowncc;
+    postParm->m_blmLensSub = sceneParm.unknownd0[0];
+    postParm->m_blmLensMul = sceneParm.unknownd0[1];
+    postParm->m_blmLensMax = sceneParm.unknownd8;
+    postParm->m_blmLensRot = sceneParm.unknowndc[0];
+    postParm->m_blmLensWeight = sceneParm.unknowndc[1];
+    postParm->m_blmLensDecay = sceneParm.unknowndc[2];
+    postParm->m_blmLensStrength = sceneParm.unknowndc[3];
+    postParm->m_blmLensParmMax = sceneParm.unknowndc[4];
+    postParm->m_blmLensUVDecay = sceneParm.unknowndc[5];
+    postParm->m_godRayWeight = sceneParm.unknownf8[0];
+    postParm->m_godRayDecay = sceneParm.unknownf8[1];
+    postParm->m_godRayStrength = sceneParm.unknownf8[2];
+  }
+  if (sceneParm.unknown104) {
+    sceneParm.unknown104 = false;
+  }
+  if (sceneParm.unknown118) {
+    sceneParm.unknown118 = false;
+  }
+  if (sceneParm.unknown17c) {
+    sceneParm.unknown17c = false;
+    postParm->unknown178 = sceneParm.unknown180[0];
+    postParm->unknown17c = sceneParm.unknown180[1];
+    postParm->unknown180 = sceneParm.unknown180[2];
+    postParm->unknown184 = sceneParm.unknown180[3];
+    postParm->unknown188 = sceneParm.unknown180[4];
+    postParm->unknown18c = sceneParm.unknown180[5];
+  }
+  if (sceneParm.unknown19c) {
+    sceneParm.unknown19c = false;
+  }
+  if (sceneParm.unknown1d2) {
+    sceneParm.unknown1d2 = false;
+  }
+  if (sceneParm.m_overrideMotBlur) {
+    sceneParm.m_overrideMotBlur = false;
+  }
+  if (sceneParm.m_overrideDOF) {
+    sceneParm.m_overrideDOF = false;
+    postParm->unknown218 = sceneParm.m_dOF;
+    postParm->m_dofHLvMode = sceneParm.m_dOFHlv;
+    postParm->m_dOFAutoFocus = sceneParm.m_dOFAutoFocus;
+    postParm->m_doFPixlRatio = sceneParm.m_doFPixlRatio;
+    postParm->m_doFDistance = sceneParm.m_doFDistance;
+    postParm->m_doFRange = sceneParm.m_doFRange;
+    postParm->m_doFStrength = sceneParm.m_doFStrength;
+    postParm->m_doFLens = sceneParm.m_doFLens;
+    postParm->m_doFBlend = sceneParm.m_doFBlend;
+    postParm->m_dofPixlLv = sceneParm.m_doFPixlLv;
+    postParm->m_dOFFocusNum = sceneParm.m_doFocusNum;
+    postParm->m_dOFFocusRatio = sceneParm.m_doFDofFocusRat;
+    postParm->m_dOFFocusMin = sceneParm.m_dofFocusMin;
+  }
+  if (sceneParm.unknown250) {
+    sceneParm.unknown250 = false;
+  }
+  if (sceneParm.m_overrideColorFilter) {
+    sceneParm.m_overrideColorFilter = false;
+    postParm->unknown27c = sceneParm.unknown284[0];
+    postParm->unknown280 = sceneParm.unknown284[1];
+    postParm->unknown284 = sceneParm.unknown284[2];
+    postParm->unknown288 = sceneParm.unknown284[3];
+  }
+  if (sceneParm.unknown2a6) {
+    sceneParm.unknown2a6 = false;
+  }
+  if (sceneParm.unknown30c) {
+    sceneParm.unknown30c = false;
+  }
+  if (sceneParm.unknown368) {
+    sceneParm.unknown368 = false;
+    postParm->unknown364.m_shadowChacheAngle = sceneParm.unknown388[0];
+    for (int i = 0; i < 9; i++) {
+      postParm->unknown364.unknown1c[i] = sceneParm.unknown388[1 + i];
+    }
+  }
+  if (sceneParm.unknown3b1) {
+    sceneParm.unknown3b1 = false;
+  }
+  if (sceneParm.unknown3c4) {
+    sceneParm.unknown3c4 = false;
+    for (int i = 0; i < 5; i++) {
+      postParm->unknown3c0[1 + i] = sceneParm.unknown3d0[i];
+    }
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 4; j++) {
+        postParm->unknown3dc[i][j] = sceneParm.unknown3e8[i * 4 + j];
+      }
+    }
+    for (int i = 0; i < 5; i++) {
+      for (int j = 0; j < 3; j++) {
+        postParm->unknown40c[i][j] = sceneParm.unknown3e8[12 + i * 3 + j];
+      }
+    }
+    postParm->unknown45c = sceneParm.unknown468;
+  }
+  if (sceneParm.unknown46e) {
+    sceneParm.unknown46e = false;
+  }
+  if (sceneParm.unknown04) {
+    sceneParm.unknown04 = false;
+  }
+  if (postParm->unknownf54) {
+    resetToneMapParams(from, to, ratio);
+  }
+  DrEnvColiParameter::updateBloomParams();
 }
 
 } // namespace ml

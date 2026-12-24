@@ -19,6 +19,7 @@ struct unknown740 {
   u32 unknown00; // Inferred role: first value, copied to DrMdoNode::unknown182; original member name unknown.
   u32 unknown04; // Inferred role: node count; original member name unknown.
   u32 unknown08; // Inferred role: offset of the node infos; original member name unknown.
+  u32 unknown0c; // Inferred role: offset of the node matrices; original member name unknown.
 };
 
 static_assert(offsetof(unknown740, unknown08) == 0x08, "");
@@ -56,8 +57,7 @@ public:
   s16 unknown17e;                          // Inferred role: previous material index; original member name unknown.
   s16 m_nodeMax;
   s16 unknown182; // Inferred role: first value of the node table, stored by DrMdoNode::nodeInfoSetup; original member name unknown.
-  s16 unknown184; // Inferred role: unknown, cleared by the constructor together with m_nodeMax and unknown182 (one 64 bit store, 0x710082b03c); original member name unknown.
-  s16 unknown186; // Inferred role: unknown, cleared by the constructor with unknown184 (0x710082b03c); original member name unknown.
+  f32 unknown184; // Inferred role: read as a float by DrMdoCtlNom::updateEtcMdl (0x71008076b4), cleared by the constructor (0x710082b03c); original member name unknown.
   s32 unknown188; // Inferred role: unknown, cleared by the constructor (0x710082b03c); original member name unknown.
   u8 _18c[0x190 - 0x18c];
 };

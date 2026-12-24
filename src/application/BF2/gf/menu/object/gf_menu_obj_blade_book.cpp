@@ -8,6 +8,9 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/gf_game_voice.h"
+#include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_adapter_manager.h"
+#include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_types.h"
@@ -29,6 +32,18 @@
 #include "ui/ui_util.h"
 
 namespace gf {
+
+// Inferred role: child of a layout and the adapter type of the referenced blade data shown on it; original name unknown.
+struct unknown001 {
+  const char *unknown00;
+  u32 unknown08;
+};
+
+// Inferred role: children of the name layout; original name unknown.
+static const unknown001 unknown002[] = {{"TXT_status_bl_index_name", 2}, {"IMG_status_bl_index_wpn_icon", 0x29}, {"IMG_status_bl_index_elm_icon", 0x2a}};
+
+// Inferred role: children of the preview layout; original name unknown.
+static const unknown001 unknown003[] = {{"TXT_preview_name", 2}, {"IMG_prev_bl_img", 0x36}, {"TXT_preview_cv_name", 0x56}, {"TXT_preview_ilust_name", 0x57}};
 
 GfMenuObjBladeBook::GfMenuObjBladeBook(u32 handle)
     : GfMenuObject(handle), m_menuBladeList(nullptr), unknown30(nullptr), unknown38(nullptr), unknown40(this), unknown2d0(false), m_GAME_VOICE_HANDLE(nullptr), unknown2e0(0, 0),
@@ -83,6 +98,25 @@ bool isUnuseBlade(u32 blade) {
     return (GfDataUtil::getScenarioFlag() >> 7) <= 0x36;
   default:
     return true;
+  }
+}
+
+void GfMenuObjBladeBook::refreshBladeInfo(ui::UIObjectAcc &acc, u32 type) {
+  bool isNoElement = type == 0 || type == 1;
+  bool isElement = type == 2;
+  bool isDispWeapon = !isElement;
+  bool isDispElement = isElement;
+  if (isNoElement) {
+    isDispWeapon = true;
+    isDispElement = false;
+  }
+  u32 count = acc.countChild("LAY_list_bl_info@%02d", 1);
+  mm::mtl::FixStr<32> name;
+  for (u32 i = 0; i < count; i++) {
+    name.format("LAY_list_bl_info_wpn@%02d", i + 1);
+    acc.setDispChild(isDispWeapon, name.c_str());
+    name.format("LAY_list_bl_info_elem@%02d", i + 1);
+    acc.setDispChild(isDispElement, name.c_str());
   }
 }
 
@@ -616,5 +650,94 @@ void GfMenuObjBladeBook::PreviewListener::reciveEvent(const ui::EventData &event
     ui::UIObjectListener::reciveEvent(event, handle);
     break;
   }
+}
+
+void GfMenuObjBladeBook::initialize() {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  mm::mtl::FixStr<32> name;
+// __LINE__ must be 238 as in the original file: it is the line argument of operator new.
+#line 238
+  unknown172(main, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this));
+  m_menuBladeList = GfMenuBladeList::create();
+  {
+    GfMenuBladeList::BladeBookSetup bookSetup;
+    bookSetup.m_setupParam.unknown08 = 3;
+    bookSetup.m_setupParam.unknown0c = 5;
+    m_menuBladeList->clear();
+    m_menuBladeList->setupFromBook(bookSetup);
+  }
+  GfMenuReference::setReferenceBladeID(0, 0);
+  {
+    ui::UIObjectAcc select(main.unknown10, "LAY_select");
+// __LINE__ must be 265 as in the original file: it is the line argument of operator new.
+#line 265
+    unknown172(select, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this));
+    setFSInputObject(0, select.unknown10);
+    sendOpenEvent(select.unknown10, 0, 0.0f);
+  }
+  GfMenuAdapterManager::beginAddAfter();
+  {
+    ui::UIObjectAcc list(main.unknown10, "LAY_list_bl");
+    {
+      ui::UISelectObjList::CreateParam createParam = {};
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown30 = ui::UISelectObjList::create(createParam);
+    }
+    unknown30->pickupObject(list.unknown10, "LAY_list_bl@%02d", 1);
+    ui::UICtrlCursorSelect::CursorSetting setting;
+    setting.setType(0);
+    setting.unknown18 = 0;
+    setting.unknown08 = "loop";
+    unknown38 = ui::UICtrlCursorSelect::create(list.searchChild("IMG_list_bl_cursor"), setting, unknown30);
+    for (u32 i = 0; i < unknown30->getSize(); i++) {
+      name.format("IMG_list_bl_face@%02d", i + 1);
+      GfMenuCharDataAdapter::createFromBladeList(list.searchChild(name.c_str()), 3, m_menuBladeList, i, false);
+      name.format("IMG_list_bl_info_elem@%02d", i + 1);
+      GfMenuCharDataAdapter *element = GfMenuCharDataAdapter::createFromBladeList(list.searchChild(name.c_str()), 0x2a, m_menuBladeList, i, false);
+      if (element != nullptr) {
+        name.format("LAY_list_bl_info_elem@%02d", i + 1);
+        element->unknown24 = list.searchChild(name.c_str());
+      }
+      name.format("IMG_list_bl_info_wpn@%02d", i + 1);
+      GfMenuCharDataAdapter *weapon = GfMenuCharDataAdapter::createFromBladeList(list.searchChild(name.c_str()), 0x29, m_menuBladeList, i, false);
+      if (weapon != nullptr) {
+        name.format("LAY_list_bl_info_wpn@%02d", i + 1);
+        weapon->unknown24 = list.searchChild(name.c_str());
+      }
+    }
+    GfMenuObjUtil::createVScrollBarPlugin(list.searchChild("IMG_list_bl_scroll_bar"), m_menuBladeList, "IMG_list_bl_scroll_bar_base", true);
+  }
+  GfMenuAdapterManager::endAddAfter();
+  {
+    ui::UIObjectAcc layout(main.unknown10, "LAY_bl_img");
+    ui::UIObjectAcc image(layout.unknown10, "IMG_bl_img");
+    GfMenuCharDataAdapter::createFromReferenceBlade(image.unknown10, 0x36, 0, false);
+    image.setAlpha(0.0f);
+    image.setStreamImage2nd();
+    GfMenuObject::addNumberEventCondition(main.searchChild("LAY_select"), "IMG_bl_img", 0, 0);
+  }
+  GfMenuAdapterManager::beginAddAfter();
+  {
+    ui::UIObjectAcc bladeName(main.unknown10, "LAY_bl_name");
+    for (u32 i = 0; i < 3; i++) {
+      GfMenuCharDataAdapter::createFromReferenceBlade(bladeName.searchChild(unknown002[i].unknown00), unknown002[i].unknown08, 0, false);
+    }
+  }
+  GfMenuAdapterManager::endAddAfter();
+  {
+    ui::UIObjectAcc preview(main.unknown10, "LAY_preview");
+    for (u32 i = 0; i < 4; i++) {
+      GfMenuCharDataAdapter::createFromReferenceBlade(preview.searchChild(unknown003[i].unknown00), unknown003[i].unknown08, 0, false);
+    }
+// __LINE__ must be 378 as in the original file: it is the line argument of operator new.
+#line 378
+    unknown172(preview, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PreviewListener(this));
+    setFSInputObject(1, preview.unknown10);
+    ui::UIObjectAcc image(preview.searchChild("IMG_prev_bl_img"));
+    image.getPosCenter(unknown2e8);
+    image.getScale(unknown2f0);
+    unknown308 = unknown2f0.x;
+  }
+  GfMenuObject::initialize();
 }
 } // namespace gf

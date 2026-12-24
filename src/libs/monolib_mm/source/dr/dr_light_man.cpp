@@ -1,9 +1,13 @@
 #include "dr/dr_light_man.h"
 
+#include <math.h>
+#include <string.h>
+
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_draw_work_info.h"
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_post_parm.h"
@@ -12,6 +16,7 @@
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
 #include "ml/critical_section.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
@@ -32,6 +37,36 @@ void unknown022(DrResChankList<DrLightObj> &list, DrResChankList<DrLightObj> &re
 
 } // namespace
 
+DrLightMan::DrLightMan(DrMan *drMan)
+    : unknown000(), unknown010(), unknown020(), unknown030(), m_drMan(drMan), m_drLightObjAmb(nullptr), m_drLightObjDir(nullptr), unknown100(0), unknown104(0), unknown108(0), unknown10c(0),
+      unknown1b8(false) {
+  memset(unknown040, 0, sizeof(unknown040));
+  memset(unknown060, 0, sizeof(unknown060));
+  memset(unknown080, 0, sizeof(unknown080));
+  memset(unknown0a0, 0, sizeof(unknown0a0));
+  memset(&unknown0c0, 0, sizeof(unknown0c0));
+  memset(&unknown0d0, 0, sizeof(unknown0d0));
+  m_drShdLgtMan = drMan->m_drShdMan->m_drShdLgtMan;
+  m_drLightObjAmb = createAmbLight();
+  m_drLightObjAmb->unknown30 = mm::Col3(1.0f, 1.0f, 1.0f);
+  m_drLightObjDir = createDirLight();
+  m_drLightObjDir->unknown80 = mm::Col3(M_PI, M_PI, M_PI);
+  mm::Vec3 direction(1.0f, -1.0f, -1.0f);
+  direction.unknown001();
+  m_drLightObjDir->setDir(direction);
+  unknown120 = mm::Col3(0.6f, 0.3f, 0.3f);
+  unknown12c = mm::Col3(0.2f, 0.2f, 0.2f);
+  unknown110.x = 1.0f;
+  unknown110.y = -1.0f;
+  unknown110.z = -1.0f;
+  unknown110.unknown001();
+  unknown164 = 1.0f;
+  unknown140 = unknown110;
+  unknown160 = 1.0f;
+  unknown1b0[0] = 1.0f;
+  unknown1b0[1] = 1.0f;
+}
+
 void DrLightMan::render() {}
 
 void DrLightMan::renderDir() {}
@@ -41,6 +76,44 @@ void DrLightMan::renderPnt() {}
 void DrLightMan::renderSpt() {}
 
 void DrLightMan::renderDebugDir() {}
+
+void DrLightMan::stockDirList(DrLightObjDir *light) {
+  if (unknown168 < 2) {
+    f32 strength = light->unknown90 * m_drMan->unknown120[m_drMan->unknown1c98]->m_shadowStr;
+    if (!unknown1b8) {
+      unknown110 = light->unknown70;
+      unknown120 = light->unknown80;
+      unknown164 = light->unknown8c;
+      unknown160 = strength;
+      unknown1b8 = true;
+    }
+    if (!unknown1b9 && (light->unknown1c & DrLightObj::FLAG_UNKNOWN_0) != 0 && strength > 0.0f) {
+      unknown1b9 = true;
+      for (s32 i = unknown168; i > 0; i--) {
+        unknown16c[i] = unknown16c[i - 1];
+        unknown190[i] = unknown190[i - 1];
+        unknown1b0[i] = unknown1b0[i - 1];
+      }
+      unknown110 = light->unknown70;
+      unknown120 = light->unknown80;
+      unknown164 = light->unknown8c;
+      unknown16c[0] = unknown120;
+      unknown190[0] = unknown110;
+      unknown1b0[0] = unknown164;
+      unknown160 = strength;
+    } else {
+      unknown16c[unknown168] = light->unknown80;
+      unknown190[unknown168] = light->unknown70;
+      unknown1b0[unknown168] = light->unknown8c;
+    }
+    unknown168++;
+    IDrDrawWorkInfo &info = m_drMan->m_iDrDrawWorkInfo[m_drMan->unknown1c98];
+    info.unknown244 = unknown12c;
+    info.unknown250 = unknown120;
+    info.unknown260 = unknown110;
+    info.unknown270 = unknown140;
+  }
+}
 
 void DrLightMan::stockBegin() {
   unknown1b8 = false;
@@ -364,6 +437,13 @@ void DrLightMan::releaseInstantSptLight(DrLightObjSpt *light) {
   }
 }
 
+void DrLightMan::update() {
+  updateAmb();
+  updateDir();
+  updatePnt();
+  updateSpt();
+}
+
 void DrLightMan::updateAmb() {
   int index = DrMan::s_nDblIdx;
   unknown022(unknown000, unknown040[index]);
@@ -387,6 +467,74 @@ void DrLightMan::updateAmb() {
       light = light->unknown10;
     }
   }
+}
+
+void DrLightMan::updateDir() {
+  int index = DrMan::s_nDblIdx;
+  // Ruling 8: unknown022 written out; calling it gives the same 376 instructions with 11 differing blocks (the list address stays in the entry block).
+  DrLightObj *request = unknown060[index].unknown00;
+  while (request != nullptr) {
+    DrLightObj *next = request->unknown10;
+    unknown010.unknown004(request);
+    request = next;
+  }
+  unknown060[index] = DrResChankList<DrLightObj>();
+  unknown120 = mm::Col3(0.0f, 0.0f, 0.0f);
+  unknown110 = mm::Vec3(1.0f, -1.0f, -1.0f);
+  unknown110.unknown001();
+  unknown160 = 1.0f;
+  unknown164 = 1.0f;
+  DrLightObj *light = unknown010.unknown00;
+  while (light != nullptr) {
+    if (light->unknown1c & (DrLightObj::FLAG_UNKNOWN_16 << index)) {
+      DrLightObj *next = light->unknown10;
+      if (light == m_drLightObjDir) {
+        m_drLightObjDir = nullptr;
+      }
+      unknown010.unknown001(light);
+      delete light;
+      light = next;
+    } else {
+      light->update(this);
+      stockDirList(static_cast<DrLightObjDir *>(light));
+      light = light->unknown10;
+    }
+  }
+  unknown140 = mm::unknown019(m_drMan->m_drCalcMan->m_drCalcViewWork->unknown40, mm::Vec3(-unknown110.x, -unknown110.y, -unknown110.z));
+  unknown140.unknown001();
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  mm::Vec3 sun(unknown110.x, -unknown110.y, unknown110.z);
+  if (postParm->unknown2dc == 1) {
+    mm::Vec3 direction = m_drMan->m_drCalcMan->m_drCalcViewWork->unknown410;
+    if (mm::fabs(direction.y) < 0.99999f) {
+      mm::Vec3 side(-direction.x, 0.0f, -direction.z);
+      side.unknown002();
+      f32 slope = -direction.y;
+      f32 horizontal = sqrtf(sun.x * sun.x + sun.z * sun.z);
+      side *= horizontal;
+      f32 sunAngle = mm::asin(-unknown110.y);
+      direction.x = side.x;
+      direction.y = sun.y;
+      direction.z = side.z;
+      f32 viewAngle = mm::asin(slope);
+      if (sunAngle > 0.0f && viewAngle < 0.0f) {
+        f32 speed = postParm->unknown2ec * 10.0f;
+        f32 rate = viewAngle / 1.5707964f * speed + 1.0f;
+        rate = rate < 0.0f ? 0.0f : mm::min(1.0f, rate);
+        direction.y *= rate;
+        direction.unknown001();
+      }
+    }
+    unknown150 = direction;
+  } else {
+    unknown150 = mm::Vec3(-sun.x, sun.y, -sun.z);
+  }
+  // Ruling 8: the block of stockDirList written out; a shared helper gives 373 instructions against 376.
+  IDrDrawWorkInfo &info = m_drMan->m_iDrDrawWorkInfo[m_drMan->unknown1c98];
+  info.unknown244 = unknown12c;
+  info.unknown250 = unknown120;
+  info.unknown260 = unknown110;
+  info.unknown270 = unknown140;
 }
 
 void DrLightMan::updatePnt() { unknown022(unknown020, unknown080[DrMan::s_nDblIdx]); }

@@ -8,7 +8,9 @@
 #include "dr/dr_fog_man.h"
 #include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_res_use_query_obj.h"
 #include "dr/dr_shd_data_list.h"
@@ -25,7 +27,7 @@
 namespace ml {
 
 DrPixlSkyDome::DrPixlSkyDome(DrMan *drMan)
-    : m_drMan(drMan), m_drResUseQueryObj(nullptr), unknown10(0.0f), unknown14(0), unknown20(1.0f, 1.0f, 1.0f), unknown30(0.5f, 0.5f, 0.5f), unknown40(0.0f), unknown44(0), unknown48(0) {
+    : m_drMan(drMan), m_drResUseQueryObj(nullptr), unknown10(0.0f), unknown14(0), unknown20(1.0f, 1.0f, 1.0f), unknown30(0.5f, 0.5f, 0.5f), unknown40(0.0f, 0.0f, 0.0f) {
   m_drResUseQueryObj = new (drMan->unknown0c) DrResUseQueryObj();
 }
 
@@ -137,9 +139,9 @@ void DrPixlSkyDome::godRayRender() {
     uniform.setMat44SetMat44(projOffset, viewWork->unknown1c0);
     DrLightMan *lightMan = m_drMan->unknown588;
     f32 parm[8];
-    parm[0] = lightMan->unknown140.r;
-    parm[1] = lightMan->unknown140.g;
-    parm[2] = lightMan->unknown140.b;
+    parm[0] = lightMan->unknown140.x;
+    parm[1] = lightMan->unknown140.y;
+    parm[2] = lightMan->unknown140.z;
     parm[3] = fogMan->unknown5c;
     parm[4] = fogMan->unknown60[24] * unknown10;
     parm[5] = unknown10 * fogMan->unknown60[25];
@@ -184,5 +186,23 @@ void DrPixlSkyDome::renderColorBackground(const mm::Vec4 &color) {
 }
 
 void DrPixlSkyDome::renderBackgroundCube() {}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: position of the volume, 1000 units against the light direction from the view position. Forms tried without the helper: the two pointers read in the caller
+// load the light before the view or need a local that only places the view load (9 rows without it).
+static mm::Vec3 getVolumeLightPos(const mm::Vec3 &viewPos, const mm::Vec3 &direction) {
+  mm::Vec3 pos = direction * -1000.0f;
+  pos += viewPos;
+  return pos;
+}
+
+void DrPixlSkyDome::updateUniform() {
+  DrFogMan *fogMan = m_drMan->m_drFogMan;
+  if (fogMan->isFogOn() && fogMan->unknownd1 && (!(fogMan->unknown60[24] <= 0.0f) || !(fogMan->unknown60[25] <= 0.0f) || !(fogMan->unknown60[26] <= 0.0f)) && !(unknown10 < 0.05f) &&
+      !m_drMan->m_drMdlMan->unknown230->unknown02) {
+    m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->setVolumePos(getVolumeLightPos(m_drMan->m_drCalcMan->m_drCalcViewWork->unknown400, m_drMan->unknown588->unknown110));
+    m_drMan->m_drMdlMan->unknown230->unknown02 = true;
+  }
+}
 
 } // namespace ml

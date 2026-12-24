@@ -10,6 +10,7 @@
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/component/property/gf_com_property.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -20,6 +21,22 @@ namespace pc {
 FallIntoColiPlugin::FallIntoColiPlugin() : unknown0c(0.0f), unknown10(0.0f) {}
 
 FallIntoColiPlugin::~FallIntoColiPlugin() {}
+
+bool FallIntoColiPlugin::setup(GfComBehaviorPc &behavior) {
+  GfSearchParam search(0x20);
+  search.unknown3c = 1.0f;
+  search.unknown00 |= 1;
+  search.unknown00 |= 2;
+  search.unknown30 = 0.0f;
+  search.unknown34 = 30.0f;
+  search.unknown40 = unknown020;
+  // As LookAtPlugin::setup, the game copies the frame twice (reference count + 2): into this local, then into the param.
+  mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame = behavior.unknown08->getComponent<GfComTransform>()->unknown001();
+  search.unknown48 = frame;
+  m_GF_SEARCH_OBJ = GfGameSearchObj::createObj(search);
+  GfGameSearchObj::setEnable(m_GF_SEARCH_OBJ, false);
+  return true;
+}
 
 void FallIntoColiPlugin::cleanup(GfComBehaviorPc &) {
   if (m_GF_SEARCH_OBJ != unknown012) {

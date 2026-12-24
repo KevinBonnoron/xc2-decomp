@@ -2,6 +2,7 @@
 
 #include "bdat.h"
 #include "eflib/effect_send_param.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_manager.h"
@@ -63,11 +64,47 @@ bool GfEffectGround::tryGetWaterDepth(const GfComEffectCaster *caster, const GfC
       return false;
     }
     if (property->unknown18 != nullptr) {
-      depth = waterInfo->unknown00 - property->unknown18->unknown30.y;
+      depth = waterInfo->unknown00 - property->unknown18->unknown30.unknown00.y;
       return true;
     }
   }
   return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the ground matrix with the rows front, normal, side and position; its user is calcGroundMtx (0x7100502fd0, 88 instructions). Written in that function: 92 instructions (cross
+// straight into forward), 90 with a front temporary (35 rows differ), 88 with memcpy of the rows (32 rows).
+static mm::Mat44 makeGroundMatrix(const mm::Vec3 &front, const mm::Vec3 &up, const mm::Vec3 &side, const mm::Vec3 &position) {
+  mm::Mat44 matrix;
+  matrix.rows[0][0] = front.x;
+  matrix.rows[0][1] = front.y;
+  matrix.rows[0][2] = front.z;
+  matrix.rows[0][3] = 0.0f;
+  matrix.rows[1][0] = up.x;
+  matrix.rows[1][1] = up.y;
+  matrix.rows[1][2] = up.z;
+  matrix.rows[1][3] = 0.0f;
+  matrix.rows[2][0] = side.x;
+  matrix.rows[2][1] = side.y;
+  matrix.rows[2][2] = side.z;
+  matrix.rows[2][3] = 0.0f;
+  matrix.rows[3][0] = position.x;
+  matrix.rows[3][1] = position.y;
+  matrix.rows[3][2] = position.z;
+  matrix.rows[3][3] = 1.0f;
+  return matrix;
+}
+
+void GfEffectGround::calcGroundMtx(const mm::Vec3 &position, const mm::Vec3 &normal, mm::Vec3 &forward, mm::Mat44 &matrix) {
+  mm::Vec3 side;
+  side.unknown004(forward, normal);
+  side.unknown006();
+  mm::Vec3 front;
+  front.unknown004(normal, side);
+  forward.z = front.z;
+  forward.y = front.y;
+  forward.x = front.x;
+  matrix = makeGroundMatrix(front, normal, side, position);
 }
 
 GfEffectGround::SwimEffectState GfEffectGround::calcSwimEffectParam(const GfComEffectCaster *caster, bool unknown1, bool unknown2, effect::SendParam &param) {

@@ -36,8 +36,7 @@ public:
   struct Capture {
     grlib::CGLibTextureBuffer *unknown00; // Inferred role: capture buffer; original member name unknown.
     ml::ScnRenderDrCapture unknown08;     // Inferred role: capture; original member name unknown.
-    u8 _10[0x20 - 0x10];
-    u32 unknown20; // Inferred role: name hash; original member name unknown.
+    u32 unknown20;                        // Inferred role: name hash; original member name unknown.
     u8 _24[0x28 - 0x24];
   };
 

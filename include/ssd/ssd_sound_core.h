@@ -114,7 +114,7 @@ public:
   virtual void SetMasterVolume(f32 volume, f32 fadeTime) = 0;
   virtual f32 GetMasterPitch() const = 0;
   virtual void SetMasterPitch(f32 pitch, f32 fadeTime) = 0;
-  virtual Result AddSoundListener(SoundListener *listener) = 0;
+  virtual void AddSoundListener(SoundListener *listener) = 0;
   virtual Result RemoveSoundListener(SoundListener *listener) = 0;
   virtual Result GetSoundEffectList(int bus, SoundEffecter **effecters, int *num) = 0;
   virtual Result AddSoundEffecter(u8 bus, SoundEffecter *effecter) = 0;
@@ -319,7 +319,7 @@ public:
   void LockAudio() const override;
   void UnlockAudio() const override;
   const void *GetDebugInfo() const override;
-  Result AddSoundListener(SoundListener *listener) override;
+  void AddSoundListener(SoundListener *listener) override;
   Result RemoveSoundListener(SoundListener *listener) override;
   Result GetSoundEffectList(int bus, SoundEffecter **effecters, int *num) override;
   Result AddSoundEffecter(u8 bus, SoundEffecter *effecter) override;

@@ -28,7 +28,8 @@ struct DrResMdlLodArg {
   const mm::Vec3 *unknown00;  // Inferred role: view position (DrResMdoLodParts::calcPos, 0x710086e750); original member name unknown.
   const mm::Mat44 *unknown08; // Inferred role: matrix that moves the lod position (DrResMdoLodParts::calcPos, 0x710086e68c); original member name unknown.
   bool unknown10;             // Inferred role: lod state reset request; original member name unknown.
-  u8 _11[0x18 - 0x11];
+  u8 _11[0x14 - 0x11];
+  f32 unknown14; // Inferred role: set to 1.0f by DrMdoCtlNom::updateEtcMdl (0x71008076e8); original member name unknown.
   f32 unknown18; // Inferred role: pixel size; original member name unknown.
 };
 

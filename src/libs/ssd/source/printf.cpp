@@ -22,6 +22,80 @@ template <typename T> static inline T *unknown001(T *buffer, s64 value, int widt
   return p;
 }
 
+// Inferred role: reads the signs and digits of a number at `text`, leaves `text` behind them and counts the digits; original name
+// unknown.
+static inline long long unknown002(const char16_t *&text, int &count) {
+  if (!*text) {
+    return 0;
+  }
+  int digits = 0;
+  int negative = 0;
+  long long number = 0;
+  do {
+    if (*text == '+' || *text == '-') {
+      negative ^= *text == '-';
+      ++text;
+      continue;
+    }
+    for (;; ++text) {
+      if (*text < '0' || *text > '9') {
+        break;
+      }
+      number = number * 10 + (*text - '0');
+      digits++;
+    }
+    break;
+  } while (*text);
+  count = digits;
+  return (negative & 1) ? -number : number;
+}
+
+int ParseValue(const char16_t *text, long long *value) {
+  int count = 0;
+  *value = unknown002(text, count);
+  return 0;
+}
+
+int ParseValue(const char16_t *text, int *value) {
+  int count = 0;
+  *value = unknown002(text, count);
+  return 0;
+}
+
+int ParseValue(const char16_t *text, unsigned int *value) {
+  int count = 0;
+  *value = unknown002(text, count);
+  return 0;
+}
+
+int ParseValue(const char16_t *text, double *value) {
+  int count = 0;
+  double number = unknown002(text, count);
+  double fraction = 0.0;
+  if (*text == '.') {
+    ++text;
+    int digits = 0;
+    double decimals = unknown002(text, digits);
+    fraction = decimals * pow(10.0, -digits);
+  }
+  *value = number + fraction;
+  return 0;
+}
+
+int ParseValue(const char16_t *text, float *value) {
+  int count = 0;
+  double number = unknown002(text, count);
+  double fraction = 0.0;
+  if (*text == '.') {
+    ++text;
+    int digits = 0;
+    double decimals = unknown002(text, digits);
+    fraction = decimals * pow(10.0, -digits);
+  }
+  *value = number + fraction;
+  return 0;
+}
+
 // Writes a double as text: a sign, the integer part with `width` digits (20 when width is 0; padded with the pad character, ' ' by
 // default, or cut to its significant digits when pad is 0) and, when precision is not 0, '.' and the fraction scaled by
 // pow(10, precision) with '0' padding. The padded digit loop is a function of its own (unknown001, used for the integer part and the

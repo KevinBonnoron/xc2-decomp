@@ -2,6 +2,19 @@
 #include "event/script_set_active.h"
 #include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
+#include "plugin/plugin_regist.h"
+#include "vm/vm_plugin.h"
+
+struct unknown007;
+
+static int unknown001(unknown007 *);
+
+static unknown009 unknown002[] = {
+    {"select", reinterpret_cast<void *>(unknown001)},
+    {nullptr, nullptr},
+};
+
+void pluginEvtObjRegist() { vmPluginRegist("evt_obj", unknown002); }
 
 namespace event {
 class ITodo;

@@ -163,6 +163,13 @@ ObjectList *ObjectManager::getCurrent() {
   return m_objectList;
 }
 
+ObjectChara *ObjectManager::createGfObjTalk(const char *name) {
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    return getCurrent()->createGhost(name);
+  }
+  return getCurrent()->createGfObjTalk(name);
+}
+
 ObjectChara *ObjectManager::createGfObjPcByWalkID(const char *name, u32 walkID, u32 param2) {
   bool isSkipFast = mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast();
   ObjectList *current = getCurrent();

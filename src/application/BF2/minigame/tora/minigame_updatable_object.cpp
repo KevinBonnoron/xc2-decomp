@@ -100,13 +100,9 @@ void MinigameUpdatableObject::myinit(ui::UIObjectAcc *parent) {
   grlib::CGLibTextureBuffer *buffer = memAcc.getTexture();
   ml::ScnRenderDrSysParmAcc parmAcc(ml::Scn::get()->unknown38, 0);
   ml::ScnRenderDrMdlTexture texture;
-  texture.unknown00 = buffer;
-  texture.unknown08 = 0;
-  texture.unknown0c = true;
+  texture.unknown001(buffer, 0, true);
   parmAcc.setModelTexture(texture);
-  texture.unknown00 = buffer;
-  texture.unknown08 = 1;
-  texture.unknown0c = false;
+  texture.unknown001(buffer, 1, false);
   parmAcc.setModelTexture(texture);
   memset(memAcc.getMemBufer(), 0, memAcc.getMemWidth() * memAcc.getMemHeight() * 3);
   memAcc.updateMemBufer();

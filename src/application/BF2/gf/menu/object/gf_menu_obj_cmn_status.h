@@ -52,6 +52,7 @@ public:
   static bool swapDrStatus();
   static bool swapBlStatus();
   void updateBladeBase(u32 page);
+  void setDrPageParam(u32 handle);
   void setBlPageParam(u32 handle);
 
   static bool s_DispFlag[2];

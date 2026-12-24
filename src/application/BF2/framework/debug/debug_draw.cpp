@@ -402,6 +402,39 @@ bool drawAxis(const mm::Mat44 &matrix, f32 length) {
   return result;
 }
 
+bool drawBox(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color) {
+  ml::CacheDraw *cacheDraw = ml::DebDraw::getCacheDraw();
+  bool isZWrite = cacheDraw->unknown6070;
+  if (color.a < 1.0f && isZWrite) {
+    cacheDraw->setZWrite(false);
+  }
+
+  bool result = cacheDraw->setCol(color);
+  result &= cacheDraw->setMatrix(matrix);
+  mm::Vec3 min;
+  min = size * -0.5f;
+  mm::Vec3 max;
+  max = size * 0.5f;
+  result &= cacheDraw->renderCubeFill(min, max);
+  if (isZWrite && color.a < 1.0f) {
+    cacheDraw->setZWrite(true);
+  }
+
+  return result;
+}
+
+bool drawBoxLine(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color) {
+  ml::CacheDraw *cacheDraw = ml::DebDraw::getCacheDraw();
+  bool result = cacheDraw->setCol(color);
+  result &= cacheDraw->setMatrix(matrix);
+  mm::Vec3 min;
+  min = size * -0.5f;
+  mm::Vec3 max;
+  max = size * 0.5f;
+  result &= cacheDraw->renderCube(min, max);
+  return result;
+}
+
 bool drawArrow(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Col4 &color) {
   ml::CacheDraw *cacheDraw = ml::DebDraw::getCacheDraw();
   bool result = cacheDraw->setCol(color);

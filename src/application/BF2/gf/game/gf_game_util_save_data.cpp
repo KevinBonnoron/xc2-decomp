@@ -76,9 +76,9 @@ static void unknown001(unknown118 &map) {
 // source address, the body gives the reverse.
 static void copyOrderParentQuests(SDataGame &dst, const SDataGame &src) {
   for (int i = 0; i < 256; i++) {
-    dst.m_questData[i] = src.m_questData[i];
+    dst.unknown10a138.m_questData[i] = src.unknown10a138.m_questData[i];
   }
-  dst.unknown10a538 = src.unknown10a538;
+  dst.unknown10a138.unknown400 = src.unknown10a138.unknown400;
 }
 
 // The branch tests the negation: written as `if (isClear)` clang tests the flag with cbz, the game with tbz (0x71003551f0).

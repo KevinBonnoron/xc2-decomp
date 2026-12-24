@@ -228,7 +228,7 @@ struct SDataBlade {
   u16 unknown856;                 // Inferred role: mount object; original member name unknown.
   mm::mtl::FixStr<64> unknown858; // Inferred role: custom name; original member name unknown. Evidence: GfBladeCreate::setupSDataBlade assigns it from a C string (length at 0x898, assertions "pszName
                                   // != 0" and "m_nLen < LEN").
-  u16 unknown89c;                 // Inferred role: unknown, set to 0xffff by the constructor (strh w26, [x0, #2204] at 0x71001457ac); original member name unknown.
+  s16 unknown89c;                 // Inferred role: slot of the blade among the mercenaries' blades, -1 when none (strh w26, [x0, #2204] at 0x71001457ac); original member name unknown.
   u8 unknown89e;                  // Inferred role: enable engage rex; original member name unknown.
   u8 unknown89f;                  // Inferred role: attached party; original member name unknown.
   u8 unknown8a0;                  // Inferred role: unselect; original member name unknown.
@@ -300,7 +300,7 @@ struct SDataBlade {
     unknown854 = 0;
     unknown856 = 0;
     unknown858.clear();
-    unknown89c = 0xffff;
+    unknown89c = -1;
     unknown89e = 0;
     unknown89f = 0;
     unknown8a0 = 0;
@@ -456,6 +456,7 @@ public:
   static const char *getFieldSkillVoice(u32 blade, u32 skill);
   static u32 getAchievementQuestPrefix(u32 blade, u32 line, u32 level);
   static void setupAchievQuest(AchievQuest &achievQuest);
+  static void setupAchievInfo(AchievInfo &achievInfo, u32 line, u32 blade);
   static u32 getKizunaringCompleteNum(u32 blade);
   static SDataBladeAchievement *getAchievInfo(u32 blade, u32 line);
   static u32 getKizunaringCompleteNumWithoutKey(u32 blade);

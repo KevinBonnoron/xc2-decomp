@@ -12,6 +12,7 @@ class DrMdoCtlMpfInst;
 class DrMdoCtlMpfWork;
 class DrResMdoSeamWrkPosMpf;
 class DrResMdoSortMpf;
+struct MdsMpfObjData;
 
 class DrMdoCtlMpf : public DrMdlObj {
 public:
@@ -30,8 +31,8 @@ public:
   void defMpfrender();
   void createDisplaList();
 
-  s32 unknown1a4; // Inferred role: object count; original member name unknown.
-  u8 _1a8[0x1b0 - 0x1a8];
+  s32 unknown1a4;                                 // Inferred role: object count; original member name unknown.
+  const MdsMpfObjData *unknown1a8;                // Inferred role: object data; original member name unknown.
   u8 *unknown1b0;                                 // Inferred role: work memory; original member name unknown.
   u8 *unknown1b8;                                 // Inferred role: second work memory, released with the first; original member name unknown.
   u32 unknown1c0;                                 // Inferred role: unknown value cleared by the constructor; original member name unknown.

@@ -22,7 +22,15 @@ public:
   static GrlDepthFormat s_UnbranchZBufferFormat;
   static GrlSurfaceFormat s_LgtLinkGIBFadeList;
   static GrlSurfaceFormat s_LgtLinkGIBIndexMask;
+  static GrlSurfaceFormat s_LgtLinkPremTextureArray;
   static GrlSurfaceFormat s_TMAAFormat;
+  static GrlSurfaceFormat s_ShwRayFormat;      // Name from the game symbol _ZN2ml12DrPixlFormat14s_ShwRayFormatE.
+  static GrlSurfaceFormat s_ShwRaytraceFormat; // Name from the game symbol _ZN2ml12DrPixlFormat19s_ShwRaytraceFormatE.
+  static GrlSurfaceFormat s_DofCalcFormat;     // Name from the game symbol _ZN2ml12DrPixlFormat15s_DofCalcFormatE.
+  static GrlSurfaceFormat s_DofLastFormat;     // Name from the game symbol _ZN2ml12DrPixlFormat15s_DofLastFormatE.
+  static GrlSurfaceFormat s_DofCalcSampFormat; // Name from the game symbol _ZN2ml12DrPixlFormat19s_DofCalcSampFormatE.
+  static GrlSurfaceFormat s_DofAutoFormat;     // Name from the game symbol _ZN2ml12DrPixlFormat15s_DofAutoFormatE.
+  static GrlSurfaceFormat s_BloomFormat;       // Name from the game symbol _ZN2ml12DrPixlFormat13s_BloomFormatE.
   static GrlSurfaceFormat s_DepthBufferFormat;
   static GrlSurfaceFormat s_QuaterNormalFormat;
   static GrlSurfaceFormat s_SsrFormat;

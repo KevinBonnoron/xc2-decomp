@@ -34,11 +34,8 @@ GfGmkLocator::GfGmkLocator(const CreateInfo *info) {
 }
 
 void GfGmkLocator::create(const CreateInfo &info) {
-  m_gmkAcc.dispose();
-  m_createInfo.unknown00 = nullptr;
-  m_createInfo.unknown08 = false;
-  m_createInfo.unknown08 = info.unknown08;
-  m_createInfo.unknown00 = info.unknown00;
+  dispose();
+  m_createInfo = info;
   gmk::GmkAcc::CreateInfo accInfo;
   accInfo.validate(*info.unknown00);
   m_gmkAcc.create(accInfo);
@@ -169,7 +166,7 @@ const mm::Vec3 *GfGmkLocator::getPos(u32 index) const {
   case gmk::GMK_TYPE_JUMP:
     return &static_cast<const gmk::GmkJump *>(gmk)->getData()->position;
   case gmk::GMK_TYPE_WARP:
-    return &static_cast<const gmk::GmkWarp *>(gmk)->unknown003()->unknown00;
+    return static_cast<const gmk::GmkWarp *>(gmk)->unknown005();
   default:
     return &mm::Vec3::zero;
   }

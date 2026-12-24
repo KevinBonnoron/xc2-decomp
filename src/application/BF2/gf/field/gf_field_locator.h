@@ -64,6 +64,7 @@ static_assert(offsetof(AFieldLocator, m_mapBdatId) == 0x10, "");
 class unknown134 {
 public:
   virtual void onTraverse(const gmk::AGmkBase &gmk) = 0;
+  void operator()(const gmk::AGmkBase &gmk) { onTraverse(gmk); }
 };
 
 class LocatorBat_EnemyID : public AFieldLocator {
@@ -340,6 +341,7 @@ public:
   void createLocatorPreciousPreorder(const gmk::GmkPrecious &gmk);
   void update();
   bool isOtherMap() const;
+  void debugDraw() const;
   static bool isIconIdPreorder(int iconId);
 
   CreateInfoByQuest m_createInfoByQuest; // Inferred role: quest task; original member name unknown.

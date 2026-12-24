@@ -1,7 +1,9 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_mat34.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
 
@@ -12,7 +14,6 @@ class CGLibTextureBuffer;
 
 namespace mm {
 struct Col4;
-struct Vec3;
 } // namespace mm
 
 namespace ptlib {
@@ -24,13 +25,13 @@ class ParticleObj;
 struct EmitterParam;
 } // namespace emitter
 
-namespace renderer {
-class RenderManager;
-} // namespace renderer
-
 namespace material {
 class MaterialBase;
 } // namespace material
+
+namespace renderer {
+class RenderManager;
+} // namespace renderer
 
 struct DrDrawWorkInfoEF {
   grlib::CGLibRenderTarget *unknown000; // Inferred role: main target; original member name unknown.
@@ -48,11 +49,23 @@ struct DrDrawWorkInfoEF {
   grlib::CGLibTextureBuffer *unknown090; // Inferred role: shadow texture 1; original member name unknown.
   grlib::CGLibTextureBuffer *unknown098; // Inferred role: shadow texture 2; original member name unknown.
   grlib::CGLibTextureBuffer *unknown0a0; // Inferred role: shadow texture 3; original member name unknown.
-  u8 _0a8[0x1b8 - 0x0a8];
-  f32 unknown1b8; // Inferred role: fxaa ratio y; original member name unknown.
-  u8 _1bc[0x1c8 - 0x1bc];
-  f32 unknown1c8; // Inferred role: fxaa ratio z; original member name unknown.
-  u8 _1cc[0x1d0 - 0x1cc];
+  u8 _0a8[0x0b0 - 0x0a8];
+  mm::Vec3 unknown0b0;  // Inferred role: camera position; original member name unknown.
+  mm::Vec3 unknown0c0;  // Inferred role: camera target, the view direction runs from unknown0b0 to it; original member name unknown.
+  mm::Mat44 unknown0d0; // Inferred role: camera world matrix; its translation y is copied to CamParam::unknown128; original member name unknown.
+  mm::Mat44 unknown110; // Inferred role: view matrix; original member name unknown.
+  u8 _150[0x190 - 0x150];
+  // Inferred role: projection matrix. unknown1b8 and unknown1c8, which RenderBufferWithFXAA passes as the fxaa y and z ratios, are its elements [2][2] and
+  // [3][2]: the same f32 bytes under the names the other users read them by.
+  union {
+    mm::Mat44 unknown190;
+    struct {
+      u8 _190[0x1b8 - 0x190];
+      f32 unknown1b8; // Inferred role: fxaa ratio y; original member name unknown.
+      u8 _1bc[0x1c8 - 0x1bc];
+      f32 unknown1c8; // Inferred role: fxaa ratio z; original member name unknown.
+    };
+  };
   u32 unknown1d0; // Inferred role: buffer offset; original member name unknown.
   u8 _1d4[0x544 - 0x1d4];
   f32 unknown544; // Inferred role: resolution scale, its inverse weights the draw parameters; original member name unknown.
@@ -65,6 +78,11 @@ struct DrDrawWorkInfoEF {
   u8 *unknown570; // Inferred role: capture done flag; original member name unknown.
 };
 
+static_assert(offsetof(DrDrawWorkInfoEF, unknown0b0) == 0x0b0, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown0c0) == 0x0c0, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown0d0) == 0x0d0, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown110) == 0x110, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown190) == 0x190, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown018) == 0x018, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown020) == 0x020, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown040) == 0x040, "");
@@ -192,7 +210,13 @@ template <typename T> inline T *unknown002(void *base, u32 offset) {
 
 struct CamParam {
   mm::Mat44 m_viewMatrix;
-  u8 _40[0x12c - 0x40];
+  mm::Mat44 unknown40; // Inferred role: copy of DrDrawWorkInfoEF::unknown0d0; original member name unknown.
+  mm::Mat44 unknown80; // Inferred role: product of DrDrawWorkInfoEF::unknown110 and unknown190; original member name unknown.
+  mm::Mat34 unknownc0; // Inferred role: transposed rotation rows of unknown40; original member name unknown.
+  u8 _f0[0x120 - 0x0f0];
+  f32 unknown120; // Inferred role: pitch of the view direction; original member name unknown.
+  f32 unknown124; // Inferred role: yaw of the view direction; original member name unknown.
+  f32 unknown128; // Inferred role: camera height; original member name unknown.
   u32 unknown12c; // Inferred role: view index the emitters are updated for; original member name unknown.
 };
 

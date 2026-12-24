@@ -66,9 +66,10 @@ static_assert(sizeof(unknown770) == 0x08, "");
 // is the 1-based index of the file range of the object); original type name unknown.
 struct unknown771 {
   u32 unknown00; // Inferred role: end offset; original member name unknown.
-  u8 _04[4];
+  u32 unknown04; // Inferred role: copied from the second word of the header entry (setupInfo 0x71008b5838); original member name unknown.
   u16 unknown08; // Inferred role: file range number plus one, 0 for none; original member name unknown.
-  u8 _0a[2];
+  u8 unknown0a;  // Inferred role: copied from byte 10 of the header entry (setupInfo 0x71008b585c); original member name unknown.
+  u8 _0b[1];
 };
 
 static_assert(sizeof(unknown771) == 0x0c, "");
@@ -145,15 +146,15 @@ public:
   u8 _59[0x5a - 0x59];
   s16 unknown5a; // Inferred role: tex stream object index kept during the height read; original member name unknown.
   u8 _5c[0x60 - 0x5c];
-  const unknown771 *unknown60; // Inferred role: cumulative end offsets of the objects read at once, read by texstm_defMidTexWait (0x71008b7364); original member name unknown.
-  const unknown770 *unknown68; // Inferred role: file ranges, read by texstm_checkTexStm (0x71008b60b0) and texstm_deTexCheck (0x71008b635c); original member name unknown.
-  u16 unknown70;               // Inferred role: first read range index; original member name unknown.
-  u16 unknown72;               // Inferred role: second read range index; original member name unknown.
-  u16 unknown74;               // Inferred role: vertex res index; original member name unknown.
-  u16 unknown76;               // Inferred role: shader res index; original member name unknown.
-  u16 unknown78;               // Inferred role: low texture res index; original member name unknown.
-  u16 unknown7a;               // Inferred role: first texture entry index; original member name unknown.
-  u16 unknown7c;               // Inferred role: end texture entry index; original member name unknown.
+  unknown771 *unknown60; // Inferred role: cumulative end offsets of the objects read at once, read by texstm_defMidTexWait (0x71008b7364); original member name unknown.
+  unknown770 *unknown68; // Inferred role: file ranges, read by texstm_checkTexStm (0x71008b60b0) and texstm_deTexCheck (0x71008b635c); original member name unknown.
+  u16 unknown70;         // Inferred role: first read range index; original member name unknown.
+  u16 unknown72;         // Inferred role: second read range index; original member name unknown.
+  u16 unknown74;         // Inferred role: vertex res index; original member name unknown.
+  u16 unknown76;         // Inferred role: shader res index; original member name unknown.
+  u16 unknown78;         // Inferred role: low texture res index; original member name unknown.
+  u16 unknown7a;         // Inferred role: first texture entry index; original member name unknown.
+  u16 unknown7c;         // Inferred role: end texture entry index; original member name unknown.
   u8 _7e[0x80 - 0x7e];
   u32 unknown80; // Inferred role: state flags; original member name unknown.
   u32 unknown84; // Inferred role: error wait size; original member name unknown.

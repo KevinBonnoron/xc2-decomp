@@ -12,7 +12,12 @@ class LanguageInfo;
 
 class Device : public WorkObj, public mm::mtl::PtrSingleton<Device> {
 public:
-  struct InitParam;
+  struct InitParam {
+    int unknown00; // Inferred role: ROM mount mode (DevFileNxTh::initializeSDK, 0x7100728a68, tests the first word for 1); original member name unknown.
+    u8 _04[0x18 - 0x04];
+    size_t unknown18; // Inferred role: size of the file memory pool (DeviceNx::initializeSDK, 0x710070de6c); original member name unknown.
+    size_t unknown20; // Inferred role: alignment of the file memory pool; original member name unknown.
+  };
 
   struct SCU {
     void (*unknown00)(void *); // Inferred role: update function; original member name unknown.
@@ -35,7 +40,7 @@ public:
   static void updateSubCpu();
   static u32 jobUpdate(void *argument, void *userData);
   static WorkObj *getException();
-  virtual bool createDevice() = 0;
+  virtual void createDevice() = 0;
   virtual void createDevicePort(const char *name) = 0;
 
   s32 unknown1b0; // Inferred role: cpu group handle; original member name unknown.

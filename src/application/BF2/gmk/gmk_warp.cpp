@@ -1,16 +1,22 @@
 #include "gmk/gmk_warp.h"
 
 #include "bdat.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
+#include "mm_mtl/rtti.h"
 
 namespace fw {
 enum EF_CATEGORY : int;
@@ -23,6 +29,30 @@ template bool TGmkList<GmkWarp, GmkWarp::BdatInfo, 1347567959u, 1u, GmkWarpGobCu
 constexpr int WILDCARD_UNKNOWN_1_3 = 1;                                          // Inferred role: wildcard warp icon dist row; original name unknown.
 constexpr u32 WARP_ICON_FADE_OUT_UNKNOWN_5 = 5;                                  // Inferred role: warp icon fade out frame; original name unknown.
 const fw::EF_CATEGORY EF_CATEGORY_UNKNOWN_1_2 = static_cast<fw::EF_CATEGORY>(1); // Inferred role: warp icon effect category; original name unknown.
+
+namespace {
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether one warp point has to be popped or depopped. Its user is GmkWarp::update (0x7100613f64, 392 instructions); written out there it is 389 without a match.
+void checkPointCond(gf::GF_OBJ_HANDLE *handle, const GmkWarp::BdatInfo &info, const mm::Vec3 &position, bool &isPop, bool &isDepop) {
+  isPop = false;
+  isDepop = false;
+  if (handle == gf::unknown020) {
+    isPop = info.isPopCondMatched(position);
+  } else if (info.isDepopCondMatched(position)) {
+    isDepop = true;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: places a game object setup. Its user is GmkWarp::update (0x7100613f64): with the two assignments written there the rotation is loaded after the position
+// stores (392 instructions, no match), while the game loads it before them.
+void setSetupTransform(gf::GfObjSetup *setup, const mm::Vec3 &position, const mm::Vec3 &rotation) {
+  setup->unknown20 = position;
+  setup->unknown30 = rotation;
+}
+
+} // namespace
 
 void GmkWarp::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   unknown00 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
@@ -102,6 +132,85 @@ void GmkWarp::clearGobInsts() {
       gf::GfObjUtil::destroy(unknown50[i]);
       unknown50[i] = gf::unknown020;
     }
+  }
+}
+
+// The two point blocks are written out: in a loop over POINT_UNKNOWN_2 the creation is not unrolled (320 instructions against 392) and the condition check is 397.
+void GmkWarp::update(f32 deltaTime) {
+  AGmkBase::update(deltaTime);
+  if (!isValid()) {
+    return;
+  }
+  if (!isInterestPosExist()) {
+    return;
+  }
+  const unknown004 *points = unknown005();
+  const BdatInfo *info = unknown002();
+  CBdatWrapper bdat = AGmkBase::unknown004();
+  int id = m_createInfo.unknown18;
+  bool isDepop[POINT_UNKNOWN_2];
+  bool isPop[POINT_UNKNOWN_2];
+  checkPointCond(unknown50[0], *info, points[0], isPop[0], isDepop[0]);
+  checkPointCond(unknown50[1], *info, points[1], isPop[1], isDepop[1]);
+  if (isPop[0] || isPop[1]) {
+    if (canCreateGameEntity()) {
+      gf::GF_OBJ_HANDLE *handle = gf::GfObjFactory::createGmkCollection(bdat, id);
+      bindToGameObj(handle);
+      gmk::unknown002(handle, true);
+      setEventDisp(handle, debugIsDispGmkType(getGmkType()));
+      setSetupTransform(mm::mtl::dynamicCast<gf::GfObjSetupGimmick>(gf::GfObjManager::getObjInfo(handle)->unknown30), points[0], mm::Vec3(0.0f, points[0].unknown0c, 0.0f));
+      unknown50[0] = handle;
+    }
+    if (canCreateGameEntity()) {
+      gf::GF_OBJ_HANDLE *handle = gf::GfObjFactory::createGmkCollection(bdat, id);
+      bindToGameObj(handle);
+      gmk::unknown002(handle, true);
+      setEventDisp(handle, debugIsDispGmkType(getGmkType()));
+      setSetupTransform(mm::mtl::dynamicCast<gf::GfObjSetupGimmick>(gf::GfObjManager::getObjInfo(handle)->unknown30), points[1], mm::Vec3(0.0f, points[1].unknown0c, 0.0f));
+      unknown50[1] = handle;
+    }
+  } else if (isDepop[0] && isDepop[1]) {
+    for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
+      gf::GF_OBJ_HANDLE *handle = unknown50[i];
+      if (handle != gf::unknown020) {
+        unbindToGameObj(handle);
+        disposeGobInst(handle, 1.0f);
+        unknown50[i] = gf::unknown020;
+      }
+    }
+  }
+  if (!unknown6c) {
+    if (m_distCond.unknown001(points[0]) || m_distCond.unknown001(points[1])) {
+      for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
+        if (unknown60[i] == 0) {
+          createIcon(i);
+        }
+      }
+    } else {
+      for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
+        disposeIcon(i, true);
+      }
+    }
+  }
+}
+
+void GmkWarp::debugDraw() const {
+  if (!isValid()) {
+    return;
+  }
+  const unknown004 *points = unknown005();
+  mm::Vec3 offset(0.0f, 0.05f, 0.0f);
+  for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
+    // With the rotation written into `end` the start is computed before sinf and cosf (129 instructions, no match).
+    mm::Vec3 direction = unknown017(mm::Vec3::unitZ, points[i].unknown0c);
+    mm::Vec3 start = points[i] + offset;
+    mm::Vec3 end = direction + points[i] + offset;
+    mm::Col4 color;
+    color.r = mm::Col3::green.r;
+    color.g = mm::Col3::green.g;
+    color.b = mm::Col3::green.b;
+    color.a = 1.0f;
+    fw::debug::drawArrow(start, end, color);
   }
 }
 

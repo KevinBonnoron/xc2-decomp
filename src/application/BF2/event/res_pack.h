@@ -13,18 +13,20 @@ class IResPackEvent;
 
 class ResPack {
 public:
+  // Evidence: func_loading (0x7100098024) addresses an entry as data + index * 0x90 with its fields at +0x10, +0x14 and +0x20, and the header (count at
+  // +4) in front of the first entry.
   struct File {
-    u32 unknown00; // Inferred role: offset; original member name unknown.
-    u32 unknown04; // Inferred role: size; original member name unknown.
-    u8 _8[0x10 - 0x8];
-    char unknown10[0x80]; // Inferred role: path; original member name unknown.
+    u8 _0[0x10 - 0x0];
+    u32 unknown10; // Inferred role: offset; original member name unknown.
+    u32 unknown14; // Inferred role: size; original member name unknown.
+    u8 _18[0x20 - 0x18];
+    char unknown20[0x70]; // Inferred role: path; original member name unknown.
   };
 
   struct Data {
     u8 _0[0x4 - 0x0];
     u32 count;
     u8 _8[0x10 - 0x8];
-    File files[1];
   };
 
   ResPack();

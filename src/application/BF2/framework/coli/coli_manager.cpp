@@ -78,10 +78,10 @@ void ColiManager::Impl::updateContact() {
       if (contacts != nullptr) {
         for (mm::mtl::List<ContactParam>::iterator contact = contacts->begin(); contact != contacts->end(); ++contact) {
           ContactParam &param = *contact;
-          if ((param.unknown38 & CONTACT_FLAG_UNKNOWN_3) != 0) {
-            param.unknown38 |= CONTACT_FLAG_UNKNOWN_2;
+          if ((param.unknown38.unknown00 & CONTACT_FLAG_UNKNOWN_3) != 0) {
+            param.unknown38.unknown00 |= CONTACT_FLAG_UNKNOWN_2;
           }
-          param.unknown38 &= ~(CONTACT_FLAG_UNKNOWN_1 | CONTACT_FLAG_UNKNOWN_3);
+          param.unknown38.unknown00 &= ~(CONTACT_FLAG_UNKNOWN_1 | CONTACT_FLAG_UNKNOWN_3);
         }
       }
     } else {
@@ -122,49 +122,49 @@ void ColiManager::Impl::sendContactEvent() {
       IColiEventListener::EnterInfo otherEnterInfo = {other, object, param.unknown00, param.unknown20};
       IColiEventListener::LeaveInfo leaveInfo = {object, other};
       IColiEventListener::LeaveInfo otherLeaveInfo = {other, object};
-      if ((param.unknown38 & (CONTACT_FLAG_UNKNOWN_0 | CONTACT_FLAG_UNKNOWN_2)) == CONTACT_FLAG_UNKNOWN_0) {
-        param.unknown38 |= CONTACT_FLAG_UNKNOWN_4;
+      if ((param.unknown38.unknown00 & (CONTACT_FLAG_UNKNOWN_0 | CONTACT_FLAG_UNKNOWN_2)) == CONTACT_FLAG_UNKNOWN_0) {
+        param.unknown38.unknown00 |= CONTACT_FLAG_UNKNOWN_4;
       }
 
-      if ((param.unknown38 & (CONTACT_FLAG_UNKNOWN_4 | CONTACT_FLAG_UNKNOWN_3 | CONTACT_FLAG_UNKNOWN_1)) == (CONTACT_FLAG_UNKNOWN_4 | CONTACT_FLAG_UNKNOWN_3)) {
-        param.unknown38 |= CONTACT_FLAG_UNKNOWN_2;
+      if ((param.unknown38.unknown00 & (CONTACT_FLAG_UNKNOWN_4 | CONTACT_FLAG_UNKNOWN_3 | CONTACT_FLAG_UNKNOWN_1)) == (CONTACT_FLAG_UNKNOWN_4 | CONTACT_FLAG_UNKNOWN_3)) {
+        param.unknown38.unknown00 |= CONTACT_FLAG_UNKNOWN_2;
       }
 
-      if ((param.unknown38 & CONTACT_FLAG_UNKNOWN_0) != 0) {
+      if ((param.unknown38.unknown00 & CONTACT_FLAG_UNKNOWN_0) != 0) {
         object->enter(enterInfo);
         if (!other->isChar()) {
           other->enter(otherEnterInfo);
         }
       }
 
-      if ((param.unknown38 & CONTACT_FLAG_UNKNOWN_1) != 0) {
+      if ((param.unknown38.unknown00 & CONTACT_FLAG_UNKNOWN_1) != 0) {
         object->contact(enterInfo);
         if (!other->isChar()) {
           other->contact(otherEnterInfo);
         }
       }
 
-      if ((param.unknown38 & CONTACT_FLAG_UNKNOWN_2) != 0) {
+      if ((param.unknown38.unknown00 & CONTACT_FLAG_UNKNOWN_2) != 0) {
         object->leave(leaveInfo);
         if (!other->isChar()) {
           other->leave(otherLeaveInfo);
         }
       }
 
-      if ((param.unknown38 & CONTACT_FLAG_UNKNOWN_1) != 0) {
-        param.unknown38 |= CONTACT_FLAG_UNKNOWN_3;
+      if ((param.unknown38.unknown00 & CONTACT_FLAG_UNKNOWN_1) != 0) {
+        param.unknown38.unknown00 |= CONTACT_FLAG_UNKNOWN_3;
       } else {
-        param.unknown38 &= ~CONTACT_FLAG_UNKNOWN_3;
+        param.unknown38.unknown00 &= ~CONTACT_FLAG_UNKNOWN_3;
       }
 
-      param.unknown38 &= ~CONTACT_FLAG_UNKNOWN_0;
-      if ((param.unknown38 & CONTACT_FLAG_UNKNOWN_2) != 0) {
+      param.unknown38.unknown00 &= ~CONTACT_FLAG_UNKNOWN_0;
+      if ((param.unknown38.unknown00 & CONTACT_FLAG_UNKNOWN_2) != 0) {
         contact = contacts->erase(contact);
       } else {
         ++contact;
       }
 
-      param.unknown38 &= ~(CONTACT_FLAG_UNKNOWN_0 | CONTACT_FLAG_UNKNOWN_1 | CONTACT_FLAG_UNKNOWN_2);
+      param.unknown38.unknown00 &= ~(CONTACT_FLAG_UNKNOWN_0 | CONTACT_FLAG_UNKNOWN_1 | CONTACT_FLAG_UNKNOWN_2);
     }
   }
 }
@@ -208,6 +208,81 @@ mm::mtl::List<ColiManager::Impl::ContactParam> *ColiManager::Impl::getContactLis
   return nullptr;
 }
 
+void ColiManager::Impl::addContactList(ColiObject *object, ColiObject *other, const ContactParam &param) {
+  if (object->isChar() && other->isChar()) {
+    // The contact list of a character exists, so the search has no end test.
+    u32 handle = object->m_coliObjUserData.unknown08;
+    ContactTable::iterator table = unknown70.begin();
+    while (table->unknown00 != handle) {
+      ++table;
+    }
+
+    mm::mtl::List<ContactParam> *contacts = table->unknown08;
+    mm::mtl::List<ContactParam>::iterator contact = contacts->begin();
+    for (; contact != contacts->end(); ++contact) {
+      ContactParam &found = *contact;
+      if (found.unknown34 == other->m_coliObjUserData.unknown08) {
+        if (found.unknown10 == unknown28) {
+          return;
+        }
+
+        found.unknown38.unknown00 |= CONTACT_FLAG_UNKNOWN_1;
+        found.unknown00 = param.unknown00;
+        found.unknown20 = param.unknown20;
+        found.unknown10 = param.unknown10;
+        return;
+      }
+    }
+
+    ContactParam added;
+    added.unknown00 = param.unknown00;
+    added.unknown20 = param.unknown20;
+    added.unknown10 = unknown28;
+    added.unknown30 = object->m_coliObjUserData.unknown08;
+    added.unknown34 = other->m_coliObjUserData.unknown08;
+    added.unknown38 = CONTACT_FLAG_UNKNOWN_0 | CONTACT_FLAG_UNKNOWN_1;
+    contacts->insert(contacts->end(), added);
+  }
+}
+
+void ColiManager::Impl::makeContactList(ColiObject *object, TColiCheckResult<256> &result, mm::mtl::List<ContactParam> *contacts) {
+  u32 count = result.getCount();
+  for (u32 i = 0; i < count; i++) {
+    ContactParam param(object->m_coliObjUserData.unknown08);
+    u32 handle = result.getHandle(i);
+    param.unknown34 = handle;
+    ColiObject *other = static_cast<ColiObject *>(m_pointerMap.getPtr(handle));
+    if (other == nullptr || other == object || other->getRefCount() == 1) {
+      continue;
+    }
+
+    bool isContact = false;
+    for (mm::mtl::List<ContactParam>::iterator contact = contacts->begin(); contact != contacts->end(); ++contact) {
+      ContactParam &found = *contact;
+      if (found.unknown34 == handle) {
+        if (found.unknown10 != unknown28) {
+          found.unknown38.unknown00 |= CONTACT_FLAG_UNKNOWN_1;
+          found.unknown00 = result.getPosition(i);
+          found.unknown20 = result.getNormal(i);
+          found.unknown10 = unknown28;
+          addContactList(other, object, found);
+        }
+        isContact = true;
+        break;
+      }
+    }
+
+    if (!isContact) {
+      param.unknown38 = CONTACT_FLAG_UNKNOWN_0 | CONTACT_FLAG_UNKNOWN_1;
+      param.unknown00 = result.getPosition(i);
+      param.unknown20 = result.getNormal(i);
+      param.unknown10 = unknown28;
+      contacts->push_back(param);
+      addContactList(other, object, param);
+    }
+  }
+}
+
 ColiObject *ColiManager::Impl::getObject(u32 handle, bool isCheck) const {
   if (isCheck && !m_pointerMap.isValid(handle)) {
     return nullptr;
@@ -239,7 +314,7 @@ void ColiManager::Impl::sendRemoveEvent(u32 handle) {
         ColiObject *other = static_cast<ColiObject *>(m_pointerMap.getPtr((*contact).unknown34));
         IColiEventListener::LeaveInfo leaveInfo = {object, other};
         IColiEventListener::LeaveInfo otherLeaveInfo = {other, object};
-        if (((*contact).unknown38 & CONTACT_FLAG_UNKNOWN_0) != 0) {
+        if (((*contact).unknown38.unknown00 & CONTACT_FLAG_UNKNOWN_0) != 0) {
           object->leave(leaveInfo);
           other->leave(otherLeaveInfo);
         }

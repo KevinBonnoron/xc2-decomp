@@ -4,6 +4,9 @@
 #include <new>
 #include <string.h>
 
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
+#include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_sampler_man.h"
@@ -14,12 +17,14 @@
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_res_mdo_mat.h"
+#include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_mdo_tex_list.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_mpf_sampler.h"
 #include "dr/dr_res_query_acc.h"
 #include "dr/dr_shd_man.h"
 #include "dr/dr_shd_mdo_dec_shd_obj.h"
+#include "dr/dr_shd_mdo_ext_tbl_obj.h"
 #include "dr/dr_shd_mdo_man.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_dbl_uniform_block.h" // IWYU pragma: keep
@@ -97,11 +102,11 @@ int DrMdoMat::getNodeAnmWrkRes(const u8 *data, u8 *work, MdoWrkMatRes *matRes) {
   if (work != nullptr) {
     const unknown701 *table = reinterpret_cast<const unknown701 *>(data + header->unknown78);
     unknown702 *nodeAnm = reinterpret_cast<unknown702 *>(work);
-    u32 dataOffset = table->unknown04;
+    const u8 *body = reinterpret_cast<const u8 *>(table) + table->unknown04;
     nodeAnm->unknown00 = table;
     nodeAnm->unknown08 = table;
     nodeAnm->unknown10 = table->unknown00;
-    nodeAnm->unknown18 = reinterpret_cast<const u8 *>(table) + dataOffset;
+    nodeAnm->unknown18 = body;
     matRes->unknown148 = nodeAnm;
   }
   return sizeof(unknown702);
@@ -150,7 +155,7 @@ void DrMdoMat::resetBillMdlInfo(MdoWrkMatRes *matRes, const u8 *data, bool isIns
         matRes->unknown160_1->unknown08 = data + table->unknown10;
         return;
       }
-      matRes->unknown160->unknown10 = data + table->unknown10;
+      matRes->unknown160->unknown10 = reinterpret_cast<const unknown850 *>(data + table->unknown10);
     }
   }
 }
@@ -213,6 +218,424 @@ void DrMdoMat::resetBaseMapMaterial(MdoWrkMatRes *matRes, const u8 *matData, con
     matRes->unknown48 = matData + reinterpret_cast<const unknown718 *>(matData + header->unknown54)->unknown00;
   }
   matRes->m_drShdMdoDecShdObj->changeMemShader(shaderData, matData, techniques);
+}
+
+void DrMdoMat::initBaseMapMaterial(MdoWrkMatRes *&matRes, const u8 *matData, const u8 *mdlData, const u8 *vertexData, const u8 *shaderData, const u8 *texData, int skipTexList) {
+  const MdsMatTopHeader *header = reinterpret_cast<const MdsMatTopHeader *>(matData);
+  const MdsMatTechnique *techniques = reinterpret_cast<const MdsMatTechnique *>(matData + header->unknown28);
+  int size = sizeof(MdoWrkMatRes) + header->unknown04 * sizeof(DrResMdoMat) + header->unknown14 * sizeof(f32) + header->unknown0c * sizeof(f32);
+  if (header->unknown34 != 0) {
+    size += sizeof(unknown717);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_1) {
+    size += getDispCallRes(matData, header->unknown4c, nullptr, nullptr);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_2) {
+    size += getFurShaderRes(matData, header->unknown50, nullptr, nullptr);
+  }
+  int texCount = skipTexList;
+  if (texCount == 0) {
+    texCount = texData != nullptr ? DrResMdoTexList::calcTextureMax(texData) : 0;
+  }
+  size += texCount * 8;
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_0) {
+    size += sizeof(unknown024);
+  }
+  int decSize = DrShdMdoExtTblObj::getDecWorkSize(header->unknown08, shaderData);
+  int nodeAnmSize = getNodeAnmWrkRes(mdlData, nullptr, nullptr);
+  int billSize = calcBillMdlInfo(mdlData, header->unknown08, false);
+  size += decSize + nodeAnmSize + billSize + 56;
+  u8 *work = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
+  matRes = static_cast<MdoWrkMatRes *>(static_cast<void *>(work));
+  memset(matRes, 0, sizeof(MdoWrkMatRes));
+  initMdlInfo(mdlData, matRes);
+  matRes->unknown10 = matData;
+  matRes->unknown00 = vertexData;
+  matRes->unknown08 = texData;
+  matRes->unknownf0 = texCount;
+  matRes->m_mdsMatTechnique = techniques;
+  matRes->unknown78 = matData;
+  matRes->unknown30 = header->unknown04;
+  matRes->unknown34 = header->unknown38;
+  matRes->unknown28 = reinterpret_cast<const MdsMatInfoHeader *>(matData + header->unknown00);
+  if (header->unknown20 != 0) {
+    matRes->unknown40 = reinterpret_cast<const unknown010 *>(matData + header->unknown20);
+  }
+  int offset = sizeof(MdoWrkMatRes);
+  if (matRes->unknown30 != 0) {
+    matRes->m_materialRes = static_cast<DrResMdoMat *>(static_cast<void *>(work + offset));
+    offset += matRes->unknown30 * sizeof(DrResMdoMat);
+    const MdsMatInfoHeader *info = matRes->unknown28;
+    DrResMdoMat *mat = matRes->m_materialRes;
+    for (int i = 0; i < matRes->unknown30; i++, info++, mat++) {
+      mat->setColor(info->unknown0c, info->unknown10, info->unknown14, info->unknown18);
+      mat->unknown18 = info->unknown1c;
+      mat->setName(reinterpret_cast<const char *>(matRes->unknown10 + info->unknown00));
+    }
+  }
+  if (header->unknown14 != 0) {
+    matRes->unknownf8 = static_cast<f32 *>(static_cast<void *>(work + offset));
+    matRes->unknownf4 = header->unknown14;
+    offset += header->unknown14 * sizeof(f32);
+    matRes->unknown38 = reinterpret_cast<const f32 *>(matRes->unknown10 + header->unknown10);
+    memcpy(matRes->unknownf8, matRes->unknown38, header->unknown14 * sizeof(f32));
+  }
+  if (header->unknown0c != 0) {
+    matRes->unknown100 = static_cast<f32 *>(static_cast<void *>(work + offset));
+    offset += header->unknown0c * sizeof(f32);
+    memset(matRes->unknown100, 0, header->unknown0c * sizeof(f32));
+  }
+  if (header->unknown34 != 0) {
+    matRes->unknown128 = static_cast<unknown717 *>(static_cast<void *>(work + offset));
+    offset += sizeof(unknown717);
+    matRes->unknown128->unknown00 = matData + header->unknown34;
+    matRes->unknown128->unknown08 = 0;
+    matRes->unknown128->unknown0c = 0;
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_1) {
+    offset += getDispCallRes(matData, header->unknown4c, work + offset, matRes);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_2) {
+    offset += getFurShaderRes(matData, header->unknown50, work + offset, matRes);
+  }
+  if (matRes->unknownf0 != 0) {
+    matRes->unknowne8 = static_cast<grlib::CGLibTextureBuffer **>(static_cast<void *>(work + offset));
+    offset += matRes->unknownf0 * 8;
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_0) {
+    matRes->unknown118 = static_cast<unknown024 *>(static_cast<void *>(work + offset));
+    offset += sizeof(unknown024);
+    for (int i = 0; i < 4; i++) {
+      matRes->unknown118->unknown00[i] = mm::Col3(1.0f, 1.0f, 1.0f);
+      matRes->unknown118->unknown30[i] = 1.0f;
+    }
+  }
+  matRes->m_drShdMdoDecShdObj = new (m_drMan->unknown10) DrShdMdoDecShdObj(shaderData, matData, techniques);
+  matRes->m_drShdMdoExtTblObj = static_cast<DrShdMdoExtTblObj *>(static_cast<void *>(work + offset));
+  offset += sizeof(DrShdMdoExtTblObj);
+  offset += matRes->m_drShdMdoExtTblObj->setDecObj(matRes->m_drShdMdoDecShdObj, work + offset, matData, header->unknown08, techniques, shaderData);
+  offset += getNodeAnmWrkRes(mdlData, work + offset, matRes);
+  createBillMdlInfo(matRes, work + offset, mdlData, header->unknown08, false);
+  offset += billSize;
+  matRes->unknown90 = static_cast<grlib::CGLibDblUniformArray *>(static_cast<void *>(work + offset));
+  DrShdUniformBlockMan::createUniformMaterialObj(matRes->unknown90, techniques, matData, matData, reinterpret_cast<const MdsMatInfoHeader *>(matData + header->unknown00), header->unknown04);
+  if (skipTexList == 0 && matRes->unknownf0 != 0) {
+    matRes->m_drResMdoTexList = new (m_drMan->unknown10) DrResMdoTexList(matRes->unknown08);
+    for (int i = 0; i < matRes->m_drResMdoTexList->unknown68; i++) {
+      matRes->unknowne8[i] = matRes->m_drResMdoTexList->getTexObj(i);
+    }
+  }
+  if (matRes->unknown00 == nullptr) {
+    matRes->m_drResMdoVertex = nullptr;
+  } else {
+    matRes->m_drResMdoVertex = new (m_drMan->unknown10) DrResMdoVertex(matRes->unknown00);
+  }
+  if (header->unknown5c != 0) {
+    matRes->m_drResMdoSampler = m_drMan->m_drMdlMan->m_drMdoSamplerMan->createSamplerSeamObj(matData + header->unknown5c);
+  }
+  if (matRes->unknown120 != nullptr) {
+    grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> *uniforms = matRes->unknown120->unknown08;
+    for (u32 i = 0; i < uniforms->unknown08; i++) {
+      (*uniforms)[i].updateData();
+    }
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_3) {
+    matRes->unknown48 = matData + reinterpret_cast<const unknown718 *>(matData + header->unknown54)->unknown00;
+  }
+  unknownfc |= unknown027_24;
+}
+
+void DrMdoMat::initInstMapMaterial(MdoWrkMatRes *&matRes, const u8 *matData, const u8 *mdlData, const u8 *shaderData, const u8 *texData, int skipTexList) {
+  const MdsMatTopHeader *header = reinterpret_cast<const MdsMatTopHeader *>(matData);
+  const MdsMatTechnique *techniques = reinterpret_cast<const MdsMatTechnique *>(matData + header->unknown28);
+  int size = sizeof(MdoWrkMatRes) + header->unknown04 * sizeof(DrResMdoMat) + header->unknown14 * sizeof(f32) + header->unknown0c * sizeof(f32);
+  if (header->unknown34 != 0) {
+    size += sizeof(unknown717);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_1) {
+    size += getDispCallRes(matData, header->unknown4c, nullptr, nullptr);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_2) {
+    size += getFurShaderRes(matData, header->unknown50, nullptr, nullptr);
+  }
+  int texCount = skipTexList;
+  if (texCount == 0) {
+    texCount = texData != nullptr ? DrResMdoTexList::calcTextureMax(texData) : 0;
+  }
+  size += texCount * 8;
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_0) {
+    size += sizeof(unknown024);
+  }
+  int decSize = DrShdMdoExtTblObj::getDecWorkSize(header->unknown08, shaderData);
+  int nodeAnmSize = getNodeAnmWrkRes(mdlData, nullptr, nullptr);
+  int billSize = calcBillMdlInfo(mdlData, header->unknown08, true);
+  size += decSize + nodeAnmSize + billSize + 56;
+  u8 *work = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
+  matRes = static_cast<MdoWrkMatRes *>(static_cast<void *>(work));
+  memset(matRes, 0, sizeof(MdoWrkMatRes));
+  initMdlInfo(mdlData, matRes);
+  matRes->unknown10 = matData;
+  matRes->unknown08 = texData;
+  matRes->unknownf0 = texCount;
+  matRes->unknown30 = header->unknown04;
+  matRes->unknown34 = header->unknown38;
+  matRes->m_mdsMatTechnique = techniques;
+  matRes->unknown78 = matData;
+  matRes->unknown28 = reinterpret_cast<const MdsMatInfoHeader *>(matData + header->unknown00);
+  if (header->unknown20 != 0) {
+    matRes->unknown40 = reinterpret_cast<const unknown010 *>(matData + header->unknown20);
+  }
+  int offset = sizeof(MdoWrkMatRes);
+  if (matRes->unknown30 != 0) {
+    matRes->m_materialRes = static_cast<DrResMdoMat *>(static_cast<void *>(work + offset));
+    offset += matRes->unknown30 * sizeof(DrResMdoMat);
+    const MdsMatInfoHeader *info = matRes->unknown28;
+    DrResMdoMat *mat = matRes->m_materialRes;
+    for (int i = 0; i < matRes->unknown30; i++, info++, mat++) {
+      mat->setColor(info->unknown0c, info->unknown10, info->unknown14, info->unknown18);
+      mat->unknown18 = info->unknown1c;
+      mat->setName(reinterpret_cast<const char *>(matRes->unknown10 + info->unknown00));
+    }
+  }
+  if (header->unknown14 != 0) {
+    matRes->unknownf8 = static_cast<f32 *>(static_cast<void *>(work + offset));
+    matRes->unknownf4 = header->unknown14;
+    offset += header->unknown14 * sizeof(f32);
+    matRes->unknown38 = reinterpret_cast<const f32 *>(matRes->unknown10 + header->unknown10);
+    memcpy(matRes->unknownf8, matRes->unknown38, header->unknown14 * sizeof(f32));
+  }
+  if (header->unknown0c != 0) {
+    matRes->unknown100 = static_cast<f32 *>(static_cast<void *>(work + offset));
+    offset += header->unknown0c * sizeof(f32);
+    memset(matRes->unknown100, 0, header->unknown0c * sizeof(f32));
+  }
+  if (header->unknown34 != 0) {
+    matRes->unknown128 = static_cast<unknown717 *>(static_cast<void *>(work + offset));
+    offset += sizeof(unknown717);
+    matRes->unknown128->unknown00 = matData + header->unknown34;
+    matRes->unknown128->unknown08 = 0;
+    matRes->unknown128->unknown0c = 0;
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_1) {
+    offset += getDispCallRes(matData, header->unknown4c, work + offset, matRes);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_2) {
+    offset += getFurShaderRes(matData, header->unknown50, work + offset, matRes);
+  }
+  if (matRes->unknownf0 != 0) {
+    matRes->unknowne8 = static_cast<grlib::CGLibTextureBuffer **>(static_cast<void *>(work + offset));
+    offset += matRes->unknownf0 * 8;
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_0) {
+    matRes->unknown118 = static_cast<unknown024 *>(static_cast<void *>(work + offset));
+    offset += sizeof(unknown024);
+    for (int i = 0; i < 4; i++) {
+      matRes->unknown118->unknown00[i] = mm::Col3(1.0f, 1.0f, 1.0f);
+      matRes->unknown118->unknown30[i] = 1.0f;
+    }
+  }
+  matRes->m_drShdMdoDecShdObj = new (m_drMan->unknown10) DrShdMdoDecShdObj(shaderData, matData, techniques);
+  matRes->m_drShdMdoExtTblObj = static_cast<DrShdMdoExtTblObj *>(static_cast<void *>(work + offset));
+  offset += sizeof(DrShdMdoExtTblObj);
+  offset += matRes->m_drShdMdoExtTblObj->setDecObj(matRes->m_drShdMdoDecShdObj, work + offset, matData, header->unknown08, techniques, shaderData);
+  offset += getNodeAnmWrkRes(mdlData, work + offset, matRes);
+  createBillMdlInfo(matRes, work + offset, mdlData, header->unknown08, true);
+  offset += billSize;
+  matRes->unknown90 = static_cast<grlib::CGLibDblUniformArray *>(static_cast<void *>(work + offset));
+  DrShdUniformBlockMan::createUniformMaterialObj(matRes->unknown90, techniques, matData, matData, reinterpret_cast<const MdsMatInfoHeader *>(matData + header->unknown00), header->unknown04);
+  if (skipTexList == 0 && matRes->unknownf0 != 0) {
+    matRes->m_drResMdoTexList = new (m_drMan->unknown10) DrResMdoTexList(matRes->unknown08);
+    for (int i = 0; i < matRes->m_drResMdoTexList->unknown68; i++) {
+      matRes->unknowne8[i] = matRes->m_drResMdoTexList->getTexObj(i);
+    }
+  }
+  if (header->unknown5c != 0) {
+    matRes->m_drResMdoSampler = m_drMan->m_drMdlMan->m_drMdoSamplerMan->createSamplerSeamObj(matData + header->unknown5c);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_3) {
+    matRes->unknown48 = matData + reinterpret_cast<const unknown718 *>(matData + header->unknown54)->unknown00;
+  }
+  if (matRes->unknown120_1 != nullptr) {
+    grlib::CGLibUniformArray<grlib::CGLibOneUniformBlock> *uniforms = matRes->unknown120_1->unknown08;
+    for (u32 i = 0; i < uniforms->unknown08; i++) {
+      (*uniforms)[i].updateData();
+    }
+  }
+  unknownfc |= unknown027_24;
+}
+
+void DrMdoMat::initMaterial(const u8 *matData, const u8 *vertexData, const u8 *mdlData, const u8 *texData, bool isStm) {
+  const MdsMatTopHeader *header = reinterpret_cast<const MdsMatTopHeader *>(matData);
+  const unknown851 *modelHeader = static_cast<const unknown851 *>(unknown50);
+  const MdsMatTechnique *techniques = reinterpret_cast<const MdsMatTechnique *>(matData + header->unknown28);
+  int size = sizeof(MdoWrkMatRes) + header->unknown04 * sizeof(DrResMdoMat) + header->unknown14 * sizeof(f32) + header->unknown0c * sizeof(f32);
+  if (header->unknown34 != 0) {
+    size += sizeof(unknown717);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_1) {
+    size += getDispCallRes(matData, header->unknown4c, nullptr, nullptr);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_2) {
+    size += getFurShaderRes(matData, header->unknown50, nullptr, nullptr);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_6) {
+    size += getFlagWaveRes(matData, header->unknown60, nullptr, nullptr);
+    unknownfc |= unknown027_6;
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_3) {
+    size += 16 * sizeof(mm::Col3);
+  }
+  int texCount = 0;
+  if (texData != nullptr) {
+    texCount = DrResMdoTexList::calcTextureMax(texData);
+    size += texCount * 8;
+  }
+  if (header->unknown40 != 0) {
+    size += sizeof(unknown023);
+    if (header->unknown40 & MdsMatTopHeader::AVATAR_FLAG_UNKNOWN_0) {
+      size += sizeof(grlib::CGLibOneUniformBlock);
+    }
+    if (header->unknown40 & MdsMatTopHeader::AVATAR_FLAG_UNKNOWN_1) {
+      size += sizeof(grlib::CGLibOneUniformBlock);
+    }
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_0) {
+    size += sizeof(unknown024);
+  }
+  size += getNodeAnmWrkRes(mdlData, nullptr, nullptr);
+  size = unknown990(size);
+  size += (static_cast<u32>(header->unknown04) / 32 + 1) * 4;
+  size = unknown990(size);
+  int billSize = calcBillMdlInfo(mdlData, 0, isStm);
+  size += billSize + sizeof(grlib::CGLibDblUniformArray);
+  u8 *work = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
+  unknown30 = static_cast<MdoWrkMatRes *>(static_cast<void *>(work));
+  memset(unknown30, 0, sizeof(MdoWrkMatRes));
+  initMdlInfo(mdlData, unknown30);
+  unknown30->unknown10 = matData;
+  if (modelHeader->unknown14 != 0) {
+    unknown30->unknown00 = vertexData;
+  }
+  unknown30->unknown08 = texData;
+  unknown30->unknownf0 = texCount;
+  unknown30->unknown30 = header->unknown04;
+  unknown30->unknown34 = header->unknown38;
+  unknown30->unknown28 = reinterpret_cast<const MdsMatInfoHeader *>(matData + header->unknown00);
+  unknown30->m_mdsMatTechnique = techniques;
+  unknown30->unknown78 = matData;
+  if (header->unknown24 != 0) {
+    const unknown852 *charMk = reinterpret_cast<const unknown852 *>(matData + header->unknown24);
+    unknown16a = charMk->unknown00;
+    m_mdsMatCharMkTexTbl = reinterpret_cast<const MdsMatCharMkTexTbl *>(matData + charMk->unknown04);
+  }
+  if (header->unknown20 != 0) {
+    unknown30->unknown40 = reinterpret_cast<const unknown010 *>(matData + header->unknown20);
+  }
+  int offset;
+  if (unknown30->unknown30 == 0) {
+    offset = sizeof(MdoWrkMatRes);
+  } else {
+    unknown30->m_materialRes = static_cast<DrResMdoMat *>(static_cast<void *>(work + sizeof(MdoWrkMatRes)));
+    offset = unknown30->unknown30 * sizeof(DrResMdoMat) + sizeof(MdoWrkMatRes);
+    const MdsMatInfoHeader *info = unknown30->unknown28;
+    DrResMdoMat *material = unknown30->m_materialRes;
+    for (int i = 0; i < unknown30->unknown30; i++, info++, material++) {
+      material->setColor(info->unknown0c, info->unknown10, info->unknown14, info->unknown18);
+      material->unknown18 = info->unknown1c;
+      material->setName(reinterpret_cast<const char *>(unknown30->unknown10 + info->unknown00));
+    }
+  }
+  if (header->unknown14 != 0) {
+    unknown30->unknownf8 = static_cast<f32 *>(static_cast<void *>(work + offset));
+    unknown30->unknownf4 = header->unknown14;
+    offset += header->unknown14 * sizeof(f32);
+    unknown30->unknown38 = reinterpret_cast<const f32 *>(unknown30->unknown10 + header->unknown10);
+    memcpy(unknown30->unknownf8, unknown30->unknown38, header->unknown14 * sizeof(f32));
+  }
+  if (header->unknown0c != 0) {
+    unknown30->unknown100 = static_cast<f32 *>(static_cast<void *>(work + offset));
+    offset += header->unknown0c * sizeof(f32);
+    memset(unknown30->unknown100, 0, header->unknown0c * sizeof(f32));
+  }
+  if (header->unknown34 != 0) {
+    unknown30->unknown128 = static_cast<unknown717 *>(static_cast<void *>(work + offset));
+    offset += sizeof(unknown717);
+    unknown30->unknown128->unknown00 = matData + header->unknown34;
+    unknown30->unknown128->unknown08 = 0;
+    unknown30->unknown128->unknown0c = 0;
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_1) {
+    offset += getDispCallRes(matData, header->unknown4c, work + offset, unknown30);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_2) {
+    offset += getFurShaderRes(matData, header->unknown50, work + offset, unknown30);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_6) {
+    offset += getFlagWaveRes(matData, header->unknown60, work + offset, unknown30);
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_3) {
+    const mm::Col3 *colors = m_drMan->m_drIniSys->unknown8a8;
+    m_avatarMapColor = static_cast<mm::Col3 *>(static_cast<void *>(work + offset));
+    for (int i = 0; i < 16; i++) {
+      m_avatarMapColor[i] = colors[i];
+    }
+    unknown30->unknown48 = matData + reinterpret_cast<const unknown718 *>(matData + header->unknown54)->unknown00;
+    offset += 16 * sizeof(mm::Col3);
+  }
+  if (unknown30->unknownf0 != 0) {
+    unknown30->unknowne8 = static_cast<grlib::CGLibTextureBuffer **>(static_cast<void *>(work + offset));
+    offset += unknown30->unknownf0 * 8;
+  }
+  if (header->unknown40 != 0) {
+    unknown30->unknown110 = static_cast<unknown023 *>(static_cast<void *>(work + offset));
+    unknown30->unknown110->unknown00 = header->unknown40;
+    unknown30->unknown110->unknown40 = nullptr;
+    unknown30->unknown110->unknown48 = nullptr;
+    unknown30->unknown110->m_avatarDollMat = false;
+    unknown30->unknown110->unknown08[0] = m_drMan->m_drPixlMan->getDammyTexObj();
+    unknown30->unknown110->unknown18[0] = nullptr;
+    unknown30->unknown110->unknown08[1] = m_drMan->m_drPixlMan->getDammyTexObj();
+    unknown30->unknown110->unknown18[1] = nullptr;
+    unknown30->unknown110->unknown30 = nullptr;
+    offset += sizeof(unknown023);
+    unknown30->unknown110->unknown28 = m_drMan->m_drPixlMan->getDammyTexObj();
+    if (header->unknown40 & MdsMatTopHeader::AVATAR_FLAG_UNKNOWN_0) {
+      unknown30->unknown110->unknown40 = static_cast<grlib::CGLibOneUniformBlock *>(static_cast<void *>(work + offset));
+      new (unknown30->unknown110->unknown40) grlib::CGLibOneUniformBlock();
+      offset += sizeof(grlib::CGLibOneUniformBlock);
+    }
+    if (header->unknown40 & MdsMatTopHeader::AVATAR_FLAG_UNKNOWN_1) {
+      unknown30->unknown110->unknown48 = static_cast<grlib::CGLibOneUniformBlock *>(static_cast<void *>(work + offset));
+      new (unknown30->unknown110->unknown48) grlib::CGLibOneUniformBlock();
+      offset += sizeof(grlib::CGLibOneUniformBlock);
+    }
+  }
+  if (header->unknown44 & MdsMatTopHeader::FLAG_UNKNOWN_0) {
+    unknown30->unknown118 = static_cast<unknown024 *>(static_cast<void *>(work + offset));
+    offset += sizeof(unknown024);
+    for (int i = 0; i < 4; i++) {
+      unknown30->unknown118->unknown00[i] = mm::Col3(1.0f, 1.0f, 1.0f);
+      unknown30->unknown118->unknown30[i] = 1.0f;
+    }
+  }
+  offset += getNodeAnmWrkRes(mdlData, work + offset, unknown30);
+  offset = unknown990(offset);
+  unknown30->unknown108 = static_cast<u32 *>(static_cast<void *>(work + offset));
+  offset += static_cast<u32>(header->unknown04) / 32 * 4;
+  offset += 4;
+  offset = unknown990(offset);
+  createBillMdlInfo(unknown30, work + offset, mdlData, header->unknown08, isStm);
+  unknown30->unknown90 = static_cast<grlib::CGLibDblUniformArray *>(static_cast<void *>(work + (offset + billSize)));
+  DrShdUniformBlockMan::createUniformMaterialObj(unknown30->unknown90, techniques, matData, matData, reinterpret_cast<const MdsMatInfoHeader *>(matData + header->unknown00), header->unknown04);
+  if (header->unknown40 != 0) {
+    if (header->unknown40 & MdsMatTopHeader::AVATAR_FLAG_UNKNOWN_0) {
+      unknown30->unknown110->unknown40->setup(0x100);
+    }
+    if (header->unknown40 & MdsMatTopHeader::AVATAR_FLAG_UNKNOWN_1) {
+      unknown30->unknown110->unknown48->setup(0x100);
+    }
+    setupAvatarTbl(header);
+  }
 }
 
 void DrMdoMat::resetInstMapMaterial(MdoWrkMatRes *matRes, const u8 *matData, const u8 *mdlData, const u8 *shaderData, const u8 *texData, int skipTexList) {
@@ -343,6 +766,41 @@ void DrMdoMat::initMpfMaterial(const u8 *matData, const u8 *vertexData, const u8
   initMdlInfo(mdlData, unknown30);
   if (isStm) {
     unknown30->m_drResMdoVertex = new (m_drMan->unknown10) DrResMdoVertex(unknown30->unknown00);
+  }
+}
+
+void DrMdoMat::setupResource(bool isStm) {
+  if (unknown30 == nullptr) {
+    return;
+  }
+  const MdsMatTopHeader *matHeader = reinterpret_cast<const MdsMatTopHeader *>(unknown30->unknown10);
+  if (unknown30->unknown120 != nullptr && unknown30->unknown120->unknown00 != 0) {
+    grlib::CGLibUniformArray<grlib::CGLibOneUniformBlock> *uniforms = unknown30->unknown120_1->unknown08;
+    for (u32 i = 0; i < uniforms->unknown08; i++) {
+      (*uniforms)[i].updateData();
+    }
+  }
+  if (matHeader->unknown5c != 0) {
+    unknown30->m_drResMdoSampler = m_drMan->m_drMdlMan->m_drMdoSamplerMan->createSamplerObj(unknown30->unknown10 + matHeader->unknown5c);
+  }
+  if (isStm) {
+    return;
+  }
+  if (unknown30->unknown00 != nullptr) {
+    unknown30->m_drResMdoVertex = m_drMan->m_drMdlMan->m_drMdoVertexMan->createVertexObj(unknown30->unknown00);
+  }
+  const unknown789 *modelHeader = reinterpret_cast<const unknown789 *>(unknown50);
+  if (modelHeader->unknown18 != 0) {
+    u32 size = DrShdMdoExtTblObj::getDecWorkSize(matHeader->unknown08, reinterpret_cast<const u8 *>(modelHeader) + modelHeader->unknown18) + 0x10;
+    unknown30->m_drShdMdoExtTblObj = static_cast<DrShdMdoExtTblObj *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
+    const MdsMatTechnique *technique = reinterpret_cast<const MdsMatTechnique *>(unknown30->unknown10 + matHeader->unknown28);
+    unknown30->m_drShdMdoDecShdObj = m_drMan->m_drShdMan->m_drShdMdoMan->createShaderObj(static_cast<const u8 *>(unknown50) + modelHeader->unknown18, unknown30->unknown10, technique);
+    unknown30->m_drShdMdoExtTblObj->setDecObj(unknown30->m_drShdMdoDecShdObj,
+                                              reinterpret_cast<u8 *>(unknown30->m_drShdMdoExtTblObj + 1),
+                                              unknown30->unknown10,
+                                              matHeader->unknown08,
+                                              technique,
+                                              static_cast<const u8 *>(unknown50) + modelHeader->unknown18);
   }
 }
 
@@ -532,7 +990,7 @@ int DrMdoMat::getFlagWaveRes(const u8 *data, u32 offset, u8 *work, MdoWrkMatRes 
   s64 uniformOffset = size;
   if (work != nullptr) {
     unknown009 *flagWave = reinterpret_cast<unknown009 *>(work);
-    flagWave->unknown08 = data + table->unknown04;
+    flagWave->unknown08 = reinterpret_cast<const unknown705 *>(data + table->unknown04);
     flagWave->unknown00 = reinterpret_cast<const u16 *>(data + table->unknown00);
     flagWave->unknown10 = table->unknown08;
     flagWave->unknown14 = 1;
@@ -555,6 +1013,118 @@ int DrMdoMat::getFlagWaveRes(const u8 *data, u32 offset, u8 *work, MdoWrkMatRes 
     matRes->unknown140 = flagWave;
   }
   return total;
+}
+
+// Inferred role: counts an item of a uniform array with num buffers, padded to 256 bytes; original name unknown. Used by createBillMdlInfo
+// (0x7100828888) for the one buffer and the two buffer arrays; with the two statements written in the loops it has 340 of 345 aligned instructions
+// and two wrong branch targets.
+template <int num, typename T> static void unknown903(grlib::CGLibUniformArray<T> *array, u32 size) { array->unknown0c += (size + (0x100 - size % 0x100) % 0x100) * num; }
+
+void DrMdoMat::createBillMdlInfo(MdoWrkMatRes *matRes, u8 *work, const u8 *mdlData, int declarationNum, bool isInstance) {
+  const unknown022 *header = reinterpret_cast<const unknown022 *>(mdlData);
+  if (!(header->unknown00 & (unknown022::FLAG_UNKNOWN_1 | unknown022::FLAG_UNKNOWN_2))) {
+    return;
+  }
+  const unknown714 *table = reinterpret_cast<const unknown714 *>(mdlData + header->unknown74);
+  unknown712 *billboard = static_cast<unknown712 *>(static_cast<void *>(work));
+  unknown724 *matrices;
+  size_t offset = 0;
+  if (header->unknown00 & unknown022::FLAG_UNKNOWN_1) {
+    matRes->unknown120 = billboard;
+    billboard->unknown10 = table->unknown04;
+    billboard->unknown18 = reinterpret_cast<const unknown719 *>(mdlData + table->unknown00);
+    billboard->unknown20 = reinterpret_cast<const unknown720 *>(mdlData + table->unknown08);
+    billboard->unknown00 = isInstance;
+    billboard->unknown08 = static_cast<grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> *>(static_cast<void *>(work + 0x28));
+    new (work + 0x28) grlib::CGLibDblUniformArray;
+    offset = 0x50;
+  }
+  if (header->unknown00 & unknown022::FLAG_UNKNOWN_2) {
+    if (isInstance) {
+      matRes->unknown160_1 = static_cast<unknown716 *>(static_cast<void *>(work + offset));
+      matRes->unknown160_1->unknown00 = 1;
+      matRes->unknown160_1->unknown10 = table->unknown14;
+      matRes->unknown160_1->unknown08 = mdlData + table->unknown10;
+    } else {
+      matrices = static_cast<unknown724 *>(static_cast<void *>(work + offset));
+      matRes->unknown160 = matrices;
+      matrices->unknown08 = 0;
+      matrices->unknown00 = static_cast<grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> *>(static_cast<void *>(work + offset + 0x40));
+      new (work + (offset + 0x40)) grlib::CGLibDblUniformArray;
+      matrices->m_drResQueryAcc = static_cast<DrResQueryAcc *>(static_cast<void *>(work + offset + 0x68));
+      new (work + offset + 0x68) DrResQueryAcc;
+      size_t head = offset + 0x70;
+      matrices->unknown18 = table->unknown14;
+      const u8 *source = mdlData + table->unknown10;
+      matrices->unknown20 = static_cast<mm::Mat44 *>(static_cast<void *>(work + head));
+      matrices->unknown10 = reinterpret_cast<const unknown850 *>(source);
+      int next = head + table->unknown14 * sizeof(mm::Mat44);
+      matrices->unknown28 = static_cast<f32 *>(static_cast<void *>(work + next));
+      s32 count = table->unknown14;
+      next += count * sizeof(u32);
+      u32 *flags = static_cast<u32 *>(static_cast<void *>(work + next));
+      s32 words = count / 32;
+      matrices->unknown30 = flags;
+      for (s32 i = 0; i < table->unknown14; i++, source += 0x60) {
+        memcpy(&matrices->unknown20[i], source, sizeof(mm::Mat44));
+        matrices->unknown28[i] = 0;
+      }
+      for (s32 i = 0; i <= words; i++) {
+        matrices->unknown30[i] = 0;
+      }
+    }
+  }
+  if (header->unknown00 & unknown022::FLAG_UNKNOWN_1) {
+    const unknown719 *entries = billboard->unknown18;
+    if (isInstance) {
+      unknown713 *uniforms = static_cast<unknown713 *>(static_cast<void *>(work));
+      uniforms->unknown08->setupArray(table->unknown04);
+      uniforms->unknown08->unknown0c = 0;
+      for (s32 i = 0; i < table->unknown04; i++) {
+        unknown903<1>(uniforms->unknown08, entries[i].unknown04 * 0x10);
+      }
+      unknown901(uniforms->unknown08);
+      uniforms->unknown08->unknown0c = 0;
+      for (s32 i = 0; i < table->unknown04; i++) {
+        unknown902(uniforms->unknown08, i, entries[i].unknown04 * 0x10);
+      }
+      const unknown719 *entry = billboard->unknown18;
+      for (s32 i = 0; i < table->unknown04; i++, entry++) {
+        f32 *buffer = static_cast<f32 *>((*uniforms->unknown08)[i].m_mapping);
+        const unknown720 *position = &matRes->unknown120->unknown20[entry->unknown00];
+        for (s32 j = 0; j < entry->unknown04; j++) {
+          buffer[j * 4 + 0] = position[j].x;
+          buffer[j * 4 + 1] = position[j].y;
+          buffer[j * 4 + 2] = position[j].z;
+          buffer[j * 4 + 3] = 1.0f;
+        }
+      }
+    } else {
+      billboard->unknown08->setupArray(table->unknown04);
+      billboard->unknown08->unknown0c = 0;
+      for (s32 i = 0; i < table->unknown04; i++) {
+        unknown903<2>(billboard->unknown08, entries[i].unknown04 * 0x10);
+      }
+      unknown901(billboard->unknown08);
+      billboard->unknown08->unknown0c = 0;
+      for (s32 i = 0; i < table->unknown04; i++) {
+        unknown902(billboard->unknown08, i, entries[i].unknown04 * 0x10);
+      }
+    }
+  }
+  if ((header->unknown00 & unknown022::FLAG_UNKNOWN_2) && !isInstance) {
+    matrices->unknown00->setupArray(table->unknown14);
+    matrices->unknown00->unknown0c = 0;
+    for (s32 i = 0; i < table->unknown14; i++) {
+      matrices->unknown00->unknown0c += 0x200;
+    }
+    unknown901(matrices->unknown00);
+    // The game clears the billboard array here (0x7100828d78), not the matrix array that the loop fills.
+    billboard->unknown08->unknown0c = 0;
+    for (s32 i = 0; i < table->unknown14; i++) {
+      unknown902(matrices->unknown00, i, 0x10);
+    }
+  }
 }
 
 void DrMdoMat::releaseBaseMapSeamMat(MdoWrkMatRes *matRes) {
@@ -651,6 +1221,19 @@ void DrMdoMat::releaseMpfMapSeamMat(MdoWrkMatRes *matRes) {
     matRes->unknown90 = nullptr;
   }
   matRes->unknowne8 = nullptr;
+}
+
+// A matrix parameter is stored in place in the float array of the material values (0x71008297ac, 0x710082a370); without the local `base`, matCall_MatxView differs in 6 instructions.
+void DrMdoMat::matCall_MatxView(const MdsMatInfoHeader *header, int valueIndex, int) {
+  u32 index = header->unknown40 + valueIndex;
+  mm::Mat44 *value = reinterpret_cast<mm::Mat44 *>(unknown30->unknownf8 + index);
+  const mm::Mat44 &base = *reinterpret_cast<const mm::Mat44 *>(unknown30->unknown38 + index);
+  value->unknown009(m_drMan->m_drCalcMan->m_drCalcViewWork->unknown00, base);
+}
+
+void DrMdoMat::matCall_MatxInvView(const MdsMatInfoHeader *header, int valueIndex, int) {
+  mm::Mat44 *value = reinterpret_cast<mm::Mat44 *>(unknown30->unknownf8 + (header->unknown40 + valueIndex));
+  value->unknown009(*reinterpret_cast<const mm::Mat44 *>(unknown30->unknown38 + (header->unknown40 + valueIndex)), m_drMan->m_drCalcMan->m_drCalcViewWork->unknown40);
 }
 
 void DrMdoMat::matCall_BaseColor(const MdsMatInfoHeader *header, int valueIndex, int matIndex) {
@@ -896,6 +1479,53 @@ void DrMdoMat::matCall_WaterFog(const MdsMatInfoHeader *header, int valueIndex, 
   value[9] = mm::clamp(fog, 0.0f, 1.0f);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the translation matrix of a point, returned by value. User: matCall_FurShader (0x710082a984). Filled in the body it gives 43 differing rows of 256.
+static inline mm::Mat44 makeTranslationMatrix(const mm::Vec3 &position) {
+  mm::Mat44 matrix;
+  matrix.unknown007(position);
+  return matrix;
+}
+
+void DrMdoMat::matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex, int matIndex) {
+  f32 *value = unknown30->unknownf8 + (header->unknown40 + valueIndex);
+  unknown007 *furShader = unknown30->unknown138;
+  unknown006 *entry = &furShader->unknown10[furShader->unknown00[matIndex]];
+  s32 prevCount = entry->unknown04;
+  mm::Vec3 delta = m_center - m_drMan->m_drCalcMan->m_drCalcViewWork->unknown400;
+  f32 distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+  if (distanceSq <= entry->unknown08 * entry->unknown08) {
+    f32 distance = sqrtf(distanceSq);
+    f32 nearDistance = entry->unknown08 * 0.2f;
+    s32 count;
+    if (!(nearDistance >= distance)) {
+      count = static_cast<s32>(mm::max((distance - nearDistance) / (entry->unknown08 * -0.8f) + 1.0f, 0.0f) * (entry->unknown00 + 1));
+    } else {
+      count = entry->unknown00;
+    }
+    entry->unknown04 = count;
+    f32 invCount = 1.0f / count;
+    mm::Vec3 length(0.0f, entry->unknown0c * entry->unknown10, 0.0f);
+    mm::Vec3 scale(sqrtf(m_matrix.rows[0][0] * m_matrix.rows[0][0] + m_matrix.rows[0][1] * m_matrix.rows[0][1] + m_matrix.rows[0][2] * m_matrix.rows[0][2]),
+                   sqrtf(m_matrix.rows[1][0] * m_matrix.rows[1][0] + m_matrix.rows[1][1] * m_matrix.rows[1][1] + m_matrix.rows[1][2] * m_matrix.rows[1][2]),
+                   sqrtf(m_matrix.rows[2][0] * m_matrix.rows[2][0] + m_matrix.rows[2][1] * m_matrix.rows[2][1] + m_matrix.rows[2][2] * m_matrix.rows[2][2]));
+    mm::Mat44 matrix = makeTranslationMatrix(mm::Vec3::zero);
+    matrix.unknown012();
+    mm::Vec3 direction = mm::unknown019(matrix, length);
+    value[0] = direction.x;
+    value[1] = direction.y;
+    value[2] = direction.z;
+    value[3] = invCount;
+    value[4] = invCount * entry->unknown0c;
+    value[5] = invCount * (1.0f - entry->unknown14);
+  } else {
+    entry->unknown04 = 0;
+  }
+  if (entry->unknown04 != prevCount) {
+    m_disp &= ~(unknown038_5 | unknown038_6);
+  }
+}
+
 void DrMdoMat::matCall_CalcBloom(const MdsMatInfoHeader *header, int valueIndex, int matIndex) {
   f32 *values = unknown30->unknownf8;
   u32 offset = header->unknown40;
@@ -914,7 +1544,7 @@ void DrMdoMat::matCall_VolumeTest(const MdsMatInfoHeader *header, int valueIndex
 // Measured forms (1.0.0: 0x71007f937c, 397 instructions): the game inlines the release functions of the sampler, texture, vertex and shader managers and the uniform array release
 // (unknown001). The billboard uniforms (unknown120) are read once into a local and, in the instance map branch, into a second local for the other view of the union (unknown120_1),
 // because the game keeps the pointer in a register and clears the array pointer through it once, after the tail shared by the two loops (stride 0x38 and 0x28): reading
-// `unknown30->unknown120` again after the calls reloads it and gives no shared store. The occlusion view (unknown160_2) is read before the matrices (unknown160) and read again after
+// `unknown30->unknown120` again after the calls reloads it and gives no shared store. The occlusion view (unknown160) is read before the matrices (unknown160) and read again after
 // the store that clears their array (a null array reuses the first load). The pointer of the shader extension tables is cleared twice and the texture array pointer (unknowne8) is
 // cleared in place of the texture list pointer (m_drResMdoTexList) in the game.
 void DrMdoMat::releaseMat() {
@@ -974,12 +1604,12 @@ void DrMdoMat::releaseMat() {
     unknown30->unknown140->unknown18->unknown001();
     unknown30->unknown140->unknown18 = nullptr;
   }
-  unknown724 *occlusion = unknown30->unknown160_2;
+  unknown724 *occlusion = unknown30->unknown160;
   if (unknown30->unknown160 != nullptr && unknown30->unknown160->unknown08 == 0) {
     if (unknown30->unknown160->unknown00 != nullptr) {
       unknown30->unknown160->unknown00->unknown001();
       unknown30->unknown160->unknown00 = nullptr;
-      occlusion = unknown30->unknown160_2;
+      occlusion = unknown30->unknown160;
     }
     occlusion->m_drResQueryAcc->releaseQuery();
   }
@@ -1006,6 +1636,49 @@ void DrMdoMat::releaseMat() {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: writes a position to three floats of the billboard uniforms. User: updateBillTbl (0x710080971c, 172 instructions). Written out in both arms, the loads and stores are paired differently
+// (167 aligned instructions, 7 blocks).
+static void writeBillPosition(f32 &x, f32 &y, f32 &z, const mm::Vec3 &value) {
+  x = value.x;
+  y = value.y;
+  z = value.z;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: writes the size of a billboard, scaled by the length of the z axis of its matrix. User: updateBillTbl (0x710080971c). Written in the arm it gives 170 instructions.
+static void writeBillSize(f32 &radius, f32 scale, const mm::Mat44 &matrix) {
+  mm::Vec3 axis = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
+  radius = scale * sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+}
+
+void DrMdoMat::updateBillTbl() {
+  unknown712 *bill = unknown30->unknown120;
+  if (bill != nullptr && bill->unknown10 != 0) {
+    const mm::Mat44 *matrices = unknown60[DrMan::s_nDblMemIdx];
+    mm::Vec3 axis = mm::unknown019(m_matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
+    f32 scale = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    const unknown719 *entry = bill->unknown18;
+    for (int i = 0, count = bill->unknown10; i < count; i++, entry++) {
+      f32 *work = static_cast<f32 *>((*bill->unknown08)[i].getBuff());
+      const unknown720 *positions = &bill->unknown20[entry->unknown00];
+      for (int j = 0; j < entry->unknown04; j++) {
+        const unknown720 &position = positions[j];
+        int index = j * 4;
+        if (position.unknown0e & 1) {
+          mm::Vec3 point = matrices[position.unknown0c].unknown023(position);
+          writeBillPosition(work[index], work[index + 1], work[index + 2], point);
+          writeBillSize(work[index + 3], scale, matrices[position.unknown0c]);
+        } else {
+          writeBillPosition(work[index], work[index + 1], work[index + 2], position);
+          work[index + 3] = scale;
+        }
+      }
+      (*bill->unknown08)[i].updateData();
+    }
+  }
+}
+
 // The colour tables are written as u32 bit patterns and the chain unknown30->unknown110 is read again in each block: with f32/Col4 stores (or
 // a local for the chain) clang fully unrolls the 16-entry loops (98 instructions against 66); the u32 words keep them rolled like the game
 // (0x7100828dec). The `current` local before the header copy is measured: without it the copy swaps x8/x9 (66 = 66, 14 rows).
@@ -1029,7 +1702,7 @@ void DrMdoMat::setupAvatarTbl(const MdsMatTopHeader *header) {
     words[9] = 0x3eac8b44;
     words[10] = 0x3eac8b44;
     words[11] = 0x3f800000;
-    if (header->unknown40 & 4) {
+    if (header->unknown40 & MdsMatTopHeader::AVATAR_FLAG_UNKNOWN_2) {
       unknown023 *current = unknown30->unknown110;
       const u8 *base = reinterpret_cast<const u8 *>(header);
       const u32 *source = reinterpret_cast<const u32 *>(base + header->unknown48);
@@ -1048,6 +1721,54 @@ void DrMdoMat::setupAvatarTbl(const MdsMatTopHeader *header) {
       words[i * 4 + 2] = 0x3f000000;
       words[i * 4 + 3] = 0x3f800000;
     }
+  }
+}
+
+void DrMdoMat::updateFlagWaveTbl() {
+  unknown009 *flagWave = unknown30->unknown140;
+  if (flagWave == nullptr || (unknown168 & 0x400)) {
+    return;
+  }
+  unknown168 |= 0x400;
+  flagWave = unknown30->unknown140;
+  if (flagWave->unknown10 == 0) {
+    return;
+  }
+  f32 frameTime = m_frameSpd * m_drMan->unknown1c8c;
+  f32 time = frameTime * 0.033333335f;
+  for (u32 i = 0; i < static_cast<u32>(flagWave->unknown10); i++) {
+    f32 *buff = static_cast<f32 *>((*flagWave->unknown18)[i].getBuff());
+    f32 random = flagWave->unknown20[i];
+    const unknown705 *data = &flagWave->unknown08[i];
+    flagWave->unknown20[i] = time + random;
+    f32 base = data->unknown08 * mm::DEG_TO_RAD;
+    f32 angle = base + sinf(random * 0.1f) * 0.01f;
+    f32 cosine = cosf(angle);
+    f32 sine = sinf(angle);
+    f32 width = data->unknown04;
+    f32 height = data->unknown00;
+    f32 quarter = height * 0.25f;
+    f32 cosWidth = cosine * width;
+    f32 slope = random * height;
+    f32 offset = random * quarter;
+    f32 sinWidth = sine * width;
+    buff[0] = cosWidth;
+    buff[1] = -sinWidth;
+    buff[4] = cosWidth;
+    buff[5] = sinWidth;
+    buff[6] = slope;
+    buff[2] = offset;
+    buff[3] = 0.0f;
+    buff[7] = (unknownfc & 0x40) ? data->unknown0c[0] : 0.0f;
+    buff[8] = data->unknown0c[1];
+    buff[9] = data->unknown0c[2];
+    buff[10] = data->unknown0c[3];
+    buff[11] = 0.0f;
+    if (flagWave->unknown14) {
+      memcpy((*flagWave->unknown18)[i].getOldBuff(), buff, 0x30);
+      flagWave->unknown14 = 0;
+    }
+    (*flagWave->unknown18)[i].updateData();
   }
 }
 } // namespace ml

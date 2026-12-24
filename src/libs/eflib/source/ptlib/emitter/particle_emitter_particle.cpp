@@ -7,6 +7,7 @@
 #include "mm_math/mm_vec3_na.h"
 #include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/emitter/particle_emitter_ext.h"
+#include "ptlib/emitter/particle_emitter_manager.h"
 #include "ptlib/emitter/particle_emitter_param.h"
 #include "ptlib/emitter/particle_emitter_particle.h"
 #include "ptlib/math/particle_keyframe_ip.h"
@@ -30,6 +31,26 @@ inline f32 unknown007(f32 angle) {
     angle += 6.2831855f;
   }
   return angle;
+}
+
+// Inferred role: evaluates one speed keyframe step and returns the speed value; original name unknown.
+inline f32 unknown009(ParticleObj *self, EmitterObj *emitter, unknown006 *speed, EmitterArg *arg, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame) {
+  f32 value = 1.0f;
+  int hasKey = 0;
+  if (speed->unknown0c != 0) {
+    arg->get_kf(&keyFrame, speed->unknown0c, 2, frame, self->m_extParam->unknown214[0], &self->m_extParam->unknown190[0], &self->unknownd8[0], emitter->unknown2b8[0]);
+    value = keyFrame.keyrand_get_ip1(&self->m_extParam->unknown190[0], emitter->unknown268);
+    hasKey = 1;
+  }
+  if (speed->unknown08 != 0) {
+    value *= self->unknownac.z;
+  } else if (speed->unknown0a != 0) {
+    arg->get_kf(&keyFrame, speed->unknown0a, 2, emitterFrame, emitter->unknown250[3], &emitter->unknown220[0], &self->unknownd8[0], emitter->unknown2b8[0]);
+    value *= keyFrame.keyrand_get_ip1(&emitter->unknown220[0], emitter->unknown268);
+  } else if (!hasKey) {
+    value = self->unknownac.y;
+  }
+  return value;
 }
 
 } // namespace
@@ -128,6 +149,24 @@ void ParticleObj::move_common_keyframe_uv23(vec2f *uv0, vec2f *uv1, f32 *rotatio
   keyFrame.get_ip2(uv0, 0);
   keyFrame.get_ip2(uv1, 4);
   *rotation = keyFrame.get_ip1(8);
+}
+
+void ParticleObj::move01_common_posVec(EmitterObj *emitter, int isFit) {
+  EmitterManager *manager = EmitterManager::getPtr();
+  f32 speed = emitter->m_param.speed * manager->unknown1700[emitter->m_param.unknown90];
+  mm::Vec3 offset;
+  offset.x = unknownac.x * unknown30.x;
+  offset.y = unknownac.x * unknown30.y;
+  offset.z = unknownac.x * unknown30.z;
+  calcGravity(emitter, speed, offset);
+  calcWind(emitter, offset);
+  calcNoise(emitter, offset);
+  calcVortex2(emitter, offset);
+  calcNewton(emitter, offset);
+  unknown10.x += speed * offset.x;
+  unknown10.y += speed * offset.y;
+  unknown10.z += speed * offset.z;
+  calcIsFit(isFit, emitter, offset);
 }
 
 void ParticleObj::emitter_create_local_common_grav_wind(EmitterObj *emitter) {
@@ -290,6 +329,34 @@ void ParticleObj::calcIsFit(int isFit, EmitterObj *emitter, mm::Vec3 &direction)
     } else {
       calc_fit(unknown94.x, unknown94.y, &direction);
     }
+  }
+}
+
+void ParticleObj::calcSpeedKeyframe(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame) {
+  unknown006 *speed = emitter->unknown1c0;
+  if (speed == nullptr) {
+    return;
+  }
+  EmitterArg *arg = emitter->unknown98;
+  if (emitter->unknown280 > 1.0f) {
+    f32 start = frame - emitter->unknown280 * unknownbc;
+    if (start <= 0.0f) {
+      start = 1.0f;
+    }
+    if (speed->unknown0c != 0) {
+      unknownd8[0] = &arg->unknown24c[speed->unknown0c];
+    } else if (speed->unknown08 != 0) {
+      unknownd8[0] = &arg->unknown24c[speed->unknown08];
+    } else if (speed->unknown0a != 0) {
+      unknownd8[0] = &arg->unknown24c[speed->unknown0a];
+    }
+    unknownac.x = 0.0f;
+    while (start <= frame) {
+      unknownac.x += unknown009(this, emitter, speed, arg, keyFrame, frame, emitterFrame) * emitter->getEmitterScale();
+      start += 1.0f;
+    }
+  } else {
+    unknownac.x = unknown009(this, emitter, speed, arg, keyFrame, frame, emitterFrame) * emitter->getEmitterScale();
   }
 }
 

@@ -4,6 +4,7 @@
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/adapter/gf_menu_game_adapter.h"
 #include "gf/menu/adapter/gf_menu_item_adapter.h"
@@ -32,7 +33,10 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
+#include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_manager.h"
@@ -61,8 +65,9 @@ GfMenuObjMercenaries::GfMenuObjMercenaries(u32 handle)
       unknown0a8(nullptr), unknown0b0(nullptr), unknown0b8(nullptr), unknown0e8(this), unknown388(0) {
   unknown0c0 = nullptr;
   unknown0c8 = nullptr;
-  unknown0d0 = 0;
-  unknown0d8 = 0;
+  for (u32 i = 0; i < 8; i++) {
+    unknown0d0[i] = 0;
+  }
   unknown0e0 = 0;
 }
 
@@ -698,6 +703,80 @@ void GfMenuObjMercenaries::MainListener::reciveEvent(const ui::EventData &event,
   ui::UIObjectListener::reciveEvent(event, handle);
 }
 
+void GfMenuObjMercenaries::LocationListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  ui::UIObjectAcc main(m_menuObjMercenaries->unknown18);
+  switch (event.unknown00) {
+  case 1: {
+    ui::UIObjectAcc info(main.searchChild("LAY_mer_info"));
+    info.setDisp(true);
+    setupMercenaries(info);
+    for (u32 i = 1; i < 9; i++) {
+      ui::UIObjectAcc flag(acc.duplicateChild("LAY_loc_flag"));
+      if (!flag.isValid()) {
+        return;
+      }
+      flag.setDisp(true);
+      setupLocationZone(flag, i);
+    }
+    setupLocation(acc);
+    ui::UICtrlRevolveSelect::RevolveSetting setting;
+    setting.unknown00 = 360;
+    setting.unknown02 = 2;
+    setting.unknown10 = 0.5f;
+    setting.unknown20 = 0;
+    setting.unknown0c = 300;
+    setting.unknown08 = mm::Pnt<s16>(400, 450);
+    setting.unknown04 = 0.5f;
+    setting.unknown28 = ui::CURVE_TYPE_SIN90;
+    setting.unknown18 = 0.8f;
+    setting.unknown1c = 0;
+    setting.unknown24 = ui::CURVE_TYPE_SIN90;
+    m_menuObjMercenaries->unknown48 = ui::UICtrlRevolveSelect::create(handle, setting, m_menuObjMercenaries->unknown40);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  case 8:
+    if (event.unknown0c == 1) {
+      unknown003(m_menuObjMercenaries->unknown18, "LAY_location");
+      ui::UIObjectAcc owner(m_menuObjMercenaries->unknown18);
+      unknown163(owner.searchChild("LAY_mission"), GfMenuTypes::unknown003_33, 0);
+    } else if (event.unknown0c == 2) {
+      unknown164(handle, GfMenuTypes::unknown003_34);
+      unknown163(main.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0);
+    }
+    break;
+  case GfMenuTypes::unknown003_33: {
+    for (u32 i = 0; i < 8; i++) {
+      m_menuObjMercenaries->unknown0d0[i] = i + 1;
+    }
+    for (u32 i = 0; i < 8; i++) {
+      u32 flag = acc.searchDuplicatedChild("LAY_loc_flag", i);
+      if (m_menuObjMercenaries->unknown0d0[i] == 0) {
+        ui::UIObjectAcc(flag).setDisp(false);
+      } else {
+        m_menuObjMercenaries->unknown40->addObject(flag);
+      }
+    }
+    GfMenuObject::enableInput(handle);
+    acc.setDisp(true);
+    unknown002(m_menuObjMercenaries->unknown18, "LAY_loc_select");
+    setFadeIn(handle);
+    GfMenuObjOperationInfo::open(handle, acc.searchChild("LAY_mis_select"), 0, 0);
+    break;
+  }
+  case GfMenuTypes::unknown003_34: {
+    unknown003(m_menuObjMercenaries->unknown18, "LAY_loc_select");
+    GfMenuObject::disableInput(handle);
+    setFadeOut(handle);
+    break;
+  }
+  }
+}
+
 void GfMenuObjMercenaries::LocationSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
@@ -1185,6 +1264,87 @@ void GfMenuObjMercenaries::LaunchListener::reciveEvent(const ui::EventData &even
     return;
   }
   ui::UIObjectListener::reciveEvent(event, handle);
+}
+
+// Ruling 8 (P4): the nine listener blocks (look up the layout, new at its own line of the original file, register, attach call 0x4c) are written out. A template helper taking the
+// listener type matches the code (579 of 579 instructions) but has one operator new line where the game has nine (215, 262, 267, 272, 277, 282, 287, 292, 297).
+void GfMenuObjMercenaries::initialize() {
+  ui::UIObjectAcc acc(unknown18);
+  u32 main = acc.searchChild("LAY_main");
+// __LINE__ must be 215 as in the original file: it is the line argument of operator new.
+#line 215
+  unknown173(main, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this));
+  attachExternalCall(0x4c, main);
+  u32 location = acc.searchChild("LAY_location");
+// __LINE__ must be 262 as in the original file: it is the line argument of operator new.
+#line 262
+  unknown173(location, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LocationListener(this));
+  attachExternalCall(0x4c, location);
+  u32 locationSelect = acc.searchChild("LAY_loc_select");
+// __LINE__ must be 267 as in the original file: it is the line argument of operator new.
+#line 267
+  unknown173(locationSelect, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LocationSelectListener(this));
+  attachExternalCall(0x4c, locationSelect);
+  u32 mission = acc.searchChild("LAY_mission");
+// __LINE__ must be 272 as in the original file: it is the line argument of operator new.
+#line 272
+  unknown173(mission, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MissionListener(this));
+  attachExternalCall(0x4c, mission);
+  u32 missionList = acc.searchChild("LAY_mis_list");
+// __LINE__ must be 277 as in the original file: it is the line argument of operator new.
+#line 277
+  unknown173(missionList, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MissionListListener(this));
+  attachExternalCall(0x4c, missionList);
+  u32 missionDetail = acc.searchChild("LAY_mis_detail");
+// __LINE__ must be 282 as in the original file: it is the line argument of operator new.
+#line 282
+  unknown173(missionDetail, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MissionDetailListener(this));
+  attachExternalCall(0x4c, missionDetail);
+  u32 fieldSkill = acc.searchChild("LAY_fs_activate");
+// __LINE__ must be 287 as in the original file: it is the line argument of operator new.
+#line 287
+  unknown173(fieldSkill, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MissionFieldSkillListener(this));
+  attachExternalCall(0x4c, fieldSkill);
+  u32 reward = acc.searchChild("LAY_reward");
+// __LINE__ must be 292 as in the original file: it is the line argument of operator new.
+#line 292
+  unknown173(reward, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MissionRewardListener(this));
+  attachExternalCall(0x4c, reward);
+  u32 form = acc.searchChild("LAY_form");
+// __LINE__ must be 297 as in the original file: it is the line argument of operator new.
+#line 297
+  unknown173(form, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LaunchListener(this));
+  attachExternalCall(0x4c, form);
+  ui::UISelectObjList::CreateParam createParam;
+  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown30 = ui::UISelectObjList::create(createParam);
+  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown40 = ui::UISelectObjList::create(createParam);
+  unknown0b8 = GfMenuBladeList::create();
+  unknown0b8->setIndex(0);
+  unknown0c0 = GfMenuBladeList::create();
+  unknown0c0->setIndex(0);
+  unknown0c8 = GfMenuBladeList::create();
+  unknown0c8->setIndex(0);
+  unknown50 = GfMenuBladeList::create();
+  unknown50->setIndex(0);
+  unknown58 = GfMenuFieldSkillList::create();
+  ui::UIListInfoBase::SetupParam fieldSkillParam;
+  fieldSkillParam.unknown08 = 1;
+  unknown58->setup(getAllocator(ALLOCATOR_UNKNOWN_0), fieldSkillParam);
+  unknown60 = GfMenuBladeList::create();
+  unknown60->setIndex(0);
+  unknown0a8 = GfMenuBladeList::create();
+  unknown0b0 = GfMenuFieldSkillList::create();
+  unknown0b0->setup(getAllocator(ALLOCATOR_UNKNOWN_0), fieldSkillParam);
+  m_menuMissionList = GfMenuMissionList::create();
+  m_menuMissionList->setIndex(0);
+  m_menuTeamList = GfMenuTeamList::create();
+  m_menuTeamList->setIndex(0);
+  unknown380 = unknown160();
+  unknown380->unknown162(1);
+  m_menuCallContext = GfMenuCallContext::create();
+  GfMenuObject::initialize();
 }
 
 } // namespace gf

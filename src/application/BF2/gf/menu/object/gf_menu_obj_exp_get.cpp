@@ -4,6 +4,7 @@
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_mtl/queue.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
@@ -51,6 +52,133 @@ void GfMenuObjExpGet::initialize() {
   GfMenuObject::initialize();
   GfMenuManyObjects::unknown002<ExpGetInfo>(GfMenuManyObjects::unknown001_4, 64);
   GfMenuManyObjects::unknown002<ExpGetInfo>(GfMenuManyObjects::unknown001_5, 64);
+}
+
+static void unknown004(u32 queueType, u32 handle) {
+  if (!GfMenuManyObjects::get()->unknown50[queueType]) {
+    mm::mtl::Queue<GfMenuObjExpGet::ExpGetInfo> *queue = static_cast<mm::mtl::Queue<GfMenuObjExpGet::ExpGetInfo> *>(GfMenuManyObjects::get()->unknown10[queueType]);
+    if (queue != nullptr && queue->size() != 0) {
+      GfMenuObjExpGet::ExpGetInfo info = queue->front();
+      GfMenuObjExpGet::sendOpen(handle, info);
+    }
+  }
+}
+
+void GfMenuObjExpGet::ListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    break;
+  case 0x21: {
+    ui::UIObjectAcc item(acc.searchDuplicatedChild("LAY_main_root", event.unknown10_u16));
+    if (!item.isValid()) {
+      break;
+    }
+    int type = event.unknown08;
+    ui::UIObjectAcc target(item.unknown10);
+    GfMenuObjUtil::CtrlParam ctrl;
+    switch (type) {
+    case 0:
+      ctrl.unknown08 = 1;
+      ctrl.unknown00 = 1.0f;
+      break;
+    case 1:
+    case 2:
+      ctrl.unknown008("cmn_fade_btresult", "fadein");
+      break;
+    case 3:
+      ctrl.unknown008("cmn_zoomin_a", "fadein");
+      break;
+    }
+    ctrl.unknown04 = (event.unknown10_u16 << 8) | (type << 24) | 1;
+    int id = GfMenuObjUtil::startCtrl(target.unknown10, ctrl, nullptr);
+    if (id == -1) {
+      if (type == 1) {
+        removeObject2(item);
+      } else {
+        removeObject(item);
+      }
+    } else {
+      hookCtrlEvent(acc.unknown10, id);
+    }
+    break;
+  }
+  case 0x22: {
+    ui::UIObjectAcc item(acc.searchDuplicatedChild("LAY_main_root", event.unknown08_u16));
+    if (!item.isValid()) {
+      break;
+    }
+    if (event.unknown0a == 0) {
+      removeObject(item);
+      unknown004(GfMenuManyObjects::unknown001_4, handle);
+    } else {
+      removeObject2(item);
+      unknown004(GfMenuManyObjects::unknown001_5, handle);
+    }
+    break;
+  }
+  case 3: {
+    u32 param = event.unknown08;
+    if (param == 0) {
+      break;
+    }
+    u16 index = param >> 8;
+    ui::UIObjectAcc item(acc.searchDuplicatedChild("LAY_main_root", index));
+    if (!item.isValid()) {
+      break;
+    }
+    u32 type = param >> 24;
+    u32 kind = param & 0xff;
+    if (kind == 1) {
+      GfMenuObjUtil::CtrlParam ctrl;
+      if (type == 3) {
+        ui::UIObjectAcc anim(item.searchChild("IMG_lvup_anim"));
+        anim.startAnimation("start", false);
+        ctrl.unknown00 = 2.0f;
+      } else if (type == 0) {
+        ctrl.unknown00 = 2.0f;
+      } else {
+        ctrl.unknown00 = 0.01f;
+      }
+      ctrl.unknown04 = (type << 24) | (index << 8) | 2;
+      ctrl.unknown08 = 0;
+      int id = GfMenuObjUtil::startCtrl(item.unknown10, ctrl, nullptr);
+      if (id == -1) {
+        removeExpGet(acc, item, type);
+      } else {
+        hookCtrlEvent(acc.unknown10, id);
+      }
+    } else if (kind == 2) {
+      GfMenuObjUtil::CtrlParam ctrl;
+      switch (type) {
+      case 3:
+        ctrl.unknown008("cmn_zoomin_a", "fadeout");
+        break;
+      case 0:
+        ctrl.unknown08 = 2;
+        ctrl.unknown00 = 1.0f;
+        break;
+      default:
+        ctrl.unknown08 = 0;
+        ctrl.unknown00 = 0.01f;
+        break;
+      }
+      ctrl.unknown04 = (type << 24) | (index << 8) | 3;
+      int id = GfMenuObjUtil::startCtrl(item.unknown10, ctrl, nullptr);
+      if (id == -1) {
+        removeExpGet(acc, item, type);
+      } else {
+        hookCtrlEvent(acc.unknown10, id);
+      }
+    } else if (kind == 3) {
+      removeExpGet(acc, item, type);
+    }
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 void GfMenuObjExpGet::finalize() { GfMenuObject::finalize(); }
@@ -116,6 +244,40 @@ void GfMenuObjExpGet::removeObject(ui::UIObjectAcc acc) {
   GfMenuManyObjects::remove<ExpGetInfo>(GfMenuManyObjects::unknown001_4, acc.unknown10);
   acc.setDisp(false);
   acc.setTerm();
+}
+
+void GfMenuObjExpGet::removeExpGet(ui::UIObjectAcc acc, ui::UIObjectAcc item, u32 type) {
+  using ExpGetQueue = mm::mtl::Queue<ExpGetInfo>;
+  if (type == 1) {
+    removeObject2(item);
+  } else {
+    removeObject(item);
+    if (type == 2 && !GfMenuManyObjects::get()->unknown50[GfMenuManyObjects::unknown001_5]) {
+      ExpGetQueue *queue = static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[GfMenuManyObjects::unknown001_5]);
+      if (queue != nullptr && !queue->empty()) {
+        ExpGetInfo info = queue->front();
+        sendOpen(acc.unknown10, info);
+        GfMenuManyObjects::remove<ExpGetInfo>(GfMenuManyObjects::unknown001_5, info.unknown08);
+      }
+    }
+  }
+  const auto queueType = GfMenuManyObjects::unknown001_4;
+  size_t i = 0;
+  size_t count = 0;
+  size_t size = static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[queueType])->size();
+  for (; i < size; i++) {
+    GfMenuManyObjects *pooled = GfMenuManyObjects::get();
+    if (!pooled->unknown50[queueType]) {
+      ExpGetQueue *queue = static_cast<ExpGetQueue *>(pooled->unknown10[queueType]);
+      if (queue != nullptr && !queue->empty()) {
+        count += (*queue)[static_cast<u32>(i)].m_openParam.unknown00 == 2;
+      }
+    }
+    size = static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[queueType])->size();
+  }
+  if (count == 0 && !static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[GfMenuManyObjects::unknown001_5])->empty()) {
+    GfMenuManyObjects::closeAll<ExpGetInfo>(GfMenuManyObjects::unknown001_5, &GfMenuObjExpGet::close2);
+  }
 }
 
 void GfMenuObjExpGet::sendOpen(u32 handle, const ExpGetInfo &info) {

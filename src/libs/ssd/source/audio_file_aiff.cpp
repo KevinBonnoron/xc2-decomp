@@ -1,8 +1,42 @@
+#include <string.h>
+
 #include "ssd/ssd_audio_file.h"
+#include "ssd/ssd_buffer.h"
+#include "ssd/ssd_debug.h"
 #include "ssd/ssd_io_stream.h"
+#include "ssd/ssd_text.h"
 #include "types.h"
 
 namespace ssd {
+
+// The game defines BufferBase::GetData, Read and ReadValue in this unit (0x71009a5210, right before AudioFileAiff::Open) and ReadAiffMarker inlines them.
+void BufferBase::GetData(u64 size, u64 offset, void *buffer) { memcpy(buffer, unknown00 + offset, size); }
+
+long BufferBase::Read(u64 size, void *buffer) {
+  u64 newPosition = unknown10 + size;
+  if (newPosition > unknown08) {
+    log_message("%s : newPosi > dataSize  newPosi=0x%x\n", __FUNCTION__, static_cast<u32>(newPosition));
+    return unknown10;
+  }
+  memcpy(buffer, unknown00 + unknown10, size);
+  unknown10 += size;
+  return unknown10;
+}
+
+u32 BufferBase::ReadValue(u64 size) {
+  u64 newPosition = unknown10 + size;
+  if (newPosition > unknown08) {
+    log_message("BufferClass::ReadBuffer() : access over !\n");
+    return unknown10;
+  }
+  u8 *data = unknown00 + unknown10;
+  unknown10 = newPosition;
+  u32 value = 0;
+  for (u64 i = 0; i < size; i++, data++) {
+    value |= *data << (i * 8);
+  }
+  return value;
+}
 
 struct unknown003 {
   AudioChunk m_audioChunk; // Inferred role: chunk header converted to host order; original member name unknown.
@@ -36,6 +70,43 @@ void AudioFileAiff::ReadAiffSound(AudioChunk *chunk) {
   unknown20 = offset;
   unknown24 = size;
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_CURRENT, size, nullptr);
+}
+
+void AudioFileAiff::ReadAiffMarker(AudioChunk *chunk) {
+  u32 size = unknown004(chunk->unknown04);
+  m_ioStreamBase->Read(size, &unknowna8, nullptr);
+  BufferBase buffer;
+  buffer.unknown00 = reinterpret_cast<u8 *>(&unknowna8);
+  buffer.unknown08 = sizeof(unknowna8);
+  buffer.unknown10 = sizeof(unknowna8.unknown00);
+  int count = unknown010(unknowna8.unknown00);
+  for (int i = 0; i < count; i++) {
+    u16 id;
+    buffer.Read(2, &id);
+    u32 position;
+    buffer.Read(4, &position);
+    u8 length = buffer.ReadValue(1);
+    id = unknown010(id);
+    char pstring[0x100];
+    pstring[0] = length;
+    if (length != 0) {
+      buffer.Read(static_cast<u8>(length + (~length & 1)), &pstring[1]);
+    }
+    position = unknown004(position);
+    char name[0x100];
+    name[0] = length;
+    if (pstring[0] != 0) {
+      const char *source = &pstring[1];
+      char *destination = &name[1];
+      while ((*destination++ = *source++) != 0) {
+      }
+    }
+    AudioMarker *marker = new AudioMarker;
+    marker->unknown18 = id;
+    marker->unknown1c = position;
+    marker->unknown20.Set(name);
+    m_audioMarkerList.PushBack(marker);
+  }
 }
 
 // The game reads the 20 bytes behind the chunk header onto the stack at 8 (ReadAiffSound does the same with its 8 bytes), copies the two loop records as

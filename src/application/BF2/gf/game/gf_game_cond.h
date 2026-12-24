@@ -20,6 +20,7 @@ enum {
   CONDITION_TYPE_UNKNOWN_8,  // Inferred role: condition type level; original name unknown.
   CONDITION_TYPE_UNKNOWN_9,  // Inferred role: condition type achievement; original name unknown.
   CONDITION_TYPE_UNKNOWN_10, // Inferred role: condition type field skill level; original name unknown.
+  CONDITION_TYPE_UNKNOWN_11, // Inferred role: condition type for which an empty condition fails the list; original name unknown.
 };
 
 constexpr u32 CONDITION_UNKNOWN_8 = 8; // Inferred role: condition list count; original name unknown.

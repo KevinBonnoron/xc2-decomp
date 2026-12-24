@@ -148,6 +148,8 @@ void DrPixlPostObjCubeMapMultiIBL::cancelIBL(u64 id) {
   }
 }
 
+void DrPixlPostObjCubeMapMultiIBL::getViewMatrixForFiltering(u32 face, mm::Mat44 &matrix) { unknown904(face, matrix); }
+
 void DrPixlPostObjCubeMapMultiIBL::outputPremToDDS() {}
 
 void DrPixlPostObjCubeMapMultiIBL::update() {}

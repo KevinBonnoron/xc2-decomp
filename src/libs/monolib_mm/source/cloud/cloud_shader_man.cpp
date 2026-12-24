@@ -1,7 +1,13 @@
 #include "cloud/cloud_shader_man.h"
 
+#include "cloud/cloud_data_man.h"
+#include "cloud/cloud_man.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_ctl_texture.h"
+#include "grlib/cglib_sampler.h"
+#include "grlib/cglib_vtx_fetch.h"
+#include "mm_math/mm_col4.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
 namespace cloud {
@@ -46,10 +52,58 @@ void CloudShaderMan::releaseShader() {
   }
 }
 
+void CloudShaderMan::createShader() {
+  releaseShader();
+  unknown08.createPacShader(CloudMan::get()->unknown30->unknown08[0], 0x3ea, true);
+  u32 size = unknown08.unknown50 * 4;
+  unknown00 = mtl::MemManager::allocate(CloudMan::get()->unknown10, size, 0x10, false, "no name", 0);
+
+  // The braces around attributes[4] keep the frame at 160 bytes; without them it is 176 bytes.
+  {
+    grlib::CGLibVtxAttr attributes[4];
+    attributes[0] = {unknown073_22, 0, 0, 0};
+    unknown68[0].createFetchObj(attributes, 1);
+    attributes[0] = {unknown073_34, 0, 0, 0};
+    attributes[1] = {unknown073_22, 1, 12, 0};
+    unknown68[1].createFetchObj(attributes, 2);
+    attributes[0] = {unknown073_34, 0, 0, 0};
+    unknown68[2].createFetchObj(attributes, 1);
+    attributes[0] = {unknown073_46, 0, 0, 0};
+    unknown68[3].createFetchObj(attributes, 1);
+  }
+
+  unknowna8[1].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  unknowna8[1].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+  unknowna8[0].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[0].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+  unknowna8[3].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  unknowna8[3].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+  unknowna8[2].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[2].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+  unknowna8[4].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[4].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+  unknowna8[4].setFilter(GRL_TEX_MAG_FILTER_LINEAR, GRL_TEX_MIN_FILTER_UNKNOWN_5, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+  unknowna8[5].initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[5].setDepthCompare(static_cast<GrlTexCompare>(3));
+  unknowna8[5].setBorderType(GRL_TEX_BORDER_OPAQUE_WHITE);
+  unknowna8[6].initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_LINEAR);
+  unknowna8[6].setBorderColor(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
+  unknowna8[7].initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_NEAREST);
+  unknowna8[7].setBorderColor(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f));
+  unknowna8[0].updateData();
+  unknowna8[1].updateData();
+  unknowna8[2].updateData();
+  unknowna8[3].updateData();
+  unknowna8[4].updateData();
+  unknowna8[5].updateData();
+  unknowna8[6].updateData();
+  unknowna8[7].updateData();
+}
+
 void CloudShaderMan::update() {}
 void CloudShaderMan::setTexture(u32 index, const grlib::CGLibTextureBuffer &texture, CloudSamplerType sampler) { grlib::CGLibCtlTexture::setTexture(texture, unknowna8[sampler], index); }
 
-void CloudShaderMan::setShader(CloudShaderType type, u32 a, u32 b, u32 c) { (this->*s_CallSelect[type])(type, a, b, c); }
+grlib::CGLibDecShader *CloudShaderMan::setShader(CloudShaderType type, u32 a, u32 b, u32 c) { return (this->*s_CallSelect[type])(type, a, b, c); }
 
 grlib::CGLibDecShader *CloudShaderMan::selectRenderPlane(CloudShaderType type, u32 a, u32 b, u32 c) {
   grlib::CGLibDecShader *shader = &unknown08.unknown40[type];

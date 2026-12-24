@@ -38,6 +38,7 @@
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h"
@@ -1501,6 +1502,54 @@ const char *GfMenuObjWorldMap::getIconNodeName(u32 type) { return nd_lay_icon_no
 bool GfMenuObjWorldMap::chkFloor(u32, u32) { return true; }
 
 void GfMenuObjWorldMap::setupZoneMap(ui::UIObjectAcc &, GfMenuZoneMapList *, ui::UISelectObjList *, bool) {}
+
+bool GfMenuObjWorldMap::seqTexDraw() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  mm::mtl::FixStr<32> name(unknown694);
+  ui::UIObjectAcc image(main.searchDuplicatedChild(name.c_str(), 0));
+  if (image.isValid()) {
+    ui::UIObjectAcc zoneMap(main.searchChild("LAY_zonemap"));
+    mm::Rect<s16> mask;
+    zoneMap.getLayoutRect("mnu018_area_mask", mask);
+    mm::Rect<s16> rect;
+    image.getRect(rect, 3);
+    mm::Pnt<s16> center;
+    center.x = mask.x + mask.width / 2;
+    center.y = mask.y + mask.height / 2;
+    image.setPosCenter(center);
+    unknown2f14 = center;
+    mm::Vec2 scale(mask.width, mask.height);
+    scale.x /= rect.width;
+    scale.y /= rect.height;
+    if (scale.x < scale.y) {
+      scale.y = scale.x;
+    } else {
+      scale.x = scale.y;
+    }
+    if (scale.y > 3.0f) {
+      scale = mm::Vec2(3.0f, 3.0f);
+    }
+    image.setScale(scale);
+    unknown2f20 = scale;
+    image.setRot(3.1415927f);
+    u32 map = GfMenuReference::getReferenceWorldMapID();
+    u32 floor = getFloor();
+    mm::Aabb aabb;
+    getFloorAABB(map, floor, aabb, unknown2f30);
+    unknown2f40 = aabb;
+    GfGmkLocatorAtlas::CreateInfo info;
+    info.unknown00 = map;
+    info.unknown04 = floor;
+    info.unknown10 = aabb;
+    GfFieldGimmick::get()->m_gmkLocatorAtlas.create(info);
+    unknown2f60 = false;
+    if (GfGameManager::getMapID() == map) {
+      const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+      unknown2f60 = aabb.unknown011(position);
+    }
+  }
+  return true;
+}
 
 } // namespace gf
 

@@ -119,7 +119,11 @@ void GmkRoutedFootPrint::dispose() {
   unknown58 = nullptr;
 }
 
-GmkRoutedFootPrintPoint::GmkRoutedFootPrintPoint() : unknown50(0), unknown54(true) { m_distHvCond.set(30.0f, 10.0f); }
+GmkRoutedFootPrintPoint::GmkRoutedFootPrintPoint() : unknown50(0), unknown54(true) {
+  DistHvCond cond;
+  cond.set(30.0f, 10.0f);
+  m_distHvCond = cond;
+}
 
 GmkType GmkRoutedFootPrintPoint::getGmkType() const { return GMK_TYPE; }
 

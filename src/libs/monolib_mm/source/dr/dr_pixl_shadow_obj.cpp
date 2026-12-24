@@ -130,11 +130,12 @@ void DrPixlShadowObj::getLightMatrix(mm::Mat44 &matrix, const mm::Vec3 &position
 }
 
 void DrPixlShadowObj::getLightMatrix(mm::Mat44d &matrix, const mm::Vec3d &position, const mm::Vec3d &target, const mm::Vec3d &up) {
-  mm::Vec3d side;
-  mm::Vec3d top;
-  mm::Vec3d forward = mm::Vec3d::unknown001(position - target);
-  side = mm::Vec3d::unknown001(mm::Vec3d::unknown002(up, forward));
-  top = mm::Vec3d::unknown001(mm::Vec3d::unknown002(forward, side));
+  mm::Vec3d forward = position - target;
+  mm::Vec3d::unknown001(forward);
+  mm::Vec3d side = mm::Vec3d::unknown002(up, forward);
+  mm::Vec3d::unknown001(side);
+  mm::Vec3d top = mm::Vec3d::unknown002(forward, side);
+  mm::Vec3d::unknown001(top);
   matrix.rows[0][0] = side.x;
   matrix.rows[0][1] = top.x;
   matrix.rows[0][2] = forward.x;

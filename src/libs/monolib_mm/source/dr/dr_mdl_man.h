@@ -67,6 +67,7 @@ public:
     bool unknown0c; // Inferred role: seam model updated; original member name unknown.
   };
 
+  DrMdlMan(DrMan *drMan);
   ~DrMdlMan();
   void deleteAll();
   void deleteAll(int cate);

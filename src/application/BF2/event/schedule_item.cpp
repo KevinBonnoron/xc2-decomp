@@ -12,6 +12,21 @@ const f32 ScheduleItem::FADE_SP = 0.1f;
 
 ScheduleItem::ScheduleItem(gf::GF_OBJ_HANDLE *handle) : unknown08(handle), unknown10(nullptr), unknown20(1.0f) {}
 
+void ScheduleItem::update() {
+  if (gf::GfObjUtil::getObj(unknown08) == nullptr) {
+    unknown10 = nullptr;
+    return;
+  }
+  Func prev = nullptr;
+  while (prev != unknown10) {
+    prev = unknown10;
+    if (!prev) {
+      break;
+    }
+    (this->*prev)(unknown08);
+  }
+}
+
 void ScheduleItem::clear() {
   if (unknown10 && gf::GfObjUtil::getObj(unknown08) != nullptr) {
     // The original call passes attribute 3; its enumerator name is unknown.

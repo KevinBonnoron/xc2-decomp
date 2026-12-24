@@ -1,8 +1,10 @@
 #include "dr/dr_res_mdo_seam_wrk_base.h"
 
+#include <new>
 #include <string.h>
 
 #include "dr/dr_calc_clip_man.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_ctl_seam.h"
@@ -10,6 +12,7 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
+#include "dr/dr_pixl_shadow_obj.h"
 #include "dr/dr_res_mdo_alp_tbl.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_wrk_base_vertex.h"
@@ -168,6 +171,137 @@ void DrResMdoSeamWrkBase::beginRender() {
 
 void DrResMdoSeamWrkBase::endRender() { m_mdoWrkMatRes->m_drResMdoVertex = nullptr; }
 
+void DrResMdoSeamWrkBase::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformArray *uniforms, mtl::ALLOC_HANDLE handle, DrMdoCtlSeamBaseMap *ctl, const MdsSeamBaseMapHead *head, u32 max) {
+  unknowna0 = 0;
+  unknowne0 = nullptr;
+  unknowne8 = nullptr;
+  m_mdoWrkMatRes = matRes;
+  m_mdsSeamBaseMapHead = head;
+  setupHeader();
+  matRes->unknowna0 = uniforms;
+  u32 size = (matRes->unknown20->unknown54 + unknown28->unknown00) * sizeof(unknown504);
+  unknownb0 = matRes->unknown30 / max;
+  if (matRes->unknown30 % max != 0) {
+    unknownb0++;
+  }
+  size += unknownb0 * sizeof(void *);
+  size += m_mdsSeamBaseMapHead->unknown34 * sizeof(DrResMdoSeamTexList *);
+  const unknown782 *vertexRes = unknown50;
+  s32 vertexNum = vertexRes->unknown04;
+  s16 vertexCount = vertexNum;
+  unknown17e = vertexCount;
+  if (vertexRes->unknown10 & 1) {
+    vertexCount = vertexNum << 1;
+    unknown17e = vertexCount;
+    unknowna0 |= 0x200;
+  }
+  size += vertexCount * sizeof(DrResMdoSeamWrkBaseVertex);
+  u32 bitCount = vertexRes->unknown04;
+  size += DrResMdoAlpTbl::calcCntWorkSize(bitCount) + 0x24 * sizeof(u32 *);
+  size += -size & 0x1f;
+  s32 vertexBits = unknown990((vertexCount * 3 / 32) * 4 + 4);
+  s32 bitWords = unknown990((static_cast<s32>(bitCount) / 32) * 4 + 4);
+  u32 shadowSize = matRes->unknown170 / 8;
+  shadowSize -= shadowSize % 32 - 32;
+  unknownf8 = shadowSize;
+  size += shadowSize * 0x24;
+  unknown174 = matRes->unknown30 << 8;
+  unknown174 += (matRes->unknown30 / 16 + 1) * 4;
+  unknown174 += (matRes->unknown30 / 32 + 1) * 4;
+  unknown174 += (head->unknown20 / 16 + 1) * 4 + 0x80;
+  if (unknown60 != nullptr) {
+    unknown174 += ((unknown60->unknown04 + 1) / 32 + 1) * 4;
+  }
+  unknown174 = unknown990(unknown174);
+  size += bitWords;
+  size += vertexBits;
+  size += unknown174;
+  size += (head->unknown20 / 32) * 4 + 4;
+  size += -size & 0x1f;
+  size += (head->unknown20 / 16) * 4 + 4;
+  size += -size & 0x1f;
+  unknown70 = static_cast<u8 *>(mtl::MemManager::allocate(handle, size, 0x20, false, "no name", 0));
+  unknown150 = reinterpret_cast<unknown504 *>(unknown70);
+  u32 offset = (matRes->unknown20->unknown54 + unknown28->unknown00) * sizeof(unknown504);
+  unknowna8 = reinterpret_cast<void **>(unknown70 + offset);
+  offset += unknownb0 * sizeof(void *);
+  for (int i = 0; i < unknownb0; i++) {
+    unknowna8[i] = nullptr;
+  }
+  if (m_mdsSeamBaseMapHead->unknown34 != 0) {
+    unknown160 = reinterpret_cast<DrResMdoSeamTexList **>(unknown70 + offset);
+    offset += m_mdsSeamBaseMapHead->unknown34 * sizeof(DrResMdoSeamTexList *);
+    for (int i = 0; i < m_mdsSeamBaseMapHead->unknown34; i++) {
+      unknown160[i] = nullptr;
+    }
+  }
+  unknownf0 = reinterpret_cast<u32 **>(unknown70 + offset);
+  offset += 0x24 * sizeof(u32 *);
+  m_drResMdoSeamWrkBaseVertex = reinterpret_cast<DrResMdoSeamWrkBaseVertex *>(unknown70 + offset);
+  for (int i = 0; i < unknown17e; i++) {
+    new (&m_drResMdoSeamWrkBaseVertex[i]) DrResMdoSeamWrkBaseVertex();
+  }
+  offset += unknown17e * sizeof(DrResMdoSeamWrkBaseVertex);
+  m_drResMdoAlpTbl = reinterpret_cast<DrResMdoAlpTbl *>(unknown70 + offset);
+  offset += DrResMdoAlpTbl::createCnt(unknown70 + offset, vertexRes->unknown04);
+  offset += -offset & 0x1f;
+  unknowne0 = reinterpret_cast<u32 *>(unknown70 + offset);
+  memset(unknowne0, 0, vertexBits);
+  offset += vertexBits;
+  unknowne8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  memset(unknowne8, 0, bitWords);
+  offset += bitWords;
+  for (int i = 0; i < 0x12; i++) {
+    unknownf0[i * 2] = reinterpret_cast<u32 *>(unknown70 + offset);
+    offset += unknownf8;
+    unknownf0[i * 2 + 1] = reinterpret_cast<u32 *>(unknown70 + offset);
+    offset += unknownf8;
+  }
+  unknown110[0] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknown120[0] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknown110[1] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknown120[1] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknownb8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (matRes->unknown30 / 16) * 4 + 4;
+  unknownc0 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (matRes->unknown30 / 32) * 4 + 4;
+  unknownc8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (head->unknown20 / 16) * 4 + 4;
+  for (int i = 0; i < 2; i++) {
+    unknown130[i] = reinterpret_cast<s32 *>(unknown70 + (offset + i * 0x40));
+    unknown140[i] = reinterpret_cast<s32 *>(unknown70 + (offset + i * 0x40 + 0x20));
+  }
+  offset += 0x80;
+  if (unknown60 != nullptr) {
+    unknown108 = reinterpret_cast<u32 *>(unknown70 + offset);
+    offset += ((unknown60->unknown04 + 1) / 32 + 1) * 4;
+  }
+  offset += -offset & 0x1f;
+  unknownd0 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (head->unknown20 / 32) * 4 + 4;
+  offset += -offset & 0x1f;
+  unknownd8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  s32 clearSize = (head->unknown20 / 16 + 1) * 4;
+  clearSize += unknown990((head->unknown20 / 32) * 4 + 4);
+  clearSize = unknown990(clearSize);
+  memset(unknownd0, 0, clearSize);
+  unknown17a = 0;
+  unknown88 = 0;
+  unknown17c = 0;
+  memset(unknownf0[0], 0, unknownf8 * 0x24);
+  if (m_mdsSeamBaseMapHead->unknown34 == 0) {
+    unknowna0 |= 1;
+    grlib::CGLibTextureBuffer *dummy = DrMan::getIns()->m_drPixlMan->getDammyTexObj();
+    for (int i = 0; i < m_mdsSeamBaseMapHead->unknown20; i++) {
+      m_mdoWrkMatRes->unknowne8[i] = dummy;
+    }
+  }
+}
+
 void DrResMdoSeamWrkBase::setupHeader() {
   const u8 *data = reinterpret_cast<const u8 *>(m_mdsSeamBaseMapHead);
   const u8 *tree = data + m_mdsSeamBaseMapHead->unknown18;
@@ -266,6 +400,13 @@ bool DrResMdoSeamWrkBase::update(DrCalcViewWork *view, const DrResMdoSeamParmRea
   return false;
 }
 
+// Inferred role: bit index of a vertex, taking the vertex id as u32; original name unknown. Used by seachReadBaseMapMdl (0x710087d440, two calls) and seachDefShadowBaseMapRenderChild (0x71008800fc,
+// two calls): the game indexes the table of the bit indices with the vertex id zero extended (`ldrh w17, [x18, x14, lsl #1]` at 0x710087d4e0, x14 is the loaded u32) and the top header table with the
+// same vertex id sign extended (`smaddl x14, w14, w13, x15` at 0x710087d588; `smaddl x23, w23, w9, x8` at 0x7100880258). Forms without the helper (184 instructions each, 184 expected in
+// seachReadBaseMapMdl): a `u32 vertex` used for both gives `uxtw` for the top header (first difference at 0x710087d588), an `s32 vertex` used for both gives `sxtw` for the table (first difference at
+// 0x710087d4d8; in seachDefShadowBaseMapRenderChild `ldrsw` instead of `ldr` of the vertex at 0x710088016c). A u32 parameter leaves the top header lookup on the s32.
+static u16 unknown307(const u16 *table, u32 index) { return table[index]; }
+
 void DrResMdoSeamWrkBase::selectVertex(int index) {
   if (unknown178 != index) {
     m_mdoWrkMatRes->m_drResMdoVertex = m_drResMdoSeamWrkBaseVertex[index].m_drResMdoVertex;
@@ -301,9 +442,54 @@ bool DrResMdoSeamWrkBase::seachShadowBaseMapRender(DrPixlShadowCacheObj &cache, 
   return false;
 }
 
+void DrResMdoSeamWrkBase::seachDefShadowBaseMapRenderChild(DrPixlShadowObj *shadow, DrMdoCtlSeamBaseMap *ctl, const MdsSeamBaMpTreeData *tree) {
+  if (shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c) == 0) {
+    return;
+  }
+  u16 mdlCount = tree->unknown16;
+  if (mdlCount != 0) {
+    const u16 *mdlIndex = unknown40 + tree->unknown14;
+    for (u32 i = 0; i < mdlCount; i++, mdlIndex++) {
+      const unknown787 &entry = *(unknown30 + *mdlIndex);
+      s32 vertex = entry.unknown00;
+      u16 bit = unknown307(unknown58, vertex);
+      u32 loadedBit = bit;
+      if (unknowna0 & 0x200) {
+        s32 second = entry.unknown04;
+        u16 secondBit = unknown307(unknown58, second);
+        if (unknowne0[secondBit >> 5] & (1 << (secondBit & 0x1f))) {
+          loadedBit = secondBit;
+          vertex = second;
+        } else if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
+          continue;
+        }
+      } else if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
+        continue;
+      }
+      if (m_drResMdoAlpTbl->unknown004(bit) <= 0.0f) {
+        continue;
+      }
+      if (shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(entry.unknown0c), entry.unknown24) != 0) {
+        selectVertex(loadedBit);
+        const MdsMdlTopHeader *mdl = m_mdoWrkMatRes->m_mdsMdlTopHeader + vertex;
+        shadow->renderSetup();
+        ctl->partsShadowBaseRender(mdl);
+        ctl->partsShadowNukiBaseRender(mdl);
+      }
+    }
+  }
+  u16 childCount = tree->unknown12;
+  if (childCount != 0) {
+    const u16 *childIndex = unknown48 + tree->unknown10;
+    for (u32 i = 0; i < childCount; i++) {
+      seachDefShadowBaseMapRenderChild(shadow, ctl, &m_mdsSeamBaMpTreeData[*childIndex++]);
+    }
+  }
+}
+
 void DrResMdoSeamWrkBase::stockRenderListBaseMap(int base, u32 kind, u32 index, u32 vertex, bool isAlpha, int unknown) {
-  unknown504 *entry = &unknown150[unknown170];
   int slot = base + kind;
+  unknown504 *entry = &unknown150[unknown170];
   if (isAlpha) {
     if (unknown120[1][slot] == nullptr) {
       unknown110[1][unknown130[1][kind] + m_mdoWrkMatRes->unknown30 * kind] = entry;
@@ -326,6 +512,106 @@ void DrResMdoSeamWrkBase::stockRenderListBaseMap(int base, u32 kind, u32 index, 
   entry->unknown06 = vertex;
   entry->unknown04 = 0;
   unknown170++;
+}
+
+void DrResMdoSeamWrkBase::callRenderListBaseMap(const MdsMdlInfoHeader *info, u32 offset, u32 vertex, bool isNear, int bit, bool isFade) {
+  int base = info->unknown0e * 8;
+  if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) {
+    unknown8c |= 1;
+    bool isAlpha = isNear || isFade || (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_15);
+    if (!(info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14)) {
+      isAlpha = false;
+    }
+    stockRenderListBaseMap(base, 0, offset, vertex, isAlpha, bit);
+    if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) {
+      unknown8c |= 0x10;
+      stockRenderListBaseMap(base, 4, offset, vertex, false, bit);
+    }
+    if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) {
+      unknown8c |= 0x40;
+      stockRenderListBaseMap(base, 7, offset, vertex, true, bit);
+    }
+  } else if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) {
+    unknown8c |= 0x10;
+    stockRenderListBaseMap(base, 4, offset, vertex, false, bit);
+  } else if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_6) {
+    unknown8c |= 0x20;
+    stockRenderListBaseMap(base, 5, offset, vertex, false, bit);
+  } else if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_3) {
+    unknown8c |= 2;
+    stockRenderListBaseMap(base, 1, offset, vertex, false, bit);
+  }
+  if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_5) {
+    unknown8c |= 8;
+    stockRenderListBaseMap(base, 3, offset, vertex, false, bit);
+  }
+  if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_2) {
+    unknown8c |= 4;
+    stockRenderListBaseMap(base, 2, offset, vertex, false, bit);
+  }
+  if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_25) {
+    unknown8c |= 0x40000;
+  }
+  if ((m_mdoWrkMatRes->unknown28 + info->unknown0e)->unknown04 & MdsMatInfoHeader::unknown015_23) {
+    if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_6) {
+      unknown8c |= 0x200;
+    } else {
+      unknown8c |= 0x100;
+    }
+  }
+  unknownc0[info->unknown0e >> 5] |= 1 << (info->unknown0e & 0x1f);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+static bool isSphereInView(const DrCalcViewWork *view, const mm::Vec3 &position, f32 radius) { return view->m_drCalcClipWorkViewPlane.clipTest(position, radius); }
+
+u32 DrResMdoSeamWrkBase::updateRenderList(DrCalcViewWork *view, DrCalcClipMan *clip, u16 *textureFlags, DrResMdoSeamTexture *textures, u16 *texListFlags, DrResMdoSeamTexList *texLists,
+                                          DrMdoCtlSeamBaseMap *ctl, const MdsSeamOfsTexTblData *table, u32 flags) {
+  f32 level;
+  bool isSecond;
+  u32 noHeight;
+  if (!(m_mdsSeamBaseMapHead->unknown00 & 1)) {
+    noHeight = flags & 0xa0;
+    level = !(flags & 0x80) ? 1.0f : 0.5f;
+    isSecond = (flags & 0x100) != 0;
+  } else {
+    noHeight = flags & 0x20;
+    level = 1.0f;
+    isSecond = false;
+  }
+  unknown80 = 3000.0f;
+  beginBaseMapRenderList();
+  unknowna0 &= ~0x100;
+  if (callTexReadUpdate(texListFlags, texLists, ctl)) {
+    return 0;
+  }
+  if (unknown17a >= 0x14) {
+    return 0;
+  }
+  DrResMdoSeamParmRead &parmRead = ctl->m_drResMdoSeamParmRead;
+  releaseReadVertexList(ctl, view);
+  calcReadVertexList(&parmRead, parmRead.unknown50, level, isSecond);
+  for (s32 i = 0; i < parmRead.unknown40; i++) {
+    calcReadVertexList(&parmRead, parmRead.unknown10[i], level, isSecond);
+  }
+  calcCacheInfo();
+  seachReadBaseMapMdl(view->unknown400, m_mdsSeamBaMpTreeData);
+  for (s32 i = 0; i < parmRead.unknown40; i++) {
+    seachReadBaseMapMdl(parmRead.unknown10[i], m_mdsSeamBaMpTreeData);
+  }
+  calcCheckClipInfo(clip);
+  size_t id = unknown18->unknown24;
+  if ((id == 0 || !(ctl->m_drResMdoSeamParmRead.unknown60[id >> 5] & (1 << (id & 0x1f)))) && isSphereInView(view, *reinterpret_cast<const mm::Vec3 *>(unknown18->unknown18), unknown18->unknown30)) {
+    MdoArgSeamBase arg;
+    arg.m_drCalcClipMan = clip;
+    arg.m_drCalcViewWork = view;
+    DrMan *man = DrMan::getIns();
+    arg.unknown00 = man->unknown1cd8[man->unknown1ccc];
+    seachBaseMapMdl(arg, m_mdsSeamBaMpTreeData);
+  }
+  calcStaemBaseMapMdl(textureFlags, textures, &parmRead, table, noHeight == 0);
+  m_drResMdoAlpTbl->updateInstace();
+  return unknown8c;
 }
 
 void DrResMdoSeamWrkBase::calcCacheInfo() {
@@ -361,13 +647,6 @@ void DrResMdoSeamWrkBase::calcCacheInfo() {
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Its only user is seachReadBaseMapMdl (0x710087d440, two calls): the game indexes the table of the bit indices with the vertex id zero extended (`ldrh w17, [x18, x14, lsl #1]` at 0x710087d4e0, x14
-// is the loaded u32) and the top header table with the same vertex id sign extended (`smaddl x14, w14, w13, x15` at 0x710087d588). Forms without the helper (184 instructions each, 184 expected): a
-// `u32 vertex` used for both gives `uxtw` for the top header (first difference at 0x710087d588), an `s32 vertex` used for both gives `sxtw` for the table (first difference at 0x710087d4d8). A u32
-// parameter leaves the top header lookup on the s32.
-static u16 getVertexBitIndex(const u16 *table, u32 index) { return table[index]; }
-
 // 0x710087d440. `range` (the game keeps `fadd s3, s1, s0` and squares it at 0x710087d598) and `dx`, `dy`, `dz` (the three `fsub` are squared, 0x710087d568 to 0x710087d590) are locals: written inline
 // the function differs at 0x710087d4b0 (range) and 0x710087d55c (the differences). `infoCount` is read before `info` (the game loads `ldp w17, w15, [x14]` and then unknown18, 0x710087d59c; the
 // other order differs from 0x710087d554 on). The loops over the entries and the children are pointer walks. The distance to the sphere of the node is a Vec3 (three f32 locals match too, and repeat
@@ -384,11 +663,11 @@ void DrResMdoSeamWrkBase::seachReadBaseMapMdl(const mm::Vec3 &position, const Md
     for (u32 i = 0; i < mdlCount; i++, mdlIndex++) {
       const unknown787 &entry = *(unknown30 + *mdlIndex);
       s32 vertex = entry.unknown00;
-      u16 bit = getVertexBitIndex(unknown58, vertex);
+      u16 bit = unknown307(unknown58, vertex);
       if (unknowna0 & 0x200) {
         if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
           vertex = entry.unknown04;
-          u16 second = getVertexBitIndex(unknown58, vertex);
+          u16 second = unknown307(unknown58, vertex);
           if (!(unknowne0[second >> 5] & (1 << (second & 0x1f)))) {
             continue;
           }
@@ -773,6 +1052,94 @@ void DrResMdoSeamWrkBase::setVertexCache(u32 index, DrResMdoSeamMemObj *memObj, 
         m_drResMdoSeamWrkBaseVertex[slot].setupVertex(size, memObj);
         unknown98 = 0;
         return;
+      }
+    }
+  }
+}
+
+// Inferred role: whether one of the positions of the parameter block is near the entry; original name unknown. It takes no view position: with the position
+// test inside (a static helper) clang passes the position as three floats and compares them on the other side (807 instructions against 805).
+static inline bool unknown961(const unknown786 *entry, const DrResMdoSeamParmRead *parmRead, f32 margin) {
+  for (s32 i = 0; i < parmRead->unknown40; i++) {
+    if (entry->unknown001(parmRead->unknown10[i], margin)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Inferred role: stocks the vertex of an id unless its cache bit is set; original name unknown.
+static inline void unknown962(DrResMdoSeamWrkBase *work, DrResMdoSeamParmRead *parmRead, s32 bit, const u32 &id) {
+  s32 cache = bit + work->unknown17e * 2;
+  if (!(work->unknowne0[cache >> 5] & (1 << (cache & 0x1f)))) {
+    parmRead->setStockBaseVertex(id, work);
+  }
+}
+
+// 0x710087eb6c. The unknown962 call is written in both arms of the two position tests (ruling 8): the game has six copies of setStockBaseVertex, one `||` gives
+// three, and a bool helper holding both arms gives 807 instructions.
+void DrResMdoSeamWrkBase::calcReadVertexList(DrResMdoSeamParmRead *parmRead, const mm::Vec3 &position, f32 level, bool flag) {
+  const unknown782 *list = unknown50;
+  const unknown786 *entry = reinterpret_cast<const unknown786 *>(reinterpret_cast<const u8 *>(list) + list->unknown00);
+  if (!(unknowna0 & 0x200)) {
+    f32 middle = SEAM_BASEMAP_VERTEX_MIDDLE * level;
+    f32 middleIn = middle + 10.0f;
+    for (s32 i = 0; i < list->unknown04; i++, entry++) {
+      if (!(unknowne0[i >> 5] & (1 << (i & 0x1f)))) {
+        if (entry->unknown001(position, middle)) {
+          unknown962(this, parmRead, i, entry->unknown18);
+        } else if (unknown961(entry, parmRead, middle)) {
+          unknown962(this, parmRead, i, entry->unknown18);
+        }
+      } else if (entry->unknown001(position, middleIn) || unknown961(entry, parmRead, middleIn)) {
+        unknowne0[(i + unknown17e) >> 5] |= 1 << ((i + unknown17e) & 0x1f);
+      }
+    }
+  } else {
+    f32 check = SEAM_BASEMAP_VERTEX_CHECK * level;
+    f32 checkIn = check + 10.0f;
+    f32 middle = SEAM_BASEMAP_VERTEX_MIDDLE * level;
+    f32 middleIn = middle + 10.0f;
+    for (s32 i = 0; i < list->unknown04; i++, entry++) {
+      if (!flag) {
+        if (!(unknowne0[i >> 5] & (1 << (i & 0x1f)))) {
+          bool isHit = false;
+          if (entry->unknown001(position, check)) {
+            unknown962(this, parmRead, i, entry->unknown18);
+            isHit = true;
+          } else if (unknown961(entry, parmRead, check)) {
+            unknown962(this, parmRead, i, entry->unknown18);
+            isHit = true;
+          }
+          if (isHit) {
+            s32 second = list->unknown04 + i;
+            if (unknowne0[second >> 5] & (1 << (second & 0x1f))) {
+              unknowne0[(second + unknown17e) >> 5] |= 1 << ((second + unknown17e) & 0x1f);
+            }
+            continue;
+          }
+        } else if (entry->unknown001(position, checkIn) || unknown961(entry, parmRead, checkIn)) {
+          unknowne0[(i + unknown17e) >> 5] |= 1 << ((i + unknown17e) & 0x1f);
+          continue;
+        }
+      }
+      s32 second = list->unknown04 + i;
+      if (!(unknowne0[second >> 5] & (1 << (second & 0x1f)))) {
+        bool isHit = false;
+        if (entry->unknown001(position, middle)) {
+          unknown962(this, parmRead, second, entry->unknown1c);
+          isHit = true;
+        } else if (unknown961(entry, parmRead, middle)) {
+          unknown962(this, parmRead, second, entry->unknown1c);
+          isHit = true;
+        }
+        if (isHit) {
+          if (unknowne0[i >> 5] & (1 << (i & 0x1f))) {
+            unknowne0[(i + unknown17e) >> 5] |= 1 << ((i + unknown17e) & 0x1f);
+          }
+        }
+      } else if (entry->unknown001(position, middleIn) || unknown961(entry, parmRead, middleIn)) {
+        unknowne0[(second + unknown17e) >> 5] |= 1 << ((second + unknown17e) & 0x1f);
       }
     }
   }

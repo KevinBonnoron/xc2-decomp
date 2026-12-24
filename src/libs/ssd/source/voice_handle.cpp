@@ -1,10 +1,15 @@
 #include <math.h>
+#include <new>
+#include <stddef.h>
 
 #include "nn/audio.h"
+#include "nn/diag.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_behavior.h"
 #include "ssd/ssd_behavior_impl.h" // IWYU pragma: keep
+#include "ssd/ssd_buffer.h"
 #include "ssd/ssd_delegate.h"
+#include "ssd/ssd_random.h"
 #include "ssd/ssd_result.h"
 #include "ssd/ssd_sound.h"
 #include "ssd/ssd_sound_core.h"
@@ -17,11 +22,42 @@
 
 namespace ssd {
 
+// NN_LOG embeds __FILE__ and __LINE__: the game's string at 0x7100f60000 is ".../voice_handle_api.cpp", read by the adrp at 0x71009983a4.
+#line 38 "D:/ssd/ssd51/ssd/sources/voice_handle_api.cpp"
+void VoiceHandle::DisplayDebugVerbose() {
+  NN_LOG("VoiceHandle     : 0x%lx\n", this);
+
+  NN_LOG("isActive_       : %d\n", isActive_);
+  NN_LOG("isStart_        : %d\n", isStart_);
+  NN_LOG("isPlay_         : %d\n", isPlay_);
+  NN_LOG("isPause_        : %d\n", isPause_);
+  NN_LOG("isPausing_      : %d\n", isPausing_);
+  NN_LOG("isResuming_     : %d\n", isResuming_);
+  NN_LOG("isStopping_     : %d\n", isStopping_);
+  NN_LOG("isStopped_      : %d\n", isStopped_);
+  NN_LOG("isCutoff_       : %d\n", isCutoff_);
+  NN_LOG("isPregap_       : %d\n", isPregap_);
+  NN_LOG("isFinished_     : %d\n", isFinished_);
+  NN_LOG("isAllocHWVoice_ : %d\n", isAllocHWVoice_);
+
+  NN_LOG("isAutoStop_     : %d\n", isAutoStop_);
+  NN_LOG("isSDKPlaying_   : %d\n", isSDKPlaying_);
+
+  NN_LOG("state_          : %d\n", state_);
+  NN_LOG("numChannel_     : %d\n", numChannel_);
+  NN_LOG("numSource_      : %d\n", numSource_);
+  NN_LOG("number_         : %d\n", number_);
+  NN_LOG("soundControlId_ : 0x%x\n", soundControlId_);
+  NN_LOG("soundHandle_    : 0x%lx\n", soundHandle_);
+  NN_LOG("soundEntry_     : 0x%lx\n", soundEntry_);
+  NN_LOG("waveSource_     : 0x%lx\n", waveSource_);
+}
+
 VoiceHandle::VoiceHandle()
-    : Object(ObjectType::VOICE_HANDLE), unknown31(false), unknown32(false), unknown33(false), unknown34(false), unknown35(false), unknown36(false), unknown37(false), unknown38(false),
-      unknown3b(false), unknown3c(false), unknown3d(true), unknown44(0), unknown48(0), unknown4c(0), unknown50(-1), unknown54(0), m_soundHandle(nullptr), m_soundEntry(nullptr), m_waveSource(nullptr),
-      m_streamController(nullptr), unknown78(&VoiceHandle::NullBufferProcess), unknown88(0), unknown6b0(false), unknown6b1(false), unknown6b4(1.0f), unknown6b8(1.0f), unknown6bc(0.0f),
-      unknown6c0(1.0f), unknown6f0(1.0f) {
+    : Object(ObjectType::VOICE_HANDLE), isStart_(false), isPlay_(false), isPause_(false), isPausing_(false), isResuming_(false), isStopping_(false), isStopped_(false), isCutoff_(false),
+      isAllocHWVoice_(false), unknown3c(false), isAutoStop_(true), state_(0), numChannel_(0), numSource_(0), number_(-1), soundControlId_(0), soundHandle_(nullptr), soundEntry_(nullptr),
+      waveSource_(nullptr), m_streamController(nullptr), unknown78(&VoiceHandle::NullBufferProcess), unknown88(0), unknown6b0(false), unknown6b1(false), unknown6b4(1.0f), unknown6b8(1.0f),
+      unknown6bc(0.0f), unknown6c0(1.0f), unknown6f0(1.0f) {
   unknown668 = false;
   unknown669 = 0;
   unknown688 = 0;
@@ -57,10 +93,10 @@ void VoiceHandle::FreeAdpcmSplitBuffer() {
 }
 
 void VoiceHandle::Init(int number) {
-  unknown44 = 0;
+  state_ = 0;
   unknown670 = 24000;
-  unknown4c = 0;
-  unknown50 = number;
+  numSource_ = 0;
+  number_ = number;
   unknown658 = nullptr;
   unknown678 = 12000;
   for (int i = 0; i < 8; i++) {
@@ -69,10 +105,10 @@ void VoiceHandle::Init(int number) {
     unknown90[i].unknownb0 = 0;
   }
   unknown660 = 0;
-  unknown48 = 0;
-  unknown54 = 0;
-  m_soundHandle = nullptr;
-  m_soundEntry = nullptr;
+  numChannel_ = 0;
+  soundControlId_ = 0;
+  soundHandle_ = nullptr;
+  soundEntry_ = nullptr;
   unknown78 = &VoiceHandle::NullBufferProcess;
   unknown669 = 0;
   unknown6a8 = 0;
@@ -96,41 +132,41 @@ void VoiceHandle::DeleteHWVoice() {}
 
 void VoiceHandle::FreeVoice() {
   unknown78 = &VoiceHandle::NullBufferProcess;
-  unknown3a = true;
-  if (m_soundHandle != nullptr) {
-    m_soundHandle->unknown59 = false;
-    m_soundHandle->unknown5a = true;
-    m_soundHandle->m_multiCast.ExecuteDelegateImpl(reinterpret_cast<unsigned long long>(m_soundHandle), 1);
-    m_soundHandle->m_soundEntry = nullptr;
-    m_soundHandle->unknownf8 = 0;
-    m_soundHandle = nullptr;
+  isFinished_ = true;
+  if (soundHandle_ != nullptr) {
+    soundHandle_->unknown59 = false;
+    soundHandle_->unknown5a = true;
+    soundHandle_->m_multiCast.ExecuteDelegateImpl(reinterpret_cast<unsigned long long>(soundHandle_), 1);
+    soundHandle_->m_soundEntry = nullptr;
+    soundHandle_->unknownf8 = 0;
+    soundHandle_ = nullptr;
   }
   if (m_streamController != nullptr) {
     DeleteStream();
   }
   static_cast<SystemCore *>(SoundCore::instance_)->FreeVoiceHandle(this);
-  if (unknown3b) {
+  if (isAllocHWVoice_) {
     DeleteHWVoice();
-    unknown3b = false;
+    isAllocHWVoice_ = false;
   }
   Quit();
-  if (m_waveSource != nullptr) {
-    m_waveSource->unknown6c--;
-    m_soundEntry = nullptr;
-    m_waveSource = nullptr;
+  if (waveSource_ != nullptr) {
+    waveSource_->unknown6c--;
+    soundEntry_ = nullptr;
+    waveSource_ = nullptr;
   }
 }
 
 Result VoiceHandle::AllocHWVoice() { return static_cast<Result>(0); }
 
 Result VoiceHandle::ForceStop() {
-  unknown36 = true;
-  unknown37 = false;
-  unknown32 = false;
-  unknown44 = 9;
-  if (m_soundHandle != nullptr) {
-    m_soundHandle->unknownf8 = 0;
-    m_soundHandle = nullptr;
+  isStopping_ = true;
+  isStopped_ = false;
+  isPlay_ = false;
+  state_ = 9;
+  if (soundHandle_ != nullptr) {
+    soundHandle_->unknownf8 = 0;
+    soundHandle_ = nullptr;
   }
   return set_result(static_cast<Result>(0));
 }
@@ -138,21 +174,21 @@ Result VoiceHandle::ForceStop() {
 Result VoiceHandle::Pause(bool isPause, f32 fadeTime) {
   if (isPause) {
     unknown6d0.Set(0.0f, fadeTime);
-    if (unknown44 == 13) {
-      unknown44 = 11;
+    if (state_ == 13) {
+      state_ = 11;
     }
-    unknown34 = true;
-    unknown35 = false;
+    isPausing_ = true;
+    isResuming_ = false;
     return static_cast<Result>(1);
   }
-  if (!unknown34 && !unknown33) {
+  if (!isPausing_ && !isPause_) {
     return static_cast<Result>(0);
   }
-  if (unknown32) {
+  if (isPlay_) {
     unknown6d0.Set(1.0f, fadeTime);
-    unknown44 = 13;
-    unknown34 = false;
-    unknown35 = true;
+    state_ = 13;
+    isPausing_ = false;
+    isResuming_ = true;
     return static_cast<Result>(1);
   }
   return static_cast<Result>(0);
@@ -165,7 +201,7 @@ Result VoiceHandle::GetPlayPosition(u64 *position) const {
     current = limit;
   }
   u64 result = current;
-  if (!m_waveSource->unknown50) {
+  if (!waveSource_->unknown50) {
     result = unknown698;
     if (current <= unknown698) {
       result = current;
@@ -182,12 +218,12 @@ Result VoiceHandle::GetPlaySample(unsigned long long *sample) const {
     return result;
   }
   u64 value = 0;
-  if (m_waveSource->unknown34 == WaveSource::unknown001_3) {
-    if (m_waveSource->unknown18) {
+  if (waveSource_->unknown34 == WaveSource::unknown001_3) {
+    if (waveSource_->unknown18) {
       value = position * 14 / 8;
     }
-  } else if (m_waveSource->unknown18 && m_waveSource->unknown40 != 0) {
-    value = static_cast<u32>(position / m_waveSource->unknown40);
+  } else if (waveSource_->unknown18 && waveSource_->unknown40 != 0) {
+    value = static_cast<u32>(position / waveSource_->unknown40);
   }
   *sample = value;
   return result;
@@ -197,7 +233,7 @@ Result VoiceHandle::GetPlayTime(f32 *time) const {
   u64 position;
   Result result = GetPlayPosition(&position);
   if (result >= 0) {
-    WaveSource *source = m_waveSource;
+    WaveSource *source = waveSource_;
     f32 value = 0.0f;
     if (source->unknown34 == WaveSource::unknown001_3) {
       bool hasData = source->unknown18;
@@ -219,23 +255,100 @@ Result VoiceHandle::GetPlayTime(f32 *time) const {
   return set_result(static_cast<Result>(0));
 }
 
+Result VoiceHandle::Prepare(const SoundEntry *entry, SoundHandle *handle, u32 *id) {
+  isStopping_ = false;
+  isStopped_ = false;
+  isFinished_ = false;
+  isStart_ = false;
+  isPlay_ = false;
+  isPause_ = false;
+  isPausing_ = false;
+  isAutoStop_ = true;
+  isSDKPlaying_ = false;
+  unknown3f = false;
+  unknown40 = false;
+  unknown6d0.Reset(0.0f);
+  SystemCore *core = static_cast<SystemCore *>(SoundCore::instance_);
+  SoundCategory category;
+  Result result = core->GetCategory(entry->m_soundParam.m_base.unknown02, &category);
+  if (result < 0) {
+    return result;
+  }
+  soundHandle_ = handle;
+  soundEntry_ = entry;
+  waveSource_ = entry->m_waveSource;
+  waveSource_->unknown6c++;
+  if (!core->unknown11) {
+    if (waveSource_->unknown19) {
+      size_t size = unknown670 * 0x18;
+      void *buffer = core->AllocAudioDataBuffer(size);
+      unknown658 = buffer;
+      ClearMemory32(buffer, size);
+      unknown8c = 3;
+      Allocator::Block *block = SoundMemory::allocator_->NewInstanceImpl(sizeof(StreamController), 1, 16);
+      StreamController *stream;
+      if (block != nullptr) {
+        stream = new (block->unknown08) StreamController();
+      } else {
+        stream = nullptr;
+      }
+      m_streamController = stream;
+      stream->InitStream(waveSource_, 0x40000, unknown670);
+    } else {
+      m_streamController = nullptr;
+    }
+  }
+  unknown6c0 = entry->m_soundParam.m_state.unknown03 ? entry->m_soundParam.m_surround.unknown10 : 0.0f;
+  unknown6c4 = 1.0f;
+  unknown6f0 = 1.0f;
+  unknown6f4 = 90.0f;
+  XorShift128Random *random = &core->m_xorShift128Random;
+  f32 volumeRange = entry->m_soundParam.m_base.unknown10;
+  f32 volumeOffset = (volumeRange + volumeRange) * random->GetF32Random() - volumeRange;
+  f32 volume = entry->m_soundParam.m_base.unknown0c + volumeOffset;
+  if (entry->m_soundParam.m_state.unknown07) {
+    unknown6ec = powf(10.0f, volume / 20.0f);
+    unknown6c8 = powf(10.0f, entry->m_soundParam.m_surround.unknown04 / 20.0f);
+    unknown6cc = powf(10.0f, entry->m_soundParam.m_surround.unknown0c_f32 / 20.0f);
+  } else {
+    unknown6ec = volume;
+    unknown6c8 = entry->m_soundParam.m_surround.unknown04;
+    unknown6cc = entry->m_soundParam.m_surround.unknown0c_f32;
+  }
+  f32 pitchScale = entry->m_soundParam.m_base.unknown04;
+  f32 pitchRange = entry->m_soundParam.m_base.unknown08;
+  f32 pitch = exp2f(((pitchRange + pitchRange) * random->GetF32Random() - pitchRange) / 12.0f);
+  state_ = 6;
+  unknown6f8 = 0.0f;
+  unknown6fc = 0.0f;
+  unknown6e8 = pitchScale * pitch;
+  numChannel_ = 0;
+  numSource_ = 0;
+  unknown698 = 0;
+  unknown690 = 0;
+  unknown688 = 0;
+  *id = soundControlId_;
+  unknown88 = 0;
+  return static_cast<Result>(0);
+}
+
 Result VoiceHandle::Start(f32 fadeTime, bool pregap) {
   if (SoundCore::instance_->unknown11) {
-    unknown44 = 4;
+    state_ = 4;
     return static_cast<Result>(0);
   }
-  if (m_streamController != nullptr && unknown44 == 2) {
+  if (m_streamController != nullptr && state_ == 2) {
     SetPlayPosition(0);
     m_streamController->ResetStream();
-    unknown44 = 6;
+    state_ = 6;
   }
   unknown6d0.Set(1.0f, fadeTime);
-  unknown35 = false;
-  unknown36 = false;
-  unknown37 = false;
-  unknown38 = false;
-  unknown39 = pregap;
-  unknown31 = true;
+  isResuming_ = false;
+  isStopping_ = false;
+  isStopped_ = false;
+  isCutoff_ = false;
+  isPregap_ = pregap;
+  isStart_ = true;
   return static_cast<Result>(0);
 }
 
@@ -253,14 +366,14 @@ Result VoiceHandle::Stop(f32 fadeTime) {
   if (m_streamController != nullptr) {
     m_streamController->unknownf5 = false;
   }
-  unknown44 = 9;
-  unknown36 = true;
-  unknown37 = false;
-  unknown32 = false;
-  unknown3d = true;
-  unknown33 = false;
-  unknown34 = false;
-  unknown35 = false;
+  state_ = 9;
+  isStopping_ = true;
+  isStopped_ = false;
+  isPlay_ = false;
+  isAutoStop_ = true;
+  isPause_ = false;
+  isPausing_ = false;
+  isResuming_ = false;
   return static_cast<Result>(0);
 }
 
@@ -288,10 +401,10 @@ Result VoiceHandle::GetFilePosition(u64 *position) const {
 }
 
 Result VoiceHandle::GetLoopTime(bool *isLoop, f32 *begin, f32 *end) {
-  f32 sampleRate = m_waveSource->unknown2c;
-  *isLoop = m_waveSource->unknown50;
-  *begin = m_waveSource->unknown44 / sampleRate;
-  *end = m_waveSource->unknown48 / sampleRate;
+  f32 sampleRate = waveSource_->unknown2c;
+  *isLoop = waveSource_->unknown50;
+  *begin = waveSource_->unknown44 / sampleRate;
+  *end = waveSource_->unknown48 / sampleRate;
   return static_cast<Result>(0);
 }
 
@@ -299,7 +412,7 @@ Result VoiceHandle::GetRemainLoopCount(int *count) const {
   if (count == nullptr || m_streamController == nullptr) {
     return static_cast<Result>(-6);
   }
-  *count = m_streamController->unknown250;
+  *count = m_streamController->unknown24c.unknown04;
   return static_cast<Result>(0);
 }
 
@@ -307,7 +420,7 @@ Result VoiceHandle::SetRemainLoopCount(int count) {
   if (m_streamController == nullptr) {
     return static_cast<Result>(-6);
   }
-  m_streamController->unknown250 = count;
+  m_streamController->unknown24c.unknown04 = count;
   return static_cast<Result>(0);
 }
 
@@ -338,10 +451,10 @@ Result VoiceHandle::IsEmptyStreamBuffer(bool *isEmpty) {
 }
 
 void VoiceHandle::UpdateGameFrame(f32 deltaTime) {
-  if (m_soundHandle == nullptr) {
+  if (soundHandle_ == nullptr) {
     return;
   }
-  SoundActor *actor = m_soundHandle->m_soundActor;
+  SoundActor *actor = soundHandle_->m_soundActor;
   if (actor == nullptr) {
     return;
   }
@@ -355,7 +468,7 @@ void VoiceHandle::UpdateGameFrame(f32 deltaTime) {
   if (listener == nullptr) {
     return;
   }
-  const SoundEntry *entry = m_soundEntry;
+  const SoundEntry *entry = soundEntry_;
   if (entry->m_soundParam.m_state.unknown03) {
     SystemCore *core = static_cast<SystemCore *>(SoundCore::instance_);
     if (listener->IsEnableDoppler() && core->unknown4e4) {

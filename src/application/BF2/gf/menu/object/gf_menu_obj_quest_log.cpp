@@ -1,5 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_quest_log.h"
 
+#include "fw/fw_pad.h"
 #include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_data_item.h"
 #include "gf/data/gf_item_handle.h"
@@ -11,6 +12,7 @@
 #include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "gf/game/quest/gf_quest_util.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_item_adapter.h"
 #include "gf/menu/adapter/gf_menu_quest_adapter.h"
@@ -23,6 +25,8 @@
 #include "gf/menu/gf_menu_reference_quest.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_item_list.h"
+#include "gf/menu/object/gf_menu_obj_mainmenu2.h"
+#include "gf/menu/object/gf_menu_obj_quest_list.h"
 #include "gf/menu/object/gf_menu_obj_quest_reward.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/sound/gf_sound.h"
@@ -32,6 +36,7 @@
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
+#include "ui/ui_util.h"
 
 namespace gf {
 
@@ -717,6 +722,131 @@ void GfMenuObjQuestLog::OrderListener::reciveEvent(const ui::EventData &event, u
     acc.setDisp(true);
     break;
   }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the second and fourth words of event 0xd report an obtained task item. User: LogListener::reciveEvent (0x71004c2d74, 447 instructions).
+// Without it the two first tests merge into one 64-bit compare: 445 instructions written as one `&&`, as nested switches, with a u64 local, with a helper
+// holding the two first tests, and with the whole arm in a helper.
+static bool isTaskItemGetParam(const ui::EventData &event) { return event.unknown0c == 1 && static_cast<int>(event.unknown14) > 0; }
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the task of the index is the one shown. User: LogListener::reciveEvent (0x71004c2d74).
+// Written out: 447 instructions with 1 differing row as `event.unknown0c == member` (operands of the cmp swapped), 20 rows as `member == event.unknown0c`
+// (the event word is loaded after the member).
+static bool isShownTask(GfMenuObjQuestLog *owner, u32 index) { return owner->unknown40->unknown0c == index; }
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the quest is the one shown. User: LogListener::reciveEvent (0x71004c2d74).
+// Written out in the case with its QuestID local: 447 instructions, 29 differing rows.
+static bool isShownQuest(GfMenuObjQuestLog *owner, QuestID target) {
+  QuestID quest;
+  owner->unknown30->getQuest(quest);
+  return quest == target;
+}
+
+void GfMenuObjQuestLog::LogListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    disableInput(acc.unknown10);
+    setInputActionEnable(acc.unknown10, 10, false);
+    GfMenuManager::setEnableQuestOpen(false);
+    acc.setDisp(false);
+    break;
+  case 8:
+    if (event.unknown0c == 9) {
+      if (GfMenuFlag::get1(0x20) == 0 && GfMenuManager::isFieldHudInputEnable()) {
+        disableInput(acc.unknown10);
+        if (!m_menuObjQuestLog->unknown59) {
+          GfMenuObjUtil::playSE(0x1e);
+          m_menuObjQuestLog->unknown2f0.unknown002(&GfMenuObjQuestLog::seqLogOpen);
+          setInputActionEnable(acc.unknown10, 10, true);
+          GfMenuManager::setEnableQuestOpen(m_menuObjQuestLog->unknown5b);
+        } else {
+          u32 next = m_menuObjQuestLog->nextTaskIndex(m_menuObjQuestLog->unknown40->unknown0c);
+          if (next == m_menuObjQuestLog->unknown40->unknown0c) {
+            GfMenuObjUtil::playSE(0x1e);
+            m_menuObjQuestLog->unknown2f0.unknown002(&GfMenuObjQuestLog::seqLogClose);
+            setInputActionEnable(acc.unknown10, 10, false);
+            GfMenuManager::setEnableQuestOpen(false);
+            next = 0;
+          } else {
+            GfMenuObjUtil::playSE(0x1f);
+            m_menuObjQuestLog->unknown2f0.unknown002(&GfMenuObjQuestLog::seqLogNext);
+          }
+          m_menuObjQuestLog->unknown40->unknown0c = next;
+        }
+      }
+    } else if (m_menuObjQuestLog->unknown5b && m_menuObjQuestLog->unknown59 && event.unknown0c == 10 && (ui::UIUtil::getPadData().unknown00 & 0x20) == 0) {
+      if (!GfGameManager::isEnableOpenMainMenu()) {
+        GfMenuObjUtil::playSECommon(2);
+      } else {
+        {
+          GfMenuObjMainMenu2::OpenParam mainMenuParam;
+          mainMenuParam.unknown00 = 2;
+          GfMenuObjMainMenu2::registOpenParam(mainMenuParam);
+        }
+        GfMenuObjQuestList::OpenParam questListParam = {};
+        QuestID quest;
+        m_menuObjQuestLog->unknown30->getQuest(quest);
+        questListParam.unknown00 = quest.unknown00;
+        GfMenuObjQuestList::registOpenParam(questListParam);
+        GfMenuObjUtil::playSE(3);
+        GfPlayFactory::createOpenMenu2(1, MAINMENU_UNKNOWN_0, nullptr);
+      }
+    }
+    break;
+  case 0xd:
+    if (event.unknown08 == 4 && isTaskItemGetParam(event)) {
+      GfMenuObjUtil::CtrlParam ctrl;
+      ctrl.unknown08 = 0x40000;
+      ctrl.unknown2c = 0.5f;
+      ctrl.unknown00 = 0.2f;
+      ctrl.unknown0c = 4;
+      ctrl.unknown11 = true;
+      GfMenuObjUtil::startCtrl(acc.unknown10, ctrl, "LAY_log_info_task_item");
+    }
+    break;
+  case 0x21:
+    if (!m_menuObjQuestLog->unknown58) {
+      acc.setDisp(true);
+      m_menuObjQuestLog->unknown2f0.unknown002(&GfMenuObjQuestLog::seqLogIn);
+      m_menuObjQuestLog->unknown58 = true;
+    }
+    break;
+  case 0x22:
+    if (m_menuObjQuestLog->unknown58) {
+      disableInput(acc.unknown10);
+      m_menuObjQuestLog->unknown2f0.unknown002(&GfMenuObjQuestLog::seqLogOut);
+      m_menuObjQuestLog->unknown58 = false;
+    }
+    break;
+  case 0x101:
+    m_menuObjQuestLog->setupLog();
+    m_menuObjQuestLog->setupLogItem();
+    m_menuObjQuestLog->setupLogClear();
+    break;
+  case 0x102: {
+    if (!m_menuObjQuestLog->unknown59) {
+      break;
+    }
+    if (!isShownQuest(m_menuObjQuestLog, toQuestID(event.unknown08))) {
+      break;
+    }
+    if (isShownTask(m_menuObjQuestLog, event.unknown0c)) {
+      m_menuObjQuestLog->unknown2f0.unknown002(&GfMenuObjQuestLog::seqLogTaskComplete);
+    }
+    m_menuObjQuestLog->setupLogItem();
+    m_menuObjQuestLog->setupLogClear();
+    break;
+  }
+  case 0x104:
+    m_menuObjQuestLog->setupLogItem();
+    m_menuObjQuestLog->setupLogClear();
+    break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;

@@ -47,6 +47,34 @@ template <u8 VwProcess::*Skip, void (VwProcess::*Step)()> void unknown002(VwProc
   }
 }
 
+// Inferred helper: removes the registered processes marked deleted at or below a process and tells whether it removed this one;
+// original name unknown. The search restarts from the head after a removal.
+bool unknown003(VwProcess *process) {
+  if (process->unknown58 && process->unknown59) {
+    process->Remove();
+    return true;
+  }
+  for (;;) {
+    DoubleListNode *head = process->unknown38.m_doubleListNode;
+    if (head == nullptr) {
+      return false;
+    }
+    VwProcess *child = static_cast<VwProcess *>(head->unknown10);
+    for (;;) {
+      if (child == nullptr) {
+        return false;
+      }
+      if (unknown003(child)) {
+        break;
+      }
+      if (static_cast<VwProcess *>(process->unknown38.m_doubleListNode) == child) {
+        return false;
+      }
+      child = static_cast<VwProcess *>(child->unknown10);
+    }
+  }
+}
+
 } // namespace
 
 VwProcess::VwProcess() : unknown58(0), unknown59(0), unknown5a(0), unknown5b(0), m_vwProcessMan(nullptr) {}
@@ -218,6 +246,33 @@ void VwProcessMan::Draw() {
     DoubleListNode *child = head->unknown10;
     while (child != nullptr) {
       unknown002<&VwProcess::unknown5b, &VwProcess::Draw>(static_cast<VwProcess *>(child));
+      DoubleListNode *next = nullptr;
+      if (unknown30.m_doubleListNode != child) {
+        next = child->unknown10;
+      }
+      child = next;
+    }
+  }
+}
+
+void VwProcessMan::Tail() {
+  DoubleListNode *head = unknown30.m_doubleListNode;
+  if (head != nullptr) {
+    DoubleListNode *child = head->unknown10;
+    while (child != nullptr) {
+      unknown003(static_cast<VwProcess *>(child));
+      DoubleListNode *next = nullptr;
+      if (unknown30.m_doubleListNode != child) {
+        next = child->unknown10;
+      }
+      child = next;
+    }
+  }
+  head = unknown30.m_doubleListNode;
+  if (head != nullptr) {
+    DoubleListNode *child = head->unknown10;
+    while (child != nullptr) {
+      unknown002<&VwProcess::unknown5b, &VwProcess::Tail>(static_cast<VwProcess *>(child));
       DoubleListNode *next = nullptr;
       if (unknown30.m_doubleListNode != child) {
         next = child->unknown10;

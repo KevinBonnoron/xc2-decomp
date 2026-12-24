@@ -1,11 +1,102 @@
 #include "navi/nvmsh_util.h"
 
+#include <math.h>
+#include <string.h>
+
 #include "navi/nvmsh_ac_obj_base.h"
+#include "navi/nvmsh_res_man.h"
+#include "navi/nvmsh_res_obj.h"
 
 namespace navi {
 
 const int NvmshUtil::NAVI_UTIL_OFFX[4] = {1, 0, -1, 0};
 const int NvmshUtil::NAVI_UTIL_OFFY[4] = {0, 1, 0, -1};
+
+void NvmshUtil::getPosCenterToLine(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio) {
+  mm::Vec3 d = end - begin;
+  f32 lengthSq = d.unknown005(d);
+  f32 ratio = 0.0f;
+  if (fabsf(lengthSq) >= 0.001f) {
+    ratio = d.unknown005(position - begin) / lengthSq;
+  }
+
+  if (minRatio > ratio) {
+    ratio = minRatio;
+  }
+  if (maxRatio < ratio) {
+    ratio = maxRatio;
+  }
+  d *= ratio;
+  result.x = begin.x + d.x;
+  result.y = begin.y + d.y;
+  result.z = begin.z + d.z;
+}
+
+void NvmshUtil::getPosCenterToXZLine(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio) {
+  mm::Vec3 d = end - begin;
+  f32 lengthSq = d.x * d.x + d.z * d.z;
+  f32 ratio = 0.0f;
+  if (fabsf(lengthSq) >= 0.001f) {
+    f32 x = position.x - begin.x;
+    f32 z = position.z - begin.z;
+    ratio = (d.x * x + d.z * z) / lengthSq;
+  }
+
+  if (minRatio > ratio) {
+    ratio = minRatio;
+  }
+  if (maxRatio < ratio) {
+    ratio = maxRatio;
+  }
+  d *= ratio;
+  result.x = begin.x + d.x;
+  result.y = begin.y + d.y;
+  result.z = begin.z + d.z;
+}
+
+// The margins keep the point `length` away from both ends of a segment that is long enough.
+void NvmshUtil::getPosCenterToXZLineLength(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 length) {
+  mm::Vec3 d = end - begin;
+  f32 lengthSq = d.x * d.x + d.z * d.z;
+  f32 ratio = 0.0f;
+  f32 minRatio = 0.5f;
+  f32 maxRatio = 0.5f;
+  if (fabsf(lengthSq) >= 0.001f) {
+    ratio = (d.x * (position.x - begin.x) + d.z * (position.z - begin.z)) / lengthSq;
+    if (length * length <= lengthSq) {
+      minRatio = length / sqrtf(lengthSq);
+      maxRatio = 1.0f - minRatio;
+    }
+  }
+
+  if (minRatio > ratio) {
+    ratio = minRatio;
+  }
+  if (maxRatio < ratio) {
+    ratio = maxRatio;
+  }
+  d *= ratio;
+  result.x = begin.x + d.x;
+  result.y = begin.y + d.y;
+  result.z = begin.z + d.z;
+}
+
+// Inferred helper: world position of a mesh vertex. It takes the vertex by value: only then does the game's word load of x and y appear; original name unknown.
+static mm::Vec3 unknown034(const unknown001 *header, unknown033 vertex) {
+  return mm::Vec3(vertex.unknown00, vertex.unknown02, vertex.unknown04) * header->unknown68 + mm::Vec3(header->unknown5c, header->unknown60, header->unknown64);
+}
+
+void NvmshUtil::getPoliCenter(mm::Vec3 &result, const NvmshResObj *obj, int index) {
+  const unknown033 *vertices = obj->unknown20;
+  const unknown001 *header = obj->unknown10;
+  const unknown030 *mesh = &obj->unknown18[index];
+  const u16 *indices = reinterpret_cast<const u16 *>(obj->unknown08 + mesh->unknown04);
+  f32 inverse = 1.0f / mesh->unknown00;
+  result = unknown034(header, vertices[indices[0]]) * inverse;
+  for (int i = 1; i < mesh->unknown00; i++) {
+    result += unknown034(header, vertices[indices[i]]) * inverse;
+  }
+}
 
 void NvmshUtil::getConectDirXY(int &x, int &y, const _NvMhMeshAdjacency *adjacency) {
   int index = (adjacency->unknown02 >> 4) & 3;
@@ -58,26 +149,551 @@ bool NvmshUtil::getLineToLine(mm::Vec3 &result, const mm::Vec3 &begin1, const mm
   return true;
 }
 
+bool NvmshUtil::getSubLineToLine(mm::Vec3 &result, const mm::Vec3 &origin, const mm::Vec3 &direction, const mm::Vec3 &begin, const mm::Vec3 &end) {
+  f32 ex = end.x - begin.x;
+  f32 ez = end.z - begin.z;
+  f32 denom = direction.x * ez - ex * direction.z;
+  if (denom <= 1e-4f && denom >= -1e-4f) {
+    return false;
+  }
+
+  f32 bx = origin.x - begin.x;
+  f32 bz = origin.z - begin.z;
+  f32 t = (ex * bz - ez * bx) / denom;
+  if (t < 0.0f || t > 1.0f) {
+    return false;
+  }
+
+  f32 u = (direction.x * bz - direction.z * bx) / denom;
+  if (u < 0.0f || u > 1.0f) {
+    return false;
+  }
+
+  result.x = direction.x * t;
+  result.y = direction.y * t;
+  result.z = direction.z * t;
+  result += origin;
+  return true;
+}
+
+bool NvmshUtil::getSubLineToLine(const mm::Vec3 &origin, const mm::Vec3 &direction, const mm::Vec3 &begin, const mm::Vec3 &end) {
+  f32 ex = end.x - begin.x;
+  f32 ez = end.z - begin.z;
+  f32 denom = direction.x * ez - ex * direction.z;
+  if (denom <= 1e-4f && denom >= -1e-4f) {
+    return false;
+  }
+
+  f32 bx = origin.x - begin.x;
+  f32 bz = origin.z - begin.z;
+  f32 t = (ex * bz - ez * bx) / denom;
+  if (t < 0.0f || t > 1.0f) {
+    return false;
+  }
+
+  f32 u = (direction.x * bz - direction.z * bx) / denom;
+  return !(u < 0.0f) && !(u > 1.0f);
+}
+
+bool NvmshUtil::getSubLineToLine(const mm::Vec3 &origin, const mm::Vec3 &direction, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio) {
+  f32 ex = end.x - begin.x;
+  f32 ez = end.z - begin.z;
+  f32 denom = direction.x * ez - ex * direction.z;
+  if (denom <= 1e-4f && denom >= -1e-4f) {
+    return false;
+  }
+
+  f32 bx = origin.x - begin.x;
+  f32 bz = origin.z - begin.z;
+  f32 t = (ex * bz - ez * bx) / denom;
+  if (t < minRatio || t > maxRatio) {
+    return false;
+  }
+
+  f32 u = (direction.x * bz - direction.z * bx) / denom;
+  return !(u < minRatio) && !(u > maxRatio);
+}
+
 NvmshUtilConect::NvmshUtilConect() { unknown09 = false; }
 
-void NvmshUtilConect::seachConectAStar(NvmshConectResult *result, bool unknown) {
+bool NvmshUtilConect::seachConectAStar(NvmshConectResult *result, bool unknown) {
   unknown00 = result;
   unknown08 = unknown;
-  calcConectAStar();
+  return calcConectAStar();
 }
 
-void NvmshUtilConect::seachSeamConectAStar(NvmshConectResult *result, bool unknown) {
+bool NvmshUtilConect::seachSeamConectAStar(NvmshConectResult *result, bool unknown) {
   unknown00 = result;
   unknown08 = unknown;
-  calcSeamAStar();
+  return calcSeamAStar();
 }
 
-NvmshUtilSeach::NvmshUtilSeach() { unknown08 = 0; }
+// Inferred helper: index of a mesh in the connect tables, shared by the two A* searches (the part of getGblConectId that selects the mesh); original name unknown.
+static inline u16 unknown036(const _NaviCalcResTbl *resTable, const unknown003 *grid, const unknown037 &meshId) {
+  const u16 *table150 = resTable->unknown150;
+  int width = grid->unknown00->unknown00;
+  int ox = grid->unknown48_s16.unknown00;
+  int oy = grid->unknown48_s16.unknown02;
+  int x = meshId.unknown02;
+  const u16 *table158 = resTable->unknown158;
+  int y = meshId.unknown03;
+  int index = y * width + x;
+  int cx = x - ox;
+  int cy = y - oy;
+  const NvmshResObj *cell = nullptr;
+  if (cy <= 4 && cx <= 4 && (cy | cx) >= 0) {
+    cell = resTable->unknown08[cy * 5 + cx];
+  }
+  if (cell == nullptr) {
+    cell = resTable->unknown140;
+  }
+  int local = cell->unknown48[meshId.unknown00];
+  u16 offset = table158[table150[index] * 2 - 1];
+  return offset + local;
+}
 
-void NvmshUtilSeach::seachAStar(NvmshAStarResult *result) {
+bool NvmshUtilConect::calcConectAStar() {
+  u8 table[256];
+  const _NaviCalcResTbl *resTable = unknown00->unknown00;
+  unknown020 *info = unknown00->unknown08;
+  const unknown003 *grid = resTable->unknown1b8;
+  u32 *visited = info->unknown18;
+  u16 *cost = info->unknown20;
+  u32 *pending = info->unknown28;
+  unknown035 *current = info->unknown30;
+  unknown035 *next = info->unknown38;
+  u16 beginMesh = unknown036(resTable, grid, unknown00->unknown24);
+  u16 endMesh = unknown036(resTable, grid, unknown00->unknown28);
+  if (beginMesh == endMesh) {
+    if (unknown08) {
+      *reinterpret_cast<u16 *>(unknown00->unknown10 + unknown00->unknown18 - 2) = beginMesh;
+      unknown00->unknown1c = 1;
+    }
+    return true;
+  }
+
+  calcPriTblMeshAStar(table, beginMesh);
+  memset(visited, 0, resTable->unknown13c);
+  current[0].unknown00 = beginMesh;
+  current[0].unknown02 = -1;
+  cost[beginMesh] = 0;
+  visited[current[0].unknown00 >> 5] |= 1 << (current[0].unknown00 & 0x1f);
+  current[1].unknown00 = endMesh;
+  current[1].unknown02 = -1;
+  cost[endMesh] = 0x8000;
+  visited[current[1].unknown00 >> 5] |= 1 << (current[1].unknown00 & 0x1f);
+  bool isFirst = true;
+  int count = 2;
+  for (int depth = 0; depth < 5000; depth++) {
+    int sides = 0;
+    int nextCount = 0;
+    for (int i = 0; i < count; i++) {
+      const unknown035 &entry = current[i];
+      const unknown017 &mesh = resTable->unknown160[entry.unknown00];
+      const u32 *connections = resTable->unknown168 + mesh.unknown04;
+      const u8 *weights = resTable->unknown178 + (mesh.unknown02 + mesh.unknown08);
+      const u8 *edges = resTable->unknown178 + mesh.unknown08;
+      memset(pending, 0, info->unknown10);
+      int meshCount = mesh.unknown02;
+      const u32 *word = connections;
+      for (int e = 0; e < meshCount; e++, word++) {
+        u32 connection = *word;
+        if ((connection & 0x40000000) != 0 && !unknown09) {
+          continue;
+        }
+        if (e == entry.unknown02) {
+          continue;
+        }
+        const unknown019 &element = resTable->unknown170[connection & 0xfffffff];
+        u16 target = element.unknown00[connection >> 31].unknown02;
+        if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0) {
+          int own = static_cast<s16>(cost[entry.unknown00]);
+          int other = static_cast<s16>(cost[target]);
+          if (other < 0) {
+            if (own >= 0) {
+              if (unknown08) {
+                stockResult(target, table, depth, depth);
+              }
+              return true;
+            }
+          } else if (own < 0) {
+            if (unknown08) {
+              stockResult(entry.unknown00, table, depth, depth);
+            }
+            return true;
+          }
+        } else {
+          pending[e >> 5] |= 1 << (e & 0x1f);
+        }
+      }
+
+      if (meshCount != 0) {
+        const u32 *words = resTable->unknown168 + mesh.unknown04;
+        int start = nextCount;
+        for (int e = 0; e < meshCount; e++, words++) {
+          if ((pending[e >> 5] & (1 << (e & 0x1f))) == 0) {
+            continue;
+          }
+          u32 connection = *words;
+          const unknown019 *element = resTable->unknown170 + (connection & 0xfffffff);
+          const unknown018 &half = element->unknown00[connection >> 31];
+          int weight;
+          if (isFirst) {
+            weight = static_cast<s16>(cost[entry.unknown00]) < 0 ? 1 : table[e];
+          } else {
+            weight = NvmshUtil::getConectPriIdx(e, entry.unknown02, meshCount, weights);
+          }
+          if ((visited[half.unknown02 >> 5] & (1 << (half.unknown02 & 0x1f))) != 0) {
+            if (cost[half.unknown02] > cost[entry.unknown00] + weight) {
+              cost[half.unknown02] = cost[entry.unknown00] + weight;
+              for (int k = start; k < nextCount; k++) {
+                if (next[k].unknown00 == half.unknown02) {
+                  next[k].unknown02 = edges[e];
+                }
+              }
+            }
+          } else {
+            visited[half.unknown02 >> 5] |= 1 << (half.unknown02 & 0x1f);
+            cost[half.unknown02] = cost[entry.unknown00] + weight;
+            next[nextCount].unknown00 = half.unknown02;
+            next[nextCount].unknown02 = edges[e];
+            nextCount++;
+            if (static_cast<s16>(cost[half.unknown02]) >= 0) {
+              sides |= 2;
+            } else {
+              sides |= 1;
+            }
+          }
+        }
+      }
+    }
+
+    if (nextCount == 0) {
+      break;
+    }
+    if (sides != 3) {
+      break;
+    }
+    unknown035 *swap = current;
+    count = nextCount;
+    current = next;
+    next = swap;
+    isFirst = false;
+  }
+  return false;
+}
+
+bool NvmshUtilConect::calcSeamAStar() {
+  u8 table[256];
+  const _NaviCalcResTbl *resTable = unknown00->unknown00;
+  unknown020 *info = unknown00->unknown08;
+  const unknown003 *grid = resTable->unknown1b8;
+  u32 *visited = info->unknown18;
+  u16 *cost = info->unknown20;
+  u32 *pending = info->unknown28;
+  unknown035 *current = info->unknown30;
+  unknown035 *next = info->unknown38;
+  u16 beginMesh = unknown036(resTable, grid, unknown00->unknown24);
+  u16 endMesh = unknown036(resTable, grid, unknown00->unknown28);
+  if (beginMesh == endMesh) {
+    if (unknown08) {
+      *reinterpret_cast<u16 *>(unknown00->unknown10 + unknown00->unknown18 - 2) = beginMesh;
+      unknown00->unknown1c = 1;
+    }
+    return true;
+  }
+
+  calcPriTblMeshAStar(table, beginMesh);
+  memset(visited, 0, resTable->unknown13c);
+  current[0].unknown00 = beginMesh;
+  current[0].unknown02 = -1;
+  cost[beginMesh] = 0;
+  visited[current[0].unknown00 >> 5] |= 1 << (current[0].unknown00 & 0x1f);
+  current[1].unknown00 = endMesh;
+  current[1].unknown02 = -1;
+  cost[endMesh] = 0x8000;
+  visited[current[1].unknown00 >> 5] |= 1 << (current[1].unknown00 & 0x1f);
+  bool isFirst = true;
+  int count = 2;
+  for (int depth = 0; depth < 5000; depth++) {
+    int sides = 0;
+    int nextCount = 0;
+    for (int i = 0; i < count; i++) {
+      const unknown035 &entry = current[i];
+      const unknown017 &mesh = resTable->unknown160[entry.unknown00];
+      const u32 *connections = resTable->unknown168 + mesh.unknown04;
+      const u8 *weights = resTable->unknown178 + (mesh.unknown02 + mesh.unknown08);
+      const u8 *edges = resTable->unknown178 + mesh.unknown08;
+      memset(pending, 0, info->unknown10);
+      int meshCount = mesh.unknown02;
+      const u32 *word = connections;
+      for (int e = 0; e < meshCount; e++, word++) {
+        u32 connection = *word;
+        if ((connection & 0x40000000) != 0 && !unknown09) {
+          continue;
+        }
+        if (e == entry.unknown02) {
+          continue;
+        }
+        const unknown019 &element = resTable->unknown170[connection & 0xfffffff];
+        u16 target = element.unknown00[connection >> 31].unknown02;
+        if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0) {
+          s16 other = cost[target];
+          s16 own = cost[entry.unknown00];
+          if (other < 0) {
+            if (own >= 0) {
+              if (unknown08) {
+                stockResult(target, table, depth, depth);
+              }
+              return true;
+            }
+          } else if (own < 0) {
+            if (unknown08) {
+              stockResult(entry.unknown00, table, depth, depth);
+            }
+            return true;
+          }
+        } else {
+          const unknown017 &other = *(resTable->unknown160 + target);
+          int cellX = other.unknown00 - static_cast<s16>(grid->unknown48);
+          int cellY = other.unknown01 - (grid->unknown48 >> 16);
+          if (!(cellY <= 4 && cellX <= 4 && (cellY | cellX) >= 0 && resTable->unknown08[cellY * 5 + cellX] != nullptr)) {
+            continue;
+          }
+          pending[e >> 5] |= 1 << (e & 0x1f);
+        }
+      }
+
+      if (meshCount != 0) {
+        const u32 *words = resTable->unknown168 + mesh.unknown04;
+        int start = nextCount;
+        for (int e = 0; e < meshCount; e++, words++) {
+          if ((pending[e >> 5] & (1 << (e & 0x1f))) == 0) {
+            continue;
+          }
+          u32 connection = *words;
+          const unknown019 *element = resTable->unknown170 + (connection & 0xfffffff);
+          const unknown018 &half = element->unknown00[connection >> 31];
+          int weight;
+          if (isFirst) {
+            weight = static_cast<s16>(cost[entry.unknown00]) < 0 ? 1 : table[e];
+          } else {
+            weight = NvmshUtil::getConectPriIdx(e, entry.unknown02, meshCount, weights);
+          }
+          if ((visited[half.unknown02 >> 5] & (1 << (half.unknown02 & 0x1f))) != 0) {
+            if (cost[half.unknown02] > cost[entry.unknown00] + weight) {
+              cost[half.unknown02] = cost[entry.unknown00] + weight;
+              for (int k = start; k < nextCount; k++) {
+                if (next[k].unknown00 == half.unknown02) {
+                  next[k].unknown02 = edges[e];
+                }
+              }
+            }
+          } else {
+            visited[half.unknown02 >> 5] |= 1 << (half.unknown02 & 0x1f);
+            cost[half.unknown02] = cost[entry.unknown00] + weight;
+            next[nextCount].unknown00 = half.unknown02;
+            next[nextCount].unknown02 = edges[e];
+            nextCount++;
+            if (static_cast<s16>(cost[half.unknown02]) >= 0) {
+              sides |= 2;
+            } else {
+              sides |= 1;
+            }
+          }
+        }
+      }
+    }
+
+    if (nextCount == 0) {
+      break;
+    }
+    if (sides != 3) {
+      break;
+    }
+    unknown035 *swap = current;
+    count = nextCount;
+    current = next;
+    next = swap;
+    isFirst = false;
+  }
+  return false;
+}
+
+void NvmshUtilConect::calcPriTblMeshAStar(u8 *table, int mesh) {
+  const _NaviCalcResTbl *resTable = unknown00->unknown00;
+  if (unknown08) {
+    const unknown003 *grid = resTable->unknown1b8;
+    unknown020 *info = unknown00->unknown08;
+    int x = unknown00->unknown24.unknown02 - grid->unknown48_s16.unknown00;
+    int y = unknown00->unknown24.unknown03 - grid->unknown48_s16.unknown02;
+    u32 *visited = info->unknown18;
+    u16 *cost = info->unknown20;
+    const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+    int size = cell->unknown10->unknown2c / 32 * 4 + 4;
+    int padding = 0;
+    if ((size & 0x1f) != 0) {
+      padding = 0x20 - (size & 0x1f);
+    }
+    size += padding;
+    memset(visited, 0, size * 2);
+    u32 *goals = visited + size / sizeof(u32);
+    int costSize = cell->unknown10->unknown2c * sizeof(u16);
+    padding = 0;
+    if ((costSize & 0x1f) != 0) {
+      padding = 0x20 - (costSize & 0x1f);
+    }
+    costSize += padding;
+    memset(cost, 0, costSize);
+    int remaining = resTable->unknown160[mesh].unknown02;
+    const u32 *connections = resTable->unknown168 + resTable->unknown160[mesh].unknown04;
+    for (int i = 0; i < remaining; i++, connections++) {
+      table[i] = 70;
+      u32 connection = *connections;
+      if ((connection & 0x40000000) == 0 || unknown09) {
+        const unknown019 &element = resTable->unknown170[connection & 0xfffffff];
+        const unknown018 &half = element.unknown00[(connection >> 31) ^ 1ul];
+        goals[half.unknown00 >> 5] |= 1 << (half.unknown00 & 0x1f);
+        cost[half.unknown00] = i;
+      }
+    }
+    unknown035 *current = info->unknown30;
+    unknown035 *next = info->unknown38;
+    current[0].unknown00 = unknown00->unknown24.unknown00;
+    int count = 1;
+    u16 target;
+    for (int depth = 0; depth < 60; depth++) {
+      int nextCount = 0;
+      for (int i = 0; i < count; i++) {
+        const unknown035 &entry = current[i];
+        const unknown030 *polygon = cell->unknown18 + entry.unknown00;
+        const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(cell->unknown08 + (polygon->unknown04 + polygon->unknown00 * 4 - 4));
+        int from = entry.unknown02;
+        for (int e = 0; e < polygon->unknown00; e++, edge++) {
+          if (e == from || (edge->unknown02 & 0xc000) != 0x4000) {
+            continue;
+          }
+          target = edge->unknown00;
+          if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0) {
+            continue;
+          }
+          visited[target >> 5] |= 1 << (target & 0x1f);
+          if ((goals[target >> 5] & (1 << (target & 0x1f))) != 0) {
+            table[cost[target]] = depth;
+            if (remaining < 2) {
+              return;
+            }
+            remaining--;
+          }
+          next[nextCount].unknown02 = edge->unknown02 & 7;
+          next[nextCount].unknown00 = target;
+          nextCount++;
+        }
+      }
+      if (nextCount != 0) {
+        unknown035 *swap = current;
+        current = next;
+        next = swap;
+        count = nextCount;
+      }
+    }
+  } else {
+    int count = resTable->unknown160[mesh].unknown02;
+    for (int i = 0; i < count; i++) {
+      table[i] = 1;
+    }
+  }
+}
+
+int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
+  const _NaviCalcResTbl *table = unknown00->unknown00;
+  const unknown020 *work = unknown00->unknown08;
+  const u32 *visited = work->unknown18;
+  const u16 *cost = work->unknown20;
+  int found = 0;
+  for (long index = count; index > 0; index--) {
+    long slot = index - 1;
+    int best = 1000000;
+    if (found != 0) {
+      best = cost[mesh] & 0x7fff;
+    }
+    int connectionCount = table->unknown160[mesh].unknown02;
+    if (connectionCount == 0) {
+      return found;
+    }
+    const u32 *connection = table->unknown168 + table->unknown160[mesh].unknown04;
+    int next = -1;
+    for (int i = 0; i < connectionCount; i++) {
+      u32 word = connection[i];
+      const unknown019 *element = &table->unknown170[word & 0xfffffff];
+      u16 target = element->unknown00[word >> 31].unknown02;
+      if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0 && (cost[target] & 0x8000) == 0) {
+        int value = cost[target] & 0x7fff;
+        if (value < best) {
+          best = value;
+          next = target;
+        }
+      }
+    }
+    if (next == -1) {
+      break;
+    }
+    found++;
+    route[slot] = next;
+    mesh = next;
+  }
+  return found;
+}
+
+int NvmshUtilConect::stockEndResult(u16 *route, int mesh, int count) {
+  const _NaviCalcResTbl *table = unknown00->unknown00;
+  const unknown020 *work = unknown00->unknown08;
+  const u32 *visited = work->unknown18;
+  const u16 *cost = work->unknown20;
+  route[0] = mesh;
+  int found = 1;
+  for (long index = 1; index <= count; index++) {
+    int best = 100000;
+    if (found != 1) {
+      best = cost[mesh] & 0x7fff;
+    }
+    int connectionCount = table->unknown160[mesh].unknown02;
+    if (connectionCount == 0) {
+      return found;
+    }
+    const u32 *connection = table->unknown168 + table->unknown160[mesh].unknown04;
+    int next = -1;
+    for (int i = 0; i < connectionCount; i++, connection++) {
+      u32 word = *connection;
+      const unknown019 *element = &table->unknown170[word & 0xfffffff];
+      u16 target = element->unknown00[word >> 31].unknown02;
+      if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0 && (cost[target] & 0x8000) != 0) {
+        int value = cost[target] & 0x7fff;
+        if (value < best) {
+          best = value;
+          next = target;
+        }
+      }
+    }
+    if (next == -1) {
+      break;
+    }
+    route[index] = next;
+    found++;
+    mesh = next;
+  }
+  return found;
+}
+
+NvmshUtilSeach::NvmshUtilSeach() {
+  unknown08 = 0;
+  unknown09 = 0;
+}
+
+bool NvmshUtilSeach::seachAStar(NvmshAStarResult *result) {
   unknown00 = result;
   result->unknown48 = 0;
-  calcAStar();
+  return calcAStar();
 }
 
 // The mask is four words: the callers zero 16 bytes, and stockGridTbl reads the bit of a mesh index out of
@@ -97,6 +713,99 @@ bool NvmshUtilSeach::stockResult(const _NaviClcMeshId *param1, const _NaviClcMes
   return true;
 }
 
+void NvmshUtilSeach::stockGridTbl(const u32 *mask) {
+  for (int y = 0; y < 5; y++) {
+    for (int x = 0; x < 5; x++) {
+      int bit = y * 5 + x;
+      if ((mask[bit >> 5] & (1 << (bit & 0x1f))) != 0) {
+        NvmshAStarResult *result = unknown00;
+        unknown008 *cell = result->unknown40 + result->unknown48;
+        result->unknown48++;
+        cell->unknown00 = unknown20->unknown48_s16.unknown00 + x;
+        cell->unknown01 = unknown20->unknown48_s16.unknown02 + y;
+      }
+    }
+  }
+}
+
+// Ruling 8: stockEndGoalResult (0x71008f6fa0) repeats this body with the two stored ids swapped, 46 instructions each. A
+// file-local helper holding the clamp, the id store and the duplicate search gives 49 instructions (the result becomes a
+// phi of the false exits and the final compare), for both functions.
+bool NvmshUtilSeach::stockFastGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id) {
+  if (unknown38 > 4) {
+    unknown38 = 4;
+  }
+
+  first.unknown00 = id;
+  for (int i = 0; i < unknown12c; i++) {
+    if (unknown3c[i].unknown00.unknown00 == second.unknown00 && unknown3c[i].unknown0c.unknown00 == id) {
+      return false;
+    }
+    if (unknown3c[i].unknown0c.unknown00 == second.unknown00 && unknown3c[i].unknown00.unknown00 == id) {
+      return false;
+    }
+  }
+
+  unknown3c[unknown12c].unknown00 = second;
+  unknown3c[unknown12c].unknown0c = first;
+  if (unknown12c++ > 8) {
+    return true;
+  }
+  return false;
+}
+
+bool NvmshUtilSeach::stockEndGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id) {
+  if (unknown38 > 4) {
+    unknown38 = 4;
+  }
+
+  first.unknown00 = id;
+  for (int i = 0; i < unknown12c; i++) {
+    if (unknown3c[i].unknown00.unknown00 == second.unknown00 && unknown3c[i].unknown0c.unknown00 == id) {
+      return false;
+    }
+    if (unknown3c[i].unknown0c.unknown00 == second.unknown00 && unknown3c[i].unknown00.unknown00 == id) {
+      return false;
+    }
+  }
+
+  unknown3c[unknown12c].unknown00 = first;
+  unknown3c[unknown12c].unknown0c = second;
+  if (unknown12c++ > 8) {
+    return true;
+  }
+  return false;
+}
+
+bool NvmshUtilSeach::isCheckInMesh(const _NaviCalcResTbl *resTable, const _NaviStMeshId &meshId) {
+  int x = meshId.unknown02;
+  int y = meshId.unknown03;
+  const unknown003 *range = resTable->unknown1b8;
+  if (x < range->unknown54) {
+    return false;
+  }
+  if (x < range->unknown50) {
+    if (y >= range->unknown56 && y < range->unknown52) {
+      return resTable->unknown08[(x - range->unknown54) + (y - range->unknown56) * 5] != nullptr;
+    }
+  }
+  return false;
+}
+
+// Only the orders with unknown8a (or unknown8b) first, then the three constants, then the other flags and last the attribute pair give the game's stores: 18 of the 5040 orders of the member groups
+// match.
+NvmshUtilColi::NvmshUtilColi() {
+  unknown8a = 0;
+  unknown70 = 3.0f;
+  unknown78 = -1;
+  unknown7c = 0xffff;
+  unknown88 = 0;
+  unknown89 = 0;
+  unknown8b = 0;
+  m_attr = 0x80;
+  unknown84 = 0;
+}
+
 void NvmshUtilColi::setAttr(bool enable, u32 attr) {
   if (!enable) {
     m_attr |= attr;
@@ -104,6 +813,9 @@ void NvmshUtilColi::setAttr(bool enable, u32 attr) {
     m_attr &= ~attr;
   }
 }
+
+// Inferred helper: index of a world grid cell. It takes the cell by value: only then does the game's word load of the two halves appear; original name unknown.
+static inline int unknown091(unknown090 cell, int width) { return cell.unknown02 * width + cell.unknown00; }
 
 // Returns false when the result has no way point tree, or when the radius must not be recomputed.
 bool NvmshUtilColi::coliWayPoint(bool flag) {
@@ -115,7 +827,7 @@ bool NvmshUtilColi::coliWayPoint(bool flag) {
 
   f32 radius = unknown70;
   unknown74 = radius * radius;
-  if (flag && unknown8a != 0 && unknown3c == m_nvmshColiResult->unknown70) {
+  if (flag && unknown8a != 0 && unknown3c.unknown00_u32 == m_nvmshColiResult->unknown70.unknown00_u32) {
     return false;
   }
 
@@ -128,5 +840,328 @@ bool NvmshUtilColi::coliWayPoint(bool flag) {
   unknown50.z = position.z - radius;
   return treeWayPoint(resTable->unknown190.m_nvMhWayPointTree);
 }
+
+bool NvmshUtilColi::treeWayPoint(const _NvMhWayPointTree *tree) {
+  if (!(tree->unknown00 < unknown50.x) && !(tree->unknown0c > unknown40.x) && !(tree->unknown08 < unknown50.z) && !(tree->unknown14 > unknown40.z) && !(tree->unknown04 < unknown50.y) &&
+      !(tree->unknown10 > unknown40.y)) {
+    const u16 *indices = unknown20->unknown20 + tree->unknown18;
+    u32 count = tree->unknown1a;
+    u32 childCount;
+    if (count == 0) {
+      childCount = tree->unknown1b;
+    } else {
+      int i = 0;
+      do {
+        if (checkWayPoint(*indices)) {
+          return true;
+        }
+        i++;
+        indices++;
+      } while (i < (int)count);
+      childCount = tree->unknown1b;
+    }
+    if (childCount != 0) {
+      long i = 0;
+      do {
+        if (treeWayPoint(unknown20->m_nvMhWayPointTree + indices[i])) {
+          return true;
+        }
+        i++;
+      } while ((int)i < (int)childCount);
+    }
+  }
+  return false;
+}
+
+bool NvmshUtilColi::checkWayPoint(int index) {
+  if (unknown7c != -1 && unknown7c != index) {
+    return false;
+  }
+
+  const unknown016 *table = unknown20->unknown08;
+  u16 flags = table[index].unknown00;
+  const unknown016 *entry = &table[index];
+  f32 x1;
+  f32 x2;
+  f32 y1;
+  f32 z1;
+  f32 y2;
+  f32 z2;
+  if ((flags & 1) == 0) {
+    x2 = entry->unknown10;
+    if (x2 < unknown50.x) {
+      return false;
+    }
+    x1 = entry->unknown04;
+    if (x1 > unknown40.x) {
+      return false;
+    }
+  } else {
+    x1 = entry->unknown04;
+    if (x1 < unknown50.x) {
+      return false;
+    }
+    x2 = entry->unknown10;
+    if (x2 > unknown40.x) {
+      return false;
+    }
+  }
+  if ((flags & 2) == 0) {
+    y2 = entry->unknown14;
+    if (y2 < unknown50.y) {
+      return false;
+    }
+    y1 = entry->unknown08;
+    if (y1 > unknown40.y) {
+      return false;
+    }
+  } else {
+    y1 = entry->unknown08;
+    if (y1 < unknown50.y) {
+      return false;
+    }
+    y2 = entry->unknown14;
+    if (y2 > unknown40.y) {
+      return false;
+    }
+  }
+  if ((flags & 4) == 0) {
+    z2 = entry->unknown18;
+    if (z2 < unknown50.z) {
+      return false;
+    }
+    z1 = entry->unknown0c;
+    if (z1 > unknown40.z) {
+      return false;
+    }
+  } else {
+    z1 = entry->unknown0c;
+    if (z1 < unknown50.z) {
+      return false;
+    }
+    z2 = entry->unknown18;
+    if (z2 > unknown40.z) {
+      return false;
+    }
+  }
+
+  mm::Vec3 hit;
+  NvmshUtil::getPosCenterToLine(hit, m_nvmshColiResult->unknown00, mm::Vec3(x1, y1, z1), mm::Vec3(x2, y2, z2), 0.0f, 1.0f);
+  mm::Vec3 offset = hit - m_nvmshColiResult->unknown00;
+  if (unknown74 >= offset.unknown005(offset)) {
+    m_nvmshColiResult->unknown9d = 1;
+    m_nvmshColiResult->unknown70.unknown00 = index;
+    m_nvmshColiResult->unknown70.unknown02 = 0xff;
+    m_nvmshColiResult->unknown70.unknown03 = 0xff;
+    m_nvmshColiResult->unknown84 = unknown74;
+    m_nvmshColiResult->unknown8c = unknown74;
+    m_nvmshColiResult->unknown20 = hit;
+    m_nvmshColiResult->unknown9c = 0;
+    return true;
+  }
+  return false;
+}
+
+void NvmshUtilColi::setupGrpInfo() {
+  if (unknown84 != 0) {
+    const _NaviCalcResTbl *resTable = m_nvmshColiResult->m_naviCalcResTbl;
+    int width = resTable->unknown1b8->unknown00->unknown00;
+    int index = unknown091(unknown10->unknown10->unknown08, width);
+    u16 offset = resTable->unknown158[resTable->unknown150[index] * 2 - 1];
+    unknown30 = resTable->unknown188 + offset;
+    unknown28 = unknown10->unknown48;
+  }
+}
+
+// Ruling 8: the body of setupGrpInfo (0x71008f2a08, 22 instructions) is written out; the inlined call gives 46 instructions with the two
+// operands of the `mul` swapped (1 row), because the game's copy reads the grid header before the cell word.
+bool NvmshUtilColi::testWideAreaOldMeshPointRay(NvmshColiResult *result, const _NaviStMeshId *meshId) {
+  m_nvmshColiResult = result;
+  unknown78 = -1;
+  const NvmshResObj *object = result->m_naviCalcResTbl->unknown140;
+  if (object != nullptr) {
+    s32 cell = result->m_naviCalcResTbl->unknown1b8->unknown4c;
+    if (static_cast<s16>(cell) == meshId->unknown02 && (cell >> 16) == meshId->unknown03) {
+      unknown10 = object;
+      if (unknown84 != 0) {
+        const _NaviCalcResTbl *resTable = result->m_naviCalcResTbl;
+        const unknown003 *header = resTable->unknown1b8;
+        int index = unknown091(unknown10->unknown10->unknown08, header->unknown00->unknown00);
+        u16 offset = resTable->unknown158[resTable->unknown150[index] * 2 - 1];
+        unknown30 = resTable->unknown188 + offset;
+        unknown28 = unknown10->unknown48;
+      }
+      if (coliMeshPointRay(meshId->unknown00)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Inferred helper: the mesh tree walk shared by treePointRay, treeRadiusRay and treeRangeRay, which differ only in the mesh test; original name unknown.
+template <bool (NvmshUtilColi::*Mesh)(int), bool (NvmshUtilColi::*Tree)(const _NvMhMeshTree *)> static inline bool unknown021(NvmshUtilColi *coli, const _NvMhMeshTree *tree) {
+  const unknown001 *header = coli->unknown18;
+  f32 scale = header->unknown24;
+  if (scale * tree->unknown00 < coli->unknown50.x) {
+    return false;
+  }
+  if (scale * tree->unknown06 > coli->unknown40.x) {
+    return false;
+  }
+  if (scale * tree->unknown04 < coli->unknown50.z) {
+    return false;
+  }
+  if (scale * tree->unknown0a > coli->unknown40.z) {
+    return false;
+  }
+  if (scale * tree->unknown02 < coli->unknown50.y) {
+    return false;
+  }
+  if (scale * tree->unknown08 > coli->unknown40.y) {
+    return false;
+  }
+
+  const u16 *indices = reinterpret_cast<const u16 *>(coli->unknown10->unknown08 + (static_cast<u64>(tree->unknown0c) * 2 + header->unknown50));
+  bool found = false;
+  u32 count = tree->unknown0e;
+  u32 childCount;
+  if (count == 0) {
+    childCount = tree->unknown0f;
+  } else {
+    int i = 0;
+    do {
+      u32 index = *indices;
+      if ((coli->unknown00[index >> 5] & (1u << (index & 0x1f))) == 0) {
+        found |= (coli->*Mesh)(index);
+        index = *indices;
+        coli->unknown00[index >> 5] |= 1u << (index & 0x1f);
+      }
+      i++;
+      indices++;
+    } while (i < static_cast<int>(count));
+    childCount = tree->unknown0f;
+  }
+  if (childCount != 0) {
+    int i = 0;
+    do {
+      found |= (coli->*Tree)(reinterpret_cast<const _NvMhMeshTree *>(coli->unknown10->unknown30) + *indices++);
+      i++;
+    } while (i < static_cast<int>(childCount));
+  }
+  return found;
+}
+
+bool NvmshUtilColi::testPointRay(NvmshColiResult *result) {
+  m_nvmshColiResult = result;
+  const _NaviCalcResTbl *resTable = result->m_naviCalcResTbl;
+  const unknown003 *grid = resTable->unknown1b8;
+  const mm::Vec3 &point = result->unknown10;
+  if (grid->unknown20.x < point.x) {
+    return false;
+  }
+  if (grid->unknown30.x > point.x) {
+    return false;
+  }
+  if (grid->unknown20.z < point.z) {
+    return false;
+  }
+  if (grid->unknown30.z > point.z) {
+    return false;
+  }
+
+  bool found = false;
+  f32 x = (point.x - grid->unknown30.x) * grid->unknown44;
+  f32 z = (point.z - grid->unknown30.z) * grid->unknown44;
+  unknown00 = result->m_naviCalcResInfo->unknown18;
+  unknown78 = -1;
+  if (x >= 0.0f && z >= 0.0f) {
+    if (x < 5.0f && z < 5.0f) {
+      const NvmshResObj *cell = resTable->unknown08[static_cast<int>(x) + static_cast<int>(z) * 5];
+      if (cell != nullptr) {
+        unknown10 = cell;
+        unknown18 = cell->unknown10;
+        if (unknown84 != 0) {
+          const _NaviCalcResTbl *table = result->m_naviCalcResTbl;
+          const unknown003 *header = table->unknown1b8;
+          int index = unknown091(unknown10->unknown10->unknown08, header->unknown00->unknown00);
+          u16 offset = table->unknown158[table->unknown150[index] * 2 - 1];
+          unknown30 = table->unknown188 + offset;
+          unknown28 = unknown10->unknown48;
+        }
+        int size = unknown10->unknown10->unknown2c;
+        int padding = 0;
+        if ((size & 0x1f) != 0) {
+          padding = 0x20 - (size & 0x1f);
+        }
+        memset(unknown00, 0, padding + size);
+        const NvmshColiResult *current = m_nvmshColiResult;
+        unknown40 = mm::Vec3(current->unknown10.x - unknown18->unknown18, current->unknown30.y - unknown18->unknown1c, current->unknown10.z - unknown18->unknown20);
+        unknown50 = mm::Vec3(current->unknown10.x - unknown18->unknown18, current->unknown40.y - unknown18->unknown1c, current->unknown10.z - unknown18->unknown20);
+        found = treePointRay(reinterpret_cast<const _NvMhMeshTree *>(unknown10->unknown30));
+      }
+    }
+  }
+
+  if (unknown8b != 0) {
+    found |= coliWayPoint(found);
+  }
+  return found;
+}
+
+bool NvmshUtilColi::coliMeshRangeRay(int index) {
+  if (unknown78 != index) {
+    return false;
+  }
+
+  const NvmshResObj *object = unknown10;
+  const unknown030 *mesh = &object->unknown18[index];
+  if ((m_attr & mesh->unknown01) != 0 || (unknown84 != 0 && unknown84 != unknown30[unknown28[index]])) {
+    return false;
+  }
+
+  int count = mesh->unknown00;
+  const unknown033 *vertices = object->unknown20;
+  const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
+  const unknown001 *header = object->unknown10;
+  const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + count * 4 - 4));
+  for (int e = 0; e < count; e++, edge++) {
+    if ((edge->unknown02 & 0x4000) != 0) {
+      continue;
+    }
+
+    mm::Vec3 begin = unknown034(header, vertices[indices[e]]);
+    mm::Vec3 end = unknown034(header, vertices[indices[(e + 1) % count]]);
+    mm::Vec3 closest;
+    NvmshUtil::getPosCenterToXZLine(closest, m_nvmshColiResult->unknown00, begin, end, 0.0f, 1.0f);
+    mm::Vec3 offset = closest - m_nvmshColiResult->unknown00;
+    f32 distanceXZ = offset.x * offset.x + offset.z * offset.z;
+    if (unknown89 != 0 && distanceXZ > 0.01f) {
+      mm::Vec3 normal = offset;
+      normal.unknown001();
+      if (unknown60.unknown005(normal) <= 0.2f) {
+        continue;
+      }
+    }
+
+    if (m_nvmshColiResult->unknown94 >= distanceXZ) {
+      m_nvmshColiResult->unknown94 = distanceXZ;
+      m_nvmshColiResult->unknown70.unknown00 = index;
+      m_nvmshColiResult->unknown70.unknown02 = unknown10->unknown10->unknown08.unknown00;
+      m_nvmshColiResult->unknown70.unknown03 = unknown10->unknown10->unknown08.unknown02;
+      m_nvmshColiResult->unknown20 = closest;
+      m_nvmshColiResult->unknown98 = e;
+      m_nvmshColiResult->unknown9c = 1;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool NvmshUtilColi::treePointRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshPointRay, &NvmshUtilColi::treePointRay>(this, tree); }
+
+bool NvmshUtilColi::treeRadiusRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeAddRay, &NvmshUtilColi::treeRadiusRay>(this, tree); }
+
+bool NvmshUtilColi::treeRangeRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeRay, &NvmshUtilColi::treeRangeRay>(this, tree); }
 
 } // namespace navi

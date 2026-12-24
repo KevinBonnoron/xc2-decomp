@@ -9,7 +9,9 @@
 #include "dr/dr_calc_cp_plane_obj.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_env_coli_man.h"
 #include "dr/dr_env_coli_obj.h"
+#include "dr/dr_environment_man.h"
 #include "dr/dr_environment_obj.h"
 #include "dr/dr_global_ibl_man.h"
 #include "dr/dr_man.h"
@@ -34,7 +36,6 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/mem_manager.h"
-
 // Unit evidence (game 1.0.0): the game builds these files in one unit with this one (0x71007f0b0c, the DrMdoCtl constructor, to 0x7100836bb4),
 // in the order of their last functions: dr_mdo_ctl through dr_mdo_ctl_dammy (to 0x7100818588), then this file's own functions (0x710081858c to
 // 0x710081c050), then dr_mdo_ctl_seam_all through dr_mdo_zsort (from 0x710081c084, below). dr_mdo_morphing.cpp and dr_mdo_shd_set.cpp (0x7100831910
@@ -53,6 +54,9 @@
 #include "dr_mdo_ctl_nom.cpp"
 #include "dr_mdo_ctl_pos.cpp"
 #include "dr_mdo_ctl_dammy.cpp"
+#include "dr/dr_mdo_mpf_man.h"
+#include "grlib/cglib_tri_uniform_block.h"
+#include "grlib/shd_util.h"
 // clang-format on
 
 namespace ml {
@@ -308,6 +312,133 @@ bool DrMdoCtlSeam::calcBegin() {
     }
   }
   return isCalc;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: tells whether the seam resource is read piece by piece (open mode, first view). Used by DrMdoCtlSeam::calcFastUpdate
+// (0x710081a6e0). Tried without it: the two flags as `int`, `bool` or `u32` locals combined at the call in either order (one row, the operands of
+// the `and`), and helpers of the view number alone (the same row).
+static bool isReadEachView(const DrMan *drMan, int viewNum) { return (drMan->m_seamMapOpenMode != 0) & (viewNum == 0); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: creates the environment collision object of the seam resource. Used by DrMdoCtlSeam::calcFastUpdate (0x710081a6e0). Tried
+// without it: the call written out in the branch (560 instructions against 563).
+static void createEnvColiObj(DrMdoCtlSeam *seam, const void *data) { seam->m_drEnvColiObj = seam->m_drMan->unknown100[seam->unknown1a]->m_drEnvColiMan->createObj(data); }
+
+void DrMdoCtlSeam::calcFastUpdate() {
+  bool isReadEach = isReadEachView(m_drMan, unknown1a);
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  unknownc54 = 0;
+  unknownc58 = 0;
+  unknownc5c = 0;
+  unknownc60 = 0;
+  unknownc64 = 0;
+  unknownc68 = 0;
+  unknownc70 = 0;
+  unknownc74 = 0;
+  m_drResMdoPosAddList->begin();
+  if (--unknownc26 < 0) {
+    unknownc26 = 0;
+  }
+  m_drResMdoSeamParmRead.begin(&unknown660);
+  m_drResMdoSeamParmRead.unknown50 = viewWork->unknown400;
+  m_drResMdoSeamParmRead.unknown60 = m_drMan->m_gblIdx;
+  if (m_drMan->m_seamMapAddPosMode) {
+    m_drResMdoSeamParmRead.addPos(m_drMan->unknown1c70);
+  }
+  if (viewWork->unknown9ac) {
+    unknownc7c |= 0x40;
+    unknownc28 = 0;
+  }
+  if (unknownc7c & 0x8000) {
+    m_drResMdoSeamParmRead.unknown00 |= 4;
+  }
+  if (unknownc7c & 0x80) {
+    if (++unknownc22 > 15) {
+      unknownc22 = 0;
+      unknownc7c &= ~0x80;
+    }
+  } else {
+    unknownc22 = 0;
+  }
+  unknownc7c = !DrMan::get()->m_seamHeightTexSkip ? unknownc7c & ~0x20 : unknownc7c | 0x20;
+  if (unknownc7c & 0x400000) {
+    if (--unknownc2a < 0) {
+      unknownc2a = 0;
+      unknownc7c &= ~0x400000;
+    } else {
+      unknownc7c |= 0x20;
+    }
+  }
+  if (unknownc7c & 0x40) {
+    if (++unknownc28 > 30) {
+      unknownc28 = 0;
+      unknownc7c &= ~0x40;
+    }
+  } else {
+    unknownc28 = 0;
+  }
+  if (unknownc7c & 0x100) {
+    if (++unknownc24 > 15) {
+      unknownc24 = 0;
+      unknownc7c &= ~0x100;
+    }
+  } else {
+    unknownc24 = 0;
+  }
+  if (!(unknownc7c & 0x10000000)) {
+    m_drResMdoSeamRead.update(unknown1550.c_str(), isReadEach);
+    grlib::CGLibTriUniformBlock &block = (*unknownb28)[0];
+    f32 *buffer = static_cast<f32 *>(block.getBuff());
+    mm::Mat44 matrix;
+    matrix = m_matrix;
+    matrix.unknown002(matrix, viewWork->unknown200);
+    grlib::ShdMat44TransposeMat44(buffer, matrix);
+    grlib::ShdMat44TransposeMat34(buffer + 0x10, m_matrix);
+    matrix = m_matrix;
+    matrix.unknown002(matrix, viewWork->unknown40);
+    grlib::ShdMat44TransposeMat34(buffer + 0x1c, matrix);
+    block.updateData();
+    unknowncc8 = false;
+    if (unknownc7c & 0x1000) {
+      unknownc7c &= ~0x1000;
+      if (unknown1a == 0) {
+        m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->addShadowCacheUpdate(false);
+      }
+    }
+    if (unknown1a8->unknownd4 != 0) {
+      if (unknown1a8->unknownc0 & 2) {
+        if (m_drEnvColiObj == nullptr) {
+          createEnvColiObj(this, reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknownd4);
+        }
+      } else if (m_drEnvColiObj == nullptr) {
+        const unknown753 *table = reinterpret_cast<const unknown753 *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknownd4);
+        if (table->unknown08 > 0) {
+          const u32 *entry = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(table) + table->unknown0c);
+          m_drEnvColiObj = m_drMan->unknown100[unknown1a]->m_drEnvColiMan->createObj(reinterpret_cast<const u8 *>(table) + entry[1]);
+        }
+      }
+    }
+    if (m_drMan->m_drMdlMan->m_drMdoMpfMan != nullptr) {
+      m_drMan->m_drMdlMan->m_drMdoMpfMan->unknown3d24 = m_frameSpd;
+    }
+    if (m_drMan->unknown1e00 != nullptr) {
+      m_drMan->unknown1e00->_64 = m_frameSpd;
+    }
+    const unknown752 *box = reinterpret_cast<const unknown752 *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknownd8);
+    for (int i = 0; i < unknown1a8->unknowndc; i++, box++) {
+      const mm::Vec3 &position = m_drResMdoSeamParmRead.unknown50;
+      if (box->unknown00[0] < position.x || box->unknown0c[0] > position.x || box->unknown00[1] < position.y || box->unknown0c[1] > position.y || box->unknown00[2] < position.z ||
+          box->unknown0c[2] > position.z) {
+        continue;
+      }
+      unknownc7c |= 0x10;
+      break;
+    }
+    m_drResMdoInstAnmObj.update();
+  }
+  bool isFull = m_drMan->m_screenDispOff || unknownc14 >= 60;
+  m_drResMdoSeamMemMan.calcMemOptimization(unknownc78, isFull);
 }
 
 void DrMdoCtlSeam::calcEnd() {

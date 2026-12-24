@@ -3,11 +3,21 @@
 
 #include "types.h"
 
+namespace mm {
+struct Col3;
+} // namespace mm
+
 namespace ml {
 class DrMan;
 
 // Light file header; layout from DrEnvironmentObjLgt::setupLgt (1.0.0: 0x71007e0388) and changeMemCall (0x71007e1890).
 struct LgtFileHeader {
+  // Inferred role: bits of unknown28.
+  enum Flag {
+    FLAG_UNKNOWN_7 = 1 << 7,   // Inferred role: the light object table has local IBL lights; original name unknown.
+    FLAG_UNKNOWN_16 = 1 << 16, // Inferred role: the file has a clip list; original name unknown.
+  };
+
   u8 _00[0x04];
   u32 unknown04; // Inferred role: version, 10008 makes the time data loop; original member name unknown.
   u32 unknown08; // Inferred role: offset of the light object table; original member name unknown.
@@ -18,7 +28,7 @@ struct LgtFileHeader {
   u32 unknown1c; // Inferred role: offset of the time data; original member name unknown.
   u32 unknown20; // Inferred role: offset of the animation data, the light object table one when zero; original member name unknown.
   u32 unknown24; // Inferred role: offset of the fog weather variant table; original member name unknown.
-  u32 unknown28; // Inferred role: flags, bit 7 local IBL lights, bit 16 clip list; original member name unknown.
+  u32 unknown28; // Inferred role: Flag bits; original member name unknown.
   u32 unknown2c; // Inferred role: clip list offset passed to DrResWrkClipList; original member name unknown.
 };
 
@@ -32,6 +42,7 @@ public:
   bool setEnvTimeData(const LgtFileHeader *header, const u8 *data, bool isLoop);
   void changeMemEnvTimeData(const LgtFileHeader *header, const u8 *data);
   void setWeatherNum(DrMan *drMan, bool isChange, int screen);
+  void calcTimeInfo(mm::Col3 &color, f32 &rate, f32 scale, int index);
 
   const u8 *unknown00; // Inferred role: time data; original member name unknown.
   const u8 *unknown08; // Inferred role: time table; original member name unknown.

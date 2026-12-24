@@ -1,6 +1,7 @@
 #include "gf/menu/object/gf_menu_obj_combo_route.h"
 
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_element_combo_adapter.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "types.h"
@@ -16,6 +17,15 @@ constexpr u32 unknown001 = 0x5e;
 // Inferred role: cursor images of the combo route; original name unknown.
 static const char *const unknown002[] = {
     "IMG_root_cursor@0101", "IMG_root_cursor@0201", "IMG_root_cursor@0202", "IMG_root_cursor@0301", "IMG_root_cursor@0302", "IMG_root_cursor@0303", "IMG_root_cursor@0304"};
+
+// Inferred role: root layouts of the combo route; original name unknown.
+static const char *const unknown003[] = {"LAY_root@0101", "LAY_root@0201", "LAY_root@0202", "LAY_root@0301", "LAY_root@0302", "LAY_root@0303", "LAY_root@0304"};
+
+// Inferred role: root icons of the combo route; original name unknown.
+static const char *const unknown004[] = {"IMG_root_icon@0101", "IMG_root_icon@0201", "IMG_root_icon@0202", "IMG_root_icon@0301", "IMG_root_icon@0302", "IMG_root_icon@0303", "IMG_root_icon@0304"};
+
+// Inferred role: effect names of the last four routes; original name unknown.
+static const char *const unknown005[] = {"TXT_eff_name@0301", "TXT_eff_name@0302", "TXT_eff_name@0303", "TXT_eff_name@0304"};
 
 GfMenuObjComboRoute::GfMenuObjComboRoute(u32 handle) : GfMenuObject(handle) {
   for (u32 i = 0; i < 8; i++) {
@@ -49,6 +59,22 @@ void GfMenuObjComboRoute::close() { GF_MENU_REQUEST_EVENT(unknown001, GfMenuType
 void GfMenuObjComboRoute::disp(bool isDisp) { unknown154(unknown001, isDisp); }
 
 void GfMenuObjComboRoute::open() { GF_MENU_REQUEST_EVENT(unknown001, GfMenuTypes::unknown003_33); }
+
+void GfMenuObjComboRoute::setupComboRoute(ui::UIObjectAcc &acc) {
+  for (u32 i = 0; i < 7; i++) {
+    GfMenuElementComboAdapter::createReferenceRoute(acc.searchChild(unknown003[i]), 5, i, true);
+  }
+  for (u32 i = 0; i < 7; i++) {
+    GfMenuElementComboAdapter::createReferenceRoute(acc.searchChild(unknown004[i]), 1, i, true);
+  }
+  for (u32 i = 0; i < 4; i++) {
+    GfMenuElementComboAdapter::createReferenceRoute(acc.searchChild(unknown005[i]), 2, i + 3, true);
+  }
+  for (u32 i = 0; i < 7; i++) {
+    GfMenuElementComboAdapter::createReferenceRoute(acc.searchChild(unknown002[i]), 6, i, true);
+    GfMenuObject::addDispEventCondition(acc.unknown10, unknown002[i], 1, i, false);
+  }
+}
 
 void GfMenuObjComboRoute::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);

@@ -1,9 +1,13 @@
 #include "dr/dr_pixl_deferred.h"
 
+#include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
+#include "dr/dr_mdo_shd_pxl_wrk_tex.h"
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
@@ -15,6 +19,10 @@
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_man.h"
 #include "dr/dr_pixl_shadow_obj.h"
+#include "dr/dr_pixl_shadow_obj_dir.h"
+#include "dr/dr_pixl_shadow_raytrace.h"
+#include "dr/dr_shd_data_list.h"
+#include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_lgt_clustered.h"
 #include "dr/dr_shd_lgt_global_ibl.h"
 #include "dr/dr_shd_lgt_hybrid.h"
@@ -23,7 +31,9 @@
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_depth_target.h"
 #include "grlib/cglib_render_target.h"
+#include "grlib/cglib_shader.h"
 #include "grlib/cglib_state.h"
+#include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_col4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -145,6 +155,85 @@ bool DrPixlDeferred::shadowTexRender(int cate) {
     m_temporalInputShadowMap->clearTexture(mm::Col4::white, static_cast<GrlClaerMask>(0xf));
   }
   m_temporalInputShadowMap->setColorInvalidate();
+  return true;
+}
+
+bool DrPixlDeferred::shadowBuffDefRender() {
+  DrLightMan *lightMan = m_drMan->unknown588;
+  if (lightMan->unknown160 <= 0.0f) {
+    return false;
+  }
+  DrPixlShadowMan *shadowMan = m_drPixlMan->unknown7f0->m_drPixlShadowMan;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  bool isFullScreen = m_drMan->m_drMdlMan->unknown230->unknown07;
+  DrPixlShadowObjDir *shadow = shadowMan->m_addShadowObj;
+  bool isRaytrace = postParm->m_shwRaytrace;
+  if (postParm->m_charDirShadow && shadow != nullptr) {
+    if ((shadow->unknown50 & DrPixlShadowObj::FLAG_UNKNOWN_0) == 0 && !isRaytrace && !isFullScreen) {
+      return false;
+    }
+  } else if (!isRaytrace && !isFullScreen) {
+    return false;
+  }
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getShadowShdObj(2);
+  u32 fullScreen = isFullScreen ? 1 : 2;
+  shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_FULL_SCREEN_SHADOW"), fullScreen);
+  u32 raytrace = isRaytrace ? 1 : 2;
+  shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_RAYTRACE_SHADOW"), raytrace);
+  DrAPGxType::setupCullingOff();
+  DrAPGxType::setupBlend(0);
+  m_temporalInputShadowMap->setRenderTarget();
+  shdList->bindQuadsTex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 projInvOffset = uniform.unknown001("gProjInv");
+  u32 shInvOffset = uniform.unknown001("gShInv");
+  u32 depValOffset = uniform.unknown001("gDepVal");
+  uniform.setMat44SetMat44(projInvOffset, viewWork->unknown1c0);
+  {
+    mm::Col4 depVal = postParm->unknown103c ? mm::Col4(-1.0f, 0.0f, 0.0f, 0.0f) : mm::Col4(-0.125f, -31.875f, -8128.125f, 0.0f);
+    uniform.setF32SetVec4(depValOffset, &depVal.r);
+  }
+  {
+    f32 shInv[4] = {lightMan->unknown160, 1.0f - lightMan->unknown160, 0.0f, 0.0f};
+    uniform.setF32SetVec4(shInvOffset, shInv);
+  }
+  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
+  DrPixlPostMan *postMan = m_drPixlMan->unknown7f0->m_drPixlPostMan;
+  apCache->beginTexSampling(2, 0);
+  if (postParm->unknown103c) {
+    apCache->setTexture(*postMan->getDownDepth()->unknown70, depthLocation);
+  } else {
+    apCache->setTexture(*m_drPixlMan->unknown7f0->unknown00[4][0]->unknown70, depthLocation);
+  }
+  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  apCache->beginTexSampling(2, 0);
+  apCache->setTexture(*m_drPixlMan->unknown7f0->unknown00[1][0]->unknown70, etcLocation);
+  if (shadow != nullptr) {
+    int shadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("shw0");
+    apCache->beginBorderWhite();
+    apCache->setTexture(*shadow->m_mdoShdPxlWrkTex->unknown128, shadowLocation);
+    u32 matOffset = uniform.unknown001("gMat0");
+    u32 ofsOffset = uniform.unknown001("gOfs0[0]");
+    uniform.setMat44SetMat44(matOffset, shadow->unknown120);
+    f32 invSize = 1.0f / shadow->m_mdoShdPxlWrkTex->unknown800;
+    f32 half = invSize * 0.5f;
+    f32 negHalf = invSize * -0.5f;
+    f32 ofs[4][4] = {{half, half, 0.0f, postParm->unknown1040 * 100.0f}, {half, negHalf, 0.0f, postParm->unknown1044 * 100.0f}, {negHalf, negHalf, 0.0f, 0.0f}, {negHalf, half, 0.0f, 0.0f}};
+    uniform.setF32SetF32Array(ofsOffset, ofs[0], 16);
+  }
+  if (isRaytrace) {
+    int raytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTRaytraceShadow");
+    apCache->beginTexSampling(2, 0);
+    apCache->setTexture(*m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlShadowRaytrace->getScreenSpaceShadow(), raytraceLocation);
+  }
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
   return true;
 }
 

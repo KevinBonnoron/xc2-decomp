@@ -111,6 +111,9 @@ private:
   // relationship is unknown. The wrapper reads the same tree offsets.
   friend class ObjectManager;
 
+  // Inferred helper: registers a created chara in the bou list and as the active and first chara; original name unknown. Evidence: the same statements are inlined in the four chara creators.
+  void unknown001(ObjectChara *chara);
+
   bool isTree(const Object *object) const { return object == unknown50 || object == unknown58 || object == unknown60 || object == unknown68 || object == unknown70; }
 
   u32 unknown08;                 // Inferred role: flags; original member name unknown.

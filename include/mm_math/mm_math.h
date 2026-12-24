@@ -16,8 +16,10 @@ const f32 RAD_TO_DEG = 180.0f / 3.1415927f;
 
 template <typename T> T clamp(T value, T mi, T ma) {
   // __LINE__ must be 819 as in the original header: it is the line argument of the assert.
+  // clang-format off
 #line 819
-  MM_ASSERT(mi <= ma);
+  MM_ASSERT(mi<=ma); // The game's assert string has no spaces.
+  // clang-format on
   if (value < mi) {
     return mi;
   }
@@ -27,8 +29,10 @@ template <typename T> T clamp(T value, T mi, T ma) {
 
 inline f32 clamp(const f32 &value, const f32 &mi, const f32 &ma) {
   // __LINE__ must be 819 as in the original header: it is the line argument of the assert.
+  // clang-format off
 #line 819
-  MM_ASSERT(mi <= ma);
+  MM_ASSERT(mi<=ma); // The game's assert string has no spaces.
+  // clang-format on
   if (value < mi) {
     return mi;
   }
@@ -42,8 +46,10 @@ template <typename T> const T &max(const T &a, const T &b) { return a < b ? b : 
 
 template <typename T> void clampRef(T &value, const T &mi, const T &ma) {
   // __LINE__ must be 801 as in the original header: it is the line argument of the assert.
+  // clang-format off
 #line 801
-  MM_ASSERT(mi <= ma);
+  MM_ASSERT(mi<=ma); // The game's assert string has no spaces.
+  // clang-format on
   if (value < mi) {
     value = mi;
   } else if (value > ma) {
@@ -137,6 +143,40 @@ __attribute__((always_inline)) inline void quatToMatrix(Mat44 &matrix, const Qua
   matrix.rows[2][0] = xz + wy;
   matrix.rows[2][1] = yz - wx;
   matrix.rows[2][2] = 1.0f - (xx + yy);
+}
+
+// Inferred helper: Euler angles of a quaternion, computed directly; original name unknown. Evidence: the body of
+// gf::util::getEulerRotateModel, inlined in gf::GfMenuModelView::addDriverObject, addBladeObject and addEnemyObject.
+__attribute__((always_inline)) inline void unknown018(const Quat &quat, Vec3 &euler) {
+  f32 x2 = quat.x + quat.x;
+  f32 y2 = quat.y + quat.y;
+  f32 z2 = quat.z + quat.z;
+  f32 r = -(quat.x * z2 - y2 * quat.w);
+  if (r >= 1.0f) {
+    r = 1.0f;
+  } else if (r <= -1.0f) {
+    r = -1.0f;
+  }
+  euler.y = mm::asin(r);
+  f32 xx = x2 * quat.x;
+  f32 xy = y2 * quat.x;
+  f32 wz = z2 * quat.w;
+  f32 zz = z2 * quat.z;
+  if (euler.y < 1.5707964f) {
+    if (euler.y > -1.5707964f) {
+      f32 yz = z2 * quat.y;
+      f32 wx = x2 * quat.w;
+      f32 yy = y2 * quat.y;
+      euler.x = atan2f(wx + yz, 1.0f - (xx + yy));
+      euler.z = atan2f(xy + wz, 1.0f - (zz + yy));
+    } else {
+      euler.x = -atan2f(xy - wz, 1.0f - (xx + zz));
+      euler.z = 0.0f;
+    }
+  } else {
+    euler.x = atan2f(xy - wz, 1.0f - (xx + zz));
+    euler.z = 0.0f;
+  }
 }
 
 // Inferred helper: the matrix of a quaternion as an affine matrix without translation; original name unknown.
@@ -234,6 +274,25 @@ inline f32 unknown003(f32 r) {
     r = r + 6.2831855f;
   }
   return r;
+}
+
+// Inferred helper: vector rotated by the upper 3x3 of a matrix (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2
+// of its column), without the translation row; original name unknown. Users: DebDraw::renderRealSphere (1.0.0: 0x710070a108, 101
+// instructions, no call: the game inlines it), both loops of DebDraw::renderCapsule (0x710070b27c and 0x710070b388, no call either), the
+// arrow end of the Mat44 overloads of DebDraw::renderArrowAxis, renderArrowAxisX, Y and Z (0x710071cb14, 0x710071d67c: inlined into each
+// isCube arm; written out the transform is hoisted above the branch, 278 against 298 instructions in renderArrowAxisX) and the sphere and
+// capsule arms of gmk::AGmkBase::getPositionInShape (0x71005e2058; written out in the sphere arm, 11 of 264 rows differ).
+// Forms tried without the helper in renderRealSphere: the rotated point in a local `mm::Vec3 point` before `add(...)` gives 101
+// instructions too, but the game's load of the virtual `add` (ldr x24, [x8, #0x70]) before the sinf/cosf calls becomes a load after them
+// (blr x8 against blr x24) and the registers differ; the three sums written inside the arguments of `add`, each repeating
+// sinf(angle) * radius, give 114 instructions. renderCapsule matches (196 instructions) with the helper and with the sums written out in
+// both loops, so the helper is the form (decision 2026-11-14 #31, P4). DebDraw::renderCircle(const Mat44 &) (0x7100706f44) rotates a
+// circle point the same way and adds the translation row: it is the transformPoint helper of scn_deb_draw.cpp, not this helper plus a
+// separate `+ Vec3(row 3)` (that form gives the same 89 instructions with the translation adds in the other operand order).
+inline Vec3 unknown019(const Mat44 &rotation, const Vec3 &vector) {
+  return Vec3(vector.x * rotation.rows[0][0] + vector.y * rotation.rows[1][0] + vector.z * rotation.rows[2][0],
+              vector.x * rotation.rows[0][1] + vector.y * rotation.rows[1][1] + vector.z * rotation.rows[2][1],
+              vector.x * rotation.rows[0][2] + vector.y * rotation.rows[1][2] + vector.z * rotation.rows[2][2]);
 }
 
 // Inferred helper: shortest rotation from the unit vector from to the unit vector to (a half turn about Y when they are

@@ -35,9 +35,11 @@ public:
     VAR_TYPE_UNKNOWN_66 = 66, // Inferred role: toon rim matrix; original name unknown.
     VAR_TYPE_UNKNOWN_68 = 68,
     VAR_TYPE_UNKNOWN_73 = 73,   // Inferred role: jitter; original name unknown.
+    VAR_TYPE_UNKNOWN_76 = 76,   // Inferred role: toon param; original name unknown.
     VAR_TYPE_UNKNOWN_77 = 77,   // Inferred role: light not use; original name unknown.
     VAR_TYPE_UNKNOWN_93 = 93,   // Inferred role: dither tmaa val; original name unknown.
     VAR_TYPE_UNKNOWN_115 = 115, // Inferred role: proj non jitter; original name unknown.
+    VAR_TYPE_UNKNOWN_119 = 119, // Inferred role: toon param 2; original name unknown.
     VAR_TYPE_UNKNOWN_120 = 120, // Inferred role: diff pre orij mat; original name unknown.
   };
 

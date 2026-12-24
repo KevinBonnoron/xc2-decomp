@@ -10,6 +10,8 @@ struct Vec3;
 
 namespace gf {
 
+constexpr u32 PARTY_UNKNOWN_10 = 10; // Inferred role: party member count; original name unknown.
+
 // Inferred role: save data party member; original type name unknown.
 struct unknown123 {
   u16 m_driver;          // Inferred role: driver; named after the game accessor gf::GfDataParty::getDriver.
@@ -19,6 +21,8 @@ struct unknown123 {
 
 // Inferred role: save data party; original type name unknown.
 struct unknown124 {
+  unknown124() : m_partyMember(), unknown3c(0), m_leaderBdatID(0), unknown44(0), unknown48(0), m_partyGauge(0), unknown4e() {}
+
   unknown123 m_partyMember[10]; // Inferred role: members; named after the game accessor gf::GfDataParty::getPartyMember.
   u32 unknown3c;                // Inferred role: leader object type; original member name unknown.
   u32 m_leaderBdatID;           // Inferred role: leader; named after the game accessor gf::GfGameParty::getLeaderBdatID.
@@ -44,7 +48,7 @@ public:
   static bool setDriver(u32 member, u32 driver);
   static unknown124 *getSDataParty();
   static bool isExistDriver(u32 driver);
-  static unknown123 *getPartyMember(u32 member);
+  static unknown123 &getPartyMember(u32 member);
   static mm::Vec3 *getSavePos(u32 member, bool isDriver);
   static mm::Vec3 *getSaveRot(u32 member, bool isDriver);
   static bool isEmptyDriver();
@@ -57,6 +61,8 @@ public:
   static bool isNiaByakko(u32 member);
   static bool isRideChar(u32 chara);
   static bool isLeader(u32 chara);
+  static bool isPartyMember(u32 chara);
+  static bool isPartyBattleMember(u32 chara);
   static bool isActivateMember(u32 chara);
 };
 

@@ -115,6 +115,17 @@ void CommandManager::closeServer(const char *server) {
   }
 }
 
+void CommandManager::removePort(const char *name, NETWORK_MODE mode) {
+  mm::threading::CS lock(unknown3120);
+  for (PortInfo *port = unknown08.begin(); port != unknown08.end(); ++port) {
+    if (strcmp(port->unknown0c.c_str(), name) == 0 && port->unknown158 == mode) {
+      port->destroy();
+      unknown08.erase(port);
+      break;
+    }
+  }
+}
+
 bool CommandManager::openClient(const PortRegistInfo &info) { return false; }
 
 void CommandManager::closeClient(const char *server) {
@@ -397,3 +408,6 @@ void CommandManager::PortInfo::destroy() {
 }
 
 } // namespace skt
+
+// Explicit instantiation: as an implicit one the copy is inlined into erase (PortInfo::operator= is deferred); the game calls it.
+template void mm::mtl::copy<skt::CommandManager::PortInfo>(const skt::CommandManager::PortInfo *, const skt::CommandManager::PortInfo *, skt::CommandManager::PortInfo *);

@@ -70,6 +70,7 @@ class DistCond {
 public:
   void debugDraw(const mm::Vec3 &position, const mm::Col4 &color) const;
   static bool isMatch(f32 distSq, const mm::Vec3 &position);
+  bool unknown001(const mm::Vec3 &position) const { return isMatch(unknown00, position); } // Inferred role: tests the position against this distance; original name unknown.
 
   f32 unknown00; // Inferred role: dist sq; original member name unknown.
 };

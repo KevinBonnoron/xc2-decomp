@@ -13,6 +13,7 @@
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
 #include "grlib/cglib_depth_target.h"
+#include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
@@ -130,6 +131,40 @@ void DrPixlPostObjMotionBlur::calcObjMotionBlur() {
     calcVelocityBlur();
   }
   m_drMan->blurCallBackRender();
+  unknown28->setColorInvalidate();
+}
+
+void DrPixlPostObjMotionBlur::calcVelocityBlur() {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(0x1c);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  shdList->unknown002(shader);
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  u32 ofsOffset = uniform.unknown001("ofs[0]");
+  f32 width = static_cast<f32>(unknown30->unknownbc) * postParm->unknown1ec;
+  f32 height = postParm->unknown1ec * static_cast<f32>(unknown30->unknownc0);
+  apCache->beginTexSampling(2, 1);
+  unknown30->setRenderTarget();
+  apCache->setTexture(*unknown28->unknown70, location);
+  f32 offsets[20];
+  DrPixlPostObj::getSampleOffsets_GaussBlur_Horizontally(width, height, 2, offsets, 1.0f, 1.0f);
+  uniform.setF32SetF32Array(ofsOffset, offsets, 20);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
+  uniform.unknown20.Rebuilding();
+  static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
+  unknown30->setColorInvalidate();
+  unknown28->setRenderTarget();
+  apCache->setTexture(*unknown30->unknown70, location);
+  DrPixlPostObj::getSampleOffsets_GaussBlur_Verticaly(width, height, 2, offsets, 1.0f, 1.0f);
+  uniform.setF32SetF32Array(ofsOffset, offsets, 20);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
   unknown28->setColorInvalidate();
 }
 

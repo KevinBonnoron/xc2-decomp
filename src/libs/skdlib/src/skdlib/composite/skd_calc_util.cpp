@@ -3,17 +3,24 @@
 #include <math.h>
 
 #include "anm/anm_array-inl.h"
+#include "anm/anm_array.h"
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
+#include "mm_math/mm_quat_impl_nx.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/vector.h"
 #include "skd/skd_collision_object.h"
 #include "skd/skd_dynamics.h"
 #include "types.h"
+
+namespace anm {
+class JobQueue;
+} // namespace anm
 
 namespace mm {
 namespace mtl {
@@ -22,6 +29,77 @@ class IAllocator;
 } // namespace mm
 
 namespace skd {
+struct DetectInfoBuffer;
+
+bool CalcUtil::initNodes(anm::Pose &pose, NodeArray *nodes) {
+  const anm::Skeleton *skeleton = pose.unknown18;
+  bool result = true;
+  u32 count = nodes->unknown10.size();
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes->unknown00)[i];
+    Node &node = nodes->unknown10[i];
+    const char *name = resNode.unknown08;
+    u16 bone = anm::Skeleton::INVALID_BONE;
+    if (name != nullptr) {
+      bone = skeleton->getBoneID(name);
+    }
+    if (bone == anm::Skeleton::INVALID_BONE) {
+      result = false;
+      node.unknown00 = mm::Vec3::zero;
+      node.unknown10 = mm::Quat::identity;
+      node.unknown50 = mm::Vec3::zero;
+      node.unknown20 = mm::Vec3::zero;
+      node.unknown60 = mm::Vec3::zero;
+      node.unknown70 = mm::Vec3::zero;
+      node.unknown80 = mm::Vec3::zero;
+      node.unknown90 = mm::Vec3::zero;
+      node.unknown30 = mm::Vec3::zero;
+      node.unknown40 = mm::Quat::identity;
+      node.unknowna0 = anm::Skeleton::INVALID_BONE;
+      continue;
+    }
+    const anm::QsTransform &transform = pose.getBoneModelSpace(bone);
+    const anm::QsTransform &localTransform = pose.getBoneLocalSpace(bone);
+    node.unknown00 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    node.unknown10 = transform.unknown10;
+    node.unknown70 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    node.unknown80 = mm::Vec3(localTransform.unknown00.x, localTransform.unknown00.y, localTransform.unknown00.z);
+    node.unknown50 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    node.unknown20 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    u16 parent = skeleton->unknown20[bone];
+    if (parent == anm::Skeleton::INVALID_BONE) {
+      node.unknown30 = mm::Vec3::zero;
+      node.unknown40 = mm::Quat::identity;
+    } else {
+      const anm::QsTransform &parentTransform = pose.getBoneModelSpace(parent);
+      node.unknown30 = mm::Vec3(parentTransform.unknown00.x, parentTransform.unknown00.y, parentTransform.unknown00.z);
+      node.unknown40 = parentTransform.unknown10;
+    }
+    node.unknown60 = mm::Vec3::zero;
+    node.unknowna0 = bone;
+  }
+  return result;
+}
+
+void CalcUtil::addForceTransform(const NodeArray &nodes, mm::mtl::Vector<mm::Vec3> *forces) {
+  u32 count = nodes.unknown10.size();
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes.unknown00)[i];
+    const Node &node = nodes.unknown10[i];
+    mm::Vec3 offset = node.unknown00 - node.unknown30;
+    mm::Quat inverse = mm::Quat::unknown002(mm::Quat(node.unknown40));
+    mm::Vec3 local = inverse.rotate(offset);
+    mm::Vec3 delta = (node.unknown80 - local) * resNode.unknown14;
+    mm::Vec3 force = node.unknown40.rotate(delta);
+    (*forces)[i] += force;
+  }
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes.unknown00)[i];
+    const Node &node = nodes.unknown10[i];
+    mm::Vec3 delta = (node.unknown70 - node.unknown00) * resNode.unknown10;
+    (*forces)[i] += delta;
+  }
+}
 
 void CalcUtil::applyAccel(mm::mtl::Vector<mm::Vec3> &forces, NodeArray *nodes) {
   u32 count = nodes->unknown10.size();
@@ -29,6 +107,23 @@ void CalcUtil::applyAccel(mm::mtl::Vector<mm::Vec3> &forces, NodeArray *nodes) {
     const ResNode &resNode = (*nodes->unknown00)[i];
     Node &node = nodes->unknown10[i];
     node.unknown60 = forces[i] * (1.0f / resNode.unknown20);
+  }
+}
+
+#line 229
+void CalcUtil::integrate(f32 prevDeltaTime, f32 deltaTime, NodeArray *nodes) {
+  MM_ASSERT(prevDeltaTime > 1.1920928955078125e-07F);
+  u32 count = nodes->unknown10.size();
+  f32 deltaTimeSquared = deltaTime * deltaTime;
+  f32 ratio = deltaTime / prevDeltaTime;
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes->unknown00)[i];
+    Node &node = nodes->unknown10[i];
+    if ((resNode.unknown24 & 1) == 0) {
+      node.unknown50 = node.unknown00 + (node.unknown00 - node.unknown20) * (1.0f - resNode.unknown18) * ratio + node.unknown60 * deltaTimeSquared;
+    } else {
+      node.unknown50 = node.unknown70;
+    }
   }
 }
 
@@ -117,6 +212,134 @@ void CalcUtil::addForceSpring(const NodeArray &nodes, const anm::Array<ResSpring
   }
 }
 
+// Inferred role: rotation about an axis, normalised here, by an angle; original name unknown. Used by limitCone (0x710097f70c) and limitHinge (0x7100980478); the
+// normalisation is written out because Vec3::unknown001, unknown002 and unknown006 each swap the operands of one component product (measured).
+static mm::Quat unknown003(mm::Vec3 axis, f32 angle) {
+  f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  mm::Vec3 unit;
+  if (length <= 0.000001f) {
+    unit = mm::Vec3::zero;
+  } else {
+    unit.x = axis.x * (1.0f / length);
+    unit.y = axis.y * (1.0f / length);
+    unit.z = axis.z * (1.0f / length);
+  }
+  f32 sine = sinf(angle * 0.5f);
+  f32 cosine = cosf(angle * 0.5f);
+  mm::Quat rotation = {unit.x * sine, unit.y * sine, unit.z * sine, cosine};
+  return rotation;
+}
+
+void limitCone(const ResConstraint &constraint, const ResConeLimit &limit, NodeArray *nodes) {
+  if ((limit.unknown04 & 1) != 0) {
+    MM_VERIFY((*nodes->unknown00)[constraint.unknown0c]);
+    if (((*nodes->unknown00)[constraint.unknown0e].unknown24 & 1) == 0) {
+      Node &node0 = nodes->unknown10[constraint.unknown0c];
+      Node &node1 = nodes->unknown10[constraint.unknown0e];
+      mm::Vec3 direction = node1.unknown50 - node0.unknown50;
+      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      if (length > FLT_EPSILON) {
+        direction *= 1.0f / length;
+      }
+      f32 limitCosine = cosf(limit.unknown00);
+      mm::Vec3 rest = node1.unknown90;
+      if (direction.unknown005(rest) < limitCosine) {
+        mm::Vec3 axis;
+        axis.unknown004(rest, direction);
+        if (axis.unknown003()) {
+          axis.unknown004(rest, mm::Vec3::unitZ);
+          if (axis.unknown003()) {
+            axis.unknown004(rest, mm::Vec3::unitX);
+          }
+        }
+        axis.unknown001();
+        mm::Quat rotation = unknown003(axis, limit.unknown00);
+        node1.unknown50 = node0.unknown50 + rotation.rotate(rest) * length;
+      }
+    }
+  }
+}
+
+void limitDistance(const ResConstraint &constraint, NodeArray *nodes) {
+  const ResNode &resNode0 = (*nodes->unknown00)[constraint.unknown0c];
+  const ResNode &resNode1 = (*nodes->unknown00)[constraint.unknown0e];
+  Node &node0 = nodes->unknown10[constraint.unknown0c];
+  Node &node1 = nodes->unknown10[constraint.unknown0e];
+  mm::Vec3 direction = node0.unknown50 - node1.unknown50;
+  f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  if (length > FLT_EPSILON) {
+    direction *= 1.0f / length;
+  }
+  bool fixed0 = (resNode0.unknown24 & 1) != 0;
+  bool fixed1 = (resNode1.unknown24 & 1) != 0;
+  if (!fixed0 || !fixed1) {
+    direction *= length - constraint.unknown08;
+    if (fixed1) {
+      node0.unknown50 -= direction;
+    } else if (fixed0) {
+      node1.unknown50 += direction;
+    } else {
+      direction *= 0.5f;
+      node0.unknown50 -= direction;
+      node1.unknown50 += direction;
+    }
+  }
+}
+
+void CalcUtil::applySpringConstraints(const anm::Array<ResSpringConstraint> &constraints, NodeArray *nodes) {
+  u32 count = constraints.size();
+  for (u32 i = 0; i < count; i++) {
+    const ResSpringConstraint &constraint = constraints[i];
+    const ResNode &resNode0 = (*nodes->unknown00)[constraint.unknown0c];
+    const ResNode &resNode1 = (*nodes->unknown00)[constraint.unknown0e];
+    Node &node0 = nodes->unknown10[constraint.unknown0c];
+    Node &node1 = nodes->unknown10[constraint.unknown0e];
+    mm::Vec3 direction = node0.unknown50 - node1.unknown50;
+    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    if (length > FLT_EPSILON) {
+      direction *= 1.0f / length;
+    }
+    f32 amount = mm::clamp(length - constraint.unknown08, -constraint.unknown18, constraint.unknown10);
+    bool fixed0 = (resNode0.unknown24 & 1) != 0;
+    bool fixed1 = (resNode1.unknown24 & 1) != 0;
+    if (!fixed0 || !fixed1) {
+      if (fixed1) {
+        node0.unknown50 -= direction * amount;
+      } else if (fixed0) {
+        node1.unknown50 += direction * amount;
+      } else {
+        mm::Vec3 half = direction * (amount * 0.5f);
+        node0.unknown50 -= half;
+        node1.unknown50 += half;
+      }
+    }
+  }
+}
+
+void limitHinge(const ResHingeConstraint &constraint, NodeArray *nodes) {
+  MM_VERIFY((*nodes->unknown00)[constraint.unknown0c]);
+  if (((*nodes->unknown00)[constraint.unknown0e].unknown24 & 1) == 0) {
+    Node &node0 = nodes->unknown10[constraint.unknown0c];
+    Node &node1 = nodes->unknown10[constraint.unknown0e];
+    mm::Vec3 axis = node1.unknown40.rotate(mm::Vec3(constraint.unknown10.x, constraint.unknown10.y, constraint.unknown10.z));
+    f32 distance = (node1.unknown50 - node0.unknown50).unknown005(axis);
+    node1.unknown50 -= axis * distance;
+    if ((constraint.unknown20.unknown04 & 1) != 0) {
+      mm::Vec3 direction = node1.unknown50 - node0.unknown50;
+      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      if (length > FLT_EPSILON) {
+        direction *= 1.0f / length;
+      }
+      f32 limitCosine = cosf(constraint.unknown20.unknown00);
+      mm::Vec3 rest = node1.unknown90;
+      if (direction.unknown005(rest) < limitCosine) {
+        mm::Quat rotation = unknown003(axis, constraint.unknown20.unknown00);
+        node1.unknown50 = node0.unknown50 + rotation.rotate(rest) * length;
+      }
+    }
+  }
+}
+
 void CalcUtil::applyStickConstraints(const anm::Array<ResStickConstraint> &constraints, NodeArray *nodes) {
   u32 count = constraints.size();
   for (u32 i = 0; i < count; i++) {
@@ -135,6 +358,25 @@ void CalcUtil::applyHingeConstraints(const anm::Array<ResHingeConstraint> &const
   }
   for (u32 i = 0; i < count; i++) {
     limitDistance(constraints[i], nodes);
+  }
+}
+
+void CalcUtil::buildDetectCollisionJobs(const CollionArray &collisions, const NodeArray &nodes, DetectInfoBuffer *buffer, anm::JobQueue *queue) {
+  anm::ArrayIterartor<const ResNodeCollision> end = nodes.unknown08->end();
+  for (anm::ArrayIterartor<const ResNodeCollision> it = nodes.unknown08->begin(); it != end; ++it) {
+    const ResNodeCollision &nodeCollision = *it;
+    const Node &node0 = nodes.unknown10[nodeCollision.unknown00];
+    const Node &node1 = nodes.unknown10[nodeCollision.unknown02];
+    mm::Vec3 position = node0.unknown50 * (1.0f - nodeCollision.unknown04) + node1.unknown50 * nodeCollision.unknown04;
+    for (const ShpereCollObj &sphere : collisions.unknown08) {
+      addDetectSphereJob(&sphere, &*it, &nodes, position, buffer, queue);
+    }
+    for (const CapsuleCollObj &capsule : collisions.unknown30) {
+      addDetectCapsuleJob(&capsule, &*it, &nodes, position, buffer, queue);
+    }
+    for (const PlaneCollObj &plane : collisions.unknown58) {
+      addDetectPlaneJob(&plane, &*it, &nodes, position, buffer, queue);
+    }
   }
 }
 

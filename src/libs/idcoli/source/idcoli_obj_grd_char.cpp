@@ -1,6 +1,9 @@
+#include <new>
+
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_vec3.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "types.h"
 
@@ -69,6 +72,44 @@ int IDColiObjGrdChar::getWorkSize(const u8 *binary) {
     }
   }
   return size;
+}
+
+void IDColiObjGrdChar::createWorkBuffer(const u8 *binary, IDColiObj *owner) {
+  workClear();
+  m_iDColiObj = owner;
+  u32 size = getWorkSize(binary);
+  void *buffer = mtl::MemManager::allocate(IDColiManager::get()->m_ALLOC_HANDLE, size, 0x10, false, "no name", 0);
+  unknown70 = buffer;
+  const unknown022 *info = reinterpret_cast<const unknown022 *>(binary + reinterpret_cast<const unknown002 *>(binary)->unknown0c);
+  const CHCLBaseData *data = reinterpret_cast<const CHCLBaseData *>(binary + info->unknown00);
+  const CHCLBaseInfo *primInfo = reinterpret_cast<const CHCLBaseInfo *>(data + info->unknown04);
+  const unknown026 *moves = reinterpret_cast<const unknown026 *>(binary + info->unknown30);
+  const unknown025 *records = reinterpret_cast<const unknown025 *>(moves + info->unknown34);
+  unknown80 = static_cast<unknown019 *>(buffer);
+  unknown88 = info->unknown34;
+  u32 offset = info->unknown34 * sizeof(unknown019);
+  int count = 0;
+  for (int i = 0; i < info->unknown04; i++, primInfo++) {
+    if (primInfo->unknown00 == 5) {
+      IDColiObjGrand *object = new (static_cast<u8 *>(unknown70) + offset) IDColiObjGrand();
+      offset += -offset & 0xf;
+      offset += sizeof(IDColiObjGrand);
+      u32 index = primInfo->unknown0c;
+      const u8 *grand = binary + records[index].unknown04;
+      const unknown026 *move = &moves[index];
+      object->createGrandAdder(static_cast<u8 *>(unknown70) + offset, grand);
+      offset += IDColiObjGrand::calcGrandBufferSize(grand);
+      unknown019 &work = unknown80[count++];
+      work.m_iDColiObjGrand = object;
+      work.unknownb8 = grand;
+      work.unknownb0 = &records[index];
+      work.unknowna8 = move;
+    }
+  }
+  unknown50 = mm::Vec3(1.0f, 1.0f, 1.0f);
+  unknown60.x = -1.0f;
+  unknown60.y = -1.0f;
+  unknown60.z = -1.0f;
 }
 
 bool IDColiObjGrdChar::testLine(IDColiResult &result, const IDColiInput &input) {

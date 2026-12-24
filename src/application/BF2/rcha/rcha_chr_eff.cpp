@@ -20,6 +20,35 @@ bool RchaChrEff::hasAnm(const void *data) {
   return anm.unknown19a0;
 }
 
+// Inferred role: names of the tracks looked up by setup, in the order of the slot enumerators; original name unknown.
+static const char *unknown005[RchaChrEff::NAME_COUNT] = {"chrEff/VolumeFade",
+                                                         "chrEff/VolumeFadeId",
+                                                         "chrEff/VolumeFadeUVWScaleX",
+                                                         "chrEff/VolumeFadeUVWScaleY",
+                                                         "chrEff/VolumeFadeUVWScaleZ",
+                                                         "chrEff/VolumeFadeCenterPosX",
+                                                         "chrEff/VolumeFadeCenterPosY",
+                                                         "chrEff/VolumeFadeCenterPosZ",
+                                                         "chrEff/VolumeFadeDistance",
+                                                         "chrEff/VolumeFadeDirectivity",
+                                                         "chrEff/VolumeFadeMeshNo",
+                                                         "chrEff/VolumeFadeRatio",
+                                                         "chrEff/RimBloom",
+                                                         "chrEff/RimBloomId",
+                                                         "chrEff/AfterImage",
+                                                         "chrEff/AfterImageId1",
+                                                         "chrEff/AfterImageId2",
+                                                         "chrEff/AfterImageCaptureFrame",
+                                                         "chrEff/AfterImageExistFrame",
+                                                         "chrEff/AfterImageFadeOutFrame"};
+
+bool RchaChrEff::setup(mtl::ALLOC_HANDLE handle, const void *data) {
+  RchaNode::setup(handle, data);
+  unknown004(unknown005, NAME_COUNT, unknown19a4);
+  unknown19a0 = true;
+  return true;
+}
+
 bool RchaChrEff::getVolumeFade(int &type, f32 frame) const { return unknown001(type, CHREFF_UNKNOWN_0, frame); }
 
 int RchaChrEff::getValueInt(int slot, f32 frame, int defaultValue) const {

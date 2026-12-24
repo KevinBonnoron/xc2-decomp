@@ -91,6 +91,22 @@ GfMenuArtsAdapter *GfMenuArtsAdapter::createFromReferenceDriverSlot(u32 handle, 
   return createFromCoverter(handle, type, converter, isUpdateAlways);
 }
 
+bool GfMenuArtsAdapter::update_ArtsDispLvMax() {
+  bool isDisp = false;
+  if (unknown5c != 0) {
+    if (unknown58 != 0) {
+      if (unknown60 >= GfDataDriverArts::getLevelMax(unknown58)) {
+        if (unknown64 != 0) {
+          isDisp = true;
+        }
+      } else if (unknown64 == 0) {
+        isDisp = true;
+      }
+    }
+  }
+  return isDisp;
+}
+
 GfMenuArtsAdapter::GfMenuArtsAdapter(ui::UIObjectPlugin *plugin, bool isUpdateAlways) : GfMenuAdapter(plugin, false, isUpdateAlways), m_iConverter(nullptr), unknown58(0), unknown60(0) {}
 
 GfMenuArtsAdapter::~GfMenuArtsAdapter() {

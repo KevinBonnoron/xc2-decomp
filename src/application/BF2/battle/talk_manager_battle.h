@@ -35,6 +35,10 @@ public:
     VOICE_TYPE_COUNT,
   };
 
+  enum NARRATION_TYPE {
+    NARRATION_TYPE_UNKNOWN_4 = 4,
+  };
+
   struct CHR_VOICE_DATA {
     gf::GF_OBJ_HANDLE *unknown00;     // Inferred role: handle; original member name unknown.
     gf::GAME_VOICE_HANDLE *unknown08; // Inferred role: voice handle; original member name unknown.
@@ -86,6 +90,7 @@ public:
   bool NotifyTrigger(int id, TRIGGER trigger, int, int);
   gf::GAME_VOICE_HANDLE *PlayVoice(int id, int voice);
   gf::GAME_VOICE_HANDLE *PlayVoice(int id, const char *name);
+  void PlayNarrationVoice(NARRATION_TYPE type, int id, int param);
 
   // Inferred role: non-const GetRegisterDataConst; original name unknown.
   CHR_VOICE_DATA *unknown003(int id) {

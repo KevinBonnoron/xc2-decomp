@@ -1,6 +1,7 @@
 #include "event/model_obj.h"
 
 #include "dr/dr_stm_read_obj.h"
+#include "event/debug_manager.h"
 #include "event/extend.h"
 #include "event/res_manager.h"
 #include "fw/fw_transform.h"
@@ -85,6 +86,144 @@ void ModelObj::setupModel(const DESC &desc) {
   unknown128 = gf::GfGameEvent::createEventObj(param);
   unknown130 = 2;
   unknown120 = unknown128->m_GF_OBJ_HANDLE;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The seven helpers below (the overloads setupForEvent and setupForEventCS, and setupForEventWithWeapon: names given here, not game symbols), user setupModel(MODEL_TYPE, u32, const OPTION &)
+// (0x710009aa84, 430 instructions). Forms measured without them: the driver and npc statements written in their cases
+// (413 instructions, the game repeats them in both arms of the flag test), one local for the flag before the switch (425). The flag is a parameter because the game reads it before the setup call.
+static void setupForEvent(gf::GfInitParamDriver &param, u32 driver) {
+  param.unknown08 = gf::unknown030_2;
+  param.m_bladeID = driver;
+  param.unknown40 = 7;
+  param.unknown81 = false;
+}
+
+static void setupForEventCS(gf::GfInitParamDriver &param, u32 driver) {
+  setupForEvent(param, driver);
+  param.unknown08 = gf::unknown030_3;
+}
+
+static void setupForEvent(gf::GfInitParamNpc &param, u32 npc) {
+  param.unknown08 = gf::unknown030_2;
+  param.m_bladeID = npc;
+  param.unknown40 = 7;
+  param.unknown81 = false;
+  param.unknown82 = false;
+}
+
+static void setupForEventCS(gf::GfInitParamNpc &param, u32 npc) {
+  setupForEvent(param, npc);
+  param.unknown08 = gf::unknown030_3;
+}
+
+static void setupForEventWithWeapon(gf::GfInitParamBlade &param, u32 blade, bool isCS) {
+  param.setupForEventWithWeapon(blade);
+  if (isCS) {
+    param.unknown08 = gf::unknown030_3;
+  }
+}
+
+static void setupForEvent(gf::GfInitParamBlade &param, u32 blade, bool isCS, bool isFirst) {
+  param.setupForEvent(blade, isFirst);
+  if (isCS) {
+    param.unknown08 = gf::unknown030_3;
+  }
+}
+
+static void setupForEvent(gf::GfInitParamEnemy &param, u32 enArrange, bool isCS) {
+  param.setupForEvent(enArrange);
+  if (isCS) {
+    param.unknown08 = gf::unknown030_3;
+  }
+}
+
+void ModelObj::setupModel(MODEL_TYPE type, u32 modelId, const OPTION &option) {
+  switch (type) {
+  case MODEL_TYPE_UNKNOWN_1: {
+    u32 weapon = option.unknown00;
+    if (weapon == 0) {
+      u32 item;
+      weapon = mm::mtl::Singleton<DebugManager>::getPtr()->isReplaceDefaultEquip(modelId, &item) ? item : 0;
+    }
+    gf::GfInitParamDriver param;
+    if (mm::mtl::Singleton<DebugManager>::getPtr()->isReplaceMaximumEquip()) {
+      param.unknown83 = true;
+    }
+    if ((unknown08 & FLAG_UNKNOWN_0) != 0) {
+      setupForEventCS(param, modelId);
+    } else {
+      setupForEvent(param, modelId);
+    }
+    param.unknown1ac = weapon;
+    param.unknown82 = false;
+    param.unknown24 = static_cast<gf::VIEWCAM>(unknown5c);
+    unknown128 = gf::GfGameEvent::createDriver(param);
+    unknown130 = 2;
+    unknown120 = unknown128->m_GF_OBJ_HANDLE;
+    break;
+  }
+  case MODEL_TYPE_UNKNOWN_2: {
+    gf::GfInitParamBlade param;
+    if (modelId >= 1043 && modelId <= 1045) {
+      setupForEventWithWeapon(param, modelId, (unknown08 & FLAG_UNKNOWN_0) != 0);
+    } else {
+      setupForEvent(param, modelId, (unknown08 & FLAG_UNKNOWN_0) != 0, option.unknown05);
+    }
+    param.unknown24 = static_cast<gf::VIEWCAM>(unknown5c);
+    unknown128 = gf::GfGameEvent::createBlade(param);
+    unknown130 = 2;
+    unknown120 = unknown128->m_GF_OBJ_HANDLE;
+    break;
+  }
+  case MODEL_TYPE_UNKNOWN_3: {
+    gf::GfInitParamNpc param;
+    if ((unknown08 & FLAG_UNKNOWN_0) != 0) {
+      setupForEventCS(param, modelId);
+    } else {
+      setupForEvent(param, modelId);
+    }
+    param.unknown24 = static_cast<gf::VIEWCAM>(unknown5c);
+    unknown128 = gf::GfGameEvent::createNpc(param);
+    unknown130 = 2;
+    unknown120 = unknown128->m_GF_OBJ_HANDLE;
+    break;
+  }
+  case MODEL_TYPE_UNKNOWN_4: {
+    gf::GfInitParamEnemy param;
+    setupForEvent(param, modelId, (unknown08 & FLAG_UNKNOWN_0) != 0);
+    param.unknown24 = static_cast<gf::VIEWCAM>(unknown5c);
+    unknown128 = gf::GfGameEvent::createEnemy(param);
+    unknown130 = 2;
+    unknown120 = unknown128->m_GF_OBJ_HANDLE;
+    break;
+  }
+  case MODEL_TYPE_UNKNOWN_5: {
+    gf::GfInitParamWeapon param;
+    if (mm::mtl::Singleton<DebugManager>::getPtr()->isReplaceMaximumEquip()) {
+      param.unknown83 = true;
+    }
+    bool isLeft = option.unknown04 != 0;
+    if (modelId <= 1000) {
+      param.setupForEvent(modelId, option.unknown00);
+      param.unknown08 = gf::unknown030_3;
+      if (!isLeft) {
+        param.unknown1e0 = true;
+      } else {
+        param.unknown1e1 = true;
+      }
+    } else if (!isLeft) {
+      param.setupBladeForEventRightCS(modelId);
+    } else {
+      param.setupBladeForEventLeftCS(modelId);
+    }
+    param.unknown24 = static_cast<gf::VIEWCAM>(unknown5c);
+    unknown128 = gf::GfGameEvent::createWeapon(param);
+    unknown130 = 2;
+    unknown120 = unknown128->m_GF_OBJ_HANDLE;
+    break;
+  }
+  }
 }
 
 bool ModelObj::getEfpMat(mm::Mat44 &mat, const char *name) const {

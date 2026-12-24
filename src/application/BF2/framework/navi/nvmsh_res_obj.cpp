@@ -15,15 +15,15 @@ NvmshResData::~NvmshResData() {}
 void NvmshResObj::createNavi(const u8 *data) {
   const unknown001 *header = reinterpret_cast<const unknown001 *>(data);
   unknown08 = data;
-  unknown10 = data;
-  unknown18 = data + header->unknown28;
-  unknown20 = data + header->unknown30;
+  unknown10 = header;
+  unknown18 = reinterpret_cast<const unknown030 *>(data + header->unknown28);
+  unknown20 = reinterpret_cast<const unknown033 *>(data + header->unknown30);
   unknown28 = data + header->unknown54;
   unknown48 = data + header->unknown40;
   unknown30 = data + header->unknown48;
   unknown50 = data + header->unknown50;
-  unknown38 = data + header->unknown6c;
-  unknown40 = data + header->unknown74;
+  unknown38 = reinterpret_cast<const unknown031 *>(data + header->unknown6c);
+  unknown40 = reinterpret_cast<const unknown032 *>(data + header->unknown74);
   unknown00 |= 1;
 }
 

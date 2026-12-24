@@ -7,9 +7,7 @@
 
 namespace ml {
 
-DrShdLgtHybrid::DrShdLgtHybrid(DrMan *drMan) {
-  unknown08 = 0;
-  m_drMan = drMan;
+DrShdLgtHybrid::DrShdLgtHybrid(DrMan *drMan) : m_drMan(drMan) {
   m_drShdLgtClustered = new (drMan->unknown0c) DrShdLgtClustered(drMan, false);
   m_drShdLgtTileBasedDr = new (drMan->unknown0c) DrShdLgtTileBasedDr(drMan);
 }

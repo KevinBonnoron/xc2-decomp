@@ -109,6 +109,11 @@ static_assert(offsetof(GmkEffect, unknownc0) == 0xc0, "");
 static_assert(offsetof(GmkEffect, unknownc1) == 0xc1, "");
 static_assert(sizeof(GmkEffect) == 0xc8, "");
 
+template <> inline void unknown022<GmkEffectGobCustom>(u8 *record, const char *strings) {
+  GmkEffect::Data *data = reinterpret_cast<GmkEffect::Data *>(record);
+  data->unknown00 = strings + reinterpret_cast<u64>(data->unknown00);
+}
+
 typedef TGmkList<GmkEffect, GmkEffect::BdatInfo, 0x54434645, 8, GmkEffectGobCustom> GmkEffectList;
 
 class GmkEffectLocator : public AGmkBase {

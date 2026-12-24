@@ -17,7 +17,7 @@ class RTTI;
 } // namespace mm
 namespace skd {
 class CollisionObject;
-struct ResDynamics;
+class ResDynamics;
 } // namespace skd
 
 namespace gf {

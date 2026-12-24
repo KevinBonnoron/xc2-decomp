@@ -1,6 +1,7 @@
 #include "ui/input/ui_input_pad.h"
 
 #include "framework/memory/framework_memory.h"
+#include "fw/fw_pad.h"
 
 namespace ui {
 
@@ -55,5 +56,140 @@ const EventData *UIInputPad::getInputEventExt() { return &unknown3a8; }
 bool UIInputPad::hasEventExt() const { return unknown3a8.unknown00 != 0; }
 
 UIInputPad *UIInputPad::castUIInputPad() { return this; }
+
+// The same two-sided dash test is written out six times; a shared helper gives 71 instructions against the game's 76 (ruling 8).
+int UIInputPad::moveSelect(const fw::PadData &pad, u32 trigger, int index) {
+  if ((pad.unknown04 & unknown378) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown378) != 0)) {
+    return fixSelectNo(index + trigger, false, (pad.unknown04 & unknown378) != 0);
+  }
+  if ((pad.unknown04 & unknown37c) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown37c) != 0)) {
+    return fixSelectNo(index - trigger, false, (pad.unknown04 & unknown37c) != 0);
+  }
+  if (unknown390 != 0) {
+    if ((pad.unknown04 & unknown380) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown380) != 0)) {
+      return fixSelectNo(unknown390 * trigger + index, true, (pad.unknown04 & unknown380) != 0);
+    }
+    if ((pad.unknown04 & unknown384) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown384) != 0)) {
+      return fixSelectNo(index - unknown390 * trigger, true, (pad.unknown04 & unknown384) != 0);
+    }
+    return index;
+  }
+  if (unknown39c != 0) {
+    if ((pad.unknown04 & unknown388) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown388) != 0)) {
+      int next = unknown39c * trigger + index;
+      return fixSelectNo(next < unknown44 ? next : unknown44 - 1, false, (pad.unknown04 & unknown388) != 0);
+    }
+    if ((pad.unknown04 & unknown38c) != 0 || (unknown36a != 0 && (pad.unknown0c & unknown38c) != 0)) {
+      int prev = index - unknown39c * trigger;
+      return fixSelectNo(prev < 0 ? 0 : prev, false, (pad.unknown04 & unknown38c) != 0);
+    }
+    return index;
+  }
+  return index;
+}
+
+int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
+  // The chain keeps the loop computation before the unknown390 == 0 test; folding it into `loop = unknown368 && (unknown36a == 2 || wrap)` gives 143 instructions against 142 (ruling 2).
+  bool mode2 = unknown36a == 2;
+  bool loopEnabled = unknown368;
+  bool lineWrap = mode2 || wrap;
+  bool loop = loopEnabled && lineWrap;
+  if (unknown390 == 0) {
+    int result;
+    if (index < 0) {
+      if (loop && unknown398) {
+        result = unknown44 - 1;
+      } else {
+        result = 0;
+        unknown3a8.unknown00 = 9;
+        unknown3a8.unknown08 = 2;
+      }
+    } else if (index < unknown44) {
+      result = index;
+    } else if (loop && unknown398) {
+      result = 0;
+    } else {
+      result = unknown44 - 1;
+      unknown3a8.unknown00 = 9;
+      unknown3a8.unknown08 = 1;
+    }
+    return result;
+  }
+  int line = index / unknown390;
+  if (index < 0) {
+    line = -1;
+  }
+  if (!up) {
+    int currentLine = unknown48 / unknown390;
+    int result;
+    if (line < currentLine) {
+      if (unknown398) {
+        int next = currentLine * unknown390 + unknown390 - 1;
+        result = next < unknown44 ? next : unknown44 - 1;
+      } else {
+        result = currentLine * unknown390;
+        unknown3a8.unknown00 = 9;
+        unknown3a8.unknown08 = 4;
+      }
+    } else if (line > currentLine) {
+      if (!unknown398) {
+        result = (currentLine + 1) * unknown390 - 1;
+        unknown3a8.unknown00 = 9;
+        unknown3a8.unknown08 = 3;
+      } else {
+        result = currentLine * unknown390;
+      }
+    } else if (index < unknown44) {
+      result = index;
+    } else if (!unknown398) {
+      result = unknown44 - 1;
+      unknown3a8.unknown00 = 9;
+      unknown3a8.unknown08 = 3;
+    } else {
+      result = currentLine * unknown390;
+    }
+    return result;
+  }
+  int totalLines = unknown44 / unknown390;
+  int pos;
+  if (index < 0) {
+    pos = unknown390 - (-index % unknown390);
+  } else {
+    pos = index % unknown390;
+  }
+  if (unknown44 % unknown390 != 0) {
+    totalLines++;
+  }
+  int result;
+  if (line < 0) {
+    if (loop) {
+      result = (totalLines - 1) * unknown390 + pos;
+      if (result >= unknown44) {
+        result -= unknown390;
+      }
+    } else {
+      result = pos < unknown390 ? pos : pos - unknown390;
+      unknown3a8.unknown00 = 9;
+      unknown3a8.unknown08 = 6;
+    }
+  } else if (line >= unknown394) {
+    if (loop) {
+      result = pos;
+    } else {
+      result = (totalLines - 1) * unknown390 + pos;
+      unknown3a8.unknown00 = 9;
+      unknown3a8.unknown08 = 5;
+    }
+  } else if (index < unknown44) {
+    result = index;
+  } else if (loop) {
+    result = index % unknown390;
+  } else {
+    result = ((index - unknown390) / unknown390) * unknown390 + pos;
+    unknown3a8.unknown00 = 9;
+    unknown3a8.unknown08 = 5;
+  }
+  return result;
+}
 
 } // namespace ui

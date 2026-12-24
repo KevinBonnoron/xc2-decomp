@@ -2,17 +2,35 @@
 
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
+#include "gf/game/gf_game_party.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter.h"
+#include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gf/object/gf_obj_acc.h"
 #include "mm_mtl/fixstr.h"
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
 
 // Inferred role: animation of each selection state; original name unknown.
 static const char *const unknown001[] = {"none", "select", "hold"};
+
+// Inferred role: kind of a party member image (1 text, 2 image), the adapter type of its data and the node name; original name unknown.
+struct unknown005 {
+  u8 unknown00;          // Inferred role: node kind, 1 text and 2 image; original member name unknown.
+  u8 unknown01;          // Inferred role: adapter type of the data; original member name unknown.
+  const char *unknown08; // Inferred role: node name; original member name unknown.
+};
+
+// Inferred role: nodes of a driver slot; original name unknown.
+static const unknown005 unknown006[] = {{1, 0, "hpnum"}, {1, 1, "lvnum"}, {1, 2, "name"}};
+
+// Inferred role: nodes of a blade slot; original name unknown.
+static const unknown005 unknown007[] = {{1, 2, "name"}, {2, 41, "wpntype"}, {2, 42, "atrtype"}};
 
 // Inferred role: finds an image of a party member slot, the name formatted with the index plus one and the image kind; original name unknown.
 static u32 unknown002(u32 handle, const char *format, u32 index, const char *kind) {
@@ -340,6 +358,134 @@ void GfMenuObjPartyForm::BladeFormListener::reciveEvent(const ui::EventData &eve
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;
+  }
+}
+
+// Inferred role: finds a node of a driver or blade slot, the text or image name formatted with the index plus one; original name unknown.
+static u32 unknown008(u32 handle, unknown005 node, const char *image, const char *text, u32 index) {
+  mm::mtl::FixStr<32> name;
+  switch (node.unknown00) {
+  case 1:
+    name.format(text, index + 1, node.unknown08);
+    break;
+  case 2:
+    name.format(image, index + 1, node.unknown08);
+    break;
+  }
+  return ui::UIObjectAcc(handle).searchChild(name.c_str());
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: finds a node of the gauges under the driver list. User: GfMenuObjPartyForm::initialize (0x71004a64f8, 689 instructions).
+// With the body written in the loop the name stays alive beside the accessor built from the result: 690 instructions, 203 differing rows.
+static u32 searchGaugeNode(u32 handle, unknown005 node) {
+  mm::mtl::FixStr<32> name;
+  switch (node.unknown00) {
+  case 1:
+    name.format("TXT_sldr_%s", node.unknown08);
+    break;
+  case 2:
+    name.format("IMG_sldr_%s", node.unknown08);
+    break;
+  }
+  return ui::UIObjectAcc(handle).searchChild(name.c_str());
+}
+
+void GfMenuObjPartyForm::initialize() {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  if (main.isValid()) {
+    GfMenuObject::initialize();
+// __LINE__ must be 128 as in the original file: it is the line argument of operator new.
+#line 128
+    MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this, &m_ptFormContext);
+    unknown172(main, mainListener);
+    // The next two registrations are written out: the game searches the child after it takes the reference, so unknown173(main.searchChild(...), listener) loads the handle
+    // first and compiles to 692 instructions against the game's 689 (ruling 8).
+// __LINE__ must be 129 as in the original file: it is the line argument of operator new.
+#line 129
+    DriverFormListener *driverListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DriverFormListener(this, &m_ptFormContext);
+    driverListener->addRef();
+    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_driver"), driverListener);
+    if (driverListener != nullptr) {
+      driverListener->release();
+    }
+// __LINE__ must be 130 as in the original file: it is the line argument of operator new.
+#line 130
+    BladeFormListener *bladeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BladeFormListener(this, &m_ptFormContext);
+    bladeListener->addRef();
+    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_blade"), bladeListener);
+    if (bladeListener != nullptr) {
+      bladeListener->release();
+    }
+    mm::mtl::FixedVector<u16, 16> members;
+    {
+      mm::mtl::FixedVector<u16, 16> reserve;
+      for (u32 i = 0; i < 3; i++) {
+        GfObjAcc driver(GfGameParty::getHandleDriver(i));
+        if (driver.isValid()) {
+          members.push_back(driver.getBdatId());
+        }
+      }
+      GfPartySelect::getDriverList(reserve, GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
+      for (u32 i = 0; i < reserve.size(); i++) {
+        if (m_ptFormContext.unknown00.size() == 5) {
+          break;
+        }
+        members.push_back(reserve[i]);
+      }
+    }
+    for (u32 i = 0; i < 5; i++) {
+      ui::UIObjectAcc layer(unknown003(main.unknown10, "LAY_driver%02d", i));
+      if (layer.isValid()) {
+        if (i < members.size()) {
+          unknown004 row;
+          row.unknown00 = members[i];
+          for (u32 j = 0; j < 3; j++) {
+            if (row.unknown08.size() != 3) {
+              ui::UIObjectAcc item(unknown008(main.unknown10, unknown006[j], "IMG_driver%02d_%s", "TXT_driver%02d_%s", i));
+              if (item.isValid()) {
+                GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::create(item.unknown10, unknown006[j].unknown01, 3, row.unknown00, false);
+                if (adapter != nullptr && row.unknown08.size() != 3) {
+                  row.unknown08.push_back(adapter);
+                }
+              }
+            }
+          }
+          m_ptFormContext.unknown00.push_back(row);
+          layer.setDisp(true);
+        } else {
+          layer.setDisp(false);
+        }
+      }
+    }
+    for (u32 j = 0; j < 3; j++) {
+      ui::UIObjectAcc item(searchGaugeNode(main.unknown10, unknown006[j]));
+      if (item.isValid()) {
+        GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::create(item.unknown10, unknown006[j].unknown01, 3, 0, false);
+        if (adapter != nullptr && m_ptFormContext.unknowne0.size() != 3) {
+          m_ptFormContext.unknowne0.push_back(adapter);
+        }
+      }
+    }
+    for (u32 i = 0; i < 3; i++) {
+      ui::UIObjectAcc layer(unknown003(main.unknown10, "LAY_blade%02d", i));
+      if (layer.isValid()) {
+        unknown004 row;
+        row.unknown00 = 0;
+        for (u32 j = 0; j < 3; j++) {
+          if (row.unknown08.size() != 3) {
+            ui::UIObjectAcc item(unknown008(main.unknown10, unknown007[j], "IMG_blade%02d_%s", "TXT_blade%02d_%s", i));
+            if (item.isValid()) {
+              GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::create(item.unknown10, unknown007[j].unknown01, 4, 0, false);
+              if (adapter != nullptr && row.unknown08.size() != 3) {
+                row.unknown08.push_back(adapter);
+              }
+            }
+          }
+        }
+        m_ptFormContext.unknown100.push_back(row);
+      }
+    }
   }
 }
 

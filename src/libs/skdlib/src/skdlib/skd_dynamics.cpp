@@ -1,10 +1,16 @@
 // Original file name from the game string C:/Monolithsoft/BF2/prog/libs/skdlib/src/skdlib/skd_dynamics.cpp.
 #include "skd/skd_dynamics.h"
 
+#include <math.h>
 #include <new>
 #include <string.h>
 
+#include "anm/anm_qs_transform.h"
+#include "anm/anm_transform_util.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_quat.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/vector.h" // IWYU pragma: keep
 #include "skd/skd_collision_object.h"
@@ -69,6 +75,74 @@ void Dynamics::updateMT(f32 deltaTime, anm::ThreadPool &threadPool) {
   for (u32 i = 0; i < count; i++) {
     MM_ASSERT(m_solvers[i]);
     m_solvers[i]->solveMT(deltaTime, unknown190->unknown18, unknown48, threadPool);
+  }
+}
+
+// Inferred helper: transform of a position and a rotation with unit scale, the rotation negated when its w is negative; original name unknown. Inlined twice in
+// Dynamics::notifyMovement (0x710097a3f4).
+static void unknown004(anm::QsTransform &transform, const mm::Vec3 &position, const mm::Quat &rotation) {
+  transform.unknown00 = mm::Vec4(position, 1.0f);
+  transform.unknown10 = rotation;
+  if (transform.unknown10.w < 0.0f) {
+    transform.unknown10.x = -transform.unknown10.x;
+    transform.unknown10.y = -transform.unknown10.y;
+    transform.unknown10.z = -transform.unknown10.z;
+    transform.unknown10.w = -transform.unknown10.w;
+  }
+  transform.unknown20 = mm::Vec4::unit;
+}
+
+void Dynamics::notifyMovement(const mm::Vec3 &position, const mm::Quat &rotation, const mm::Vec3 &previousPosition, const mm::Quat &previousRotation) {
+  anm::QsTransform inverse;
+  anm::QsTransform current;
+  unknown004(current, position, rotation);
+  anm::QsTransform previous;
+  unknown004(previous, previousPosition, previousRotation);
+  anm::TransformUtil::invert(current, &inverse);
+  anm::QsTransform delta;
+  anm::TransformUtil::mul(inverse, previous, &delta);
+  f32 length = sqrtf(delta.unknown00.x * delta.unknown00.x + delta.unknown00.y * delta.unknown00.y + delta.unknown00.z * delta.unknown00.z);
+  if (length >= unknown198 && unknown198 > 0.0f) {
+    f32 scale = unknown198 / length;
+    delta.unknown00.x = scale * delta.unknown00.x;
+    delta.unknown00.y = scale * delta.unknown00.y;
+    delta.unknown00.z = scale * delta.unknown00.z;
+    delta.unknown00.w = scale * delta.unknown00.w;
+  }
+  if (unknown19c > 0.0f) {
+    mm::Vec3 axis = delta.unknown10.rotate(mm::Vec3::unitZ);
+    f32 dot = mm::Vec3::unitZ.unknown005(axis);
+    f32 cosine = dot < -1.0f ? -1.0f : (dot > 1.0f ? 1.0f : dot);
+    f32 ratio = acosf(cosine) / unknown19c;
+    if (ratio > 1.0f) {
+      f32 t = 1.0f / ratio;
+      f32 s = 1.0f - t;
+      mm::Quat from;
+      from.x = s * mm::Quat::identity.x;
+      from.y = s * mm::Quat::identity.y;
+      from.z = s * mm::Quat::identity.z;
+      from.w = s * mm::Quat::identity.w;
+      mm::Quat to;
+      to.x = t * delta.unknown10.x;
+      to.y = t * delta.unknown10.y;
+      to.z = t * delta.unknown10.z;
+      to.w = t * delta.unknown10.w;
+      mm::Quat blended;
+      blended.x = from.x + to.x;
+      blended.y = from.y + to.y;
+      blended.z = from.z + to.z;
+      blended.w = from.w + to.w;
+      f32 inverseLength = 1.0f / sqrtf(blended.x * blended.x + blended.y * blended.y + blended.z * blended.z + blended.w * blended.w);
+      blended.x = blended.x * inverseLength;
+      blended.y = blended.y * inverseLength;
+      blended.z = blended.z * inverseLength;
+      blended.w = inverseLength * blended.w;
+      delta.unknown10 = blended;
+    }
+  }
+  u32 count = m_pResSolver->size();
+  for (u32 i = 0; i < count; i++) {
+    m_solvers[i]->convertCoordinateSystem(delta);
   }
 }
 

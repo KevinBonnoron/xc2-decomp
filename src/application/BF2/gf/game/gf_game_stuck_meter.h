@@ -67,9 +67,9 @@ public:
   bool isStuck() const;
 
   CreateInfo m_createInfo; // Inferred role: create parameters, the collision object is released with the meter; original member name unknown.
-  f32 unknown18;           // Inferred role: radius of the collision object; original member name unknown.
-  f32 unknown1c;           // Inferred role: height of the collision object; original member name unknown.
-  f32 unknown20;           // Inferred role: radius of the collision object; original member name unknown.
+  f32 unknown18;           // Inferred role: height of the collision object; original member name unknown.
+  f32 unknown1c;           // Inferred role: radius of the collision object; original member name unknown.
+  f32 unknown20;           // Inferred role: scale of the collision object; original member name unknown.
   u8 _24[0x30 - 0x24];
   mm::Vec3 unknown30; // Inferred role: last position; original member name unknown.
   mm::Vec3 unknown40; // Inferred role: average position; original member name unknown.

@@ -2,7 +2,7 @@
 #include <stddef.h>
 
 #include "gf/menu/adapter/gf_menu_adapter.h"
-#include "gf/menu/gf_menu_reference.h"
+#include "gf/menu/gf_menu_reference_fs.h"
 #include "gf/menu/list/gf_menu_field_skill_list.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/intrusive_ptr.h"

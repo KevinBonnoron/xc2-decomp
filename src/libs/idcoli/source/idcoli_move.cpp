@@ -397,6 +397,244 @@ bool IDColiMove::moveColi(IDColiObj *object, const mm::Vec3 &move) {
   return moveDefColi();
 }
 
+inline void IDColiMove::unknown910(u32 bit, u32 isSet) {
+  if (isSet == 0) {
+    m_iDColiObjChar->unknown20 &= ~bit;
+  } else {
+    m_iDColiObjChar->unknown20 |= bit;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: reads the position, direction and size of the moved shape through the table of its primitive type. Only the work pointer before the type matches moveDataColi (0x71008cc24c): the call written
+// directly and a helper taking the object were measured (710 instructions, 3 to 5 rows).
+static inline void callBasePos(mm::Vec3 &position, mm::Vec3 &direction, bool &isCapsule, f32 &radius, f32 &height, const void *work, IDColiBaseType type) {
+  IDColiPrimitive::s_CallBasePos[type](position, direction, isCapsule, radius, height, work);
+}
+
+bool IDColiMove::moveDataColi() {
+  IDColiObjChar *object = m_iDColiObjChar;
+  u32 isLineCheck = object->unknown18 & 1;
+  const u8 *binary = reinterpret_cast<const u8 *>(object->unknown1d0);
+  u32 isObjectCheck = object->unknown18 & 2;
+  mm::Vec3 work;
+  const unknown022 *info = reinterpret_cast<const unknown022 *>(object->unknown1d0->unknown0c + binary);
+  if (info->unknown28.unknown04 != 0) {
+    work = mm::Vec3(0.0f, 0.0f, 0.0f);
+    for (int i = 0; i < unknown1dc; i++) {
+      work += unknown190;
+      const u16 *list = reinterpret_cast<const u16 *>(binary + info->unknown28.unknown00);
+      for (int j = 0; j < info->unknown28.unknown04; j++) {
+        const unknown008 *prim = &object->unknown1e8[list[j]];
+        IDColiPrimitive::s_CallBasePos[prim->unknownb0](unknown170, unknown180, unknown1ea, unknown1b8, unknown1bc, prim);
+        unknown170 += work;
+        setupBaseColiParam();
+        const mm::Vec3 position = unknown150;
+        if (testWallObject(false, isObjectCheck, false, ColiCheckType_UNKNOWN_2) && unknown10.unknowne0 != 0) {
+          calcColiShapeParms();
+        }
+        work += unknown150 - position;
+      }
+    }
+    calcCheckParams(work);
+  }
+  if (info->unknown38.unknown04 != 0) {
+    mm::Vec3 move;
+    f32 count = unknown1dc;
+    move.x = unknown190.x * count;
+    move.y = count * unknown190.y;
+    move.z = unknown190.z * count;
+    mm::Vec3 total(0.0f, 0.0f, 0.0f);
+    const u16 *list = reinterpret_cast<const u16 *>(binary + info->unknown38.unknown00);
+    for (int j = 0; j < info->unknown38.unknown04; j++) {
+      const unknown008 *prim = &object->unknown1e8[list[j]];
+      IDColiPrimitive::s_CallBasePos[prim->unknownb0](unknown170, unknown180, unknown1ea, unknown1b8, unknown1bc, prim);
+      work.x = move.x + prim->unknown60.x;
+      work.y = move.y + prim->unknown60.y;
+      work.z = move.z + prim->unknown60.z;
+      unknown170 -= prim->unknown60;
+      setupBaseColiParam();
+      calcCheckParams(work);
+      const mm::Vec3 target = unknown190 * static_cast<f32>(unknown1dc) + unknown150;
+      for (int i = 0; i < unknown1dc; i++) {
+        wrlResTempVec wallVec[32];
+        unknown120 = 0;
+        unknown1f0 = false;
+        unknown1f2 = false;
+        unknown150 += unknown190;
+        unknown160 += unknown190;
+        if (testWallObject(isLineCheck, isObjectCheck, isLineCheck, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+          calcColiBaseParms(wallVec);
+        }
+      }
+      total += unknown150 - target;
+    }
+    move = move + total;
+    calcCheckParams(move);
+  }
+  callBasePos(unknown170, unknown180, unknown1ea, unknown1b8, unknown1bc, object->unknownd0, object->unknownc4);
+  setupBaseColiParam();
+  mm::Vec3 end = unknown160;
+  mm::Vec3 position = unknown150;
+  if (m_accuracy) {
+    mm::Vec3 move;
+    f32 count = unknown1dc;
+    move.x = unknown190.x * count;
+    move.y = count * unknown190.y;
+    move.z = count * unknown190.z;
+    move.y -= m_down;
+    unknown150 += move;
+    unknown160 += move;
+    if (testWallObject(isLineCheck, false, isLineCheck, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiStateParams();
+      f32 count = unknown1dc;
+      move.x = unknown190.x * count;
+      move.y = count * unknown190.y;
+      move.z = count * unknown190.z;
+      unknown1ef = true;
+      calcCheckParams(move);
+    }
+    unknown150 = position;
+    unknown160 = end;
+  }
+  for (int i = 0; i < unknown1dc; i++) {
+    unknown120 = 0;
+    const mm::Vec3 stepPosition = unknown150;
+    wrlResTempVec wallVec[32];
+    unknown1f0 = false;
+    unknown1f2 = false;
+    const mm::Vec3 stepEnd = unknown160;
+    unknown150 += unknown190;
+    unknown160 += unknown190;
+    if (testWallObject(false, isObjectCheck, isLineCheck, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiBaseParms(wallVec);
+      mm::Vec3 move = unknown150;
+      move -= stepPosition;
+      unknown150 = move;
+      unknown150 += stepPosition;
+      unknown160 = move;
+      unknown160 += stepEnd;
+    }
+    if (testWallObject(isLineCheck, false, false, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiBaseParms(wallVec);
+    }
+  }
+  calcDownVec();
+  if (testVecYObject(unknown190, ColiCheckType_UNKNOWN_0)) {
+    calcColiYVecParms(unknown190.y);
+  } else {
+    unknown130 = unknown150;
+  }
+  if (calcAABBCheck()) {
+    m_iDColiObjChar->unknown20 |= 2;
+    unknown1ec = true;
+    unknown1eb = true;
+  } else {
+    m_iDColiObjChar->unknown20 &= ~2;
+  }
+  unknown1eb |= unknown1f4;
+  unknown1ec |= unknown1f4;
+  unknown130 -= unknown170;
+  unknown910(1, unknown1eb);
+  unknown910(8, unknown1ec);
+  unknown910(4, unknown1e8);
+  return unknown1eb;
+}
+
+bool IDColiMove::moveDefColi() {
+  setupBaseColiParam();
+  const mm::Vec3 position = unknown150;
+  u32 isLineCheck = m_iDColiObjChar->unknown18 & 1;
+  const mm::Vec3 end = unknown160;
+  u32 isObjectCheck = m_iDColiObjChar->unknown18 & 2;
+  if (unknown1dc > 0) {
+    bool isHit = false;
+    for (int i = 0; i < unknown1dc; i++) {
+      unknown150 += unknown190;
+      unknown160 += unknown190;
+      if (testWallObject(false, isObjectCheck, false, ColiCheckType_UNKNOWN_2) && unknown10.unknowne0 != 0) {
+        calcColiShapeParms();
+        isHit = true;
+      }
+    }
+    if (isHit) {
+      mm::Vec3 move;
+      move.x = unknown150.x - position.x;
+      move.y = unknown150.y - position.y;
+      move.z = unknown150.z - position.z;
+      if (m_accuracy) {
+        unknown1ef = true;
+      }
+      calcCheckParams(move);
+    }
+  }
+  unknown150 = position;
+  unknown160 = end;
+  if (m_accuracy) {
+    f32 scale = unknown1dc * 0.5f;
+    mm::Vec3 move;
+    move.x = unknown190.x * scale;
+    move.y = scale * unknown190.y;
+    move.z = scale * unknown190.z;
+    move.y -= m_down * 0.5f;
+    unknown150 += move;
+    unknown160 += move;
+    if (testWallObject(isLineCheck, false, isLineCheck, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiStateParams();
+      f32 count = unknown1dc;
+      move.x = unknown190.x * count;
+      move.y = count * unknown190.y;
+      move.z = count * unknown190.z;
+      unknown1ef = true;
+      calcCheckParams(move);
+    }
+    unknown150 = position;
+    unknown160 = end;
+  }
+  for (int i = 0; i < unknown1dc; i++) {
+    unknown120 = 0;
+    wrlResTempVec wallVec[32];
+    unknown1f0 = false;
+    const mm::Vec3 stepPosition = unknown150;
+    unknown1f2 = false;
+    unknown150 += unknown190;
+    const mm::Vec3 stepEnd = unknown160;
+    unknown160 += unknown190;
+    if (testWallObject(false, isObjectCheck, isLineCheck, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiBaseParms(wallVec);
+      mm::Vec3 move = unknown150;
+      move -= stepPosition;
+      unknown150 = move;
+      unknown150 += stepPosition;
+      unknown160 = move;
+      unknown160 += stepEnd;
+    }
+    if (testWallObject(isLineCheck, false, false, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiBaseParms(wallVec);
+    }
+  }
+  calcDownVec();
+  if (testVecYObject(unknown190, ColiCheckType_UNKNOWN_0)) {
+    calcColiYVecParms(unknown190.y);
+  } else {
+    unknown130 = unknown150;
+  }
+  if (calcAABBCheck()) {
+    m_iDColiObjChar->unknown20 |= 2;
+    unknown1eb = true;
+    unknown1ec = true;
+  } else {
+    m_iDColiObjChar->unknown20 &= ~2;
+  }
+  unknown1eb |= unknown1f4;
+  unknown1ec |= unknown1f4;
+  unknown130 -= unknown170;
+  unknown910(1, unknown1eb);
+  unknown910(8, unknown1ec);
+  unknown910(4, unknown1e8);
+  return unknown1eb;
+}
+
 void IDColiMove::setupBaseColiParam() {
   unknown1cc = unknown1b8 * unknown1b8;
   unknown1d4 = unknown170.y + unknown1b8 * 2.0f;
@@ -409,6 +647,134 @@ void IDColiMove::setupBaseColiParam() {
   if (unknown1ea) {
     unknown160 += unknown180;
   }
+}
+
+// 0x71008cd4ec. The capsule and the sphere case differ in the test they call on every object.
+bool IDColiMove::testWallObject(bool isGrandCheck, bool isObjectCheck, bool isWallCheck, ColiCheckType type) {
+  for (int i = 2; i >= 0; i--) {
+    unknown10.unknownd8[i] = 0;
+  }
+  unknown10.unknown030();
+  unknown10.unknownf8 = nullptr;
+  unknown10.m_iDColiCallBack = nullptr;
+  bool isHit = false;
+  IDColiInput input;
+  if (unknown1ea) {
+    IDColiInputUtil::getCapsule(input, unknown150, unknown160, unknown1b8, true);
+    input.unknowna0 = unknown04;
+    if (isGrandCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown056(unknown10, input, false);
+      }
+    }
+    if (isWallCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown056(unknown10, input, true);
+      }
+      for (IDColiObj *object = IDColiManager::get()->unknown08[3].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrdChar *>(object)->testWallCapsule(unknown10, input);
+      }
+    }
+    if (isObjectCheck) {
+      IDColiObjBase *base = m_iDColiObjChar;
+      IDColiObjBase *prev = base->unknown188[0];
+      IDColiObjBase *next = base->unknown198[0];
+      for (IDColiObjBase *node = unknown172(base, unknown1b0, prev); node != nullptr; node = unknown172(base, unknown1b0, prev)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeCapsule(unknown10, input, type);
+      }
+      for (IDColiObjBase *node = unknown173(base, unknown1b0, next); node != nullptr; node = unknown173(base, unknown1b0, next)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeCapsule(unknown10, input, type);
+      }
+    }
+  } else {
+    IDColiInputUtil::getSphere(input, unknown150, unknown1b8, true);
+    input.unknowna0 = unknown04;
+    if (isGrandCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown055(unknown10, input, false);
+      }
+    }
+    if (isWallCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown055(unknown10, input, true);
+      }
+      for (IDColiObj *object = IDColiManager::get()->unknown08[3].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrdChar *>(object)->testWallSphere(unknown10, input);
+      }
+    }
+    if (isObjectCheck) {
+      IDColiObjBase *base = m_iDColiObjChar;
+      IDColiObjBase *prev = base->unknown188[0];
+      IDColiObjBase *next = base->unknown198[0];
+      for (IDColiObjBase *node = unknown172(base, unknown1b0, prev); node != nullptr; node = unknown172(base, unknown1b0, prev)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeSphere(unknown10, input, type);
+      }
+      for (IDColiObjBase *node = unknown173(base, unknown1b0, next); node != nullptr; node = unknown173(base, unknown1b0, next)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeSphere(unknown10, input, type);
+      }
+    }
+  }
+  return isHit;
+}
+
+// 0x71008ce05c. The two probes (i == 0 and i == 1) differ in the offset of the start point, so each arm calls getLine itself, as in testVecYCheck.
+bool IDColiMove::testVecYObject(const mm::Vec3 &vector, ColiCheckType type) {
+  bool isHit = false;
+  if (unknown1d8 != 0.0f) {
+    for (int i = 0; i < 2; i++) {
+      unknown10.unknown030();
+      unknown10.unknownf8 = nullptr;
+      unknown10.m_iDColiCallBack = nullptr;
+      IDColiInput input;
+      {
+        mm::Vec3 end;
+        if (i != 0) {
+          mm::Vec3 shifted;
+          shifted.x = vector.x + 0.01f;
+          shifted.y = vector.y + 0.0f;
+          shifted.z = vector.z + 0.01f;
+          f32 y = unknown1d8 - 0.05f;
+          end.x = shifted.x + 0.0f;
+          end.y = y + shifted.y;
+          end.z = shifted.z + 0.0f;
+          IDColiInputUtil::getLine(input, shifted, end, true);
+        } else {
+          f32 y = unknown1d8 - 0.05f;
+          end.x = vector.x + 0.0f;
+          end.y = y + vector.y;
+          end.z = vector.z + 0.0f;
+          IDColiInputUtil::getLine(input, vector, end, true);
+        }
+      }
+      input.unknowna0 = unknown04;
+      if (m_iDColiObjChar->unknown18 & 1) {
+        for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+          isHit |= static_cast<IDColiObjGrand *>(object)->unknown051(unknown10, input);
+        }
+        for (IDColiObj *object = IDColiManager::get()->unknown08[3].m_head; object != nullptr; object = object->unknown10) {
+          isHit |= static_cast<IDColiObjGrdChar *>(object)->testLine(unknown10, input);
+        }
+      }
+      if (isHit) {
+        unknown124 = unknown10.unknowne0;
+      }
+      if (m_iDColiObjChar->unknown18 & 2) {
+        IDColiObjBase *base = m_iDColiObjChar;
+        IDColiObjBase *prev = base->unknown188[0];
+        IDColiObjBase *next = base->unknown198[0];
+        for (IDColiObjBase *node = unknown172(base, unknown1b0, prev); node != nullptr; node = unknown172(base, unknown1b0, prev)) {
+          isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeLine(unknown10, input, type);
+        }
+        for (IDColiObjBase *node = unknown173(base, unknown1b0, next); node != nullptr; node = unknown173(base, unknown1b0, next)) {
+          isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeLine(unknown10, input, type);
+        }
+      }
+      if (isHit) {
+        break;
+      }
+    }
+  }
+  return isHit;
 }
 
 void IDColiMove::calcColiShapeParms() {

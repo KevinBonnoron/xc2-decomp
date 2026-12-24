@@ -227,8 +227,8 @@ void CsSndManager::setSyncFrame(f32 frame) {
   if (!isPlay()) {
     return;
   }
-  f32 time = (frame + m_syncFrameOffset) / 30.0f;
-  fw::SoundManager::get()->setPlayTime(unknown1c, time);
+  frame += m_syncFrameOffset;
+  fw::SoundManager::get()->setPlayTime(unknown1c, frame / 30.0f);
 }
 
 f32 CsSndManager::getStartedTotalFrame() const { return m_startedTotalFrame; }

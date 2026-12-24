@@ -8,6 +8,7 @@
 #include "battle/data_manager_battle.h"
 #include "battle/misc_battle.h"
 #include "battle/shake_camera_manager.h"
+#include "battle/talk_manager_battle.h"
 #include "battle/ui_manager_battle.h"
 #include "bdat.h"
 #include "framework/dynamics/dynamics_updater.h"
@@ -36,6 +37,7 @@ constexpr int MAP_DRIVER_REV_NUM = 9;
 constexpr int ATTACK_ATTRIBUTE_NONE = 9;
 
 static const int unknown001[8] = {1, 4, 5, 6, 7, 8, 13, 14}; // Inferred role: sound categories silenced by a jingle; original name unknown.
+static const u8 unknown002[3] = {25, 50, 100};               // Inferred role: chain count thresholds; original name unknown.
 
 constexpr f32 DAMAGE_RATE_SCALE = 65536.0f;
 constexpr u32 SE_COMMON_ERROR = 2;
@@ -64,6 +66,26 @@ void BattleGlobal::Finalize() {
   }
 }
 
+void BattleGlobal::AddChainCount(bool isControl) {
+  unknown004 &chain = unknown5ae8;
+  chain.unknown5ae8++;
+  if (!isControl) {
+    return;
+  }
+  if (chain.unknown5aec > 2) {
+    return;
+  }
+  if (chain.unknown5ae8 < unknown002[chain.unknown5aec]) {
+    return;
+  }
+  int next = chain.unknown5aec + 1;
+  if (static_cast<u32>(chain.unknown5aec) <= 2) {
+    int narrationId = chain.unknown5aec + 5;
+    TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_4, narrationId, 0);
+  }
+  chain.unknown5aec = next;
+}
+
 int BattleGlobal::GetNormalAttackArtsID(int type, int weapon, int index) const {
   u16 arts = unknown5b90[type][weapon][index];
   if (arts == 0) {
@@ -74,6 +96,43 @@ int BattleGlobal::GetNormalAttackArtsID(int type, int weapon, int index) const {
 }
 
 const BattleGlobal::ELEMENTAL_COMBO_FLOW_DATA *BattleGlobal::GetElementalComboFlowData(int combo) const { return &unknown56a0[combo >= 0 && combo < ELEMENTAL_COMBO_NUM ? combo : 0]; }
+
+int BattleGlobal::GetElementalComboEffectFlag(int combo) const { return GetElementalComboEffectFlagByFlow(*GetElementalComboFlowData(combo)); }
+
+int BattleGlobal::GetElementalComboEffectFlagByFlow(const ELEMENTAL_COMBO_FLOW_DATA &flow) const {
+  const ELEMENTAL_COMBO_FLOW_DATA *stack[3];
+  int flags = 0;
+  int depth = 0;
+  int attr = 1;
+  const ELEMENTAL_COMBO_FLOW_DATA *current = &flow;
+  while (true) {
+    if (current->unknown01_0 > 2) {
+      flags |= 1 << current->unknown01_3;
+    } else {
+      bool found = false;
+      for (; attr <= 8; attr++) {
+        u8 next = current->unknown02[attr][0];
+        if (next != 0) {
+          stack[depth] = current;
+          depth++;
+          current = GetElementalComboFlowData(next);
+          attr = 1;
+          found = true;
+          break;
+        }
+      }
+      if (found) {
+        continue;
+      }
+    }
+    if (--depth < 0) {
+      break;
+    }
+    attr = current->unknown01_3 + 1;
+    current = stack[depth];
+  }
+  return flags;
+}
 
 int BattleGlobal::GetElementalComboStage(int combo) const { return GetElementalComboFlowData(combo)->unknown01_0; }
 
@@ -119,6 +178,26 @@ void BattleGlobal::InitializeElementalComboFlowData() {
   }
 }
 
+void BattleGlobal::InitializeDebuffFlag() {
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF);
+  int top = Bdat::getIdTop(bdat);
+  int count = Bdat::getIdCount(bdat);
+  u32 flags = 0;
+  if (count >= 1) {
+    int end = top + count;
+    for (int id = top; id < end; id++) {
+      if (Bdat::getFlagVal(bdat, "Flag", id, "Buff") == 0) {
+        int i = id - top;
+        if (i > 0x1f) {
+          break;
+        }
+        flags |= 1u << i;
+      }
+    }
+  }
+  unknown5b88 = flags;
+}
+
 void BattleGlobal::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdateProc(updateInfo); }
 
 void BattleGlobal::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
@@ -132,7 +211,7 @@ void BattleGlobal::ResetBGM() {
   unknown65d4 = 0xff;
 }
 
-void BattleGlobal::SetElementalComboImmortal(gf::GF_OBJ_HANDLE *handle) { m_elementalComboImmortal = handle; }
+void BattleGlobal::SetElementalComboImmortal(gf::GF_OBJ_HANDLE *handle) { unknown5af0.m_elementalComboImmortal = handle; }
 
 bool BattleGlobal::IsGameOver() const {
   if (unknown65e0_0) {
@@ -380,6 +459,24 @@ void BattleGlobal::InitializeConditionParameter() {
   }
 }
 
+void BattleGlobal::DeleteElementalComboSlow() {
+  DeleteSlow(unknown5af0.unknown5b20);
+  unknown5af0.unknown5b20 = 0;
+  for (int type = 0; type < 2; type++) {
+    u32 effect = unknown5af0.unknown5b18[type];
+    if (effect == 0) {
+      continue;
+    }
+    if (unknown5af0.unknown5b08[type] != nullptr) {
+      unknown5af0.unknown5b08[type]->setSpeed(effect, 1.0f);
+    } else if (fw::EffectManager::get() != nullptr) {
+      fw::EffectManager::get()->setSpeed(effect, 1.0f);
+    }
+    unknown5af0.unknown5b08[type] = nullptr;
+    unknown5af0.unknown5b18[type] = 0;
+  }
+}
+
 void BattleGlobal::RegisterElementalComboSlow() {
   DeleteElementalComboSlow();
   int slow = BattleGlobal::get()->RegisterSlow(0.01f, 10.0f, 0.0f);
@@ -387,28 +484,43 @@ void BattleGlobal::RegisterElementalComboSlow() {
     return;
   }
 
-  unknown5b20 = slow;
-  u32 effect = unknown5b18;
+  unknown5af0.unknown5b20 = slow;
+  u32 effect = unknown5af0.unknown5b18[0];
   if (effect != 0) {
-    if (unknown5b08 == nullptr) {
+    if (unknown5af0.unknown5b08[0] == nullptr) {
       if (fw::EffectManager::get() != nullptr) {
         fw::EffectManager::get()->setSpeed(effect, 100.0f);
       }
     } else {
-      unknown5b08->setSpeed(effect, 100.0f);
+      unknown5af0.unknown5b08[0]->setSpeed(effect, 100.0f);
     }
   }
 
-  effect = unknown5b1c;
+  effect = unknown5af0.unknown5b18[1];
   if (effect != 0) {
-    if (unknown5b10 != nullptr) {
-      unknown5b10->setSpeed(effect, 100.0f);
+    if (unknown5af0.unknown5b08[1] != nullptr) {
+      unknown5af0.unknown5b08[1]->setSpeed(effect, 100.0f);
       return;
     }
     if (fw::EffectManager::get() != nullptr) {
       fw::EffectManager::get()->setSpeed(effect, 100.0f);
     }
   }
+}
+
+void BattleGlobal::RegisterElementalComboInvalidSlowEffect(int type, u32 effect, gf::GfComEffectCaster *caster) {
+  if (static_cast<u32>(type) > 1) {
+    return;
+  }
+  if (unknown5af0.unknown5b20 != 0) {
+    if (caster != nullptr) {
+      caster->setSpeed(effect, 100.0f);
+    } else if (fw::EffectManager::get() != nullptr) {
+      fw::EffectManager::get()->setSpeed(effect, 100.0f);
+    }
+  }
+  unknown5af0.unknown5b08[type] = caster;
+  unknown5af0.unknown5b18[type] = effect;
 }
 
 void BattleGlobal::SLOW_PROC_DATA::Finalize() {
@@ -471,6 +583,16 @@ void BattleGlobal::SetSlowDynamicsSpeed(u32 slow, int characterId, u32 speed) {
   dynamics->unknown10.unknown98 = static_cast<f32>(speed) * 0.01f;
   data->unknown10 = static_cast<u8>(characterId);
   data->unknown12 = static_cast<u16>(speed);
+}
+
+void BattleGlobal::DeleteDelayElementalComboSlow(f32 delay) {
+  SLOW_PROC_DATA *data = const_cast<SLOW_PROC_DATA *>(GetSlowProcDataConst(unknown5af0.unknown5b20));
+  if (data == nullptr) {
+    return;
+  }
+
+  data->unknown04 = delay;
+  data->unknown08 = 0.0f;
 }
 
 void BattleGlobal::DeleteSlow(u32 slow) {
@@ -757,11 +879,11 @@ const char *BattleGlobal::GetSeTag(int se) const {
 
 void BattleGlobal::DeleteElementalComboCamera() {
   DeleteElementalComboSlow();
-  if (unknown5b00.get() != nullptr) {
-    fw::CameraManager::get()->unknown20[0].pop(unknown5b00, 0.0f);
-    unknown5b00 = nullptr;
+  if (unknown5af0.unknown5b00.get() != nullptr) {
+    fw::CameraManager::get()->unknown20[0].pop(unknown5af0.unknown5b00, 0.0f);
+    unknown5af0.unknown5b00 = nullptr;
   }
-  unknown5af0 = gf::unknown020;
+  unknown5af0.unknown5af0 = gf::unknown020;
   unknown65df_0 = false;
 }
 
@@ -772,7 +894,7 @@ void BattleGlobal::NotifyMapChange() {
   unknown6b8 = 0.0f;
   DeleteSlowAll();
   DeleteElementalComboCamera();
-  m_elementalComboImmortal = gf::unknown020;
+  unknown5af0.m_elementalComboImmortal = gf::unknown020;
   DeleteUniteComboDirection();
   FinalizeJingle();
   unknown870 = 1;
@@ -782,17 +904,17 @@ void BattleGlobal::NotifyMapChange() {
 
 void BattleGlobal::RegisterElementalComboCamera(mm::mtl::IntrusivePtr<fw::Camera> camera, gf::GF_OBJ_HANDLE *handle) {
   DeleteElementalComboSlow();
-  if (unknown5b00.get() != nullptr) {
-    fw::CameraManager::get()->unknown20[0].pop(unknown5b00, 0.0f);
-    unknown5b00 = nullptr;
+  if (unknown5af0.unknown5b00.get() != nullptr) {
+    fw::CameraManager::get()->unknown20[0].pop(unknown5af0.unknown5b00, 0.0f);
+    unknown5af0.unknown5b00 = nullptr;
   }
   unknown65df_0 = false;
-  unknown5af0 = handle;
-  unknown5b00 = camera;
+  unknown5af0.unknown5af0 = handle;
+  unknown5af0.unknown5b00 = camera;
 }
 
 // Inferred role: names of the Bdat flags that enable the map revision of each driver; original name unknown.
-static const char *const unknown002[MAP_DRIVER_REV_NUM] = {"Rex", "Nia", "Sieg", "Tora", "Vandamme", "Melef", "Sin", "Metsu", "Sin2"};
+static const char *const unknown003[MAP_DRIVER_REV_NUM] = {"Rex", "Nia", "Sieg", "Tora", "Vandamme", "Melef", "Sin", "Metsu", "Sin2"};
 
 void BattleGlobal::UpdateMapRev() {
   int area = gf::GfGameUtil::getAntiBladeAreaBdatId();
@@ -812,7 +934,7 @@ void BattleGlobal::UpdateMapRev() {
       u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_MAP_REV);
       mm::mtl::FixStr<32> name;
       for (int i = 0; i < MAP_DRIVER_REV_NUM; i++) {
-        int isEnable = Bdat::getFlagVal(bdat, "Flag", area, unknown002[i]);
+        int isEnable = Bdat::getFlagVal(bdat, "Flag", area, unknown003[i]);
         MAP_DRIVER_REV_DATA *rev = &unknown5ac0[i];
         if (isEnable == 0) {
           rev->unknown00_0 = 1000;

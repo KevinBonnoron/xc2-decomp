@@ -98,6 +98,33 @@ bool GfMenuItemAdapter::update_Name(const MenuItemInfo &info) {
   return result;
 }
 
+bool GfMenuItemAdapter::update_Icon(const MenuItemInfo &info) {
+  if (m_menuItemInfo.unknown04 != 0 && m_menuItemInfo.unknown00 != ItemType::ITEM_TYPE_UNKNOWN_0 && info.unknown00 != ItemType::ITEM_TYPE_UNKNOWN_0) {
+    switch (info.unknown00) {
+    case ItemType::ITEM_TYPE_UNKNOWN_10: {
+      ItemProperty property;
+      GfItemUtil::getProperty(property, info.unknown04, 0);
+      if (property.unknown4e == 0) {
+        return false;
+      }
+      setNumber(property.unknown4e - 1);
+      break;
+    }
+    case ItemType::ITEM_TYPE_UNKNOWN_7: {
+      ItemProperty property;
+      GfItemUtil::getProperty(property, info.unknown04, 0);
+      setNumber(property.unknown4d);
+      break;
+    }
+    default:
+      setNumber(info.unknown00 - 1);
+      break;
+    }
+    return true;
+  }
+  return false;
+}
+
 bool GfMenuItemAdapter::update_IconAll(const MenuItemInfo &info) {
   if (m_menuItemInfo.unknown04 == 0 || m_menuItemInfo.unknown00 == ItemType::ITEM_TYPE_UNKNOWN_0 || info.unknown00 == ItemType::ITEM_TYPE_UNKNOWN_0) {
     return false;

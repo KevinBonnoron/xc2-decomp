@@ -1,7 +1,12 @@
 #include "gf/menu/object/gf_menu_obj_dr_kizuna_ring.h"
 
+#include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_driver_skill.h"
+#include "gf/data/gf_data_param_acc.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/kizunaring/gf_kizunaring_util.h"
+#include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
@@ -11,10 +16,13 @@
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_item_list.h"
 #include "gf/menu/object/gf_menu_obj_char_select.h"
+#include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/sound/gf_sound.h"
+#include "gf/util/gf_item_util.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
@@ -413,6 +421,70 @@ bool GfMenuObjDrKizunaRing::seqSkillAnime() {
   return isEnd;
 }
 
+bool GfMenuObjDrKizunaRing::seqComplete() {
+  u32 driver = GfMenuReference::getReferenceDriverID(0);
+  bool isSecond = GfMenuReference::getReferenceNumber(2) != 0;
+  if (GfDataDriver::isKizunaringComplete(driver, isSecond)) {
+    return true;
+  }
+  if (GfDataDriverSkill::getValidSkillNum(driver, isSecond) < 15) {
+    return true;
+  }
+  ui::UIObjectAcc acc(unknown18);
+  ui::UIObjectAcc complete(acc.searchChild("LAY_complete"));
+  switch (unknown2f8) {
+  case 0: {
+    complete.setDisp(true);
+    ui::UIObjectAcc image(complete.searchChild("IMG_complete"));
+    image.startAnimation("fade_in", false);
+    ui::UIObjectAcc text(complete.searchChild("TXT_complete"));
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 0x10000000;
+    param.unknown50 = "mnu89_complete_telop";
+    param.unknown58 = "fade_in";
+    param.unknown14 = 10;
+    GfMenuObjUtil::startCtrl(text.unknown10, param, nullptr);
+    GfMenuObjUtil::playJingle(0x10);
+    unknown2f8++;
+    break;
+  }
+  case 1: {
+    ui::UIObjectAcc image(complete.searchChild("IMG_complete"));
+    if (!image.isPlayingAnimation()) {
+      complete.setDisp(false);
+      m_menuItemList->clear();
+      GfQuestReward reward;
+      if (!GfKizunaringUtil::getCompleteKizunaringRewardForDriver(reward)) {
+        return true;
+      }
+      for (u32 i = 8; i < 12; i++) {
+        u16 item = reward.m_param[i].unknown44;
+        if (item != 0) {
+          MenuItemInfo info;
+          info.unknown00 = GfItemUtil::getType(item);
+          info.unknown04 = item;
+          info.unknown08 = reward.m_param[i].m_developZone;
+          m_menuItemList->addContents(info);
+        }
+      }
+      GfQuestUtil::execReward(reward);
+      unknown300->reset();
+      GfMenuObjCommonText::openGetItem(unknown300, m_menuItemList);
+      unknown2f8++;
+    }
+    break;
+  }
+  case 2:
+    if (unknown300->isTerm()) {
+      GfDataDriver::setKizunaringComplete(driver, isSecond);
+      unknown2f8 = 0;
+      return true;
+    }
+    break;
+  }
+  return false;
+}
+
 bool GfMenuObjDrKizunaRing::seqEndAnime() {
   getSkillUnlockLevel(GfMenuReference::getReferenceDriverID(0));
   ui::UIObjectAcc acc(unknown18);
@@ -551,6 +623,168 @@ void GfMenuObjDrKizunaRing::SkillDetailListener::reciveEvent(const ui::EventData
       setFadeIn(handle);
       m_menuObjDrKizunaRing->unknown38 = true;
     }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// The test of the 0x41 event shared by the listeners (see gf_menu_obj_bl_kizuna_ring.cpp). Here the game compares the context id with event.unknown08 in that order, so the values are passed and
+// compared the other way round.
+static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && param == call; }
+
+void GfMenuObjDrKizunaRing::RingPadListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjDrKizunaRing->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    GfMenuObjOperationInfo::setActionEnable(handle, 0xd, GfGameManager::isClearGame());
+    GfMenuObject::setupInputSelection(handle, 0, 6);
+    GfMenuObject::disableInput(handle);
+    break;
+  case 6:
+    break;
+  case 8: {
+    int next;
+    switch (event.unknown0c) {
+    case 1: {
+      bool isOpen = false;
+      if (m_menuObjDrKizunaRing->unknown3c == 0) {
+        if (!m_menuObjDrKizunaRing->unknown38) {
+          return;
+        }
+        u32 driver = GfMenuReference::getReferenceDriverID(0);
+        u32 row = GfMenuReference::getReferenceNumber(0);
+        u32 level = GfMenuReference::getReferenceNumber(1);
+        bool hidden = GfMenuReference::getReferenceNumber(2) != 0;
+        u32 cost = GfDataDriverSkill::getSkillPointFromBdat(driver, row, level, hidden);
+        DataParamAcc param(3, driver, GimmickType());
+        if (GfDataDriverSkill::getSkill(driver, row, level, hidden) == 0) {
+          if (level > getSkillUnlockLevel(driver)) {
+            GfMenuObjCommonText::openError(m_menuObjDrKizunaRing->unknown48, 7, 0);
+          } else if (cost > param.getSkillPoint()) {
+            GfMenuObjCommonText::openError(m_menuObjDrKizunaRing->unknown48, 6, 0);
+          } else if (GfGameUtil::checkDriverSkillLevelUp(driver, row, level, hidden) == 0) {
+            GfMenuObjCommonText::open(m_menuObjDrKizunaRing->unknown48, 0x32, 0);
+            GfMenuObject::setCallContextEventHandler(m_menuObjDrKizunaRing->unknown48, acc.unknown10);
+            unknown140(owner.searchChild("LAY_skill_info"), 0x101, 0, 0.0f);
+            isOpen = true;
+          } else {
+            GfMenuObjCommonText::openError(m_menuObjDrKizunaRing->unknown48, 8, 0);
+          }
+        }
+      }
+      if (isOpen) {
+        GfMenuObjUtil::playSECommonDecide();
+      } else {
+        GfMenuObjUtil::playSECommon(2);
+      }
+      return;
+    }
+    case 11:
+      if (static_cast<int>(m_menuObjDrKizunaRing->unknown40) < 0 || m_menuObjDrKizunaRing->unknown40 % 6u > 4) {
+        return;
+      }
+      next = m_menuObjDrKizunaRing->unknown40 + 1;
+      break;
+    case 9: {
+      int index = m_menuObjDrKizunaRing->unknown40;
+      if (index < 0) {
+        return;
+      }
+      u32 ring = index / 6u;
+      u32 pos = index % 6u;
+      if (pos < 3) {
+        if (ring + 1 > 2) {
+          return;
+        }
+        next = (ring + 1) * 6 + pos;
+      } else {
+        if (ring == 0) {
+          return;
+        }
+        next = ring * 6 - 6 + pos;
+      }
+      break;
+    }
+    case 10: {
+      int index = m_menuObjDrKizunaRing->unknown40;
+      if (index < 0) {
+        return;
+      }
+      u32 ring = index / 6u;
+      u32 pos = index % 6u;
+      if (pos < 3) {
+        if (ring == 0) {
+          return;
+        }
+        next = ring * 6 - 6 + pos;
+      } else {
+        if (ring + 1 > 2) {
+          return;
+        }
+        next = (ring + 1) * 6 + pos;
+      }
+      break;
+    }
+    case 12: {
+      int index = m_menuObjDrKizunaRing->unknown40;
+      if (index < 0 || index % 6u == 0) {
+        return;
+      }
+      next = index - 1;
+      break;
+    }
+    case 2:
+      unknown140(owner.searchChild("LAY_skill_info"), GfMenuTypes::unknown003_34, 0, 0.0f);
+      unknown163(owner.searchChild("LAY_dr_skillinfo"), 0x104, 0);
+      unknown163(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0);
+      GfMenuObject::disableInput(handle);
+      GfMenuObjMainMenu2::disableCharChange();
+      GfMenuObjUtil::playSECommonCancel();
+      return;
+    case 0xd: {
+      u32 hidden = GfMenuReference::getReferenceNumber(2);
+      m_menuObjDrKizunaRing->unknown60 = ~hidden & 1;
+      GfMenuReference::setReferenceNumber(2, m_menuObjDrKizunaRing->unknown60);
+      GfMenuObjOperationInfo::changeText(handle, 0xd, hidden == 0);
+      ui::UIObjectAcc map(owner.searchChild("LAY_dr_main"));
+      refreshRing(map);
+      unknown140(owner.searchChild("LAY_skill_info"), GfMenuTypes::unknown003_33, 0, 0.0f);
+      return;
+    }
+    default:
+      return;
+    }
+    GfMenuObject::changePointerPos(owner.searchChild("LAY_dr_main"), mm::Pnt<s16>(0, 0));
+    movePointer(owner.searchChild("LAY_dr_main"), next, m_menuObjDrKizunaRing->unknown28);
+    GfMenuObjUtil::playSECommonTab();
+    unknown140(handle, 0x107, 0, 0.0f);
+    break;
+  }
+  case 0x41:
+    if (isDecideEventOfCall(event.unknown10_u16, m_menuObjDrKizunaRing->unknown48->unknown0c, event.unknown08)) {
+      if (m_menuObjDrKizunaRing->unknown3c == 0) {
+        m_menuObjDrKizunaRing->unknown2f8 = 0;
+        m_menuObjDrKizunaRing->unknown68.unknown005();
+        m_menuObjDrKizunaRing->unknown68.unknown002(&GfMenuObjDrKizunaRing::seqSkillAnime);
+        GfMenuObject::disableInput(handle);
+        GfMenuObject::disableInput(owner.searchChild("LAY_dr_main"));
+        GfMenuObjMainMenu2::setCloseKeyEnable(false);
+        GfMenuObjMainMenu2::disableCharChange();
+        unknown140(owner.searchChild("LAY_dr_skillinfo"), 0x104, 0, 0.0f);
+        ui::UIObjectAcc cursor(owner.searchChild("IMG_pointcursor"));
+        cursor.setDisp(false);
+      }
+      unknown140(owner.searchChild("LAY_skill_info"), GfMenuTypes::unknown003_34, 0, 0.0f);
+    }
+    break;
+  case 0x107:
+    m_menuObjDrKizunaRing->unknown68.unknown005();
+    m_menuObjDrKizunaRing->unknown68.unknown004(1);
+    m_menuObjDrKizunaRing->unknown68.unknown002(&GfMenuObjDrKizunaRing::seqWait);
+    GfMenuObject::disableInput(handle);
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);

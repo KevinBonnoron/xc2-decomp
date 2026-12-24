@@ -28,7 +28,7 @@ struct EffectAnnotationData {
   // Inferred helper types: the copy constructor copies these members as plain blocks; original names unknown.
   // The members are named by their offset in the block; their roles come from the readers (see the comments).
   struct unknown001 {
-    u32 unknown00;
+    f32 unknown00; // Inferred role: end frame (registerAsmAnnotation 0x7100168e94 compares and stores it as a float); original member name unknown.
     f32 unknown04; // Inferred role: life time (GfComEffectCaster::callbackImpl 0x7100508db8 reads it at 0x50); original member name unknown.
   };
 
@@ -53,13 +53,15 @@ struct EffectAnnotationData {
     u16 unknown18; // Inferred role: caster type of the effect; original member name unknown.
     u16 unknown1a; // Inferred role: setup value; original member name unknown.
     u32 unknown1c; // Inferred role: started effect handle; original member name unknown.
-    u8 _20[0x24 - 0x20];
+    u8 unknown20;  // Inferred role: set by registerAsmAnnotation (0x7100168e94) to 1 with the start annotation and to 0 with the end annotation; original member name unknown.
+    u8 unknown21;  // Inferred role: set by registerAsmAnnotation to 0 with the start annotation and to 1 with the end annotation; original member name unknown.
+    u8 _22[0x24 - 0x22];
     u32 unknown24; // Inferred role: setup value read as 32 bits, its low byte goes to EffectSetUp::unknown4f (callbackImpl 0x7100508fb8); original member name unknown.
   };
 
   // Inferred layout from the copy constructor at 0x7100169b84; original member names unknown.
   mm::mtl::FixStr<32> unknown00;
-  u32 unknown24;
+  f32 unknown24; // Inferred role: start frame; registerAsmAnnotation (0x7100168e94) compares it with -1.0f and lowers it as a float; original member name unknown.
   mm::mtl::FixStr<32> unknown28;
   unknown001 unknown4c;
   mm::mtl::FixStr<32> unknown54;

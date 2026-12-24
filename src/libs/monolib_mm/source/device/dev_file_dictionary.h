@@ -36,6 +36,8 @@ public:
 
   // Type name from the game's symbol (result_triple_type); the layout comes from the stores of commonPrefixPredict (0x7100739238).
   struct result_triple_type {
+    result_triple_type() {}
+
     int unknown00;    // Inferred role: value found; original member name unknown.
     size_t unknown08; // Inferred role: length of the key found; original member name unknown.
     size_t unknown10; // Inferred role: node (or tail position) the key ends on; original member name unknown.
@@ -74,6 +76,28 @@ public:
   // the length (56 instructions, first difference at 0x71007392bc).
   static void setResult(result_triple_type *x, int value, size_t length, size_t id);
   template <typename U> size_t commonPrefixPredict(const char *key, U *result, size_t resultLength);
+
+  // Inferred role: writes the len characters of the key that ends on the node (or tail position) to, terminated (inlined in DevFileArchiver::enumFolderFiles);
+  // original name unknown.
+  void unknown003(char *key, size_t len, size_t to) const {
+    key[len] = '\0';
+    if (const int offset = static_cast<int>(to >> 32)) {
+      to &= 0xffffffff;
+      size_t tailLength = strlen(&unknown08[-unknown00[to].unknown00]);
+      if (len > tailLength) {
+        len -= tailLength;
+      } else {
+        tailLength = len;
+        len = 0;
+      }
+      memcpy(&key[len], &unknown08[static_cast<size_t>(offset) - tailLength], tailLength);
+    }
+    while (len--) {
+      const int from = unknown00[to].unknown04;
+      key[len] = static_cast<char>(unknown00[from].unknown00 ^ static_cast<int>(to));
+      to = static_cast<size_t>(from);
+    }
+  }
 
   // Inferred role: exact search of a whole key, a missing path reported as a missing value (inlined in DevFileArchiver::getFileInfo); original name unknown.
   T unknown001(const char *key) const {

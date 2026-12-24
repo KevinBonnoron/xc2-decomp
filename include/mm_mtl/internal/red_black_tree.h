@@ -33,21 +33,21 @@ public:
 
   class iterator {
   public:
-    iterator(RedBlackTreeBase *tree, node *node) : m_tree(tree), nodePtr(node) {}
+    iterator(RedBlackTreeBase *tree, node *node) : m_tree(tree), m_node(node) {}
 
-    value_type &operator*() const { return nodePtr->unknown18; }
-    value_type *operator->() const { return &nodePtr->unknown18; }
+    value_type &operator*() const { return m_node->unknown18; }
+    value_type *operator->() const { return &m_node->unknown18; }
 
     iterator &operator++() {
-      nodePtr = m_tree->unknown004(nodePtr);
+      m_node = m_tree->unknown004(m_node);
       return *this;
     }
 
-    bool operator==(const iterator &rhs) const { return nodePtr == rhs.nodePtr; }
-    bool operator!=(const iterator &rhs) const { return nodePtr != rhs.nodePtr; }
+    bool operator==(const iterator &rhs) const { return m_node == rhs.m_node; }
+    bool operator!=(const iterator &rhs) const { return m_node != rhs.m_node; }
 
     RedBlackTreeBase *m_tree;
-    node *nodePtr;
+    node *m_node;
   };
 
   class const_iterator {
@@ -98,6 +98,7 @@ public:
   // child loads share the loop head. The else if form puts a separate load of the left child on its own path.
   iterator find(const key_type &key) {
     node *current = m_root;
+    node *found = nullptr;
     while (current != &m_sentinel) {
       if (Traits::get_key(current->unknown18) < key) {
         current = current->unknown10;
@@ -107,9 +108,10 @@ public:
         current = current->unknown00;
         continue;
       }
-      return iterator(this, current);
+      found = current;
+      break;
     }
-    return iterator(this, nullptr);
+    return iterator(this, found);
   }
 
   explicit RedBlackTreeBase(IAllocator *allocator = nullptr) : m_size(0), m_allocator(allocator) { unknown003(); }

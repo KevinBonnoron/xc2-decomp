@@ -4,6 +4,7 @@
 #include "battle/btl_system_balance_access.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
@@ -101,6 +102,19 @@ void ChainAttackManager::ModifyPosition() {
     gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
     ModifyPositionDriver(driver);
     ModifyPositionBlade(driver, gf::GfGameParty::getHandleBlade(group, -1));
+  }
+}
+
+void ChainAttackManager::UpdateDropPos() {
+  for (DROP_ITEM_DATA &drop : unknown20) {
+    Misc::GetObjectTransform(drop.unknown00, drop.unknown10, Misc::TRANS_TYPE_POSITION);
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(drop.unknown00);
+    if (character != nullptr) {
+      const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+      if (parameter != nullptr) {
+        drop.unknown10.y += parameter->unknown38;
+      }
+    }
   }
 }
 

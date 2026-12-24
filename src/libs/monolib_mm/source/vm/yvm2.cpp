@@ -11,6 +11,7 @@
 
 #include "types.h"
 #include "vm/vm.h"
+#include "vm/vm_plugin.h"
 
 #line 1 "C:/Monolithsoft/BF2/prog/libs/monolib_mm/source/vm/yvm2.c"
 
@@ -149,41 +150,10 @@ struct unknown008 {
   const char *unknown08; // Inferred role: name of the package; original member name unknown.
 };
 
-// Inferred role: function of a plugin table, which ends with an entry without name; original name unknown.
-struct unknown009 {
-  const char *unknown00; // Inferred role: name of the function; original member name unknown.
-  void *unknown08;       // Inferred role: function; original member name unknown.
-};
-
 // Inferred role: slot of the plugin table; original name unknown.
 struct unknown010 {
   const char *unknown00; // Inferred role: name of the plugin; original member name unknown.
   unknown009 *unknown08; // Inferred role: functions of the plugin; original member name unknown.
-};
-
-// Inferred role: property of an object class, the table ends with an entry without name; original name unknown.
-struct unknown011 {
-  const char *unknown00; // Inferred role: name of the property; original member name unknown.
-  void *unknown08;       // Inferred role: unused here; original member name unknown.
-  void *unknown10;       // Inferred role: unused here; original member name unknown.
-  int unknown18;         // Inferred role: length of the name; original member name unknown.
-  int unknown1c;         // Inferred role: unused here; original member name unknown.
-};
-
-// Inferred role: selector of an object class, the table ends with an entry without name; original name unknown.
-struct unknown012 {
-  const char *unknown00; // Inferred role: name of the selector; original member name unknown.
-  void *unknown08;       // Inferred role: unused here; original member name unknown.
-  int unknown10;         // Inferred role: length of the name; original member name unknown.
-  int unknown14;         // Inferred role: unused here; original member name unknown.
-};
-
-// Inferred role: object class of the script VM; original name unknown.
-struct unknown013 {
-  const char *unknown00; // Inferred role: name of the object class; original member name unknown.
-  void *unknown08;       // Inferred role: unused here; original member name unknown.
-  unknown011 *unknown10; // Inferred role: properties; original member name unknown.
-  unknown012 *unknown18; // Inferred role: selectors; original member name unknown.
 };
 
 // Inferred role: state of the script VM, cleared by vmInit and vmDestory; original name unknown.
@@ -906,6 +876,7 @@ sSbHeader *vmThreadSBGet(const char *name) {
 }
 
 void vmArgErr();
+void vmExceptionThrow(unknown007 *pThread, int kind);
 
 u8 vmArrayLocalChk(unknown004 *pData) {
   if (pData->unknown00 == 6) {
@@ -960,6 +931,29 @@ unknown004 *vmArgArrayGet(unknown007 *pThread, unknown004 *pData) {
     vmArgErr();
   }
   return pData;
+}
+
+unknown004 *vmArrayGet(unknown007 *pThread, unknown004 *pData, int index) {
+  // Decision 62: after the exception the game returns without writing x0 (bl vmMlAssert at 0x7100787bd4, then b at 0x7100787bd8 to the epilogue). With `return 0;` or `return pData;` instead
+  // of an unset element: 64 and 65 instructions against 63.
+  unknown004 *pElement;
+  if (pData->unknown00 == 6) {
+    if (index < pData->unknown02) {
+      if (pData->unknown04 < 0) {
+        return &pThread->unknown50[(pData->unknown04 & 0x7fffffff) + index];
+      }
+      return &pThread->unknown48[pData->unknown04 + index];
+    }
+    pThread->unknown14 = *pData;
+    pThread->unknown20.unknown00 = 3;
+    pThread->unknown20.unknown04 = index;
+    vmExceptionThrow(pThread, 5);
+  } else {
+    pThread->unknown14 = *pData;
+    vmExceptionThrow(pThread, 4);
+  }
+  vmHalt();
+  return pElement;
 }
 
 unknown004 *vmArgOCGet(unknown007 *pThread, unknown004 *pData) {
@@ -1235,6 +1229,24 @@ const char *scobjectToString(unknown004 *pObject, char *pBuffer) {
     return "(oc)";
   default:
     return "(unknown)";
+  }
+}
+
+// Scrambles the code strings in place, four bytes at a time: each byte takes the two low bits of the byte before it.
+void encodeScrambleSub(u32 *pWord, int size) {
+  for (int i = 0; i < size; i += 4, pWord++) {
+    u8 b[4];
+    for (int k = 0; k < 4; k++) {
+      b[k] = reinterpret_cast<u8 *>(pWord)[k];
+    }
+    u8 carry = 0;
+    for (int j = 0; j < 4; j++) {
+      u8 c = b[j];
+      b[j] = (c >> 2) | carry;
+      carry = c << 6;
+    }
+    b[0] |= carry;
+    memcpy(pWord, b, 4);
   }
 }
 }

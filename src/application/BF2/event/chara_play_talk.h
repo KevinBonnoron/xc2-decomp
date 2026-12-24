@@ -20,7 +20,7 @@ class CharaWeightPlayer;
 
 class CharaPlayTalk : public ICmd {
 public:
-  CharaPlayTalk() : unknown08(0), unknown10(gf::unknown020), m_charaPlayFacial(nullptr), m_charaWeightPlayer(nullptr), unknown28(-1.0f), unknown2c(0), unknown30(0) {}
+  CharaPlayTalk() : unknown08(0), unknown10(gf::unknown020), m_charaPlayFacial(nullptr), m_charaWeightPlayer(nullptr), unknown28(-1.0f), unknown2c(0), unknown30(0.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: play flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: loop flag; original name unknown.
@@ -29,6 +29,7 @@ public:
   };
 
   virtual void init();
+  void play(bool isManual, f32 life, s32 type, bool isBdat, bool isLip, f32 lipWeight, f32 lipSpeed, f32 headWeight, f32 headSpeed);
   void idle();
   virtual RESULT update(const Param &param);
   virtual void term();
@@ -37,13 +38,21 @@ public:
   bool isManual() const { return (unknown08 & FLAG_UNKNOWN_3) != 0; }
 
 private:
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md, decision 2026-11-14 #26): inline flag helper, no game symbol gives its name; rename if a sibling build gives a symbol.
+  void setFlag(u32 flag, bool isSet) {
+    if (isSet) {
+      unknown08 |= flag;
+    } else {
+      unknown08 &= ~flag;
+    }
+  }
   u32 unknown08;                          // Inferred role: flags; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown10;           // Inferred role: handle; original member name unknown.
   CharaPlayFacial *m_charaPlayFacial;     // Role and original member name unknown.
   CharaWeightPlayer *m_charaWeightPlayer; // Inferred role: weight; original member name unknown (type-derived); zeroed by the constructor (0x71000bd624).
   f32 unknown28;                          // Role and original member name unknown.
   u32 unknown2c;                          // Role and original member name unknown; zeroed by the constructor (a 32 bit store of its own).
-  u32 unknown30;                          // Role and original member name unknown; zeroed by the constructor.
+  f32 unknown30;                          // Inferred role: lip sync frame, advanced by update; original member name unknown; zeroed by the constructor.
   u8 _34[0x38 - 0x34];
   const char *unknown38; // Role and original member name unknown.
   bool unknown40;        // Role and original member name unknown.

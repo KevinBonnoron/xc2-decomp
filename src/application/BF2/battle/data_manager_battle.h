@@ -26,7 +26,9 @@ public:
   struct ENEMY_GROUP_DATA {
     gf::GF_OBJ_HANDLE *unknown00; // Inferred role: leader handle; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown08; // Inferred role: member handle; original member name unknown.
-    u8 _10[0x18 - 0x10];
+    bool unknown10;               // Inferred role: leader released; original member name unknown.
+    bool unknown11;               // Inferred role: member released; original member name unknown.
+    u8 _12[0x18 - 0x12];
   };
 
   enum POUCH_BUFF_TYPE {
@@ -112,6 +114,9 @@ public:
 };
 
 static_assert(offsetof(DataManager, unknown08) == 0x8, "");
+static_assert(offsetof(DataManager::ENEMY_GROUP_DATA, unknown10) == 0x10, "");
+static_assert(offsetof(DataManager::ENEMY_GROUP_DATA, unknown11) == 0x11, "");
+static_assert(sizeof(DataManager::ENEMY_GROUP_DATA) == 0x18, "");
 static_assert(offsetof(DataManager, unknown7358) == 0x7358, "");
 static_assert(offsetof(DataManager, unknown7588) == 0x7588, "");
 static_assert(offsetof(DataManager, unknown75d8) == 0x75d8, "");

@@ -1,12 +1,15 @@
 #pragma once
+#include <math.h>
+
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace mm {
 
 struct alignas(16) Vec4 {
-  static const Vec4 zero; // Name from the game symbol _ZN2mm4Vec44zeroE; also in torna and xc1de.
-  static const Vec4 unit; // Name from the game symbol _ZN2mm4Vec44unitE; also in torna and xc1de.
+  static const Vec4 zero;  // Name from the game symbol _ZN2mm4Vec44zeroE; also in torna and xc1de.
+  static const Vec4 unit;  // Name from the game symbol _ZN2mm4Vec44unitE; also in torna and xc1de.
+  static const Vec4 unitY; // Name from the game symbol _ZN2mm4Vec45unitYE; also in torna.
 
   Vec4() {}
   Vec4(f32 x, f32 y, f32 z, f32 w) : x(x), y(y), z(z), w(w) {}
@@ -25,6 +28,22 @@ struct alignas(16) Vec4 {
     z = vector.z;
     w = vector.w;
     return *this;
+  }
+
+  // Inferred role: normalizes x, y and z, zero when shorter than 1e-6; original name unknown.
+  void unknown001() {
+    f32 length = sqrtf(x * x + y * y + z * z);
+    if (length <= 0.000001f) {
+      Vec3 vector = Vec3::zero;
+      x = vector.x;
+      y = vector.y;
+      z = vector.z;
+    } else {
+      f32 inverse = 1.0f / length;
+      x *= inverse;
+      y *= inverse;
+      z *= inverse;
+    }
   }
 
   f32 x;

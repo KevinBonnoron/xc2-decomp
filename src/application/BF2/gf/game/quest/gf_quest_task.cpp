@@ -225,6 +225,42 @@ void GfQuestTask::completeEventTask(u32 event) {
   }
 }
 
+void GfQuestTask::completeTalkTask(u32 npc, QuestID quest) {
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  u32 questMax = GfQuestManager::getOrderQuestMaxWithAchievement();
+  for (u32 i = 0; i < questMax; i++) {
+    QuestID order = GfQuestManager::getOrderQuestWithAchievement(i);
+    if (order == quest || GfQuestInfo::getState(order) != QSTATE_UNKNOWN_1) {
+      continue;
+    }
+
+    u32 purpose = GfDataQuest::getListPurposeID(order);
+    if (purpose == 0) {
+      continue;
+    }
+
+    u32 taskIndex;
+    for (taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+      QuestTaskParam param(order, taskIndex, purpose, TASK_STATE_UNKNOWN_0);
+      if (param.unknown10 != TASK_TYPE_UNKNOWN_6 || !isEnableTaskCondition(param) || param.unknown14 != npc || isTaskFlagComplete(param)) {
+        continue;
+      }
+
+      setCompleteFlag(param, true);
+      for (u32 otherIndex = 0; otherIndex < QUEST_UNKNOWN_4; otherIndex++) {
+        QuestTaskParam otherParam(order, otherIndex, purpose, TASK_STATE_UNKNOWN_0);
+        if (questListAcc->getTalkNpcID(otherParam.unknown14) == 0 && questListAcc->getTalkDummyGroup(otherParam.unknown14) != 0 && !isTaskFlagComplete(otherParam)) {
+          setCompleteFlag(otherParam, true);
+        }
+      }
+      break;
+    }
+    if (taskIndex < QUEST_UNKNOWN_4) {
+      return;
+    }
+  }
+}
+
 void GfQuestTask::completeGimmickTask(gmk::GmkType type, u32 gimmick) {
   if (gimmick == 0) {
     return;
@@ -293,6 +329,58 @@ void GfQuestTask::destroyTaskAchieve(QuestID quest) {
       }
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is unknown004 (1.0.0: 0x7100374c7c, 97 instructions). Forms tried without it: the search and the push written out in the loop (96 instructions, 62 differing rows), a helper
+// that only holds the push (97 instructions, 53 rows).
+static void addIfMissing(mm::mtl::FixedVector<unknown106, 128> &achieves, unknown106 achieve) {
+  if (mm::mtl::find(achieves.begin(), achieves.end(), achieve) == achieves.end()) {
+    achieves.push_back(achieve);
+  }
+}
+
+// Inferred role: registers the achieves of the achieve tasks of a quest; original name unknown.
+static void unknown004(QuestID quest) {
+  u32 purpose = GfDataQuest::getListPurposeID(quest);
+  if (purpose == 0) {
+    return;
+  }
+
+  mm::mtl::FixedVector<unknown106, 128> &achieves = GfDataQuest::getTaskAchieve();
+  for (u32 taskIndex = 0; taskIndex < QUEST_UNKNOWN_4; taskIndex++) {
+    QuestTaskParam param(quest, taskIndex, TASK_STATE_UNKNOWN_0);
+    if (param.unknown10 == TASK_TYPE_UNKNOWN_12) {
+      unknown106 achieve = {quest.unknown00, static_cast<u16>(purpose), static_cast<u16>(taskIndex)};
+      addIfMissing(achieves, achieve);
+    }
+  }
+}
+
+void GfQuestTask::setupOrderTask(QuestID quest) {
+  if (quest.unknown02 == 0) {
+    unknown004(quest);
+    refreshTaskParam(quest);
+    return;
+  }
+
+  AchievQuest *achievQuest = GfDataQuest::getAchievQuest(quest);
+  GfDataBlade::setupAchievQuest(*achievQuest);
+  refreshTaskParam(quest);
+  QSTATE state = updateQuestTask(quest);
+  if (state > 1 && GfKizunaringBlade::isCompleteLevel(*achievQuest)) {
+    GfQuestManager::checkQuestComplete(quest, state);
+  }
+}
+
+void GfQuestTask::setupOrderTaskForInitialize(QuestID quest) {
+  if (quest.unknown02 != 0) {
+    AchievQuest *achievQuest = GfDataQuest::getAchievQuest(quest);
+    GfDataBlade::setupAchievQuest(*achievQuest);
+    refreshTaskParam(quest);
+    return;
+  }
+  unknown004(quest);
 }
 
 bool GfQuestTask::getTaskCount(const QuestTaskParam &param, u32 &limit, u32 &count, u32 &item, u32 &itemCategory) {

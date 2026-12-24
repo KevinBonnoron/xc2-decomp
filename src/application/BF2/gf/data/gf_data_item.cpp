@@ -16,10 +16,14 @@ enum {
 };
 
 enum {
+  ITEM_UNKNOWN_40108 = 0x9cac, // Inferred role: item yuoh cook first; original name unknown.
+  ITEM_UNKNOWN_40110 = 0x9cae, // Inferred role: item yuoh cook last; original name unknown.
   ITEM_UNKNOWN_40260 = 0x9d44, // Inferred role: item homura cook first; original name unknown.
   ITEM_UNKNOWN_40268 = 0x9d4c, // Inferred role: item homura cook last; original name unknown.
   ITEM_UNKNOWN_40269 = 0x9d4d, // Inferred role: item musubi cook first; original name unknown.
   ITEM_UNKNOWN_40272 = 0x9d50, // Inferred role: item musubi cook last; original name unknown.
+  ITEM_UNKNOWN_40278 = 0x9d56, // Inferred role: item yuoh cook extra; original name unknown.
+  ITEM_UNKNOWN_40281 = 0x9d59, // Inferred role: item yuoh cook extra; original name unknown.
   ITEM_UNKNOWN_40290 = 0x9d62, // Inferred role: item tuki first; original name unknown.
   ITEM_UNKNOWN_40294 = 0x9d66, // Inferred role: item tuki last; original name unknown.
   ITEM_UNKNOWN_40305 = 0x9d71, // Inferred role: item musubi cook extra; original name unknown.
@@ -742,6 +746,16 @@ void GfDataItem::setNoMultiple(u32 item, bool noMultiple) {
 bool GfDataItem::isFavoriteCategoryFood(u32 category) { return category >= FAVORITE_CATEGORY_FOOD_UNKNOWN_12 && category <= FAVORITE_CATEGORY_FOOD_UNKNOWN_17; }
 
 bool GfDataItem::isHomuraCookItem(u32 item) { return item >= ITEM_UNKNOWN_40260 && item <= ITEM_UNKNOWN_40268; }
+
+bool GfDataItem::isYuohCookItem(u32 item) {
+  const u32 items[] = {ITEM_UNKNOWN_40108, ITEM_UNKNOWN_40108 + 1, ITEM_UNKNOWN_40110, ITEM_UNKNOWN_40281, ITEM_UNKNOWN_40278};
+  for (u32 candidate : items) {
+    if (item == candidate) {
+      return true;
+    }
+  }
+  return false;
+}
 
 bool GfDataItem::isMusubiCookItem(u32 item) {
   switch (item) {

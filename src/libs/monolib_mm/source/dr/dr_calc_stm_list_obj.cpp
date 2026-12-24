@@ -9,6 +9,7 @@
 #include "ml/critical_section.h"
 #include "ml/dev_file_th.h"
 #include "mm_mtl/hash.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "nn/os.h"
 
@@ -21,6 +22,213 @@ DrCalcStmListObj::DrCalcStmListObj(const char *name, const u8 *header, u32 hash)
   unknown1d8 = hash;
   initInfo();
   setupInfo(header, false);
+}
+
+// Inferred role: header of a tex stream file; the meaning of the words depends on the version (word 0 is 0x1001 for the new one); original type name
+// unknown.
+struct unknown772 {
+  u32 unknown00;
+  u32 unknown04;
+  u32 unknown08;
+  u32 unknown0c;
+  s32 unknown10;
+  u32 unknown14;
+  u32 unknown18;
+  u32 unknown1c;
+  u32 unknown20;
+  u32 unknown24;
+  u32 unknown28;
+  u32 unknown2c;
+  u32 unknown30;
+};
+
+// Inferred role: object entry of a new version header; original type name unknown.
+struct unknown773 {
+  u32 unknown00;
+  u32 unknown04;
+  u16 unknown08;
+  u8 unknown0a;
+  u8 _0b[0x14 - 0x0b];
+};
+
+// Inferred role: range entry of a new version header; original type name unknown.
+struct unknown774 {
+  u32 _00;
+  u32 unknown04;
+  u32 unknown08;
+};
+
+// Inferred role: table of an old version header; original type name unknown.
+struct unknown775 {
+  u32 unknown00; // Inferred role: entry count.
+  u32 unknown04; // Inferred role: entry table offset.
+};
+
+// Inferred role: object entry of an old version header; original type name unknown.
+struct unknown776 {
+  u8 _00[8];
+  u32 unknown08;
+  u8 _0c[4];
+};
+
+// Inferred role: releases the memory block of the tables; original name unknown.
+static inline void unknown779(DrCalcStmListObj *list) {
+  if (list->unknown20 != nullptr) {
+    mtl::MemManager::deallocate(list->unknown20, 0, false);
+    list->unknown20 = nullptr;
+  }
+}
+
+// Inferred role: allocates the memory block of the tables; original name unknown. A `size_t` argument cast to `u32` here: the game keeps the 64 bit
+// size computation of the new version header and masks it for the call (0x71008b5720).
+static inline void unknown778(DrCalcStmListObj *list, size_t size) { list->unknown20 = mtl::MemManager::allocate(DrMan::getIns()->unknown18, static_cast<u32>(size), 0x10, false, "no name", 0); }
+
+// 1.0.0: 0x71008b53dc. Parses a tex stream file header (null: the list starts over by reading it) and carves the tables of the list out of one memory block.
+void DrCalcStmListObj::setupInfo(const u8 *header, bool isSetup) {
+  unknown8c = 0x707;
+  unknown8e = 0xe0f;
+  unknowna0 = 0;
+  unknowna2 = 0;
+  unknowna4 = 0;
+  unknown84 = 0;
+  unknowna8 = 0;
+  unknown90 = 0x383;
+  unknown94 = 0;
+  unknown98 = 0;
+  unknown30[0] = nullptr;
+  unknown30[1] = nullptr;
+
+  if (header == nullptr) {
+    unknown80 |= 0x2000;
+    unknown1e0 = &DrCalcStmListObj::texstm_stmchk_topheader;
+    unknown1f0 = &DrCalcStmListObj::texstm_stmchk_topheader;
+    return;
+  }
+
+  const unknown772 *info = reinterpret_cast<const unknown772 *>(header);
+  if (info->unknown00 == 0x1001) {
+    unknown80 |= 0x80;
+    unknowna2 = 0;
+    if (info->unknown04 & 1) {
+      unknown80 |= 0x100;
+      unknowna2 = 1;
+    }
+    if (info->unknown04 & 2) {
+      unknown80 |= 0x200;
+      unknowna2++;
+    }
+    if (info->unknown04 & 4) {
+      unknown80 |= 0x400;
+      unknowna2++;
+    }
+    if (info->unknown04 & 8) {
+      unknown80 |= 0x800;
+    }
+    unknowna0 = info->unknown08;
+    unknowna4 = info->unknown30;
+    unknown70 = info->unknown24;
+    unknown72 = info->unknown28;
+    unknown74 = info->unknown18;
+    unknown76 = info->unknown1c;
+    unknown78 = info->unknown20;
+    unknown7a = info->unknown2c;
+    unknown7c = info->unknown2c + info->unknown30;
+
+    size_t size = info->unknown10 * sizeof(unknown770) + unknowna0 * (sizeof(DrCalcTexStmObj *) + 2 * sizeof(unknown035) + sizeof(unknown771) + sizeof(grlib::CGLibTextureBuffer));
+    unknown779(this);
+    unknown778(this, size);
+    size_t offset = unknowna0 * sizeof(DrCalcTexStmObj *);
+    unknown28 = static_cast<DrCalcTexStmObj **>(unknown20);
+    memset(unknown28, 0, offset);
+    unknown30[0] = reinterpret_cast<unknown035 *>(static_cast<u8 *>(unknown20) + static_cast<u32>(offset));
+    offset += unknowna0 * sizeof(unknown035);
+    unknown30[1] = reinterpret_cast<unknown035 *>(static_cast<u8 *>(unknown20) + static_cast<u32>(offset));
+    offset += unknowna0 * sizeof(unknown035);
+    unknown68 = reinterpret_cast<unknown770 *>(static_cast<u8 *>(unknown20) + static_cast<u32>(offset));
+    u32 tail = offset + info->unknown10 * sizeof(unknown770);
+    unknown60 = reinterpret_cast<unknown771 *>(static_cast<u8 *>(unknown20) + tail);
+    tail += unknowna0 * sizeof(unknown771);
+    m_drCalcStmWork.createWork(static_cast<u8 *>(unknown20) + tail, info->unknown30);
+
+    if (unknowna0 > 0) {
+      const unknown773 *entries = reinterpret_cast<const unknown773 *>(header + info->unknown0c);
+      for (s32 i = 0; i < unknowna0; i++) {
+        unknown60[i].unknown00 = entries->unknown00;
+        unknown60[i].unknown04 = entries->unknown04;
+        unknown60[i].unknown08 = entries->unknown08;
+        unknown60[i].unknown0a = entries->unknown0a;
+        entries++;
+      }
+    }
+    if (info->unknown10 > 0) {
+      const unknown774 *ranges = reinterpret_cast<const unknown774 *>(header + info->unknown14);
+      for (s32 i = 0; i < info->unknown10; i++) {
+        unknown68[i].unknown00 = ranges[i].unknown08;
+        unknown68[i].unknown04 = ranges[i].unknown04;
+      }
+    }
+    if (unknowna2 != 0) {
+      if (isSetup) {
+        unknown1f0 = &DrCalcStmListObj::texstm_defRead;
+      } else {
+        unknown1e0 = &DrCalcStmListObj::texstm_defRead;
+        unknown80 |= 0x8000;
+      }
+    } else {
+      if (isSetup) {
+        unknown1f0 = &DrCalcStmListObj::texstm_deTexCheck;
+      } else {
+        unknown1e0 = &DrCalcStmListObj::texstm_deTexCheck;
+        unknown80 |= 0x8000;
+      }
+    }
+  } else {
+    unknown80 |= 0x800;
+    const u8 *tableData = header + info->unknown08;
+    unknown775 table = *reinterpret_cast<const unknown775 *>(tableData);
+    unknowna2 = 0;
+    unknowna0 = table.unknown00;
+    unknowna4 = unknowna0;
+    unknown70 = 0;
+    unknown72 = 0;
+    unknown74 = 0;
+    unknown76 = 0;
+    unknown78 = 0;
+    unknown7a = 0;
+    unknown7c = table.unknown00;
+    unknown779(this);
+    unknown778(this,
+               DrCalcStmWork::getWorkSize(unknowna0) + static_cast<u32>(sizeof(unknown770)) + unknowna0 * static_cast<u32>(sizeof(DrCalcTexStmObj *) + 2 * sizeof(unknown035) + sizeof(unknown771)));
+    size_t offset = unknowna0 * sizeof(DrCalcTexStmObj *);
+    unknown28 = static_cast<DrCalcTexStmObj **>(unknown20);
+    memset(unknown28, 0, offset);
+    unknown30[0] = reinterpret_cast<unknown035 *>(static_cast<u8 *>(unknown20) + static_cast<u32>(offset));
+    offset += unknowna0 * sizeof(unknown035);
+    unknown30[1] = reinterpret_cast<unknown035 *>(static_cast<u8 *>(unknown20) + static_cast<u32>(offset));
+    offset += unknowna0 * sizeof(unknown035);
+    unknown68 = reinterpret_cast<unknown770 *>(static_cast<u8 *>(unknown20) + static_cast<u32>(offset));
+    u32 tail = offset + sizeof(unknown770);
+    unknown60 = reinterpret_cast<unknown771 *>(static_cast<u8 *>(unknown20) + tail);
+    tail += unknowna0 * sizeof(unknown771);
+    m_drCalcStmWork.createWork(static_cast<u8 *>(unknown20) + tail, unknowna0);
+
+    unknown68->unknown04 = info->unknown20;
+    unknown68->unknown00 = 0;
+    unknown60[0].unknown00 = 0;
+    unknown60[0].unknown04 = 0;
+    const unknown776 *entries = reinterpret_cast<const unknown776 *>(tableData + table.unknown04);
+    for (s32 i = 1; i < unknowna0; i++) {
+      u32 start = entries[i - 1].unknown08;
+      unknown60[i].unknown00 = entries[i].unknown08 - start;
+      unknown60[i].unknown04 = 0;
+    }
+    if (isSetup) {
+      unknown1f0 = &DrCalcStmListObj::texstm_checkTexStm;
+    } else {
+      unknown1e0 = &DrCalcStmListObj::texstm_checkTexStm;
+      unknown80 |= 0x8000;
+    }
+  }
 }
 
 // 0x71008b5948. The name is copied by the FixStr<256> and the hash stored as in the constructor above, the

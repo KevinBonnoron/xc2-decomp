@@ -72,6 +72,7 @@ public:
   void calcGravity(EmitterObj *emitter, f32 speed, mm::Vec3 &result);
   void calcWind(EmitterObj *emitter, mm::Vec3 &result);
   void calcNoise(EmitterObj *emitter, mm::Vec3 &result);
+  void calcVortex2(EmitterObj *emitter, mm::Vec3 &result);
   void calcNewton(EmitterObj *emitter, mm::Vec3 &result);
   void calcParRot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter, bool isCreate, f32 speed);
   void calcSpeedKeyframe(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame);
@@ -111,6 +112,7 @@ public:
   void move_common_check_begin_end_sub(EmitterObj *emitter, int mode, u16 &begin, u16 &end);
   f32 move_common_check_begin_end_fin_fout(EmitterObj *emitter, u16 begin, u16 end, u16 fadeIn, u16 fadeOut, int mode);
   void moveFlowMap(EmitterObj *emitter, int isMove);
+  void move01_common_posVec(EmitterObj *emitter, int isFit);
   f32 move_common_keyframe_life(EmitterObj *emitter);
 
   mm::Vec3 unknown10;   // Inferred role: position; original member name unknown.

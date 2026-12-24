@@ -117,6 +117,61 @@ void DrIrrVolMan::updateIrrVol(bool force) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the keys of the daily cycle before and after the key found for the time, wrapping around at both ends; index == count and index == 0 both give the last and the first key. Its only user
+// is DrIrrVolMan::updateTimeAndWether (0x71007ed870, 297 instructions). Forms tried written out in that function: `next = index` cleared at both ends with `prev = (index == 0 ? count : index) - 1`
+// (296, with or without static_cast<u32>), `next = 0` set inside the range first (296), the decrement and the clearing in one if chain (298), and two if chains over the index (297, 10 lines
+// differ: the game compares with count before 0). The unsigned cast in the helper is needed (12 lines differ without it): it keeps `prev < next` from being folded into `prev + 1 <= next`.
+static inline void getNeighbourKeys(int index, int count, int &prev, int &next) {
+  next = index;
+  if (index == count || index == 0) {
+    next = 0;
+  }
+  prev = static_cast<u32>(index == 0 ? count : index) - 1;
+}
+
+void DrIrrVolMan::updateTimeAndWether(f32 timerVal, s32 weather, f32 ratio) {
+  const irrvol::SGlobalInfo *info = unknown08;
+  int count = info->unknown40;
+  const f32 *keys = info->unknown48;
+  int index;
+  for (index = 0; index < count; index++) {
+    if (timerVal < keys[index]) {
+      break;
+    }
+  }
+  int prev;
+  int next;
+  getNeighbourKeys(index, count, prev, next);
+  f32 from = keys[prev];
+  f32 to = keys[next];
+  f32 timeRatio;
+  if (prev < next) {
+    timeRatio = (timerVal - from) / (to - from);
+  } else if (from <= timerVal) {
+    timeRatio = (timerVal - from) / (1.0f - from + to);
+  } else {
+    timeRatio = (timerVal + 1.0f - from) / (1.0f - from + to);
+  }
+  u32 fromIndex = info->unknown40 * weather + prev;
+  u32 toIndex = info->unknown40 * weather + next;
+  const irrvol::unknown900 *entries = info->unknown50;
+  const irrvol::unknown900 *entries2 = info->unknown58;
+  irrvol::SHTerms terms;
+  irrvol::SHTerms scaled;
+  for (int i = 0; i < 3; i++) {
+    irrvol::lerpSH(entries2[fromIndex].unknown08.unknown00[i], entries2[toIndex].unknown08.unknown00[i], timeRatio, terms.unknown00[i]);
+    irrvol::lerpSH(entries[fromIndex].unknown08.unknown00[i], entries[toIndex].unknown08.unknown00[i], timeRatio, scaled.unknown00[i]);
+    for (int j = 0; j < 9; j++) {
+      scaled.unknown00[i][j] = scaled.unknown00[i][j] * unknown1b4 + unknown1bc;
+    }
+  }
+  for (int i = 0; i < 3; i++) {
+    irrvol::lerpSH(unknown0b8.unknown00[i], terms.unknown00[i], ratio, unknown0b8.unknown00[i]);
+    irrvol::lerpSH(unknown124.unknown00[i], scaled.unknown00[i], ratio, unknown124.unknown00[i]);
+  }
+}
+
 void DrIrrVolMan::tail() {
   m_irrVolCenterPos = unknown190;
   unknown1b4 = unknown1b0;

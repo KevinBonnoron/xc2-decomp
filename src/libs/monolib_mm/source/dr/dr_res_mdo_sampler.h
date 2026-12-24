@@ -11,6 +11,12 @@ namespace ml {
 
 class DrResMdoSampler {
 public:
+  // Inferred role: sampler entry of the model file; original type name unknown.
+  struct unknown978 {
+    u32 unknown00; // Inferred role: flags; original member name unknown.
+    f32 unknown04; // Inferred role: lod; original member name unknown.
+  };
+
   DrResMdoSampler(const u8 *data);
   ~DrResMdoSampler();
   void setup();

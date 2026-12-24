@@ -145,6 +145,18 @@ public:
   bool isAppletClosed();
   void destroyApplet();
   void enterFinalizeApplet();
+  // Inferred role: creates the applet and hands it the environment of the framework; original name unknown.
+  template <typename T> void unknown002() {
+    mm::mtl::IAllocator *allocator = getAllocator();
+#line 80
+    T *applet = new (allocator, 8, __FILE__, __LINE__) T;
+    m_applet = applet;
+    applet->unknowna0 = unknown60;
+    applet->unknown98 = unknown58;
+    applet->unknown90 = unknown50;
+    applet->unknowna8 = m_ALLOC_HANDLE;
+    applet->unknownb0 = unknown70;
+  }
   static bool isInitialized();
   static mtl::ALLOC_HANDLE getMemHandle();
   static void setPause(bool isPause);

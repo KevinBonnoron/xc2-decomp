@@ -188,6 +188,8 @@ void GmkCollection::dispose() {
   AGmkBase::dispose();
 }
 
+bool GmkCollection::BdatInfo::isPopCondMatched(const AGmkBase &gmk) const { return isPopCondMatchedExceptDist() && m_distCond.unknown001(gmk.m_createBaseInfo.m_xform->unknown00); }
+
 GmkType GmkCollection::getGmkType() const { return GMK_TYPE; }
 
 void GmkCollection::create(const CreateInfo &info) {
@@ -223,19 +225,16 @@ bool GmkCollection::canPopGobInst() const {
   if (unknown48 != gf::unknown020) {
     return false;
   }
-  const BdatInfo *info = getBdatInfo();
-  if (!info->isPopCondMatchedExceptDist()) {
-    return false;
-  }
-  return DistCond::isMatch(info->m_distCond.unknown00, m_createBaseInfo.m_xform->unknown00);
+  return getBdatInfo()->isPopCondMatched(*this);
 }
 
 bool GmkCollection::canDepopGobInst() const {
   if (unknown48 == gf::unknown020) {
     return false;
   }
+  // Ruling 8: isPopCondMatched written out; `return !getBdatInfo()->isPopCondMatched(*this);` is 41 instructions against 39.
   const BdatInfo *info = getBdatInfo();
-  if (info->isPopCondMatchedExceptDist() && DistCond::isMatch(info->m_distCond.unknown00, m_createBaseInfo.m_xform->unknown00)) {
+  if (info->isPopCondMatchedExceptDist() && info->m_distCond.unknown001(m_createBaseInfo.m_xform->unknown00)) {
     return false;
   }
   return true;

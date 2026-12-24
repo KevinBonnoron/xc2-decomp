@@ -1147,6 +1147,7 @@ public:
   GF_SCOM_HANDLE *allocate();
   bool update(const fw::UpdateInfo &info, u16 priority);
   bool updateParallel(const fw::UpdateInfo &info);
+  bool isEnableExecForParallel(SCOM *scom) const;
   void update(const fw::UpdateInfo &info);
   void debugCommandDisp();
   bool isValid(GF_SCOM_HANDLE *handle);

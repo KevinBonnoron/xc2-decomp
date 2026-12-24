@@ -97,6 +97,27 @@ int DataManager::GetEnemyGroupIndex(gf::GF_OBJ_HANDLE *handle) {
   return index;
 }
 
+void DataManager::ReleaseEnemyGroup(gf::GF_OBJ_HANDLE *handle) {
+  int index = GetEnemyGroupIndex(handle);
+  if (index < 0) {
+    return;
+  }
+  ENEMY_GROUP_DATA &groupData = unknown12e88[index - ENEMY_GROUP_INDEX_OFFSET];
+  if (groupData.unknown00 == handle) {
+    groupData.unknown10 = true;
+  } else if (groupData.unknown08 == handle) {
+    groupData.unknown11 = true;
+  }
+  if (!groupData.unknown10 || !groupData.unknown11) {
+    return;
+  }
+  groupData.unknown08 = gf::unknown020;
+  groupData.unknown00 = gf::unknown020;
+  groupData.unknown10 = false;
+  groupData.unknown11 = false;
+  unknown10758[index].unknown105_5 = false;
+}
+
 void DataManager::DeleteElementalEffect() { unknown132a3 = 0; }
 
 void DataManager::PreUpdate(const fw::UpdateInfo &updateInfo) {
@@ -169,6 +190,14 @@ bool DataManager::IsValidDeadEnhance(int enhance) {
   default:
     return false;
   }
+}
+
+const CharacterParameter *DataManager::GetCharacterParameterConst(int id) const {
+  // Keep the negated comparison: other forms change the branch layout and do not match.
+  if (!(id >= 1000)) {
+    return &unknown08[id];
+  }
+  return unknown7358[id - 1000];
 }
 
 const CharacterParameter *DataManager::SearchCharacterParameterConst(gf::GF_OBJ_HANDLE *handle, bool) const {

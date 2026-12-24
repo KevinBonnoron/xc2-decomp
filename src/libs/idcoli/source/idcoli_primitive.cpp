@@ -316,6 +316,146 @@ void IDColiUtilMath::getNearLineToPoint(mm::Vec3 &near, const mm::Vec3 &start, c
   near.z = start.z + near.z;
 }
 
+bool IDColiUtilMath::isTriangleBoxHitCheck(const mm::Vec3 &boxMax, const mm::Vec3 &boxMin, const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c) {
+  mm::Vec3 center = boxMax + boxMin;
+  center *= 0.5f;
+  mm::Vec3 half = boxMax - boxMin;
+  half *= 0.5f;
+  mm::Vec3 vertices[3];
+  vertices[0].x = a.x - center.x;
+  vertices[0].y = a.y - center.y;
+  vertices[0].z = a.z - center.z;
+  vertices[1].x = b.x - center.x;
+  vertices[1].y = b.y - center.y;
+  vertices[1].z = b.z - center.z;
+  vertices[2].x = c.x - center.x;
+  vertices[2].y = c.y - center.y;
+  vertices[2].z = c.z - center.z;
+  for (s32 i = 0; i < 3; i++) {
+    f32 low = (&vertices[0].x)[i];
+    if (low > (&vertices[1].x)[i]) {
+      low = (&vertices[1].x)[i];
+    }
+    if (low > (&vertices[2].x)[i]) {
+      low = (&vertices[2].x)[i];
+    }
+    if (low < -(&half.x)[i]) {
+      return false;
+    }
+    f32 high = (&vertices[0].x)[i];
+    if (high < (&vertices[1].x)[i]) {
+      high = (&vertices[1].x)[i];
+    }
+    if (high < (&vertices[2].x)[i]) {
+      high = (&vertices[2].x)[i];
+    }
+    if (high > (&half.x)[i]) {
+      return false;
+    }
+  }
+  for (s32 k = 0; k < 3; k++) {
+    s32 count = 0;
+    for (s32 i = 0; i < 3; i++) {
+      f32 value = (&vertices[k].x)[i];
+      if (value >= -(&half.x)[i] && value <= (&half.x)[i]) {
+        count++;
+      }
+    }
+    if (count == 3) {
+      return true;
+    }
+  }
+  mm::Vec3 edges[3];
+  edges[0].x = vertices[1].x - vertices[0].x;
+  edges[0].y = vertices[1].y - vertices[0].y;
+  edges[0].z = vertices[1].z - vertices[0].z;
+  edges[1].x = vertices[2].x - vertices[1].x;
+  edges[1].y = vertices[2].y - vertices[1].y;
+  edges[1].z = vertices[2].z - vertices[1].z;
+  edges[2].x = vertices[0].x - vertices[2].x;
+  edges[2].y = vertices[0].y - vertices[2].y;
+  edges[2].z = vertices[0].z - vertices[2].z;
+  static const mm::Vec3 s_normals[6] = {
+      mm::Vec3(1.0f, 0.0f, 0.0f), mm::Vec3(-1.0f, 0.0f, 0.0f), mm::Vec3(0.0f, 1.0f, 0.0f), mm::Vec3(0.0f, -1.0f, 0.0f), mm::Vec3(0.0f, 0.0f, 1.0f), mm::Vec3(0.0f, 0.0f, -1.0f)};
+  bool isHit = false;
+  f32 limit[6];
+  for (s32 k = 0; k < 3; k++) {
+    limit[k * 2] = (&half.x)[k];
+    limit[k * 2 + 1] = (&half.x)[k];
+  }
+  for (s32 i = 0; i < 3; i++) {
+    for (s32 f = 0; f < 6; f++) {
+      f32 denominator = s_normals[f].unknown005(edges[i]);
+      if (denominator == 0.0f) {
+        continue;
+      }
+      f32 t = (limit[f] - vertices[i].unknown005(mm::Vec3(s_normals[f]))) / denominator;
+      if (t >= 0.0f && t <= 1.0f) {
+        s32 count = 0;
+        for (s32 j = 0; j < 3; j++) {
+          if ((&s_normals[f].x)[j] == 0.0f) {
+            f32 value = (&vertices[i].x)[j] + t * (&edges[i].x)[j];
+            if (value >= -(&half.x)[j] && value <= (&half.x)[j]) {
+              count++;
+            }
+          }
+        }
+        isHit |= count > 1;
+        if (isHit) {
+          return true;
+        }
+      }
+    }
+  }
+  mm::Vec3 normal;
+  normal.unknown004(edges[0], edges[1]);
+  normal.unknown002();
+  f32 planeDistance = vertices[0].unknown005(normal);
+  static const f32 s_signs[8] = {1.0f, 1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f, -1.0f};
+  mm::Vec3 direction;
+  for (s64 i = 0; i < 3; i++) {
+    for (s32 axis = 0; axis < 3; axis++) {
+      if (axis == i) {
+        (&direction.x)[axis] = (&half.x)[axis] * 2.0f;
+      } else {
+        (&direction.x)[axis] = 0.0f;
+      }
+    }
+    f32 denominator = direction.unknown005(normal);
+    if (denominator == 0.0f) {
+      continue;
+    }
+    for (s32 j = 0; j < 4; j++) {
+      s32 used = 0;
+      mm::Vec3 start;
+      for (s64 axis = 0; axis < 3; axis++) {
+        if ((&direction.x)[axis] == 0.0f) {
+          (&start.x)[axis] = (&half.x)[axis] * s_signs[j * 2 + used];
+          used++;
+        } else {
+          (&start.x)[axis] = -(&half.x)[axis];
+        }
+      }
+      f32 t = (planeDistance - normal.unknown005(start)) / denominator;
+      if (t >= 0.0f && t <= 1.0f) {
+        mm::Vec3 point = start + direction * t;
+        mm::Vec3 p[3];
+        for (s32 k = 0; k < 3; k++) {
+          p[k] = point - vertices[k];
+        }
+        mm::Vec3 n[3];
+        n[0].unknown004(p[0], p[1]);
+        n[1].unknown004(p[1], p[2]);
+        n[2].unknown004(p[2], p[0]);
+        if (n[0].unknown005(n[1]) >= 0.0f && n[1].unknown005(n[2]) >= 0.0f && n[2].unknown005(n[0]) >= 0.0f) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 void IDColiPrimitive::calcBoxAaBb(CLBoxWork *box) {
   const mm::Vec3 &size = box->unknown70;
   mm::Vec3 corners[8] = {

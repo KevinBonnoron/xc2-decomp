@@ -96,7 +96,7 @@ public:
   u32 getHandle(u32 index) const {
     if (index < getCount()) {
       if (hits[index].object != nullptr) {
-        return hits[index].object->userData.handle;
+        return hits[index].object->m_coliObjUserData.unknown08;
       }
     }
 
@@ -152,8 +152,11 @@ static_assert(offsetof(TColiCheckResult<256>, isHit) == 0x5014, "");
 
 class ColiCheckCallback : public idcoli::IDColiCallBack {
 public:
+  static const u32 HIT_FLAG_UNKNOWN_0 = 1 << 0; // Inferred role: set on hits with parameters, as bits 1 and 4; original name unknown.
+  static const u32 HIT_FLAG_UNKNOWN_1 = 1 << 1; // Inferred role: set on hits with parameters; original name unknown.
   static const u32 HIT_FLAG_UNKNOWN_2 = 1 << 2; // Inferred role: set on every hit; original name unknown.
   static const u32 HIT_FLAG_UNKNOWN_3 = 1 << 3; // Inferred role: the hit object was found; original name unknown.
+  static const u32 HIT_FLAG_UNKNOWN_4 = 1 << 4; // Inferred role: set on hits with parameters; original name unknown.
 
   static int m_prevWarningFrame;
 

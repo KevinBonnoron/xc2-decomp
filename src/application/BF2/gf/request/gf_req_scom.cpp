@@ -2115,6 +2115,32 @@ bool SCOM_CREATE_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   return true;
 }
 
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::create(f32 rate) {
+#line 825
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::createSavePos(f32 rate) {
+#line 834
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown100 = true;
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::createPos(const GfPartyPosInfo &info, f32 rate) {
+#line 843
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.m_partyPosInfo = info;
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
 bool SCOM_DESTROY_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   if (!unknown1c) {
     unknown1c = true;
@@ -3580,6 +3606,34 @@ void GfReqSmallCom::update(const fw::UpdateInfo &info) {
   }
   unknown9048.clear();
   unknownd870 = false;
+}
+
+bool GfReqSmallCom::updateParallel(const fw::UpdateInfo &info) {
+  for (mm::mtl::FixedList<SCOM *, 1024>::iterator it = unknown4828.begin(); it != unknown4828.end();) {
+    if (isEnableExecForParallel(*it) && (*it)->exec(info)) {
+      if (*it != nullptr) {
+        delete *it;
+        *it = nullptr;
+      }
+      it = unknown4828.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  return true;
+}
+
+bool GfReqSmallCom::isEnableExecForParallel(SCOM *scom) const {
+  if (scom->getObjHandle() == reinterpret_cast<GF_OBJ_HANDLE *>(-1)) {
+    return true;
+  }
+  for (mm::mtl::FixedList<SCOM *, 1024>::const_iterator it = unknown4828.begin(); it != unknown4828.end(); ++it) {
+    SCOM *other = *it;
+    if (other == scom || (other->unknown18 == scom->unknown18 && other->getObjHandle() == scom->getObjHandle())) {
+      return other == scom;
+    }
+  }
+  return true;
 }
 
 // Inferred role: names of the SCOM types, indexed by SCOM_TYPE (0x71011a0c30); original name unknown.

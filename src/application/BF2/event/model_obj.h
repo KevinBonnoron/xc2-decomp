@@ -23,9 +23,12 @@ enum MODEL_TYPE {
   MODEL_TYPE_UNKNOWN_2 = 2, // Inferred role: blade; original name unknown.
   MODEL_TYPE_UNKNOWN_3 = 3, // Inferred role: npc; original name unknown.
   MODEL_TYPE_UNKNOWN_4 = 4, // Inferred role: enemy; original name unknown.
+  MODEL_TYPE_UNKNOWN_5 = 5, // Inferred role: weapon; original name unknown.
 };
 
 class ModelObj : public IResEvent {
+  friend class CharaObj;
+
 public:
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: priority flag; original name unknown.
@@ -55,9 +58,9 @@ public:
   struct OPTION {
     OPTION() : unknown00(0), unknown04(0), unknown05(0) {}
 
-    u32 unknown00; // Inferred role: first option; original member name unknown.
-    u8 unknown04;  // Inferred role: second option; original member name unknown.
-    u8 unknown05;  // Inferred role: third option; original member name unknown.
+    u32 unknown00;  // Inferred role: first option; original member name unknown.
+    u8 unknown04;   // Inferred role: second option; original member name unknown.
+    bool unknown05; // Inferred role: third option; original member name unknown.
   };
 
   ModelObj();

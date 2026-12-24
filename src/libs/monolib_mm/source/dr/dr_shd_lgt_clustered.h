@@ -4,6 +4,7 @@
 #include "dr/dr_res_fetch.h"
 #include "dr/dr_shd_lgt_dynamic.h"
 #include "grlib/cglib_dbl_uniform_block.h"
+#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 namespace grlib {
@@ -64,12 +65,47 @@ public:
     f32 unknown2c; // Inferred role: intensity; original member name unknown.
   };
 
+  // Inferred role: cluster parameter block of the shaders; original type name unknown.
+  struct unknown004 {
+    s32 unknown00;      // Inferred role: cluster width; original member name unknown.
+    s32 unknown04;      // Inferred role: cluster height; original member name unknown.
+    s32 unknown08;      // Inferred role: screen width; original member name unknown.
+    s32 unknown0c;      // Inferred role: screen height; original member name unknown.
+    s32 unknown10;      // Inferred role: div x; original member name unknown.
+    s32 unknown14;      // Inferred role: div y; original member name unknown.
+    s32 unknown18;      // Inferred role: div z; original member name unknown.
+    s32 unknown1c;      // Inferred role: cleared; original member name unknown.
+    mm::Vec4 unknown20; // Inferred role: depth slice parameters: negated log of the first slice, reciprocal log of the ratio, last slice and light list count; original member name unknown.
+  };
+
+  // Inferred role: spt light entry of the light buffer; original type name unknown.
+  struct unknown005 {
+    f32 unknown00; // Inferred role: color r; original member name unknown.
+    f32 unknown04; // Inferred role: color g; original member name unknown.
+    f32 unknown08; // Inferred role: color b; original member name unknown.
+    f32 unknown0c; // Inferred role: light value; original member name unknown.
+    f32 unknown10; // Inferred role: view position x; original member name unknown.
+    f32 unknown14; // Inferred role: view position y; original member name unknown.
+    f32 unknown18; // Inferred role: view position z; original member name unknown.
+    f32 unknown1c; // Inferred role: size; original member name unknown.
+    f32 unknown20; // Inferred role: cosine of the half angle; original member name unknown.
+    f32 unknown24; // Inferred role: reciprocal of the cosine difference; original member name unknown.
+    f32 unknown28; // Inferred role: spot param 1; original member name unknown.
+    f32 unknown2c; // Inferred role: color intensity; original member name unknown.
+    f32 unknown30; // Inferred role: view direction x; original member name unknown.
+    f32 unknown34; // Inferred role: view direction y; original member name unknown.
+    f32 unknown38; // Inferred role: view direction z; original member name unknown.
+    f32 unknown3c; // Inferred role: reciprocal size; original member name unknown.
+  };
+
   DrShdLgtClustered(DrMan *drMan, bool isLowResolution);
   ~DrShdLgtClustered() override;
   void createWork();
   void createPlaneEquation(mm::Vec3 &result, const mm::Vec3 &first, const mm::Vec3 &second);
   bool planeVsCone(const mm::Vec3 &first, const mm::Vec3 &normal, const mm::Vec3 &second, const mm::Vec3 &direction, f32 range, f32 angle) const;
   const unknown001 *getClusterSetting(u32 cate) const;
+  void updateCluster();
+  void calcBoundingOnGrid(int &xMin, int &xMax, int &yMin, int &yMax, int &zMin, int &zMax, const mm::Vec3 &position, float range);
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // Forms tried without it in stockPntList (0x71008919ac): `a0 ? a4 : 2.0f`, `!a0 ? 2.0f : a4`, `a0 == false ? ...`, if/else, `intensity = 2.0f; if (a0) intensity = a4;`,
@@ -104,6 +140,7 @@ public:
 
   static const unknown001 c_ClusterSettings[4]; // Name from the game symbol _ZN2ml17DrShdLgtClustered17c_ClusterSettingsE; also in torna and xc1de.
 
+  DrMan *m_drMan;          // Inferred role: dr man; original member name unknown.
   bool unknown18;          // Inferred role: is low resolution; original member name unknown.
   unknown002 unknown20[4]; // Inferred role: view infos; original member name unknown.
   void *unknown660;        // Inferred role: allocated cluster work; original member name unknown.
@@ -120,6 +157,8 @@ public:
 };
 
 static_assert(sizeof(DrShdLgtClustered::unknown001) == 0x14, "");
+static_assert(sizeof(DrShdLgtClustered::unknown004) == 0x30, "");
+static_assert(sizeof(DrShdLgtClustered::unknown005) == 0x40, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown15c) == 0x15c, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown160) == 0x160, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown168) == 0x168, "");
@@ -128,6 +167,7 @@ static_assert(offsetof(DrShdLgtClustered::unknown002, unknown158) == 0x158, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, m_lightListData) == 0x188, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown154) == 0x154, "");
 static_assert(sizeof(DrShdLgtClustered::unknown002) == 0x190, "");
+static_assert(offsetof(DrShdLgtClustered, m_drMan) == 0x10, "");
 static_assert(offsetof(DrShdLgtClustered, unknown18) == 0x18, "");
 static_assert(offsetof(DrShdLgtClustered, unknown20) == 0x20, "");
 static_assert(offsetof(DrShdLgtClustered, unknown660) == 0x660, "");

@@ -13,9 +13,12 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_game_adapter.h"
+#include "gf/menu/adapter/gf_menu_item_adapter.h"
 #include "gf/menu/adapter/gf_menu_pos_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/call/gf_menu_call_manager.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_reference_item.h"
 #include "gf/menu/gf_menu_str_linker.h"
@@ -275,6 +278,62 @@ void GfMenuObjBalloon::nextEvent(GfMenuCallContext *context, const NextParam &pa
       event.unknown08 = id;
       event.unknown14 = ui::UIObjectAcc(handle).getDuplicateIndex();
       GfMenuObject::sendEvent(object, event, 0.0f);
+    }
+  }
+}
+
+void GfMenuObjBalloon::openEventSelect(GfMenuCallContext *context, const OpenSelectParam &param) {
+  if (context->getState() == GfMenuCallContext::STATE_UNKNOWN_0 && param.unknown58.size() != 0) {
+    ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(4));
+    ui::UIObjectAcc select(acc.duplicateChild("LAY_ev_select"));
+    if (select.isValid()) {
+      GfMenuPosAdapter *adapter = GfMenuPosAdapter::create(select.searchChild("LAY_ev_select_main"), param.m_GF_OBJ_HANDLE, &param.m_menuOffset);
+      adapter->setPosOffsMode(1);
+      adapter->unknown84 = mm::Pnt<s16>(0x20, 0);
+      adapter->setPosAdjustSizeOffs(-0x40, -0x20);
+      adapter->setPosAdjustScreen(true);
+      GfMenuPosAdapter::createDiffOffset(select.searchChild("LAY_ev_select_arrow"), param.m_GF_OBJ_HANDLE, &param.m_menuOffset, 0x60, 0);
+      GfMenuObjUtil::createDockPlugin(select.searchChild("LAY_ev_select_arrow"), select.searchChild("LAY_ev_select_main"), 3, mm::Pnt<s16>(0, -0x22), 0);
+      GfMenuObjUtil::createSyncPlugin(select.searchChild("LAY_ev_select_arrow_sh"), select.searchChild("LAY_ev_select_arrow"), 0x3e);
+      GfMenuObjUtil::FitOption option;
+      option.unknown00 = true;
+      option.unknown08.x = 0x15e;
+      GfMenuObjUtil::createFitPlugin(select.searchChild("IMG_ev_select_win"), select.searchChild("LAY_ev_select_msg"), 0x10, 0x10, option);
+      option = GfMenuObjUtil::FitOption();
+      option.unknown02 = true;
+      option.unknown00 = true;
+      GfMenuObjUtil::createFitPlugin(select.searchChild("IMG_ev_select_name_base"), select.searchChild("TXT_ev_select_name"), 0, 0, option);
+      {
+        ui::UIObjectAcc nameLayer(select.unknown10, "LAY_ev_select_name");
+        s16 width;
+        s16 height;
+        nameLayer.getSize(false, width, height);
+        u32 target = select.searchChild("LAY_ev_select_name");
+        u32 dock = select.searchChild("IMG_ev_select_win");
+        mm::Pnt<s16> offset;
+        offset.x = width;
+        offset.y = height;
+        GfMenuObjUtil::createDockPlugin(target, dock, 4, offset, 0);
+      }
+      u16 nameId = 0;
+      if (param.unknown10 != nullptr && param.unknown18 != 0) {
+        nameId = GfMenuObject::registString(ui::UIStr(param.unknown10, param.unknown18));
+      }
+      u16 textId = 0;
+      if (param.unknown00 != nullptr && param.unknown08 != 0) {
+        textId = GfMenuObject::registString(ui::UIStr(param.unknown00, param.unknown08));
+      }
+      for (int i = 0; i < static_cast<int>(param.unknown58.size()); i++) {
+        GfMenuCallManager::get()->m_menuStrLinker.addSelectString(ui::UIStr(param.unknown50, param.unknown58[i]));
+      }
+      ui::EventData event;
+      event.unknown00 = GfMenuTypes::unknown003_256;
+      event.unknown08 = textId;
+      event.unknown0c = 0;
+      event.unknown10 = nameId;
+      event.unknown14 = select.getDuplicateIndex();
+      GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
+      GfMenuObject::startCallContext(context, 4, select.unknown10);
     }
   }
 }
@@ -702,8 +761,9 @@ static void unknown004(u32 handle) {
 }
 
 // Inferred helper: shows the object and starts its fade in control from half alpha; original name unknown. Evidence: the same block
-// is in the game's BoxListener::reciveEvent (0x71003ed0b8, event 0x105) and SelMoneyListener::reciveEvent (0x71003ed7b4, start event).
-static void unknown005(u32 handle) {
+// is in the game's BoxListener::reciveEvent (0x71003ed0b8, event 0x105) and SelMoneyListener::reciveEvent (0x71003ed7b4, start event),
+// and with the control id 0 in SelectListener::reciveEvent (0x71003eca08, event 0x102).
+static void unknown005(u32 handle, u32 id) {
   ui::UIObjectAcc root(handle);
   root.setDisp(true);
   GfMenuObjUtil::CtrlParam param;
@@ -711,8 +771,137 @@ static void unknown005(u32 handle) {
   param.unknown08 = 1;
   root.setAlpha(0.5f);
   param.unknown3c = 1.0f;
-  param.unknown04 = 1;
+  param.unknown04 = id;
   GfMenuObjUtil::startCtrl(root.unknown10, param, nullptr);
+}
+
+// Inferred role: texts of the rows of a select window; original name unknown.
+static const char *const unknown006[] = {"TXT_text_sel00", "TXT_text_sel01"};
+
+// Inferred role: kind of the text a select window shows (1 event, 2 field, 3 titled, 0 none); original name unknown.
+static u8 unknown007(u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  if (ui::UIObjectAcc(acc.searchChild("TXT_text_evt")).isDisp()) {
+    return 1;
+  }
+  if (ui::UIObjectAcc(acc.searchChild("TXT_text_fld")).isDisp()) {
+    return 2;
+  }
+  if (ui::UIObjectAcc(acc.searchChild("TXT_text_sel_title")).isDisp()) {
+    return 3;
+  }
+  return 0;
+}
+
+// Inferred helper: shows the named text of a select window, or hides it without a text id; original name unknown.
+static void unknown008(ui::UIObjectAcc &acc, const char *name, const u32 &text) {
+  if (text != 0) {
+    GfMenuObject::setText(acc.searchChild(name), text);
+    acc.setDispChild(true, name);
+  } else {
+    acc.setDispChild(false, name);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Written in the listener, the four temporaries take other stack slots (320 byte frame against 272). User: GfMenuObjBalloon::SelectListener::reciveEvent 0x71003eca08.
+static void dispSelectWindow(u32 window, bool isNormal) {
+  if (isNormal) {
+    ui::UIObjectAcc(window, "IMG_win_sel").setAlpha(1.0f);
+    ui::UIObjectAcc(window, "IMG_win_ex_sel").setDisp(false);
+  } else {
+    ui::UIObjectAcc(window, "IMG_win_sel").setAlpha(0.0f);
+    ui::UIObjectAcc(window, "IMG_win_ex_sel").setDisp(true);
+  }
+}
+
+void GfMenuObjBalloon::SelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(true);
+    GfMenuObject::disableInput(acc.unknown10);
+    unknown0c = 0;
+    break;
+  case 3: {
+    ui::UIObjectAcc select(acc.searchDuplicatedChild("LAY_select_main", event.unknown08));
+    if (select.isValid()) {
+      GfMenuObject::termCallContext(select.unknown10);
+      select.setDisp(false);
+      select.setTerm();
+    }
+    break;
+  }
+  case 6: {
+    ui::UIObjectAcc select(unknown0c);
+    if (select.isValid() && unknown007(select.unknown10) == 3) {
+      ui::UIObjectAcc cursor(select.searchChild("IMG_cur01_sel"));
+      int index = event.unknown08;
+      if (index != -1) {
+        ui::UIObjectAcc row(select.searchChild(unknown006[index]));
+        GfMenuObjUtil::setDockPos(cursor.unknown10, row.unknown10, 1, true);
+        GfMenuObjUtil::addPos(cursor.unknown10, -4, 0);
+        cursor.setDisp(true);
+      } else {
+        cursor.setDisp(false);
+      }
+    }
+    break;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      ui::UIObjectAcc select(unknown0c);
+      if (select.isValid() && unknown007(select.unknown10) == 3 && event.unknown08 != -1) {
+        GfMenuObject::addResultCallContext(select.unknown10, 2, event.unknown08);
+        GfMenuObjUtil::playSECommonDecide();
+      }
+    }
+    break;
+  case 0x102: {
+    ui::UIObjectAcc select(acc.searchDuplicatedChild("LAY_select_main", event.unknown14));
+    if (select.isValid()) {
+      unknown005(select.unknown10, 0);
+      unknown008(select, "TXT_text_sel_title", event.unknown08);
+      unknown008(select, "TXT_name_evt_select", event.unknown10);
+      GfMenuStrLinker &linker = GfMenuCallManager::get()->m_menuStrLinker;
+      for (int i = 0; i < 2; i++) {
+        ui::UIObjectAcc row(select.searchChild(unknown006[i]));
+        if (row.isValid()) {
+          int count = linker.unknowne18.size();
+          if (i < count) {
+            row.setText(linker.unknowne18[i]);
+            row.setDisp(true);
+          } else {
+            row.setDisp(false);
+          }
+        }
+      }
+      linker.clearSelectString();
+      dispSelectWindow(select.unknown10, event.unknown0c_u16 == 0);
+      GfMenuObject::enableInput(acc.unknown10);
+      unknown0c = select.unknown10;
+    }
+    break;
+  }
+  case 0x103: {
+    ui::UIObjectAcc select(acc.searchDuplicatedChild("LAY_select_main", event.unknown14));
+    if (select.isValid()) {
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown00 = 0.25f;
+      param.unknown08 = 2;
+      param.unknown04 = select.getDuplicateIndex();
+      param.unknown14 = 1;
+      GfMenuObjUtil::startCtrl(select.unknown10, param, nullptr);
+      if (select.unknown10 == unknown0c) {
+        GfMenuObject::disableInput(acc.unknown10);
+      }
+    }
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 void GfMenuObjBalloon::BoxListener::reciveEvent(const ui::EventData &event, u32 handle) {
@@ -785,7 +974,7 @@ void GfMenuObjBalloon::BoxListener::reciveEvent(const ui::EventData &event, u32 
     GfMenuObjOperationInfo::close();
     break;
   case 0x105: {
-    unknown005(acc.unknown10);
+    unknown005(acc.unknown10, 1);
     GfMenuObject::setText(acc.searchChild("TXT_sel_title"), event.unknown08);
     GfMenuStrLinker &linker = GfMenuCallManager::get()->m_menuStrLinker;
     mm::mtl::FixStr<32> name;
@@ -966,7 +1155,7 @@ void GfMenuObjBalloon::SelMoneyListener::reciveEvent(const ui::EventData &event,
     }
     m_menuObjBalloon->unknown48 = param->unknown10;
     GfMenuObject::setupInputSelection(handle, -1, cancel + 1);
-    unknown005(handle);
+    unknown005(handle, 1);
     delete param;
     break;
   }
@@ -1083,7 +1272,7 @@ void GfMenuObjBalloon::GetItemListener::reciveEvent(const ui::EventData &event, 
         name.format("LAY_get_item@%02d", static_cast<int>(i + 1));
         acc.setDispChild(false, name.c_str());
       }
-      unknown005(acc.unknown10);
+      unknown005(acc.unknown10, 1);
       GfMenuObject::releaseTimer(acc.unknown10);
       GfMenuObject::registTimer(acc.unknown10, 0, 0.5f, true);
     }
@@ -1119,6 +1308,139 @@ void GfMenuObjBalloon::openEventSelectMoney(GfMenuCallContext *context, const Op
     GfMenuObject::sendEvent(object, event, 0.0f);
     ui::UIObjectAcc(object).setSuspend(false);
   }
+}
+
+// Ruling 8 (P4): the three root layouts (look up the child, test it, new at its own line of the original file: 138, 148 and 158, register, attach) are written out. A template helper
+// taking the listener type and the call id matches the code (661 of 661 instructions) but has one operator new line where the game has three.
+void GfMenuObjBalloon::initialize() {
+  u32 evTalk = ui::UIUtil::searchChild(unknown18, "LAY_ev_talk_root");
+  if (ui::UIUtil::isValid(evTalk)) {
+// __LINE__ must be 138 as in the original file: it is the line argument of operator new.
+#line 138
+    unknown173(evTalk, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EvTalkListener(this));
+    attachExternalCall(2, evTalk);
+  }
+  u32 autoTalk = ui::UIUtil::searchChild(unknown18, "LAY_auto_talk_root");
+  if (ui::UIUtil::isValid(autoTalk)) {
+// __LINE__ must be 148 as in the original file: it is the line argument of operator new.
+#line 148
+    unknown173(autoTalk, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) AutoTalkListener(this));
+    attachExternalCall(5, autoTalk);
+  }
+  u32 evSelect = ui::UIUtil::searchChild(unknown18, "LAY_ev_select_root");
+  if (ui::UIUtil::isValid(evSelect)) {
+// __LINE__ must be 158 as in the original file: it is the line argument of operator new.
+#line 158
+    unknown173(evSelect, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EvSelectListener(this));
+    attachExternalCall(4, evSelect);
+  }
+  {
+    ui::UIObjectAcc select(ui::UIUtil::searchChild(unknown18, "LAY_select"));
+    if (select.isValid()) {
+      attachExternalCall(7, select.unknown10);
+      {
+        ui::UISelectObjList::CreateParam createParam = {};
+        createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+        unknown38 = ui::UISelectObjList::create(createParam);
+      }
+      unknown38->pickupObject(select.unknown10, "LAY_sel_item@%02d", 1);
+      {
+        GfMenuObjUtil::FitOption option;
+        option.unknown01 = true;
+        GfMenuObjUtil::createFitPlugin(select.searchChild("IMG_select_item_bg"), select.searchChild("LAY_sel_item"), 0, 0x1c, option);
+      }
+      GfMenuObjUtil::createDockPlugin(select.searchChild("IMG_select_item_line_down"), select.searchChild("IMG_select_item_bg"), 3, mm::Pnt<s16>(0, -0x17), 0);
+// __LINE__ must be 197 as in the original file: it is the line argument of operator new.
+#line 197
+      unknown172(select, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BoxListener(this));
+    }
+  }
+  {
+    ui::UIObjectAcc selectMoney(ui::UIUtil::searchChild(unknown18, "LAY_select_money"));
+    if (selectMoney.isValid()) {
+      attachExternalCall(8, selectMoney.unknown10);
+      {
+        ui::UISelectObjList::CreateParam createParam = {};
+        createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+        unknown40 = ui::UISelectObjList::create(createParam);
+      }
+      unknown40->pickupObject(selectMoney.unknown10, "LAY_sel_money_item@%02d", 1);
+      {
+        GfMenuObjUtil::FitOption option;
+        option.unknown01 = true;
+        GfMenuObjUtil::createFitPlugin(selectMoney.searchChild("IMG_select_money_win"), selectMoney.searchChild("LAY_select_money_list"), 0, 0x1c, option);
+      }
+      GfMenuObjUtil::createDockPlugin(selectMoney.searchChild("IMG_select_menu_line_down"), selectMoney.searchChild("IMG_select_money_win"), 3, mm::Pnt<s16>(0, -0x17), 0);
+      GfMenuGameAdapter::create(selectMoney.searchChild("TXT_select_money_info_num"), 1, true);
+// __LINE__ must be 240 as in the original file: it is the line argument of operator new.
+#line 240
+      unknown172(selectMoney, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SelMoneyListener(this));
+    }
+  }
+  {
+    ui::UIObjectAcc getItem(ui::UIUtil::searchChild(unknown18, "LAY_get_item"));
+    mm::mtl::FixStr<32> name;
+    attachExternalCall(9, getItem.unknown10);
+// __LINE__ must be 256 as in the original file: it is the line argument of operator new.
+#line 256
+    unknown172(getItem, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GetItemListener(this));
+    for (u32 i = 0; i < 3; i++) {
+      unknown60[i] = GfMenuReferenceItem::unknown001();
+      name.format("TXT_get_item_name@%02d", i + 1);
+      GfMenuItemAdapter::createFromReference(getItem.searchChild(name.c_str()), 0, unknown60[i].get(), false);
+      name.format("IMG_get_item_icon@%02d", i + 1);
+      GfMenuItemAdapter::createFromReference(getItem.searchChild(name.c_str()), 2, unknown60[i].get(), false);
+      name.format("TXT_get_item_num@%02d", i + 1);
+      GfMenuItemAdapter::createFromReference(getItem.searchChild(name.c_str()), 3, unknown60[i].get(), false);
+    }
+    GfMenuObjUtil::FitOption option;
+    option.unknown01 = true;
+    GfMenuObjUtil::createFitPlugin(getItem.searchChild("IMG_get_item_win"), getItem.searchChild("LAY_get_item_win"), 0, 0x30, option);
+    ui::UIObjectAcc(getItem.unknown10, "IMG_get_item_btn_bg").setMulColor(mm::Col3(144 / 255.0f, 150 / 255.0f, 178 / 255.0f));
+  }
+  ui::UIObjectAcc(unknown18).setTerm();
+  GfMenuObject::initialize();
+}
+
+bool GfMenuObjBalloon::openGetItem(GfMenuCallContext *context, const OpenGetItemParam &param) {
+  if (!GfMenuObjUtil::checkCCStart(context)) {
+    return false;
+  }
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_ADD_ITEM);
+  if (bdat == nullptr || !GfMenuBdat::isValidBdatID(bdat, param.unknown00)) {
+    return false;
+  }
+  int total = 0;
+  u32 i = 0;
+  int added = 0;
+  for (mm::mtl::FixStr<32> name; i < 3; i++) {
+    name.format("ItemID%d", i + 1);
+    u16 id = Bdat::getVal(bdat, name.c_str(), param.unknown00).valueU16;
+    if (id != 0) {
+      name.format("ItemNumber%d", i + 1);
+      s8 count = Bdat::getVal(bdat, name.c_str(), param.unknown00).valueS8;
+      if (count < 0) {
+        SCOM_ADD_ITEM::create(id, count);
+        added++;
+      }
+      total++;
+    }
+  }
+  if (total != 0) {
+    if (total != added) {
+      u32 object = GfMenuObject::getAttachedObject(9);
+      ui::EventData event{};
+      event.unknown00 = GfMenuTypes::unknown003_33;
+      event.unknown08 = param.unknown00;
+      GfMenuObject::sendEvent(object, event, 0.0f);
+      GfMenuObject::startCallContext(context, 9, object);
+      ui::UIObjectAcc acc(object);
+      acc.setSuspend(false);
+      return true;
+    }
+    context->abort();
+  }
+  return false;
 }
 
 } // namespace gf

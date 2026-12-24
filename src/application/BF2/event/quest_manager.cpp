@@ -45,7 +45,8 @@ bool QuestManager::entry(u32 quest, bool *isOrdered) {
   return false;
 }
 
-bool QuestManager::setComp(u32 quest, u32 taskIndex, bool isComp) {
+// Decision 60: defined `inline` (linkonce) for the unused third argument, which StatusManager::change computes (`cset w3, ne` at 0x71000f74c0); the standalone copy matches.
+inline bool QuestManager::setComp(u32 quest, u32 taskIndex, bool isComp) {
   if ((unknown10 & FLAG_UNKNOWN_0) == 0) {
     gf::GfQuestEvent::setQuestComp(quest, taskIndex);
     unknown10 |= FLAG_UNKNOWN_0;

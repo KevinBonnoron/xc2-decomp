@@ -17,6 +17,7 @@ public:
 
 class StreamBuffer : public StreamBufferBase {
 public:
+  StreamBuffer() : m_allocator(nullptr), unknown10(nullptr), unknown28(0) {}
   ~StreamBuffer() { Free(); }
   u32 GetBufferSize() const override;
   u32 GetDataSize() const override;

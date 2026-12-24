@@ -671,6 +671,62 @@ void GfAssetManager::updateCheckLoading() {
   }
 }
 
+// Inferred role: tells whether the entry of a destroyed asset can go: no pack is left, the pack is loaded but not marked complete, or another destroyed asset has the same
+// resource; original name unknown.
+static inline bool unknown070(GF_ASSET_HANDLE *self, GF_ASSET_HANDLE *const &handle, mm::mtl::FixedList<GF_ASSET_HANDLE *, 1024> &assets) {
+  AssetPackInfo *info = GfAssetManager::getAssetPackInfo(self);
+  if (info == nullptr) {
+    return true;
+  }
+  if (info->isLoaded(nullptr) && !info->m_loadComplete) {
+    return true;
+  }
+  GF_ASSET_HANDLE *destroying = handle;
+  for (GF_ASSET_HANDLE *other : assets) {
+    if (other == destroying) {
+      continue;
+    }
+    if (GfAssetManager::isSameResource(other, destroying)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Inferred role: tells whether the slot cache of an asset pack of the type can be destroyed; original name unknown.
+static inline bool unknown071(GfAssetPack *pack, u32 type) { return !GfAssetManager::isLoading(pack) && pack->isCached() && (type == ASSET_TYPE_UNKNOWN_0 || pack->getAssetType() == type); }
+
+void GfAssetManager::updateCheckDestroy() {
+  for (const u32 &type : unknowne0140) {
+    for (mm::mtl::FixedList<GfAssetPack *, 1024>::iterator it = unknowndb920.begin(); it != unknowndb920.end();) {
+      GfAssetPack *pack = *it;
+      if (unknown071(pack, type)) {
+        callEventAssetPack(pack);
+        mm::mtl::safeRelease(pack);
+        it = unknowndb920.erase(it);
+      } else {
+        ++it;
+      }
+    }
+  }
+  unknowne0140.clear();
+  for (mm::mtl::FixedList<GF_ASSET_HANDLE *, 1024>::iterator it = unknownd28d8.begin(); it != unknownd28d8.end();) {
+    GF_ASSET_HANDLE *const &handle = *it;
+    mm::mtl::FixedList<GF_ASSET_HANDLE *, 1024>::iterator found = mm::mtl::find(unknownd70f8.begin(), unknownd70f8.end(), handle);
+    if (unknownd70f8.end() != found) {
+      AssetPackInfo *info = getAssetPackInfo(*it);
+      if (info->m_GF_ASSET_HANDLE == unknown018 || unknown070(info->m_GF_ASSET_HANDLE, handle, unknownd28d8)) {
+        info->~AssetPackInfo();
+        unknown10.unknown004(info);
+        unknownd70f8.erase(found);
+        it = unknownd28d8.erase(it);
+        continue;
+      }
+    }
+    ++it;
+  }
+}
+
 void GfAssetManager::update(const fw::UpdateInfo &info) {
   if (GfFileSizePool::get() != nullptr) {
     GfFileSizePool::get()->update();

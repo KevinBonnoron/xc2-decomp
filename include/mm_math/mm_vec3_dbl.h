@@ -17,13 +17,15 @@ struct alignas(16) Vec3d {
   // Inferred role: true when every component is within 1e-13 of zero; named after the assertion text "!va.isZero()".
   bool isZero() const { return ::fabs(x) <= 1e-13 && ::fabs(y) <= 1e-13 && ::fabs(z) <= 1e-13; }
 
-  // Inferred role: normalizes va; original name unknown. The assertion text and line come from the game (0x710085ea64).
+  // Inferred role: normalizes va in place; original name unknown. The assertion text and line come from the game (0x710085ea64, 0x71008a6b80).
 #line 886
-  static Vec3d unknown001(const Vec3d &va) {
+  static void unknown001(Vec3d &va) {
     MM_ASSERT(!va.isZero());
     f64 length = sqrt(va.x * va.x + va.y * va.y + va.z * va.z);
     f64 scale = 1.0 / length;
-    return Vec3d(va.x * scale, va.y * scale, va.z * scale);
+    va.x = va.x * scale;
+    va.y = va.y * scale;
+    va.z = va.z * scale;
   }
 
   // Inferred role: cross product of first and second; original name unknown.

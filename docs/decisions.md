@@ -8,7 +8,7 @@ Source comments cite these texts: `ruling 2`, `P2`, `decision 48`, `decision 202
 
 - **Rulings 1 to 9** are the base rules, about single-use locals, scopes, orders, statements without effect, erased arguments, bit helpers, duplicated source and one-user helpers. Each decision cites them as `ruling N`.
 - **Principles P1 to P5** generalise the rulings. A question that a ruling answers is answered by the ruling; a question that only a principle covers is answered by the principle.
-- **Decisions 1 to 59** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
+- **Decisions 1 to 63** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
 - A form that no ruling, principle or decision covers is not extended from the nearest one by analogy: it is reported with its evidence (assembly, addresses, forms tried).
 - **Reserved areas.** The `ui` namespace (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and the libraries `battle`, `eflib`, `grlib`, `anmlib`, `wnd` and the SDK declarations of `nn` are reserved for the contributor who works on them. A function that needs a change there is left alone and the needed change is reported to that contributor; no file of a reserved area is edited for a match, because the edit would conflict with that work (principle P5).
 
@@ -67,21 +67,23 @@ The numbers are stable; comments cite them as `ruling N`.
 Derived from rulings 1 to 9; they cover every question after them.
 
 - **P1.** A member's or variable's type follows the game's own accesses, in any game function, matched or not. An existing type that nothing proves has no priority over the one the accesses show.
-- **P2.** A single-use local is accepted when its position is visible in the game's instruction order: it places a call (ruling 1), a load (ruling 2) or a computation before another call, load or store, or it reproduces the game's block shape. It stays refused when its only effect is register allocation (the `GfGameFlag` `word`/`mask` locals stay refused, decision 9).
+- **P2.** A single-use local is accepted when its position is visible in the game's instruction order: it places a call (ruling 1), a load (ruling 2) or a computation before another call, load or store, or it reproduces the game's block shape. It stays refused when its only effect is register allocation (the `GfGameFlag` `word`/`mask` locals stay refused, decision 9). Decision 61 states the last resort.
 - **P3.** A statement or store that the game's code holds is written, including redundant zero or non-zero stores visible in the assembly, and the same statement repeated where the same source pattern repeats (ruling 5).
 - **P4.** Among forms that match, prefer the most natural code. The duplication of ruling 8 is allowed only when the call or helper provably does not match.
 - **P5.** Reserved areas are never edited for a match; the needed change is reported to the contributor of the area.
 
 ## Index by topic
 
-- Single-use locals, scopes, stores: 1, 2, 3, 10 to 14, 16, 17, 21, 33, 39, 44, 49.
+- Single-use locals, scopes, stores: 1, 2, 3, 10 to 14, 16, 17, 21, 33, 39, 44, 49, 61.
 - Member and variable types: 4, 6, 18, 19, 20, 35, 36, 48.
 - Casts and byte offsets: 38, 40, 45, 47, 53, 54, 55.
 - Helpers, names and written-out code: 25 to 32, 41, 42, 50, 58.
 - Devices kept out of the tree (declared but undefined specialisations, `inline` under the real name): 41, 51.
-- Refusals: 9, 43, 46, 53.
+- Refusals: 9, 43, 53.
+- Defects of the game that are reproduced: 5, 62.
 - Embedded public libraries (zlib, utf8.h, FastLZ): 59.
 - Changes needed in a reserved area: 22, 37, 52.
+- Build environment (the libc++ headers): 63.
 
 ## The decisions
 
@@ -222,6 +224,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 
 - **Rule.** Kept as a helper.
 - **Why.** `popRect` shows the same pattern (ruling 9).
+- **Note.** Named `DevGraphQue::unknown001` since `popRect` matched and calls it too: with two users the single-user naming exception no longer applies.
 
 ### 26. The 20 event `setFlag` and `setDispFlag` helpers
 
@@ -306,6 +309,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Rule.** Kept: the function is defined `inline` under its real name so that `CharaEvaPlayer::update` inlines it, and the standalone copy stays a target (listed by `check`).
 - **Why.** The game inlines exactly this body into `update`; the standalone copy matches except one store order. A renamed helper would be less faithful.
 - **Scope.** Not a licence to hide a function that does not match with `inline`, `static`, an anonymous namespace or a renamed copy. Such a device needs its own decision (see decision 51); a function that does not match is removed from the tree instead.
+- **Status.** `setSpMotWeapon` now matches as an ordinary function: the tail of `CharaWpnAsm::execCmd`, which `stop`, the destructor and `play` inline, stores `unknown10`, `unknown18`, `unknown20` in that order. The device is no longer used there.
 
 ### 42. `DrEnvColiParameter::updateCloudParams`: loops or written out
 
@@ -332,12 +336,12 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Scope.** Not a licence for other casts; the constructor copy form (64-bit plus 32-bit loads) is still open.
 - **Evidence.** `DRCUBE::flush` 0x71007065c0: `add x8,x0,#0xc; add x2,x0,#0x18; b renderCube`; commit `8e052a399`.
 
-### 46. A flat `f32[16]` view of `mm::Mat44`
+### 46. A flat `f32[16]` member of `mm::Mat44`
 
-- **Rule.** Refused. `DrPixlPostObjCubeMapIBL::getViewMatrixForFiltering` and the `CubeMapMultiIBL` one stay blocked.
-- **Why.** The functions produce the game's 64-bit merged constant stores only through `f32 *m = &matrix.rows[0][0]; m[0..15]` (the natural `rows[r][c]` gives 74 instructions, the flat view 70). Walking past the first row is out of bounds, and nothing in the game's symbols shows a flat accessor, union or 16-float constructor on `mm::Mat44` (no `_ZN2mm5Mat44` get, set, data or `operator[]` symbol); a layout change on a shared math type needs such evidence.
-- **Scope.** Revisit if a sibling build shows a flat member.
-- **Evidence.** Commit `214ed626b`.
+- **Rule.** Accepted since 2026-12-23 (refused before, for lack of evidence): `mm::Mat44` holds `union { f32 unknown00[16]; f32 rows[4][4]; }`, the flat member first. Code that walks the sixteen values uses `unknown00[i]`. A pointer walk from `&rows[0][0]` past the first row stays refused.
+- **Why.** clang 3.9 merges two constant stores (`m[10] = 1.0f; m[11] = 0.0f;` into one `str x`) only when it sees both addresses as one add from the same base, which `rows[r][c]` never is (two adds). The game has the merged stores in functions of `gf`, `event`, `ml` and `fw` that share nothing else, and the separate ones where the translation is loaded: the flat member gives both, `rows` alone only the second.
+- **Scope.** The order of the two members matters: clang takes the first one for the addresses, so with `rows` first the union changes nothing. `mm::Mat44` only; another type needs its own evidence.
+- **Evidence.** 16 functions, 3,420 instructions, match with it and had no accepted form without it, among them `gf::GfComBehaviorPc::recieveMessage` (410), `gf::GfComPropertyPc::setup` (330), `ml::DebDraw::setPerspective` (315) and `event::ObjectEffect::update` (294). No function that matched before is lost. No symbol of the game or of a sibling build names the member, so it keeps an `unknownXX` name.
 
 ### 47. gmk `getBdatInfo()` accessors
 
@@ -373,6 +377,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** One template body matches the `GmkEnemy`, `GmkMob` and `GmkRoutedMob` instances, but defining the template also emits the `GmkRoutedEnemy` instance (0x71005e0d5c), which does not match. The unmatched instance stays a target listed by `check` (nothing is hidden), and the three matched instances share the single original body.
 - **Scope.** Not a licence for other templates, unless one shared body matches and the excluded instance stays listed.
 - **Evidence.** Commit `3c1d94104`.
+- **Status.** The `GmkRoutedEnemy` instance now matches with the shared body (helpers that fold the `+0x50` offset into each access), so the undefined specialisation is removed; the device is no longer used.
 
 ### 52. The `s64 / 1000` of the movie and ssd code
 
@@ -435,6 +440,34 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Scope.** Only the libraries above and only the constructs their public source contains. A new library, or a construct the library's source does not have, needs its own decision.
 - **Evidence.** utf8.h (early 2017 revision, 26 functions at 0x7100758bd4-0x71007597e8): without `utf8_weak` clang inlines `utf8str` into `utf8chr` and `utf8size` into `utf8dup` where the game calls them (weak definitions are not inlined); with it all 26 functions match, and `utf8ncat` and `utf8ncpy` only get the game's load and store order with `utf8_restrict` on destination and source. FastLZ (0.1.0, the library's fastlz.c of 19 June 2007; `fastlz_compress`, `fastlz1_compress` 270 instructions, `fastlz2_compress` 355, `fastlz_decompress` 366 with both decompressors inlined, `fastlz_compress_level`): the blocks of `fastlz_decompress` are laid out as in the game only with `__builtin_expect` in the library's two macros (363 instructions and a different order without). zlib 1.2.8 (Nintendo SDK build, `zlibVersion()` returns `1.2.8.f-NINTENDO-SDK-v1`; 31 functions and 2 local statics at 0x71009a5e4c-0x71009a9cb8, one root source per C file because the game links one object per C file): all match written as the library's own source, with the tables byte for byte.
 
+### 60. `inline` for an argument the callee never reads
+
+- **Rule.** Kept: a function whose body never reads one of its parameters, while the game computes that argument at a call in the same unit, is defined `inline` under its real name. The standalone copy must still match and stays a target listed by `check`. Users: `GfComEffectCaster::updateParam` (fourth argument, `effectStart`) and `event::QuestManager::setComp` (third argument, `StatusManager::change`).
+- **Why.** clang's DeadArgumentElimination replaces an unused argument with `undef` at a call to a strong definition of the unit and keeps it at a call to a linkonce_odr one, so the game's caller code only appears with an inline definition. No other natural source keeps the argument: `(void)p;` does not, and a dead local or empty statement that does is refused (lessons, 2026-12-20).
+- **Scope.** Only the unused-argument case, measured both ways. Not a licence for `inline` to make a caller inline a body the game calls, nor for a function that does not match (decision 41).
+- **Evidence.** `StatusManager::change` (0x71000f7294): `cmp w22, #0; cset w3, ne` before `bl setComp` at 0x71000f74c0; 1836 instructions with `inline`, the argument dropped without it. `setComp` matches (88) either way. Splitting `quest_manager.cpp` out of the unit also keeps the argument but breaks `StatusManager::judge` (510 against 517), which inlines `QuestManager`, so the two files are one game unit.
+
+### 61. A single-use local for a value or an array element, as a last resort
+
+- **Rule.** Accepted when no other form matches: a local used once that names a value (`const f32 frame = ...;`, `u32 size = ...;`) or an element of an array (`u32 &type = weaponTypes[i];`). It carries no comment in the source: the forms tried without it go in the attempt's record, not in the code.
+- **Why.** Naming a value or an element before using it is ordinary code, and the reader learns nothing from a comment about the compiler.
+- **Scope.** Every other form is tried first (helpers, accessors, order of the statements, reading the member again): several functions held for such a local matched with a better form. Any other reference, for example to a member or a flag, stays refused, and so do the `word` and `mask` locals of decision 9.
+- **Evidence.** `ml::DrMdoMat::setupResource` (0x7100805e6c, 163 instructions), `gf::GfFieldLod::BdatInfo::update` (133), `gf::GfMenuObjDrArtsSet2::setupWpnTypeIcon` (0x710044bc18, 485).
+
+### 62. An uninitialised read that the game itself does
+
+- **Rule.** Accepted when the game's code shows it: a variable that the game passes, copies or tests on a path where nothing writes it is left unwritten on that path in the source too. A comment at the read cites this decision, the addresses that show it and the forms tried that write the variable first.
+- **Why.** It is a defect of the original code. Writing the variable adds stores that the game does not have, so the corrected form is neither the original source nor a match.
+- **Scope.** All three are needed: the disassembly shows the read and no write on the path, the forms that define the value have been measured and do not match, and the read is not a dead argument. An argument that the caller never sets because the callee, defined in the unit, does not read it is written with its real value (ruling 6 and decision 60). Never used to reach a register or a stack slot.
+- **Evidence.** `ml::DrPixlMan::debugRenderCube` (0x7100847774, 304) and `debugRenderCubeArray` (0x7100847c34, 307): the matrix for a face above 5 and the last components of the parameter vector. `ml::DrShdLgtTileBasedDr::render` (0x710089ee60, 1262): the size of a shadow map that does not exist.
+
+### 63. The threading types of the console in libc++
+
+- **Rule.** The sysroot of `flake.nix` patches the `__threading_support` header of libc++ 3.9.1 (`nix/libcxx-console-threading.patch`): `std::mutex` and `std::condition_variable` hold the types of `nn::os`, 0x20 and 8 bytes, not those of pthread (40 and 48). The functions behind them are declared only.
+- **Why.** The game was built with the console's libc++. With the pthread types `ml::DevFileTh::Impl` cannot be declared, since its members after the condition variable have other offsets.
+- **Scope.** The mutex and the condition variable. Thread, thread id and thread local storage stay as they are: the game's code does not use them. The layouts come from the public interface and from the stores of the game's constructor; no SDK header is used. libc++ 3.9.1 has no external threading API (added in 4.0), hence the patch.
+- **Evidence.** `static_assert`s on `DevFileTh::Impl` (size 0x5a3d0, condition variable at 0x5a3a8, mutex at 0x5a3b0). Its constructor (0x710073035c, 465), destructor (0x7100730bbc, 531), `thUpdate` (0x710072ff08, 277) and `appendRequest` (0x7100733530, 127) match, and no other function changes.
+
 ### Everything else
 
 Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkEnd`, `loadStart`, `GfComBehaviorMob`, `initMpfMapParts`, `readMpfModelCheck`, `playAuto`, `VoicePlayer`, `EffectLodManager`, `WorldMap` destructor and `getFloor`, `HanaParts`, `setupAddBooster`, `LinkJump`, three `initialize`, `EvTheater`, `ProcException::wkRender`, `createLookIK`, `shadowRender`, `DrMdoNomAfterImage`, `ItemList2`, `MissionList`, `gevChangeScenarioFlag`, `LvUp`, `Launch`...) follow those rulings: restore any that is not on `main` yet.
@@ -443,6 +476,7 @@ Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkE
 
 Changes that no decision above makes and that wait for the contributor of the area. None blocks a match outside the reserved areas.
 
+- `battle`: `bool btl::BattleCharacter::SetFallDead();` declared in `battle_character.h` (game symbol `_ZN3btl15BattleCharacter11SetFallDeadEv`) makes `gf::GfComBehaviorEnemy::update` (0x7100514f70, 503 instructions) match.
 - `anm::JobQueue::getJobCount()` (decision 22).
 - `DevPadNx` in `include/nn/hid.h` and `EventData::unknown0c_f32` (decision 37).
 - `nn::TimeSpan` members for the reciprocal-multiply divisions (decision 52).
@@ -452,3 +486,10 @@ Changes that no decision above makes and that wait for the contributor of the ar
 - `eflib` `SendParam` constructor: the game's inlined constructor stores `unknowna3 = 1` after `unknowna2 = 0` (seen in `GmkJump`, `GmkCollection` and `GmkWarp` `validateIconPos`, 0x7100613680, 0x7100608108, 0x71006148a0). Moving the assignment in `include/eflib/effect_send_param.h` fixes that part of those functions.
 - `ui::UIListInfoBase::getSize` signedness: the game compares the event index with the list size as signed integers (`GfMenuObjMercenaryForm::UnitListener::reciveEvent`, `cmp w20, w0; b.ge` at 0x7100492a54 and 0x7100492aec), while the reserved header declares `u32`. The matching form casts it, and the same cast is already used in `GfMenuCharDataAdapter`, `GfMenuArtsAdapter`, `GfMenuFieldSkillAdapter::ListConverter::getFieldSkill`, `GfMenuObjBladeCreate`, `GfMenuObjCommonJog`, `GfMenuObjInn` and `GfMenuObjOption`. By P1 the likely cause is the return type of `getSize`; the question is whether it is `int`.
 - A `void *` or typed view of `EventData`'s 0x08 slot would remove the `reinterpret_cast` of `event.unknown08_u64` in `GfMenuObjBalloon::SelMoneyListener::reciveEvent` (commit `7106fde12`) and `GfMenuObjQuestReward::RewardListener::reciveEvent`. Low priority.
+- `anm`: `AnimResAsmResolver::restoreBinding` returns `bool` in the game, while `include/anm/anm_res_resolver.h` declares the base `void`; `resolvePackFiles` needs `ResStateArray` (`include/anm/anm_res_asm.h`) to expose its pointer array at +0x08 and count at +0x10.
+- `anm`: `anm::TransformUtil::calcShortestRotation(const mm::Vec3 &, const mm::Vec3 &, mm::Quat *)` (0x71001661d0) declared in `include/anm/anm_transform_util.h` makes `skd::CalcUtil::applyPose` (0x7100981764, 326 instructions) match; `skd::setResCollision`, `setResConstraint` and `DynamicsImporter::importXML` need `anm::XmlInterface` and `anm::ElementHandle` defined; `skd::CalcUtil::initNodes` (0x710097e3c0) repeats a file-static bone-by-nullable-name lookup of `gf_com_model.cpp` that a shared accessor in `include/anm/anm_skeleton.h` would replace. The IK solvers (`SphericalCoordinatesIkSolver::solve` 0x7100186524 matched in a scratch unit) need the anm `TwoJointIKSolver`, `LookAtIKSolver`, `SpineIKSolver` and `FootPlacementIKSolver` classes.
+- `wnd`: `WindProbe::update` needs an inline setter in `include/wnd/wnd_object.h` (its `unknown58` read as the filter); `WindManager::buildWorld` needs a non-const `wnd::Array::operator[]` and a typed area table in `ResWind`.
+- `nn`: `nn::os::TimerEventType` (0x40 bytes, 8-aligned) with `InitializeTimerEvent`, `FinalizeTimerEvent`, `StartPeriodicTimerEvent`, `StopTimerEvent` and `WaitTimerEvent`, and `nn::hid::VibrationNode::DefaultVibrationSampleInterval` (`ml::DevPadNx::Impl::stateInitialize` 0x71007253a8, `stateFinalize` 0x710072547c, `release` 0x7100727db8, `pad_detail::initializeVidThread` 0x7100724f78, `finalizeVidThread` 0x7100724ff8, `VibrationNodeThreadFunction` 0x7100724ea8; patches in `work/leftovers/MlOther20/`). `nn::codec::OpusDecoder::DecodeInterleaved(size_t *, int *, s16 *, size_t, const void *, size_t)`, `GetWorkBufferSize(int, int) const` and `Initialize(int, int, void *, size_t)` (ssd `StreamController::ExecOpusDecode` 0x710099fd34 and `ExecOpenStream` 0x710099f514); `nn::mem::StandardAllocator::Reallocate`, `GetSizeOf`, `GetAllocatableSize` and `GetTotalFreeSize`; `movie::Decoder` virtual at vtable +0x80, the `movie::Buffer` accessors and a `Status` value 0x3000 (`AudioVideoWorkerThreadFunction` 0x7100698ab0, `GenerateFixedSizeAudioFrame` 0x7100696f84).
+- `ui`: `UIStreamManager::createImage(const mm::mtl::FixStr<32> &, u32, const char *, u32)` declared in `ui_stream_manager.h` (`GfMenuObjZoneMap::seqTexLoad` 0x71004f23fc); a `u16` view of `EventData` from 0x08 (`GfMenuObjFieldSkill::openTotalInfo` 0x7100469de8).
+- `cloud`: `CloudMan::getPixelMem` returning the `u32` of `CloudObjReduction::getPixelMem`, since `DrPixlMemMan::setupMemBuff` (0x7100849fc4) stores `w0` after the call at 0x710084a674 (requested on #126; draft in `work/leftovers/DrPixlMem-2/`).
+- `grlib`: `CGLibRenderArrayCubeMap` deriving from `CGLibRenderTargetBase` in `include/grlib/cglib_render_array.h`, since the game calls `setColorInvalidate` on it (`DrPixlPostObjCubeMapMultiIBL::relightCubeMap2`, 435 against 438 instructions without it).

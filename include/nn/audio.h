@@ -175,5 +175,48 @@ void SetBufferMixerInputOutput(BufferMixerType *mixer, const s8 *input, const s8
 void SetBufferMixerVolume(BufferMixerType *mixer, int index, float volume);
 void SetBufferMixerEnabled(BufferMixerType *mixer, bool enable);
 
+// The audio out API. nnheaders has no declaration of it: the names and signatures come from the imports of the game
+// (for example _ZN2nn5audio19OpenDefaultAudioOutEPNS0_8AudioOutERKNS0_17AudioOutParameterE), the enumerators of
+// SampleFormat from nnheaders include/nn/audio.h. The sizes come from AudioOutRenderer: AudioOut is the 0x168 byte
+// region between 0x200 and 0x368, AudioOutBuffer the 0x28 byte stride of the three buffers at 0x3a0, and
+// AudioOutParameter the 8 byte stack object of AudioOutRenderer::Open. The members are unknown.
+enum SampleFormat : u32 {
+  SampleFormat_Invalid,
+  SampleFormat_PcmInt8,
+  SampleFormat_PcmInt16,
+  SampleFormat_PcmInt24,
+  SampleFormat_PcmInt32,
+  SampleFormat_PcmFloat,
+  SampleFormat_Adpcm,
+};
+
+struct alignas(8) AudioOut {
+  u8 _00[0x168];
+};
+
+struct alignas(8) AudioOutBuffer {
+  u8 _00[0x28];
+};
+
+struct AudioOutParameter {
+  s32 sampleRate;
+  u8 _04[0x04];
+};
+
+void InitializeAudioOutParameter(AudioOutParameter *parameter);
+Result OpenDefaultAudioOut(AudioOut *audioOut, const AudioOutParameter &parameter);
+int GetAudioOutChannelCount(const AudioOut *audioOut);
+SampleFormat GetAudioOutSampleFormat(const AudioOut *audioOut);
+int GetAudioOutSampleRate(const AudioOut *audioOut);
+size_t GetSampleByteSize(SampleFormat format);
+void SetAudioOutBufferInfo(AudioOutBuffer *buffer, void *data, size_t bufferSize, size_t dataSize);
+bool AppendAudioOutBuffer(AudioOut *audioOut, AudioOutBuffer *buffer);
+Result StartAudioOut(AudioOut *audioOut);
+void StopAudioOut(AudioOut *audioOut);
+void CloseAudioOut(AudioOut *audioOut);
+AudioOutBuffer *GetReleasedAudioOutBuffer(AudioOut *audioOut);
+void *GetAudioOutBufferDataPointer(const AudioOutBuffer *buffer);
+size_t GetAudioOutBufferDataSize(const AudioOutBuffer *buffer);
+
 } // namespace audio
 } // namespace nn

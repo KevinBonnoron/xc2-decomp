@@ -6,6 +6,9 @@
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_set.h"
+#include "ml/rand.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 
 namespace gmk {
 
@@ -15,6 +18,31 @@ void AGmkBase::disposeBase() {
   m_createBaseInfo.m_ownerGmkEnemyList = nullptr;
   m_createBaseInfo.m_xform = nullptr;
   m_createBaseInfo.unknown10 = nullptr;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Forms tried without it, in Xform::toMatrix (0x71005e1b80): unknown010 on a local with the members, a Vec3 copy, reference or pointer, a helper taking the matrix to fill, and x, z, y locals.
+static inline mm::Mat44 makeScaleMatrix(const mm::Vec3 &scale) {
+  mm::Mat44 matrix;
+  matrix.unknown007(mm::Vec3(0.0f, 0.0f, 0.0f));
+  matrix.rows[0][0] = scale.x;
+  matrix.rows[1][1] = scale.y;
+  matrix.rows[2][2] = scale.z;
+  return matrix;
+}
+
+mm::Mat44 &Xform::toMatrix(mm::Mat44 &matrix, bool isNoScale) const {
+  mm::Vec3 position = unknown00;
+  mm::Mat44 rotation;
+  rotation.unknown011(unknown10);
+  mm::Mat44 translation;
+  translation.unknown007(position);
+  if (isNoScale) {
+    matrix = rotation * translation;
+  } else {
+    matrix = makeScaleMatrix(unknown20) * rotation * translation;
+  }
+  return matrix;
 }
 
 u8 *AGmkBase::getBindedBdatFp() const { return m_createBaseInfo.m_ownerGmkEnemyList->getBindedBdatFp(); }
@@ -39,6 +67,57 @@ f32 AGmkBase::getYSnapRayLength() const {
   default:
     return 1.0f;
   }
+}
+
+mm::Vec3 &AGmkBase::getPositionInShape(mm::Vec3 &position, bool isRandom) const {
+  switch (m_createBaseInfo.unknown10->unknown0c) {
+  case SHAPE_TYPE_UNKNOWN_0:
+  case SHAPE_TYPE_UNKNOWN_1:
+    position = m_createBaseInfo.m_xform->unknown00;
+    break;
+  case SHAPE_TYPE_UNKNOWN_2: {
+    f32 rotX = isRandom ? ml::mtRandf1(6.2831855f) : 0.0f;
+    f32 rotY = ml::mtRandf1(6.2831855f);
+    mm::Mat44 rotation;
+    rotation.setRotXYZ(mm::Vec3(rotX, rotY, 0.0f));
+    mm::Vec3 point(0.0f, 0.0f, ml::mtRandf1(0.5f));
+    mm::Vec3 offset = mm::unknown019(rotation, point);
+    mm::Mat44 matrix;
+    getMatrix(matrix, false);
+    position = matrix.unknown023(offset);
+    break;
+  }
+  case SHAPE_TYPE_UNKNOWN_3: {
+    const Xform &xform = *m_createBaseInfo.m_xform;
+    f32 x = ml::mtRandf1(-xform.unknown20.x, xform.unknown20.x);
+    f32 y = isRandom ? ml::mtRandf1(-xform.unknown20.y, xform.unknown20.y) * 0.5f : 0.0f;
+    f32 z = ml::mtRandf1(-xform.unknown20.z, xform.unknown20.z);
+    mm::Vec3 point(x * 0.5f, y, z * 0.5f);
+    mm::Mat44 matrix;
+    getMatrix(matrix, true);
+    position = matrix.unknown023(point);
+    break;
+  }
+  case SHAPE_TYPE_UNKNOWN_4: {
+    f32 rotX = isRandom ? ml::mtRandf1(6.2831855f) : 0.0f;
+    f32 rotY = ml::mtRandf1(6.2831855f);
+    mm::Mat44 rotation;
+    rotation.setRotXYZ(mm::Vec3(rotX, rotY, 0.0f));
+    mm::Vec3 point(0.0f, 0.0f, ml::mtRandf1(0.5f));
+    mm::Vec3 offset = mm::unknown019(rotation, point);
+    f32 height = isRandom ? ml::mtRandf1(-m_createBaseInfo.m_xform->unknown20.y, m_createBaseInfo.m_xform->unknown20.y) : 0.0f;
+    mm::Mat44 matrix;
+    getMatrix(matrix, false);
+    position = matrix.unknown023(mm::Vec3(offset.x, height, offset.z));
+    break;
+  }
+  // The copy of cases 0 and 1 is written again: with the labels grouped, the game's jump table is not reached (270
+  // instructions against 264; without this default, 271).
+  default:
+    position = m_createBaseInfo.m_xform->unknown00;
+    break;
+  }
+  return position;
 }
 
 bool AGmkBase::getYSnapPosInShape(mm::Vec3 &position) const {

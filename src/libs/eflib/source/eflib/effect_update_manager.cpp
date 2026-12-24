@@ -1,3 +1,4 @@
+#include <math.h>
 #include <new>
 #include <string.h>
 
@@ -7,12 +8,14 @@
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat34.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mtl/alloc_handle.h"
+#include "ptlib/emitter/compute/particle_emitter_compute.h"
 #include "ptlib/emitter/particle_emitter_manager.h"
 #include "ptlib/emitter/particle_emitter_param.h"
 #include "ptlib/forcefield/particle_force_field.h"
@@ -194,6 +197,52 @@ void SystemManager::kizunaTail() {
 
 SystemManager::CommandList *SystemManager::getCommandPtr(u32 index) { return index == 0 ? &unknown220[0] : &unknown220[1]; }
 
+void SystemManager::updateKizunaPos(int index, KizunaWork &work) {
+  ptlib::emitter::EmitterManager *manager = ptlib::emitter::EmitterManager::getPtr();
+  if (manager == nullptr) {
+    return;
+  }
+  ptlib::emitter::EmitterManager::KizunaWork &dest = manager->unknown00[manager->unknown1790][index];
+  dest.unknown000 = work.unknown000;
+  dest.unknown154 = work.unknown154;
+  dest.unknown158 = work.unknown158;
+  dest.unknown15c = work.unknown15c;
+  dest.unknown160 = work.unknown160;
+  // The game adjusts each accumulated angle by 100 once when it is strictly outside [-100, 100], so +100 and -100
+  // stay where they are.
+  f32 x = dest.unknown164 + work.unknown164;
+  if (x > 100.0f) {
+    x -= 100.0f;
+  }
+  if (x < -100.0f) {
+    x += 100.0f;
+  }
+  dest.unknown164 = x;
+  f32 y = dest.unknown168 + work.unknown168;
+  if (y > 100.0f) {
+    y -= 100.0f;
+  }
+  if (y < -100.0f) {
+    y += 100.0f;
+  }
+  dest.unknown168 = y;
+  dest.unknown16c = work.unknown16c;
+  // The original copies the single-byte flags in this order rather than by offset; the order is observable in the game's
+  // store sequence.
+  dest.unknown148 = work.unknown148;
+  dest.unknown14a = work.unknown14a;
+  dest.unknown14c = work.unknown14c;
+  dest.unknown14e = work.unknown14e;
+  dest.unknown149 = work.unknown149;
+  dest.unknown14b = work.unknown14b;
+  dest.unknown14d = work.unknown14d;
+  dest.unknown14f = work.unknown14f;
+  dest.unknown150 = work.unknown150;
+  dest.unknown140 = work.unknown140;
+  dest.unknown151 = work.unknown151;
+  dest.unknown152 = work.unknown152;
+}
+
 void SystemManager::addCommand(const EsCommand &command) {
   if (unknown7824f != 0) {
     ptlib::efMsg("addCommandError!!");
@@ -245,6 +294,117 @@ void SystemManager::apply(const ptlib::DrDrawWorkInfoEF *info) {
 
 void SystemManager::opacityRender(const ptlib::DrDrawWorkInfoEF *info) {}
 
+void SystemManager::updateCam(const ptlib::DrDrawWorkInfoEF *info) {
+  if (info == nullptr) {
+    return;
+  }
+  ptlib::CamParam &camParam = ptlib::ParticleManager::get()->getCamParam();
+  camParam.m_viewMatrix = info->unknown110;
+  camParam.unknown40 = info->unknown0d0;
+  camParam.unknown12c = info->unknown560;
+  camParam.unknown80.unknown009(info->unknown110, info->unknown190);
+  mm::Mat34 &rotation = camParam.unknownc0;
+  rotation = mm::Mat34::identity;
+  for (u32 row = 0; row < 2; row++) {
+    for (u32 column = 0; column < 3; column++) {
+      rotation.rows[row][column] = info->unknown0d0.rows[row][column];
+    }
+  }
+  f32 value01 = rotation.rows[0][1];
+  f32 value10 = rotation.rows[1][0];
+  f32 value02 = rotation.rows[0][2];
+  f32 value12 = rotation.rows[1][2];
+  rotation.rows[1][0] = value01;
+  rotation.rows[0][1] = value10;
+  f32 value21 = rotation.rows[2][1];
+  f32 value20 = rotation.rows[2][0];
+  rotation.rows[0][2] = value20;
+  rotation.rows[2][0] = value02;
+  rotation.rows[2][1] = value12;
+  rotation.rows[1][2] = value21;
+  mm::Vec3 position = info->unknown0b0;
+  mm::Vec3 direction = info->unknown0c0 - position;
+  direction.unknown002();
+  camParam.unknown120 = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+  camParam.unknown124 = -atan2f(direction.x, -direction.z);
+  camParam.unknown128 = info->unknown0d0.rows[3][1];
+}
+
+void SystemManager::MainLoop(const ptlib::DrDrawWorkInfoEF *info) {
+  if (info->unknown560 == 0) {
+    unknown7824e++;
+  }
+  updateCam(info);
+  if (info->unknown560 == 0) {
+    es_command_core();
+  }
+  ptlib::ParticleManager::get()->move();
+  if (info->unknown560 == 0 && unknown7824f >= 3) {
+    unknown220[0].clear();
+    unknown220[1].clear();
+    ptlib::ParticleManager::get()->emitter_set_free_all(unknown78248);
+    unknown78248 = false;
+    unknown7824f = 0;
+  }
+  ptlib::emitter::ComputeManager::getPtr()->resetUpdate();
+}
+
+void SystemManager::alphaRender(const ptlib::DrDrawWorkInfoEF *info) {
+  if (unknown0a) {
+    ptlib::ParticleManager::get()->setDrInfo(info);
+    updateCam(info);
+    ptlib::emitter::ComputeManager::getPtr()->update(info->unknown560);
+    MainDraw(info, info->unknown560, false);
+  }
+}
+
+void SystemManager::tail(bool flag) {
+  if (unknown7824f != 0) {
+    unknown7824f++;
+  }
+  if (ptlib::forcefield::FfManager::getPtr() != nullptr) {
+    for (u32 i = 0; i < unknown10.size(); i++) {
+      ptlib::forcefield::FfManager::getPtr()->addForce(unknown10[i]);
+    }
+  }
+  unknown10.clear();
+  getCommandPtr(unknown7824c == 0)->clear();
+  kizunaTail();
+  ptlib::ParticleManager::get()->tail();
+  for (size_t i = 0; i < unknown220[0].size(); i++) {
+    EsCommand &command = unknown220[0][i];
+    switch (command.unknown00) {
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 20:
+    case 21:
+      ptlib::HashManager::get()->add(command.unknown10);
+      break;
+    }
+  }
+  for (size_t i = 0; i < unknown220[1].size(); i++) {
+    EsCommand &command = unknown220[1][i];
+    switch (command.unknown00) {
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 20:
+    case 21:
+      ptlib::HashManager::get()->add(command.unknown10);
+      break;
+    }
+  }
+  if (!flag) {
+    if (!ptlib::ParticleManager::getPtr()->getFxParam()->unknown0d) {
+      unknown7824d = ~unknown7824d & 1;
+    }
+  }
+  unknown7824c = ~unknown7824c & 1;
+}
+
 void SystemManager::blurRender(const ptlib::DrDrawWorkInfoEF *info) {
   if (info->unknown560 != 0) {
     return;
@@ -280,9 +440,9 @@ void SystemManager::getEFP(IEffectCallBack *callback, int, int, const char *name
 void SystemManager::es_conv_param(ptlib::emitter::EmitterParam *param, const SendParam *src) {
   memcpy(param, src, sizeof(mm::Mat44));
   param->unknown6c = src->unknown60.x;
-  param->unknown50.r = src->unknown70;
-  param->unknown50.g = src->unknown74;
-  param->unknown50.b = src->unknown78;
+  param->unknown50.r = src->unknown70.x;
+  param->unknown50.g = src->unknown70.y;
+  param->unknown50.b = src->unknown70.z;
   param->unknown40 = src->unknown40;
   memcpy(&param->unknown60, &src->unknown50, sizeof(mm::Pnt<f32>));
   param->unknown70 = src->unknowna2;
@@ -301,6 +461,241 @@ void SystemManager::es_conv_param(ptlib::emitter::EmitterParam *param, const Sen
   memcpy(&param->unknown90, &src->unknown9c, sizeof(u32));
   param->unknown68 = src->unknown98;
   param->unknown94 = src->unknowna8;
+}
+
+void SystemManager::es_pause(bool isPause) {
+  EsCommand command;
+  command.unknown00 = 1;
+  command.unknown10 = isPause;
+  addCommand(command);
+}
+
+u64 SystemManager::es_pack_regist(void *data, u32 size) {
+  EsCommand command;
+  command.unknown00 = 21;
+  command.unknown08 = reinterpret_cast<u64>(data);
+  command.unknown10 = size;
+  addCommand(command);
+  return reinterpret_cast<u64>(data);
+}
+
+void SystemManager::es_pack_free(u64 pack) {
+  EsCommand command;
+  command.unknown00 = 22;
+  command.unknown08 = pack;
+  addCommand(command);
+}
+
+u64 SystemManager::es_regist(void *data, u32 size) {
+  EsCommand command;
+  command.unknown00 = 20;
+  command.unknown08 = reinterpret_cast<u64>(data);
+  command.unknown10 = size;
+  addCommand(command);
+  return reinterpret_cast<u64>(data);
+}
+
+u32 SystemManager::es_create(void *data, bool isLoop) {
+  u32 handle = 0;
+  if (data != nullptr) {
+    handle = ptlib::HashManager::get()->get_create_key();
+    EsCommand command;
+    command.unknown00 = 2;
+    command.unknown08 = reinterpret_cast<u64>(data);
+    command.unknown10 = handle;
+    command.unknownd0.unknown00 = isLoop;
+    addCommand(command);
+  }
+  return handle;
+}
+
+void SystemManager::es_set_param_pos_only(u32 handle, const SendParam *param) {
+  EsCommand command;
+  command.unknown00 = 6;
+  command.unknown10 = handle;
+  command.unknown08 = 0;
+  command.unknown20 = *param;
+  addCommand(command);
+}
+
+void SystemManager::es_set_param_pos_only2(u32 handle, const SendParam *param) {
+  EsCommand command;
+  command.unknown00 = 7;
+  command.unknown10 = handle;
+  command.unknown08 = 0;
+  command.unknown20 = *param;
+  addCommand(command);
+}
+
+void SystemManager::es_set_category(u32 handle, u32 category) {
+  EsCommand command;
+  command.unknown00 = 18;
+  command.unknown08 = 0;
+  command.unknown10 = handle;
+  command.unknown20.unknown9c = category;
+  addCommand(command);
+}
+
+void SystemManager::es_set_param(u32 handle, const SendParam *param) {
+  EsCommand command;
+  command.unknown00 = 9;
+  command.unknown10 = handle;
+  command.unknown08 = 0;
+  command.unknown20 = *param;
+  addCommand(command);
+}
+
+void SystemManager::es_set_param(void *data, const SendParam *param) {
+  EsCommand command;
+  command.unknown00 = 9;
+  command.unknown08 = reinterpret_cast<u64>(data);
+  command.unknown10 = 0;
+  command.unknown20 = *param;
+  addCommand(command);
+}
+
+void SystemManager::es_set_alpha(u32 handle, f32 alpha) {
+  EsCommand command;
+  command.unknown00 = 13;
+  command.unknown08 = 0;
+  command.unknown10 = handle;
+  command.unknown20.unknown40.a = alpha;
+  addCommand(command);
+}
+
+void SystemManager::es_set_viewnum(u32 handle, int viewnum) {
+  EsCommand command;
+  command.unknown00 = 14;
+  command.unknown08 = 0;
+  command.unknown10 = handle;
+  command.unknown20.unknowna3 = viewnum;
+  addCommand(command);
+}
+
+u32 SystemManager::es_create(void *data, const SendParam *param, bool isLoop) {
+  u32 handle = 0;
+  if (data != nullptr) {
+    handle = ptlib::HashManager::get()->get_create_key();
+    EsCommand command;
+    command.unknown00 = 3;
+    command.unknown08 = reinterpret_cast<u64>(data);
+    command.unknown10 = handle;
+    command.unknownd0.unknown00 = isLoop;
+    command.unknown20 = *param;
+    addCommand(command);
+  }
+  return handle;
+}
+
+u32 SystemManager::es_create(void *data, const SendParam *param, const IEffectCallBack *callback, int unknown, int category, bool isLoop) {
+  u32 handle = 0;
+  if (data != nullptr) {
+    handle = ptlib::HashManager::get()->get_create_key();
+    EsCommand command;
+    command.unknown00 = 5;
+    command.unknown08 = reinterpret_cast<u64>(data);
+    command.unknown10 = handle;
+    command.unknown20 = *param;
+    command.unknownd0.unknown00 = isLoop;
+    command.unknownd0.unknown08 = callback;
+    command.unknownd0.unknown10 = unknown;
+    command.unknownd0.unknown14 = category;
+    addCommand(command);
+  }
+  return handle;
+}
+
+u32 SystemManager::es_create_cas(void *data, const IEffectCallBack *callback, int unknown, f32 value, bool isLoop) {
+  u32 handle = 0;
+  if (data != nullptr) {
+    handle = ptlib::HashManager::get()->get_create_key();
+    EsCommand command;
+    command.unknown00 = 4;
+    command.unknown08 = reinterpret_cast<u64>(data);
+    command.unknown10 = handle;
+    command.unknownd0_1.unknown00 = isLoop;
+    command.unknownd0_1.unknown08 = callback;
+    command.unknownd0_1.unknown10 = unknown;
+    command.unknownd0_1.unknown14 = value;
+    addCommand(command);
+  }
+  return handle;
+}
+
+void SystemManager::es_set_param_cas(u32 handle, const IEffectCallBack *callback, const char *name, int unknown, f32 value, int category) {
+  EsCommand command;
+  command.unknown00 = 12;
+  command.unknown10 = handle;
+  command.unknownd0_3.unknown00 = callback;
+  if (name != nullptr) {
+    command.unknownd0_3.unknown08 = true;
+    strcpy(command.unknownd0_3.unknown10, name);
+  } else {
+    command.unknownd0_3.unknown08 = false;
+  }
+  command.unknownd0_3.unknown09 = unknown;
+  command.unknownd0_3.unknown0a = category;
+  command.unknownd0_3.unknown0c = value;
+  addCommand(command);
+}
+
+void SystemManager::es_set_param_cas(u32 handle, const IEffectCallBack *callback, const SendParam *param) {
+  EsCommand command;
+  command.unknown00 = 11;
+  command.unknown10 = handle;
+  command.unknownd0_2.unknown00 = callback;
+  command.unknown20 = *param;
+  addCommand(command);
+}
+
+void SystemManager::es_set_disp(u32 handle, int isDisp) {
+  EsCommand command;
+  command.unknown00 = 16;
+  command.unknown08 = 0;
+  command.unknown10 = handle;
+  command.unknownd0_4 = isDisp;
+  addCommand(command);
+}
+
+void SystemManager::es_fade_core(void *data, u32 handle, int frame) {
+  if (data == nullptr && handle == 0) {
+    return;
+  }
+  EsCommand command;
+  command.unknown00 = 19;
+  command.unknown08 = reinterpret_cast<u64>(data);
+  command.unknown10 = handle;
+  command.unknownd0_2.unknown00 = nullptr;
+  command.unknownd0_2.unknown08 = frame;
+  addCommand(command);
+}
+
+int SystemManager::es_isalive(u32 handle) {
+  if (handle == 0) {
+    return 0;
+  }
+  CommandList *commands = getCommandPtr(unknown7824c);
+  for (size_t i = 0; i < commands->size(); i++) {
+    EsCommand &command = (*commands)[i];
+    switch (command.unknown00) {
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 20:
+    case 21:
+      if (command.unknown10 == handle) {
+        return 1;
+      }
+      break;
+    }
+  }
+  if (ptlib::HashManager::getPtr() != nullptr) {
+    if (ptlib::HashManager::getPtr()->check(handle)) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 } // namespace effect

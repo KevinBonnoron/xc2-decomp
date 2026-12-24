@@ -42,8 +42,11 @@ const char *CharaPlayAction::type2idle(int type) { return reinterpret_cast<const
 
 const char *CharaPlayAction::type2name(int type) { return reinterpret_cast<const char *>(Bdat::getValCheck(Bdat::getFP("EVT_acttype"), "name", type, 7)); }
 
+// Inferred role: no blend while the event is skipped; original name unknown. Users: stanby and idle (ruling 9).
+static bool unknown006(bool isBlend) { return mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() ? false : isBlend; }
+
 void CharaPlayAction::stanby(int type, f32 life, bool isBlendIn, bool isBlendOut) {
-  bool isBlend = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() ? false : isBlendIn;
+  bool isBlend = unknown006(isBlendIn);
   type2cmd(type, 0);
   type2stat(type, 0);
   type2stat(type, 1);
@@ -151,6 +154,82 @@ void CharaPlayAction::clr() {
     unknown38 = "";
   }
   unknown08 &= ~(FLAG_UNKNOWN_2 | FLAG_UNKNOWN_6 | FLAG_UNKNOWN_7);
+}
+
+// The equal cases of the two model switches are written one by one, as in play (ruling 8): grouped labels give 10 differing rows of 228.
+void CharaPlayAction::idle() {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(unknown10);
+  if (obj != nullptr && (unknown08 & FLAG_UNKNOWN_6) != 0) {
+    const char *cmd = type2cmd(unknown30, 2);
+    const char *stat = type2stat(unknown30, 2);
+    const char *idleStat = type2idle(unknown30);
+    bool isBlend = unknown006((unknown08 & FLAG_UNKNOWN_4) != 0);
+    if ((unknown08 & FLAG_UNKNOWN_0) != 0) {
+      if (*cmd != '\0') {
+        if (isBlend) {
+          gf::MsgGameTalkAction message(2, false);
+          obj->sendMessage(obj, message);
+        } else {
+          gf::MsgGameTalkAction message(3, true);
+          obj->sendMessage(obj, message);
+        }
+      }
+    } else if (*cmd != '\0') {
+      if (isBlend) {
+        if (unknown30 == ACT_BATTLE) {
+          if (unknown18 != nullptr) {
+            switch (unknown18->unknown18) {
+            case gf::GF_EVT_MODEL_UNKNOWN_0:
+              unknown18->setWeaponFieldCommand();
+              break;
+            case gf::GF_EVT_MODEL_UNKNOWN_1:
+              unknown18->setWeaponFieldCommand();
+              break;
+            case gf::GF_EVT_MODEL_UNKNOWN_2:
+              unknown18->setWeaponFieldCommand();
+              break;
+            case gf::GF_EVT_MODEL_UNKNOWN_5:
+              unknown18->setWeaponFieldCommand();
+              break;
+            default:
+              CharaUtil::execCmd(obj, cmd, stat, stat);
+              break;
+            }
+          }
+        } else {
+          CharaUtil::execCmd(obj, cmd, stat, stat);
+        }
+      } else {
+        if (unknown30 == ACT_BATTLE) {
+          if (unknown18 != nullptr) {
+            switch (unknown18->unknown18) {
+            case gf::GF_EVT_MODEL_UNKNOWN_0:
+              unknown18->setWeaponFieldState();
+              break;
+            case gf::GF_EVT_MODEL_UNKNOWN_1:
+              unknown18->setWeaponFieldState();
+              break;
+            case gf::GF_EVT_MODEL_UNKNOWN_2:
+              unknown18->setWeaponFieldState();
+              break;
+            case gf::GF_EVT_MODEL_UNKNOWN_5:
+              unknown18->setWeaponFieldState();
+              break;
+            default:
+              CharaUtil::setStat(obj, idleStat);
+              break;
+            }
+          }
+        } else {
+          CharaUtil::setStat(obj, idleStat);
+        }
+      }
+    }
+    if (!isBlend) {
+      m_charaDysUpdater->resetDynamics(0);
+    }
+  }
+  clr();
 }
 
 void CharaPlayAction::init() {}

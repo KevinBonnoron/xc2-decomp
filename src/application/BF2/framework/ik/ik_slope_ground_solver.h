@@ -53,6 +53,7 @@ public:
   void solve(const UpdateInfo &info) override;
   const mm::mtl::RTTI *getRTTI() const override;
   void slopeBody(const UpdateInfo &info);
+  mm::Quat calcRotate(const mm::Quat &from, const mm::Quat &to, f32 maxAngle);
   void solveFoot(const UpdateInfo &info);
 
   Description m_description;                                                       // Inferred role: description copied by createImpl; original member name unknown.

@@ -40,6 +40,15 @@ void GfFieldUndulator::dispose() {
   m_bdatInfo.unknown01 = false;
 }
 
+void GfFieldUndulator::update(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame, bool param2) {
+  if (m_bdatInfo.isEnable()) {
+    if (!param2) {
+      castRay(frame, false);
+    }
+    apply(frame);
+  }
+}
+
 void GfFieldUndulator::apply(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame) {
   // The game (0x7100340b30) writes the pitch and the roll blocks out twice. A shared helper taking the angle and the two limits gives 212 instructions against the game's 214
   // (the clamp compare comes out swapped at +0x98, 0x7100340bc8); three ways of writing the clamp tried.

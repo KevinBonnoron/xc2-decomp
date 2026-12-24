@@ -26,15 +26,22 @@ public:
     u32 unknown0d0;    // Inferred role: quarter size depth memory area; original member name unknown.
     u32 unknown0d4;    // Inferred role: global IBL fade list memory area; original member name unknown.
     u32 unknown0d8;    // Inferred role: global IBL index mask memory area; original member name unknown.
-    u8 _0dc[0x0e8 - 0x0dc];
+    u32 unknown0dc;    // Inferred role: global IBL prefiltered cube map array memory area; original member name unknown.
+    u8 _0e0[0x0e8 - 0x0e0];
     u32 unknown0e8[3]; // Inferred role: memory areas of the temporal shadow buffers; original member name unknown.
     u32 unknown0f4[2]; // Inferred role: memory areas of the down depth targets (DrPixlPostMan::setupDepthBuff 0x710084da70); original member name unknown.
     u8 _0fc[0x100 - 0x0fc];
-    u32 unknown100; // Inferred role: memory area of the refraction map target; original member name unknown.
-    u32 unknown104; // Inferred role: memory area of the half size refraction map target (DrPixlPostMan::renderRefractionMap 0x7100842dc0); original member name unknown.
-    u32 unknown108; // Inferred role: memory area of the quarter normal target; original member name unknown.
-    u32 unknown10c; // Inferred role: memory area of the tssao depth target; original member name unknown.
-    u8 _110[0x174 - 0x110];
+    u32 unknown100;       // Inferred role: memory area of the refraction map target; original member name unknown.
+    u32 unknown104;       // Inferred role: memory area of the half size refraction map target (DrPixlPostMan::renderRefractionMap 0x7100842dc0); original member name unknown.
+    u32 unknown108;       // Inferred role: memory area of the quarter normal target; original member name unknown.
+    u32 unknown10c;       // Inferred role: memory area of the tssao depth target; original member name unknown.
+    u32 unknown110[3];    // Inferred role: memory areas of the bloom target and of the two light down targets; original member name unknown.
+    u32 unknown11c;       // Inferred role: bloom target memory area; original member name unknown.
+    u32 unknown120[5][2]; // Inferred role: memory areas of the bloom mip targets; original member name unknown.
+    u32 unknown148;       // Inferred role: bloom target memory area; original member name unknown.
+    u32 unknown14c;       // Inferred role: bloom target memory area; original member name unknown.
+    u8 _150[0x15c - 0x150];
+    u32 unknown15c[6]; // Inferred role: memory areas of the depth of field targets (DrPixlPostObjDepthofField::resetColorBuff 0x710084e20c); original member name unknown.
     u32 unknown174;    // Inferred role: velocity buffer memory offset; original member name unknown.
     u32 unknown178;    // Inferred role: velocity blur buffer memory offset; original member name unknown.
     u32 unknown17c;    // Inferred role: blur output buffer memory offset; original member name unknown.
@@ -49,13 +56,16 @@ public:
     u32 unknown1c8;    // Inferred role: ssao render target memory area; original member name unknown.
     u32 unknown1cc;    // Inferred role: ssao render target memory area; original member name unknown.
     u32 unknown1d0;    // Inferred role: ssao half size render target memory area; original member name unknown.
-    u8 _1d4[0x1e8 - 0x1d4];
-    u32 unknown1e8; // Inferred role: shadow cache objects memory offset; original member name unknown.
-    u32 unknown1ec; // Inferred role: shadow direction depth target memory offset; original member name unknown.
-    u32 unknown1f0; // Inferred role: memory size of one shadow cache object; original member name unknown.
-    u32 unknown1f4; // Inferred role: last shadow cache objects memory offset; original member name unknown.
-    u32 unknown1f8; // Inferred role: last shadow direction depth target memory offset; original member name unknown.
-    u32 unknown1fc; // Inferred role: memory size of one last shadow cache object; original member name unknown.
+    u32 unknown1d4[2]; // Inferred role: memory areas of the two raytrace shadow history targets; original member name unknown.
+    u32 unknown1dc;    // Inferred role: memory area of the raytrace shadow target; original member name unknown.
+    u32 unknown1e0;    // Inferred role: memory area of the first blur target of the raytrace shadow; original member name unknown.
+    u32 unknown1e4;    // Inferred role: memory area of the second blur target of the raytrace shadow; original member name unknown.
+    u32 unknown1e8;    // Inferred role: shadow cache objects memory offset; original member name unknown.
+    u32 unknown1ec;    // Inferred role: shadow direction depth target memory offset; original member name unknown.
+    u32 unknown1f0;    // Inferred role: memory size of one shadow cache object; original member name unknown.
+    u32 unknown1f4;    // Inferred role: last shadow cache objects memory offset; original member name unknown.
+    u32 unknown1f8;    // Inferred role: last shadow direction depth target memory offset; original member name unknown.
+    u32 unknown1fc;    // Inferred role: memory size of one last shadow cache object; original member name unknown.
     u8 _200[0x210 - 0x200];
   };
 
@@ -63,6 +73,8 @@ public:
   virtual ~DrPixlMemMan();
   void setupMemBuff();
   static u32 getDepthSize(u32 &offset, u32 width, u32 height, GrlDepthFormat format);
+  static u32 getImgSize(u32 &offset, u32 width, u32 height, GrlSurfaceFormat format, bool hasMipMap);
+  static u32 getCubeMapArrayImgSize(u32 &offset, u32 width, u32 height, u32 slice, GrlSurfaceFormat format, bool hasMipMap);
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // Role: the memory area `index` of the ssao work targets of the current view. Its only user is DrPixlPostObjTSSAO::resetColorBuff (0x71008c188c, four calls). Form tried without the helper,
@@ -90,6 +102,11 @@ static_assert(offsetof(DrPixlMemMan::unknown001, unknown0f4) == 0x0f4, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown100) == 0x100, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown108) == 0x108, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown10c) == 0x10c, "");
+static_assert(offsetof(DrPixlMemMan::unknown001, unknown110) == 0x110, "");
+static_assert(offsetof(DrPixlMemMan::unknown001, unknown11c) == 0x11c, "");
+static_assert(offsetof(DrPixlMemMan::unknown001, unknown148) == 0x148, "");
+static_assert(offsetof(DrPixlMemMan::unknown001, unknown15c) == 0x15c, "");
+static_assert(offsetof(DrPixlMemMan::unknown001, unknown174) == 0x174, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown18c) == 0x18c, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown1b4) == 0x1b4, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown1c4) == 0x1c4, "");

@@ -3,6 +3,8 @@
 #include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "mm_mtl/reference_object.h"
+#include "ui/event/ui_event_data.h"
+#include "ui/ui_manager.h"
 
 namespace gf {
 
@@ -68,6 +70,48 @@ u32 GfMenuCallManager::getAttachedObject(u32 call) {
     return unknown08[call];
   }
   return 0;
+}
+
+void GfMenuCallManager::reciveUIEvent(const ui::EventData &event, u32 handle) {
+  mm::mtl::FixedVector<unknown001, CONTEXT_UNKNOWN_256> &contexts = get()->unknown1108;
+  switch (event.unknown00) {
+  case 9:
+    for (unknown001 *info = contexts.begin(); info != contexts.end(); ++info) {
+      if (info->m_menuCallContext->unknown14 == handle) {
+        if (info->unknown08 != 0) {
+          ui::EventData reply;
+          reply.unknown00 = 0x42;
+          reply.unknown08 = info->m_menuCallContext->unknown0c;
+          reply.unknown0c = info->m_menuCallContext->unknown10;
+          ui::UIManager::get()->requestObjectEvent(info->unknown08, reply, 0.0f);
+        }
+        info->m_menuCallContext->terminate();
+        mm::mtl::safeRelease(info->m_menuCallContext);
+        contexts.erase(info);
+        break;
+      }
+    }
+    break;
+  case 8:
+    for (unknown001 *info = contexts.begin(); info != contexts.end(); ++info) {
+      if (info->m_menuCallContext->unknown14 == handle) {
+        GfMenuCallContext::GfMenuResult result;
+        result.unknown04 = event.unknown08;
+        result.unknown00 = event.unknown0c;
+        info->m_menuCallContext->addResult(result);
+        if (info->unknown08 != 0) {
+          ui::EventData reply;
+          reply.unknown00 = 0x41;
+          reply.unknown08 = info->m_menuCallContext->unknown0c;
+          reply.unknown0c = info->m_menuCallContext->unknown10;
+          reply.unknown10 = result.unknown04;
+          reply.unknown14 = result.unknown00;
+          ui::UIManager::get()->requestObjectEvent(info->unknown08, reply, 0.0f);
+        }
+      }
+    }
+    break;
+  }
 }
 
 u16 GfMenuCallManager::registString(const ui::UIStr &string) { return m_menuStrLinker.addString(string); }

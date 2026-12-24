@@ -129,6 +129,14 @@ public:
     f32 unknown08; // Inferred role: counter; original member name unknown.
   };
 
+  // Inferred role: delay voice entry; original name unknown.
+  struct unknown009 {
+    u16 unknown00; // Inferred role: time; original member name unknown.
+    u16 unknown02; // Inferred role: priority; original member name unknown.
+    s16 unknown04; // Inferred role: group; original member name unknown.
+    u8 unknown06;  // Inferred role: voice id; original member name unknown.
+  };
+
   struct AI_ACTION_DATA {
     u8 unknown00;  // Inferred role: action; original member name unknown.
     int unknown04; // Inferred role: target; original member name unknown.
@@ -245,6 +253,8 @@ public:
   int GetArtsAttr(const ARTS_DATA &data, u32 attack) const;
   f32 GetAnimationMoveLength(f32, f32, bool);
   bool GetObjectNearPosition(gf::GF_OBJ_HANDLE *handle, gf::GF_OBJ_HANDLE *target, mm::Vec3 &position, mm::Vec3 *, mm::Vec3 *) const;
+  void GetObjectNearPosition(const mm::Vec3 &, const mm::Vec3 &, f32, mm::Vec3 &, mm::Vec3 *) const;
+  void ExitSendPowerProc(f32 time);
   void CalcLocomotionMoveRate(f32 maxRate);
   bool IsNoDamage(bool) const;
   bool GetTargetPosDirection(const mm::Vec3 &position, mm::Vec3 &direction, bool, bool) const;
@@ -264,6 +274,7 @@ public:
   void NotifyEnemyAngry(gf::GF_OBJ_HANDLE *handle);
   void NotifyFriendDead(int id);
   void NotifyKillSpAttack();
+  bool NotifyBuddyAvoid(int level);
   void NotifyLostHateTarget(int);
   void NotifyGetHateTarget(int id, bool isFirst);
   void ResetHate();
@@ -287,6 +298,7 @@ public:
   void StartBladeTimer(BLADE_TIMER_MODE mode);
   void EndBladeTimer(BLADE_TIMER_MODE mode);
   bool PlaySE(BTL_SE se, int number, const mm::Vec3 *position, bool isFollow);
+  void PlayHitSE(int kind, bool isCritical, const mm::Vec3 *position);
   void PlayHitAttrSE(int attribute, const mm::Vec3 *position);
   void PlayHitBulletSE(int attribute, const mm::Vec3 *position);
   int GetIKData(f32 &weight, f32 &height) const;
@@ -298,6 +310,9 @@ public:
   bool IsPriorityReaction(int left, int right) const;
   int GetArtsSlotIndex(int arts) const;
   bool IsBladeArtsEnd() const;
+  const ARTS_SLOT_DATA &GetSupportSlotData(int slot) const;
+  const ARTS_SLOT_DATA &GetArtsSlotData(int slot, bool isTalent, int index) const;
+  void GetSlotArtsData(ARTS_DATA &data, int slot, bool isTalent, int index) const;
   bool IsPerfectAvoid() const;
   gf::GF_OBJ_HANDLE *GetWeaponObjectHandle(bool isAlternate) const;
   void ResetRequestPermit();
@@ -346,7 +361,11 @@ public:
   void HealDirect(u32 value, int, BattleCharacter *healer);
   void HealHpRate(f32 rate, int, BattleCharacter *healer);
   void HealByRate(u32 value, f32 rate, int, BattleCharacter *healer);
+  void HealFriendByRate(u32 value, f32 rate, int, BattleCharacter *healer);
+  void HealFriendHpRate(f32 rate, int, BattleCharacter *healer);
   void ReviveHeal(BattleCharacter *reviver);
+  int IsEnableBladeGuard() const;
+  bool IsEnableCancelReaction() const;
   void AddPartyGauge(f32 value);
   void FluctuatePartyGauge(int);
   bool IsInAttackRange(int slot, f32 *distance) const;
@@ -372,9 +391,11 @@ public:
   gf::GF_OBJ_HANDLE *GetRescueTarget() const;
   void BattleEndInitialize();
   void PreManagerUpdate(const fw::UpdateInfo &updateInfo);
+  void DelayVoiceProc();
   void ManagerUpdate(const fw::UpdateInfo &updateInfo);
   void ResetHateRingData();
   void ResetDelayVoice();
+  void DispBladeLine(bool isOn, f32 time);
   gf::GfObj *GetObject() const;
   gf::GF_OBJ_HANDLE *GetControlCharacterHandle() const;
   gf::GfObj *GetObject(gf::GF_OBJ_HANDLE *handle) const;
@@ -409,6 +430,7 @@ public:
   void NotifyHateElse();
   void SetBladeSupportCondition(int condition);
   void AddIdea(u32 idea, u32 point);
+  bool CheckIdeaJustLevel(int level) const;
   void SetNoDamageTime(f32 time);
   void SetPerfectAvoidTime(f32 time);
   f32 GetFriendEnhanceRate(int enhance, bool) const;
@@ -568,13 +590,9 @@ public:
   u8 _dc4[0xdc7 - 0xdc4];
   u8 unknowndc7_0 : 3; // Inferred role: animation special proc type; original member name unknown.
   u8 : 5;
-  u32 unknowndc8; // Inferred role: animation special proc start; original member name unknown.
-  u32 unknowndcc; // Inferred role: animation special proc end; original member name unknown.
-  s16 unknowndd0; // Inferred role: delay voice time; original member name unknown.
-  s16 unknowndd2; // Inferred role: delay voice priority; original member name unknown.
-  s16 unknowndd4; // Inferred role: delay voice group; original member name unknown.
-  u8 unknowndd6;  // Inferred role: delay voice id; original member name unknown.
-  u8 _dd7[0xdd8 - 0xdd7];
+  u32 unknowndc8;                 // Inferred role: animation special proc start; original member name unknown.
+  u32 unknowndcc;                 // Inferred role: animation special proc end; original member name unknown.
+  unknown009 unknowndd0;          // Inferred role: delay voice; original member name unknown.
   ALPHA_PROC_DATA unknowndd8[17]; // Inferred role: alpha procs; original member name unknown.
   f32 unknownf2c[7];              // Inferred role: alpha rates; original member name unknown.
   u8 _f48[0xf4c - 0xf48];
@@ -652,7 +670,10 @@ public:
   u64 unknownf92_1 : 1; // Role and original member name unknown.
   u64 : 12;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
-  u64 : 12;
+  u64 : 9;
+  u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
+  u64 unknownf95_1 : 1; // Inferred role: battle face shown; original member name unknown.
+  u64 : 1;
   u64 unknownf95_3 : 1; // Inferred role: cached invincible state; original member name unknown.
   u64 unknownf95_4 : 1; // Inferred role: invincible state is cached; original member name unknown.
   u64 : 18;
@@ -670,7 +691,7 @@ public:
   u8 _1090[0x10a0 - 0x1090];
   int unknown10a0; // Inferred role: send power state; original member name unknown.
   f32 unknown10a4; // Inferred role: send power time; original member name unknown.
-  u32 unknown10a8; // Inferred role: send power value; original member name unknown.
+  f32 unknown10a8; // Inferred role: send power value; original member name unknown.
   u16 unknown10ac; // Inferred role: full burst counter; original member name unknown.
   u8 unknown10ae;  // Inferred role: full burst count; original member name unknown.
   u8 _10af[0x10b0 - 0x10af];
@@ -790,7 +811,7 @@ static_assert(offsetof(BattleCharacter, unknownd98) == 0xd98, "");
 static_assert(offsetof(BattleCharacter, unknowndb8) == 0xdb8, "");
 static_assert(offsetof(BattleCharacter, unknowndc8) == 0xdc8, "");
 static_assert(offsetof(BattleCharacter, unknowndd0) == 0xdd0, "");
-static_assert(offsetof(BattleCharacter, unknowndd6) == 0xdd6, "");
+static_assert(sizeof(BattleCharacter::unknown009) == 0x8, "");
 static_assert(offsetof(BattleCharacter, unknowndd8) == 0xdd8, "");
 static_assert(offsetof(BattleCharacter, unknownf2c) == 0xf2c, "");
 static_assert(offsetof(BattleCharacter, unknowncc0) == 0xcc0, "");

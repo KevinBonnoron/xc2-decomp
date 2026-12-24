@@ -17,6 +17,12 @@ struct alignas(16) Vec2 {
     y = vector.y;
   }
 
+  Vec2 operator+(const Vec2 &vector) const { return Vec2(x + vector.x, y + vector.y); }
+
+  Vec2 operator-(const Vec2 &vector) const { return Vec2(x - vector.x, y - vector.y); }
+
+  Vec2 operator*(f32 scale) const { return Vec2(x * scale, y * scale); }
+
   f32 x;
   f32 y;
 };

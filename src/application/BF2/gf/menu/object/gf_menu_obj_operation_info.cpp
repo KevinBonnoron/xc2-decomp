@@ -7,6 +7,7 @@
 #include "gf/menu/gf_menu_types.h"
 #include "types.h"
 #include "ui/event/ui_event_manager.h"
+#include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -38,6 +39,31 @@ void GfMenuObjOperationInfo::initialize() {
 void GfMenuObjOperationInfo::dupClose(mm::mtl::FixedVector<DupItem, 16> &) {}
 
 void GfMenuObjOperationInfo::setupScreen(u32, mm::mtl::FixedVector<DupItem, 16> &) {}
+
+void GfMenuObjOperationInfo::createIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedVector<DupItem, 16> &table) {
+  u32 move = acc.searchChild("LAY_move");
+  u32 target = acc.searchChild("IMG_bg");
+  ui::UIObjectAcc moveAcc(move);
+  bool first = true;
+  bool created = true;
+  for (u32 i = 0; created && i < 16; i++) {
+    u32 handle = moveAcc.duplicateChild("LAY_item");
+    ui::UIObjectAcc item(handle);
+    if (!item.isValid()) {
+      created = false;
+    } else {
+      ui::UIObjectDockPlugin *plugin = ui::UIObjectDockPlugin::create(handle, -24, 0, target);
+      plugin->unknown24 = first;
+      plugin->unknown2c = first;
+      plugin->release();
+      DupItem entry = {handle, 0, 0, 0, 0};
+      table.push_back(entry);
+      item.setDisp(false);
+      first = false;
+      target = handle;
+    }
+  }
+}
 
 void GfMenuObjOperationInfo::dispOffIconTable(mm::mtl::FixedVector<DupItem, 16> &table, u32 index) {
   if (index < table.size()) {
@@ -105,6 +131,38 @@ void GfMenuObjOperationInfo::moveGuide(u32 param0, bool param1) { GF_MENU_REQUES
 
 void GfMenuObjOperationInfo::fadeGuide(bool param0) { GF_MENU_REQUEST_EVENT1(unknown001, 0x108, param0); }
 
+bool GfMenuObjOperationInfo::exchangeTextAdd(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action, u32 value) {
+  bool changed = false;
+  for (InputObj *input = inputs.begin(); input != inputs.end(); input++) {
+    if (input->unknown00 == layer) {
+      bool found = false;
+      for (InputObj::unknown001 *text = input->unknown08.begin(); text != input->unknown08.end(); text++) {
+        if (text->unknown00 == action) {
+          found = true;
+          if (text->unknown04 == value) {
+            return false;
+          }
+          text->unknown04 = value;
+          break;
+        }
+      }
+      if (!found) {
+        InputObj::unknown001 entry;
+        entry.unknown00 = action;
+        entry.unknown04 = value;
+        input->unknown08.push_back(entry);
+      }
+      changed = true;
+      break;
+    }
+  }
+  if (changed) {
+    setupList(list, inputs, dups);
+    return true;
+  }
+  return false;
+}
+
 bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups, u32 list, u32 action) {
   bool removed = false;
   for (InputObj *input = inputs.begin(); input != inputs.end(); input++) {
@@ -128,3 +186,6 @@ bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<
 }
 
 } // namespace gf
+
+// The game has this instance out of line; its user FixedVector<InputObj, 16>::erase is not written here.
+template void mm::mtl::copy<gf::GfMenuObjOperationInfo::InputObj>(const gf::GfMenuObjOperationInfo::InputObj *, const gf::GfMenuObjOperationInfo::InputObj *, gf::GfMenuObjOperationInfo::InputObj *);

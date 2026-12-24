@@ -65,6 +65,38 @@ const WinView *WinSplitFrame::getView1() const { return WinViewRoot::getView(unk
 
 const WinView *WinSplitFrame::getView2() const { return WinViewRoot::getView(unknown18); }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: WinSplitFrame::limit (0x7100763548). Written as two ifs in the caller, or with the bounds passed by value, 7 register rows differ.
+static inline void limitSplitLine(s32 &line, const s16 &border, int height) {
+  if (line < static_cast<s16>(-border)) {
+    line = static_cast<s16>(-border);
+  }
+  if (line > height) {
+    line = height;
+  }
+}
+
+void WinSplitFrame::limit() {
+  mm::Pnt<int> size;
+  if (!(m_winView->unknown3b8 & 1)) {
+    size = m_winView->unknown1b8.m_back->unknown00;
+  } else {
+    size.x = DevGraph::getRootWidth();
+    size.y = DevGraph::getRootHeight();
+  }
+  if (unknown0c < 0) {
+    unknown0c = 0;
+  }
+  if (unknown0c > static_cast<s16>(size.x + m_winView->unknown1b8.m_front->m_winViewFrame.unknown60)) {
+    unknown0c = static_cast<s16>(size.x + m_winView->unknown1b8.m_front->m_winViewFrame.unknown60);
+  }
+  limitSplitLine(unknown10, m_winView->unknown1b8.m_front->m_winViewFrame.unknown60, size.y);
+  WinView *view1 = getView1();
+  view1->setRect(getWorkRect1(true));
+  WinView *view2 = getView2();
+  view2->setRect(getWorkRect2(true));
+}
+
 mm::Rect<int> WinSplitFrame::getWorkRect1(bool isBack) const {
   const WinView::RENDER_INFO *info = isBack ? m_winView->unknown1b8.m_back : m_winView->unknown1b8.m_front;
   mm::Pnt<int> pos = mm::Pnt<int>::zero;

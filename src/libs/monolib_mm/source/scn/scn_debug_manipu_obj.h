@@ -2,13 +2,12 @@
 #include <stddef.h>
 
 #include "ml/attr_transform.h"
+#include "ml/scn_util.h"
 #include "ml/threadval.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_rect.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
-
-namespace mm {
-struct Vec3;
-} // namespace mm
 
 namespace ml {
 
@@ -34,6 +33,28 @@ public:
   };
 
   void getGblMat(mm::Mat44 &matrix, bool isBack);
+  // Inferred role: vector rotated by the upper 3x3 of a matrix, without the translation row; original name unknown.
+  static mm::Vec3 unknown005(const mm::Mat44 &matrix, const mm::Vec3 &vector) {
+    return mm::Vec3(vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0],
+                    vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1],
+                    vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2]);
+  }
+  // Inferred role: translation matrix of a position, written over an identity matrix; original name unknown.
+  static mm::Mat44 unknown011(const mm::Vec3 &position) {
+    mm::Mat44 result;
+    result.unknown010(1.0f, 1.0f, 1.0f);
+    result.unknown007(position);
+    return result;
+  }
+  // Inferred role: point transformed by a matrix (the translation row of the point's translation matrix multiplied by the matrix); original name unknown.
+  static mm::Vec3 unknown010(const mm::Mat44 &matrix, const mm::Vec3 &point) {
+    mm::Mat44 world;
+    world.unknown007(point);
+    world.unknown002(world, matrix);
+    return mm::Vec3(world.rows[3][0], world.rows[3][1], world.rows[3][2]);
+  }
+  // Inferred role: the screen line from the origin to an axis end hits the pick rectangle and the axis is not locked; original name unknown.
+  bool unknown006(const mm::Vec3 &axis, const mm::Vec3 &origin, const mm::Rect<int> &rect, int mask) const { return ScnUtil::checkLineRect(axis, origin, rect) && (unknown14 & mask) == 0; }
   ScnDebugManipuObj(SCNMANIPU type, Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale);
   virtual ~ScnDebugManipuObj() {}
   virtual bool checkMouseButtonDown(EventView *event) = 0;
@@ -43,14 +64,14 @@ public:
   virtual void update() = 0;
   virtual void render(DebDraw *debDraw) = 0;
 
-  Scn *m_scn;          // Inferred role: scn; original member name unknown.
-  SCNMANIPU unknown10; // Inferred role: type; original member name unknown.
-  SCNAXIS unknown14;   // Inferred role: axis lock; original member name unknown.
-  int unknown18;       // Inferred role: pick; original member name unknown.
-  u8 _1c[0x20 - 0x1c];
-  bool unknown20;      // Inferred role: disp; original member name unknown.
-  mm::Mat44 unknown30; // Inferred role: matrix; original member name unknown.
-  u8 _70[0xb0 - 0x70];
+  Scn *m_scn;                       // Inferred role: scn; original member name unknown.
+  SCNMANIPU unknown10;              // Inferred role: type; original member name unknown.
+  SCNAXIS unknown14;                // Inferred role: axis lock; original member name unknown.
+  int unknown18;                    // Inferred role: pick; original member name unknown.
+  int unknown1c;                    // Inferred role: hovered pick, 7 set by the constructor; original member name unknown.
+  bool unknown20;                   // Inferred role: disp; original member name unknown.
+  mm::Mat44 unknown30;              // Inferred role: matrix; original member name unknown.
+  mm::Mat44 unknown70;              // Inferred role: inverse of the matrix; original member name unknown.
   threadval<RENDER_INFO> unknownb0; // Inferred role: render info; original member name unknown.
 };
 

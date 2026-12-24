@@ -11,12 +11,6 @@ namespace fw {
 struct UpdateInfo;
 } // namespace fw
 
-namespace mm {
-namespace mtl {
-class ReferenceObject;
-} // namespace mtl
-} // namespace mm
-
 namespace gf {
 
 struct GfSetupParam;
@@ -127,10 +121,12 @@ public:
 
   // Name from the game symbol gf::GfMenuFieldSkill::StartParam::operator=.
   struct StartParam {
+    StartParam() : unknown00(0), unknown100(nullptr), unknown108(0), unknown110(nullptr), unknown118(0), unknown11c(0), unknown130(0) {}
+
     // Inferred role: element of unknown120; original type name unknown.
     struct unknown001 {
       u16 unknown00; // Inferred role: field skill id; original member name unknown.
-      u16 unknown02; // Role and original member name unknown.
+      u8 unknown02;  // Inferred role: skill level; original member name unknown.
     };
 
     int unknown00;                                      // Role and original member name unknown.
@@ -138,11 +134,19 @@ public:
     u8 *unknown100;                                     // Role and original member name unknown; handed to OpenResultParam::unknown08 as a pointer by StateDispResult::onEnter (0x71003baf54).
     u32 unknown108;                                     // Role and original member name unknown.
     u8 _10c[0x110 - 0x10c];
-    u64 unknown110;                                 // Role and original member name unknown.
+    u8 *unknown110;                                 // Role and original member name unknown; evalSumFs stores the gimmick name table.
     u32 unknown118;                                 // Role and original member name unknown.
     u32 unknown11c;                                 // Role and original member name unknown; read by StateDispResult::onEnter (0x71003baf54).
     mm::mtl::FixedVector<unknown001, 2> unknown120; // Role and original member name unknown.
     u32 unknown130;                                 // Role and original member name unknown.
+  };
+
+  // Inferred role: element of unknown1c0; original type name unknown.
+  struct unknown001 {
+    s8 unknown00; // Inferred role: total skill index; original member name unknown.
+    u8 unknown01; // Inferred role: skill level; original member name unknown.
+    u8 _02[0x08 - 0x02];
+    GfMenuCallContext *unknown08; // Inferred role: call context of the skill info; original member name unknown.
   };
 
   explicit GfMenuFieldSkill(const GfSetupParam &param);
@@ -159,21 +163,21 @@ public:
   ai::Fsm m_fsm;           // Inferred role: state machine; original member name unknown.
   StartParam m_startParam; // Inferred role: start parameters; original member name unknown.
   u32 unknown1b8;          // Role and original member name unknown.
-  u8 _1bc[0x1c8 - 0x1bc];
-  mm::mtl::FixedVector<mm::mtl::ReferenceObject *, 5> unknown1c8; // Role and original member name unknown; released by destroy.
-  GfMenuCallContext *unknown1f8;                                  // Inferred role: call context of the skip input; original member name unknown.
-  GfMenuCallContext *unknown200;                                  // Inferred role: call context of the result; original member name unknown.
-  GfMenuCallContext *unknown208;                                  // Inferred role: call context of the total info; original member name unknown.
-  u32 unknown210;                                                 // Role and original member name unknown; unsigned, StateTotalNext::onStep converts a float into it with fcvtzu (0x71003bb31c).
-  int unknown214;                                                 // Role and original member name unknown.
-  bool unknown218;                                                // Role and original member name unknown.
+  u8 _1bc[0x1c0 - 0x1bc];
+  mm::mtl::FixedVector<unknown001, 3> unknown1c0; // Role and original member name unknown; released by destroy.
+  GfMenuCallContext *unknown1f8;                  // Inferred role: call context of the skip input; original member name unknown.
+  GfMenuCallContext *unknown200;                  // Inferred role: call context of the result; original member name unknown.
+  GfMenuCallContext *unknown208;                  // Inferred role: call context of the total info; original member name unknown.
+  u32 unknown210;                                 // Role and original member name unknown; unsigned, StateTotalNext::onStep converts a float into it with fcvtzu (0x71003bb31c).
+  int unknown214;                                 // Role and original member name unknown.
+  bool unknown218;                                // Role and original member name unknown.
   u8 _219[0x220 - 0x219];
 };
 
 static_assert(offsetof(GfMenuFieldSkill, m_fsm) == 0x08, "");
 static_assert(offsetof(GfMenuFieldSkill, m_startParam) == 0x80, "");
 static_assert(offsetof(GfMenuFieldSkill, unknown1b8) == 0x1b8, "");
-static_assert(offsetof(GfMenuFieldSkill, unknown1c8) == 0x1c8, "");
+static_assert(offsetof(GfMenuFieldSkill, unknown1c0) == 0x1c0, "");
 static_assert(offsetof(GfMenuFieldSkill, unknown1f8) == 0x1f8, "");
 static_assert(offsetof(GfMenuFieldSkill, unknown200) == 0x200, "");
 static_assert(offsetof(GfMenuFieldSkill, unknown208) == 0x208, "");

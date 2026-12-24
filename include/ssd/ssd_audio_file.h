@@ -11,8 +11,10 @@ class IoStreamBase;
 
 class AudioMarker : public List<AudioMarker>::Node {
 public:
-  u16 unknown18; // Inferred role: marker id; original member name unknown.
-  u8 _1a[0x1c - 0x1a];
+  AudioMarker() : unknown1a(0) {}
+
+  u16 unknown18;            // Inferred role: marker id; original member name unknown.
+  u16 unknown1a;            // Inferred role: cleared by the constructor; original member name unknown.
   u32 unknown1c;            // Inferred role: marker position; original member name unknown.
   TextFixed<256> unknown20; // Inferred role: marker name; original member name unknown.
 };
@@ -155,6 +157,14 @@ struct unknown007 {
 
 static_assert(sizeof(unknown007) == 0x1c, "");
 
+// Inferred role: chunk data read into the object at 0xa8, 0x40 bytes (marker count first); original type name unknown.
+struct unknown011 {
+  u16 unknown00; // Inferred role: marker count; original member name unknown.
+  u8 unknown02[0x40 - 0x02];
+};
+
+static_assert(sizeof(unknown011) == 0x40, "");
+
 class AudioFileAiff : public AudioFileBase {
 public:
   Result Open(IoStreamBase *stream) override;
@@ -162,13 +172,15 @@ public:
   Result PreLoad() override;
   void SetPositionBySample(u64 sample) override;
   void ReadAiffInstrument(AudioChunk *chunk);
+  void ReadAiffMarker(AudioChunk *chunk);
   void ReadAiffSound(AudioChunk *chunk);
   void CheckAiffLoopPosition();
 
   unknown001 unknown98; // Inferred role: instrument loop points; original member name unknown.
   // The game allocates the object with operator new(0xe8) (AudioFileBase::CreateFileBase, 0x710099d740); the common chunk that
   // ReadAiffCommon reads directly into the object starts at 0xa8 (0x71009a5778, ldrh [x19, #0xa8]).
-  u8 _a4[0xe8 - 0xa4];
+  u8 _a4[0xa8 - 0xa4];
+  unknown011 unknowna8; // Inferred role: chunk data buffer; original member name unknown.
 };
 
 static_assert(offsetof(AudioFileAiff, unknown98) == 0x98, "");

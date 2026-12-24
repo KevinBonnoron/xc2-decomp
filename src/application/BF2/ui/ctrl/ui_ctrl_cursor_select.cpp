@@ -1,6 +1,8 @@
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_rect.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -59,6 +61,20 @@ void UICtrlCursorSelect::setDisp(bool disp) {
     acc.setDisp(disp);
     unknowna0 = disp;
   }
+}
+
+void UICtrlCursorSelect::calcFit(UIObjectAcc &acc, UIObjectAcc &target) {
+  mm::Rect<s16> rect;
+  s16 width;
+  s16 height;
+  acc.getSize(false, width, height);
+  target.getRect(rect, 2);
+  rect.x -= unknown30.unknown1a;
+  rect.y -= unknown30.unknown1c;
+  rect.width += unknown30.unknown1a * 2;
+  rect.height += unknown30.unknown1c * 2;
+  mm::Vec2 scale(static_cast<f32>(rect.width) / width, static_cast<f32>(rect.height) / height);
+  acc.setScale(scale);
 }
 
 void UICtrlCursorSelect::setAddColor(const char *name) {

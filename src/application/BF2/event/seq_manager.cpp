@@ -1,7 +1,13 @@
 #include "event/seq_manager.h"
 
+#include <stdlib.h>
+
+#include "bdat.h"
 #include "event/bgm_manager.h"
+#include "event/bou_manager.h"
+#include "event/cam_manager.h"
 #include "event/capture_manager.h"
+#include "event/chara_manager.h"
 #include "event/chara_obj.h"
 #include "event/cmd_param.h"
 #include "event/cmd_variable.h"
@@ -9,14 +15,18 @@
 #include "event/debug_manager.h"
 #include "event/effect_manager.h"
 #include "event/env_manager.h"
+#include "event/extend.h"
 #include "event/fade_ctrl.h"
 #include "event/fade_manager.h"
 #include "event/fade_planner.h"
+#include "event/form_manager.h"
 #include "event/frame_manager.h"
 #include "event/hide_manager.h"
 #include "event/light_manager.h"
 #include "event/lipsync_manager.h"
 #include "event/manager.h"
+#include "event/mani_manager.h"
+#include "event/mdlstm_data.h"
 #include "event/mdlstm_manager.h"
 #include "event/memory_manager.h"
 #include "event/motstm_manager.h"
@@ -30,6 +40,7 @@
 #include "event/outsider_field.h"
 #include "event/outsider_manager.h"
 #include "event/quest_manager.h"
+#include "event/rand_manager.h"
 #include "event/res_manager.h"
 #include "event/se_manager.h"
 #include "event/seamless_manager.h"
@@ -41,11 +52,16 @@
 #include "event/ui_manager.h"
 #include "event/voice_manager.h"
 #include "event/volume_manager.h"
+#include "event/volume_seamless.h"
 #include "fw/fw_debug.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/event/gf_event.h"
+#include "gf/game/event/gf_game_event.h"
 #include "gf/game/gf_game_pad.h"
+#include "gf/game/gf_game_util.h"
+#include "gf/gf_info.h"
 #include "gf/gf_pause.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_util.h"
@@ -57,9 +73,12 @@
 #include "ml/dev_setting.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
+#include "mm_mtl/fixed_array.h"
+#include "mtl/alloc_handle.h"
 #include "scn/scn_render_dr_sys_parm_acc.h"
 
 namespace gf {
@@ -170,6 +189,29 @@ ICmd::RESULT SeqManager::end_wait::update(const Param &param) {
     return RESULT_UNKNOWN_0;
   }
   return static_cast<RESULT>(param.getFrame() > 1);
+}
+
+ICmd::RESULT SeqManager::start_form::update(const Param &param) {
+  if (param.getFrame() <= 0) {
+    static_cast<SeqManager *>(param.val(0).getUserdata())->unknown178 = "start form";
+  }
+  u32 id = param.val(1).getS32();
+  int npcId = param.val(2).getS32();
+  f32 x = param.val(3).getF32();
+  f32 y = param.val(4).getF32();
+  f32 z = param.val(5).getF32();
+  f32 rot = param.val(6).getF32();
+  FormManager *manager = mm::mtl::Singleton<FormManager>::getPtr();
+  if (npcId != 0) {
+    mm::Mat44 matrix = mm::Mat44::identity;
+    if (!gf::GfGameUtil::findNpcMat44(matrix, npcId)) {
+      return RESULT_UNKNOWN_0;
+    }
+    manager->replace(id, matrix);
+  } else {
+    manager->replace(id, mm::Vec3(x, y, z), rot);
+  }
+  return RESULT_UNKNOWN_1;
 }
 
 ICmd::RESULT SeqManager::start_change::update(const Param &param) {
@@ -787,7 +829,45 @@ void SeqManager::logout() {
   }
 }
 
+// The nested ifs around one `result = true;` are what keeps the two endings of the function apart, as in the game: `return a && !b;` or an early `return false;` compile to a select.
+bool SeqManager::checkWaitSeam(const SeqInfo &info, bool isSeamless) {
+  bool result = false;
+  if (info.unknown54 >= 2 && info.unknown54 <= 4) {
+    if (!isSeamless) {
+      result = true;
+    }
+  }
+  return result;
+}
+
 bool SeqManager::checkWait3D(const SeqInfo &info) { return (Manager::get()->getPlayParam(2) | info.unknowne8) == 0; }
+
+bool SeqManager::checkSkipClear(const SeqInfo &info) {
+  bool isEnd = Manager::get()->isEndFadeOut();
+  bool isLink = info.unknowne8 != 0;
+  bool isNext = info.unknownec != 0;
+  bool result = false;
+  if (!isEnd) {
+    if (info.unknowne4 != 0) {
+      if (!isNext) {
+        if (!isLink) {
+          result = true;
+        }
+      }
+    } else {
+      if (!isLink) {
+        result = true;
+      }
+    }
+  } else {
+    if (!isNext) {
+      if (!isLink) {
+        result = true;
+      }
+    }
+  }
+  return result;
+}
 
 bool SeqManager::checkSyncBgm(const SeqInfo &info, bool isSync) {
   if (Manager::get()->isEndFadeOut() || info.unknowne4 == 0) {
@@ -849,6 +929,496 @@ void SeqManager::setDisp(bool isDisp) {
 }
 
 bool SeqManager::isDisp() const { return (unknown174 & DISP_FLAG_UNKNOWN_0) != 0; }
+
+// 0x71001314f0. The three volume blocks are written out with the same ladder: the game keeps the third arm (the category-2 test with !unknown114, a dead reload of the flag at 0x7100131d48) in
+// all three, merging it into the last arm gives 740 instructions against 745; the seamless table has 13 entries and is not the first 13 of the reset table (index 9 differs).
+void SeqManager::init() {
+  unknown178 = "";
+  unknown2840 = 0;
+  m_start_loading.unknown08 = false;
+  unknown170 &= ~(FLAG_UNKNOWN_4 | FLAG_UNKNOWN_5 | FLAG_UNKNOWN_6 | FLAG_UNKNOWN_7 | FLAG_UNKNOWN_8);
+  unknown2848 = 0;
+  unknown284c = 0;
+  m_seqInfo.setup(Manager::get()->getSceneName());
+  if (!m_seqInfo.exist()) {
+    return;
+  }
+  if (m_seqInfo.unknown54 > 1) {
+    mm::mtl::Singleton<ObjectManager>::getPtr()->setCloneMode(true);
+  }
+  if (Manager::get()->getPlayParam(2) != 0) {
+    mm::mtl::Singleton<CharaManager>::getPtr()->setOffscrMode(true, Manager::get()->getPlayParam(2));
+    mm::mtl::Singleton<EffectManager>::getPtr()->setOffscrMode(true, Manager::get()->getPlayParam(2));
+    mm::mtl::Singleton<CamManager>::getPtr();
+    mm::mtl::Singleton<CamManager>::getPtr()->setOffscrMode(true, Manager::get()->getPlayParam(2));
+  }
+  u32 blade = Manager::get()->getPlayParam(3);
+  if (blade != 0) {
+    u32 attr = gf::GfDataBlade::getAttribute(blade);
+    if (attr != 0) {
+      mm::mtl::Singleton<EffectManager>::getPtr()->setReplaceMode(true, attr);
+    }
+    const char *voice = gf::GfDataBlade::getVoiceStr(blade);
+    if (voice != nullptr) {
+      int voiceNo = atoi(voice);
+      if (voiceNo >= 61 && voiceNo <= 92) {
+        mm::mtl::Singleton<TextManager>::getPtr()->setReplaceMode(true, voice);
+      }
+    }
+    mm::mtl::Singleton<DebugManager>::getPtr()->playMessage(
+        "blade=%d attr=%d\"%s\" voice=\"%s\"", blade, attr, reinterpret_cast<const char *>(Bdat::getValCheck(Bdat::getFP("EVT_attrtype"), "name", attr, 7)), voice != nullptr ? voice : "");
+  }
+  if (m_seqInfo.unknown54 < 2) {
+    mm::mtl::Singleton<CharaManager>::getPtr()->setAutoTalkMode(true);
+  }
+  mm::mtl::Singleton<FadeManager>::getPtr()->plan(FadePlanner::TYPE_UNKNOWN_0,
+                                                  m_seqInfo.unknown78,
+                                                  m_seqInfo.unknown7c,
+                                                  0,
+                                                  FadeCtrl::PRIO_LOW,
+                                                  mm::Col4(m_seqInfo.unknown8c * 0.01f, m_seqInfo.unknown90 * 0.01f, m_seqInfo.unknown94 * 0.01f, 1.0f));
+  static const f32 kVolumes[VolumeManager::CATE_COUNT] = {1.0f, 1.0f, 1.0f, 0.6f, 0.6f, 0.6f, 0.6f, 1.0f, 1.0f, 1.0f, 0.6f, 0.6f, 1.0f, 1.0f};
+  mm::mtl::FixedArray<f32, VolumeManager::CATE_COUNT> volumes;
+  for (u32 i = 0; i < VolumeManager::CATE_COUNT; i++) {
+    volumes[i] = kVolumes[i];
+  }
+  static const f32 kSeamless[VolumeSeamless::RESET_VOLUME_UNKNOWN_13] = {1.0f, 1.0f, 1.0f, 0.6f, 0.6f, 0.6f, 0.6f, 1.0f, 1.0f, 0.6f, 0.6f, 1.0f, 1.0f};
+  mm::mtl::FixedArray<f32, VolumeSeamless::RESET_VOLUME_UNKNOWN_13> seamless;
+  for (u32 i = 0; i < VolumeSeamless::RESET_VOLUME_UNKNOWN_13; i++) {
+    seamless[i] = kSeamless[i];
+  }
+  if (m_seqInfo.unknown54 > 2) {
+    mm::mtl::Singleton<VolumeManager>::get().setResetCategoryVolume(&volumes);
+  } else if (m_seqInfo.unknown54 == 2 && m_seqInfo.unknown114) {
+    mm::mtl::Singleton<VolumeManager>::get().setResetCategoryVolume(&volumes);
+  } else if (m_seqInfo.unknown54 == 2 && !m_seqInfo.unknown114) {
+    mm::mtl::Singleton<VolumeManager>::get().setResetCategoryVolume(nullptr);
+  } else {
+    mm::mtl::Singleton<VolumeManager>::get().setResetCategoryVolume(nullptr);
+  }
+  if (m_seqInfo.unknown54 > 2) {
+    mm::mtl::Singleton<VolumeManager>::get().setSeamlessVolume(true, 0.0f, 0x7efb, &seamless);
+  } else if (m_seqInfo.unknown54 == 2 && m_seqInfo.unknown114) {
+    mm::mtl::Singleton<VolumeManager>::get().setSeamlessVolume(true, 0.0f, 0x7efb, &seamless);
+  } else if (m_seqInfo.unknown54 == 2 && !m_seqInfo.unknown114) {
+    mm::mtl::Singleton<VolumeManager>::get().setSeamlessVolume(true, 0.0f, 0x1800, nullptr);
+  } else {
+    mm::mtl::Singleton<VolumeManager>::get().setSeamlessVolume(false, 0.0f, 0x7efb, nullptr);
+  }
+  if (m_seqInfo.unknown54 > 2) {
+    mm::mtl::Singleton<VolumeManager>::get().setSkipVolume(true, 0.0f, 15.0f, 15.0f, &volumes);
+  } else if (m_seqInfo.unknown54 == 2 && m_seqInfo.unknown114) {
+    mm::mtl::Singleton<VolumeManager>::get().setSkipVolume(true, 0.0f, 15.0f, 15.0f, &volumes);
+  } else if (m_seqInfo.unknown54 == 2 && !m_seqInfo.unknown114) {
+    mm::mtl::Singleton<VolumeManager>::get().setSkipVolume(true, 0.0f, 15.0f, 15.0f, nullptr);
+  } else {
+    mm::mtl::Singleton<VolumeManager>::get().setSkipVolume(false, 0.0f, 15.0f, 15.0f, nullptr);
+  }
+  CmdParam param;
+  param.val(0).setUserdata(this);
+  unknown200.clear();
+  unknown200.push_back(&m_start, param);
+  if (!(unknown170 & FLAG_UNKNOWN_2)) {
+    param.val(1).setBool(m_seqInfo.unknownc0);
+    param.val(2).setS32(m_seqInfo.unknown7c);
+    unknown200.push_back(&m_start_fadeout, param);
+  }
+  if (m_seqInfo.unknownb8 > 0) {
+    param.val(1).setS32(m_seqInfo.unknownb8);
+    unknown200.push_back(&m_start_areajump, param);
+  }
+  if (!(unknown170 & FLAG_UNKNOWN_2)) {
+    param.val(1).setS32(m_seqInfo.unknown48);
+    unknown200.push_back(&m_start_notice, param);
+  }
+}
+
+void SeqManager::setupScene() {
+  m_start_loading.unknown08 = false;
+  m_seqInfo.setup(Manager::get()->getSceneName());
+  if (!m_seqInfo.exist()) {
+    return;
+  }
+  if (*m_seqInfo.unknown58 != '\0') {
+    mm::mtl::Singleton<MstxtManager>::getPtr()->load(m_seqInfo.unknown58);
+  }
+  if (m_seqInfo.unknown54 == 3) {
+    mm::mtl::Singleton<LipsyncManager>::getPtr()->load(mm::mtl::Singleton<Extend>::getPtr()->filename(m_seqInfo.unknown58));
+  }
+  if (m_seqInfo.unknown54 > 2) {
+    mm::mtl::Singleton<EffectManager>::getPtr()->load(m_seqInfo.unknown04.c_str());
+  }
+  if (m_seqInfo.unknown54 == 4) {
+    mm::mtl::Singleton<FrameManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<CharaManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<EffectManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<CamManager>::getPtr()->setStreamMode(true);
+    mm::mtl::Singleton<LightManager>::getPtr()->setStreamMode(true);
+  } else {
+    mm::mtl::Singleton<FrameManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<CharaManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<EffectManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<CamManager>::getPtr()->setStreamMode(false);
+    mm::mtl::Singleton<LightManager>::getPtr()->setStreamMode(false);
+  }
+  // Written on the flag word, as the BgmManager hand over flag of exec::update is: through setUseHood the select has the other polarity.
+  if (m_seqInfo.unknown110 != 0) {
+    mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 |= CharaManager::FLAG_UNKNOWN_5;
+  } else {
+    mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 &= ~CharaManager::FLAG_UNKNOWN_5;
+  }
+  if (m_seqInfo.unknown54 == 4) {
+    if (!(unknown170 & FLAG_UNKNOWN_4)) {
+      mm::mtl::Singleton<MdlstmManager>::getPtr()->create(mm::mtl::Singleton<MemoryManager>::getPtr()->getResHandle());
+    }
+    unknown170 |= FLAG_UNKNOWN_4;
+    if (!(unknown170 & FLAG_UNKNOWN_5)) {
+      mm::mtl::Singleton<MotstmManager>::getPtr()->create(mm::mtl::Singleton<MemoryManager>::getPtr()->getMotstmHandle());
+    }
+    mm::mtl::Singleton<MotstmManager>::getPtr()->loadStream(Manager::get()->getSceneName());
+    unknown170 |= FLAG_UNKNOWN_5;
+  }
+  if (!mm::mtl::Singleton<DebugManager>::getPtr()->isDisableReuse() && __builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf09370100") == 0) {
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->setReuseEnable(true);
+  }
+  if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isReuseEnable()) {
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->setReuseFlag(unknown2848);
+    unknown2848++;
+  }
+  if (m_seqInfo.unknown115) {
+    if (!(unknown170 & FLAG_UNKNOWN_6)) {
+      mm::mtl::Singleton<CsSndManager>::getPtr()->preloadAuto(m_seqInfo.unknown04.c_str());
+    }
+    unknown170 |= FLAG_UNKNOWN_6;
+  }
+  if (m_seqInfo.unknown54 == CATEGORY_UNKNOWN_5) {
+    if (!mm::mtl::Singleton<DebugManager>::getPtr()->isMovieDebug() && !(unknown170 & FLAG_UNKNOWN_7)) {
+      mm::mtl::Singleton<MovieManager>::getPtr()->preloadAuto(m_seqInfo.unknown04.c_str(), false);
+    }
+    unknown170 |= FLAG_UNKNOWN_7;
+  }
+  if (Manager::get()->getPlayParam(3) != 0) {
+    MdlstmData::Info info = {};
+    info.unknown00 = gf::GfDataBlade::getResourceNameModel(Manager::get()->getPlayParam(3));
+    info.unknown84 = 2;
+    info.unknown88 = Manager::get()->getPlayParam(3);
+    info.unknown8c = 0;
+    info.unknown90 = false;
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->addReplaceInfo(info);
+  }
+  unsigned char *bdat = Bdat::getFP("EVT_listBl");
+  if (Bdat::getIdTop(bdat) <= m_seqInfo.unknown48 && m_seqInfo.unknown48 < Bdat::getIdTop(bdat) + Bdat::getIdCount(bdat)) {
+    mm::mtl::Singleton<SeManager>::get().load("se_ev_bl_create");
+  }
+  if (*m_seqInfo.unknown108 != '\0') {
+    mm::mtl::Singleton<LightManager>::getPtr()->loadEvtLight(m_seqInfo.unknown108);
+  }
+  if (__builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf01010100") == 0 || __builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf01030100") == 0) {
+    mm::mtl::Singleton<UIManager>::getPtr()->startOpeningTelop();
+  }
+  if (__builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf10470100") == 0) {
+    mm::mtl::Singleton<UIManager>::getPtr()->openStaffroll();
+  }
+  if (m_seqInfo.unknown54 < 3 || __builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf08030100") == 0) {
+    mm::mtl::Singleton<SkipManager>::getPtr()->setSkipFastEnable(false);
+  } else {
+    mm::mtl::Singleton<SkipManager>::getPtr()->setSkipFastEnable(true);
+  }
+  CmdParam param;
+  param.val(0).setUserdata(this);
+  unknown200.push_back(&m_start_loading, param);
+  switch (m_seqInfo.unknown54) {
+  case 1:
+    param.val(1).setS32(9999);
+    unknown200.push_back(&m_start_other, param);
+    break;
+  case 2:
+    if (m_seqInfo.unknown12c != 0) {
+      param.val(1).setS32(mm::mtl::Singleton<FormManager>::getPtr()->getReplaceNum(m_seqInfo.unknown12c));
+      unknown200.push_back(&m_start_other, param);
+    }
+    break;
+  }
+}
+
+void SeqManager::startScene() {
+  m_exec.unknown08 = false;
+  m_exec.unknown0a = false;
+  m_exec.unknown0c = 0.0f;
+  bool isEmpty = unknown200.isEmpty();
+  m_seqInfo.setup(Manager::get()->getSceneName());
+  if (m_seqInfo.exist()) {
+    if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isReuseEnable()) {
+      mm::mtl::Singleton<MdlstmManager>::getPtr()->setReuseFlag(unknown284c);
+      unknown284c++;
+    }
+    bool isExecFadeOut = m_seqInfo.unknown54 < 3 && m_seqInfo.unknown98;
+    bool isGrass = false;
+    int grassType = 0;
+    int grassEndFrame = 0;
+    if (__builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf03260100") == 0) {
+      isGrass = true;
+      grassType = 0;
+      grassEndFrame = 32;
+    } else if (__builtin_strcmp(m_seqInfo.unknown04.c_str(), "bf04280100") == 0) {
+      isGrass = true;
+      grassType = 1;
+      grassEndFrame = 62;
+    }
+    bool isWaitSeam = m_seqInfo.unknown54 >= 2 && m_seqInfo.unknown54 <= 4 && !(unknown170 & FLAG_UNKNOWN_8);
+    unknown170 |= FLAG_UNKNOWN_8;
+    bool isWaitPause = checkWait3D(m_seqInfo);
+    bool isSkipClear = checkSkipClear(m_seqInfo);
+    bool isSyncBgm = checkSyncBgm(m_seqInfo, isSkipClear);
+    bool isResetVolume = (unknown170 & FLAG_UNKNOWN_3) != 0;
+    unknown170 |= FLAG_UNKNOWN_3;
+    bool isCapture = checkCapture(m_seqInfo);
+    bool isCsSndAcc = false;
+    if (m_seqInfo.unknown54 == 4 || mm::mtl::Singleton<CsSndManager>::getPtr()->isPlay()) {
+      isCsSndAcc = true;
+    }
+    bool isCpuAcc = false;
+    switch (m_seqInfo.unknown54) {
+    case 3:
+    case 5:
+      isCpuAcc = true;
+      break;
+    }
+    if (m_seqInfo.unknown54 == 4) {
+      mm::mtl::Singleton<FrameManager>::getPtr()->setStreamMode(true);
+      mm::mtl::Singleton<CharaManager>::getPtr()->setStreamMode(true);
+      mm::mtl::Singleton<EffectManager>::getPtr()->setStreamMode(true);
+      mm::mtl::Singleton<CamManager>::getPtr()->setStreamMode(true);
+      mm::mtl::Singleton<LightManager>::getPtr()->setStreamMode(true);
+    } else {
+      mm::mtl::Singleton<FrameManager>::getPtr()->setStreamMode(false);
+      mm::mtl::Singleton<CharaManager>::getPtr()->setStreamMode(false);
+      mm::mtl::Singleton<EffectManager>::getPtr()->setStreamMode(false);
+      mm::mtl::Singleton<CamManager>::getPtr()->setStreamMode(false);
+      mm::mtl::Singleton<LightManager>::getPtr()->setStreamMode(false);
+    }
+    mm::mtl::Singleton<FrameManager>::getPtr()->setCsSndAccEnable(isCsSndAcc);
+    mm::mtl::Singleton<FrameManager>::getPtr()->setCpuAccEnable(isCpuAcc);
+    // The flags of CharaManager and RandManager are written here directly: through setUseHood, setSeamlessAction and the like, taking the value as an argument, 2188 to 2190 instructions
+    // against 2191, and called in the two arms, 2191 with the and/orr pairs of four of them swapped.
+    if (m_seqInfo.unknown110 != 0) {
+      mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 |= CharaManager::FLAG_UNKNOWN_5;
+    } else {
+      mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 &= ~CharaManager::FLAG_UNKNOWN_5;
+    }
+    if (m_seqInfo.unknown54 == 4) {
+      mm::mtl::Singleton<MotstmManager>::getPtr()->changeStream(Manager::get()->getSceneName());
+    }
+    mm::mtl::Singleton<TextManager>::getPtr()->setup(m_seqInfo.unknown60);
+    if (*m_seqInfo.unknown58 != '\0') {
+      mm::mtl::Singleton<MstxtManager>::getPtr()->registerBdat(m_seqInfo.unknown58);
+    }
+    if (m_seqInfo.unknown54 < 2) {
+      mm::mtl::Singleton<TextManager>::getPtr()->setAutoTalkMode(true);
+    }
+    {
+      int category = m_seqInfo.unknown54;
+      CharaManager *manager = mm::mtl::Singleton<CharaManager>::getPtr();
+      manager->unknown10 = category < 3 ? manager->unknown10 | CharaManager::FLAG_UNKNOWN_3 : manager->unknown10 & ~CharaManager::FLAG_UNKNOWN_3;
+    }
+    if (m_seqInfo.unknown54 == 3) {
+      mm::mtl::Singleton<LipsyncManager>::getPtr()->setEvent(mm::mtl::Singleton<Extend>::getPtr()->filename(m_seqInfo.unknown58));
+    }
+    if (m_seqInfo.unknown54 > 2) {
+      mm::mtl::Singleton<EffectManager>::getPtr()->setEvent(m_seqInfo.unknown04.c_str());
+    }
+    if (Manager::get()->getPlayParam(2) != 0) {
+      mm::mtl::Singleton<TextManager>::getPtr()->setBladeNameMode(true);
+    }
+    if (!m_seqInfo.unknown114) {
+      mm::mtl::Singleton<TextManager>::getPtr()->setAutoVoiceMode(false);
+      mm::mtl::Singleton<VoiceManager>::getPtr()->setAutoVoiceMode(false, "", "");
+    } else {
+      mm::mtl::FixStr<128> directory;
+      mm::mtl::FixStr<128> name;
+      if (*m_seqInfo.unknown58 != '\0') {
+        directory = mm::mtl::Singleton<Extend>::getPtr()->dirname(m_seqInfo.unknown58);
+        name = mm::mtl::Singleton<Extend>::getPtr()->filename(m_seqInfo.unknown58);
+      }
+      mm::mtl::Singleton<TextManager>::getPtr()->setAutoVoiceMode(true);
+      if (__builtin_strcmp(directory.c_str(), "story") == 0) {
+        directory = "sev";
+      }
+      if (__builtin_strcmp(directory.c_str(), "quest") == 0) {
+        directory = "sev";
+      }
+      mm::mtl::Singleton<VoiceManager>::getPtr()->setAutoVoiceMode(true, directory.c_str(), name.c_str());
+    }
+    mm::mtl::Singleton<FadeManager>::getPtr()->plan(FadePlanner::TYPE_UNKNOWN_1, m_seqInfo.unknown84, m_seqInfo.unknown88, m_seqInfo.unknown80, FadeCtrl::PRIO_LOW, mm::Col4::black);
+    mm::mtl::Singleton<FadeManager>::getPtr()->plan(
+        FadePlanner::TYPE_UNKNOWN_2,
+        m_seqInfo.unknown98,
+        m_seqInfo.unknown9c,
+        0,
+        FadeCtrl::PRIO_LOW,
+        mm::Col4(static_cast<int>(m_seqInfo.unknownac) * 0.01f, static_cast<int>(m_seqInfo.unknownb0) * 0.01f, static_cast<int>(m_seqInfo.unknownb4) * 0.01f, 1.0f));
+    if (m_seqInfo.unknown54 > 2) {
+      if (m_seqInfo.unknown98 && !isGrass) {
+        m_exec.unknown0c = static_cast<f32>(m_seqInfo.unknown9c);
+        m_exec.unknown0a = true;
+      }
+    }
+    if (m_seqInfo.unknown54 > 1) {
+      mm::mtl::Singleton<SelectManager>::getPtr()->unknown001(1);
+    } else {
+      mm::mtl::Singleton<SelectManager>::getPtr()->unknown001(0);
+    }
+    if (m_seqInfo.unknown54 < 4) {
+      mm::mtl::Singleton<ManiManager>::getPtr()->create();
+    }
+    if (m_seqInfo.unknown54 < 3) {
+      mm::mtl::Singleton<ManiManager>::getPtr()->setEnable(true);
+    }
+    if (m_seqInfo.unknown54 < 4) {
+      mm::mtl::Singleton<BouManager>::getPtr()->create();
+    }
+    if (m_seqInfo.unknown54 < 3) {
+      mm::mtl::Singleton<BouManager>::getPtr()->setEnable(true);
+    }
+    {
+      int category = m_seqInfo.unknown54;
+      RandManager *manager = mm::mtl::Singleton<RandManager>::getPtr();
+      manager->unknown10 = category < 2 ? manager->unknown10 | RandManager::FLAG_UNKNOWN_1 : manager->unknown10 & ~RandManager::FLAG_UNKNOWN_1;
+    }
+    if (m_seqInfo.unknown54 != 2) {
+      mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 &= ~CharaManager::FLAG_UNKNOWN_4;
+    } else {
+      mm::mtl::Singleton<CharaManager>::getPtr()->unknown10 |= CharaManager::FLAG_UNKNOWN_4;
+    }
+    if (m_seqInfo.unknown54 < 4) {
+      mm::mtl::Singleton<FrameManager>::getPtr()->setUseStop3D(false);
+    } else {
+      mm::mtl::Singleton<FrameManager>::getPtr()->setUseStop3D(true);
+    }
+    CmdParam param;
+    param.val(0).setUserdata(this);
+    if (m_seqInfo.unknown54 == 2 && m_seqInfo.unknown12c != 0) {
+      param.val(1).setS32(m_seqInfo.unknown12c);
+      param.val(2).setS32(m_seqInfo.unknown118);
+      param.val(3).setF32(m_seqInfo.unknown11c);
+      param.val(4).setF32(m_seqInfo.unknown120);
+      param.val(5).setF32(m_seqInfo.unknown124);
+      param.val(6).setF32(m_seqInfo.unknown128);
+      unknown200.push_back(&m_start_form, param);
+    }
+    if (static_cast<int>(m_seqInfo.unknown4c) > 0) {
+      param.val(1).setS32(m_seqInfo.unknown4c);
+      unknown200.push_back(&m_start_change, param);
+    }
+    if (mm::mtl::Singleton<EnvManager>::getPtr()->hasTransferEnvironment(m_seqInfo.unknown48)) {
+      param.val(1).setS32(m_seqInfo.unknown48);
+      unknown200.push_back(&m_start_env_seam, param);
+    }
+    bool isWeatherWait = false;
+    if (*m_seqInfo.unknown68 != '\0' || m_seqInfo.unknown70 || static_cast<int>(m_seqInfo.unknown64) > 0 || static_cast<int>(m_seqInfo.unknown74) > 0) {
+      param.val(1).setStr(m_seqInfo.unknown68);
+      param.val(2).setBool(m_seqInfo.unknown70);
+      param.val(3).setS32(m_seqInfo.unknown64);
+      param.val(4).setS32(m_seqInfo.unknown74);
+      unknown200.push_back(&m_start_weather, param);
+      isWeatherWait = isWaitSeam;
+    }
+    param.val(1).setBool(isWaitSeam);
+    param.val(2).setBool(isWeatherWait);
+    param.val(3).setStr(m_seqInfo.unknown54 == CATEGORY_UNKNOWN_5 ? m_seqInfo.unknown04.c_str() : "");
+    unknown200.push_back(&m_start_streaming0, param);
+    if (mm::mtl::Singleton<CaptureManager>::getPtr()->unknown10.test(CaptureManager::FLAG_UNKNOWN_0)) {
+      unknown200.push_back(&m_start_capture_wait, param);
+    }
+    param.val(1).setBool(isWaitSeam);
+    param.val(2).setBool(isWeatherWait);
+    param.val(3).setStr(m_seqInfo.unknown54 == CATEGORY_UNKNOWN_5 ? m_seqInfo.unknown04.c_str() : "");
+    unknown200.push_back(&m_start_streaming1, param);
+    param.val(1).setBool(isWaitPause);
+    param.val(2).setBool(isSkipClear && !isExecFadeOut);
+    param.val(3).setBool(isSyncBgm);
+    param.val(4).setBool(isResetVolume);
+    param.val(5).setBool(isCapture);
+    unknown200.push_back(&m_exec, param);
+    if (isExecFadeOut) {
+      param.val(1).setBool(isSkipClear);
+      unknown200.push_back(&m_exec_fadeout, param);
+    }
+    if (isGrass) {
+      param.val(1).setS32(grassType);
+      param.val(2).setS32(grassEndFrame);
+      unknown200.push_back(&m_exec_grass, param);
+    }
+    if (!mm::mtl::Singleton<CaptureManager>::getPtr()->unknown10.test(CaptureManager::FLAG_UNKNOWN_0) && static_cast<int>(m_seqInfo.unknown50) > 0) {
+      param.val(1).setS32(m_seqInfo.unknown50);
+      unknown200.push_back(&m_end_change, param);
+    }
+  }
+  if (isEmpty) {
+    unknown200.update();
+  }
+}
+
+// 0x7100136594, 553 instructions. Ruling 8: the three blocks that queue the next sequence are written out; a private helper with the same body (called three times) stays out of line (294
+// instructions).
+void SeqManager::end() {
+  m_end_wait.unknown08 = false;
+  if (!m_seqInfo.exist()) {
+    return;
+  }
+  gf::GfGameEvent::setFadeInSec(m_seqInfo.unknowna0 * gf::GfInfo::m_fSecPerFrame, gf::GfInfo::m_fSecPerFrame * m_seqInfo.unknowna8);
+  CmdParam param;
+  param.val(0).setUserdata(this);
+  m_exec.unknown08 = true;
+  unknown200.push_back(&m_end_eff, param);
+  unknown200.push_back(&m_end_stream, param);
+  unknown200.push_back(&m_end_wait, param);
+  if (m_seqInfo.unknownbc > 0) {
+    param.val(1).setS32(m_seqInfo.unknownbc);
+    unknown200.push_back(&m_end_areajump, param);
+  }
+  if (!Manager::get()->isEndFadeOut() && unknown2840 >= 1) {
+    if (!mm::mtl::Singleton<DebugManager>::getPtr()->isPlayCancel()) {
+      SeqInfo next(unknown2840);
+      mm::mtl::FixStr<64> name(next.unknown04);
+      if (next.unknowne8 >= 1) {
+        name += "_link";
+      }
+      param.val(1).setStr(mm::mtl::Singleton<MemoryManager>::getPtr()->createTxtbuf(name.c_str()));
+      param.val(2).setBool(false);
+      unknown200.push_back(&m_play_next, param);
+    }
+  }
+  if (Manager::get()->isEndFadeOut()) {
+    if (m_seqInfo.unknownec >= 1 && !mm::mtl::Singleton<DebugManager>::getPtr()->isPlayCancel()) {
+      SeqInfo next(m_seqInfo.unknownec);
+      mm::mtl::FixStr<64> name(next.unknown04);
+      if (next.unknowne8 >= 1) {
+        name += "_link";
+      }
+      param.val(1).setStr(mm::mtl::Singleton<MemoryManager>::getPtr()->createTxtbuf(name.c_str()));
+      param.val(2).setBool(false);
+      unknown200.push_back(&m_play_next, param);
+    }
+  } else if (m_seqInfo.unknowne4 >= 1 && !mm::mtl::Singleton<DebugManager>::getPtr()->isPlayCancel()) {
+    SeqInfo next(m_seqInfo.unknowne4);
+    mm::mtl::FixStr<64> name(next.unknown04);
+    if (next.unknowne8 >= 1) {
+      name += "_link";
+    }
+    param.val(1).setStr(mm::mtl::Singleton<MemoryManager>::getPtr()->createTxtbuf(name.c_str()));
+    param.val(2).setBool(true);
+    unknown200.push_back(&m_play_next, param);
+  }
+  if (mm::mtl::Singleton<EnvManager>::getPtr()->hasTransferEnvironment(1)) {
+    unknown200.push_back(&m_end_env_seam, param);
+  }
+  unknown200.push_back(&m_end_fadewait, param);
+  unknown200.push_back(&m_end_fadein, param);
+  param.val(1).setS32(m_seqInfo.unknown48);
+  unknown200.push_back(&m_end_notice, param);
+  unknown200.push_back(&m_end, param);
+}
 
 void SeqManager::OnEventProc(MSG_TYPE type) {
   switch (type) {

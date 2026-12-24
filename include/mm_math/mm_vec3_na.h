@@ -16,6 +16,15 @@ struct Vec3NA {
   // initialising them in the mem-initializer list leaves 20 of the 138 functions of CacheDraw different.
   Vec3NA(const Vec3 &vector) : Vec3NA(vector.x, vector.y, vector.z) {}
 
+  operator Vec3() const { return Vec3(x, y, z); }
+
+  Vec3NA &operator=(const Vec3 &vector) {
+    x = vector.x;
+    y = vector.y;
+    z = vector.z;
+    return *this;
+  }
+
   Vec3NA &operator=(const Vec3NA &vector) {
     x = vector.x;
     y = vector.y;
@@ -29,5 +38,12 @@ struct Vec3NA {
 };
 
 static_assert(sizeof(Vec3NA) == 0x0c, "");
+
+inline Vec3 &Vec3::operator=(const Vec3NA &vector) {
+  x = vector.x;
+  y = vector.y;
+  z = vector.z;
+  return *this;
+}
 
 } // namespace mm

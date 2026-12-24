@@ -56,7 +56,7 @@ void SoundHandle::Quit() {
     VoiceHandle *voice = core->GetVoiceHandle(unknownf8);
     if (voice != nullptr) {
       Stop(0.0f);
-      voice->m_soundHandle = nullptr;
+      voice->soundHandle_ = nullptr;
     }
     m_soundEntry = nullptr;
     ClearDelegate();
@@ -251,7 +251,7 @@ int SoundHandle::GetState() const {
   if (voice == nullptr) {
     return 0;
   }
-  return voice->unknown44;
+  return voice->state_;
 }
 
 TextRef SoundHandle::GetStateName() const {
@@ -264,7 +264,7 @@ TextRef SoundHandle::GetStateName() const {
   VoiceHandle *voice = core->GetVoiceHandle(unknownf8);
   int index = 0;
   if (voice != nullptr) {
-    index = voice->unknown44 + 1;
+    index = voice->state_ + 1;
   }
   return TextRef(names[index]);
 }

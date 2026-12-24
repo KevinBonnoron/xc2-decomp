@@ -20,6 +20,8 @@ class MessageObject;
 } // namespace fw
 
 namespace mm {
+struct Mat44;
+
 namespace mtl {
 class RTTI;
 } // namespace mtl
@@ -74,6 +76,13 @@ public:
     mm::mtl::unknown027<32> unknown08; // Inferred role: flags; original member name unknown.
   };
 
+  struct SetupInfo {
+    u32 unknown00;  // Inferred role: player id; original member name unknown.
+    u32 unknown04;  // Inferred role: value copied into unknown3c; original member name unknown.
+    f32 unknown08;  // Inferred role: head height; original member name unknown.
+    bool unknown0c; // Inferred role: value of two flags; original member name unknown.
+  };
+
   static mm::mtl::RTTI m_rtti;
 
   GfComPropertyPc();
@@ -86,10 +95,20 @@ public:
   const fw::Transform &getLocomotion() const;
   void setPadControl(bool padControl);
   void resetParams();
+  void setup(const SetupInfo &info);
   void cleanup();
   void writeBack();
   void setLocomotion(const anm::QsTransform &locomotion);
+  void setViewMtx(const mm::Mat44 &view);
   void syncDirection();
+  // Inferred role: sets the flag unknown110_4; original name unknown. The bool parameter gives the game's csel, a bitfield assignment gives bfi.
+  void unknown011(bool isOn) {
+    if (isOn) {
+      unknown110_4 = true;
+    } else {
+      unknown110_4 = false;
+    }
+  }
   void updateWorldDirs();
   void procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObjectGetVelocity &message);
   void setEnvSensorCheckFlags(u32 flags, bool isEnable);

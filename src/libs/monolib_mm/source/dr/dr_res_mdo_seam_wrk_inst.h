@@ -18,11 +18,13 @@ class CGLibTriUniformArray;
 } // namespace grlib
 
 namespace ml {
+class DrCalcClipMan;
 class DrCalcViewWork;
 class DrMdoCtlSeamInstMap;
 class DrPixlShadowCacheObj;
 class DrPixlShadowObj;
 class DrResMdoPntAlphaMan;
+struct MdsPosKeepData;
 class DrResMdoPos;
 class DrResMdoSeamParmRead;
 struct MdoArgSeamUpdate;
@@ -95,10 +97,12 @@ static_assert(offsetof(unknown401, unknown06) == 0x06, "");
 static_assert(sizeof(unknown401) == 0x08, "");
 
 struct MdoArgSeamInst {
-  s32 unknown00; // Inferred role: alpha; original member name unknown.
-  u8 _04[0x10 - 0x04];
+  s32 unknown00;                            // Inferred role: alpha; original member name unknown.
+  bool unknown04;                           // Inferred role: lod tree render; original member name unknown.
+  f32 unknown08;                            // Inferred role: lod distance; original member name unknown.
+  f32 unknown0c;                            // Inferred role: squared far render distance; original member name unknown.
   DrResMdoInstAnmObj *m_drResMdoInstAnmObj; // Inferred role: inst anm object; original member name unknown.
-  u8 _18[0x20 - 0x18];
+  DrCalcClipMan *m_drCalcClipMan;           // Inferred role: clip manager; original member name unknown.
 };
 
 static_assert(offsetof(MdoArgSeamInst, m_drResMdoInstAnmObj) == 0x10, "");
@@ -108,15 +112,15 @@ class DrResMdoSeamWrkInst : public unknown133<DrResMdoSeamWrkInst> {
 public:
   // Inferred role: model info of the instance map; original type name unknown.
   struct unknown002 {
-    u16 unknown00; // Inferred role: instance count of the model info; original member name unknown.
-    u16 unknown02; // Inferred role: first instance of the range that is drawn, the instances before it are skipped; original member name unknown.
-    u16 unknown04; // Inferred role: instance count of the last ranges; original member name unknown.
-    u16 unknown06; // Inferred role: instance count of the last range; original member name unknown.
-    u16 unknown08; // Inferred role: flags, bit 0 sets up the depth stencil of the z pre pass; original member name unknown.
-    u8 _0a[0x0c - 0x0a];
-    u16 unknown0c; // Inferred role: mdl entry index; original member name unknown.
-    u16 unknown0e; // Inferred role: vertex index, 0xffff for the vertex of the instance map; original member name unknown.
-    u8 _10[0x12 - 0x10];
+    u16 unknown00;         // Inferred role: instance count of the model info; original member name unknown.
+    u16 unknown02;         // Inferred role: first instance of the range that is drawn, the instances before it are skipped; original member name unknown.
+    u16 unknown04;         // Inferred role: instance count of the last ranges; original member name unknown.
+    u16 unknown06;         // Inferred role: instance count of the last range; original member name unknown.
+    u16 unknown08;         // Inferred role: flags, bit 0 sets up the depth stencil of the z pre pass; original member name unknown.
+    u16 unknown0a;         // Inferred role: storage buffer index; original member name unknown.
+    u16 unknown0c;         // Inferred role: mdl entry index; original member name unknown.
+    u16 unknown0e;         // Inferred role: vertex index, 0xffff for the vertex of the instance map; original member name unknown.
+    u16 unknown10;         // Inferred role: etc uniform index offset; original member name unknown.
     u16 unknown12;         // Inferred role: etc uniform index of the instance range; original member name unknown.
     u32 unknown14;         // Inferred role: vertex offset of the instances; original member name unknown.
     unknown002 *unknown18; // Inferred role: next model info of the occlusion list; original member name unknown.
@@ -182,7 +186,7 @@ public:
   u32 unknown70; // Inferred role: position model count; original member name unknown.
   u32 unknown74; // Inferred role: render count; original member name unknown.
   u32 unknown78; // Inferred role: unknown, cleared by setupWork; original member name unknown.
-  u32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
+  s32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
   f32 unknown80; // Inferred role: shadow check range; original member name unknown.
   s32 unknown84; // Inferred role: memory size; original member name unknown.
   s16 unknown88; // Inferred role: read count; original member name unknown.

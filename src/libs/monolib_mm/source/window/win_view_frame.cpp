@@ -50,7 +50,7 @@ MCURSOR WinViewFrame::evtMouseSelect(const mm::Pnt<int> &pos) const {
 mm::Pnt<int> WinViewFrame::getFrame2ViewSizeOffset() const {
   mm::Pnt<int> offset(0, 0);
   u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
     s16 width = unknown60;
     offset.x = width * 2;
     offset.y = offset.x;
@@ -161,6 +161,55 @@ bool WinViewFrame::checkMFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &po
   return pos.y < top + 0x16;
 }
 
+// The corner and the edge of the bottom frames are both built before the first test: with the edge built after it the pass that merges compares pairs (ccmp) joins the x pair of
+// the corner in checkLBFrame (36 instructions against 37) and the y pair in checkRBFrame (43 against 44, 25 rows).
+bool WinViewFrame::checkRBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> corner(static_cast<s16>(rect.x + rect.width - static_cast<u16>(unknown60)), static_cast<s16>(rect.y + rect.height - 0x10), unknown60, 0x10);
+  mm::Rect<int> edge(static_cast<s16>(rect.x + rect.width - 0x10), static_cast<s16>(rect.y + rect.height - static_cast<u16>(unknown60)), 0x10, unknown60);
+  if (corner.unknown001(pos)) {
+    return true;
+  }
+  return edge.unknown001(pos);
+}
+
+bool WinViewFrame::checkLBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> corner(rect.x, static_cast<s16>(rect.y + rect.height - 0x10), unknown60, 0x10);
+  mm::Rect<int> edge(rect.x, static_cast<s16>(rect.y + rect.height - unknown60), 0x10, unknown60);
+  if (corner.unknown001(pos)) {
+    return true;
+  }
+  return edge.unknown001(pos);
+}
+
+// The strip is tested through Rect::unknown001; written out as a chain of compares the sra of the height folds into the final add (28 instructions).
+bool WinViewFrame::checkLFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame(rect.x, static_cast<s16>(rect.y + 0x10), unknown60, static_cast<s16>(rect.height - 0x20));
+  return frame.unknown001(pos);
+}
+
+bool WinViewFrame::checkRFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame(static_cast<s16>(rect.x + rect.width - unknown60), static_cast<s16>(rect.y + 0x10), unknown60, static_cast<s16>(rect.height - 0x20));
+  return frame.unknown001(pos);
+}
+
+bool WinViewFrame::checkSHFrame(const mm::Pnt<int> &pos) const {
+  if (m_info->isSplit(false) && m_info->isSplitHolizon() && (m_info->unknown3b8 & 0x20) == 0) {
+    mm::Rect<int> rect = m_info->getSplitView2()->getAbsRect(true);
+    mm::Rect<int> frame(rect.x, rect.y - unknown60, rect.width, unknown60);
+    return frame.unknown001(pos);
+  }
+  return false;
+}
+
+bool WinViewFrame::checkSVFrame(const mm::Pnt<int> &pos) const {
+  if (m_info->isSplit(false) && !m_info->isSplitHolizon() && (m_info->unknown3b8 & 0x20) == 0) {
+    mm::Rect<int> rect = m_info->getSplitView2()->getAbsRect(true);
+    mm::Rect<int> frame(rect.x - unknown60, rect.y, unknown60, rect.height);
+    return frame.unknown001(pos);
+  }
+  return false;
+}
+
 void WinViewFrame::getRectClose(mm::Rect<int> &rect) const {
   mm::Rect<int> frame = m_info->getFrameRect(false);
   s16 border = unknown60;
@@ -218,19 +267,72 @@ void WinViewFrame::renderTitle(DebDraw *draw) const {
   renderFrame(draw, mm::Rect<int>(0, 0, width, static_cast<s16>(unknown60 * 2 + 0x16)));
 }
 
+// 1.0.0: 0x7100768cec. The colour of each draw is built by an inlined getColorTransparency (the transparency product comes before the three scaled components; written inside
+// the Col4 constructor the loads and products are scheduled differently); the two arms repeat the draw sequence as the game does. The second rect of the vertical arm adds the border
+// to the rect position with the rect operand first (`rect.x + unknown60 - 1`): the game loads the position before the border, the other operand order gives `add w8, w8, w9`.
+void WinViewFrame::renderSplitFrame(DebDraw *draw, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame = m_info->getFrameRect(false);
+  s16 line = m_info->getSplitLine(false);
+  if (m_info->isSplitHolizon()) {
+    int x = static_cast<s16>(pos.x);
+    int top = static_cast<s16>(pos.y + line);
+    int width = frame.width;
+    u32 frameFlags = m_info->unknown3bc;
+    if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
+      width -= unknown60 * 2;
+      x += unknown60;
+      top += unknown60;
+    }
+    if ((frameFlags & 2) && unknown851(m_info->unknown3b8)) {
+      top += static_cast<s16>(unknown60 + 0x16);
+    }
+    mm::Col4 light = getColorTransparency();
+    draw->setCol(mm::Col4(light.r * 1.2f, light.g * 1.2f, light.b * 1.2f, light.a));
+    draw->begin(9, 1);
+    draw->add(mm::Rect<int>(x, top, width, unknown60));
+    draw->end();
+    mm::Col4 dark = getColorTransparency();
+    draw->setCol(mm::Col4(dark.r * 0.8f, dark.g * 0.8f, dark.b * 0.8f, dark.a));
+    draw->begin(9, 1);
+    draw->add(mm::Rect<int>(x, static_cast<s16>(unknown60 + top - 1), width, 1));
+  } else {
+    mm::Rect<int> rect(static_cast<s16>(pos.x + line), static_cast<s16>(pos.y), unknown60, frame.height);
+    u32 frameFlags = m_info->unknown3bc;
+    if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
+      rect.x += unknown60;
+    }
+    if ((frameFlags & 2) && unknown851(m_info->unknown3b8)) {
+      rect.y += unknown60 + 0x16;
+      rect.height += -0x16 - unknown60;
+    }
+    mm::Col4 light = getColorTransparency();
+    draw->setCol(mm::Col4(light.r * 1.2f, light.g * 1.2f, light.b * 1.2f, light.a));
+    draw->begin(9, 1);
+    draw->add(rect);
+    draw->end();
+    mm::Col4 dark = getColorTransparency();
+    draw->setCol(mm::Col4(dark.r * 0.8f, dark.g * 0.8f, dark.b * 0.8f, dark.a));
+    draw->begin(9, 1);
+    draw->add(mm::Rect<int>(static_cast<s16>(rect.x + unknown60 - 1), rect.y, 1, rect.height));
+  }
+  draw->end();
+}
+
 // 1.0.0: 0x710076a8e4. The frame is picked at the mouse position and the offsets from the pick to the frame edges are kept for evtMouseMove. The `unknown3c` and `unknown48`
 // offsets each read a frame rect of their own (WinView::getFrameRect(true) is inlined twice: its fullscreen test calls DevGraph::getRootWidth/getRootHeight each time).
 // Forms measured: the flags test written first (`!(unknown3bc & 0x400) && !isChild`) is what keeps the game's `tbnz` on the child flag and the full word load of
 // unknown3bc (the child test first gives `cbnz` and `ldrb`); `isChild` as the `|` of two booleans, each read through the parent again (the game reloads the parent after
 // every call), gives the game's cset/orr.
+// The position is read through a reference to the Pnt: through the 8-aligned EventView GVN merges the two int loads into one 64-bit load, which the game does not have.
 bool WinViewFrame::evtMousePickOn(EventView *event) {
   if (event->unknown20 != 1) {
     return false;
   }
   unknown38 = getFramePick(event->pos);
   mm::Rect<int> frameRect = m_info->getFrameAbsRect(true);
-  int dx = event->pos.x - frameRect.x;
-  int dy = event->pos.y - frameRect.y;
+  const mm::Pnt<int> &pos = event->pos;
+  int dx = pos.x - frameRect.x;
+  int dy = pos.y - frameRect.y;
   unknown40 = static_cast<f32>(dx);
   unknown44 = static_cast<f32>(dy);
   unknown3c = static_cast<f32>(dx - m_info->getFrameRect(true).width);
@@ -260,6 +362,86 @@ bool WinViewFrame::evtMousePickOn(EventView *event) {
   }
   unknown50 = event->pos;
   return unknown38 < FMOVE_UNKNOWN_8;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Called directly from render, the render rect temporary takes the stack slot below the rect and the split position (4 rows).
+static void pushWholeRect(const mm::Rect<int> &rect, bool isFlush) { DevGraph::pushRect(rect, rect, mm::Rect<int>(0, 0, rect.width, rect.height), isFlush); }
+
+// The intersection with the parent frame is written out as in WinView::normalizeAbsRect.
+bool WinViewFrame::render(WinView *parent) const {
+  if (m_info == nullptr) {
+    return false;
+  }
+  mm::Rect<int> frame = m_info->getFrameRect(false);
+  if (frame.width < 1 || frame.height < 1) {
+    return false;
+  }
+  mm::Pnt<int> splitPos(0, 0);
+  mm::Rect<int> rect = m_info->getFrameAbsRect(false);
+  int right = rect.x + rect.width;
+  if (right >= DevGraph::getRootWidth()) {
+    rect.width = DevGraph::getRootWidth() - right + rect.width;
+  }
+  if (rect.width < 0) {
+    rect.width = 0;
+  }
+  int bottom = rect.y + rect.height;
+  if (bottom >= DevGraph::getRootHeight()) {
+    rect.height = DevGraph::getRootHeight() - bottom + rect.height;
+  }
+  if (rect.height < 0) {
+    rect.height = 0;
+  }
+  if (parent != nullptr) {
+    mm::Rect<int> other = parent->getFrameAbsRect(false);
+    int right = rect.x + rect.width;
+    int otherRight = other.x + other.width;
+    int maxRight = right > otherRight ? right : otherRight;
+    int minLeft = rect.x < other.x ? rect.x : other.x;
+    mm::Rect<int> result(0, 0, 0, 0);
+    if (maxRight - minLeft < rect.width + other.width) {
+      int bottom = rect.y + rect.height;
+      int otherBottom = other.y + other.height;
+      int maxBottom = bottom > otherBottom ? bottom : otherBottom;
+      int minTop = rect.y < other.y ? rect.y : other.y;
+      if (maxBottom - minTop < rect.height + other.height) {
+        int x = rect.x > other.x ? rect.x : other.x;
+        int y = rect.y > other.y ? rect.y : other.y;
+        int clipRight = right < otherRight ? right : otherRight;
+        int clipBottom = bottom < otherBottom ? bottom : otherBottom;
+        result.x = x;
+        result.y = y;
+        result.width = clipRight - x;
+        result.height = clipBottom - y;
+      }
+    }
+    rect = result;
+  }
+  if (rect.width <= 0 || rect.height <= 0) {
+    return false;
+  }
+  pushWholeRect(rect, true);
+  mm::Rect<int> size = m_info->getFrameRect(false);
+  DebDraw *draw = DebDraw::get(0xffffffff);
+  draw->setZComp(false);
+  draw->setZWrite(false);
+  draw->setCol(getColorTransparency());
+  if (m_info->isSplit(false)) {
+    renderSplitFrame(draw, splitPos);
+  }
+  u32 frameFlags = m_info->unknown3bc;
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
+    mm::Rect<int> frameRect(0, 0, size.width, size.height);
+    if (frameFlags & 2) {
+      renderTitle(draw);
+      frameRect.y += unknown60 + 0x16;
+      frameRect.height -= unknown60 + 0x16;
+    }
+    renderFrame(draw, frameRect);
+  }
+  DevGraph::popRect();
+  return true;
 }
 
 } // namespace ml

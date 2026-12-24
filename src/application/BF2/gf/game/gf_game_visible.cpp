@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "framework/memory/framework_memory.h"
+#include "fw/fw_camera.h"
 #include "fw/fw_coli_check.h"
 #include "gf/game/gf_game_obj.h"
 #include "gf/gf_allocator.h"
@@ -62,6 +63,35 @@ bool GfGameVisible::isVisible(GF_OBJ_HANDLE *handle) {
 void GfGameVisible::update(const fw::UpdateInfo &info) {
   if (get() != nullptr) {
     get()->updateImpl(info);
+  }
+}
+
+void GfGameVisible::updateImpl(const fw::UpdateInfo &) {
+  if (unknown08.size() != 0) {
+    for (mm::mtl::Map<GF_OBJ_HANDLE *, Info *>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+      it->second->unknown01 = false;
+    }
+  }
+  mm::Vec3 position = mm::Vec3::zero;
+  if (fw::CameraManager::get() != nullptr) {
+    position = fw::CameraManager::get()->unknown20[0].getCameraPosition();
+  }
+  searchObj(5, position);
+  searchObj(6, position);
+  searchObj(7, position);
+  searchObj(8, position);
+  mm::mtl::FixedQueue<GF_OBJ_HANDLE *, 0x400> removed;
+  if (unknown08.size() != 0) {
+    for (mm::mtl::Map<GF_OBJ_HANDLE *, Info *>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+      if (!it->second->unknown01) {
+        removed.push(it->first);
+      }
+    }
+  }
+  for (mm::mtl::FixedQueue<GF_OBJ_HANDLE *, 0x400>::const_iterator it = removed.cbegin(); it != removed.cend(); ++it) {
+    Info *info = unknown08.find(*it)->second;
+    unknown08.erase(*it);
+    unknown20.push(info);
   }
 }
 

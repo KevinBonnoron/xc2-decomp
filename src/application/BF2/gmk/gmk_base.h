@@ -34,6 +34,8 @@ struct Xform {
   mm::Vec3 unknown10; // Inferred role: rotation; original member name unknown.
   mm::Vec3 unknown20; // Inferred role: scale; original member name unknown.
   u8 _30[0x40 - 0x30];
+
+  mm::Mat44 &toMatrix(mm::Mat44 &matrix, bool isNoScale) const;
 };
 
 static_assert(sizeof(Xform) == 0x40, "");
@@ -163,7 +165,7 @@ public:
   void unbindToGameObj(gf::GF_OBJ_HANDLE *handle) const;
   int findBdatRowIndex() const;
   mm::Mat44 &getMatrix(mm::Mat44 &matrix, bool isRotation) const;
-  bool getPositionInShape(mm::Vec3 &position, bool isRandom) const;
+  mm::Vec3 &getPositionInShape(mm::Vec3 &position, bool isRandom) const;
   bool isInsideShape(const mm::Vec3 &position, f32 margin) const;
   bool getYSnapPosInShape(mm::Vec3 &position) const;
   bool getPositionAppliedYSnap(mm::Vec3 &result, const mm::Vec3 &position, bool isXformY) const;

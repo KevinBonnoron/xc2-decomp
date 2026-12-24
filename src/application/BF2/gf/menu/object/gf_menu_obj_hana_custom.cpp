@@ -8,6 +8,7 @@
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_util_hana.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_hana_adapter.h"
 #include "gf/menu/adapter/gf_menu_hana_parts_adapter.h"
 #include "gf/menu/adapter/gf_menu_item_adapter.h"
@@ -31,6 +32,7 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_color.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -1050,6 +1052,57 @@ void GfMenuObjHanaCustom::PlanListener::reciveEvent(const ui::EventData &event, 
     ui::UIObjectListener::reciveEvent(event, handle);
     break;
   }
+}
+
+void GfMenuObjHanaCustom::initialize() {
+  ui::UIObjectAcc acc(unknown18);
+  u32 main = acc.searchChild("LAY_main");
+// __LINE__ must be 175 as in the original file: it is the line argument of operator new.
+#line 175
+  unknown173(main, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this));
+  attachExternalCall(0x72, main);
+  u32 partsWindow = acc.searchChild("LAY_parts_window");
+// __LINE__ must be 181 as in the original file: it is the line argument of operator new.
+#line 181
+  unknown173(partsWindow, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PartsListListener(this));
+  u32 subWindow = acc.searchChild("LAY_sub_window");
+// __LINE__ must be 185 as in the original file: it is the line argument of operator new.
+#line 185
+  unknown173(subWindow, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this));
+  u32 hanaMain = acc.searchChild("LAY_hana_main");
+// __LINE__ must be 189 as in the original file: it is the line argument of operator new.
+#line 189
+  unknown173(hanaMain, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PlanListener(this));
+  u32 equipList = acc.searchChild("LAY_equip_list");
+// __LINE__ must be 193 as in the original file: it is the line argument of operator new.
+#line 193
+  unknown173(equipList, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EquipListListener(this));
+  m_menuItemList = GfMenuItemList::create();
+  ui::UISelectObjList::CreateParam createParam = {};
+  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown90 = ui::UISelectObjList::create(createParam);
+  unknown28 = GfMenuIDList::create();
+  ui::UIListInfoBase::SetupParam partsParam;
+  partsParam.unknown08 = 12;
+  partsParam.unknown10 = true;
+  unknown28->setup(getAllocator(ALLOCATOR_UNKNOWN_0), partsParam);
+  unknown30 = GfMenuIDList::create();
+  unknown30->setup(getAllocator(ALLOCATOR_UNKNOWN_0), partsParam);
+  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown38 = ui::UISelectObjList::create(createParam);
+  m_menuCallContext = GfMenuCallContext::create();
+  m_menuReferenceItem = GfMenuReferenceItem::unknown001();
+  m_menuReferenceItem->m_menuItemInfo = MenuItemInfo();
+  for (int i = 0; i < 7; i++) {
+    unknown48[i] = GfMenuIDList::create();
+    ui::UIListInfoBase::SetupParam slotParam;
+    slotParam.unknown08 = 3;
+    slotParam.unknown10 = true;
+    unknown48[i]->setup(getAllocator(ALLOCATOR_UNKNOWN_0), slotParam);
+  }
+  unknown358 = unknown160();
+  unknown358->unknown162(0);
+  GfMenuObject::initialize();
 }
 
 } // namespace gf

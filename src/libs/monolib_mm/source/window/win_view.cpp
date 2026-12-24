@@ -77,6 +77,13 @@ mm::Rect<int> WinView::getScissorRect(bool isBack) const {
   return parent->getSplitRect(this, isBack);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the scissor size at the absolute position of the view. User: WinView::getScissorAbsRect (1.0.0: 0x7100764b00, 59 instructions). Without the helper (one expression, or two named rects), and
+// with constant references for its parameters: 59 instructions with 2 differing blocks, the scissor rect in the slot of the other one.
+static inline mm::Rect<int> makeScissorAbsRect(mm::Rect<int> absRect, mm::Rect<int> scissorRect) { return mm::Rect<int>(absRect.unknown00, scissorRect.unknown08); }
+
+mm::Rect<int> WinView::getScissorAbsRect(bool isBack) const { return makeScissorAbsRect(getAbsRect(isBack), getScissorRect(isBack)); }
+
 mm::Rect<int> WinView::getFrameRect(bool isBack) const {
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
   return info->m_winViewFrame.unknown001(isBack);
@@ -213,6 +220,27 @@ mm::Pnt<int> WinView::getClientPos(bool isBack) const {
   return mm::Pnt<int>(info->unknown18.x + x, info->unknown18.y + y);
 }
 
+mm::Rect<int> WinView::getClientRect(bool isBack) const {
+  const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
+  mm::Pnt<int> pos = getPos(isBack);
+  int x;
+  int y;
+  int width;
+  int height;
+  if (unknown3b8 & 1) {
+    x = info->unknown18.x;
+    y = info->unknown18.y;
+    width = DevGraph::getRootWidth();
+    height = DevGraph::getRootHeight();
+  } else {
+    x = info->unknown18.x + pos.x;
+    y = info->unknown18.y + pos.y;
+    width = info->unknown00.x - info->unknown18.x - info->unknown20.x;
+    height = info->unknown00.y - info->unknown18.y - info->unknown20.y;
+  }
+  return mm::Rect<int>(x, y, width, height);
+}
+
 // Matched at 67 instructions. getClientAbsPos is written out here (getFrameAbsPos stays a call). Reading offset.y into a local first gives the phi of the y offset
 // before the x one: the game zeroes the two offsets y first (mov w9 then mov w8) while the sums stay x first; without the local the zero moves come out x first
 // (measured: movs and the load order of the frame position cannot both be had with the sums written y first or x first).
@@ -282,6 +310,14 @@ bool WinView::isSplit(bool isBack) const {
   return WinViewRoot::getView(info->m_winSplitFrame.unknown14) != nullptr && WinViewRoot::getView(info->m_winSplitFrame.unknown18) != nullptr;
 }
 
+mm::Rect<int> WinView::getClientScissorRect(bool isBack) const {
+  const WinView *parent = getParentView();
+  if (parent == nullptr || !parent->isSplit(true)) {
+    return getClientRect(isBack);
+  }
+  return parent->getClientSplitRect(this, isBack);
+}
+
 mm::Rect<int> WinView::getClientScissorAbsRect(bool isBack) const {
   mm::Rect<int> absRect = getClientAbsRect(isBack);
   mm::Rect<int> scissor = getClientScissorRect(isBack);
@@ -337,10 +373,23 @@ void WinView::setFullScreen() {
   }
 }
 
+mm::Rect<int> WinViewFrame::getFrame2ViewRect(const mm::Rect<int> &rect) const {
+  mm::Rect<int> result = rect;
+  mm::Pnt<int> offset = getFrame2ViewOffset();
+  result.x += offset.x;
+  result.y += offset.y;
+  // Declared, then assigned: initialised where it is declared, two register rows differ.
+  mm::Pnt<int> sizeOffset;
+  sizeOffset = getFrame2ViewSizeOffset();
+  result.width -= sizeOffset.x;
+  result.height -= sizeOffset.y;
+  return result;
+}
+
 mm::Pnt<int> WinViewFrame::getFrame2ViewOffset() const {
   mm::Pnt<int> offset(0, 0);
   u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
     s16 width = unknown60;
     offset.x = width;
     offset.y = offset.x;

@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/singleton.h"
@@ -24,11 +25,13 @@ public:
 
   // Name from the game symbol gf::GfGameObjEnemy::calcGenusLink(gf::GfGameObjEnemy::Pair&).
   struct Pair {
-    GF_OBJ_HANDLE *unknown00; // Inferred role: first object; original member name unknown.
-    GF_OBJ_HANDLE *unknown08; // Inferred role: second object; original member name unknown.
-    bool unknown10;           // Inferred role: linked; original member name unknown.
-    s16 unknown12;            // Inferred role: bone index of the first object; original member name unknown.
-    s16 unknown14;            // Inferred role: bone index of the second object; original member name unknown.
+    // Inferred role: tells whether either object is missing; original name unknown.
+    bool unknown001() const { return unknown00 == unknown020 || unknown08 == unknown020; }
+    GF_OBJ_HANDLE *unknown00 = unknown020; // Inferred role: first object; original member name unknown.
+    GF_OBJ_HANDLE *unknown08 = unknown020; // Inferred role: second object; original member name unknown.
+    bool unknown10 = false;                // Inferred role: linked; original member name unknown.
+    s16 unknown12 = -1;                    // Inferred role: bone index of the first object; original member name unknown.
+    s16 unknown14 = -1;                    // Inferred role: bone index of the second object; original member name unknown.
   };
 
   GfGameObjEnemy();

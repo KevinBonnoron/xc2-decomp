@@ -139,17 +139,19 @@ public:
   void *unknown78;                              // Inferred role: allocated work buffer; original member name unknown.
   u32 *unknown80;                               // Inferred role: etc position cache bit table; original member name unknown.
   u32 *unknown88;                               // Inferred role: polygon cache bit table; original member name unknown.
-  u8 _90[0x98 - 0x90];
-  u16 *unknown98; // Inferred role: polygon cache entry indices; original member name unknown.
-  u8 _a0[0xb0 - 0xa0];
-  _wkMpfAutoBuff **unknownb0;         // Inferred role: polygon buffer table; original member name unknown.
-  DrResMdoSeamMemObj **unknownb8;     // Inferred role: polygon cache memory objects; original member name unknown.
-  DrMdoCtlMpfWork *m_drMdoCtlMpfWork; // Inferred role: mpf work; original member name unknown.
-  DrMdoCtlMpfAuto *m_drMdoCtlMpfAuto; // Inferred role: auto mpf; original member name unknown.
-  DrMdoCtlMpfInst *m_drMdoCtlMpfInst; // Inferred role: instance mpf; original member name unknown.
-  DrResMdoSeamWrkPosMpf *unknownd8;   // Inferred role: etc positions; original member name unknown.
-  DrResMdoSeamWrkPosMpf **unknowne0;  // Inferred role: cached etc positions; original member name unknown.
-  s32 unknowne8;                      // Inferred role: memory size; original member name unknown.
+  u32 *unknown90;                               // Inferred role: bit table of the polygons found by the search; original member name unknown.
+  u16 *unknown98;                               // Inferred role: polygon cache entry indices; original member name unknown.
+  s32 unknowna0;                                // Inferred role: byte size of each polygon bit table; original member name unknown.
+  s32 unknowna4;                                // Inferred role: byte size of the etc position bit table; original member name unknown.
+  _wkMpfAutoBuff *unknowna8;                    // Inferred role: polygon buffers; original member name unknown.
+  _wkMpfAutoBuff **unknownb0;                   // Inferred role: polygon buffer table; original member name unknown.
+  DrResMdoSeamMemObj **unknownb8;               // Inferred role: polygon cache memory objects; original member name unknown.
+  DrMdoCtlMpfWork *m_drMdoCtlMpfWork;           // Inferred role: mpf work; original member name unknown.
+  DrMdoCtlMpfAuto *m_drMdoCtlMpfAuto;           // Inferred role: auto mpf; original member name unknown.
+  DrMdoCtlMpfInst *m_drMdoCtlMpfInst;           // Inferred role: instance mpf; original member name unknown.
+  DrResMdoSeamWrkPosMpf *unknownd8;             // Inferred role: etc positions; original member name unknown.
+  DrResMdoSeamWrkPosMpf **unknowne0;            // Inferred role: cached etc positions; original member name unknown.
+  s32 unknowne8;                                // Inferred role: memory size; original member name unknown.
   u8 _ec[0xf0 - 0xec];
 };
 

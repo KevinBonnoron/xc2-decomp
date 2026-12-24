@@ -1,7 +1,13 @@
 #include "event/chara_wpn_asm.h"
 
 #include "gf/event/gf_evt_model.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
+#include "mm_mtl/fixstr.h"
+
+namespace gf {
+struct GF_OBJ_HANDLE;
+} // namespace gf
 
 namespace event {
 
@@ -85,6 +91,91 @@ void CharaWpnAsm::setSpeed(gf::GfEvtModel *model, f32 speed, bool isLeft) {
       static_cast<gf::GfEvtModelDriver *>(model)->setAnimSpeedWeaponRightCS(speed);
     }
     break;
+  default:
+    break;
+  }
+}
+
+// Inferred role: animation name formats by motion; original name unknown (0x71011737a8).
+static const char *const unknown036[22] = {"%s_%s_idle",   "%s_normal",    "%s_btstart",   "%s_btidle",    "%s_btend",     "%s_btmdch",    "%s_btmdstart", "%s_btstmode1",
+                                           "%s_btmode1",   "%s_btedmode1", "%s_btstmode2", "%s_btmode2",   "%s_btedmode2", "%s_btstmode3", "%s_btmode3",   "%s_btedmode3",
+                                           "%s_btstmode4", "%s_btmode4",   "%s_btedmode4", "%s_btstmode5", "%s_btmode5",   "%s_btedmode5"};
+
+void CharaWpnAsm::play(gf::GfEvtModel *model, MOT mot, bool isLeft, void *data) {
+  switch (model->unknown18) {
+  case gf::GF_EVT_MODEL_UNKNOWN_2: {
+    gf::GF_OBJ_HANDLE *handle = model->m_GF_OBJ_HANDLE;
+    if (handle == gf::unknown020) {
+      return;
+    }
+    const char *motion = gf::GfObjUtil::getAssetMotionName(handle);
+    if (motion != nullptr && *motion != '\0') {
+      if (mot <= MOT_UNKNOWN_21) {
+        mm::mtl::FixStr<64> name;
+        name.format(unknown036[mot < MOT_UNKNOWN_1 ? MOT_UNKNOWN_1 : mot], motion);
+        static_cast<gf::GfEvtModelWeapon *>(model)->playAnimCS(name.c_str());
+      } else {
+        static_cast<gf::GfEvtModelWeapon *>(model)->playAnimData(data);
+      }
+    }
+    break;
+  }
+  case gf::GF_EVT_MODEL_UNKNOWN_0: {
+    gf::GF_OBJ_HANDLE *weapon = isLeft ? model->getWeaponHandleLeft() : model->getWeaponHandleRight();
+    gf::GF_OBJ_HANDLE *handle = model->m_GF_OBJ_HANDLE;
+    if (weapon == gf::unknown020 || handle == gf::unknown020) {
+      return;
+    }
+    const char *motion = gf::GfObjUtil::getAssetMotionName(weapon);
+    const char *base = gf::GfObjUtil::getModelBaseName(handle);
+    if (motion != nullptr && base != nullptr && *motion != '\0' && *base != '\0' && mot <= MOT_UNKNOWN_21) {
+      mm::mtl::FixStr<64> name;
+      if (mot <= MOT_UNKNOWN_0) {
+        name.format(unknown036[mot], motion, base);
+      } else {
+        name.format(unknown036[mot], motion);
+      }
+      if (isLeft) {
+        static_cast<gf::GfEvtModelDriver *>(model)->playAnimWeaponLeftCS(name.c_str());
+      } else {
+        static_cast<gf::GfEvtModelDriver *>(model)->playAnimWeaponRightCS(name.c_str());
+      }
+      if (mot <= MOT_UNKNOWN_0) {
+        model->setWeaponFieldMount();
+      } else {
+        model->setWeaponBattleMount();
+      }
+    }
+    break;
+  }
+  case gf::GF_EVT_MODEL_UNKNOWN_1: {
+    gf::GF_OBJ_HANDLE *weapon = isLeft ? model->getWeaponHandleLeft() : model->getWeaponHandleRight();
+    gf::GF_OBJ_HANDLE *handle = model->m_GF_OBJ_HANDLE;
+    if (weapon == gf::unknown020 || handle == gf::unknown020) {
+      return;
+    }
+    const char *motion = gf::GfObjUtil::getAssetMotionName(weapon);
+    const char *base = gf::GfObjUtil::getModelBaseName(handle);
+    if (motion != nullptr && base != nullptr && *motion != '\0' && *base != '\0' && mot <= MOT_UNKNOWN_21) {
+      mm::mtl::FixStr<64> name;
+      if (mot <= MOT_UNKNOWN_0) {
+        name.format(unknown036[mot], motion, base);
+      } else {
+        name.format(unknown036[mot], motion);
+      }
+      if (isLeft) {
+        static_cast<gf::GfEvtModelBlade *>(model)->playAnimWeaponLeftCS(name.c_str());
+      } else {
+        static_cast<gf::GfEvtModelBlade *>(model)->playAnimWeaponRightCS(name.c_str());
+      }
+      if (mot <= MOT_UNKNOWN_0) {
+        model->setWeaponFieldMount();
+      } else {
+        model->setWeaponBattleMount();
+      }
+    }
+    break;
+  }
   default:
     break;
   }
@@ -303,9 +394,9 @@ void CharaWpnAsm::execCmd(gf::GfEvtModel *model, CMD cmd, bool isLeft, void *dat
     break;
   }
   unknown50 = unknown28[unknown28.size() - 1];
-  unknown20 = 0.0f;
   this->unknown10 = model;
   this->unknown18 = data;
+  unknown20 = 0.0f;
   unknown08 &= ~FLAG_UNKNOWN_0;
   setFlag(FLAG_UNKNOWN_2, isLeft);
 }

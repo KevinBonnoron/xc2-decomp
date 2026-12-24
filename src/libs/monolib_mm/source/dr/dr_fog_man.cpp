@@ -117,9 +117,9 @@ void DrFogMan::calcTbl() {
   unknown60[1] = up.y;
   unknown60[2] = up.z;
   unknown60[3] = unknown48;
-  unknown60[4] = lightMan->unknown140.r;
-  unknown60[5] = lightMan->unknown140.g;
-  unknown60[6] = lightMan->unknown140.b;
+  unknown60[4] = lightMan->unknown140.x;
+  unknown60[5] = lightMan->unknown140.y;
+  unknown60[6] = lightMan->unknown140.z;
   unknown60[7] = 0.0f;
   unknown60[8] = powf(unknown18.r, power);
   unknown60[9] = powf(unknown18.g, power);
