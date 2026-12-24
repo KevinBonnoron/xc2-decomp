@@ -38,7 +38,9 @@ public:
   u16 unknowna6; // Inferred role: blow land height rate; original member name unknown.
   u16 unknowna8; // Inferred role: return home height limit, in hundredths; original member name unknown.
   u16 unknownaa; // Role and original member name unknown.
-  u8 _ac[0xaf - 0xac];
+  u8 _ac[0xad - 0xac];
+  u8 unknownad; // Inferred role: chest height rate of the field death in water for land enemies; original member name unknown. Evidence: 0x710051b084.
+  u8 unknownae; // Inferred role: the same rate for the move type 2; original member name unknown. Evidence: 0x710051b098.
   u8 unknownaf; // Inferred role: blade timer 2; original member name unknown.
   u8 unknownb0; // Inferred role: blade timer 3; original member name unknown.
   u8 _b1[0xb6 - 0xb1];
