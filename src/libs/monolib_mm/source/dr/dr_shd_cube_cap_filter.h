@@ -7,6 +7,7 @@
 namespace ml {
 
 class DrMan;
+class DrPixlRenderCubeMapMipMap;
 
 // Inferred role: rotation that turns a screen quad to one cube map face, shared by the two IBL passes that render a cube map; original name unknown.
 static inline void unknown906(int face, mm::Mat44 &matrix) {
@@ -151,6 +152,7 @@ public:
   DrShdCubeCapFilter(DrMan *man);
   ~DrShdCubeCapFilter();
   static void getViewMatrixForFiltering(u32 face, mm::Mat44 &matrix);
+  void applyBoxFiltering(DrPixlRenderCubeMapMipMap *source, DrPixlRenderCubeMapMipMap *dest);
 
   DrMan *m_drMan; // Inferred role: dr manager; original member name unknown.
 };

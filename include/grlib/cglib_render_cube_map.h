@@ -59,9 +59,9 @@ public:
 
   CGLibColorBuffer unknown78[6][16]; // Inferred role: face mipmap color buffers; original member name unknown.
   bool unknown1878;                  // Inferred role: res area; original member name unknown.
-  u32 unknown187c;                   // Inferred role: width; original member name unknown.
-  u32 unknown1880;                   // Inferred role: height; original member name unknown.
-  u32 unknown1884;                   // Inferred role: mipmap num; original member name unknown.
+  u32 unknown187c;                   // Inferred role: mipmap num (setTextureInfo stores it, 0x7100793c5c); original member name unknown.
+  f32 unknown1880;                   // Inferred role: width, a float (setTextureInfo; ml::DrShdCubeCapFilter::applyBoxFiltering, 0x71008c6f28); original member name unknown.
+  f32 unknown1884;                   // Inferred role: height, a float (setTextureInfo); original member name unknown.
 };
 
 static_assert(offsetof(CGLibRenderCubeMapMipMap, unknown70) == 0x70, "");
