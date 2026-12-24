@@ -5,6 +5,7 @@
 
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
+#include "anm/anm_skeleton.h"
 #include "framework/coli/coli_object.h"
 #include "framework/message/message_object.h"
 #include "framework/object/component_object.h"
@@ -12,6 +13,7 @@
 #include "framework/reference_frame.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
+#include "gf/gf_allocator.h"
 #include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/model/gf_com_model.h"
@@ -20,6 +22,7 @@
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec4.h"
+#include "mm_mtl/delegate.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/vector.h"
 
@@ -41,6 +44,9 @@ const GfEnvProperty::GROUND_INDEX unknown002[6] = {GfEnvProperty::GROUND_INDEX_U
 // `this` and return the element or the value did not match either (behA7 notes). The final IR is the same: the element address made in a callee changes the order in which loop
 // strength reduction meets the two arrays.
 const u16 &getFootBone(const u16 (&array)[6], u32 index) { return array[index]; }
+
+// Inferred role: bone index of a label, INVALID_BONE without a skeleton; original name unknown.
+static u16 unknown004(const anm::Skeleton *skeleton, anm::LabelType type, u16 id) { return skeleton != nullptr ? skeleton->unknown006(type, id) : anm::Skeleton::INVALID_BONE; }
 
 } // namespace
 
@@ -66,6 +72,53 @@ bool GfComEnvSensor::recieveMessage(fw::MessageObject *sender, fw::Message &mess
 void GfComEnvSensor::procMsgActivateComponentDebugWindow(fw::MessageObject *sender, MsgDebugActivateComponentWindow &message) {}
 
 GfComEnvSensor::~GfComEnvSensor() {}
+
+void GfComEnvSensor::setup(const SetupInfo &info) {
+  m_envSensor.m_envSensorCheckFlags |= info.unknown00;
+  unknown2d8 = fw::ParamManager::get()->unknown408[8];
+  unknown2e0.unknown00 = unknown2d8->unknown007(info.unknown04);
+  unknown2e8.unknown00 = unknown2d8->unknown007(2);
+
+  unknown2f0.unknown10.bind<GfComEnvSensor>(this, &GfComEnvSensor::flushRoot);
+  fw::SensorManager *manager = fw::SensorManager::get();
+  if (manager != nullptr) {
+    manager->addUpdaterBeforeGame(getLayer(), unknown2f0);
+  }
+
+  const anm::Skeleton *skeleton = unknown08->getComponent<GfComModel>()->unknown28;
+  unknown2bc = unknown004(skeleton, static_cast<anm::LabelType>(15), 2);
+  unknown2b0[0] = unknown004(skeleton, static_cast<anm::LabelType>(0), 0);
+  unknown2b0[2] = unknown004(skeleton, static_cast<anm::LabelType>(0), 1);
+  unknown2b0[4] = unknown004(skeleton, static_cast<anm::LabelType>(0), 2);
+  unknown2b0[1] = unknown004(skeleton, static_cast<anm::LabelType>(1), 0);
+  unknown2b0[3] = unknown004(skeleton, static_cast<anm::LabelType>(1), 1);
+  unknown2b0[5] = unknown004(skeleton, static_cast<anm::LabelType>(1), 2);
+
+  if (info.unknown08 == 2) {
+    unknown328.unknown10.bind<GfComEnvSensor>(this, &GfComEnvSensor::flushFoot);
+    fw::SensorManager *footManager = fw::SensorManager::get();
+    if (footManager != nullptr) {
+      footManager->addUpdaterAfterAnimation(getLayer(), unknown328);
+    }
+  }
+  if (info.unknown08 == 1) {
+    unknown328.unknown10.bind<GfComEnvSensor>(this, &GfComEnvSensor::flushFakeFoot);
+    fw::SensorManager *footManager = fw::SensorManager::get();
+    if (footManager != nullptr) {
+      footManager->addUpdaterAfterAnimation(getLayer(), unknown328);
+    }
+  }
+
+  // Always true (unknown2bc is a u16), but the game keeps the test: cmn w8, #0x1 at 0x710051b8a4. Without it, or with INVALID_BONE, 353 instructions against 360.
+  if (unknown2bc != -1) {
+    unknown2c0[2] = 1;
+    unknown2c0[3] = 1;
+  }
+  if (info.unknown0c) {
+#line 148
+    unknown360.reset(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfEnemySensor());
+  }
+}
 
 void GfComEnvSensor::cleanup() {
   unknown360.reset();

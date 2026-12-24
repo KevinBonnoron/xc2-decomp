@@ -1,8 +1,10 @@
 #pragma once
+#include <algorithm>
 #include <stddef.h>
 #include <string.h>
 
 #include "anm/anm_array-inl.h"
+#include "anm/anm_array.h"
 #include "anm/anm_extra_truck.h"
 #include "anm/anm_reference_object.h"
 #include "types.h"
@@ -65,12 +67,33 @@ public:
   const unknown004 *getBoneFromLabel(LabelType type, u16 id) const;
 
   struct CompTruck;
-  struct CompLable;
 
   struct LabelKey {
     LabelType unknown00; // Inferred role: label type; original member name unknown.
     u16 unknown04;       // Inferred role: label id; original member name unknown.
   };
+
+  // Complete here: gf::GfComEnvSensor::setup (0x710051b38c) instantiates std::__lower_bound with it (0x710051cc0c).
+  struct CompLable {
+    bool operator()(const SkelLabel &lhs, const LabelKey &rhs) const {
+      if (lhs.unknown00 == rhs.unknown00) {
+        return lhs.unknown04 < rhs.unknown04;
+      }
+      return lhs.unknown00 < rhs.unknown00;
+    }
+  };
+
+  // Inferred helper: bone index of a label, INVALID_BONE when absent; original name unknown.
+  u16 unknown006(LabelType type, u16 id) const {
+    if (unknown90.size() != 0) {
+      LabelKey key = {type, id};
+      ArrayIterartor<const SkelLabel> it = std::lower_bound(unknown90.begin(), unknown90.end(), key, CompLable());
+      if (it != unknown90.end() && it->unknown00 == type && it->unknown04 == id) {
+        return it->unknown06;
+      }
+    }
+    return INVALID_BONE;
+  }
 
   const char *unknown18;           // Inferred role: name; original member name unknown.
   Array<s16> unknown20;            // Inferred role: parent bone indices; original member name unknown.

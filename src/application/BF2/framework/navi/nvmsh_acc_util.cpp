@@ -5,6 +5,7 @@
 #include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_manager.h"
 #include "navi/nvmsh_res_man.h"
+#include "navi/nvmsh_util.h"
 #include "types.h"
 
 namespace navi {
@@ -17,6 +18,37 @@ NvmshAccUtil::NvmshAccUtil() {
 void NvmshAccUtil::setAvoidAttr(bool value) { m_avoidAttr = value; }
 
 bool NvmshAccUtil::testNaviColi(mm::Vec3 &position, const mm::Vec3 &target, float radius, float height, int layer) { return testNaviColiRange(position, target, 0.01f, radius, height, layer); }
+
+bool NvmshAccUtil::testNaviColiRange(mm::Vec3 &position, const mm::Vec3 &target, float radius, float height, float range, int layer) {
+  NvmshColiResult result;
+  result.unknown001(target, height, range, radius, 0.0f);
+  NvmshResMan *resMan = unknown00->unknown50;
+  result.m_naviCalcResTbl = &resMan->m_naviCalcResTbl[layer];
+  result.m_naviCalcResInfo = &resMan->m_naviCalcResInfo[static_cast<s16>(resMan->unknown16ec)];
+  NvmshUtilColi util;
+  if (m_avoidAttr) {
+    util.setAttr(false, 1);
+  }
+  if (util.testPointRadius(&result)) {
+    position = result.unknown20;
+    return true;
+  }
+  return false;
+}
+
+int NvmshAccUtil::testNaviRandRange(mm::Vec3 &position, const mm::Vec3 &target, float radius, float randRange, float height, float range, int layer) {
+  NvmshColiResult result;
+  result.unknown003(target, height, range);
+  NvmshResMan *resMan = unknown00->unknown50;
+  result.m_naviCalcResTbl = &resMan->m_naviCalcResTbl[layer];
+  result.m_naviCalcResInfo = &resMan->m_naviCalcResInfo[static_cast<s16>(resMan->unknown16ec)];
+  NvmshUtilColi util;
+  if (m_avoidAttr) {
+    util.setAttr(false, 1);
+  }
+  util.testPointRay(&result);
+  return 0;
+}
 
 // Returns true when the position is inside the axis-aligned read range, whose maximum corner is unknown20 and whose
 // minimum corner is unknown30.

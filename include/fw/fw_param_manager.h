@@ -32,6 +32,14 @@ public:
     }
   }
 
+  // Inferred helper: entry by index, null past the end; original name unknown.
+  const unknown005 *unknown007(u32 index) const {
+    if (index < unknown0c) {
+      return &unknown10[index];
+    }
+    return nullptr;
+  }
+
   u32 unknown0c;                               // Inferred role: count; original member name unknown.
   unknown005 *unknown10;                       // Inferred role: entries; original member name unknown.
   mm::mtl::IntrusivePtr<Reflection> unknown18; // Inferred role: reflection of the entries; original member name unknown.
