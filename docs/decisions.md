@@ -476,7 +476,6 @@ Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkE
 
 Changes that no decision above makes and that wait for the contributor of the area. None blocks a match outside the reserved areas.
 
-- `battle`: `bool btl::BattleCharacter::SetFallDead();` declared in `battle_character.h` (game symbol `_ZN3btl15BattleCharacter11SetFallDeadEv`) makes `gf::GfComBehaviorEnemy::update` (0x7100514f70, 503 instructions) match.
 - `anm::JobQueue::getJobCount()` (decision 22).
 - `DevPadNx` in `include/nn/hid.h` and `EventData::unknown0c_f32` (decision 37).
 - `nn::TimeSpan` members for the reciprocal-multiply divisions (decision 52).

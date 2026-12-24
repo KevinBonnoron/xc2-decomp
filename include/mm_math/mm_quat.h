@@ -59,6 +59,16 @@ struct alignas(16) Quat {
     y = newY;
   }
 
+  // Inferred role: scales the quaternion to unit length; original name unknown. Evidence: the same inlined code in fw::SlopeGroundSolver::calcRotate, gf::pc::StateFieldBigJump::enter,
+  // skd::Dynamics::notifyMovement and gf::GfComBehaviorEnemy::update (0x7100514f70).
+  void unknown013() {
+    f32 inverseLength = 1.0f / sqrtf(x * x + y * y + z * z + w * w);
+    x *= inverseLength;
+    y *= inverseLength;
+    z *= inverseLength;
+    w *= inverseLength;
+  }
+
   void unknown007(const Quat &qb);
 
   f32 x;

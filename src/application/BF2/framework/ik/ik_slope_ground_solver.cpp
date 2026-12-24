@@ -208,11 +208,7 @@ mm::Quat SlopeGroundSolver::calcRotate(const mm::Quat &from, const mm::Quat &to,
   }
   mm::Quat result;
   mm::unknown021(result, from, to, t);
-  f32 inverseLength = 1.0f / sqrtf(result.x * result.x + result.y * result.y + result.z * result.z + result.w * result.w);
-  result.x *= inverseLength;
-  result.y *= inverseLength;
-  result.z *= inverseLength;
-  result.w *= inverseLength;
+  result.unknown013();
   return result;
 }
 
