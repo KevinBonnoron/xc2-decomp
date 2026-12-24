@@ -26,6 +26,7 @@ public:
   void setID(int id);
   void depthClear();
   void debugRender(int x, int y, int size);
+  void debugInfoRender();
 
   u64 unknown800;       // Inferred role: cleared by the constructor; original member name unknown.
   u32 unknown808;       // Inferred role: flags; original member name unknown.

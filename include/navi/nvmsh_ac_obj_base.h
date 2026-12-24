@@ -288,7 +288,7 @@ struct _NaviCalcResTbl {
   const u32 *unknown168;         // Inferred role: connect table, one word per connection; original member name unknown.
   const unknown019 *unknown170;  // Inferred role: connect table, two connection halves per element; original member name unknown.
   const u8 *unknown178;          // Inferred role: connect table; original member name unknown.
-  const u8 *unknown180;          // Inferred role: optional connect table; original member name unknown.
+  const u16 *unknown180;         // Inferred role: optional connect table; original member name unknown.
   const u16 *unknown188;         // Inferred role: optional connect table; original member name unknown.
   unknown006 unknown190;         // Inferred role: way point tables; original member name unknown.
   const unknown003 *unknown1b8;  // Inferred role: grid header; original member name unknown.
@@ -375,6 +375,7 @@ public:
   bool stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable);
   int findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
   bool isRootToWayPoint(const _NaviCalcResTbl *resTable, const _NaviStMeshId &first, const _NaviStMeshId &second);
+  bool checkConectRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res, bool param4, bool param5);
   static int getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshId id, bool flag, bool seam);
 
   u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.

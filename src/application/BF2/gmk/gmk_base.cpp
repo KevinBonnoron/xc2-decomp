@@ -45,6 +45,54 @@ mm::Mat44 &Xform::toMatrix(mm::Mat44 &matrix, bool isNoScale) const {
   return matrix;
 }
 
+mm::Mat44 &AGmkBase::getMatrix(mm::Mat44 &matrix, bool isRotation) const {
+  switch (m_createBaseInfo.unknown10->unknown0c) {
+  case SHAPE_TYPE_UNKNOWN_0:
+  case SHAPE_TYPE_UNKNOWN_1:
+    matrix.unknown011(m_createBaseInfo.m_xform->unknown10);
+    matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    break;
+  case SHAPE_TYPE_UNKNOWN_4: {
+    f32 y = 1.0f;
+    f32 x = 1.0f;
+    if (!isRotation) {
+      x = m_createBaseInfo.m_xform->unknown20.x;
+      y = m_createBaseInfo.m_xform->unknown20.y;
+    }
+    matrix.unknown010(x, y, x);
+    mm::Mat44 rotation;
+    rotation.unknown011(m_createBaseInfo.m_xform->unknown10);
+    mm::Mat44 result;
+    result.unknown008(matrix, rotation);
+    matrix = result;
+    matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    break;
+  }
+  default:
+    matrix.unknown007(m_createBaseInfo.m_xform->unknown00);
+    break;
+  case SHAPE_TYPE_UNKNOWN_2:
+    if (isRotation) {
+      matrix.unknown011(m_createBaseInfo.m_xform->unknown10);
+      matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    } else {
+      f32 scale = m_createBaseInfo.m_xform->unknown20.x;
+      matrix.unknown010(scale, scale, scale);
+      mm::Mat44 rotation;
+      rotation.unknown011(m_createBaseInfo.m_xform->unknown10);
+      mm::Mat44 result;
+      result.unknown008(matrix, rotation);
+      matrix = result;
+      matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    }
+    break;
+  case SHAPE_TYPE_UNKNOWN_3:
+    m_createBaseInfo.m_xform->toMatrix(matrix, isRotation);
+    break;
+  }
+  return matrix;
+}
+
 u8 *AGmkBase::getBindedBdatFp() const { return m_createBaseInfo.m_ownerGmkEnemyList->getBindedBdatFp(); }
 
 bool AGmkBase::canCreateGameEntity() const {

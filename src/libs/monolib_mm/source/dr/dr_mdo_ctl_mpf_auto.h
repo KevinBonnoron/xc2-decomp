@@ -259,6 +259,10 @@ public:
   void seachInstTree(const MdsMpfAutoPosTree *tree);
   bool StockPoint();
   void autoMpfCalc(bool isFlag, bool isEnable, DrCalcViewWork *view, DrMdoCtlMpfWork *work, DrMdoMpfMan *man);
+  bool ChagPoliCalc(mm::Vec3 *prePos, int index, int level, f32 range, const mm::Vec3 &viewPos);
+  bool ChagPoliCalcRange(mm::Vec3 *prePos, int index, int level, f32 range, const mm::Vec3 &viewPos);
+  bool ChagPoliCalcLayer(mm::Vec3 *prePos, int index, int level, f32 range, const mm::Vec3 &viewPos, int layer);
+  void CreateDisplayList(DrCalcViewWork *view, DrMdoCtlMpfWork *work);
   void getMemWork(_MPFWorkAutoInf *work);
   bool setHeMemWork(int index);
   bool StockWorkPoint();

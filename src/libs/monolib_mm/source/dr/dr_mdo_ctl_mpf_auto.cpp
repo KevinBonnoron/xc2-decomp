@@ -1,7 +1,12 @@
 #include "dr/dr_mdo_ctl_mpf_auto.h"
 
 #include <math.h>
+#include <string.h>
 
+#include "dr/dr_calc_clip_work_view_plane.h"
+#include "dr/dr_calc_view_work.h"
+#include "dr/dr_man.h"
+#include "dr/dr_mdo_ctl_mpf_work.h"
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_mpf_work_auto_inf.h"
 #include "ml/rand.h"
@@ -440,6 +445,107 @@ void DrMdoCtlMpfAuto::getMemWork(_MPFWorkAutoInf *work) {
   }
   if ((unknown6c & 0x400) != 0) {
     work->unknown02 |= 0x400;
+  }
+}
+
+bool DrMdoCtlMpfAuto::setHeMemWork(int index) {
+  _MPFWorkAutoInf *work = m_drMdoMpfMan->getTempResMem(unknown144[index], unknowna8, unknown98, unknown9c, unknowna0, unknowna4);
+  bool result = true;
+  if (work != nullptr) {
+    work->unknown10 = unknownac;
+    work->unknown08 = unknown130[index];
+    work->unknown00 = unknown144[index];
+    int size = unknown144[index] << 5;
+    memmove(work + 1, unknown108[index], size);
+    getMemWork(work);
+    result = false;
+  }
+  unknown144[index] = 0;
+  return result;
+}
+
+// 1.0.0: 0x71007fa060 (205 instructions).
+void DrMdoCtlMpfAuto::autoMpfCalc(bool isAll, bool isEnable, DrCalcViewWork *view, DrMdoCtlMpfWork *work, DrMdoMpfMan *man) {
+  if (unknown00 == nullptr) {
+    return;
+  }
+  m_drMdoMpfMan = man;
+  int loopCount;
+  if (isAll) {
+    unknown78 = 0xf;
+    loopCount = unknown00->unknown00;
+    unknown6c = (unknown6c & ~0xa0) | 0x80;
+  } else {
+    unknown6c &= ~0xa0;
+    unknown78 = 0;
+    loopCount = 1;
+  }
+  int count = unknown00->unknown00;
+  for (int n = 0; n < loopCount; n++) {
+    unknown48 = unknown08;
+    u32 mask = 0;
+    for (int i = 0; i < count; i++, unknown48++) {
+      if (!isAll && i != unknown80) {
+        mask |= 1 << i;
+      } else if (!isEnable) {
+        mask |= 1 << i;
+      } else {
+        f32 range = unknown48->unknown08;
+        int level = unknown48->unknown00 + DrMan::getIns()->unknown1df8;
+        unknown7c = i;
+        level = level < 0 ? 0 : level > 60 ? 60 : level;
+        unknown70 = 1 << unknown48->unknown04;
+        if (unknown48->unknown01 == 3     ? ChagPoliCalcLayer(&unknownc0[i], i, level, range, view->unknown400, unknown48->unknown05)
+            : range >= 40.0f && level > 5 ? ChagPoliCalcRange(&unknownc0[i], i, level - 2, range, view->unknown400)
+                                          : ChagPoliCalc(&unknownc0[i], i, level, range, view->unknown400)) {
+          mask |= 1 << i;
+        }
+      }
+    }
+    calcFreeMemWork(mask);
+  }
+  CreateDisplayList(view, work);
+}
+
+// 1.0.0: 0x71007ff4c0 (165 instructions).
+void DrMdoCtlMpfAuto::CreateDisplayList(DrCalcViewWork *view, DrMdoCtlMpfWork *work) {
+  f32 fadeInSpeed = DrMan::getIns()->unknown1c8c * (1.0f / 15.0f);
+  f32 fadeOutSpeed = DrMan::getIns()->unknown1c8c * (1.0f / 15.0f);
+  int count = unknown00->unknown00;
+  for (int i = 0; i < count; i++) {
+    _MPFWorkAutoInf *inf = unknown158[i];
+    u8 index = unknown08[i].unknown04;
+    for (; inf != nullptr; inf = inf->unknown28) {
+      if (inf->unknown00 == 0 || (inf->unknown02 & 0x100)) {
+        continue;
+      }
+      if (inf->unknown02 & 0x80) {
+        if ((inf->unknown02 & 0xc) == 4) {
+          if (view->unknown9aa) {
+            inf->unknown20 = 0.0f;
+          } else {
+            inf->unknown20 -= fadeOutSpeed;
+          }
+          if (inf->unknown20 <= 0.0f) {
+            inf->unknown20 = 0.0f;
+          }
+        } else {
+          if (view->unknown9aa) {
+            inf->unknown20 = 1.0f;
+          } else {
+            inf->unknown20 += fadeInSpeed;
+          }
+          if (inf->unknown20 >= 1.0f) {
+            inf->unknown20 = 1.0f;
+            inf->unknown02 &= ~0x80;
+          }
+        }
+      }
+      f32 radius = inf->unknown02 & 0x40 ? 56.568542f : inf->unknown02 & 0x20 ? 28.284271f : (inf->unknown02 & 0x200) == 0 ? 7.0710678f : 14.142136f;
+      if (view->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(&inf->unknown04), radius)) {
+        work->stockAlphaPos(index, inf);
+      }
+    }
   }
 }
 

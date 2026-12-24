@@ -1,4 +1,5 @@
 #include "navi/nvmsh_ac_obj_base.h"
+#include "navi/nvmsh_res_man.h"
 
 #include <math.h>
 
@@ -604,6 +605,74 @@ int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *inf
   unknown5e = result.unknown48;
   unknown54 = 0;
   return 1;
+}
+
+// Each arm reads the byte itself and the x test is a value of its own: the game's address add and y-first compare and sign test need both (41 instructions). Without the value for the x
+// test one instruction differs; with separate sign tests there are 39 or 40. The combined sign test is the one checkChacheRoot uses.
+int NvmshAcObjBase::getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshId id, bool flag, bool seam) {
+  const unknown003 *grid = resTable->unknown1b8;
+  int index = id.unknown02 + id.unknown03 * grid->unknown00->unknown00;
+  u8 local;
+  if (!flag) {
+    int x = id.unknown02 - grid->unknown48_s16.unknown00;
+    int y = id.unknown03 - grid->unknown48_s16.unknown02;
+    local = resTable->unknown08[y * 5 + x]->unknown48[id.unknown00];
+  } else {
+    int x = id.unknown02 - grid->unknown48_s16.unknown00;
+    int y = id.unknown03 - grid->unknown48_s16.unknown02;
+    const NvmshResObj *cell = nullptr;
+    const bool isInsideX = x <= 4 && (y | x) >= 0;
+    if (y <= 4 && isInsideX) {
+      cell = resTable->unknown08[y * 5 + x];
+    }
+    if (cell == nullptr) {
+      cell = resTable->unknown140;
+    }
+    local = cell->unknown48[id.unknown00];
+  }
+  int entry = local + resTable->unknown158[resTable->unknown150[index] * 2 - 1];
+  if (seam) {
+    return resTable->unknown188[entry];
+  }
+  return resTable->unknown180[entry];
+}
+
+bool NvmshAcObjBase::checkConectRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res, bool param4, bool param5) {
+  if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {
+    conectReset();
+    return true;
+  }
+
+  if (getGblConectId(resTable, res.unknown30, false, (unknown28 & 0x40000) != 0) != getGblConectId(resTable, res.unknown34, (unknown28 & 0x10000) != 0, (unknown28 & 0x40000) != 0)) {
+    return false;
+  }
+
+  NvmshConectResult result;
+  result.unknown24 = res.unknown30;
+  result.unknown28 = res.unknown34;
+  result.unknown00 = resTable;
+  result.unknown08 = info;
+  result.unknown10 = unknown30;
+  result.unknown18 = unknown38;
+  NvmshUtilConect seach;
+  if ((unknown28 & 0x40000) != 0) {
+    seach.unknown09 = 1;
+  }
+
+  bool found = param4 ? seach.seachSeamConectAStar(&result, param5) : seach.seachConectAStar(&result, param5);
+  if (!found) {
+    conectReset();
+    return false;
+  }
+
+  if (param5) {
+    unknown58 = 0;
+    unknown56 = result.unknown1c;
+    unknown62 = result.unknown20;
+    unknown48 = unknown30 + (unknown38 - unknown56 * sizeof(u16));
+  }
+
+  return true;
 }
 
 // Inferred helper; original name unknown. Normalizes like mm::Vec3::unknown001 but the game adds z * z in front of the sum of the other two squares (setMoveVec 0x71008ea608, calcTargetVecColi

@@ -360,7 +360,7 @@ static void unknown004(NvmshResMan *resMan, int layer, const u8 *resource) {
   table->unknown170 = reinterpret_cast<const unknown019 *>(resource + connect->unknown28);
   table->unknown178 = resource + connect->unknown48;
   if (connect->unknown34 != 0) {
-    table->unknown180 = resource + connect->unknown30;
+    table->unknown180 = reinterpret_cast<const u16 *>(resource + connect->unknown30);
   }
   if (connect->unknown3c != 0) {
     table->unknown188 = reinterpret_cast<const u16 *>(resource + connect->unknown38);

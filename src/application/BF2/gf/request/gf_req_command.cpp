@@ -2,6 +2,7 @@
 
 #include "battle/utility_battle.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_bdat_chrdr.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_map.h"
@@ -243,6 +244,41 @@ u32 GfReqCommand::reqSoloParty(u32 driver) {
   unknown002 *param = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) unknown002();
   param->unknown00 = driver;
   return GfReqManager::addCommand(param, execSoloParty);
+}
+
+void GfReqCommand::execSoloParty(const GfReqParam *param) {
+  RQ_SETUP_PARTY party;
+  GfPartyPosInfo posInfo;
+  const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+  f32 rotY = GfGameManager::getControlMoverRotation().y;
+  posInfo.unknown00[0].unknown00 = position;
+  posInfo.unknown00[0].unknown10 = rotY;
+  posInfo.unknown00[0].unknown14 = true;
+  u32 driver = static_cast<const unknown002 *>(param)->unknown00;
+  if (driver <= 1000) {
+    party.unknown00[0].unknown00 = driver;
+    party.unknown00[0].unknown08[0] = GfBdatChrDr::get()->getChrDrDefBlade1(driver);
+    party.unknownc8 = OBJECT_TYPE_PC;
+    party.unknowncc = static_cast<const unknown002 *>(param)->unknown00;
+    if (static_cast<const unknown002 *>(param)->unknown00 == 2) {
+      party.unknown00[0].unknown08[0] = 1057;
+    }
+  } else {
+    party.unknown00[0].unknown00 = 1;
+    party.unknown00[0].unknown08[0] = driver;
+    party.unknownc8 = OBJECT_TYPE_BLADE;
+    party.unknowncc = driver;
+  }
+  RQ_SETUP_PARTY destroy;
+  GF_SCOM_HANDLE *handle = SCOM_DESTROY_PARTY_OBJ::create(destroy);
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
+  GfGameParty::setupRequestData(party);
+  handle = SCOM_CREATE_PARTY_OBJ::createPos(posInfo, 1.0f);
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
 }
 
 void GfReqCommand::reqPartyBlade(u32 blade, u32 driver) {

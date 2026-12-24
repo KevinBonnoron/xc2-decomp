@@ -75,9 +75,9 @@ public:
   u8 *unknown10;                    // Inferred role: route buffer, filled from its end; original member name unknown.
   s32 unknown18;                    // Inferred role: byte size of unknown10; original member name unknown.
   s32 unknown1c;                    // Inferred role: number of meshes of the route; original member name unknown.
-  u8 _20[4];
-  _NaviStMeshId unknown24; // Inferred role: begin mesh id; original member name unknown.
-  _NaviStMeshId unknown28; // Inferred role: end mesh id; original member name unknown.
+  s32 unknown20;                    // Inferred role: copied to NvmshAcObjBase::unknown62 by NvmshAcObjBase::checkConectRoot; original member name unknown.
+  _NaviStMeshId unknown24;          // Inferred role: begin mesh id; original member name unknown.
+  _NaviStMeshId unknown28;          // Inferred role: end mesh id; original member name unknown.
 };
 
 static_assert(offsetof(NvmshConectResult, unknown24) == 0x24, "");
