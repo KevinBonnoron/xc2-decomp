@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "navi/nvmsh_ac_obj.h"
 #include "types.h"
 
@@ -180,12 +181,8 @@ static_assert(sizeof(_NvMhMeshTree) == 0x10, "");
 struct unknown016 {
   u16 unknown00; // Inferred role: bit n set when the first point holds the maximum of axis n; original member name unknown.
   u8 _02[2];
-  f32 unknown04; // Inferred role: first point x; original member name unknown.
-  f32 unknown08; // Inferred role: first point y; original member name unknown.
-  f32 unknown0c; // Inferred role: first point z; original member name unknown.
-  f32 unknown10; // Inferred role: second point x; original member name unknown.
-  f32 unknown14; // Inferred role: second point y; original member name unknown.
-  f32 unknown18; // Inferred role: second point z; original member name unknown.
+  mm::Vec3NA unknown04; // Inferred role: first point; original member name unknown.
+  mm::Vec3NA unknown10; // Inferred role: second point; original member name unknown.
 };
 
 static_assert(sizeof(unknown016) == 0x1c, "");
@@ -255,7 +252,9 @@ static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");
 struct _NaviCalcResTbl {
   u8 _00[0x08];
   const NvmshResObj *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
-  u8 _d0[0x13c - 0xd0];
+  u32 unknownd0[25];                // Inferred role: first bit of each cell in the visited bit table; original member name unknown.
+  u8 _134[4];
+  u32 unknown138;                // Inferred role: byte size of the visited bit table; original member name unknown.
   u32 unknown13c;                // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
   const NvmshResObj *unknown140; // Inferred role: first data block of the cell holding the previous position, tested by resourceNaviUpdate (0x71008f01e4) and stored by calcNaviObjUpdate
                                  // (0x71008effa4); original member name unknown.
@@ -329,6 +328,9 @@ public:
   void calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcRootMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
+  void calcWayPointMeshVec(const _NaviCalcResTbl *resTable);
+  void calcAdjMeshVec(const _NaviCalcResTbl *resTable, const mm::Vec3 &position, const _NaviStMeshId &meshId);
+  void calcNextMeshVec(const _NaviCalcResTbl *resTable, const mm::Vec3 &position, const _NaviStMeshId &meshId);
   void setMoveVec(const mm::Vec3 &vector);
   void calcTargetVecLine(const mm::Vec3 &start, const mm::Vec3 &end);
   void calcTargetVecColi(const mm::Vec3 &start, const mm::Vec3 &end);

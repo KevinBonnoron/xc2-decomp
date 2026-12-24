@@ -40,14 +40,14 @@ public:
     u32 unknown120[5][2]; // Inferred role: memory areas of the bloom mip targets; original member name unknown.
     u32 unknown148;       // Inferred role: bloom target memory area; original member name unknown.
     u32 unknown14c;       // Inferred role: bloom target memory area; original member name unknown.
-    u8 _150[0x15c - 0x150];
-    u32 unknown15c[6]; // Inferred role: memory areas of the depth of field targets (DrPixlPostObjDepthofField::resetColorBuff 0x710084e20c); original member name unknown.
-    u32 unknown174;    // Inferred role: velocity buffer memory offset; original member name unknown.
-    u32 unknown178;    // Inferred role: velocity blur buffer memory offset; original member name unknown.
-    u32 unknown17c;    // Inferred role: blur output buffer memory offset; original member name unknown.
-    u32 unknown180;    // Inferred role: max velocity per tile buffer memory offset; original member name unknown.
-    u32 unknown184;    // Inferred role: max velocity per tile blur buffer memory offset; original member name unknown.
-    u32 unknown188;    // Inferred role: blur mask buffer memory offset; original member name unknown.
+    u32 unknown150[3];    // Inferred role: memory areas of the two volume scale down targets and of the volume target (DrPixlPostObjVolume::calcColorBuff 0x710085ab04); original member name unknown.
+    u32 unknown15c[6];    // Inferred role: memory areas of the depth of field targets (DrPixlPostObjDepthofField::resetColorBuff 0x710084e20c); original member name unknown.
+    u32 unknown174;       // Inferred role: velocity buffer memory offset; original member name unknown.
+    u32 unknown178;       // Inferred role: velocity blur buffer memory offset; original member name unknown.
+    u32 unknown17c;       // Inferred role: blur output buffer memory offset; original member name unknown.
+    u32 unknown180;       // Inferred role: max velocity per tile buffer memory offset; original member name unknown.
+    u32 unknown184;       // Inferred role: max velocity per tile blur buffer memory offset; original member name unknown.
+    u32 unknown188;       // Inferred role: blur mask buffer memory offset; original member name unknown.
     u32 unknown18c[4]; // Inferred role: memory areas of the SSR targets, the two reflection textures, then the quarter size ones (DrPixlPostObjSSR::resetColorBuff 0x71008be358); original member name
                        // unknown.
     u32 unknown19c[6]; // Inferred role: scale down target sizes of the tone map; original member name unknown.

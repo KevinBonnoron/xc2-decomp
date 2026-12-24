@@ -1143,3 +1143,16 @@ same instructions everywhere else is this pass (`llc -debug-only=aarch64-a57-fp-
 `check` compares the assert strings of the functions we wrote, so a member keeps its `unknownXX` name as long as the function that asserts on it is missing. Search the strings of the game for the identifiers our
 sources do not have (`pRange->limitAngleUp`, `!limit.fwdLS.isZero()`, `m_stateInfos[stateID].createFunc`), then read the load before the assert to see which offset each name belongs to. The two `solve` functions
 of the anm IK solvers gave eight names that way.
+
+### Shared helpers and small forms (2026-12-24)
+
+- **One instruction too many in a shared helper can mean that it takes the whole record.** `GfMobSlotManager` disposes a mob and the ones bound to it in two functions; with the handle as argument both have one instruction
+  too many, with the info of the mob both match, because the game reads the handle again after the calls.
+- **Look for the template that already walks the list.** `createMobInfos` matched with its own loop over the gimmick sets, and matches as well with a functor given to `GmkManager::traverseGmkInst`, the shorter and original form.
+- **`for (it = c.begin(), end = c.end(); it != end; ++it)` is not `it != c.end()`.** With the first form the load of `begin()` stays ahead of the loop test and is forwarded from the preceding loop (`Hfsm::setStateImpl`).
+- **Twin loops may convert differently.** The two final loops of `Hfsm::setStateImpl` start at `static_cast<int>(size()) - 1` and `static_cast<u32>(size()) - 1`; the same cast in both gives 494 or 502 instructions against 495.
+- **Clang's Reassociate swaps the operands of a commutative product each time it runs when their ranks tie.** The rank of a load is its place in the block, so the order of the two loads before the product decides, and a
+  function that is inlined goes through the pass once more than its standalone copy.
+- **A member read through a method of a named sub-struct has the alignment of that sub-struct.** Through an anonymous struct, or a method of the outer class, it can keep the alignment of the class
+  (`GfComPropertyPc::unknown110`, `onWarpNormal`).
+- **Raise the scan limit to locate the cause.** If the rows disappear with `-mllvm -memdep-block-scan-limit=N`, the block has too many IR instructions (debug values count too): look at what is inlined into it, not at the rows.

@@ -28,7 +28,7 @@ public:
     StateInfo() : createFunc(nullptr), unknown08(-1) {}
 
     CreateFunc createFunc; // Named by the assert of Hfsm::setStateImpl (MM_ASSERT(m_stateInfos[stateID].createFunc)).
-    int unknown08;         // Inferred role: parent; original member name unknown.
+    u32 unknown08;         // Inferred role: parent; original member name unknown.
   };
 
   // __LINE__ must be 50 as in the original header: it is the line argument of the assert.
@@ -60,7 +60,6 @@ public:
   bool m_inside; // Named by the assert of Hfsm::setState (MM_ASSERT(!m_inside)).
 
 private:
-  // The game defines it out of line; not reconstructed yet.
   void setStateImpl(u32 state);
 };
 
