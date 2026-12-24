@@ -266,6 +266,34 @@ void DrShdLgtGlobalIBL::removeObj(DrLightObjGlobalIBL *obj, int viewNum) {
   }
 }
 
+void DrShdLgtGlobalIBL::debugRender2D(int viewNum) {
+  grlib::CGLibRenderArrayCubeMap *prem = m_drMan->m_drPixlMan->unknown10[viewNum].unknown1f0;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  u32 level = postParm->unknown24c < prem->unknown90 ? postParm->unknown24c : prem->unknown90;
+  int x = 0;
+  int y = 0;
+  for (u32 i = 0; i < prem->unknown8c; i++) {
+    postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+    f32 scale = 1.0f;
+    if (postParm->getToneMapOn()) {
+      scale = m_drMan->m_drPixlMan->unknown7f0->unknown188;
+    }
+    const unknown002 &slot = unknown10[viewNum].unknown40[i];
+    if (slot.m_drLightObjGlobalIBL != nullptr && slot.unknown04[(slot.unknown08 + 2) % 3] != 3) {
+      for (u32 face = 0; face < 6; face++) {
+        m_drMan->m_drPixlMan->debugRenderCubeArray(*prem->unknown70, i, face, level, false, x + face * 65, y, 64, 64, true, scale);
+      }
+      int bottom = y + 129;
+      if (bottom > m_drMan->unknown5b8->unknown1c) {
+        x += 390;
+        y = 0;
+      } else {
+        y += 65;
+      }
+    }
+  }
+}
+
 void DrShdLgtGlobalIBL::renderByLinkList(DrShdLgtMan *man) {
   if (unknown10[m_drMan->unknown1c98].unknown1b40.size() != 0) {
     m_drMan->m_drPixlTileParm->begin(DrPixlTileParm::TILE_TYPE_UNKNOWN_6);
