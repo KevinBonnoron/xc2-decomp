@@ -1171,3 +1171,15 @@ of the anm IK solvers gave eight names that way.
 - **Write a far draft again from the disassembly.** `getLocatorData` (475), `importXML` (2188), `setResCollision` (610) and `FootPlacementIKSolver::solveImpl` (313) matched within an hour from a blank page, after
   weeks of edits to old drafts.
 - **Measure again what an older rule refused.** `registerSoundTrigger` (144) and `DrMdoSmlShadowObj::renderNode` (336) had matching drafts, put aside before decisions 61 and 62.
+
+### The debug information counts: measuring a scan window (2026-12-24)
+
+- **The game was compiled with full debug information.** With `-gline-tables-only` instead of `-g`, 198 functions that match today stop matching; without debug information almost every function does. So a named
+  local, and each parameter of an inlined function, can change the code although it has no instruction of its own: `llvm.dbg.value` is a call in the IR.
+- **Where it counts.** The call-site scan of MemDep (dead store elimination of a `memcpy`, `memset` or call) gives up after about 100 IR instructions, debug values included. Typical symptom: right shape, no wrong
+  target, and a few zero stores that the game drops and we keep, or the reverse.
+- **How to measure it.** Print the IR with `-mllvm -print-before-all -mllvm -filter-print-funcs=<mangled name>`, take the dump before "Dead Store Elimination", and count the lines from the store to the `memcpy` that
+  overwrites it. In `GfReqCommand::execMapjump` (0x71005bdcac, 697) the zeros of position 4 are dropped at 102 lines and kept at 103, and those of position 5, two lines further, must be kept: the source has 101 or 102.
+- **What moves the count.** An implicit copy operator of a struct with an array has one debug value per element and more; an operator written out with an `int` loop has three in all, with a `size_t` loop one more per
+  element; a setter adds one per parameter; a named reference adds one. The implicit operator gave 104 (699 instructions), the written one 100 (695), and with the reference that the next call uses too, 101: a match.
+- **Use it to locate, not to pad.** The form must be natural by itself: a local that has two uses, an operator the class can have. Do not add locals only to reach a number.
