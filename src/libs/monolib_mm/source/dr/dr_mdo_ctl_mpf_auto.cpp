@@ -1,6 +1,7 @@
 #include "dr/dr_mdo_ctl_mpf_auto.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_view_work.h"
@@ -445,6 +446,22 @@ void DrMdoCtlMpfAuto::getMemWork(_MPFWorkAutoInf *work) {
   if ((unknown6c & 0x400) != 0) {
     work->unknown02 |= 0x400;
   }
+}
+
+bool DrMdoCtlMpfAuto::setHeMemWork(int index) {
+  _MPFWorkAutoInf *work = m_drMdoMpfMan->getTempResMem(unknown144[index], unknowna8, unknown98, unknown9c, unknowna0, unknowna4);
+  bool result = true;
+  if (work != nullptr) {
+    work->unknown10 = unknownac;
+    work->unknown08 = unknown130[index];
+    work->unknown00 = unknown144[index];
+    int size = unknown144[index] << 5;
+    memmove(work + 1, unknown108[index], size);
+    getMemWork(work);
+    result = false;
+  }
+  unknown144[index] = 0;
+  return result;
 }
 
 // 1.0.0: 0x71007fa060 (205 instructions).
