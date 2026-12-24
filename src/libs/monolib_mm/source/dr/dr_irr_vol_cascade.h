@@ -33,6 +33,7 @@ public:
   void createResources();
   void update(f32 position, const SHTerms &terms0, const SHTerms &terms1, const mm::Col3 &color, const mm::Vec3 &center, bool force, u32 buffer);
   void updateIrrVolByGlobalProbe(u32 x, u32 y, u32 z, u32 index, const SHTerms &terms, grlib::CGLibAcc3DTexture &texture);
+  void updateIrrvolSlice(int *begin, int *end, u8 buffer, const SHTerms &terms0, const SHTerms &terms1, const mm::Vec3 &position);
   void updateSectorResources(const mm::Vec3 &position);
   void drawDebugInfo(DebDraw *debDraw);
   int getSectorResourceIndex(int x, int z) const;
@@ -68,9 +69,11 @@ public:
   u32 unknown5e0;           // Inferred role: current buffer index; original member name unknown.
   u8 _5e4[0x5e8 - 0x5e4];
   grlib::CGLibTextureBuffer unknown5e8[2][3]; // Inferred role: irradiance volume textures per buffer; original member name unknown.
-  u8 _888[0x890 - 0x888];
+  f32 unknown888;                             // Inferred role: snapped height of the layer of the first buffer; original member name unknown.
+  u8 _88c[0x890 - 0x88c];
   int *unknown890; // Inferred role: buffer of 4 byte entries that createResources allocates and fills with -1; original member name unknown.
-  u8 _898[0x8c0 - 0x898];
+  u8 _898[0x8a0 - 0x898];
+  mm::Vec3 unknown8a0[2];     // Inferred role: snapped center of the written volume per buffer; original member name unknown.
   mm::Vec3 unknown8c0[2];     // Inferred role: sector snap positions per buffer; original member name unknown.
   mm::Vec3 m_irrVolEyeOffset; // Inferred role: eye offset; named after the game accessor ml::DrIrrVolMan::getIrrVolEyeOffset.
   mm::Vec3 m_irrVolUVOffset;  // Inferred role: uv offset; named after the game accessor ml::DrIrrVolMan::getIrrVolUVOffset.
