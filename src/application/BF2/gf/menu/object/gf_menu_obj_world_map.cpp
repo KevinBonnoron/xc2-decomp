@@ -1487,6 +1487,27 @@ bool GfMenuObjWorldMap::seqTexDelete() {
 
 bool GfMenuObjWorldMap::seqTexDeleteWait() { return true; }
 
+bool GfMenuObjWorldMap::seqTexLoad() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  GfDataMap::getMapResourceNameByMapID(GfMenuReference::getReferenceWorldMapID());
+  u32 floor = getFloor();
+  u8 *bdat = GfDataBdat::getFP(BDAT_MNU_MAP_INFO);
+  const char *level = Bdat::getVal(bdat, "level_name", floor).valueString;
+  u16 condition = Bdat::getVal(bdat, "condition", floor).valueU16;
+  if (condition != 0 && GfGameCond::isGameCond(condition)) {
+    level = Bdat::getVal(bdat, "level_name2", floor).valueString;
+  }
+  mm::mtl::FixStr<32> path;
+  path.format("%s_map", level);
+  mm::mtl::FixStr<32> name;
+  name.format("%s%d", "IMG_floor", floor);
+  ui::UIStreamManager::get()->createImage(name, main.searchChild("LAY_floor"), path.c_str(), 0);
+  unknown690 = true;
+  unknown694 = name;
+  main.setDispChild(false, "LAY_frame_cursor");
+  return true;
+}
+
 bool GfMenuObjWorldMap::seqTexLoadWait() {
   ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
   ui::UIObjectAcc floor(main.searchChild("LAY_floor"));

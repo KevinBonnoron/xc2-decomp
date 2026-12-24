@@ -427,6 +427,21 @@ bool GfMenuObjZoneMap::seqTexDelete() {
 
 bool GfMenuObjZoneMap::seqTexDeleteWait() { return true; }
 
+bool GfMenuObjZoneMap::seqTexLoad() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  GfDataMap::getMapResourceNameByMapID(GfMenuReference::getReferenceWorldMapID());
+  u32 floor = unknown33d0;
+  const char *level = Bdat::getVal(GfDataBdat::getFP(BDAT_MNU_MAP_INFO), "level_name", floor).valueString;
+  mm::mtl::FixStr<32> path;
+  path.format("%s_map", level);
+  mm::mtl::FixStr<32> name;
+  name.format("%s%d", "IMG_floor", floor);
+  ui::UIStreamManager::get()->createImage(name, main.searchChild("LAY_floor"), path.c_str(), 0);
+  unknown70 = true;
+  unknown74 = name;
+  return true;
+}
+
 bool GfMenuObjZoneMap::seqTexLoadWait() {
   ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
   ui::UIObjectAcc floor(main.searchChild("LAY_floor"));
