@@ -9,9 +9,21 @@
 namespace navi {
 
 struct _NvMhAllWorldHead;
+struct unknown035;
 class NvmshColiResult;
 class NvmshResMan;
 class NvmshResObj;
+
+// Mesh id as a connection search reads it: the cell is two bit-fields, since the game loads it with one ldrh and splits it with
+// and #0xff and lsr #8 (0x71008f4db0). The bytes of _NaviStMeshId stay bytes: stockWayPointMesh stores its two cell bytes
+// separately. The original type name is unknown.
+struct unknown037 {
+  u16 unknown00;     // Inferred role: mesh index; original member name unknown.
+  u16 unknown02 : 8; // Inferred role: cache grid x; original member name unknown.
+  u16 unknown03 : 8; // Inferred role: cache grid y; original member name unknown.
+};
+
+static_assert(sizeof(unknown037) == 0x04, "");
 
 // Mesh id of a navigation mesh cell: the row index, then the cell's x and y in the 5x5 cache grid. The offsets come
 // from getGblConectId (0x71008ea564), which takes it by value and reads bytes 2 and 3, and isRootToWayPoint
@@ -23,7 +35,8 @@ struct _NaviStMeshId {
       u8 unknown02;  // Inferred role: cache grid x; original member name unknown.
       u8 unknown03;  // Inferred role: cache grid y; original member name unknown.
     };
-    u32 unknown00_u32; // Inferred role: whole id, compared by NvmshUtilColi::coliWayPoint; original member name unknown.
+    u32 unknown00_u32;        // Inferred role: whole id, compared by NvmshUtilColi::coliWayPoint; original member name unknown.
+    unknown037 unknown00_037; // Inferred role: the id as the connection searches read it; original member name unknown.
   };
 };
 
@@ -236,15 +249,23 @@ static_assert(offsetof(unknown006, m_nvMhWayPointTree) == 0x18, "");
 static_assert(offsetof(unknown006, unknown20) == 0x20, "");
 static_assert(sizeof(unknown006) == 0x28, "");
 
-// Calculation info of one search, reached through NvmshColiResult::m_naviCalcResInfo and NvmshAStarResult::unknown28; only
-// the members read by the collision tests are known. The original type name is unknown.
+// Work area of one search, reached through NvmshColiResult::m_naviCalcResInfo, NvmshAStarResult::unknown28 and
+// NvmshConectResult::unknown08, where NvmshAccUtil::checkNaviFindPos (0x71008f1ce8) puts an element of
+// NvmshResMan::m_naviCalcResInfo. The collision tests read unknown18, the connection searches the members from unknown10.
+// The original type name is unknown.
 struct _NaviCalcResInfo {
-  u8 _00[0x18];
-  u32 *unknown18; // Inferred role: bit table of the meshes tested by NvmshUtilColi; original member name unknown.
-  u8 _20[0x40 - 0x20];
+  u8 _00[0x10];
+  s32 unknown10; // Inferred role: byte size of unknown28; original member name unknown.
+  u8 _14[4];
+  u32 *unknown18;        // Inferred role: bit table of the meshes tested or visited; original member name unknown.
+  u16 *unknown20;        // Inferred role: cost of each mesh, bit 15 marking the search that reached it; original member name unknown.
+  u32 *unknown28;        // Inferred role: bit table of the connections of the current mesh still to expand; original member name unknown.
+  unknown035 *unknown30; // Inferred role: first frontier list; original member name unknown.
+  unknown035 *unknown38; // Inferred role: second frontier list; original member name unknown.
 };
 
 static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");
+static_assert(offsetof(_NaviCalcResInfo, unknown20) == 0x20, "");
 static_assert(sizeof(_NaviCalcResInfo) == 0x40, "");
 
 // Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
@@ -354,6 +375,7 @@ public:
   bool stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable);
   int findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
   bool isRootToWayPoint(const _NaviCalcResTbl *resTable, const _NaviStMeshId &first, const _NaviStMeshId &second);
+  static int getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshId id, bool flag, bool seam);
 
   u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.
   NvmshAcObjBase *unknown18;     // Inferred role: previous object in the update list; original member name unknown.
