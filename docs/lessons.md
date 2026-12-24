@@ -1184,3 +1184,9 @@ of the anm IK solvers gave eight names that way.
 - **What moves the count.** An implicit copy operator of a struct with an array has one debug value per element and more; an operator written out with an `int` loop has three in all, with a `size_t` loop one more per
   element; a setter adds one per parameter; a named reference adds one. The implicit operator gave 104 (699 instructions), the written one 100 (695), and with the reference that the next call uses too, 101: a match.
 - **Use it to locate, not to pad.** The form must be natural by itself: a local that has two uses, an operator the class can have. Do not add locals only to reach a number.
+- **Debug values also steer the float registers.** `AArch64A57FPLoadBalancing` leaves a chain of `fmul`/`fmadd` alone when a debug value uses its register right after the instruction. A component that is a parameter of an
+  inlined constructor or a named value keeps its register over a run of stores (single `str`), the same component inside an expression is renamed and paired (`stp`). `DrPixlPostObjCubeMapMultiIBL::generateSH2`
+  (641) went from 599 aligned instructions to a match when the `mm::Mat44` scale operator returned through a constructor with 16 parameters. "Registers only" is therefore not always a dead end.
+- **Write the interpolation and the product as the library does.** `mm::lerp` writes each component through a result reference, `mm::Mat44::operator+` loops over 16 elements, `operator*(f32)` calls the constructor:
+  three forms in one library, each decided by a match (`DrPixlToonGrad::render`, `generateSH2`).
+- **An idiom that a matched function of the same unit already uses is evidence.** `(y | x) < 0` looks like compiler output, but `checkChacheRoot` matches only with it, and `getGblConectId` too.

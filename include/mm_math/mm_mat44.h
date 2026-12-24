@@ -350,19 +350,20 @@ struct alignas(16) Mat44 {
   }
 
   // Inferred helper: scale matrix (the three scales on the diagonal, no translation); original name unknown.
-  // Evidence: the first stores of anm::TransformUtil::calcMatrix (1.0.0: 0x710096310c).
-  void unknown010(f32 scaleX, f32 scaleY, f32 scaleZ) {
-    rows[0][0] = scaleX;
+  // Evidence: the first stores of anm::TransformUtil::calcMatrix (1.0.0: 0x710096310c) and of mm::PrimBase::getMat (0x710073b690), where the vector is taken by value.
+  void unknown010(f32 scaleX, f32 scaleY, f32 scaleZ) { unknown010(Vec3(scaleX, scaleY, scaleZ)); }
+  void unknown010(Vec3 scale) {
+    rows[0][0] = scale.x;
     rows[0][1] = 0.0f;
     rows[0][2] = 0.0f;
     rows[0][3] = 0.0f;
     rows[1][0] = 0.0f;
-    rows[1][1] = scaleY;
+    rows[1][1] = scale.y;
     rows[1][2] = 0.0f;
     rows[1][3] = 0.0f;
     rows[2][0] = 0.0f;
     rows[2][1] = 0.0f;
-    rows[2][2] = scaleZ;
+    rows[2][2] = scale.z;
     rows[2][3] = 0.0f;
     rows[3][0] = 0.0f;
     rows[3][1] = 0.0f;
