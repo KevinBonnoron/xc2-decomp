@@ -171,7 +171,8 @@ enum {
 struct MsgObjectDamage : fw::Message {
   MsgObjectDamage(u32 damage, u32 type)
       : fw::Message(MSG_OBJECT_UNKNOWN_16777266, 0x20), unknown08(damage), unknown0c(damage), unknown10(type), unknown18(nullptr), m_GF_OBJ_HANDLE(unknown020), unknown28_0(0), unknown28_1(0),
-        unknown28_2(0), unknown29(0), unknown2a(false), unknown2b(0), unknown2c(0), unknown2e(false), unknown2f(true), unknown30(false), unknown34(0.0f), unknown38(false) {}
+        unknown28_2(0), unknown28_3(0), unknown28_4(0), unknown28_5(0), unknown28_6(0), unknown29(0), unknown2a(false), unknown2b(0), unknown2c(0), unknown2d(false), unknown2e(false), unknown2f(true),
+        unknown30(false), unknown34(0.0f), unknown38(false) {}
 
   u32 unknown08;                  // Inferred role: damage; original member name unknown.
   u32 unknown0c;                  // Role and original member name unknown.
@@ -180,11 +181,16 @@ struct MsgObjectDamage : fw::Message {
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: attacker; original member name unknown.
   u8 unknown28_0 : 1;             // Role and original member name unknown.
   u8 unknown28_1 : 1;             // Inferred role: critical; original member name unknown.
-  u8 unknown28_2 : 6;             // Role and original member name unknown.
+  u8 unknown28_2 : 1;             // Role and original member name unknown.
+  u8 unknown28_3 : 1;             // Role and original member name unknown.
+  u8 unknown28_4 : 1;             // Role and original member name unknown.
+  u8 unknown28_5 : 1;             // Role and original member name unknown.
+  u8 unknown28_6 : 2;             // Role and original member name unknown.
   u8 unknown29;                   // Role and original member name unknown.
   bool unknown2a;                 // Role and original member name unknown.
   u8 unknown2b;                   // Role and original member name unknown.
-  u16 unknown2c;                  // Role and original member name unknown.
+  u8 unknown2c;                   // Role and original member name unknown.
+  bool unknown2d;                 // Role and original member name unknown.
   bool unknown2e;                 // Role and original member name unknown.
   bool unknown2f;                 // Role and original member name unknown.
   bool unknown30;                 // Role and original member name unknown.
@@ -203,7 +209,7 @@ static_assert(sizeof(MsgObjectDamage) == 0x40, "");
 
 // Layout evidence: SCOM_CHAR_DEAD::create builds it on the stack.
 struct MsgObjectNotifyDamage : fw::Message {
-  MsgObjectNotifyDamage(const MsgObjectDamage *damage) : fw::Message(MSG_OBJECT_UNKNOWN_16777271, 0x40), m_msgObjectDamage(damage), unknown18(0) {}
+  MsgObjectNotifyDamage(const MsgObjectDamage *damage) : fw::Message(MSG_OBJECT_UNKNOWN_16777271, 0x40), m_msgObjectDamage(damage), m_GF_OBJ_HANDLE(unknown020), unknown18(0) {}
 
   const MsgObjectDamage *m_msgObjectDamage; // Inferred role: damage; original member name unknown.
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE;           // Inferred role: attacker; original member name unknown.

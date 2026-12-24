@@ -132,11 +132,7 @@ void Dynamics::notifyMovement(const mm::Vec3 &position, const mm::Quat &rotation
       blended.y = from.y + to.y;
       blended.z = from.z + to.z;
       blended.w = from.w + to.w;
-      f32 inverseLength = 1.0f / sqrtf(blended.x * blended.x + blended.y * blended.y + blended.z * blended.z + blended.w * blended.w);
-      blended.x = blended.x * inverseLength;
-      blended.y = blended.y * inverseLength;
-      blended.z = blended.z * inverseLength;
-      blended.w = inverseLength * blended.w;
+      blended.unknown013();
       delta.unknown10 = blended;
     }
   }

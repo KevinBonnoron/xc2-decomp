@@ -1,8 +1,13 @@
 #include "gf/object/component/property/gf_com_property.h"
 
 #include "battle/utility_battle.h"
+#include "bdat.h"
 #include "framework/object/updatable_object.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_message.h"
+#include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/menu/object/gf_menu_obj_damage_value.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/gf_com_sound.h"
@@ -15,6 +20,7 @@
 #include "gf/request/gf_req_scom.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
+#include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h" // IWYU pragma: keep
 
 namespace gf {
@@ -196,6 +202,134 @@ void GfComProperty::procMsgObjectLimitHP(fw::MessageObject *object, MsgObjectLim
   if (unknown10.get() != nullptr) {
     unknown10->unknown14 = message.limitHp;
   }
+}
+
+void GfComProperty::procMsgObjectDamage(fw::MessageObject *object, MsgObjectDamage &message) {
+  if (message.unknown10 == 4) {
+    if (unknown10.get() != nullptr) {
+      if (unknown10->unknown10 > message.unknown08) {
+        unknown10->unknown10 -= message.unknown08;
+        MsgObjectNotifyDamage notify(&message);
+        onDamage(notify);
+      } else {
+        unknown10->unknown10 = 0;
+        MsgObjectNotifyDead notify(0, &message);
+        notify.unknown08 = 4;
+        onDead(notify);
+      }
+      message.unknown38 = true;
+    }
+    return;
+  }
+  if (unknown10.get() == nullptr) {
+    return;
+  }
+  if (message.unknown30 || unknown10->unknown18) {
+    if (message.unknown10 != 1 || (!unknown10->unknown19 && GfObjUtil::isBattle(static_cast<GfObj *>(unknown08)->unknownf8))) {
+      if (!message.unknown2f || GfObjUtil::getObjType(static_cast<GfObj *>(unknown08)->unknownf8) == OBJECT_TYPE_PC) {
+        return;
+      }
+      u8 *bdat = GfDataBdat::getFP(BDAT_BTL_BUFF);
+      GfMenuObjDamageBuff::OpenParam param;
+      param.unknown00 = 0;
+      param.unknown04 = 0;
+      param.unknown05 = 0;
+      param.unknown10 = GfDataBdat::getFP(BDAT_BTL_BUFF_MS);
+      param.unknown18 = Bdat::getVal(bdat, "Name", 10).valueU16;
+      param.unknown1c = Bdat::getVal(bdat, "Icon", 10).valueU16;
+      if (message.unknown18 != nullptr) {
+        param.unknown20 = *message.unknown18;
+      } else {
+        param.unknown20 = unknown08->getComponent<GfComTransform>()->getPosition();
+      }
+      GfMenuObjDamageBuff::open(param);
+      return;
+    }
+  }
+
+  u32 damage = message.unknown08;
+  u32 shownDamage = message.unknown0c;
+  if (unknown30) {
+    if (unknown30->invincible) {
+      damage = 0;
+    }
+  }
+  if (message.unknown10 != 1) {
+    u32 limitHp = unknown10->unknown14;
+    if (limitHp != 0) {
+      u32 hp = unknown10->unknown10;
+      if (limitHp + damage > hp) {
+        shownDamage = hp > limitHp ? hp - limitHp : 0;
+        damage = shownDamage;
+      }
+    }
+  }
+
+  GF_OBJ_HANDLE *attacker = message.m_GF_OBJ_HANDLE;
+  if (attacker == unknown020) {
+    GfObj *sender = object != nullptr ? mm::mtl::dynamicCast<GfObj>(object) : nullptr;
+    attacker = sender != nullptr ? sender->unknownf8 : unknown020;
+  }
+
+  if (unknown10->unknown10 > damage) {
+    unknown10->unknown10 -= damage;
+    MsgObjectNotifyDamage notify(&message);
+    notify.m_GF_OBJ_HANDLE = attacker;
+    notify.unknown18 = message.unknown29;
+    onDamage(notify);
+  } else if (unknown10->unknown10 != 0) {
+    unknown10->unknown10 = 0;
+    MsgObjectNotifyDead notify(1, &message);
+    switch (message.unknown10) {
+    case 0:
+    case 3:
+      notify.unknown08 = 1;
+      break;
+    case 1:
+      notify.unknown08 = 3;
+      break;
+    case 2:
+      notify.unknown08 = 2;
+      break;
+    case 4:
+      notify.unknown08 = 4;
+      break;
+    default:
+      notify.unknown08 = 1;
+      break;
+    }
+    notify.m_GF_OBJ_HANDLE = attacker;
+    notify.unknown20 = message.unknown29;
+    notify.unknown28 = message.unknown2d;
+    onDead(notify);
+  }
+
+  if (message.unknown2f) {
+    bool friendly = message.unknown28_0;
+    GfMenuObjDamageValue::OpenParam param;
+    if (friendly) {
+      param.unknown00 = 1;
+    } else if (message.unknown28_4) {
+      param.unknown00 = 3;
+    } else if (message.unknown28_5) {
+      param.unknown00 = 4;
+    } else {
+      param.unknown00 = 0;
+    }
+    param.unknown04 = shownDamage;
+    param.unknown08 = btl::Utility::GetDamageAttackerType(static_cast<GfObj *>(unknown08)->unknownf8, message.m_GF_OBJ_HANDLE, friendly);
+    param.unknown0c = message.unknown2c;
+    param.unknown10 = message.unknown28_1;
+    param.unknown11 = message.unknown28_3;
+    param.unknown12 = message.unknown28_2;
+    if (message.unknown18 != nullptr) {
+      param.unknown20 = *message.unknown18;
+    } else {
+      param.unknown20 = unknown08->getComponent<GfComTransform>()->getPosition();
+    }
+    GfMenuObjDamageValue::open(param);
+  }
+  message.unknown38 = true;
 }
 
 void GfComProperty::procMsgObjectHealHp(fw::MessageObject *object, MsgObjectHealHp &message) {
