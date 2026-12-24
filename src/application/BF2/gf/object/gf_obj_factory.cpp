@@ -2474,12 +2474,12 @@ static void createEventDriverWeapon(GfInitParamDriver &param, GF_OBJ_HANDLE *han
   }
   if (bladeAcc.getEquipWeapon(-1, false) != 0) {
     GfInitParamWeapon weaponParam;
-    weaponParam.unknown08 = 2;
+    weaponParam.unknown08 = unknown030_2;
     if (param.unknown08 == unknown030_3) {
-      weaponParam.unknown08 = 3;
+      weaponParam.unknown08 = unknown030_3;
     }
     if (param.unknown08 >= unknown030_10 && param.unknown08 <= unknown030_13) {
-      weaponParam.unknown08 = 11;
+      weaponParam.unknown08 = unknown030_11;
     }
     weaponParam.m_bladeID = bladeAcc.getEquipWeapon(-1, false);
     weaponParam.unknown40 = 9;
