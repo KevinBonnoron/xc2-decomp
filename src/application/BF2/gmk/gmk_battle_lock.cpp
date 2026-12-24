@@ -119,10 +119,7 @@ void GmkBattleLock::applyEffectParam() const {
   mm::Mat44 rotation;
   rotation.unknown011(m_createBaseInfo.m_xform->unknown10);
   param.unknown00 = param.unknown00 * rotation;
-  mm::Vec3 position = m_createBaseInfo.m_xform->unknown00;
-  param.unknown00.rows[3][0] += position.x;
-  param.unknown00.rows[3][1] += position.y;
-  param.unknown00.rows[3][2] += position.z;
+  param.unknown00.unknown025(m_createBaseInfo.m_xform->unknown00);
   fw::EffectManager::get()->setParam(unknownc0, &param);
 }
 

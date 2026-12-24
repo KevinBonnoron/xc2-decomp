@@ -81,6 +81,7 @@ struct unknown022 {
 struct sSbCode {
   int unknown00; // Inferred role: offset of the code from the block; original member name unknown.
   int unknown04; // Inferred role: function index run by vmStart; original member name unknown.
+  int max;       // member named by the assertion text of the return instruction
 };
 
 // The game stores 8-byte pointers at 4-byte aligned offsets in the 12-byte stack value (ldur x0, [x1, #4]), so the type
@@ -95,17 +96,30 @@ struct sSbCode {
 // Inferred role: value of the VM stack (a VMData of the original is the 4-byte operand read by vmDataGet); original
 // name unknown.
 struct unknown004 {
-  u8 unknown00;  // Inferred role: type; original member name unknown.
-  u8 unknown01;  // Inferred role: unused here; original member name unknown.
-  u16 unknown02; // Inferred role: array size or function package; original member name unknown.
   union {
+    // A tagged record: the generic variant first, for the types whose bytes 1 to 3 hold nothing (nil, booleans, numbers), then
+    // the variant with a halfword at offset 2 (never byte 1): string length (strh at 0x710078abf4), array size (ldrh at
+    // 0x7100787b1c), function and plugin package (ldrh at 0x7100787ab8, strh at 0x7100786fc8), class of an object (ldrh at
+    // 0x7100787d9c), count of a call frame (sturh at 0x71007886c8). The order matters: with the three bytes declared as such,
+    // the never written bytes of `data` in vmCodeExecSub get a slot of alignment 4 (frame of 160); with a {u8, u16} pair
+    // there the slot has alignment 8 (frame of 176).
     struct {
-      s32 unknown04; // Inferred role: integer value; original member name unknown.
-      s32 unknown08; // Inferred role: unused here; original member name unknown.
+      u8 unknown00; // Inferred role: type; original member name unknown.
+      u8 unknown01[3];
+      union {
+        struct {
+          s32 unknown04; // Inferred role: integer value; original member name unknown.
+          s32 unknown08; // Inferred role: unused here; original member name unknown.
+        };
+        f32 unknown04_1;         // Inferred role: fixed value; original member name unknown.
+        const char *unknown04_2; // Inferred role: string value; original member name unknown.
+        void *unknown04_4;       // Inferred role: object; original member name unknown.
+      };
     };
-    f32 unknown04_1;         // Inferred role: fixed value; original member name unknown.
-    const char *unknown04_2; // Inferred role: string value; original member name unknown.
-    u8 unknown04_3;          // Inferred role: argument count of a call; original member name unknown.
+    struct {
+      u8 _00[0x02 - 0x00];
+      u16 unknown02; // Inferred role: length, array size, package or class by type; original member name unknown.
+    };
   };
 };
 
@@ -141,7 +155,7 @@ struct unknown007 {
   u16 unknown64;         // Inferred role: wait mode; original member name unknown.
   s16 unknown66;         // Inferred role: work index; original member name unknown.
   void *unknown68[3];    // Inferred role: work slots; original member name unknown.
-  u16 unknown80;         // Inferred role: unused; original member name unknown.
+  s16 unknown80;         // Inferred role: number of unreturned calls; original member name unknown.
 };
 
 // Inferred role: slot of the package table; original name unknown.
@@ -177,7 +191,7 @@ static_assert(sizeof(sSbHeader) == 0x3c, "script binary header size");
 static_assert(offsetof(sSbHeader, unknown38) == 0x38, "script binary header");
 static_assert(sizeof(unknown001) == 0xc, "pool header size");
 static_assert(sizeof(unknown002) == 0xc, "local pool header size");
-static_assert(sizeof(sSbCode) == 8, "code header size");
+static_assert(sizeof(sSbCode) == 0xc, "code header size");
 static_assert(offsetof(unknown007, pSb) == 0x38, "thread");
 static_assert(offsetof(unknown007, unknown40) == 0x40, "thread");
 static_assert(offsetof(unknown007, unknown50) == 0x50, "thread");
@@ -380,6 +394,39 @@ void **vmWkGet(unknown007 *pThread, int idx) {
   return &pThread->unknown68[idx];
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the scramble of encodeScrambleSub over size bytes, each word taken apart with shifts. User: unknown035, inlined in encodeScramble (1.0.0: 0x7100786b80). Forms tried without it
+// (measured): encodeScrambleSub inlined, and this loop written in unknown035 (73 to 87 instructions against 61).
+static void scrambleWords(u32 *pWord, int size) {
+  for (int i = 0; i < size; i += 4, pWord++) {
+    u8 b[4];
+    for (int k = 0; k < 4; k++) {
+      b[k] = reinterpret_cast<u8 *>(pWord)[k];
+    }
+    u32 word;
+    memcpy(&word, b, 4);
+    b[0] = ((word >> 2) & 0x3f) | ((word >> 18) & 0xc0);
+    b[1] = ((word >> 10) & 0x3f) | ((word << 6) & 0xc0);
+    b[2] = ((word >> 18) & 0x3f) | ((word >> 2) & 0xc0);
+    b[3] = ((word >> 26) & 0x3f) | ((word >> 10) & 0xc0);
+    memcpy(pWord, b, 4);
+  }
+}
+
+// Inferred role: scrambles the strings of a pool, from the end of its entries to endOffset; original name unknown.
+static void unknown035(sSbHeader *pSb, int poolOffset, int endOffset) {
+  unknown001 *pPool = VM_OFFSET(unknown001, pSb, poolOffset);
+  char *entries = VM_OFFSET(char, pPool, pPool->unknown00);
+  u32 *pWord = reinterpret_cast<u32 *>(entries + pPool->num * pPool->unknown08);
+  int size = VM_OFFSET(char, pSb, endOffset) - reinterpret_cast<char *>(pWord);
+  scrambleWords(pWord, size / 4 * 4);
+}
+
+void encodeScramble(sSbHeader *pSb) {
+  unknown035(pSb, pSb->unknown0c, pSb->unknown10);
+  unknown035(pSb, pSb->unknown18, pSb->unknown1c);
+}
+
 #line 1493
 char *vmIdPoolGet(sSbHeader *pSb, int no) {
   unknown001 *pId = VM_OFFSET(unknown001, pSb, pSb->unknown0c);
@@ -492,7 +539,7 @@ void vmRetValSet(unknown007 *pThread, unknown004 *pData) {
 
 unknown004 *vmOCPropertyGet(unknown007 *pThread) { return &pThread->unknown50[pThread->reg.sp - 1]; }
 
-u8 vmArgCntGet(unknown007 *pThread) { return pThread->unknown50[pThread->reg.sp - 1].unknown04_3; }
+int vmArgCntGet(unknown007 *pThread) { return pThread->unknown50[pThread->reg.sp - 1].unknown04 & 0xff; }
 
 int vmCodeExec(unknown007 *pThread) { return vmCodeExecSub(pThread); }
 
@@ -877,6 +924,7 @@ sSbHeader *vmThreadSBGet(const char *name) {
 
 void vmArgErr();
 void vmExceptionThrow(unknown007 *pThread, int kind);
+void vmExceptionProc(unknown007 *pThread);
 
 u8 vmArrayLocalChk(unknown004 *pData) {
   if (pData->unknown00 == 6) {
@@ -978,8 +1026,8 @@ int vmPropertySearch(unknown013 *pOC, const char *name) {
   int len = strlen(name);
   unknown011 *pProperty = pOC->unknown10;
   if (pProperty != 0) {
-    for (int i = 0; pProperty->unknown00 != 0; i++, pProperty++) {
-      if (len == pProperty->unknown18 && strcmp(name, pProperty->unknown00) == 0) {
+    for (int i = 0; pProperty[i].unknown00 != 0; i++) {
+      if (len == pProperty[i].unknown18 && strcmp(name, pProperty[i].unknown00) == 0) {
         return i;
       }
     }
@@ -991,8 +1039,8 @@ int vmSelectorSearch(unknown013 *pOC, const char *name) {
   int len = strlen(name);
   unknown012 *pSelector = pOC->unknown18;
   if (pSelector != 0) {
-    for (int i = 0; pSelector->unknown00 != 0; i++, pSelector++) {
-      if (len == pSelector->unknown10 && strcmp(name, pSelector->unknown00) == 0) {
+    for (int i = 0; pSelector[i].unknown00 != 0; i++) {
+      if (len == pSelector[i].unknown10 && strcmp(name, pSelector[i].unknown00) == 0) {
         return i;
       }
     }
@@ -1230,6 +1278,1061 @@ const char *scobjectToString(unknown004 *pObject, char *pBuffer) {
   default:
     return "(unknown)";
   }
+}
+
+// Inferred types of the functions of the plugin and object class tables, whose members are untyped pointers.
+typedef int (*unknown005)(unknown007 *pThread);
+typedef int (*unknown015)(unknown007 *pThread, void *pObject, u16 classNo);
+typedef void (*unknown016)(unknown007 *pThread, void *pObject, unknown013 *pOC);
+typedef int (*unknown021)(unknown007 *pThread, void *pObject, unknown013 *pOC);
+
+// The names vmc_call_entry and vmc_plugin_sub come from the function names of their assertion texts.
+#line 2940
+static void vmc_call_entry(unknown007 *pThread, int func, u16 package, int retpc) {
+  unknown003 *pEntry = vmFunctionPoolGet(pThread->pSb, func);
+  int argc = pThread->unknown50[pThread->reg.sp - 1].unknown04;
+  if (((argc >> 8) & 0xff) > pEntry->unknown04) {
+    vmExceptionThrow(pThread, 8);
+    return;
+  }
+  int num = pEntry->unknown02 - (argc & 0xff);
+  if (num > 0) {
+    int i = 0;
+    do {
+      unknown004 *pArg = &pThread->unknown50[pThread->reg.sp - 1 - i + num];
+      if (i <= (argc & 0xff)) {
+        *pArg = pThread->unknown50[pThread->reg.sp - 1 - i];
+      } else {
+        pArg->unknown00 = OT_NIL;
+      }
+    } while (i++ < pEntry->unknown02);
+    pThread->reg.sp += num;
+    argc = (argc & 0xff00) | (pEntry->unknown02 & 0xff);
+  }
+  unknown004 *pData = &pThread->unknown50[pThread->reg.sp - 1];
+  pData->unknown00 = OT_SYS;
+  pData->unknown02 = argc;
+  pData->unknown04 = pThread->reg.unknown08;
+  pData = vmStackNextGet(pThread);
+  pData->unknown00 = OT_SYS;
+  pData->unknown02 = package;
+  pData->unknown04 = pThread->reg.pc;
+  pData = vmStackNextGet(pThread);
+  pData->unknown00 = OT_SYS;
+  pData->unknown02 = package;
+  pData->unknown04 = retpc;
+  pThread->reg.unknown08 = pThread->reg.sp;
+  pThread->reg.pc = pEntry->unknown0c;
+  if (pEntry->unknown08 != 0xffff) {
+    unknown023 *pLocal = reinterpret_cast<unknown023 *>(vmLocalPoolGet(pThread->pSb, pEntry->unknown08));
+    unknown004 *pInit = VM_OFFSET(unknown004, pLocal, pLocal->unknown00);
+    int size = sizeof(unknown004) * pLocal->num;
+    memcpy(&pThread->unknown50[pThread->reg.sp], pInit, size);
+    pThread->reg.sp += pLocal->num;
+    for (int i = 0; i < pLocal->num; i++) {
+      if (pThread->unknown50[pThread->reg.unknown08 + i].unknown00 == OT_ARRAY) {
+        pThread->unknown50[pThread->reg.unknown08 + i].unknown04 = (pThread->unknown50[pThread->reg.unknown08 + i].unknown04 + pThread->reg.unknown08) ^ 0x80000000;
+      }
+    }
+  }
+#line 2949
+  assert(pThread->reg.sp < pThread->stackSize && pThread->reg.sp >= 0);
+  pThread->unknown80++;
+}
+
+// Checks what a native function did and returns from its call.
+#line 2960
+static int vmc_plugin_sub(unknown007 *pThread, int argc, int result, int retpc, int size) {
+  if (pThread->unknown0c != 0) {
+    return 0;
+  }
+  if (pThread->unknown64 != 0) {
+    return 1;
+  }
+  if (result > 1 || ((argc >> 8) & 0xff) > result) {
+    vmExceptionThrow(pThread, 8);
+    return 0;
+  }
+  int sp = pThread->reg.sp;
+  pThread->reg.sp -= (argc & 0xff) + 1 + result;
+  if ((argc >> 8) & 0xff) {
+    vmPush(pThread, &pThread->unknown50[sp - 1]);
+  }
+#line 2991
+  assert(pThread->reg.sp < pThread->stackSize && pThread->reg.sp >= 0);
+  pThread->reg.pc = retpc + size;
+  return 0;
+}
+
+// Inferred role: calls a plugin function; original name unknown.
+static int unknown024(unknown007 *pThread, int package, int func, int retpc) {
+  int argc = pThread->unknown50[pThread->reg.sp - 1].unknown04;
+  pThread->unknown64 = 0;
+  int result = reinterpret_cast<unknown005>(unknown017.unknownd410[package].unknown08[func].unknown08)(pThread);
+  return vmc_plugin_sub(pThread, argc, result, retpc, 0);
+}
+
+// Inferred role: makes a package the one the thread runs; original name unknown.
+static void unknown025(unknown007 *pThread, int package) {
+  pThread->unknown34 = package;
+  sSbHeader *pSb = unknown017.unknown00[package].unknown00;
+  pThread->pSb = pSb;
+  sSbCode *pCode = VM_OFFSET(sSbCode, pSb, pSb->codeOfs);
+  pThread->unknown40 = VM_OFFSET(const u8, pCode, pCode->unknown00);
+  unknown002 *pStatic = VM_OFFSET(unknown002, pSb, pSb->unknown2c);
+  pThread->unknown48 = VM_OFFSET(unknown004, pStatic, pStatic->unknown00);
+}
+
+// Inferred role: stores into an array element; returns 0 after an exception. Original name unknown.
+static int unknown027(unknown007 *pThread, unknown004 *pData, int index, unknown004 *pValue) {
+  // The three exits write out vmExceptionThrow (ruling 8): with calls of it this helper is inlined into both users (cost 250 against the threshold 275; written out 610), the game keeps it out of
+  // line.
+  if (pData->unknown00 != OT_ARRAY) {
+    pThread->unknown14 = *pData;
+    pThread->unknown0c = 4;
+    pThread->unknown10 = pThread->reg.pc;
+    vmExceptionProc(pThread);
+    return 0;
+  }
+  if (pData->unknown02 <= index) {
+    pThread->unknown14 = *pData;
+    pThread->unknown20.unknown00 = OT_INT;
+    pThread->unknown20.unknown04 = index;
+    pThread->unknown0c = 5;
+    pThread->unknown10 = pThread->reg.pc;
+    vmExceptionProc(pThread);
+    return 0;
+  }
+  unknown004 *pElement;
+  if (pData->unknown04 < 0) {
+    pElement = &pThread->unknown50[(pData->unknown04 & 0x7fffffff) + index];
+  } else {
+    pElement = &pThread->unknown48[pData->unknown04 + index];
+  }
+  if (pElement->unknown00 == OT_ARRAY) {
+    pThread->unknown14 = *pData;
+    pThread->unknown20.unknown00 = OT_INT;
+    pThread->unknown20.unknown04 = index;
+    pThread->unknown0c = 5;
+    pThread->unknown10 = pThread->reg.pc;
+    vmExceptionProc(pThread);
+    return 0;
+  }
+  *pElement = *pValue;
+  return 1;
+}
+
+void vmArraySet(unknown007 *pThread, unknown004 *pData, int index, unknown004 *pValue) {
+  if (!unknown027(pThread, pData, index, pValue)) {
+    vmHalt();
+  }
+}
+
+// Inferred role: makes a value a string; original name unknown.
+static void unknown028(unknown004 *pData, const char *value) {
+  pData->unknown00 = OT_STRING;
+  pData->unknown02 = strlen(value);
+  pData->unknown04_2 = value;
+}
+
+// Inferred role: binary operator on two fixed values; original name unknown.
+static int unknown030(int code, f32 value1, f32 value2, unknown004 *pResult) {
+  if (code <= VMC_L_SHIFT) {
+    f32 value;
+    switch (code) {
+    case VMC_ADD:
+      value = value1 + value2;
+      break;
+    case VMC_SUB:
+      value = value1 - value2;
+      break;
+    case VMC_MUL:
+      value = value1 * value2;
+      break;
+    case VMC_DIV:
+      if (value2 == 0.0f) {
+        return 3;
+      }
+      value = value1 / value2;
+      break;
+    default:
+      return 7;
+    }
+    pResult->unknown04_1 = value;
+    pResult->unknown00 = OT_FIXED;
+  } else {
+    switch (code) {
+    case VMC_EQ:
+      if (!(value1 == value2)) {
+        pResult->unknown00 = OT_FALSE;
+        return 0;
+      }
+      break;
+    case VMC_NE:
+      if (!(value1 != value2)) {
+        pResult->unknown00 = OT_FALSE;
+        return 0;
+      }
+      break;
+    case VMC_GT:
+      if (!(value1 > value2)) {
+        pResult->unknown00 = OT_FALSE;
+        return 0;
+      }
+      break;
+    case VMC_LT:
+      if (!(value1 < value2)) {
+        pResult->unknown00 = OT_FALSE;
+        return 0;
+      }
+      break;
+    case VMC_GE:
+      if (!(value1 >= value2)) {
+        pResult->unknown00 = OT_FALSE;
+        return 0;
+      }
+      break;
+    case VMC_LE:
+      if (!(value1 <= value2)) {
+        pResult->unknown00 = OT_FALSE;
+        return 0;
+      }
+      break;
+    default:
+      return 7;
+    }
+    pResult->unknown00 = OT_TRUE;
+  }
+  return 0;
+}
+
+// Inferred role: binary operator on two integers; original name unknown.
+static int unknown032(int code, int value1, int value2, unknown004 *pResult) {
+  if (code <= VMC_L_SHIFT) {
+    switch (code) {
+    case VMC_ADD:
+      pResult->unknown04 = value1 + value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_SUB:
+      pResult->unknown04 = value1 - value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_MUL:
+      pResult->unknown04 = value1 * value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_DIV:
+      if (value2 == 0) {
+        return 3;
+      }
+      pResult->unknown04 = value1 / value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_MOD:
+      if (value2 == 0) {
+        return 3;
+      }
+      pResult->unknown04 = value1 % value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_OR:
+      pResult->unknown04 = value1 | value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_AND:
+      pResult->unknown04 = value1 & value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_R_SHIFT:
+      pResult->unknown04 = value1 >> value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    case VMC_L_SHIFT:
+      pResult->unknown04 = value1 << value2;
+      pResult->unknown00 = OT_INT;
+      return 0;
+    default:
+      return 7;
+    }
+  }
+  switch (code) {
+  case VMC_EQ:
+    if (!(value1 == value2)) {
+      pResult->unknown00 = OT_FALSE;
+      return 0;
+    }
+    break;
+  case VMC_NE:
+    if (!(value1 != value2)) {
+      pResult->unknown00 = OT_FALSE;
+      return 0;
+    }
+    break;
+  case VMC_GT:
+    if (!(value1 > value2)) {
+      pResult->unknown00 = OT_FALSE;
+      return 0;
+    }
+    break;
+  case VMC_LT:
+    if (!(value1 < value2)) {
+      pResult->unknown00 = OT_FALSE;
+      return 0;
+    }
+    break;
+  case VMC_GE:
+    if (!(value1 >= value2)) {
+      pResult->unknown00 = OT_FALSE;
+      return 0;
+    }
+    break;
+  case VMC_LE:
+    if (!(value1 <= value2)) {
+      pResult->unknown00 = OT_FALSE;
+      return 0;
+    }
+    break;
+  default:
+    return 7;
+  }
+  pResult->unknown00 = OT_TRUE;
+  return 0;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match
+// proves; rename if a sibling build gives a symbol. User: vmCodeExecSub (0x7100789178). Written out in the string case it is
+// 2137 instructions against 2132.
+static int compareStrings(int code, const char *value1, const char *value2, unknown004 *pResult) {
+  int isFalse;
+  if (code == VMC_EQ) {
+    isFalse = strcmp(value1, value2) != 0;
+  } else if (code == VMC_NE) {
+    isFalse = strcmp(value1, value2) == 0;
+  } else {
+    return 7;
+  }
+  pResult->unknown00 = isFalse ? OT_FALSE : OT_TRUE;
+  return 0;
+}
+
+// Inferred role: turns an integer value into a fixed one; original name unknown.
+static void unknown034(unknown004 *pData) {
+  f32 value = pData->unknown04;
+  pData->unknown00 = OT_FIXED;
+  pData->unknown04_1 = value;
+}
+
+// Inferred role: binary operator on two stack values, returns the exception kind; original name unknown.
+static int unknown031(int code, unknown004 *pData1, unknown004 *pData2, unknown004 *pResult) {
+  int type1 = pData1->unknown00;
+  int type2 = pData2->unknown00;
+  switch (type1) {
+  case OT_TRUE:
+  case OT_FALSE:
+    if (type2 == OT_TRUE || type2 == OT_FALSE) {
+      int isFalse;
+      switch (code) {
+      case VMC_EQ:
+        isFalse = type1 != type2;
+        break;
+      case VMC_NE:
+        isFalse = type1 == type2;
+        break;
+      case VMC_L_OR:
+        isFalse = type1 != OT_TRUE && type2 != OT_TRUE;
+        break;
+      case VMC_L_AND:
+        isFalse = type1 != OT_TRUE || type2 != OT_TRUE;
+        break;
+      default:
+        return 7;
+      }
+      pResult->unknown00 = isFalse ? OT_FALSE : OT_TRUE;
+      return 0;
+    }
+    return 7;
+  case OT_INT:
+    switch (type2) {
+    case OT_INT:
+      return unknown032(code, pData1->unknown04, pData2->unknown04, pResult);
+    case OT_FIXED:
+      unknown034(pData1);
+      return unknown030(code, pData1->unknown04_1, pData2->unknown04_1, pResult);
+    case OT_NIL:
+      if (code == VMC_EQ) {
+        pResult->unknown00 = OT_FALSE;
+      } else if (code == VMC_NE) {
+        pResult->unknown00 = OT_TRUE;
+      } else {
+        return 7;
+      }
+      return 0;
+    default:
+      return 7;
+    }
+  case OT_FIXED:
+    switch (type2) {
+    case OT_FIXED:
+      return unknown030(code, pData1->unknown04_1, pData2->unknown04_1, pResult);
+    case OT_INT:
+      unknown034(pData2);
+      return unknown030(code, pData1->unknown04_1, pData2->unknown04_1, pResult);
+    case OT_NIL:
+      if (code == VMC_EQ) {
+        pResult->unknown00 = OT_FALSE;
+      } else if (code == VMC_NE) {
+        pResult->unknown00 = OT_TRUE;
+      } else {
+        return 7;
+      }
+      return 0;
+    default:
+      return 7;
+    }
+  case OT_STRING:
+    switch (type2) {
+    case OT_STRING:
+      return compareStrings(code, pData1->unknown04_2, pData2->unknown04_2, pResult);
+    case OT_NIL:
+      if (code == VMC_EQ) {
+        pResult->unknown00 = OT_FALSE;
+      } else if (code == VMC_NE) {
+        pResult->unknown00 = OT_TRUE;
+      } else {
+        return 7;
+      }
+      return 0;
+    default:
+      return 7;
+    }
+  default:
+    if (type2 == OT_NIL || type1 == OT_NIL) {
+      int isFalse;
+      if (code == VMC_EQ) {
+        isFalse = type1 != type2;
+      } else if (code == VMC_NE) {
+        isFalse = type1 == type2;
+      } else {
+        return 7;
+      }
+      pResult->unknown00 = isFalse ? OT_FALSE : OT_TRUE;
+      return 0;
+    }
+    return 7;
+  }
+}
+
+#line 1740
+int vmCodeExecSub(unknown007 *pThread) {
+  unknown004 data;
+  int result;
+  do {
+    result = 0;
+    int pc = pThread->reg.pc;
+    u8 code = pThread->unknown40[pc];
+#line 1754
+    assert(code < VMC_MAX);
+    switch (code) {
+    case VMC_ADD:
+    case VMC_SUB:
+    case VMC_MUL:
+    case VMC_DIV:
+    case VMC_MOD:
+    case VMC_OR:
+    case VMC_AND:
+    case VMC_R_SHIFT:
+    case VMC_L_SHIFT:
+    case VMC_EQ:
+    case VMC_NE:
+    case VMC_GT:
+    case VMC_LT:
+    case VMC_GE:
+    case VMC_LE:
+    case VMC_L_OR:
+    case VMC_L_AND: {
+      unknown004 *pData1 = vmStackPrevGet(pThread);
+      unknown004 *pData2 = vmStackPrevGet(pThread);
+      int error = unknown031(code, pData1, pData2, &data);
+      if (error != 0) {
+        pThread->unknown14 = *pData1;
+        pThread->unknown20 = *pData2;
+        vmExceptionThrow(pThread, error);
+        return 0;
+      }
+      vmPush(pThread, &data);
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_CONST_0:
+    case VMC_CONST_1:
+    case VMC_CONST_2:
+    case VMC_CONST_3:
+    case VMC_CONST_4: {
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_INT;
+      pData->unknown04 = code - VMC_CONST_0;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_LD_0:
+    case VMC_LD_1:
+    case VMC_LD_2:
+    case VMC_LD_3:
+      vmPush(pThread, &pThread->unknown50[pThread->reg.unknown08 + code - VMC_LD_0]);
+      pThread->reg.pc++;
+      break;
+    case VMC_ST_0:
+    case VMC_ST_1:
+    case VMC_ST_2:
+    case VMC_ST_3: {
+      unknown004 *pDst = &pThread->unknown50[pThread->reg.unknown08 + code - VMC_ST_0];
+      *pDst = *vmStackPrevGet(pThread);
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_LD_ARG_0:
+    case VMC_LD_ARG_1:
+    case VMC_LD_ARG_2:
+    case VMC_LD_ARG_3:
+      vmPush(pThread, &pThread->unknown50[pThread->reg.unknown08 - 4 - (code - VMC_LD_ARG_0)]);
+      pThread->reg.pc++;
+      break;
+    case VMC_ST_ARG_0:
+    case VMC_ST_ARG_1:
+    case VMC_ST_ARG_2:
+    case VMC_ST_ARG_3: {
+      unknown004 *pDst = &pThread->unknown50[pThread->reg.unknown08 - 4 - (code - VMC_ST_ARG_0)];
+      *pDst = *vmStackPrevGet(pThread);
+      pThread->reg.pc++;
+      break;
+    }
+    // Its place is part of the match: written after VMC_GET_OC, that case reads reg.pc once where the game reads it twice.
+    case VMC_ST_ARG_OMIT: {
+      int no = -4 - vmDataGet1(pThread, pThread->reg.pc + 1);
+      unknown004 *pData = vmStackPrevGet(pThread);
+      unknown004 *pArg = &pThread->unknown50[pThread->reg.unknown08 + no];
+      if (pArg->unknown00 == OT_NIL) {
+        *pArg = *pData;
+      }
+      pThread->reg.pc += 2;
+      break;
+    }
+    case VMC_CALL_FAR:
+    case VMC_CALL_FAR_W: {
+      unknown001 *pPool = VM_OFFSET(unknown001, pThread->pSb, pThread->pSb->unknown28);
+      unknown022 *pEntries = VM_OFFSET(unknown022, pPool, pPool->unknown00);
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      unknown022 *pEntry = &pEntries[no];
+      int func = pEntry->unknown02;
+      int package = pEntry->unknown00;
+      int retpc = pThread->reg.pc + unknown020[code].unknown08 + 1;
+      int oldPackage = pThread->unknown34;
+      unknown025(pThread, package);
+      vmc_call_entry(pThread, func, oldPackage, retpc);
+      break;
+    }
+    case VMC_GET_OC:
+    case VMC_GET_OC_W: {
+      unknown001 *pPool = VM_OFFSET(unknown001, pThread->pSb, pThread->pSb->unknown24);
+      u16 *pEntries = VM_OFFSET(u16, pPool, pPool->unknown00);
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      int argc = pThread->unknown50[pThread->reg.sp - 1].unknown04;
+      pThread->unknown64 = 0;
+      int ret = reinterpret_cast<unknown015>(unknown017.unknownd710[pEntries[no]]->unknown08)(pThread, 0, pEntries[no]);
+      result = vmc_plugin_sub(pThread, argc, ret, pThread->reg.pc + 1, unknown020[code].unknown08);
+      break;
+    }
+    case VMC_INC:
+    case VMC_DEC: {
+      unknown004 *pData = &pThread->unknown50[pThread->reg.sp - 1];
+      if (pData->unknown00 != OT_INT) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 6);
+        return 0;
+      }
+      if (code == VMC_INC) {
+        pData->unknown04++;
+      } else {
+        pData->unknown04--;
+      }
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_POOL_INT:
+    case VMC_POOL_INT_W: {
+      sSbHeader *pSb = pThread->pSb;
+      int value = vmIntPoolGet(pSb, vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08));
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_INT;
+      pData->unknown04 = value;
+      pThread->reg.pc += unknown020[code].unknown08;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_POOL_FIXED:
+    case VMC_POOL_FIXED_W: {
+      sSbHeader *pSb = pThread->pSb;
+      f32 value = vmFixedPoolGet(pSb, vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08));
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_FIXED;
+      pData->unknown04_1 = value;
+      pThread->reg.pc += unknown020[code].unknown08;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_POOL_STR:
+    case VMC_POOL_STR_W: {
+      sSbHeader *pSb = pThread->pSb;
+      char *value = vmStringPoolGet(pSb, vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08));
+      unknown028(vmStackNextGet(pThread), value);
+      pThread->reg.pc += unknown020[code].unknown08;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_LD_FUNC:
+    case VMC_LD_FUNC_W: {
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_FUNCTION;
+      pData->unknown02 = pThread->unknown34;
+      pData->unknown04 = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      pThread->reg.pc += unknown020[code].unknown08;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_LD_PLUGIN:
+    case VMC_LD_PLUGIN_W: {
+      unknown001 *pPool = VM_OFFSET(unknown001, pThread->pSb, pThread->pSb->unknown20);
+      unknown022 *pEntries = VM_OFFSET(unknown022, pPool, pPool->unknown00);
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_PLUGIN;
+      unknown022 *pEntry = &pEntries[no];
+      pData->unknown02 = pEntry->unknown00;
+      pData->unknown04 = pEntry->unknown02;
+      pThread->reg.pc += unknown020[code].unknown08;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_LD_FUNC_FAR:
+    case VMC_LD_FUNC_FAR_W: {
+      unknown001 *pPool = VM_OFFSET(unknown001, pThread->pSb, pThread->pSb->unknown28);
+      unknown022 *pEntries = VM_OFFSET(unknown022, pPool, pPool->unknown00);
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_FUNCTION;
+      unknown022 *pEntry = &pEntries[no];
+      pData->unknown02 = pEntry->unknown00;
+      pData->unknown04 = pEntry->unknown02;
+      pThread->reg.pc += unknown020[code].unknown08;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_PLUGIN:
+    case VMC_PLUGIN_W: {
+      unknown001 *pPool = VM_OFFSET(unknown001, pThread->pSb, pThread->pSb->unknown20);
+      unknown022 *pEntries = VM_OFFSET(unknown022, pPool, pPool->unknown00);
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      unknown022 *pEntry = &pEntries[no];
+      result = unknown024(pThread, pEntry->unknown00, pEntry->unknown02, pThread->reg.pc + unknown020[code].unknown08 + 1);
+      break;
+    }
+    case VMC_GETTER:
+    case VMC_GETTER_W: {
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      unknown004 *pData = vmStackPrevGet(pThread);
+      if (pData->unknown00 != OT_OC) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 11);
+        return 0;
+      }
+      unknown013 *pOC = unknown017.unknownd710[pData->unknown02];
+      int i = vmPropertySearch(pOC, vmIdPoolGet(pThread->pSb, no));
+      if (i < 0) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 13);
+        return 0;
+      }
+      unknown016 getter = reinterpret_cast<unknown016>(pOC->unknown10[i].unknown08);
+      if (getter == 0) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 14);
+        return 0;
+      }
+      getter(pThread, pData->unknown04_4, pOC);
+      pThread->reg.pc += code == VMC_GETTER ? 2 : 3;
+      break;
+    }
+    case VMC_SETTER:
+    case VMC_SETTER_W: {
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      unknown004 *pData = vmStackPrevGet(pThread);
+      if (pData->unknown00 != OT_OC) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 11);
+        return 0;
+      }
+      unknown013 *pOC = unknown017.unknownd710[pData->unknown02];
+      int i = vmPropertySearch(pOC, vmIdPoolGet(pThread->pSb, no));
+      if (i < 0) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 13);
+        return 0;
+      }
+      unknown016 setter = reinterpret_cast<unknown016>(pOC->unknown10[i].unknown10);
+      if (setter == 0) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 14);
+        return 0;
+      }
+      setter(pThread, pData->unknown04_4, pOC);
+      pThread->reg.sp--;
+      pThread->reg.pc += code == VMC_SETTER ? 2 : 3;
+      break;
+    }
+    case VMC_SEND:
+    case VMC_SEND_W: {
+      int no = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      unknown004 *pData = vmStackPrevGet(pThread);
+      if (pData->unknown00 != OT_OC) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 11);
+        return 0;
+      }
+      int argc = pThread->unknown50[pThread->reg.sp - 1].unknown04;
+      unknown013 *pOC = unknown017.unknownd710[pData->unknown02];
+      char *name = vmIdPoolGet(pThread->pSb, no);
+      void *pFunc;
+      int i = vmSelectorSearch(pOC, name);
+      if (i >= 0) {
+        pFunc = pOC->unknown18[i].unknown08;
+      } else {
+        unknown013 *pBuiltin = unknown017.unknownd890;
+        if (pBuiltin == 0 || (i = vmSelectorSearch(pBuiltin, vmIdPoolGet(pThread->pSb, no))) < 0) {
+          pThread->unknown14 = *pData;
+          vmExceptionThrow(pThread, 12);
+          return 0;
+        }
+        pFunc = pBuiltin->unknown18[i].unknown08;
+      }
+      pThread->unknown64 = 0;
+      int ret = reinterpret_cast<unknown021>(pFunc)(pThread, pData->unknown04_4, pOC);
+      result = vmc_plugin_sub(pThread, argc, ret, pThread->reg.pc + 1, unknown020[code].unknown08);
+      if (result == 1) {
+        pThread->reg.sp++;
+      }
+      break;
+    }
+    case VMC_BP:
+      pThread->reg.pc++;
+      break;
+    case VMC_NOP:
+      pThread->reg.pc++;
+      break;
+    case VMC_CONST_I: {
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_INT;
+      pData->unknown04 = vmDataGet1(pThread, pThread->reg.pc + 1);
+      pThread->reg.pc += 2;
+      break;
+    }
+    case VMC_CONST_I_W: {
+      unknown004 *pData = vmStackNextGet(pThread);
+      pData->unknown00 = OT_INT;
+      pData->unknown04 = vmDataGet2(pThread, pThread->reg.pc + 1);
+      pThread->reg.pc += 3;
+      break;
+    }
+    case VMC_ST: {
+      unknown004 *pDst = &pThread->unknown50[pThread->reg.unknown08 + vmDataGet1(pThread, pThread->reg.pc + 1)];
+      *pDst = *vmStackPrevGet(pThread);
+      pThread->reg.pc += 2;
+      break;
+    }
+    case VMC_LD_ARG:
+      vmPush(pThread, &pThread->unknown50[pThread->reg.unknown08 - 4 - vmDataGet1(pThread, pThread->reg.pc + 1)]);
+      pThread->reg.pc += 2;
+      break;
+    case VMC_ST_ARG: {
+      int no = -4 - vmDataGet1(pThread, pThread->reg.pc + 1);
+      unknown004 *pDst = &pThread->unknown50[pThread->reg.unknown08 + no];
+      *pDst = *vmStackPrevGet(pThread);
+      pThread->reg.pc += 2;
+      break;
+    }
+    case VMC_LD_STATIC:
+      vmPush(pThread, &pThread->unknown48[vmDataGet1(pThread, pThread->reg.pc + 1)]);
+      pThread->reg.pc += 2;
+      break;
+    case VMC_LD_STATIC_W:
+      vmPush(pThread, &pThread->unknown48[vmDataGet2(pThread, pThread->reg.pc + 1)]);
+      pThread->reg.pc += 3;
+      break;
+    case VMC_ST_STATIC: {
+      unknown004 *pDst = &pThread->unknown48[vmDataGet1(pThread, pThread->reg.pc + 1)];
+      *pDst = *vmStackPrevGet(pThread);
+      pThread->reg.pc += 2;
+      break;
+    }
+    case VMC_ST_STATIC_W: {
+      unknown004 *pDst = &pThread->unknown48[vmDataGet2(pThread, pThread->reg.pc + 1)];
+      *pDst = *vmStackPrevGet(pThread);
+      pThread->reg.pc += 3;
+      break;
+    }
+    case VMC_ST_AR: {
+      unknown004 *pIndex = vmStackPrevGet(pThread);
+      unknown004 *pArray = vmStackPrevGet(pThread);
+      unknown004 *pValue = vmStackPrevGet(pThread);
+      if (!unknown027(pThread, pArray, pIndex->unknown04, pValue)) {
+        return 0;
+      }
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_LD_NIL:
+      vmStackNextGet(pThread)->unknown00 = OT_NIL;
+      pThread->reg.pc++;
+      break;
+    case VMC_NOT: {
+      unknown004 *pData = &pThread->unknown50[pThread->reg.sp - 1];
+      if (pData->unknown00 != OT_INT) {
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 6);
+        return 0;
+      }
+      pData->unknown04 = ~pData->unknown04;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_JPF: {
+      unknown004 *pData = vmStackPrevGet(pThread);
+      switch (pData->unknown00) {
+      case OT_FALSE: {
+        int offset = vmDataGet2(pThread, pThread->reg.pc + 1);
+        if (offset & 0x8000) {
+          offset |= 0xffff0000;
+        }
+        pThread->reg.pc += offset;
+        break;
+      }
+      case OT_TRUE:
+        pThread->reg.pc += 3;
+        break;
+      default:
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 9);
+        return 0;
+      }
+      break;
+    }
+    case VMC_CALL:
+      vmc_call_entry(pThread, vmDataGet1(pThread, pThread->reg.pc + 1), pThread->unknown34, pThread->reg.pc + 2);
+      break;
+    case VMC_CALL_W:
+      vmc_call_entry(pThread, vmDataGet2(pThread, pThread->reg.pc + 1), pThread->unknown34, pThread->reg.pc + 3);
+      break;
+    case VMC_RET: {
+      int bp = pThread->reg.unknown08;
+      unknown004 *pFrame = &pThread->unknown50[bp - 3];
+      int argc = pFrame->unknown02;
+      int base = pFrame->unknown04;
+      int sp = pThread->reg.sp;
+      pThread->reg.sp = bp - 3 - (argc & 0xff);
+      pThread->reg.pc = pThread->unknown50[bp - 1].unknown04;
+      int package = pThread->unknown50[bp - 1].unknown02;
+      pThread->reg.unknown08 = base;
+      if (argc & 0xff00) {
+        vmPush(pThread, &pThread->unknown50[sp - 1]);
+      }
+      if (package != pThread->unknown34) {
+        unknown025(pThread, package);
+      }
+#line 2260
+      VM_ASSERT_TEXT(pThread->reg.pc <= VM_OFFSET(sSbCode, pThread->pSb, pThread->pSb->codeOfs)->max, "pThread->reg.pc <= ((sSbCode*)((u8*)pThread->pSb+((sSbHeader*)pThread->pSb)->codeOfs))->max");
+#line 2262
+      assert(pThread->reg.sp < pThread->stackSize && pThread->reg.sp >= 0);
+      if (pThread->unknown80 > 0) {
+        pThread->unknown80--;
+      }
+      break;
+    }
+    case VMC_SWITCH: {
+      int num = vmDataGet(pThread, pThread->reg.pc + 1, unknown020[code].unknown08);
+      int value = vmStackPrevGet(pThread)->unknown04;
+      int table = pThread->reg.pc + 6;
+      int offset = vmDataGet4(pThread, pThread->reg.pc + 2);
+      int lo = 0;
+      while (lo < num) {
+        int mid = (lo + num) / 2;
+        int entry = table + mid * 8;
+        int key = vmDataGet4(pThread, entry);
+        if (value > key) {
+          lo = mid + 1;
+        } else if (value < key) {
+          num = mid;
+        } else {
+          offset = vmDataGet4(pThread, entry + 4);
+          break;
+        }
+      }
+      pThread->reg.pc += offset;
+      break;
+    }
+    case VMC_LD:
+      vmPush(pThread, &pThread->unknown50[pThread->reg.unknown08 + vmDataGet1(pThread, pThread->reg.pc + 1)]);
+      pThread->reg.pc += 2;
+      break;
+    case VMC_LD_AR: {
+      unknown004 *pIndex = vmStackPrevGet(pThread);
+      unknown004 *pArray = vmStackPrevGet(pThread);
+      int index = pIndex->unknown04;
+      if (pArray->unknown00 == OT_ARRAY) {
+        if (pArray->unknown02 > index) {
+          vmPush(pThread, pArray->unknown04 < 0 ? &pThread->unknown50[(pArray->unknown04 & 0x7fffffff) + index] : &pThread->unknown48[pArray->unknown04 + index]);
+          pThread->reg.pc++;
+          break;
+        }
+        pThread->unknown14 = *pArray;
+        pThread->unknown20.unknown00 = OT_INT;
+        pThread->unknown20.unknown04 = index;
+        vmExceptionThrow(pThread, 5);
+      } else {
+        pThread->unknown14 = *pArray;
+        vmExceptionThrow(pThread, 4);
+      }
+      return 0;
+    }
+    case VMC_LD_TRUE:
+      vmStackNextGet(pThread)->unknown00 = OT_TRUE;
+      pThread->reg.pc++;
+      break;
+    case VMC_LD_FALSE:
+      vmStackNextGet(pThread)->unknown00 = OT_FALSE;
+      pThread->reg.pc++;
+      break;
+    case VMC_MINUS: {
+      unknown004 *pData = &pThread->unknown50[pThread->reg.sp - 1];
+      switch (pData->unknown00) {
+      case OT_INT:
+        pData->unknown04 = -pData->unknown04;
+        break;
+      case OT_FIXED:
+        pData->unknown04_1 = -pData->unknown04_1;
+        break;
+      default:
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 6);
+        return 0;
+      }
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_L_NOT: {
+      unknown004 *pData = &pThread->unknown50[pThread->reg.sp - 1];
+      switch (pData->unknown00) {
+      case OT_TRUE:
+        pData->unknown00 = OT_FALSE;
+        break;
+      case OT_FALSE:
+        pData->unknown00 = OT_TRUE;
+        break;
+      default:
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 6);
+        return 0;
+      }
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_JMP: {
+      int offset = vmDataGet2(pThread, pThread->reg.pc + 1);
+      if (offset & 0x8000) {
+        offset |= 0xffff0000;
+      }
+      pThread->reg.pc += offset;
+      break;
+    }
+    case VMC_CALL_IND: {
+      unknown004 *pData = vmStackPrevGet(pThread);
+      switch (pData->unknown00) {
+      case OT_FUNCTION: {
+        int oldPackage = pThread->unknown34;
+        int package = pData->unknown02;
+        int func = pData->unknown04;
+        int retpc = pThread->reg.pc + 1;
+        if (oldPackage != package) {
+          unknown025(pThread, package);
+        }
+        vmc_call_entry(pThread, func, oldPackage, retpc);
+        break;
+      }
+      case OT_PLUGIN:
+        // The game passes the opcode where unknown024 takes the package.
+        result = unknown024(pThread, code, pData->unknown02, pData->unknown04);
+        break;
+      default:
+        pThread->unknown14 = *pData;
+        vmExceptionThrow(pThread, 10);
+        return 0;
+      }
+      break;
+    }
+    case VMC_NEXT:
+      pThread->reg.pc++;
+      result = 2;
+      break;
+    case VMC_TYPEOF: {
+      unknown004 *pData = &pThread->unknown50[pThread->reg.sp - 1];
+      int type = pData->unknown00;
+#line 2454
+      assert(type < OT_SYS);
+      unknown028(pData, getScTypeName(type));
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_SIZEOF: {
+      unknown004 *pData = &pThread->unknown50[pThread->reg.sp - 1];
+      int size = 1;
+      if (pData->unknown00 == OT_ARRAY) {
+        size = pData->unknown02;
+      }
+      pData->unknown00 = OT_INT;
+      pData->unknown04 = size;
+      pThread->reg.pc++;
+      break;
+    }
+    case VMC_EXIT:
+      result = 3;
+      break;
+    }
+    if (result == 1) {
+      pThread->unknown60 = 1;
+      pThread->reg.pc = pc;
+    } else {
+      pThread->unknown60 = 0;
+      pThread->unknown66 = 0;
+    }
+    if (pThread->pSb == 0) {
+      result = 3;
+    }
+  } while (result == 0);
+  return result;
+}
+
+#line 1702
+void vmThreadStart(unknown007 *pSrc, int id) {
+  unknown007 *pNew = vmThreadSearch(id);
+#line 785
+  assert(pNew);
+  int num = vmArgCntGet(pSrc) + 1;
+  memcpy(&pNew->unknown50[pNew->reg.sp], &pSrc->unknown50[pSrc->reg.sp - num], sizeof(unknown004) * num);
+  pNew->reg.sp += num;
+  pNew->unknown50[pNew->reg.sp - 1].unknown04 = num - 1;
+  vmc_call_entry(pNew, pNew->unknown30, pNew->unknown34, 0);
+  pNew->unknown60 &= 0x7fffffff;
+#line 799
+  assert(pNew->reg.sp < pNew->stackSize && pNew->reg.sp >= 0);
 }
 
 // Scrambles the code strings in place, four bytes at a time: each byte takes the two low bits of the byte before it.

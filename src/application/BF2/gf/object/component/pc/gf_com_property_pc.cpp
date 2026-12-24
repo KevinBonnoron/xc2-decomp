@@ -169,14 +169,12 @@ void GfComPropertyPc::procMsgObjectFlushProperty(fw::MessageObject *sender, MsgO
   GfObjProperty *property = GfObjUtil::getProperty(static_cast<GfObj *>(unknown08)->unknownf8);
   unknown070 *move = property->unknown18;
   if (move != nullptr) {
-    move->unknown10 = unknown160.unknown00;
-    move->unknown20 = unknown160.unknown10;
+    move->unknown10 = unknown160;
     GfComTransform *transform = unknown08->getComponent<GfComTransform>();
     if (transform != nullptr) {
       fw::ReferenceFrame *frame = transform->unknown001().get();
       if (frame != nullptr) {
-        move->unknown30 = frame->unknown40.unknown00;
-        move->unknown40 = frame->unknown40.unknown10;
+        move->unknown30 = frame->unknown40;
       }
     }
     move->unknown7d = unknown110_4;

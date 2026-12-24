@@ -1875,10 +1875,7 @@ void GmkPhantomSimple::create(const CreateInfo &info) {
   }
   mm::Mat44 matrix;
   matrix.unknown011(info.unknown20);
-  mm::Vec3 position = info.unknown10;
-  matrix.rows[3][0] += position.x;
-  matrix.rows[3][1] += position.y;
-  matrix.rows[3][2] += position.z;
+  matrix.unknown025(info.unknown10);
   unknown50->setMatrix(matrix);
 }
 
@@ -1931,10 +1928,7 @@ void GmkPhantom::create(const CreateInfo &info) {
   }
   mm::Mat44 matrix;
   matrix.unknown011(info.unknown20);
-  mm::Vec3 position = info.unknown10;
-  matrix.rows[3][0] += position.x;
-  matrix.rows[3][1] += position.y;
-  matrix.rows[3][2] += position.z;
+  matrix.unknown025(info.unknown10);
   unknown78->setMatrix(matrix);
 }
 

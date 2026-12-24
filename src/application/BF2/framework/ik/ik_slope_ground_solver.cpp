@@ -196,7 +196,7 @@ void SlopeGroundSolver::solveFoot(const UpdateInfo &info) {
   }
 }
 
-unknown208 SlopeGroundSolver::calcRotate(const mm::Quat &from, const mm::Quat &to, f32 maxAngle) {
+mm::Quat SlopeGroundSolver::calcRotate(const mm::Quat &from, const mm::Quat &to, f32 maxAngle) {
   mm::Vec3 fromAxis = from.rotate(mm::Vec3::unitY);
   mm::Vec3 toAxis = to.rotate(mm::Vec3::unitY);
   f32 cosine = mm::clamp(fromAxis.unknown005(toAxis), -1.0f, 1.0f);
@@ -206,7 +206,7 @@ unknown208 SlopeGroundSolver::calcRotate(const mm::Quat &from, const mm::Quat &t
   if (absAngle > 0.00000011920929f) {
     t = mm::clamp(maxAngle / absAngle, 0.0f, 1.0f);
   }
-  unknown208 result;
+  mm::Quat result;
   mm::unknown021(result, from, to, t);
   f32 inverseLength = 1.0f / sqrtf(result.x * result.x + result.y * result.y + result.z * result.z + result.w * result.w);
   result.x *= inverseLength;

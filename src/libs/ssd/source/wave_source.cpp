@@ -1,5 +1,7 @@
 #include <stddef.h>
 
+#include "ssd/ssd_audio_file.h"
+#include "ssd/ssd_io_stream.h"
 #include "ssd/ssd_sound.h"
 #include "ssd/ssd_sound_core.h"
 #include "ssd/ssd_text.h"
@@ -26,6 +28,55 @@ Result WaveSource::Quit() {
     unknown98 = nullptr;
   }
   m_string.FreeImpl();
+  return static_cast<Result>(0);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The adpcm headers follow the file header.
+static inline const WaveSource::unknown002 *getAdpcmTable(u8 format, const WaveSource::unknown003 *header) {
+  return format == WaveSource::unknown001_3 ? reinterpret_cast<const WaveSource::unknown002 *>(header + 1) : nullptr;
+}
+
+Result WaveSource::PreLoad(IoStreamBase *stream, bool isStream) {
+  MediaFileType fileType;
+  Result result = MediaContentsHeader::CheckFileType(stream, &fileType);
+  if (result < 0) {
+    return result;
+  }
+  u8 buffer[0x100];
+  AudioFileBase *file = AudioFileBase::CreateFileBase(fileType, buffer);
+  if (file == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  file->Open(stream);
+  file->PreLoad();
+  unknown1a = file->unknown34.unknown00;
+  dataInfo_ = file->dataInfo_;
+  unknown34 = file->unknown34;
+  unknown44 = file->unknown44;
+  unknown54 = file->unknown54;
+  AudioFileBase::CloseFileBase(&file);
+  if (isStream) {
+    unknown18 = true;
+    return static_cast<Result>(0);
+  }
+  if (dataInfo_.unknown0c != 0) {
+    return static_cast<Result>(-1);
+  }
+  unknown90 = getAdpcmTable(unknown34.unknown00, unknown70);
+  u64 size = dataInfo_.unknown08;
+  u8 *data = reinterpret_cast<u8 *>(unknown70) + dataInfo_.unknown04;
+  if ((reinterpret_cast<u64>(data) & 0x3f) != 0) {
+    data = static_cast<u8 *>(static_cast<SystemCore *>(SoundCore::instance_)->AllocAudioDataBuffer(size));
+    if (data == nullptr) {
+      return static_cast<Result>(-1);
+    }
+    unknown98 = data;
+    stream->GetData(dataInfo_.unknown04, size, data, nullptr);
+  }
+  unknown80 = data;
+  unknown88 = size;
+  unknown18 = true;
   return static_cast<Result>(0);
 }
 

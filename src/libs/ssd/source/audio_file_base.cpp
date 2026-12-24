@@ -210,7 +210,7 @@ int AudioFileBase::ReadBySamples(s16 *buffer, int count) {
 
 int AudioFileBase::ReadBySamples(s16 *buffer, int count, int offset) {
   u64 size = static_cast<u64>(unknown34.unknown0c) * count;
-  // Ruling 2: the named position places the unknown20 load at +0x18, before the stream and vtable slot loads;
+  // Ruling 2: the named position places the dataInfo_.unknown04 load at +0x18, before the stream and vtable slot loads;
   // inlined into the Seek call it moves after them and the function stops matching.
   u64 position = static_cast<u64>(unknown34.unknown0c) * offset + dataInfo_.unknown04;
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_BEGIN, position, nullptr);

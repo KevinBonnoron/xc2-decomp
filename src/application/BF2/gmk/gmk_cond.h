@@ -35,6 +35,17 @@ public:
   QuestFlagCond(u16 quest, u8 minState, u8 maxState) : unknown00(quest), unknown02(minState), unknown03(maxState) {}
   QuestFlagCond(const CBdatWrapper &bdat, int id, const AGmkBase &gmk);
   QuestFlagCond(const CBdatWrapper &bdat, int id, const char *prefix);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Takes the values only when the range is not empty, for GmkNpcManager::isGroupCondMatched (1.0.0: 0x71005f87c0), which tests min <= max before the quest (cmp w24, w23, uxtb; b.hi at 0x71005f88b0).
+  // Forms tried without it, all with the quest tested first (3 rows) or 107 to 118 instructions: the range and the quest written as conditions (nested, one expression, bool locals, helpers),
+  // isEnable() alone, the two bdat constructors, a constructed or zeroed object assigned under the range test, helpers returning the object or the result.
+  void set(u16 quest, u8 minState, u8 maxState) {
+    if (minState <= maxState) {
+      unknown00 = quest;
+      unknown02 = minState;
+      unknown03 = maxState;
+    }
+  }
   bool isEnable() const { return unknown00 != 0 && unknown02 <= unknown03; }
   bool isMatch() const;
 

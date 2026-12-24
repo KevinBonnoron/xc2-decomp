@@ -188,7 +188,7 @@ template <typename T> bool GmkGrave::reqPopEnemy() const {
   insts.m_forcePopEnemyInfo.unknown01 = 0;
   insts.m_forcePopEnemyInfo.unknown02 = 0;
   insts.m_forcePopEnemyInfo.unknown03 = 0;
-  insts.m_forcePopEnemyInfo.unknown04 = 0x40000000;
+  insts.m_forcePopEnemyInfo.unknown04 = 2.0f;
   unknown98 = true;
   unknown002(unknown50, false);
   return true;

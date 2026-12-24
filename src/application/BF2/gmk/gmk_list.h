@@ -80,10 +80,7 @@ public:
         matrix = mm::Mat44::identity;
       } else {
         matrix.setRotY(unknown150);
-        mm::Vec3 translation = unknown140;
-        matrix.rows[3][0] += translation.x;
-        matrix.rows[3][1] += translation.y;
-        matrix.rows[3][2] += translation.z;
+        matrix.unknown025(unknown140);
       }
     }
 

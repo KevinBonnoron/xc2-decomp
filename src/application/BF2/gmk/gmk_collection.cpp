@@ -1,6 +1,7 @@
 #include "gmk/gmk_collection.h"
 
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_id.h"
@@ -20,7 +21,9 @@
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec2.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
 
@@ -35,6 +38,7 @@ template bool TGmkList<GmkCollection, GmkCollection::BdatInfo, 1413696579u, 5u, 
 GmkCollection::GmkCollection() : unknown48(gf::unknown020), unknown50(0), unknown54(0.0f), unknown58(nullptr), unknown68(0.0f), unknown6c(true) {}
 
 constexpr int WILDCARD_UNKNOWN_1 = 1; // Inferred role: wildcard collection pop dist row; original name unknown.
+constexpr int WILDCARD_UNKNOWN_2 = 2; // Inferred role: wildcard collection icon height row; original name unknown.
 
 void GmkCollection::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   m_timeCond.unknown08 = bdat.getValCheck("POP_TIME", id, BDAT_TYPE_UNKNOWN_3);
@@ -262,6 +266,25 @@ void GmkCollection::setTargetable(bool isTargetable) {
     }
     unknown58 = &GmkCollection::seqUpdateRepopCounter;
   }
+}
+
+void GmkCollection::validateIconPos() {
+  if (unknown50 == 0) {
+    return;
+  }
+  effect::SendParam param;
+  param.unknown00.unknown011(m_createBaseInfo.m_xform->unknown10);
+  f32 halfHeight = m_createBaseInfo.m_xform->unknown20.y * 0.5f;
+  mm::Vec3 position;
+  mm::Vec3 start = m_createBaseInfo.m_xform->unknown00;
+  start.y += halfHeight;
+  if (!getYSnapPos(position, start, halfHeight + halfHeight)) {
+    position = m_createBaseInfo.m_xform->unknown00;
+  }
+  position.y = position.y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+  param.unknown00.unknown025(position);
+  param.unknowna3 = unknown6c && debugIsDispGmkType(getGmkType());
+  fw::EffectManager::get()->setParam(unknown50, &param);
 }
 
 } // namespace gmk
