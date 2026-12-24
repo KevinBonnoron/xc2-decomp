@@ -15,6 +15,7 @@
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_pause.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -998,6 +999,65 @@ void GfGameParty::setPartyLeader(GF_OBJ_HANDLE *handle) {
       return;
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: checks the new leader and returns its kind (-1 not usable, 1 blade, 0 otherwise). User: GfGameParty::setPartyLeader(u32, u32) (0x710032a8a4, 158 instructions). Forms tried: the tests in the
+// function (if chain, switch, negated tests: 156, 3 wrong targets) and 14 bool or two-state forms of the helper (157 to 159).
+static inline int getLeaderKind(u32 objectType, u32 id) {
+  if (id == 0) {
+    return -1;
+  }
+  if (objectType == OBJECT_TYPE_PC) {
+    if (!GfGameParty::isExistDriver(id)) {
+      return -1;
+    }
+  } else if (objectType == OBJECT_TYPE_BLADE) {
+    if (!GfGameParty::isExistBlade(id)) {
+      return -1;
+    }
+    return 1;
+  }
+  return 0;
+}
+
+bool GfGameParty::setPartyLeader(u32 objectType, u32 id) {
+  int kind = getLeaderKind(objectType, id);
+  if (kind < 0) {
+    return false;
+  }
+  bool isBlade = kind == 1;
+
+  GfDataManager::getDataGame();
+  for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
+    unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+    if (objectType == OBJECT_TYPE_PC && partyMember.m_driver == id) {
+      setPartyLeader(getHandleDriver(partyId));
+      return false;
+    } else if (isBlade) {
+      u32 driver = partyMember.m_driver;
+      u32 currentBlade = getBladeBdatId(partyId, -1);
+      if (currentBlade == id) {
+        setPartyLeader(getHandleBlade(partyId, -1));
+        return false;
+      }
+
+      int setBladeNum = GfDataDriver::getMaxSetBladeNum(driver);
+      for (int slot = 0; slot < setBladeNum; slot++) {
+        u32 blade = getBladeBdatId(partyId, slot);
+        if (blade == currentBlade || blade != id) {
+          continue;
+        }
+
+        if (GfPlayFactory::createResetBladeForBladeSwitch(partyId, slot)) {
+          SCOM_PARTY_LEADER::create(objectType, id);
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
 }
 
 void GfGameParty::recalcHierarchy() {
