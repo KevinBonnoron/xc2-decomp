@@ -6,6 +6,7 @@
 #include "grlib/cglib_state.h"
 #include "ml/cache_draw.h"
 #include "ml/deb_draw_cmd.h"
+#include "ml/dev_clock.h"
 #include "ml/reslist.h"
 #include "ml/win_proc_root.h"
 #include "ml/win_view_root.h"
@@ -73,6 +74,19 @@ void DevGraphNx::renderEndSys() {
   if (get() != nullptr) {
     setRenderState(RSTAT_UNKNOWN_1);
   }
+}
+
+void DevGraphNx::renderSyncSys() {
+  if (DevGraph::get() == nullptr || wkIsShutdown()) {
+    return;
+  }
+  WorkCpu::runThread(WorkCpu::getRenderCPUID(), thSync, this, nullptr, nullptr, false, WKCPU_SYNC_UNKNOWN_1);
+  // Decision 62: when getTimeNow fails the loop compares time, never written (cbz x23 at 0x7100722ab0 and tbnz w8, #4 at 0x7100722ab8 to the compare). With `f32 time = 0.0f;`: 113 instructions
+  // against 112.
+  f32 time;
+  do {
+    DevClock::getTimeNow(time, WorkCpu::getBeginClock(true));
+  } while (!(DevGraph::getFrameSyncSec() * 0.997f < time));
 }
 
 u32 DevGraphNx::thSync(void *argument, void *userData) {

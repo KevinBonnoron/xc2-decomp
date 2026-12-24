@@ -2,6 +2,7 @@
 
 #include "gf/gf_allocator.h"
 #include "gf/menu/object/gf_menu_obj_fade.h"
+#include "mm_math/mm_col4.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/ui_manager.h"
 
@@ -46,6 +47,29 @@ bool GfMenuFade::isInitialized() {
     return get()->unknown08;
   }
   return false;
+}
+
+void GfMenuFade::setFade(u32 type, u32 frame, const mm::Col4 &color) {
+  GfMenuFade *fade = get();
+  if (fade != nullptr) {
+    mm::Col4 result = color;
+    if (color.a == 0.0f) {
+      mm::Col4 current;
+      getFadeColor(type, current);
+      result.r = current.r;
+      result.g = current.g;
+      result.b = current.b;
+    }
+    GfMenuObjFade::StartParam param;
+    param.unknown02 = frame;
+    param.unknown00 = type;
+    param.unknown04 = result.r;
+    param.unknown08 = result.g;
+    param.unknown0c = result.b;
+    param.unknown10 = result.a;
+    GfMenuObjFade::start(param);
+    fade->unknown09[type] = true;
+  }
 }
 
 void GfMenuFade::postUpdate(const fw::UpdateInfo &info) {}

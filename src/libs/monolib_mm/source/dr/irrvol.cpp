@@ -1,5 +1,6 @@
 #include "dr/irrvol.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -11,6 +12,8 @@
 #include "dr/dr_irr_vol_sector.h"
 #include "dr/dr_man.h"
 #include "grlib/cglib_acc_util_texture.h"
+#include "grlib/cglib_texture.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "ml/cache_draw.h"
 #include "ml/dev_file_th.h"
 #include "mm_math/mm_aabb.h"
@@ -149,6 +152,33 @@ DrIrrVolCascade::~DrIrrVolCascade() {
 }
 
 void DrIrrVolCascade::createSector(void *buffer, u32 index) {}
+
+void DrIrrVolCascade::createResources() {
+  unknown5a0.x = m_sCascadeInfo->unknown20 * 65.0f;
+  unknown5a0.y = m_sCascadeInfo->unknown20 * 35.0f;
+  unknown5a0.z = m_sCascadeInfo->unknown20 * 65.0f;
+  u32 width = static_cast<u32>(unknown5a0.x / m_sCascadeInfo->unknown20 + 0.5f);
+  u32 height = static_cast<u32>(unknown5a0.y / m_sCascadeInfo->unknown20 + 0.5f);
+  u32 depth = static_cast<u32>(unknown5a0.z / m_sCascadeInfo->unknown20 + 0.5f);
+  m_irrVolUVScale = mm::Vec3(1.0f / unknown5a0.x, 1.0f / unknown5a0.y, 1.0f / unknown5a0.z);
+  unknown5c0[2] = depth;
+  unknown5c0[1] = height;
+  unknown5c0[0] = width;
+  m_uVPerPixl = mm::Vec3(1.0f / width, 1.0f / height, 1.0f / depth);
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 3; j++) {
+      grlib::CGLibTexture::createVolumeTextureBuff(unknown5e8[i][j], unknown5c0[0], unknown5c0[1], unknown5c0[2], GRL_SURFACE_FORMAT_RGBA8);
+    }
+  }
+  unknown550[0] = unknown550[1] = true;
+  if (unknown890 != nullptr) {
+    delete[] unknown890;
+    unknown890 = nullptr;
+  }
+  u32 count = unknown5c0[0] * unknown5c0[1] * unknown5c0[2];
+  unknown890 = new (DrMan::get()->unknown14) int[count];
+  std::fill(unknown890, unknown890 + count, -1);
+}
 
 // The game (1.0.0: 0x71007eaf30) keeps tbnz w1 and tbnz w2 as two tests and computes x % 9 unsigned (umull) but z % 9 signed (smull). With the sign tests
 // next to each other (`x < 0 || z < 0 || x >= count || ...`) clang folds them into `orr` + one tbnz (SimplifyCFG's branch folding, then InstCombine) and makes

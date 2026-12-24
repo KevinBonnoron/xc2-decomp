@@ -64,7 +64,7 @@ public:
   void createParticlesUniform(const CloudWrkParticles *particles, u32 count);
   void createMdlPolyUniform(const CloudMdlParts *parts, const mm::Vec3 &a, const mm::Vec3 &b, const CMLObjData *data);
   void createPartCalcUniform(u32 width, u32 height);
-  void createDownDepthUniform(u32 width, u32 height);
+  bool createDownDepthUniform(u32 width, u32 height);
   static f32 gaussianDistribution(f32 x, f32 y, f32 sigma);
   static void getSampleOffsets_GaussBlur_Horizontally(f32 a, f32 b, int count, f32 *offsets, f32 c, f32 d);
   static void getSampleOffsets_GaussBlur_Verticaly(f32 a, f32 b, int count, f32 *offsets, f32 c, f32 d);

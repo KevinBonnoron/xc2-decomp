@@ -1,5 +1,6 @@
 #pragma once
 #include <math.h>
+#include <string.h>
 
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_vec3.h"
@@ -10,6 +11,12 @@ namespace mm {
 struct alignas(16) Quat {
   static const Quat zero;     // Name from the game symbol _ZN2mm4Quat4zeroE; also in torna and xc1de.
   static const Quat identity; // Name from the game symbol _ZN2mm4Quat8identityE; also in torna and xc1de.
+  // User-provided copy: the game returns a Quat through memory (x8 in fw::SlopeGroundSolver::calcRotate, 0x7100184f94), where a trivially copyable struct of four floats comes back in s0 to s3, and it
+  // copies the Quat of ml::AttrTransform apart from the members after it. A copy component by component fails 102 functions.
+  Quat() = default;
+  Quat(f32 x, f32 y, f32 z, f32 w) : x(x), y(y), z(z), w(w) {}
+  Quat(const Quat &q) { memcpy(this, &q, sizeof(Quat)); }
+
   bool isValid() const;
   bool isZero() const;
   bool isNormalized() const;
@@ -88,12 +95,10 @@ __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat 
     MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
   }
 
-  Quat result;
-  result.x = qb.y * qa.z - qb.z * qa.y + qa.x * qb.w + qb.x * qa.w;
-  result.y = qb.z * qa.x - qb.x * qa.z + qa.y * qb.w + qb.y * qa.w;
-  result.z = qb.x * qa.y - qb.y * qa.x + qa.z * qb.w + qb.z * qa.w;
-  result.w = qb.w * qa.w - qb.x * qa.x - qb.y * qa.y - qb.z * qa.z;
-  return result;
+  return Quat(qb.y * qa.z - qb.z * qa.y + qa.x * qb.w + qb.x * qa.w,
+              qb.z * qa.x - qb.x * qa.z + qa.y * qb.w + qb.y * qa.w,
+              qb.x * qa.y - qb.y * qa.x + qa.z * qb.w + qb.z * qa.w,
+              qb.w * qa.w - qb.x * qa.x - qb.y * qa.y - qb.z * qa.z);
 }
 
 // Inferred role: quaternion product in place, with the checks of mul; original name unknown. The new w reads the x, y and z that the next three statements

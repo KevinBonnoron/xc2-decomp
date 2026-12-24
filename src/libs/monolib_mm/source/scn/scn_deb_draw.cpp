@@ -615,6 +615,24 @@ void DebDrawCmd::add(const mm::Vec3 &first, const mm::Vec3 &second) {
   }
 }
 
+void DebDrawCmd::add(const mm::Vec3 &first, const mm::Vec3 &second, const mm::Vec3 &third) {
+  if (m_cacheDraw->add(first, second, third)) {
+    return;
+  }
+  // Decision 62: with flag 8 clear the game writes the three locals, never written, to the vertices (tbnz at 0x7100721150, then b at 0x710072116c past the transforms to the stores at
+  // 0x71007212e4). With the positions copied into the locals in an else branch: 225 instructions; with the array initialised from the positions: 206; against 216.
+  mm::Vec3 local[3];
+  if (unknown08 & 8) {
+    unknown002(local[0], first);
+    unknown002(local[1], second);
+    unknown002(local[2], third);
+  }
+  setVertex(local[0], unknown0c, 0.0f, 0.0f);
+  setVertex(local[1], unknown0c, 0.0f, 0.0f);
+  setVertex(local[2], unknown0c, 0.0f, 0.0f);
+  unknown140 += 3;
+}
+
 void DebDrawCmd::add(const mm::Vec3 &position) {
   if (m_cacheDraw->add(position)) {
     return;

@@ -8,7 +8,9 @@
 #include "cloud/cloud_obj_reduction.h"
 #include "dr/dr_draw_work_info.h"
 #include "grlib/cglib_render_target.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 
@@ -88,6 +90,42 @@ void CloudUniform::createDetailUniform(const mm::Vec3 &detail) {
   buff[7] = speed;
 }
 
+void CloudUniform::createPartCalcUniform(u32 a, u32 b) {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  grlib::CGLibTextureBuffer *texture = params->unknown420->unknown70;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  grlib::ShdMat44TransposeMat44(buff, params->unknownd0);
+  grlib::ShdMat44TransposeMat44(buff + 0x10, params->unknown110);
+  buff[0x20] = 0.0f;
+  buff[0x21] = 0.0f;
+  buff[0x22] = 0.0f;
+  reinterpret_cast<u32 *>(buff)[0x23] = a;
+  f32 widthScale = static_cast<f32>(texture->getWidth()) * 0.03125f;
+  buff[0x24] = widthScale;
+  f32 heightScale = static_cast<f32>(texture->getHeight()) * 0.03125f;
+  buff[0x25] = heightScale;
+  buff[0x26] = static_cast<f32>(texture->getWidth());
+  buff[0x27] = static_cast<f32>(texture->getHeight());
+  buff[0x28] = -0.5f;
+  buff[0x29] = -0.5f;
+  buff[0x2a] = 1.0f / static_cast<f32>(texture->getWidth());
+  buff[0x2b] = 1.0f / static_cast<f32>(texture->getHeight());
+  f32 gridWidth = static_cast<f32>(((texture->getWidth() + (b - 1)) / b) * b);
+  f32 gridHeight = static_cast<f32>(((texture->getHeight() + (b - 1)) / b) * b);
+  buff[0x2c] = gridWidth;
+  buff[0x2d] = gridHeight;
+  buff[0x2e] = 1.0f / (gridWidth + gridWidth);
+  buff[0x2f] = 1.0f / (gridHeight + gridHeight);
+  buff[0x30] = params->unknown1b8[0].r;
+  buff[0x31] = params->unknown1b8[0].g;
+  buff[0x32] = params->unknown1b8[0].b;
+  buff[0x33] = 1.0f;
+  buff[0x34] = params->unknown1b8[1].r;
+  buff[0x35] = params->unknown1b8[1].g;
+  buff[0x36] = params->unknown1b8[1].b;
+  buff[0x37] = 1.0f;
+}
+
 // Sky sphere vertex uniform: two matrices (unknown90 and unknownd0, the latter twice), the sky
 // colour at 0x30 and unknown3d0 scaled by 0.9.
 void CloudUniform::createSkyVertexUniform() {
@@ -123,6 +161,32 @@ void CloudUniform::createFlowMdlUniform(f32 speed) {
   buff[0x49] = 0.0f;
   buff[0x4a] = params->unknown188;
   buff[0x4b] = 0.0f;
+}
+
+bool CloudUniform::createDownDepthUniform(u32 width, u32 height) {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  buff[0] = params->unknown3d0 - params->unknown3cc;
+  buff[1] = params->unknown3d0 * params->unknown3cc;
+  buff[2] = params->unknown3d0;
+  buff[3] = 0.0f;
+  grlib::CGLibRenderTarget *renderTarget = params->unknown420;
+  f32 widthRatio = static_cast<f32>(renderTarget->unknownbc) / static_cast<f32>(width);
+  f32 heightRatio = static_cast<f32>(renderTarget->unknownc0) / static_cast<f32>(height);
+  buff[4] = -(widthRatio * 0.5f / static_cast<f32>(renderTarget->unknownbc));
+  buff[5] = -(heightRatio * 0.5f / static_cast<f32>(renderTarget->unknownc0));
+  buff[6] = 1.0f / static_cast<f32>(width);
+  buff[7] = 1.0f / static_cast<f32>(height);
+  f32 zero = 0.0f * (1.0f / static_cast<f32>(width));
+  buff[8] = zero;
+  buff[9] = zero;
+  buff[10] = zero;
+  buff[11] = 1.0f / static_cast<f32>(width);
+  buff[12] = 1.0f / static_cast<f32>(width);
+  buff[13] = zero;
+  buff[14] = 1.0f / static_cast<f32>(width);
+  buff[15] = 1.0f / static_cast<f32>(width);
+  return true;
 }
 
 // Gaussian weight used by the blur kernels: exp((x^2 + y^2) / (-2 sigma^2)) / sqrt(2 pi sigma^2).

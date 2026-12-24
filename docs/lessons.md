@@ -1095,3 +1095,16 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **`v = mm::Vec3(a); v *= s;` multiplies vertex by scale, `mm::Vec3(a) * s` scale by vertex.** The operands of an `|` follow the order in which the two values were loaded.
 - **Fix the callee.** Two locals in `NvmshUtil::getPosCenterToXZLine`, which already matched, closed `coliMeshRangeRay`, which inlines it.
 - **Same helper name in a class and its base:** the derived one hides the base one, and the wrong body is inlined without an error. Check the whole hierarchy before taking an `unknownNNN` number.
+
+## Inlined callees, products and unset registers (2026-12-23, evening)
+
+- **A few stubborn rows in a large function: rewrite its inlined callees.** A callee that already matches can have another form that matches too. `LipsyncManager::setEvent` written as `m_lipsyncRes = searchRes(name);` closed `event::SeqManager::startScene` (2191).
+- **`return isFound && value;` with `value` declared without an initialiser is well-defined.** `&&` does not read it when `isFound` is false, but clang emits an `and` of the unset register (`StateUtilField::isSlideSlope`, `GfGameRide::isRideOnPair`). Look for this form before an uninitialised read (decision 62).
+- **"Only an unset value matches" must be measured with every value the enum can take.** `ssd::AudioFileBase::OpenFileBase` matches with an initialised file type, against its record.
+- **`p = list++` and `p = &list[i]` do not increment in the same place.** The post-incremented pointer closed `DrEnvironmentObjLgt::setupLgt` (882).
+- **Several products with one shared factor: the operands of each `fmul` follow the order of the loads.** Computing each product just before the `if` that uses it, with a store in between, gives each its own early load of the factor; the loads are merged later (`GfComBehaviorPc::integrateMoveWall`, 1194).
+- **`value * weight` written twice instead of kept in a local** settles the order of the floating-point registers (`CharaPlayTalk::play`).
+- **`cond ? -half : half` keeps both products before the select; `cond ? x * -0.5f : x * 0.5f` takes the multiply out of it.**
+- **Eight corners of a box are three nested loops over one table of signs**, with `mm::min` and `mm::max` in the innermost one (`DrShdLgtClustered::calcBoundingOnGrid`).
+- **A clamp whose branch must stay:** return from the clamp arm of the helper instead of assigning the value.
+- **A draft measured in the wrong unit misleads.** Build it through the file that includes it in the game's order (`scn.cpp`, `gf_data.cpp`): a draft recorded at 805 of 806 matched unchanged.

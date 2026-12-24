@@ -214,6 +214,14 @@ struct alignas(16) Mat44 {
     rows[3][2] = pos.z;
   }
 
+  // Inferred helper: adds a vector to the translation row; original name unknown. Evidence: event::FormManager::replace(u32, const mm::Vec3 &, f32) (1.0.0: 0x71000e0f30) adds the position
+  // to the zero translation of the rotation; the vector is taken by value (by reference the standalone function has 45 instructions against 43).
+  void unknown025(Vec3 translation) {
+    rows[3][0] += translation.x;
+    rows[3][1] += translation.y;
+    rows[3][2] += translation.z;
+  }
+
   // Inferred helper: view matrix looking from position to target, rolled about the view direction; original name unknown.
   // fw::Camera::updateViewMatrix (0x71001554ac) calls it; a plain member stays out of line (6 instructions against 177).
   __attribute__((always_inline)) void unknown030(const Vec3 &position, const Vec3 &target, f32 roll) {

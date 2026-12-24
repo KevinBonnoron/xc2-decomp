@@ -12,6 +12,7 @@
 #include "ml/win_view.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
@@ -179,6 +180,56 @@ int ScnDebugManipuScale::getSelectedAxisArrowPick(EventView *event, const mm::Ve
       return (unknown14 & 4) == 0 ? 3 : 0;
     }
     return 0;
+  }
+  return 0;
+}
+
+int ScnDebugManipuScale::getSelectedAxisPlanePick(EventView *event, const mm::Vec3 &position) {
+  mm::Mat44 matrix;
+  matrix.unknown009(unknownb0.m_back->m_attrTransform.unknown70, unknown30);
+  ScnObjCam *cam = m_scn->getCam(event->unknown18);
+  mm::Vec3 origin;
+  ScnCamUtil::getScreenPos(origin, cam, false, position);
+  mm::Vec3 sideScreen;
+  ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+  origin.z = 0.0f;
+  sideScreen.z = 0.0f;
+  mm::Vec3 delta = origin - sideScreen;
+  f32 scale = 12.0f / sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  mm::Vec3 first;
+  mm::Vec3 second;
+  mm::Vec3 third;
+  mm::Vec3 fourth;
+  // Decision 62: with unknown388 outside 4..7 the game passes the four unwritten corners to checkPointPos4 (b.hi at 0x710074abec to 0x710074b234, after the stores of case 7). 806 instructions;
+  // zeroing the corners in their declarations gives 818, in a `default:` arm 819.
+  switch (unknown388) {
+  case 4:
+    ScnCamUtil::getScreenPos(first, cam, false, mm::unknown019(matrix, mm::Vec3(scale, scale, 0.0f)) + position);
+    ScnCamUtil::getScreenPos(second, cam, false, mm::unknown019(matrix, mm::Vec3(scale, -scale, 0.0f)) + position);
+    ScnCamUtil::getScreenPos(third, cam, false, mm::unknown019(matrix, mm::Vec3(-scale, -scale, 0.0f)) + position);
+    ScnCamUtil::getScreenPos(fourth, cam, false, mm::unknown019(matrix, mm::Vec3(-scale, scale, 0.0f)) + position);
+    break;
+  case 5:
+    ScnCamUtil::getScreenPos(first, cam, false, mm::unknown019(matrix, mm::Vec3(scale, 0.0f, scale)) + position);
+    ScnCamUtil::getScreenPos(second, cam, false, mm::unknown019(matrix, mm::Vec3(scale, 0.0f, -scale)) + position);
+    ScnCamUtil::getScreenPos(third, cam, false, mm::unknown019(matrix, mm::Vec3(-scale, 0.0f, -scale)) + position);
+    ScnCamUtil::getScreenPos(fourth, cam, false, mm::unknown019(matrix, mm::Vec3(-scale, 0.0f, scale)) + position);
+    break;
+  case 6:
+    ScnCamUtil::getScreenPos(first, cam, false, mm::unknown019(matrix, mm::Vec3(0.0f, scale, scale)) + position);
+    ScnCamUtil::getScreenPos(second, cam, false, mm::unknown019(matrix, mm::Vec3(0.0f, scale, -scale)) + position);
+    ScnCamUtil::getScreenPos(third, cam, false, mm::unknown019(matrix, mm::Vec3(0.0f, -scale, -scale)) + position);
+    ScnCamUtil::getScreenPos(fourth, cam, false, mm::unknown019(matrix, mm::Vec3(0.0f, -scale, scale)) + position);
+    break;
+  case 7:
+    first = mm::Vec3(origin.x + 12.0f, origin.y + 12.0f, 0.0f);
+    second = mm::Vec3(origin.x + 12.0f, origin.y - 12.0f, 0.0f);
+    third = mm::Vec3(origin.x - 12.0f, origin.y - 12.0f, 0.0f);
+    fourth = mm::Vec3(origin.x - 12.0f, origin.y + 12.0f, 0.0f);
+    break;
+  }
+  if (ScnUtil::checkPointPos4(first, second, third, fourth, event->unknown08)) {
+    return unknown388;
   }
   return 0;
 }

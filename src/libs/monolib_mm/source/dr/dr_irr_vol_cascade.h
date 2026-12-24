@@ -30,6 +30,7 @@ public:
   DrIrrVolCascade(const SGlobalInfo *globalInfo, u32 index, const char *name);
   ~DrIrrVolCascade();
   void createSector(void *buffer, u32 index);
+  void createResources();
   void update(f32 position, const SHTerms &terms0, const SHTerms &terms1, const mm::Col3 &color, const mm::Vec3 &center, bool force, u32 buffer);
   void updateIrrVolByGlobalProbe(u32 x, u32 y, u32 z, u32 index, const SHTerms &terms, grlib::CGLibAcc3DTexture &texture);
   void updateSectorResources(const mm::Vec3 &position);
@@ -54,9 +55,10 @@ public:
   int unknown538; // Inferred role: first sector along x of the loaded 9 x 9 window; original member name unknown.
   int unknown53c; // Inferred role: first sector along z of the loaded 9 x 9 window; original member name unknown.
   u8 _540[0x548 - 0x540];
-  int unknown548; // Inferred role: sector count along x, compared signed by getSectorResourceIndex; original member name unknown.
-  int unknown54c; // Inferred role: sector count along z, compared signed by getSectorResourceIndex; original member name unknown.
-  u8 _550[0x560 - 0x550];
+  int unknown548;     // Inferred role: sector count along x, compared signed by getSectorResourceIndex; original member name unknown.
+  int unknown54c;     // Inferred role: sector count along z, compared signed by getSectorResourceIndex; original member name unknown.
+  bool unknown550[2]; // Inferred role: full update requested, one per buffer (set by createResources, indexed by update at 0x71007eb78c); original member name unknown.
+  u8 _552[0x560 - 0x552];
   mm::Aabb unknown560[2]; // Inferred role: volume area per buffer; original member name unknown.
   mm::Vec3 unknown5a0;    // Inferred role: world size of the volume per axis; original member name unknown.
   mm::Vec3 m_uVPerPixl;   // Inferred role: uv per pixel; named after the game accessor ml::DrIrrVolMan::getUVPerPixl.

@@ -63,6 +63,50 @@ bool ShpereCollObj::detect(f32 radius, const mm::Vec3 &position, mm::Vec3 *norma
   return false;
 }
 
+// Inferred helper: pushes a sphere out along the offset from the nearest point of a capsule axis (unit Y when the offset is about zero); original name unknown.
+static bool unknown001(const mm::Vec3 &direction, f32 limit, mm::Vec3 *normal) {
+  f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  if (distance < limit) {
+    mm::Vec3 axis;
+    if (direction.unknown003()) {
+      axis = mm::Vec3::unitY;
+    } else {
+      axis = direction;
+      axis.unknown001();
+    }
+    *normal = axis * (limit - distance);
+    return true;
+  }
+  return false;
+}
+
+bool CapsuleCollObj::detect(f32 radius, const mm::Vec3 &position, mm::Vec3 *normal) const {
+  mm::Vec3 direction = position - unknown10;
+  f32 along = direction.unknown005(unknown20);
+  f32 limit = unknown00->unknown40 + radius;
+  if (along < 0.0f) {
+    f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    if (distance < limit) {
+      // Decision 62: with an offset of about zero the game multiplies axis, never written (b.ls at 0x710097b580 to 0x710097b68c, which reads w8 to w10 without a load). With axis set
+      // to Vec3::zero first: 181 instructions; to the offset: 142; against 137.
+      mm::Vec3 axis;
+      if (!direction.unknown003()) {
+        axis = direction;
+        axis.unknown001();
+      }
+      *normal = axis * (limit - distance);
+      return true;
+    }
+  } else if (along > unknown00->unknown44) {
+    direction = position - (unknown10 + unknown20 * unknown00->unknown44);
+    return unknown001(direction, limit, normal);
+  } else {
+    direction -= unknown20 * along;
+    return unknown001(direction, limit, normal);
+  }
+  return false;
+}
+
 bool PlaneCollObj::detect(f32 radius, const mm::Vec3 &position, mm::Vec3 *normal) const {
   mm::Vec4 point(position, 1.0f);
   f32 distance = point.x * unknown10.x + point.y * unknown10.y + point.z * unknown10.z + point.w * unknown10.w - radius;

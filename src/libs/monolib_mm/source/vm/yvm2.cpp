@@ -876,6 +876,7 @@ sSbHeader *vmThreadSBGet(const char *name) {
 }
 
 void vmArgErr();
+void vmExceptionThrow(unknown007 *pThread, int kind);
 
 u8 vmArrayLocalChk(unknown004 *pData) {
   if (pData->unknown00 == 6) {
@@ -930,6 +931,29 @@ unknown004 *vmArgArrayGet(unknown007 *pThread, unknown004 *pData) {
     vmArgErr();
   }
   return pData;
+}
+
+unknown004 *vmArrayGet(unknown007 *pThread, unknown004 *pData, int index) {
+  // Decision 62: after the exception the game returns without writing x0 (bl vmMlAssert at 0x7100787bd4, then b at 0x7100787bd8 to the epilogue). With `return 0;` or `return pData;` instead
+  // of an unset element: 64 and 65 instructions against 63.
+  unknown004 *pElement;
+  if (pData->unknown00 == 6) {
+    if (index < pData->unknown02) {
+      if (pData->unknown04 < 0) {
+        return &pThread->unknown50[(pData->unknown04 & 0x7fffffff) + index];
+      }
+      return &pThread->unknown48[pData->unknown04 + index];
+    }
+    pThread->unknown14 = *pData;
+    pThread->unknown20.unknown00 = 3;
+    pThread->unknown20.unknown04 = index;
+    vmExceptionThrow(pThread, 5);
+  } else {
+    pThread->unknown14 = *pData;
+    vmExceptionThrow(pThread, 4);
+  }
+  vmHalt();
+  return pElement;
 }
 
 unknown004 *vmArgOCGet(unknown007 *pThread, unknown004 *pData) {

@@ -93,6 +93,14 @@ bool FormManager::replace(u32 id, const mm::Mat44 &matrix) {
   return true;
 }
 
+bool FormManager::replace(u32 id, const mm::Vec3 &pos, f32 rot) {
+  mm::Mat44 matrix;
+  matrix.setRotY(rot);
+  matrix.unknown025(pos);
+  replace(id, matrix);
+  return true;
+}
+
 void FormManager::OnEventProc(MSG_TYPE type) {}
 
 } // namespace event

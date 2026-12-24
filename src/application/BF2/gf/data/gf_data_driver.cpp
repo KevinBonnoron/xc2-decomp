@@ -177,6 +177,9 @@ void GfDataDriver::setBattleExp(u32 driver, u32 battleExp) { getSDataDriver(driv
 
 namespace {
 
+// Defined in gf_data_blade.cpp: activates the weapon type of a blade for a driver.
+void unknown005(u32 driver, u32 blade);
+
 // Defined in gf_data_enemy.cpp.
 void unknown041(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
 void unknown042(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
@@ -1152,6 +1155,154 @@ int GfDataDriver::getSetIdByBlade(const SDataDriver &dataDriver, u32 blade) {
 
 int GfDataDriver::getSetIdByBlade(u32 driver, u32 blade) { return getSetIdByBlade(getSDataDriver(driver), blade); }
 
+// Inferred role: keeps the set blade on the form of the Homura/Hikari pair (0x71002a82dc); original name unknown.
+static void unknown057(SDataDriver &dataDriver) {
+  if (dataDriver.m_bladeSet < 0) {
+    return;
+  }
+  u32 blade = dataDriver.unknown26[dataDriver.m_bladeSet];
+  if (blade == BLADE_HOMURA) {
+    if (GfDataManager::getDataGame()->unknown10ae7d) {
+      int slot = GfDataDriver::getSetIdByBlade(dataDriver, BLADE_HIKARI);
+      if (slot >= 0) {
+        dataDriver.m_bladeSet = slot;
+      } else {
+        GfDataManager::getDataGame()->unknown10ae7d = false;
+      }
+    }
+  } else if (blade == BLADE_HIKARI) {
+    if (!GfDataManager::getDataGame()->unknown10ae7d) {
+      int slot = GfDataDriver::getSetIdByBlade(dataDriver, BLADE_HOMURA);
+      if (slot >= 0) {
+        dataDriver.m_bladeSet = slot;
+      } else {
+        GfDataManager::getDataGame()->unknown10ae7d = true;
+      }
+    }
+  }
+}
+
+bool GfDataDriver::setEquipBlade(u32 driver, bool isEquip, int slot) {
+  if (slot < 0) {
+    return false;
+  }
+  GfDataManager::getDataGame();
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  u16 &blade = dataDriver.unknown26[slot];
+  if (isEquip) {
+    if (GfDataBlade::getSDataBlade(blade).m_driverBySetBlade != dataDriver.unknown22) {
+      blade = 0;
+      return false;
+    }
+    dataDriver.m_bladeSet = slot;
+  } else if (dataDriver.m_bladeSet == slot) {
+    dataDriver.m_bladeSet = -1;
+  }
+  return true;
+}
+
+bool GfDataDriver::setBlade(u32 driver, u32 blade, int slot) {
+  getSDataDriver(driver);
+  getSDataDriver(driver);
+  SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  ActivateType before = GfDataBlade::getBladeActivateType(dataBlade);
+  if (driver != 0) {
+    int count = getMaxSetBladeNum(driver);
+    slot = getRuleSetBlade(driver, blade, slot);
+    for (int i = 0; i < count; ++i) {
+      if (dataDriver.unknown26[i] == blade) {
+        slot = i;
+        break;
+      }
+    }
+  }
+  if (slot < 0) {
+    if (dataDriver.unknown26[0] == 0) {
+      slot = 0;
+    } else if (dataDriver.unknown26[1] == 0) {
+      slot = 1;
+    } else if (dataDriver.unknown26[2] == 0) {
+      slot = 2;
+    }
+  }
+  // With the first three slots full the slot stays -1 (csel at 0x71002a01fc) and the element before the array is read and written, as in the game: no test before the ldrh at 0x71002a0220.
+  if (dataDriver.unknown26[slot] == blade) {
+    unknown005(driver, blade);
+    return false;
+  }
+  dataDriver.unknown26[slot] = dataBlade.unknown06;
+  dataBlade.m_driverBySetBlade = driver;
+  if (dataDriver.m_bladeSet < 0) {
+    setEquipBlade(driver, true, slot);
+    unknown057(dataDriver);
+  }
+  unknown005(driver, blade);
+  GfEvent::callBladeActivate(blade, before, ACTIVATE_TYPE_UNKNOWN_2);
+  return true;
+}
+
+bool GfDataDriver::unsetBlade(u32 blade) {
+  if (blade == 0) {
+    return true;
+  }
+  GfDataManager::getDataGame();
+  SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);
+  u32 driver = dataBlade.m_driverBySetBlade;
+  if (driver == 0) {
+    return false;
+  }
+  ActivateType before = dataBlade.m_dataType == 2 ? ACTIVATE_TYPE_UNKNOWN_3 : dataBlade.m_dataType == 1 ? ACTIVATE_TYPE_UNKNOWN_2 : ACTIVATE_TYPE_UNKNOWN_0;
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  int slot = -1;
+  for (int i = 0; i < getMaxSetBladeNum(driver); ++i) {
+    if (dataDriver.unknown26[i] == blade) {
+      slot = i;
+      break;
+    }
+  }
+  if (slot < 0) {
+    return true;
+  }
+  dataDriver.unknown26[slot] = 0;
+  dataBlade.m_driverBySetBlade = 0;
+  if (driver == 1 && GfDataBlade::getSDataBlade(blade).unknown89e) {
+    GfDataBlade::getSDataBlade(blade).unknown89e = 0;
+  }
+  if (dataDriver.m_bladeSet == slot) {
+    if (blade == BLADE_HOMURA && getSetIdByBlade(dataDriver, BLADE_HIKARI) >= 0) {
+      dataDriver.m_bladeSet = 3;
+      unknown057(dataDriver);
+    } else if (blade == BLADE_HIKARI && getSetIdByBlade(dataDriver, BLADE_HOMURA) >= 0) {
+      dataDriver.m_bladeSet = getSetIdByBlade(dataDriver, BLADE_HOMURA);
+      unknown057(dataDriver);
+    } else {
+      bool isDone = false;
+      for (int i = 0; i < getMaxSetBladeNum(driver); ++i) {
+        if (dataDriver.unknown26[i] != 0) {
+          getSDataDriver(driver);
+          SDataDriver &current = getSDataDriver(driver);
+          u32 selected = current.unknown26[i];
+          if (GfDataBlade::getSDataBlade(selected).m_driverBySetBlade == current.unknown22) {
+            current.m_bladeSet = i;
+            unknown057(dataDriver);
+            isDone = true;
+            break;
+          }
+          isDone = true;
+          current.unknown26[i] = 0;
+        }
+      }
+      // Nothing was in the other slots: no set blade is left.
+      if (!isDone) {
+        dataDriver.m_bladeSet = -1;
+      }
+    }
+  }
+  GfEvent::callBladeActivate(blade, before, GfDataBlade::getBladeActivateType(dataBlade));
+  return true;
+}
+
 u32 GfDataDriver::getDriverBySetBlade(u32 blade) { return GfDataBlade::getSDataBlade(blade).m_driverBySetBlade; }
 
 u32 GfDataDriver::getDummyBlade(const SDataDriver &dataDriver) {
@@ -1298,15 +1449,7 @@ bool GfDataDriver::setActivateParty(u32 driver, u32 partyId) {
   } else if (getBlade(driver, -1) == 0) {
     for (int slot = 0; slot < static_cast<int>(SET_BLADE_UNKNOWN_3); slot++) {
       if (getBlade(driver, slot) != 0) {
-        // The game inlines setEquipBlade(driver, true, slot) here; its out-of-line copy (0x71002a7e28) does not match yet (62 of 64 instructions).
-        GfDataManager::getDataGame();
-        SDataDriver &dataDriver = getSDataDriver(driver);
-        u16 &blade = dataDriver.unknown26[slot];
-        if (GfDataBlade::getSDataBlade(blade).m_driverBySetBlade != dataDriver.unknown22) {
-          blade = 0;
-        } else {
-          dataDriver.m_bladeSet = slot;
-        }
+        setEquipBlade(driver, true, slot);
         break;
       }
     }

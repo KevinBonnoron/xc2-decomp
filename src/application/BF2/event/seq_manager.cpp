@@ -60,6 +60,7 @@
 #include "gf/event/gf_event.h"
 #include "gf/game/event/gf_game_event.h"
 #include "gf/game/gf_game_pad.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_info.h"
 #include "gf/gf_pause.h"
 #include "gf/object/gf_obj_acc.h"
@@ -72,6 +73,7 @@
 #include "ml/dev_setting.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
@@ -187,6 +189,29 @@ ICmd::RESULT SeqManager::end_wait::update(const Param &param) {
     return RESULT_UNKNOWN_0;
   }
   return static_cast<RESULT>(param.getFrame() > 1);
+}
+
+ICmd::RESULT SeqManager::start_form::update(const Param &param) {
+  if (param.getFrame() <= 0) {
+    static_cast<SeqManager *>(param.val(0).getUserdata())->unknown178 = "start form";
+  }
+  u32 id = param.val(1).getS32();
+  int npcId = param.val(2).getS32();
+  f32 x = param.val(3).getF32();
+  f32 y = param.val(4).getF32();
+  f32 z = param.val(5).getF32();
+  f32 rot = param.val(6).getF32();
+  FormManager *manager = mm::mtl::Singleton<FormManager>::getPtr();
+  if (npcId != 0) {
+    mm::Mat44 matrix = mm::Mat44::identity;
+    if (!gf::GfGameUtil::findNpcMat44(matrix, npcId)) {
+      return RESULT_UNKNOWN_0;
+    }
+    manager->replace(id, matrix);
+  } else {
+    manager->replace(id, mm::Vec3(x, y, z), rot);
+  }
+  return RESULT_UNKNOWN_1;
 }
 
 ICmd::RESULT SeqManager::start_change::update(const Param &param) {
