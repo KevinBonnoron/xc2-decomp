@@ -1,5 +1,4 @@
 #pragma once
-#include <math.h>
 #include <stddef.h>
 
 #include "anm/anm_qs_transform.h"
@@ -153,7 +152,7 @@ public:
   // Inferred role: moving, from the velocity or the value at 0xc0 (shared by gf::pc::isMainPcMove and isBuddyPcMove); original
   // name unknown.
   bool unknown002() const {
-    if (unknown80.x * unknown80.x + unknown80.y * unknown80.y + unknown80.z * unknown80.z > 0.0f) {
+    if (unknown80.unknown005(unknown80) > 0.0f) {
       return true;
     }
 
@@ -327,7 +326,7 @@ static_assert(offsetof(GfComPropertyPc, m_battleProperty) == 0x470, "");
 // game inlines it into each.
 static inline void unknown008(const GfComPropertyPc &property, mm::Vec3 &direction) {
   direction = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown003()) {
     direction.unknown001();
   } else {
     direction = property.unknown1f0;

@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_occ_query.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <new>
 
@@ -196,7 +197,7 @@ void DrPixlOccQuery::occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 *matri
   }
   DrResQueryObj *obj = nullptr;
   for (int i = 0; i < count; i++) {
-    if (bits[i >> 5] & (1 << (i & 31))) {
+    if (ML_BIT_TEST(bits, i)) {
       if (obj == nullptr) {
         obj = unknown003(acc->m_drResQueryObj);
         if (obj == nullptr) {

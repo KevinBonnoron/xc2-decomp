@@ -1,6 +1,5 @@
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "dr/dr_calc_clip_man.h"
@@ -37,7 +36,7 @@ void DrResMdoPosInstAnm::setup(f32 frame) {
   unknown20.unknown50[1] = center.y;
   unknown20.unknown50[0] = center.x;
   mm::Vec3 axis = mm::unknown019(unknown110, mm::Vec3(0.0f, 0.0f, 1.0f));
-  unknown20.unknown4c = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z) * m_mdsPosKeepData->unknown4c;
+  unknown20.unknown4c = axis.unknown007() * m_mdsPosKeepData->unknown4c;
 }
 
 void DrResMdoPosInstAnm::update() {
@@ -51,7 +50,7 @@ void DrResMdoPosInstAnm::update() {
     unknown20.unknown50[1] = center.y;
     unknown20.unknown50[0] = center.x;
     mm::Vec3 axis = mm::unknown019(unknown90[DrMan::s_nDblMemIdx], mm::Vec3(0.0f, 0.0f, 1.0f));
-    unknown20.unknown4c = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z) * m_mdsPosKeepData->unknown4c;
+    unknown20.unknown4c = axis.unknown007() * m_mdsPosKeepData->unknown4c;
     unknown150 &= ~(1 << DrMan::s_nDblMemIdx);
   } else if (unknown150 & 0x80) {
     unknown150 &= ~0x80;

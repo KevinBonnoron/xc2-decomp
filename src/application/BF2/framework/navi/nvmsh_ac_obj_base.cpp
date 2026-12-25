@@ -874,7 +874,7 @@ void NvmshAcObjBaseDef::stateUpdate() {
 
   if ((unknown28 & 4) != 0) {
     mm::Vec3 diff = unknown130 - unknown110;
-    if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z >= 16.0f) {
+    if (diff.unknown005(diff) >= 16.0f) {
       unknown28 &= 0xff6fe3ff;
       unknown5f = 0;
     }
@@ -902,7 +902,7 @@ void NvmshAcObjBaseDef::calcColiState(bool &unknown1, bool &unknown2, const _Nav
   if ((unknown28 & 4) != 0) {
     mm::Vec3 diff = unknown130 - unknown110;
     if ((unknown28 & 8) == 0) {
-      if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= 1.0f) {
+      if (diff.unknown005(diff) <= 1.0f) {
         unknown61++;
         if (unknown61 >= 0x1f) {
           unknown61 = 0;

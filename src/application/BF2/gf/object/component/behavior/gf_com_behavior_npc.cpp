@@ -367,7 +367,7 @@ int GfComBehaviorNpc::getNexStateId() {
   }
   const mm::Vec3 &position = getPos();
   mm::Vec3 difference(start.x - position.x, 0.0f, start.z - position.z);
-  return difference.x * difference.x + difference.y * difference.y + difference.z * difference.z > 0.000001f ? 1 : -1;
+  return difference.unknown005(difference) > 0.000001f ? 1 : -1;
 }
 
 void GfComBehaviorNpc::disposeMenuObj() {
@@ -612,7 +612,7 @@ void GfComBehaviorNpc::update(const fw::UpdateInfo &info) {
     mm::Vec3 delta = gmk::getPlayerPos() - position;
     unknowne4 = delta.y * delta.y;
     delta.y = 0.0f;
-    unknowne0 = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    unknowne0 = delta.unknown005(delta);
   }
   if (npc::StateBattle<GfComBehaviorNpc>::isCondMatch(*this) && (m_hfsm.m_pState == nullptr || m_hfsm.m_pState->m_state != npc::STATE_ID_UNKNOWN_5)) {
     m_hfsm.setState(npc::STATE_ID_UNKNOWN_5);
@@ -789,7 +789,7 @@ bool GfComBehaviorNpc::isArrivedToGoal() const {
   const mm::Vec3 &position = getPos();
   if (!(height < unknownc0.y - position.y)) {
     mm::Vec3 diff(unknownc0.x - position.x, 0.0f, unknownc0.z - position.z);
-    f32 distanceSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+    f32 distanceSq = diff.unknown005(diff);
     return !(radius * radius < distanceSq);
   }
 

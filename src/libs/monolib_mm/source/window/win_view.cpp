@@ -46,6 +46,16 @@ void WinView::setSplitLine(int line) {
   applyRect();
 }
 
+void WinView::applyRect() {
+  mm::Rect<int> rect;
+  getViewOfs(rect, true);
+  unknown1b8.m_back->unknown18.setY(rect.x);
+  unknown1b8.m_back->unknown20.setY(rect.y);
+  unknown1b8.m_back->unknown18.setX(rect.width);
+  unknown1b8.m_back->unknown20.setX(rect.height);
+  unknown1b8.m_back->m_winSplitFrame.apply();
+}
+
 void WinView::createSplitView(bool isHorizontal, WinView *view1, WinView *view2) {
   unknown1b8.m_back->m_winSplitFrame.setup(this, isHorizontal, view1, view2);
   unknown3bc |= isHorizontal ? 0x18 : 0x28;

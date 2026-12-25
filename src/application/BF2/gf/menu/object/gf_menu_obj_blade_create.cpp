@@ -263,12 +263,12 @@ void GfMenuBladeCreateCamera::update(const fw::UpdateInfo &info) {
 //   `mm::Quat::mul(mm::Quat::identity, ...)` has 206 instructions (the loads follow the calls).
 // - The quaternion is mm::unknown005 (x, y, z, w with the product of the cosines first in the w sum): the other statement orders and sum orders (96 forms) schedule the eight products
 //   differently.
-// - The vector is rotated in place by mm::unknown010: `target = quat.rotate(target)` has 210 instructions but adds `position` before the rotated component in the x and y sums.
+// - The vector is rotated in place by mm::Quat::unknown006: `target = quat.rotate(target)` has 210 instructions but adds `position` before the rotated component in the x and y sums.
 void GfMenuBladeCreateCamera::updateLookAt(const mm::Vec3 &position, const mm::Vec3 &rotation) {
   mm::Vec3 target(0.0f, 0.0f, 1.0f);
   mm::Quat current = mm::Quat::identity;
   mm::Quat quat = mm::Quat::mul(current, mm::unknown005(rotation));
-  mm::unknown010(quat, target);
+  quat.unknown006(target, target);
   target += position;
   setLookAt(position, target, 0.0f);
 }

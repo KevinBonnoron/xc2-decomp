@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_ctl_seam_env_map.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <string.h>
 
@@ -46,7 +47,7 @@ DrResMdoSeamWrkEnv *DrMdoCtlSeamEnvMap::createFreeSeamEnvMap() { return unknown3
 void DrMdoCtlSeamEnvMap::releaseFreeSeamEnvMap(DrResMdoSeamWrkEnv *env) {
   DrResMdoSeamMemObj *mem = env->m_drResMdoSeamMemObj;
   if (env->m_mdoWrkMatRes != nullptr) {
-    unknownba0[env->unknown50 >> 5] &= ~(1 << (env->unknown50 & 0x1f));
+    unknownba0.unknown003(env->unknown50);
     unknownc50 += env->unknown70;
     releaseBaseMapSeamMat(env->m_mdoWrkMatRes);
     env->release();
@@ -77,7 +78,7 @@ void DrMdoCtlSeamEnvMap::readEnvMapCheck() {
   }
   if ((unknownc7c & 0x81200) == 0 && unknownc08 < 1) {
     for (int i = 0; i < unknown1a8->unknown30; i++) {
-      if ((unknown723(unknownba0, i) & (1 << (i & 0x1f))) == 0) {
+      if (unknownba0.unknown001(i) == 0) {
         m_drResMdoSeamParmRead.setStockEnvMdl(i + 1);
         return;
       }
@@ -121,7 +122,7 @@ void DrMdoCtlSeamEnvMap::updateEnvMapRenderList() {
           isChange = true;
         }
       } else {
-        renderBits[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(renderBits, i);
         if (!(mat->unknown1c & 1)) {
           mat->unknown1c |= 1;
           isChange = true;

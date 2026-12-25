@@ -289,15 +289,11 @@ inline f32 unknown003(f32 r) {
 // both loops, so the helper is the form (decision 2026-11-14 #31, P4). DebDraw::renderCircle(const Mat44 &) (0x7100706f44) rotates a
 // circle point the same way and adds the translation row: it is Mat44::unknown023, not this helper plus a
 // separate `+ Vec3(row 3)` (that form gives the same 89 instructions with the translation adds in the other operand order).
-inline Vec3 unknown019(const Mat44 &rotation, const Vec3 &vector) {
-  return Vec3(vector.x * rotation.rows[0][0] + vector.y * rotation.rows[1][0] + vector.z * rotation.rows[2][0],
-              vector.x * rotation.rows[0][1] + vector.y * rotation.rows[1][1] + vector.z * rotation.rows[2][1],
-              vector.x * rotation.rows[0][2] + vector.y * rotation.rows[1][2] + vector.z * rotation.rows[2][2]);
-}
+inline Vec3 unknown019(const Mat44 &rotation, const Vec3 &vector) { return rotation.unknown026(vector); }
 
 // Inferred role: unknown019 into result, which the game stores z first as in Mat44::unknown031 (ml::DrCalcViewWork, ml::ScnCamUtil, ml::DrLightObjDir::setMat); original name unknown.
 inline void unknown029(Vec3 &result, const Mat44 &rotation, const Vec3 &vector) {
-  Vec3 value = unknown019(rotation, vector);
+  Vec3 value = rotation.unknown026(vector);
   result.z = value.z;
   result.x = value.x;
   result.y = value.y;
@@ -308,18 +304,17 @@ inline void unknown029(Vec3 &result, const Mat44 &rotation, const Vec3 &vector) 
 // btl::BattleCharacter::SetWarpPostureByDir (0x7100025f20, from unitZ) and the shake camera CalcShift (0x7100085940, block at
 // 0x7100085bd4-0x7100085c5c, from unitZ). It is not anm::TransformUtil::calcShortestRotation, a different acos-based function.
 inline void unknown005(Quat &rotation, const Vec3 &from, const Vec3 &to) {
-  f32 dot = from.x * to.x + from.y * to.y + from.z * to.z;
+  f32 dot = from.unknown005(to);
   if (!(dot < -0.9999f)) {
-    f32 x = from.y * to.z - to.y * from.z;
-    f32 y = to.x * from.z - from.x * to.z;
-    f32 z = from.x * to.y - to.x * from.y;
+    Vec3 axis;
+    axis.unknown004(from, to);
     f32 value = dot + 1.0f;
     value = value + value;
     f32 length = sqrtf(value);
     f32 scale = 1.0f / length;
-    rotation.x = x * scale;
-    rotation.y = y * scale;
-    rotation.z = z * scale;
+    rotation.x = axis.x * scale;
+    rotation.y = axis.y * scale;
+    rotation.z = axis.z * scale;
     rotation.w = length * 0.5f;
   } else {
     rotation.x = 0.0f;

@@ -122,7 +122,7 @@ bool Obb::getCross(Vec3 &first, Vec3 &second, const Line &line) const {
       if (j == i) {
         continue;
       }
-      if ((points[i].x * planes[j].normal.x + points[i].y * planes[j].normal.y + points[i].z * planes[j].normal.z) + planes[j].distance > 0.000001f) {
+      if (points[i].unknown005(planes[j].normal) + planes[j].distance > 0.000001f) {
         isInner = false;
         break;
       }
@@ -150,10 +150,10 @@ u32 Obb::getCross(Vec3 &first, Vec3 &second, const Line2 &line) const {
   }
   Vec3 firstStart = line.start - first;
   Vec3 firstEnd = line.end - first;
-  bool firstInner = firstStart.x * firstEnd.x + firstStart.y * firstEnd.y + firstStart.z * firstEnd.z < 0.0f;
+  bool firstInner = firstStart.unknown005(firstEnd) < 0.0f;
   Vec3 secondStart = line.start - second;
   Vec3 secondEnd = line.end - second;
-  bool secondInner = secondStart.x * secondEnd.x + secondStart.y * secondEnd.y + secondStart.z * secondEnd.z < 0.0f;
+  bool secondInner = secondStart.unknown005(secondEnd) < 0.0f;
   if (!firstInner && secondInner) {
     first = second;
     return 1;
@@ -168,7 +168,7 @@ bool Obb::isInner(const Vec3 &point) const {
   Plane planes[6];
   getPlane(planes);
   for (u32 i = 0; i < 6; i++) {
-    if ((point.x * planes[i].normal.x + point.y * planes[i].normal.y + point.z * planes[i].normal.z) + planes[i].distance > 0.000001f) {
+    if (point.unknown005(planes[i].normal) + planes[i].distance > 0.000001f) {
       return false;
     }
   }
@@ -195,7 +195,7 @@ bool Obb::isInner(const Sphere &sphere) const {
   getPlane(planes);
   for (u32 i = 0; i < 6; i++) {
     const Vec3 &position = sphere.getPos();
-    if ((position.x * planes[i].normal.x + position.y * planes[i].normal.y + position.z * planes[i].normal.z) + planes[i].distance > -sphere.scale.x) {
+    if (position.unknown005(planes[i].normal) + planes[i].distance > -sphere.scale.x) {
       return false;
     }
   }
@@ -237,7 +237,7 @@ bool Obb::isCross(const Sphere &sphere) const {
     const Vec3 &normal = planes[i].normal;
     f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
     if (!(fabsf(lengthSq) < 0.000001f)) {
-      f32 t = -((normal.x * position.x + normal.y * position.y + normal.z * position.z) + planes[i].distance) / lengthSq;
+      f32 t = -(normal.unknown005(position) + planes[i].distance) / lengthSq;
       points[i].x = normal.x * t;
       points[i].y = normal.y * t;
       points[i].z = normal.z * t;

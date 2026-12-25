@@ -44,7 +44,7 @@ f32 GimmickCamera::getPitch(const mm::Vec3 &direction, const mm::Vec3 &reference
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   return from.z * to.y - from.y * to.z < 0.0f ? -angle : angle;
@@ -58,7 +58,7 @@ f32 GimmickCamera::getYaw(const mm::Vec3 &direction, const mm::Vec3 &reference) 
   }
   from.unknown002();
   to.unknown002();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   return from.x * to.z - from.z * to.x < 0.0f ? 6.2831855f - angle : angle;
@@ -184,7 +184,7 @@ void GimmickCamera::setLookLock(const mm::Vec3 &position) {
   m_lookUnlock = true;
   unknown10160 = position;
   mm::Vec3 delta = unknown10160 - m_pos;
-  f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 distance = delta.unknown007();
   if (distance <= 1.0f) {
     distance = 1.0f;
   }
@@ -301,7 +301,7 @@ void GimmickCamera::updatePlayCamera(const fw::UpdateInfo &info) {
     to = &unknown00e0[next];
     if (from->unknown2c == 5 && m_speed > 0.0f) {
       mm::Vec3 delta = to->unknown00 - from->unknown00;
-      unknown00e0[index].unknown30 = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) / m_speed;
+      unknown00e0[index].unknown30 = delta.unknown007() / m_speed;
     }
   }
   mm::Vec3 position = mm::Vec3::zero;
@@ -353,7 +353,7 @@ void GimmickCamera::updatePlayCamera(const fw::UpdateInfo &info) {
       }
     }
     mm::Vec3 delta = position - m_pos;
-    m_speed = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    m_speed = delta.unknown007();
     m_pos = position;
     break;
   }
@@ -445,9 +445,9 @@ f32 GimmickCamera::slowInSlowOut(f32 t) {
 
 mm::Vec3 GimmickCamera::calcAxisRotatePosition(const mm::Vec3 &from, const mm::Vec3 &to, f32 rate, f32 scale, f32 offset) {
   mm::Vec3 fromDelta = mm::Vec3(0.0f, from.y, 0.0f) - from;
-  f32 fromRadius = sqrtf(fromDelta.x * fromDelta.x + fromDelta.y * fromDelta.y + fromDelta.z * fromDelta.z);
+  f32 fromRadius = fromDelta.unknown007();
   mm::Vec3 toDelta = mm::Vec3(0.0f, to.y, 0.0f) - to;
-  f32 toRadius = sqrtf(toDelta.x * toDelta.x + toDelta.y * toDelta.y + toDelta.z * toDelta.z);
+  f32 toRadius = toDelta.unknown007();
   f32 radius = fromRadius + (toRadius - fromRadius) * offset + (toRadius - fromRadius) * scale * rate;
   mm::Vec3 position = from + (to - from) * offset + (to - from) * scale * rate;
   mm::Vec3 center(0.0f, position.y, 0.0f);
@@ -460,7 +460,7 @@ mm::Vec3 GimmickCamera::calcAxisRotatePosition(const mm::Vec3 &from, const mm::V
 // direction block (position, the two directions, `direction`, pitch and yaw) is written out in each of them (ruling 8): a file-local helper holding it stays a call, also with `inline`
 // (35, 58, 55, 57 and 104 instructions for LinearSpacing, SlowOut, FastOut, FastInFastOut and SlowInSlowOut, against the game's 237, 253, 250, 252 and 483; measured). The same helper with
 // `__attribute__((always_inline))` matches all five, an attribute CONTRIBUTING refuses outside the math helpers, so no accepted helper form exists. The two directions are declared with
-// `mm::Vec3::zero` before their quaternions and filled by unknown011, which stores the three components of the rotated unit axis last (the game keeps the zero copy of
+// `mm::Vec3::zero` before their quaternions and filled by mm::Quat::unknown006, which stores the three components of the rotated unit axis last (the game keeps the zero copy of
 // `toDirection` at +0xa0 of LinearSpacing, the stores of `fromDirection` interleaved with the products and the slot of `fromDirection` shared with the temporary of `position`).
 // The SlowInSlowOut arms repeat the block, as the game does (0x71001e3c34).
 
@@ -471,9 +471,9 @@ void GimmickCamera::calcSpeedTypeLinearSpacingAxisRotate(const Param &from, cons
   mm::Vec3 fromDirection = mm::Vec3::zero;
   mm::Vec3 toDirection = mm::Vec3::zero;
   mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
-  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  fromRotation.unknown006(mm::Vec3::unitZ, fromDirection);
   mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
-  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  toRotation.unknown006(mm::Vec3::unitZ, toDirection);
   mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
   rotation.x = getPitch(direction, mm::Vec3::unitZ);
   rotation.y = getYaw(direction, mm::Vec3::unitZ);
@@ -488,9 +488,9 @@ void GimmickCamera::calcSpeedTypeSlowOutAxisRotate(const Param &from, const Para
   mm::Vec3 fromDirection = mm::Vec3::zero;
   mm::Vec3 toDirection = mm::Vec3::zero;
   mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
-  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  fromRotation.unknown006(mm::Vec3::unitZ, fromDirection);
   mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
-  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  toRotation.unknown006(mm::Vec3::unitZ, toDirection);
   mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
   rotation.x = getPitch(direction, mm::Vec3::unitZ);
   rotation.y = getYaw(direction, mm::Vec3::unitZ);
@@ -505,9 +505,9 @@ void GimmickCamera::calcSpeedTypeFastOutAxisRotate(const Param &from, const Para
   mm::Vec3 fromDirection = mm::Vec3::zero;
   mm::Vec3 toDirection = mm::Vec3::zero;
   mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
-  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  fromRotation.unknown006(mm::Vec3::unitZ, fromDirection);
   mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
-  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  toRotation.unknown006(mm::Vec3::unitZ, toDirection);
   mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
   rotation.x = getPitch(direction, mm::Vec3::unitZ);
   rotation.y = getYaw(direction, mm::Vec3::unitZ);
@@ -522,9 +522,9 @@ void GimmickCamera::calcSpeedTypeFastInFastOutAxisRotate(const Param &from, cons
   mm::Vec3 fromDirection = mm::Vec3::zero;
   mm::Vec3 toDirection = mm::Vec3::zero;
   mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
-  mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+  fromRotation.unknown006(mm::Vec3::unitZ, fromDirection);
   mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
-  mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+  toRotation.unknown006(mm::Vec3::unitZ, toDirection);
   mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 1.0f, 0.0f);
   rotation.x = getPitch(direction, mm::Vec3::unitZ);
   rotation.y = getYaw(direction, mm::Vec3::unitZ);
@@ -541,9 +541,9 @@ void GimmickCamera::calcSpeedTypeSlowInSlowOutAxisRotate(const Param &from, cons
     mm::Vec3 fromDirection = mm::Vec3::zero;
     mm::Vec3 toDirection = mm::Vec3::zero;
     mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
-    mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+    fromRotation.unknown006(mm::Vec3::unitZ, fromDirection);
     mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
-    mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+    toRotation.unknown006(mm::Vec3::unitZ, toDirection);
     mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 0.5f, 0.0f);
     rotation.x = getPitch(direction, mm::Vec3::unitZ);
     rotation.y = getYaw(direction, mm::Vec3::unitZ);
@@ -555,9 +555,9 @@ void GimmickCamera::calcSpeedTypeSlowInSlowOutAxisRotate(const Param &from, cons
     mm::Vec3 fromDirection = mm::Vec3::zero;
     mm::Vec3 toDirection = mm::Vec3::zero;
     mm::Quat fromRotation = unknown169(from.unknown10.x, from.unknown10.y, 0.0f);
-    mm::unknown011(fromRotation, mm::Vec3::unitZ, fromDirection);
+    fromRotation.unknown006(mm::Vec3::unitZ, fromDirection);
     mm::Quat toRotation = unknown169(to.unknown10.x, to.unknown10.y, 0.0f);
-    mm::unknown011(toRotation, mm::Vec3::unitZ, toDirection);
+    toRotation.unknown006(mm::Vec3::unitZ, toDirection);
     mm::Vec3 direction = calcAxisRotatePosition(fromDirection, toDirection, rate, 0.5f, 0.5f);
     rotation.x = getPitch(direction, mm::Vec3::unitZ);
     rotation.y = getYaw(direction, mm::Vec3::unitZ);

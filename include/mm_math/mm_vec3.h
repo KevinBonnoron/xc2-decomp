@@ -124,6 +124,14 @@ struct alignas(16) Vec3 {
   // the expression (x, y, z of both operands) and the sums keep the order left to right.
   f32 unknown005(const Vec3 &vector) const { return x * vector.x + y * vector.y + z * vector.z; }
 
+  // Inferred role: length of the vector; original name unknown.
+  // Evidence: the same sqrtf of the three squares, x, y and z in this order, is inlined throughout the game's code.
+  f32 unknown007() const { return sqrtf(x * x + y * y + z * z); }
+
+  // Inferred role: length of the vector on the xz plane; original name unknown.
+  // Evidence: the same sqrtf of the two squares, x then z, is inlined in the pitch and distance computations of the game's code.
+  f32 unknown008() const { return sqrtf(x * x + z * z); }
+
   // Inferred role: normalizes through a temporary assigned from `zero` directly, zero when shorter than 1e-6; original name unknown.
   // Evidence: inlined three times in ml::DrPixlPostObj::getLightMatrix (1.0.0: 0x7100852a1c); unknown002's `Vec3(zero)` copy changes the order of the phis and the operands of the
   // following cross product there (2 rows).

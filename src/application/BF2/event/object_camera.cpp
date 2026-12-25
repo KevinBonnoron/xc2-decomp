@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "event/cam_free.h"
 #include "event/cam_hands.h"
 #include "event/cam_manager.h"
 #include "event/cam_motion.h"
@@ -50,6 +51,49 @@ void ObjectCamera::update() {
   if (unknown70 == 0 && mm::mtl::Singleton<DebugManager>::getPtr()->isSyncFreeCam() && mm::mtl::Singleton<CamManager>::getPtr()->isFreeCam()) {
     updateSyncFreeCam();
   }
+}
+
+void ObjectCamera::updateSyncFreeCam() {
+  CamFree *freeCam = mm::mtl::Singleton<CamManager>::getPtr()->getFreeCam();
+  {
+    PosAxis axis = unknowna0[0];
+    mm::Vec3 pos = axis.calcOrigMatInv().unknown023(freeCam->getPos());
+    axis.set(axis.getAxis(), pos);
+    m_posAxis = axis;
+    unknowna0[0] = axis;
+    m_camObj->getHands()->insertAnmPos(0, axis);
+  }
+  u32 type = m_tarAxis.getAxis();
+  if (type < TarAxis::AXIS_UNKNOWN_4) {
+    TarAxis axis = unknown2d0[0];
+    mm::Vec3 pos = axis.calcOrigMatInv().unknown023(freeCam->getTarget());
+    axis.set(axis.getAxis(), pos);
+    m_tarAxis = axis;
+    unknown2d0[0] = axis;
+    m_camObj->getHands()->insertAnmTar(0, axis);
+  } else if (type < TarAxis::AXIS_UNKNOWN_6) {
+    TarAxis axis = m_tarAxis;
+    mm::Vec3 eye = unknowna0[0].calcPos();
+    mm::Vec3 delta = freeCam->getTarget() - eye;
+    mm::Vec3 local = unknown2d0[0].calcOrigMatInv().unknown026(delta);
+    axis.getTar().y = -atan2f(local.x, -local.z);
+    axis.getTar().x = atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z));
+    m_tarAxis = axis;
+    unknown2d0[0] = axis;
+    m_camObj->getHands()->insertAnmTar(0, axis);
+  } else if (type < mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() + TarAxis::AXIS_UNKNOWN_6) {
+    TarAxis axis = unknown2d0[0];
+    mm::Vec3 pos = axis.calcOrigMatInv().unknown023(freeCam->getTarget());
+    axis.set(axis.getAxis(), pos);
+    m_tarAxis = axis;
+    unknown2d0[0] = axis;
+    m_camObj->getHands()->insertAnmTar(0, axis);
+  }
+  // Single-use locals: the game reads each value before the camera object (1.0.0: 0x71001146a4); written as arguments the loads swap (2 wrong targets, 5 rows).
+  f32 fov = freeCam->getFov();
+  m_camObj->getHands()->insertAnmFov(0, fov);
+  f32 rotZ = freeCam->getRoll();
+  m_camObj->getHands()->insertAnmRotZ(0, rotZ);
 }
 
 void ObjectCamera::playMotion(const char *name, const mm::Vec3 &offset) { m_camObj->activateMotion()->play(name, offset); }
@@ -241,7 +285,7 @@ void ObjectCamera::OnManiSetTar(IManiCallback::SetParam &param) {
       mm::Mat44 mat = unknown2d0[unknown4e4].calcOrigMatInv();
       mm::Vec3 local = mm::unknown019(mat, pos);
       axis.getTar().y = -atan2f(local.x, -local.z);
-      axis.getTar().x = atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z));
+      axis.getTar().x = atan2f(local.y, local.unknown008());
       unknown001(axis);
     } else if (type < mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() + TarAxis::AXIS_UNKNOWN_6) {
       mm::Vec3 pos = param.matrix.unknown004();

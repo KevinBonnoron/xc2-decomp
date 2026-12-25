@@ -170,22 +170,22 @@ void DrIBLObj::render_box(const u8 *data) {
   mm::Mat44 matrix;
   matrix.unknown010(box->unknown40[0], box->unknown40[1], box->unknown40[2]);
   mm::Mat44 rotation;
-  rotation.rows[0][0] = box->unknown00[0][0];
-  rotation.rows[0][1] = box->unknown00[1][0];
-  rotation.rows[0][2] = box->unknown00[2][0];
-  rotation.rows[0][3] = box->unknown00[0][3];
-  rotation.rows[1][0] = box->unknown00[0][1];
-  rotation.rows[1][1] = box->unknown00[1][1];
-  rotation.rows[1][2] = box->unknown00[2][1];
-  rotation.rows[1][3] = box->unknown00[1][3];
-  rotation.rows[2][0] = box->unknown00[0][2];
-  rotation.rows[2][1] = box->unknown00[1][2];
-  rotation.rows[2][2] = box->unknown00[2][2];
-  rotation.rows[2][3] = box->unknown00[2][3];
-  rotation.rows[3][0] = 0.0f;
-  rotation.rows[3][1] = 0.0f;
-  rotation.rows[3][2] = 0.0f;
-  rotation.rows[3][3] = 1.0f;
+  rotation = mm::Mat44(box->unknown00[0][0],
+                       box->unknown00[1][0],
+                       box->unknown00[2][0],
+                       box->unknown00[0][3],
+                       box->unknown00[0][1],
+                       box->unknown00[1][1],
+                       box->unknown00[2][1],
+                       box->unknown00[1][3],
+                       box->unknown00[0][2],
+                       box->unknown00[1][2],
+                       box->unknown00[2][2],
+                       box->unknown00[2][3],
+                       0.0f,
+                       0.0f,
+                       0.0f,
+                       1.0f);
   matrix.unknown009(matrix, rotation);
   matrix.unknown025(mm::Vec3(box->unknown30, box->unknown34, box->unknown38));
   cacheDraw->setMatrix(matrix);
