@@ -76,8 +76,8 @@ GfComEnvSensor::~GfComEnvSensor() {}
 void GfComEnvSensor::setup(const SetupInfo &info) {
   m_envSensor.m_envSensorCheckFlags |= info.unknown00;
   unknown2d8 = fw::ParamManager::get()->unknown408[8];
-  unknown2e0.unknown00 = unknown2d8->unknown007(info.unknown04);
-  unknown2e8.unknown00 = unknown2d8->unknown007(2);
+  unknown2e0 = unknown2d8->unknown007(info.unknown04);
+  unknown2e8 = unknown2d8->unknown007(2);
 
   unknown2f0.unknown10.bind<GfComEnvSensor>(this, &GfComEnvSensor::flushRoot);
   fw::SensorManager *manager = fw::SensorManager::get();
