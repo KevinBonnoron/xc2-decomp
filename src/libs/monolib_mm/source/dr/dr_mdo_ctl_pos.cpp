@@ -319,10 +319,7 @@ bool DrMdoCtlPos::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgInst &arg
     }
     if (!m_drMan->isGblIdx(gbl)) {
       DrResMdoPos *pos = &unknown1e0[*index];
-      f32 objAlpha = 1.0f;
-      if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
-        objAlpha = m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha;
-      }
+      f32 objAlpha = m_drResMdoInstAnmObj.unknown001(pos->unknown18);
       if (objAlpha > 0.0f) {
         s32 alpha = arg.unknown00;
         if (objAlpha < 1.0f) {
@@ -368,16 +365,13 @@ void DrMdoCtlPos::createMdlList() {
       chankRenderMdl(m_mdsPosRangeTreeData + i, arg);
     }
     for (int i = 0; i < (m_drResMdoInstAnmObj.unknown00 != nullptr ? m_drResMdoInstAnmObj.unknown00->unknown18 : 0); i++) {
-      DrResMdoInstPartsAnm *anm = nullptr;
-      if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
-        anm = m_drResMdoInstAnmObj.m_drResMdoInstPartsAnm + i;
-      }
+      DrResMdoInstPartsAnm *anm = m_drResMdoInstAnmObj.unknown002(i);
       if (anm->m_drResMdoPosInstAnm == nullptr || (anm->m_drResMdoPosInstAnm->unknown150 & 4)) {
         DrResMdoPos *pos = anm->m_drResMdoPos;
         u32 gbl = pos->m_mdsPosKeepData->unknown62;
         if (gbl == 0 || !m_drMan->isGblIdx(gbl)) {
-          f32 alpha = 1.0f;
-          if (m_drResMdoInstAnmObj.unknown00 == nullptr || (alpha = m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha) > 0.0f) {
+          f32 alpha = m_drResMdoInstAnmObj.unknown001(pos->unknown18);
+          if (alpha > 0.0f) {
             arg.unknown00 = alpha < 1.0f ? static_cast<s32>(alpha * 255.0f) : 0;
             objPartsRenderMdl(pos->m_mdsPosKeepData, pos, arg);
           }
@@ -992,10 +986,7 @@ void DrMdoCtlPos::shadowCacheAddRender(int index) {
   // The game reads the global index table once before the loop (isGblIdx written out on this pointer: the member function reloads it per iteration).
   const u32 *gblIdx = m_drMan->m_gblIdx;
   for (int i = 0; i < (m_drResMdoInstAnmObj.unknown00 != nullptr ? m_drResMdoInstAnmObj.unknown00->unknown18 : 0); i++) {
-    DrResMdoInstPartsAnm *anm = nullptr;
-    if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
-      anm = m_drResMdoInstAnmObj.m_drResMdoInstPartsAnm + i;
-    }
+    DrResMdoInstPartsAnm *anm = m_drResMdoInstAnmObj.unknown002(i);
     if (anm->m_drResMdoPosInstAnm == nullptr || (anm->m_drResMdoPosInstAnm->unknown150 & (8 << index)) == 0) {
       continue;
     }
@@ -1005,7 +996,7 @@ void DrMdoCtlPos::shadowCacheAddRender(int index) {
     if (gbl != 0 && ML_BIT_TEST(gblIdx, gbl) != 0) {
       continue;
     }
-    if (m_drResMdoInstAnmObj.unknown00 == nullptr || m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha > 0.0f) {
+    if (m_drResMdoInstAnmObj.unknown001(pos->unknown18) > 0.0f) {
       const unknown018 *range = unknown1b0 + keep->unknown5c;
       int lodCount = range->unknown04;
       if (lodCount < 1) {

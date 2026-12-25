@@ -8,35 +8,26 @@
 
 namespace ml {
 
-DrMdoSamplerMan::DrMdoSamplerMan(DrMan *drMan) : unknown00(nullptr), unknown08(nullptr), m_drMan(drMan) {}
+DrMdoSamplerMan::DrMdoSamplerMan(DrMan *drMan) : unknown00(), m_drMan(drMan) {}
 
-DrMdoSamplerMan::~DrMdoSamplerMan() {
-  DrResMdoSampler *sampler = unknown00;
-  while (sampler != nullptr) {
-    DrResMdoSampler *next = sampler->unknown08;
-    delete sampler;
-    sampler = next;
-  }
-  unknown00 = nullptr;
-  unknown08 = nullptr;
-}
+DrMdoSamplerMan::~DrMdoSamplerMan() { unknown00.unknown005(); }
 
 void DrMdoSamplerMan::begin() {
   if (DrMan::get()->m_drPixlMdlSampler->update()) {
-    for (DrResMdoSampler *sampler = unknown00; sampler != nullptr; sampler = sampler->unknown08) {
+    for (DrResMdoSampler *sampler = unknown00.unknown00; sampler != nullptr; sampler = sampler->unknown08) {
       sampler->setup();
     }
   }
 }
 
 DrResMdoSampler *DrMdoSamplerMan::createSamplerObj(const u8 *data) {
-  DrResMdoSampler *sampler = unknown003(unknown00, data);
+  DrResMdoSampler *sampler = unknown103(unknown00.unknown00, data);
   if (sampler != nullptr) {
     return sampler;
   }
   sampler = new (m_drMan->unknown10) DrResMdoSampler(data);
   if (sampler != nullptr) {
-    unknown101(unknown00, unknown08, sampler);
+    unknown00.unknown004(sampler);
   }
   return sampler;
 }
@@ -44,7 +35,7 @@ DrResMdoSampler *DrMdoSamplerMan::createSamplerObj(const u8 *data) {
 DrResMdoSampler *DrMdoSamplerMan::createSamplerSeamObj(const u8 *data) {
   DrResMdoSampler *sampler = new (m_drMan->unknown10) DrResMdoSampler(data);
   if (sampler != nullptr) {
-    unknown101(unknown00, unknown08, sampler);
+    unknown00.unknown004(sampler);
   }
   return sampler;
 }
@@ -58,12 +49,12 @@ void DrMdoSamplerMan::releaseSamplerObj(DrResMdoSampler *sampler) {
   if (count > 0) {
     return;
   }
-  unknown001(unknown00, unknown08, sampler);
+  unknown00.unknown001(sampler);
   delete sampler;
 }
 
 void DrMdoSamplerMan::releaseSamplerSeamObj(DrResMdoSampler *sampler) {
-  unknown001(unknown00, unknown08, sampler);
+  unknown00.unknown001(sampler);
   delete sampler;
 }
 

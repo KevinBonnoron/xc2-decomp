@@ -1,6 +1,4 @@
 #include "dr/dr_res_mdo_seam_wrk_inst.h"
-#include "dr/dr_res_bit_tbl.h"
-#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -19,20 +17,26 @@
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
 #include "dr/dr_res_mdo_pos.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_res.h"
+#include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_inst.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_occ_uniform_obj.h"
-#include "grlib/cglib_texture_buffer.h"
 #include "ml/align.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
+
+namespace grlib {
+class CGLibTextureBuffer;
+} // namespace grlib
 
 namespace ml {
 
@@ -370,11 +374,7 @@ bool DrResMdoSeamWrkInst::callTexReadUpdate(u16 *textureListFlags, DrResMdoSeamT
       grlib::CGLibTextureBuffer *dummy = DrMan::getIns()->m_drPixlMan->getDammyTexObj();
       const unknown401 *entry = reinterpret_cast<const unknown401 *>(reinterpret_cast<const u8 *>(m_mdsSeamInstMapHead) + m_mdsSeamInstMapHead->unknown20);
       for (s32 i = 0; i < m_mdsSeamInstMapHead->unknown24; i++, entry++) {
-        if ((entry->unknown06 & 1) == 0) {
-          m_mdoWrkMatRes->unknowne8[i] = dummy;
-        } else {
-          m_mdoWrkMatRes->unknowne8[i] = unknown110[entry->unknown02]->unknown20 + entry->unknown00;
-        }
+        unknown963(m_mdoWrkMatRes, i, entry, unknown110, dummy);
       }
     }
   }
@@ -494,11 +494,7 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
         s32 heightBit = i + count;
         ML_BIT_CLEAR(unknowne0, heightBit);
         ML_BIT_SET(unknownd8, i);
-        if ((entry->unknown06 & 1) == 0) {
-          m_mdoWrkMatRes->unknowne8[i] = dummy;
-        } else {
-          m_mdoWrkMatRes->unknowne8[i] = unknown110[entry->unknown02]->unknown20 + entry->unknown00;
-        }
+        unknown963(m_mdoWrkMatRes, i, entry, unknown110, dummy);
       } else if ((entry->unknown06 & 1) && unknown110[entry->unknown02]->unknown3b) {
         ML_BIT_SET(unknownd8, i);
       }
@@ -700,10 +696,7 @@ bool DrResMdoSeamWrkInst::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgS
     }
     if (ML_BIT_TEST(unknown40, gbl) == 0) {
       DrResMdoPos *pos = &unknown128->m_drResMdoPos[*index];
-      f32 objAlpha = 1.0f;
-      if (arg.m_drResMdoInstAnmObj->unknown00 != nullptr) {
-        objAlpha = arg.m_drResMdoInstAnmObj->getObj(pos->unknown18)->m_alpha;
-      }
+      f32 objAlpha = arg.m_drResMdoInstAnmObj->unknown001(pos->unknown18);
       if (objAlpha > 0.0f) {
         s32 alpha = arg.unknown00;
         if (objAlpha < 1.0f) {
@@ -764,18 +757,12 @@ void DrResMdoSeamWrkInst::seachRenderMdlList(MdoArgSeamUpdate &update) {
     if (count > 0) {
       for (; count != 0; index++, count--) {
         DrResMdoInstAnmObj *anm = update.m_drResMdoInstAnmObj;
-        DrResMdoInstPartsAnm *parts = nullptr;
-        if (anm->unknown00 != nullptr) {
-          parts = &anm->m_drResMdoInstPartsAnm[index];
-        }
+        DrResMdoInstPartsAnm *parts = anm->unknown002(index);
         if (parts->m_drResMdoPosInstAnm == nullptr || (parts->m_drResMdoPosInstAnm->unknown150 & 4) != 0) {
           DrResMdoPos *pos = parts->m_drResMdoPos;
           u32 gbl = pos->m_mdsPosKeepData->unknown62;
           if (gbl == 0 || ML_BIT_TEST(unknown40, gbl) == 0) {
-            f32 objAlpha = 1.0f;
-            if (anm->unknown00 != nullptr) {
-              objAlpha = anm->getObj(pos->unknown18)->m_alpha;
-            }
+            f32 objAlpha = anm->unknown001(pos->unknown18);
             if (objAlpha > 0.0f) {
               if (objAlpha < 1.0f) {
                 arg.unknown00 = objAlpha * 255.0f;
@@ -1032,10 +1019,7 @@ void DrResMdoSeamWrkInst::renderShadowPosAnime(DrMdoCtlSeamInstMap *ctl, DrResMd
       u32 partIndex = unknown120[i]->unknown64;
       int count = unknown120[i]->unknown68;
       for (int j = 0; j < count; j++, partIndex++) {
-        DrResMdoInstPartsAnm *part = nullptr;
-        if (anm->unknown00 != nullptr) {
-          part = &anm->m_drResMdoInstPartsAnm[partIndex];
-        }
+        DrResMdoInstPartsAnm *part = anm->unknown002(partIndex);
         if (part->m_drResMdoPosInstAnm == nullptr || (part->m_drResMdoPosInstAnm->unknown150 & (8u << index)) == 0) {
           continue;
         }
@@ -1045,10 +1029,7 @@ void DrResMdoSeamWrkInst::renderShadowPosAnime(DrMdoCtlSeamInstMap *ctl, DrResMd
         if (gbl != 0 && ML_BIT_TEST(unknown40, gbl) != 0) {
           continue;
         }
-        f32 alpha = 1.0f;
-        if (anm->unknown00 != nullptr) {
-          alpha = anm->getObj(pos->unknown18)->m_alpha;
-        }
+        f32 alpha = anm->unknown001(pos->unknown18);
         if (!(alpha > 0.0f)) {
           continue;
         }

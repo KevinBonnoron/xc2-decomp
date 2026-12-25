@@ -17,39 +17,30 @@ namespace ml {
 class DrShdFetchMan;
 struct MdsMatVertexInfo;
 
-DrShdMdoMan::DrShdMdoMan() : unknown00(nullptr), unknown08(nullptr) {}
+DrShdMdoMan::DrShdMdoMan() : unknown00() {}
 
-DrShdMdoMan::~DrShdMdoMan() {
-  DrShdMdoDecShdObj *obj = unknown00;
-  while (obj != nullptr) {
-    DrShdMdoDecShdObj *next = obj->unknown08;
-    delete obj;
-    obj = next;
-  }
-  unknown00 = nullptr;
-  unknown08 = nullptr;
-}
+DrShdMdoMan::~DrShdMdoMan() { unknown00.unknown005(); }
 
 void DrShdMdoMan::update() {
-  for (DrShdMdoDecShdObj *obj = unknown00; obj != nullptr; obj = obj->unknown08) {
+  for (DrShdMdoDecShdObj *obj = unknown00.unknown00; obj != nullptr; obj = obj->unknown08) {
     obj->update();
   }
 }
 
 DrShdMdoDecShdObj *DrShdMdoMan::createShaderObj(const u8 *data, const u8 *vertexData, const MdsMatTechnique *technique) {
-  DrShdMdoDecShdObj *found = unknown003(unknown00, data);
+  DrShdMdoDecShdObj *found = unknown103(unknown00.unknown00, data);
   if (found != nullptr) {
     return found;
   }
   DrShdMdoDecShdObj *obj = new (DrMan::getIns()->unknown10) DrShdMdoDecShdObj(data, vertexData, technique);
   if (obj != nullptr) {
-    unknown101(unknown00, unknown08, obj);
+    unknown00.unknown004(obj);
   }
   return obj;
 }
 
 DrShdMdoDecShdObj *DrShdMdoMan::createShaderObj(DrCalcStmListObj *list, const u8 *vertexData, const MdsMatTechnique *technique) {
-  DrShdMdoDecShdObj *found = unknown003(unknown00, list);
+  DrShdMdoDecShdObj *found = unknown103(unknown00.unknown00, list);
   if (found != nullptr) {
     return found;
   }
@@ -58,7 +49,7 @@ DrShdMdoDecShdObj *DrShdMdoMan::createShaderObj(DrCalcStmListObj *list, const u8
   // The game stores the list before the null test of the new object (0x71008a08b0, 0x71008a08cc, then cbz at 0x71008a08d0), as DrMdoVertexMan::createVertexObj does.
   obj->m_drCalcStmListObj = list;
   if (obj != nullptr) {
-    unknown101(unknown00, unknown08, obj);
+    unknown00.unknown004(obj);
   }
   return obj;
 }
@@ -71,7 +62,7 @@ void DrShdMdoMan::releaseShaderObj(DrShdMdoDecShdObj *obj) {
   if (obj->unknown18 > 0) {
     return;
   }
-  unknown001(unknown00, unknown08, obj);
+  unknown00.unknown001(obj);
   delete obj;
 }
 

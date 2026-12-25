@@ -19,13 +19,13 @@ DrCalcClipMan::DrCalcClipMan(DrMan *man, DrCalcViewWork *viewWork)
 DrCalcClipMan::~DrCalcClipMan() { release(); }
 
 void DrCalcClipMan::release() {
-  unknown10.unknown012();
+  unknown10.unknown005();
   for (int i = 0; i < 2; i++) {
-    unknown20[i].unknown012();
+    unknown20[i].unknown005();
   }
-  unknown40.unknown012();
+  unknown40.unknown005();
   for (int i = 0; i < 2; i++) {
-    unknown50[i].unknown012();
+    unknown50[i].unknown005();
   }
   MTL_SAFE_FREE(unknown70);
 }
@@ -36,7 +36,7 @@ void DrCalcClipMan::update() {
   DrCalcClipObj *pendingObject = unknown20[index].unknown00;
   while (pendingObject != nullptr) {
     DrCalcClipObj *next = pendingObject->unknown08;
-    unknown10.unknown010(pendingObject);
+    unknown10.unknown004(pendingObject);
     unknown7c |= 1;
     pendingObject = next;
   }
@@ -60,7 +60,7 @@ void DrCalcClipMan::update() {
         object = object->unknown08;
       } else {
         DrCalcClipObj *next = object->unknown08;
-        unknown10.unknown011(object);
+        unknown10.unknown001(object);
         delete object;
         unknown7c |= 1;
         object = next;
@@ -70,7 +70,7 @@ void DrCalcClipMan::update() {
   DrCalcCpPlaneObj *pendingPlane = unknown50[index].unknown00;
   while (pendingPlane != nullptr) {
     DrCalcCpPlaneObj *next = pendingPlane->unknown08;
-    unknown40.unknown010(pendingPlane);
+    unknown40.unknown004(pendingPlane);
     pendingPlane = next;
   }
   unknown50[index].unknown00 = nullptr;
@@ -83,7 +83,7 @@ void DrCalcClipMan::update() {
       next = plane->unknown08;
     } else {
       next = plane->unknown08;
-      unknown40.unknown011(plane);
+      unknown40.unknown001(plane);
       delete plane;
     }
     plane = next;
@@ -134,14 +134,14 @@ bool DrCalcClipMan::testPlaneClip(const mm::Vec3 &position, f32 radius) {
 DrCalcClipObj *DrCalcClipMan::createClipObj(const void *data) {
   CS lock(DrMan::getCriticalSection());
   DrCalcClipObj *object = new (m_drMan->unknown0c) DrCalcClipObj(data, m_drMan);
-  unknown20[DrMan::s_nDblStockIdx].unknown010(object);
+  unknown20[DrMan::s_nDblStockIdx].unknown004(object);
   return object;
 }
 
 DrCalcCpPlaneObj *DrCalcClipMan::createCpPlaneObj(const void *data) {
   CS lock(DrMan::getCriticalSection());
   DrCalcCpPlaneObj *plane = new (m_drMan->unknown0c) DrCalcCpPlaneObj(data);
-  unknown50[DrMan::s_nDblStockIdx].unknown010(plane);
+  unknown50[DrMan::s_nDblStockIdx].unknown004(plane);
   return plane;
 }
 

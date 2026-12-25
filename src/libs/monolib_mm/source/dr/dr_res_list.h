@@ -41,7 +41,7 @@ template <typename T> inline void unknown101(T *&first, T *&last, T *node) {
 }
 
 // Inferred helper: finds the node of a resource key in a list and adds a reference to it; original name unknown.
-template <typename T> inline T *unknown003(T *first, const void *key) {
+template <typename T> inline T *unknown103(T *first, const void *key) {
   for (T *node = first; node != nullptr; node = node->unknown08) {
     if (node->unknown10 == key) {
       node->unknown18++;

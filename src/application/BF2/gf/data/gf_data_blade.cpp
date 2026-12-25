@@ -1898,6 +1898,18 @@ const char *GfDataBlade::getDeathBlowWeaponName(u32 blade) {
   return unknown002[weaponType];
 }
 
+// Inferred role: difficulty of the achievement of an achievement set at a level, 0 without one; original name unknown.
+static u32 unknown085(QuestListAcc *questListAcc, u32 achievementSet, u32 level) {
+  u32 difficulty = 0;
+  if (achievementSet != 0) {
+    u32 achievement = questListAcc->getFLD_AchievementSetAchievementID(achievementSet, level - 1);
+    if (achievement != 0) {
+      difficulty = questListAcc->getFLD_AchievementListDifficulty(achievement);
+    }
+  }
+  return difficulty;
+}
+
 u32 GfDataBlade::getBladePower(SDataBlade &dataBlade) {
   QuestListAcc *questListAcc = QuestListAcc::get();
   DataIdeaAcc dataIdeaAcc(dataBlade.m_idea, false);
@@ -1909,13 +1921,7 @@ u32 GfDataBlade::getBladePower(SDataBlade &dataBlade) {
     if (dataBlade.unknown3c[i].unknown00 != 0) {
       u32 level = dataBlade.unknown3c[i].m_bladeArtsLevel;
       if (level != 0) {
-        u32 difficulty = 0;
-        if (dataBlade.unknownc4[i].unknown00 != 0) {
-          u32 achievement = questListAcc->getFLD_AchievementSetAchievementID(dataBlade.unknownc4[i].unknown00, level - 1);
-          if (achievement != 0) {
-            difficulty = questListAcc->getFLD_AchievementListDifficulty(achievement);
-          }
-        }
+        u32 difficulty = unknown085(questListAcc, dataBlade.unknownc4[i].unknown00, level);
         power += (level * 2.5f + difficulty) * 0.5f;
       }
     }
@@ -1924,13 +1930,7 @@ u32 GfDataBlade::getBladePower(SDataBlade &dataBlade) {
     if (dataBlade.unknown9c[i].unknown00 != 0) {
       u32 level = dataBlade.unknown9c[i].unknown03;
       if (level != 0) {
-        u32 difficulty = 0;
-        if (dataBlade.unknown274[i].unknown00 != 0) {
-          u32 achievement = questListAcc->getFLD_AchievementSetAchievementID(dataBlade.unknown274[i].unknown00, level - 1);
-          if (achievement != 0) {
-            difficulty = questListAcc->getFLD_AchievementListDifficulty(achievement);
-          }
-        }
+        u32 difficulty = unknown085(questListAcc, dataBlade.unknown274[i].unknown00, level);
         power += (level * 2.5f + difficulty) * 0.5f;
       }
     }
@@ -1939,13 +1939,7 @@ u32 GfDataBlade::getBladePower(SDataBlade &dataBlade) {
     if (dataBlade.unknownae[i].m_fieldSkill != 0) {
       u32 level = dataBlade.unknownae[i].m_fieldSkillLevel;
       if (level != 0) {
-        u32 difficulty = 0;
-        if (dataBlade.unknown424[i].unknown00 != 0) {
-          u32 achievement = questListAcc->getFLD_AchievementSetAchievementID(dataBlade.unknown424[i].unknown00, level - 1);
-          if (achievement != 0) {
-            difficulty = questListAcc->getFLD_AchievementListDifficulty(achievement);
-          }
-        }
+        u32 difficulty = unknown085(questListAcc, dataBlade.unknown424[i].unknown00, level);
         power += (level * 2.5f + difficulty) * 0.5f;
       }
     }

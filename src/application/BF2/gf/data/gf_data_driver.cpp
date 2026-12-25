@@ -845,44 +845,29 @@ u32 GfDataDriver::getClass(const SDataDriver &dataDriver) {
   return 0;
 }
 
-int GfDataDriver::getWeaponEabFileIdx(u32 driver, int slot) {
-  {
-    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
-    if (!dataParamAcc.isValid()) {
-      slot = -1;
-    } else if (slot < 0) {
-      slot = dataParamAcc.getBladeSet(false);
-    }
+// Inferred role: the blade set slot to load files for, the current one when none is given; original name unknown.
+static int unknown091(u32 driver, int slot) {
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
+  if (!dataParamAcc.isValid()) {
+    return -1;
   }
+  if (slot < 0) {
+    return dataParamAcc.getBladeSet(false);
+  }
+  return slot;
+}
 
+int GfDataDriver::getWeaponEabFileIdx(u32 driver, int slot) {
+  slot = unknown091(driver, slot);
   return slot < 0 ? -1 : slot + FILE_INDEX_UNKNOWN_154;
 }
 
-int GfDataDriver::getWeaponEfbFileIdx(u32 driver, int slot) {
-  {
-    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
-    if (!dataParamAcc.isValid()) {
-      slot = -1;
-    } else if (slot < 0) {
-      slot = dataParamAcc.getBladeSet(false);
-    }
-  }
-
-  return getWeaponEfbFileIdx(slot);
-}
+int GfDataDriver::getWeaponEfbFileIdx(u32 driver, int slot) { return getWeaponEfbFileIdx(unknown091(driver, slot)); }
 
 int GfDataDriver::getWeaponEfbFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_623; }
 
 int GfDataDriver::getWeaponSwtFileIdx(u32 driver, int slot) {
-  {
-    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
-    if (!dataParamAcc.isValid()) {
-      slot = -1;
-    } else if (slot < 0) {
-      slot = dataParamAcc.getBladeSet(false);
-    }
-  }
-
+  slot = unknown091(driver, slot);
   return slot < 0 ? -1 : slot + FILE_INDEX_UNKNOWN_101;
 }
 

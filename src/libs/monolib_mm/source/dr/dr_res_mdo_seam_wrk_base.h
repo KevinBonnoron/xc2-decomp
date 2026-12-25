@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_mdo_mat.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -10,6 +11,7 @@ class ALLOC_HANDLE;
 } // namespace mtl
 
 namespace grlib {
+class CGLibTextureBuffer;
 class CGLibTriUniformArray;
 } // namespace grlib
 
@@ -21,11 +23,9 @@ class DrPixlShadowCacheObj;
 class DrPixlShadowObj;
 class DrResMdoAlpTbl;
 class DrResMdoSeamWrkBaseVertex;
-struct MdoWrkMatRes;
 struct MdsSeamOfsTexTblData;
 class DrResMdoSeamParmRead;
 struct unknown700;
-struct MdsMdlInfoHeader;
 
 // Inferred role: arguments of the base map search of updateRenderList; original type name MdoArgSeamBase (game symbols), the members are unknown.
 struct MdoArgSeamBase {
@@ -188,6 +188,15 @@ static_assert(offsetof(unknown504, unknown06) == 0x06, "");
 static_assert(offsetof(unknown504, unknown08) == 0x08, "");
 static_assert(offsetof(unknown504, unknown0a) == 0x0a, "");
 static_assert(sizeof(unknown504) == 0x0c, "");
+
+// Inferred role: sets the texture of one material texture entry of the work, the dummy for one which is not read and else the texture of its list; original name unknown.
+template <class Entry> inline void unknown963(MdoWrkMatRes *const &matRes, s32 i, const Entry *entry, DrResMdoSeamTexList **const &texLists, grlib::CGLibTextureBuffer *dummy) {
+  if ((entry->unknown06 & 1) == 0) {
+    matRes->unknowne8[i] = dummy;
+  } else {
+    matRes->unknowne8[i] = texLists[entry->unknown02]->unknown20 + entry->unknown00;
+  }
+}
 
 class DrResMdoSeamWrkBase : public unknown133<DrResMdoSeamWrkBase> {
 public:

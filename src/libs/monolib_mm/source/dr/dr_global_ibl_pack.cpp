@@ -4,6 +4,7 @@
 #include "dr/dr_light_obj_global_ibl.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mem_handle_allocator.h"
+#include "dr/dr_res_chank_list.h"
 #include "dr/dr_shd_lgt_global_ibl.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "grlib/cglib_vtl_mem_pool.h"
@@ -43,7 +44,7 @@ bool DrGlobalIBLPack::checkFileType(const void *data) {
   return false;
 }
 
-DrGlobalIBLPack::DrGlobalIBLPack(const void *data, int index) : unknown08(nullptr), unknown10(nullptr), unknown18(index), unknown20(data), unknown50(0), unknown54(0), m_fromCaptureTool(1) {}
+DrGlobalIBLPack::DrGlobalIBLPack(const void *data, int index) : unknown199<DrGlobalIBLPack>(), unknown18(index), unknown20(data), unknown50(0), unknown54(0), m_fromCaptureTool(1) {}
 
 DrGlobalIBLPack::~DrGlobalIBLPack() {
   for (u32 i = 0; i < unknown28.size(); i++) {

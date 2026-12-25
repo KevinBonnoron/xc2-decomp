@@ -1,6 +1,4 @@
 #include "dr/dr_res_mdo_seam_wrk_base.h"
-#include "dr/dr_res_bit_tbl.h"
-#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -15,15 +13,20 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
 #include "dr/dr_pixl_shadow_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_alp_tbl.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_wrk_base_vertex.h"
 #include "dr/dr_res_mdo_vertex.h"
-#include "grlib/cglib_texture_buffer.h"
 #include "ml/align.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
+
+namespace grlib {
+class CGLibTextureBuffer;
+} // namespace grlib
 
 namespace ml {
 
@@ -138,11 +141,7 @@ bool DrResMdoSeamWrkBase::callTexReadUpdate(u16 *textureListFlags, DrResMdoSeamT
       grlib::CGLibTextureBuffer *dummy = DrMan::getIns()->m_drPixlMan->getDammyTexObj();
       const unknown785 *entry = reinterpret_cast<const unknown785 *>(reinterpret_cast<const u8 *>(m_mdsSeamBaseMapHead) + m_mdsSeamBaseMapHead->unknown1c);
       for (s32 i = 0; i < m_mdsSeamBaseMapHead->unknown20; i++, entry++) {
-        if ((entry->unknown06 & 1) == 0) {
-          m_mdoWrkMatRes->unknowne8[i] = dummy;
-        } else {
-          m_mdoWrkMatRes->unknowne8[i] = unknown160[entry->unknown02]->unknown20 + entry->unknown00;
-        }
+        unknown963(m_mdoWrkMatRes, i, entry, unknown160, dummy);
       }
     }
   }
@@ -863,11 +862,7 @@ void DrResMdoSeamWrkBase::calcStaemBaseMapMdl(u16 *textureFlags, DrResMdoSeamTex
         s32 heightBit = i + count;
         ML_BIT_CLEAR(unknownd8, heightBit);
         ML_BIT_SET(unknownd0, i);
-        if ((entry->unknown06 & 1) == 0) {
-          m_mdoWrkMatRes->unknowne8[i] = dummy;
-        } else {
-          m_mdoWrkMatRes->unknowne8[i] = unknown160[entry->unknown02]->unknown20 + entry->unknown00;
-        }
+        unknown963(m_mdoWrkMatRes, i, entry, unknown160, dummy);
       } else if ((entry->unknown06 & 1) && unknown160[entry->unknown02]->unknown3b) {
         ML_BIT_SET(unknownd0, i);
       }
@@ -879,11 +874,7 @@ void DrResMdoSeamWrkBase::calcStaemBaseMapMdl(u16 *textureFlags, DrResMdoSeamTex
         s32 heightBit = i + count;
         ML_BIT_CLEAR(unknownd8, heightBit);
         ML_BIT_SET(unknownd0, i);
-        if ((entry->unknown06 & 1) == 0) {
-          m_mdoWrkMatRes->unknowne8[i] = dummy;
-        } else {
-          m_mdoWrkMatRes->unknowne8[i] = unknown160[entry->unknown02]->unknown20 + entry->unknown00;
-        }
+        unknown963(m_mdoWrkMatRes, i, entry, unknown160, dummy);
       } else if ((entry->unknown06 & 1) && unknown160[entry->unknown02]->unknown3b) {
         ML_BIT_SET(unknownd0, i);
       }

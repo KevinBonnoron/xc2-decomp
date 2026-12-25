@@ -52,6 +52,18 @@ template <typename T> struct unknown198 {
     node->unknown08 = nullptr;
   }
 
+  // Inferred helper: deletes every node of the list and empties it; original name unknown.
+  void unknown005() {
+    T *node = unknown00;
+    while (node != nullptr) {
+      T *next = node->unknown08;
+      delete node;
+      node = next;
+    }
+    unknown00 = nullptr;
+    unknown08 = nullptr;
+  }
+
   T *unknown00; // Inferred role: first node; original member name unknown.
   T *unknown08; // Inferred role: last node; original member name unknown.
 };

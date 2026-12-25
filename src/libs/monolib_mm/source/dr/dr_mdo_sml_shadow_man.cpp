@@ -100,25 +100,13 @@ DrMdoSmlShadowMan::DrMdoSmlShadowMan(DrMan *man) : unknown00(0), unknown04(0), m
   unknown70.unknown08 = nullptr;
 }
 
-// Inferred helper: deletes the objects of a list and empties it; original name unknown.
-static void unknown001(unknown198<DrMdoSmlShadowObj> &list) {
-  DrMdoSmlShadowObj *shadow = list.unknown00;
-  while (shadow != nullptr) {
-    DrMdoSmlShadowObj *next = shadow->unknown08;
-    delete shadow;
-    shadow = next;
-  }
-  list.unknown00 = nullptr;
-  list.unknown08 = nullptr;
-}
-
 DrMdoSmlShadowMan::~DrMdoSmlShadowMan() {
   for (int i = 0; i < 2; i++) {
-    unknown001(unknown50[i]);
+    unknown50[i].unknown005();
   }
-  unknown001(unknown70);
+  unknown70.unknown005();
   for (int i = 0; i < 4; i++) {
-    unknown001(unknown10[i]);
+    unknown10[i].unknown005();
   }
 }
 
@@ -127,7 +115,7 @@ void DrMdoSmlShadowMan::releaseObj(DrMdoSmlShadowObj *shadow) { shadow->unknown2
 void DrMdoSmlShadowMan::delObjList() {
   unknown50[DrMan::s_nDblIdx].unknown00 = nullptr;
   unknown50[DrMan::s_nDblIdx].unknown08 = nullptr;
-  unknown001(unknown70);
+  unknown70.unknown005();
 }
 
 bool DrMdoSmlShadowMan::checkDisp() {
