@@ -399,8 +399,8 @@ struct alignas(16) Mat44 {
   }
 
   // Inferred helper: rotation matrix of Euler angles written column by column (the three axes of the 3x3 part, then the
-  // cleared last column and row); original name unknown. Evidence: event::CamFree::getViewInvertMatrix (1.0.0: 0x71000b09d0, the same
-  // statements written out) and event::ObjectEffect::OnBouRender/OnManiRender (0x71001178a0, 0x7100118988). Written row by row the
+  // cleared last column and row); original name unknown. Evidence: event::CamFree::getViewInvertMatrix (1.0.0: 0x71000b09d0)
+  // and event::ObjectEffect::OnBouRender/OnManiRender (0x71001178a0, 0x7100118988). Written row by row the
   // instructions are scheduled differently (measured in getViewInvertMatrix).
   void unknown015(Vec3 rotation) {
     f32 sinX = sinf(rotation.x);
@@ -646,7 +646,7 @@ struct alignas(16) Mat44 {
                 (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2]);
   }
 
-  // Inferred role: mm::unknown019 as a member, a direction rotated by the upper 3x3; original name unknown.
+  // Inferred role: a direction rotated by the upper 3x3 (mm::unknown019 is its free form); original name unknown.
   // Evidence: the angle arm of event::ObjectCamera::updateSyncFreeCam (1.0.0: 0x710011410c): the inverse it reads keeps a stack slot of its own, so it is the object of the call; passed to
   // mm::unknown019 the temporary ends with the expression and its slot is shared.
   Vec3 unknown026(const Vec3 &vector) const {

@@ -229,22 +229,8 @@ f32 DrMdoAnim::getHermiteAttr(const MdsFixAnmInf *inf, f32 frame) {
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Role: orthographic projection with the z axis left as it is. With the rows written in the caller: 595 instructions against 588.
 static void setOrthographic(mm::Mat44 &projection, f32 top, f32 bottom, f32 left, f32 right) {
-  projection.rows[0][0] = 2.0f / (right - left);
-  projection.rows[0][1] = 0.0f;
-  projection.rows[0][2] = 0.0f;
-  projection.rows[0][3] = 0.0f;
-  projection.rows[1][0] = 0.0f;
-  projection.rows[1][1] = 2.0f / (top - bottom);
-  projection.rows[1][2] = 0.0f;
-  projection.rows[1][3] = 0.0f;
-  projection.rows[2][0] = 0.0f;
-  projection.rows[2][1] = 0.0f;
-  projection.rows[2][2] = 1.0f;
-  projection.rows[2][3] = 0.0f;
-  projection.rows[3][0] = -(left + right) / (right - left);
-  projection.rows[3][1] = -(top + bottom) / (top - bottom);
-  projection.rows[3][2] = 0.0f;
-  projection.rows[3][3] = 1.0f;
+  projection = mm::Mat44(
+      2.0f / (right - left), 0.0f, 0.0f, 0.0f, 0.0f, 2.0f / (top - bottom), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, -(left + right) / (right - left), -(top + bottom) / (top - bottom), 0.0f, 1.0f);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.

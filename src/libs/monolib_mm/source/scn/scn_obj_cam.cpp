@@ -163,22 +163,7 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
   f32 offsetY = -(top + bottom) / (top - bottom);
   f32 depthScale = nearClip / depth;
   f32 depthOffset = -(nearClip * farClip) / depth;
-  frustum.rows[0][0] = scaleX;
-  frustum.rows[0][1] = 0.0f;
-  frustum.rows[0][2] = 0.0f;
-  frustum.rows[0][3] = 0.0f;
-  frustum.rows[1][0] = 0.0f;
-  frustum.rows[1][1] = scaleY;
-  frustum.rows[1][2] = 0.0f;
-  frustum.rows[1][3] = 0.0f;
-  frustum.rows[2][0] = offsetX;
-  frustum.rows[2][1] = offsetY;
-  frustum.rows[2][2] = depthScale;
-  frustum.rows[2][3] = 1.0f;
-  frustum.rows[3][0] = 0.0f;
-  frustum.rows[3][1] = 0.0f;
-  frustum.rows[3][2] = depthOffset;
-  frustum.rows[3][3] = 0.0f;
+  frustum = mm::Mat44(scaleX, 0.0f, 0.0f, 0.0f, 0.0f, scaleY, 0.0f, 0.0f, offsetX, offsetY, depthScale, 1.0f, 0.0f, 0.0f, depthOffset, 0.0f);
   info->unknown1a0.unknown022(info->unknown1e8 * 0.017453292f, info->unknown1f0, info->unknown1f4, info->unknown1f8);
   unknown5c = true;
   if (!isUpdate) {
