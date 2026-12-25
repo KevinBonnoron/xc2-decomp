@@ -76,7 +76,7 @@ void StateApproachPc::seqApproachPc(GfComBehaviorNpc &behavior, const fw::Update
     mm::Vec3 delta = gmk::getPlayerPos() - position;
     if (delta.y < 1.0f) {
       delta.y = 0.0f;
-      isNear = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < 1.0f;
+      isNear = delta.unknown005(delta) < 1.0f;
     }
   }
   if (!isNear) {
@@ -89,7 +89,7 @@ void StateApproachPc::seqApproachPc(GfComBehaviorNpc &behavior, const fw::Update
     mm::Vec3 delta = position - goal;
     if (!(GfComBehaviorNpc::BdatInfo::getDistYThreshold() < delta.y)) {
       delta.y = 0.0f;
-      f32 distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+      f32 distanceSq = delta.unknown005(delta);
       if (!(behavior.m_bdatInfo.unknown04 < distanceSq)) {
         behavior.moveToGoal(info.unknown04);
         return;

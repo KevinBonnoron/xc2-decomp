@@ -299,7 +299,7 @@ struct unknown004 {
       return;
     }
     mm::Vec3 distance = unknown00 - enemy.m_createBaseInfo.m_xform->unknown00;
-    if (unknown08 < distance.x * distance.x + distance.y * distance.y + distance.z * distance.z) {
+    if (unknown08 < distance.unknown005(distance)) {
       return;
     }
     if (enemy.m_gmkEnemyInsts.m_bdatInfo.isPopCondMatchedOfSmn()) {
@@ -350,7 +350,7 @@ bool GfSmnEnemyManager::execAbsSummon(const AbsSmnInfo &info) {
       continue;
     }
     mm::Vec3 distance = position - acc.getWorldTransformNoSync().unknown00;
-    if (radiusSq < distance.x * distance.x + distance.y * distance.y + distance.z * distance.z) {
+    if (radiusSq < distance.unknown005(distance)) {
       continue;
     }
     behavior->reqChangeBattle();

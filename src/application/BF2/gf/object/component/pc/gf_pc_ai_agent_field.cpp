@@ -139,7 +139,7 @@ void AIAgentField::update(const fw::UpdateInfo &info, GfComPropertyPc &property)
       GfComPropertyPc *leader = obj->getComponent<GfComPropertyPc>();
       if (leader != nullptr) {
         const mm::Vec3 &velocity = leader->unknown80;
-        f32 lengthSq = velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z;
+        f32 lengthSq = velocity.unknown005(velocity);
         if (leader->unknownc0 > 0.0f || lengthSq > 0.0f) {
           isLeaderMoving = true;
         }
@@ -153,7 +153,8 @@ void AIAgentField::update(const fw::UpdateInfo &info, GfComPropertyPc &property)
     const mm::Vec3 &offset = unknown001[property.unknown38 / 2];
     const mm::Vec3 &up = mm::Vec3::unitY;
     mm::Vec3 front(-blackBoard->unknown70.normal.x, -blackBoard->unknown70.normal.y, -blackBoard->unknown70.normal.z);
-    mm::Vec3 side(up.y * front.z - up.z * front.y, up.z * front.x - up.x * front.z, up.x * front.y - up.y * front.x);
+    mm::Vec3 side;
+    side.unknown004(up, front);
     mm::Vec3 rotated(offset.x * side.x + offset.y * up.x + offset.z * front.x + 0.0f,
                      offset.x * side.y + offset.y * up.y + offset.z * front.y + 0.0f,
                      offset.x * side.z + offset.y * up.z + offset.z * front.z + 0.0f);

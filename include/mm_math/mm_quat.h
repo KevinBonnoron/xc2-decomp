@@ -18,16 +18,17 @@ struct alignas(16) Quat {
   Quat(f32 x, f32 y, f32 z, f32 w) : x(x), y(y), z(z), w(w) {}
   Quat(const Quat &q) { memcpy(this, &q, sizeof(Quat)); }
 
-  bool isValid() const;
+  // Name from the sibling mm::Vec3::isError, which the assertion text "!outPos.isError()" gives.
+  bool isError() const;
   bool isZero() const;
   bool isNormalized() const;
   // Inferred role: true when every component is within 1e-6 of the identity's; original name unknown.
   // Evidence: gf::GfComPropertyPc::procMsgObjectFlushProperty (1.0.0: 0x710057005c).
   bool unknown003() const;
+  // Inferred helper: unknown006() returned by value; original name unknown.
   Vec3 rotate(const Vec3 &vector) const;
-  // Inferred helper: rotate() into a result of the caller, each component stored before the next one is computed; original name unknown. A member, not the statements of unknown011:
-  // fw::WindForceCalculator::calcForce (1.0.0: 0x71001669bc) rotates the node position through it (415 instructions); with `position = q.rotate(v)` nine operand orders differ, and
-  // unknown011 (internal linkage) loads the vector components in another order.
+  // Inferred helper: the vector rotated by this quaternion into result, each component stored before the next one is computed; original name unknown. result may be the
+  // vector itself: the game then reloads the quaternion after each store where the two can alias (gf::ChainAttackCamera::updateParam, 1.0.0: 0x71001d3ce8).
   void unknown006(const Vec3 &vector, Vec3 &result) const;
   static Quat mul(const Quat &qa, const Quat &qb);
   static void inverse(Quat &qa);
@@ -77,7 +78,7 @@ struct alignas(16) Quat {
   f32 w;
 };
 
-inline bool Quat::isValid() const { return isValidFloat(x) && isValidFloat(y) && isValidFloat(z) && isValidFloat(w); }
+inline bool Quat::isError() const { return !isValidFloat(x) || !isValidFloat(y) || !isValidFloat(z) || !isValidFloat(w); }
 
 inline bool Quat::isZero() const { return fabsf(zero.x - x) <= 0.000001f && fabsf(zero.y - y) <= 0.000001f && fabsf(zero.z - z) <= 0.000001f && fabsf(zero.w - w) <= 0.000001f; }
 
@@ -85,24 +86,28 @@ inline bool Quat::isNormalized() const { return fabsf(x * x + y * y + z * z + w 
 
 inline bool Quat::unknown003() const { return fabsf(identity.x - x) <= 0.000001f && fabsf(identity.y - y) <= 0.000001f && fabsf(identity.z - z) <= 0.000001f && fabsf(identity.w - w) <= 0.000001f; }
 
-inline Vec3 Quat::rotate(const Vec3 &vector) const {
+inline void Quat::unknown006(const Vec3 &vector, Vec3 &result) const {
   f32 tx = y * vector.z - z * vector.y + w * vector.x;
   f32 ty = z * vector.x - vector.z * x + vector.y * w;
   f32 tz = vector.y * x - y * vector.x + vector.z * w;
   f32 tw = -vector.x * x - y * vector.y - vector.z * z;
-  Vec3 result;
   result.x = -(z * ty) + y * tz - x * tw + w * tx;
   result.y = -(x * tz) + z * tx - y * tw + w * ty;
   result.z = -(y * tx) + x * ty - z * tw + w * tz;
+}
+
+inline Vec3 Quat::rotate(const Vec3 &vector) const {
+  Vec3 result;
+  unknown006(vector, result);
   return result;
 }
 
 __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat &qb) {
-  if (!qa.isValid()) {
+  if (qa.isError()) {
     MMStdBase::mmPrint("qa[%f %f %f %f]\n", qa.x, qa.y, qa.z, qa.w);
   }
 
-  if (!qb.isValid()) {
+  if (qb.isError()) {
     MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
   }
 
@@ -115,11 +120,11 @@ __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat 
 // Inferred role: quaternion product in place, with the checks of mul; original name unknown. The new w reads the x, y and z that the next three statements
 // overwrite. Evidence: inlined in gf::GfComBehaviorEnemy::rotProc(const mm::Quat &) (1.0.0: 0x7100517a5c), which stores w before z; `q = mul(q, other)` differs in 6 rows.
 __attribute__((always_inline)) inline void Quat::unknown007(const Quat &qb) {
-  if (!isValid()) {
+  if (isError()) {
     MMStdBase::mmPrint("qa[%f %f %f %f]\n", x, y, z, w);
   }
 
-  if (!qb.isValid()) {
+  if (qb.isError()) {
     MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
   }
 
@@ -130,16 +135,6 @@ __attribute__((always_inline)) inline void Quat::unknown007(const Quat &qb) {
   x = newX;
   y = newY;
   z = newZ;
-}
-
-inline void Quat::unknown006(const Vec3 &vector, Vec3 &result) const {
-  f32 tx = y * vector.z - z * vector.y + w * vector.x;
-  f32 ty = z * vector.x - vector.z * x + vector.y * w;
-  f32 tz = vector.y * x - y * vector.x + vector.z * w;
-  f32 tw = -vector.x * x - y * vector.y - vector.z * z;
-  result.x = -(z * ty) + y * tz - x * tw + w * tx;
-  result.y = -(x * tz) + z * tx - y * tw + w * ty;
-  result.z = -(y * tx) + x * ty - z * tw + w * tz;
 }
 
 // Defined in mm_math.h, which includes this header.
@@ -270,45 +265,6 @@ static inline void unknown009(Quat &quat, Vec3 rotation) {
   quat.y = cosX * sinY * cosZ - sinX * cosY * sinZ;
   quat.z = cosX * cosY * sinZ - sinX * sinY * cosZ;
   quat.w = cosX * cosY * cosZ + sinX * sinY * sinZ;
-}
-
-// Inferred helper: rotates a vector in place by a quaternion, each component stored before the next one is computed; original name unknown. Same statements as
-// Quat::rotate (`v = q.rotate(v)` stores the three components at the end). Six functions inline these statements, each matching through the helper: gf::GfMenuBladeCreateCamera::updateLookAt
-// (0x71003fe114: with `target = quat.rotate(target)` the function has the game's 210 instructions but adds `position` first in the x and y sums, where the game has the rotated
-// component first), gf::GfMenuModelViewCamera::updateLookAt (0x71003e6914, the same recipe), gf::ChainAttackCamera::updateParam (0x71001d3ce8: 237 instructions against the game's
-// 260 with `v = q.rotate(v)`; the quaternion and the vector are references there, so the game reloads the quaternion after each store), mm::Aabb::transform(const Quat &)
-// (0x71006fc700, loop body, 112 instructions), gf::FusionComboCamera::getYaw(const Quat &) (0x71001d60e0, the negated unit axis rotated in place, 63 instructions) and
-// gf::PlayerCamera::reset (0x71001dd84c, the negated unit axis, with the quaternion copied into a local first).
-// The statements are also written out in gf::GfComSound::flush (0x710057edc0: through the helper 194 instructions but 22 differing lines, the rotated offset goes into a result declared
-// before the temporaries) and in two functions of anm::TransformUtil (anmlib is reserved, left as it is).
-// Internal linkage: like unknown005, so that no out-of-line copy exists.
-static inline void unknown010(const Quat &quat, Vec3 &vector) {
-  f32 tx = quat.y * vector.z - quat.z * vector.y + quat.w * vector.x;
-  f32 ty = quat.z * vector.x - vector.z * quat.x + vector.y * quat.w;
-  f32 tz = vector.y * quat.x - quat.y * vector.x + vector.z * quat.w;
-  f32 tw = -vector.x * quat.x - quat.y * vector.y - vector.z * quat.z;
-  vector.x = -(quat.z * ty) + quat.y * tz - quat.x * tw + quat.w * tx;
-  vector.y = -(quat.x * tz) + quat.z * tx - quat.y * tw + quat.w * ty;
-  vector.z = -(quat.y * tx) + quat.x * ty - quat.z * tw + quat.w * tz;
-}
-
-// Inferred helper: rotates a vector by a quaternion into a result that is declared before the quaternion and the vector are read, each component stored by the last three statements; original
-// name unknown. Same statements as Quat::rotate, but `result = q.rotate(v)` and the in-place unknown010 give other operand orders where the result is a member or a field of a packet:
-// gf::GfComBehaviorPc::warpWall (0x7100567750: the search direction of the horizontal packet, 259 instructions; Quat::rotate gives 56 differing lines, unknown010 on a copy of the
-// axis 16, the vector loaded before the quaternion component of its first product) and fw::Transform::invert (0x710017e174, the negated translation into the result, 120 instructions; the
-// same two forms give 86 differing lines). Used by: warpWall, Transform::invert.
-// The body repeats the one of unknown010 on purpose: unknown010 written as `unknown011(quat, vector, vector)` breaks five functions that match through it (a helper is simplified before it is
-// inlined: ChainAttackCamera::updateParam, GfMenuModelViewCamera::updateLookAt, GfMenuBladeCreateCamera::updateLookAt, Aabb::transform(const Quat &), GfMoveRunControler::update), and
-// unknown011 written as a copy plus unknown010 gives warpWall's 16 differing lines.
-// Internal linkage: like unknown010.
-static inline void unknown011(const Quat &quat, const Vec3 &vector, Vec3 &result) {
-  f32 tx = quat.y * vector.z - quat.z * vector.y + quat.w * vector.x;
-  f32 ty = quat.z * vector.x - vector.z * quat.x + vector.y * quat.w;
-  f32 tz = vector.y * quat.x - quat.y * vector.x + vector.z * quat.w;
-  f32 tw = -vector.x * quat.x - quat.y * vector.y - vector.z * quat.z;
-  result.x = -(quat.z * ty) + quat.y * tz - quat.x * tw + quat.w * tx;
-  result.y = -(quat.x * tz) + quat.z * tx - quat.y * tw + quat.w * ty;
-  result.z = -(quat.y * tx) + quat.x * ty - quat.z * tw + quat.w * tz;
 }
 
 } // namespace mm

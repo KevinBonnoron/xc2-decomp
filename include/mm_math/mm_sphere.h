@@ -60,18 +60,17 @@ public:
   // weak function is loaded again after every sqrtf).
   bool isCross(const Line2 &line) const {
     Vec3 toStart = getPos() - line.start;
-    f32 normalX = toStart.y * line.direction.z - toStart.z * line.direction.y;
-    f32 normalY = toStart.z * line.direction.x - toStart.x * line.direction.z;
-    f32 normalZ = toStart.x * line.direction.y - toStart.y * line.direction.x;
-    if (sqrtf(normalX * normalX + normalY * normalY + normalZ * normalZ) > scale.x + 0.000001f) {
+    Vec3 normal;
+    normal.unknown004(toStart, line.direction);
+    if (normal.unknown007() > scale.x + 0.000001f) {
       return false;
     }
     Vec3 toEnd = getPos() - line.end;
     // getPos() is virtual and the game calls it twice for the end delta (blr at 0x71009b589c, the deltas kept in registers, then at 0x71009b58c8 for
     // the dot product); with one shared delta vector the same lines of getCross give 224 instructions against the game's 239.
     Vec3 toEnd2 = getPos() - line.end;
-    f32 along = toEnd2.x * line.direction.x + toEnd2.y * line.direction.y + toEnd2.z * line.direction.z;
-    f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
+    f32 along = toEnd2.unknown005(line.direction);
+    f32 distance = toEnd.unknown007();
     if (distance - along < 0.000001f) {
       return false;
     }
@@ -82,10 +81,10 @@ public:
     f32 half = sqrtf(scale.x * scale.x - height * height);
     Vec3 point = line.direction * (along - half) + line.end;
     Vec3 startOffset = line.start - getPos();
-    f32 startDistance = startOffset.x * startOffset.x + startOffset.y * startOffset.y + startOffset.z * startOffset.z;
+    f32 startDistance = startOffset.unknown005(startOffset);
     bool startInner = startDistance < scale.x * scale.x;
     Vec3 endOffset = line.end - getPos();
-    f32 endDistance = endOffset.x * endOffset.x + endOffset.y * endOffset.y + endOffset.z * endOffset.z;
+    f32 endDistance = endOffset.unknown005(endOffset);
     bool endInner = endDistance < scale.x * scale.x;
     if (startInner && endInner) {
       return false;
@@ -95,21 +94,20 @@ public:
     }
     Vec3 pointStart = line.start - point;
     Vec3 pointEnd = line.end - point;
-    return pointEnd.x * pointStart.x + pointEnd.y * pointStart.y + pointEnd.z * pointStart.z <= 0.0f;
+    return pointEnd.unknown005(pointStart) <= 0.0f;
   }
   u32 getCross(Vec3 &first, Vec3 &second, const Line2 &line) const {
     Vec3 toStart = getPos() - line.start;
-    f32 normalX = toStart.y * line.direction.z - toStart.z * line.direction.y;
-    f32 normalY = toStart.z * line.direction.x - toStart.x * line.direction.z;
-    f32 normalZ = toStart.x * line.direction.y - toStart.y * line.direction.x;
-    if (sqrtf(normalX * normalX + normalY * normalY + normalZ * normalZ) > scale.x + 0.000001f) {
+    Vec3 normal;
+    normal.unknown004(toStart, line.direction);
+    if (normal.unknown007() > scale.x + 0.000001f) {
       return 0;
     }
     Vec3 toEnd = getPos() - line.end;
     // Second getPos() call of the game (0x71009b7f08), see isCross.
     Vec3 toEnd2 = getPos() - line.end;
-    f32 along = toEnd2.x * line.direction.x + toEnd2.y * line.direction.y + toEnd2.z * line.direction.z;
-    f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
+    f32 along = toEnd2.unknown005(line.direction);
+    f32 distance = toEnd.unknown007();
     if (distance - along < 0.000001f) {
       return 0;
     }
@@ -129,10 +127,10 @@ public:
     second.z = line.direction.z * farStep;
     second += line.end;
     Vec3 startOffset = line.start - getPos();
-    f32 startDistance = startOffset.x * startOffset.x + startOffset.y * startOffset.y + startOffset.z * startOffset.z;
+    f32 startDistance = startOffset.unknown005(startOffset);
     bool startInner = startDistance < scale.x * scale.x;
     Vec3 endOffset = line.end - getPos();
-    f32 endDistance = endOffset.x * endOffset.x + endOffset.y * endOffset.y + endOffset.z * endOffset.z;
+    f32 endDistance = endOffset.unknown005(endOffset);
     bool endInner = endDistance < scale.x * scale.x;
     if (startInner && endInner) {
       return 0;
@@ -146,7 +144,7 @@ public:
     }
     Vec3 firstStart = line.start - first;
     Vec3 firstEnd = line.end - first;
-    return firstStart.x * firstEnd.x + firstStart.y * firstEnd.y + firstStart.z * firstEnd.z > 0.0f ? 0 : 2;
+    return firstStart.unknown005(firstEnd) > 0.0f ? 0 : 2;
   }
   bool isCollide(const PrimBase &prim) const override {
     switch (prim.getType()) {

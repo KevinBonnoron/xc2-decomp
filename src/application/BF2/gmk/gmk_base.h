@@ -49,19 +49,6 @@ struct unknown072 {
 
 static_assert(sizeof(unknown072) == 0x10, "");
 
-// Inferred helper: matrix of a debug drawing, the identity moved to a position; original name unknown.
-inline void unknown001(mm::Mat44 &matrix, const mm::Vec3 &position) {
-  for (int row = 0; row < 3; row++) {
-    for (int column = 0; column < 4; column++) {
-      matrix.rows[row][column] = row == column ? 1.0f : 0.0f;
-    }
-  }
-  matrix.rows[3][0] = position.x;
-  matrix.rows[3][1] = position.y;
-  matrix.rows[3][2] = position.z;
-  matrix.rows[3][3] = 1.0f;
-}
-
 // Inferred helper: sets or clears the target attribute of a game object; original name unknown.
 inline void unknown002(gf::GF_OBJ_HANDLE *handle, bool isTargetable) {
   gf::GfObjAcc acc(handle);

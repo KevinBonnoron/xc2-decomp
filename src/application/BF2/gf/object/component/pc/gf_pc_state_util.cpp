@@ -495,7 +495,7 @@ void StateUtil::reflectionAdsorption(GfComBehaviorPc &behavior) {
       f32 adsorption;
       if (ground != nullptr) {
         const mm::Vec3 &normal = ground->unknown10.normal;
-        f32 angle = mm::acos(mm::clamp(normal.x * mm::Vec3::unitY.x + normal.y * mm::Vec3::unitY.y + normal.z * mm::Vec3::unitY.z, 0.0f, 1.0f));
+        f32 angle = mm::acos(mm::clamp(normal.unknown005(mm::Vec3::unitY), 0.0f, 1.0f));
         f32 rate = mm::clamp(angle * mm::RAD_TO_DEG / param->adsorptionMaxAngle, 0.0f, 1.0f);
         adsorption = param->adsorptionMin * (1.0f - rate) + param->adsorptionMax * rate;
       } else {

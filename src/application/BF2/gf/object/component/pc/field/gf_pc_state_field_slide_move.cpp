@@ -19,7 +19,7 @@ namespace pc {
 void StateFieldSlideMove::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   mm::Vec3 velocity = mm::Vec3::unitY * property->unknown90 + property->unknown80 + property->unknownd0 * property->unknownc0;
-  property->unknownc0 = property->unknownd0.x * velocity.x + property->unknownd0.y * velocity.y + property->unknownd0.z * velocity.z;
+  property->unknownc0 = property->unknownd0.unknown005(velocity);
   property->unknown80 = mm::Vec3::zero;
   property->unknown90 = 0.0f;
   property->unknown94 = 0.0f;

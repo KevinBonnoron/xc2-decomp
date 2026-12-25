@@ -159,7 +159,7 @@ void DrPixlShadowCacheMan::shadowCacheRender() {
     unknown00 &= ~0x200;
     isForce = true;
   }
-  f32 distance = move.x * move.x + move.y * move.y + move.z * move.z;
+  f32 distance = move.unknown005(move);
   int limit = 4;
   if (distance >= 3600.0f) {
     unknown187c0 = 4;

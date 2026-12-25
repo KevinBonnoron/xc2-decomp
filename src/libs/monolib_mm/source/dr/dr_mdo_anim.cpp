@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_anim.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <string.h>
@@ -34,6 +35,112 @@ void DrMdoAnim::setupFixAnim(const void *data) {
   unknown30->unknown68 = unknown30->unknown50 + anim->unknown24;
 }
 
+// Inferred role: runs the animations of a range of categories on the values of a material; original name unknown.
+inline void DrMdoAnim::unknown074(const unknown016 &range, const MdsFixAnmCate *cates, int matIndex, DrResEtcPamObj *pamObj, f32 *values, f32 frame) {
+  u32 num = range.unknown02;
+  const MdsFixAnmCate *cate = &cates[range.unknown00];
+  for (u32 j = 0; j < num; j++, cate++) {
+    calcAnim(cate, &unknown30->m_materialRes[matIndex], pamObj, values, frame);
+  }
+}
+
+// Inferred role: same, each category starting from the default values of its material; original name unknown.
+inline void DrMdoAnim::unknown075(const unknown016 &range, const MdsFixAnmCate *cates, const MdsMatInfoHeader *matInfo, int matIndex, DrResEtcPamObj *pamObj, f32 *values, f32 frame) {
+  u32 num = range.unknown02;
+  const MdsFixAnmCate *cate = &cates[range.unknown00];
+  for (u32 j = 0; j < num; j++, cate++) {
+    f32 *work = values + cate->unknown06;
+    memcpy(work, unknown30->unknown38 + (matInfo->unknown40 + cate->unknown06), sizeof(f32) * 8);
+    calcAnim(cate, &unknown30->m_materialRes[matIndex], pamObj, work, frame);
+  }
+}
+
+// Inferred role: same for the plane matrices, computed from a work array; original name unknown.
+inline void DrMdoAnim::unknown076(const unknown016 &range, const MdsFixAnmCate *cates, int matIndex, DrResEtcPamObj *pamObj, f32 *values, f32 frame) {
+  f32 work[9];
+  u32 num = range.unknown02;
+  const MdsFixAnmCate *cate = &cates[range.unknown00];
+  for (u32 j = 0; j < num; j++, cate++) {
+    memcpy(work, unknown30->unknown68 + cate->unknown08 * sizeof(f32), sizeof(work));
+    calcAnim(cate, &unknown30->m_materialRes[matIndex], pamObj, work, frame);
+    calcPlaneMatrix(reinterpret_cast<mm::Mat44 *>(values + cate->unknown06), work);
+  }
+}
+
+// Inferred role: advances the frames of a range of categories only; original name unknown.
+inline void DrMdoAnim::unknown077(const unknown016 &range, const MdsFixAnmCate *cates, f32 frame) {
+  u32 num = range.unknown02;
+  const MdsFixAnmCate *cate = &cates[range.unknown00];
+  for (u32 j = 0; j < num; j++, cate++) {
+    calcAnimFrameOnly(cate, frame);
+  }
+}
+
+void DrMdoAnim::updateAnim(f32 frame, const u32 *flags, DrResEtcPamObj *pamObj) {
+  const u8 *data = unknown30->unknown50;
+  if (data == nullptr) {
+    return;
+  }
+  const unknown025 *header = reinterpret_cast<const unknown025 *>(data);
+  const unknown016 *ranges = reinterpret_cast<const unknown016 *>(data + header->unknown04);
+  const MdsFixAnmCate *cates = reinterpret_cast<const MdsFixAnmCate *>(data + header->unknown0c);
+  const MdsMatInfoHeader *matInfo = unknown30->unknown28;
+  for (int i = 0; i < unknown30->unknown30; i++, matInfo++) {
+    if (matInfo->unknown04 & (MdsMatInfoHeader::unknown015_16 | MdsMatInfoHeader::unknown015_17 | MdsMatInfoHeader::unknown015_18 | MdsMatInfoHeader::unknown015_19)) {
+      if (ML_BIT_TEST(flags, i)) {
+        f32 *values = unknown30->unknownf8 + matInfo->unknown40;
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_16) {
+          unknown075(ranges[matInfo->unknown30], cates, matInfo, i, pamObj, values, frame);
+        }
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_18) {
+          unknown074(ranges[matInfo->unknown38], cates, i, pamObj, values, frame);
+        }
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_19) {
+          unknown076(ranges[matInfo->unknown3c], cates, i, pamObj, values, frame);
+        }
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_17) {
+          unknown074(ranges[matInfo->unknown34], cates, i, pamObj, values, frame);
+        }
+      } else {
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_16) {
+          unknown077(ranges[matInfo->unknown30], cates, frame);
+        }
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_18) {
+          unknown077(ranges[matInfo->unknown38], cates, frame);
+        }
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_19) {
+          unknown077(ranges[matInfo->unknown3c], cates, frame);
+        }
+        if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_17) {
+          unknown077(ranges[matInfo->unknown34], cates, frame);
+        }
+      }
+    }
+  }
+}
+
+void DrMdoAnim::updateAnimFast(f32 frame, DrResEtcPamObj *pamObj) {
+  const u8 *data = unknown30->unknown50;
+  if (data == nullptr) {
+    return;
+  }
+  const unknown025 *header = reinterpret_cast<const unknown025 *>(data);
+  const unknown016 *ranges = reinterpret_cast<const unknown016 *>(data + header->unknown04);
+  const MdsFixAnmCate *cates = reinterpret_cast<const MdsFixAnmCate *>(data + header->unknown0c);
+  const MdsMatInfoHeader *matInfo = unknown30->unknown28;
+  for (int i = 0; i < unknown30->unknown30; i++, matInfo++) {
+    if (matInfo->unknown04 & (MdsMatInfoHeader::unknown015_17 | MdsMatInfoHeader::unknown015_19)) {
+      f32 *values = unknown30->unknownf8 + matInfo->unknown40;
+      if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_19) {
+        unknown076(ranges[matInfo->unknown3c], cates, i, pamObj, values, frame);
+      }
+      if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_17) {
+        unknown074(ranges[matInfo->unknown34], cates, i, pamObj, values, frame);
+      }
+    }
+  }
+}
+
 void DrMdoAnim::updateAnimEnd(f32 frame, const u32 *flags, DrResEtcPamObj *pamObj) {
   const u8 *data = unknown30->unknown50;
   if (data == nullptr) {
@@ -44,25 +151,13 @@ void DrMdoAnim::updateAnimEnd(f32 frame, const u32 *flags, DrResEtcPamObj *pamOb
   const MdsFixAnmCate *cates = reinterpret_cast<const MdsFixAnmCate *>(data + header->unknown0c);
   const MdsMatInfoHeader *matInfo = unknown30->unknown28;
   for (int i = 0; i < unknown30->unknown30; i++, matInfo++) {
-    if ((flags[i >> 5] & (1 << (i & 31))) && (matInfo->unknown04 & (MdsMatInfoHeader::unknown015_16 | MdsMatInfoHeader::unknown015_18))) {
+    if (ML_BIT_TEST(flags, i) && (matInfo->unknown04 & (MdsMatInfoHeader::unknown015_16 | MdsMatInfoHeader::unknown015_18))) {
       f32 *values = unknown30->unknownf8 + matInfo->unknown40;
       if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_16) {
-        const unknown016 *range = &ranges[matInfo->unknown30];
-        u32 num = range->unknown02;
-        const MdsFixAnmCate *cate = &cates[range->unknown00];
-        for (u32 j = 0; j < num; j++, cate++) {
-          f32 *work = values + cate->unknown06;
-          memcpy(work, unknown30->unknown38 + (matInfo->unknown40 + cate->unknown06), sizeof(f32) * 8);
-          calcAnim(cate, &unknown30->m_materialRes[i], pamObj, work, frame);
-        }
+        unknown075(ranges[matInfo->unknown30], cates, matInfo, i, pamObj, values, frame);
       }
       if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_18) {
-        const unknown016 *range = &ranges[matInfo->unknown38];
-        u32 num = range->unknown02;
-        const MdsFixAnmCate *cate = &cates[range->unknown00];
-        for (u32 j = 0; j < num; j++, cate++) {
-          calcAnim(cate, &unknown30->m_materialRes[i], pamObj, values, frame);
-        }
+        unknown074(ranges[matInfo->unknown38], cates, i, pamObj, values, frame);
       }
     }
   }
@@ -135,22 +230,8 @@ f32 DrMdoAnim::getHermiteAttr(const MdsFixAnmInf *inf, f32 frame) {
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Role: orthographic projection with the z axis left as it is. With the rows written in the caller: 595 instructions against 588.
 static void setOrthographic(mm::Mat44 &projection, f32 top, f32 bottom, f32 left, f32 right) {
-  projection.rows[0][0] = 2.0f / (right - left);
-  projection.rows[0][1] = 0.0f;
-  projection.rows[0][2] = 0.0f;
-  projection.rows[0][3] = 0.0f;
-  projection.rows[1][0] = 0.0f;
-  projection.rows[1][1] = 2.0f / (top - bottom);
-  projection.rows[1][2] = 0.0f;
-  projection.rows[1][3] = 0.0f;
-  projection.rows[2][0] = 0.0f;
-  projection.rows[2][1] = 0.0f;
-  projection.rows[2][2] = 1.0f;
-  projection.rows[2][3] = 0.0f;
-  projection.rows[3][0] = -(left + right) / (right - left);
-  projection.rows[3][1] = -(top + bottom) / (top - bottom);
-  projection.rows[3][2] = 0.0f;
-  projection.rows[3][3] = 1.0f;
+  projection = mm::Mat44(
+      2.0f / (right - left), 0.0f, 0.0f, 0.0f, 0.0f, 2.0f / (top - bottom), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, -(left + right) / (right - left), -(top + bottom) / (top - bottom), 0.0f, 1.0f);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.

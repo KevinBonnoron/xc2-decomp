@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/gf_pc_state_field_wall_jump_move.h"
 
-#include <math.h>
-
 #include "framework/object/updatable_object.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
@@ -35,7 +33,7 @@ void StateFieldWallJumpMove::enter(GfComBehaviorPc *behavior, ai::State *previou
     unknown20 += wall->unknown00.normal * property->m_propertyField.unknown18;
   }
   mm::Vec3 diff = unknown20 - unknown30;
-  f32 distance = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+  f32 distance = diff.unknown007();
   unknown1c = __builtin_fmaxf(distance / static_cast<const WallCommonParam *>(property->m_propertyField.unknown08->unknown10[15].param)->jumpSpeed, 1.0f / 30.0f);
   GfComAsm *comAsm = behavior->unknown08->getComponent<GfComAsm>();
   f32 time = 0.0f;

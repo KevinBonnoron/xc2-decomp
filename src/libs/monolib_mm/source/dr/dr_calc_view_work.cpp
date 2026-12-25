@@ -122,13 +122,11 @@ void DrCalcViewWork::begin(int loop) {
   unknown80 = unknown40;
   // The direction vectors are unit vectors transformed by the matrix (`v.x * m[0][i] + v.y * m[1][i] + v.z * m[2][i]` with the constants of each vector, folded by the compiler). The
   // asymmetric spellings of the same sums (`r10 * 0.0f - r00 + r20 * 0.0f` for the side vector) schedule the z chain of the side vector differently (first difference at 0x71008ad33c).
-  unknown80.rows[3][0] = unknown80.rows[3][1] = 0.0f;
-  unknown80.rows[3][2] = 0.0f;
+  unknown80.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
   unknown410.unknown001();
   unknownc0 = unknown00;
-  unknownc0.rows[3][0] = unknownc0.rows[3][1] = 0.0f;
-  unknownc0.rows[3][2] = 0.0f;
+  unknownc0.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   unknown140 = unknownc0;
   f32 tangent = tanf(unknown4c4 * 0.5f);
   unknown4d0 = 1.0f / tangent;
@@ -205,7 +203,7 @@ void DrCalcViewWork::begin(int loop) {
   unknown2c0 = unknown280 * unknown180;
   mm::Vec3 forward = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, 1.0f));
   forward.unknown002();
-  f32 forwardLength = sqrtf(forward.x * forward.x + forward.z * forward.z);
+  f32 forwardLength = forward.unknown008();
   f32 forwardSlope = sqrtf(forwardLength * forwardLength + forward.y * forward.y);
   f32 forwardScale = 1.0f / forwardSlope;
   f32 forwardCos = forwardLength * forwardScale;
@@ -213,7 +211,7 @@ void DrCalcViewWork::begin(int loop) {
   f32 pitch = atan2f(forwardSin, forwardCos);
   mm::Vec3 side = mm::unknown019(unknown00, mm::Vec3(-1.0f, 0.0f, 0.0f));
   side.unknown002();
-  f32 sideLength = sqrtf(side.x * side.x + side.z * side.z);
+  f32 sideLength = side.unknown008();
   f32 sideSlope = sqrtf(sideLength * sideLength + side.y * side.y);
   f32 sideScale = 1.0f / sideSlope;
   f32 sideCos = sideLength * sideScale;
@@ -230,10 +228,10 @@ void DrCalcViewWork::begin(int loop) {
   // Vec3's operator-: the game computes the three differences before squaring them. With the differences repeated inside the squares (3248 instructions, 7 differing lines) unknown400.z is
   // loaded after the sum of the first two squares, the game loads it inside the product block above (first difference at 0x71008ad5d8).
   mm::Vec3 delta = unknown770 - unknown400;
-  f32 moved = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 moved = delta.unknown007();
   unknown79c = moved;
   unknown9aa = 0;
-  f32 turned = unknown780.x * unknown410.x + unknown780.y * unknown410.y + unknown780.z * unknown410.z;
+  f32 turned = unknown780.unknown005(unknown410);
   unknown7a4 = turned;
   // The game decrements unknown9b0 after the stores of unknown79c, unknown9aa and unknown7a4 (0x71008ad6a4). Written before them (3248 instructions, 2 differing lines) the product of the z
   // components of the dot product is scheduled before the sum of the first two (first difference at 0x71008ad6b8).
@@ -381,8 +379,7 @@ void DrCalcViewWork::end() {
 
 void DrCalcViewWork::shadowBegin(const mm::Mat44 &matrix) {
   unknownc0 = matrix;
-  unknownc0.rows[3][0] = unknownc0.rows[3][1] = 0.0f;
-  unknownc0.rows[3][2] = 0.0f;
+  unknownc0.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
 }
 
 void DrCalcViewWork::shadowEnd() { memcpy(&unknownc0, &unknown140, 0x40); }
@@ -794,7 +791,7 @@ template <int num> static inline void unknown992(const DrCalcViewWork &self, f32
     value[2].y = viewDir.y;
     value[2].z = viewDir.z;
     mm::Vec3 horizontal(dir.x, 0.0f, dir.z);
-    if (sqrtf(horizontal.unknown005(horizontal)) > 0.00001f) {
+    if (horizontal.unknown007() > 0.00001f) {
       horizontal.unknown006();
       mm::Vec3 back(-front.x, 0.0f, -front.z);
       back.unknown006();
