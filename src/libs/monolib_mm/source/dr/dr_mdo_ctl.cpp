@@ -1,10 +1,11 @@
 #include "dr/dr_mdo_ctl.h"
-#include "dr/dr_res_bit_tbl.h"
 
-#include "dr/dr_res_mdo_alp_tbl.h"
+#include <math.h>
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_ctl_mpf_work.h"
@@ -12,9 +13,16 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_shd_set.h"
 #include "dr/dr_mdo_vertex_man.h"
+#include "dr/dr_pixl_occ_query.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_etc_uniform_obj.h"
+#include "dr/dr_res_mdo_alp_tbl.h"
+#include "dr/dr_res_mdo_inst_anm_obj.h"
+#include "dr/dr_res_mdo_pos.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_mpf_sampler.h"
+#include "dr/dr_res_occ_uniform_obj.h"
+#include "dr/dr_res_query_acc.h"
 #include "dr/dr_res_shd.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_man.h"
@@ -29,6 +37,7 @@
 #include "grlib/cglib_uniform_array.h"
 #include "grlib/cglib_vtx_stm_out.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace grlib {
@@ -1253,6 +1262,127 @@ void DrMdoCtl::partsInstanceDefRender(const MdoInstanceDrawArg &arg) {
     }
   }
   callnstanceDefRender(arg, info, instans, arg.unknown10, 0);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: clears the pass flags of a query and steps to its sub query. User: DrMdoCtl::createInstanceOccBuff (0x71007f535c).
+// Tried without it: 8 spellings of the two steps (one mov out of order); only a local reference alias of the pointer gives the same code.
+static inline void resetAndStepQuery(DrResQueryObj *&query) {
+  query->unknown38 &= ~0xc;
+  query = query->unknown30;
+}
+
+// Writes the visibility ratio of each occlusion box of the positions to the etc uniform buffers (0x71007f535c). Returns the range count read before the buffers are created.
+int DrMdoCtl::createInstanceOccBuff(const MdsMdlTopHeader *top, int count, DrResMdoPos *pos0, DrResMdoPos *pos1) {
+  DrMdlMan *mdlMan = m_drMan->m_drMdlMan;
+  DrResOccUniformObj *occUniform = mdlMan->m_drResOccUniformObj;
+  DrResEtcUniformObj *etcUniform = mdlMan->m_drResEtcUniformObj;
+  DrCalcViewWork *view = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  int posNum = top->unknown28;
+  const unknown850 *entries = reinterpret_cast<const unknown850 *>(unknown30->unknown160_1->unknown08) + top->unknown2a;
+  int result = etcUniform->unknown08;
+  f32 *begin[10];
+  f32 *end[10];
+  for (int i = 0; i < posNum; i++) {
+    begin[i] = static_cast<f32 *>(etcUniform->createUniformBuff(count << 4));
+    end[i] = begin[i] + (count << 2);
+  }
+  DrResMdoPos *heads[2] = {pos0, pos1};
+  for (int list = 0; list < 2; list++) {
+    for (DrResMdoPos *pos = heads[list]; pos != nullptr; pos = pos->m_drResMdoPos) {
+      u16 flags = pos->unknown1e;
+      pos->unknown1e = flags & 0xfff0;
+      pos->unknown20 = occUniform->unknown04;
+      if (posNum > 0) {
+        bool isUsed = false;
+        const unknown850 *entry = entries;
+        DrResQueryObj *query = pos->unknown00_1.m_drResQueryObj;
+        for (int i = 0; i < posNum; i++, entry++) {
+          f32 ratio = 0.0f;
+          mm::Mat44 *matTbl = occUniform->getMatTbl();
+          bool isVisible = false;
+          f32 alpha = 0.0f;
+          if (((1 << i) & flags) != 0 && query != nullptr) {
+            if (view->unknown9aa != 0) {
+              resetAndStepQuery(query);
+              if (query != nullptr) {
+                resetAndStepQuery(query);
+              }
+            } else {
+              u32 passFirst = query->getOccZPassCount();
+              query = query->unknown30;
+              if (query == nullptr) {
+                alpha = 0.0f;
+              } else {
+                u32 passSecond = query->getOccZPassCount();
+                query = query->unknown30;
+                if (passFirst == 0) {
+                  alpha = (pos->unknown1e & (0x10 << i)) == 0 ? 0.0f : 1.0f;
+                } else {
+                  isVisible = passSecond != 0;
+                  alpha = static_cast<f32>(passSecond) / static_cast<f32>(passFirst);
+                }
+              }
+            }
+          }
+          if (matTbl != nullptr) {
+            matTbl->unknown009(entry->unknown00, pos->m_mdsPosKeepData->unknown00);
+            f32 distance = matTbl->unknown004().unknown005(view->unknown400);
+            if (distance <= entry->unknown4c * entry->unknown4c) {
+              if (alpha != 0.0f) {
+                f32 length = sqrtf(distance);
+                f32 start = entry->unknown4c * 0.8f;
+                if (length >= start) {
+                  alpha = alpha * ((length - start) / (entry->unknown4c * -0.2f) + 1.0f);
+                }
+              }
+              if (entry->unknown42 & 2) {
+                mm::Vec3 facing(0.0f, 0.0f, -1.0f);
+                mm::Vec3 axis = matTbl->unknown026(facing);
+                axis.unknown001();
+                f32 dot = axis.unknown005(view->unknown410);
+                if (dot >= entry->unknown50) {
+                  f32 angle = mm::acos(dot);
+                  f32 range = entry->unknown54 * 0.3f;
+                  if (angle >= range) {
+                    alpha = alpha * ((angle - range) / (entry->unknown54 * -0.7f) + 1.0f);
+                  }
+                  ratio = alpha;
+                  if (isVisible) {
+                    pos->unknown1e |= 0x10 << i;
+                  }
+                  isUsed = true;
+                }
+              } else {
+                ratio = alpha;
+                if (isVisible) {
+                  pos->unknown1e |= 0x10 << i;
+                }
+                isUsed = true;
+              }
+              matTbl->unknown009(*matTbl, view->unknown200);
+            }
+          }
+          if (ratio <= 0.0f) {
+            pos->unknown1e &= ~(0x10 << i);
+          }
+          if ((pos->unknown1e & 0x800) != 0) {
+            end[i] -= 4;
+            *end[i] = ratio;
+          } else {
+            *begin[i] = ratio;
+            begin[i] += 4;
+          }
+        }
+        if (isUsed) {
+          for (int j = 0; j < posNum; j++) {
+            pos->unknown1e |= 1 << j;
+          }
+        }
+      }
+    }
+  }
+  return result;
 }
 
 } // namespace ml

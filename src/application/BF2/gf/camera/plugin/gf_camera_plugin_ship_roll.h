@@ -21,6 +21,7 @@ public:
   ShipRollPlugin();
   ~ShipRollPlugin() override;
   virtual void update(fw::Camera *camera);
+  static void setEnable(bool isRoll, bool isPitch);
   static bool isRollEnable();
   static bool isPitchEnable();
 

@@ -17,6 +17,7 @@
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
+#include "dr/dr_pixl_shadow_obj.h"
 #include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
@@ -888,6 +889,61 @@ void DrResMdoSeamWrkInst::linkDefShadowRenderMdl(u32 index, DrPixlShadowObj *sha
   ctl->beginResAll(m_mdoWrkMatRes);
   seachDefShadowInstMapRenderChild(shadow, ctl, unknown128->m_mdsPosRangeTreeData + unknown128->unknown10[index]);
   ctl->endResAll();
+}
+
+void DrResMdoSeamWrkInst::seachDefShadowInstMapRenderChild(DrPixlShadowObj *shadow, DrMdoCtlSeamInstMap *ctl, const MdsPosRangeTreeData *tree) {
+  if (shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c) == 0) {
+    return;
+  }
+  u32 childCount = tree->unknown1c;
+  if (childCount != 0) {
+    const u16 *children = reinterpret_cast<const u16 *>(unknown128->unknown00 + tree->unknown14);
+    for (u32 i = 0; i < childCount; i++, children++) {
+      seachDefShadowInstMapRenderChild(shadow, ctl, unknown128->m_mdsPosRangeTreeData + *children);
+    }
+  }
+  u32 count = tree->unknown1e;
+  if (count != 0) {
+    const u32 *index = reinterpret_cast<const u32 *>(unknown128->unknown00 + tree->unknown18);
+    for (u32 i = 0; i < count; i++, index++) {
+      const MdsPosKeepData *keep = unknown128->m_mdsPosKeepData + *index;
+      const mm::Mat44 &world = keep->unknown00;
+      u32 gbl = keep->unknown62;
+      if (gbl != 0 && ML_BIT_TEST(unknown40, gbl) != 0) {
+        continue;
+      }
+      const DrMdoCtlPos::unknown018 *range = unknown30 + keep->unknown5c;
+      if ((shadow->unknown50 & 4) != 0 && !(range->unknown00 & 0x80000000)) {
+        continue;
+      }
+      int lodCount = range->unknown04;
+      mm::Vec3 diff = unknown1c0->unknown400 - *reinterpret_cast<const mm::Vec3 *>(keep->unknown40);
+      f32 distance = diff.unknown005(diff);
+      const DrMdoCtlPos::unknown019 *lod = unknown38 + (range->unknown00 & 0x0fffffff);
+      for (int j = 0; j < lodCount; j++, lod++) {
+        if (distance <= lod->unknown04 * lod->unknown04) {
+          u32 mdl = lod->unknown08;
+          if (mdl & 0x80000000) {
+            if (isSubMdl(mdl & 0x7fffffff)) {
+              if ((unknown18->unknown3e & 2) == 0) {
+                if (shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c) != 0) {
+                  seachDefShadowInstMapRenderChild(shadow, ctl, unknown128->m_mdsPosRangeTreeData + unknown128->unknown10[keep->unknown60]);
+                }
+              } else {
+                m_drResMdoSeamWrkInst->linkDefShadowRenderMdl(keep->unknown60, shadow, ctl);
+              }
+            }
+          } else if (ML_BIT_TEST(unknownd0, mdl) != 0 && shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c) != 0) {
+            const u32 *vertices = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(m_mdsSeamInstMapHead) + m_mdsSeamInstMapHead->unknown28);
+            mm::Mat44 matrix;
+            matrix.unknown009(world, shadow->unknowna0);
+            shadow->renderSetup();
+            ctl->renderInstShadowCacheRender(this, matrix, vertices[lod->unknown08], m_mdoWrkMatRes->m_mdsMdlTopHeader + lod->unknown08);
+          }
+        }
+      }
+    }
+  }
 }
 
 bool DrResMdoSeamWrkInst::setEtcPosCache(mtl::ALLOC_HANDLE handle, int index, DrResMdoSeamMemObj *memObj, const DrResMdoInstAnmObj *anm) {

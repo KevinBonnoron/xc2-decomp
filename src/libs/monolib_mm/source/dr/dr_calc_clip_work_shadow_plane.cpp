@@ -1,7 +1,5 @@
 #include "dr/dr_calc_clip_work_shadow_plane.h"
 
-#include <math.h>
-
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_mat44_dbl.h"
 #include "mm_math/mm_vec3.h"
@@ -25,6 +23,7 @@ void DrCalcClipWorkShadowPlane::setMatrix(const mm::Mat44 &matrix) {
                                        mm::Vec3d(-1.0, 1.0, 1.0)};
   static const u16 planeCorners[4][3] = {{5, 2, 1}, {0, 3, 4}, {1, 0, 4}, {6, 3, 2}};
   mm::Mat44d inverse;
+  // Not a Mat44d member: the loop would be unrolled before inlining (445 instructions against 493).
   const f32 *source = &matrix.rows[0][0];
   for (int i = 0; i < 16; i++) {
     inverse.values[i] = source[i];
@@ -32,15 +31,7 @@ void DrCalcClipWorkShadowPlane::setMatrix(const mm::Mat44 &matrix) {
   inverse.unknown012();
   mm::Vec3d points[8];
   for (int i = 0; i < 8; i++) {
-    const mm::Vec3d &corner = corners[i];
-    f64 w = corner.x * inverse.rows[0][3] + corner.y * inverse.rows[1][3] + corner.z * inverse.rows[2][3] + inverse.rows[3][3];
-    inverse.unknown016(points[i], corner);
-    if (!(::fabs(w) <= 1e-13)) {
-      f64 scale = 1.0 / w;
-      points[i].x = scale * points[i].x;
-      points[i].y = scale * points[i].y;
-      points[i].z = scale * points[i].z;
-    }
+    inverse.unknown017(points[i], corners[i]);
   }
   // Arrays, not locals of the loop body: they stay in memory until after the reassociation pass, which gives the operand order of the game's products and sums (locals differ in 9 instructions).
   mm::Vec3d normals[4];
