@@ -315,6 +315,13 @@ struct unknown027 {
   f32 m_height[2];
   f32 m_radius;
   f32 m_seachRadius;
+
+  unknown027() {
+    m_height[0] = 3.0f;
+    m_height[1] = 20.0f;
+    m_radius = 1.0f;
+    m_seachRadius = 3.0f;
+  }
 };
 
 static_assert(offsetof(unknown027, m_pos) == 0x10, "");
@@ -323,9 +330,19 @@ static_assert(offsetof(unknown027, m_radius) == 0x28, "");
 static_assert(offsetof(unknown027, m_seachRadius) == 0x2c, "");
 static_assert(sizeof(unknown027) == 0x30, "");
 
+// Inferred role: links of an object in a TNaviListMan; original name unknown. A base class: the constructor of NvmshAcObjBase (0x71008e906c) clears the links apart from the members that follow them.
+// The names of the members are their offsets in NvmshAcObjBase.
+template <typename T> class unknown038 {
+public:
+  unknown038() : unknown18(nullptr), unknown20(nullptr) {}
+
+  T *unknown18; // Inferred role: previous object in the list; original member name unknown.
+  T *unknown20; // Inferred role: next object in the list; original member name unknown.
+};
+
 // Navigation mesh agent object implementation. The game's vtable is at 0x71011b74d0 and its constructor at 0x71008e906c
 // initialises the fields below; the destructor slot of the vtable points at NvmshAcObj's.
-class NvmshAcObjBase : public NvmshAcObj {
+class NvmshAcObjBase : public NvmshAcObj, public unknown038<NvmshAcObjBase> {
 public:
   NvmshAcObjBase();
   const mm::Vec3 &getMoveVec() const override;
@@ -378,9 +395,6 @@ public:
   bool checkConectRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res, bool param4, bool param5);
   static int getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshId id, bool flag, bool seam);
 
-  u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.
-  NvmshAcObjBase *unknown18;     // Inferred role: previous object in the update list; original member name unknown.
-  NvmshAcObjBase *unknown20;     // Inferred role: next object in the update list; original member name unknown.
   u32 unknown28;                 // Inferred role: state flags cleared by resetCache; original member name unknown.
   u32 unknown2c;                 // Inferred role: unknown; original member name unknown.
   u8 *unknown30;                 // Inferred role: root list buffer; original member name unknown.
@@ -418,7 +432,6 @@ public:
   f32 m_moveSpd;
 };
 
-static_assert(offsetof(NvmshAcObjBase, unknown14) == 0x14, "");
 static_assert(offsetof(NvmshAcObjBase, unknown18) == 0x18, "");
 static_assert(offsetof(NvmshAcObjBase, unknown20) == 0x20, "");
 static_assert(offsetof(NvmshAcObjBase, unknown28) == 0x28, "");

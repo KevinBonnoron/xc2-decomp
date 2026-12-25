@@ -37,6 +37,24 @@ static inline const WaveSource::unknown002 *getAdpcmTable(u8 format, const WaveS
   return format == WaveSource::unknown001_3 ? reinterpret_cast<const WaveSource::unknown002 *>(header + 1) : nullptr;
 }
 
+Result WaveSource::Init(void *data, size_t size) {
+  unknown19 = false;
+  unknown6c = 0;
+  unknown70 = static_cast<unknown003 *>(data);
+  unknown78 = size;
+  return PreLoadData(data, size);
+}
+
+Result WaveSource::PreLoadData(void *data, size_t size) {
+  MemoryStream stream;
+  Result result = static_cast<Result>(stream.Open(data, size, IoStreamBase::OPEN_MODE_READ));
+  if (result >= 0) {
+    result = PreLoad(&stream, false);
+  }
+  stream.Close();
+  return result;
+}
+
 Result WaveSource::PreLoad(IoStreamBase *stream, bool isStream) {
   MediaFileType fileType;
   Result result = MediaContentsHeader::CheckFileType(stream, &fileType);

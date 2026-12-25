@@ -8,27 +8,11 @@
 
 namespace navi {
 
-// The statement order is the one that gives the game's store schedule here and in the copies inlined into the NvmshAcObjBaseDef and NvmshAcObjBaseGbl constructors. The vectors are assigned per
-// component: with Vec3 assignments the inlined body is long enough for the base vtable store to escape dead store elimination (memdep scan limit of 100 instructions).
-NvmshAcObjBase::NvmshAcObjBase() {
-  unknown20 = nullptr;
-  unknown28 = 0;
-  unknown30 = nullptr;
-  unknown38 = 0;
-  unknown54 = 0;
-  unknown5e = 0;
-  unknown65 = 0;
-  unknowna0[0].m_height[0] = 3.0f;
-  unknowna0[0].m_height[1] = 20.0f;
-  unknowna0[0].m_radius = 1.0f;
-  unknowna0[0].m_seachRadius = 3.0f;
-  unknowna0[1].m_height[0] = 3.0f;
-  unknowna0[1].m_height[1] = 20.0f;
-  unknowna0[1].m_radius = 1.0f;
+// The vectors are assigned per component: with Vec3 assignments the inlined body is long enough for the base vtable store to escape dead store elimination (memdep scan limit of 100 instructions).
+NvmshAcObjBase::NvmshAcObjBase() : unknown28(0), unknown30(nullptr), unknown38(0), unknown54(0), unknown5e(0), unknown65(0) {
   unknowna0[0].m_pos.x = 0.0f;
   unknowna0[0].m_pos.y = 0.0f;
   unknowna0[0].m_pos.z = 0.0f;
-  unknowna0[1].m_seachRadius = 3.0f;
   unknowna0[1].m_pos.x = 0.0f;
   unknowna0[1].m_pos.y = 0.0f;
   unknowna0[1].m_pos.z = 1.0f;
@@ -46,7 +30,6 @@ NvmshAcObjBase::NvmshAcObjBase() {
   m_moveVec.z = 1.0f;
   unknown50 = 0;
   unknown52 = 0;
-  unknown18 = nullptr;
   unknown56 = 0;
   unknown58 = 0;
   unknown5a = 0;

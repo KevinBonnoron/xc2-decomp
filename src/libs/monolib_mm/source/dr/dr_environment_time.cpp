@@ -1,6 +1,11 @@
 #include "dr/dr_environment_time.h"
 
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
+#include "dr/dr_man.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "mm_math/mm_col3.h"
+#include "mm_mtl/fixed_array.h"
 
 namespace ml {
 
@@ -115,6 +120,52 @@ void DrEnvironmentTime::calcTimeInfo(mm::Col3 &color, f32 &rate, f32 scale, int 
     rate = current->unknown10;
   }
   color *= value * scale;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: true when the weather blend is off. Its user is calcBlendRate, for setWeatherNum (0x71007e37a8). Written in place, as a local or in one `||`
+// with the view work test, the tests change order or the second one is not merged (4 forms).
+static bool isBlendOff(const DrPixlPostParm &parm, int screen) { return screen != 0 || parm.unknown1104; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: rate of the blend toward the time color. Its user is setWeatherNum (0x71007e37a8). About 15 forms written in place reset the blend before the rate
+// is computed.
+static f32 calcBlendRate(DrEnvironmentTime *time, const DrMan *drMan, const DrPixlPostParm &parm, int screen) {
+  if (drMan->m_drCalcMan->m_drCalcViewWork->unknown9ac) {
+    time->unknown20 = 0.0f;
+  } else if (isBlendOff(parm, screen)) {
+    time->unknown20 = 0.0f;
+  } else if (time->unknown20 != 0.0f) {
+    f32 value = 1.0f / time->unknown20;
+    return value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
+  }
+  return 1.0f;
+}
+
+void DrEnvironmentTime::setWeatherNum(DrMan *drMan, bool isChange, int screen) {
+  DrPixlPostParm *parm = drMan->unknown120[drMan->unknown1c98];
+  if (isChange) {
+    if (unknown29 != parm->m_inOut) {
+      unknown29 ^= 1;
+    }
+  }
+  s32 &current = unknown2c;
+  const s32 &weather = parm->m_weather;
+  if (isChange || current != weather) {
+    unknown20 = parm->getWeatherFrame();
+    unknown24 = parm->getWeatherFrame();
+  } else {
+    unknown20 -= drMan->unknown1c8c;
+    if (unknown20 < 0.0f) {
+      unknown20 = 0.0f;
+    }
+  }
+  f32 rate = calcBlendRate(this, drMan, *parm, screen);
+  unknown18 = rate;
+  unknown1c = rate;
+  if (current != weather) {
+    current = weather;
+  }
 }
 
 } // namespace ml

@@ -90,7 +90,6 @@ bool GfMenuItemUtil::canCountStack(u32 itemType) {
 
 bool GfMenuItemUtil::canBuyItem(u32 item, u32 shop) {
   ItemPrice price;
-  price.clear();
   GfItemUtil::getPrice(price, item, shop);
   if (GfDataUtil::getMoney() < price.unknown04) {
     return false;

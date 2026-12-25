@@ -259,14 +259,14 @@ public:
   static bool s_bFogSRGB;
   static bool s_bSeamDebug;
 
-  mtl::ALLOC_HANDLE unknown08; // Inferred role: mem; original member name unknown.
-  mtl::ALLOC_HANDLE unknown0c; // Inferred role: mem sys; original member name unknown.
-  mtl::ALLOC_HANDLE unknown10; // Inferred role: mem class; original member name unknown.
-  mtl::ALLOC_HANDLE unknown14; // Inferred role: mem work; original member name unknown.
-  mtl::ALLOC_HANDLE unknown18; // Inferred role: mem; original member name unknown.
-  mtl::ALLOC_HANDLE unknown1c; // Inferred role: mem data ("DrData"); original member name unknown.
-  mtl::ALLOC_HANDLE unknown20; // Inferred role: mem; original member name unknown.
-  u8 _0024[0x0028 - 0x0024];
+  mtl::ALLOC_HANDLE unknown08;                           // Inferred role: mem; original member name unknown.
+  mtl::ALLOC_HANDLE unknown0c;                           // Inferred role: mem sys; original member name unknown.
+  mtl::ALLOC_HANDLE unknown10;                           // Inferred role: mem class; original member name unknown.
+  mtl::ALLOC_HANDLE unknown14;                           // Inferred role: mem work; original member name unknown.
+  mtl::ALLOC_HANDLE unknown18;                           // Inferred role: mem; original member name unknown.
+  mtl::ALLOC_HANDLE unknown1c;                           // Inferred role: mem data ("DrData"); original member name unknown.
+  mtl::ALLOC_HANDLE unknown20;                           // Inferred role: mem; original member name unknown.
+  u32 unknown24;                                         // Inferred role: cleared by the constructor; original member name unknown.
   DrMemHandleAllocator unknown28;                        // Inferred role: allocator of the sys memory; original member name unknown.
   DrMemHandleAllocator unknown38;                        // Inferred role: allocator of the class memory (DrShdLgtGlobalIBL gives it to its lists, 0x7100893958); original member name unknown.
   DrMemHandleAllocator unknown48;                        // Inferred role: allocator of the work memory; original member name unknown.
@@ -325,16 +325,16 @@ public:
   s32 unknown1c94;          // Inferred role: additional view count; original member name unknown.
   s32 unknown1c98;          // Inferred role: view index; original member name unknown.
   u32 unknown1c9c;          // Inferred role: view render skip; original member name unknown.
-  u8 _1ca0[0x1ca4 - 0x1ca0];
-  f32 unknown1ca4[2];    // Inferred role: time vals; original member name unknown.
-  f32 m_timerVal;        // Inferred role: timer val; named after the game accessor ml::ScnRenderDrSysParmAcc::getTimerVal.
-  f32 unknown1cb0[2];    // Inferred role: resolution scale of the frame; original member name unknown.
-  f32 unknown1cb8[2];    // Inferred role: applied resolution scale; original member name unknown.
-  bool unknown1cc0;      // Inferred role: home menu opened; original member name unknown.
-  bool m_autoResetScene; // Inferred role: auto reset scene; named after the game accessor ml::ScnRenderDrSysParmAcc::setAutoResetScene.
+  s32 unknown1ca0;          // Inferred role: cleared by the constructor; original member name unknown.
+  f32 unknown1ca4[2];       // Inferred role: time vals; original member name unknown.
+  f32 m_timerVal;           // Inferred role: timer val; named after the game accessor ml::ScnRenderDrSysParmAcc::getTimerVal.
+  f32 unknown1cb0[2];       // Inferred role: resolution scale of the frame; original member name unknown.
+  f32 unknown1cb8[2];       // Inferred role: applied resolution scale; original member name unknown.
+  bool unknown1cc0;         // Inferred role: home menu opened; original member name unknown.
+  bool m_autoResetScene;    // Inferred role: auto reset scene; named after the game accessor ml::ScnRenderDrSysParmAcc::setAutoResetScene.
   bool unknown1cc2; // Inferred role: render list flag, set to true by the constructor (0x71007c885c) and tested by DrMdoCtlNom::createRenderList, DrMdoCtlPos::createPosRenderList and the base and
                     // instance map render list updates (0x7100808718, 0x71008137f8, 0x7100821180, 0x7100823a70); original member name unknown.
-  u8 _1cc3[0x1cc4 - 0x1cc3];
+  u8 unknown1cc3;   // Inferred role: cleared by the constructor; original member name unknown.
   bool m_mdlHeightTexSkip;  // Inferred role: mdl height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isMdlHeightTexSkip.
   bool m_heightTexSkip;     // Inferred role: height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isHeightTexSkip.
   bool m_seamHeightTexSkip; // Inferred role: seam height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isSeamHeightTexSkip.
@@ -344,60 +344,72 @@ public:
   u8 _1cca[0x1ccc - 0x1cca];
   s32 unknown1ccc;    // Inferred role: operation mode index of the distance tables; original member name unknown.
   f32 unknown1cd0[2]; // Inferred role: pos model far render distance per operation mode; original member name unknown.
-  f32 unknown1cd8[8]; // Inferred role: seam base map render distance per operation mode; original member name unknown.
+  f32 unknown1cd8[2]; // Inferred role: seam base map render distance per operation mode; original member name unknown.
+  s32 unknown1ce0[2]; // Inferred role: set to 1600 per operation mode by the constructor; original member name unknown.
+  s32 unknown1ce8[2]; // Inferred role: cleared per operation mode by the constructor; original member name unknown.
+  f32 unknown1cf0;    // Inferred role: set to 10000 by the constructor; original member name unknown.
+  s32 unknown1cf4;    // Inferred role: cleared by the constructor; original member name unknown.
   s32 unknown1cf8;    // Inferred role: value of the system ini key gpucount; original member name unknown.
   s32 unknown1cfc;    // Inferred role: seam read lv; original member name unknown.
   f32 unknown1d00;    // Inferred role: seam base map read distance, added to the read check distance by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
   f32 unknown1d04;    // Inferred role: seam base map vertex read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
   f32 unknown1d08;    // Inferred role: seam base map vertex middle read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
   f32 unknown1d0c;    // Inferred role: seam low map read distance, added to the read check distance by DrMdoCtlSeamLowMap::readLowMapCheck; original member name unknown.
-  u8 _1d10[0x1d18 - 0x1d10];
+  f32 unknown1d10;    // Inferred role: set to 0.998 by the constructor; original member name unknown.
+  u8 _1d14[4];
   void *unknown1d18;               // Inferred role: memory block released by the destructor; original member name unknown.
   u32 *m_gblIdx;                   // Named after setGblIdx and offGblIdx, which write its bits; Xenoblade Chronicles DE has isGblIdx and clearGblIdx on its table.
   RenderSpecMode m_renderSpecMode; // Inferred role: render spec mode; named after the game accessor ml::ScnRenderDrSysParmAcc::setRenderSpecMode.
   u8 _1d2c[0x1d30 - 0x1d2c];
   mm::Vec3 m_globalWind[2];
-  u8 _1d50[0x1d60 - 0x1d50];
-  bool m_dispChara; // Inferred role: chara disp off; named after the game accessor ml::ScnRenderDrSysParmAcc::setDispChara.
-  bool unknown1d61; // Inferred role: seam render skip; original member name unknown.
-  bool unknown1d62; // Inferred role: copied to the draw work info of each view; original member name unknown.
-  bool unknown1d63; // Inferred role: model render skip; original member name unknown.
-  bool unknown1d64; // Inferred role: light pre pass and GBuff render skip; original member name unknown.
-  bool unknown1d65; // Inferred role: refraction render skip; original member name unknown.
-  bool unknown1d66; // Inferred role: alpha render skip; original member name unknown.
-  bool unknown1d67; // Inferred role: sp alpha render skip; original member name unknown.
-  bool unknown1d68; // Inferred role: shadow render skip; original member name unknown.
-  bool unknown1d69; // Inferred role: seam base map shadow render skip; original member name unknown.
-  bool unknown1d6a; // Inferred role: occlusion render skip; original member name unknown.
-  bool unknown1d6b; // Inferred role: seam mpf map render skip; original member name unknown.
-  bool unknown1d6c; // Inferred role: seam env map render skip; original member name unknown.
-  bool unknown1d6d; // Inferred role: seam low map render skip; original member name unknown.
-  bool unknown1d6e; // Inferred role: skips the light buffer render of DrPixlDeferred::fastDeferredRender; original member name unknown.
-  bool unknown1d6f; // Inferred role: drops the directional light colors of the light shaders; original member name unknown.
-  bool unknown1d70; // Inferred role: shadow light skip; original member name unknown.
-  bool m_fogSkip;   // Inferred role: fog skip; named after the game accessor ml::ScnRenderDrSysParmAcc::setFogSkip.
-  u8 _1d72[0x1d73 - 0x1d72];
-  bool unknown1d73; // Inferred role: simple shadow render skip, read by DrMdoSmlShadowMan::shadowRender; original member name unknown.
-  u8 _1d74[0x1d75 - 0x1d74];
-  bool unknown1d75; // Inferred role: IBL skip; original member name unknown.
-  u8 unknown1d76;   // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
-  bool unknown1d77; // Inferred role: value of the system ini key aoskip; original member name unknown.
-  bool unknown1d78; // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
-  u8 _1d79[0x1d7a - 0x1d79];
+  f32 unknown1d50;    // Inferred role: set by the constructor; original member name unknown.
+  f32 unknown1d54;    // Inferred role: set by the constructor; original member name unknown.
+  f32 unknown1d58;    // Inferred role: set by the constructor; original member name unknown.
+  f32 unknown1d5c;    // Inferred role: set by the constructor; original member name unknown.
+  bool m_dispChara;   // Inferred role: chara disp off; named after the game accessor ml::ScnRenderDrSysParmAcc::setDispChara.
+  bool unknown1d61;   // Inferred role: seam render skip; original member name unknown.
+  bool unknown1d62;   // Inferred role: copied to the draw work info of each view; original member name unknown.
+  bool unknown1d63;   // Inferred role: model render skip; original member name unknown.
+  bool unknown1d64;   // Inferred role: light pre pass and GBuff render skip; original member name unknown.
+  bool unknown1d65;   // Inferred role: refraction render skip; original member name unknown.
+  bool unknown1d66;   // Inferred role: alpha render skip; original member name unknown.
+  bool unknown1d67;   // Inferred role: sp alpha render skip; original member name unknown.
+  bool unknown1d68;   // Inferred role: shadow render skip; original member name unknown.
+  bool unknown1d69;   // Inferred role: seam base map shadow render skip; original member name unknown.
+  bool unknown1d6a;   // Inferred role: occlusion render skip; original member name unknown.
+  bool unknown1d6b;   // Inferred role: seam mpf map render skip; original member name unknown.
+  bool unknown1d6c;   // Inferred role: seam env map render skip; original member name unknown.
+  bool unknown1d6d;   // Inferred role: seam low map render skip; original member name unknown.
+  bool unknown1d6e;   // Inferred role: skips the light buffer render of DrPixlDeferred::fastDeferredRender; original member name unknown.
+  bool unknown1d6f;   // Inferred role: drops the directional light colors of the light shaders; original member name unknown.
+  bool unknown1d70;   // Inferred role: shadow light skip; original member name unknown.
+  bool m_fogSkip;     // Inferred role: fog skip; named after the game accessor ml::ScnRenderDrSysParmAcc::setFogSkip.
+  u8 unknown1d72;     // Inferred role: cleared by the constructor; original member name unknown.
+  bool unknown1d73;   // Inferred role: simple shadow render skip, read by DrMdoSmlShadowMan::shadowRender; original member name unknown.
+  u8 unknown1d74;     // Inferred role: cleared by the constructor; original member name unknown.
+  bool unknown1d75;   // Inferred role: IBL skip; original member name unknown.
+  u8 unknown1d76;     // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
+  bool unknown1d77;   // Inferred role: value of the system ini key aoskip; original member name unknown.
+  bool unknown1d78;   // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
+  u8 unknown1d79;     // Inferred role: cleared by the constructor; original member name unknown.
   bool unknown1d7a;   // Inferred role: shadow map override; original member name unknown.
   bool m_mdlDblPause; // Inferred role: mdl dbl pause; named after the game accessor ml::ScnRenderDrSys::setMdlDblPause.
   bool unknown1d7c;   // Inferred role: skips the mpf wind update; original member name unknown.
   bool unknown1d7d;   // Inferred role: skips the deferred render and the sky render of a view; original member name unknown.
   bool unknown1d7e;   // Inferred role: skips GBuffRender; original member name unknown.
-  u8 _1d7f[0x1d80 - 0x1d7f];
-  bool m_clip; // Inferred role: clip; named after the game accessor ml::ScnRenderDrSysParmAcc::setClip.
-  u8 _1d81[0x1d86 - 0x1d81];
-  bool unknown1d86; // Inferred role: keeps the camera position of DrCalcViewWork::begin and skips its view clip setup (1.0.0: 0x71008aa70c); original member name unknown.
-  u8 _1d87[0x1d8c - 0x1d87];
-  bool unknown1d8c; // Inferred role: flag, copied to unknown1d8d at the end of the setup; original member name unknown.
-  bool unknown1d8d; // Inferred role: copy of unknown1d8c; original member name unknown.
-  bool unknown1d8e; // Inferred role: skips the env coli parameters; original member name unknown.
-  u8 _1d8f[0x1d94 - 0x1d8f];
+  u8 unknown1d7f;     // Inferred role: cleared by the constructor; original member name unknown.
+  bool m_clip;        // Inferred role: clip; named after the game accessor ml::ScnRenderDrSysParmAcc::setClip.
+  u8 unknown1d81[5];  // Inferred role: cleared by the constructor; original member name unknown.
+  bool unknown1d86;   // Inferred role: keeps the camera position of DrCalcViewWork::begin and skips its view clip setup (1.0.0: 0x71008aa70c); original member name unknown.
+  u8 unknown1d87;     // Inferred role: set to 1 by the constructor; original member name unknown.
+  u8 unknown1d88;     // Inferred role: set to 1 by the constructor; original member name unknown.
+  u8 unknown1d89;     // Inferred role: set to 1 by the constructor; original member name unknown.
+  u8 unknown1d8a[2];  // Inferred role: cleared by the constructor; original member name unknown.
+  bool unknown1d8c;   // Inferred role: flag, copied to unknown1d8d at the end of the setup; original member name unknown.
+  bool unknown1d8d;   // Inferred role: copy of unknown1d8c; original member name unknown.
+  bool unknown1d8e;   // Inferred role: skips the env coli parameters; original member name unknown.
+  u8 unknown1d8f[2];  // Inferred role: cleared by the constructor; original member name unknown.
+  u8 _1d91[0x1d94 - 0x1d91];
   FILE_PRIO m_seamMapPriMdl;  // Inferred role: seam map pri mdl; named after the game accessor ml::ScnRenderDrSysParmAcc::getSeamMapPriMdl.
   FILE_PRIO m_seamMapPriColi; // Inferred role: seam map pri coli; named after the game accessor ml::ScnRenderDrSysParmAcc::getSeamMapPriColi.
   bool m_allMiddelTexStmChk[2];
@@ -411,13 +423,22 @@ public:
   s32 unknown1dbc; // Inferred role: render skip; original member name unknown.
   s16 unknown1dc0; // Inferred role: render stage request (renderView clears 1 before and 2 after the deferred render); original member name unknown.
   u8 _1dc2[0x1dc4 - 0x1dc2];
-  s32 unknown1dc4; // Inferred role: view index of the main additional view; original member name unknown.
-  u8 _1dc8[0x1de4 - 0x1dc8];
+  s32 unknown1dc4;    // Inferred role: view index of the main additional view; original member name unknown.
+  u8 unknown1dc8[15]; // Inferred role: cleared by the constructor; original member name unknown.
+  u8 unknown1dd7;     // Inferred role: cleared by the constructor; original member name unknown.
+  s32 unknown1dd8;    // Inferred role: set to 320 by the constructor; original member name unknown.
+  s32 unknown1ddc;    // Inferred role: set to 2 by the constructor; original member name unknown.
+  bool unknown1de0;   // Inferred role: set to true by the constructor; original member name unknown.
+  u8 _1de1[0x1de4 - 0x1de1];
   u32 unknown1de4;  // Inferred role: histgram size shift; original member name unknown.
   bool unknown1de8; // Inferred role: histgram uses the tone map target; original member name unknown.
-  u8 _1de9[0x1df8 - 0x1de9];
-  s32 unknown1df8; // Inferred role: offset added to the auto mpf density level; original member name unknown.
-  u8 _1dfc[0x1e00 - 0x1dfc];
+  u8 _1de9[0x1dec - 0x1de9];
+  s32 unknown1dec;  // Inferred role: set to 13 by the constructor; original member name unknown.
+  s32 unknown1df0;  // Inferred role: set to 13 by the constructor; original member name unknown.
+  s32 unknown1df4;  // Inferred role: cleared by the constructor; original member name unknown.
+  s32 unknown1df8;  // Inferred role: cleared by the constructor; original member name unknown.
+  bool unknown1dfc; // Inferred role: set to true by the constructor; original member name unknown.
+  u8 _1dfd[0x1e00 - 0x1dfd];
   cloud::CloudMan *unknown1e00; // Inferred role: cloud man; original member name unknown.
   bool m_toonDirLightScale;     // Inferred role: toon dir light scale; named after the game accessor ml::ScnRenderDrSysParmAcc::setToonDirLightScale.
   u8 _1e09[0x1e0c - 0x1e09];

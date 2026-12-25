@@ -13,16 +13,31 @@
 
 namespace gf {
 
+GfFieldUndulator::GfFieldUndulator(const CreateInfo *info) {
+  m_createInfo.unknown00 = 0;
+  m_createInfo.unknown04 = 0.0f;
+  m_bdatInfo.unknown00 = false;
+  m_bdatInfo.unknown01 = false;
+  for (int i = 0; i < 5; ++i) {
+    m_bdatInfo.unknown04[i] = 0.0f;
+  }
+  unknown20 = mm::Vec3::unitY;
+  unknown30 = mm::Vec3::unitY;
+  if (info != nullptr) {
+    create(*info);
+  }
+}
+
 void GfFieldUndulator::BdatInfo::create(int id) {
   u8 *bdat = GfDataBdat::getFP(BDAT_RSC_EN_UND);
   unknown00 = Bdat::getFlagVal(bdat, "Flag", id, "UndX") != 0;
   unknown01 = Bdat::getFlagVal(bdat, "Flag", id, "UndZ") != 0;
-  unknown04 = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinX", id, 4)) * 0.017453292f;
-  unknown08 = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxX", id, 4)) * 0.017453292f;
-  unknown0c = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinZ", id, 4)) * 0.017453292f;
-  unknown10 = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxZ", id, 4)) * 0.017453292f;
+  unknown04[0] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinX", id, 4)) * 0.017453292f;
+  unknown04[1] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxX", id, 4)) * 0.017453292f;
+  unknown04[2] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinZ", id, 4)) * 0.017453292f;
+  unknown04[3] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxZ", id, 4)) * 0.017453292f;
   u8 deg = Bdat::getValCheck(bdat, "UndDeg", id, 1);
-  unknown14 = static_cast<f32>(deg) * 0.0017453292f;
+  unknown04[4] = static_cast<f32>(deg) * 0.0017453292f;
 }
 
 void GfFieldUndulator::create(const CreateInfo &info) {
@@ -58,12 +73,12 @@ void GfFieldUndulator::apply(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame) {
     pitch = atan2f(unknown30.z, unknown30.y);
   } else {
     f32 angle = atan2f(unknown20.z, unknown20.y);
-    if (fabsf(angle) < m_bdatInfo.unknown04) {
+    if (fabsf(angle) < m_bdatInfo.unknown04[0]) {
       pitch = 0.0f;
     } else {
       pitch = angle;
-      if (m_bdatInfo.unknown08 < fabsf(angle)) {
-        pitch = angle > 0.0f ? m_bdatInfo.unknown08 : -m_bdatInfo.unknown08;
+      if (m_bdatInfo.unknown04[1] < fabsf(angle)) {
+        pitch = angle > 0.0f ? m_bdatInfo.unknown04[1] : -m_bdatInfo.unknown04[1];
       }
     }
   }
@@ -72,12 +87,12 @@ void GfFieldUndulator::apply(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame) {
     roll = atan2f(-unknown30.x, unknown30.y);
   } else {
     f32 angle = atan2f(-unknown20.x, unknown20.y);
-    if (fabsf(angle) < m_bdatInfo.unknown0c) {
+    if (fabsf(angle) < m_bdatInfo.unknown04[2]) {
       roll = 0.0f;
     } else {
       roll = angle;
-      if (m_bdatInfo.unknown10 < fabsf(angle)) {
-        roll = angle > 0.0f ? m_bdatInfo.unknown10 : -m_bdatInfo.unknown10;
+      if (m_bdatInfo.unknown04[3] < fabsf(angle)) {
+        roll = angle > 0.0f ? m_bdatInfo.unknown04[3] : -m_bdatInfo.unknown04[3];
       }
     }
   }

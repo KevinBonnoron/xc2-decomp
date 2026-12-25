@@ -88,8 +88,6 @@ void ColiManager::Impl::updateContact() {
       ColiCheckConfig config;
       config.unknown14 = true;
       config.unknown04 = CONTACT_ATTRIBUTE_MASK_UNKNOWN_4293918719;
-      config.unknown08 = 0.0f;
-      config.unknown15 = false;
       config.unknown10 = 2;
       config.unknown00 = 2;
       config.unknown0c = 0.1f;

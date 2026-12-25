@@ -670,7 +670,6 @@ void DrMdoCtlPos::createThicknessRenderDisplayListSub(bool isFirst) {
   unknownf4 = 0;
   m_drMan->m_drAPCache->setupCulling(static_cast<DrApCullType>(isFirst));
   MdoInstancePrePassArg arg;
-  arg.unknown0c = 0x34;
   arg.unknown21 = isFirst;
   u32 count = unknown260;
   for (u32 i = 0; i < count; i++) {
@@ -705,7 +704,6 @@ void DrMdoCtlPos::callPosRender(u32 renderType) {
     return;
   }
   MdoInstanceDrawArg arg;
-  arg.unknown0c = 0x34;
   for (u32 i = 0; i < count; i++) {
     const unknown020 &list = unknown2b0[i];
     // The game loads the table pointer before the index (0x71008173a8): pointer arithmetic gives that order, the subscript operator loads the index first.
@@ -785,7 +783,6 @@ void DrMdoCtlPos::createZBuffRenderDisplayList() {
   unknownf4 = 0;
   m_drMan->m_drAPCache->setupCulling(DR_AP_CULL_TYPE_UNKNOWN_2);
   MdoInstancePrePassArg arg;
-  arg.unknown0c = 0x34;
   u32 count = unknown260;
   for (u32 i = 0; i < count; i++) {
     const unknown020 &list = unknown2b0[i];

@@ -1207,4 +1207,22 @@ of the anm IK solvers gave eight names that way.
 - **The loop form of an inlined callee counts in its callers.** `FixedList::clear` as a `while` loop removed a swap of two registers that 60 spellings of the caller had not
   (`FixedObjectAllocator::clear`, 90). A loop over `p[i]` and one over `p++` differ by the width of the counter and by the place of the base load.
 - **Try without the helper again at the end.** `calcTimeInfo` first matched with a template and an accessor for the key search, then with the search written in place: the simpler form stays.
+- **A loop keeps the order of the operands.** A loop over a constant table or over the three axes is unrolled after the Reassociate pass, so the source order of its `or`, `fadd` and `fmul` operands survives; the same statements
+  written out for x, y and z are reordered by rank. `DrMdoSetup::setupMaterial` (147, after about 3000 spellings) and `DrMdoCtlSeamInstMap::readInstModelCheck` (161) matched with it. The loop must be in the function itself.
+- **Explicit assignments after a shared constructor move its stores.** When a record blames the store order of a constructor that cannot change, assign the members again after the construction: the constructor's copies
+  are removed and the stores land where the source has them (`GfGameScene::createSepiaFilter`, `EnvManager::playVignette`, `EffectManager::updateHateRing`).
+- **Old records go stale.** `NvmshResMan::setupResource` (121) matched on the first build because its obstacle had been ruled on since. When a decision adds a helper or accepts a form, search the records that name it.
 - **"N/N functions match" does not mean that a class is complete.** Read the second number of `check <class>`, "N left to decompile".
+
+### Constructors (2026-12-26)
+
+- **A type that every user fills by hand with the same values has a default constructor.** Test it by adding the constructor and removing the default stores from the users: with the users unchanged it breaks them, and
+  `fw::ColiCheckConfig` had been rejected for that reason. The object is initialised where it is declared, so the local often goes just before its first assignment. A user which assigns a default value again shows it by
+  the store order. `GmkEffect::applyEffectParam` (293) and `GmkPrecious::validateXform` (254) matched with it, and about 60 users lost their stores.
+- **Zeros of later members before the vtable store, with an earlier member cleared after it, are the members of a base class** (`ssd::MemoryStream` derives from `MemoryBlock`: `WaveSource::PreLoadData` and `Init`).
+- **Zero stores in descending order are one memset.** The members it covers are one array, cleared by a loop (`GfFieldUndulator`, five limits).
+- **A member cleared by an inline helper keeps its merged store at the place of the helper.** Written in the constructor itself, the merged store goes after the whole run of zeros (`RchaNode::RchaNode`).
+- **Tables with one column per mode are written one mode at a time.** The order of the last constants of `DrMan::DrMan` (712) had resisted about forty forms; writing column 0 and then column 1 gave it. The last stores of
+  a block also change the schedule of constants far above them.
+- **A division in 16 bits (`and #0x8000; add lsr #15`) is an inline function with an `s16` parameter.** A local variable or `/=` stays in 32 bits (`TitleStateDebugSaveContinue::renderSelectInfo`, 180).
+- **A free function placed between two methods belongs to that source file.** Moving `gmk::getYSnapPos` to `gmk_base.cpp` made an inferred helper unnecessary.

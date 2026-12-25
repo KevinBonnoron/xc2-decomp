@@ -27,8 +27,8 @@ public:
   const f32 *getAdditionalAmbient() const;
   int getVersion() const;
 
-  u32 unknown00;                             // Inferred role: cube map index in the array; original member name unknown.
-  grlib::CGLibRenderArrayCubeMap *unknown08; // Inferred role: cube map array that relightCubeMap2 renders into; original member name unknown.
+  u32 unknown00;                              // Inferred role: cube map index in the array; original member name unknown.
+  grlib::CGLibRenderArrayCubeMap *unknown08;  // Inferred role: cube map array that relightCubeMap2 renders into; original member name unknown.
   mm::Mat44 *unknown10;                       // Inferred role: three spherical harmonics matrices written by generateSH2; original member name unknown.
   DrLightObjGlobalIBL *m_drLightObjGlobalIBL; // Inferred role: light; original member name unknown.
   u64 unknown20;                              // Inferred role: request id (light address); original member name unknown.
