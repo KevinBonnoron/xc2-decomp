@@ -32,6 +32,11 @@ template <typename T> struct Pnt {
   // assigned directly the value is loaded first (29 instructions, 8 rows); reference locals give the game's order and were refused.
   void setX(T value) { x = value; }
   void setY(T value) { y = value; }
+  Pnt &operator+=(const Pnt &other) {
+    x += other.x;
+    y += other.y;
+    return *this;
+  }
 
   static const Pnt zero; // Name from the game symbol _ZN2mm3PntIiE4zeroE; also in torna and xc1de.
 

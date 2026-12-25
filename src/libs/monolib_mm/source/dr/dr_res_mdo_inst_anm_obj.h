@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 
 namespace mm {
@@ -81,7 +82,7 @@ static_assert(offsetof(MdsInstAnmParamInfo, unknown0a) == 0x0a, "");
 
 struct MdsInstAnmInf {
   u32 unknown00; // Inferred role: key offset; original member name unknown.
-  u8 _04[0x06 - 0x04];
+  u16 unknown04; // Inferred role: index of the parameter in s_pCallAnmInsPos; original member name unknown.
   u16 unknown06; // Inferred role: key count; original member name unknown.
   u16 unknown08; // Inferred role: start frame; original member name unknown.
   u16 unknown0a; // Inferred role: end frame; original member name unknown.
@@ -133,8 +134,15 @@ static_assert(offsetof(unknown044, unknown02) == 0x02, "");
 static_assert(sizeof(unknown044) == 0x24, "");
 
 // Inferred type: instance animation object header; the original type name is unknown.
-struct MdsInstAnmObj {
-  u8 _00[0x3e];
+struct alignas(16) MdsInstAnmObj {
+  mm::Vec3NA unknown00; // Inferred role: translation; original member name unknown.
+  mm::Vec3NA unknown0c; // Inferred role: rotation; original member name unknown.
+  mm::Vec3NA unknown18; // Inferred role: scale; original member name unknown.
+  u8 _24[0x30 - 0x24];
+  u32 unknown30; // Inferred role: flags, bits 1 to 3 enable the rotation; original member name unknown.
+  u32 unknown34; // Inferred role: parameter offset; original member name unknown.
+  u32 unknown38; // Inferred role: parameter count; original member name unknown.
+  u8 _3c[0x3e - 0x3c];
   u16 unknown3e;
 };
 
@@ -150,6 +158,7 @@ public:
   void setMatrix(const mm::Mat44 &matrix);
   void getMatrix(mm::Mat44 &matrix) const;
   void setAnmFrame(u16 startFrame, u16 maxFrame);
+  static void (*const s_pCallAnmInsPos[9])(mm::Vec3 *transform, f32 value);
   static void anmInsPosParm_TranX(mm::Vec3 *transform, f32 value);
   static void anmInsPosParm_TranY(mm::Vec3 *transform, f32 value);
   static void anmInsPosParm_TranZ(mm::Vec3 *transform, f32 value);

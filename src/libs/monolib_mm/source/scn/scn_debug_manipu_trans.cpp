@@ -9,8 +9,10 @@
 #include "ml/threadval.h"
 #include "ml/win_view.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_line.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
@@ -18,8 +20,8 @@
 namespace ml {
 
 ScnDebugManipuTrans::ScnDebugManipuTrans(Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale) : ScnDebugManipuObj(SCNMANIPU_UNKNOWN_0, scn, matrix, scale) {
-  unknown380 = 0;
-  unknown384 = 0;
+  unknown380.x = 0;
+  unknown380.y = 0;
   unknown388 = 7;
 }
 
@@ -59,8 +61,8 @@ bool ScnDebugManipuTrans::checkMouseButtonDown(EventView *event) {
     unknown388 = pick;
   }
   mm::Pnt<int> delta(static_cast<int>(screen.x) - event->unknown08.x, static_cast<int>(screen.y) - event->unknown08.y);
-  unknown380 = delta.x;
-  unknown384 = delta.y;
+  unknown380.x = delta.x;
+  unknown380.y = delta.y;
   return true;
 }
 
@@ -351,6 +353,72 @@ void ScnDebugManipuTrans::render(DebDraw *debDraw) {
     break;
   }
   }
+}
+
+bool ScnDebugManipuTrans::checkMouseMove(EventView *event) {
+  if (!unknown20 || unknown18 == 0) {
+    return false;
+  }
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10);
+  ScnObjCam *cam = m_scn->getCam(event->unknown18);
+  mm::Pnt<int> mouse = event->unknown08;
+  mouse += unknown380;
+  mm::Line line;
+  ScnCamUtil::getScreenPos2Line3D(line, cam, mouse);
+  mm::Vec3 axis = mm::Vec3::unitZ;
+  switch (unknown18) {
+  case 1:
+  case 6:
+    mm::unknown029(axis, unknown30, mm::Vec3::unitX);
+    break;
+  case 2:
+  case 5:
+    mm::unknown029(axis, unknown30, mm::Vec3::unitY);
+    break;
+  case 3:
+  case 4:
+    mm::unknown029(axis, unknown30, mm::Vec3::unitZ);
+    break;
+  }
+  axis.unknown001();
+  switch (unknown18) {
+  case 1:
+  case 2:
+  case 3: {
+    mm::Line axisLine;
+    axisLine.unknown00 = axis;
+    axisLine.unknown10 = position;
+    mm::Vec3 point;
+    mm::Vec3 linePoint;
+    mm::Line::unknown001(axisLine, line, point, linePoint);
+    unknownb0.m_back->m_attrTransform.unknown00 = mm::unknown019(unknown70, point - position) + unknownb0.m_back->m_attrTransform.unknown10;
+    break;
+  }
+  case 4:
+  case 5:
+  case 6: {
+    mm::Plane plane;
+    plane.set(position, axis);
+    mm::Vec3 point;
+    plane.unknown003(point, line);
+    unknownb0.m_back->m_attrTransform.unknown00 = mm::unknown019(unknown70, point - position) + unknownb0.m_back->m_attrTransform.unknown10;
+    break;
+  }
+  case 7: {
+    const ScnObjCam::RENDER_INFO *info = cam->unknown70.m_front;
+    mm::Plane plane;
+    plane.set(position, info->unknown00.unknown10 - info->m_targetPos);
+    mm::Vec3 point;
+    plane.unknown003(point, line);
+    unknownb0.m_back->m_attrTransform.unknown00 = mm::unknown019(unknown70, point - position) + unknownb0.m_back->m_attrTransform.unknown10;
+    break;
+  }
+  default:
+    unknownb0.m_back->m_attrTransform.update();
+    return true;
+  }
+  unknownb0.m_back->m_attrTransform.update();
+  return true;
 }
 
 } // namespace ml
