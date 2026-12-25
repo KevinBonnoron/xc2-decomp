@@ -155,7 +155,7 @@ void GfFieldEnemySensor::update(GF_OBJ_HANDLE *handle, const IGfBehFieldOwner &o
   if (!isSensorOff) {
     const fw::Transform &transform = unknown61 ? owner.getTransformToSearchPlayer() : acc.getWorldTransform();
     mm::Vec3 delta = playerPos - transform.unknown00;
-    f32 distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    f32 distanceSq = delta.unknown005(delta);
     f32 rate = static_cast<f32>(GfGameManager::getOwnerBonus()->unknown00[OWNER_BONUS_UNKNOWN_9]) * -0.01f + 1.0f;
     if (rate < 0.5f) {
       rate = 0.5f;

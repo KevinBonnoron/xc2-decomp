@@ -21,7 +21,7 @@ void GfMoveBrakeControler::update(const fw::UpdateInfo &info, Packet &packet) {
   const Param *param = packet.m_paramAdapter.get<Param>();
   mm::Vec3 &velocity = packet.unknown00;
   f32 speed = fmaxf(velocity.unknown007() - param->brake * info.unknown04, 0.0f);
-  if (!(fabsf(velocity.x) <= 0.000001f) || !(fabsf(velocity.y) <= 0.000001f) || !(fabsf(velocity.z) <= 0.000001f)) {
+  if (!velocity.unknown003()) {
     velocity.unknown001();
   }
   velocity *= speed;

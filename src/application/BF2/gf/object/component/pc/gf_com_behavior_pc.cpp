@@ -966,8 +966,9 @@ void GfComBehaviorPc::calcHeadColiPos(f32 height, const fw::Transform &transform
   if (ground != nullptr) {
     normal = ground->unknown10.normal;
   }
-  mm::Vec3 direction(axis.y * normal.z - axis.z * normal.y, axis.z * normal.x - axis.x * normal.z, axis.x * normal.y - axis.y * normal.x);
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  mm::Vec3 direction;
+  direction.unknown004(axis, normal);
+  if (!direction.unknown003()) {
     direction.unknown001();
   } else {
     direction = transform.unknown10.rotate(mm::Vec3::unitZ);

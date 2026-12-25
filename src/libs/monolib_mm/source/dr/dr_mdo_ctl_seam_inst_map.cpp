@@ -226,7 +226,7 @@ bool DrMdoCtlSeamInstMap::readInstModelCheck(const mm::Vec3 &position, bool unkn
     }
     if ((unknownc7c & 0x100) != 0) {
       mm::Vec3 d(entry->unknown18[0] - position.x, entry->unknown18[1] - position.y, entry->unknown18[2] - position.z);
-      if (d.x * d.x + d.y * d.y + d.z * d.z >= 4000000.0f) {
+      if (d.unknown005(d) >= 4000000.0f) {
         continue;
       }
     }

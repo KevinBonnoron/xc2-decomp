@@ -228,7 +228,7 @@ bool GfGameStuckMeter::checkStuck(f32 deltaTime) {
       bool isForward = !(delta.unknown005(moveDir) < 0.0f);
       if (isForward) {
         mm::Vec3 move = average - last;
-        return move.x * move.x + move.y * move.y + move.z * move.z < deltaTime * deltaTime * m_createInfo.unknown10;
+        return move.unknown005(move) < deltaTime * deltaTime * m_createInfo.unknown10;
       }
       return true;
     }

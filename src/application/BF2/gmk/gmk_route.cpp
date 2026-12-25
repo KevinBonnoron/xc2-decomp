@@ -617,7 +617,7 @@ f32 mm::Line2::getNearestPos(Vec3 &nearestPos, const Vec3 &position) const {
   Vec3 cross;
   cross.unknown004(direction, position - start);
   if (inside) {
-    return sqrtf(cross.unknown005(cross));
+    return cross.unknown007();
   }
   f32 startDistance = (position - start).unknown005(position - start);
   f32 endDistance = (position - end).unknown005(position - end);

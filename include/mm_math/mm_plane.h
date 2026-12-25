@@ -11,17 +11,7 @@ struct Plane {
   Plane(const Vec3 &direction, f32 offset) { unknown002(direction, offset); }
 
   // Inferred role: normalizes the normal, zero when it is too short; original name unknown.
-  void unknown001() {
-    f32 length = normal.unknown007();
-    if (length <= 0.000001f) {
-      normal = Vec3::zero;
-    } else {
-      f32 scale = 1.0f / length;
-      normal.x = normal.x * scale;
-      normal.y = normal.y * scale;
-      normal.z = normal.z * scale;
-    }
-  }
+  void unknown001() { normal.unknown001(); }
 
   // Inferred role: sets the plane from a normal, normalized, and a distance; original name unknown.
   void unknown002(const Vec3 &direction, f32 offset) {

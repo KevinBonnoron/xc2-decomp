@@ -723,7 +723,7 @@ void DrResMdoSeamWrkBase::calcCacheInfo() {
 void DrResMdoSeamWrkBase::seachReadBaseMapMdl(const mm::Vec3 &position, const MdsSeamBaMpTreeData *tree) {
   mm::Vec3 delta(position.x - tree->unknown00[0], position.y - tree->unknown00[1], position.z - tree->unknown00[2]);
   f32 radius = tree->unknown0c + unknown80;
-  if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > radius * radius) {
+  if (delta.unknown005(delta) > radius * radius) {
     return;
   }
   u16 mdlCount = tree->unknown16;

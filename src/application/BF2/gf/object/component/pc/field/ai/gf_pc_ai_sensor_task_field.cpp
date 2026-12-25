@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/ai/gf_pc_ai_sensor_task_field.h"
 
-#include <math.h>
-
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/game/gf_game_player_formation.h"
@@ -41,7 +39,7 @@ bool TaskFieldSensor::testCondition(const BlackBoardField &blackBoard) { return 
 bool isStack(const GfComPropertyPc &property, const SensorAIParam &param, f32 time) {
   mm::Vec3 direction = property.unknown80;
   f32 speed = direction.unknown007();
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown003()) {
     direction.unknown001();
   }
 

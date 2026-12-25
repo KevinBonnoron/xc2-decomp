@@ -157,7 +157,7 @@ void IDColiObjData::primset_bone_capsule(void *work, IDColiBaseType &type, const
   capsule->unknown10 = link.unknown004();
   f32 radius = unknown123(matrix) * IDColiObj::OBJ_CALC_RADIUS;
   mm::Vec3 axis = capsule->unknown00 - capsule->unknown10;
-  if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z <= 0.001f) {
+  if (axis.unknown005(axis) <= 0.001f) {
     CLSphereWork *sphere = static_cast<CLSphereWork *>(work);
     sphere->unknown10 = data->unknown00.x * radius;
     sphere->unknown00 = matrix.unknown004();

@@ -70,7 +70,7 @@ void DrMdoSmlShadowObj::renderNode(DrShdDataList *shdList, u32 modelOfs, u32 par
         parm[4] = diameter.x;
         parm[5] = diameter.y;
         parm[6] = diameter.z;
-        parm[7] = 1.0f / (diameter.x * diameter.x + diameter.y * diameter.y + diameter.z * diameter.z);
+        parm[7] = 1.0f / diameter.unknown005(diameter);
         parm[8] = unknown20[i].unknown2c;
         uniform.setF32SetF32Array(parmOfs, parm, 12);
         uniform.updateData();

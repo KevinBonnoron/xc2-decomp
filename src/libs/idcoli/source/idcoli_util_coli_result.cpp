@@ -131,7 +131,7 @@ bool IDColiUtilColiResult::isSphereBox(IDColiResult &result, const IDColiInput &
     normal.x = local.x - near.x;
     normal.y = local.y - near.y;
     normal.z = local.z - near.z;
-    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    f32 lengthSq = normal.unknown005(normal);
     if (distance * distance < lengthSq) {
       return false;
     }
@@ -278,7 +278,7 @@ bool IDColiUtilColiResult::isSphereInBox(IDColiResult &result, const IDColiInput
     normal.x = local.x - pointValue[0];
     normal.y = local.y - pointValue[1];
     normal.z = local.z - pointValue[2];
-    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    f32 lengthSq = normal.unknown005(normal);
     if (radiusSq < lengthSq) {
       continue;
     }
@@ -316,7 +316,7 @@ bool IDColiUtilColiResult::isSphereCapsule(IDColiResult &result, const IDColiInp
   mm::Vec3 offset = capsule->unknown20 * rate;
   mm::Vec3 normal = delta - offset;
   f32 range = sphere.unknown10 + capsule->unknown50;
-  f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+  f32 lengthSq = normal.unknown005(normal);
   if (lengthSq > range * range) {
     return false;
   }
@@ -391,7 +391,7 @@ bool IDColiUtilColiResult::isSphereInCapsule(IDColiResult &result, const IDColiI
     arg.unknown00 = offset + direction * capsule->unknown50;
     arg.unknown00 += capsule->unknown00;
     mm::Vec3 gap = sphere.unknown00 - arg.unknown00;
-    f32 gapSq = gap.x * gap.x + gap.y * gap.y + gap.z * gap.z;
+    f32 gapSq = gap.unknown005(gap);
     if (gapSq <= 0.000001f || gapSq > sphere.unknown10 * sphere.unknown10) {
       return false;
     }
@@ -430,7 +430,7 @@ bool IDColiUtilColiResult::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
   mm::Vec3 normal = capsule.unknown20 * rate - delta;
   f32 range = sphere->unknown10 + capsule.unknown50;
-  f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+  f32 lengthSq = normal.unknown005(normal);
   if (lengthSq > range * range) {
     return false;
   }
@@ -491,7 +491,7 @@ bool IDColiUtilColiResult::isCapsuleInBox(IDColiResult &result, const IDColiInpu
     normal.x = local.x - pointValue[0];
     normal.y = local.y - pointValue[1];
     normal.z = local.z - pointValue[2];
-    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    f32 lengthSq = normal.unknown005(normal);
     if (radiusSq < lengthSq) {
       continue;
     }
@@ -522,7 +522,7 @@ bool IDColiUtilColiResult::isCapsuleCapsule(IDColiResult &result, const IDColiIn
   IDColiUtilMath::getNearLineToLine(near1, near2, input.capsule.unknown00, input.capsule.unknown10, capsule->unknown00, capsule->unknown10);
   mm::Vec3 delta = near1 - near2;
   f32 range = input.capsule.unknown50 + capsule->unknown50;
-  f32 lengthSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+  f32 lengthSq = delta.unknown005(delta);
   if (lengthSq > range * range) {
     return false;
   }
@@ -603,7 +603,7 @@ bool IDColiUtilColiResult::isCapsuleInCapsule(IDColiResult &result, const IDColi
     arg.unknown00 = offset + direction * capsule->unknown50;
     arg.unknown00 += capsule->unknown00;
     mm::Vec3 gap = center - arg.unknown00;
-    f32 gapSq = gap.x * gap.x + gap.y * gap.y + gap.z * gap.z;
+    f32 gapSq = gap.unknown005(gap);
     if (gapSq > input.capsule.unknown50 * input.capsule.unknown50 || gapSq <= 0.000001f) {
       return false;
     }
@@ -680,7 +680,7 @@ bool IDColiUtilColiResult::isPartsLineBox(IDColiResult &result, const CLLineWork
   mm::Vec3 target(to.unknown005(box->unknown30), to.unknown005(box->unknown40), to.unknown005(box->unknown50));
   mm::Vec3 direction = target;
   direction -= origin;
-  f32 length = sqrtf(direction.unknown005(direction));
+  f32 length = direction.unknown007();
   direction *= 1.0f / length;
   mm::Vec3 inverse;
   for (s32 i = 0; i < 3; i++) {

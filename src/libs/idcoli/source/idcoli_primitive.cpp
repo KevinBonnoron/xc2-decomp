@@ -74,7 +74,7 @@ void IDColiPrimitive::createLine(CLLineWork &line, const IDColiInput &input) {
     line.unknown30.y = 1.0f;
     line.unknown30.x = 0.0f;
   }
-  line.unknown60 = line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z;
+  line.unknown60 = line.unknown20.unknown005(line.unknown20);
 }
 
 void IDColiInputUtil::getLine(IDColiInput &input, const IDColiInput &source, const IDCmfPosData *posData, bool isTree) {
@@ -175,7 +175,7 @@ void IDColiPrimitive::createRay(CLRayWork &ray, const mm::Vec3 &start, const mm:
     line.unknown10.y = start.y + line.unknown20.y;
     line.unknown10.z = start.z + line.unknown20.z;
     line.unknown00 = start;
-    line.unknown60 = line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z;
+    line.unknown60 = line.unknown20.unknown005(line.unknown20);
     if (line.unknown00.x > line.unknown10.x) {
       line.unknown40.x = line.unknown00.x;
       line.unknown50.x = line.unknown10.x;
@@ -224,7 +224,7 @@ void IDColiPrimitive::createCapsule(CLCapsuleWork &capsule, const IDColiInput &i
   capsule.unknown10 = input.unknown80;
   capsule.unknown20 = input.unknown30;
   capsule.unknown50 = input.unknown90;
-  f32 lengthSq = capsule.unknown20.x * capsule.unknown20.x + capsule.unknown20.y * capsule.unknown20.y + capsule.unknown20.z * capsule.unknown20.z;
+  f32 lengthSq = capsule.unknown20.unknown005(capsule.unknown20);
   capsule.unknown54 = lengthSq;
   capsule.unknown58 = 1.0f / lengthSq;
   capsule.unknown30 = input.unknown00;
@@ -301,7 +301,7 @@ void IDColiInputUtil::getBox(IDColiInput &input, const CLBoxWork &box) {
 
 void IDColiUtilMath::getNearLineToPoint(mm::Vec3 &near, const mm::Vec3 &start, const mm::Vec3 &end, const mm::Vec3 &point) {
   mm::Vec3 direction = end - start;
-  f32 lengthSq = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
+  f32 lengthSq = direction.unknown005(direction);
   mm::Vec3 offset = point - start;
   f32 rate = direction.unknown005(offset) / lengthSq;
   if (rate < 0.0f) {
@@ -924,7 +924,7 @@ void IDColiPrimitive::createLine(CLLineWork &line, const mm::Vec3 &start, const 
   line.unknown20.y = end.y - start.y;
   line.unknown20.z = end.z - start.z;
   f32 length = sqrtf(line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z);
-  line.unknown60 = line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z;
+  line.unknown60 = line.unknown20.unknown005(line.unknown20);
   line.unknown64 = length;
   f32 inverse = 1.0f / length;
   line.unknown30.x = inverse * line.unknown20.x;

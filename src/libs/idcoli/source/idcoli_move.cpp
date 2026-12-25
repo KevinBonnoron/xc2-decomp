@@ -965,7 +965,7 @@ void IDColiMove::calcColiShapeParms() {
   unknown120 = 0;
   f32 scale;
   if (unknown1ea) {
-    scale = 1.0f / (unknown180.x * unknown180.x + unknown180.y * unknown180.y + unknown180.z * unknown180.z);
+    scale = 1.0f / unknown180.unknown005(unknown180);
   } else {
     scale = 1.0f;
   }
@@ -984,7 +984,7 @@ void IDColiMove::calcColiShapeParms() {
       }
       push = unknown150 + unknown180 * rate - position;
     }
-    f32 lengthSq = push.x * push.x + push.y * push.y + push.z * push.z;
+    f32 lengthSq = push.unknown005(push);
     if (lengthSq <= unknown1cc) {
       f32 length = sqrtf(lengthSq);
       if (length <= 0.001f) {
@@ -1126,7 +1126,7 @@ bool IDColiMove::calcColiSubShapeParms() {
   wrlResTempVec wallVec[32];
   f32 scale;
   if (unknown1ea) {
-    scale = 1.0f / (unknown180.x * unknown180.x + unknown180.y * unknown180.y + unknown180.z * unknown180.z);
+    scale = 1.0f / unknown180.unknown005(unknown180);
   } else {
     scale = 1.0f;
   }
@@ -1146,7 +1146,7 @@ bool IDColiMove::calcColiSubShapeParms() {
       }
       push = unknown150 + unknown180 * rate - position;
     }
-    f32 lengthSq = push.x * push.x + push.y * push.y + push.z * push.z;
+    f32 lengthSq = push.unknown005(push);
     if (lengthSq <= unknown1cc) {
       f32 length = sqrtf(lengthSq);
       if (length <= 0.001f) {

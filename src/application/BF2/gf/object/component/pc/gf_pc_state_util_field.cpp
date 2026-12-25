@@ -62,7 +62,7 @@ namespace pc {
 
 f32 calcInputDiffAngle(GfComPropertyPc &property) {
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
+  if (!input.unknown003()) {
     input.unknown001();
     f32 cosine = mm::clamp(input.unknown005(property.unknown1e0), -1.0f, 1.0f);
     return mm::acos(cosine);
@@ -73,10 +73,10 @@ f32 calcInputDiffAngle(GfComPropertyPc &property) {
 
 f32 calcInputDiffAngleVel(GfComPropertyPc &property) {
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
+  if (!input.unknown003()) {
     input.unknown001();
     mm::Vec3 direction = property.unknown80;
-    if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+    if (!direction.unknown003()) {
       direction.unknown001();
     } else {
       direction = property.unknown1e0;
@@ -110,7 +110,7 @@ bool StateUtilField::isTurnRange(GfComPropertyPc &property, mm::mtl::FixedQueue<
   f32 inputX = property.unknown60.unknown00 >= -threshold && property.unknown60.unknown00 <= threshold ? 0.0f : property.unknown60.unknown00;
   f32 inputY = property.unknown60.unknown04 >= -threshold && property.unknown60.unknown04 <= threshold ? 0.0f : property.unknown60.unknown04;
   mm::Vec3 direction(inputX, inputY, 0.0f);
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown003()) {
     direction.unknown001();
     if (queue.full()) {
       queue.pop_front();
@@ -228,7 +228,7 @@ bool StateUtilField::isInputInverseDirAutoRun(GfComPropertyPc &property) {
     cosine = inputX * prevX + inputY * prevY;
   } else {
     mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-    if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
+    if (!input.unknown003()) {
       input.unknown001();
       cosine = input.unknown005(property.unknown1e0);
     } else {
@@ -549,7 +549,7 @@ void StateUtilField::setSlideDirForce(GfComPropertyPc &property) {
   } else {
     direction = mm::Vec3::zero;
   }
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown003()) {
     direction.unknown001();
     property.unknownd0 = direction;
   } else {
@@ -559,7 +559,7 @@ void StateUtilField::setSlideDirForce(GfComPropertyPc &property) {
       mm::Vec3 down(-mm::Vec3::unitY.x, -mm::Vec3::unitY.y, -mm::Vec3::unitY.z);
       f32 dot = normal.unknown005(down);
       mm::Vec3 slope = down - normal * dot;
-      if (!(fabsf(slope.x) <= 0.000001f) || !(fabsf(slope.y) <= 0.000001f) || !(fabsf(slope.z) <= 0.000001f)) {
+      if (!slope.unknown003()) {
         slope.unknown001();
         property.unknownd0 = slope;
         return;
@@ -667,7 +667,7 @@ bool StateUtilField::isEnableWallPrepare(GfComPropertyPc &property) {
 
 bool StateUtilField::isWallPreparePosition(GfComPropertyPc &property, const mm::Vec3 &position) {
   mm::Vec3 diff(property.unknown160.unknown00.x - position.x, 0.0f, property.unknown160.unknown00.z - position.z);
-  f32 lengthSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+  f32 lengthSq = diff.unknown005(diff);
   const WallAiParam *param = AgentUtilField::getAIParamAdapter(property, PARAM_ID_FIELD_AI_UNKNOWN_5).get<WallAiParam>();
   return lengthSq <= param->prepareRange * param->prepareRange;
 }
@@ -693,7 +693,7 @@ bool StateUtilField::isNearPlayerWall(GfComPropertyPc &property, const mm::Vec3 
     const GfObjProperty *other = GfObjUtil::getProperty(handle);
     if (other->unknown18->unknown00 == PROPERTY_MOVE_UNKNOWN_3) {
       mm::Vec3 diff = position - other->unknown18->unknown10.unknown00;
-      if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= rangeSq) {
+      if (diff.unknown005(diff) <= rangeSq) {
         return true;
       }
     }
@@ -707,7 +707,7 @@ bool StateUtilField::isNearPlayer(GfComPropertyPc &property, const mm::Vec3 &pos
   for (u64 i = 0; i < 6; i++) {
     if (i != property.unknown38 && formation->unknown1a0[i].m_playerHandle != unknown020) {
       mm::Vec3 diff = position - GfObjUtil::getProperty(formation->unknown1a0[i].m_playerHandle)->unknown18->unknown10.unknown00;
-      if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= rangeSq) {
+      if (diff.unknown005(diff) <= rangeSq) {
         return true;
       }
     }
@@ -765,7 +765,7 @@ bool StateUtilField::isWallClimbEnd(GfComPropertyPc &property) {
 // Inferred role: input direction on the ground plane, normalised unless there is no input (shared by isWallAdsorption and isWallAdsorptionAir); original name unknown.
 static mm::Vec3 unknown002(GfComPropertyPc &property) {
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
+  if (!input.unknown003()) {
     input.unknown001();
   }
   return input;
@@ -960,7 +960,7 @@ void StateUtilField::onLandSliding(GfComBehaviorPc &behavior) {
 static inline void unknown001(GfComPropertyPc &property) {
   mm::Vec3 input = property.unknown2d0 * property.unknown60.unknown00 + property.unknown2b0 * property.unknown60.unknown04;
   f32 power = 0.0f;
-  if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
+  if (!input.unknown003()) {
     power = input.unknown007();
     input.unknown001();
   } else {
@@ -985,7 +985,7 @@ void StateUtilField::setAutoRun(GfComPropertyPc &property, bool isAutoRun) {
 
 void StateUtilField::flipAutoRun(GfComPropertyPc &property) {
   if (!property.m_propertyField.unknown11_0) {
-    if (!(fabsf(property.unknown80.x) <= 0.000001f) || !(fabsf(property.unknown80.y) <= 0.000001f) || !(fabsf(property.unknown80.z) <= 0.000001f)) {
+    if (!property.unknown80.unknown003()) {
       property.m_propertyField.unknown11_0 = true;
       unknown001(property);
     }

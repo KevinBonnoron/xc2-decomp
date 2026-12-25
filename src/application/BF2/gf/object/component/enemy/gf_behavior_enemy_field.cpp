@@ -209,7 +209,7 @@ void GfBehaviorEnemyField::getMoveDir(mm::Vec3 &direction) const {
     }
   }
 
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown003()) {
     f32 length = direction.unknown007();
     if (length <= 0.000001f) {
       direction = mm::Vec3::zero;

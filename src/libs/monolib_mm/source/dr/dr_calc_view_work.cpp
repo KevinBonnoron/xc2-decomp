@@ -794,7 +794,7 @@ template <int num> static inline void unknown992(const DrCalcViewWork &self, f32
     value[2].y = viewDir.y;
     value[2].z = viewDir.z;
     mm::Vec3 horizontal(dir.x, 0.0f, dir.z);
-    if (sqrtf(horizontal.unknown005(horizontal)) > 0.00001f) {
+    if (horizontal.unknown007() > 0.00001f) {
       horizontal.unknown006();
       mm::Vec3 back(-front.x, 0.0f, -front.z);
       back.unknown006();

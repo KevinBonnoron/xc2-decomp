@@ -27,7 +27,8 @@ void GfMoveTurnControler::update(const fw::UpdateInfo &info, Packet &packet) {
   f32 cosine = mm::clamp(current.unknown005(target), -1.0f, 1.0f);
   f32 angle = mm::acos(cosine > 0.9999 ? 1.0f : cosine);
   f32 angularVel = param->angularVelMin + angle / 3.1415927f * (param->angularVelMax - param->angularVelMin);
-  mm::Vec3 axis(target.y * current.z - target.z * current.y, target.z * current.x - current.z * target.x, current.y * target.x - target.y * current.x);
+  mm::Vec3 axis;
+  axis.unknown004(target, current);
   f32 rate = angle / info.unknown04;
   f32 sign = axis.unknown005(mm::Vec3::unitY) >= 0.0f ? -1.0f : 1.0f;
   f32 speed = fabsf(rate);

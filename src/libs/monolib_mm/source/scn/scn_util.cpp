@@ -35,7 +35,7 @@ bool getPlaneCross(const mm::Plane &plane, const mm::Vec3 &point, const mm::Vec3
 
 bool ScnUtil::getLine2Point(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, mm::Vec3 &result) {
   mm::Vec3 toStart = a - c;
-  f32 distance = sqrtf(toStart.unknown005(toStart));
+  f32 distance = toStart.unknown007();
   mm::Vec3 directionAB = b - a;
   mm::Vec3 directionAC = c - a;
   directionAB.unknown001();

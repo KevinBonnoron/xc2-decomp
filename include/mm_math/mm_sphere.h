@@ -60,10 +60,9 @@ public:
   // weak function is loaded again after every sqrtf).
   bool isCross(const Line2 &line) const {
     Vec3 toStart = getPos() - line.start;
-    f32 normalX = toStart.y * line.direction.z - toStart.z * line.direction.y;
-    f32 normalY = toStart.z * line.direction.x - toStart.x * line.direction.z;
-    f32 normalZ = toStart.x * line.direction.y - toStart.y * line.direction.x;
-    if (sqrtf(normalX * normalX + normalY * normalY + normalZ * normalZ) > scale.x + 0.000001f) {
+    Vec3 normal;
+    normal.unknown004(toStart, line.direction);
+    if (normal.unknown007() > scale.x + 0.000001f) {
       return false;
     }
     Vec3 toEnd = getPos() - line.end;
@@ -82,10 +81,10 @@ public:
     f32 half = sqrtf(scale.x * scale.x - height * height);
     Vec3 point = line.direction * (along - half) + line.end;
     Vec3 startOffset = line.start - getPos();
-    f32 startDistance = startOffset.x * startOffset.x + startOffset.y * startOffset.y + startOffset.z * startOffset.z;
+    f32 startDistance = startOffset.unknown005(startOffset);
     bool startInner = startDistance < scale.x * scale.x;
     Vec3 endOffset = line.end - getPos();
-    f32 endDistance = endOffset.x * endOffset.x + endOffset.y * endOffset.y + endOffset.z * endOffset.z;
+    f32 endDistance = endOffset.unknown005(endOffset);
     bool endInner = endDistance < scale.x * scale.x;
     if (startInner && endInner) {
       return false;
@@ -99,10 +98,9 @@ public:
   }
   u32 getCross(Vec3 &first, Vec3 &second, const Line2 &line) const {
     Vec3 toStart = getPos() - line.start;
-    f32 normalX = toStart.y * line.direction.z - toStart.z * line.direction.y;
-    f32 normalY = toStart.z * line.direction.x - toStart.x * line.direction.z;
-    f32 normalZ = toStart.x * line.direction.y - toStart.y * line.direction.x;
-    if (sqrtf(normalX * normalX + normalY * normalY + normalZ * normalZ) > scale.x + 0.000001f) {
+    Vec3 normal;
+    normal.unknown004(toStart, line.direction);
+    if (normal.unknown007() > scale.x + 0.000001f) {
       return 0;
     }
     Vec3 toEnd = getPos() - line.end;
@@ -129,10 +127,10 @@ public:
     second.z = line.direction.z * farStep;
     second += line.end;
     Vec3 startOffset = line.start - getPos();
-    f32 startDistance = startOffset.x * startOffset.x + startOffset.y * startOffset.y + startOffset.z * startOffset.z;
+    f32 startDistance = startOffset.unknown005(startOffset);
     bool startInner = startDistance < scale.x * scale.x;
     Vec3 endOffset = line.end - getPos();
-    f32 endDistance = endOffset.x * endOffset.x + endOffset.y * endOffset.y + endOffset.z * endOffset.z;
+    f32 endDistance = endOffset.unknown005(endOffset);
     bool endInner = endDistance < scale.x * scale.x;
     if (startInner && endInner) {
       return 0;

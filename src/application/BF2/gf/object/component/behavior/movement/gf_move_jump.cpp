@@ -55,7 +55,8 @@ void GfMoveJumpControler::calcAngularVelocity(f32 deltaTime, Packet &packet) {
   const mm::Vec3 &current = packet.unknown40;
   f32 dot = current.unknown005(target);
   f32 angle = mm::acos(mm::clamp(dot, -1.0f, 1.0f) > 0.99f ? 1.0f : mm::clamp(dot, -1.0f, 1.0f));
-  mm::Vec3 axis(target.y * current.z - target.z * current.y, target.z * current.x - current.z * target.x, current.y * target.x - target.y * current.x);
+  mm::Vec3 axis;
+  axis.unknown004(target, current);
   f32 rate = angle / deltaTime;
   f32 speed = fabsf(rate);
   speed = speed * (axis.unknown005(mm::Vec3::unitY) >= 0.0f ? -1.0f : 1.0f);

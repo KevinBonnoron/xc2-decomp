@@ -95,19 +95,6 @@ inline f32 IDColiGrandMesh::unknown090(f32 distance) const {
   return scaledDistance;
 }
 
-// Inferred role: normalizes a vector, zero when too short; original name unknown.
-inline void unknown092(mm::Vec3 &vector) {
-  f32 length = vector.unknown007();
-  if (length <= 0.000001f) {
-    vector = mm::Vec3::zero;
-  } else {
-    f32 inverse = 1.0f / length;
-    vector.x = inverse * vector.x;
-    vector.y = inverse * vector.y;
-    vector.z = inverse * vector.z;
-  }
-}
-
 // Inferred role: stores the position and the normal of a hit of a moved instance in world space as the front hit; original name unknown.
 inline void IDColiGrandMesh::unknown091(const IDColiCallArg &arg) {
   m_iDColiResult->unknown10.unknown00.x = arg.unknown00.x * m_iDCmfPosData->unknown00[0][0] + arg.unknown00.y * m_iDCmfPosData->unknown00[0][1] + arg.unknown00.z * m_iDCmfPosData->unknown00[0][2];
@@ -131,7 +118,7 @@ void IDColiGrandMesh::stockInstNear(IDColiCallArg &arg, const IDCmfPoliData *pol
   if (m_iDColiResult->unknown90 > scaledDistance) {
     m_iDColiResult->unknown90 = scaledDistance;
     unknown091(arg);
-    unknown092(m_iDColiResult->unknown10.unknown10);
+    m_iDColiResult->unknown10.unknown10.unknown001();
     unknown015(arg, poli);
   }
 }
@@ -155,13 +142,13 @@ void IDColiGrandMesh::stockInstSecNear(IDColiCallArg &arg, const IDCmfPoliData *
       m_iDColiResult->unknown50.unknown10.x = arg.unknown10.x * m_iDCmfPosData->unknown00[0][0] + arg.unknown10.y * m_iDCmfPosData->unknown00[0][1] + arg.unknown10.z * m_iDCmfPosData->unknown00[0][2];
       m_iDColiResult->unknown50.unknown10.y = arg.unknown10.x * m_iDCmfPosData->unknown00[1][0] + arg.unknown10.y * m_iDCmfPosData->unknown00[1][1] + arg.unknown10.z * m_iDCmfPosData->unknown00[1][2];
       m_iDColiResult->unknown50.unknown10.z = arg.unknown10.x * m_iDCmfPosData->unknown00[2][0] + arg.unknown10.y * m_iDCmfPosData->unknown00[2][1] + arg.unknown10.z * m_iDCmfPosData->unknown00[2][2];
-      unknown092(m_iDColiResult->unknown50.unknown10);
+      m_iDColiResult->unknown50.unknown10.unknown001();
       unknown012(arg, poli);
     }
   } else if (m_iDColiResult->unknown90 > scaledDistance) {
     m_iDColiResult->unknown90 = scaledDistance;
     unknown091(arg);
-    unknown092(m_iDColiResult->unknown10.unknown10);
+    m_iDColiResult->unknown10.unknown10.unknown001();
     unknown015(arg, poli);
   }
 }
@@ -193,7 +180,7 @@ void IDColiGrandMesh::stockInstTbl(IDColiCallArg &arg, const IDCmfPoliData *poli
   if (m_iDColiResult->m_iDColiCallBack != nullptr) {
     unknown091(arg);
     m_iDColiResult->unknown10.unknown30 = arg.unknown30;
-    unknown092(m_iDColiResult->unknown10.unknown10);
+    m_iDColiResult->unknown10.unknown10.unknown001();
     (this->*unknown70)(m_iDColiResult->unknown10, poli);
     m_iDColiResult->m_iDColiCallBack->coli_param_callback(m_iDColiResult->unknownf0, m_iDColiResult->unknown10);
     if (m_iDColiResult->unknowne4 > m_iDColiResult->unknowne0) {
@@ -226,7 +213,7 @@ void IDColiGrandMesh::stockInstTbl(IDColiCallArg &arg, const IDCmfPoliData *poli
           arg.unknown10.x * m_iDCmfPosData->unknown00[1][0] + arg.unknown10.y * m_iDCmfPosData->unknown00[1][1] + arg.unknown10.z * m_iDCmfPosData->unknown00[1][2];
       m_iDColiResult->unknownc0[m_iDColiResult->unknowne0].z =
           arg.unknown10.x * m_iDCmfPosData->unknown00[2][0] + arg.unknown10.y * m_iDCmfPosData->unknown00[2][1] + arg.unknown10.z * m_iDCmfPosData->unknown00[2][2];
-      unknown092(m_iDColiResult->unknownc0[m_iDColiResult->unknowne0]);
+      m_iDColiResult->unknownc0[m_iDColiResult->unknowne0].unknown001();
     }
     if (m_iDColiResult->unknownc8 != nullptr) {
       (this->*unknown70)(arg, poli);

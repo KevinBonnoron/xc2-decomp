@@ -310,16 +310,15 @@ inline void unknown029(Vec3 &result, const Mat44 &rotation, const Vec3 &vector) 
 inline void unknown005(Quat &rotation, const Vec3 &from, const Vec3 &to) {
   f32 dot = from.unknown005(to);
   if (!(dot < -0.9999f)) {
-    f32 x = from.y * to.z - to.y * from.z;
-    f32 y = to.x * from.z - from.x * to.z;
-    f32 z = from.x * to.y - to.x * from.y;
+    Vec3 axis;
+    axis.unknown004(from, to);
     f32 value = dot + 1.0f;
     value = value + value;
     f32 length = sqrtf(value);
     f32 scale = 1.0f / length;
-    rotation.x = x * scale;
-    rotation.y = y * scale;
-    rotation.z = z * scale;
+    rotation.x = axis.x * scale;
+    rotation.y = axis.y * scale;
+    rotation.z = axis.z * scale;
     rotation.w = length * 0.5f;
   } else {
     rotation.x = 0.0f;

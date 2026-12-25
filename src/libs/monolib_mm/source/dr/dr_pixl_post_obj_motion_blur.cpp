@@ -105,7 +105,7 @@ void DrPixlPostObjMotionBlur::update() {
   mm::Vec3 position = viewWork->unknown40.unknown023(target);
   f32 screenY;
   f32 screenX;
-  if (!(position.x * position.x + position.y * position.y + position.z * position.z >= 0.01f) || !calcScreenPos(viewWork->unknown380, position, screenX, screenY)) {
+  if (!(position.unknown005(position) >= 0.01f) || !calcScreenPos(viewWork->unknown380, position, screenX, screenY)) {
     screenX = 0.0f;
     screenY = 0.0f;
   }

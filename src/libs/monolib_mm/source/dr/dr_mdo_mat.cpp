@@ -1494,7 +1494,7 @@ void DrMdoMat::matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex,
   unknown006 *entry = &furShader->unknown10[furShader->unknown00[matIndex]];
   s32 prevCount = entry->unknown04;
   mm::Vec3 delta = m_center - m_drMan->m_drCalcMan->m_drCalcViewWork->unknown400;
-  f32 distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+  f32 distanceSq = delta.unknown005(delta);
   if (distanceSq <= entry->unknown08 * entry->unknown08) {
     f32 distance = sqrtf(distanceSq);
     f32 nearDistance = entry->unknown08 * 0.2f;

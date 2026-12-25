@@ -37,7 +37,7 @@ void Group::updatePos_Radius() {
   for (const CharaObj **it = unknown08.begin() + 1; it != unknown08.end(); it++) {
     mm::Vec3 pos = (*it)->getPos();
     mm::Vec3 diff = pos - center;
-    if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z < radius * radius) {
+    if (diff.unknown005(diff) < radius * radius) {
       continue;
     }
     if (fabsf(diff.x) <= 0.000001f && fabsf(diff.y) <= 0.000001f && fabsf(diff.z) <= 0.000001f) {

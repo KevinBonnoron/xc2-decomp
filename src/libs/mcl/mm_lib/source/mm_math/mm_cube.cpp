@@ -153,7 +153,7 @@ static bool isSphereOnLine(const Line2 &line, const PrimBase &sphere) {
   Vec3 toPoint = sphere.getPos() - line.start;
   Vec3 cross;
   cross.unknown004(line.direction, toPoint);
-  if (sqrtf(cross.unknown005(cross)) < sphere.scale.x) {
+  if (cross.unknown007() < sphere.scale.x) {
     f32 along = toPoint.unknown005(line.direction);
     Vec3 foot = line.start + line.direction * along;
     Vec3 toStart = line.start - foot;

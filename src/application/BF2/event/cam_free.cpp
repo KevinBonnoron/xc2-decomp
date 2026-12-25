@@ -167,7 +167,7 @@ bool CamFree::OnKeyDown(ml::EventView *view) {
 
 void CamFree::getScreenMove2TargetMove(mm::Vec3 &move, const mm::Pnt<int> &mouse) const {
   mm::Vec3 difference = unknown20 - unknown10;
-  f32 distance = sqrtf(difference.unknown005(difference));
+  f32 distance = difference.unknown007();
   mm::Mat44 view;
   mm::Mat44 inverse;
   getViewMatrix(view);
