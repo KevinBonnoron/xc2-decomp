@@ -1,4 +1,5 @@
 #include "dr/dr_res_filter_data.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
@@ -35,10 +36,7 @@ void DrResFilterData::clear() {
     for (int i = 0; i < unknownf8; i++) {
       unknownf0[i].~CGLibTextureBuffer();
     }
-    if (unknownf0 != nullptr) {
-      mtl::MemManager::deallocate(unknownf0, 0, false);
-      unknownf0 = nullptr;
-    }
+    MTL_SAFE_FREE(unknownf0);
     unknownf8 = 0;
   }
 }

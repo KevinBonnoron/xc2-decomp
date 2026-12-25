@@ -1,5 +1,4 @@
 #include "gmk/gmk_blade.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/game/gf_game_cond.h"
@@ -11,8 +10,8 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_mtl/rtti.h"
 
 namespace gmk {
@@ -24,7 +23,7 @@ constexpr u16 BATTLE_REACTION_UNKNOWN_1 = 1; // Inferred role: battle reaction h
 
 void GmkBlade::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   unknown00 = bdat.getValCheck("BladeSizeCheck", id, BDAT_TYPE_UNKNOWN_1);
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
   u16 timeRange = bdat.getValCheck("TimeRange", id, BDAT_TYPE_UNKNOWN_2);
   m_timeCond.unknown08 = timeRange;
   unknown02 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
@@ -106,9 +105,7 @@ void GmkBlade::bindToGameObj(gf::GF_OBJ_HANDLE *handle) const {
 
 void GmkBlade::dispose() {
   if (unknown48 != gf::unknown020) {
-    unbindToGameObj(unknown48);
-    gf::GfObjUtil::destroy(unknown48);
-    unknown48 = gf::unknown020;
+    unknown098(unknown48);
   }
   AGmkBase::dispose();
 }
@@ -120,9 +117,7 @@ void GmkBlade::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown48, 1.0f);
   } else {
-    unbindToGameObj(unknown48);
-    gf::GfObjUtil::destroy(unknown48);
-    unknown48 = gf::unknown020;
+    unknown098(unknown48);
   }
 }
 

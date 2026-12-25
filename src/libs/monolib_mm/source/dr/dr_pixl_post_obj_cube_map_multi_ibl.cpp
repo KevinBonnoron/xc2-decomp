@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_cube_map_multi_ibl.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -107,19 +108,13 @@ DrPixlPostObjCubeMapMultiIBL::DrPixlPostObjCubeMapMultiIBL(DrMan *drMan, DrPixlM
 }
 
 DrPixlPostObjCubeMapMultiIBL::~DrPixlPostObjCubeMapMultiIBL() {
-  if (m_drShdCubeCapFilter != nullptr) {
-    delete m_drShdCubeCapFilter;
-    m_drShdCubeCapFilter = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drShdCubeCapFilter);
   unknown678[0].release();
   unknown678[1].release();
   m_cGLibVtxFetch.release();
   m_cGLibVtxVertex.release();
   for (s32 i = 0; i < 2; i++) {
-    if (unknown5c8[i] != nullptr) {
-      delete unknown5c8[i];
-      unknown5c8[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown5c8[i]);
   }
 }
 

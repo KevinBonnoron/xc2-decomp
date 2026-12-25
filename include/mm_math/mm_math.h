@@ -57,6 +57,18 @@ template <typename T> void clampRef(T &value, const T &mi, const T &ma) {
   }
 }
 
+// Inferred helper: a rate limited to the range 0 to 1; original name unknown. Users: the positions along a segment or a capsule axis in idcoli. It
+// tests the upper limit after the lower one, without the else of clampRef; mm::clamp and mm::clampRef give other code there.
+inline f32 unknown033(f32 rate) {
+  if (rate < 0.0f) {
+    rate = 0.0f;
+  }
+  if (rate > 1.0f) {
+    rate = 1.0f;
+  }
+  return rate;
+}
+
 inline f32 fabs(f32 value) { return fabsf(value); }
 
 inline f32 acos(f32 r) {
@@ -274,6 +286,23 @@ inline f32 unknown003(f32 r) {
     r = r + 6.2831855f;
   }
   return r;
+}
+
+// Inferred helper: brings an angle within half a turn of base by whole turns; original name unknown. Users: CharaSetTar, CharaTarUtil::calcTarget
+// and calcWeight and CharaEvaPlayer::update. The base is a reference: by value CharaEvaPlayer::update loads it before the constant.
+inline void unknown028(f32 &angle, const f32 &base = 0.0f) {
+  while (angle < base - 3.1415927f) {
+    angle += 6.2831855f;
+  }
+  while (base + 3.1415927f < angle) {
+    angle -= 6.2831855f;
+  }
+}
+
+// Inferred helper: unknown028 by value, for CharaWalkPos::update (0x71000cd2bc); original name unknown.
+inline f32 unknown032(f32 angle, f32 base) {
+  unknown028(angle, base);
+  return angle;
 }
 
 // Inferred helper: vector rotated by the upper 3x3 of a matrix (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2

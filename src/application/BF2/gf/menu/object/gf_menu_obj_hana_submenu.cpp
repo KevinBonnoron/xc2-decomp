@@ -14,9 +14,7 @@
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -45,21 +43,13 @@ void GfMenuObjHanaSubmenu::initialize() {
 // __LINE__ must be 101 as in the original file: it is the line argument of operator new.
 #line 101
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 subMenu = acc.searchChild("LAY_sub_menu");
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
   SubmenuListener *submenuListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubmenuListener(this);
-  submenuListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(subMenu, submenuListener);
-  if (submenuListener != nullptr) {
-    submenuListener->release();
-  }
+  unknown173(subMenu, submenuListener);
   GfMenuObject::initialize();
 }
 
@@ -197,9 +187,7 @@ void GfMenuObjHanaSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
       u32 index = m_menuObjHanaSubmenu->unknown30;
       if (GfMenuObjUtil::getMenuCondition(unknown004[index].unknown04)) {
         GfMenuObjOperationInfo::remove(owner.searchChild("LAY_sub_menu"), 0, 0, 0);
-        ui::EventData end;
-        end.unknown00 = GfMenuTypes::unknown003_259;
-        ui::UIManager::get()->requestObjectEvent(handle, end, 0.0f);
+        unknown189(handle, GfMenuTypes::unknown003_259);
         if (m_menuObjHanaSubmenu->unknown30 < 3) {
           GfMenuObjCharSelect::dispOffChar(1);
           GfMenuObject::changeFSSubLayer(owner.unknown10, 3, GfMenuObject::getMenuLayerID(unknown004[index].unknown00), true);
@@ -208,9 +196,7 @@ void GfMenuObjHanaSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
     } else if (event.unknown0c == 2) {
       // The game calls searchChild before it loads the UIManager instance (0x7100475624).
       u32 main = owner.searchChild("LAY_main");
-      ui::EventData end;
-      end.unknown00 = GfMenuTypes::unknown003_34;
-      ui::UIManager::get()->requestObjectEvent(main, end, 0.0f);
+      unknown189(main, GfMenuTypes::unknown003_34);
       GfMenuObject::disableInput(handle);
     }
     break;

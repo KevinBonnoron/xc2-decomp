@@ -8,6 +8,7 @@
 #include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_reference.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixstr.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_object_plugin.h"
@@ -173,7 +174,7 @@ bool GfMenuBattleAdapter::update_ChainCount() {
 
 bool GfMenuBattleAdapter::update_PartyGauge() {
   int gauge = GfGameParty::getPartyGauge() - unknown30 * PARTY_GAUGE_UNKNOWN_100;
-  setNumber(gauge < 0 ? 0 : (gauge > PARTY_GAUGE_UNKNOWN_100 ? PARTY_GAUGE_UNKNOWN_100 : gauge));
+  setNumber(mm::clamp(gauge, 0, PARTY_GAUGE_UNKNOWN_100));
   return true;
 }
 

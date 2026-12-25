@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_nom_after_image.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_creator.h"
 #include "dr/dr_man.h"
@@ -83,10 +84,7 @@ void DrMdoNomAfterImage::release() {
       m_wrkObjList[i].m_drMdoCtlNom->setDeleteCall(DrMan::s_nDblStockIdx);
     }
     unknown08 = 0;
-    if (m_wrkObjList != nullptr) {
-      mtl::MemManager::deallocate(m_wrkObjList, 0, false);
-      m_wrkObjList = nullptr;
-    }
+    MTL_SAFE_FREE(m_wrkObjList);
   }
 }
 

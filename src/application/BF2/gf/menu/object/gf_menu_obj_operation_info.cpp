@@ -6,7 +6,6 @@
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_types.h"
 #include "types.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_object_acc.h"
 
@@ -26,11 +25,7 @@ void GfMenuObjOperationInfo::initialize() {
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(unknown001, main);
   }
   GfMenuObject::initialize();

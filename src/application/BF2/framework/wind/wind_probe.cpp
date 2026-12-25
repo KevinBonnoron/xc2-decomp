@@ -7,6 +7,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/reference_object.h"
 #include "wnd/wnd_object.h"
 #include "wnd/wnd_probe.h"
 #include "wnd/wnd_shape.h"
@@ -51,10 +52,7 @@ WindProbe::~WindProbe() {
     WindManager::get()->removeProbe(this);
   }
 
-  if (unknown20 != nullptr) {
-    unknown20->release();
-    unknown20 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown20);
 }
 
 void WindProbe::update() {

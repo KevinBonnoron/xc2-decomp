@@ -20,11 +20,7 @@ namespace event {
 // Evidence: both fov keys of CamFree::OnKeyDown (1.0.0: 0x71000b0264) keep the two limits as branches ahead of one store; mm::clamp, mm::clampRef and ternaries give selects (104 instructions
 // against the game's 118).
 static f32 unknown035(f32 fov) {
-  if (fov < 5.0f) {
-    fov = 5.0f;
-  } else if (fov > 120.0f) {
-    fov = 120.0f;
-  }
+  mm::clampRef(fov, 5.0f, 120.0f);
   return fov;
 }
 

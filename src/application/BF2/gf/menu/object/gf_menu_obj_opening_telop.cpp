@@ -7,7 +7,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -25,11 +24,7 @@ static const char *const unknown004[] = {"LAY_center", "LAY_left", "LAY_right"};
 // Inferred role: image names of the three telop positions; original name unknown.
 static const char *const unknown005[] = {"IMG_center@%02d", "IMG_left@%02d", "IMG_right@%02d"};
 
-GfMenuObjOpeningTelop::GfMenuObjOpeningTelop(u32 handle) : GfMenuObject(handle), unknown24(), unknown30(nullptr) {
-  ui::UISelectObjList::CreateParam param;
-  param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown30 = ui::UISelectObjList::create(param);
-}
+GfMenuObjOpeningTelop::GfMenuObjOpeningTelop(u32 handle) : GfMenuObject(handle), unknown24(), unknown30(nullptr) { unknown30 = unknown185(); }
 
 GfMenuObjOpeningTelop::~GfMenuObjOpeningTelop() { mm::mtl::safeRelease(unknown30); }
 
@@ -50,11 +45,7 @@ void GfMenuObjOpeningTelop::initialize() {
 // __LINE__ must be 158 as in the original file: it is the line argument of operator new.
 #line 158
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   attachExternalCall(unknown001, main.unknown10);
   GfMenuObject::initialize();
 }

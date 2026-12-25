@@ -5,7 +5,6 @@
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -24,11 +23,7 @@ void GfMenuObjEventSkip::initialize() {
 // __LINE__ must be 72 as in the original file: it is the line argument of operator new.
 #line 72
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(CALL_UNKNOWN_47, main);
   }
   GfMenuObject::initialize();

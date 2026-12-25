@@ -1,10 +1,12 @@
 #include "dr/dr_calc_clip_man.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
 #include "dr/dr_calc_clip_obj.h"
 #include "dr/dr_calc_cp_plane_obj.h"
 #include "dr/dr_man.h"
+#include "ml/align.h"
 #include "ml/critical_section.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -17,18 +19,15 @@ DrCalcClipMan::DrCalcClipMan(DrMan *man, DrCalcViewWork *viewWork)
 DrCalcClipMan::~DrCalcClipMan() { release(); }
 
 void DrCalcClipMan::release() {
-  unknown10.unknown012();
+  unknown10.unknown005();
   for (int i = 0; i < 2; i++) {
-    unknown20[i].unknown012();
+    unknown20[i].unknown005();
   }
-  unknown40.unknown012();
+  unknown40.unknown005();
   for (int i = 0; i < 2; i++) {
-    unknown50[i].unknown012();
+    unknown50[i].unknown005();
   }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown70);
 }
 
 void DrCalcClipMan::update() {
@@ -37,7 +36,7 @@ void DrCalcClipMan::update() {
   DrCalcClipObj *pendingObject = unknown20[index].unknown00;
   while (pendingObject != nullptr) {
     DrCalcClipObj *next = pendingObject->unknown08;
-    unknown10.unknown010(pendingObject);
+    unknown10.unknown004(pendingObject);
     unknown7c |= 1;
     pendingObject = next;
   }
@@ -61,7 +60,7 @@ void DrCalcClipMan::update() {
         object = object->unknown08;
       } else {
         DrCalcClipObj *next = object->unknown08;
-        unknown10.unknown011(object);
+        unknown10.unknown001(object);
         delete object;
         unknown7c |= 1;
         object = next;
@@ -71,7 +70,7 @@ void DrCalcClipMan::update() {
   DrCalcCpPlaneObj *pendingPlane = unknown50[index].unknown00;
   while (pendingPlane != nullptr) {
     DrCalcCpPlaneObj *next = pendingPlane->unknown08;
-    unknown40.unknown010(pendingPlane);
+    unknown40.unknown004(pendingPlane);
     pendingPlane = next;
   }
   unknown50[index].unknown00 = nullptr;
@@ -84,7 +83,7 @@ void DrCalcClipMan::update() {
       next = plane->unknown08;
     } else {
       next = plane->unknown08;
-      unknown40.unknown011(plane);
+      unknown40.unknown001(plane);
       delete plane;
     }
     plane = next;
@@ -101,22 +100,16 @@ void DrCalcClipMan::calcBitTbl() {
   }
   if (count != 0) {
     int size = (count / 32 + 1) * 4;
-    size += (32 - size % 32) % 32;
+    size = unknown990<32>(size);
     if (unknown78 == size) {
       return;
     }
-    if (unknown70 != nullptr) {
-      mtl::MemManager::deallocate(unknown70, 0, false);
-      unknown70 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown70);
     unknown78 = size;
     unknown70 = static_cast<u32 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x20, false, "no name", 0));
     return;
   }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown70);
   unknown78 = 0;
 }
 
@@ -141,14 +134,14 @@ bool DrCalcClipMan::testPlaneClip(const mm::Vec3 &position, f32 radius) {
 DrCalcClipObj *DrCalcClipMan::createClipObj(const void *data) {
   CS lock(DrMan::getCriticalSection());
   DrCalcClipObj *object = new (m_drMan->unknown0c) DrCalcClipObj(data, m_drMan);
-  unknown20[DrMan::s_nDblStockIdx].unknown010(object);
+  unknown20[DrMan::s_nDblStockIdx].unknown004(object);
   return object;
 }
 
 DrCalcCpPlaneObj *DrCalcClipMan::createCpPlaneObj(const void *data) {
   CS lock(DrMan::getCriticalSection());
   DrCalcCpPlaneObj *plane = new (m_drMan->unknown0c) DrCalcCpPlaneObj(data);
-  unknown50[DrMan::s_nDblStockIdx].unknown010(plane);
+  unknown50[DrMan::s_nDblStockIdx].unknown004(plane);
   return plane;
 }
 

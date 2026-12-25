@@ -21,6 +21,7 @@
 #include "gf/object/gf_obj_acc.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec4.h"
+#include "mm_mtl/reference_object.h"
 
 namespace anm {
 class ExtraTruckBuffer;
@@ -63,10 +64,7 @@ void GfComEvtAnim::Asm::cleanup(u32 layer) {
   m_animAsmUpdater.unbind();
   unknown148.clear();
   unknown10->setListener(nullptr);
-  if (unknown10 != nullptr) {
-    unknown10->release();
-    unknown10 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown10);
 }
 
 void GfComEvtAnim::Asm::setup(u32 layer, GfComModel *model, anm::ResASM *resAsm, const char *state, bool isLocalSpace) {
@@ -291,18 +289,12 @@ void GfComEvtAnim::Mot::cleanup(u32 layer) {
   stop(layer);
   for (u64 i = 0; i < unknown78.size(); i++) {
     unknown18->removeControl(unknown78[i]);
-    if (unknown78[i] != nullptr) {
-      unknown78[i]->release();
-      unknown78[i] = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown78[i]);
   }
 
   m_animEventMotPoseSamper.unbind();
   m_animBlenderUpdater.unbind();
-  if (unknown18 != nullptr) {
-    unknown18->release();
-    unknown18 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown18);
 
   unknown78.clear();
   unknown100.clear();
@@ -325,10 +317,7 @@ void GfComEvtAnim::Mot::stop(u32 layer) {
 
   for (u64 i = 0; i < unknown3a8; i++) {
     unknown18->removeControl(unknown348[i]);
-    if (unknown348[i] != nullptr) {
-      unknown348[i]->release();
-      unknown348[i] = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown348[i]);
   }
 
   unknown3a8 = 0;

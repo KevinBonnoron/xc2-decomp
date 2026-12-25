@@ -14,7 +14,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -70,11 +69,7 @@ void GfMenuObjCommonDetail::open(GfMenuCallContext *context, const OpenParam &pa
 // __LINE__ must be 82 as in the original file: it is the line argument of operator new.
 #line 82
       DetailListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DetailListener();
-      listener->addRef();
-      ui::UIEventManager::get()->registObjectListener(object, listener);
-      if (listener != nullptr) {
-        listener->release();
-      }
+      unknown173(object, listener);
 // __LINE__ must be 85 as in the original file: it is the line argument of operator new.
 #line 85
       OpenParam *copy = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OpenParam();

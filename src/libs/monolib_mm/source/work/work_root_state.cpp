@@ -18,6 +18,7 @@
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "nn/os.h"
 #include "nn/time_span.h"
 #include "types.h"
@@ -99,10 +100,7 @@ void WorkRootState::standbyWork(WorkObj *work) {
     ++next;
     if ((*it)->unknown4c == WorkObj::WKSTATE_UNKNOWN_5) {
       work->wkRemoveChild(*it);
-      if (*it != nullptr) {
-        delete *it;
-        *it = nullptr;
-      }
+      MTL_SAFE_DELETE(*it);
     }
     it = next;
   }
@@ -136,19 +134,10 @@ void WorkRootState::initialize() {
 }
 
 void WorkRootState::finalize() {
-  if (_wrootst::s_pWorkRoot != nullptr) {
-    delete _wrootst::s_pWorkRoot;
-    _wrootst::s_pWorkRoot = nullptr;
-  }
+  MTL_SAFE_DELETE(_wrootst::s_pWorkRoot);
   CS cs(_wrootst::getCriticalSection());
-  if (_wrootst::s_aBitWID != nullptr) {
-    mtl::MemManager::deallocate(_wrootst::s_aBitWID, 0, false);
-    _wrootst::s_aBitWID = nullptr;
-  }
-  if (_wrootst::s_apBitWID != nullptr) {
-    mtl::MemManager::deallocate(_wrootst::s_apBitWID, 0, false);
-    _wrootst::s_apBitWID = nullptr;
-  }
+  MTL_SAFE_FREE(_wrootst::s_aBitWID);
+  MTL_SAFE_FREE(_wrootst::s_apBitWID);
 }
 
 u32 WorkRootState::allocWID(WorkObj *work) {

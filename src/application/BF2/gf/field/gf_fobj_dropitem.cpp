@@ -164,7 +164,7 @@ void GfFobjDropitem::createEffect() {
   if (setup->unknown78 == BDAT_BTL_HEAL_POT) {
     name = "cmn_200_040";
   } else {
-    if (unknown0e >= sizeof(unknown008) / sizeof(unknown008[0])) {
+    if (unknown0e >= ARRAY_COUNT(unknown008)) {
       return;
     }
     name = unknown008[unknown0e];
@@ -476,7 +476,7 @@ f32 GfFobjDropitem::emitDropitems(const EmitInfo &info) {
 }
 
 u32 GfFobjDropitem::getBdatDefineFromItemId(s32 itemId) {
-  for (u32 i = 0; i < sizeof(unknown001) / sizeof(unknown001[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown001); i++) {
     u32 bdatId = unknown001[i];
     u8 *bdat = GfDataBdat::getFP(bdatId);
     if (bdat != nullptr) {
@@ -491,7 +491,7 @@ u32 GfFobjDropitem::getBdatDefineFromItemId(s32 itemId) {
 }
 
 u32 GfFobjDropitem::getResBdatIdFromItemId(s32 itemId) {
-  for (u32 i = 0; i < sizeof(unknown001) / sizeof(unknown001[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown001); i++) {
     u32 bdatId = unknown001[i];
     u8 *bdat = GfDataBdat::getFP(bdatId);
     if (bdat != nullptr) {

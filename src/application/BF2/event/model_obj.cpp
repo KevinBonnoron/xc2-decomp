@@ -67,10 +67,7 @@ ModelObj::ModelObj(MODEL_TYPE type, u32 modelId, const OPTION &option, bool isPr
 
 ModelObj::~ModelObj() {
   mm::mtl::safeRelease(unknown128);
-  if (unknown118 != nullptr) {
-    unknown118->release();
-    unknown118 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown118);
 }
 
 // 1.0.0: 0x710009a908, 63 instructions. The first resource is the model, the second one (the archive) is optional; unknown5c is stored in the view camera of the parameters.

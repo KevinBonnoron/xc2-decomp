@@ -11,8 +11,8 @@ DevTouchInfo::DevTouchInfo() { initialize(); }
 
 void DevTouchInfo::initialize() {
   unknown00 = 0;
-  unknown08 = 0;
-  unknown0c = -1;
+  unknown08.unknown00 = 0;
+  unknown08.unknown04 = -1;
   unknown10 = 0;
   unknown20 = dev_touch_detail::s_initPos;
   unknown30 = dev_touch_detail::s_initPos;
@@ -24,7 +24,7 @@ DevTouch::DevTouch(const char *name, WorkObj *parent) : WorkObj(name, parent, 0)
 
 int DevTouch::getContactIndex(u32 contactId) {
   for (u32 i = 0; i < unknown1c0.size(); i++) {
-    if (unknown1c0[i].unknown0c == contactId) {
+    if (unknown1c0[i].unknown08.unknown04 == contactId) {
       return i;
     }
   }
@@ -34,7 +34,7 @@ int DevTouch::getContactIndex(u32 contactId) {
   }
 
   DevTouchInfo info;
-  info.unknown0c = contactId;
+  info.unknown08.unknown04 = contactId;
   int index = unknown1c0.size();
   unknown1c0.push_back(info);
   return index;
@@ -42,7 +42,7 @@ int DevTouch::getContactIndex(u32 contactId) {
 
 void DevTouch::releseContact(u32 contactId) {
   for (DevTouchInfo *it = unknown1c0.begin(); it != unknown1c0.end(); ++it) {
-    if (it->unknown0c == contactId) {
+    if (it->unknown08.unknown04 == contactId) {
       unknown1c0.erase(it);
       return;
     }
@@ -63,6 +63,18 @@ void DevTouch::itMove(u32 index, f32 x, f32 y) {
   unknown1c0[i].unknown30.y = y;
 }
 
+bool DevTouch::getPos(u32 index, mm::Vec2 &position) {
+  DevTouch *touch = get();
+  position = touch->unknown1c0[index].unknown30;
+  return touch->unknown1c0[index].unknown08.unknown002();
+}
+
+bool DevTouch::getMove(u32 index, mm::Vec2 &move) {
+  DevTouch *touch = get();
+  move = touch->unknown1c0[index].unknown50;
+  return touch->unknown1c0[index].unknown08.unknown002();
+}
+
 void DevTouch::itUp(u32 index, f32 x, f32 y) { releseContact(index); }
 
 int DevTouch::getTouchCount() { return get()->unknown1c0.size(); }
@@ -78,7 +90,7 @@ void DevTouch::wkUpdate() {
         it->unknown00 = now;
       } else {
         long elapsed = now - it->unknown00;
-        it->unknown08 = DevClock::getClock2Sec(elapsed);
+        it->unknown08.unknown00 = DevClock::getClock2Sec(elapsed);
       }
     }
   }

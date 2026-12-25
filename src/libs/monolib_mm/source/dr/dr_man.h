@@ -183,6 +183,10 @@ public:
   void openHistgramDebugWindow(WinProc *window);
   void memcpyLcDMA(void *destination, const void *source, u32 size);
   u32 getMem1AlphaFree();
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // User: DrMdoMat::setupMpfResource (0x71007f912c). With m_drMdlMan read directly it has 115 of 115 instructions and the two ALLOC_HANDLE slots swapped; value, void and reference helpers around the
+  // vertex call and the texture block keep the order or give 109 to 116.
+  DrMdlMan *getMdlMan() const { return m_drMdlMan; }
   // Inferred role: sets the seam map open mode; original name unknown. Without it ScnRenderDrSysParmAcc::setSeamMapOpenMode keeps its 5 instructions but does not match.
   void unknown073(bool seamMapOpenMode) { m_seamMapOpenMode = seamMapOpenMode; }
   void setGblIdx(s32 id);

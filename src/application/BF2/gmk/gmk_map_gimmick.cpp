@@ -94,9 +94,7 @@ void GmkMapGimmick::createGobInst() {
 
 void GmkMapGimmick::disposeGobInst() {
   if (unknown60 != gf::unknown020) {
-    unbindToGameObj(unknown60);
-    gf::GfObjUtil::destroy(unknown60);
-    unknown60 = gf::unknown020;
+    unknown098(unknown60);
   }
 }
 

@@ -74,17 +74,21 @@ public:
     SHAPE_TYPE_UNKNOWN_3 = 3, // Inferred role: box; original name unknown.
   };
 
+  // Inferred role: the three values of a shape size; original name unknown. A struct and not an f32[3]: the thunk of GmkLandmark::onLeavePhantom (0x7100605e1c)
+  // keeps `this` - 0x48 apart from the offset of the list node, which clang only does when byte 0x38 of CreateInfo is a member and not an array element.
+  struct unknown002 {
+    f32 x;
+    f32 y;
+    f32 z;
+  };
+
   struct CreateInfo {
-    CreateInfo() : unknown00(SHAPE_TYPE_UNKNOWN_0), unknown10(0.0f, 0.0f, 0.0f), unknown20(0.0f, 0.0f, 0.0f), m_iGmkPhantomEventListener(nullptr), unknown48(false) {
-      for (u32 i = 0; i < 3; i++) {
-        unknown30[i] = 0.0f;
-      }
-    }
+    CreateInfo() : unknown00(SHAPE_TYPE_UNKNOWN_0), unknown10(0.0f, 0.0f, 0.0f), unknown20(0.0f, 0.0f, 0.0f), m_iGmkPhantomEventListener(nullptr), unknown48(false) { unknown30 = unknown002(); }
 
     ShapeType unknown00;                                  // Inferred role: shape type; original member name unknown.
     mm::Vec3 unknown10;                                   // Inferred role: position; original member name unknown.
     mm::Vec3 unknown20;                                   // Inferred role: rotation; original member name unknown.
-    f32 unknown30[3];                                     // Inferred role: size; original member name unknown.
+    unknown002 unknown30;                                 // Inferred role: size; original member name unknown.
     IGmkPhantomEventListener *m_iGmkPhantomEventListener; // Inferred role: listener; original member name unknown.
     bool unknown48;                                       // Inferred role: check party; original member name unknown.
   };

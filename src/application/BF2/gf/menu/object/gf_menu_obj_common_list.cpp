@@ -10,7 +10,6 @@
 #include "mm_math/mm_rect.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_fit_plugin.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -42,11 +41,7 @@ void GfMenuObjCommonList::initialize() {
 // __LINE__ must be 112 as in the original file: it is the line argument of operator new.
 #line 112
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(unknown001, main);
     setupPlugin(unknown18);
   }

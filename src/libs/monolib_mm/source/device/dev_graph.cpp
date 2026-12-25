@@ -1,4 +1,5 @@
 #include "ml/dev_graph.h"
+#include "mtl/mem_release.h"
 
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_depth_ctl.h"
@@ -572,10 +573,7 @@ bool DevGraph::wkStandbyLogout() {
   m_graphQue->removeQue(unknown338);
   unknown338 = nullptr;
   unknown340 = nullptr;
-  if (m_graphQue != nullptr) {
-    delete m_graphQue;
-    m_graphQue = nullptr;
-  }
+  MTL_SAFE_DELETE(m_graphQue);
   if (!grlib::CGLibManager::isReleaseOk()) {
     return true;
   }
