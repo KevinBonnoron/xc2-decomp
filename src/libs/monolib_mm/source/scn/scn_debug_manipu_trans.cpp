@@ -344,13 +344,7 @@ void ScnDebugManipuTrans::render(DebDraw *debDraw) {
       debDraw->setCol(0.0f, 0.8f, 0.8f, 1.0f);
     }
     debDraw->setOrtho();
-    debDraw->begin(3, 5);
-    debDraw->add(first);
-    debDraw->add(second);
-    debDraw->add(third);
-    debDraw->add(fourth);
-    debDraw->add(first);
-    debDraw->end();
+    unknown012(debDraw, first, second, third, fourth);
     break;
   }
   }

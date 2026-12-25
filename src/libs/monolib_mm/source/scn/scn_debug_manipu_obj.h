@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "ml/attr_transform.h"
+#include "ml/cache_draw.h"
 #include "ml/scn_util.h"
 #include "ml/threadval.h"
 #include "mm_math/mm_mat44.h"
@@ -12,7 +13,6 @@
 
 namespace ml {
 
-class DebDraw;
 class EventView;
 class Scn;
 
@@ -52,6 +52,17 @@ public:
   }
   // Inferred role: the screen line from the origin to an axis end hits the pick rectangle and the axis is not locked; original name unknown.
   bool unknown006(const mm::Vec3 &axis, const mm::Vec3 &origin, const mm::Rect<int> &rect, int mask) const { return ScnUtil::checkLineRect(axis, origin, rect) && (unknown14 & mask) == 0; }
+  // Inferred role: draws the outline of the screen square of the free move; original name unknown.
+  // The colour choice before it stays in the callers: with it the helper is not inlined (991 instructions against 1037 in ScnDebugManipuScale::render).
+  static void unknown012(DebDraw *debDraw, const mm::Vec3 &first, const mm::Vec3 &second, const mm::Vec3 &third, const mm::Vec3 &fourth) {
+    debDraw->begin(3, 5);
+    debDraw->add(first);
+    debDraw->add(second);
+    debDraw->add(third);
+    debDraw->add(fourth);
+    debDraw->add(first);
+    debDraw->end();
+  }
   ScnDebugManipuObj(SCNMANIPU type, Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale);
   virtual ~ScnDebugManipuObj() {}
   virtual bool checkMouseButtonDown(EventView *event) = 0;

@@ -394,7 +394,7 @@ void DrPixlShadowCacheMan::shadowmapRender(int index) {
     f32 vec[4];
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("deptTex");
+    int location = shader->unknown001()->getTextureLocation("deptTex");
     bool isSet = false;
     for (int i = 0; i < unknown187a4; i++) {
       DrPixlShadowCacheObj &obj = table.m_drPixlShadowCacheObj[i];
