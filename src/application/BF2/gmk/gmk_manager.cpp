@@ -2254,8 +2254,6 @@ bool getWaterHeight(f32 &height, const mm::Vec3 &position, f32 range) {
   start.y += range * 0.5f;
   mm::Vec3 end = position;
   end.y -= range * 0.5f;
-  // Repeats the four stores of length, margin and flags of isPointBehindGround (ruling 8, see the comment there): the nine functions that hold them are in six files, and a
-  // ColiCheckConfig constructor with them breaks ten functions.
   fw::ColiCheckConfig config;
   config.unknown00 = 9;
   config.unknown10 = 1;

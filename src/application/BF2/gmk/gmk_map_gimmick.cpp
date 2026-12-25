@@ -231,7 +231,7 @@ void GmkMapGimmick::seqInit(f32) {
   unknown50 = &GmkMapGimmick::seqUpdate;
 }
 
-// Repeats the body of gmk::isPointBehindGround (ruling 8, see the comment there): the call costs 275 against the inline threshold 275, so it is not inlined and
+// Repeats the body of gmk::isPointBehindGround (ruling 8): the call costs 275 against the inline threshold 275, so it is not inlined and
 // seqUpdate is 123 instructions against 164.
 // Forms of the function measured for a lower cost: a nested pair of members in ColiCheckConfig (270, no other site shows one), early return, flag, ternary, reference to the camera position
 // (all 275 or the standalone copy no longer matches). The constructor of ColiCheckConfig leaves the cost at 275.
