@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -185,18 +186,8 @@ struct CLCapsuleWork {
 
   // Inferred helper: position along the axis of the point at `delta` from the start point, clamped to the capsule (0 at the start, 1 at the end); original name
   // unknown. Evidence: the same block starts the sphere/capsule tests of Result and Simple (isSphereCapsule, isSphereInCapsule, isCapsuleSphere and isCapsuleInCapsule,
-  // e.g. Result::isSphereInCapsule 0x71008d8728); the helper matches in all eight (measured 2026-12-05). Used by the two Result tests that were written with it; the
-  // other six keep the written-out block they have on main.
-  f32 unknown001(const mm::Vec3 &delta) const {
-    f32 rate = delta.unknown005(unknown20) * unknown58;
-    if (rate < 0.0f) {
-      rate = 0.0f;
-    }
-    if (rate > 1.0f) {
-      rate = 1.0f;
-    }
-    return rate;
-  }
+  // e.g. Result::isSphereInCapsule 0x71008d8728).
+  f32 unknown001(const mm::Vec3 &delta) const { return mm::unknown033(delta.unknown005(unknown20) * unknown58); }
 
   // Inferred helper: true when a sphere is outside the bounds of the capsule, tested on x, z and then y; original name unknown. Evidence: the same three tests open
   // Result::isSphereCapsule and Result::isSphereInCapsule (0x71008d8728), which matches with it; the test also matches as a helper in isSphereCapsule (measured

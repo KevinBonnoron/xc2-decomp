@@ -17,6 +17,7 @@
 #include "dr/dr_res_mdo_seam_wrk_light.h"
 #include "dr/dr_res_mdo_seam_wrk_low.h"
 #include "dr/dr_res_mdo_seam_wrk_mpf.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
 
@@ -100,7 +101,7 @@ void DrMdoCtlSeamRead::updateReadCall() {
   }
   if ((m_drResMdoSeamRead.unknown4c & 0x110) == 0) {
     int readMax = m_drResMdoSeamRead.getReadMax();
-    int num = readMax < count ? readMax : count;
+    int num = mm::min(readMax, count);
     for (int i = 0; i < num; i++) {
       (this->*s_pSeamReadCall[waits[i].unknown0a])(&waits[i]);
       unknownc84 |= 1 << waits[i].unknown0a;

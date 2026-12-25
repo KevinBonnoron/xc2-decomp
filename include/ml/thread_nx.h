@@ -31,6 +31,14 @@ public:
   u64 getID() const override;
   CPUID getCPUID() const override;
 
+  // Inferred role: destroys the thread handle; original name unknown.
+  void unknown001() {
+    if (m_handle != nullptr) {
+      nn::os::DestroyThread(m_handle);
+      m_handle = nullptr;
+    }
+  }
+
   nn::os::ThreadType *m_handle;
   u64 m_ID;
   CPUID m_CPUID;

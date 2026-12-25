@@ -1735,7 +1735,7 @@ bool GfMenuCharDataAdapter::update_BL_ChangeBtnIcon(const DataParamAcc &acc) {
   DataParamAcc driverAcc(OBJECT_TYPE_PC, GfDataBlade::getSetDriver(acc.getValidBdatId()), GIMMICK_TYPE_UNKNOWN_0);
   bool result = false;
   if (driverAcc.isValid()) {
-    for (u32 slot = 0; slot < sizeof(unknown001) / sizeof(unknown001[0]); slot++) {
+    for (u32 slot = 0; slot < ARRAY_COUNT(unknown001); slot++) {
       if (driverAcc.getBlade(slot, false) == acc.getValidBdatId()) {
         s16 icon = GfMenuObjUtil::getBtnIconNumber(unknown001[slot]);
         setNumber(GfMenuBdat::getIconImageIndex(icon));

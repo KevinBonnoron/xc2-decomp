@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "framework/message/message_object.h"
+#include "framework/object/updatable_object.h"
 #include "gf/object/component/gf_component.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -102,6 +103,34 @@ public:
   void procMsgObjectDamage(fw::MessageObject *object, MsgObjectDamage &message);
   void procMsgObjectHealHp(fw::MessageObject *object, MsgObjectHealHp &message);
   void setAlpha(u32 type, f32 alpha);
+  // Inferred role: status of an object, nullptr without one; original name unknown.
+  static GfStatusProperty *unknown001(const fw::UpdatableObject *obj) {
+    if (obj != nullptr) {
+      GfComProperty *property = obj->getComponent<GfComProperty>();
+      if (property != nullptr) {
+        return property->unknown10.get();
+      }
+    }
+    return nullptr;
+  }
+  // Inferred role: debug flags of an object, nullptr without them; original name unknown.
+  static GfDebugStatusProperty *unknown002(const fw::UpdatableObject *obj) {
+    if (obj != nullptr) {
+      GfComProperty *property = obj->getComponent<GfComProperty>();
+      if (property != nullptr) {
+        return property->unknown30.get();
+      }
+    }
+    return nullptr;
+  }
+  // Inferred role: environment of an object, nullptr without one; original name unknown.
+  static GfEnvProperty *unknown003(const fw::UpdatableObject &obj) {
+    GfComProperty *property = obj.getComponent<GfComProperty>();
+    if (property != nullptr) {
+      return property->unknown28.get();
+    }
+    return nullptr;
+  }
 
   mm::mtl::IntrusivePtr<GfStatusProperty> unknown10;   // Inferred role: status; original member name unknown.
   mm::mtl::UniquePtr<GfTargetProperty> unknown18;      // Inferred role: target; original member name unknown.

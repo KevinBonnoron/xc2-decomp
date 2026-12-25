@@ -1,17 +1,9 @@
 #include "gmk/gmk_precious.h"
-#include "eflib/effect_send_param.h"
-#include "gf/object/gf_obj_setup.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
-#include "mm_math/mm_mat44.h"
-#include "mm_math/mm_quat.h"
-#include "mm_mtl/rtti.h"
 
-#include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_param_manager.h"
-#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
-#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/field/gf_fobj_manager.h"
 #include "gf/game/gf_game_cond.h"
@@ -25,14 +17,19 @@
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/util/gf_item_util.h"
 #include "gmk/gmk_active_list.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/rtti.h"
 
 namespace fw {
 enum EF_CATEGORY : int;
@@ -62,9 +59,8 @@ void GmkPrecious::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gm
   gf::GfItemUtil::isPrecious(unknown00);
   unknown02 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
   unknown04 = bdat.getValCheck("QuestID", id, BDAT_TYPE_UNKNOWN_2);
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+  m_questFlagCond = QuestFlagCond(bdat, id);
   m_timeCond.unknown08 = bdat.getValCheck("POP_TIME", id, BDAT_TYPE_UNKNOWN_3);
   m_weatherCond.unknown08 = bdat.getValCheck("popWeather", id, BDAT_TYPE_UNKNOWN_1);
 }
@@ -96,7 +92,7 @@ int GmkPrecious::getGameFlagId() const { return m_createInfo.unknown18 + 0xb7ef;
 
 void GmkPrecious::create(const CreateInfo &info) {
   AGmkBase::create(info);
-  f32 popDist = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_34, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 popDist = unknown921(WILDCARD_UNKNOWN_34);
   m_distCond.unknown00 = popDist * popDist;
 }
 
@@ -137,9 +133,7 @@ void GmkPrecious::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown58, 1.0f);
   } else {
-    unbindToGameObj(unknown58);
-    gf::GfObjUtil::destroy(unknown58);
-    unknown58 = gf::unknown020;
+    unknown098(unknown58);
   }
 }
 
@@ -239,7 +233,7 @@ void GmkPrecious::createMenuIcon() {
   param.unknown00 = icon;
   param.unknown10 = AGmkBase::m_createBaseInfo.m_xform->unknown00;
   const int unknown001 = 42; // Inferred role: wildcard data column of the precious icon offset; original name unknown.
-  gf::GfMenuBdat::getMenuOffset(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 1, unknown001, BDAT_TYPE_UNKNOWN_2).valueU16, param.m_menuOffset);
+  gf::GfMenuBdat::getMenuOffset(unknown922(unknown001), param.m_menuOffset);
   gf::GfMenuObjFieldIcon::open(unknown68, param);
 }
 
@@ -292,7 +286,7 @@ void GmkPrecious::validateXform() {
       position = m_createBaseInfo.m_xform->unknown00;
     }
   }
-  position.y = position.y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_35, BDAT_TYPE_UNKNOWN_8).valueF32;
+  position.y = position.y + unknown921(WILDCARD_UNKNOWN_35);
   if (unknown58 != gf::unknown020) {
     gf::GfObjSetupFieldObj *setup = mm::mtl::dynamicCast<gf::GfObjSetupFieldObj>(gf::GfObjManager::getObjInfo(unknown58)->unknown30);
     const Xform *xform = m_createBaseInfo.m_xform;

@@ -5,6 +5,7 @@
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -295,13 +296,7 @@ void IDColiUtilMath::getNearLineToPoint(mm::Vec3 &near, const mm::Vec3 &start, c
   mm::Vec3 direction = end - start;
   f32 lengthSq = direction.unknown005(direction);
   mm::Vec3 offset = point - start;
-  f32 rate = direction.unknown005(offset) / lengthSq;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = mm::unknown033(direction.unknown005(offset) / lengthSq);
   near = direction * rate;
   near.x = start.x + near.x;
   near.y = start.y + near.y;

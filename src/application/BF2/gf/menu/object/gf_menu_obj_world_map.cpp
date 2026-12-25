@@ -46,7 +46,6 @@
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/stream/ui_stream_manager.h"
@@ -99,77 +98,45 @@ void GfMenuObjWorldMap::initialize() {
 // __LINE__ must be 272 as in the original file: it is the line argument of operator new.
 #line 272
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   u32 world = acc.searchChild("LAY_world");
 // __LINE__ must be 277 as in the original file: it is the line argument of operator new.
 #line 277
   WorldListener *worldListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WorldListener(this);
-  worldListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(world, worldListener);
-  if (worldListener != nullptr) {
-    worldListener->release();
-  }
+  unknown173(world, worldListener);
   u32 worldMap = acc.searchChild("LAY_worldmap");
 // __LINE__ must be 281 as in the original file: it is the line argument of operator new.
 #line 281
   WorldMapListener *worldMapListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WorldMapListener(this);
-  worldMapListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(worldMap, worldMapListener);
-  if (worldMapListener != nullptr) {
-    worldMapListener->release();
-  }
+  unknown173(worldMap, worldMapListener);
   u32 mapSelect = acc.searchChild("LAY_map_sellect");
 // __LINE__ must be 285 as in the original file: it is the line argument of operator new.
 #line 285
   MapSelectListener *mapSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MapSelectListener(this);
-  mapSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(mapSelect, mapSelectListener);
-  if (mapSelectListener != nullptr) {
-    mapSelectListener->release();
-  }
+  unknown173(mapSelect, mapSelectListener);
   setFSInputObject(0, mapSelect);
   u32 zoneSelect = acc.searchChild("LAY_zone_sellect");
 // __LINE__ must be 290 as in the original file: it is the line argument of operator new.
 #line 290
   ZoneSelectListener *zoneSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ZoneSelectListener(this);
-  zoneSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(zoneSelect, zoneSelectListener);
-  if (zoneSelectListener != nullptr) {
-    zoneSelectListener->release();
-  }
+  unknown173(zoneSelect, zoneSelectListener);
   setFSInputObject(1, zoneSelect);
   u32 pointSelect = acc.searchChild("LAY_point_sellect");
 // __LINE__ must be 295 as in the original file: it is the line argument of operator new.
 #line 295
   PointSelectListener *pointSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PointSelectListener(this);
-  pointSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(pointSelect, pointSelectListener);
-  if (pointSelectListener != nullptr) {
-    pointSelectListener->release();
-  }
+  unknown173(pointSelect, pointSelectListener);
   setFSInputObject(2, pointSelect);
   u32 zoneMap = acc.searchChild("LAY_zonemap");
 // __LINE__ must be 300 as in the original file: it is the line argument of operator new.
 #line 300
   ZoneMapListener *zoneMapListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ZoneMapListener(this);
-  zoneMapListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(zoneMap, zoneMapListener);
-  if (zoneMapListener != nullptr) {
-    zoneMapListener->release();
-  }
+  unknown173(zoneMap, zoneMapListener);
   u32 iconFilter = acc.searchChild("LAY_icon_filter");
 // __LINE__ must be 304 as in the original file: it is the line argument of operator new.
 #line 304
   IconFilterListener *iconFilterListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) IconFilterListener(this);
-  iconFilterListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(iconFilter, iconFilterListener);
-  if (iconFilterListener != nullptr) {
-    iconFilterListener->release();
-  }
+  unknown173(iconFilter, iconFilterListener);
   // Ruling 3 (2026-11-13): the game shares stack slots between locals whose lifetimes do not overlap (the first three
   // UISelectObjList::CreateParam sit in the slot of the UIObjectAcc `filter`, the CreateParam of the filter block has its own slot,
   // the last CreateParam and the three UIListInfoBase::SetupParam sit in the slot of the CursorSetting): five block scopes.
@@ -496,9 +463,7 @@ void GfMenuObjWorldMap::MapSelectListener::reciveEvent(const ui::EventData &even
     GfMenuReference::setReferenceWorldMapID(m_menuObjWorldMap->m_menuIDList->getContents(index).unknown00);
     refreshMapSelect(acc, m_menuObjWorldMap->m_menuIDList, m_menuObjWorldMap->unknown30, m_menuObjWorldMap->m_menuIDList->getIndex(true));
     sendEvent(owner.searchChild("LAY_worldmap"), GfMenuTypes::unknown003_257, m_menuObjWorldMap->m_menuIDList->getContents(index).unknown00, 0);
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:
@@ -738,9 +703,7 @@ void GfMenuObjWorldMap::ZoneSelectListener::reciveEvent(const ui::EventData &eve
       int page = m_menuObjWorldMap->unknown40->getIndex(true);
       m_menuObjWorldMap->unknown40->getContents(index);
       refreshZoneSelect(acc, m_menuObjWorldMap->unknown40, m_menuObjWorldMap->unknown48, page);
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
       return;
     }
     break;

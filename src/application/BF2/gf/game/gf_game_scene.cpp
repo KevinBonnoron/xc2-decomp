@@ -84,6 +84,7 @@
 #include "gmk/gmk_dmg_gimmick.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
@@ -1091,7 +1092,7 @@ void GfGameScene::gevItemAdd(u32 item, int count) {
   for (u32 crystal = start; crystal < end; crystal++) {
     crystalCount += GfItemUtil::getItemBoxCount(crystal);
   }
-  GfGameFlag::setLocal(8, FLAG_UNKNOWN_2133, crystalCount > 0xff ? 0xff : crystalCount);
+  GfGameFlag::setLocal(8, FLAG_UNKNOWN_2133, mm::min(0xffu, crystalCount));
   if (count > 0) {
     if (GfDataItem::isHomuraCookItem(item)) {
       addAchievementCount(ACHIEVEMENT_STATS_UNKNOWN_70, count);
@@ -1239,7 +1240,7 @@ void GfGameScene::playEventSequenceStart(u32 event) {
     break;
   case EVENT_UNKNOWN_41007: {
     u32 money = GfDataUtil::getMoney();
-    GfGameFlag::setLocal(16, FLAG_UNKNOWN_1551, money > 0xffff ? 0xffff : money);
+    GfGameFlag::setLocal(16, FLAG_UNKNOWN_1551, mm::min(0xffffu, money));
     break;
   }
   }

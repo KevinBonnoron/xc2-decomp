@@ -11,6 +11,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/reference_object.h"
 
 namespace anm {
 class ExtraTruckBuffer;
@@ -41,10 +42,7 @@ void GfComPackAnim::Mot::stop(u32 layer) {
 
   m_animSinglePoseSamper.unbind();
   m_animControlUpdater.unbind();
-  if (unknown08 != nullptr) {
-    unknown08->release();
-    unknown08 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown08);
 }
 
 void GfComPackAnim::Mot::setup(GfComModel *model, u32 layer) { this->m_comModel = model; }

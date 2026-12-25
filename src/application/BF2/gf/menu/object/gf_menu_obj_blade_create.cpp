@@ -52,7 +52,6 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
-#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -1341,9 +1340,7 @@ void GfMenuObjBladeCreate::CrystalSelectListener::reciveEvent(const ui::EventDat
     m_pageContext->unknown48->setIndex(index);
     m_menuObjBladeCreate->unknown1150->setIndex(m_pageContext->unknown48->getIndex(true));
     m_menuObjBladeCreate->refreshCrystalList();
-    if (prev != 0xffffffff && index != prev) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(prev, index);
     break;
   }
   case 8:
@@ -1462,9 +1459,7 @@ void GfMenuObjBladeCreate::BoosterSelectListener::reciveEvent(const ui::EventDat
       } else {
         m_pageContext->m_menuModelView->removeEffect(prev + 9);
       }
-      if (prev != 0xffffffff && index != prev) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(prev, index);
     }
     break;
   }
@@ -1475,9 +1470,9 @@ void GfMenuObjBladeCreate::BoosterSelectListener::reciveEvent(const ui::EventDat
         if (index < static_cast<int>(m_pageContext->unknown50->getSize())) {
           GfMenuObject::sendOpenEvent(acc.searchChild("LAY_bst_select_dialog"), 0, 0.0f);
         } else {
-          ui::EventData next;
-          next.unknown00 = GfMenuTypes::unknown003_257;
-          GfMenuObject::sendEvent(acc.unknown10, next, 0.0f);
+          ui::EventData event;
+          event.unknown00 = GfMenuTypes::unknown003_257;
+          GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
         }
         GfMenuObject::disableFSInput();
         GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
@@ -1618,12 +1613,7 @@ void GfMenuObjBladeCreate::ResultListener::reciveEvent(const ui::EventData &even
       acc.setLayout(image.unknown10, "blade");
       GfMenuObjUtil::ImageParam imageParam;
       if (GfMenuObjUtil::getImageParam(1, blade, imageParam, 1)) {
-        mm::Vec2 scale;
-        image.getScale(scale);
-        scale.x = imageParam.unknown04 * scale.x;
-        scale.y = imageParam.unknown04 * scale.y;
-        image.setScale(scale);
-        GfMenuObjUtil::addPos(image.unknown10, imageParam.unknown00, imageParam.unknown02);
+        unknown181(image, imageParam);
       }
       GfMenuObjUtil::CtrlParam param;
       param.unknown004("fade_in_r");

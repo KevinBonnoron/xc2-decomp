@@ -4,6 +4,7 @@
 #include "framework/resource/common_resource.h"
 #include "gf/gf_allocator.h"
 #include "mm_mtl/allocator.h"
+#include "mm_mtl/reference_object.h"
 #include "mtl/mem_manager.h"
 #include "scn/scn_obj_acc.h"
 
@@ -191,12 +192,7 @@ bool GfAssetResource::isFinishLoad() const {
 
 bool GfAssetResource::isValidData() const { return isFinishLoad() && getAssetData() != nullptr; }
 
-void GfAssetResource::destroyStreamObject() {
-  if (unknownc8 != nullptr) {
-    unknownc8->release();
-    unknownc8 = nullptr;
-  }
-}
+void GfAssetResource::destroyStreamObject() { mm::mtl::safeRelease(unknownc8); }
 
 void GfAssetResource::setupStreamObject() {
   if (unknownc8 == nullptr) {

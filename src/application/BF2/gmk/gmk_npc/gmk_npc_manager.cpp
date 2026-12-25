@@ -20,6 +20,7 @@
 #include "gmk/gmk_cond.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_npc/gmk_npc.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_list.h"
 
@@ -185,7 +186,7 @@ void GmkNpcManager::update(f32 deltaTime) {
   if (num <= unknown38) {
     unknown38 = 0;
   }
-  u32 updateNum = unknown34 < num ? unknown34 : num;
+  u32 updateNum = mm::min(unknown34, num);
   for (u32 i = 0; i < updateNum; i++, unknown38++) {
     if (num <= unknown38) {
       unknown38 = 0;

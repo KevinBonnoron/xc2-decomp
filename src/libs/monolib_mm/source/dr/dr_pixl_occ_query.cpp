@@ -1,5 +1,6 @@
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
@@ -47,10 +48,7 @@ DrPixlOccQuery::DrPixlOccQuery(DrMan *man, DrPixlMan *pixlMan) : unknown00(man),
 
 DrPixlOccQuery::~DrPixlOccQuery() {
   unknown48.unknown002();
-  if (unknown40 != nullptr) {
-    mtl::MemManager::deallocate(unknown40, 0, false);
-    unknown40 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown40);
 }
 
 void DrPixlOccQuery::begin() {
@@ -58,7 +56,7 @@ void DrPixlOccQuery::begin() {
   m_drShdDataList->bindShdBoxVertex();
   unknown28 = 0;
   m_drShdDataObj->setupShader(0u);
-  unknown24 = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_POST");
+  unknown24 = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_POST");
 }
 
 DrResQueryObj *DrPixlOccQuery::createObj() {

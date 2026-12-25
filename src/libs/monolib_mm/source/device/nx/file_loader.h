@@ -1,7 +1,7 @@
 #pragma once
 #include <stddef.h>
 
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "nn/fs.h"
 #include "nn/result.h"
 #include "types.h"
@@ -21,12 +21,7 @@ public:
   void readFile();
 
   // Inferred role: frees the data; original name unknown.
-  void unknown001() {
-    if (unknown10 != nullptr) {
-      mtl::MemManager::deallocate(unknown10, 0, false);
-      unknown10 = nullptr;
-    }
-  }
+  void unknown001() { MTL_SAFE_FREE(unknown10); }
 
   nn::fs::FileHandle unknown00; // Inferred role: file; original member name unknown.
   bool unknown08;               // Inferred role: file opened; original member name unknown.

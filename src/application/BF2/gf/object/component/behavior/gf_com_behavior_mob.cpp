@@ -43,7 +43,6 @@
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
-#include "mm_mtl/vector.h"
 #include "navi/nvmsh_ac_obj.h"
 
 namespace gf {
@@ -97,10 +96,7 @@ const mm::Quat &GfComBehaviorMob::getRot() const { return unknown08->getComponen
 fw::ColiMoveObject *GfComBehaviorMob::getColiObject() const {
   GfComCollider *collider = unknown08->getComponent<GfComCollider>();
   if (collider != nullptr) {
-    fw::ColiObject *coli = collider->unknown18[0];
-    if (coli != nullptr) {
-      return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
-    }
+    return collider->unknown002();
   }
 
   return nullptr;

@@ -1,27 +1,26 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "mm_math/mm_col3.h"
 #include "types.h"
 
 namespace ml {
 class DrMan;
 
-class DrFogObj {
+class DrFogObj : public unknown199<DrFogObj> {
 public:
   DrFogObj(DrMan *man);
   virtual ~DrFogObj() {}
   virtual void update() {}
 
-  DrFogObj *unknown08; // Inferred role: previous fog; original member name unknown.
-  DrFogObj *unknown10; // Inferred role: next fog; original member name unknown.
-  DrMan *m_drMan;      // Inferred role: dr man; original member name unknown.
-  mm::Col3 unknown20;  // Inferred role: color; original member name unknown.
-  mm::Col3 unknown2c;  // Inferred role: side color; original member name unknown.
-  mm::Col3 unknown38;  // Inferred role: sun color; original member name unknown.
-  f32 unknown44;       // Inferred role: near; original member name unknown.
-  f32 unknown48;       // Inferred role: far; original member name unknown.
-  f32 unknown4c;       // Inferred role: str; original member name unknown.
+  DrMan *m_drMan;     // Inferred role: dr man; original member name unknown.
+  mm::Col3 unknown20; // Inferred role: color; original member name unknown.
+  mm::Col3 unknown2c; // Inferred role: side color; original member name unknown.
+  mm::Col3 unknown38; // Inferred role: sun color; original member name unknown.
+  f32 unknown44;      // Inferred role: near; original member name unknown.
+  f32 unknown48;      // Inferred role: far; original member name unknown.
+  f32 unknown4c;      // Inferred role: str; original member name unknown.
   f32 unknown50;
   f32 unknown54; // Inferred role: pow; original member name unknown.
   f32 unknown58;

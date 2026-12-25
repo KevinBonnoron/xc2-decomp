@@ -12,6 +12,7 @@
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
 #include "mm_mtl/hash.h"
+#include "mm_mtl/reference_object.h"
 
 namespace fw {
 
@@ -29,26 +30,17 @@ AssetManager::AssetManager(mm::mtl::IAllocator *allocator, u32 capacity) : unkno
 
 AssetManager::~AssetManager() {
   while (unknown18.size() != 0) {
-    if (unknown18[unknown18.size() - 1] != nullptr) {
-      unknown18[unknown18.size() - 1]->release();
-      unknown18[unknown18.size() - 1] = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown18[unknown18.size() - 1]);
   }
   unknown18.clear();
 
   while (unknown40.size() != 0) {
-    if (unknown40[unknown40.size() - 1] != nullptr) {
-      unknown40[unknown40.size() - 1]->release();
-      unknown40[unknown40.size() - 1] = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown40[unknown40.size() - 1]);
   }
   unknown40.clear();
 
   while (unknown68.size() != 0) {
-    if (unknown68[unknown68.size() - 1] != nullptr) {
-      unknown68[unknown68.size() - 1]->release();
-      unknown68[unknown68.size() - 1] = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown68[unknown68.size() - 1]);
   }
   unknown68.clear();
 }

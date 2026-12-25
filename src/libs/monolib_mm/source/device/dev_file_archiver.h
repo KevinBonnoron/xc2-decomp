@@ -9,7 +9,7 @@
 #include "mm_mtl/singleton.h"
 #include "mm_mtl/vector.h"
 #include "mtl/alloc_handle.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace ml {
@@ -29,12 +29,7 @@ public:
 
   // Inferred type: archive added by addArchive; the original type name is unknown.
   struct unknown002 {
-    ~unknown002() {
-      if (unknown1e0 != nullptr) {
-        mtl::MemManager::deallocate(unknown1e0, 0, false);
-        unknown1e0 = nullptr;
-      }
-    }
+    ~unknown002() { MTL_SAFE_FREE(unknown1e0); }
 
     mm::mtl::FixStr<128> unknown00;                                       // Inferred role: archive name, compared by removeArchive; original member name unknown.
     mm::mtl::FixStr<128> unknown84;                                       // Inferred role: archive path, copied into FileInfoResult; original member name unknown.

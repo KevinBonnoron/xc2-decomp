@@ -60,7 +60,7 @@ static const u16 unknown016[] = {
 
 // Inferred role: bdat id of the event list holding the event; original name unknown.
 static u32 unknown001(u32 event) {
-  for (const unknown067 *list = unknown014; list != unknown014 + sizeof(unknown014) / sizeof(unknown014[0]); list++) {
+  for (const unknown067 *list = unknown014; list != unknown014 + ARRAY_COUNT(unknown014); list++) {
     u8 *bdat = GfDataBdat::getFP(list->bdat);
     u32 top = Bdat::getIdTop(bdat);
     u32 end = top + Bdat::getIdCount(bdat);
@@ -77,7 +77,7 @@ int GfDataEvent::getEventPlayFlag(u32 event) {
     return -1;
   }
 
-  for (int list = 0; list < static_cast<int>(sizeof(unknown014) / sizeof(unknown014[0])); list++) {
+  for (int list = 0; list < static_cast<int>(ARRAY_COUNT(unknown014)); list++) {
     u8 *bdat = GfDataBdat::getFP(unknown014[list].bdat);
     if (static_cast<int>(event) < Bdat::getIdTop(bdat) + Bdat::getIdCount(bdat)) {
       if (Bdat::getIdCount(bdat) >= unknown014[list].playFlagCount) {
@@ -124,7 +124,7 @@ static u32 findEventID(u8 *bdat, const char *name) {
 }
 
 u32 GfDataEvent::getEventID(const char *name) {
-  for (u64 i = 0; i < sizeof(unknown014) / sizeof(unknown014[0]); i++) {
+  for (u64 i = 0; i < ARRAY_COUNT(unknown014); i++) {
     u32 event = findEventID(GfDataBdat::getFP(unknown014[i].bdat), name);
     if (event != 0) {
       return event;
@@ -203,7 +203,7 @@ bool GfDataEvent::isBladeQuestEvent(u32 event) { return event - EVENT_UNKNOWN_20
 bool GfDataEvent::isScenarioEvent(u32 event) { return event - EVENT_UNKNOWN_10001 < EVENT_UNKNOWN_604; }
 
 bool GfDataEvent::isSaveScenarioEvent(u32 event) {
-  for (u32 index = 0; index < sizeof(unknown016) / sizeof(unknown016[0]); index++) {
+  for (u32 index = 0; index < ARRAY_COUNT(unknown016); index++) {
     if (unknown016[index] == event) {
       return true;
     }

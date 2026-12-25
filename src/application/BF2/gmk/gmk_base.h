@@ -4,8 +4,10 @@
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
+#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -142,6 +144,12 @@ public:
   void createBase(const CreateBaseInfo &info);
   void bindToGameObj(gf::GF_OBJ_HANDLE *handle) const;
   void unbindToGameObj(gf::GF_OBJ_HANDLE *handle) const;
+  // Inferred helper: unbinds and destroys a game object of the gimmick and forgets its handle; original name unknown.
+  void unknown098(gf::GF_OBJ_HANDLE *&handle) {
+    unbindToGameObj(handle);
+    gf::GfObjUtil::destroy(handle);
+    handle = gf::unknown020;
+  }
   int findBdatRowIndex() const;
   mm::Mat44 &getMatrix(mm::Mat44 &matrix, bool isRotation) const;
   mm::Vec3 &getPositionInShape(mm::Vec3 &position, bool isRandom) const;

@@ -1,4 +1,5 @@
 #include "ml/proc_desktop.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -117,9 +118,8 @@ void ProcDesktop::setSimpleCost(bool isSimpleCost) { _dsk::s_flg = !isSimpleCost
 
 ProcDesktop::~ProcDesktop() {
   unknown218 = 0;
-  if (unknown220.isValid() && unknown210 != nullptr) {
-    mtl::MemManager::deallocate(unknown210, 0, false);
-    unknown210 = nullptr;
+  if (unknown220.isValid()) {
+    MTL_SAFE_FREE(unknown210);
   }
   unknown210 = nullptr;
   unknown21c = 0;
@@ -376,10 +376,7 @@ bool ProcDesktop::wkStandbyLogout() {
     _dsk::s_finalizeNotify = nullptr;
   }
   for (DesktopIcon **icon = unknown210; icon != unknown210 + unknown218; icon++) {
-    if (*icon != nullptr) {
-      delete *icon;
-      *icon = nullptr;
-    }
+    MTL_SAFE_DELETE(*icon);
   }
   DevFileTh::removeCb(this);
   return WinProc::wkStandbyLogout();

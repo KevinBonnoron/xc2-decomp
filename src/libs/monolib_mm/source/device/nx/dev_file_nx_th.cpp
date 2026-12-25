@@ -1,4 +1,5 @@
 #include "device/nx/dev_file_nx_th.h"
+#include "mtl/mem_release.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -743,12 +744,7 @@ bool DevFileBlackListNxTh::check(const char *path) {
 
 DevFileBlackListNxTh::DevFileBlackListNxTh(mtl::ALLOC_HANDLE handle) : unknown08(nullptr) {}
 
-DevFileBlackListNxTh::~DevFileBlackListNxTh() {
-  if (unknown08 != nullptr) {
-    mtl::MemManager::deallocate(unknown08, 0, false);
-    unknown08 = nullptr;
-  }
-}
+DevFileBlackListNxTh::~DevFileBlackListNxTh() { MTL_SAFE_FREE(unknown08); }
 
 } // namespace ml
 

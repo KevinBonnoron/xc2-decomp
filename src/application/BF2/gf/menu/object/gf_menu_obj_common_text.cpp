@@ -36,7 +36,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
@@ -102,11 +101,7 @@ static void unknown007(GfMenuObjUtil::CtrlParam &param, int type) {
 }
 
 // Inferred role: plays the cursor sound when the selection moves from a previous entry; original name unknown.
-static void unknown008(u32 index, u32 previous) {
-  if (previous != 0xffffffff && index != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown008(u32 index, u32 previous) { unknown186(previous, index); }
 
 // Inferred role: enables the input of a dialog when it opens and tells whether it has closed; original name unknown.
 static bool unknown009(ui::UIObjectAcc &acc, const ui::EventData &event) {
@@ -166,48 +161,28 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 219 as in the original file: it is the line argument of operator new.
 #line 219
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 dialog = acc.searchChild("LAY_dialog");
 // __LINE__ must be 225 as in the original file: it is the line argument of operator new.
 #line 225
   DialogListener *dialogListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DialogListener(this);
-  dialogListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(dialog, dialogListener);
-  if (dialogListener != nullptr) {
-    dialogListener->release();
-  }
+  unknown173(dialog, dialogListener);
   u32 error = acc.searchChild("LAY_error");
 // __LINE__ must be 229 as in the original file: it is the line argument of operator new.
 #line 229
   ErrorListener *errorListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ErrorListener(this);
-  errorListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(error, errorListener);
-  if (errorListener != nullptr) {
-    errorListener->release();
-  }
+  unknown173(error, errorListener);
   u32 mer = acc.searchChild("LAY_dialog_mer");
 // __LINE__ must be 233 as in the original file: it is the line argument of operator new.
 #line 233
   MerListener *merListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MerListener(this);
-  merListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(mer, merListener);
-  if (merListener != nullptr) {
-    merListener->release();
-  }
+  unknown173(mer, merListener);
   u32 kizuna = acc.searchChild("LAY_dialog_kizuna");
 // __LINE__ must be 237 as in the original file: it is the line argument of operator new.
 #line 237
   KizunaListener *kizunaListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) KizunaListener(this);
-  kizunaListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(kizuna, kizunaListener);
-  if (kizunaListener != nullptr) {
-    kizunaListener->release();
-  }
+  unknown173(kizuna, kizunaListener);
   GfMenuAdapterManager::beginCategory(3);
   {
     ui::UIObjectAcc getItem(acc.unknown10, "LAY_get_item");
@@ -234,11 +209,7 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 277 as in the original file: it is the line argument of operator new.
 #line 277
     GetItemListener *getItemListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GetItemListener(this);
-    getItemListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(getItem.unknown10, getItemListener);
-    if (getItemListener != nullptr) {
-      getItemListener->release();
-    }
+    unknown172(getItem, getItemListener);
   }
   {
     ui::UIObjectAcc select(acc.unknown10, "LAY_select");
@@ -267,19 +238,13 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 323 as in the original file: it is the line argument of operator new.
 #line 323
     SelectListener *selectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SelectListener(this);
-    selectListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(select.unknown10, selectListener);
-    if (selectListener != nullptr) {
-      selectListener->release();
-    }
+    unknown172(select, selectListener);
   }
   {
     ui::UIObjectAcc drChange(acc.unknown10, "LAY_dr_change");
     mm::mtl::FixStr<32> name;
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown68 = ui::UISelectObjList::create(createParam);
+      unknown68 = unknown185();
     }
     unknown68->pickupObject(drChange.unknown10, "LAY_dr_change@%02d", 1);
     {
@@ -302,11 +267,7 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 373 as in the original file: it is the line argument of operator new.
 #line 373
     DrChangeListener *drChangeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DrChangeListener(this);
-    drChangeListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(drChange.unknown10, drChangeListener);
-    if (drChangeListener != nullptr) {
-      drChangeListener->release();
-    }
+    unknown172(drChange, drChangeListener);
   }
   {
     ui::UIObjectAcc ownerChange(acc.unknown10, "LAY_owner_change");
@@ -315,22 +276,14 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 387 as in the original file: it is the line argument of operator new.
 #line 387
     OwnerChangeListener *ownerChangeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OwnerChangeListener(this);
-    ownerChangeListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(ownerChange.unknown10, ownerChangeListener);
-    if (ownerChangeListener != nullptr) {
-      ownerChangeListener->release();
-    }
+    unknown172(ownerChange, ownerChangeListener);
   }
   GfMenuAdapterManager::endCategory();
   u32 numSelect = acc.searchChild("LAY_num_select");
 // __LINE__ must be 394 as in the original file: it is the line argument of operator new.
 #line 394
   NumSelectListener *numSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NumSelectListener(this);
-  numSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(numSelect, numSelectListener);
-  if (numSelectListener != nullptr) {
-    numSelectListener->release();
-  }
+  unknown173(numSelect, numSelectListener);
   GfMenuObject::initialize();
 }
 
@@ -962,9 +915,7 @@ void GfMenuObjCommonText::MerListener::reciveEvent(const ui::EventData &event, u
     unknown005(acc, "IMG_dialog_mer_win", "LAY_dialog_mer_main");
     // The scope of the list parameter is the game's: without it the function differs on 41 lines (measured).
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjCommonText->unknown30 = ui::UISelectObjList::create(createParam);
+      m_menuObjCommonText->unknown30 = unknown185();
     }
     ui::UICtrlCursorSelect::CursorSetting setting;
     setting.setType(0);
@@ -1547,9 +1498,7 @@ void GfMenuObjCommonText::KizunaListener::reciveEvent(const ui::EventData &event
     GfMenuAdapterManager::endCategory();
     // The scope of createParam is the game's: without it 2 lines differ (measured).
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjCommonText->unknown60 = ui::UISelectObjList::create(createParam);
+      m_menuObjCommonText->unknown60 = unknown185();
     }
     unknown005(acc, "IMG_kizuna_kizuna_win", "LAY_dialog_kizuna_main");
     acc.setSuspend(true);

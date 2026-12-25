@@ -35,7 +35,6 @@
 #include "mm_mtl/vector.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -117,19 +116,13 @@ void GfMenuObjMercenaryForm::initialize() {
 // __LINE__ must be 226 as in the original file: it is the line argument of operator new.
 #line 226
     FormListener *formListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FormListener(this);
-    formListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(form.unknown10, formListener);
-    if (formListener != nullptr) {
-      formListener->release();
-    }
+    unknown172(form, formListener);
   }
   GfMenuAdapterManager::beginAddAfter();
   {
     ui::UIObjectAcc unit(main.unknown10, "LAY_form_unit_bl");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown78 = ui::UISelectObjList::create(createParam);
+      unknown78 = unknown185();
     }
     unknown78->pickupObject(unit.unknown10, "LAY_form_unit_bl_face@%02d", 1);
     {
@@ -149,27 +142,17 @@ void GfMenuObjMercenaryForm::initialize() {
 // __LINE__ must be 263 as in the original file: it is the line argument of operator new.
 #line 263
     UnitListener *unitListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) UnitListener(this);
-    unitListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(unit.unknown10, unitListener);
-    if (unitListener != nullptr) {
-      unitListener->release();
-    }
+    unknown172(unit, unitListener);
     setFSInputObject(1, unit.unknown10);
   }
 // __LINE__ must be 271 as in the original file: it is the line argument of operator new.
 #line 271
   ApplyListener *applyListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ApplyListener(this);
-  applyListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_form_apply"), applyListener);
-  if (applyListener != nullptr) {
-    applyListener->release();
-  }
+  unknown179(main, "LAY_form_apply", applyListener);
   {
     ui::UIObjectAcc list(main.unknown10, "LAY_form_list_bl");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown98 = ui::UISelectObjList::create(createParam);
+      unknown98 = unknown185();
     }
     unknown98->pickupObject(list.unknown10, "LAY_form_lsit_bl_face@%02d", 1);
     {
@@ -192,11 +175,7 @@ void GfMenuObjMercenaryForm::initialize() {
 // __LINE__ must be 312 as in the original file: it is the line argument of operator new.
 #line 312
     ListListener *listListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(list.unknown10, listListener);
-    if (listListener != nullptr) {
-      listListener->release();
-    }
+    unknown172(list, listListener);
     setFSInputObject(2, list.unknown10);
     GfMenuObjUtil::createVScrollBarPlugin(list.searchChild("IMG_form_list_bl_scroll_bar"), unknown30, "IMG_form_list_bl_scroll_base", true);
   }
@@ -241,16 +220,10 @@ void GfMenuObjMercenaryForm::initialize() {
 // __LINE__ must be 395 as in the original file: it is the line argument of operator new.
 #line 395
     LeaderListener *leaderListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LeaderListener(this);
-    leaderListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(leader.unknown10, leaderListener);
-    if (leaderListener != nullptr) {
-      leaderListener->release();
-    }
+    unknown172(leader, leaderListener);
     setFSInputObject(4, leader.unknown10);
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown88 = ui::UISelectObjList::create(createParam);
+      unknown88 = unknown185();
     }
     {
       ui::UICtrlCursorSelect::CursorSetting setting;
@@ -275,11 +248,7 @@ void GfMenuObjMercenaryForm::initialize() {
 // __LINE__ must be 440 as in the original file: it is the line argument of operator new.
 #line 440
     StartListener *startListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) StartListener(this);
-    startListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(start.unknown10, startListener);
-    if (startListener != nullptr) {
-      startListener->release();
-    }
+    unknown172(start, startListener);
   }
   {
     ui::UIObjectAcc blImg(main.unknown10, "LAY_bl_img");
@@ -287,18 +256,12 @@ void GfMenuObjMercenaryForm::initialize() {
 // __LINE__ must be 453 as in the original file: it is the line argument of operator new.
 #line 453
     BlImgListener *blImgListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BlImgListener(this);
-    blImgListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(blImg.unknown10, blImgListener);
-    if (blImgListener != nullptr) {
-      blImgListener->release();
-    }
+    unknown172(blImg, blImgListener);
   }
   {
     ui::UIObjectAcc preset(main.unknown10, "LAY_preset");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknowna8 = ui::UISelectObjList::create(createParam);
+      unknowna8 = unknown185();
     }
     // The game passes the handle of LAY_main, not the one of LAY_preset, to pickupObject (1.0.0: 0x7100491d88 loads the saved main handle from the stack).
     unknowna8->pickupObject(main.unknown10, "LAY_preset_bl_base@%02d", 1);
@@ -345,22 +308,14 @@ void GfMenuObjMercenaryForm::initialize() {
 // __LINE__ must be 524 as in the original file: it is the line argument of operator new.
 #line 524
     PresetListener *presetListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PresetListener(this);
-    presetListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(preset.unknown10, presetListener);
-    if (presetListener != nullptr) {
-      presetListener->release();
-    }
+    unknown172(preset, presetListener);
     setFSInputObject(3, preset.unknown10);
   }
   refreshBladeInfo();
 // __LINE__ must be 532 as in the original file: it is the line argument of operator new.
 #line 532
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   sendOpenEvent(main.searchChild("LAY_form_list_bl"), 0, 0.0f);
   disableFSInput();
   GfMenuObject::initialize();
@@ -763,12 +718,7 @@ bool GfMenuObjMercenaryForm::seqOpenImage() {
     layout.setLayout(image.unknown10, "character");
     GfMenuObjUtil::ImageParam imageParam;
     if (GfMenuObjUtil::getImageParam(1, blade, imageParam, 1)) {
-      mm::Vec2 scale;
-      image.getScale(scale);
-      scale.x = imageParam.unknown04 * scale.x;
-      scale.y = imageParam.unknown04 * scale.y;
-      image.setScale(scale);
-      GfMenuObjUtil::addPos(image.unknown10, imageParam.unknown00, imageParam.unknown02);
+      unknown181(image, imageParam);
     }
     image.setAlpha(1.0f);
     GfMenuObjUtil::CtrlParam param;
@@ -1122,9 +1072,7 @@ void GfMenuObjMercenaryForm::UnitListener::reciveEvent(const ui::EventData &even
       }
       m_menuObjMercenaryForm->setDetailBladePos(m_menuObjMercenaryForm->unknown78->getSelectObject());
       m_menuObjMercenaryForm->updateBladeCount(false, false);
-      if (oldIndex != -1 && index != oldIndex) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(oldIndex, index);
     }
     break;
   }

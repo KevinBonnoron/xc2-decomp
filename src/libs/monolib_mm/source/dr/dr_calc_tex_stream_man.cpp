@@ -10,7 +10,7 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/hash.h"
 #include "mtl/alloc_handle.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "nn/os.h"
 
 namespace ml {
@@ -546,19 +546,13 @@ void DrCalcTexStreamMan::release() {
       unknown2070[i].~DrCalcTexStmObj();
     }
     unknown206c = 0;
-    if (unknown2070 != nullptr) {
-      mtl::MemManager::deallocate(unknown2070, 0, false);
-      unknown2070 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown2070);
     unknown18.unknown00 = nullptr;
     unknown18.unknown08 = nullptr;
     unknown08.unknown00 = nullptr;
     unknown08.unknown08 = nullptr;
     DevGraph::releaseMemPoolBuffer(unknown2078);
-    if (unknown2078 != nullptr) {
-      mtl::MemManager::deallocate(unknown2078, 0, false);
-      unknown2078 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown2078);
   }
   m_cacherClearMode = 0;
 }

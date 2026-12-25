@@ -1,5 +1,7 @@
 #include "dr/dr_shd_lgt_tile_based_dr.h"
 
+#include <math.h>
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
@@ -23,25 +25,20 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
+#include "ml/align.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
-#include "mtl/mem_manager.h"
-#include <math.h>
+#include "mtl/mem_release.h"
 
 namespace ml {
 
 DrShdLgtTileBasedDr::DrShdLgtTileBasedDr(DrMan *drMan) : m_drMan(drMan), unknown378(nullptr), unknown380(0), unknown384(0), unknown388(nullptr), unknown390(nullptr) { createWork(); }
 
-DrShdLgtTileBasedDr::~DrShdLgtTileBasedDr() {
-  if (unknown378 != nullptr) {
-    mtl::MemManager::deallocate(unknown378, 0, false);
-    unknown378 = nullptr;
-  }
-}
+DrShdLgtTileBasedDr::~DrShdLgtTileBasedDr() { MTL_SAFE_FREE(unknown378); }
 
 void DrShdLgtTileBasedDr::createWork() {
   for (int i = 0; i < 4; i++) {
@@ -56,7 +53,7 @@ void DrShdLgtTileBasedDr::createWork() {
     u32 size = 0x10;
     view.unknowna8.unknown0c = 0;
     for (int j = 0; j < 0x1b; j++) {
-      view.unknowna8.unknown0c += (size + (-size & 0xff)) * 2;
+      view.unknowna8.unknown0c += unknown991<256>(size) * 2;
     }
     view.unknowna8.unknown002();
     for (int j = 0; j < 0x1b; j++) {
@@ -502,13 +499,13 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
   DrPixlRenderTarget *specularTarget = m_drMan->m_drPixlMan->getPixlObj(8);
   grlib::CGLibTextureBuffer *stencil = m_drMan->m_drPixlMan->getDepthObj()->unknown130;
   DrPixlRenderTarget *downDepth = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getDownDepth();
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
-  int colLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCol");
-  int nomLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNom");
-  int depLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
-  int specularLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSpecularCol");
-  int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
-  int downDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+  int colLocation = shader->unknown001()->getTextureLocation("gTCol");
+  int nomLocation = shader->unknown001()->getTextureLocation("gTNom");
+  int depLocation = shader->unknown001()->getTextureLocation("gTDep");
+  int specularLocation = shader->unknown001()->getTextureLocation("gTSpecularCol");
+  int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
+  int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(0, 0);
   apCache->setTexture(*etcTarget->unknown70, etcLocation);
@@ -518,33 +515,33 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
   apCache->setTexture(*specularTarget->unknown70, specularLocation);
   apCache->setTexture(*stencil, stencilLocation);
   apCache->setTexture(*downDepth->unknown70, downDepthLocation);
-  int toonGradLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTToonGrad");
+  int toonGradLocation = shader->unknown001()->getTextureLocation("gTToonGrad");
   apCache->beginTexSampling(2, 1);
   const grlib::CGLibTextureBuffer *toonGrad = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getToonGradTex();
   if (toonGrad != nullptr) {
     apCache->setTexture(*toonGrad, toonGradLocation);
   }
-  int toonDarkGradLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTToonDarkGrad");
+  int toonDarkGradLocation = shader->unknown001()->getTextureLocation("gTToonDarkGrad");
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getToonDarkGradTex(), toonDarkGradLocation);
-  int shdTexLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gShdTex");
-  int raytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTRaytraceShadow");
+  int shdTexLocation = shader->unknown001()->getTextureLocation("gShdTex");
+  int raytraceLocation = shader->unknown001()->getTextureLocation("gTRaytraceShadow");
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(hasShadowMap ? *pixlMan->unknown7f0->m_drPixlDeferred->getShadowMapTexture() : *pixlMan->getDammyWhiteTexObj(), shdTexLocation);
   apCache->setTexture(m_drMan->unknown120[m_drMan->unknown1c98]->isShwRaytrace() ? *m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlShadowRaytrace->getScreenSpaceShadow()
                                                                                  : *m_drMan->m_drPixlMan->getDammyTexObj(),
                       raytraceLocation);
-  int ssaoLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSSAO");
+  int ssaoLocation = shader->unknown001()->getTextureLocation("gTSSAO");
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(m_drMan->unknown120[m_drMan->unknown1c98]->unknown174 ? *m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlPostObjTSSAO->unknown40->unknown70
                                                                             : *m_drMan->m_drPixlMan->getDammyWhiteTexObj(),
                       ssaoLocation);
-  int ambBrdfLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTAmbBRDF");
+  int ambBrdfLocation = shader->unknown001()->getTextureLocation("gTAmbBRDF");
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(m_drMan->m_drIniSys->unknown98[3], ambBrdfLocation);
   if (!isIBLSkip) {
-    int diffuseLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDiffuseIBL");
-    int specularIBLLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSpecularIBL");
+    int diffuseLocation = shader->unknown001()->getTextureLocation("gTDiffuseIBL");
+    int specularIBLLocation = shader->unknown001()->getTextureLocation("gTSpecularIBL");
     DrPixlRenderTarget *diffuseIBL = m_drMan->m_drPixlMan->getDiffIBLObj();
     DrPixlRenderTarget *specularIBL = m_drMan->m_drPixlMan->getSpecIBLObj();
     apCache->beginTexSampling(2, 1);

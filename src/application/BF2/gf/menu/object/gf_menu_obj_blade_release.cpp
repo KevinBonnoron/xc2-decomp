@@ -26,7 +26,6 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/util/gf_item_util.h"
-#include "mm_math/mm_vec2.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
@@ -203,12 +202,7 @@ bool GfMenuObjBladeRelease::seqOpenImage() {
     isEnd = true;
     GfMenuObjUtil::ImageParam param;
     if (GfMenuObjUtil::getImageParam(1, blade, param, 1)) {
-      mm::Vec2 scale;
-      image.getScale(scale);
-      scale.x = param.unknown04 * scale.x;
-      scale.y = param.unknown04 * scale.y;
-      image.setScale(scale);
-      GfMenuObjUtil::addPos(image.unknown10, param.unknown00, param.unknown02);
+      unknown181(image, param);
     }
     image.setAlpha(1.0f);
     GfMenuObjUtil::CtrlParam ctrl;

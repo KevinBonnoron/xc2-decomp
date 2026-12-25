@@ -1,12 +1,15 @@
-#include "navi/nvmsh_res_man.h"
-
 #include <string.h>
 
 #include "ml/dev_file_th.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 #include "mtl/mem_manager.h"
 #include "navi/nvmsh_ac_obj_base.h"
+#include "navi/nvmsh_res_man.h"
 #include "navi/nvmsh_res_mem_man.h"
+#include "navi/nvmsh_res_obj.h"
+#include "types.h"
 
 namespace navi {
 
@@ -203,8 +206,8 @@ void NvmshResMan::calcNaviInfoUpdate(const mm::Vec3 &position, const _NvMhAllWor
   unknown16c8->unknown20 = unknown16c8->unknown30;
   unknown16c8->unknown20.x = world->unknown08 * 5.0f + unknown16c8->unknown20.x;
   unknown16c8->unknown20.z = world->unknown08 * 5.0f + unknown16c8->unknown20.z;
-  unknown16c8->unknown54 = unknown16c8->unknown48_s16.unknown00 < 0 ? 0 : unknown16c8->unknown48_s16.unknown00;
-  unknown16c8->unknown56 = unknown16c8->unknown48_s16.unknown02 < 0 ? 0 : unknown16c8->unknown48_s16.unknown02;
+  unknown16c8->unknown54 = mm::max<int>(unknown16c8->unknown48_s16.unknown00, 0);
+  unknown16c8->unknown56 = mm::max<int>(unknown16c8->unknown48_s16.unknown02, 0);
   unknown16c8->unknown50 = unknown16c8->unknown48_s16.unknown00 + 5;
   if (unknown16c8->unknown50 > world->unknown00) {
     unknown16c8->unknown50 = world->unknown00;
