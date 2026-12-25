@@ -151,18 +151,18 @@ static_assert(offsetof(unknown738, unknown80) == 0x80, "");
 
 // Inferred role: select buffer of an object, with the counts per type and the buffers of its positions.
 struct _wkMpfObjSelect {
-  u16 *unknown00; // Inferred role: position counts per type; original member name unknown.
-  u32 *unknown08; // Inferred role: instance buffer offsets per used type; original member name unknown.
-  u16 *unknown10; // Inferred role: alpha position counts per type; original member name unknown.
-  u32 *unknown18; // Inferred role: alpha instance buffer offsets per used type; original member name unknown.
-  u16 m_objChk;   // Inferred role: object check; named after the game accessor ml::DrMdoCtlMpfWork::getObjChk.
-  u16 unknown22;  // Inferred role: flags, bit 0 selects the model lists, bit 2 groups the instances by type, bit 3 is set when alpha positions exist; original member name unknown.
-  u8 _24[0x26 - 0x24];
-  u16 unknown26;                           // Inferred role: number of used types; original member name unknown.
-  u32 unknown28;                           // Inferred role: offset of the instance buffer; original member name unknown.
-  u16 unknown2c;                           // Inferred role: size of the type list; original member name unknown.
-  u16 unknown2e;                           // Inferred role: flags of the type list; original member name unknown.
-  _wkMpfObjBuff *m_wkMpfObjBuff;           // Inferred role: position buffer; original member name unknown.
+  u16 *unknown00;                // Inferred role: position counts per type; original member name unknown.
+  u32 *unknown08;                // Inferred role: instance buffer offsets per used type; original member name unknown.
+  u16 *unknown10;                // Inferred role: alpha position counts per type; original member name unknown.
+  u32 *unknown18;                // Inferred role: alpha instance buffer offsets per used type; original member name unknown.
+  u16 m_objChk;                  // Inferred role: object check; named after the game accessor ml::DrMdoCtlMpfWork::getObjChk.
+  u16 unknown22;                 // Inferred role: flags, bit 0 selects the model lists, bit 2 groups the instances by type, bit 3 is set when alpha positions exist; original member name unknown.
+  u16 unknown24;                 // Inferred role: index of the object data of the selection; original member name unknown.
+  u16 unknown26;                 // Inferred role: number of used types; original member name unknown.
+  u32 unknown28;                 // Inferred role: offset of the instance buffer; original member name unknown.
+  u16 unknown2c;                 // Inferred role: size of the type list; original member name unknown.
+  u16 unknown2e;                 // Inferred role: flags of the type list; original member name unknown.
+  _wkMpfObjBuff *m_wkMpfObjBuff; // Inferred role: position buffer; original member name unknown.
   _wkMpfAlphaObjBuff *m_wkMpfAlphaObjBuff; // Inferred role: alpha position buffer; original member name unknown.
 };
 
