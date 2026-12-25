@@ -15,6 +15,7 @@
 #include "dr/dr_mdo_ctl_seam_all.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_etc_params.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_mat.h"
@@ -976,7 +977,7 @@ bool ScnObjAccPartsEtcPos::isDisp(u32 index) const {
   if (!m_etcPos->unknown08) {
     const unknown058 *data = m_etcPos->unknown00;
     u16 group = reinterpret_cast<const u16 *>(reinterpret_cast<const u8 *>(data) + data->unknown24)[index];
-    if (group != 0 && (DrMan::getIns()->m_gblIdx[group >> 5] & (1 << (group & 31)))) {
+    if (group != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, group)) {
       return false;
     }
   }

@@ -9,6 +9,7 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_mat.h"
 #include "dr/dr_res_mdo_seam_mem_man.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
@@ -37,7 +38,7 @@ void DrMdoCtlSeamInstMap::initInstMapParts(DrResMdoSeamWrkInst *inst, DrResMdoSe
   // The game sign-extends the index of the entry (ldrsw, 0x7100822758) and shifts the same member unsigned for the bit table below, as initBaseMapParts.
   unknownc48 += table[static_cast<s32>(inst->unknown68)].unknown38;
   inst->setupWork(matRes, unknownb28, m_drMan->unknown14, this, head, m_drMan->m_gblIdx, 500, &m_drResMdoInstAnmObj);
-  unknownb80[inst->unknown68 >> 5] |= 1 << (inst->unknown68 & 0x1f);
+  unknownb80.unknown002(inst->unknown68);
   unknownc04++;
   if (linked != nullptr) {
     linked->m_drResMdoSeamWrkInst = inst;
@@ -75,7 +76,7 @@ void DrMdoCtlSeamInstMap::releaseFreeSeamInst(DrResMdoSeamWrkInst *inst) {
   DrResMdoSeamMemObj *mem = nullptr;
   if (inst->m_mdoWrkMatRes != nullptr) {
     mem = inst->m_drResMdoSeamMemObj;
-    unknownb80[inst->unknown68 >> 5] &= ~(1 << (inst->unknown68 & 0x1f));
+    unknownb80.unknown003(inst->unknown68);
     unknownc48 -= inst->unknown84;
     releaseInstMapSeamMat(inst->m_mdoWrkMatRes);
     inst->releaseCache(this);
@@ -208,7 +209,7 @@ bool DrMdoCtlSeamInstMap::readInstModelCheck(const mm::Vec3 &position, bool unkn
   const unknown721 *entry = reinterpret_cast<const unknown721 *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown24);
   s32 max = unknown1a8->m_seamInstMdlMax;
   for (s32 i = 0; i < max; i++, entry++) {
-    if ((unknownb80[static_cast<u32>(i) >> 5] & (1 << (i & 0x1f))) != 0) {
+    if (unknownb80.unknown001(i) != 0) {
       continue;
     }
     if ((entry->unknown3e & 1) != 0) {

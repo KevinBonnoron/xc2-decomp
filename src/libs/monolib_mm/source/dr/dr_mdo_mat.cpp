@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_mat.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <new>
@@ -883,7 +884,7 @@ void DrMdoMat::updateMatCallBack(const u32 *flags) {
   const u16 *matIndices = reinterpret_cast<const u16 *>(unknown30->unknown10 + callBack->unknown08);
   for (s32 i = 0; i < count; i++) {
     u16 matIndex = matIndices[i];
-    if (flags[matIndex >> 5] & (1 << (matIndex & 31))) {
+    if (ML_BIT_TEST(flags, matIndex)) {
       const MdsMatInfoHeader *header = &unknown30->unknown28[matIndex];
       u32 num = header->unknown5a;
       if (num != 0) {
@@ -933,7 +934,7 @@ void DrMdoMat::updateSeamDispCall(MdoWrkMatRes *matRes, u32 *flags, const u32 *s
     _MdoWrkDispCallTemp *temp = dispCall->m_mdoWrkDispCallTemp;
     const MdsMatDispCCData *data = dispCall->m_mdsMatDispCCData;
     for (s32 i = 0; i < dispCall->unknown00; i++, data++, temp++) {
-      if ((seamFlags[data->unknown04 >> 5] & (1 << (data->unknown04 & 31))) && checkCallBackParam(temp, data)) {
+      if (ML_BIT_TEST(seamFlags, data->unknown04) && checkCallBackParam(temp, data)) {
         flags[data->unknown04 >> 4] |= 1 << ((data->unknown04 & 0xf) << 1);
         flags[data->unknown04 >> 4] |= 1 << (((data->unknown04 & 0xf) << 1) | 1);
       }
@@ -1911,7 +1912,7 @@ void DrMdoMat::updateTimerCalc(const u32 *flags) {
   const unknown862 *entry = entries;
   for (int i = 0; i < count; i++, entry++) {
     const u32 matIndex = entry->unknown04;
-    if (flags[matIndex >> 5] & (1 << (matIndex & 31))) {
+    if (ML_BIT_TEST(flags, matIndex)) {
       const MdsMatInfoHeader &info = unknown30->unknown28[matIndex];
       f32 *values = unknown30->unknownf8 + (info.unknown40 + entry->unknown08);
       f32 value = unknown867(unknown30->unknown10, *entry, weather, time);

@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_ctl_seam.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <string.h>
 
@@ -114,11 +115,11 @@ struct unknown755 {
 static inline int unknown762(u32 num) { return unknown754(num) * 4; }
 
 // Inferred helper: a cleared bit table of the seam work memory; original name unknown.
-static inline u32 unknown759(u32 *&bits, u32 &size, u32 *work, u32 num) {
-  bits = work;
-  size = unknown762(num);
-  memset(bits, 0, size);
-  return size;
+static inline u32 unknown759(DrResBitTbl &table, u32 *work, u32 num) {
+  table.unknown00 = work;
+  table.unknown08 = unknown762(num);
+  memset(table.unknown00, 0, table.unknown08);
+  return table.unknown08;
 }
 
 // Inferred helper: a cleared use flag table of the seam work memory; original name unknown.
@@ -271,14 +272,14 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
   if (unknown1a8->unknown7c != 0) {
     offset += DrResMdoInstMdlInfo::create(unknown763<u8>(unknownb48, offset), m_drResMdoInstMdlInfo, resource + unknown1a8->unknown7c, path);
   }
-  offset += unknown759(unknownb50, unknownb58, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamBaseMdlMax);
-  offset += unknown759(m_drResBitTbl.unknown00, m_drResBitTbl.unknown08, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamBaseMdlMax);
-  offset += unknown759(unknownb70, unknownb78, unknown763<u32>(unknownb48, offset), unknown1a8->unknownb8);
-  offset += unknown759(unknownb80, unknownb88, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamInstMdlMax);
-  offset += unknown759(unknownb90, unknownb98, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamMpfMdlMax);
-  offset += unknown759(unknownba0, unknownba8, unknown763<u32>(unknownb48, offset), unknown1a8->unknown30);
-  offset += unknown759(unknownbb0, unknownbb8, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamColiMax);
-  offset += unknown759(unknownbc0, unknownbc8, unknown763<u32>(unknownb48, offset), unknown1a8->unknown88);
+  offset += unknown759(unknownb50, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamBaseMdlMax);
+  offset += unknown759(unknownb60, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamBaseMdlMax);
+  offset += unknown759(unknownb70, unknown763<u32>(unknownb48, offset), unknown1a8->unknownb8);
+  offset += unknown759(unknownb80, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamInstMdlMax);
+  offset += unknown759(unknownb90, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamMpfMdlMax);
+  offset += unknown759(unknownba0, unknown763<u32>(unknownb48, offset), unknown1a8->unknown30);
+  offset += unknown759(unknownbb0, unknown763<u32>(unknownb48, offset), unknown1a8->m_seamColiMax);
+  offset += unknown759(unknownbc0, unknown763<u32>(unknownb48, offset), unknown1a8->unknown88);
   offset += unknown760(unknownbd0, unknownbd8, unknown763<u16>(unknownb48, offset), unknown1a8->m_seamVertexMax);
   offset += unknown760(unknownbe0, unknownbe8, unknown763<u16>(unknownb48, offset), unknown1a8->m_seamTextureMax);
   offset += unknown760(unknownbf0, unknownbf8, unknown763<u16>(unknownb48, offset), unknown1a8->unknown90);
@@ -926,7 +927,7 @@ void DrMdoCtlSeam::releaseFreeSeamCollision(DrResMdoSeamColi *coli, bool isAll) 
     unknown258.unknown002(coli);
   } else {
     DrResMdoSeamMemObj *mem = coli->m_cache;
-    unknownbb0[coli->unknown40 >> 5] &= ~(1 << (coli->unknown40 & 0x1f));
+    unknownbb0.unknown003(coli->unknown40);
     unknownc0a--;
     if ((coli->unknown42 & 0x400) == 0) {
       if ((coli->unknown42 & 0x800) == 0) {
@@ -989,7 +990,7 @@ bool DrMdoCtlSeam::calcNormSeamMapMaterial(u32 *bits) {
         isChanged = true;
       }
     } else {
-      bits[i >> 5] |= 1 << (i & 0x1f);
+      ML_BIT_SET(bits, i);
       if ((mat->unknown1c & 1) == 0) {
         mat->unknown1c |= 1;
         isChanged = true;

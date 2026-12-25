@@ -4,6 +4,7 @@
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_mdl_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_inst_mdl_info.h"
 #include "dr/dr_res_mdo_inst_mdl_obj.h"
 #include "mm_math/mm_mat44.h"
@@ -51,10 +52,10 @@ void DrResMdoInstMdlObj::update(DrResMdlInstMdlArg &arg) {
     bool isDisp = getLength(position - *arg.unknown00) <= arg.unknown40->unknown10 || (arg.unknown08 != nullptr && getLength(position - *arg.unknown08) <= arg.unknown40->unknown10);
     if (arg.unknown48->unknown00 & 1) {
       if (arg.unknown48->unknown04 != 0) {
-        isDisp &= !(DrMan::getIns()->m_gblIdx[arg.unknown48->unknown04 >> 5] & (1 << (arg.unknown48->unknown04 & 0x1f)));
+        isDisp &= !ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown04);
       }
       if (arg.unknown48->unknown08 != 0) {
-        isDisp &= !(DrMan::getIns()->m_gblIdx[arg.unknown48->unknown08 >> 5] & (1 << (arg.unknown48->unknown08 & 0x1f)));
+        isDisp &= !ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown08);
       }
     }
     if (isDisp) {
@@ -70,11 +71,11 @@ void DrResMdoInstMdlObj::update(DrResMdlInstMdlArg &arg) {
     bool isDisp = getLength(position - *arg.unknown00) <= arg.unknown40->unknown10 + 10.0f || (arg.unknown08 != nullptr && getLength(position - *arg.unknown08) <= arg.unknown40->unknown10 + 10.0f);
     bool isRelease = false;
     if (arg.unknown48->unknown00 & 1) {
-      if (arg.unknown48->unknown04 != 0 && DrMan::getIns()->m_gblIdx[arg.unknown48->unknown04 >> 5] & (1 << (arg.unknown48->unknown04 & 0x1f))) {
+      if (arg.unknown48->unknown04 != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown04)) {
         unknown08 = 0;
         isDisp = false;
       }
-      if (arg.unknown48->unknown08 != 0 && DrMan::getIns()->m_gblIdx[arg.unknown48->unknown08 >> 5] & (1 << (arg.unknown48->unknown08 & 0x1f))) {
+      if (arg.unknown48->unknown08 != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown08)) {
         unknown08 = -1;
         isRelease = true;
       }

@@ -1,4 +1,5 @@
 #include "dr/dr_calc_clip_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <string.h>
 
@@ -109,11 +110,11 @@ void DrCalcClipObj::seachTree(const MdsClipListTreeData *node, const mm::Vec3 &p
     for (u32 i = 0; i < count; i++) {
       const unknown005 *header = unknown18 + indices[i];
       u32 index = indices[i];
-      if (!(unknown60[header->unknown04 >> 5] & (1 << (header->unknown04 & 0x1f)))) {
+      if (!ML_BIT_TEST(unknown60, header->unknown04)) {
         const unknown007 *group = &unknown30[index];
-        if (group->unknown02 == 0 || !(DrMan::getIns()->m_gblIdx[group->unknown02 >> 5] & (1 << (group->unknown02 & 0x1f)))) {
+        if (group->unknown02 == 0 || !ML_BIT_TEST(DrMan::getIns()->m_gblIdx, group->unknown02)) {
           if ((this->*s_pColiCheck[header->unknown06])(reinterpret_cast<const u8 *>(unknown10) + header->unknown00, position)) {
-            unknown60[header->unknown04 >> 5] |= 1 << (header->unknown04 & 0x1f);
+            ML_BIT_SET(unknown60, header->unknown04);
             if (unknown28 != nullptr) {
               const unknown006 *flag = &unknown28[header->unknown04];
               if (flag->unknown04 & 8) {
@@ -153,11 +154,11 @@ void DrCalcClipObj::seachCheckTree(const MdsClipListTreeData *node, const mm::Ve
       if (flag->unknown04 & 2) {
         continue;
       }
-      if (!(unknown60[flagIndex >> 5] & (1 << (flagIndex & 0x1f)))) {
+      if (!ML_BIT_TEST(unknown60, flagIndex)) {
         continue;
       }
       const unknown007 *group = &unknown30[index];
-      if (group->unknown02 != 0 && (DrMan::getIns()->m_gblIdx[group->unknown02 >> 5] & (1 << (group->unknown02 & 0x1f)))) {
+      if (group->unknown02 != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, group->unknown02)) {
         continue;
       }
       if (flag->unknown00 < radius) {
@@ -166,7 +167,7 @@ void DrCalcClipObj::seachCheckTree(const MdsClipListTreeData *node, const mm::Ve
       if (flag->unknown06 < unknown42) {
         continue;
       }
-      if (unknown58[header->unknown04 >> 5] & (1 << (header->unknown04 & 0x1f))) {
+      if (ML_BIT_TEST(unknown58, header->unknown04)) {
         continue;
       }
       if ((this->*s_pColiCheck[header->unknown06])(reinterpret_cast<const u8 *>(unknown10) + header->unknown00, position) && unknown44 < 8) {
@@ -175,7 +176,7 @@ void DrCalcClipObj::seachCheckTree(const MdsClipListTreeData *node, const mm::Ve
           unknown42 = flag->unknown06;
         }
         unknown46[unknown44++] = header->unknown04;
-        unknown58[header->unknown04 >> 5] |= 1 << (header->unknown04 & 0x1f);
+        ML_BIT_SET(unknown58, header->unknown04);
       }
     }
   }
@@ -199,11 +200,11 @@ void DrCalcClipObj::seachOffTree(const MdsClipListTreeData *node, const mm::Vec3
     for (u32 i = 0; i < count; i++, indices++) {
       const unknown005 *header = unknown18 + *indices;
       u32 index = *indices;
-      if (!(unknown58[header->unknown04 >> 5] & (1 << (header->unknown04 & 0x1f)))) {
+      if (!ML_BIT_TEST(unknown58, header->unknown04)) {
         continue;
       }
       const unknown007 *group = &unknown30[index];
-      if (group->unknown02 != 0 && (DrMan::getIns()->m_gblIdx[group->unknown02 >> 5] & (1 << (group->unknown02 & 0x1f)))) {
+      if (group->unknown02 != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, group->unknown02)) {
         continue;
       }
       if (unknown28[header->unknown04].unknown00 < radius) {
@@ -216,7 +217,7 @@ void DrCalcClipObj::seachOffTree(const MdsClipListTreeData *node, const mm::Vec3
         u16 flagIndex = header->unknown04;
         for (s32 j = 0; j < unknown44; j++) {
           if (unknown46[j] == flagIndex) {
-            unknown58[flagIndex >> 5] &= ~(1 << (flagIndex & 0x1f));
+            ML_BIT_CLEAR(unknown58, flagIndex);
             break;
           }
         }
@@ -242,7 +243,7 @@ bool DrCalcClipObj::testObjectClip(const mm::Vec3 &position, f32 radius, u32 *fl
   bool isClip = false;
   for (s32 i = 0; i < unknown44; i++) {
     u32 index = unknown46[i];
-    if (unknown58[index >> 5] & (1 << (index & 0x1f))) {
+    if (ML_BIT_TEST(unknown58, index)) {
       isClip = (unknown28[index].unknown04 & 1) == 0;
     }
   }

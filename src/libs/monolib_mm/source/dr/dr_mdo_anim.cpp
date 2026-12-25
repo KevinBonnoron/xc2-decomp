@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_anim.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <string.h>
@@ -86,7 +87,7 @@ void DrMdoAnim::updateAnim(f32 frame, const u32 *flags, DrResEtcPamObj *pamObj) 
   const MdsMatInfoHeader *matInfo = unknown30->unknown28;
   for (int i = 0; i < unknown30->unknown30; i++, matInfo++) {
     if (matInfo->unknown04 & (MdsMatInfoHeader::unknown015_16 | MdsMatInfoHeader::unknown015_17 | MdsMatInfoHeader::unknown015_18 | MdsMatInfoHeader::unknown015_19)) {
-      if (flags[i >> 5] & (1 << (i & 31))) {
+      if (ML_BIT_TEST(flags, i)) {
         f32 *values = unknown30->unknownf8 + matInfo->unknown40;
         if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_16) {
           unknown075(ranges[matInfo->unknown30], cates, matInfo, i, pamObj, values, frame);
@@ -150,7 +151,7 @@ void DrMdoAnim::updateAnimEnd(f32 frame, const u32 *flags, DrResEtcPamObj *pamOb
   const MdsFixAnmCate *cates = reinterpret_cast<const MdsFixAnmCate *>(data + header->unknown0c);
   const MdsMatInfoHeader *matInfo = unknown30->unknown28;
   for (int i = 0; i < unknown30->unknown30; i++, matInfo++) {
-    if ((flags[i >> 5] & (1 << (i & 31))) && (matInfo->unknown04 & (MdsMatInfoHeader::unknown015_16 | MdsMatInfoHeader::unknown015_18))) {
+    if (ML_BIT_TEST(flags, i) && (matInfo->unknown04 & (MdsMatInfoHeader::unknown015_16 | MdsMatInfoHeader::unknown015_18))) {
       f32 *values = unknown30->unknownf8 + matInfo->unknown40;
       if (matInfo->unknown04 & MdsMatInfoHeader::unknown015_16) {
         unknown075(ranges[matInfo->unknown30], cates, matInfo, i, pamObj, values, frame);

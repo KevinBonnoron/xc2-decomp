@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "dr/dr_mdl_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_seam_coli.h"
 #include "dr/dr_res_mdo_seam_mem_man.h"
@@ -30,9 +31,6 @@ class CGLibTriUniformArray;
 } // namespace grlib
 
 namespace ml {
-
-// Inferred role: word of a bit table holding bit index; original name unknown.
-inline u32 &unknown723(u32 *table, u32 index) { return table[index >> 5]; }
 
 class DrCalcClipMan;
 class DrCalcClipObj;
@@ -441,15 +439,6 @@ static_assert(offsetof(unknown094<DrResMdoSeamTexture>, unknown10) == 0x10, "");
 static_assert(offsetof(unknown094<DrResMdoSeamTexture>, unknown28) == 0x28, "");
 static_assert(sizeof(unknown094<DrResMdoSeamTexture>) == 0x38, "");
 
-// Bit table of the seam objects, passed by reference to DrResMdoSeamWrkLow::updateRenderList.
-struct DrResBitTbl {
-  u32 *unknown00; // Inferred role: bits; original member name unknown.
-  u32 unknown08;  // Inferred role: byte size of the bits; original member name unknown.
-  u8 _0c[0x10 - 0x0c];
-};
-
-static_assert(sizeof(DrResBitTbl) == 0x10, "");
-
 class DrMdoCtlSeam : public DrMdlObj {
 public:
   DrMdoCtlSeam(int viewNum);
@@ -542,30 +531,16 @@ public:
   MdoWrkMatRes *unknownb38;                // Inferred role: saved mat res; original member name unknown.
   void *unknownb40;                        // Inferred role: memory pool buffer; original member name unknown.
   void *unknownb48;                        // Inferred role: memory buffer released with the memory pool buffer; original member name unknown.
-  u32 *unknownb50;                         // Inferred role: base map read bits; original member name unknown.
-  u32 unknownb58;                          // Inferred role: byte size of unknownb50; original member name unknown.
-  u8 _b5c[0xb60 - 0xb5c];
-  DrResBitTbl m_drResBitTbl; // Inferred role: base map render bits; original member name unknown.
-  u32 *unknownb70;           // Inferred role: low map read bits; original member name unknown.
-  u32 unknownb78;            // Inferred role: byte size of unknownb70; original member name unknown.
-  u8 _b7c[0xb80 - 0xb7c];
-  u32 *unknownb80; // Inferred role: inst map read bits; original member name unknown.
-  u32 unknownb88;  // Inferred role: byte size of unknownb80; original member name unknown.
-  u8 _b8c[0xb90 - 0xb8c];
-  u32 *unknownb90; // Inferred role: mpf map read bits; original member name unknown.
-  u32 unknownb98;  // Inferred role: byte size of unknownb90; original member name unknown.
-  u8 _b9c[0xba0 - 0xb9c];
-  u32 *unknownba0; // Inferred role: env map read bits; original member name unknown.
-  u32 unknownba8;  // Inferred role: byte size of unknownba0; original member name unknown.
-  u8 _bac[0xbb0 - 0xbac];
-  u32 *unknownbb0; // Inferred role: collision read bits; original member name unknown.
-  u32 unknownbb8;  // Inferred role: byte size of unknownbb0; original member name unknown.
-  u8 _bbc[0xbc0 - 0xbbc];
-  u32 *unknownbc0; // Inferred role: light read bits; original member name unknown.
-  u32 unknownbc8;  // Inferred role: byte size of unknownbc0; original member name unknown.
-  u8 _bcc[0xbd0 - 0xbcc];
-  u16 *unknownbd0; // Inferred role: vertex use flags per seam index; original member name unknown.
-  u32 unknownbd8;  // Inferred role: count of the flags of unknownbd0; original member name unknown.
+  DrResBitTbl unknownb50;                  // Inferred role: base map read bits; original member name unknown.
+  DrResBitTbl unknownb60;                  // Inferred role: base map render bits; original member name unknown.
+  DrResBitTbl unknownb70;                  // Inferred role: low map read bits; original member name unknown.
+  DrResBitTbl unknownb80;                  // Inferred role: inst map read bits; original member name unknown.
+  DrResBitTbl unknownb90;                  // Inferred role: mpf map read bits; original member name unknown.
+  DrResBitTbl unknownba0;                  // Inferred role: env map read bits; original member name unknown.
+  DrResBitTbl unknownbb0;                  // Inferred role: collision read bits; original member name unknown.
+  DrResBitTbl unknownbc0;                  // Inferred role: light read bits; original member name unknown.
+  u16 *unknownbd0;                         // Inferred role: vertex use flags per seam index; original member name unknown.
+  u32 unknownbd8;                          // Inferred role: count of the flags of unknownbd0; original member name unknown.
   u8 _bdc[0xbe0 - 0xbdc];
   u16 *unknownbe0; // Inferred role: texture use flags per seam index; original member name unknown.
   u32 unknownbe8;  // Inferred role: count of the flags of unknownbe0; original member name unknown.
@@ -705,7 +680,7 @@ static_assert(offsetof(DrMdoCtlSeam, unknownbd0) == 0xbd0, "");
 static_assert(offsetof(DrMdoCtlSeam, unknownbe0) == 0xbe0, "");
 static_assert(offsetof(DrMdoCtlSeam, unknownbf0) == 0xbf0, "");
 static_assert(offsetof(DrMdoCtlSeam, unknownb50) == 0xb50, "");
-static_assert(offsetof(DrMdoCtlSeam, m_drResBitTbl) == 0xb60, "");
+static_assert(offsetof(DrMdoCtlSeam, unknownb60) == 0xb60, "");
 static_assert(offsetof(DrMdoCtlSeam, unknownb70) == 0xb70, "");
 static_assert(offsetof(DrMdoCtlSeam, unknownb80) == 0xb80, "");
 static_assert(offsetof(DrMdoCtlSeam, unknownba0) == 0xba0, "");

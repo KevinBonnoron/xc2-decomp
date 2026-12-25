@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "dr/dr_calc_clip_man.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_wrk_clip_list.h"
 
 namespace ml {
@@ -45,7 +46,7 @@ void DrResWrkClipList::update(DrCalcClipMan *clipMan) {
           if (limit > value) {
             break;
           }
-          if (clipMan->unknown70[record->unknown00 >> 5] & (1 << (record->unknown00 & 0x1f))) {
+          if (ML_BIT_TEST(clipMan->unknown70, record->unknown00)) {
             limit = value;
             isClipped = record->unknown02 == 0;
           } else {
@@ -53,7 +54,7 @@ void DrResWrkClipList::update(DrCalcClipMan *clipMan) {
           }
         }
         if (isClipped) {
-          unknown18[i >> 5] |= 1 << (i & 0x1f);
+          ML_BIT_SET(unknown18, i);
         }
       }
     }

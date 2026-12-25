@@ -276,16 +276,16 @@ struct alignas(16) Mat44 {
   }
 
   // Inferred helper: view matrix looking from position to target, rolled about the view direction; original name unknown.
-  // fw::Camera::updateViewMatrix (0x71001554ac) calls it; a plain member stays out of line (6 instructions against 177).
+  // fw::Camera::updateViewMatrix (0x71001554ac) and fw::Camera::setLookAt call it; a plain member stays out of line (6 instructions against 177).
   __attribute__((always_inline)) void unknown030(const Vec3 &position, const Vec3 &target, f32 roll) {
     Vec3 direction = position - target;
     if (fabsf(direction.x) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
-      rows[3][0] = -position.x;
-      rows[1][0] = 0.0f;
       rows[0][0] = 1.0f;
+      rows[1][0] = 0.0f;
       rows[2][0] = 0.0f;
-      rows[1][1] = 0.0f;
+      rows[3][0] = -position.x;
       rows[0][1] = 0.0f;
+      rows[1][1] = 0.0f;
       rows[0][2] = 0.0f;
       rows[2][2] = 0.0f;
       if (!(direction.y <= 0.0f)) {
