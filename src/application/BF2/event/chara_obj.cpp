@@ -1099,6 +1099,40 @@ void CharaObj::updateScaleWeapon() {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+// build gives a symbol. Shows or hides one weapon of the model for setHideWeapon (0x71000c8694): only as an inlined function, optimised once on its own and
+// again in the caller, is the type of the model reused from one test to the next. About 100 forms of the three tests written in setHideWeapon give 88 to 92
+// instructions with 2 or more wrong branch targets; updateHideWeapon (0x71000c8804) has the same tests and does not match through this helper.
+inline void CharaObj::setDispWeaponModel(bool isLeft, bool isDisp) {
+  if (unknownd48 != nullptr) {
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_0) {
+      unknown902(static_cast<gf::GfEvtModelDriver *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_1) {
+      unknown902(static_cast<gf::GfEvtModelBlade *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_5) {
+      unknown902(static_cast<gf::GfEvtModelEnemy *>(unknownd48), isLeft, isDisp);
+    }
+  }
+}
+
+void CharaObj::setHideWeapon(WPNHIDEID id, bool isHide, bool isLeft) {
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    return;
+  }
+  bool isDisp;
+  u32 &flags = unknown304c[isLeft];
+  if (isHide) {
+    flags |= 1 << id;
+    isDisp = false;
+  } else {
+    flags &= ~(1 << id);
+    isDisp = flags == 0;
+  }
+  setDispWeaponModel(isLeft, isDisp);
+}
+
 // 0x71000c8804, 50 instructions. isDisp is computed before the guard: inside it the mask of isLeft is shared with the first call's argument (49 instructions).
 void CharaObj::updateHideWeapon(bool isLeft) {
   bool isDisp = unknown304c[isLeft] == 0;
