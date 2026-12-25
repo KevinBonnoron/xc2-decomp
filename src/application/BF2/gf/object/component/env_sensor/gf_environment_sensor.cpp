@@ -126,20 +126,9 @@ void EnviromentSensor::check(const fw::Transform &transform, fw::ParamAdapter pa
     packet.unknown00 = m_envSensorCheckFlags;
     packet.unknown10 = front;
     packet.unknown20 = mm::Vec3(-up.x, -up.y, -up.z);
-    // Ruling 8: the statements of mm::unknown010 (the rotation of the offset by the rotation of the transform) are written out, each component stored into the packet as soon as it is
-    // computed (1.0.0: 0x710051e07c to 0x710051e13c, the three stores of the offset). Measured on check() (the game has 338 instructions): `mm::unknown010(transform.unknown10,
-    // packet.unknown30)` after assigning the offset to the packet has the same stores but the operands of two products swapped (338 instructions, 2 lines differ); the same call on a
-    // local offset copied to the packet stores the three components together (337 instructions, 22 lines differ); `packet.unknown30 = transform.unknown10.rotate(offset)` gives paired
-    // stores (337 instructions, 22 lines differ).
+    // The offset is rotated straight into the packet: the game stores each component as soon as it is computed (1.0.0: 0x710051e07c to 0x710051e13c).
     const mm::Vec3 offset(0.0f, parameter->obstacleHeightBase, parameter->descendWallSearchFront);
-    const mm::Quat &rotation = transform.unknown10;
-    f32 tx = rotation.y * offset.z - rotation.z * offset.y + rotation.w * offset.x;
-    f32 ty = rotation.z * offset.x - offset.z * rotation.x + offset.y * rotation.w;
-    f32 tz = offset.y * rotation.x - rotation.y * offset.x + offset.z * rotation.w;
-    f32 tw = -offset.x * rotation.x - rotation.y * offset.y - offset.z * rotation.z;
-    packet.unknown30.x = -(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx;
-    packet.unknown30.y = -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty;
-    packet.unknown30.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
+    transform.unknown10.unknown006(offset, packet.unknown30);
     packet.unknown40 = 0.0f;
     packet.unknown44 = parameter->descendWallSearchDown;
     packet.unknown48 = 0.0f;

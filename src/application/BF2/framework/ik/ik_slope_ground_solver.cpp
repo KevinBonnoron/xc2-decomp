@@ -109,9 +109,9 @@ void SlopeGroundSolver::slopeBody(const UpdateInfo &info) {
     mm::Quat rotation;
     unknown209(rotation, axis, angle);
     mm::Vec3 current;
-    mm::unknown011(unknown40, mm::Vec3::unitY, current);
+    unknown40.unknown006(mm::Vec3::unitY, current);
     mm::Vec3 target;
-    mm::unknown011(rotation, mm::Vec3::unitY, target);
+    rotation.unknown006(mm::Vec3::unitY, target);
     mm::Vec3 euler;
     unknown210(rotation, euler);
     euler.x = mm::clamp(euler.x, -m_description.unknown14, m_description.unknown14);

@@ -152,7 +152,7 @@ void GfComEnvSensor::flushRoot() {
   flushEnv(getTransform());
 }
 
-// 1.0.0: 0x710051b9a4. The ray of the foot that fails is retried from the position moved by `unitZ * scale` rotated by the world rotation (mm::unknown011).
+// 1.0.0: 0x710051b9a4. The ray of the foot that fails is retried from the position moved by `unitZ * scale` rotated by the world rotation (mm::Quat::unknown006).
 void GfComEnvSensor::flushFoot() {
   anm::Pose *pose = mm::mtl::dynamicCast<GfComModel>(unknown08->unknown38[GfComModel::COMPONENT_INDEX])->unknown30;
   if (pose == nullptr) {
@@ -183,7 +183,7 @@ void GfComEnvSensor::flushFoot() {
       foot -= mm::Vec3(root.x, root.y, root.z);
       base = &env->unknown00[GfEnvProperty::GROUND_INDEX_UNKNOWN_7].unknown00;
     }
-    mm::unknown010(world.unknown10, foot);
+    world.unknown10.unknown006(foot, foot);
     if (base != nullptr) {
       foot += *base;
     } else {
@@ -193,7 +193,7 @@ void GfComEnvSensor::flushFoot() {
     if (!flushGroundSingle(env, foot, param->unknown04, param->unknown08, index)) {
       mm::Vec3 position;
       mm::Vec3 offset = mm::Vec3::unitZ * param->unknown00;
-      mm::unknown011(world.unknown10, offset, position);
+      world.unknown10.unknown006(offset, position);
       position += foot;
       if (!flushGroundSingle(env, position, param->unknown04, param->unknown08, index)) {
         env->unknown2d0 &= ~(1 << (index + 1));
@@ -237,7 +237,7 @@ void GfComEnvSensor::flushFakeFoot() {
     }
     const mm::Vec4 &bone = pose->getBoneModelSpace(unknown2b0[i]).unknown00;
     mm::Vec3 foot(bone.x, bone.y, bone.z);
-    mm::unknown010(world.unknown10, foot);
+    world.unknown10.unknown006(foot, foot);
     foot += world.unknown00;
     mm::Vec3 start = foot + mm::Vec3(0.0f, param->unknown04, 0.0f);
     mm::Vec3 end = foot + mm::Vec3(0.0f, -param->unknown08, 0.0f);
@@ -278,21 +278,10 @@ void GfComEnvSensor::flushRootAfterMovement() {
   if (env == nullptr) {
     return;
   }
-  // Ruling 8: the rotation of the bone position by the world rotation is written out as in GfComSound::flush (1.0.0: 0x710051c674-0x710051c74c: the loads of the bone position and of the
-  // quaternion, the four temporaries, the three stored components). The call forms are measured and do not match: `mm::unknown010(q, position)` (in place) has 36 differing lines and
-  // `world.unknown10.rotate(position)` 9 (operands of products and sums swapped, same size). The bone position is a copy (`const mm::Vec4 v`): through a reference the loads
-  // come in another order and 53 lines differ in operand order and scheduling (the result declared before or after the copy makes no difference here); the quaternion stays a reference
-  // (a copy: 24 lines).
+  // The bone position is a copy (`const mm::Vec4 v`): the game loads it before the quaternion (1.0.0: 0x710051c674-0x710051c74c).
   const mm::Vec4 v = pose->getBoneModelSpace(unknown2bc).unknown00;
-  const mm::Quat &q = world.unknown10;
   mm::Vec3 position;
-  f32 tx = v.z * q.y - v.y * q.z + v.x * q.w;
-  f32 ty = v.x * q.z - v.z * q.x + v.y * q.w;
-  f32 tz = v.y * q.x - v.x * q.y + v.z * q.w;
-  f32 tw = -v.x * q.x - v.y * q.y - v.z * q.z;
-  position.x = -(q.z * ty) + q.y * tz - q.x * tw + q.w * tx;
-  position.y = -(q.x * tz) + q.z * tx - q.y * tw + q.w * ty;
-  position.z = -(q.y * tx) + q.x * ty - q.z * tw + q.w * tz;
+  world.unknown10.unknown006(mm::Vec3(v.x, v.y, v.z), position);
   position += world.unknown00;
   // The game (0x710051c764) never sets x0 for this call: flushGroundSingle, defined in this file, never reads `this` (ruling 6), so the object the original called it on cannot be
   // checked; `this` is the most plausible one.

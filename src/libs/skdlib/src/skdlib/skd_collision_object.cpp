@@ -40,7 +40,7 @@ void CapsuleCollObj::calc(anm::Pose &pose) {
 void PlaneCollObj::calc(anm::Pose &pose) {
   const anm::QsTransform &transform = pose.getBoneModelSpace(unknown40);
   mm::Vec3 localPosition(unknown00->unknown20.x, unknown00->unknown20.y, unknown00->unknown20.z);
-  mm::unknown011(transform.unknown10, localPosition, unknown20.unknown00);
+  transform.unknown10.unknown006(localPosition, unknown20.unknown00);
   unknown20.unknown00 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z) + unknown20.unknown00;
   unknown20.unknown10 = mm::Quat::mul(unknown00->unknown30, transform.unknown10);
   mm::Vec3 normal = unknown20.unknown10.rotate(mm::Vec3::unitY);

@@ -415,7 +415,7 @@ NodeArray::NodeArray(mm::mtl::IAllocator *allocator, const anm::Array<ResNode> &
 
 // Inferred helper: moves a point into the coordinate system of the transform; original name unknown.
 static inline void unknown004(const anm::QsTransform &transform, mm::Vec3 &point) {
-  mm::unknown010(transform.unknown10, point);
+  transform.unknown10.unknown006(point, point);
   point += mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
 }
 

@@ -351,7 +351,7 @@ void PlayerCamera::onActivate() {
       mm::Vec3 reference = mm::Vec3::unitZ;
       direction = mm::Vec3(-reference.x, -reference.y, -reference.z);
       const mm::Quat targetRotation = target->m_transform.unknown10;
-      mm::unknown010(targetRotation, direction);
+      targetRotation.unknown006(direction, direction);
       unknownb8 = m_saveYaw = getYaw(direction, reference);
     }
     {
@@ -606,7 +606,7 @@ void PlayerCamera::updatePadControl(const fw::UpdateInfo &info, const fw::Transf
     direction = mm::Vec3(-forward.x, -forward.y, -forward.z);
     {
       const mm::Quat targetRotation = transform.unknown10;
-      mm::unknown010(targetRotation, direction);
+      targetRotation.unknown006(direction, direction);
     }
     m_saveYaw = getYaw(direction, forward);
     direction = unknown003(this);
@@ -636,7 +636,7 @@ void PlayerCamera::updatePadControl(const fw::UpdateInfo &info, const fw::Transf
     direction = mm::Vec3(-forward.x, -forward.y, -forward.z);
     {
       const mm::Quat targetRotation = transform.unknown10;
-      mm::unknown010(targetRotation, direction);
+      targetRotation.unknown006(direction, direction);
     }
     m_saveYaw = getYaw(direction, forward);
     direction = unknown003(this);
@@ -796,7 +796,7 @@ u32 PlayerCamera::getSaveSide() const { return m_saveSide; }
 bool PlayerCamera::isSaveFreeMode() const { return m_manual; }
 
 // Forms of reset() (1.0.0: 0x71001dd84c, 206 instructions), each measured against the game:
-// - `targetRotation`: the game copies the unit axis (0x71001dd884) before it loads the rotation of the target (0x71001dd8a0); with `mm::unknown010(target->m_transform.unknown10, direction)`
+// - `targetRotation`: the game copies the unit axis (0x71001dd884) before it loads the rotation of the target (0x71001dd8a0); with `target->m_transform.unknown10.unknown006(direction, direction)`
 //   the nine products and sums that use the quaternion come out with their operands swapped (9 differing lines, same size). A copy of the quaternion in a local places its loads there.
 // - the block holds `direction` and `reference`: their slots are the ones that `forward` (sp+0) and `pitchPosition` (sp+0x10) use afterwards (0x71001dd954 `mov x2, sp`, 0x71001dd950
 //   `add x1, sp, #0x10`), and the game's frame is 0x60 bytes. Without the block the frame is 0x80 (19 differing lines, same instruction count), ruling 3.
@@ -809,7 +809,7 @@ void PlayerCamera::reset() {
       mm::Vec3 reference = mm::Vec3::unitZ;
       direction = mm::Vec3(-reference.x, -reference.y, -reference.z);
       const mm::Quat targetRotation = target->m_transform.unknown10;
-      mm::unknown010(targetRotation, direction);
+      targetRotation.unknown006(direction, direction);
       unknownb8 = m_saveYaw = getYaw(direction, reference);
     }
     mm::Vec3 pitchPosition = unknown003(this);
