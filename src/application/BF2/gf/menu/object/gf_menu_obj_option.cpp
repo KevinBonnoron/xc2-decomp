@@ -68,9 +68,7 @@ void GfMenuObjOption::initialize() {
   u8 *optionName = GfDataBdat::getFP(BDAT_MENU_OPTION_NAME_MS);
   mm::mtl::FixStr<32> name;
   {
-    ui::UISelectObjList::CreateParam param;
-    param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    unknown30 = ui::UISelectObjList::create(param);
+    unknown30 = unknown185();
   }
   {
     ui::UIObjectAcc cam(main.unknown10, "LAY_cam");

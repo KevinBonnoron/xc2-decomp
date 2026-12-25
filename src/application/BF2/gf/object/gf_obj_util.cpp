@@ -64,7 +64,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/intrusive_ptr.h"
-#include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
 #include "scn/scn_obj_acc.h"
 
@@ -736,12 +735,9 @@ void GfObjUtil::setLimitHP(GF_OBJ_HANDLE *handle, u32 limitHp) {
 }
 
 u32 GfObjUtil::getLimitHP(GF_OBJ_HANDLE *handle) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown14;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    return status->unknown14;
   }
 
   return 0;
@@ -758,63 +754,48 @@ void GfObjUtil::setInvincible(GF_OBJ_HANDLE *handle, bool invincible, bool invin
 bool GfObjUtil::testInvincible(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool invincible;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      invincible = property->unknown10->unknown18;
-      isFound = true;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    invincible = status->unknown18;
+    isFound = true;
   }
 
   return invincible & isFound;
 }
 
 void GfObjUtil::setInvincibleForDebug(GF_OBJ_HANDLE *handle, bool invincible) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      property->unknown30.get()->invincible = invincible;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    debug->invincible = invincible;
   }
 }
 
 bool GfObjUtil::testInvincibleForDebug(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool invincible;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      invincible = property->unknown30.get()->invincible;
-      isFound = true;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    invincible = debug->invincible;
+    isFound = true;
   }
 
   return invincible & isFound;
 }
 
 void GfObjUtil::setDisableFallDeadForDebug(GF_OBJ_HANDLE *handle, bool disableFallDead) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      property->unknown30.get()->disableFallDead = disableFallDead;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    debug->disableFallDead = disableFallDead;
   }
 }
 
 bool GfObjUtil::testDisableFallDeadForDebug(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool disableFallDead;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      disableFallDead = property->unknown30.get()->disableFallDead;
-      isFound = true;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    disableFallDead = debug->disableFallDead;
+    isFound = true;
   }
 
   return disableFallDead & isFound;
@@ -831,13 +812,10 @@ void GfObjUtil::setDisableAutoHeal(GF_OBJ_HANDLE *handle, bool disableAutoHeal) 
 bool GfObjUtil::testDisableAutoHeal(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool disableAutoHeal;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      disableAutoHeal = property->unknown10->unknown1a;
-      isFound = true;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    disableAutoHeal = status->unknown1a;
+    isFound = true;
   }
 
   return disableAutoHeal & isFound;
@@ -867,12 +845,9 @@ GfObjProperty *GfObjUtil::getProperty(GF_OBJ_HANDLE *handle) {
 }
 
 u32 GfObjUtil::getHp(GF_OBJ_HANDLE *handle) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown10;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    return status->unknown10;
   }
 
   return 0;

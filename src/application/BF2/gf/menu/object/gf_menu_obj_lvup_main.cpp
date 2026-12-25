@@ -61,9 +61,7 @@ void GfMenuObjLvupMain::initialize() {
   {
     ui::UIObjectAcc driverSet(main.unknown10, "LAY_lv_driverset");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown38 = ui::UISelectObjList::create(createParam);
+      unknown38 = unknown185();
     }
     unknown38->pickupObject(driverSet.unknown10, "LAY_lv_drinfo@%02d", 1);
     MM_VERIFY(unknown38->getSize());

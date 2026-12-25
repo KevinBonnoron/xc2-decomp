@@ -186,9 +186,7 @@ void GfMenuObjDrArtsSet2::WpnTypeListener::reciveEvent(const ui::EventData &even
       GfMenuObject::setupInputSelection(handle, 0, m_menuObjDrArtsSet2->unknown28.size());
       GfMenuObject::setupPadLineSelection(handle, 7);
     }
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    m_menuObjDrArtsSet2->unknown0b8 = ui::UISelectObjList::create(createParam);
+    m_menuObjDrArtsSet2->unknown0b8 = unknown185();
     m_menuObjDrArtsSet2->unknown0b8->pickupObject(acc.unknown10, "LAY_wpn@%02d", 1);
     if (!GfGameManager::isClearGame()) {
       acc.setDispChild(false, "LAY_wpn_list_ex");

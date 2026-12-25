@@ -92,9 +92,7 @@ void GfMenuObjBlWeapon2::initialize() {
 #line 184
   ChrChangeListener *chrChangeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ChrChangeListener(this);
   unknown173(chrChange, chrChangeListener);
-  ui::UISelectObjList::CreateParam createParam;
-  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown30 = ui::UISelectObjList::create(createParam);
+  unknown30 = unknown185();
   m_menuItemList = GfMenuItemList::create();
   unknown38 = unknown160();
   unknown38->unknown162(0);

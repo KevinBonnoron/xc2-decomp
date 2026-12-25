@@ -24,9 +24,7 @@ const char *const unknown002[] = {"TXT_left", "TXT_center", "TXT_right", "TXT_ri
 constexpr u32 unknown001 = 0x85;
 
 GfMenuObjStaffroll::GfMenuObjStaffroll(u32 handle) : GfMenuObject(handle), unknown28(nullptr), unknown58(0), unknown5c(0), unknown60(0), unknown64(0.0f), unknown68(0.0f), unknown6c(false) {
-  ui::UISelectObjList::CreateParam param;
-  param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown70 = ui::UISelectObjList::create(param);
+  unknown70 = unknown185();
 }
 
 GfMenuObjStaffroll::~GfMenuObjStaffroll() {

@@ -140,9 +140,7 @@ void GfMenuObjMercenaryTop::initialize() {
       unknown60 = ui::UISelectObjList::create(createParam);
     }
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown68 = ui::UISelectObjList::create(createParam);
+      unknown68 = unknown185();
     }
     {
       mm::Rect<s16> rect;
@@ -215,9 +213,7 @@ void GfMenuObjMercenaryTop::initialize() {
     ui::UIObjectAcc missionSelect(main.unknown10, "LAY_mis_sel");
     mm::mtl::FixStr<32> name;
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown70 = ui::UISelectObjList::create(createParam);
+      unknown70 = unknown185();
     }
     unknown70->pickupObject(missionSelect.unknown10, "LAY_mis_sel_item@%02d", 1);
     unknown30 = GfMenuIDList::create();

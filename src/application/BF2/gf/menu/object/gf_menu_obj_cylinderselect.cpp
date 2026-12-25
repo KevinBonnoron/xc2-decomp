@@ -48,9 +48,7 @@ void GfMenuObjCylinderSelect::initialize() {
   m_menuItemList = GfMenuItemList::create();
   {
     // The game shares one stack slot (sp + 8) between the create parameter, the cursor setting and the item accessor of the loop.
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    unknown30 = ui::UISelectObjList::create(createParam);
+    unknown30 = unknown185();
   }
   unknown30->pickupObject(main.unknown10, "LAY_item_base@%02d", 1);
   {

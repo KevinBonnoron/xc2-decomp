@@ -116,7 +116,6 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
-#include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
@@ -1821,12 +1820,9 @@ void GfGameUtil::changeStopLayer(GF_OBJ_HANDLE *handle, bool isStop) {
 }
 
 u32 GfGameUtil::getNowHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown10;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(GfObjUtil::getObj(handle));
+  if (status != nullptr) {
+    return status->unknown10;
   }
 
   DataParamAcc dataParamAcc(objectType, id, GIMMICK_TYPE_UNKNOWN_0);
@@ -1834,12 +1830,9 @@ u32 GfGameUtil::getNowHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
 }
 
 u32 GfGameUtil::getMaxHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown0c;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(GfObjUtil::getObj(handle));
+  if (status != nullptr) {
+    return status->unknown0c;
   }
 
   DataParamAcc dataParamAcc(objectType, id, GIMMICK_TYPE_UNKNOWN_0);

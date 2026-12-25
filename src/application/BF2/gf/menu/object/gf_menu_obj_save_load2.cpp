@@ -73,9 +73,7 @@ void GfMenuObjSaveLoad2::initialize() {
   m_menuCallContext = GfMenuCallContext::create();
   // The braces end the CreateParam lifetime: the game (0x71004c86f4) reuses its stack slot for the layer param, the team setup and this one.
   {
-    ui::UISelectObjList::CreateParam param;
-    param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    unknown2c8 = ui::UISelectObjList::create(param);
+    unknown2c8 = unknown185();
   }
   m_menuDriverList = GfMenuDriverList::create();
   GfMenuDriverList::PartySetup partySetup;

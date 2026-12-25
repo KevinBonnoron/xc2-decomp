@@ -108,9 +108,7 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
   {
     ui::UIObjectAcc list(acc.unknown10, "LAY_list");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown68 = ui::UISelectObjList::create(createParam);
+      unknown68 = unknown185();
     }
     unknown68->pickupObject(list.unknown10, "LAY_list_item@%02d", 1);
     for (u32 i = 0; i < unknown68->getSize(); i++) {
@@ -148,9 +146,7 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
   {
     ui::UIObjectAcc thumb(acc.unknown10, "LAY_thumb");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown70 = ui::UISelectObjList::create(createParam);
+      unknown70 = unknown185();
     }
     unknown70->pickupObject(thumb.unknown10, "LAY_thumb@%02d", 1);
     for (u32 i = 0; i < unknown70->getSize(); i++) {

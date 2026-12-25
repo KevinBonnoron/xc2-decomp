@@ -248,9 +248,7 @@ void GfMenuObjCommonText::initialize() {
     ui::UIObjectAcc drChange(acc.unknown10, "LAY_dr_change");
     mm::mtl::FixStr<32> name;
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown68 = ui::UISelectObjList::create(createParam);
+      unknown68 = unknown185();
     }
     unknown68->pickupObject(drChange.unknown10, "LAY_dr_change@%02d", 1);
     {
@@ -921,9 +919,7 @@ void GfMenuObjCommonText::MerListener::reciveEvent(const ui::EventData &event, u
     unknown005(acc, "IMG_dialog_mer_win", "LAY_dialog_mer_main");
     // The scope of the list parameter is the game's: without it the function differs on 41 lines (measured).
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjCommonText->unknown30 = ui::UISelectObjList::create(createParam);
+      m_menuObjCommonText->unknown30 = unknown185();
     }
     ui::UICtrlCursorSelect::CursorSetting setting;
     setting.setType(0);
@@ -1506,9 +1502,7 @@ void GfMenuObjCommonText::KizunaListener::reciveEvent(const ui::EventData &event
     GfMenuAdapterManager::endCategory();
     // The scope of createParam is the game's: without it 2 lines differ (measured).
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjCommonText->unknown60 = ui::UISelectObjList::create(createParam);
+      m_menuObjCommonText->unknown60 = unknown185();
     }
     unknown005(acc, "IMG_kizuna_kizuna_win", "LAY_dialog_kizuna_main");
     acc.setSuspend(true);

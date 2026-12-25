@@ -24,7 +24,6 @@
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
-#include "mm_math/mm_vec2.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
@@ -155,12 +154,7 @@ bool GfMenuObjMercenaryReport::seqDispBlade() {
     layer.setLayout(image.unknown10, "character");
     GfMenuObjUtil::ImageParam imageParam;
     if (GfMenuObjUtil::getImageParam(1, blade, imageParam, 1)) {
-      mm::Vec2 scale;
-      image.getScale(scale);
-      scale.x = imageParam.unknown04 * scale.x;
-      scale.y = imageParam.unknown04 * scale.y;
-      image.setScale(scale);
-      GfMenuObjUtil::addPos(image.unknown10, imageParam.unknown00, imageParam.unknown02);
+      unknown181(image, imageParam);
     }
     GfMenuObjUtil::CtrlParam param;
     param.unknown08 = 0x200;

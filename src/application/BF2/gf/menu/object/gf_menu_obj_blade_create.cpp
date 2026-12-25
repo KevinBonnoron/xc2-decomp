@@ -52,7 +52,6 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
-#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -1618,12 +1617,7 @@ void GfMenuObjBladeCreate::ResultListener::reciveEvent(const ui::EventData &even
       acc.setLayout(image.unknown10, "blade");
       GfMenuObjUtil::ImageParam imageParam;
       if (GfMenuObjUtil::getImageParam(1, blade, imageParam, 1)) {
-        mm::Vec2 scale;
-        image.getScale(scale);
-        scale.x = imageParam.unknown04 * scale.x;
-        scale.y = imageParam.unknown04 * scale.y;
-        image.setScale(scale);
-        GfMenuObjUtil::addPos(image.unknown10, imageParam.unknown00, imageParam.unknown02);
+        unknown181(image, imageParam);
       }
       GfMenuObjUtil::CtrlParam param;
       param.unknown004("fade_in_r");

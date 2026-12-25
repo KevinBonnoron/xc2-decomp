@@ -516,9 +516,7 @@ void GfMenuObjInn::LvSelectListener::reciveEvent(const ui::EventData &event, u32
   ui::UIObjectAcc owner(m_menuObjInn->unknown18);
   switch (event.unknown00) {
   case 1: {
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    m_menuObjInn->unknown58 = ui::UISelectObjList::create(createParam);
+    m_menuObjInn->unknown58 = unknown185();
     setupLvSelectAdapter(acc, m_menuObjInn->unknown58);
     break;
   }

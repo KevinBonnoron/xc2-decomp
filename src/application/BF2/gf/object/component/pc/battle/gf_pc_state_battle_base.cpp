@@ -14,7 +14,6 @@
 #include "gf/object/component/pc/gf_pc_state_util_battle.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj_handle.h"
-#include "mm_math/mm_vec3.h"
 
 namespace gf {
 namespace pc {
@@ -161,8 +160,7 @@ bool StateBattleActionBase::Enter(GfComBehaviorPc *behavior, ai::State *previous
 void StateBattleActionBase::BeforeUpdate(btl::BattleCharacter *character, GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
   character->BeforeUpdate(info);
   GfComPropertyPc *property = GetProperty();
-  property->unknown80 = mm::Vec3::zero;
-  property->unknown94 = 0.0f;
+  property->unknown007();
 }
 
 bool StateBattleActionBase::recieveMessage(void *owner, fw::MessageObject *sender, fw::Message &message) {

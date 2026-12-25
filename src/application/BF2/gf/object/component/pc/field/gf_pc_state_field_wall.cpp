@@ -23,9 +23,7 @@ void StateFieldWall::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   StateUtilField::setWallMoveMode(*behavior, true);
   GfComPropertyPc *property = behavior->getProperty();
   property->m_propertyField.unknown18 = property->m_propertyField.unknown003()->unknown20;
-  property->unknown80 = mm::Vec3::zero;
-  property->unknown90 = 0.0f;
-  property->unknown94 = 0.0f;
+  property->unknown012();
   property->unknownc0 = 0.0f;
   flushWallType(behavior);
 }

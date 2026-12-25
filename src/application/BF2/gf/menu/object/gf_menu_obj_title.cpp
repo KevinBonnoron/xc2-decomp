@@ -241,9 +241,7 @@ void GfMenuObjTitle::initialize() {
   s_NoSaveData = version != SAVE_UNKNOWN_237915;
   acc.setDispChild(version == SAVE_UNKNOWN_237915, "IMG_Logo");
   {
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    unknown50 = ui::UISelectObjList::create(createParam);
+    unknown50 = unknown185();
   }
   unknown28.clear();
   for (u32 i = 0; i < 5; i++) {

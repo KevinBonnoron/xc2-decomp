@@ -122,9 +122,7 @@ void GfMenuObjMercenaryForm::initialize() {
   {
     ui::UIObjectAcc unit(main.unknown10, "LAY_form_unit_bl");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown78 = ui::UISelectObjList::create(createParam);
+      unknown78 = unknown185();
     }
     unknown78->pickupObject(unit.unknown10, "LAY_form_unit_bl_face@%02d", 1);
     {
@@ -154,9 +152,7 @@ void GfMenuObjMercenaryForm::initialize() {
   {
     ui::UIObjectAcc list(main.unknown10, "LAY_form_list_bl");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown98 = ui::UISelectObjList::create(createParam);
+      unknown98 = unknown185();
     }
     unknown98->pickupObject(list.unknown10, "LAY_form_lsit_bl_face@%02d", 1);
     {
@@ -227,9 +223,7 @@ void GfMenuObjMercenaryForm::initialize() {
     unknown172(leader, leaderListener);
     setFSInputObject(4, leader.unknown10);
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown88 = ui::UISelectObjList::create(createParam);
+      unknown88 = unknown185();
     }
     {
       ui::UICtrlCursorSelect::CursorSetting setting;
@@ -267,9 +261,7 @@ void GfMenuObjMercenaryForm::initialize() {
   {
     ui::UIObjectAcc preset(main.unknown10, "LAY_preset");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknowna8 = ui::UISelectObjList::create(createParam);
+      unknowna8 = unknown185();
     }
     // The game passes the handle of LAY_main, not the one of LAY_preset, to pickupObject (1.0.0: 0x7100491d88 loads the saved main handle from the stack).
     unknowna8->pickupObject(main.unknown10, "LAY_preset_bl_base@%02d", 1);
@@ -726,12 +718,7 @@ bool GfMenuObjMercenaryForm::seqOpenImage() {
     layout.setLayout(image.unknown10, "character");
     GfMenuObjUtil::ImageParam imageParam;
     if (GfMenuObjUtil::getImageParam(1, blade, imageParam, 1)) {
-      mm::Vec2 scale;
-      image.getScale(scale);
-      scale.x = imageParam.unknown04 * scale.x;
-      scale.y = imageParam.unknown04 * scale.y;
-      image.setScale(scale);
-      GfMenuObjUtil::addPos(image.unknown10, imageParam.unknown00, imageParam.unknown02);
+      unknown181(image, imageParam);
     }
     image.setAlpha(1.0f);
     GfMenuObjUtil::CtrlParam param;

@@ -62,9 +62,7 @@ void GfMenuObjMainSubmenu::initialize() {
   ListListener *listListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
   unknown179(main, "LAY_item_list", listListener);
   {
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    unknown30 = ui::UISelectObjList::create(createParam);
+    unknown30 = unknown185();
   }
   {
     ui::UIObjectAcc acc(unknown18);

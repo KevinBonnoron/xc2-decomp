@@ -87,9 +87,7 @@ void GfMenuObjEnBook::initialize() {
   {
     ui::UIObjectAcc top(main.unknown10, "LAY_top");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown30 = ui::UISelectObjList::create(createParam);
+      unknown30 = unknown185();
     }
     unknown30->pickupObject(top.unknown10, "LAY_top_item@%02d", 1);
     ui::UICtrlCursorSelect::CursorSetting setting;
@@ -116,9 +114,7 @@ void GfMenuObjEnBook::initialize() {
     }
     unknown48->pickupObject(typeSelect.unknown10, "LAY_type_sel_cate_item@%02d", 1);
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown58 = ui::UISelectObjList::create(createParam);
+      unknown58 = unknown185();
     }
     unknown58->pickupObject(typeSelect.unknown10, "LAY_type_sel_fam_item@%02d", 1);
 #line 153
@@ -145,9 +141,7 @@ void GfMenuObjEnBook::initialize() {
     ui::UIObjectAcc enList(main.unknown10, "LAY_en_list");
     mm::mtl::FixStr<32> name;
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown70 = ui::UISelectObjList::create(createParam);
+      unknown70 = unknown185();
     }
     unknown70->pickupObject(enList.unknown10, "LAY_en_list_item@%02d", 1);
     {
@@ -171,9 +165,7 @@ void GfMenuObjEnBook::initialize() {
   {
     ui::UIObjectAcc detail(main.unknown10, "LAY_detail");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown78 = ui::UISelectObjList::create(createParam);
+      unknown78 = unknown185();
     }
     unknown78->addObject(detail.searchChild("LAY_detail_chr"));
     unknown78->addObject(detail.searchChild("LAY_detail_btl"));

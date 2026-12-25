@@ -125,9 +125,7 @@ void GfMenuObjLinkJump::setupListObject(u32 index) {
       list.setDisp(true);
       ui::UISelectObjList *objects;
       {
-        ui::UISelectObjList::CreateParam param;
-        param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-        objects = ui::UISelectObjList::create(param);
+        objects = unknown185();
       }
       if (objects != nullptr) {
         objects->pickupObject(list.unknown10, "TXT_item%02d", 1);
@@ -262,9 +260,7 @@ void GfMenuObjLinkJump::CategoryListener::reciveEvent(const ui::EventData &event
   switch (event.unknown00) {
   case 1: {
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjLinkJump->unknown68 = ui::UISelectObjList::create(createParam);
+      m_menuObjLinkJump->unknown68 = unknown185();
     }
     ui::UICtrlRevolveSelect::RevolveSetting setting;
     setting.unknown00 = 360;

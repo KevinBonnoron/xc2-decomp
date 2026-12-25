@@ -33,9 +33,7 @@ GfMenuObjBladeKizunaRing::~GfMenuObjBladeKizunaRing() {
 
 void GfMenuObjBladeKizunaRing::initialize() {
   ui::UIObjectAcc acc(unknown18);
-  ui::UISelectObjList::CreateParam param;
-  param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown28 = ui::UISelectObjList::create(param);
+  unknown28 = unknown185();
   u32 main = acc.searchChild("LAY_main");
 // __LINE__ must be 111 as in the original file: it is the line argument of operator new.
 #line 111

@@ -708,9 +708,7 @@ void GfMenuObjBalloon::EvSelectListener::reciveEvent(const ui::EventData &event,
         m_menuObjBalloon->unknown30 = nullptr;
       }
       {
-        ui::UISelectObjList::CreateParam createParam;
-        createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-        m_menuObjBalloon->unknown30 = ui::UISelectObjList::create(createParam);
+        m_menuObjBalloon->unknown30 = unknown185();
       }
       m_menuObjBalloon->unknown30->pickupObject(select.unknown10, "LAY_ev_select_msg@%02d", 1);
       ui::UICtrlCursorSelect::CursorSetting setting;

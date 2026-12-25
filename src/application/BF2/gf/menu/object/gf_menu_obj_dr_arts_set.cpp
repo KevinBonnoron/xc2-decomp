@@ -42,9 +42,7 @@ GfMenuObjDrArtsSet::~GfMenuObjDrArtsSet() {
 void GfMenuObjDrArtsSet::initialize() {
   ui::UIObjectAcc acc(unknown18);
   m_menuCallContext = GfMenuCallContext::create();
-  ui::UISelectObjList::CreateParam createParam;
-  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown28 = ui::UISelectObjList::create(createParam);
+  unknown28 = unknown185();
   unknown38 = unknown160();
   unknown38->unknown162(0);
   unknown40 = unknown160();

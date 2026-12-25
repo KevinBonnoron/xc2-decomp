@@ -24,11 +24,7 @@ static const char *const unknown004[] = {"LAY_center", "LAY_left", "LAY_right"};
 // Inferred role: image names of the three telop positions; original name unknown.
 static const char *const unknown005[] = {"IMG_center@%02d", "IMG_left@%02d", "IMG_right@%02d"};
 
-GfMenuObjOpeningTelop::GfMenuObjOpeningTelop(u32 handle) : GfMenuObject(handle), unknown24(), unknown30(nullptr) {
-  ui::UISelectObjList::CreateParam param;
-  param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown30 = ui::UISelectObjList::create(param);
-}
+GfMenuObjOpeningTelop::GfMenuObjOpeningTelop(u32 handle) : GfMenuObject(handle), unknown24(), unknown30(nullptr) { unknown30 = unknown185(); }
 
 GfMenuObjOpeningTelop::~GfMenuObjOpeningTelop() { mm::mtl::safeRelease(unknown30); }
 
