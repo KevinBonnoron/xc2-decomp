@@ -30,6 +30,7 @@ struct ResStateArray {
   Array<ResAppendix> unknown50; // Inferred role: appendices, sorted by name; original member name unknown.
 };
 
+static_assert(offsetof(ResStateArray, unknown08) == 0x08, "");
 static_assert(offsetof(ResStateArray, unknown18) == 0x18, "");
 static_assert(offsetof(ResStateArray, unknown28) == 0x28, "");
 static_assert(offsetof(ResStateArray, unknown50) == 0x50, "");
