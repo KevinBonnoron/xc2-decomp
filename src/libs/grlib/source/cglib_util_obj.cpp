@@ -648,31 +648,16 @@ void CGLibUtilObj::setup() {
 
   {
     CGLibVtxAttr attrs[3];
-    attrs[0].unknown00 = unknown073_34;
-    attrs[0].unknown04 = 0;
-    attrs[0].unknown08 = 0;
-    attrs[0].unknown0c = 0;
-    attrs[1].unknown00 = unknown073_37;
-    attrs[1].unknown04 = 1;
-    attrs[1].unknown08 = 12;
-    attrs[1].unknown0c = 0;
-    attrs[2].unknown00 = unknown073_22;
-    attrs[2].unknown04 = 2;
-    attrs[2].unknown08 = 16;
-    attrs[2].unknown0c = 0;
+    attrs[0] = {unknown073_34, 0, 0, 0};
+    attrs[1] = {unknown073_37, 1, 12, 0};
+    attrs[2] = {unknown073_22, 2, 16, 0};
     unknown68[0].createFetchObj(attrs, 3);
     unknown68[1].createFetchObj(attrs, 2);
   }
   {
     CGLibVtxAttr attrs[2];
-    attrs[0].unknown00 = unknown073_22;
-    attrs[0].unknown04 = 0;
-    attrs[0].unknown08 = 0;
-    attrs[0].unknown0c = 0;
-    attrs[1].unknown00 = unknown073_22;
-    attrs[1].unknown04 = 0;
-    attrs[1].unknown08 = 8;
-    attrs[1].unknown0c = 0;
+    attrs[0] = {unknown073_22, 0, 0, 0};
+    attrs[1] = {unknown073_22, 0, 8, 0};
     unknown68[2].createFetchObj(attrs, 2);
   }
 
@@ -681,7 +666,7 @@ void CGLibUtilObj::setup() {
   unknown98[1].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
   unknown98[1].updateData();
 
-  unknownd8.createCopyVertexBuff(unknown004, 0x40, 0x10);
+  unknownd8.createCopyVertexBuff(unknown004, sizeof(unknown004), 0x10);
   unknown100.createCopyIndexBuff(unknown005, 4, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U16);
 }
 
