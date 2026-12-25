@@ -1491,8 +1491,8 @@ template <int N> void *AssetAllocator<N>::allocate_tail(size_t size, size_t alig
   if (unknown30.size() == 0) {
     return nullptr;
   }
-  size_t length = unknown110a0 < size ? size : unknown110a0;
-  size_t align = alignment > 4 ? alignment : 4;
+  size_t length = mm::max(unknown110a0, size);
+  size_t align = mm::max<size_t>(4, alignment);
   int blocks = length / unknown110a0 + (length % unknown110a0 != 0);
   iterator stop = --unknown30.begin();
   iterator last = --unknown30.end();

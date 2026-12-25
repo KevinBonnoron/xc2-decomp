@@ -10,6 +10,7 @@
 #include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace mm {
@@ -208,12 +209,7 @@ public:
     unknown10[0] = nullptr;
     unknown10[1] = nullptr;
   }
-  virtual ~GraphQue() {
-    if (unknown10[0] != nullptr) {
-      mtl::MemManager::deallocate(unknown10[0], 0, false);
-      unknown10[0] = nullptr;
-    }
-  }
+  virtual ~GraphQue() { MTL_SAFE_FREE(unknown10[0]); }
 
   // Inferred role: restarts writing at the start of the buffer of the current view; original name unknown.
   void unknown001();

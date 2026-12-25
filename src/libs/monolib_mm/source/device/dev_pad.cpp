@@ -7,6 +7,7 @@
 #include "ml/lib_main.h"
 #include "ml/reslist.h"
 #include "ml/work_system.h"
+#include "mm_math/mm_math.h"
 
 namespace ml {
 
@@ -23,7 +24,7 @@ DevPad::DevPad(const char *name, WorkObj *parent) : WorkObj(name, parent, 0), un
   }
 }
 
-void DevPad::setWirelessPadMax(u32 max) { s_nMaxWirelessPad = max > 5 ? 5 : max; }
+void DevPad::setWirelessPadMax(u32 max) { s_nMaxWirelessPad = mm::min(5u, max); }
 
 u32 DevPad::getWirelessPadMax() { return s_nMaxWirelessPad; }
 

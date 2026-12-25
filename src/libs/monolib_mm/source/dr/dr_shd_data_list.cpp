@@ -1,4 +1,5 @@
 #include "dr/dr_shd_data_list.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -52,10 +53,7 @@ DrShdDataList::~DrShdDataList() {
     m_fetchShader[i].clearWork();
   }
   unknown9a8.unknown001();
-  if (unknown618 != nullptr) {
-    delete unknown618;
-    unknown618 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown618);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -122,10 +120,7 @@ void DrShdDataList::createShader() {
 void DrShdDataList::releaseShader() {
   if (unknown10 != nullptr) {
     unknown618->release();
-    if (unknown10 != nullptr) {
-      mtl::MemManager::deallocate(unknown10, 0, false);
-      unknown10 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown10);
   }
   if (m_fileResTh != nullptr) {
     m_fileResTh->Release();

@@ -20,6 +20,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/reference_object.h"
 
 namespace fw {
 enum SoundVolumeType : int;
@@ -644,12 +645,7 @@ fw::SoundPack *GfSound::createObjSePack(GfAssetResource *resource) {
   return fw::SoundPack::create(info);
 }
 
-void GfSound::destroyObjSePack(fw::SoundPack *&pack) {
-  if (pack != nullptr) {
-    pack->release();
-    pack = nullptr;
-  }
-}
+void GfSound::destroyObjSePack(fw::SoundPack *&pack) { mm::mtl::safeRelease(pack); }
 
 void GfSound::gevPause(u32 resumeBits, u32 pauseBits) {
   if (pauseBits & PAUSE_BIT_UNKNOWN_3) {

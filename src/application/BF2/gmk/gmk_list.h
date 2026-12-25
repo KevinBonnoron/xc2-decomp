@@ -11,6 +11,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
@@ -161,10 +162,7 @@ public:
     GmkAccManager::invalidateAccs(*this);
     seq = nullptr;
     disposeGmk();
-    if (resource != nullptr) {
-      resource->release();
-      resource = nullptr;
-    }
+    mm::mtl::safeRelease(resource);
     createInfo = CreateInfo();
   }
 

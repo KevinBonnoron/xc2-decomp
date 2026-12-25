@@ -1,10 +1,10 @@
 // Same order as in the game executable: the sensor is defined before the field behavior in the same unit.
 // clang-format off
+#include <math.h>
+
 #include "gf/field/gf_field_enemy_sensor.cpp"
 // clang-format on
 #include "gf/object/component/enemy/gf_behavior_enemy_field.h"
-#include <math.h>
-
 #include "bdat.h"
 #include "framework/coli/coli_object.h"
 #include "framework/navi/navi_manager.h"
@@ -40,7 +40,6 @@
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
-#include "mm_mtl/vector.h"
 #include "navi/nvmsh_ac_obj.h"
 
 namespace gf {
@@ -230,10 +229,7 @@ fw::ColiMoveObject *GfBehaviorEnemyField::getColiObject() const {
   if (obj != nullptr) {
     GfComCollider *collider = obj->getComponent<GfComCollider>();
     if (collider != nullptr) {
-      fw::ColiObject *coli = collider->unknown18[0];
-      if (coli != nullptr) {
-        return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
-      }
+      return collider->unknown002();
     }
   }
 

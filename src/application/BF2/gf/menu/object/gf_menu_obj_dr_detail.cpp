@@ -17,7 +17,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_radar_graph.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -340,9 +339,9 @@ void GfMenuObjDrDetail::DetailListener::reciveEvent(const ui::EventData &event, 
       break;
     }
     if (!unknown003(unknown28, unknown28.unknown28->unknown0c + 1)) {
-      ui::EventData closeEvent;
-      closeEvent.unknown00 = GfMenuTypes::unknown003_34;
-      GfMenuObject::sendEvent(acc.unknown10, closeEvent, 0.0f);
+      ui::EventData event;
+      event.unknown00 = GfMenuTypes::unknown003_34;
+      GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
     }
     break;
   case 0x103:
@@ -354,9 +353,9 @@ void GfMenuObjDrDetail::DetailListener::reciveEvent(const ui::EventData &event, 
       break;
     }
     if (!unknown003(unknown28, unknown28.unknown28->unknown0c - 1)) {
-      ui::EventData closeEvent;
-      closeEvent.unknown00 = GfMenuTypes::unknown003_34;
-      GfMenuObject::sendEvent(acc.unknown10, closeEvent, 0.0f);
+      ui::EventData event;
+      event.unknown00 = GfMenuTypes::unknown003_34;
+      GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
     }
     break;
   case 0x104:
@@ -435,11 +434,7 @@ void GfMenuObjDrDetail::create(GfMenuCallContext *context, const CreateParam &pa
 // __LINE__ must be 120 as in the original file: it is the line argument of operator new.
 #line 120
         DetailListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DetailListener();
-        listener->addRef();
-        ui::UIEventManager::get()->registObjectListener(object, listener);
-        if (listener != nullptr) {
-          listener->release();
-        }
+        unknown173(object, listener);
         u32 count = 0;
         // Ruling 3: name ends with this block; its stack slot (sp+0x70) is shared with the ui::EventData of the inlined open() (frame 0x110, not 0x120).
         {

@@ -43,6 +43,7 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_mtl/delegate.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
@@ -598,15 +599,9 @@ void GfComEffectCaster::cleanup() {
     }
   }
   unknown3a0.clear();
-  if (unknown38 != nullptr) {
-    unknown38->release();
-    unknown38 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown38);
   for (u32 i = 0; i < unknown40.size(); i++) {
-    if (unknown40[i].unknown00 != nullptr) {
-      unknown40[i].unknown00->release();
-      unknown40[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown40[i].unknown00);
   }
   unknown40.clear();
   fw::EffectCasterBase *caster = m_effectCaster;

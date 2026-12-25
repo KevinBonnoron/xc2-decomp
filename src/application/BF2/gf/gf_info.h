@@ -35,6 +35,7 @@ public:
   static mm::Mat44 m_frustum;
   static mm::Mat44 m_projection;
   static mm::Mat44 m_viewMat;
+  static mm::Mat44 m_viewMatInv;
   static mm::Mat44 m_viewProj;
   static mm::Vec3 m_camPos;
   static mm::Vec3 m_camRot;

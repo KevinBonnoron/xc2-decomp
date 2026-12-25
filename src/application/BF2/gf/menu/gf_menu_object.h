@@ -1,16 +1,19 @@
 #pragma once
 #include <stddef.h>
 
+#include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_manager.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/intrusive_list.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/event/ui_object_listener.h"
 #include "ui/input/ui_input_pointer.h"
+#include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
@@ -164,6 +167,47 @@ inline void unknown173(u32 handle, ui::UIObjectListener *listener) {
   if (listener != nullptr) {
     listener->release();
   }
+}
+
+// Inferred helper: takes a reference of a new listener, registers it on a named child of a UI object and drops the reference; original name unknown. The child is searched
+// after the reference is taken, so it cannot be an argument of unknown173.
+inline void unknown179(ui::UIObjectAcc &parent, const char *name, ui::UIObjectListener *listener) {
+  listener->addRef();
+  ui::UIEventManager::get()->registObjectListener(parent.searchChild(name), listener);
+  if (listener != nullptr) {
+    listener->release();
+  }
+}
+
+// Inferred helper: creates a list of selectable objects from the general allocator of the menus; original name unknown.
+inline ui::UISelectObjList *unknown185() {
+  ui::UISelectObjList::CreateParam param;
+  param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  return ui::UISelectObjList::create(param);
+}
+
+// Inferred helper: plays the cursor sound when the selection moved from a valid index; original name unknown.
+inline void unknown186(u32 previous, u32 index) {
+  if (previous != 0xffffffff && index != previous) {
+    GfMenuObjUtil::playSECommonCursor();
+  }
+}
+
+// Inferred helper: requests an event with only its type on a UI object; original name unknown.
+inline void unknown189(u32 handle, u16 type) {
+  ui::EventData event;
+  event.unknown00 = type;
+  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
+}
+
+// Inferred helper: scales and moves an image by its parameter; original name unknown.
+inline void unknown181(ui::UIObjectAcc &image, const GfMenuObjUtil::ImageParam &param) {
+  mm::Vec2 scale;
+  image.getScale(scale);
+  scale.x = param.unknown04 * scale.x;
+  scale.y = param.unknown04 * scale.y;
+  image.setScale(scale);
+  GfMenuObjUtil::addPos(image.unknown10, param.unknown00, param.unknown02);
 }
 
 // Inferred helper: sends an event with two parameters to the object attached to a call; original name unknown.

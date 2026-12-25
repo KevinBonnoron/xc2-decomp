@@ -29,11 +29,9 @@
 #include "mm_mtl/vector.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_scroll_bar_plugin.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -62,30 +60,18 @@ void GfMenuObjBlEquip::initialize() {
 // __LINE__ must be 129 as in the original file: it is the line argument of operator new.
 #line 129
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 slot = acc.searchChild("LAY_eqpac_slot");
 // __LINE__ must be 134 as in the original file: it is the line argument of operator new.
 #line 134
   SlotListener *slotListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SlotListener(this);
-  slotListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(slot, slotListener);
-  if (slotListener != nullptr) {
-    slotListener->release();
-  }
+  unknown173(slot, slotListener);
   u32 list = acc.searchChild("LAY_stockac_list");
 // __LINE__ must be 138 as in the original file: it is the line argument of operator new.
 #line 138
   ItemSelectListener *itemSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemSelectListener(this);
-  itemSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(list, itemSelectListener);
-  if (itemSelectListener != nullptr) {
-    itemSelectListener->release();
-  }
+  unknown173(list, itemSelectListener);
   ui::UISelectObjList::CreateParam param;
   param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
   unknown40 = ui::UISelectObjList::create(param);
@@ -403,9 +389,7 @@ void GfMenuObjBlEquip::SlotListener::reciveEvent(const ui::EventData &event, u32
         bool hasOrb = equipList->getContents(equipList->getIndex(false)).unknown04 != 0;
         GfMenuObjOperationInfo::setActionEnable(handle, 9, hasOrb);
         refreshItemList(owner, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, selected);
-        if (previous != -1 && index != previous) {
-          GfMenuObjUtil::playSECommonCursor();
-        }
+        unknown186(previous, index);
       }
     }
     break;
@@ -500,9 +484,7 @@ void GfMenuObjBlEquip::ItemSelectListener::reciveEvent(const ui::EventData &even
     if (plugin != nullptr) {
       plugin->release();
     }
-    ui::EventData sendData;
-    sendData.unknown00 = 0x102;
-    ui::UIManager::get()->requestObjectEvent(handle, sendData, 0.0f);
+    unknown189(handle, 0x102);
     u32 selected = m_menuObjBlEquip->unknown28->getIndex(true);
     refreshItemList(owner, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, selected);
     u16 sort = GfMenuObjSort::getSortID(15, 0);

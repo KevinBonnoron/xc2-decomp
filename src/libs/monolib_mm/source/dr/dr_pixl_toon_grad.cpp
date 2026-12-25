@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_toon_grad.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 
@@ -36,14 +37,8 @@ DrPixlToonGrad::DrPixlToonGrad(DrMan *drMan) {
 
 DrPixlToonGrad::~DrPixlToonGrad() {
   for (int i = 0; i < 2; i++) {
-    if (m_gradTex[i] != nullptr) {
-      delete m_gradTex[i];
-      m_gradTex[i] = nullptr;
-    }
-    if (m_darkGradTex[i] != nullptr) {
-      delete m_darkGradTex[i];
-      m_darkGradTex[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(m_gradTex[i]);
+    MTL_SAFE_DELETE(m_darkGradTex[i]);
   }
 }
 
@@ -128,8 +123,8 @@ void DrPixlToonGrad::render() {
   uniform.setUseUniformBlock("U_POST");
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   u32 gParm = uniform.unknown001("gParm[0]");
-  int gradA = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTGradA");
-  int gradB = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTGradB");
+  int gradA = shader->unknown001()->getTextureLocation("gTGradA");
+  int gradB = shader->unknown001()->getTextureLocation("gTGradB");
   mm::Vec4 parm[2];
   parm[0].x = 0.0f;
   parm[0].y = 0.1f;
@@ -163,9 +158,9 @@ void DrPixlToonGrad::render() {
   apCache->setTexture(m_drMan->m_drIniSys->unknown98[4], gradA);
   apCache->setTexture(m_drMan->m_drIniSys->unknown98[5], gradB);
   if (!unknown08) {
-    int curA = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurGradA");
+    int curA = shader->unknown001()->getTextureLocation("gTCurGradA");
     apCache->setTexture(*m_gradTex[DrMan::s_nDblStockIdx]->unknown70, curA);
-    int curB = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurGradB");
+    int curB = shader->unknown001()->getTextureLocation("gTCurGradB");
     apCache->setTexture(*m_darkGradTex[DrMan::s_nDblStockIdx]->unknown70, curB);
   }
   uniform.updateData();
