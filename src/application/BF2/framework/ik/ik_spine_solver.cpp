@@ -82,7 +82,7 @@ void SpineIkSolver::calcIK(const UpdateInfo &info) {
   if (unknown24 != unknown002_2) {
     mm::Quat rotation;
     unknown60 = unknown003(unknown10->unknown40.unknown00, unknown10->unknown40.unknown10, unknown50, rotation);
-    mm::unknown010(rotation, unknown60);
+    rotation.unknown006(unknown60, unknown60);
   }
   anm::SpineIKSolver::Input input;
   input.unknown00 = unknown60;

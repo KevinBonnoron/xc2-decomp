@@ -69,7 +69,7 @@ void SphericalCoordinatesIkSolver::solve(const UpdateInfo &info) {
 
   mm::Quat rotation;
   mm::Vec3 target = unknown003(unknown10->unknown40.unknown00, unknown10->unknown40.unknown10, unknown60, rotation);
-  mm::unknown010(rotation, target);
+  rotation.unknown006(target, target);
   anm::QsTransform transform = unknown18->getBoneModelSpace(unknown70);
   anm::SphericalrdinatesIkSolver::solve(unknown20, target, isEnable() ? 1.0f : 0.0f, &transform);
   unknown18->setBoneModelSpace(unknown70, transform, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);

@@ -102,7 +102,7 @@ void LookAtIkSolver::calcIK(const UpdateInfo &info) {
   if (unknown24 != unknown002_2) {
     mm::Quat rotation;
     unknownb0 = unknown003(unknown10->unknown40.unknown00, unknown10->unknown40.unknown10, unknowna0, rotation);
-    mm::unknown010(rotation, unknownb0);
+    rotation.unknown006(unknownb0, unknownb0);
   }
   mm::Vec3 target = unknownb0;
   if (target.y >= 0.0f) {
