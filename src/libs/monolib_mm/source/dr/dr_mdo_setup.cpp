@@ -1029,7 +1029,8 @@ void DrMdoSetup::varStTex_Capture4(const MdsMatInfoHeader *header, u32 location,
   DrAPCache *cache = m_drMan->m_drAPCache;
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
   cache->beginTexSampling(2, 1);
-  grlib::CGLibRenderTarget *target = pixlMan->unknown9c0;
+  // Out of range in the game too: there are four resources.
+  grlib::CGLibRenderTarget *target = pixlMan->unknown10[4].unknown1d0;
   cache->setTexture(target != nullptr ? *target->unknown70 : *pixlMan->getDammyTexObj(), location);
 }
 
