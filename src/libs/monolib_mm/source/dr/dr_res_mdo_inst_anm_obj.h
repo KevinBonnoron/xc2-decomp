@@ -134,7 +134,7 @@ static_assert(offsetof(unknown044, unknown02) == 0x02, "");
 static_assert(sizeof(unknown044) == 0x24, "");
 
 // Inferred type: instance animation object header; the original type name is unknown.
-struct alignas(16) MdsInstAnmObj {
+struct MdsInstAnmObj {
   mm::Vec3NA unknown00; // Inferred role: translation; original member name unknown.
   mm::Vec3NA unknown0c; // Inferred role: rotation; original member name unknown.
   mm::Vec3NA unknown18; // Inferred role: scale; original member name unknown.
@@ -144,7 +144,10 @@ struct alignas(16) MdsInstAnmObj {
   u32 unknown38; // Inferred role: parameter count; original member name unknown.
   u8 _3c[0x3e - 0x3c];
   u16 unknown3e;
+  u8 _40[0x54 - 0x40];
 };
+
+static_assert(sizeof(MdsInstAnmObj) == 0x54, ""); // Stride in DrResMdoInstAnmObj::setup (1.0.0: 0x7100874494).
 
 static_assert(offsetof(MdsInstAnmObj, unknown3e) == 0x3e, "");
 
