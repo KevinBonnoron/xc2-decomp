@@ -69,6 +69,18 @@ mm::Vec3 unknown009(const mm::Mat44 &matrix, const mm::Vec3 &vector) {
                   vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2] + matrix.rows[3][2]);
 }
 
+// Inferred role: unknown009 into a result of the caller: the three components are computed before the first store, which goes z, y, x as in mm::Vec3::unknown004; original name unknown.
+// Users: the screen extent loops of DebDraw::renderSphere (1.0.0: 0x7100708cec) and renderSphereFill (0x7100708378), where the game stores point.z before point.x and point.y; with
+// `point = unknown009(matrix, vertex)` the z store comes last.
+void unknown010(mm::Vec3 &result, const mm::Mat44 &matrix, const mm::Vec3 &vector) {
+  f32 x = vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0] + matrix.rows[3][0];
+  f32 y = vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1] + matrix.rows[3][1];
+  f32 z = vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2] + matrix.rows[3][2];
+  result.z = z;
+  result.y = y;
+  result.x = x;
+}
+
 } // namespace
 
 void DebDraw::clrTex() {
@@ -986,6 +998,135 @@ void DebDraw::cylinder(const mm::Cylinder *cylinder) {
 }
 
 void DebDraw::sphere(const mm::Sphere *sphere) { renderSphere(sphere->getPos(), sphere->scale.x, 8); }
+
+// One inline helper for the matrix stays out of line (3 calls); the extreme index search helper gives 515/595 instructions against 516/599.
+void DebDraw::renderSphere(const mm::Vec3 &center, f32 radius, int division) {
+  if (m_cacheDraw->renderSphere(center, radius, division)) {
+    return;
+  }
+  setMatrix(mm::Mat44::identity);
+  int half = division / 2;
+  int minIndex = 0;
+  f32 maxX = -1.0e12f;
+  f32 minX = 1.0e12f;
+  int maxIndex = 0;
+  mm::Vec3 point;
+  mm::Vec3 screen;
+  for (int i = 0; i < half; i++) {
+    mm::Mat44 rotation;
+    rotation.setRotY((i * 3.1415927f) / (division / 4));
+    mm::Mat44 matrix;
+    // The view rotation is copied first: with unknown80 as the operand of the product its elements load in another order.
+    matrix = unknown80;
+    matrix = rotation * matrix;
+    matrix.setTrans(mm::Vec3NA(center));
+    for (int j = 0; j <= half; j++) {
+      f32 angle = (j * 3.1415927f) / half;
+      unknown010(point, matrix, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f));
+      getScreenPos(screen, point);
+      if (screen.x < minX) {
+        minX = screen.x;
+        minIndex = i;
+      }
+      if (screen.x > maxX) {
+        maxX = screen.x;
+        maxIndex = i;
+      }
+    }
+  }
+  {
+    mm::Mat44 rotation;
+    rotation.setRotY((minIndex * 3.1415927f) / (division / 4));
+    mm::Mat44 matrix;
+    matrix = unknown80;
+    matrix = rotation * matrix;
+    matrix.setTrans(mm::Vec3NA(center));
+    begin(3, half + 1);
+    for (int j = 0; j <= half; j++) {
+      f32 angle = (j * 3.1415927f) / half;
+      add(unknown009(matrix, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f)));
+    }
+    end();
+  }
+  {
+    mm::Mat44 rotation;
+    rotation.setRotY((maxIndex * 3.1415927f) / (division / 4));
+    mm::Mat44 matrix;
+    matrix = unknown80;
+    matrix = rotation * matrix;
+    matrix.setTrans(mm::Vec3NA(center));
+    begin(3, half + 1);
+    for (int j = 0; j <= half; j++) {
+      f32 angle = (j * 3.1415927f) / half;
+      add(unknown009(matrix, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f)));
+    }
+    end();
+  }
+}
+
+void DebDraw::renderSphereFill(const mm::Vec3 &center, f32 radius, int division) {
+  if (!m_cacheDraw->renderSphereFill(center, radius, division)) {
+    setMatrix(mm::Mat44::identity);
+    int half = division / 2;
+    int minIndex = 0;
+    int maxIndex = 0;
+    f32 minX = 1.0e12f;
+    f32 maxX = -1.0e12f;
+    mm::Vec3 point;
+    mm::Vec3 screen;
+    for (int i = 0; i < half; i++) {
+      mm::Mat44 rotation;
+      rotation.setRotY((i * 3.1415927f) / (division / 4));
+      mm::Mat44 matrix;
+      matrix = unknown80;
+      matrix = rotation * matrix;
+      matrix.setTrans(mm::Vec3NA(center));
+      for (int j = 0; j <= half; j++) {
+        f32 angle = (j * 3.1415927f) / half;
+        unknown010(point, matrix, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f));
+        getScreenPos(screen, point);
+        if (screen.x < minX) {
+          minX = screen.x;
+          minIndex = i;
+        }
+        if (screen.x > maxX) {
+          maxX = screen.x;
+          maxIndex = i;
+        }
+      }
+    }
+    {
+      mm::Mat44 rotation;
+      rotation.setRotY((minIndex * 3.1415927f) / (division / 4));
+      mm::Mat44 matrix;
+      matrix = unknown80;
+      matrix = rotation * matrix;
+      matrix.setTrans(mm::Vec3NA(center));
+      begin(5, half);
+      for (int j = 0; j < half; j++) {
+        f32 angle = (j * 3.1415927f) / half;
+        f32 nextAngle = ((j + 1) * 3.1415927f) / half;
+        add(unknown009(matrix, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f)), unknown009(matrix, mm::Vec3(sinf(nextAngle) * radius, cosf(nextAngle) * radius, 0.0f)), center);
+      }
+      end();
+    }
+    {
+      mm::Mat44 rotation;
+      rotation.setRotY((maxIndex * 3.1415927f) / (division / 4));
+      mm::Mat44 matrix;
+      matrix = unknown80;
+      matrix = rotation * matrix;
+      matrix.setTrans(mm::Vec3NA(center));
+      begin(5, half);
+      for (int j = 0; j < half; j++) {
+        f32 angle = (j * 3.1415927f) / half;
+        f32 nextAngle = ((j + 1) * 3.1415927f) / half;
+        add(unknown009(matrix, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f)), unknown009(matrix, mm::Vec3(sinf(nextAngle) * radius, cosf(nextAngle) * radius, 0.0f)), center);
+      }
+      end();
+    }
+  }
+}
 
 void DebDraw::renderSphere(const mm::Sphere &sphere, int division) { renderSphere(sphere.getPos(), sphere.scale.x, division); }
 
