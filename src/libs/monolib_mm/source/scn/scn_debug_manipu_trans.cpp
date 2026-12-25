@@ -12,6 +12,7 @@
 #include "ml/win_view.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
@@ -84,7 +85,7 @@ int ScnDebugManipuTrans::getSelectedAxisArrowPick(EventView *event, const mm::Ve
   mm::Vec3 origin;
   bool isOriginVisible = ScnCamUtil::getScreenPos(origin, cam, false, position);
   mm::Vec3 sideScreen;
-  bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+  bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, mm::unknown019(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
   if (!isOriginVisible || !isSideVisible) {
     return 0;
   }
@@ -94,11 +95,11 @@ int ScnDebugManipuTrans::getSelectedAxisArrowPick(EventView *event, const mm::Ve
   f32 scale = 80.0f / sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
   mm::Rect<int> rect(event->unknown08.x - 5, event->unknown08.y - 5, 10, 10);
   mm::Vec3 axisX;
-  ScnCamUtil::getScreenPos(axisX, cam, false, unknown005(unknown30, mm::Vec3(scale, 0.0f, 0.0f)) + position);
+  ScnCamUtil::getScreenPos(axisX, cam, false, mm::unknown019(unknown30, mm::Vec3(scale, 0.0f, 0.0f)) + position);
   mm::Vec3 axisY;
-  ScnCamUtil::getScreenPos(axisY, cam, false, unknown005(unknown30, mm::Vec3(0.0f, scale, 0.0f)) + position);
+  ScnCamUtil::getScreenPos(axisY, cam, false, mm::unknown019(unknown30, mm::Vec3(0.0f, scale, 0.0f)) + position);
   mm::Vec3 axisZ;
-  ScnCamUtil::getScreenPos(axisZ, cam, false, unknown005(unknown30, mm::Vec3(0.0f, 0.0f, scale)) + position);
+  ScnCamUtil::getScreenPos(axisZ, cam, false, mm::unknown019(unknown30, mm::Vec3(0.0f, 0.0f, scale)) + position);
   int order = (axisX.z > axisY.z) | ((axisX.z > axisZ.z) << 1) | ((axisY.z > axisZ.z) << 2);
   // The arms test the axes from the largest depth to the smallest. The last test of each arm is written out six times (ruling 8): `return unknown006(axis, origin, rect, mask) ? n : 0;` has the
   // same 354 instructions, but the X and Y tests end in `ldrb; tst; cset` where the game has `ldr; mvn; and` (the Z test matches either way).
@@ -178,7 +179,7 @@ int ScnDebugManipuTrans::getSelectedAxisPlanePick(EventView *event, const mm::Ve
   mm::Vec3 origin;
   bool isOriginVisible = ScnCamUtil::getScreenPos(origin, cam, false, position);
   mm::Vec3 sideScreen;
-  bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+  bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, mm::unknown019(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
   if (!isOriginVisible || !isSideVisible) {
     return 0;
   }
@@ -283,7 +284,7 @@ void ScnDebugManipuTrans::render(DebDraw *debDraw) {
     mm::Vec3 origin;
     bool isOriginVisible = ScnCamUtil::getScreenPos(origin, cam, false, position);
     mm::Vec3 sideScreen;
-    bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+    bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, mm::unknown019(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
     origin.z = 0.0f;
     sideScreen.z = 0.0f;
     if (!isOriginVisible || !isSideVisible) {

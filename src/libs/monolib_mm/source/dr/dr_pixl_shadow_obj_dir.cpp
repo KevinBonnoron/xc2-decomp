@@ -13,7 +13,6 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_mat44_dbl.h"
-#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3_dbl.h"
 #include "mm_mtl/fixed_array.h"
 
@@ -34,10 +33,7 @@ DrPixlShadowObjDir::~DrPixlShadowObjDir() {
 static mm::Vec3d unprojectCorner(const mm::Mat44d &matrix, const mm::Vec3d *corners, int index) {
   const mm::Vec3d &corner = corners[index];
   f64 w = corner.x * matrix.rows[0][3] + corner.y * matrix.rows[1][3] + corner.z * matrix.rows[2][3] + matrix.rows[3][3];
-  f64 x = corner.x * matrix.rows[0][0] + corner.y * matrix.rows[1][0] + corner.z * matrix.rows[2][0] + matrix.rows[3][0];
-  f64 y = corner.x * matrix.rows[0][1] + corner.y * matrix.rows[1][1] + corner.z * matrix.rows[2][1] + matrix.rows[3][1];
-  f64 z = corner.x * matrix.rows[0][2] + corner.y * matrix.rows[1][2] + corner.z * matrix.rows[2][2] + matrix.rows[3][2];
-  mm::Vec3d position(x, y, z);
+  mm::Vec3d position = matrix.unknown015(corner);
   if (!(::fabs(w) <= 1e-13)) {
     f64 scale = 1.0 / w;
     position.x = scale * position.x;
@@ -69,68 +65,68 @@ void DrPixlShadowObjDir::debugInfo() {
   for (int i = 0; i < 2; i++) {
     if (isZ) {
       debDraw->begin(7, 4);
-      mm::unknown028(point, matrix, -half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, matrix, -half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, matrix, half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, matrix, half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, -half, depths[i]));
       debDraw->add(point);
     } else {
       debDraw->begin(3, 5);
-      mm::unknown028(point, matrix, -half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, matrix, -half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, matrix, half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, matrix, half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, -half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, matrix, -half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
     }
     debDraw->end();
   }
   if (isZ) {
     debDraw->begin(6, 10);
-    mm::unknown028(point, matrix, -half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
   } else {
     debDraw->begin(3, 8);
-    mm::unknown028(point, matrix, -half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, matrix, -half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[1]));
     debDraw->add(point);
   }
   debDraw->end();
@@ -156,7 +152,7 @@ void DrPixlShadowObjDir::debugInfo() {
     points[i].y = position.y;
     points[i].z = position.z;
   }
-  mm::unknown028(point, unknown2c0, 0.0f, 0.0f, 0.0f);
+  unknown2c0.unknown031(point, mm::Vec3(0.0f, 0.0f, 0.0f));
   if (isZ) {
     debDraw->begin(6, 5);
     debDraw->add(point);

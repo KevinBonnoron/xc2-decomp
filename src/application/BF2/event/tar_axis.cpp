@@ -37,11 +37,11 @@ mm::Vec3 DataManager::axis2tar(u32 axis, f32 x, f32 y, f32 z, const mm::Vec3 &po
     case TarAxis::AXIS_UNKNOWN_5:
       return unknown003(x, m_ofsInfo->unknown160.y + y, pos);
     default:
-      return unknown002(getTarAxis(axis), x, y, z);
+      return getTarAxis(axis).unknown023(mm::Vec3(x, y, z));
     }
   }
   if (axis < getCharaNum() + TarAxis::AXIS_UNKNOWN_6) {
-    return unknown002(getTarAxis(axis), x, y, z);
+    return getTarAxis(axis).unknown023(mm::Vec3(x, y, z));
   }
   return mm::Vec3(x, y, z);
 }

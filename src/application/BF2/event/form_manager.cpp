@@ -3,7 +3,6 @@
 #include <math.h>
 
 #include "bdat.h"
-#include "event/data_manager.h"
 #include "event/object_chara.h"
 #include "event/object_manager.h"
 #include "event/pos_axis.h"
@@ -78,9 +77,10 @@ bool FormManager::replace(u32 id, const mm::Mat44 &matrix) {
         break;
       }
       f32 radian = rot * mm::DEG_TO_RAD;
-      mm::Vec3 position = DataManager::unknown001(matrix, ofsX, 0.0f, ofsZ);
+      mm::Vec3 position = matrix.unknown023(mm::Vec3(ofsX, 0.0f, ofsZ));
       adjestPosY(position);
-      f32 yaw = radian + atan2f(matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f + matrix.rows[2][0], matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f + matrix.rows[2][2]);
+      mm::Vec3 front = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
+      f32 yaw = radian + atan2f(front.x, front.z);
       ObjectChara *chara = mm::mtl::Singleton<ObjectManager>::getPtr()->getChara(index);
       chara->setPosAxis(PosAxis(1, position));
       chara->setRotAxis(RotAxis(1, 0.0f, yaw, 0.0f));

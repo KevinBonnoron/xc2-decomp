@@ -629,7 +629,16 @@ struct alignas(16) Mat44 {
     return Vec3(position);
   }
 
-  // Inferred role: point transformed by this matrix (row vector times the 3x3 part, plus the translation); original name unknown.
+  // Inferred role: point transformed by this matrix (row vector times the 3x3 part, plus the translation) into result, which may be the point itself; original name unknown.
+  // Evidence: inlined in mm::Aabb::transform (1.0.0: 0x71006fc384) and ml::DebDraw::renderSphere (0x7100708cec); the game stores z first.
+  void unknown031(Vec3 &result, const Vec3 &point) const {
+    Vec3 value = unknown023(point);
+    result.z = value.z;
+    result.x = value.x;
+    result.y = value.y;
+  }
+
+  // Inferred role: unknown031 returned by value; original name unknown.
   // Evidence: inlined in mm::Cylinder::chkCircleLine (1.0.0: 0x71009b29e4) and the other collision tests of mm::Cylinder.
   Vec3 unknown023(const Vec3 &point) const {
     return Vec3((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],

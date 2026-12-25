@@ -65,11 +65,7 @@ bool StateFieldAreaWalk::getGoalPosRandom(mm::Vec3 &position, const GfComBehavio
     rotation.setRotY(ml::mtRandf1(angleMin, angleMax));
     f32 distance = gmkInst->getData()->unknown00 * ml::mtRandf1(distanceMin, distanceMax);
     mm::Vec3 offset(0.0f, 0.0f, distance);
-    mm::Vec3 rotated;
-    rotated.x = offset.x * rotation.rows[0][0] + offset.y * rotation.rows[1][0] + offset.z * rotation.rows[2][0];
-    rotated.y = offset.x * rotation.rows[0][1] + offset.y * rotation.rows[1][1] + offset.z * rotation.rows[2][1];
-    rotated.z = offset.x * rotation.rows[0][2] + offset.y * rotation.rows[1][2] + offset.z * rotation.rows[2][2];
-    position = rotated;
+    position = mm::unknown019(rotation, offset);
     position += current;
     if (!gmkInst->isPointInsideRandomWalk(position)) {
       return false;
