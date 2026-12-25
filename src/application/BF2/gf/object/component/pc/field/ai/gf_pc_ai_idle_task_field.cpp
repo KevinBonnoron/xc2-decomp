@@ -29,7 +29,7 @@ const mm::Vec3 &getTargetFront() {
 
 bool isEnableTurn(GfComPropertyPc &property, const mm::Vec3 &front) {
   const mm::Vec3 &direction = property.unknown1e0;
-  return direction.x * front.x + direction.y * front.y + direction.z * front.z < 0.0f;
+  return direction.unknown005(front) < 0.0f;
 }
 
 bool TaskFieldIdleTurn::testCondition(const BlackBoardField &blackBoard) {

@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/ai/gf_pc_ai_sensor_task_field.h"
 
-#include <math.h>
-
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/game/gf_game_player_formation.h"
@@ -40,13 +38,13 @@ bool TaskFieldSensor::testCondition(const BlackBoardField &blackBoard) { return 
 
 bool isStack(const GfComPropertyPc &property, const SensorAIParam &param, f32 time) {
   mm::Vec3 direction = property.unknown80;
-  f32 speed = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  f32 speed = direction.unknown007();
+  if (!direction.unknown003()) {
     direction.unknown001();
   }
 
   mm::Vec3 move = property.unknown160.unknown00 - property.unknown180.unknown00;
-  f32 moveDistance = direction.x * move.x + direction.y * move.y + direction.z * move.z;
+  f32 moveDistance = direction.unknown005(move);
   return speed * time - moveDistance >= param.stackThreashold;
 }
 
@@ -75,10 +73,7 @@ void TaskFieldSensor::update(BlackBoardField &blackBoard) {
   if (!sensor->unknown24_4) {
     blackBoard.unknown200.set(1, false);
   } else {
-    f32 cosine = mm::clamp(sensor->unknown150.unknown00.unknown00.normal.x * mm::Vec3::unitY.x + sensor->unknown150.unknown00.unknown00.normal.y * mm::Vec3::unitY.y +
-                               sensor->unknown150.unknown00.unknown00.normal.z * mm::Vec3::unitY.z,
-                           -1.0f,
-                           1.0f);
+    f32 cosine = mm::clamp(sensor->unknown150.unknown00.unknown00.normal.unknown005(mm::Vec3::unitY), -1.0f, 1.0f);
     blackBoard.unknown200.set(1, mm::acos(cosine) * mm::RAD_TO_DEG > param->obstacleAngle);
   }
   if (blackBoard.unknown200.test(1)) {
@@ -89,7 +84,7 @@ void TaskFieldSensor::update(BlackBoardField &blackBoard) {
       blackBoard.unknown200.set(2, false);
     } else {
       const mm::Plane *wall = sensor->unknown24_4 ? &sensor->unknown150.unknown00.unknown00 : nullptr;
-      if (-(blackBoard.unknown20.x * wall->normal.x + blackBoard.unknown20.y * wall->normal.y + blackBoard.unknown20.z * wall->normal.z + wall->distance) >= param->enableJumpOffset) {
+      if (-(blackBoard.unknown20.unknown005(wall->normal) + wall->distance) >= param->enableJumpOffset) {
         blackBoard.unknown200.set(2);
       } else {
         blackBoard.unknown200.set(2, false);

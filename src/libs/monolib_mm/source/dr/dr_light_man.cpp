@@ -510,7 +510,7 @@ void DrLightMan::updateDir() {
       mm::Vec3 side(-direction.x, 0.0f, -direction.z);
       side.unknown002();
       f32 slope = -direction.y;
-      f32 horizontal = sqrtf(sun.x * sun.x + sun.z * sun.z);
+      f32 horizontal = sun.unknown008();
       side *= horizontal;
       f32 sunAngle = mm::asin(-unknown110.y);
       direction.x = side.x;

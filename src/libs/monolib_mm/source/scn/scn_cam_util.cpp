@@ -137,7 +137,7 @@ void ScnCamUtil::get3DPan(float &panX, float &panY, const ScnObjCam *cam, const 
   mm::Vec3 half = (info->m_targetPos - info->unknown00.unknown10) * 0.5f;
   mm::Vec3 center = pos - half;
   mm::Vec3 delta = center - info->unknown00.unknown10;
-  f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 distance = delta.unknown007();
   panY = 0.0f;
   if (distance < y) {
     if (distance < x) {

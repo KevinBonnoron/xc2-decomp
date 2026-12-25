@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_parm_read.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <string.h>
 
@@ -107,7 +108,7 @@ void DrResMdoSeamParmRead::resetTexture() { unknown5e2 = 0; }
 void DrResMdoSeamParmRead::resetHeightLvTexture() { unknown5e8 = 0; }
 
 void DrResMdoSeamParmRead::setStockVertex(f32 level, int index) {
-  m_wkSeamReadPacDataInf->unknown08[index >> 5] |= 1 << (index & 0x1f);
+  ML_BIT_SET(m_wkSeamReadPacDataInf->unknown08, index);
   if (unknown5ea < index) {
     unknown5ea = index;
   }
@@ -117,7 +118,7 @@ void DrResMdoSeamParmRead::setStockVertex(f32 level, int index) {
 }
 
 void DrResMdoSeamParmRead::setStockTexture(f32 level, int index) {
-  m_wkSeamReadPacDataInf->unknown10[index >> 5] |= 1 << (index & 0x1f);
+  ML_BIT_SET(m_wkSeamReadPacDataInf->unknown10, index);
   if (unknown5ee < index) {
     unknown5ee = index;
   }
@@ -179,7 +180,7 @@ bool DrResMdoSeamParmRead::isReadAllInfo(const _wkSeamReadWait &wait) {
 }
 
 void DrResMdoSeamParmRead::setStockBaseVertex(int index, DrResMdoSeamWrkBase *work) {
-  m_wkSeamReadPacDataInf->unknown18[index >> 5] |= 1 << (index & 0x1f);
+  ML_BIT_SET(m_wkSeamReadPacDataInf->unknown18, index);
   if (unknown5f2 < index) {
     unknown5f2 = index;
   }
@@ -207,7 +208,7 @@ void DrResMdoSeamParmRead::setStockBaseVertex(int index, DrResMdoSeamWrkBase *wo
 }
 
 void DrResMdoSeamParmRead::setStockInstPos(int index, DrResMdoSeamWrkInst *work) {
-  m_wkSeamReadPacDataInf->unknown20[index >> 5] |= 1 << (index & 0x1f);
+  ML_BIT_SET(m_wkSeamReadPacDataInf->unknown20, index);
   if (unknown5f6 < index) {
     unknown5f6 = index;
   }
@@ -235,7 +236,7 @@ void DrResMdoSeamParmRead::setStockInstPos(int index, DrResMdoSeamWrkInst *work)
 }
 
 void DrResMdoSeamParmRead::setStockMpfPoli(int index, DrResMdoSeamWrkMpf *work) {
-  m_wkSeamReadPacDataInf->unknown28[index >> 5] |= 1 << (index & 0x1f);
+  ML_BIT_SET(m_wkSeamReadPacDataInf->unknown28, index);
   if (unknown5fa < index) {
     unknown5fa = index;
   }
@@ -263,7 +264,7 @@ void DrResMdoSeamParmRead::setStockMpfPoli(int index, DrResMdoSeamWrkMpf *work) 
 }
 
 void DrResMdoSeamParmRead::setStockMpfInst(int index, DrResMdoSeamWrkMpf *work) {
-  m_wkSeamReadPacDataInf->unknown30[index >> 5] |= 1 << (index & 0x1f);
+  ML_BIT_SET(m_wkSeamReadPacDataInf->unknown30, index);
   if (unknown5fe < index) {
     unknown5fe = index;
   }
@@ -452,7 +453,7 @@ int DrResMdoSeamParmRead::calcReadParms(_wkSeamReadWait *waits, bool &isOverLeve
   }
   if (unknown5f4 != 0xffff) {
     for (int i = unknown5f4; i <= unknown5f2; i++) {
-      if (m_wkSeamReadPacDataInf->unknown18[i >> 5] & (1 << (i & 0x1f))) {
+      if (ML_BIT_TEST(m_wkSeamReadPacDataInf->unknown18, i)) {
         waits[unknown628].unknown08 = i;
         waits[unknown628].unknown0a = 5;
         if (isReadInfo(waits[unknown628])) {
@@ -479,7 +480,7 @@ int DrResMdoSeamParmRead::calcReadParms(_wkSeamReadWait *waits, bool &isOverLeve
   }
   if (unknown5f8 != 0xffff) {
     for (int i = unknown5f8; i <= unknown5f6; i++) {
-      if (m_wkSeamReadPacDataInf->unknown20[i >> 5] & (1 << (i & 0x1f))) {
+      if (ML_BIT_TEST(m_wkSeamReadPacDataInf->unknown20, i)) {
         waits[unknown628].unknown08 = i;
         waits[unknown628].unknown0a = 10;
         if (isReadInfo(waits[unknown628])) {
@@ -503,7 +504,7 @@ int DrResMdoSeamParmRead::calcReadParms(_wkSeamReadWait *waits, bool &isOverLeve
   }
   if (unknown5fc != 0xffff) {
     for (int i = unknown5fc; i <= unknown5fa; i++) {
-      if (m_wkSeamReadPacDataInf->unknown28[i >> 5] & (1 << (i & 0x1f))) {
+      if (ML_BIT_TEST(m_wkSeamReadPacDataInf->unknown28, i)) {
         waits[unknown628].unknown08 = i;
         waits[unknown628].unknown0a = 12;
         if (isReadInfo(waits[unknown628])) {
@@ -527,7 +528,7 @@ int DrResMdoSeamParmRead::calcReadParms(_wkSeamReadWait *waits, bool &isOverLeve
   }
   if (unknown600 != 0xffff) {
     for (int i = unknown600; i <= unknown5fe; i++) {
-      if (m_wkSeamReadPacDataInf->unknown30[i >> 5] & (1 << (i & 0x1f))) {
+      if (ML_BIT_TEST(m_wkSeamReadPacDataInf->unknown30, i)) {
         waits[unknown628].unknown08 = i;
         waits[unknown628].unknown0a = 11;
         if (isReadInfo(waits[unknown628])) {
@@ -551,7 +552,7 @@ int DrResMdoSeamParmRead::calcReadParms(_wkSeamReadWait *waits, bool &isOverLeve
   }
   if (unknown5ec != 0xffff) {
     for (int i = unknown5ec; i <= unknown5ea; i++) {
-      if (m_wkSeamReadPacDataInf->unknown08[i >> 5] & (1 << (i & 0x1f))) {
+      if (ML_BIT_TEST(m_wkSeamReadPacDataInf->unknown08, i)) {
         waits[unknown628].unknown08 = i;
         waits[unknown628].unknown0a = 6;
         if (isReadInfo(waits[unknown628])) {
@@ -569,7 +570,7 @@ int DrResMdoSeamParmRead::calcReadParms(_wkSeamReadWait *waits, bool &isOverLeve
   }
   if (unknown5f0 != 0xffff) {
     for (int i = unknown5f0; i <= unknown5ee; i++) {
-      if (m_wkSeamReadPacDataInf->unknown10[i >> 5] & (1 << (i & 0x1f))) {
+      if (ML_BIT_TEST(m_wkSeamReadPacDataInf->unknown10, i)) {
         waits[unknown628].unknown08 = i;
         waits[unknown628].unknown0a = 7;
         if (isReadInfo(waits[unknown628])) {

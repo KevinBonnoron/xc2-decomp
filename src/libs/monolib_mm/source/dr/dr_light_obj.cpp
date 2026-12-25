@@ -122,7 +122,7 @@ DrLightObjDir::DrLightObjDir() : DrLightObj() { initDir(); }
 DrLightObjDir::DrLightObjDir(DrPixlMan *pixlMan) : DrLightObj(pixlMan) { initDir(); }
 
 void DrLightObjDir::setDir(const mm::Vec3 &direction) {
-  f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+  f32 pitch = atan2f(direction.y, direction.unknown008());
   f32 yaw = atan2f(direction.x, -direction.z);
   unknown30.unknown024(mm::Vec3(pitch, -yaw, 0.0f));
   unknown70 = direction;
@@ -271,7 +271,7 @@ void DrLightObjSpt::setPos(const mm::Vec3 &position) {
 // Pitch and yaw as in DrLightObjDir::setDir (x and y loaded as a pair, ldp at 0x71007ea24c); the translation row is set from a Vec3
 // copy of m_pos, which the game loads as one 64-bit value and a word (ldr x8, [x19, #0x70] at 0x71007ea32c), as in event::EffectCtrl.
 void DrLightObjSpt::setDir(const mm::Vec3 &direction) {
-  f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+  f32 pitch = atan2f(direction.y, direction.unknown008());
   f32 yaw = atan2f(direction.x, -direction.z);
   unknown30.unknown011(mm::Vec3(pitch, -yaw, 0.0f));
   unknown30.setTrans(mm::Vec3(m_pos));

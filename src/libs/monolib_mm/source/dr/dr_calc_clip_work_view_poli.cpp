@@ -7,9 +7,9 @@ DrCalcClipWorkViewPoli::DrCalcClipWorkViewPoli() { unknown08 = 3; }
 DrCalcClipWorkViewPoli::~DrCalcClipWorkViewPoli() {}
 
 void DrCalcClipWorkViewPoli::createLineNormal(mm::Vec3 &normal, const mm::Vec3 &linePoint, const mm::Vec3 &lineDirection, const mm::Vec3 &point) const {
-  f32 lengthSquared = lineDirection.x * lineDirection.x + lineDirection.y * lineDirection.y + lineDirection.z * lineDirection.z;
+  f32 lengthSquared = lineDirection.unknown005(lineDirection);
   mm::Vec3 delta = point - linePoint;
-  f32 t = (lineDirection.x * delta.x + lineDirection.y * delta.y + lineDirection.z * delta.z) / lengthSquared;
+  f32 t = lineDirection.unknown005(delta) / lengthSquared;
   mm::Vec3 nearest = linePoint + lineDirection * t;
   normal.x = point.x - nearest.x;
   normal.y = point.y - nearest.y;
@@ -26,20 +26,20 @@ void DrCalcClipWorkViewPoli::createLineNormal(mm::Vec3 &normal, const mm::Vec3 &
 bool DrCalcClipWorkViewPoli::clipLineTest(const mm::Vec3 &start, const mm::Vec3 &direction, f32 radius) const {
   for (int i = 0; i < 4; i++) {
     f32 distance = unknown160[i];
-    f32 denominator = unknown60[i].x * direction.x + unknown60[i].y * direction.y + unknown60[i].z * direction.z;
+    f32 denominator = unknown60[i].unknown005(direction);
     if (denominator == 0.0f) {
       continue;
     }
-    f32 t = (distance - (unknown60[i].x * start.x + unknown60[i].y * start.y + unknown60[i].z * start.z)) / denominator;
+    f32 t = (distance - unknown60[i].unknown005(start)) / denominator;
     f32 offsetX = direction.x * t;
     f32 hitX = start.x + offsetX;
     f32 hitY = start.y + direction.y * t;
     f32 hitZ = start.z + direction.z * t;
     mm::Vec3 point(hitX - unknown10.x, hitY - unknown10.y, hitZ - unknown10.z);
-    if (unknownE0[i].x * point.x + unknownE0[i].y * point.y + unknownE0[i].z * point.z <= -0.00001f) {
+    if (unknownE0[i].unknown005(point) <= -0.00001f) {
       continue;
     }
-    if (unknown120[i].x * point.x + unknown120[i].y * point.y + unknown120[i].z * point.z <= -0.00001f) {
+    if (unknown120[i].unknown005(point) <= -0.00001f) {
       continue;
     }
     return true;
@@ -50,7 +50,7 @@ bool DrCalcClipWorkViewPoli::clipLineTest(const mm::Vec3 &start, const mm::Vec3 
     mm::Vec3 closest2;
     checkLineNeraPointGet(closest1, closest2, unknown10, unknownA0[i], start, scaled);
     mm::Vec3 difference = closest1 - closest2;
-    if (difference.x * difference.x + difference.y * difference.y + difference.z * difference.z <= radius * radius) {
+    if (difference.unknown005(difference) <= radius * radius) {
       return true;
     }
   }

@@ -258,7 +258,7 @@ void CalcUtil::addForceSpring(const NodeArray &nodes, const anm::Array<ResSpring
     const Node &node0 = nodes.unknown10[constraint.unknown0c];
     const Node &node1 = nodes.unknown10[constraint.unknown0e];
     mm::Vec3 direction = node0.unknown00 - node1.unknown00;
-    f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 distance = direction.unknown007();
     if (distance > FLT_EPSILON) {
       direction *= 1.0f / distance;
     }
@@ -271,7 +271,7 @@ void CalcUtil::addForceSpring(const NodeArray &nodes, const anm::Array<ResSpring
 // Inferred role: rotation about an axis, normalised here, by an angle; original name unknown. Used by limitCone (0x710097f70c) and limitHinge (0x7100980478); the
 // normalisation is written out because Vec3::unknown001, unknown002 and unknown006 each swap the operands of one component product (measured).
 static mm::Quat unknown003(mm::Vec3 axis, f32 angle) {
-  f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  f32 length = axis.unknown007();
   mm::Vec3 unit;
   if (length <= 0.000001f) {
     unit = mm::Vec3::zero;
@@ -293,7 +293,7 @@ void limitCone(const ResConstraint &constraint, const ResConeLimit &limit, NodeA
       Node &node0 = nodes->unknown10[constraint.unknown0c];
       Node &node1 = nodes->unknown10[constraint.unknown0e];
       mm::Vec3 direction = node1.unknown50 - node0.unknown50;
-      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      f32 length = direction.unknown007();
       if (length > FLT_EPSILON) {
         direction *= 1.0f / length;
       }
@@ -322,7 +322,7 @@ void limitDistance(const ResConstraint &constraint, NodeArray *nodes) {
   Node &node0 = nodes->unknown10[constraint.unknown0c];
   Node &node1 = nodes->unknown10[constraint.unknown0e];
   mm::Vec3 direction = node0.unknown50 - node1.unknown50;
-  f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  f32 length = direction.unknown007();
   if (length > FLT_EPSILON) {
     direction *= 1.0f / length;
   }
@@ -351,7 +351,7 @@ void CalcUtil::applySpringConstraints(const anm::Array<ResSpringConstraint> &con
     Node &node0 = nodes->unknown10[constraint.unknown0c];
     Node &node1 = nodes->unknown10[constraint.unknown0e];
     mm::Vec3 direction = node0.unknown50 - node1.unknown50;
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     if (length > FLT_EPSILON) {
       direction *= 1.0f / length;
     }
@@ -382,7 +382,7 @@ void limitHinge(const ResHingeConstraint &constraint, NodeArray *nodes) {
     node1.unknown50 -= axis * distance;
     if ((constraint.unknown20.unknown04 & 1) != 0) {
       mm::Vec3 direction = node1.unknown50 - node0.unknown50;
-      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      f32 length = direction.unknown007();
       if (length > FLT_EPSILON) {
         direction *= 1.0f / length;
       }
@@ -443,7 +443,7 @@ NodeArray::NodeArray(mm::mtl::IAllocator *allocator, const anm::Array<ResNode> &
 
 // Inferred helper: moves a point into the coordinate system of the transform; original name unknown.
 static inline void unknown004(const anm::QsTransform &transform, mm::Vec3 &point) {
-  mm::unknown010(transform.unknown10, point);
+  transform.unknown10.unknown006(point, point);
   point += mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
 }
 

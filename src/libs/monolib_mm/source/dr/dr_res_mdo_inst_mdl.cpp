@@ -1,10 +1,10 @@
-#include <math.h>
 #include <new>
 
 #include "dr/dr_calc_tex_stream_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_mdl_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_inst_mdl_info.h"
 #include "dr/dr_res_mdo_inst_mdl_obj.h"
 #include "mm_math/mm_mat44.h"
@@ -33,7 +33,7 @@ void DrResMdoInstMdlObj::releaseWork() {
 namespace {
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-f32 getLength(const mm::Vec3 &vector) { return sqrtf(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z); }
+f32 getLength(const mm::Vec3 &vector) { return vector.unknown007(); }
 
 } // namespace
 
@@ -52,10 +52,10 @@ void DrResMdoInstMdlObj::update(DrResMdlInstMdlArg &arg) {
     bool isDisp = getLength(position - *arg.unknown00) <= arg.unknown40->unknown10 || (arg.unknown08 != nullptr && getLength(position - *arg.unknown08) <= arg.unknown40->unknown10);
     if (arg.unknown48->unknown00 & 1) {
       if (arg.unknown48->unknown04 != 0) {
-        isDisp &= !(DrMan::getIns()->m_gblIdx[arg.unknown48->unknown04 >> 5] & (1 << (arg.unknown48->unknown04 & 0x1f)));
+        isDisp &= !ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown04);
       }
       if (arg.unknown48->unknown08 != 0) {
-        isDisp &= !(DrMan::getIns()->m_gblIdx[arg.unknown48->unknown08 >> 5] & (1 << (arg.unknown48->unknown08 & 0x1f)));
+        isDisp &= !ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown08);
       }
     }
     if (isDisp) {
@@ -71,11 +71,11 @@ void DrResMdoInstMdlObj::update(DrResMdlInstMdlArg &arg) {
     bool isDisp = getLength(position - *arg.unknown00) <= arg.unknown40->unknown10 + 10.0f || (arg.unknown08 != nullptr && getLength(position - *arg.unknown08) <= arg.unknown40->unknown10 + 10.0f);
     bool isRelease = false;
     if (arg.unknown48->unknown00 & 1) {
-      if (arg.unknown48->unknown04 != 0 && DrMan::getIns()->m_gblIdx[arg.unknown48->unknown04 >> 5] & (1 << (arg.unknown48->unknown04 & 0x1f))) {
+      if (arg.unknown48->unknown04 != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown04)) {
         unknown08 = 0;
         isDisp = false;
       }
-      if (arg.unknown48->unknown08 != 0 && DrMan::getIns()->m_gblIdx[arg.unknown48->unknown08 >> 5] & (1 << (arg.unknown48->unknown08 & 0x1f))) {
+      if (arg.unknown48->unknown08 != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown08)) {
         unknown08 = -1;
         isRelease = true;
       }
