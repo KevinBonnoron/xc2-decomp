@@ -192,7 +192,9 @@ struct MdsMatInfoHeader {
   u8 _60[0x62 - 0x60];
   u16 unknown62; // Inferred role: texture index; original member name unknown.
   u16 unknown64; // Inferred role: time value index; original member name unknown.
-  u8 _66[0x74 - 0x66];
+  u8 _66[0x68 - 0x66];
+  u16 unknown68; // Inferred role: gbuffer target flags; original member name unknown.
+  u8 _6a[0x74 - 0x6a];
 };
 
 static_assert(offsetof(MdsMatInfoHeader, unknown00) == 0x00, "");
