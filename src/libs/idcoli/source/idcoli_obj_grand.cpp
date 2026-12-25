@@ -1,6 +1,7 @@
 #include <new>
 
 #include "idcoli/idcoli.h"
+#include "ml/align.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -60,7 +61,7 @@ void IDColiObjGrand::createGrandAdder(void *buffer, const void *binary) {
   m_iDColiGrandWork.unknowna0 = 0;
   int count = 0;
   if (header->unknown94 != 0) {
-    m_iDColiGrandWork.m_moveObj = reinterpret_cast<IDColiGrdMoveObj *>(base + ((-offset & 0xf) + offset));
+    m_iDColiGrandWork.m_moveObj = reinterpret_cast<IDColiGrdMoveObj *>(base + ml::unknown991<16>(offset));
     count = header->unknown94;
   }
   m_iDColiGrandWork.m_moveMax = count;

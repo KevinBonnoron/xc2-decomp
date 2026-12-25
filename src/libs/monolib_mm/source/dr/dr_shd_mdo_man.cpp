@@ -9,6 +9,7 @@
 #include "dr/dr_shd_mdo_dec_shd_obj.h"
 #include "grlib/cglib_shd_list.h"
 #include "grlib/cglib_vtl_mem_pool.h"
+#include "ml/align.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
 
@@ -103,7 +104,7 @@ void DrShdMdoDecShdObj::changeMemShader(const u8 *data, const u8 *vertexData, co
   const Header *header = reinterpret_cast<const Header *>(data);
   unknown28.unknown08 = data;
   u32 codeSize = header->unknown24;
-  u32 size = (-codeSize & 0xfff) + codeSize;
+  u32 size = unknown991<4096>(codeSize);
   // CGLibVtlMemPool::setupBuffer takes a non-const pointer (_ZN5grlib15CGLibVtlMemPool11setupBufferEPvj).
   unknown28.unknown10.setupBuffer(const_cast<u8 *>(data) + header->unknown20, size);
   const u8 *base = static_cast<const u8 *>(unknown28.unknown08);

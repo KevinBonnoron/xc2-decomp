@@ -34,6 +34,7 @@
 #include "dr/dr_res_occ_uniform_obj.h"
 #include "dr/dr_res_wrk_clip_list.h"
 #include "grlib/cglib_etc_uniform_block.h"
+#include "ml/align.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -118,7 +119,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   unknown1c0 = reinterpret_cast<const u32 *>(data + header->unknown20);
   int size = unknown1d8 * 0x28;
   if (header->unknown40 != 0) {
-    size += (0x10 - size % 0x10) % 0x10;
+    size = unknown990<16>(size);
     size += DrResMdoInstAnmObj::getWorkSize(data + header->unknown40);
   }
   size += 0x20;
@@ -132,7 +133,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
     m_drResWrkClipList = nullptr;
   } else {
     size += 0x20;
-    size += (0x20 - size % 0x20) % 0x20;
+    size = unknown990<32>(size);
     size += DrResWrkClipList::calcWorkSize(data, header->unknown54);
   }
   if (header->unknown68 != 0) {
@@ -140,20 +141,20 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   }
   size += DrResMdoPosAddList::createBuffSize();
   size += 0x10;
-  size += (0x20 - size % 0x20) % 0x20;
+  size = unknown990<32>(size);
   size += unknown30->unknown170 * 0x30u;
   size += unknown30->unknown170 * 2u;
-  size += (0x20 - size % 0x20) % 0x20;
+  size = unknown990<32>(size);
   size += unknown30->unknown170 * 0x28u;
-  size += (0x20 - size % 0x20) % 0x20;
+  size = unknown990<32>(size);
   int flagsSize = unknown30->unknown30 / 16 * 4 + 4;
-  flagsSize += (0x20 - flagsSize % 0x20) % 0x20;
+  flagsSize = unknown990<32>(flagsSize);
   int total = size + flagsSize;
   unknown220 = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, total, 0x20, false, "no name", 0));
   unknown1e0 = reinterpret_cast<DrResMdoPos *>(unknown220);
   int offset = unknown1d8 * 0x28u;
   if (header->unknown40 != 0) {
-    offset += (0x10 - offset % 0x10) % 0x10;
+    offset = unknown990<16>(offset);
     offset += m_drResMdoInstAnmObj.setup(unknown220 + offset, reinterpret_cast<const u8 *>(unknown1a8) + header->unknown40);
   }
   m_drResMdoSortPos = reinterpret_cast<DrResMdoSortPos *>(unknown220 + offset);
@@ -167,7 +168,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   if (header->unknown54 != 0) {
     m_drResWrkClipList = reinterpret_cast<DrResWrkClipList *>(unknown220 + offset);
     offset += 0x20;
-    offset += (0x20 - offset % 0x20) % 0x20;
+    offset = unknown990<32>(offset);
     offset += m_drResWrkClipList->setupWork(unknown220 + offset, data, header->unknown54);
   }
   if (header->unknown68 != 0) {
@@ -176,7 +177,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   m_drResMdoPosAddList = reinterpret_cast<DrResMdoPosAddList *>(unknown220 + offset);
   offset += 0x10;
   offset += m_drResMdoPosAddList->setupBuff(unknown220 + offset);
-  offset += (0x20 - offset % 0x20) % 0x20;
+  offset = unknown990<32>(offset);
   for (int i = 0; i < 3; i++) {
     unknown270[i] = reinterpret_cast<DrResMdoPos **>(unknown220 + offset);
     offset += unknown30->unknown170 * 8u;
@@ -185,12 +186,12 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   }
   unknown2a0 = reinterpret_cast<u16 *>(unknown220 + offset);
   offset += unknown30->unknown170 * 2u;
-  offset += (0x20 - offset % 0x20) % 0x20;
+  offset = unknown990<32>(offset);
   unknown2b0 = reinterpret_cast<const unknown020 *>(unknown220 + offset);
   offset += unknown30->unknown170 * 0x20u;
   unknown2b8 = reinterpret_cast<const unknown020 **>(unknown220 + offset);
   offset += unknown30->unknown170 * 8u;
-  offset += (0x20 - offset % 0x20) % 0x20;
+  offset = unknown990<32>(offset);
   unknown240 = reinterpret_cast<u32 *>(unknown220 + offset);
   memset(unknown240, 0, flagsSize);
   for (int i = 0; i < unknown1d8; i++) {
@@ -267,7 +268,7 @@ void DrMdoCtlPos::beginRenderListPos() {
   }
   unknown340 = 0;
   int size = unknown30->unknown170 * 0x42u;
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   memset(unknown270[0], 0, size);
   m_drResMdoPntAlphaMan->update(m_drMan->unknown1c8c);
   if (m_drResWrkClipList != nullptr) {

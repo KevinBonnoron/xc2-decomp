@@ -51,6 +51,7 @@
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
 #include "grlib/shd_util.h"
+#include "ml/align.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
@@ -139,7 +140,7 @@ void DrMdoCtlNom::setupWorkMdl() {
   }
   u32 size = sortSize + 0x18;
   if (unknown30->unknown20->unknown68 != 0) {
-    size += (0x10 - size % 0x10) % 0x10;
+    size = unknown990<16>(size);
     size += DrResMdoMeshObj::calcWorkSize(unknown30->unknown18);
   }
   if (unknown30->unknown20->unknown54 != 0) {
@@ -161,7 +162,7 @@ void DrMdoCtlNom::setupWorkMdl() {
     size += DrResMdoMorpObj::calcWorkSize(unknown30->unknown18);
   }
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_13) {
-    size += (0x10 - size % 0x10) % 0x10;
+    size = unknown990<16>(size);
     size += getVanishEffectMax() * sizeof(MdoWrkVanishEffect) * 3;
   }
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_14) {
@@ -173,9 +174,9 @@ void DrMdoCtlNom::setupWorkMdl() {
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_19) {
     size += DrResMdoVtxMeshObj::calcWorkSize(unknown30->unknown18);
   }
-  size += (0x10 - size % 0x10) % 0x10;
+  size = unknown990<16>(size);
   size += DrResMdoLodObj::calcWorkSize(unknown30->unknown18);
-  size += (0x10 - size % 0x10) % 0x10;
+  size = unknown990<16>(size);
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_15) {
     nodeInfoSetup(size);
     if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_16) {
@@ -223,7 +224,7 @@ void DrMdoCtlNom::setupWorkMdl() {
   new (m_drResClip) DrResClip();
   offset += 0x18;
   if (unknown30->unknown20->unknown68 != 0) {
-    offset += (0x10 - offset % 0x10) % 0x10;
+    offset = unknown990<16>(offset);
     m_drResMdoMeshObj = static_cast<DrResMdoMeshObj *>(static_cast<void *>(static_cast<u8 *>(unknown1a8) + offset));
     offset += DrResMdoMeshObj::create(static_cast<u8 *>(unknown1a8) + offset, unknown30->unknown18);
   }
@@ -264,7 +265,7 @@ void DrMdoCtlNom::setupWorkMdl() {
     m_drResMdoVtxMeshObj = static_cast<DrResMdoVtxMeshObj *>(static_cast<void *>(static_cast<u8 *>(unknown1a8) + offset));
     offset += DrResMdoVtxMeshObj::create(static_cast<u8 *>(unknown1a8) + offset, unknown30->unknown18);
   }
-  offset += (0x10 - offset % 0x10) % 0x10;
+  offset = unknown990<16>(offset);
   m_drResMdoLodObj = static_cast<DrResMdoLodObj *>(static_cast<void *>(static_cast<u8 *>(unknown1a8) + offset));
   offset += DrResMdoLodObj::create(static_cast<u8 *>(unknown1a8) + offset, unknown30->unknown18);
   offset += (0x10 - offset % 0x10) % 0x10;

@@ -5,6 +5,7 @@
 
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "ml/align.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -78,7 +79,7 @@ void DrCalcClipObj::setupClip(const u8 *data, DrMan *man) {
   } else {
     unknown28 = reinterpret_cast<const unknown006 *>(reinterpret_cast<const u8 *>(unknown10) + header->unknown50);
     s16 size = (header->unknown4c / 32 + 1) * 4;
-    unknown40 = size + (32 - size % 32) % 32;
+    unknown40 = unknown990<32>(size);
     unknown58 = static_cast<u32 *>(mtl::MemManager::allocate(man->unknown14, unknown40, 0x20, false, "no name", 0));
   }
 }

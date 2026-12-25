@@ -4,7 +4,7 @@
 
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_mat.h"
-#include "grlib/cglib_uniform_array.h"
+#include "ml/align.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -63,7 +63,7 @@ void DrResMdoSeamWrkEnv::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformA
   m_displayWrkSize[1] = 0;
   matRes->unknowna0 = uniforms;
   u32 size = (matRes->unknown30 / 32 + 1) * 4;
-  size += -size & 0x1f;
+  size = unknown991<32>(size);
   unknown28 = mtl::MemManager::allocate(handle, size, 0x20, false, "no name", 0);
   unknown30 = static_cast<u32 *>(unknown28);
   memset(unknown30, 0, size);

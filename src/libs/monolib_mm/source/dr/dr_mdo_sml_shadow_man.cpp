@@ -14,6 +14,7 @@
 #include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "ml/align.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
@@ -31,7 +32,7 @@ DrMdoSmlShadowObj::DrMdoSmlShadowObj(int viewNum, const u8 *data, DrMan *man) {
   unknown18 = nullptr;
   unknown2a = viewNum;
   int size = unknown10->unknown00 * 0x30;
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   unknown18 = mtl::MemManager::allocate(man->unknown14, size, 0x20, false, "no name", 0);
   unknown20 = static_cast<unknown960 *>(unknown18);
 }

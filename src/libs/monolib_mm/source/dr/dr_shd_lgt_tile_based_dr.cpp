@@ -23,6 +23,7 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
+#include "ml/align.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
@@ -56,7 +57,7 @@ void DrShdLgtTileBasedDr::createWork() {
     u32 size = 0x10;
     view.unknowna8.unknown0c = 0;
     for (int j = 0; j < 0x1b; j++) {
-      view.unknowna8.unknown0c += (size + (-size & 0xff)) * 2;
+      view.unknowna8.unknown0c += unknown991<256>(size) * 2;
     }
     view.unknowna8.unknown002();
     for (int j = 0; j < 0x1b; j++) {

@@ -100,9 +100,6 @@ struct unknown782 {
   u8 unknown10; // Inferred role: flags, bit 0 doubles the vertex count; original member name unknown.
 };
 
-// Inferred role: rounds a size up to the next multiple of 32; original name unknown.
-inline s32 unknown990(s32 size) { return size + (32 - size % 32) % 32; }
-
 // Inferred role: list at the offset unknown24 of the model resource, which unknown60 of the work points at. Layout evidence: updateRenderList (1.0.0: 0x710087ccac)
 // and calcCheckClipInfo (0x710087d720) load a u32 offset of the entries (pairs of u16) at +0x00, a signed entry count at +0x04 and a u32 offset of the u16 index data
 // at +0x08; original type name unknown.

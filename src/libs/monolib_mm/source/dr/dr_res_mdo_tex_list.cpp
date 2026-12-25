@@ -8,6 +8,7 @@
 #include "dr/dr_man.h"
 #include "grlib/cglib_texture.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "ml/align.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -32,7 +33,7 @@ void DrResMdoTexList::createTexList(const u8 *texHeader, const u8 *texData) {
   if (!(unknown6c & 0x20)) {
     unknown6c |= 0x20;
     u32 size = infos[unknown68 - 1].unknown08 - infos[0].unknown08 + infos[unknown68 - 1].unknown04;
-    size += -size & 0xfff;
+    size = unknown991<4096>(size);
     m_cGLibVtlMemPool.setupBuffer(const_cast<u8 *>(texData) + infos[0].unknown08, size);
   }
   u32 firstOffset = infos[0].unknown08;
@@ -182,7 +183,7 @@ void DrResMdoTexList::changeCallTexMemTexList(const u8 *texHeader, const u8 *tex
   u32 firstOffset = infos[0].unknown08;
   unknown6c |= 0x20;
   u32 size = infos[unknown68 - 1].unknown08 - infos[0].unknown08 + infos[unknown68 - 1].unknown04;
-  size += -size & 0xfff;
+  size = unknown991<4096>(size);
   m_cGLibVtlMemPool.setupBuffer(const_cast<u8 *>(texData) + infos[0].unknown08, size);
   // The entries are walked with a pointer: of the loop forms tried (index, locals, while, unsigned counter) it is the one that gives the game's
   // order of the counters once this function is inlined into texStmUpdate (0x710088dae4) and changeMemTexList (0x710088ddb8) as well as

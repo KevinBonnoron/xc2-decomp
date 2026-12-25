@@ -7,6 +7,7 @@
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "grlib/cglib_vtx_instans.h"
+#include "ml/align.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -52,10 +53,10 @@ void DrResMdoSeamWrkLow::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformA
   } else {
     size += DrResMdoAlpTbl::calcCntWorkSize(m_mdoWrkMatRes->unknown170);
   }
-  size += -size & 0x1f;
+  size = unknown991<32>(size);
   unknown98 = (matRes->unknown30 / 32 + 1) * 4;
   unknown98 = (matRes->unknown30 << 8 | 0x80) + unknown98;
-  unknown98 = unknown990(unknown98);
+  unknown98 = unknown990<32>(unknown98);
   size += unknown98;
   unknown88 = mtl::MemManager::allocate(handle, size, 0x20, false, "no name", 0);
   unknown38 = static_cast<unknown504 *>(unknown88);
@@ -67,7 +68,7 @@ void DrResMdoSeamWrkLow::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformA
   } else {
     offset = meshSize + DrResMdoAlpTbl::createCnt(static_cast<u8 *>(unknown88) + meshSize, m_mdoWrkMatRes->unknown170);
   }
-  offset += -offset & 0x1f;
+  offset = unknown991<32>(offset);
   unknown90 = reinterpret_cast<u32 *>(static_cast<u8 *>(unknown88) + offset);
   offset += (matRes->unknown30 / 32 + 1) * 4;
   unknown48 = reinterpret_cast<unknown504 **>(static_cast<u8 *>(unknown88) + offset);

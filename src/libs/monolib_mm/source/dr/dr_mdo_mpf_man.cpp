@@ -7,6 +7,7 @@
 #include "dr/dr_mpf_work_auto_inf.h"
 #include "grlib/cglib_ctl_vertex.h"
 #include "grlib/shd_util.h"
+#include "ml/align.h"
 #include "ml/halton.h"
 #include "mm_math/mm_col3.h"
 #include "mtl/alloc_handle.h"
@@ -55,7 +56,7 @@ void DrMdoMpfMan::begin() {
 }
 
 void DrMdoMpfMan::beginBitTbl(int num) {
-  int size = num + (0x20 - num % 0x20) % 0x20;
+  int size = unknown990<32>(num);
   memset(unknown3d00, 0, size);
 }
 
@@ -66,7 +67,7 @@ void DrMdoMpfMan::updateInstanceBuff(u32 offset, u32 size) { unknown98.updateDat
 u32 DrMdoMpfMan::advanceInstanceBuffOsf(u32 size) {
   u32 offset = unknownd0 + size;
   if ((offset & 0x1f) != 0) {
-    offset = offset + (-offset & 0x1f);
+    offset = unknown991<32>(offset);
   }
   unknownd0 = offset;
   return offset;

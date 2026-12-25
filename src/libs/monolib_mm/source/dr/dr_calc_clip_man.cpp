@@ -5,6 +5,7 @@
 #include "dr/dr_calc_clip_obj.h"
 #include "dr/dr_calc_cp_plane_obj.h"
 #include "dr/dr_man.h"
+#include "ml/align.h"
 #include "ml/critical_section.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -101,7 +102,7 @@ void DrCalcClipMan::calcBitTbl() {
   }
   if (count != 0) {
     int size = (count / 32 + 1) * 4;
-    size += (32 - size % 32) % 32;
+    size = unknown990<32>(size);
     if (unknown78 == size) {
       return;
     }

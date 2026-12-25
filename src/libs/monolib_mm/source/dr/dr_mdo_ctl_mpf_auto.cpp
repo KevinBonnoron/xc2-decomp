@@ -9,6 +9,7 @@
 #include "dr/dr_mdo_ctl_mpf_work.h"
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_mpf_work_auto_inf.h"
+#include "ml/align.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
@@ -17,9 +18,6 @@
 namespace ml {
 
 namespace {
-
-// Inferred helper: rounds a size up to a multiple of 16; original name unknown.
-int unknown113(int size) { return size + (0x10 - size % 0x10) % 0x10; }
 
 // Inferred helper: sets result to color scaled by weight; original name unknown. Written through the components: with Vec3's operator* the first term of
 // the mixed color is stored through a temporary and the x sums come out with their terms exchanged.
@@ -416,9 +414,9 @@ int DrMdoCtlMpfAuto::calcWorkSize(const u8 *autoData) {
   size += 0x50;
   // The game rounds the size up to 16 bytes twice (0x71007f8bb8: two signed remainders by 16 each time), once after the fixed part and once after the
   // second per-object part. The helper is inlined and matches; the statement written out twice matches as well.
-  size = unknown113(size);
+  size = unknown990<16>(size);
   size += header->unknown00 * 0x10;
-  return unknown113(size);
+  return unknown990<16>(size);
 }
 
 // Inferred role: takes a block out of its work list and returns the block that follows; original name unknown.
@@ -713,10 +711,10 @@ void DrMdoCtlMpfAuto::setupAutoMpf(const u8 *data, const u8 *autoData, u8 *work)
   offset += static_cast<u32>(unknown00->unknown00) * 8;
   unknown160 = reinterpret_cast<_MPFWorkAutoInf **>(work + offset);
   offset += static_cast<u32>(unknown00->unknown00) * 8;
-  offset = unknown113(offset);
+  offset = unknown990<16>(offset);
   unknownc0 = reinterpret_cast<mm::Vec3 *>(work + offset);
   offset += static_cast<u32>(unknown00->unknown00) * 0x10;
-  offset = unknown113(offset);
+  offset = unknown990<16>(offset);
   for (int i = 0; i < unknown00->unknown00; i++) {
     mm::Vec3 &position = unknownc0[i];
     position.x = -100000.0f;
