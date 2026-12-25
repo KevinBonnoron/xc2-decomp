@@ -145,9 +145,8 @@ void GmkEnemy::debugDraw() const {
     return;
   }
   {
-    mm::Vec3 position = AGmkBase::m_createBaseInfo.m_xform->unknown00;
     mm::Mat44 matrix;
-    unknown001(matrix, position);
+    matrix.unknown007(AGmkBase::m_createBaseInfo.m_xform->unknown00);
     fw::debug::drawCircleLine(matrix, getData()->unknown00, mm::Col4::cyan);
   }
   mm::Vec2 screen;

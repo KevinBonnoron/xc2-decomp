@@ -483,7 +483,7 @@ bool GfComBehaviorPc::warpWall(GfComPropertyPc &property) {
   EnviromentSensor::HorizonPacket packet;
   EnviromentSensor::unknown006 wall;
   packet.unknown00 = 0x40;
-  mm::unknown011(property.unknown130.unknown10, mm::Vec3::unitZ, packet.unknown10);
+  property.unknown130.unknown10.unknown006(mm::Vec3::unitZ, packet.unknown10);
   packet.unknown20 = 0.0f;
   packet.unknown24 = param->wallSearchDist;
   packet.unknown30 = property.getEnvSensor()->unknown290;
@@ -896,17 +896,8 @@ void GfComBehaviorPc::procMsgPcFieldElvWarp(fw::MessageObject *sender, MsgPcFiel
   const FormationParam *param = paramList->unknown0c > 3 ? static_cast<const FormationParam *>(paramList->unknown10[3].param) : nullptr;
   const mm::Pnt<f32> &offset = param->offsets[property->unknown38 - 1];
   fw::Transform target;
-  // Ruling 8: the statements of mm::unknown011 written out again (1.0.0: 0x710056c560, 296 instructions). Measured: the call form `mm::unknown011(rotation, vector, target.unknown00)`
-  // matches this function but breaks gf::GfComBehaviorPc::warpWall (259 instructions, 30 differing lines: a second user of the helper changes how it is simplified); the statements
-  // written out here keep both functions at 0 differing lines.
   mm::Vec3 vector(offset.x, 0.0f, offset.y);
-  f32 tx = rotation.y * vector.z - rotation.z * vector.y + rotation.w * vector.x;
-  f32 ty = rotation.z * vector.x - vector.z * rotation.x + vector.y * rotation.w;
-  f32 tz = vector.y * rotation.x - rotation.y * vector.x + vector.z * rotation.w;
-  f32 tw = -vector.x * rotation.x - rotation.y * vector.y - vector.z * rotation.z;
-  target.unknown00.x = -(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx;
-  target.unknown00.y = -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty;
-  target.unknown00.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
+  rotation.unknown006(vector, target.unknown00);
   target.unknown00 += position;
   target.unknown10 = rotation;
   fw::ColiCheckConfig config;
@@ -977,8 +968,9 @@ void GfComBehaviorPc::calcHeadColiPos(f32 height, const fw::Transform &transform
   if (ground != nullptr) {
     normal = ground->unknown10.normal;
   }
-  mm::Vec3 direction(axis.y * normal.z - axis.z * normal.y, axis.z * normal.x - axis.x * normal.z, axis.x * normal.y - axis.y * normal.x);
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  mm::Vec3 direction;
+  direction.unknown004(axis, normal);
+  if (!direction.unknown003()) {
     direction.unknown001();
   } else {
     direction = transform.unknown10.rotate(mm::Vec3::unitZ);
@@ -1092,15 +1084,7 @@ void GfComBehaviorPc::integrateMoveChildHeight(const fw::UpdateInfo &info, GfCom
     const mm::Quat &rotation = frame->unknown40.unknown10;
     const mm::Vec3 &vector = locomotion.unknown00;
     mm::Vec3 move;
-    // Ruling 8: the statements of mm::unknown011 written out again (1.0.0: 0x71005687f0, 356 instructions), as in procMsgPcFieldElvWarp. Measured: the call form `mm::unknown011` gives 78 differing
-    // rows, `Quat::rotate` 18 to 21 (the second product of each component takes the quaternion operand first), the statements 9 before the half angle below.
-    f32 tx = rotation.y * vector.z - rotation.z * vector.y + rotation.w * vector.x;
-    f32 ty = rotation.z * vector.x - vector.z * rotation.x + vector.y * rotation.w;
-    f32 tz = vector.y * rotation.x - rotation.y * vector.x + vector.z * rotation.w;
-    f32 tw = -vector.x * rotation.x - rotation.y * vector.y - vector.z * rotation.z;
-    move.x = -(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx;
-    move.y = -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty;
-    move.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
+    rotation.unknown006(vector, move);
     move += property.unknown80 * info.unknown04;
     move.y += property.unknown90 * info.unknown04;
     if (GfGameManager::isValidCollisionVelocity()) {
@@ -1149,17 +1133,7 @@ void GfComBehaviorPc::integrateMoveWall(const fw::UpdateInfo &info, GfComPropert
   world.unknown001(matrix);
   coli->setInstantlyMatrix(matrix);
 
-  // Ruling 8: the statements of mm::unknown011 written out again (1.0.0: 0x7100568d80, 1194 instructions). The call `mm::unknown011(world.unknown10, locomotion.unknown00, move)` gives 1194
-  // instructions too, but differs from 0x7100569018 on.
-  const mm::Quat &rotation = world.unknown10;
-  const mm::Vec3 &vector = locomotion.unknown00;
-  f32 tx = rotation.y * vector.z - rotation.z * vector.y + rotation.w * vector.x;
-  f32 ty = rotation.z * vector.x - vector.z * rotation.x + vector.y * rotation.w;
-  f32 tz = vector.y * rotation.x - rotation.y * vector.x + vector.z * rotation.w;
-  f32 tw = -vector.x * rotation.x - rotation.y * vector.y - vector.z * rotation.z;
-  move.x = -(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx;
-  move.y = -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty;
-  move.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
+  world.unknown10.unknown006(locomotion.unknown00, move);
   move += property.unknown80 * info.unknown04;
   move.y += property.unknown90 * info.unknown04;
   EnviromentSensor::GroundInfo *ground = pc::StateUtil::getGroundInfo(*this);

@@ -757,9 +757,7 @@ void DebDraw::setMatrix(const mm::Mat44 &matrix) {
         unknownc0.rows[i][j] = i == j ? 1.0f : 0.0f;
       }
     }
-    unknownc0.rows[3][0] = -unknown30.x;
-    unknownc0.rows[3][1] = -unknown30.y;
-    unknownc0.rows[3][2] = -unknown30.z;
+    unknownc0.setTrans(-unknown30);
     unknownc0.rows[3][3] = 1.0f;
     mm::Mat44 result;
     result.rows[0][0] = matrix.rows[0][0] * unknownc0.rows[0][0] + matrix.rows[0][1] * unknownc0.rows[1][0] + matrix.rows[0][2] * unknownc0.rows[2][0] + matrix.rows[0][3] * unknownc0.rows[3][0];
@@ -1153,9 +1151,9 @@ void DebDraw::renderArrow(const mm::Vec3 &start, const mm::Vec3 &end) {
     this->end();
     mm::Vec3 direction = end - start;
     mm::Vec3 base = start + direction * 0.7f;
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     f32 yaw = atan2f(direction.x, direction.z);
-    f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+    f32 pitch = atan2f(direction.y, direction.unknown008());
     mm::Mat44 rotation;
     rotation.setRotXYZ(mm::Vec3(-pitch, yaw, 0.0f));
     rotation.setTrans(base);
@@ -1181,9 +1179,9 @@ void DebDraw::renderCubeArrow(const mm::Vec3 &start, const mm::Vec3 &end) {
     this->end();
     mm::Vec3 direction = end - start;
     mm::Vec3 base = start + direction * 0.8f;
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     f32 yaw = atan2f(direction.x, direction.z);
-    f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+    f32 pitch = atan2f(direction.y, direction.unknown008());
     mm::Mat44 rotation;
     rotation.setRotXYZ(mm::Vec3(-pitch, yaw, 0.0f));
     rotation.setTrans(base);

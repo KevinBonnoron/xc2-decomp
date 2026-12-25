@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/ai/gf_pc_ai_jump_task_field.h"
 
-#include <math.h>
-
 #include "fw/fw_param_manager.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
 #include "gf/object/component/pc/field/gf_pc_param_field.h"
@@ -26,7 +24,7 @@ void TaskFieldJump::update(BlackBoardField &blackBoard) {
   const JumpAIParam *param = AgentUtilField::getAIParamAdapter(*property, PARAM_ID_FIELD_AI_UNKNOWN_4).get<JumpAIParam>();
   const mm::Vec3 &velocity = property->unknown80;
   property->unknown60.unknown08.set(INPUT_ID_UNKNOWN_2);
-  f32 speed = sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+  f32 speed = velocity.unknown007();
   property->unknown80 = property->unknown1e0 * (speed > param->minVel ? speed : param->minVel);
 }
 

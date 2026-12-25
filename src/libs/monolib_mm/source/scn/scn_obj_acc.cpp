@@ -15,6 +15,7 @@
 #include "dr/dr_mdo_ctl_seam_all.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_etc_params.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_mat.h"
@@ -78,12 +79,12 @@ void ScnObjAccResMdlInfo::getCamPosToNewPosScale(mm::Vec3 &position, f32 &scale,
   // branch to sqrtf, result unused, before DrMdoCtl::getMatrix. Probably the operand of a compiled-out assertion; the
   // original expression cannot be checked. mm::Vec3::isUnit() gives the same bytes but asks a question the vector
   // (a camera-to-target difference, normalised only below) cannot answer, so the plain expression is written.
-  sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  direction.unknown007();
   // The game re-reads m_drMdl for getMatrix (0x71007b36e4) while the other reads use the pointer loaded at entry.
   mm::Vec3 translation = m_drMdl->getMatrix().unknown004();
   direction.unknown001();
   mm::Vec3 offset = drMdl->m_center - cameraPosition;
-  f32 distance = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+  f32 distance = offset.unknown007();
   scale = distance * sinf(angle) / length;
   position = cameraPosition;
   position -= direction * distance;
@@ -976,7 +977,7 @@ bool ScnObjAccPartsEtcPos::isDisp(u32 index) const {
   if (!m_etcPos->unknown08) {
     const unknown058 *data = m_etcPos->unknown00;
     u16 group = reinterpret_cast<const u16 *>(reinterpret_cast<const u8 *>(data) + data->unknown24)[index];
-    if (group != 0 && (DrMan::getIns()->m_gblIdx[group >> 5] & (1 << (group & 31)))) {
+    if (group != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, group)) {
       return false;
     }
   }

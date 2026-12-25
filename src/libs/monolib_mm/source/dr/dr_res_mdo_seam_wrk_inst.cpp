@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_wrk_inst.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <new>
@@ -122,7 +123,7 @@ void DrResMdoSeamWrkInst::releaseCache(DrMdoCtlSeamInstMap *ctl) {
   // The game reads the count once, before the loop (0x7100880a7c).
   int num = m_mdsSeamInstMapHead->unknown3c;
   for (int i = 0; i < num; i++) {
-    if ((unknowne8[i >> 5] & (1 << (i & 0x1f))) != 0) {
+    if (ML_BIT_TEST(unknowne8, i) != 0) {
       if (unknown118[i + 1].m_drResMdoSeamMemObj != nullptr) {
         ctl->releaseFreeSeamMemObj(unknown118[i + 1].m_drResMdoSeamMemObj);
       }
@@ -320,7 +321,7 @@ bool DrResMdoSeamWrkInst::callReadOffColiTest(const mm::Vec3 &position, const Dr
     if (count > 0) {
       const unknown407 *box = reinterpret_cast<const unknown407 *>(reinterpret_cast<const u8 *>(head) + table->unknown04);
       for (s32 i = 0; i < count; i++, box++) {
-        if (parmRead->unknown60[box->unknown3c >> 5] & (1 << (box->unknown3c & 0x1f))) {
+        if (ML_BIT_TEST(parmRead->unknown60, box->unknown3c)) {
           continue;
         }
         f32 x = position.x - box->unknown30[0];
@@ -352,8 +353,8 @@ bool DrResMdoSeamWrkInst::callTexReadUpdate(u16 *textureListFlags, DrResMdoSeamT
       }
       s32 count = m_mdsSeamInstMapHead->unknown24;
       for (s32 i = 0; i < count; i++) {
-        unknowne0[i >> 5] &= ~(1 << (i & 0x1f));
-        unknowne0[(count + i) >> 5] &= ~(1 << ((count + i) & 0x1f));
+        ML_BIT_CLEAR(unknowne0, i);
+        ML_BIT_CLEAR(unknowne0, count + i);
       }
       return true;
     }
@@ -417,11 +418,11 @@ void DrResMdoSeamWrkInst::seachCheckStreamList(u16 *textureFlags, DrResMdoSeamTe
   for (int i = 0; i < count; i++, entry++) {
     if ((entry->unknown06 & 2) != 0 && textureFlags[entry->unknown04] != 0) {
       if (textures[textureFlags[entry->unknown04] - 1].unknowna1) {
-        unknownd8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknownd8, i);
       }
     } else if ((entry->unknown06 & 1) != 0) {
       if (unknown110[entry->unknown02]->unknown3b) {
-        unknownd8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknownd8, i);
       }
     }
   }
@@ -432,13 +433,13 @@ void DrResMdoSeamWrkInst::seachCheckStreamList(u16 *textureFlags, DrResMdoSeamTe
 // instructions instead of the game's 399 and 549, measured), so each work class has its own, taking the work.
 static void unknown301(DrResMdoSeamWrkInst *wrk, s32 bit, s32 i, bool on) {
   if (on) {
-    if ((wrk->unknowne0[bit >> 5] & (1 << (bit & 0x1f))) == 0) {
-      wrk->unknowne0[bit >> 5] |= 1 << (bit & 0x1f);
-      wrk->unknownd8[i >> 5] |= 1 << (i & 0x1f);
+    if (ML_BIT_TEST(wrk->unknowne0, bit) == 0) {
+      ML_BIT_SET(wrk->unknowne0, bit);
+      ML_BIT_SET(wrk->unknownd8, i);
     }
-  } else if (wrk->unknowne0[bit >> 5] & (1 << (bit & 0x1f))) {
-    wrk->unknowne0[bit >> 5] &= ~(1 << (bit & 0x1f));
-    wrk->unknownd8[i >> 5] |= 1 << (i & 0x1f);
+  } else if (ML_BIT_TEST(wrk->unknowne0, bit)) {
+    ML_BIT_CLEAR(wrk->unknowne0, bit);
+    ML_BIT_SET(wrk->unknownd8, i);
   }
 }
 
@@ -452,20 +453,20 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
   s32 mdlCount = m_mdoWrkMatRes->unknown170;
   const MdsMdlTopHeader *mdls = m_mdoWrkMatRes->m_mdsMdlTopHeader;
   for (s32 i = 0; i < mdlCount; i++) {
-    if (unknownb0[i >> 5] & (1 << (i & 0x1f))) {
+    if (ML_BIT_TEST(unknownb0, i)) {
       const MdsMdlTopHeader *mdl = &mdls[i];
       s32 num = mdl->unknown04;
       const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(m_mdoWrkMatRes->unknown18 + mdl->unknown00);
       s32 bit = m_mdoWrkMatRes->unknown170 + i;
-      if ((unknownb0[bit >> 5] & (1 << (bit & 0x1f))) && isHeight) {
+      if (ML_BIT_TEST(unknownb0, bit) && isHeight) {
         for (s32 j = 0; j < num; j++, info++) {
-          unknowna0[info->unknown0e >> 5] |= 1 << (info->unknown0e & 0x1f);
+          ML_BIT_SET(unknowna0, info->unknown0e);
           s32 heightBit = m_mdoWrkMatRes->unknown30 + info->unknown0e;
-          unknowna0[heightBit >> 5] |= 1 << (heightBit & 0x1f);
+          ML_BIT_SET(unknowna0, heightBit);
         }
       } else {
         for (s32 j = 0; j < num; j++, info++) {
-          unknowna0[info->unknown0e >> 5] |= 1 << (info->unknown0e & 0x1f);
+          ML_BIT_SET(unknowna0, info->unknown0e);
         }
       }
     }
@@ -473,15 +474,15 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
   s32 count = m_mdsSeamInstMapHead->unknown24;
   s32 matCount = m_mdoWrkMatRes->unknown30;
   for (s32 i = 0; i < matCount; i++) {
-    if (unknowna0[i >> 5] & (1 << (i & 0x1f))) {
+    if (ML_BIT_TEST(unknowna0, i)) {
       MdoWrkMatRes *matRes = m_mdoWrkMatRes;
       const MdsMatInfoHeader *mat = &matRes->unknown28[i];
       s32 num = mat->unknown24;
       s32 bit = matRes->unknown30 + i;
-      if (unknowna0[bit >> 5] & (1 << (bit & 0x1f))) {
+      if (ML_BIT_TEST(unknowna0, bit)) {
         const MdsMatTextureInfo *info = reinterpret_cast<const MdsMatTextureInfo *>(matRes->unknown10 + mat->unknown20);
         for (s32 j = 0; j < num; j++, info++) {
-          unknownc0[info->unknown00 >> 5] |= 1 << (info->unknown00 & 0x1f);
+          ML_BIT_SET(unknownc0, info->unknown00);
         }
       }
     }
@@ -495,35 +496,35 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
   for (s32 i = 0; i < count; i++, entry++) {
     if ((entry->unknown06 & 2) == 0) {
       if ((entry->unknown06 & 1) && unknown110[entry->unknown02]->unknown3b) {
-        unknownd8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknownd8, i);
       }
     } else if (textureTbl[entry->unknown04] == 0) {
-      if (unknowne0[i >> 5] & (1 << (i & 0x1f))) {
-        unknowne0[i >> 5] &= ~(1 << (i & 0x1f));
+      if (ML_BIT_TEST(unknowne0, i)) {
+        ML_BIT_CLEAR(unknowne0, i);
         s32 heightBit = i + count;
-        unknowne0[heightBit >> 5] &= ~(1 << (heightBit & 0x1f));
-        unknownd8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_CLEAR(unknowne0, heightBit);
+        ML_BIT_SET(unknownd8, i);
         if ((entry->unknown06 & 1) == 0) {
           m_mdoWrkMatRes->unknowne8[i] = dummy;
         } else {
           m_mdoWrkMatRes->unknowne8[i] = unknown110[entry->unknown02]->unknown20 + entry->unknown00;
         }
       } else if ((entry->unknown06 & 1) && unknown110[entry->unknown02]->unknown3b) {
-        unknownd8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknownd8, i);
       }
     } else {
       DrResMdoSeamTexture *texture = &seamTexture[textureTbl[entry->unknown04] - 1];
       if (texture->unknowna1) {
-        unknownd8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknownd8, i);
       }
-      if ((unknowne0[i >> 5] & (1 << (i & 0x1f))) == 0) {
-        unknowne0[i >> 5] |= 1 << (i & 0x1f);
-        unknownd8[i >> 5] |= 1 << (i & 0x1f);
+      if (ML_BIT_TEST(unknowne0, i) == 0) {
+        ML_BIT_SET(unknowne0, i);
+        ML_BIT_SET(unknownd8, i);
         m_mdoWrkMatRes->unknowne8[i] = &texture->m_cGLibTextureBuffer;
       }
       if (table[entry->unknown04].unknown0c != 0) {
         s32 bit = i + count;
-        if ((unknownc0[i >> 5] & (1 << (i & 0x1f))) == 0) {
+        if (ML_BIT_TEST(unknownc0, i) == 0) {
           unknown301(this, bit, i, texture->unknowna3 == 1);
         } else if (texture->unknowna3 == 1) {
           texture->unknowna2 = 0;
@@ -543,7 +544,7 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
     for (s32 j = 0; j < num; j++) {
       const unknown401 *texEntry = reinterpret_cast<const unknown401 *>(entries + infos[j].unknown00 * 8);
       if ((texEntry->unknown06 & 2) && textureTbl[texEntry->unknown04] == 0) {
-        unknowna8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknowna8, i);
         break;
       }
     }
@@ -553,8 +554,8 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
     const MdsMdlInfoHeader *infos = reinterpret_cast<const MdsMdlInfoHeader *>(m_mdoWrkMatRes->unknown18 + mdl->unknown00);
     s32 num = mdl->unknown04;
     for (s32 j = 0; j < num; j++) {
-      if (unknowna8[infos[j].unknown0e >> 5] & (1 << (infos[j].unknown0e & 0x1f))) {
-        unknownb8[i >> 5] |= 1 << (i & 0x1f);
+      if (ML_BIT_TEST(unknowna8, infos[j].unknown0e)) {
+        ML_BIT_SET(unknownb8, i);
         break;
       }
     }
@@ -563,7 +564,7 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
 
 u32 DrResMdoSeamWrkInst::isSubMdl(u32 index) {
   u32 bit = m_mdsSeamInstMapHead->unknown2c + index;
-  return unknownd0[bit >> 5] & (1 << (bit & 0x1f));
+  return ML_BIT_TEST(unknownd0, bit);
 }
 
 // 0x71008854b4. The game multiplies the model count unsigned (`50u`) and keeps the size in 32 bits (`sxtw x2, w8`); the signed multiply widens to 64 bits (measured). The data of the texture
@@ -594,7 +595,7 @@ void DrResMdoSeamWrkInst::beginRenderList(u16 *textureFlags) {
   const u32 *index = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(head) + head->unknown28);
   for (int i = 0; i < headCount; i++) {
     if (index[i] == 0xffff || textureFlags[index[i]] != 0) {
-      unknownd0[i >> 5] |= 1 << (i & 0x1f);
+      ML_BIT_SET(unknownd0, i);
     }
   }
   s32 count = pos->unknown3c;
@@ -610,14 +611,14 @@ void DrResMdoSeamWrkInst::beginRenderList(u16 *textureFlags) {
         }
       }
       if (isRead) {
-        unknownd0[(i + headCount) >> 5] |= 1 << ((i + headCount) & 0x1f);
+        ML_BIT_SET(unknownd0, i + headCount);
       }
     }
   } else if (m_drResMdoSeamWrkInst != nullptr) {
     m_drResMdoSeamWrkInst->beginRenderList(textureFlags);
     for (int i = 0; i < count; i++) {
       if (m_drResMdoSeamWrkInst->isSubMdl(i)) {
-        unknownd0[(headCount + i) >> 5] |= 1 << ((headCount + i) & 0x1f);
+        ML_BIT_SET(unknownd0, headCount + i);
       }
     }
   }
@@ -632,7 +633,7 @@ void DrResMdoSeamWrkInst::linkReadMdl() { unknown88 = 0; }
 
 void DrResMdoSeamWrkInst::linkReadMdl(u32 index) {
   unknown88 = 0;
-  unknownc8[index >> 5] |= 1 << (index & 0x1f);
+  ML_BIT_SET(unknownc8, index);
 }
 
 void DrResMdoSeamWrkInst::beginMdl() { unknown150 = 0; }
@@ -707,7 +708,7 @@ bool DrResMdoSeamWrkInst::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgS
       isRender |= objPartsRenderMdl(keep, &unknown128->m_drResMdoPos[*index], arg);
       continue;
     }
-    if ((unknown40[gbl >> 5] & (1 << (gbl & 0x1f))) == 0) {
+    if (ML_BIT_TEST(unknown40, gbl) == 0) {
       DrResMdoPos *pos = &unknown128->m_drResMdoPos[*index];
       f32 objAlpha = 1.0f;
       if (arg.m_drResMdoInstAnmObj->unknown00 != nullptr) {
@@ -780,7 +781,7 @@ void DrResMdoSeamWrkInst::seachRenderMdlList(MdoArgSeamUpdate &update) {
         if (parts->m_drResMdoPosInstAnm == nullptr || (parts->m_drResMdoPosInstAnm->unknown150 & 4) != 0) {
           DrResMdoPos *pos = parts->m_drResMdoPos;
           u32 gbl = pos->m_mdsPosKeepData->unknown62;
-          if (gbl == 0 || (unknown40[gbl >> 5] & (1 << (gbl & 0x1f))) == 0) {
+          if (gbl == 0 || ML_BIT_TEST(unknown40, gbl) == 0) {
             f32 objAlpha = 1.0f;
             if (anm->unknown00 != nullptr) {
               objAlpha = anm->getObj(pos->unknown18)->m_alpha;
@@ -853,7 +854,7 @@ u32 DrResMdoSeamWrkInst::updateRenderList(MdoArgSeamUpdate &arg) {
     calcEtcInstPosUpdate(arg.m_drMdoCtlSeamInstMap);
     if (!isChange) {
       u64 id = unknown18->unknown24;
-      if (id == 0 || (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) == 0) {
+      if (id == 0 || ML_BIT_TEST(parmRead->unknown60, id) == 0) {
         unknown8a |= 0x10;
         seachRenderMdlList(arg);
         if (unknown74 != 0) {
@@ -877,7 +878,7 @@ u32 DrResMdoSeamWrkInst::updateRenderList(MdoArgSeamUpdate &arg) {
     }
     if (!isChange) {
       u64 id = unknown18->unknown24;
-      if (id == 0 || (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) == 0) {
+      if (id == 0 || ML_BIT_TEST(parmRead->unknown60, id) == 0) {
         unknown8a |= 0x10;
       }
       DrResMdoSeamWrkPosInst::seachCalcTbl(arg.unknown08, arg.unknown18, arg.m_drResMdoSeamVertex, arg.m_drResMdoSeamTexture, parmRead);
@@ -918,7 +919,7 @@ bool DrResMdoSeamWrkInst::setEtcPosCache(mtl::ALLOC_HANDLE handle, int index, Dr
     const unknown400 *entry = reinterpret_cast<const unknown400 *>(reinterpret_cast<const u8 *>(head) + head->unknown38);
     for (int i = 0; i < head->unknown3c; i++, entry++) {
       if (entry->unknown00 == index) {
-        unknowne8[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknowne8, i);
         unknown118[i + 1].setupEtcInstPos(i, memObj, handle, anm);
         unknown120[unknown140] = &unknown118[i + 1];
         unknown140++;
@@ -951,10 +952,10 @@ void DrResMdoSeamWrkInst::seachEtcInstPos(DrResMdoSeamParmRead *parmRead, DrMdoC
   const unknown400 *entry = reinterpret_cast<const unknown400 *>(reinterpret_cast<const u8 *>(m_mdsSeamInstMapHead) + m_mdsSeamInstMapHead->unknown38);
   for (int i = 0; i < count; i++, entry++) {
     int del = i + count;
-    if (unknowne8[del >> 5] & (1 << (del & 0x1f))) {
+    if (ML_BIT_TEST(unknowne8, del)) {
       unknown118[i + 1].delCall();
-      unknowne8[i >> 5] &= ~(1 << (i & 0x1f));
-      unknowne8[del >> 5] &= ~(1 << (del & 0x1f));
+      ML_BIT_CLEAR(unknowne8, i);
+      ML_BIT_CLEAR(unknowne8, del);
       ctl->releaseFreeSeamMemObj(unknown118[i + 1].m_drResMdoSeamMemObj);
       unknown118[i + 1].releaseBaseInstPos();
       for (int j = 1; j < unknown140; j++) {
@@ -966,9 +967,9 @@ void DrResMdoSeamWrkInst::seachEtcInstPos(DrResMdoSeamParmRead *parmRead, DrMdoC
           break;
         }
       }
-    } else if (unknowne8[i >> 5] & (1 << (i & 0x1f))) {
+    } else if (ML_BIT_TEST(unknowne8, i)) {
       if (isFirst || !unknown302(entry, parmRead)) {
-        unknowne8[del >> 5] |= 1 << (del & 0x1f);
+        ML_BIT_SET(unknowne8, del);
         unknown118[i + 1].delCall();
       }
     } else if (!isFirst && unknown302(entry, parmRead)) {
@@ -1051,7 +1052,7 @@ void DrResMdoSeamWrkInst::renderShadowPosAnime(DrMdoCtlSeamInstMap *ctl, DrResMd
         DrResMdoPos *pos = part->m_drResMdoPos;
         const MdsPosKeepData *keep = pos->m_mdsPosKeepData;
         u32 gbl = keep->unknown62;
-        if (gbl != 0 && (unknown40[gbl >> 5] & (1u << (gbl & 31))) != 0) {
+        if (gbl != 0 && ML_BIT_TEST(unknown40, gbl) != 0) {
           continue;
         }
         f32 alpha = 1.0f;
@@ -1069,7 +1070,7 @@ void DrResMdoSeamWrkInst::renderShadowPosAnime(DrMdoCtlSeamInstMap *ctl, DrResMd
           f32 distSq = dx * dx + dy * dy + dz * dz;
           const DrMdoCtlPos::unknown019 *lod = unknown38 + (range->unknown00 & 0x0fffffff);
           for (int k = 0; k < range->unknown04; k++, lod++) {
-            if (distSq <= lod->unknown04 * lod->unknown04 && (unknownd0[lod->unknown08 >> 5] & (1u << (lod->unknown08 & 31))) != 0) {
+            if (distSq <= lod->unknown04 * lod->unknown04 && ML_BIT_TEST(unknownd0, lod->unknown08) != 0) {
               mm::Mat44 matrix;
               matrix.unknown009(keep->unknown00, cache->m_SHCACHE_WORK_TBL[cache->unknown187a8].unknown5870);
               ctl->renderInstShadowCacheRender(this, matrix, vertices[lod->unknown08], m_mdoWrkMatRes->m_mdsMdlTopHeader + lod->unknown08);
@@ -1200,7 +1201,7 @@ void DrResMdoSeamWrkPosInst::update() {
       if (rank > key->unknown04) {
         break;
       }
-      if (clipMan->unknown70[key->unknown00 >> 5] & (1 << (key->unknown00 & 0x1f))) {
+      if (ML_BIT_TEST(clipMan->unknown70, key->unknown00)) {
         rank = key->unknown04;
         isSet = kind == 0;
       } else {
@@ -1208,7 +1209,7 @@ void DrResMdoSeamWrkPosInst::update() {
       }
     }
     if (isSet) {
-      work->unknown18[i >> 5] |= 1 << (i & 0x1f);
+      ML_BIT_SET(work->unknown18, i);
     }
   }
 }
@@ -1361,7 +1362,7 @@ u32 DrResMdoSeamWrkPosInst::getDataSize() const {
 
 u32 DrResMdoSeamWrkPosInst::clipCheck(u32 index) {
   const u32 *bits = unknown40->unknown18;
-  return bits[static_cast<s32>(index) >> 5] & (1 << (index & 0x1f));
+  return ML_BIT_TEST(bits, static_cast<s32>(index));
 }
 
 u32 *DrResMdoSeamWrkPosInst::getShwBitTbl(u32 index) {

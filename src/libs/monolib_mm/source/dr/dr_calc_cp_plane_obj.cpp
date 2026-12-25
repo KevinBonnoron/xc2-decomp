@@ -32,7 +32,7 @@ void DrCalcCpPlaneObj::release() {
 bool DrCalcCpPlaneObj::testClip(const mm::Vec3 &position, f32 radius) {
   if (unknown38 != 0) {
     mm::Vec3 delta = position - unknown20;
-    f32 viewDistance = sqrtf(delta.unknown005(delta));
+    f32 viewDistance = delta.unknown007();
     for (s32 i = 0; i < unknown38; i++) {
       const unknown008 *work = unknown30 + i;
       const unknown006 *plane = unknown10 + work->unknown14;
@@ -64,7 +64,7 @@ bool DrCalcCpPlaneObj::testClip(const mm::Vec3 &position, f32 radius) {
         continue;
       }
       mm::Vec3 offset = mm::Vec3(hit.x + plane->unknown00[0], hit.y + plane->unknown00[1], hit.z + plane->unknown00[2]) - unknown20;
-      f32 distance = sqrtf(offset.unknown005(offset));
+      f32 distance = offset.unknown007();
       f32 scale = 1.0f;
       if (distance >= 200.0f) {
         scale = (distance - 200.0f) * 0.01f + 1.0f;

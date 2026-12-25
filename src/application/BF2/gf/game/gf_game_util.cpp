@@ -1724,7 +1724,7 @@ void GfGameUtil::setEnterbattleEnemyForDebug() {
   for (GF_OBJ_HANDLE *const &handle : *GfGameObj::getList(OBJECT_TYPE_ENEMY)) {
     GfObjAcc acc(handle);
     mm::Vec3 difference = GfGameManager::getControlMoverPosition() - acc.getWorldTransform().unknown00;
-    f32 distance = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+    f32 distance = difference.unknown007();
     if (!(nearestDistance < distance)) {
       nearest = handle;
       nearestDistance = distance;

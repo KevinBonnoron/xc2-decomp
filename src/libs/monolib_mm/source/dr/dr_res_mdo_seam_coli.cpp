@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_coli.h"
+#include "dr/dr_res_bit_tbl.h"
 
 namespace ml {
 
@@ -31,7 +32,7 @@ bool DrResMdoSeamColi::update(const mm::Vec3 &position, const u32 *gblIdx, int s
     if (data->unknown00[0] + 500.0f < position.x || data->unknown0c[0] - 500.0f > position.x || data->unknown00[2] + 500.0f < position.z || data->unknown0c[2] - 500.0f > position.z) {
       isOut = true;
     }
-    if (data->unknown24 != 0 && (gblIdx[data->unknown24 >> 5] & (1 << (data->unknown24 & 31))) != 0) {
+    if (data->unknown24 != 0 && ML_BIT_TEST(gblIdx, data->unknown24) != 0) {
       unknown3e = 60;
       isOut = true;
     }

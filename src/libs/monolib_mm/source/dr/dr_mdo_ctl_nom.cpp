@@ -359,9 +359,7 @@ void DrMdoCtlNom::updateOffsetInfo() {
   unknownc0 = mm::Vec3(m_matrix.rows[3][0], m_matrix.rows[3][1], m_matrix.rows[3][2]);
   if (m_offsetPos.x != 0.0f || m_offsetPos.y != 0.0f || m_offsetPos.z != 0.0f) {
     mm::Vec3 pos = m_offsetPos + unknownc0;
-    m_matrix.rows[3][0] = pos.x;
-    m_matrix.rows[3][1] = pos.y;
-    m_matrix.rows[3][2] = pos.z;
+    m_matrix.setTrans(pos);
   }
 }
 
@@ -1172,12 +1170,10 @@ void DrMdoCtlNom::updateMdlUniformBlock() {
   mm::Vec3 position = (unknownc0 - view->unknown400) + m_offsetPos;
   mm::Vec3 translation = view->unknown80.unknown023(position);
   mm::Mat44 matrix(m_matrix);
-  matrix.rows[3][0] = matrix.rows[3][1] = matrix.rows[3][2] = 0.0f;
+  matrix.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   mm::Mat44 modelView;
   modelView.unknown009(matrix, view->unknown80);
-  modelView.rows[3][0] = translation.x;
-  modelView.rows[3][1] = translation.y;
-  modelView.rows[3][2] = translation.z;
+  modelView.setTrans(translation);
   mm::Mat44 viewProj;
   // The projection is selected through a pointer: `flag ? a : b` and the ternary on references give the game's csel with the other polarity.
   const mm::Mat44 *proj = &view->unknown380;

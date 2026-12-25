@@ -209,7 +209,7 @@ bool DrShdLgtClustered::planeVsCone(const mm::Vec3 &first, const mm::Vec3 &norma
   // The two vector locals place the loads as the game does (0x71008923d8-0x71008923e0: the normal is loaded whole before the direction); the 99
   // instructions are the same with the plain member expressions but scheduled differently.
   mm::Vec3 offset = second - first;
-  f32 distance = offset.x * normal.x + offset.y * normal.y + offset.z * normal.z;
+  f32 distance = offset.unknown005(normal);
   if (distance > range) {
     return false;
   }

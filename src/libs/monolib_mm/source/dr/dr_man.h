@@ -3,6 +3,7 @@
 
 #include "dr/dr_draw_work_info.h"
 #include "dr/dr_mem_handle_allocator.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "ml/work_background.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec3.h"
@@ -187,7 +188,7 @@ public:
   void setGblIdx(s32 id);
   void offGblIdx(s32 id);
   // Name from Xenoblade Chronicles DE: _ZNK2ml5DrMan8isGblIdxEi (same class, same bit test of the global index table; the DE copy also tests a second table).
-  u32 isGblIdx(s32 id) const { return m_gblIdx[id >> 5] & (1 << (id & 31)); }
+  u32 isGblIdx(s32 id) const { return ML_BIT_TEST(m_gblIdx, id); }
   void setTimeVal(f32 timeVal);
   void setGroupsDisp(s32 group, bool disp);
   void setReduction(bool isReduction, f32 scaleX, f32 scaleY);

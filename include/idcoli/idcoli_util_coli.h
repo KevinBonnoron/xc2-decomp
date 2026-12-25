@@ -157,9 +157,7 @@ struct CLBoxWork {
   // unknown. Evidence: the same three sums of products start Result::isSphereBox (0x71008d78b0), isSphereInBox (0x71008d7ef8) and the Simple tests.
   mm::Vec3 unknown001(const mm::Vec3 &point) const {
     mm::Vec3 delta = point - unknown60;
-    return mm::Vec3(delta.x * unknown30.x + delta.y * unknown30.y + delta.z * unknown30.z,
-                    delta.x * unknown40.x + delta.y * unknown40.y + delta.z * unknown40.z,
-                    delta.x * unknown50.x + delta.y * unknown50.y + delta.z * unknown50.z);
+    return mm::Vec3(delta.unknown005(unknown30), delta.unknown005(unknown40), delta.unknown005(unknown50));
   }
 };
 
@@ -190,7 +188,7 @@ struct CLCapsuleWork {
   // e.g. Result::isSphereInCapsule 0x71008d8728); the helper matches in all eight (measured 2026-12-05). Used by the two Result tests that were written with it; the
   // other six keep the written-out block they have on main.
   f32 unknown001(const mm::Vec3 &delta) const {
-    f32 rate = (delta.x * unknown20.x + delta.y * unknown20.y + delta.z * unknown20.z) * unknown58;
+    f32 rate = delta.unknown005(unknown20) * unknown58;
     if (rate < 0.0f) {
       rate = 0.0f;
     }

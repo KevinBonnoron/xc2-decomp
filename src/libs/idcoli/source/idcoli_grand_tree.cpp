@@ -179,7 +179,7 @@ bool IDColiGrandTree::instAaBbHitParts(const IDCmfPosData *posData, const IDCmfP
 
 bool IDColiGrandTree::isRangeAaBb(const mm::Vec3 *max, const mm::Vec3 *min) {
   mm::Vec3 half = (*max - *min) * 0.5f;
-  return half.x * half.x + half.y * half.y + half.z * half.z <= m_iDColiInput->unknowna0;
+  return half.unknown005(half) <= m_iDColiInput->unknowna0;
 }
 
 bool IDColiGrandTree::isAaBbToAaBb(const float *max, const float *min) {

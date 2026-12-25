@@ -92,6 +92,8 @@ public:
   // file handle or the test read into a local (27), two bool locals joined in the `if` (27), unknown08 read into a local first (28), an early return after unlink() (32). unlink matches with or
   // without the helper and keeps its own test.
   bool isLinked() const { return (unknown22c & FLAG_UNKNOWN_3) != 0 && unknown08 != nullptr; }
+  // Inferred role: sets flags; original name unknown. OnFileEvent (1.0.0: 0x710019d6c4) needs the call: with `|=` written in its two arms the `orr` operands are exchanged.
+  void unknown001(u32 flags) { unknown22c |= flags; }
 
   void *unknown08;                 // Inferred role: vm; original member name unknown.
   u32 unknown10;                   // Inferred role: size; original member name unknown.

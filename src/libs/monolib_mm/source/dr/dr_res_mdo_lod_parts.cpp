@@ -1,7 +1,5 @@
 #include "dr/dr_res_mdo_lod_parts.h"
 
-#include <math.h>
-
 #include "dr/dr_man.h"
 #include "mm_math/mm_mat44.h"
 
@@ -154,7 +152,7 @@ void DrResMdoLodParts::calcPos(const DrResMdlLodArg &arg, bool &isDisp) {
   }
   if (!isDisp) {
     mm::Vec3 diff = unknown00 - *arg.unknown00;
-    if (sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z) <= m_mdsMdlLodData->unknown10) {
+    if (diff.unknown007() <= m_mdsMdlLodData->unknown10) {
       isDisp = true;
       unknown14 |= 0x20;
     }

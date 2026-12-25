@@ -978,7 +978,7 @@ void GfFieldLodColiAnim::PosInfo::updatePopDepopEffect(ml::ScnObjAccPartsPos &pa
         partsPos.getMatrix(matrix);
         u32 instance = m_fieldLodEffect.unknown2c;
         mm::Vec3 diff = position - matrix.unknown004();
-        if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= unknown7c) {
+        if (diff.unknown005(diff) <= unknown7c) {
           if (instance == 0) {
             m_fieldLodEffect.createInst(state, partsPos, true);
           }

@@ -74,7 +74,7 @@ void IDColiPrimitive::createLine(CLLineWork &line, const IDColiInput &input) {
     line.unknown30.y = 1.0f;
     line.unknown30.x = 0.0f;
   }
-  line.unknown60 = line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z;
+  line.unknown60 = line.unknown20.unknown005(line.unknown20);
 }
 
 void IDColiInputUtil::getLine(IDColiInput &input, const IDColiInput &source, const IDCmfPosData *posData, bool isTree) {
@@ -175,7 +175,7 @@ void IDColiPrimitive::createRay(CLRayWork &ray, const mm::Vec3 &start, const mm:
     line.unknown10.y = start.y + line.unknown20.y;
     line.unknown10.z = start.z + line.unknown20.z;
     line.unknown00 = start;
-    line.unknown60 = line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z;
+    line.unknown60 = line.unknown20.unknown005(line.unknown20);
     if (line.unknown00.x > line.unknown10.x) {
       line.unknown40.x = line.unknown00.x;
       line.unknown50.x = line.unknown10.x;
@@ -205,15 +205,7 @@ void IDColiInputUtil::getRay(IDColiInput &input, const IDColiInput &source, cons
   posData->unknown011(start, source.unknown70);
   mm::Vec3 direction;
   posData->unknown080(direction, source.unknown80);
-  f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-  if (length <= 0.000001f) {
-    direction = mm::Vec3::zero;
-  } else {
-    f32 inverse = 1.0f / length;
-    direction.x = inverse * direction.x;
-    direction.y = inverse * direction.y;
-    direction.z = inverse * direction.z;
-  }
+  direction.unknown001();
   f32 scale = posData->unknown012() * IDColiObj::OBJ_CALC_RADIUS;
   getRay(input, start, direction, source.unknown90 * scale, scale * source.unknown94, false);
   input.unknowna0 = source.unknowna0;
@@ -224,7 +216,7 @@ void IDColiPrimitive::createCapsule(CLCapsuleWork &capsule, const IDColiInput &i
   capsule.unknown10 = input.unknown80;
   capsule.unknown20 = input.unknown30;
   capsule.unknown50 = input.unknown90;
-  f32 lengthSq = capsule.unknown20.x * capsule.unknown20.x + capsule.unknown20.y * capsule.unknown20.y + capsule.unknown20.z * capsule.unknown20.z;
+  f32 lengthSq = capsule.unknown20.unknown005(capsule.unknown20);
   capsule.unknown54 = lengthSq;
   capsule.unknown58 = 1.0f / lengthSq;
   capsule.unknown30 = input.unknown00;
@@ -301,9 +293,9 @@ void IDColiInputUtil::getBox(IDColiInput &input, const CLBoxWork &box) {
 
 void IDColiUtilMath::getNearLineToPoint(mm::Vec3 &near, const mm::Vec3 &start, const mm::Vec3 &end, const mm::Vec3 &point) {
   mm::Vec3 direction = end - start;
-  f32 lengthSq = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
+  f32 lengthSq = direction.unknown005(direction);
   mm::Vec3 offset = point - start;
-  f32 rate = (direction.x * offset.x + direction.y * offset.y + direction.z * offset.z) / lengthSq;
+  f32 rate = direction.unknown005(offset) / lengthSq;
   if (rate < 0.0f) {
     rate = 0.0f;
   }
@@ -471,9 +463,9 @@ void IDColiPrimitive::calcBoxAaBb(CLBoxWork *box) {
   box->unknown80.x = box->unknown80.y = box->unknown80.z = -100000.0f;
   box->unknown90.x = box->unknown90.y = box->unknown90.z = 100000.0f;
   for (s32 i = 0; i < 8; i++) {
-    f32 x = corners[i].x * box->unknown00.x + corners[i].y * box->unknown00.y + corners[i].z * box->unknown00.z;
-    f32 y = corners[i].x * box->unknown10.x + corners[i].y * box->unknown10.y + corners[i].z * box->unknown10.z;
-    f32 z = corners[i].x * box->unknown20.x + corners[i].y * box->unknown20.y + corners[i].z * box->unknown20.z;
+    f32 x = corners[i].unknown005(box->unknown00);
+    f32 y = corners[i].unknown005(box->unknown10);
+    f32 z = corners[i].unknown005(box->unknown20);
     if (box->unknown80.x < x) {
       box->unknown80.x = x;
     }
@@ -562,9 +554,7 @@ void IDColiPrimitive::calcBaseBoxSetup(CLBoxWork *box, const mm::Mat44 &matrix, 
   box->unknown20.y = matrix.rows[1][2];
   box->unknown20.z = matrix.rows[2][2];
   mm::Mat44 rotation(matrix);
-  rotation.rows[3][0] = 0.0f;
-  rotation.rows[3][1] = 0.0f;
-  rotation.rows[3][2] = 0.0f;
+  rotation.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   mm::Mat44 inverse = rotation.unknown003();
   box->unknown30 = mm::Vec3(inverse.rows[0][0], inverse.rows[1][0], inverse.rows[2][0]);
   box->unknown40 = mm::Vec3(inverse.rows[0][1], inverse.rows[1][1], inverse.rows[2][1]);
@@ -583,9 +573,7 @@ void IDColiPrimitive::calcPosDataSetup(IDCmfPosData *posData, const mm::Mat44 &m
   posData->unknown00[1][3] = translation.y;
   posData->unknown00[2][3] = translation.z;
   mm::Mat44 rotation(matrix);
-  rotation.rows[3][0] = 0.0f;
-  rotation.rows[3][1] = 0.0f;
-  rotation.rows[3][2] = 0.0f;
+  rotation.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   mm::Mat44 inverse = rotation.unknown003();
   posData->unknown40[0][0] = inverse.rows[0][0];
   posData->unknown40[0][1] = inverse.rows[1][0];
@@ -924,7 +912,7 @@ void IDColiPrimitive::createLine(CLLineWork &line, const mm::Vec3 &start, const 
   line.unknown20.y = end.y - start.y;
   line.unknown20.z = end.z - start.z;
   f32 length = sqrtf(line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z);
-  line.unknown60 = line.unknown20.x * line.unknown20.x + line.unknown20.y * line.unknown20.y + line.unknown20.z * line.unknown20.z;
+  line.unknown60 = line.unknown20.unknown005(line.unknown20);
   line.unknown64 = length;
   f32 inverse = 1.0f / length;
   line.unknown30.x = inverse * line.unknown20.x;

@@ -1,6 +1,5 @@
 #include "gf/object/component/pc/gf_pc_property_field.h"
 
-#include <math.h>
 #include <stdlib.h>
 
 #include "anm/anm_qs_transform.h"
@@ -57,28 +56,28 @@ void GfPropertyField::setup(const GfComPropertyPc &property) {
     mm::Vec3 move(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
     unknown20 = move.y;
     move.y = 0.0f;
-    unknown1c = sqrtf(move.x * move.x + move.y * move.y + move.z * move.z);
+    unknown1c = move.unknown007();
   }
 
   if (comAsm->getPlaybackTime("S_uplanding_01", &time) && comAsm->getLocomotionReference("S_uplanding_01", time, &transform)) {
     mm::Vec3 move(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
     unknown28 = move.y;
     move.y = 0.0f;
-    unknown24 = sqrtf(move.x * move.x + move.y * move.y + move.z * move.z);
+    unknown24 = move.unknown007();
   }
 
   if (comAsm->getPlaybackTime("S_downlanding_00", &time) && comAsm->getLocomotionReference("S_downlanding_00", time, &transform)) {
     mm::Vec3 move(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
     unknown30 = move.y;
     move.y = 0.0f;
-    unknown2c = sqrtf(move.x * move.x + move.y * move.y + move.z * move.z);
+    unknown2c = move.unknown007();
   }
 
   if (comAsm->getPlaybackTime("S_downlanding_01", &time) && comAsm->getLocomotionReference("S_downlanding_01", time, &transform)) {
     mm::Vec3 move(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
     unknown38 = move.y + 0.01f;
     move.y = 0.0f;
-    unknown34 = sqrtf(move.x * move.x + move.y * move.y + move.z * move.z);
+    unknown34 = move.unknown007();
   }
 
   const fw::ParamList *paramList = unknown08.operator->();

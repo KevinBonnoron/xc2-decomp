@@ -111,22 +111,7 @@ void DrPixlShadowObj::getLightMatrix(mm::Mat44 &matrix, const mm::Vec3 &position
   side.unknown001();
   top.unknown004(forward, side);
   top.unknown001();
-  matrix.rows[0][0] = side.x;
-  matrix.rows[0][1] = top.x;
-  matrix.rows[0][2] = forward.x;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = side.y;
-  matrix.rows[1][1] = top.y;
-  matrix.rows[1][2] = forward.y;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = side.z;
-  matrix.rows[2][1] = top.z;
-  matrix.rows[2][2] = forward.z;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = -(side.x * position.x + side.y * position.y + side.z * position.z);
-  matrix.rows[3][1] = -(top.x * position.x + top.y * position.y + top.z * position.z);
-  matrix.rows[3][2] = -(forward.x * position.x + forward.y * position.y + forward.z * position.z);
-  matrix.rows[3][3] = 1.0f;
+  matrix.unknown027(side, top, forward, position);
 }
 
 void DrPixlShadowObj::getLightMatrix(mm::Mat44d &matrix, const mm::Vec3d &position, const mm::Vec3d &target, const mm::Vec3d &up) {

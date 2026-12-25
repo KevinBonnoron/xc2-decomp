@@ -225,9 +225,7 @@ void GmkEffect::applyEffectParam(bool isUpdate) const {
   if (data->unknown38) {
     getPositionAppliedYSnap(position, position, true);
   }
-  param.unknown00.rows[3][0] = position.x + param.unknown00.rows[3][0];
-  param.unknown00.rows[3][1] = position.y + param.unknown00.rows[3][1];
-  param.unknown00.rows[3][2] = position.z + param.unknown00.rows[3][2];
+  param.unknown00.unknown025(position);
   param.unknown40 = mm::Col4((data->unknown10 >> 16 & 0xff) * (1.0f / 255.0f), (data->unknown10 >> 8 & 0xff) * (1.0f / 255.0f), (data->unknown10 & 0xff) * (1.0f / 255.0f), 1.0f);
   param.unknown60.x = data->unknown08;
   f32 time = data->unknown0c;

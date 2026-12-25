@@ -334,10 +334,10 @@ void ChainAttackCamera::getParam(int id, Param &param) {
 }
 
 void ChainAttackCamera::updateParam(Param &param, const fw::Transform &transform, const mm::Vec3 &position, const mm::Vec3 &target) {
-  mm::unknown010(transform.unknown10, param.unknown10);
-  mm::unknown010(transform.unknown10, param.unknown20);
-  mm::unknown010(transform.unknown10, param.unknown40);
-  mm::unknown010(transform.unknown10, param.unknown50);
+  transform.unknown10.unknown006(param.unknown10, param.unknown10);
+  transform.unknown10.unknown006(param.unknown20, param.unknown20);
+  transform.unknown10.unknown006(param.unknown40, param.unknown40);
+  transform.unknown10.unknown006(param.unknown50, param.unknown50);
   param.unknown10 += position;
   param.unknown20 += param.unknown09 == 0 ? position : target;
   param.unknown40 += position;

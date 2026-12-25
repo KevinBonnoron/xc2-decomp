@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_mat.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <new>
@@ -19,6 +20,7 @@
 #include "dr/dr_res_mdo_mat.h"
 #include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_mdo_tex_list.h"
+#include "dr/dr_res_mdo_uniform_block.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_mpf_sampler.h"
 #include "dr/dr_res_query_acc.h"
@@ -882,7 +884,7 @@ void DrMdoMat::updateMatCallBack(const u32 *flags) {
   const u16 *matIndices = reinterpret_cast<const u16 *>(unknown30->unknown10 + callBack->unknown08);
   for (s32 i = 0; i < count; i++) {
     u16 matIndex = matIndices[i];
-    if (flags[matIndex >> 5] & (1 << (matIndex & 31))) {
+    if (ML_BIT_TEST(flags, matIndex)) {
       const MdsMatInfoHeader *header = &unknown30->unknown28[matIndex];
       u32 num = header->unknown5a;
       if (num != 0) {
@@ -932,7 +934,7 @@ void DrMdoMat::updateSeamDispCall(MdoWrkMatRes *matRes, u32 *flags, const u32 *s
     _MdoWrkDispCallTemp *temp = dispCall->m_mdoWrkDispCallTemp;
     const MdsMatDispCCData *data = dispCall->m_mdsMatDispCCData;
     for (s32 i = 0; i < dispCall->unknown00; i++, data++, temp++) {
-      if ((seamFlags[data->unknown04 >> 5] & (1 << (data->unknown04 & 31))) && checkCallBackParam(temp, data)) {
+      if (ML_BIT_TEST(seamFlags, data->unknown04) && checkCallBackParam(temp, data)) {
         flags[data->unknown04 >> 4] |= 1 << ((data->unknown04 & 0xf) << 1);
         flags[data->unknown04 >> 4] |= 1 << (((data->unknown04 & 0xf) << 1) | 1);
       }
@@ -1493,7 +1495,7 @@ void DrMdoMat::matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex,
   unknown006 *entry = &furShader->unknown10[furShader->unknown00[matIndex]];
   s32 prevCount = entry->unknown04;
   mm::Vec3 delta = m_center - m_drMan->m_drCalcMan->m_drCalcViewWork->unknown400;
-  f32 distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+  f32 distanceSq = delta.unknown005(delta);
   if (distanceSq <= entry->unknown08 * entry->unknown08) {
     f32 distance = sqrtf(distanceSq);
     f32 nearDistance = entry->unknown08 * 0.2f;
@@ -1649,7 +1651,7 @@ static void writeBillPosition(f32 &x, f32 &y, f32 &z, const mm::Vec3 &value) {
 // Role: writes the size of a billboard, scaled by the length of the z axis of its matrix. User: updateBillTbl (0x710080971c). Written in the arm it gives 170 instructions.
 static void writeBillSize(f32 &radius, f32 scale, const mm::Mat44 &matrix) {
   mm::Vec3 axis = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
-  radius = scale * sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  radius = scale * axis.unknown007();
 }
 
 void DrMdoMat::updateBillTbl() {
@@ -1657,7 +1659,7 @@ void DrMdoMat::updateBillTbl() {
   if (bill != nullptr && bill->unknown10 != 0) {
     const mm::Mat44 *matrices = unknown60[DrMan::s_nDblMemIdx];
     mm::Vec3 axis = mm::unknown019(m_matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
-    f32 scale = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    f32 scale = axis.unknown007();
     const unknown719 *entry = bill->unknown18;
     for (int i = 0, count = bill->unknown10; i < count; i++, entry++) {
       f32 *work = static_cast<f32 *>((*bill->unknown08)[i].getBuff());
@@ -1721,6 +1723,34 @@ void DrMdoMat::setupAvatarTbl(const MdsMatTopHeader *header) {
       words[i * 4 + 2] = 0x3f000000;
       words[i * 4 + 3] = 0x3f800000;
     }
+  }
+}
+
+void DrMdoMat::updateAvatarTbl() {
+  unknown023 *avatar = unknown30->unknown110;
+  if (avatar == nullptr) {
+    return;
+  }
+  if (avatar->unknown40 != nullptr) {
+    DrResMdoUniformBlock::getAVACharUniformBlockSize();
+    avatar->unknown40->updateData();
+  }
+  if (avatar->unknown48 != nullptr) {
+    mm::Col4 *colors = static_cast<mm::Col4 *>(avatar->unknown48->m_mapping);
+    for (int i = 0; i < 4; i++) {
+      colors[i].a = !avatar->m_avatarDollMat ? 1.0f : 0.0f;
+    }
+    for (int i = 4; i < 6; i++) {
+      // Named r, g, b (decision 61): `*=` 8 differing rows, `x = x * m_bloom` 3, helpers by reference 8 and 3, a Col3 copy 64 of 70 instructions (0x7100809604).
+      f32 r = colors[i].r * m_bloom;
+      colors[i].r = r;
+      f32 g = colors[i].g * m_bloom;
+      colors[i].g = g;
+      f32 b = colors[i].b * m_bloom;
+      colors[i].b = b;
+      colors[i].a = !avatar->m_avatarDollMat ? 1.0f : 0.0f;
+    }
+    avatar->unknown48->updateData();
   }
 }
 
@@ -1882,7 +1912,7 @@ void DrMdoMat::updateTimerCalc(const u32 *flags) {
   const unknown862 *entry = entries;
   for (int i = 0; i < count; i++, entry++) {
     const u32 matIndex = entry->unknown04;
-    if (flags[matIndex >> 5] & (1 << (matIndex & 31))) {
+    if (ML_BIT_TEST(flags, matIndex)) {
       const MdsMatInfoHeader &info = unknown30->unknown28[matIndex];
       f32 *values = unknown30->unknownf8 + (info.unknown40 + entry->unknown08);
       f32 value = unknown867(unknown30->unknown10, *entry, weather, time);
