@@ -2134,46 +2134,14 @@ bool DistHvCond::isMatch(const mm::Vec3 &position) const {
 void DistHvCond::debugDraw(const mm::Vec3 &position, const mm::Col4 &color) const {
   f32 horizontalDist = sqrtf(unknown00);
   f32 verticalDist = sqrtf(unknown04);
-  mm::Vec3 center = position;
   mm::Mat44 matrix;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = center.x;
-  matrix.rows[3][1] = center.y;
-  matrix.rows[3][2] = center.z;
-  matrix.rows[3][3] = 1.0f;
+  matrix.unknown007(position);
   fw::debug::drawCylinder(matrix, verticalDist + verticalDist, horizontalDist, color, 8);
 }
 
 void DistCond::debugDraw(const mm::Vec3 &position, const mm::Col4 &color) const {
-  mm::Vec3 center = position;
   mm::Mat44 matrix;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = center.x;
-  matrix.rows[3][1] = center.y;
-  matrix.rows[3][2] = center.z;
-  matrix.rows[3][3] = 1.0f;
+  matrix.unknown007(position);
   fw::debug::drawSphere(matrix, sqrtf(unknown00), color, 12);
 }
 

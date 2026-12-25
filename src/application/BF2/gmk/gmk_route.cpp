@@ -385,24 +385,8 @@ bool GmkRouteNavi::isArrived(const mm::Vec3 &targetPosition, const mm::Vec3 &pos
 }
 
 void GmkRouteNavi::debugDraw() {
-  mm::Vec3 position = unknown90;
   mm::Mat44 matrix;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = position.x;
-  matrix.rows[3][1] = position.y;
-  matrix.rows[3][2] = position.z;
-  matrix.rows[3][3] = 1.0f;
+  matrix.unknown007(unknown90);
   fw::debug::drawAxis(matrix, 1.0f);
 }
 

@@ -167,9 +167,8 @@ void GmkSe::debugDraw() const {
   if (!isValid() || !unknownf0) {
     return;
   }
-  mm::Vec3 position = AGmkBase::m_createBaseInfo.m_xform->unknown00;
   mm::Mat44 matrix;
-  unknown001(matrix, position);
+  matrix.unknown007(AGmkBase::m_createBaseInfo.m_xform->unknown00);
   const Data *data = getData();
   fw::debug::drawCircleLine(matrix, data->unknown04, mm::Col4::blue);
   fw::debug::drawCircleLine(matrix, data->unknown00, mm::Col4::red);
