@@ -13,8 +13,15 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_parm.h"
+#include "dr/dr_shd_data_list.h"
+#include "dr/dr_shd_data_obj.h"
+#include "dr/dr_shd_man.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_depth_target.h"
+#include "grlib/cglib_etc_uniform_block.h"
+#include "grlib/cglib_shader.h"
+#include "grlib/cglib_uni_base_utility.h"
+#include "grlib/shd_util.h"
 #include "mm_mtl/fixed_array.h"
 
 namespace ml {
@@ -353,6 +360,78 @@ u32 DrPixlShadowCacheMan::clipDirShadowChk(const mm::Vec3 &position, f32 radius,
     }
   }
   return result;
+}
+
+void DrPixlShadowCacheMan::shadowmapRender(int index) {
+  unknown187a8 = index;
+  DrMdlMan *mdlMan = DrMan::get()->m_drMdlMan;
+  DrAPCache *apCache = DrMan::get()->m_drAPCache;
+  DrAPGxType::shadowCacheSetup();
+  m_drPixlMan->unknown858 = 0;
+  SHCACHE_WORK_TBL &table = m_SHCACHE_WORK_TBL[index];
+  table.m_cGLibDepthTarget.setRenderTarget();
+  DrMan::get();
+  f32 range = table.unknown5850;
+  f32 x = unknown18790.x;
+  f32 y = unknown18790.y;
+  f32 z = unknown18790.z;
+  if (index == 3) {
+    x = 0.0f;
+    z = 0.0f;
+  }
+  f32 centerX = table.unknown5938 * 2.0f;
+  f32 centerY = table.unknown593c * 2.0f;
+  f32 length = sqrtf(x * x + z * z);
+  if (index == 3) {
+    y = -1.0f;
+  }
+  f32 depth = table.unknown585c;
+  f32 slope = -range * (length / y) / depth * 2.0f;
+  DrShdDataList *shdList = DrMan::get()->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getShadowShdObj(0);
+  shdList->unknown002(shader);
+  {
+    f32 vec[4];
+    grlib::CGLibUniformEtcUtility uniform(shader);
+    uniform.setUseUniformBlock("U_POST");
+    int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("deptTex");
+    bool isSet = false;
+    for (int i = 0; i < unknown187a4; i++) {
+      DrPixlShadowCacheObj &obj = table.m_drPixlShadowCacheObj[i];
+      s32 gridX = obj.unknown8e0 - table.unknown5930;
+      s32 gridY = obj.unknown8e4 - table.unknown5934;
+      f32 offsetX = centerX + 2.0f * gridX - 3.0f;
+      vec[2] = offsetX;
+      f32 offsetY = centerY + 2.0f * (gridY - 1) - 1.0f;
+      vec[3] = offsetY;
+      if (offsetX > -2.0f && offsetX < 2.0f && offsetY > -2.0f && offsetY < 2.0f) {
+        if (isSet) {
+          uniform.unknown20.Rebuilding();
+          static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
+        }
+        f32 *buff = reinterpret_cast<f32 *>(uniform.getBuff());
+        vec[0] = 1.0f;
+        vec[1] = 1.0f;
+        grlib::ShdF32SetVec4(buff, vec);
+        vec[2] = 0.0f;
+        vec[0] = slope * vec[3] * -0.5f;
+        vec[1] = 0.0f;
+        vec[3] = 0.0f;
+        grlib::ShdF32SetVec4(buff + 4, vec);
+        uniform.updateData();
+        uniform.setUniformBlock();
+        apCache->beginTexSampling(2, 1);
+        isSet = true;
+        apCache->setTexture(*obj.unknown128, location);
+        shdList->renderQuads();
+      }
+    }
+  }
+  DrAPGxType::setupDepthContl(1, 1, 1);
+  if (index != 3) {
+    mdlMan->shadowCacheAddRender(index);
+  }
+  DrAPGxType::endShadow();
 }
 
 } // namespace ml

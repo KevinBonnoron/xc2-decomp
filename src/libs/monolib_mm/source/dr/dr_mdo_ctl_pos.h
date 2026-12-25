@@ -139,6 +139,8 @@ public:
   void createMdlList();
   void createPosRenderList();
   void unknown801(int list, DrResMdoPos *pos, const u32 &index);
+  void unknown804(const u32 &mdl);
+  const u32 *unknown805(const MdsPosRangeTreeData *tree) const;
   void beginRenderListPos();
   bool chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgInst &arg);
   bool objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos, const MdoArgInst &arg);
