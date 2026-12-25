@@ -1,4 +1,5 @@
 #include "ml/cache_draw.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -47,10 +48,7 @@ void CacheDraw::clearSystem(bool isOdd) {
 CacheDraw::~CacheDraw() {
   mtl::MemManager::deallocate(unknown08[0].unknown00, 0, false);
   mtl::MemManager::deallocate(unknown08[1].unknown00, 0, false);
-  if (m_criticalSectionNC != nullptr) {
-    delete m_criticalSectionNC;
-    m_criticalSectionNC = nullptr;
-  }
+  MTL_SAFE_DELETE(m_criticalSectionNC);
 }
 
 void CacheDraw::setSuspendSwap(bool isSuspend) {

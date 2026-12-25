@@ -33,7 +33,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
@@ -79,52 +78,28 @@ void GfMenuObjPouch2::initialize() {
 // __LINE__ must be 185 as in the original file: it is the line argument of operator new.
 #line 185
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown005, main);
   u32 slot = acc.searchChild("LAY_eqp_fevitem");
 #line 191
   SlotListener *slotListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SlotListener(this);
-  slotListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(slot, slotListener);
-  if (slotListener != nullptr) {
-    slotListener->release();
-  }
+  unknown173(slot, slotListener);
   u32 itemList = acc.searchChild("LAY_fvstock_fevitem");
 #line 195
   ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-  itemListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(itemList, itemListListener);
-  if (itemListListener != nullptr) {
-    itemListListener->release();
-  }
+  unknown173(itemList, itemListListener);
   u32 filter = acc.searchChild("LAY_stock_filter2");
 #line 209
   FilterListener2 *filterListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FilterListener2(this);
-  filterListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(filter, filterListener);
-  if (filterListener != nullptr) {
-    filterListener->release();
-  }
+  unknown173(filter, filterListener);
   u32 partyInfo = acc.searchChild("LAY_chr_fevinfo");
 #line 213
   PartyInfoListener *partyInfoListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PartyInfoListener(this);
-  partyInfoListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(partyInfo, partyInfoListener);
-  if (partyInfoListener != nullptr) {
-    partyInfoListener->release();
-  }
+  unknown173(partyInfo, partyInfoListener);
   u32 result = acc.searchChild("LAY_result");
 #line 217
   ResultListener *resultListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ResultListener(this);
-  resultListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(result, resultListener);
-  if (resultListener != nullptr) {
-    resultListener->release();
-  }
+  unknown173(result, resultListener);
   unknown28 = GfMenuItemList::create();
   ui::UIListInfoBase::SetupParam param;
   param.unknown08 = 3;
@@ -670,11 +645,7 @@ bool GfMenuObjPouch2::seqFavClose() {
 }
 
 // Inferred role: plays the cursor sound when the selection moved from a valid previous index; original name unknown.
-static void unknown009(u32 index, u32 previous) {
-  if (previous != 0xffffffff && index != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown009(u32 index, u32 previous) { unknown186(previous, index); }
 
 void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjPouch2->unknown18);

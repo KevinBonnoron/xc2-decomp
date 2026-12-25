@@ -11,8 +11,6 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
-#include "ui/stream/ui_stream_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -38,19 +36,11 @@ void GfMenuObjMinimap2::initialize() {
 // The line arguments of the two operator new of the game are 121 (0x710049e394) and 127 (0x710049e44c).
 #line 121
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   attachExternalCall(unknown001, main.unknown10);
 #line 127
   MapListener *mapListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MapListener(this);
-  mapListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_map"), mapListener);
-  if (mapListener != nullptr) {
-    mapListener->release();
-  }
+  unknown179(main, "LAY_map", mapListener);
   {
     ui::UIObjectAcc center(main.unknown10, "IMG_map_image_center");
     mm::mtl::FixStr<32> name;

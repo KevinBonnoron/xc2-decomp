@@ -19,6 +19,7 @@
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "gf/util/gf_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -479,7 +480,7 @@ u32 GfDataMercenaries::getTeamMissionTime(u32 teamID, u32 mission) {
 
     f32 reducedTime = time * (fieldSkillLevel * -unknown025 + 100.0f) * 0.01f;
     f32 minTime = time * getMissionPerformanceRatio();
-    time = reducedTime < minTime ? minTime : reducedTime;
+    time = mm::max(reducedTime, minTime);
 
     if (time <= 1.0f) {
       time = 1.0f;

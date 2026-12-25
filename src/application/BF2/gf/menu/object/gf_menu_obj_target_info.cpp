@@ -13,7 +13,6 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
@@ -39,11 +38,7 @@ void GfMenuObjTargetInfo::initialize() {
 // __LINE__ must be 84 as in the original file: it is the line argument of operator new.
 #line 84
     EnemyListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EnemyListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(root, listener);
     attachExternalCall(0xc, root.unknown10);
   }
   {
@@ -51,11 +46,7 @@ void GfMenuObjTargetInfo::initialize() {
 // __LINE__ must be 95 as in the original file: it is the line argument of operator new.
 #line 95
     OtherListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OtherListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(root, listener);
     attachExternalCall(0xd, root.unknown10);
   }
   {
@@ -63,11 +54,7 @@ void GfMenuObjTargetInfo::initialize() {
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
     SymbolListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SymbolListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(root, listener);
     attachExternalCall(0xe, root.unknown10);
   }
   GfMenuObject::initialize();

@@ -39,7 +39,6 @@
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -654,9 +653,7 @@ void GfMenuObjMercenaries::MainListener::reciveEvent(const ui::EventData &event,
       GfMenuObject::removeFSLayerParam(m_menuObjMercenaries->unknown20);
     }
     if (m_menuObjMercenaries->unknowna0 != 1) {
-      ui::EventData update;
-      update.unknown00 = GfMenuTypes::unknown003_260;
-      ui::UIManager::get()->requestObjectEvent(handle, update, 0.0f);
+      unknown189(handle, GfMenuTypes::unknown003_260);
       break;
     }
     u32 team = GfMenuReference::getReferenceTeamID();

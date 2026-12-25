@@ -11,9 +11,7 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -33,21 +31,13 @@ void GfMenuObjItemSubmenu::initialize() {
 // __LINE__ must be 81 as in the original file: it is the line argument of operator new.
 #line 81
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 itemSubmenu = acc.searchChild("LAY_item_submenu");
 // __LINE__ must be 87 as in the original file: it is the line argument of operator new.
 #line 87
   SubmenuListener *submenuListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubmenuListener(this);
-  submenuListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(itemSubmenu, submenuListener);
-  if (submenuListener != nullptr) {
-    submenuListener->release();
-  }
+  unknown173(itemSubmenu, submenuListener);
   GfMenuObject::initialize();
 }
 
@@ -180,9 +170,7 @@ void GfMenuObjItemSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
   case 8:
     if (event.unknown0c == 1) {
       GfMenuObjOperationInfo::remove(owner.searchChild("LAY_item_submenu"), 0, 0, 0);
-      ui::EventData end;
-      end.unknown00 = GfMenuTypes::unknown003_259;
-      ui::UIManager::get()->requestObjectEvent(handle, end, 0.0f);
+      unknown189(handle, GfMenuTypes::unknown003_259);
       GfMenuObject::changeFSSubLayer(owner.unknown10, 2, GfMenuObject::getMenuLayerID(m_menuObjItemSubmenu->unknown2c != 0 ? 0x2c : 0x2b), true);
       GfMenuObjMainMenu2::setSystemKeyEnable(false);
     }

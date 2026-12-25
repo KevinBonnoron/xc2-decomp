@@ -1,4 +1,5 @@
 #include "dr/dr_shd_lgt_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_light_obj.h"
@@ -54,22 +55,10 @@ void DrShdLgtMan::reloadShader(int) {
 DrShdLgtMan::~DrShdLgtMan() {
   releaseLightShader();
   m_drResFetch.clearWork();
-  if (m_hybridLight != nullptr) {
-    delete m_hybridLight;
-    m_hybridLight = nullptr;
-  }
-  if (m_drShdLgtGlobalIBL != nullptr) {
-    delete m_drShdLgtGlobalIBL;
-    m_drShdLgtGlobalIBL = nullptr;
-  }
-  if (m_drShdLgtClustered != nullptr) {
-    delete m_drShdLgtClustered;
-    m_drShdLgtClustered = nullptr;
-  }
-  if (unknown10 != nullptr) {
-    delete unknown10;
-    unknown10 = nullptr;
-  }
+  MTL_SAFE_DELETE(m_hybridLight);
+  MTL_SAFE_DELETE(m_drShdLgtGlobalIBL);
+  MTL_SAFE_DELETE(m_drShdLgtClustered);
+  MTL_SAFE_DELETE(unknown10);
 }
 
 DrShdLgtHybrid *DrShdLgtMan::getHybridLight() { return m_hybridLight; }

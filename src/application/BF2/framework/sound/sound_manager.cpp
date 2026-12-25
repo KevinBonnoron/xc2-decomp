@@ -53,10 +53,7 @@ bool SoundManager::finalize() {
     }
 
     for (size_t i = 0; i < unknown20.size(); i++) {
-      if (unknown20[i] != nullptr) {
-        unknown20[i]->release();
-        unknown20[i] = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown20[i]);
     }
     unknown20.clear();
 

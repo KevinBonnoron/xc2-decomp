@@ -25,6 +25,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -113,16 +114,16 @@ void DrPixlPostObjBloom::calculateDownScale_TwoPass() {
 DrPixlPostObjBloom::~DrPixlPostObjBloom() { releaseBloomTexture(); }
 
 void DrPixlPostObjBloom::releaseBloomTexture() {
-  unknown120(unknown18);
-  unknown120(unknown20);
-  unknown120(unknown28);
-  unknown120(unknown30);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown18);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown20);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown28);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown30);
   for (int i = 0; i < 5; i++) {
-    unknown120(unknown38[i]);
-    unknown120(unknown60[i]);
+    MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown38[i]);
+    MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown60[i]);
   }
-  unknown120(m_lgtDownTarget[0]);
-  unknown120(m_lgtDownTarget[1]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, m_lgtDownTarget[0]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, m_lgtDownTarget[1]);
 }
 
 void DrPixlPostObjBloom::update() { unknown90 = 0; }
@@ -246,8 +247,8 @@ void DrPixlPostObjBloom::calculateDownScaleImpl(DownScaleType type) {
   shdList->unknown002(shader);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int colorLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int sourceLocation = shader->unknown001()->getTextureLocation("s0");
+  int colorLocation = shader->unknown001()->getTextureLocation("s1");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ratioOffset = uniform.unknown001("ratio[0]");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
@@ -326,7 +327,7 @@ void DrPixlPostObjBloom::calculateFlareBuff() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ratioOffset = uniform.unknown001("ratio");
   f32 height = static_cast<f32>(unknown18->unknownc0);
@@ -356,7 +357,7 @@ void DrPixlPostObjBloom::calculateLensFlare() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_CMN");
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ratioOffset = uniform.unknown001("ratio");
   apCache->beginBorderBlack();
@@ -453,7 +454,7 @@ void DrPixlPostObjBloom::bloomRender() {
   f32 work[4];
   unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*getBloomSource(*this)->unknown70, location);
@@ -479,7 +480,7 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
   uniform.setUseUniformBlock("U_POST");
   setShaderBloom(shader, uniform);
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int volumeLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("vl");
+  int volumeLocation = shader->unknown001()->getTextureLocation("vl");
   apCache->setTexture(*m_drPixlPostMan->m_drPixlPostObjVolume->unknown28->unknown70, volumeLocation);
   u32 scaleOffset = uniform.unknown001("gScal");
   f32 width = static_cast<f32>(unknown18->unknownbc);
@@ -505,7 +506,7 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
     shdList->unknown002(secondShader);
     grlib::CGLibUniformEtcUtility secondUniform(secondShader);
     secondUniform.setUseUniformBlock("U_POST");
-    int location = (secondShader->unknown38 + secondShader->unknown58)->getTextureLocation("b");
+    int location = secondShader->unknown001()->getTextureLocation("b");
     apCache->beginTexSampling(2, 1);
     apCache->setTexture(*unknown18->unknown70, location);
     u32 secondScaleOffset = secondUniform.unknown001("gScal");

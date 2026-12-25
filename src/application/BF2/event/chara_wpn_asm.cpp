@@ -3,6 +3,7 @@
 #include "gf/event/gf_evt_model.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -112,7 +113,7 @@ void CharaWpnAsm::play(gf::GfEvtModel *model, MOT mot, bool isLeft, void *data) 
     if (motion != nullptr && *motion != '\0') {
       if (mot <= MOT_UNKNOWN_21) {
         mm::mtl::FixStr<64> name;
-        name.format(unknown036[mot < MOT_UNKNOWN_1 ? MOT_UNKNOWN_1 : mot], motion);
+        name.format(unknown036[mm::max(mot, MOT_UNKNOWN_1)], motion);
         static_cast<gf::GfEvtModelWeapon *>(model)->playAnimCS(name.c_str());
       } else {
         static_cast<gf::GfEvtModelWeapon *>(model)->playAnimData(data);

@@ -33,7 +33,6 @@
 #include "ui/ctrl/ui_ctrl_cursor_color.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -65,39 +64,23 @@ void GfMenuObjHanaPartsMake::initialize() {
 // __LINE__ must be 144 as in the original file: it is the line argument of operator new.
 #line 144
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(CALL_UNKNOWN_115, main);
   u32 partsWindow = acc.searchChild("LAY_partsmake_window");
 // __LINE__ must be 150 as in the original file: it is the line argument of operator new.
 #line 150
   PartsListListener *partsListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PartsListListener(this);
-  partsListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(partsWindow, partsListListener);
-  if (partsListListener != nullptr) {
-    partsListListener->release();
-  }
+  unknown173(partsWindow, partsListListener);
   u32 itemWindow = acc.searchChild("LAY_metl_window");
 // __LINE__ must be 154 as in the original file: it is the line argument of operator new.
 #line 154
   ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-  itemListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(itemWindow, itemListListener);
-  if (itemListListener != nullptr) {
-    itemListListener->release();
-  }
+  unknown173(itemWindow, itemListListener);
   u32 dialog = acc.searchChild("LAY_make_diarog");
 // __LINE__ must be 158 as in the original file: it is the line argument of operator new.
 #line 158
   NumSelectListener *numSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NumSelectListener(this);
-  numSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(dialog, numSelectListener);
-  if (numSelectListener != nullptr) {
-    numSelectListener->release();
-  }
+  unknown173(dialog, numSelectListener);
   m_menuItemList = GfMenuItemList::create();
   ui::UISelectObjList::CreateParam createParam;
   createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
@@ -377,11 +360,7 @@ void GfMenuObjHanaPartsMake::makeCategoryItemList(GfMenuIDList *idList, GfMenuIt
 }
 
 // Inferred helper with three users; original name unknown. Plays the cursor sound when the selection moves from a previous entry.
-static void unknown004(int current, int previous) {
-  if (previous != -1 && current != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown004(int current, int previous) { unknown186(previous, current); }
 
 // Ruling 8 (P4): the prologue of the PartsList, ItemList and NumSelect listeners (the owner and handle accessors, the dropped getReferenceBladeID(0), then the switch on the event) is written out in
 // each of them. A file-local struct that builds both accessors and makes that call in its constructor, used through references named owner and acc, gives NO MATCH in all three (ItemList: 272-byte

@@ -1,4 +1,5 @@
 #include "dr/dr_irr_vol_man.h"
+#include "mtl/mem_release.h"
 
 #include "bin/bin_binary_resolver.h"
 #include "dr/dr_irr_vol_cascade.h"
@@ -12,6 +13,7 @@
 #include "ml/scn.h"
 #include "ml/scn_util.h"
 #include "mm_math/mm_aabb.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
@@ -37,15 +39,9 @@ void DrIrrVolMan::release() {
     return;
   }
   for (u32 i = 0; i < unknown08->unknown20; i++) {
-    if (unknown98[i] != nullptr) {
-      delete unknown98[i];
-      unknown98[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown98[i]);
   }
-  if (unknown98 != nullptr) {
-    delete[] unknown98;
-    unknown98 = nullptr;
-  }
+  MTL_SAFE_DELETE_ARRAY(unknown98);
   unknown08 = nullptr;
 }
 
@@ -102,7 +98,7 @@ void DrIrrVolMan::updateIrrVol(bool force) {
     }
     updateTimeAndWether(drMan->m_timerVal, drMan->unknown120[drMan->unknown1c98]->m_weather, 1.0f);
   }
-  u32 count = unknown1c4 < unknown08->unknown20 ? unknown1c4 : unknown08->unknown20;
+  u32 count = mm::min(unknown1c4, unknown08->unknown20);
   for (u32 i = 0; i < count; i++) {
     unknown98[i]->update(unknown0b0, unknown0b8, unknown124, lightMan->unknown12c, m_irrVolCenterPos, force, unknown0b4);
   }

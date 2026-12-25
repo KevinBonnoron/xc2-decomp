@@ -50,7 +50,7 @@ constexpr int unknown002 = 0x9631; // Inferred role: first game flag of the anim
 constexpr int unknown003 = 0x9230; // Inferred role: first game flag of the fade states; original name unknown.
 
 GfFieldLodEffect::GfFieldLodEffect() : unknown2a(false), unknown2c(0), unknown30(FIELD_LOD_STATE_UNKNOWN_5) {
-  for (u32 i = 0; i < sizeof(unknown00) / sizeof(unknown00[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown00); i++) {
     unknown00[i] = nullptr;
   }
 }
@@ -63,7 +63,7 @@ void *GfFieldLodEffect::getAsset(GfFieldLodState state) const {
 }
 
 bool GfFieldLodEffect::isAssetExists() const {
-  for (u32 i = 0; i < sizeof(unknown00) / sizeof(unknown00[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown00); i++) {
     if (unknown00[i] != nullptr) {
       return true;
     }
@@ -86,7 +86,7 @@ void GfFieldLodEffect::createAsset(int bdatId) {
     return;
   }
   u8 *bdat = GfDataBdat::getFP(BDAT_FLD_LODLIST);
-  for (u32 i = 0; i < sizeof(unknown00) / sizeof(unknown00[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown00); i++) {
     const char *name = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, unknown004[i], bdatId, gmk::BDAT_TYPE_UNKNOWN_7));
     if (name != nullptr && name[0] != '\0') {
       void *asset = fw::EffectManager::get()->search(name, pack);
@@ -101,7 +101,7 @@ void GfFieldLodEffect::createAsset(int bdatId) {
 void GfFieldLodEffect::disposeAsset() {
   disposeInst(false);
   unknown2a = false;
-  for (u32 i = 0; i < sizeof(unknown00) / sizeof(unknown00[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown00); i++) {
     unknown00[i] = nullptr;
   }
 }
@@ -593,11 +593,7 @@ void GfFieldLodColiAnim::PosInfo::updateFade(ml::ScnObjAccPartsPos &partsPos, f3
   } else {
     f32 ratio = unknown78 / fadeTime;
     alpha = isFadeIn ? ratio : 1.0f - ratio;
-    if (alpha < 0.0f) {
-      alpha = 0.0f;
-    } else if (alpha > 1.0f) {
-      alpha = 1.0f;
-    }
+    mm::clampRef(alpha, 0.0f, 1.0f);
   }
   partsPos.setAlpha(alpha);
   bool isVisible = alpha > 0.0f;

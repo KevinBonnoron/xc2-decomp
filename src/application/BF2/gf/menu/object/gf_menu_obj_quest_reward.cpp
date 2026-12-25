@@ -14,7 +14,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -35,11 +34,7 @@ void GfMenuObjQuestReward::create(GfMenuCallContext *context, const OpenParam &p
 // __LINE__ must be 63 as in the original file: it is the line argument of operator new.
 #line 63
       RewardListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RewardListener();
-      listener->addRef();
-      ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
-      if (listener != nullptr) {
-        listener->release();
-      }
+      unknown172(acc, listener);
       ui::EventData event;
 // __LINE__ must be 68 as in the original file: it is the line argument of operator new.
 #line 68

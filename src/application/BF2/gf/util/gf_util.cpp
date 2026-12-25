@@ -14,6 +14,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 
@@ -96,6 +97,37 @@ bool getScreenPos(mm::Vec3 &screenPos, const mm::Vec3 &position) {
   screenPos.x = (x * invW + 1.0f) * (static_cast<f32>(GfInfo::m_camSize.x) * 0.5f);
   screenPos.y = (1.0f - y * invW) * (static_cast<f32>(GfInfo::m_camSize.y) * 0.5f);
   screenPos.z = depth * invW;
+  return true;
+}
+
+void getScreenPos2Line3D(mm::Vec3 &start, mm::Vec3 &direction, const mm::Pnt<int> &screen) {
+  mm::Vec3 local(0.0f, 0.0f, -GfInfo::m_camLength);
+  mm::Vec3 device;
+  getViewLocalToDeviceCoord(device, GfInfo::m_frustum, local);
+  const mm::Vec2 position(screen.x, screen.y);
+  const mm::Pnt<int> &size = GfInfo::m_camSize;
+  device += mm::Vec3(-((position.x - size.x / 2) / size.x * 2.0f * GfInfo::m_camAspect), (position.y - size.y / 2) / size.y * 2.0f / GfInfo::m_camAspect, 0.0f);
+  getDeviceCoordToViewLocal(local, GfInfo::m_frustum, device);
+  GfInfo::m_viewMatInv.unknown031(direction, local);
+  direction -= GfInfo::m_camPos;
+  start = GfInfo::m_camPos;
+}
+
+bool getScreenCenterHitCollision(mm::Vec3 &hit, const mm::Pnt<int> &screen) {
+  mm::Vec3 start;
+  mm::Vec3 direction;
+  getScreenPos2Line3D(start, direction, screen);
+  direction.unknown001();
+  fw::TColiCheckResult<256> result;
+  fw::ColiCheckConfig config;
+  config.unknown10 = 1;
+  config.unknown04 = 0x80080000;
+  config.unknown00 = 9;
+  if (!fw::ColiCheck::testLineChara(result, start, start + direction * 2000.0f, config)) {
+    return false;
+  }
+
+  hit = result.getPosition(0);
   return true;
 }
 

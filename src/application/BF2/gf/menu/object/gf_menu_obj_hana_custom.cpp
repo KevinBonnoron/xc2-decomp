@@ -887,9 +887,7 @@ void GfMenuObjHanaCustom::ItemListListener::reciveEvent(const ui::EventData &eve
       refreshItemInfo(info, m_menuObjHanaCustom->m_menuItemList, type, 1);
       // The cursor sound test as a file-local helper (previous, index) gives the same function: 695 instructions, 0 differing lines (measured); it stays written out because this is its only user in
       // this file.
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     break;
   }

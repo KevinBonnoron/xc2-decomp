@@ -29,17 +29,9 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
-
-// Inferred role: deletes an object and clears the pointer; original name unknown.
-template <typename T> inline void unknown001(T *&object) {
-  T *deleted = object;
-  if (deleted != nullptr) {
-    delete deleted;
-    object = nullptr;
-  }
-}
 
 DrPixlPostObjMotionBlur2::DrPixlPostObjMotionBlur2(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan)
     : DrPixlPostObj(drMan, pixlMan, postMan), unknown20(nullptr), unknown28(nullptr), unknown30(nullptr), unknown60(0), unknown64(true) {
@@ -113,14 +105,14 @@ void DrPixlPostObjMotionBlur2::debugRender() {
 
 DrPixlPostObjMotionBlur2::~DrPixlPostObjMotionBlur2() {
   for (int i = 0; i < 2; i++) {
-    unknown001(unknown50[i]);
+    MTL_SAFE_DELETE(unknown50[i]);
   }
-  unknown001(unknown28);
-  unknown001(unknown30);
-  unknown001(unknown38);
-  unknown001(unknown48);
-  unknown001(unknown40);
-  unknown001(unknown20);
+  MTL_SAFE_DELETE(unknown28);
+  MTL_SAFE_DELETE(unknown30);
+  MTL_SAFE_DELETE(unknown38);
+  MTL_SAFE_DELETE(unknown48);
+  MTL_SAFE_DELETE(unknown40);
+  MTL_SAFE_DELETE(unknown20);
 }
 
 void DrPixlPostObjMotionBlur2::resetColorBuff() { calcBludBuffColorBuff(); }
@@ -165,10 +157,10 @@ void DrPixlPostObjMotionBlur2::calcBlurWork() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
-    int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
+    int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+    int depthLocation = shader->unknown001()->getTextureLocation("gTDep");
     // The game calls it and drops the result (the third getTextureLocation call; ruling 5).
-    (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
+    shader->unknown001()->getTextureLocation("gTStencil");
     u32 dpch = uniform.unknown001("dpch");
     u32 projInv = uniform.unknown001("gProjInv");
     u32 toPrevScreen = uniform.unknown001("gToPrevScreen");
@@ -199,9 +191,10 @@ void DrPixlPostObjMotionBlur2::calcBlurWork() {
     }
     mm::Vec4 velocity = mm::Vec4::zero;
     mm::Vec3 point = viewWork->unknown410 * viewWork->unknown4c8 * 10.0f + viewWork->unknown400;
-    f32 w = (point.x * viewWork->unknown340.rows[0][3] + point.y * viewWork->unknown340.rows[1][3] + point.z * viewWork->unknown340.rows[2][3]) + viewWork->unknown340.rows[3][3];
-    f32 x = (point.x * viewWork->unknown340.rows[0][0] + point.y * viewWork->unknown340.rows[1][0] + point.z * viewWork->unknown340.rows[2][0]) + viewWork->unknown340.rows[3][0];
-    f32 y = (point.x * viewWork->unknown340.rows[0][1] + point.y * viewWork->unknown340.rows[1][1] + point.z * viewWork->unknown340.rows[2][1]) + viewWork->unknown340.rows[3][1];
+    mm::Vec4 screen = viewWork->unknown340.unknown035(point);
+    f32 w = screen.w;
+    f32 x = screen.x;
+    f32 y = screen.y;
     // The game branches on the negation of `<=` (b.ls after the fcmp against 1e-06; `1.0e-6f < fabsf(w)` gives b.le).
     if (!(fabsf(w) <= 1.0e-6f)) {
       w = 1.0f / w;
@@ -210,9 +203,10 @@ void DrPixlPostObjMotionBlur2::calcBlurWork() {
     }
     // The game computes the product twice (for gToPrevScreen and again here), each time with the runtime alias test of Mat44::unknown002.
     mm::Mat44 prevViewProj = viewWork->unknown280 * viewWork->unknown380;
-    f32 prevW = (point.x * prevViewProj.rows[0][3] + point.y * prevViewProj.rows[1][3] + point.z * prevViewProj.rows[2][3]) + prevViewProj.rows[3][3];
-    f32 prevX = (point.x * prevViewProj.rows[0][0] + point.y * prevViewProj.rows[1][0] + point.z * prevViewProj.rows[2][0]) + prevViewProj.rows[3][0];
-    f32 prevY = (point.x * prevViewProj.rows[0][1] + point.y * prevViewProj.rows[1][1] + point.z * prevViewProj.rows[2][1]) + prevViewProj.rows[3][1];
+    mm::Vec4 prevScreen = prevViewProj.unknown035(point);
+    f32 prevW = prevScreen.w;
+    f32 prevX = prevScreen.x;
+    f32 prevY = prevScreen.y;
     // Same projection through the previous view projection.
     if (!(fabsf(prevW) <= 1.0e-6f)) {
       prevW = 1.0f / prevW;
@@ -261,8 +255,8 @@ void DrPixlPostObjMotionBlur2::lastRender() {
   uniform.setVec4SetVec4(fragToUv, fragment);
   uniform.updateData();
   uniform.setUniformBlock();
-  int frameLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int frameLocation = shader->unknown001()->getTextureLocation("s0");
+  int velocityLocation = shader->unknown001()->getTextureLocation("s1");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*unknown20->unknown70, frameLocation);
@@ -285,10 +279,10 @@ void DrPixlPostObjMotionBlur2::renderCalcBlur() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int frameLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
-  int blurMaskLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTBlurMask");
-  int maxVelocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("sMaxVelocity");
+  int frameLocation = shader->unknown001()->getTextureLocation("s0");
+  int velocityLocation = shader->unknown001()->getTextureLocation("s1");
+  int blurMaskLocation = shader->unknown001()->getTextureLocation("gTBlurMask");
+  int maxVelocityLocation = shader->unknown001()->getTextureLocation("sMaxVelocity");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   u32 sizeOfS0Offset = uniform.unknown001("gSizeOfS0");
   u32 sizeOfMaxVelocityOffset = uniform.unknown001("gSizeOfMaxVelocity");
@@ -371,7 +365,7 @@ void DrPixlPostObjMotionBlur2::calcVelocityBlur() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
   shdList->unknown002(shader);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   f32 width = static_cast<f32>(unknown30->unknownbc) * postParm->unknown208;
   f32 height = postParm->unknown208 * static_cast<f32>(unknown30->unknownc0);
@@ -411,7 +405,7 @@ void DrPixlPostObjMotionBlur2::calcMaxVelocityPerTile() {
   DrAPGxType::setupBlend(0);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 sizeOffset = uniform.unknown001("size");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   apCache->beginTexSampling(2, 1);
@@ -460,7 +454,7 @@ void DrPixlPostObjMotionBlur2::calcBlurMask() {
   DrAPGxType::setupBlend(0);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 vOfs = uniform.unknown001("vOfs");
   apCache->beginTexSampling(2, 1);
   unknown48->setRenderTarget();

@@ -9,11 +9,6 @@
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "types.h"
-#include "ui/event/ui_event_manager.h"
-#include "ui/input/ui_input_layer.h"
-#include "ui/input/ui_input_manager.h"
-#include "ui/input/ui_input_pad.h"
-#include "ui/input/ui_input_pointer.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -35,11 +30,7 @@ void GfMenuObjOperationInfo::initialize() {
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(unknown001, main);
   }
   GfMenuObject::initialize();

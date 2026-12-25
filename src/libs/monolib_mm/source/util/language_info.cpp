@@ -1,4 +1,5 @@
 #include "ml/language_info.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -20,9 +21,8 @@ LanguageInfo::LanguageInfo() {
 
 LanguageInfo::~LanguageInfo() {
   unknown18 = 0;
-  if (m_ALLOC_HANDLE.isValid() && m_languageInfoParam != nullptr) {
-    mtl::MemManager::deallocate(m_languageInfoParam, 0, false);
-    m_languageInfoParam = nullptr;
+  if (m_ALLOC_HANDLE.isValid()) {
+    MTL_SAFE_FREE(m_languageInfoParam);
   }
   m_languageInfoParam = nullptr;
   unknown1c = 0;

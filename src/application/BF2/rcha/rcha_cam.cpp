@@ -1,4 +1,5 @@
 #include "rcha/rcha_cam.h"
+#include "mm_math/mm_math.h"
 
 #include "ml/ml_mem.h"
 #include "mm_math/mm_vec3.h"
@@ -127,11 +128,7 @@ f32 RchaCam::getTimeVal(f32 frame) const {
   f32 time = 0.0f;
   if (unknown19a4[CAMATR_UNKNOWN_24] >= 0) {
     time = m_rchaAnm[unknown19a4[CAMATR_UNKNOWN_24]].getValue(frame);
-    if (time < 0.0f) {
-      time = 0.0f;
-    } else if (time > 23.999998f) {
-      time = 23.999998f;
-    }
+    mm::clampRef(time, 0.0f, 23.999998f);
   }
   return time;
 }

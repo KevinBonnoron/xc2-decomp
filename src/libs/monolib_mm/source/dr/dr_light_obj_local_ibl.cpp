@@ -2,6 +2,7 @@
 
 #include "dr/irrvol.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "mm_math/mm_math.h"
 
 namespace ml {
 
@@ -15,7 +16,7 @@ void DrLightObjLocalIBL::updateIBL() {}
 void DrLightObjLocalIBL::setup(const DrLocalIBLSetting &setting) {
   unknown40 = setting.unknowne0;
   int level = static_cast<u16>(unknown40->getMipmap()) - 2;
-  unknown48 = level > 0 ? level : 0;
+  unknown48 = mm::max(0, level);
   irrvol::convertSHMatrix(unknown50[0], setting.unknownc8[0]);
   irrvol::convertSHMatrix(unknown50[1], setting.unknownc8[1]);
   irrvol::convertSHMatrix(unknown50[2], setting.unknownc8[2]);

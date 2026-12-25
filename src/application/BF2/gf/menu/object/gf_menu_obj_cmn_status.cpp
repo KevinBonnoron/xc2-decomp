@@ -14,7 +14,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_radar_graph.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -156,27 +155,15 @@ void GfMenuObjCmnStatus::initialize() {
 // __LINE__ must be 224 as in the original file: it is the line argument of operator new.
 #line 224
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
 // __LINE__ must be 227 as in the original file: it is the line argument of operator new.
 #line 227
   CharStatusListener *driverListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CharStatusListener(this);
-  driverListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_status_dr"), driverListener);
-  if (driverListener != nullptr) {
-    driverListener->release();
-  }
+  unknown179(main, "LAY_status_dr", driverListener);
 // __LINE__ must be 230 as in the original file: it is the line argument of operator new.
 #line 230
   CharStatusListener *bladeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CharStatusListener(this);
-  bladeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_status_bl"), bladeListener);
-  if (bladeListener != nullptr) {
-    bladeListener->release();
-  }
+  unknown179(main, "LAY_status_bl", bladeListener);
   GfMenuObject::initialize();
 }
 

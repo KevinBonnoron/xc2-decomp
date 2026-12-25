@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_sky_dome.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -156,12 +157,7 @@ void DrPixlSkyDome::godRayRender() {
   }
 }
 
-DrPixlSkyDome::~DrPixlSkyDome() {
-  if (m_drResUseQueryObj != nullptr) {
-    delete m_drResUseQueryObj;
-    m_drResUseQueryObj = nullptr;
-  }
-}
+DrPixlSkyDome::~DrPixlSkyDome() { MTL_SAFE_DELETE(m_drResUseQueryObj); }
 
 void DrPixlSkyDome::renderColorBackground(const mm::Vec4 &color) {
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;

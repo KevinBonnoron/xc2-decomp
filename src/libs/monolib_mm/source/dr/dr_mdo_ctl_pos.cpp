@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_ctl_pos.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -34,6 +35,7 @@
 #include "dr/dr_res_occ_uniform_obj.h"
 #include "dr/dr_res_wrk_clip_list.h"
 #include "grlib/cglib_etc_uniform_block.h"
+#include "ml/align.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -82,19 +84,10 @@ void DrMdoCtlPos::releasePos() {
   }
   m_drResMdoSortPos->~DrResMdoSortPos();
   for (int i = 0; i < unknown238; i++) {
-    if (unknown228[i] != nullptr) {
-      mtl::MemManager::deallocate(unknown228[i], 0, false);
-      unknown228[i] = nullptr;
-    }
+    MTL_SAFE_FREE(unknown228[i]);
   }
-  if (unknown230 != nullptr) {
-    mtl::MemManager::deallocate(unknown230, 0, false);
-    unknown230 = nullptr;
-  }
-  if (unknown220 != nullptr) {
-    mtl::MemManager::deallocate(unknown220, 0, false);
-    unknown220 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown230);
+  MTL_SAFE_FREE(unknown220);
   releaseMat();
 }
 
@@ -104,10 +97,7 @@ void DrMdoCtlPos::releasePos() {
 // instructions) and merges `n * 0x30 + n * 2` into `n * 50` (390). The sort object size 0x20 is added before the count of blocks is stored (0x71008104d4: add w8, w8, #0x20 before the
 // compare with 500); written after the `if` it is reassociated to the end of the sum. The pad of the last size is computed before the count of the flags size is loaded (0x71008105fc, 0x7100810614).
 void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
-  if (unknown220 != nullptr) {
-    mtl::MemManager::deallocate(unknown220, 0, false);
-    unknown220 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown220);
   const unknown017 *header = reinterpret_cast<const unknown017 *>(data);
   unknown1a8 = header;
   unknown1d8 = header->unknown14;
@@ -118,7 +108,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   unknown1c0 = reinterpret_cast<const u32 *>(data + header->unknown20);
   int size = unknown1d8 * 0x28;
   if (header->unknown40 != 0) {
-    size += (0x10 - size % 0x10) % 0x10;
+    size = unknown990<16>(size);
     size += DrResMdoInstAnmObj::getWorkSize(data + header->unknown40);
   }
   size += 0x20;
@@ -132,7 +122,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
     m_drResWrkClipList = nullptr;
   } else {
     size += 0x20;
-    size += (0x20 - size % 0x20) % 0x20;
+    size = unknown990<32>(size);
     size += DrResWrkClipList::calcWorkSize(data, header->unknown54);
   }
   if (header->unknown68 != 0) {
@@ -140,20 +130,20 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   }
   size += DrResMdoPosAddList::createBuffSize();
   size += 0x10;
-  size += (0x20 - size % 0x20) % 0x20;
+  size = unknown990<32>(size);
   size += unknown30->unknown170 * 0x30u;
   size += unknown30->unknown170 * 2u;
-  size += (0x20 - size % 0x20) % 0x20;
+  size = unknown990<32>(size);
   size += unknown30->unknown170 * 0x28u;
-  size += (0x20 - size % 0x20) % 0x20;
+  size = unknown990<32>(size);
   int flagsSize = unknown30->unknown30 / 16 * 4 + 4;
-  flagsSize += (0x20 - flagsSize % 0x20) % 0x20;
+  flagsSize = unknown990<32>(flagsSize);
   int total = size + flagsSize;
   unknown220 = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, total, 0x20, false, "no name", 0));
   unknown1e0 = reinterpret_cast<DrResMdoPos *>(unknown220);
   int offset = unknown1d8 * 0x28u;
   if (header->unknown40 != 0) {
-    offset += (0x10 - offset % 0x10) % 0x10;
+    offset = unknown990<16>(offset);
     offset += m_drResMdoInstAnmObj.setup(unknown220 + offset, reinterpret_cast<const u8 *>(unknown1a8) + header->unknown40);
   }
   m_drResMdoSortPos = reinterpret_cast<DrResMdoSortPos *>(unknown220 + offset);
@@ -167,7 +157,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   if (header->unknown54 != 0) {
     m_drResWrkClipList = reinterpret_cast<DrResWrkClipList *>(unknown220 + offset);
     offset += 0x20;
-    offset += (0x20 - offset % 0x20) % 0x20;
+    offset = unknown990<32>(offset);
     offset += m_drResWrkClipList->setupWork(unknown220 + offset, data, header->unknown54);
   }
   if (header->unknown68 != 0) {
@@ -176,7 +166,7 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   m_drResMdoPosAddList = reinterpret_cast<DrResMdoPosAddList *>(unknown220 + offset);
   offset += 0x10;
   offset += m_drResMdoPosAddList->setupBuff(unknown220 + offset);
-  offset += (0x20 - offset % 0x20) % 0x20;
+  offset = unknown990<32>(offset);
   for (int i = 0; i < 3; i++) {
     unknown270[i] = reinterpret_cast<DrResMdoPos **>(unknown220 + offset);
     offset += unknown30->unknown170 * 8u;
@@ -185,12 +175,12 @@ void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
   }
   unknown2a0 = reinterpret_cast<u16 *>(unknown220 + offset);
   offset += unknown30->unknown170 * 2u;
-  offset += (0x20 - offset % 0x20) % 0x20;
+  offset = unknown990<32>(offset);
   unknown2b0 = reinterpret_cast<const unknown020 *>(unknown220 + offset);
   offset += unknown30->unknown170 * 0x20u;
   unknown2b8 = reinterpret_cast<const unknown020 **>(unknown220 + offset);
   offset += unknown30->unknown170 * 8u;
-  offset += (0x20 - offset % 0x20) % 0x20;
+  offset = unknown990<32>(offset);
   unknown240 = reinterpret_cast<u32 *>(unknown220 + offset);
   memset(unknown240, 0, flagsSize);
   for (int i = 0; i < unknown1d8; i++) {
@@ -267,7 +257,7 @@ void DrMdoCtlPos::beginRenderListPos() {
   }
   unknown340 = 0;
   int size = unknown30->unknown170 * 0x42u;
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   memset(unknown270[0], 0, size);
   m_drResMdoPntAlphaMan->update(m_drMan->unknown1c8c);
   if (m_drResWrkClipList != nullptr) {
@@ -329,10 +319,7 @@ bool DrMdoCtlPos::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgInst &arg
     }
     if (!m_drMan->isGblIdx(gbl)) {
       DrResMdoPos *pos = &unknown1e0[*index];
-      f32 objAlpha = 1.0f;
-      if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
-        objAlpha = m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha;
-      }
+      f32 objAlpha = m_drResMdoInstAnmObj.unknown001(pos->unknown18);
       if (objAlpha > 0.0f) {
         s32 alpha = arg.unknown00;
         if (objAlpha < 1.0f) {
@@ -378,16 +365,13 @@ void DrMdoCtlPos::createMdlList() {
       chankRenderMdl(m_mdsPosRangeTreeData + i, arg);
     }
     for (int i = 0; i < (m_drResMdoInstAnmObj.unknown00 != nullptr ? m_drResMdoInstAnmObj.unknown00->unknown18 : 0); i++) {
-      DrResMdoInstPartsAnm *anm = nullptr;
-      if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
-        anm = m_drResMdoInstAnmObj.m_drResMdoInstPartsAnm + i;
-      }
+      DrResMdoInstPartsAnm *anm = m_drResMdoInstAnmObj.unknown002(i);
       if (anm->m_drResMdoPosInstAnm == nullptr || (anm->m_drResMdoPosInstAnm->unknown150 & 4)) {
         DrResMdoPos *pos = anm->m_drResMdoPos;
         u32 gbl = pos->m_mdsPosKeepData->unknown62;
         if (gbl == 0 || !m_drMan->isGblIdx(gbl)) {
-          f32 alpha = 1.0f;
-          if (m_drResMdoInstAnmObj.unknown00 == nullptr || (alpha = m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha) > 0.0f) {
+          f32 alpha = m_drResMdoInstAnmObj.unknown001(pos->unknown18);
+          if (alpha > 0.0f) {
             arg.unknown00 = alpha < 1.0f ? static_cast<s32>(alpha * 255.0f) : 0;
             objPartsRenderMdl(pos->m_mdsPosKeepData, pos, arg);
           }
@@ -1002,10 +986,7 @@ void DrMdoCtlPos::shadowCacheAddRender(int index) {
   // The game reads the global index table once before the loop (isGblIdx written out on this pointer: the member function reloads it per iteration).
   const u32 *gblIdx = m_drMan->m_gblIdx;
   for (int i = 0; i < (m_drResMdoInstAnmObj.unknown00 != nullptr ? m_drResMdoInstAnmObj.unknown00->unknown18 : 0); i++) {
-    DrResMdoInstPartsAnm *anm = nullptr;
-    if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
-      anm = m_drResMdoInstAnmObj.m_drResMdoInstPartsAnm + i;
-    }
+    DrResMdoInstPartsAnm *anm = m_drResMdoInstAnmObj.unknown002(i);
     if (anm->m_drResMdoPosInstAnm == nullptr || (anm->m_drResMdoPosInstAnm->unknown150 & (8 << index)) == 0) {
       continue;
     }
@@ -1015,7 +996,7 @@ void DrMdoCtlPos::shadowCacheAddRender(int index) {
     if (gbl != 0 && ML_BIT_TEST(gblIdx, gbl) != 0) {
       continue;
     }
-    if (m_drResMdoInstAnmObj.unknown00 == nullptr || m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha > 0.0f) {
+    if (m_drResMdoInstAnmObj.unknown001(pos->unknown18) > 0.0f) {
       const unknown018 *range = unknown1b0 + keep->unknown5c;
       int lodCount = range->unknown04;
       if (lodCount < 1) {
