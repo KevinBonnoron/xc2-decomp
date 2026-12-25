@@ -15,7 +15,6 @@
 #include "mm_mtl/delegate.h" // IWYU pragma: keep
 #include "mm_mtl/fixstr.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
@@ -37,11 +36,7 @@ void GfMenuObjTargetCursor::initialize() {
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     unknown24 = main;
     m_menuPosAdapter = GfMenuPosAdapter::create(acc.searchChild("LAY_en_cursor"), unknown020, nullptr);
     m_menuPosAdapter->setPosAdjustScreen(true);

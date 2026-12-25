@@ -24,6 +24,7 @@
 #include "gmk/gmk_manager.h"
 #include "ml/rand.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h" // IWYU pragma: keep
 #include "mm_mtl/fixed_array.h"
@@ -78,7 +79,7 @@ void GfFieldCollect::start(GF_OBJ_HANDLE *handle) {
   unknown08 = &GfFieldCollect::seqWaitDo;
   m_GF_OBJ_HANDLE = handle;
   unknown1c0 = 0.0f;
-  unknown1c4 = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 0, 4, gmk::BDAT_TYPE_UNKNOWN_8).valueF32;
+  unknown1c4 = gmk::unknown921(4);
 }
 
 void GfFieldCollect::createDropitemEmitter(const GfDropitemEmitter::CreateInfo &info) {
@@ -139,7 +140,7 @@ static bool unknown003(const DataParamAcc &paramAcc, const u16 &skill, const mm:
     if (skill == id) {
       u32 level = paramAcc.getFieldSkillLevel(index, false);
       if (level != 0) {
-        u32 chance = chances[(level < 3 ? level : 3) - 1];
+        u32 chance = chances[mm::min(level, 3u) - 1];
         if (chance > static_cast<int>(ml::mtRandf1() * 100.0f)) {
           return true;
         }

@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -33,8 +34,10 @@
 #include "dr/dr_res_mdo_sort.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_uniform_array.h"
+#include "ml/align.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/mem_manager.h"
@@ -135,31 +138,31 @@ static inline int unknown760(u16 *&flags, u32 &count, u16 *work, u32 num) {
 
 // Inferred helper: the two parts of the memory pool size wanted for a table size, before the limit; original name unknown.
 static inline void unknown757(u32 &head, u32 &tail, u32 size) {
-  head = size < 0x1e000000 ? size : 0x1e000000;
-  tail = size * 2 < 0x1000000 ? size * 2 : 0x1000000;
+  head = mm::min(size, 0x1e000000u);
+  tail = mm::min(size * 2, 0x1000000u);
 }
 
 void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
   const u8 *resource = static_cast<const u8 *>(data);
   unknown1a8 = static_cast<const unknown061 *>(data);
-  u32 textureNum = unknown1a8->m_seamTextureMax > 0x600 ? 0x600 : unknown1a8->m_seamTextureMax;
-  u32 vertexNum = unknown1a8->m_seamVertexMax > 0x200 ? 0x200 : unknown1a8->m_seamVertexMax;
-  u32 texListNum = unknown1a8->unknown90 > 0x60 ? 0x60 : unknown1a8->unknown90;
-  u32 coliNum = unknown1a8->m_seamColiMax > 2 ? 2 : unknown1a8->m_seamColiMax;
-  u32 baseNum = unknown1a8->m_seamBaseMdlMax > 5u ? 5u : unknown1a8->m_seamBaseMdlMax;
-  u32 lowNum = unknown1a8->unknownb8 > 8u ? 8u : unknown1a8->unknownb8;
-  u32 instNum = unknown1a8->m_seamInstMdlMax > 0x1a ? 0x1a : unknown1a8->m_seamInstMdlMax;
-  u32 mpfNum = unknown1a8->m_seamMpfMdlMax > 3 ? 3 : unknown1a8->m_seamMpfMdlMax;
-  u32 lightNum = unknown1a8->unknown88 > 8u ? 8u : unknown1a8->unknown88;
-  u32 textureCount = textureNum > 1 ? textureNum : 1;
-  u32 vertexCount = vertexNum > 1 ? vertexNum : 1;
-  u32 texListCount = texListNum > 1 ? texListNum : 1;
-  u32 coliCount = coliNum > 1 ? coliNum : 1;
-  u32 baseCount = baseNum > 1 ? baseNum : 1;
-  u32 lowCount = lowNum > 1 ? lowNum : 1;
-  u32 instCount = instNum > 1 ? instNum : 1;
-  u32 mpfCount = mpfNum > 1 ? mpfNum : 1;
-  u32 lightCount = lightNum > 1 ? lightNum : 1;
+  u32 textureNum = mm::min<u32>(0x600, unknown1a8->m_seamTextureMax);
+  u32 vertexNum = mm::min<u32>(0x200, unknown1a8->m_seamVertexMax);
+  u32 texListNum = mm::min<u32>(0x60, unknown1a8->unknown90);
+  u32 coliNum = mm::min<u32>(2, unknown1a8->m_seamColiMax);
+  u32 baseNum = mm::min<u32>(5, unknown1a8->m_seamBaseMdlMax);
+  u32 lowNum = mm::min<u32>(8, unknown1a8->unknownb8);
+  u32 instNum = mm::min<u32>(0x1a, unknown1a8->m_seamInstMdlMax);
+  u32 mpfNum = mm::min<u32>(3, unknown1a8->m_seamMpfMdlMax);
+  u32 lightNum = mm::min<u32>(8, unknown1a8->unknown88);
+  u32 textureCount = mm::max<u32>(1, textureNum);
+  u32 vertexCount = mm::max<u32>(1, vertexNum);
+  u32 texListCount = mm::max<u32>(1, texListNum);
+  u32 coliCount = mm::max<u32>(1, coliNum);
+  u32 baseCount = mm::max<u32>(1, baseNum);
+  u32 lowCount = mm::max<u32>(1, lowNum);
+  u32 instCount = mm::max<u32>(1, instNum);
+  u32 mpfCount = mm::max<u32>(1, mpfNum);
+  u32 lightCount = mm::max<u32>(1, lightNum);
   int objNum = textureCount + vertexCount + texListCount + coliCount + baseCount + lowCount + instCount + mpfCount + lightCount + 0x301;
   u32 poolSize;
   if (unknown1a8->unknown38 == 0) {
@@ -176,9 +179,9 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
       unknown757(head, tail, second);
     }
     u32 size = head + tail;
-    poolSize = size > 0x1e000000 ? 0x1e000000 : size;
+    poolSize = mm::min(0x1e000000u, size);
   }
-  poolSize += -poolSize & 0xfff;
+  poolSize = unknown991<4096>(poolSize);
   unknownb40 = mtl::MemManager::allocate(MlMem::getProductMem(), poolSize, 0x1000, false, "no name", 0);
   DevGraph::setMemPoolBuffer(unknownb40, poolSize);
   u32 texListOffset = textureCount * sizeof(DrResMdoSeamTexture);
@@ -197,7 +200,7 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
   workSize += sortOffset;
   workSize += 0x50;
   if (unknown1a8->unknownb0 != 0) {
-    workSize += (16 - workSize % 16) % 16;
+    workSize = unknown990<16>(workSize);
     workSize += DrResMdoInstAnmObj::getWorkSize(resource + unknown1a8->unknownb0);
   }
   if (unknown1a8->unknown40 != 0) {
@@ -213,7 +216,7 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
     workSize += 0xc0;
   }
   workSize += coliCount * 0x10;
-  workSize += (32 - workSize % 32) % 32;
+  workSize = unknown990<32>(workSize);
   unknown660.unknown00 = 0;
   unknown660.unknown00 = (unknown1a8->m_seamVertexMax / 32) * 4 + 4;
   unknown660.unknown00 += (unknown1a8->m_seamTextureMax / 32) * 4 + 4;
@@ -221,7 +224,7 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
   unknown660.unknown00 += (unknown1a8->m_seamEtcPosDataMax / 32) * 4 + 4;
   unknown660.unknown00 += (unknown1a8->unknownc4 / 32) * 4 + 4;
   unknown660.unknown00 += (unknown1a8->m_seamMpfPosDataMax / 32) * 4 + 4;
-  unknown660.unknown00 += -unknown660.unknown00 & 0x1f;
+  unknown660.unknown00 = unknown991<32>(unknown660.unknown00);
   workSize += unknown660.unknown00 + 0x28;
   unknownb48 = mtl::MemManager::allocate(m_drMan->unknown14, workSize, 0x10, false, "no name", 0);
   unknown1b0.unknown006(static_cast<DrResMdoSeamTexture *>(unknownb48), textureCount);
@@ -243,7 +246,7 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
   m_drResMdoPosAddList = unknown763<DrResMdoPosAddList>(unknownb48, posAddListOffset);
   int offset = addListOffset + m_drResMdoPosAddList->setupBuff(unknown763<u8>(unknownb48, addListOffset));
   if (unknown1a8->unknownb0 != 0) {
-    offset += (16 - offset % 16) % 16;
+    offset = unknown990<16>(offset);
     offset += m_drResMdoInstAnmObj.setup(unknown763<u8>(unknownb48, offset), resource + unknown1a8->unknownb0);
   }
   if (unknown1a8->unknown40 != 0) {
@@ -296,7 +299,7 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
   offset += static_cast<int>(coliListSize);
   m_coliListTbl[1] = unknown763<void>(work, offset);
   offset += coliListSize;
-  offset += (32 - offset % 32) % 32;
+  offset = unknown990<32>(offset);
   u32 tableOffset = offset;
   unknown660.unknown08 = unknown758<u32>(work, tableOffset);
   tableOffset += (unknown1a8->m_seamVertexMax / 32) * 4 + 4;
@@ -435,14 +438,8 @@ void DrMdoCtlSeam::releaseSeam() {
     unknownb28 = nullptr;
   }
   DevGraph::releaseMemPoolBuffer(unknownb40);
-  if (unknownb48 != nullptr) {
-    mtl::MemManager::deallocate(unknownb48, 0, false);
-    unknownb48 = nullptr;
-  }
-  if (unknownb40 != nullptr) {
-    mtl::MemManager::deallocate(unknownb40, 0, false);
-    unknownb40 = nullptr;
-  }
+  MTL_SAFE_FREE(unknownb48);
+  MTL_SAFE_FREE(unknownb40);
   m_drResMdoSeamRead.release();
   m_drMan->m_drMdlMan->delMpfObj();
   if (m_drMan->unknown1e00 != nullptr) {

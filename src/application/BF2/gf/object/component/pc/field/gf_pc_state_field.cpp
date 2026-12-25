@@ -13,7 +13,6 @@
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_util.h"
-#include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
 
 namespace gf {
@@ -34,9 +33,7 @@ void StateField::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   StateUtil::setEnableAttach(*behavior, true);
   StateUtil::setEnableTimer(*behavior, true);
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
-  property->unknown80 = mm::Vec3::zero;
-  property->unknown90 = 0.0f;
-  property->unknown94 = 0.0f;
+  property->unknown012();
 }
 
 void StateField::leave(GfComBehaviorPc *behavior, ai::State *next) {
@@ -134,9 +131,7 @@ void StateField::procMsgObjectNotifyDead(GfComBehaviorPc *behavior, fw::MessageO
   const MsgObjectDamage *damage = message.unknown10;
   if (damage != nullptr && damage->unknown00 == MSG_OBJECT_UNKNOWN_16777266 && damage->unknown10 == 0) {
     GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
-    property->unknown80 = mm::Vec3::zero;
-    property->unknown90 = 0.0f;
-    property->unknown94 = 0.0f;
+    property->unknown012();
     MsgPcBattleStart start(2);
     property->m_battleProperty.SetStartCondition(start);
     reqState(STATE_ID_UNKNOWN_63);

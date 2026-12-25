@@ -1,5 +1,6 @@
 #include "dr/dr_man.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <sched.h>
@@ -310,100 +311,34 @@ DrMan::DrMan(Scn *scn)
 DrMan::~DrMan() {
   WorkCpu::removeBackgroundListener(this);
   m_drPixlMan->pixelEndMode();
-  if (unknown1d18 != nullptr) {
-    mtl::MemManager::deallocate(unknown1d18, 0, false);
-    unknown1d18 = nullptr;
-  }
-  if (m_gblIdx != nullptr) {
-    mtl::MemManager::deallocate(m_gblIdx, 0, false);
-    m_gblIdx = nullptr;
-  }
-  if (m_drMdlMan != nullptr) {
-    delete m_drMdlMan;
-    m_drMdlMan = nullptr;
-  }
-  if (unknown1e00 != nullptr) {
-    delete unknown1e00;
-    unknown1e00 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1d18);
+  MTL_SAFE_FREE(m_gblIdx);
+  MTL_SAFE_DELETE(m_drMdlMan);
+  MTL_SAFE_DELETE(unknown1e00);
   for (int i = 0; i < 4; i++) {
-    if (unknown100[i] != nullptr) {
-      delete unknown100[i];
-      unknown100[i] = nullptr;
-    }
-    if (unknown140[i] != nullptr) {
-      delete unknown140[i];
-      unknown140[i] = nullptr;
-    }
-    if (unknown160[i] != nullptr) {
-      delete unknown160[i];
-      unknown160[i] = nullptr;
-    }
-    if (unknownc0[i] != nullptr) {
-      delete unknownc0[i];
-      unknownc0[i] = nullptr;
-    }
-    if (unknowne0[i] != nullptr) {
-      delete unknowne0[i];
-      unknowne0[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown100[i]);
+    MTL_SAFE_DELETE(unknown140[i]);
+    MTL_SAFE_DELETE(unknown160[i]);
+    MTL_SAFE_DELETE(unknownc0[i]);
+    MTL_SAFE_DELETE(unknowne0[i]);
   }
-  if (m_drPixlMan != nullptr) {
-    delete m_drPixlMan;
-    m_drPixlMan = nullptr;
-  }
-  if (m_drIrrVolMan != nullptr) {
-    delete m_drIrrVolMan;
-    m_drIrrVolMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drPixlMan);
+  MTL_SAFE_DELETE(m_drIrrVolMan);
   for (int i = 0; i < 4; i++) {
-    if (unknown120[i] != nullptr) {
-      delete unknown120[i];
-      unknown120[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown120[i]);
   }
-  if (m_drPixlTileParm != nullptr) {
-    delete m_drPixlTileParm;
-    m_drPixlTileParm = nullptr;
-  }
-  if (m_drPixlMdlSampler != nullptr) {
-    delete m_drPixlMdlSampler;
-    m_drPixlMdlSampler = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drPixlTileParm);
+  MTL_SAFE_DELETE(m_drPixlMdlSampler);
   for (int i = 0; i < 4; i++) {
-    if (unknowna0[i] != nullptr) {
-      delete unknowna0[i];
-      unknowna0[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknowna0[i]);
   }
-  if (m_drShdMan != nullptr) {
-    delete m_drShdMan;
-    m_drShdMan = nullptr;
-  }
-  if (m_drResFilterData != nullptr) {
-    delete m_drResFilterData;
-    m_drResFilterData = nullptr;
-  }
-  if (m_drCalcTexStreamMan != nullptr) {
-    delete m_drCalcTexStreamMan;
-    m_drCalcTexStreamMan = nullptr;
-  }
-  if (m_drCalcGpuCost != nullptr) {
-    delete m_drCalcGpuCost;
-    m_drCalcGpuCost = nullptr;
-  }
-  if (m_drIniSys != nullptr) {
-    delete m_drIniSys;
-    m_drIniSys = nullptr;
-  }
-  if (m_drPixlMemMan != nullptr) {
-    delete m_drPixlMemMan;
-    m_drPixlMemMan = nullptr;
-  }
-  if (m_drAPCache != nullptr) {
-    delete m_drAPCache;
-    m_drAPCache = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drShdMan);
+  MTL_SAFE_DELETE(m_drResFilterData);
+  MTL_SAFE_DELETE(m_drCalcTexStreamMan);
+  MTL_SAFE_DELETE(m_drCalcGpuCost);
+  MTL_SAFE_DELETE(m_drIniSys);
+  MTL_SAFE_DELETE(m_drPixlMemMan);
+  MTL_SAFE_DELETE(m_drAPCache);
   if (unknown0c.isValid()) {
     mtl::MemManager::erase(unknown0c);
     unknown0c = mtl::ALLOC_HANDLE();
@@ -764,48 +699,18 @@ DrMdlMan::DrMdlMan(DrMan *drMan)
 
 DrMdlMan::~DrMdlMan() {
   deleteAll();
-  if (m_drResOccUniformObj != nullptr) {
-    delete m_drResOccUniformObj;
-    m_drResOccUniformObj = nullptr;
-  }
-  if (m_drResEtcUniformObj != nullptr) {
-    delete m_drResEtcUniformObj;
-    m_drResEtcUniformObj = nullptr;
-  }
-  if (m_drGpuCheckRender != nullptr) {
-    delete m_drGpuCheckRender;
-    m_drGpuCheckRender = nullptr;
-  }
-  if (m_drMdoTexSimpleMan != nullptr) {
-    delete m_drMdoTexSimpleMan;
-    m_drMdoTexSimpleMan = nullptr;
-  }
-  if (m_drMdoSmlShadowMan != nullptr) {
-    delete m_drMdoSmlShadowMan;
-    m_drMdoSmlShadowMan = nullptr;
-  }
-  if (m_drMdoVertexMan != nullptr) {
-    delete m_drMdoVertexMan;
-    m_drMdoVertexMan = nullptr;
-  }
-  if (m_drMdoTextureMan != nullptr) {
-    delete m_drMdoTextureMan;
-    m_drMdoTextureMan = nullptr;
-  }
-  if (m_drMdoSamplerMan != nullptr) {
-    delete m_drMdoSamplerMan;
-    m_drMdoSamplerMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drResOccUniformObj);
+  MTL_SAFE_DELETE(m_drResEtcUniformObj);
+  MTL_SAFE_DELETE(m_drGpuCheckRender);
+  MTL_SAFE_DELETE(m_drMdoTexSimpleMan);
+  MTL_SAFE_DELETE(m_drMdoSmlShadowMan);
+  MTL_SAFE_DELETE(m_drMdoVertexMan);
+  MTL_SAFE_DELETE(m_drMdoTextureMan);
+  MTL_SAFE_DELETE(m_drMdoSamplerMan);
   for (int i = 0; i < 4; i++) {
-    if (unknown050[i] != nullptr) {
-      delete unknown050[i];
-      unknown050[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown050[i]);
   }
-  if (m_drMdoMpfMan != nullptr) {
-    delete m_drMdoMpfMan;
-    m_drMdoMpfMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drMdoMpfMan);
 }
 
 void DrMdlMan::deleteAll(int cate) {
@@ -961,10 +866,7 @@ void DrMdlMan::addViewInfo(int cate) {
 }
 
 void DrMdlMan::delViewInfo(int cate) {
-  if (unknown050[cate] != nullptr) {
-    delete unknown050[cate];
-    unknown050[cate] = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown050[cate]);
   for (DrMdlBase *mdl = unknown0a8[cate].unknown00; mdl != nullptr; mdl = mdl->unknown10) {
     mdl->m_disp &= ~(DrMdlBase::unknown038_5 | DrMdlBase::unknown038_6);
   }
@@ -1113,10 +1015,7 @@ void DrMdlMan::addMpfObj() {
 
 void DrMdlMan::delMpfObj() {
   if (m_drMdoMpfMan != nullptr && m_drMdoMpfMan->delMpfObj()) {
-    if (m_drMdoMpfMan != nullptr) {
-      delete m_drMdoMpfMan;
-      m_drMdoMpfMan = nullptr;
-    }
+    MTL_SAFE_DELETE(m_drMdoMpfMan);
   }
 }
 
@@ -1693,30 +1592,12 @@ void DrMan::beginSetup() {
       unknown5b8 = &unknown440[view];
       if (unknown440[view].unknown38 & 1) {
         m_drMdlMan->delViewInfo(view);
-        if (unknown100[view] != nullptr) {
-          delete unknown100[view];
-          unknown100[view] = nullptr;
-        }
-        if (unknowne0[view] != nullptr) {
-          delete unknowne0[view];
-          unknowne0[view] = nullptr;
-        }
-        if (unknownc0[view] != nullptr) {
-          delete unknownc0[view];
-          unknownc0[view] = nullptr;
-        }
-        if (unknowna0[view] != nullptr) {
-          delete unknowna0[view];
-          unknowna0[view] = nullptr;
-        }
-        if (unknown140[view] != nullptr) {
-          delete unknown140[view];
-          unknown140[view] = nullptr;
-        }
-        if (unknown160[view] != nullptr) {
-          delete unknown160[view];
-          unknown160[view] = nullptr;
-        }
+        MTL_SAFE_DELETE(unknown100[view]);
+        MTL_SAFE_DELETE(unknowne0[view]);
+        MTL_SAFE_DELETE(unknownc0[view]);
+        MTL_SAFE_DELETE(unknowna0[view]);
+        MTL_SAFE_DELETE(unknown140[view]);
+        MTL_SAFE_DELETE(unknown160[view]);
         m_drPixlMan->delViewInfo(view);
         m_drShdMan->delViewInfo(view);
         unknown5b8->unknown38 = 0;

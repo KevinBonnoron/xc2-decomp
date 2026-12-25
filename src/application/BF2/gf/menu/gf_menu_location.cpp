@@ -41,7 +41,7 @@ struct unknown002 {
 // Inferred role: locator type to icon table; original table name unknown.
 static const unknown002 unknown003[] = {{415, 455}, {416, 456}, {417, 457}};
 // Inferred role: number of entries of the locator type to icon table; original name unknown.
-constexpr u32 unknown004 = sizeof(unknown003) / sizeof(unknown003[0]);
+constexpr u32 unknown004 = ARRAY_COUNT(unknown003);
 
 // Inferred role: capacity of the locators of each locator type; original name unknown.
 static const u32 unknown005[GfMenuLocation::LOCATOR_TYPE_UNKNOWN_4] = {4, 4, 1, 16};

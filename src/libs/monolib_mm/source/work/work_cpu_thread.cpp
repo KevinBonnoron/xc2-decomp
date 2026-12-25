@@ -1,4 +1,5 @@
 #include "ml/work_cpu_thread.h"
+#include "mtl/mem_release.h"
 
 #include "ml/critical_section.h"
 #include "ml/dev_clock.h"
@@ -26,12 +27,7 @@ WorkCpuThread::WorkCpuThread(const char *name, WorkObj *parent)
   m_criticalSection->setCostIgnore(true);
 }
 
-WorkCpuThread::~WorkCpuThread() {
-  if (m_criticalSection != nullptr) {
-    delete m_criticalSection;
-    m_criticalSection = nullptr;
-  }
-}
+WorkCpuThread::~WorkCpuThread() { MTL_SAFE_DELETE(m_criticalSection); }
 
 bool WorkCpuThread::create(WorkCpuThread **thread, CPUID cpuId, WorkObj *parent) {
   mm::mtl::FixStr<16> name;

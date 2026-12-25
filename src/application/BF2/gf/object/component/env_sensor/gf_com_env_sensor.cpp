@@ -216,11 +216,7 @@ void GfComEnvSensor::flushFoot() {
   const unknown001 *param = unknown2e8.get<unknown001>();
   GfComTransform *transform = mm::mtl::dynamicCast<GfComTransform>(unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
   const fw::Transform &world = transform->unknown10->unknown40;
-  GfComProperty *property = unknown08->getComponent<GfComProperty>();
-  if (property == nullptr) {
-    return;
-  }
-  GfEnvProperty *env = property->unknown28.get();
+  GfEnvProperty *env = GfComProperty::unknown003(*unknown08);
   if (env == nullptr) {
     return;
   }
@@ -269,11 +265,7 @@ void GfComEnvSensor::flushFakeFoot() {
   const unknown001 *param = unknown2e8.get<unknown001>();
   GfComTransform *transform = mm::mtl::dynamicCast<GfComTransform>(unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
   const fw::Transform &world = transform->unknown10->unknown40;
-  GfComProperty *property = unknown08->getComponent<GfComProperty>();
-  if (property == nullptr) {
-    return;
-  }
-  GfEnvProperty *env = property->unknown28.get();
+  GfEnvProperty *env = GfComProperty::unknown003(*unknown08);
   if (env == nullptr) {
     return;
   }
@@ -323,11 +315,7 @@ void GfComEnvSensor::flushRootAfterMovement() {
   }
   GfComTransform *transform = mm::mtl::dynamicCast<GfComTransform>(unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
   const fw::Transform &world = transform->unknown10->unknown40;
-  GfComProperty *property = unknown08->getComponent<GfComProperty>();
-  if (property == nullptr) {
-    return;
-  }
-  GfEnvProperty *env = property->unknown28.get();
+  GfEnvProperty *env = GfComProperty::unknown003(*unknown08);
   if (env == nullptr) {
     return;
   }

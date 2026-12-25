@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_sampler.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
@@ -97,10 +98,7 @@ void DrResMdoSampler::samplerRelease() {
     for (int i = 0; i < unknown28; i++) {
       unknown30[i].~CGLibSampler();
     }
-    if (unknown20 != nullptr) {
-      mtl::MemManager::deallocate(unknown20, 0, false);
-      unknown20 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown20);
   }
 }
 

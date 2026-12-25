@@ -3768,7 +3768,7 @@ static void showPrecious(const SCOM_ADD_ITEM &command, int number, bool isForBat
 
 bool SCOM_ADD_ITEM::exec(const fw::UpdateInfo &info) {
   int space = GfItemUtil::getEnableStock(unknown1c) - GfItemUtil::getItemBoxCount(unknown1c);
-  int number = unknown20 < space ? unknown20 : space;
+  int number = mm::min(unknown20, space);
   int rest = unknown20 > space ? unknown20 - space : 0;
   if (GfItemUtil::isEnableAddItemBox(unknown1c, number) && GfItemUtil::addItemBox(unknown1c, number)) {
     showPrecious(*this, number, unknown24);

@@ -4,6 +4,7 @@
 
 #include "ml/file_handle_th.h"
 #include "ml/work_root.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "nn/fs.h"
@@ -67,7 +68,7 @@ bool DevFileUtilNx::readFile(FileHandleTh *&handle, nn::fs::FileHandle &file, in
       bool finished = false;
       while (!(handle->unknown94 & 0x10000)) {
         if (stream.avail_in == 0) {
-          int chunk = size > 0x80000 ? 0x80000 : size;
+          int chunk = mm::min(0x80000, size);
           nn::fs::ReadFile(file, offset, input, chunk);
           size -= chunk;
           offset += chunk;
@@ -104,7 +105,7 @@ bool DevFileUtilNx::readFile(FileHandleTh *&handle, nn::fs::FileHandle &file, in
     if (handle->unknown94 & 0x10000) {
       return false;
     }
-    int chunk = size > 0x100000 ? 0x100000 : size;
+    int chunk = mm::min(0x100000, size);
     nn::fs::ReadFile(file, offset, buffer, chunk);
     size -= chunk;
     buffer = static_cast<u8 *>(buffer) + chunk;
@@ -155,7 +156,7 @@ bool DevFileUtilNx::readFileSlice(FileHandleTh *handle, nn::fs::FileHandle &file
         return false;
       }
       if (stream.avail_in == 0) {
-        int chunk = remaining > 0x80000 ? 0x80000 : remaining;
+        int chunk = mm::min(0x80000, remaining);
         nn::fs::ReadFile(file, position, buffer, chunk);
         remaining -= chunk;
         position += chunk;

@@ -103,6 +103,22 @@ static void unknown001(GF_OBJ_HANDLE *handle, GF_ASSET_HANDLE *asset, const GfIn
   }
 }
 
+// Inferred role: registers a new object with the manager, creates its setup param and names it for the debug tools; original name unknown.
+template <class Param> static void unknown058(GfObjManager *manager, GF_OBJ_HANDLE *handle, const Param &param) {
+  manager->addHandle(handle);
+  GfObjSetup::createSetupParam(handle, param);
+  GfObjUtil::addDebugName(handle);
+}
+
+// Inferred role: creates the object of an init param and gives it its asset pack; original name unknown.
+static GF_OBJ_HANDLE *unknown057(GfObjManager *manager, u32 type, GF_ASSET_HANDLE *asset, const GfInitParam &param) {
+  GF_OBJ_HANDLE *handle = manager->createGfObj(type, param);
+  if (handle != unknown020) {
+    unknown001(handle, asset, param);
+  }
+  return handle;
+}
+
 // Inferred role: sets the motion of an npc setup from a row of FLD_NpcMobMotionId, as a stand motion; original name unknown. The game repeats this block in createGmkNpc (0x7100587680) and
 // createGmkBlade (0x7100589464), and converts the row before the table lookup.
 static void unknown002(GfObjSetupNpc *setup, u32 motion) {
@@ -1036,13 +1052,8 @@ GF_OBJ_HANDLE *GfObjFactory::createMap(const GfInitParamMapSeamless &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_MAP, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_MAP, asset, param);
+  unknown058(manager, handle, param);
   GfObj *obj = GfObjUtil::getObj(handle);
   if (obj != nullptr) {
     obj->setUpdateComponent(true);
@@ -1057,13 +1068,8 @@ GF_OBJ_HANDLE *GfObjFactory::createMapObj(const GfInitParamGimmick &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackGimmick(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_GIMMICK, asset, param);
+  unknown058(manager, handle, param);
   GfObjAcc acc(handle);
   acc.setCameraFade(false);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
@@ -1076,10 +1082,7 @@ GF_OBJ_HANDLE *GfObjFactory::createEventObj(const GfInitParamEventObj &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackEventObj(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_EVENT_OBJ, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EVENT_OBJ, asset, param);
   manager->addHandle(handle);
   GfObjSetupEventObj *setup = GfObjSetup::createSetupParam(handle, param);
   GfAssetManager::setModelInfo(asset, setup->unknown6c.c_str());
@@ -1094,13 +1097,8 @@ GF_OBJ_HANDLE *GfObjFactory::createUiObj(const GfInitParamUiObj &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackUiObj(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_UI_OBJ, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_UI_OBJ, asset, param);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1257,9 +1255,7 @@ GF_OBJ_HANDLE *GfObjFactory::createGmkEvent(const CBdatWrapper &bdat, int id) {
   param.m_bladeID = id;
   param.unknown90 = reinterpret_cast<void *>(bdat.getValCheck("name", id, gmk::BDAT_TYPE_UNKNOWN_7));
   GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1273,9 +1269,7 @@ GF_OBJ_HANDLE *GfObjFactory::createGmkCollection(const CBdatWrapper &bdat, int i
   param.m_bladeID = id;
   param.unknown90 = reinterpret_cast<void *>(bdat.getValCheck("name", id, gmk::BDAT_TYPE_UNKNOWN_7));
   GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1290,9 +1284,7 @@ GF_OBJ_HANDLE *GfObjFactory::createGmkMapGimmick(const CBdatWrapper &bdat, int i
   param.unknown90 = reinterpret_cast<void *>(bdat.getValCheck("name", id, gmk::BDAT_TYPE_UNKNOWN_7));
   param.unknown40 = 0;
   GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1417,13 +1409,8 @@ GF_OBJ_HANDLE *GfObjFactory::createFieldObj(const GfInitParamFobj &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackFobj(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_FIELD_OBJ, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_FIELD_OBJ, asset, param);
+  unknown058(manager, handle, param);
   if (param.unknown95) {
     // __LINE__ must be 2409 as in the original file: it is the line argument of the allocation.
 #line 2409
@@ -1462,10 +1449,7 @@ static GF_OBJ_HANDLE *unknown004(GfInitParamWeapon &param, GF_OBJ_HANDLE *driver
   }
   // The createGfObj and unknown001 block is written out as in createMap, createMapObj and the other creators of this file: a static helper holding it also gives 313 instructions (measured), so it
   // is not proven and takes no name (AGENTS.md).
-  handle = manager->createGfObj(OBJECT_TYPE_PC_WEAPON, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  handle = unknown057(manager, OBJECT_TYPE_PC_WEAPON, asset, param);
   GFATTACH attach = param.unknown1e4;
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
@@ -1774,10 +1758,7 @@ GF_OBJ_HANDLE *GfObjFactory::createBlade(GfInitParamBlade &param) {
     if (asset == unknown018) {
       return unknown020;
     }
-    handle = manager->createGfObj(OBJECT_TYPE_BLADE, param);
-    if (handle != unknown020) {
-      unknown001(handle, asset, param);
-    }
+    handle = unknown057(manager, OBJECT_TYPE_BLADE, asset, param);
     manager->addHandle(handle);
     GfObjSetupBlade *setup = GfObjSetup::createSetupParam(handle, param);
     setSkelType(GfDataBlade::getRace(param.m_bladeID), setup);
@@ -1812,10 +1793,7 @@ GF_OBJ_HANDLE *GfObjFactory::createExtraModel(GfInitParamExtra &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_EXTRA, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EXTRA, asset, param);
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
     GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
@@ -1840,10 +1818,7 @@ GF_OBJ_HANDLE *GfObjFactory::createBelonging(GfInitParamBelonging &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_OPTION, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_OPTION, asset, param);
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
     GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
@@ -1872,10 +1847,7 @@ GF_OBJ_HANDLE *GfObjFactory::createEnWeapon(GfInitParamEnWeapon &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_EN_WEAPON, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EN_WEAPON, asset, param);
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
     GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);

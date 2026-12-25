@@ -16,7 +16,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/shape/ui_shape.h"
 #include "ui/shape/ui_shape_ring.h"
 #include "ui/ui_object_acc.h"
@@ -50,11 +49,7 @@ void GfMenuObjButtonChallenge2::initialize() {
 // __LINE__ must be 139 as in the original file: it is the line argument of operator new.
 #line 139
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(main, listener);
     GfMenuObject::initialize();
     u32 count = main.countChild("LAY_challenge_v2@%02d", 1);
     {
@@ -66,11 +61,7 @@ void GfMenuObjButtonChallenge2::initialize() {
 // __LINE__ must be 156 as in the original file: it is the line argument of operator new.
 #line 156
         RingListener *ringListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RingListener(this);
-        ringListener->addRef();
-        ui::UIEventManager::get()->registObjectListener(main.searchChild(name.c_str()), ringListener);
-        if (ringListener != nullptr) {
-          ringListener->release();
-        }
+        unknown179(main, name.c_str(), ringListener);
         name.format("IMG_challenge_btn_push_eff@%02d", i + 1);
         ui::UIObjectAcc(main.unknown10, name.c_str()).setIgnoreSize(true);
       }

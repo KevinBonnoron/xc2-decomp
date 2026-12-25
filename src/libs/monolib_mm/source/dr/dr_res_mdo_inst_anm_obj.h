@@ -350,6 +350,22 @@ public:
     return unknown08[index];
   }
 
+  // Inferred role: the alpha of an object, 1 without animation data; original name unknown.
+  f32 unknown001(u32 index) const {
+    if (unknown00 != nullptr) {
+      return getObj(index)->m_alpha;
+    }
+    return 1.0f;
+  }
+
+  // Inferred role: the animation of a part, null without animation data; original name unknown.
+  DrResMdoInstPartsAnm *unknown002(u32 index) const {
+    if (unknown00 != nullptr) {
+      return &m_drResMdoInstPartsAnm[index];
+    }
+    return nullptr;
+  }
+
   const unknown045 *unknown00;                  // Inferred role: header; original member name unknown.
   DrResMdoInstPartsObj **unknown08;             // Inferred role: objs; original member name unknown.
   DrResMdoInstPartsAnm *m_drResMdoInstPartsAnm; // Inferred role: anm objs; original member name unknown.

@@ -38,6 +38,7 @@
 #include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace grlib {
@@ -177,10 +178,7 @@ DebDraw::DebDraw()
 }
 
 DebDraw::~DebDraw() {
-  if (m_cacheDraw != nullptr) {
-    delete m_cacheDraw;
-    m_cacheDraw = nullptr;
-  }
+  MTL_SAFE_DELETE(m_cacheDraw);
   unknown007 = nullptr;
 }
 
@@ -367,10 +365,7 @@ DebDrawCmd::~DebDrawCmd() {
 
 u32 DebDrawCmd::thDestroy(void *argument, void *userData) {
   grlib::CGLibVtxVertex **vertex = static_cast<grlib::CGLibVtxVertex **>(argument);
-  if (*vertex != nullptr) {
-    delete *vertex;
-    *vertex = nullptr;
-  }
+  MTL_SAFE_DELETE(*vertex);
   return 0;
 }
 
@@ -1254,17 +1249,12 @@ void DebDraw::renderArrowAxis(const mm::Mat44 &matrix, int size, bool isCube) {
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
   screenEnd.z = 0.0f;
-  f32 length = sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
-                     (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  f32 length = (screenStart - screenEnd).unknown007();
   if (length < 0.000001f) {
     return;
   }
@@ -1297,17 +1287,12 @@ void DebDraw::renderArrowAxisX(const mm::Vec3 &position, int size, const mm::Col
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
   screenEnd.z = 0.0f;
-  f32 length = sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
-                     (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  f32 length = (screenStart - screenEnd).unknown007();
   f32 scale = size / length;
   mm::Col4 saved = unknown0c;
   if (color == nullptr) {
@@ -1330,11 +1315,7 @@ void DebDraw::renderArrowAxisX(const mm::Mat44 &matrix, int size, const mm::Col4
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
@@ -1361,17 +1342,12 @@ void DebDraw::renderArrowAxisY(const mm::Vec3 &position, int size, const mm::Col
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
   screenEnd.z = 0.0f;
-  f32 length = sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
-                     (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  f32 length = (screenStart - screenEnd).unknown007();
   f32 scale = size / length;
   mm::Col4 saved = unknown0c;
   if (color == nullptr) {
@@ -1394,11 +1370,7 @@ void DebDraw::renderArrowAxisY(const mm::Mat44 &matrix, int size, const mm::Col4
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
@@ -1425,17 +1397,12 @@ void DebDraw::renderArrowAxisZ(const mm::Vec3 &position, int size, const mm::Col
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
   screenEnd.z = 0.0f;
-  f32 length = sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
-                     (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  f32 length = (screenStart - screenEnd).unknown007();
   f32 scale = size / length;
   mm::Col4 saved = unknown0c;
   if (color == nullptr) {
@@ -1458,11 +1425,7 @@ void DebDraw::renderArrowAxisZ(const mm::Mat44 &matrix, int size, const mm::Col4
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
@@ -1492,17 +1455,12 @@ void DebDraw::renderArrowAxis(const mm::Vec3 &position, int size, bool isCube) {
     return;
   }
   mm::Vec3 screenEnd;
-  if (!getScreenPos(screenEnd,
-                    mm::Vec3(mm::Vec3::unitX.x * unknown80.rows[0][0] + mm::Vec3::unitX.y * unknown80.rows[1][0] + mm::Vec3::unitX.z * unknown80.rows[2][0],
-                             mm::Vec3::unitX.x * unknown80.rows[0][1] + mm::Vec3::unitX.y * unknown80.rows[1][1] + mm::Vec3::unitX.z * unknown80.rows[2][1],
-                             mm::Vec3::unitX.x * unknown80.rows[0][2] + mm::Vec3::unitX.y * unknown80.rows[1][2] + mm::Vec3::unitX.z * unknown80.rows[2][2]) +
-                        position)) {
+  if (!getScreenPos(screenEnd, unknown80.unknown026(mm::Vec3::unitX) + position)) {
     return;
   }
   screenStart.z = 0.0f;
   screenEnd.z = 0.0f;
-  f32 length = sqrtf((screenStart.x - screenEnd.x) * (screenStart.x - screenEnd.x) + (screenStart.y - screenEnd.y) * (screenStart.y - screenEnd.y) +
-                     (screenStart.z - screenEnd.z) * (screenStart.z - screenEnd.z));
+  f32 length = (screenStart - screenEnd).unknown007();
   f32 scale = size / length;
   mm::Col4 saved = unknown0c;
   setCol(mm::Col3::red, 1.0f);

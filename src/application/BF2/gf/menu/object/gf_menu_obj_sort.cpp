@@ -13,7 +13,6 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -32,11 +31,7 @@ void GfMenuObjSort::initialize() {
 // __LINE__ must be 51 as in the original file: it is the line argument of operator new.
 #line 51
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   {
     ui::UIObjectAcc list(main.unknown10, "LAY_list");
     ui::UIObjectAcc name(main.unknown10, "TXT_cur_name");
@@ -136,9 +131,7 @@ void GfMenuObjSort::MainListener::reciveEvent(const ui::EventData &event, u32 ha
     if (index != 0xffffffff) {
       u32 previous = event.unknown0c;
       m_menuObjSort->refreshItem(index, unknown0c);
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     break;
   }

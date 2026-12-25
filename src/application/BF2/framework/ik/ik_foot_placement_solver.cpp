@@ -118,12 +118,7 @@ bool FootPlacementIKSolver::createImpl(const Description &description, mm::mtl::
   return true;
 }
 
-FootPlacementIKSolver::~FootPlacementIKSolver() {
-  if (unknown20 != nullptr) {
-    unknown20->release();
-    unknown20 = nullptr;
-  }
-}
+FootPlacementIKSolver::~FootPlacementIKSolver() { mm::mtl::safeRelease(unknown20); }
 
 void FootPlacementIKSolver::solve(const UpdateInfo &info) {
   IKFootGroundInterface *ground = m_iKFootGroundInterface;

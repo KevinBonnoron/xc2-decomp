@@ -1,5 +1,6 @@
 #include "dr/dr_environment_anim.h"
 
+#include "dr/dr_anm_hermite.h"
 #include "dr/dr_fog_obj_gbl.h"
 #include "dr/dr_light_obj.h"
 #include "mm_math/mm_mat44.h"
@@ -251,17 +252,7 @@ f32 DrEnvironmentAnim::getHermiteAttr(const LgtAnimInf *inf, f32 frame) {
   for (int i = 1; i < num; i++, key++) {
     f32 keyFrame = key->unknown0c;
     if (frame < keyFrame) {
-      const unknown086 *prev = key - 1;
-      f32 prevFrame = prev->unknown0c;
-      f32 length = keyFrame - prevFrame;
-      f32 t = (frame - prevFrame) / length;
-      f32 t2 = t * t;
-      f32 t3 = t * t2;
-      f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-      f32 h10 = t3 - 2.0f * t2 + t;
-      f32 h01 = 3.0f * t2 - 2.0f * t3;
-      f32 h11 = t3 - t2;
-      return prev->unknown08 * h00 + prev->unknown00 * h10 + key->unknown08 * h01 + key->unknown04 * h11;
+      return unknown201(key - 1, key, frame);
     }
   }
   return 0.0f;

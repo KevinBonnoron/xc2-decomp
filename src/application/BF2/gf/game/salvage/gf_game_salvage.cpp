@@ -35,6 +35,7 @@
 #include "gmk/gmk_set.h"
 #include "ml/dev_pad.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/reference_object.h"
 
@@ -605,7 +606,7 @@ void GfGameSalvage::addSalvagerPoint(u32 point) {
   u32 current = GfGameFlag::getLocal(8, FLAG_UNKNOWN_2132);
   if (current < POINT_UNKNOWN_255) {
     u32 total = current + point;
-    GfGameFlag::setLocal(8, FLAG_UNKNOWN_2132, total > POINT_UNKNOWN_255 ? POINT_UNKNOWN_255 : total);
+    GfGameFlag::setLocal(8, FLAG_UNKNOWN_2132, mm::min(POINT_UNKNOWN_255, total));
   }
 }
 

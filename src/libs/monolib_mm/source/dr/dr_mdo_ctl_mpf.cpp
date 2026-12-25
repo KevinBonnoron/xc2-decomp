@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_ctl_mpf.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -22,6 +23,7 @@
 #include "dr/dr_pixl_tile_parm.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
 #include "dr/dr_res_mdo_sort.h"
+#include "ml/align.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -69,14 +71,8 @@ void DrMdoCtlMpf::releaseMpf() {
   m_drMdoCtlMpfAuto->autoMpfRelease();
   m_drMdoCtlMpfAuto->~DrMdoCtlMpfAuto();
   m_drResMdoSortMpf->~DrResMdoSortMpf();
-  if (unknown1b0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b0, 0, false);
-    unknown1b0 = nullptr;
-  }
-  if (unknown1b8 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b8, 0, false);
-    unknown1b8 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1b0);
+  MTL_SAFE_FREE(unknown1b8);
   releaseMat();
   m_drMan->m_drMdlMan->delMpfObj();
 }
@@ -92,10 +88,7 @@ struct unknown1049 {
 };
 
 void DrMdoCtlMpf::setupMpf(const u8 *data) {
-  if (unknown1b0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b0, 0, false);
-    unknown1b0 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1b0);
   const unknown1049 *header = reinterpret_cast<const unknown1049 *>(data);
   unknown1a4 = header->unknown00;
   unknown1a8 = reinterpret_cast<const MdsMpfObjData *>(data + header->unknown04);
@@ -104,7 +97,7 @@ void DrMdoCtlMpf::setupMpf(const u8 *data) {
   size += unknown30->unknown170 * 8 * sizeof(DrResChkList *);
   size += sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst) + sizeof(DrResMdoSeamWrkPosMpf) + sizeof(DrResMdoSortMpf);
   if (header->unknown1c != 0) {
-    size += (0x10 - size % 0x10) % 0x10;
+    size = unknown990<16>(size);
     size += DrMdoCtlMpfAuto::calcWorkSize(data + header->unknown1c);
   }
   unknown1b0 = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x20, false, "no name", 0));
@@ -126,7 +119,7 @@ void DrMdoCtlMpf::setupMpf(const u8 *data) {
   if (header->unknown1c != 0) {
     offset += unknown30->unknown20->unknown54 * sizeof(DrResChkList);
     offset += unknown30->unknown170 * 8 * sizeof(DrResChkList *);
-    offset += (0x10 - offset % 0x10) % 0x10;
+    offset = unknown990<16>(offset);
     m_drMdoCtlMpfAuto->setupAutoMpf(data, data + header->unknown1c, unknown1b0 + offset);
   }
 }
@@ -188,7 +181,7 @@ void DrMdoCtlMpf::calcMpfRenderList() {
 
 bool DrMdoCtlMpf::calcMpfMatSetup() {
   int size = (unknown30->unknown30 / 32) * 4 + 4;
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   memset(unknown30->unknown108, 0, size);
   DrCalcViewWork *view = m_drMan->m_drCalcMan->m_drCalcViewWork;
   grlib::CGLibVtxInstans *instans = m_drMan->m_drMdlMan->m_drMdoVertexMan->unknown10;

@@ -131,13 +131,7 @@ bool IDColiUtilColiSimple::isSphereCapsule(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere.unknown00 - capsule->unknown00;
-  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule->unknown001(delta);
   mm::Vec3 normal = delta - capsule->unknown20 * rate;
   f32 range = sphere.unknown10 + capsule->unknown50;
   if (normal.unknown005(normal) > range * range) {
@@ -162,13 +156,7 @@ bool IDColiUtilColiSimple::isSphereInCapsule(IDColiResult &result, const IDColiI
   }
 
   mm::Vec3 delta = center - capsule->unknown00;
-  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule->unknown001(delta);
   mm::Vec3 offset = capsule->unknown20 * rate;
   mm::Vec3 normal = delta - offset;
   f32 lengthSq = normal.unknown005(normal);
@@ -204,13 +192,7 @@ bool IDColiUtilColiSimple::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere->unknown00 - capsule.unknown00;
-  f32 rate = delta.unknown005(capsule.unknown20) * capsule.unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule.unknown001(delta);
   mm::Vec3 normal = delta - capsule.unknown20 * rate;
   f32 range = sphere->unknown10 + capsule.unknown50;
   if (normal.unknown005(normal) > range * range) {
@@ -313,13 +295,7 @@ bool IDColiUtilColiSimple::isCapsuleInCapsule(IDColiResult &result, const IDColi
   }
 
   mm::Vec3 delta = center - capsule->unknown00;
-  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule->unknown001(delta);
   mm::Vec3 offset = capsule->unknown20 * rate;
   mm::Vec3 normal = delta - offset;
   f32 lengthSq = normal.unknown005(normal);

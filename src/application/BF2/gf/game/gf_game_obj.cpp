@@ -303,7 +303,7 @@ bool GfGameObj::fadeoutGameObj(INOUT &inout, GfObjAcc &acc, const fw::UpdateInfo
     }
     return true;
   }
-  acc.setAlphaLife(inout.unknown10 > 1.0f ? 1.0f : inout.unknown10);
+  acc.setAlphaLife(mm::min(1.0f, inout.unknown10));
   return false;
 }
 

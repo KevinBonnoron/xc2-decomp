@@ -13,6 +13,7 @@
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
 #include "grlib/cglib_vtl_mem_pool.h"
+#include "ml/align.h"
 
 namespace ml {
 
@@ -41,7 +42,7 @@ void DrShdUniformBlockMan::createUniformMaterialObj(grlib::CGLibDblUniformArray 
         int variableNum = technique->unknown14;
         if (variableNum != 0) {
           int size = unknown001(reinterpret_cast<const MdsMatVariableTbl *>(variables + technique->unknown10), variableNum);
-          uniforms->unknown0c += (size + (-size & 0xff)) * 2;
+          uniforms->unknown0c += unknown991<256>(size) * 2;
           num++;
         }
       }
@@ -73,7 +74,7 @@ void DrShdUniformBlockMan::createUniformMdlObj(grlib::CGLibTriUniformArray *unif
   uniforms->setupArray(num);
   uniforms->unknown0c = 0;
   for (int i = 0; i < num; i++) {
-    uniforms->unknown0c += (size + (-size & 0xff)) * 3;
+    uniforms->unknown0c += unknown991<256>(size) * 3;
   }
   uniforms->unknown002();
   for (int i = 0; i < num; i++) {
@@ -96,7 +97,7 @@ void DrShdUniformBlockMan::createMotionBlendObj(grlib::CGLibOneUniformArray *uni
   for (int i = 0; i < blendHeader->unknown08; i++, info++) {
     if (info->unknown0e & 1) {
       int size = info->unknown08 * info->unknown04;
-      uniforms->unknown0c += size + (-size & 0xff);
+      uniforms->unknown0c += unknown991<256>(size);
     }
   }
   uniforms->unknown002();
@@ -138,7 +139,7 @@ void DrShdUniformBlockMan::createUniformVolTexCalcObj(grlib::CGLibDblUniformArra
   uniforms->setupArray(num);
   uniforms->unknown0c = 0;
   for (u32 i = 0; i < num; i++) {
-    uniforms->unknown0c += (size + (-size & 0xff)) * 2;
+    uniforms->unknown0c += unknown991<256>(size) * 2;
   }
   uniforms->unknown002();
   for (u32 i = 0; i < num; i++) {
@@ -150,7 +151,7 @@ void DrShdUniformBlockMan::createUniformRimBloomCalcObj(grlib::CGLibDblUniformAr
   new (uniforms) grlib::CGLibDblUniformArray;
   u32 size = DrResMdoUniformBlock::getRimBloomCalcUniformBlockSize();
   uniforms->setupArray(1);
-  uniforms->unknown0c = (size + (-size & 0xff)) * 2;
+  uniforms->unknown0c = unknown991<256>(size) * 2;
   uniforms->unknown002();
   uniforms->unknown0c += (*uniforms)[0].setupArray(size, uniforms->unknown18, uniforms->unknown0c);
 }
@@ -161,7 +162,7 @@ void DrShdUniformBlockMan::createUniformMpfMaterialObj(grlib::CGLibDblUniformArr
   uniforms->setupArray(header->unknown14);
   uniforms->unknown0c = 0;
   for (u32 i = 0; i < header->unknown14; i++) {
-    uniforms->unknown0c += (size + (-size & 0xff)) * 2;
+    uniforms->unknown0c += unknown991<256>(size) * 2;
   }
   uniforms->unknown002();
   for (int i = 0; i < header->unknown14; i++) {

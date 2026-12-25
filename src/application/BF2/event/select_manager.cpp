@@ -11,6 +11,7 @@
 #include "gf/data/gf_object_type.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_vector.h"
 
 namespace gf {
@@ -115,7 +116,7 @@ bool SelectManager::play(SELECT_TYPE type, const char *label, mm::mtl::FixedVect
 
   if ((unknown10 & (FLAG_UNKNOWN_1 | FLAG_UNKNOWN_2)) == 0) {
     mm::mtl::Singleton<FrameManager>::getPtr()->pause(FrameManager::PAUSE_TYPE_UNKNOWN_2, false);
-    m_result = unknown38 > 0 ? unknown38 : 0;
+    m_result = mm::max(0, unknown38);
     unknown10 = 0;
     return true;
   }

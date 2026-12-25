@@ -5,7 +5,6 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/sound/gf_sound.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -29,11 +28,7 @@ void GfMenuObjSalvage::initialize() {
 // __LINE__ must be 78 as in the original file: it is the line argument of operator new.
 #line 78
       ResultListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ResultListener(this);
-      listener->addRef();
-      ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_result"), listener);
-      if (listener != nullptr) {
-        listener->release();
-      }
+      unknown179(main, "LAY_result", listener);
     }
     GfMenuObject::initialize();
   }

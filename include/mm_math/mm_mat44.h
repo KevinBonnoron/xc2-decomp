@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_math/mm_vec4.h"
 #include "types.h"
 
@@ -659,12 +660,31 @@ struct alignas(16) Mat44 {
     result.y = value.y;
   }
 
+  // Inferred role: unknown031 into a 12 byte vector; original name unknown.
+  // Evidence: inlined in ml::DrMdoCtlMpfAuto::caclTreePoliColi (1.0.0: 0x71007fcdd0), which transforms the current point in place.
+  void unknown031(Vec3NA &result, const Vec3 &point) const {
+    Vec3 value = unknown023(point);
+    result.z = value.z;
+    result.x = value.x;
+    result.y = value.y;
+  }
+
   // Inferred role: unknown031 returned by value; original name unknown.
   // Evidence: inlined in mm::Cylinder::chkCircleLine (1.0.0: 0x71009b29e4) and the other collision tests of mm::Cylinder.
   Vec3 unknown023(const Vec3 &point) const {
     return Vec3((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],
                 (point.x * rows[0][1] + point.y * rows[1][1] + point.z * rows[2][1]) + rows[3][1],
                 (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2]);
+  }
+
+  // Inferred role: point transformed by the whole matrix (row vector, point with w = 1); original name unknown.
+  // Evidence: ml::DrPixlPostObjMotionBlur2::calcBlurWork, ml::DrPixlPostObjVolume::calculateVolume and ml::DrShdLgtClustered::calcBoundingOnGrid; the game loads the w column first.
+  Vec4 unknown035(const Vec3 &point) const {
+    f32 w = (point.x * rows[0][3] + point.y * rows[1][3] + point.z * rows[2][3]) + rows[3][3];
+    return Vec4((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],
+                (point.x * rows[0][1] + point.y * rows[1][1] + point.z * rows[2][1]) + rows[3][1],
+                (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2],
+                w);
   }
 
   // Inferred role: a direction rotated by the upper 3x3 (mm::unknown019 is its free form); original name unknown.

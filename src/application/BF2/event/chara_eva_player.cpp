@@ -82,24 +82,9 @@ static inline mm::Vec3 unknown031(const CRchaEx *rcha, void (CRchaEx::*get)(mm::
   } else {
     (rcha->*get)(a, base);
     (rcha->*get)(b, next);
-    while (b.x < a.x - 3.1415927f) {
-      b.x += 6.2831855f;
-    }
-    while (a.x + 3.1415927f < b.x) {
-      b.x -= 6.2831855f;
-    }
-    while (b.y < a.y - 3.1415927f) {
-      b.y += 6.2831855f;
-    }
-    while (a.y + 3.1415927f < b.y) {
-      b.y -= 6.2831855f;
-    }
-    while (b.z < a.z - 3.1415927f) {
-      b.z += 6.2831855f;
-    }
-    while (a.z + 3.1415927f < b.z) {
-      b.z -= 6.2831855f;
-    }
+    mm::unknown028(b.x, a.x);
+    mm::unknown028(b.y, a.y);
+    mm::unknown028(b.z, a.z);
     value = a + (b - a) * (frame - base);
   }
   return value;
