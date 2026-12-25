@@ -1,5 +1,6 @@
 #pragma once
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 #include <stddef.h>
@@ -194,6 +195,8 @@ public:
   bool updateSpec();
   void setOverrideToneMap(f32 overrideToneMap);
   f32 getToonDirLightScale() const;
+  // Inferred role: the third and fourth values of gWetParm; original name unknown.
+  mm::Vec2 unknown002() const { return mm::Vec2(unknown1098, unknown109c); }
   void OnCloseAttriMenu();
   void resetScene();
   void setWeatherFrame(f32 weatherFrame);

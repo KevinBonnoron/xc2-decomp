@@ -1,7 +1,5 @@
 #include "dr/dr_pixl_shadow_obj_dir.h"
 
-#include <math.h>
-
 #include "dr/dr_calc_clip_work_view_poli.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
@@ -25,22 +23,6 @@ DrPixlShadowObjDir::DrPixlShadowObjDir(DrMan *man) : DrPixlShadowObj(man, 0, 0),
 DrPixlShadowObjDir::~DrPixlShadowObjDir() {
   m_cGLibDblUniformBlock.release();
   delete m_drPixlShadowObj;
-}
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
-// symbol. Role: a corner of the clip volume taken back to world space, with the w division; user DrPixlShadowObjDir::debugInfo (0x7100864644).
-// The body written in the loop gives 2079 instructions against 2077, a helper taking the corner itself 4 differing rows.
-static mm::Vec3d unprojectCorner(const mm::Mat44d &matrix, const mm::Vec3d *corners, int index) {
-  const mm::Vec3d &corner = corners[index];
-  f64 w = corner.x * matrix.rows[0][3] + corner.y * matrix.rows[1][3] + corner.z * matrix.rows[2][3] + matrix.rows[3][3];
-  mm::Vec3d position = matrix.unknown015(corner);
-  if (!(::fabs(w) <= 1e-13)) {
-    f64 scale = 1.0 / w;
-    position.x = scale * position.x;
-    position.y = scale * position.y;
-    position.z = scale * position.z;
-  }
-  return position;
 }
 
 void DrPixlShadowObjDir::debugInfo() {
@@ -147,7 +129,8 @@ void DrPixlShadowObjDir::debugInfo() {
   static const mm::Vec3d corners[4] = {mm::Vec3d(-1.0, -1.0, 1.0), mm::Vec3d(1.0, -1.0, 1.0), mm::Vec3d(1.0, 1.0, 1.0), mm::Vec3d(-1.0, 1.0, 1.0)};
   mm::Vec3 points[4];
   for (int i = 0; i < 4; i++) {
-    const mm::Vec3d position = unprojectCorner(world, corners, i);
+    mm::Vec3d position;
+    world.unknown017(position, corners[i]);
     points[i].x = position.x;
     points[i].y = position.y;
     points[i].z = position.z;

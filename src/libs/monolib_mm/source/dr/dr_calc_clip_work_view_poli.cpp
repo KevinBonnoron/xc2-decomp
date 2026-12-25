@@ -1,7 +1,5 @@
 #include "dr/dr_calc_clip_work_view_poli.h"
 
-#include <math.h>
-
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "mm_math/mm_mat44.h"
@@ -22,6 +20,7 @@ void DrCalcClipWorkViewPoli::setMatrix(const mm::Mat44 &matrix, f32 fov, f32 asp
     projection.unknown022(fov, aspect, 0.1f, 1000.0f);
     mm::Mat44 viewProjection = matrix * projection;
     mm::Mat44d inverse;
+    // Not a Mat44d member: the loop would be unrolled before inlining (712 instructions against 753).
     const f32 *source = &viewProjection.rows[0][0];
     for (int i = 0; i < 16; i++) {
       inverse.values[i] = source[i];
@@ -29,15 +28,8 @@ void DrCalcClipWorkViewPoli::setMatrix(const mm::Mat44 &matrix, f32 fov, f32 asp
     inverse.unknown012();
     static const mm::Vec3d corners[4] = {mm::Vec3d(-1.0, -1.0, 1.0), mm::Vec3d(1.0, -1.0, 1.0), mm::Vec3d(1.0, 1.0, 1.0), mm::Vec3d(-1.0, 1.0, 1.0)};
     for (int i = 0; i < 4; i++) {
-      const mm::Vec3d &corner = corners[i];
-      f64 w = corner.x * inverse.rows[0][3] + corner.y * inverse.rows[1][3] + corner.z * inverse.rows[2][3] + inverse.rows[3][3];
-      mm::Vec3d point = inverse.unknown015(corner);
-      if (!(::fabs(w) <= 1e-13)) {
-        f64 scale = 1.0 / w;
-        point.x = scale * point.x;
-        point.y = scale * point.y;
-        point.z = scale * point.z;
-      }
+      mm::Vec3d point;
+      inverse.unknown017(point, corners[i]);
       unknown20[i] = mm::Vec3(point.x, point.y, point.z);
     }
     unknown10 = position;
