@@ -51,7 +51,7 @@ public:
   f32 unknown18;       // Inferred role: blend rate toward the time color; original member name unknown.
   f32 unknown1c;       // Inferred role: unknown constant; original member name unknown.
   f32 unknown20;       // Inferred role: blend frames left, the time color is blended while not zero; original member name unknown.
-  s32 unknown24;       // Inferred role: unknown value cleared by the constructor; original member name unknown.
+  f32 unknown24;       // Inferred role: weather transition frame count; original member name unknown.
   bool unknown28;      // Inferred role: loop flag; original member name unknown.
   u8 unknown29;        // Inferred role: unknown value cleared by the constructor; original member name unknown.
   u8 _2a[0x2c - 0x2a];

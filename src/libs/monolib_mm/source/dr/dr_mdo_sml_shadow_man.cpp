@@ -11,8 +11,13 @@
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
+#include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
+#include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -28,13 +33,54 @@ DrMdoSmlShadowObj::DrMdoSmlShadowObj(int viewNum, const u8 *data, DrMan *man) {
   int size = unknown10->unknown00 * 0x30;
   size += (32 - size % 32) % 32;
   unknown18 = mtl::MemManager::allocate(man->unknown14, size, 0x20, false, "no name", 0);
-  unknown20 = unknown18;
+  unknown20 = static_cast<unknown960 *>(unknown18);
 }
 
 DrMdoSmlShadowObj::~DrMdoSmlShadowObj() {
   if (unknown18 != nullptr) {
     mtl::MemManager::deallocate(unknown18, 0, false);
     unknown18 = nullptr;
+  }
+}
+
+void DrMdoSmlShadowObj::renderNode(DrShdDataList *shdList, u32 modelOfs, u32 parmOfs, grlib::CGLibUniformEtcUtility &uniform) {
+  if (unknown28 & FLAG_UNKNOWN_0) {
+    for (int i = 0; i < static_cast<int>(unknown10->unknown00); i++) {
+      if (unknown20[i].unknown20 & 1) {
+        mm::Mat44 matrix;
+        matrix.unknown010(unknown20[i].unknown24, unknown20[i].unknown24 + unknown20[i].unknown28, unknown20[i].unknown24);
+        mm::Vec3 axis = unknown20[i].unknown10;
+        axis.unknown001();
+        mm::Quat rotation;
+        mm::unknown005(rotation, mm::Vec3(0.0f, -1.0f, 0.0f), axis);
+        mm::Mat44 rotate;
+        mm::unknown001(rotate, rotation);
+        matrix.unknown009(matrix, rotate);
+        matrix.setTrans(unknown20[i].unknown00 + unknown20[i].unknown10);
+        uniform.setMat44SetMat44(modelOfs, matrix);
+        // Decision 62: the game writes parm[0] to parm[8] (sp+0x10 to sp+0x30, 0x71008309b0 to 0x7100830a1c) and nothing writes sp+0x34 to 0x3c, then passes all 12
+        // floats to setF32SetF32Array (0x7100830a20), so the last three stay uninitialised. Zero initialising the array gives 339 instructions against 336, storing
+        // three zeros 338.
+        f32 parm[12];
+        parm[0] = unknown20[i].unknown00.x;
+        parm[1] = unknown20[i].unknown00.y;
+        parm[2] = unknown20[i].unknown00.z;
+        parm[3] = 1.0f / unknown20[i].unknown24;
+        mm::Vec3 diameter = unknown20[i].unknown10 * 2.0f;
+        parm[4] = diameter.x;
+        parm[5] = diameter.y;
+        parm[6] = diameter.z;
+        parm[7] = 1.0f / (diameter.x * diameter.x + diameter.y * diameter.y + diameter.z * diameter.z);
+        parm[8] = unknown20[i].unknown2c;
+        uniform.setF32SetF32Array(parmOfs, parm, 12);
+        uniform.updateData();
+        uniform.setUniformBlock();
+        shdList->renderBox();
+        uniform.unknown20.Rebuilding();
+        uniform.setMoveMem();
+      }
+    }
+    unknown28 &= ~FLAG_UNKNOWN_0;
   }
 }
 

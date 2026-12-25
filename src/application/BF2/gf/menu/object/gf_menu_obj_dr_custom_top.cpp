@@ -1,7 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_dr_custom_top.h"
 
 #include "gf/data/gf_object_type.h"
-#include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
@@ -53,8 +52,6 @@ void GfMenuObjDrCustomTop::initialize() {
   }
   {
     GfMenuDriverList::PartySetup setup;
-    setup.unknown18 = false;
-    setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
     m_menuDriverList = GfMenuDriverList::create();
     m_menuDriverList->setupFromParty(setup);
     m_menuDriverList->setIndex(0);

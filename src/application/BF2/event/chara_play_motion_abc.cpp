@@ -27,12 +27,74 @@ CharaPlayMotionABC::CharaPlayMotionABC() {
   unknown58 = 0.0f;
   unknown5c = 0.0f;
   unknown60 = 0;
-  unknown68 = 0.0f;
-  unknown6c = 0.0f;
-  unknown70 = 0.0f;
-  unknown74 = 0.0f;
-  unknown78 = 0.0f;
-  unknown7c = 0.0f;
+  unknown64 = 0.0f;
+  unknown68[0] = 0.0f;
+  unknown68[1] = 0.0f;
+  unknown68[2] = 0.0f;
+  unknown74[0] = 0.0f;
+  unknown74[1] = 0.0f;
+  unknown74[2] = 0.0f;
+}
+
+// Inferred role: stores the new blend rate and limits it to 1; original name unknown.
+static void unknown001(f32 &stored, f32 &rate, f32 delta) {
+  rate += delta;
+  stored = rate;
+  if (rate > 1.0f) {
+    stored = 1.0f;
+    rate = 1.0f;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+// build gives a symbol. Adds the values scaled by the rate to the three weights, for updateBlend (0x71000d25bc). The loop written in updateBlend, on the
+// members or through local pointers, in five spellings of the sum, loads the values in another order (3 differing blocks).
+static void addWeights(f32 *weights, const f32 *values, f32 rate) {
+  for (int i = 0; i < 3; i++) {
+    weights[i] += rate * values[i];
+  }
+}
+
+void CharaPlayMotionABC::updateBlend(gf::GfObj *obj, f32 weightA, f32 weightB, f32 weightC) {
+  gf::GfComEvtAnim *anim = obj->getComponent<gf::GfComEvtAnim>();
+  switch (unknown60) {
+  case 0:
+    unknown64 = 1.0f;
+    break;
+  case 1: {
+    f32 delta = 1.0f;
+    if (weightB >= 0.0f) {
+      delta = 1.0f / (weightB > 1.0f ? weightB : 1.0f);
+    }
+    f32 rate = unknown64;
+    unknown001(unknown64, rate, delta);
+    break;
+  }
+  case 2: {
+    f32 delta = 0.1f;
+    if (weightC >= 0.0f) {
+      delta = 1.0f / (weightC > 1.0f ? weightC : 1.0f);
+    }
+    f32 rate = unknown64;
+    unknown001(unknown64, rate, delta);
+    break;
+  }
+  }
+  unknown68[0] = 0.0f;
+  unknown68[1] = 0.0f;
+  unknown68[2] = 0.0f;
+  unknown68[unknown60] = unknown64;
+  f32 rest = 1.0f - unknown64;
+  if (rest > 0.0f) {
+    addWeights(unknown68, unknown74, rest);
+  }
+  f32 weights[4];
+  for (int i = 0; i < 3; i++) {
+    if (unknown34[i] >= 0) {
+      weights[unknown34[i]] = unknown68[i];
+    }
+  }
+  anim->setWeightMulti(weights, 3);
 }
 
 bool CharaPlayMotionABC::has(unsigned int index) const { return unknown34[index] > -1; }

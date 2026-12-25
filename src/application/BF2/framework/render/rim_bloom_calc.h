@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_col3.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "types.h"
@@ -28,9 +29,20 @@ public:
   // Inferred role: header of the rim bloom file, copied as it is; original type name unknown.
   struct unknown003 {
     f32 unknown00[3]; // Inferred role: rim color; original member name unknown.
-    u8 _0c[0x18 - 0x0c];
-    f32 unknown18; // Inferred role: loop start time; original member name unknown.
-    f32 unknown1c; // Inferred role: loop end time; original member name unknown.
+    f32 unknown0c;    // Inferred role: after image alpha; original member name unknown.
+    f32 unknown10;    // Inferred role: after image emissive; original member name unknown.
+    f32 unknown14;    // Inferred role: after image scale; original member name unknown.
+    f32 unknown18;    // Inferred role: loop start time; original member name unknown.
+    f32 unknown1c;    // Inferred role: loop end time; original member name unknown.
+    // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+    // Its only user is EffectManager::getAfterImageParams (0x7100175654). Forms tried without it: references and pointers to the headers or to the curves with
+    // the values written one by one (11 register rows each), a mm::Col3 copy (27 instructions), a member of RimBloomCalc instead of the header (merged loads).
+    void copyAfterImage(mm::Col3 &color, f32 &alpha, f32 &emissive, f32 &scale) const {
+      color = mm::Col3(unknown00[0], unknown00[1], unknown00[2]);
+      alpha = unknown0c;
+      emissive = unknown10;
+      scale = unknown14;
+    }
   };
 
   RimBloomCalc() : unknownc80(0.0f) {}

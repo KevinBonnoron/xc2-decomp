@@ -46,6 +46,7 @@
 #include "dr/dr_shd_mdo_man.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_ctl_shader.h"
+#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
@@ -886,6 +887,35 @@ void DrMdoCtlNom::updateRimBloomParams() {
   }
 }
 
+void DrMdoCtlNom::updateRimBloomCalcUniformBlock() {
+  unknown091 *rim = getRimBloomWrk(2);
+  if (rim == nullptr) {
+    return;
+  }
+  grlib::CGLibDblUniformBlock *block = &(*unknown30->unknownb8)[0];
+  bool isBloom = rim->unknown14 > 0.0f || rim->unknown10 > 0.0f;
+  mm::Col4 *colors = static_cast<mm::Col4 *>(block->getBuff());
+  if (unknown168 & 0x100) {
+    f32 ratio = unknown184 + unknown184;
+    ratio = ratio < 0.0f ? 0.0f : ratio;
+    ratio = ratio > 1.0f ? 1.0f : ratio;
+    f32 rest = 1.0f - ratio;
+    if (isBloom) {
+      colors[0] = mm::Col4(rest * rim->unknown00.r + ratio * 0.1f, rest * rim->unknown00.g + ratio * 0.1f, rest * rim->unknown00.b + ratio * 0.1f, 0.0f);
+      colors[1] = mm::Col4(rest * rim->unknown0c + ratio * 2.0f, rest * rim->unknown10 + ratio, rest * rim->unknown14 + ratio, 0.0f);
+    } else {
+      colors[0] = mm::Col4(rest * 0.0f + ratio * 0.1f, rest * 0.0f + ratio * 0.1f, rest * 0.0f + ratio * 0.1f, 0.0f);
+      colors[1] = mm::Col4(rest * 1.0f + ratio * 2.0f, rest * 0.0f + ratio, rest * 0.0f + ratio, 0.0f);
+    }
+    isBloom = true;
+  } else {
+    colors[0] = mm::Col4(rim->unknown00.r, rim->unknown00.g, rim->unknown00.b, 0.0f);
+    colors[1] = mm::Col4(rim->unknown0c, rim->unknown10, rim->unknown14, 0.0f);
+  }
+  block->updateData();
+  m_drResMdoShdObj->setDecShdParm(rim->unknown18, isBloom ? 1 : 2);
+}
+
 void DrMdoCtlNom::updateShdMdl() {
   if (m_drResMdoShdObj != nullptr && m_drResMdoShdObj->update(unknown30->m_drShdMdoExtTblObj)) {
     m_disp &= ~(unknown038_5 | unknown038_6);
@@ -1140,19 +1170,14 @@ void DrMdoCtlNom::updateMdlUniformBlock() {
   grlib::CGLibTriUniformBlock *block = &(*unknown30->unknowna0)[0];
   f32 *buff = static_cast<f32 *>(block->getBuff());
   mm::Vec3 position = (unknownc0 - view->unknown400) + m_offsetPos;
-  f32 x = position.x;
-  f32 y = position.y;
-  f32 z = position.z;
-  f32 translationX = x * view->unknown80.rows[0][0] + y * view->unknown80.rows[1][0] + z * view->unknown80.rows[2][0] + view->unknown80.rows[3][0];
-  f32 translationY = x * view->unknown80.rows[0][1] + y * view->unknown80.rows[1][1] + z * view->unknown80.rows[2][1] + view->unknown80.rows[3][1];
-  f32 translationZ = x * view->unknown80.rows[0][2] + y * view->unknown80.rows[1][2] + z * view->unknown80.rows[2][2] + view->unknown80.rows[3][2];
+  mm::Vec3 translation = view->unknown80.unknown023(position);
   mm::Mat44 matrix(m_matrix);
   matrix.rows[3][0] = matrix.rows[3][1] = matrix.rows[3][2] = 0.0f;
   mm::Mat44 modelView;
   modelView.unknown009(matrix, view->unknown80);
-  modelView.rows[3][0] = translationX;
-  modelView.rows[3][1] = translationY;
-  modelView.rows[3][2] = translationZ;
+  modelView.rows[3][0] = translation.x;
+  modelView.rows[3][1] = translation.y;
+  modelView.rows[3][2] = translation.z;
   mm::Mat44 viewProj;
   // The projection is selected through a pointer: `flag ? a : b` and the ternary on references give the game's csel with the other polarity.
   const mm::Mat44 *proj = &view->unknown380;

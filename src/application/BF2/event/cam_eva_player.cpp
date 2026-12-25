@@ -1,7 +1,6 @@
 #include "event/cam_eva_player.h"
 
 #include "event/cam_base.h"
-#include "event/data_manager.h"
 #include "event/dof_manager.h"
 #include "event/env_manager.h"
 #include "event/memory_manager.h"
@@ -175,11 +174,7 @@ void CamEvaPlayer::getCamLook_roll(const mm::Vec3 &pos, const mm::Vec3 &rot, u32
   }
   // Decision 62: a rotation order above 5 leaves the matrix unwritten and the game still transforms and converts it (cmp w3, #5 and b.hi at 0x71000ae07c jump to
   // 0x71000aea8c, past every case). Against 745 instructions, `default: return;` gives 744 and setting the identity for those orders 755.
-  mm::Vec3 v = DataManager::unknown001(mat, 0.0f, 0.0f, -10.0f);
-  // Component by component: the game stores the three with `str` (0x71000ae044); `look = v` pairs two of them and does not match.
-  look.x = v.x;
-  look.y = v.y;
-  look.z = v.z;
+  look = mat.unknown023(mm::Vec3(0.0f, 0.0f, -10.0f));
   look += pos;
   roll = mm::matrixToEuler(mat).z;
 }

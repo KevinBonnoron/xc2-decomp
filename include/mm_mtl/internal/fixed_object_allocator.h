@@ -33,7 +33,15 @@ public:
     }
   }
 
-  void clear();
+  void clear() {
+    for (u32 i = 0; i < m_capacity; i++) {
+      if (unknown001.unknown005(i)) {
+        destruct(reinterpret_cast<T *>(&unknown00[i * static_cast<u32>(sizeof(T)) / sizeof(Unit)]));
+        unknown001.set(i, false);
+      }
+    }
+    m_allocated = 0;
+  }
 
   // Compared as unit pointers: byte pointers swap the operands of both compares in deallocate (0x71007329d8).
   // The assert lines of the game: their constants change the instruction encoding.

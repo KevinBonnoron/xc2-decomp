@@ -25,6 +25,8 @@
 #include "mtl/mem_manager.h"
 #include "nn/diag.h"
 #include "nn/oe.h"
+#include "nn/os.h"
+#include "nn/time_span.h"
 
 // The imports of ml::WorkCpu::updateMessage (0x7100775464) that include/nn does not declare, from their mangled names; the names and signatures follow
 // open-ead/nnheaders.
@@ -579,6 +581,72 @@ bool WorkCpu::isBusyJob(int handle) {
     }
   }
   return false;
+}
+
+// Inferred role: whether a job group (all of them for handle -1) still has a busy job; original name unknown.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. User: WorkCpu::sync (0x71007723d0), in its two loops. The caller holds the lock. Forms tried: the loop written in sync (flag and break; 312 instructions) and
+// a helper that takes the lock itself (not inlined, 202).
+static bool hasBusyGrp(WorkCpu *cpu, int handle) {
+  for (mm::mtl::FixedList<WorkCpu::GRPLIST, 128>::iterator it = cpu->unknown280.begin(); it != cpu->unknown280.end(); ++it) {
+    if (handle == -1 || it->unknown00 == handle) {
+      if (WorkCpu::isBusyJob(it->unknown00)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void WorkCpu::sync(int handle, WKCPU_SYNC sync, CPUID cpuid) {
+  WorkCpu *cpu = get();
+  if (cpu == nullptr) {
+    return;
+  }
+  WorkCpuThread *mainThread = cpu->unknown1740[0];
+  if (mainThread == nullptr) {
+    return;
+  }
+
+  CPUID current = getCurrentCPUID();
+  if (current == CPUID_UNKNOWN_0) {
+    for (;;) {
+      bool isBusy;
+      {
+        CS lock(_mlwcpu::getListGrpLock());
+        isBusy = hasBusyGrp(cpu, handle);
+      }
+      if (!isBusy) {
+        return;
+      }
+      nn::os::SleepThread(nn::TimeSpan::FromNanoSeconds(10000000));
+    }
+  }
+
+  while (!_wroot::s_bErrorStop) {
+    bool isBusy;
+    {
+      CS lock(_mlwcpu::getListGrpLock());
+      isBusy = hasBusyGrp(cpu, handle);
+    }
+    if (!isBusy) {
+      return;
+    }
+    if (cpu->unknown1738 == DO_THREAD_UNKNOWN_1 && current == CPUID_UNKNOWN_1 && (cpuid == CPUID_UNKNOWN_0 || current == cpuid)) {
+      mainThread->updateDirect(true);
+    }
+    for (u32 i = 1; i < get()->m_cpuNum; i++) {
+      WorkCpuThread *thread = get()->unknown1740[i];
+      if (thread->getJobNum() != 0 || thread->hasWorkingJob()) {
+        thread->setEvent(true);
+      }
+    }
+    if (sync == WKCPU_SYNC_UNKNOWN_1) {
+      nn::os::SleepThread(nn::TimeSpan::FromNanoSeconds(1000000));
+    } else if (sync == WKCPU_SYNC_UNKNOWN_2) {
+      nn::os::SleepThread(nn::TimeSpan::FromNanoSeconds(30000000));
+    }
+  }
 }
 
 // 0x710077291c, 158 instructions: the cpus are ordered by the number of waiting jobs of their thread (bubble sort of the 1-based ids kept in an

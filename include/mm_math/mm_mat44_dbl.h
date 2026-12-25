@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_vec3_dbl.h"
 #include "types.h"
 
 namespace mm {
@@ -61,6 +62,21 @@ struct alignas(16) Mat44d {
 
   // Inferred in-place inverse; original helper name unknown. See unknown014.
   __attribute__((always_inline)) void unknown012() { unknown014(*this); }
+
+  // Inferred role: Mat44::unknown023 in double; original name unknown.
+  Vec3d unknown015(const Vec3d &point) const {
+    return Vec3d((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],
+                 (point.x * rows[0][1] + point.y * rows[1][1] + point.z * rows[2][1]) + rows[3][1],
+                 (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2]);
+  }
+
+  // Inferred role: Mat44::unknown031 in double (the clip work setMatrix functions and DrPixlShadowObjDir::debugInfo, where the game stores z first); original name unknown.
+  void unknown016(Vec3d &result, const Vec3d &point) const {
+    Vec3d value = unknown015(point);
+    result.z = value.z;
+    result.x = value.x;
+    result.y = value.y;
+  }
 
   // Inferred: `values` is the flat view the callers fill from a float matrix; its element addresses decide which elements the game reads again after the assert.
   // DrCalcClipWorkPlane::setMatrix without it: 486 instructions of 493 through a pointer to the first element, 480 with two loops, 445 in a converting constructor.

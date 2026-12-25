@@ -523,6 +523,69 @@ void WinView::wkTail() {
   applyPrio();
 }
 
+// Inferred role: whether a view of the current root swaps behind the view of another root; original name unknown. The two comparisons by root keep their own copy of the
+// prologue: a shared helper for the two roots (returning both through references, or one root per view) gives applyPrio 273 instructions against 256.
+static bool unknown854(WinView *first, WinView *second, WinProc *currentRoot) {
+  if (first->unknown338.size() == 0 || second->unknown338.size() == 0) {
+    return false;
+  }
+  WinProc *firstRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(first->unknown338.begin()->value)));
+  WinProc *secondRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(second->unknown338.begin()->value)));
+  if (firstRoot == nullptr || secondRoot == nullptr) {
+    return false;
+  }
+  return firstRoot == currentRoot && secondRoot != currentRoot;
+}
+
+// Inferred role: whether two views of the current root swap by the priority of their roots; original name unknown.
+static bool unknown855(WinView *first, WinView *second, WinProc *currentRoot) {
+  if (first->unknown338.size() == 0 || second->unknown338.size() == 0) {
+    return false;
+  }
+  WinProc *firstRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(first->unknown338.begin()->value)));
+  WinProc *secondRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(second->unknown338.begin()->value)));
+  if (firstRoot == nullptr || secondRoot == nullptr) {
+    return false;
+  }
+  return firstRoot == currentRoot && secondRoot == currentRoot && firstRoot->unknown1ec < secondRoot->unknown1ec;
+}
+
+// Inferred role: whether two views swap by their own priority; original name unknown.
+static bool unknown856(WinView *first, WinView *second, WinProc *currentRoot) { return first->unknown528 < second->unknown528; }
+
+// Inferred role: bubble sort of the child views by a swap test; original name unknown. Written as three loops in applyPrio with the tests in the loop body: 241 instructions.
+template <bool (*isSwap)(WinView *, WinView *, WinProc *)> static inline void unknown857(WinView *view, WinProc *currentRoot) {
+  bool isSwapped;
+  do {
+    isSwapped = false;
+    for (reslist<WorkObj *>::Node *node = view->wkGetChild()->begin(); node != view->wkGetChild()->end(); node = node->getNext()) {
+      reslist<WorkObj *>::Node *next = node->getNext();
+      if (next == view->wkGetChild()->end()) {
+        break;
+      }
+      WinView *first = static_cast<WinView *>(node->value);
+      WinView *second = static_cast<WinView *>(next->value);
+      if (isSwap(first, second, currentRoot)) {
+        next->value = first;
+        node->value = second;
+        isSwapped = true;
+      }
+    }
+  } while (isSwapped);
+}
+
+void WinView::applyPrio() {
+  CS lock(unknown540);
+  WinViewRoot *viewRoot = WinViewRoot::get();
+  if (viewRoot == nullptr || viewRoot->m_winView == nullptr || viewRoot->m_winView->unknown338.size() == 0) {
+    return;
+  }
+  WinProc *currentRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(viewRoot->m_winView->unknown338.begin()->value)));
+  unknown857<unknown854>(this, currentRoot);
+  unknown857<unknown855>(this, currentRoot);
+  unknown857<unknown856>(this, currentRoot);
+}
+
 void WinView::renderView() {
   if (unknown3b8 & 0x40) {
     return;

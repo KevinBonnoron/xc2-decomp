@@ -1,10 +1,16 @@
 #include "dr/dr_mdo_ctl_mpf_auto.h"
 
 #include <math.h>
+#include <string.h>
 
+#include "dr/dr_calc_clip_work_view_plane.h"
+#include "dr/dr_calc_view_work.h"
+#include "dr/dr_man.h"
+#include "dr/dr_mdo_ctl_mpf_work.h"
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_mpf_work_auto_inf.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 
@@ -141,21 +147,61 @@ bool DrMdoCtlMpfAuto::gridInstColiCalc() {
   return StockPoint();
 }
 
+// The table entries are read through a pointer to their x (the game keeps the address of each entry, add x13 at 0x71007fc668): with `const unknown515 &` and the two members the function is
+// 122 instructions against 119.
+void DrMdoCtlMpfAuto::gridTreeColiCalc(const MdsMpfAutoTree *tree) {
+  f32 positionX = unknownd0.unknown00;
+  f32 positionZ = unknownd0.unknown08;
+  while ((tree->unknown08 & unknown70) != 0) {
+    const unknown515 *table = unknown58->unknown50;
+    const f32 *origin = &table[tree->unknown06].unknown00;
+    const f32 *scale = &table[tree->unknown04].unknown00;
+    s32 x = static_cast<s32>((positionX - origin[0]) * scale[0]);
+    s32 width = tree->unknown0a;
+    s32 depth = tree->unknown0b;
+    if (x < 0) {
+      return;
+    }
+    s32 z = static_cast<s32>((positionZ - origin[1]) * scale[1]);
+    if (z < 0) {
+      return;
+    }
+    if (x >= width || z >= depth) {
+      return;
+    }
+    u32 cell = unknown58->unknown48[tree->unknown00 + depth * x + z];
+    if (cell == 0) {
+      return;
+    }
+    if (static_cast<s32>(cell) < 0) {
+      const u32 *list = unknown58->unknown40 + (cell & 0x7fffffff);
+      s32 count = *list;
+      for (s32 i = 0; i < count; i++) {
+        list++;
+        if (calcColiChk(unknown58->unknown10 + *list)) {
+          StockTempPoint();
+        }
+      }
+      return;
+    }
+    tree = unknown58->m_mdsMpfAutoTree + cell;
+  }
+}
+
 // The game reads the float table pointer (ldr x10, [x20, #0x50] at 0x71007fd27c) and the two table indexes (ldrh at 0x71007fd274 and 0x71007fd280, zero-extended) before the first float load
 // (ldr s1, [x19, #0x88] at 0x71007fd284) and keeps them for the four range products. Reading them once into locals, the indexes as 64 bit values, gives that order and the register
 // assignment (w12 the origin index, w11 the scale index). Without the locals (`buff->unknown50[tree->unknown06]` in each product) the function has 132 instructions as well, but the scale
 // index is loaded after the float loads and the two index registers are swapped (13 differing lines); two of the three locals, or 32 bit indexes, leave 9 to 31 differing lines.
 bool DrMdoCtlMpfAuto::gridColiRangeChk(const MdsMpfAutoTree *tree) {
-  u32 word = tree->unknown08;
-  if ((word & unknown70 & 0xffff) == 0) {
+  if ((tree->unknown08 & unknown70) == 0) {
     return false;
   }
   const _wkMpfAutoBuff *buff = unknown58;
   const unknown515 *table = buff->unknown50;
   u64 originIndex = tree->unknown06;
   u64 scaleIndex = tree->unknown04;
-  s32 width = (word >> 16) & 0xff;
-  s32 depth = word >> 24;
+  s32 width = tree->unknown0a;
+  s32 depth = tree->unknown0b;
   f32 minX = (unknown88 - table[originIndex].unknown00) * table[scaleIndex].unknown00;
   s32 startX = static_cast<s32>(minX);
   startX -= (minX - startX <= 0.01f);
@@ -287,12 +333,41 @@ void DrMdoCtlMpfAuto::StockTempPoint() {
   unknownf8++;
 }
 
+bool DrMdoCtlMpfAuto::StockPoint() {
+  unknownd0.unknown0d.unknown03 = unknown78;
+  bool result = false;
+  for (int i = 0; i < unknownf8; i++) {
+    u32 amount = unknown48->unknown02;
+    if (amount != 0) {
+      s32 range = amount * 2;
+      s32 bias = amount * 4;
+      s32 red = unknownf0[i].unknown05.unknown00 + mtRand() % range * 4 - bias;
+      s32 green = unknownf0[i].unknown05.unknown01 + mtRand() % range * 4 - bias;
+      s32 blue = unknownf0[i].unknown05.unknown02 + mtRand() % range * 4 - bias;
+      // The channels are doubled: halve them, clamped to 0..255.
+      u32 positiveRed = mm::max(red, 0);
+      u32 positiveGreen = mm::max(green, 0);
+      u32 positiveBlue = mm::max(blue, 0);
+      unknownd0.unknown0d.unknown00 = red > 0x1ff ? 0xff : positiveRed >> 1;
+      unknownd0.unknown0d.unknown01 = green > 0x1ff ? 0xff : positiveGreen >> 1;
+      unknownd0.unknown0d.unknown02 = blue > 0x1ff ? 0xff : positiveBlue >> 1;
+    } else {
+      unknownd0.unknown0d.unknown00 = unknownf0[i].unknown05.unknown00 >> 1;
+      unknownd0.unknown0d.unknown01 = unknownf0[i].unknown05.unknown01 >> 1;
+      unknownd0.unknown0d.unknown02 = unknownf0[i].unknown05.unknown02 >> 1;
+    }
+    unknownd0.unknown04 = unknownf0[i].unknown00;
+    result |= StockWorkPoint();
+  }
+  return result;
+}
+
 void DrMdoCtlMpfAuto::changeMemAutoMpf(const u8 *data, const u8 *autoData) {
   unknown00 = reinterpret_cast<const MdsMpfAutoHead *>(autoData);
   unknown08 = reinterpret_cast<const unknown510 *>(data + unknown00->unknown04);
   unknown58 = unknown50;
   if (unknown00->unknown5c == 0) {
-    unknown50->unknown10 = data + unknown00->unknown08;
+    unknown50->unknown10 = reinterpret_cast<const MdsMpfAutoPoli *>(data + unknown00->unknown08);
     unknown58->unknown18 = reinterpret_cast<const unknown515 *>(data + unknown00->unknown0c);
     unknown58->unknown20 = reinterpret_cast<const mm::Vec3NA *>(data + unknown00->unknown10);
     unknown58->unknown28 = reinterpret_cast<const mm::Vec3NA *>(data + unknown00->unknown14);
@@ -443,6 +518,107 @@ void DrMdoCtlMpfAuto::getMemWork(_MPFWorkAutoInf *work) {
   }
 }
 
+bool DrMdoCtlMpfAuto::setHeMemWork(int index) {
+  _MPFWorkAutoInf *work = m_drMdoMpfMan->getTempResMem(unknown144[index], unknowna8, unknown98, unknown9c, unknowna0, unknowna4);
+  bool result = true;
+  if (work != nullptr) {
+    work->unknown10 = unknownac;
+    work->unknown08 = unknown130[index];
+    work->unknown00 = unknown144[index];
+    int size = unknown144[index] << 5;
+    memmove(work + 1, unknown108[index], size);
+    getMemWork(work);
+    result = false;
+  }
+  unknown144[index] = 0;
+  return result;
+}
+
+// 1.0.0: 0x71007fa060 (205 instructions).
+void DrMdoCtlMpfAuto::autoMpfCalc(bool isAll, bool isEnable, DrCalcViewWork *view, DrMdoCtlMpfWork *work, DrMdoMpfMan *man) {
+  if (unknown00 == nullptr) {
+    return;
+  }
+  m_drMdoMpfMan = man;
+  int loopCount;
+  if (isAll) {
+    unknown78 = 0xf;
+    loopCount = unknown00->unknown00;
+    unknown6c = (unknown6c & ~0xa0) | 0x80;
+  } else {
+    unknown6c &= ~0xa0;
+    unknown78 = 0;
+    loopCount = 1;
+  }
+  int count = unknown00->unknown00;
+  for (int n = 0; n < loopCount; n++) {
+    unknown48 = unknown08;
+    u32 mask = 0;
+    for (int i = 0; i < count; i++, unknown48++) {
+      if (!isAll && i != unknown80) {
+        mask |= 1 << i;
+      } else if (!isEnable) {
+        mask |= 1 << i;
+      } else {
+        f32 range = unknown48->unknown08;
+        int level = unknown48->unknown00 + DrMan::getIns()->unknown1df8;
+        unknown7c = i;
+        level = level < 0 ? 0 : level > 60 ? 60 : level;
+        unknown70 = 1 << unknown48->unknown04;
+        if (unknown48->unknown01 == 3     ? ChagPoliCalcLayer(&unknownc0[i], i, level, range, view->unknown400, unknown48->unknown05)
+            : range >= 40.0f && level > 5 ? ChagPoliCalcRange(&unknownc0[i], i, level - 2, range, view->unknown400)
+                                          : ChagPoliCalc(&unknownc0[i], i, level, range, view->unknown400)) {
+          mask |= 1 << i;
+        }
+      }
+    }
+    calcFreeMemWork(mask);
+  }
+  CreateDisplayList(view, work);
+}
+
+// 1.0.0: 0x71007ff4c0 (165 instructions).
+void DrMdoCtlMpfAuto::CreateDisplayList(DrCalcViewWork *view, DrMdoCtlMpfWork *work) {
+  f32 fadeInSpeed = DrMan::getIns()->unknown1c8c * (1.0f / 15.0f);
+  f32 fadeOutSpeed = DrMan::getIns()->unknown1c8c * (1.0f / 15.0f);
+  int count = unknown00->unknown00;
+  for (int i = 0; i < count; i++) {
+    _MPFWorkAutoInf *inf = unknown158[i];
+    u8 index = unknown08[i].unknown04;
+    for (; inf != nullptr; inf = inf->unknown28) {
+      if (inf->unknown00 == 0 || (inf->unknown02 & 0x100)) {
+        continue;
+      }
+      if (inf->unknown02 & 0x80) {
+        if ((inf->unknown02 & 0xc) == 4) {
+          if (view->unknown9aa) {
+            inf->unknown20 = 0.0f;
+          } else {
+            inf->unknown20 -= fadeOutSpeed;
+          }
+          if (inf->unknown20 <= 0.0f) {
+            inf->unknown20 = 0.0f;
+          }
+        } else {
+          if (view->unknown9aa) {
+            inf->unknown20 = 1.0f;
+          } else {
+            inf->unknown20 += fadeInSpeed;
+          }
+          if (inf->unknown20 >= 1.0f) {
+            inf->unknown20 = 1.0f;
+            inf->unknown02 &= ~0x80;
+          }
+        }
+      }
+      f32 radius = inf->unknown02 & 0x40 ? 56.568542f : inf->unknown02 & 0x20 ? 28.284271f : (inf->unknown02 & 0x200) == 0 ? 7.0710678f : 14.142136f;
+      if (view->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(&inf->unknown04), radius)) {
+        work->stockAlphaPos(index, inf);
+      }
+    }
+  }
+}
+
 // Stocks the current point in the work list whose mean height is within the tolerance (0x71007fd6ac); a list that reaches its limit is moved to a free block by
 // setHeMemWork. The limit test multiplies the count by sizeof(DrMdoCtlMpfAuto) (0x170, the distance between the auto and instance mpf objects in the work block of
 // DrResMdoSeamWrkMpf::setupWork, 0x710088afc4 / 0x710088afcc) and compares it with the size of a calculation table (_MPFWorkAutoPos, 0x600; the tables at 0x108 are
@@ -493,7 +669,7 @@ void DrMdoCtlMpfAuto::setupAutoMpf(const u8 *data, const u8 *autoData, u8 *work)
     unknown58->unknown08 = unknown00->unknown34;
     unknown58->unknown04 = unknown00->unknown30;
     unknown58->unknown0c = unknown00->unknown38;
-    unknown58->unknown10 = data + unknown00->unknown08;
+    unknown58->unknown10 = reinterpret_cast<const MdsMpfAutoPoli *>(data + unknown00->unknown08);
     unknown58->unknown18 = reinterpret_cast<const unknown515 *>(data + unknown00->unknown0c);
     unknown58->unknown20 = reinterpret_cast<const mm::Vec3NA *>(data + unknown00->unknown10);
     unknown58->unknown28 = reinterpret_cast<const mm::Vec3NA *>(data + unknown00->unknown14);

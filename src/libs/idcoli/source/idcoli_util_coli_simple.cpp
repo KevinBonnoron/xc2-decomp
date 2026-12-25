@@ -411,6 +411,81 @@ bool IDColiUtilColiSimple::isPartsLineSphere(IDColiResult &result, const CLLineW
   return result.unknown001();
 }
 
+// 0x71008dcad8 (278 instructions). The two ends are built component by component: copies of the vectors give integer selects where the game has float ones.
+bool IDColiUtilColiSimple::isPartsLineBox(IDColiResult &result, const CLLineWork *line, const void *data, bool isIn) {
+  const CLBoxWork *box = static_cast<const CLBoxWork *>(data);
+  if (line->unknown40.x < box->unknown90.x || line->unknown50.x > box->unknown80.x) {
+    return false;
+  }
+  if (line->unknown40.z < box->unknown90.z || line->unknown50.z > box->unknown80.z) {
+    return false;
+  }
+  if (line->unknown40.y < box->unknown90.y || line->unknown50.y > box->unknown80.y) {
+    return false;
+  }
+
+  mm::Vec3 start = line->unknown00 - box->unknown60;
+  mm::Vec3 end = line->unknown10 - box->unknown60;
+  mm::Vec3 from(start.x, start.y, start.z);
+  mm::Vec3 to(end.x, end.y, end.z);
+  if (isIn) {
+    from = end;
+    to = start;
+  }
+  mm::Vec3 origin(from.unknown005(box->unknown30), from.unknown005(box->unknown40), from.unknown005(box->unknown50));
+  mm::Vec3 target(to.unknown005(box->unknown30), to.unknown005(box->unknown40), to.unknown005(box->unknown50));
+  mm::Vec3 direction = target;
+  direction -= origin;
+  f32 length = sqrtf(direction.unknown005(direction));
+  direction *= 1.0f / length;
+  mm::Vec3 inverse;
+  for (s32 i = 0; i < 3; i++) {
+    (&inverse.x)[i] = fabsf((&direction.x)[i]) < 0.001f ? 0.0f : 1.0f / (&direction.x)[i];
+  }
+  f32 enter = -1000000.0f;
+  f32 leave = 1000000.0f;
+  bool isHit = false;
+  const f32 *halfSize = &box->unknown70.x;
+  const f32 *originValue = &origin.x;
+  const f32 *inverseValue = &inverse.x;
+  for (s32 i = 0; i < 3; i++) {
+    if (inverseValue[i] != 0.0f) {
+      f32 first = (-halfSize[i] - originValue[i]) * inverseValue[i];
+      f32 second = (halfSize[i] - originValue[i]) * inverseValue[i];
+      if (first > second) {
+        if (second >= 0.0f && second > enter) {
+          enter = second;
+          isHit = true;
+        }
+        if (first < leave) {
+          leave = first;
+        }
+      } else {
+        if (first >= 0.0f && first > enter) {
+          enter = first;
+          isHit = true;
+        }
+        if (second < leave) {
+          leave = second;
+        }
+      }
+      if (enter > leave) {
+        return false;
+      }
+    } else if (originValue[i] < -halfSize[i] || originValue[i] > halfSize[i]) {
+      return false;
+    }
+  }
+  if (!isHit) {
+    return false;
+  }
+  if (enter < 0.0f || length < enter) {
+    return false;
+  }
+
+  return result.unknown001();
+}
+
 bool IDColiUtilColiSimple::isLineSphere(IDColiResult &result, const IDColiInput &input, const void *data) { return isPartsLineSphere(result, &input.line, data); }
 
 bool IDColiUtilColiSimple::isRaySphere(IDColiResult &result, const IDColiInput &input, const void *data) {

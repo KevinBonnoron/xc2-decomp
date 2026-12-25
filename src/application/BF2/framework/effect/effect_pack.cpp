@@ -12,15 +12,19 @@ namespace fw {
 namespace {
 
 // Inferred role: header of a block in an effect pack, blocks are chained by relative offsets; original name unknown.
-struct unknown001 {
+// Aligned to 8: the constructor (0x71001779d0) reads the kind and the next offset with one 64-bit load.
+struct alignas(8) unknown001 {
   u32 unknown00;
   u32 unknown04;
   u8 unknown08;
   u8 _09[0x0c - 0x09];
   u32 unknown0c;
+  u8 _10[0x14 - 0x10];
+  char unknown14[1];
 };
 
 static_assert(offsetof(unknown001, unknown0c) == 0x0c, "");
+static_assert(offsetof(unknown001, unknown14) == 0x14, "");
 
 // Inferred helper: the next block of the chain, or nullptr; original name unknown.
 unknown001 *unknown002(unknown001 *block) {
@@ -32,6 +36,28 @@ unknown001 *unknown002(unknown001 *block) {
 }
 
 } // namespace
+
+EffectPack::EffectPack(mtl::ALLOC_HANDLE handle, void *data, u32 size, const char *name, bool isCopy)
+    : unknown10(data), unknown18(EffectManager::DataMap::allocator_type(handle)), unknown50(size), unknown54(isCopy), unknown58(name) {
+  if (unknown10 != nullptr) {
+    u32 count = getEfbNum(data);
+    if (count != 0) {
+      unknown18.reserve(count);
+      unknown001 *block = static_cast<unknown001 *>(unknown10);
+      if (block->unknown08 == 'a') {
+        for (block = unknown002(block); block != nullptr; block = unknown002(block)) {
+          EffectData *effect = EffectData::createFromMemory(block, 1, block->unknown14, true);
+          if (effect != nullptr) {
+            unknown18[block->unknown14] = effect;
+          }
+        }
+      }
+      effect::SystemManager::getPtr()->es_pack_regist(data, size);
+    }
+  }
+  EffectManager::get()->addPack(this);
+  addRef();
+}
 
 u32 EffectPack::getEfbNum(void *data) {
   unknown001 *block = static_cast<unknown001 *>(data);
