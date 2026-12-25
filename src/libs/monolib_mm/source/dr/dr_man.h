@@ -19,6 +19,10 @@ namespace cloud {
 class CloudMan;
 } // namespace cloud
 
+namespace mm {
+struct Col4;
+} // namespace mm
+
 namespace ml {
 class CriticalSection;
 class DrAPCache;
@@ -74,7 +78,7 @@ struct DR_VIEW_PARAM {
   bool unknown0c;                        // Role and original member name unknown.
   bool unknown0d;                        // Role and original member name unknown.
   bool unknown0e;                        // Role and original member name unknown.
-  s32 *unknown10;                        // Inferred role: view size source; original member name unknown.
+  const mm::Col4 *unknown10;             // Inferred role: clear color of the view, read by DrPixlMan::renderBegin; original member name unknown.
   bool *unknown18;                       // Role and original member name unknown.
   f32 *unknown20;                        // Role and original member name unknown.
   f32 *unknown28;                        // Role and original member name unknown.
@@ -108,18 +112,18 @@ static_assert(sizeof(DR_MODEL_TEXTURE) == 0x10, "");
 
 // Inferred role: screen info; original type name unknown.
 struct unknown057 {
-  s32 *unknown00;       // Inferred role: view size source, copied from DR_VIEW_PARAM; original member name unknown.
-  const f32 *unknown08; // Inferred role: x resolution scale; original member name unknown.
-  const f32 *unknown10; // Inferred role: y resolution scale; original member name unknown.
-  s32 unknown18;        // Inferred role: width; original member name unknown.
-  s32 unknown1c;        // Inferred role: height; original member name unknown.
-  s32 unknown20;        // Inferred role: render width; original member name unknown.
-  s32 unknown24;        // Inferred role: render height; original member name unknown.
-  s32 unknown28;        // Inferred role: screen width; original member name unknown.
-  s32 unknown2c;        // Inferred role: screen height; original member name unknown.
-  s32 unknown30;        // Inferred role: divisor of the screen share of a model (DrMdoMat::oneTextureStream); original member name unknown.
-  s32 unknown34;        // Inferred role: view index; original member name unknown.
-  u32 unknown38;        // Inferred role: view flags; original member name unknown.
+  const mm::Col4 *unknown00; // Inferred role: clear color of the view, copied from DR_VIEW_PARAM; original member name unknown.
+  const f32 *unknown08;      // Inferred role: x resolution scale; original member name unknown.
+  const f32 *unknown10;      // Inferred role: y resolution scale; original member name unknown.
+  s32 unknown18;             // Inferred role: width; original member name unknown.
+  s32 unknown1c;             // Inferred role: height; original member name unknown.
+  s32 unknown20;             // Inferred role: render width; original member name unknown.
+  s32 unknown24;             // Inferred role: render height; original member name unknown.
+  s32 unknown28;             // Inferred role: screen width; original member name unknown.
+  s32 unknown2c;             // Inferred role: screen height; original member name unknown.
+  s32 unknown30;             // Inferred role: divisor of the screen share of a model (DrMdoMat::oneTextureStream); original member name unknown.
+  s32 unknown34;             // Inferred role: view index; original member name unknown.
+  u32 unknown38;             // Inferred role: view flags; original member name unknown.
   u8 _3c[0x40 - 0x3c];
 };
 

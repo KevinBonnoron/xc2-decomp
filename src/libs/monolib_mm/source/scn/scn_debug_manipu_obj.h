@@ -2,16 +2,17 @@
 #include <stddef.h>
 
 #include "ml/attr_transform.h"
+#include "ml/cache_draw.h"
 #include "ml/scn_util.h"
 #include "ml/threadval.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 namespace ml {
 
-class DebDraw;
 class EventView;
 class Scn;
 
@@ -40,15 +41,28 @@ public:
     result.unknown007(position);
     return result;
   }
-  // Inferred role: point transformed by a matrix (the translation row of the point's translation matrix multiplied by the matrix); original name unknown.
-  static mm::Vec3 unknown010(const mm::Mat44 &matrix, const mm::Vec3 &point) {
+  // Inferred role: point transformed by a matrix (the last row of the point's translation matrix multiplied by the matrix); original name unknown.
+  // The whole row is returned: with a Vec3 the w column is dropped before the inlining and ScnDebugManipuRot::renderHalfCircle (1.0.0: 0x7100748f90) loads other matrix elements again
+  // (580 of 618 instructions aligned).
+  static mm::Vec4 unknown010(const mm::Mat44 &matrix, const mm::Vec3 &point) {
     mm::Mat44 world;
     world.unknown007(point);
     world.unknown002(world, matrix);
-    return mm::Vec3(world.rows[3][0], world.rows[3][1], world.rows[3][2]);
+    return mm::Vec4(world.rows[3][0], world.rows[3][1], world.rows[3][2], world.rows[3][3]);
   }
   // Inferred role: the screen line from the origin to an axis end hits the pick rectangle and the axis is not locked; original name unknown.
   bool unknown006(const mm::Vec3 &axis, const mm::Vec3 &origin, const mm::Rect<int> &rect, int mask) const { return ScnUtil::checkLineRect(axis, origin, rect) && (unknown14 & mask) == 0; }
+  // Inferred role: draws the outline of the screen square of the free move; original name unknown.
+  // The colour choice before it stays in the callers: with it the helper is not inlined (991 instructions against 1037 in ScnDebugManipuScale::render).
+  static void unknown012(DebDraw *debDraw, const mm::Vec3 &first, const mm::Vec3 &second, const mm::Vec3 &third, const mm::Vec3 &fourth) {
+    debDraw->begin(3, 5);
+    debDraw->add(first);
+    debDraw->add(second);
+    debDraw->add(third);
+    debDraw->add(fourth);
+    debDraw->add(first);
+    debDraw->end();
+  }
   ScnDebugManipuObj(SCNMANIPU type, Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale);
   virtual ~ScnDebugManipuObj() {}
   virtual bool checkMouseButtonDown(EventView *event) = 0;

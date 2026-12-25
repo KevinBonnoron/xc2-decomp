@@ -107,6 +107,38 @@ public:
     u16 unknown08;         // Inferred role: light index; original member name unknown.
   };
 
+  // Inferred role: layout of the light uniform block filled by render (unknowne0 of the view info); original type name unknown. Evidence: the stores of
+  // DrShdLgtClustered::render (0x71008926a4).
+  struct unknown009 {
+    f32 unknown00[16];
+    f32 unknown40[4];
+    f32 unknown50;
+    f32 unknown54;
+    f32 unknown58;
+    f32 unknown5c;
+    f32 unknown60;
+    f32 unknown64;
+    f32 unknown68;
+    f32 unknown6c;
+    f32 unknown70;
+    f32 unknown74;
+    f32 unknown78;
+    f32 unknown7c;
+    f32 unknown80;
+    f32 unknown84;
+    f32 unknown88;
+    f32 unknown8c;
+    f32 unknown90[16];
+    f32 unknownd0[8];
+    f32 unknownf0[8];
+    f32 unknown110[4];
+    f32 unknown120[4];
+    f32 unknown130[4];
+    f32 unknown140[8];
+    f32 unknown160[24];
+    f32 unknown1c0[4];
+  };
+
   DrShdLgtClustered(DrMan *drMan, bool isLowResolution);
   ~DrShdLgtClustered() override;
   void createWork();
@@ -169,6 +201,7 @@ public:
 static_assert(sizeof(DrShdLgtClustered::unknown001) == 0x14, "");
 static_assert(sizeof(DrShdLgtClustered::unknown004) == 0x30, "");
 static_assert(sizeof(DrShdLgtClustered::unknown005) == 0x40, "");
+static_assert(sizeof(DrShdLgtClustered::unknown009) == 0x1d0, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown15c) == 0x15c, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown160) == 0x160, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown168) == 0x168, "");
