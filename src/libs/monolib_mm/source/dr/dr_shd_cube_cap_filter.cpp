@@ -7,6 +7,7 @@
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
+#include "dr/dr_shd_post_uniform.h"
 #include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_render_array.h"
 #include "grlib/cglib_shader.h"
@@ -28,8 +29,7 @@ void DrShdCubeCapFilter::applyBoxFiltering(DrPixlRenderCubeMapMipMap *source, Dr
   DrShdDataObj *shader = shdList->getDebugShdObj(9);
   shdList->bindShdVertex();
   shader->setupShader(0u);
-  grlib::CGLibUniformEtcUtility uniform(shader);
-  uniform.setUseUniformBlock("U_POST");
+  grlib::CGLibUniformEtcUtility uniform = unknown907(shader, "U_POST");
   u32 matOffset = uniform.unknown001("gmat");
   u32 calcOffset = uniform.unknown001("calc[0]");
   u32 lodOffset = uniform.unknown001("lod");
@@ -72,9 +72,7 @@ void DrShdCubeCapFilter::applyBoxFiltering(DrPixlRenderCubeMapMipMap *source, Dr
         lod = mm::Vec4::unitX * static_cast<f32>(sourceLevel);
         uniform.setVec4SetVec4(lodOffset, lod);
         uniform.setMat44SetMat44(matOffset, matrix);
-        uniform.updateData();
-        uniform.setUniformBlock();
-        shdList->renderQuads();
+        ML_DRAW_QUADS_WITH_UNIFORM(uniform, shdList);
         uniform.unknown20.Rebuilding();
         static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
         target->setColorInvalidate();

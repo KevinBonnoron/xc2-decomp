@@ -18,6 +18,7 @@
 #include "dr/dr_shd_lgt_global_ibl.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
+#include "dr/dr_shd_post_uniform.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_render_array.h"
@@ -174,8 +175,7 @@ void DrPixlPostObjCubeMapIBL::render() {
   shader->setDeclarationIdx(shader->getDeclarationOfs("USE_CUBE_ARRAY_TEX"), 2);
   shdList->bindQuadsTex();
   shader->setupShader(0u);
-  grlib::CGLibUniformEtcUtility uniform(shader);
-  uniform.setUseUniformBlock("U_PASS");
+  grlib::CGLibUniformEtcUtility uniform = unknown907(shader, "U_PASS");
   u32 matOffset = uniform.unknown001("gMat");
   u32 passOffset = uniform.unknown001("gPassParm");
   int curLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCur");
@@ -196,9 +196,7 @@ void DrPixlPostObjCubeMapIBL::render() {
       uniform.setVec4SetVec4(passOffset, passParm);
       unknown906(face, matrix);
       uniform.setMat44SetMat44(matOffset, matrix);
-      uniform.updateData();
-      uniform.setUniformBlock();
-      shdList->renderQuads();
+      ML_DRAW_QUADS_WITH_UNIFORM(uniform, shdList);
       uniform.unknown20.Rebuilding();
       static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
       target->setColorInvalidate();

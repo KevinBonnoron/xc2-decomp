@@ -18,6 +18,7 @@
 #include "dr/dr_shd_lgt_global_ibl.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
+#include "dr/dr_shd_post_uniform.h"
 #include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_render_array.h"
 #include "grlib/cglib_shader.h"
@@ -197,10 +198,8 @@ void DrPixlPostObjCubeMapMultiIBL::relightCubeMap2(DrRequetIBL &request) {
   shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_STATIC"), staticIndex);
   shdList->bindQuadsTex();
   shader->setupShader(0u);
-  grlib::CGLibUniformEtcUtility uniform(shader);
-  uniform.setUseUniformBlock("U_CMN");
-  grlib::CGLibUniformEtcUtility passUniform(shader);
-  passUniform.setUseUniformBlock("U_PASS");
+  grlib::CGLibUniformEtcUtility uniform = unknown907(shader, "U_CMN");
+  grlib::CGLibUniformEtcUtility passUniform = unknown907(shader, "U_PASS");
   u32 lightOffset = uniform.unknown001("gLgt[0]");
   u32 parmOffset = uniform.unknown001("gParm[0]");
   u32 matrixOffset = passUniform.unknown001("gmat");
@@ -276,9 +275,7 @@ void DrPixlPostObjCubeMapMultiIBL::relightCubeMap2(DrRequetIBL &request) {
       lod[3] = 0.0f;
       passUniform.setF32SetVec4(lodOffset, lod);
       target->setMipmapRenderTarget(static_cast<grlib::GrlCubeMapFace>(face), request.unknown00, mip);
-      passUniform.updateData();
-      passUniform.setUniformBlock();
-      shdList->renderQuads();
+      ML_DRAW_QUADS_WITH_UNIFORM(passUniform, shdList);
       target->setColorInvalidate();
     }
   }
