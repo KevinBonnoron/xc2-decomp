@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "dr/dr_anm_hermite.h"
 #include "dr/dr_calc_clip_man.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_man.h"
@@ -113,16 +114,7 @@ f32 DrResMdoPosInstAnm::getHermiteAttr(const MdsInstAnmInf *inf, f32 frame) cons
       if (prev->unknown0f & 1) {
         return prev->unknown08;
       }
-      f32 prevFrame = prev->unknown0c;
-      f32 length = keyFrame - prevFrame;
-      f32 t = (frame - prevFrame) / length;
-      f32 t2 = t * t;
-      f32 t3 = t * t2;
-      f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-      f32 h10 = t3 - 2.0f * t2 + t;
-      f32 h01 = 3.0f * t2 - 2.0f * t3;
-      f32 h11 = t3 - t2;
-      return prev->unknown08 * h00 + prev->unknown00 * h10 + key->unknown08 * h01 + key->unknown04 * h11;
+      return unknown201(prev, key, frame);
     }
   }
   return 0.0f;

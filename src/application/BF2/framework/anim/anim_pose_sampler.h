@@ -4,6 +4,7 @@
 #include "anm/anm_extra_truck.h"
 #include "anm/anm_skeleton.h"
 #include "framework/anim/anim_manager.h"
+#include "mm_mtl/reference_object.h"
 #include "types.h"
 
 namespace anm {
@@ -17,18 +18,9 @@ namespace fw {
 
 // Inferred helper shared by the unbind functions of the pose samplers; original name unknown.
 template <typename Sampler> static inline void unknown001(Sampler &sampler) {
-  if (sampler.unknown18 != nullptr) {
-    sampler.unknown18->release();
-    sampler.unknown18 = nullptr;
-  }
-  if (sampler.unknown20 != nullptr) {
-    sampler.unknown20->release();
-    sampler.unknown20 = nullptr;
-  }
-  if (sampler.unknown28 != nullptr) {
-    sampler.unknown28->release();
-    sampler.unknown28 = nullptr;
-  }
+  mm::mtl::safeRelease(sampler.unknown18);
+  mm::mtl::safeRelease(sampler.unknown20);
+  mm::mtl::safeRelease(sampler.unknown28);
   sampler.unknown30 = 0xffff;
 }
 

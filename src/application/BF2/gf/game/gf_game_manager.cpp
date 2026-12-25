@@ -357,7 +357,7 @@ void GfGameManager::gevBladeEnable(u32 blade) {
   if (fieldTime != nullptr) {
     SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);
     if (dataBlade.unknown08 == 0) {
-      dataBlade.unknown08 = reinterpret_cast<const u32 &>(fieldTime->getElapseTime());
+      dataBlade.unknown08 = fieldTime->getElapseTime().unknown002();
     }
   }
 }

@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_rain_drop.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
@@ -18,13 +19,7 @@ DrPixlPostObjRainDrop::DrPixlPostObjRainDrop(DrMan *drMan, DrPixlMan *pixlMan, D
   m_drPixlRenderTarget = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
 }
 
-DrPixlPostObjRainDrop::~DrPixlPostObjRainDrop() {
-  DrPixlRenderTarget *renderTarget = m_drPixlRenderTarget;
-  if (renderTarget != nullptr) {
-    delete renderTarget;
-    m_drPixlRenderTarget = nullptr;
-  }
-}
+DrPixlPostObjRainDrop::~DrPixlPostObjRainDrop() { MTL_SAFE_DELETE(m_drPixlRenderTarget); }
 
 void DrPixlPostObjRainDrop::resetColorBuff() {}
 

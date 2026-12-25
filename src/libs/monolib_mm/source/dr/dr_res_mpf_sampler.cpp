@@ -1,4 +1,5 @@
 #include "dr/dr_res_mpf_sampler.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_shd_set.h"
@@ -56,10 +57,7 @@ DrResMpfSampler::~DrResMpfSampler() { samplerRelease(); }
 
 void DrResMpfSampler::samplerRelease() {
   for (int i = 0; i < 3; i++) {
-    if (unknown08[i] != nullptr) {
-      delete unknown08[i];
-      unknown08[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown08[i]);
   }
 }
 

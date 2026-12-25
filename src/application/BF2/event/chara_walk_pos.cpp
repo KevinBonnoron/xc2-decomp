@@ -21,19 +21,6 @@
 
 namespace event {
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a
-// sibling build gives a symbol. The angle brought within half a turn of the base, user CharaWalkPos::update (0x71000cd2bc). The first loop written
-// in place compares `angle, base - pi` or `base - pi, angle` both at its head and at its latch, the game swaps only the head.
-static f32 wrapAngle(f32 angle, f32 base) {
-  while (angle < base - 3.1415927f) {
-    angle += 6.2831855f;
-  }
-  while (base + 3.1415927f < angle) {
-    angle -= 6.2831855f;
-  }
-  return angle;
-}
-
 inline void CharaWalkPos::unknown001(bool secondFoot) {
   if (unknown20 == 0) {
     CharaUtil::setGravity(unknown08, true);
@@ -97,7 +84,7 @@ ICmd::RESULT CharaWalkPos::update(const Param &param) {
       case 4:
       case 7:
       case 8:
-        rotY = wrapAngle(rotY, rot.y);
+        rotY = mm::unknown032(rotY, rot.y);
         if (fabsf(rot.y - rotY) > 0.43633232f) {
           if (chara->isTurnable()) {
             gf::GfGameUtil::ExecTurnCmdInfo info;

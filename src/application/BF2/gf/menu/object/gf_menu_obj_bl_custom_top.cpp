@@ -18,7 +18,6 @@
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -41,11 +40,7 @@ void GfMenuObjBlCustomTop::initialize() {
 // __LINE__ must be 74 as in the original file: it is the line argument of operator new.
 #line 74
     MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    mainListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-    if (mainListener != nullptr) {
-      mainListener->release();
-    }
+    unknown172(main, mainListener);
     {
       GfMenuBladeList::DriverSetup setup;
       setup.unknown14 = 1;
@@ -67,11 +62,7 @@ void GfMenuObjBlCustomTop::initialize() {
 // __LINE__ must be 179 as in the original file: it is the line argument of operator new.
 #line 179
       DrSelectListener *selectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DrSelectListener(this);
-      selectListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(select.unknown10, selectListener);
-      if (selectListener != nullptr) {
-        selectListener->release();
-      }
+      unknown172(select, selectListener);
     }
     GfMenuObject::initialize();
   }

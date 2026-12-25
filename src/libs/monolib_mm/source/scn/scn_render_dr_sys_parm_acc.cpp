@@ -1,4 +1,5 @@
 #include "scn/scn_render_dr_sys_parm_acc.h"
+#include "mm_math/mm_math.h"
 
 #include "cloud/cloud_man.h"
 #include "dr/dr_ini_sys.h"
@@ -490,7 +491,7 @@ u32 ScnRenderDrSysParmAcc::getIrrVolCascadeMax() const {
   DrIrrVolMan *irrVolMan = m_drMan->m_drIrrVolMan;
   u32 cascadeNum = irrVolMan->unknown1c4;
   u32 cascadeMax = irrVolMan->unknown08->unknown20;
-  return cascadeNum < cascadeMax ? cascadeNum : cascadeMax;
+  return mm::min(cascadeNum, cascadeMax);
 }
 
 void ScnRenderDrSysParmAcc::getIrrVolVolumeArea(u32 cascade, mm::Aabb &area) const { m_drMan->m_drIrrVolMan->getVolumeArea(cascade, area); }

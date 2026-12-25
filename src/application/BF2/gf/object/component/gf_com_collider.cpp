@@ -7,6 +7,7 @@
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/gf_obj.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 
 namespace gf {
@@ -32,10 +33,7 @@ void GfComCollider::cleanup() {
       coli->setListener(nullptr);
       coli->setColiUserData(nullptr);
     }
-    if (unknown18[i] != nullptr) {
-      unknown18[i]->release();
-      unknown18[i] = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown18[i]);
   }
 
   unknown18.clear();

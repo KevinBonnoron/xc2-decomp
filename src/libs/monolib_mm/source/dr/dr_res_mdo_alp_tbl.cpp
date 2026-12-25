@@ -7,6 +7,7 @@
 #include "dr/dr_res_mdo_lod_obj.h"
 #include "dr/dr_res_mdo_lod_parts.h"
 #include "dr/dr_res_mdo_mesh_obj.h"
+#include "ml/align.h"
 
 namespace ml {
 
@@ -22,7 +23,7 @@ int DrResMdoAlpTbl::setup(const u8 *resource, u8 *work) {
   unknown40 = reinterpret_cast<const unknown003 *>(reinterpret_cast<const u8 *>(data) + data->unknown00);
   unknown48 = data->unknown04;
   s32 count = data->unknown04;
-  u32 alignedCount = count + (4 - count % 4) % 4;
+  u32 alignedCount = unknown990<4>(count);
   createInstansBuffer(alignedCount * 8);
   for (u32 i = 0; i < unknown48; i++) {
     unknown30[i] = 1.0f;
@@ -39,7 +40,7 @@ int DrResMdoAlpTbl::setup(const u8 *resource, u8 *work) {
 int DrResMdoAlpTbl::setupCnt(u32 count, u8 *work) {
   unknown48 = count;
   unknown40 = nullptr;
-  u32 alignedCount = count + (-count & 3);
+  u32 alignedCount = unknown991<4>(count);
   unknown30 = reinterpret_cast<f32 *>(work);
   createInstansBuffer(alignedCount * 8);
   for (u32 i = 0; i < unknown48; i++) {
@@ -114,7 +115,7 @@ void DrResMdoAlpTbl::release(DrResMdoAlpTbl *&table) {
 DrResMdoAlpTbl::DrResMdoAlpTbl() {}
 
 int DrResMdoAlpTbl::calcCntWorkSize(u32 count) {
-  u32 aligned = count + (-count & 3);
+  u32 aligned = unknown991<4>(count);
   u32 words = count >> 5;
   if ((count & 0x1f) != 0) {
     words++;

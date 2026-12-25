@@ -1,4 +1,5 @@
 #include "ml/work_cpu.h"
+#include "mtl/mem_release.h"
 
 #include <algorithm>
 
@@ -1124,10 +1125,7 @@ bool WorkCpu::releaseGroupHandle(int handle) {
       if (&*it == group) {
         for (u32 i = 0; i < get()->m_cpuNum; i++) {
           it->unknown08[i]->release();
-          if (it->unknown08[i] != nullptr) {
-            delete it->unknown08[i];
-            it->unknown08[i] = nullptr;
-          }
+          MTL_SAFE_DELETE(it->unknown08[i]);
         }
         cpu->unknown280.erase(it);
         break;

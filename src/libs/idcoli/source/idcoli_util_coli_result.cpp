@@ -7,6 +7,19 @@
 
 namespace idcoli {
 
+// Inferred helper: writes the unit normal of a contact and returns the distance between the centers; original name unknown. Evidence: the same four statements
+// start the contact of isSphereSphere, isSphereCapsule, isCapsuleSphere and isCapsuleCapsule. The reciprocal is taken before the normal is copied and scaled in
+// place, so the loads inside operator*= are forwarded from the copy (x * inverse, as the game) and the stores interleave with the products. The two arms that
+// follow in each test are not in it: a helper that holds them merges them into one fcsel (90 of the 93 instructions of isSphereSphere with the radii as
+// `const f32 &`, 83 with the radii by value), where the game keeps two arms (ruling 8).
+static f32 unknown083(mm::Vec3 &normal, const mm::Vec3 &delta, f32 lengthSq) {
+  f32 length = sqrtf(lengthSq);
+  f32 inverse = 1.0f / length;
+  normal = delta;
+  normal *= inverse;
+  return length;
+}
+
 bool IDColiUtilColiResult::isSphereSphere(IDColiResult &result, const IDColiInput &input, const void *data) {
   const CLSphereWork *sphere = static_cast<const CLSphereWork *>(data);
   f32 x = input.sphere.unknown00.x - sphere->unknown00.x;
@@ -25,17 +38,7 @@ bool IDColiUtilColiResult::isSphereSphere(IDColiResult &result, const IDColiInpu
     arg.unknown00 = arg.unknown10 * (sphere->unknown10 * 0.5f);
     distance = 0.0f;
   } else {
-    f32 length = sqrtf(lengthSq);
-    // The contact block below is repeated in isSphereSphere, isSphereCapsule, isCapsuleSphere and isCapsuleCapsule, as in the game (ruling 8). Three
-    // forms of a file-local helper holding it (arg, normal, lengthSq, radius, other radius; 2026-12-04) were measured on isSphereSphere against the
-    // game's 93 instructions: scalars by value 83 (the radii are loaded before the branch), a by-value normal 83, radii as `const f32 &` 90. Every
-    // helper form merges the two arms into one fcsel (the radius loads are speculated), where the game keeps two arms and loads the radius after the
-    // stores to arg.
-    // The reciprocal is taken before the normal is copied into arg.unknown10 and scaled in place, so the loads inside operator*= are forwarded from
-    // the copy (x * inverse, as the game) and the stores interleave with the products.
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = mm::Vec3(x, y, z);
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, mm::Vec3(x, y, z), lengthSq);
     // The contact point is the normal scaled by its distance from the center of the tested object: the radius of that object when the centers are further
     // apart, otherwise length less 0.4 times the other radius. The products put the
     // scalar first (the loads of arg.unknown10 rank after the scalar in the radius branch, and the y and z products are shared by both branches).
@@ -306,13 +309,7 @@ bool IDColiUtilColiResult::isSphereCapsule(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere.unknown00 - capsule->unknown00;
-  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule->unknown001(delta);
   mm::Vec3 offset = capsule->unknown20 * rate;
   mm::Vec3 normal = delta - offset;
   f32 range = sphere.unknown10 + capsule->unknown50;
@@ -328,11 +325,7 @@ bool IDColiUtilColiResult::isSphereCapsule(IDColiResult &result, const IDColiInp
     arg.unknown00 = arg.unknown10 * (capsule->unknown50 * 0.5f);
     distance = 0.0f;
   } else {
-    // Contact block as in isSphereSphere (ruling 8, helper forms measured there).
-    f32 length = sqrtf(lengthSq);
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = normal;
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, normal, lengthSq);
     if (length > capsule->unknown50) {
       arg.unknown00 = mm::Vec3(capsule->unknown50 * arg.unknown10.x, capsule->unknown50 * arg.unknown10.y, capsule->unknown50 * arg.unknown10.z);
     } else {
@@ -421,13 +414,7 @@ bool IDColiUtilColiResult::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere->unknown00 - capsule.unknown00;
-  f32 rate = delta.unknown005(capsule.unknown20) * capsule.unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule.unknown001(delta);
   mm::Vec3 normal = capsule.unknown20 * rate - delta;
   f32 range = sphere->unknown10 + capsule.unknown50;
   f32 lengthSq = normal.unknown005(normal);
@@ -442,11 +429,7 @@ bool IDColiUtilColiResult::isCapsuleSphere(IDColiResult &result, const IDColiInp
     arg.unknown00 = arg.unknown10 * (sphere->unknown10 * 0.5f);
     distance = 0.0f;
   } else {
-    // Contact block as in isSphereSphere (ruling 8, helper forms measured there).
-    f32 length = sqrtf(lengthSq);
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = normal;
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, normal, lengthSq);
     if (length > sphere->unknown10) {
       arg.unknown00 = mm::Vec3(sphere->unknown10 * arg.unknown10.x, sphere->unknown10 * arg.unknown10.y, sphere->unknown10 * arg.unknown10.z);
     } else {
@@ -534,11 +517,7 @@ bool IDColiUtilColiResult::isCapsuleCapsule(IDColiResult &result, const IDColiIn
     arg.unknown00 = arg.unknown10 * (capsule->unknown50 * 0.5f);
     distance = 0.0f;
   } else {
-    // Contact block as in isSphereSphere (ruling 8, helper forms measured there).
-    f32 length = sqrtf(lengthSq);
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = delta;
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, delta, lengthSq);
     if (length > capsule->unknown50) {
       arg.unknown00 = mm::Vec3(capsule->unknown50 * arg.unknown10.x, capsule->unknown50 * arg.unknown10.y, capsule->unknown50 * arg.unknown10.z);
     } else {

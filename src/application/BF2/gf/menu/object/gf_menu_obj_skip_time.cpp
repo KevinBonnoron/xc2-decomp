@@ -9,7 +9,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_time_plugin.h"
 #include "ui/ui_object_acc.h"
 
@@ -25,21 +24,13 @@ void GfMenuObjSkipTime::initialize() {
 // __LINE__ must be 98 as in the original file: it is the line argument of operator new.
 #line 98
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(0x6d, main);
   u32 skipTime = acc.searchChild("LAY_skiptime_main");
 // __LINE__ must be 104 as in the original file: it is the line argument of operator new.
 #line 104
   TimeChangeListener *timeChangeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TimeChangeListener(this);
-  timeChangeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(skipTime, timeChangeListener);
-  if (timeChangeListener != nullptr) {
-    timeChangeListener->release();
-  }
+  unknown173(skipTime, timeChangeListener);
   GfMenuObject::initialize();
 }
 

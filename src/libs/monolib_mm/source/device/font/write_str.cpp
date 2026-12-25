@@ -1,10 +1,10 @@
 #include "font/write_str.h"
 
+#include <string.h>
+
 #include "font/file.h"
 #include "font/font_sys.h"
 #include "font/stream.h"
-#include <string.h>
-
 #include "types.h"
 
 WriteStr::WriteStr() {

@@ -133,10 +133,11 @@ void MoveUtilField::updateBrake(const fw::UpdateInfo &info, GfComPropertyPc &pro
   property.unknown80 = packet.unknown00;
 }
 
-void MoveUtilField::updateMoveTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) {
+// Inferred role: turns towards a direction with one of the move params (shared by updateMoveTurn, updateMoveWalkTurn and updateMoveWaterTurn); original name unknown.
+static inline void unknown001(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction, u32 paramIndex) {
   GfMoveTurnControler::Packet packet;
   packet.unknown00 = property.unknown94;
-  packet.m_paramAdapter = property.m_propertyField.unknown004(4);
+  packet.m_paramAdapter = property.m_propertyField.unknown004(paramIndex);
   packet.unknown10 = direction;
   packet.unknown20 = property.unknown1e0;
   GfMoveTurnControler controler;
@@ -144,16 +145,9 @@ void MoveUtilField::updateMoveTurn(const fw::UpdateInfo &info, GfComPropertyPc &
   property.unknown94 = packet.unknown00;
 }
 
-void MoveUtilField::updateMoveWalkTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) {
-  GfMoveTurnControler::Packet packet;
-  packet.unknown00 = property.unknown94;
-  packet.m_paramAdapter = property.m_propertyField.unknown004(5);
-  packet.unknown10 = direction;
-  packet.unknown20 = property.unknown1e0;
-  GfMoveTurnControler controler;
-  controler.update(info, packet);
-  property.unknown94 = packet.unknown00;
-}
+void MoveUtilField::updateMoveTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) { unknown001(info, property, direction, 4); }
+
+void MoveUtilField::updateMoveWalkTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) { unknown001(info, property, direction, 5); }
 
 void MoveUtilField::updateMoveJump(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   GfMoveJumpControler controler;
@@ -263,16 +257,7 @@ void MoveUtilField::updateMoveSwim(const fw::UpdateInfo &info, GfComPropertyPc &
   property.unknown94 = packet.unknown10;
 }
 
-void MoveUtilField::updateMoveWaterTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) {
-  GfMoveTurnControler::Packet packet;
-  packet.unknown00 = property.unknown94;
-  packet.m_paramAdapter = property.m_propertyField.unknown004(11);
-  packet.unknown10 = direction;
-  packet.unknown20 = property.unknown1e0;
-  GfMoveTurnControler controler;
-  controler.update(info, packet);
-  property.unknown94 = packet.unknown00;
-}
+void MoveUtilField::updateMoveWaterTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) { unknown001(info, property, direction, 11); }
 
 void MoveUtilField::updateMoveWaterSink(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   GfMoveWaterSinkControler controler;

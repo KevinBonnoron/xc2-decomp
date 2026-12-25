@@ -8,6 +8,7 @@
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_transform_util.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
@@ -112,7 +113,7 @@ void Dynamics::notifyMovement(const mm::Vec3 &position, const mm::Quat &rotation
   if (unknown19c > 0.0f) {
     mm::Vec3 axis = delta.unknown10.rotate(mm::Vec3::unitZ);
     f32 dot = mm::Vec3::unitZ.unknown005(axis);
-    f32 cosine = dot < -1.0f ? -1.0f : (dot > 1.0f ? 1.0f : dot);
+    f32 cosine = mm::clamp(dot, -1.0f, 1.0f);
     f32 ratio = acosf(cosine) / unknown19c;
     if (ratio > 1.0f) {
       f32 t = 1.0f / ratio;

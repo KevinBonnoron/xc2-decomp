@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_res.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
@@ -27,10 +28,7 @@ void DrResMdoSeamTexList::release() {
     for (int i = 0; i < unknown3e; i++) {
       unknown20[i].release();
     }
-    if (m_buffer != nullptr) {
-      mtl::MemManager::deallocate(m_buffer, 0, false);
-      m_buffer = nullptr;
-    }
+    MTL_SAFE_FREE(m_buffer);
   }
   unknown28 = nullptr;
   unknown3e = 0;

@@ -3,11 +3,8 @@
 
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
-
-namespace mm {
-struct Vec3NA;
-}
 
 namespace ml {
 class DrCalcViewWork;
@@ -155,11 +152,10 @@ static_assert(sizeof(MdsMpfAutoPosTree) == 0x20, "");
 // Inferred role: position data of the auto mpf resource; original type name unknown.
 // Layout evidence: DrMdoCtlMpfAuto::gridColiInstPosRangeChk (1.0.0: 0x71007fd448): the elements are 0xc0 bytes apart (0x71007fd520), the bounds at +0xa0..+0xac and the layer mask at +0xb4 are read.
 struct MdsMpfAutoPosData {
-  u8 _00[0x34 - 0x00];
-  f32 unknown34; // Inferred role: height; original member name unknown.
-  u8 _38[0x40 - 0x38];
+  mm::Mat44 unknown00; // Inferred role: matrix applied to the hit point and normal; original member name unknown.
   mm::Mat44 unknown40; // Inferred role: matrix of the position data, applied to the current point; original member name unknown.
-  u8 _80[0x90 - 0x80];
+  f32 unknown80[3];    // Inferred role: reciprocal of the ray direction; original member name unknown.
+  u8 _8c[0x90 - 0x8c];
   mm::Vec3 unknown90; // Inferred role: direction of the collision ray in the space of the position data; original member name unknown.
   f32 unknowna0;      // Inferred role: maximum x; original member name unknown.
   f32 unknowna4;      // Inferred role: maximum z; original member name unknown.
@@ -177,7 +173,12 @@ static_assert(sizeof(MdsMpfAutoPosData) == 0xc0, "");
 
 // Inferred role: node of the hlv poli tree of the auto mpf resource; original type name unknown.
 struct MdsMpfAutoHlvPoliTree {
-  u8 _00[0x24 - 0x00];
+  f32 unknown00[3]; // Inferred role: box maximum; original member name unknown.
+  f32 unknown0c[3]; // Inferred role: box minimum; original member name unknown.
+  u32 unknown18;    // Inferred role: first child index or polygon index; original member name unknown.
+  u16 unknown1c;    // Inferred role: child count; original member name unknown.
+  u16 unknown1e;    // Inferred role: polygon count; original member name unknown.
+  u32 unknown20;    // Inferred role: layer mask; original member name unknown.
 };
 
 static_assert(sizeof(MdsMpfAutoHlvPoliTree) == 0x24, "");
@@ -198,9 +199,8 @@ static_assert(sizeof(unknown512) == 0x08, "");
 // Evidence: StockWorkPoint (0x71007fd6ac) copies 0x20 bytes from 0xd0 to the elements of the tables at 0x108, and setHeMemWork (0x71007fb4b4)
 // copies count << 5 bytes of them into the work block.
 struct unknown513 {
-  f32 unknown00; // Inferred role: x; original member name unknown.
-  f32 unknown04; // Inferred role: height; original member name unknown.
-  f32 unknown08; // Inferred role: z; original member name unknown.
+  // Layout evidence: DrMdoCtlMpfAuto::caclTreePoliColi (1.0.0: 0x71007fcdd0) reads the three components through the conversion of the 12 byte vector.
+  mm::Vec3NA unknown00; // Inferred role: position; original member name unknown.
   // The game uses both views of the color: StockTempPoint (0x71007fcd1c) copies the whole word, calcColiChk (0x71007fb64c) writes its bytes.
   union {
     u32 unknown0c;        // Inferred role: color word; original member name unknown.

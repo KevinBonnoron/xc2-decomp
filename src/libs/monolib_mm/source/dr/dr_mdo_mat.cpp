@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -18,7 +19,6 @@
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_res_mdo_mat.h"
-#include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_mdo_tex_list.h"
 #include "dr/dr_res_mdo_uniform_block.h"
 #include "dr/dr_res_mdo_vertex.h"
@@ -34,6 +34,7 @@
 #include "grlib/cglib_one_uniform_block.h" // IWYU pragma: keep
 #include "grlib/cglib_tri_uniform_block.h" // IWYU pragma: keep
 #include "grlib/cglib_uniform_array.h"
+#include "ml/align.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_math.h"
@@ -505,9 +506,9 @@ void DrMdoMat::initMaterial(const u8 *matData, const u8 *vertexData, const u8 *m
     size += sizeof(unknown024);
   }
   size += getNodeAnmWrkRes(mdlData, nullptr, nullptr);
-  size = unknown990(size);
+  size = unknown990<32>(size);
   size += (static_cast<u32>(header->unknown04) / 32 + 1) * 4;
-  size = unknown990(size);
+  size = unknown990<32>(size);
   int billSize = calcBillMdlInfo(mdlData, 0, isStm);
   size += billSize + sizeof(grlib::CGLibDblUniformArray);
   u8 *work = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
@@ -621,11 +622,11 @@ void DrMdoMat::initMaterial(const u8 *matData, const u8 *vertexData, const u8 *m
     }
   }
   offset += getNodeAnmWrkRes(mdlData, work + offset, unknown30);
-  offset = unknown990(offset);
+  offset = unknown990<32>(offset);
   unknown30->unknown108 = static_cast<u32 *>(static_cast<void *>(work + offset));
   offset += static_cast<u32>(header->unknown04) / 32 * 4;
   offset += 4;
-  offset = unknown990(offset);
+  offset = unknown990<32>(offset);
   createBillMdlInfo(unknown30, work + offset, mdlData, header->unknown08, isStm);
   unknown30->unknown90 = static_cast<grlib::CGLibDblUniformArray *>(static_cast<void *>(work + (offset + billSize)));
   DrShdUniformBlockMan::createUniformMaterialObj(unknown30->unknown90, techniques, matData, matData, reinterpret_cast<const MdsMatInfoHeader *>(matData + header->unknown00), header->unknown04);
@@ -712,9 +713,9 @@ void DrMdoMat::initMpfMaterial(const u8 *matData, const u8 *vertexData, const u8
     texCount = DrResMdoTexList::calcTextureMax(texData);
     size = texCount * 8 + 0x180;
   }
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   size += (header->unknown04 / 32 + 1) * 4;
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   if (header->unknown14 != 0) {
     size += 0x28;
   }
@@ -748,10 +749,10 @@ void DrMdoMat::initMpfMaterial(const u8 *matData, const u8 *vertexData, const u8
       }
     }
   }
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   unknown30->unknown108 = static_cast<u32 *>(static_cast<void *>(work + size));
   size += (header->unknown04 / 32 + 1) * 4;
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   if (header->unknown14 != 0) {
     unknown30->unknown90 = static_cast<grlib::CGLibDblUniformArray *>(static_cast<void *>(work + size));
     size += 0x28;
@@ -1020,7 +1021,7 @@ int DrMdoMat::getFlagWaveRes(const u8 *data, u32 offset, u8 *work, MdoWrkMatRes 
 // Inferred role: counts an item of a uniform array with num buffers, padded to 256 bytes; original name unknown. Used by createBillMdlInfo
 // (0x7100828888) for the one buffer and the two buffer arrays; with the two statements written in the loops it has 340 of 345 aligned instructions
 // and two wrong branch targets.
-template <int num, typename T> static void unknown903(grlib::CGLibUniformArray<T> *array, u32 size) { array->unknown0c += (size + (0x100 - size % 0x100) % 0x100) * num; }
+template <int num, typename T> static void unknown903(grlib::CGLibUniformArray<T> *array, u32 size) { array->unknown0c += unknown990<256>(size) * num; }
 
 void DrMdoMat::createBillMdlInfo(MdoWrkMatRes *matRes, u8 *work, const u8 *mdlData, int declarationNum, bool isInstance) {
   const unknown022 *header = reinterpret_cast<const unknown022 *>(mdlData);
@@ -1130,23 +1131,14 @@ void DrMdoMat::createBillMdlInfo(MdoWrkMatRes *matRes, u8 *work, const u8 *mdlDa
 }
 
 void DrMdoMat::releaseBaseMapSeamMat(MdoWrkMatRes *matRes) {
-  if (matRes->m_drResMdoVertex != nullptr) {
-    delete matRes->m_drResMdoVertex;
-    matRes->m_drResMdoVertex = nullptr;
-  }
-  if (matRes->m_drResMdoTexList != nullptr) {
-    delete matRes->m_drResMdoTexList;
-    matRes->m_drResMdoTexList = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoVertex);
+  MTL_SAFE_DELETE(matRes->m_drResMdoTexList);
   matRes->unknowne8 = nullptr;
   if (matRes->m_drResMdoSampler != nullptr) {
     m_drMan->m_drMdlMan->m_drMdoSamplerMan->releaseSamplerSeamObj(matRes->m_drResMdoSampler);
     matRes->m_drResMdoSampler = nullptr;
   }
-  if (matRes->m_drShdMdoDecShdObj != nullptr) {
-    delete matRes->m_drShdMdoDecShdObj;
-    matRes->m_drShdMdoDecShdObj = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drShdMdoDecShdObj);
   matRes->m_drShdMdoExtTblObj = nullptr;
   if (matRes->unknown90 != nullptr) {
     matRes->unknown90->unknown001();
@@ -1167,19 +1159,13 @@ void DrMdoMat::releaseBaseMapSeamMat(MdoWrkMatRes *matRes) {
 }
 
 void DrMdoMat::releaseInstMapSeamMat(MdoWrkMatRes *matRes) {
-  if (matRes->m_drResMdoTexList != nullptr) {
-    delete matRes->m_drResMdoTexList;
-    matRes->m_drResMdoTexList = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoTexList);
   matRes->unknowne8 = nullptr;
   if (matRes->m_drResMdoSampler != nullptr) {
     m_drMan->m_drMdlMan->m_drMdoSamplerMan->releaseSamplerSeamObj(matRes->m_drResMdoSampler);
     matRes->m_drResMdoSampler = nullptr;
   }
-  if (matRes->m_drShdMdoDecShdObj != nullptr) {
-    delete matRes->m_drShdMdoDecShdObj;
-    matRes->m_drShdMdoDecShdObj = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drShdMdoDecShdObj);
   matRes->m_drShdMdoExtTblObj = nullptr;
   if (matRes->unknown90 != nullptr) {
     matRes->unknown90->unknown001();
@@ -1200,10 +1186,7 @@ void DrMdoMat::releaseInstMapSeamMat(MdoWrkMatRes *matRes) {
 }
 
 void DrMdoMat::releaseMpfMapSeamMat(MdoWrkMatRes *matRes) {
-  if (matRes->m_drResMdoVertex != nullptr) {
-    delete matRes->m_drResMdoVertex;
-    matRes->m_drResMdoVertex = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoVertex);
   if (matRes->m_drResMpfSampler != nullptr) {
     for (u32 i = 0; i < matRes->unknown30; i++) {
       matRes->m_drResMpfSampler[i].~DrResMpfSampler();
@@ -1214,10 +1197,7 @@ void DrMdoMat::releaseMpfMapSeamMat(MdoWrkMatRes *matRes) {
     m_drMan->m_drMdlMan->m_drMdoSamplerMan->releaseSamplerSeamObj(matRes->m_drResMdoSampler);
     matRes->m_drResMdoSampler = nullptr;
   }
-  if (matRes->m_drResMdoTexList != nullptr) {
-    delete matRes->m_drResMdoTexList;
-    matRes->m_drResMdoTexList = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoTexList);
   if (matRes->unknown90 != nullptr) {
     matRes->unknown90->unknown001();
     matRes->unknown90 = nullptr;
@@ -1301,7 +1281,7 @@ u32 DrMdoMat::getVanishEffectMax() const {
   if (!(header->unknown00 & unknown022::FLAG_UNKNOWN_13)) {
     return 0;
   }
-  return header->unknown94 > 1 ? header->unknown94 : 1;
+  return mm::max<int>(1, header->unknown94);
 }
 
 bool DrMdoMat::isFullScreenShadowMdl() const { return (unknownf8 & unknown028_18) != 0; }
@@ -1476,7 +1456,7 @@ void DrMdoMat::matCall_WaterFog(const MdsMatInfoHeader *header, int valueIndex, 
   value[5] = baseValue[5];
   value[6] = baseValue[6];
   f32 fog = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->unknown108 + -0.05f;
-  fog = fog > 0.0f ? fog : 0.0f;
+  fog = mm::max(0.0f, fog);
   fog = fog / 0.95f;
   value[9] = mm::clamp(fog, 0.0f, 1.0f);
 }
@@ -1632,10 +1612,7 @@ void DrMdoMat::releaseMat() {
     m_drMan->m_drShdMan->m_drShdMdoMan->releaseShaderObj(unknown30->m_drShdMdoDecShdObj);
     unknown30->m_drShdMdoDecShdObj = nullptr;
   }
-  if (unknown30 != nullptr) {
-    mtl::MemManager::deallocate(unknown30, 0, false);
-    unknown30 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown30);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -1972,6 +1949,19 @@ void DrMdoMat::updateTimerCalc() {
       if (info.unknown08 & 2) {
         mat.setAlpha(value * info.unknown18);
       }
+    }
+  }
+}
+
+void DrMdoMat::setupMpfResource() {
+  if (unknown30 == nullptr) {
+    return;
+  }
+  unknown30->m_drResMdoVertex = m_drMan->getMdlMan()->m_drMdoVertexMan->createVertexObj(unknown30->unknown00);
+  if (unknown30->unknownf0 != 0) {
+    unknown30->m_drResMdoTexList = m_drMan->getMdlMan()->m_drMdoTextureMan->createTextureObj(unknown30->unknown08);
+    for (int i = 0; i < unknown30->m_drResMdoTexList->unknown68; i++) {
+      unknown30->unknowne8[i] = unknown30->m_drResMdoTexList->getTexObj(i);
     }
   }
 }
