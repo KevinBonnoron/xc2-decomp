@@ -277,7 +277,7 @@ void DrResMdoSeamWrkMpf::setupMpfPoliWork(int index) {
   buff->unknown08 = data->unknown2c;
   buff->unknown04 = data->unknown28;
   buff->unknown0c = data->unknown30;
-  buff->unknown10 = reinterpret_cast<const u8 *>(data) + data->unknown00;
+  buff->unknown10 = reinterpret_cast<const MdsMpfAutoPoli *>(reinterpret_cast<const u8 *>(data) + data->unknown00);
   buff->unknown18 = reinterpret_cast<const unknown515 *>(reinterpret_cast<const u8 *>(data) + data->unknown04);
   buff->unknown20 = reinterpret_cast<const mm::Vec3NA *>(reinterpret_cast<const u8 *>(data) + data->unknown08);
   buff->unknown28 = reinterpret_cast<const mm::Vec3NA *>(reinterpret_cast<const u8 *>(data) + data->unknown0c);
