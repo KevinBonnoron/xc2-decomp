@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_man.h"
+#include "dr/dr_mdl_man.h"
 #include "mtl/mem_release.h"
 
 #include "dr/dr_ap_cache.h"
@@ -672,6 +673,31 @@ void DrPixlPostMan::fastRender() {
   }
   if (m_drPixlToonGrad != nullptr) {
     m_drPixlToonGrad->render();
+  }
+}
+
+void DrPixlPostMan::renderBegin() {
+  if (unknownf8 & FLAG_UNKNOWN_2) {
+    DrMdlMan::unknown004 *rendered = m_drMan->m_drMdlMan->unknown230;
+    bool isBloom = false;
+    if (rendered->unknown00 || rendered->unknown01) {
+      isBloom = true;
+    }
+    bool isVolume = false;
+    if (m_drMan->unknown120[m_drMan->unknown1c98]->m_godRay && (unknownf8 & FLAG_UNKNOWN_3)) {
+      isVolume = rendered->unknown02;
+    } else {
+      if (isBloom) {
+        unknownf8 |= FLAG_UNKNOWN_15;
+      }
+      return;
+    }
+    if (isBloom) {
+      unknownf8 |= FLAG_UNKNOWN_15;
+    }
+    if (isVolume) {
+      unknownf8 |= FLAG_UNKNOWN_16;
+    }
   }
 }
 

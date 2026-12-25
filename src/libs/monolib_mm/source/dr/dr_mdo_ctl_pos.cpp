@@ -299,10 +299,20 @@ bool DrMdoCtlPos::chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgInst &ar
   return isRender;
 }
 
+// Inferred role: the indices of the positions of a tree node; original name unknown.
+inline const u32 *DrMdoCtlPos::unknown805(const MdsPosRangeTreeData *tree) const { return reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(unknown1a8) + tree->unknown18); }
+
+// Inferred role: renders the shadow and the no shadow parts of the mdl entry of a lod; original name unknown.
+inline void DrMdoCtlPos::unknown804(const u32 &mdl) {
+  unknown178 |= 2;
+  partsPosShadowRender(unknown30->m_mdsMdlTopHeader + mdl);
+  partsPosNukiShadowRender(unknown30->m_mdsMdlTopHeader + mdl);
+}
+
 bool DrMdoCtlPos::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgInst &arg) {
   bool isRender = false;
   u32 count = tree->unknown1e;
-  const u32 *index = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(unknown1a8) + tree->unknown18);
+  const u32 *index = unknown805(tree);
   for (u32 i = 0; i < count; i++, index++) {
     const MdsPosKeepData *keep = m_mdsPosKeepData + *index;
     if (keep->unknown66 != 0) {
@@ -346,6 +356,45 @@ void DrMdoCtlPos::chankShadowRenderMdl(const MdsPosRangeTreeData *tree, DrPixlSh
   }
   if (tree->unknown1e != 0) {
     clipShadowRenderMdl(tree, cache);
+  }
+}
+
+void DrMdoCtlPos::clipShadowRenderMdl(const MdsPosRangeTreeData *tree, DrPixlShadowCacheObj &cache) {
+  u32 count = tree->unknown1e;
+  const u32 *index = unknown805(tree);
+  for (u32 i = 0; i < count; i++, index++) {
+    const MdsPosKeepData *keep = m_mdsPosKeepData + *index;
+    const mm::Mat44 &world = keep->unknown00;
+    if (unknown37c >= keep->unknown4c) {
+      continue;
+    }
+    const unknown018 *range = unknown1b0 + keep->unknown5c;
+    const unknown019 *lod = unknown1b8 + (range->unknown00 & 0xfffffff);
+    if (cache.unknown8f0 > 1) {
+      if (cache.unknown8f0 == 3) {
+        if (range->unknown04 > 1u) {
+          lod += 1;
+        }
+      } else {
+        lod += range->unknown04 - 1u;
+      }
+    }
+    s32 renderIndex = lod->unknown08;
+    bool isVisible = cache.clipTest(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), lod->unknown00);
+    if (renderIndex < 0) {
+      if (isVisible) {
+        f32 checkRange = unknown37c;
+        unknown37c = cache.unknown8f0 >= 1 ? 0.5f : 0.0f;
+        chankShadowRenderMdl(unknown1c0[keep->unknown60] + m_mdsPosRangeTreeData, cache);
+        unknown37c = checkRange;
+      }
+    } else if (isVisible) {
+      mm::Mat44 matrix;
+      matrix.unknown009(world, cache.unknown850);
+      grlib::CGLibEtcUniformBlock uniform;
+      unknown167(uniform, matrix);
+      unknown804(lod->unknown08);
+    }
   }
 }
 
@@ -1014,9 +1063,7 @@ void DrMdoCtlPos::shadowCacheAddRender(int index) {
           matrix.unknown009(keep->unknown00, cacheMan->m_SHCACHE_WORK_TBL[cacheMan->unknown187a8].unknown5870);
           grlib::CGLibEtcUniformBlock uniform;
           unknown167(uniform, matrix);
-          unknown178 |= 2;
-          partsPosShadowRender(unknown30->m_mdsMdlTopHeader + lod->unknown08);
-          partsPosNukiShadowRender(unknown30->m_mdsMdlTopHeader + lod->unknown08);
+          unknown804(lod->unknown08);
           break;
         }
       }
@@ -1044,6 +1091,50 @@ void DrMdoCtlPos::nomTreeShadowRenderMdl(const MdsPosRangeTreeData *tree, DrPixl
   }
   if (tree->unknown1e != 0) {
     nomTreeListShadowRenderMdl(tree, shadow);
+  }
+}
+
+void DrMdoCtlPos::nomTreeListShadowRenderMdl(const MdsPosRangeTreeData *tree, DrPixlShadowObj *shadow) {
+  u32 count = tree->unknown1e;
+  const u32 *index = unknown805(tree);
+  for (u32 i = 0; i < count; i++, index++) {
+    const MdsPosKeepData *keep = m_mdsPosKeepData + *index;
+    const mm::Mat44 &world = keep->unknown00;
+    u32 gbl = keep->unknown62;
+    if (gbl == 0 || !m_drMan->isGblIdx(gbl)) {
+      const unknown018 *range = unknown1b0 + keep->unknown5c;
+      u32 shadowFlags = shadow->unknown50;
+      u32 first = range->unknown00;
+      if ((shadowFlags & 4) == 0 || static_cast<s32>(first) < 0) {
+        DrCalcViewWork *viewWork = m_drCalcViewWork;
+        const f32 *position = world.rows[3];
+        f32 x = viewWork->unknown400.x - position[0];
+        f32 y = viewWork->unknown400.y - position[1];
+        f32 z = viewWork->unknown400.z - position[2];
+        f32 distance = x * x + y * y + z * z;
+        s32 lodCount = range->unknown04;
+        if (lodCount > 0) {
+          const unknown019 *lod = unknown1b8 + (first & 0xfffffff);
+          for (s32 j = 0; j < lodCount; j++, lod++) {
+            if (distance <= lod->unknown04 * lod->unknown04) {
+              if (shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c)) {
+                if (static_cast<s32>(lod->unknown08) < 0) {
+                  nomTreeShadowRenderMdl(unknown1c0[keep->unknown60] + m_mdsPosRangeTreeData, shadow);
+                } else {
+                  shadow->renderSetup();
+                  mm::Mat44 matrix;
+                  matrix.unknown009(world, shadow->unknowna0);
+                  grlib::CGLibEtcUniformBlock uniform;
+                  unknown167(uniform, matrix);
+                  unknown804(lod->unknown08);
+                }
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
   }
 }
 

@@ -127,7 +127,7 @@ public:
   void partsInstanceZPrepassRender(const MdoInstancePrePassArg &arg);
   void partsInstanceZPrepassBillRender(const MdoInstancePrePassArg &arg);
   void partsInstanceThicknessRender(const MdoInstancePrePassArg &arg);
-  void createInstanceOccBuff(const MdsMdlTopHeader *top, int count, DrResMdoPos *pos0, DrResMdoPos *pos1);
+  int createInstanceOccBuff(const MdsMdlTopHeader *top, int count, DrResMdoPos *pos0, DrResMdoPos *pos1);
   void mpfZPrePassRender(int index, const MdsMdlInfoHeader *header, DrMdoCtlMpfWork *work, grlib::CGLibVtxInstans *instans);
   void mpfDrawRender(int index, const MdsMdlInfoHeader *header, DrMdoCtlMpfWork *work, grlib::CGLibVtxInstans *instans);
   void partsShadowDirRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1);

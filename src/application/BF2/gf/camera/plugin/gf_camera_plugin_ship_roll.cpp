@@ -3,6 +3,8 @@
 
 #include <math.h>
 
+#include "framework/framework.h"
+#include "framework/memory/framework_memory.h"
 #include "fw/fw_param_manager.h"
 #include "gf/camera/gf_camera_player.h"
 #include "gf/game/gf_game_manager.h"
@@ -15,7 +17,7 @@
 namespace gf {
 
 // Inferred role: the plugin pushed on the camera layer; no game symbol, original name unknown.
-static mm::mtl::IntrusivePtr<ShipRollPlugin> unknown001;
+static mm::mtl::IntrusivePtr<fw::CameraPlugin> unknown001;
 
 // Inferred role: ship roll part of the player camera parameters; original type name unknown.
 // Layout from ShipRollPlugin::update (1.0.0: 0x71001e5440), which reads the flags at 0x65 and the six values from 0x6c.
@@ -151,16 +153,35 @@ void ShipRollPlugin::update(fw::Camera *camera) {
   camera->updateViewMatrix();
 }
 
+void ShipRollPlugin::setEnable(bool isRoll, bool isPitch) {
+  const bool isEnable = isRoll || isPitch;
+  if (unknown001.get() != nullptr) {
+    if (!isEnable) {
+      fw::CameraManager::get()->unknown20[0].popPlugin(unknown001);
+      unknown001 = nullptr;
+    }
+  } else if (isEnable) {
+    // __LINE__ must be 204 as in the original file: it is the line argument of operator new.
+#line 204
+    unknown001 = new (fw::Framework::getAllocator(), 16, __FILE__, __LINE__) ShipRollPlugin();
+    fw::CameraManager::get()->unknown20[0].pushPlugin(unknown001);
+  }
+  if (isEnable) {
+    static_cast<ShipRollPlugin *>(unknown001.get())->unknown28.unknown09 = isRoll;
+    static_cast<ShipRollPlugin *>(unknown001.get())->unknown34.unknown09 = isPitch;
+  }
+}
+
 bool ShipRollPlugin::isRollEnable() {
   if (unknown001.get() != nullptr) {
-    return unknown001.get()->unknown28.unknown09;
+    return static_cast<ShipRollPlugin *>(unknown001.get())->unknown28.unknown09;
   }
   return false;
 }
 
 bool ShipRollPlugin::isPitchEnable() {
   if (unknown001.get() != nullptr) {
-    return unknown001.get()->unknown34.unknown09;
+    return static_cast<ShipRollPlugin *>(unknown001.get())->unknown34.unknown09;
   }
   return false;
 }
