@@ -9,6 +9,7 @@
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "mm_mtl/vector.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace ml {
@@ -46,10 +47,7 @@ DrGlobalIBLPack::DrGlobalIBLPack(const void *data, int index) : unknown08(nullpt
 
 DrGlobalIBLPack::~DrGlobalIBLPack() {
   for (u32 i = 0; i < unknown28.size(); i++) {
-    if (unknown28[i] != nullptr) {
-      delete unknown28[i];
-      unknown28[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown28[i]);
   }
   unknown28.destroy();
   m_cGLibVtlMemPool.release();

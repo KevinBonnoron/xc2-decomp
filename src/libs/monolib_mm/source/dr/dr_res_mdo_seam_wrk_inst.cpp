@@ -1,5 +1,6 @@
 #include "dr/dr_res_mdo_seam_wrk_inst.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -98,24 +99,12 @@ void DrResMdoSeamWrkInst::release() {
   }
   m_drResMdoSeamWrkInst = nullptr;
   for (int i = 0; i < unknown98; i++) {
-    if (unknown90[i] != nullptr) {
-      mtl::MemManager::deallocate(unknown90[i], 0, false);
-      unknown90[i] = nullptr;
-    }
+    MTL_SAFE_FREE(unknown90[i]);
   }
   unknown98 = 0;
-  if (m_mdoWrkMatRes != nullptr) {
-    mtl::MemManager::deallocate(m_mdoWrkMatRes, 0, false);
-    m_mdoWrkMatRes = nullptr;
-  }
-  if (unknown58 != nullptr) {
-    mtl::MemManager::deallocate(unknown58, 0, false);
-    unknown58 = nullptr;
-  }
-  if (m_drResMdoVertex != nullptr) {
-    delete m_drResMdoVertex;
-    m_drResMdoVertex = nullptr;
-  }
+  MTL_SAFE_FREE(m_mdoWrkMatRes);
+  MTL_SAFE_FREE(unknown58);
+  MTL_SAFE_DELETE(m_drResMdoVertex);
   m_drResMdoSeamMemObj = nullptr;
   unknown158 = 0;
 }
@@ -1121,10 +1110,7 @@ void DrResMdoSeamWrkPosInst::releaseBaseInstPos() {
     unknown6c = 0;
   }
   m_drResMdoSeamMemObj = nullptr;
-  if (unknown78 != nullptr) {
-    mtl::MemManager::deallocate(unknown78, 0, false);
-    unknown78 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown78);
 }
 
 void DrResMdoSeamWrkPosInst::changeMemBaseInstPos(const u8 *data) {

@@ -26,17 +26,9 @@
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
-
-// Inferred role: deletes an object and clears the pointer; original name unknown.
-template <typename T> inline void unknown001(T *&object) {
-  T *deleted = object;
-  if (deleted != nullptr) {
-    delete deleted;
-    object = nullptr;
-  }
-}
 
 // Inferred helper: texture location of a shader by name; original name unknown. Evidence: with the helper renderTMAA matches (637 instructions, internal linkage), as with the ten lookups written
 // out (the same helper as unknown901 of dr_pixl_post_obj_motion_blur.cpp).
@@ -52,10 +44,10 @@ DrPixlPostObjTMAA::DrPixlPostObjTMAA(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPos
 }
 
 DrPixlPostObjTMAA::~DrPixlPostObjTMAA() {
-  unknown001(unknown20[0]);
-  unknown001(m_bloomTexture[0]);
-  unknown001(unknown20[1]);
-  unknown001(m_bloomTexture[1]);
+  MTL_SAFE_DELETE(unknown20[0]);
+  MTL_SAFE_DELETE(m_bloomTexture[0]);
+  MTL_SAFE_DELETE(unknown20[1]);
+  MTL_SAFE_DELETE(m_bloomTexture[1]);
 }
 
 void DrPixlPostObjTMAA::resetColorBuff() {

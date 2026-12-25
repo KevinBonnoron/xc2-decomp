@@ -18,7 +18,7 @@
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -144,10 +144,7 @@ bool DevGraphNx::wkStandbyLogout() {
   }
   if (unknown6d0 != nullptr) {
     m_fontSys.destroy();
-    if (unknown6d0 != nullptr) {
-      mtl::MemManager::deallocate(unknown6d0, 0, false);
-      unknown6d0 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown6d0);
   }
   // The game inlines getOnly here (0x7100722f8c), which does not read its argument, so the original expression cannot be
   // checked; 0xffffffff is what the callers outside the unit pass (Scn::draw).

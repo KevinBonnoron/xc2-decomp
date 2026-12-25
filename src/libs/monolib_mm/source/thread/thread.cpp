@@ -1,4 +1,5 @@
 #include "ml/thread.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -112,10 +113,7 @@ ThreadNx::~ThreadNx() {
     nn::os::DestroyThread(m_handle);
     m_handle = nullptr;
   }
-  if (unknown248 != nullptr) {
-    mtl::MemManager::deallocate(unknown248, 0, false);
-    unknown248 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown248);
 }
 
 bool ThreadNx::isSuspended() const { return false; }

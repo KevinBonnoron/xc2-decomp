@@ -1,4 +1,5 @@
 #include "dr/dr_res_etc_uniform_obj.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "ml/align.h"
@@ -19,10 +20,7 @@ DrResEtcUniformObj::DrResEtcUniformObj(DrMan *drMan, int max, int size, int buff
 
 DrResEtcUniformObj::~DrResEtcUniformObj() {
   m_cGLibDblUniformBlock.release();
-  if (unknown20 != nullptr) {
-    mtl::MemManager::deallocate(unknown20, 0, false);
-    unknown20 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown20);
 }
 
 void DrResEtcUniformObj::begin() {

@@ -29,17 +29,9 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
-
-// Inferred role: deletes an object and clears the pointer; original name unknown.
-template <typename T> inline void unknown001(T *&object) {
-  T *deleted = object;
-  if (deleted != nullptr) {
-    delete deleted;
-    object = nullptr;
-  }
-}
 
 DrPixlPostObjMotionBlur2::DrPixlPostObjMotionBlur2(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan)
     : DrPixlPostObj(drMan, pixlMan, postMan), unknown20(nullptr), unknown28(nullptr), unknown30(nullptr), unknown60(0), unknown64(true) {
@@ -113,14 +105,14 @@ void DrPixlPostObjMotionBlur2::debugRender() {
 
 DrPixlPostObjMotionBlur2::~DrPixlPostObjMotionBlur2() {
   for (int i = 0; i < 2; i++) {
-    unknown001(unknown50[i]);
+    MTL_SAFE_DELETE(unknown50[i]);
   }
-  unknown001(unknown28);
-  unknown001(unknown30);
-  unknown001(unknown38);
-  unknown001(unknown48);
-  unknown001(unknown40);
-  unknown001(unknown20);
+  MTL_SAFE_DELETE(unknown28);
+  MTL_SAFE_DELETE(unknown30);
+  MTL_SAFE_DELETE(unknown38);
+  MTL_SAFE_DELETE(unknown48);
+  MTL_SAFE_DELETE(unknown40);
+  MTL_SAFE_DELETE(unknown20);
 }
 
 void DrPixlPostObjMotionBlur2::resetColorBuff() { calcBludBuffColorBuff(); }

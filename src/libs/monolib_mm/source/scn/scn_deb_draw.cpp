@@ -38,6 +38,7 @@
 #include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace grlib {
@@ -177,10 +178,7 @@ DebDraw::DebDraw()
 }
 
 DebDraw::~DebDraw() {
-  if (m_cacheDraw != nullptr) {
-    delete m_cacheDraw;
-    m_cacheDraw = nullptr;
-  }
+  MTL_SAFE_DELETE(m_cacheDraw);
   unknown007 = nullptr;
 }
 
@@ -367,10 +365,7 @@ DebDrawCmd::~DebDrawCmd() {
 
 u32 DebDrawCmd::thDestroy(void *argument, void *userData) {
   grlib::CGLibVtxVertex **vertex = static_cast<grlib::CGLibVtxVertex **>(argument);
-  if (*vertex != nullptr) {
-    delete *vertex;
-    *vertex = nullptr;
-  }
+  MTL_SAFE_DELETE(*vertex);
   return 0;
 }
 

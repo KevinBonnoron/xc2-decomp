@@ -1,5 +1,6 @@
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
@@ -47,10 +48,7 @@ DrPixlOccQuery::DrPixlOccQuery(DrMan *man, DrPixlMan *pixlMan) : unknown00(man),
 
 DrPixlOccQuery::~DrPixlOccQuery() {
   unknown48.unknown002();
-  if (unknown40 != nullptr) {
-    mtl::MemManager::deallocate(unknown40, 0, false);
-    unknown40 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown40);
 }
 
 void DrPixlOccQuery::begin() {

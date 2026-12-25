@@ -6,6 +6,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace idcoli {
@@ -56,10 +57,7 @@ void IDColiObjGrdChar::workClear() {
     }
     unknown88 = 0;
     unknown80 = nullptr;
-    if (unknown70 != nullptr) {
-      mtl::MemManager::deallocate(unknown70, 0, false);
-      unknown70 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown70);
   }
 }
 

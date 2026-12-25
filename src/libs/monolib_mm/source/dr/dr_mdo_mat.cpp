@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -1130,23 +1131,14 @@ void DrMdoMat::createBillMdlInfo(MdoWrkMatRes *matRes, u8 *work, const u8 *mdlDa
 }
 
 void DrMdoMat::releaseBaseMapSeamMat(MdoWrkMatRes *matRes) {
-  if (matRes->m_drResMdoVertex != nullptr) {
-    delete matRes->m_drResMdoVertex;
-    matRes->m_drResMdoVertex = nullptr;
-  }
-  if (matRes->m_drResMdoTexList != nullptr) {
-    delete matRes->m_drResMdoTexList;
-    matRes->m_drResMdoTexList = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoVertex);
+  MTL_SAFE_DELETE(matRes->m_drResMdoTexList);
   matRes->unknowne8 = nullptr;
   if (matRes->m_drResMdoSampler != nullptr) {
     m_drMan->m_drMdlMan->m_drMdoSamplerMan->releaseSamplerSeamObj(matRes->m_drResMdoSampler);
     matRes->m_drResMdoSampler = nullptr;
   }
-  if (matRes->m_drShdMdoDecShdObj != nullptr) {
-    delete matRes->m_drShdMdoDecShdObj;
-    matRes->m_drShdMdoDecShdObj = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drShdMdoDecShdObj);
   matRes->m_drShdMdoExtTblObj = nullptr;
   if (matRes->unknown90 != nullptr) {
     matRes->unknown90->unknown001();
@@ -1167,19 +1159,13 @@ void DrMdoMat::releaseBaseMapSeamMat(MdoWrkMatRes *matRes) {
 }
 
 void DrMdoMat::releaseInstMapSeamMat(MdoWrkMatRes *matRes) {
-  if (matRes->m_drResMdoTexList != nullptr) {
-    delete matRes->m_drResMdoTexList;
-    matRes->m_drResMdoTexList = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoTexList);
   matRes->unknowne8 = nullptr;
   if (matRes->m_drResMdoSampler != nullptr) {
     m_drMan->m_drMdlMan->m_drMdoSamplerMan->releaseSamplerSeamObj(matRes->m_drResMdoSampler);
     matRes->m_drResMdoSampler = nullptr;
   }
-  if (matRes->m_drShdMdoDecShdObj != nullptr) {
-    delete matRes->m_drShdMdoDecShdObj;
-    matRes->m_drShdMdoDecShdObj = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drShdMdoDecShdObj);
   matRes->m_drShdMdoExtTblObj = nullptr;
   if (matRes->unknown90 != nullptr) {
     matRes->unknown90->unknown001();
@@ -1200,10 +1186,7 @@ void DrMdoMat::releaseInstMapSeamMat(MdoWrkMatRes *matRes) {
 }
 
 void DrMdoMat::releaseMpfMapSeamMat(MdoWrkMatRes *matRes) {
-  if (matRes->m_drResMdoVertex != nullptr) {
-    delete matRes->m_drResMdoVertex;
-    matRes->m_drResMdoVertex = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoVertex);
   if (matRes->m_drResMpfSampler != nullptr) {
     for (u32 i = 0; i < matRes->unknown30; i++) {
       matRes->m_drResMpfSampler[i].~DrResMpfSampler();
@@ -1214,10 +1197,7 @@ void DrMdoMat::releaseMpfMapSeamMat(MdoWrkMatRes *matRes) {
     m_drMan->m_drMdlMan->m_drMdoSamplerMan->releaseSamplerSeamObj(matRes->m_drResMdoSampler);
     matRes->m_drResMdoSampler = nullptr;
   }
-  if (matRes->m_drResMdoTexList != nullptr) {
-    delete matRes->m_drResMdoTexList;
-    matRes->m_drResMdoTexList = nullptr;
-  }
+  MTL_SAFE_DELETE(matRes->m_drResMdoTexList);
   if (matRes->unknown90 != nullptr) {
     matRes->unknown90->unknown001();
     matRes->unknown90 = nullptr;
@@ -1632,10 +1612,7 @@ void DrMdoMat::releaseMat() {
     m_drMan->m_drShdMan->m_drShdMdoMan->releaseShaderObj(unknown30->m_drShdMdoDecShdObj);
     unknown30->m_drShdMdoDecShdObj = nullptr;
   }
-  if (unknown30 != nullptr) {
-    mtl::MemManager::deallocate(unknown30, 0, false);
-    unknown30 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown30);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.

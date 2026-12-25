@@ -1,5 +1,6 @@
 #include "dr/dr_environment_man.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -120,10 +121,7 @@ DrEnvironmentMan::~DrEnvironmentMan() {
       res->Release();
     }
   }
-  if (m_drEnvColiMan != nullptr) {
-    delete m_drEnvColiMan;
-    m_drEnvColiMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drEnvColiMan);
   releaseAll();
 }
 
@@ -265,10 +263,7 @@ void DrEnvironmentObjLgt::releaseLgt() {
     unknown200 = 0;
   }
   releaseTexture();
-  if (unknown180 != nullptr) {
-    mtl::MemManager::deallocate(unknown180, 0, false);
-    unknown180 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown180);
 }
 
 void DrEnvironmentObjLgt::resourceInit() { setupLgt(unknown150); }

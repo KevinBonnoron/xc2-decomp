@@ -17,6 +17,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 #include "scn/scn_render_dr_sys.h"
 #include "types.h"
 
@@ -227,12 +228,7 @@ ScnObjCam::ScnObjCam(Scn *scn, const char *name) : ScnObj(scn, TYPE_UNKNOWN_2), 
   unknown70.m_flags.set(threadval<RENDER_INFO>::FLAG_UNKNOWN_0);
 }
 
-ScnObjCam::~ScnObjCam() {
-  if (unknown60 != nullptr) {
-    delete unknown60;
-    unknown60 = nullptr;
-  }
-}
+ScnObjCam::~ScnObjCam() { MTL_SAFE_DELETE(unknown60); }
 
 void ScnObjCam::update() {
   if (unknown60 != nullptr) {

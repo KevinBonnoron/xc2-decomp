@@ -1,4 +1,5 @@
 #include "ml/device.h"
+#include "mtl/mem_release.h"
 
 #include "device/nx/dev_file_nx_th.h"
 #include "device/nx/device_nx.h"
@@ -139,10 +140,7 @@ bool Device::wkStandbyLogout() {
     return false;
   }
   WorkCpu::releaseGroupHandle(unknown1b0);
-  if (m_languageInfo != nullptr) {
-    delete m_languageInfo;
-    m_languageInfo = nullptr;
-  }
+  MTL_SAFE_DELETE(m_languageInfo);
   return WorkObj::wkStandbyLogout();
 }
 

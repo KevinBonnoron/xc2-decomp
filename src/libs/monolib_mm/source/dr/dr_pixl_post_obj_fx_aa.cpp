@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_fx_aa.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
@@ -25,12 +26,7 @@ DrPixlPostObjFxAA::DrPixlPostObjFxAA(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPos
   resetColorBuff();
 }
 
-DrPixlPostObjFxAA::~DrPixlPostObjFxAA() {
-  if (m_drPixlRenderTarget != nullptr) {
-    delete m_drPixlRenderTarget;
-    m_drPixlRenderTarget = nullptr;
-  }
-}
+DrPixlPostObjFxAA::~DrPixlPostObjFxAA() { MTL_SAFE_DELETE(m_drPixlRenderTarget); }
 
 void DrPixlPostObjFxAA::releaseColorBuff() { m_drPixlRenderTarget->releaseTexture(); }
 

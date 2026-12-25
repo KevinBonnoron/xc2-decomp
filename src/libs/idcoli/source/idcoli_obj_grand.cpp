@@ -5,6 +5,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace idcoli {
@@ -171,10 +172,7 @@ void IDColiObjGrand::workClear() {
     if (m_iDColiGrandWork.unknown90[1] != nullptr) {
       m_iDColiGrandWork.unknown90[1]->~IDColiTreeTop();
     }
-    if (m_iDColiGrandWork.unknowna8 != nullptr) {
-      mtl::MemManager::deallocate(m_iDColiGrandWork.unknowna8, 0, false);
-      m_iDColiGrandWork.unknowna8 = nullptr;
-    }
+    MTL_SAFE_FREE(m_iDColiGrandWork.unknowna8);
   }
 }
 

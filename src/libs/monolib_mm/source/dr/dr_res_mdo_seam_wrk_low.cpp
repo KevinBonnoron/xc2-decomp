@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_wrk_low.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -28,14 +29,8 @@ void DrResMdoSeamWrkLow::release() {
     instans->~CGLibVtxInstans();
     m_drResMdoAlpTbl = nullptr;
   }
-  if (m_mdoWrkMatRes != nullptr) {
-    mtl::MemManager::deallocate(m_mdoWrkMatRes, 0, false);
-    m_mdoWrkMatRes = nullptr;
-  }
-  if (unknown88 != nullptr) {
-    mtl::MemManager::deallocate(unknown88, 0, false);
-    unknown88 = nullptr;
-  }
+  MTL_SAFE_FREE(m_mdoWrkMatRes);
+  MTL_SAFE_FREE(unknown88);
   unknown9c = 0;
   m_drResMdoSeamMemObj = nullptr;
 }

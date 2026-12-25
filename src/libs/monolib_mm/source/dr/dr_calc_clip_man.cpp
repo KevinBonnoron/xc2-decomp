@@ -1,4 +1,5 @@
 #include "dr/dr_calc_clip_man.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -26,10 +27,7 @@ void DrCalcClipMan::release() {
   for (int i = 0; i < 2; i++) {
     unknown50[i].unknown012();
   }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown70);
 }
 
 void DrCalcClipMan::update() {
@@ -106,18 +104,12 @@ void DrCalcClipMan::calcBitTbl() {
     if (unknown78 == size) {
       return;
     }
-    if (unknown70 != nullptr) {
-      mtl::MemManager::deallocate(unknown70, 0, false);
-      unknown70 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown70);
     unknown78 = size;
     unknown70 = static_cast<u32 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x20, false, "no name", 0));
     return;
   }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown70);
   unknown78 = 0;
 }
 

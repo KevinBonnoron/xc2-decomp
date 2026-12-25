@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_mpf_man.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -43,10 +44,7 @@ DrMdoMpfMan::~DrMdoMpfMan() {
   m_cGLibTriUniformBlock.release();
   unknown60.release();
   unknown98.release();
-  if (unknown3d28 != nullptr) {
-    mtl::MemManager::deallocate(unknown3d28, 0, false);
-    unknown3d28 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown3d28);
 }
 
 void DrMdoMpfMan::begin() {

@@ -27,17 +27,9 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
-
-// Inferred role: deletes an object and clears the pointer; original name unknown.
-template <typename T> inline void unknown001(T *&object) {
-  T *deleted = object;
-  if (deleted != nullptr) {
-    delete deleted;
-    object = nullptr;
-  }
-}
 
 DrPixlPostObjSSR::DrPixlPostObjSSR(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan) {
   unknown18 = 0;
@@ -51,10 +43,10 @@ DrPixlPostObjSSR::DrPixlPostObjSSR(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostM
 }
 
 DrPixlPostObjSSR::~DrPixlPostObjSSR() {
-  unknown001(m_reflectionTexture[0]);
-  unknown001(m_reflectionTexture[1]);
-  unknown001(unknown20);
-  unknown001(unknown38);
+  MTL_SAFE_DELETE(m_reflectionTexture[0]);
+  MTL_SAFE_DELETE(m_reflectionTexture[1]);
+  MTL_SAFE_DELETE(unknown20);
+  MTL_SAFE_DELETE(unknown38);
 }
 
 void DrPixlPostObjSSR::resetColorBuff() {

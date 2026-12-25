@@ -19,7 +19,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -712,12 +712,7 @@ bool DrEnvColiObj::testTreeColi(DrEnvColiResult *result, const EnvColiListTreeDa
 
 DrEnvColiObj::DrEnvColiObj(DrMan *man) : unknown00(nullptr), unknown08(nullptr), unknown10(nullptr), unknown28(nullptr), m_drMan(man), unknown38(0) {}
 
-DrEnvColiObj::~DrEnvColiObj() {
-  if (unknown28 != nullptr) {
-    mtl::MemManager::deallocate(unknown28, 0, false);
-    unknown28 = nullptr;
-  }
-}
+DrEnvColiObj::~DrEnvColiObj() { MTL_SAFE_FREE(unknown28); }
 
 DrEnvColiMan::~DrEnvColiMan() { clear(); }
 

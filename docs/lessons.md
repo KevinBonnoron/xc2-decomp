@@ -1241,3 +1241,14 @@ of the anm IK solvers gave eight names that way.
   above the other. More than 130 spellings of the sum itself had not moved it.
 - **Repeated loops become a member.** The eight loops of `DrMdoAnim::updateAnim` (361) are four small functions which `updateAnimFast` and `updateAnimEnd` share.
 - **Work on a family, not on a list.** Sibling functions compared side by side gave about twenty matches in a day; the same number of old drafts edited one by one gave none.
+
+### A matched callee can have the wrong form (2026-12-26, evening)
+
+- **A small function which matches alone can still block the functions which inline it.** `DrPixlMan::setToneStr` (53) matched in two forms; only the one which reads the member again inside its branch gives the operand order
+  of the `fmul` in `updateByRenderTarget` (196) and `updateByCompute` (192). When the last rows of a caller lie in an inlined body, change the callee and measure both.
+- **The place and the way of a call count.** `destroyVoiceAll` (78) calls `addStop` through a pointer to member (`std::bind` in `mm::mtl::for_each`) and comes before it in the file: the callee is then inlined before it is
+  optimized. The addresses give the order.
+- **`std::abs(x)` of `<cmath>` keeps `fabs; fcmp #0`.** `fabsf` folds the comparison into a test of `x`.
+- **`mm::min`, `mm::max` and `mm::clamp` take references, so the order of their arguments is the order of the compare.** `x > 1 ? 1 : x` is `mm::min(1, x)`, `x < y ? x : y` is `mm::min(x, y)`.
+- **A bit test on a raw table is not an inline function.** With any parameter kinds 25 to 66 functions stop matching: only a macro or a member of the table (`ml::DrResBitTbl`) is transparent.
+- **Two registers exchanged, or two spill slots of equal weight, are a comparison of live range lengths.** `llc -debug-only=regalloc` gives the two numbers: score the variants against them instead of counting rows.

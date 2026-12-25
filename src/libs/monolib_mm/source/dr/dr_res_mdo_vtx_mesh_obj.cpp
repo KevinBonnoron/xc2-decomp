@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -242,10 +243,7 @@ void DrResMdoVtxMeshObj::resourceInit(DrResMdoVertex *vertex) {
 void DrResMdoVtxMeshObj::releaseWork() {
   unknown10.release();
   m_cGLibDblUniformBlock.release();
-  if (unknown78 != nullptr) {
-    mtl::MemManager::deallocate(unknown78, 0, false);
-    unknown78 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown78);
 }
 
 bool DrResMdoVtxMeshObj::isRender() const {

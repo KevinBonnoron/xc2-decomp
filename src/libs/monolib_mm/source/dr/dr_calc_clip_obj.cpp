@@ -1,5 +1,6 @@
 #include "dr/dr_calc_clip_obj.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -70,10 +71,7 @@ void DrCalcClipObj::setupClip(const u8 *data, DrMan *man) {
   m_mdsClipListTreeData = reinterpret_cast<const MdsClipListTreeData *>(data + header->unknown3c);
   unknown38 = header->unknown40;
   unknown30 = reinterpret_cast<const unknown007 *>(data + header->unknown48);
-  if (unknown58 != nullptr) {
-    mtl::MemManager::deallocate(unknown58, 0, false);
-    unknown58 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown58);
   if (header->unknown4c == 0) {
     unknown28 = nullptr;
   } else {
@@ -84,12 +82,7 @@ void DrCalcClipObj::setupClip(const u8 *data, DrMan *man) {
   }
 }
 
-DrCalcClipObj::~DrCalcClipObj() {
-  if (unknown58 != nullptr) {
-    mtl::MemManager::deallocate(unknown58, 0, false);
-    unknown58 = nullptr;
-  }
-}
+DrCalcClipObj::~DrCalcClipObj() { MTL_SAFE_FREE(unknown58); }
 
 void DrCalcClipObj::release() { unknown3c |= 1 << DrMan::s_nDblStockIdx; }
 

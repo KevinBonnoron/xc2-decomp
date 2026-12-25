@@ -1,4 +1,5 @@
 #include "dr/dr_irr_vol_man.h"
+#include "mtl/mem_release.h"
 
 #include "bin/bin_binary_resolver.h"
 #include "dr/dr_irr_vol_cascade.h"
@@ -38,15 +39,9 @@ void DrIrrVolMan::release() {
     return;
   }
   for (u32 i = 0; i < unknown08->unknown20; i++) {
-    if (unknown98[i] != nullptr) {
-      delete unknown98[i];
-      unknown98[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown98[i]);
   }
-  if (unknown98 != nullptr) {
-    delete[] unknown98;
-    unknown98 = nullptr;
-  }
+  MTL_SAFE_DELETE_ARRAY(unknown98);
   unknown08 = nullptr;
 }
 

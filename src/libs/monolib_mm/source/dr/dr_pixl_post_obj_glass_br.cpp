@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_glass_br.h"
+#include "mtl/mem_release.h"
 
 #include <algorithm>
 #include <math.h>
@@ -170,10 +171,7 @@ void DrPixlPostObjGlassBr::release() {
   m_cGLibVtxIndex.release();
   m_cGLibVtlMemPool.release();
   m_cGLibDblUniformBlock.release();
-  if (unknown4f8 != nullptr) {
-    mtl::MemManager::deallocate(unknown4f8, 0, false);
-    unknown4f8 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown4f8);
   unknown508 = 3;
 }
 

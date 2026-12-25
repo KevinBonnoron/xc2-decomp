@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_sml_shadow_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
@@ -37,12 +38,7 @@ DrMdoSmlShadowObj::DrMdoSmlShadowObj(int viewNum, const u8 *data, DrMan *man) {
   unknown20 = static_cast<unknown960 *>(unknown18);
 }
 
-DrMdoSmlShadowObj::~DrMdoSmlShadowObj() {
-  if (unknown18 != nullptr) {
-    mtl::MemManager::deallocate(unknown18, 0, false);
-    unknown18 = nullptr;
-  }
-}
+DrMdoSmlShadowObj::~DrMdoSmlShadowObj() { MTL_SAFE_FREE(unknown18); }
 
 void DrMdoSmlShadowObj::renderNode(DrShdDataList *shdList, u32 modelOfs, u32 parmOfs, grlib::CGLibUniformEtcUtility &uniform) {
   if (unknown28 & FLAG_UNKNOWN_0) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -57,9 +58,8 @@ public:
 
   virtual ~_reslist_base() {
     clear();
-    if (!m_isExternal && m_pool != nullptr) {
-      delete[] m_pool;
-      m_pool = nullptr;
+    if (!m_isExternal) {
+      MTL_SAFE_DELETE_ARRAY(m_pool);
     }
   }
 
@@ -71,9 +71,8 @@ public:
 
   void release() {
     clear();
-    if (!m_isExternal && m_pool != nullptr) {
-      delete[] m_pool;
-      m_pool = nullptr;
+    if (!m_isExternal) {
+      MTL_SAFE_DELETE_ARRAY(m_pool);
     }
     m_capacity = 0;
   }

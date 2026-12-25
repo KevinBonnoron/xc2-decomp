@@ -1,5 +1,6 @@
 #include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -72,20 +73,11 @@ void DrResMdoSeamWrkBase::release() {
   unknowne0 = nullptr;
   unknowne8 = nullptr;
   for (int i = 0; i < unknownb0; i++) {
-    if (unknowna8[i] != nullptr) {
-      mtl::MemManager::deallocate(unknowna8[i], 0, false);
-      unknowna8[i] = nullptr;
-    }
+    MTL_SAFE_FREE(unknowna8[i]);
   }
   unknownb0 = 0;
-  if (m_mdoWrkMatRes != nullptr) {
-    mtl::MemManager::deallocate(m_mdoWrkMatRes, 0, false);
-    m_mdoWrkMatRes = nullptr;
-  }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(m_mdoWrkMatRes);
+  MTL_SAFE_FREE(unknown70);
   m_drResMdoSeamMemObj = nullptr;
 }
 
@@ -931,10 +923,7 @@ void DrResMdoSeamWrkBase::callReleaseReadList(DrMdoCtlSeamBaseMap *ctl, DrResMdo
       } else {
         unknowna0 &= ~0x101;
         for (s32 i = 0; i < unknownb0; i++) {
-          if (unknowna8[i] != nullptr) {
-            mtl::MemManager::deallocate(unknowna8[i], 0, false);
-            unknowna8[i] = nullptr;
-          }
+          MTL_SAFE_FREE(unknowna8[i]);
         }
       }
     }

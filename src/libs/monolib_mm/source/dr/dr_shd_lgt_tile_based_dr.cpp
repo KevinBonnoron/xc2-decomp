@@ -1,5 +1,7 @@
 #include "dr/dr_shd_lgt_tile_based_dr.h"
 
+#include <math.h>
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
@@ -30,19 +32,13 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
-#include "mtl/mem_manager.h"
-#include <math.h>
+#include "mtl/mem_release.h"
 
 namespace ml {
 
 DrShdLgtTileBasedDr::DrShdLgtTileBasedDr(DrMan *drMan) : m_drMan(drMan), unknown378(nullptr), unknown380(0), unknown384(0), unknown388(nullptr), unknown390(nullptr) { createWork(); }
 
-DrShdLgtTileBasedDr::~DrShdLgtTileBasedDr() {
-  if (unknown378 != nullptr) {
-    mtl::MemManager::deallocate(unknown378, 0, false);
-    unknown378 = nullptr;
-  }
-}
+DrShdLgtTileBasedDr::~DrShdLgtTileBasedDr() { MTL_SAFE_FREE(unknown378); }
 
 void DrShdLgtTileBasedDr::createWork() {
   for (int i = 0; i < 4; i++) {

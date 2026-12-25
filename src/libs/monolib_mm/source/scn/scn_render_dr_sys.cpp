@@ -1,4 +1,5 @@
 #include "scn/scn_render_dr_sys.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "ml/scn.h"
@@ -10,12 +11,7 @@ namespace ml {
 
 ScnRenderDrSys::ScnRenderDrSys(Scn *scn) : ScnRender(scn) { m_drMan = new (scn->m_ALLOC_HANDLE) DrMan(scn); }
 
-ScnRenderDrSys::~ScnRenderDrSys() {
-  if (m_drMan != nullptr) {
-    delete m_drMan;
-    m_drMan = nullptr;
-  }
-}
+ScnRenderDrSys::~ScnRenderDrSys() { MTL_SAFE_DELETE(m_drMan); }
 
 void ScnRenderDrSys::setDefaultEvn() {}
 

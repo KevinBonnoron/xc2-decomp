@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_tex_list.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -130,10 +131,7 @@ void DrResMdoTexList::release() {
     m_texObj = nullptr;
     unknown68 = 0;
   }
-  if (m_buffer != nullptr) {
-    mtl::MemManager::deallocate(m_buffer, 0, false);
-    m_buffer = nullptr;
-  }
+  MTL_SAFE_FREE(m_buffer);
   m_cGLibVtlMemPool.release();
   unknown6c = 0;
 }

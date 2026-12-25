@@ -1,4 +1,5 @@
 #include "dr/dr_shd_lgt_global_ibl.h"
+#include "mtl/mem_release.h"
 
 #include <algorithm> // IWYU pragma: keep
 #include <math.h>
@@ -73,10 +74,7 @@ DrShdLgtGlobalIBL::DrShdLgtGlobalIBL(DrMan *drMan) : m_drMan(drMan) {
 DrShdLgtGlobalIBL::~DrShdLgtGlobalIBL() {
   for (int i = 0; i < 4; i++) {
     unknown001 &view = unknown10[i];
-    if (view.unknown2048 != nullptr) {
-      delete view.unknown2048;
-      view.unknown2048 = nullptr;
-    }
+    MTL_SAFE_DELETE(view.unknown2048);
     view.unknown00.unknown001();
   }
 }

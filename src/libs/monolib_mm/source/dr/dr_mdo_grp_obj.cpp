@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_grp_obj.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
@@ -47,10 +48,7 @@ DrMdoGrpObj::~DrMdoGrpObj() {
   for (int i = 0; i < unknown68; i++) {
     unknown28[i].unknown005();
   }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown70);
   unknown38[0].unknown005();
   unknown38[1].unknown005();
   unknown58.unknown005();

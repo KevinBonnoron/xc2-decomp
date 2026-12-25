@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_wrk_env.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -15,22 +16,10 @@ DrResMdoSeamWrkEnv::DrResMdoSeamWrkEnv() : unknown28(nullptr), m_displayWrk(), m
 DrResMdoSeamWrkEnv::~DrResMdoSeamWrkEnv() { release(); }
 
 void DrResMdoSeamWrkEnv::release() {
-  if (m_mdoWrkMatRes != nullptr) {
-    mtl::MemManager::deallocate(m_mdoWrkMatRes, 0, false);
-    m_mdoWrkMatRes = nullptr;
-  }
-  if (m_displayWrk[0] != nullptr) {
-    mtl::MemManager::deallocate(m_displayWrk[0], 0, false);
-    m_displayWrk[0] = nullptr;
-  }
-  if (m_displayWrk[1] != nullptr) {
-    mtl::MemManager::deallocate(m_displayWrk[1], 0, false);
-    m_displayWrk[1] = nullptr;
-  }
-  if (unknown28 != nullptr) {
-    mtl::MemManager::deallocate(unknown28, 0, false);
-    unknown28 = nullptr;
-  }
+  MTL_SAFE_FREE(m_mdoWrkMatRes);
+  MTL_SAFE_FREE(m_displayWrk[0]);
+  MTL_SAFE_FREE(m_displayWrk[1]);
+  MTL_SAFE_FREE(unknown28);
   m_displayWrkSize[0] = 0;
   m_displayWrkSize[1] = 0;
   unknown6c = 0;

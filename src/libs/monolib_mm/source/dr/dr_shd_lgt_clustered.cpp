@@ -1,4 +1,5 @@
 #include "dr/dr_shd_lgt_clustered.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <string.h>
@@ -31,12 +32,7 @@ DrShdLgtClustered::DrShdLgtClustered(DrMan *drMan, bool isLowResolution)
   createWork();
 }
 
-DrShdLgtClustered::~DrShdLgtClustered() {
-  if (unknown660 != nullptr) {
-    mtl::MemManager::deallocate(unknown660, 0, false);
-    unknown660 = nullptr;
-  }
-}
+DrShdLgtClustered::~DrShdLgtClustered() { MTL_SAFE_FREE(unknown660); }
 
 void DrShdLgtClustered::createWork() {
   const unknown001 *setting0 = getClusterSetting(0);

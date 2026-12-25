@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_shadow_raytrace.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 
@@ -64,26 +65,11 @@ DrPixlShadowRaytrace::DrPixlShadowRaytrace(DrMan *man) : m_drMan(man), unknown10
 }
 
 DrPixlShadowRaytrace::~DrPixlShadowRaytrace() {
-  if (unknown38 != nullptr) {
-    delete unknown38;
-    unknown38 = nullptr;
-  }
-  if (unknown30 != nullptr) {
-    delete unknown30;
-    unknown30 = nullptr;
-  }
-  if (unknown20[0] != nullptr) {
-    delete unknown20[0];
-    unknown20[0] = nullptr;
-  }
-  if (unknown20[1] != nullptr) {
-    delete unknown20[1];
-    unknown20[1] = nullptr;
-  }
-  if (unknown18 != nullptr) {
-    delete unknown18;
-    unknown18 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown38);
+  MTL_SAFE_DELETE(unknown30);
+  MTL_SAFE_DELETE(unknown20[0]);
+  MTL_SAFE_DELETE(unknown20[1]);
+  MTL_SAFE_DELETE(unknown18);
 }
 
 void DrPixlShadowRaytrace::update() {}

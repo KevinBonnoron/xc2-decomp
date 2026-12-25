@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_toon_grad.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 
@@ -36,14 +37,8 @@ DrPixlToonGrad::DrPixlToonGrad(DrMan *drMan) {
 
 DrPixlToonGrad::~DrPixlToonGrad() {
   for (int i = 0; i < 2; i++) {
-    if (m_gradTex[i] != nullptr) {
-      delete m_gradTex[i];
-      m_gradTex[i] = nullptr;
-    }
-    if (m_darkGradTex[i] != nullptr) {
-      delete m_darkGradTex[i];
-      m_darkGradTex[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(m_gradTex[i]);
+    MTL_SAFE_DELETE(m_darkGradTex[i]);
   }
 }
 

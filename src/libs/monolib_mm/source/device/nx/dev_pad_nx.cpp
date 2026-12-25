@@ -1,4 +1,5 @@
 #include "device/nx/dev_pad_nx.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 #include <type_traits>
@@ -84,10 +85,7 @@ void DevPadNx::Impl::stateFinalize(f32 time) {
   for (auto &entry : unknown38) {
     if (entry.unknown00 != nullptr) {
       entry.unknown18.Stop();
-      if (entry.unknown00 != nullptr) {
-        mtl::MemManager::deallocate(entry.unknown00, 0, false);
-        entry.unknown00 = nullptr;
-      }
+      MTL_SAFE_FREE(entry.unknown00);
     }
     entry.unknown08 = 0;
     entry.unknown10 = -1;

@@ -37,17 +37,9 @@
 #include "mm_math/mm_col4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
-
-// Inferred role: deletes an object and clears the pointer; original name unknown.
-template <typename T> inline void unknown001(T *&object) {
-  T *deleted = object;
-  if (deleted != nullptr) {
-    delete deleted;
-    object = nullptr;
-  }
-}
 
 DrPixlDeferred::DrPixlDeferred(DrMan *man, DrPixlMan *pixlMan) : unknown00(nullptr), m_drMan(man), m_drPixlMan(pixlMan), m_temporalInputShadowMap(nullptr) {
   m_drShdMan = man->m_drShdMan;
@@ -61,9 +53,9 @@ DrPixlDeferred::DrPixlDeferred(DrMan *man, DrPixlMan *pixlMan) : unknown00(nullp
 }
 
 DrPixlDeferred::~DrPixlDeferred() {
-  unknown001(m_temporalInputShadowMap);
-  unknown001(unknown28[0]);
-  unknown001(unknown28[1]);
+  MTL_SAFE_DELETE(m_temporalInputShadowMap);
+  MTL_SAFE_DELETE(unknown28[0]);
+  MTL_SAFE_DELETE(unknown28[1]);
 }
 
 void DrPixlDeferred::shadowCharacterRender() {

@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_ctl_mpf.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -70,14 +71,8 @@ void DrMdoCtlMpf::releaseMpf() {
   m_drMdoCtlMpfAuto->autoMpfRelease();
   m_drMdoCtlMpfAuto->~DrMdoCtlMpfAuto();
   m_drResMdoSortMpf->~DrResMdoSortMpf();
-  if (unknown1b0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b0, 0, false);
-    unknown1b0 = nullptr;
-  }
-  if (unknown1b8 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b8, 0, false);
-    unknown1b8 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1b0);
+  MTL_SAFE_FREE(unknown1b8);
   releaseMat();
   m_drMan->m_drMdlMan->delMpfObj();
 }
@@ -93,10 +88,7 @@ struct unknown1049 {
 };
 
 void DrMdoCtlMpf::setupMpf(const u8 *data) {
-  if (unknown1b0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b0, 0, false);
-    unknown1b0 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1b0);
   const unknown1049 *header = reinterpret_cast<const unknown1049 *>(data);
   unknown1a4 = header->unknown00;
   unknown1a8 = reinterpret_cast<const MdsMpfObjData *>(data + header->unknown04);

@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_ctl_pos.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -83,19 +84,10 @@ void DrMdoCtlPos::releasePos() {
   }
   m_drResMdoSortPos->~DrResMdoSortPos();
   for (int i = 0; i < unknown238; i++) {
-    if (unknown228[i] != nullptr) {
-      mtl::MemManager::deallocate(unknown228[i], 0, false);
-      unknown228[i] = nullptr;
-    }
+    MTL_SAFE_FREE(unknown228[i]);
   }
-  if (unknown230 != nullptr) {
-    mtl::MemManager::deallocate(unknown230, 0, false);
-    unknown230 = nullptr;
-  }
-  if (unknown220 != nullptr) {
-    mtl::MemManager::deallocate(unknown220, 0, false);
-    unknown220 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown230);
+  MTL_SAFE_FREE(unknown220);
   releaseMat();
 }
 
@@ -105,10 +97,7 @@ void DrMdoCtlPos::releasePos() {
 // instructions) and merges `n * 0x30 + n * 2` into `n * 50` (390). The sort object size 0x20 is added before the count of blocks is stored (0x71008104d4: add w8, w8, #0x20 before the
 // compare with 500); written after the `if` it is reassociated to the end of the sum. The pad of the last size is computed before the count of the flags size is loaded (0x71008105fc, 0x7100810614).
 void DrMdoCtlPos::setupPos(const u8 *data, const char *path) {
-  if (unknown220 != nullptr) {
-    mtl::MemManager::deallocate(unknown220, 0, false);
-    unknown220 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown220);
   const unknown017 *header = reinterpret_cast<const unknown017 *>(data);
   unknown1a8 = header;
   unknown1d8 = header->unknown14;

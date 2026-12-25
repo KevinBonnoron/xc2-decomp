@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_man.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -366,29 +367,12 @@ void DrPixlMan::delViewInfo(int index) {
     delete target;
     unknown7f0->unknown168 = nullptr;
   }
-  grlib::CGLibDepthTarget *depth;
   for (int j = 0; j < 2; j++) {
-    depth = unknown7f0->unknown1a0[j];
-    if (depth != nullptr) {
-      delete depth;
-      unknown7f0->unknown1a0[j] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown7f0->unknown1a0[j]);
   }
-  depth = unknown7f0->unknown1b0;
-  if (depth != nullptr) {
-    delete depth;
-    unknown7f0->unknown1b0 = nullptr;
-  }
-  depth = unknown7f0->unknown1b8;
-  if (depth != nullptr) {
-    delete depth;
-    unknown7f0->unknown1b8 = nullptr;
-  }
-  depth = unknown7f0->unknown1c0;
-  if (depth != nullptr) {
-    delete depth;
-    unknown7f0->unknown1c0 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown7f0->unknown1b0);
+  MTL_SAFE_DELETE(unknown7f0->unknown1b8);
+  MTL_SAFE_DELETE(unknown7f0->unknown1c0);
   target = unknown7f0->unknown1e0;
   if (target != nullptr) {
     target->releaseWork();
@@ -413,21 +397,9 @@ void DrPixlMan::delViewInfo(int index) {
     delete target;
     unknown7f0->unknown1d0 = nullptr;
   }
-  DrPixlDeferred *deferred = unknown7f0->m_drPixlDeferred;
-  if (deferred != nullptr) {
-    delete deferred;
-    unknown7f0->m_drPixlDeferred = nullptr;
-  }
-  DrPixlShadowMan *shadowMan = unknown7f0->m_drPixlShadowMan;
-  if (shadowMan != nullptr) {
-    delete shadowMan;
-    unknown7f0->m_drPixlShadowMan = nullptr;
-  }
-  DrPixlPostMan *postMan = unknown7f0->m_drPixlPostMan;
-  if (postMan != nullptr) {
-    delete postMan;
-    unknown7f0->m_drPixlPostMan = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown7f0->m_drPixlDeferred);
+  MTL_SAFE_DELETE(unknown7f0->m_drPixlShadowMan);
+  MTL_SAFE_DELETE(unknown7f0->m_drPixlPostMan);
   memset(unknown7f0, 0, sizeof(wkPixlManRes));
   unknown7f0 = unknown10;
 }
@@ -626,50 +598,21 @@ void DrPixlMan::releaseColorBuffer() {
       delete target;
       unknown7f0->unknown168 = nullptr;
     }
-    grlib::CGLibDepthTarget *depth;
     for (int j = 0; j < 2; j++) {
-      depth = unknown7f0->unknown1a0[j];
-      if (depth != nullptr) {
-        delete depth;
-        unknown7f0->unknown1a0[j] = nullptr;
-      }
+      MTL_SAFE_DELETE(unknown7f0->unknown1a0[j]);
     }
-    depth = unknown7f0->unknown1b0;
-    if (depth != nullptr) {
-      delete depth;
-      unknown7f0->unknown1b0 = nullptr;
-    }
-    depth = unknown7f0->unknown1b8;
-    if (depth != nullptr) {
-      delete depth;
-      unknown7f0->unknown1b8 = nullptr;
-    }
-    depth = unknown7f0->unknown1c0;
-    if (depth != nullptr) {
-      delete depth;
-      unknown7f0->unknown1c0 = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown7f0->unknown1b0);
+    MTL_SAFE_DELETE(unknown7f0->unknown1b8);
+    MTL_SAFE_DELETE(unknown7f0->unknown1c0);
     target = unknown7f0->unknown1d0;
     if (target != nullptr) {
       target->releaseWork();
       delete target;
       unknown7f0->unknown1d0 = nullptr;
     }
-    DrPixlDeferred *deferred = unknown7f0->m_drPixlDeferred;
-    if (deferred != nullptr) {
-      delete deferred;
-      unknown7f0->m_drPixlDeferred = nullptr;
-    }
-    DrPixlShadowMan *shadowMan = unknown7f0->m_drPixlShadowMan;
-    if (shadowMan != nullptr) {
-      delete shadowMan;
-      unknown7f0->m_drPixlShadowMan = nullptr;
-    }
-    DrPixlPostMan *postMan = unknown7f0->m_drPixlPostMan;
-    if (postMan != nullptr) {
-      delete postMan;
-      unknown7f0->m_drPixlPostMan = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown7f0->m_drPixlDeferred);
+    MTL_SAFE_DELETE(unknown7f0->m_drPixlShadowMan);
+    MTL_SAFE_DELETE(unknown7f0->m_drPixlPostMan);
     target = unknown7f0->unknown1e0;
     if (target != nullptr) {
       target->releaseWork();
@@ -690,14 +633,8 @@ void DrPixlMan::releaseColorBuffer() {
     }
   }
   memset(unknown10, 0, sizeof(unknown10));
-  if (m_drPixlOccQuery != nullptr) {
-    delete m_drPixlOccQuery;
-    m_drPixlOccQuery = nullptr;
-  }
-  if (m_drPixlShadowCacheMan != nullptr) {
-    delete m_drPixlShadowCacheMan;
-    m_drPixlShadowCacheMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drPixlOccQuery);
+  MTL_SAFE_DELETE(m_drPixlShadowCacheMan);
 }
 
 void DrPixlMan::resetLightBuffOnly() {}

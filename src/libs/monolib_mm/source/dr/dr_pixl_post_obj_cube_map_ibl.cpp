@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_cube_map_ibl.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -30,18 +31,9 @@ DrPixlPostObjCubeMapIBL::DrPixlPostObjCubeMapIBL(DrMan *drMan, DrPixlMan *pixlMa
 }
 
 DrPixlPostObjCubeMapIBL::~DrPixlPostObjCubeMapIBL() {
-  if (m_premTexture[0] != nullptr) {
-    delete m_premTexture[0];
-    m_premTexture[0] = nullptr;
-  }
-  if (m_premTexture[1] != nullptr) {
-    delete m_premTexture[1];
-    m_premTexture[1] = nullptr;
-  }
-  if (m_uniformBlock != nullptr) {
-    delete m_uniformBlock;
-    m_uniformBlock = nullptr;
-  }
+  MTL_SAFE_DELETE(m_premTexture[0]);
+  MTL_SAFE_DELETE(m_premTexture[1]);
+  MTL_SAFE_DELETE(m_uniformBlock);
 }
 
 void DrPixlPostObjCubeMapIBL::update() {}

@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -437,14 +438,8 @@ void DrMdoCtlSeam::releaseSeam() {
     unknownb28 = nullptr;
   }
   DevGraph::releaseMemPoolBuffer(unknownb40);
-  if (unknownb48 != nullptr) {
-    mtl::MemManager::deallocate(unknownb48, 0, false);
-    unknownb48 = nullptr;
-  }
-  if (unknownb40 != nullptr) {
-    mtl::MemManager::deallocate(unknownb40, 0, false);
-    unknownb40 = nullptr;
-  }
+  MTL_SAFE_FREE(unknownb48);
+  MTL_SAFE_FREE(unknownb40);
   m_drResMdoSeamRead.release();
   m_drMan->m_drMdlMan->delMpfObj();
   if (m_drMan->unknown1e00 != nullptr) {

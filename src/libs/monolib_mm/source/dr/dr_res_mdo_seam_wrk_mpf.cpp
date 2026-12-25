@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_wrk_mpf.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -45,14 +46,8 @@ void DrResMdoSeamWrkMpf::release() {
     m_drMdoCtlMpfAuto = nullptr;
     m_drMdoCtlMpfInst = nullptr;
     m_drMdoCtlMpfWork = nullptr;
-    if (m_mdoWrkMatRes != nullptr) {
-      mtl::MemManager::deallocate(m_mdoWrkMatRes, 0, false);
-      m_mdoWrkMatRes = nullptr;
-    }
-    if (unknown78 != nullptr) {
-      mtl::MemManager::deallocate(unknown78, 0, false);
-      unknown78 = nullptr;
-    }
+    MTL_SAFE_FREE(m_mdoWrkMatRes);
+    MTL_SAFE_FREE(unknown78);
   }
   unknown18 = nullptr;
   unknown54 = 0;

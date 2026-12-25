@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_ctl_nom.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
@@ -372,18 +373,9 @@ DrMdoCtlNom::~DrMdoCtlNom() {
 }
 
 void DrMdoCtlNom::releaseNom() {
-  if (unknown218 != nullptr) {
-    delete unknown218;
-    unknown218 = nullptr;
-  }
-  if (unknown220[0] != nullptr) {
-    delete unknown220[0];
-    unknown220[0] = nullptr;
-  }
-  if (unknown220[1] != nullptr) {
-    delete unknown220[1];
-    unknown220[1] = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown218);
+  MTL_SAFE_DELETE(unknown220[0]);
+  MTL_SAFE_DELETE(unknown220[1]);
   if (m_drMdoSmlShadowObj != nullptr) {
     m_drMdoSmlShadowObj->unknown28 |= DrMdoSmlShadowObj::FLAG_UNKNOWN_14 << DrMan::s_nDblStockIdx;
     m_drMdoSmlShadowObj = nullptr;
@@ -421,10 +413,7 @@ void DrMdoCtlNom::releaseNom() {
     m_drCalcStmListObj->release();
     m_drCalcStmListObj = nullptr;
   }
-  if (unknown1a8 != nullptr) {
-    mtl::MemManager::deallocate(unknown1a8, 0, false);
-    unknown1a8 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1a8);
 }
 
 void DrMdoCtlNom::setDeleteCall(int deleteCall) {
@@ -1444,10 +1433,7 @@ void DrMdoCtlNom::updateAfterImage() {
     unknown218 = nullptr;
   }
   if (unknown220[DrMan::s_nDblMemIdx] != nullptr) {
-    if (unknown218 != nullptr) {
-      delete unknown218;
-      unknown218 = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown218);
     unknown218 = unknown220[DrMan::s_nDblMemIdx];
     unknown220[DrMan::s_nDblMemIdx] = nullptr;
   }
@@ -1473,10 +1459,7 @@ void DrMdoCtlNom::releaseAfterImage() {
   if (unknown220[DrMan::s_nDblMemIdx] != nullptr) {
     unknown220[DrMan::s_nDblMemIdx]->releaseCall();
   }
-  if (unknown220[DrMan::s_nDblStockIdx] != nullptr) {
-    delete unknown220[DrMan::s_nDblStockIdx];
-    unknown220[DrMan::s_nDblStockIdx] = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown220[DrMan::s_nDblStockIdx]);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.

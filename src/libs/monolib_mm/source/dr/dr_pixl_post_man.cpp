@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
@@ -94,104 +95,35 @@ DrPixlPostMan::DrPixlPostMan(DrMan *drMan, DrPixlMan *pixlMan, int)
 }
 
 DrPixlPostMan::~DrPixlPostMan() {
-  if (m_drResUseQueryObj != nullptr) {
-    delete m_drResUseQueryObj;
-    m_drResUseQueryObj = nullptr;
-  }
-  if (m_drPixlShadowRaytrace != nullptr) {
-    delete m_drPixlShadowRaytrace;
-    m_drPixlShadowRaytrace = nullptr;
-  }
-  if (m_drPixlPostObjExpStencil != nullptr) {
-    delete m_drPixlPostObjExpStencil;
-    m_drPixlPostObjExpStencil = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drResUseQueryObj);
+  MTL_SAFE_DELETE(m_drPixlShadowRaytrace);
+  MTL_SAFE_DELETE(m_drPixlPostObjExpStencil);
   unknown120(unknownc0[0]);
   unknown120(unknownc0[1]);
   unknown120(unknowne0);
   unknown120(unknownd0);
   unknown120(unknownd8);
   unknown120(unknowne8);
-  if (m_drPixlToonGrad != nullptr) {
-    delete m_drPixlToonGrad;
-    m_drPixlToonGrad = nullptr;
-  }
-  if (m_drPixlSkyDome != nullptr) {
-    delete m_drPixlSkyDome;
-    m_drPixlSkyDome = nullptr;
-  }
-  if (m_drPixlPostObjRainDrop != nullptr) {
-    delete m_drPixlPostObjRainDrop;
-    m_drPixlPostObjRainDrop = nullptr;
-  }
-  if (m_drPixlPostObjFxAA != nullptr) {
-    delete m_drPixlPostObjFxAA;
-    m_drPixlPostObjFxAA = nullptr;
-  }
-  if (m_drPixlPostObj3dLut != nullptr) {
-    delete m_drPixlPostObj3dLut;
-    m_drPixlPostObj3dLut = nullptr;
-  }
-  if (m_drPixlPostObjToneMap != nullptr) {
-    delete m_drPixlPostObjToneMap;
-    m_drPixlPostObjToneMap = nullptr;
-  }
-  if (m_drPixlPostObjBloom != nullptr) {
-    delete m_drPixlPostObjBloom;
-    m_drPixlPostObjBloom = nullptr;
-  }
-  if (m_drPixlPostObjVolume != nullptr) {
-    delete m_drPixlPostObjVolume;
-    m_drPixlPostObjVolume = nullptr;
-  }
-  if (m_drPixlPostObjDepthofField != nullptr) {
-    delete m_drPixlPostObjDepthofField;
-    m_drPixlPostObjDepthofField = nullptr;
-  }
-  if (m_drPixlPostObjMotionBlur != nullptr) {
-    delete m_drPixlPostObjMotionBlur;
-    m_drPixlPostObjMotionBlur = nullptr;
-  }
-  if (m_drPixlPostObjMotionBlur2 != nullptr) {
-    delete m_drPixlPostObjMotionBlur2;
-    m_drPixlPostObjMotionBlur2 = nullptr;
-  }
-  if (m_drPixlPostObjCubeMapMultiIBL != nullptr) {
-    delete m_drPixlPostObjCubeMapMultiIBL;
-    m_drPixlPostObjCubeMapMultiIBL = nullptr;
-  }
-  if (m_drPixlPostObjCubeMapIBL != nullptr) {
-    delete m_drPixlPostObjCubeMapIBL;
-    m_drPixlPostObjCubeMapIBL = nullptr;
-  }
-  if (m_drPixlPostObjHistgram != nullptr) {
-    delete m_drPixlPostObjHistgram;
-    m_drPixlPostObjHistgram = nullptr;
-  }
-  if (m_drPixlPostObjTMAA != nullptr) {
-    delete m_drPixlPostObjTMAA;
-    m_drPixlPostObjTMAA = nullptr;
-  }
-  if (m_drPixlPostObjSSR != nullptr) {
-    delete m_drPixlPostObjSSR;
-    m_drPixlPostObjSSR = nullptr;
-  }
-  if (m_drPixlPostObjTSSAO != nullptr) {
-    delete m_drPixlPostObjTSSAO;
-    m_drPixlPostObjTSSAO = nullptr;
-  }
-  if (m_drPixlPostObjGlassBr != nullptr) {
-    delete m_drPixlPostObjGlassBr;
-    m_drPixlPostObjGlassBr = nullptr;
-  }
-  if (m_drPixlPostObjCapture != nullptr) {
-    delete m_drPixlPostObjCapture;
-    m_drPixlPostObjCapture = nullptr;
-  }
-  if (m_drPixlPostObjUnbranchToDepth != nullptr) {
-    delete m_drPixlPostObjUnbranchToDepth;
-    m_drPixlPostObjUnbranchToDepth = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drPixlToonGrad);
+  MTL_SAFE_DELETE(m_drPixlSkyDome);
+  MTL_SAFE_DELETE(m_drPixlPostObjRainDrop);
+  MTL_SAFE_DELETE(m_drPixlPostObjFxAA);
+  MTL_SAFE_DELETE(m_drPixlPostObj3dLut);
+  MTL_SAFE_DELETE(m_drPixlPostObjToneMap);
+  MTL_SAFE_DELETE(m_drPixlPostObjBloom);
+  MTL_SAFE_DELETE(m_drPixlPostObjVolume);
+  MTL_SAFE_DELETE(m_drPixlPostObjDepthofField);
+  MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur);
+  MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur2);
+  MTL_SAFE_DELETE(m_drPixlPostObjCubeMapMultiIBL);
+  MTL_SAFE_DELETE(m_drPixlPostObjCubeMapIBL);
+  MTL_SAFE_DELETE(m_drPixlPostObjHistgram);
+  MTL_SAFE_DELETE(m_drPixlPostObjTMAA);
+  MTL_SAFE_DELETE(m_drPixlPostObjSSR);
+  MTL_SAFE_DELETE(m_drPixlPostObjTSSAO);
+  MTL_SAFE_DELETE(m_drPixlPostObjGlassBr);
+  MTL_SAFE_DELETE(m_drPixlPostObjCapture);
+  MTL_SAFE_DELETE(m_drPixlPostObjUnbranchToDepth);
 }
 void DrPixlPostMan::setupDepthBuff() {
   f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
@@ -923,14 +855,8 @@ void DrPixlPostMan::setBlur(bool isBlur) {
       m_drPixlPostObjMotionBlur2 = new (m_drMan->unknown0c) DrPixlPostObjMotionBlur2(m_drMan, m_drPixlMan, this);
     }
   } else if (unknownf8 & FLAG_UNKNOWN_6) {
-    if (m_drPixlPostObjMotionBlur != nullptr) {
-      delete m_drPixlPostObjMotionBlur;
-      m_drPixlPostObjMotionBlur = nullptr;
-    }
-    if (m_drPixlPostObjMotionBlur2 != nullptr) {
-      delete m_drPixlPostObjMotionBlur2;
-      m_drPixlPostObjMotionBlur2 = nullptr;
-    }
+    MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur);
+    MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur2);
     unknownf8 &= ~FLAG_UNKNOWN_6;
   }
 }
@@ -943,10 +869,7 @@ void DrPixlPostMan::setDepthField(bool isDepthField) {
     }
   } else if (unknownf8 & FLAG_UNKNOWN_5) {
     unknownf8 &= ~FLAG_UNKNOWN_5;
-    if (m_drPixlPostObjDepthofField != nullptr) {
-      delete m_drPixlPostObjDepthofField;
-      m_drPixlPostObjDepthofField = nullptr;
-    }
+    MTL_SAFE_DELETE(m_drPixlPostObjDepthofField);
   }
 }
 
