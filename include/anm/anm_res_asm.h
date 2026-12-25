@@ -25,7 +25,8 @@ struct ResStateArray {
   Array<const char *> unknown08; // Inferred role: names of the animation packs; original member name unknown.
   Array<ResState *> unknown18;   // Inferred role: states; original member name unknown.
   Array<ResVariable> unknown28;  // Inferred role: variables; original member name unknown.
-  u8 _38[0x50 - 0x38];
+  u8 _38[0x48 - 0x38];
+  const char *unknown48;        // Inferred role: name of the skeleton; original member name unknown.
   Array<ResAppendix> unknown50; // Inferred role: appendices, sorted by name; original member name unknown.
 };
 
