@@ -15,7 +15,6 @@
 #include "gf/menu/gf_menu_reference_number.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_mtl/fixed_vector.h"
-#include "mm_mtl/rtti.h"
 #include "ui/plugin/ui_object_disp_plugin.h"
 #include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/plugin/ui_object_text_plugin.h"
@@ -210,7 +209,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
       u32 max;
       isDisp = getParamNumber(m_questID, unknown34, number, max);
       if (isDisp) {
-        ui::UIObjectNumberPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18) : nullptr;
+        ui::UIObjectNumberPlugin *plugin = unknown009<ui::UIObjectNumberPlugin>();
         if (plugin != nullptr) {
           plugin->setMax(max);
           plugin->setNumber(number);
@@ -222,7 +221,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
       u32 icon;
       isDisp = getParamIcon(m_questID, unknown34, icon);
       if (isDisp) {
-        ui::UIObjectNumberPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18) : nullptr;
+        ui::UIObjectNumberPlugin *plugin = unknown009<ui::UIObjectNumberPlugin>();
         if (plugin != nullptr) {
           plugin->setNumber(icon);
         }
@@ -234,7 +233,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
       const char *color;
       isDisp = getParamTextColor(m_questID, unknown34, &text, &color);
       if (isDisp) {
-        ui::UIObjectTextPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectTextPlugin>(unknown18) : nullptr;
+        ui::UIObjectTextPlugin *plugin = unknown009<ui::UIObjectTextPlugin>();
         if (plugin != nullptr) {
           plugin->setText(ui::UIStr(text, false));
         }
@@ -244,7 +243,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
     case unknown001_4: {
       isDisp = getParamRewardText(m_questID, unknown34, unknown40);
       if (isDisp) {
-        ui::UIObjectTextPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectTextPlugin>(unknown18) : nullptr;
+        ui::UIObjectTextPlugin *plugin = unknown009<ui::UIObjectTextPlugin>();
         if (plugin != nullptr) {
           plugin->setText(ui::UIStr(unknown40.c_str(), false));
         }

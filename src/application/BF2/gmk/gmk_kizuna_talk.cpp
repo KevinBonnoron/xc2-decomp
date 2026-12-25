@@ -40,7 +40,7 @@ int GmkKizunaTalk::getGameFlagId() const { return m_createInfo.unknown18; }
 
 void GmkKizunaTalk::create(const CreateInfo &info) {
   AGmkBase::create(info);
-  f32 popDist = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_30, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 popDist = unknown921(WILDCARD_UNKNOWN_30);
   m_distCond.unknown00 = popDist * popDist;
 }
 

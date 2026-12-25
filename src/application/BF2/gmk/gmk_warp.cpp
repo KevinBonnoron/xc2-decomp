@@ -108,7 +108,7 @@ GmkWarp::GmkWarp() : _48(), m_distCond(), unknown6c(false), unknown6d(true) {
 
 void GmkWarp::create(const CreateInfo &info) {
   AGmkBase::create(info);
-  f32 iconDistance = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1_3, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 iconDistance = unknown921(WILDCARD_UNKNOWN_1_3);
   m_distCond.unknown00 = iconDistance * iconDistance;
 }
 

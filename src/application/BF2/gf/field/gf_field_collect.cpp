@@ -79,7 +79,7 @@ void GfFieldCollect::start(GF_OBJ_HANDLE *handle) {
   unknown08 = &GfFieldCollect::seqWaitDo;
   m_GF_OBJ_HANDLE = handle;
   unknown1c0 = 0.0f;
-  unknown1c4 = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 0, 4, gmk::BDAT_TYPE_UNKNOWN_8).valueF32;
+  unknown1c4 = gmk::unknown921(4);
 }
 
 void GfFieldCollect::createDropitemEmitter(const GfDropitemEmitter::CreateInfo &info) {
