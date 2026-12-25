@@ -45,9 +45,9 @@ inline void unknown525(mm::Vec3 *colors, f32 *alphas, f32 *positions, int &num, 
 } // namespace
 
 DrMdoCtlMpfAuto::DrMdoCtlMpfAuto() : unknown68(0), unknown6c(0), unknown70(0), unknown80(0), unknown84(0) {
-  unknownd0.unknown08 = 0.0f;
-  unknownd0.unknown00 = 0.0f;
-  unknownd0.unknown04 = 0.0f;
+  unknownd0.unknown00.z = 0.0f;
+  unknownd0.unknown00.x = 0.0f;
+  unknownd0.unknown00.y = 0.0f;
   unknown00 = nullptr;
   m_mdsMpfAutoHlvPoliTree = nullptr;
 }
@@ -120,7 +120,7 @@ void DrMdoCtlMpfAuto::gridColiCalc() {
   unknownf8 = 0;
   for (int i = 0; i < unknown68; i++) {
     unknown58 = unknown60[i];
-    if (unknown58->unknown08 > unknownd0.unknown00 || unknown58->unknown00 < unknownd0.unknown00 || unknown58->unknown0c > unknownd0.unknown08 || unknown58->unknown04 < unknownd0.unknown08) {
+    if (unknown58->unknown08 > unknownd0.unknown00.x || unknown58->unknown00 < unknownd0.unknown00.x || unknown58->unknown0c > unknownd0.unknown00.z || unknown58->unknown04 < unknownd0.unknown00.z) {
       continue;
     }
     gridTreeColiCalc(unknown58->m_mdsMpfAutoTree);
@@ -132,7 +132,7 @@ bool DrMdoCtlMpfAuto::gridInstColiCalc() {
   unknownf8 = 0;
   for (int i = 0; i < unknown68; i++) {
     unknown58 = unknown60[i];
-    if (unknown58->unknown08 > unknownd0.unknown00 || unknown58->unknown00 < unknownd0.unknown00 || unknown58->unknown0c > unknownd0.unknown08 || unknown58->unknown04 < unknownd0.unknown08) {
+    if (unknown58->unknown08 > unknownd0.unknown00.x || unknown58->unknown00 < unknownd0.unknown00.x || unknown58->unknown0c > unknownd0.unknown00.z || unknown58->unknown04 < unknownd0.unknown00.z) {
       continue;
     }
     if (unknown58->m_mdsMpfAutoTree != nullptr) {
@@ -148,8 +148,8 @@ bool DrMdoCtlMpfAuto::gridInstColiCalc() {
 // The table entries are read through a pointer to their x (the game keeps the address of each entry, add x13 at 0x71007fc668): with `const unknown515 &` and the two members the function is
 // 122 instructions against 119.
 void DrMdoCtlMpfAuto::gridTreeColiCalc(const MdsMpfAutoTree *tree) {
-  f32 positionX = unknownd0.unknown00;
-  f32 positionZ = unknownd0.unknown08;
+  f32 positionX = unknownd0.unknown00.x;
+  f32 positionZ = unknownd0.unknown00.z;
   while ((tree->unknown08 & unknown70) != 0) {
     const unknown515 *table = unknown58->unknown50;
     const f32 *origin = &table[tree->unknown06].unknown00;
@@ -317,17 +317,17 @@ void DrMdoCtlMpfAuto::StockTempPoint() {
     return;
   }
   for (int i = 0; i < unknownf8; i++) {
-    f32 difference = unknownd0.unknown04 - unknownf0[i].unknown00;
+    f32 difference = unknownd0.unknown00.y - unknownf0[i].unknown00;
     if (difference < 2.0f && difference > -2.0f) {
       if (difference > 0.0f) {
         unknownf0[i].unknown04 = unknownd0.unknown0c;
-        unknownf0[i].unknown00 = unknownd0.unknown04;
+        unknownf0[i].unknown00 = unknownd0.unknown00.y;
       }
       return;
     }
   }
   unknownf0[unknownf8].unknown04 = unknownd0.unknown0c;
-  unknownf0[unknownf8].unknown00 = unknownd0.unknown04;
+  unknownf0[unknownf8].unknown00 = unknownd0.unknown00.y;
   unknownf8++;
 }
 
@@ -354,7 +354,7 @@ bool DrMdoCtlMpfAuto::StockPoint() {
       unknownd0.unknown0d.unknown01 = unknownf0[i].unknown05.unknown01 >> 1;
       unknownd0.unknown0d.unknown02 = unknownf0[i].unknown05.unknown02 >> 1;
     }
-    unknownd0.unknown04 = unknownf0[i].unknown00;
+    unknownd0.unknown00.y = unknownf0[i].unknown00;
     result |= StockWorkPoint();
   }
   return result;
@@ -623,18 +623,18 @@ void DrMdoCtlMpfAuto::CreateDisplayList(DrCalcViewWork *view, DrMdoCtlMpfWork *w
 // the ones DrMdoMpfMan::getTempCalcTbl hands out, 0x71007fd978). The game does it as a 64-bit unsigned value (ldrsw, mul x, cmp #1536).
 bool DrMdoCtlMpfAuto::StockWorkPoint() {
   if (unknown100 == 0) {
-    unknown130[0] = unknownd0.unknown04;
-    unknown108[0]->unknown00[0] = unknownd0;
+    unknown130[0] = unknownd0.unknown00.y;
+    memcpy(&unknown108[0]->unknown00[0], &unknownd0, sizeof(unknownd0));
     unknown144[0] = 1;
     unknown100++;
     return false;
   }
   unknown100++;
   for (int i = 0; i < unknown104; i++) {
-    if (__builtin_fabsf(unknownd0.unknown04 - unknown130[i]) <= unknownfc) {
+    if (__builtin_fabsf(unknownd0.unknown00.y - unknown130[i]) <= unknownfc) {
       f32 ratio = 1.0f / static_cast<f32>(unknown144[i] + 1);
-      unknown130[i] = unknownd0.unknown04 * ratio + unknown130[i] * (1.0f - ratio);
-      unknown108[i]->unknown00[unknown144[i]] = unknownd0;
+      unknown130[i] = unknownd0.unknown00.y * ratio + unknown130[i] * (1.0f - ratio);
+      memcpy(&unknown108[i]->unknown00[unknown144[i]], &unknownd0, sizeof(unknownd0));
       unknown144[i]++;
       if (unknown144[i] * sizeof(DrMdoCtlMpfAuto) >= sizeof(_MPFWorkAutoPos)) {
         return setHeMemWork(i);
@@ -645,8 +645,8 @@ bool DrMdoCtlMpfAuto::StockWorkPoint() {
   if (unknown104 > 4) {
     return false;
   }
-  unknown130[unknown104] = unknownd0.unknown04;
-  unknown108[unknown104]->unknown00[0] = unknownd0;
+  unknown130[unknown104] = unknownd0.unknown00.y;
+  memcpy(&unknown108[unknown104]->unknown00[0], &unknownd0, sizeof(unknownd0));
   unknown144[unknown104] = 1;
   unknown104++;
   return false;
@@ -727,8 +727,8 @@ void DrMdoCtlMpfAuto::setupAutoMpf(const u8 *data, const u8 *autoData, u8 *work)
 }
 
 void DrMdoCtlMpfAuto::seachInstTree(const MdsMpfAutoPosTree *tree) {
-  if ((tree->unknown1c & unknown70) == 0 || tree->unknown00 < unknownd0.unknown00 || tree->unknown08 > unknownd0.unknown00 || tree->unknown04 < unknownd0.unknown08 ||
-      tree->unknown0c > unknownd0.unknown08) {
+  if ((tree->unknown1c & unknown70) == 0 || tree->unknown00 < unknownd0.unknown00.x || tree->unknown08 > unknownd0.unknown00.x || tree->unknown04 < unknownd0.unknown00.z ||
+      tree->unknown0c > unknownd0.unknown00.z) {
     return;
   }
   int count = tree->unknown18;
@@ -746,7 +746,7 @@ void DrMdoCtlMpfAuto::seachInstTree(const MdsMpfAutoPosTree *tree) {
       if ((data->unknownb4 & unknown70) == 0) {
         continue;
       }
-      if (data->unknowna0 < unknownd0.unknown00 || data->unknowna8 > unknownd0.unknown00 || data->unknowna4 < unknownd0.unknown08 || data->unknownac > unknownd0.unknown08) {
+      if (data->unknowna0 < unknownd0.unknown00.x || data->unknowna8 > unknownd0.unknown00.x || data->unknowna4 < unknownd0.unknown00.z || data->unknownac > unknownd0.unknown00.z) {
         continue;
       }
       gridTreeInstColiCalc(m_mdsMpfAutoHlvPoliTree + data->unknownb8, data);
@@ -754,22 +754,80 @@ void DrMdoCtlMpfAuto::seachInstTree(const MdsMpfAutoPosTree *tree) {
   }
 }
 
+void DrMdoCtlMpfAuto::caclTreePoliColi(const MdsMpfAutoHlvPoliTree *tree) {
+  if ((tree->unknown20 & unknown70) == 0) {
+    return;
+  }
+  f32 tMax = 1000000.0f;
+  f32 tMin = -1000000.0f;
+  for (int i = 0; i < 3; i++) {
+    f32 inverse = unknown40->unknown80[i];
+    if (inverse != 0.0f) {
+      f32 first = inverse * (tree->unknown0c[i] - (&unknownb0.x)[i]);
+      f32 second = inverse * (tree->unknown00[i] - (&unknownb0.x)[i]);
+      if (first > second) {
+        if (second > tMin) {
+          tMin = second;
+        }
+        if (first < tMax) {
+          tMax = first;
+        }
+      } else {
+        if (first > tMin) {
+          tMin = first;
+        }
+        if (second < tMax) {
+          tMax = second;
+        }
+      }
+      if (tMin > tMax) {
+        return;
+      }
+    } else if ((&unknownb0.x)[i] < tree->unknown0c[i] || (&unknownb0.x)[i] > tree->unknown00[i]) {
+      return;
+    }
+  }
+  const u32 *indices = unknown30 + tree->unknown18;
+  u32 count = tree->unknown1c;
+  if (count != 0) {
+    for (u32 i = 0; i < count; i++) {
+      caclTreePoliColi(m_mdsMpfAutoHlvPoliTree + *indices++);
+    }
+    return;
+  }
+  count = tree->unknown1e;
+  for (u32 i = 0; i < count; i++, indices++) {
+    if (!calcHlvColiChk(unknown10 + *indices)) {
+      continue;
+    }
+    const mm::Mat44 &matrix = unknown40->unknown00;
+    matrix.unknown031(unknownd0.unknown00, unknownd0.unknown00);
+    mm::Vec3 normal = mm::unknown019(matrix, mm::Vec3(-unknownd0.unknown10, unknownd0.unknown14, -unknownd0.unknown18));
+    normal.unknown001();
+    unknownd0.unknown10 = normal.x;
+    unknownd0.unknown14 = normal.y;
+    unknownd0.unknown18 = normal.z;
+    StockTempPoint();
+    unknownd0.unknown00 = unknownb0;
+  }
+}
+
 void DrMdoCtlMpfAuto::gridTreeInstColiCalc(const MdsMpfAutoHlvPoliTree *tree, const MdsMpfAutoPosData *data) {
   unknown40 = data;
-  f32 x = unknownd0.unknown00;
-  f32 y = data->unknown34;
-  f32 z = unknownd0.unknown08;
-  mm::Vec3 position = data->unknown40.unknown023(mm::Vec3(unknownd0.unknown00, data->unknown34, unknownd0.unknown08));
+  f32 x = unknownd0.unknown00.x;
+  f32 y = data->unknown00.rows[3][1];
+  f32 z = unknownd0.unknown00.z;
+  mm::Vec3 position = data->unknown40.unknown023(mm::Vec3(unknownd0.unknown00.x, data->unknown00.rows[3][1], unknownd0.unknown00.z));
   unknownb0.z = position.z;
   unknownb0.x = position.x;
   unknownb0.y = position.y;
-  unknownd0.unknown00 = position.x;
-  unknownd0.unknown04 = position.y;
-  unknownd0.unknown08 = position.z;
+  unknownd0.unknown00.x = position.x;
+  unknownd0.unknown00.y = position.y;
+  unknownd0.unknown00.z = position.z;
   caclTreePoliColi(tree);
-  unknownd0.unknown00 = x;
-  unknownd0.unknown04 = y;
-  unknownd0.unknown08 = z;
+  unknownd0.unknown00.x = x;
+  unknownd0.unknown00.y = y;
+  unknownd0.unknown00.z = z;
 }
 
 inline bool DrMdoCtlMpfAuto::unknown518(const unknown516 &color) {
@@ -815,19 +873,19 @@ bool DrMdoCtlMpfAuto::calcColiChk(const MdsMpfAutoPoli *poli) {
     const unknown515 *vertex0 = &buff->unknown18[poli->unknown00];
     const unknown515 *vertex1 = &buff->unknown18[poli->unknown04];
     const unknown515 *vertex2 = &buff->unknown18[poli->unknown08];
-    f32 x0 = vertex0->unknown00 - unknownd0.unknown00;
-    f32 z0 = vertex0->unknown04 - unknownd0.unknown08;
-    f32 x1 = vertex1->unknown00 - unknownd0.unknown00;
-    f32 z1 = vertex1->unknown04 - unknownd0.unknown08;
-    f32 x2 = vertex2->unknown00 - unknownd0.unknown00;
-    f32 z2 = vertex2->unknown04 - unknownd0.unknown08;
+    f32 x0 = vertex0->unknown00 - unknownd0.unknown00.x;
+    f32 z0 = vertex0->unknown04 - unknownd0.unknown00.z;
+    f32 x1 = vertex1->unknown00 - unknownd0.unknown00.x;
+    f32 z1 = vertex1->unknown04 - unknownd0.unknown00.z;
+    f32 x2 = vertex2->unknown00 - unknownd0.unknown00.x;
+    f32 z2 = vertex2->unknown04 - unknownd0.unknown00.z;
     f32 cross0 = z1 * x2 - x1 * z2;
     f32 cross1 = x0 * z2 - z0 * x2;
     f32 cross2 = z0 * x1 - x0 * z1;
     if (cross2 * cross0 >= 0.0f && cross2 * cross1 >= 0.0f && cross1 * cross0 >= 0.0f) {
       const mm::Vec3NA &plane = *(buff->unknown20 + poli->unknown18);
       const mm::Vec3NA &normal = *(buff->unknown28 + poli->unknown1c);
-      unknownd0.unknown04 = x0 * plane.x + plane.z + z0 * plane.y;
+      unknownd0.unknown00.y = x0 * plane.x + plane.z + z0 * plane.y;
       unknownd0.unknown10 = -normal.x;
       unknownd0.unknown14 = normal.y;
       unknownd0.unknown18 = -normal.z;
@@ -890,8 +948,8 @@ bool DrMdoCtlMpfAuto::calcColiChk(const MdsMpfAutoPoli *poli) {
         colors[num] += rgb0 * weight0;
         positions[num] = vertex2->unknown04 + rate * (vertex0->unknown04 - vertex2->unknown04);
       }
-      f32 distance0 = fabsf(positions[0] - unknownd0.unknown08);
-      f32 distance1 = fabsf(positions[1] - unknownd0.unknown08);
+      f32 distance0 = fabsf(positions[0] - unknownd0.unknown00.z);
+      f32 distance1 = fabsf(positions[1] - unknownd0.unknown00.z);
       f32 inverse = 1.0f / (distance0 + distance1);
       f32 weight0 = 1.0f - distance0 * inverse;
       f32 weight1 = 1.0f - distance1 * inverse;
@@ -952,9 +1010,9 @@ bool DrMdoCtlMpfAuto::calcHlvColiChk(const MdsMpfAutoHlvPoli *poli) {
   if (x2 * edge2.x + y2 * edge2.y + z2 * edge2.z >= 0.0001f) {
     return false;
   }
-  unknownd0.unknown00 = point.x;
-  unknownd0.unknown04 = point.y;
-  unknownd0.unknown08 = point.z;
+  unknownd0.unknown00.x = point.x;
+  unknownd0.unknown00.y = point.y;
+  unknownd0.unknown00.z = point.z;
   const unknown516 &color0 = unknown38[poli->unknown0c];
   const unknown516 &color1 = unknown38[poli->unknown10];
   const unknown516 &color2 = unknown38[poli->unknown14];
