@@ -122,14 +122,9 @@ void DrCalcViewWork::begin(int loop) {
   unknown80 = unknown40;
   // The direction vectors are unit vectors transformed by the matrix (`v.x * m[0][i] + v.y * m[1][i] + v.z * m[2][i]` with the constants of each vector, folded by the compiler). The
   // asymmetric spellings of the same sums (`r10 * 0.0f - r00 + r20 * 0.0f` for the side vector) schedule the z chain of the side vector differently (first difference at 0x71008ad33c).
-  f32 directionX = 0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + -1.0f * unknown00.rows[2][0];
-  f32 directionY = 0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + -1.0f * unknown00.rows[2][1];
-  f32 directionZ = 0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + -1.0f * unknown00.rows[2][2];
-  unknown410.x = directionX;
-  unknown410.y = directionY;
   unknown80.rows[3][0] = unknown80.rows[3][1] = 0.0f;
   unknown80.rows[3][2] = 0.0f;
-  unknown410.z = directionZ;
+  unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
   unknown410.unknown001();
   unknownc0 = unknown00;
   unknownc0.rows[3][0] = unknownc0.rows[3][1] = 0.0f;
@@ -178,20 +173,10 @@ void DrCalcViewWork::begin(int loop) {
   unknown200 = unknown40 * unknown180;
   unknown1c0 = unknown180;
   unknown1c0.unknown012();
-  f32 sightX = unknown410.x * unknown00.rows[0][0] + unknown410.y * unknown00.rows[1][0] + unknown410.z * unknown00.rows[2][0];
-  f32 sightY = unknown410.x * unknown00.rows[0][1] + unknown410.y * unknown00.rows[1][1] + unknown410.z * unknown00.rows[2][1];
-  f32 sightZ = unknown410.x * unknown00.rows[0][2] + unknown410.y * unknown00.rows[1][2] + unknown410.z * unknown00.rows[2][2];
-  unknown420 = mm::Vec3(sightX, sightY, sightZ);
+  unknown420 = mm::unknown019(unknown00, unknown410);
   unknown420.unknown001();
-  f32 viewX = unknown400.x * unknown40.rows[0][0] + unknown400.y * unknown40.rows[1][0] + unknown400.z * unknown40.rows[2][0] + unknown40.rows[3][0];
-  f32 viewY = unknown400.x * unknown40.rows[0][1] + unknown400.y * unknown40.rows[1][1] + unknown400.z * unknown40.rows[2][1] + unknown40.rows[3][1];
-  f32 viewZ = unknown400.x * unknown40.rows[0][2] + unknown400.y * unknown40.rows[1][2] + unknown400.z * unknown40.rows[2][2] + unknown40.rows[3][2];
-  unknown450.z = viewZ;
-  unknown450.x = viewX;
-  unknown450.y = viewY;
-  unknown460 = mm::Vec3(0.0f * unknown40.rows[0][0] + 1.0f * unknown40.rows[1][0] + 0.0f * unknown40.rows[2][0],
-                        0.0f * unknown40.rows[0][1] + 1.0f * unknown40.rows[1][1] + 0.0f * unknown40.rows[2][1],
-                        0.0f * unknown40.rows[0][2] + 1.0f * unknown40.rows[1][2] + 0.0f * unknown40.rows[2][2]);
+  unknown40.unknown031(unknown450, unknown400);
+  unknown460 = mm::unknown019(unknown40, mm::Vec3(0.0f, 1.0f, 0.0f));
   unknown460.unknown001();
   if (!m_drMan->unknown1d86) {
     m_drCalcClipWorkViewPlane.setMatrix(unknown200);
@@ -200,9 +185,7 @@ void DrCalcViewWork::begin(int loop) {
   unknown470 = mm::Vec3(1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
                         1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
                         1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
-  unknown480 = mm::Vec3(0.0f * unknown00.rows[0][0] + 1.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
-                        0.0f * unknown00.rows[0][1] + 1.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
-                        0.0f * unknown00.rows[0][2] + 1.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
   unknown470.unknown001();
   unknown480.unknown001();
   f32 depthParam = unknown180.rows[2][2];
@@ -220,9 +203,7 @@ void DrCalcViewWork::begin(int loop) {
   }
   unknown300.unknown009(unknown300, unknown180);
   unknown2c0 = unknown280 * unknown180;
-  mm::Vec3 forward(0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 1.0f * unknown00.rows[2][0],
-                   0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 1.0f * unknown00.rows[2][1],
-                   0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 1.0f * unknown00.rows[2][2]);
+  mm::Vec3 forward = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, 1.0f));
   forward.unknown002();
   f32 forwardLength = sqrtf(forward.x * forward.x + forward.z * forward.z);
   f32 forwardSlope = sqrtf(forwardLength * forwardLength + forward.y * forward.y);
@@ -230,9 +211,7 @@ void DrCalcViewWork::begin(int loop) {
   f32 forwardCos = forwardLength * forwardScale;
   f32 forwardSin = forward.y * forwardScale;
   f32 pitch = atan2f(forwardSin, forwardCos);
-  mm::Vec3 side(-1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
-                -1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
-                -1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  mm::Vec3 side = mm::unknown019(unknown00, mm::Vec3(-1.0f, 0.0f, 0.0f));
   side.unknown002();
   f32 sideLength = sqrtf(side.x * side.x + side.z * side.z);
   f32 sideSlope = sqrtf(sideLength * sideLength + side.y * side.y);
@@ -422,37 +401,17 @@ void DrCalcViewWork::reflectionBegin(const mm::Mat44 &matrix) {
   unknown00 = matrix;
   memmove(&unknown40, &matrix, sizeof(mm::Mat44));
   unknown40.unknown012();
-  f32 directionX = 0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + -1.0f * unknown00.rows[2][0];
-  f32 directionY = 0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + -1.0f * unknown00.rows[2][1];
-  f32 directionZ = 0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + -1.0f * unknown00.rows[2][2];
-  unknown410.x = directionX;
-  unknown410.y = directionY;
-  unknown410.z = directionZ;
+  unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
   unknown410.unknown001();
   unknown400.x = positionX;
   unknown400.y = positionY;
   unknown400.z = positionZ;
   unknown200 = unknown40 * unknown180;
-  f32 sightX = unknown410.x * unknown00.rows[0][0] + unknown410.y * unknown00.rows[1][0] + unknown410.z * unknown00.rows[2][0];
-  f32 sightY = unknown410.x * unknown00.rows[0][1] + unknown410.y * unknown00.rows[1][1] + unknown410.z * unknown00.rows[2][1];
-  f32 sightZ = unknown410.x * unknown00.rows[0][2] + unknown410.y * unknown00.rows[1][2] + unknown410.z * unknown00.rows[2][2];
-  unknown420 = mm::Vec3(sightX, sightY, sightZ);
+  unknown420 = mm::unknown019(unknown00, unknown410);
   unknown420.unknown001();
-  f32 viewX = unknown400.x * unknown40.rows[0][0] + unknown400.y * unknown40.rows[1][0] + unknown400.z * unknown40.rows[2][0] + unknown40.rows[3][0];
-  f32 viewY = unknown400.x * unknown40.rows[0][1] + unknown400.y * unknown40.rows[1][1] + unknown400.z * unknown40.rows[2][1] + unknown40.rows[3][1];
-  f32 viewZ = unknown400.x * unknown40.rows[0][2] + unknown400.y * unknown40.rows[1][2] + unknown400.z * unknown40.rows[2][2] + unknown40.rows[3][2];
-  unknown450.x = viewX;
-  unknown450.y = viewY;
-  unknown450.z = viewZ;
-  f32 rightX = 1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0];
-  f32 rightY = 1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1];
-  f32 rightZ = 1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2];
-  unknown470.z = rightZ;
-  unknown470.x = rightX;
-  unknown470.y = rightY;
-  unknown480 = mm::Vec3(0.0f * unknown00.rows[0][0] + 1.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
-                        0.0f * unknown00.rows[0][1] + 1.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
-                        0.0f * unknown00.rows[0][2] + 1.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  unknown40.unknown031(unknown450, unknown400);
+  mm::unknown029(unknown470, unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
+  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
   unknown470.unknown001();
   unknown480.unknown001();
 }
@@ -463,34 +422,14 @@ void DrCalcViewWork::reflectionEnd() {
   unknown00 = unknown710;
   unknown40 = unknown710;
   unknown40.unknown012();
-  f32 directionX = 0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + -1.0f * unknown00.rows[2][0];
-  f32 directionY = 0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + -1.0f * unknown00.rows[2][1];
-  f32 directionZ = 0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + -1.0f * unknown00.rows[2][2];
-  unknown410.x = directionX;
-  unknown410.y = directionY;
-  unknown410.z = directionZ;
+  unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
   unknown410.unknown001();
   unknown200 = unknown40 * unknown180;
-  f32 sightX = unknown410.x * unknown00.rows[0][0] + unknown410.y * unknown00.rows[1][0] + unknown410.z * unknown00.rows[2][0];
-  f32 sightY = unknown410.x * unknown00.rows[0][1] + unknown410.y * unknown00.rows[1][1] + unknown410.z * unknown00.rows[2][1];
-  f32 sightZ = unknown410.x * unknown00.rows[0][2] + unknown410.y * unknown00.rows[1][2] + unknown410.z * unknown00.rows[2][2];
-  unknown420 = mm::Vec3(sightX, sightY, sightZ);
+  unknown420 = mm::unknown019(unknown00, unknown410);
   unknown420.unknown001();
-  f32 viewX = unknown400.x * unknown40.rows[0][0] + unknown400.y * unknown40.rows[1][0] + unknown400.z * unknown40.rows[2][0] + unknown40.rows[3][0];
-  f32 viewY = unknown400.x * unknown40.rows[0][1] + unknown400.y * unknown40.rows[1][1] + unknown400.z * unknown40.rows[2][1] + unknown40.rows[3][1];
-  f32 viewZ = unknown400.x * unknown40.rows[0][2] + unknown400.y * unknown40.rows[1][2] + unknown400.z * unknown40.rows[2][2] + unknown40.rows[3][2];
-  unknown450.x = viewX;
-  unknown450.y = viewY;
-  unknown450.z = viewZ;
-  f32 rightX = 1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0];
-  f32 rightY = 1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1];
-  f32 rightZ = 1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2];
-  unknown470.z = rightZ;
-  unknown470.x = rightX;
-  unknown470.y = rightY;
-  unknown480 = mm::Vec3(0.0f * unknown00.rows[0][0] + 1.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
-                        0.0f * unknown00.rows[0][1] + 1.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
-                        0.0f * unknown00.rows[0][2] + 1.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  unknown40.unknown031(unknown450, unknown400);
+  mm::unknown029(unknown470, unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
+  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
   unknown470.unknown001();
   unknown480.unknown001();
 }
@@ -805,9 +744,7 @@ int DrCalcViewWork::unistatic_lightDir(f32 *work) {
   const mm::Vec3 *dir = lightMan->unknown190;
   for (s32 i = 0; i < used; i++, dir++) {
     mm::Vec3 inverse(-dir->x, -dir->y, -dir->z);
-    mm::Vec3 view(unknown40.rows[0][0] * inverse.x + unknown40.rows[1][0] * inverse.y + unknown40.rows[2][0] * inverse.z,
-                  unknown40.rows[0][1] * inverse.x + unknown40.rows[1][1] * inverse.y + unknown40.rows[2][1] * inverse.z,
-                  unknown40.rows[0][2] * inverse.x + unknown40.rows[1][2] * inverse.y + unknown40.rows[2][2] * inverse.z);
+    mm::Vec3 view = mm::unknown019(unknown40, inverse);
     view.unknown001();
     work[i * 4 + 0] = view.x;
     work[i * 4 + 1] = view.y;
@@ -850,9 +787,7 @@ template <int num> static inline void unknown992(const DrCalcViewWork &self, f32
   mm::Vec3 front = lightMan->unknown110;
   mm::Vec3 dir = lightMan->unknown150;
   bool isAngleFade = postParm->unknown2dc == 1;
-  mm::Vec3 viewDir(view->unknown40.rows[0][0] * dir.x + view->unknown40.rows[1][0] * dir.y + view->unknown40.rows[2][0] * dir.z,
-                   view->unknown40.rows[0][1] * dir.x + view->unknown40.rows[1][1] * dir.y + view->unknown40.rows[2][1] * dir.z,
-                   view->unknown40.rows[0][2] * dir.x + view->unknown40.rows[1][2] * dir.y + view->unknown40.rows[2][2] * dir.z);
+  mm::Vec3 viewDir = mm::unknown019(view->unknown40, dir);
   if (isAngleFade) {
     viewDir.unknown001();
     value[2].x = viewDir.x;

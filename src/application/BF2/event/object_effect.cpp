@@ -103,7 +103,7 @@ bool ObjectEffect::OnManiStartPos(IManiCallback::StartParam &param) {
 void ObjectEffect::OnManiSetPos(IManiCallback::SetParam &param) {
   mm::Vec3 pos = param.matrix.unknown004();
   PosAxis axis = m_posAxis;
-  pos = DataManager::unknown001(axis.calcOrigMatInv(), pos.x, pos.y, pos.z);
+  pos = axis.calcOrigMatInv().unknown023(pos);
   axis.set(axis.getAxis(), pos);
   setPosAxis(axis);
 }

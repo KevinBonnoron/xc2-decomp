@@ -82,9 +82,7 @@ mm::Vec2 CharaPlayWink::calcLensXYFromTarAxis(const mm::Vec3 &target) {
         f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
         mat.setTrans(mm::Vec3::zero);
         mm::Vec3 axis = unknown40 * length;
-        mm::Vec3 from(axis.x * mat.rows[0][0] + axis.y * mat.rows[1][0] + axis.z * mat.rows[2][0] + mat.rows[3][0],
-                      axis.x * mat.rows[0][1] + axis.y * mat.rows[1][1] + axis.z * mat.rows[2][1] + mat.rows[3][1],
-                      axis.x * mat.rows[0][2] + axis.y * mat.rows[1][2] + axis.z * mat.rows[2][2] + mat.rows[3][2]);
+        mm::Vec3 from = mat.unknown023(axis);
         result = CharaSetTar::calcLensUV(from, direction);
       }
     }

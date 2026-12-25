@@ -83,13 +83,7 @@ void Cube::getOBB(Obb &obb) const {
 static mtl::FixedArray<Vec3, 8> unknown009(const Mat44 &matrix) {
   mtl::FixedArray<Vec3, 8> result;
   for (u32 i = 0; i < 8; i++) {
-    const Vec3 &base = unknown006[i];
-    f32 x = matrix.rows[0][0] * base.x + matrix.rows[1][0] * base.y + matrix.rows[2][0] * base.z + matrix.rows[3][0];
-    f32 y = matrix.rows[0][1] * base.x + matrix.rows[1][1] * base.y + matrix.rows[2][1] * base.z + matrix.rows[3][1];
-    f32 z = matrix.rows[0][2] * base.x + matrix.rows[1][2] * base.y + matrix.rows[2][2] * base.z + matrix.rows[3][2];
-    result[i].z = z;
-    result[i].x = x;
-    result[i].y = y;
+    matrix.unknown031(result[i], unknown006[i]);
   }
   return result;
 }
@@ -106,8 +100,7 @@ void Cube::getVertices(mtl::FixedArray<Vec3, 8> &vertices) const {
   getMat(matrix);
   for (u32 i = 0; i < 8; i++) {
     const Vec3 &base = unknown006[i];
-    // The three sums are computed in the order x, y, z (0x71009adbc4..0x71009adc18) and stored as z, y, x (stp y, z at 0x71009adc1c, then x at 0x71009adc20): the first store, z, puts the
-    // induction pointer on the z element (add x9, x19, #8 at 0x71009adba8); stored in the order x, y, z (or built as a Vec3) it sits on x or y and the pair is x, y.
+    // The game computes the three sums, then stores z first: the induction pointer sits on the z element. Through unknown031 or unknown023 it sits on y (measured).
     f32 x = base.x * matrix.rows[0][0] + base.y * matrix.rows[1][0] + base.z * matrix.rows[2][0] + matrix.rows[3][0];
     f32 y = base.x * matrix.rows[0][1] + base.y * matrix.rows[1][1] + base.z * matrix.rows[2][1] + matrix.rows[3][1];
     f32 z = base.x * matrix.rows[0][2] + base.y * matrix.rows[1][2] + base.z * matrix.rows[2][2] + matrix.rows[3][2];
