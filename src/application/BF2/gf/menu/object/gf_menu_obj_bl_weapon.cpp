@@ -19,7 +19,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 
 namespace gf {
@@ -47,22 +46,14 @@ void GfMenuObjBlWeapon::initialize() {
 // __LINE__ must be 82 as in the original file: it is the line argument of operator new.
 #line 82
     MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    mainListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-    if (mainListener != nullptr) {
-      mainListener->release();
-    }
+    unknown172(main, mainListener);
     attachExternalCall(unknown001, main.unknown10);
     {
       ui::UIObjectAcc list(main.unknown10, "LAY_item_list");
 // __LINE__ must be 94 as in the original file: it is the line argument of operator new.
 #line 94
       ItemListener *itemListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListener(this);
-      itemListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(list.unknown10, itemListener);
-      if (itemListener != nullptr) {
-        itemListener->release();
-      }
+      unknown172(list, itemListener);
       {
         ui::UISelectObjList::CreateParam createParam = {};
         createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);

@@ -7,6 +7,7 @@
 #include "gf/asset/gf_asset_manager.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_rect.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
 
@@ -33,10 +34,7 @@ void ResManager::clear() {
       if (item->unknown418->getRefCount() == 1) {
         gf::GfAssetManager::get()->releaseRefResource(item->unknown420);
       }
-      if (item->unknown418 != nullptr) {
-        item->unknown418->release();
-        item->unknown418 = nullptr;
-      }
+      mm::mtl::safeRelease(item->unknown418);
     }
     delete item;
   }

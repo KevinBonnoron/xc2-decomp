@@ -1,4 +1,5 @@
 #include "dr/dr_shd_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_shd_data_list.h"
@@ -17,22 +18,10 @@ DrShdMan::DrShdMan(DrMan *drMan) : m_drShdDataList(nullptr), m_drShdMdoMan(nullp
 }
 
 DrShdMan::~DrShdMan() {
-  if (m_drShdDataList != nullptr) {
-    delete m_drShdDataList;
-    m_drShdDataList = nullptr;
-  }
-  if (m_drShdMdoMan != nullptr) {
-    delete m_drShdMdoMan;
-    m_drShdMdoMan = nullptr;
-  }
-  if (m_drShdFetchMan != nullptr) {
-    delete m_drShdFetchMan;
-    m_drShdFetchMan = nullptr;
-  }
-  if (m_drShdLgtMan != nullptr) {
-    delete m_drShdLgtMan;
-    m_drShdLgtMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drShdDataList);
+  MTL_SAFE_DELETE(m_drShdMdoMan);
+  MTL_SAFE_DELETE(m_drShdFetchMan);
+  MTL_SAFE_DELETE(m_drShdLgtMan);
 }
 
 void DrShdMan::beginUpdate() { m_drShdMdoMan->update(); }

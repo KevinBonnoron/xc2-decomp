@@ -10,6 +10,7 @@
 #include "event/model_obj.h"
 #include "event/model_util.h"
 #include "event/res_manager.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/singleton.h"
 #include "scn/scn_obj_acc.h"
 
@@ -38,10 +39,7 @@ void MdlstmObj::finishFree() {
   _c8 = 0;
   _b0 = nullptr;
   _b8 = 0;
-  if (_d0 != nullptr) {
-    _d0->release();
-    _d0 = nullptr;
-  }
+  mm::mtl::safeRelease(_d0);
   unknowne8 = 0;
   _a8 = 0;
   unknown08.clear();

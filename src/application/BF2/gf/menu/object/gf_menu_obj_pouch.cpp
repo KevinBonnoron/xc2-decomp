@@ -18,7 +18,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -45,41 +44,25 @@ void GfMenuObjPouch::initialize() {
 // __LINE__ must be 110 as in the original file: it is the line argument of operator new.
 #line 110
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(CALL_UNKNOWN_89, main);
   u32 pouch = acc.searchChild("LAY_pouch");
 // __LINE__ must be 116 as in the original file: it is the line argument of operator new.
 #line 116
   PouchListener *pouchListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PouchListener(this);
-  pouchListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(pouch, pouchListener);
-  if (pouchListener != nullptr) {
-    pouchListener->release();
-  }
+  unknown173(pouch, pouchListener);
   attachExternalCall(CALL_UNKNOWN_89, pouch);
   u32 itemList = acc.searchChild("LAY_item_list");
 // __LINE__ must be 121 as in the original file: it is the line argument of operator new.
 #line 121
   ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-  itemListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(itemList, itemListListener);
-  if (itemListListener != nullptr) {
-    itemListListener->release();
-  }
+  unknown173(itemList, itemListListener);
   attachExternalCall(CALL_UNKNOWN_89, itemList);
   u32 enhance = acc.searchChild("LAY_enhance");
 // __LINE__ must be 126 as in the original file: it is the line argument of operator new.
 #line 126
   DescriptionListener *descriptionListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DescriptionListener(this);
-  descriptionListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(enhance, descriptionListener);
-  if (descriptionListener != nullptr) {
-    descriptionListener->release();
-  }
+  unknown173(enhance, descriptionListener);
   attachExternalCall(CALL_UNKNOWN_89, enhance);
   GfMenuObject::initialize();
 }

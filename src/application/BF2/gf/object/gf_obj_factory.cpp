@@ -149,13 +149,19 @@ static void unknown001(GF_OBJ_HANDLE *handle, GF_ASSET_HANDLE *asset, const GfIn
   }
 }
 
-// Inferred role: creates the object of a parameter, gives it its asset and registers it; original name unknown. Inlined in GfObjFactory::createDriver (0x7100584aa0) and createBlade (0x7100586858).
-static GF_OBJ_HANDLE *unknown058(GfObjManager *manager, u32 type, GF_ASSET_HANDLE *asset, const GfInitParam &param) {
+// Inferred role: registers a new object with the manager, creates its setup param and names it for the debug tools; original name unknown.
+template <class Param> static void unknown058(GfObjManager *manager, GF_OBJ_HANDLE *handle, const Param &param) {
+  manager->addHandle(handle);
+  GfObjSetup::createSetupParam(handle, param);
+  GfObjUtil::addDebugName(handle);
+}
+
+// Inferred role: creates the object of an init param and gives it its asset pack; original name unknown.
+static GF_OBJ_HANDLE *unknown057(GfObjManager *manager, u32 type, GF_ASSET_HANDLE *asset, const GfInitParam &param) {
   GF_OBJ_HANDLE *handle = manager->createGfObj(type, param);
   if (handle != unknown020) {
     unknown001(handle, asset, param);
   }
-  manager->addHandle(handle);
   return handle;
 }
 
@@ -1092,13 +1098,8 @@ GF_OBJ_HANDLE *GfObjFactory::createMap(const GfInitParamMapSeamless &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_MAP, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_MAP, asset, param);
+  unknown058(manager, handle, param);
   GfObj *obj = GfObjUtil::getObj(handle);
   if (obj != nullptr) {
     obj->setUpdateComponent(true);
@@ -1113,13 +1114,8 @@ GF_OBJ_HANDLE *GfObjFactory::createMapObj(const GfInitParamGimmick &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackGimmick(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_GIMMICK, asset, param);
+  unknown058(manager, handle, param);
   GfObjAcc acc(handle);
   acc.setCameraFade(false);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
@@ -1602,10 +1598,7 @@ GF_OBJ_HANDLE *GfObjFactory::createEventObj(const GfInitParamEventObj &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackEventObj(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_EVENT_OBJ, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EVENT_OBJ, asset, param);
   manager->addHandle(handle);
   GfObjSetupEventObj *setup = GfObjSetup::createSetupParam(handle, param);
   GfAssetManager::setModelInfo(asset, setup->unknown6c.c_str());
@@ -1620,13 +1613,8 @@ GF_OBJ_HANDLE *GfObjFactory::createUiObj(const GfInitParamUiObj &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackUiObj(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_UI_OBJ, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_UI_OBJ, asset, param);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1783,9 +1771,7 @@ GF_OBJ_HANDLE *GfObjFactory::createGmkEvent(const CBdatWrapper &bdat, int id) {
   param.m_bladeID = id;
   param.unknown90 = reinterpret_cast<void *>(bdat.getValCheck("name", id, gmk::BDAT_TYPE_UNKNOWN_7));
   GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1799,9 +1785,7 @@ GF_OBJ_HANDLE *GfObjFactory::createGmkCollection(const CBdatWrapper &bdat, int i
   param.m_bladeID = id;
   param.unknown90 = reinterpret_cast<void *>(bdat.getValCheck("name", id, gmk::BDAT_TYPE_UNKNOWN_7));
   GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1816,9 +1800,7 @@ GF_OBJ_HANDLE *GfObjFactory::createGmkMapGimmick(const CBdatWrapper &bdat, int i
   param.unknown90 = reinterpret_cast<void *>(bdat.getValCheck("name", id, gmk::BDAT_TYPE_UNKNOWN_7));
   param.unknown40 = 0;
   GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_GIMMICK, param);
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  unknown058(manager, handle, param);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
   return handle;
 }
@@ -1943,13 +1925,8 @@ GF_OBJ_HANDLE *GfObjFactory::createFieldObj(const GfInitParamFobj &param) {
     return unknown020;
   }
   GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackFobj(param);
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_FIELD_OBJ, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
-  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_FIELD_OBJ, asset, param);
+  unknown058(manager, handle, param);
   if (param.unknown95) {
     // __LINE__ must be 2409 as in the original file: it is the line argument of the allocation.
 #line 2409
@@ -1988,10 +1965,7 @@ static GF_OBJ_HANDLE *unknown004(GfInitParamWeapon &param, GF_OBJ_HANDLE *driver
   }
   // The createGfObj and unknown001 block is written out as in createMap, createMapObj and the other creators of this file: a static helper holding it also gives 313 instructions (measured), so it
   // is not proven and takes no name (AGENTS.md).
-  handle = manager->createGfObj(OBJECT_TYPE_PC_WEAPON, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  handle = unknown057(manager, OBJECT_TYPE_PC_WEAPON, asset, param);
   GFATTACH attach = param.unknown1e4;
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
@@ -2435,7 +2409,8 @@ GF_OBJ_HANDLE *GfObjFactory::createBlade(GfInitParamBlade &param) {
     if (asset == unknown018) {
       return unknown020;
     }
-    handle = unknown058(manager, OBJECT_TYPE_BLADE, asset, param);
+    handle = unknown057(manager, OBJECT_TYPE_BLADE, asset, param);
+    manager->addHandle(handle);
     GfObjSetupBlade *setup = GfObjSetup::createSetupParam(handle, param);
     setSkelType(GfDataBlade::getRace(param.m_bladeID), setup);
     GfObjUtil::addDebugName(handle);
@@ -2632,7 +2607,8 @@ GF_OBJ_HANDLE *GfObjFactory::createDriver(GfInitParamDriver &param) {
     if (asset == unknown018) {
       return unknown020;
     }
-    handle = unknown058(manager, OBJECT_TYPE_PC, asset, param);
+    handle = unknown057(manager, OBJECT_TYPE_PC, asset, param);
+    manager->addHandle(handle);
     GfObjSetupDriver *setup = GfObjSetup::createSetupParam(handle, param);
     setSkelType(GfDataDriver::getRace(param.m_bladeID), setup);
     if (param.unknown08 == unknown030_1) {
@@ -2823,10 +2799,7 @@ GF_OBJ_HANDLE *GfObjFactory::createExtraModel(GfInitParamExtra &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_EXTRA, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EXTRA, asset, param);
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
     GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
@@ -2851,10 +2824,7 @@ GF_OBJ_HANDLE *GfObjFactory::createBelonging(GfInitParamBelonging &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_OPTION, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_OPTION, asset, param);
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
     GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
@@ -2883,10 +2853,7 @@ GF_OBJ_HANDLE *GfObjFactory::createEnWeapon(GfInitParamEnWeapon &param) {
   if (asset == unknown018) {
     return unknown020;
   }
-  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_EN_WEAPON, param);
-  if (handle != unknown020) {
-    unknown001(handle, asset, param);
-  }
+  GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EN_WEAPON, asset, param);
   u16 mountIndex = param.m_append.getMountIndex();
   if (handle != unknown020) {
     GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
@@ -3324,7 +3291,7 @@ static void unknown033(GF_OBJ_HANDLE *handle) {
   }
   GfComProperty *property = obj->getComponent<GfComProperty>();
   GfObjAcc acc(handle);
-  property->unknown011(setup->unknown60);
+  property->unknown021(setup->unknown60);
   acc.setAlphaNormal(setup->unknown50);
   unknown023(obj, 3, setup->unknown40);
   obj->getComponent<GfComSound>()->setup();
@@ -3395,7 +3362,7 @@ static void unknown043(GF_OBJ_HANDLE *handle) {
   if (GfAssetManager::isExist(asset, static_cast<GfFileIdx>(8))) {
     unknown029(obj, mob->unknown6c.c_str(), 1, true);
   }
-  obj->getComponent<GfComProperty>()->unknown011(mob->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(mob->unknown60);
   obj->getComponent<GfComSound>()->setup();
   mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
   name += ".skd";
@@ -3756,7 +3723,7 @@ static void createFieldObjComponent(GF_OBJ_HANDLE *handle) {
     GfComVisible::SetupInfo info;
     obj->getComponent<GfComVisible>()->setup(info);
   }
-  obj->getComponent<GfComProperty>()->unknown011(field->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(field->unknown60);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -3788,7 +3755,7 @@ static void createEventObjComponent(GF_OBJ_HANDLE *handle) {
     name += ".skd";
     unknown024(obj, FILE_IDX_UNKNOWN_1, name.c_str(), false);
   }
-  obj->getComponent<GfComProperty>()->unknown011(event->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(event->unknown60);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -3816,7 +3783,7 @@ static void createEnWeaponComponent(GF_OBJ_HANDLE *handle) {
     GfGameUtil::makeWeaponStateIdle(state, GfObjUtil::getOwner(handle), false);
     unknown029(obj, state.c_str(), 0, true);
   }
-  obj->getComponent<GfComProperty>()->unknown011(attachment->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(attachment->unknown60);
   unknown023(obj, 4, append->unknown7c);
   obj->getComponent<GfComSound>()->setup();
   {
@@ -3837,7 +3804,7 @@ static void createOptionComponent(GF_OBJ_HANDLE *handle) {
   obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
   unknown030(handle, obj);
   unknown032(handle, asset);
-  obj->getComponent<GfComProperty>()->unknown011(option->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(option->unknown60);
   GfObjAcc owner(handle);
 }
 
@@ -3858,7 +3825,7 @@ static void createExtraComponent(GF_OBJ_HANDLE *handle) {
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_6)) {
     unknown029(obj, "S_schedule_00_00", 0, true);
   }
-  obj->getComponent<GfComProperty>()->unknown011(extra->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(extra->unknown60);
   obj->getComponent<GfComSound>()->setup();
   obj->getComponent<GfComBehaviorExtra>()->setup();
   {
@@ -3941,7 +3908,7 @@ static void createGimmickComponent(GF_OBJ_HANDLE *handle) {
   if (gimmick->unknown50 == 0.0f) {
     behavior->setActivateCollison(false);
   }
-  obj->getComponent<GfComProperty>()->unknown011(gimmick->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(gimmick->unknown60);
   if (effect != nullptr) {
     unknown023(obj, 5, gimmick->unknown40);
   }
@@ -3987,8 +3954,8 @@ static void createNpcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     }
     obj->getComponent<GfComBehaviorEvent>()->setup();
     GfComProperty *property = obj->getComponent<GfComProperty>();
-    property->unknown011(npc->unknown60);
-    property->unknown012();
+    property->unknown021(npc->unknown60);
+    property->unknown022();
     unknown023(obj, 6, npc->unknown40);
     obj->getComponent<GfComSound>()->setup();
     if (obj->getComponent<GfComEnvSensor>() != nullptr) {
@@ -4084,7 +4051,7 @@ static void createNpcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
         }
       }
     }
-    obj->getComponent<GfComProperty>()->unknown011(npc->unknown60);
+    obj->getComponent<GfComProperty>()->unknown021(npc->unknown60);
     if (hasModel) {
       unknown035(obj, npc->unknown68, false, 1);
     }
@@ -4140,7 +4107,7 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       GfComPropertyEvent::SetupInfo info;
       property->setup(info);
     }
-    property->unknown011(mob->unknown60);
+    property->unknown021(mob->unknown60);
     obj->getComponent<GfComSound>()->setup();
     if (obj->getComponent<GfComEnvSensor>() != nullptr) {
       GfComEnvSensor::SetupInfo info;
@@ -4237,7 +4204,7 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
         }
       }
     }
-    obj->getComponent<GfComProperty>()->unknown011(mob->unknown60);
+    obj->getComponent<GfComProperty>()->unknown021(mob->unknown60);
     if (hasModel) {
       unknown035(obj, mob->unknown68, false, 1);
     }
@@ -4306,7 +4273,7 @@ static void createCrystalWeaponComponent(GF_OBJ_HANDLE *handle) {
       anim->setup(info);
     }
   }
-  obj->getComponent<GfComProperty>()->unknown011(weapon->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(weapon->unknown60);
   unknown023(obj, 3, weapon->unknown40);
   GfObjUtil::createVolumeFade(handle);
 }
@@ -4342,7 +4309,7 @@ static void createPcWeaponComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     {
       GfObjAcc acc(handle);
     }
-    property->unknown011(weapon->unknown60);
+    property->unknown021(weapon->unknown60);
     unknown023(obj, 3, weapon->unknown40);
     obj->getComponent<GfComSound>()->setup();
     {
@@ -4378,7 +4345,7 @@ static void createPcWeaponComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       }
       unknown029(obj, state.c_str(), 0, true);
     }
-    obj->getComponent<GfComProperty>()->unknown011(weapon->unknown60);
+    obj->getComponent<GfComProperty>()->unknown021(weapon->unknown60);
     unknown023(obj, 3, weapon->unknown40);
     obj->getComponent<GfComSound>()->setup();
     GfObjUtil::createVolumeFade(handle);
@@ -4429,8 +4396,8 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       GfComPropertyEvent::SetupInfo info;
       property->setup(info);
     }
-    property->unknown011(blade->unknown60);
-    property->unknown012();
+    property->unknown021(blade->unknown60);
+    property->unknown022();
     unknown023(obj, 1, blade->unknown40);
     obj->getComponent<GfComWind>()->setup(GfComWind::SetupInfo(0.5f, 4, false));
     {
@@ -4470,8 +4437,8 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     }
     unknown029(obj, "S_btidle", 0, true);
     GfComProperty *property = obj->getComponent<GfComProperty>();
-    property->unknown011(blade->unknown60);
-    property->unknown012();
+    property->unknown021(blade->unknown60);
+    property->unknown022();
     objAcc.setAlphaNormal(blade->unknown50);
     {
       mm::mtl::FixStr<32> dynamicsName(GfAssetManager::getModelInfo(asset));
@@ -4541,10 +4508,10 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       }
       property->setup(info);
       property->unknown10 = GfGameParty::getPartyStatusProperty(blade->unknown14);
-      property->unknown012();
-      property->unknown013();
+      property->unknown022();
+      property->unknown023();
       GfObjAcc objAcc(handle);
-      property->unknown011(blade->unknown60);
+      property->unknown021(blade->unknown60);
       objAcc.setAlphaNormal(blade->unknown50);
       if (GfDataBlade::isDummyBlade(objAcc.getBladeId())) {
         objAcc.setAlphaLife(0.0f);
@@ -4621,9 +4588,9 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     {
       GfComPropertyEvent::SetupInfo info;
       property->setup(info);
-      property->unknown011(driver->unknown60);
+      property->unknown021(driver->unknown60);
     }
-    property->unknown012();
+    property->unknown022();
     if (driver->unknown1c != unknown030_3) {
       unknown035(obj, driver->unknown68, true, 0);
     }
@@ -4668,8 +4635,8 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     }
     unknown029(obj, "S_idle", 0, true);
     GfComProperty *property = obj->getComponent<GfComProperty>();
-    property->unknown011(driver->unknown60);
-    property->unknown012();
+    property->unknown021(driver->unknown60);
+    property->unknown022();
     unknown035(obj, driver->unknown68, false, 0);
     unknown023(obj, 0, driver->unknown40);
     obj->getComponent<GfComSound>()->setup();
@@ -4709,7 +4676,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       unknown029(obj, "S_idle", 0, true);
     }
     GfComProperty *property = obj->getComponent<GfComProperty>();
-    property->unknown011(driver->unknown60);
+    property->unknown021(driver->unknown60);
     unknown023(obj, 0, driver->unknown40);
     {
       mm::mtl::FixStr<32> dynamicsName(GfAssetManager::getModelInfo(asset));
@@ -4768,9 +4735,9 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       property->setup(info);
     }
     property->unknown10 = GfGameParty::getPartyStatusProperty(driver->unknown14);
-    property->unknown012();
-    property->unknown013();
-    property->unknown011(driver->unknown60);
+    property->unknown022();
+    property->unknown023();
+    property->unknown021(driver->unknown60);
     unknown035(obj, driver->unknown68, false, 0);
     unknown028(obj);
     obj->getComponent<GfComBehaviorPc>()->setup(GfComBehaviorPc::SetupInfo(3, true));
@@ -4897,8 +4864,8 @@ static void createEnemyEventComponent(GF_OBJ_HANDLE *handle) {
     GfComPropertyEvent::SetupInfo info;
     property->setup(info);
   }
-  property->unknown011(enemy->unknown60);
-  property->unknown012();
+  property->unknown021(enemy->unknown60);
+  property->unknown022();
   unknown023(obj, 2, enemy->unknown40);
   obj->getComponent<GfComSound>()->setup();
   if (obj->getComponent<GfComEnvSensor>() != nullptr) {
@@ -4943,7 +4910,7 @@ static void createEnemyUiComponent(GF_OBJ_HANDLE *handle) {
     mm::mtl::FixStr<32> state("S_idle");
     unknown029(obj, state.c_str(), enemy->unknown98, true);
   }
-  obj->getComponent<GfComProperty>()->unknown011(enemy->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(enemy->unknown60);
   unknown023(obj, 2, enemy->unknown40);
   obj->getComponent<GfComSound>()->setup();
   {
@@ -5014,10 +4981,10 @@ static void createEnemyBladeComponent(GF_OBJ_HANDLE *handle) {
     property->setup(info);
     DataParamAcc paramAcc(handle);
     u32 hpMax = paramAcc.getHpMax(false);
-    property->unknown014(hpMax, hpMax);
-    property->unknown012();
-    property->unknown013();
-    property->unknown011(enemy->unknown60);
+    property->unknown024(hpMax, hpMax);
+    property->unknown022();
+    property->unknown023();
+    property->unknown021(enemy->unknown60);
   }
   if (enemy->unknown1c != unknown030_3) {
     unknown035(obj, enemy->unknown68, false, 0);
@@ -5153,10 +5120,10 @@ static void createFieldEnemyComponent(GF_OBJ_HANDLE *handle) {
       enemy->unknownb4 = savedHp;
     }
   }
-  property->unknown014(hpMax, hp);
-  property->unknown012();
-  property->unknown013();
-  property->unknown011(enemy->unknown60);
+  property->unknown024(hpMax, hp);
+  property->unknown022();
+  property->unknown023();
+  property->unknown021(enemy->unknown60);
   unknown035(obj, enemy->unknown68, false, 0);
   unknown028(obj);
   obj->getComponent<GfComBehaviorEnemy>()->setup();
@@ -5200,7 +5167,7 @@ static void createUiObjComponent(GF_OBJ_HANDLE *handle) {
     obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
     unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_FFFFFFFF, nullptr, 1.0f, false);
   }
-  obj->getComponent<GfComProperty>()->unknown011(ui->unknown60);
+  obj->getComponent<GfComProperty>()->unknown021(ui->unknown60);
   {
     GfObjAcc acc(handle);
     acc.setAlphaNormal(ui->unknown50);

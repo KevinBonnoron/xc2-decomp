@@ -39,9 +39,8 @@ void GmkSe::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   unknown02 = bdat.getValCheck("seName", id, BDAT_TYPE_UNKNOWN_2);
   unknown04 = bdat.getValCheck("volumeMAX", id, BDAT_TYPE_UNKNOWN_1);
   unknown05 = bdat.getValCheck("volumeMIN", id, BDAT_TYPE_UNKNOWN_1);
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+  m_questFlagCond = QuestFlagCond(bdat, id);
   unknown06 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
   u16 popTime = bdat.getValCheck("SEpopTime", id, BDAT_TYPE_UNKNOWN_2);
   m_timeCond.unknown08 = popTime;

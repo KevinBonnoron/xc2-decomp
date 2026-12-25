@@ -13,13 +13,13 @@
 #include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_post_parm.h"
-#include "dr/dr_res_list.h"
+#include "dr/dr_res_list_head.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -119,18 +119,6 @@ struct unknown008 {
   u8 _0c[0x18 - 0x0c];
 };
 
-// Inferred role: deletes every object of a list; original name unknown.
-void unknown010(DrEnvColiObj *&first, DrEnvColiObj *&last) {
-  DrEnvColiObj *object = first;
-  while (object != nullptr) {
-    DrEnvColiObj *next = object->unknown08;
-    delete object;
-    object = next;
-  }
-  first = nullptr;
-  last = nullptr;
-}
-
 // Inferred role: copies the leading parameters (0x00 to 0x53: tone map, border blm and blm parameter groups) of a post parameter record, the same in the versions 10003 to 10006; original name
 // unknown.
 template <int From, int To> void unknown020(const EnvColiPostParameterVer<From> &from, EnvColiPostParameterVer<To> &to) {
@@ -165,7 +153,7 @@ DrEnvColiObj::COLITEST DrEnvColiObj::s_pColiTest[5] = {
 
 DrEnvColiObj *DrEnvColiMan::createObj(const void *data) {
   DrEnvColiObj *object = new (m_drMan->unknown10) DrEnvColiObj(m_drMan, data);
-  unknown101(unknown10[DrMan::s_nDblStockIdx][0], unknown10[DrMan::s_nDblStockIdx][1], object);
+  unknown10[DrMan::s_nDblStockIdx].unknown004(object);
   return object;
 }
 
@@ -173,36 +161,20 @@ DrEnvColiObj::DrEnvColiObj(DrMan *man, const void *data) : unknown00(nullptr), u
 
 void DrEnvColiMan::update() {
   bool isChanged = false;
-  DrEnvColiObj *object = unknown10[DrMan::s_nDblIdx][0];
+  DrEnvColiObj *object = unknown10[DrMan::s_nDblIdx].unknown00;
   while (object != nullptr) {
     DrEnvColiObj *next = object->unknown08;
-    unknown101(unknown00, unknown08, object);
+    unknown00.unknown004(object);
     object = next;
     isChanged = true;
   }
-  unknown10[DrMan::s_nDblIdx][0] = nullptr;
-  unknown10[DrMan::s_nDblIdx][1] = nullptr;
-  object = unknown00;
+  unknown10[DrMan::s_nDblIdx].unknown00 = nullptr;
+  unknown10[DrMan::s_nDblIdx].unknown08 = nullptr;
+  object = unknown00.unknown00;
   while (object != nullptr) {
     DrEnvColiObj *next = object->unknown08;
     if (object->isDeleteCall()) {
-      if (object->unknown00 == nullptr) {
-        if (object->unknown08 == nullptr) {
-          unknown00 = nullptr;
-          unknown08 = nullptr;
-        } else {
-          unknown00 = object->unknown08;
-          unknown00->unknown00 = nullptr;
-        }
-      } else if (object->unknown08 == nullptr) {
-        unknown08 = object->unknown00;
-        unknown08->unknown08 = nullptr;
-      } else {
-        object->unknown00->unknown08 = object->unknown08;
-        object->unknown08->unknown00 = object->unknown00;
-      }
-      object->unknown00 = nullptr;
-      object->unknown08 = nullptr;
+      unknown00.unknown001(object);
       delete object;
       isChanged = true;
     }
@@ -212,7 +184,7 @@ void DrEnvColiMan::update() {
   postParm->unknown1104 = postParm->unknown1105[DrMan::s_nDblIdx];
   postParm->unknown1105[DrMan::s_nDblIdx] = false;
   if (!m_drMan->unknown1d8e) {
-    DrEnvColiObj *selected = unknown00;
+    DrEnvColiObj *selected = unknown00.unknown00;
     if (selected != nullptr) {
       DrEnvColiResult result;
       mm::Vec3 position(m_drMan->m_drCalcMan->m_drCalcViewWork->unknown400);
@@ -610,7 +582,7 @@ bool DrEnvColiMan::testEnvColi(DrEnvColiResult *result, const mm::Vec3 &position
     result->unknown001();
   }
   bool isHit = false;
-  DrEnvColiObj *next = unknown00;
+  DrEnvColiObj *next = unknown00.unknown00;
   for (DrEnvColiObj *object = next; object != nullptr; object = next) {
     next = object->unknown08;
     if (!object->isDeleteAll()) {
@@ -712,20 +684,15 @@ bool DrEnvColiObj::testTreeColi(DrEnvColiResult *result, const EnvColiListTreeDa
 
 DrEnvColiObj::DrEnvColiObj(DrMan *man) : unknown00(nullptr), unknown08(nullptr), unknown10(nullptr), unknown28(nullptr), m_drMan(man), unknown38(0) {}
 
-DrEnvColiObj::~DrEnvColiObj() {
-  if (unknown28 != nullptr) {
-    mtl::MemManager::deallocate(unknown28, 0, false);
-    unknown28 = nullptr;
-  }
-}
+DrEnvColiObj::~DrEnvColiObj() { MTL_SAFE_FREE(unknown28); }
 
 DrEnvColiMan::~DrEnvColiMan() { clear(); }
 
 void DrEnvColiMan::clear() {
   for (s32 i = 0; i < 2; i++) {
-    unknown010(unknown10[i][0], unknown10[i][1]);
+    unknown10[i].unknown005();
   }
-  unknown010(unknown00, unknown08);
+  unknown00.unknown005();
 }
 
 void DrEnvColiMan::updateTime(bool isReset) {

@@ -10,7 +10,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -25,9 +24,7 @@ const char *const unknown002[] = {"TXT_left", "TXT_center", "TXT_right", "TXT_ri
 constexpr u32 unknown001 = 0x85;
 
 GfMenuObjStaffroll::GfMenuObjStaffroll(u32 handle) : GfMenuObject(handle), unknown28(nullptr), unknown58(0), unknown5c(0), unknown60(0), unknown64(0.0f), unknown68(0.0f), unknown6c(false) {
-  ui::UISelectObjList::CreateParam param;
-  param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown70 = ui::UISelectObjList::create(param);
+  unknown70 = unknown185();
 }
 
 GfMenuObjStaffroll::~GfMenuObjStaffroll() {
@@ -40,11 +37,7 @@ void GfMenuObjStaffroll::initialize() {
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   attachExternalCall(unknown001, main.unknown10);
   const char *path = GfMenuManager::isRegionJP() ? "/menu/credit/endroll.crt" : "/menu/credit/endroll_us.crt";
   unknown28 = fw::CommonResource::request(ui::UIUtil::getResourceAllocator(), path, 10, false);

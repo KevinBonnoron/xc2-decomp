@@ -1,4 +1,5 @@
 #include "dr/dr_ap_cache.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_res_fetch.h"
@@ -120,12 +121,7 @@ void DrAPCache::begin() {
   m_mipMapOn = 0;
 }
 
-void DrAPCache::releaseSampler() {
-  if (unknown30 != nullptr) {
-    delete[] unknown30;
-    unknown30 = nullptr;
-  }
-}
+void DrAPCache::releaseSampler() { MTL_SAFE_DELETE_ARRAY(unknown30); }
 
 u16 DrAPCache::getSamplerID() {
   if (unknown40 != 0) {

@@ -24,7 +24,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_color.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -55,39 +54,23 @@ void GfMenuObjHanaPartsCrystal::initialize() {
 // __LINE__ must be 128 as in the original file: it is the line argument of operator new.
 #line 128
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(CALL_UNKNOWN_116, main);
   u32 partsWindow = acc.searchChild("LAY_partsmake_window");
 // __LINE__ must be 134 as in the original file: it is the line argument of operator new.
 #line 134
   PartsListListener *partsListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PartsListListener(this);
-  partsListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(partsWindow, partsListListener);
-  if (partsListListener != nullptr) {
-    partsListListener->release();
-  }
+  unknown173(partsWindow, partsListListener);
   u32 itemWindow = acc.searchChild("LAY_recry_window");
 // __LINE__ must be 138 as in the original file: it is the line argument of operator new.
 #line 138
   ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-  itemListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(itemWindow, itemListListener);
-  if (itemListListener != nullptr) {
-    itemListListener->release();
-  }
+  unknown173(itemWindow, itemListListener);
   u32 dialog = acc.searchChild("LAY_recrys_diarog");
 // __LINE__ must be 142 as in the original file: it is the line argument of operator new.
 #line 142
   NumSelectListener *numSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NumSelectListener(this);
-  numSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(dialog, numSelectListener);
-  if (numSelectListener != nullptr) {
-    numSelectListener->release();
-  }
+  unknown173(dialog, numSelectListener);
   m_menuItemList = GfMenuItemList::create();
   ui::UISelectObjList::CreateParam createParam;
   createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);

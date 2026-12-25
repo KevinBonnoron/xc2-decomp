@@ -1652,7 +1652,7 @@ SoundSsdBank::SoundSsdBank(const SoundBankSetup &setup) : unknown268(setup.unkno
   unknown150 = setup.unknown18;
   // The game computes the capacity (0x71001a4bc8, csel) before it sets the allocator of the list (P2: places the
   // computation before the load of the allocator).
-  u32 capacity = setup.unknown1c < 256 ? 256 : setup.unknown1c;
+  u32 capacity = mm::max(setup.unknown1c, 256u);
   unknown270.setAllocator(unknown268);
   unknown270.reserve(capacity);
   m_soundBank.Init(unknown25c, unknown154.c_str());

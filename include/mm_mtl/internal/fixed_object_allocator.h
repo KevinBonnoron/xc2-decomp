@@ -46,7 +46,7 @@ public:
   // Compared as unit pointers: byte pointers swap the operands of both compares in deallocate (0x71007329d8).
   // The assert lines of the game: their constants change the instruction encoding.
 #line 82
-  bool valid_pointer(const T *p) const { return reinterpret_cast<const Unit *>(p) <= unknown00 + sizeof(unknown00) / sizeof(Unit) && unknown00 <= reinterpret_cast<const Unit *>(p); }
+  bool valid_pointer(const T *p) const { return reinterpret_cast<const Unit *>(p) <= unknown00 + ARRAY_COUNT(unknown00) && unknown00 <= reinterpret_cast<const Unit *>(p); }
 
   // Inferred role: slot index of an object; original name unknown.
   u32 unknown003(const T *p) const {

@@ -1,4 +1,7 @@
 #pragma once
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
@@ -26,6 +29,12 @@ inline f32 toBdatF32(unsigned long value) {
   bits.value = value;
   return bits.valueF32;
 }
+
+// Inferred role: the f32 of a row of the first column of BDAT_FLD_WILDCARD_DATA; original name unknown.
+inline f32 unknown921(int id) { return Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, id, BDAT_TYPE_UNKNOWN_8).valueF32; }
+
+// Inferred role: the u16 of a row of the second column of BDAT_FLD_WILDCARD_DATA; original name unknown.
+inline u16 unknown922(int id) { return Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 1, id, BDAT_TYPE_UNKNOWN_2).valueU16; }
 
 class GmkBdat {
 public:

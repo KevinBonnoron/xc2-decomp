@@ -1,5 +1,7 @@
 #include "dr/dr_pixl_post_obj_tone_map.h"
 
+#include <math.h>
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_light_man.h"
@@ -15,11 +17,18 @@
 #include "dr/dr_shd_man.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_shader.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
+
+namespace grlib {
+class CGLibRenderTarget;
+} // namespace grlib
 
 namespace _dppot {
 
@@ -86,10 +95,10 @@ DrPixlPostObjToneMap::DrPixlPostObjToneMap(DrMan *drMan, DrPixlMan *pixlMan, DrP
 
 DrPixlPostObjToneMap::~DrPixlPostObjToneMap() {
   for (s32 i = 0; i < 6; i++) {
-    unknown120(unknown18[i]);
+    MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown18[i]);
   }
-  unknown120(unknown98);
-  unknown120(unknowna0);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown98);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknowna0);
   unknown48.release();
   unknown70.release();
 }
@@ -116,8 +125,8 @@ void DrPixlPostObjToneMap::createSclDow() {
   uniform.setVec4SetVec4(paramOffset, param);
   uniform.updateData();
   uniform.setUniformBlock();
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
+  int location = shader->unknown001()->getTextureLocation("s0");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
   DrPixlRenderTarget *colorBuff = m_drPixlMan->unknown7f0->unknown138;
   DrPixlRenderTarget *downDepth = m_drPixlMan->unknown7f0->m_drPixlPostMan->getDownDepth();
   DrAPCache *apCache = m_drMan->m_drAPCache;
@@ -152,7 +161,7 @@ void DrPixlPostObjToneMap::createMeasureLuminanceByCompute() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    u32 location = shader->unknown001()->getTextureLocation("s0");
     u32 offsetsOffset = uniform.unknown001("ofs[0]");
     u32 rangeOffset = uniform.unknown001("range");
     uniform.setF32SetF32Array(offsetsOffset, offsets, 8);
@@ -185,7 +194,7 @@ void DrPixlPostObjToneMap::createMeasureLuminanceByCompute() {
     block = &unknown70;
     unknownb4 |= 4;
   }
-  u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  u32 location = shader->unknown001()->getTextureLocation("s0");
   u32 offsetsOffset = uniform.unknown001("ofs[0]");
   u32 rangeOffset = uniform.unknown001("range");
   uniform.setF32SetF32Array(offsetsOffset, offsets, 32);
@@ -223,7 +232,7 @@ void DrPixlPostObjToneMap::creaetMeasureLuminaceByRenderTarget() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    u32 location = shader->unknown001()->getTextureLocation("s0");
     u32 offsetsOffset = uniform.unknown001("ofs[0]");
     u32 rangeOffset = uniform.unknown001("range");
     uniform.setF32SetF32Array(offsetsOffset, offsets, 8);
@@ -259,7 +268,7 @@ void DrPixlPostObjToneMap::creaetMeasureLuminaceByRenderTarget() {
     unknownb4 |= 4;
   }
   target->setRenderTarget();
-  u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  u32 location = shader->unknown001()->getTextureLocation("s0");
   u32 offsetsOffset = uniform.unknown001("ofs[0]");
   u32 rangeOffset = uniform.unknown001("range");
   uniform.setF32SetF32Array(offsetsOffset, offsets, 32);
@@ -278,6 +287,152 @@ void DrPixlPostObjToneMap::debugRender() {
     unknown18[i]->debugRender(i * 256, 0, 256, 256, false, false, 1.0f, true);
   }
   unknown18[5]->debugRender(0, 256, 256, 256, false, false, 1.0f, true);
+}
+
+// Inferred role: keeps the bloom strength in the tone bloom range, the minimum winning; original name unknown.
+static void unknown942(f32 &value, const DrPixlPostParm *parm) {
+  if (parm->m_toneBlmMax < value) {
+    value = parm->m_toneBlmMax;
+  }
+  if (parm->m_toneBlmMin > value) {
+    value = parm->m_toneBlmMin;
+  }
+}
+
+// Inferred role: moves a luminance towards a target by a ratio in log space; original name unknown.
+static inline void unknown943(f32 &value, f32 target, f32 rate) { value = powf(2.7182817f, logf(value) + rate * (logf(target) - logf(value))); }
+
+void DrPixlPostObjToneMap::updateByRenderTarget() {
+  DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 toneStr = 1.0f;
+  f32 blmStr = 1.0f;
+  f32 current = 0.0f;
+  bool toneMapOn = parm->m_toneMapOn;
+  bool isFixed = parm->unknown01;
+  if (toneMapOn) {
+    DrPixlRenderTarget *target = nullptr;
+    if ((unknownb4 & 1) != 0) {
+      if ((unknownb4 & 2) != 0) {
+        target = unknown98;
+      }
+    } else if ((unknownb4 & 4) != 0) {
+      target = unknowna0;
+    }
+    f32 sample = 1.0f;
+    bool isDark = false;
+    if (!isFixed) {
+      if (target != nullptr) {
+        sample = target->unknown70->get1PixelTextureInfo();
+        if (sample <= 0.00001f) {
+          isDark = true;
+        }
+      } else {
+        isDark = true;
+      }
+    }
+    current = m_drPixlMan->unknown7f0->unknown190;
+    if (!isFixed && !isDark) {
+      if (current == 0.0f) {
+        current = sample;
+      } else {
+        f32 rate = !(sample >= current) ? parm->unknown38 : parm->unknown34;
+        unknown943(current, sample, rate);
+      }
+    }
+    f32 scaled = current * parm->m_toneRatio;
+    f32 low = parm->m_toneMin;
+    f32 high = parm->m_toneMax;
+    f32 minimum = low <= high ? low : high;
+    f32 tone = mm::clamp(scaled, minimum, high);
+    if (!isFixed) {
+      f32 rate = tone >= unknownb0 ? parm->unknown34 : parm->unknown38;
+      unknown943(unknownb0, tone, rate);
+    }
+    if (parm->unknownf54) {
+      unknownb8 = 2;
+    }
+    if (unknownb8 >= 0) {
+      current = parm->m_toneMax * parm->unknown2c;
+      unknownb0 = parm->m_toneMax;
+      unknownb8--;
+    }
+    if (parm->unknown03) {
+      current = parm->unknown04 / parm->m_toneRatio;
+      unknownb0 = parm->unknown04;
+    }
+    toneStr = 1.0f / unknownb0;
+    blmStr = unknownb0 * parm->m_toneBlmRatio;
+    unknown942(blmStr, parm);
+  }
+  m_drPixlMan->setToneStr(toneStr, blmStr, current);
+}
+
+// Forms of the code shared with updateByRenderTarget that do not match, counted here and there: one inline member from the adaptation to unknown942 is not
+// inlined (103 and 106 instructions for 192 and 196); the buffer choice in a template (there 193); `mm::min(low, high)` gives `fcsel mi` for `ls` (1 row);
+// unknown942 written back as mm::max(mm::min()) gives 201 and 205.
+void DrPixlPostObjToneMap::updateByCompute() {
+  DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 toneStr = 1.0f;
+  f32 blmStr = 1.0f;
+  f32 current = 0.0f;
+  bool toneMapOn = parm->m_toneMapOn;
+  bool isFixed = parm->unknown01;
+  if (toneMapOn) {
+    grlib::CGLibOneUniformBlock *target = nullptr;
+    if ((unknownb4 & 1) != 0) {
+      if ((unknownb4 & 2) != 0) {
+        target = &unknown48;
+      }
+    } else if ((unknownb4 & 4) != 0) {
+      target = &unknown70;
+    }
+    f32 sample = 1.0f;
+    bool isDark = false;
+    if (!isFixed) {
+      if (target != nullptr) {
+        sample = *static_cast<f32 *>(target->getMapping());
+        if (sample <= 0.00001f) {
+          isDark = true;
+        }
+      } else {
+        isDark = true;
+      }
+    }
+    current = m_drPixlMan->unknown7f0->unknown190;
+    if (!isFixed && !isDark) {
+      if (current == 0.0f) {
+        current = sample;
+      } else {
+        f32 rate = !(sample >= current) ? parm->unknown38 : parm->unknown34;
+        unknown943(current, sample, rate);
+      }
+    }
+    f32 scaled = current * parm->m_toneRatio;
+    f32 low = parm->m_toneMin;
+    f32 high = parm->m_toneMax;
+    f32 minimum = low <= high ? low : high;
+    f32 tone = mm::clamp(scaled, minimum, high);
+    if (!isFixed) {
+      f32 rate = tone >= unknownb0 ? parm->unknown34 : parm->unknown38;
+      unknown943(unknownb0, tone, rate);
+    }
+    if (parm->unknownf54) {
+      unknownb8 = 2;
+    }
+    if (unknownb8 >= 0) {
+      current = parm->m_toneMax * parm->unknown2c;
+      unknownb0 = parm->m_toneMax;
+      unknownb8--;
+    }
+    if (parm->unknown03) {
+      current = parm->unknown04 / parm->m_toneRatio;
+      unknownb0 = parm->unknown04;
+    }
+    toneStr = 1.0f / unknownb0;
+    blmStr = unknownb0 * parm->m_toneBlmRatio;
+    unknown942(blmStr, parm);
+  }
+  m_drPixlMan->setToneStr(toneStr, blmStr, current);
 }
 
 } // namespace ml

@@ -31,6 +31,8 @@ struct ElapseTime {
   u32 unknown00_6 : 6;  // Inferred role: minute; original member name unknown.
   u32 unknown01_4 : 20; // Inferred role: hour; original member name unknown.
 
+  // Inferred role: the time as one word, the form stored in item and blade save data; original name unknown.
+  u32 unknown002() const { return unknown00_0 | (unknown00_6 << 6) | (unknown01_4 << 12); }
   void getTime(mm::mtl::FixStr<16> &string) const;
 };
 
@@ -96,6 +98,7 @@ public:
   void saveRealTime();
   s32 diffRealTimeSec(const RealTime &realTime, const RealTime &baseRealTime) const;
   f32 calcGameTime(f32 hour, f32 minute) const;
+  void unknown001(u32 hour, u32 minute);
   const char *getTimeRangeName() const;
   u32 getTimeRange() const;
   bool getTimeRangeName(u8 *&bdat, u32 &textId) const;

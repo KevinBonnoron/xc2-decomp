@@ -1162,7 +1162,7 @@ void GfFieldLocator::debugDraw() const {
   }
 }
 
-bool GfFieldLocator::isIconIdPreorder(int iconId) { return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x10, gmk::BDAT_TYPE_UNKNOWN_2).valueU16 == iconId; }
+bool GfFieldLocator::isIconIdPreorder(int iconId) { return gmk::unknown922(0x10) == iconId; }
 
 } // namespace gf
 

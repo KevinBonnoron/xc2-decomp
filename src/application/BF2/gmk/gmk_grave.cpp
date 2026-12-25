@@ -72,9 +72,7 @@ void GmkGrave::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown50, 1.0f);
   } else {
-    unbindToGameObj(unknown50);
-    gf::GfObjUtil::destroy(unknown50);
-    unknown50 = gf::unknown020;
+    unknown098(unknown50);
   }
 }
 

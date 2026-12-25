@@ -24,7 +24,6 @@
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -61,30 +60,18 @@ void GfMenuObjPartyForm3::initialize() {
 // __LINE__ must be 173 as in the original file: it is the line argument of operator new.
 #line 173
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(CALL_UNKNOWN_98, main);
   u32 bg = acc.searchChild("LAY_bg");
 // __LINE__ must be 179 as in the original file: it is the line argument of operator new.
 #line 179
   BGListener *bgListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BGListener(this);
-  bgListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(bg, bgListener);
-  if (bgListener != nullptr) {
-    bgListener->release();
-  }
+  unknown173(bg, bgListener);
   u32 driverSelect = acc.searchChild("LAY_dr_select");
 // __LINE__ must be 183 as in the original file: it is the line argument of operator new.
 #line 183
   DriverSelectListener *driverSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DriverSelectListener(this);
-  driverSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(driverSelect, driverSelectListener);
-  if (driverSelectListener != nullptr) {
-    driverSelectListener->release();
-  }
+  unknown173(driverSelect, driverSelectListener);
   m_menuDriverList = GfMenuDriverList::create();
   unknown34 = 0;
   unknown38 = 0;

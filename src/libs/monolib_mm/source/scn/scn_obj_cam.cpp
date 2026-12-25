@@ -17,6 +17,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 #include "scn/scn_render_dr_sys.h"
 #include "types.h"
 
@@ -164,7 +165,7 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
   f32 depthScale = nearClip / depth;
   f32 depthOffset = -(nearClip * farClip) / depth;
   frustum = mm::Mat44(scaleX, 0.0f, 0.0f, 0.0f, 0.0f, scaleY, 0.0f, 0.0f, offsetX, offsetY, depthScale, 1.0f, 0.0f, 0.0f, depthOffset, 0.0f);
-  info->unknown1a0.unknown022(info->unknown1e8 * 0.017453292f, info->unknown1f0, info->unknown1f4, info->unknown1f8);
+  info->unknown1a0.unknown022(info->unknown1e8 * mm::DEG_TO_RAD, info->unknown1f0, info->unknown1f4, info->unknown1f8);
   unknown5c = true;
   if (!isUpdate) {
     mm::Vec3 axis = info->unknown00._120.rotate(mm::Vec3(0.0f, 0.0f, info->m_targetDist));
@@ -172,7 +173,7 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
     info->m_targetPos.x = info->unknown00.unknown10.x - axis.x;
     info->m_targetPos.z = info->unknown00.unknown10.z - axis.z;
   }
-  f32 cotangent = 1.0f / tanf(info->unknown1e8 * 0.017453292f * 0.5f);
+  f32 cotangent = 1.0f / tanf(info->unknown1e8 * mm::DEG_TO_RAD * 0.5f);
   f32 screenAspect = unknown70.m_front->unknown1f0 * DevGraph::getScreenScaleW();
   f32 sideScale = 1.0f / sqrtf(cotangent * cotangent + 1.0f);
   f32 topScale = 1.0f / sqrtf(cotangent * cotangent + screenAspect * screenAspect);
@@ -199,7 +200,7 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
 
 void ScnObjCam::updateFovNearFar() {
   RENDER_INFO *info = unknown70.m_back;
-  f32 inverseTan = 1.0f / tanf(info->unknown1e8 * 0.017453292f * 0.5f);
+  f32 inverseTan = 1.0f / tanf(info->unknown1e8 * mm::DEG_TO_RAD * 0.5f);
   info->unknown1ec = inverseTan;
   f32 edge = -info->unknown1f4 / inverseTan;
   info->unknown150[0] = edge;
@@ -227,12 +228,7 @@ ScnObjCam::ScnObjCam(Scn *scn, const char *name) : ScnObj(scn, TYPE_UNKNOWN_2), 
   unknown70.m_flags.set(threadval<RENDER_INFO>::FLAG_UNKNOWN_0);
 }
 
-ScnObjCam::~ScnObjCam() {
-  if (unknown60 != nullptr) {
-    delete unknown60;
-    unknown60 = nullptr;
-  }
-}
+ScnObjCam::~ScnObjCam() { MTL_SAFE_DELETE(unknown60); }
 
 void ScnObjCam::update() {
   if (unknown60 != nullptr) {
@@ -327,7 +323,7 @@ void ScnObjCam::calcFrameFit(const mm::Sphere &sphere) {
   mm::Vec3 cameraPosition = info->unknown00.unknown70.unknown004();
   mm::Vec3 direction = cameraPosition - unknown70.m_front->m_targetPos;
   direction.unknown001();
-  f32 distance = sphere.scale.x / sinf(unknown70.m_front->unknown1e8 * 0.017453292f * 0.5f);
+  f32 distance = sphere.scale.x / sinf(unknown70.m_front->unknown1e8 * mm::DEG_TO_RAD * 0.5f);
   mm::Vec3 position = sphere.getPos() + direction * distance;
   setLookAt(position, sphere.getPos(), 0.0f);
 }

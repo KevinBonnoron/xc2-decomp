@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_shadow_raytrace.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 
@@ -64,26 +65,11 @@ DrPixlShadowRaytrace::DrPixlShadowRaytrace(DrMan *man) : m_drMan(man), unknown10
 }
 
 DrPixlShadowRaytrace::~DrPixlShadowRaytrace() {
-  if (unknown38 != nullptr) {
-    delete unknown38;
-    unknown38 = nullptr;
-  }
-  if (unknown30 != nullptr) {
-    delete unknown30;
-    unknown30 = nullptr;
-  }
-  if (unknown20[0] != nullptr) {
-    delete unknown20[0];
-    unknown20[0] = nullptr;
-  }
-  if (unknown20[1] != nullptr) {
-    delete unknown20[1];
-    unknown20[1] = nullptr;
-  }
-  if (unknown18 != nullptr) {
-    delete unknown18;
-    unknown18 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown38);
+  MTL_SAFE_DELETE(unknown30);
+  MTL_SAFE_DELETE(unknown20[0]);
+  MTL_SAFE_DELETE(unknown20[1]);
+  MTL_SAFE_DELETE(unknown18);
 }
 
 void DrPixlShadowRaytrace::update() {}
@@ -134,11 +120,11 @@ void DrPixlShadowRaytrace::temporalFiltering() {
   u32 prevView = uniform.unknown001("gPrevView");
   u32 proj = uniform.unknown001("gProj");
   u32 param = uniform.unknown001("gParam");
-  int shadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTShadow");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int prevShadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevShadow");
-  int prevDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevDepth");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
+  int shadowLocation = shader->unknown001()->getTextureLocation("gTShadow");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int prevShadowLocation = shader->unknown001()->getTextureLocation("gTPrevShadow");
+  int prevDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDepth");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
   f32 width = static_cast<f32>(target->unknownbc);
   f32 height = static_cast<f32>(target->unknownc0);
   // The game loads the view work before the two divisions of fragCoord; declared after the first division the loads and stores of
@@ -212,11 +198,11 @@ void DrPixlShadowRaytrace::blurPassSub(BlurAxis axis, DrPixlRenderTarget *source
   u32 viewUp = uniform.unknown001("gViewUp");
   u32 coordToUv = uniform.unknown001("gCoordToUV");
   u32 scal = uniform.unknown001("gScal");
-  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSource");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int normalLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNormal");
-  int raytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTRaytrace");
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  int sourceLocation = shader->unknown001()->getTextureLocation("gTSource");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int normalLocation = shader->unknown001()->getTextureLocation("gTNormal");
+  int raytraceLocation = shader->unknown001()->getTextureLocation("gTRaytrace");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
   mm::Vec4 paramValue = mm::Vec4::zero;
   paramValue.x = 0.5f;
   paramValue.y = 0.0f;
@@ -372,8 +358,8 @@ void DrPixlShadowRaytrace::raytracePass() {
   u32 lgtInfo = uniform.unknown001("LgtInfo");
   u32 proj = uniform.unknown001("gProj");
   u32 clipParam = uniform.unknown001("gClipParam");
-  int downDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
-  int expStencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTExpStencil");
+  int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
+  int expStencilLocation = shader->unknown001()->getTextureLocation("gTExpStencil");
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
   DrPixlPostMan *postMan = pixlMan->unknown7f0->m_drPixlPostMan;

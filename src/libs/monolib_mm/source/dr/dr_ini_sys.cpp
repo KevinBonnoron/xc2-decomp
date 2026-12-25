@@ -1,4 +1,5 @@
 #include "dr/dr_ini_sys.h"
+#include "mtl/mem_release.h"
 
 #include "csvb/csvb_data.h"
 #include "dr/dr_calc_gpu_cost.h"
@@ -310,10 +311,7 @@ void DrIniSys::dataWorkClear() {
     unknown8a0->Release();
     unknown8a0 = nullptr;
   }
-  if (unknown1b88 != nullptr) {
-    delete unknown1b88;
-    unknown1b88 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown1b88);
 }
 
 bool DrIniSys::chkOnOff(const char *value) { return strcmp("on", value) == 0; }

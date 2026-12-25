@@ -19,6 +19,7 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/map.h"
+#include "mm_mtl/reference_object.h"
 
 namespace anm {
 class Binding;
@@ -105,10 +106,7 @@ void GfComAsm::cleanup() {
     }
   }
 
-  if (unknown10 != nullptr) {
-    unknown10->release();
-    unknown10 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown10);
 }
 
 void GfComAsm::clearCallback() { unknown148.clear(); }

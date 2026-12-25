@@ -28,6 +28,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -73,13 +74,13 @@ DrPixlPostObjDepthofField::DrPixlPostObjDepthofField(DrMan *drMan, DrPixlMan *pi
 }
 
 DrPixlPostObjDepthofField::~DrPixlPostObjDepthofField() {
-  unknown120(unknown18);
-  unknown120(unknown20);
-  unknown120(unknown28);
-  unknown120(unknown30);
-  unknown120(unknown38);
-  unknown120(unknown48);
-  unknown120(unknown40);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown18);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown20);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown28);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown30);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown38);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown48);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown40);
 }
 
 void DrPixlPostObjDepthofField::update() {
@@ -172,8 +173,8 @@ void DrPixlPostObjDepthofField::renderDepthAllSample() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("dep");
-    int oldLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("old");
+    int depthLocation = shader->unknown001()->getTextureLocation("dep");
+    int oldLocation = shader->unknown001()->getTextureLocation("old");
     if (postParm->m_dOFFocusNum == 0) {
       u32 offset = uniform.unknown001("pisu[0]");
       f32 height = static_cast<f32>(unknown38->unknownc0);
@@ -225,7 +226,7 @@ void DrPixlPostObjDepthofField::renderDepthAllSample() {
     ratio[2] = postParm->m_dOFFocusMin;
     ratio[3] = postParm->m_dOFFocusRatio;
     uniform.setF32SetVec4(ratioOffset, ratio);
-    int calcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("calc");
+    int calcLocation = shader->unknown001()->getTextureLocation("calc");
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*unknown40->unknown70, calcLocation);
     uniform.updateData();
@@ -248,8 +249,8 @@ void DrPixlPostObjDepthofField::renderDofScaleDown() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int frameLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int colorLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int frameLocation = shader->unknown001()->getTextureLocation("s0");
+  int colorLocation = shader->unknown001()->getTextureLocation("s1");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ratioOffset = uniform.unknown001("ratio");
   u32 dofParamOffset = uniform.unknown001("dofpam");
@@ -283,7 +284,7 @@ void DrPixlPostObjDepthofField::renderDofScaleDown() {
   work[2] = postParm->m_dOFAutoFocus ? 1.0f : 0.0f;
   work[3] = 0.0f;
   uniform.setF32SetVec4(dofParamOffset, work);
-  int ratioLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("ratTex");
+  int ratioLocation = shader->unknown001()->getTextureLocation("ratTex");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*unknown48->unknown70, ratioLocation);
   if (!postParm->unknown21b) {
@@ -361,7 +362,7 @@ void DrPixlPostObjDepthofField::renderDofPass() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    int location = shader->unknown001()->getTextureLocation("s0");
     u32 scaleOffset = uniform.unknown001("gScal");
     u32 ofsOffset = uniform.unknown001("ofs[0]");
     u32 ratioOffset = uniform.unknown001("ratio");
@@ -386,12 +387,12 @@ void DrPixlPostObjDepthofField::renderDofPass() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int nearLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int farLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int nearLocation = shader->unknown001()->getTextureLocation("s0");
+  int farLocation = shader->unknown001()->getTextureLocation("s1");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   u32 ratioOffset = uniform.unknown001("ratio");
-  int baseLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s2");
+  int baseLocation = shader->unknown001()->getTextureLocation("s2");
   uniform.setF32SetVec4(scaleOffset, scale);
   for (s32 i = 0; i < count; i++) {
     ofs[i * 2] = (stepU * 0.5f + stepU * i) * -s;
@@ -422,8 +423,8 @@ void DrPixlPostObjDepthofField::renderCalc() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int colorLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int blurLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int colorLocation = shader->unknown001()->getTextureLocation("s0");
+  int blurLocation = shader->unknown001()->getTextureLocation("s1");
   u32 sclOffset = uniform.unknown001("scl");
   u32 ratioOffset = uniform.unknown001("ratio");
   f32 width = static_cast<f32>(unknown30->unknownbc);
@@ -446,7 +447,7 @@ void DrPixlPostObjDepthofField::renderCalc() {
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*unknown30->unknown70, blurLocation);
   if (postParm->m_dOFAutoFocus) {
-    int ratioLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("ratTex");
+    int ratioLocation = shader->unknown001()->getTextureLocation("ratTex");
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*unknown48->unknown70, ratioLocation);
   }
@@ -476,7 +477,7 @@ void DrPixlPostObjDepthofField::debugRender() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    int textureLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    int textureLocation = shader->unknown001()->getTextureLocation("s0");
     u32 sclOffset = uniform.unknown001("scl");
     u32 sampOffset = uniform.unknown001("samp");
     f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown28);

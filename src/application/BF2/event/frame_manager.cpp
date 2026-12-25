@@ -414,11 +414,11 @@ void FrameManager::shiftFrame(f32 frame) {
   }
   if (this->m_frame < frame) {
     f32 lastFrame = unknown168.back().unknown00;
-    shiftRight(false, lastFrame > frame ? frame : lastFrame);
+    shiftRight(false, mm::min(frame, lastFrame));
     unknown14 |= DISP_FLAG_UNKNOWN_2;
     unknown1184 = 0;
   } else if (this->m_frame > frame) {
-    shiftLeft(false, frame > 0.0f ? frame : 0.0f);
+    shiftLeft(false, mm::max(0.0f, frame));
   }
 }
 

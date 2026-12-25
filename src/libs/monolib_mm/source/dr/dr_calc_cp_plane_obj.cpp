@@ -1,4 +1,5 @@
 #include "dr/dr_calc_cp_plane_obj.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 
@@ -16,12 +17,7 @@ DrCalcCpPlaneObj::DrCalcCpPlaneObj(const void *data) : DrCalcClipMan::unknown009
   unknown30 = static_cast<unknown008 *>(mtl::MemManager::allocate(DrMan::get()->unknown14, unknown3c * sizeof(unknown008), 0x10, false, "no name", 0));
 }
 
-DrCalcCpPlaneObj::~DrCalcCpPlaneObj() {
-  if (unknown30 != nullptr) {
-    mtl::MemManager::deallocate(unknown30, 0, false);
-    unknown30 = nullptr;
-  }
-}
+DrCalcCpPlaneObj::~DrCalcCpPlaneObj() { MTL_SAFE_FREE(unknown30); }
 
 void DrCalcCpPlaneObj::release() {
   int index = DrMan::s_nDblStockIdx;

@@ -1,4 +1,5 @@
 #include "dr/dr_ibl_obj.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ibl_coli_acc.h"
 #include "dr/dr_man.h"
@@ -60,22 +61,13 @@ DrIBLObj::DrIBLObj(const void *data)
       unknown48(nullptr), unknown50(nullptr), unknown58(0), unknown5c(1), m_drIBLColiAcc(nullptr) {}
 
 DrIBLObj::~DrIBLObj() {
-  if (m_drIBLColiAcc != nullptr) {
-    delete m_drIBLColiAcc;
-    m_drIBLColiAcc = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drIBLColiAcc);
   for (u32 i = 0; i < unknown40; i++) {
     unknown48[i].release();
     unknown50[i].release();
   }
-  if (unknown48 != nullptr) {
-    delete[] unknown48;
-    unknown48 = nullptr;
-  }
-  if (unknown50 != nullptr) {
-    delete[] unknown50;
-    unknown50 = nullptr;
-  }
+  MTL_SAFE_DELETE_ARRAY(unknown48);
+  MTL_SAFE_DELETE_ARRAY(unknown50);
 }
 
 bool DrIBLObj::hasValidIBL() const { return unknown38 != nullptr; }

@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_seam_wrk_mpf.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -12,6 +13,7 @@
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
+#include "ml/align.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -44,14 +46,8 @@ void DrResMdoSeamWrkMpf::release() {
     m_drMdoCtlMpfAuto = nullptr;
     m_drMdoCtlMpfInst = nullptr;
     m_drMdoCtlMpfWork = nullptr;
-    if (m_mdoWrkMatRes != nullptr) {
-      mtl::MemManager::deallocate(m_mdoWrkMatRes, 0, false);
-      m_mdoWrkMatRes = nullptr;
-    }
-    if (unknown78 != nullptr) {
-      mtl::MemManager::deallocate(unknown78, 0, false);
-      unknown78 = nullptr;
-    }
+    MTL_SAFE_FREE(m_mdoWrkMatRes);
+    MTL_SAFE_FREE(unknown78);
   }
   unknown18 = nullptr;
   unknown54 = 0;
@@ -74,21 +70,21 @@ void DrResMdoSeamWrkMpf::setupWork(MdoWrkMatRes *matRes, mtl::ALLOC_HANDLE handl
   int size = unknown50 * (sizeof(DrResMdoSeamWrkPosMpf) + sizeof(DrResMdoSeamWrkPosMpf *)) + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst);
   int sizeDiff = (0x20 - size % 0x20) % 0x20;
   int bits = (unknown50 / 32) * 4 + 4;
-  int bitmapSize = bits + (0x20 - bits % 0x20) % 0x20;
+  int bitmapSize = unknown990<32>(bits);
   unknowna4 = bitmapSize;
   int renderSize = DrMdoCtlMpfWork::calcRenderListWork(unknown52, m_mdsMpfObjData);
   int total = renderSize + size + sizeDiff + bitmapSize;
   int autoSize = 0;
   if (mpf->unknown1c != 0) {
-    total += (0x10 - total % 0x10) % 0x10;
+    total = unknown990<16>(total);
     autoSize = DrMdoCtlMpfAuto::calcWorkSize(data + mpf->unknown1c);
     total += autoSize;
     if (reinterpret_cast<const MdsMpfAutoHead *>(data + mpf->unknown1c)->unknown5c != 0) {
       const unknown003 *poli = reinterpret_cast<const unknown003 *>(data + mpf->unknown1c + reinterpret_cast<const MdsMpfAutoHead *>(data + mpf->unknown1c)->unknown5c);
       int offset = total + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10 + sizeof(u16) * 10;
-      total = offset + (0x20 - offset % 0x20) % 0x20;
+      total = unknown990<32>(offset);
       int polyBits = (poli->unknown0c / 32) * 4 + 4;
-      unknowna0 = polyBits + (0x20 - polyBits % 0x20) % 0x20;
+      unknowna0 = unknown990<32>(polyBits);
       total += unknowna0 * 2;
     }
   }
@@ -110,7 +106,7 @@ void DrResMdoSeamWrkMpf::setupWork(MdoWrkMatRes *matRes, mtl::ALLOC_HANDLE handl
     unknowne0 = static_cast<DrResMdoSeamWrkPosMpf **>(static_cast<void *>(static_cast<u8 *>(unknown78) + offset));
     offset += unknown50 * sizeof(void *);
   }
-  offset += (0x20 - offset % 0x20) % 0x20;
+  offset = unknown990<32>(offset);
   unknown80 = static_cast<u32 *>(static_cast<void *>(static_cast<u8 *>(unknown78) + offset));
   offset += unknowna4;
   memset(unknown80, 0, unknowna4);
@@ -118,7 +114,7 @@ void DrResMdoSeamWrkMpf::setupWork(MdoWrkMatRes *matRes, mtl::ALLOC_HANDLE handl
   int used = m_drMdoCtlMpfWork->setupRenderListWork(static_cast<u8 *>(unknown78) + offset, unknown52, m_mdsMpfObjData, m_drMdoMpfMan);
   if (mpf->unknown1c != 0) {
     offset += used;
-    offset += (0x10 - offset % 0x10) % 0x10;
+    offset = unknown990<16>(offset);
     m_drMdoCtlMpfAuto->setupAutoMpf(data, data + mpf->unknown1c, static_cast<u8 *>(unknown78) + offset);
     if (reinterpret_cast<const MdsMpfAutoHead *>(data + mpf->unknown1c)->unknown5c != 0) {
       offset += autoSize;
@@ -127,7 +123,7 @@ void DrResMdoSeamWrkMpf::setupWork(MdoWrkMatRes *matRes, mtl::ALLOC_HANDLE handl
       unknownb8 = unknown531<DrResMdoSeamMemObj *>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10);
       unknown98 = unknown531<u16>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10);
       offset += sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10 + sizeof(u16) * 10;
-      offset += (0x20 - offset % 0x20) % 0x20;
+      offset = unknown990<32>(offset);
       unknown88 = unknown531<u32>(unknown78, offset);
       unknown90 = unknown531<u32>(unknown78, offset + unknowna0);
       memset(unknown88, 0, unknowna0);
