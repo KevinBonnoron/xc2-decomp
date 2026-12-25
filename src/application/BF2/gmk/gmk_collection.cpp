@@ -17,7 +17,6 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col4.h"
@@ -134,9 +133,7 @@ void GmkCollection::createIcon() {
 
 void GmkCollection::disposeGfObjHandle() {
   if (unknown48 != gf::unknown020) {
-    unbindToGameObj(unknown48);
-    gf::GfObjUtil::destroy(unknown48);
-    unknown48 = gf::unknown020;
+    unknown098(unknown48);
   }
 }
 

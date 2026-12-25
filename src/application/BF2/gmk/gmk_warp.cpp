@@ -11,7 +11,6 @@
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col3.h"
@@ -128,9 +127,7 @@ void GmkWarp::clearIcons() {
 void GmkWarp::clearGobInsts() {
   for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
     if (unknown50[i] != gf::unknown020) {
-      unbindToGameObj(unknown50[i]);
-      gf::GfObjUtil::destroy(unknown50[i]);
-      unknown50[i] = gf::unknown020;
+      unknown098(unknown50[i]);
     }
   }
 }

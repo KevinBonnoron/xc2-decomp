@@ -96,6 +96,7 @@ public:
   void saveRealTime();
   s32 diffRealTimeSec(const RealTime &realTime, const RealTime &baseRealTime) const;
   f32 calcGameTime(f32 hour, f32 minute) const;
+  void unknown001(u32 hour, u32 minute);
   const char *getTimeRangeName() const;
   u32 getTimeRange() const;
   bool getTimeRangeName(u8 *&bdat, u32 &textId) const;

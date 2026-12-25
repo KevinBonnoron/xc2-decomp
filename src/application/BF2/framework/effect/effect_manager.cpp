@@ -169,58 +169,28 @@ EffectManager::~EffectManager() {
   }
   unknown37760.clear();
   for (u32 i = 0; i < unknown1fb8.size(); i++) {
-    if (unknown1fb8[i].unknown08 != nullptr) {
-      unknown1fb8[i].unknown08->release();
-      unknown1fb8[i].unknown08 = nullptr;
-    }
-    if (unknown1fb8[i].unknown00 != nullptr) {
-      unknown1fb8[i].unknown00->release();
-      unknown1fb8[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown1fb8[i].unknown08);
+    MM_SAFE_RELEASE(unknown1fb8[i].unknown00);
   }
   unknown1fb8.clear();
   for (u32 i = 0; i < unknown27c8.size(); i++) {
-    if (unknown27c8[i].unknown08 != nullptr) {
-      unknown27c8[i].unknown08->release();
-      unknown27c8[i].unknown08 = nullptr;
-    }
-    if (unknown27c8[i].unknown00 != nullptr) {
-      unknown27c8[i].unknown00->release();
-      unknown27c8[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown27c8[i].unknown08);
+    MM_SAFE_RELEASE(unknown27c8[i].unknown00);
   }
   unknown27c8.clear();
   for (u32 i = 0; i < unknownfa8.size(); i++) {
-    if (unknownfa8[i].unknown08 != nullptr) {
-      unknownfa8[i].unknown08->release();
-      unknownfa8[i].unknown08 = nullptr;
-    }
-    if (unknownfa8[i].unknown00 != nullptr) {
-      unknownfa8[i].unknown00->release();
-      unknownfa8[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknownfa8[i].unknown08);
+    MM_SAFE_RELEASE(unknownfa8[i].unknown00);
   }
   unknownfa8.clear();
   for (u32 i = 0; i < unknown7a0.size(); i++) {
-    if (unknown7a0[i].unknown08 != nullptr) {
-      unknown7a0[i].unknown08->release();
-      unknown7a0[i].unknown08 = nullptr;
-    }
-    if (unknown7a0[i].unknown00 != nullptr) {
-      unknown7a0[i].unknown00->release();
-      unknown7a0[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown7a0[i].unknown08);
+    MM_SAFE_RELEASE(unknown7a0[i].unknown00);
   }
   unknown7a0.clear();
   for (u32 i = 0; i < unknown17b0.size(); i++) {
-    if (unknown17b0[i].unknown08 != nullptr) {
-      unknown17b0[i].unknown08->release();
-      unknown17b0[i].unknown08 = nullptr;
-    }
-    if (unknown17b0[i].unknown00 != nullptr) {
-      unknown17b0[i].unknown00->release();
-      unknown17b0[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown17b0[i].unknown08);
+    MM_SAFE_RELEASE(unknown17b0[i].unknown00);
   }
   unknown17b0.clear();
   if (unknown348 != nullptr) {
@@ -295,58 +265,28 @@ bool EffectManager::finalize() {
     }
     unknown37760.clear();
     for (u32 i = 0; i < unknown1fb8.size(); i++) {
-      if (unknown1fb8[i].unknown08 != nullptr) {
-        unknown1fb8[i].unknown08->release();
-        unknown1fb8[i].unknown08 = nullptr;
-      }
-      if (unknown1fb8[i].unknown00 != nullptr) {
-        unknown1fb8[i].unknown00->release();
-        unknown1fb8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown08);
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown00);
     }
     unknown1fb8.clear();
     for (u32 i = 0; i < unknown27c8.size(); i++) {
-      if (unknown27c8[i].unknown08 != nullptr) {
-        unknown27c8[i].unknown08->release();
-        unknown27c8[i].unknown08 = nullptr;
-      }
-      if (unknown27c8[i].unknown00 != nullptr) {
-        unknown27c8[i].unknown00->release();
-        unknown27c8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown27c8[i].unknown08);
+      MM_SAFE_RELEASE(unknown27c8[i].unknown00);
     }
     unknown27c8.clear();
     for (u32 i = 0; i < unknownfa8.size(); i++) {
-      if (unknownfa8[i].unknown08 != nullptr) {
-        unknownfa8[i].unknown08->release();
-        unknownfa8[i].unknown08 = nullptr;
-      }
-      if (unknownfa8[i].unknown00 != nullptr) {
-        unknownfa8[i].unknown00->release();
-        unknownfa8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknownfa8[i].unknown08);
+      MM_SAFE_RELEASE(unknownfa8[i].unknown00);
     }
     unknownfa8.clear();
     for (u32 i = 0; i < unknown7a0.size(); i++) {
-      if (unknown7a0[i].unknown08 != nullptr) {
-        unknown7a0[i].unknown08->release();
-        unknown7a0[i].unknown08 = nullptr;
-      }
-      if (unknown7a0[i].unknown00 != nullptr) {
-        unknown7a0[i].unknown00->release();
-        unknown7a0[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown7a0[i].unknown08);
+      MM_SAFE_RELEASE(unknown7a0[i].unknown00);
     }
     unknown7a0.clear();
     for (u32 i = 0; i < unknown17b0.size(); i++) {
-      if (unknown17b0[i].unknown08 != nullptr) {
-        unknown17b0[i].unknown08->release();
-        unknown17b0[i].unknown08 = nullptr;
-      }
-      if (unknown17b0[i].unknown00 != nullptr) {
-        unknown17b0[i].unknown00->release();
-        unknown17b0[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown17b0[i].unknown08);
+      MM_SAFE_RELEASE(unknown17b0[i].unknown00);
     }
     unknown17b0.clear();
   }
@@ -702,14 +642,8 @@ void EffectManager::getNum(u32 &emitterNum, u32 &particleNum, u32 &drawNum) {
 void EffectManager::es_clearall(bool isForce) {
   if (isForce) {
     for (u32 i = 0; i < unknown1fb8.size(); i++) {
-      if (unknown1fb8[i].unknown08 != nullptr) {
-        unknown1fb8[i].unknown08->release();
-        unknown1fb8[i].unknown08 = nullptr;
-      }
-      if (unknown1fb8[i].unknown00 != nullptr) {
-        unknown1fb8[i].unknown00->release();
-        unknown1fb8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown08);
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown00);
     }
     unknown1fb8.clear();
     PackMap::iterator it = unknown348->begin();

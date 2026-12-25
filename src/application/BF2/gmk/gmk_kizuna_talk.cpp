@@ -1,5 +1,4 @@
 #include "gmk/gmk_kizuna_talk.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
 #include "bdat.h"
 #include "gf/data/gf_bdat_id.h"
@@ -14,8 +13,8 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_mtl/rtti.h"
 
 namespace gmk {
@@ -52,9 +51,7 @@ void GmkKizunaTalk::dispose() {
 
 void GmkKizunaTalk::disposeGfObjHandle() {
   if (unknown48 != gf::unknown020) {
-    unbindToGameObj(unknown48);
-    gf::GfObjUtil::destroy(unknown48);
-    unknown48 = gf::unknown020;
+    unknown098(unknown48);
   }
 }
 

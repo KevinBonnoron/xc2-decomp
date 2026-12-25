@@ -13,7 +13,6 @@
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col3.h"
@@ -96,9 +95,7 @@ void GmkJump::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown58, 1.0f);
   } else {
-    unbindToGameObj(unknown58);
-    gf::GfObjUtil::destroy(unknown58);
-    unknown58 = gf::unknown020;
+    unknown098(unknown58);
   }
 }
 

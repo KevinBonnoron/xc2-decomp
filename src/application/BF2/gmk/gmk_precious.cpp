@@ -62,9 +62,8 @@ void GmkPrecious::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gm
   gf::GfItemUtil::isPrecious(unknown00);
   unknown02 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
   unknown04 = bdat.getValCheck("QuestID", id, BDAT_TYPE_UNKNOWN_2);
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+  m_questFlagCond = QuestFlagCond(bdat, id);
   m_timeCond.unknown08 = bdat.getValCheck("POP_TIME", id, BDAT_TYPE_UNKNOWN_3);
   m_weatherCond.unknown08 = bdat.getValCheck("popWeather", id, BDAT_TYPE_UNKNOWN_1);
 }
@@ -137,9 +136,7 @@ void GmkPrecious::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown58, 1.0f);
   } else {
-    unbindToGameObj(unknown58);
-    gf::GfObjUtil::destroy(unknown58);
-    unknown58 = gf::unknown020;
+    unknown098(unknown58);
   }
 }
 
