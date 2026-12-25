@@ -244,7 +244,7 @@ void GmkRouteNavi::seqUpdateOnCurve(const UpdateInfo &info) {
   if (unknowna8 == 0) {
     unknownac = 0.0f;
   } else {
-    f32 cosAngle = (incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z) / (incomingLength * outgoingLength);
+    f32 cosAngle = incoming.unknown005(outgoing) / (incomingLength * outgoingLength);
     f32 crossY = incoming.z * outgoing.x - incoming.x * outgoing.z;
     f32 angle = mm::acos(cosAngle);
     if (crossY > 0.0f) {

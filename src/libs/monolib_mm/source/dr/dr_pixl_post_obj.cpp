@@ -243,9 +243,9 @@ void DrPixlPostObj::getLightMatrix(mm::Mat44 *matrix, const mm::Vec3 &position, 
   matrix->rows[2][1] = axisY.z;
   matrix->rows[2][2] = axisZ.z;
   matrix->rows[2][3] = 0.0f;
-  matrix->rows[3][0] = -(axisX.x * position.x + axisX.y * position.y + axisX.z * position.z);
-  matrix->rows[3][1] = -(axisY.x * position.x + axisY.y * position.y + axisY.z * position.z);
-  matrix->rows[3][2] = -(axisZ.x * position.x + axisZ.y * position.y + axisZ.z * position.z);
+  matrix->rows[3][0] = -axisX.unknown005(position);
+  matrix->rows[3][1] = -axisY.unknown005(position);
+  matrix->rows[3][2] = -axisZ.unknown005(position);
   matrix->rows[3][3] = 1.0f;
 }
 

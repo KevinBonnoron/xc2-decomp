@@ -28,7 +28,7 @@ void TaskFieldRetreat::update(BlackBoardField &blackBoard) {
   naviObject->setEndPos(blackBoard.unknown1f0);
   mm::Vec3 diff = blackBoard.unknown1f0 - blackBoard.m_comPropertyPc->unknown160.unknown00;
   const mm::Vec3 &moveVec = naviObject->getMoveVec();
-  f32 distance = fabsf(diff.x * moveVec.x + diff.y * moveVec.y + diff.z * moveVec.z);
+  f32 distance = fabsf(diff.unknown005(moveVec));
   f32 power = AgentUtilField::setFollowInput(distance, naviObject, *property);
   if (distance < 3.0f && power > 0.1f) {
     property->setInputDirPow(naviObject->getMoveVec(), 0.1f);

@@ -1439,7 +1439,7 @@ bool getYSnapPosRot(mm::Vec3 &position, mm::Quat &rotation, const mm::Vec3 &star
     return false;
   }
   position = *nearestPosition;
-  f32 angle = mm::acos(mm::Vec3::unitY.x * nearestNormal->x + mm::Vec3::unitY.y * nearestNormal->y + mm::Vec3::unitY.z * nearestNormal->z);
+  f32 angle = mm::acos(mm::Vec3::unitY.unknown005(*nearestNormal));
   mm::Vec3 axis;
   axis.x = mm::Vec3::unitY.y * nearestNormal->z - mm::Vec3::unitY.z * nearestNormal->y;
   axis.y = mm::Vec3::unitY.z * nearestNormal->x - nearestNormal->z * mm::Vec3::unitY.x;

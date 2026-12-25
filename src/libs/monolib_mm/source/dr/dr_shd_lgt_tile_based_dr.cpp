@@ -196,7 +196,7 @@ static f32 *setToonLightParams(mm::Vec4 *light, const DrPixlPostParm *postParm, 
         horizontal.unknown001();
         mm::Vec3 sun(-sunX, 0.0f, -sunZ);
         sun.unknown002();
-        light[1].z = (0.5f - (horizontal.x * sun.x + horizontal.y * sun.y + horizontal.z * sun.z) * 0.5f) * postParm->unknown2e0;
+        light[1].z = (0.5f - horizontal.unknown005(sun) * 0.5f) * postParm->unknown2e0;
       } else {
         light[1].z = 0.0f;
       }
@@ -293,7 +293,7 @@ static mm::Vec4 calcSunAxis(const DrCalcViewWork *viewWork, const DrLightMan *li
     viewDirection.unknown001();
     mm::Vec3 sunHorizontal(-sunDirX, 0.0f, -sunDirZ);
     sunHorizontal.unknown001();
-    f32 facing = ((viewDirection.x * sunHorizontal.x + viewDirection.y * sunHorizontal.y + viewDirection.z * sunHorizontal.z) + 1.0f) * 0.5f;
+    f32 facing = (viewDirection.unknown005(sunHorizontal) + 1.0f) * 0.5f;
     weight = facing * (1.0f - 0.8f) + 0.8f;
     f32 horizon = sqrtf(1.0f - sunDirY * sunDirY);
     axis = mm::Vec3(viewDirection.x * horizon, -sunDirY, viewDirection.z * horizon);

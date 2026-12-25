@@ -205,7 +205,7 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
     mm::Plane &global = info->unknown2c0[i];
     const mm::Vec3 &normal = local[i].normal;
     mm::Vec3 offset = mm::unknown019(inverse, position);
-    f32 distance = local[i].distance - (offset.x * normal.x + offset.y * normal.y + offset.z * normal.z);
+    f32 distance = local[i].distance - offset.unknown005(normal);
     mm::unknown029(global.normal, world, normal);
     global.unknown001();
     global.distance = distance;

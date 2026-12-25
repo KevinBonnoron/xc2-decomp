@@ -64,7 +64,7 @@ f32 calcInputDiffAngle(GfComPropertyPc &property) {
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
   if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
     input.unknown001();
-    f32 cosine = mm::clamp(input.x * property.unknown1e0.x + input.y * property.unknown1e0.y + input.z * property.unknown1e0.z, -1.0f, 1.0f);
+    f32 cosine = mm::clamp(input.unknown005(property.unknown1e0), -1.0f, 1.0f);
     return mm::acos(cosine);
   }
 
@@ -82,7 +82,7 @@ f32 calcInputDiffAngleVel(GfComPropertyPc &property) {
       direction = property.unknown1e0;
     }
 
-    f32 cosine = mm::clamp(input.x * direction.x + input.y * direction.y + input.z * direction.z, -1.0f, 1.0f);
+    f32 cosine = mm::clamp(input.unknown005(direction), -1.0f, 1.0f);
     return mm::acos(cosine);
   }
 
@@ -129,11 +129,11 @@ bool StateUtilField::isTurnRange(GfComPropertyPc &property, mm::mtl::FixedQueue<
 
 bool StateUtilField::isInputInverseDir(GfComPropertyPc &property) {
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  return input.x * property.unknown1e0.x + input.y * property.unknown1e0.y + input.z * property.unknown1e0.z < 0.0f;
+  return input.unknown005(property.unknown1e0) < 0.0f;
 }
 
 bool StateUtilField::isTurnEndRangeCacheInput(GfComPropertyPc &property, const mm::Vec3 &direction) {
-  f32 cosine = mm::clamp(direction.x * property.unknown1e0.x + direction.y * property.unknown1e0.y + direction.z * property.unknown1e0.z, -1.0f, 1.0f);
+  f32 cosine = mm::clamp(direction.unknown005(property.unknown1e0), -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   return property.m_propertyField.unknown001()->turnEndAngle >= angle;
 }
@@ -154,7 +154,7 @@ bool StateUtilField::isSlideGroundLanding(GfComPropertyPc &property) {
 
   const SlideParam *param = property.unknown004();
   const mm::Plane &plane = sensor->m_verticalData.unknown10;
-  f32 cosine = mm::clamp(plane.normal.x * mm::Vec3::unitY.x + plane.normal.y * mm::Vec3::unitY.y + plane.normal.z * mm::Vec3::unitY.z, -1.0f, 1.0f);
+  f32 cosine = mm::clamp(plane.normal.unknown005(mm::Vec3::unitY), -1.0f, 1.0f);
   return mm::acos(cosine) * mm::RAD_TO_DEG > param->minAngle;
 }
 
@@ -165,7 +165,7 @@ bool StateUtilField::isSlideSlope(GfComPropertyPc &property) {
   if (sensor->unknown24_0 && ((sensor->m_verticalData.unknown30 >> 5) & 1)) {
     const SlideParam *param = property.unknown004();
     const mm::Plane &plane = sensor->m_verticalData.unknown10;
-    f32 cosine = mm::clamp(plane.normal.x * mm::Vec3::unitY.x + plane.normal.y * mm::Vec3::unitY.y + plane.normal.z * mm::Vec3::unitY.z, -1.0f, 1.0f);
+    f32 cosine = mm::clamp(plane.normal.unknown005(mm::Vec3::unitY), -1.0f, 1.0f);
     if (mm::acos(cosine) * mm::RAD_TO_DEG > param->minAngle) {
       f32 height = property.unknown160.unknown00.y - sensor->m_verticalData.unknown00.y;
       isLanding = height >= -0.001f && height <= param->slideLandHeight;
@@ -186,7 +186,7 @@ bool StateUtilField::isEndSlipPosuture(GfComBehaviorPc &behavior) {
 
   const mm::Vec3 &direction = property->unknownd0;
   mm::Vec3 velocity = mm::Vec3::unitY * property->unknown90 + property->unknown80 + direction * property->unknownc0;
-  return direction.x * velocity.x + direction.y * velocity.y + direction.z * velocity.z <= param->endVel;
+  return direction.unknown005(velocity) <= param->endVel;
 }
 
 bool StateUtilField::isStartSlidePosuture(GfComBehaviorPc &behavior) {
@@ -199,7 +199,7 @@ bool StateUtilField::isStartSlidePosuture(GfComBehaviorPc &behavior) {
   if (!(property->unknownf0 >= param->startTime)) {
     const mm::Vec3 &direction = property->unknownd0;
     mm::Vec3 velocity = mm::Vec3::unitY * property->unknown90 + property->unknown80 + direction * property->unknownc0;
-    if (!(direction.x * velocity.x + direction.y * velocity.y + direction.z * velocity.z >= param->startVel)) {
+    if (!(direction.unknown005(velocity) >= param->startVel)) {
       return false;
     }
   }
@@ -230,7 +230,7 @@ bool StateUtilField::isInputInverseDirAutoRun(GfComPropertyPc &property) {
     mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
     if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
       input.unknown001();
-      cosine = input.x * property.unknown1e0.x + input.y * property.unknown1e0.y + input.z * property.unknown1e0.z;
+      cosine = input.unknown005(property.unknown1e0);
     } else {
       return false;
     }
@@ -404,9 +404,7 @@ void StateUtilField::requestGetOffRider(GfComBehaviorPc &behavior) {
   }
 }
 
-bool StateUtilField::isBackMove(GfComPropertyPc &property) {
-  return property.unknown1e0.x * property.unknown80.x + property.unknown1e0.y * property.unknown80.y + property.unknown1e0.z * property.unknown80.z < 0.0f;
-}
+bool StateUtilField::isBackMove(GfComPropertyPc &property) { return property.unknown1e0.unknown005(property.unknown80) < 0.0f; }
 
 bool StateUtilField::isInterruptionWater(GfComPropertyPc &property) {
   f32 depth = property.unknown118 - property.unknown2f0;
@@ -559,7 +557,7 @@ void StateUtilField::setSlideDirForce(GfComPropertyPc &property) {
     if (ground != nullptr) {
       const mm::Vec3 &normal = ground->unknown10.normal;
       mm::Vec3 down(-mm::Vec3::unitY.x, -mm::Vec3::unitY.y, -mm::Vec3::unitY.z);
-      f32 dot = normal.x * down.x + normal.y * down.y + normal.z * down.z;
+      f32 dot = normal.unknown005(down);
       mm::Vec3 slope = down - normal * dot;
       if (!(fabsf(slope.x) <= 0.000001f) || !(fabsf(slope.y) <= 0.000001f) || !(fabsf(slope.z) <= 0.000001f)) {
         slope.unknown001();
@@ -740,20 +738,12 @@ bool StateUtilField::isWallDetach(GfComPropertyPc &property) {
   }
   const mm::Plane &plane = sensor->m_verticalData.unknown10;
   const mm::Vec3 &position = property.unknown160.unknown00;
-  f32 dot = position.x * plane.normal.x + position.y * plane.normal.y + position.z * plane.normal.z;
+  f32 dot = position.unknown005(plane.normal);
   return plane.distance + dot < -property.m_propertyField.unknown38;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Dot product of a position and a plane normal. User: StateUtilField::isWallClimbEnd (1.0.0: 0x71005524a4, 76 instructions): its three products of the plane distance take the loaded position first
-// (fmul s0, s3, s0 at 0x710055259c) although the normal is already loaded for the test against unitY, and the position loads sit between the products. Forms tried without the helper, all 76
-// instructions: the products written in the function (3 differing lines, the operand order of the three fmul), the position copied to a local before the null test of the ground (6, load order and the
-// fadd operands), a Plane copy (20 to 26). Forms of the helper: `static` 5 differing lines (argument promotion loads the operands at the call), `inline` with a Plane parameter 1 (the x product still
-// swapped, the normal x load is merged with the one of the unitY test); `inline` with the normal as a Vec3 reference and the distance added after the call matches.
-inline f32 dotProduct(const mm::Vec3 &position, const mm::Vec3 &normal) { return position.x * normal.x + position.y * normal.y + position.z * normal.z; }
-
 bool StateUtilField::isWallClimbEnd(GfComPropertyPc &property) {
-  if (property.unknown80.x * mm::Vec3::unitY.x + property.unknown80.y * mm::Vec3::unitY.y + property.unknown80.z * mm::Vec3::unitY.z <= 0.0f) {
+  if (property.unknown80.unknown005(mm::Vec3::unitY) <= 0.0f) {
     return false;
   }
   EnviromentSensor *sensor = property.getEnvSensor();
@@ -769,7 +759,7 @@ bool StateUtilField::isWallClimbEnd(GfComPropertyPc &property) {
   if (plane.normal.x * mm::Vec3::unitY.x + plane.normal.y * mm::Vec3::unitY.y + plane.normal.z * mm::Vec3::unitY.z < 0.9f) {
     return false;
   }
-  return dotProduct(property.unknown160.unknown00, plane.normal) + plane.distance >= -property.m_propertyField.unknown28;
+  return property.unknown160.unknown00.unknown005(plane.normal) + plane.distance >= -property.m_propertyField.unknown28;
 }
 
 // Inferred role: input direction on the ground plane, normalised unless there is no input (shared by isWallAdsorption and isWallAdsorptionAir); original name unknown.
@@ -811,7 +801,7 @@ bool StateUtilField::isWallAdsorption(GfComPropertyPc &property) {
 
           const WallCommonParam *param = property.m_propertyField.unknown004(15).get<WallCommonParam>();
           mm::Vec3 reverse(-direction.x, -direction.y, -direction.z);
-          f32 cosine = mm::clamp(input.x * reverse.x + input.y * reverse.y + input.z * reverse.z, -1.0f, 1.0f);
+          f32 cosine = mm::clamp(input.unknown005(reverse), -1.0f, 1.0f);
           f32 angle = mm::acos(cosine);
           return param->adsorptionAngle * mm::DEG_TO_RAD >= angle;
         }
@@ -854,7 +844,7 @@ bool StateUtilField::isWallAdsorptionAir(GfComPropertyPc &property) {
         if (sensor->unknown24_0) {
           const mm::Plane &plane = sensor->m_verticalData.unknown10;
           const mm::Vec3 &position = property.unknown160.unknown00;
-          f32 dot = position.x * plane.normal.x + position.y * plane.normal.y + position.z * plane.normal.z;
+          f32 dot = position.unknown005(plane.normal);
           isFront = !(plane.distance + dot < -property.m_propertyField.unknown38);
         }
         if (!isFront) {
@@ -868,7 +858,7 @@ bool StateUtilField::isWallAdsorptionAir(GfComPropertyPc &property) {
         }
 
         mm::Vec3 reverse(-direction.x, -direction.y, -direction.z);
-        f32 cosine = mm::clamp(input.x * reverse.x + input.y * reverse.y + input.z * reverse.z, -1.0f, 1.0f);
+        f32 cosine = mm::clamp(input.unknown005(reverse), -1.0f, 1.0f);
         f32 angle = mm::acos(cosine);
         return param->adsorptionAngle * mm::DEG_TO_RAD >= angle;
       }

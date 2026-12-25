@@ -122,7 +122,7 @@ void DrLightObjGlobalIBL::update() {
   unknown3c4 = isVisible;
   for (MeshData &mesh : unknown20) {
     mm::Vec3 offset = mesh.unknown100 - view->unknown400;
-    mesh.unknown140.w = offset.x * view->unknown410.x + offset.y * view->unknown410.y + offset.z * view->unknown410.z + mesh.unknownd0 + 0.01f;
+    mesh.unknown140.w = offset.unknown005(view->unknown410) + mesh.unknownd0 + 0.01f;
   }
 }
 

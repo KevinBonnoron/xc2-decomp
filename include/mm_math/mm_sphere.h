@@ -70,7 +70,7 @@ public:
     // getPos() is virtual and the game calls it twice for the end delta (blr at 0x71009b589c, the deltas kept in registers, then at 0x71009b58c8 for
     // the dot product); with one shared delta vector the same lines of getCross give 224 instructions against the game's 239.
     Vec3 toEnd2 = getPos() - line.end;
-    f32 along = toEnd2.x * line.direction.x + toEnd2.y * line.direction.y + toEnd2.z * line.direction.z;
+    f32 along = toEnd2.unknown005(line.direction);
     f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
     if (distance - along < 0.000001f) {
       return false;
@@ -95,7 +95,7 @@ public:
     }
     Vec3 pointStart = line.start - point;
     Vec3 pointEnd = line.end - point;
-    return pointEnd.x * pointStart.x + pointEnd.y * pointStart.y + pointEnd.z * pointStart.z <= 0.0f;
+    return pointEnd.unknown005(pointStart) <= 0.0f;
   }
   u32 getCross(Vec3 &first, Vec3 &second, const Line2 &line) const {
     Vec3 toStart = getPos() - line.start;
@@ -108,7 +108,7 @@ public:
     Vec3 toEnd = getPos() - line.end;
     // Second getPos() call of the game (0x71009b7f08), see isCross.
     Vec3 toEnd2 = getPos() - line.end;
-    f32 along = toEnd2.x * line.direction.x + toEnd2.y * line.direction.y + toEnd2.z * line.direction.z;
+    f32 along = toEnd2.unknown005(line.direction);
     f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
     if (distance - along < 0.000001f) {
       return 0;
@@ -146,7 +146,7 @@ public:
     }
     Vec3 firstStart = line.start - first;
     Vec3 firstEnd = line.end - first;
-    return firstStart.x * firstEnd.x + firstStart.y * firstEnd.y + firstStart.z * firstEnd.z > 0.0f ? 0 : 2;
+    return firstStart.unknown005(firstEnd) > 0.0f ? 0 : 2;
   }
   bool isCollide(const PrimBase &prim) const override {
     switch (prim.getType()) {

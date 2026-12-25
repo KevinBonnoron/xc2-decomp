@@ -308,7 +308,7 @@ inline void unknown029(Vec3 &result, const Mat44 &rotation, const Vec3 &vector) 
 // btl::BattleCharacter::SetWarpPostureByDir (0x7100025f20, from unitZ) and the shake camera CalcShift (0x7100085940, block at
 // 0x7100085bd4-0x7100085c5c, from unitZ). It is not anm::TransformUtil::calcShortestRotation, a different acos-based function.
 inline void unknown005(Quat &rotation, const Vec3 &from, const Vec3 &to) {
-  f32 dot = from.x * to.x + from.y * to.y + from.z * to.z;
+  f32 dot = from.unknown005(to);
   if (!(dot < -0.9999f)) {
     f32 x = from.y * to.z - to.y * from.z;
     f32 y = to.x * from.z - from.x * to.z;

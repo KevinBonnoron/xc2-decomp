@@ -38,7 +38,7 @@ struct Plane {
   void set(const Vec3 &position, const Vec3 &direction) {
     normal = direction;
     unknown001();
-    distance = -(normal.x * position.x + normal.y * position.y + normal.z * position.z);
+    distance = -normal.unknown005(position);
   }
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.

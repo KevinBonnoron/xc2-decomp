@@ -97,7 +97,7 @@ bool TargetIKPlugin::isActiveRange(GfComPropertyPc &property, const mm::Vec3 &ta
   }
 
   mm::Vec3 axis = property.unknown160.unknown10.rotate(unknown30);
-  f32 cosine = mm::clamp(direction.x * axis.x + direction.y * axis.y + direction.z * axis.z, -1.0f, 1.0f);
+  f32 cosine = mm::clamp(direction.unknown005(axis), -1.0f, 1.0f);
   return mm::acos(cosine) * mm::RAD_TO_DEG <= param->unknown00;
 }
 

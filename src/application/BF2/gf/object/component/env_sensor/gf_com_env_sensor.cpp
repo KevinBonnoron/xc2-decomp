@@ -242,12 +242,12 @@ void GfComEnvSensor::flushFakeFoot() {
     mm::Vec3 start = foot + mm::Vec3(0.0f, param->unknown04, 0.0f);
     mm::Vec3 end = foot + mm::Vec3(0.0f, -param->unknown08, 0.0f);
     const mm::Plane &plane = ground.unknown10;
-    f32 startDistance = plane.normal.x * start.x + plane.normal.y * start.y + plane.normal.z * start.z + plane.distance;
-    f32 endDistance = plane.normal.x * end.x + plane.normal.y * end.y + plane.normal.z * end.z + plane.distance;
+    f32 startDistance = plane.normal.unknown005(start) + plane.distance;
+    f32 endDistance = plane.normal.unknown005(end) + plane.distance;
     if (startDistance >= 0.0f && endDistance <= 0.0f) {
       GfEnvProperty::unknown002 sample = ground;
       mm::Vec3 direction = end - start;
-      f32 slope = fabsf(direction.x * plane.normal.x + direction.y * plane.normal.y + direction.z * plane.normal.z);
+      f32 slope = fabsf(direction.unknown005(plane.normal));
       f32 ratio = slope > FLT_EPSILON ? fabsf(startDistance) / slope : 0.0f;
       sample.unknown00 = start + direction * ratio;
       GfEnvProperty::GROUND_INDEX index = unknown002[i];

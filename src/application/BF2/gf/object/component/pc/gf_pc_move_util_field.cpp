@@ -202,7 +202,7 @@ void MoveUtilField::updateMoveJumpBack(const fw::UpdateInfo &info, GfComProperty
 void MoveUtilField::updateLandBrake(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   const GfMoveRunControler::Param *param = static_cast<const GfMoveRunControler::Param *>(property.m_propertyField.unknown08->unknown10[3].param);
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  f32 ratio = __builtin_fmaxf(input.x * property.unknown1e0.x + input.y * property.unknown1e0.y + input.z * property.unknown1e0.z, 0.0f);
+  f32 ratio = __builtin_fmaxf(input.unknown005(property.unknown1e0), 0.0f);
   f32 limit = param->velocityMin + (param->velocityMax - param->velocityMin) * ratio;
   f32 speed = sqrtf(property.unknown80.x * property.unknown80.x + property.unknown80.y * property.unknown80.y + property.unknown80.z * property.unknown80.z);
   if (speed > limit) {

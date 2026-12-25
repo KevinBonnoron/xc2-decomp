@@ -57,12 +57,12 @@ void GfMoveRunControler::calcAngularVelocity(f32 deltaTime, Packet &packet) {
   const Param *param = packet.m_paramAdapter.get<Param>();
   const mm::Vec3 &target = packet.unknown30;
   const mm::Vec3 &current = packet.unknown40;
-  f32 cosine = mm::clamp(current.x * target.x + current.y * target.y + current.z * target.z, -1.0f, 1.0f);
+  f32 cosine = mm::clamp(current.unknown005(target), -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   f32 angularVel = param->angularVelMin + angle / 3.1415927f * (param->angularVelMax - param->angularVelMin);
   mm::Vec3 axis(target.y * current.z - target.z * current.y, target.z * current.x - current.z * target.x, current.y * target.x - target.y * current.x);
   f32 rate = angle / deltaTime;
-  f32 sign = axis.x * mm::Vec3::unitY.x + axis.y * mm::Vec3::unitY.y + axis.z * mm::Vec3::unitY.z >= 0.0f ? -1.0f : 1.0f;
+  f32 sign = axis.unknown005(mm::Vec3::unitY) >= 0.0f ? -1.0f : 1.0f;
   f32 speed = fabsf(rate);
   packet.unknown10 = (angularVel < speed ? angularVel : speed) * sign;
 }

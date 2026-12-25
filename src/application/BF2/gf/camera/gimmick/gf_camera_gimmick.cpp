@@ -44,7 +44,7 @@ f32 GimmickCamera::getPitch(const mm::Vec3 &direction, const mm::Vec3 &reference
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   return from.z * to.y - from.y * to.z < 0.0f ? -angle : angle;
@@ -58,7 +58,7 @@ f32 GimmickCamera::getYaw(const mm::Vec3 &direction, const mm::Vec3 &reference) 
   }
   from.unknown002();
   to.unknown002();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   return from.x * to.z - from.z * to.x < 0.0f ? 6.2831855f - angle : angle;

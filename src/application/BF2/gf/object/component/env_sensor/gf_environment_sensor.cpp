@@ -120,7 +120,7 @@ void EnviromentSensor::check(const fw::Transform &transform, fw::ParamAdapter pa
     }
   }
   const mm::Plane &wallPlane = unknown150.unknown00.unknown00;
-  f32 wallDot = transform.unknown00.x * wallPlane.normal.x + transform.unknown00.y * wallPlane.normal.y + transform.unknown00.z * wallPlane.normal.z;
+  f32 wallDot = transform.unknown00.unknown005(wallPlane.normal);
   if (!(unknown24_4 && wallPlane.distance + wallDot <= parameter->descendWallSearchFront)) {
     WallPacket packet;
     packet.unknown00 = m_envSensorCheckFlags;
@@ -137,7 +137,7 @@ void EnviromentSensor::check(const fw::Transform &transform, fw::ParamAdapter pa
     searchWallUnderGround(transform.unknown00, &packet);
     unknown24 |= packet.unknown50;
     if ((packet.unknown50 >> 7) & 1) {
-      f32 dot = transform.unknown00.x * packet.unknown70.normal.x + transform.unknown00.y * packet.unknown70.normal.y + transform.unknown00.z * packet.unknown70.normal.z;
+      f32 dot = transform.unknown00.unknown005(packet.unknown70.normal);
       unknown260.unknown20 = packet.unknown70.distance + dot;
       unknown260.unknown00 = packet.unknown70;
       unknown260.unknown24 = packet.unknown90;
@@ -174,7 +174,7 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
       packet->unknown38->unknown60.unknown00.set(result.getPosition(0), result.getNormal(0));
       packet->unknown38->unknown60.unknown24 = result.getMaterial(0).m_materialBit;
       unknown003 &wall = packet->unknown38->unknown60;
-      wall.unknown20 = position.x * wall.unknown00.normal.x + position.y * wall.unknown00.normal.y + position.z * wall.unknown00.normal.z + wall.unknown00.distance;
+      wall.unknown20 = position.unknown005(wall.unknown00.normal) + wall.unknown00.distance;
       packet->unknown34 |= 0x40;
       fw::ColiUserData *userData = static_cast<fw::ColiUserData *>(result.unknown003(0));
       if (userData != nullptr) {
@@ -196,7 +196,7 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
       packet->unknown38->unknown00.unknown00.set(result.getPosition(0), result.getNormal(0));
       packet->unknown38->unknown00.unknown24 = result.getMaterial(0).m_materialBit;
       unknown003 &wall = packet->unknown38->unknown00;
-      wall.unknown20 = position.x * wall.unknown00.normal.x + position.y * wall.unknown00.normal.y + position.z * wall.unknown00.normal.z + wall.unknown00.distance;
+      wall.unknown20 = position.unknown005(wall.unknown00.normal) + wall.unknown00.distance;
       packet->unknown34 |= 0x10;
     }
   }
@@ -211,7 +211,7 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
       packet->unknown38->unknown30.unknown00.set(result.getPosition(0), result.getNormal(0));
       packet->unknown38->unknown30.unknown24 = result.getMaterial(0).m_materialBit;
       unknown003 &wall = packet->unknown38->unknown30;
-      wall.unknown20 = position.x * wall.unknown00.normal.x + position.y * wall.unknown00.normal.y + position.z * wall.unknown00.normal.z + wall.unknown00.distance;
+      wall.unknown20 = position.unknown005(wall.unknown00.normal) + wall.unknown00.distance;
       packet->unknown34 |= 0x20;
     }
   }

@@ -33,7 +33,7 @@ void GfMoveJumpControler::update(const fw::UpdateInfo &info, Packet &packet) {
 void GfMoveJumpControler::calcVelocity(f32 deltaTime, Packet &packet) {
   const Param *param = packet.m_paramAdapter.get<Param>();
   f32 speedMax = param->velocityMax * packet.unknown20;
-  f32 speed = packet.unknown00.x * packet.unknown40.x + packet.unknown00.y * packet.unknown40.y + packet.unknown00.z * packet.unknown40.z;
+  f32 speed = packet.unknown00.unknown005(packet.unknown40);
   if (speedMax > speed) {
     speed = speed + param->accel * deltaTime;
     speed = speed < speedMax ? speed : speedMax;
@@ -53,12 +53,12 @@ void GfMoveJumpControler::calcAngularVelocity(f32 deltaTime, Packet &packet) {
   const Param *param = packet.m_paramAdapter.get<Param>();
   const mm::Vec3 &target = packet.unknown30;
   const mm::Vec3 &current = packet.unknown40;
-  f32 dot = current.x * target.x + current.y * target.y + current.z * target.z;
+  f32 dot = current.unknown005(target);
   f32 angle = mm::acos(mm::clamp(dot, -1.0f, 1.0f) > 0.99f ? 1.0f : mm::clamp(dot, -1.0f, 1.0f));
   mm::Vec3 axis(target.y * current.z - target.z * current.y, target.z * current.x - current.z * target.x, current.y * target.x - target.y * current.x);
   f32 rate = angle / deltaTime;
   f32 speed = fabsf(rate);
-  speed = speed * (axis.x * mm::Vec3::unitY.x + axis.y * mm::Vec3::unitY.y + axis.z * mm::Vec3::unitY.z >= 0.0f ? -1.0f : 1.0f);
+  speed = speed * (axis.unknown005(mm::Vec3::unitY) >= 0.0f ? -1.0f : 1.0f);
   if (speed > packet.unknown10) {
     packet.unknown10 = packet.unknown10 + param->angularAccel * deltaTime;
   } else if (packet.unknown10 > speed) {

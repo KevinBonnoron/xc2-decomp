@@ -215,9 +215,7 @@ bool IDColiUtilColiResult::calcNearInBoxPoint(mm::Vec3 &near, const CLBoxWork *b
 // local, a reference, per-component loads in any order) the phis are made later by GVN and the sum is `(x * x + y * y) + z * z`: 115 instructions with 2 differing
 // rows in all of them. A callee that is defined in the unit is also what lets the loop of isSphereInBox unroll (its `normal` parameter no longer escapes).
 void IDColiUtilColiResult::setStockBox(IDColiResult &result, const CLBoxWork *box, const mm::Vec3 &vector, f32 distance, const mm::Vec3 &point, f32 radius, bool isIn) {
-  mm::Vec3 local(vector.x * box->unknown00.x + vector.y * box->unknown00.y + vector.z * box->unknown00.z,
-                 vector.x * box->unknown10.x + vector.y * box->unknown10.y + vector.z * box->unknown10.z,
-                 vector.x * box->unknown20.x + vector.y * box->unknown20.y + vector.z * box->unknown20.z);
+  mm::Vec3 local(vector.unknown005(box->unknown00), vector.unknown005(box->unknown10), vector.unknown005(box->unknown20));
   IDColiCallArg arg;
   f32 length = sqrtf(local.x * local.x + local.y * local.y + local.z * local.z);
   f32 normalX;
@@ -308,7 +306,7 @@ bool IDColiUtilColiResult::isSphereCapsule(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere.unknown00 - capsule->unknown00;
-  f32 rate = (delta.x * capsule->unknown20.x + delta.y * capsule->unknown20.y + delta.z * capsule->unknown20.z) * capsule->unknown58;
+  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
   if (rate < 0.0f) {
     rate = 0.0f;
   }
@@ -423,7 +421,7 @@ bool IDColiUtilColiResult::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere->unknown00 - capsule.unknown00;
-  f32 rate = (delta.x * capsule.unknown20.x + delta.y * capsule.unknown20.y + delta.z * capsule.unknown20.z) * capsule.unknown58;
+  f32 rate = delta.unknown005(capsule.unknown20) * capsule.unknown58;
   if (rate < 0.0f) {
     rate = 0.0f;
   }

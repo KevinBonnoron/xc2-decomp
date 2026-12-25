@@ -208,7 +208,7 @@ f32 DofManager::calcDistSub(CharaObj *chara, f32 dist) {
   if (!tarDir.unknown003()) {
     tarDir.unknown001();
   }
-  return (charaDir.x * tarDir.x + charaDir.y * tarDir.y + charaDir.z * tarDir.z) * length;
+  return charaDir.unknown005(tarDir) * length;
 }
 
 void DofManager::play(int axis, f32 dist, f32 range, f32 pixel, f32 lens, f32 strength, f32 blend, int pixelLv, bool isHlv, const char *name) {

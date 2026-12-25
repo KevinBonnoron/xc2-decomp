@@ -233,7 +233,7 @@ void DrCalcViewWork::begin(int loop) {
   f32 moved = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
   unknown79c = moved;
   unknown9aa = 0;
-  f32 turned = unknown780.x * unknown410.x + unknown780.y * unknown410.y + unknown780.z * unknown410.z;
+  f32 turned = unknown780.unknown005(unknown410);
   unknown7a4 = turned;
   // The game decrements unknown9b0 after the stores of unknown79c, unknown9aa and unknown7a4 (0x71008ad6a4). Written before them (3248 instructions, 2 differing lines) the product of the z
   // components of the dot product is scheduled before the sum of the first two (first difference at 0x71008ad6b8).

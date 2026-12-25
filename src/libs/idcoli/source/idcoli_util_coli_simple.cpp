@@ -131,7 +131,7 @@ bool IDColiUtilColiSimple::isSphereCapsule(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere.unknown00 - capsule->unknown00;
-  f32 rate = (delta.x * capsule->unknown20.x + delta.y * capsule->unknown20.y + delta.z * capsule->unknown20.z) * capsule->unknown58;
+  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
   if (rate < 0.0f) {
     rate = 0.0f;
   }
@@ -162,7 +162,7 @@ bool IDColiUtilColiSimple::isSphereInCapsule(IDColiResult &result, const IDColiI
   }
 
   mm::Vec3 delta = center - capsule->unknown00;
-  f32 rate = (delta.x * capsule->unknown20.x + delta.y * capsule->unknown20.y + delta.z * capsule->unknown20.z) * capsule->unknown58;
+  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
   if (rate < 0.0f) {
     rate = 0.0f;
   }
@@ -204,7 +204,7 @@ bool IDColiUtilColiSimple::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere->unknown00 - capsule.unknown00;
-  f32 rate = (delta.x * capsule.unknown20.x + delta.y * capsule.unknown20.y + delta.z * capsule.unknown20.z) * capsule.unknown58;
+  f32 rate = delta.unknown005(capsule.unknown20) * capsule.unknown58;
   if (rate < 0.0f) {
     rate = 0.0f;
   }
@@ -313,7 +313,7 @@ bool IDColiUtilColiSimple::isCapsuleInCapsule(IDColiResult &result, const IDColi
   }
 
   mm::Vec3 delta = center - capsule->unknown00;
-  f32 rate = (delta.x * capsule->unknown20.x + delta.y * capsule->unknown20.y + delta.z * capsule->unknown20.z) * capsule->unknown58;
+  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
   if (rate < 0.0f) {
     rate = 0.0f;
   }

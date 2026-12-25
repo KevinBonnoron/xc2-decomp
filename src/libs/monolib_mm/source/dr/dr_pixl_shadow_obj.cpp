@@ -123,9 +123,9 @@ void DrPixlShadowObj::getLightMatrix(mm::Mat44 &matrix, const mm::Vec3 &position
   matrix.rows[2][1] = top.z;
   matrix.rows[2][2] = forward.z;
   matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = -(side.x * position.x + side.y * position.y + side.z * position.z);
-  matrix.rows[3][1] = -(top.x * position.x + top.y * position.y + top.z * position.z);
-  matrix.rows[3][2] = -(forward.x * position.x + forward.y * position.y + forward.z * position.z);
+  matrix.rows[3][0] = -side.unknown005(position);
+  matrix.rows[3][1] = -top.unknown005(position);
+  matrix.rows[3][2] = -forward.unknown005(position);
   matrix.rows[3][3] = 1.0f;
 }
 

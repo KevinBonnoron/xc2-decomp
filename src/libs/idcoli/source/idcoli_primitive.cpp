@@ -303,7 +303,7 @@ void IDColiUtilMath::getNearLineToPoint(mm::Vec3 &near, const mm::Vec3 &start, c
   mm::Vec3 direction = end - start;
   f32 lengthSq = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
   mm::Vec3 offset = point - start;
-  f32 rate = (direction.x * offset.x + direction.y * offset.y + direction.z * offset.z) / lengthSq;
+  f32 rate = direction.unknown005(offset) / lengthSq;
   if (rate < 0.0f) {
     rate = 0.0f;
   }
@@ -471,9 +471,9 @@ void IDColiPrimitive::calcBoxAaBb(CLBoxWork *box) {
   box->unknown80.x = box->unknown80.y = box->unknown80.z = -100000.0f;
   box->unknown90.x = box->unknown90.y = box->unknown90.z = 100000.0f;
   for (s32 i = 0; i < 8; i++) {
-    f32 x = corners[i].x * box->unknown00.x + corners[i].y * box->unknown00.y + corners[i].z * box->unknown00.z;
-    f32 y = corners[i].x * box->unknown10.x + corners[i].y * box->unknown10.y + corners[i].z * box->unknown10.z;
-    f32 z = corners[i].x * box->unknown20.x + corners[i].y * box->unknown20.y + corners[i].z * box->unknown20.z;
+    f32 x = corners[i].unknown005(box->unknown00);
+    f32 y = corners[i].unknown005(box->unknown10);
+    f32 z = corners[i].unknown005(box->unknown20);
     if (box->unknown80.x < x) {
       box->unknown80.x = x;
     }

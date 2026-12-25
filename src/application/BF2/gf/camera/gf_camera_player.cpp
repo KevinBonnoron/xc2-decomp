@@ -871,7 +871,7 @@ f32 PlayerCamera::getYaw(const mm::Vec3 &position, const mm::Vec3 &target) {
   }
   from.unknown001();
   to.unknown001();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   mm::Vec3 axis;
@@ -894,7 +894,7 @@ f32 PlayerCamera::getPitch(const mm::Vec3 &position, const mm::Vec3 &target) {
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   mm::Vec3 axis;
@@ -912,7 +912,7 @@ bool PlayerCamera::getHitPosition(const fw::ColiCheckConfig &config, const mm::V
   mm::Vec3 normal = unknown160.getNormal(0);
   mm::Vec3 direction = end - start;
   direction.unknown001();
-  if (normal.x * direction.x + normal.y * direction.y + normal.z * direction.z < 0.0f) {
+  if (normal.unknown005(direction) < 0.0f) {
     hitPosition = position;
     return true;
   }
@@ -1105,7 +1105,7 @@ void PlayerCamera::updateCollision(mm::Vec3 &position, mm::Vec3 &target) {
     if (fw::ColiCheck::testLineChara(unknown160, ray->start, ray->end, unknown12c)) {
       mm::Vec3 hit = unknown160.getPosition(0);
       mm::Vec3 normal = unknown160.getNormal(0);
-      if (direction.x * normal.x + direction.y * normal.y + direction.z * normal.z < 0.0f) {
+      if (direction.unknown005(normal) < 0.0f) {
         mm::Vec3 delta = hit - ray->start;
         f32 rayDistance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         if (!isHit) {

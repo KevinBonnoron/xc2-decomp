@@ -44,7 +44,7 @@ void PlaneCollObj::calc(anm::Pose &pose) {
   unknown20.unknown00 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z) + unknown20.unknown00;
   unknown20.unknown10 = mm::Quat::mul(unknown00->unknown30, transform.unknown10);
   mm::Vec3 normal = unknown20.unknown10.rotate(mm::Vec3::unitY);
-  unknown10 = mm::Vec4(normal, -(unknown20.unknown00.x * normal.x + unknown20.unknown00.y * normal.y + unknown20.unknown00.z * normal.z));
+  unknown10 = mm::Vec4(normal, -unknown20.unknown00.unknown005(normal));
 }
 
 bool ShpereCollObj::detect(f32 radius, const mm::Vec3 &position, mm::Vec3 *normal) const {
