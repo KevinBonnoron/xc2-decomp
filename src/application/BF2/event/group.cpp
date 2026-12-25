@@ -57,10 +57,7 @@ void Group::updateDir() {
   for (const CharaObj **it = unknown08.begin(); it != unknown08.end(); it++) {
     mm::Mat44 mat;
     mat.setRotY((*it)->getRot().y);
-    mm::Vec3 dir;
-    dir.x = 0.0f * mat.rows[0][0] + 0.0f * mat.rows[1][0] + 1.0f * mat.rows[2][0] + mat.rows[3][0];
-    dir.y = 0.0f * mat.rows[0][1] + 0.0f * mat.rows[1][1] + 1.0f * mat.rows[2][1] + mat.rows[3][1];
-    dir.z = 0.0f * mat.rows[0][2] + 0.0f * mat.rows[1][2] + 1.0f * mat.rows[2][2] + mat.rows[3][2];
+    mm::Vec3 dir = mat.unknown023(mm::Vec3(0.0f, 0.0f, 1.0f));
     sum += dir;
   }
   f32 invCount = 1.0f / unknown08.size();

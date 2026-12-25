@@ -25,8 +25,8 @@ public:
   }
   Sphere(const Vec3 &position, f32 radius) : PrimBase(PRIM_SPHERE) {
     pos = position;
-    scale = Vec3(radius, radius, radius);
     rot = Quat::identity;
+    scale = Vec3(radius, radius, radius);
   }
   // The virtual members are defined in the class: they and the vtable are weak in Torna (_ZNK2mm6Sphere6getOBBERNS_3ObbE, getAABB, isCollide, _ZTVN2mm6SphereE), while those of mm::Cube are global.
   void getOBB(Obb &obb) const override {

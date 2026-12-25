@@ -12,7 +12,6 @@
 #include "event/chara_util.h"
 #include "event/cmd_param.h"
 #include "event/cmd_variable.h"
-#include "event/data_manager.h"
 #include "event/debug_manager.h"
 #include "event/group_manager.h"
 #include "event/i_attach_actor.h"
@@ -279,9 +278,9 @@ void CharaObj::update(const FrameInfo &info) {
           mm::Vec3 headPos = boneMatrix.unknown004();
           mm::Mat44 inverse = unknown2ff0;
           inverse.unknown012();
-          // Only the y of the transformed point is kept (0x71000c0a00): the point goes through DataManager::unknown001 (the product rows first), and its
+          // Only the y of the transformed point is kept (0x71000c0a00): the point goes through Mat44::unknown023, and its
           // x and z are dead. Written as pos.x * inverse.rows[0][1] + ... the copies of the head position are scheduled differently.
-          m_eyeOffset = DataManager::unknown001(inverse, headPos.x, headPos.y, headPos.z).y;
+          m_eyeOffset = inverse.unknown023(mm::Vec3(headPos.x, headPos.y, headPos.z)).y;
         }
       }
     }
@@ -1097,6 +1096,40 @@ void CharaObj::updateScaleWeapon() {
   if (unknownd48 != nullptr && unknownd48->unknown18 == gf::GF_EVT_MODEL_UNKNOWN_2) {
     static_cast<gf::GfEvtModelWeapon *>(unknownd48)->setScale(unknown3048);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+// build gives a symbol. Shows or hides one weapon of the model for setHideWeapon (0x71000c8694): only as an inlined function, optimised once on its own and
+// again in the caller, is the type of the model reused from one test to the next. About 100 forms of the three tests written in setHideWeapon give 88 to 92
+// instructions with 2 or more wrong branch targets; updateHideWeapon (0x71000c8804) has the same tests and does not match through this helper.
+inline void CharaObj::setDispWeaponModel(bool isLeft, bool isDisp) {
+  if (unknownd48 != nullptr) {
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_0) {
+      unknown902(static_cast<gf::GfEvtModelDriver *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_1) {
+      unknown902(static_cast<gf::GfEvtModelBlade *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_5) {
+      unknown902(static_cast<gf::GfEvtModelEnemy *>(unknownd48), isLeft, isDisp);
+    }
+  }
+}
+
+void CharaObj::setHideWeapon(WPNHIDEID id, bool isHide, bool isLeft) {
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    return;
+  }
+  bool isDisp;
+  u32 &flags = unknown304c[isLeft];
+  if (isHide) {
+    flags |= 1 << id;
+    isDisp = false;
+  } else {
+    flags &= ~(1 << id);
+    isDisp = flags == 0;
+  }
+  setDispWeaponModel(isLeft, isDisp);
 }
 
 // 0x71000c8804, 50 instructions. isDisp is computed before the guard: inside it the mask of isLeft is shared with the first call's argument (49 instructions).

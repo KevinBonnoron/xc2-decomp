@@ -23,6 +23,8 @@ class DrLightObjPnt;
 class DrLightObjSpt;
 class DrResWrkClipList;
 class DrShdLgtMan;
+class DrFogMan;
+class DrLightMan;
 
 struct LgtPosData {
   mm::Mat44 unknown00; // Inferred role: matrix, passed to the setMat of the lights; original member name unknown.
@@ -56,8 +58,9 @@ static_assert(offsetof(LgtPosTreeRange, unknown18) == 0x18, "");
 static_assert(offsetof(LgtPosTreeRange, unknown22) == 0x22, "");
 static_assert(sizeof(LgtPosTreeRange) == 0x24, "");
 
-// Layout from the constructor (1.0.0: 0x71007dff5c), releaseLgt (0x71007e0098) and the callbacks; the class is 0x240 bytes (DrEnvironmentMan::createObj).
-class DrEnvironmentObjLgt : public DrEnvironmentObj {
+// Layout from the constructor (1.0.0: 0x71007dff5c), releaseLgt (0x71007e0098) and the callbacks; the class is 0x240 bytes (DrEnvironmentMan::createObj). The textures, time and animation are
+// base classes: the constructor stores their values before the vtable of this class.
+class DrEnvironmentObjLgt : public DrEnvironmentObj, public DrEnvironmentTex, public DrEnvironmentTime, public DrEnvironmentAnim {
 public:
   // Inferred type: fog table of the light file, at LgtFileHeader::unknown14; the original type name is unknown.
   struct unknown001 {
@@ -184,6 +187,7 @@ public:
     unknown1e0 = 0;
   }
 
+  DrEnvironmentObjLgt(const void *data, DrMan *drMan, DrLightMan *lightMan, DrFogMan *fogMan, int screen);
   ~DrEnvironmentObjLgt() override;
   void releaseLgt();
   void resourceInit() override;
@@ -238,10 +242,6 @@ public:
   static void (DrEnvironmentObjLgt::*s_pCallLgtRender2D[])(DrLightObj *light, DrShdLgtMan *shdLgtMan);
   static void (DrEnvironmentObjLgt::*s_pCallFogCall[])(DrFogObjGbl *fog, DrCalcViewWork *viewWork, const LgtGlbFogObj *data);
 
-  DrEnvironmentTex m_drEnvironmentTex;   // Inferred role: textures; original member name unknown.
-  DrEnvironmentTime m_drEnvironmentTime; // Inferred role: time; original member name unknown.
-  u8 _d8[0xe0 - 0xd8];
-  DrEnvironmentAnim m_drEnvironmentAnim;    // Inferred role: animation; original member name unknown.
   int unknown150;                           // Inferred role: screen, passed to setupLgt; original member name unknown.
   const LgtFileHeader *m_lgtFileHeader;     // Inferred role: light file data; original member name unknown.
   const LgtObjData *m_lgtObjData;           // Inferred role: light object data; original member name unknown.
@@ -284,9 +284,6 @@ static_assert(offsetof(DrEnvironmentObjLgt::unknown011, unknown0c) == 0x0c, "");
 static_assert(offsetof(DrEnvironmentObjLgt::unknown012, unknown04) == 0x04, "");
 static_assert(sizeof(DrEnvironmentObjLgt::unknown008) == 0x14, "");
 static_assert(offsetof(DrEnvironmentObjLgt::unknown008, unknown08) == 0x08, "");
-static_assert(offsetof(DrEnvironmentObjLgt, m_drEnvironmentTex) == 0x98, "");
-static_assert(offsetof(DrEnvironmentObjLgt, m_drEnvironmentTime) == 0xa8, "");
-static_assert(offsetof(DrEnvironmentObjLgt, m_drEnvironmentAnim) == 0xe0, "");
 static_assert(offsetof(DrEnvironmentObjLgt, unknown150) == 0x150, "");
 static_assert(offsetof(DrEnvironmentObjLgt, unknown180) == 0x180, "");
 static_assert(offsetof(DrEnvironmentObjLgt, m_drResWrkClipList) == 0x190, "");

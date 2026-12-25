@@ -1907,7 +1907,6 @@ void GfMenuObjShop::NumSelectListener::reciveEvent(const ui::EventData &event, u
   case 6: {
     u32 count = event.unknown08;
     ItemPrice price;
-    price.clear();
     GfItemUtil::getPrice(price, unknown18, m_menuObjShop->unknown24);
     m_menuObjShop->unknown168[2]->unknown162(count);
     if (unknown14 == 0) {
@@ -1955,7 +1954,6 @@ void GfMenuObjShop::NumSelectListener::reciveEvent(const ui::EventData &event, u
       acc.setDispChild(unknown14 == 1, name.c_str());
     }
     ItemPrice price;
-    price.clear();
     GfItemUtil::getPrice(price, item, m_menuObjShop->unknown24);
     u32 count;
     if (unknown14 != 0) {

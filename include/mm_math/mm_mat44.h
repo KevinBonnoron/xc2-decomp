@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 #define MM_MAT_ALIGN 16
@@ -14,6 +15,58 @@ struct alignas(16) Mat44 {
   static const Mat44 identity; // Name from the game symbol _ZN2mm5Mat448identityE; also in torna and xc1de.
 
   Mat44() {}
+
+  Mat44(f32 m00, f32 m01, f32 m02, f32 m03, f32 m10, f32 m11, f32 m12, f32 m13, f32 m20, f32 m21, f32 m22, f32 m23, f32 m30, f32 m31, f32 m32, f32 m33) {
+    rows[0][0] = m00;
+    rows[0][1] = m01;
+    rows[0][2] = m02;
+    rows[0][3] = m03;
+    rows[1][0] = m10;
+    rows[1][1] = m11;
+    rows[1][2] = m12;
+    rows[1][3] = m13;
+    rows[2][0] = m20;
+    rows[2][1] = m21;
+    rows[2][2] = m22;
+    rows[2][3] = m23;
+    rows[3][0] = m30;
+    rows[3][1] = m31;
+    rows[3][2] = m32;
+    rows[3][3] = m33;
+  }
+
+  // Inferred operators (with the constructor above): the element-wise arithmetic of DrPixlPostObjCubeMapMultiIBL::generateSH2 (1.0.0: 0x71008b9c58).
+  Mat44 operator*(f32 scale) const {
+    return Mat44(rows[0][0] * scale,
+                 rows[0][1] * scale,
+                 rows[0][2] * scale,
+                 rows[0][3] * scale,
+                 rows[1][0] * scale,
+                 rows[1][1] * scale,
+                 rows[1][2] * scale,
+                 rows[1][3] * scale,
+                 rows[2][0] * scale,
+                 rows[2][1] * scale,
+                 rows[2][2] * scale,
+                 rows[2][3] * scale,
+                 rows[3][0] * scale,
+                 rows[3][1] * scale,
+                 rows[3][2] * scale,
+                 rows[3][3] * scale);
+  }
+  Mat44 operator+(const Mat44 &matrix) const {
+    Mat44 result;
+    for (int i = 0; i < 16; i++) {
+      result.unknown00[i] = unknown00[i] + matrix.unknown00[i];
+    }
+    return result;
+  }
+  Mat44 &operator+=(const Mat44 &matrix) {
+    for (int i = 0; i < 16; i++) {
+      unknown00[i] = unknown00[i] + matrix.unknown00[i];
+    }
+    return *this;
+  }
 
   void setRotXYZ(const Vec3 &rot) {
     f32 sinX = sinf(rot.x);
@@ -297,19 +350,20 @@ struct alignas(16) Mat44 {
   }
 
   // Inferred helper: scale matrix (the three scales on the diagonal, no translation); original name unknown.
-  // Evidence: the first stores of anm::TransformUtil::calcMatrix (1.0.0: 0x710096310c).
-  void unknown010(f32 scaleX, f32 scaleY, f32 scaleZ) {
-    rows[0][0] = scaleX;
+  // Evidence: the first stores of anm::TransformUtil::calcMatrix (1.0.0: 0x710096310c) and of mm::PrimBase::getMat (0x710073b690), where the vector is taken by value.
+  void unknown010(f32 scaleX, f32 scaleY, f32 scaleZ) { unknown010(Vec3(scaleX, scaleY, scaleZ)); }
+  void unknown010(Vec3 scale) {
+    rows[0][0] = scale.x;
     rows[0][1] = 0.0f;
     rows[0][2] = 0.0f;
     rows[0][3] = 0.0f;
     rows[1][0] = 0.0f;
-    rows[1][1] = scaleY;
+    rows[1][1] = scale.y;
     rows[1][2] = 0.0f;
     rows[1][3] = 0.0f;
     rows[2][0] = 0.0f;
     rows[2][1] = 0.0f;
-    rows[2][2] = scaleZ;
+    rows[2][2] = scale.z;
     rows[2][3] = 0.0f;
     rows[3][0] = 0.0f;
     rows[3][1] = 0.0f;
@@ -575,7 +629,16 @@ struct alignas(16) Mat44 {
     return Vec3(position);
   }
 
-  // Inferred role: point transformed by this matrix (row vector times the 3x3 part, plus the translation); original name unknown.
+  // Inferred role: point transformed by this matrix (row vector times the 3x3 part, plus the translation) into result, which may be the point itself; original name unknown.
+  // Evidence: inlined in mm::Aabb::transform (1.0.0: 0x71006fc384) and ml::DebDraw::renderSphere (0x7100708cec); the game stores z first.
+  void unknown031(Vec3 &result, const Vec3 &point) const {
+    Vec3 value = unknown023(point);
+    result.z = value.z;
+    result.x = value.x;
+    result.y = value.y;
+  }
+
+  // Inferred role: unknown031 returned by value; original name unknown.
   // Evidence: inlined in mm::Cylinder::chkCircleLine (1.0.0: 0x71009b29e4) and the other collision tests of mm::Cylinder.
   Vec3 unknown023(const Vec3 &point) const {
     return Vec3((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],
@@ -598,5 +661,15 @@ struct alignas(16) Mat44 {
 };
 
 static_assert(sizeof(Mat44) == 0x40, "");
+
+// Inferred operator: the row vector transformed by the matrix; ml::irrvol::calcIrradiance, ml::DrLightObjGlobalIBL and ml::DrPixlShadowRaytrace use the same four sums.
+inline Vec4 operator*(const Vec4 &vector, const Mat44 &matrix) {
+  Vec4 result;
+  result.x = vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0] + vector.w * matrix.rows[3][0];
+  result.y = vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1] + vector.w * matrix.rows[3][1];
+  result.z = vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2] + vector.w * matrix.rows[3][2];
+  result.w = vector.x * matrix.rows[0][3] + vector.y * matrix.rows[1][3] + vector.z * matrix.rows[2][3] + vector.w * matrix.rows[3][3];
+  return result;
+}
 
 } // namespace mm

@@ -164,6 +164,44 @@ int GfDataDriver::getBladeSet(u32 driver) {
   return getBladeSet(getSDataDriver(driver));
 }
 
+bool GfDataDriver::setupSDataDriver(SDataDriver &dataDriver, u32 driver) {
+  GfBdatChrDr *bdatDriver = GfBdatChrDr::get();
+  if (driver < bdatDriver->getChrDrStart()) {
+    return false;
+  }
+  dataDriver.unknown22 = driver;
+  dataDriver.m_level = bdatDriver->getChrDrDefLv(driver);
+  dataDriver.m_exp = 0;
+  dataDriver.m_battleExp = 0;
+  dataDriver.unknowna6 = 5;
+  dataDriver.unknowna7 = 0;
+  dataDriver.unknowna8[0] = 0;
+  dataDriver.unknowna8[1] = 0;
+  for (unknown115 &acce : dataDriver.unknown574) {
+    acce.m_equipAcce = 0;
+    acce.m_equipAcceHandle = GfItemHandle(0);
+  }
+  dataDriver.m_idea.setLevel(0, bdatDriver->getChrDrDefIdeaBlue(driver));
+  dataDriver.m_idea.setLevel(1, bdatDriver->getChrDrDefIdeaRed(driver));
+  dataDriver.m_idea.setLevel(2, bdatDriver->getChrDrDefIdeaWhite(driver));
+  dataDriver.m_idea.setLevel(3, bdatDriver->getChrDrDefIdeaBlack(driver));
+  if (driver <= DRIVER_UNKNOWN_6) {
+    for (int i = 0; i < dataDriver.unknown30.size(); i++) {
+      unknown116 &row = dataDriver.unknown30[i];
+      row.unknown08 = 0;
+      row.unknown06 = i;
+      memset(row.unknown00, 0, sizeof(row.unknown00));
+    }
+    for (int i = 0; i < dataDriver.unknown62.size(); i++) {
+      unknown116 &row = dataDriver.unknown62[i];
+      row.unknown08 = 0;
+      row.unknown06 = i;
+      memset(row.unknown00, 0, sizeof(row.unknown00));
+    }
+  }
+  return true;
+}
+
 void GfDataDriver::setLevel(SDataDriver &dataDriver, u32 level) {
   dataDriver.m_level = level;
   calcDriverBaseParamByLevel(dataDriver);

@@ -1166,8 +1166,7 @@ static bool unknown002(GF_OBJ_HANDLE *handle) {
   return false;
 }
 
-// Game: 0x7100325ad0. The ColiCheckConfig stores repeat the seven of gf::util::getHitCollision, getUnderHitCollision and getUpperHitCollision (ruling 8): the game calls fw::ColiCheck::testLine
-// directly with this block (0x7100325d48) and never calls those functions, which also read the first hit position.
+// Game: 0x7100325ad0.
 void GfGameObjEnemy::calcGenusLink(Pair &pair) {
   bool wasLinked = pair.unknown10;
   pair.unknown10 = false;
@@ -1197,12 +1196,7 @@ void GfGameObjEnemy::calcGenusLink(Pair &pair) {
             if (first.getBoneTransform(firstBone, pair.unknown12) && second.getBoneTransform(secondBone, pair.unknown14)) {
               fw::TColiCheckResult<256> result;
               fw::ColiCheckConfig config;
-              config.unknown04 = 0xffffffff;
               config.unknown10 = 1;
-              config.unknown08 = 0.0f;
-              config.unknown0c = 0.0f;
-              config.unknown14 = false;
-              config.unknown15 = false;
               config.unknown00 = 9;
               pair.unknown10 = !fw::ColiCheck::testLine(result, firstBone.unknown00, secondBone.unknown00, config);
             }

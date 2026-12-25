@@ -117,6 +117,7 @@ public:
 
   RenderGrObj();
   ~RenderGrObj();
+  void init(StaticAllocObj *allocator);
   void term();
   void clear();
   BackBuffer *getBackBuffer();

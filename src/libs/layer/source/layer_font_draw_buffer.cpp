@@ -8,6 +8,7 @@
 #include "layer/layer_acc_font_style.h"
 #include "layer/layer_font_icon_obj.h"
 #include "layer/layer_font_res_obj.h"
+#include "layer/layer_font_style_obj.h"
 #include "layer/layer_manager.h"
 #include "layer/layer_obj_font.h"
 #include "layer/layer_obj_sort_font.h"
@@ -202,6 +203,79 @@ void LayerFontDrawBuffer::endWorkSetup() {
   m_layerObjFont->m_layerResRenderInfo.unknown002(width, height, pixelX, pixelY, static_cast<u32>(size[0]), static_cast<u32>(size[1]));
 }
 
+void LayerFontDrawBuffer::createFontCode(u16 code) {
+  if (unknown49c >= m_lyrFontStyleData->unknown1a) {
+    return;
+  }
+  u16 index;
+  const LyrFontInfoData *info = m_layerFontResObj->getFontInfo(index, code);
+  const LayerFontResObj::unknown002 *texture = m_layerFontResObj->unknown58;
+  unknown001 *instance = unknown50;
+  f32 cellWidth = static_cast<f32>(texture->unknown08);
+  f32 cellHeight = static_cast<f32>(texture->unknown0c);
+  f32 width = (m_lyrFontStyleData->unknown00 & 2) ? cellWidth : static_cast<f32>(info->unknown03);
+  f32 advance[2];
+  if (unknown38 == 1 || unknown38 == 2) {
+    advance[0] = cellWidth - m_layerFontResObj->unknown74;
+    advance[1] = cellWidth - m_layerFontResObj->unknown74;
+  } else {
+    advance[0] = width - m_layerFontResObj->unknown74;
+    advance[1] = cellHeight - m_layerFontResObj->unknown74;
+  }
+  f32 height = cellHeight * m_lyrFontStyleData->unknown10;
+  width = width * m_lyrFontStyleData->unknown0c;
+  advance[0] = m_lyrFontStyleData->unknown0c * advance[0];
+  advance[1] = m_lyrFontStyleData->unknown10 * advance[1];
+  if (unknown29) {
+    if (unknown38 == 0) {
+      width += width;
+      advance[0] += advance[0];
+    } else {
+      height += height;
+      advance[1] += advance[1];
+    }
+    unknown29 = false;
+  }
+  instance->unknown00[0] = width;
+  instance->unknown00[1] = height;
+  instance->unknown00[2] = unknown494[0];
+  instance->unknown00[3] = unknown494[1];
+  const LyrFontStyleData *style = m_lyrFontStyleData;
+  const LayerFontResObj *res = m_layerFontResObj;
+  u32 row = index / res->unknown58->unknown10;
+  u32 col = index % res->unknown58->unknown10;
+  u32 spacing = res->unknown58->unknown08;
+  u32 u = col + spacing * col + 1;
+  bool fixed = (style->unknown00 & 2) != 0;
+  // Repeats LayerFontResObj::getFontUvParms instead of calling it: its two overloads inlined give 220 instructions against the game's 218 and move the shared row/column calculation into both
+  // branches.
+  if (!fixed) {
+    instance->unknown00[6] = static_cast<f32>(info->unknown02 + u) / static_cast<f32>(res->unknown58->unknown00);
+    instance->unknown00[7] = static_cast<f32>(row + res->unknown58->unknown0c * row + 1) / static_cast<f32>(res->unknown58->unknown04);
+    instance->unknown00[4] = static_cast<f32>(info->unknown03) / static_cast<f32>(res->unknown58->unknown00);
+  } else {
+    instance->unknown00[6] = static_cast<f32>(u) / static_cast<f32>(res->unknown58->unknown00);
+    instance->unknown00[7] = static_cast<f32>(row + res->unknown58->unknown0c * row + 1) / static_cast<f32>(res->unknown58->unknown04);
+    instance->unknown00[4] = res->unknown68;
+  }
+  instance->unknown00[5] = res->unknown6c;
+  unknown002(unknown50);
+  u32 axis = unknown3c;
+  if (m_lyrFontStyleData->unknown18 >= unknown494[axis] + static_cast<s32>(advance[axis])) {
+    unknown494[axis] += static_cast<s32>(advance[axis]) + m_lyrFontStyleData->unknown1e;
+    if (unknown4c0[axis] < unknown494[axis]) {
+      unknown4c0[axis] = unknown494[axis];
+    }
+    s32 other = unknown494[unknown40] + static_cast<s32>(advance[unknown40]) + m_lyrFontStyleData->unknown1c;
+    if (unknown4c0[unknown40] < other) {
+      unknown4c0[unknown40] = other;
+    }
+    m_layerResFontInfo->unknown48[unknown49c].unknown00 = unknown494[axis];
+    fontCnt();
+    unknown50++;
+  }
+}
+
 void LayerFontDrawBuffer::fontCnt() {
   unknown026 *line = &m_layerResFontInfo->unknown48[unknown49c];
   if (line->unknown04 == -1) {
@@ -209,6 +283,40 @@ void LayerFontDrawBuffer::fontCnt() {
   }
   m_layerResFontInfo->unknown48[unknown49c].unknown06 = unknown4b8;
   unknown4b8++;
+}
+
+void LayerFontDrawBuffer::createRubyFontCode(u16 code) {
+  u16 index;
+  m_layerFontResObj->getFontInfo(index, code);
+  const LayerFontResObj::unknown002 *texture = m_layerFontResObj->unknown58;
+  unknown001 *instance = unknown50;
+  f32 cellWidth = static_cast<f32>(texture->unknown08);
+  f32 cellHeight = static_cast<f32>(texture->unknown0c);
+  f32 advance[2];
+  advance[0] = cellWidth - m_layerFontResObj->unknown74;
+  advance[1] = cellHeight - m_layerFontResObj->unknown74;
+  f32 width = cellWidth * (m_lyrFontStyleData->unknown0c * m_layerFontStyleObj->m_rubyScale);
+  f32 height = cellHeight * (m_layerFontStyleObj->m_rubyScale * m_lyrFontStyleData->unknown10);
+  advance[0] = advance[0] * (m_lyrFontStyleData->unknown0c * m_layerFontStyleObj->m_rubyScale);
+  advance[1] = advance[1] * (m_layerFontStyleObj->m_rubyScale * m_lyrFontStyleData->unknown10);
+  instance->unknown00[0] = width;
+  instance->unknown00[1] = height;
+  if (unknown38 == 0) {
+    instance->unknown00[2] = static_cast<f32>(unknown488[0]);
+    instance->unknown00[3] = static_cast<f32>(unknown488[1]) - height + m_layerFontResObj->unknown74 * m_lyrFontStyleData->unknown10;
+  } else if (unknown38 == 1) {
+    instance->unknown00[2] = static_cast<f32>(unknown488[0]) - width + m_layerFontResObj->unknown74 * m_lyrFontStyleData->unknown0c;
+    instance->unknown00[3] = static_cast<f32>(unknown488[1]);
+  } else {
+    instance->unknown00[2] = static_cast<f32>(unknown488[0]);
+    instance->unknown00[3] = static_cast<f32>(unknown488[1]);
+  }
+  m_layerFontResObj->getFontUvParms(instance->unknown00[6], instance->unknown00[7], instance->unknown00[4], instance->unknown00[5], index);
+  unknown002(unknown50);
+  u32 axis = unknown3c;
+  unknown488[axis] += static_cast<s32>(advance[axis]);
+  fontCnt();
+  unknown50++;
 }
 
 void LayerFontDrawBuffer::createFontIcon(u16 code) {

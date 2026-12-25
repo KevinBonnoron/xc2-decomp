@@ -67,43 +67,17 @@ struct unknown035 {
 
 static_assert(sizeof(unknown035) == 0x04, "");
 
-// Work area of an NvmshUtilConect search, reached through NvmshConectResult::unknown08. The original type name is unknown.
-struct unknown020 {
-  u8 _00[0x10];
-  s32 unknown10; // Inferred role: byte size of unknown28; original member name unknown.
-  u8 _14[4];
-  u32 *unknown18;        // Inferred role: bit table of the visited meshes; original member name unknown.
-  u16 *unknown20;        // Inferred role: cost of each mesh, bit 15 marking the search that reached it; original member name unknown.
-  u32 *unknown28;        // Inferred role: bit table of the connections of the current mesh still to expand; original member name unknown.
-  unknown035 *unknown30; // Inferred role: first frontier list; original member name unknown.
-  unknown035 *unknown38; // Inferred role: second frontier list; original member name unknown.
-};
-
-static_assert(offsetof(unknown020, unknown18) == 0x18, "");
-static_assert(offsetof(unknown020, unknown20) == 0x20, "");
-
-// Mesh id as a connection search reads it: the cell is two bit-fields, since the game loads it with one ldrh and splits it with
-// and #0xff and lsr #8 (0x71008f4db0). _NaviStMeshId itself cannot have bit-fields: stockWayPointMesh stores its two cell bytes
-// separately. The original type name is unknown.
-struct unknown037 {
-  u16 unknown00;     // Inferred role: mesh index; original member name unknown.
-  u16 unknown02 : 8; // Inferred role: cache grid x; original member name unknown.
-  u16 unknown03 : 8; // Inferred role: cache grid y; original member name unknown.
-};
-
-static_assert(sizeof(unknown037) == 0x04, "");
-
 // Result of a connection search.
 class NvmshConectResult {
 public:
   const _NaviCalcResTbl *unknown00; // Inferred role: calculation table searched; original member name unknown.
-  unknown020 *unknown08;            // Inferred role: work area; original member name unknown.
+  _NaviCalcResInfo *unknown08;      // Inferred role: work area; original member name unknown.
   u8 *unknown10;                    // Inferred role: route buffer, filled from its end; original member name unknown.
   s32 unknown18;                    // Inferred role: byte size of unknown10; original member name unknown.
   s32 unknown1c;                    // Inferred role: number of meshes of the route; original member name unknown.
-  u8 _20[4];
-  unknown037 unknown24; // Inferred role: begin mesh id; original member name unknown.
-  unknown037 unknown28; // Inferred role: end mesh id; original member name unknown.
+  s32 unknown20;                    // Inferred role: copied to NvmshAcObjBase::unknown62 by NvmshAcObjBase::checkConectRoot; original member name unknown.
+  _NaviStMeshId unknown24;          // Inferred role: begin mesh id; original member name unknown.
+  _NaviStMeshId unknown28;          // Inferred role: end mesh id; original member name unknown.
 };
 
 static_assert(offsetof(NvmshConectResult, unknown24) == 0x24, "");
@@ -248,10 +222,10 @@ inline void NvmshColiResult::unknown002() {
 inline void NvmshColiResult::unknown001(const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius) {
   unknown88 = radius;
   unknown78 = height1;
-  unknown90 = seachRadius;
   unknown8c = radius * radius;
   unknown94 = seachRadius * seachRadius;
   unknown7c = -height2;
+  unknown90 = seachRadius;
   unknown00 = position;
   unknown10 = position;
   unknown74 = position.y;

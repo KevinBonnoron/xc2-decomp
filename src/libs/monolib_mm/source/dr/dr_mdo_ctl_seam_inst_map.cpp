@@ -97,7 +97,6 @@ void DrMdoCtlSeamInstMap::renderSeamInstMap(int renderType) {
   }
   DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00;
   MdoInstanceDrawArg arg;
-  arg.unknown0c = 0x34;
   for (; inst != nullptr; inst = inst->unknown08) {
     unknown30 = inst->m_mdoWrkMatRes;
     if (unknown30 != nullptr && inst->unknown74 != 0) {
@@ -203,6 +202,47 @@ void DrMdoCtlSeamInstMap::beginResAll(MdoWrkMatRes *matRes) {
 }
 
 void DrMdoCtlSeamInstMap::endResAll() { unknown30 = unknownb38; }
+
+bool DrMdoCtlSeamInstMap::readInstModelCheck(const mm::Vec3 &position, bool unknown001, bool isFirst) {
+  bool isEmpty = true;
+  const unknown721 *entry = reinterpret_cast<const unknown721 *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown24);
+  s32 max = unknown1a8->m_seamInstMdlMax;
+  for (s32 i = 0; i < max; i++, entry++) {
+    if ((unknownb80[static_cast<u32>(i) >> 5] & (1 << (i & 0x1f))) != 0) {
+      continue;
+    }
+    if ((entry->unknown3e & 1) != 0) {
+      continue;
+    }
+    bool isOut = false;
+    for (int axis = 0; axis < 3; axis++) {
+      if (entry->unknown00[axis] + entry->unknown30 < (&position.x)[axis] || entry->unknown0c[axis] - entry->unknown30 > (&position.x)[axis]) {
+        isOut = true;
+        break;
+      }
+    }
+    if (isOut) {
+      continue;
+    }
+    if ((unknownc7c & 0x100) != 0) {
+      mm::Vec3 d(entry->unknown18[0] - position.x, entry->unknown18[1] - position.y, entry->unknown18[2] - position.z);
+      if (d.x * d.x + d.y * d.y + d.z * d.z >= 4000000.0f) {
+        continue;
+      }
+    }
+    if (isFirst) {
+      if ((unknownc7c & 0x10) != 0 && (entry->unknown3e & 8) != 0) {
+        continue;
+      }
+      if ((unknownc7c & 0x100) != 0 && (entry->unknown3e & 4) != 0) {
+        continue;
+      }
+    }
+    m_drResMdoSeamParmRead.setStockInstMap(i, nullptr);
+    isEmpty = false;
+  }
+  return isEmpty;
+}
 
 void DrMdoCtlSeamInstMap::readInstMapCheck() {
   f32 inCheck;
@@ -359,7 +399,6 @@ void DrMdoCtlSeamInstMap::callInstShadowCacheAddRender(int index) {
 void DrMdoCtlSeamInstMap::createInstZPrePassDisplayList() {
   if ((unknownc7c & 4) && !m_drMan->unknown1d6a) {
     MdoInstancePrePassArg arg;
-    arg.unknown0c = 0x34;
     for (DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00; inst != nullptr; inst = inst->unknown08) {
       unknown30 = inst->m_mdoWrkMatRes;
       if (unknown30 != nullptr && inst->unknown152 != 0 && (inst->unknown8a & 0x10)) {
@@ -409,7 +448,6 @@ void DrMdoCtlSeamInstMap::createInstZPrePassDisplayList() {
 void DrMdoCtlSeamInstMap::createInstThicknessPassDisplayList(bool isFirst) {
   if (!m_drMan->unknown1d6a) {
     MdoInstancePrePassArg arg;
-    arg.unknown0c = 0x34;
     arg.unknown21 = isFirst;
     for (DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00; inst != nullptr; inst = inst->unknown08) {
       unknown30 = inst->m_mdoWrkMatRes;

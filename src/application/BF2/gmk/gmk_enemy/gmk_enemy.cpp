@@ -29,6 +29,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
@@ -806,9 +807,7 @@ mm::Vec3 &GmkEnemy::getPositionInRandomWalk(mm::Vec3 &result, f32 angleMin, f32 
   rotation.setRotY(ml::mtRandf1(angleMin, angleMax));
   f32 distance = getData()->unknown00 * ml::mtRandf1(distanceMin, distanceMax);
   mm::Vec3 offset(0.0f, 0.0f, distance);
-  result.x = offset.x * rotation.rows[0][0] + offset.y * rotation.rows[1][0] + offset.z * rotation.rows[2][0];
-  result.y = offset.x * rotation.rows[0][1] + offset.y * rotation.rows[1][1] + offset.z * rotation.rows[2][1];
-  result.z = offset.x * rotation.rows[0][2] + offset.y * rotation.rows[1][2] + offset.z * rotation.rows[2][2];
+  result = mm::unknown019(rotation, offset);
   result += m_createBaseInfo.m_xform->unknown00;
   return result;
 }

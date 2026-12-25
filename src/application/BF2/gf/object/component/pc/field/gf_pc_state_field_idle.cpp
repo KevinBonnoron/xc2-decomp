@@ -84,10 +84,6 @@ bool StateFieldIdle::checkSpace(GfComBehaviorPc *behavior) const {
   f32 space = property->m_propertyField.unknown54;
   if (space > FLT_EPSILON) {
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown00 = 9;
     config.unknown10 = 0;
     config.unknown04 = 0x80000076;
