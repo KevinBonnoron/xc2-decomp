@@ -56,7 +56,7 @@ void DrMdoCtlMpfWindCalc::calcUpdate(f32 unknown1, f32 unknown2, f32 unknown3) {
   // The springs between the three joints.
   for (int i = 0; i < 2; i++) {
     mm::Vec3 delta = unknown00[i] - unknown00[i + 1];
-    f32 length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    f32 length = delta.unknown007();
     f32 stretch = (length - 1.0f) * 0.4f;
     f32 speed = delta.unknown005(unknown30[i] - unknown30[i + 1]);
     f32 inverse = 0.0001f <= length ? 1.0f / length : 10000.0f;
@@ -70,7 +70,7 @@ void DrMdoCtlMpfWindCalc::calcUpdate(f32 unknown1, f32 unknown2, f32 unknown3) {
   // The lower joints are pulled towards their rest position, one unit of height apart.
   for (int i = 1; i < 3; i++) {
     mm::Vec3 delta(unknown00[i].x, i - unknown00[i].y, unknown00[i].z);
-    f32 length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    f32 length = delta.unknown007();
     if (length >= 0.0001f) {
       f32 pull = length * 0.13f;
       mm::Vec3 push = delta * (1.0f / length) * (force * pull);

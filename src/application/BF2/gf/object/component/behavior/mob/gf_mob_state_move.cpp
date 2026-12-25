@@ -79,7 +79,7 @@ void StateMove::seqUpdateMove(GfComBehaviorMob &behavior, const fw::UpdateInfo &
     }
     mm::Vec3 &goal = behavior.unknown005();
     mm::Vec3 difference = goal - position;
-    if (difference.x * difference.x + difference.y * difference.y + difference.z * difference.z < 0.1f) {
+    if (difference.unknown005(difference) < 0.1f) {
       reqState(STATE_ID_UNKNOWN_0);
       GfComTransform *transform = behavior.unknown08->getComponent<GfComTransform>();
       transform->unknown001()->unknown003().unknown00 = goal;

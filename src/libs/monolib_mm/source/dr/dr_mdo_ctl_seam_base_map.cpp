@@ -9,6 +9,7 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_mat.h"
 #include "dr/dr_res_mdo_seam_mem_man.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
@@ -50,7 +51,7 @@ void DrMdoCtlSeamBaseMap::initBaseMapParts(DrResMdoSeamWrkBase *base) {
   // The game sign-extends the index of the entry (ldrsw, 0x710081fce8) and shifts the same member unsigned for the bit table below.
   unknownc40 += table[static_cast<s32>(base->unknown84)].unknown38;
   base->setupWork(matRes, unknownb28, m_drMan->unknown14, this, head, 500);
-  unknownb50[base->unknown84 >> 5] |= 1 << (base->unknown84 & 0x1f);
+  unknownb50.unknown002(base->unknown84);
   unknownc00++;
   if (unknown1a == 0) {
     m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->callSelectShadowCacheUpdate(0xffffffffffffffff);
@@ -96,8 +97,8 @@ void DrMdoCtlSeamBaseMap::releaseFreeSeamBase(DrResMdoSeamWrkBase *base) {
   DrResMdoSeamMemObj *mem = nullptr;
   if (base->m_mdoWrkMatRes != nullptr) {
     mem = base->m_drResMdoSeamMemObj;
-    unknownb50[base->unknown84 >> 5] &= ~(1 << (base->unknown84 & 0x1f));
-    m_drResBitTbl.unknown00[base->unknown84 >> 5] &= ~(1 << (base->unknown84 & 0x1f));
+    unknownb50.unknown003(base->unknown84);
+    unknownb60.unknown003(base->unknown84);
     unknownc40 -= base->unknownb4;
     releaseBaseMapSeamMat(base->m_mdoWrkMatRes);
     base->releaseCache(this);
@@ -304,9 +305,9 @@ void DrMdoCtlSeamBaseMap::updateBaseMapRenderList() {
                                        reinterpret_cast<const MdsSeamOfsTexTblData *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown5c),
                                        unknownc7c);
     if (flags == 0) {
-      m_drResBitTbl.unknown00[base->unknown84 >> 5] &= ~(1 << (base->unknown84 & 0x1f));
+      unknownb60.unknown003(base->unknown84);
     } else {
-      m_drResBitTbl.unknown00[base->unknown84 >> 5] |= 1 << (base->unknown84 & 0x1f);
+      unknownb60.unknown002(base->unknown84);
       unknownf8 |= flags;
       updateMatFstCallBack();
       updateMatCallBack(base->unknownc0);
@@ -374,10 +375,8 @@ bool DrMdoCtlSeamBaseMap::readBaseModelCheck(bool &isRead, const mm::Vec3 &posit
   s32 max = unknown1a8->m_seamBaseMdlMax;
   const unknown700 *entry = reinterpret_cast<const unknown700 *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown1c);
   bool isEmpty = true;
-  // Same form as readMpfModelCheck (ruling 7): unknownb50 is tested with `static_cast<u32>(i) >> 5` (lsr from the signed counter); the shared word helper
-  // unknown723 loads the table before the index (0x71008214c0: ldr x9 instead of the game's ldr x10) and does not match.
   for (s32 i = 0; i < max; i++, entry++) {
-    if ((unknownb50[static_cast<u32>(i) >> 5] & (1 << (i & 0x1f))) != 0) {
+    if (unknownb50.unknown001(i) != 0) {
       continue;
     }
     if (entry->unknown00[0] + margin < position.x || entry->unknown0c[0] - margin > position.x || entry->unknown00[1] + margin < position.y || entry->unknown0c[1] - margin > position.y ||

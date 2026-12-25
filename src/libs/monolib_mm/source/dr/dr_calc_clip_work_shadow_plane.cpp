@@ -56,7 +56,7 @@ void DrCalcClipWorkShadowPlane::setMatrix(const mm::Mat44 &matrix) {
 
 bool DrCalcClipWorkShadowPlane::clipTest(const mm::Vec3 &position, f32 radius) const {
   for (int i = 0; i < 4; i++) {
-    if (position.x * unknown10[i].normal.x + position.y * unknown10[i].normal.y + position.z * unknown10[i].normal.z + unknown10[i].distance > radius) {
+    if (position.unknown005(unknown10[i].normal) + unknown10[i].distance > radius) {
       return false;
     }
   }
@@ -67,7 +67,7 @@ int DrCalcClipWorkShadowPlane::clipTypeTest(const mm::Vec3 &position, f32 radius
   f32 diameter = radius + radius;
   int type = 1;
   for (int i = 0; i < 4; i++) {
-    f32 distance = position.x * unknown10[i].normal.x + position.y * unknown10[i].normal.y + position.z * unknown10[i].normal.z + unknown10[i].distance;
+    f32 distance = position.unknown005(unknown10[i].normal) + unknown10[i].distance;
     if (distance > radius) {
       return 0;
     }

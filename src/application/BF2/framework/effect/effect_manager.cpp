@@ -395,7 +395,7 @@ static void calcKizunaWave(const EffectManager::KizunaWork &line, f32 speed, mm:
     f32 time = line.unknown454 * 0.25f * speed;
     f32 phase = sinf(static_cast<f32>(j) * 3.1415927f / 18.0f);
     mm::Vec3 delta = start - point;
-    f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    f32 distance = delta.unknown007();
     if (work.unknown150 >= 20) {
       distance *= work.unknown158;
       point.y += phase * (cosf(distance * 1.5f + time * 0.3f) * cosf(distance * 2.1f + time * 0.5f) * cosf(distance * 3.1f + time * 0.8f) * 0.1f) * work.unknown154;

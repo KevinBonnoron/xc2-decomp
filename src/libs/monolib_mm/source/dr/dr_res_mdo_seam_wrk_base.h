@@ -132,8 +132,8 @@ struct unknown787 {
   u32 unknown04; // Inferred role: second vertex id, used when the work has bit 9 of unknowna0 set; original member name unknown.
   u8 _08[0x0c - 0x08];
   f32 unknown0c[3]; // Inferred role: position of the sphere of the entry; original member name unknown.
-  u8 _18[0x24 - 0x18];
-  f32 unknown24; // Inferred role: radius of the sphere of the entry; original member name unknown.
+  f32 unknown18[3]; // Inferred role: size of the entry, second argument of the clip test of seachBaseMapMdl; original member name unknown.
+  f32 unknown24;    // Inferred role: radius of the sphere of the entry; original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamBaMpTreeData, unknown0c) == 0x0c, "");

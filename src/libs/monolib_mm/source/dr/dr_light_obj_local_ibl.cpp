@@ -1,7 +1,5 @@
 #include "dr/dr_light_obj_local_ibl.h"
 
-#include <math.h>
-
 #include "dr/irrvol.h"
 #include "grlib/cglib_texture_buffer.h"
 
@@ -29,7 +27,7 @@ void DrLightObjLocalIBL::setup(const DrLocalIBLSetting &setting) {
   unknown124 = setting.unknown10;
   switch (unknown124) {
   case 0:
-    unknown120 = sqrtf(unknown130.x * unknown130.x + unknown130.y * unknown130.y + unknown130.z * unknown130.z);
+    unknown120 = unknown130.unknown007();
     break;
   case 1:
     unknown120 = unknown130.x;

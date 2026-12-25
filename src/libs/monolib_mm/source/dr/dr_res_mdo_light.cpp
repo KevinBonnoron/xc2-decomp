@@ -1,6 +1,5 @@
 #include "dr/dr_res_mdo_light.h"
 
-#include <math.h>
 #include <new>
 
 #include "dr/dr_light_man.h"
@@ -182,7 +181,7 @@ void DrResMdoLight::update(const mm::Mat44 *prevMatrix, const mm::Mat44 &matrix,
     mtx.unknown009(prevMatrix[anim->unknown00], matrix);
     mtx.unknown009(*lightMatrix, mtx);
     mm::Vec3 axis(mtx.rows[0][0] + mtx.rows[1][0] + mtx.rows[2][0], mtx.rows[0][1] + mtx.rows[1][1] + mtx.rows[2][1], mtx.rows[0][2] + mtx.rows[1][2] + mtx.rows[2][2]);
-    f32 scale = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z) * DrMdoMat::MDL_SCALE_PARAMS;
+    f32 scale = axis.unknown007() * DrMdoMat::MDL_SCALE_PARAMS;
     if (data->unknown06 == 0) {
       DrLightObjPnt *light = static_cast<DrLightObjPnt *>(unknown00[i]);
       light->setMat(mtx);

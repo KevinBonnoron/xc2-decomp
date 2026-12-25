@@ -52,7 +52,7 @@ template <typename T> inline void unknown001(T *&object) {
 DrPixlDeferred::DrPixlDeferred(DrMan *man, DrPixlMan *pixlMan) : unknown00(nullptr), m_drMan(man), m_drPixlMan(pixlMan), m_temporalInputShadowMap(nullptr) {
   m_drShdMan = man->m_drShdMan;
   m_temporalInputShadowMap = new (man->unknown0c) DrPixlRenderTarget(m_drMan);
-  m_temporalInputShadowMap->setTextureInfo(1.0f, 1.0f, DrPixlFormat::s_DirShadowFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown0e8[0]);
+  m_temporalInputShadowMap->setTextureInfo(1.0f, 1.0f, DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(0));
   for (int i = 0; i < 2; i++) {
     unknown28[i] = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
   }
@@ -89,13 +89,10 @@ void DrPixlDeferred::displayUpdate() {
     height = static_cast<s32>(postParm->unknown1048 * static_cast<f32>(m_drMan->unknown5b8->unknown1c));
   }
   if ((unknown38 != 0 || unknown3a != 0) && (width != unknown38 || height != unknown3a)) {
-    m_temporalInputShadowMap->setTextureInfo(
-        static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown0e8[0]);
+    m_temporalInputShadowMap->setTextureInfo(static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(0));
     if (m_drMan->unknown120[m_drMan->unknown1c98]->unknown103c) {
-      unknown28[0]->setTextureInfo(
-          static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown0e8[1]);
-      unknown28[1]->setTextureInfo(
-          static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown0e8[2]);
+      unknown28[0]->setTextureInfo(static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(1));
+      unknown28[1]->setTextureInfo(static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(2));
     }
     unknown38 = static_cast<s16>(width);
     unknown3a = static_cast<s16>(height);
@@ -331,6 +328,41 @@ void DrPixlDeferred::releaseColorBuff() {
     return;
   }
   m_temporalInputShadowMap->releaseTexture();
+}
+
+void DrPixlDeferred::resetColorBuff() {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  unknown38 = 0;
+  unknown3a = 0;
+  s32 width;
+  s32 height;
+  if (!postParm->unknown103c) {
+    width = m_drMan->unknown5b8->unknown18;
+    height = m_drMan->unknown5b8->unknown1c;
+  } else {
+    m_drPixlMan->unknown7f0->m_drPixlPostMan->unknownf8 |= DrPixlPostMan::FLAG_UNKNOWN_19;
+    width = static_cast<s32>(postParm->unknown1048 * static_cast<f32>(m_drMan->unknown5b8->unknown18));
+    height = static_cast<s32>(postParm->unknown1048 * static_cast<f32>(m_drMan->unknown5b8->unknown1c));
+  }
+  if (postParm->unknown103c) {
+    if (postParm->unknownfe4 == 3) {
+      unknown28[0]->setTextureInfo(static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(1));
+      unknown28[1]->setTextureInfo(static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(2));
+    } else {
+      u32 index = DrMan::s_nDblIdx;
+      unknown28[index]->setTextureInfo(static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(index + 1));
+    }
+  }
+  if (postParm->unknownfe4 == 3) {
+    unknown38 = static_cast<s16>(width);
+    unknown3a = static_cast<s16>(height);
+  }
+  if (postParm->unknownfe4 != 2) {
+    m_temporalInputShadowMap->setTextureInfo(static_cast<f32>(width), static_cast<f32>(height), DrPixlFormat::s_DirShadowFormat, true, DrPixlMemMan::get()->unknown900(0));
+  } else {
+    unknown38 = static_cast<s16>(width);
+    unknown3a = static_cast<s16>(height);
+  }
 }
 
 } // namespace ml
