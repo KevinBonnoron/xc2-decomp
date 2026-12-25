@@ -590,7 +590,7 @@ public:
   f32 unknown1020; // Inferred role: third value of the gParam of the shadow raytrace pass; original member name unknown.
   bool unknown1024; // Inferred role: shw raytrace temporal; original member name unknown.
   bool unknown1025; // Inferred role: debug shadow render; original member name unknown.
-  u8 _1026[0x1027 - 0x1026];
+  bool unknown1026; // Inferred role: keeps the clip view volume; original member name unknown.
   bool unknown1027; // Inferred role: debug deferred render; original member name unknown.
   bool unknown1028; // Inferred role: debug shadow cache render; original member name unknown.
   u8 _1029[0x102c - 0x1029];
