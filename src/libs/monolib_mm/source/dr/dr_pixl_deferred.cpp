@@ -191,7 +191,7 @@ bool DrPixlDeferred::shadowBuffDefRender() {
     f32 shInv[4] = {lightMan->unknown160, 1.0f - lightMan->unknown160, 0.0f, 0.0f};
     uniform.setF32SetVec4(shInvOffset, shInv);
   }
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDep");
   DrPixlPostMan *postMan = m_drPixlMan->unknown7f0->m_drPixlPostMan;
   apCache->beginTexSampling(2, 0);
   if (postParm->unknown103c) {
@@ -199,11 +199,11 @@ bool DrPixlDeferred::shadowBuffDefRender() {
   } else {
     apCache->setTexture(*m_drPixlMan->unknown7f0->unknown00[4][0]->unknown70, depthLocation);
   }
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drPixlMan->unknown7f0->unknown00[1][0]->unknown70, etcLocation);
   if (shadow != nullptr) {
-    int shadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("shw0");
+    int shadowLocation = shader->unknown001()->getTextureLocation("shw0");
     apCache->beginBorderWhite();
     apCache->setTexture(*shadow->m_mdoShdPxlWrkTex->unknown128, shadowLocation);
     u32 matOffset = uniform.unknown001("gMat0");
@@ -216,7 +216,7 @@ bool DrPixlDeferred::shadowBuffDefRender() {
     uniform.setF32SetF32Array(ofsOffset, ofs[0], 16);
   }
   if (isRaytrace) {
-    int raytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTRaytraceShadow");
+    int raytraceLocation = shader->unknown001()->getTextureLocation("gTRaytraceShadow");
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlShadowRaytrace->getScreenSpaceShadow(), raytraceLocation);
   }

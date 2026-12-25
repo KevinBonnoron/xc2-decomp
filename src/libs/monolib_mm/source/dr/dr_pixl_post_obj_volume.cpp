@@ -26,6 +26,7 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace ml {
@@ -58,9 +59,9 @@ void DrPixlPostObjVolume::volumeRender() {
 }
 
 DrPixlPostObjVolume::~DrPixlPostObjVolume() {
-  unknown120(unknown18[0]);
-  unknown120(unknown18[1]);
-  unknown120(unknown28);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown18[0]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown18[1]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown28);
 }
 
 void DrPixlPostObjVolume::calcColorBuff() {
@@ -110,7 +111,7 @@ void DrPixlPostObjVolume::calculateSclDown_NonTemporal() {
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getSelectShdObj(0);
   shdList->unknown002(shader);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*source->unknown70, location);
@@ -127,7 +128,7 @@ void DrPixlPostObjVolume::calculateVolume() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 ratio = uniform.unknown001("ratio");
   u32 tarUv = uniform.unknown001("tarUV");
   DrAPCache *apCache = m_drMan->m_drAPCache;
@@ -207,10 +208,10 @@ void DrPixlPostObjVolume::calculateSclDown_Temporal() {
   u32 prevView = uniform.unknown001("gPrevView");
   u32 proj = uniform.unknown001("gProj");
   u32 param = uniform.unknown001("gParam");
-  int currentLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurrent");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int prevLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrev");
-  int prevDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevDepth");
+  int currentLocation = shader->unknown001()->getTextureLocation("gTCurrent");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int prevLocation = shader->unknown001()->getTextureLocation("gTPrev");
+  int prevDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDepth");
   f32 height = static_cast<f32>(target->unknownc0);
   f32 width = static_cast<f32>(target->unknownbc);
   // The game loads the view work between the two divisions of the first vector and keeps the five uniform vectors in 16 byte aligned stack slots (frame

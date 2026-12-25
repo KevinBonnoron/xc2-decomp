@@ -30,10 +30,6 @@
 
 namespace ml {
 
-// Inferred helper: texture location of a shader by name; original name unknown. Evidence: with the helper renderTMAA matches (637 instructions, internal linkage), as with the ten lookups written
-// out (the same helper as unknown901 of dr_pixl_post_obj_motion_blur.cpp).
-static int unknown903(DrShdDataObj *shader, const char *name) { return (shader->unknown38 + shader->unknown58)->getTextureLocation(name); }
-
 DrPixlPostObjTMAA::DrPixlPostObjTMAA(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan) {
   unknown18 = 0;
   for (int i = 0; i < 2; i++) {
@@ -177,16 +173,16 @@ void DrPixlPostObjTMAA::renderTMAA() {
   u32 blmParm = psUniform.unknown001("gBlmParm");
   u32 toViewZ = psUniform.unknown001("gToViewZ");
   u32 toDepth = psUniform.unknown001("gToDepth");
-  int curHdrLocation = unknown903(shader, "gTCurHDRCalc");
-  int prevHdrLocation = unknown903(shader, "gTPrevHDRCalc");
-  int curBloomLocation = unknown903(shader, "gTCurBloom");
-  int prevBloomLocation = unknown903(shader, "gTPrevBloom");
-  int velocityLocation = unknown903(shader, "gTVelocity");
-  int etcLocation = unknown903(shader, "gTEtc");
-  int curDepthLocation = unknown903(shader, "gTCurDepth");
-  int prevDepthLocation = unknown903(shader, "gTPrevDepth");
-  int responsiveMaskLocation = unknown903(shader, "gTResponsiveMask");
-  int velocityLenLocation = unknown903(shader, "gTVelocityLen");
+  int curHdrLocation = shader->unknown001()->getTextureLocation("gTCurHDRCalc");
+  int prevHdrLocation = shader->unknown001()->getTextureLocation("gTPrevHDRCalc");
+  int curBloomLocation = shader->unknown001()->getTextureLocation("gTCurBloom");
+  int prevBloomLocation = shader->unknown001()->getTextureLocation("gTPrevBloom");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+  int curDepthLocation = shader->unknown001()->getTextureLocation("gTCurDepth");
+  int prevDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDepth");
+  int responsiveMaskLocation = shader->unknown001()->getTextureLocation("gTResponsiveMask");
+  int velocityLenLocation = shader->unknown001()->getTextureLocation("gTVelocityLen");
   mm::Vec4 paramValue[2];
   paramValue[0].x = postParm->unknown144;
   paramValue[0].y = postParm->unknown148 * postParm->unknown148;

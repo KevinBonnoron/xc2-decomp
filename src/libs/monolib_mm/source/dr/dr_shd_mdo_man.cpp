@@ -3,7 +3,7 @@
 #include "dr/dr_calc_stm_list_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_mat.h"
-#include "dr/dr_res_list.h"
+#include "dr/dr_res_list_head.h"
 #include "dr/dr_shd_man.h"
 #include "dr/dr_shd_mdo_dec_res.h"
 #include "dr/dr_shd_mdo_dec_shd_obj.h"

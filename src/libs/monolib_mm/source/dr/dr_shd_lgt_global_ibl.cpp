@@ -435,16 +435,16 @@ void DrShdLgtGlobalIBL::renderByLinkList(DrShdLgtMan *man) {
     }
     // The shader of the lookups is written out in each call like the other post process functions (ruling 8, measured): a local `grlib::CGLibShader *` for
     // `shader->unknown38 + shader->unknown58` gives 424 instructions against the game's 441.
-    globalIBL->setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_SHMatrix"));
-    int nomLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNom");
-    int depLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
-    int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
-    int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
-    int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
-    int premLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPREM");
-    (shader->unknown38 + shader->unknown58)->getTextureLocation("offsetBuffer");
-    int linkedListLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("linkedListBuffer");
-    int ssrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSSR");
+    globalIBL->setUniformBlock(shader->unknown001()->getUniformBlockOfs("UB_SHMatrix"));
+    int nomLocation = shader->unknown001()->getTextureLocation("gTNom");
+    int depLocation = shader->unknown001()->getTextureLocation("gTDep");
+    int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+    int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+    int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
+    int premLocation = shader->unknown001()->getTextureLocation("gTPREM");
+    shader->unknown001()->getTextureLocation("offsetBuffer");
+    int linkedListLocation = shader->unknown001()->getTextureLocation("linkedListBuffer");
+    int ssrLocation = shader->unknown001()->getTextureLocation("gTSSR");
     DrAPCache *apCache = m_drMan->m_drAPCache;
     DrPixlRenderTarget *nom = pixlMan->getPixlObj(2);
     DrPixlRenderTarget *dep = pixlMan->getPixlObj(4);
@@ -477,13 +477,13 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLListFadeParameter(DrShdLgtObj *shader,
                                                             grlib::CGLibDblUniformBlock &block, u32 blockIndex) {
   u8 *buffer = static_cast<u8 *>(block.getBuff());
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
-  u32 offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gWVP");
+  u32 offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gWVP");
   if (offset != 0xffffffff) {
     mm::Mat44 worldViewProj;
     worldViewProj.unknown009(world, viewWork->unknown200);
     grlib::ShdMat44SetMat44(reinterpret_cast<f32 *>(buffer + offset), worldViewProj);
   }
-  offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gIndex");
+  offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gIndex");
   if (offset != 0xffffffff) {
     int indexValue[4] = {};
     indexValue[0] = index;
@@ -500,7 +500,7 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLListFadeParameter(DrShdLgtObj *shader,
   }
   f32 width = static_cast<f32>(widthValue);
   f32 height = static_cast<f32>(heightValue);
-  offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gFragToUV");
+  offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gFragToUV");
   if (offset != 0xffffffff) {
     mm::Vec4 value;
     value.x = 1.0f / width;
@@ -509,7 +509,7 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLListFadeParameter(DrShdLgtObj *shader,
     value.w = 0.0f;
     grlib::ShdVec4SetVec4(reinterpret_cast<f32 *>(buffer + offset), value);
   }
-  offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gFragToScreen");
+  offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gFragToScreen");
   if (offset != 0xffffffff) {
     mm::Vec4 value;
     value.x = 2.0f / width;
@@ -518,7 +518,7 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLListFadeParameter(DrShdLgtObj *shader,
     value.w = 1.0f;
     grlib::ShdVec4SetVec4(reinterpret_cast<f32 *>(buffer + offset), value);
   }
-  offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gScreenToViewPos");
+  offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gScreenToViewPos");
   if (offset != 0xffffffff) {
     mm::Vec4 value;
     value.y = tanf(viewWork->unknown4c4 * 0.5f);
@@ -527,7 +527,7 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLListFadeParameter(DrShdLgtObj *shader,
     value.z = 0.0f;
     grlib::ShdVec4SetVec4(reinterpret_cast<f32 *>(&buffer[offset]), value);
   }
-  offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gToLocal");
+  offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gToLocal");
   if (offset != 0xffffffff) {
     mm::Mat44 toLocal = viewWork->unknown00;
     mm::Mat44 inverse;
@@ -535,15 +535,15 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLListFadeParameter(DrShdLgtObj *shader,
     toLocal.unknown009(toLocal, inverse);
     grlib::ShdMat44SetMat44(reinterpret_cast<f32 *>(buffer + offset), toLocal);
   }
-  offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gFadeParamMul");
+  offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gFadeParamMul");
   if (offset != 0xffffffff) {
     grlib::ShdVec4SetVec4(reinterpret_cast<f32 *>(&buffer[offset]), fadeMul);
   }
-  offset = (shader->unknown38 + shader->unknown58)->getUniformBlockValOfs(blockIndex, "gFadeParamCenter");
+  offset = shader->unknown001()->getUniformBlockValOfs(blockIndex, "gFadeParamCenter");
   if (offset != 0xffffffff) {
     grlib::ShdVec4SetVec4(reinterpret_cast<f32 *>(buffer + offset), fadeCenter);
   }
-  u32 depLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
+  u32 depLocation = shader->unknown001()->getTextureLocation("gTDep");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(4)->unknown70, depLocation);
@@ -655,16 +655,16 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLDirectFadeParameter(DrShdLgtObj *shade
     wet[6] = 0.0f;
     fadeUniform.setF32SetVec4Array(wetOffset, wet, 2);
   }
-  globalIBL->setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_SHMatrix"));
-  int nomLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNom");
-  int depLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
-  int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
-  int premLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPREM");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("offsetBuffer");
-  int linkedListLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("linkedListBuffer");
-  int ssrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSSR");
+  globalIBL->setUniformBlock(shader->unknown001()->getUniformBlockOfs("UB_SHMatrix"));
+  int nomLocation = shader->unknown001()->getTextureLocation("gTNom");
+  int depLocation = shader->unknown001()->getTextureLocation("gTDep");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+  int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
+  int premLocation = shader->unknown001()->getTextureLocation("gTPREM");
+  shader->unknown001()->getTextureLocation("offsetBuffer");
+  int linkedListLocation = shader->unknown001()->getTextureLocation("linkedListBuffer");
+  int ssrLocation = shader->unknown001()->getTextureLocation("gTSSR");
   DrPixlRenderTarget *nom = pixlMan->getPixlObj(2);
   DrPixlRenderTarget *dep = pixlMan->getPixlObj(4);
   DrPixlRenderTarget *etc = pixlMan->getPixlObj(1);
@@ -722,7 +722,7 @@ void DrShdLgtGlobalIBL::renderLinkList(DrShdLgtMan *man) {
             shader->setDeclarationIdx(shader->getDeclarationOfs("USE_PIXL_COUNTER"), 2);
             man->setupGlobalIBLShader(shader);
             grlib::CGLibDblUniformBlock &block = obj->unknown20[j].unknown150;
-            u32 offset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_VS");
+            u32 offset = shader->unknown001()->getUniformBlockOfs("UB_VS");
             shader->setShaderGlobalIBLIndexVS(m_drMan, obj->unknown011(j).unknown50, static_cast<u8 *>(block.getBuff()), offset);
             block.updateData();
             block.setUniformBlock(offset);
@@ -752,11 +752,11 @@ void DrShdLgtGlobalIBL::renderLinkList(DrShdLgtMan *man) {
             shader->setDeclarationIdx(shader->getDeclarationOfs("USE_PIXL_COUNTER"), useCounter);
             man->setupGlobalIBLShader(shader);
             grlib::CGLibDblUniformBlock &block = obj->unknown20[j].unknown150;
-            u32 offset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_VS");
+            u32 offset = shader->unknown001()->getUniformBlockOfs("UB_VS");
             shader->setShaderGlobalIBLIndexVS(m_drMan, obj->unknown011(j).unknown50, static_cast<u8 *>(block.getBuff()), offset);
             block.updateData();
             block.setUniformBlock(offset);
-            counter.setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_Counter"));
+            counter.setUniformBlock(shader->unknown001()->getUniformBlockOfs("UB_Counter"));
             obj->drawVertex();
           }
           grlib::CGLibCtlShader::setMemoryBarrierBit(2);
@@ -788,13 +788,13 @@ void DrShdLgtGlobalIBL::renderLinkList(DrShdLgtMan *man) {
           man->setupGlobalIBLShader(shader);
           grlib::CGLibDblUniformBlock &vsBlock = obj->unknown20[j].unknown150;
           grlib::CGLibDblUniformBlock &psBlock = obj->unknown20[j].unknown188;
-          u32 vsOffset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_VS");
-          u32 psOffset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_PS");
+          u32 vsOffset = shader->unknown001()->getUniformBlockOfs("UB_VS");
+          u32 psOffset = shader->unknown001()->getUniformBlockOfs("UB_PS");
           setShaderGlobalIBLListFadeParameter(shader, view.unknown003(i), obj->unknown011(j).unknown50, obj->unknown011(j).unknown130, obj->unknown011(j).unknown140, psBlock, psOffset);
           psBlock.updateData();
           vsBlock.setUniformBlock(vsOffset);
           psBlock.setUniformBlock(psOffset);
-          counter.setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_Counter"));
+          counter.setUniformBlock(shader->unknown001()->getUniformBlockOfs("UB_Counter"));
           grlib::CGLibCtlTexture::setUAVTexture(*pixlMan->unknown7f0->unknown1e8->unknown70, 0, 0, 0);
           obj->drawVertex();
           grlib::CGLibCtlShader::setMemoryBarrierBit(2);
@@ -843,7 +843,7 @@ void DrShdLgtGlobalIBL::renderDirect(DrShdLgtMan *man) {
       {
         grlib::CGLibUniformEtcUtility uniform(shader);
         uniform.setUseUniformBlock("UB_VS");
-        shader->setShaderGlobalIBLIndexVS(m_drMan, obj->unknown20[j].unknown50, uniform.getBuff(), (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("UB_VS"));
+        shader->setShaderGlobalIBLIndexVS(m_drMan, obj->unknown20[j].unknown50, uniform.getBuff(), shader->unknown001()->getUniformBlockOfs("UB_VS"));
         uniform.updateData();
         uniform.setUniformBlock();
         obj->drawVertex();

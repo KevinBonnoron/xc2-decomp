@@ -337,9 +337,9 @@ void DrResMdoVtxMeshObj::alpRender() {
   shader->setupShader(0u);
   // The game keeps the view work in a callee-saved register and takes the address of its uniform block (add at 0x710087bb24) after the offset lookup, as does DrGpuCheckRender::render.
   DrCalcViewWork *view = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
-  u32 staticOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Static");
+  u32 staticOfs = shader->unknown001()->getUniformBlockOfs("U_Static");
   view->unknown7b0.setUniformBlock(staticOfs);
-  u32 pamOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Pam");
+  u32 pamOfs = shader->unknown001()->getUniformBlockOfs("U_Pam");
   m_cGLibDblUniformBlock.setUniformBlock(pamOfs);
   if (unknown88 + unknown8c > unknown84) {
     // The game takes the head count before the first call (sub at 0x710087bb7c); written inline the function has 103 instructions instead of 109.

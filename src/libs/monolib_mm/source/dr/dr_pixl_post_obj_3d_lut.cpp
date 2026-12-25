@@ -19,6 +19,7 @@
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -30,18 +31,8 @@ DrPixlPostObj3dLut::DrPixlPostObj3dLut(DrMan *man, DrPixlMan *pixlMan, DrPixlPos
 }
 
 DrPixlPostObj3dLut::~DrPixlPostObj3dLut() {
-  grlib::CGLibRenderVolume *volume = unknown20[0];
-  if (volume != nullptr) {
-    volume->releaseWork();
-    delete volume;
-    unknown20[0] = nullptr;
-  }
-  volume = unknown20[1];
-  if (volume != nullptr) {
-    volume->releaseWork();
-    delete volume;
-    unknown20[1] = nullptr;
-  }
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderVolume, unknown20[0]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderVolume, unknown20[1]);
 }
 
 void DrPixlPostObj3dLut::update() {}
@@ -70,10 +61,10 @@ void DrPixlPostObj3dLut::render_updateLUT() {
   shdList->bindQuadsTex();
   DrShdDataObj *shader = shdList->getPostShdObj(0x4b);
   shader->setupShader(0u);
-  int curNear = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dCurNear");
-  int curFar = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dCurFar");
-  int oldNear = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dOldNear");
-  int oldFar = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dOldFar");
+  int curNear = shader->unknown001()->getTextureLocation("t3dCurNear");
+  int curFar = shader->unknown001()->getTextureLocation("t3dCurFar");
+  int oldNear = shader->unknown001()->getTextureLocation("t3dOldNear");
+  int oldFar = shader->unknown001()->getTextureLocation("t3dOldFar");
   grlib::CGLibTextureBuffer *curNearTexture = filterData->findFilterTexture(postParm->unknown26c);
   grlib::CGLibTextureBuffer *curFarTexture = filterData->findFilterTexture(postParm->unknown278);
   grlib::CGLibTextureBuffer *oldNearTexture = filterData->findFilterTexture(postParm->unknown28c);

@@ -24,6 +24,11 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
+
+namespace grlib {
+class CGLibRenderTarget;
+} // namespace grlib
 
 namespace _dppot {
 
@@ -90,10 +95,10 @@ DrPixlPostObjToneMap::DrPixlPostObjToneMap(DrMan *drMan, DrPixlMan *pixlMan, DrP
 
 DrPixlPostObjToneMap::~DrPixlPostObjToneMap() {
   for (s32 i = 0; i < 6; i++) {
-    unknown120(unknown18[i]);
+    MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown18[i]);
   }
-  unknown120(unknown98);
-  unknown120(unknowna0);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown98);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknowna0);
   unknown48.release();
   unknown70.release();
 }
@@ -120,8 +125,8 @@ void DrPixlPostObjToneMap::createSclDow() {
   uniform.setVec4SetVec4(paramOffset, param);
   uniform.updateData();
   uniform.setUniformBlock();
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
+  int location = shader->unknown001()->getTextureLocation("s0");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
   DrPixlRenderTarget *colorBuff = m_drPixlMan->unknown7f0->unknown138;
   DrPixlRenderTarget *downDepth = m_drPixlMan->unknown7f0->m_drPixlPostMan->getDownDepth();
   DrAPCache *apCache = m_drMan->m_drAPCache;
@@ -156,7 +161,7 @@ void DrPixlPostObjToneMap::createMeasureLuminanceByCompute() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    u32 location = shader->unknown001()->getTextureLocation("s0");
     u32 offsetsOffset = uniform.unknown001("ofs[0]");
     u32 rangeOffset = uniform.unknown001("range");
     uniform.setF32SetF32Array(offsetsOffset, offsets, 8);
@@ -189,7 +194,7 @@ void DrPixlPostObjToneMap::createMeasureLuminanceByCompute() {
     block = &unknown70;
     unknownb4 |= 4;
   }
-  u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  u32 location = shader->unknown001()->getTextureLocation("s0");
   u32 offsetsOffset = uniform.unknown001("ofs[0]");
   u32 rangeOffset = uniform.unknown001("range");
   uniform.setF32SetF32Array(offsetsOffset, offsets, 32);
@@ -227,7 +232,7 @@ void DrPixlPostObjToneMap::creaetMeasureLuminaceByRenderTarget() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    u32 location = shader->unknown001()->getTextureLocation("s0");
     u32 offsetsOffset = uniform.unknown001("ofs[0]");
     u32 rangeOffset = uniform.unknown001("range");
     uniform.setF32SetF32Array(offsetsOffset, offsets, 8);
@@ -263,7 +268,7 @@ void DrPixlPostObjToneMap::creaetMeasureLuminaceByRenderTarget() {
     unknownb4 |= 4;
   }
   target->setRenderTarget();
-  u32 location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  u32 location = shader->unknown001()->getTextureLocation("s0");
   u32 offsetsOffset = uniform.unknown001("ofs[0]");
   u32 rangeOffset = uniform.unknown001("range");
   uniform.setF32SetF32Array(offsetsOffset, offsets, 32);

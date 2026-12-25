@@ -23,6 +23,17 @@
     }                                                                                                                                                                                                  \
   } while (false)
 
+// Inferred macro name; macros leave no trace in the binary. The work is deleted through `type`, the base class of the member.
+#define MTL_SAFE_RELEASE_WORK(type, object)                                                                                                                                                            \
+  do {                                                                                                                                                                                                 \
+    type *released = (object);                                                                                                                                                                         \
+    if (released != nullptr) {                                                                                                                                                                         \
+      released->releaseWork();                                                                                                                                                                         \
+      delete released;                                                                                                                                                                                 \
+      (object) = nullptr;                                                                                                                                                                              \
+    }                                                                                                                                                                                                  \
+  } while (false)
+
 // Inferred macro name; macros leave no trace in the binary.
 #define MTL_SAFE_FREE(block)                                                                                                                                                                           \
   do {                                                                                                                                                                                                 \

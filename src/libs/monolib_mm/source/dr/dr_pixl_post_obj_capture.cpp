@@ -55,7 +55,7 @@ void DrPixlPostObjCapture::renderCaputre() {
     DrShdDataObj *shader = shdList->unknown001();
     shdList->bindTriangleTex();
     shader->setupShader(0u);
-    int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    int location = shader->unknown001()->getTextureLocation("s0");
     DrAPCache *apCache = m_drMan->m_drAPCache;
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*grlib::CGLibState::getMainRenderTarget()->unknown70, location);
@@ -81,7 +81,7 @@ void DrPixlPostObjCapture::renderDef() {
     DrShdDataObj *shader = shdList->unknown001();
     shdList->bindTriangleTex();
     shader->setupShader(0u);
-    int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    int location = shader->unknown001()->getTextureLocation("s0");
     DrAPCache *apCache = m_drMan->m_drAPCache;
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*m_cGLibRenderTarget.unknown70, location);

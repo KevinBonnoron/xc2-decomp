@@ -1,7 +1,5 @@
 #pragma once
 
-#include "dr/dr_pixl_render_target.h"
-#include "grlib/cglib_render_target.h"
 #include "types.h"
 
 namespace grlib {
@@ -20,26 +18,7 @@ class DrMan;
 class DrPixlMan;
 class DrPixlPostMan;
 class DrShdDataObj;
-
-// Inferred role: releases and deletes a render target; original name unknown.
-inline void unknown001(grlib::CGLibRenderTarget *&target) {
-  grlib::CGLibRenderTarget *renderTarget = target;
-  if (renderTarget != nullptr) {
-    renderTarget->releaseWork();
-    delete renderTarget;
-    target = nullptr;
-  }
-}
-
-// Inferred role: releases and deletes a render target typed with the derived class, through the base class with unknown001 (a delete through
-// DrPixlRenderTarget * gives other code); original name unknown.
-inline void unknown120(DrPixlRenderTarget *&target) {
-  grlib::CGLibRenderTarget *renderTarget = target;
-  if (renderTarget != nullptr) {
-    unknown001(renderTarget);
-    target = nullptr;
-  }
-}
+class DrPixlRenderTarget;
 
 // Inferred role: fills the four floats of the "gScal" vector of a post pass from the size of the source target: `(w - 1) / w`, `(h - 1) / h`, `1 / (2w)`,
 // `1 / (2h)`; original name unknown. The game writes the four statements out in every post pass (16 functions of DrPixlMan, DrPixlPostMan and the post

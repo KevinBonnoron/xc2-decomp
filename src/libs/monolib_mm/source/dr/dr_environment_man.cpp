@@ -128,7 +128,7 @@ DrEnvironmentMan::~DrEnvironmentMan() {
 // 1.0.0: 0x71007df930. Layout evidence for the retyping of the members: the game indexes the request lists with a 16-byte stride (`add x21, x19, x22, lsl #4`, then
 // `ldr x20, [x21, #0x28]!` and `stp xzr, xzr, [x21]`), so unknown28 holds two lists, not four loose pointers, and it links and unlinks objects of the lists at 0x48 and 0x58 with
 // the first/last steps of DrResChankList (unknown004, unknown001); DrEnvironmentMan::releaseAll deletes each list with the loop of its unknown005. Measured with clang 3.9:
-// written with the dr_res_list.h templates on the loose first/last members the function has 136 instructions against the game's 137 (`add x21, x19, #72` hoisted before
+// written with helpers on loose first/last members the function has 136 instructions against the game's 137 (`add x21, x19, #72` hoisted before
 // the first loop, where the game forms the address of unknown48 only for the last loop).
 void DrEnvironmentMan::update() {
   updateCameraLight();

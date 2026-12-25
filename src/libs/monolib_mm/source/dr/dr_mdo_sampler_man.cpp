@@ -2,7 +2,7 @@
 
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_mdl_sampler.h"
-#include "dr/dr_res_list.h"
+#include "dr/dr_res_list_head.h"
 #include "dr/dr_res_mdo_sampler.h"
 #include "mtl/alloc_handle.h"
 

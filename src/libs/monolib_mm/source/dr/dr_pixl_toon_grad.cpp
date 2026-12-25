@@ -123,8 +123,8 @@ void DrPixlToonGrad::render() {
   uniform.setUseUniformBlock("U_POST");
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
   u32 gParm = uniform.unknown001("gParm[0]");
-  int gradA = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTGradA");
-  int gradB = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTGradB");
+  int gradA = shader->unknown001()->getTextureLocation("gTGradA");
+  int gradB = shader->unknown001()->getTextureLocation("gTGradB");
   mm::Vec4 parm[2];
   parm[0].x = 0.0f;
   parm[0].y = 0.1f;
@@ -158,9 +158,9 @@ void DrPixlToonGrad::render() {
   apCache->setTexture(m_drMan->m_drIniSys->unknown98[4], gradA);
   apCache->setTexture(m_drMan->m_drIniSys->unknown98[5], gradB);
   if (!unknown08) {
-    int curA = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurGradA");
+    int curA = shader->unknown001()->getTextureLocation("gTCurGradA");
     apCache->setTexture(*m_gradTex[DrMan::s_nDblStockIdx]->unknown70, curA);
-    int curB = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurGradB");
+    int curB = shader->unknown001()->getTextureLocation("gTCurGradB");
     apCache->setTexture(*m_darkGradTex[DrMan::s_nDblStockIdx]->unknown70, curB);
   }
   uniform.updateData();

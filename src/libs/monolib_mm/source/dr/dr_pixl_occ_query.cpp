@@ -56,7 +56,7 @@ void DrPixlOccQuery::begin() {
   m_drShdDataList->bindShdBoxVertex();
   unknown28 = 0;
   m_drShdDataObj->setupShader(0u);
-  unknown24 = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_POST");
+  unknown24 = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_POST");
 }
 
 DrResQueryObj *DrPixlOccQuery::createObj() {

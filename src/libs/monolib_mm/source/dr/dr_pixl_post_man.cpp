@@ -98,12 +98,12 @@ DrPixlPostMan::~DrPixlPostMan() {
   MTL_SAFE_DELETE(m_drResUseQueryObj);
   MTL_SAFE_DELETE(m_drPixlShadowRaytrace);
   MTL_SAFE_DELETE(m_drPixlPostObjExpStencil);
-  unknown120(unknownc0[0]);
-  unknown120(unknownc0[1]);
-  unknown120(unknowne0);
-  unknown120(unknownd0);
-  unknown120(unknownd8);
-  unknown120(unknowne8);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownc0[0]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownc0[1]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknowne0);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownd0);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownd8);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknowne8);
   MTL_SAFE_DELETE(m_drPixlToonGrad);
   MTL_SAFE_DELETE(m_drPixlSkyDome);
   MTL_SAFE_DELETE(m_drPixlPostObjRainDrop);
@@ -403,7 +403,7 @@ void DrPixlPostMan::renderRefractionMap(bool isRefractionMap, bool isHalfMap) {
   shdList->unknown002(shader);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 offset = uniform.unknown001("gScal");
   f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
   f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
@@ -560,25 +560,25 @@ void DrPixlPostMan::renderDeferredTemporal() {
   u32 jitter = psUniform.unknown001("gJitter");
   // Written out like the lookups of the other post objects (DrPixlPostObjTSSAO, MotionBlur2). A static helper for the lookup matches too (1123 instructions) but the quality gate still reports
   // 3 findings with it (the two uniform families and the 9 repeats of the helper call) against 4 written out, so the helper only adds a second convention.
-  int curHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurHDRCalc");
-  int prevHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDRCalc");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
-  int velocityLenLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocityLen");
-  int curStencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurStencil");
-  int prevStencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevStencil");
-  int curHdr2Location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurHDRCalc2");
-  int prevHdr2Location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDRCalc2");
+  int curHdrLocation = shader->unknown001()->getTextureLocation("gTCurHDRCalc");
+  int prevHdrLocation = shader->unknown001()->getTextureLocation("gTPrevHDRCalc");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+  int velocityLenLocation = shader->unknown001()->getTextureLocation("gTVelocityLen");
+  int curStencilLocation = shader->unknown001()->getTextureLocation("gTCurStencil");
+  int prevStencilLocation = shader->unknown001()->getTextureLocation("gTPrevStencil");
+  int curHdr2Location = shader->unknown001()->getTextureLocation("gTCurHDRCalc2");
+  int prevHdr2Location = shader->unknown001()->getTextureLocation("gTPrevHDRCalc2");
   // The game queries three more locations (0x7100844050, 0x7100844068, 0x7100844080) and keeps none of them.
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurSSAO");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevSSAO");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSSAOContinuityMask");
-  int curRaytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurShwRaytrace");
-  int prevRaytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevShwRaytrace");
-  int curShadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurShwHalf");
-  int prevShadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevShwHalf");
-  int downDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
-  int prevDownDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevDownDepth");
-  int similarityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepthWithSimilarity");
+  shader->unknown001()->getTextureLocation("gTCurSSAO");
+  shader->unknown001()->getTextureLocation("gTPrevSSAO");
+  shader->unknown001()->getTextureLocation("gTSSAOContinuityMask");
+  int curRaytraceLocation = shader->unknown001()->getTextureLocation("gTCurShwRaytrace");
+  int prevRaytraceLocation = shader->unknown001()->getTextureLocation("gTPrevShwRaytrace");
+  int curShadowLocation = shader->unknown001()->getTextureLocation("gTCurShwHalf");
+  int prevShadowLocation = shader->unknown001()->getTextureLocation("gTPrevShwHalf");
+  int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
+  int prevDownDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDownDepth");
+  int similarityLocation = shader->unknown001()->getTextureLocation("gTDepthWithSimilarity");
   mm::Vec4 paramValue[2];
   paramValue[0].x = 0.0f;
   paramValue[0].y = postParm->unknown148 * postParm->unknown148;
@@ -943,21 +943,21 @@ void DrPixlPostMan::renderDownDepth(bool isDepth, bool isTemporal, bool isEtc) {
   jitterValue.z = 0.0f;
   jitterValue.w = 0.0f;
   uniform.setVec4SetVec4(jitter, jitterValue);
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int depthLocation = shader->unknown001()->getTextureLocation("s0");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drPixlMan->getDepthObj()->unknown128, depthLocation);
   if (isTemporal) {
-    int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
+    int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*m_drPixlMan->getDepthObj()->unknown130, stencilLocation);
   }
-  int prevDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevDownDepth");
+  int prevDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDownDepth");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getOldDownDepth()->unknown70, prevDepthLocation);
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(3)->unknown70, velocityLocation);
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(1)->unknown70, etcLocation);
   uniform.updateData();

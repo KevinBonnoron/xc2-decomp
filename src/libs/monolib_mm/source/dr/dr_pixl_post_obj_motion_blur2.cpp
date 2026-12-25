@@ -157,10 +157,10 @@ void DrPixlPostObjMotionBlur2::calcBlurWork() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
-    int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDep");
+    int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+    int depthLocation = shader->unknown001()->getTextureLocation("gTDep");
     // The game calls it and drops the result (the third getTextureLocation call; ruling 5).
-    (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
+    shader->unknown001()->getTextureLocation("gTStencil");
     u32 dpch = uniform.unknown001("dpch");
     u32 projInv = uniform.unknown001("gProjInv");
     u32 toPrevScreen = uniform.unknown001("gToPrevScreen");
@@ -253,8 +253,8 @@ void DrPixlPostObjMotionBlur2::lastRender() {
   uniform.setVec4SetVec4(fragToUv, fragment);
   uniform.updateData();
   uniform.setUniformBlock();
-  int frameLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int frameLocation = shader->unknown001()->getTextureLocation("s0");
+  int velocityLocation = shader->unknown001()->getTextureLocation("s1");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*unknown20->unknown70, frameLocation);
@@ -277,10 +277,10 @@ void DrPixlPostObjMotionBlur2::renderCalcBlur() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int frameLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
-  int blurMaskLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTBlurMask");
-  int maxVelocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("sMaxVelocity");
+  int frameLocation = shader->unknown001()->getTextureLocation("s0");
+  int velocityLocation = shader->unknown001()->getTextureLocation("s1");
+  int blurMaskLocation = shader->unknown001()->getTextureLocation("gTBlurMask");
+  int maxVelocityLocation = shader->unknown001()->getTextureLocation("sMaxVelocity");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   u32 sizeOfS0Offset = uniform.unknown001("gSizeOfS0");
   u32 sizeOfMaxVelocityOffset = uniform.unknown001("gSizeOfMaxVelocity");
@@ -363,7 +363,7 @@ void DrPixlPostObjMotionBlur2::calcVelocityBlur() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
   shdList->unknown002(shader);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   f32 width = static_cast<f32>(unknown30->unknownbc) * postParm->unknown208;
   f32 height = postParm->unknown208 * static_cast<f32>(unknown30->unknownc0);
@@ -403,7 +403,7 @@ void DrPixlPostObjMotionBlur2::calcMaxVelocityPerTile() {
   DrAPGxType::setupBlend(0);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 sizeOffset = uniform.unknown001("size");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   apCache->beginTexSampling(2, 1);
@@ -452,7 +452,7 @@ void DrPixlPostObjMotionBlur2::calcBlurMask() {
   DrAPGxType::setupBlend(0);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 vOfs = uniform.unknown001("vOfs");
   apCache->beginTexSampling(2, 1);
   unknown48->setRenderTarget();

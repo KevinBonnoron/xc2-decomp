@@ -204,7 +204,7 @@ void DrMdoSmlShadowMan::shadowRender() {
   u32 projOfs = uniform.unknown001("gProj");
   u32 invOfs = uniform.unknown001("gInv");
   u32 parmOfs = uniform.unknown001("parm[0]");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("dep");
+  int location = shader->unknown001()->getTextureLocation("dep");
   uniform.setMat44SetMat44(projOfs, viewWork->unknown180);
   uniform.setMat44SetMat44(invOfs, viewWork->unknown1c0);
   apCache->beginTexSampling(2, 0);

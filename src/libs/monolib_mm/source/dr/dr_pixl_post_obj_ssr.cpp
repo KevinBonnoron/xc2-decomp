@@ -140,8 +140,8 @@ void DrPixlPostObjSSR::raymarch2() {
   u32 viewYVec = uniform.unknown001("gViewYVec");
   u32 toPrevScreen = uniform.unknown001("gToPrevScreen");
   u32 clipParam = uniform.unknown001("gClipParam");
-  int prevHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDR");
-  int downDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
+  int prevHdrLocation = shader->unknown001()->getTextureLocation("gTPrevHDR");
+  int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
   DrCalcMan *calcMan = m_drMan->m_drCalcMan;
   DrCalcViewWork *viewWork = calcMan->m_drCalcViewWork;
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
@@ -250,9 +250,9 @@ void DrPixlPostObjSSR::temporalSuperSampling2() {
   u32 outputSize = psUniform.unknown001("gOutputSize");
   u32 toPrevScreen = psUniform.unknown001("gToPrevScreen");
   u32 screenToUv = psUniform.unknown001("gScreenToUV");
-  int curHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurHDRCalc");
-  int prevHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDRCalc");
-  int curDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurDepth");
+  int curHdrLocation = shader->unknown001()->getTextureLocation("gTCurHDRCalc");
+  int prevHdrLocation = shader->unknown001()->getTextureLocation("gTPrevHDRCalc");
+  int curDepthLocation = shader->unknown001()->getTextureLocation("gTCurDepth");
   mm::Vec4 paramVector;
   paramVector.x = postParm->getToneMapOn() ? pixlMan->unknown7f0->unknown188 : 1.0f;
   paramVector.z = 0.0f;
