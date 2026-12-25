@@ -1,6 +1,6 @@
 #include "dr/dr_mdo_ctl_nom.h"
-#include "mtl/mem_release.h"
 
+#include <math.h>
 #include <new>
 
 #include "cloud/cloud_man.h"
@@ -28,6 +28,7 @@
 #include "dr/dr_pixl_shadow_cache_obj.h"
 #include "dr/dr_pixl_shadow_man.h"
 #include "dr/dr_pixl_shadow_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_clip.h"
 #include "dr/dr_res_etc_params.h"
 #include "dr/dr_res_mdo_alp_tbl.h"
@@ -56,10 +57,12 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -907,6 +910,73 @@ void DrMdoCtlNom::updateRimBloomCalcUniformBlock() {
 void DrMdoCtlNom::updateShdMdl() {
   if (m_drResMdoShdObj != nullptr && m_drResMdoShdObj->update(unknown30->m_drShdMdoExtTblObj)) {
     m_disp &= ~(unknown038_5 | unknown038_6);
+  }
+}
+
+void DrMdoCtlNom::updateNomOcc() {
+  unknown724 *occ = unknown30->unknown160;
+  if (occ == nullptr) {
+    return;
+  }
+  int count = occ->unknown18;
+  if (count <= 0) {
+    return;
+  }
+  mm::Mat44 *world = occ->unknown20;
+  const unknown850 *entry = occ->unknown10;
+  int visibleCount = 0;
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  u32 index = 0; // Uniform block index; the ratio is read with it as a signed int (sbfiz at 0x710080a9b0).
+  for (int i = 0; i != count; i++, index++, world++, entry++) {
+    if (entry->unknown42 & 1) {
+      world->unknown009(entry->unknown00, unknown60[DrMan::s_nDblMemIdx][entry->unknown48]);
+      world->unknown009(*world, m_matrix);
+    } else {
+      world->unknown009(entry->unknown00, m_matrix);
+    }
+    f32 distance = world->unknown004().unknown005(viewWork->unknown400);
+    f32 alpha = 0.0f;
+    bool isVisible = false;
+    if (distance <= entry->unknown4c * entry->unknown4c) {
+      isVisible = true;
+      alpha = occ->unknown28[static_cast<int>(index)];
+      if (alpha != 0.0f) {
+        f32 length = sqrtf(distance);
+        f32 fadeStart = entry->unknown4c * 0.8f;
+        if (length >= fadeStart) {
+          alpha = alpha * ((length - fadeStart) / (entry->unknown4c * -0.2f) + 1.0f);
+        }
+      }
+      if (entry->unknown42 & 2) {
+        mm::Vec3 facing(0.0f, 0.0f, -1.0f);
+        mm::Vec3 axis = world->unknown026(facing);
+        axis.unknown001();
+        f32 cosine = axis.unknown005(viewWork->unknown410);
+        if (cosine >= entry->unknown50) {
+          f32 angle = mm::acos(cosine);
+          f32 fadeAngle = entry->unknown54 * 0.3f;
+          if (angle >= fadeAngle) {
+            alpha = alpha * ((angle - fadeAngle) / (entry->unknown54 * -0.7f) + 1.0f);
+          }
+        } else {
+          isVisible = false;
+        }
+      }
+    }
+    if (isVisible) {
+      ML_BIT_SET(occ->unknown30, i);
+      visibleCount++;
+    } else {
+      alpha = 0.0f;
+      ML_BIT_CLEAR(occ->unknown30, i);
+    }
+    f32 *buff = static_cast<f32 *>((*occ->unknown00)[index].getBuff());
+    *buff = alpha;
+    (*occ->unknown00)[index].updateData();
+    world->unknown009(*world, viewWork->unknown200);
+  }
+  if (visibleCount != 0) {
+    unknown168 |= 4;
   }
 }
 
