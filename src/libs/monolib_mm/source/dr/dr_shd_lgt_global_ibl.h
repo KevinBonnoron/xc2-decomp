@@ -21,6 +21,7 @@ namespace ml {
 
 class DrLightObjGlobalIBL;
 class DrMan;
+class DrRequetIBL;
 class DrShdLgtMan;
 class DrShdLgtObj;
 
@@ -35,10 +36,20 @@ public:
   struct unknown002 {
     unknown002() : unknown04(), unknown08(0), m_drLightObjGlobalIBL(nullptr) {}
 
-    s32 unknown00;                              // Inferred role: sh matrix index; original member name unknown.
+    u32 unknown00;                              // Inferred role: sh matrix index; original member name unknown.
     u8 unknown04[3];                            // Inferred role: request states; original member name unknown.
     u32 unknown08;                              // Inferred role: current request state index; original member name unknown.
     DrLightObjGlobalIBL *m_drLightObjGlobalIBL; // Inferred role: light object; original member name unknown.
+
+    // Inferred role: resets the request states and sets the light object of the slot (nullptr frees it); original name unknown. Evidence: updateView stores the three states (2, 1, 0 in
+    // this order), `unknown08` and the object the same way in the free loop, the unlinked light loop and the loop that fills a free slot with a candidate.
+    void unknown004(DrLightObjGlobalIBL *obj) {
+      unknown04[2] = 0;
+      unknown04[1] = 0;
+      unknown04[0] = 0;
+      unknown08 = 0;
+      m_drLightObjGlobalIBL = obj;
+    }
   };
 
   // Inferred layout of the per view data; the original type name is unknown. Evidence: the constructor stores the
@@ -76,6 +87,7 @@ public:
   void updateUniformBlockImpl(int viewNum);
   void debugRender2D(int viewNum);
   bool findSlotByPosition(const mm::Vec3 &position, u32 &index, f32 *shMatrices, mm::Mat44 &world, mm::Vec3 &center) const;
+  DrRequetIBL unknown006(unknown002 &slot, int viewNum);
   void updateUB_IBLPos_WS(u8 *work, int viewNum);
   void render(DrShdLgtMan *man);
   void renderGlobalIBL(DrShdLgtMan *man);

@@ -1,5 +1,4 @@
-#include "dr/dr_pixl_man.h"
-
+#include <math.h>
 #include <string.h>
 
 #include "cloud/cloud_man.h"
@@ -13,6 +12,7 @@
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_deferred.h"
 #include "dr/dr_pixl_format.h"
+#include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_post_man.h"
@@ -48,6 +48,7 @@
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/cglib_uniform_array.h"
 #include "ml/cache_draw.h"
+#include "ml/dev_graph.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
@@ -57,6 +58,7 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_release.h"
 
@@ -411,6 +413,43 @@ void DrPixlMan::endSkyRenderTarget() {
 void DrPixlMan::setMainViewPort() {
   grlib::LibMainStateViewPort viewPort(0.0f, 0.0f, static_cast<f32>(m_drMan->unknown5b8->unknown18), static_cast<f32>(m_drMan->unknown5b8->unknown1c), 0.0f, 1.0f);
   grlib::CGLibState::setViewport(viewPort);
+}
+
+void DrPixlMan::renderBegin(int loop) {
+  DevGraph *devGraph = mm::mtl::PtrSingleton<DevGraph>::sys();
+  unknown7f0->m_drPixlPostMan->renderBegin();
+  mm::Col4 color = devGraph->unknown318;
+  color.r = powf(color.r, unknown00);
+  color.g = powf(color.g, unknown00);
+  color.b = powf(color.b, unknown00);
+  if (unknown7f0->unknown1d0 != nullptr && !(unknown7f0->unknown1d8 & unknown001_4)) {
+    const mm::Col4 *clearColor = m_drMan->unknown5b8->unknown00;
+    if (clearColor != nullptr) {
+      color = *clearColor;
+    }
+    unknown7f0->unknown1d0->clearTexture(color, static_cast<GrlClaerMask>(0xf));
+  }
+  unknown7f0->unknown00[4][0]->clearTexture(mm::Col4(1.0f, 1.0f, 1.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown00[0][0]->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown00[2][0]->clearTexture(mm::Col4(0.5f, 0.5f, 1.0f, 1.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown00[3][0]->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 1.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown00[1][0]->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown00[8][0]->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown00[18][0]->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->m_backFaceDepthTexture->clearTexture(mm::Col4(8160.125f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown150->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 1.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown158->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown160->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 1.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown168->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown7f0->unknown1a0[DrMan::s_nDblIdx]->clearDepth(false);
+  unknown7f0->unknown1b0->clearDepth(false);
+  if (unknown840) {
+    unknown830->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+    unknown838->clearTexture(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f), static_cast<GrlClaerMask>(0xf));
+    unknown840 = false;
+  }
+  unknown858 = 0;
+  unknown7f0->unknown138 = unknown7f0->unknown140 = unknown7f0->unknown00[5][0];
 }
 
 void DrPixlMan::resetRenderTarget() { unknown858 = 0; }

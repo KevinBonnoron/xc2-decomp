@@ -1,5 +1,4 @@
 #include "dr/dr_mdo_anim.h"
-#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <string.h>
@@ -7,12 +6,16 @@
 #include "dr/dr_anm_hermite.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_mat.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_etc_params.h"
+#include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_mat.h"
+#include "grlib/shd_util.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 
 namespace ml {
 
@@ -401,5 +404,91 @@ void DrMdoAnim::anmNodeParm_SclX(mm::Vec3 *transform, f32 value) { transform[2].
 void DrMdoAnim::anmNodeParm_SclY(mm::Vec3 *transform, f32 value) { transform[2].y = value; }
 
 void DrMdoAnim::anmNodeParm_SclZ(mm::Vec3 *transform, f32 value) { transform[2].z = value; }
+
+void DrMdoAnim::calcNodeAnim(DrResMdoInstPartsObj *parts, mm::Mat44 *matrices, f32 *work, const MdsMdlNodeAnmList *list, bool isOld) {
+  f32 frame = 0.0f;
+  if (parts != nullptr) {
+    if (isOld) {
+      frame = parts->getCalcOldNodeFrame();
+    } else {
+      frame = parts->getCalcNodeFrame();
+    }
+  }
+  unknown702 *nodeAnm = unknown30->unknown148;
+  if (list->unknown04 > 0) {
+    const unknown026 *node = reinterpret_cast<const unknown026 *>(reinterpret_cast<const u8 *>(nodeAnm->unknown00) + list->unknown08);
+    for (int i = 0; i < list->unknown04; i++, node++) {
+      mm::Mat44 rotation;
+      mm::Vec3 transform[3];
+      transform[0] = mm::Vec3(node->unknown00);
+      transform[1] = mm::Vec3(node->unknown10);
+      transform[2] = mm::Vec3(node->unknown20);
+      const MdsMdlNodeAnmInfo *info = reinterpret_cast<const MdsMdlNodeAnmInfo *>(reinterpret_cast<const u8 *>(nodeAnm->unknown00) + node->unknown84);
+      for (int j = 0; j < node->unknown88; j++, info++) {
+        s_pCallAnmNode[info->unknown00](transform, getNodeAnmHermiteAttr(info, frame));
+      }
+      if ((node->unknown82 & 7) != 0) {
+        bool isUnset;
+        if (node->unknown82 & 8) {
+          isUnset = true;
+        } else {
+          matrices[i].unknown010(transform[2]);
+          isUnset = false;
+        }
+        if (transform[1].z != 0.0f) {
+          if (isUnset) {
+            matrices[i].unknown017(transform[1].z);
+            isUnset = false;
+          } else {
+            rotation.unknown017(transform[1].z);
+            matrices[i].unknown002(rotation, matrices[i]);
+          }
+        }
+        if (transform[1].y != 0.0f) {
+          if (isUnset) {
+            matrices[i].setRotY(transform[1].y);
+            isUnset = false;
+          } else {
+            rotation.setRotY(transform[1].y);
+            matrices[i].unknown002(rotation, matrices[i]);
+          }
+        }
+        if (transform[1].x != 0.0f) {
+          if (isUnset) {
+            matrices[i].unknown016(transform[1].x);
+            isUnset = false;
+          } else {
+            rotation.unknown016(transform[1].x);
+            matrices[i].unknown002(rotation, matrices[i]);
+          }
+        }
+        if (isUnset) {
+          matrices[i].unknown010(transform[2]);
+        } else if (node->unknown82 & 8) {
+          rotation.unknown010(transform[2]);
+          matrices[i].unknown002(rotation, matrices[i]);
+        }
+      } else {
+        matrices[i].unknown010(transform[2]);
+      }
+      if (node->unknown82 & 0x10) {
+        transform[0] += node->unknown30 - matrices[i].unknown023(node->unknown30);
+      }
+      matrices[i].setTrans(mm::Vec3NA(transform[0]));
+      if (node->unknown82 & 0x20) {
+        matrices[i].unknown002(matrices[i], node->unknown40);
+      }
+      if (node->unknown80 != -1) {
+        matrices[i].unknown002(matrices[i], matrices[node->unknown80]);
+      }
+    }
+  }
+  if (list->unknown0c > 0) {
+    const u32 *indices = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(nodeAnm->unknown00) + list->unknown10);
+    for (int i = 0; i < list->unknown0c; work += 12, i++) {
+      grlib::ShdMat44TransposeMat34(work, matrices[indices[static_cast<u32>(i)]]);
+    }
+  }
+}
 
 } // namespace ml

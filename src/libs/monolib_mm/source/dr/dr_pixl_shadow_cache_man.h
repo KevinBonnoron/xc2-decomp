@@ -29,7 +29,11 @@ public:
     u8 _5864[0x5870 - 0x5864];
     mm::Mat44 unknown5870; // Inferred role: shadow matrix; original member name unknown.
     mm::Mat44 unknown58b0; // Inferred role: shadow matrix of the draw work info; original member name unknown.
-    u8 _58f0[0x5940 - 0x58f0];
+    u8 _58f0[0x5930 - 0x58f0];
+    s32 unknown5930;                            // Inferred role: grid position x; original member name unknown.
+    s32 unknown5934;                            // Inferred role: grid position y; original member name unknown.
+    f32 unknown5938;                            // Inferred role: texture offset x; original member name unknown.
+    f32 unknown593c;                            // Inferred role: texture offset y; original member name unknown.
     grlib::CGLibDepthTarget m_cGLibDepthTarget; // Inferred role: shadow direction depth target; original member name unknown.
   };
 

@@ -1,5 +1,7 @@
 #include "scn/scn_debug_manipu_scale.h"
 
+#include <math.h>
+
 #include "ml/attr_transform.h"
 #include "ml/cache_draw.h"
 #include "ml/event_view.h"
@@ -9,11 +11,14 @@
 #include "ml/threadval.h"
 #include "ml/win_view.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_line.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 
 namespace ml {
 
@@ -27,8 +32,8 @@ static mm::Mat44 getWithoutTranslation(const mm::Mat44 &source) {
 }
 
 ScnDebugManipuScale::ScnDebugManipuScale(Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale) : ScnDebugManipuObj(SCNMANIPU_UNKNOWN_2, scn, matrix, scale) {
-  unknown380 = 0;
-  unknown384 = 0;
+  unknown380.x = 0;
+  unknown380.y = 0;
   unknown388 = 7;
   unknown390 = mm::Vec3::zero;
 }
@@ -41,7 +46,7 @@ bool ScnDebugManipuScale::checkMouseButtonDown(EventView *event) {
   if (!unknown20 || (event->unknown28 & 1) != 0) {
     return false;
   }
-  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10);
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
   mm::Vec3 screen;
   ScnCamUtil::getScreenPos(screen, m_scn->getCam(event->unknown18), false, position);
   screen.z = 0.0f;
@@ -69,8 +74,8 @@ bool ScnDebugManipuScale::checkMouseButtonDown(EventView *event) {
     unknown388 = pick;
   }
   mm::Pnt<int> delta(static_cast<int>(screen.x) - event->unknown08.x, static_cast<int>(screen.y) - event->unknown08.y);
-  unknown380 = delta.x;
-  unknown384 = delta.y;
+  unknown380.x = delta.x;
+  unknown380.y = delta.y;
   unknown390 = mm::Vec3::zero;
   return true;
 }
@@ -348,16 +353,122 @@ void ScnDebugManipuScale::render(DebDraw *debDraw) {
       debDraw->setCol(0.0f, 0.8f, 0.8f, 1.0f);
     }
     debDraw->setOrtho();
-    debDraw->begin(3, 5);
-    debDraw->add(first);
-    debDraw->add(second);
-    debDraw->add(third);
-    debDraw->add(fourth);
-    debDraw->add(first);
-    debDraw->end();
+    unknown012(debDraw, first, second, third, fourth);
     break;
   }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: scale change of the drag of the whole object, the mouse move times the camera distance / 10000 in every component. User: ScnDebugManipuScale::checkMouseMove (1.0.0:
+// 0x710074b964). Written in the case (2 forms, the length by unknown007 or unknown005) the function has 645 instructions with 8 blocks in another order.
+static mm::Vec3 getDistanceScaleChange(f32 move, const mm::Vec3 &difference) {
+  f32 add = move * (sqrtf(difference.unknown005(difference)) / 10000.0f);
+  return mm::Vec3(add, add, add);
+}
+
+// Inferred role: adds change to scale and keeps every component at least 0.001; original name unknown.
+static void unknown096(mm::Vec3 &scale, const mm::Vec3 &change) {
+  scale += change;
+  if (scale.x < 0.001f) {
+    f32 add = 0.001f - scale.x;
+    scale += mm::Vec3(add, add, add);
+  }
+  if (scale.y < 0.001f) {
+    f32 add = 0.001f - scale.y;
+    scale += mm::Vec3(add, add, add);
+  }
+  if (scale.z < 0.001f) {
+    f32 add = 0.001f - scale.z;
+    scale += mm::Vec3(add, add, add);
+  }
+}
+
+bool ScnDebugManipuScale::checkMouseMove(EventView *event) {
+  if (!unknown20 || unknown18 == 0) {
+    return false;
+  }
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
+  ScnObjCam *cam = m_scn->getCam(event->unknown18);
+  mm::Pnt<int> mouse = event->unknown08;
+  mouse += unknown380;
+  mm::Line line;
+  ScnCamUtil::getScreenPos2Line3D(line, cam, mouse);
+  mm::Vec3 axis;
+  if (unknown18 != 7) {
+    switch (unknown18) {
+    case 1:
+    case 6:
+      mm::unknown029(axis, unknown30, mm::Vec3::unitX);
+      break;
+    case 2:
+    case 5:
+      mm::unknown029(axis, unknown30, mm::Vec3::unitY);
+      break;
+    case 3:
+    case 4:
+      mm::unknown029(axis, unknown30, mm::Vec3::unitZ);
+      break;
+    }
+    axis = mm::unknown019(unknownb0.m_back->m_attrTransform.unknown70, axis);
+    axis.unknown001();
+  }
+  switch (unknown18) {
+  case 1:
+  case 2:
+  case 3: {
+    mm::Line axisLine;
+    axisLine.unknown00 = axis;
+    axisLine.unknown10 = position;
+    mm::Vec3 point;
+    mm::Vec3 linePoint;
+    mm::Line::unknown001(axisLine, line, point, linePoint);
+    mm::Vec3 move = mm::unknown019(unknownb0.m_back->m_attrTransform.unknownb0, mm::unknown019(unknown70, point - position));
+    mm::Vec3 add = (move - unknown390) * 0.5f;
+    if (unknown18 == 1 || unknown18 == 2) {
+      add.z = 0.0f;
+    }
+    const bool isZeroX = unknown18 == 2 || unknown18 == 3;
+    if (isZeroX) {
+      add.x = 0.0f;
+    }
+    const bool isZeroY = unknown18 == 1 || unknown18 == 3;
+    if (isZeroY) {
+      add.y = 0.0f;
+    }
+    unknown096(unknownb0.m_back->m_attrTransform.unknown20, add);
+    unknown390 = move;
+    break;
+  }
+  case 4:
+  case 5:
+  case 6: {
+    mm::Plane plane;
+    plane.set(position, axis);
+    mm::Vec3 point;
+    plane.unknown003(point, line);
+    mm::Vec3 move = mm::unknown019(unknown70, point - position);
+    mm::Vec3 difference = move - unknown390;
+    f32 add = difference.unknown007() * 0.5f;
+    if (move.unknown005(move) < unknown390.unknown005(unknown390)) {
+      add = -add;
+    }
+    if (unknown18 == 4) {
+      unknown096(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, add, 0.0f));
+    } else if (unknown18 == 5) {
+      unknown096(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, 0.0f, add));
+    } else {
+      unknown096(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(0.0f, add, add));
+    }
+    unknown390 = move;
+    break;
+  }
+  case 7: {
+    unknown096(unknownb0.m_back->m_attrTransform.unknown20, getDistanceScaleChange(event->unknown10.x, cam->unknown70.m_front->unknown00.unknown10 - position));
+    break;
+  }
+  }
+  return true;
 }
 
 } // namespace ml
