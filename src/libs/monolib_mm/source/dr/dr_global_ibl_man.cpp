@@ -5,15 +5,15 @@
 
 namespace ml {
 
-DrGlobalIBLMan::DrGlobalIBLMan(DrMan *man, int index) : m_drMan(man), unknown08(index) {}
+DrGlobalIBLMan::DrGlobalIBLMan(DrMan *man, int index) : m_drMan(man), unknown08(index), unknown10(), unknown30(), unknown40() {}
 
 DrGlobalIBLMan::~DrGlobalIBLMan() { releaseAll(); }
 
 void DrGlobalIBLMan::releaseAll() {
-  unknown10[0].unknown003();
-  unknown10[1].unknown003();
-  unknown40.unknown003();
-  unknown30.unknown003();
+  unknown10[0].unknown005();
+  unknown10[1].unknown005();
+  unknown40.unknown005();
+  unknown30.unknown005();
 }
 
 DrGlobalIBLPack *DrGlobalIBLMan::createObj(const void *data) {
@@ -21,19 +21,19 @@ DrGlobalIBLPack *DrGlobalIBLMan::createObj(const void *data) {
     return nullptr;
   }
   DrGlobalIBLPack *pack = new (m_drMan->unknown10) DrGlobalIBLPack(data, unknown08);
-  unknown10[DrMan::s_nDblStockIdx].unknown002(pack);
+  unknown10[DrMan::s_nDblStockIdx].unknown004(pack);
   return pack;
 }
 
 void DrGlobalIBLMan::releaseObj(DrGlobalIBLPack *pack) { pack->unknown50 |= DrGlobalIBLPack::FLAG_UNKNOWN_30 << DrMan::s_nDblStockIdx; }
 
 void DrGlobalIBLMan::update() {
-  unknown40.unknown003();
+  unknown40.unknown005();
   s32 index = DrMan::s_nDblIdx;
   for (DrGlobalIBLPack *pack = unknown10[index].unknown00; pack != nullptr;) {
     pack->resourceInit();
     DrGlobalIBLPack *next = pack->unknown10;
-    unknown30.unknown002(pack);
+    unknown30.unknown004(pack);
     pack = next;
   }
   unknown10[index].unknown00 = nullptr;
@@ -42,9 +42,9 @@ void DrGlobalIBLMan::update() {
   while (pack != nullptr) {
     if (pack->unknown50 & (DrGlobalIBLPack::FLAG_UNKNOWN_30 << index)) {
       DrGlobalIBLPack *next = pack->unknown10;
-      unknown30.unlink(pack);
+      unknown30.unknown001(pack);
       pack->release();
-      unknown40.unknown002(pack);
+      unknown40.unknown004(pack);
       pack = next;
     } else {
       pack->update();

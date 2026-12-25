@@ -296,9 +296,7 @@ void GfMenuObjDrEquip2::SlotListener::reciveEvent(const ui::EventData &event, u3
     GfMenuItemList *equipList = m_menuObjDrEquip2->unknown30;
     GfMenuObjOperationInfo::setActionEnable(handle, 9, equipList->getContents(equipList->getIndex(false)).unknown04 != 0);
     refreshItemList(owner, m_menuObjDrEquip2->unknown40, m_menuObjDrEquip2->unknown48, m_menuObjDrEquip2->m_menuDriverList, m_menuObjDrEquip2->unknown24, selected);
-    if (previous != -1 && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:

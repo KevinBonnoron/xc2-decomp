@@ -13,6 +13,7 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_sphere.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -78,8 +79,24 @@ void ScnCamUtil::getSphereScreenRadius(mm::Sphere &sphere, const ScnObjCam *cam,
   sphere.scale = mm::Vec3(screenRadius, screenRadius, screenRadius);
 }
 
-// Calls the vec3 overload (0x7100742e08), which is declared only: its body is a near miss (10 differing rows in the schedule of the
-// head), so it is not in the tree.
+void ScnCamUtil::getScreenPos2Line3D(mm::Vec3 &origin, mm::Vec3 &direction, const ScnObjCam *cam, const mm::Pnt<int> &screen) {
+  if (cam == nullptr) {
+    return;
+  }
+  const ScnObjCam::RENDER_INFO *info = cam->unknown70.m_front;
+  mm::Vec3 device;
+  mm::Vec3 viewLocal(0.0f, 0.0f, -info->m_targetDist);
+  CamUtil::getViewLocalToDeviceCoord(device, info->unknown160, viewLocal);
+  info = cam->unknown70.m_front;
+  const mm::Vec2 position(screen.x, screen.y);
+  const mm::Pnt<int> &size = info->unknown1e0;
+  device += mm::Vec3(-((position.x - size.x / 2) / size.x * 2.0f * info->unknown1f0), (position.y - size.y / 2) / size.y * 2.0f / info->unknown1f0, 0.0f);
+  CamUtil::getDeviceCoordToViewLocal(viewLocal, info->unknown160, device);
+  cam->unknown70.m_front->unknown00.unknown70.unknown031(direction, viewLocal);
+  direction -= cam->unknown70.m_front->unknown00.unknown10;
+  origin = cam->unknown70.m_front->unknown00.unknown10;
+}
+
 void ScnCamUtil::getScreenPos2Line3D(mm::Line &line, const ScnObjCam *cam, const mm::Pnt<int> &screen) {
   if (cam == nullptr) {
     return;

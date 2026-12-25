@@ -1,5 +1,6 @@
 #include "dr/dr_environment_man.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -28,12 +29,12 @@
 #include "dr/dr_pixl_shadow_man.h"
 #include "dr/dr_pixl_shadow_obj.h"
 #include "dr/dr_pixl_shadow_obj_spt.h"
-#include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "dr/dr_res_wrk_clip_list.h"
 #include "dr/dr_shd_lgt_clustered.h"
 #include "dr/dr_shd_lgt_hybrid.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
+#include "ml/align.h"
 #include "ml/file_res_th.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
@@ -120,17 +121,14 @@ DrEnvironmentMan::~DrEnvironmentMan() {
       res->Release();
     }
   }
-  if (m_drEnvColiMan != nullptr) {
-    delete m_drEnvColiMan;
-    m_drEnvColiMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drEnvColiMan);
   releaseAll();
 }
 
 // 1.0.0: 0x71007df930. Layout evidence for the retyping of the members: the game indexes the request lists with a 16-byte stride (`add x21, x19, x22, lsl #4`, then
 // `ldr x20, [x21, #0x28]!` and `stp xzr, xzr, [x21]`), so unknown28 holds two lists, not four loose pointers, and it links and unlinks objects of the lists at 0x48 and 0x58 with
 // the first/last steps of DrResChankList (unknown004, unknown001); DrEnvironmentMan::releaseAll deletes each list with the loop of its unknown005. Measured with clang 3.9:
-// written with the dr_res_list.h templates on the loose first/last members the function has 136 instructions against the game's 137 (`add x21, x19, #72` hoisted before
+// written with helpers on loose first/last members the function has 136 instructions against the game's 137 (`add x21, x19, #72` hoisted before
 // the first loop, where the game forms the address of unknown48 only for the last loop).
 void DrEnvironmentMan::update() {
   updateCameraLight();
@@ -265,10 +263,7 @@ void DrEnvironmentObjLgt::releaseLgt() {
     unknown200 = 0;
   }
   releaseTexture();
-  if (unknown180 != nullptr) {
-    mtl::MemManager::deallocate(unknown180, 0, false);
-    unknown180 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown180);
 }
 
 void DrEnvironmentObjLgt::resourceInit() { setupLgt(unknown150); }
@@ -349,13 +344,13 @@ void DrEnvironmentObjLgt::setupLgt(int screen) {
     }
     size += objTable->unknown00 * sizeof(DrEnvironmentLgtList);
     size += objTable->unknown00 * sizeof(DrEnvironmentLgtList *) * 2;
-    size = unknown990(size);
+    size = unknown990<32>(size);
     int bitSize = (unknown1fc / 32 + 1) * sizeof(u32);
-    size += unknown990(bitSize);
+    size += unknown990<32>(bitSize);
   }
   if (header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_16) {
     size += sizeof(DrResWrkClipList);
-    size = unknown990(size);
+    size = unknown990<32>(size);
     size += DrResWrkClipList::calcWorkSize(base, header->unknown2c);
   } else {
     m_drResWrkClipList = nullptr;
@@ -372,7 +367,7 @@ void DrEnvironmentObjLgt::setupLgt(int screen) {
         new (&m_drLightObjAmb[i]) DrLightObjAmb(m_drMan->m_drPixlMan);
       }
       offset += objTable->unknown10 * sizeof(DrLightObjAmb);
-      offset += (0x10 - offset % 0x10) % 0x10;
+      offset = unknown990<16>(offset);
     }
     unknown1e8 = objTable->unknown10;
     if (objTable->unknown14 != 0) {
@@ -381,7 +376,7 @@ void DrEnvironmentObjLgt::setupLgt(int screen) {
         new (&m_drLightObjDir[i]) DrLightObjDir(m_drMan->m_drPixlMan);
       }
       offset += objTable->unknown14 * sizeof(DrLightObjDir);
-      offset += (0x10 - offset % 0x10) % 0x10;
+      offset = unknown990<16>(offset);
     }
     unknown1ec = objTable->unknown14;
     if (objTable->unknown18 != 0) {
@@ -390,7 +385,7 @@ void DrEnvironmentObjLgt::setupLgt(int screen) {
         new (&m_drLightObjPnt[i]) DrLightObjPnt(m_drMan->m_drPixlMan);
       }
       offset += objTable->unknown18 * sizeof(DrLightObjPnt);
-      offset += (0x10 - offset % 0x10) % 0x10;
+      offset = unknown990<16>(offset);
     }
     unknown1f0 = objTable->unknown18;
     if (objTable->unknown1c != 0) {
@@ -399,7 +394,7 @@ void DrEnvironmentObjLgt::setupLgt(int screen) {
         new (&m_drLightObjSpt[i]) DrLightObjSpt(m_drMan->m_drPixlMan);
       }
       offset += objTable->unknown1c * sizeof(DrLightObjSpt);
-      offset += (0x10 - offset % 0x10) % 0x10;
+      offset = unknown990<16>(offset);
     }
     unknown1f4 = objTable->unknown1c;
     if ((header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_7) && objTable->unknown2c != 0) {
@@ -408,7 +403,7 @@ void DrEnvironmentObjLgt::setupLgt(int screen) {
         new (&m_drLightObjLocalIBL[i]) DrLightObjLocalIBL();
       }
       offset += objTable->unknown2c * sizeof(DrLightObjLocalIBL);
-      offset += (0x10 - offset % 0x10) % 0x10;
+      offset = unknown990<16>(offset);
       unknown1f8 = objTable->unknown2c;
     }
   }
@@ -442,17 +437,17 @@ void DrEnvironmentObjLgt::setupLgt(int screen) {
     offset += objTable->unknown00 * sizeof(DrEnvironmentLgtList *);
     unknown1a8 = reinterpret_cast<DrEnvironmentLgtList **>(static_cast<u8 *>(unknown180) + offset);
     offset += objTable->unknown00 * sizeof(DrEnvironmentLgtList *);
-    offset += (0x20 - offset % 0x20) % 0x20;
+    offset = unknown990<32>(offset);
     unknown188 = reinterpret_cast<u32 *>(static_cast<u8 *>(unknown180) + offset);
     int bitSize = (unknown1fc / 32 + 1) * sizeof(u32);
-    offset += unknown990(bitSize);
+    offset += unknown990<32>(bitSize);
 
     setupLights(this, header, objTable, screen);
   }
   if (header->unknown28 & LgtFileHeader::FLAG_UNKNOWN_16) {
     m_drResWrkClipList = reinterpret_cast<DrResWrkClipList *>(static_cast<u8 *>(unknown180) + offset);
     offset += sizeof(DrResWrkClipList);
-    offset += (0x20 - offset % 0x20) % 0x20;
+    offset = unknown990<32>(offset);
     m_drResWrkClipList->setupWork(static_cast<u8 *>(unknown180) + offset, reinterpret_cast<const u8 *>(m_lgtFileHeader), header->unknown2c);
   }
   unknown1e0 = 0;
@@ -675,7 +670,7 @@ void DrEnvironmentObjLgt::setupCalcMatrix() {
 
 void DrEnvironmentObjLgt::updatePosLgt() {
   u32 size = (unknown1fc / 32 + 1) * sizeof(u32);
-  memset(unknown188, 0, size + (32 - size % 32) % 32);
+  memset(unknown188, 0, unknown990<32>(size));
   unknown007();
   if (m_drResWrkClipList != nullptr) {
     m_drResWrkClipList->update(m_drMan->m_drCalcMan->m_drCalcClipMan);

@@ -837,9 +837,7 @@ void GfMenuObjCharSelect::CharListener::reciveEvent(const ui::EventData &event, 
       unknown012(acc, "IMG_char_bl_img@01", selected == 1);
       unknown012(acc, "IMG_char_bl_img@02", selected == 2);
       unknown012(acc, "IMG_char_bl_img@03", selected == 3);
-      if (previous != -1 && selected != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, selected);
     }
     break;
   }

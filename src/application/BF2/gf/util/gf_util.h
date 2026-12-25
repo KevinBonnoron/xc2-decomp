@@ -6,6 +6,7 @@ namespace mm {
 struct Mat44;
 struct Quat;
 struct Vec3;
+template <typename T> struct Pnt;
 } // namespace mm
 
 namespace gf {
@@ -15,6 +16,8 @@ bool getScreenPos(mm::Vec3 &screenPos, const mm::Vec3 &position);
 void getEulerRotateModel(mm::Vec3 &euler, const mm::Quat &quat);
 void getEulerRotateCamera(mm::Vec3 &euler, const mm::Quat &quat);
 bool isInsideView(const mm::Vec3 &position, f32 radius);
+void getScreenPos2Line3D(mm::Vec3 &start, mm::Vec3 &direction, const mm::Pnt<int> &screen);
+bool getScreenCenterHitCollision(mm::Vec3 &hit, const mm::Pnt<int> &screen);
 void getViewLocalToDeviceCoord(mm::Vec3 &device, const mm::Mat44 &frustum, const mm::Vec3 &local);
 void getDeviceCoordToViewLocal(mm::Vec3 &local, const mm::Mat44 &frustum, const mm::Vec3 &device);
 bool getHitCollision(mm::Vec3 &hit, const mm::Vec3 &start, const mm::Vec3 &end);

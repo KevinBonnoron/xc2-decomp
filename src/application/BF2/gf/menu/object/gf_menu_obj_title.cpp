@@ -11,7 +11,6 @@
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -231,11 +230,7 @@ void GfMenuObjTitle::initialize() {
 // __LINE__ must be 112 as in the original file: it is the line argument of operator new.
 #line 112
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(unknown001, main);
     u32 keyWait = acc.searchChild("LAY_keywait");
     u32 list = acc.searchChild("LAY_list");
@@ -246,9 +241,7 @@ void GfMenuObjTitle::initialize() {
   s_NoSaveData = version != SAVE_UNKNOWN_237915;
   acc.setDispChild(version == SAVE_UNKNOWN_237915, "IMG_Logo");
   {
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    unknown50 = ui::UISelectObjList::create(createParam);
+    unknown50 = unknown185();
   }
   unknown28.clear();
   for (u32 i = 0; i < 5; i++) {

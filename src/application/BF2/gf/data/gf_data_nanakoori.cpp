@@ -137,7 +137,7 @@ u32 GfDataNanakoori::getClearMissionForSpecial() {
       MISSION_UNKNOWN_210,
   };
 
-  for (u32 i = 0; i < sizeof(unknown006) / sizeof(unknown006[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown006); i++) {
     u32 offset = getNanakooriMissionClearFlg1Offset(unknown006[i]);
     if (offset != 0 && GfGameFlag::getLocal(1, offset) != 0) {
       clearMissionForSpecial += 1;
@@ -163,7 +163,7 @@ u32 GfDataNanakoori::getClearMissionForLive() {
       MISSION_UNKNOWN_207,
   };
 
-  for (u32 i = 0; i < sizeof(unknown007) / sizeof(unknown007[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown007); i++) {
     u32 offset = getNanakooriMissionClearFlg1Offset(unknown007[i]);
     if (offset != 0 && GfGameFlag::getLocal(1, offset) != 0) {
       clearMissionForLive += 1;
@@ -195,7 +195,7 @@ u32 GfDataNanakoori::getClearMissionForLesson() {
       MISSION_UNKNOWN_192,
   };
 
-  for (u32 i = 0; i < sizeof(unknown008) / sizeof(unknown008[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown008); i++) {
     u32 offset = getNanakooriMissionClearFlg1Offset(unknown008[i]);
     if (offset != 0 && GfGameFlag::getLocal(1, offset) != 0) {
       clearMissionForLesson += 1;

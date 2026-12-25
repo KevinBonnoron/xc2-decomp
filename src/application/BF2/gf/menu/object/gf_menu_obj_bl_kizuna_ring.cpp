@@ -29,7 +29,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_pointer.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
@@ -86,48 +85,28 @@ void GfMenuObjBlKizunaRing::initialize() {
 // __LINE__ must be 191 as in the original file: it is the line argument of operator new.
 #line 191
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 ring = acc.searchChild("LAY_kizunaring");
 // __LINE__ must be 197 as in the original file: it is the line argument of operator new.
 #line 197
   RingListener *ringListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RingListener(this);
-  ringListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(ring, ringListener);
-  if (ringListener != nullptr) {
-    ringListener->release();
-  }
+  unknown173(ring, ringListener);
   u32 ringBase = acc.searchChild("LAY_kizunaring_base");
 // __LINE__ must be 201 as in the original file: it is the line argument of operator new.
 #line 201
   RingPadListener *ringPadListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RingPadListener(this);
-  ringPadListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(ringBase, ringPadListener);
-  if (ringPadListener != nullptr) {
-    ringPadListener->release();
-  }
+  unknown173(ringBase, ringPadListener);
   u32 skillInfo = acc.searchChild("LAY_skillinfo");
 // __LINE__ must be 205 as in the original file: it is the line argument of operator new.
 #line 205
   SkillDetailListener *skillDetailListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SkillDetailListener(this);
-  skillDetailListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(skillInfo, skillDetailListener);
-  if (skillDetailListener != nullptr) {
-    skillDetailListener->release();
-  }
+  unknown173(skillInfo, skillDetailListener);
   u32 skillStockInfo = acc.searchChild("LAY_skillstock_info");
 // __LINE__ must be 215 as in the original file: it is the line argument of operator new.
 #line 215
   BladeSkillInfoListener *bladeSkillInfoListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BladeSkillInfoListener(this);
-  bladeSkillInfoListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(skillStockInfo, bladeSkillInfoListener);
-  if (bladeSkillInfoListener != nullptr) {
-    bladeSkillInfoListener->release();
-  }
+  unknown173(skillStockInfo, bladeSkillInfoListener);
   ui::UISelectObjList::CreateParam param;
   param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
   unknown28 = ui::UISelectObjList::create(param);

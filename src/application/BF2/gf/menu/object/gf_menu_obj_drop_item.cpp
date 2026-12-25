@@ -10,7 +10,6 @@
 #include "mm_math/mm_pnt.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_str.h"
 #include "ui/ui_util.h"
 
@@ -50,11 +49,7 @@ void GfMenuObjDropItem::initialize() {
 // __LINE__ must be 94 as in the original file: it is the line argument of operator new.
 #line 94
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
   }
   ui::UIObjectAcc(unknown18).setTerm();
   GfMenuObject::initialize();

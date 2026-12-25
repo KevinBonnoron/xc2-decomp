@@ -149,14 +149,9 @@ bool GfMenuObjBladeBook::seqOpenImage() {
   u32 blade = GfMenuReference::getReferenceBladeID(0);
   select.setLayout(image.unknown10, "bl_img01");
   {
-    mm::Vec2 scale;
     GfMenuObjUtil::ImageParam imageParam;
     if (GfMenuObjUtil::getImageParam(1, blade, imageParam, 1)) {
-      image.getScale(scale);
-      scale.x = imageParam.unknown04 * scale.x;
-      scale.y = imageParam.unknown04 * scale.y;
-      image.setScale(scale);
-      GfMenuObjUtil::addPos(image.unknown10, imageParam.unknown00, imageParam.unknown02);
+      unknown181(image, imageParam);
     }
   }
   image.setAlpha(1.0f);

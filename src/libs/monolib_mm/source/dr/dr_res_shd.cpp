@@ -32,8 +32,8 @@ void DrResShdMpf::setShaderParam() {
   unknown08[2] = 1;
   unknown08[0] = 0;
   unknown08[1] = 1;
-  unknown08[3] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_MpfWet");
-  unknown08[4] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_MpfOld");
+  unknown08[3] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MpfWet");
+  unknown08[4] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MpfOld");
   unknown08[5] = 1;
   unknown08[6] = 0;
   unknown08[7] = 2;
@@ -364,31 +364,31 @@ void DrResShdObjMot::setupShader() { m_drShdDataObj->setupShader(0u); }
 void DrResShdObjMot::motblur_motObj() {
   unknown08[0] = 0;
   unknown08[1] = 1;
-  unknown08[2] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
-  unknown08[3] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
+  unknown08[2] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  unknown08[3] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
 }
 
 void DrResShdObjMot::motblur_motObjTex() {
   unknown08[0] = 0;
   unknown08[1] = 1;
-  unknown08[2] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
-  unknown08[3] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
-  unknown08[4] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getTextureLocation("tex");
+  unknown08[2] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  unknown08[3] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  unknown08[4] = m_drShdDataObj->unknown001()->getTextureLocation("tex");
 }
 
 void DrResShdObjMot::motblur_notObj() {
-  unknown08[0] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_MDL1");
-  unknown08[1] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_MDL2");
-  unknown08[2] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
-  unknown08[3] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
+  unknown08[0] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MDL1");
+  unknown08[1] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MDL2");
+  unknown08[2] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  unknown08[3] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
 }
 
 void DrResShdObjMot::motblur_notObjTex() {
-  unknown08[0] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_MDL1");
-  unknown08[1] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_MDL2");
-  unknown08[2] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
-  unknown08[3] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_VPam");
-  unknown08[4] = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getTextureLocation("tex");
+  unknown08[0] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MDL1");
+  unknown08[1] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MDL2");
+  unknown08[2] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  unknown08[3] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  unknown08[4] = m_drShdDataObj->unknown001()->getTextureLocation("tex");
 }
 
 void (DrResShdObjMot::*DrResShdObjMot::s_callMotObjSet[])() = {

@@ -1,4 +1,5 @@
 #include "dr/irrvol.h"
+#include "mtl/mem_release.h"
 
 #include <algorithm>
 #include <math.h>
@@ -135,16 +136,10 @@ DrIrrVolCascade::DrIrrVolCascade(const SGlobalInfo *globalInfo, u32 index, const
 
 DrIrrVolCascade::~DrIrrVolCascade() {
   for (int i = 0; i < 81; i++) {
-    if (unknown20[i] != nullptr) {
-      delete unknown20[i];
-      unknown20[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown20[i]);
   }
   memset(unknown2a8, 0, sizeof(unknown2a8));
-  if (m_drIrrVolResMan != nullptr) {
-    delete m_drIrrVolResMan;
-    m_drIrrVolResMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drIrrVolResMan);
 }
 
 void DrIrrVolCascade::createSector(void *buffer, u32 index) {}
@@ -190,10 +185,7 @@ void DrIrrVolCascade::createResources() {
     }
   }
   unknown550[0] = unknown550[1] = true;
-  if (unknown890 != nullptr) {
-    delete[] unknown890;
-    unknown890 = nullptr;
-  }
+  MTL_SAFE_DELETE_ARRAY(unknown890);
   u32 count = unknown5c0[0] * unknown5c0[1] * unknown5c0[2];
   unknown890 = new (DrMan::get()->unknown14) int[count];
   std::fill(unknown890, unknown890 + count, -1);
@@ -245,10 +237,7 @@ void DrIrrVolCascade::updateSectorResources(const mm::Vec3 &position) {
         int sectorX = resource->unknown24 / unknown54c;
         int sectorZ = resource->unknown24 % unknown54c;
         if (getSectorResourceIndex(sectorX, sectorZ) < 0) {
-          if (unknown20[i] != nullptr) {
-            delete unknown20[i];
-            unknown20[i] = nullptr;
-          }
+          MTL_SAFE_DELETE(unknown20[i]);
           resource->m_drIrrVolResMan->releaseSector(resource);
           unknown2a8[i] = nullptr;
         }
@@ -608,10 +597,7 @@ DrIrrVolResObj::~DrIrrVolResObj() {
   if (m_fileHandleTh != nullptr) {
     DevFileTh::cancel(m_fileHandleTh, false);
   }
-  if (unknown10 != nullptr) {
-    mtl::MemManager::deallocate(unknown10, 0, false);
-    unknown10 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown10);
 }
 
 void DrIrrVolResMan::releaseSector(DrIrrVolResObj *resObj) {
@@ -648,10 +634,7 @@ void DrIrrVolResMan::destroy() {
     delete *it;
   }
   unknown78.unknown001();
-  if (unknown10 != nullptr) {
-    mtl::MemManager::deallocate(unknown10, 0, false);
-    unknown10 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown10);
 }
 
 void DrIrrVolResMan::setupHeader(EventFileTh *event) {

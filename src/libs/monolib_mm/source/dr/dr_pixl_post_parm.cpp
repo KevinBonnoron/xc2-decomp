@@ -9,6 +9,7 @@
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
+#include "ml/align.h"
 
 namespace ml {
 
@@ -103,8 +104,8 @@ void DrPixlPostParm::calcReductionBuffer(int &width, int &height) {
   if (unknownfb3) {
     width = static_cast<int>(width * unknownfc0);
     height = static_cast<int>(height * unknownfc4);
-    width += -width & 7;
-    height += -height & 7;
+    width = unknown991<8>(width);
+    height = unknown991<8>(height);
   }
 }
 
@@ -136,8 +137,8 @@ bool DrPixlPostParm::isReductionBuffer(const DrCalcGpuCost *gpuCost, bool isAuto
       scaleY = percentY * 0.01f;
       int bufferWidth = static_cast<int>(width * scaleX);
       int bufferHeight = static_cast<int>(height * scaleY);
-      bufferWidth += -bufferWidth & 7;
-      bufferHeight += -bufferHeight & 7;
+      bufferWidth = unknown991<8>(bufferWidth);
+      bufferHeight = unknown991<8>(bufferHeight);
       f32 aspectX = (bufferWidth + 0.1f) / width;
       f32 aspectY = (bufferHeight + 0.1f) / height;
       if (fabsf(aspectX - unknownfc0) >= 0.01f || fabsf(aspectY - unknownfc4) >= 0.01f || !unknownfb3) {

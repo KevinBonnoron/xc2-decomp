@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "mm_math/mm_col3.h"
 #include "types.h"
 
@@ -20,15 +21,14 @@ public:
   void releaseGblFog(DrFogObj *fog);
   bool isFogOn() const;
 
-  DrMan *m_drMan;      // Inferred role: dr man; original member name unknown.
-  DrFogObj *unknown08; // Inferred role: first fog; original member name unknown.
-  DrFogObj *unknown10; // Inferred role: last fog; original member name unknown.
-  mm::Col3 unknown18;  // Inferred role: color; original member name unknown.
-  mm::Col3 unknown24;  // Inferred role: side color; original member name unknown.
-  mm::Col3 unknown30;  // Inferred role: sun color; original member name unknown.
-  f32 unknown3c;       // Inferred role: near; original member name unknown.
-  f32 unknown40;       // Inferred role: far; original member name unknown.
-  f32 unknown44;       // Inferred role: str; original member name unknown.
+  DrMan *m_drMan;                     // Inferred role: dr man; original member name unknown.
+  DrResChankList<DrFogObj> unknown08; // Inferred role: fogs; original member name unknown.
+  mm::Col3 unknown18;                 // Inferred role: color; original member name unknown.
+  mm::Col3 unknown24;                 // Inferred role: side color; original member name unknown.
+  mm::Col3 unknown30;                 // Inferred role: sun color; original member name unknown.
+  f32 unknown3c;                      // Inferred role: near; original member name unknown.
+  f32 unknown40;                      // Inferred role: far; original member name unknown.
+  f32 unknown44;                      // Inferred role: str; original member name unknown.
   f32 unknown48;
   f32 unknown4c;
   f32 unknown50;

@@ -29,9 +29,7 @@ void StateFieldWallMove::leave(GfComBehaviorPc *behavior, ai::State *next) {
     message.unknown50 = 3;
     StateUtilField::sendMessageWallChilds(*property, message);
   }
-  property->unknown80 = mm::Vec3::zero;
-  property->unknown90 = 0.0f;
-  property->unknown94 = 0.0f;
+  property->unknown012();
 }
 
 void StateFieldWallMove::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {

@@ -1882,20 +1882,20 @@ void GmkPhantom::create(const CreateInfo &info) {
   coliInfo.m_coliUserData = this;
   switch (info.unknown00) {
   case SHAPE_TYPE_UNKNOWN_1: {
-    fw::unknown131 shape(info.unknown30[0]);
+    fw::unknown131 shape(info.unknown30.x);
     coliInfo.unknown80 = &shape;
     unknown78 = fw::ColiObject::createColiPhantom(coliInfo, mm::mtl::IntrusivePtr<fw::ReferenceFrame>());
     break;
   }
   case SHAPE_TYPE_UNKNOWN_2: {
-    fw::unknown132 shape(info.unknown30[0], info.unknown30[1]);
+    fw::unknown132 shape(info.unknown30.x, info.unknown30.y);
     shape.unknown0c = false;
     coliInfo.unknown80 = &shape;
     unknown78 = fw::ColiObject::createColiPhantom(coliInfo, mm::mtl::IntrusivePtr<fw::ReferenceFrame>());
     break;
   }
   case SHAPE_TYPE_UNKNOWN_3: {
-    fw::unknown133 shape(mm::Vec3(info.unknown30[0], info.unknown30[1], info.unknown30[2]));
+    fw::unknown133 shape(mm::Vec3(info.unknown30.x, info.unknown30.y, info.unknown30.z));
     shape.unknown10.unknown10 = false;
     coliInfo.unknown80 = &shape;
     unknown78 = fw::ColiObject::createColiPhantom(coliInfo, mm::mtl::IntrusivePtr<fw::ReferenceFrame>());

@@ -4,6 +4,7 @@
 #include "anm/anm_blender.h"
 #include "anm/anm_control.h"
 #include "fw/fw_update_info.h"
+#include "mm_mtl/reference_object.h"
 
 namespace fw {
 
@@ -11,12 +12,7 @@ AnimControlUpdater::AnimControlUpdater() : unknown18(nullptr) {}
 
 AnimControlUpdater::~AnimControlUpdater() { unbind(); }
 
-void AnimControlUpdater::unbind() {
-  if (unknown18 != nullptr) {
-    unknown18->release();
-    unknown18 = nullptr;
-  }
-}
+void AnimControlUpdater::unbind() { mm::mtl::safeRelease(unknown18); }
 
 void AnimControlUpdater::bind(anm::Control *control) {
   unbind();
@@ -30,12 +26,7 @@ AnimBlenderUpdater::AnimBlenderUpdater() : unknown18(nullptr) {}
 
 AnimBlenderUpdater::~AnimBlenderUpdater() { unbind(); }
 
-void AnimBlenderUpdater::unbind() {
-  if (unknown18 != nullptr) {
-    unknown18->release();
-    unknown18 = nullptr;
-  }
-}
+void AnimBlenderUpdater::unbind() { mm::mtl::safeRelease(unknown18); }
 
 void AnimBlenderUpdater::bind(anm::Blender *blender) {
   unbind();
@@ -49,12 +40,7 @@ AnimAsmUpdater::AnimAsmUpdater() : unknown18(nullptr) {}
 
 AnimAsmUpdater::~AnimAsmUpdater() { unbind(); }
 
-void AnimAsmUpdater::unbind() {
-  if (unknown18 != nullptr) {
-    unknown18->release();
-    unknown18 = nullptr;
-  }
-}
+void AnimAsmUpdater::unbind() { mm::mtl::safeRelease(unknown18); }
 
 void AnimAsmUpdater::bind(anm::ASMControl *asmControl) {
   unbind();

@@ -9,6 +9,7 @@
 #include "libs/movie/movie_decoder_player.h"
 #include "libs/movie/stream_reader.h"
 #include "libs/movie/video_renderer.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/mem_manager.h"
@@ -336,11 +337,7 @@ movie::Status VideoRenderer::Open(movie::Decoder *decoder, int unknown01, int un
 }
 
 s64 VideoRenderer::GetVideoPostDelayUs() {
-  if (m_videoPostDelayUs < 2000) {
-    m_videoPostDelayUs = 2000;
-  } else if (m_videoPostDelayUs > 300000) {
-    m_videoPostDelayUs = 300000;
-  }
+  mm::clampRef<s64>(m_videoPostDelayUs, 2000, 300000);
   return m_videoPostDelayUs;
 }
 

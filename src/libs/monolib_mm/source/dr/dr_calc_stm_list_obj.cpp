@@ -1,5 +1,6 @@
 #include "dr/dr_calc_stm_list_obj.h"
 
+#include <sched.h>
 #include <string.h>
 
 #include "dr/dr_calc_tex_stream_man.h"
@@ -11,6 +12,7 @@
 #include "mm_mtl/hash.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "nn/os.h"
 
 namespace ml {
@@ -72,12 +74,7 @@ struct unknown776 {
 };
 
 // Inferred role: releases the memory block of the tables; original name unknown.
-static inline void unknown779(DrCalcStmListObj *list) {
-  if (list->unknown20 != nullptr) {
-    mtl::MemManager::deallocate(list->unknown20, 0, false);
-    list->unknown20 = nullptr;
-  }
-}
+static inline void unknown779(DrCalcStmListObj *list) { MTL_SAFE_FREE(list->unknown20); }
 
 // Inferred role: allocates the memory block of the tables; original name unknown. A `size_t` argument cast to `u32` here: the game keeps the 64 bit
 // size computation of the new version header and masks it for the call (0x71008b5720).
@@ -275,10 +272,7 @@ DrCalcStmListObj::~DrCalcStmListObj() {
   DrCalcTexStreamMan::get()->releaseFreeObj(unknown48);
   DrCalcTexStreamMan::get()->releaseFreeObj(unknown50);
   unknowna0 = 0;
-  if (unknown20 != nullptr) {
-    mtl::MemManager::deallocate(unknown20, 0, false);
-    unknown20 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown20);
 }
 
 void DrCalcStmListObj::initInfo() {

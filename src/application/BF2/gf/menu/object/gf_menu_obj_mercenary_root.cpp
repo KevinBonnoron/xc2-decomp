@@ -9,7 +9,6 @@
 #include "gf/sound/gf_sound.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -47,11 +46,7 @@ void GfMenuObjMercenaryRoot::initialize() {
 // __LINE__ must be 88 as in the original file: it is the line argument of operator new.
 #line 88
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   GfMenuObjMainMenu2::setCloseKeyEnable(false);
   GfMenuObject::initialize();
 }

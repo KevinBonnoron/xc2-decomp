@@ -10,6 +10,7 @@
 #include "dr/dr_mpf_work_auto_inf.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
 #include "grlib/cglib_vtx_instans.h"
+#include "ml/align.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
@@ -267,7 +268,7 @@ void DrMdoCtlMpfWork::createPosBillRenderList(_wkMpfObjSelect *select, grlib::CG
   }
   u32 offset = instans->unknown08;
   if ((offset & 0x1f) != 0) {
-    offset += -offset & 0x1f;
+    offset = unknown991<32>(offset);
     instans->unknown08 = offset;
   }
   void *buffer = instans->getNextInstansBuff();
@@ -408,7 +409,7 @@ void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGL
   }
   u32 offset = instans->unknown08;
   if ((offset & 0x1f) != 0) {
-    offset += -offset & 0x1f;
+    offset = unknown991<32>(offset);
     instans->unknown08 = offset;
   }
   void *buffer = instans->getNextInstansBuff();

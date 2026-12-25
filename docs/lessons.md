@@ -1241,3 +1241,31 @@ of the anm IK solvers gave eight names that way.
   above the other. More than 130 spellings of the sum itself had not moved it.
 - **Repeated loops become a member.** The eight loops of `DrMdoAnim::updateAnim` (361) are four small functions which `updateAnimFast` and `updateAnimEnd` share.
 - **Work on a family, not on a list.** Sibling functions compared side by side gave about twenty matches in a day; the same number of old drafts edited one by one gave none.
+
+### A matched callee can have the wrong form (2026-12-26, evening)
+
+- **A small function which matches alone can still block the functions which inline it.** `DrPixlMan::setToneStr` (53) matched in two forms; only the one which reads the member again inside its branch gives the operand order
+  of the `fmul` in `updateByRenderTarget` (196) and `updateByCompute` (192). When the last rows of a caller lie in an inlined body, change the callee and measure both.
+- **The place and the way of a call count.** `destroyVoiceAll` (78) calls `addStop` through a pointer to member (`std::bind` in `mm::mtl::for_each`) and comes before it in the file: the callee is then inlined before it is
+  optimized. The addresses give the order.
+- **`std::abs(x)` of `<cmath>` keeps `fabs; fcmp #0`.** `fabsf` folds the comparison into a test of `x`.
+- **`mm::min`, `mm::max` and `mm::clamp` take references, so the order of their arguments is the order of the compare.** `x > 1 ? 1 : x` is `mm::min(1, x)`, `x < y ? x : y` is `mm::min(x, y)`.
+- **A bit test on a raw table is not an inline function.** With any parameter kinds 25 to 66 functions stop matching: only a macro or a member of the table (`ml::DrResBitTbl`) is transparent.
+- **Two registers exchanged, or two spill slots of equal weight, are a comparison of live range lengths.** `llc -debug-only=regalloc` gives the two numbers: score the variants against them instead of counting rows.
+
+### Sisters, common runs and stale drafts (2026-12-26, night)
+
+- **Look for the nearest matched function in the game before writing.** Comparing masked opcodes (4-grams, or runs of 26 instructions and more) finds the sister of an open function: `createInstantMdl` is `createMdl`,
+  `createTargetEnemy` is `createReferenceRoute`, `CamEvaPlayerEff::update` is `CharaEvaPlayerEff::update`. Take the source of the sister and change only what the game changes. A run which is a whole matched function is a
+  call: `checkInvalid` contains `setPlayInfoStop`.
+- **A draft written before a shared helper is stale.** Replacing the computations written by hand took `updateNomOcc` (1288) from 263 rows to one instruction, `integrateMoveNormal` (434) from 11 rows to 2 and
+  `debugRenderer` (576) from 32 to a match. Do that before any other edit.
+- **`m.unknown031(p, p)` and `p = m.unknown023(p)` give different float registers**, and so do `scale * vector` (free operator, a copy scaled in place) and `vector * scale`: the values built by a constructor keep debug
+  values, which stop the A57 load balancing of the `fmul` chains. The order of the terms of a sum counts too.
+- **A missing inline accessor changes the stack slots of later calls.** clang inlines the last call of the list in the place of the one it has just inlined, so `getMdlMan()` before two `new` exchanges their temporaries
+  (`setupMpfResource`, 115).
+- **An argument which the callee ignores is kept when the callee is inline and dropped when it is external in the same unit.** The caller of `checkInvalid` lost one instruction until the function became inline. Inline
+  functions stand among the templates at the end of the unit in the game.
+- **A callee which is only declared can change its caller.** Once it is defined, clang knows that its parameters are not captured and keeps values in registers across the call.
+- **A thunk which differs from its function shows the layout of a member.** `this - N` folds with the next offset only when it lands on an element of an array: `GmkPhantom::CreateInfo` has a structure of three floats.
+- **A pointer read at each use and not kept in a local** closed `render_applyLUT` (395); the reverse closed `setupSeamMapHead`. Try both for each pointer which several calls share.

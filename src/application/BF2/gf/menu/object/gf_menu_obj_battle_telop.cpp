@@ -10,7 +10,6 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -57,19 +56,11 @@ void GfMenuObjBattleTelop::initialize() {
 // __LINE__ must be 133 as in the original file: it is the line argument of operator new.
 #line 133
   MainListener *telop = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  telop->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_telop"), telop);
-  if (telop != nullptr) {
-    telop->release();
-  }
+  unknown179(main, "LAY_telop", telop);
 // __LINE__ must be 136 as in the original file: it is the line argument of operator new.
 #line 136
   UniteComboListener *combo = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) UniteComboListener(this);
-  combo->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_fusion_combo"), combo);
-  if (combo != nullptr) {
-    combo->release();
-  }
+  unknown179(main, "LAY_fusion_combo", combo);
   attachExternalCall(unknown001, main.unknown10);
   {
     ui::UIObjectAcc bonus(main.unknown10, "LAY_fusion_bonus");

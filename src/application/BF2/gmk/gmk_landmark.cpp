@@ -225,6 +225,8 @@ void GmkLandmarkManager::removeGmkLandmark(GmkLandmark *landmark) {
   }
 }
 
+void GmkLandmark::onLeavePhantom(const IGmkPhantomEventListener::OnLeaveInfo &info) { endEvent(); }
+
 const GmkLandmark *GmkLandmarkManager::findFirstAddedGmkLandmarkByCategory(u8 category) const {
   for (mm::mtl::IntrusiveList<GmkLandmark>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
     if (it.get()->getBdatInfo()->unknown02 == category) {
