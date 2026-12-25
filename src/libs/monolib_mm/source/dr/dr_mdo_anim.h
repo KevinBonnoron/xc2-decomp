@@ -62,8 +62,10 @@ struct MdsMdlNodeAnmList {
   u32 unknown08; // Inferred role: offset of the nodes; original member name unknown.
   s32 unknown0c; // Inferred role: matrix index num; original member name unknown.
   u32 unknown10; // Inferred role: offset of the matrix indices; original member name unknown.
+  u8 _14[0x2c - 0x14];
 };
 
+static_assert(sizeof(MdsMdlNodeAnmList) == 0x2c, "");
 static_assert(offsetof(MdsMdlNodeAnmList, unknown04) == 0x04, "");
 static_assert(offsetof(MdsMdlNodeAnmList, unknown08) == 0x08, "");
 static_assert(offsetof(MdsMdlNodeAnmList, unknown0c) == 0x0c, "");
