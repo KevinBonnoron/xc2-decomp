@@ -968,15 +968,7 @@ void GfComBehaviorEnemy::execTurnCmdToGoal() {
   m_behaviorEnemyField.getMoveDir(direction);
   direction.y = 0.0f;
   if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
-    f32 length = direction.unknown007();
-    if (length <= 0.000001f) {
-      direction = mm::Vec3::zero;
-    } else {
-      f32 inverse = 1.0f / length;
-      direction.x = inverse * direction.x;
-      direction.y = inverse * direction.y;
-      direction.z = inverse * direction.z;
-    }
+    direction.unknown001();
   }
 
   execTurnCmd(atan2f(direction.x, direction.z));

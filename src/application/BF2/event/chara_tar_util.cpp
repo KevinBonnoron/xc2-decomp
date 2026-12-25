@@ -69,9 +69,9 @@ mm::Vec3 CharaTarUtil::calcTarget(const mm::Vec3 &position, const mm::Vec3 &eyeP
     eyeDir.unknown001();
   }
   f32 posYaw = -atan2f(posDir.x, -posDir.z) - rotation;
-  f32 posPitch = atan2f(posDir.y, sqrtf(posDir.x * posDir.x + posDir.z * posDir.z));
+  f32 posPitch = atan2f(posDir.y, posDir.unknown008());
   f32 eyeYaw = -atan2f(eyeDir.x, -eyeDir.z) - rotation;
-  f32 eyePitch = atan2f(eyeDir.y, sqrtf(eyeDir.x * eyeDir.x + eyeDir.z * eyeDir.z));
+  f32 eyePitch = atan2f(eyeDir.y, eyeDir.unknown008());
   posPitch = unknown001(posPitch);
   posYaw = unknown001(posYaw);
   eyePitch = unknown001(eyePitch);
@@ -93,7 +93,7 @@ mm::Vec3 CharaTarUtil::calcTarget(const mm::Vec3 &position, const mm::Vec3 &eyeP
 mm::Vec3 CharaTarUtil::calcWeight(const mm::Vec3 &position, const mm::Vec3 &target, f32 rotation) {
   mm::Vec3 diff = target - position;
   f32 yaw = -atan2f(diff.x, -diff.z) - rotation;
-  f32 pitch = atan2f(diff.y, sqrtf(diff.x * diff.x + diff.z * diff.z));
+  f32 pitch = atan2f(diff.y, diff.unknown008());
   pitch = unknown001(pitch);
   yaw = unknown001(yaw);
   mm::clampRef(pitch, -0.5235988f, 0.5235988f);

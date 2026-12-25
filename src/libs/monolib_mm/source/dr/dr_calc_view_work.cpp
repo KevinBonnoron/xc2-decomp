@@ -205,7 +205,7 @@ void DrCalcViewWork::begin(int loop) {
   unknown2c0 = unknown280 * unknown180;
   mm::Vec3 forward = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, 1.0f));
   forward.unknown002();
-  f32 forwardLength = sqrtf(forward.x * forward.x + forward.z * forward.z);
+  f32 forwardLength = forward.unknown008();
   f32 forwardSlope = sqrtf(forwardLength * forwardLength + forward.y * forward.y);
   f32 forwardScale = 1.0f / forwardSlope;
   f32 forwardCos = forwardLength * forwardScale;
@@ -213,7 +213,7 @@ void DrCalcViewWork::begin(int loop) {
   f32 pitch = atan2f(forwardSin, forwardCos);
   mm::Vec3 side = mm::unknown019(unknown00, mm::Vec3(-1.0f, 0.0f, 0.0f));
   side.unknown002();
-  f32 sideLength = sqrtf(side.x * side.x + side.z * side.z);
+  f32 sideLength = side.unknown008();
   f32 sideSlope = sqrtf(sideLength * sideLength + side.y * side.y);
   f32 sideScale = 1.0f / sideSlope;
   f32 sideCos = sideLength * sideScale;

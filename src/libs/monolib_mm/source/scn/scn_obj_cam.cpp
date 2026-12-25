@@ -326,7 +326,7 @@ void ScnObjCam::setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 
   }
   info->m_targetDist = delta.unknown007();
   info->unknown00.unknownf0.y = -atan2f(delta.x, -delta.z);
-  info->unknown00.unknownf0.x = atan2f(delta.y, sqrtf(delta.x * delta.x + delta.z * delta.z));
+  info->unknown00.unknownf0.x = atan2f(delta.y, delta.unknown008());
   updateViewMatrix(true);
 }
 

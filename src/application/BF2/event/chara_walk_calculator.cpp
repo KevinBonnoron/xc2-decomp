@@ -49,7 +49,7 @@ void CharaWalkCalculator::setup(TYPE type, const mm::Vec3 &from, const mm::Vec3 
   }
   unknown50 = mm::Vec3(unknown40.x, 0.0f, unknown40.z);
   unknown60 = getBlend((unknown00 & FLAG_UNKNOWN_1) != 0);
-  unknown64 = calcTotalFrame(sqrtf(delta.x * delta.x + delta.z * delta.z));
+  unknown64 = calcTotalFrame(delta.unknown008());
   unknown70 = from;
   unknown80 = 0.0f;
   unknown84 = 0.0f;

@@ -210,15 +210,7 @@ void GfBehaviorEnemyField::getMoveDir(mm::Vec3 &direction) const {
   }
 
   if (!direction.unknown003()) {
-    f32 length = direction.unknown007();
-    if (length <= 0.000001f) {
-      direction = mm::Vec3::zero;
-    } else {
-      f32 inverse = 1.0f / length;
-      direction.x = inverse * direction.x;
-      direction.y = inverse * direction.y;
-      direction.z = inverse * direction.z;
-    }
+    direction.unknown001();
   }
 }
 

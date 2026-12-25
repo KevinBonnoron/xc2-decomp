@@ -646,6 +646,15 @@ struct alignas(16) Mat44 {
                 (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2]);
   }
 
+  // Inferred role: mm::unknown019 as a member, a direction rotated by the upper 3x3; original name unknown.
+  // Evidence: the angle arm of event::ObjectCamera::updateSyncFreeCam (1.0.0: 0x710011410c): the inverse it reads keeps a stack slot of its own, so it is the object of the call; passed to
+  // mm::unknown019 the temporary ends with the expression and its slot is shared.
+  Vec3 unknown026(const Vec3 &vector) const {
+    return Vec3(vector.x * rows[0][0] + vector.y * rows[1][0] + vector.z * rows[2][0],
+                vector.x * rows[0][1] + vector.y * rows[1][1] + vector.z * rows[2][1],
+                vector.x * rows[0][2] + vector.y * rows[1][2] + vector.z * rows[2][2]);
+  }
+
   // Copy with an alignment check of the source (1.0.0: assert at line 195 of the original header).
 #line 194
   Mat44(const Mat44 &ma) {

@@ -205,15 +205,7 @@ void IDColiInputUtil::getRay(IDColiInput &input, const IDColiInput &source, cons
   posData->unknown011(start, source.unknown70);
   mm::Vec3 direction;
   posData->unknown080(direction, source.unknown80);
-  f32 length = direction.unknown007();
-  if (length <= 0.000001f) {
-    direction = mm::Vec3::zero;
-  } else {
-    f32 inverse = 1.0f / length;
-    direction.x = inverse * direction.x;
-    direction.y = inverse * direction.y;
-    direction.z = inverse * direction.z;
-  }
+  direction.unknown001();
   f32 scale = posData->unknown012() * IDColiObj::OBJ_CALC_RADIUS;
   getRay(input, start, direction, source.unknown90 * scale, scale * source.unknown94, false);
   input.unknowna0 = source.unknowna0;

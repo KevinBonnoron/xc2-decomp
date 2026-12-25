@@ -42,7 +42,7 @@ mm::Vec2 CharaSetTar::calcLensUV(const mm::Vec3 &from, const mm::Vec3 &to) {
 mm::Vec2 CharaSetTar::vec2rot(const mm::Vec3 &direction) {
   mm::Vec2 rotation;
   rotation.y = -atan2f(direction.x, -direction.z);
-  rotation.x = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+  rotation.x = atan2f(direction.y, direction.unknown008());
   return rotation;
 }
 

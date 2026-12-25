@@ -159,7 +159,7 @@ bool GfFieldLookIk::isCondMatched(const mm::Vec3 &target) const {
   mm::Quat rotation = acc.getWorldTransformNoSync().unknown10;
   mm::Quat::inverse(rotation);
   mm::Vec3 local = rotation.rotate(direction);
-  f32 pitch = mm::unknown003(fabsf(atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z))));
+  f32 pitch = mm::unknown003(fabsf(atan2f(local.y, local.unknown008())));
   if (unknown14 < pitch) {
     return false;
   }

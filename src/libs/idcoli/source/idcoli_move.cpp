@@ -105,15 +105,7 @@ void IDColiMove::setupParms(const mm::Vec3 &move) {
     unknown1a0.x = -moveX;
     unknown1a0.y = 0.0f;
     unknown1a0.z = -moveZ;
-    f32 length = unknown1a0.unknown007();
-    if (length <= 0.000001f) {
-      unknown1a0 = mm::Vec3::zero;
-    } else {
-      f32 scale = 1.0f / length;
-      unknown1a0.x = scale * unknown1a0.x;
-      unknown1a0.y = scale * unknown1a0.y;
-      unknown1a0.z = scale * unknown1a0.z;
-    }
+    unknown1a0.unknown001();
     unknown1f3 = true;
   } else {
     unknown1f3 = false;
@@ -991,15 +983,7 @@ void IDColiMove::calcColiShapeParms() {
         push *= unknown1b8 - length;
       } else {
         mm::Vec3 direction = push;
-        f32 directionLength = direction.unknown007();
-        if (directionLength <= 0.000001f) {
-          direction = mm::Vec3::zero;
-        } else {
-          f32 directionScale = 1.0f / directionLength;
-          direction.x = directionScale * direction.x;
-          direction.y = directionScale * direction.y;
-          direction.z = directionScale * direction.z;
-        }
+        direction.unknown001();
         const mm::Vec3 &normal = unknown10.unknownc0[i];
         if (direction.unknown005(normal) <= -0.9888f) {
           push = normal;
@@ -1153,15 +1137,7 @@ bool IDColiMove::calcColiSubShapeParms() {
         push *= unknown1b8 - length;
       } else {
         mm::Vec3 direction = push;
-        f32 directionLength = direction.unknown007();
-        if (directionLength <= 0.000001f) {
-          direction = mm::Vec3::zero;
-        } else {
-          f32 directionScale = 1.0f / directionLength;
-          direction.x = directionScale * direction.x;
-          direction.y = directionScale * direction.y;
-          direction.z = directionScale * direction.z;
-        }
+        direction.unknown001();
         const mm::Vec3 &normal = unknown10.unknownc0[i];
         if (direction.unknown005(normal) <= -0.9888f) {
           push = normal;

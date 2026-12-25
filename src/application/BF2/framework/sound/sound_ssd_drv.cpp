@@ -634,15 +634,7 @@ void SoundSsdDriver::setListeningPoint(const mm::Mat44 &matrix) {
     mm::Vec3 forward(matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f - matrix.rows[2][0],
                      matrix.rows[0][1] * 0.0f + matrix.rows[1][1] * 0.0f - matrix.rows[2][1],
                      matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f - matrix.rows[2][2]);
-    f32 length = forward.unknown007();
-    if (length <= 0.000001f) {
-      forward = mm::Vec3::zero;
-    } else {
-      f32 scale = 1.0f / length;
-      forward.x = forward.x * scale;
-      forward.y = forward.y * scale;
-      forward.z = scale * forward.z;
-    }
+    forward.unknown001();
     unknown28->SetOrientation(ssd::Vec3(forward.x, forward.y, forward.z), ssd::Vec3(0.0f, 1.0f, 0.0f));
     m_listeningPoint = matrix;
   }
