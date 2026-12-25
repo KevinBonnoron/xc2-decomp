@@ -209,7 +209,7 @@ struct unknown513 {
   f32 unknown10; // Inferred role: normal x; original member name unknown.
   f32 unknown14; // Inferred role: normal y; original member name unknown.
   f32 unknown18; // Inferred role: normal z; original member name unknown.
-  u8 _1c[0x20 - 0x1c];
+  f32 unknown1c; // Inferred role: fade alpha, updated by createAutoBillRenderList; original member name unknown.
 };
 
 static_assert(sizeof(unknown513) == 0x20, "");

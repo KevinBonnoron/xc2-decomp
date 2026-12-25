@@ -94,7 +94,8 @@ bool ObjectEffect::OnManiStartPos(IManiCallback::StartParam &param) {
   inverse.unknown014(original);
   mm::Mat44 current;
   current.unknown007(getPos());
-  mm::Mat44 relative = current * inverse;
+  mm::Mat44 relative;
+  relative.unknown008(current, inverse);
   param.unknown00 = original;
   param.unknown40 = relative;
   return true;

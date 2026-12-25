@@ -17,6 +17,19 @@ class DrPixlRenderTarget;
 
 class IDrDrawWorkInfo {
 public:
+  // Inferred role: the red, green and blue sh matrices of one light probe, handed out as a list from the red one; original type and member names unknown. Evidence:
+  // DrShdLgtGlobalIBL::updateView (1.0.0: 0x710089428c) clears the red one apart (stp, 0x7100894b4c) and the other two with one memset of 0x80 (0x7100894b68): the list is
+  // pointer arithmetic from the first of three members. An array clears all 0xc0 bytes at once, and we get 677 instructions against 682 for: an array member (indexed, through
+  // a pointer or a reference, as row 1 of a [2][3] array or elements 3 to 5 of a [6] array), an array inside this type with operator[] or a pointer accessor, a function or
+  // member function taking `Mat44 *` or the three members, and the three members or a by-index switch passed directly. `(&unknown00)[i]` gives one wrong branch target.
+  struct unknown001 {
+    mm::Mat44 unknown00;
+    mm::Mat44 unknown40;
+    mm::Mat44 unknown80;
+
+    mm::Mat44 *unknown002() { return &unknown00; }
+  };
+
   // The members up to m_shadowTex are set by DrPixlMan::beforUpdate (1.0.0: 0x710083e3f0) from the render targets of the pixel manager.
   DrPixlRenderTarget *unknown00;        // Inferred role: render target 5; original member name unknown.
   grlib::CGLibDepthTarget *unknown08;   // Inferred role: main depth target; original member name unknown.
@@ -54,8 +67,8 @@ public:
   mm::Vec3 unknown270;    // Inferred role: view space direction, copied from DrLightMan::unknown140; original member name unknown.
   mm::Col3 unknown280[2]; // Inferred role: cloud plane colors; original member name unknown.
   u8 _298[0x2a0 - 0x298];
-  mm::Mat44 unknown2a0[3]; // Inferred role: spherical harmonics matrices; original member name unknown.
-  u8 _360[0x420 - 0x360];
+  mm::Mat44 unknown2a0[3];     // Inferred role: spherical harmonics matrices; original member name unknown.
+  unknown001 unknown360;       // Inferred role: sh matrices of the lowest priority global IBL, written by DrShdLgtGlobalIBL::updateView; original member name unknown.
   mm::Mat44 m_shadowMatrix[3]; // Name from CloudCalcParams::getShadowMatrix; original member name unknown.
   f32 m_shadowOfs[3];          // Name from CloudCalcParams::getShadowOfs; original member name unknown.
   f32 unknown4ec;              // Role unknown; original member name unknown.
@@ -93,6 +106,8 @@ static_assert(offsetof(IDrDrawWorkInfo, unknown250) == 0x250, "");
 static_assert(offsetof(IDrDrawWorkInfo, unknown260) == 0x260, "");
 static_assert(offsetof(IDrDrawWorkInfo, unknown270) == 0x270, "");
 static_assert(offsetof(IDrDrawWorkInfo, m_fogTbl) == 0x1d4, "");
+static_assert(offsetof(IDrDrawWorkInfo, unknown360) == 0x360, "");
+static_assert(sizeof(IDrDrawWorkInfo::unknown001) == 0xc0, "");
 static_assert(offsetof(IDrDrawWorkInfo, m_shadowMatrix) == 0x420, "");
 static_assert(offsetof(IDrDrawWorkInfo, m_shadowOfs) == 0x4e0, "");
 static_assert(offsetof(IDrDrawWorkInfo, unknown4ec) == 0x4ec, "");

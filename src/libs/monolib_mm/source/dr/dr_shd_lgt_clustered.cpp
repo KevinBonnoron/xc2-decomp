@@ -1,21 +1,43 @@
 #include "dr/dr_shd_lgt_clustered.h"
-#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <string.h>
 
+#include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_fog_man.h"
+#include "dr/dr_ini_sys.h"
+#include "dr/dr_light_man.h"
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_deferred.h"
+#include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_post_man.h"
+#include "dr/dr_pixl_post_obj_tssao.h"
+#include "dr/dr_pixl_post_parm.h"
+#include "dr/dr_pixl_render_target.h"
+#include "dr/dr_pixl_shadow_raytrace.h"
+#include "dr/dr_pixl_tile_parm.h"
+#include "dr/dr_shd_data_list.h"
+#include "dr/dr_shd_lgt_man.h"
+#include "dr/dr_shd_lgt_obj.h"
+#include "dr/dr_shd_man.h"
+#include "dr_shd_lgt_uniform.h"
+#include "grlib/cglib_color_ctl.h"
+#include "grlib/cglib_shader.h"
+#include "grlib/cglib_texture_buffer.h"
+#include "grlib/shd_util.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -292,6 +314,302 @@ void DrShdLgtClustered::setLightListData(u32 index, int data) { unknown20[unknow
 u8 DrShdLgtClustered::getLightListData(u32 index) { return unknown20[unknown08].m_lightListData[index]; }
 
 void DrShdLgtClustered::endLightList() { unknown20[unknown08].unknowna8.updateData(); }
+
+// Inferred role: fills the toon directional light block of the light uniforms and returns it as floats. It differs from the helper of DrShdLgtTileBasedDr in the normalization of the sun direction.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Single user: DrShdLgtClustered::render (0x71008926a4). Tried: the block written out in render, 1114 of 1115.
+static f32 *setToonLightParams(mm::Vec4 *light, const DrPixlPostParm *postParm, const DrLightMan *lightMan, const DrCalcViewWork *viewWork, s32 lightCount) {
+  light[0].x = postParm->unknown2a4;
+  light[0].y = postParm->unknown2a8;
+  light[0].z = postParm->getToonDirLightScale();
+  light[0].w = postParm->unknown2ac;
+  mm::Vec4 zeroVec = mm::Vec4::zero;
+  light[1].x = 1.0f;
+  light[1].y = postParm->unknown2e4;
+  light[1].z = postParm->unknown2ec;
+  light[1].w = postParm->unknown2b0;
+  light[3] = zeroVec;
+  f32 maxValue = postParm->unknown2fc;
+  light[3].x = postParm->unknown300 > maxValue ? maxValue : postParm->unknown300;
+  f32 range = maxValue - light[3].x;
+  light[3].y = 1.0f / (range > 0.000001f ? range : 0.000001f);
+  light[2] = zeroVec;
+  f32 intensity = 0.0f;
+  if (postParm->unknown106a) {
+    intensity = postParm->unknown2f4;
+  }
+  light[2].w = intensity < 0.999f ? intensity : 0.999f;
+  if (lightCount != 0) {
+    f32 sunX = lightMan->unknown110.x;
+    f32 lx = lightMan->unknown150.x;
+    f32 ly = lightMan->unknown150.y;
+    f32 lz = lightMan->unknown150.z;
+    f32 sunZ = lightMan->unknown110.z;
+    if (postParm->unknown2dc == 1) {
+      mm::Vec3 view3(lx * viewWork->unknown40.rows[0][0] + ly * viewWork->unknown40.rows[1][0] + lz * viewWork->unknown40.rows[2][0],
+                     lx * viewWork->unknown40.rows[0][1] + ly * viewWork->unknown40.rows[1][1] + lz * viewWork->unknown40.rows[2][1],
+                     lx * viewWork->unknown40.rows[0][2] + ly * viewWork->unknown40.rows[1][2] + lz * viewWork->unknown40.rows[2][2]);
+      view3.unknown001();
+      light[2].x = view3.x;
+      light[2].y = view3.y;
+      light[2].z = view3.z;
+      mm::Vec3 horizontal(lx, 0.0f, lz);
+      if (sqrtf(horizontal.unknown005(horizontal)) > 0.00001f) {
+        horizontal.unknown006();
+        mm::Vec3 sun(-sunX, 0.0f, -sunZ);
+        sun.unknown006();
+        light[1].z = (0.5f - horizontal.unknown005(sun) * 0.5f) * postParm->unknown2e0;
+      } else {
+        light[1].z = 0.0f;
+      }
+    } else {
+      mm::Vec3 view3(lx * viewWork->unknown40.rows[0][0] + ly * viewWork->unknown40.rows[1][0] + lz * viewWork->unknown40.rows[2][0],
+                     lx * viewWork->unknown40.rows[0][1] + ly * viewWork->unknown40.rows[1][1] + lz * viewWork->unknown40.rows[2][1],
+                     lx * viewWork->unknown40.rows[0][2] + ly * viewWork->unknown40.rows[1][2] + lz * viewWork->unknown40.rows[2][2]);
+      view3.unknown001();
+      light[2].x = view3.x;
+      light[2].y = view3.y;
+      light[2].z = view3.z;
+      light[1].x = 0.0f;
+      light[1].y = 0.0f;
+      light[1].z = 0.0f;
+    }
+  }
+  return &light[0].x;
+}
+
+// Inferred role: sets a shader declaration by its name.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Single user: DrShdLgtClustered::render (0x71008926a4). Tried: the calls written out in render, 1114 of 1115.
+static void setDeclarationByName(DrShdLgtObj *shader, const char *name, u32 value) { shader->setDeclarationIdx(shader->getDeclarationOfs(name), value); }
+
+// Inferred role: view space direction towards a directional light and its intensity.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Single user: DrShdLgtClustered::render (0x71008926a4). Tried: the block written out in render, 1077 of 1115.
+static void setViewLightDir(mm::Vec4 &out, const mm::Mat44 &view, const mm::Vec3 &dir, const f32 &w) {
+  mm::Vec3 view3 = mm::unknown019(view, -dir);
+  view3.unknown001();
+  out.x = view3.x;
+  out.y = view3.y;
+  out.z = view3.z;
+  out.w = w;
+}
+
+void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  s32 cate = unknown08;
+  DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
+  DrFogMan *fogMan = m_drMan->m_drFogMan;
+  u32 fogDecl = 1;
+  if (!fogMan->isFogOn()) {
+    fogDecl = 2;
+  } else if (m_drMan->unknown120[m_drMan->unknown1c98]->unknown105d || m_drMan->unknown120[m_drMan->unknown1c98]->unknown105c) {
+    fogDecl = 2;
+  }
+  u32 wetDecl = 1;
+  if (!(postParm->unknown1090 > 0.0f)) {
+    wetDecl = postParm->unknown10a0 > 0.0f ? 1 : 2;
+  }
+  bool isFit = m_drMan->unknown1e11;
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  bool flag1d6f = m_drMan->unknown1d6f;
+  s32 lightCount = lightMan->unknown168;
+  DrPixlRenderTarget *colorTarget = unknown18 ? m_drMan->m_drPixlMan->getPixlObj(2) : m_drMan->m_drPixlMan->getPixlObj(5);
+  unknown002 &view = unknown20[cate];
+  grlib::CGLibDblUniformBlock &uniform = view.unknowne0;
+  unknown009 *params = static_cast<unknown009 *>(uniform.getBuff());
+  grlib::ShdMat44TransposeMat44(params->unknown00, viewWork->unknown1c0);
+  if (!unknown18) {
+    unknown063(params->unknown40, pixlMan->unknown7f0->m_drPixlDeferred->getShadowMapTexture());
+    f32 halfWidth = static_cast<f32>(colorTarget->unknownbc) * 0.5f;
+    f32 halfHeight = static_cast<f32>(colorTarget->unknownc0) * 0.5f;
+    params->unknown50 = halfWidth;
+    params->unknown54 = halfHeight;
+    params->unknown58 = 1.0f / halfWidth;
+    params->unknown5c = 1.0f / halfHeight;
+    params->unknown60 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown17c;
+    params->unknown64 = 0.0f;
+    f32 blend = 1.0f - m_drMan->unknown120[m_drMan->unknown1c98]->unknown190;
+    params->unknown68 = mm::clamp(blend, 0.0f, 1.0f);
+    params->unknown6c = m_drMan->unknown120[m_drMan->unknown1c98]->unknown184;
+    f32 toneRatio = m_drMan->m_drPixlMan->unknown7f0->unknown19c / (postParm->unknownc0[0] + 0.0001f);
+    f32 toneScale = 1.0f / m_drMan->m_drPixlMan->unknown7f0->unknown188;
+    params->unknown70 = m_drMan->m_drPixlMan->unknown00;
+    params->unknown74 = toneRatio;
+    params->unknown78 = 0.0f;
+    params->unknown7c = 0.0f;
+    params->unknown80 = toneScale;
+    params->unknown84 = 1.0f - postParm->unknown198;
+    params->unknown88 = toneScale;
+    params->unknown8c = m_drMan->unknown120[m_drMan->unknown1c98]->unknown18c;
+    mm::Vec4 light[6];
+    grlib::ShdF32SetF32Array(params->unknown90, setToonLightParams(light, postParm, lightMan, viewWork, lightCount), 16);
+    s32 dirCount = lightMan->unknown168;
+    grlib::ShdF32SetF32Array(params->unknownd0, unknown061(light, lightMan, dirCount, flag1d6f), 8);
+    const mm::Vec3 *dir = lightMan->unknown190;
+    const f32 *intensity = lightMan->unknown1b0;
+    for (int i = 0; i < 2; i++, ++dir, ++intensity) {
+      if (i >= dirCount) {
+        light[i].x = 1.0f;
+        light[i].y = 0.0f;
+        light[i].z = 0.0f;
+        light[i].w = 0.0f;
+      } else {
+        setViewLightDir(light[i], viewWork->unknown40, *dir, *intensity);
+      }
+    }
+    grlib::ShdF32SetF32Array(params->unknownf0, &light[0].x, 8);
+    unknown062(params->unknown110, postParm->unknown1030, lightMan->unknown160);
+    {
+      mm::Vec4 vec;
+      vec.x = lightMan->unknown160;
+      vec.z = 0.0f;
+      vec.w = 0.0f;
+      vec.y = 1.0f - lightMan->unknown160;
+      grlib::ShdF32SetVec4(params->unknown120, &vec.x);
+    }
+    {
+      mm::Vec4 vec;
+      vec.x = viewWork->unknown40.rows[1][0];
+      vec.y = viewWork->unknown40.rows[1][1];
+      vec.z = viewWork->unknown40.rows[1][2];
+      vec.w = 0.0f;
+      grlib::ShdVec4SetVec4(params->unknown130, vec);
+    }
+    {
+      f32 wet10a0 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown10a0;
+      f32 wetDamp = postParm->unknown1094;
+      // Read through the accessor into two locals, which gives the product below its operand order.
+      mm::Vec2 wetPair = postParm->unknown002();
+      f32 wetThird = wetPair.x;
+      f32 wetScale = wetPair.y;
+      wetDamp = 1.0f - wetDamp;
+      if (wetDamp > 0.99f) {
+        wetDamp = 0.99f;
+      }
+      f32 wet1090 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown1090;
+      mm::Vec4 wetness[2];
+      wetness[0] = mm::Vec4(wet1090, wetDamp, wetThird, wet1090 * wetScale);
+      wetness[1] = mm::Vec4(1.25f / (1.0f - wetDamp), wet10a0, 0.0f, 0.0f);
+      grlib::ShdF32SetF32Array(params->unknown140, &wetness[0].x, 8);
+    }
+    grlib::ShdF32SetF32Array(params->unknown160, fogMan->unknown60, 24);
+    {
+      mm::Vec4 vec;
+      f32 rainFar = 1.0f - postParm->unknown10cc;
+      f32 rainNear = 1.0f - postParm->unknown10c8;
+      f32 rainRange = rainNear - rainFar;
+      vec.y = 1.0f / (rainRange > 0.001f ? rainRange : 0.001f);
+      vec.x = -rainFar;
+      vec.z = postParm->unknown10d0;
+      vec.w = 0.0f;
+      grlib::ShdF32SetVec4(params->unknown1c0, &vec.x);
+    }
+  }
+  uniform.updateData();
+  if (m_drMan->unknown1da4 != 1 || unknown18) {
+    if (view.unknown150 + view.unknown154 == 0) {
+      return;
+    }
+    if (view.unknown158 == 0) {
+      return;
+    }
+  }
+  DrShdLgtObj *shader = &shdLgtMan->unknown18[0][unknown18];
+  u32 passCount = unknown18 ? 1 : 5;
+  u32 i = 0;
+  for (; i < passCount; ++i) {
+    if (unknown18) {
+      shader->shaderSetup(&m_drResFetch);
+      m_drMan->m_drPixlMan->selectSubtractLightRenderTarget();
+      grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_0, 0, 0, 1, 0);
+    } else {
+      setDeclarationByName(shader, "matId", i + 1);
+      setDeclarationByName(shader, "ENABLE_FOG", fogDecl);
+      setDeclarationByName(shader, "ENABLE_WET_SURFACE", wetDecl);
+      setDeclarationByName(shader, "HALF_BUFF_FITTING", isFit ? 1 : 2);
+      shader->shaderSetup(&m_drResFetch);
+      m_drMan->m_drPixlMan->selectLightRenderTarget();
+    }
+    m_drMan->m_drShdMan->m_drShdDataList->bindTriangleTex();
+    uniform.setUniformBlock(0);
+    view.unknown00.setUniformBlock(1);
+    view.unknown38.setUniformBlock(2);
+    view.unknown70.setStorageBuffer(0);
+    view.unknown118.setStorageBuffer(1);
+    view.unknowna8.setStorageBuffer(2);
+    DrPixlRenderTarget *depTarget = m_drMan->m_drPixlMan->getPixlObj(4);
+    int depLocation = shader->unknown001()->getTextureLocation("gTDep");
+    shader->unknown001()->getTextureLocation("gTPointerList");
+    DrAPCache *apCache = m_drMan->m_drAPCache;
+    apCache->beginTexSampling(2, 0);
+    apCache->setTexture(*depTarget->unknown70, depLocation);
+    if (!unknown18) {
+      DrPixlRenderTarget *etcTarget = m_drMan->m_drPixlMan->getPixlObj(1);
+      DrPixlRenderTarget *nomTarget = m_drMan->m_drPixlMan->getPixlObj(2);
+      DrPixlRenderTarget *colTarget = m_drMan->m_drPixlMan->getPixlObj(0);
+      DrPixlRenderTarget *specularTarget = m_drMan->m_drPixlMan->getPixlObj(8);
+      DrPixlRenderTarget *velocityTarget = m_drMan->m_drPixlMan->getPixlObj(3);
+      DrPixlRenderTarget *downDepth = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getDownDepth();
+      int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+      int nomLocation = shader->unknown001()->getTextureLocation("gTNom");
+      int colLocation = shader->unknown001()->getTextureLocation("gTCol");
+      int specularLocation = shader->unknown001()->getTextureLocation("gTSpecularCol");
+      int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+      int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
+      apCache->beginTexSampling(2, 0);
+      apCache->setTexture(*etcTarget->unknown70, etcLocation);
+      apCache->setTexture(*nomTarget->unknown70, nomLocation);
+      apCache->setTexture(*colTarget->unknown70, colLocation);
+      apCache->setTexture(*specularTarget->unknown70, specularLocation);
+      apCache->setTexture(*velocityTarget->unknown70, velocityLocation);
+      apCache->setTexture(*downDepth->unknown70, downDepthLocation);
+      int toonGradLocation = shader->unknown001()->getTextureLocation("gTToonGrad");
+      apCache->beginTexSampling(2, 1);
+      const grlib::CGLibTextureBuffer *toonGrad = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getToonGradTex();
+      if (toonGrad != nullptr) {
+        apCache->setTexture(*toonGrad, toonGradLocation);
+      }
+      int toonDarkGradLocation = shader->unknown001()->getTextureLocation("gTToonDarkGrad");
+      apCache->beginTexSampling(2, 1);
+      apCache->setTexture(*m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getToonDarkGradTex(), toonDarkGradLocation);
+      int shdTexLocation = shader->unknown001()->getTextureLocation("gShdTex");
+      int raytraceLocation = shader->unknown001()->getTextureLocation("gTRaytraceShadow");
+      apCache->beginTexSampling(2, 1);
+      apCache->setTexture(!unknown18 && lightMan->unknown1b9 && 0.0f < lightMan->unknown160 ? *pixlMan->unknown7f0->m_drPixlDeferred->getShadowMapTexture() : *pixlMan->getDammyWhiteTexObj(),
+                          shdTexLocation);
+      apCache->setTexture(m_drMan->unknown120[m_drMan->unknown1c98]->isShwRaytrace() ? *pixlMan->unknown7f0->m_drPixlPostMan->m_drPixlShadowRaytrace->getScreenSpaceShadow()
+                                                                                     : *pixlMan->getDammyTexObj(),
+                          raytraceLocation);
+      int ssaoLocation = shader->unknown001()->getTextureLocation("gTSSAO");
+      apCache->beginTexSampling(2, 1);
+      apCache->setTexture(m_drMan->unknown120[m_drMan->unknown1c98]->unknown174 ? *m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlPostObjTSSAO->unknown40->unknown70
+                                                                                : *m_drMan->m_drPixlMan->getDammyWhiteTexObj(),
+                          ssaoLocation);
+      int ambBrdfLocation = shader->unknown001()->getTextureLocation("gTAmbBRDF");
+      apCache->beginTexSampling(2, 1);
+      apCache->setTexture(m_drMan->m_drIniSys->unknown98[3], ambBrdfLocation);
+      int diffuseLocation = shader->unknown001()->getTextureLocation("gTDiffuseIBL");
+      int specularIBLLocation = shader->unknown001()->getTextureLocation("gTSpecularIBL");
+      DrPixlRenderTarget *diffuseIBL = m_drMan->m_drPixlMan->getDiffIBLObj();
+      DrPixlRenderTarget *specularIBL = m_drMan->m_drPixlMan->getSpecIBLObj();
+      apCache->beginTexSampling(2, 1);
+      apCache->setTexture(*diffuseIBL->unknown70, diffuseLocation);
+      apCache->setTexture(*specularIBL->unknown70, specularIBLLocation);
+    }
+    DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+    if (!unknown18) {
+      m_drMan->m_drPixlTileParm->begin(DrPixlTileParm::TILE_TYPE_UNKNOWN_1);
+    }
+    shdList->renderTriangle();
+    if (!unknown18) {
+      m_drMan->m_drPixlTileParm->end(DrPixlTileParm::TILE_TYPE_UNKNOWN_1);
+    }
+  }
+  if (unknown18) {
+    grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_0, 1, 1, 1, 1);
+  }
+}
 
 void DrShdLgtClustered::debugRender() {}
 

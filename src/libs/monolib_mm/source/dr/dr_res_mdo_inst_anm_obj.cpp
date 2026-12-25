@@ -120,6 +120,43 @@ f32 DrResMdoPosInstAnm::getHermiteAttr(const MdsInstAnmInf *inf, f32 frame) cons
   return 0.0f;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol. User: getAnmMatrix
+// (0x71008729c8, 640 instructions). Without it: the Vec3NA conversion to const Vec3 & gives 630 instructions, the three components written in the initializer 624.
+static inline mm::Vec3 copyVec3(const mm::Vec3NA &v) { return mm::Vec3(v.x, v.y, v.z); }
+
+void DrResMdoPosInstAnm::getAnmMatrix(mm::Mat44 *matrix, f32 frame) const {
+  mm::Vec3 transform[3] = {copyVec3(m_mdsInstAnmObj->unknown00), copyVec3(m_mdsInstAnmObj->unknown0c), copyVec3(m_mdsInstAnmObj->unknown18)};
+  f32 time = unknown154 + frame;
+  if (m_mdsInstAnmObj->unknown38 != 0) {
+    const MdsInstAnmInf *inf = reinterpret_cast<const MdsInstAnmInf *>(unknown08 + m_mdsInstAnmObj->unknown34);
+    for (u32 i = 0; i < m_mdsInstAnmObj->unknown38; i++, inf++) {
+      s_pCallAnmInsPos[inf->unknown04](transform, getHermiteAttr(inf, time));
+    }
+  }
+  matrix->unknown010(transform[2].x, transform[2].y, transform[2].z);
+  if (m_mdsInstAnmObj->unknown30 & 0xe) {
+    mm::Mat44 rotation;
+    if (transform[1].z != 0.0f) {
+      rotation.unknown017(transform[1].z);
+      matrix->unknown002(rotation, *matrix);
+    }
+    if (transform[1].y != 0.0f) {
+      rotation.setRotY(transform[1].y);
+      matrix->unknown002(rotation, *matrix);
+    }
+    if (transform[1].x != 0.0f) {
+      rotation.unknown016(transform[1].x);
+      matrix->unknown002(rotation, *matrix);
+    }
+  }
+  // The game stores y and z as a pair and then x: setTrans(transform[0]) gives 636 of 640.
+  mm::Vec3 position = transform[0];
+  matrix->rows[3][2] = position.z;
+  matrix->rows[3][1] = position.y;
+  matrix->rows[3][0] = position.x;
+  matrix->unknown002(*matrix, m_mdsPosKeepData->unknown00);
+}
+
 void DrResMdoPosInstAnm::anmInsPosParm_TranX(mm::Vec3 *transform, f32 value) { transform[0].x = value; }
 
 void DrResMdoPosInstAnm::anmInsPosParm_TranY(mm::Vec3 *transform, f32 value) { transform[0].y = value; }
@@ -424,5 +461,15 @@ void DrResMdoInstAnmObj::getUniformOldMat(f32 *work, const DrResMdoPos *pos, con
   }
   grlib::ShdMat44TransposeMat44(work, result);
 }
+
+void (*const DrResMdoPosInstAnm::s_pCallAnmInsPos[9])(mm::Vec3 *transform, f32 value) = {DrResMdoPosInstAnm::anmInsPosParm_TranX,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_TranY,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_TranZ,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_RotX,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_RotY,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_RotZ,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_SclX,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_SclY,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_SclZ};
 
 } // namespace ml
