@@ -207,8 +207,6 @@ bool GfMenuItemList::sortRareDescending(const MenuItemInfo &info, const MenuItem
 bool GfMenuItemList::sortSellPriceAscending(const MenuItemInfo &info, const MenuItemInfo &other) {
   ItemPrice price;
   ItemPrice otherPrice;
-  price.clear();
-  otherPrice.clear();
   GfItemUtil::getPrice(price, info.unknown04, 0);
   GfItemUtil::getPrice(otherPrice, other.unknown04, 0);
   if (price.unknown08 == otherPrice.unknown08) {
@@ -220,8 +218,6 @@ bool GfMenuItemList::sortSellPriceAscending(const MenuItemInfo &info, const Menu
 bool GfMenuItemList::sortSellPriceDescending(const MenuItemInfo &info, const MenuItemInfo &other) {
   ItemPrice price;
   ItemPrice otherPrice;
-  price.clear();
-  otherPrice.clear();
   GfItemUtil::getPrice(price, info.unknown04, 0);
   GfItemUtil::getPrice(otherPrice, other.unknown04, 0);
   if (price.unknown08 == otherPrice.unknown08) {

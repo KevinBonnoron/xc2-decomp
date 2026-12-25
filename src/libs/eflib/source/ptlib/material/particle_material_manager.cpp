@@ -169,6 +169,43 @@ void MaterialManager::destroyMateriaByKey(void *material, void *owner) {
   }
 }
 
+MaterialBase *MaterialManager::create(int key, eMaterialType type, void *data, u32 size, bool isResident, u8 *userData, void *owner, int format) {
+  // getMaterial is defined in this unit and does not read its owner argument, so clang drops it and the game never sets
+  // that register; nullptr is a placeholder and the original expression cannot be checked (ruling 6).
+  MaterialBase *material = getMaterial(type, data, size, nullptr);
+  if (material != nullptr) {
+    material->unknown38++;
+    return material;
+  }
+  switch (type) {
+  case eMaterialType_UNKNOWN_0:
+    material = createTexture(data, size, false, format);
+    break;
+  case eMaterialType_UNKNOWN_1:
+  case eMaterialType_UNKNOWN_2:
+    break;
+  default:
+#line 188
+    MM_ASSERT(0);
+    break;
+  }
+  if (material == nullptr) {
+#line 194
+    MM_ASSERT(0);
+    return nullptr;
+  }
+  material->unknown3c = isResident;
+  material->unknown30 = userData;
+  material->unknown18 = owner;
+  material->unknown08 = key;
+  material->unknown10 = type;
+  material->unknown20 = data;
+  material->unknown28 = size;
+  material->unknown38++;
+  addActiveMaterial(material);
+  return material;
+}
+
 MaterialBase *MaterialManager::createTexture(void *data, u32 size, bool isResident, int format) {
   MaterialTexture *texture = static_cast<MaterialTexture *>(getFreeMaterial());
   if (texture != nullptr) {

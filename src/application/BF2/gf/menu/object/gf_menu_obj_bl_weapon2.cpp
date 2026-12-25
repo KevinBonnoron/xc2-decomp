@@ -630,7 +630,6 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
         }
       } else {
         ItemPrice price;
-        price.clear();
         GfItemUtil::getPrice(price, item.unknown04, m_menuObjBlWeapon2->unknown2f4);
         u32 count = GfItemUtil::getEnableStock(item.unknown04) - GfItemUtil::getItemBoxCount(item.unknown04);
         if (GfDataUtil::getMoney() < price.unknown04 * count) {

@@ -185,6 +185,8 @@ public:
   const FrameInfo &getFrameInfo() const { return m_frameInfo; }
 
 private:
+  void setDispWeaponModel(bool isLeft, bool isDisp);
+
   CharaSetPos m_charaSetPos; // Inferred role: cmd set pos; original member name unknown.
   CharaSetRot m_charaSetRot; // Inferred role: cmd set rot; original member name unknown.
   u8 _28[0x30 - 0x28];

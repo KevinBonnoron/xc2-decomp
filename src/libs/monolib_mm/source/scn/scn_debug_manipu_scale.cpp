@@ -98,7 +98,7 @@ int ScnDebugManipuScale::getSelectedAxisArrowPick(EventView *event, const mm::Ve
   mm::Vec3 origin;
   ScnCamUtil::getScreenPos(origin, cam, false, position);
   mm::Vec3 sideScreen;
-  ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+  ScnCamUtil::getScreenPos(sideScreen, cam, false, mm::unknown019(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
   origin.z = 0.0f;
   sideScreen.z = 0.0f;
   mm::Vec3 delta = origin - sideScreen;
@@ -191,7 +191,7 @@ int ScnDebugManipuScale::getSelectedAxisPlanePick(EventView *event, const mm::Ve
   mm::Vec3 origin;
   ScnCamUtil::getScreenPos(origin, cam, false, position);
   mm::Vec3 sideScreen;
-  ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+  ScnCamUtil::getScreenPos(sideScreen, cam, false, mm::unknown019(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
   origin.z = 0.0f;
   sideScreen.z = 0.0f;
   mm::Vec3 delta = origin - sideScreen;
@@ -294,7 +294,7 @@ void ScnDebugManipuScale::render(DebDraw *debDraw) {
     mm::Vec3 origin;
     ScnCamUtil::getScreenPos(origin, cam, false, position);
     mm::Vec3 sideScreen;
-    ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+    ScnCamUtil::getScreenPos(sideScreen, cam, false, mm::unknown019(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
     origin.z = 0.0f;
     sideScreen.z = 0.0f;
     mm::Vec3 delta = origin - sideScreen;

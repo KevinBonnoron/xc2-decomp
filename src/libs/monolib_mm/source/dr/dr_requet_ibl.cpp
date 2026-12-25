@@ -19,7 +19,7 @@ f32 DrRequetIBL::getSkyIntensity() const { return m_drLightObjGlobalIBL->m_skyIn
 
 f32 DrRequetIBL::getDirLightIntensity() const { return m_drLightObjGlobalIBL->m_dirLightIntensity; }
 
-const mm::Col3 *DrRequetIBL::getAdditionalAmbient() const { return &m_drLightObjGlobalIBL->m_additionalAmbient; }
+const f32 *DrRequetIBL::getAdditionalAmbient() const { return &m_drLightObjGlobalIBL->m_additionalAmbient.r; }
 
 int DrRequetIBL::getVersion() const { return m_drLightObjGlobalIBL->m_version; }
 

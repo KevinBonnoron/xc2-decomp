@@ -211,6 +211,17 @@ RenderGrObj::RenderGrObj() : unknown40(nullptr), unknown48(nullptr), unknown50(n
 
 RenderGrObj::~RenderGrObj() { term(); }
 
+void RenderGrObj::init(StaticAllocObj *allocator) {
+  mm::Vec3 zero = mm::Vec3::zero;
+  unknown40 = nullptr;
+  unknown48 = nullptr;
+  unknown50 = nullptr;
+  unknown60 = zero;
+  unknown70 = nullptr;
+  unknown268 = allocator;
+  unknownb0.init();
+}
+
 void RenderGrObj::clear() { unknown00.unknown002(); }
 
 BackBuffer *RenderGrObj::getBackBuffer() { return &unknown00; }

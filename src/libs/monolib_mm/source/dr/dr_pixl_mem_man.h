@@ -10,6 +10,7 @@ namespace ml {
 
 class DrPixlMemMan : public mm::mtl::PtrSingleton<DrPixlMemMan> {
 public:
+  static u32 s_nResidentArea;
   // Inferred role: memory sizes of one resource category; original type name unknown.
   struct unknown001 {
     u32 unknown000[19][2]; // Inferred role: memory area of each pixl object target, [i][0] and [i][1] (DrPixlMan::calcColorBuffer 0x710083cce4); original member name unknown.
@@ -92,6 +93,7 @@ public:
   unknown001 unknown010[2]; // Inferred role: memory sizes per resource category; original member name unknown.
   u32 unknown430;           // Inferred role: memory area of the main render target; original member name unknown. `ldr w3, [x8, #0x430]` in DrPixlMan::resetColorBuff 0x710083ccc8.
   u32 m_mem1AlphaFree;      // Inferred role: mem1 alpha free; named after the game accessor ml::DrMan::getMem1AlphaFree.
+  u8 _438[0x440 - 0x438];
 };
 
 static_assert(sizeof(DrPixlMemMan::unknown001) == 0x210, "");
@@ -116,5 +118,6 @@ static_assert(offsetof(DrPixlMemMan::unknown001, unknown0c0) == 0x0c0, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown0d8) == 0x0d8, "");
 static_assert(offsetof(DrPixlMemMan, unknown010) == 0x010, "");
 static_assert(offsetof(DrPixlMemMan, m_mem1AlphaFree) == 0x434, "");
+static_assert(sizeof(DrPixlMemMan) == 0x440, "");
 
 } // namespace ml

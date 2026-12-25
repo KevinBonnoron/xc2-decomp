@@ -48,6 +48,7 @@
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/cglib_uniform_array.h"
+#include "ml/cache_draw.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
@@ -56,6 +57,7 @@
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
+#include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
 
 namespace ml {
@@ -2199,6 +2201,41 @@ void DrPixlMan::debugGBuffRender() {
   grlib::CGLibColorCtl::setColorBufferOff();
   shdList->renderQuads();
   grlib::CGLibColorCtl::setColorBufferOn();
+}
+
+void DrPixlMan::debugReductionRender() {
+  if (unknown860 != 0) {
+    return;
+  }
+  DebDraw *draw = DebDraw::get(0xffffffff);
+  int height = static_cast<int>(static_cast<f32>(m_drMan->unknown5b8->unknown2c) * 128.0f / static_cast<f32>(m_drMan->unknown5b8->unknown28));
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  int autoWidth = static_cast<int>(postParm->unknownfc0 * 128.0f);
+  f32 heightScale = static_cast<f32>(height);
+  int autoHeight = static_cast<int>(heightScale * postParm->unknownfc4);
+  f32 scaleX = m_drMan->unknown1c60 == 0 ? postParm->unknownfcc * postParm->m_reductionScX : postParm->m_reductionScX;
+  f32 scaleY = m_drMan->unknown1c60 == 0 ? postParm->unknownfd0 * postParm->m_reductionScY : postParm->m_reductionScY;
+  int width = static_cast<int>(scaleX * 128.0f);
+  int reductionHeight = static_cast<int>(heightScale * scaleY);
+  int top = m_drMan->unknown5b8->unknown2c - 20 - height;
+  draw->setAlphaBlend(true);
+  mm::Col3 fullColor = mm::Col3::gray;
+  mm::Col3 reductionColor = mm::Col3::blue;
+  mm::Col3 autoColor = mm::Col3::red;
+  draw->setCol(fullColor, 0.5f);
+  draw->renderRectFill(20, top, 128, height);
+  draw->setCol(reductionColor, 0.5f);
+  draw->renderRectFill(20, top, width, reductionHeight);
+  draw->setCol(autoColor, 0.5f);
+  draw->renderRectFill(20, top, autoWidth, autoHeight);
+  draw->setCol(mm::Col3::black, 1.0f);
+  draw->renderRect(20, top, 128, height);
+  mm::mtl::FixStr<32> text;
+  text.format("%d x %d", m_drMan->unknown5b8->unknown1c, m_drMan->unknown5b8->unknown18);
+  draw->fontColor(mm::Col4::black);
+  draw->font(21, top - 14, text.c_str());
+  draw->fontColor(mm::Col4::white);
+  draw->font(20, top - 15, text.c_str());
 }
 
 } // namespace ml

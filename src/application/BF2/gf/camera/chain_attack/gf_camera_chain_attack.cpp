@@ -32,6 +32,17 @@ static inline void unknown002(const ChainAttackCamera &camera, mm::Vec3 &point, 
   }
 }
 
+ChainAttackCameraEntity::ChainAttackCameraEntity()
+    : fw::Camera(CAMERA_PRIO_UNKNOWN_55), unknownb0(mm::Vec3::zero), unknownc0(mm::Vec3::zero), unknownd0(mm::Vec3::zero), unknowne0(mm::Vec3::zero), unknownf0(mm::Vec3::zero),
+      unknown100(mm::Vec3::zero), unknown110(0.0f), unknown114(0.0f), m_moveType(-1), unknown11c(0.0f) {
+  m_fov = 45.0f;
+  m_nearClip = 0.4f;
+  m_farClip = 80000.0f;
+  m_coliCheckConfig.unknown00 = 9;
+  m_coliCheckConfig.unknown10 = 1;
+  m_coliCheckConfig.unknown04 = -9;
+}
+
 ChainAttackCameraEntity::~ChainAttackCameraEntity() {}
 
 mm::mtl::IntrusivePtr<fw::Camera> ChainAttackCameraEntity::create() {
@@ -160,10 +171,6 @@ const mm::mtl::RTTI *ChainAttackCameraEntity::getRTTI() const { return &m_rtti; 
 const char *ChainAttackCameraEntity::getName() const { return "ChainAttackCameraEntity"; }
 
 ChainAttackCamera::ChainAttackCamera() : unknown70(0xf), m_GF_OBJ_HANDLE(unknown020) {
-  m_coliCheckConfig.unknown08 = 0.0f;
-  m_coliCheckConfig.unknown0c = 0.0f;
-  m_coliCheckConfig.unknown14 = false;
-  m_coliCheckConfig.unknown15 = false;
   m_coliCheckConfig.unknown10 = 1;
   m_coliCheckConfig.unknown00 = 9;
   m_coliCheckConfig.unknown04 = -9;

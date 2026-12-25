@@ -1,7 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_lvup_main.h"
 
 #include "gf/data/gf_data_driver.h"
-#include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_info.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
@@ -79,8 +78,6 @@ void GfMenuObjLvupMain::initialize() {
     MM_VERIFY(unknown38->getSize());
     {
       GfMenuDriverList::PartySetup setup;
-      setup.unknown18 = false;
-      setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
       setup.m_setupParam.unknown08 = unknown38->getSize();
       m_menuDriverList->setupFromParty(setup);
     }

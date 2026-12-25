@@ -84,7 +84,6 @@ void GfMenuObjSaveLoad2::initialize() {
   }
   m_menuDriverList = GfMenuDriverList::create();
   GfMenuDriverList::PartySetup partySetup;
-  // PartySetup has no constructor past its SetupParam: the game stores the list type and the option one by one (str wzr 0x71004c884c, strb wzr 0x71004c8850).
   partySetup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_0;
   partySetup.unknown18 = false;
   m_menuDriverList->setupFromParty(partySetup);

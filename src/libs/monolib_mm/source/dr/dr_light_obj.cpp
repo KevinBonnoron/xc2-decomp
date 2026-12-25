@@ -6,6 +6,7 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_man.h"
+#include "mm_math/mm_math.h"
 
 namespace ml {
 
@@ -106,13 +107,7 @@ void unknown031(mm::Mat44 &destination, const f32 *matrix) {
 // Inferred role: normalized direction of a light matrix (its third row negated); shared by DrLightObjDir::setMat and
 // DrLightObjSpt::setMat; original name unknown.
 void unknown032(mm::Vec3 &direction, const mm::Mat44 &matrix) {
-  f32 x = matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f - matrix.rows[2][0];
-  f32 y = matrix.rows[0][1] * 0.0f + matrix.rows[1][1] * 0.0f - matrix.rows[2][1];
-  f32 z = matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f - matrix.rows[2][2];
-  // The game stores z first: it is the order that matches the setMat functions and their inlined copies.
-  direction.z = z;
-  direction.x = x;
-  direction.y = y;
+  mm::unknown029(direction, matrix, mm::Vec3(0.0f, 0.0f, -1.0f));
   direction.unknown001();
 }
 

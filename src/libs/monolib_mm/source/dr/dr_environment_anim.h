@@ -2,11 +2,11 @@
 #include <stddef.h>
 
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace mm {
 struct Mat44;
-struct Vec3;
 } // namespace mm
 
 namespace ml {
@@ -206,7 +206,7 @@ public:
   mm::Col3 unknown44;             // Inferred role: side color; original member name unknown.
   mm::Col3 unknown50;             // Inferred role: sun color; original member name unknown.
   f32 unknown5c;                  // Inferred role: intensity; original member name unknown.
-  f32 unknown60[3];               // Inferred role: anm val; original member name unknown.
+  mm::Vec3 unknown60;             // Inferred role: anm val; original member name unknown.
 };
 
 static_assert(offsetof(DrEnvironmentAnim::unknown001, unknown0c) == 0x0c, "");

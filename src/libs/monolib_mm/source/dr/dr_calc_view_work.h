@@ -59,6 +59,7 @@ public:
   int unistatic_inv_dither_param(f32 *work);
   void renderEnd();
   int unistatic_mpf_ViewProj(f32 *work);
+  int unistatic_mpf_Dither(f32 *work);
   int unistatic_mpf_OldViewProj(f32 *work);
   int unistatic_mpf_View(f32 *work);
   int unistatic_mpf_BiiMat(f32 *work);

@@ -2,17 +2,23 @@
 
 #include "battle/utility_battle.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_bdat_chrdr.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
+#include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/event/gf_event.h"
+#include "gf/field/gf_field_gimmick.h"
+#include "gf/field/gf_field_manager.h"
+#include "gf/field/gf_field_sound.h"
 #include "gf/field/gf_fobj_manager.h"
 #include "gf/game/gf_game_load.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/game/gf_game_player_camera.h"
 #include "gf/game/gf_game_ride.h"
 #include "gf/game/gf_game_save.h"
 #include "gf/game/gf_game_scene.h"
@@ -38,6 +44,7 @@
 #include "ml/time_count.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 
@@ -237,6 +244,41 @@ u32 GfReqCommand::reqSoloParty(u32 driver) {
   unknown002 *param = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) unknown002();
   param->unknown00 = driver;
   return GfReqManager::addCommand(param, execSoloParty);
+}
+
+void GfReqCommand::execSoloParty(const GfReqParam *param) {
+  RQ_SETUP_PARTY party;
+  GfPartyPosInfo posInfo;
+  const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+  f32 rotY = GfGameManager::getControlMoverRotation().y;
+  posInfo.unknown00[0].unknown00 = position;
+  posInfo.unknown00[0].unknown10 = rotY;
+  posInfo.unknown00[0].unknown14 = true;
+  u32 driver = static_cast<const unknown002 *>(param)->unknown00;
+  if (driver <= 1000) {
+    party.unknown00[0].unknown00 = driver;
+    party.unknown00[0].unknown08[0] = GfBdatChrDr::get()->getChrDrDefBlade1(driver);
+    party.unknownc8 = OBJECT_TYPE_PC;
+    party.unknowncc = static_cast<const unknown002 *>(param)->unknown00;
+    if (static_cast<const unknown002 *>(param)->unknown00 == 2) {
+      party.unknown00[0].unknown08[0] = 1057;
+    }
+  } else {
+    party.unknown00[0].unknown00 = 1;
+    party.unknown00[0].unknown08[0] = driver;
+    party.unknownc8 = OBJECT_TYPE_BLADE;
+    party.unknowncc = driver;
+  }
+  RQ_SETUP_PARTY destroy;
+  GF_SCOM_HANDLE *handle = SCOM_DESTROY_PARTY_OBJ::create(destroy);
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
+  GfGameParty::setupRequestData(party);
+  handle = SCOM_CREATE_PARTY_OBJ::createPos(posInfo, 1.0f);
+  while (GfReqSmallCom::get()->isValid(handle)) {
+    GfSleep(1);
+  }
 }
 
 void GfReqCommand::reqPartyBlade(u32 blade, u32 driver) {
@@ -668,6 +710,178 @@ void GfReqCommand::execRebuildPartyWeapon(const GfReqParam *param) {
       GfMountManager::execMount(driver, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_2);
     }
   }
+}
+
+void GfReqCommand::execMapjump(const GfReqParam *param) {
+  const GfMapjumpInfo &mapjump = static_cast<const unknown019 *>(param)->m_mapjumpInfo;
+  MapjumpCallbackInfo callback;
+  callback.unknown10 = mapjump.unknown108;
+  callback.unknown0c = mapjump.unknown100;
+  u32 prevMap = GfMapManager::getMapID();
+  u32 mapJumpId = mapjump.unknown00;
+  if (mapJumpId == 0) {
+    u32 map = mapjump.unknown04;
+    if (map != 0) {
+      callback.unknown04 = map;
+      mapJumpId = GfDataMap::getMapJumpID(map);
+      callback.unknown00 = mapJumpId;
+      GfDataMap::getMapResourceName(mapJumpId);
+    }
+  } else {
+    callback.unknown00 = mapJumpId;
+    callback.unknown04 = GfDataMap::getMapID(mapJumpId);
+    if (callback.unknown04 == 0) {
+      mapJumpId = 0xffffffff;
+      callback.unknown00 = 0xffffffff;
+    }
+    GfDataMap::getMapResourceName(mapJumpId);
+  }
+  callback.unknown08 = prevMap;
+  GfEvent::unknown003(GEV_UNKNOWN_1, callback);
+  if (!mapjump.unknown102) {
+    SCOM_FADE::create(1, 30, mm::Col4::black);
+    SCOM_FADE::create(2, 30, mm::Col4::black);
+    if (GfFieldSound::get() != nullptr) {
+      GfFieldSound::get()->setCategorySeFadeoutForMapjump(1.0f);
+    }
+  }
+  SCOM_LOADING::create(30, true);
+  if (!mapjump.unknown102) {
+    GfSleep(30);
+    if (GfFieldSound::get() != nullptr) {
+      GfFieldSound::get()->destroyCategorySeForMapjump();
+    }
+  }
+  GfEvent::unknown003(GEV_UNKNOWN_2, callback);
+  {
+    RQ_SETUP_PARTY party;
+    SCOM_DESTROY_PARTY_OBJ::create(party);
+  }
+  while (GfGameParty::isExistObj()) {
+    GfSleep(1);
+  }
+  SCOM_DESTROY_FIELD_OBJ::create();
+  while (GfFieldManager::isExistObj()) {
+    GfSleep(1);
+  }
+  for (GF_OBJ_HANDLE *const &handle : *GfGameObj::getList(OBJECT_TYPE_ENEMY)) {
+    GfObjUtil::destroy(handle);
+  }
+  if (prevMap != 0 && GfMapManager::getMapJumpID() != 0xffffffff) {
+    SCOM_DESTROY_GMK_SET::create(prevMap);
+  }
+  GfFieldManager::destroyMapScript();
+  while (GfFieldManager::isDestroyMapScriptBusy()) {
+    GfSleep(1);
+  }
+  if (callback.unknown04 != prevMap) {
+    GfEvent::unknown003(GEV_UNKNOWN_3, callback);
+    if (GfFieldSound::get() != nullptr) {
+      GfFieldSound::get()->destroyMapSound();
+    }
+    SCOM_DESTROY_MAP_OBJ::create();
+    while (GfMapManager::isExistObj()) {
+      GfSleep(1);
+    }
+    GfSleep(3);
+    if (callback.unknown04 != prevMap) {
+      GfObjManager *objManager = GfObjManager::get();
+      if (objManager != nullptr) {
+        objManager->destroyAllObj(true);
+        while (objManager->isExistGfObj(true)) {
+          GfSleep(1);
+        }
+      }
+    }
+  }
+  GfSleep(5);
+  GfEvent::unknown003(GEV_UNKNOWN_4, callback);
+  if (GfGameScene::get() != nullptr) {
+    GfGameScene::get()->setPlayerCameraPause(true);
+  }
+  GfGameManager::setMapID(callback.unknown00, callback.unknown04);
+  if (callback.unknown00 != 0xffffffff) {
+    SCOM_CREATE_MAP_OBJ::create(callback.unknown00, callback.unknown04);
+    if (GfFieldSound::get() != nullptr) {
+      GfFieldSound::get()->createMapSound();
+    }
+    while (!GfMapManager::isMapReady()) {
+      if (GfManager::isDestroyNow()) {
+        callback.unknown00 = 0xffffffff;
+        break;
+      }
+      GfSleep(1);
+    }
+    if (GfFieldSound::get() != nullptr) {
+      GfFieldSound::get()->waitLoadMapSound();
+    }
+    GfEvent::callGameMapModel(GfMapManager::getGfObjHandle(), true);
+    GfSleep(2);
+  }
+  GfEvent::unknown003(GEV_UNKNOWN_5, callback);
+  if (callback.unknown04 != 0 && callback.unknown00 != 0xffffffff && GfFieldGimmick::getBdatIdFrom_FLD_maplist_To_RSC_GmkSetList(callback.unknown04) > 0) {
+    GF_SCOM_HANDLE *handle = SCOM_CREATE_GMK_SET::create(callback.unknown04);
+    while (GfReqSmallCom::get()->isValid(handle)) {
+      GfSleep(1);
+    }
+    while (!GfFieldGimmick::isGmkSetReady()) {
+      GfSleep(1);
+    }
+  }
+  if (GfFieldManager::execMapScript(mapjump.unknown10.c_str())) {
+    while (GfFieldManager::isExecMapScriptBusy()) {
+      GfSleep(1);
+    }
+  }
+  bool isPartyCreate = GfGameManager::isPartyCreateForMapjump();
+  if (callback.unknown00 != 0xffffffff && isPartyCreate) {
+    GfMapjumpInfo info(mapjump.unknown00);
+    info.unknown100 = mapjump.unknown100;
+    const GfPartyPosInfo &partyPosInfo = mapjump.m_partyPosInfo;
+    info.m_partyPosInfo = partyPosInfo;
+    info.unknown103 = mapjump.unknown103;
+    if (mapjump.unknown00 == 0) {
+      SCOM_CREATE_PARTY_OBJ::createPos(partyPosInfo, 1.0f);
+    } else {
+      SCOM_CREATE_PARTY_OBJ::create(info);
+    }
+    while (!GfGameParty::isReadyObj()) {
+      GfSleep(1);
+    }
+    GfSleep(10);
+    GfGamePlayerCamera::resetCameraForSceneJump();
+  }
+  if (GfGameManager::isWaitGimmickPopForMapjump()) {
+    GfFieldGimmick *gimmick = GfFieldGimmick::get();
+    gimmick->unknownf4ac.unknown00 = true;
+    gimmick->unknownf4ac.unknown02 = false;
+    gimmick->unknownf4ac.unknown01 = false;
+    gimmick->unknownf4ac.unknown04 = 0.0f;
+    do {
+      GfSleep(1);
+    } while (!GfFieldGimmick::get()->unknownf4ac.unknown02);
+    GfFieldGimmick::get()->unknownf4ac.unknown00 = false;
+  }
+  SCOM_LOADING::create(0, false);
+  if (!mapjump.unknown101) {
+    SCOM_FADE::create(0, 30, mm::Col4::zero);
+    SCOM_FADE::create(1, 30, mm::Col4::zero);
+    SCOM_FADE::create(2, 30, mm::Col4::zero);
+  }
+  if (GfFieldSound::get() != nullptr) {
+    GfFieldSound::get()->setCategorySeFadeinForMapjump(1.0f);
+  }
+  if (mapjump.unknown104) {
+    SCOM_FIELD_VOICE::createSkipTravel(callback.unknown04 == prevMap);
+  }
+  if (GfGameScene::get() != nullptr) {
+    GfGameScene::get()->setPlayerCameraPause(false);
+  }
+  if (mapjump.unknown100) {
+    GfGamePlayerCamera::resetCameraLoad();
+  }
+  GfEvent::unknown003(GEV_UNKNOWN_6, callback);
+  GfEvent::unknown003(GEV_UNKNOWN_7, callback);
 }
 
 u32 GfReqCommand::reqDestroyGf() {
