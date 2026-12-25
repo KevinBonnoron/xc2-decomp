@@ -57,14 +57,13 @@ DebDraw *unknown007;
 // Inferred role: vertex buffer handed to the render thread by the DebDrawCmd destructor; original name unknown.
 grlib::CGLibVtxVertex *unknown008;
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: vector rotated by the upper 3x3 of a matrix and moved by its translation row (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2 of its column, then the row 3
-// element). Users: DebDraw::renderCircle(const Mat44 &) (1.0.0: 0x7100706f44, no call: the game inlines it) and the head points of DebDraw::renderArrow (0x71007077b0, with the arrow base as
-// translation row; the vertices written inside `add` match, named locals for the repeated ones give 275 instructions against 288). Forms tried without the helper: the translation is added after the
-// three products in the same expression (and the call form `add(transformPoint(matrix, Vec3(sinf * radius, 0, cosf * radius)))` gives the game's load of the virtual `add` before the sinf/cosf calls);
-// rotating with mm::unknown019 and adding the row to its result, or adding the row first, gives the translation adds in the other operand order, and the sums assigned to a local Vec3 give 94
-// instructions.
-mm::Vec3 transformPoint(const mm::Mat44 &matrix, const mm::Vec3 &vector) {
+// Inferred role: vector rotated by the upper 3x3 of a matrix and moved by its translation row (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2 of its column, then the
+// row 3 element); original name unknown. Users: DebDraw::renderCircle(const Mat44 &) (1.0.0: 0x7100706f44, no call: the game inlines it), the base points of DebDraw::renderCubeArrow
+// (0x7100707c44) and the head points of DebDraw::renderArrow (0x71007077b0, with the arrow base as translation row; the vertices written inside `add` match, named locals for the repeated ones
+// give 275 instructions against 288). The translation is added after the three products in the same expression: with `add(unknown009(matrix, Vec3(sinf * radius, 0, cosf * radius)))` the game's
+// load of the virtual `add` comes before the sinf/cosf calls; rotating with mm::unknown019 and adding the row to its result, or adding the row first, gives the translation adds in the other
+// operand order, and the sums assigned to a local Vec3 give 94 instructions.
+mm::Vec3 unknown009(const mm::Mat44 &matrix, const mm::Vec3 &vector) {
   return mm::Vec3(vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0] + matrix.rows[3][0],
                   vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1] + matrix.rows[3][1],
                   vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2] + matrix.rows[3][2]);
@@ -1046,14 +1045,58 @@ void DebDraw::renderArrow(const mm::Vec3 &start, const mm::Vec3 &end) {
     f32 size = length * 0.05f;
     f32 back = length * -0.05f;
     begin(6, 8);
-    add(transformPoint(rotation, mm::Vec3(size, 0.0f, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(size, 0.0f, 0.0f)));
     add(end);
-    add(transformPoint(rotation, mm::Vec3(0.0f, size, 0.0f)));
-    add(transformPoint(rotation, mm::Vec3(back, 0.0f, 0.0f)));
-    add(transformPoint(rotation, mm::Vec3(size, 0.0f, 0.0f)));
-    add(transformPoint(rotation, mm::Vec3(0.0f, back, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(0.0f, size, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(back, 0.0f, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(size, 0.0f, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(0.0f, back, 0.0f)));
     add(end);
-    add(transformPoint(rotation, mm::Vec3(back, 0.0f, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(back, 0.0f, 0.0f)));
+    this->end();
+  }
+}
+
+void DebDraw::renderCubeArrow(const mm::Vec3 &start, const mm::Vec3 &end) {
+  if (!m_cacheDraw->renderCubeArrow(start, end)) {
+    begin(2, 1);
+    add(start, end);
+    this->end();
+    mm::Vec3 direction = end - start;
+    mm::Vec3 base = start + direction * 0.8f;
+    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 yaw = atan2f(direction.x, direction.z);
+    f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+    mm::Mat44 rotation;
+    rotation.setRotXYZ(mm::Vec3(-pitch, yaw, 0.0f));
+    rotation.setTrans(base);
+    // Only a Vec3NA copy of end matches: a Vec3 copy aligns 363 of the 455 instructions and `end` without a copy gives 465. A table or loop over the corners gives 400 to 462.
+    mm::Vec3NA tip = end;
+    f32 size = length * 0.07f;
+    f32 back = length * -0.07f;
+    begin(6, 10);
+    add(unknown009(rotation, mm::Vec3(size, size, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(size, size, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(back, size, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(back, size, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(back, back, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(back, back, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(size, back, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(size, back, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(size, size, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(size, size, 0.0f)));
+    this->end();
+    begin(6, 4);
+    add(unknown009(rotation, mm::Vec3(size, size, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(size, back, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(back, size, 0.0f)));
+    add(unknown009(rotation, mm::Vec3(back, back, 0.0f)));
+    this->end();
+    begin(6, 4);
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(size, size, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(size, back, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(back, size, 0.0f)));
+    add(mm::Vec3(tip) + mm::unknown019(rotation, mm::Vec3(back, back, 0.0f)));
     this->end();
   }
 }
@@ -1640,7 +1683,7 @@ void DebDraw::renderCircle(const mm::Mat44 &matrix, f32 radius, int division) {
     begin(3, division + 1);
     for (int i = 0; i <= division; i++) {
       f32 angle = (6.2831855f / division) * i;
-      add(transformPoint(matrix, mm::Vec3(sinf(angle) * radius, 0.0f, cosf(angle) * radius)));
+      add(unknown009(matrix, mm::Vec3(sinf(angle) * radius, 0.0f, cosf(angle) * radius)));
     }
     end();
   }

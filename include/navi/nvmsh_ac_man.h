@@ -10,7 +10,6 @@ class ALLOC_HANDLE;
 namespace navi {
 
 class NvmshAcObjBase;
-class NvmshAcObjBaseDef;
 class NvmshAcObjBaseGbl;
 class NvmshManager;
 class NvmshResMan;
@@ -20,6 +19,8 @@ template <typename T> class TNaviListMan {
 public:
   T *unknown00; // Inferred role: head; original member name unknown.
   T *unknown08; // Inferred role: tail; original member name unknown.
+
+  TNaviListMan() : unknown00(nullptr), unknown08(nullptr) {}
 };
 
 static_assert(offsetof(TNaviListMan<NvmshAcObjBase>, unknown00) == 0x00, "");
@@ -45,7 +46,7 @@ public:
   NvmshAcObjBase *unknown08[256];             // Inferred role: the preallocated agent objects; original member name unknown.
   TNaviListMan<NvmshAcObjBase> unknown808;    // Inferred role: update list; original member name unknown.
   TNaviListMan<NvmshAcObjBase> unknown818[2]; // Inferred role: lists moved into unknown808 by addUpdate, indexed by unknown840; original member name unknown.
-  NvmshAcObjBaseDef *unknown838;              // Inferred role: allocation holding the agent objects of unknown08; original member name unknown.
+  u8 *unknown838;                             // Inferred role: allocation holding the agent objects of unknown08; original member name unknown.
   s16 unknown840;                             // Inferred role: index of unknown818, inverse of unknown842, set by beginUpdate; original member name unknown.
   s16 unknown842;                             // Inferred role: flipped by tail; original member name unknown.
   u8 _844[4];
