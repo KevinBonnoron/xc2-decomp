@@ -88,7 +88,7 @@ public:
 
   // Inferred role: lod entry; original type name unknown.
   struct unknown019 {
-    u8 _00[0x04 - 0x00];
+    f32 unknown00; // Inferred role: clip radius of the lod; original member name unknown.
     f32 unknown04; // Inferred role: lod distance; original member name unknown.
     u32 unknown08; // Inferred role: render list index, bit 31 marks a range tree lod; original member name unknown.
   };
