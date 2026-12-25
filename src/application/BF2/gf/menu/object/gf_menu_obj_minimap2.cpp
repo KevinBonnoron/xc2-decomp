@@ -11,6 +11,7 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/stream/ui_stream_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {

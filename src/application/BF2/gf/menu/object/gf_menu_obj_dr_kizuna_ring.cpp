@@ -29,10 +29,10 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/input/ui_input_pointer.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
-#include "ui/input/ui_input_pointer.h"
 
 namespace gmo_dr_kizuna_ring {
 
