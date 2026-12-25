@@ -696,7 +696,7 @@ void GfMenuReference::setPaletteModeReverse(bool isReverse) {
 
 void GfMenuReference::setReversePaletteBtnState(u32 index, u32 button, bool isReverse) {
   GfMenuReference *reference = get();
-  if (reference != nullptr && index < sizeof(reference->unknown4cb84) / sizeof(reference->unknown4cb84[0])) {
+  if (reference != nullptr && index < ARRAY_COUNT(reference->unknown4cb84)) {
     if (isReverse && button == 2) {
       if (!reference->unknown4cb84[index].test(1)) {
         return;

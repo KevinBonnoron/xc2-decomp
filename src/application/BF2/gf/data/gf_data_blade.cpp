@@ -480,7 +480,7 @@ u32 GfDataBlade::getCrownPoint(u32 blade) {
   if (isCommonBlade(blade)) {
     GfBdatBtl *bdatBattle = GfBdatBtl::get();
     u32 kizunaringMax = getKizunaringMax(blade);
-    for (u32 i = 0; i < sizeof(unknown022) / sizeof(unknown022[0]); i++) {
+    for (u32 i = 0; i < ARRAY_COUNT(unknown022); i++) {
       if (kizunaringMax <= bdatBattle->getWildcardDatavalueU2(unknown022[i])) {
         return i + 1;
       }

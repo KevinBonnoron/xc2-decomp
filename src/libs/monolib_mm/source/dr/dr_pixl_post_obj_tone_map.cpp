@@ -294,6 +294,9 @@ static void unknown942(f32 &value, const DrPixlPostParm *parm) {
   }
 }
 
+// Inferred role: moves a luminance towards a target by a ratio in log space; original name unknown.
+static inline void unknown943(f32 &value, f32 target, f32 rate) { value = powf(2.7182817f, logf(value) + rate * (logf(target) - logf(value))); }
+
 void DrPixlPostObjToneMap::updateByRenderTarget() {
   DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
   f32 toneStr = 1.0f;
@@ -328,7 +331,7 @@ void DrPixlPostObjToneMap::updateByRenderTarget() {
         current = sample;
       } else {
         f32 rate = !(sample >= current) ? parm->unknown38 : parm->unknown34;
-        current = powf(2.7182817f, logf(current) + rate * (logf(sample) - logf(current)));
+        unknown943(current, sample, rate);
       }
     }
     f32 scaled = current * parm->m_toneRatio;
@@ -338,7 +341,7 @@ void DrPixlPostObjToneMap::updateByRenderTarget() {
     f32 tone = mm::clamp(scaled, minimum, high);
     if (!isFixed) {
       f32 rate = tone >= unknownb0 ? parm->unknown34 : parm->unknown38;
-      unknownb0 = powf(2.7182817f, logf(unknownb0) + rate * (logf(tone) - logf(unknownb0)));
+      unknown943(unknownb0, tone, rate);
     }
     if (parm->unknownf54) {
       unknownb8 = 2;
@@ -359,6 +362,9 @@ void DrPixlPostObjToneMap::updateByRenderTarget() {
   m_drPixlMan->setToneStr(toneStr, blmStr, current);
 }
 
+// Forms of the code shared with updateByRenderTarget that do not match, counted here and there: one inline member from the adaptation to unknown942 is not
+// inlined (103 and 106 instructions for 192 and 196); the buffer choice in a template (there 193); `mm::min(low, high)` gives `fcsel mi` for `ls` (1 row);
+// unknown942 written back as mm::max(mm::min()) gives 201 and 205.
 void DrPixlPostObjToneMap::updateByCompute() {
   DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
   f32 toneStr = 1.0f;
@@ -393,7 +399,7 @@ void DrPixlPostObjToneMap::updateByCompute() {
         current = sample;
       } else {
         f32 rate = !(sample >= current) ? parm->unknown38 : parm->unknown34;
-        current = powf(2.7182817f, logf(current) + rate * (logf(sample) - logf(current)));
+        unknown943(current, sample, rate);
       }
     }
     f32 scaled = current * parm->m_toneRatio;
@@ -403,7 +409,7 @@ void DrPixlPostObjToneMap::updateByCompute() {
     f32 tone = mm::clamp(scaled, minimum, high);
     if (!isFixed) {
       f32 rate = tone >= unknownb0 ? parm->unknown34 : parm->unknown38;
-      unknownb0 = powf(2.7182817f, logf(unknownb0) + rate * (logf(tone) - logf(unknownb0)));
+      unknown943(unknownb0, tone, rate);
     }
     if (parm->unknownf54) {
       unknownb8 = 2;

@@ -256,7 +256,7 @@ template <typename T> void DevPadNx::Impl::initializeVibration(u32 id, PadData &
   } else {
     styles.Set(static_cast<int>(NpadStyleTag::NpadStyleJoyDual));
   }
-  data.unknown1c = GetVibrationDeviceHandles(handles, sizeof(handles) / sizeof(handles[0]), id, styles);
+  data.unknown1c = GetVibrationDeviceHandles(handles, ARRAY_COUNT(handles), id, styles);
   for (int i = 0; i < data.unknown1c; ++i) {
     auto &device = data.unknown20[i];
     InitializeVibrationDevice(handles[i]);

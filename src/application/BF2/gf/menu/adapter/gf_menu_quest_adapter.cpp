@@ -347,7 +347,7 @@ bool GfMenuQuestAdapter::getParamNumber(QuestID quest, u32 type, u32 &number, u3
     if (index < 0) {
       return false;
     }
-    if (index >= sizeof(unknown006) / sizeof(unknown006[0])) {
+    if (index >= ARRAY_COUNT(unknown006)) {
       return false;
     }
     u32 value;

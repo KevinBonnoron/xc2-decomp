@@ -2577,7 +2577,7 @@ bool GfMenuObjShop::canGetExcTaskReward(u32 id) {
   if (!GfQuestUtil::getReward(reward, rewardSet, false)) {
     return true;
   }
-  for (u32 i = QUEST_REWARD_UNKNOWN_8; i < sizeof(reward.m_param) / sizeof(reward.m_param[0]); i++) {
+  for (u32 i = QUEST_REWARD_UNKNOWN_8; i < ARRAY_COUNT(reward.m_param); i++) {
     if (reward.m_param[i].unknown44 != 0 && !GfItemUtil::isEnableAddItemBox(reward.m_param[i].unknown44, reward.m_param[i].m_developZone)) {
       return false;
     }

@@ -65,7 +65,7 @@ const char *s_szBgmPath = "/bgm/";
 static const u16 unknown001[] = {2, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 45, 46, 47, 48};
 
 bool isFieldBgmList(u32 id) {
-  for (u32 i = 0; i < sizeof(unknown001) / sizeof(unknown001[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown001); i++) {
     if (unknown001[i] == id) {
       return true;
     }

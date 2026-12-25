@@ -91,7 +91,7 @@ void GfMenuObjQuestOrder::open(GfMenuCallContext *context, QuestID quest) {
 }
 
 void GfMenuObjQuestOrder::setupScreen(u32 handle, QuestID quest) {
-  for (u32 i = 0; i < sizeof(unknown003) / sizeof(unknown003[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown003); i++) {
     createAdapter(handle, unknown003[i].unknown00, quest, unknown003[i].unknown08);
   }
   GfMenuObjUtil::setChildDisp(handle, "IMG_chkbtn02", false);

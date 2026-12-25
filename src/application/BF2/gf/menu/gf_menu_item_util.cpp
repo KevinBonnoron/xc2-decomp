@@ -393,7 +393,7 @@ u32 GfMenuItemUtil::getItemNum(u8 itemType, u32 itemId) { return GfItemUtil::get
 int GfMenuItemUtil::getItemIconID(u8 itemType, u32 itemId) { return itemType - 1; }
 
 bool GfMenuItemUtil::convShopIcon(u32 icon, ItemType::Type &type, u32 &param) {
-  for (u32 i = 0; i < sizeof(unknown003) / sizeof(unknown003[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown003); i++) {
     if (unknown003[i].unknown00 == icon) {
       type = unknown003[i].unknown04;
       param = unknown003[i].unknown08;

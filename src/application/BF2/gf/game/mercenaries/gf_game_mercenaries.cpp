@@ -475,7 +475,7 @@ void GfGameMercenaries::execMissionReward(u32 mission) {
   {
     GfQuestReward reward;
     if (GfQuestUtil::getReward(reward, GfDataMercenaries::getMissionRewardID(mission), false)) {
-      for (u32 i = QUEST_REWARD_UNKNOWN_8; i < sizeof(reward.m_param) / sizeof(reward.m_param[0]); i++) {
+      for (u32 i = QUEST_REWARD_UNKNOWN_8; i < ARRAY_COUNT(reward.m_param); i++) {
         if (reward.m_param[i].unknown44 != 0) {
           SCOM_ADD_ITEM::create(reward.m_param[i].unknown44, reward.m_param[i].m_developZone);
         }
