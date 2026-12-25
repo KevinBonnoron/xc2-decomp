@@ -97,7 +97,6 @@ void DrMdoCtlSeamInstMap::renderSeamInstMap(int renderType) {
   }
   DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00;
   MdoInstanceDrawArg arg;
-  arg.unknown0c = 0x34;
   for (; inst != nullptr; inst = inst->unknown08) {
     unknown30 = inst->m_mdoWrkMatRes;
     if (unknown30 != nullptr && inst->unknown74 != 0) {
@@ -400,7 +399,6 @@ void DrMdoCtlSeamInstMap::callInstShadowCacheAddRender(int index) {
 void DrMdoCtlSeamInstMap::createInstZPrePassDisplayList() {
   if ((unknownc7c & 4) && !m_drMan->unknown1d6a) {
     MdoInstancePrePassArg arg;
-    arg.unknown0c = 0x34;
     for (DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00; inst != nullptr; inst = inst->unknown08) {
       unknown30 = inst->m_mdoWrkMatRes;
       if (unknown30 != nullptr && inst->unknown152 != 0 && (inst->unknown8a & 0x10)) {
@@ -450,7 +448,6 @@ void DrMdoCtlSeamInstMap::createInstZPrePassDisplayList() {
 void DrMdoCtlSeamInstMap::createInstThicknessPassDisplayList(bool isFirst) {
   if (!m_drMan->unknown1d6a) {
     MdoInstancePrePassArg arg;
-    arg.unknown0c = 0x34;
     arg.unknown21 = isFirst;
     for (DrResMdoSeamWrkInst *inst = unknown300.unknown10.unknown00; inst != nullptr; inst = inst->unknown08) {
       unknown30 = inst->m_mdoWrkMatRes;

@@ -182,7 +182,11 @@ static_assert(sizeof(MdsMpfAutoHlvPoliTree) == 0x24, "");
 // Inferred role: height and color of a stocked point; original type name unknown.
 struct unknown512 {
   f32 unknown00; // Inferred role: height; original member name unknown.
-  u32 unknown04; // Inferred role: color; original member name unknown.
+  // The game uses both views of the color, as in unknown513: StockTempPoint (0x71007fcd1c) copies the whole word, StockPoint (0x71007fc800) reads its bytes.
+  union {
+    u32 unknown04;        // Inferred role: color word; original member name unknown.
+    unknown516 unknown05; // Inferred role: color bytes; original member name unknown.
+  };
 };
 
 static_assert(sizeof(unknown512) == 0x08, "");

@@ -10,6 +10,7 @@
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_mpf_work_auto_inf.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 
@@ -290,6 +291,35 @@ void DrMdoCtlMpfAuto::StockTempPoint() {
   unknownf0[unknownf8].unknown04 = unknownd0.unknown0c;
   unknownf0[unknownf8].unknown00 = unknownd0.unknown04;
   unknownf8++;
+}
+
+bool DrMdoCtlMpfAuto::StockPoint() {
+  unknownd0.unknown0d.unknown03 = unknown78;
+  bool result = false;
+  for (int i = 0; i < unknownf8; i++) {
+    u32 amount = unknown48->unknown02;
+    if (amount != 0) {
+      s32 range = amount * 2;
+      s32 bias = amount * 4;
+      s32 red = unknownf0[i].unknown05.unknown00 + mtRand() % range * 4 - bias;
+      s32 green = unknownf0[i].unknown05.unknown01 + mtRand() % range * 4 - bias;
+      s32 blue = unknownf0[i].unknown05.unknown02 + mtRand() % range * 4 - bias;
+      // The channels are doubled: halve them, clamped to 0..255.
+      u32 positiveRed = mm::max(red, 0);
+      u32 positiveGreen = mm::max(green, 0);
+      u32 positiveBlue = mm::max(blue, 0);
+      unknownd0.unknown0d.unknown00 = red > 0x1ff ? 0xff : positiveRed >> 1;
+      unknownd0.unknown0d.unknown01 = green > 0x1ff ? 0xff : positiveGreen >> 1;
+      unknownd0.unknown0d.unknown02 = blue > 0x1ff ? 0xff : positiveBlue >> 1;
+    } else {
+      unknownd0.unknown0d.unknown00 = unknownf0[i].unknown05.unknown00 >> 1;
+      unknownd0.unknown0d.unknown01 = unknownf0[i].unknown05.unknown01 >> 1;
+      unknownd0.unknown0d.unknown02 = unknownf0[i].unknown05.unknown02 >> 1;
+    }
+    unknownd0.unknown04 = unknownf0[i].unknown00;
+    result |= StockWorkPoint();
+  }
+  return result;
 }
 
 void DrMdoCtlMpfAuto::changeMemAutoMpf(const u8 *data, const u8 *autoData) {
