@@ -115,7 +115,7 @@ void GfFieldPitchRollController::seqUpdate(const gmk::GmkRouteNavi &navi) {
       if (!horizontal.unknown003()) {
         horizontal.unknown001();
       }
-      f32 angle = mm::acos(horizontal.x * direction.x + horizontal.y * direction.y + horizontal.z * direction.z);
+      f32 angle = mm::acos(horizontal.unknown005(direction));
       if (direction.y > 0.0f) {
         if (unknown08.unknown00) {
           angle = -angle;

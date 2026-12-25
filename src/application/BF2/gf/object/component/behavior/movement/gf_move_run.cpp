@@ -43,13 +43,13 @@ void GfMoveRunControler::enter(Packet &packet, bool isInherit) {
 
 // 1.0.0: 0x71004fd754, 112 instructions. The single-use local `angle` is the case of decisions 44 and 57 (a named variable whose only effect comes from its DBG_VALUE under -g): without it
 // the A57 FP Anti-dependency breaker renames the first product to s3 (`fmul s3, s0, s1`, the game's is `fmul s0, s0, s1`) and the rotation has 15 differing lines. The rotation is
-// the in-place mm::unknown010; Quat::rotate gives 13 differing lines (the three components are stored at the end).
+// mm::Quat::unknown006 in place; Quat::rotate gives 13 differing lines (the three components are stored at the end).
 void GfMoveRunControler::update(const fw::UpdateInfo &info, Packet &packet) {
   calcAngularVelocity(info.unknown04, packet);
   f32 angle = packet.unknown10 * info.unknown04;
   mm::Quat rotation;
   rotation.unknown001(angle * 0.5f);
-  mm::unknown010(rotation, packet.unknown40);
+  rotation.unknown006(packet.unknown40, packet.unknown40);
   calcVelocity(info.unknown04, packet);
 }
 
@@ -57,12 +57,13 @@ void GfMoveRunControler::calcAngularVelocity(f32 deltaTime, Packet &packet) {
   const Param *param = packet.m_paramAdapter.get<Param>();
   const mm::Vec3 &target = packet.unknown30;
   const mm::Vec3 &current = packet.unknown40;
-  f32 cosine = mm::clamp(current.x * target.x + current.y * target.y + current.z * target.z, -1.0f, 1.0f);
+  f32 cosine = mm::clamp(current.unknown005(target), -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   f32 angularVel = param->angularVelMin + angle / 3.1415927f * (param->angularVelMax - param->angularVelMin);
-  mm::Vec3 axis(target.y * current.z - target.z * current.y, target.z * current.x - current.z * target.x, current.y * target.x - target.y * current.x);
+  mm::Vec3 axis;
+  axis.unknown004(target, current);
   f32 rate = angle / deltaTime;
-  f32 sign = axis.x * mm::Vec3::unitY.x + axis.y * mm::Vec3::unitY.y + axis.z * mm::Vec3::unitY.z >= 0.0f ? -1.0f : 1.0f;
+  f32 sign = axis.unknown005(mm::Vec3::unitY) >= 0.0f ? -1.0f : 1.0f;
   f32 speed = fabsf(rate);
   packet.unknown10 = (angularVel < speed ? angularVel : speed) * sign;
 }
@@ -71,7 +72,7 @@ void GfMoveRunControler::calcVelocity(f32 deltaTime, Packet &packet) {
   const Param *param = packet.m_paramAdapter.get<Param>();
   f32 speedRange = param->velocityMax * packet.unknown50 + packet.unknown54 - param->velocityMin;
   f32 speedTarget = param->velocityMin + speedRange * packet.unknown20;
-  f32 speed = sqrtf(packet.unknown00.x * packet.unknown00.x + packet.unknown00.y * packet.unknown00.y + packet.unknown00.z * packet.unknown00.z);
+  f32 speed = packet.unknown00.unknown007();
   if (speedTarget > speed) {
     speed = speed + param->accel * deltaTime;
     speed = speed < speedTarget ? speed : speedTarget;

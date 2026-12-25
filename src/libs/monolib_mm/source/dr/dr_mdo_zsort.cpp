@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_zsort.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <string.h>
 
@@ -118,7 +119,7 @@ void DrMdoZSortMan::setViewWorldPosFastAlpha(DrMdoZSortObj *object, const mm::Ve
 
 void DrMdoZSortMan::endViewWorld() {
   for (int i = 0; i < 512; i++) {
-    if ((unknown18[i >> 5] & (1 << (i & 31))) != 0) {
+    if (ML_BIT_TEST(unknown18, i) != 0) {
       if (unknown28 == nullptr) {
         unknown28 = unknown08[i];
       } else {

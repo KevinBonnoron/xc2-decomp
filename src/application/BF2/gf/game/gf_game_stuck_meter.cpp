@@ -1,7 +1,5 @@
 #include "gf/game/gf_game_stuck_meter.h"
 
-#include <math.h>
-
 #include "framework/coli/coli_object.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
@@ -217,7 +215,7 @@ bool GfGameStuckMeter::checkStuck(f32 deltaTime) {
   if (m_createInfo.unknown08->unknown30 == fw::COLI_TYPE_UNKNOWN_1) {
     const mm::Vec3 &dir = static_cast<fw::ColiMoveObject *>(m_createInfo.unknown08)->m_dir;
     mm::Vec3 direction(dir.x, 0.0f, dir.z);
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     if (length > 1e-6f) {
       const mm::Mat44 &matrix = m_createInfo.unknown08->getMatrix();
       mm::Vec3 position(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
@@ -227,10 +225,10 @@ bool GfGameStuckMeter::checkStuck(f32 deltaTime) {
       unknown40 = average;
       const mm::Vec3 &moveDir = static_cast<fw::ColiMoveObject *>(m_createInfo.unknown08)->m_dir;
       mm::Vec3 delta = unknown30 - position;
-      bool isForward = !(delta.x * moveDir.x + delta.y * moveDir.y + delta.z * moveDir.z < 0.0f);
+      bool isForward = !(delta.unknown005(moveDir) < 0.0f);
       if (isForward) {
         mm::Vec3 move = average - last;
-        return move.x * move.x + move.y * move.y + move.z * move.z < deltaTime * deltaTime * m_createInfo.unknown10;
+        return move.unknown005(move) < deltaTime * deltaTime * m_createInfo.unknown10;
       }
       return true;
     }

@@ -118,7 +118,7 @@ void GfMenuObjCompass::update() {
           continue;
         }
         target.unknown001();
-        f32 dot = target.x * direction.x + target.y * direction.y + target.z * direction.z;
+        f32 dot = target.unknown005(direction);
         if (dot < 0.0f) {
           dot = 0.0f;
           if (icon->m_locatorParam.unknown00 >= 2) {

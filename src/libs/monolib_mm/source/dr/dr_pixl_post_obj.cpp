@@ -231,22 +231,7 @@ void DrPixlPostObj::getLightMatrix(mm::Mat44 *matrix, const mm::Vec3 &position, 
   mm::Vec3 axisY;
   axisY.unknown004(axisZ, axisX);
   axisY.unknown006();
-  matrix->rows[0][0] = axisX.x;
-  matrix->rows[0][1] = axisY.x;
-  matrix->rows[0][2] = axisZ.x;
-  matrix->rows[0][3] = 0.0f;
-  matrix->rows[1][0] = axisX.y;
-  matrix->rows[1][1] = axisY.y;
-  matrix->rows[1][2] = axisZ.y;
-  matrix->rows[1][3] = 0.0f;
-  matrix->rows[2][0] = axisX.z;
-  matrix->rows[2][1] = axisY.z;
-  matrix->rows[2][2] = axisZ.z;
-  matrix->rows[2][3] = 0.0f;
-  matrix->rows[3][0] = -(axisX.x * position.x + axisX.y * position.y + axisX.z * position.z);
-  matrix->rows[3][1] = -(axisY.x * position.x + axisY.y * position.y + axisY.z * position.z);
-  matrix->rows[3][2] = -(axisZ.x * position.x + axisZ.y * position.y + axisZ.z * position.z);
-  matrix->rows[3][3] = 1.0f;
+  matrix->unknown027(axisX, axisY, axisZ, position);
 }
 
 void DrPixlPostObj::getSampleOffsets_GaussBlur5x5(f32 width, f32 height, f32 *offsets, f32 multiplier) {

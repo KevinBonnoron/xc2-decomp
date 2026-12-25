@@ -121,7 +121,7 @@ void GfComBehaviorMob::update(const fw::UpdateInfo &info) {
     mm::Vec3 delta = gmk::getPlayerPos() - position;
     unknown53d4 = delta.y * delta.y;
     delta.y = 0.0f;
-    unknown53d0 = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    unknown53d0 = delta.unknown005(delta);
   }
   if (npc::StateBattle<GfComBehaviorMob>::isCondMatch(*this) && getStateId() != mob::STATE_ID_UNKNOWN_5) {
     m_hfsm.setState(mob::STATE_ID_UNKNOWN_5);
@@ -490,7 +490,7 @@ bool GfComBehaviorMob::isArrivedToGoal() const {
   const mm::Vec3 &position = getPos();
   if (!(height < unknown110.y - position.y)) {
     mm::Vec3 diff(unknown110.x - position.x, 0.0f, unknown110.z - position.z);
-    f32 distanceSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+    f32 distanceSq = diff.unknown005(diff);
     return !(radius * radius < distanceSq);
   }
 

@@ -35,7 +35,7 @@ bool getPlaneCross(const mm::Plane &plane, const mm::Vec3 &point, const mm::Vec3
 
 bool ScnUtil::getLine2Point(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, mm::Vec3 &result) {
   mm::Vec3 toStart = a - c;
-  f32 distance = sqrtf(toStart.unknown005(toStart));
+  f32 distance = toStart.unknown007();
   mm::Vec3 directionAB = b - a;
   mm::Vec3 directionAC = c - a;
   directionAB.unknown001();
@@ -58,20 +58,20 @@ bool ScnUtil::isCrossLine(const mm::Pnt<int> &a, const mm::Pnt<int> &b, const mm
   directionCD.unknown001();
   mm::Vec3 pointC = unknown001(c);
   mm::Vec3 deltaC = pointC - pointA;
-  f32 projectionC = directionAB.x * deltaC.x + directionAB.y * deltaC.y + directionAB.z * deltaC.z;
+  f32 projectionC = directionAB.unknown005(deltaC);
   mm::Vec3 sideC = pointC - (pointA + directionAB * projectionC);
   mm::Vec3 pointD = unknown001(d);
   mm::Vec3 deltaD = pointD - pointA;
-  f32 projectionD = directionAB.x * deltaD.x + directionAB.y * deltaD.y + directionAB.z * deltaD.z;
+  f32 projectionD = directionAB.unknown005(deltaD);
   mm::Vec3 sideD = pointD - (pointA + directionAB * projectionD);
-  if (sideC.x * sideD.x + sideC.y * sideD.y + sideC.z * sideD.z < 0.0f) {
+  if (sideC.unknown005(sideD) < 0.0f) {
     mm::Vec3 deltaA = unknown001(a) - pointC;
-    f32 projectionA = directionCD.x * deltaA.x + directionCD.y * deltaA.y + directionCD.z * deltaA.z;
+    f32 projectionA = directionCD.unknown005(deltaA);
     mm::Vec3 sideA = unknown001(a) - (pointC + directionCD * projectionA);
     mm::Vec3 deltaB = unknown001(b) - pointC;
-    f32 projectionB = directionCD.x * deltaB.x + directionCD.y * deltaB.y + directionCD.z * deltaB.z;
+    f32 projectionB = directionCD.unknown005(deltaB);
     mm::Vec3 sideB = unknown001(b) - (pointC + directionCD * projectionB);
-    return sideA.x * sideB.x + sideA.y * sideB.y + sideA.z * sideB.z < 0.0f;
+    return sideA.unknown005(sideB) < 0.0f;
   }
   return false;
 }

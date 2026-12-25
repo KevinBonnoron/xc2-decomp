@@ -37,6 +37,10 @@ public:
   bool memDefOptimization(u32 limit);
   bool calcMemOptimization(u32, bool isFull);
 
+  // Inferred role: creates the memory objects and gives the first one the whole buffer; limit and fullLimit are stored in unknown24 and unknown28, the two
+  // limits of calcMemOptimization. The original parameter names are unknown.
+  void setupMem(int objectNum, u8 *buffer, int size, u32 limit, u32 fullLimit);
+
   // Inferred helper: takes the start of a free object for a used object of the given size; original name unknown.
   DrResMdoSeamMemObj *unknown001(DrResMdoSeamMemObj *obj, u32 size, DrResChankList<DrResMdoSeamMemObj> &list) {
     u32 rest = obj->m_size - size;

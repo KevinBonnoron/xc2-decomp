@@ -289,7 +289,7 @@ void ObjectChara::OnManiSetTar(IManiCallback::SetParam &param) {
     mm::Mat44 mat = m_tarAxis.calcOrigMatInv();
     mm::Vec3 local = mm::unknown019(mat, pos);
     axis.getTar().y = -atan2f(local.x, -local.z);
-    axis.getTar().x = atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z));
+    axis.getTar().x = atan2f(local.y, local.unknown008());
     setTar(axis, -1.0f, static_cast<EVT_tarcvtype>(0), static_cast<EVT_aimtype>(0), -1.0f, -1.0f);
   } else if (type < mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() + TarAxis::AXIS_UNKNOWN_6) {
     mm::Vec3 pos = param.matrix.unknown004();
