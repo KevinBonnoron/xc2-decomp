@@ -1953,6 +1953,19 @@ void DrMdoMat::updateTimerCalc() {
   }
 }
 
+void DrMdoMat::setupMpfResource() {
+  if (unknown30 == nullptr) {
+    return;
+  }
+  unknown30->m_drResMdoVertex = m_drMan->getMdlMan()->m_drMdoVertexMan->createVertexObj(unknown30->unknown00);
+  if (unknown30->unknownf0 != 0) {
+    unknown30->m_drResMdoTexList = m_drMan->getMdlMan()->m_drMdoTextureMan->createTextureObj(unknown30->unknown08);
+    for (int i = 0; i < unknown30->m_drResMdoTexList->unknown68; i++) {
+      unknown30->unknowne8[i] = unknown30->m_drResMdoTexList->getTexObj(i);
+    }
+  }
+}
+
 } // namespace ml
 
 // The game instantiates these in this file, where the uniform block constructors and release() are out of line.

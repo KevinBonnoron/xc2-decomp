@@ -73,6 +73,25 @@ DrMdlObj *DrMdoGrpObj::createMdl(const void *data, const char *name, u32 index) 
   return mdl;
 }
 
+DrMdlObj *DrMdoGrpObj::createInstantMdl(const void *data, const char *name, u32 index) {
+  CS lock(DrMan::getCriticalSection());
+  DrMdlObj *mdl;
+  if (DrMdlMan::headerChek(data) == 1) {
+    mdl = new (DrMan::s_pTop->unknown10) DrMdoCtlNom(data, name, DrMan::s_pTop, unknown1a);
+  } else {
+    mdl = new (DrMan::s_pTop->unknown10) DrMdoCtlDammy(data, DrMan::s_pTop, unknown1a);
+  }
+  mdl->m_disp |= unknown038_2;
+  mdl->resourceInit();
+  mdl->unknownfc |= DrMdoMat::unknown027_27;
+  if (unknown68 <= static_cast<s32>(index)) {
+    index = unknown68 - 1;
+  }
+  mdl->unknown1e = index;
+  unknown28[static_cast<s32>(index)].unknown004(mdl);
+  return mdl;
+}
+
 // 0x71007cfe64, 118 instructions. The models of the current buffer are sorted into their groups, then each group drops the models that were released.
 void DrMdoGrpObj::updateList() {
   unknown58.unknown005();

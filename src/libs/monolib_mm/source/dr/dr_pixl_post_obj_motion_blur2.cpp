@@ -191,8 +191,8 @@ void DrPixlPostObjMotionBlur2::calcBlurWork() {
     }
     mm::Vec4 velocity = mm::Vec4::zero;
     mm::Vec3 point = viewWork->unknown410 * viewWork->unknown4c8 * 10.0f + viewWork->unknown400;
-    f32 w = (point.x * viewWork->unknown340.rows[0][3] + point.y * viewWork->unknown340.rows[1][3] + point.z * viewWork->unknown340.rows[2][3]) + viewWork->unknown340.rows[3][3];
-    mm::Vec3 screen = viewWork->unknown340.unknown023(point);
+    mm::Vec4 screen = viewWork->unknown340.unknown035(point);
+    f32 w = screen.w;
     f32 x = screen.x;
     f32 y = screen.y;
     // The game branches on the negation of `<=` (b.ls after the fcmp against 1e-06; `1.0e-6f < fabsf(w)` gives b.le).
@@ -203,8 +203,8 @@ void DrPixlPostObjMotionBlur2::calcBlurWork() {
     }
     // The game computes the product twice (for gToPrevScreen and again here), each time with the runtime alias test of Mat44::unknown002.
     mm::Mat44 prevViewProj = viewWork->unknown280 * viewWork->unknown380;
-    f32 prevW = (point.x * prevViewProj.rows[0][3] + point.y * prevViewProj.rows[1][3] + point.z * prevViewProj.rows[2][3]) + prevViewProj.rows[3][3];
-    mm::Vec3 prevScreen = prevViewProj.unknown023(point);
+    mm::Vec4 prevScreen = prevViewProj.unknown035(point);
+    f32 prevW = prevScreen.w;
     f32 prevX = prevScreen.x;
     f32 prevY = prevScreen.y;
     // Same projection through the previous view projection.

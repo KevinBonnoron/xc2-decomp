@@ -1229,6 +1229,64 @@ void GfComBehaviorPc::integrateMoveWall(const fw::UpdateInfo &info, GfComPropert
   property.syncDirection();
 }
 
+void GfComBehaviorPc::integrateMoveNormal(const fw::UpdateInfo &info, GfComPropertyPc &property) {
+  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
+  if (coli != nullptr) {
+    if (property.unknown40 > FLT_EPSILON) {
+      mm::Vec3 headPosition;
+      calcHeadColiPos(property.unknown40, property.unknown160, &headPosition);
+      property.unknown50 = headPosition;
+    }
+    fw::ColiCharactorProxy proxy;
+    proxy.m_coliObject = coli;
+    if (property.unknown110_0 && property.m_propertyField.unknown11_1) {
+      proxy.unknown08 = 0.05f;
+    }
+    const fw::Transform &locomotion = property.getLocomotion();
+    mm::Vec3 move;
+    fw::Transform world = property.unknown160;
+    world.unknown10.unknown006(locomotion.unknown00, move);
+    move += property.unknown80 * info.unknown04;
+    move.y += property.unknown90 * info.unknown04;
+    move += (property.unknownc0 * info.unknown04) * property.unknownd0;
+    if (GfGameManager::isValidCollisionVelocity()) {
+      move += property.unknown100 * GfGameSpeed::getLayerSpeed(4);
+    }
+    if (property.unknown110_5) {
+      f32 diff = (property.unknown118 - property.unknown2f0) - world.unknown00.y;
+      move.y = (diff >= 0.0f && diff < 0.0001f) ? 0.0f : diff;
+    }
+    mm::Vec3 gravity(0.0f, property.getGravity() * info.unknown04, 0.0f);
+    mm::Vec3 result;
+    proxy.integrate(move, gravity, &result);
+    mm::Vec3 position = world.unknown00 + result;
+    bool isGround = false;
+    if (property.unknown110_6) {
+      GfComEnvSensor *envSensor = mm::mtl::dynamicCast<GfComEnvSensor>(property.unknown08->unknown38[GfComEnvSensor::COMPONENT_INDEX]);
+      const EnviromentSensor::Parameter *sensorParam = envSensor->unknown2e0.get<EnviromentSensor::Parameter>();
+      EnviromentSensor::VerticalPacket packet;
+      packet.unknown00 = 3;
+      packet.unknown10 = property.unknown1d0;
+      packet.unknown20 = -sensorParam->searchVertUp;
+      packet.unknown24 = sensorParam->searchVertDown;
+      EnviromentSensor::VerticalData data;
+      packet.unknown30 = &data;
+      EnviromentSensor::searchVertical(position, &packet);
+      isGround = (packet.unknown28 & 2) != 0 && data.unknown70.unknown00 - data.unknown00.y >= property.unknown2f0;
+    }
+    if (!isGround) {
+      world.unknown00 = position;
+    }
+    world.unknown10 = mm::Quat::mul(world.unknown10, locomotion.unknown10);
+    f32 angle = property.unknown94 * info.unknown04;
+    world.unknown10.unknown012(angle * 0.5f);
+    detectHead(property, coli, gravity, &world);
+    property.unknown160.unknown00 = world.unknown00;
+    property.unknown160.unknown10 = world.unknown10;
+    property.syncDirection();
+  }
+}
+
 void GfComBehaviorPc::onWarpWall(GfComPropertyPc &property) {
   GfComTransform *transform = unknown08->getComponent<GfComTransform>();
   const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();

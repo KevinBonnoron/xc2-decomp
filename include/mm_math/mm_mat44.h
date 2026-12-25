@@ -667,6 +667,16 @@ struct alignas(16) Mat44 {
                 (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2]);
   }
 
+  // Inferred role: point transformed by the whole matrix (row vector, point with w = 1); original name unknown.
+  // Evidence: ml::DrPixlPostObjMotionBlur2::calcBlurWork, ml::DrPixlPostObjVolume::calculateVolume and ml::DrShdLgtClustered::calcBoundingOnGrid; the game loads the w column first.
+  Vec4 unknown035(const Vec3 &point) const {
+    f32 w = (point.x * rows[0][3] + point.y * rows[1][3] + point.z * rows[2][3]) + rows[3][3];
+    return Vec4((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],
+                (point.x * rows[0][1] + point.y * rows[1][1] + point.z * rows[2][1]) + rows[3][1],
+                (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2],
+                w);
+  }
+
   // Inferred role: a direction rotated by the upper 3x3 (mm::unknown019 is its free form); original name unknown.
   // Evidence: the angle arm of event::ObjectCamera::updateSyncFreeCam (1.0.0: 0x710011410c): the inverse it reads keeps a stack slot of its own, so it is the object of the call; passed to
   // mm::unknown019 the temporary ends with the expression and its slot is shared.
