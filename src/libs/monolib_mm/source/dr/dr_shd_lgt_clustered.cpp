@@ -66,11 +66,11 @@ void DrShdLgtClustered::createWork() {
     view.unknowna8.setup(listSize);
   }
   u8 *work = static_cast<u8 *>(unknown660);
-  unknown680 = reinterpret_cast<void **>(work + offset);
+  unknown680 = reinterpret_cast<unknown008 **>(work + offset);
   u32 pointSpotOffset = offset + listBytes;
-  unknown688 = reinterpret_cast<void **>(work + pointSpotOffset);
+  unknown688 = reinterpret_cast<unknown008 **>(work + pointSpotOffset);
   pointSpotOffset += listBytes;
-  unknown698 = work + pointSpotOffset;
+  unknown698 = reinterpret_cast<unknown008 *>(work + pointSpotOffset);
   addViewInfo(0);
   m_drResFetch.setLgtVertexParam();
 }
@@ -88,9 +88,9 @@ void DrShdLgtClustered::stockPntList(DrLightObjPnt *light) {
   unknown003 *entry = static_cast<unknown003 *>(unknown670);
   unknown670 = entry + 1;
   mm::Vec3 viewPosition = matrix.unknown023(light->m_pos);
-  entry->unknown10 = viewPosition.x;
-  entry->unknown14 = viewPosition.y;
-  entry->unknown18 = viewPosition.z;
+  entry->unknown10.x = viewPosition.x;
+  entry->unknown10.y = viewPosition.y;
+  entry->unknown10.z = viewPosition.z;
   entry->unknown1c = light->m_size;
   entry->unknown00 = light->unknown90.r;
   entry->unknown04 = light->unknown90.g;
@@ -120,9 +120,9 @@ void DrShdLgtClustered::stockSptList(DrLightObjSpt *light) {
   f32 halfAngle = light->unknownbc * 0.5f;
   f32 innerAngle = halfAngle * (1.0f - light->unknowne0);
   f32 range = fabsf(halfAngle - innerAngle);
-  entry->unknown10 = viewPosition.x;
-  entry->unknown14 = viewPosition.y;
-  entry->unknown18 = viewPosition.z;
+  entry->unknown10.x = viewPosition.x;
+  entry->unknown10.y = viewPosition.y;
+  entry->unknown10.z = viewPosition.z;
   entry->unknown1c = light->m_size;
   entry->unknown00 = light->unknownb0.r;
   entry->unknown04 = light->unknownb0.g;
@@ -137,9 +137,9 @@ void DrShdLgtClustered::stockSptList(DrLightObjSpt *light) {
   }
   entry->unknown28 = light->unknowne4;
   entry->unknown2c = intensity;
-  entry->unknown30 = direction.x;
-  entry->unknown34 = direction.y;
-  entry->unknown38 = direction.z;
+  entry->unknown30.x = direction.x;
+  entry->unknown30.y = direction.y;
+  entry->unknown30.z = direction.z;
   entry->unknown3c = 1.0f / light->m_size;
   view.unknown154++;
 }
@@ -295,6 +295,20 @@ void DrShdLgtClustered::endLightList() { unknown20[unknown08].unknowna8.updateDa
 
 void DrShdLgtClustered::debugRender() {}
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: updateCluster (0x7100890878). Form tried without it: the loop written out at its three uses (1033 instructions against 1019).
+inline bool DrShdLgtClustered::isSameLightList(const u32 &first, u32 second, u32 total) {
+  for (u16 n = 0; n < total;) {
+    u8 data = getLightListData(n + first);
+    u8 other = getLightListData(n + second);
+    n++;
+    if (data != other) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void DrShdLgtClustered::calcBoundingOnGrid(int &xMin, int &xMax, int &yMin, int &yMax, int &zMin, int &zMax, const mm::Vec3 &position, float range) {
   const DrCalcViewWork *viewWork = m_drMan->unknowna0[unknown08]->m_drCalcViewWork;
   const unknown001 *setting = getClusterSetting(unknown08);
@@ -344,6 +358,193 @@ void DrShdLgtClustered::calcBoundingOnGrid(int &xMin, int &xMax, int &yMin, int 
   xMax = mm::clamp(static_cast<int>(right), 0, setting->unknown00 - 1);
   yMin = mm::clamp(static_cast<int>(bottom), 0, setting->unknown04 - 1);
   yMax = mm::clamp(static_cast<int>(top), 0, setting->unknown04 - 1);
+}
+
+void DrShdLgtClustered::updateCluster() {
+  unknown002 &view = unknown20[unknown08];
+  const unknown001 &setting = *getClusterSetting(unknown08);
+  unknown006 *clusterTable = static_cast<unknown006 *>(view.unknown70.getBuff());
+  unknown002 &listView = unknown20[unknown08];
+  const s32 &divY = setting.unknown04;
+  u32 listSize = 0;
+  // beginLightList() written out (decision 8): the game computes the view before divY, and with the call the two come in the other order (1019 instructions, 2 rows).
+  unknown20[unknown08].m_lightListData = static_cast<u8 *>(listView.unknowna8.getBuff());
+  u16 pntLightCount = view.unknown150;
+  unknown003 *pntLights = static_cast<unknown003 *>(view.unknown00.getBuff());
+  for (u16 light = 0; light < pntLightCount; light++) {
+    const unknown003 &pntLight = pntLights[light];
+    mm::Vec3 position(pntLight.unknown10.x, pntLight.unknown10.y, pntLight.unknown10.z);
+    int xMin, yMin, zMin, xMax, yMax, zMax;
+    calcBoundingOnGrid(xMin, xMax, yMin, yMax, zMin, zMax, position, pntLight.unknown1c);
+    for (int z = zMin; z <= zMax; z++) {
+      for (int y = yMin; y <= yMax; y++) {
+        for (int x = xMin; x <= xMax && unknown690 < unknown694; x++) {
+          unknown008 *node = &unknown698[unknown690++];
+          node->unknown08 = light;
+          node->unknown00 = nullptr;
+          int index = z + (y + divY * x) * setting.unknown08;
+          if (unknown680[index] != nullptr) {
+            node->unknown00 = unknown680[index];
+          }
+          unknown680[index] = node;
+          if (unknown690 >= unknown694) {
+            break;
+          }
+        }
+      }
+    }
+  }
+  u16 sptLightCount = view.unknown154;
+  unknown005 *sptLights = static_cast<unknown005 *>(view.unknown38.getBuff());
+  for (u16 light = 0; light < sptLightCount; light++) {
+    const unknown005 &sptLight = sptLights[light];
+    mm::Vec3 position(sptLight.unknown10.x, sptLight.unknown10.y, sptLight.unknown10.z);
+    f32 directionX = sptLight.unknown30.x;
+    f32 directionY = sptLight.unknown30.y;
+    f32 directionZ = sptLight.unknown30.z;
+    f32 range = sptLight.unknown1c;
+    f32 angle = mm::acos(sptLight.unknown20);
+    int xMin, yMin, zMin, xMax, yMax, zMax;
+    calcBoundingOnGrid(xMin, xMax, yMin, yMax, zMin, zMax, position, range);
+    for (int x = xMin; x < xMax; x++) {
+      mm::Vec3 first, second;
+      convertToViewProj(first, mm::Vec2((1.0f / setting.unknown00) * (x + 1) * 2.0f - 1.0f, -1.0f));
+      convertToViewProj(second, mm::Vec2((1.0f / setting.unknown00) * (x + 1) * 2.0f - 1.0f, 1.0f));
+      mm::Vec3 normal;
+      normal.unknown004(first, second);
+      normal.unknown001();
+      mm::Vec3 negDirection(-directionX, -directionY, -directionZ);
+      if (planeVsCone(mm::Vec3::zero, normal, position, negDirection, range, angle)) {
+        xMin = x;
+        break;
+      }
+    }
+    for (int x = xMax; x > xMin; x--) {
+      mm::Vec3 first, second;
+      convertToViewProj(first, mm::Vec2((1.0f / setting.unknown00) * (x - 1) * 2.0f - 1.0f, 1.0f));
+      convertToViewProj(second, mm::Vec2((1.0f / setting.unknown00) * (x - 1) * 2.0f - 1.0f, -1.0f));
+      mm::Vec3 normal;
+      normal.unknown004(first, second);
+      normal.unknown001();
+      mm::Vec3 negDirection(-directionX, -directionY, -directionZ);
+      if (planeVsCone(mm::Vec3::zero, normal, position, negDirection, range, angle)) {
+        xMax = x;
+        break;
+      }
+    }
+    for (int y = yMin; y < yMax; y++) {
+      mm::Vec3 first, second;
+      convertToViewProj(first, mm::Vec2(1.0f, (1.0f / divY) * (y + 1) * 2.0f - 1.0f));
+      convertToViewProj(second, mm::Vec2(-1.0f, (1.0f / divY) * (y + 1) * 2.0f - 1.0f));
+      mm::Vec3 normal;
+      normal.unknown004(first, second);
+      normal.unknown001();
+      mm::Vec3 negDirection(-directionX, -directionY, -directionZ);
+      if (planeVsCone(mm::Vec3::zero, normal, position, negDirection, range, angle)) {
+        yMin = y;
+        break;
+      }
+    }
+    for (int y = yMax; y > yMin; y--) {
+      mm::Vec3 first, second;
+      convertToViewProj(first, mm::Vec2(-1.0f, (1.0f / divY) * (y - 1) * 2.0f - 1.0f));
+      convertToViewProj(second, mm::Vec2(1.0f, (1.0f / divY) * (y - 1) * 2.0f - 1.0f));
+      mm::Vec3 normal;
+      normal.unknown004(first, second);
+      normal.unknown001();
+      mm::Vec3 negDirection(-directionX, -directionY, -directionZ);
+      if (planeVsCone(mm::Vec3::zero, normal, position, negDirection, range, angle)) {
+        yMax = y;
+        break;
+      }
+    }
+    for (int z = zMin; z < zMax; z++) {
+      f32 depth = view.unknown168[z + 1];
+      mm::Vec3 point(mm::Vec3::unitZ.x * depth, mm::Vec3::unitZ.y * depth, mm::Vec3::unitZ.z * depth);
+      mm::Vec3 normal(-mm::Vec3::unitZ.x, -mm::Vec3::unitZ.y, -mm::Vec3::unitZ.z);
+      mm::Vec3 negDirection(-directionX, -directionY, -directionZ);
+      if (planeVsCone(point, normal, position, negDirection, range, angle)) {
+        zMin = z;
+        break;
+      }
+    }
+    for (int z = zMax; z > zMin; z--) {
+      f32 depth = view.unknown168[z - 1];
+      mm::Vec3 point(mm::Vec3::unitZ.x * depth, mm::Vec3::unitZ.y * depth, mm::Vec3::unitZ.z * depth);
+      mm::Vec3 normal(mm::Vec3::unitZ.x, mm::Vec3::unitZ.y, mm::Vec3::unitZ.z);
+      mm::Vec3 negDirection(-directionX, -directionY, -directionZ);
+      if (planeVsCone(point, normal, position, negDirection, range, angle)) {
+        zMax = z;
+        break;
+      }
+    }
+    for (int z = zMin; z <= zMax; z++) {
+      for (int y = yMin; y <= yMax; y++) {
+        for (int x = xMin; x <= xMax && unknown690 < unknown694; x++) {
+          unknown008 *node = &unknown698[unknown690++];
+          node->unknown08 = light;
+          node->unknown00 = nullptr;
+          int index = z + (y + divY * x) * setting.unknown08;
+          if (unknown688[index] != nullptr) {
+            node->unknown00 = unknown688[index];
+          }
+          unknown688[index] = node;
+          if (unknown690 >= unknown694) {
+            break;
+          }
+        }
+      }
+    }
+  }
+  for (u32 x = 0; x < static_cast<u32>(setting.unknown00); x++) {
+    for (u32 y = 0; y < static_cast<u32>(divY); y++) {
+      for (u32 z = 0; z < static_cast<u32>(setting.unknown08); z++) {
+        u32 index = (divY * x + y) * setting.unknown08 + z;
+        unknown006 &cluster = clusterTable[index];
+        cluster.unknown00 = listSize;
+        u16 pntCount = 0;
+        for (unknown008 *node = unknown680[index]; node != nullptr; node = node->unknown00) {
+          pntCount++;
+          setLightListData(listSize, node->unknown08);
+          listSize++;
+        }
+        u16 sptCount = 0;
+        for (unknown008 *node = unknown688[index]; node != nullptr; node = node->unknown00) {
+          sptCount++;
+          setLightListData(listSize, node->unknown08);
+          listSize++;
+        }
+        cluster.unknown04 = pntCount | sptCount << 16;
+        if (cluster.unknown04 != 0) {
+          if (z != 0 && (&cluster)[-1][1] == cluster.unknown04) {
+            unknown006 &other = (&cluster)[-1];
+            if (isSameLightList(cluster.unknown00, other.unknown00, sptCount + pntCount)) {
+              listSize -= sptCount + pntCount;
+              cluster.unknown00 = other.unknown00;
+              continue;
+            }
+          }
+          if (x != 0 && clusterTable[(divY * (x - 1) + y) * setting.unknown08 + z][1] == cluster.unknown04) {
+            unknown006 &other = clusterTable[(divY * (x - 1) + y) * setting.unknown08 + z];
+            if (isSameLightList(cluster.unknown00, other.unknown00, sptCount + pntCount)) {
+              listSize -= sptCount + pntCount;
+              cluster.unknown00 = other.unknown00;
+              continue;
+            }
+          }
+          if (y != 0 && clusterTable[(divY * x + y - 1) * setting.unknown08 + z][1] == cluster.unknown04) {
+            unknown006 &other = clusterTable[(divY * x + y - 1) * setting.unknown08 + z];
+            if (isSameLightList(cluster.unknown00, other.unknown00, sptCount + pntCount)) {
+              listSize -= sptCount + pntCount;
+              cluster.unknown00 = other.unknown00;
+            }
+          }
+        }
+      }
+    }
+  }
+  endLightList();
+  view.unknown158 = listSize;
 }
 
 } // namespace ml
