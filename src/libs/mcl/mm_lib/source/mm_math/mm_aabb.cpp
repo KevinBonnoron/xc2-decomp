@@ -45,8 +45,7 @@ void Aabb::sub(const Vec3 &offset) {
 
 // Inferred helper: transforms the eight vertices of the box with a per-vertex function and grows the box around them; original name unknown. Used by the three transforms (Mat44
 // 0x71006fc384, Mat33 0x71006fc59c, Quat 0x71006fc700, 95, 89 and 112 instructions). Only the loop is shared: the `getVertices` call and the reset of `min` and `max` stay in each
-// function (a helper that also holds them, taking the transform as a lambda, gives 97, 96 and 116 instructions, measured). The Mat44 body writes the statements of Mat44::unknown023 out
-// again, stored z, y, x after all three components are computed (the game's order): `vertex = matrix.unknown023(vertex)` gives 95 instructions but stores x, y then z (measured).
+// function (a helper that also holds them, taking the transform as a lambda, gives 97, 96 and 116 instructions, measured).
 template <typename F> static void unknown001(Aabb &box, mtl::FixedArray<Vec3, 8> &vertices, F transformVertex) {
   for (u32 i = 0; i < 8; i++) {
     Vec3 &vertex = vertices[i];
@@ -60,14 +59,7 @@ void Aabb::transform(const Mat44 &matrix) {
   getVertices(vertices);
   min = Vec3(1e12f, 1e12f, 1e12f);
   max = Vec3(-1e12f, -1e12f, -1e12f);
-  unknown001(*this, vertices, [&matrix](Vec3 &vertex) {
-    f32 tx = (vertex.x * matrix.rows[0][0] + vertex.y * matrix.rows[1][0] + vertex.z * matrix.rows[2][0]) + matrix.rows[3][0];
-    f32 ty = (vertex.x * matrix.rows[0][1] + vertex.y * matrix.rows[1][1] + vertex.z * matrix.rows[2][1]) + matrix.rows[3][1];
-    f32 tz = (vertex.x * matrix.rows[0][2] + vertex.y * matrix.rows[1][2] + vertex.z * matrix.rows[2][2]) + matrix.rows[3][2];
-    vertex.z = tz;
-    vertex.y = ty;
-    vertex.x = tx;
-  });
+  unknown001(*this, vertices, [&matrix](Vec3 &vertex) { matrix.unknown031(vertex, vertex); });
 }
 
 void Aabb::getVertices(mtl::FixedArray<Vec3, 8> &vertices) const {

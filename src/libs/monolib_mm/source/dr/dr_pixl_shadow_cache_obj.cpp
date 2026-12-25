@@ -10,7 +10,6 @@
 #include "ml/cache_draw.h"
 #include "ml/scn_util.h"
 #include "mm_math/mm_col3.h"
-#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 
 namespace ml {
@@ -104,68 +103,68 @@ void DrPixlShadowCacheObj::debugInfoRender() {
   for (int i = 0; i < 2; i++) {
     if (isZ) {
       debDraw->begin(7, 4);
-      mm::unknown028(point, inverse, -half, -half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, inverse, -half, half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(-half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, inverse, half, half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, inverse, half, -half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(half, -half, depths[i]));
       debDraw->add(point);
     } else {
       debDraw->begin(3, 5);
-      mm::unknown028(point, inverse, -half, -half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, inverse, -half, half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(-half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, inverse, half, half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(half, half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, inverse, half, -half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(half, -half, depths[i]));
       debDraw->add(point);
-      mm::unknown028(point, inverse, -half, -half, depths[i]);
+      inverse.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
     }
     debDraw->end();
   }
   if (isZ) {
     debDraw->begin(6, 10);
-    mm::unknown028(point, inverse, -half, -half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, -half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, -half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, -half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(half, half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(-half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(-half, half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, -half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, -half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
   } else {
     debDraw->begin(3, 8);
-    mm::unknown028(point, inverse, -half, -half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, -half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, -half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(half, -half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, -half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(half, -half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, half, half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(half, half, depths[1]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, half, depths[0]);
+    inverse.unknown031(point, mm::Vec3(-half, half, depths[0]));
     debDraw->add(point);
-    mm::unknown028(point, inverse, -half, half, depths[1]);
+    inverse.unknown031(point, mm::Vec3(-half, half, depths[1]));
     debDraw->add(point);
   }
   debDraw->end();

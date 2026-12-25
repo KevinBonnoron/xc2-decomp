@@ -1170,19 +1170,14 @@ void DrMdoCtlNom::updateMdlUniformBlock() {
   grlib::CGLibTriUniformBlock *block = &(*unknown30->unknowna0)[0];
   f32 *buff = static_cast<f32 *>(block->getBuff());
   mm::Vec3 position = (unknownc0 - view->unknown400) + m_offsetPos;
-  f32 x = position.x;
-  f32 y = position.y;
-  f32 z = position.z;
-  f32 translationX = x * view->unknown80.rows[0][0] + y * view->unknown80.rows[1][0] + z * view->unknown80.rows[2][0] + view->unknown80.rows[3][0];
-  f32 translationY = x * view->unknown80.rows[0][1] + y * view->unknown80.rows[1][1] + z * view->unknown80.rows[2][1] + view->unknown80.rows[3][1];
-  f32 translationZ = x * view->unknown80.rows[0][2] + y * view->unknown80.rows[1][2] + z * view->unknown80.rows[2][2] + view->unknown80.rows[3][2];
+  mm::Vec3 translation = view->unknown80.unknown023(position);
   mm::Mat44 matrix(m_matrix);
   matrix.rows[3][0] = matrix.rows[3][1] = matrix.rows[3][2] = 0.0f;
   mm::Mat44 modelView;
   modelView.unknown009(matrix, view->unknown80);
-  modelView.rows[3][0] = translationX;
-  modelView.rows[3][1] = translationY;
-  modelView.rows[3][2] = translationZ;
+  modelView.rows[3][0] = translation.x;
+  modelView.rows[3][1] = translation.y;
+  modelView.rows[3][2] = translation.z;
   mm::Mat44 viewProj;
   // The projection is selected through a pointer: `flag ? a : b` and the ternary on references give the game's csel with the other polarity.
   const mm::Mat44 *proj = &view->unknown380;

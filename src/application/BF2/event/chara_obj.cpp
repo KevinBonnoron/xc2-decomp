@@ -12,7 +12,6 @@
 #include "event/chara_util.h"
 #include "event/cmd_param.h"
 #include "event/cmd_variable.h"
-#include "event/data_manager.h"
 #include "event/debug_manager.h"
 #include "event/group_manager.h"
 #include "event/i_attach_actor.h"
@@ -279,9 +278,9 @@ void CharaObj::update(const FrameInfo &info) {
           mm::Vec3 headPos = boneMatrix.unknown004();
           mm::Mat44 inverse = unknown2ff0;
           inverse.unknown012();
-          // Only the y of the transformed point is kept (0x71000c0a00): the point goes through DataManager::unknown001 (the product rows first), and its
+          // Only the y of the transformed point is kept (0x71000c0a00): the point goes through Mat44::unknown023, and its
           // x and z are dead. Written as pos.x * inverse.rows[0][1] + ... the copies of the head position are scheduled differently.
-          m_eyeOffset = DataManager::unknown001(inverse, headPos.x, headPos.y, headPos.z).y;
+          m_eyeOffset = inverse.unknown023(mm::Vec3(headPos.x, headPos.y, headPos.z)).y;
         }
       }
     }
