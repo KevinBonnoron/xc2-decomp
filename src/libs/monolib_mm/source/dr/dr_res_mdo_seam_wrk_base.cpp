@@ -514,6 +514,75 @@ void DrResMdoSeamWrkBase::stockRenderListBaseMap(int base, u32 kind, u32 index, 
   unknown170++;
 }
 
+void DrResMdoSeamWrkBase::seachBaseMapMdl(MdoArgSeamBase &arg, const MdsSeamBaMpTreeData *tree) {
+  if (!arg.m_drCalcViewWork->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c)) {
+    return;
+  }
+  u16 mdlCount = tree->unknown16;
+  if (mdlCount != 0) {
+    const u16 *mdlIndex = unknown40 + tree->unknown14;
+    for (u32 i = 0; i < mdlCount; i++, mdlIndex++) {
+      const unknown787 &entry = *(unknown30 + *mdlIndex);
+      s32 vertex = entry.unknown00;
+      u16 bit = unknown58[vertex];
+      u32 loadedBit = bit;
+      if (unknowna0 & 0x200) {
+        if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
+          vertex = entry.unknown04;
+          loadedBit = unknown307(unknown58, vertex);
+          if (!(unknowne0[loadedBit >> 5] & (1 << (loadedBit & 0x1f)))) {
+            continue;
+          }
+        }
+      } else if (!(unknowne0[bit >> 5] & (1 << (bit & 0x1f)))) {
+        continue;
+      }
+      if (m_drResMdoAlpTbl->unknown004(bit) <= 0.0f) {
+        continue;
+      }
+      DrCalcViewWork *viewWork = arg.m_drCalcViewWork;
+      const f32 *min = entry.unknown0c;
+      if (!viewWork->m_drCalcClipWorkViewPlane.clipTest(min, entry.unknown18)) {
+        continue;
+      }
+      if (!arg.m_drCalcClipMan->testPlaneClip(*reinterpret_cast<const mm::Vec3 *>(min), entry.unknown24)) {
+        continue;
+      }
+      bool isFade = false;
+      if (m_drResMdoAlpTbl->unknown004(bit) != 1.0f) {
+        if (arg.m_drCalcViewWork->unknown9aa) {
+          m_drResMdoAlpTbl->unknown005(bit, 1.0f);
+        } else {
+          isFade = true;
+        }
+      }
+      const MdsMdlTopHeader *mdl = m_mdoWrkMatRes->m_mdsMdlTopHeader + vertex;
+      if ((mdl->unknown08 & 0x10) && (unknown108[mdl->unknown2e >> 5] & (1 << (mdl->unknown2e & 0x1f)))) {
+        continue;
+      }
+      u32 offset = mdl->unknown00;
+      s32 infoCount = mdl->unknown04;
+      const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(m_mdoWrkMatRes->unknown18 + offset);
+      f32 dx = arg.m_drCalcViewWork->unknown400.x - entry.unknown0c[0];
+      f32 dy = arg.m_drCalcViewWork->unknown400.y - entry.unknown0c[1];
+      f32 dz = arg.m_drCalcViewWork->unknown400.z - entry.unknown0c[2];
+      f32 range = entry.unknown24 + arg.unknown00;
+      unknowna0 |= 8;
+      for (s32 j = 0; j < infoCount; j++, info++) {
+        callRenderListBaseMap(info, offset, loadedBit, dx * dx + dy * dy + dz * dz <= range * range, bit, isFade);
+        offset += sizeof(MdsMdlInfoHeader);
+      }
+    }
+  }
+  u16 childCount = tree->unknown12;
+  if (childCount != 0) {
+    const u16 *childIndex = unknown48 + tree->unknown10;
+    for (u32 i = 0; i < childCount; i++, childIndex++) {
+      seachBaseMapMdl(arg, &m_mdsSeamBaMpTreeData[*childIndex]);
+    }
+  }
+}
+
 void DrResMdoSeamWrkBase::callRenderListBaseMap(const MdsMdlInfoHeader *info, u32 offset, u32 vertex, bool isNear, int bit, bool isFade) {
   int base = info->unknown0e * 8;
   if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) {
