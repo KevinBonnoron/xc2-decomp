@@ -192,12 +192,12 @@ struct unknown030 {
   u16 unknown00; // Inferred role: left border width; original member name unknown.
   u16 unknown02; // Inferred role: image height; original member name unknown.
   u16 unknown04; // Inferred role: right border width; original member name unknown.
-  u16 _06;       // Inferred role: bottom border height in setUniformWinGaY; original member name unknown.
+  u16 unknown06; // Inferred role: bottom border height in setUniformWinGaY; original member name unknown.
   u16 unknown08; // Inferred role: image width; original member name unknown.
   u16 unknown0a; // Inferred role: image height in setUniformWinGaY; original member name unknown.
 };
 
-static_assert(offsetof(unknown030, _06) == 0x6, "");
+static_assert(offsetof(unknown030, unknown06) == 0x6, "");
 static_assert(offsetof(unknown030, unknown0a) == 0xa, "");
 static_assert(sizeof(unknown030) == 0xc, "");
 
@@ -267,7 +267,7 @@ void LayerObjMesh::setUniformWinGaY(LayerArgMdlRenInf &info, bool isScale) {
   f32 scaleH = 1.0f / getWinSclH(matrix) * shader->unknown570;
   f32 inverse = 1.0f / (shader->unknown564 * 0.5f);
   f32 borderT = window->unknown02;
-  f32 borderB = window->_06;
+  f32 borderB = window->unknown06;
   f32 width = inverse * ((m_layerResDispInfo.unknown00 - m_layerResDispInfo.unknown08.x) * shader->m_screenWidth);
   f32 height = inverse * ((m_layerResDispInfo.unknown04 - m_layerResDispInfo.unknown08.y) * shader->m_screenHeight);
   f32 ratio = width / window->unknown00;
