@@ -172,11 +172,7 @@ void DrMdoAnim::calcAnim(const MdsFixAnmCate *cate, DrResMdoMat *mat, DrResEtcPa
       value = pamObj->m_drResEtcParams[inf->unknown04].getParams();
       if (inf->unknown00_29) {
         value = 1.0f - value;
-        if (value < 0.0f) {
-          value = 0.0f;
-        } else if (value > 1.0f) {
-          value = 1.0f;
-        }
+        mm::clampRef(value, 0.0f, 1.0f);
       }
     } else {
       if (inf->unknown00_31) {

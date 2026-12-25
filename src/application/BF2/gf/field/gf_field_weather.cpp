@@ -17,6 +17,7 @@
 #include "gf/gf_pause.h"
 #include "gf/map/gf_map_manager.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_list.h"
 
@@ -422,11 +423,7 @@ void GfFieldWeather::execChangeWeather(const WeatherParam &param) {
     u32 popRate = GfDataMap::getWeatherPopRate(map, static_cast<WEATHERID>(weather));
     if (GfDataMap::getWeatherType(map, static_cast<WEATHERID>(weather)) != WEATYPE_UNKNOWN_0) {
       f32 rate = popRate + _gffwt::getTimeBonus(timeBonus);
-      if (rate < 0.0f) {
-        rate = 0.0f;
-      } else if (rate > unknown045) {
-        rate = unknown045;
-      }
+      mm::clampRef(rate, 0.0f, unknown045);
       if (_gffwt::getWeatherRand() < rate) {
         createWeather(map, static_cast<WEATHERID>(weather), unknown049);
         return;

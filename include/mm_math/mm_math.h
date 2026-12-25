@@ -276,6 +276,23 @@ inline f32 unknown003(f32 r) {
   return r;
 }
 
+// Inferred helper: brings an angle within half a turn of base by whole turns; original name unknown. Users: CharaSetTar, CharaTarUtil::calcTarget
+// and calcWeight and CharaEvaPlayer::update. The base is a reference: by value CharaEvaPlayer::update loads it before the constant.
+inline void unknown028(f32 &angle, const f32 &base = 0.0f) {
+  while (angle < base - 3.1415927f) {
+    angle += 6.2831855f;
+  }
+  while (base + 3.1415927f < angle) {
+    angle -= 6.2831855f;
+  }
+}
+
+// Inferred helper: unknown028 by value, for CharaWalkPos::update (0x71000cd2bc); original name unknown.
+inline f32 unknown032(f32 angle, f32 base) {
+  unknown028(angle, base);
+  return angle;
+}
+
 // Inferred helper: vector rotated by the upper 3x3 of a matrix (each component sums vector.x * row 0, vector.y * row 1, vector.z * row 2
 // of its column), without the translation row; original name unknown. Users: DebDraw::renderRealSphere (1.0.0: 0x710070a108, 101
 // instructions, no call: the game inlines it), both loops of DebDraw::renderCapsule (0x710070b27c and 0x710070b388, no call either), the

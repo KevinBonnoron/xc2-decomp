@@ -593,11 +593,7 @@ void GfFieldLodColiAnim::PosInfo::updateFade(ml::ScnObjAccPartsPos &partsPos, f3
   } else {
     f32 ratio = unknown78 / fadeTime;
     alpha = isFadeIn ? ratio : 1.0f - ratio;
-    if (alpha < 0.0f) {
-      alpha = 0.0f;
-    } else if (alpha > 1.0f) {
-      alpha = 1.0f;
-    }
+    mm::clampRef(alpha, 0.0f, 1.0f);
   }
   partsPos.setAlpha(alpha);
   bool isVisible = alpha > 0.0f;

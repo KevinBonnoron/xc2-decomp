@@ -7,6 +7,7 @@
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -32,10 +33,10 @@ void GfFieldUndulator::BdatInfo::create(int id) {
   u8 *bdat = GfDataBdat::getFP(BDAT_RSC_EN_UND);
   unknown00 = Bdat::getFlagVal(bdat, "Flag", id, "UndX") != 0;
   unknown01 = Bdat::getFlagVal(bdat, "Flag", id, "UndZ") != 0;
-  unknown04[0] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinX", id, 4)) * 0.017453292f;
-  unknown04[1] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxX", id, 4)) * 0.017453292f;
-  unknown04[2] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinZ", id, 4)) * 0.017453292f;
-  unknown04[3] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxZ", id, 4)) * 0.017453292f;
+  unknown04[0] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinX", id, 4)) * mm::DEG_TO_RAD;
+  unknown04[1] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxX", id, 4)) * mm::DEG_TO_RAD;
+  unknown04[2] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMinZ", id, 4)) * mm::DEG_TO_RAD;
+  unknown04[3] = static_cast<s8>(Bdat::getValCheck(bdat, "UndMaxZ", id, 4)) * mm::DEG_TO_RAD;
   u8 deg = Bdat::getValCheck(bdat, "UndDeg", id, 1);
   unknown04[4] = static_cast<f32>(deg) * 0.0017453292f;
 }

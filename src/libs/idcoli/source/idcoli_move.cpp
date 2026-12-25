@@ -2,6 +2,7 @@
 
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -98,7 +99,7 @@ void IDColiMove::setupParms(const mm::Vec3 &move) {
   unknown1f2 = false;
   unknown1f4 = false;
   unknown124 = 0;
-  unknown1d0 = cosf(m_angle * 0.017453292f);
+  unknown1d0 = cosf(m_angle * mm::DEG_TO_RAD);
   f32 moveX = unknown140.x;
   f32 moveZ = unknown140.z;
   if (m_accuracy && (fabsf(moveX) >= 0.001f || fabsf(moveZ) >= 0.001f)) {

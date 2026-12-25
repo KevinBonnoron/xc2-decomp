@@ -392,11 +392,7 @@ bool BgmTrack::isEnablePlayBgmData(const BGMCOND &cond) const {
 
 void BgmTrack::streamVolume(const BGMCOND &cond) {
   unknown614 = cond.unknown00 * unknown610 * unknown618;
-  if (unknown614 < 0.0f) {
-    unknown614 = 0.0f;
-  } else if (unknown614 > 1.0f) {
-    unknown614 = 1.0f;
-  }
+  mm::clampRef(unknown614, 0.0f, 1.0f);
   if (cond.m_soundHandle.isValid() && GfSound::get() != nullptr) {
     GfSound::get()->setVolume(cond.m_soundHandle, unknown614, 0.0f);
   }
