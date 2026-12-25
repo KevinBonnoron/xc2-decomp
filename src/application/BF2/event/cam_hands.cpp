@@ -12,26 +12,6 @@
 
 namespace event {
 
-static void makeTranslation(mm::Mat44 &matrix, const mm::Vec3 &position) {
-  mm::Vec3 translation = position;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = translation.x;
-  matrix.rows[3][1] = translation.y;
-  matrix.rows[3][2] = translation.z;
-  matrix.rows[3][3] = 1.0f;
-}
-
 CamHands::CamHands(bool isFocal) : CamBase(isFocal), unknown40(0) {}
 
 void CamHands::update(const FrameInfo &info) {
@@ -81,7 +61,7 @@ void CamHands::render(const mm::Col4 &color) {
         pos = unknown50.calcEvalute(i, alpha);
         if (alpha == 0.0f) {
           mm::Mat44 matrix;
-          makeTranslation(matrix, pos);
+          matrix.unknown007(pos);
           fw::debug::drawBoxLine(matrix, unknown014, color);
         }
         if (i == unknown50.count() - 1) {
@@ -97,7 +77,7 @@ void CamHands::render(const mm::Col4 &color) {
         tar = unknown240.calcEvalute(i, alpha);
         if (alpha == 0.0f) {
           mm::Mat44 matrix;
-          makeTranslation(matrix, tar);
+          matrix.unknown007(tar);
           fw::debug::drawBoxLine(matrix, unknown014, color);
         }
         if (i == unknown240.count() - 1) {

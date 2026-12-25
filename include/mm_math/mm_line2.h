@@ -29,7 +29,7 @@ struct Line2 {
     f32 dot = line.direction.unknown005(other.direction);
     if (fabsf(dot * dot - 1.0f) < 0.000001f) {
       Vec3 difference = other.start - getFootOfStart(line, other);
-      return sqrtf(difference.unknown005(difference));
+      return difference.unknown007();
     }
     f32 scale = 1.0f / (1.0f - dot * dot);
     f32 along = line.direction.unknown005(other.end - line.end);
@@ -46,7 +46,7 @@ struct Line2 {
       return sqrtf(min(min(min(startStart, startEnd), endStart), endEnd));
     }
     Vec3 difference = nearest - otherNearest;
-    return sqrtf(difference.unknown005(difference));
+    return difference.unknown007();
   }
   // Distance from position to the segment (the foot point of the projection on the line through start, else the nearer end point). Evidence:
   // mm::Line2::getNearestLength (1.0.0: 0x71001981b0, 72 instructions), emitted in the unit of fw::PrimCapsule::isCollide and called out of line.
@@ -55,7 +55,7 @@ struct Line2 {
     Vec3 foot = line.start + line.direction * along;
     if ((line.start - foot).unknown005(line.end - foot) < 0.0f) {
       Vec3 offset = foot - position;
-      return sqrtf(offset.unknown005(offset));
+      return offset.unknown007();
     }
     f32 startDistance = (line.start - position).unknown005(line.start - position);
     f32 endDistance = (line.end - position).unknown005(line.end - position);
@@ -76,7 +76,7 @@ struct Line2 {
     direction.x = start.x - end.x;
     direction.y = start.y - end.y;
     direction.z = start.z - end.z;
-    unknown002(start, end, sqrtf(direction.unknown005(direction)));
+    unknown002(start, end, direction.unknown007());
   }
 
   // Inferred role: the part set() and unknown001() share; original name unknown.

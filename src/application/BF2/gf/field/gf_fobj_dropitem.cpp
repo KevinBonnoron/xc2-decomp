@@ -267,7 +267,7 @@ bool GfFobjDropitem::canGetItem(GF_OBJ_HANDLE *target, f32 margin) const {
           }
           f32 radius = bonus + param->unknown00 + margin;
           diff.y = 0.0f;
-          if (radius * radius < diff.x * diff.x + diff.y * diff.y + diff.z * diff.z) {
+          if (radius * radius < diff.unknown005(diff)) {
             return false;
           }
           return true;

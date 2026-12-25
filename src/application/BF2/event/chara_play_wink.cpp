@@ -79,7 +79,7 @@ mm::Vec2 CharaPlayWink::calcLensXYFromTarAxis(const mm::Vec3 &target) {
       unknown50 = mat.unknown004();
       if (!(fabsf(unknown50.x - target.x) <= 0.000001f && fabsf(unknown50.y - target.y) <= 0.000001f && fabsf(unknown50.z - target.z) <= 0.000001f)) {
         mm::Vec3 direction = target - unknown50;
-        f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+        f32 length = direction.unknown007();
         mat.setTrans(mm::Vec3::zero);
         mm::Vec3 axis = unknown40 * length;
         mm::Vec3 from = mat.unknown023(axis);

@@ -203,7 +203,7 @@ void GfGameSearchObj::updateObj(GF_SEARCH_OBJ *searchObj) {
         GfSearchInfo *found = unknown2898.unknown003();
         found->m_GF_OBJ_HANDLE = pos.m_GF_OBJ_HANDLE;
         found->unknown10 = result.unknown10;
-        found->unknown20 = sqrtf(result.unknown10.x * result.unknown10.x + result.unknown10.y * result.unknown10.y + result.unknown10.z * result.unknown10.z);
+        found->unknown20 = result.unknown10.unknown007();
         found->unknown28 = pos.unknown20;
         if (result.unknown05) {
           found->unknown2c_0 = 1;

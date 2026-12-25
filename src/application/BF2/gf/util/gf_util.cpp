@@ -106,7 +106,7 @@ void getEulerRotateCamera(mm::Vec3 &euler, const mm::Quat &quat) { mm::quatToEul
 bool isInsideView(const mm::Vec3 &position, f32 radius) {
   for (u32 i = 0; i < GfInfo::PLANE_UNKNOWN_6; i++) {
     const mm::Plane &plane = GfInfo::m_camPlanes[i];
-    if (position.x * plane.normal.x + position.y * plane.normal.y + position.z * plane.normal.z + plane.distance < -radius) {
+    if (position.unknown005(plane.normal) + plane.distance < -radius) {
       return false;
     }
   }

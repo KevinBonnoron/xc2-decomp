@@ -1183,7 +1183,7 @@ void GfGameObjEnemy::calcGenusLink(Pair &pair) {
         f32 radius = firstParam.getLinkRadius();
         if (!(radius * radius <= 0.000001f)) {
           mm::Vec3 delta = second.getWorldTransform().unknown00 - first.getWorldTransform().unknown00;
-          if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < radius * radius) {
+          if (delta.unknown005(delta) < radius * radius) {
             GfBdatRsc *bdatRsc = GfBdatRsc::get();
             if (pair.unknown12 == -1) {
               pair.unknown12 = first.getBoneIdx(bdatRsc->getRscEnSearchBaseBone(first.getEnRscId()));

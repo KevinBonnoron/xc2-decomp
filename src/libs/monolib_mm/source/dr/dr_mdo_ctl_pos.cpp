@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_ctl_pos.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <new>
 #include <string.h>
@@ -317,7 +318,7 @@ bool DrMdoCtlPos::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgInst &arg
     if (keep->unknown66 != 0) {
       u32 *clipTbl = m_drResWrkClipList->unknown18;
       s32 clip = keep->unknown66 - 1;
-      if (clipTbl[clip >> 5] & (1 << (clip & 31))) {
+      if (ML_BIT_TEST(clipTbl, clip)) {
         continue;
       }
     }
@@ -1011,7 +1012,7 @@ void DrMdoCtlPos::shadowCacheAddRender(int index) {
     DrResMdoPos *pos = anm->m_drResMdoPos;
     const MdsPosKeepData *keep = pos->m_mdsPosKeepData;
     u32 gbl = keep->unknown62;
-    if (gbl != 0 && (gblIdx[gbl >> 5] & (1 << (gbl & 31))) != 0) {
+    if (gbl != 0 && ML_BIT_TEST(gblIdx, gbl) != 0) {
       continue;
     }
     if (m_drResMdoInstAnmObj.unknown00 == nullptr || m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha > 0.0f) {
@@ -1071,7 +1072,7 @@ void DrMdoCtlPos::updateInstPosDispCall(const u32 *flags) {
     _MdoWrkDispCallTemp *temp = dispCall->m_mdoWrkDispCallTemp;
     const MdsMatDispCCData *data = dispCall->m_mdsMatDispCCData;
     for (s32 i = 0; i < dispCall->unknown00; i++, data++, temp++) {
-      if ((flags[data->unknown04 >> 5] & (1 << (data->unknown04 & 31))) && checkCallBackParam(temp, data)) {
+      if (ML_BIT_TEST(flags, data->unknown04) && checkCallBackParam(temp, data)) {
         unknown240[data->unknown04 >> 4] |= 1 << ((data->unknown04 & 0xf) << 1);
         unknown240[data->unknown04 >> 4] |= 1 << (((data->unknown04 & 0xf) << 1) | 1);
       }
@@ -1090,9 +1091,9 @@ void DrMdoCtlPos::createInstUniformBlock(const u32 *flags) {
   s32 nowIdx = DrMan::s_nDblNowIdx;
   for (s32 i = 0; i < matNum; i++) {
     s32 bit = nowIdx + i * 2;
-    if (flags[i >> 5] & (1 << (i & 0x1f))) {
-      if (unknown240[bit >> 5] & (1 << (bit & 0x1f))) {
-        unknown240[bit >> 5] &= ~(1 << (bit & 0x1f));
+    if (ML_BIT_TEST(flags, i)) {
+      if (ML_BIT_TEST(unknown240, bit)) {
+        ML_BIT_CLEAR(unknown240, bit);
       }
     }
   }

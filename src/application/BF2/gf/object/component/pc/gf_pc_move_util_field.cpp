@@ -91,7 +91,7 @@ void setMoveRunPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *pac
   property.unknown2d0.isUnit();
   packet->unknown30 = property.unknown2b0 * inputY + property.unknown2d0 * inputX;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 power = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown20 = __builtin_fmaxf(power - fieldParam->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - fieldParam->accelThreshold, 0.0001f);
     packet->unknown30 = packet->unknown30 * (1.0f / power);
@@ -170,7 +170,7 @@ void setMoveJumpPacket(GfComPropertyPc &property, GfMoveJumpControler::Packet *p
   packet->m_paramAdapter = property.m_propertyField.unknown004(6);
   packet->unknown30 = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 inverse = 1.0f / length;
     packet->unknown20 = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown30 *= inverse;
@@ -190,7 +190,7 @@ void MoveUtilField::updateMoveJumpBack(const fw::UpdateInfo &info, GfComProperty
   if (fabsf(input.x) <= 0.000001f && fabsf(input.y) <= 0.000001f && fabsf(input.z) <= 0.000001f) {
     packet.unknown18 = 0.0f;
   } else {
-    f32 length = sqrtf(input.x * input.x + input.y * input.y + input.z * input.z);
+    f32 length = input.unknown007();
     packet.unknown18 = mm::clamp(length, 0.0f, 1.0f);
   }
   packet.unknown20 = property.unknown1e0;
@@ -202,9 +202,9 @@ void MoveUtilField::updateMoveJumpBack(const fw::UpdateInfo &info, GfComProperty
 void MoveUtilField::updateLandBrake(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   const GfMoveRunControler::Param *param = static_cast<const GfMoveRunControler::Param *>(property.m_propertyField.unknown08->unknown10[3].param);
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  f32 ratio = __builtin_fmaxf(input.x * property.unknown1e0.x + input.y * property.unknown1e0.y + input.z * property.unknown1e0.z, 0.0f);
+  f32 ratio = __builtin_fmaxf(input.unknown005(property.unknown1e0), 0.0f);
   f32 limit = param->velocityMin + (param->velocityMax - param->velocityMin) * ratio;
-  f32 speed = sqrtf(property.unknown80.x * property.unknown80.x + property.unknown80.y * property.unknown80.y + property.unknown80.z * property.unknown80.z);
+  f32 speed = property.unknown80.unknown007();
   if (speed > limit) {
     speed = limit;
   }
@@ -237,7 +237,7 @@ void setMoveSwimPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *pa
   const FieldParam *param = property.m_propertyField.unknown006();
   packet->unknown30 = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 power = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown20 = __builtin_fmaxf(power - param->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - param->accelThreshold, 0.0001f);
     packet->unknown30 = packet->unknown30 * (1.0f / power);
@@ -324,7 +324,7 @@ void setMoveSlidePacket(GfComPropertyPc &property, const SlideParam &param, GfMo
   property.unknown2d0.isUnit();
   packet->unknown30 = property.unknown2b0 * inputY + property.unknown2d0 * inputX;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 power = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown20 = __builtin_fmaxf(power - fieldParam->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - fieldParam->accelThreshold, 0.0001f);
     packet->unknown30 = packet->unknown30 * (1.0f / power);

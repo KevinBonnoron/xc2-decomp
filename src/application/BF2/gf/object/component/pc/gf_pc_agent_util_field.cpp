@@ -50,13 +50,13 @@ f32 AgentUtilField::setFollowInput(f32 distance, navi::NvmshAcObj *naviObject, G
 mm::Vec2 AgentUtilField::calcFollowWallInput(const mm::Vec3 &position, GfComPropertyPc &property) {
   mm::Vec2 input = mm::Vec2::zero;
   mm::Vec3 offset = position - property.unknown160.unknown00;
-  f32 up = offset.x * property.unknown1c0.x + offset.y * property.unknown1c0.y + offset.z * property.unknown1c0.z;
+  f32 up = offset.unknown005(property.unknown1c0);
   if (up >= 0.0f) {
     input.y = up >= property.m_propertyField.unknown3c ? 1.0f : 0.0f;
   } else {
     input.y = up <= -property.m_propertyField.unknown40 ? -1.0f : 0.0f;
   }
-  f32 side = offset.x * property.unknown200.x + offset.y * property.unknown200.y + offset.z * property.unknown200.z;
+  f32 side = offset.unknown005(property.unknown200);
   if (side >= 0.0f) {
     input.x = side >= property.m_propertyField.unknown44 ? 1.0f : 0.0f;
   } else {
@@ -67,8 +67,8 @@ mm::Vec2 AgentUtilField::calcFollowWallInput(const mm::Vec3 &position, GfComProp
 
 void AgentUtilField::setFollowWallEndInput(const mm::Vec3 &position, GfComPropertyPc &property) {
   mm::Vec3 offset = position - property.unknown160.unknown00;
-  property.unknown60.unknown04 = offset.x * property.unknown1c0.x + offset.y * property.unknown1c0.y + offset.z * property.unknown1c0.z >= 0.0f ? 1.0f : -1.0f;
-  f32 side = offset.x * property.unknown200.x + offset.y * property.unknown200.y + offset.z * property.unknown200.z;
+  property.unknown60.unknown04 = offset.unknown005(property.unknown1c0) >= 0.0f ? 1.0f : -1.0f;
+  f32 side = offset.unknown005(property.unknown200);
   if (side >= 0.0f) {
     property.unknown60.unknown00 = side >= property.m_propertyField.unknown44 ? 1.0f : 0.0f;
   } else {
@@ -125,7 +125,7 @@ bool AgentUtilField::calcParentPlayerPush(GfComPropertyPc &property, const mm::V
         f32 dot = offset.x * normal.x + offset.y * normal.y + offset.z * normal.z;
         mm::Vec3 projection(normal.x * dot, normal.y * dot, normal.z * dot);
         mm::Vec3 direction = offset - projection;
-        f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z) - range;
+        f32 distance = direction.unknown007() - range;
         if (distance < 0.0f) {
           if (fabsf(direction.x) <= 0.000001f && fabsf(direction.y) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
             direction = mm::Vec3(-mm::Vec3::unitY.x, -mm::Vec3::unitY.y, -mm::Vec3::unitY.z);
@@ -159,7 +159,7 @@ bool AgentUtilField::existNearChimbPlayer(GfComPropertyPc &property, const mm::V
       GfObjProperty *other = GfObjUtil::getProperty(formation->unknown1a0[i].m_playerHandle);
       if (other != nullptr && other->unknown18->unknown00 == PROPERTY_MOVE_UNKNOWN_3) {
         mm::Vec3 offset = other->unknown18->unknown10.unknown00 - position;
-        isExist |= sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z) - param->nearRange < 0.0f;
+        isExist |= offset.unknown007() - param->nearRange < 0.0f;
       }
     }
   }

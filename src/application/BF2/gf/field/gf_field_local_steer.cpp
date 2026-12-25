@@ -91,7 +91,7 @@ void GfFieldLocalSteer::castRay(const mm::Vec3 &position) {
   if (fabsf(ray.x) <= 0.000001f && fabsf(ray.y) <= 0.000001f && fabsf(ray.z) <= 0.000001f) {
     return;
   }
-  f32 length = sqrtf(ray.x * ray.x + ray.y * ray.y + ray.z * ray.z);
+  f32 length = ray.unknown007();
   if (m_createInfo.unknown08 < length) {
     ray *= m_createInfo.unknown08 / length;
   }

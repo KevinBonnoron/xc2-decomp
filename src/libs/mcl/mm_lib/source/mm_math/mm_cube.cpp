@@ -120,7 +120,7 @@ static void setPlane(Plane &plane, const mtl::FixedArray<Vec3, 8> &vertices, u32
   Vec3 secondEdge = vertices[second] - vertices[position];
   plane.normal.unknown004(firstEdge, secondEdge);
   plane.unknown001();
-  plane.distance = -(plane.normal.x * vertices[position].x + plane.normal.y * vertices[position].y + plane.normal.z * vertices[position].z);
+  plane.distance = -plane.normal.unknown005(vertices[position]);
 }
 
 // The six planes stay written out (ruling 8): a loop over a table of the corner indices is not unrolled and gives 142 instructions where the game has 442 (measured).
@@ -153,7 +153,7 @@ static bool isSphereOnLine(const Line2 &line, const PrimBase &sphere) {
   Vec3 toPoint = sphere.getPos() - line.start;
   Vec3 cross;
   cross.unknown004(line.direction, toPoint);
-  if (sqrtf(cross.unknown005(cross)) < sphere.scale.x) {
+  if (cross.unknown007() < sphere.scale.x) {
     f32 along = toPoint.unknown005(line.direction);
     Vec3 foot = line.start + line.direction * along;
     Vec3 toStart = line.start - foot;

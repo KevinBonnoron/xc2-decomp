@@ -89,6 +89,10 @@ public:
   // expression written in the caller (119 instructions, 17 differing lines), which shifts `index << 1` before it loads the instance where the game shifts after it (`lsl w26` at 0x71008c03e4).
   u32 getTmaaArea(u32 index) { return (unknown010 + DrMan::getIns()->unknown1c98)->unknown098[index]; }
 
+  // Inferred role: the memory area `index` of the temporal shadow buffers of the current view; original name unknown. Only the order of the index and the instance loads in
+  // DrPixlDeferred::resetColorBuff (0x7100839280, `add w26, w8, #1` ahead of DrMan::getIns()) shows it. The expression written in the caller: 143 instructions, 4 rows.
+  u32 unknown900(u32 index) { return (unknown010 + DrMan::getIns()->unknown1c98)->unknown0e8[index]; }
+
   u8 _008[0x010 - 0x008];
   unknown001 unknown010[2]; // Inferred role: memory sizes per resource category; original member name unknown.
   u32 unknown430;           // Inferred role: memory area of the main render target; original member name unknown. `ldr w3, [x8, #0x430]` in DrPixlMan::resetColorBuff 0x710083ccc8.

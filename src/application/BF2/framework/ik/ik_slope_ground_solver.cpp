@@ -23,7 +23,7 @@ class IKFootGroundInterface;
 // Inferred helper: rotation of angle around axis, which is normalized through a temporary (zero when shorter than 1e-6); original name unknown. The normalization is written
 // out: with Vec3::unknown001, unknown002 or unknown006 on the axis the z product has its operands swapped.
 static inline void unknown209(mm::Quat &rotation, mm::Vec3 axis, f32 angle) {
-  f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  f32 length = axis.unknown007();
   mm::Vec3 result;
   if (length <= 0.000001f) {
     result = mm::Vec3(mm::Vec3::zero);
@@ -109,9 +109,9 @@ void SlopeGroundSolver::slopeBody(const UpdateInfo &info) {
     mm::Quat rotation;
     unknown209(rotation, axis, angle);
     mm::Vec3 current;
-    mm::unknown011(unknown40, mm::Vec3::unitY, current);
+    unknown40.unknown006(mm::Vec3::unitY, current);
     mm::Vec3 target;
-    mm::unknown011(rotation, mm::Vec3::unitY, target);
+    rotation.unknown006(mm::Vec3::unitY, target);
     mm::Vec3 euler;
     unknown210(rotation, euler);
     euler.x = mm::clamp(euler.x, -m_description.unknown14, m_description.unknown14);

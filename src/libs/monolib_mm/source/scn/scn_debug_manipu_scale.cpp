@@ -1,7 +1,5 @@
 #include "scn/scn_debug_manipu_scale.h"
 
-#include <math.h>
-
 #include "ml/attr_transform.h"
 #include "ml/cache_draw.h"
 #include "ml/event_view.h"
@@ -102,7 +100,7 @@ int ScnDebugManipuScale::getSelectedAxisArrowPick(EventView *event, const mm::Ve
   origin.z = 0.0f;
   sideScreen.z = 0.0f;
   mm::Vec3 delta = origin - sideScreen;
-  f32 scale = 80.0f / sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 scale = 80.0f / delta.unknown007();
   mm::Rect<int> rect(event->unknown08.x - 5, event->unknown08.y - 5, 10, 10);
   mm::Vec3 axisX;
   ScnCamUtil::getScreenPos(axisX, cam, false, matrix.unknown023(mm::Vec3(scale, 0.0f, 0.0f)));
@@ -195,7 +193,7 @@ int ScnDebugManipuScale::getSelectedAxisPlanePick(EventView *event, const mm::Ve
   origin.z = 0.0f;
   sideScreen.z = 0.0f;
   mm::Vec3 delta = origin - sideScreen;
-  f32 scale = 12.0f / sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 scale = 12.0f / delta.unknown007();
   mm::Vec3 first;
   mm::Vec3 second;
   mm::Vec3 third;
@@ -298,7 +296,7 @@ void ScnDebugManipuScale::render(DebDraw *debDraw) {
     origin.z = 0.0f;
     sideScreen.z = 0.0f;
     mm::Vec3 delta = origin - sideScreen;
-    f32 length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    f32 length = delta.unknown007();
     mm::Vec3 first;
     mm::Vec3 second;
     mm::Vec3 third;

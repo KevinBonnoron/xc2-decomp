@@ -12,7 +12,7 @@ void DrCalcClipWorkCone::setConeWork(const mm::Vec3 &position, const mm::Vec3 &d
   unknown10 = position;
   unknown20 = direction;
   unknown30 = direction * length;
-  unknown50 = unknown20.x * unknown10.x + unknown20.y * unknown10.y + unknown20.z * unknown10.z;
+  unknown50 = unknown20.unknown005(unknown10);
   unknown44 = angle;
   unknown4c = sinf(angle);
   unknown48 = cosf(angle * 0.5f);
@@ -22,10 +22,10 @@ void DrCalcClipWorkCone::setConeWork(const mm::Vec3 &position, const mm::Vec3 &d
 bool DrCalcClipWorkCone::clipTest(const mm::Vec3 &position, f32 radius) const {
   mm::Vec3 delta = position - unknown10;
   f32 range = unknown40 + radius;
-  if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > range * range) {
+  if (delta.unknown005(delta) > range * range) {
     return false;
   }
-  if (-(position.x * unknown20.x + position.y * unknown20.y + position.z * unknown20.z - unknown50) > radius) {
+  if (-(position.unknown005(unknown20) - unknown50) > radius) {
     return false;
   }
   mm::Vec3 direction = delta;
@@ -38,18 +38,19 @@ bool DrCalcClipWorkCone::clipTest(const mm::Vec3 &position, f32 radius) const {
   up.unknown001();
   up *= unknown4c;
   mm::Vec3 edge = unknown20 + up;
-  mm::Vec3 normal(side.z * edge.y - side.y * edge.z, side.x * edge.z - side.z * edge.x, side.y * edge.x - side.x * edge.y);
+  mm::Vec3 normal;
+  normal.unknown004(edge, side);
   normal.unknown001();
-  return normal.x * position.x + normal.y * position.y + normal.z * position.z - (normal.x * unknown10.x + normal.y * unknown10.y + normal.z * unknown10.z) <= radius;
+  return normal.unknown005(position) - normal.unknown005(unknown10) <= radius;
 }
 
 int DrCalcClipWorkCone::clipTypeTest(const mm::Vec3 &position, f32 radius) const {
   mm::Vec3 delta = position - unknown10;
   f32 range = unknown40 + radius;
-  if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > range * range) {
+  if (delta.unknown005(delta) > range * range) {
     return false;
   }
-  if (-(position.x * unknown20.x + position.y * unknown20.y + position.z * unknown20.z - unknown50) > radius) {
+  if (-(position.unknown005(unknown20) - unknown50) > radius) {
     return false;
   }
   mm::Vec3 direction = delta;
@@ -62,9 +63,10 @@ int DrCalcClipWorkCone::clipTypeTest(const mm::Vec3 &position, f32 radius) const
   up.unknown001();
   up *= unknown4c;
   mm::Vec3 edge = unknown20 + up;
-  mm::Vec3 normal(side.z * edge.y - side.y * edge.z, side.x * edge.z - side.z * edge.x, side.y * edge.x - side.x * edge.y);
+  mm::Vec3 normal;
+  normal.unknown004(edge, side);
   normal.unknown001();
-  return normal.x * position.x + normal.y * position.y + normal.z * position.z - (normal.x * unknown10.x + normal.y * unknown10.y + normal.z * unknown10.z) <= radius;
+  return normal.unknown005(position) - normal.unknown005(unknown10) <= radius;
 }
 
 void DrCalcClipWorkCone::debugDraw() {}

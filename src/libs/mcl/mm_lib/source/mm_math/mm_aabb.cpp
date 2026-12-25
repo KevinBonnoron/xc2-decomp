@@ -93,7 +93,7 @@ void Aabb::transform(const Quat &rotation) {
   getVertices(vertices);
   min = Vec3(1e12f, 1e12f, 1e12f);
   max = Vec3(-1e12f, -1e12f, -1e12f);
-  unknown001(*this, vertices, [&rotation](Vec3 &vertex) { unknown010(rotation, vertex); });
+  unknown001(*this, vertices, [&rotation](Vec3 &vertex) { rotation.unknown006(vertex, vertex); });
 }
 
 Aabb &Aabb::operator+=(const Vec3 &offset) {

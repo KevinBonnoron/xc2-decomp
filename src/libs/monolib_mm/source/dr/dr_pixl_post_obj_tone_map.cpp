@@ -1,12 +1,14 @@
 #include "dr/dr_pixl_post_obj_tone_map.h"
 
 #include "dr/dr_ap_cache.h"
+#include "dr/dr_ap_gx_type.h"
 #include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
@@ -16,6 +18,7 @@
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec4.h"
+#include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
 namespace _dppot {
@@ -35,6 +38,33 @@ void DrPixlPostObjToneMap::update() {
   } else {
     updateByRenderTarget();
   }
+}
+
+void DrPixlPostObjToneMap::fastRender() {
+  DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+  bool isCompute = parm->unknown10fd;
+  bool wasCompute = (unknownb4 & 0x10) != 0;
+  if (isCompute) {
+    unknownb4 |= 0x10;
+  } else {
+    unknownb4 &= ~0x10;
+  }
+  if (isCompute != wasCompute) {
+    unknownb4 &= ~6;
+    return;
+  }
+  if (!parm->m_toneMapOn) {
+    unknownb4 &= ~6;
+    return;
+  }
+  DrAPGxType::setupScreenQuads(false);
+  createSclDow();
+  createMeasureLuminance();
+  if (unknownb4 & 1) {
+    unknownb4 &= ~1;
+    return;
+  }
+  unknownb4 |= 1;
 }
 
 DrPixlPostObjToneMap::DrPixlPostObjToneMap(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan), unknownb0(1.0f), unknownb4(0x10), unknownb8(0) {
