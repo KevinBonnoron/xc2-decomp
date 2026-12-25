@@ -192,7 +192,9 @@ struct MdsMatInfoHeader {
   u8 _60[0x62 - 0x60];
   u16 unknown62; // Inferred role: texture index; original member name unknown.
   u16 unknown64; // Inferred role: time value index; original member name unknown.
-  u8 _66[0x74 - 0x66];
+  u8 _66[0x68 - 0x66];
+  u16 unknown68; // Inferred role: gbuffer target flags; original member name unknown.
+  u8 _6a[0x74 - 0x6a];
 };
 
 static_assert(offsetof(MdsMatInfoHeader, unknown00) == 0x00, "");
@@ -774,11 +776,48 @@ static_assert(offsetof(unknown716, unknown08) == 0x08, "");
 // Inferred role: timer work; original type name unknown.
 struct unknown717 {
   const u8 *unknown00; // Inferred role: timer table in the material data; original member name unknown.
-  u32 unknown08;       // Inferred role: cleared by the material init; original member name unknown.
-  u32 unknown0c;       // Inferred role: cleared by the material init; original member name unknown.
+  f32 unknown08;       // Inferred role: remaining frames of the weather transition; original member name unknown.
+  s32 unknown0c;       // Inferred role: weather of the previous update; original member name unknown.
 };
 
 static_assert(offsetof(unknown717, unknown00) == 0x00, "");
+static_assert(offsetof(unknown717, unknown08) == 0x08, "");
+static_assert(offsetof(unknown717, unknown0c) == 0x0c, "");
+
+// Inferred role: timer table of the material data; original type name unknown.
+struct unknown861 {
+  s32 unknown00; // Inferred role: entry count; original member name unknown.
+  u32 unknown04; // Inferred role: offset of the entries; original member name unknown.
+};
+
+// Inferred role: timer table entry; original type name unknown.
+struct unknown862 {
+  u8 _00[0x04 - 0x00];
+  u32 unknown04; // Inferred role: material index; original member name unknown.
+  s32 unknown08; // Inferred role: value index; original member name unknown.
+  s32 unknown0c; // Inferred role: key list count; original member name unknown.
+  u32 unknown10; // Inferred role: offset of the key lists; original member name unknown.
+};
+
+static_assert(sizeof(unknown862) == 0x14, "");
+
+// Inferred role: timer key list of a set of weathers; original type name unknown.
+struct unknown863 {
+  u32 unknown00; // Inferred role: weather mask; original member name unknown.
+  s32 unknown04; // Inferred role: key count; original member name unknown.
+  u32 unknown08; // Inferred role: offset of the keys; original member name unknown.
+};
+
+static_assert(sizeof(unknown863) == 0x0c, "");
+
+// Inferred role: timer key; original type name unknown.
+struct unknown864 {
+  f32 unknown00; // Inferred role: value; original member name unknown.
+  f32 unknown04; // Inferred role: blend time from the previous key; original member name unknown.
+  f32 unknown08; // Inferred role: start time; original member name unknown.
+};
+
+static_assert(sizeof(unknown864) == 0x0c, "");
 
 // Inferred role: avatar map color table header; original type name unknown.
 struct unknown718 {

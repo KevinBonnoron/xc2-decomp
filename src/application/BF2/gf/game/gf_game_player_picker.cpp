@@ -182,12 +182,7 @@ void GfGamePlayerPicker::movePlayer(GfComTransform *transform) {
   fw::Transform &world = transform->unknown10->unknown003();
   if ((trigger & PICK_UNKNOWN_4) != 0) {
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown04 = 0xffffffff;
     config.unknown00 = 9;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown10 = 1;
     fw::TColiCheckResult<256> result;
     mm::Vec3 end = world.unknown00 - unknown30 * 100.0f;

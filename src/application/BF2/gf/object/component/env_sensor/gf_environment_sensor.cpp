@@ -171,10 +171,6 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
   packet->unknown34 = 0;
   packet->unknown38->m_GF_OBJ_HANDLE = unknown020;
   fw::ColiCheckConfig config;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   config.unknown04 = 0x800000da;
   config.unknown00 = 9;
@@ -241,10 +237,6 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
 void EnviromentSensor::searchGroundWallEnd(const mm::Vec3 &position, WallPacket *packet) {
   packet->unknown50 = 0;
   fw::ColiCheckConfig config;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   config.unknown04 = 0x800000d2;
   config.unknown00 = 9;
@@ -285,10 +277,6 @@ void EnviromentSensor::searchGroundWallEnd(const mm::Vec3 &position, WallPacket 
 void EnviromentSensor::searchWallUnderGround(const mm::Vec3 &position, WallPacket *packet) {
   packet->unknown50 = 0;
   fw::ColiCheckConfig config;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   config.unknown04 = 0x8000009a;
   config.unknown00 = 9;

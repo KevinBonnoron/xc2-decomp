@@ -1,5 +1,10 @@
 #include "gmk/gmk_precious.h"
+#include "eflib/effect_send_param.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_quat.h"
+#include "mm_mtl/rtti.h"
 
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
@@ -270,6 +275,50 @@ void GmkPrecious::onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HANDLE
     return;
   }
   disposeGobInst(false);
+}
+
+constexpr int WILDCARD_UNKNOWN_35 = 35;
+
+void GmkPrecious::validateXform() {
+  if (unknown60 == 0) {
+    return;
+  }
+  mm::Vec3 position;
+  {
+    f32 halfLength = m_createBaseInfo.m_xform->unknown20.y * 0.5f;
+    mm::Vec3 start = m_createBaseInfo.m_xform->unknown00;
+    start.y = halfLength + start.y;
+    if (!getYSnapPos(position, start, halfLength + halfLength)) {
+      position = m_createBaseInfo.m_xform->unknown00;
+    }
+  }
+  position.y = position.y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_35, BDAT_TYPE_UNKNOWN_8).valueF32;
+  if (unknown58 != gf::unknown020) {
+    gf::GfObjSetupFieldObj *setup = mm::mtl::dynamicCast<gf::GfObjSetupFieldObj>(gf::GfObjManager::getObjInfo(unknown58)->unknown30);
+    const Xform *xform = m_createBaseInfo.m_xform;
+    setup->unknown20 = position;
+    setup->unknown30 = xform->unknown10;
+    gf::GfObj *obj = gf::GfObjUtil::getObj(unknown58);
+    if (obj != nullptr) {
+      gf::GfComTransform *transform = obj->getComponent<gf::GfComTransform>();
+      if (transform != nullptr) {
+        transform->setPosition(position);
+        mm::Quat rotation;
+        mm::unknown005(rotation, m_createBaseInfo.m_xform->unknown10);
+        transform->setRotation(rotation);
+      }
+    }
+  }
+  if (unknown60 != 0) {
+    effect::SendParam param;
+    param.unknown00.unknown011(m_createBaseInfo.m_xform->unknown10);
+    mm::Vec3 pos = position;
+    param.unknown00.rows[3][0] += pos.x;
+    param.unknown00.rows[3][1] += pos.y;
+    param.unknown00.rows[3][2] += pos.z;
+    param.unknowna3 = unknown74 && debugIsDispGmkType(getGmkType());
+    fw::EffectManager::get()->setParam(unknown60, &param);
+  }
 }
 
 void GmkPrecious::debugDraw() const {

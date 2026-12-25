@@ -10,7 +10,7 @@ DrResQueryAcc::DrResQueryAcc() : m_drResQueryObj(nullptr) {}
 
 void DrResQueryAcc::releaseQuery() {
   if (m_drResQueryObj != nullptr) {
-    m_drResQueryObj->m_drResUseQueryObj = nullptr;
+    m_drResQueryObj->unknown28 = nullptr;
     m_drResQueryObj = nullptr;
   }
 }

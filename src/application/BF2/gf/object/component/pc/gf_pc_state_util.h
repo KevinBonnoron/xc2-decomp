@@ -115,7 +115,7 @@ public:
   static void resetCamera();
   static bool isManualCamera();
   static GF_OBJ_HANDLE *getTarget(const GfComBehaviorPc &behavior);
-  static void setTarget(GfComBehaviorPc &behavior, GF_OBJ_HANDLE *target);
+  static bool setTarget(GfComBehaviorPc &behavior, GF_OBJ_HANDLE *target);
   static void setTargetLock(bool isLock);
   static bool isBattle(GfComBehaviorPc &behavior);
   static void setEnableAgentField(GfComBehaviorPc &behavior, bool isEnable);

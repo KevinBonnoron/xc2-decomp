@@ -815,6 +815,23 @@ void GfQuestManager::acceptOrder(QuestID quest) {
   }
 }
 
+void GfQuestManager::addEntryQuest(QuestID quest) {
+  if (quest.unknown02 != 0) {
+    mm::mtl::FixedQueue<QuestData, 15000>::iterator position = mm::mtl::find_if(m_orderAchievementQuest.begin(), m_orderAchievementQuest.end(), compEntryQuest(quest));
+    m_orderAchievementQuest.insert(position, QuestData(quest));
+  } else {
+    if (mm::mtl::find(m_orderQuest.begin(), m_orderQuest.end(), QuestData(quest)) == m_orderQuest.end()) {
+      mm::mtl::FixedQueue<QuestData, 8000>::iterator position = mm::mtl::find_if(m_orderQuest.begin(), m_orderQuest.end(), compEntryQuest(quest));
+      m_orderQuest.insert(position, QuestData(quest));
+    }
+
+    m_lastOrder = quest;
+    if (GfQuestTask::isReduceHpQuest(quest)) {
+      unknown3f428.push(QuestData(quest));
+    }
+  }
+}
+
 QuestID GfQuestManager::getCurrentQuestScenario() { return GfDataQuest::getScenario(); }
 
 void GfQuestManager::setCurrentQuestForScenario() {
@@ -915,24 +932,26 @@ bool GfQuestManager::compEntryQuest::operator()(const QuestData &data) const {
     return true;
   }
 
-  if (category == QTYPE_UNKNOWN_6) {
-    if (quest.unknown02 == 0) {
-      if (data.m_questID.unknown02 != 0) {
-        return false;
-      }
-    } else if (data.m_questID.unknown02 == 0) {
+  if (category != QTYPE_UNKNOWN_6) {
+    return quest.unknown00 < data.m_questID.unknown00;
+  }
+
+  if (quest.unknown02 == 0) {
+    if (data.m_questID.unknown02 != 0) {
+      return false;
+    }
+  } else if (data.m_questID.unknown02 == 0) {
+    return true;
+  }
+
+  AchievQuest *achievQuest = GfDataQuest::getAchievQuest(quest);
+  AchievQuest *otherAchievQuest = GfDataQuest::getAchievQuest(data.m_questID);
+  if (achievQuest != nullptr && otherAchievQuest != nullptr) {
+    if (otherAchievQuest->unknown12 != ACHIEVEMENT_UNKNOWN_9_2 && achievQuest->unknown12 == ACHIEVEMENT_UNKNOWN_9_2) {
       return true;
     }
 
-    AchievQuest *achievQuest = GfDataQuest::getAchievQuest(quest);
-    AchievQuest *otherAchievQuest = GfDataQuest::getAchievQuest(data.m_questID);
-    if (achievQuest != nullptr && otherAchievQuest != nullptr) {
-      if (otherAchievQuest->unknown12 != ACHIEVEMENT_UNKNOWN_9_2 && achievQuest->unknown12 == ACHIEVEMENT_UNKNOWN_9_2) {
-        return true;
-      }
-
-      return achievQuest->unknown14 < otherAchievQuest->unknown14;
-    }
+    return achievQuest->unknown14 < otherAchievQuest->unknown14;
   }
 
   return quest.unknown00 < data.m_questID.unknown00;

@@ -231,20 +231,16 @@ void GmkMapGimmick::seqInit(f32) {
   unknown50 = &GmkMapGimmick::seqUpdate;
 }
 
-// Repeats the body of gmk::isPointBehindGround (ruling 8, see the comment there): the call costs 275 against the inline threshold 275, so it is not inlined and
+// Repeats the body of gmk::isPointBehindGround (ruling 8): the call costs 275 against the inline threshold 275, so it is not inlined and
 // seqUpdate is 123 instructions against 164.
-// Forms of the function measured for a lower cost: a constructor or member initialisers for ColiCheckConfig (270, but at least two matching functions of the 53 units that use it break in every
-// form), a nested pair of members (270, no other site shows one), early return, flag, ternary, reference to the camera position (all 275 or the standalone copy no longer matches).
+// Forms of the function measured for a lower cost: a nested pair of members in ColiCheckConfig (270, no other site shows one), early return, flag, ternary, reference to the camera position
+// (all 275 or the standalone copy no longer matches). The constructor of ColiCheckConfig leaves the cost at 275.
 static bool unknown900(const mm::Vec3 &position) {
   if (isCameraExist()) {
     fw::TColiCheckResult<256> result;
     result.clear();
     mm::Vec3 start = getCameraPos();
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
     config.unknown10 = 0;
     config.unknown04 = 0x80000020;

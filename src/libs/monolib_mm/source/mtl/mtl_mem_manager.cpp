@@ -1742,3 +1742,5 @@ void operator delete(void *pointer, mtl::ALLOC_HANDLE, const char *, size_t, int
 void operator delete[](void *pointer, mtl::ALLOC_HANDLE, const char *, size_t, int, bool) noexcept { mtl::MemManager::deallocate(pointer, 0, false); }
 
 template class mtl::AssetAllocator<1024>;
+
+template void mm::mtl::FixedObjectAllocator<mtl::MemManager::Region, 512>::clear();

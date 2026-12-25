@@ -75,7 +75,7 @@ void GfComBehaviorMob::procMsgActivateComponentDebugWindow(fw::MessageObject *se
 void GfComBehaviorMob::procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObjectGetVelocity &message) { message.unknown10 = unknown100; }
 
 GfComBehaviorMob::GfComBehaviorMob()
-    : m_bdatInfo(), unknowna8(nullptr), unknownb0(0), unknownb8(nullptr), unknown100(mm::Vec3::zero), unknown110(mm::Vec3::zero), unknown120(mm::Quat::identity), m_gameStuckMeter(nullptr),
+    : m_bdatInfo(), unknowna8(nullptr), unknownb0(0), m_gmkRouteNavi(nullptr), unknown100(mm::Vec3::zero), unknown110(mm::Vec3::zero), unknown120(mm::Quat::identity), m_gameStuckMeter(nullptr),
       m_gameDepopMeter(nullptr), m_fieldMoveSpeed(nullptr), m_fieldLookIk(unknown020), m_fieldLocalSteer(nullptr), m_hfsm(fw::Allocator::getProcAllocator()), unknown53b0(true), unknown53b8(nullptr),
       unknown53d0(1.0e12f), unknown53d4(1.0e12f), unknown53d8(false) {}
 
@@ -84,7 +84,7 @@ GfComBehaviorMob::~GfComBehaviorMob() { cleanup(); }
 const mm::mtl::RTTI *GfComBehaviorMob::getRTTI() const { return &m_rtti; }
 
 void GfComBehaviorMob::cleanup() {
-  unknownb8 = nullptr;
+  m_gmkRouteNavi = nullptr;
   disposeNaviMeshObj();
   disposeFsm();
   m_pluginManager.cleanup();
@@ -170,7 +170,7 @@ bool GfComBehaviorMob::isMove() const {
     }
     if (coli->unknown30 != fw::COLI_TYPE_UNKNOWN_0) {
       gmk::AGmkBase *gmk = getBindedGmkInst();
-      if (unknownb8 != nullptr) {
+      if (m_gmkRouteNavi != nullptr) {
         return true;
       }
       if (isSquadMember()) {
@@ -304,7 +304,7 @@ void GfComBehaviorMob::setup() {
   }
   unknown08->getComponent<GfComTransform>();
   if (routedMob != nullptr) {
-    unknownb8 = routedMob->findRouteNavi(static_cast<GfObj *>(unknown08)->unknownf8);
+    m_gmkRouteNavi = routedMob->findRouteNavi(static_cast<GfObj *>(unknown08)->unknownf8);
   }
 
   fw::ColiMoveObject *coli = getColiObject();

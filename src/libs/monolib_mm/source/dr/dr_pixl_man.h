@@ -246,8 +246,6 @@ public:
   u32 unknown858;                          // Inferred role: render target; original member name unknown.
   u32 unknown85c;                          // Inferred role: gbuff mask; original member name unknown.
   s32 unknown860;                          // Inferred role: cate; original member name unknown.
-  u8 _864[0x9c0 - 0x864];
-  grlib::CGLibRenderTarget *unknown9c0; // Inferred role: capture4 render target; original member name unknown.
 };
 
 static_assert(offsetof(DrPixlMan, unknown00) == 0x000, "");
@@ -263,6 +261,6 @@ static_assert(offsetof(DrPixlMan, m_drPixlShadowObj) == 0x848, "");
 static_assert(offsetof(DrPixlMan, unknown850) == 0x850, "");
 static_assert(offsetof(DrPixlMan, unknown858) == 0x858, "");
 static_assert(offsetof(DrPixlMan, unknown860) == 0x860, "");
-static_assert(offsetof(DrPixlMan, unknown9c0) == 0x9c0, "");
+static_assert(sizeof(DrPixlMan) == 0x868, "");
 
 } // namespace ml

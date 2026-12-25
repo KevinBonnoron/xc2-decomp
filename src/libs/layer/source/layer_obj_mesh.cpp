@@ -187,14 +187,19 @@ void LayerObjMesh::call_uniform_win(LayerArgMdlRenInf &info) {
   info.unknown30 += 72;
 }
 
-// Inferred layout of the window data of setUniformWinGaX; original type and member names unknown.
+// Inferred layout of the window data of setUniformWinGaX and setUniformWinGaY; original type and member names unknown.
 struct unknown030 {
   u16 unknown00; // Inferred role: left border width; original member name unknown.
   u16 unknown02; // Inferred role: image height; original member name unknown.
   u16 unknown04; // Inferred role: right border width; original member name unknown.
-  u16 _06;
+  u16 unknown06; // Inferred role: bottom border height in setUniformWinGaY; original member name unknown.
   u16 unknown08; // Inferred role: image width; original member name unknown.
+  u16 unknown0a; // Inferred role: image height in setUniformWinGaY; original member name unknown.
 };
+
+static_assert(offsetof(unknown030, unknown06) == 0x6, "");
+static_assert(offsetof(unknown030, unknown0a) == 0xa, "");
+static_assert(sizeof(unknown030) == 0xc, "");
 
 void LayerObjMesh::setUniformWinGaX(LayerArgMdlRenInf &info, bool isScale) {
   LayerResMatrix matrix;
@@ -247,6 +252,63 @@ void LayerObjMesh::setUniformWinGaX(LayerArgMdlRenInf &info, bool isScale) {
   }
   uniform[0] = ratioW;
   uniform[1] = 1.0f;
+  uniform[2] = 0.0f;
+  uniform[3] = 0.0f;
+  info.unknown30 += 72;
+}
+
+void LayerObjMesh::setUniformWinGaY(LayerArgMdlRenInf &info, bool isScale) {
+  LayerResMatrix matrix;
+  LayerObjUtil::updatePosMatrixUniformBlock(info.unknown30, matrix, reinterpret_cast<const LayerResMatrix *>(info.m_layerResNode), *info.m_layerResMatrix, unknown1fc, (unknowna8 >> 11) & 0x1);
+  info.unknown30 += 8;
+  const unknown030 *window = reinterpret_cast<const unknown030 *>(unknown298->unknown30 + info.m_lyrMeshData->unknown04);
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  f32 scaleW = 1.0f / getWinSclW(matrix) * shader->unknown56c;
+  f32 scaleH = 1.0f / getWinSclH(matrix) * shader->unknown570;
+  f32 inverse = 1.0f / (shader->unknown564 * 0.5f);
+  f32 borderT = window->unknown02;
+  f32 borderB = window->unknown06;
+  f32 width = inverse * ((m_layerResDispInfo.unknown00 - m_layerResDispInfo.unknown08.x) * shader->m_screenWidth);
+  f32 height = inverse * ((m_layerResDispInfo.unknown04 - m_layerResDispInfo.unknown08.y) * shader->m_screenHeight);
+  f32 ratio = width / window->unknown00;
+  borderT *= ratio;
+  borderB *= ratio;
+  height -= borderT + borderB;
+  f32 innerWidth = mm::max(width, 0.0f);
+  f32 edgeW = scaleW * innerWidth;
+  f32 scaledBorderB = borderB * scaleH;
+  if (height < 0.0f) {
+    borderT += height * 0.5f;
+  }
+  f32 innerHeight = mm::max(height, 0.0f);
+  borderT *= scaleH;
+  f32 edgeH = scaleH * innerHeight;
+  f32 *uniform = info.unknown30;
+  uniform[0] = edgeW;
+  uniform[1] = borderT;
+  uniform[2] = 0.0f;
+  uniform[3] = 0.0f;
+  uniform[4] = edgeW;
+  uniform[5] = scaledBorderB;
+  uniform[6] = 0.0f;
+  uniform[7] = edgeH + borderT;
+  uniform[8] = edgeW;
+  uniform[9] = edgeH;
+  uniform[10] = 0.0f;
+  uniform[11] = borderT;
+  uniform += 36;
+  for (s32 i = 0; i < 2; i++, uniform += 4) {
+    uniform[0] = 1.0f;
+    uniform[1] = 1.0f;
+    uniform[2] = 0.0f;
+    uniform[3] = 0.0f;
+  }
+  f32 ratioH = 1.0f;
+  if (!isScale) {
+    ratioH = innerHeight / window->unknown0a;
+  }
+  uniform[0] = 1.0f;
+  uniform[1] = ratioH;
   uniform[2] = 0.0f;
   uniform[3] = 0.0f;
   info.unknown30 += 72;

@@ -343,8 +343,6 @@ void GfMenuObjInn::DriverListener::reciveEvent(const ui::EventData &event, u32 h
     m_menuObjInn->m_menuDriverList = GfMenuDriverList::create();
     if (m_menuObjInn->m_menuDriverList != nullptr) {
       GfMenuDriverList::PartySetup setup;
-      setup.unknown18 = false;
-      setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
       setup.m_setupParam.unknown08 = 5;
       m_menuObjInn->m_menuDriverList->setupFromParty(setup);
     }

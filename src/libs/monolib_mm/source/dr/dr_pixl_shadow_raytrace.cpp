@@ -339,11 +339,7 @@ void DrPixlShadowRaytrace::debugRender() {
 
 // Inferred role: transforms a vector by a matrix in place; original name unknown.
 static void unknown002(mm::Vec4 &vector, const mm::Mat44 &matrix) {
-  mm::Vec4 result;
-  result.x = vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0] + vector.w * matrix.rows[3][0];
-  result.y = vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1] + vector.w * matrix.rows[3][1];
-  result.z = vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2] + vector.w * matrix.rows[3][2];
-  result.w = vector.x * matrix.rows[0][3] + vector.y * matrix.rows[1][3] + vector.z * matrix.rows[2][3] + vector.w * matrix.rows[3][3];
+  mm::Vec4 result = vector * matrix;
   vector.w = result.w;
   vector.x = result.x;
   vector.y = result.y;

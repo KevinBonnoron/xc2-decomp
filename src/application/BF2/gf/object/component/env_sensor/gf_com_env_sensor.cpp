@@ -304,10 +304,6 @@ bool GfComEnvSensor::flushGroundSingle(GfEnvProperty *property, const mm::Vec3 &
   mm::Vec3 start = position + mm::Vec3(0.0f, up, 0.0f);
   mm::Vec3 end = position + mm::Vec3(0.0f, -down, 0.0f);
   fw::ColiCheckConfig config;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   config.unknown04 = 0xfffffffa;
   config.unknown00 = 9;
