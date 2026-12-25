@@ -56,10 +56,11 @@ GfMenuElementComboAdapter *GfMenuElementComboAdapter::create(u32 handle, u32 typ
 
 GfMenuElementComboAdapter *GfMenuElementComboAdapter::createFromCoverter(u32 handle, u32 type, IConverter *converter, bool isUpdateAlways) {
   GfMenuElementComboAdapter *adapter = create(handle, type, converter->getElementComboId(), isUpdateAlways);
-  if (adapter != nullptr) {
-    adapter->unknown54 = converter->getElementComboRouteNo();
-    adapter->m_iConverter = converter;
+  if (adapter == nullptr) {
+    return nullptr;
   }
+  adapter->unknown54 = converter->getElementComboRouteNo();
+  adapter->m_iConverter = converter;
   return adapter;
 }
 
@@ -67,6 +68,12 @@ GfMenuElementComboAdapter *GfMenuElementComboAdapter::createReferenceRoute(u32 h
   // __LINE__ must be 178 as in the original source: it is the line argument of operator new.
 #line 178
   ReferenceRouteConverter *converter = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ReferenceRouteConverter(routeNo);
+  return createFromCoverter(handle, type, converter, isUpdateAlways);
+}
+
+GfMenuElementComboAdapter *GfMenuElementComboAdapter::createTargetEnemy(u32 handle, u32 type, bool isUpdateAlways) {
+#line 186
+  TargetEnemyConverter *converter = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TargetEnemyConverter();
   return createFromCoverter(handle, type, converter, isUpdateAlways);
 }
 
@@ -163,18 +170,13 @@ bool GfMenuElementComboAdapter::idDispComboRouteNo(u32 routeNo) {
 
 GfObjPropertyEnemy *GfMenuElementComboAdapter::getTargetProperty() {
   GF_OBJ_HANDLE *handle = GfMenuManager::getTargetObjHandle();
-  if (handle == unknown020) {
-    return nullptr;
+  if (handle != unknown020 && GfObjAcc(handle).getType() == OBJECT_TYPE_ENEMY) {
+    GfObjProperty *property = GfObjUtil::getProperty(handle);
+    if (property != nullptr) {
+      return property->getEnemy();
+    }
   }
-  GfObjAcc acc(handle);
-  if (acc.getType() != OBJECT_TYPE_ENEMY) {
-    return nullptr;
-  }
-  GfObjProperty *property = GfObjUtil::getProperty(handle);
-  if (property == nullptr) {
-    return nullptr;
-  }
-  return property->getEnemy();
+  return nullptr;
 }
 
 u32 GfMenuElementComboAdapter::getTargetElementComboId() {
