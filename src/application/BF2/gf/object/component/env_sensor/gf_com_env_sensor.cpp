@@ -48,6 +48,13 @@ const u16 &getFootBone(const u16 (&array)[6], u32 index) { return array[index]; 
 // Inferred role: bone index of a label, INVALID_BONE without a skeleton; original name unknown.
 static u16 unknown004(const anm::Skeleton *skeleton, anm::LabelType type, u16 id) { return skeleton != nullptr ? skeleton->unknown006(type, id) : anm::Skeleton::INVALID_BONE; }
 
+// Inferred role: the three foot bone indices of one label type, stored in every other element of unknown2b0; original name unknown.
+static inline void unknown005(u16 *bones, const anm::Skeleton *skeleton, anm::LabelType type) {
+  bones[0] = unknown004(skeleton, type, 0);
+  bones[2] = unknown004(skeleton, type, 1);
+  bones[4] = unknown004(skeleton, type, 2);
+}
+
 } // namespace
 
 GfComEnvSensor::GfComEnvSensor() : unknown2bc(0xffff), unknown2d8(nullptr), unknown2e0(), unknown2e8(), unknown360(nullptr), unknown368(nullptr) {
@@ -87,12 +94,8 @@ void GfComEnvSensor::setup(const SetupInfo &info) {
 
   const anm::Skeleton *skeleton = unknown08->getComponent<GfComModel>()->unknown28;
   unknown2bc = unknown004(skeleton, static_cast<anm::LabelType>(15), 2);
-  unknown2b0[0] = unknown004(skeleton, static_cast<anm::LabelType>(0), 0);
-  unknown2b0[2] = unknown004(skeleton, static_cast<anm::LabelType>(0), 1);
-  unknown2b0[4] = unknown004(skeleton, static_cast<anm::LabelType>(0), 2);
-  unknown2b0[1] = unknown004(skeleton, static_cast<anm::LabelType>(1), 0);
-  unknown2b0[3] = unknown004(skeleton, static_cast<anm::LabelType>(1), 1);
-  unknown2b0[5] = unknown004(skeleton, static_cast<anm::LabelType>(1), 2);
+  unknown005(&unknown2b0[0], skeleton, static_cast<anm::LabelType>(0));
+  unknown005(&unknown2b0[1], skeleton, static_cast<anm::LabelType>(1));
 
   if (info.unknown08 == 2) {
     unknown328.unknown10.bind<GfComEnvSensor>(this, &GfComEnvSensor::flushFoot);
