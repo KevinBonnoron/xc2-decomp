@@ -12,9 +12,13 @@
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_res_list.h"
-#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
+
+namespace mm {
+struct Mat44;
+} // namespace mm
 
 namespace ml {
 
@@ -88,9 +92,7 @@ void DrFogMan::calcTbl() {
   DrLightMan *lightMan = m_drMan->unknown588;
   f32 gamma = m_drMan->m_drPixlMan->unknown00;
   f32 power = DrMan::isFogSRGB() ? 1.0f : gamma;
-  mm::Vec3 up(view.rows[0][0] * 0.0f + view.rows[1][0] + view.rows[2][0] * 0.0f,
-              view.rows[0][1] * 0.0f + view.rows[1][1] + view.rows[2][1] * 0.0f,
-              view.rows[0][2] * 0.0f + view.rows[1][2] + view.rows[2][2] * 0.0f);
+  mm::Vec3 up = mm::unknown019(view, mm::Vec3(0.0f, 1.0f, 0.0f));
   up.unknown001();
   if (m_drMan->m_fogSkip) {
     unknown18.r = 0.0f;

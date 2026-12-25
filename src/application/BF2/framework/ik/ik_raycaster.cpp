@@ -12,10 +12,6 @@ namespace fw {
 
 bool Raycaster::castRay(const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 *position, mm::Vec3 *normal) {
   ColiCheckConfig config;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   config.unknown04 = 0xfffffffa;
   config.unknown00 = 9;

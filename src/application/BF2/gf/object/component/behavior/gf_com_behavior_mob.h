@@ -26,6 +26,7 @@ class MessageObject;
 
 namespace gmk {
 class AGmkBase;
+class GmkRouteNavi;
 } // namespace gmk
 
 namespace navi {
@@ -158,7 +159,7 @@ public:
   navi::NvmshAcObj *unknowna8; // Inferred role: navi mesh object; original member name unknown.
   u32 unknownb0;               // Inferred role: reset with the navi mesh object; original member name unknown.
   u8 _b4[0xb8 - 0xb4];
-  void *unknownb8;                                                        // Role and original member name unknown.
+  gmk::GmkRouteNavi *m_gmkRouteNavi;                                      // Inferred role: route navi; original member name unknown.
   gmk::GmkSquadNavi m_gmkSquadNavi;                                       // Inferred role: squad navi; original member name unknown.
   mm::Vec3 unknown100;                                                    // Inferred role: velocity; original member name unknown.
   mm::Vec3 unknown110;                                                    // Inferred role: goal position; original member name unknown.
@@ -182,7 +183,7 @@ public:
 
 static_assert(sizeof(GfComBehaviorMob::Listener) == 0x10, "");
 static_assert(offsetof(GfComBehaviorMob, unknowna8) == 0xa8, "");
-static_assert(offsetof(GfComBehaviorMob, unknownb8) == 0xb8, "");
+static_assert(offsetof(GfComBehaviorMob, m_gmkRouteNavi) == 0xb8, "");
 static_assert(offsetof(GfComBehaviorMob, m_gmkSquadNavi) == 0xc0, "");
 static_assert(offsetof(GfComBehaviorMob, unknown100) == 0x100, "");
 static_assert(offsetof(GfComBehaviorMob, m_fieldMoveSpeed) == 0x1e0, "");

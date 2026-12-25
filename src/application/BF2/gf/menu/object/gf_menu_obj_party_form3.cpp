@@ -96,8 +96,6 @@ void GfMenuObjPartyForm3::initialize() {
     GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
     unknown38 = drivers.size();
     GfMenuDriverList::PartySetup setup;
-    setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
-    setup.unknown18 = false;
     m_menuDriverList->setupFromParty(setup);
   }
   if (m_menuDriverList->getSize() == 1) {

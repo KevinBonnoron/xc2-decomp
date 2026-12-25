@@ -80,6 +80,7 @@ public:
   virtual void term();
 
   void keep() { unknown08 |= FLAG_UNKNOWN_1; }
+  bool unknown001() const { return (unknown08 & FLAG_UNKNOWN_7) != 0; } // Inferred role: tells whether the action is "none"; original name unknown.
   int getType() const { return unknown30; }
   f32 getLastFrame() const { return (unknown08 & FLAG_UNKNOWN_2) != 0 ? unknown34 : 9999.0f; }
 

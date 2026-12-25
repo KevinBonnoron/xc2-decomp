@@ -16,6 +16,12 @@ static_assert(sizeof(MenuDriverInfo) == 0x4, "");
 class GfMenuDriverList : public ui::UIListInfo<MenuDriverInfo> {
 public:
   struct PartySetup {
+    // Some users assign a default again: the game stores it where that statement is (0x71004c884c, 0x7100454824).
+    PartySetup() {
+      unknown18 = false;
+      unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
+    }
+
     SetupParam m_setupParam;            // Inferred role: param; original member name unknown.
     GfPartySelect::LIST_TYPE unknown14; // Inferred role: list type; original member name unknown.
     bool unknown18;                     // Inferred role: option; original member name unknown.

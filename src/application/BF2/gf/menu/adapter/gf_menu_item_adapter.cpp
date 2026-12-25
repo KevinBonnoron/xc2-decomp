@@ -175,7 +175,6 @@ bool GfMenuItemAdapter::update_CountMax(const MenuItemInfo &info) {
 bool GfMenuItemAdapter::update_Price(const MenuItemInfo &info) {
   if (m_menuItemInfo.unknown04 != 0 && m_menuItemInfo.unknown00 != ItemType::ITEM_TYPE_UNKNOWN_0) {
     ItemPrice price;
-    price.clear();
     GfItemUtil::getPrice(price, info.unknown04, GfMenuReference::getReferenceShopID());
     setNumber(price.unknown04);
   } else {
@@ -188,7 +187,6 @@ bool GfMenuItemAdapter::update_SellPrice(const MenuItemInfo &info) {
   if (m_menuItemInfo.unknown04 != 0 && m_menuItemInfo.unknown00 != ItemType::ITEM_TYPE_UNKNOWN_0) {
     if (info.unknown00 != ItemType::ITEM_TYPE_UNKNOWN_6 && info.unknown00 != ItemType::ITEM_TYPE_UNKNOWN_14 && info.unknown00 != ItemType::ITEM_TYPE_UNKNOWN_15) {
       ItemPrice price;
-      price.clear();
       GfItemUtil::getPrice(price, info.unknown04, GfMenuReference::getReferenceShopID());
       setNumber(price.unknown08);
       return true;

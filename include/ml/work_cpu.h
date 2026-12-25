@@ -35,6 +35,7 @@ enum CPUID {
 enum WKCPU_SYNC {
   WKCPU_SYNC_UNKNOWN_0, // Inferred role: none; original name unknown.
   WKCPU_SYNC_UNKNOWN_1, // Inferred role: wait; original name unknown.
+  WKCPU_SYNC_UNKNOWN_2, // Inferred role: wait with a longer sleep; original name unknown.
 };
 
 enum DO_THREAD {

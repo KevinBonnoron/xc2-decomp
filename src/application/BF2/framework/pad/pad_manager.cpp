@@ -1,4 +1,5 @@
 #include <ctype.h>
+#include <math.h>
 #include <string.h>
 
 #include "framework/manager_object.h"
@@ -19,10 +20,10 @@
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "types.h"
-#include <math.h>
 
 namespace fw {
 
@@ -47,6 +48,38 @@ template int getPadNo<mm::mtl::FixStr<32>>(const mm::mtl::FixStr<32> &);
 PadManager::PadManager() : unknown740(), unknown1940() { initialize(); }
 
 PadManager::~PadManager() {}
+
+bool PadManager::initialize() {
+  if (!isInitialized()) {
+    unknown80.assign(PadData());
+    unknown3e0.assign(PadData());
+    unknown3650.clear();
+    memset(&unknown740, 0, sizeof(unknown740));
+    memset(&unknown1940, 0, sizeof(unknown1940));
+    for (int i = 0; i < 32; i++) {
+      unknown3650.set(i);
+    }
+    unknown3660 = 0.1f;
+    unknown3664 = 0.5f;
+    m_cntTime = 0.0f;
+    m_holdTime = 0.4f;
+    unknown3655 = true;
+    for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+      m_filter[i] = mm::mtl::Singleton<PadFilterStd>::getPtr();
+    }
+    for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+      unknown2b40[i].unknown001();
+      unknown35f0[i] = i;
+      unknown2ea0[i].unknown001();
+      unknown3620[i] = i == 0 ? 9 : i;
+      m_padConfigData[i] = PadConfigData();
+    }
+    ml::DevClock::getClockNow(unknown3658);
+    unknown3654 = false;
+    unknown3670 = -1;
+  }
+  return true;
+}
 
 bool PadManager::registListener(IPadListener *listener) {
   PadManager *manager = get();

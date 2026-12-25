@@ -1,15 +1,9 @@
 #include "gmk/gmk_jump.h"
 
-#include "framework/debug/debug_draw.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
-#include "mm_math/mm_col3.h"
-#include "mm_math/mm_col4.h"
-#include "mm_math/mm_mat44.h"
-
 #include "bdat.h"
 #include "eflib/effect_send_param.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
-#include "fw/fw_coli_check.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -21,6 +15,10 @@
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_mtl/rtti.h"
 
 namespace fw {
@@ -198,7 +196,6 @@ void GmkJump::validateIconPos() {
   if (unknown70 == 0) {
     return;
   }
-  fw::ColiCheckConfig config;
   effect::SendParam param;
   const unknown001 *point = unknown016();
   mm::Vec3 position;
@@ -206,14 +203,7 @@ void GmkJump::validateIconPos() {
   if (getBdatInfo()->unknown02 == 1) {
     mm::Vec3 start = *point;
     start.y += 3.0f;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = true;
-    config.unknown15 = false;
-    config.unknown10 = 2;
-    config.unknown04 = 0x80000020;
-    config.unknown00 = 9;
-    if (!getYSnapPos(position, start, 6.0f, config)) {
+    if (!getYSnapPos(position, start, 6.0f)) {
       position = *point;
     }
     rotation = 0.0f;

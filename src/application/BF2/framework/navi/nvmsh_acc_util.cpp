@@ -50,6 +50,45 @@ int NvmshAccUtil::testNaviRandRange(mm::Vec3 &position, const mm::Vec3 &target, 
   return 0;
 }
 
+int NvmshAccUtil::checkNaviFindPos(const mm::Vec3 &position, float height, float range, float radius, float seachRadius, const mm::Vec3 &target, float targetHeight, float targetRange,
+                                   float targetRadius, float targetSeachRadius, int layer) {
+  NvmshColiResult result;
+  NvmshResMan *resMan = unknown00->unknown50;
+  _NaviCalcResTbl *tables = resMan->m_naviCalcResTbl;
+  _NaviCalcResTbl *resTable = &tables[layer];
+  _NaviCalcResInfo *info = &resMan->m_naviCalcResInfo[static_cast<s16>(resMan->unknown16ec)];
+  result.m_naviCalcResTbl = resTable;
+  result.m_naviCalcResInfo = info;
+  result.unknown001(position, height, range, radius, seachRadius);
+  NvmshConectResult conect;
+  NvmshUtilColi util;
+  if (m_avoidAttr) {
+    util.setAttr(false, 1);
+  }
+  if (!util.testPointRadius(&result)) {
+    return 4;
+  }
+  conect.unknown24 = result.unknown70;
+  result.unknown001(target, targetHeight, targetRange, targetRadius, targetSeachRadius);
+  if (!util.testPointRadius(&result)) {
+    return 5;
+  }
+  conect.unknown28 = result.unknown70;
+  if (tables[layer].unknown150 == nullptr || conect.unknown24.unknown00_u32 == conect.unknown28.unknown00_u32) {
+    return 3;
+  }
+  if (NvmshAcObjBase::getGblConectId(resTable, conect.unknown24, false, false) != NvmshAcObjBase::getGblConectId(resTable, conect.unknown28, false, false)) {
+    return 6;
+  }
+  conect.unknown00 = resTable;
+  conect.unknown08 = info;
+  NvmshUtilConect seach;
+  if (seach.seachSeamConectAStar(&conect, false)) {
+    return 3;
+  }
+  return 6;
+}
+
 // Returns true when the position is inside the axis-aligned read range, whose maximum corner is unknown20 and whose
 // minimum corner is unknown30.
 bool NvmshAccUtil::isNaviMeshReadRange(const mm::Vec3 &position) {

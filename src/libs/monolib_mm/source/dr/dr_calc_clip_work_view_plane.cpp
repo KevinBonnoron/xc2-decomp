@@ -34,13 +34,7 @@ void DrCalcClipWorkViewPlane::setMatrix(const mm::Mat44 &matrix) {
   for (int i = 0; i < 8; i++) {
     const mm::Vec3d &corner = corners[i];
     f64 w = corner.x * inverse.rows[0][3] + corner.y * inverse.rows[1][3] + corner.z * inverse.rows[2][3] + inverse.rows[3][3];
-    const f64 x = corner.x * inverse.rows[0][0] + corner.y * inverse.rows[1][0] + corner.z * inverse.rows[2][0] + inverse.rows[3][0];
-    const f64 y = corner.x * inverse.rows[0][1] + corner.y * inverse.rows[1][1] + corner.z * inverse.rows[2][1] + inverse.rows[3][1];
-    const f64 z = corner.x * inverse.rows[0][2] + corner.y * inverse.rows[1][2] + corner.z * inverse.rows[2][2] + inverse.rows[3][2];
-    // The game stores z first.
-    points[i].z = z;
-    points[i].x = x;
-    points[i].y = y;
+    inverse.unknown016(points[i], corner);
     if (!(::fabs(w) <= 1e-13)) {
       f64 scale = 1.0 / w;
       points[i].x = scale * points[i].x;

@@ -104,9 +104,12 @@ static_assert(sizeof(unknown136) == 0x8, "");
 
 // Inferred role: instance map entry of the seam resource; original type name unknown.
 struct unknown721 {
-  u8 _00[0x24];
-  u16 unknown24; // Inferred role: global index that hides the map, zero for none; original member name unknown.
-  u8 _26[0x34 - 0x26];
+  f32 unknown00[3]; // Inferred role: maximum position of the area; original member name unknown.
+  f32 unknown0c[3]; // Inferred role: minimum position of the area; original member name unknown.
+  f32 unknown18[3]; // Inferred role: position of the map; original member name unknown.
+  u16 unknown24;    // Inferred role: global index that hides the map, zero for none; original member name unknown.
+  u8 _26[0x30 - 0x26];
+  f32 unknown30; // Inferred role: margin of the area; original member name unknown.
   u32 unknown34; // Inferred role: data offset; original member name unknown.
   s32 unknown38; // Inferred role: data size; original member name unknown.
   u16 unknown3c; // Inferred role: etc position index; original member name unknown.

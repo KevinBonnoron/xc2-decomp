@@ -256,15 +256,15 @@ static inline u16 unknown036(const _NaviCalcResTbl *resTable, const unknown003 *
 bool NvmshUtilConect::calcConectAStar() {
   u8 table[256];
   const _NaviCalcResTbl *resTable = unknown00->unknown00;
-  unknown020 *info = unknown00->unknown08;
+  _NaviCalcResInfo *info = unknown00->unknown08;
   const unknown003 *grid = resTable->unknown1b8;
   u32 *visited = info->unknown18;
   u16 *cost = info->unknown20;
   u32 *pending = info->unknown28;
   unknown035 *current = info->unknown30;
   unknown035 *next = info->unknown38;
-  u16 beginMesh = unknown036(resTable, grid, unknown00->unknown24);
-  u16 endMesh = unknown036(resTable, grid, unknown00->unknown28);
+  u16 beginMesh = unknown036(resTable, grid, unknown00->unknown24.unknown00_037);
+  u16 endMesh = unknown036(resTable, grid, unknown00->unknown28.unknown00_037);
   if (beginMesh == endMesh) {
     if (unknown08) {
       *reinterpret_cast<u16 *>(unknown00->unknown10 + unknown00->unknown18 - 2) = beginMesh;
@@ -387,15 +387,15 @@ bool NvmshUtilConect::calcConectAStar() {
 bool NvmshUtilConect::calcSeamAStar() {
   u8 table[256];
   const _NaviCalcResTbl *resTable = unknown00->unknown00;
-  unknown020 *info = unknown00->unknown08;
+  _NaviCalcResInfo *info = unknown00->unknown08;
   const unknown003 *grid = resTable->unknown1b8;
   u32 *visited = info->unknown18;
   u16 *cost = info->unknown20;
   u32 *pending = info->unknown28;
   unknown035 *current = info->unknown30;
   unknown035 *next = info->unknown38;
-  u16 beginMesh = unknown036(resTable, grid, unknown00->unknown24);
-  u16 endMesh = unknown036(resTable, grid, unknown00->unknown28);
+  u16 beginMesh = unknown036(resTable, grid, unknown00->unknown24.unknown00_037);
+  u16 endMesh = unknown036(resTable, grid, unknown00->unknown28.unknown00_037);
   if (beginMesh == endMesh) {
     if (unknown08) {
       *reinterpret_cast<u16 *>(unknown00->unknown10 + unknown00->unknown18 - 2) = beginMesh;
@@ -525,9 +525,9 @@ void NvmshUtilConect::calcPriTblMeshAStar(u8 *table, int mesh) {
   const _NaviCalcResTbl *resTable = unknown00->unknown00;
   if (unknown08) {
     const unknown003 *grid = resTable->unknown1b8;
-    unknown020 *info = unknown00->unknown08;
-    int x = unknown00->unknown24.unknown02 - grid->unknown48_s16.unknown00;
-    int y = unknown00->unknown24.unknown03 - grid->unknown48_s16.unknown02;
+    _NaviCalcResInfo *info = unknown00->unknown08;
+    int x = unknown00->unknown24.unknown00_037.unknown02 - grid->unknown48_s16.unknown00;
+    int y = unknown00->unknown24.unknown00_037.unknown03 - grid->unknown48_s16.unknown02;
     u32 *visited = info->unknown18;
     u16 *cost = info->unknown20;
     const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
@@ -560,7 +560,7 @@ void NvmshUtilConect::calcPriTblMeshAStar(u8 *table, int mesh) {
     }
     unknown035 *current = info->unknown30;
     unknown035 *next = info->unknown38;
-    current[0].unknown00 = unknown00->unknown24.unknown00;
+    current[0].unknown00 = unknown00->unknown24.unknown00_037.unknown00;
     int count = 1;
     u16 target;
     for (int depth = 0; depth < 60; depth++) {
@@ -608,7 +608,7 @@ void NvmshUtilConect::calcPriTblMeshAStar(u8 *table, int mesh) {
 
 int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
   const _NaviCalcResTbl *table = unknown00->unknown00;
-  const unknown020 *work = unknown00->unknown08;
+  const _NaviCalcResInfo *work = unknown00->unknown08;
   const u32 *visited = work->unknown18;
   const u16 *cost = work->unknown20;
   int found = 0;
@@ -648,7 +648,7 @@ int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
 
 int NvmshUtilConect::stockEndResult(u16 *route, int mesh, int count) {
   const _NaviCalcResTbl *table = unknown00->unknown00;
-  const unknown020 *work = unknown00->unknown08;
+  const _NaviCalcResInfo *work = unknown00->unknown08;
   const u32 *visited = work->unknown18;
   const u16 *cost = work->unknown20;
   route[0] = mesh;

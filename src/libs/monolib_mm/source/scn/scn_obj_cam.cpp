@@ -8,6 +8,7 @@
 #include "ml/scn_pool_obj.h"
 #include "ml/threadval.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_quat.h"
@@ -87,10 +88,7 @@ void ScnObjCam::setDist(const f32 &dist) {
   RENDER_INFO *info = unknown70.m_back;
   info->m_targetDist = dist;
   const mm::Mat44 &matrix = info->unknown00.unknown70;
-  mm::Vec3 pos;
-  pos.x = matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f + dist * matrix.rows[2][0];
-  pos.y = matrix.rows[0][1] * 0.0f + matrix.rows[1][1] * 0.0f + dist * matrix.rows[2][1];
-  pos.z = matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f + dist * matrix.rows[2][2];
+  mm::Vec3 pos = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, dist));
   info->unknown00.unknown00 = pos + info->m_targetPos;
   updateViewMatrix(true);
 }
@@ -206,16 +204,9 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
     const mm::Vec3 &position = info->unknown00.unknown10;
     mm::Plane &global = info->unknown2c0[i];
     const mm::Vec3 &normal = local[i].normal;
-    f32 offsetX = position.x * inverse.rows[0][0] + position.y * inverse.rows[1][0] + position.z * inverse.rows[2][0];
-    f32 offsetY = position.x * inverse.rows[0][1] + position.y * inverse.rows[1][1] + position.z * inverse.rows[2][1];
-    f32 offsetZ = position.x * inverse.rows[0][2] + position.y * inverse.rows[1][2] + position.z * inverse.rows[2][2];
-    f32 distance = local[i].distance - (offsetX * normal.x + offsetY * normal.y + offsetZ * normal.z);
-    f32 axisX = normal.x * world.rows[0][0] + normal.y * world.rows[1][0] + normal.z * world.rows[2][0];
-    f32 axisY = normal.x * world.rows[0][1] + normal.y * world.rows[1][1] + normal.z * world.rows[2][1];
-    f32 axisZ = normal.x * world.rows[0][2] + normal.y * world.rows[1][2] + normal.z * world.rows[2][2];
-    global.normal.y = axisY;
-    global.normal.x = axisX;
-    global.normal.z = axisZ;
+    mm::Vec3 offset = mm::unknown019(inverse, position);
+    f32 distance = local[i].distance - (offset.x * normal.x + offset.y * normal.y + offset.z * normal.z);
+    mm::unknown029(global.normal, world, normal);
     global.unknown001();
     global.distance = distance;
   }
