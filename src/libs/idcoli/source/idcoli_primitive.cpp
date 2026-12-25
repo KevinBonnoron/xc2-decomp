@@ -554,9 +554,7 @@ void IDColiPrimitive::calcBaseBoxSetup(CLBoxWork *box, const mm::Mat44 &matrix, 
   box->unknown20.y = matrix.rows[1][2];
   box->unknown20.z = matrix.rows[2][2];
   mm::Mat44 rotation(matrix);
-  rotation.rows[3][0] = 0.0f;
-  rotation.rows[3][1] = 0.0f;
-  rotation.rows[3][2] = 0.0f;
+  rotation.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   mm::Mat44 inverse = rotation.unknown003();
   box->unknown30 = mm::Vec3(inverse.rows[0][0], inverse.rows[1][0], inverse.rows[2][0]);
   box->unknown40 = mm::Vec3(inverse.rows[0][1], inverse.rows[1][1], inverse.rows[2][1]);
@@ -575,9 +573,7 @@ void IDColiPrimitive::calcPosDataSetup(IDCmfPosData *posData, const mm::Mat44 &m
   posData->unknown00[1][3] = translation.y;
   posData->unknown00[2][3] = translation.z;
   mm::Mat44 rotation(matrix);
-  rotation.rows[3][0] = 0.0f;
-  rotation.rows[3][1] = 0.0f;
-  rotation.rows[3][2] = 0.0f;
+  rotation.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   mm::Mat44 inverse = rotation.unknown003();
   posData->unknown40[0][0] = inverse.rows[0][0];
   posData->unknown40[0][1] = inverse.rows[1][0];

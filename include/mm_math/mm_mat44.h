@@ -329,6 +329,27 @@ struct alignas(16) Mat44 {
     rows[3][3] = 1.0f;
   }
 
+  // Inferred helper: view matrix of three orthonormal axes (the columns) seen from position; original name unknown. Users: ml::DrPixlPostObj::getLightMatrix and
+  // ml::DrPixlShadowObj::getLightMatrix.
+  void unknown027(const Vec3 &axisX, const Vec3 &axisY, const Vec3 &axisZ, const Vec3 &position) {
+    rows[0][0] = axisX.x;
+    rows[0][1] = axisY.x;
+    rows[0][2] = axisZ.x;
+    rows[0][3] = 0.0f;
+    rows[1][0] = axisX.y;
+    rows[1][1] = axisY.y;
+    rows[1][2] = axisZ.y;
+    rows[1][3] = 0.0f;
+    rows[2][0] = axisX.z;
+    rows[2][1] = axisY.z;
+    rows[2][2] = axisZ.z;
+    rows[2][3] = 0.0f;
+    rows[3][0] = -axisX.unknown005(position);
+    rows[3][1] = -axisY.unknown005(position);
+    rows[3][2] = -axisZ.unknown005(position);
+    rows[3][3] = 1.0f;
+  }
+
   // Inferred helper: identity rotation with the given translation; original name unknown.
   void unknown007(Vec3 pos) {
     rows[0][0] = 1.0f;

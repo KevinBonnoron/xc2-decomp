@@ -122,13 +122,11 @@ void DrCalcViewWork::begin(int loop) {
   unknown80 = unknown40;
   // The direction vectors are unit vectors transformed by the matrix (`v.x * m[0][i] + v.y * m[1][i] + v.z * m[2][i]` with the constants of each vector, folded by the compiler). The
   // asymmetric spellings of the same sums (`r10 * 0.0f - r00 + r20 * 0.0f` for the side vector) schedule the z chain of the side vector differently (first difference at 0x71008ad33c).
-  unknown80.rows[3][0] = unknown80.rows[3][1] = 0.0f;
-  unknown80.rows[3][2] = 0.0f;
+  unknown80.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
   unknown410.unknown001();
   unknownc0 = unknown00;
-  unknownc0.rows[3][0] = unknownc0.rows[3][1] = 0.0f;
-  unknownc0.rows[3][2] = 0.0f;
+  unknownc0.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   unknown140 = unknownc0;
   f32 tangent = tanf(unknown4c4 * 0.5f);
   unknown4d0 = 1.0f / tangent;
@@ -381,8 +379,7 @@ void DrCalcViewWork::end() {
 
 void DrCalcViewWork::shadowBegin(const mm::Mat44 &matrix) {
   unknownc0 = matrix;
-  unknownc0.rows[3][0] = unknownc0.rows[3][1] = 0.0f;
-  unknownc0.rows[3][2] = 0.0f;
+  unknownc0.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
 }
 
 void DrCalcViewWork::shadowEnd() { memcpy(&unknownc0, &unknown140, 0x40); }
