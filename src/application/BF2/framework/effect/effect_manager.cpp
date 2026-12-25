@@ -1,4 +1,5 @@
 #include "framework/effect/effect_manager.h"
+#include "framework/debug/debug_draw.h"
 
 #include <math.h>
 #include <sched.h>
@@ -1503,6 +1504,104 @@ void EffectManager::setLgtParam(u32 type, void *light, void *param) {
       }
     }
   }
+}
+
+// Inferred role: debug shape handed to debugRenderer by the effect library; original type and member names unknown.
+struct unknown012 {
+  int unknown00;       // Inferred role: shape type; original member name unknown.
+  mm::Mat44 unknown10; // Inferred role: shape matrix; original member name unknown.
+  mm::Vec3 unknown50;  // Inferred role: shape size, x is the radius and y the height; original member name unknown.
+  f32 unknown60;       // Inferred role: label x position; original member name unknown.
+  f32 unknown64;       // Inferred role: label y position; original member name unknown.
+  u8 _68[0x70 - 0x68];
+  mm::Col4 unknown70;   // Inferred role: shape color; original member name unknown.
+  char unknown80[0x80]; // Inferred role: label text; original member name unknown.
+};
+
+static_assert(offsetof(unknown012, unknown50) == 0x50, "");
+static_assert(offsetof(unknown012, unknown70) == 0x70, "");
+static_assert(offsetof(unknown012, unknown80) == 0x80, "");
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the circles of a shape of type 2, turned around its axis. Its user is fw::EffectManager::debugRenderer (1.0.0: 0x7100173854, 576 instructions). Written in the case, on the members or
+// through references, the float registers of 87 to 92 instructions differ.
+static void drawCircleRings(const mm::Mat44 &world, const mm::Vec3 &size, const mm::Col4 &color) {
+  f32 radius = size.x;
+  f32 depth = size.z;
+  mm::Mat44 matrix = mm::Mat44::identity;
+  for (int i = 0; i <= 32; i++) {
+    f32 step = i * 0.19634955f;
+    mm::Vec3 point(sinf(step), 0.0f, cosf(step));
+    matrix = mm::Mat44::identity;
+    f32 angle = i * 6.2831855f / 32.0f;
+    mm::Mat44 rotation;
+    mm::Mat44 axis;
+    rotation.unknown016(3.1415927f);
+    axis.unknown017(1.5707964f);
+    rotation.unknown009(rotation, axis);
+    axis.setRotY(angle);
+    rotation.unknown009(rotation, axis);
+    matrix.unknown009(matrix, rotation);
+    mm::Mat44 scale;
+    scale.unknown010(radius, 1.0f, depth);
+    matrix.setTrans(scale.unknown023(point));
+    matrix.unknown002(matrix, world);
+    debug::drawCircleLine(matrix, size.y, color);
+  }
+}
+
+void EffectManager::debugRenderer(void *work) {
+  unknown012 *shape = static_cast<unknown012 *>(work);
+  if (shape == nullptr || Framework::get() == nullptr) {
+    return;
+  }
+
+  switch (shape->unknown00) {
+  case 0:
+    if (shape->unknown50.x < 1.1f) {
+      debug::drawBoxLine(shape->unknown10, shape->unknown50, shape->unknown70);
+    } else {
+      debug::drawSphereLine(shape->unknown10, shape->unknown50.x, shape->unknown70, 12);
+    }
+    break;
+  case 1:
+    debug::drawBoxLine(shape->unknown10, shape->unknown50, shape->unknown70);
+    break;
+  case 2:
+    drawCircleRings(shape->unknown10, shape->unknown50, shape->unknown70);
+    break;
+  case 3:
+    debug::drawCylinderLine(shape->unknown10, shape->unknown50.x, shape->unknown50.y, shape->unknown70, 8);
+    break;
+  case 4:
+    debug::drawCircleLine(shape->unknown10, shape->unknown50.x, shape->unknown70);
+    break;
+  case 5: {
+    const mm::Mat44 &world = shape->unknown10;
+    const mm::Vec3 &size = shape->unknown50;
+    const mm::Col4 &color = shape->unknown70;
+    f32 radius = size.x;
+    for (u32 i = 0; i < 8; i++) {
+      mm::Mat44 rotation;
+      rotation.setRotY(i * 3.1415927f / 8.0f);
+      for (int j = 0; j < 32; j++) {
+        f32 angle = j * 6.2831855f / 32.0f;
+        mm::Vec3 start = mm::unknown019(rotation, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f));
+        f32 next = static_cast<f32>(j + 1) * 6.2831855f / 32.0f;
+        mm::Vec3 end(radius * sinf(next), radius * cosf(next), 0.0f);
+        end = mm::unknown019(rotation, end);
+        end.y = fabsf(end.y);
+        start.y = fabsf(start.y);
+        world.unknown031(start, start);
+        world.unknown031(end, end);
+        debug::drawLine(start, end, color);
+      }
+    }
+    debug::drawCircleLine(world, 1.0f, color);
+    break;
+  }
+  }
+  debug::drawFont(static_cast<int>(shape->unknown60), static_cast<int>(shape->unknown64), shape->unknown80);
 }
 
 void *EffectManager::createGroup(int num, int flags) {
