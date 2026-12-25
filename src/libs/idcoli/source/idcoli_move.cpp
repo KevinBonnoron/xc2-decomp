@@ -203,13 +203,7 @@ static inline f32 getCapsulePush(const IDColiMove &move, const mm::Vec3 &positio
     f32 y = move.unknown150.y;
     f32 diff = position.y - y;
     f32 segment = move.unknown1bc + move.unknown1b8 * -2.0f;
-    f32 rate = (diff * segment) / (segment * segment);
-    if (rate < 0.0f) {
-      rate = 0.0f;
-    }
-    if (rate > 1.0f) {
-      rate = 1.0f;
-    }
+    f32 rate = mm::unknown033((diff * segment) / (segment * segment));
     push = move.unknown150;
     push.y = y + segment * rate;
     push -= position;
@@ -227,13 +221,7 @@ static inline mm::Vec3 getCapsuleOffset(const IDColiMove &move, mm::Vec3 positio
   if (move.unknown1ea) {
     f32 diff = position.y - y;
     f32 segment = move.unknown1bc + move.unknown1b8 * -2.0f;
-    f32 rate = (diff * segment) / (segment * segment);
-    if (rate < 0.0f) {
-      rate = 0.0f;
-    }
-    if (rate > 1.0f) {
-      rate = 1.0f;
-    }
+    f32 rate = mm::unknown033((diff * segment) / (segment * segment));
     y += segment * rate;
   }
   return mm::Vec3(move.unknown150.x - position.x, y - position.y, move.unknown150.z - position.z);
@@ -968,13 +956,7 @@ void IDColiMove::calcColiShapeParms() {
     mm::Vec3 push = unknown150 - position;
     if (unknown1ea) {
       mm::Vec3 offset = position - unknown150;
-      f32 rate = scale * offset.unknown005(unknown180);
-      if (rate < 0.0f) {
-        rate = 0.0f;
-      }
-      if (rate > 1.0f) {
-        rate = 1.0f;
-      }
+      f32 rate = mm::unknown033(scale * offset.unknown005(unknown180));
       push = unknown150 + unknown180 * rate - position;
     }
     f32 lengthSq = push.unknown005(push);
@@ -1122,13 +1104,7 @@ bool IDColiMove::calcColiSubShapeParms() {
     mm::Vec3 push = unknown150 - position;
     if (unknown1ea) {
       mm::Vec3 offset = position - unknown150;
-      f32 rate = scale * offset.unknown005(unknown180);
-      if (rate < 0.0f) {
-        rate = 0.0f;
-      }
-      if (rate > 1.0f) {
-        rate = 1.0f;
-      }
+      f32 rate = mm::unknown033(scale * offset.unknown005(unknown180));
       push = unknown150 + unknown180 * rate - position;
     }
     f32 lengthSq = push.unknown005(push);

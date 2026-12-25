@@ -57,6 +57,18 @@ template <typename T> void clampRef(T &value, const T &mi, const T &ma) {
   }
 }
 
+// Inferred helper: a rate limited to the range 0 to 1; original name unknown. Users: the positions along a segment or a capsule axis in idcoli. It
+// tests the upper limit after the lower one, without the else of clampRef; mm::clamp and mm::clampRef give other code there.
+inline f32 unknown033(f32 rate) {
+  if (rate < 0.0f) {
+    rate = 0.0f;
+  }
+  if (rate > 1.0f) {
+    rate = 1.0f;
+  }
+  return rate;
+}
+
 inline f32 fabs(f32 value) { return fabsf(value); }
 
 inline f32 acos(f32 r) {

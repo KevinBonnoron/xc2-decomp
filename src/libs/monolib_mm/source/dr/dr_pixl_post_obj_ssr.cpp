@@ -311,8 +311,7 @@ void DrPixlPostObjSSR::update() {
       f32 f88 = parm->unknownf88;
       f32 duration = parm->unknownf8c > 0.0f ? parm->unknownf8c * 30.0f : 1.0f;
       f32 value = f88 + m_drMan->m_glbSpd / duration;
-      f32 upper = mm::min(1.0f, value);
-      parm->unknownf88 = value < 0.0f ? 0.0f : upper;
+      parm->unknownf88 = mm::clamp(value, 0.0f, 1.0f);
       return;
     }
   } else if (m_drMan->m_autoResetScene && parm->unknownf8c > 0.0f) {

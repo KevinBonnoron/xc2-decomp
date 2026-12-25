@@ -306,13 +306,7 @@ bool IDColiUtilColiResult::isSphereCapsule(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere.unknown00 - capsule->unknown00;
-  f32 rate = delta.unknown005(capsule->unknown20) * capsule->unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule->unknown001(delta);
   mm::Vec3 offset = capsule->unknown20 * rate;
   mm::Vec3 normal = delta - offset;
   f32 range = sphere.unknown10 + capsule->unknown50;
@@ -421,13 +415,7 @@ bool IDColiUtilColiResult::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere->unknown00 - capsule.unknown00;
-  f32 rate = delta.unknown005(capsule.unknown20) * capsule.unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule.unknown001(delta);
   mm::Vec3 normal = capsule.unknown20 * rate - delta;
   f32 range = sphere->unknown10 + capsule.unknown50;
   f32 lengthSq = normal.unknown005(normal);
