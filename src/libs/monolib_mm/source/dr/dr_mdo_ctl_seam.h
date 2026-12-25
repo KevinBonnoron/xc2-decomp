@@ -1,4 +1,5 @@
 #pragma once
+#include <new>
 #include <stddef.h>
 
 #include "dr/dr_mdl_obj.h"
@@ -90,7 +91,7 @@ struct unknown060 {
   unknown060() : m_obj(nullptr), unknown08(0) {}
 
   unknown059 *m_obj; // Inferred role: objs; named after the game accessor ml::ScnObjAccSeamEtcPos::getObj.
-  u32 unknown08;     // Inferred role: object max; original member name unknown.
+  s32 unknown08;     // Inferred role: object max; original member name unknown.
 };
 
 // Inferred role: offset and size of a data block of the seam resource (texture list, vertex, position and poli tables); original type name unknown.
@@ -190,42 +191,49 @@ struct unknown061 {
   u8 _2c[0x30 - 0x2c];
   s32 unknown30; // Inferred role: env map count; original member name unknown.
   u32 unknown34; // Inferred role: offset of the env map entries; original member name unknown.
-  u8 _38[0x44 - 0x38];
+  u32 unknown38; // Inferred role: offset of the memory pool size table; original member name unknown.
+  u32 unknown3c; // Inferred role: added to unknown60, the offset of the data file name; original member name unknown.
+  u32 unknown40; // Inferred role: offset of the etc position list; original member name unknown.
   u32 m_seamShaderMax;
   u8 _48[0x50 - 0x48];
   u32 m_seamVertexMax;
   u32 unknown54; // Inferred role: offset of the vertex table; original member name unknown.
   u32 m_seamTextureMax;
   u32 unknown5c; // Inferred role: offset of the offset texture table; original member name unknown.
-  u8 _60[0x64 - 0x60];
+  u32 unknown60; // Inferred role: added to unknown3c, the offset of the data file name; original member name unknown.
   u32 m_seamMpfMdlMax;
   u32 unknown68; // Inferred role: offset of the mpf map entries; original member name unknown.
   u32 m_seamEtcPosDataMax;
   u32 unknown70; // Inferred role: offset of the instance position table; original member name unknown.
   u32 m_seamMpfPosDataMax;
   u32 unknown78; // Inferred role: offset of the mpf etc table; original member name unknown.
-  u8 _7c[0x80 - 0x7c];
+  u32 unknown7c; // Inferred role: offset of the instance model info; original member name unknown.
   u32 unknown80; // Inferred role: offset of the area table; original member name unknown.
   u32 unknown84; // Inferred role: offset of the environment data; original member name unknown.
   s32 unknown88; // Inferred role: light count; original member name unknown.
   u32 unknown8c; // Inferred role: offset of the light entries; original member name unknown.
-  u8 _90[0x94 - 0x90];
+  u32 unknown90; // Inferred role: texture list count; original member name unknown.
   u32 unknown94; // Inferred role: offset of the texture list table; original member name unknown.
   u8 _98[0xa8 - 0x98];
   u32 unknowna8; // Inferred role: offset of the clip data; original member name unknown.
-  u8 _ac[0xb8 - 0xac];
+  u8 _ac[0xb0 - 0xac];
+  u32 unknownb0; // Inferred role: offset of the instance animation data; original member name unknown.
+  u8 _b4[0xb8 - 0xb4];
   s32 unknownb8; // Inferred role: low map count; original member name unknown.
   u32 unknownbc; // Inferred role: offset of the low map entries; original member name unknown.
   u32 unknownc0; // Inferred role: flags of the environment data; original member name unknown.
-  u8 _c4[0xc8 - 0xc4];
+  s32 unknownc4; // Inferred role: mpf poli count, bits of wkSeamReadPacDataInf::unknown28; original member name unknown.
   u32 unknownc8; // Inferred role: offset of the mpf poli table; original member name unknown.
-  u8 _cc[0xd0 - 0xcc];
+  s32 unknowncc; // Inferred role: base map vertex count, bits of wkSeamReadPacDataInf::unknown18; original member name unknown.
   u32 unknownd0; // Inferred role: offset of the base vertex table; original member name unknown.
   u32 unknownd4; // Inferred role: offset of the environment collision data; original member name unknown.
   u32 unknownd8; // Inferred role: offset of the box table; original member name unknown.
   s32 unknowndc; // Inferred role: box count; original member name unknown.
-  u8 _e0[0xe8 - 0xe0];
+  u8 _e0[0xe4 - 0xe0];
+  u32 unknowne4; // Inferred role: offset of the global IBL list; original member name unknown.
   u32 unknowne8; // Inferred role: offset of the cloud model data; original member name unknown.
+  u8 _ec[0xf0 - 0xec];
+  u32 unknownf0; // Inferred role: offset of the clip plane data; original member name unknown.
 };
 
 static_assert(offsetof(unknown061, unknown1c) == 0x1c, "");
@@ -389,6 +397,38 @@ template <typename T> struct unknown094 {
     unknown00.unknown08 = nullptr;
   }
 
+  // Inferred role: links the objects in the free list; original name unknown.
+  void unknown004(T *objects, s32 count) {
+    unknown28 = 0;
+    unknown2c = count;
+    unknown00.unknown00 = objects;
+    unknown00.unknown08 = objects + (count - 1);
+    for (int i = 0; i < count - 1; i++) {
+      objects[i].unknown08 = &objects[i + 1];
+      objects[i + 1].unknown10 = &objects[i];
+    }
+  }
+
+  // Inferred role: constructs the objects with their index; original name unknown.
+  void unknown006(T *objects, s32 count) {
+    unknown20 = objects;
+    unknown30 = count;
+    for (int i = 0; i < unknown30; i++) {
+      new (&unknown20[i]) T(i);
+    }
+    unknown004(unknown20, unknown30);
+  }
+
+  // Inferred role: constructs the objects; original name unknown.
+  void unknown007(T *objects, s32 count) {
+    unknown20 = objects;
+    unknown30 = count;
+    for (int i = 0; i < unknown30; i++) {
+      new (&unknown20[i]) T();
+    }
+    unknown004(unknown20, unknown30);
+  }
+
   unknown093<T> unknown00; // Inferred role: free objects; original member name unknown.
   unknown093<T> unknown10; // Inferred role: used objects; original member name unknown.
   T *unknown20;            // Inferred role: objects; original member name unknown.
@@ -401,10 +441,11 @@ static_assert(offsetof(unknown094<DrResMdoSeamTexture>, unknown10) == 0x10, "");
 static_assert(offsetof(unknown094<DrResMdoSeamTexture>, unknown28) == 0x28, "");
 static_assert(sizeof(unknown094<DrResMdoSeamTexture>) == 0x38, "");
 
-// Bit table of the seam objects, passed by reference to DrResMdoSeamWrkLow::updateRenderList; only its first member is known.
+// Bit table of the seam objects, passed by reference to DrResMdoSeamWrkLow::updateRenderList.
 struct DrResBitTbl {
   u32 *unknown00; // Inferred role: bits; original member name unknown.
-  u8 _08[0x10 - 0x08];
+  u32 unknown08;  // Inferred role: byte size of the bits; original member name unknown.
+  u8 _0c[0x10 - 0x0c];
 };
 
 static_assert(sizeof(DrResBitTbl) == 0x10, "");
@@ -465,7 +506,7 @@ public:
   void updateVertexSeam();
   bool calcNormSeamMapMaterial(u32 *bits);
 
-  unknown061 *unknown1a8;                                  // Inferred role: seam resource header; original member name unknown.
+  const unknown061 *unknown1a8;                            // Inferred role: seam resource header; original member name unknown.
   unknown094<DrResMdoSeamTexture> unknown1b0;              // Inferred role: texture pool; original member name unknown.
   unknown094<DrResMdoSeamTexList> unknown1e8;              // Inferred role: texture list pool; original member name unknown.
   unknown094<DrResMdoSeamVertex> unknown220;               // Inferred role: vertex pool; original member name unknown.
@@ -502,26 +543,36 @@ public:
   void *unknownb40;                        // Inferred role: memory pool buffer; original member name unknown.
   void *unknownb48;                        // Inferred role: memory buffer released with the memory pool buffer; original member name unknown.
   u32 *unknownb50;                         // Inferred role: base map read bits; original member name unknown.
-  u8 _b58[0xb60 - 0xb58];
+  u32 unknownb58;                          // Inferred role: byte size of unknownb50; original member name unknown.
+  u8 _b5c[0xb60 - 0xb5c];
   DrResBitTbl m_drResBitTbl; // Inferred role: base map render bits; original member name unknown.
   u32 *unknownb70;           // Inferred role: low map read bits; original member name unknown.
-  u8 _b78[0xb80 - 0xb78];
+  u32 unknownb78;            // Inferred role: byte size of unknownb70; original member name unknown.
+  u8 _b7c[0xb80 - 0xb7c];
   u32 *unknownb80; // Inferred role: inst map read bits; original member name unknown.
-  u8 _b88[0xb90 - 0xb88];
+  u32 unknownb88;  // Inferred role: byte size of unknownb80; original member name unknown.
+  u8 _b8c[0xb90 - 0xb8c];
   u32 *unknownb90; // Inferred role: mpf map read bits; original member name unknown.
-  u8 _b98[0xba0 - 0xb98];
+  u32 unknownb98;  // Inferred role: byte size of unknownb90; original member name unknown.
+  u8 _b9c[0xba0 - 0xb9c];
   u32 *unknownba0; // Inferred role: env map read bits; original member name unknown.
-  u8 _ba8[0xbb0 - 0xba8];
+  u32 unknownba8;  // Inferred role: byte size of unknownba0; original member name unknown.
+  u8 _bac[0xbb0 - 0xbac];
   u32 *unknownbb0; // Inferred role: collision read bits; original member name unknown.
-  u8 _bb8[0xbc0 - 0xbb8];
+  u32 unknownbb8;  // Inferred role: byte size of unknownbb0; original member name unknown.
+  u8 _bbc[0xbc0 - 0xbbc];
   u32 *unknownbc0; // Inferred role: light read bits; original member name unknown.
-  u8 _bc8[0xbd0 - 0xbc8];
+  u32 unknownbc8;  // Inferred role: byte size of unknownbc0; original member name unknown.
+  u8 _bcc[0xbd0 - 0xbcc];
   u16 *unknownbd0; // Inferred role: vertex use flags per seam index; original member name unknown.
-  u8 _bd8[0xbe0 - 0xbd8];
+  u32 unknownbd8;  // Inferred role: count of the flags of unknownbd0; original member name unknown.
+  u8 _bdc[0xbe0 - 0xbdc];
   u16 *unknownbe0; // Inferred role: texture use flags per seam index; original member name unknown.
-  u8 _be8[0xbf0 - 0xbe8];
+  u32 unknownbe8;  // Inferred role: count of the flags of unknownbe0; original member name unknown.
+  u8 _bec[0xbf0 - 0xbec];
   u16 *unknownbf0; // Inferred role: texture list use flags per seam index; original member name unknown.
-  u8 _bf8[0xc00 - 0xbf8];
+  u32 unknownbf8;  // Inferred role: count of the flags of unknownbf0; original member name unknown.
+  u8 _bfc[0xc00 - 0xbfc];
   s16 unknownc00; // Inferred role: base map read count; original member name unknown.
   s16 unknownc02; // Inferred role: low map read count; original member name unknown.
   s16 unknownc04; // Inferred role: inst map read count; original member name unknown.
