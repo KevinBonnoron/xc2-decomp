@@ -909,7 +909,7 @@ void DrResMdoSeamWrkInst::seachDefShadowInstMapRenderChild(DrPixlShadowObj *shad
       const MdsPosKeepData *keep = unknown128->m_mdsPosKeepData + *index;
       const mm::Mat44 &world = keep->unknown00;
       u32 gbl = keep->unknown62;
-      if (gbl != 0 && (unknown40[gbl >> 5] & (1 << (gbl & 0x1f))) != 0) {
+      if (gbl != 0 && ML_BIT_TEST(unknown40, gbl) != 0) {
         continue;
       }
       const DrMdoCtlPos::unknown018 *range = unknown30 + keep->unknown5c;
@@ -917,10 +917,8 @@ void DrResMdoSeamWrkInst::seachDefShadowInstMapRenderChild(DrPixlShadowObj *shad
         continue;
       }
       int lodCount = range->unknown04;
-      f32 dx = unknown1c0->unknown400.x - keep->unknown40[0];
-      f32 dy = unknown1c0->unknown400.y - keep->unknown40[1];
-      f32 dz = unknown1c0->unknown400.z - keep->unknown40[2];
-      f32 distance = dx * dx + dy * dy + dz * dz;
+      mm::Vec3 diff = unknown1c0->unknown400 - *reinterpret_cast<const mm::Vec3 *>(keep->unknown40);
+      f32 distance = diff.unknown005(diff);
       const DrMdoCtlPos::unknown019 *lod = unknown38 + (range->unknown00 & 0x0fffffff);
       for (int j = 0; j < lodCount; j++, lod++) {
         if (distance <= lod->unknown04 * lod->unknown04) {
@@ -935,7 +933,7 @@ void DrResMdoSeamWrkInst::seachDefShadowInstMapRenderChild(DrPixlShadowObj *shad
                 m_drResMdoSeamWrkInst->linkDefShadowRenderMdl(keep->unknown60, shadow, ctl);
               }
             }
-          } else if ((unknownd0[mdl >> 5] & (1 << (mdl & 0x1f))) != 0 && shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c) != 0) {
+          } else if (ML_BIT_TEST(unknownd0, mdl) != 0 && shadow->clipTypeChk(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c) != 0) {
             const u32 *vertices = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(m_mdsSeamInstMapHead) + m_mdsSeamInstMapHead->unknown28);
             mm::Mat44 matrix;
             matrix.unknown009(world, shadow->unknowna0);

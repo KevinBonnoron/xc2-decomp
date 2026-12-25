@@ -2,14 +2,12 @@
 #include <stddef.h>
 
 #include "dr/dr_mdo_node.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
-namespace mm {
-struct Vec3;
-struct Mat44;
-} // namespace mm
-
 namespace ml {
+class DrResMdoInstPartsObj;
 class DrResEtcPamObj;
 class DrResMdoMat;
 struct MdoWrkMatRes;
@@ -31,7 +29,8 @@ static_assert(offsetof(MdsFixAnmCate, unknown06) == 0x06, "");
 static_assert(sizeof(MdsFixAnmCate) == 0x0c, "");
 
 struct MdsMdlNodeAnmInfo {
-  u8 _00[0x04 - 0x00];
+  u16 unknown00; // Inferred role: parameter index in s_pCallAnmNode; original member name unknown.
+  u8 _02[0x04 - 0x02];
   s32 unknown04; // Inferred role: start frame; original member name unknown.
   s32 unknown08; // Inferred role: end frame; original member name unknown.
   u32 unknown0c; // Inferred role: key offset; original member name unknown.
@@ -56,6 +55,44 @@ static_assert(offsetof(unknown014, unknown0c) == 0x0c, "");
 static_assert(offsetof(unknown014, unknown0f) == 0x0f, "");
 static_assert(sizeof(unknown014) == 0x10, "");
 
+// Inferred role: model node animation list header; original member names unknown.
+struct MdsMdlNodeAnmList {
+  u8 _00[0x04 - 0x00];
+  s32 unknown04; // Inferred role: node num; original member name unknown.
+  u32 unknown08; // Inferred role: offset of the nodes; original member name unknown.
+  s32 unknown0c; // Inferred role: matrix index num; original member name unknown.
+  u32 unknown10; // Inferred role: offset of the matrix indices; original member name unknown.
+};
+
+static_assert(offsetof(MdsMdlNodeAnmList, unknown04) == 0x04, "");
+static_assert(offsetof(MdsMdlNodeAnmList, unknown08) == 0x08, "");
+static_assert(offsetof(MdsMdlNodeAnmList, unknown0c) == 0x0c, "");
+static_assert(offsetof(MdsMdlNodeAnmList, unknown10) == 0x10, "");
+
+// Inferred role: model node animation node; original type name unknown.
+struct unknown026 {
+  mm::Vec3 unknown00;  // Inferred role: translation; original member name unknown.
+  mm::Vec3 unknown10;  // Inferred role: rotation; original member name unknown.
+  mm::Vec3 unknown20;  // Inferred role: scale; original member name unknown.
+  mm::Vec3 unknown30;  // Inferred role: pivot; original member name unknown.
+  mm::Mat44 unknown40; // Inferred role: matrix applied after the transform; original member name unknown.
+  s16 unknown80;       // Inferred role: parent matrix index; original member name unknown.
+  u16 unknown82;       // Inferred role: flags; original member name unknown.
+  u32 unknown84;       // Inferred role: offset of the animation infos; original member name unknown.
+  s32 unknown88;       // Inferred role: animation info num; original member name unknown.
+  u8 _8c[0x90 - 0x8c];
+};
+
+static_assert(offsetof(unknown026, unknown10) == 0x10, "");
+static_assert(offsetof(unknown026, unknown20) == 0x20, "");
+static_assert(offsetof(unknown026, unknown30) == 0x30, "");
+static_assert(offsetof(unknown026, unknown40) == 0x40, "");
+static_assert(offsetof(unknown026, unknown80) == 0x80, "");
+static_assert(offsetof(unknown026, unknown82) == 0x82, "");
+static_assert(offsetof(unknown026, unknown84) == 0x84, "");
+static_assert(offsetof(unknown026, unknown88) == 0x88, "");
+static_assert(sizeof(unknown026) == 0x90, "");
+
 class DrMdoAnim : public DrMdoNode {
 public:
   DrMdoAnim(int viewNum);
@@ -72,6 +109,7 @@ public:
   void calcAnimFrameOnly(const MdsFixAnmCate *cate, f32 frame);
   void setMatAnimFrame(const MdsFixAnmCate *cate, f32 frame);
   f32 getNodeAnmHermiteAttr(const MdsMdlNodeAnmInfo *info, f32 frame);
+  void calcNodeAnim(DrResMdoInstPartsObj *parts, mm::Mat44 *matrices, f32 *work, const MdsMdlNodeAnmList *list, bool isOld);
   static void animcall_UV_Scr_U(DrResMdoMat *mat, f32 *work, f32 value);
   static void animcall_UV_Scr_V(DrResMdoMat *mat, f32 *work, f32 value);
   static void animcall_UV_Trans_U(DrResMdoMat *mat, f32 *work, f32 value);
@@ -93,6 +131,7 @@ public:
   static void anmNodeParm_SclZ(mm::Vec3 *transform, f32 value);
 
   static void (*s_pCallAnim[])(DrResMdoMat *mat, f32 *work, f32 value);
+  static void (*s_pCallAnmNode[])(mm::Vec3 *transform, f32 value);
 
 private:
   void unknown074(const unknown016 &range, const MdsFixAnmCate *cates, int matIndex, DrResEtcPamObj *pamObj, f32 *values, f32 frame);

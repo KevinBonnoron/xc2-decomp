@@ -124,9 +124,10 @@ struct alignas(16) Mat44 {
   void setRotY(f32 rotY) {
     f32 sinY = sinf(rotY);
     f32 cosY = cosf(rotY);
+    f32 negSin = -sinY;
     rows[0][0] = cosY;
     rows[0][1] = 0.0f;
-    rows[0][2] = -sinY;
+    rows[0][2] = negSin;
     rows[0][3] = 0.0f;
     rows[1][0] = 0.0f;
     rows[1][1] = 1.0f;
@@ -147,6 +148,7 @@ struct alignas(16) Mat44 {
   void unknown016(f32 rotX) {
     f32 sinX = sinf(rotX);
     f32 cosX = cosf(rotX);
+    f32 negSin = -sinX;
     rows[0][0] = 1.0f;
     rows[0][1] = 0.0f;
     rows[0][2] = 0.0f;
@@ -156,7 +158,7 @@ struct alignas(16) Mat44 {
     rows[1][2] = sinX;
     rows[1][3] = 0.0f;
     rows[2][0] = 0.0f;
-    rows[2][1] = -sinX;
+    rows[2][1] = negSin;
     rows[2][2] = cosX;
     rows[2][3] = 0.0f;
     rows[3][0] = 0.0f;
@@ -170,11 +172,12 @@ struct alignas(16) Mat44 {
   void unknown017(f32 rotZ) {
     f32 sinZ = sinf(rotZ);
     f32 cosZ = cosf(rotZ);
+    f32 negSin = -sinZ;
     rows[0][0] = cosZ;
     rows[0][1] = sinZ;
     rows[0][2] = 0.0f;
     rows[0][3] = 0.0f;
-    rows[1][0] = -sinZ;
+    rows[1][0] = negSin;
     rows[1][1] = cosZ;
     rows[1][2] = 0.0f;
     rows[1][3] = 0.0f;

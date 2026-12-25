@@ -478,9 +478,12 @@ public:
   f32 unknown3b0; // Inferred role: value of the system ini key shadowCloudScrollDir; original member name unknown.
   f32 unknown3b4; // Inferred role: value of the system ini key shadowCloudScrollSpeed; original member name unknown.
   bool m_rainDropOn;
-  u8 _03b9[0x03c0 - 0x03b9];
+  u8 _03ba[0x03bc - 0x03ba];
+  s32 unknown3bc;    // Inferred role: rain drop debug display mode; original member name unknown.
   f32 unknown3c0[6]; // Inferred role: rain drop value moved by DrEnvColiParameter::calcParams and clamped between 0 and unknown3c4 (0x71007d2d4c); original member name unknown.
-  u8 _03d8[0x03dc - 0x03d8];
+  bool unknown3d8;   // Inferred role: rain drop indoor occlusion; original member name unknown.
+  bool unknown3d9;   // Inferred role: rain drop debug render; original member name unknown.
+  u8 _03da[0x03dc - 0x03da];
   f32 unknown3dc[3][4]; // Inferred role: rain drop values blended by DrEnvColiParameter::calcParams, three rows of four (0x71007d3d40); original member name unknown.
   f32 unknown40c[5][3]; // Inferred role: rain drop layer values blended by DrEnvColiParameter::calcParams, five rows of one value per layer (DrPixlPostParm::getRanDropLayerInfo);
                         // original member name unknown.
@@ -630,20 +633,21 @@ public:
   u8 _1081[0x1084 - 0x1081];
   s32 m_weather; // Inferred role: weather; named after the game accessor ml::ScnRenderDrSysParmAcc::getWeather.
   f32 m_weatherFrame[2];
-  f32 unknown1090; // Inferred role: wetness, the product of unknown10a4 and unknown10ac (0x71007d2ccc); original member name unknown.
-  f32 unknown1094; // Inferred role: wet surface parameter, one minus it is the second value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
-  f32 unknown1098; // Inferred role: wet surface parameter, third value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
-  f32 unknown109c; // Inferred role: wetness value, its ini default is the fallback of DrIniSys::getWetnessSetting; original member name unknown.
-  f32 unknown10a0; // Inferred role: second wetness ratio (0x71007d2cd0); original member name unknown.
-  f32 unknown10a4; // Inferred role: first wetness ratio; original member name unknown.
-  f32 unknown10a8; // Inferred role: second wetness ratio; original member name unknown.
-  f32 unknown10ac; // Inferred role: rain wetness, moved by the rain fade frames; original member name unknown.
-  f32 unknown10b0; // Inferred role: first wetness step per frame; original member name unknown.
-  f32 unknown10b4; // Inferred role: second wetness step per frame; original member name unknown.
-  u32 unknown10b8; // Inferred role: rain wetness frames when getting wet; original member name unknown.
-  u32 unknown10bc; // Inferred role: rain wetness frames when drying; original member name unknown.
-  u32 unknown10c0; // Inferred role: rain drop fade frames; original member name unknown.
-  u8 _10c4[0x10c8 - 0x10c4];
+  f32 unknown1090;  // Inferred role: wetness, the product of unknown10a4 and unknown10ac (0x71007d2ccc); original member name unknown.
+  f32 unknown1094;  // Inferred role: wet surface parameter, one minus it is the second value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
+  f32 unknown1098;  // Inferred role: wet surface parameter, third value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
+  f32 unknown109c;  // Inferred role: wetness value, its ini default is the fallback of DrIniSys::getWetnessSetting; original member name unknown.
+  f32 unknown10a0;  // Inferred role: second wetness ratio (0x71007d2cd0); original member name unknown.
+  f32 unknown10a4;  // Inferred role: first wetness ratio; original member name unknown.
+  f32 unknown10a8;  // Inferred role: second wetness ratio; original member name unknown.
+  f32 unknown10ac;  // Inferred role: rain wetness, moved by the rain fade frames; original member name unknown.
+  f32 unknown10b0;  // Inferred role: first wetness step per frame; original member name unknown.
+  f32 unknown10b4;  // Inferred role: second wetness step per frame; original member name unknown.
+  u32 unknown10b8;  // Inferred role: rain wetness frames when getting wet; original member name unknown.
+  u32 unknown10bc;  // Inferred role: rain wetness frames when drying; original member name unknown.
+  u32 unknown10c0;  // Inferred role: rain drop fade frames; original member name unknown.
+  bool unknown10c4; // Inferred role: the rain drop render uses the shadow cache work table 3 (else 1); original member name unknown.
+  u8 _10c5[0x10c8 - 0x10c5];
   f32 unknown10c8;    // Inferred role: value of the system ini key leafSpecColMinShiness; original member name unknown.
   f32 unknown10cc;    // Inferred role: value of the system ini key leafSpecColMaxShiness; original member name unknown.
   f32 unknown10d0;    // Inferred role: value of the system ini key leafSpecColRatio; original member name unknown.
