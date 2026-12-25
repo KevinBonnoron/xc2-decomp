@@ -32,6 +32,8 @@ struct alignas(16) Vec4 {
     return *this;
   }
 
+  // Inferred role: the first three components; original name unknown.
+  Vec3 unknown002() const { return Vec3(x, y, z); }
   Vec4 operator+(const Vec4 &vector) const { return Vec4(x + vector.x, y + vector.y, z + vector.z, w + vector.w); }
   Vec4 operator-(const Vec4 &vector) const { return Vec4(x - vector.x, y - vector.y, z - vector.z, w - vector.w); }
   Vec4 operator-() const { return Vec4(-x, -y, -z, -w); }

@@ -1,7 +1,9 @@
 #pragma once
+#include <math.h>
 #include <stddef.h>
 
 #include "mm_math/mm_vec3.h"
+#include "types.h"
 
 namespace mm {
 
@@ -11,6 +13,19 @@ namespace mm {
 struct Line {
   Vec3 unknown00; // Inferred role: direction of the line; original member name unknown.
   Vec3 unknown10; // Inferred role: a point of the line; original member name unknown.
+  // Inferred role: nearest points of two lines with unit directions, written to position and otherPosition; returns their distance; original name unknown.
+  static f32 unknown001(const Line &line, const Line &other, Vec3 &position, Vec3 &otherPosition) {
+    f32 dot = line.unknown00.unknown005(other.unknown00);
+    f32 scale = 1.0f / (1.0f - dot * dot);
+    f32 along = line.unknown00.unknown005(other.unknown10 - line.unknown10);
+    f32 otherAlong = other.unknown00.unknown005(line.unknown10 - other.unknown10);
+    f32 first = scale * (along + dot * otherAlong);
+    f32 second = scale * (otherAlong + dot * along);
+    position = line.unknown10 + line.unknown00 * first;
+    otherPosition = other.unknown10 + other.unknown00 * second;
+    Vec3 difference = position - otherPosition;
+    return sqrtf(difference.unknown005(difference));
+  }
 };
 
 static_assert(offsetof(Line, unknown10) == 0x10, "");

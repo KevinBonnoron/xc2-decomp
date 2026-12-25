@@ -19,6 +19,7 @@
 #include "dr/dr_pixl_shadow_raytrace.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_lgt_obj.h"
+#include "dr_shd_lgt_uniform.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_ctl_texture.h"
 #include "grlib/cglib_depth_target.h"
@@ -29,6 +30,7 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
@@ -213,60 +215,6 @@ static f32 *setToonLightParams(mm::Vec4 *light, const DrPixlPostParm *postParm, 
   return &light[0].x;
 }
 
-// Inferred role: the colors of the first two directional lights, zero when dropped or missing.
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Single user: DrShdLgtTileBasedDr::render (0x710089ee60). Tried: the block written out in render, 1262/1262 with two wrong branch targets.
-static f32 *setDirLightColors(mm::Vec4 *light, const DrLightMan *lightMan, s32 lightCount, bool isOff) {
-  if (isOff) {
-    light[1] = mm::Vec4(0.0f, 0.0f, 0.0f, 0.0f);
-    light[0] = mm::Vec4(0.0f, 0.0f, 0.0f, 0.0f);
-  } else {
-    if (lightCount > 0) {
-      light[0].x = lightMan->unknown16c[0].r;
-      light[0].y = lightMan->unknown16c[0].g;
-      light[0].z = lightMan->unknown16c[0].b;
-      light[0].w = 0.0f;
-    } else {
-      light[0] = mm::Vec4(0.0f, 0.0f, 0.0f, 0.0f);
-    }
-    if (lightCount > 1) {
-      light[1].x = lightMan->unknown16c[1].r;
-      light[1].y = lightMan->unknown16c[1].g;
-      light[1].z = lightMan->unknown16c[1].b;
-      light[1].w = 0.0f;
-    } else {
-      light[1] = mm::Vec4(0.0f, 0.0f, 0.0f, 0.0f);
-    }
-  }
-  return &light[0].x;
-}
-
-// Inferred role: uv scale and half texel of the shadow map; unwritten without one.
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Single user: DrShdLgtTileBasedDr::render (0x710089ee60). Tried: the block written out in render, 1261/1262 with one wrong branch target.
-static void setShadowMapSize(f32 *out, const grlib::CGLibTextureBuffer *shadowMap) {
-  mm::Vec4 vec;
-  if (shadowMap != nullptr) {
-    f32 shadowWidth = static_cast<f32>(shadowMap->getWidth());
-    f32 shadowHeight = static_cast<f32>(shadowMap->getHeight());
-    vec.x = (shadowWidth - 1.0f) / shadowWidth;
-    vec.y = (shadowHeight - 1.0f) / shadowHeight;
-    vec.z = 1.0f / (shadowWidth + shadowWidth);
-    vec.w = 1.0f / (shadowHeight + shadowHeight);
-  }
-  // Decision 62: the game passes this value unset when there is no shadow map (cbz at 0x710089f7d0, the four stores skipped, add x1, sp, #128 at 0x710089f82c). About 30 forms that write it first do
-  // not match: one variable shared with the block before gives 1260 of 1262, a second initialised one 16 bytes more of frame.
-  grlib::ShdF32SetVec4(out, &vec.x);
-}
-
-// Inferred role: shadow color scaled by the sun shadow strength.
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Single user: DrShdLgtTileBasedDr::render (0x710089ee60). Tried: the block written out in render, 1262/1262 with the address of the vector set after its stores (2 blocks).
-static void setShadowColor(f32 *out, mm::Col3 color, f32 scale) {
-  mm::Vec4 vec(color.r * scale, color.g * scale, color.b * scale, 1.0f - scale);
-  grlib::ShdF32SetVec4(out, &vec.x);
-}
-
 // Inferred role: view space sun axis and its weight from the view direction.
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Single user: DrShdLgtTileBasedDr::render (0x710089ee60). Tried: the block written out in render, 1260/1262 with two wrong branch targets.
@@ -389,7 +337,7 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
   params->unknownac = m_drMan->unknown120[m_drMan->unknown1c98]->unknown18c;
   mm::Vec4 light[6];
   grlib::ShdF32SetF32Array(params->unknownb0, setToonLightParams(light, postParm, lightMan, viewWork, lightCount), 16);
-  grlib::ShdF32SetF32Array(params->unknownf0, setDirLightColors(light, lightMan, lightCount, flag1d6f), 8);
+  grlib::ShdF32SetF32Array(params->unknownf0, unknown061(light, lightMan, lightCount, flag1d6f), 8);
   {
     f32 dx = -lightMan->unknown190[0].x;
     if (!(lightCount > 0)) {
@@ -426,7 +374,7 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
     }
   }
   grlib::ShdF32SetF32Array(params->unknown110, &light[0].x, 8);
-  setShadowColor(params->unknown130, postParm->unknown1030, lightMan->unknown160);
+  unknown062(params->unknown130, postParm->unknown1030, lightMan->unknown160);
   {
     mm::Vec4 vec;
     vec.x = lightMan->unknown160;
@@ -435,7 +383,7 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
     vec.y = 1.0f - lightMan->unknown160;
     grlib::ShdF32SetVec4(params->unknown140, &vec.x);
   }
-  setShadowMapSize(params->unknown150, pixlMan->unknown7f0->m_drPixlDeferred->getShadowMapTexture());
+  unknown063(params->unknown150, pixlMan->unknown7f0->m_drPixlDeferred->getShadowMapTexture());
   grlib::ShdMat44SetMat44(params->unknown160, viewWork->unknown00);
   {
     mm::Vec4 vec;
@@ -454,8 +402,9 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
   grlib::ShdVec4SetVec4(params->unknown1c0, calcSunAxis(viewWork, lightMan));
   {
     f32 wetDamp = postParm->unknown1094;
-    f32 wetThird = postParm->unknown1098;
-    f32 wetScale = postParm->unknown109c;
+    mm::Vec2 wetPair = postParm->unknown002();
+    f32 wetThird = wetPair.x;
+    f32 wetScale = wetPair.y;
     wetDamp = 1.0f - wetDamp;
     if (wetDamp > 0.99f) {
       wetDamp = 0.99f;

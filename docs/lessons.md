@@ -1269,3 +1269,18 @@ of the anm IK solvers gave eight names that way.
 - **A callee which is only declared can change its caller.** Once it is defined, clang knows that its parameters are not captured and keeps values in registers across the call.
 - **A thunk which differs from its function shows the layout of a member.** `this - N` folds with the next offset only when it lands on an element of an array: `GmkPhantom::CreateInfo` has a structure of three floats.
 - **A pointer read at each use and not kept in a local** closed `render_applyLUT` (395); the reverse closed `setupSeamMapHead`. Try both for each pointer which several calls share.
+
+### Declarations, debug values and inner loops (2026-12-26, late night)
+
+- **Read `w0` at every `ret` before writing a caller or a callee.** `DrMdoCtl::createInstanceOccBuff` (906) was declared `void`; the game returns a count which its callers store. A wrong member type hides the source in the
+  same way (`DR_VIEW_PARAM` +0x10 was `s32 *` and is `const mm::Col4 *`, `DrPixlMan::renderBegin`): every cast in a draft is a type to check.
+- **Ask the compiler which pass differs.** Building a draft with one pass or option changed (`-gline-tables-only`, no PRE, no branch folding, no block placement) names the cause. Of 116 close drafts none differed only by
+  debug values, but a far one did: `DrCalcClipWorkViewPoli::setMatrix` (753) went from 247 rows to 7, and the cause was in a shared function.
+- **MergedLoadStoreMotion hoists the loads common to two arms only while loads x instructions of the other arm is below 250, and debug values count.** An inlined call in one arm adds one value per parameter. The aliasing
+  arm of the matrix product (`Mat44::unknown002`) therefore writes its sixteen sums itself.
+- **An operand read through an inline accessor is ranked otherwise than a member read in place.** The accessor is optimized before it is inlined, so two loads returned as a pair are already one 64 bit load. After 120 orders
+  of the statements had failed, `DrPixlPostParm::unknown002()` returning a `Vec2` gave the last `fmul` of `DrShdLgtClustered::render` (1115). It needs external linkage, and the result copied into locals at once.
+- **An edge hotter than 80% which no heuristic explains is the edge of an inner loop.** `LoopSimplify` makes one when an arm steps and `continue`s while a pointer of the loop stays unchanged. A local in the body of the loop
+  prevents it, because the cleanup of its lifetime joins the two back edges.
+- **A merged load which we have and the game does not** points to an arm which returns early in the draft and falls through to a last `if (cond)` in the original (`ShipRollPlugin::setEnable`).
+- **`lt` against `mi` after an `fcmp`** tells `!(a >= b)` from `a < b`.

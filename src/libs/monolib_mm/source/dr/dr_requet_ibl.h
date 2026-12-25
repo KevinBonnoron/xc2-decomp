@@ -27,14 +27,17 @@ public:
   const f32 *getAdditionalAmbient() const;
   int getVersion() const;
 
-  u32 unknown00;                              // Inferred role: cube map index in the array; original member name unknown.
-  grlib::CGLibRenderArrayCubeMap *unknown08;  // Inferred role: cube map array that relightCubeMap2 renders into; original member name unknown.
-  mm::Mat44 *unknown10;                       // Inferred role: three spherical harmonics matrices written by generateSH2; original member name unknown.
+  // Layout from DrShdLgtGlobalIBL::updateView (1.0.0: 0x71008948c8 to 0x710089491c): after the constructor the caller stores the slot values in the first three members.
+  s32 unknown00; // Inferred role: sh matrix index of the slot; original member name unknown.
+  u8 _04[0x08 - 0x04];
+  grlib::CGLibRenderArrayCubeMap *unknown08;  // Inferred role: prem cube map array of the view; original member name unknown.
+  mm::Mat44 *unknown10;                       // Inferred role: first sh matrix of the slot, the three matrices are written by generateSH2; original member name unknown.
   DrLightObjGlobalIBL *m_drLightObjGlobalIBL; // Inferred role: light; original member name unknown.
   u64 unknown20;                              // Inferred role: request id (light address); original member name unknown.
   u8 *unknown28;                              // Inferred role: request state; original member name unknown.
 };
 
+static_assert(offsetof(DrRequetIBL, unknown00) == 0x00, "");
 static_assert(offsetof(DrRequetIBL, unknown08) == 0x08, "");
 static_assert(offsetof(DrRequetIBL, unknown10) == 0x10, "");
 static_assert(offsetof(DrRequetIBL, m_drLightObjGlobalIBL) == 0x18, "");

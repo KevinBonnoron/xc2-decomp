@@ -9,6 +9,7 @@
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_draw_work_info.h"
 #include "dr/dr_light_obj_global_ibl.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mem_handle_allocator.h"
@@ -19,6 +20,7 @@
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_pixl_tile_parm.h"
+#include "dr/dr_requet_ibl.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_lgt_obj.h"
@@ -34,6 +36,7 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/shd_util.h"
+#include "ml/work_cpu.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
@@ -134,6 +137,155 @@ void DrShdLgtGlobalIBL::update(int viewNum) {
   if (viewNum == 0 || (viewNum > 0 && m_drMan->unknown059(viewNum))) {
     updateView(viewNum);
   }
+}
+
+// Inferred role: the relight request of a slot; original name unknown. updateView builds it in both of its request paths. The request, the call and the next state as one
+// member give 661 to 680 of 682 aligned instructions (seven parameter lists); a member for the call and the next state, or for the next state alone, gives 680.
+inline DrRequetIBL DrShdLgtGlobalIBL::unknown006(unknown002 &slot, int viewNum) {
+  DrRequetIBL request(slot.m_drLightObjGlobalIBL);
+  request.unknown00 = slot.unknown00;
+  request.unknown10 = &unknown10[viewNum].unknown340[slot.unknown00 * 3];
+  request.unknown28 = &slot.unknown04[slot.unknown08];
+  request.unknown08 = m_drMan->m_drPixlMan->unknown10[viewNum].unknown1f0;
+  return request;
+}
+
+void DrShdLgtGlobalIBL::updateView(int viewNum) {
+  for (int i = 0; i != 32; i++) {
+    unknown002 &slot = unknown10[viewNum].unknown40[i];
+    if (slot.unknown04[(slot.unknown08 + 2) % 3] == 3) {
+      slot.unknown004(nullptr);
+    }
+  }
+  for (int i = 0; i < 32; i++) {
+    unknown002 &slot = unknown10[viewNum].unknown40[i];
+    if (slot.m_drLightObjGlobalIBL != nullptr) {
+      bool isLinked = false;
+      for (mm::mtl::List<DrLightObjGlobalIBL *>::iterator it = unknown10[viewNum].unknown00.begin(); it != unknown10[viewNum].unknown00.end(); ++it) {
+        if (*it == slot.m_drLightObjGlobalIBL) {
+          isLinked = true;
+          break;
+        }
+      }
+      if (!isLinked) {
+        slot.unknown004(nullptr);
+      }
+    }
+  }
+  mm::mtl::FixedList<SlotCandidate, 32> candidates;
+  for (mm::mtl::List<DrLightObjGlobalIBL *>::iterator it = unknown10[viewNum].unknown00.begin(); it != unknown10[viewNum].unknown00.end(); ++it) {
+    DrLightObjGlobalIBL *obj = *it;
+    SlotCandidate candidate;
+    candidate.m_drLightObjGlobalIBL = obj;
+    candidate.unknown08 = obj->unknown3c0;
+    candidate.unknown0c = 0;
+    if (!candidates.empty()) {
+      bool isInserted = false;
+      for (mm::mtl::FixedList<SlotCandidate, 32>::iterator pos = candidates.begin(); pos != candidates.end(); ++pos) {
+        if (pos->unknown08 < candidate.unknown08) {
+          if (candidates.size() == 32) {
+            mm::mtl::FixedList<SlotCandidate, 32>::iterator next = pos;
+            ++next;
+            candidates.pop_back();
+            if (next == candidates.end()) {
+              candidates.push_back(candidate);
+            } else {
+              candidates.insert(pos, candidate);
+            }
+          } else {
+            candidates.insert(pos, candidate);
+          }
+          isInserted = true;
+          break;
+        }
+      }
+      if (isInserted || candidates.size() >= 32) {
+        continue;
+      }
+    }
+    candidates.push_back(candidate);
+  }
+  for (int i = 0; i < 32; i++) {
+    unknown002 &slot = unknown10[viewNum].unknown40[i];
+    if (slot.m_drLightObjGlobalIBL != nullptr && slot.unknown04[(slot.unknown08 + 2) % 3] != 3) {
+      bool isErased = false;
+      for (mm::mtl::FixedList<SlotCandidate, 32>::iterator pos = candidates.begin(); pos != candidates.end(); ++pos) {
+        if (pos->m_drLightObjGlobalIBL == slot.m_drLightObjGlobalIBL) {
+          candidates.erase(pos);
+          isErased = true;
+          break;
+        }
+      }
+      if (!isErased) {
+        DrPixlPostObjCubeMapMultiIBL *cubeMap = m_drMan->m_drPixlMan->unknown10[viewNum].m_drPixlPostMan->m_drPixlPostObjCubeMapMultiIBL;
+        if (cubeMap != nullptr) {
+          cubeMap->cancelIBL(reinterpret_cast<u64>(slot.m_drLightObjGlobalIBL));
+        }
+      }
+    }
+  }
+  for (u32 i = 0; i < 32 && candidates.size() != 0; i++) {
+    unknown002 &slot = unknown10[viewNum].unknown40[i];
+    if (slot.m_drLightObjGlobalIBL == nullptr) {
+      slot.unknown004(candidates.begin()->m_drLightObjGlobalIBL);
+      candidates.pop_front();
+    }
+  }
+  DrPixlPostObjCubeMapMultiIBL *cubeMap = m_drMan->m_drPixlMan->unknown10[viewNum].m_drPixlPostMan->m_drPixlPostObjCubeMapMultiIBL;
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  if (!viewWork->unknown9ac && !viewWork->unknown9a9) {
+    u64 oldest = ~0ull;
+    u32 best = 32;
+    for (u32 i = 0; i != 32; i++) {
+      unknown002 &slot = unknown10[viewNum].unknown40[i];
+      if (slot.m_drLightObjGlobalIBL != nullptr && slot.unknown04[(slot.unknown08 + 2) % 3] != 3 && slot.m_drLightObjGlobalIBL->unknown3b8 < oldest) {
+        int state = slot.unknown08;
+        bool isCandidate = slot.unknown04[state] == 0;
+        if (!isCandidate && slot.unknown04[state] == 2) {
+          u64 count = (slot.unknown04[0] == 2) + (slot.unknown04[1] == 2) + (slot.unknown04[2] == 2);
+          isCandidate = count >= 2;
+        }
+        if (isCandidate) {
+          oldest = slot.m_drLightObjGlobalIBL->unknown3b8;
+          best = i;
+        }
+      }
+    }
+    if (best < 32) {
+      unknown002 &slot = unknown10[viewNum].unknown40[best];
+      if (cubeMap != nullptr) {
+        DrRequetIBL request = unknown006(slot, viewNum);
+        if (cubeMap->requestIBL(request)) {
+          slot.unknown08 = (slot.unknown08 + 1) % 3;
+          DrLightObjGlobalIBL *requested = slot.m_drLightObjGlobalIBL;
+          requested->unknown3b8 = WorkCpu::getFrameCount();
+        }
+      }
+    }
+  } else if (cubeMap != nullptr) {
+    for (int i = 0; i != 32; i++) {
+      unknown002 &slot = unknown10[viewNum].unknown40[i];
+      if (slot.m_drLightObjGlobalIBL != nullptr && slot.m_drLightObjGlobalIBL->unknown3c4) {
+        DrRequetIBL request = unknown006(slot, viewNum);
+        if (cubeMap->requestIBL(request)) {
+          slot.unknown08 = (slot.unknown08 + 1) % 3;
+          DrLightObjGlobalIBL *requested = slot.m_drLightObjGlobalIBL;
+          requested->unknown3b8 = WorkCpu::getFrameCount();
+        }
+      }
+    }
+  }
+  unknown10[viewNum].unknown1b40.clear();
+  for (mm::mtl::List<DrLightObjGlobalIBL *>::iterator it = unknown10[viewNum].unknown00.begin(); it != unknown10[viewNum].unknown00.end(); ++it) {
+    DrLightObjGlobalIBL *obj = *it;
+    if (obj->unknown3c4) {
+      unknown10[viewNum].unknown1b40.push_back(obj);
+    }
+  }
+  std::sort(unknown10[viewNum].unknown1b40.begin(), unknown10[viewNum].unknown1b40.end(), _dr_shd_lgt_glb_ibl::CompareByPriority);
+  IDrDrawWorkInfo &workInfo = m_drMan->m_iDrDrawWorkInfo[m_drMan->unknown1c98];
+  mm::Mat44 *sh = workInfo.unknown360.unknown002();
+  getLowestPrioritySH(sh[0], sh[1], sh[2]);
 }
 
 void DrShdLgtGlobalIBL::updateUniformBlock(int viewNum) { updateUniformBlockImpl(viewNum); }
@@ -893,10 +1045,3 @@ void DrShdLgtGlobalIBL::renderDirect(DrShdLgtMan *man) {
 
 template mm::mtl::FixedList<ml::DrShdLgtGlobalIBL::SlotCandidate, 32>::iterator
     mm::mtl::FixedList<ml::DrShdLgtGlobalIBL::SlotCandidate, 32>::erase(mm::mtl::FixedList<ml::DrShdLgtGlobalIBL::SlotCandidate, 32>::iterator);
-
-// Temporary device: the game emits this instantiation in this unit, from the std::sort of DrShdLgtGlobalIBL::updateView (1.0.0: 0x710089428c, `bl` at 0x7100894a1c), which is not
-// reconstructed yet. It also instantiates __sort4, __insertion_sort_3 and __insertion_sort_incomplete. Measured: __sort (0x710089a214) 388 instructions, __sort4 (0x710089a824) 95,
-// __insertion_sort_3 76 and __insertion_sort_incomplete 203, all MATCH. Replace it with the std::sort call when updateView is reconstructed in this file, and delete this line.
-template void std::__sort<bool (*&)(const ml::DrLightObjGlobalIBL *, const ml::DrLightObjGlobalIBL *), ml::DrLightObjGlobalIBL **>(ml::DrLightObjGlobalIBL **, ml::DrLightObjGlobalIBL **,
-                                                                                                                                   bool (*&)(const ml::DrLightObjGlobalIBL *,
-                                                                                                                                             const ml::DrLightObjGlobalIBL *));
