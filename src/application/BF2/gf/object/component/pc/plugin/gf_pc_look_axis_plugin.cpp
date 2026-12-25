@@ -41,7 +41,7 @@ void LookAxisPlugin::onDeactivate() {
 // Measured with -mllvm -print-after-all on this function, with and without the local, ignoring debug intrinsics and DBG_VALUE: the IR is identical from SROA to the last IR pass, and
 // every machine pass from Expand ISel Pseudo-instructions to Virtual Register Rewriter is identical, register allocation included. The first pass that differs is `A57 FP
 // Anti-dependency breaker` (AArch64A57FPLoadBalancing): with the local the DBG_VALUE of `radian` sits between the `fmul` and its use, and the chain keeps s0 (`fmul s0, s0, s1`, then
-// `fmul s8, s0, s1`, the game's); without it the pass renames the first product to s3 and the product with w to s18. The rotation is the plain Quat::rotate (mm::unknown010 gives the
+// `fmul s8, s0, s1`, the game's); without it the pass renames the first product to s3 and the product with w to s18. The rotation is the plain Quat::rotate (mm::Quat::unknown006 in place gives the
 // same code here).
 void LookAxisPlugin::setYaw(f32 yaw) {
   unknown18 = yaw;

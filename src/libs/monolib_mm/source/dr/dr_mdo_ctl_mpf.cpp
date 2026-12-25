@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_ctl_mpf.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <new>
 #include <string.h>
@@ -221,7 +222,7 @@ bool DrMdoCtlMpf::calcMpfMatSetup() {
         } else if (info->unknown00 & 8) {
           unknownf8 |= 0x8000;
         }
-        unknown30->unknown108[info->unknown0e >> 5] |= 1 << (info->unknown0e & 0x1f);
+        ML_BIT_SET(unknown30->unknown108, info->unknown0e);
       }
       const u16 type = data->unknown06;
       if (type == 1 || type == 3) {

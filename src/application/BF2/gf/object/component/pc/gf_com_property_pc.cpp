@@ -257,16 +257,16 @@ void GfComPropertyPc::procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObj
 
 void GfComPropertyPc::updateWorldDirs() {
   unknown290 = mm::Vec3::unitY;
-  unknown2b0 = unknown250 - unknown290 * (unknown250.x * unknown290.x + unknown250.y * unknown290.y + unknown250.z * unknown290.z);
+  unknown2b0 = unknown250 - unknown290 * unknown250.unknown005(unknown290);
   if (unknown2b0.unknown003()) {
-    unknown2b0 = unknown1e0 - unknown290 * (unknown1e0.x * unknown290.x + unknown1e0.y * unknown290.y + unknown1e0.z * unknown290.z);
+    unknown2b0 = unknown1e0 - unknown290 * unknown1e0.unknown005(unknown290);
   }
   if (!unknown2b0.unknown003()) {
     unknown2b0.unknown001();
   }
-  unknown2d0 = unknown270 - unknown290 * (unknown270.x * unknown290.x + unknown270.y * unknown290.y + unknown270.z * unknown290.z);
+  unknown2d0 = unknown270 - unknown290 * unknown270.unknown005(unknown290);
   if (unknown2d0.unknown003()) {
-    unknown2d0 = unknown200 - unknown290 * (unknown200.x * unknown290.x + unknown200.y * unknown290.y + unknown200.z * unknown290.z);
+    unknown2d0 = unknown200 - unknown290 * unknown200.unknown005(unknown290);
   }
   if (!unknown2d0.unknown003()) {
     unknown2d0.unknown001();

@@ -145,8 +145,8 @@ bool TaskFieldWallEscape::testCondition(const BlackBoardField &blackBoard) {
 
 void TaskFieldWallEscape::update(BlackBoardField &blackBoard) {
   GfComPropertyPc *property = blackBoard.m_comPropertyPc;
-  property->unknown60.unknown04 = property->unknown290.x * unknown40.x + property->unknown290.y * unknown40.y + property->unknown290.z * unknown40.z >= 0.0f ? 1.0f : -1.0f;
-  property->unknown60.unknown00 = property->unknown2d0.x * unknown40.x + property->unknown2d0.y * unknown40.y + property->unknown2d0.z * unknown40.z >= 0.0f ? 1.0f : -1.0f;
+  property->unknown60.unknown04 = property->unknown290.unknown005(unknown40) >= 0.0f ? 1.0f : -1.0f;
+  property->unknown60.unknown00 = property->unknown2d0.unknown005(unknown40) >= 0.0f ? 1.0f : -1.0f;
 }
 
 bool TaskFieldWallJumpWait::testCondition(const BlackBoardField &blackBoard) { return blackBoard.unknown200.test(8); }

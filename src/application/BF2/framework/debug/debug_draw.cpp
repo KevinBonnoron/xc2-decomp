@@ -35,26 +35,6 @@ void finalCommandLauncherReciever() { CommandManager::closeServer(CL_CONNECT_NAM
 static const u32 FONT_BUFFER_UNKNOWN_1024 = 0x400; // Inferred role: size of the font text buffer; original name unknown.
 static const u32 CIRCLE_DIVISION_UNKNOWN_16 = 16;  // Inferred role: number of segments of a circle; original name unknown.
 
-static void makeTranslation(mm::Mat44 &matrix, const mm::Vec3 &position) {
-  mm::Vec3 translation = position;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = translation.x;
-  matrix.rows[3][1] = translation.y;
-  matrix.rows[3][2] = translation.z;
-  matrix.rows[3][3] = 1.0f;
-}
-
 bool drawFont(int x, int y, const mm::Col4 &color, const char *format, ...) {
   char text[FONT_BUFFER_UNKNOWN_1024];
   va_list arguments;
@@ -172,7 +152,7 @@ bool drawSphere(const mm::Mat44 &matrix, f32 radius, const mm::Col4 &color, u32 
 
 bool drawSphere(const PrimSphere &sphere, const mm::Col4 &color, u32 division) {
   mm::Mat44 matrix;
-  makeTranslation(matrix, sphere.unknown00);
+  matrix.unknown007(sphere.unknown00);
   return drawSphere(matrix, sphere.unknown10, color, division);
 }
 
@@ -186,7 +166,7 @@ bool drawSphereLine(const mm::Mat44 &matrix, f32 radius, const mm::Col4 &color, 
 
 bool drawSphereLine(const PrimSphere &sphere, const mm::Col4 &color, u32 division) {
   mm::Mat44 matrix;
-  makeTranslation(matrix, sphere.unknown00);
+  matrix.unknown007(sphere.unknown00);
   return drawSphereLine(matrix, sphere.unknown10, color, division);
 }
 

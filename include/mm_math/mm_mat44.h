@@ -276,16 +276,16 @@ struct alignas(16) Mat44 {
   }
 
   // Inferred helper: view matrix looking from position to target, rolled about the view direction; original name unknown.
-  // fw::Camera::updateViewMatrix (0x71001554ac) calls it; a plain member stays out of line (6 instructions against 177).
+  // fw::Camera::updateViewMatrix (0x71001554ac) and fw::Camera::setLookAt call it; a plain member stays out of line (6 instructions against 177).
   __attribute__((always_inline)) void unknown030(const Vec3 &position, const Vec3 &target, f32 roll) {
     Vec3 direction = position - target;
     if (fabsf(direction.x) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
-      rows[3][0] = -position.x;
-      rows[1][0] = 0.0f;
       rows[0][0] = 1.0f;
+      rows[1][0] = 0.0f;
       rows[2][0] = 0.0f;
-      rows[1][1] = 0.0f;
+      rows[3][0] = -position.x;
       rows[0][1] = 0.0f;
+      rows[1][1] = 0.0f;
       rows[0][2] = 0.0f;
       rows[2][2] = 0.0f;
       if (!(direction.y <= 0.0f)) {
@@ -326,6 +326,27 @@ struct alignas(16) Mat44 {
     rows[0][3] = 0.0f;
     rows[1][3] = 0.0f;
     rows[2][3] = 0.0f;
+    rows[3][3] = 1.0f;
+  }
+
+  // Inferred helper: view matrix of three orthonormal axes (the columns) seen from position; original name unknown. Users: ml::DrPixlPostObj::getLightMatrix and
+  // ml::DrPixlShadowObj::getLightMatrix.
+  void unknown027(const Vec3 &axisX, const Vec3 &axisY, const Vec3 &axisZ, const Vec3 &position) {
+    rows[0][0] = axisX.x;
+    rows[0][1] = axisY.x;
+    rows[0][2] = axisZ.x;
+    rows[0][3] = 0.0f;
+    rows[1][0] = axisX.y;
+    rows[1][1] = axisY.y;
+    rows[1][2] = axisZ.y;
+    rows[1][3] = 0.0f;
+    rows[2][0] = axisX.z;
+    rows[2][1] = axisY.z;
+    rows[2][2] = axisZ.z;
+    rows[2][3] = 0.0f;
+    rows[3][0] = -axisX.unknown005(position);
+    rows[3][1] = -axisY.unknown005(position);
+    rows[3][2] = -axisZ.unknown005(position);
     rows[3][3] = 1.0f;
   }
 
@@ -399,8 +420,8 @@ struct alignas(16) Mat44 {
   }
 
   // Inferred helper: rotation matrix of Euler angles written column by column (the three axes of the 3x3 part, then the
-  // cleared last column and row); original name unknown. Evidence: event::CamFree::getViewInvertMatrix (1.0.0: 0x71000b09d0, the same
-  // statements written out) and event::ObjectEffect::OnBouRender/OnManiRender (0x71001178a0, 0x7100118988). Written row by row the
+  // cleared last column and row); original name unknown. Evidence: event::CamFree::getViewInvertMatrix (1.0.0: 0x71000b09d0)
+  // and event::ObjectEffect::OnBouRender/OnManiRender (0x71001178a0, 0x7100118988). Written row by row the
   // instructions are scheduled differently (measured in getViewInvertMatrix).
   void unknown015(Vec3 rotation) {
     f32 sinX = sinf(rotation.x);
@@ -644,6 +665,15 @@ struct alignas(16) Mat44 {
     return Vec3((point.x * rows[0][0] + point.y * rows[1][0] + point.z * rows[2][0]) + rows[3][0],
                 (point.x * rows[0][1] + point.y * rows[1][1] + point.z * rows[2][1]) + rows[3][1],
                 (point.x * rows[0][2] + point.y * rows[1][2] + point.z * rows[2][2]) + rows[3][2]);
+  }
+
+  // Inferred role: a direction rotated by the upper 3x3 (mm::unknown019 is its free form); original name unknown.
+  // Evidence: the angle arm of event::ObjectCamera::updateSyncFreeCam (1.0.0: 0x710011410c): the inverse it reads keeps a stack slot of its own, so it is the object of the call; passed to
+  // mm::unknown019 the temporary ends with the expression and its slot is shared.
+  Vec3 unknown026(const Vec3 &vector) const {
+    return Vec3(vector.x * rows[0][0] + vector.y * rows[1][0] + vector.z * rows[2][0],
+                vector.x * rows[0][1] + vector.y * rows[1][1] + vector.z * rows[2][1],
+                vector.x * rows[0][2] + vector.y * rows[1][2] + vector.z * rows[2][2]);
   }
 
   // Copy with an alignment check of the source (1.0.0: assert at line 195 of the original header).

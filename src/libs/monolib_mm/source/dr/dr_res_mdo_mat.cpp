@@ -1,6 +1,5 @@
 #include "dr/dr_res_mdo_mat.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "dr/dr_calc_man.h"
@@ -139,7 +138,7 @@ void DrResMdoMeshObj::updateUniforom(grlib::CGLibTriUniformArray *uniforms, bool
       params[0] = parts->unknown28 & 8 ? 0.0f : parts->unknown34;
       const mm::Mat44 &matrix = *parts->unknown10;
       mm::Vec3 axis(matrix.rows[0][0] + matrix.rows[1][0] + matrix.rows[2][0], matrix.rows[0][1] + matrix.rows[1][1] + matrix.rows[2][1], matrix.rows[0][2] + matrix.rows[1][2] + matrix.rows[2][2]);
-      params[1] = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z) * DrMdoMat::MDL_SCALE_PARAMS;
+      params[1] = axis.unknown007() * DrMdoMat::MDL_SCALE_PARAMS;
       grlib::ShdF32SetVec4(buff + 0x28, params);
       block->updateData();
       if (isOld) {

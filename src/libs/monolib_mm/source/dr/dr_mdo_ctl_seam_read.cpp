@@ -6,6 +6,7 @@
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_mdo_ctl_seam_base_map.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_seam_mem_man.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_read.h"
@@ -639,7 +640,7 @@ void DrMdoCtlSeamRead::waitLightStream(_wkSeamReadCall *call, bool isRead) {
     const MdsSeamLgtMapData *table = reinterpret_cast<const MdsSeamLgtMapData *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown8c);
     const MdsSeamLgtMapData *data = &table[light->unknown30];
     unknownc6c += data->unknown1c;
-    unknown723(unknownbc0, light->unknown30) |= 1 << (light->unknown30 & 0x1f);
+    unknownbc0.unknown002(light->unknown30);
     unknownc0c++;
     light->setupWork(data);
     DrEnvironmentObj *environment = light->m_drEnvironmentObj;
