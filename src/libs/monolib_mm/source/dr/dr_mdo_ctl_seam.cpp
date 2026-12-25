@@ -36,6 +36,7 @@
 #include "ml/align.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/mem_manager.h"
@@ -136,31 +137,31 @@ static inline int unknown760(u16 *&flags, u32 &count, u16 *work, u32 num) {
 
 // Inferred helper: the two parts of the memory pool size wanted for a table size, before the limit; original name unknown.
 static inline void unknown757(u32 &head, u32 &tail, u32 size) {
-  head = size < 0x1e000000 ? size : 0x1e000000;
-  tail = size * 2 < 0x1000000 ? size * 2 : 0x1000000;
+  head = mm::min(size, 0x1e000000u);
+  tail = mm::min(size * 2, 0x1000000u);
 }
 
 void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
   const u8 *resource = static_cast<const u8 *>(data);
   unknown1a8 = static_cast<const unknown061 *>(data);
-  u32 textureNum = unknown1a8->m_seamTextureMax > 0x600 ? 0x600 : unknown1a8->m_seamTextureMax;
-  u32 vertexNum = unknown1a8->m_seamVertexMax > 0x200 ? 0x200 : unknown1a8->m_seamVertexMax;
-  u32 texListNum = unknown1a8->unknown90 > 0x60 ? 0x60 : unknown1a8->unknown90;
-  u32 coliNum = unknown1a8->m_seamColiMax > 2 ? 2 : unknown1a8->m_seamColiMax;
-  u32 baseNum = unknown1a8->m_seamBaseMdlMax > 5u ? 5u : unknown1a8->m_seamBaseMdlMax;
-  u32 lowNum = unknown1a8->unknownb8 > 8u ? 8u : unknown1a8->unknownb8;
-  u32 instNum = unknown1a8->m_seamInstMdlMax > 0x1a ? 0x1a : unknown1a8->m_seamInstMdlMax;
-  u32 mpfNum = unknown1a8->m_seamMpfMdlMax > 3 ? 3 : unknown1a8->m_seamMpfMdlMax;
-  u32 lightNum = unknown1a8->unknown88 > 8u ? 8u : unknown1a8->unknown88;
-  u32 textureCount = textureNum > 1 ? textureNum : 1;
-  u32 vertexCount = vertexNum > 1 ? vertexNum : 1;
-  u32 texListCount = texListNum > 1 ? texListNum : 1;
-  u32 coliCount = coliNum > 1 ? coliNum : 1;
-  u32 baseCount = baseNum > 1 ? baseNum : 1;
-  u32 lowCount = lowNum > 1 ? lowNum : 1;
-  u32 instCount = instNum > 1 ? instNum : 1;
-  u32 mpfCount = mpfNum > 1 ? mpfNum : 1;
-  u32 lightCount = lightNum > 1 ? lightNum : 1;
+  u32 textureNum = mm::min<u32>(0x600, unknown1a8->m_seamTextureMax);
+  u32 vertexNum = mm::min<u32>(0x200, unknown1a8->m_seamVertexMax);
+  u32 texListNum = mm::min<u32>(0x60, unknown1a8->unknown90);
+  u32 coliNum = mm::min<u32>(2, unknown1a8->m_seamColiMax);
+  u32 baseNum = mm::min<u32>(5, unknown1a8->m_seamBaseMdlMax);
+  u32 lowNum = mm::min<u32>(8, unknown1a8->unknownb8);
+  u32 instNum = mm::min<u32>(0x1a, unknown1a8->m_seamInstMdlMax);
+  u32 mpfNum = mm::min<u32>(3, unknown1a8->m_seamMpfMdlMax);
+  u32 lightNum = mm::min<u32>(8, unknown1a8->unknown88);
+  u32 textureCount = mm::max<u32>(1, textureNum);
+  u32 vertexCount = mm::max<u32>(1, vertexNum);
+  u32 texListCount = mm::max<u32>(1, texListNum);
+  u32 coliCount = mm::max<u32>(1, coliNum);
+  u32 baseCount = mm::max<u32>(1, baseNum);
+  u32 lowCount = mm::max<u32>(1, lowNum);
+  u32 instCount = mm::max<u32>(1, instNum);
+  u32 mpfCount = mm::max<u32>(1, mpfNum);
+  u32 lightCount = mm::max<u32>(1, lightNum);
   int objNum = textureCount + vertexCount + texListCount + coliCount + baseCount + lowCount + instCount + mpfCount + lightCount + 0x301;
   u32 poolSize;
   if (unknown1a8->unknown38 == 0) {
@@ -177,7 +178,7 @@ void DrMdoCtlSeam::setupSeamMapHead(const void *data, const char *path) {
       unknown757(head, tail, second);
     }
     u32 size = head + tail;
-    poolSize = size > 0x1e000000 ? 0x1e000000 : size;
+    poolSize = mm::min(0x1e000000u, size);
   }
   poolSize = unknown991<4096>(poolSize);
   unknownb40 = mtl::MemManager::allocate(MlMem::getProductMem(), poolSize, 0x1000, false, "no name", 0);

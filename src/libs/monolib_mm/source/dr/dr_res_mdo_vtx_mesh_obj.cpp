@@ -19,6 +19,7 @@
 #include "grlib/cglib_vtx_stm_out.h"
 #include "grlib/cglib_vtx_vertex.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -264,7 +265,7 @@ void DrResMdoVtxMeshObj::stmRender(bool isNode) {
   DrShdDataList *list = DrMan::getIns()->m_drShdMan->m_drShdDataList;
   DrResShdStreamOut *stmOut = list->getStmOutObj(7);
   grlib::CGLibPolygon::setRasterizer(1);
-  u32 count = unknown80 < unknown110 ? unknown80 : unknown110;
+  u32 count = mm::min(unknown80, unknown110);
   if (unknown94 != 0) {
     unknown94 = 0;
     // The game loads the shader once for the two declaration calls (0x710087b794), before it computes the mode, and loads it again for setupShader.

@@ -1,5 +1,7 @@
 #include "dr/dr_pixl_post_obj_tone_map.h"
 
+#include <math.h>
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_light_man.h"
@@ -15,8 +17,10 @@
 #include "dr/dr_shd_man.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_shader.h"
+#include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -278,6 +282,146 @@ void DrPixlPostObjToneMap::debugRender() {
     unknown18[i]->debugRender(i * 256, 0, 256, 256, false, false, 1.0f, true);
   }
   unknown18[5]->debugRender(0, 256, 256, 256, false, false, 1.0f, true);
+}
+
+// Inferred role: keeps the bloom strength in the tone bloom range, the minimum winning; original name unknown.
+static void unknown942(f32 &value, const DrPixlPostParm *parm) {
+  if (parm->m_toneBlmMax < value) {
+    value = parm->m_toneBlmMax;
+  }
+  if (parm->m_toneBlmMin > value) {
+    value = parm->m_toneBlmMin;
+  }
+}
+
+void DrPixlPostObjToneMap::updateByRenderTarget() {
+  DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 toneStr = 1.0f;
+  f32 blmStr = 1.0f;
+  f32 current = 0.0f;
+  bool toneMapOn = parm->m_toneMapOn;
+  bool isFixed = parm->unknown01;
+  if (toneMapOn) {
+    DrPixlRenderTarget *target = nullptr;
+    if ((unknownb4 & 1) != 0) {
+      if ((unknownb4 & 2) != 0) {
+        target = unknown98;
+      }
+    } else if ((unknownb4 & 4) != 0) {
+      target = unknowna0;
+    }
+    f32 sample = 1.0f;
+    bool isDark = false;
+    if (!isFixed) {
+      if (target != nullptr) {
+        sample = target->unknown70->get1PixelTextureInfo();
+        if (sample <= 0.00001f) {
+          isDark = true;
+        }
+      } else {
+        isDark = true;
+      }
+    }
+    current = m_drPixlMan->unknown7f0->unknown190;
+    if (!isFixed && !isDark) {
+      if (current == 0.0f) {
+        current = sample;
+      } else {
+        f32 rate = !(sample >= current) ? parm->unknown38 : parm->unknown34;
+        current = powf(2.7182817f, logf(current) + rate * (logf(sample) - logf(current)));
+      }
+    }
+    f32 scaled = current * parm->m_toneRatio;
+    f32 low = parm->m_toneMin;
+    f32 high = parm->m_toneMax;
+    f32 minimum = low <= high ? low : high;
+    f32 tone = mm::clamp(scaled, minimum, high);
+    if (!isFixed) {
+      f32 rate = tone >= unknownb0 ? parm->unknown34 : parm->unknown38;
+      unknownb0 = powf(2.7182817f, logf(unknownb0) + rate * (logf(tone) - logf(unknownb0)));
+    }
+    if (parm->unknownf54) {
+      unknownb8 = 2;
+    }
+    if (unknownb8 >= 0) {
+      current = parm->m_toneMax * parm->unknown2c;
+      unknownb0 = parm->m_toneMax;
+      unknownb8--;
+    }
+    if (parm->unknown03) {
+      current = parm->unknown04 / parm->m_toneRatio;
+      unknownb0 = parm->unknown04;
+    }
+    toneStr = 1.0f / unknownb0;
+    blmStr = unknownb0 * parm->m_toneBlmRatio;
+    unknown942(blmStr, parm);
+  }
+  m_drPixlMan->setToneStr(toneStr, blmStr, current);
+}
+
+void DrPixlPostObjToneMap::updateByCompute() {
+  DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 toneStr = 1.0f;
+  f32 blmStr = 1.0f;
+  f32 current = 0.0f;
+  bool toneMapOn = parm->m_toneMapOn;
+  bool isFixed = parm->unknown01;
+  if (toneMapOn) {
+    grlib::CGLibOneUniformBlock *target = nullptr;
+    if ((unknownb4 & 1) != 0) {
+      if ((unknownb4 & 2) != 0) {
+        target = &unknown48;
+      }
+    } else if ((unknownb4 & 4) != 0) {
+      target = &unknown70;
+    }
+    f32 sample = 1.0f;
+    bool isDark = false;
+    if (!isFixed) {
+      if (target != nullptr) {
+        sample = *static_cast<f32 *>(target->getMapping());
+        if (sample <= 0.00001f) {
+          isDark = true;
+        }
+      } else {
+        isDark = true;
+      }
+    }
+    current = m_drPixlMan->unknown7f0->unknown190;
+    if (!isFixed && !isDark) {
+      if (current == 0.0f) {
+        current = sample;
+      } else {
+        f32 rate = !(sample >= current) ? parm->unknown38 : parm->unknown34;
+        current = powf(2.7182817f, logf(current) + rate * (logf(sample) - logf(current)));
+      }
+    }
+    f32 scaled = current * parm->m_toneRatio;
+    f32 low = parm->m_toneMin;
+    f32 high = parm->m_toneMax;
+    f32 minimum = low <= high ? low : high;
+    f32 tone = mm::clamp(scaled, minimum, high);
+    if (!isFixed) {
+      f32 rate = tone >= unknownb0 ? parm->unknown34 : parm->unknown38;
+      unknownb0 = powf(2.7182817f, logf(unknownb0) + rate * (logf(tone) - logf(unknownb0)));
+    }
+    if (parm->unknownf54) {
+      unknownb8 = 2;
+    }
+    if (unknownb8 >= 0) {
+      current = parm->m_toneMax * parm->unknown2c;
+      unknownb0 = parm->m_toneMax;
+      unknownb8--;
+    }
+    if (parm->unknown03) {
+      current = parm->unknown04 / parm->m_toneRatio;
+      unknownb0 = parm->unknown04;
+    }
+    toneStr = 1.0f / unknownb0;
+    blmStr = unknownb0 * parm->m_toneBlmRatio;
+    unknown942(blmStr, parm);
+  }
+  m_drPixlMan->setToneStr(toneStr, blmStr, current);
 }
 
 } // namespace ml

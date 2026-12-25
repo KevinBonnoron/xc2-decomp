@@ -20,6 +20,7 @@
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
@@ -200,7 +201,7 @@ void DrPixlPostObjTMAA::renderTMAA() {
   paramValue[0].z = postParm->getToneMapOn() ? pixlMan->unknown7f0->unknown188 : 1.0f;
   paramValue[0].w = 0.0f;
   f32 strength = postParm->unknown150;
-  f32 blend = strength < 0.2f ? 0.2f : (strength > 1.0f ? 1.0f : strength);
+  f32 blend = mm::clamp(strength, 0.2f, 1.0f);
   paramValue[1].x = (1.0f - blend) * 0.25f;
   paramValue[1].y = blend;
   paramValue[1].z = postParm->unknown154;

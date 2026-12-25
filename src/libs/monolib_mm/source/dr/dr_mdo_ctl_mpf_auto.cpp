@@ -561,7 +561,7 @@ void DrMdoCtlMpfAuto::autoMpfCalc(bool isAll, bool isEnable, DrCalcViewWork *vie
         f32 range = unknown48->unknown08;
         int level = unknown48->unknown00 + DrMan::getIns()->unknown1df8;
         unknown7c = i;
-        level = level < 0 ? 0 : level > 60 ? 60 : level;
+        level = mm::clamp(level, 0, 60);
         unknown70 = 1 << unknown48->unknown04;
         if (unknown48->unknown01 == 3     ? ChagPoliCalcLayer(&unknownc0[i], i, level, range, view->unknown400, unknown48->unknown05)
             : range >= 40.0f && level > 5 ? ChagPoliCalcRange(&unknownc0[i], i, level - 2, range, view->unknown400)

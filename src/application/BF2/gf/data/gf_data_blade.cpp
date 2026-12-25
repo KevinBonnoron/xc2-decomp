@@ -35,6 +35,7 @@
 #include "gf/game/quest/gf_achiev_quest.h"
 #include "gf/game/quest/gf_quest_id.h"
 #include "gf/game/quest/gf_quest_task_param.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_vector.h"
 
@@ -1951,7 +1952,7 @@ u32 GfDataBlade::getBladePower(SDataBlade &dataBlade) {
   }
 
   f32 rounded = ceilf(power);
-  return rounded > 99.0f ? 99.0f : rounded;
+  return mm::min(99.0f, rounded);
 }
 
 u32 GfDataBlade::getBladePower(u32 blade) {

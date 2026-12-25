@@ -26,6 +26,7 @@
 #include "gf/object/gf_obj_acc.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/util/gf_item_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/fixed_vector.h"
@@ -881,7 +882,7 @@ QuestTaskParam::QuestTaskParam(QuestID quest, u32 taskIndex, u32 purpose, TASK_S
 bool AchievQuest::setCount(u32 newCount) {
   u32 oldCount = getCount();
   u32 limit = getTargetCount();
-  u32 clampedCount = newCount > limit ? limit : newCount;
+  u32 clampedCount = mm::min(limit, newCount);
   u32 add = clampedCount > oldCount ? clampedCount - oldCount : 0;
   unknown04 = clampedCount;
   if (getCount() >= getTargetCount()) {

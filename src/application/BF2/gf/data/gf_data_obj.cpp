@@ -224,12 +224,12 @@ u32 DataObjDriver::getHpMax(bool isVirtual) const {
   unknown001(hpMax, *dataDriver, ENHANCE_EFFECT_UNKNOWN_1, ENHANCE_EFFECT_UNKNOWN_11);
   f32 rate = GfDataDriver::getHpMaxRev(*dataDriver) * unknown028;
   hpMax += static_cast<u32>(hpMax * rate);
-  return hpMax > DRIVER_UNKNOWN_9999 ? DRIVER_UNKNOWN_9999 : hpMax;
+  return mm::min(DRIVER_UNKNOWN_9999, hpMax);
 }
 
 u32 DataObjDriver::getLevel(bool isVirtual) const {
   u32 level = GfDataDriver::getLevel(*get(isVirtual));
-  return level > DRIVER_UNKNOWN_99 ? DRIVER_UNKNOWN_99 : level;
+  return mm::min(DRIVER_UNKNOWN_99, level);
 }
 
 u32 DataObjDriver::getExp() const { return GfDataDriver::getExp(*get(false)); }
@@ -506,7 +506,7 @@ u32 DataObjDriver::getPArmor(bool isVirtual) const {
 
   u32 bladePArmor = dataObjBlade.getPArmor(isVirtual);
   u32 pArmor = get(isVirtual)->unknowna2 + bladePArmor;
-  return pArmor > ARMOR_UNKNOWN_100 ? ARMOR_UNKNOWN_100 : pArmor;
+  return mm::min(ARMOR_UNKNOWN_100, pArmor);
 }
 
 bool DataObjBlade::isValid() const { return unknown08 != nullptr && unknown08->unknown06 != 0; }
@@ -578,7 +578,7 @@ u32 DataObjDriver::getEArmor(bool isVirtual) const {
 
   u32 bladeEArmor = dataObjBlade.getEArmor(isVirtual);
   u32 eArmor = dataDriver->unknowna4 + bladeEArmor;
-  return eArmor > ARMOR_UNKNOWN_100 ? ARMOR_UNKNOWN_100 : eArmor;
+  return mm::min(ARMOR_UNKNOWN_100, eArmor);
 }
 
 u32 DataObjBlade::getEArmor(bool isVirtual) const {

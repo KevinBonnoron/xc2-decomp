@@ -33,6 +33,7 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
@@ -311,7 +312,7 @@ void DrShdLgtGlobalIBL::removeObj(DrLightObjGlobalIBL *obj, int viewNum) {
 void DrShdLgtGlobalIBL::debugRender2D(int viewNum) {
   grlib::CGLibRenderArrayCubeMap *prem = m_drMan->m_drPixlMan->unknown10[viewNum].unknown1f0;
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
-  u32 level = postParm->unknown24c < prem->unknown90 ? postParm->unknown24c : prem->unknown90;
+  u32 level = mm::min(postParm->unknown24c, prem->unknown90);
   int x = 0;
   int y = 0;
   for (u32 i = 0; i < prem->unknown8c; i++) {

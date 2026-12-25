@@ -21,6 +21,7 @@
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/fixed_size_alloc.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"   // IWYU pragma: keep
 #include "mm_mtl/intrusive_ptr.h" // IWYU pragma: keep
 #include "mm_mtl/reference_object.h"
@@ -848,7 +849,7 @@ int GfMenuReference::getReferenceNumberMax(u32 index) {
 void GfMenuReference::setReferenceTeamID(u32 id) {
   GfMenuReference *reference = get();
   if (reference != nullptr) {
-    reference->unknown4cc98 = id > 3 ? 3 : id;
+    reference->unknown4cc98 = mm::min(3u, id);
   }
 }
 

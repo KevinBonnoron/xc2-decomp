@@ -22,6 +22,7 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_manager.h"
 #include "gf/object/gf_init_param.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
@@ -870,7 +871,7 @@ int GfDataDriver::getWeaponEfbFileIdx(u32 driver, int slot) {
   return getWeaponEfbFileIdx(slot);
 }
 
-int GfDataDriver::getWeaponEfbFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_623; }
+int GfDataDriver::getWeaponEfbFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_623; }
 
 int GfDataDriver::getWeaponSwtFileIdx(u32 driver, int slot) {
   {
@@ -1017,15 +1018,15 @@ int GfDataDriver::getDeathBlowEfbFileIdx(DBSLOT slot, int index) { return (index
 
 int GfDataDriver::getDebugAppendDeathBlowEfbFileIdx(u32 index) { return index + FILE_INDEX_UNKNOWN_655; }
 
-int GfDataDriver::getWeaponEabFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_154; }
+int GfDataDriver::getWeaponEabFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_154; }
 
 int GfDataDriver::getDeathBlowEabFileIdx(DBSLOT slot, int index) { return (index < 0 ? slot + 1 : slot * SLOT_UNKNOWN_5 + index) + FILE_INDEX_UNKNOWN_180; }
 
 int GfDataDriver::getDebugAppendDeathBlowEabFileIdx(u32 index) { return index + FILE_INDEX_UNKNOWN_181; }
 
-int GfDataDriver::getWeaponSwtFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_101; }
+int GfDataDriver::getWeaponSwtFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_101; }
 
-int GfDataDriver::getWeaponAnmFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_48; }
+int GfDataDriver::getWeaponAnmFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_48; }
 
 bool GfDataDriver::isNeedAttributeResourceDeathBlow(u32 driver, u32 blade) { return GfDataBlade::isNeedAttributeResourceDeathBlow(blade, driver); }
 

@@ -107,6 +107,7 @@
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -764,7 +765,7 @@ static void unknown065(u32 driver, u32 exp) {
 
   DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
   int total = dataParamAcc.getExp() + exp;
-  GfDataDriver::setExp(driver, total < 0 ? 0 : total);
+  GfDataDriver::setExp(driver, mm::max(total, 0));
   if (driver == DRIVER_UNKNOWN_1) {
     unknown067(exp);
   }
@@ -829,7 +830,7 @@ static void unknown066(u32 driver, u32 exp) {
   }
 
   int total = dataParamAcc.getBattleExp() + exp;
-  GfDataDriver::setBattleExp(driver, total < 0 ? 0 : total);
+  GfDataDriver::setBattleExp(driver, mm::max(total, 0));
   levelUpByBattleExp(driver);
   if (driver == DRIVER_UNKNOWN_1) {
     unknown067(exp);
@@ -1257,7 +1258,7 @@ void GfGameUtil::setTrustPointForDebug(u32 blade, u32 trustPoint) {
 }
 
 void GfGameUtil::setAchievementReleaseLevel(u32 blade, u32 line, u32 level) {
-  level = level > ACHIEVEMENT_UNKNOWN_5 ? ACHIEVEMENT_UNKNOWN_5 : level;
+  level = mm::min(ACHIEVEMENT_UNKNOWN_5, level);
   ACHIEVEMENT_TYPE achievementType;
   u32 index;
   if (!GfDataAchievement::getAchievementType(achievementType, index, line) || !GfDataBlade::setAchievReleaseLevel(blade, line, level)) {

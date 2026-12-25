@@ -1301,7 +1301,7 @@ u32 DrMdoMat::getVanishEffectMax() const {
   if (!(header->unknown00 & unknown022::FLAG_UNKNOWN_13)) {
     return 0;
   }
-  return header->unknown94 > 1 ? header->unknown94 : 1;
+  return mm::max<int>(1, header->unknown94);
 }
 
 bool DrMdoMat::isFullScreenShadowMdl() const { return (unknownf8 & unknown028_18) != 0; }
@@ -1476,7 +1476,7 @@ void DrMdoMat::matCall_WaterFog(const MdsMatInfoHeader *header, int valueIndex, 
   value[5] = baseValue[5];
   value[6] = baseValue[6];
   f32 fog = m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->unknown108 + -0.05f;
-  fog = fog > 0.0f ? fog : 0.0f;
+  fog = mm::max(0.0f, fog);
   fog = fog / 0.95f;
   value[9] = mm::clamp(fog, 0.0f, 1.0f);
 }

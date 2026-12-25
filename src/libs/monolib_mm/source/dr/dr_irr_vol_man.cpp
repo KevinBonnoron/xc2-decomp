@@ -12,6 +12,7 @@
 #include "ml/scn.h"
 #include "ml/scn_util.h"
 #include "mm_math/mm_aabb.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 
@@ -102,7 +103,7 @@ void DrIrrVolMan::updateIrrVol(bool force) {
     }
     updateTimeAndWether(drMan->m_timerVal, drMan->unknown120[drMan->unknown1c98]->m_weather, 1.0f);
   }
-  u32 count = unknown1c4 < unknown08->unknown20 ? unknown1c4 : unknown08->unknown20;
+  u32 count = mm::min(unknown1c4, unknown08->unknown20);
   for (u32 i = 0; i < count; i++) {
     unknown98[i]->update(unknown0b0, unknown0b8, unknown124, lightMan->unknown12c, m_irrVolCenterPos, force, unknown0b4);
   }

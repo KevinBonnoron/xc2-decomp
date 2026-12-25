@@ -9,6 +9,7 @@
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -69,7 +70,7 @@ void DrPixlPostObjCubeMapIBL::updateUB_IBLPos_WS(u8 *work) {
 
 void DrPixlPostObjCubeMapIBL::debugRender() {
   DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
-  u32 level = parm->unknown24c < m_premMipCount ? parm->unknown24c : m_premMipCount;
+  u32 level = mm::min(parm->unknown24c, m_premMipCount);
   f32 scale = parm->getToneMapOn() ? m_drMan->m_drPixlMan->unknown7f0->unknown188 : 1.0f;
   for (int face = 0; face < 6; face++) {
     m_drMan->m_drPixlMan->debugRenderCube(*m_premTexture[unknown214]->unknown70, face, level, false, 800 + face * 129, 0, 128, 128, true, scale);

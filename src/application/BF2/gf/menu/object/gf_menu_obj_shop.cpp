@@ -48,6 +48,7 @@
 #include "gf/util/gf_item_util.h"
 #include "gf/util/gf_shop_util.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/delegate.h"
@@ -2425,7 +2426,7 @@ void GfMenuObjShop::setupExcItem() {
     unknown168[17 + i]->unknown14 = 999;
     int number = unknown168[17 + i]->unknown0c;
     s16 need = info.unknown08;
-    number = number < need ? number : need;
+    number = mm::min<int>(number, need);
     total += need;
     have += number;
     name.format("TXT_exc_obj_item_cost@%02d", i + 1);

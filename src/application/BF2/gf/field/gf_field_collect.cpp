@@ -24,6 +24,7 @@
 #include "gmk/gmk_manager.h"
 #include "ml/rand.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h" // IWYU pragma: keep
 #include "mm_mtl/fixed_array.h"
@@ -139,7 +140,7 @@ static bool unknown003(const DataParamAcc &paramAcc, const u16 &skill, const mm:
     if (skill == id) {
       u32 level = paramAcc.getFieldSkillLevel(index, false);
       if (level != 0) {
-        u32 chance = chances[(level < 3 ? level : 3) - 1];
+        u32 chance = chances[mm::min(level, 3u) - 1];
         if (chance > static_cast<int>(ml::mtRandf1() * 100.0f)) {
           return true;
         }

@@ -22,6 +22,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
@@ -318,7 +319,7 @@ void DrPixlPostObjSSR::update() {
       f32 f88 = parm->unknownf88;
       f32 duration = parm->unknownf8c > 0.0f ? parm->unknownf8c * 30.0f : 1.0f;
       f32 value = f88 + m_drMan->m_glbSpd / duration;
-      f32 upper = value > 1.0f ? 1.0f : value;
+      f32 upper = mm::min(1.0f, value);
       parm->unknownf88 = value < 0.0f ? 0.0f : upper;
       return;
     }
