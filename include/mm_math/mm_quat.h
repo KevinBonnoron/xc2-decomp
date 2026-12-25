@@ -18,7 +18,8 @@ struct alignas(16) Quat {
   Quat(f32 x, f32 y, f32 z, f32 w) : x(x), y(y), z(z), w(w) {}
   Quat(const Quat &q) { memcpy(this, &q, sizeof(Quat)); }
 
-  bool isValid() const;
+  // Name from the sibling mm::Vec3::isError, which the assertion text "!outPos.isError()" gives.
+  bool isError() const;
   bool isZero() const;
   bool isNormalized() const;
   // Inferred role: true when every component is within 1e-6 of the identity's; original name unknown.
@@ -77,7 +78,7 @@ struct alignas(16) Quat {
   f32 w;
 };
 
-inline bool Quat::isValid() const { return isValidFloat(x) && isValidFloat(y) && isValidFloat(z) && isValidFloat(w); }
+inline bool Quat::isError() const { return !isValidFloat(x) || !isValidFloat(y) || !isValidFloat(z) || !isValidFloat(w); }
 
 inline bool Quat::isZero() const { return fabsf(zero.x - x) <= 0.000001f && fabsf(zero.y - y) <= 0.000001f && fabsf(zero.z - z) <= 0.000001f && fabsf(zero.w - w) <= 0.000001f; }
 
@@ -102,11 +103,11 @@ inline Vec3 Quat::rotate(const Vec3 &vector) const {
 }
 
 __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat &qb) {
-  if (!qa.isValid()) {
+  if (qa.isError()) {
     MMStdBase::mmPrint("qa[%f %f %f %f]\n", qa.x, qa.y, qa.z, qa.w);
   }
 
-  if (!qb.isValid()) {
+  if (qb.isError()) {
     MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
   }
 
@@ -119,11 +120,11 @@ __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat 
 // Inferred role: quaternion product in place, with the checks of mul; original name unknown. The new w reads the x, y and z that the next three statements
 // overwrite. Evidence: inlined in gf::GfComBehaviorEnemy::rotProc(const mm::Quat &) (1.0.0: 0x7100517a5c), which stores w before z; `q = mul(q, other)` differs in 6 rows.
 __attribute__((always_inline)) inline void Quat::unknown007(const Quat &qb) {
-  if (!isValid()) {
+  if (isError()) {
     MMStdBase::mmPrint("qa[%f %f %f %f]\n", x, y, z, w);
   }
 
-  if (!qb.isValid()) {
+  if (qb.isError()) {
     MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
   }
 

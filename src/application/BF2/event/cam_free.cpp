@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "event/manager.h"
+#include "ml/cam_util.h"
 #include "ml/dev_keyboard.h"
 #include "ml/event_view.h"
 #include "ml/scn.h"
@@ -162,6 +163,24 @@ bool CamFree::OnKeyDown(ml::EventView *view) {
     }
   }
   return false;
+}
+
+void CamFree::getScreenMove2TargetMove(mm::Vec3 &move, const mm::Pnt<int> &mouse) const {
+  mm::Vec3 difference = unknown20 - unknown10;
+  f32 distance = sqrtf(difference.unknown005(difference));
+  mm::Mat44 view;
+  mm::Mat44 inverse;
+  getViewMatrix(view);
+  inverse.unknown014(view);
+  mm::Mat44 frustum;
+  getFrustum(frustum);
+  mm::Vec3 local(0.0f, 0.0f, -distance);
+  mm::Vec3 device;
+  ml::CamUtil::getViewLocalToDeviceCoord(device, frustum, local);
+  device += mm::Vec3(static_cast<f32>(mouse.x) / 640.0f * 1.777f, static_cast<f32>(mouse.y) / -360.0f / 1.777f, 0.0f);
+  ml::CamUtil::getDeviceCoordToViewLocal(local, frustum, device);
+  local.z = 0.0f;
+  mm::unknown029(move, inverse, local);
 }
 
 void CamFree::getViewInvertMatrix(mm::Mat44 &matrix) const {
