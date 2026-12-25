@@ -1652,6 +1652,23 @@ void EffectManager::destroyHateRing(u32 handle) { remove(handle); }
 
 u32 EffectManager::createHateRingVec() { return create("cmn_000_001", nullptr, true); }
 
+bool EffectManager::updateHateRing(u32 handle, const mm::Vec3 &position, const f32 &rotation, bool isEnable, const f32 &scale) {
+  effect::SendParam param;
+  param.unknown40 = isEnable ? mm::Col4(1.0f, 38.0f / 255.0f, 0.0f, 1.0f) : mm::Col4(76.0f / 255.0f, 192.0f / 255.0f, 1.0f, 1.0f);
+  // The constructor already clears unknowna8; the game stores it again after the colour.
+  param.unknowna8 = 0;
+  param.unknown60.x = scale;
+  mm::Mat44 matrix;
+  matrix.setRotY(rotation);
+  param.unknown00 = param.unknown00 * matrix;
+  param.unknown00.setTrans(mm::Vec3(position));
+  param.unknowna0 = 4;
+  if (handle != 0) {
+    effect::SystemManager::getPtr()->es_set_param(handle, &param);
+  }
+  return true;
+}
+
 bool EffectManager::updateHateRingVec(u32 handle, const mm::Vec3 &position, const f32 &rotation, const f32 &scale, const mm::Col4 &color) {
   effect::SendParam param;
   param.unknown40 = color;
