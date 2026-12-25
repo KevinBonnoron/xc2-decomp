@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_alp_tbl.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <new>
 #include <string.h>
@@ -57,7 +58,7 @@ void DrResMdoAlpTbl::updateInstace() {
   beginInstansBuff();
   f32 *buffer = static_cast<f32 *>(getNextInstansBuff());
   for (u32 i = 0; i < unknown48; i++) {
-    if (unknown38[i >> 5] & (1 << (i & 0x1f))) {
+    if (ML_BIT_TEST(unknown38, i)) {
       buffer[i] = 1.0f - unknown30[i];
     } else {
       buffer[i] = unknown30[i];
@@ -74,9 +75,9 @@ void DrResMdoAlpTbl::update(f32 alpha, const DrResMdoLodObj *lodObj, const DrRes
       const DrResMdoLodParts *lodParts = &lodObj->m_drResMdoLodParts[entry->unknown02];
       f32 lodAlpha = lodParts->unknown10;
       if (lodParts->unknown14 & 0x10) {
-        unknown38[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknown38, i);
       } else {
-        unknown38[i >> 5] &= ~(1 << (i & 0x1f));
+        ML_BIT_CLEAR(unknown38, i);
       }
       if (entry->unknown00 != 0) {
         const DrResMdoMeshParts *meshParts = meshObj->getParts(entry->unknown00 - 1);
@@ -91,9 +92,9 @@ void DrResMdoAlpTbl::update(f32 alpha, const DrResMdoLodObj *lodObj, const DrRes
       const DrResMdoLodParts *lodParts = &lodObj->m_drResMdoLodParts[entry->unknown02];
       f32 lodAlpha = lodParts->unknown10;
       if (lodParts->unknown14 & 0x10) {
-        unknown38[i >> 5] |= 1 << (i & 0x1f);
+        ML_BIT_SET(unknown38, i);
       } else {
-        unknown38[i >> 5] &= ~(1 << (i & 0x1f));
+        ML_BIT_CLEAR(unknown38, i);
       }
       unknown30[i] = lodAlpha * alpha;
     }

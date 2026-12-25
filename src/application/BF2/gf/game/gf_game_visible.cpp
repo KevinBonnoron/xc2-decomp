@@ -160,7 +160,7 @@ bool GfGameVisible::checkVisible(GF_OBJ_HANDLE *handle, const mm::Vec3 &position
         bool isHandled = obj->sendMessage(obj, message);
         if (message.unknown20 && isHandled) {
           mm::Vec3 end = message.unknown10 - position;
-          f32 distance = sqrtf(end.x * end.x + end.y * end.y + end.z * end.z);
+          f32 distance = end.unknown007();
           if (distance <= 30.0f) {
             fw::ColiCheckConfig config;
             config.unknown10 = 1;

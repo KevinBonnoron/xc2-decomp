@@ -1226,3 +1226,18 @@ of the anm IK solvers gave eight names that way.
   a block also change the schedule of constants far above them.
 - **A division in 16 bits (`and #0x8000; add lsr #15`) is an inline function with an `s16` parameter.** A local variable or `/=` stays in 32 bits (`TitleStateDebugSaveContinue::renderSelectInfo`, 180).
 - **A free function placed between two methods belongs to that source file.** Moving `gmk::getYSnapPos` to `gmk_base.cpp` made an inferred helper unnecessary.
+
+### Shared helpers of the math library (2026-12-26)
+
+- **A computation written by hand in many functions is one member of the library.** Point transforms, rotations by a quaternion, dot products, lengths and cross products were written out in more than 150 files. Look at the
+  store order of the game: three unrelated classes which store z before x and y inline the same function. Unify first, then measure the open functions again: `renderSphere`, `getScreenMove2TargetMove` and the party
+  placement closed this way, and old comments which said "the call does not match" turned out to be about a private wrapper, not about the member.
+- **By value and by reference are one function built on the other, and the direction counts.** For the point transform the reference form calls the value form; for the rotation of a vector it is the opposite.
+- **`isError()` and `!isValid()` give the same instructions and different registers in the whole caller.** The assertion texts of the game name the predicates (`!outPos.isError()`).
+- **Per-axis work is a loop over three, a pair of layers is an array of two.** `isPartsLineBox` (278 and 396) and `updateColorFileter` (129) matched as soon as the copies became loops.
+- **One more inline level runs Reassociate again.** When only operand orders of a sum are left, put the computation in a small function (`Cube::isCollideSphere`, 967).
+- **`a->b.setX(v)` loads the object before the value, `a->b.x = v` the opposite.** The same holds for an accessor with an index (`WinView::applyRect`, `DrPixlDeferred::resetColorBuff`).
+- **A local copy of a member pointer changes the order of a sum far below it.** `setupSeamMapHead` (1453) had one row left, the operands of an `add`: a local for the work buffer removed the reload which ranked a value
+  above the other. More than 130 spellings of the sum itself had not moved it.
+- **Repeated loops become a member.** The eight loops of `DrMdoAnim::updateAnim` (361) are four small functions which `updateAnimFast` and `updateAnimEnd` share.
+- **Work on a family, not on a list.** Sibling functions compared side by side gave about twenty matches in a day; the same number of old drafts edited one by one gave none.

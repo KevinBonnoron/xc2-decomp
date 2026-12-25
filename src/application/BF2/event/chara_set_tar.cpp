@@ -42,7 +42,7 @@ mm::Vec2 CharaSetTar::calcLensUV(const mm::Vec3 &from, const mm::Vec3 &to) {
 mm::Vec2 CharaSetTar::vec2rot(const mm::Vec3 &direction) {
   mm::Vec2 rotation;
   rotation.y = -atan2f(direction.x, -direction.z);
-  rotation.x = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+  rotation.x = atan2f(direction.y, direction.unknown008());
   return rotation;
 }
 
@@ -121,7 +121,7 @@ mm::Vec3 CharaSetTar::calcWaistTar(const mm::Vec3 &from, const mm::Vec3 &to, con
     rotation.y = yaw - JOY_LIMIT.y;
   }
   mm::Vec3 direction = rot2vec(rotation);
-  f32 length = sqrtf(to.x * to.x + to.y * to.y + to.z * to.z);
+  f32 length = to.unknown007();
   mm::Vec3 result = origin + direction * length;
   result.y = base.y;
   return result;

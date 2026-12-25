@@ -1,4 +1,5 @@
 #include "dr/dr_man.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <sched.h>
@@ -1326,14 +1327,14 @@ u32 DrMan::getMem1AlphaFree() { return DrPixlMemMan::get()->m_mem1AlphaFree; }
 void DrMan::setGblIdx(s32 id) {
   if (!isGblIdx(id)) {
     m_drPixlMan->callShadowCacheVariance();
-    m_gblIdx[id >> 5] |= 1 << (id & 31);
+    ML_BIT_SET(m_gblIdx, id);
   }
 }
 
 void DrMan::offGblIdx(s32 id) {
   if (isGblIdx(id)) {
     m_drPixlMan->callShadowCacheVariance();
-    m_gblIdx[id >> 5] &= ~(1 << (id & 31));
+    ML_BIT_CLEAR(m_gblIdx, id);
   }
 }
 

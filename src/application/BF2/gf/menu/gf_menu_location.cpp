@@ -1,7 +1,6 @@
 #include "gf/menu/gf_menu_location.h"
 
 #include <algorithm>
-#include <math.h>
 
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_quest.h"
@@ -192,7 +191,7 @@ void GfMenuLocation::updateDataNum(u32 type) {
       for (u32 j = 0; j < posNum; j++) {
         mm::Vec3 delta = *group.unknown00[i].m_aFieldLocator->getPos(j);
         delta -= position;
-        int distance = static_cast<int>(sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z)) - 1;
+        int distance = static_cast<int>(delta.unknown007()) - 1;
         if (distance < 0) {
           distance = 0;
         }

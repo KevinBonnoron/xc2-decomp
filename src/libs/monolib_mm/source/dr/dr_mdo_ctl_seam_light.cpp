@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_ctl_seam_light.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include "dr/dr_environment_obj.h"
 #include "dr/dr_man.h"
@@ -27,7 +28,7 @@ void DrMdoCtlSeamLight::releaseLight() {
 void DrMdoCtlSeamLight::initLightParts(DrResMdoSeamWrkLight *light) {
   const MdsSeamLgtMapData *data = reinterpret_cast<const MdsSeamLgtMapData *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown8c) + light->unknown30;
   unknownc6c += data->unknown1c;
-  unknown723(unknownbc0, light->unknown30) |= 1 << (light->unknown30 & 0x1f);
+  unknownbc0.unknown002(light->unknown30);
   unknownc0c++;
   light->setupWork(data);
   DrEnvironmentObj *environment = light->m_drEnvironmentObj; // The game loads the object once for the two accesses (ldr at 0x7100824464).
@@ -41,7 +42,7 @@ void DrMdoCtlSeamLight::releaseFreeSeamLight(DrResMdoSeamWrkLight *light) {
   DrResMdoSeamMemObj *mem = light->m_drResMdoSeamMemObj;
   if (mem != nullptr) {
     unknownc6c -= light->unknown34;
-    unknown723(unknownbc0, light->unknown30) &= ~(1 << (light->unknown30 & 0x1f));
+    unknownbc0.unknown003(light->unknown30);
     unknownc0c--;
     light->release();
   }
@@ -77,10 +78,10 @@ void DrMdoCtlSeamLight::readLightCheck() {
     s32 max = unknown1a8->unknown88;
     const u32 *gblIdx = m_drMan->m_gblIdx;
     for (s32 i = 0; i < max; i++, entry++) {
-      if ((unknownbc0[static_cast<u32>(i) >> 5] & (1 << (i & 0x1f))) != 0) {
+      if (unknownbc0.unknown001(i) != 0) {
         continue;
       }
-      if (entry->unknown20 != 0 && (gblIdx[entry->unknown20 >> 5] & (1 << (entry->unknown20 & 0x1f))) != 0) {
+      if (entry->unknown20 != 0 && ML_BIT_TEST(gblIdx, entry->unknown20) != 0) {
         continue;
       }
       bool isRead = true;

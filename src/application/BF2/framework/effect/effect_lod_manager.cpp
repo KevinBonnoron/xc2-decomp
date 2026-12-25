@@ -21,7 +21,7 @@ namespace {
 // Three calls in EffectLodManager::update (0x710016a784). Written out, the distance matches only with a single-use local for the node position.
 inline f32 calcDistance(const mm::Vec3 &from, const mm::Vec3 &to) {
   mm::Vec3 delta = from - to;
-  return sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  return delta.unknown007();
 }
 
 } // namespace

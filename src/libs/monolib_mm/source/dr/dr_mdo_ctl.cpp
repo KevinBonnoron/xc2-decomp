@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_ctl.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include "dr/dr_res_mdo_alp_tbl.h"
 
@@ -383,7 +384,7 @@ void DrMdoCtl::partsThicknessRender(const MdsMdlInfoHeader *header, int shaderPa
     u16 matIndex = header->unknown0e;
     bool isZRender = false;
     if (alpTbl != nullptr && alpTbl->unknown004(alpIndex) < 1.0f) {
-      if (alpTbl->unknown38[alpIndex >> 5] & (1 << (alpIndex & 0x1f))) {
+      if (ML_BIT_TEST(alpTbl->unknown38, alpIndex)) {
         unknownf8 |= 0x20000000;
         MdoWrkMatSetupArg arg;
         getSetupMaterial(arg, mat, 3);

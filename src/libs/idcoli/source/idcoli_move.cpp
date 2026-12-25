@@ -105,15 +105,7 @@ void IDColiMove::setupParms(const mm::Vec3 &move) {
     unknown1a0.x = -moveX;
     unknown1a0.y = 0.0f;
     unknown1a0.z = -moveZ;
-    f32 length = sqrtf(unknown1a0.x * unknown1a0.x + unknown1a0.y * unknown1a0.y + unknown1a0.z * unknown1a0.z);
-    if (length <= 0.000001f) {
-      unknown1a0 = mm::Vec3::zero;
-    } else {
-      f32 scale = 1.0f / length;
-      unknown1a0.x = scale * unknown1a0.x;
-      unknown1a0.y = scale * unknown1a0.y;
-      unknown1a0.z = scale * unknown1a0.z;
-    }
+    unknown1a0.unknown001();
     unknown1f3 = true;
   } else {
     unknown1f3 = false;
@@ -123,7 +115,7 @@ void IDColiMove::setupParms(const mm::Vec3 &move) {
 void IDColiMove::calcCheckParams(const mm::Vec3 &move) {
   unknown190 = move;
   unknown1dc = 1;
-  f32 length = sqrtf(unknown190.x * unknown190.x + unknown190.y * unknown190.y + unknown190.z * unknown190.z);
+  f32 length = unknown190.unknown007();
   unknown1b0 = length * 0.5f;
   if (length >= 0.01f) {
     unknown1dc = static_cast<int>(length / unknown1b8);
@@ -164,7 +156,7 @@ void IDColiMove::calcCheckParams(const mm::Vec3 &move) {
       unknown190 *= length / unknown1dc;
     }
   }
-  unknown1b4 = sqrtf(unknown190.x * unknown190.x + unknown190.y * unknown190.y + unknown190.z * unknown190.z);
+  unknown1b4 = unknown190.unknown007();
 }
 
 bool IDColiMove::testWallCheck() {
@@ -965,7 +957,7 @@ void IDColiMove::calcColiShapeParms() {
   unknown120 = 0;
   f32 scale;
   if (unknown1ea) {
-    scale = 1.0f / (unknown180.x * unknown180.x + unknown180.y * unknown180.y + unknown180.z * unknown180.z);
+    scale = 1.0f / unknown180.unknown005(unknown180);
   } else {
     scale = 1.0f;
   }
@@ -975,7 +967,7 @@ void IDColiMove::calcColiShapeParms() {
     mm::Vec3 push = unknown150 - position;
     if (unknown1ea) {
       mm::Vec3 offset = position - unknown150;
-      f32 rate = scale * (offset.x * unknown180.x + offset.y * unknown180.y + offset.z * unknown180.z);
+      f32 rate = scale * offset.unknown005(unknown180);
       if (rate < 0.0f) {
         rate = 0.0f;
       }
@@ -984,24 +976,16 @@ void IDColiMove::calcColiShapeParms() {
       }
       push = unknown150 + unknown180 * rate - position;
     }
-    f32 lengthSq = push.x * push.x + push.y * push.y + push.z * push.z;
+    f32 lengthSq = push.unknown005(push);
     if (lengthSq <= unknown1cc) {
       f32 length = sqrtf(lengthSq);
       if (length <= 0.001f) {
         push *= unknown1b8 - length;
       } else {
         mm::Vec3 direction = push;
-        f32 directionLength = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-        if (directionLength <= 0.000001f) {
-          direction = mm::Vec3::zero;
-        } else {
-          f32 directionScale = 1.0f / directionLength;
-          direction.x = directionScale * direction.x;
-          direction.y = directionScale * direction.y;
-          direction.z = directionScale * direction.z;
-        }
+        direction.unknown001();
         const mm::Vec3 &normal = unknown10.unknownc0[i];
-        if (direction.x * normal.x + direction.y * normal.y + direction.z * normal.z <= -0.9888f) {
+        if (direction.unknown005(normal) <= -0.9888f) {
           push = normal;
           push *= unknown1b8 - length;
         } else {
@@ -1126,7 +1110,7 @@ bool IDColiMove::calcColiSubShapeParms() {
   wrlResTempVec wallVec[32];
   f32 scale;
   if (unknown1ea) {
-    scale = 1.0f / (unknown180.x * unknown180.x + unknown180.y * unknown180.y + unknown180.z * unknown180.z);
+    scale = 1.0f / unknown180.unknown005(unknown180);
   } else {
     scale = 1.0f;
   }
@@ -1137,7 +1121,7 @@ bool IDColiMove::calcColiSubShapeParms() {
     mm::Vec3 push = unknown150 - position;
     if (unknown1ea) {
       mm::Vec3 offset = position - unknown150;
-      f32 rate = scale * (offset.x * unknown180.x + offset.y * unknown180.y + offset.z * unknown180.z);
+      f32 rate = scale * offset.unknown005(unknown180);
       if (rate < 0.0f) {
         rate = 0.0f;
       }
@@ -1146,24 +1130,16 @@ bool IDColiMove::calcColiSubShapeParms() {
       }
       push = unknown150 + unknown180 * rate - position;
     }
-    f32 lengthSq = push.x * push.x + push.y * push.y + push.z * push.z;
+    f32 lengthSq = push.unknown005(push);
     if (lengthSq <= unknown1cc) {
       f32 length = sqrtf(lengthSq);
       if (length <= 0.001f) {
         push *= unknown1b8 - length;
       } else {
         mm::Vec3 direction = push;
-        f32 directionLength = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-        if (directionLength <= 0.000001f) {
-          direction = mm::Vec3::zero;
-        } else {
-          f32 directionScale = 1.0f / directionLength;
-          direction.x = directionScale * direction.x;
-          direction.y = directionScale * direction.y;
-          direction.z = directionScale * direction.z;
-        }
+        direction.unknown001();
         const mm::Vec3 &normal = unknown10.unknownc0[i];
-        if (direction.x * normal.x + direction.y * normal.y + direction.z * normal.z <= -0.9888f) {
+        if (direction.unknown005(normal) <= -0.9888f) {
           push = normal;
           push *= unknown1b8 - length;
         } else {

@@ -120,26 +120,15 @@ void EnviromentSensor::check(const fw::Transform &transform, fw::ParamAdapter pa
     }
   }
   const mm::Plane &wallPlane = unknown150.unknown00.unknown00;
-  f32 wallDot = transform.unknown00.x * wallPlane.normal.x + transform.unknown00.y * wallPlane.normal.y + transform.unknown00.z * wallPlane.normal.z;
+  f32 wallDot = transform.unknown00.unknown005(wallPlane.normal);
   if (!(unknown24_4 && wallPlane.distance + wallDot <= parameter->descendWallSearchFront)) {
     WallPacket packet;
     packet.unknown00 = m_envSensorCheckFlags;
     packet.unknown10 = front;
     packet.unknown20 = mm::Vec3(-up.x, -up.y, -up.z);
-    // Ruling 8: the statements of mm::unknown010 (the rotation of the offset by the rotation of the transform) are written out, each component stored into the packet as soon as it is
-    // computed (1.0.0: 0x710051e07c to 0x710051e13c, the three stores of the offset). Measured on check() (the game has 338 instructions): `mm::unknown010(transform.unknown10,
-    // packet.unknown30)` after assigning the offset to the packet has the same stores but the operands of two products swapped (338 instructions, 2 lines differ); the same call on a
-    // local offset copied to the packet stores the three components together (337 instructions, 22 lines differ); `packet.unknown30 = transform.unknown10.rotate(offset)` gives paired
-    // stores (337 instructions, 22 lines differ).
+    // The offset is rotated straight into the packet: the game stores each component as soon as it is computed (1.0.0: 0x710051e07c to 0x710051e13c).
     const mm::Vec3 offset(0.0f, parameter->obstacleHeightBase, parameter->descendWallSearchFront);
-    const mm::Quat &rotation = transform.unknown10;
-    f32 tx = rotation.y * offset.z - rotation.z * offset.y + rotation.w * offset.x;
-    f32 ty = rotation.z * offset.x - offset.z * rotation.x + offset.y * rotation.w;
-    f32 tz = offset.y * rotation.x - rotation.y * offset.x + offset.z * rotation.w;
-    f32 tw = -offset.x * rotation.x - rotation.y * offset.y - offset.z * rotation.z;
-    packet.unknown30.x = -(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx;
-    packet.unknown30.y = -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty;
-    packet.unknown30.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
+    transform.unknown10.unknown006(offset, packet.unknown30);
     packet.unknown40 = 0.0f;
     packet.unknown44 = parameter->descendWallSearchDown;
     packet.unknown48 = 0.0f;
@@ -148,7 +137,7 @@ void EnviromentSensor::check(const fw::Transform &transform, fw::ParamAdapter pa
     searchWallUnderGround(transform.unknown00, &packet);
     unknown24 |= packet.unknown50;
     if ((packet.unknown50 >> 7) & 1) {
-      f32 dot = transform.unknown00.x * packet.unknown70.normal.x + transform.unknown00.y * packet.unknown70.normal.y + transform.unknown00.z * packet.unknown70.normal.z;
+      f32 dot = transform.unknown00.unknown005(packet.unknown70.normal);
       unknown260.unknown20 = packet.unknown70.distance + dot;
       unknown260.unknown00 = packet.unknown70;
       unknown260.unknown24 = packet.unknown90;
@@ -185,7 +174,7 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
       packet->unknown38->unknown60.unknown00.set(result.getPosition(0), result.getNormal(0));
       packet->unknown38->unknown60.unknown24 = result.getMaterial(0).m_materialBit;
       unknown003 &wall = packet->unknown38->unknown60;
-      wall.unknown20 = position.x * wall.unknown00.normal.x + position.y * wall.unknown00.normal.y + position.z * wall.unknown00.normal.z + wall.unknown00.distance;
+      wall.unknown20 = position.unknown005(wall.unknown00.normal) + wall.unknown00.distance;
       packet->unknown34 |= 0x40;
       fw::ColiUserData *userData = static_cast<fw::ColiUserData *>(result.unknown003(0));
       if (userData != nullptr) {
@@ -207,7 +196,7 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
       packet->unknown38->unknown00.unknown00.set(result.getPosition(0), result.getNormal(0));
       packet->unknown38->unknown00.unknown24 = result.getMaterial(0).m_materialBit;
       unknown003 &wall = packet->unknown38->unknown00;
-      wall.unknown20 = position.x * wall.unknown00.normal.x + position.y * wall.unknown00.normal.y + position.z * wall.unknown00.normal.z + wall.unknown00.distance;
+      wall.unknown20 = position.unknown005(wall.unknown00.normal) + wall.unknown00.distance;
       packet->unknown34 |= 0x10;
     }
   }
@@ -222,7 +211,7 @@ void EnviromentSensor::searchHorizon(const mm::Vec3 &position, HorizonPacket *pa
       packet->unknown38->unknown30.unknown00.set(result.getPosition(0), result.getNormal(0));
       packet->unknown38->unknown30.unknown24 = result.getMaterial(0).m_materialBit;
       unknown003 &wall = packet->unknown38->unknown30;
-      wall.unknown20 = position.x * wall.unknown00.normal.x + position.y * wall.unknown00.normal.y + position.z * wall.unknown00.normal.z + wall.unknown00.distance;
+      wall.unknown20 = position.unknown005(wall.unknown00.normal) + wall.unknown00.distance;
       packet->unknown34 |= 0x20;
     }
   }

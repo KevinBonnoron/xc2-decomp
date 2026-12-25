@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_setup.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 
@@ -334,7 +335,7 @@ void DrMdoSetup::updateUniformBlock(const u32 *flags) {
   const MdsMatInfoHeader *header = matRes->unknown28;
   DrResMdoMat *mat = matRes->m_materialRes;
   for (int i = 0; i < matNum; i++, header++, mat++) {
-    if (flags[i >> 5] & (1 << (i & 0x1f))) {
+    if (ML_BIT_TEST(flags, i)) {
       createUniformBlock(header, mat);
     }
   }
