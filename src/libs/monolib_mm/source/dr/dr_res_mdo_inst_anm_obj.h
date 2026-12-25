@@ -14,12 +14,12 @@ class DrResMdoPos;
 
 struct MdsPosKeepData {
   mm::Mat44 unknown00; // Inferred role: matrix; original member name unknown.
-  u8 _40[0x4c - 0x40];
-  f32 unknown4c;    // Inferred role: clip radius; original member name unknown.
-  f32 unknown50[3]; // Inferred role: clip center; original member name unknown.
-  u32 unknown5c;    // Inferred role: lod range index; original member name unknown.
-  u16 unknown60;    // Inferred role: range tree index of the lod trees; original member name unknown.
-  u16 unknown62;    // Inferred role: gbl id hiding the position; original member name unknown.
+  f32 unknown40[3];    // Inferred role: center of the lod distance; original member name unknown.
+  f32 unknown4c;       // Inferred role: clip radius; original member name unknown.
+  f32 unknown50[3];    // Inferred role: clip center; original member name unknown.
+  u32 unknown5c;       // Inferred role: lod range index; original member name unknown.
+  u16 unknown60;       // Inferred role: range tree index of the lod trees; original member name unknown.
+  u16 unknown62;       // Inferred role: gbl id hiding the position; original member name unknown.
   u8 _64[0x66 - 0x64];
   u16 unknown66; // Inferred role: clip list index plus one; original member name unknown.
   u8 _68[0x70 - 0x68];

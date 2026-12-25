@@ -16,6 +16,7 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 
 namespace ml {
 
@@ -33,7 +34,7 @@ bool ScnDebugManipuTrans::checkMouseButtonDown(EventView *event) {
   if (!unknown20 || (event->unknown28 & 1) != 0) {
     return false;
   }
-  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10);
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
   mm::Vec3 screen;
   ScnCamUtil::getScreenPos(screen, m_scn->getCam(event->unknown18), false, position);
   screen.z = 0.0f;
@@ -359,7 +360,7 @@ bool ScnDebugManipuTrans::checkMouseMove(EventView *event) {
   if (!unknown20 || unknown18 == 0) {
     return false;
   }
-  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10);
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
   ScnObjCam *cam = m_scn->getCam(event->unknown18);
   mm::Pnt<int> mouse = event->unknown08;
   mouse += unknown380;

@@ -12,6 +12,7 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 
 namespace ml {
 
@@ -75,7 +76,7 @@ bool ScnDebugManipuScale2D::checkMouseButtonDown(EventView *event) {
   if (!unknown20 || (event->unknown28 & 1) != 0) {
     return false;
   }
-  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10);
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
   int pick = getSelectedAxisPlanePick(event, position);
   if (pick == 0) {
     pick = getSelectedAxisArrowPick(event, position);
@@ -155,7 +156,7 @@ void ScnDebugManipuScale2D::render(DebDraw *debDraw) {
   if (!unknown20) {
     return;
   }
-  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10);
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
   mm::Col4 yellow = mm::Col4::yellow;
   debDraw->setOrtho();
   debDraw->setZComp(false);
