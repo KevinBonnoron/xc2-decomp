@@ -53,11 +53,7 @@ void convertSHMatrix(mm::Mat44 &matrix, const f32 *coefficients) {
 }
 
 f32 calcIrradiance(const mm::Mat44 &matrix, const mm::Vec4 &normal) {
-  mm::Vec4 result;
-  result.x = normal.x * matrix.rows[0][0] + normal.y * matrix.rows[1][0] + normal.z * matrix.rows[2][0] + normal.w * matrix.rows[3][0];
-  result.y = normal.x * matrix.rows[0][1] + normal.y * matrix.rows[1][1] + normal.z * matrix.rows[2][1] + normal.w * matrix.rows[3][1];
-  result.z = normal.x * matrix.rows[0][2] + normal.y * matrix.rows[1][2] + normal.z * matrix.rows[2][2] + normal.w * matrix.rows[3][2];
-  result.w = normal.x * matrix.rows[0][3] + normal.y * matrix.rows[1][3] + normal.z * matrix.rows[2][3] + normal.w * matrix.rows[3][3];
+  mm::Vec4 result = normal * matrix;
   return normal.x * result.x + normal.y * result.y + normal.z * result.z + normal.w * result.w;
 }
 
@@ -153,6 +149,29 @@ DrIrrVolCascade::~DrIrrVolCascade() {
 
 void DrIrrVolCascade::createSector(void *buffer, u32 index) {}
 
+// Inferred helper: keeps the axis with the widest slab of the volume that has to be updated after a move; original name unknown.
+static inline void unknown004(int axis, int current, int previous, f32 offset, f32 previousOffset, int size, int &widest, int &begin, int &end) {
+  if (current != previous || offset != previousOffset) {
+    int first = 0;
+    int last = 0;
+    if (offset == previousOffset) {
+      first = current < previous ? current : previous;
+      last = current > previous ? current : previous;
+    } else if (offset > previousOffset) {
+      first = previous - size;
+      last = current;
+    } else if (offset < previousOffset) {
+      first = current - size;
+      last = previous;
+    }
+    if (end - begin < last - first) {
+      widest = axis;
+      begin = first;
+      end = last;
+    }
+  }
+}
+
 void DrIrrVolCascade::createResources() {
   unknown5a0.x = m_sCascadeInfo->unknown20 * 65.0f;
   unknown5a0.y = m_sCascadeInfo->unknown20 * 35.0f;
@@ -183,9 +202,10 @@ void DrIrrVolCascade::createResources() {
 // The game (1.0.0: 0x71007eaf30) keeps tbnz w1 and tbnz w2 as two tests and computes x % 9 unsigned (umull) but z % 9 signed (smull). With the sign tests
 // next to each other (`x < 0 || z < 0 || x >= count || ...`) clang folds them into `orr` + one tbnz (SimplifyCFG's branch folding, then InstCombine) and makes
 // both modulos signed: 48 instructions against the game's 43. Testing each axis in turn, sign then count, keeps the two tests (the count load sits between
-// them, so the branches are not merged) and gives the game's umull/smull pair on its own (CorrelatedValuePropagation turns the x modulo into urem).
+// them, so the branches are not merged) and gives the game's umull/smull pair on its own (CorrelatedValuePropagation turns the x modulo into urem). The tests are
+// written negated because the copy inlined in updateIrrvolSlice has one instruction too many with the four failure tests.
 int DrIrrVolCascade::getSectorResourceIndex(int x, int z) const {
-  if (x < 0 || x >= unknown548 || z < 0 || z >= unknown54c) {
+  if (!(x >= 0 && x < unknown548 && z >= 0 && z < unknown54c)) {
     return -1;
   }
   if (x < unknown530 - 4 || x > unknown530 + 4 || z < unknown534 - 4 || z > unknown534 + 4) {
@@ -257,6 +277,184 @@ void DrIrrVolCascade::updateSectorResources(const mm::Vec3 &position) {
   m_drIrrVolResMan->update();
 }
 
+void DrIrrVolCascade::update(f32 height, const SHTerms &terms0, const SHTerms &terms1, const mm::Col3 &color, const mm::Vec3 &center, bool force, u32 buffer) {
+  unknown5e0 = buffer;
+  updateSectorResources(center);
+
+  int begin[3];
+  int end[3];
+  const int size[3] = {static_cast<int>(unknown5c0[0]), static_cast<int>(unknown5c0[1]), static_cast<int>(unknown5c0[2])};
+  mm::Vec3 snapped(0.0f, 0.0f, 0.0f);
+  if (unknown550[buffer] || force) {
+    calcSnappedWorldPos(snapped, center);
+    unknown8c0[buffer] = snapped;
+    unknown8a0[buffer] = snapped;
+    begin[0] = 0;
+    end[0] = size[0];
+    begin[1] = 0;
+    end[1] = size[1];
+    begin[2] = 0;
+    end[2] = size[2];
+  } else {
+    end[0] = end[1] = end[2] = 0;
+    begin[0] = begin[1] = begin[2] = 0;
+    calcSnappedWorldPos(snapped, center);
+    unknown8c0[buffer] = unknown8a0[buffer];
+    mm::Vec3 offset;
+    mm::Vec3 limit;
+    calcUVOffset(offset, limit, snapped);
+    mm::Vec3 previousOffset;
+    mm::Vec3 previousLimit;
+    calcUVOffset(previousOffset, previousLimit, unknown8a0[buffer]);
+    const int current[3] = {static_cast<int>(limit.x * size[0] + 0.5f), static_cast<int>(limit.y * size[1] + 0.5f), static_cast<int>(limit.z * size[2] + 0.5f)};
+    const int previous[3] = {static_cast<int>(previousLimit.x * size[0] + 0.5f), static_cast<int>(previousLimit.y * size[1] + 0.5f), static_cast<int>(previousLimit.z * size[2] + 0.5f)};
+    int axis = -1;
+    int first = 0;
+    int last = 0;
+    for (int i = 0; i < 3; i++) {
+      unknown004(i, current[i], previous[i], (&offset.x)[i], (&previousOffset.x)[i], size[i], axis, first, last);
+    }
+    if (axis >= 0) {
+      begin[0] = 0;
+      end[0] = unknown5c0[0];
+      begin[1] = 0;
+      end[1] = unknown5c0[1];
+      begin[2] = 0;
+      end[2] = unknown5c0[2];
+      begin[axis] = first;
+      end[axis] = last;
+      (&unknown8c0[buffer].x)[axis] = (&snapped.x)[axis];
+    }
+  }
+
+  // The game never sets the sixth argument of updateIrrvolSlice, which does not use it, but DrIrrVolMan::updateIrrVol still sets color for this function (0x71007ed680), so color
+  // was read here before dead argument elimination: the expression passed cannot be checked (ruling 6).
+  if (begin[0] != end[0] || begin[1] != end[1] || begin[2] != end[2]) {
+    updateIrrvolSlice(begin, end, buffer, terms0, terms1, mm::Vec3(color.r, color.g, color.b));
+  }
+
+  if (!unknown550[buffer] && !force) {
+    if (buffer == 0) {
+      // Both locals place a load as the game does: the resolution before the size here, the size before unknown888 below.
+      f32 count = unknown5c0[2];
+      f32 step = unknown5a0.z / count;
+      unknown888 = m_sCascadeInfo->unknown00.min.z + step * floorf((height - m_sCascadeInfo->unknown00.min.z) / step);
+    }
+    f32 top = snapped.z + unknown5a0.z * 0.5f;
+    if (unknown888 <= top && snapped.z - unknown5a0.z * 0.5f <= unknown888) {
+      mm::Vec3 offset;
+      mm::Vec3 limit;
+      calcUVOffset(offset, limit, snapped);
+      f32 v = limit.z + (unknown888 - (snapped.z + unknown5a0.z * -0.5f)) / unknown5a0.z;
+      if (v >= 1.0f) {
+        v += -1.0f;
+      }
+      int layer = static_cast<int>(floorf(size[2] * v));
+      const int next = layer + 1;
+      if (layer != begin[2] || next != end[2]) {
+        begin[0] = 0;
+        end[0] = unknown5c0[0];
+        begin[1] = 0;
+        end[1] = unknown5c0[1];
+        begin[2] = layer;
+        end[2] = next;
+        updateIrrvolSlice(begin, end, buffer, terms0, terms1, mm::Vec3(color.r, color.g, color.b));
+      }
+    }
+  }
+
+  mm::Vec3 corner = unknown8c0[buffer] - unknown5a0 * 0.5f;
+  calcSnappedWorldPos(m_irrVolEyeOffset, corner);
+  mm::Vec3 relative = m_irrVolEyeOffset - m_sCascadeInfo->unknown00.min;
+  mm::Vec3 uv(relative.x / unknown5a0.x, relative.y / unknown5a0.y, relative.z / unknown5a0.z);
+  mm::Vec3 fraction(frac(uv.x), frac(uv.y), frac(uv.z));
+  if (fraction.x < 0.0f) {
+    fraction.x += 1.0f;
+  }
+  if (fraction.y < 0.0f) {
+    fraction.y += 1.0f;
+  }
+  if (fraction.z < 0.0f) {
+    fraction.z += 1.0f;
+  }
+  m_irrVolUVOffset = fraction;
+
+  if (unknown550[buffer]) {
+    unknown550[buffer] = false;
+  }
+  unknown8a0[buffer] = unknown8c0[buffer];
+  mm::Vec3 volumeCorner = unknown8a0[buffer] - unknown5a0 * 0.5f;
+  mm::Vec3 volumeMin;
+  calcSnappedWorldPos(volumeMin, volumeCorner);
+  unknown560[buffer].set(volumeMin, volumeMin + unknown5a0);
+}
+
+void DrIrrVolCascade::updateIrrvolSlice(int *begin, int *end, u8 buffer, const SHTerms &terms0, const SHTerms &terms1, const mm::Vec3 &position) {
+  grlib::CGLibAcc3DTexture textures[3];
+  int nearest = -1;
+  for (int x = begin[0]; x < end[0]; x++) {
+    for (int y = begin[1]; y < end[1]; y++) {
+      for (int z = begin[2]; z < end[2]; z++) {
+        u32 wrappedX = x < 0 ? x + unknown5c0[0] : x;
+        u32 wrappedY = y < 0 ? y + unknown5c0[1] : y;
+        u32 wrappedZ = z < 0 ? z + unknown5c0[2] : z;
+        mm::Vec3 uv((wrappedX + 0.5f) / unknown5c0[0], (wrappedY + 0.5f) / unknown5c0[1], (wrappedZ + 0.5f) / unknown5c0[2]);
+        mm::Vec3 world;
+        calcWorldPosFromVolumeUV(world, uv);
+        u32 index = (wrappedX * unknown5c0[1] + wrappedY) * unknown5c0[2] + wrappedZ;
+        nearest = -1;
+        u32 sectorX = static_cast<u32>((world.x - m_sCascadeInfo->unknown00.min.x) / m_sCascadeInfo->unknown24);
+        if (sectorX > unknown548 - 1u) {
+          sectorX = unknown548 - 1u;
+        }
+        u32 sectorZ = static_cast<u32>((world.z - m_sCascadeInfo->unknown00.min.z) / m_sCascadeInfo->unknown24);
+        if (sectorZ > unknown54c - 1u) {
+          sectorZ = unknown54c - 1u;
+        }
+        DrIrrVolSector *sector = getSectorInstance(sectorX, sectorZ);
+        if (sector != nullptr) {
+          sector->searchNearestProbe(world, nearest);
+        }
+        unknown890[index] = nearest;
+      }
+    }
+  }
+  for (u32 i = 0; i < 3; i++) {
+    textures[i].lock(unknown5e8[buffer][i]);
+    for (int x = begin[0]; x < end[0]; x++) {
+      for (int y = begin[1]; y < end[1]; y++) {
+        for (int z = begin[2]; z < end[2]; z++) {
+          u32 wrappedX = x < 0 ? x + unknown5c0[0] : x;
+          u32 wrappedY = y < 0 ? y + unknown5c0[1] : y;
+          u32 wrappedZ = z < 0 ? z + unknown5c0[2] : z;
+          mm::Vec3 uv((wrappedX + 0.5f) / unknown5c0[0], (wrappedY + 0.5f) / unknown5c0[1], (wrappedZ + 0.5f) / unknown5c0[2]);
+          mm::Vec3 world;
+          calcWorldPosFromVolumeUV(world, uv);
+          nearest = unknown890[(wrappedX * unknown5c0[1] + wrappedY) * unknown5c0[2] + wrappedZ];
+          mm::Vec3 cell = world - m_sCascadeInfo->unknown00.min;
+          u32 sectorX = static_cast<u32>(cell.x / m_sCascadeInfo->unknown24);
+          if (sectorX > unknown548 - 1u) {
+            sectorX = unknown548 - 1u;
+          }
+          sectorX %= 9;
+          u32 sectorZ = static_cast<u32>(cell.z / m_sCascadeInfo->unknown24);
+          if (sectorZ > unknown54c - 1u) {
+            sectorZ = unknown54c - 1u;
+          }
+          DrIrrVolSector *sector = unknown20[static_cast<int>(sectorZ) % 9 + static_cast<int>(sectorX) * 9];
+          const SHTerms &terms = nearest < 0 ? terms1 : terms0;
+          if (nearest < 0) {
+            updateIrrVolByGlobalProbe(wrappedX, wrappedY, wrappedZ, i, terms, textures[i]);
+          } else {
+            sector->updateIrrVolByProbe(wrappedX, wrappedY, wrappedZ, i, *sector->getProbe(nearest), world, terms, position, textures[i]);
+          }
+        }
+      }
+    }
+    textures[i].unlock();
+  }
+}
+
 void DrIrrVolCascade::calcWorldPosFromVolumeUV(mm::Vec3 &result, const mm::Vec3 &uv) const {
   mm::Vec3 offset;
   mm::Vec3 limit;
@@ -269,8 +467,9 @@ void DrIrrVolCascade::calcWorldPosFromVolumeUV(mm::Vec3 &result, const mm::Vec3 
 
 void DrIrrVolCascade::calcSnappedWorldPos(mm::Vec3 &result, const mm::Vec3 &position) const {
   mm::Vec3 step(unknown5a0.x / unknown5c0[0], unknown5a0.y / unknown5c0[1], unknown5a0.z / unknown5c0[2]);
-  mm::Vec3 relative = position - m_sCascadeInfo->unknown00.min;
-  mm::Vec3 cell(floorf(relative.x / step.x), floorf(relative.y / step.y), floorf(relative.z / step.z));
+  mm::Vec3 cell(floorf((position.x - m_sCascadeInfo->unknown00.min.x) / step.x),
+                floorf((position.y - m_sCascadeInfo->unknown00.min.y) / step.y),
+                floorf((position.z - m_sCascadeInfo->unknown00.min.z) / step.z));
   mm::Vec3 scaled(step.x * cell.x, step.y * cell.y, step.z * cell.z);
   result = scaled + m_sCascadeInfo->unknown00.min;
 }

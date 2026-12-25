@@ -54,7 +54,8 @@ static_assert(offsetof(unknown025, unknown20) == 0x20, "");
 // Header of the navigation mesh resource stored by setupResource: the offsets resInfoUpdate (0x71008ef86c) and
 // resourceNaviUpdate (0x71008f01e4) read; the original type name is unknown.
 struct unknown024 {
-  u8 _00[0x08];
+  u8 _00[0x04];
+  u32 unknown04; // Inferred role: resource version, 0x1013; original member name unknown.
   u32 unknown08; // Inferred role: offset of the _NvMhAllReadObj entries; original member name unknown.
   u8 _0c[4];
   u32 unknown10; // Inferred role: offset of the _NvMhAllWorldHead entries; original member name unknown.
@@ -122,7 +123,7 @@ class NvmshResMan : public ml::IWorkEvent {
 public:
   NvmshResMan(mtl::ALLOC_HANDLE handle, int size1, int size2);
   ~NvmshResMan();
-  bool setupResource(const u8 *data, const char *name);
+  void setupResource(const u8 *data, const char *name);
   void releaseResource();
   void notResCall(int unknown);
   void calcCheckPiece();

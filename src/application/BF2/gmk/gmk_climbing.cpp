@@ -116,10 +116,6 @@ void GmkClimbing::updateIcon() {
     result.clear();
     mm::Vec3 start = getCameraPos();
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
     config.unknown10 = 0;
     config.unknown04 = 0x80000020;

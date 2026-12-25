@@ -49,6 +49,14 @@ public:
   virtual void update(const UpdateInfo &info);
   virtual void updateViewMatrix();
   void setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 roll);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: sets the scn camera. User: CameraLayer::push (0x71001570d0, 226 instructions), which checks the camera pointer before it reads the layer's scn camera; the plain assignment reads the right
+  // side first.
+  void setScnCamera(ml::ScnObjCam *camera) { unknown20 = camera; }
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: gets the priority. User: CameraLayer::push (0x71001570d0, 226 instructions), which reads it by value between the begin() and end() of the list and std::lower_bound; a local reads it before
+  // begin().
+  CAMERA_PRIO getPrio() const { return unknown28; }
 
   ml::ScnObjCam *unknown20; // Inferred role: scn camera, copied from CameraLayer::unknown38 by CameraLayer::push; original member name unknown.
   CAMERA_PRIO unknown28;    // Inferred role: prio; original member name unknown.

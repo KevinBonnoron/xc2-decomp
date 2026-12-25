@@ -32,6 +32,7 @@ public:
   WaveSource();
   virtual ~WaveSource();
   Result Init(void *data, size_t size);
+  Result PreLoadData(void *data, size_t size);
   Result Quit();
   Result PreLoad(IoStreamBase *stream, bool isStream);
   const unknown002 *GetAdpcmHeader(int index) const;

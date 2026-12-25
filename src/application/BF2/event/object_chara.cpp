@@ -228,7 +228,7 @@ bool ObjectChara::OnManiStartPos(IManiCallback::StartParam &param) {
 void ObjectChara::OnManiSetPos(IManiCallback::SetParam &param) {
   mm::Vec3 pos = param.matrix.unknown004();
   PosAxis axis = m_posAxis;
-  pos = DataManager::unknown001(axis.calcOrigMatInv(), pos.x, pos.y, pos.z);
+  pos = axis.calcOrigMatInv().unknown023(pos);
   axis.set(axis.getAxis(), pos);
   setPosAxis(axis);
 }
@@ -269,8 +269,8 @@ bool ObjectChara::OnManiStartTar(IManiCallback::StartParam &param) {
 }
 
 // Measured forms (1.0.0: 0x71001132cc, 239 instructions): TarAxis::calcOrigMatInv is defined in this unit, so LLVM infers readonly and nocapture on its this and forwards the local axis from registers
-// (a declaration only gives 238 instructions). DataManager::unknown002 takes the matrix by value: the game keeps the inverse of each branch in its own stack slot (0x80, 0x40, 0), while a const
-// reference parameter or a named local matrix lets the compiler share one slot (200 instructions). The angle branch copies the axis, then writes y and x of the local axis through a non-const
+// (a declaration only gives 238 instructions). The inverse stays the temporary of calcOrigMatInv: the game keeps the one of each branch in its own stack slot (0x80, 0x40, 0), while a named
+// local matrix lets the compiler share one slot (200 instructions). The angle branch copies the axis, then writes y and x of the local axis through a non-const
 // getTar(): the game stores the copied axis index and z before the calls and the two angles afterwards one field at a time (building a Vec3 and calling set() gives 240 instructions). Each branch ends
 // with its own setTar (the game stores m_tarAxis and loads m_charaObj per branch).
 void ObjectChara::OnManiSetTar(IManiCallback::SetParam &param) {
@@ -279,7 +279,7 @@ void ObjectChara::OnManiSetTar(IManiCallback::SetParam &param) {
   if (type < TarAxis::AXIS_UNKNOWN_4) {
     mm::Vec3 pos = param.matrix.unknown004();
     axis = m_tarAxis;
-    pos = DataManager::unknown002(axis.calcOrigMatInv(), pos.x, pos.y, pos.z);
+    pos = axis.calcOrigMatInv().unknown023(pos);
     axis.set(axis.getAxis(), pos);
     setTar(axis, -1.0f, static_cast<EVT_tarcvtype>(0), static_cast<EVT_aimtype>(0), -1.0f, -1.0f);
   } else if (type < TarAxis::AXIS_UNKNOWN_6) {
@@ -287,16 +287,14 @@ void ObjectChara::OnManiSetTar(IManiCallback::SetParam &param) {
     axis = m_tarAxis;
     pos = pos - getEyePos();
     mm::Mat44 mat = m_tarAxis.calcOrigMatInv();
-    f32 x = mat.rows[0][0] * pos.x + mat.rows[1][0] * pos.y + mat.rows[2][0] * pos.z;
-    f32 y = mat.rows[0][1] * pos.x + mat.rows[1][1] * pos.y + mat.rows[2][1] * pos.z;
-    f32 z = mat.rows[0][2] * pos.x + mat.rows[1][2] * pos.y + mat.rows[2][2] * pos.z;
-    axis.getTar().y = -atan2f(x, -z);
-    axis.getTar().x = atan2f(y, sqrtf(x * x + z * z));
+    mm::Vec3 local = mm::unknown019(mat, pos);
+    axis.getTar().y = -atan2f(local.x, -local.z);
+    axis.getTar().x = atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z));
     setTar(axis, -1.0f, static_cast<EVT_tarcvtype>(0), static_cast<EVT_aimtype>(0), -1.0f, -1.0f);
   } else if (type < mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() + TarAxis::AXIS_UNKNOWN_6) {
     mm::Vec3 pos = param.matrix.unknown004();
     axis = m_tarAxis;
-    pos = DataManager::unknown002(axis.calcOrigMatInv(), pos.x, pos.y, pos.z);
+    pos = axis.calcOrigMatInv().unknown023(pos);
     axis.set(axis.getAxis(), pos);
     setTar(axis, -1.0f, static_cast<EVT_tarcvtype>(0), static_cast<EVT_aimtype>(0), -1.0f, -1.0f);
   }

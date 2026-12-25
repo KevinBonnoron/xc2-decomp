@@ -2185,14 +2185,7 @@ void GfMenuObjUtil::changeCursorTarget(ui::UICtrlCursorSelect *cursor, u32 handl
 
 bool GfMenuObjUtil::getScreenPos(mm::Vec3 &screenPos, const mm::Vec3 &position) { return util::getScreenPos(screenPos, position); }
 
-void GfMenuObjUtil::convViewSpace(mm::Vec3 &viewPos, const mm::Vec3 &position) {
-  const mm::Mat44 &view = GfInfo::m_viewMat;
-  mm::Vec3 result;
-  result.x = position.x * view.rows[0][0] + position.y * view.rows[1][0] + position.z * view.rows[2][0] + view.rows[3][0];
-  result.y = position.x * view.rows[0][1] + position.y * view.rows[1][1] + position.z * view.rows[2][1] + view.rows[3][1];
-  result.z = position.x * view.rows[0][2] + position.y * view.rows[1][2] + position.z * view.rows[2][2] + view.rows[3][2];
-  viewPos = result;
-}
+void GfMenuObjUtil::convViewSpace(mm::Vec3 &viewPos, const mm::Vec3 &position) { viewPos = GfInfo::m_viewMat.unknown023(position); }
 
 void GfMenuObjUtil::placeObjectH(ui::UISelectObjList *list, const mm::Pnt<s16> &pos, u32 interval) {
   int count = list->getSize();

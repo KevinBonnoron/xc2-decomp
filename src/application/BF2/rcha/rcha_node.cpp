@@ -2,6 +2,8 @@
 
 #include "mm_mtl/fixstr.h"
 
+RchaNode::RchaNode() : unknown1990(0), unknown1994(0), unknown1998(0), unknown199c(0) {}
+
 u32 RchaNode::hashStr(const char *name) const {
   if (name == nullptr || *name == '\0') {
     return 0;

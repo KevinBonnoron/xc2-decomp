@@ -6,11 +6,11 @@
 
 namespace ssd {
 
-bool MemoryStream::IsOpen() const { return unknown20 != nullptr; }
+bool MemoryStream::IsOpen() const { return unknown00 != nullptr; }
 
 long MemoryStream::GetSize(u64 *size) const {
   SSD_ASSERT(size != nullptr, u"Assert : \"%s\" = nullptr, %s:%d", u"fileSize", u"D:/ssd/ssd51/ssd/sources/io/memory_stream.cpp", 0x76);
-  *size = unknown28;
+  *size = unknown08;
   return 0;
 }
 
@@ -18,21 +18,21 @@ long MemoryStream::Open(void *data, u64 size, OpenMode mode) {
   if (mode != OPEN_MODE_READ) {
     return -1;
   }
-  this->unknown20 = static_cast<u8 *>(data);
-  this->unknown28 = size;
+  this->unknown00 = data;
+  this->unknown08 = size;
   unknown30 = 0;
   return 0;
 }
 
 long MemoryStream::Close() {
-  unknown20 = nullptr;
+  unknown00 = nullptr;
   return 0;
 }
 
 long MemoryStream::Read(u64 size, void *buffer, u64 *readSize) {
   u64 accessSize = CheckAccessSize(size);
   if (accessSize != 0) {
-    memcpy(buffer, &unknown20[unknown30], accessSize);
+    memcpy(buffer, &static_cast<u8 *>(unknown00)[unknown30], accessSize);
     unknown30 += accessSize;
   }
   if (readSize != nullptr) {
@@ -50,7 +50,7 @@ long MemoryStream::Seek(SeekMode mode, u64 offset, u64 *position) {
     this->unknown30 = CheckAccessSize(offset);
   } else if (mode == SEEK_MODE_END) {
     u64 accessSize = CheckAccessSize(offset);
-    this->unknown30 = unknown28 - accessSize;
+    this->unknown30 = unknown08 - accessSize;
   }
   if (position != nullptr) {
     *position = this->unknown30;
@@ -72,9 +72,9 @@ u64 MemoryStream::CheckAccessSize(u64 size) {
   if (!IsOpen()) {
     return 0;
   }
-  if (this->unknown28 != 0) {
-    if (unknown30 + size >= this->unknown28) {
-      return this->unknown28 - unknown30;
+  if (this->unknown08 != 0) {
+    if (unknown30 + size >= this->unknown08) {
+      return this->unknown08 - unknown30;
     }
   }
   return size;

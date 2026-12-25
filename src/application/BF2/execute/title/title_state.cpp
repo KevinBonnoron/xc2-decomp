@@ -11,6 +11,7 @@
 #include "execute/title/title_state_select_option.h"
 #include "execute/title/title_state_to_title.h"
 #include "framework/render/render_param.h"
+#include "fw/fw_debug.h"
 #include "fw/fw_pad.h"
 #include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_game.h"
@@ -26,6 +27,7 @@
 #include "gf/game/gf_game_save.h"
 #include "gf/game/gf_game_util_save_data.h"
 #include "gf/game/sequential_play/gf_sequential_play.h"
+#include "gf/gf_info.h"
 #include "gf/gf_manager.h"
 #include "gf/map/gf_map_manager.h"
 #include "gf/menu/object/gf_menu_obj_ev_theater.h"
@@ -363,6 +365,77 @@ bool TitleStateDebugSaveContinue::updateButton(TitleMain *main) {
     return true;
   }
   return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Top of the slot list, from the height of the screen. User: TitleStateDebugSaveContinue::renderSelectInfo (0x7100147b8c), which divides in 16 bits (`and w8, w0, #0x8000`,
+// `add w8, w0, w8, lsr #15`) and subtracts 220 before the line offset is added. Forms tried without it: a s16 local or a mm::Pnt<s16> member halved in place (32 bit division
+// or the line offset kept in the upper half), a helper that only halves with the subtraction outside (179 instructions, 220 folded into the offset; 4 forms).
+static s16 getSlotListTop(s16 screenHeight) { return screenHeight / 2 - 220; }
+
+void TitleStateDebugSaveContinue::renderSelectInfo(TitleMain *main) {
+  for (u32 i = 0; i < SLOT_UNKNOWN_21; i++) {
+    int x = (static_cast<s16>(gf::GfScreenW()) - 190) / 2;
+    s16 y = getSlotListTop(gf::GfScreenH()) + i * 25;
+    mm::mtl::FixStr<128> str;
+    if (i < 10) {
+      str.format("Load data %d", i);
+      if (unknown18[i].unknown08) {
+        fw::debug::drawFontColor(mm::Col4::yellow);
+        mm::mtl::FixStr<128> line;
+        mm::mtl::FixStr<16> month;
+        mm::mtl::FixStr<16> day;
+        mm::mtl::FixStr<16> hour;
+        mm::mtl::FixStr<16> minute;
+        mm::mtl::FixStr<16> second;
+        const gf::RealTime &time = unknown18[i].m_realTime;
+        if (time.unknown05_7 < 10) {
+          month.format("0%d", time.getMonth());
+        } else {
+          month.format("%d", time.getMonth());
+        }
+        if (time.unknown04_1 < 10) {
+          day.format("0%d", time.getDay());
+        } else {
+          day.format("%d", time.getDay());
+        }
+        if (time.unknown03_4 < 10) {
+          hour.format("0%d", time.getHour());
+        } else {
+          hour.format("%d", time.getHour());
+        }
+        if (time.unknown02_6 < 10) {
+          minute.format("0%d", time.getMinute());
+        } else {
+          minute.format("%d", time.getMinute());
+        }
+        if (time.unknown02_0 < 10) {
+          second.format("0%d", time.getSecond());
+        } else {
+          second.format("%d", time.getSecond());
+        }
+        line.format(" [%4d/%s/%s %s:%s:%s]", time.unknown06_3, month.c_str(), day.c_str(), hour.c_str(), minute.c_str(), second.c_str());
+        str += line.c_str();
+      } else {
+        fw::debug::drawFontColor(mm::Col4::gray);
+      }
+    } else {
+      fw::debug::drawFontColor(mm::Col4::yellow);
+      str.format("Load Chapter %d", i - 8);
+    }
+    fw::debug::drawFont(x, y, str.c_str());
+    if (i == unknown168) {
+      fw::debug::drawFontColor(mm::Col4::white);
+      fw::debug::drawFont(x - 20, y, "*");
+      fw::debug::drawFontColor(mm::Col4::yellow);
+    }
+  }
+}
+
+void TitleStateDebugSaveContinue::update(TitleMain *main, const fw::UpdateInfo &info) {
+  if (!updateCheck(main) && !updateButton(main)) {
+    renderSelectInfo(main);
+  }
 }
 
 void TitleStatePlayEvent::enter(TitleMain *main, ai::State *previous) {

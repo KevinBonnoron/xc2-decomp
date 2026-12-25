@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "dr/dr_res_list_head.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace grlib {
@@ -18,6 +19,18 @@ struct unknown002 {
   u32 unknown00; // Inferred role: node count; original member name unknown.
 };
 
+// Inferred role: shadow node of the work buffer; original name unknown.
+struct unknown960 {
+  mm::Vec3 unknown00; // Inferred role: position relative to the view; original member name unknown.
+  mm::Vec3 unknown10; // Inferred role: offset relative to the view; original member name unknown.
+  u16 unknown20;      // Inferred role: flags; original member name unknown.
+  f32 unknown24;      // Inferred role: radius; original member name unknown.
+  f32 unknown28;      // Inferred role: offset; original member name unknown.
+  f32 unknown2c;      // Inferred role: strength; original member name unknown.
+};
+
+static_assert(sizeof(unknown960) == 0x30, "");
+
 class DrMdoSmlShadowObj {
 public:
   DrMdoSmlShadowObj(int viewNum, const u8 *data, DrMan *man);
@@ -33,7 +46,7 @@ public:
   DrMdoSmlShadowObj *unknown08; // Inferred role: next; original member name unknown.
   const unknown002 *unknown10;  // Inferred role: shadow data; original member name unknown.
   void *unknown18;              // Inferred role: shadow work buffer; original member name unknown.
-  void *unknown20;              // Inferred role: shadow work buffer in use; original member name unknown.
+  unknown960 *unknown20;        // Inferred role: shadow work buffer in use; original member name unknown.
   u16 unknown28;                // Inferred role: flags; original member name unknown.
   s16 unknown2a;                // Inferred role: view number; original member name unknown.
 };

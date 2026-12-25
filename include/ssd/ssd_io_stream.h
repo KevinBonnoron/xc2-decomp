@@ -2,11 +2,10 @@
 #include <stddef.h>
 
 #include "ssd/ssd_sound.h"
+#include "ssd/ssd_text.h"
 #include "types.h"
 
 namespace ssd {
-
-class TextRef;
 
 class IoStreamBase : public Object {
 public:
@@ -42,9 +41,10 @@ public:
   u64 unknown18; // Inferred role: cleared by the constructor; original member name unknown.
 };
 
-class MemoryStream : public IoStreamBase {
+// The block is a base: the game zeroes it before it stores the vtable of the stream (PreLoadData, 0x710099b2b8).
+class MemoryStream : public IoStreamBase, public MemoryBlock {
 public:
-  MemoryStream() : unknown20(nullptr), unknown28(0) {}
+  MemoryStream() : MemoryBlock{nullptr, 0} {}
   bool IsOpen() const override;
   long Open(void *data, u64 size, OpenMode mode) override;
   long Close() override;
@@ -56,13 +56,11 @@ public:
   long GetPosition(u64 *position) const override;
   u64 CheckAccessSize(u64 size) override;
 
-  u8 *unknown20; // Inferred role: data; original member name unknown.
-  u64 unknown28; // Inferred role: size; original member name unknown.
-  u64 unknown30; // Inferred role: position; original member name unknown.
+  using MemoryBlock::unknown08; // Object has a member of the same name.
+  u64 unknown30;                // Inferred role: position; original member name unknown.
 };
 
 static_assert(offsetof(IoStreamBase, unknown18) == 0x18, "");
-static_assert(offsetof(MemoryStream, unknown20) == 0x20, "");
 static_assert(offsetof(MemoryStream, unknown30) == 0x30, "");
 
 } // namespace ssd

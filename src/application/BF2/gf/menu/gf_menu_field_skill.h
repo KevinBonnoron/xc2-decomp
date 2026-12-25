@@ -133,12 +133,11 @@ public:
     mm::mtl::FixedVector<BladeSkillInfo, 30> unknown08; // Role and original member name unknown.
     u8 *unknown100;                                     // Role and original member name unknown; handed to OpenResultParam::unknown08 as a pointer by StateDispResult::onEnter (0x71003baf54).
     u32 unknown108;                                     // Role and original member name unknown.
-    u8 _10c[0x110 - 0x10c];
-    u8 *unknown110;                                 // Role and original member name unknown; evalSumFs stores the gimmick name table.
-    u32 unknown118;                                 // Role and original member name unknown.
-    u32 unknown11c;                                 // Role and original member name unknown; read by StateDispResult::onEnter (0x71003baf54).
-    mm::mtl::FixedVector<unknown001, 2> unknown120; // Role and original member name unknown.
-    u32 unknown130;                                 // Role and original member name unknown.
+    u8 *unknown110;                                     // Role and original member name unknown; evalSumFs stores the gimmick name table.
+    u32 unknown118;                                     // Role and original member name unknown.
+    u32 unknown11c;                                     // Role and original member name unknown; read by StateDispResult::onEnter (0x71003baf54).
+    mm::mtl::FixedVector<unknown001, 2> unknown120;     // Role and original member name unknown.
+    u32 unknown130;                                     // Role and original member name unknown.
   };
 
   // Inferred role: element of unknown1c0; original type name unknown.

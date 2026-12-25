@@ -21,6 +21,25 @@ DrResMdoPosInstAnm::DrResMdoPosInstAnm(const MdsInstAnmObj *anm, const u8 *data,
   unknown152 = anm->unknown3e;
 }
 
+void DrResMdoPosInstAnm::setup(f32 frame) {
+  unknown20 = *m_mdsPosKeepData;
+  getAnmMatrix(&unknown110, frame);
+  memcpy(&unknown90[0], &unknown110, sizeof(mm::Mat44));
+  memcpy(&unknown90[1], &unknown110, sizeof(mm::Mat44));
+  unknown150 = 0;
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      unknown20.unknown00.rows[i][j] = unknown110.rows[i][j];
+    }
+  }
+  mm::Vec3 center = unknown110.unknown023(*reinterpret_cast<const mm::Vec3 *>(m_mdsPosKeepData->unknown50));
+  unknown20.unknown50[2] = center.z;
+  unknown20.unknown50[1] = center.y;
+  unknown20.unknown50[0] = center.x;
+  mm::Vec3 axis = mm::unknown019(unknown110, mm::Vec3(0.0f, 0.0f, 1.0f));
+  unknown20.unknown4c = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z) * m_mdsPosKeepData->unknown4c;
+}
+
 void DrResMdoPosInstAnm::update() {
   if (unknown150 & (1 << DrMan::s_nDblMemIdx)) {
     memcpy(&unknown110, &unknown20.unknown00, sizeof(mm::Mat44));

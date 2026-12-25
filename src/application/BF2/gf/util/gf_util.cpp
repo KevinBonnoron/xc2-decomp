@@ -38,12 +38,7 @@ void getDeviceCoordToViewLocal(mm::Vec3 &local, const mm::Mat44 &frustum, const 
 bool getHitCollision(mm::Vec3 &hit, const mm::Vec3 &start, const mm::Vec3 &end) {
   fw::TColiCheckResult<256> result;
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
   config.unknown10 = 1;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown00 = 9;
   if (!fw::ColiCheck::testLine(result, start, end, config)) {
     return false;
@@ -56,12 +51,7 @@ bool getHitCollision(mm::Vec3 &hit, const mm::Vec3 &start, const mm::Vec3 &end) 
 bool getUnderHitCollision(mm::Vec3 &hit, const mm::Vec3 &position, f32 distance) {
   fw::TColiCheckResult<256> result;
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
   config.unknown10 = 1;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown00 = 9;
   mm::Vec3 end = position + mm::Vec3(0.0f, -distance, 0.0f);
   if (!fw::ColiCheck::testLine(result, position, end, config)) {
@@ -75,12 +65,7 @@ bool getUnderHitCollision(mm::Vec3 &hit, const mm::Vec3 &position, f32 distance)
 bool getUpperHitCollision(mm::Vec3 &hit, const mm::Vec3 &position, f32 distance) {
   fw::TColiCheckResult<256> result;
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
   config.unknown10 = 1;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown00 = 9;
   mm::Vec3 end = position + mm::Vec3(0.0f, distance, 0.0f);
   if (!fw::ColiCheck::testLine(result, position, end, config)) {

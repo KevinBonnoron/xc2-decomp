@@ -171,8 +171,9 @@ static_assert(offsetof(FxParam, unknown10) == 0x10, "");
 static_assert(offsetof(FxParam, unknown14) == 0x14, "");
 static_assert(sizeof(FxParam) == 0x18, "");
 
-// Inferred role: efb section header holding the offset of its data; original name unknown.
-struct unknown001 {
+// Inferred role: efb section header holding the offset of its data; original name unknown. Aligned to 8: parse_efs (0x71009357e0)
+// reads unknown08 and unknown0c with one 64-bit load.
+struct alignas(8) unknown001 {
   u32 unknown00; // Inferred role: magic "efb0"; original member name unknown.
   u8 _04[0x08 - 0x04];
   u8 unknown08; // Inferred role: section type; original member name unknown.

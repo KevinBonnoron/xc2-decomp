@@ -33,10 +33,7 @@ DrPixlShadowObjDir::~DrPixlShadowObjDir() {
 static mm::Vec3d unprojectCorner(const mm::Mat44d &matrix, const mm::Vec3d *corners, int index) {
   const mm::Vec3d &corner = corners[index];
   f64 w = corner.x * matrix.rows[0][3] + corner.y * matrix.rows[1][3] + corner.z * matrix.rows[2][3] + matrix.rows[3][3];
-  f64 x = corner.x * matrix.rows[0][0] + corner.y * matrix.rows[1][0] + corner.z * matrix.rows[2][0] + matrix.rows[3][0];
-  f64 y = corner.x * matrix.rows[0][1] + corner.y * matrix.rows[1][1] + corner.z * matrix.rows[2][1] + matrix.rows[3][1];
-  f64 z = corner.x * matrix.rows[0][2] + corner.y * matrix.rows[1][2] + corner.z * matrix.rows[2][2] + matrix.rows[3][2];
-  mm::Vec3d position(x, y, z);
+  mm::Vec3d position = matrix.unknown015(corner);
   if (!(::fabs(w) <= 1e-13)) {
     f64 scale = 1.0 / w;
     position.x = scale * position.x;
@@ -44,18 +41,6 @@ static mm::Vec3d unprojectCorner(const mm::Mat44d &matrix, const mm::Vec3d *corn
     position.z = scale * position.z;
   }
   return position;
-}
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
-// symbol. Role: point times matrix, storing z first as in DrCalcClipWorkPlane::setMatrix; user DrPixlShadowObjDir::debugInfo (0x7100864644).
-// Mat44::unknown023 assigned to the point gives 48 differing rows.
-static void transformPoint(mm::Vec3 &result, const mm::Mat44 &matrix, f32 px, f32 py, f32 pz) {
-  const f32 x = px * matrix.rows[0][0] + py * matrix.rows[1][0] + pz * matrix.rows[2][0] + matrix.rows[3][0];
-  const f32 y = px * matrix.rows[0][1] + py * matrix.rows[1][1] + pz * matrix.rows[2][1] + matrix.rows[3][1];
-  const f32 z = px * matrix.rows[0][2] + py * matrix.rows[1][2] + pz * matrix.rows[2][2] + matrix.rows[3][2];
-  result.z = z;
-  result.x = x;
-  result.y = y;
 }
 
 void DrPixlShadowObjDir::debugInfo() {
@@ -80,68 +65,68 @@ void DrPixlShadowObjDir::debugInfo() {
   for (int i = 0; i < 2; i++) {
     if (isZ) {
       debDraw->begin(7, 4);
-      transformPoint(point, matrix, -half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
-      transformPoint(point, matrix, -half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, half, depths[i]));
       debDraw->add(point);
-      transformPoint(point, matrix, half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, half, depths[i]));
       debDraw->add(point);
-      transformPoint(point, matrix, half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, -half, depths[i]));
       debDraw->add(point);
     } else {
       debDraw->begin(3, 5);
-      transformPoint(point, matrix, -half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
-      transformPoint(point, matrix, -half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, half, depths[i]));
       debDraw->add(point);
-      transformPoint(point, matrix, half, half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, half, depths[i]));
       debDraw->add(point);
-      transformPoint(point, matrix, half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(half, -half, depths[i]));
       debDraw->add(point);
-      transformPoint(point, matrix, -half, -half, depths[i]);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
       debDraw->add(point);
     }
     debDraw->end();
   }
   if (isZ) {
     debDraw->begin(6, 10);
-    transformPoint(point, matrix, -half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[1]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[1]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[1]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
   } else {
     debDraw->begin(3, 8);
-    transformPoint(point, matrix, -half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, -half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, -half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[1]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[1]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, half, depths[0]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[0]));
     debDraw->add(point);
-    transformPoint(point, matrix, -half, half, depths[1]);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[1]));
     debDraw->add(point);
   }
   debDraw->end();
@@ -167,7 +152,7 @@ void DrPixlShadowObjDir::debugInfo() {
     points[i].y = position.y;
     points[i].z = position.z;
   }
-  transformPoint(point, unknown2c0, 0.0f, 0.0f, 0.0f);
+  unknown2c0.unknown031(point, mm::Vec3(0.0f, 0.0f, 0.0f));
   if (isZ) {
     debDraw->begin(6, 5);
     debDraw->add(point);

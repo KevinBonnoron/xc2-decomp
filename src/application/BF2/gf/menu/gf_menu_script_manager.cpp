@@ -77,6 +77,21 @@ bool GfMenuScriptManager::regist(const char *script, u32 handle, u32 id) {
   return true;
 }
 
+bool GfMenuScriptManager::unregist(const char *script, u32 handle) {
+  GfMenuScriptManager *manager = get();
+  for (unknown002 &info : manager->unknown10) {
+    if (strcmp(info.unknown04.c_str(), script) == 0 && info.unknown4c == handle) {
+      GfScriptManager::destroyScript(info.unknown00);
+      ui::UIEventManager::get()->removeObjectListener(info.unknown4c);
+      manager->freeSlot(info.unknown00);
+      manager->unknown10.erase(&info);
+      return true;
+    }
+  }
+
+  return false;
+}
+
 bool GfMenuScriptManager::getEmptySlot(u32 &slot) {
   for (u32 i = 0; i < 32; i++) {
     if (!unknown4018[i].unknown04) {

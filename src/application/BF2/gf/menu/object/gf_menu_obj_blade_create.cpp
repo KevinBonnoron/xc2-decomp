@@ -14,7 +14,6 @@
 #include "gf/data/gf_data_save.h"
 #include "gf/data/gf_item_id.h"
 #include "gf/game/blade/gf_blade_manager.h"
-#include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/sequential_play/gf_play_command.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
@@ -171,21 +170,6 @@ static void unknown027(ui::UIObjectAcc &page, mm::mtl::FixStr<32> &name, const c
   }
 }
 
-// Inferred role: transforms a point by a matrix (row vector convention); original name unknown. Shared by GfMenuBladeCreateCamera::update (0x71003fddb0) and seqCreateBuildBlade
-// (0x71003fc7e0). The same statements as GfMenuObjUtil::convViewSpace (another unit, on the view matrix of GfInfo; the gmk_base.h helpers build their own matrix). Measured (ruling 8, P4): a helper
-// that returns the point (`position = unknown029(position, matrix)`, a returned `mm::Vec3(...)` or a returned local copied back) gives 217 instructions in update, the game's count but not its
-// schedule of the fadds and fmuls (NO MATCH), and 296 in seqCreateBuildBlade (the game's 298); a helper that stores into the point matches both, only with the stores in the order z, x, y
-// (`point = result` does not match in update).
-static void unknown029(mm::Vec3 &point, const mm::Mat44 &matrix) {
-  mm::Vec3 result;
-  result.x = point.x * matrix.rows[0][0] + point.y * matrix.rows[1][0] + point.z * matrix.rows[2][0] + matrix.rows[3][0];
-  result.y = point.x * matrix.rows[0][1] + point.y * matrix.rows[1][1] + point.z * matrix.rows[2][1] + matrix.rows[3][1];
-  result.z = point.x * matrix.rows[0][2] + point.y * matrix.rows[1][2] + point.z * matrix.rows[2][2] + matrix.rows[3][2];
-  point.z = result.z;
-  point.x = result.x;
-  point.y = result.y;
-}
-
 // The camera functions sit between the listeners of this unit in the game (setRotY at 0x71003f997c, constructor at 0x71003fdd00), and the listeners
 // and the constructor of the menu object inline them, so the camera is defined in this file.
 // Inferred role: camera priority of the blade creation; original name unknown.
@@ -244,7 +228,7 @@ void GfMenuBladeCreateCamera::getCurrent(mm::Vec3 &position, mm::Vec3 &target) {
 // - The identity matrix is copied into a local before the rotation matrix is built, so its sixteen loads come before the sinf and cosf calls.
 // - `if (time >= duration)` first: the game's branch is `b.ge` (ordered), where `time < duration` gives `b.pl`.
 // - The lerp is `curve * (target - start) + start`: it gives the game's load order of the two rotations.
-// - The transformation of the position is the shared helper unknown029 (the call forms measured there).
+// - The transformation of the position is mm::Mat44::unknown031.
 void GfMenuBladeCreateCamera::update(const fw::UpdateInfo &info) {
   mm::Vec3 position = unknownb0;
   mm::Vec3 rotation = unknownc0;
@@ -267,7 +251,7 @@ void GfMenuBladeCreateCamera::update(const fw::UpdateInfo &info) {
   mm::Mat44 rotationMatrix;
   rotationMatrix.setRotY(angle);
   matrix = matrix * rotationMatrix;
-  unknown029(position, matrix);
+  matrix.unknown031(position, position);
   rotation.y += angle;
   updateLookAt(position, rotation);
   unknownd0 = position;
@@ -369,7 +353,6 @@ void GfMenuObjBladeCreate::initialize() {
     m_pageContext.m_menuModelView = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfMenuModelView(acc.searchChild("SCR_mdl_view"), 1);
     {
       GfMenuDriverList::PartySetup partySetup;
-      partySetup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
       partySetup.unknown18 = true;
       partySetup.m_setupParam.unknown08 = 4;
       m_pageContext.unknown40 = GfMenuDriverList::create();
@@ -779,7 +762,7 @@ bool GfMenuObjBladeCreate::seqCreatePlayJingle() {
 // - The transform starts as {Vec3::zero, Quat::identity} before the loop (0x71003f85ac..85d8). Per driver the quaternion identity is stored first (0x71003f86c8), then the point
 //   (0, 0, 1) (0x71003f86d0..86d4), before the first sinf call (0x71003f8718): with the stores after the matrix the point folds to constants (474 instructions).
 // - The matrix is the identity copied into a local first, then `matrix = matrix * rotationMatrix` (`Mat44::identity * rotationMatrix` gives 457 instructions), the point goes through
-//   the shared helper unknown029 and the quaternion is mm::unknown005 (the same forms as seqCreateBuildBlade and GfMenuBladeCreateCamera::update).
+//   mm::Mat44::unknown031 and the quaternion is mm::unknown005 (the same forms as seqCreateBuildBlade and GfMenuBladeCreateCamera::update).
 // - The camera index is the inlined getDriverCameraIndex (search loop 0x71003f8970..8988). Its result is compared with -1 before the camera loop (`cbz w8` at 0x71003f898c on the
 //   trip count of the search loop, which skips the loop): without the guard it has 478 instructions, and with `camera = index * 5` before the guard the game's three counters of the
 //   loop (w21 = -j, w27 = running camera, w20 = first camera) do not come out (483 instructions, other spill slots).
@@ -808,7 +791,7 @@ bool GfMenuObjBladeCreate::seqCreateDriverObj() {
       mm::Mat44 rotationMatrix;
       rotationMatrix.setRotY(angle);
       matrix = matrix * rotationMatrix;
-      unknown029(transform.unknown00, matrix);
+      matrix.unknown031(transform.unknown00, transform.unknown00);
       mm::unknown005(transform.unknown10, mm::Vec3(0.0f, angle, 0.0f));
       u32 index = getDriverCameraIndex(driver);
       if (index != 0xffffffff) {
@@ -827,7 +810,7 @@ bool GfMenuObjBladeCreate::seqCreateDriverObj() {
             rotation = m_pageContext.m_menuModelView->getCameraRot(target);
           }
           position.z += 1.0f;
-          unknown029(position, matrix);
+          matrix.unknown031(position, position);
           m_pageContext.m_menuModelView->setCameraPos(target, position);
           m_pageContext.m_menuModelView->setCameraRotY(target, angle + rotation.y);
         }
@@ -1153,7 +1136,7 @@ bool GfMenuObjBladeCreate::seqCreateWaitFade() { return !GfMenuManager::isFading
 //   game's operand order (identity element on the left, `t3 + (t2 + (t1 + t0))`); `Mat44::identity * rotation` gives the other order (315 instructions).
 // - The offset is stored component by component in both arms (SimplifyCFG sinks the equal x and y stores): a `Vec3(0, 0, select)` temporary turns the
 //   select into an integer select (303 instructions).
-// - The point goes through the shared helper unknown029 (the call forms measured there).
+// - The point goes through mm::Mat44::unknown031.
 // - The first store of the quaternion is the identity (0x71003fc89c, P3), then the driver's quaternion (0x71003fc8a4).
 // - Single-use locals (P2, each measured inline): `driver` is read before the model view is loaded (0x71003fc87c then 0x71003fc880), inline in the findGfObj call it gives 299 instructions;
 //   `driverTransform` is the result of the call at 0x71003fc88c, read after the identity copy (0x71003fc8a4), inline it does not match (298 instructions, other schedule); `blade` is loaded
@@ -1184,7 +1167,7 @@ bool GfMenuObjBladeCreate::seqCreateBuildBlade() {
   mm::Mat44 rotation;
   mm::unknown001(rotation, transform.unknown10);
   matrix = matrix * rotation;
-  unknown029(transform.unknown00, matrix);
+  matrix.unknown031(transform.unknown00, transform.unknown00);
   m_pageContext.m_menuModelView->addBladeObject(blade, transform);
   unknown1144 = 0;
   unknownaf8.unknown002(&GfMenuObjBladeCreate::seqWaitLoading);

@@ -2,12 +2,14 @@
 
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
 #include "gf/gf_allocator.h"
+#include "gf/gf_info.h"
 #include "gf/menu/adapter/gf_menu_achievement_adapter.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "types.h"
@@ -216,6 +218,58 @@ void GfMenuObjBladeKizunaRing::MainListener::reciveEvent(const ui::EventData &ev
   case GfMenuTypes::unknown003_34:
     GfMenuObjOperationInfo::close();
     setFadeOut(handle);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjBladeKizunaRing::DetailListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  ui::UIObjectAcc owner(m_menuObjBladeKizunaRing->unknown18);
+  switch (event.unknown00) {
+  case 1:
+    setupDetail(acc);
+    m_menuObjBladeKizunaRing->unknown40 = false;
+    acc.setDisp(false);
+    break;
+  case GfMenuTypes::unknown003_33: {
+    mm::Pnt<s16> pos = m_menuObjBladeKizunaRing->unknown38;
+    mm::Rect<s16> rect;
+    ui::UIObjectAcc(handle).getRect(rect, 2);
+    u16 x = pos.x;
+    u16 y = pos.y;
+    if (pos.x > GfInfo::m_nScreenW / 2) {
+      pos.x = x - rect.width;
+    } else {
+      pos.x = m_menuObjBladeKizunaRing->unknown3c + x;
+    }
+    if (pos.y > GfInfo::m_nScreenH / 2) {
+      pos.y -= rect.height;
+    } else {
+      pos.y = m_menuObjBladeKizunaRing->unknown3e + y;
+    }
+    mm::Rect<s16> area;
+    ui::UIObjectAcc(owner.searchChild("IMG_ring_frame")).getRect(area, 3);
+    if (pos.y < area.y) {
+      pos.y = area.y;
+    } else {
+      int bottom = pos.y + rect.height;
+      if (area.y + area.height < bottom) {
+        pos.y = area.y + area.height - rect.height;
+      }
+    }
+    acc.setPos(pos);
+    m_menuObjBladeKizunaRing->unknown40 = true;
+    GfMenuObject::hookCtrlEvent(handle, GfMenuObjUtil::setCommonFadeIn(handle, 1, false));
+    break;
+  }
+  case GfMenuTypes::unknown003_34:
+    if (m_menuObjBladeKizunaRing->unknown40) {
+      m_menuObjBladeKizunaRing->unknown40 = false;
+      GfMenuObject::hookCtrlEvent(handle, GfMenuObjUtil::setCommonFadeOut(handle, 2, false));
+    }
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);

@@ -139,8 +139,6 @@ void PlayerCamera::createReflection(fw::Reflection *reflection, const char *name
 static bool unknown007; // Inferred role: onActivate already ran, cleared by the constructor and setOnceOff; original variable name unknown.
 
 // Forms of the constructor (1.0.0: 0x71001d9678, 281 instructions), each measured against the game:
-// - ColiCheckConfig has no constructor (functions of the game set only some of its fields): the game stores its defaults (0xb, -1, 0, 0, 2, 0, 0) in the initializers, so they are written as
-//   an aggregate.
 // - the stores of the two configs after the camera clip distances are written 00, 10, 04 of each: another order gives the scheduler's other order of the two constants (-9 and -10 as `orr`).
 // - `rootHeight` makes the game's order of the two `scvtf` (height first): with both conversions in the division the width goes first.
 // - the sums of the speed rows are converted from u32 (`ucvtf`); the cast of the u8 to f32 gives `scvtf`.
@@ -148,9 +146,8 @@ PlayerCamera::PlayerCamera(fw::ParamAdapter &param)
     : fw::Camera(static_cast<fw::CAMERA_PRIO>(55)), m_GF_OBJ_HANDLE(unknown020), m_paramAdapter(param), unknownb8(0.0f), m_saveYaw(0.0f), unknownc0(0.0f), m_savePitch(0.0f), unknownc8(0.0f),
       unknowncc(0.0f), unknownd0(0.0f), m_saveDistance(0.0f), unknownd8(0.0f), m_saveHeight(0.0f), unknowne0(0.0f), unknowne4(0.0f), m_saveSide(1), unknownec(0.0f), unknownf0(0.0f), unknownf4(0.0f),
       unknownf8(0.0f), unknown100(mm::Vec3::zero), unknown110(mm::Vec3::zero), m_manual(false), unknown121(false), unknown122(false), unknown123(false), unknown124(false), unknown125(false),
-      unknown126(false), unknown127(false), unknown128(0), unknown12c{0xb, 0xffffffff, 0.0f, 0.0f, 2, false, false}, unknown144{0xb, 0xffffffff, 0.0f, 0.0f, 2, false, false},
-      unknown5180(mm::Vec3::zero), unknown5190(false), unknown51a0(mm::Vec3::zero), unknown51b0(0.0f), unknown52c0(1.0f), unknown52c4(RESET_CAMERA_WALL_TIMING_UNKNOWN_1), unknown52c8(false),
-      unknown52cc(0.0f), unknown52d0(0.0f) {
+      unknown126(false), unknown127(false), unknown128(0), unknown5180(mm::Vec3::zero), unknown5190(false), unknown51a0(mm::Vec3::zero), unknown51b0(0.0f), unknown52c0(1.0f),
+      unknown52c4(RESET_CAMERA_WALL_TIMING_UNKNOWN_1), unknown52c8(false), unknown52cc(0.0f), unknown52d0(0.0f) {
   m_nearClip = 0.4f;
   m_farClip = 80000.0f;
   unknown12c.unknown00 = 9;

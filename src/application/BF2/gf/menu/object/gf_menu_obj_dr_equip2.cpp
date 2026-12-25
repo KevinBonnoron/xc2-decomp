@@ -87,7 +87,6 @@ void GfMenuObjDrEquip2::initialize() {
   m_menuDriverList = GfMenuDriverList::create();
   GfMenuDriverList::PartySetup setup;
   setup.m_setupParam.unknown08 = 1;
-  setup.unknown18 = false;
   setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
   m_menuDriverList->setupFromParty(setup);
   unknown60 = GfMenuCallContext::create();

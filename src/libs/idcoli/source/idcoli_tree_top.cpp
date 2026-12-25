@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "idcoli/idcoli.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -59,6 +60,54 @@ void IDColiTreeTop::begin() {
   unknown00 = mm::Vec3(-1000000.0f, -1000000.0f, -1000000.0f);
   unknown10 = mm::Vec3(1000000.0f, 1000000.0f, 1000000.0f);
   unknown160 &= ~1;
+}
+
+void IDColiTreeTop::end() {
+  if ((unknown160 & 1) == 0) {
+    unknown00 = mm::Vec3(64.0f, 64.0f, 64.0f);
+    unknown10 = mm::Vec3(-64.0f, -64.0f, -64.0f);
+    return;
+  }
+  for (s32 i = 0; i < 3; i++) {
+    f32 &max = (&unknown00.x)[i];
+    f32 &min = (&unknown10.x)[i];
+    s32 maxValue = static_cast<s32>(max) + 1;
+    s32 maxRest = maxValue % 32;
+    s32 roundedMax;
+    if (maxValue < 0) {
+      roundedMax = maxValue - maxRest;
+    } else if (maxRest != 0) {
+      roundedMax = maxValue + 32 - maxRest;
+    } else {
+      roundedMax = maxValue;
+    }
+    max = static_cast<f32>(roundedMax);
+    s32 minValue = static_cast<s32>(min) - 1;
+    s32 minRest = minValue % 32;
+    s32 roundedMin;
+    if (minValue < 0) {
+      if (minRest != 0) {
+        roundedMin = minValue - 32 - minRest;
+      } else {
+        roundedMin = minValue;
+      }
+    } else {
+      roundedMin = minValue - minRest;
+    }
+    min = static_cast<f32>(roundedMin);
+  }
+  f32 dx = unknown00.x - unknown10.x;
+  f32 dy = unknown00.y - unknown10.y;
+  f32 dz = unknown00.z - unknown10.z;
+  f32 mx = mm::max(dx, 64.0f);
+  f32 my = mm::max(dy, 64.0f);
+  f32 mz = mm::max(dz, 64.0f);
+  unknown00.x = mx;
+  unknown00.x += unknown10.x;
+  unknown00.y = my;
+  unknown00.y += unknown10.y;
+  unknown00.z = mz;
+  unknown00.z += unknown10.z;
 }
 
 void IDColiTreeTop::initCehckTree(int index, int level, int x, int z) {
