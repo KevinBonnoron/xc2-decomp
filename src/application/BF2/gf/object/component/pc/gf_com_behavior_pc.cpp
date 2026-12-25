@@ -532,16 +532,12 @@ bool GfComBehaviorPc::warpNormal(GfComPropertyPc &property) {
   mm::Vec3 position;
   int navi = fw::NaviUtil::testNaviStraightLine(position, GfGamePlayerFormation::get()->getFollowTransform(property.unknown38).unknown00, target.unknown00, param->naviSearchUp, param->naviSearchDown);
   // Ruling 8: the ColiCheckConfig block and the probe of the ground below the target are written out in both arms, as in the game (397 instructions, two calls of ColiCheck::testLine); one probe
-  // after a shared test of `navi` is 340 instructions. The block is the one procMsgPcFieldElvWarp and the other matching functions of main write out.
+  // after a shared test of `navi` is 340 instructions.
   if (navi != 0) {
     if (navi != 2) {
       return false;
     }
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown10 = 1;
     config.unknown04 = 0x800000f6;
     config.unknown00 = 9;
@@ -554,10 +550,6 @@ bool GfComBehaviorPc::warpNormal(GfComPropertyPc &property) {
     }
   } else {
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown10 = 1;
     config.unknown04 = 0x800000f6;
     config.unknown00 = 9;
@@ -915,15 +907,7 @@ void GfComBehaviorPc::procMsgPcFieldElvWarp(fw::MessageObject *sender, MsgPcFiel
   target.unknown00.z = -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz;
   target.unknown00 += position;
   target.unknown10 = rotation;
-  // ColiCheckConfig block. A file-local helper taking the three differing values (`(config, flags, mask, mode)`) also matches (296 instructions, 0 differing lines), but this is its only
-  // user in gf_com_behavior_pc.cpp and gf_com_property_pc.cpp, so the helper has no proof of existence (AGENTS.md, ruling 9). The same block is written out by the matching functions of
-  // main (GfGamePlayerPicker::movePlayer in gf_game_player_picker.cpp, StateFieldIdle::checkSpace in gf_pc_state_field_idle.cpp, EnviromentSensor::searchHorizon in
-  // gf_environment_sensor.cpp, and GfComEnvSensor::flushGroundSingle, GmkClimbing::updateIcon...), and no helper of the tree sets it.
   fw::ColiCheckConfig config;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   config.unknown04 = 0x800000f6;
   config.unknown00 = 9;

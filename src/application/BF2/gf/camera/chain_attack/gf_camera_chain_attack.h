@@ -41,10 +41,6 @@ public:
     m_farClip = 80000.0f;
     m_coliCheckConfig.unknown00 = 9;
     m_coliCheckConfig.unknown10 = 1;
-    m_coliCheckConfig.unknown08 = 0.0f;
-    m_coliCheckConfig.unknown0c = 0.0f;
-    m_coliCheckConfig.unknown14 = false;
-    m_coliCheckConfig.unknown15 = false;
     m_coliCheckConfig.unknown04 = -9;
   }
   ~ChainAttackCameraEntity() override;

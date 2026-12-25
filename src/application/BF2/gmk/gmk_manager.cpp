@@ -1349,12 +1349,7 @@ bool isPointBehindGround(const mm::Vec3 &position) {
     // early return or the declarations in another order, keeps the constructor's order.
     result.clear();
     mm::Vec3 start = getCameraPos();
-    // Each game function that tests the collision sets its own ColiCheckConfig (8 functions with these four stores), none calls a helper.
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
     config.unknown10 = 0;
     config.unknown04 = 0x80000020;
@@ -1366,20 +1361,6 @@ bool isPointBehindGround(const mm::Vec3 &position) {
 bool isNaviMeshExist(const mm::Vec3 &position) {
   mm::Vec3 result;
   return fw::NaviUtil::testNaviColi(result, position, 2.0f, 2.0f);
-}
-
-// Inferred helper: collision config of the downward snap tests (ground and ground character objects, mode 2); original name unknown. Evidence: the same seven
-// stores are inlined in getYSnapPos with three arguments (0x71005e2500) and getYSnapPosRot (0x71005e472c); AGmkBase::getYSnapPosInShape (0x71005e2478) and
-// getPositionAppliedYSnap (0x71005e2d58) hold them too, in gmk_base.cpp. This function, inlined into both functions of this file, gives the game's bytes
-// for each (18 and 267 instructions), so the repeated stores are not proven to be duplicated source.
-static void unknown015(fw::ColiCheckConfig &config) {
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
-  config.unknown14 = true;
-  config.unknown10 = 2;
-  config.unknown04 = 0x80000020;
-  config.unknown00 = 9;
 }
 
 bool getYSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance, const fw::ColiCheckConfig &config) {
@@ -1423,7 +1404,10 @@ bool getYSnapPosRot(mm::Vec3 &position, mm::Quat &rotation, const mm::Vec3 &star
   end.z = start.z;
   end.y = start.y - distance;
   fw::ColiCheckConfig config;
-  unknown015(config);
+  config.unknown14 = true;
+  config.unknown10 = 2;
+  config.unknown04 = 0x80000020;
+  config.unknown00 = 9;
   fw::ColiCheck::testLineChara(result, start, end, config);
   if (!result.isHit) {
     return false;
@@ -1481,12 +1465,6 @@ bool getYSnapPosRot(mm::Vec3 &position, mm::Quat &rotation, const mm::Vec3 &star
     rotation = mm::Quat::identity;
   }
   return true;
-}
-
-bool getYSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance) {
-  fw::ColiCheckConfig config;
-  unknown015(config);
-  return getYSnapPos(result, position, distance, config);
 }
 
 void reqDrawCmnMsg(u32 messageId) {
@@ -2023,9 +2001,6 @@ void GmkPhantomManager::update(f32 deltaTime) {
     if (acc.isValidTransform()) {
       const mm::Vec3 &position = acc.getWorldTransform().unknown00;
       fw::ColiCheckConfig config;
-      config.unknown15 = false;
-      config.unknown08 = 0.0f;
-      config.unknown0c = 0.0f;
       config.unknown14 = true;
       config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_1;
       config.unknown04 = 0x100000;
@@ -2038,9 +2013,6 @@ void GmkPhantomManager::update(f32 deltaTime) {
     if (acc.isValidTransform()) {
       const mm::Vec3 &position = acc.getWorldTransform().unknown00;
       fw::ColiCheckConfig config;
-      config.unknown15 = false;
-      config.unknown08 = 0.0f;
-      config.unknown0c = 0.0f;
       config.unknown14 = true;
       config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_1;
       config.unknown04 = 0x100000;
@@ -2285,12 +2257,7 @@ bool getWaterHeight(f32 &height, const mm::Vec3 &position, f32 range) {
   // Repeats the four stores of length, margin and flags of isPointBehindGround (ruling 8, see the comment there): the nine functions that hold them are in six files, and a
   // ColiCheckConfig constructor with them breaks ten functions.
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
   config.unknown00 = 9;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   if (!fw::ColiCheck::testLineChara(result, start, end, config)) {
     return false;

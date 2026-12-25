@@ -43,9 +43,6 @@ void GfGameDepopMeter::update(f32 deltaTime) {
   fw::ColiCheckConfig config;
   config.unknown14 = true;
   config.unknown10 = 2;
-  config.unknown0c = 0.0f;
-  config.unknown08 = 0.0f;
-  config.unknown15 = false;
   config.unknown04 = 7;
   config.unknown00 = 9;
   fw::TColiCheckResult<256> result;

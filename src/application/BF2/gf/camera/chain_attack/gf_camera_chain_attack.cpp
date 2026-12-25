@@ -160,10 +160,6 @@ const mm::mtl::RTTI *ChainAttackCameraEntity::getRTTI() const { return &m_rtti; 
 const char *ChainAttackCameraEntity::getName() const { return "ChainAttackCameraEntity"; }
 
 ChainAttackCamera::ChainAttackCamera() : unknown70(0xf), m_GF_OBJ_HANDLE(unknown020) {
-  m_coliCheckConfig.unknown08 = 0.0f;
-  m_coliCheckConfig.unknown0c = 0.0f;
-  m_coliCheckConfig.unknown14 = false;
-  m_coliCheckConfig.unknown15 = false;
   m_coliCheckConfig.unknown10 = 1;
   m_coliCheckConfig.unknown00 = 9;
   m_coliCheckConfig.unknown04 = -9;

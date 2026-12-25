@@ -21,6 +21,9 @@ struct ColiCheckConfig {
   static const u32 FLAG_UNKNOWN_2 = 1 << 2; // Inferred role: test the phantom objects; original name unknown.
   static const u32 FLAG_UNKNOWN_3 = 1 << 3; // Inferred role: test the ground character objects; original name unknown.
 
+  // Defaults: the values the camera constructors store (0x71001d9678); the game's other users overwrite only what differs.
+  ColiCheckConfig() : unknown00(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1 | FLAG_UNKNOWN_3), unknown04(0xffffffff), unknown08(0.0f), unknown0c(0.0f), unknown10(2), unknown14(false), unknown15(false) {}
+
   u32 unknown00;  // Inferred role: flags; original member name unknown.
   u32 unknown04;  // Inferred role: attribute mask; original member name unknown.
   f32 unknown08;  // Inferred role: length; original member name unknown.

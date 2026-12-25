@@ -169,35 +169,28 @@ mm::Vec3 &AGmkBase::getPositionInShape(mm::Vec3 &position, bool isRandom) const 
 }
 
 bool AGmkBase::getYSnapPosInShape(mm::Vec3 &position) const {
-  fw::ColiCheckConfig config;
   mm::Vec3 shapePosition;
   getPositionInShape(shapePosition, false);
   shapePosition.y += m_createBaseInfo.m_xform->unknown20.y * 0.5f;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
+  return getYSnapPos(position, shapePosition, m_createBaseInfo.m_xform->unknown20.y);
+}
+
+bool getYSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance) {
+  fw::ColiCheckConfig config;
   config.unknown14 = true;
-  config.unknown15 = false;
   config.unknown10 = 2;
   config.unknown04 = 0x80000020;
   config.unknown00 = 9;
-  return getYSnapPos(position, shapePosition, m_createBaseInfo.m_xform->unknown20.y, config);
+  return getYSnapPos(result, position, distance, config);
 }
 
 bool AGmkBase::getPositionAppliedYSnap(mm::Vec3 &result, const mm::Vec3 &position, bool isXformY) const {
   f32 halfLength = getYSnapRayLength() * 0.5f;
-  fw::ColiCheckConfig config;
   mm::Vec3 start;
   start.x = position.x;
   start.y = halfLength + (isXformY ? m_createBaseInfo.m_xform->unknown00 : position).y;
   start.z = position.z;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
-  config.unknown14 = true;
-  config.unknown10 = 2;
-  config.unknown04 = 0x80000020;
-  config.unknown00 = 9;
-  return getYSnapPos(result, start, halfLength + halfLength, config);
+  return getYSnapPos(result, start, halfLength + halfLength);
 }
 
 void AGmkBase::createBase(const CreateBaseInfo &info) { m_createBaseInfo = info; }
