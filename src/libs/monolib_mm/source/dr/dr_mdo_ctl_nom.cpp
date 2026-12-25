@@ -46,6 +46,7 @@
 #include "dr/dr_shd_mdo_man.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_ctl_shader.h"
+#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
@@ -884,6 +885,35 @@ void DrMdoCtlNom::updateRimBloomParams() {
     }
     src->unknown1c = 0;
   }
+}
+
+void DrMdoCtlNom::updateRimBloomCalcUniformBlock() {
+  unknown091 *rim = getRimBloomWrk(2);
+  if (rim == nullptr) {
+    return;
+  }
+  grlib::CGLibDblUniformBlock *block = &(*unknown30->unknownb8)[0];
+  bool isBloom = rim->unknown14 > 0.0f || rim->unknown10 > 0.0f;
+  mm::Col4 *colors = static_cast<mm::Col4 *>(block->getBuff());
+  if (unknown168 & 0x100) {
+    f32 ratio = unknown184 + unknown184;
+    ratio = ratio < 0.0f ? 0.0f : ratio;
+    ratio = ratio > 1.0f ? 1.0f : ratio;
+    f32 rest = 1.0f - ratio;
+    if (isBloom) {
+      colors[0] = mm::Col4(rest * rim->unknown00.r + ratio * 0.1f, rest * rim->unknown00.g + ratio * 0.1f, rest * rim->unknown00.b + ratio * 0.1f, 0.0f);
+      colors[1] = mm::Col4(rest * rim->unknown0c + ratio * 2.0f, rest * rim->unknown10 + ratio, rest * rim->unknown14 + ratio, 0.0f);
+    } else {
+      colors[0] = mm::Col4(rest * 0.0f + ratio * 0.1f, rest * 0.0f + ratio * 0.1f, rest * 0.0f + ratio * 0.1f, 0.0f);
+      colors[1] = mm::Col4(rest * 1.0f + ratio * 2.0f, rest * 0.0f + ratio, rest * 0.0f + ratio, 0.0f);
+    }
+    isBloom = true;
+  } else {
+    colors[0] = mm::Col4(rim->unknown00.r, rim->unknown00.g, rim->unknown00.b, 0.0f);
+    colors[1] = mm::Col4(rim->unknown0c, rim->unknown10, rim->unknown14, 0.0f);
+  }
+  block->updateData();
+  m_drResMdoShdObj->setDecShdParm(rim->unknown18, isBloom ? 1 : 2);
 }
 
 void DrMdoCtlNom::updateShdMdl() {

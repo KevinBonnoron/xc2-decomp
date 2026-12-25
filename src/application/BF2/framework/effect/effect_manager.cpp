@@ -96,6 +96,14 @@ struct unknown016 {
 
 } // namespace
 
+bool EffectManager::getAfterImageParams(u32 headIndex, u32 tailIndex, ml::DrMdlAfterImageParams &params) {
+  const RimBloomCalc::unknown003 *head = &m_rimBloomCalc[headIndex].unknownc60;
+  const RimBloomCalc::unknown003 *tail = &m_rimBloomCalc[tailIndex].unknownc60;
+  head->copyAfterImage(params.unknown0c, params.unknown18, params.unknown1c, params.unknown20);
+  tail->copyAfterImage(params.unknown24, params.unknown30, params.unknown34, params.unknown38);
+  return true;
+}
+
 void EffectManager::addForce(const AddForceParam *param) {
   if (effect::SystemManager::getPtr() != nullptr) {
     effect::SystemManager::getPtr()->unknown10.push_back(*param);
