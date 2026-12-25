@@ -3,6 +3,7 @@
 
 #include "gf/menu/gf_menu_object.h"
 #include "gf/menu/gf_menu_sequence.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_mtl/fixed_vector.h"
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
@@ -74,8 +75,7 @@ public:
   u8 _24[0x28 - 0x24];
   ui::UISelectObjList *unknown28; // Inferred role: achievement icon objects; original member name unknown.
   ui::UICtrlObject *unknown30;    // Inferred role: ring frame control; original member name unknown.
-  s16 unknown38;                  // Inferred role: x of the selected achievement icon; original member name unknown.
-  s16 unknown3a;                  // Inferred role: y of the selected achievement icon; original member name unknown.
+  mm::Pnt<s16> unknown38;         // Inferred role: position of the selected achievement icon; original member name unknown.
   s16 unknown3c;                  // Inferred role: width of the selected achievement icon, cleared by the constructor; original member name unknown.
   s16 unknown3e;                  // Inferred role: height of the selected achievement icon, cleared by the constructor; original member name unknown.
   bool unknown40;                 // Role and original member name unknown, cleared by the constructor.
@@ -96,7 +96,6 @@ static_assert(offsetof(GfMenuObjBladeKizunaRing::DetailListener, m_menuObjBladeK
 static_assert(offsetof(GfMenuObjBladeKizunaRing, unknown28) == 0x28, "");
 static_assert(offsetof(GfMenuObjBladeKizunaRing, unknown30) == 0x30, "");
 static_assert(offsetof(GfMenuObjBladeKizunaRing, unknown38) == 0x38, "");
-static_assert(offsetof(GfMenuObjBladeKizunaRing, unknown3a) == 0x3a, "");
 static_assert(offsetof(GfMenuObjBladeKizunaRing, unknown3c) == 0x3c, "");
 static_assert(offsetof(GfMenuObjBladeKizunaRing, unknown3e) == 0x3e, "");
 static_assert(offsetof(GfMenuObjBladeKizunaRing, unknown40) == 0x40, "");
