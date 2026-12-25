@@ -213,21 +213,8 @@ u32 GfComSound::flush() {
     for (; it != end; ++it) {
       SoundInfo &info = *it;
       if (info.unknown28.get() != nullptr && info.unknown70) {
-        // The rotation of the offset is written out (1.0.0: 0x710057ef64-0x710057f01c: the loads of the quaternion and the offset, the four temporaries, the three stored components), the
-        // same statements as mm::unknown010. Measured against the game: `position = q.rotate(offset)` has the 194 instructions and 51 differing lines; `position = offset;
-        // mm::unknown010(q, position)` 194 instructions and 22 differing lines (a helper is simplified before it is inlined, which changes the order of the operands of the products),
-        // and `mm::Vec3 position = offset` before the call 200 instructions. The result is declared before the four temporaries: declared after them (just before the three stores) 4
-        // lines differ in operand order; before or after the quaternion and the offset it matches.
         mm::Vec3 position;
-        const mm::Quat &q = unknown08->getComponent<GfComTransform>()->unknown001()->getSyncedWorldTransform().unknown10;
-        const mm::Vec3 &v = info.unknown60;
-        f32 tx = q.y * v.z - q.z * v.y + q.w * v.x;
-        f32 ty = q.z * v.x - v.z * q.x + v.y * q.w;
-        f32 tz = v.y * q.x - q.y * v.x + v.z * q.w;
-        f32 tw = -v.x * q.x - q.y * v.y - v.z * q.z;
-        position.x = -(q.z * ty) + q.y * tz - q.x * tw + q.w * tx;
-        position.y = -(q.x * tz) + q.z * tx - q.y * tw + q.w * ty;
-        position.z = -(q.y * tx) + q.x * ty - q.z * tw + q.w * tz;
+        unknown08->getComponent<GfComTransform>()->unknown001()->getSyncedWorldTransform().unknown10.unknown006(info.unknown60, position);
         position += info.unknown28->getSyncedWorldTransform().unknown00;
         manager->setPos(info.unknown00, position);
         if (!manager->isLoop(info.unknown00)) {

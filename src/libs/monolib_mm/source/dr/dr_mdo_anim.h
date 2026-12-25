@@ -14,13 +14,15 @@ class DrResEtcPamObj;
 class DrResMdoMat;
 struct MdoWrkMatRes;
 struct MdsFixAnmInf;
+struct MdsMatInfoHeader;
+struct unknown016;
 
 struct MdsFixAnmCate {
   u8 _00[0x02 - 0x00];
   u16 unknown02; // Inferred role: first anim info; original member name unknown.
   u16 unknown04; // Inferred role: anim info num; original member name unknown.
   u16 unknown06; // Inferred role: work offset; original member name unknown.
-  u8 _08[0x0c - 0x08];
+  u32 unknown08; // Inferred role: offset of the default values in the fixed anim arrays; original member name unknown.
 };
 
 static_assert(offsetof(MdsFixAnmCate, unknown02) == 0x02, "");
@@ -91,6 +93,12 @@ public:
   static void anmNodeParm_SclZ(mm::Vec3 *transform, f32 value);
 
   static void (*s_pCallAnim[])(DrResMdoMat *mat, f32 *work, f32 value);
+
+private:
+  void unknown074(const unknown016 &range, const MdsFixAnmCate *cates, int matIndex, DrResEtcPamObj *pamObj, f32 *values, f32 frame);
+  void unknown075(const unknown016 &range, const MdsFixAnmCate *cates, const MdsMatInfoHeader *matInfo, int matIndex, DrResEtcPamObj *pamObj, f32 *values, f32 frame);
+  void unknown076(const unknown016 &range, const MdsFixAnmCate *cates, int matIndex, DrResEtcPamObj *pamObj, f32 *values, f32 frame);
+  void unknown077(const unknown016 &range, const MdsFixAnmCate *cates, f32 frame);
 };
 
 static_assert(sizeof(DrMdoAnim) == 0x190, "");

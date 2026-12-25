@@ -18,10 +18,10 @@ DrResFilterData::DrResFilterData(DrMan *man) {
   unknownf0 = nullptr;
   unknownf8 = 0;
   for (int i = 0; i < 4; i++) {
-    unknown10[i].unknown20 = 0;
-    unknown10[i].unknown22 = 0;
-    unknown10[i].unknown24 = 0;
-    unknown10[i].unknown26 = 0;
+    unknown10[i].unknown20[0] = 0;
+    unknown10[i].unknown20[1] = 0;
+    unknown10[i].unknown24[0] = 0;
+    unknown10[i].unknown24[1] = 0;
     unknown10[i].unknown2c = 1000.0f;
     unknown10[i].unknown30 = 60.0f;
     unknown10[i].unknown34 = 1.0f;
@@ -59,17 +59,17 @@ void DrResFilterData::setFilterData(const void *data) {
     grlib::CGLibTexture::createTextureImagePtrs(unknownf0[i], bytes + entry->unknown00, entry->unknown04, false, nullptr, true);
   }
   for (unknown001 *slot = unknown10; slot != unknown10 + 4; slot++) {
-    slot->unknown20 = 0;
-    slot->unknown22 = 0;
-    slot->unknown24 = 0;
-    slot->unknown26 = 0;
+    slot->unknown20[0] = 0;
+    slot->unknown20[1] = 0;
+    slot->unknown24[0] = 0;
+    slot->unknown24[1] = 0;
     slot->unknown2c = 1000.0f;
     slot->unknown30 = 60.0f;
     slot->unknown34 = 1.0f;
-    slot->unknown00 = unknownf0;
-    slot->unknown08 = unknownf0;
-    slot->unknown10 = unknownf0;
-    slot->unknown18 = unknownf0;
+    slot->unknown00[0] = unknownf0;
+    slot->unknown00[1] = unknownf0;
+    slot->unknown10[0] = unknownf0;
+    slot->unknown10[1] = unknownf0;
   }
 }
 
@@ -94,15 +94,51 @@ void DrResFilterData::update(int index) {
 }
 
 void DrResFilterData::set2LayerFilterTex(int index, int first, int second, f32 time) {
-  unknown10[index].unknown20 = first;
-  unknown10[index].unknown22 = second;
+  unknown10[index].unknown20[0] = first;
+  unknown10[index].unknown20[1] = second;
   unknown10[index].unknown30 = time;
 }
 
 void DrResFilterData::setFilterTex(int index, int texture, f32 time) {
-  unknown10[index].unknown22 = texture;
-  unknown10[index].unknown20 = texture;
+  unknown10[index].unknown20[0] = unknown10[index].unknown20[1] = texture;
   unknown10[index].unknown30 = time;
+}
+
+void DrResFilterData::updateColorFileter(int index) {
+  int id[2];
+  bool isChanged = false;
+  for (int i = 0; i < 2; i++) {
+    id[i] = -1;
+    if (unknown10[index].unknown20[i] != -1 && unknown10[index].unknown24[i] != static_cast<u16>(unknown10[index].unknown20[i])) {
+      id[i] = unknown10[index].unknown20[i];
+      isChanged = true;
+    }
+  }
+  if (isChanged) {
+    unknown10[index].unknown34 = 0.0f;
+    unknown10[index].unknown2c = 0.0f;
+    if (unknown10[index].unknown30 == 0.0f) {
+      unknown10[index].unknown34 = 1.0f;
+      unknown10[index].unknown2c = unknown10[index].unknown30;
+    }
+    for (int i = 0; i < 2; i++) {
+      unknown10[index].unknown10[i] = unknown10[index].unknown00[i];
+      if (id[i] != -1) {
+        unknown10[index].unknown24[i] = id[i];
+        unknown10[index].unknown00[i] = findFilterTexture(id[i]);
+      }
+    }
+  } else {
+    unknown10[index].unknown2c += m_drMan->m_glbSpd;
+    if (unknown10[index].unknown34 >= 1.0f) {
+      unknown10[index].unknown34 = 1.0f;
+      unknown10[index].unknown2c = unknown10[index].unknown30;
+    } else {
+      unknown10[index].unknown34 = unknown10[index].unknown2c / unknown10[index].unknown30;
+      return;
+    }
+  }
+  unknown10[index].unknown20[0] = unknown10[index].unknown20[1] = -1;
 }
 
 grlib::CGLibTextureBuffer *DrResFilterData::findFilterTexture(u32 id) const {

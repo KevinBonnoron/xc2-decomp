@@ -412,7 +412,7 @@ void DrPixlShadowRaytrace::raytracePass() {
       const mm::Vec3 light = m_drMan->unknown588->unknown110;
       // The game computes the horizontal length and discards it.
       sqrtf(light.x * light.x + 0.0f + light.z * light.z);
-      f32 angle = pitch + atan2f(-light.y, sqrtf(light.x * light.x + light.z * light.z));
+      f32 angle = pitch + atan2f(-light.y, light.unknown008());
       mm::Vec3 direction;
       direction.y = -sinf(angle);
       direction.x = light.x * cosf(angle);

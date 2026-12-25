@@ -101,8 +101,8 @@ void DrPixlPostObjDepthofField::update() {
     DrResFilterData *filterData = m_drMan->m_drResFilterData;
     f32 ratio = filterData->unknown10[filterData->unknown100].unknown34;
     unknown59 = postParm->m_colorFilterTransZ;
-    if (ratio == 1.0f && postParm->unknown278 == postParm->unknown26c && filterData->unknown10[filterData->unknown100].unknown26 == postParm->unknown278 &&
-        filterData->unknown10[filterData->unknown100].unknown24 == postParm->unknown278) {
+    if (ratio == 1.0f && postParm->unknown278 == postParm->unknown26c && filterData->unknown10[filterData->unknown100].unknown24[1] == postParm->unknown278 &&
+        filterData->unknown10[filterData->unknown100].unknown24[0] == postParm->unknown278) {
       unknown59 = false;
     }
   }

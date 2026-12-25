@@ -113,7 +113,7 @@ void ScnObjCam::setTargetDist(const f32 &dist) {
 void ScnObjCam::setTargetMat(const mm::Vec3 &target, const mm::Mat44 &matrix) {
   RENDER_INFO *info = unknown70.m_back;
   mm::Vec3 delta = target - matrix.unknown004();
-  info->m_targetDist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  info->m_targetDist = delta.unknown007();
   info->m_targetPos = target;
   info->unknown00.unknown30 = matrix;
   info->unknown00.unknown130 |= AttrTransform::FLAG_UNKNOWN_0;
@@ -163,22 +163,7 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
   f32 offsetY = -(top + bottom) / (top - bottom);
   f32 depthScale = nearClip / depth;
   f32 depthOffset = -(nearClip * farClip) / depth;
-  frustum.rows[0][0] = scaleX;
-  frustum.rows[0][1] = 0.0f;
-  frustum.rows[0][2] = 0.0f;
-  frustum.rows[0][3] = 0.0f;
-  frustum.rows[1][0] = 0.0f;
-  frustum.rows[1][1] = scaleY;
-  frustum.rows[1][2] = 0.0f;
-  frustum.rows[1][3] = 0.0f;
-  frustum.rows[2][0] = offsetX;
-  frustum.rows[2][1] = offsetY;
-  frustum.rows[2][2] = depthScale;
-  frustum.rows[2][3] = 1.0f;
-  frustum.rows[3][0] = 0.0f;
-  frustum.rows[3][1] = 0.0f;
-  frustum.rows[3][2] = depthOffset;
-  frustum.rows[3][3] = 0.0f;
+  frustum = mm::Mat44(scaleX, 0.0f, 0.0f, 0.0f, 0.0f, scaleY, 0.0f, 0.0f, offsetX, offsetY, depthScale, 1.0f, 0.0f, 0.0f, depthOffset, 0.0f);
   info->unknown1a0.unknown022(info->unknown1e8 * 0.017453292f, info->unknown1f0, info->unknown1f4, info->unknown1f8);
   unknown5c = true;
   if (!isUpdate) {
@@ -205,7 +190,7 @@ void ScnObjCam::updateViewMatrix(bool isUpdate) {
     mm::Plane &global = info->unknown2c0[i];
     const mm::Vec3 &normal = local[i].normal;
     mm::Vec3 offset = mm::unknown019(inverse, position);
-    f32 distance = local[i].distance - (offset.x * normal.x + offset.y * normal.y + offset.z * normal.z);
+    f32 distance = local[i].distance - offset.unknown005(normal);
     mm::unknown029(global.normal, world, normal);
     global.unknown001();
     global.distance = distance;
@@ -324,9 +309,9 @@ void ScnObjCam::setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 
     delta = mm::Vec3::unitZ;
     info->m_targetPos = delta + position;
   }
-  info->m_targetDist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  info->m_targetDist = delta.unknown007();
   info->unknown00.unknownf0.y = -atan2f(delta.x, -delta.z);
-  info->unknown00.unknownf0.x = atan2f(delta.y, sqrtf(delta.x * delta.x + delta.z * delta.z));
+  info->unknown00.unknownf0.x = atan2f(delta.y, delta.unknown008());
   updateViewMatrix(true);
 }
 

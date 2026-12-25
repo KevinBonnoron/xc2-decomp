@@ -157,7 +157,7 @@ void DrShdLgtMan::renderDebugSpt(DrLightObjSpt *light) {
   if (direction.z != -0.0f) {
     mm::Vec3 axis;
     axis.unknown004(direction, -mm::Vec3::unitZ);
-    f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    f32 length = axis.unknown007();
     axis.unknown002();
     axis.unknown002();
     f32 sine = sinf(length * 0.5f);

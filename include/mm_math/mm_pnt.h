@@ -27,6 +27,12 @@ template <typename T> struct Pnt {
     y = other.y;
   }
 
+  // Inferred names; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a sibling build gives a symbol.
+  // No game symbol (inlined). Single user: ml::WinView::applyRect (0x7100765980), which loads the render info before each value of the view offsets. With the members
+  // assigned directly the value is loaded first (29 instructions, 8 rows); reference locals give the game's order and were refused.
+  void setX(T value) { x = value; }
+  void setY(T value) { y = value; }
+
   static const Pnt zero; // Name from the game symbol _ZN2mm3PntIiE4zeroE; also in torna and xc1de.
 
   T x;

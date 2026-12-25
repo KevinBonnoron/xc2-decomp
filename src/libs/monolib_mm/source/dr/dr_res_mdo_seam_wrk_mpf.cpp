@@ -8,6 +8,7 @@
 #include "dr/dr_mdo_ctl_mpf_inst.h"
 #include "dr/dr_mdo_ctl_mpf_work.h"
 #include "dr/dr_mdo_ctl_seam_mpf_map.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
@@ -155,7 +156,7 @@ void DrResMdoSeamWrkMpf::changeMemCall() {
 
 void DrResMdoSeamWrkMpf::releaseCache(DrMdoCtlSeamMpfMap *ctl) {
   for (int i = 0; i < unknown50; i++) {
-    if ((unknown80[i >> 5] & (1 << (i & 0x1f))) != 0 && unknownd8[i].m_drResMdoSeamMemObj != nullptr) {
+    if (ML_BIT_TEST(unknown80, i) != 0 && unknownd8[i].m_drResMdoSeamMemObj != nullptr) {
       ctl->releaseFreeSeamMemObj(unknownd8[i].m_drResMdoSeamMemObj);
       unknownd8[i].m_drResMdoSeamMemObj = nullptr;
     }
@@ -234,7 +235,7 @@ void DrResMdoSeamWrkMpf::setEtcMpfCache(int id, DrResMdoSeamMemObj *memObj) {
   const unknown002 *entry = unknown40;
   for (int i = 0; i < unknown50; i++, entry++) {
     if (entry->unknown00 == id) {
-      unknown80[i >> 5] |= 1 << (i & 0x1f);
+      ML_BIT_SET(unknown80, i);
       unknownd8[i].setupMpfEtcPos(i, memObj);
       unknowne0[unknown54] = &unknownd8[i];
       unknown54++;
@@ -260,7 +261,7 @@ void DrResMdoSeamWrkMpf::setMpfPoliCache(int id, DrResMdoSeamMemObj *memObj) {
   const unknown004 *entry = reinterpret_cast<const unknown004 *>(reinterpret_cast<const u8 *>(poli) + poli->unknown08);
   for (int i = 0; i < poli->unknown0c; i++, entry++) {
     if (entry->unknown00 == id) {
-      unknown88[i >> 5] |= 1 << (i & 0x1f);
+      ML_BIT_SET(unknown88, i);
       unknownb8[unknown58] = memObj;
       unknown98[unknown58] = i;
       setupMpfPoliWork(unknown58);
@@ -303,21 +304,20 @@ void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtl
   const unknown002 *entry = unknown40;
   if (parmRead->unknown40 == 0) {
     for (int i = 0; i < unknown50; i++, entry++) {
-      if ((unknown80[i >> 5] & (1 << (i & 0x1f))) == 0 && entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z &&
+      if (ML_BIT_TEST(unknown80, i) == 0 && entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z &&
           entry->unknown18 <= parmRead->unknown50.z && entry->unknown08 >= parmRead->unknown50.y && entry->unknown14 <= parmRead->unknown50.y) {
         parmRead->setStockMpfInst(entry->unknown00, this);
       }
     }
   } else {
     for (int i = 0; i < unknown50; i++, entry++) {
-      if ((unknown80[i >> 5] & (1 << (i & 0x1f))) == 0) {
+      if (ML_BIT_TEST(unknown80, i) == 0) {
         bool hit = entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z && entry->unknown18 <= parmRead->unknown50.z &&
                    entry->unknown08 >= parmRead->unknown50.y && entry->unknown14 <= parmRead->unknown50.y;
         for (int j = 0; !hit && j < parmRead->unknown40; j++) {
           // The game tests the bit of the position index j here, not of the entry index i (seachEtcMpfPos 0x710088b854); kept as it is.
-          hit = (unknown80[j >> 5] & (1 << (j & 0x1f))) == 0 && entry->unknown04 >= parmRead->unknown10[j].x && entry->unknown10 <= parmRead->unknown10[j].x &&
-                entry->unknown0c >= parmRead->unknown10[j].z && entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y &&
-                entry->unknown14 <= parmRead->unknown10[j].y;
+          hit = ML_BIT_TEST(unknown80, j) == 0 && entry->unknown04 >= parmRead->unknown10[j].x && entry->unknown10 <= parmRead->unknown10[j].x && entry->unknown0c >= parmRead->unknown10[j].z &&
+                entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y && entry->unknown14 <= parmRead->unknown10[j].y;
         }
         if (hit) {
           parmRead->setStockMpfInst(entry->unknown00, this);
@@ -327,7 +327,7 @@ void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtl
   }
   entry = unknown40;
   for (int i = 0; i < unknown50; i++, entry++) {
-    if ((unknown80[i >> 5] & (1 << (i & 0x1f))) != 0) {
+    if (ML_BIT_TEST(unknown80, i) != 0) {
       unknown60 += unknownd8[i].getDataSize();
       unknown64++;
       bool hit = entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z && entry->unknown18 <= parmRead->unknown50.z &&
@@ -337,7 +337,7 @@ void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtl
               entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y && entry->unknown14 <= parmRead->unknown10[j].y;
       }
       if (!hit) {
-        unknown80[i >> 5] &= ~(1 << (i & 0x1f));
+        ML_BIT_CLEAR(unknown80, i);
         if (unknownd8[i].m_drResMdoSeamMemObj != nullptr) {
           ctl->releaseFreeSeamMemObj(unknownd8[i].m_drResMdoSeamMemObj);
           unknownd8[i].m_drResMdoSeamMemObj = nullptr;

@@ -650,8 +650,8 @@ public:
   u8 _10f0[0x10f5 - 0x10f0];
   bool unknown10f5; // Inferred role: value of the system ini key tmaaNewUpScale; original member name unknown.
   u8 _10f6[0x10fc - 0x10f6];
-  bool unknown10fc; // Inferred role: attri menu closed; original member name unknown.
-  u8 _10fd[0x10fe - 0x10fd];
+  bool unknown10fc;     // Inferred role: attri menu closed; original member name unknown.
+  u8 unknown10fd;       // Inferred role: tone map compute mode flag read by DrPixlPostObjToneMap::fastRender (0x710084ff98); original member name unknown.
   bool m_dispReduction; // Inferred role: disp reduction; named after the game accessor ml::ScnRenderDrSysParmAcc::isDispReduction.
   u8 _10ff[0x1100 - 0x10ff];
   s32 unknown1100;     // Inferred role: render spec mode last applied by updateSpec (0x710085c788); original member name unknown.
@@ -872,6 +872,7 @@ static_assert(offsetof(DrPixlPostParm, unknown10d4) == 0x10d4, "");
 static_assert(offsetof(DrPixlPostParm, unknown10dc) == 0x10dc, "");
 static_assert(offsetof(DrPixlPostParm, unknown10e0) == 0x10e0, "");
 static_assert(offsetof(DrPixlPostParm, unknown10fc) == 0x10fc, "");
+static_assert(offsetof(DrPixlPostParm, unknown10fd) == 0x10fd, "");
 static_assert(offsetof(DrPixlPostParm, m_dispReduction) == 0x10fe, "");
 static_assert(offsetof(DrPixlPostParm, unknown1105) == 0x1105, "");
 static_assert(sizeof(DrPixlPostParm) == 0x1110, "");

@@ -37,9 +37,7 @@ struct GF_OBJ_HANDLE;
 struct ContactLess {
   explicit ContactLess(const mm::Vec3 *direction) : unknown00(direction) {}
 
-  bool operator()(const fw::ContactInfo &a, const fw::ContactInfo &b) const {
-    return unknown00->x * a.position.x + unknown00->y * a.position.y + unknown00->z * a.position.z < unknown00->x * b.position.x + unknown00->y * b.position.y + unknown00->z * b.position.z;
-  }
+  bool operator()(const fw::ContactInfo &a, const fw::ContactInfo &b) const { return unknown00->unknown005(a.position) < unknown00->unknown005(b.position); }
 
   const mm::Vec3 *unknown00; // Inferred role: direction the hits are ordered along; original member name unknown.
 };

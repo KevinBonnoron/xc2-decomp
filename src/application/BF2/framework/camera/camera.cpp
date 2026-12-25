@@ -1,7 +1,4 @@
 #include "fw/fw_camera.h"
-
-#include <math.h>
-
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h" // IWYU pragma: keep
@@ -44,57 +41,7 @@ void Camera::setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 rol
   unknown40 = position;
   unknown50 = target;
   unknowna4 = roll;
-  mm::Mat44 &matrix = unknown60;
-
-  mm::Vec3 direction = position - target;
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
-    mm::Vec3 front = direction;
-    front.unknown001();
-    mm::Vec3 right(direction.z, 0.0f, -direction.x);
-    right.unknown001();
-    mm::Vec3 up;
-    up.unknown004(front, right);
-    f32 sin = sinf(roll);
-    f32 cos = cosf(roll);
-    const mm::Vec3 side(up.x * sin + right.x * cos, up.y * sin, up.z * sin + right.z * cos);
-    up = mm::Vec3(up.x * cos - right.x * sin, up.y * cos, cos * up.z - sin * right.z);
-    matrix.rows[0][0] = side.x;
-    matrix.rows[1][0] = side.y;
-    matrix.rows[2][0] = side.z;
-    matrix.rows[3][0] = -(matrix.rows[0][0] * position.x + matrix.rows[1][0] * position.y + matrix.rows[2][0] * position.z);
-    matrix.rows[0][1] = up.x;
-    matrix.rows[1][1] = up.y;
-    matrix.rows[2][1] = up.z;
-    matrix.rows[3][1] = -(matrix.rows[0][1] * position.x + matrix.rows[1][1] * position.y + matrix.rows[2][1] * position.z);
-    matrix.rows[0][2] = front.x;
-    matrix.rows[1][2] = front.y;
-    matrix.rows[2][2] = front.z;
-    matrix.rows[3][2] = -(matrix.rows[0][2] * position.x + matrix.rows[1][2] * position.y + matrix.rows[2][2] * position.z);
-  } else {
-    matrix.rows[0][0] = 1.0f;
-    matrix.rows[1][0] = 0.0f;
-    matrix.rows[2][0] = 0.0f;
-    matrix.rows[3][0] = -position.x;
-    matrix.rows[0][1] = 0.0f;
-    matrix.rows[1][1] = 0.0f;
-    matrix.rows[0][2] = 0.0f;
-    matrix.rows[2][2] = 0.0f;
-    if (!(direction.y <= 0.0f)) {
-      matrix.rows[2][1] = -1.0f;
-      matrix.rows[3][1] = position.z;
-      matrix.rows[1][2] = 1.0f;
-      matrix.rows[3][2] = -position.y;
-    } else {
-      matrix.rows[2][1] = 1.0f;
-      matrix.rows[3][1] = -position.z;
-      matrix.rows[1][2] = -1.0f;
-      matrix.rows[3][2] = position.y;
-    }
-  }
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][3] = 1.0f;
+  unknown60.unknown030(position, target, roll);
 }
 
 } // namespace fw

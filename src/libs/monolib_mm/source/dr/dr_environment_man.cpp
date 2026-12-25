@@ -1,4 +1,5 @@
 #include "dr/dr_environment_man.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 #include <new>
@@ -702,7 +703,7 @@ void DrEnvironmentObjLgt::updatePosLgt() {
   DrEnvironmentLgtList **lists = unknown1a8;
   for (int i = 0; i < unknown1e4; i++, lists++) {
     DrEnvironmentLgtList *list = *lists;
-    if (!(unknown188[list->unknown1c >> 5] & (1 << (list->unknown1c & 31)))) {
+    if (!ML_BIT_TEST(unknown188, list->unknown1c)) {
       (this->*s_pCallEnvRelase[list->m_lgtObjData->unknown04])(list->m_lightObj);
     }
   }
@@ -766,7 +767,7 @@ void DrEnvironmentObjLgt::calcLgtObj(int index, DrCalcViewWork *viewWork) {
     return;
   }
   if ((this->*s_pCallCalcEnv[data->unknown04])(list, viewWork)) {
-    unknown188[index >> 5] |= 1 << (index & 31);
+    ML_BIT_SET(unknown188, index);
     list->m_lightObj->update(m_drLightMan);
     unknown1a0[unknown1e0] = list;
     unknown1e0++;
@@ -825,7 +826,7 @@ bool DrEnvironmentObjLgt::callback_Chk_Point(DrEnvironmentLgtList *list, DrCalcV
   const LgtPosData *pos = list->m_lgtPosData;
   if (pos->unknown60 != 0) {
     int clipIdx = pos->unknown60 - 1;
-    if (m_drResWrkClipList->unknown18[clipIdx >> 5] & (1 << (clipIdx & 31))) {
+    if (ML_BIT_TEST(m_drResWrkClipList->unknown18, clipIdx)) {
       return false;
     }
   }
@@ -862,7 +863,7 @@ bool DrEnvironmentObjLgt::callback_Chk_Spot(DrEnvironmentLgtList *list, DrCalcVi
   const LgtPosData *pos = list->m_lgtPosData;
   if (pos->unknown60 != 0) {
     int clipIdx = pos->unknown60 - 1;
-    if (m_drResWrkClipList->unknown18[clipIdx >> 5] & (1 << (clipIdx & 31))) {
+    if (ML_BIT_TEST(m_drResWrkClipList->unknown18, clipIdx)) {
       return false;
     }
   }
