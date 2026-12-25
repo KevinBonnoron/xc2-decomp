@@ -71,6 +71,7 @@ public:
   void setupDepthBuff();
   void resetColorBuff();
   void releaseColorBuff();
+  void renderBegin();
   void render();
   bool debugDeferredRenderImpl(bool isRender);
   void renderDeferredTemporal();

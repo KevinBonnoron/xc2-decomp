@@ -1,4 +1,7 @@
 #pragma once
+#include <math.h>
+
+#include "mm_math/mm_line.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -40,6 +43,17 @@ struct Plane {
     Vec3 direction = position - other;
     direction.unknown001();
     set(position, direction);
+  }
+
+  // Inferred role: the point where a line crosses the plane, false when they are parallel; original name unknown.
+  bool unknown003(Vec3 &point, const Line &line) const {
+    f32 dot = normal.unknown005(line.unknown00);
+    if (fabsf(dot) < 0.000001f) {
+      return false;
+    }
+    f32 along = -(line.unknown10.unknown005(normal) + distance) / dot;
+    point = line.unknown10 + line.unknown00 * along;
+    return true;
   }
 
   Vec3 normal;

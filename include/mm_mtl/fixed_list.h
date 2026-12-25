@@ -219,6 +219,17 @@ public:
     m_num_nodes--;
   }
 
+  // The game unlinks the last node without any assert (DrShdLgtGlobalIBL::updateView, 1.0.0: 0x710089451c to 0x710089456c).
+  void pop_back() {
+    ListNode *removed = node(head()->mPrev);
+    mFreeIndices[++m_free_index_top] = removed->mIndex;
+    node(removed->mPrev)->mNext = removed->mNext;
+    node(removed->mNext)->mPrev = removed->mPrev;
+    removed->mPrev = removed->mIndex;
+    removed->mNext = removed->mIndex;
+    m_num_nodes--;
+  }
+
 private:
   ListNode *node(int index) { return reinterpret_cast<ListNode *>(mBuffer) + index; }
   const ListNode *node(int index) const { return reinterpret_cast<const ListNode *>(mBuffer) + index; }

@@ -78,8 +78,22 @@ struct alignas(16) Mat44d {
     result.y = value.y;
   }
 
+  // Inferred role: unknown016 of a point, divided by w where w is not zero; original name unknown.
+  // Users: the clip work setMatrix functions and DrPixlShadowObjDir::debugInfo (which returning the point by value leaves 4 rows off).
+  void unknown017(Vec3d &result, const Vec3d &point) const {
+    f64 w = point.x * rows[0][3] + point.y * rows[1][3] + point.z * rows[2][3] + rows[3][3];
+    unknown016(result, point);
+    if (!(::fabs(w) <= 1e-13)) {
+      f64 scale = 1.0 / w;
+      result.x = scale * result.x;
+      result.y = scale * result.y;
+      result.z = scale * result.z;
+    }
+  }
+
   // Inferred: `values` is the flat view the callers fill from a float matrix; its element addresses decide which elements the game reads again after the assert.
   // DrCalcClipWorkPlane::setMatrix without it: 486 instructions of 493 through a pointer to the first element, 480 with two loops, 445 in a converting constructor.
+  // The copy loop stays in those callers: in a member (with or without the inverse) it is unrolled before it is inlined, 445 instructions against 493 and 712 against 753 (ViewPoli).
   union {
     f64 rows[4][4];
     f64 values[16];

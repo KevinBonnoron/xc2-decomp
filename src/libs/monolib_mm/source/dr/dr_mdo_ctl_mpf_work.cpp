@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_ctl_mpf_auto.h" // IWYU pragma: keep
 #include "dr/dr_mdo_mpf_man.h"
@@ -14,6 +15,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
+#include "mm_math/mm_vec3_na.h"
 
 namespace ml {
 
@@ -724,6 +726,266 @@ void DrMdoCtlMpfWork::stockAlphaPos(int index, const _MPFWorkAutoInf *work) {
     m_wkMpfObjSelect[index].unknown10[unknown1046(point)]++;
   }
   (this->*m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff->unknown20.unknown00_1)(m_wkMpfObjSelect[index].m_wkMpfAlphaObjBuff, work, index);
+}
+
+// Inferred layout: instance of an auto billboard; original type and member names unknown.
+struct unknown1051 {
+  f32 unknown00[3];
+  unknown516 unknown0c;
+  u8 _10[0x14 - 0x10];
+  s8 unknown14[3];
+  u8 unknown17;
+};
+
+static_assert(sizeof(unknown1051) == 0x18, "");
+
+// Inferred role: fills the billboard instance of a point of an auto work list; original name unknown.
+static void unknown1053(unknown1051 *vertex, const unknown513 *point) {
+  mm::Vec3 position(point->unknown00.x, point->unknown00.y, point->unknown00.z);
+  mm::Vec3 normal(point->unknown10, point->unknown14, point->unknown18);
+  vertex->unknown00[0] = position.x;
+  vertex->unknown00[1] = position.y;
+  vertex->unknown00[2] = position.z;
+  vertex->unknown14[0] = static_cast<s32>(normal.x * 127.0f);
+  vertex->unknown14[1] = static_cast<s32>(normal.y * 127.0f);
+  vertex->unknown14[2] = static_cast<s32>(normal.z * 127.0f);
+  vertex->unknown17 = 0;
+}
+
+// Inferred role: moves the fade of a point towards its visibility and returns it; original name unknown.
+static f32 unknown1052(unknown513 *point, const DrCalcViewWork *view, f32 fadeRadius, f32 range) {
+  f32 alpha = point->unknown1c;
+  const mm::Vec3 &position = point->unknown00;
+  f32 dx = position.x - view->unknown400.x;
+  f32 dy = position.y - view->unknown400.y;
+  f32 dz = position.z - view->unknown400.z;
+  f32 distance = dx * dx + dy * dy + dz * dz;
+  f32 fadeStep = DrMan::getIns()->m_glbSpd * 0.1f;
+  bool isNear = fadeRadius * fadeRadius < distance && distance < range;
+  if (isNear) {
+    if (view->unknown9b0 == 0) {
+      alpha += fadeStep;
+      if (alpha > 1.0f) {
+        alpha = 1.0f;
+      }
+    } else {
+      alpha = 1.0f;
+    }
+    point->unknown1c = alpha;
+  } else {
+    if (view->unknown9b0 != 0) {
+      alpha = 0.0f;
+    } else {
+      alpha -= fadeStep;
+      if (alpha < 0.0f) {
+        alpha = 0.0f;
+      }
+    }
+    point->unknown1c = alpha;
+  }
+  return alpha;
+}
+
+void DrMdoCtlMpfWork::createAutoBillRenderList(_wkMpfObjSelect *select, DrCalcViewWork *view, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff) {
+  if (select->m_objChk == 0) {
+    return;
+  }
+  u32 offset = instans->unknown08;
+  if ((offset & 0x1f) != 0) {
+    offset = unknown991<32>(offset);
+    instans->unknown08 = offset;
+  }
+  void *buffer = instans->getNextInstansBuff();
+  bool grouped = (select->unknown22 & 4) != 0;
+  u32 headerSize = grouped ? 0x180 : 0x100;
+  select->unknown2e = grouped ? 12 : 8;
+  select->unknown28 = offset;
+  select->unknown2c = headerSize;
+  unknown1051 *data = reinterpret_cast<unknown1051 *>(static_cast<u8 *>(buffer) + headerSize);
+  u32 dataOffset = offset + headerSize;
+  unknown1051 *posVertex[32];
+  s16 posIndex[32];
+  unknown1051 *fadeVertex[32];
+  s16 fadeSlot[32];
+  bool isSingle;
+  if (scale == 0.0f && !(select->unknown22 & 4)) {
+    select->unknown08[0] = dataOffset;
+    s32 posTotal = 0;
+    s32 alphaTotal = 0;
+    for (int i = 0; i < 32; i++) {
+      posTotal += select->unknown00[i];
+      alphaTotal += select->unknown10[i];
+    }
+    posVertex[0] = data;
+    select->unknown00[0] = posTotal;
+    size_t usedSize = (posTotal + alphaTotal) * sizeof(unknown1051);
+    fadeVertex[0] = reinterpret_cast<unknown1051 *>(reinterpret_cast<u8 *>(data) + usedSize);
+    select->unknown10[0] = 0;
+    select->unknown18[0] = usedSize + dataOffset;
+    isSingle = true;
+    unknown1042 *sizes = static_cast<unknown1042 *>(buffer);
+    sizes->unknown00 = 1.0f;
+    sizes->unknown04 = 1.0f;
+    select->unknown26 = 1;
+  } else {
+    select->unknown26 = 0;
+    f32 step = (scale + scale) * 0.03125f;
+    if (grouped) {
+      unknown1043 *groups = static_cast<unknown1043 *>(buffer);
+      u32 used = 0;
+      for (int i = 0; i < 32; i++) {
+        posIndex[i] = 0;
+        fadeSlot[i] = 0;
+        if (select->unknown00[i] != 0 || select->unknown10[i] != 0) {
+          posVertex[i] = reinterpret_cast<unknown1051 *>(reinterpret_cast<u8 *>(data) + used);
+          select->unknown08[select->unknown26] = used + dataOffset;
+          select->unknown00[select->unknown26] = select->unknown00[i];
+          used += (select->unknown00[i] + select->unknown10[i]) * sizeof(unknown1051);
+          fadeVertex[i] = reinterpret_cast<unknown1051 *>(reinterpret_cast<u8 *>(data) + used);
+          select->unknown18[select->unknown26] = used + dataOffset;
+          select->unknown10[select->unknown26] = 0;
+          f32 size = (step * i - scale) + 1.0f;
+          groups->unknown00 = (i & 1) == 0 ? -1.0f : 1.0f;
+          groups->unknown04 = size;
+          groups->unknown08 = i * 2;
+          groups++;
+          fadeSlot[i] = select->unknown26;
+          select->unknown26++;
+        }
+      }
+    } else {
+      unknown1042 *sizes = static_cast<unknown1042 *>(buffer);
+      u32 used = 0;
+      for (int i = 0; i < 32; i++) {
+        posIndex[i] = 0;
+        fadeSlot[i] = 0;
+        if (select->unknown00[i] != 0 || select->unknown10[i] != 0) {
+          posVertex[i] = reinterpret_cast<unknown1051 *>(reinterpret_cast<u8 *>(data) + used);
+          select->unknown08[select->unknown26] = used + dataOffset;
+          select->unknown00[select->unknown26] = select->unknown00[i];
+          used += (select->unknown00[i] + select->unknown10[i]) * sizeof(unknown1051);
+          fadeVertex[i] = reinterpret_cast<unknown1051 *>(reinterpret_cast<u8 *>(data) + used);
+          select->unknown18[select->unknown26] = used + dataOffset;
+          select->unknown10[select->unknown26] = 0;
+          f32 size = (step * i - scale) + 1.0f;
+          sizes->unknown00 = (i & 1) == 0 ? -1.0f : 1.0f;
+          sizes->unknown04 = size;
+          sizes++;
+          fadeSlot[i] = select->unknown26;
+          select->unknown26++;
+        }
+      }
+    }
+    isSingle = false;
+  }
+  instans->unknown08 += headerSize + unknown991<32>(static_cast<u32>(select->m_objChk * sizeof(unknown1051)));
+  f32 fadeRadius = m_mdsMpfObjData[select->unknown24].unknown08 * 2.5f;
+  if (isSingle) {
+    unknown1051 *solid = posVertex[0];
+    for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
+      s32 count = chunk->unknown00;
+      for (int i = 0; i < count; i++) {
+        const _MPFWorkAutoInf *work = static_cast<const _MPFWorkAutoInf *>(chunk->unknown08[i]);
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          const unknown513 *point = reinterpret_cast<const unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++, solid++) {
+            unknown1053(solid, point);
+            solid->unknown0c = point->unknown0d;
+          }
+        }
+      }
+    }
+    unknown1051 *fade = fadeVertex[0];
+    bool hasFade = false;
+    for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
+      s32 count = chunk->unknown00;
+      for (int i = 0; i < count; i++) {
+        _MPFWorkAutoInf *work = static_cast<_MPFWorkAutoInf *>(const_cast<void *>(chunk->unknown08[i]));
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          f32 range = work->unknown10 * work->unknown10;
+          unknown513 *point = reinterpret_cast<unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++) {
+            f32 alpha = unknown1052(point, view, fadeRadius, range);
+            if (alpha != 0.0f) {
+              if (alpha >= 1.0f && work->unknown20 >= 1.0f) {
+                unknown1053(solid, point);
+                select->unknown00[0]++;
+                solid->unknown0c = point->unknown0d;
+                solid++;
+              } else {
+                select->unknown10[0]++;
+                select->unknown18[0] -= sizeof(unknown1051);
+                unknown1051 *vertex = --fade;
+                unknown1053(vertex, point);
+                vertex->unknown0c = point->unknown0d;
+                hasFade = true;
+                vertex->unknown0c.unknown03 = static_cast<s32>(alpha * work->unknown20 * 255.0f);
+              }
+            }
+          }
+        }
+      }
+    }
+    if (hasFade) {
+      select->unknown22 |= 8;
+    }
+  } else {
+    for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
+      s32 count = chunk->unknown00;
+      for (int i = 0; i < count; i++) {
+        const _MPFWorkAutoInf *work = static_cast<const _MPFWorkAutoInf *>(chunk->unknown08[i]);
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          const unknown513 *point = reinterpret_cast<const unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++) {
+            size_t type = unknown1046(point);
+            unknown1051 *vertex = posVertex[type] + posIndex[type]++;
+            unknown1053(vertex, point);
+            vertex->unknown0c = point->unknown0d;
+          }
+        }
+      }
+    }
+    bool hasFade = false;
+    for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
+      s32 count = chunk->unknown00;
+      for (int i = 0; i < count; i++) {
+        _MPFWorkAutoInf *work = static_cast<_MPFWorkAutoInf *>(const_cast<void *>(chunk->unknown08[i]));
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          f32 range = work->unknown10 * work->unknown10;
+          unknown513 *point = reinterpret_cast<unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++) {
+            size_t type = unknown1046(point);
+            s16 slot = fadeSlot[type];
+            f32 alpha = unknown1052(point, view, fadeRadius, range);
+            if (alpha != 0.0f) {
+              if (alpha >= 1.0f && work->unknown20 >= 1.0f) {
+                unknown1051 *vertex = posVertex[type] + posIndex[type];
+                posIndex[type]++;
+                unknown1053(vertex, point);
+                vertex->unknown0c = point->unknown0d;
+                select->unknown00[slot]++;
+              } else {
+                hasFade = true;
+                unknown1051 *vertex = --fadeVertex[type];
+                unknown1053(vertex, point);
+                vertex->unknown0c = point->unknown0d;
+                vertex->unknown0c.unknown03 = static_cast<s32>(alpha * work->unknown20 * 255.0f);
+                select->unknown18[slot] -= sizeof(unknown1051);
+                select->unknown10[slot]++;
+              }
+            }
+          }
+        }
+      }
+    }
+    if (hasFade) {
+      select->unknown22 |= 8;
+    }
+  }
 }
 
 } // namespace ml
