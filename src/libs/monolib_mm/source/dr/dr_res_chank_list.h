@@ -82,14 +82,14 @@ public:
 
   // Inferred helper: links an object at the end of the list; original name unknown.
   void unknown004(T *obj) {
-    if (unknown08 == nullptr) {
-      unknown00 = obj;
-      unknown08 = obj;
-      obj->unknown08 = nullptr;
-    } else {
+    if (unknown08 != nullptr) {
       unknown08->unknown10 = obj;
       obj->unknown08 = unknown08;
       unknown08 = obj;
+    } else {
+      unknown00 = obj;
+      unknown08 = obj;
+      obj->unknown08 = nullptr;
     }
     obj->unknown10 = nullptr;
   }

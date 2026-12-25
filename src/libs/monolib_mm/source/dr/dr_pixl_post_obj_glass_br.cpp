@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_glass_br.h"
+#include "mtl/mem_release.h"
 
 #include <algorithm>
 #include <math.h>
@@ -70,7 +71,7 @@ void DrPixlPostObjGlassBr::renderCaputre() {
     DrShdDataObj *shader = shdList->unknown001();
     shdList->bindTriangleTex();
     shader->setupShader(0u);
-    int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+    int location = shader->unknown001()->getTextureLocation("s0");
     DrAPCache *apCache = m_drMan->m_drAPCache;
     apCache->beginTexSampling(2, 1);
     apCache->setTexture(*grlib::CGLibState::getMainRenderTarget()->unknown70, location);
@@ -99,11 +100,11 @@ void DrPixlPostObjGlassBr::renderGlass() {
   DrShdDataObj *shader = m_drMan->m_drShdMan->m_drShdDataList->getPostShdObj(0x3d);
   shader->setupShader(0u);
   grlib::CGLibCtlVertex::setVertex(m_cGLibVtxVertex);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*m_cGLibRenderTarget.unknown70, location);
-  int blockOffset = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_POST");
+  int blockOffset = shader->unknown001()->getUniformBlockOfs("U_POST");
   m_cGLibDblUniformBlock.setUniformBlock(blockOffset);
   m_cGLibVtxIndex.drawIndex();
   grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
@@ -170,10 +171,7 @@ void DrPixlPostObjGlassBr::release() {
   m_cGLibVtxIndex.release();
   m_cGLibVtlMemPool.release();
   m_cGLibDblUniformBlock.release();
-  if (unknown4f8 != nullptr) {
-    mtl::MemManager::deallocate(unknown4f8, 0, false);
-    unknown4f8 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown4f8);
   unknown508 = 3;
 }
 

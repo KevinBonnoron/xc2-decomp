@@ -33,7 +33,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -91,11 +90,7 @@ void GfMenuObjQuestList::initialize() {
 // __LINE__ must be 169 as in the original file: it is the line argument of operator new.
 #line 169
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(main, listener);
     disableInput(main.searchChild("LAY_list"));
     disableInput(main.searchChild("LAY_thumb"));
     disableInput(main.searchChild("LAY_tab"));
@@ -117,9 +112,7 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
   {
     ui::UIObjectAcc list(acc.unknown10, "LAY_list");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown68 = ui::UISelectObjList::create(createParam);
+      unknown68 = unknown185();
     }
     unknown68->pickupObject(list.unknown10, "LAY_list_item@%02d", 1);
     for (u32 i = 0; i < unknown68->getSize(); i++) {
@@ -145,11 +138,7 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
 // __LINE__ must be 247 as in the original file: it is the line argument of operator new.
 #line 247
     ListListener *listListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(list.unknown10, listListener);
-    if (listListener != nullptr) {
-      listListener->release();
-    }
+    unknown172(list, listListener);
     if (unknown58 == 1) {
       sendUpdateEvent(list.unknown10, 0);
       sendOpenEvent(list.unknown10, 0, 0.0f);
@@ -161,9 +150,7 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
   {
     ui::UIObjectAcc thumb(acc.unknown10, "LAY_thumb");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown70 = ui::UISelectObjList::create(createParam);
+      unknown70 = unknown185();
     }
     unknown70->pickupObject(thumb.unknown10, "LAY_thumb@%02d", 1);
     for (u32 i = 0; i < unknown70->getSize(); i++) {
@@ -206,11 +193,7 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
 // __LINE__ must be 340 as in the original file: it is the line argument of operator new.
 #line 340
     ThumbListener *thumbListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ThumbListener(this);
-    thumbListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(thumb.unknown10, thumbListener);
-    if (thumbListener != nullptr) {
-      thumbListener->release();
-    }
+    unknown172(thumb, thumbListener);
     if (unknown58 == 0) {
       sendUpdateEvent(thumb.unknown10, 0);
       sendOpenEvent(thumb.unknown10, 0, 0.0f);
@@ -238,19 +221,11 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
 // __LINE__ must be 381 as in the original file: it is the line argument of operator new.
 #line 381
     TabListener *tabListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TabListener(this);
-    tabListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(tab.unknown10, tabListener);
-    if (tabListener != nullptr) {
-      tabListener->release();
-    }
+    unknown172(tab, tabListener);
 // __LINE__ must be 382 as in the original file: it is the line argument of operator new.
 #line 382
     TabSelectListener *tabSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TabSelectListener(this);
-    tabSelectListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(tab.searchChild("LAY_tab_select"), tabSelectListener);
-    if (tabSelectListener != nullptr) {
-      tabSelectListener->release();
-    }
+    unknown179(tab, "LAY_tab_select", tabSelectListener);
     tab.setDisp(false);
     tab.setDispChild(false, "LAY_tab_select");
   }
@@ -261,11 +236,7 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
 // __LINE__ must be 401 as in the original file: it is the line argument of operator new.
 #line 401
     TabOpenListener *tabOpenListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TabOpenListener(this);
-    tabOpenListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(tabOpen.unknown10, tabOpenListener);
-    if (tabOpenListener != nullptr) {
-      tabOpenListener->release();
-    }
+    unknown172(tabOpen, tabOpenListener);
     tabOpen.setDisp(false);
   }
   {
@@ -335,20 +306,12 @@ void GfMenuObjQuestList::initializeSub(ui::UIObjectAcc &acc) {
 // __LINE__ must be 497 as in the original file: it is the line argument of operator new.
 #line 497
     DetailListener *detailListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DetailListener(this);
-    detailListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(detail.unknown10, detailListener);
-    if (detailListener != nullptr) {
-      detailListener->release();
-    }
+    unknown172(detail, detailListener);
     disableInput(detail.unknown10);
 // __LINE__ must be 500 as in the original file: it is the line argument of operator new.
 #line 500
     TaskListener *taskListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TaskListener(this);
-    taskListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(detail.searchChild("LAY_detail_task"), taskListener);
-    if (taskListener != nullptr) {
-      taskListener->release();
-    }
+    unknown179(detail, "LAY_detail_task", taskListener);
     if (!unknown368) {
       sendOpenEvent(acc.searchSibiling("LAY_tab_open"), 0, 0.0f);
     } else {
@@ -626,9 +589,7 @@ void GfMenuObjQuestList::ListListener::reciveEvent(const ui::EventData &event, u
       m_menuObjQuestList->unknown28->setIndex(index);
       m_menuObjQuestList->unknown68->setIndex(m_menuObjQuestList->unknown28->getIndex(true));
     }
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:
@@ -814,9 +775,7 @@ void GfMenuObjQuestList::ThumbListener::reciveEvent(const ui::EventData &event, 
       m_menuObjQuestList->unknown30->setIndex(index);
       m_menuObjQuestList->unknown70->setIndex(m_menuObjQuestList->unknown30->getIndex(true));
     }
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:

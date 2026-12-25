@@ -1,10 +1,10 @@
 #pragma once
 #include <stddef.h>
 
+#include "gf/data/gf_bdat_wrapper.h"
+#include "gmk/gmk_bdat.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
-
-struct CBdatWrapper;
 
 namespace mm {
 struct Col4;
@@ -18,6 +18,9 @@ class ScenarioFlagCond {
 public:
   ScenarioFlagCond() : unknown00(0), unknown02(0) {}
   ScenarioFlagCond(u16 min, u16 max) : unknown00(min), unknown02(max) {}
+  // Takes the columns as they are, without the range test of the two constructors below.
+  ScenarioFlagCond(const CBdatWrapper &bdat, int id)
+      : unknown00(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2)), unknown02(bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2)) {}
   ScenarioFlagCond(const CBdatWrapper &bdat, int id, const AGmkBase &gmk);
   ScenarioFlagCond(const CBdatWrapper &bdat, int id, const char *prefix);
   bool isEnable() const { return unknown02 != 0; }
@@ -33,6 +36,9 @@ class QuestFlagCond {
 public:
   QuestFlagCond() : unknown00(0), unknown02(0), unknown03(0) {}
   QuestFlagCond(u16 quest, u8 minState, u8 maxState) : unknown00(quest), unknown02(minState), unknown03(maxState) {}
+  QuestFlagCond(const CBdatWrapper &bdat, int id)
+      : unknown00(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2)), unknown02(bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1)),
+        unknown03(bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1)) {}
   QuestFlagCond(const CBdatWrapper &bdat, int id, const AGmkBase &gmk);
   QuestFlagCond(const CBdatWrapper &bdat, int id, const char *prefix);
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.

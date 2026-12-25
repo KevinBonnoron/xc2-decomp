@@ -28,9 +28,8 @@ void GmkMobInsts::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gm
   unknown02 = bdat.getValCheck("Group", id, BDAT_TYPE_UNKNOWN_2);
   unknown04 = bdat.getValCheck("squadId", id, BDAT_TYPE_UNKNOWN_2);
   if (unknown02 == 0) {
-    m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-    m_questFlagCond =
-        QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+    m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+    m_questFlagCond = QuestFlagCond(bdat, id);
     u16 timeRange = bdat.getValCheck("TimeRange", id, BDAT_TYPE_UNKNOWN_2);
     m_timeCond.unknown08 = timeRange;
     unknown00 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);

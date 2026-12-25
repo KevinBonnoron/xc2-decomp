@@ -174,6 +174,13 @@ public:
     unknown94 = 0.0f;
   }
 
+  // Inferred role: as unknown007, and zeroes the vertical speed (shared by the enter of the field states which stop the character); original name unknown.
+  void unknown012() {
+    unknown80 = mm::Vec3::zero;
+    unknown90 = 0.0f;
+    unknown94 = 0.0f;
+  }
+
   u32 unknown38; // Inferred role: player id set by MsgPcFieldNotifyChangePlayerID; original member name unknown.
   u32 unknown3c; // Inferred role: unknown; compared with 2 by StateUtilField::requestBattleStart; original member name unknown.
   f32 unknown40; // Inferred role: head height, the head collision position is only computed above FLT_EPSILON; original member name unknown.

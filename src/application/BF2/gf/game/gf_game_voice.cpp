@@ -335,6 +335,24 @@ void VoiceInfo::update(const fw::UpdateInfo &info) {
   unknown0c += info.unknown04;
 }
 
+// Inline: GfGameVoice::update (0x7100358a94) passes the info, which clang drops when an external function of the unit ignores it. In the game the functions of VoiceInfo are among the template
+// functions which the unit emits last (FixedList<VoiceInfo *>::erase at 0x7100358e80 comes between isEmpty and update).
+inline void VoiceInfo::checkInvalid(const fw::UpdateInfo &) {
+  if (m_soundHandle.isValid()) {
+    GfSound *sound = GfSound::get();
+    bool isPlaying = sound != nullptr && (sound->isPlaying(m_soundHandle) || sound->isPreparing(m_soundHandle));
+    f32 &time = unknown0c;
+    if (!isPlaying || time > 60.0f) {
+      GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_3);
+      sound->stopVoice(m_soundHandle, 0.0f);
+      m_GAME_VOICE_HANDLE = nullptr;
+      m_soundHandle.clear();
+      unknown04 = CV_PRIO_UNKNOWN_0;
+      time = 0.0f;
+    }
+  }
+}
+
 bool VoiceInfo::isEmpty() const {
   if (m_soundHandle.isValid()) {
     return false;

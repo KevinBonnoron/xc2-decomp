@@ -100,7 +100,7 @@ void TitleApp::now_loading(bool isEnd) {
           u32 value = *src;
           dst[0] = value;
           dst[1] = *src;
-          dst[2] = value * 4 > 255 ? 255 : value * 4;
+          dst[2] = mm::min(255u, value * 4);
           src++;
           dst += 3;
         }

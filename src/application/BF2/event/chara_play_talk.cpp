@@ -18,6 +18,7 @@
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
@@ -161,11 +162,7 @@ ICmd::RESULT CharaPlayTalk::update(const Param &param) {
     }
     if (unknown74 < unknown58) {
       unknown6c = unknown70 + (volume - unknown70) * (unknown74 / unknown58);
-      if (unknown6c < 0.0f) {
-        unknown6c = 0.0f;
-      } else if (unknown6c > 1.0f) {
-        unknown6c = 1.0f;
-      }
+      mm::clampRef(unknown6c, 0.0f, 1.0f);
     } else {
       unknown6c = volume;
     }

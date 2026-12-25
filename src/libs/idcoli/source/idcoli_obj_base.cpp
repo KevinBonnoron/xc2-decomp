@@ -2,7 +2,7 @@
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace idcoli {
 
@@ -257,10 +257,7 @@ IDColiObjData::IDColiObjData(IDColiTreeTop *tree) : IDColiObjBase(tree) {
 void IDColiObjData::workNodeClear() {
   unknown021();
 
-  if (unknown1e0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1e0, 0, false);
-    unknown1e0 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1e0);
   unknown1e8 = nullptr;
   m_boneMax = 0;
   unknown1fc = 0;

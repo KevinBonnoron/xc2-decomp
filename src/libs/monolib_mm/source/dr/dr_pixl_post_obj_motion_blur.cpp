@@ -26,6 +26,7 @@
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 class DrPixlPostMan;
@@ -42,9 +43,9 @@ DrPixlPostObjMotionBlur::DrPixlPostObjMotionBlur(DrMan *drMan, DrPixlMan *pixlMa
 }
 
 DrPixlPostObjMotionBlur::~DrPixlPostObjMotionBlur() {
-  unknown001(unknown28);
-  unknown001(unknown30);
-  unknown001(unknown20);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown28);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown30);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown20);
 }
 
 void DrPixlPostObjMotionBlur::debugRender() {}
@@ -128,10 +129,6 @@ void DrPixlPostObjMotionBlur::render() {
   lastRender();
 }
 
-// Inferred helper: texture location of a shader by name; original name unknown. Evidence: with the helper calcBlurWork matches (757 instructions, internal linkage), as with the three
-// lookups written out, and the quality gate no longer reports calcBlurWork as a copy of the lookup blocks of the post process functions (13 findings against 11).
-static int unknown901(DrShdDataObj *shader, const char *name) { return (shader->unknown38 + shader->unknown58)->getTextureLocation(name); }
-
 // Same body shape as DrPixlPostObjMotionBlur2::calcBlurWork for the matrix block (1.0.0: 0x7100857e28, 757 instructions). The stencil texture is read through getDepthObj(): the game
 // loads the address and value of s_nDblIdx before the unknown7f0 chain of the depth object (0x7100858938), which `unknown7f0->unknown1a0[DrMan::s_nDblIdx]` written out, with a local
 // for the chain or the row, orders the other way (the registers of the two loads swap, 757 instructions, 4 to 8 lines differ). The flag is read from its own post parm local
@@ -152,9 +149,9 @@ void DrPixlPostObjMotionBlur::calcBlurWork() {
     shader->setupShader(0u);
     grlib::CGLibUniformEtcUtility uniform(shader);
     uniform.setUseUniformBlock("U_POST");
-    int velocityLocation = unknown901(shader, "gTVelocity");
-    int stencilLocation = unknown901(shader, "gTStencil");
-    int depthLocation = unknown901(shader, "gTDep");
+    int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+    int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
+    int depthLocation = shader->unknown001()->getTextureLocation("gTDep");
     u32 dpch = uniform.unknown001("dpch");
     u32 param = uniform.unknown001("gParam");
     u32 projInv = uniform.unknown001("gProjInv");
@@ -208,7 +205,7 @@ void DrPixlPostObjMotionBlur::calcVelocityBlur() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
   shdList->unknown002(shader);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   f32 width = static_cast<f32>(unknown30->unknownbc) * postParm->unknown1ec;
   f32 height = postParm->unknown1ec * static_cast<f32>(unknown30->unknownc0);
@@ -253,8 +250,8 @@ void DrPixlPostObjMotionBlur::renderCalcBlur() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int frameLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int frameLocation = shader->unknown001()->getTextureLocation("s0");
+  int velocityLocation = shader->unknown001()->getTextureLocation("s1");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
   f32 velocityHeight = static_cast<f32>(unknown28->unknownc0);
   DrPixlRenderTarget *target = m_drPixlMan->unknown7f0->unknown138;
@@ -294,7 +291,7 @@ void DrPixlPostObjMotionBlur::lastRender() {
   grlib::ShdF32SetVec4(reinterpret_cast<f32 *>(uniform.getBuff() + scaleOffset), scale);
   uniform.updateData();
   uniform.setUniformBlock();
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*unknown20->unknown70, location);

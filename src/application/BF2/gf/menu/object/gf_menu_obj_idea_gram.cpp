@@ -7,7 +7,6 @@
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixstr.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
@@ -45,11 +44,7 @@ void GfMenuObjIdeaGram::open(GfMenuCallContext *context, const OpenParam &param)
 // __LINE__ must be 397 as in the original file: it is the line argument of operator new.
 #line 397
       MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener();
-      listener->addRef();
-      ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-      if (listener != nullptr) {
-        listener->release();
-      }
+      unknown172(main, listener);
       ui::EventData event;
       event.unknown0c = 0;
       event.unknown00 = 0x21;

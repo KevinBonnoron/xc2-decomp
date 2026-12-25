@@ -22,21 +22,14 @@
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
-
-// Inferred role: deletes an object and clears the pointer; original name unknown.
-template <typename T> inline void unknown001(T *&object) {
-  T *deleted = object;
-  if (deleted != nullptr) {
-    delete deleted;
-    object = nullptr;
-  }
-}
 
 DrPixlPostObjSSR::DrPixlPostObjSSR(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan) {
   unknown18 = 0;
@@ -50,10 +43,10 @@ DrPixlPostObjSSR::DrPixlPostObjSSR(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostM
 }
 
 DrPixlPostObjSSR::~DrPixlPostObjSSR() {
-  unknown001(m_reflectionTexture[0]);
-  unknown001(m_reflectionTexture[1]);
-  unknown001(unknown20);
-  unknown001(unknown38);
+  MTL_SAFE_DELETE(m_reflectionTexture[0]);
+  MTL_SAFE_DELETE(m_reflectionTexture[1]);
+  MTL_SAFE_DELETE(unknown20);
+  MTL_SAFE_DELETE(unknown38);
 }
 
 void DrPixlPostObjSSR::resetColorBuff() {
@@ -147,8 +140,8 @@ void DrPixlPostObjSSR::raymarch2() {
   u32 viewYVec = uniform.unknown001("gViewYVec");
   u32 toPrevScreen = uniform.unknown001("gToPrevScreen");
   u32 clipParam = uniform.unknown001("gClipParam");
-  int prevHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDR");
-  int downDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
+  int prevHdrLocation = shader->unknown001()->getTextureLocation("gTPrevHDR");
+  int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
   DrCalcMan *calcMan = m_drMan->m_drCalcMan;
   DrCalcViewWork *viewWork = calcMan->m_drCalcViewWork;
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
@@ -257,9 +250,9 @@ void DrPixlPostObjSSR::temporalSuperSampling2() {
   u32 outputSize = psUniform.unknown001("gOutputSize");
   u32 toPrevScreen = psUniform.unknown001("gToPrevScreen");
   u32 screenToUv = psUniform.unknown001("gScreenToUV");
-  int curHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurHDRCalc");
-  int prevHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDRCalc");
-  int curDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurDepth");
+  int curHdrLocation = shader->unknown001()->getTextureLocation("gTCurHDRCalc");
+  int prevHdrLocation = shader->unknown001()->getTextureLocation("gTPrevHDRCalc");
+  int curDepthLocation = shader->unknown001()->getTextureLocation("gTCurDepth");
   mm::Vec4 paramVector;
   paramVector.x = postParm->getToneMapOn() ? pixlMan->unknown7f0->unknown188 : 1.0f;
   paramVector.z = 0.0f;
@@ -318,8 +311,7 @@ void DrPixlPostObjSSR::update() {
       f32 f88 = parm->unknownf88;
       f32 duration = parm->unknownf8c > 0.0f ? parm->unknownf8c * 30.0f : 1.0f;
       f32 value = f88 + m_drMan->m_glbSpd / duration;
-      f32 upper = value > 1.0f ? 1.0f : value;
-      parm->unknownf88 = value < 0.0f ? 0.0f : upper;
+      parm->unknownf88 = mm::clamp(value, 0.0f, 1.0f);
       return;
     }
   } else if (m_drMan->m_autoResetScene && parm->unknownf8c > 0.0f) {

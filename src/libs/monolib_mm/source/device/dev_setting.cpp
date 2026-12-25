@@ -1,4 +1,5 @@
 #include "ml/dev_setting.h"
+#include "mtl/mem_release.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -71,12 +72,7 @@ LangType DevSetting::m_defaultLang;
 
 DevSetting::DevSetting() : unknown08(nullptr) {}
 
-DevSetting::~DevSetting() {
-  if (unknown08 != nullptr) {
-    delete unknown08;
-    unknown08 = nullptr;
-  }
-}
+DevSetting::~DevSetting() { MTL_SAFE_DELETE(unknown08); }
 
 void DevSetting::initialize() {
   if (get() != nullptr) {

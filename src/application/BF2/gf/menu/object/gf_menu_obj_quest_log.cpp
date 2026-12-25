@@ -34,7 +34,6 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
 
@@ -83,11 +82,7 @@ void GfMenuObjQuestLog::initialize() {
 // __LINE__ must be 138 as in the original file: it is the line argument of operator new.
 #line 138
       TitleListener *titleListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TitleListener(this);
-      titleListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(title.unknown10, titleListener);
-      if (titleListener != nullptr) {
-        titleListener->release();
-      }
+      unknown172(title, titleListener);
     }
     {
       ui::UIObjectAcc log(main.unknown10, "LAY_log");
@@ -116,11 +111,7 @@ void GfMenuObjQuestLog::initialize() {
 // __LINE__ must be 175 as in the original file: it is the line argument of operator new.
 #line 175
       LogListener *logListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LogListener(this);
-      logListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(log.unknown10, logListener);
-      if (logListener != nullptr) {
-        logListener->release();
-      }
+      unknown172(log, logListener);
       addNumberEventCondition(log.unknown10, "TXT_log_info_task_item_num", 1, 0);
       ui::UIObjectAcc base(log.unknown10, "IMG_log_base");
       base.startAnimation("log_fade_in", false);
@@ -131,11 +122,7 @@ void GfMenuObjQuestLog::initialize() {
 // __LINE__ must be 197 as in the original file: it is the line argument of operator new.
 #line 197
       OrderListener *orderListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OrderListener(this);
-      orderListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(order.unknown10, orderListener);
-      if (orderListener != nullptr) {
-        orderListener->release();
-      }
+      unknown172(order, orderListener);
     }
     {
       ui::UIObjectAcc complete(main.unknown10, "LAY_complete");
@@ -145,11 +132,7 @@ void GfMenuObjQuestLog::initialize() {
 // __LINE__ must be 217 as in the original file: it is the line argument of operator new.
 #line 217
       CompleteListener *completeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CompleteListener(this);
-      completeListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(complete.unknown10, completeListener);
-      if (completeListener != nullptr) {
-        completeListener->release();
-      }
+      unknown172(complete, completeListener);
     }
     GfMenuObject::initialize();
   }

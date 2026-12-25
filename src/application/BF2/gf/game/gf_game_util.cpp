@@ -107,6 +107,7 @@
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -115,7 +116,6 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
-#include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
@@ -764,7 +764,7 @@ static void unknown065(u32 driver, u32 exp) {
 
   DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
   int total = dataParamAcc.getExp() + exp;
-  GfDataDriver::setExp(driver, total < 0 ? 0 : total);
+  GfDataDriver::setExp(driver, mm::max(total, 0));
   if (driver == DRIVER_UNKNOWN_1) {
     unknown067(exp);
   }
@@ -829,7 +829,7 @@ static void unknown066(u32 driver, u32 exp) {
   }
 
   int total = dataParamAcc.getBattleExp() + exp;
-  GfDataDriver::setBattleExp(driver, total < 0 ? 0 : total);
+  GfDataDriver::setBattleExp(driver, mm::max(total, 0));
   levelUpByBattleExp(driver);
   if (driver == DRIVER_UNKNOWN_1) {
     unknown067(exp);
@@ -1257,7 +1257,7 @@ void GfGameUtil::setTrustPointForDebug(u32 blade, u32 trustPoint) {
 }
 
 void GfGameUtil::setAchievementReleaseLevel(u32 blade, u32 line, u32 level) {
-  level = level > ACHIEVEMENT_UNKNOWN_5 ? ACHIEVEMENT_UNKNOWN_5 : level;
+  level = mm::min(ACHIEVEMENT_UNKNOWN_5, level);
   ACHIEVEMENT_TYPE achievementType;
   u32 index;
   if (!GfDataAchievement::getAchievementType(achievementType, index, line) || !GfDataBlade::setAchievReleaseLevel(blade, line, level)) {
@@ -1820,12 +1820,9 @@ void GfGameUtil::changeStopLayer(GF_OBJ_HANDLE *handle, bool isStop) {
 }
 
 u32 GfGameUtil::getNowHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown10;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(GfObjUtil::getObj(handle));
+  if (status != nullptr) {
+    return status->unknown10;
   }
 
   DataParamAcc dataParamAcc(objectType, id, GIMMICK_TYPE_UNKNOWN_0);
@@ -1833,12 +1830,9 @@ u32 GfGameUtil::getNowHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
 }
 
 u32 GfGameUtil::getMaxHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown0c;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(GfObjUtil::getObj(handle));
+  if (status != nullptr) {
+    return status->unknown0c;
   }
 
   DataParamAcc dataParamAcc(objectType, id, GIMMICK_TYPE_UNKNOWN_0);

@@ -9,3 +9,6 @@ using u64 = unsigned long;
 using s64 = long;
 using f32 = float;
 using f64 = double;
+
+// Inferred macro name; macros leave no trace in the binary.
+#define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))

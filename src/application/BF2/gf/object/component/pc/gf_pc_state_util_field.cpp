@@ -516,7 +516,7 @@ f32 StateUtilField::setAsmSpeedMove(GfComPropertyPc &property) {
     f32 effect = MoveUtilField::getSpeedEffect(property);
     speed = speed / (effect + 1.0f);
     f32 velocityMax = static_cast<const GfMoveRunControler::Param *>(property.m_propertyField.unknown08->unknown10[3].param)->velocityMax;
-    speed = speed < velocityMax ? speed : velocityMax;
+    speed = mm::min(speed, velocityMax);
     speed = (effect + 1.0f) * speed;
   }
 

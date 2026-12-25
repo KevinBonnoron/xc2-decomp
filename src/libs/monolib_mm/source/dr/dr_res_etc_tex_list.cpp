@@ -1,4 +1,5 @@
 #include "dr/dr_res_etc_tex_list.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -46,10 +47,7 @@ void DrResEtcTexList::releaseTexture() {
   for (int i = 0; i < unknown20; i++) {
     unknown10[i].~CGLibTextureBuffer();
   }
-  if (unknown28 != nullptr) {
-    mtl::MemManager::deallocate(unknown28, 0, false);
-    unknown28 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown28);
   unknown10 = nullptr;
   unknown20 = 0;
 }

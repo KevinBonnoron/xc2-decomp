@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_sml_shadow_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
@@ -14,6 +15,7 @@
 #include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "ml/align.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
@@ -31,17 +33,12 @@ DrMdoSmlShadowObj::DrMdoSmlShadowObj(int viewNum, const u8 *data, DrMan *man) {
   unknown18 = nullptr;
   unknown2a = viewNum;
   int size = unknown10->unknown00 * 0x30;
-  size += (32 - size % 32) % 32;
+  size = unknown990<32>(size);
   unknown18 = mtl::MemManager::allocate(man->unknown14, size, 0x20, false, "no name", 0);
   unknown20 = static_cast<unknown960 *>(unknown18);
 }
 
-DrMdoSmlShadowObj::~DrMdoSmlShadowObj() {
-  if (unknown18 != nullptr) {
-    mtl::MemManager::deallocate(unknown18, 0, false);
-    unknown18 = nullptr;
-  }
-}
+DrMdoSmlShadowObj::~DrMdoSmlShadowObj() { MTL_SAFE_FREE(unknown18); }
 
 void DrMdoSmlShadowObj::renderNode(DrShdDataList *shdList, u32 modelOfs, u32 parmOfs, grlib::CGLibUniformEtcUtility &uniform) {
   if (unknown28 & FLAG_UNKNOWN_0) {
@@ -103,25 +100,13 @@ DrMdoSmlShadowMan::DrMdoSmlShadowMan(DrMan *man) : unknown00(0), unknown04(0), m
   unknown70.unknown08 = nullptr;
 }
 
-// Inferred helper: deletes the objects of a list and empties it; original name unknown.
-static void unknown001(unknown198<DrMdoSmlShadowObj> &list) {
-  DrMdoSmlShadowObj *shadow = list.unknown00;
-  while (shadow != nullptr) {
-    DrMdoSmlShadowObj *next = shadow->unknown08;
-    delete shadow;
-    shadow = next;
-  }
-  list.unknown00 = nullptr;
-  list.unknown08 = nullptr;
-}
-
 DrMdoSmlShadowMan::~DrMdoSmlShadowMan() {
   for (int i = 0; i < 2; i++) {
-    unknown001(unknown50[i]);
+    unknown50[i].unknown005();
   }
-  unknown001(unknown70);
+  unknown70.unknown005();
   for (int i = 0; i < 4; i++) {
-    unknown001(unknown10[i]);
+    unknown10[i].unknown005();
   }
 }
 
@@ -130,7 +115,7 @@ void DrMdoSmlShadowMan::releaseObj(DrMdoSmlShadowObj *shadow) { shadow->unknown2
 void DrMdoSmlShadowMan::delObjList() {
   unknown50[DrMan::s_nDblIdx].unknown00 = nullptr;
   unknown50[DrMan::s_nDblIdx].unknown08 = nullptr;
-  unknown001(unknown70);
+  unknown70.unknown005();
 }
 
 bool DrMdoSmlShadowMan::checkDisp() {
@@ -219,7 +204,7 @@ void DrMdoSmlShadowMan::shadowRender() {
   u32 projOfs = uniform.unknown001("gProj");
   u32 invOfs = uniform.unknown001("gInv");
   u32 parmOfs = uniform.unknown001("parm[0]");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("dep");
+  int location = shader->unknown001()->getTextureLocation("dep");
   uniform.setMat44SetMat44(projOfs, viewWork->unknown180);
   uniform.setMat44SetMat44(invOfs, viewWork->unknown1c0);
   apCache->beginTexSampling(2, 0);

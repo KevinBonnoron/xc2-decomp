@@ -1,4 +1,5 @@
 #include "dr/dr_light_obj_global_ibl.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <string.h>
@@ -34,10 +35,7 @@ DrLightObjGlobalIBL::~DrLightObjGlobalIBL() {
     MeshData &mesh = unknown20[i];
     mesh.m_cGLibVtxVertex.release();
     mesh.m_cGLibVtxIndex.release();
-    if (mesh.m_drResUseQueryObj != nullptr) {
-      delete mesh.m_drResUseQueryObj;
-      mesh.m_drResUseQueryObj = nullptr;
-    }
+    MTL_SAFE_DELETE(mesh.m_drResUseQueryObj);
   }
 }
 

@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_grp_obj.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
@@ -47,10 +48,7 @@ DrMdoGrpObj::~DrMdoGrpObj() {
   for (int i = 0; i < unknown68; i++) {
     unknown28[i].unknown005();
   }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown70);
   unknown38[0].unknown005();
   unknown38[1].unknown005();
   unknown58.unknown005();
@@ -72,6 +70,25 @@ DrMdlObj *DrMdoGrpObj::createMdl(const void *data, const char *name, u32 index) 
   mdl->unknown1e = index;
   mdl->unknownfc |= DrMdoMat::unknown027_27;
   unknown38[DrMan::s_nDblStockIdx].unknown004(mdl);
+  return mdl;
+}
+
+DrMdlObj *DrMdoGrpObj::createInstantMdl(const void *data, const char *name, u32 index) {
+  CS lock(DrMan::getCriticalSection());
+  DrMdlObj *mdl;
+  if (DrMdlMan::headerChek(data) == 1) {
+    mdl = new (DrMan::s_pTop->unknown10) DrMdoCtlNom(data, name, DrMan::s_pTop, unknown1a);
+  } else {
+    mdl = new (DrMan::s_pTop->unknown10) DrMdoCtlDammy(data, DrMan::s_pTop, unknown1a);
+  }
+  mdl->m_disp |= unknown038_2;
+  mdl->resourceInit();
+  mdl->unknownfc |= DrMdoMat::unknown027_27;
+  if (unknown68 <= static_cast<s32>(index)) {
+    index = unknown68 - 1;
+  }
+  mdl->unknown1e = index;
+  unknown28[static_cast<s32>(index)].unknown004(mdl);
   return mdl;
 }
 

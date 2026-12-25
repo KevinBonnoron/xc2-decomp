@@ -235,7 +235,8 @@ public:
   static DrPixlPostParm *s_pIns;
 
   bool m_toneMapOn;
-  u8 _0001[0x0003 - 0x0001];
+  bool unknown01; // Inferred role: tone adaptation frozen, read by DrPixlPostObjToneMap::updateByRenderTarget (0x7100859b4c); original member name unknown.
+  u8 _0002[0x0003 - 0x0002];
   bool unknown03;         // Inferred role: tone map override flag, set by DrEnvColiParameter::calcParams from the double buffered parameters (0x71007d4bbc); original member name unknown.
   f32 unknown04;          // Inferred role: tone map override value, 1 without the override (0x71007d4bd8); original member name unknown.
   f32 m_toneMax;          // Inferred role: tone max; named after the game accessor ml::ScnRenderDrSysParmAcc::setToneMax.

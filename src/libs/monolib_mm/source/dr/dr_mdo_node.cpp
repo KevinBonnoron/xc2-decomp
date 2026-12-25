@@ -5,6 +5,7 @@
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_shd_uniform_block_man.h"
+#include "ml/align.h"
 #include "mm_math/mm_mat44.h"
 
 namespace grlib {
@@ -27,7 +28,7 @@ static const unknown741 *unknown065(const unknown740 *table) { return reinterpre
 // The node count is stored first and the work size read from it before the size is read again (0x7100805384..0x71008053b8): with `size += getNodeWorkSize() + 0x48` the reload of
 // the size ranks below the sum and the game's `add w8, w8, w9` (sum first) comes out as `add w8, w9, w8`.
 void DrMdoNode::nodeInfoSetup(u32 &size) {
-  size += -size & 0xf;
+  size = unknown991<16>(size);
   const unknown740 *table = unknown067(unknown30);
   m_nodeMax = table->unknown04;
   unknown182 = table->unknown00;
@@ -48,7 +49,7 @@ static void copyNodeMatrix(mm::Mat44 &matrix, const mm::Mat44 &source) {
 }
 
 void DrMdoNode::nodeInfoWorkSetup(u8 *work, u32 &size) {
-  size += -size & 0xf;
+  size = unknown991<16>(size);
   calcNodeWorkSetup(work + size);
   const unknown740 *table = unknown067(unknown30);
   const mm::Mat44 *matrices = reinterpret_cast<const mm::Mat44 *>(reinterpret_cast<const u8 *>(table) + table->unknown0c);

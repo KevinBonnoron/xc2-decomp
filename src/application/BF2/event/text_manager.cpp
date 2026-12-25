@@ -16,6 +16,7 @@
 #include "ml/dev_graph.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/singleton.h"
 
@@ -182,13 +183,13 @@ void TextManager::render() {
   } else {
     fw::debug::drawFontColor(mm::Col4(0.5f, 0.5f, 0.5f, 1.0f));
   }
-  fw::debug::drawFont(260, y, "delay(%.1f / %.1f)", unknown368 > 0.0f ? unknown368 : 0.0f, unknown35c > 0.0f ? unknown35c : 0.0f);
+  fw::debug::drawFont(260, y, "delay(%.1f / %.1f)", mm::max(0.0f, unknown368), mm::max(0.0f, unknown35c));
   if (unknown368 >= 0.0f || unknown364 < -unknown36c) {
     fw::debug::drawFontColor(mm::Col4(0.5f, 0.5f, 0.5f, 1.0f));
   } else {
     fw::debug::drawFontColor(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
   }
-  fw::debug::drawFont(410, y, "life(%.1f / %.1f)", unknown364 > 0.0f ? unknown364 : 0.0f, unknown358 > 0.0f ? unknown358 : 0.0f);
+  fw::debug::drawFont(410, y, "life(%.1f / %.1f)", mm::max(0.0f, unknown364), mm::max(0.0f, unknown358));
   if (unknown36c < 0.0f && unknown364 < -unknown36c) {
     fw::debug::drawFontColor(mm::Col4(0.5f, 0.5f, 1.0f, 1.0f));
   } else if (unknown36c > 0.0f && unknown364 < 0.0f) {

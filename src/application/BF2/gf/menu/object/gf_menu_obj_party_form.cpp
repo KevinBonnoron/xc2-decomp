@@ -11,7 +11,6 @@
 #include "mm_mtl/fixstr.h"
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -404,19 +403,11 @@ void GfMenuObjPartyForm::initialize() {
 // __LINE__ must be 129 as in the original file: it is the line argument of operator new.
 #line 129
     DriverFormListener *driverListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DriverFormListener(this, &m_ptFormContext);
-    driverListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_driver"), driverListener);
-    if (driverListener != nullptr) {
-      driverListener->release();
-    }
+    unknown179(main, "LAY_driver", driverListener);
 // __LINE__ must be 130 as in the original file: it is the line argument of operator new.
 #line 130
     BladeFormListener *bladeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BladeFormListener(this, &m_ptFormContext);
-    bladeListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_blade"), bladeListener);
-    if (bladeListener != nullptr) {
-      bladeListener->release();
-    }
+    unknown179(main, "LAY_blade", bladeListener);
     mm::mtl::FixedVector<u16, 16> members;
     {
       mm::mtl::FixedVector<u16, 16> reserve;

@@ -25,7 +25,6 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_str.h"
@@ -64,11 +63,7 @@ void GfMenuObjPopup::initialize() {
 // __LINE__ must be 123 as in the original file: it is the line argument of operator new.
 #line 123
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown173(main, listener);
   attachExternalCall(unknown001, main);
   {
     u8 *bdat = GfDataBdat::getFP(BDAT_MNU_MSG_POPUP);

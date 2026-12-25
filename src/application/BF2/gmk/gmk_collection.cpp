@@ -17,7 +17,6 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col4.h"
@@ -45,7 +44,7 @@ void GmkCollection::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &
   m_weatherCond.unknown08 = bdat.getValCheck("popWeather", id, BDAT_TYPE_UNKNOWN_1);
   unknown00 = bdat.getValCheck("nameRadius", id, BDAT_TYPE_UNKNOWN_2);
   unknown02 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
-  f32 popDist = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 popDist = unknown921(WILDCARD_UNKNOWN_1);
   m_distCond.unknown00 = popDist * popDist;
 }
 
@@ -134,9 +133,7 @@ void GmkCollection::createIcon() {
 
 void GmkCollection::disposeGfObjHandle() {
   if (unknown48 != gf::unknown020) {
-    unbindToGameObj(unknown48);
-    gf::GfObjUtil::destroy(unknown48);
-    unknown48 = gf::unknown020;
+    unknown098(unknown48);
   }
 }
 
@@ -207,7 +204,7 @@ void GmkCollection::create(const CreateInfo &info) {
     isTargetable = gf::GfGameFlag::getLocal(1, getGameFlagId()) == 0;
   }
   setTargetable(isTargetable);
-  f32 popDist = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 popDist = unknown921(WILDCARD_UNKNOWN_1);
   unknown54 = popDist * popDist;
 }
 
@@ -281,7 +278,7 @@ void GmkCollection::validateIconPos() {
   if (!getYSnapPos(position, start, halfHeight + halfHeight)) {
     position = m_createBaseInfo.m_xform->unknown00;
   }
-  position.y = position.y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+  position.y = position.y + unknown921(WILDCARD_UNKNOWN_2);
   param.unknown00.unknown025(position);
   param.unknowna3 = unknown6c && debugIsDispGmkType(getGmkType());
   fw::EffectManager::get()->setParam(unknown50, &param);

@@ -94,7 +94,7 @@ void StateTalk::seqWaitTalkEnd(GfComBehaviorNpc &behavior, const fw::UpdateInfo 
     behavior.m_bdatInfo.setTalkBonusFlag();
     u32 zone = GfGameManager::getMapZoneID();
     int row = unknown002[GfDataDevelop::getLevel(zone)];
-    u32 point = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, row, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    u32 point = gmk::unknown922(row);
     if (point != 0) {
       u8 mapZone = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_MAPLIST), "zone", GfGameManager::getMapID(), gmk::BDAT_TYPE_UNKNOWN_1);
       if (mapZone) {

@@ -34,7 +34,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
@@ -67,39 +66,23 @@ void GfMenuObjDrArtsSet2::initialize() {
 // __LINE__ must be 148 as in the original file: it is the line argument of operator new.
 #line 148
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(0x65, main);
   u32 wpn = acc.searchChild("LAY_wpn");
 // __LINE__ must be 154 as in the original file: it is the line argument of operator new.
 #line 154
   WpnTypeListener *wpnTypeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WpnTypeListener(this);
-  wpnTypeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(wpn, wpnTypeListener);
-  if (wpnTypeListener != nullptr) {
-    wpnTypeListener->release();
-  }
+  unknown173(wpn, wpnTypeListener);
   u32 arts = acc.searchChild("LAY_arts");
 // __LINE__ must be 158 as in the original file: it is the line argument of operator new.
 #line 158
   ArtsListListener *artsListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ArtsListListener(this);
-  artsListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(arts, artsListListener);
-  if (artsListListener != nullptr) {
-    artsListListener->release();
-  }
+  unknown173(arts, artsListListener);
   u32 lvupEff = acc.searchChild("LAY_lvup_eff");
 // __LINE__ must be 162 as in the original file: it is the line argument of operator new.
 #line 162
   LevelupListener *levelupListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LevelupListener(this);
-  levelupListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(lvupEff, levelupListener);
-  if (levelupListener != nullptr) {
-    levelupListener->release();
-  }
+  unknown173(lvupEff, levelupListener);
   unknown0a0 = unknown160();
   unknown0a0->unknown162(0);
   unknown0a8 = unknown160();
@@ -203,9 +186,7 @@ void GfMenuObjDrArtsSet2::WpnTypeListener::reciveEvent(const ui::EventData &even
       GfMenuObject::setupInputSelection(handle, 0, m_menuObjDrArtsSet2->unknown28.size());
       GfMenuObject::setupPadLineSelection(handle, 7);
     }
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    m_menuObjDrArtsSet2->unknown0b8 = ui::UISelectObjList::create(createParam);
+    m_menuObjDrArtsSet2->unknown0b8 = unknown185();
     m_menuObjDrArtsSet2->unknown0b8->pickupObject(acc.unknown10, "LAY_wpn@%02d", 1);
     if (!GfGameManager::isClearGame()) {
       acc.setDispChild(false, "LAY_wpn_list_ex");
@@ -410,9 +391,7 @@ void GfMenuObjDrArtsSet2::ArtsListListener::reciveEvent(const ui::EventData &eve
     refreshLvCap(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, index);
     acc.setDispChild(result != UNKNOWN001_UNKNOWN_4, "LAY_arts_detail_b");
     acc.setDispChild(result != UNKNOWN001_UNKNOWN_4, "IMG_arts_detail_arrow");
-    if (prev != 0xffffffff && index != prev) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(prev, index);
     break;
   }
   case 8: {
@@ -569,9 +548,7 @@ void GfMenuObjDrArtsSet2::ArtsListListener::reciveEvent(const ui::EventData &eve
         refreshLvCap(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
         refreshParam(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
         u32 effect = owner.searchChild("LAY_lvup_eff");
-        ui::EventData open;
-        open.unknown00 = GfMenuTypes::unknown003_33;
-        ui::UIManager::get()->requestObjectEvent(effect, open, 0.0f);
+        unknown189(effect, GfMenuTypes::unknown003_33);
         GfMenuObject::disableInput(handle);
         GfMenuObjUtil::playSE(10);
       }
@@ -614,9 +591,7 @@ void GfMenuObjDrArtsSet2::LevelupListener::reciveEvent(const ui::EventData &even
     break;
   case 3: {
     u32 arts = owner.searchChild("LAY_arts");
-    ui::EventData resume;
-    resume.unknown00 = GfMenuTypes::unknown003_258;
-    ui::UIManager::get()->requestObjectEvent(arts, resume, 0.0f);
+    unknown189(arts, GfMenuTypes::unknown003_258);
     acc.setDisp(false);
     break;
   }

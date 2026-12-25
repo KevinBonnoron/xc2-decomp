@@ -19,7 +19,6 @@
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -41,11 +40,7 @@ void GfMenuObjCommonJog::initialize() {
   if (main.isValid()) {
 #line 74
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(main, listener);
     attachExternalCall(unknown001, main.unknown10);
     main.setDisp(false);
     disableInput(main.unknown10);

@@ -5,6 +5,7 @@
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec2.h"
 
 namespace event {
@@ -101,10 +102,10 @@ void CharaFacialUtil::getLensLimit(mm::Vec2 &translateMin, mm::Vec2 &translateMa
   translateMin.y = static_cast<s16>(Bdat::getValCheck(lensBdat, "tvMin", lens, 5)) * 0.001f;
   translateMax.x = static_cast<s16>(Bdat::getValCheck(lensBdat, "thMax", lens, 5)) * 0.001f;
   translateMax.y = static_cast<s16>(Bdat::getValCheck(lensBdat, "tvMax", lens, 5)) * 0.001f;
-  rotateMin.x = static_cast<s16>(Bdat::getValCheck(lensBdat, "rhMin", lens, 5)) * 0.017453292f;
-  rotateMin.y = static_cast<s16>(Bdat::getValCheck(lensBdat, "rvMin", lens, 5)) * 0.017453292f;
-  rotateMax.x = static_cast<s16>(Bdat::getValCheck(lensBdat, "rhMax", lens, 5)) * 0.017453292f;
-  rotateMax.y = static_cast<s16>(Bdat::getValCheck(lensBdat, "rvMax", lens, 5)) * 0.017453292f;
+  rotateMin.x = static_cast<s16>(Bdat::getValCheck(lensBdat, "rhMin", lens, 5)) * mm::DEG_TO_RAD;
+  rotateMin.y = static_cast<s16>(Bdat::getValCheck(lensBdat, "rvMin", lens, 5)) * mm::DEG_TO_RAD;
+  rotateMax.x = static_cast<s16>(Bdat::getValCheck(lensBdat, "rhMax", lens, 5)) * mm::DEG_TO_RAD;
+  rotateMax.y = static_cast<s16>(Bdat::getValCheck(lensBdat, "rvMax", lens, 5)) * mm::DEG_TO_RAD;
 }
 
 const char *CharaFacialUtil::headType2stat(int type) { return reinterpret_cast<const char *>(Bdat::getValCheck(Bdat::getFP("EVT_headtype"), "stat", type, 7)); }

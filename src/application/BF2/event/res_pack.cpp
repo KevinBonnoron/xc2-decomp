@@ -10,6 +10,7 @@
 #include "fw/fw_render_resource.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_rect.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/singleton.h"
 
 namespace event {
@@ -19,10 +20,7 @@ ResPack::ResPack() : m_iResPackEvent(nullptr), unknown98(nullptr), unknowna8(nul
 ResPack::~ResPack() { clear(); }
 
 void ResPack::clear() {
-  if (unknowna8 != nullptr) {
-    unknowna8->release();
-    unknowna8 = nullptr;
-  }
+  mm::mtl::safeRelease(unknowna8);
   m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
   unknown98 = nullptr;
   m_iResPackEvent = nullptr;

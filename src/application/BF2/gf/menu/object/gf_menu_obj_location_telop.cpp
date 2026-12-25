@@ -5,7 +5,6 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/sound/gf_sound.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -37,11 +36,7 @@ void GfMenuObjLocationTelop::initialize() {
 // __LINE__ must be 62 as in the original file: it is the line argument of operator new.
 #line 62
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   attachExternalCall(CALL_UNKNOWN_37, main.unknown10);
   attachExternalCall(CALL_UNKNOWN_38, main.unknown10);
   GfMenuObject::initialize();
