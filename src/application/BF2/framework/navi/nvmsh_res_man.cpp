@@ -30,6 +30,35 @@ NvmshResMan::~NvmshResMan() {
   }
 }
 
+void NvmshResMan::setupResource(const u8 *data, const char *name) {
+  if (reinterpret_cast<const unknown024 *>(data)->unknown04 != 0x1013) {
+    return;
+  }
+  unknown68 = name;
+  int dot = unknown68.unknown004('.');
+  if (dot != -1) {
+    unknown68.erase(dot, -1);
+  }
+  unknown68 += ".winvda";
+  unknown16a4 = (unknown16a4 & 0xff00fff6) | 8;
+  unknown58 = nullptr;
+  unknown60 = nullptr;
+  unknown50 = data;
+  for (s32 i = 0; i < 26; ++i) {
+    m_nvmshResData[i].unknown00 |= 4;
+    m_nvmshResData[i].unknown04 = 0;
+  }
+
+  for (s32 i = 0; i < 4; ++i) {
+    if (m_fileHandleTh[i] != nullptr) {
+      ml::DevFileTh::cancel(m_fileHandleTh[i], false);
+    }
+
+    m_fileHandleTh[i] = nullptr;
+    unknown28[i] = nullptr;
+  }
+}
+
 // Cancels the four pending reads, releases the 26 resource data blocks and marks the resource as released.
 void NvmshResMan::releaseResource() {
   // Clears bits 0, 1, 3 and 12 to 15, then sets bits 0 and 3.
