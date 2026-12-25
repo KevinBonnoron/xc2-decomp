@@ -15,7 +15,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -41,31 +40,19 @@ void GfMenuObjBladeKizunaRing::initialize() {
 // __LINE__ must be 111 as in the original file: it is the line argument of operator new.
 #line 111
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 ring = acc.searchChild("LAY_ring");
 // __LINE__ must be 117 as in the original file: it is the line argument of operator new.
 #line 117
   RingListener *ringListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RingListener(this);
-  ringListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(ring, ringListener);
-  if (ringListener != nullptr) {
-    ringListener->release();
-  }
+  unknown173(ring, ringListener);
   attachExternalCall(unknown001, ring);
   u32 detail = acc.searchChild("LAY_detail");
 // __LINE__ must be 122 as in the original file: it is the line argument of operator new.
 #line 122
   DetailListener *detailListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DetailListener(this);
-  detailListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(detail, detailListener);
-  if (detailListener != nullptr) {
-    detailListener->release();
-  }
+  unknown173(detail, detailListener);
   attachExternalCall(unknown001, detail);
   GfMenuObject::initialize();
 }

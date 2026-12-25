@@ -18,7 +18,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
@@ -59,30 +58,18 @@ void GfMenuObjItemList2::initialize() {
 // __LINE__ must be 162 as in the original file: it is the line argument of operator new.
 #line 162
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(0x6f, main);
   u32 window = acc.searchChild("LAY_mainwindow");
 // __LINE__ must be 168 as in the original file: it is the line argument of operator new.
 #line 168
   ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-  itemListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(window, itemListListener);
-  if (itemListListener != nullptr) {
-    itemListListener->release();
-  }
+  unknown173(window, itemListListener);
   u32 filterHandle = acc.searchChild("LAY_filter");
 // __LINE__ must be 172 as in the original file: it is the line argument of operator new.
 #line 172
   FilterListener *filterListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FilterListener(this);
-  filterListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(filterHandle, filterListener);
-  if (filterListener != nullptr) {
-    filterListener->release();
-  }
+  unknown173(filterHandle, filterListener);
   m_menuItemList = GfMenuItemList::create();
   ui::UISelectObjList::CreateParam createParam;
   createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);

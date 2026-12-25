@@ -18,7 +18,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
@@ -57,19 +56,11 @@ void GfMenuObjMainSubmenu::initialize() {
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
 // __LINE__ must be 108 as in the original file: it is the line argument of operator new.
 #line 108
   ListListener *listListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-  listListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_item_list"), listListener);
-  if (listListener != nullptr) {
-    listListener->release();
-  }
+  unknown179(main, "LAY_item_list", listListener);
   {
     ui::UISelectObjList::CreateParam createParam;
     createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);

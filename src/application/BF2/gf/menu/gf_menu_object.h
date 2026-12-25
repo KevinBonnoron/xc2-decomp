@@ -166,6 +166,16 @@ inline void unknown173(u32 handle, ui::UIObjectListener *listener) {
   }
 }
 
+// Inferred helper: takes a reference of a new listener, registers it on a named child of a UI object and drops the reference; original name unknown. The child is searched
+// after the reference is taken, so it cannot be an argument of unknown173.
+inline void unknown179(ui::UIObjectAcc &parent, const char *name, ui::UIObjectListener *listener) {
+  listener->addRef();
+  ui::UIEventManager::get()->registObjectListener(parent.searchChild(name), listener);
+  if (listener != nullptr) {
+    listener->release();
+  }
+}
+
 // Inferred helper: sends an event with two parameters to the object attached to a call; original name unknown.
 inline void unknown141(u32 call, u16 type, u32 param0, u32 param1) {
   ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(call));

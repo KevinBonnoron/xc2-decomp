@@ -10,7 +10,6 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
@@ -31,11 +30,7 @@ void GfMenuObjNameSelect::initialize() {
 // __LINE__ must be 52 as in the original file: it is the line argument of operator new.
 #line 52
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(acc, listener);
   GfMenuObject::initialize();
 }
 

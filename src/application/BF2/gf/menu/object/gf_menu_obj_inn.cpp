@@ -22,7 +22,6 @@
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/ctrl/ui_ctrl_slide_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_number_plugin.h"
@@ -66,61 +65,37 @@ void GfMenuObjInn::initialize() {
 // __LINE__ must be 151 as in the original file: it is the line argument of operator new.
 #line 151
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(CALL_UNKNOWN_86, main);
   u32 driverList = acc.searchChild("LAY_dr_list");
 // __LINE__ must be 156 as in the original file: it is the line argument of operator new.
 #line 156
   DriverListener *driverListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DriverListener(this);
-  driverListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(driverList, driverListener);
-  if (driverListener != nullptr) {
-    driverListener->release();
-  }
+  unknown173(driverList, driverListener);
   attachExternalCall(CALL_UNKNOWN_86, driverList);
   u32 modeSelect = acc.searchChild("LAY_mode_select");
 // __LINE__ must be 161 as in the original file: it is the line argument of operator new.
 #line 161
   ModeListener *modeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ModeListener(this);
-  modeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(modeSelect, modeListener);
-  if (modeListener != nullptr) {
-    modeListener->release();
-  }
+  unknown173(modeSelect, modeListener);
   attachExternalCall(CALL_UNKNOWN_86, modeSelect);
   u32 driverSelect = acc.searchChild("LAY_dr_select");
 // __LINE__ must be 166 as in the original file: it is the line argument of operator new.
 #line 166
   ManualListener *manualListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ManualListener(this);
-  manualListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(driverSelect, manualListener);
-  if (manualListener != nullptr) {
-    manualListener->release();
-  }
+  unknown173(driverSelect, manualListener);
   attachExternalCall(CALL_UNKNOWN_86, driverSelect);
   u32 lvSelect = acc.searchChild("LAY_lv_select");
 // __LINE__ must be 171 as in the original file: it is the line argument of operator new.
 #line 171
   LvSelectListener *lvSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LvSelectListener(this);
-  lvSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(lvSelect, lvSelectListener);
-  if (lvSelectListener != nullptr) {
-    lvSelectListener->release();
-  }
+  unknown173(lvSelect, lvSelectListener);
   attachExternalCall(CALL_UNKNOWN_86, lvSelect);
   u32 lvUp = acc.searchChild("LAY_lv_up");
 // __LINE__ must be 176 as in the original file: it is the line argument of operator new.
 #line 176
   LvUpListener *lvUpListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LvUpListener(this);
-  lvUpListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(lvUp, lvUpListener);
-  if (lvUpListener != nullptr) {
-    lvUpListener->release();
-  }
+  unknown173(lvUp, lvUpListener);
   attachExternalCall(CALL_UNKNOWN_86, lvUp);
   GfMenuObject::initialize();
 }

@@ -29,7 +29,6 @@
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -76,20 +75,12 @@ void GfMenuObjMercenaryReport::initialize() {
 // __LINE__ must be 136 as in the original file: it is the line argument of operator new.
 #line 136
     RewardListener *rewardListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RewardListener(this);
-    rewardListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(reward.unknown10, rewardListener);
-    if (rewardListener != nullptr) {
-      rewardListener->release();
-    }
+    unknown172(reward, rewardListener);
   }
 // __LINE__ must be 140 as in the original file: it is the line argument of operator new.
 #line 140
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   GfMenuObjMainMenu2::setSystemKeyEnable(false);
   GfMenuObjMainMenu2::setCloseKeyEnable(false);
   GfMenuObject::initialize();

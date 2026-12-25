@@ -7,7 +7,6 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "layer/layer_acc_font_obj.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/text/ui_tag_parser.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object.h"
@@ -37,11 +36,7 @@ void GfMenuObjEventSubtitle::initialize() {
 // __LINE__ must be 71 as in the original file: its value changes the instruction order.
 #line 71
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   attachExternalCall(CALL_UNKNOWN_1, main.unknown10);
   if (fw::LangUtil::getLangType() == 0) {
     ui::UIObjectAcc vertical(main.searchChild("TXT_str_v"));

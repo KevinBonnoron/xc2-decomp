@@ -51,11 +51,7 @@ void GfMenuObjOption::initialize() {
 // __LINE__ must be 96 as in the original file: it is the line argument of operator new.
 #line 96
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   attachExternalCall(unknown001, main.unknown10);
   {
     ui::UIObjectAcc submenu(main.unknown10, "LAY_submenu");
@@ -66,11 +62,7 @@ void GfMenuObjOption::initialize() {
 // __LINE__ must be 112 as in the original file: it is the line argument of operator new.
 #line 112
     SubMenuListener *subMenuListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubMenuListener(this);
-    subMenuListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(submenu.unknown10, subMenuListener);
-    if (subMenuListener != nullptr) {
-      subMenuListener->release();
-    }
+    unknown172(submenu, subMenuListener);
     sendOpenEvent(submenu.unknown10, 0, 0.0f);
   }
   u8 *optionName = GfDataBdat::getFP(BDAT_MENU_OPTION_NAME_MS);
@@ -102,11 +94,7 @@ void GfMenuObjOption::initialize() {
 // __LINE__ must be 157 as in the original file: it is the line argument of operator new.
 #line 157
     ItemListListener *camListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-    camListListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(cam.unknown10, camListListener);
-    if (camListListener != nullptr) {
-      camListListener->release();
-    }
+    unknown172(cam, camListListener);
 // __LINE__ must be 158 as in the original file: it is the line argument of operator new.
 #line 158
     ItemSettingListener *camSettingListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemSettingListener(this);
@@ -133,11 +121,7 @@ void GfMenuObjOption::initialize() {
 // __LINE__ must be 186 as in the original file: it is the line argument of operator new.
 #line 186
     ItemListListener *sndListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-    sndListListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(snd.unknown10, sndListListener);
-    if (sndListListener != nullptr) {
-      sndListListener->release();
-    }
+    unknown172(snd, sndListListener);
 // __LINE__ must be 187 as in the original file: it is the line argument of operator new.
 #line 187
     ItemSettingListener *sndSettingListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemSettingListener(this);
@@ -152,11 +136,7 @@ void GfMenuObjOption::initialize() {
 // __LINE__ must be 197 as in the original file: it is the line argument of operator new.
 #line 197
     ItemListListener *disListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-    disListListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(dis.unknown10, disListListener);
-    if (disListListener != nullptr) {
-      disListListener->release();
-    }
+    unknown172(dis, disListListener);
 // __LINE__ must be 198 as in the original file: it is the line argument of operator new.
 #line 198
     ItemSettingListener *disSettingListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemSettingListener(this);

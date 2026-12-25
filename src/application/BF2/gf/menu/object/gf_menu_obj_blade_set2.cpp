@@ -31,7 +31,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
@@ -76,30 +75,18 @@ void GfMenuObjBladeSet2::initialize() {
 // __LINE__ must be 173 as in the original file: it is the line argument of operator new.
 #line 173
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(0x67, main);
   u32 team = acc.searchChild("LAY_dr_team");
 // __LINE__ must be 178 as in the original file: it is the line argument of operator new.
 #line 178
   BladeSlotListener *bladeSlotListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BladeSlotListener(this);
-  bladeSlotListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(team, bladeSlotListener);
-  if (bladeSlotListener != nullptr) {
-    bladeSlotListener->release();
-  }
+  unknown173(team, bladeSlotListener);
   u32 list = acc.searchChild("LAY_bl_list");
 // __LINE__ must be 182 as in the original file: it is the line argument of operator new.
 #line 182
   BladeListListener *bladeListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BladeListListener(this);
-  bladeListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(list, bladeListListener);
-  if (bladeListListener != nullptr) {
-    bladeListListener->release();
-  }
+  unknown173(list, bladeListListener);
   unknown28 = GfMenuBladeList::create();
   unknown38 = GfMenuBladeList::create();
   m_menuDriverList = GfMenuDriverList::create();

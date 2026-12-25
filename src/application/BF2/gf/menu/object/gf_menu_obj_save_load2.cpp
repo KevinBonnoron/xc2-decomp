@@ -33,7 +33,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/plugin/ui_object_text_plugin.h"
@@ -69,11 +68,7 @@ void GfMenuObjSaveLoad2::initialize() {
 // __LINE__ must be 157 as in the original file: it is the line argument of operator new.
 #line 157
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown173(main, listener);
   attachExternalCall(CALL_UNKNOWN_117, main);
   m_menuCallContext = GfMenuCallContext::create();
   // The braces end the CreateParam lifetime: the game (0x71004c86f4) reuses its stack slot for the layer param, the team setup and this one.

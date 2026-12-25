@@ -13,7 +13,6 @@
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/ctrl/ui_ctrl_slide_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -39,22 +38,14 @@ void GfMenuObjItemList::initialize() {
 // __LINE__ must be 63 as in the original file: it is the line argument of operator new.
 #line 63
     MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    mainListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-    if (mainListener != nullptr) {
-      mainListener->release();
-    }
+    unknown172(main, mainListener);
     unknownf0 = GfMenuReferenceList<GfMenuItemList>::unknown002();
     {
       ui::UIObjectAcc list(main.unknown10, "LAY_item_list");
 // __LINE__ must be 72 as in the original file: it is the line argument of operator new.
 #line 72
       ListListener *listListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-      listListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(list.unknown10, listListener);
-      if (listListener != nullptr) {
-        listListener->release();
-      }
+      unknown172(list, listListener);
       mm::mtl::FixStr<32> name;
       ui::UISelectObjList::CreateParam createParam = {};
       createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
@@ -80,11 +71,7 @@ void GfMenuObjItemList::initialize() {
 // __LINE__ must be 111 as in the original file: it is the line argument of operator new.
 #line 111
       TypeListener *typeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TypeListener(this);
-      typeListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(category.unknown10, typeListener);
-      if (typeListener != nullptr) {
-        typeListener->release();
-      }
+      unknown172(category, typeListener);
       GfMenuObject::setupInputSelection(category.unknown10, 0, 20);
       ui::UISelectObjList::CreateParam createParam;
       createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);

@@ -23,7 +23,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -124,19 +123,11 @@ void GfMenuObjEnBook::initialize() {
     unknown58->pickupObject(typeSelect.unknown10, "LAY_type_sel_fam_item@%02d", 1);
 #line 153
     FamilySelListener *familySelListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FamilySelListener(this);
-    familySelListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(typeSelect.searchChild("LAY_type_sel_cate"), familySelListener);
-    if (familySelListener != nullptr) {
-      familySelListener->release();
-    }
+    unknown179(typeSelect, "LAY_type_sel_cate", familySelListener);
     setFSInputObject(1, typeSelect.searchChild("LAY_type_sel_cate"));
 #line 156
     GenusSelListener *genusSelListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GenusSelListener(this);
-    genusSelListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(typeSelect.searchChild("LAY_type_sel_family"), genusSelListener);
-    if (genusSelListener != nullptr) {
-      genusSelListener->release();
-    }
+    unknown179(typeSelect, "LAY_type_sel_family", genusSelListener);
     setFSInputObject(2, typeSelect.searchChild("LAY_type_sel_family"));
     GfMenuObjUtil::createVScrollBarPlugin(typeSelect.searchChild("IMG_type_sel_fam_scroll_bar"), unknown50, "IMG_type_sel_fam_scroll_base", false);
     unknown40->setBdat(0x128, 0x106);

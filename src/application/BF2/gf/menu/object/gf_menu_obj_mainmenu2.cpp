@@ -31,7 +31,6 @@
 #include "mm_mtl/vector.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/ui_manager.h"
@@ -89,48 +88,28 @@ void GfMenuObjMainMenu2::initialize() {
 // __LINE__ must be 225 as in the original file: it is the line argument of operator new.
 #line 225
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown002, main);
   u32 contents = acc.searchChild("LAY_contents");
 // __LINE__ must be 231 as in the original file: it is the line argument of operator new.
 #line 231
   ContentsListener *contentsListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ContentsListener(this);
-  contentsListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(contents, contentsListener);
-  if (contentsListener != nullptr) {
-    contentsListener->release();
-  }
+  unknown173(contents, contentsListener);
   u32 index = acc.searchChild("LAY_index");
 // __LINE__ must be 235 as in the original file: it is the line argument of operator new.
 #line 235
   IndexListener *indexListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) IndexListener(this);
-  indexListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(index, indexListener);
-  if (indexListener != nullptr) {
-    indexListener->release();
-  }
+  unknown173(index, indexListener);
   u32 close = acc.searchChild("LAY_close");
 // __LINE__ must be 240 as in the original file: it is the line argument of operator new.
 #line 240
   CloseListener *closeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CloseListener(this);
-  closeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(close, closeListener);
-  if (closeListener != nullptr) {
-    closeListener->release();
-  }
+  unknown173(close, closeListener);
   u32 change = acc.searchChild("LAY_chr_change");
 // __LINE__ must be 248 as in the original file: it is the line argument of operator new.
 #line 248
   ChrChangeListener *changeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ChrChangeListener(this);
-  changeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(change, changeListener);
-  if (changeListener != nullptr) {
-    changeListener->release();
-  }
+  unknown173(change, changeListener);
   m_menuCallContext = GfMenuCallContext::create();
   acc.setDispChild(GfMenuManager::isClearCheck(), "IMG_clear_mark");
   GfMenuObject::initialize();

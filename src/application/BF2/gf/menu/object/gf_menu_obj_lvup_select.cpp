@@ -18,7 +18,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -49,11 +48,7 @@ void GfMenuObjLvupSelect::initialize() {
 // __LINE__ must be 116, 146 and 157 as in the original file: it is the line argument of operator new.
 #line 116
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   attachExternalCall(unknown001, main.unknown10);
   {
     ui::UIObjectAcc select(main.unknown10, "LAY_lvup_sellect");
@@ -72,22 +67,14 @@ void GfMenuObjLvupSelect::initialize() {
     }
 #line 146
     SelectListener *selectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SelectListener(this);
-    selectListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(select.unknown10, selectListener);
-    if (selectListener != nullptr) {
-      selectListener->release();
-    }
+    unknown172(select, selectListener);
   }
   {
     ui::UIObjectAcc image(main.unknown10, "LAY_dr_img");
     GfMenuCharDataAdapter::createFromReferenceDriver(image.searchChild("IMG_dr_img"), 0x1c, 0, false);
 #line 157
     DrImgListener *imageListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DrImgListener(this);
-    imageListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(image.unknown10, imageListener);
-    if (imageListener != nullptr) {
-      imageListener->release();
-    }
+    unknown172(image, imageListener);
   }
   {
     ui::UIObjectAcc bonus(main.unknown10, "LAY_bonus_exp");
