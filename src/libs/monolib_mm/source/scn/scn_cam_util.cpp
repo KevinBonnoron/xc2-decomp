@@ -9,6 +9,7 @@
 #include "ml/threadval.h"
 #include "mm_math/mm_line.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_sphere.h"
@@ -55,13 +56,8 @@ void ScnCamUtil::getSphereScreenRadius(mm::Sphere &sphere, const ScnObjCam *cam,
   }
   const ScnObjCam::RENDER_INFO *info = cam->unknown70.m_front;
   const mm::Mat44 &view = info->unknown00.unknownb0;
-  f32 vx = position.x * view.rows[0][0] + position.y * view.rows[1][0] + position.z * view.rows[2][0] + view.rows[3][0];
-  f32 vy = position.x * view.rows[0][1] + position.y * view.rows[1][1] + position.z * view.rows[2][1] + view.rows[3][1];
-  f32 vz = position.x * view.rows[0][2] + position.y * view.rows[1][2] + position.z * view.rows[2][2] + view.rows[3][2];
   mm::Vec3 viewLocal;
-  viewLocal.y = vy;
-  viewLocal.z = vz;
-  viewLocal.x = vx;
+  view.unknown031(viewLocal, position);
   mm::Vec3 device;
   CamUtil::getViewLocalToDeviceCoord(device, info->unknown160, viewLocal);
   info = cam->unknown70.m_front;
@@ -72,15 +68,10 @@ void ScnCamUtil::getSphereScreenRadius(mm::Sphere &sphere, const ScnObjCam *cam,
   CamUtil::getDeviceCoordToViewLocal(viewLocal, info->unknown160, device);
   info = cam->unknown70.m_front;
   const mm::Mat44 &world = info->unknown00.unknown70;
-  f32 x = viewLocal.x * world.rows[0][0] + viewLocal.y * world.rows[1][0] + viewLocal.z * world.rows[2][0] + world.rows[3][0];
-  f32 y = viewLocal.x * world.rows[0][1] + viewLocal.y * world.rows[1][1] + viewLocal.z * world.rows[2][1] + world.rows[3][1];
-  f32 z = viewLocal.x * world.rows[0][2] + viewLocal.y * world.rows[1][2] + viewLocal.z * world.rows[2][2] + world.rows[3][2];
-  viewLocal.y = y;
-  viewLocal.z = z;
-  viewLocal.x = x;
-  f32 dx = position.x - x;
-  f32 dy = position.y - y;
-  f32 dz = position.z - z;
+  world.unknown031(viewLocal, viewLocal);
+  f32 dx = position.x - viewLocal.x;
+  f32 dy = position.y - viewLocal.y;
+  f32 dz = position.z - viewLocal.z;
   f32 screenRadius = sqrtf(dx * dx + dy * dy + dz * dz);
   sphere.pos = position;
   sphere.rot = mm::Quat::identity;
@@ -134,12 +125,7 @@ void ScnCamUtil::getScreenMove2TargetMove(mm::Vec3 &move, const ScnObjCam *cam, 
   viewLocal.z = 0.0f;
   info = cam->unknown70.m_front;
   const mm::Mat44 &world = info->unknown00.unknown70;
-  f32 x = viewLocal.x * world.rows[0][0] + viewLocal.y * world.rows[1][0] + viewLocal.z * world.rows[2][0];
-  f32 y = viewLocal.x * world.rows[0][1] + viewLocal.y * world.rows[1][1] + viewLocal.z * world.rows[2][1];
-  f32 z = viewLocal.x * world.rows[0][2] + viewLocal.y * world.rows[1][2] + viewLocal.z * world.rows[2][2];
-  move.z = z;
-  move.x = x;
-  move.y = y;
+  mm::unknown029(move, world, viewLocal);
 }
 
 void ScnCamUtil::get3DPan(float &panX, float &panY, const ScnObjCam *cam, const mm::Vec3 &position, float x, float y) {

@@ -1,5 +1,7 @@
 #include "navi/nvmsh_ac_man.h"
 
+#include <new>
+
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "navi/nvmsh_ac_obj_base.h"
@@ -19,6 +21,25 @@ static inline void unknown022(TNaviListMan<NvmshAcObjBase> &list, NvmshAcObjBase
     object->unknown18 = nullptr;
   }
   object->unknown20 = nullptr;
+}
+
+NvmshAcMan::NvmshAcMan(NvmshManager *manager, NvmshResMan *resMan, mtl::ALLOC_HANDLE handle) : unknown00(manager), unknown838(nullptr), unknown840(0), unknown842(1), unknown848(nullptr) {
+  for (int i = 0; i < 2; i++) {
+    unknown818[i].unknown00 = nullptr;
+    unknown818[i].unknown08 = nullptr;
+  }
+  unknown848 = new (handle) NvmshAcObjBaseGbl;
+  unknown838 = static_cast<u8 *>(mtl::MemManager::allocate(handle, sizeof(NvmshAcObjBaseDef) * 256, 0x10, false, "no name", 0));
+  int count = resMan->unknown16e4;
+  int size = count * sizeof(int);
+  int offset = 0;
+  for (int i = 0; i < 256; i++) {
+    NvmshAcObjBaseDef *object = new (unknown838 + offset) NvmshAcObjBaseDef;
+    object->setRootListBuff(resMan->unknown16d8 + size * i, size);
+    unknown08[i] = object;
+    offset += sizeof(NvmshAcObjBaseDef);
+  }
+  unknown848->setRootListBuff(resMan->unknown16d8 + size * 256, size);
 }
 
 NvmshAcMan::~NvmshAcMan() {

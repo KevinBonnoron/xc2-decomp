@@ -23,7 +23,7 @@ class NvmshManager : public mm::mtl::PtrSingleton<NvmshManager>, public ml::IWor
 public:
   NvmshManager(ml::Scn *scn, mtl::ALLOC_HANDLE handle);
   ~NvmshManager() override;
-  bool setupResource(const void *data, const char *name);
+  void setupResource(const void *data, const char *name);
   void releaseResource();
   NvmshAcObj *createObj();
   void releaseObj(NvmshAcObj *object);

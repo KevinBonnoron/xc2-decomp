@@ -13,12 +13,12 @@ u32 DrResQueryObj::getOccZPassCount() {
   return 0;
 }
 
-DrResQueryObj::DrResQueryObj() : unknown00(nullptr), unknown08(nullptr), m_drResUseQueryObj(nullptr), unknown30(nullptr), unknown38(0) {}
+DrResQueryObj::DrResQueryObj() : unknown00(nullptr), unknown08(nullptr), unknown28(nullptr), unknown30(nullptr), unknown38(0) {}
 
 DrResQueryObj::~DrResQueryObj() { m_cGLibOcclusionQuery.release(); }
 
 bool DrResQueryObj::update() {
-  if (m_drResUseQueryObj == nullptr) {
+  if (unknown28 == nullptr) {
     if (unknown38 & DrResUseQueryObj::unknown001_1) {
       unknown38 &= ~3;
       return false;
@@ -28,7 +28,7 @@ bool DrResQueryObj::update() {
       unknown38 &= ~DrResUseQueryObj::unknown001_1;
       return false;
     }
-    m_drResUseQueryObj->m_query = nullptr;
+    *unknown28 = nullptr;
   } else {
     if (unknown38 & DrResUseQueryObj::unknown001_1) {
       unknown38 &= ~DrResUseQueryObj::unknown001_1;
@@ -38,7 +38,7 @@ bool DrResQueryObj::update() {
     return false;
   }
   unknown38 = 0;
-  m_drResUseQueryObj = nullptr;
+  unknown28 = nullptr;
   unknown30 = nullptr;
   return true;
 }

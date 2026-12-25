@@ -7,6 +7,7 @@
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_shd_set.h"
 #include "dr/dr_pixl_deferred.h"
@@ -199,6 +200,105 @@ void DrMdoSetup::setupZPrePassPartsMaterial(const MdsMatInfoHeader *header, int 
     apCache->setupDepthStencil(arg.unknown14, arg.unknown10, arg.unknown04 != 0, arg.unknown08);
     break;
   }
+}
+
+void DrMdoSetup::setupMaterial(const MdsMatInfoHeader *header) {
+  MdoWrkMatSetupArg arg;
+  getSetupMaterial(arg, header, 0);
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->setupDepthStencil(arg.unknown14, arg.unknown10, arg.unknown04 != 0, arg.unknown08);
+  if (!(unknown168 & 0x100)) {
+    apCache->setupCulling(static_cast<DrApCullType>(header->unknown2a));
+  } else {
+    switch (static_cast<u16>(unknownf2)) {
+    case 1:
+    case 4:
+    case 7:
+    case 8:
+      apCache->setupCulling(DR_AP_CULL_TYPE_UNKNOWN_2);
+      break;
+    default:
+      apCache->setupCulling(static_cast<DrApCullType>(header->unknown2a));
+      break;
+    }
+  }
+  switch (static_cast<u16>(unknownf2)) {
+  case 0:
+  case 6:
+    if (!(header->unknown04 & 0x80)) {
+      u16 mask = 0x1f;
+      if (header->unknown08 & 0x800) {
+        mask |= 0x20;
+      }
+      if (header->unknown08 & 0x1000) {
+        m_drMan->m_drMdlMan->unknown230->unknown0a = true;
+        mask |= 0x40;
+      }
+      if (header->unknown08 & 0x2000) {
+        m_drMan->m_drMdlMan->unknown230->unknown0b = true;
+        mask |= 0x80;
+      }
+      if (header->unknown08 & 0x4000) {
+        mask |= 0x400;
+      }
+      m_drMan->m_drPixlMan->selectGBuffRenderTarget(mask);
+      apCache->setGBuffRender(0x77777777);
+    }
+    break;
+  case 7:
+    if (header->unknown04 & 0x400000) {
+      if (arg.unknown00 == 11) {
+        static const u32 targets[] = {1, 4, 2, 2, 2, 2, 4};
+        u32 mask = 0;
+        for (int i = 0; i < 7; i++) {
+          if (header->unknown68 & (1 << i)) {
+            mask |= targets[i];
+          }
+        }
+        m_drMan->m_drPixlMan->selectGBuffRenderTarget(mask);
+        apCache->setMrtGBuffRender(header->unknown68, mask);
+      } else {
+        apCache->setGBuffRender(0x77777777);
+      }
+    }
+    break;
+  case 8:
+    if (!(header->unknown05 & 4)) {
+      apCache->setRefractionRender();
+    } else {
+      apCache->endRefractionRender();
+    }
+    // fall through
+  case 1:
+  case 4: {
+    u32 target;
+    if (header->unknown04 & 0x200000) {
+      switch (arg.unknown00) {
+      case 2:
+        target = 0xc0;
+        break;
+      case 3:
+        target = 0x80;
+        break;
+      case 4:
+        target = 0x140;
+        break;
+      default:
+        target = 0x100;
+        break;
+      }
+    } else if ((header->unknown04 & 0x400) && unknownf2 == 8) {
+      target = 0x1f;
+    } else if (header->unknown04 & 0x200) {
+      target = 0x200;
+    } else {
+      target = 0x40;
+    }
+    m_drMan->m_drPixlMan->selectGBuffRenderTarget(target);
+    break;
+  }
+  }
+  apCache->setupAlphaBlend(arg.unknown0c);
 }
 
 void DrMdoSetup::createUniformBlock(const MdsMatInfoHeader *header, DrResMdoMat *mat) {
@@ -929,7 +1029,8 @@ void DrMdoSetup::varStTex_Capture4(const MdsMatInfoHeader *header, u32 location,
   DrAPCache *cache = m_drMan->m_drAPCache;
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
   cache->beginTexSampling(2, 1);
-  grlib::CGLibRenderTarget *target = pixlMan->unknown9c0;
+  // Out of range in the game too: there are four resources.
+  grlib::CGLibRenderTarget *target = pixlMan->unknown10[4].unknown1d0;
   cache->setTexture(target != nullptr ? *target->unknown70 : *pixlMan->getDammyTexObj(), location);
 }
 

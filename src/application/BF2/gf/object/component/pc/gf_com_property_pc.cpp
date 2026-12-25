@@ -321,9 +321,8 @@ void GfComPropertyPc::setInputDirPow(const mm::Vec3 &direction, f32 power) {
   axes.rows[2][3] = 0.0f;
   axes.rows[3][3] = 1.0f;
   mm::Mat44 inverse = axes.unknown003();
-  mm::Vec3 input(direction.x * inverse.rows[0][0] + direction.y * inverse.rows[1][0] + direction.z * inverse.rows[2][0] + inverse.rows[3][0],
-                 0.0f,
-                 direction.x * inverse.rows[0][2] + direction.y * inverse.rows[1][2] + direction.z * inverse.rows[2][2] + inverse.rows[3][2]);
+  mm::Vec3 input = inverse.unknown023(direction);
+  input.y = 0.0f;
   if (!input.unknown003()) {
     input.unknown001();
   }

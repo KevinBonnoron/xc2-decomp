@@ -1156,3 +1156,73 @@ of the anm IK solvers gave eight names that way.
 - **A member read through a method of a named sub-struct has the alignment of that sub-struct.** Through an anonymous struct, or a method of the outer class, it can keep the alignment of the class
   (`GfComPropertyPc::unknown110`, `onWarpNormal`).
 - **Raise the scan limit to locate the cause.** If the rows disappear with `-mllvm -memdep-block-scan-limit=N`, the block has too many IR instructions (debug values count too): look at what is inlined into it, not at the rows.
+
+### What the code around a difference says about the source (2026-12-24)
+
+- **A caller that inlines a chain whose standalone copies call each other was compiled before its callees: look for a table of (member) function pointers.** Clang's inliner goes from the callees to the callers, so
+  a callee that has already absorbed its own callees is too expensive (`decItem` 320, `erase` 375, against 275), and direct calls stay calls. With a constant table walked by a small loop, clang unrolls the loop,
+  the calls become direct only then, and the callees may not have been visited yet: each body is still small and the whole chain goes in. `GfMenuItemList::setupFromBox` went from 282 to 728 of 728 instructions
+  by replacing four `if (flags & bit) filterX();` with a loop over a table. Check the binding in Torna first (`work/torna_bindings.json`): if the callees are weak there, they are defined in the class instead.
+- **`cmp #3; b.hs` against `cmp #2; b.hi` is not `<` against `<=`.** InstCombine gives one canonical form and SelectionDAG inverts it when the true successor is the next block, so the row says that a block sits
+  elsewhere: the structure of the source differs. `GfGameCond::applyQuest` had a chain `max == 0`, `max == 1`, `max < 3`; the original is a loop over the states that clang unrolls completely.
+- **Compare the repeated copies of an unrolled loop with each other.** The first pass keeps the source order of the blocks and the later ones are appended in reverse post order; a difference between two copies
+  in the game shows an inner loop or a block order that a hand-written chain does not have.
+- **A chain of tests on consecutive constants or bits is often a loop.** Both cases above were written as `if` chains in every draft.
+- **Write a far draft again from the disassembly.** `getLocatorData` (475), `importXML` (2188), `setResCollision` (610) and `FootPlacementIKSolver::solveImpl` (313) matched within an hour from a blank page, after
+  weeks of edits to old drafts.
+- **Measure again what an older rule refused.** `registerSoundTrigger` (144) and `DrMdoSmlShadowObj::renderNode` (336) had matching drafts, put aside before decisions 61 and 62.
+
+### The debug information counts: measuring a scan window (2026-12-24)
+
+- **The game was compiled with full debug information.** With `-gline-tables-only` instead of `-g`, 198 functions that match today stop matching; without any
+  debug information 29 of the 38 matching functions of `gf::GfReqCommand` do. So a named
+  local, and each parameter of an inlined function, can change the code although it has no instruction of its own: `llvm.dbg.value` is a call in the IR.
+- **Where it counts.** The call-site scan of MemDep (dead store elimination of a `memcpy`, `memset` or call) gives up after about 100 IR instructions, debug values included. Typical symptom: right shape, no wrong
+  target, and a few zero stores that the game drops and we keep, or the reverse.
+- **How to measure it.** Print the IR with `-mllvm -print-before-all -mllvm -filter-print-funcs=<mangled name>`, take the dump before "Dead Store Elimination", and count the lines from the store to the `memcpy` that
+  overwrites it. In `GfReqCommand::execMapjump` (0x71005bdcac, 697) the zeros of position 4 are dropped at 102 lines and kept at 103, and those of position 5, two lines further, must be kept: the source has 101 or 102.
+- **What moves the count.** An implicit copy operator of a struct with an array has one debug value per element and more; an operator written out with an `int` loop has three in all, with a `size_t` loop one more per
+  element; a setter adds one per parameter; a named reference adds one. The implicit operator gave 104 (699 instructions), the written one 100 (695), and with the reference that the next call uses too, 101: a match.
+- **Use it to locate, not to pad.** The form must be natural by itself: a local that has two uses, an operator the class can have. Do not add locals only to reach a number.
+- **Debug values also steer the float registers.** `AArch64A57FPLoadBalancing` leaves a chain of `fmul`/`fmadd` alone when a debug value uses its register right after the instruction. A component that is a parameter of an
+  inlined constructor or a named value keeps its register over a run of stores (single `str`), the same component inside an expression is renamed and paired (`stp`). `DrPixlPostObjCubeMapMultiIBL::generateSH2`
+  (641) went from 599 aligned instructions to a match when the `mm::Mat44` scale operator returned through a constructor with 16 parameters. "Registers only" is therefore not always a dead end.
+- **Write the interpolation and the product as the library does.** `mm::lerp` writes each component through a result reference, `mm::Mat44::operator+` loops over 16 elements, `operator*(f32)` calls the constructor:
+  three forms in one library, each decided by a match (`DrPixlToonGrad::render`, `generateSH2`).
+- **An idiom that a matched function of the same unit already uses is evidence.** `(y | x) < 0` looks like compiler output, but `checkChacheRoot` matches only with it, and `getGblConectId` too.
+
+### Hierarchies, tables and small shared forms (2026-12-24, evening)
+
+- **Members stored before the vtable are base classes.** The constructor of `DrEnvironmentObjLgt` (0x71007dff5c, 60) writes the values of its textures, time and animation before its own vtable: they are base classes, not
+  members. About 500 orders of statements had not moved it, and `DrEnvironmentMan::createObj` (94) matched with it.
+- **A field that holds two unrelated user types and only clears their first member is a `T **`.** `DrResQueryObj` + 0x28 is the address of the query pointer of its user: no union and no common base is needed
+  (`DrPixlOccQuery`, four functions).
+- **Two loads against one merged load.** Clang merges two neighbouring words in one 64-bit load for direct members, a plain sub-struct or an array. A member function of a named sub-struct keeps them apart
+  (`DevKeyboard::ikCharDown`, 82).
+- **Tests on consecutive values are often a loop with `break`.** `GfMenuObjPouch2::refreshResult` (518) stayed at 474 instructions until its favorite checks were loops: the outer loop is then small enough for the
+  unswitch pass, which runs before the inner loops are unrolled.
+- **Three loops that differ by one condition are one function with a comparator.** `WinView::applyPrio` (256) matches with a template pass and three comparators, and has 241 instructions with the tests in the loops.
+- **A test that the game keeps and ours skips on some paths** is jump threading. Two named locals read before the test make the join block too large to be threaded (`DrEnvironmentTime::calcTimeInfo`, 146).
+- **One stray store: move whole groups of statements.** `ssd::SystemCore::Init` (289) matched when its four counters moved before the frame rate, after 345 orders of the last statements only.
+- **The loop form of an inlined callee counts in its callers.** `FixedList::clear` as a `while` loop removed a swap of two registers that 60 spellings of the caller had not
+  (`FixedObjectAllocator::clear`, 90). A loop over `p[i]` and one over `p++` differ by the width of the counter and by the place of the base load.
+- **Try without the helper again at the end.** `calcTimeInfo` first matched with a template and an accessor for the key search, then with the search written in place: the simpler form stays.
+- **A loop keeps the order of the operands.** A loop over a constant table or over the three axes is unrolled after the Reassociate pass, so the source order of its `or`, `fadd` and `fmul` operands survives; the same statements
+  written out for x, y and z are reordered by rank. `DrMdoSetup::setupMaterial` (147, after about 3000 spellings) and `DrMdoCtlSeamInstMap::readInstModelCheck` (161) matched with it. The loop must be in the function itself.
+- **Explicit assignments after a shared constructor move its stores.** When a record blames the store order of a constructor that cannot change, assign the members again after the construction: the constructor's copies
+  are removed and the stores land where the source has them (`GfGameScene::createSepiaFilter`, `EnvManager::playVignette`, `EffectManager::updateHateRing`).
+- **Old records go stale.** `NvmshResMan::setupResource` (121) matched on the first build because its obstacle had been ruled on since. When a decision adds a helper or accepts a form, search the records that name it.
+- **"N/N functions match" does not mean that a class is complete.** Read the second number of `check <class>`, "N left to decompile".
+
+### Constructors (2026-12-26)
+
+- **A type that every user fills by hand with the same values has a default constructor.** Test it by adding the constructor and removing the default stores from the users: with the users unchanged it breaks them, and
+  `fw::ColiCheckConfig` had been rejected for that reason. The object is initialised where it is declared, so the local often goes just before its first assignment. A user which assigns a default value again shows it by
+  the store order. `GmkEffect::applyEffectParam` (293) and `GmkPrecious::validateXform` (254) matched with it, and about 60 users lost their stores.
+- **Zeros of later members before the vtable store, with an earlier member cleared after it, are the members of a base class** (`ssd::MemoryStream` derives from `MemoryBlock`: `WaveSource::PreLoadData` and `Init`).
+- **Zero stores in descending order are one memset.** The members it covers are one array, cleared by a loop (`GfFieldUndulator`, five limits).
+- **A member cleared by an inline helper keeps its merged store at the place of the helper.** Written in the constructor itself, the merged store goes after the whole run of zeros (`RchaNode::RchaNode`).
+- **Tables with one column per mode are written one mode at a time.** The order of the last constants of `DrMan::DrMan` (712) had resisted about forty forms; writing column 0 and then column 1 gave it. The last stores of
+  a block also change the schedule of constants far above them.
+- **A division in 16 bits (`and #0x8000; add lsr #15`) is an inline function with an `s16` parameter.** A local variable or `/=` stays in 32 bits (`TitleStateDebugSaveContinue::renderSelectInfo`, 180).
+- **A free function placed between two methods belongs to that source file.** Moving `gmk::getYSnapPos` to `gmk_base.cpp` made an inferred helper unnecessary.

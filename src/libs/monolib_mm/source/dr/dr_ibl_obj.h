@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 
 namespace grlib {
@@ -52,6 +53,40 @@ public:
     f32 unknown08;    // Inferred role: center z; original member name unknown.
     f32 unknown0c;    // Inferred role: radius scale; original member name unknown.
     f32 unknown10;    // Inferred role: height scale; original member name unknown.
+  };
+
+  struct unknown005 { // Inferred role: not rotated box IBL primitive (render_notrot_box); original name unknown.
+    f32 unknown00;    // Inferred role: center x; original member name unknown.
+    f32 unknown04;    // Inferred role: center y; original member name unknown.
+    f32 unknown08;    // Inferred role: center z; original member name unknown.
+    u8 _0c[0x10 - 0x0c];
+    f32 unknown10; // Inferred role: scale x; original member name unknown.
+    f32 unknown14; // Inferred role: scale y; original member name unknown.
+    f32 unknown18; // Inferred role: scale z; original member name unknown.
+  };
+
+  struct unknown006 {    // Inferred role: rotated box IBL primitive (render_box); original name unknown.
+    f32 unknown00[3][4]; // Inferred role: rotation, transposed into the matrix; original member name unknown.
+    f32 unknown30;       // Inferred role: center x; original member name unknown.
+    f32 unknown34;       // Inferred role: center y; original member name unknown.
+    f32 unknown38;       // Inferred role: center z; original member name unknown.
+    u8 _3c[0x40 - 0x3c];
+    f32 unknown40[3]; // Inferred role: scale; original member name unknown.
+  };
+
+  struct unknown007 {     // Inferred role: rotated cylinder IBL primitive (render_cylinder); original name unknown.
+    mm::Vec3NA unknown00; // Inferred role: first axis; original member name unknown.
+    u8 _0c[0x10 - 0x0c];
+    mm::Vec3NA unknown10; // Inferred role: second axis; original member name unknown.
+    u8 _1c[0x20 - 0x1c];
+    mm::Vec3NA unknown20; // Inferred role: third axis; original member name unknown.
+    u8 _2c[0x30 - 0x2c];
+    f32 unknown30; // Inferred role: center x; original member name unknown.
+    f32 unknown34; // Inferred role: center y; original member name unknown.
+    f32 unknown38; // Inferred role: center z; original member name unknown.
+    u8 _3c[0x40 - 0x3c];
+    f32 unknown40; // Inferred role: radius scale; original member name unknown.
+    f32 unknown44; // Inferred role: height scale; original member name unknown.
   };
 
   DrIBLObj(const void *data);

@@ -361,6 +361,266 @@ void DrMdoCtlPos::chankShadowRenderMdl(const MdsPosRangeTreeData *tree, DrPixlSh
   }
 }
 
+void DrMdoCtlPos::createMdlList() {
+  m_drCalcViewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  beginRenderListPos();
+  m_drResMdoInstAnmObj.update();
+  const unknown017 *header = unknown1a8;
+  {
+    MdoArgInst arg;
+    arg.unknown00 = 0;
+    arg.unknown04 = true;
+    arg.unknown08 = 999999.0f;
+    arg.unknown0c = m_drMan->unknown1cd0[m_drMan->unknown1ccc];
+    arg.unknown0c = arg.unknown0c * arg.unknown0c;
+    for (s32 i = 0; i < header->unknown2c; i++) {
+      chankRenderMdl(m_mdsPosRangeTreeData + i, arg);
+    }
+    for (int i = 0; i < (m_drResMdoInstAnmObj.unknown00 != nullptr ? m_drResMdoInstAnmObj.unknown00->unknown18 : 0); i++) {
+      DrResMdoInstPartsAnm *anm = nullptr;
+      if (m_drResMdoInstAnmObj.unknown00 != nullptr) {
+        anm = m_drResMdoInstAnmObj.m_drResMdoInstPartsAnm + i;
+      }
+      if (anm->m_drResMdoPosInstAnm == nullptr || (anm->m_drResMdoPosInstAnm->unknown150 & 4)) {
+        DrResMdoPos *pos = anm->m_drResMdoPos;
+        u32 gbl = pos->m_mdsPosKeepData->unknown62;
+        if (gbl == 0 || !m_drMan->isGblIdx(gbl)) {
+          f32 alpha = 1.0f;
+          if (m_drResMdoInstAnmObj.unknown00 == nullptr || (alpha = m_drResMdoInstAnmObj.getObj(pos->unknown18)->m_alpha) > 0.0f) {
+            arg.unknown00 = alpha < 1.0f ? static_cast<s32>(alpha * 255.0f) : 0;
+            objPartsRenderMdl(pos->m_mdsPosKeepData, pos, arg);
+          }
+        }
+      }
+    }
+  }
+  createPosRenderList();
+}
+
+// Inferred role: appends a position to one of the three render lists; original name unknown.
+inline void DrMdoCtlPos::unknown801(int list, DrResMdoPos *pos, const u32 &index) {
+  if (unknown270[list][index] == nullptr) {
+    unknown270[list][index] = pos;
+  } else {
+    unknown288[list][index]->m_drResMdoPos = pos;
+  }
+  unknown288[list][index] = pos;
+  unknown2a0[index]++;
+  pos->m_drResMdoPos = nullptr;
+  unknown360++;
+}
+
+// Inferred role: sets the per-lod values of a sub model argument; original name unknown.
+static void unknown945(MdoArgInst &sub, s32 alpha, bool render, f32 range) {
+  sub.unknown00 = alpha;
+  sub.unknown04 = render;
+  sub.unknown08 = range;
+}
+
+// Inferred role: distance where the last lod starts to fade; original name unknown.
+static f32 unknown940(f32 limit) {
+  f32 fade = limit + limit * -0.8771f;
+  if (fade > 60.0f) {
+    fade = 60.0f;
+  }
+  return limit - fade;
+}
+
+bool DrMdoCtlPos::objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos, const MdoArgInst &arg) {
+  const unknown018 *range = unknown1b0 + keep->unknown5c;
+  const unknown019 *lods = unknown1b8 + (range->unknown00 & 0xfffffff);
+  s32 count = range->unknown04;
+  if (count > 0) {
+    DrCalcViewWork *viewWork = m_drCalcViewWork;
+    const unknown019 *lod = lods;
+    f32 dx = viewWork->unknown400.x - keep->unknown00.rows[3][0];
+    f32 dy = viewWork->unknown400.y - keep->unknown00.rows[3][1];
+    f32 dz = viewWork->unknown400.z - keep->unknown00.rows[3][2];
+    f32 distance = dx * dx + dy * dy + dz * dz;
+    for (s32 i = 0; i < count; i++, lod++) {
+      f32 limit = lod->unknown04;
+      if (!(distance <= limit * limit)) {
+        continue;
+      }
+      s32 renderIndex = lod->unknown08;
+      bool isVisible = pos->clipTest(viewWork, *reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c);
+      if (renderIndex < 0) {
+        if (!isVisible) {
+          pos->unknown21 = 0xff;
+          pos->unknown22 = i;
+          pos->unknown1e &= ~0x300;
+          return true;
+        }
+        MdoArgInst sub;
+        u32 flags = pos->unknown1e;
+        if (!(flags & 0x200) || m_drCalcViewWork->unknown9aa) {
+          pos->unknown22 = i;
+        } else if (!(flags & 0x100) && pos->unknown22 != i) {
+          flags |= 0x100;
+          pos->unknown1e = flags;
+          pos->unknown21 = 0;
+        }
+        s32 alpha = 0;
+        bool isFade = false;
+        if (flags & 0x100) {
+          if (m_drCalcViewWork->unknown9aa) {
+            pos->setAddAlphaCnt(0xff);
+          } else {
+            pos->setAddAlphaCnt(0xf);
+          }
+          if (pos->unknown21 == 0xff) {
+            alpha = 0;
+          } else {
+            isFade = true;
+            alpha = pos->unknown21;
+          }
+        }
+        unknown945(sub, alpha, true, limit);
+        sub.unknown0c = arg.unknown0c;
+        chankRenderMdl(unknown1c0[keep->unknown60] + m_mdsPosRangeTreeData, sub);
+        if (isFade) {
+          const unknown019 *entry = (unknown1b8 + range->unknown00) + pos->unknown22;
+          pos->unknown1c = entry->unknown08;
+          pos->unknown1e &= ~0x400;
+          if (unknown270[0][entry->unknown08] == nullptr) {
+            unknown270[0][entry->unknown08] = pos;
+          } else {
+            unknown288[0][entry->unknown08]->m_drResMdoPos = pos;
+          }
+          unknown288[0][entry->unknown08] = pos;
+          unknown2a0[entry->unknown08]++;
+          pos->m_drResMdoPos = nullptr;
+        } else {
+          pos->unknown22 = i;
+          pos->unknown1e &= ~0x100;
+          pos->unknown21 = 0xff;
+        }
+        pos->unknown1e |= 0x200;
+        return true;
+      }
+      if (isVisible && m_drCalcClipMan->testPlaneClip(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c)) {
+        bool isFull = true;
+        if (count - 1 == i && arg.unknown00 == 0) {
+          if (arg.unknown08 > limit) {
+            if (distance <= unknown940(limit) * unknown940(limit)) {
+              pos->setAddAlphaCnt(0xf);
+              isFull = pos->unknown21 == 0xff;
+            } else if (pos->setSubAlphaCnt(0xf) && !m_drCalcViewWork->unknown9aa) {
+              isFull = false;
+            } else {
+              pos->unknown1e &= ~0x300;
+              return true;
+            }
+          }
+        }
+        u32 flags = pos->unknown1e;
+        if (arg.unknown00 == 0 && (flags & 0x200) && !m_drCalcViewWork->unknown9aa) {
+          if (!(flags & 0x100) && pos->unknown22 != i) {
+            flags |= 0x100;
+            pos->unknown1e = flags;
+            pos->unknown21 = 0;
+          }
+        } else {
+          flags &= ~0x100;
+          pos->unknown22 = i;
+          pos->unknown1e = flags;
+        }
+        bool isSet = true;
+        if (flags & 0x100) {
+          if (m_drCalcViewWork->unknown9aa) {
+            pos->setAddAlphaCnt(0xff);
+          } else {
+            pos->setAddAlphaCnt(0xf);
+          }
+          if (pos->unknown21 == 0xff) {
+            flags = pos->unknown1e & ~0x100;
+            pos->unknown1e = flags;
+            pos->unknown22 = i;
+            pos->unknown1c = lod->unknown08;
+          } else {
+            s32 last = pos->unknown22;
+            pos->unknown1c = lod->unknown08;
+            flags = pos->unknown1e;
+            if (last == -1) {
+              isFull = false;
+            } else {
+              isSet = false;
+              pos->unknown1e = flags | 0x400;
+              const unknown019 *entry = lods + last;
+              bool isRelease = false;
+              if (static_cast<s32>(entry->unknown08) < 0) {
+                MdoArgInst sub;
+                unknown945(sub, pos->unknown21, false, entry->unknown04);
+                sub.unknown0c = arg.unknown0c;
+                isFull = false;
+                if (!chankRenderMdl(unknown1c0[keep->unknown60] + m_mdsPosRangeTreeData, sub)) {
+                  isRelease = true;
+                }
+              } else {
+                DrResMdoPos *add = m_drResMdoPosAddList->createAdd();
+                if (add == nullptr) {
+                  isRelease = true;
+                } else {
+                  add->copy(pos);
+                  add->unknown1c = entry->unknown08;
+                  unknown801(0, add, entry->unknown08);
+                  isFull = false;
+                  add->unknown1e = (add->unknown1e & 0xf9ff) | 0x200;
+                }
+              }
+              if (isRelease) {
+                pos->unknown1e &= ~0x500;
+                pos->unknown22 = i;
+                pos->unknown21 = 0xff;
+                isFull = true;
+              }
+            }
+          }
+        } else {
+          pos->unknown22 = i;
+          if (isFull) {
+            pos->unknown21 = 0xff;
+          }
+          pos->unknown1c = lod->unknown08;
+        }
+        if (isSet) {
+          pos->unknown1e = flags & ~0x400;
+        }
+        s32 list;
+        if (arg.unknown00 == 0) {
+          list = !isFull || !(arg.unknown0c >= distance) ? 1 : 2;
+        } else {
+          if (arg.unknown04) {
+            list = 2;
+          } else {
+            list = 0;
+          }
+          pos->unknown21 = arg.unknown00;
+        }
+        unknown801(list, pos, lod->unknown08);
+        pos->unknown1e |= 0x200;
+        return true;
+      }
+      if (arg.unknown00 == 0) {
+        if (count - 1 == i && !(distance <= unknown940(limit) * unknown940(limit))) {
+          pos->unknown21 = 0;
+        } else {
+          pos->unknown21 = 0xff;
+        }
+      } else {
+        pos->unknown21 = 0xff;
+      }
+      pos->unknown22 = i;
+      pos->unknown1e &= ~0x300;
+      return true;
+    }
+  }
+  pos->unknown21 = 0;
+  pos->unknown1e &= ~0x300;
+  pos->unknown22 = -1;
+  return false;
+}
+
 void DrMdoCtlPos::updatePos() {
   updateMdl();
   createMdlList();
@@ -410,7 +670,6 @@ void DrMdoCtlPos::createThicknessRenderDisplayListSub(bool isFirst) {
   unknownf4 = 0;
   m_drMan->m_drAPCache->setupCulling(static_cast<DrApCullType>(isFirst));
   MdoInstancePrePassArg arg;
-  arg.unknown0c = 0x34;
   arg.unknown21 = isFirst;
   u32 count = unknown260;
   for (u32 i = 0; i < count; i++) {
@@ -445,7 +704,6 @@ void DrMdoCtlPos::callPosRender(u32 renderType) {
     return;
   }
   MdoInstanceDrawArg arg;
-  arg.unknown0c = 0x34;
   for (u32 i = 0; i < count; i++) {
     const unknown020 &list = unknown2b0[i];
     // The game loads the table pointer before the index (0x71008173a8): pointer arithmetic gives that order, the subscript operator loads the index first.
@@ -525,7 +783,6 @@ void DrMdoCtlPos::createZBuffRenderDisplayList() {
   unknownf4 = 0;
   m_drMan->m_drAPCache->setupCulling(DR_AP_CULL_TYPE_UNKNOWN_2);
   MdoInstancePrePassArg arg;
-  arg.unknown0c = 0x34;
   u32 count = unknown260;
   for (u32 i = 0; i < count; i++) {
     const unknown020 &list = unknown2b0[i];

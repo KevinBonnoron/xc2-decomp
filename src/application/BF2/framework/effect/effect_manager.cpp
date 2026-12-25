@@ -1,7 +1,7 @@
 #include "framework/effect/effect_manager.h"
 
 #include <math.h>
-#include <string.h>
+#include <sched.h>
 
 #include "bdat.h"
 #include "dr/dr_creator.h"
@@ -95,6 +95,14 @@ struct unknown016 {
 };
 
 } // namespace
+
+bool EffectManager::getAfterImageParams(u32 headIndex, u32 tailIndex, ml::DrMdlAfterImageParams &params) {
+  const RimBloomCalc::unknown003 *head = &m_rimBloomCalc[headIndex].unknownc60;
+  const RimBloomCalc::unknown003 *tail = &m_rimBloomCalc[tailIndex].unknownc60;
+  head->copyAfterImage(params.unknown0c, params.unknown18, params.unknown1c, params.unknown20);
+  tail->copyAfterImage(params.unknown24, params.unknown30, params.unknown34, params.unknown38);
+  return true;
+}
 
 void EffectManager::addForce(const AddForceParam *param) {
   if (effect::SystemManager::getPtr() != nullptr) {
@@ -603,7 +611,7 @@ bool EffectManager::commonLoaded() {
       if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
         const unknown016 *file = static_cast<const unknown016 *>(entry.unknown00->getAssetData());
         RimBloomCalc &calc = m_rimBloomCalc[i + top];
-        memcpy(calc.unknownc60, file->unknown00, sizeof(calc.unknownc60));
+        memcpy(&calc.unknownc60, file->unknown00, sizeof(calc.unknownc60));
         const unknown017 *curve = &file->unknown20;
         for (int channel = 0; channel < 3; channel++) {
           RimBloomCalc::unknown002 values;
@@ -1651,6 +1659,23 @@ u32 EffectManager::createHateRing() { return create("cmn_000_000", nullptr, true
 void EffectManager::destroyHateRing(u32 handle) { remove(handle); }
 
 u32 EffectManager::createHateRingVec() { return create("cmn_000_001", nullptr, true); }
+
+bool EffectManager::updateHateRing(u32 handle, const mm::Vec3 &position, const f32 &rotation, bool isEnable, const f32 &scale) {
+  effect::SendParam param;
+  param.unknown40 = isEnable ? mm::Col4(1.0f, 38.0f / 255.0f, 0.0f, 1.0f) : mm::Col4(76.0f / 255.0f, 192.0f / 255.0f, 1.0f, 1.0f);
+  // The constructor already clears unknowna8; the game stores it again after the colour.
+  param.unknowna8 = 0;
+  param.unknown60.x = scale;
+  mm::Mat44 matrix;
+  matrix.setRotY(rotation);
+  param.unknown00 = param.unknown00 * matrix;
+  param.unknown00.setTrans(mm::Vec3(position));
+  param.unknowna0 = 4;
+  if (handle != 0) {
+    effect::SystemManager::getPtr()->es_set_param(handle, &param);
+  }
+  return true;
+}
 
 bool EffectManager::updateHateRingVec(u32 handle, const mm::Vec3 &position, const f32 &rotation, const f32 &scale, const mm::Col4 &color) {
   effect::SendParam param;

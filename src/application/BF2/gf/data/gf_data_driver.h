@@ -66,8 +66,8 @@ static_assert(sizeof(EnhanceFavorite) == 0x0c, "");
 // Inferred role: save data driver skill row; original type name unknown.
 struct unknown116 {
   u16 unknown00[3]; // Inferred role: skills; original member name unknown.
-  u8 _06[0x08 - 0x06];
-  u16 unknown08; // Inferred role: level; original member name unknown.
+  u16 unknown06;    // Inferred role: row index, set by GfDataDriver::setupSDataDriver; original member name unknown.
+  u16 unknown08;    // Inferred role: level; original member name unknown.
 };
 
 static_assert(offsetof(unknown116, unknown08) == 0x08, "");

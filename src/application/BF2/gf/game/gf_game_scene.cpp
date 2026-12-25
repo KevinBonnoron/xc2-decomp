@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "battle/utility_battle.h"
+#include "eflib/effect_send_param.h"
 #include "framework/coli/coli_object.h"
 #include "framework/effect/effect_manager.h"
 #include "framework/sound/sound_manager.h"
@@ -81,6 +82,7 @@
 #include "gf/util/gf_item_util.h"
 #include "gf/util/gf_util.h"
 #include "gmk/gmk_dmg_gimmick.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/unique_ptr.h"
@@ -1322,6 +1324,31 @@ void GfGameScene::playEventStartFrame(u32) {
     sound->setCategoryVolume(unknown650, CATEGORY_CH_SE, 1.0f, 0.0f);
     sound->setCategoryVolume(unknown650, CATEGORY_CH_SE_NS, 1.0f, 0.0f);
   }
+}
+
+void GfGameScene::createSepiaFilter() {
+  fw::EffectManager *manager = fw::EffectManager::get();
+  if (manager == nullptr) {
+    return;
+  }
+  if (unknown66c != 0) {
+    if (manager->isExist(unknown66c)) {
+      return;
+    }
+    unknown66c = 0;
+  }
+  GfGameEvent::setColorFilter(true, 5000, 5000, 0.0f);
+  unknown66c = fw::EffectManager::get()->create("cmn_205_000", nullptr, true);
+  effect::SendParam param;
+  // The constructor sets most of these already; the game stores them again after copying the matrix.
+  param.unknown00 = mm::Mat44::identity;
+  param.unknown60 = mm::Vec3(1.0f, 1.0f, 1.0f);
+  param.unknown40 = mm::Col4(1.0f, 1.0f, 1.0f, 1.0f);
+  param.unknown80 = 1.0f;
+  param.unknown84 = 0.0f;
+  param.unknowna2 = 0;
+  manager->setViewnum(unknown66c, 0);
+  manager->setParam(unknown66c, &param);
 }
 
 void GfGameScene::updatePlayerState() {

@@ -1,14 +1,21 @@
 #include "dr/dr_pixl_post_obj_cube_map_multi_ibl.h"
 
+#include <string.h>
+
+#include "dr/dr_fog_man.h"
+#include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_cube_map_mip_map.h"
+#include "dr/dr_requet_ibl.h"
 #include "dr/dr_shd_cube_cap_filter.h"
 #include "dr/dr_shd_lgt_global_ibl.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_util_sh.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -39,6 +46,19 @@ void shLerp(f32 *sh, const f32 *a, const f32 *b, f32 t) {
 } // namespace _cubemap_multi_ibl_
 
 namespace ml {
+
+// Inferred role: the component of a colour by its index; original name unknown.
+static inline f32 unknown001(const mm::Col3 &color, u32 index) {
+  switch (index) {
+  case 0:
+    return color.r;
+  case 1:
+    return color.g;
+  case 2:
+    return color.b;
+  }
+  return 0.0f;
+}
 
 DrPixlPostObjCubeMapMultiIBL::DrPixlPostObjCubeMapMultiIBL(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan)
     : DrPixlPostObj(drMan, pixlMan, postMan), unknown5dc(false), unknown64c(2), unknown6d8(0) {
@@ -157,5 +177,30 @@ void DrPixlPostObjCubeMapMultiIBL::update() {}
 void DrPixlPostObjCubeMapMultiIBL::debugRender() const {}
 
 u32 DrPixlPostObjCubeMapMultiIBL::getPremMipCount() const { return m_premMipCount; }
+
+void DrPixlPostObjCubeMapMultiIBL::generateSH2(DrRequetIBL &request) {
+  DrFogMan *fogMan = m_drMan->m_drFogMan;
+  bool isFogOn = fogMan->isFogOn();
+  u32 textureNum = request.getTextureNum();
+  bool useStatic = textureNum >= 7 && m_drMan->unknown1d76 != 0;
+  DrLightMan *lightMan = m_drMan->unknown588;
+  f32 shadow = lightMan->unknown160;
+  f32 inverse = 1.0f - shadow;
+  for (u32 i = 0; i < 3; i++) {
+    memset(&request.unknown10[i], 0, sizeof(mm::Mat44));
+    f32 color = unknown001(lightMan->unknown16c[0], i);
+    request.unknown10[i] = (*request.getSHMatrix(0, i) * inverse + *request.getSHMatrix(1, i) * shadow) * color * request.getDirLightIntensity();
+    f32 ambient = unknown001(lightMan->unknown12c, i);
+    request.unknown10[i] += *request.getSHMatrix(5, i) * (ambient + request.getAdditionalAmbient()[i]);
+    if (useStatic) {
+      request.unknown10[i] += *request.getSHMatrix(6, i);
+    }
+    if (isFogOn) {
+      mm::Mat44 fog = *request.getSHMatrix(2, i) * fogMan->unknown60[3] * fogMan->unknown60[8 + i] * request.getSkyIntensity() + *request.getSHMatrix(4, i) * fogMan->unknown60[12 + i] +
+                      *request.getSHMatrix(3, i) * fogMan->unknown60[16 + i];
+      request.unknown10[i] += fog * fogMan->unknown60[23];
+    }
+  }
+}
 
 } // namespace ml
