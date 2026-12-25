@@ -130,12 +130,7 @@ bool StateFieldAreaWalk::getGoalPosWater(mm::Vec3 &position, const GfComBehavior
   mm::Vec3 end = position;
   end.y -= 5.0f;
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
   config.unknown00 = 9;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   if (!fw::ColiCheck::testLineChara(result, start, end, config)) {
     return false;

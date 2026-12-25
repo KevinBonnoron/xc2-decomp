@@ -14,7 +14,6 @@
 #include "gf/data/gf_data_save.h"
 #include "gf/data/gf_item_id.h"
 #include "gf/game/blade/gf_blade_manager.h"
-#include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/sequential_play/gf_play_command.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
@@ -369,7 +368,6 @@ void GfMenuObjBladeCreate::initialize() {
     m_pageContext.m_menuModelView = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfMenuModelView(acc.searchChild("SCR_mdl_view"), 1);
     {
       GfMenuDriverList::PartySetup partySetup;
-      partySetup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
       partySetup.unknown18 = true;
       partySetup.m_setupParam.unknown08 = 4;
       m_pageContext.unknown40 = GfMenuDriverList::create();

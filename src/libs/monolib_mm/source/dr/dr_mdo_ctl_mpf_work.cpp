@@ -1,6 +1,7 @@
 #include "dr/dr_mdo_ctl_mpf_work.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "dr/dr_man.h"
@@ -30,6 +31,99 @@ void DrMdoCtlMpfWindCalc::init() {
   } else {
     unknown60 = mm::Vec3(0.0f, 0.0f, 1.0f);
   }
+}
+
+void DrMdoCtlMpfWindCalc::calcUpdate(f32 unknown1, f32 unknown2, f32 unknown3) {
+  f32 step = unknown1 * unknown2;
+  f32 force = step;
+  // A weak wind at the normal frame rate halves the force on a tip that is nearly at rest.
+  if (unknown1 == 1.0f && unknown3 <= 0.3f) {
+    bool isStill = unknown30[2].unknown005(unknown30[2]) <= 0.0001f;
+    if (isStill) {
+      force = step * 0.5f;
+    }
+  }
+  f32 random = (rand() % 500) * 0.002f;
+  unknown60 += mm::Vec3(((rand() % 500) * 0.002f - 0.5f) * 0.4f * unknown2, 0.0f, ((rand() % 500) * 0.002f - 0.5f) * 0.4f * unknown2);
+  unknown60.unknown001();
+  // The game spills y first; of the six orders of these three copies only this one matches.
+  mm::Vec3 wind;
+  wind.y = unknown60.y;
+  wind.x = unknown60.x;
+  wind.z = unknown60.z;
+  wind *= random * unknown3;
+
+  // The springs between the three joints.
+  for (int i = 0; i < 2; i++) {
+    mm::Vec3 delta = unknown00[i] - unknown00[i + 1];
+    f32 length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    f32 stretch = (length - 1.0f) * 0.4f;
+    f32 speed = delta.unknown005(unknown30[i] - unknown30[i + 1]);
+    f32 inverse = 0.0001f <= length ? 1.0f / length : 10000.0f;
+    f32 damper = inverse * (speed * 0.5f);
+    mm::Vec3 direction = delta * inverse;
+    f32 spring = -(force * (stretch + damper));
+    mm::Vec3 push = direction * spring;
+    unknown30[i] += push;
+    unknown30[i + 1] -= push;
+  }
+  // The lower joints are pulled towards their rest position, one unit of height apart.
+  for (int i = 1; i < 3; i++) {
+    mm::Vec3 delta(unknown00[i].x, i - unknown00[i].y, unknown00[i].z);
+    f32 length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    if (length >= 0.0001f) {
+      f32 pull = length * 0.13f;
+      mm::Vec3 push = delta * (1.0f / length) * (force * pull);
+      unknown30[i].x -= push.x;
+      unknown30[i].y += push.y;
+      unknown30[i].z -= push.z;
+    }
+  }
+
+  mm::Vec3 windForce = wind * (force * 0.033333335f);
+  unknown30[2] += windForce;
+  mm::Vec3 flutter(windForce.x * ((rand() % 100 + 100) * 0.005f), windForce.y * ((rand() % 100 + 100) * 0.005f), windForce.z * ((rand() % 100 + 100) * 0.005f));
+  unknown30[1] += flutter;
+  f32 damping = step * -0.02f + 1.0f;
+  for (int i = 1; i < 3; i++) {
+    mm::Vec3 &velocity = unknown30[i];
+    velocity *= damping;
+    if (velocity.x > 0.3f) {
+      velocity.x = 0.3f;
+    }
+    if (velocity.y > 0.3f) {
+      velocity.y = 0.3f;
+    }
+    if (velocity.z > 0.3f) {
+      velocity.z = 0.3f;
+    }
+    if (velocity.x < -0.3f) {
+      velocity.x = -0.3f;
+    }
+    if (velocity.y < -0.3f) {
+      velocity.y = -0.3f;
+    }
+    if (velocity.z < -0.3f) {
+      velocity.z = -0.3f;
+    }
+  }
+  for (int i = 1; i < 3; i++) {
+    unknown00[i] += unknown30[i] * step;
+  }
+
+  mm::Quat rotation;
+  mm::Vec3 direction = unknown00[2] - unknown00[0];
+  direction.unknown001();
+  mm::unknown005(rotation, mm::Vec3::unitY, direction);
+  mm::unknown001(unknown70, rotation);
+
+  direction = unknown00[1] - unknown00[0];
+  direction.unknown001();
+  mm::unknown005(rotation, mm::Vec3::unitY, direction);
+  mm::unknown001(unknownb0, rotation);
+
+  unknown00[0] = mm::Vec3::zero;
+  unknown30[0] = mm::Vec3::zero;
 }
 
 DrMdoCtlMpfWork::DrMdoCtlMpfWork() {}

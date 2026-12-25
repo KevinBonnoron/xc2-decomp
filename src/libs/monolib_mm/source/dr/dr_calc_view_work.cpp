@@ -51,6 +51,44 @@ f32 calcHaltonSequence(u32 index, u32 base) {
 
 } // namespace _dcvwk
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: writes the 2x2 base matrix into the corner of the dither matrix. Its user is GenerateBayerDitherMatrix (0x71008aded4). Read in place, the elements of
+// the never written table are folded into constants, `static` or not; passed to a function, the table stays in .data (0x71011b6878) as in the game.
+static inline void setBayerBaseMatrix(u32 *matrix, u32 size, const u32 *base) {
+  matrix[0] = base[0];
+  matrix[1] = base[1];
+  matrix[size] = base[2];
+  matrix[size + 1] = base[3];
+}
+
+void DrCalcViewWork::GenerateBayerDitherMatrix(u32 *matrix, u32 size) {
+  static u32 baseMatrix[4] = {0, 3, 2, 1};
+  f64 levels = log2(static_cast<f64>(size));
+  setBayerBaseMatrix(matrix, size, baseMatrix);
+  for (u32 half = 2, level = 1; level < static_cast<u32>(levels); half *= 2, level++) {
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[y * size + x + half] = matrix[y * size + x] * 4 + 3;
+      }
+    }
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[(y + half) * size + x] = matrix[y * size + x] * 4 + 2;
+      }
+    }
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[(y + half) * size + x + half] = matrix[y * size + x] * 4 + 1;
+      }
+    }
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[y * size + x] *= 4;
+      }
+    }
+  }
+}
+
 int DrCalcViewWork::unistatic_preProjMat(f32 *work, bool isJitter) {
   mm::Mat44 matrix;
   matrix.unknown009(unknown00, unknown280);
@@ -700,6 +738,19 @@ int DrCalcViewWork::unistatic_mpf_OldViewPos(f32 *work) {
   work[1] = unknown770.y;
   work[2] = unknown770.z;
   work[3] = 1.0f;
+  return 4;
+}
+
+int DrCalcViewWork::unistatic_mpf_Dither(f32 *work) {
+  grlib::CGLibTextureBuffer &texture = m_drMan->m_drIniSys->unknown98[1];
+  f32 width = texture.getWidth();
+  f32 height = texture.getHeight();
+  work[0] = m_drMan->unknown5b8->unknown18 * 0.25f;
+  f32 y = (1.0f / height) * m_drMan->unknown5b8->unknown1c;
+  work[1] = y;
+  work[2] = 4.0f / width;
+  f32 w = width * 0.25f;
+  work[3] = w;
   return 4;
 }
 

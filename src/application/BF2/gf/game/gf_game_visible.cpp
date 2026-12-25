@@ -164,10 +164,6 @@ bool GfGameVisible::checkVisible(GF_OBJ_HANDLE *handle, const mm::Vec3 &position
           if (distance <= 30.0f) {
             fw::ColiCheckConfig config;
             config.unknown10 = 1;
-            config.unknown08 = 0.0f;
-            config.unknown0c = 0.0f;
-            config.unknown14 = false;
-            config.unknown15 = false;
             config.unknown04 = 0x80000000;
             config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
             if (!end.unknown003()) {

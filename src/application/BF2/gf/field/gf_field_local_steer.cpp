@@ -96,10 +96,6 @@ void GfFieldLocalSteer::castRay(const mm::Vec3 &position) {
     ray *= m_createInfo.unknown08 / length;
   }
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
   config.unknown14 = true;
   config.unknown00 = 2;
   config.unknown10 = m_createInfo.unknown14 ? 1 : 2;

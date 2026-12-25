@@ -495,8 +495,6 @@ bool GfMenuObjMainMenu2::openChrChangeSub(ui::UIObjectAcc &acc, ChrChangeParam &
   }
   if (param.unknown00 == 0) {
     GfMenuDriverList::PartySetup setup;
-    setup.unknown18 = false;
-    setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
     setup.m_setupParam.unknown08 = 5;
     GfMenuDriverList *list = GfMenuDriverList::create();
     list->setupFromParty(setup);
@@ -540,8 +538,6 @@ bool GfMenuObjMainMenu2::openChrChangeSub(ui::UIObjectAcc &acc, ChrChangeParam &
     case 0: {
       {
         GfMenuDriverList::PartySetup setup;
-        setup.unknown18 = false;
-        setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
         setup.m_setupParam.unknown08 = 5;
         drivers->setupFromParty(setup);
       }

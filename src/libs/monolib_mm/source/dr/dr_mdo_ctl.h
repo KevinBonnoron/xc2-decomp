@@ -36,6 +36,8 @@ static const u16 unknown098[] = {0, 7, 8, 4, 1, 1};
 // that start at unknown08: unknown14 instances (0x71007f2248, 0x71007f2904), unknown10 - unknown18 then unknown18 - unknown1c instances when
 // unknown18 is not 0 (0x71007f22ac, 0x71007f230c) and the last unknown1c instances (0x71007f2c58). The roles below are inferred from these reads.
 struct MdoInstanceDrawArg {
+  MdoInstanceDrawArg() : unknown0c(0x34) {}
+
   const MdsMdlInfoHeader *m_mdsMdlInfoHeader; // Inferred role: mdl info of the draw; original member name unknown.
   s32 unknown08;                              // Inferred role: vertex offset of the instances; original member name unknown.
   s32 unknown0c;                              // Inferred role: vertex stride of the instances; original member name unknown.
@@ -62,6 +64,8 @@ static_assert(sizeof(MdoInstanceDrawArg) == 0x30, "");
 // on the stack; the members are the ones partsInstanceZPrepassRender (0x71007f2fd4) reads. It draws consecutive ranges of the instances that start at unknown08: unknown10 instances,
 // unknown14 - unknown18 instances, then the last unknown18 instances (drawn with the depth stencil of setupPartsMaterial mode 3). The roles below are inferred from these reads.
 struct MdoInstancePrePassArg {
+  MdoInstancePrePassArg() : unknown0c(0x34) {}
+
   const MdsMdlInfoHeader *m_mdsMdlInfoHeader; // Inferred role: mdl info of the draw; original member name unknown.
   s32 unknown08;                              // Inferred role: vertex offset of the instances; original member name unknown.
   s32 unknown0c;                              // Inferred role: vertex stride of the instances; original member name unknown.

@@ -5,7 +5,13 @@
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "grlib/cglib_gpu_cache.h"
+#include "ml/cache_draw.h"
+#include "ml/scn_util.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_math.h"
+#include "mm_mtl/fixed_array.h"
 
 namespace ml {
 
@@ -74,6 +80,95 @@ void DrPixlShadowCacheObj::setBigMode(bool isBig) {
 void DrPixlShadowCacheObj::setID(int id) {
   unknown8e8 = 1ull << id;
   unknown8f2 = id;
+}
+
+void DrPixlShadowCacheObj::debugInfoRender() {
+  DebDraw *debDraw = DebDraw::get(-1);
+  ScnUtil::setPerspective(DrMan::get()->unknown68, debDraw, nullptr);
+  debDraw->setCol(mm::Col3(1.0f, 0.0f, 0.0f), 1.0f);
+  mm::Mat44 inverse = unknown810;
+  inverse.unknown012();
+  f32 half = 2.0f / unknown890.rows[0][0] * 0.5f;
+  f32 depth = 2.0f / unknown890.rows[2][2];
+  f32 depths[2] = {0.0f, depth};
+  mm::Vec3 point;
+  DrMan *man = DrMan::get();
+  bool isZ = man->unknown120[man->unknown1c98]->unknown1027;
+  if (isZ) {
+    debDraw->setZComp(true);
+    debDraw->setZWrite(true);
+  } else {
+    debDraw->setZComp(false);
+    debDraw->setZWrite(false);
+  }
+  for (int i = 0; i < 2; i++) {
+    if (isZ) {
+      debDraw->begin(7, 4);
+      mm::unknown028(point, inverse, -half, -half, depths[i]);
+      debDraw->add(point);
+      mm::unknown028(point, inverse, -half, half, depths[i]);
+      debDraw->add(point);
+      mm::unknown028(point, inverse, half, half, depths[i]);
+      debDraw->add(point);
+      mm::unknown028(point, inverse, half, -half, depths[i]);
+      debDraw->add(point);
+    } else {
+      debDraw->begin(3, 5);
+      mm::unknown028(point, inverse, -half, -half, depths[i]);
+      debDraw->add(point);
+      mm::unknown028(point, inverse, -half, half, depths[i]);
+      debDraw->add(point);
+      mm::unknown028(point, inverse, half, half, depths[i]);
+      debDraw->add(point);
+      mm::unknown028(point, inverse, half, -half, depths[i]);
+      debDraw->add(point);
+      mm::unknown028(point, inverse, -half, -half, depths[i]);
+      debDraw->add(point);
+    }
+    debDraw->end();
+  }
+  if (isZ) {
+    debDraw->begin(6, 10);
+    mm::unknown028(point, inverse, -half, -half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, -half, depths[1]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, -half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, -half, depths[1]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, half, depths[1]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, half, depths[1]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, -half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, -half, depths[1]);
+    debDraw->add(point);
+  } else {
+    debDraw->begin(3, 8);
+    mm::unknown028(point, inverse, -half, -half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, -half, depths[1]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, -half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, -half, depths[1]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, half, half, depths[1]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, half, depths[0]);
+    debDraw->add(point);
+    mm::unknown028(point, inverse, -half, half, depths[1]);
+    debDraw->add(point);
+  }
+  debDraw->end();
 }
 
 } // namespace ml

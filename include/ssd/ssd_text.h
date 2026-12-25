@@ -71,6 +71,7 @@ void Utf8ToUTF16(const char *source, char16_t *destination, unsigned long size);
 void Utf16ToSjis(const char16_t *source, char *destination, unsigned long size);
 void Utf16ToUTF8(const char16_t *source, char *destination, unsigned long size);
 char16_t *SjisToUTF16(const char *source, unsigned long *length);
+char16_t *Utf8ToUTF16(const char *source, unsigned long *length);
 
 class TextFixedBase : public TextRef {
 public:

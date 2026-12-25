@@ -9,6 +9,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mtl/alloc_handle.h"
 
@@ -163,6 +164,60 @@ void DrIBLObj::debug_renderColli(bool isCurrent) {
   cacheDraw->setZComp(true);
 }
 
+void DrIBLObj::render_box(const u8 *data) {
+  CacheDraw *cacheDraw = DebDraw::getCacheDraw();
+  const unknown006 *box = reinterpret_cast<const unknown006 *>(data);
+  mm::Mat44 matrix;
+  matrix.unknown010(box->unknown40[0], box->unknown40[1], box->unknown40[2]);
+  mm::Mat44 rotation;
+  rotation.rows[0][0] = box->unknown00[0][0];
+  rotation.rows[0][1] = box->unknown00[1][0];
+  rotation.rows[0][2] = box->unknown00[2][0];
+  rotation.rows[0][3] = box->unknown00[0][3];
+  rotation.rows[1][0] = box->unknown00[0][1];
+  rotation.rows[1][1] = box->unknown00[1][1];
+  rotation.rows[1][2] = box->unknown00[2][1];
+  rotation.rows[1][3] = box->unknown00[1][3];
+  rotation.rows[2][0] = box->unknown00[0][2];
+  rotation.rows[2][1] = box->unknown00[1][2];
+  rotation.rows[2][2] = box->unknown00[2][2];
+  rotation.rows[2][3] = box->unknown00[2][3];
+  rotation.rows[3][0] = 0.0f;
+  rotation.rows[3][1] = 0.0f;
+  rotation.rows[3][2] = 0.0f;
+  rotation.rows[3][3] = 1.0f;
+  matrix.unknown009(matrix, rotation);
+  matrix.unknown025(mm::Vec3(box->unknown30, box->unknown34, box->unknown38));
+  cacheDraw->setMatrix(matrix);
+  mm::Vec3 min = -mm::Vec3::unit;
+  mm::Vec3NA max = mm::Vec3::unit;
+  cacheDraw->renderCube(min, max);
+}
+
+void DrIBLObj::render_cylinder(const u8 *data) {
+  CacheDraw *cacheDraw = DebDraw::getCacheDraw();
+  const unknown007 *cylinder = reinterpret_cast<const unknown007 *>(data);
+  mm::Mat44 matrix = mm::Mat44::identity;
+  mm::Vec3 axis = cylinder->unknown00;
+  matrix.rows[0][0] = axis.x;
+  matrix.rows[1][0] = axis.y;
+  matrix.rows[2][0] = axis.z;
+  axis = cylinder->unknown10;
+  matrix.rows[0][1] = axis.x;
+  matrix.rows[1][1] = axis.y;
+  matrix.rows[2][1] = axis.z;
+  axis = cylinder->unknown20;
+  matrix.rows[0][2] = axis.x;
+  matrix.rows[1][2] = axis.y;
+  matrix.rows[2][2] = axis.z;
+  mm::Mat44 scale;
+  scale.unknown010(cylinder->unknown40, cylinder->unknown44, cylinder->unknown40);
+  matrix.unknown009(matrix, scale);
+  matrix.unknown025(mm::Vec3(cylinder->unknown30, cylinder->unknown34, cylinder->unknown38));
+  cacheDraw->setMatrix(matrix);
+  cacheDraw->renderCylinder(2.0f, 1.0f, 8);
+}
+
 void DrIBLObj::render_sphere(const u8 *data) {
   CacheDraw *cacheDraw = DebDraw::getCacheDraw();
   const unknown003 *sphere = reinterpret_cast<const unknown003 *>(data);
@@ -182,6 +237,20 @@ void DrIBLObj::render_notrot_cylinder(const u8 *data) {
   matrix.setTrans(mm::Vec3(cylinder->unknown00, cylinder->unknown04, cylinder->unknown08) + mm::Vec3(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]));
   cacheDraw->setMatrix(matrix);
   cacheDraw->renderCylinder(2.0f, 1.0f, 8);
+}
+
+void DrIBLObj::render_notrot_box(const u8 *data) {
+  CacheDraw *cacheDraw = DebDraw::getCacheDraw();
+  const unknown005 *box = reinterpret_cast<const unknown005 *>(data);
+  mm::Mat44 matrix = mm::Mat44::identity;
+  mm::Mat44 scale;
+  scale.unknown010(box->unknown10, box->unknown14, box->unknown18);
+  matrix.unknown009(matrix, scale);
+  matrix.setTrans(mm::Vec3(box->unknown00, box->unknown04, box->unknown08) + mm::Vec3(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]));
+  cacheDraw->setMatrix(matrix);
+  mm::Vec3 min = -mm::Vec3::unit;
+  mm::Vec3NA max = mm::Vec3::unit;
+  cacheDraw->renderCube(min, max);
 }
 
 } // namespace ml

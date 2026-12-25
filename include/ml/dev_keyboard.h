@@ -135,21 +135,33 @@ public:
   bool wkStandbyLogout() override;
   static void clearKey();
 
+  // Inferred role: keys pressed and released since the last update; original name unknown.
+  struct unknown015 {
+    // Inferred role: records `key` as pressed; original name unknown.
+    void unknown016(u32 key) {
+      unknown00 |= key;
+      unknown04 &= ~key;
+    }
+
+    u32 unknown00; // Inferred role: down accum; original member name unknown.
+    u32 unknown04; // Inferred role: up accum; original member name unknown.
+  };
+
   // Inferred role: presses `key` and updates the key states like updateKey(); original name unknown.
   void unknown001(u32 key) {
-    u32 up = unknown1bc;
-    u32 down = unknown1b8 | key;
+    u32 up = unknown1b8.unknown04;
+    u32 down = unknown1b8.unknown00 | key;
     u32 hold = unknown1c0;
     unknown1c4 = hold;
     unknown1c0 = (hold | down) & ~up;
     unknown1c8 = (hold ^ unknown1c0) & down;
     unknown1cc = (hold ^ unknown1c0) & up;
-    unknown1b8 = 0;
-    unknown1bc = 0;
+    unknown1b8.unknown00 = 0;
+    unknown1b8.unknown04 = 0;
   }
 
-  u32 unknown1b8;                            // Inferred role: down accum; original member name unknown.
-  u32 unknown1bc;                            // Inferred role: up accum; original member name unknown.
+  // A member function of the sub-object fixes its alignment: ikCharDown loads the two words separately.
+  unknown015 unknown1b8;                     // Inferred role: down and up accum; original member name unknown.
   u32 unknown1c0;                            // Inferred role: hold; original member name unknown.
   u32 unknown1c4;                            // Inferred role: prev hold; original member name unknown.
   u32 unknown1c8;                            // Inferred role: vk down; original member name unknown.

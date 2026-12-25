@@ -11,7 +11,6 @@
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/map.h"
-#include "mm_mtl/reference_object.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
 
@@ -146,10 +145,10 @@ public:
   virtual ~IPadFilter() {}
 };
 
-// Evidence: the vtable of the game (1.0.0: 0x71011794f0, 0x70 bytes) holds the vtables of IPadFilter and ReferenceObject only,
-// so the class does not derive from mm::mtl::Singleton (polymorphic): the game only has the function-local instance of
-// mm::mtl::Singleton<fw::PadFilterStd>::getPtr (0x710125d170).
-class PadFilterStd : public IPadFilter, public mm::mtl::ReferenceObject {
+// Evidence: the vtable of the game (1.0.0: 0x71011794f0, 0x70 bytes) holds the vtable of IPadFilter and one more with the destructors only. The second base is
+// Singleton<PadFilterStd> (polymorphic through NoncopyableBase, no member): the guarded construction in PadManager::initialize (0x710019273c) stores the two vtable
+// pointers only and registers the destructor, which needs a base chain of two levels.
+class PadFilterStd : public IPadFilter, public mm::mtl::Singleton<PadFilterStd> {
 public:
   u32 filterBtn(u32 button) override;
   f32 filterALX(f32 x, f32 y) override;
@@ -250,7 +249,8 @@ public:
   int unknown3620[PAD_UNKNOWN_12];                                    // Inferred role: debug pad nos; original member name unknown.
   mm::mtl::unknown027<32> unknown3650;                                // Inferred role: enable flags; original member name unknown.
   bool unknown3654;                                                   // Inferred role: debug draw enable; original member name unknown.
-  u8 _3655[0x3658 - 0x3655];
+  bool unknown3655;                                                   // Inferred role: set once PadManager::initialize has run; original member name unknown.
+  u8 _3656[0x3658 - 0x3656];
   long unknown3658; // Inferred role: clock of the last frame begin; original member name unknown.
   f32 unknown3660;  // Inferred role: repeat time; original member name unknown.
   f32 unknown3664;  // Inferred role: repeat time first; original member name unknown.

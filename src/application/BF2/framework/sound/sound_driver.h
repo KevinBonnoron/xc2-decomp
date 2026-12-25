@@ -15,11 +15,14 @@ class SoundPack;
 
 // Layout from SoundManager::disp3DPoint (1.0.0: 0x71001a0e98): elements of 0x80 bytes, the name at 0x00, a flag at 0x2c, the position at 0x40.
 struct SoundHandleDebugInfo {
-  u8 _00[0x40];
+  char unknown00[0x2c]; // Inferred role: name; original member name unknown.
+  bool unknown2c;       // Inferred role: has a position; original member name unknown.
+  u8 _2d[0x40 - 0x2d];
   mm::Vec3 unknown40; // Inferred role: position; original member name unknown.
   u8 _50[0x80 - 0x50];
 };
 
+static_assert(offsetof(SoundHandleDebugInfo, unknown2c) == 0x2c, "");
 static_assert(offsetof(SoundHandleDebugInfo, unknown40) == 0x40, "");
 static_assert(sizeof(SoundHandleDebugInfo) == 0x80, "");
 

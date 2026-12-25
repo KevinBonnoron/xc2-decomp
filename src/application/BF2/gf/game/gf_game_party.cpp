@@ -1,5 +1,8 @@
 #include "gf/game/gf_game_party.h"
 
+#include "framework/navi/navi_util.h"
+#include "fw/fw_coli_check.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_chrdr.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
@@ -15,6 +18,7 @@
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_pause.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -29,6 +33,8 @@
 #include "gf/request/gf_req_command.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/request/gf_scom.h"
+#include "gf/scom/gf_scom_obj.h"
+#include "mm_math/mm_quat.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/rtti.h"
 
@@ -259,6 +265,115 @@ GF_OBJ_HANDLE *GfGameParty::getHandleByHierarchy(u32 hierarchy) {
   }
 
   return unknown020;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: takes one step towards the formation slot, drops it onto the ground and tests the walk along the navigation mesh. User: unknown001 below (0x710032c3d0). Tried without it: the body in the loop
+// with `next` declared inside and outside it, 197 instructions against 188.
+static bool stepOnGround(const mm::Vec3 &current, const mm::Vec3 &step, mm::Vec3 &next) {
+  fw::ColiCheckConfig config;
+  config.unknown10 = 1;
+  config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+  config.unknown04 = 0x80000000;
+  mm::Vec3 start;
+  mm::Vec3 end;
+  next = current + step;
+  // Single-use local: the game computes the raised point before it stores the end of the line and stores the start after the result is built.
+  mm::Vec3 above = next + mm::Vec3(0.0f, 0.5f, 0.0f);
+  end = next;
+  {
+    fw::TColiCheckResult<256> result;
+    start = above;
+    if (!fw::ColiCheck::testLine(result, start, end, config)) {
+      return false;
+    }
+    next = result.getPosition(0);
+  }
+  mm::Vec3 position;
+  return fw::NaviUtil::testNaviStraightLine(position, current, next, 3.0f, 1.0f) == 2;
+}
+
+// Inferred role: places a party member on the ground between a position and its formation slot around it; original name unknown (0x710032c3d0).
+static void unknown001(GF_OBJ_HANDLE *handle, const GfPartyPosInfo::unknown004 &info) {
+  GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
+  GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
+  if (setup == nullptr) {
+    return;
+  }
+  fw::Transform transform;
+  transform.unknown00 = info.unknown00;
+  f32 angle = info.unknown10 * 0.5f;
+  transform.unknown10.unknown001(angle);
+  mm::Vec3 target;
+  formation->calcTargetTransform(transform, GfGameUtil::getFormationPlayerID(handle), &target);
+  mm::Vec3 step((target.x - transform.unknown00.x) * 0.05f, (target.y - transform.unknown00.y) * 0.05f, (target.z - transform.unknown00.z) * 0.05f);
+  mm::Vec3 current = transform.unknown00;
+  u32 i = 0;
+  mm::Vec3 next;
+  for (; i < 20; i++) {
+    if (!stepOnGround(current, step, next)) {
+      break;
+    }
+    current = next;
+  }
+  if (i < 20) {
+    if (i == 0) {
+      current = current - step * 0.1f;
+    }
+    mm::Vec3 rotation(0.0f, info.unknown10, 0.0f);
+    setup->unknown20 = current;
+    setup->unknown30 = rotation;
+  } else {
+    mm::Vec3 rotation(0.0f, info.unknown10, 0.0f);
+    setup->unknown20 = transform.unknown00;
+    setup->unknown30 = rotation;
+  }
+}
+
+void GfGameParty::setupPartyPositionByPartyPosition(const GfPartyPosInfo &info) {
+  u32 hierarchy = 1;
+  for (const GfPartyPosInfo::unknown004 *pos = info.unknown00; pos != info.unknown00 + 6; pos++) {
+    GF_OBJ_HANDLE *handle = getHandleByHierarchy(hierarchy);
+    GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
+    if (setup != nullptr) {
+      if (!pos->unknown14) {
+        unknown001(handle, info.unknown00[0]);
+      } else {
+        mm::Vec3 rotation(0.0f, pos->unknown10, 0.0f);
+        setup->unknown20 = pos->unknown00;
+        setup->unknown30 = rotation;
+      }
+    }
+    hierarchy++;
+  }
+}
+
+void GfGameParty::refreshPartyMemberPosition() {
+  GfPartyPosInfo info;
+  const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+  f32 rotationY = GfGameManager::getControlMoverRotation().y;
+  GfPartyPosInfo::unknown004 &first = info.unknown00[0];
+  first.unknown00 = position;
+  first.unknown10 = rotationY;
+  first.unknown14 = true;
+  u32 hierarchy = 1;
+  for (const GfPartyPosInfo::unknown004 &pos : info.unknown00) {
+    GF_OBJ_HANDLE *handle = getHandleByHierarchy(hierarchy);
+    GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
+    if (setup != nullptr) {
+      if (!pos.unknown14) {
+        unknown001(handle, first);
+      } else {
+        mm::Vec3 angle(0.0f, pos.unknown10, 0.0f);
+        setup->unknown20 = pos.unknown00;
+        setup->unknown30 = angle;
+      }
+      if (hierarchy > 1 && GfGameManager::getControlMover() != handle) {
+        SCOM_OBJ_WARP_POS::create(handle, setup->unknown20, setup->unknown30, true);
+      }
+    }
+    hierarchy++;
+  }
 }
 
 GF_OBJ_HANDLE *GfGameParty::getHandleMover(u32 partyId) {
@@ -998,6 +1113,65 @@ void GfGameParty::setPartyLeader(GF_OBJ_HANDLE *handle) {
       return;
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: checks the new leader and returns its kind (-1 not usable, 1 blade, 0 otherwise). User: GfGameParty::setPartyLeader(u32, u32) (0x710032a8a4, 158 instructions). Forms tried: the tests in the
+// function (if chain, switch, negated tests: 156, 3 wrong targets) and 14 bool or two-state forms of the helper (157 to 159).
+static inline int getLeaderKind(u32 objectType, u32 id) {
+  if (id == 0) {
+    return -1;
+  }
+  if (objectType == OBJECT_TYPE_PC) {
+    if (!GfGameParty::isExistDriver(id)) {
+      return -1;
+    }
+  } else if (objectType == OBJECT_TYPE_BLADE) {
+    if (!GfGameParty::isExistBlade(id)) {
+      return -1;
+    }
+    return 1;
+  }
+  return 0;
+}
+
+bool GfGameParty::setPartyLeader(u32 objectType, u32 id) {
+  int kind = getLeaderKind(objectType, id);
+  if (kind < 0) {
+    return false;
+  }
+  bool isBlade = kind == 1;
+
+  GfDataManager::getDataGame();
+  for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
+    unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+    if (objectType == OBJECT_TYPE_PC && partyMember.m_driver == id) {
+      setPartyLeader(getHandleDriver(partyId));
+      return false;
+    } else if (isBlade) {
+      u32 driver = partyMember.m_driver;
+      u32 currentBlade = getBladeBdatId(partyId, -1);
+      if (currentBlade == id) {
+        setPartyLeader(getHandleBlade(partyId, -1));
+        return false;
+      }
+
+      int setBladeNum = GfDataDriver::getMaxSetBladeNum(driver);
+      for (int slot = 0; slot < setBladeNum; slot++) {
+        u32 blade = getBladeBdatId(partyId, slot);
+        if (blade == currentBlade || blade != id) {
+          continue;
+        }
+
+        if (GfPlayFactory::createResetBladeForBladeSwitch(partyId, slot)) {
+          SCOM_PARTY_LEADER::create(objectType, id);
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
 }
 
 void GfGameParty::recalcHierarchy() {

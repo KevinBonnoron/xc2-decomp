@@ -1,7 +1,9 @@
 #include "framework/sound/sound_manager.h"
 
+#include <math.h>
 #include <strings.h>
 
+#include "framework/debug/debug_draw.h"
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/resource/resource_object.h"
@@ -10,8 +12,14 @@
 #include "framework/sound/sound_pack.h"
 #include "framework/sound/sound_ssd_drv.h"
 #include "fw/fw_update_info.h"
+#include "ml/attr_transform.h"
 #include "ml/path_util.h"
+#include "ml/scn.h"
+#include "ml/threadval.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_pnt.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/reference_object.h"
@@ -117,6 +125,38 @@ void SoundManager::update(const UpdateInfo &info) {
   }
 
   m_iSoundDriver->update(info);
+}
+
+void SoundManager::disp3DPoint(const mm::mtl::FixedVector<SoundHandleDebugInfo, 128> &handles) const {
+  if ((get()->unknown68 & 1) == 0) {
+    return;
+  }
+  ml::ScnObjCam *camera = Framework::get()->unknown58->getCam(-1);
+  mm::Mat44 projection = camera->unknown70.m_back->unknown1a0;
+  mm::Mat44 view = camera->unknown70.m_back->unknown00.unknownb0;
+  mm::Mat44 viewProjection = view * projection;
+  for (const SoundHandleDebugInfo *handle = handles.begin(); handle != handles.end(); handle++) {
+    if (!handle->unknown2c) {
+      continue;
+    }
+    mm::Vec3 position = handle->unknown40;
+    f32 depth = viewProjection.rows[3][2] + (viewProjection.rows[0][2] * position.x + viewProjection.rows[1][2] * position.y + viewProjection.rows[2][2] * position.z);
+    if (depth < 0.000001f) {
+      continue;
+    }
+    f32 w = viewProjection.rows[3][3] + (viewProjection.rows[0][3] * position.x + viewProjection.rows[1][3] * position.y + viewProjection.rows[2][3] * position.z);
+    if (fabsf(w) <= 0.000001f) {
+      continue;
+    }
+    f32 screenX = viewProjection.rows[3][0] + (viewProjection.rows[0][0] * position.x + viewProjection.rows[1][0] * position.y + viewProjection.rows[2][0] * position.z);
+    f32 screenY = viewProjection.rows[3][1] + (viewProjection.rows[0][1] * position.x + viewProjection.rows[1][1] * position.y + viewProjection.rows[2][1] * position.z);
+    f32 inverseW = 1.0f / w;
+    mm::Pnt<f32> screen((screenX * inverseW + 1.0f) * (static_cast<f32>(camera->unknown70.m_back->unknown1e0.x) * 0.5f),
+                        (1.0f - screenY * inverseW) * (static_cast<f32>(camera->unknown70.m_back->unknown1e0.y) * 0.5f));
+    int textWidth = debug::drawFontGetWidth(handle->unknown00);
+    int textHeight = debug::drawFontGetHeight();
+    debug::drawFont(static_cast<int>(screen.x) - textWidth / 2, static_cast<int>(screen.y) - textHeight / 2, mm::Col4::white, handle->unknown00);
+  }
 }
 
 f32 SoundManager::getMasterVolume() const { return m_masterVolumeOrg.m_masterVolumeOrg * unknown80.m_masterVolumeOrg; }

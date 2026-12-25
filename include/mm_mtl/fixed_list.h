@@ -114,8 +114,10 @@ public:
   }
 
   void clear() {
-    for (ListNode *current = node(head()->mNext); current != head(); current = node(current->mNext)) {
+    ListNode *current = node(head()->mNext);
+    while (current != head()) {
       current->mValue.~T();
+      current = node(current->mNext);
     }
     head()->mPrev = 0;
     head()->mNext = 0;

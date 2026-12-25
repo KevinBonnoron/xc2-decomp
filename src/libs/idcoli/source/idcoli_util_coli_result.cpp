@@ -656,6 +656,102 @@ bool IDColiUtilColiResult::isPartsLineSphere(IDColiResult &result, const CLLineW
   return true;
 }
 
+// 0x71008da5d8 (396 instructions).
+bool IDColiUtilColiResult::isPartsLineBox(IDColiResult &result, const CLLineWork *line, const void *data, bool isBack, bool isIn) {
+  const CLBoxWork *box = static_cast<const CLBoxWork *>(data);
+  if (line->unknown40.x < box->unknown90.x || line->unknown50.x > box->unknown80.x) {
+    return false;
+  }
+  if (line->unknown40.z < box->unknown90.z || line->unknown50.z > box->unknown80.z) {
+    return false;
+  }
+  if (line->unknown40.y < box->unknown90.y || line->unknown50.y > box->unknown80.y) {
+    return false;
+  }
+
+  mm::Vec3 from;
+  mm::Vec3 to;
+  if (isIn) {
+    from = line->unknown10 - box->unknown60;
+    to = line->unknown00 - box->unknown60;
+  } else {
+    from = line->unknown00 - box->unknown60;
+    to = line->unknown10 - box->unknown60;
+  }
+  mm::Vec3 origin(from.unknown005(box->unknown30), from.unknown005(box->unknown40), from.unknown005(box->unknown50));
+  mm::Vec3 target(to.unknown005(box->unknown30), to.unknown005(box->unknown40), to.unknown005(box->unknown50));
+  mm::Vec3 direction = target;
+  direction -= origin;
+  f32 length = sqrtf(direction.unknown005(direction));
+  direction *= 1.0f / length;
+  mm::Vec3 inverse;
+  for (s32 i = 0; i < 3; i++) {
+    (&inverse.x)[i] = fabsf((&direction.x)[i]) < 0.001f ? 0.0f : 1.0f / (&direction.x)[i];
+  }
+  f32 sign;
+  f32 enter = -1000000.0f;
+  f32 leave = 1000000.0f;
+  bool isHit = false;
+  int axis = 0;
+  const f32 *halfSize = &box->unknown70.x;
+  const f32 *originValue = &origin.x;
+  const f32 *inverseValue = &inverse.x;
+  for (s32 i = 0; i < 3; i++) {
+    if (inverseValue[i] != 0.0f) {
+      f32 first = (-halfSize[i] - originValue[i]) * inverseValue[i];
+      f32 second = (halfSize[i] - originValue[i]) * inverseValue[i];
+      if (first > second) {
+        if (second >= 0.0f && second > enter) {
+          enter = second;
+          isHit = true;
+          axis = i;
+          sign = 1.0f;
+        }
+        if (first < leave) {
+          leave = first;
+        }
+      } else {
+        if (first >= 0.0f && first > enter) {
+          enter = first;
+          isHit = true;
+          axis = i;
+          sign = -1.0f;
+        }
+        if (second < leave) {
+          leave = second;
+        }
+      }
+      if (enter > leave) {
+        return false;
+      }
+    } else if (originValue[i] < -halfSize[i] || originValue[i] > halfSize[i]) {
+      return false;
+    }
+  }
+  if (!isHit) {
+    return false;
+  }
+  if (enter < 0.0f || length < enter) {
+    return false;
+  }
+
+  mm::Vec3 hit = direction * enter + origin;
+  mm::Vec3 normal;
+  IDColiCallArg arg;
+  arg.unknown00 = mm::Vec3(hit.unknown005(box->unknown00), hit.unknown005(box->unknown10), hit.unknown005(box->unknown20));
+  arg.unknown00 += box->unknown60;
+  normal = mm::Vec3(0.0f, 0.0f, 0.0f);
+  if (isIn) {
+    (&normal.x)[axis] = -sign;
+  } else {
+    (&normal.x)[axis] = sign;
+  }
+  arg.unknown10 = mm::Vec3(normal.unknown005(box->unknown00), normal.unknown005(box->unknown10), normal.unknown005(box->unknown20));
+  arg.unknown10.unknown001();
+  setStockParms(result, arg, enter * box->unknowna0, isBack);
+  return true;
+}
+
 bool IDColiUtilColiResult::isLineSphere(IDColiResult &result, const IDColiInput &input, const void *data) { return isPartsLineSphere(result, &input.line, data, false); }
 
 bool IDColiUtilColiResult::isLineBox(IDColiResult &result, const IDColiInput &input, const void *data) { return isPartsLineBox(result, &input.line, data, false, false); }

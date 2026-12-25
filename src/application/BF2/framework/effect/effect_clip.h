@@ -96,6 +96,7 @@ public:
   ~EffectResData() override;
   static EffectResData *createEffectResData(const SetupInfo &info);
   void init(const SetupInfo &info);
+  void initSub(u32 count, EffectAnnotationTbl *tbl);
   void term();
   void registerAsmAnnotation(anm::ResASM *resAsm, u32 type, const char *name);
 

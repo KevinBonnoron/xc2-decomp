@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "eflib/effect_send_param.h"
 #include "event/manager.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_debug.h"
@@ -12,7 +13,9 @@
 #include "ml/dev_graph.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_rect.h"
+#include "mm_math/mm_vec3.h"
 #include "scn/scn_render_dr_sys_parm_acc.h"
 
 namespace event {
@@ -294,6 +297,29 @@ void EnvManager::setColorFilter(COLORFILTER_TYPE type, int filter, int subFilter
     }
     unknown30 = frame;
     break;
+  }
+}
+
+void EnvManager::playVignette(int filter, int subFilter) {
+  stopVignette();
+  if (filter == 5000 || subFilter == 5000) {
+    unknown38 = fw::EffectManager::get()->create("cmn_205_000", nullptr, true);
+  } else if (filter == 5001 || subFilter == 5001) {
+    unknown38 = fw::EffectManager::get()->create("cmn_205_001", nullptr, true);
+  } else {
+    return;
+  }
+  if (unknown38 != 0) {
+    effect::SendParam param;
+    // The constructor sets most of these already; the game stores them again after copying the matrix.
+    param.unknown00 = mm::Mat44::identity;
+    param.unknown60 = mm::Vec3(1.0f, 1.0f, 1.0f);
+    param.unknown40 = mm::Col4(1.0f, 1.0f, 1.0f, 1.0f);
+    param.unknown80 = 1.0f;
+    param.unknown84 = 0.0f;
+    param.unknowna2 = 0;
+    fw::EffectManager::get()->setViewnum(unknown38, 0);
+    fw::EffectManager::get()->setParam(unknown38, &param);
   }
 }
 

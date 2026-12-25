@@ -31,6 +31,8 @@ struct MsgGameLipAction : fw::Message {
 };
 
 struct MsgGameSetLipWeight : fw::Message {
+  MsgGameSetLipWeight(f32 weight) : fw::Message(MSG_GAME_UNKNOWN_16777263, 0x40), unknown08(weight) {}
+
   f32 unknown08; // Inferred role: lip sync weight; original member name unknown.
 };
 
