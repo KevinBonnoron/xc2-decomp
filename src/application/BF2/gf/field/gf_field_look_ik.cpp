@@ -150,7 +150,7 @@ bool GfFieldLookIk::isCondMatched(const mm::Vec3 &target) const {
   if (fabsf(direction.x) <= 0.000001f && fabsf(direction.y) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
     return false;
   }
-  f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  f32 distance = direction.unknown007();
   if (unknown0c < distance) {
     return false;
   }

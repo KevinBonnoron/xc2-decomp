@@ -230,7 +230,7 @@ void DrCalcViewWork::begin(int loop) {
   // Vec3's operator-: the game computes the three differences before squaring them. With the differences repeated inside the squares (3248 instructions, 7 differing lines) unknown400.z is
   // loaded after the sum of the first two squares, the game loads it inside the product block above (first difference at 0x71008ad5d8).
   mm::Vec3 delta = unknown770 - unknown400;
-  f32 moved = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 moved = delta.unknown007();
   unknown79c = moved;
   unknown9aa = 0;
   f32 turned = unknown780.unknown005(unknown410);

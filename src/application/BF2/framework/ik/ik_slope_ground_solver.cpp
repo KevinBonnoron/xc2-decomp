@@ -23,7 +23,7 @@ class IKFootGroundInterface;
 // Inferred helper: rotation of angle around axis, which is normalized through a temporary (zero when shorter than 1e-6); original name unknown. The normalization is written
 // out: with Vec3::unknown001, unknown002 or unknown006 on the axis the z product has its operands swapped.
 static inline void unknown209(mm::Quat &rotation, mm::Vec3 axis, f32 angle) {
-  f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  f32 length = axis.unknown007();
   mm::Vec3 result;
   if (length <= 0.000001f) {
     result = mm::Vec3(mm::Vec3::zero);

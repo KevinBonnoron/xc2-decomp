@@ -1,6 +1,4 @@
 #pragma once
-#include <math.h>
-
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -14,7 +12,7 @@ struct Plane {
 
   // Inferred role: normalizes the normal, zero when it is too short; original name unknown.
   void unknown001() {
-    f32 length = sqrtf(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
+    f32 length = normal.unknown007();
     if (length <= 0.000001f) {
       normal = Vec3::zero;
     } else {

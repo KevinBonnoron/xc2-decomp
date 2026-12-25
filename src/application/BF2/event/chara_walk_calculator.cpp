@@ -42,7 +42,7 @@ void CharaWalkCalculator::setup(TYPE type, const mm::Vec3 &from, const mm::Vec3 
   }
   unknown10 = from;
   unknown20 = to;
-  unknown30 = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  unknown30 = delta.unknown007();
   unknown40 = delta;
   if (!(fabsf(delta.x) <= 0.000001f && fabsf(delta.y) <= 0.000001f && fabsf(delta.z) <= 0.000001f)) {
     unknown40.unknown001();

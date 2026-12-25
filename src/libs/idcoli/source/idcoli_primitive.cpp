@@ -205,7 +205,7 @@ void IDColiInputUtil::getRay(IDColiInput &input, const IDColiInput &source, cons
   posData->unknown011(start, source.unknown70);
   mm::Vec3 direction;
   posData->unknown080(direction, source.unknown80);
-  f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  f32 length = direction.unknown007();
   if (length <= 0.000001f) {
     direction = mm::Vec3::zero;
   } else {

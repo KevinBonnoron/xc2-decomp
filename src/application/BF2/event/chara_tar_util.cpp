@@ -60,8 +60,8 @@ static f32 unknown001(f32 angle) {
 mm::Vec3 CharaTarUtil::calcTarget(const mm::Vec3 &position, const mm::Vec3 &eyePosition, f32 weight, const mm::Vec3 &target, f32 rotation) {
   mm::Vec3 posDir = target - position;
   mm::Vec3 eyeDir = target - eyePosition;
-  f32 posLength = sqrtf(posDir.x * posDir.x + posDir.y * posDir.y + posDir.z * posDir.z);
-  f32 eyeLength = sqrtf(eyeDir.x * eyeDir.x + eyeDir.y * eyeDir.y + eyeDir.z * eyeDir.z);
+  f32 posLength = posDir.unknown007();
+  f32 eyeLength = eyeDir.unknown007();
   if (!posDir.unknown003()) {
     posDir.unknown001();
   }

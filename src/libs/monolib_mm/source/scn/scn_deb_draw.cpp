@@ -1153,7 +1153,7 @@ void DebDraw::renderArrow(const mm::Vec3 &start, const mm::Vec3 &end) {
     this->end();
     mm::Vec3 direction = end - start;
     mm::Vec3 base = start + direction * 0.7f;
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     f32 yaw = atan2f(direction.x, direction.z);
     f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
     mm::Mat44 rotation;
@@ -1181,7 +1181,7 @@ void DebDraw::renderCubeArrow(const mm::Vec3 &start, const mm::Vec3 &end) {
     this->end();
     mm::Vec3 direction = end - start;
     mm::Vec3 base = start + direction * 0.8f;
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     f32 yaw = atan2f(direction.x, direction.z);
     f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
     mm::Mat44 rotation;

@@ -486,7 +486,7 @@ bool StateUtilField::isSwimFromAir(GfComPropertyPc &property) {
 
 bool StateUtilField::isSwimMoveFromAir(GfComPropertyPc &property) {
   const WaterCommonParam *param = property.m_propertyField.unknown005();
-  f32 speed = sqrtf(property.unknown80.x * property.unknown80.x + property.unknown80.y * property.unknown80.y + property.unknown80.z * property.unknown80.z);
+  f32 speed = property.unknown80.unknown007();
   return property.existInputXY() && speed >= param->swimEnableSpeed;
 }
 
@@ -511,7 +511,7 @@ void StateUtilField::setAsmSpeedSlideBrake(GfComPropertyPc &property) { property
 
 f32 StateUtilField::setAsmSpeedMove(GfComPropertyPc &property) {
   GfComAsm *comAsm = property.unknown08->getComponent<GfComAsm>();
-  f32 speed = sqrtf(property.unknown80.x * property.unknown80.x + property.unknown80.y * property.unknown80.y + property.unknown80.z * property.unknown80.z);
+  f32 speed = property.unknown80.unknown007();
   if (property.unknown38 & 1) {
     f32 effect = MoveUtilField::getSpeedEffect(property);
     speed = speed / (effect + 1.0f);
@@ -528,7 +528,7 @@ f32 StateUtilField::setAsmSpeedMove(GfComPropertyPc &property) {
 void StateUtilField::setAsmSpeedSwim(GfComPropertyPc &property) {
   const fw::ParamList *paramList = property.m_propertyField.unknown08.operator->();
   const GfMoveRunControler::Param *param = paramList->unknown0c > 10 ? static_cast<const GfMoveRunControler::Param *>(paramList->unknown10[10].param) : nullptr;
-  f32 speed = sqrtf(property.unknown80.x * property.unknown80.x + property.unknown80.y * property.unknown80.y + property.unknown80.z * property.unknown80.z);
+  f32 speed = property.unknown80.unknown007();
   f32 range = param->velocityMax - param->velocityMin;
   f32 ratio = mm::clamp(fabsf(range) > FLT_EPSILON ? (speed - param->velocityMin) / range : 0.0f, 0.0f, 1.0f);
   const WaterCommonParam *waterParam = property.m_propertyField.unknown002();
@@ -961,7 +961,7 @@ static inline void unknown001(GfComPropertyPc &property) {
   mm::Vec3 input = property.unknown2d0 * property.unknown60.unknown00 + property.unknown2b0 * property.unknown60.unknown04;
   f32 power = 0.0f;
   if (!(fabsf(input.x) <= 0.000001f) || !(fabsf(input.y) <= 0.000001f) || !(fabsf(input.z) <= 0.000001f)) {
-    power = sqrtf(input.x * input.x + input.y * input.y + input.z * input.z);
+    power = input.unknown007();
     input.unknown001();
   } else {
     input = property.unknown1e0;

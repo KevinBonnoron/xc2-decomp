@@ -39,7 +39,7 @@ ICmd::RESULT ShakerUpdater::Update::update(const Param &param) {
     mm::Vec3 direction = target - position;
     f32 yaw = -atan2f(direction.x, -direction.z);
     f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
-    f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 distance = direction.unknown007();
     f32 roll = cam->unknown001();
     mm::Mat34 pitchMatrix;
     pitchMatrix.unknown001(pitch);

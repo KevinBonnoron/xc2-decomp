@@ -1,4 +1,3 @@
-#include <math.h>
 #include <new>
 
 #include "dr/dr_calc_tex_stream_man.h"
@@ -33,7 +32,7 @@ void DrResMdoInstMdlObj::releaseWork() {
 namespace {
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-f32 getLength(const mm::Vec3 &vector) { return sqrtf(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z); }
+f32 getLength(const mm::Vec3 &vector) { return vector.unknown007(); }
 
 } // namespace
 

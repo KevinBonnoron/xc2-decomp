@@ -217,7 +217,7 @@ bool IDColiUtilColiResult::calcNearInBoxPoint(mm::Vec3 &near, const CLBoxWork *b
 void IDColiUtilColiResult::setStockBox(IDColiResult &result, const CLBoxWork *box, const mm::Vec3 &vector, f32 distance, const mm::Vec3 &point, f32 radius, bool isIn) {
   mm::Vec3 local(vector.unknown005(box->unknown00), vector.unknown005(box->unknown10), vector.unknown005(box->unknown20));
   IDColiCallArg arg;
-  f32 length = sqrtf(local.x * local.x + local.y * local.y + local.z * local.z);
+  f32 length = local.unknown007();
   f32 normalX;
   f32 normalY;
   f32 normalZ;
@@ -234,7 +234,7 @@ void IDColiUtilColiResult::setStockBox(IDColiResult &result, const CLBoxWork *bo
     arg.unknown10 = mm::Vec3(normalX, normalY, normalZ);
   }
   mm::Vec3 push = mm::Vec3(normalX, normalY, normalZ) * radius - local * distance;
-  f32 pushLength = sqrtf(push.x * push.x + push.y * push.y + push.z * push.z);
+  f32 pushLength = push.unknown007();
   arg.unknown00.x = point.x - push.x;
   arg.unknown00.y = point.y - push.y;
   arg.unknown00.z = point.z - push.z;

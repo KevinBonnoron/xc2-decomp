@@ -97,7 +97,7 @@ inline f32 IDColiGrandMesh::unknown090(f32 distance) const {
 
 // Inferred role: normalizes a vector, zero when too short; original name unknown.
 inline void unknown092(mm::Vec3 &vector) {
-  f32 length = sqrtf(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
+  f32 length = vector.unknown007();
   if (length <= 0.000001f) {
     vector = mm::Vec3::zero;
   } else {

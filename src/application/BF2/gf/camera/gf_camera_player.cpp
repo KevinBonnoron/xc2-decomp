@@ -202,7 +202,7 @@ static f32 unknown008(PlayerCamera &camera, const mm::Vec3 &start, const mm::Vec
     return 0.0f;
   }
   mm::Vec3 delta = end - hit;
-  return sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  return delta.unknown007();
 }
 
 // Form of updateCollision2() (1.0.0: 0x71001d9ba8, 796 instructions) that no other spelling gave: the shift is built from the three components of the normalised axis,
@@ -213,7 +213,7 @@ static f32 unknown008(PlayerCamera &camera, const mm::Vec3 &start, const mm::Vec
 void PlayerCamera::updateCollision2(mm::Vec3 &position, mm::Vec3 &target) {
   const unknown002 *param = m_paramAdapter.get<unknown002>();
   mm::Vec3 direction = position - target;
-  f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  f32 distance = direction.unknown007();
   direction.unknown001();
   mm::Vec3 right;
   right.unknown004(direction, mm::Vec3::unitY);
@@ -275,7 +275,7 @@ void PlayerCamera::updateCollision2(mm::Vec3 &position, mm::Vec3 &target) {
     mm::Vec3 hit;
     if (getHitPosition(unknown12c, ray->start, ray->end, hit)) {
       mm::Vec3 delta = hit - ray->start;
-      f32 rayDistance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+      f32 rayDistance = delta.unknown007();
       if (!isHit) {
         nearest = rayDistance;
       } else if (rayDistance < nearest) {
@@ -292,7 +292,7 @@ void PlayerCamera::updateCollision2(mm::Vec3 &position, mm::Vec3 &target) {
   mm::Vec3 back = position - origin;
   back.unknown001();
   mm::Vec3 offset = position + back * param->collision_size - origin;
-  f32 ratio = nearest / sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+  f32 ratio = nearest / offset.unknown007();
   mm::Vec3 delta = direction;
   delta *= distance;
   delta *= ratio;
@@ -1055,7 +1055,7 @@ void PlayerCamera::updateCollisionSide(mm::Vec3 &position, mm::Vec3 &target) {
   for (unknown006 *ray = &unknown5200[4]; ray != &unknown5200[6]; ray++) {
     if (getHitPosition(unknown12c, ray->start, ray->end, hit)) {
       mm::Vec3 difference = ray->end - hit;
-      f32 length = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+      f32 length = difference.unknown007();
       if (distance <= 0.0f) {
         distance = length;
       } else if (distance < length) {
@@ -1074,7 +1074,7 @@ void PlayerCamera::updateCollisionSide(mm::Vec3 &position, mm::Vec3 &target) {
 void PlayerCamera::updateCollision(mm::Vec3 &position, mm::Vec3 &target) {
   const unknown002 *param = m_paramAdapter.get<unknown002>();
   mm::Vec3 direction = position - target;
-  f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  f32 distance = direction.unknown007();
   direction.unknown001();
   mm::Vec3 right;
   right.unknown004(direction, mm::Vec3::unitY);
@@ -1107,7 +1107,7 @@ void PlayerCamera::updateCollision(mm::Vec3 &position, mm::Vec3 &target) {
       mm::Vec3 normal = unknown160.getNormal(0);
       if (direction.unknown005(normal) < 0.0f) {
         mm::Vec3 delta = hit - ray->start;
-        f32 rayDistance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        f32 rayDistance = delta.unknown007();
         if (!isHit) {
           nearest = rayDistance;
         } else if (rayDistance < nearest) {
@@ -1124,7 +1124,7 @@ void PlayerCamera::updateCollision(mm::Vec3 &position, mm::Vec3 &target) {
   mm::Vec3 back = position - origin;
   back.unknown001();
   mm::Vec3 offset = position + back * param->collision_size - origin;
-  f32 ratio = nearest / sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+  f32 ratio = nearest / offset.unknown007();
   mm::Vec3 delta = direction;
   delta *= distance;
   delta *= ratio;
@@ -1139,7 +1139,7 @@ void PlayerCamera::updateCollisionUp(const mm::Vec3 &start, mm::Vec3 &position, 
     return;
   }
   mm::Vec3 delta = target - start;
-  f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 distance = delta.unknown007();
   delta.unknown001();
   mm::Vec3 offset = delta * (distance + unknown52d0 + 0.1f);
   mm::Vec3 from = start;
@@ -1147,7 +1147,7 @@ void PlayerCamera::updateCollisionUp(const mm::Vec3 &start, mm::Vec3 &position, 
   mm::Vec3 hit;
   if (getHitPosition(unknown144, from, end, hit)) {
     mm::Vec3 difference = end - hit;
-    f32 hitLength = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+    f32 hitLength = difference.unknown007();
     target.y -= hitLength;
     position.y -= hitLength;
   }

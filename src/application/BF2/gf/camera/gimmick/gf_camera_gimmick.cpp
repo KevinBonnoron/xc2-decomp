@@ -184,7 +184,7 @@ void GimmickCamera::setLookLock(const mm::Vec3 &position) {
   m_lookUnlock = true;
   unknown10160 = position;
   mm::Vec3 delta = unknown10160 - m_pos;
-  f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 distance = delta.unknown007();
   if (distance <= 1.0f) {
     distance = 1.0f;
   }
@@ -301,7 +301,7 @@ void GimmickCamera::updatePlayCamera(const fw::UpdateInfo &info) {
     to = &unknown00e0[next];
     if (from->unknown2c == 5 && m_speed > 0.0f) {
       mm::Vec3 delta = to->unknown00 - from->unknown00;
-      unknown00e0[index].unknown30 = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) / m_speed;
+      unknown00e0[index].unknown30 = delta.unknown007() / m_speed;
     }
   }
   mm::Vec3 position = mm::Vec3::zero;
@@ -353,7 +353,7 @@ void GimmickCamera::updatePlayCamera(const fw::UpdateInfo &info) {
       }
     }
     mm::Vec3 delta = position - m_pos;
-    m_speed = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    m_speed = delta.unknown007();
     m_pos = position;
     break;
   }
@@ -445,9 +445,9 @@ f32 GimmickCamera::slowInSlowOut(f32 t) {
 
 mm::Vec3 GimmickCamera::calcAxisRotatePosition(const mm::Vec3 &from, const mm::Vec3 &to, f32 rate, f32 scale, f32 offset) {
   mm::Vec3 fromDelta = mm::Vec3(0.0f, from.y, 0.0f) - from;
-  f32 fromRadius = sqrtf(fromDelta.x * fromDelta.x + fromDelta.y * fromDelta.y + fromDelta.z * fromDelta.z);
+  f32 fromRadius = fromDelta.unknown007();
   mm::Vec3 toDelta = mm::Vec3(0.0f, to.y, 0.0f) - to;
-  f32 toRadius = sqrtf(toDelta.x * toDelta.x + toDelta.y * toDelta.y + toDelta.z * toDelta.z);
+  f32 toRadius = toDelta.unknown007();
   f32 radius = fromRadius + (toRadius - fromRadius) * offset + (toRadius - fromRadius) * scale * rate;
   mm::Vec3 position = from + (to - from) * offset + (to - from) * scale * rate;
   mm::Vec3 center(0.0f, position.y, 0.0f);

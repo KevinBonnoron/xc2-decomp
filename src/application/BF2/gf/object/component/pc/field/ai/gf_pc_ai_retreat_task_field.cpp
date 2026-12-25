@@ -16,7 +16,7 @@ namespace pc {
 bool TaskFieldRetreat::testCondition(const BlackBoardField &blackBoard) {
   if (blackBoard.unknown200.test(4)) {
     mm::Vec3 diff = blackBoard.unknown1f0 - blackBoard.m_comPropertyPc->unknown160.unknown00;
-    return sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z) > 1.0f;
+    return diff.unknown007() > 1.0f;
   }
   return false;
 }

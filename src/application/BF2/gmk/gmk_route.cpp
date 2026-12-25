@@ -200,11 +200,11 @@ void GmkRouteNavi::seqUpdateOnLine(const UpdateInfo &info) {
   const GmkRoute::Data *routeData = route->getData();
   if (isRouteCurve(unknowna0)) {
     mm::Vec3 diff = start - end;
-    f32 length = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+    f32 length = diff.unknown007();
     f32 radius = routeData->unknown08 < length * 0.5 ? routeData->unknown08 : length * 0.5f;
     if (radius > 0.0f) {
       mm::Vec3 toTarget = info.position - unknown90;
-      f32 dist = sqrtf(toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z);
+      f32 dist = toTarget.unknown007();
       if (dist < radius + m_createInfo.unknown10) {
         unknowna8 = 0;
         unknown70 = &GmkRouteNavi::seqUpdateOnCurve;
@@ -239,8 +239,8 @@ void GmkRouteNavi::seqUpdateOnCurve(const UpdateInfo &info) {
   mm::Vec3 nextPos = getSidePos(nextData, width);
   mm::Vec3 incoming = currentPos - prevPos;
   mm::Vec3 outgoing = nextPos - currentPos;
-  f32 incomingLength = sqrtf(incoming.x * incoming.x + incoming.y * incoming.y + incoming.z * incoming.z);
-  f32 outgoingLength = sqrtf(outgoing.x * outgoing.x + outgoing.y * outgoing.y + outgoing.z * outgoing.z);
+  f32 incomingLength = incoming.unknown007();
+  f32 outgoingLength = outgoing.unknown007();
   if (unknowna8 == 0) {
     unknownac = 0.0f;
   } else {
@@ -340,8 +340,8 @@ bool GmkRouteNavi::getPosDirOnCurve(mm::Vec3 &position, mm::Vec3 &direction, u32
   mm::Vec3 nextPos = getSidePos(nextData, width);
   mm::Vec3 incoming = currentPos - prevPos;
   mm::Vec3 outgoing = nextPos - currentPos;
-  f32 incomingLength = sqrtf(incoming.x * incoming.x + incoming.y * incoming.y + incoming.z * incoming.z);
-  f32 outgoingLength = sqrtf(outgoing.x * outgoing.x + outgoing.y * outgoing.y + outgoing.z * outgoing.z);
+  f32 incomingLength = incoming.unknown007();
+  f32 outgoingLength = outgoing.unknown007();
   f32 radius = route->getData()->unknown08;
   f32 incomingRadius = radius < incomingLength * 0.5 ? radius : incomingLength * 0.5f;
   f32 outgoingRadius = radius < outgoingLength * 0.5 ? radius : outgoingLength * 0.5f;

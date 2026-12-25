@@ -43,7 +43,7 @@ void ColVelCalculatorPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateI
     if (ground != nullptr && unknown09 && property->unknown160.unknown00.unknown005(ground->unknown10.normal) + ground->unknown10.distance <= 2.0f && ground->unknown40.unknown003()) {
       velocity = property->unknown100;
       if (!velocity.unknown003()) {
-        f32 length = sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+        f32 length = velocity.unknown007();
         f32 speed = length < param->colVelLanchMax ? length : param->colVelLanchMax;
         velocity.unknown001();
         velocity = mm::Vec3(speed * velocity.x, speed * velocity.y, speed * velocity.z);
@@ -52,7 +52,7 @@ void ColVelCalculatorPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateI
     }
     unknown09 = false;
     velocity = property->unknown100;
-    f32 speed = sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+    f32 speed = velocity.unknown007();
     if (!velocity.unknown003()) {
       velocity.unknown001();
     }

@@ -125,7 +125,7 @@ bool AgentUtilField::calcParentPlayerPush(GfComPropertyPc &property, const mm::V
         f32 dot = offset.x * normal.x + offset.y * normal.y + offset.z * normal.z;
         mm::Vec3 projection(normal.x * dot, normal.y * dot, normal.z * dot);
         mm::Vec3 direction = offset - projection;
-        f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z) - range;
+        f32 distance = direction.unknown007() - range;
         if (distance < 0.0f) {
           if (fabsf(direction.x) <= 0.000001f && fabsf(direction.y) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
             direction = mm::Vec3(-mm::Vec3::unitY.x, -mm::Vec3::unitY.y, -mm::Vec3::unitY.z);
@@ -159,7 +159,7 @@ bool AgentUtilField::existNearChimbPlayer(GfComPropertyPc &property, const mm::V
       GfObjProperty *other = GfObjUtil::getProperty(formation->unknown1a0[i].m_playerHandle);
       if (other != nullptr && other->unknown18->unknown00 == PROPERTY_MOVE_UNKNOWN_3) {
         mm::Vec3 offset = other->unknown18->unknown10.unknown00 - position;
-        isExist |= sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z) - param->nearRange < 0.0f;
+        isExist |= offset.unknown007() - param->nearRange < 0.0f;
       }
     }
   }

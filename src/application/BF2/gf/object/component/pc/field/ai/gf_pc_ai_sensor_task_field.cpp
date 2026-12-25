@@ -40,7 +40,7 @@ bool TaskFieldSensor::testCondition(const BlackBoardField &blackBoard) { return 
 
 bool isStack(const GfComPropertyPc &property, const SensorAIParam &param, f32 time) {
   mm::Vec3 direction = property.unknown80;
-  f32 speed = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  f32 speed = direction.unknown007();
   if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
     direction.unknown001();
   }

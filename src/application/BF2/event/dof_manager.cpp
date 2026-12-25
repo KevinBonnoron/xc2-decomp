@@ -1,7 +1,5 @@
 #include "event/dof_manager.h"
 
-#include <math.h>
-
 #include "bdat.h"
 #include "event/cam_interface.h"
 #include "event/cam_manager.h"
@@ -200,7 +198,7 @@ f32 DofManager::calcDistSub(CharaObj *chara, f32 dist) {
   mm::Vec3 charaDir;
   mm::Vec3 tarDir;
   charaDir = charaPos - camPos;
-  f32 length = sqrtf(charaDir.x * charaDir.x + charaDir.y * charaDir.y + charaDir.z * charaDir.z);
+  f32 length = charaDir.unknown007();
   if (!charaDir.unknown003()) {
     charaDir.unknown001();
   }

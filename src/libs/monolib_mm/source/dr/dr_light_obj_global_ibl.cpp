@@ -110,7 +110,7 @@ void DrLightObjGlobalIBL::update() {
       isVisible = isVisible || isClipped;
       // The game computes the three differences before it squares them (0x71007da36c to 0x71007da390).
       mm::Vec3 difference = view->unknown400 - mesh.unknown100;
-      f32 distance = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+      f32 distance = difference.unknown007();
       f32 sine = sinf(view->unknown4c4 * 0.5f);
       f32 aspect = sine * view->unknown4c0;
       f32 margin = sqrtf(aspect * aspect + 1.0f + sine * sine);

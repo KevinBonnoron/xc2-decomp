@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/gf_pc_state_field_stop_brake.h"
 
-#include <math.h>
-
 #include "framework/object/updatable_object.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/pc/field/gf_pc_param_field.h"
@@ -39,7 +37,7 @@ void StateFieldStopBrake::update(GfComBehaviorPc *behavior, const fw::UpdateInfo
 
   const FieldParam *param = property->m_propertyField.unknown006();
   MoveUtilField::updateBrake(info, *property);
-  f32 speed = sqrtf(property->unknown80.x * property->unknown80.x + property->unknown80.y * property->unknown80.y + property->unknown80.z * property->unknown80.z);
+  f32 speed = property->unknown80.unknown007();
   if (speed <= 0.0f) {
     if (param->stopMotionThreshold != 0.0f) {
       if (__builtin_strcmp(comAsm->getStateName(ANIM_LAYER_UNKNOWN_0), "S_idle") == 0) {

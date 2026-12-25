@@ -71,7 +71,7 @@ void GfMoveRunControler::calcVelocity(f32 deltaTime, Packet &packet) {
   const Param *param = packet.m_paramAdapter.get<Param>();
   f32 speedRange = param->velocityMax * packet.unknown50 + packet.unknown54 - param->velocityMin;
   f32 speedTarget = param->velocityMin + speedRange * packet.unknown20;
-  f32 speed = sqrtf(packet.unknown00.x * packet.unknown00.x + packet.unknown00.y * packet.unknown00.y + packet.unknown00.z * packet.unknown00.z);
+  f32 speed = packet.unknown00.unknown007();
   if (speedTarget > speed) {
     speed = speed + param->accel * deltaTime;
     speed = speed < speedTarget ? speed : speedTarget;

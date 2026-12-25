@@ -113,7 +113,7 @@ void ScnObjCam::setTargetDist(const f32 &dist) {
 void ScnObjCam::setTargetMat(const mm::Vec3 &target, const mm::Mat44 &matrix) {
   RENDER_INFO *info = unknown70.m_back;
   mm::Vec3 delta = target - matrix.unknown004();
-  info->m_targetDist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  info->m_targetDist = delta.unknown007();
   info->m_targetPos = target;
   info->unknown00.unknown30 = matrix;
   info->unknown00.unknown130 |= AttrTransform::FLAG_UNKNOWN_0;
@@ -324,7 +324,7 @@ void ScnObjCam::setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 
     delta = mm::Vec3::unitZ;
     info->m_targetPos = delta + position;
   }
-  info->m_targetDist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  info->m_targetDist = delta.unknown007();
   info->unknown00.unknownf0.y = -atan2f(delta.x, -delta.z);
   info->unknown00.unknownf0.x = atan2f(delta.y, sqrtf(delta.x * delta.x + delta.z * delta.z));
   updateViewMatrix(true);

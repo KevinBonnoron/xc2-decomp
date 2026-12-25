@@ -131,7 +131,7 @@ FusionComboCamera::FusionComboCamera(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *targe
       mm::Vec3 eye = position + rotation.rotate(direction * width);
       if (param->zoom_mode == 0) {
         mm::Vec3 offset = targetPosition - eye;
-        f32 distance = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+        f32 distance = offset.unknown007();
         offset.unknown001();
         f32 ratio = 1.0f;
         if (targetAcc.getType() == OBJECT_TYPE_ENEMY) {
@@ -154,7 +154,7 @@ FusionComboCamera::FusionComboCamera(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *targe
         unknownf0 = eye + back * (ratio * param->zoom_end_distance);
       } else {
         mm::Vec3 offset = eye - targetPosition;
-        f32 distance = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+        f32 distance = offset.unknown007();
         f32 start = distance + param->zoom_start_distance;
         f32 end = distance + param->zoom_end_distance;
         offset.unknown001();
@@ -282,7 +282,7 @@ void FusionComboCamera::update(const fw::UpdateInfo &info) {
       calcSpeedTypeSlowInSlowOut(0.0f, unknown128, ratio, angle);
     }
     mm::Vec3 offset = position - center;
-    f32 length = sqrtf(unknown100.x * unknown100.x + unknown100.y * unknown100.y + unknown100.z * unknown100.z);
+    f32 length = unknown100.unknown007();
     mm::Vec3 axis;
     if (length <= 0.000001f) {
       axis = mm::Vec3::zero;

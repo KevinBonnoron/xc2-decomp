@@ -105,7 +105,7 @@ void IDColiMove::setupParms(const mm::Vec3 &move) {
     unknown1a0.x = -moveX;
     unknown1a0.y = 0.0f;
     unknown1a0.z = -moveZ;
-    f32 length = sqrtf(unknown1a0.x * unknown1a0.x + unknown1a0.y * unknown1a0.y + unknown1a0.z * unknown1a0.z);
+    f32 length = unknown1a0.unknown007();
     if (length <= 0.000001f) {
       unknown1a0 = mm::Vec3::zero;
     } else {
@@ -123,7 +123,7 @@ void IDColiMove::setupParms(const mm::Vec3 &move) {
 void IDColiMove::calcCheckParams(const mm::Vec3 &move) {
   unknown190 = move;
   unknown1dc = 1;
-  f32 length = sqrtf(unknown190.x * unknown190.x + unknown190.y * unknown190.y + unknown190.z * unknown190.z);
+  f32 length = unknown190.unknown007();
   unknown1b0 = length * 0.5f;
   if (length >= 0.01f) {
     unknown1dc = static_cast<int>(length / unknown1b8);
@@ -164,7 +164,7 @@ void IDColiMove::calcCheckParams(const mm::Vec3 &move) {
       unknown190 *= length / unknown1dc;
     }
   }
-  unknown1b4 = sqrtf(unknown190.x * unknown190.x + unknown190.y * unknown190.y + unknown190.z * unknown190.z);
+  unknown1b4 = unknown190.unknown007();
 }
 
 bool IDColiMove::testWallCheck() {
@@ -991,7 +991,7 @@ void IDColiMove::calcColiShapeParms() {
         push *= unknown1b8 - length;
       } else {
         mm::Vec3 direction = push;
-        f32 directionLength = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+        f32 directionLength = direction.unknown007();
         if (directionLength <= 0.000001f) {
           direction = mm::Vec3::zero;
         } else {
@@ -1153,7 +1153,7 @@ bool IDColiMove::calcColiSubShapeParms() {
         push *= unknown1b8 - length;
       } else {
         mm::Vec3 direction = push;
-        f32 directionLength = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+        f32 directionLength = direction.unknown007();
         if (directionLength <= 0.000001f) {
           direction = mm::Vec3::zero;
         } else {

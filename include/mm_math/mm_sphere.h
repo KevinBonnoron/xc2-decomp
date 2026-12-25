@@ -71,7 +71,7 @@ public:
     // the dot product); with one shared delta vector the same lines of getCross give 224 instructions against the game's 239.
     Vec3 toEnd2 = getPos() - line.end;
     f32 along = toEnd2.unknown005(line.direction);
-    f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
+    f32 distance = toEnd.unknown007();
     if (distance - along < 0.000001f) {
       return false;
     }
@@ -109,7 +109,7 @@ public:
     // Second getPos() call of the game (0x71009b7f08), see isCross.
     Vec3 toEnd2 = getPos() - line.end;
     f32 along = toEnd2.unknown005(line.direction);
-    f32 distance = sqrtf(toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z);
+    f32 distance = toEnd.unknown007();
     if (distance - along < 0.000001f) {
       return 0;
     }

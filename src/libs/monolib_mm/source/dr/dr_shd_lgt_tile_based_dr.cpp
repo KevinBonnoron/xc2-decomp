@@ -289,7 +289,7 @@ static mm::Vec4 calcSunAxis(const DrCalcViewWork *viewWork, const DrLightMan *li
   mm::Vec3 viewDirection(viewWork->unknown410.x, 0.0f, viewWork->unknown410.z);
   mm::Vec3 axis = mm::Vec3::zero;
   f32 weight = 0.0f;
-  if (sqrtf(viewDirection.x * viewDirection.x + viewDirection.y * viewDirection.y + viewDirection.z * viewDirection.z) > 0.00001f) {
+  if (viewDirection.unknown007() > 0.00001f) {
     viewDirection.unknown001();
     mm::Vec3 sunHorizontal(-sunDirX, 0.0f, -sunDirZ);
     sunHorizontal.unknown001();
