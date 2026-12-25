@@ -20,10 +20,13 @@ struct ResAppendix {
 };
 
 struct ResStateArray {
-  u8 _00[0x18];
-  Array<ResState *> unknown18;  // Inferred role: states; original member name unknown.
-  Array<ResVariable> unknown28; // Inferred role: variables; original member name unknown.
-  u8 _38[0x50 - 0x38];
+  u8 _00[0x08];
+  // Read by fw::AnimResAsmResolver::resolvePackFiles (0x710014db0c) with the const Array::operator[] (lines 231 and 232 of anm_array-inl.h): pointer at 0x08, count at 0x10.
+  Array<const char *> unknown08; // Inferred role: names of the animation packs; original member name unknown.
+  Array<ResState *> unknown18;   // Inferred role: states; original member name unknown.
+  Array<ResVariable> unknown28;  // Inferred role: variables; original member name unknown.
+  u8 _38[0x48 - 0x38];
+  const char *unknown48;        // Inferred role: name of the skeleton; original member name unknown.
   Array<ResAppendix> unknown50; // Inferred role: appendices, sorted by name; original member name unknown.
 };
 
