@@ -631,9 +631,7 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
     case 2: {
       GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
       u32 main = owner.searchChild("LAY_main");
-      ui::EventData closeEvent;
-      closeEvent.unknown00 = GfMenuTypes::unknown003_34;
-      ui::UIManager::get()->requestObjectEvent(main, closeEvent, 0.0f);
+      unknown189(main, GfMenuTypes::unknown003_34);
       GfMenuObject::disableInput(handle);
       GfMenuReference::setBladeVirtualEquipWpnChip(0);
       GfMenuObjMainMenu2::disableCharChange();
@@ -681,9 +679,7 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
             info.unknown08 = count;
             m_menuObjBlWeapon2->m_menuItemList->addItem(info, false);
             GfMenuObjUtil::playSE(0x18);
-            ui::EventData endEvent;
-            endEvent.unknown00 = GfMenuTypes::unknown003_259;
-            ui::UIManager::get()->requestObjectEvent(handle, endEvent, 0.0f);
+            unknown189(handle, GfMenuTypes::unknown003_259);
             m_menuObjBlWeapon2->unknown300 = true;
           }
           break;

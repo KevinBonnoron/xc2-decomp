@@ -339,9 +339,9 @@ void GfMenuObjDrDetail::DetailListener::reciveEvent(const ui::EventData &event, 
       break;
     }
     if (!unknown003(unknown28, unknown28.unknown28->unknown0c + 1)) {
-      ui::EventData closeEvent;
-      closeEvent.unknown00 = GfMenuTypes::unknown003_34;
-      GfMenuObject::sendEvent(acc.unknown10, closeEvent, 0.0f);
+      ui::EventData event;
+      event.unknown00 = GfMenuTypes::unknown003_34;
+      GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
     }
     break;
   case 0x103:
@@ -353,9 +353,9 @@ void GfMenuObjDrDetail::DetailListener::reciveEvent(const ui::EventData &event, 
       break;
     }
     if (!unknown003(unknown28, unknown28.unknown28->unknown0c - 1)) {
-      ui::EventData closeEvent;
-      closeEvent.unknown00 = GfMenuTypes::unknown003_34;
-      GfMenuObject::sendEvent(acc.unknown10, closeEvent, 0.0f);
+      ui::EventData event;
+      event.unknown00 = GfMenuTypes::unknown003_34;
+      GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
     }
     break;
   case 0x104:

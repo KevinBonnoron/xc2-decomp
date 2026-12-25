@@ -645,11 +645,7 @@ bool GfMenuObjPouch2::seqFavClose() {
 }
 
 // Inferred role: plays the cursor sound when the selection moved from a valid previous index; original name unknown.
-static void unknown009(u32 index, u32 previous) {
-  if (previous != 0xffffffff && index != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown009(u32 index, u32 previous) { unknown186(previous, index); }
 
 void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjPouch2->unknown18);

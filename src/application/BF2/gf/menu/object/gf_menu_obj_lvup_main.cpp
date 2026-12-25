@@ -371,9 +371,7 @@ void GfMenuObjLvupMain::SelectListener::reciveEvent(const ui::EventData &event, 
       m_menuObjLvupMain->unknown38->setIndex(index);
       m_menuObjLvupMain->m_menuDriverList->setIndex(index);
       acc.setDispChild(true, "IMG_lv_drcursor");
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     break;
   }

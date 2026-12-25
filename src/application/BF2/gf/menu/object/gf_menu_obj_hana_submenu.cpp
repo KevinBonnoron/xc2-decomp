@@ -15,7 +15,6 @@
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -188,9 +187,7 @@ void GfMenuObjHanaSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
       u32 index = m_menuObjHanaSubmenu->unknown30;
       if (GfMenuObjUtil::getMenuCondition(unknown004[index].unknown04)) {
         GfMenuObjOperationInfo::remove(owner.searchChild("LAY_sub_menu"), 0, 0, 0);
-        ui::EventData end;
-        end.unknown00 = GfMenuTypes::unknown003_259;
-        ui::UIManager::get()->requestObjectEvent(handle, end, 0.0f);
+        unknown189(handle, GfMenuTypes::unknown003_259);
         if (m_menuObjHanaSubmenu->unknown30 < 3) {
           GfMenuObjCharSelect::dispOffChar(1);
           GfMenuObject::changeFSSubLayer(owner.unknown10, 3, GfMenuObject::getMenuLayerID(unknown004[index].unknown00), true);
@@ -199,9 +196,7 @@ void GfMenuObjHanaSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
     } else if (event.unknown0c == 2) {
       // The game calls searchChild before it loads the UIManager instance (0x7100475624).
       u32 main = owner.searchChild("LAY_main");
-      ui::EventData end;
-      end.unknown00 = GfMenuTypes::unknown003_34;
-      ui::UIManager::get()->requestObjectEvent(main, end, 0.0f);
+      unknown189(main, GfMenuTypes::unknown003_34);
       GfMenuObject::disableInput(handle);
     }
     break;

@@ -360,11 +360,7 @@ void GfMenuObjHanaPartsMake::makeCategoryItemList(GfMenuIDList *idList, GfMenuIt
 }
 
 // Inferred helper with three users; original name unknown. Plays the cursor sound when the selection moves from a previous entry.
-static void unknown004(int current, int previous) {
-  if (previous != -1 && current != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown004(int current, int previous) { unknown186(previous, current); }
 
 // Ruling 8 (P4): the prologue of the PartsList, ItemList and NumSelect listeners (the owner and handle accessors, the dropped getReferenceBladeID(0), then the switch on the event) is written out in
 // each of them. A file-local struct that builds both accessors and makes that call in its constructor, used through references named owner and acc, gives NO MATCH in all three (ItemList: 272-byte

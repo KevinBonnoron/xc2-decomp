@@ -86,9 +86,7 @@ void GfMenuObjNameSelect::MainListener::reciveEvent(const ui::EventData &event, 
       name.format("LAY_select_name_cursor@%02d", i + 1);
       acc.setDispChild(index == i, name.c_str());
     }
-    if (previous != -1 && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8: {

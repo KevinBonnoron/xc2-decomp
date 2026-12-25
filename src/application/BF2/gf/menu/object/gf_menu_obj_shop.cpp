@@ -1837,9 +1837,9 @@ void GfMenuObjShop::NumSelectListener::reciveEvent(const ui::EventData &event, u
         ui::UIObjectAcc main(m_menuObjShop->unknown18, "LAY_main");
         GfMenuObject::sendCloseEvent(main.unknown10, 0, 0.0f);
       } else if (m_menuObjShop->unknownd0 != 0) {
-        ui::EventData closed;
-        closed.unknown00 = 0x42;
-        GfMenuObject::sendEvent(m_menuObjShop->unknownd0, closed, 0.0f);
+        ui::EventData event;
+        event.unknown00 = 0x42;
+        GfMenuObject::sendEvent(m_menuObjShop->unknownd0, event, 0.0f);
       }
       break;
     }

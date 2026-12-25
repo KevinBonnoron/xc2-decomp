@@ -134,8 +134,9 @@ void DrPixlPostObjVolume::calculateVolume() {
   DrAPCache *apCache = m_drMan->m_drAPCache;
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   f32 w = (unknown30.x * viewWork->unknown340.rows[0][3] + unknown30.y * viewWork->unknown340.rows[1][3] + unknown30.z * viewWork->unknown340.rows[2][3]) + viewWork->unknown340.rows[3][3];
-  f32 u = (unknown30.x * viewWork->unknown340.rows[0][0] + unknown30.y * viewWork->unknown340.rows[1][0] + unknown30.z * viewWork->unknown340.rows[2][0]) + viewWork->unknown340.rows[3][0];
-  f32 v = (unknown30.x * viewWork->unknown340.rows[0][1] + unknown30.y * viewWork->unknown340.rows[1][1] + unknown30.z * viewWork->unknown340.rows[2][1]) + viewWork->unknown340.rows[3][1];
+  mm::Vec3 screen = viewWork->unknown340.unknown023(unknown30);
+  f32 u = screen.x;
+  f32 v = screen.y;
   if (!(fabsf(w) <= 1e-6f)) {
     f32 inverse = 1.0f / w;
     u = inverse * u;

@@ -101,11 +101,7 @@ static void unknown007(GfMenuObjUtil::CtrlParam &param, int type) {
 }
 
 // Inferred role: plays the cursor sound when the selection moves from a previous entry; original name unknown.
-static void unknown008(u32 index, u32 previous) {
-  if (previous != 0xffffffff && index != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown008(u32 index, u32 previous) { unknown186(previous, index); }
 
 // Inferred role: enables the input of a dialog when it opens and tells whether it has closed; original name unknown.
 static bool unknown009(ui::UIObjectAcc &acc, const ui::EventData &event) {

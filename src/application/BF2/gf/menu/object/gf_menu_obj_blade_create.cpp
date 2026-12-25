@@ -1340,9 +1340,7 @@ void GfMenuObjBladeCreate::CrystalSelectListener::reciveEvent(const ui::EventDat
     m_pageContext->unknown48->setIndex(index);
     m_menuObjBladeCreate->unknown1150->setIndex(m_pageContext->unknown48->getIndex(true));
     m_menuObjBladeCreate->refreshCrystalList();
-    if (prev != 0xffffffff && index != prev) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(prev, index);
     break;
   }
   case 8:
@@ -1461,9 +1459,7 @@ void GfMenuObjBladeCreate::BoosterSelectListener::reciveEvent(const ui::EventDat
       } else {
         m_pageContext->m_menuModelView->removeEffect(prev + 9);
       }
-      if (prev != 0xffffffff && index != prev) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(prev, index);
     }
     break;
   }
@@ -1474,9 +1470,9 @@ void GfMenuObjBladeCreate::BoosterSelectListener::reciveEvent(const ui::EventDat
         if (index < static_cast<int>(m_pageContext->unknown50->getSize())) {
           GfMenuObject::sendOpenEvent(acc.searchChild("LAY_bst_select_dialog"), 0, 0.0f);
         } else {
-          ui::EventData next;
-          next.unknown00 = GfMenuTypes::unknown003_257;
-          GfMenuObject::sendEvent(acc.unknown10, next, 0.0f);
+          ui::EventData event;
+          event.unknown00 = GfMenuTypes::unknown003_257;
+          GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
         }
         GfMenuObject::disableFSInput();
         GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);

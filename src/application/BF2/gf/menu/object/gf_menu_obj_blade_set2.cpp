@@ -278,9 +278,7 @@ void GfMenuObjBladeSet2::BladeListListener::reciveEvent(const ui::EventData &eve
       }
       GfMenuReference::setDriverVirtualBladeID(blade);
     }
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     m_menuObjBladeSet2->refreshBladeList();
     unknown0c = index;
     break;
@@ -541,9 +539,7 @@ void GfMenuObjBladeSet2::BladeSlotListener::reciveEvent(const ui::EventData &eve
       }
       m_menuObjBladeSet2->unknown30->inputChange(selected);
       m_menuObjBladeSet2->unknown8c = selected;
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     break;
   }

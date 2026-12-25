@@ -309,9 +309,7 @@ void GfMenuObjItemList2::ItemListListener::reciveEvent(const ui::EventData &even
       m_menuObjItemList2->m_menuItemList->getContents(index);
       refreshItemList(acc, m_menuObjItemList2->m_menuItemList, m_menuObjItemList2->unknown30);
     }
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:

@@ -585,9 +585,7 @@ void GfMenuObjQuestList::ListListener::reciveEvent(const ui::EventData &event, u
       m_menuObjQuestList->unknown28->setIndex(index);
       m_menuObjQuestList->unknown68->setIndex(m_menuObjQuestList->unknown28->getIndex(true));
     }
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:
@@ -773,9 +771,7 @@ void GfMenuObjQuestList::ThumbListener::reciveEvent(const ui::EventData &event, 
       m_menuObjQuestList->unknown30->setIndex(index);
       m_menuObjQuestList->unknown70->setIndex(m_menuObjQuestList->unknown30->getIndex(true));
     }
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:

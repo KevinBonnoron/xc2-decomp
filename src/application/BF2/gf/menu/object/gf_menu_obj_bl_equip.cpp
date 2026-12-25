@@ -32,7 +32,6 @@
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_scroll_bar_plugin.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -390,9 +389,7 @@ void GfMenuObjBlEquip::SlotListener::reciveEvent(const ui::EventData &event, u32
         bool hasOrb = equipList->getContents(equipList->getIndex(false)).unknown04 != 0;
         GfMenuObjOperationInfo::setActionEnable(handle, 9, hasOrb);
         refreshItemList(owner, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, selected);
-        if (previous != -1 && index != previous) {
-          GfMenuObjUtil::playSECommonCursor();
-        }
+        unknown186(previous, index);
       }
     }
     break;
@@ -487,9 +484,7 @@ void GfMenuObjBlEquip::ItemSelectListener::reciveEvent(const ui::EventData &even
     if (plugin != nullptr) {
       plugin->release();
     }
-    ui::EventData sendData;
-    sendData.unknown00 = 0x102;
-    ui::UIManager::get()->requestObjectEvent(handle, sendData, 0.0f);
+    unknown189(handle, 0x102);
     u32 selected = m_menuObjBlEquip->unknown28->getIndex(true);
     refreshItemList(owner, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, selected);
     u16 sort = GfMenuObjSort::getSortID(15, 0);

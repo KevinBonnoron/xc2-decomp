@@ -136,9 +136,7 @@ void GfMenuObjCylinderSelect::MainListener::reciveEvent(const ui::EventData &eve
       u32 previous = event.unknown0c;
       m_menuObjCylinderSelect->m_menuItemList->setIndex(index);
       m_menuObjCylinderSelect->unknown30->setIndex(index);
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
       m_menuObjCylinderSelect->unknown38->setDisp(true);
     }
     return;

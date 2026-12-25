@@ -463,9 +463,7 @@ void GfMenuObjWorldMap::MapSelectListener::reciveEvent(const ui::EventData &even
     GfMenuReference::setReferenceWorldMapID(m_menuObjWorldMap->m_menuIDList->getContents(index).unknown00);
     refreshMapSelect(acc, m_menuObjWorldMap->m_menuIDList, m_menuObjWorldMap->unknown30, m_menuObjWorldMap->m_menuIDList->getIndex(true));
     sendEvent(owner.searchChild("LAY_worldmap"), GfMenuTypes::unknown003_257, m_menuObjWorldMap->m_menuIDList->getContents(index).unknown00, 0);
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:
@@ -705,9 +703,7 @@ void GfMenuObjWorldMap::ZoneSelectListener::reciveEvent(const ui::EventData &eve
       int page = m_menuObjWorldMap->unknown40->getIndex(true);
       m_menuObjWorldMap->unknown40->getContents(index);
       refreshZoneSelect(acc, m_menuObjWorldMap->unknown40, m_menuObjWorldMap->unknown48, page);
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
       return;
     }
     break;

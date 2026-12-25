@@ -391,9 +391,7 @@ void GfMenuObjDrArtsSet2::ArtsListListener::reciveEvent(const ui::EventData &eve
     refreshLvCap(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, index);
     acc.setDispChild(result != UNKNOWN001_UNKNOWN_4, "LAY_arts_detail_b");
     acc.setDispChild(result != UNKNOWN001_UNKNOWN_4, "IMG_arts_detail_arrow");
-    if (prev != 0xffffffff && index != prev) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(prev, index);
     break;
   }
   case 8: {
@@ -550,9 +548,7 @@ void GfMenuObjDrArtsSet2::ArtsListListener::reciveEvent(const ui::EventData &eve
         refreshLvCap(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
         refreshParam(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
         u32 effect = owner.searchChild("LAY_lvup_eff");
-        ui::EventData open;
-        open.unknown00 = GfMenuTypes::unknown003_33;
-        ui::UIManager::get()->requestObjectEvent(effect, open, 0.0f);
+        unknown189(effect, GfMenuTypes::unknown003_33);
         GfMenuObject::disableInput(handle);
         GfMenuObjUtil::playSE(10);
       }
@@ -595,9 +591,7 @@ void GfMenuObjDrArtsSet2::LevelupListener::reciveEvent(const ui::EventData &even
     break;
   case 3: {
     u32 arts = owner.searchChild("LAY_arts");
-    ui::EventData resume;
-    resume.unknown00 = GfMenuTypes::unknown003_258;
-    ui::UIManager::get()->requestObjectEvent(arts, resume, 0.0f);
+    unknown189(arts, GfMenuTypes::unknown003_258);
     acc.setDisp(false);
     break;
   }

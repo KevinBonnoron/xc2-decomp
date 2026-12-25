@@ -249,9 +249,7 @@ void GfMenuObjLvupSelect::SelectListener::reciveEvent(const ui::EventData &event
       GfMenuReferenceNumber *numberMax = m_menuObjLvupSelect->unknown2c8.operator->();
       acc.setDispChild(numberMax->unknown0c != numberMax->unknown14, "IMG_lvslc_arrow@02");
       m_menuObjLvupSelect->updateBonusExp();
-      if (previous != -1 && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     break;
   }

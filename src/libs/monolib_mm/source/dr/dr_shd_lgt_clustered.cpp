@@ -317,8 +317,9 @@ void DrShdLgtClustered::calcBoundingOnGrid(int &xMin, int &xMax, int &yMin, int 
       for (int k = 0; k < 2; k++) {
         const mm::Vec3 p(position.x + signs[i] * range, position.y + signs[j] * range, mm::min(position.z + signs[k] * range, nearClip));
         f32 w = p.x * proj.rows[0][3] + p.y * proj.rows[1][3] + p.z * proj.rows[2][3] + proj.rows[3][3];
-        f32 projectedX = p.x * proj.rows[0][0] + p.y * proj.rows[1][0] + p.z * proj.rows[2][0] + proj.rows[3][0];
-        f32 projectedY = p.x * proj.rows[0][1] + p.y * proj.rows[1][1] + p.z * proj.rows[2][1] + proj.rows[3][1];
+        mm::Vec3 projected = proj.unknown023(p);
+        f32 projectedX = projected.x;
+        f32 projectedY = projected.y;
         if (!(fabsf(w) <= 0.000001f)) {
           f32 inverse = 1.0f / w;
           projectedX *= inverse;

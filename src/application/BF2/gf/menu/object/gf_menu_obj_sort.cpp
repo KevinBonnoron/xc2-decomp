@@ -131,9 +131,7 @@ void GfMenuObjSort::MainListener::reciveEvent(const ui::EventData &event, u32 ha
     if (index != 0xffffffff) {
       u32 previous = event.unknown0c;
       m_menuObjSort->refreshItem(index, unknown0c);
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     break;
   }

@@ -186,6 +186,20 @@ inline ui::UISelectObjList *unknown185() {
   return ui::UISelectObjList::create(param);
 }
 
+// Inferred helper: plays the cursor sound when the selection moved from a valid index; original name unknown.
+inline void unknown186(u32 previous, u32 index) {
+  if (previous != 0xffffffff && index != previous) {
+    GfMenuObjUtil::playSECommonCursor();
+  }
+}
+
+// Inferred helper: requests an event with only its type on a UI object; original name unknown.
+inline void unknown189(u32 handle, u16 type) {
+  ui::EventData event;
+  event.unknown00 = type;
+  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
+}
+
 // Inferred helper: scales and moves an image by its parameter; original name unknown.
 inline void unknown181(ui::UIObjectAcc &image, const GfMenuObjUtil::ImageParam &param) {
   mm::Vec2 scale;

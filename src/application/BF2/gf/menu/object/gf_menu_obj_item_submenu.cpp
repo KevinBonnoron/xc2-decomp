@@ -12,7 +12,6 @@
 #include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -171,9 +170,7 @@ void GfMenuObjItemSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
   case 8:
     if (event.unknown0c == 1) {
       GfMenuObjOperationInfo::remove(owner.searchChild("LAY_item_submenu"), 0, 0, 0);
-      ui::EventData end;
-      end.unknown00 = GfMenuTypes::unknown003_259;
-      ui::UIManager::get()->requestObjectEvent(handle, end, 0.0f);
+      unknown189(handle, GfMenuTypes::unknown003_259);
       GfMenuObject::changeFSSubLayer(owner.unknown10, 2, GfMenuObject::getMenuLayerID(m_menuObjItemSubmenu->unknown2c != 0 ? 0x2c : 0x2b), true);
       GfMenuObjMainMenu2::setSystemKeyEnable(false);
     }

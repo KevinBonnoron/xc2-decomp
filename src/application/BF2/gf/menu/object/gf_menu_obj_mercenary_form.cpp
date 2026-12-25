@@ -1072,9 +1072,7 @@ void GfMenuObjMercenaryForm::UnitListener::reciveEvent(const ui::EventData &even
       }
       m_menuObjMercenaryForm->setDetailBladePos(m_menuObjMercenaryForm->unknown78->getSelectObject());
       m_menuObjMercenaryForm->updateBladeCount(false, false);
-      if (oldIndex != -1 && index != oldIndex) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(oldIndex, index);
     }
     break;
   }
