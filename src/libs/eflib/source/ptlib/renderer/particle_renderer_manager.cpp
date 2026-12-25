@@ -1,5 +1,7 @@
 #include "ptlib/renderer/particle_renderer_manager.h"
 
+#include <new>
+
 #include "mm/mm_std_base.h"
 #include "ptlib/particle_stack_allocater.h"
 #include "ptlib/particle_system.h"
@@ -24,6 +26,28 @@ RenderManager *RenderManager::get() {
 }
 
 RenderManager *&RenderManager::getPtr() { return unknown002; }
+
+void RenderManager::init(const DrDrawWorkInfoEF *info, FxParam *fxParam) {
+#line 35
+  MM_ASSERT(!getPtr());
+  StaticAllocObj *allocator = StaticAllocObj::create(0x19000, __FILE__, 37);
+  unknown002 = static_cast<RenderManager *>(allocator->sysAlloc(sizeof(RenderManager), 0x10, nullptr, 0));
+  if (unknown002 != nullptr) {
+    new (unknown002) RenderManager();
+    unknown002->unknown00 = fxParam;
+    unknown002->unknown08 = static_cast<RenderGrObj *>(allocator->sysAlloc(sizeof(RenderGrObj), 0x10, nullptr, 0));
+    new (unknown002->unknown08) RenderGrObj();
+    unknown002->setDrInfo(info);
+    RenderGrObj *renderGrObj = unknown002->unknown08;
+    renderGrObj->init(allocator);
+    unknown002->unknown10 = allocator;
+    unknown002->unknown18 = static_cast<EffStateManager *>(allocator->sysAlloc(sizeof(EffStateManager), 0x10, nullptr, 0));
+    new (unknown002->unknown18) EffStateManager();
+    unknown002->unknown18->init(allocator);
+  } else {
+    efAstMsg("0", "initialize error");
+  }
+}
 
 void RenderManager::term() {
   if (unknown002 != nullptr) {
