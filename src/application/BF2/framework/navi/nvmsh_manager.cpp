@@ -9,7 +9,7 @@
 
 namespace navi {
 
-bool NvmshManager::setupResource(const void *data, const char *name) { return unknown50->setupResource(static_cast<const u8 *>(data), name); }
+void NvmshManager::setupResource(const void *data, const char *name) { unknown50->setupResource(static_cast<const u8 *>(data), name); }
 
 void NvmshManager::releaseResource() { unknown50->releaseResource(); }
 

@@ -202,6 +202,189 @@ bool IDColiMove::testWallCheck() {
   return isHit;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: push from `position` to the segment of the capsule, returns its squared length. User: the second loop of IDColiMove::calcColiBaseParms (0x71008cb23c). Forms tried without it:
+// the two arms written in the caller (506/512), one helper shared with the third loop, in either direction (498 and 526 of 512), a single return after the if (507/512).
+static inline f32 getCapsulePush(const IDColiMove &move, const mm::Vec3 &position, mm::Vec3 &push) {
+  if (move.unknown1ea) {
+    f32 y = move.unknown150.y;
+    f32 diff = position.y - y;
+    f32 segment = move.unknown1bc + move.unknown1b8 * -2.0f;
+    f32 rate = (diff * segment) / (segment * segment);
+    if (rate < 0.0f) {
+      rate = 0.0f;
+    }
+    if (rate > 1.0f) {
+      rate = 1.0f;
+    }
+    push = move.unknown150;
+    push.y = y + segment * rate;
+    push -= position;
+    return push.unknown005(push);
+  }
+  push = move.unknown150 - position;
+  return push.unknown005(push);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: push from `position` to the segment of the capsule. User: the third loop of IDColiMove::calcColiBaseParms (0x71008cb23c); the forms tried are those of getCapsulePush, and the
+// difference built with Vec3 operator- from a copy of unknown150 (511/512).
+static inline mm::Vec3 getCapsuleOffset(const IDColiMove &move, mm::Vec3 position) {
+  f32 y = move.unknown150.y;
+  if (move.unknown1ea) {
+    f32 diff = position.y - y;
+    f32 segment = move.unknown1bc + move.unknown1b8 * -2.0f;
+    f32 rate = (diff * segment) / (segment * segment);
+    if (rate < 0.0f) {
+      rate = 0.0f;
+    }
+    if (rate > 1.0f) {
+      rate = 1.0f;
+    }
+    y += segment * rate;
+  }
+  return mm::Vec3(move.unknown150.x - position.x, y - position.y, move.unknown150.z - position.z);
+}
+
+void IDColiMove::calcColiBaseParms(wrlResTempVec *wallVec) {
+  mm::Vec3 start = unknown150;
+  bool isCeiling = unknown190.y > 0.0f;
+  f32 top = start.y + unknown1b8 * -2.0f + unknown1bc;
+  bool isLanding = false;
+  bool isHit = false;
+  bool isWallHit = false;
+  f32 deceleration = 0.0f;
+  u32 count = unknown10.unknowne0;
+  for (u32 i = 0; i < count; i++) {
+    if (!isCeiling && unknown10.unknownb8[i].y >= top && unknown10.unknownc0[i].y <= 0.0f) {
+      calcVecDeceleration(deceleration, unknown10.unknownc0[i]);
+      isWallHit = true;
+      isCeiling = true;
+    }
+    u32 isStock = unknown10.unknownd8[i >> 5] & (1 << (i & 31));
+    if (!isStock && unknown10.unknownc0[i].y > unknown1d0) {
+      isLanding = true;
+    }
+    if (!isHit) {
+      f32 normalY = unknown10.unknownc0[i].y;
+      f32 floor = unknown1d0;
+      if (isStock) {
+        if (normalY >= -0.01f) {
+          isHit = calcWallHitChkVec(unknown10.unknownc0[i], unknown10.unknownb8[i], wallVec);
+        }
+      } else {
+        isHit = false;
+        if (normalY >= -0.01f && normalY <= floor) {
+          isHit = calcWallHitChkVec(unknown10.unknownc0[i], unknown10.unknownb8[i], wallVec);
+        }
+      }
+    }
+  }
+  isHit &= m_iDColiObjChar != nullptr;
+  isLanding |= isHit;
+  if (isHit) {
+    unknown1ee = true;
+  }
+  bool hasStock = false;
+  // A single-use local: the game loads it once before the loop. `ground = unknown150.y - 0.01f` before the loop and `start.y` give two wrong branch targets.
+  f32 y = unknown150.y;
+  for (u32 i = 0; i < count; i++) {
+    if (unknown10.unknownd8[i >> 5] & (1 << (i & 31))) {
+      hasStock = true;
+      continue;
+    }
+    mm::Vec3 push;
+    f32 lengthSq = getCapsulePush(*this, unknown10.unknownb8[i], push);
+    if (lengthSq <= unknown1cc) {
+      f32 length = sqrtf(lengthSq);
+      if (isCeiling || unknown1ee) {
+        const mm::Vec3 &normal = unknown10.unknownc0[i];
+        if (unknown1d0 > normal.y) {
+          calcVecDeceleration(deceleration, normal);
+          isWallHit = true;
+        }
+        unknown150 += normal * (unknown1b8 - length);
+      } else {
+        f32 scale;
+        if (length <= 0.001f) {
+          scale = unknown1b8 - length;
+        } else {
+          scale = (1.0f / length) * (unknown1b8 - length);
+        }
+        push *= scale;
+        if (unknown1d0 < unknown10.unknownc0[i].y) {
+          if (!unknown1f5) {
+            unknown150.y += push.y;
+          } else {
+            unknown150 += push;
+          }
+        } else {
+          calcVecDeceleration(deceleration, unknown10.unknownc0[i]);
+          if (y - 0.01f <= unknown10.unknownb8[i].y) {
+            unknown150 += push;
+          } else if (!(unknown150.y - unknown1b8 + m_floor >= unknown10.unknownb8[i].y) || unknown1f5) {
+            unknown150 += push;
+          } else {
+            unknown150.y += push.y;
+          }
+          isWallHit = true;
+        }
+      }
+    }
+  }
+  bool isPushed = false;
+  if (hasStock) {
+    for (u32 i = 0; i < count; i++) {
+      if (!(unknown10.unknownd8[i >> 5] & (1 << (i & 31)))) {
+        continue;
+      }
+      mm::Vec3 push = getCapsuleOffset(*this, unknown10.unknownb8[i]);
+      f32 lengthSq = push.unknown005(push);
+      if (lengthSq <= unknown1cc) {
+        f32 length = sqrtf(lengthSq);
+        f32 scale;
+        if (length <= 0.001f) {
+          scale = unknown1b8 - length;
+        } else {
+          scale = (1.0f / length) * (unknown1b8 - length);
+        }
+        push *= scale;
+        if (isCeiling || unknown1ee) {
+          if (!(unknown150.y - unknown1b8 + m_floor >= unknown10.unknownb8[i].y)) {
+            calcVecDeceleration(deceleration, unknown10.unknownc0[i]);
+            isWallHit = true;
+          }
+          unknown150 += push;
+        } else if (unknown150.y - unknown1b8 + m_floor >= unknown10.unknownb8[i].y) {
+          if (!unknown1f5) {
+            unknown150.y += push.y;
+          } else {
+            unknown150 += push;
+          }
+        } else {
+          isPushed = true;
+          unknown150 += push;
+        }
+      }
+    }
+  }
+  if (deceleration > 0.0f) {
+    f32 slow = ((1.0f - deceleration) + 3.0f) * 0.25f;
+    if (slow > 1.0f) {
+      slow = 1.0f;
+    }
+    unknown190.x *= slow;
+    unknown190.z *= slow;
+  }
+  unknown1e8 |= isWallHit | isPushed;
+  if (unknown1ee && unknown190.y < 0.0f) {
+    unknown190.y = 0.0f;
+  }
+  unknown160 += unknown150 - start;
+  unknown1eb |= isLanding;
+  unknown1ec |= isLanding;
+}
+
 void IDColiMove::calcDownVec() {
   unknown150.y -= unknown1b8;
   unknown190 = mm::Vec3(unknown150.x, unknown150.y + unknown1b8 * 2.0f, unknown150.z);

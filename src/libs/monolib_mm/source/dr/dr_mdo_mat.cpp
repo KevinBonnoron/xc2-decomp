@@ -1771,6 +1771,181 @@ void DrMdoMat::updateFlagWaveTbl() {
     (*flagWave->unknown18)[i].updateData();
   }
 }
+
+// Inferred role: frames left of the weather transition after this frame; original name unknown.
+inline const f32 &unknown865(unknown717 *timer, s32 weather, const DrPixlPostParm *postParm, f32 frameSpd, const DrMan *drMan) {
+  if (timer->unknown0c == weather) {
+    timer->unknown08 -= frameSpd * drMan->unknown1c8c;
+    if (timer->unknown08 < 0.0f) {
+      timer->unknown08 = 0.0f;
+      timer->unknown0c = weather;
+      return timer->unknown08;
+    }
+  } else {
+    timer->unknown08 = postParm->getWeatherFrame();
+    timer->unknown0c = weather;
+    return timer->unknown08;
+  }
+  timer->unknown0c = weather;
+  return timer->unknown08;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The key list of the current weather, the first one by default. Its only user is unknown867, inlined in DrMdoMat::updateTimerCalc (0x710080b110,
+// 0x7100816784). Forms tried: the loop in unknown867 (191 against 190 and 201 against 200 instructions).
+inline const unknown863 *findTimerKeyList(const unknown863 *lists, s32 count, s32 weather) {
+  if (weather != 0) {
+    for (int i = 0; i < count; i++) {
+      if (lists[i].unknown00 & (1 << weather)) {
+        return &lists[i];
+      }
+    }
+  }
+  return lists;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its only user is unknown867, inlined in DrMdoMat::updateTimerCalc (0x710080b110, 0x7100816784). Forms tried: the loop in unknown867 (192 against 190
+// instructions, the found block after the function's end), the whole search in a helper (196 and 190, compare operands swapped) and in place.
+inline void findTimerKey(const unknown864 *keys, s32 count, f32 time, const unknown864 *&current, const unknown864 *&previous) {
+  for (s32 i = 1; i < count; i++) {
+    if (keys[i].unknown08 >= time) {
+      s32 index = count - 1;
+      if (i != 1) {
+        index = i - 2;
+        current = &keys[i - 1];
+      }
+      previous = &keys[index];
+      return;
+    }
+  }
+}
+
+// Inferred role: value of the timer keys at a time of day; original name unknown.
+inline f32 unknown867(const u8 *data, const unknown862 &entry, s32 weather, const f32 &time) {
+  const unknown863 *lists = reinterpret_cast<const unknown863 *>(data + entry.unknown10);
+  const unknown863 *list = findTimerKeyList(lists, entry.unknown0c, weather);
+  const s32 count = list->unknown04;
+  const unknown864 *keys = reinterpret_cast<const unknown864 *>(data + list->unknown08);
+  const unknown864 *key = keys;
+  const unknown864 *prev = &keys[count - 1];
+  f32 now = time;
+  if (time < keys[0].unknown08) {
+    key = &keys[count - 1];
+    prev = key - 1;
+    now = time + 1.0f;
+  } else if (time >= keys[count - 1].unknown08) {
+    key = &keys[count - 1];
+    prev = key - 1;
+  } else {
+    findTimerKey(keys, count, time, key, prev);
+  }
+  const f32 elapsed = now - key->unknown08;
+  f32 value;
+  if (key->unknown04 > elapsed) {
+    const f32 ratio = elapsed / key->unknown04;
+    value = ratio * key->unknown00 + (1.0f - ratio) * prev->unknown00;
+  } else {
+    value = key->unknown00;
+  }
+  return value;
+}
+
+// Inferred role: the share of the way to the new value taken this frame; original name unknown.
+inline f32 unknown869(const f32 &remain) {
+  f32 blend = 1.0f;
+  if (remain != 0.0f) {
+    blend = 1.0f / remain;
+    if (blend > 1.0f) {
+      blend = 1.0f;
+    }
+  }
+  return blend;
+}
+
+void DrMdoMat::updateTimerCalc(const u32 *flags) {
+  unknown717 *timer = unknown30->unknown128;
+  if (timer == nullptr) {
+    return;
+  }
+  const DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  const f32 time = m_drMan->m_timerVal;
+  const s32 weather = postParm->m_weather;
+  const f32 &remain = unknown865(timer, weather, postParm, m_frameSpd, m_drMan);
+  const f32 blend = unknown869(remain);
+  const unknown861 *table = reinterpret_cast<const unknown861 *>(timer->unknown00);
+  const s32 count = table->unknown00;
+  if (count <= 0) {
+    return;
+  }
+  const unknown862 *entries = reinterpret_cast<const unknown862 *>(unknown30->unknown10 + table->unknown04);
+  const unknown862 *entry = entries;
+  for (int i = 0; i < count; i++, entry++) {
+    const u32 matIndex = entry->unknown04;
+    if (flags[matIndex >> 5] & (1 << (matIndex & 31))) {
+      const MdsMatInfoHeader &info = unknown30->unknown28[matIndex];
+      f32 *values = unknown30->unknownf8 + (info.unknown40 + entry->unknown08);
+      f32 value = unknown867(unknown30->unknown10, *entry, weather, time);
+      if (remain != 0.0f) {
+        value = *values + blend * (value - *values);
+      }
+      *values = value;
+      if (info.unknown08 != 0) {
+        DrResMdoMat &mat = unknown30->m_materialRes[entry->unknown04];
+        if (info.unknown08 & 1) {
+          mat.unknown08.r = value * info.unknown0c;
+          mat.unknown08.g = value * info.unknown10;
+          mat.unknown08.b = value * info.unknown14;
+        }
+        if (info.unknown08 & 2) {
+          mat.setAlpha(value * info.unknown18);
+        }
+      }
+    }
+  }
+}
+
+// A shared helper for the loop body of the function above is not inlined (78 against 190 and 80 against 200 instructions).
+void DrMdoMat::updateTimerCalc() {
+  unknown717 *timer = unknown30->unknown128;
+  if (timer == nullptr) {
+    return;
+  }
+  const DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  const f32 time = m_drMan->m_timerVal;
+  const s32 weather = postParm->m_weather;
+  const f32 &remain = unknown865(timer, weather, postParm, m_frameSpd, m_drMan);
+  const f32 blend = unknown869(remain);
+  const unknown861 *table = reinterpret_cast<const unknown861 *>(timer->unknown00);
+  const s32 count = table->unknown00;
+  if (count <= 0) {
+    return;
+  }
+  const unknown862 *entries = reinterpret_cast<const unknown862 *>(unknown30->unknown10 + table->unknown04);
+  const unknown862 *entry = entries;
+  for (int i = 0; i < count; i++, entry++) {
+    const u32 matIndex = entry->unknown04;
+    const MdsMatInfoHeader &info = unknown30->unknown28[matIndex];
+    f32 *values = unknown30->unknownf8 + (info.unknown40 + entry->unknown08);
+    f32 value = unknown867(unknown30->unknown10, *entry, weather, time);
+    if (remain != 0.0f) {
+      value = *values + blend * (value - *values);
+    }
+    *values = value;
+    if (info.unknown08 != 0) {
+      DrResMdoMat &mat = unknown30->m_materialRes[entry->unknown04];
+      if (info.unknown08 & 1) {
+        mat.unknown08.r = value * info.unknown0c;
+        mat.unknown08.g = value * info.unknown10;
+        mat.unknown08.b = value * info.unknown14;
+      }
+      if (info.unknown08 & 2) {
+        mat.setAlpha(value * info.unknown18);
+      }
+    }
+  }
+}
+
 } // namespace ml
 
 // The game instantiates these in this file, where the uniform block constructors and release() are out of line.

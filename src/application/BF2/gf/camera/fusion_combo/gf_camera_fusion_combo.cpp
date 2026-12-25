@@ -92,8 +92,7 @@ void FusionComboCamera::createReflection(fw::Reflection *reflection, const char 
 //   instructions inline).
 FusionComboCamera::FusionComboCamera(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target, Mode mode)
     : fw::Camera(CAMERA_PRIO_UNKNOWN_55), unknownb0(mm::Vec3::zero), unknownc0(mm::Vec3::zero), unknownd0(45.0f), unknowne0(mm::Vec3::zero), unknownf0(mm::Vec3::zero), unknown100(mm::Vec3::zero),
-      unknown110(mm::Vec3::zero), unknown120(0.0f), unknown124(0.0f), unknown128(0.0f), unknown12c(mode), unknown130(false), unknown131(false), m_paramAdapter(),
-      m_coliCheckConfig{0xb, 0xffffffff, 0.0f, 0.0f, 2, false, false} {
+      unknown110(mm::Vec3::zero), unknown120(0.0f), unknown124(0.0f), unknown128(0.0f), unknown12c(mode), unknown130(false), unknown131(false), m_paramAdapter() {
   m_nearClip = 0.4f;
   m_farClip = 80000.0f;
   m_fov = 45.0f;

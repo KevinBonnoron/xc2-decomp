@@ -29,6 +29,12 @@ struct WorkRootParam {
 static_assert(offsetof(WorkRootParam, unknown08) == 0x8, "");
 static_assert(offsetof(WorkRootParam, unknown38) == 0x38, "");
 
+namespace _wroot {
+
+extern bool s_bErrorStop;
+
+} // namespace _wroot
+
 class WorkRoot {
 public:
   static bool isErrorStop();

@@ -96,10 +96,6 @@ void GfFieldLocalSteer::castRay(const mm::Vec3 &position) {
     ray *= m_createInfo.unknown08 / length;
   }
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
   config.unknown14 = true;
   config.unknown00 = 2;
   config.unknown10 = m_createInfo.unknown14 ? 1 : 2;
@@ -114,11 +110,7 @@ void GfFieldLocalSteer::apply(mm::Vec3 &result, const mm::Vec3 &direction) const
   } else {
     mm::Mat44 rotation;
     rotation.setRotY(angle);
-    mm::Vec3 rotated;
-    rotated.x = direction.x * rotation.rows[0][0] + direction.y * rotation.rows[1][0] + direction.z * rotation.rows[2][0];
-    rotated.y = direction.x * rotation.rows[0][1] + direction.y * rotation.rows[1][1] + direction.z * rotation.rows[2][1];
-    rotated.z = direction.x * rotation.rows[0][2] + direction.y * rotation.rows[1][2] + direction.z * rotation.rows[2][2];
-    result = rotated;
+    result = mm::unknown019(rotation, direction);
   }
 }
 

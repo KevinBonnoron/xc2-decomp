@@ -3775,7 +3775,6 @@ bool SCOM_ADD_ITEM::exec(const fw::UpdateInfo &info) {
   }
   if (rest > 0) {
     ItemPrice price;
-    price.clear();
     GfItemUtil::getPrice(price, unknown1c, 0);
     GfGameUtil::addMoney(price.unknown08 * rest);
   }

@@ -75,6 +75,7 @@ private:
   friend class event::EnvManager;
   friend class GfMenuObjZoneMap;
   friend class GfPlayComEventFade;
+  friend class GfReqCommand;
   friend class GfMenuObjWorldMap;
   friend class GfMobSlotManager;
   friend f32 gmk::getMobPopDistSq();

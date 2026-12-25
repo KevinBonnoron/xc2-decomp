@@ -45,6 +45,54 @@ mm::Mat44 &Xform::toMatrix(mm::Mat44 &matrix, bool isNoScale) const {
   return matrix;
 }
 
+mm::Mat44 &AGmkBase::getMatrix(mm::Mat44 &matrix, bool isRotation) const {
+  switch (m_createBaseInfo.unknown10->unknown0c) {
+  case SHAPE_TYPE_UNKNOWN_0:
+  case SHAPE_TYPE_UNKNOWN_1:
+    matrix.unknown011(m_createBaseInfo.m_xform->unknown10);
+    matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    break;
+  case SHAPE_TYPE_UNKNOWN_4: {
+    f32 y = 1.0f;
+    f32 x = 1.0f;
+    if (!isRotation) {
+      x = m_createBaseInfo.m_xform->unknown20.x;
+      y = m_createBaseInfo.m_xform->unknown20.y;
+    }
+    matrix.unknown010(x, y, x);
+    mm::Mat44 rotation;
+    rotation.unknown011(m_createBaseInfo.m_xform->unknown10);
+    mm::Mat44 result;
+    result.unknown008(matrix, rotation);
+    matrix = result;
+    matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    break;
+  }
+  default:
+    matrix.unknown007(m_createBaseInfo.m_xform->unknown00);
+    break;
+  case SHAPE_TYPE_UNKNOWN_2:
+    if (isRotation) {
+      matrix.unknown011(m_createBaseInfo.m_xform->unknown10);
+      matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    } else {
+      f32 scale = m_createBaseInfo.m_xform->unknown20.x;
+      matrix.unknown010(scale, scale, scale);
+      mm::Mat44 rotation;
+      rotation.unknown011(m_createBaseInfo.m_xform->unknown10);
+      mm::Mat44 result;
+      result.unknown008(matrix, rotation);
+      matrix = result;
+      matrix.unknown025(m_createBaseInfo.m_xform->unknown00);
+    }
+    break;
+  case SHAPE_TYPE_UNKNOWN_3:
+    m_createBaseInfo.m_xform->toMatrix(matrix, isRotation);
+    break;
+  }
+  return matrix;
+}
+
 u8 *AGmkBase::getBindedBdatFp() const { return m_createBaseInfo.m_ownerGmkEnemyList->getBindedBdatFp(); }
 
 bool AGmkBase::canCreateGameEntity() const {
@@ -121,35 +169,28 @@ mm::Vec3 &AGmkBase::getPositionInShape(mm::Vec3 &position, bool isRandom) const 
 }
 
 bool AGmkBase::getYSnapPosInShape(mm::Vec3 &position) const {
-  fw::ColiCheckConfig config;
   mm::Vec3 shapePosition;
   getPositionInShape(shapePosition, false);
   shapePosition.y += m_createBaseInfo.m_xform->unknown20.y * 0.5f;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
+  return getYSnapPos(position, shapePosition, m_createBaseInfo.m_xform->unknown20.y);
+}
+
+bool getYSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance) {
+  fw::ColiCheckConfig config;
   config.unknown14 = true;
-  config.unknown15 = false;
   config.unknown10 = 2;
   config.unknown04 = 0x80000020;
   config.unknown00 = 9;
-  return getYSnapPos(position, shapePosition, m_createBaseInfo.m_xform->unknown20.y, config);
+  return getYSnapPos(result, position, distance, config);
 }
 
 bool AGmkBase::getPositionAppliedYSnap(mm::Vec3 &result, const mm::Vec3 &position, bool isXformY) const {
   f32 halfLength = getYSnapRayLength() * 0.5f;
-  fw::ColiCheckConfig config;
   mm::Vec3 start;
   start.x = position.x;
   start.y = halfLength + (isXformY ? m_createBaseInfo.m_xform->unknown00 : position).y;
   start.z = position.z;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
-  config.unknown14 = true;
-  config.unknown10 = 2;
-  config.unknown04 = 0x80000020;
-  config.unknown00 = 9;
-  return getYSnapPos(result, start, halfLength + halfLength, config);
+  return getYSnapPos(result, start, halfLength + halfLength);
 }
 
 void AGmkBase::createBase(const CreateBaseInfo &info) { m_createBaseInfo = info; }

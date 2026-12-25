@@ -91,12 +91,15 @@ static_assert(sizeof(unknown510) == 0x0c, "");
 
 // Inferred role: node of the grid tree of the auto mpf resource; original type name unknown.
 // Layout evidence: DrMdoCtlMpfAuto::gridColiRangeChk (1.0.0: 0x71007fd238): the offset of the grid cells at +0x00, the indexes of the two float table entries at +0x04 and +0x06 (halfwords), the
-// word at +0x08 (layer mask in the low 16 bits, grid width in bits 16 to 23, grid depth in bits 24 to 31); the children are 0xc bytes apart (0x71007fd400).
+// word at +0x08 (layer mask in the low 16 bits, grid width in bits 16 to 23, grid depth in bits 24 to 31), read with halfword loads by gridTreeColiCalc (0x71007fc640, 0x71007fc6a4); the children are
+// 0xc bytes apart (0x71007fd400).
 struct MdsMpfAutoTree {
   u32 unknown00; // Inferred role: offset of the grid cells in the grid table; original member name unknown.
   u16 unknown04; // Inferred role: float table entry of the inverse cell size; original member name unknown.
   u16 unknown06; // Inferred role: float table entry of the origin; original member name unknown.
-  u32 unknown08; // Inferred role: layer mask, grid width and grid depth; original member name unknown.
+  u16 unknown08; // Inferred role: layer mask; original member name unknown.
+  u8 unknown0a;  // Inferred role: grid width; original member name unknown.
+  u8 unknown0b;  // Inferred role: grid depth; original member name unknown.
 };
 
 static_assert(offsetof(MdsMpfAutoTree, unknown04) == 0x04, "");
@@ -109,7 +112,7 @@ struct _wkMpfAutoBuff {
   f32 unknown04;                                // Inferred role: maximum z; original member name unknown.
   f32 unknown08;                                // Inferred role: minimum x; original member name unknown.
   f32 unknown0c;                                // Inferred role: minimum z; original member name unknown.
-  const u8 *unknown10;                          // Inferred role: poli data; original member name unknown.
+  const MdsMpfAutoPoli *unknown10;              // Inferred role: poli data; original member name unknown.
   const unknown515 *unknown18;                  // Inferred role: vertices, x and z; original member name unknown.
   const mm::Vec3NA *unknown20;                  // Inferred role: planes, x and z gradients and height; original member name unknown.
   const mm::Vec3NA *unknown28;                  // Inferred role: normals; original member name unknown.
@@ -182,7 +185,11 @@ static_assert(sizeof(MdsMpfAutoHlvPoliTree) == 0x24, "");
 // Inferred role: height and color of a stocked point; original type name unknown.
 struct unknown512 {
   f32 unknown00; // Inferred role: height; original member name unknown.
-  u32 unknown04; // Inferred role: color; original member name unknown.
+  // The game uses both views of the color, as in unknown513: StockTempPoint (0x71007fcd1c) copies the whole word, StockPoint (0x71007fc800) reads its bytes.
+  union {
+    u32 unknown04;        // Inferred role: color word; original member name unknown.
+    unknown516 unknown05; // Inferred role: color bytes; original member name unknown.
+  };
 };
 
 static_assert(sizeof(unknown512) == 0x08, "");
@@ -259,6 +266,10 @@ public:
   void seachInstTree(const MdsMpfAutoPosTree *tree);
   bool StockPoint();
   void autoMpfCalc(bool isFlag, bool isEnable, DrCalcViewWork *view, DrMdoCtlMpfWork *work, DrMdoMpfMan *man);
+  bool ChagPoliCalc(mm::Vec3 *prePos, int index, int level, f32 range, const mm::Vec3 &viewPos);
+  bool ChagPoliCalcRange(mm::Vec3 *prePos, int index, int level, f32 range, const mm::Vec3 &viewPos);
+  bool ChagPoliCalcLayer(mm::Vec3 *prePos, int index, int level, f32 range, const mm::Vec3 &viewPos, int layer);
+  void CreateDisplayList(DrCalcViewWork *view, DrMdoCtlMpfWork *work);
   void getMemWork(_MPFWorkAutoInf *work);
   bool setHeMemWork(int index);
   bool StockWorkPoint();

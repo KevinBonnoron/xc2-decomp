@@ -11,7 +11,6 @@
 #include "gf/data/gf_data_party.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/data/gf_object_type.h"
-#include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
@@ -1840,8 +1839,6 @@ void GfMenuObjCharSelect::SubMenuListener::reciveEvent(const ui::EventData &even
 bool GfMenuObjCharSelect::seqSpUpdateParty() {
   u32 driver = m_menuDriverList->getContents(m_menuDriverList->getIndex(false)).unknown00;
   GfMenuDriverList::PartySetup setup;
-  setup.unknown18 = false;
-  setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
   m_menuDriverList->setupFromParty(setup);
   m_menuDriverList->setIndex(0);
   for (u32 i = 0; i < m_menuDriverList->getSize(); i++) {
@@ -2042,8 +2039,6 @@ u32 GfMenuObjCharSelect::refreshDriver(ui::UIObjectAcc acc, u32 driver) {
 
 void GfMenuObjCharSelect::setupCharSelect(ui::UIObjectAcc &acc, GfMenuDriverList *list, mm::mtl::FixedArray<GfMenuBladeList *, 3> &blades) {
   GfMenuDriverList::PartySetup partySetup;
-  partySetup.unknown18 = false;
-  partySetup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
   list->setupFromParty(partySetup);
   if (list->getSize() != 0) {
     GfMenuReference::setReferenceDriverID(0, list->getContents(0).unknown00);

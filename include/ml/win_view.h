@@ -105,6 +105,8 @@ public:
   bool wkStandbyLogout() override;
   void updateMsg();
   void applyPrio();
+  // Inferred role: sets the back color; original name unknown.
+  void unknown207(const mm::Col4 &color) { unknown514 = color; }
 
   threadval<RENDER_INFO> unknown1b8; // Inferred role: render info; original member name unknown.
   reslist<u32> unknown338;           // Inferred role: render work ids; original member name unknown.
