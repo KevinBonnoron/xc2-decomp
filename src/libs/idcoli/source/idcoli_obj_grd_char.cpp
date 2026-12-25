@@ -2,9 +2,11 @@
 
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
+#include "ml/align.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace idcoli {
@@ -55,10 +57,7 @@ void IDColiObjGrdChar::workClear() {
     }
     unknown88 = 0;
     unknown80 = nullptr;
-    if (unknown70 != nullptr) {
-      mtl::MemManager::deallocate(unknown70, 0, false);
-      unknown70 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown70);
   }
 }
 
@@ -68,7 +67,7 @@ int IDColiObjGrdChar::getWorkSize(const u8 *binary) {
   if (info->unknown34 > 0) {
     const unknown025 *record = reinterpret_cast<const unknown025 *>(binary + info->unknown30 + info->unknown34 * sizeof(unknown026));
     for (int i = 0; i < info->unknown34; i++, record++) {
-      size += (-size & 0xf) + IDColiObjGrand::calcGrandBufferSize(binary + record->unknown04) + sizeof(IDColiObjGrand);
+      size = ml::unknown991<16>(size) + IDColiObjGrand::calcGrandBufferSize(binary + record->unknown04) + sizeof(IDColiObjGrand);
     }
   }
   return size;
@@ -92,7 +91,7 @@ void IDColiObjGrdChar::createWorkBuffer(const u8 *binary, IDColiObj *owner) {
   for (int i = 0; i < info->unknown04; i++, primInfo++) {
     if (primInfo->unknown00 == 5) {
       IDColiObjGrand *object = new (static_cast<u8 *>(unknown70) + offset) IDColiObjGrand();
-      offset += -offset & 0xf;
+      offset = ml::unknown991<16>(offset);
       offset += sizeof(IDColiObjGrand);
       u32 index = primInfo->unknown0c;
       const u8 *grand = binary + records[index].unknown04;

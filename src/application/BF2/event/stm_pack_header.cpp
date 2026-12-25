@@ -3,6 +3,7 @@
 #include "event/memory_manager.h"
 #include "event/pack_header.h"
 #include "fw/fw_render_resource.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
 
@@ -12,12 +13,7 @@ StmPackHeader::StmPackHeader() : unknown08(nullptr) {}
 
 StmPackHeader::~StmPackHeader() { destroy(); }
 
-void StmPackHeader::destroy() {
-  if (unknown08 != nullptr) {
-    unknown08->release();
-    unknown08 = nullptr;
-  }
-}
+void StmPackHeader::destroy() { mm::mtl::safeRelease(unknown08); }
 
 void StmPackHeader::create(mtl::ALLOC_HANDLE handle, const char *path) {
   destroy();

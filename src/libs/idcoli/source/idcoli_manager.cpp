@@ -7,6 +7,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace ml {
@@ -72,18 +73,9 @@ IDColiManager::IDColiManager(ml::Scn *scn, mtl::ALLOC_HANDLE handle, u32 size) {
 
 IDColiManager::~IDColiManager() {
   release();
-  if (m_gblIdTbl != nullptr) {
-    mtl::MemManager::deallocate(m_gblIdTbl, 0, false);
-    m_gblIdTbl = nullptr;
-  }
-  if (unknownd8[0] != nullptr) {
-    delete unknownd8[0];
-    unknownd8[0] = nullptr;
-  }
-  if (unknownd8[1] != nullptr) {
-    delete unknownd8[1];
-    unknownd8[1] = nullptr;
-  }
+  MTL_SAFE_FREE(m_gblIdTbl);
+  MTL_SAFE_DELETE(unknownd8[0]);
+  MTL_SAFE_DELETE(unknownd8[1]);
   if (m_ALLOC_HANDLE.isValid()) {
     mtl::MemManager::erase(m_ALLOC_HANDLE);
     m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();

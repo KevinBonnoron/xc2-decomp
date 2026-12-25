@@ -153,4 +153,8 @@ struct alignas(16) Vec3 {
   f32 z;
 };
 
+// Scales a copy in place. Evidence: gf::GfComBehaviorPc::integrateMoveNormal (1.0.0: 0x7100568128); operator* leaves the debug values of its constructor's parameters on the products, which moves
+// the z product to another register.
+inline Vec3 operator*(f32 scale, const Vec3 &vector) { return Vec3(vector) *= scale; }
+
 } // namespace mm

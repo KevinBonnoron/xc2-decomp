@@ -7,14 +7,9 @@
 #include "framework/reference_frame.h"
 #include "gf/object/component/gf_component.h"
 #include "mm_mtl/intrusive_ptr.h"
+#include "mm_mtl/rtti.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
-
-namespace mm {
-namespace mtl {
-class RTTI;
-} // namespace mtl
-} // namespace mm
 
 namespace gf {
 
@@ -90,6 +85,14 @@ public:
   // GfComBehaviorPc::warpBattle (0x7100567b5c) and warpExternal (0x7100567dbc). Taking the component keeps the game's null test of the caller's getComponent<GfComCollider>(), see
   // UpdatableObject::getComponent.
   fw::ColiObject *unknown001() const { return unknown18[0]; }
+  // Inferred role: the first collision object as a moving one, nullptr without one; original name unknown.
+  fw::ColiMoveObject *unknown002() const {
+    fw::ColiObject *coli = unknown18[0];
+    if (coli != nullptr) {
+      return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
+    }
+    return nullptr;
+  }
 
   mm::mtl::Vector<fw::ColiObject *> unknown18;   // Inferred role: colis; original member name unknown.
   UserData m_userData;                           // Inferred role: user data; original member name unknown.

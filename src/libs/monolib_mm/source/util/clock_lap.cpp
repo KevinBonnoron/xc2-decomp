@@ -1,4 +1,5 @@
 #include "ml/clock_lap.h"
+#include "mtl/mem_release.h"
 
 #include "ml/dev_clock.h"
 #include "mtl/alloc_handle.h"
@@ -6,12 +7,7 @@
 
 namespace ml {
 
-ClockLap::~ClockLap() {
-  if (m_buffer != nullptr) {
-    mtl::MemManager::deallocate(m_buffer, 0, false);
-    m_buffer = nullptr;
-  }
-}
+ClockLap::~ClockLap() { MTL_SAFE_FREE(m_buffer); }
 
 void ClockLap::setup(mtl::ALLOC_HANDLE handle, u32 lapMax) {
   m_buffer = mtl::MemManager::allocate(handle, lapMax * (sizeof(s64) * 2 + sizeof(u32)), 8, false, "no name", 0);

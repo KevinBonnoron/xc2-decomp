@@ -1,6 +1,7 @@
 // No game string names this file: named after its header, like the other dr_pixl_* sources of this directory.
 #include "dr/dr_pixl_mem_man.h"
 #include "grlib/cglib_texture.h"
+#include "ml/align.h"
 
 template mm::mtl::PtrSingleton<ml::DrPixlMemMan>::~PtrSingleton();
 
@@ -15,9 +16,9 @@ u32 DrPixlMemMan::getImgSize(u32 &offset, u32 width, u32 height, GrlSurfaceForma
   u32 size;
   u32 alignment;
   grlib::CGLibTexture::getDefPixelSize(size, alignment, width, height, mipmap, format);
-  offset += (alignment - offset % alignment) % alignment;
+  unknown992(offset, alignment);
   u32 start = offset;
-  size += (alignment - size % alignment) % alignment;
+  unknown992(size, alignment);
   offset += size;
   return start;
 }
@@ -27,9 +28,9 @@ u32 DrPixlMemMan::getCubeMapArrayImgSize(u32 &offset, u32 width, u32 height, u32
   u32 size;
   u32 alignment;
   grlib::CGLibTexture::getArrayCubePixelSize(size, alignment, width, height, slice, mipmap, format);
-  offset += (alignment - offset % alignment) % alignment;
+  unknown992(offset, alignment);
   u32 start = offset;
-  size += (alignment - size % alignment) % alignment;
+  unknown992(size, alignment);
   offset += size;
   return start;
 }
@@ -39,9 +40,9 @@ u32 DrPixlMemMan::getDepthSize(u32 &offset, u32 width, u32 height, GrlDepthForma
   u32 size;
   u32 alignment;
   grlib::CGLibTexture::getDepthPixelSize(size, alignment, width, height, format);
-  offset += (alignment - offset % alignment) % alignment;
+  unknown992(offset, alignment);
   u32 start = offset;
-  size += (alignment - size % alignment) % alignment;
+  unknown992(size, alignment);
   offset += size;
   return start;
 }

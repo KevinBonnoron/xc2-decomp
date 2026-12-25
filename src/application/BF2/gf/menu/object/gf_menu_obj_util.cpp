@@ -187,7 +187,7 @@ static const char *unknown079[] = {"DamageDown", "DamageUP", "HealUP", "AutoHate
 static const char *unknown080[] = {"DamageDownNum", "DamageUPNum", "HealUPNum", "AutoHateNum", "ArtsHateNum"};
 
 s16 GfMenuObjUtil::getBtnIconNumber(u32 button) {
-  for (u32 i = 0; i < sizeof(unknown081) / sizeof(unknown081[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown081); i++) {
     if ((button & unknown081[i].unknown00) != 0) {
       return unknown081[i].unknown04;
     }
@@ -196,7 +196,7 @@ s16 GfMenuObjUtil::getBtnIconNumber(u32 button) {
 }
 
 u32 GfMenuObjUtil::getPadSelectIconNumber(u32 select) {
-  for (u32 i = 0; i < sizeof(unknown082) / sizeof(unknown082[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown082); i++) {
     if (unknown082[i].unknown00 == select) {
       return unknown082[i].unknown04;
     }
@@ -1372,12 +1372,12 @@ bool GfMenuObjUtil::checkCCStart(GfMenuCallContext *context) { return context !=
 bool GfMenuObjUtil::checkCCNext(GfMenuCallContext *context, u32 menu) { return context != nullptr && context->unknown10 == menu; }
 
 u32 GfMenuObjUtil::convIdeaPointToLevel(u32 point) {
-  for (u32 level = 0; level < sizeof(unknown083) / sizeof(unknown083[0]); level++) {
+  for (u32 level = 0; level < ARRAY_COUNT(unknown083); level++) {
     if (point < unknown083[level]) {
       return level;
     }
   }
-  return sizeof(unknown083) / sizeof(unknown083[0]);
+  return ARRAY_COUNT(unknown083);
 }
 
 u32 GfMenuObjUtil::playSE(u32 id) {
@@ -1400,7 +1400,7 @@ u32 GfMenuObjUtil::playSE(const char *name) {
 u32 GfMenuObjUtil::playSECommonDecide() { return playSE(MENU_SE_UNKNOWN_1); }
 
 u32 GfMenuObjUtil::playSECommon(u32 type) {
-  if (type < sizeof(unknown084) / sizeof(unknown084[0])) {
+  if (type < ARRAY_COUNT(unknown084)) {
     return playSE(unknown084[type]);
   }
   return 0;
@@ -1579,7 +1579,7 @@ int GfMenuObjUtil::getDriverClassBuffRatio(u32 driverClass, u32 index) {
   int value;
   do {
     do {
-      if (i >= sizeof(unknown079) / sizeof(unknown079[0])) {
+      if (i >= ARRAY_COUNT(unknown079)) {
         return 0;
       }
       if (i == 3 || i == 4) {
@@ -1603,7 +1603,7 @@ u32 GfMenuObjUtil::getDriverClassBuffType(u32 driverClass, u32 index) {
   int value;
   do {
     do {
-      if (i >= sizeof(unknown079) / sizeof(unknown079[0])) {
+      if (i >= ARRAY_COUNT(unknown079)) {
         return 0;
       }
       if (i == 3 || i == 4) {
@@ -1623,7 +1623,7 @@ u32 GfMenuObjUtil::getDriverClassBuffLv(u32 driverClass, u32 index) {
     return 0;
   }
   u32 count = 0;
-  for (u32 i = 0; i < sizeof(unknown079) / sizeof(unknown079[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown079); i++) {
     if (Bdat::getVal(bdat, unknown079[i], driverClass).valueS8 != 0) {
       if (count == index) {
         return Bdat::getVal(bdat, unknown080[i], driverClass).valueU8;

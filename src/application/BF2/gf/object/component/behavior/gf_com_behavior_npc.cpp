@@ -258,10 +258,7 @@ bool GfComBehaviorNpc::isNullNpc() const { return !GfAssetManager::isExist(GfObj
 fw::ColiMoveObject *GfComBehaviorNpc::getColiObject() const {
   GfComCollider *collider = unknown08->getComponent<GfComCollider>();
   if (collider != nullptr) {
-    fw::ColiObject *coli = collider->unknown18[0];
-    if (coli != nullptr) {
-      return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
-    }
+    return collider->unknown002();
   }
 
   return nullptr;

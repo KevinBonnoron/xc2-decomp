@@ -1,4 +1,5 @@
 #include "ml/dev_font.h"
+#include "mtl/mem_release.h"
 
 #include "ml/cache_draw.h"
 #include "ml/dev_font_layer.h"
@@ -208,10 +209,7 @@ void DevFont::wkUpdate() {
   }
   for (reslist<IDevFontInfo *>::iterator it = unknown1c8.begin(); it != unknown1c8.end(); ++it) {
     if ((*it)->unknown50()) {
-      if (*it != nullptr) {
-        delete *it;
-        *it = nullptr;
-      }
+      MTL_SAFE_DELETE(*it);
       unknown1c8.erase(it);
       break;
     }
@@ -242,10 +240,7 @@ bool DevFont::wkStandbyLogout() {
   }
   releaseFont();
   for (reslist<IDevFontInfo *>::iterator it = unknown1c8.begin(); it != unknown1c8.end(); ++it) {
-    if (*it != nullptr) {
-      delete *it;
-      *it = nullptr;
-    }
+    MTL_SAFE_DELETE(*it);
   }
   unknown1c8.clear();
   return WorkObj::wkStandbyLogout();

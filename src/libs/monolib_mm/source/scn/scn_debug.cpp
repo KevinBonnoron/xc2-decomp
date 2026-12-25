@@ -1,4 +1,5 @@
 #include "scn/scn_debug.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -19,12 +20,7 @@ class EventView;
 
 ScnDebug::ScnDebug(Scn *scn, mtl::ALLOC_HANDLE mem) : m_scn(scn), m_manipulator(nullptr), _20(-1), _28(nullptr), _30(true) { m_manipulator = new (mem) ScnDebugManipu(scn); }
 
-ScnDebug::~ScnDebug() {
-  if (m_manipulator != nullptr) {
-    delete m_manipulator;
-    m_manipulator = nullptr;
-  }
-}
+ScnDebug::~ScnDebug() { MTL_SAFE_DELETE(m_manipulator); }
 
 mtl::ALLOC_HANDLE ScnDebug::getMem() const { return MlMem::getProductMem(); }
 
@@ -153,10 +149,7 @@ void ScnDebug::clrManipulator() { m_manipulator->clear(); }
 
 void ScnDebugManipu::clear() {
   CS cs(m_criticalSection);
-  if (m_scnDebugManipuObj != nullptr) {
-    delete m_scnDebugManipuObj;
-    m_scnDebugManipuObj = nullptr;
-  }
+  MTL_SAFE_DELETE(m_scnDebugManipuObj);
 }
 
 const AttrTransform *ScnDebug::getManipuTrans(bool isBack) const {

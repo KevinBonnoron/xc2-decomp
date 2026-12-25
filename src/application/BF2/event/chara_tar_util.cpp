@@ -43,18 +43,6 @@ mm::Vec3 CharaTarUtil::getCharaEyePos(gf::GF_OBJ_HANDLE *handle) {
 
 f32 CharaTarUtil::getCharaEyeRotY(gf::GF_OBJ_HANDLE *handle) { return mm::quatToEuler(gf::GfObjUtil::getObj(handle)->getComponent<gf::GfComTransform>()->getRotation()).y; }
 
-// Inferred role: the angle brought into [-pi, pi] by whole turns (the four angles of calcTarget and the two of calcWeight; 300 and 116 instructions with it, the same as written
-// out); original name unknown.
-static f32 unknown001(f32 angle) {
-  while (angle < -3.1415927f) {
-    angle += 6.2831855f;
-  }
-  while (angle > 3.1415927f) {
-    angle -= 6.2831855f;
-  }
-  return angle;
-}
-
 // The target seen from `position` and from `eyePosition` as a direction and a length each; the result is the point `target` plus the interpolation (by `weight`) of the two, turned
 // by the pitch and yaw that come from the angles of the two directions, with a zero roll (0x71000b7f98, 300 instructions, no difference).
 mm::Vec3 CharaTarUtil::calcTarget(const mm::Vec3 &position, const mm::Vec3 &eyePosition, f32 weight, const mm::Vec3 &target, f32 rotation) {
@@ -72,10 +60,10 @@ mm::Vec3 CharaTarUtil::calcTarget(const mm::Vec3 &position, const mm::Vec3 &eyeP
   f32 posPitch = atan2f(posDir.y, posDir.unknown008());
   f32 eyeYaw = -atan2f(eyeDir.x, -eyeDir.z) - rotation;
   f32 eyePitch = atan2f(eyeDir.y, eyeDir.unknown008());
-  posPitch = unknown001(posPitch);
-  posYaw = unknown001(posYaw);
-  eyePitch = unknown001(eyePitch);
-  eyeYaw = unknown001(eyeYaw);
+  mm::unknown028(posPitch);
+  mm::unknown028(posYaw);
+  mm::unknown028(eyePitch);
+  mm::unknown028(eyeYaw);
   // The two angle differences are taken before they are weighted (the game subtracts pitch and yaw side by side), the length is interpolated last and the rotation is added to the yaw
   // after the three weighted terms: every other order of these statements measured 9 to 100 rows against the game's schedule (this one 0).
   f32 pitchDelta = eyePitch - posPitch;
@@ -94,8 +82,8 @@ mm::Vec3 CharaTarUtil::calcWeight(const mm::Vec3 &position, const mm::Vec3 &targ
   mm::Vec3 diff = target - position;
   f32 yaw = -atan2f(diff.x, -diff.z) - rotation;
   f32 pitch = atan2f(diff.y, diff.unknown008());
-  pitch = unknown001(pitch);
-  yaw = unknown001(yaw);
+  mm::unknown028(pitch);
+  mm::unknown028(yaw);
   mm::clampRef(pitch, -0.5235988f, 0.5235988f);
   mm::clampRef(yaw, -1.5707964f, 1.5707964f);
   mm::Vec3 weight(pitch / 0.5235988f, yaw / 1.5707964f, 0.0f);

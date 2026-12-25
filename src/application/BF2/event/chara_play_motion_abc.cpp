@@ -12,6 +12,7 @@
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/singleton.h"
@@ -64,7 +65,7 @@ void CharaPlayMotionABC::updateBlend(gf::GfObj *obj, f32 weightA, f32 weightB, f
   case 1: {
     f32 delta = 1.0f;
     if (weightB >= 0.0f) {
-      delta = 1.0f / (weightB > 1.0f ? weightB : 1.0f);
+      delta = 1.0f / mm::max(1.0f, weightB);
     }
     f32 rate = unknown64;
     unknown001(unknown64, rate, delta);
@@ -73,7 +74,7 @@ void CharaPlayMotionABC::updateBlend(gf::GfObj *obj, f32 weightA, f32 weightB, f
   case 2: {
     f32 delta = 0.1f;
     if (weightC >= 0.0f) {
-      delta = 1.0f / (weightC > 1.0f ? weightC : 1.0f);
+      delta = 1.0f / mm::max(1.0f, weightC);
     }
     f32 rate = unknown64;
     unknown001(unknown64, rate, delta);

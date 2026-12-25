@@ -1,4 +1,5 @@
 #include "ml/scn.h"
+#include "mtl/mem_release.h"
 
 #include "ml/cache_draw.h"
 #include "ml/critical_section.h"
@@ -78,19 +79,10 @@ void Scn::term() {
     WorkCpu::releaseGroupHandle(unknownb4);
     unknownb4 = -1;
   }
-  if (m_scnPoolObj != nullptr) {
-    delete m_scnPoolObj;
-    m_scnPoolObj = nullptr;
-  }
+  MTL_SAFE_DELETE(m_scnPoolObj);
   WorkCpu::runThread(WorkCpu::getRenderCPUID(), thRenderKillTerminate, this, nullptr, nullptr, true, WKCPU_SYNC_UNKNOWN_0);
-  if (m_scnCamMan != nullptr) {
-    delete m_scnCamMan;
-    m_scnCamMan = nullptr;
-  }
-  if (m_scnDebug != nullptr) {
-    delete m_scnDebug;
-    m_scnDebug = nullptr;
-  }
+  MTL_SAFE_DELETE(m_scnCamMan);
+  MTL_SAFE_DELETE(m_scnDebug);
   for (FileResTh **it = unknowncf0.begin(); it != unknowncf0.end(); it++) {
     if (*it != nullptr) {
       (*it)->Release();
@@ -98,14 +90,8 @@ void Scn::term() {
     }
   }
   unknowncf0.clear();
-  if (unknownce0 != nullptr) {
-    delete unknownce0;
-    unknownce0 = nullptr;
-  }
-  if (unknownce8 != nullptr) {
-    delete unknownce8;
-    unknownce8 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknownce0);
+  MTL_SAFE_DELETE(unknownce8);
   if (m_ALLOC_HANDLE.isValid()) {
     mtl::MemManager::erase(m_ALLOC_HANDLE);
     m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
@@ -258,10 +244,7 @@ void Scn::setDeleteRender() {
 
 u32 Scn::thRenderKillTerminate(void *argument, void *userData) {
   Scn *scn = static_cast<Scn *>(argument);
-  if (scn->unknown38 != nullptr) {
-    delete scn->unknown38;
-    scn->unknown38 = nullptr;
-  }
+  MTL_SAFE_DELETE(scn->unknown38);
   return 0;
 }
 

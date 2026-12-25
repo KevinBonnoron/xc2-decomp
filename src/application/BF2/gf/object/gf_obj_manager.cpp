@@ -255,7 +255,7 @@ bool GfObjManager::isInitialized() {
 int GfObjManager::getObjectNum(u32 objectType) { return s_pThis->m_objectNum[objectType]; }
 
 int GfObjManager::getGfObjCapacity(u32 objectType) {
-  if (objectType >= sizeof(unknown042) / sizeof(unknown042[0])) {
+  if (objectType >= ARRAY_COUNT(unknown042)) {
     return -1;
   }
   if (objectType == OBJECT_TYPE_MOB && get() != nullptr && !GfGameManager::isPlayEvent()) {

@@ -4,6 +4,7 @@
 #include "dr/dr_res_fetch.h"
 #include "dr/dr_shd_lgt_dynamic.h"
 #include "grlib/cglib_dbl_uniform_block.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_math/mm_vec4.h"
 #include "types.h"
 
@@ -51,18 +52,16 @@ public:
 
   // Inferred role: pnt light entry of the light buffer; original type name unknown.
   struct unknown003 {
-    f32 unknown00; // Inferred role: color r; original member name unknown.
-    f32 unknown04; // Inferred role: color g; original member name unknown.
-    f32 unknown08; // Inferred role: color b; original member name unknown.
-    f32 unknown0c; // Inferred role: spot param 0; original member name unknown.
-    f32 unknown10; // Inferred role: view position x; original member name unknown.
-    f32 unknown14; // Inferred role: view position y; original member name unknown.
-    f32 unknown18; // Inferred role: view position z; original member name unknown.
-    f32 unknown1c; // Inferred role: size; original member name unknown.
-    f32 unknown20; // Inferred role: reciprocal size factor; original member name unknown.
-    f32 unknown24; // Inferred role: cleared; original member name unknown.
-    f32 unknown28; // Inferred role: spot param 1; original member name unknown.
-    f32 unknown2c; // Inferred role: intensity; original member name unknown.
+    f32 unknown00;        // Inferred role: color r; original member name unknown.
+    f32 unknown04;        // Inferred role: color g; original member name unknown.
+    f32 unknown08;        // Inferred role: color b; original member name unknown.
+    f32 unknown0c;        // Inferred role: spot param 0; original member name unknown.
+    mm::Vec3NA unknown10; // Inferred role: view position; original member name unknown.
+    f32 unknown1c;        // Inferred role: size; original member name unknown.
+    f32 unknown20;        // Inferred role: reciprocal size factor; original member name unknown.
+    f32 unknown24;        // Inferred role: cleared; original member name unknown.
+    f32 unknown28;        // Inferred role: spot param 1; original member name unknown.
+    f32 unknown2c;        // Inferred role: intensity; original member name unknown.
   };
 
   // Inferred role: cluster parameter block of the shaders; original type name unknown.
@@ -80,22 +79,32 @@ public:
 
   // Inferred role: spt light entry of the light buffer; original type name unknown.
   struct unknown005 {
-    f32 unknown00; // Inferred role: color r; original member name unknown.
-    f32 unknown04; // Inferred role: color g; original member name unknown.
-    f32 unknown08; // Inferred role: color b; original member name unknown.
-    f32 unknown0c; // Inferred role: light value; original member name unknown.
-    f32 unknown10; // Inferred role: view position x; original member name unknown.
-    f32 unknown14; // Inferred role: view position y; original member name unknown.
-    f32 unknown18; // Inferred role: view position z; original member name unknown.
-    f32 unknown1c; // Inferred role: size; original member name unknown.
-    f32 unknown20; // Inferred role: cosine of the half angle; original member name unknown.
-    f32 unknown24; // Inferred role: reciprocal of the cosine difference; original member name unknown.
-    f32 unknown28; // Inferred role: spot param 1; original member name unknown.
-    f32 unknown2c; // Inferred role: color intensity; original member name unknown.
-    f32 unknown30; // Inferred role: view direction x; original member name unknown.
-    f32 unknown34; // Inferred role: view direction y; original member name unknown.
-    f32 unknown38; // Inferred role: view direction z; original member name unknown.
-    f32 unknown3c; // Inferred role: reciprocal size; original member name unknown.
+    f32 unknown00;        // Inferred role: color r; original member name unknown.
+    f32 unknown04;        // Inferred role: color g; original member name unknown.
+    f32 unknown08;        // Inferred role: color b; original member name unknown.
+    f32 unknown0c;        // Inferred role: light value; original member name unknown.
+    mm::Vec3NA unknown10; // Inferred role: view position; original member name unknown.
+    f32 unknown1c;        // Inferred role: size; original member name unknown.
+    f32 unknown20;        // Inferred role: cosine of the half angle; original member name unknown.
+    f32 unknown24;        // Inferred role: reciprocal of the cosine difference; original member name unknown.
+    f32 unknown28;        // Inferred role: spot param 1; original member name unknown.
+    f32 unknown2c;        // Inferred role: color intensity; original member name unknown.
+    mm::Vec3NA unknown30; // Inferred role: view direction; original member name unknown.
+    f32 unknown3c;        // Inferred role: reciprocal size; original member name unknown.
+  };
+
+  // Inferred role: entry of the pointer list of a cluster; original type name unknown.
+  struct unknown006 {
+    u32 unknown00; // Inferred role: first light list entry; original member name unknown.
+    u32 unknown04; // Inferred role: light counts, pnt in the low half and spt in the high half; original member name unknown.
+    // With a named member, an array member or a helper in place of this operator, updateCluster has 1021 to 1023 instructions against 1019.
+    u32 operator[](u32 index) const { return (&unknown00)[index]; }
+  };
+
+  // Inferred role: node of the light list of a cluster; original type name unknown.
+  struct unknown008 {
+    unknown008 *unknown00; // Inferred role: next node; original member name unknown.
+    u16 unknown08;         // Inferred role: light index; original member name unknown.
   };
 
   DrShdLgtClustered(DrMan *drMan, bool isLowResolution);
@@ -133,6 +142,7 @@ public:
   void setLightListData(u32 index, int data);
   u8 getLightListData(u32 index);
   void endLightList();
+  bool isSameLightList(const u32 &first, u32 second, u32 total);
   void render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) override;
   void debugRender() override;
   void ssboBiteSwap();
@@ -148,11 +158,11 @@ public:
   u32 unknown66c;          // Inferred role: remaining size of the spt light buffer; original member name unknown.
   void *unknown670;        // Inferred role: pnt light buffer position; original member name unknown.
   void *unknown678;        // Inferred role: spt light buffer position; original member name unknown.
-  void **unknown680;       // Inferred role: pnt light list of each cluster; original member name unknown.
-  void **unknown688;       // Inferred role: spt light list of each cluster; original member name unknown.
+  unknown008 **unknown680; // Inferred role: pnt light list of each cluster; original member name unknown.
+  unknown008 **unknown688; // Inferred role: spt light list of each cluster; original member name unknown.
   u32 unknown690;          // Inferred role: light list node count; original member name unknown.
   u32 unknown694;          // Inferred role: light list node maximum; original member name unknown.
-  void *unknown698;        // Inferred role: light list nodes; original member name unknown.
+  unknown008 *unknown698;  // Inferred role: light list nodes; original member name unknown.
   DrResFetch m_drResFetch; // Inferred role: light vertex fetch; original member name unknown.
 };
 

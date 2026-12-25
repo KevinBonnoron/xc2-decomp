@@ -11,7 +11,6 @@
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col3.h"
@@ -109,7 +108,7 @@ GmkWarp::GmkWarp() : _48(), m_distCond(), unknown6c(false), unknown6d(true) {
 
 void GmkWarp::create(const CreateInfo &info) {
   AGmkBase::create(info);
-  f32 iconDistance = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1_3, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 iconDistance = unknown921(WILDCARD_UNKNOWN_1_3);
   m_distCond.unknown00 = iconDistance * iconDistance;
 }
 
@@ -128,9 +127,7 @@ void GmkWarp::clearIcons() {
 void GmkWarp::clearGobInsts() {
   for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
     if (unknown50[i] != gf::unknown020) {
-      unbindToGameObj(unknown50[i]);
-      gf::GfObjUtil::destroy(unknown50[i]);
-      unknown50[i] = gf::unknown020;
+      unknown098(unknown50[i]);
     }
   }
 }

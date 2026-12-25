@@ -1,15 +1,12 @@
 #include "gmk/gmk_climbing.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
-#include "bdat.h"
 #include "fw/fw_coli_check.h"
-#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
-#include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_field_icon.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_mtl/reference_object.h"
 
 namespace gmk {
@@ -19,9 +16,8 @@ template bool TGmkList<GmkClimbing, GmkClimbing::BdatInfo, 1112362051u, 2u, GmkC
 constexpr int WILDCARD_UNKNOWN_37 = 37; // Inferred role: wildcard climbing icon height row; original name unknown.
 
 void GmkClimbing::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+  m_questFlagCond = QuestFlagCond(bdat, id);
   unknown00 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
   m_bootedGmkCond = BootedGmkCond(bdat, id, "OP_");
   unknown02 = bdat.getValCheck("climiconRadius", id, BDAT_TYPE_UNKNOWN_2);
@@ -45,12 +41,9 @@ bool GmkClimbing::BdatInfo::isPopCondMatched() const {
 
 GmkType GmkClimbing::getGmkType() const { return GMK_TYPE; }
 
-// The game's updateIconPos (0x710061cfa0, called from nowhere else in the binary) is what create inlines at 0x710061cf0c. Defined inline
-// because the out-of-line copy does not match: it only differs in the operand order of the fadd (fadd s0, s1, s0 in the game, fadd s0, s0, s1
-// here; 98 permuter candidates and the source orders found nothing). The standalone copy stays a target (check lists it as TODO).
-inline void GmkClimbing::updateIconPos() {
+void GmkClimbing::updateIconPos() {
   unknown50 = m_createBaseInfo.m_xform->unknown00;
-  unknown50.y += Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_37, BDAT_TYPE_UNKNOWN_8).valueF32;
+  unknown50.y += unknown921(WILDCARD_UNKNOWN_37);
 }
 
 void GmkClimbing::create(const CreateInfo &info) {
@@ -93,7 +86,7 @@ void GmkClimbing::createIcon() {
   unknown48 = gf::GfMenuCallContext::create();
   gf::GfMenuObjFieldIcon::OpenParam param;
   const int unknown001 = 38; // Inferred role: wildcard data column of the climbing icon; original name unknown.
-  param.unknown00 = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 1, unknown001, BDAT_TYPE_UNKNOWN_2).valueU16;
+  param.unknown00 = unknown922(unknown001);
   param.unknown10 = unknown50;
   gf::GfMenuObjFieldIcon::open(unknown48, param);
 }

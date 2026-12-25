@@ -61,7 +61,7 @@ u16 sjisToUTF16(u32 code) {
     return code;
   }
   u32 low = 0;
-  u32 high = sizeof(unknown001) / sizeof(u16) / 2;
+  u32 high = ARRAY_COUNT(unknown001) / 2;
   u32 count = high;
   while (count > 16) {
     count /= 2;
@@ -141,7 +141,7 @@ bool mlUTF16toSJIS(char *destination, size_t destinationSize, const u16 *source)
     u16 code = ch;
     if (ch >= 0x80) {
       code = 0xffff;
-      for (size_t i = 0; i < sizeof(unknown001) / sizeof(u16) / 2; i++) {
+      for (size_t i = 0; i < ARRAY_COUNT(unknown001) / 2; i++) {
         if (unknown001[i * 2 + 1] == ch) {
           code = unknown001[i * 2];
           break;
@@ -224,7 +224,7 @@ u16 *mlGetUTF16(const char *source) {
   // The game has a function-local buffer here, but no symbol names it; the original name is unknown.
   static u16 unknown003[3][512];
   u16 *buffer = unknown003[unknown002()];
-  mlSJIStoUTF16(buffer, sizeof(unknown003[0]) / sizeof(u16), source);
+  mlSJIStoUTF16(buffer, ARRAY_COUNT(unknown003[0]), source);
   return buffer;
 }
 
@@ -233,7 +233,7 @@ u16 *mlGetUTF16ByUTF8(const char *source) {
   // The game has a function-local buffer here, but no symbol names it; the original name is unknown.
   static u16 unknown003[3][512];
   u16 *buffer = unknown003[unknown002()];
-  mlUTF8toUTF16(buffer, sizeof(unknown003[0]) / sizeof(u16), source);
+  mlUTF8toUTF16(buffer, ARRAY_COUNT(unknown003[0]), source);
   return buffer;
 }
 

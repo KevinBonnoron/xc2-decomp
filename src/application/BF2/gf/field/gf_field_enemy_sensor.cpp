@@ -81,11 +81,7 @@ bool GfFieldEnemySensor::isPlayerEnter() const {
 
 f32 GfFieldEnemySensor::getEyeRadiusSq() const {
   f32 rate = static_cast<f32>(GfGameManager::getOwnerBonus()->unknown00[OWNER_BONUS_UNKNOWN_9]) * -0.01f + 1.0f;
-  if (rate < 0.5f) {
-    rate = 0.5f;
-  } else if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  mm::clampRef(rate, 0.5f, 1.0f);
 
   return unknown90 * rate * rate;
 }
@@ -157,11 +153,7 @@ void GfFieldEnemySensor::update(GF_OBJ_HANDLE *handle, const IGfBehFieldOwner &o
     mm::Vec3 delta = playerPos - transform.unknown00;
     f32 distanceSq = delta.unknown005(delta);
     f32 rate = static_cast<f32>(GfGameManager::getOwnerBonus()->unknown00[OWNER_BONUS_UNKNOWN_9]) * -0.01f + 1.0f;
-    if (rate < 0.5f) {
-      rate = 0.5f;
-    } else if (rate > 1.0f) {
-      rate = 1.0f;
-    }
+    mm::clampRef(rate, 0.5f, 1.0f);
     f32 radiusSq = unknown90 * rate * rate;
     unknown98 = distanceSq <= radiusSq;
     if (distanceSq > 0.000001f) {

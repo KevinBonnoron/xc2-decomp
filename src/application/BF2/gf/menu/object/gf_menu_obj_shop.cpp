@@ -48,6 +48,7 @@
 #include "gf/util/gf_item_util.h"
 #include "gf/util/gf_shop_util.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/delegate.h"
@@ -55,7 +56,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -139,43 +139,23 @@ void GfMenuObjShop::initialize() {
 // __LINE__ must be 254 as in the original file: it is the line argument of operator new.
 #line 254
     MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    mainListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-    if (mainListener != nullptr) {
-      mainListener->release();
-    }
+    unknown172(main, mainListener);
 // __LINE__ must be 257 as in the original file: it is the line argument of operator new.
 #line 257
     SubListener *storeSubListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubListener(this);
-    storeSubListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_store"), storeSubListener);
-    if (storeSubListener != nullptr) {
-      storeSubListener->release();
-    }
+    unknown179(main, "LAY_store", storeSubListener);
 // __LINE__ must be 258 as in the original file: it is the line argument of operator new.
 #line 258
     SubListener *innSubListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubListener(this);
-    innSubListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_inn"), innSubListener);
-    if (innSubListener != nullptr) {
-      innSubListener->release();
-    }
+    unknown179(main, "LAY_inn", innSubListener);
 // __LINE__ must be 259 as in the original file: it is the line argument of operator new.
 #line 259
     SubListener *orbSubListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubListener(this);
-    orbSubListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_orb"), orbSubListener);
-    if (orbSubListener != nullptr) {
-      orbSubListener->release();
-    }
+    unknown179(main, "LAY_orb", orbSubListener);
 // __LINE__ must be 260 as in the original file: it is the line argument of operator new.
 #line 260
     SubListener *exchangeSubListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubListener(this);
-    exchangeSubListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_exchange"), exchangeSubListener);
-    if (exchangeSubListener != nullptr) {
-      exchangeSubListener->release();
-    }
+    unknown179(main, "LAY_exchange", exchangeSubListener);
     for (u32 i = 0; i < 26; i++) {
       unknown168[i] = gf::unknown160();
     }
@@ -186,11 +166,7 @@ void GfMenuObjShop::initialize() {
 // __LINE__ must be 279 as in the original file: it is the line argument of operator new.
 #line 279
       CommonListener *commonListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CommonListener(this);
-      commonListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(common.unknown10, commonListener);
-      if (commonListener != nullptr) {
-        commonListener->release();
-      }
+      unknown172(common, commonListener);
       GfMenuShopAdapter::createFromReference(common.searchChild("TXT_shop_name"), 0, unknown168[0], false);
       GfMenuShopAdapter::createFromReference(common.searchChild("TXT_shop_name_quest"), 0, unknown168[0], false);
       GfMenuShopAdapter::createFromReference(common.searchChild("TXT_index"), 1, unknown168[0], false);
@@ -317,46 +293,26 @@ void GfMenuObjShop::initialize() {
 // __LINE__ must be 507 as in the original file: it is the line argument of operator new.
 #line 507
       StoreActListener *actListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) StoreActListener(this);
-      actListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(store.searchChild("LAY_store_action"), actListener);
-      if (actListener != nullptr) {
-        actListener->release();
-      }
+      unknown179(store, "LAY_store_action", actListener);
 // __LINE__ must be 508 as in the original file: it is the line argument of operator new.
 #line 508
       StoreListListener *listListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) StoreListListener(this);
-      listListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(store.searchChild("LAY_store_list"), listListener);
-      if (listListener != nullptr) {
-        listListener->release();
-      }
+      unknown179(store, "LAY_store_list", listListener);
 // __LINE__ must be 509 as in the original file: it is the line argument of operator new.
 #line 509
       SellListListener *sellListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SellListListener(this);
-      sellListListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(store.searchChild("LAY_store_sell"), sellListListener);
-      if (sellListListener != nullptr) {
-        sellListListener->release();
-      }
+      unknown179(store, "LAY_store_sell", sellListListener);
 // __LINE__ must be 510 as in the original file: it is the line argument of operator new.
 #line 510
       SellFilterListener *sellFilterListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SellFilterListener(this);
-      sellFilterListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(store.searchChild("LAY_store_sell_filter"), sellFilterListener);
-      if (sellFilterListener != nullptr) {
-        sellFilterListener->release();
-      }
+      unknown179(store, "LAY_store_sell_filter", sellFilterListener);
     }
     {
       ui::UIObjectAcc inn(main.searchChild("LAY_inn"));
 // __LINE__ must be 520 as in the original file: it is the line argument of operator new.
 #line 520
       InnActListener *innActListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) InnActListener(this);
-      innActListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(inn.searchChild("LAY_inn_action"), innActListener);
-      if (innActListener != nullptr) {
-        innActListener->release();
-      }
+      unknown179(inn, "LAY_inn_action", innActListener);
       GfMenuReferenceAdapter::create(inn.searchChild("TXT_inn_action_money@01"), unknown168[3], true);
       GfMenuReferenceAdapter::create(inn.searchChild("TXT_inn_action_money@02"), unknown168[4], true);
       GfMenuObjUtil::createSyncPlugin(inn.searchSibiling("IMG_inn_action_cursor_base"), inn.searchSibiling("LAY_inn_action_cursor"), 0x22);
@@ -428,19 +384,11 @@ void GfMenuObjShop::initialize() {
 // __LINE__ must be 666 as in the original file: it is the line argument of operator new.
 #line 666
       OrbListListener *orbListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OrbListListener(this);
-      orbListListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(orb.searchChild("LAY_orb_item_list"), orbListListener);
-      if (orbListListener != nullptr) {
-        orbListListener->release();
-      }
+      unknown179(orb, "LAY_orb_item_list", orbListListener);
 // __LINE__ must be 667 as in the original file: it is the line argument of operator new.
 #line 667
       OrbRecipeListener *orbRecipeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OrbRecipeListener(this);
-      orbRecipeListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(orb.searchChild("LAY_orb_rcp"), orbRecipeListener);
-      if (orbRecipeListener != nullptr) {
-        orbRecipeListener->release();
-      }
+      unknown179(orb, "LAY_orb_rcp", orbRecipeListener);
     }
     {
       ui::UIObjectAcc exchange(main.searchChild("LAY_exchange"));
@@ -521,11 +469,7 @@ void GfMenuObjShop::initialize() {
 // __LINE__ must be 804 as in the original file: it is the line argument of operator new.
 #line 804
       ExcTaskListListener *excTaskListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ExcTaskListListener(this);
-      excTaskListListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(exchange.searchChild("LAY_exc_task_list"), excTaskListListener);
-      if (excTaskListListener != nullptr) {
-        excTaskListListener->release();
-      }
+      unknown179(exchange, "LAY_exc_task_list", excTaskListListener);
     }
     {
       ui::UIObjectAcc numSelect(main.searchChild("LAY_num_select"));
@@ -534,11 +478,7 @@ void GfMenuObjShop::initialize() {
 // __LINE__ must be 820 as in the original file: it is the line argument of operator new.
 #line 820
       NumSelectListener *numSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NumSelectListener(this);
-      numSelectListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(numSelect.unknown10, numSelectListener);
-      if (numSelectListener != nullptr) {
-        numSelectListener->release();
-      }
+      unknown172(numSelect, numSelectListener);
     }
     GfMenuCharDataAdapter::createFromReferenceBlade(main.searchChild("IMG_char_bl"), 0x36, 0, false);
     GfMenuAdapterManager::endCategory();
@@ -1897,9 +1837,9 @@ void GfMenuObjShop::NumSelectListener::reciveEvent(const ui::EventData &event, u
         ui::UIObjectAcc main(m_menuObjShop->unknown18, "LAY_main");
         GfMenuObject::sendCloseEvent(main.unknown10, 0, 0.0f);
       } else if (m_menuObjShop->unknownd0 != 0) {
-        ui::EventData closed;
-        closed.unknown00 = 0x42;
-        GfMenuObject::sendEvent(m_menuObjShop->unknownd0, closed, 0.0f);
+        ui::EventData event;
+        event.unknown00 = 0x42;
+        GfMenuObject::sendEvent(m_menuObjShop->unknownd0, event, 0.0f);
       }
       break;
     }
@@ -2425,7 +2365,7 @@ void GfMenuObjShop::setupExcItem() {
     unknown168[17 + i]->unknown14 = 999;
     int number = unknown168[17 + i]->unknown0c;
     s16 need = info.unknown08;
-    number = number < need ? number : need;
+    number = mm::min<int>(number, need);
     total += need;
     have += number;
     name.format("TXT_exc_obj_item_cost@%02d", i + 1);
@@ -2576,7 +2516,7 @@ bool GfMenuObjShop::canGetExcTaskReward(u32 id) {
   if (!GfQuestUtil::getReward(reward, rewardSet, false)) {
     return true;
   }
-  for (u32 i = QUEST_REWARD_UNKNOWN_8; i < sizeof(reward.m_param) / sizeof(reward.m_param[0]); i++) {
+  for (u32 i = QUEST_REWARD_UNKNOWN_8; i < ARRAY_COUNT(reward.m_param); i++) {
     if (reward.m_param[i].unknown44 != 0 && !GfItemUtil::isEnableAddItemBox(reward.m_param[i].unknown44, reward.m_param[i].m_developZone)) {
       return false;
     }

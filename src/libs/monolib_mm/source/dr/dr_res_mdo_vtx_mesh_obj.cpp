@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -19,6 +20,7 @@
 #include "grlib/cglib_vtx_stm_out.h"
 #include "grlib/cglib_vtx_vertex.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -241,10 +243,7 @@ void DrResMdoVtxMeshObj::resourceInit(DrResMdoVertex *vertex) {
 void DrResMdoVtxMeshObj::releaseWork() {
   unknown10.release();
   m_cGLibDblUniformBlock.release();
-  if (unknown78 != nullptr) {
-    mtl::MemManager::deallocate(unknown78, 0, false);
-    unknown78 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown78);
 }
 
 bool DrResMdoVtxMeshObj::isRender() const {
@@ -264,7 +263,7 @@ void DrResMdoVtxMeshObj::stmRender(bool isNode) {
   DrShdDataList *list = DrMan::getIns()->m_drShdMan->m_drShdDataList;
   DrResShdStreamOut *stmOut = list->getStmOutObj(7);
   grlib::CGLibPolygon::setRasterizer(1);
-  u32 count = unknown80 < unknown110 ? unknown80 : unknown110;
+  u32 count = mm::min(unknown80, unknown110);
   if (unknown94 != 0) {
     unknown94 = 0;
     // The game loads the shader once for the two declaration calls (0x710087b794), before it computes the mode, and loads it again for setupShader.
@@ -338,9 +337,9 @@ void DrResMdoVtxMeshObj::alpRender() {
   shader->setupShader(0u);
   // The game keeps the view work in a callee-saved register and takes the address of its uniform block (add at 0x710087bb24) after the offset lookup, as does DrGpuCheckRender::render.
   DrCalcViewWork *view = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
-  u32 staticOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Static");
+  u32 staticOfs = shader->unknown001()->getUniformBlockOfs("U_Static");
   view->unknown7b0.setUniformBlock(staticOfs);
-  u32 pamOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Pam");
+  u32 pamOfs = shader->unknown001()->getUniformBlockOfs("U_Pam");
   m_cGLibDblUniformBlock.setUniformBlock(pamOfs);
   if (unknown88 + unknown8c > unknown84) {
     // The game takes the head count before the first call (sub at 0x710087bb7c); written inline the function has 103 instructions instead of 109.

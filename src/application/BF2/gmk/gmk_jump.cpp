@@ -13,7 +13,6 @@
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col3.h"
@@ -63,7 +62,7 @@ void GmkJump::create(const CreateInfo &info) {
       u8 releaseRadius = Bdat::getValCheck(mapList, "ene_release_r", map, BDAT_TYPE_UNKNOWN_1);
       u8 releaseHeight = Bdat::getValCheck(mapList, "ene_release_h", map, BDAT_TYPE_UNKNOWN_1);
       unknown68.set(displayRadius + releaseRadius, displayHeight + releaseHeight);
-      f32 iconDistance = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+      f32 iconDistance = unknown921(WILDCARD_UNKNOWN_1_2);
       m_distCond.unknown00 = iconDistance * iconDistance;
       return;
     }
@@ -96,9 +95,7 @@ void GmkJump::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown58, 1.0f);
   } else {
-    unbindToGameObj(unknown58);
-    gf::GfObjUtil::destroy(unknown58);
-    unknown58 = gf::unknown020;
+    unknown098(unknown58);
   }
 }
 
@@ -210,7 +207,7 @@ void GmkJump::validateIconPos() {
   } else {
     position.x = point->x;
     position.z = point->z;
-    position.y = point->y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_37_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+    position.y = point->y + unknown921(WILDCARD_UNKNOWN_37_2);
     rotation = point->unknown0c;
   }
   param.unknown00.setRotY(rotation);

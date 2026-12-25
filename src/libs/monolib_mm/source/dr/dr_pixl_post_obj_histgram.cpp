@@ -159,12 +159,12 @@ void DrPixlPostObjHistgram::render() {
   param.y = section.unknown04;
   param.z = m_drMan->unknown588->getSkyLuminance();
   uniform.setF32SetVec4(paramOffset, &param.x);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   grlib::CGLibRenderTarget *target = m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlPostObjToneMap->unknown18[0];
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*target->unknown70, location);
   if (!isDepthFog) {
-    int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("depth");
+    int depthLocation = shader->unknown001()->getTextureLocation("depth");
     DrPixlRenderTarget *depth = m_drPixlMan->unknown7f0->m_drPixlPostMan->getDownDepth();
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*depth->unknown70, depthLocation);

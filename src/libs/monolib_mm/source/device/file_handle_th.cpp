@@ -1,4 +1,5 @@
 #include "ml/file_handle_th.h"
+#include "mtl/mem_release.h"
 
 #include "ml/dev_file_th.h"
 #include "ml/work_event.h"
@@ -98,10 +99,8 @@ void FileHandleTh::releaseBuffer() {
       // The game stores the null pointer separately on the two paths (0x71007311b8 in DevFileTh::Impl::~Impl).
       if (!mtl::MemManager::valid(m_ALLOC_HANDLE, true)) {
         unknown08 = nullptr;
-      } else if (unknown08 != nullptr) {
-        mtl::MemManager::deallocate(unknown08, 0, false);
-        unknown08 = nullptr;
-      }
+      } else
+        MTL_SAFE_FREE(unknown08);
     }
   } else if (unknown00 == FTYPE_UNKNOWN_2) {
     if (unknown08 != nullptr && unknown70 == nullptr) {
