@@ -1061,8 +1061,7 @@ void GfMenuObjBladeSet::FormSlotListener::reciveEvent(const ui::EventData &event
     acc.setDisp(true);
     break;
   case GfMenuTypes::unknown003_34:
-    acc.setDisp(false);
-    GfMenuObject::disableInput(handle);
+    unknown192(acc, handle);
     break;
   case 0x41:
     if (m_menuObjBladeSet->unknown40 == nullptr || m_menuObjBladeSet->unknown40->unknown0c != event.unknown08) {

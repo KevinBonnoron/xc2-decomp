@@ -282,11 +282,17 @@ void GfMenuObjZoneMap::setupZoneMap(ui::UIObjectAcc &acc, GfMenuZoneMapList *lis
   mm::mtl::safeRelease(plugin);
 }
 
-void GfMenuObjZoneMap::clearTex() {
-  unknown3130.unknown005();
-  unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDelete);
-  unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDeleteWait);
-}
+// Drops the queued steps and queues the deletion of the map texture, for clearTex and loadTex. A macro: loadTex calling clearTex gives 152 instructions against the game's 164, because the inlined
+// clearTex pushes its first two steps without the bounds check of the second one.
+// Inferred macro name; macros leave no trace in the binary.
+#define GF_ZONE_MAP_QUEUE_TEX_DELETE()                                                                                                                                                                 \
+  do {                                                                                                                                                                                                 \
+    unknown3130.unknown005();                                                                                                                                                                          \
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDelete);                                                                                                                                           \
+    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDeleteWait);                                                                                                                                       \
+  } while (0)
+
+void GfMenuObjZoneMap::clearTex() { GF_ZONE_MAP_QUEUE_TEX_DELETE(); }
 
 void GfMenuObjZoneMap::setupPoint(ui::UIObjectAcc &acc, GfMenuZoneMapList *list, ui::UISelectObjList *objects) {
   objects->clear();
@@ -380,9 +386,7 @@ u32 GfMenuObjZoneMap::getFloor() {
 void GfMenuObjZoneMap::loadTex() {
   if (unknown33d0 != getFloor()) {
     unknown33d0 = getFloor();
-    unknown3130.unknown005();
-    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDelete);
-    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDeleteWait);
+    GF_ZONE_MAP_QUEUE_TEX_DELETE();
     unknown3130.unknown002(&GfMenuObjZoneMap::seqTexLoad);
     unknown3130.unknown002(&GfMenuObjZoneMap::seqTexLoadWait);
     unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDraw);
@@ -591,8 +595,9 @@ void GfMenuObjZoneMap::ZoneMapListener::reciveEvent(const ui::EventData &event, 
     return;
   case 10: {
     ui::UIObjectAcc cursor(acc.unknown10, "IMG_cursor");
-    s16 x = event.unknown08_u16;
-    s16 y = event.unknown0a;
+    s16 x;
+    s16 y;
+    unknown191(event, x, y);
     if (m_menuObjZoneMap->unknown38 != nullptr) {
       f32 scale = event.unknown0c_f32;
       bool immediate = event.unknown0c_u16 == 1;

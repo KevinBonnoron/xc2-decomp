@@ -623,10 +623,7 @@ static void unknown013(GfMenuObjCmnStatus::CharStatusListener &listener, ui::UIO
     inputEvent.unknown00 = 0x101;
     GfMenuObject::sendEvent(owner.searchChild("LAY_main"), inputEvent, 0.0f);
     GfMenuObjUtil::CtrlParam param;
-    param.unknown08 = 0x10000000;
-    param.unknown50 = "cmn_fade_motion_lr";
-    param.unknown58 = listener.unknown14.x == 0 ? "fade_out_l" : "fade_out_r";
-    param.unknown14 = 10;
+    param.unknown012(listener.unknown14.x, "fade_out_l", "fade_out_r", 10);
     param.unknown11 = true;
     GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
     listener.unknown0c = 0;
@@ -643,10 +640,7 @@ static void unknown014(GfMenuObjCmnStatus::CharStatusListener &listener, ui::UIO
   } else {
     acc.setDisp(true);
     GfMenuObjUtil::CtrlParam param;
-    param.unknown08 = 0x10000000;
-    param.unknown50 = "cmn_fade_motion_lr";
-    param.unknown58 = listener.unknown14.x == 0 ? "fade_in_l" : "fade_in_r";
-    param.unknown14 = 8;
+    param.unknown012(listener.unknown14.x, "fade_in_l", "fade_in_r", 8);
     param.unknown11 = true;
     GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
     GfMenuObjUtil::playSE(0xc);

@@ -200,6 +200,12 @@ inline void unknown189(u32 handle, u16 type) {
   ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
 }
 
+// Inferred role: reads the position an event of type 10 carries in its first parameter; original name unknown.
+inline void unknown191(const ui::EventData &event, s16 &x, s16 &y) {
+  x = event.unknown08_u16;
+  y = event.unknown0a;
+}
+
 // Inferred helper: scales and moves an image by its parameter; original name unknown.
 inline void unknown181(ui::UIObjectAcc &image, const GfMenuObjUtil::ImageParam &param) {
   mm::Vec2 scale;
@@ -387,6 +393,12 @@ inline void unknown164(u32 handle, u16 type) {
   ui::EventData event;
   event.unknown00 = type;
   ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
+}
+
+// Inferred role: hides an object and takes away the input of a handle, read after the object is hidden; original name unknown.
+inline void unknown192(ui::UIObjectAcc &acc, const u32 &handle) {
+  acc.setDisp(false);
+  GfMenuObject::disableInput(handle);
 }
 
 // Inferred helper: requests an event with a parameter on the object attached to a call unless it is terminating; original name unknown.
