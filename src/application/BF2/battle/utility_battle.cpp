@@ -114,6 +114,70 @@ void Utility::GetFluctuateKizunaData(KIZUNA_FLUCTUATE &data, int id, int rank) {
   data.unknown04 = getFluctuateTarget(bdat, id) == 1;
 }
 
+bool Utility::IsEnableKakusei(int party) {
+  if (BattleGlobal::get()->IsKakuseiFinished() || DataManager::get()->GetPartyGauge() < 300) {
+    return false;
+  }
+  if (!IsSatisfyCondition(6) || IsSatisfyCondition(3) || IsSatisfyCondition(4)) {
+    return false;
+  }
+  const BattleCharacter *control = CharacterManager::get()->GetControlCharacter();
+  if (control->unknowncc8 == 7 || control->unknowncc8 == 9) {
+    return false;
+  }
+
+  bool isEnable = false;
+  bool isDriver = false;
+  int last = party >= 0 ? party : 19;
+  int first = party >= 0 ? party : 0;
+  CharacterManager *manager = CharacterManager::get();
+  for (int i = first; i <= last; i++) {
+    BattleCharacter *driver = manager->GetCharacterConst(i);
+    if (driver != nullptr && driver->IsDriver() && driver->unknowncc8 == 1) {
+      isDriver = true;
+      if (driver->IsDead(0)) {
+        break;
+      }
+      const CharacterParameter *parameter = driver->GetCharacterParameterConst(true);
+      if (!parameter->IsBuff(13) && !parameter->IsBuff(14)) {
+        gf::DataParamAcc acc(driver->unknown118);
+        int bladeSet = acc.getBladeSet(false);
+        if (bladeSet == 4) {
+          break;
+        }
+        s8 type = BattleGlobal::get()->unknown65dc;
+        if (type < 0) {
+          break;
+        }
+        int stage;
+        if (party >= 0) {
+          if (bladeSet != 3 && bladeSet != type) {
+            break;
+          }
+          stage = driver->GetKizunaStage(nullptr);
+        } else {
+          const GROUP_DATA *group = driver->GetGroupDataConst();
+          if (group == nullptr) {
+            break;
+          }
+          const GROUP_BLADE_DATA *bladeData = group->GetBladeDataConst(type);
+          if (bladeSet != 3 && bladeSet != type && !bladeData->IsCoolTimeEnd()) {
+            break;
+          }
+          stage = bladeData->GetKizunaStage(nullptr);
+        }
+        if (stage != 6) {
+          break;
+        }
+        const BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+        isEnable = blade != nullptr && blade->IsBattle();
+      }
+      break;
+    }
+  }
+  return isDriver && isEnable;
+}
+
 bool Utility::IsBattleStart(gf::GF_OBJ_HANDLE *handle) {
   BattleGlobal *global = BattleGlobal::get();
   if (global == nullptr || !global->IsEnableBattle()) {

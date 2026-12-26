@@ -7,6 +7,8 @@
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
+#include "battle/ui_manager_battle.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_id.h"
@@ -19,6 +21,7 @@ namespace btl {
 
 constexpr int ELEMENTAL_STAGE_NONE = 3;
 constexpr u32 ELEMENTAL_EFFECT_TIME_UNKNOWN_34952 = 34952; // Inferred role: one frame in 1/2^20 seconds; original name unknown.
+constexpr int ELEMENTAL_BLADE_ID_UNKNOWN_1003 = 1003;      // Inferred role: blade whose element follows the chosen combo; original name unknown.
 
 static const u8 unknown009[ATTRIBUTE_COUNT + 1] = {0, 1, 2, 3, 4, 5, 6, 7, 8}; // Inferred role: elemental effect of each kind; original name unknown.
 
@@ -101,6 +104,92 @@ void ElementalComboManager::Rub(const ElementalComboManager &other, f32 rate) {
   if (character != nullptr) {
     character->SetRimBloom(static_cast<BattleCharacter::RIMBLOOM_ID>(unknown6b8[unknownaa4_0 - 1].unknown77), true);
   }
+}
+
+void ElementalComboManager::AddElement(int character, int attribute, int value, u32 attack, int count) {
+  BattleCharacter *source = CharacterManager::get()->GetCharacterConst(character);
+  bool isAnyAttribute = false;
+  bool isPlayer = true;
+  if (source != nullptr) {
+    int bladeId = 0;
+    if (source->IsBlade()) {
+      bladeId = source->unknowncc8;
+      isPlayer = source->IsPlayer();
+    } else {
+      const CharacterParameter *parameter = source->GetCharacterParameterConst(true);
+      BattleCharacter *buddy;
+      if (parameter != nullptr && !parameter->unknown5df_6 && (buddy = CharacterManager::get()->GetCharacterConst(parameter->unknown10)) != nullptr) {
+        bladeId = buddy->unknowncc8;
+        isPlayer = source->IsPlayer();
+      } else {
+        isPlayer = source->IsPlayer();
+      }
+    }
+    if (bladeId == ELEMENTAL_BLADE_ID_UNKNOWN_1003) {
+      int combo = UIManager::get()->unknown43;
+      if (combo != 0) {
+        attribute = BattleGlobal::get()->GetElementalComboFlowData(combo)->unknown01_3;
+      }
+      isAnyAttribute = true;
+    }
+  }
+
+  if (static_cast<u32>(attribute - 1) >= ATTRIBUTE_COUNT) {
+    return;
+  }
+
+  ELEMENTAL_DATA &element = unknown1c[attribute];
+  if (element.unknown04 < 1.0f) {
+    element.unknown00 += value;
+    int current = element.unknown00;
+    int maximum = unknownaa5;
+    if (current >= maximum) {
+      element.unknown00 = maximum;
+      element.unknown04 = 1.0f;
+    } else if (current < 1 || maximum == 0) {
+      element.unknown00 = 0.0f;
+      element.unknown04 = 0.0f;
+    } else {
+      element.unknown04 = element.unknown00 / maximum;
+    }
+
+    if (attack != 0) {
+      u32 oldestAttack = 0;
+      int oldest = -1;
+      int i;
+      for (i = 0; i < ELEMENTAL_ATTACK_COUNT; i++) {
+        u32 registered = element.unknown14[i];
+        if (registered == 0) {
+          break;
+        }
+        if (oldest < 1 || registered < oldestAttack) {
+          oldestAttack = registered;
+          oldest = i;
+        }
+      }
+      if (i < ELEMENTAL_ATTACK_COUNT) {
+        element.unknown14[i] = attack;
+      } else {
+        element.unknownb4 += element.unknown64[oldest];
+        element.unknown64[oldest] = 0;
+        element.unknown14[oldest] = attack;
+      }
+    }
+  }
+
+  if (!IsFullElementalValue(attribute) || unknownaa4_0 == ELEMENTAL_COMBO_COUNT || unknown18 > 0.0f) {
+    return;
+  }
+  if (GetNextElementalComboID(attribute, false, isAnyAttribute) == 0) {
+    return;
+  }
+  if (count >= 0 && unknownaa4_0 >= count) {
+    return;
+  }
+  if (isPlayer && !BattleGlobal::get()->IsPermitArts(attack) && Utility::IsSatisfyCondition(1)) {
+    return;
+  }
+  Burst(character, attribute, attack, isAnyAttribute);
 }
 
 void ElementalComboManager::Update(f32 time) {
@@ -233,6 +322,41 @@ void ElementalComboManager::ElementalComboDamage(ELEMENTAL_COMBO_DATA &combo, f3
       }
     }
     combo.unknown7a[i] = bits;
+  }
+}
+
+void ElementalComboManager::ApplyElementalComboBonus(int combo, int damageRate, int restTime) {
+  int restValue = restTime;
+  if (restValue < 0) {
+    restValue = -restValue;
+  }
+  int damageValue = damageRate;
+  if (damageValue < 0) {
+    damageValue = -damageValue;
+  }
+  f32 restScale = restValue * 0.01f;
+  f32 damageScale = damageValue * 0.01f;
+  for (int i = 0; i < ELEMENTAL_COMBO_COUNT; i++) {
+    ELEMENTAL_COMBO_DATA &data = unknown6b8[i];
+    if (combo >= 0 ? data.unknown76 != combo : data.unknown76 == 0) {
+      continue;
+    }
+    if (damageValue != 0) {
+      if (damageRate >= 0) {
+        data.unknown24 += damageScale;
+      } else {
+        data.unknown24 *= damageScale + 1.0f;
+      }
+    }
+    if (restTime != 0 && i != ELEMENTAL_COMBO_COUNT - 1) {
+      if (restTime >= 0) {
+        data.unknown10 += restScale * static_cast<u32>(static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTAL_COMBO), "BaseTime", data.unknown76, 2)));
+      } else {
+        data.unknown10 += static_cast<f32>(restValue);
+      }
+      data.unknown0c = data.unknown0c > data.unknown10 ? data.unknown0c : data.unknown10;
+      data.unknown14 = CalcRestTimeRatio(data);
+    }
   }
 }
 

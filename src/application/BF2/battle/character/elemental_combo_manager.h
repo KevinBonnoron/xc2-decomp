@@ -109,6 +109,8 @@ public:
   void Update(f32 time);
   void ElementalEffectProc();
   void Rub(const ElementalComboManager &other, f32 rate);
+  void AddElement(int character, int attribute, int value, u32 attack, int count);
+  void ApplyElementalComboBonus(int combo, int damageRate, int restTime);
   void ElementalComboDamage(ELEMENTAL_COMBO_DATA &combo, f32 rate, f32 bonus, int type, bool isReaction, bool isSingle);
   void UpdateElement(ELEMENTAL_DATA &element, f32 time);
   void UpdateElementalComboEffect(f32 time);

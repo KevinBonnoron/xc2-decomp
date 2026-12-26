@@ -90,7 +90,8 @@ public:
   u32 unknown30; // Inferred role: pending tutorial bit field; original member name unknown.
   f32 unknown34; // Inferred role: tutorial display delay; original member name unknown.
   u32 unknown38; // Inferred role: element effect sequence id; original member name unknown.
-  u8 _3c[0x44 - 0x3c];
+  u8 _3c[0x43 - 0x3c];
+  u8 unknown43; // Inferred role: element combo chosen for Homura or Hikari; original member name unknown.
   u16 : 3;
   u16 unknown44_3 : 1; // Inferred role: push reverse palette 0; original member name unknown.
   u16 unknown44_4 : 1; // Inferred role: push reverse palette 1; original member name unknown.
