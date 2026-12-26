@@ -257,15 +257,19 @@ public:
   // Packed: the game clears these nine bytes with one memset (0x7100064b04) and reads a halfword at their start (0x71000692d8).
 #pragma pack(push, 1)
   struct ATTACK_PARAM_DATA {
-    u16 unknownb4;      // Inferred role: WPN_PC Damage; original member name unknown.
-    u8 unknownb6;       // Inferred role: Stability; original member name unknown.
-    u8 unknownb7;       // Inferred role: JustRange; original member name unknown.
-    u8 unknownb8;       // Inferred role: JustRange2; original member name unknown.
-    u16 unknownb9;      // Role and original member name unknown.
-    u8 unknownbb_0 : 5; // Role and original member name unknown.
-    u8 unknownbb_5 : 3; // Inferred role: EffType; original member name unknown.
-    u8 unknownbc_0 : 7; // Inferred role: attack weapon type; original member name unknown.
-    u8 unknownbc_7 : 1; // Role and original member name unknown.
+    u16 unknownb4; // Inferred role: WPN_PC Damage; original member name unknown.
+    u8 unknownb6;  // Inferred role: Stability; original member name unknown.
+    u8 unknownb7;  // Inferred role: JustRange; original member name unknown.
+    u8 unknownb8;  // Inferred role: JustRange2; original member name unknown.
+    struct unknown006 {
+      u8 unknown00; // Inferred role: fight combo resistance; original member name unknown.
+      u8 unknown01; // Inferred role: fight combo invalidation; original member name unknown.
+    };
+    unknown006 unknownb9; // Inferred role: RstFiCombo and IvdFiCombo; original member name unknown.
+    u8 unknownbb_0 : 5;   // Role and original member name unknown.
+    u8 unknownbb_5 : 3;   // Inferred role: EffType; original member name unknown.
+    u8 unknownbc_0 : 7;   // Inferred role: attack weapon type; original member name unknown.
+    u8 unknownbc_7 : 1;   // Role and original member name unknown.
   };
 #pragma pack(pop)
   ATTACK_PARAM_DATA unknownb4Data; // Inferred role: attack parameter block; original member name unknown.
@@ -279,15 +283,15 @@ public:
   u8 unknown599[3];                                                // Inferred role: buff flags; original member name unknown.
   s16 unknown59c;                                                  // Inferred role: id in the data manager; original member name unknown.
   u16 unknown59e;                                                  // Inferred role: resistant attribute flags; original member name unknown.
-  u8 _5a0[0x5a2 - 0x5a0];
-  mutable s16 unknown5a2; // Inferred role: link distance bonus; original member name unknown.
-  u8 unknown5a4;          // Role and original member name unknown.
-  u8 unknown5a5;          // Inferred role: elemental combo id; original member name unknown.
+  u16 unknown5a0;                                                  // Inferred role: kizuna link; original member name unknown.
+  mutable s16 unknown5a2;                                          // Inferred role: link distance bonus; original member name unknown.
+  u8 unknown5a4;                                                   // Role and original member name unknown.
+  u8 unknown5a5;                                                   // Inferred role: elemental combo id; original member name unknown.
   u8 _5a6[0x5a7 - 0x5a6];
   u8 unknown5a7_0 : 6;  // Inferred role: object type; original member name unknown.
   u8 unknown5a7_6 : 2;  // Inferred role: hit SE kind; original member name unknown.
   u16 unknown5a8_0 : 4; // Inferred role: size class; original member name unknown.
-  u16 : 4;
+  u16 unknown5a8_4 : 4; // Role and original member name unknown.
   u8 m_perfectAvoid : 5;
   u8 unknown5a9_5 : 3;         // Inferred role: super armor level; original member name unknown.
   s8 unknown5aa;               // Inferred role: rotate X; original member name unknown.
@@ -388,10 +392,12 @@ public:
   struct HATE_DATA {
     void Set(int type, f32 hate);
 
+    HATE_DATA() : unknown00{0.0f, 0.0f}, unknown08(1.0f), unknown0c(true), unknown0d(false) {}
+
     f32 unknown00[2]; // Inferred role: hates; original member name unknown.
     f32 unknown08;    // Inferred role: rate; original member name unknown.
     bool unknown0c;   // Inferred role: empty flag; original member name unknown.
-    u8 _0d[0x10 - 0x0d];
+    bool unknown0d;   // Role and original member name unknown.
   };
 
   void AddHate(int index, int type, f32 hate);
@@ -461,7 +467,8 @@ public:
   u8 m_eatNum;
   mutable u8 unknown86b; // Inferred role: perfect avoid count; original member name unknown.
   u8 m_angry : 1;
-  u8 : 2;
+  u8 unknown86c_1 : 1; // Role and original member name unknown.
+  u8 unknown86c_2 : 1; // Role and original member name unknown.
   u8 m_eatTarget : 1;
   u8 m_child : 1;
   u8 m_invalidHikariSp : 1;

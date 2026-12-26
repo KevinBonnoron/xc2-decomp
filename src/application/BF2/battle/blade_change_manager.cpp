@@ -2,6 +2,7 @@
 
 #include "battle/misc_battle.h"
 #include "framework/effect/effect_manager.h"
+#include "fw/fw_update_info.h"
 #include "gf/gf_allocator.h"
 #include "mm_math/mm_vec3.h"
 
@@ -23,7 +24,8 @@ void BladeChangeManager::Create() {
 void BladeChangeManager::Initialize() {
   unknown474 = true;
   for (int i = 0; i < 10; i++) {
-    unknown10[i] = PROC_DATA();
+    const PROC_DATA data;
+    unknown10[i] = data;
   }
   unknown470 = 0;
 }
@@ -39,7 +41,8 @@ void BladeChangeManager::Finalize() {}
 void BladeChangeManager::NotifyMapChange() {
   unknown474 = true;
   for (int i = 0; i < 10; i++) {
-    unknown10[i] = PROC_DATA();
+    const PROC_DATA data;
+    unknown10[i] = data;
   }
   unknown470 = 0;
 }
@@ -49,6 +52,37 @@ void BladeChangeManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->Pr
 void BladeChangeManager::PreUpdateProc(const fw::UpdateInfo &) {}
 
 void BladeChangeManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
+
+void BladeChangeManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  int num = unknown470;
+  for (int i = 0; i < num; i++) {
+    PROC_DATA &proc = unknown10[i];
+    bool isEnd = false;
+    switch (proc.unknown5d) {
+    case RECEIVE_TYPE_BLADE_CHANGE:
+      isEnd = BladeChangeProc(proc, updateInfo.unknown04);
+      break;
+    case RECEIVE_TYPE_HOMURA_CHANGE:
+      isEnd = HomuraChangeProc(proc, updateInfo.unknown04);
+      break;
+    case RECEIVE_TYPE_NONE:
+      isEnd = ForceHikariProc(proc, updateInfo.unknown04);
+      break;
+    default:
+      isEnd = true;
+      break;
+    }
+    if (isEnd) {
+      const PROC_DATA data;
+      proc = data;
+      proc = unknown10[--num];
+      i--;
+      unknown470--;
+    } else {
+      UpdateEffect(proc, updateInfo.unknown04);
+    }
+  }
+}
 
 void BladeChangeManager::UpdateEffect(PROC_DATA &proc, f32) {
   if (proc.unknown40 != 0) {

@@ -26,6 +26,7 @@
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/gf_allocator.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
@@ -861,8 +862,35 @@ void PlayerParameter::InitializeAttackParam() {
     unknownb4Data.unknownb4 = 0;
     unknownb4Data.unknownb6 = 0;
   }
-  unknownb4Data.unknownb9 = 0;
+  unknownb4Data.unknownb9 = ATTACK_PARAM_DATA::unknown006();
   unknownb4Data.unknownbb_0 = 0;
+}
+
+void PlayerParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
+  CharacterParameter::Initialize(handle);
+  unknown1c = Misc::GetPartyID(handle);
+  int type = gf::GfObjUtil::getObjType(handle);
+  m_invalidTarget = type == 4;
+  if (type == 4) {
+    unknown5a0 = gf::GfGameUtil::getKizunaLink(unknown24);
+  }
+  unknown5a7_6 = 0;
+  unknown5a8_4 = 4;
+  if (type == 4) {
+    m_bladeChangeType = 0;
+  } else {
+    m_bladeChangeType = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_CHR_DR), "Personality", unknown24, 1);
+  }
+  if (unknown5e8 != nullptr) {
+    delete[] unknown5e8;
+    unknown5e8 = nullptr;
+  }
+  m_artsPaletteNum = type == 4 ? 1 : 5;
+  // __LINE__ must be 3020 as in the original file: it is an argument of operator new[].
+#line 3020
+  unknown5e8 = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ARTS_PALETTE_DATA[m_artsPaletteNum];
+  unknown660 = -1;
+  ResetUseWeapon();
 }
 
 PlayerParameter::~PlayerParameter() {
@@ -1079,6 +1107,11 @@ int PlayerParameter::GetIdeaLevel(int idea) const {
   return ideaAcc.getLevel(idea);
 }
 
+EnemyParameter::EnemyParameter()
+    : unknown850(-1), unknown854(0), unknown85c(-1.0f), unknown860(0), m_angryAuraID(0), m_angryAttr(0xff), m_overwriteAttr(9), unknown869(9), m_eatNum(0), unknown86b(0), m_angry(false),
+      unknown86c_1(false), unknown86c_2(false), m_eatTarget(false), m_child(false), m_invalidHikariSp(false), m_alwaysKakusei(false), m_invalidTarget(false), m_levelDiffDamageCorrect(true),
+      m_fallDeadDrop(true) {}
+
 void EnemyParameter::PostUpdate(const fw::UpdateInfo &) {
   if (unknown5df_0 && unknown5df_1) {
     for (int i = 0; i < HATE_COUNT; i++) {
@@ -1173,6 +1206,34 @@ void EnemyParameter::Update(const fw::UpdateInfo &updateInfo, bool isUpdateHate)
     }
   }
   CharacterParameter::Update(updateInfo, false);
+}
+
+void EnemyParameter::InitializeAttackParam() {
+  CharacterParameter::InitializeAttackParam();
+  u32 enParam = gf::DataParamAcc(unknown08).getBdatIdEnParam();
+  int weapon = GetWeaponID(-1);
+  unknownb4Data.unknownbc_0 = 0;
+  unknownb4Data.unknownbb_5 = 2;
+  unknownb0 = weapon;
+  unknownb4Data.unknownb4 = 1;
+  unknownb4Data.unknownb6 = BtlSystemBalanceAccess::get()->unknown2c;
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_CHR_EN_PARAM);
+  int flags = 0;
+  if (Bdat::getFlagVal(bdat, "Flag", enParam, "GrdDirFront")) {
+    flags |= 1;
+  }
+  if (Bdat::getFlagVal(bdat, "Flag", enParam, "GrdDirLeft")) {
+    flags |= 2;
+  }
+  if (Bdat::getFlagVal(bdat, "Flag", enParam, "GrdDirRight")) {
+    flags |= 4;
+  }
+  if (Bdat::getFlagVal(bdat, "Flag", enParam, "GrdDirBack")) {
+    flags |= 8;
+  }
+  unknownb4Data.unknownbb_0 = flags;
+  unknownb4Data.unknownb9.unknown00 = Bdat::getValCheck(bdat, "RstFiCombo", enParam, 2);
+  unknownb4Data.unknownb9.unknown01 = Bdat::getValCheck(bdat, "IvdFiCombo", enParam, 2);
 }
 
 EnemyParameter::~EnemyParameter() { DataManager::get()->ReleaseEnemyGroup(unknown08); }

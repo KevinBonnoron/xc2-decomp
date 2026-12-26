@@ -4529,4 +4529,100 @@ gf::GF_OBJ_HANDLE *BattleCharacter::GetNearHealPotPosition(f32 range, mm::Vec3 &
   return result;
 }
 
+bool BattleCharacter::IsOverlapVert(const BattleCharacter *other) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return false;
+  }
+  const CharacterParameter *otherParameter = other->GetCharacterParameterConst(true);
+  if (otherParameter == nullptr) {
+    return false;
+  }
+  f32 height = parameter->unknown30;
+  f32 bottom = unknown10.y;
+  f32 top = bottom + height;
+  f32 otherTop = otherParameter->unknown30 + other->unknown10.y;
+  if (other->unknown10.y <= bottom && bottom <= otherTop) {
+    return true;
+  }
+  if (other->unknown10.y <= top && top <= otherTop) {
+    return true;
+  }
+  if (bottom <= other->unknown10.y && other->unknown10.y <= top) {
+    return true;
+  }
+  return otherTop <= top && bottom <= otherTop;
+}
+
+void BattleCharacter::HateFluctuate(HATE_FLUCTUATE_TYPE type, BattleCharacter *target, f32 value, int count) {
+  if (!m_player) {
+    if (target == nullptr || !target->m_player) {
+      return;
+    }
+    f32 hate = 0.0f;
+    int hateType = -1;
+    switch (type) {
+    case HATE_FLUCTUATE_TYPE_UNKNOWN_0: {
+      f32 rate = BtlSystemBalanceAccess::get()->unknown95 * 0.01f;
+      f32 base = count * value * rate;
+      hate = (SatisfyEnhanceCondition(0x159, 0, 0.0f, nullptr, true) + 1.0f) * base;
+      hateType = 0;
+      break;
+    }
+    case HATE_FLUCTUATE_TYPE_UNKNOWN_1:
+      hate = BtlSystemBalanceAccess::get()->unknown92 * 0.01f * value;
+      hateType = 0;
+      break;
+    case HATE_FLUCTUATE_TYPE_UNKNOWN_3: {
+      f32 rate = BtlSystemBalanceAccess::get()->unknown96 * 0.01f;
+      hate = count * value * rate;
+      hateType = 0;
+      break;
+    }
+    case HATE_FLUCTUATE_TYPE_UNKNOWN_5:
+      hate = ((count - 1) * 120.0f + 2000.0f) * value;
+      hateType = 1;
+      break;
+    }
+    CharacterParameter *parameter = GetCharacterParameter(true);
+    if (parameter == nullptr) {
+      return;
+    }
+    if (hateType == 0) {
+      const FIGHT_COMBO_DATA *combo = parameter->GetFightComboDataConst();
+      if (hate > 0.0f && combo->unknown00 == 3) {
+        return;
+      }
+    }
+    const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+    if (targetParameter == nullptr) {
+      return;
+    }
+    int partyId = targetParameter->unknown1c;
+    if (partyId < 0 || (targetParameter->m_invalidTarget && targetParameter->unknown5df_6)) {
+      return;
+    }
+    static_cast<EnemyParameter *>(parameter)->AddHate(partyId, hateType, hate);
+  } else {
+    HATE_FLUCTUATE_TYPE enemyType;
+    switch (type) {
+    case HATE_FLUCTUATE_TYPE_UNKNOWN_2:
+      enemyType = HATE_FLUCTUATE_TYPE_UNKNOWN_3;
+      break;
+    case HATE_FLUCTUATE_TYPE_UNKNOWN_4:
+      enemyType = HATE_FLUCTUATE_TYPE_UNKNOWN_5;
+      break;
+    default:
+      return;
+    }
+    gf::GF_OBJ_HANDLE *handle = unknown118;
+    for (int id = 20; id < 90; id++) {
+      BattleCharacter *enemy = CharacterManager::get()->GetCharacterConst(id);
+      if (enemy != nullptr && enemy->m_battle && enemy->unknown120 == handle && !enemy->IsBlade() && !enemy->IsDead(0)) {
+        enemy->HateFluctuate(enemyType, target, value, count);
+      }
+    }
+  }
+}
+
 } // namespace btl

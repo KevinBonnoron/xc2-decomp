@@ -214,6 +214,15 @@ public:
     bool unknown08; // Inferred role: immortal; original member name unknown.
   };
 
+  enum HATE_FLUCTUATE_TYPE {
+    HATE_FLUCTUATE_TYPE_UNKNOWN_0 = 0, // Inferred role: rate of the value with the enhance; original name unknown.
+    HATE_FLUCTUATE_TYPE_UNKNOWN_1 = 1, // Inferred role: rate of the value; original name unknown.
+    HATE_FLUCTUATE_TYPE_UNKNOWN_2 = 2, // Inferred role: passed to the enemies as type 3; original name unknown.
+    HATE_FLUCTUATE_TYPE_UNKNOWN_3 = 3, // Inferred role: rate of the value and count; original name unknown.
+    HATE_FLUCTUATE_TYPE_UNKNOWN_4 = 4, // Inferred role: passed to the enemies as type 5; original name unknown.
+    HATE_FLUCTUATE_TYPE_UNKNOWN_5 = 5, // Inferred role: per count amount; original name unknown.
+  };
+
   struct HIT_ENHANCE_PARAM;
   struct AVOID_ENHANCE_PARAM;
 
@@ -645,6 +654,7 @@ public:
   void ActionBreak();
   void SetWarpDirect(const mm::Vec3 &position);
   bool AI_KizunaMax(ACTION_ID actionId);
+  void HateFluctuate(HATE_FLUCTUATE_TYPE type, BattleCharacter *target, f32 value, int count);
   gf::GF_OBJ_HANDLE *GetNearHealPotPosition(f32 range, mm::Vec3 &position) const;
   f32 GetHitEnhanceRate(HIT_ENHANCE_PARAM &param) const;
   f32 GetHateEnhanceRate(const ARTS_DATA *data) const;

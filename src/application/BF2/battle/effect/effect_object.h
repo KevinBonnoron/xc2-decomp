@@ -62,6 +62,7 @@ public:
   void SetMoveParam(const EffectMoveComponent::MOVE_PARAM &param);
   void SetEndEffect(const char *name);
   bool IsEnd() const;
+  bool CheckEnd();
   void ReturnLinkObj();
   void ReboundUp();
   void StartAdditionalAttack();

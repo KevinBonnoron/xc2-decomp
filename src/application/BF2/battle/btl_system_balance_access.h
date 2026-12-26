@@ -24,7 +24,9 @@ public:
   u8 _14[0x20 - 0x14];
   f32 unknown20; // Inferred role: critical damage rate; original member name unknown.
   f32 unknown24; // Role and original member name unknown.
-  u8 _28[0x34 - 0x28];
+  u8 _28[0x2c - 0x28];
+  u8 unknown2c; // Inferred role: enemy guard stability; original member name unknown.
+  u8 _2d[0x34 - 0x2d];
   u8 unknown34; // Inferred role: elemental value max; original member name unknown.
   u8 _35[0x40 - 0x35];
   u8 unknown40;  // Inferred role: resistant attribute max HP; original member name unknown.
@@ -34,7 +36,12 @@ public:
   u8 unknown68; // Inferred role: chain attack seconds; original member name unknown.
   u8 _69[0x76 - 0x69];
   u16 unknown76; // Inferred role: chain attack bonus rate; original member name unknown.
-  u8 _78[0xa6 - 0x78];
+  u8 _78[0x92 - 0x78];
+  s16 unknown92; // Inferred role: hate of HateFluctuate type 1, in percent; original member name unknown.
+  u8 _94[0x95 - 0x94];
+  u8 unknown95; // Inferred role: hate of HateFluctuate type 0, in percent; original member name unknown.
+  u8 unknown96; // Inferred role: hate of HateFluctuate type 3, in percent; original member name unknown.
+  u8 _97[0xa6 - 0x97];
   u16 unknowna6; // Inferred role: blow land height rate; original member name unknown.
   u8 _a8[0xaa - 0xa8];
   u16 unknownaa; // Role and original member name unknown.

@@ -12,6 +12,7 @@
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_append.h"
 #include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/rand.h"
@@ -122,6 +123,82 @@ void EffectObject::SetIntervalHitData(f32 radius, f32 damage, bool isDamageRate,
 void EffectObject::SetMoveParam(const EffectMoveComponent::MOVE_PARAM &param) { unknown190.Initialize(param); }
 
 void EffectObject::SetEndEffect(const char *name) { unknown58 = name; }
+
+bool EffectObject::CheckEnd() {
+  u8 hitType = unknown258;
+  if (unknown48 != gf::unknown020) {
+    if (gf::GfObjUtil::getObj(unknown48) == nullptr) {
+      return true;
+    }
+    const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown48);
+    if (character == nullptr || !character->IsBattle()) {
+      switch (hitType) {
+      case HIT_TYPE_ONE_SHOT:
+        unknownc8_0.unknown04 = false;
+        unknownc8_0.unknown05 = false;
+        unknownc8_0.unknown06 = false;
+        unknownc8_0.unknown07 = false;
+        break;
+      case HIT_TYPE_INTERVAL:
+        unknownc8_1.unknown06 = 0;
+        unknownc8_1.unknown08 = 0xff;
+        break;
+      }
+      return true;
+    }
+  }
+
+  switch (hitType) {
+  case HIT_TYPE_ONE_SHOT:
+    if (unknownc8_0.unknown00 >= 0.0f) {
+      return false;
+    }
+    break;
+  case HIT_TYPE_INTERVAL:
+    if (unknownc8_1.unknown06 >= 0) {
+      f32 lifespan = unknownc8_1.unknown06;
+      if (unknown248 >= lifespan) {
+        return true;
+      }
+    }
+    break;
+  }
+
+  switch (unknown257) {
+  case OBJECT_TYPE_OBJECT: {
+    if (unknownc0_0 == gf::unknown020) {
+      return true;
+    }
+    if (gf::GfObjUtil::getObj(unknownc0_0) == nullptr) {
+      return true;
+    }
+    const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown48);
+    if (character != nullptr && character->unknownf92_2) {
+      if (gf::GfObjUtil::getParentHandle(unknownc0_0) != gf::unknown020) {
+        return true;
+      }
+    }
+    break;
+  }
+  case OBJECT_TYPE_EFFECT: {
+    if (unknownc0_1 == 0) {
+      return true;
+    }
+    fw::EffectManager *effectManager = fw::EffectManager::get();
+    if (effectManager == nullptr) {
+      return true;
+    }
+    if (!effectManager->isExist(unknownc0_1)) {
+      return true;
+    }
+    break;
+  }
+  default:
+    return true;
+  }
+
+  return false;
+}
 
 bool EffectObject::IsEnd() const {
   if (!unknown25a_0) {

@@ -1,4 +1,5 @@
 #pragma once
+#include "gf/object/gf_obj_handle.h"
 #include "types.h"
 #include <stddef.h>
 
@@ -88,6 +89,8 @@ struct ARTS_DATA {
 };
 
 struct ARTS_SLOT_DATA {
+  ARTS_SLOT_DATA() : unknown00_0(0), unknown01_3(0), unknown01_6(0), unknown02_2(0), unknown02_5(0), unknown03_0(0), unknown03_7(0), unknown04(0.0f), unknown08(1.0f) {}
+
   f32 AddRecast(f32 recast, bool isRate);
   void ResetRecast(bool isStart, bool);
   void GetArtsData(ARTS_DATA &data) const;
@@ -105,6 +108,8 @@ struct ARTS_SLOT_DATA {
 };
 
 struct ARTS_PALETTE_DATA {
+  ARTS_PALETTE_DATA() : unknown00(gf::unknown020), unknown230_0(0), unknown232_3(0) {}
+
   void AddAllRecast(f32 recast, bool isRate);
   bool AddArtsRecast(f32 recast, bool isRate, int exceptSlot);
   void AddSupportRecast(f32 recast, bool isRate);
@@ -123,7 +128,7 @@ struct ARTS_PALETTE_DATA {
   ARTS_SLOT_DATA unknown1d0;    // Inferred role: level 4 special attack slot; original member name unknown.
   ARTS_SLOT_DATA unknown1e8[3]; // Inferred role: support slots; original member name unknown.
   u32 unknown230_0 : 19;        // Inferred role: blade flag; original member name unknown.
-  u32 : 13;
+  u32 unknown232_3 : 13;        // Role and original member name unknown.
 };
 
 static_assert(sizeof(ARTS_DATA::HIT_DATA) == 0x6, "");
