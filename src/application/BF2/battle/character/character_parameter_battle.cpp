@@ -10,6 +10,7 @@
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
+#include "battle/character/elemental_combo_manager.h"
 #include "battle/data_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
@@ -30,6 +31,7 @@
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
@@ -38,6 +40,7 @@
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
+#include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
@@ -1530,6 +1533,92 @@ void EnemyParameter::Update(const fw::UpdateInfo &updateInfo, bool isUpdateHate)
     }
   }
   CharacterParameter::Update(updateInfo, false);
+}
+
+bool EnemyParameter::SetAngry(bool isAngry, f32 time) {
+  int aura = GetAngryAuraID();
+  if (aura == 0) {
+    return false;
+  }
+
+  if (IsAngry() != isAngry) {
+    unknown85c = isAngry ? time : -1.0f;
+    m_angry = isAngry;
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_AURA);
+    {
+      mm::mtl::FixStr<32> column;
+      if (isAngry) {
+        for (int i = 0; i < 3; i++) {
+          SetAdditionalEnhance(static_cast<ADD_ENHANCE_TYPE>(ADD_ENHANCE_TYPE_DEX_RATE + i), static_cast<u16>(Bdat::getValCheck(bdat, column.format("Enhance%d", i + 1).c_str(), aura, 2)));
+        }
+      } else {
+        for (int i = 0; i < 3; i++) {
+          SetAdditionalEnhance(static_cast<ADD_ENHANCE_TYPE>(ADD_ENHANCE_TYPE_DEX_RATE + i), 0);
+        }
+      }
+    }
+    CharacterManager *manager = CharacterManager::get();
+    BattleCharacter *character = manager->GetCharacterConst(unknown5ae);
+    if (isAngry) {
+      u32 attribute = static_cast<u8>(Bdat::getValCheck(bdat, "ChangeAtr", aura, 1));
+      if (attribute == 0xfe) {
+        attribute = static_cast<int>(ml::mtRandf1() * 8.0f) + 1;
+        mm::clampRef<u32>(attribute, 1u, 8u);
+      }
+      m_angryAttr = attribute;
+      u16 name = Bdat::getValCheck(bdat, "Name", aura, 2);
+      if (name) {
+        gf::GfMenuObjDamageBuff::OpenParam param;
+        u32 textId = name;
+        param.unknown00 = 0;
+        param.unknown04 = 0;
+        param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_AURA_MS);
+        param.unknown18 = textId;
+        param.unknown20 = character->unknown10;
+        param.unknown20.y += unknown38;
+        gf::GfMenuObjDamageBuff::open(param);
+      }
+      {
+        ENHANCE_DATA data;
+        if (GetAdditionalEnhanceEffect(data, 344, nullptr)) {
+          for (int i = 0; i < HATE_COUNT; i++) {
+            unknown820[i].unknown001();
+          }
+        }
+        if (GetAdditionalEnhanceEffect(data, 348, nullptr)) {
+          character->unknown180.MulRestTimeSpeed(data.unknown00 + 1.0f);
+        }
+        if (GetAdditionalEnhanceEffect(data, 349, nullptr)) {
+          unknown86b += static_cast<int>(data.unknown00);
+        }
+        if (GetAdditionalEnhanceEffect(data, 351, nullptr)) {
+          AngryInfection(data.unknown00);
+        }
+      }
+      character->NotifyAngryStart();
+      {
+        mm::mtl::FixedVector<u8, CHARACTER_COUNT> list;
+        Utility::GetCharacterList(list, unknown08, Utility::CHECK_CHR_NUM_MODE_ENEMY, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE);
+        for (u8 id : list) {
+          manager->GetCharacterConst(id)->NotifyEnemyAngry(unknown08);
+        }
+      }
+      BattleGlobal::get()->Tutorial(static_cast<BTL_TUTORIAL_COND>(8), 0, nullptr);
+    } else {
+      unknown86b = 0;
+      character->NotifyAngryEnd();
+    }
+    return true;
+  }
+
+  if (isAngry) {
+    if (time < 0.0f) {
+      unknown85c = time;
+    } else if (unknown85c >= 0.0f) {
+      unknown85c = unknown85c > time ? unknown85c : time;
+    }
+  }
+  return false;
 }
 
 void EnemyParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {

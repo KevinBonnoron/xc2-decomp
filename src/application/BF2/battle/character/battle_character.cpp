@@ -4484,7 +4484,7 @@ void BattleCharacter::ActionPutAwayWeapon() {
   unknown107e = phase;
 }
 
-bool BattleCharacter::CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo) {
+int BattleCharacter::CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo) {
   fightCombo = 0;
   if (!SpAttackManager::get()->IsRegister(handle) && data.unknown0c_0 != 0) {
     u32 reaction = data.unknown30[hit].unknown02 - 1;
@@ -4492,7 +4492,26 @@ bool BattleCharacter::CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA
       return CheckFightCombo(handle, static_cast<u8>(reaction) + 1, data.unknown2d_2, fightCombo);
     }
   }
-  return false;
+  return 0;
+}
+
+int BattleCharacter::CheckFightCombo(gf::GF_OBJ_HANDLE *handle, int fightCombo, bool isForce, int &reaction) {
+  if (ChainAttackManager::get()->IsProc(true)) {
+    return 0;
+  }
+
+  BattleCharacter *target = CharacterManager::get()->GetCharacterConst(handle);
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO);
+  if (!isForce && !(SatisfyEnhanceCondition(369, 0, 0.0f, nullptr, true) > 0.0f)) {
+    const FIGHT_COMBO_DATA *data = target->GetCharacterParameterConst(false)->GetFightComboDataConst();
+    if (data->unknown00 != static_cast<u8>(Bdat::getValCheck(bdat, "PreCombo", fightCombo, 1))) {
+      return 0;
+    }
+  }
+
+  u8 value = Bdat::getValCheck(bdat, "Reaction", fightCombo, 1);
+  reaction = value ? target->CheckResistReaction(static_cast<int>(value), this, true) : 0;
+  return fightCombo;
 }
 
 void BattleCharacter::SetWarpDirect(const mm::Vec3 &position) {
@@ -7845,6 +7864,179 @@ void BattleCharacter::ActionDead() {
     return;
   }
   unknown107e = phase;
+}
+
+void BattleCharacter::AfterUpdate() {
+  if (unknownf8e_4) {
+    SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
+    if (m_player && unknownf95_1 && gf::GfObjUtil::getObj(unknown118) != nullptr) {
+      gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+      if (comAsm != nullptr) {
+        comAsm->easeOut("S_eye_battle", 0.2f, static_cast<gf::AnimLayer>(3));
+        unknownf95_1 = false;
+      }
+    }
+  }
+  ReflectAnimationSpeed();
+
+  if (m_player) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter != nullptr && !parameter->m_invalidTarget && parameter->unknown10 != gf::unknown020 && unknowncc8 == 1) {
+      int bladeSet;
+      {
+        gf::DataParamAcc acc(unknown118);
+        bladeSet = acc.getBladeSet(false);
+      }
+      bool isEnable = Utility::IsEnableKakusei(unknownf7d);
+      bool isKakusei = BattleGlobal::get()->unknown65df_4 || bladeSet == 4;
+      f32 rate;
+      if (!isKakusei || unknownf77_1 != 3 || unknowncd0 <= 0.0f) {
+        rate = 0.0f;
+      } else {
+        rate = unknowncd0 / BtlSystemBalanceAccess::get()->unknownb0;
+      }
+      UIManager::get()->SetKakuseiData(isEnable, isKakusei, rate);
+    }
+  }
+
+  if (unknownf93_6 || unknowncc0 * unknownf58 <= 0.000001f) {
+    return;
+  }
+  bool isForce = ExternalForceProc();
+  bool isModify = ModifyMoveData();
+  unknownf90_2 = isModify;
+  if (isModify) {
+    unknownd0.y = 0.0f;
+    unknowne4 = 1.0f;
+  }
+  unknownf90_6 = !isModify && !unknownf8f_7 && unknownf90_7 && !(unknownf8f_3 && unknownf90_3) && (isForce || (!(unknownf8e_3 || unknownd0.y > 0.0f) && unknownf90_1));
+  AimIKProc();
+  unknownfc = unknown10.y + unknownb0.y;
+  unknown100 = Misc::CalcLengthXZ(unknownb0);
+  unknown40 = unknown10;
+
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter != nullptr && parameter->m_invalidTarget) {
+    int stage = GetKizunaStage(nullptr);
+    int trigger = 52;
+    int saved = unknownf8b_3;
+    if (saved <= 6 && stage != saved) {
+      if (IsControlCharacterGroup()) {
+        int se;
+        if (stage == 6) {
+          se = 32;
+          trigger = 34;
+        } else if (stage == 0) {
+          se = 33;
+          trigger = 35;
+        } else if (stage > saved) {
+          se = 34;
+          trigger = 32;
+        } else {
+          se = 35;
+          trigger = 33;
+        }
+        PlaySE(BTL_SE_HIT, se, nullptr, true);
+      }
+      if (stage != 6) {
+        unknownf94_5 = false;
+      }
+    }
+    unknownf8b_3 = stage;
+
+    const CharacterParameter *own = GetCharacterParameterConst(true);
+    if (own != nullptr) {
+      const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(own->unknown10);
+      if (driver != nullptr) {
+        const CharacterParameter *driverParameter = driver->GetCharacterParameterConst(true);
+        if (driverParameter != nullptr && driverParameter->unknown5df_4 && !driverParameter->unknown5df_5) {
+          TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(29), 0, 0);
+          driverParameter->unknown5df_5 = true;
+        }
+      }
+      int voice = 52;
+      if ((unknowncc8 == 1001 || unknowncc8 == 1002) && !unknownf94_5) {
+        voice = Utility::IsEnableKakusei(driver->unknownf7d) ? 41 : 52;
+      }
+      int id = voice > 51 ? trigger : voice;
+      if (id <= 51) {
+        if (TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(id), 0, 0) && id == 41) {
+          unknownf94_5 = true;
+        }
+      }
+    }
+
+    if (unknownf5c != 0) {
+      if (IsCustomVoice(2)) {
+        const CharacterParameter *blade = GetCharacterParameterConst(true);
+        if (blade != nullptr && !blade->unknown5df_6) {
+          const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(blade->unknown10);
+          if (driver != nullptr && driver->unknown180.IsFullElementalValue(-1)) {
+            PlayCustomVoice(2);
+          }
+        }
+      }
+      if (IsCustomVoice(8)) {
+        const CUSTOM_VOICE_DATA *data = GetCustomVoiceData(8, nullptr);
+        if (data != nullptr) {
+          mm::mtl::FixedVector<u8, 90> list;
+          if (Utility::GetCharacterList(list, unknown118, static_cast<Utility::CHECK_CHR_NUM_MODE>(0), 0xb) >= data->unknown01) {
+            PlayCustomVoice(8);
+          }
+        }
+      }
+      if (m_player && IsCustomVoice(15) && DataManager::get()->GetPartyGauge() >= 100) {
+        mm::mtl::FixedVector<u8, 90> list;
+        Utility::GetCharacterList(list, unknown118, static_cast<Utility::CHECK_CHR_NUM_MODE>(1), 0x19);
+        CharacterManager *manager = CharacterManager::get();
+        for (u8 id : list) {
+          if (manager->GetCharacterConst(id)->IsDead(0)) {
+            PlayCustomVoice(15);
+            break;
+          }
+        }
+      }
+      if (IsCustomVoice(16)) {
+        const CharacterParameter *blade = GetCharacterParameterConst(true);
+        if (blade != nullptr) {
+          const ARTS_SLOT_DATA *slot = blade->GetArtsPaletteDataConst(-1)->GetSlotDataConst(2, false);
+          if (slot->unknown00_0 != 0 && slot->unknown04 >= 1.0f) {
+            PlayCustomVoice(16);
+          }
+        }
+      }
+    }
+  }
+
+  DelayVoiceProc();
+  UpdateInvincible();
+
+  if (unknown170 != nullptr && (unknown170->unknown10 & 2)) {
+    mm::Vec3 position;
+    if (!unknownf8c_4) {
+      position = unknown60 * 3.0f;
+      position += unknown10;
+      position.y = GetPosLandHeight(position, 3.5f, -1.0f);
+    } else {
+      position = unknown80;
+    }
+    unknown170->setBeginPos(unknown10);
+    unknown170->setEndPos(position);
+    unknownf8c_5 = false;
+  }
+
+  gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+  unknownf91_1 = comAsm != nullptr && comAsm->isLoop(static_cast<gf::AnimLayer>(0));
+
+  gf::GfComCollider *collider = GetObject()->getComponent<gf::GfComCollider>();
+  fw::ColiObject *coli = collider->unknown001();
+  if (coli != nullptr) {
+    if (IsSlide(false)) {
+      coli->setState(static_cast<fw::ColiState>(3));
+    } else {
+      coli->clearState(static_cast<fw::ColiState>(3));
+    }
+  }
 }
 
 void BattleCharacter::ActionSupport() {

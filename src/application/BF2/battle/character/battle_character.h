@@ -570,7 +570,7 @@ public:
   void KizunaAuraEffectProc();
   void AIUpdate();
   void AttackUpdate();
-  void ExternalForceProc();
+  bool ExternalForceProc();
   bool ModifyMoveData();
   void AimIKProc();
   void PlayArtsSE(int number);
@@ -809,8 +809,8 @@ public:
   bool IsSlide(bool isIgnoreBladeChange) const;
   f32 GetLandHeight() const;
   bool IsEnableRecastSpAttack() const;
-  bool CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo);
-  bool CheckFightCombo(gf::GF_OBJ_HANDLE *handle, int reaction, bool isUnknown, int &fightCombo);
+  int CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo);
+  int CheckFightCombo(gf::GF_OBJ_HANDLE *handle, int fightCombo, bool isForce, int &reaction);
   bool CheckValidPosition(CHECK_VALID_POS_DATA &data) const;
   bool GetBladeMovePos(mm::Vec3 &position, const CALC_BLADE_MOVE_POS_PARAM *param) const;
   bool IsEnableArtsHeight(bool isBuddy) const;
@@ -883,11 +883,12 @@ public:
   mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
   mm::Vec3 unknown20; // Inferred role: warp position; original member name unknown.
   mm::Vec3 unknown30; // Inferred role: previous position; original member name unknown.
-  u8 _40[0x50 - 0x40];
+  mm::Vec3 unknown40; // Inferred role: position after the update; original member name unknown.
   mm::Vec3 unknown50; // Inferred role: direction; original member name unknown.
   mm::Vec3 unknown60; // Role and original member name unknown.
   mm::Vec3 unknown70; // Role and original member name unknown.
-  u8 _80[0xa0 - 0x80];
+  mm::Vec3 unknown80; // Inferred role: end of the navi move when it is set; original member name unknown.
+  u8 _90[0xa0 - 0x90];
   mm::Quat unknowna0; // Inferred role: warp posture; original member name unknown.
   mm::Vec3 unknownb0; // Inferred role: move data; original member name unknown.
   u8 _c0[0xd0 - 0xc0];
@@ -899,8 +900,9 @@ public:
   f32 unknownf0;         // Role and original member name unknown.
   mutable f32 unknownf4; // Inferred role: land height, FLT_MAX until computed; original member name unknown.
   f32 unknownf8;         // Inferred role: height limit of the move, FLT_MAX for none; original member name unknown.
-  u8 _fc[0x104 - 0xfc];
-  f32 unknown104; // Inferred role: collision adsorption; original member name unknown.
+  f32 unknownfc;         // Inferred role: height after the move; original member name unknown.
+  f32 unknown100;        // Inferred role: horizontal length of the move; original member name unknown.
+  f32 unknown104;        // Inferred role: collision adsorption; original member name unknown.
   u8 _108[0x110 - 0x108];
   f32 unknown110;                // Role and original member name unknown.
   f32 unknown114;                // Role and original member name unknown.
@@ -998,14 +1000,14 @@ public:
   u8 _f84[0xf86 - 0xf84];
   u8 unknownf86; // Role and original member name unknown.
   u8 _f87[0xf8b - 0xf87];
-  u64 unknownf8b_0 : 3; // Inferred role: voice type; original member name unknown.
-  u64 : 5;
+  u64 unknownf8b_0 : 3;         // Inferred role: voice type; original member name unknown.
+  u64 unknownf8b_3 : 5;         // Inferred role: last kizuna stage; original member name unknown.
   mutable u64 unknownf8c_0 : 1; // Inferred role: cached control character result; original member name unknown.
   mutable u64 unknownf8c_1 : 1; // Inferred role: control character result is cached; original member name unknown.
   mutable u64 unknownf8c_2 : 1; // Inferred role: cached control character group result; original member name unknown.
   mutable u64 unknownf8c_3 : 1; // Inferred role: control character group result is cached; original member name unknown.
-  u64 : 1;
-  u64 unknownf8c_5 : 1; // Role and original member name unknown.
+  u64 unknownf8c_4 : 1;         // Inferred role: the end of the navi move is set; original member name unknown.
+  u64 unknownf8c_5 : 1;         // Role and original member name unknown.
   u64 : 1;
   u64 m_player : 1;
   u64 m_battle : 1;
@@ -1034,11 +1036,11 @@ public:
   u64 unknownf8f_7 : 1; // Inferred role: fly flag; original member name unknown.
   u64 unknownf90_0 : 1; // Role and original member name unknown.
   u64 unknownf90_1 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf90_2 : 1; // Inferred role: the move data was modified; original member name unknown.
   u64 unknownf90_3 : 1; // Inferred role: bound flag; original member name unknown.
   u64 unknownf90_4 : 1; // Inferred role: enable character collision; original member name unknown.
   u64 unknownf90_5 : 1; // Inferred role: character collision needs write back; original member name unknown.
-  u64 : 1;
+  u64 unknownf90_6 : 1; // Role and original member name unknown.
   u64 unknownf90_7 : 1; // Role and original member name unknown.
   u64 unknownf91_0 : 1; // Role and original member name unknown.
   u64 unknownf91_1 : 1; // Inferred role: ends the current action animation; original member name unknown.
@@ -1067,7 +1069,7 @@ public:
   u64 unknownf94_2 : 1; // Role and original member name unknown.
   u64 unknownf94_3 : 1; // Role and original member name unknown.
   u64 unknownf94_4 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf94_5 : 1; // Inferred role: the awakening voice was said; original member name unknown.
   u64 unknownf94_6 : 1; // Role and original member name unknown.
   u64 unknownf94_7 : 1; // Role and original member name unknown.
   u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.

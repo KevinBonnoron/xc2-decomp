@@ -330,7 +330,8 @@ public:
   u8 unknown5df_1 : 1;         // Inferred role: battle; original member name unknown.
   s16 m_invalidTarget : 1;     // Signed: BattleCharacter::SetUpperCollisionPriority adds it as -1.
   u8 unknown5df_3 : 1;         // Inferred role: cool time enabled; original member name unknown.
-  u8 : 2;
+  mutable u8 unknown5df_4 : 1; // Inferred role: has a voice for the first kizuna change; original member name unknown.
+  mutable u8 unknown5df_5 : 1; // Inferred role: that voice was said; original member name unknown.
   u8 unknown5df_6 : 1;         // Inferred role: ignore buddy; original member name unknown.
   u8 unknown5df_7 : 1;         // Inferred role: debuff flag; original member name unknown.
   u8 unknown5e0_0 : 1;         // Inferred role: set while an effect attacks with the enhance of the arts; original member name unknown.
@@ -415,6 +416,12 @@ class EnemyParameter : public CharacterParameter {
 public:
   struct HATE_DATA {
     void Set(int type, f32 hate);
+    // Inferred role: empties a hate entry which is in use; original name unknown.
+    void unknown001() {
+      if (!unknown0c) {
+        *this = HATE_DATA();
+      }
+    }
 
     HATE_DATA() : unknown00{0.0f, 0.0f}, unknown08(1.0f), unknown0c(true), unknown0d(false) {}
 
