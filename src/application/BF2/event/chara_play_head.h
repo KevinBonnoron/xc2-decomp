@@ -20,6 +20,8 @@ namespace event {
 class CharaWeightPlayer;
 
 class CharaPlayHead : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaPlayHead() : unknown08(0), unknown10(gf::unknown020), m_charaWeightPlayer(nullptr), unknown20(0), unknown24(-1.0f) {}
   enum {

@@ -45,6 +45,7 @@ public:
 
   ~ChainAttackManager();
   void Initialize();
+  static void Create();
   static void Destroy();
   void Finalize();
   void Reset(int);
@@ -68,6 +69,7 @@ public:
   bool IsProc(bool isExcludeStartWait) const;
   bool IsResult() const;
   void AddTotalDamage(u32 damage);
+  void AddDropHealpotData(gf::GF_OBJ_HANDLE *handle, int num, int lvMin, int lvMax, int type, const mm::Vec3 &position, f32 angle, f32 spread);
   void RecoveryKizuna(int partyId);
   int GetGroupIndex() const;
   bool IsStartWait() const;
@@ -88,7 +90,8 @@ public:
   mm::mtl::IntrusivePtr<fw::Camera> unknown1958; // Inferred role: result camera; original member name unknown.
   u8 _1960[0x1974 - 0x1960];
   SP_ATTACK_DATA unknown1974[3]; // Inferred role: SP attacks; original member name unknown.
-  u8 _19c8[0x19cc - 0x19c8];
+  u16 unknown19c8;               // Inferred role: party gauge shown by the result; original member name unknown.
+  u8 _19ca[0x19cc - 0x19ca];
   u16 unknown19cc; // Inferred role: damage rate; original member name unknown.
   u8 unknown19ce;  // Inferred role: state; original member name unknown.
   u8 _19cf[0x19d1 - 0x19cf];
@@ -100,7 +103,9 @@ public:
   u8 unknown19e1; // Role and original member name unknown.
   u8 unknown19e2; // Role and original member name unknown.
   u8 unknown19e3; // Role and original member name unknown.
-  u16 : 4;
+  u16 : 1;
+  u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
+  u16 : 2;
   u16 unknown19e4_4 : 1; // Inferred role: start full burst; original member name unknown.
   u16 : 11;
 };

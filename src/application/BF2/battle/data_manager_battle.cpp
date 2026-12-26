@@ -1,16 +1,31 @@
 #include "battle/data_manager_battle.h"
 
+#include <string.h>
+
 #include "battle/battle_global.h"
+#include "battle/btl_system_balance_access.h"
+#include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/elemental_combo_manager.h"
+#include "battle/misc_battle.h"
+#include "battle/talk_manager_battle.h"
 #include "battle/utility_battle.h"
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/menu/object/gf_menu_obj_party_status.h"
 #include "gf/object/gf_obj_handle.h"
+#include "ml/rand.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 
 namespace btl {
 
@@ -21,7 +36,36 @@ constexpr int PARTY_COUNT = 3;
 constexpr int POUCH_COUNT = 3;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 
+DataManager::DataManager() : unknown131d0(), unknown13284(0.0f), unknown13288(0.0f), unknown1328c(0.0f), unknown13290(nullptr) {
+  unknown13298 = gf::unknown020;
+  unknown132a0 = -1;
+  memset(unknown7358, 0, sizeof(unknown7358));
+  unknown132a1 = 0;
+  unknown132a2 = 0;
+  unknown132a3 = 0;
+  unknown132a4 = 0;
+  for (int i = 0; i < 3; i++) {
+    unknown132a5[i] = false;
+  }
+  unknown132a8 = false;
+  unknown132a9 = false;
+  for (int i = 0; i < 38; i++) {
+    unknown10758[i].unknownfe = i;
+  }
+}
+
 DataManager::~DataManager() {}
+
+template <size_t N> static void unknown002(const mm::mtl::FixedVector<u8, N> &ids, ARTS_DATA *cache, const ARTS_DATA *used, u8 age) { // Inferred role: ageCache; original name unknown.
+  for (const u8 *it = ids.begin(); it != ids.end(); ++it) {
+    ARTS_DATA &data = cache[*it];
+    if (&data == used) {
+      data.unknown28 = 0;
+    } else if (data.unknown28 < age) {
+      data.unknown28++;
+    }
+  }
+}
 
 void DataManager::Destroy() {
   DataManager *manager = get();
@@ -45,6 +89,190 @@ void DataManager::InitializeComboRequestUI() {
       gf::GfMenuObjPartyStatus::attachComboRequest(unknown13290);
     }
   }
+}
+
+int DataManager::RegisterCharacterParameter(gf::GF_OBJ_HANDLE *handle) {
+  if (Misc::GetPartyID(handle) != -1) {
+    CharacterParameter *parameter = const_cast<CharacterParameter *>(SearchCharacterParameterConst(handle, false));
+    if (parameter != nullptr) {
+      int id = parameter->unknown59c;
+      parameter->Initialize(handle);
+      parameter->unknown59c = id;
+      return id;
+    }
+    for (int i = 0; i < PLAYER_PARAMETER_COUNT; i++) {
+      if (unknown08[i].unknown08 == gf::unknown020) {
+        unknown08[i].Initialize(handle);
+        unknown08[i].unknown59c = i;
+        return i;
+      }
+    }
+  } else {
+    for (int i = 0; i < CHARACTER_COUNT - CHARACTER_PLAYER_COUNT; i++) {
+      if (unknown7358[i] == nullptr) {
+        // __LINE__ must be 239 as in the original file: it is an argument of operator new.
+#line 239
+        EnemyParameter *parameter = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EnemyParameter();
+        unknown7358[i] = parameter;
+        parameter->Initialize(handle);
+        parameter->unknown59c = i + 1000;
+        return i + 1000;
+      }
+    }
+  }
+  return -1;
+}
+
+void DataManager::UpdateCacheID(const ARTS_DATA *cache) const {
+  if (cache == nullptr) {
+    return;
+  }
+
+  u8 age = cache->unknown28;
+  switch (cache->unknown02_6) {
+  case ARTS_DATA::DATA_TYPE_DRIVER:
+  default:
+    unknown002(unknown7588, unknown75d8, cache, age);
+    break;
+  case ARTS_DATA::DATA_TYPE_BLADE:
+    unknown002(unknownb0c0, unknownb0f0, cache, age);
+    break;
+  case ARTS_DATA::DATA_TYPE_ENEMY:
+    unknown002(unknownd0a8, unknownd0d0, cache, age);
+    break;
+  case ARTS_DATA::DATA_TYPE_BLADE_SPECIAL:
+    unknown002(unknownec00, unknownec28, cache, age);
+    break;
+  }
+}
+
+void DataManager::FluctuatePartyGauge(int value, int partyId) {
+  f32 gauge;
+  bool isRevise = false;
+  if (value < 10000) {
+    gauge = static_cast<s16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_PARTY_GAUGE), "Param", value, 5));
+    if (value == 5) {
+      f32 bonus = gf::GfGameManager::getOwnerBonus()->unknown00[12] * 0.01f;
+      mm::clampRef(bonus, 0.0f, 1.0f);
+      gauge *= 1.0f / (bonus + 1.0f);
+    } else {
+      isRevise = true;
+    }
+  } else {
+    const f32 gauges[] = {-100.0f, -300.0f, 300.0f, 300.0f};
+    int index = value - 10000;
+    gauge = index >= 0 && index < 4 ? gauges[index] : -300.0f;
+  }
+  AddPartyGauge(gauge, partyId, isRevise);
+}
+
+void DataManager::AddPartyGauge(f32 value, int partyId, bool isNotify) {
+  if (value > 0.0f && partyId >= 0 && partyId < PARTY_COUNT) {
+    value += GetPouchBuffParam(5, partyId) * 0.01f * value;
+  }
+
+  int gauge = gf::GfGameParty::getPartyGauge();
+  if (isNotify) {
+    int level = gauge / 100;
+    const BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+    f32 rate = balance->unknown86[mm::min(2, level)] * 0.01f;
+    value *= rate;
+  }
+
+  f32 total = value + unknown1328c;
+  int add = total;
+  unknown1328c = total - add;
+  if (add != 0) {
+    SetPartyGauge(gauge + add, isNotify);
+  }
+}
+
+void DataManager::SetPartyGauge(int partyGauge, bool isNotify) {
+  if (ChainAttackManager::get()->IsProc(false) && !ChainAttackManager::get()->IsResult()) {
+    return;
+  }
+  if (BattleGlobal::get()->IsGameOver()) {
+    return;
+  }
+
+  int current = gf::GfGameParty::getPartyGauge();
+  if (partyGauge <= 0) {
+    partyGauge = 0;
+    if (unknown1328c < 0.0f) {
+      unknown1328c = 0.0f;
+    }
+  } else if (partyGauge >= 300) {
+    if (unknown1328c > 0.0f) {
+      unknown1328c = 0.0f;
+    }
+    partyGauge = 300;
+  }
+
+  gf::GfGameParty::setPartyGauge(partyGauge);
+  if (isNotify && partyGauge > current && !ChainAttackManager::get()->IsProc(false)) {
+    int stage;
+    for (stage = 3; stage > 0; stage--) {
+      if (partyGauge >= stage * 100 && current < stage * 100) {
+        break;
+      }
+    }
+    if (stage > 0) {
+      gf::GF_OBJ_HANDLE *leaderHandle = Utility::GetLeader();
+      BattleCharacter *leader = CharacterManager::get()->GetCharacterConst(leaderHandle);
+      if (leader != nullptr && leader->IsBattle() && !leader->IsDead(0)) {
+        TalkManager::get()->NotifyTrigger(leader->unknownf7d, TalkManager::TRIGGER_UNKNOWN_10, stage, 0);
+      }
+    }
+    if (partyGauge >= 300 && Utility::IsSatisfyCondition(2)) {
+      TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_4, 4, 0);
+    }
+  }
+}
+
+void DataManager::SetElementalEffect(int effect, int id) {
+  if (effect != 0) {
+    CharacterManager *manager = CharacterManager::get();
+    BattleCharacter *character = manager->GetCharacterConst(id);
+    if (character == nullptr || !character->IsEnemy()) {
+      return;
+    }
+    f32 rate = character->GetFriendEnhanceRate(160, false);
+    if (!(rate > 0.0f && ml::mtRandf1() <= rate)) {
+      unknown132a3 = effect;
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTAL_EFFECT);
+      mm::mtl::FixedVector<u8, 90> list;
+      Utility::GetCharacterList(list, character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, 11);
+      if (list.empty()) {
+        return;
+      }
+      bool isFound = false;
+      for (u8 targetId : list) {
+        BattleCharacter *target = manager->GetCharacterConst(targetId);
+        if (target != nullptr) {
+          target->CreateElementalEffect(effect);
+          u8 name = Bdat::getValCheck(bdat, "Name", effect, 1);
+          isFound = true;
+          if (name) {
+            u32 textId = name;
+            gf::GfMenuObjDamageBuff::OpenParam param;
+            param.unknown00 = 1;
+            param.unknown04 = 0;
+            param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTALEFFECT_MS);
+            param.unknown18 = textId;
+            param.unknown20 = target->unknown10;
+            param.unknown20.y += target->GetCharacterParameterConst(true)->unknown38;
+            gf::GfMenuObjDamageBuff::open(param);
+          }
+        }
+      }
+      if (isFound) {
+        u8 se = Bdat::getValCheck(bdat, "SE", effect, 1);
+        character->PlaySE(BTL_SE_HIT, se, nullptr, true);
+      }
+      return;
+    }
+  }
+  unknown132a3 = 0;
 }
 
 f32 DataManager::GetPouchBuffParam(int type, int pouch) const {
@@ -255,6 +483,63 @@ void DataManager::UpdatePouchBuff(f32 time) {
   }
 }
 
+// Inferred role: takes a slot of a cache for an arts, the one of the oldest arts when the cache is full, and sorts its index in; original name unknown.
+// TYPE is unused in the body. It is there because the game has one body per arts type in GetCacheWriteData: without it the two caches of 30 share one
+// instantiation, which its two calls keep out of line. A cache class per type is ruled out by DataManager::DataManager (1.0.0: 0x7100071160), which only
+// comes out with the id lists and the arrays as separate members; the macro forms tried (8) merge the bodies of the two caches of 30.
+template <ARTS_DATA::DATA_TYPE TYPE, size_t N> static ARTS_DATA *unknown013(mm::mtl::FixedVector<u8, N> &ids, ARTS_DATA *cache, int id) {
+  ARTS_DATA *data = nullptr;
+  int index = -1;
+  if (ids.size() == N) {
+    for (int i = 0; i < static_cast<int>(N); i++) {
+      data = &cache[i];
+      if (data->unknown28 == N - 1) {
+        index = i;
+        break;
+      }
+    }
+    u8 *it = ids.begin();
+    for (; it != ids.end(); ++it) {
+      if (*it == index) {
+        break;
+      }
+    }
+    ids.erase(it);
+  } else {
+    for (int i = 0; i < static_cast<int>(N); i++) {
+      if (cache[i].unknown00_0 == 0) {
+        data = &cache[i];
+        index = i;
+        break;
+      }
+    }
+  }
+  for (u8 *it = ids.begin();; ++it) {
+    if (it == ids.end()) {
+      ids.push_back(index);
+      return data;
+    }
+    if (cache[*it].unknown00_0 > id) {
+      ids.insert(it, index);
+      return data;
+    }
+  }
+}
+
+ARTS_DATA *DataManager::GetCacheWriteData(ARTS_DATA::DATA_TYPE type, int id) const {
+  switch (type) {
+  case ARTS_DATA::DATA_TYPE_DRIVER:
+    return unknown013<ARTS_DATA::DATA_TYPE_DRIVER>(unknown7588, unknown75d8, id);
+  case ARTS_DATA::DATA_TYPE_BLADE:
+    return unknown013<ARTS_DATA::DATA_TYPE_BLADE>(unknownb0c0, unknownb0f0, id);
+  case ARTS_DATA::DATA_TYPE_ENEMY:
+    return unknown013<ARTS_DATA::DATA_TYPE_ENEMY>(unknownd0a8, unknownd0d0, id);
+  case ARTS_DATA::DATA_TYPE_BLADE_SPECIAL:
+    return unknown013<ARTS_DATA::DATA_TYPE_BLADE_SPECIAL>(unknownec00, unknownec28, id);
+  }
+  return nullptr;
+}
+
 void DataManager::GetArtsData(ARTS_DATA::DATA_TYPE type, int id, ARTS_DATA &data) const {
   if (id == 0) {
     return;
@@ -326,6 +611,148 @@ void DataManager::Create() {
 #line 104
   DataManager *manager = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) DataManager();
   manager->Initialize();
+}
+
+// Inferred role: how an enhance effect takes its values from the two BDAT rows; original type name unknown.
+struct unknown011 {
+  u16 unknown00;       // Inferred role: base id; original member name unknown.
+  u16 unknown02_0 : 3; // Inferred role: how the id is computed; original member name unknown.
+  u16 unknown02_3 : 4; // Inferred role: parameter column of the value; original member name unknown.
+  u16 unknown02_7 : 4; // Inferred role: parameter column of the second value; original member name unknown.
+  u16 unknown03_3 : 3; // Inferred role: kind; original member name unknown.
+  u16 unknown03_6 : 1; // Role and original member name unknown.
+  u16 unknown03_7 : 1; // Inferred role: only when asked for; original member name unknown.
+};
+
+// Inferred role: the table of the enhance effects, one entry per effect id; original name unknown.
+static const unknown011 unknown012[] = {
+    {0, 0, 1, 0, 0, 0, 1},   {1, 0, 1, 0, 0, 0, 1},   {2, 0, 1, 0, 0, 0, 1},   {3, 0, 1, 0, 0, 0, 1},   {4, 0, 1, 0, 0, 0, 1},   {5, 0, 1, 0, 0, 0, 1},   {6, 0, 1, 0, 0, 0, 1},
+    {7, 0, 1, 0, 0, 0, 1},   {8, 0, 1, 0, 0, 0, 1},   {9, 0, 1, 0, 0, 0, 1},   {10, 0, 1, 0, 1, 0, 1},  {11, 0, 1, 0, 1, 0, 1},  {12, 0, 1, 0, 1, 0, 1},  {13, 0, 1, 0, 1, 0, 1},
+    {14, 0, 1, 0, 1, 0, 1},  {15, 0, 1, 0, 1, 0, 1},  {16, 0, 1, 0, 1, 0, 1},  {17, 0, 1, 0, 1, 0, 1},  {18, 0, 1, 0, 1, 0, 1},  {19, 0, 1, 0, 1, 0, 1},  {20, 1, 2, 0, 0, 0, 0},
+    {29, 1, 2, 0, 0, 0, 0},  {38, 0, 1, 0, 0, 0, 0},  {39, 0, 1, 0, 1, 0, 0},  {40, 0, 1, 0, 0, 0, 0},  {41, 0, 1, 0, 0, 0, 0},  {42, 0, 1, 0, 0, 0, 0},  {43, 0, 1, 0, 0, 0, 0},
+    {44, 0, 1, 0, 0, 0, 0},  {45, 0, 1, 0, 0, 0, 0},  {46, 0, 1, 0, 0, 0, 0},  {47, 0, 1, 0, 0, 0, 0},  {48, 0, 1, 0, 0, 0, 0},  {49, 0, 1, 0, 0, 0, 0},  {50, 0, 1, 0, 0, 0, 0},
+    {51, 0, 1, 0, 0, 0, 0},  {52, 0, 1, 0, 0, 0, 0},  {53, 0, 1, 0, 0, 0, 0},  {54, 0, 1, 0, 1, 0, 0},  {55, 0, 1, 0, 0, 0, 0},  {56, 0, 1, 0, 0, 0, 0},  {57, 0, 1, 0, 0, 0, 0},
+    {58, 0, 1, 0, 0, 0, 0},  {59, 3, 2, 0, 0, 0, 0},  {69, 0, 1, 0, 0, 0, 0},  {70, 0, 1, 0, 0, 0, 0},  {71, 0, 1, 0, 0, 0, 0},  {72, 0, 1, 0, 0, 0, 0},  {73, 0, 1, 0, 0, 0, 0},
+    {74, 0, 1, 0, 0, 0, 0},  {75, 0, 1, 0, 0, 0, 0},  {76, 0, 1, 0, 0, 0, 0},  {77, 0, 1, 0, 0, 0, 0},  {78, 0, 1, 0, 0, 0, 0},  {79, 0, 1, 0, 0, 0, 0},  {80, 0, 1, 0, 0, 0, 0},
+    {81, 0, 1, 0, 0, 0, 0},  {82, 1, 2, 0, 0, 0, 0},  {91, 0, 1, 0, 0, 0, 0},  {92, 1, 0, 0, 2, 0, 0},  {101, 1, 0, 0, 2, 0, 0}, {110, 3, 2, 0, 0, 0, 0}, {120, 0, 1, 0, 0, 0, 0},
+    {121, 3, 2, 0, 0, 0, 0}, {131, 0, 1, 0, 0, 0, 0}, {132, 3, 2, 0, 0, 0, 0}, {142, 4, 2, 0, 0, 0, 0}, {152, 0, 1, 0, 0, 0, 0}, {153, 0, 1, 0, 0, 0, 0}, {154, 0, 1, 0, 0, 0, 0},
+    {155, 0, 1, 0, 0, 0, 0}, {156, 0, 1, 0, 0, 0, 0}, {157, 0, 1, 0, 0, 0, 0}, {158, 0, 1, 0, 0, 0, 0}, {159, 0, 1, 0, 0, 0, 0}, {160, 0, 1, 0, 0, 0, 0}, {161, 0, 1, 0, 0, 0, 0},
+    {162, 0, 1, 0, 0, 0, 0}, {163, 0, 1, 0, 0, 0, 0}, {164, 0, 1, 0, 0, 0, 0}, {165, 0, 1, 0, 0, 0, 0}, {166, 0, 1, 0, 1, 0, 0}, {167, 0, 1, 0, 1, 0, 0}, {168, 0, 1, 0, 0, 0, 0},
+    {169, 0, 1, 0, 0, 0, 0}, {170, 0, 1, 0, 0, 0, 0}, {171, 0, 1, 0, 0, 0, 0}, {172, 0, 1, 0, 0, 0, 0}, {173, 0, 1, 0, 0, 0, 0}, {174, 0, 1, 0, 0, 0, 0}, {175, 0, 1, 0, 0, 0, 0},
+    {176, 0, 1, 0, 0, 0, 0}, {177, 0, 1, 0, 0, 0, 0}, {178, 0, 1, 0, 0, 0, 0}, {179, 0, 1, 0, 0, 0, 0}, {180, 0, 1, 0, 0, 0, 0}, {181, 0, 1, 0, 0, 0, 0}, {182, 0, 1, 0, 0, 0, 0},
+    {183, 0, 1, 0, 0, 0, 0}, {184, 0, 1, 0, 0, 0, 0}, {185, 0, 1, 0, 1, 0, 0}, {186, 0, 1, 0, 1, 0, 0}, {187, 0, 1, 0, 1, 0, 0}, {188, 0, 1, 0, 0, 0, 0}, {189, 0, 1, 0, 0, 0, 0},
+    {190, 0, 1, 0, 1, 0, 0}, {191, 0, 1, 0, 0, 0, 0}, {192, 0, 1, 0, 0, 0, 0}, {193, 0, 0, 0, 2, 0, 0}, {194, 0, 1, 0, 1, 0, 0}, {195, 0, 1, 0, 1, 0, 0}, {196, 0, 1, 0, 0, 0, 0},
+    {197, 1, 0, 0, 2, 0, 0}, {213, 0, 1, 0, 0, 0, 0}, {214, 0, 1, 0, 0, 0, 0}, {215, 0, 0, 0, 2, 0, 0}, {216, 0, 1, 0, 0, 0, 0}, {217, 0, 1, 0, 0, 0, 0}, {218, 1, 2, 0, 0, 0, 0},
+    {218, 0, 1, 0, 0, 0, 0}, {245, 0, 0, 0, 2, 0, 0}, {246, 0, 1, 0, 0, 0, 0}, {247, 0, 1, 0, 1, 0, 0}, {248, 0, 1, 0, 1, 0, 0}, {249, 0, 1, 0, 0, 0, 0}, {250, 0, 1, 0, 0, 0, 0},
+    {251, 0, 1, 0, 0, 0, 0}, {252, 0, 1, 0, 0, 0, 0}, {253, 0, 1, 0, 0, 0, 0}, {254, 0, 1, 0, 1, 0, 0}, {255, 0, 1, 0, 1, 0, 0}, {256, 0, 1, 0, 0, 0, 0}, {257, 0, 1, 0, 0, 0, 0},
+    {258, 0, 1, 0, 1, 0, 0}, {258, 1, 2, 0, 0, 0, 0}, {263, 0, 1, 0, 0, 0, 0}, {264, 0, 1, 0, 0, 0, 0}, {265, 3, 2, 1, 0, 0, 0}, {275, 0, 1, 0, 0, 0, 0}, {276, 0, 1, 0, 0, 0, 0},
+    {277, 0, 1, 0, 0, 0, 0}, {278, 0, 1, 0, 0, 0, 0}, {279, 0, 1, 0, 0, 0, 0}, {280, 0, 1, 0, 0, 0, 0}, {281, 0, 1, 0, 0, 0, 0}, {282, 0, 1, 0, 0, 0, 0}, {283, 0, 1, 0, 0, 0, 0},
+    {284, 0, 1, 0, 0, 0, 0}, {285, 0, 1, 0, 1, 0, 0}, {286, 0, 1, 0, 0, 0, 0}, {287, 0, 1, 0, 0, 0, 0}, {288, 0, 1, 0, 0, 0, 0}, {289, 0, 1, 0, 0, 0, 0}, {290, 0, 1, 0, 0, 0, 0},
+    {291, 0, 1, 0, 0, 0, 0}, {292, 0, 2, 1, 0, 1, 0}, {293, 0, 1, 2, 0, 0, 0}, {294, 0, 1, 2, 0, 1, 0}, {295, 0, 1, 0, 1, 0, 0}, {296, 0, 1, 0, 0, 0, 0}, {297, 0, 1, 0, 0, 0, 0},
+    {298, 0, 1, 2, 1, 0, 0}, {299, 0, 1, 0, 0, 0, 0}, {300, 0, 1, 0, 0, 0, 0}, {301, 0, 1, 0, 0, 0, 0}, {302, 0, 1, 0, 0, 0, 0}, {303, 0, 1, 0, 0, 0, 0}, {304, 0, 1, 2, 0, 1, 0},
+    {305, 0, 1, 0, 0, 0, 0}, {306, 0, 1, 0, 0, 0, 0}, {307, 0, 1, 0, 0, 0, 0}, {308, 0, 1, 2, 0, 0, 0}, {309, 0, 1, 0, 0, 0, 0}, {310, 0, 1, 0, 0, 0, 0}, {311, 0, 1, 2, 0, 0, 0},
+    {312, 0, 1, 0, 0, 0, 0}, {313, 0, 1, 0, 0, 0, 0}, {314, 0, 1, 0, 0, 0, 0}, {315, 0, 1, 0, 1, 0, 0}, {316, 0, 1, 0, 0, 0, 0}, {317, 0, 1, 0, 0, 0, 0}, {318, 0, 1, 0, 0, 0, 0},
+    {319, 0, 1, 2, 0, 0, 0}, {320, 0, 1, 0, 0, 0, 0}, {321, 0, 1, 0, 1, 0, 0}, {322, 0, 1, 0, 0, 0, 0}, {323, 0, 1, 2, 0, 0, 0}, {324, 0, 1, 0, 0, 0, 0}, {325, 0, 1, 0, 1, 0, 0},
+    {326, 0, 0, 0, 2, 0, 0}, {327, 0, 1, 0, 0, 0, 0}, {328, 0, 1, 0, 0, 0, 0}, {329, 0, 1, 0, 0, 0, 0}, {330, 0, 1, 0, 0, 0, 0}, {331, 0, 1, 2, 0, 0, 0}, {332, 0, 1, 0, 2, 0, 0},
+    {333, 0, 1, 0, 0, 0, 0}, {334, 0, 1, 0, 0, 0, 0}, {335, 0, 1, 0, 0, 0, 0}, {336, 0, 1, 0, 0, 0, 0}, {337, 0, 1, 0, 0, 0, 0}, {338, 0, 1, 0, 0, 0, 0}, {339, 0, 1, 0, 0, 0, 0},
+    {340, 0, 1, 0, 0, 0, 0}, {341, 0, 1, 0, 0, 0, 0}, {342, 0, 1, 0, 0, 0, 0}, {343, 0, 1, 0, 1, 0, 0}, {344, 0, 0, 0, 2, 0, 0}, {345, 0, 1, 0, 0, 0, 0}, {346, 0, 2, 1, 1, 0, 0},
+    {347, 0, 1, 0, 0, 0, 0}, {348, 0, 1, 0, 0, 0, 0}, {349, 0, 1, 0, 1, 0, 0}, {350, 0, 1, 0, 0, 0, 0}, {351, 0, 1, 0, 1, 0, 0}, {352, 0, 0, 0, 2, 0, 0}, {353, 0, 1, 0, 0, 0, 0},
+    {354, 0, 1, 0, 0, 0, 0}, {355, 0, 1, 0, 0, 0, 0}, {356, 0, 1, 0, 0, 0, 0}, {357, 0, 1, 0, 0, 0, 0}, {358, 0, 0, 0, 2, 0, 0}, {359, 0, 1, 0, 0, 0, 0}, {360, 0, 1, 0, 0, 0, 0},
+    {361, 0, 1, 0, 0, 0, 0}, {362, 0, 0, 0, 2, 0, 0}, {363, 0, 1, 0, 0, 0, 0}, {364, 0, 0, 0, 2, 0, 0}, {365, 0, 1, 0, 0, 0, 0}, {366, 0, 0, 0, 2, 0, 0}, {367, 0, 1, 0, 0, 0, 0},
+    {368, 0, 1, 0, 0, 0, 0}, {369, 0, 0, 0, 2, 0, 0}, {370, 0, 1, 0, 0, 0, 0}, {371, 0, 1, 0, 0, 0, 0},
+};
+
+bool DataManager::GetEnhanceData(int id, ENHANCE_EFFECT_DATA &data, bool isAll) {
+  if (id < 228) {
+    return false;
+  }
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ENHANCE);
+  u16 effectId = Bdat::getValCheck(bdat, "EnhanceEffect", id, 2);
+  u16 index = effectId;
+  --index;
+  if (index < static_cast<int>(sizeof(unknown012) / sizeof(unknown012[0]))) {
+    const unknown011 &entry = unknown012[effectId - 1];
+    if (entry.unknown03_7 && !isAll) {
+      return false;
+    }
+
+    int value = entry.unknown00;
+    switch (entry.unknown02_0) {
+    case 1:
+      value += static_cast<int>(Bdat::unknown008(bdat, "Param1", id));
+      break;
+    case 2:
+      value += static_cast<int>(Bdat::unknown008(bdat, "Param2", id));
+      break;
+    case 3:
+      value += 10 - (static_cast<int>(Bdat::unknown008(bdat, "Param1", id)) + 9) / 10;
+      break;
+    case 4:
+      value += 10 - static_cast<int>(Bdat::unknown008(bdat, "Param1", id)) / 10;
+      break;
+    }
+    data.unknown00 = value;
+
+    u16 valueColumn = entry.unknown02_3;
+    if (valueColumn != 0) {
+      mm::mtl::FixStr<32> column;
+      column.format("Param%d", valueColumn);
+      data.unknown08 = Bdat::unknown008(bdat, column.c_str(), id);
+    } else {
+      data.unknown08 = 999999.0f;
+    }
+
+    u8 *effectBdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ENHANCE_EFF);
+    data.unknown05 = Bdat::getValCheck(effectBdat, "Name", effectId, 2);
+    u8 direct = Bdat::getValCheck(effectBdat, "Direct", effectId, 1);
+    data.unknown06_0 = !direct;
+    data.unknown06_1 = Bdat::getFlagVal(effectBdat, "Flag", effectId, "UI") != 0;
+    data.unknown06_2 = Bdat::getFlagVal(effectBdat, "Flag", effectId, "PG") != 0;
+
+    int param;
+    u16 paramColumn = entry.unknown02_7;
+    if (paramColumn != 0) {
+      mm::mtl::FixStr<32> column;
+      column.format("Param%d", paramColumn);
+      param = static_cast<int>(Bdat::unknown008(bdat, column.c_str(), id));
+    } else {
+      param = Bdat::getValCheck(effectBdat, "Param", effectId, 2);
+    }
+    data.unknown04 = entry.unknown03_3;
+    data.unknown02 = param;
+    data.unknown06_3 = entry.unknown03_6;
+    return true;
+  }
+  return false;
+}
+
+void DataManager::UpdatePartyGauge(f32 time) {
+  ChainAttackManager *chain = ChainAttackManager::get();
+  if (chain->IsProc(false) && !chain->IsResult()) {
+    gf::GfGameParty::setPartyGauge(ChainAttackManager::get()->unknown19c8);
+    unknown132a9 = true;
+    return;
+  }
+
+  if (unknown132a9) {
+    gf::GfGameParty::setPartyGauge(0);
+    unknown1328c = 0.0f;
+    unknown132a9 = false;
+  }
+
+  if (!BattleGlobal::get()->unknown65de_0 && gf::GfGameParty::getPartyGauge() != 0) {
+    if (!gf::GfGameManager::isPlayEvent() && !BattleGlobal::get()->unknown65e2_0) {
+      f32 timer = unknown13288 + time;
+      if (timer >= 30.0f) {
+        timer -= 30.0f;
+        FluctuatePartyGauge(5, -1);
+      }
+      unknown13288 = timer;
+    }
+  } else {
+    unknown13288 = 0.0f;
+  }
 }
 
 } // namespace btl

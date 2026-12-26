@@ -18,6 +18,8 @@ class CharaDysUpdater;
 class CharaIKUpdater;
 
 class CharaPlayMotionABC : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaPlayMotionABC();
   bool has(unsigned int index) const;

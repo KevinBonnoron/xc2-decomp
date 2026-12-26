@@ -1301,3 +1301,37 @@ of the anm IK solvers gave eight names that way.
 - **A sum far above can exchange two float registers.** `center = shift; center += position;` in place of `position + shift` fixed two registers 80 instructions further down (`DrMdoSmlShadowObj::setNodeInfo`, 555).
 - **Several constants or conversions at the top of a function follow the declaration order of their locals.** The order of the loads, or of the spill slots when the weights are equal, gives it back.
 - **Two sisters which are both open are written again together.** Taking the structure of the closest one for the other took `createAutoMdlRenderList` from 535 rows to 9 in one pass.
+- **The scope of a local can make a block.** A matrix declared before a loop, inside the guard of the loop, ends its lifetime in a block of its own. `DrResMdoSeamWrkInst::seachShadowInstMapRenderChild` (643) went from 24 differing
+  blocks to one. In `objPartsRenderMdl` (574) the scope of an argument struct decided the order of two byte stores, after every order of the statements had failed.
+- **An instruction pair repeated two or three times can be a small loop.** `for (int j = 0; j < 2; j++)` with the branch inside gave the render target pairs of `DrPixlMemMan::setupMemBuff`, which no pair of statements gave.
+- **A value stored again unchanged in its spill slot** is a variable carried around the loop: declared before it and assigned in the arm of the first turn.
+- **Compare the arguments of every call before the registers.** In a long draft a wrong variable hides among the register rows; the original itself passes a wrong height once in `setupMemBuff`.
+- **`bl` + `ret` where a tail call is possible** means that the caller and the callee have different return attributes: one returns a pointer, the other a reference.
+- **A case can own its tail.** When one case ends with all its loads before its stores, and the other cases branch into the middle of that block, each case wrote the tail itself (`flag.set(...); return;`) and the compiler merged the copies
+  after the first scheduling pass. This closed `event::CharaObj::initModel` (927), one row off for weeks.
+- **A callee of the same unit which ignores a parameter** makes its callers drop that argument. When the game's callers still set the register, the callee was `inline` (`btl::BattleCharacter::SetAnimation`, decision 60).
+- **The function-local statics of a unit are merged into one block.** A function with a guarded static can match only once a later one exists in the same unit (`TurnDirection` needed `SendPowerProc`).
+- **A constructor which stores a whole word over unnamed bits** names them: they are a member initialised to 0 (`btl::EnemyParameter`).
+- **`FixedVector` of bytes keeps its elements in a struct**, like the 2 and 4 byte ones: the address of the first element is then built before the test of the size (`btl::CharacterManager::UpdateProc`).
+- **`const T data; member = data;` is not `member = T();`** when `T` holds an `mm::Vec3`: the second goes through the move assignment and its self test.
+- **A search loop which is off by its registers or its `return false` block was a standard algorithm.** `std::any_of` with a lambda closed `btl::TalkManager::IsTalk`, `IsPlayingEnemyVoice` and `IsPlayingEnemyWinVoice`, after range `for`,
+  pointer and index loops had failed.
+- **The odd register shows a loop.** In a run of identical blocks, a temporary float register which changes after the first block marks the later turns of an unrolled loop: the copies lose their debug value and the A57 register
+  balancing may rename them. A register which stays the same means separate statements (`btl::BtlSystemBalanceAccess::Initialize`, 2435 instructions, six loops found this way).
+- **`fmov w8, s0; add w8, w8, #1` after a float** is `btl::NextFloat`, the next representable value.
+- **A `bool` local gives `tst w0, #0xff`.** `bool b = static_cast<u8>(getValCheck(...)); if (b)`; a `u8` local or a direct test gives `tst x0`.
+- **`if (level)` and `if (level != 0)` differ on a `u8` or `u16`.** The first keeps the narrow compare and extends the value again for the later argument, the second promotes it once (`btl::BattleCharacter::SetFightCombo`, `DispReactionUI`).
+- **Two adjacent bit tests stay two `tbnz`** when the second one shares its `if` with another compare: `if (a) continue; if (x == 3 || b) continue;` (`btl::BattleManager::CheckInBattle`).
+- **Two member loads merged into one select:** write the call which follows in each arm. The calls are merged again later, the loads stay apart (`btl::ElementalComboManager::AddElement`).
+- **`if (v < 0) v = -v;` keeps the test on the absolute value;** the `?:` form and `std::abs` test `v` itself (`ApplyElementalComboBonus`).
+- **An index computed before a guarded branch gives `umaddl`,** computed inside the branch it gives `madd` (`btl::BattleCharacter::CheckRequestPermit`).
+- **The operand order of a sum follows the later load.** After a failed call the position was copied again, and `position.x = random.x + position.x;` gave the game's `fadd` (`btl::BattleCharacter::SetFallDead`).
+- **The case with no block of its own** passes its value through a local set by a nested `switch`, not through a store in each case (`btl::BattleCharacter::NotifyDirectDamage`).
+- **Zero stores of a constructor in a strange order** were a `memset` over the block of bit fields. No order of the assignments gives them.
+- **A table of cases must end with the right one:** the last case in the source can lose its `and #0xff` before the join (`btl::TalkManager::GetBdatData`).
+- **A loop which the compiler splits in two and the game does not** is a few instructions too short before the unswitching. `-mllvm -loop-unswitch-threshold=97` tells whether that is the only difference; two arms with the same call
+  gave the missing size in `btl::BattleCharacter::AlphaAnimation`.
+- **libm `fmaxf` keeps the branch around a clamp,** `__builtin_fmaxf` makes it an `fcsel` (`btl::BattleCharacter::ActionDead`).
+- **The order of the cases can count in a state machine:** `ActionDead` matched only with `case 1` written before `case 0`.
+- **Generate the table first.** For a long and regular function (a table reader, a constructor), list the calls, strings, constants and offsets from the disassembly with a script, find the helper and the loops in that list, then write
+  everything at once.
