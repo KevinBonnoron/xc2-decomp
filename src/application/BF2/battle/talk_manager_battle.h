@@ -24,6 +24,7 @@ public:
   enum TRIGGER {
     TRIGGER_UNKNOWN_36 = 36, // Inferred role: raised by AI_ChainAttack when the chain attack starts; original name unknown.
     TRIGGER_STRIKE_DAMAGE = 20,
+    TRIGGER_UNKNOWN_4 = 4,   // Inferred role: a reaction starts, with the reaction id; original name unknown.
     TRIGGER_UNKNOWN_10 = 10, // Inferred role: the party gauge reaches a new stage; original name unknown.
     TRIGGER_UNKNOWN_1C = 28, // Inferred role: blade guard, one less for a player; original name unknown.
     TRIGGER_ENEMY_WIN = 26,

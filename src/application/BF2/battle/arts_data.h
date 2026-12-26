@@ -86,7 +86,10 @@ struct ARTS_DATA {
   u8 : 7;
   HIT_DATA unknown30[16];                 // Inferred role: hit data; original member name unknown.
   LEVEL_DATA unknown90[ARTS_LEVEL_COUNT]; // Inferred role: level data; original member name unknown.
-  u8 _b4[0xe8 - 0xb4];
+  u8 _b4[0xd8 - 0xb4];
+  u32 : 22;
+  u32 unknownda_6 : 10; // Inferred role: row of the BTL_Arts_Direction table; original member name unknown.
+  u8 _dc[0xe8 - 0xdc];
 };
 
 struct ARTS_SLOT_DATA {

@@ -1,14 +1,22 @@
 #include "battle/sp_attack_manager.h"
 
+#include <stdlib.h>
 #include <string.h>
 
+#include "battle/arts_data.h"
+#include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
+#include "battle/data_manager_battle.h"
 #include "battle/utility_battle.h"
+#include "bdat.h"
 #include "fw/fw_camera.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_arts_movie.h"
 #include "gf/game/gf_game_trinity_attack.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_mtl/fixstr.h"
 
 namespace btl {
 
@@ -110,6 +118,55 @@ void SpAttackManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUp
 void SpAttackManager::PreUpdateProc(const fw::UpdateInfo &) {}
 
 void SpAttackManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
+
+void SpAttackManager::SlowProc(PROC_DATA &data, bool isEnd) {
+  if (data.unknown5c_1 && !isEnd) {
+    u8 slot = data.unknown50;
+    if (slot == 0xff) {
+      return;
+    }
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(data.unknown10);
+    if (character != nullptr) {
+      if (character->unknownf7c != 14) {
+        return;
+      }
+      int direction;
+      {
+        ARTS_DATA arts;
+        DataManager::get()->GetArtsData(ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, data.unknown4a, arts);
+        direction = arts.unknownda_6;
+      }
+      if (direction != 0) {
+        mm::mtl::FixStr<32> column;
+        int no = slot + 1;
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ARTS_DIRECTION);
+        u16 keep = Bdat::getValCheck(bdat, column.format("Keepf%d", no).c_str(), direction, 2);
+        if (keep) {
+          const char *state = character->GetNowAnimationStateName();
+          int index = strlen(state) - 1;
+          int motion = atoi(&state[index]);
+          u8 motionNo = Bdat::getValCheck(bdat, column.format("MotionNo%d", no).c_str(), direction, 1);
+          if (motionNo <= motion) {
+            if (motionNo < motion) {
+              slot = no;
+            } else if (character->GetAnimationFrame() >= static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, column.format("Startf%d", no).c_str(), direction, 2)))) {
+              f32 rate = static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, column.format("SlowRate%d", no).c_str(), direction, 2))) * 0.01f;
+              f32 time = static_cast<f32>(keep) * (1.0f / 30.0f);
+              BattleGlobal::get()->RegisterSlow(rate, time, 0.0f);
+              slot = no;
+            }
+            data.unknown50 = slot;
+          }
+          return;
+        }
+      }
+    }
+    data.unknown50 = 0xff;
+  } else if (data.unknown4c != 0) {
+    BattleGlobal::get()->DeleteSlow(data.unknown4c);
+    data.unknown4c = 0;
+  }
+}
 
 bool SpAttackManager::IsRegister(gf::GF_OBJ_HANDLE *handle) const {
   int num = unknown208;

@@ -107,7 +107,7 @@ public:
 
   struct ENHANCE_DATA {
     f32 unknown00; // Inferred role: value; original member name unknown.
-    u8 _04[0x6 - 0x4];
+    u16 unknown04; // Inferred role: parameter; original member name unknown.
     u16 unknown06; // Inferred role: display name; original member name unknown.
   };
 

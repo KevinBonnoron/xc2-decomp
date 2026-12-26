@@ -13,8 +13,9 @@
 #include "types.h"
 
 namespace fw {
+struct Message;
 struct UpdateInfo;
-}
+} // namespace fw
 
 namespace navi {
 class NvmshAcObj;
@@ -72,7 +73,10 @@ public:
     ANIM_SPDATA_TYPE_UNKNOWN_0, // Inferred role: frame span, GetAnimSpecialProcData returns unknowndcc - unknowndc8; original name unknown.
   };
   enum BLADE_TIMER_MODE {};
-  enum DROP_HEALPOT_TRIGGER {};
+  enum DROP_HEALPOT_TRIGGER {
+    DROP_HEALPOT_TRIGGER_UNKNOWN_1 = 1, // Inferred role: raised by the fourth reaction; original name unknown.
+    DROP_HEALPOT_TRIGGER_UNKNOWN_2 = 2, // Inferred role: raised by the fifth reaction; original name unknown.
+  };
   enum RIMBLOOM_ID {};
   enum ACTION_ID : u8 {
     ACTION_ID_UNKNOWN_0 = 0, // Inferred role: battle start, no action; original name unknown.
@@ -313,6 +317,8 @@ public:
   void AsmCallback(const gf::MsgObjectNotifyAsmCallback &message);
   void SetFightCombo(int combo, int unknown, bool isReaction, int reaction, const mm::Vec3 *position, u32 attribute);
   bool SetReaction(int reaction, int level, BattleCharacter *attacker, bool isFightCombo, int *result, const RACTION_FCOMBO_DATA *combo);
+  int CheckResistReaction(int reaction, BattleCharacter *attacker, bool isFightCombo);
+  void DispReactionUI(int reaction, int resist, const mm::Vec3 *position);
   void FluctuateIdea(int type, int level, int levelDiff);
   bool StartBladeArts(int arts, bool isUnknown, bool isForce);
   bool StartArts(int arts, bool isMove, bool isForce);
@@ -834,12 +840,12 @@ public:
   u16 unknownf77_1 : 3;  // Inferred role: blade timer mode; original member name unknown.
   u16 unknownf77_4 : 4;  // Inferred role: SE attribute; original member name unknown.
   u16 unknownf78_0 : 10; // Inferred role: SE type; original member name unknown.
-  u16 : 6;
-  u16 unknownf7a; // Inferred role: rim bloom flags; original member name unknown.
-  u8 unknownf7c;  // Inferred role: bound action id; original member name unknown.
-  s8 unknownf7d;  // Inferred role: id; original member name unknown.
-  s8 unknownf7e;  // Inferred role: AI id; original member name unknown.
-  s8 unknownf7f;  // Inferred role: weapon type; original member name unknown.
+  u16 unknownf79_2 : 6;  // Inferred role: shown rim bloom id; original member name unknown.
+  u16 unknownf7a;        // Inferred role: rim bloom flags; original member name unknown.
+  u8 unknownf7c;         // Inferred role: bound action id; original member name unknown.
+  s8 unknownf7d;         // Inferred role: id; original member name unknown.
+  s8 unknownf7e;         // Inferred role: AI id; original member name unknown.
+  s8 unknownf7f;         // Inferred role: weapon type; original member name unknown.
   u8 _f80[0xf82 - 0xf80];
   u8 unknownf82; // Role and original member name unknown.
   u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
@@ -946,8 +952,8 @@ public:
   u32 unknown10c0;        // Inferred role: button challenge id; original member name unknown.
   u32 unknown10c4_0 : 11; // Inferred role: change action stop SE; original member name unknown.
   u32 unknown10c5_3 : 5;  // Inferred role: number of the change action stop SE; original member name unknown.
-  u32 unknown10c6_0 : 5;  // Inferred role: reaction id; original member name unknown.
-  u32 unknown10c6_5 : 3;  // Inferred role: reaction state; original member name unknown.
+  u8 unknown10c6_0 : 5;   // Inferred role: reaction id; original member name unknown.
+  u8 unknown10c6_5 : 3;   // Inferred role: reaction state; original member name unknown.
   u8 unknown10c7;         // Inferred role: arts chain count of the last arts success; original member name unknown.
   s8 unknown10c8;         // Inferred role: arts target; original member name unknown.
   u8 unknown10c9_0 : 1;   // Role and original member name unknown.
@@ -1042,6 +1048,7 @@ public:
   u8 _11e4[0x11f0 - 0x11e4];
 
 private:
+  bool unknown034(fw::Message &message);
   f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;
   void unknown016();
   void unknown017();

@@ -112,6 +112,7 @@ constexpr int SP_ATTACK_SLOT = 15;
 constexpr int SUPPORT_ID_UNKNOWN_11 = 11;
 constexpr int CONDITION_UNKNOWN_F = 15;
 constexpr int KIZUNA_STAGE_MAX = 6;
+constexpr int RIM_BLOOM_ID_UNKNOWN_9 = 9; // Inferred role: no rim bloom; original name unknown.
 constexpr int RIM_BLOOM_ID_UNKNOWN_23 = 23;
 constexpr int RIM_BLOOM_ID_UNKNOWN_30 = 30;
 
@@ -1568,7 +1569,7 @@ int BattleCharacter::GetTrustRank(int index) const {
 
 bool BattleCharacter::IsPriorityReaction(int left, int right) const {
   if (right < 0) {
-    right = unknown10c6_0;
+    right = static_cast<u8>(unknown10c6_0);
   }
   if (right == left) {
     return static_cast<u32>(left - 1) < 2;
@@ -4253,17 +4254,93 @@ bool BattleCharacter::AI_Support(ACTION_ID actionId) {
   return StartBladeSupport(list[ml::mtRand(count)]);
 }
 
+// Inferred role: sends the message to the effect caster of the object, false without one; original name unknown.
+inline bool BattleCharacter::unknown034(fw::Message &message) {
+  gf::GfComProperty *property = GetComPropertyConst();
+  gf::GfComEffectCaster *caster = GetEffectCaster();
+  if (property == nullptr || caster == nullptr) {
+    return false;
+  }
+  gf::GfObj *sender = static_cast<gf::GfObj *>(property->unknown08);
+  caster->recieveMessage(sender, message);
+  return true;
+}
+
+void BattleCharacter::UpdateEffect() {
+  KizunaLinkEffectProc();
+  KizunaAuraEffectProc();
+  UpdateBladeGuardEffect(nullptr);
+  UpdateLaunchEffect();
+  UpdateEffectPositionScale(7, nullptr, -1.0f);
+  UpdateTargetLockArrow();
+  UpdateEffectPositionScale(9, nullptr, -1.0f);
+  UpdateEffectPositionScale(10, nullptr, -1.0f);
+  UpdateEffectPositionScale(11, nullptr, -1.0f);
+  UpdateEffectPositionScale(12, nullptr, -1.0f);
+  if (unknown130[0] != 0) {
+    if (IsDead(0)) {
+      UpdateEffectPositionScale(0, reinterpret_cast<const char *>(-1), -1.0f);
+    } else {
+      DeleteEffect(0, 0);
+    }
+  }
+  UpdateEffectPositionScale(6, nullptr, GetLaunchEffectScale());
+
+  if (!unknownf95_2) {
+    int current = unknownf79_2;
+    int id = RIM_BLOOM_ID_UNKNOWN_9;
+    if (unknownf7a != 0) {
+      if (current <= 8 && current != 0 && ((1 << current) & unknownf7a) != 0) {
+        id = current;
+      } else if ((unknownf7a & 0x1fe) != 0) {
+        for (int i = 1; i <= 8; i++) {
+          if ((unknownf7a & (1 << i)) != 0) {
+            id = i;
+            break;
+          }
+        }
+      } else if ((unknownf7a & 1) != 0) {
+        id = 0;
+      }
+    }
+
+    switch (id) {
+    case RIM_BLOOM_ID_UNKNOWN_9:
+      if (current != RIM_BLOOM_ID_UNKNOWN_9) {
+        gf::MsgFxRimBloomEnd message;
+        unknown034(message);
+      }
+      break;
+    case 0: {
+      gf::MsgFxRimBloom message;
+      message.unknown0d = false;
+      message.unknown0c = current != id;
+      message.unknown08 = RIM_BLOOM_ID_UNKNOWN_9;
+      unknown034(message);
+      break;
+    }
+    default: {
+      gf::MsgFxRimBloom message;
+      message.unknown0d = false;
+      message.unknown0c = current != id;
+      message.unknown08 = id;
+      unknown034(message);
+      break;
+    }
+    }
+    unknownf79_2 = id;
+  } else if (!(GetObject()->getComponent<gf::GfComEffectCaster>()->unknown1c > -1.0f)) {
+    unknownf95_2 = false;
+  }
+}
+
 void BattleCharacter::SetOneShotRimBloom(int id) {
   if (id >= RIM_BLOOM_ID_UNKNOWN_23 && id <= RIM_BLOOM_ID_UNKNOWN_30) {
     gf::MsgFxRimBloom message;
     message.unknown0d = false;
     message.unknown0c = true;
     message.unknown08 = id;
-    gf::GfComProperty *property = GetComPropertyConst();
-    gf::GfComEffectCaster *caster = GetEffectCaster();
-    if (property != nullptr && caster != nullptr) {
-      gf::GfObj *sender = static_cast<gf::GfObj *>(property->unknown08);
-      caster->recieveMessage(sender, message);
+    if (unknown034(message)) {
       unknownf95_2 = true;
     }
   }
@@ -6426,6 +6503,106 @@ void BattleCharacter::NotifyBattleEnd() {
   unknownf93_6 = false;
   SetAnimationSpeed(1.0f);
   ReflectAnimationSpeed();
+}
+
+bool BattleCharacter::SetReaction(int reaction, int level, BattleCharacter *attacker, bool isFightCombo, int *result, const RACTION_FCOMBO_DATA *combo) {
+  if (result != nullptr) {
+    *result = 0;
+  }
+  if (!m_battle) {
+    return false;
+  }
+
+  bool isBlade = IsBlade();
+  if (level <= 0) {
+    return false;
+  }
+  if (reaction == 0 || isBlade) {
+    return false;
+  }
+  if (ChainAttackManager::get()->IsProc(false)) {
+    return false;
+  }
+  if (!IsPriorityReaction(reaction, -1)) {
+    return false;
+  }
+
+  CharacterParameter *parameter = GetCharacterParameter(false);
+  if (parameter == nullptr) {
+    return false;
+  }
+
+  if (m_player) {
+    int effect = DataManager::get()->unknown132a3;
+    if (reaction == 2 && effect == 3) {
+      if (attacker != nullptr) {
+        attacker->DispElementalEffectUI(effect);
+      }
+      return false;
+    }
+  }
+
+  int resist = CheckResistReaction(reaction, attacker, isFightCombo);
+  if (result != nullptr) {
+    *result = resist;
+  }
+
+  if (resist == 0 && m_battle) {
+    if (combo != nullptr) {
+      parameter->SetFightCombo(combo->unknown00, combo->unknown04, combo->unknown08);
+    }
+
+    int param = level | reaction << 16;
+    switch (reaction) {
+    case 1:
+    case 2:
+    case 4:
+    case 5:
+    case 6: {
+      if ((reaction == 1 || reaction == 2) && attacker != nullptr) {
+        mm::Vec3 position;
+        if (Misc::GetObjectTransform(attacker->unknown118, position, Misc::TRANS_TYPE_POSITION)) {
+          mm::Vec3 direction;
+          Misc::CalcDirectionXZ(unknown10, position, direction);
+          TurnDirection(direction, false, false);
+        }
+      }
+
+      f32 horizontal;
+      f32 vertical;
+      if (GetReactionBlowParam(reaction, level, horizontal, vertical)) {
+        mm::Vec3 direction = unknown60;
+        direction.x = -direction.x;
+        direction.z = -direction.z;
+        SetBlow(direction, horizontal, vertical, -1.0f);
+      }
+
+      SetAction(reaction == 1 ? ACTION_ID_UNKNOWN_15 : ACTION_ID_UNKNOWN_0E, true, false, param, 0.0f);
+      SetBladeSupportCondition(5);
+
+      switch (reaction) {
+      case 4:
+        DropHeadPotTrigger(DROP_HEALPOT_TRIGGER_UNKNOWN_1);
+        break;
+      case 5:
+        DropHeadPotTrigger(DROP_HEALPOT_TRIGGER_UNKNOWN_2);
+        break;
+      }
+      break;
+    }
+    case 3:
+      SetAction(ACTION_ID_UNKNOWN_16, true, false, param, 0.0f);
+      SetBladeSupportCondition(5);
+      break;
+    default:
+      return false;
+    }
+
+    TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_UNKNOWN_4, reaction, 0);
+  }
+
+  DispReactionUI(reaction, resist, nullptr);
+  return resist == 0;
 }
 
 } // namespace btl
