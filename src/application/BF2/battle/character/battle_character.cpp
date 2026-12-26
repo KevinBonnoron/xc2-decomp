@@ -7763,6 +7763,124 @@ bool BattleCharacter::AI_Arts(ACTION_ID actionId, int slot) {
   return result;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+// build gives a symbol. Tells whether the special attack can follow the action. Used by AI_SpAttack (0x710005c024); the mask test written in the caller
+// (351 instructions against 354) and flags set by the switch (350 to 352) do not give the game's code, nor does this helper with bool (355).
+static inline u16 isSpAttackAction(BattleCharacter::ACTION_ID actionId, u16 isChange) {
+  switch (actionId) {
+  case BattleCharacter::ACTION_ID_IDLE:
+  case BattleCharacter::ACTION_ID_MOVE:
+  case BattleCharacter::ACTION_ID_ATTACK:
+  case BattleCharacter::ACTION_ID_ARTS:
+    return 1;
+  default:
+    return actionId == BattleCharacter::ACTION_ID_BLADE_CHANGE && isChange;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+// build gives a symbol. Refuses the special attack with the error sound. Used by AI_SpAttack (0x710005c024); written out (357 instructions), as
+// lambdas (363) and with one argument (355) the game's code does not come out.
+static inline bool rejectSpAttack(bool isCheck, bool isInput) {
+  if (!isCheck && isInput) {
+    BattleGlobal::get()->PlayErrorSE();
+  }
+  return false;
+}
+
+bool BattleCharacter::AI_SpAttack(ACTION_ID actionId, bool isCheck, bool isOrder) {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr || (!parameter->m_invalidTarget && parameter->unknown10 == gf::unknown020)) {
+    return false;
+  }
+  bool isInput = false;
+  if (IsControlCharacter()) {
+    if (!isOrder || !UIManager::get()->unknown45_0 || UIManager::get()->unknown28 || UIManager::get()->unknown20 != gf::unknown020 || !IsInputButton(gf::pc::INPUT_ID_UNKNOWN_16)) {
+      return false;
+    }
+    isInput = true;
+  } else if (m_player) {
+    if (!BattleGlobal::get()->unknown65e0_6) {
+      return false;
+    }
+    if (!Utility::AI_CheckState(unknown120, Utility::CHECK_STATE_UNKNOWN_0, 0) && unknown120 != BattleGlobal::get()->unknown10) {
+      return false;
+    }
+    if (BladeArtsManager::get()->unknown198 > 0 || SpAttackManager::get()->unknown208 > 0) {
+      return false;
+    }
+  }
+  gf::GF_OBJ_HANDLE *driverHandle;
+  gf::GF_OBJ_HANDLE *bladeHandle;
+  if (IsDriver()) {
+    if (m_player) {
+      if (!isInput && Utility::IsSatisfyCondition(1)) {
+        return false;
+      }
+    } else if (isOrder) {
+      return rejectSpAttack(isCheck, isInput);
+    }
+    driverHandle = unknown118;
+    bladeHandle = parameter->unknown10;
+  } else if (parameter->unknown5df_6) {
+    driverHandle = parameter->unknown10;
+    bladeHandle = unknown118;
+  } else {
+    return rejectSpAttack(isCheck, isInput);
+  }
+  const CharacterParameter *driverParameter = CharacterManager::get()->GetCharacterConst(driverHandle)->GetCharacterParameterConst(true);
+  if (!driverParameter->IsBuff(13) && !driverParameter->IsBuff(14)) {
+    int partyId = parameter->unknown1c;
+    if (partyId >= 0) {
+      DataManager *dataManager = DataManager::get();
+      if (dataManager->unknown10758[partyId].unknown104_0) {
+        int spSlot = dataManager->unknown10758[partyId].unknown101;
+        if (spSlot >= 0 && isSpAttackAction(actionId, unknown11e3_1)) {
+          BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(bladeHandle);
+          if (blade->IsActBladeArts(spSlot, false) >= 0 && !blade->CheckInvalidSpAttack()) {
+            CharacterManager *characterManager = CharacterManager::get();
+            gf::GF_OBJ_HANDLE *target = characterManager->GetCharacterConst(driverHandle)->unknown120;
+            if (!isInput && m_player) {
+              const BattleCharacter *enemy = characterManager->GetCharacterConst(target);
+              if (enemy != nullptr) {
+                int attribute = parameter->GetAttribute();
+                if (enemy->unknown180.GetNextElementalComboID(attribute, true, false) != 0 &&
+                    !enemy->unknown180.IsEnableElementalCombo(attribute, static_cast<u8>(spSlot) == SP_ATTACK_SLOT ? 100 : spSlot + 1, true, false)) {
+                  return false;
+                }
+              }
+            }
+            bool isHeight = IsEnableArtsHeight(false);
+            if (isCheck || !isHeight) {
+              return isHeight;
+            }
+            gf::GF_OBJ_HANDLE *registrant = IsBlade() ? dataManager->unknown10758[partyId].unknown00 : driverHandle;
+            bool isRegistered;
+            if (static_cast<u8>(spSlot) == SP_ATTACK_SLOT) {
+              ARTS_DATA data;
+              GetSlotArtsData(data, SP_ATTACK_SLOT, false, -1);
+              isRegistered = SpAttackManager::get()->RegisterSpAttack(driverHandle, bladeHandle, target, data.unknownb8_3.unknown2b_3, false);
+            } else {
+              isRegistered = BladeArtsManager::get()->RegisterBladeArts(registrant, bladeHandle, target, -1, false, false);
+            }
+            if (!isRegistered) {
+              return rejectSpAttack(false, isInput);
+            }
+            if (unknown10d0 > 0.0f) {
+              SuccessChain(SP_ATTACK_SLOT, false);
+            }
+            if (isInput) {
+              UIManager::get()->NotifyInput(UIManager::INPUT_TYPE_SPECIAL_GAUGE, 0);
+            }
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return rejectSpAttack(isCheck, isInput);
+}
+
 bool BattleCharacter::AI_Attack(ACTION_ID actionId, bool isEnable) {
   if (IsBlade()) {
     return false;

@@ -54,6 +54,50 @@ constexpr f32 DEGREE_TO_RADIAN = 3.14159265f / 180.0f;
 constexpr int ENHANCE_LINK_DISTANCE_BONUS = 258;
 constexpr int unknown001 = 5; // Inferred role: damage armor buff id; original name unknown.
 
+// The order matters: it keeps the compiler from merging the stores of zero and of all-ones members.
+void CharacterParameter::Reset() {
+  unknown1c = -1;
+  unknown20 = 0;
+  unknown59c = 0xffff;
+  unknown08 = gf::unknown020;
+  unknown10 = gf::unknown020;
+  unknown5ae = 0x5a;
+  unknown5a7Data.unknown5a7_0 = 0;
+  unknown5a7Data.unknown5a8_4 = 15;
+  unknown18 = 0xffffffff;
+  unknown5a4 = 0;
+  unknown54 = 0.0f;
+  unknown58 = -1.0f;
+  unknown5a0 = 0;
+  unknown5a2 = 0;
+  unknown5df_0 = false;
+  unknown5df_1 = false;
+  m_invalidTarget = false;
+  unknown5df_3 = true;
+  unknown5df_4 = false;
+  unknown5df_5 = false;
+  unknown5df_6 = false;
+  unknown5df_7 = false;
+  unknown5e0_0 = false;
+  unknown5e0_1 = false;
+  unknown5a5 = 0;
+  unknown5a6 = 0;
+  unknown598 = 0;
+  unknown599[0] = 0;
+  unknown599[1] = 0;
+  unknown599[2] = 0;
+  unknown5a7Data.m_perfectAvoid = 0;
+  unknown5a7Data.unknown5a9_5 = 0;
+  unknown5af = -1;
+  unknownb0Data.unknownb0 = 0;
+  memset(&unknownb0Data.unknownb4Data, 0, sizeof(unknownb0Data.unknownb4Data));
+  unknownc0.unknown001();
+  unknownd8.unknown001();
+  unknown50 = 0.0f;
+  unknown59e = 0;
+  ResetEnhance(true);
+}
+
 gf::GfObj *CharacterParameter::GetUserObject() const { return gf::GfObjUtil::getObj(unknown08); }
 
 void CharacterParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
@@ -312,7 +356,7 @@ void CharacterParameter::InitializeArtsPalette(int index) {
 void CharacterParameter::InitializeAttackParam() {
   unknownb0Data.unknownb0 = 0;
   // The game clears the 9-byte block at 0xb4..0xbc without touching unknownb2.
-  __builtin_memset(&unknownb0Data.unknownb4Data, 0, sizeof(unknownb0Data.unknownb4Data));
+  memset(&unknownb0Data.unknownb4Data, 0, sizeof(unknownb0Data.unknownb4Data));
   unknownb0Data.unknownb4Data.unknownbc_7 = 1;
 }
 
