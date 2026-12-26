@@ -4,6 +4,7 @@
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/elemental_combo_manager.h"
+#include "battle/misc_battle.h"
 #include "battle/utility_battle.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_party.h"
@@ -22,6 +23,17 @@ constexpr int POUCH_COUNT = 3;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 
 DataManager::~DataManager() {}
+
+template <size_t N> static void unknown002(const mm::mtl::FixedVector<u8, N> &ids, ARTS_DATA *cache, const ARTS_DATA *used, u8 age) { // Inferred role: ageCache; original name unknown.
+  for (const u8 *it = ids.begin(); it != ids.end(); ++it) {
+    ARTS_DATA &data = cache[*it];
+    if (&data == used) {
+      data.unknown28 = 0;
+    } else if (data.unknown28 < age) {
+      data.unknown28++;
+    }
+  }
+}
 
 void DataManager::Destroy() {
   DataManager *manager = get();
@@ -44,6 +56,61 @@ void DataManager::InitializeComboRequestUI() {
     if (unknown13290 != nullptr) {
       gf::GfMenuObjPartyStatus::attachComboRequest(unknown13290);
     }
+  }
+}
+
+int DataManager::RegisterCharacterParameter(gf::GF_OBJ_HANDLE *handle) {
+  if (Misc::GetPartyID(handle) != -1) {
+    CharacterParameter *parameter = const_cast<CharacterParameter *>(SearchCharacterParameterConst(handle, false));
+    if (parameter != nullptr) {
+      int id = parameter->unknown59c;
+      parameter->Initialize(handle);
+      parameter->unknown59c = id;
+      return id;
+    }
+    for (int i = 0; i < PLAYER_PARAMETER_COUNT; i++) {
+      if (unknown08[i].unknown08 == gf::unknown020) {
+        unknown08[i].Initialize(handle);
+        unknown08[i].unknown59c = i;
+        return i;
+      }
+    }
+  } else {
+    for (int i = 0; i < CHARACTER_COUNT - CHARACTER_PLAYER_COUNT; i++) {
+      if (unknown7358[i] == nullptr) {
+        // __LINE__ must be 239 as in the original file: it is an argument of operator new.
+#line 239
+        EnemyParameter *parameter = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EnemyParameter();
+        unknown7358[i] = parameter;
+        parameter->Initialize(handle);
+        parameter->unknown59c = i + 1000;
+        return i + 1000;
+      }
+    }
+  }
+  return -1;
+}
+
+void DataManager::UpdateCacheID(const ARTS_DATA *cache) const {
+  if (cache == nullptr) {
+    return;
+  }
+
+  u8 age = cache->unknown28;
+  switch (cache->unknown02_6) {
+  case ARTS_DATA::DATA_TYPE_DRIVER:
+  default:
+    unknown002(unknown7588, unknown75d8, cache, age);
+    break;
+  case ARTS_DATA::DATA_TYPE_BLADE:
+    unknown002(unknownb0c0, unknownb0f0, cache, age);
+    break;
+  case ARTS_DATA::DATA_TYPE_ENEMY:
+    unknown002(unknownd0a8, unknownd0d0, cache, age);
+    break;
+  case ARTS_DATA::DATA_TYPE_BLADE_SPECIAL:
+    unknown002(unknownec00, unknownec28, cache, age);
+    break;
   }
 }
 

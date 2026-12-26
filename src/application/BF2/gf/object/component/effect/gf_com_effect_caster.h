@@ -101,7 +101,26 @@ struct MsgObjectNotifyDead;
 struct MsgFxForceCancel : fw::Message {};
 
 // Layout evidence: GfComEffectCaster::recieveMessage (0x7100503300) passes it on; procMsgFxHit (0x71005039bc, not defined yet) reads members up to 0x3e of it, which are not declared.
-struct MsgFxHit : fw::Message {};
+struct MsgFxHit : fw::Message {
+  MsgFxHit() : fw::Message(MSG_FX_UNKNOWN_16777290, 0x80), unknown30(0), unknown34(0), unknown38(0), unknown3c(0), unknown3d(0), unknown3e(0), unknown40(0) {}
+
+  mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
+  u32 unknown20;      // Role and original member name unknown.
+  f32 unknown24;      // Inferred role: rotation; original member name unknown.
+  f32 unknown28;      // Role and original member name unknown.
+  u8 _2c[0x30 - 0x2c];
+  u32 unknown30; // Role and original member name unknown.
+  s32 unknown34; // Role and original member name unknown.
+  u32 unknown38; // Role and original member name unknown.
+  u8 unknown3c;  // Role and original member name unknown.
+  u8 unknown3d;  // Inferred role: reflection; original member name unknown.
+  u16 unknown3e; // Role and original member name unknown.
+  u32 unknown40; // Role and original member name unknown.
+};
+
+static_assert(offsetof(MsgFxHit, unknown10) == 0x10, "");
+static_assert(offsetof(MsgFxHit, unknown3d) == 0x3d, "");
+static_assert(sizeof(MsgFxHit) == 0x50, "");
 
 // Layout evidence: procMsgFxBuff (0x7100504aa0) stores the pointer at 0x10 as the target object of the EffectSetUp; the members before it are not read.
 struct MsgFxBuff : fw::Message {

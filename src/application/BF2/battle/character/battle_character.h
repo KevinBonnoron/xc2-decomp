@@ -8,6 +8,7 @@
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 #include "types.h"
 
 namespace fw {
@@ -40,7 +41,27 @@ class GROUP_DATA;
 
 class BattleCharacter {
 public:
-  enum ANIM_ID {};
+  // Names derived from the strings of the table read by GetAnimationCommandName (0x710002777c): ANIM_ID_ plus the string without its format, upper-cased.
+  enum ANIM_ID : u8 {
+    ANIM_ID_C_BTIDLE = 0,
+    ANIM_ID_C_IDLE = 1,
+    ANIM_ID_C_MOVE = 6,
+    ANIM_ID_C_ATTACK = 12,
+    ANIM_ID_UNKNOWN_13 = 13, // Inferred role: arts, C_arts_%02d_%02d like 20; original name unknown.
+    ANIM_ID_C_DEATHBLOW = 14,
+    ANIM_ID_C_BLADEARTS = 19,
+    ANIM_ID_UNKNOWN_20 = 20, // Inferred role: arts, C_arts_%02d_%02d like 13; original name unknown.
+    ANIM_ID_C_CHEER = 21,
+    ANIM_ID_C_CHANGE = 27,
+    ANIM_ID_UNKNOWN_30 = 30, // Inferred role: damage, C_damage like 29; original name unknown.
+    ANIM_ID_C_KNOCKBACK = 31,
+    ANIM_ID_C_DOWN_00 = 32,
+    ANIM_ID_C_DOWN_01 = 33,
+    ANIM_ID_C_BOUNCE = 34,
+    ANIM_ID_C_DOWNPOSE = 35,
+    ANIM_ID_C_RISE = 36,
+    ANIM_ID_C_DEAD = 37,
+  };
   enum SLOW_PROC_ID {};
   enum DELAY_VOICE_TYPE {
     DELAY_VOICE_TYPE_NORMAL,
@@ -50,6 +71,7 @@ public:
     ANIM_SPDATA_TYPE_UNKNOWN_0, // Inferred role: frame span, GetAnimSpecialProcData returns unknowndcc - unknowndc8; original name unknown.
   };
   enum BLADE_TIMER_MODE {};
+  enum DROP_HEALPOT_TRIGGER {};
   enum RIMBLOOM_ID {};
   enum ACTION_ID : u8 {
     ACTION_ID_UNKNOWN_0 = 0, // Inferred role: battle start, no action; original name unknown.
@@ -165,6 +187,35 @@ public:
     bool unknown08;             // Inferred role: selects the second enhance; original member name unknown.
   };
 
+  // Layout evidence: DecideDamage (0x71000555b0). Name from the symbol of DecideDamage.
+  struct NOTIFY_DAMAGE_DATA {
+    u8 _00[0x28];
+    u32 unknown28; // Inferred role: damage; original member name unknown.
+    u32 unknown2c; // Inferred role: damage blocked by the armor; original member name unknown.
+    u32 unknown30; // Inferred role: damage over the lowest HP; original member name unknown.
+    u8 _34[0x37 - 0x34];
+    u8 : 1;
+    u8 unknown37_1 : 1; // Inferred role: status damage; original member name unknown.
+    u8 : 2;
+    u8 unknown37_4 : 1; // Inferred role: fixed damage; original member name unknown.
+    u8 : 3;
+    u8 : 6;
+    u8 unknown38_6 : 1; // Inferred role: kills; original member name unknown.
+    u8 unknown38_7 : 1; // Inferred role: ignores the armor; original member name unknown.
+    u8 : 2;
+    u8 unknown39_2 : 1; // Inferred role: damage avoided; original member name unknown.
+    u8 : 5;
+    u8 unknown3a; // Role and original member name unknown.
+  };
+
+  // Layout evidence: DecideDamage (0x71000555b0). Name from the symbol of DecideDamage.
+  struct NOTIFY_DAMAGE_RET {
+    u8 _00[0x8];
+    bool unknown08; // Inferred role: immortal; original member name unknown.
+  };
+
+  struct HIT_ENHANCE_PARAM;
+
   struct DIRECT_DAMAGE_DATA {
     BattleCharacter *unknown00; // Inferred role: healer; original member name unknown.
     int unknown08;              // Inferred role: damage type; original member name unknown.
@@ -262,12 +313,14 @@ public:
   void CreateBuffEffect(int buff, bool);
   void FinishLaunchRotate();
   bool IsPlayAnimation(ANIM_ID animId, int, int) const;
+  const char *GetAnimationCommandName(ANIM_ID animId, int, int) const;
   const char *GetAnimationStateName(ANIM_ID animId, int, int) const;
   bool DeleteRegisterCommand(ActionCommand::COMMAND_TYPE type);
   void SetUpperCollisionPriority(int priority);
   void StopEnd();
   bool StartBackHome();
   void SetPosition(const mm::Vec3 &position, bool);
+  void SetOneShotRimBloom(int id);
   void NotifyBuddyWarp();
   void SetWarpPostureByDir(const mm::Vec3 &direction);
   bool IsInputStick(mm::Vec3 *stick, bool isCamera) const;
@@ -327,6 +380,44 @@ public:
   int GetBuffEffectIndex(int buff) const;
   void DeleteEffect(int effect, int fadeFrame);
   void CancelButtonChallenge();
+  void UpdateBladeGuardEffect(const mm::Vec3 *position);
+  void AlphaAnimation(ALPHA_PROC_ID alpha);
+  void AnimationSpecialProc();
+  void DropHeadPotTrigger(DROP_HEALPOT_TRIGGER trigger);
+  void UpdateTarget();
+  void SetupSpecialEnhanceData();
+  void WeaponMountProc();
+  void UpdateEffect();
+  void KizunaLinkEffectProc();
+  void KizunaAuraEffectProc();
+  void AIUpdate();
+  void AttackUpdate();
+  void ExternalForceProc();
+  bool ModifyMoveData();
+  void AimIKProc();
+  void PlayArtsSE(int number);
+  void ActionProc();
+  void SendPowerProc();
+  void FullBurstProc();
+  void ActionIdle();
+  void ActionPutOutWeapon();
+  void ActionPutAwayWeapon();
+  void ActionKizunaMax();
+  void ActionAttack();
+  void ActionArts();
+  void ActionBladeArts();
+  void ActionBladeChange();
+  void ActionSpAttack();
+  void ActionSupport();
+  void ActionRepelled();
+  void ActionDown();
+  void ActionKnockBack();
+  void ActionDead();
+  void ActionRescue();
+  void ModifyMoveData_FlyHeight();
+  void ModifyMoveData_AttackTarget();
+  void ModifyMoveData_CheckFall();
+  void ModifyMoveData_NotOnLandHorz();
   bool IsDispWeaponAlpha(int alpha) const;
   bool IsBoss() const;
   bool IsNamed() const;
@@ -543,10 +634,14 @@ public:
   f32 GetKizunaMoveSpeedRate() const;
   void SetAiMoveTarget(const AI_MOVE_TARGET_PARAM &param);
   const gf::EnviromentSensor *GetEnviromentSensor() const;
+  void CreateReflectEffect(const BattleCharacter *attacker);
+  bool IsOverlapVert(const BattleCharacter *target) const;
   void ActionBladeGuard();
   void ActionBreak();
   void SetWarpDirect(const mm::Vec3 &position);
   bool AI_KizunaMax(ACTION_ID actionId);
+  f32 GetHitEnhanceRate(HIT_ENHANCE_PARAM &param) const;
+  void DecideDamage(NOTIFY_DAMAGE_DATA &data, NOTIFY_DAMAGE_RET &ret);
   void WarpMirrorCopy();
   bool SetBlow(const mm::Vec3 &direction, f32 horizontalRate, f32 verticalRate, f32 time);
   f32 GetPosLandHeight(const mm::Vec3 &position, f32, f32) const;
@@ -579,6 +674,15 @@ public:
     unknownccc = stop;
   }
 
+  // Inferred role: handlers of one action id; original type name unknown.
+  struct ACTION_FUNC_DATA {
+    void (BattleCharacter::*unknown00)();                                                               // Inferred role: update; original member name unknown.
+    void (BattleCharacter::*unknown10)(const ActionCommand *command, ActionCommand::COMMAND_TYPE type); // Inferred role: command; original member name unknown.
+    void (BattleCharacter::*unknown20)();                                                               // Inferred role: end; original member name unknown.
+  };
+
+  static const ACTION_FUNC_DATA m_aActionFuncList[ACTION_ID_RESCUE];
+
   u8 _08[0x10 - 0x08];
   mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
   mm::Vec3 unknown20; // Inferred role: warp position; original member name unknown.
@@ -594,10 +698,12 @@ public:
   mm::Vec3 unknownd0; // Role and original member name unknown.
   f32 unknowne0;      // Role and original member name unknown.
   f32 unknowne4;      // Role and original member name unknown.
-  u8 _e8[0xf0 - 0xe8];
-  f32 unknownf0; // Role and original member name unknown.
-  f32 unknownf4; // Inferred role: land height; original member name unknown.
-  u8 _f8[0x110 - 0xf8];
+  f32 unknowne8;      // Inferred role: fly height limit, FLT_MAX for none; original member name unknown.
+  f32 unknownec;      // Inferred role: fly height above the ground; original member name unknown.
+  f32 unknownf0;      // Role and original member name unknown.
+  f32 unknownf4;      // Inferred role: land height; original member name unknown.
+  f32 unknownf8;      // Inferred role: height limit of the move, FLT_MAX for none; original member name unknown.
+  u8 _fc[0x110 - 0xfc];
   f32 unknown110;                // Role and original member name unknown.
   f32 unknown114;                // Role and original member name unknown.
   gf::GF_OBJ_HANDLE *unknown118; // Inferred role: object handle; original member name unknown.
@@ -611,9 +717,11 @@ public:
   ElementalComboManager unknown180; // Inferred role: elemental combo manager; original member name unknown.
   char unknownc30[0x28];            // Inferred role: default effect node name; original member name unknown.
   char unknownc58[0x10];            // Inferred role: voice code; original member name unknown.
-  u8 _c68[0xcb0 - 0xc68];
-  int unknowncb0; // Inferred role: first animation parameter (SetAnimation); original member name unknown.
-  int unknowncb4; // Inferred role: second animation parameter (SetAnimation); original member name unknown.
+  u8 _c68[0xc7c - 0xc68];
+  mutable mm::mtl::FixStr<20> unknownc7c; // Inferred role: animation command name; original member name unknown.
+  mutable mm::mtl::FixStr<24> unknownc94; // Inferred role: animation state name; original member name unknown.
+  int unknowncb0;                         // Inferred role: first animation parameter (SetAnimation); original member name unknown.
+  int unknowncb4;                         // Inferred role: second animation parameter (SetAnimation); original member name unknown.
   f32 m_animationSpeed;
   u8 _cbc[0xcc0 - 0xcbc];
   f32 unknowncc0; // Inferred role: delta time; original member name unknown.
@@ -688,7 +796,8 @@ public:
   u64 : 1;
   u64 m_player : 1;
   u64 m_battle : 1;
-  u64 : 2;
+  u64 : 1;
+  u64 unknownf8d_2 : 1; // Role and original member name unknown.
   u64 unknownf8d_3 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf8d_5 : 1; // Inferred role: warp pending; original member name unknown.
@@ -720,16 +829,23 @@ public:
   u64 unknownf91_4 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf91_6 : 1; // Role and original member name unknown.
-  u64 : 2;
+  u64 unknownf91_7 : 1; // Role and original member name unknown.
+  u64 : 1;
   u64 unknownf92_1 : 1; // Role and original member name unknown.
-  u64 : 4;
+  u64 unknownf92_2 : 1; // Role and original member name unknown.
+  u64 : 3;
   u64 unknownf92_6 : 1; // Inferred role: the kizuna is at its maximum stage; original member name unknown.
   u64 : 7;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
-  u64 : 9;
+  u64 : 2;
+  u64 unknownf94_1 : 1; // Role and original member name unknown.
+  u64 unknownf94_2 : 1; // Role and original member name unknown.
+  u64 unknownf94_3 : 1; // Role and original member name unknown.
+  u64 unknownf94_4 : 1; // Role and original member name unknown.
+  u64 : 3;
   u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
   u64 unknownf95_1 : 1; // Inferred role: battle face shown; original member name unknown.
-  u64 : 1;
+  u64 unknownf95_2 : 1; // Inferred role: one shot rim bloom played; original member name unknown.
   u64 unknownf95_3 : 1; // Inferred role: cached invincible state; original member name unknown.
   u64 unknownf95_4 : 1; // Inferred role: invincible state is cached; original member name unknown.
   u64 : 18;
@@ -740,7 +856,7 @@ public:
   int unknown1078;              // Inferred role: command count; original member name unknown.
   u8 unknown107c;               // Inferred role: action id; original member name unknown.
   u8 _107d[0x107e - 0x107d];
-  u16 unknown107e; // Inferred role: action phase; original member name unknown.
+  s16 unknown107e; // Inferred role: action phase; original member name unknown.
   int unknown1080; // Inferred role: action phase time; original member name unknown.
   u8 _1084[0x108c - 0x1084];
   int unknown108c; // Inferred role: rescue target; original member name unknown.
@@ -748,14 +864,15 @@ public:
   int unknown10a0; // Inferred role: send power state; original member name unknown.
   f32 unknown10a4; // Inferred role: send power time; original member name unknown.
   f32 unknown10a8; // Inferred role: send power value; original member name unknown.
-  u16 unknown10ac; // Inferred role: full burst counter; original member name unknown.
+  s16 unknown10ac; // Inferred role: full burst counter; original member name unknown.
   u8 unknown10ae;  // Inferred role: full burst count; original member name unknown.
   u8 _10af[0x10b0 - 0x10af];
   f32 unknown10b0; // Inferred role: full burst time; original member name unknown.
   u8 _10b4[0x10b8 - 0x10b4];
   u64 unknown10b8;        // Role and original member name unknown.
   u32 unknown10c0;        // Inferred role: button challenge id; original member name unknown.
-  u32 unknown10c4_0 : 16; // Inferred role: change action stop SE; original member name unknown.
+  u32 unknown10c4_0 : 11; // Inferred role: change action stop SE; original member name unknown.
+  u32 unknown10c5_3 : 5;  // Inferred role: number of the change action stop SE; original member name unknown.
   u32 unknown10c6_0 : 5;  // Inferred role: reaction id; original member name unknown.
   u32 unknown10c6_5 : 3;  // Inferred role: reaction state; original member name unknown.
   u8 _10c7[0x10c8 - 0x10c7];
@@ -764,14 +881,15 @@ public:
   u8 unknown10c9_1 : 1; // Role and original member name unknown.
   u8 unknown10c9_2 : 1; // Role and original member name unknown.
   u8 unknown10c9_3 : 1; // Inferred role: launch rotate; original member name unknown.
-  u8 : 4;
+  u8 unknown10c9_4 : 1; // Role and original member name unknown.
+  u8 : 3;
   u8 _10ca[0x10cc - 0x10ca];
   f32 unknown10cc; // Role and original member name unknown.
   f32 unknown10d0; // Role and original member name unknown.
   f32 unknown10d4; // Role and original member name unknown.
   u8 _10d8[0x10db - 0x10d8];
   u8 unknown10db;         // Role and original member name unknown.
-  u32 unknown10dc;        // Role and original member name unknown.
+  f32 unknown10dc;        // Inferred role: blade guard effect rotation; original member name unknown.
   f32 unknown10e0;        // Inferred role: no damage time; original member name unknown.
   f32 unknown10e4;        // Inferred role: super armor time; original member name unknown.
   f32 unknown10e8;        // Inferred role: perfect avoid time; original member name unknown.
@@ -832,8 +950,9 @@ public:
   u16 unknown11dc; // Role and original member name unknown.
   u8 unknown11de;  // Inferred role: AI warp retry count; original member name unknown.
   u8 _11df[0x11e0 - 0x11df];
-  u16 unknown11e0; // Inferred role: blade support condition flags; original member name unknown.
-  u16 : 9;
+  u16 unknown11e0;       // Inferred role: blade support condition flags; original member name unknown.
+  u16 unknown11e2_0 : 4; // Role and original member name unknown.
+  u16 : 5;
   u16 unknown11e3_1 : 1; // Role and original member name unknown.
   u16 unknown11e3_2 : 1; // Inferred role: use navi flag; original member name unknown.
   u16 unknown11e3_3 : 1; // Inferred role: battle opening flag; original member name unknown.

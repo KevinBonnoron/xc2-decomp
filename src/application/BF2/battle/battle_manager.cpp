@@ -1,13 +1,17 @@
 #include "battle/battle_manager.h"
 
+#include "battle/ai/ai_manager.h"
 #include "battle/battle_global.h"
 #include "battle/blade_arts_manager.h"
 #include "battle/blade_change_manager.h"
+#include "battle/btl_system_balance_access.h"
+#include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
 #include "battle/effect/effect_manager_battle.h"
+#include "battle/hate_ring_manager.h"
 #include "battle/sp_attack_manager.h"
 #include "battle/talk_manager_battle.h"
 #include "battle/ui_manager_battle.h"
@@ -19,16 +23,35 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_target.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
-
-namespace gf {
-struct GF_OBJ_HANDLE;
-} // namespace gf
+#include "gf/object/component/pc/gf_pc_property_battle.h"
+#include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_property.h"
+#include "gf/object/gf_obj_util.h"
 
 namespace btl {
 
 constexpr int ENEMY_GROUP_ENEMY_COUNT = 8;
 
 BattleManager::~BattleManager() { ; }
+
+void BattleManager::Finalize() {
+  ai::AiManager::get().destroy();
+  UIManager::Destroy();
+  TalkManager::Destroy();
+  EffectManager::Destroy();
+  HateRingManager::Destroy();
+  ChainAttackManager::Destroy();
+  SpAttackManager::Destroy();
+  BladeChangeManager::Destroy();
+  BladeArtsManager::Destroy();
+  DataManager::Destroy();
+  CharacterManager::Destroy();
+  BtlSystemBalanceAccess::Destroy();
+  BattleGlobal::Destroy();
+  gf::GfEvent::removeEventCallback(this);
+  unknown14 = false;
+}
 
 void BattleManager::destroy() {
   BattleManager *manager = get();
@@ -193,6 +216,28 @@ void BattleManager::gevMapjump(gf::GEV gev, const gf::MapjumpCallbackInfo &) {
     }
   }
   unknown15 = gev == gf::GEV_UNKNOWN_7;
+}
+
+void BattleManager::CheckInBattleCharacter(gf::GF_OBJ_HANDLE *handle) {
+  if (handle == gf::unknown020) {
+    return;
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+  if (character == nullptr || character->IsBattle()) {
+    return;
+  }
+
+  gf::GfObj *object = character->GetObject();
+  if (object == nullptr) {
+    return;
+  }
+
+  gf::GfObjProperty *property = gf::GfObjUtil::getProperty(handle);
+  if (property != nullptr && property->unknown18->unknown00 == 0 && property->unknown18->unknown7d && !ChainAttackManager::get()->IsProc(false)) {
+    gf::MsgPcBattleStart message(0);
+    object->sendMessage(object, message);
+  }
 }
 
 } // namespace btl

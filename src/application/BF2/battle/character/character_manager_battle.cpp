@@ -207,6 +207,21 @@ bool CharacterManager::IsCharacterDead(int id) const {
 
 bool CharacterManager::IsCharacterDead(gf::GF_OBJ_HANDLE *handle) const { return IsCharacterDead(SearchCharacter(handle)); }
 
+void CharacterManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
+
+void CharacterManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  AssignAiChrID();
+  int controlId = -1;
+  for (u8 id : unknown65420) {
+    BattleCharacter &character = unknown20[id].unknown00;
+    character.ManagerUpdate(updateInfo);
+    if (controlId < 0 && character.IsControlCharacter()) {
+      controlId = id;
+    }
+  }
+  unknown65488 = controlId >= 0 ? controlId : CHARACTER_COUNT;
+}
+
 void CharacterManager::PostUpdate(const fw::UpdateInfo &updateInfo) { get()->PostUpdateProc(updateInfo); }
 
 void CharacterManager::PostUpdateProc(const fw::UpdateInfo &updateInfo) {
@@ -276,6 +291,16 @@ bool CharacterManager::IsExistAlwaysKakusei() const {
   }
 
   return false;
+}
+
+void CharacterManager::BattleEndInitialize() {
+  for (u8 id : unknown65420) {
+    BattleCharacter &character = unknown20[id].unknown00;
+    if (character.IsBlade() || (character.IsEnemy() && character.IsDead(0))) {
+      continue;
+    }
+    character.BattleEndInitialize();
+  }
 }
 
 void CharacterManager::PlayEnemyWinVoice() {

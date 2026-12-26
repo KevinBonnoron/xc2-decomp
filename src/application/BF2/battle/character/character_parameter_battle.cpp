@@ -20,6 +20,7 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/component/property/gf_com_property.h"
@@ -830,6 +831,36 @@ int CharacterParameter::GetResistEtherAttack() const {
 
 PlayerParameter::PlayerParameter() : unknown5e8(nullptr), m_artsPaletteNum(0), m_bladeChangeType(0) {}
 
+void PlayerParameter::InitializeAttackParam() {
+  CharacterParameter::InitializeAttackParam();
+  int weapon = GetWeaponID(-1);
+  unknownb2 = GetEquipAccessory();
+  unknownb0 = weapon;
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_ITM_PC_WPN);
+  int type = 0;
+  if (weapon != 0) {
+    type = static_cast<u8>(Bdat::getValCheck(bdat, "WpnType", weapon, 1));
+  }
+  unknownb4Data.unknownbc_0 = type;
+  if (type != 0) {
+    u8 *bdatType = gf::GfDataBdat::getFP(gf::BDAT_ITM_PC_WPN_TYPE);
+    unknownb4Data.unknownbb_5 = Bdat::getValCheck(bdatType, "EffType", unknownb4Data.unknownbc_0, 1);
+    unknownb4Data.unknownb7 = Bdat::getValCheck(bdatType, "JustRange", unknownb4Data.unknownbc_0, 1);
+    unknownb4Data.unknownb8 = Bdat::getValCheck(bdatType, "JustRange2", unknownb4Data.unknownbc_0, 1);
+  } else {
+    unknownb4Data.unknownbb_5 = 0;
+  }
+  if (weapon != 0) {
+    unknownb4Data.unknownb4 = Bdat::getValCheck(bdat, "Damage", weapon, 2);
+    unknownb4Data.unknownb6 = Bdat::getValCheck(bdat, "Stability", weapon, 1);
+  } else {
+    unknownb4Data.unknownb4 = 0;
+    unknownb4Data.unknownb6 = 0;
+  }
+  unknownb4Data.unknownb9 = 0;
+  unknownb4Data.unknownbb_0 = 0;
+}
+
 PlayerParameter::~PlayerParameter() {
   if (unknown5e8 != nullptr) {
     delete[] unknown5e8;
@@ -962,6 +993,30 @@ int PlayerParameter::GetIdeaLevel(int idea) const {
   gf::DataParamAcc acc(m_invalidTarget ? unknown10 : unknown08);
   gf::DataIdeaAcc ideaAcc(acc);
   return ideaAcc.getLevel(idea);
+}
+
+void EnemyParameter::PostUpdate(const fw::UpdateInfo &) {
+  if (unknown5df_0 && unknown5df_1) {
+    for (int i = 0; i < HATE_COUNT; i++) {
+      gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(i);
+      if (handle == gf::unknown020) {
+        continue;
+      }
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+      if (character == nullptr) {
+        continue;
+      }
+      CharacterParameter *parameter = character->GetCharacterParameter(true);
+      if (parameter == nullptr) {
+        continue;
+      }
+      f32 hate = parameter->GetSpecialEnhanceRate(SPECIAL_ENHANCE_TYPE_UNKNOWN_2, nullptr);
+      if (hate != 0.0f) {
+        AddHate(i, 0, hate);
+      }
+      unknown820[i].unknown08 = parameter->GetSpecialEnhanceRate(SPECIAL_ENHANCE_TYPE_UNKNOWN_1, nullptr) + 1.0f;
+    }
+  }
 }
 
 EnemyParameter::~EnemyParameter() { DataManager::get()->ReleaseEnemyGroup(unknown08); }

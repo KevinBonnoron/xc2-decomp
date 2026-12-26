@@ -52,6 +52,7 @@ public:
   static void Destroy();
   void Finalize();
   void Initialize();
+  int RegisterCharacterParameter(gf::GF_OBJ_HANDLE *handle);
   void AddPartyGauge(f32 value, int partyId, bool isNotify);
   void FluctuatePartyGauge(int value, int partyId);
   void InitializeComboRequestUI();
@@ -68,6 +69,7 @@ public:
   int RegisterEnemyGroup(gf::GF_OBJ_HANDLE *leader, gf::GF_OBJ_HANDLE *member);
   void ReleaseEnemyGroup(gf::GF_OBJ_HANDLE *handle);
   int GetEnemyGroupIndex(gf::GF_OBJ_HANDLE *handle);
+  void SetElementalEffect(int effect, int character);
   void DeleteElementalEffect();
   void RequestPermit(int party, gf::GF_OBJ_HANDLE *target);
   void UpdatePouchBuff(f32 time);
@@ -91,13 +93,13 @@ public:
   PlayerParameter unknown08[PLAYER_PARAMETER_COUNT];                     // Inferred role: player parameters; original member name unknown.
   EnemyParameter *unknown7358[CHARACTER_COUNT - CHARACTER_PLAYER_COUNT]; // Inferred role: enemy parameters; original member name unknown.
   mm::mtl::FixedVector<u8, 65> unknown7588;                              // Inferred role: sorted driver arts cache ids; original member name unknown.
-  ARTS_DATA unknown75d8[65];                                             // Inferred role: driver arts cache; original member name unknown.
+  mutable ARTS_DATA unknown75d8[65];                                     // Inferred role: driver arts cache; original member name unknown.
   mm::mtl::FixedVector<u8, 35> unknownb0c0;                              // Inferred role: sorted blade arts cache ids; original member name unknown.
-  ARTS_DATA unknownb0f0[35];                                             // Inferred role: blade arts cache; original member name unknown.
+  mutable ARTS_DATA unknownb0f0[35];                                     // Inferred role: blade arts cache; original member name unknown.
   mm::mtl::FixedVector<u8, 30> unknownd0a8;                              // Inferred role: sorted enemy arts cache ids; original member name unknown.
-  ARTS_DATA unknownd0d0[30];                                             // Inferred role: enemy arts cache; original member name unknown.
+  mutable ARTS_DATA unknownd0d0[30];                                     // Inferred role: enemy arts cache; original member name unknown.
   mm::mtl::FixedVector<u8, 30> unknownec00;                              // Inferred role: sorted special blade arts cache ids; original member name unknown.
-  ARTS_DATA unknownec28[30];                                             // Inferred role: special blade arts cache; original member name unknown.
+  mutable ARTS_DATA unknownec28[30];                                     // Inferred role: special blade arts cache; original member name unknown.
   GROUP_DATA unknown10758[38];                                           // Inferred role: character groups; original member name unknown.
   ENEMY_GROUP_DATA unknown12e88[35];                                     // Inferred role: enemy groups; original member name unknown.
   POUCH_BUFF_DATA unknown131d0[3];                                       // Inferred role: pouch buffs; original member name unknown.

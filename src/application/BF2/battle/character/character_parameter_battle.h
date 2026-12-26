@@ -95,6 +95,8 @@ public:
   };
 
   enum SPECIAL_ENHANCE_TYPE {
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_1 = 1, // Inferred role: hate rate read by EnemyParameter::PostUpdate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_2 = 2, // Inferred role: hate added by EnemyParameter::PostUpdate; original name unknown.
     SPECIAL_ENHANCE_TYPE_UNKNOWN_5 = 5, // Inferred role: heal target rate read by GetHealTargetEnhanceRate; original name unknown.
   };
 
@@ -245,23 +247,26 @@ public:
   f32 unknown44;                // Inferred role: two thirds of unknown40 times the model scale; original member name unknown.
   f32 unknown48;                // Inferred role: run speed, SDataEnemy unknown4a scaled; original member name unknown.
   f32 unknown4c;                // Inferred role: attack angle; original member name unknown.
-  u8 _50[0x5c - 0x50];
+  u32 unknown50;                // Inferred role: damage received during a perfect avoid; original member name unknown.
+  u8 _54[0x5c - 0x54];
   f32 unknown5c[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance rates; original member name unknown.
   u16 unknown94[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance values; original member name unknown.
   u16 unknownb0;                        // Inferred role: attack weapon id; original member name unknown.
   u16 unknownb2;                        // Inferred role: attack blade id; original member name unknown.
+  // Packed: the game clears these nine bytes with one memset (0x7100064b04) and reads a halfword at their start (0x71000692d8).
+#pragma pack(push, 1)
   struct ATTACK_PARAM_DATA {
-    u8 unknownb4;       // Role and original member name unknown.
-    u8 unknownb5;       // Role and original member name unknown.
-    u8 unknownb6;       // Role and original member name unknown.
-    u8 unknownb7;       // Role and original member name unknown.
-    u8 unknownb8;       // Role and original member name unknown.
-    u8 unknownb9;       // Role and original member name unknown.
-    u8 unknownba;       // Role and original member name unknown.
-    u8 unknownbb : 8;   // Opaque byte, no bit split is known; in this bitfield group so the 0xbb..0xbc store stays one halfword.
+    u16 unknownb4;      // Inferred role: WPN_PC Damage; original member name unknown.
+    u8 unknownb6;       // Inferred role: Stability; original member name unknown.
+    u8 unknownb7;       // Inferred role: JustRange; original member name unknown.
+    u8 unknownb8;       // Inferred role: JustRange2; original member name unknown.
+    u16 unknownb9;      // Role and original member name unknown.
+    u8 unknownbb_0 : 5; // Role and original member name unknown.
+    u8 unknownbb_5 : 3; // Inferred role: EffType; original member name unknown.
     u8 unknownbc_0 : 7; // Inferred role: attack weapon type; original member name unknown.
     u8 unknownbc_7 : 1; // Role and original member name unknown.
   };
+#pragma pack(pop)
   ATTACK_PARAM_DATA unknownb4Data; // Inferred role: attack parameter block; original member name unknown.
   u8 _bd[0xc0 - 0xbd];
   FIGHT_COMBO_DATA unknownc0;                                      // Inferred role: fight combo; original member name unknown.
@@ -270,7 +275,8 @@ public:
   ADDITIONAL_ENHANCE_DATA unknown3f8[ADDITIONAL_ENHANCE_COUNT];    // Inferred role: additional enhances; original member name unknown.
   BUFF_DATA unknown458[20];                                        // Inferred role: buffs; original member name unknown.
   u8 unknown598;                                                   // Inferred role: buff count; original member name unknown.
-  u8 unknown599[5];                                                // Inferred role: buff flags; original member name unknown.
+  u8 unknown599[3];                                                // Inferred role: buff flags; original member name unknown.
+  s16 unknown59c;                                                  // Inferred role: id in the data manager; original member name unknown.
   u16 unknown59e;                                                  // Inferred role: resistant attribute flags; original member name unknown.
   u8 _5a0[0x5a2 - 0x5a0];
   mutable s16 unknown5a2; // Inferred role: link distance bonus; original member name unknown.
@@ -315,12 +321,6 @@ static_assert(offsetof(CharacterParameter, unknown4c) == 0x4c, "");
 static_assert(offsetof(CharacterParameter, unknownb0) == 0xb0, "");
 static_assert(offsetof(CharacterParameter, unknownb2) == 0xb2, "");
 static_assert(offsetof(CharacterParameter, unknownb4Data) == 0xb4, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb4) == 0x0, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb6) == 0x2, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb7) == 0x3, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb8) == 0x4, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb9) == 0x5, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownba) == 0x6, "");
 static_assert(sizeof(CharacterParameter::ATTACK_PARAM_DATA) == 0x9, "");
 static_assert(offsetof(CharacterParameter, unknownc0) == 0xc0, "");
 static_assert(offsetof(CharacterParameter, unknownf0) == 0xf0, "");

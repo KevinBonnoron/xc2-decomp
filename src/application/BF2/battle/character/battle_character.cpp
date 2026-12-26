@@ -30,12 +30,14 @@
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_weapon.h"
+#include "gf/field/gf_field_time.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
+#include "gf/object/component/enemy/gf_com_property_enemy.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_sound.h"
@@ -78,6 +80,7 @@ constexpr int ENHANCE_GUARD_REFLECT_UNKNOWN_65 = 0x65;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EA = 0x3ea;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 constexpr int ACTION_FLAGS_SLIDE = 0x3c000;
+constexpr int ACTION_FLAGS_UNKNOWN_3F020 = 0x3f020; // Inferred role: actions without fly height; original name unknown.
 constexpr int ENHANCE_CRITICAL_DAMAGE_UNKNOWN_2E = 0x2e;
 constexpr int ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2 = 2;
 constexpr f32 LAND_HEIGHT_NONE = -2999.0f;
@@ -94,6 +97,8 @@ constexpr int BLADE_SUPPORT_CONDITION_HATE_ELSE = 8;
 constexpr int SP_ATTACK_SLOT = 15;
 constexpr int CONDITION_UNKNOWN_F = 15;
 constexpr int KIZUNA_STAGE_MAX = 6;
+constexpr int RIM_BLOOM_ID_UNKNOWN_23 = 23;
+constexpr int RIM_BLOOM_ID_UNKNOWN_30 = 30;
 
 BattleCharacter::~BattleCharacter() {
   for (int i = 0; i < EFFECT_ID_NUM; i++) {
@@ -2364,7 +2369,10 @@ void BattleCharacter::UpdateBuffEffect(int buff) {
   }
 }
 
-void BattleCharacter::ResetChangeActionStopSeData() { unknown10c4_0 = 0; }
+void BattleCharacter::ResetChangeActionStopSeData() {
+  unknown10c4_0 = 0;
+  unknown10c5_3 = 0;
+}
 
 void BattleCharacter::ReturnBladeChange() {
   SetAction(ACTION_ID_BLADE_CHANGE, false, false, 0, 0.0f);
@@ -3273,7 +3281,7 @@ void BattleCharacter::InitializeAttackData(bool isReset) {
     unknown10d0 = -1.0f;
     unknown10e4 = 0.0f;
     unknown10e8 = 0.0f;
-    unknown10dc = 0;
+    unknown10dc = 0.0f;
     unknown10e0 = 0.0f;
     unknown10f0 = 0.7f;
     unknown10ec = 0.0f;
@@ -3502,6 +3510,194 @@ bool BattleCharacter::IsEnableSpeakVoice() const {
     }
   }
   return isEnable;
+}
+
+const BattleCharacter::ACTION_FUNC_DATA BattleCharacter::m_aActionFuncList[] = {
+    {&BattleCharacter::ActionIdle, &BattleCharacter::ActionCommandIdle, &BattleCharacter::ActionCommandEndIdle},
+    {&BattleCharacter::ActionPutOutWeapon, &BattleCharacter::ActionCommandPutOutWeapon, &BattleCharacter::ActionCommandEndPutOutWeapon},
+    {&BattleCharacter::ActionPutAwayWeapon, &BattleCharacter::ActionCommandPutAwayWeapon, &BattleCharacter::ActionCommandEndPutAwayWeapon},
+    {&BattleCharacter::ActionRun, &BattleCharacter::ActionCommandRun, &BattleCharacter::ActionCommandEndRun},
+    {&BattleCharacter::ActionKizunaMax, &BattleCharacter::ActionCommandKizunaMax, &BattleCharacter::ActionCommandEndKizunaMax},
+    {&BattleCharacter::ActionAttack, &BattleCharacter::ActionCommandAttack, &BattleCharacter::ActionCommandEndAttack},
+    {&BattleCharacter::ActionArts, &BattleCharacter::ActionCommandArts, &BattleCharacter::ActionCommandEndArts},
+    {&BattleCharacter::ActionBladeArts, &BattleCharacter::ActionCommandBladeArts, &BattleCharacter::ActionCommandEndBladeArts},
+    {&BattleCharacter::ActionBladeChange, &BattleCharacter::ActionCommandBladeChange, &BattleCharacter::ActionCommandEndBladeChange},
+    {&BattleCharacter::ActionSpAttack, &BattleCharacter::ActionCommandSpAttack, &BattleCharacter::ActionCommandEndSpAttack},
+    {&BattleCharacter::ActionSupport, &BattleCharacter::ActionCommandSupport, &BattleCharacter::ActionCommandEndSupport},
+    {&BattleCharacter::ActionBladeGuard, &BattleCharacter::ActionCommandBladeGuard, &BattleCharacter::ActionCommandEndBladeGuard},
+    {&BattleCharacter::ActionRepelled, &BattleCharacter::ActionCommandRepelled, &BattleCharacter::ActionCommandEndRepelled},
+    {&BattleCharacter::ActionDown, &BattleCharacter::ActionCommandDown, &BattleCharacter::ActionCommandEndDown},
+    {&BattleCharacter::ActionKnockBack, &BattleCharacter::ActionCommandKnockBack, &BattleCharacter::ActionCommandEndKnockBack},
+    {&BattleCharacter::ActionBreak, &BattleCharacter::ActionCommandBreak, &BattleCharacter::ActionCommandEndBreak},
+    {&BattleCharacter::ActionDead, &BattleCharacter::ActionCommandDead, &BattleCharacter::ActionCommandEndDead},
+    {&BattleCharacter::ActionRescue, &BattleCharacter::ActionCommandRescue, &BattleCharacter::ActionCommandEndRescue},
+};
+
+void BattleCharacter::PlayArtsSE(int number) {
+  if (number != 0) {
+    BTL_SE type = static_cast<BTL_SE>(unknownf78_0);
+    if (PlaySE(type, number, nullptr, false)) {
+      unknown10c5_3 = number;
+      unknown10c4_0 = type;
+    }
+  }
+}
+
+void BattleCharacter::UpdateBladeGuardEffect(const mm::Vec3 *position) {
+  if (unknown130[3] == 0) {
+    return;
+  }
+  fw::EffectManager *manager = fw::EffectManager::get();
+  if (!manager->isExist(unknown130[3])) {
+    unknown130[3] = 0;
+    return;
+  }
+
+  mm::Vec3 effectPosition;
+  Misc::GetNodePosition(unknown118, unknownc30, effectPosition);
+  effectPosition.x = unknown10.x;
+  effectPosition.z = unknown10.z;
+  const f32 rate = unknown002(this)->unknown28;
+  mm::Vec3 scale(rate, rate, rate);
+  f32 rotation;
+  if (position != nullptr) {
+    mm::Vec3 direction;
+    direction.x = position->x - unknown10.x;
+    direction.y = position->y - unknown10.y;
+    direction.z = position->z - unknown10.z;
+    Misc::NormalizeXZ(direction);
+    rotation = Misc::CalcRotY(direction);
+    unknown10dc = rotation;
+  } else {
+    rotation = unknown10dc;
+  }
+  mm::Vec3 effectRotation(0.0f, rotation, 0.0f);
+  manager->setParam(unknown130[3], effectPosition, effectRotation, scale);
+}
+
+void BattleCharacter::ModifyMoveData_FlyHeight() {
+  if (!unknownf8f_7 || IsDead(0) || unknownf91_6 || (unknownf91_7 && unknownf92_1) || (ACTION_FLAGS_UNKNOWN_3F020 & (1 << unknown107c)) != 0) {
+    return;
+  }
+
+  f32 height = GetLandHeight();
+  const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown120);
+  if (target != nullptr) {
+    f32 targetHeight = target->GetLandHeight();
+    height = height < targetHeight ? targetHeight : height;
+  }
+  height += unknownec;
+  if (unknowne8 != FLT_MAX) {
+    height = height > unknowne8 ? height : unknowne8;
+  } else {
+    const gf::EnviromentSensor *sensor = GetEnviromentSensor();
+    if (sensor->unknown24_2) {
+      f32 deadHeight = sensor->m_verticalData.unknownb0.unknown00.y + 0.5f;
+      height = height > deadHeight ? height : deadHeight;
+    }
+  }
+
+  f32 difference = height - (unknown10.y + unknownb0.y);
+  if (fabsf(difference) > NORMALIZE_LENGTH_MIN) {
+    f32 count = GetSyncCount(true);
+    f32 minimum = count * 0.01f;
+    if (!(fabsf(difference) <= minimum)) {
+      f32 maximum = count * 0.2f;
+      f32 move = mm::clamp(fabsf(difference) * 0.2f, minimum, maximum);
+      unknownb0.y += difference < 0.0f ? -move : move;
+    } else {
+      unknownb0.y += difference;
+    }
+  }
+}
+
+void BattleCharacter::ActionProc() {
+  bool isProc = true;
+  if (IsBlade()) {
+    if (unknown10a0 >= 0) {
+      SendPowerProc();
+    }
+    if (unknown10c9_2) {
+      if (unknown10a0 >= 0) {
+        isProc = false;
+      } else {
+        unknown10c9_2 = false;
+      }
+    }
+  }
+  if (unknown10ac >= 0) {
+    FullBurstProc();
+  }
+
+  int action = unknown107c;
+  if (action != ACTION_ID_UNKNOWN_0) {
+    const ACTION_FUNC_DATA &func = m_aActionFuncList[action - 1];
+    if (isProc) {
+      (this->*func.unknown00)();
+    }
+    while (unknown107c == action) {
+      const ActionCommand *command = GetActionCommand(static_cast<ACTION_ID>(action), true);
+      if (command == nullptr) {
+        break;
+      }
+      (this->*func.unknown10)(command, static_cast<ActionCommand::COMMAND_TYPE>(command->unknown10_0));
+    }
+    if (unknown107c == action) {
+      (this->*func.unknown20)();
+    }
+  }
+
+  ResetActionCommand();
+  if (unknown10c9_4 && unknownf92_2) {
+    unknowndd8[16] = ALPHA_PROC_DATA();
+    AlphaAnimation(static_cast<ALPHA_PROC_ID>(16));
+  }
+}
+
+void BattleCharacter::ActionPutAwayWeapon() {
+  if (unknownf8e_6) {
+    SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+    unknownf8e_4 = true;
+    return;
+  }
+
+  int phase = unknown107e;
+  switch (phase) {
+  case 0:
+    if (IsBlade() && unknowncc8 == 1003) {
+      if (!BladeChangeManager::get()->IsRegister(unknown118)) {
+        gf::GF_OBJ_HANDLE *driver = unknown002(this)->unknown10;
+        int type = 3;
+        if (!BattleGlobal::get()->unknown65e1_2) {
+          type = BattleGlobal::get()->unknown65dc;
+        }
+        BladeChangeManager::get()->StartBladeChange(driver, unknown118, type, 5, false);
+      }
+      break;
+    }
+    if (!m_player) {
+      gf::DataParamAcc acc(unknown118);
+      if (acc.isWeaponDrawDisp()) {
+        gf::SCOM_OBJ_ALPHA::createWeapon(unknown118, 0.5f, 0.0f);
+      }
+    }
+    if (SetAnimation(static_cast<ANIM_ID>(3), true, 0, 0, true, true) == 1) {
+      SetAnimation(static_cast<ANIM_ID>(0), true, 0, 0, true, true);
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    phase = 1;
+    break;
+  case 1: {
+    gf::GfComAsm *asmComponent = GetObject()->getComponent<gf::GfComAsm>();
+    if (asmComponent != nullptr && !asmComponent->isEnd(static_cast<gf::AnimLayer>(0)) && !unknownf91_1) {
+      break;
+    }
+    unknownf8e_4 = true;
+    return;
+  }
+  }
+  unknown107e = phase;
 }
 
 bool BattleCharacter::CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo) {
@@ -3743,6 +3939,295 @@ bool BattleCharacter::AI_KizunaMax(ACTION_ID actionId) {
   }
   SetAction(ACTION_ID_UNKNOWN_5, false, false, 0, 0.0f);
   return true;
+}
+
+void BattleCharacter::SetOneShotRimBloom(int id) {
+  if (id >= RIM_BLOOM_ID_UNKNOWN_23 && id <= RIM_BLOOM_ID_UNKNOWN_30) {
+    gf::MsgFxRimBloom message;
+    message.unknown0d = false;
+    message.unknown0c = true;
+    message.unknown08 = id;
+    gf::GfComProperty *property = GetComPropertyConst();
+    gf::GfComEffectCaster *caster = GetEffectCaster();
+    if (property != nullptr && caster != nullptr) {
+      gf::GfObj *sender = static_cast<gf::GfObj *>(property->unknown08);
+      caster->recieveMessage(sender, message);
+      unknownf95_2 = true;
+    }
+  }
+}
+
+void BattleCharacter::DecideDamage(NOTIFY_DAMAGE_DATA &data, NOTIFY_DAMAGE_RET &ret) {
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  u32 damage = data.unknown28;
+  u32 blocked = 0;
+  u32 over = 0;
+  if (data.unknown37_1) {
+    if (parameter->IsBuff(0xf)) {
+      damage = 0;
+    }
+  } else {
+    if (!data.unknown37_4) {
+      int avoid = parameter->m_perfectAvoid;
+      if (IsNoDamage(false) || avoid == 4) {
+        if (avoid == 15) {
+          parameter->unknown50 += damage;
+          UIManager::get()->DispSystemMessageUI(this, 5, true);
+        }
+        data.unknown39_2 = true;
+        damage = 0;
+      } else if (data.unknown38_6) {
+        damage = parameter->GetHP();
+      } else if (!data.unknown38_7) {
+        u32 armored = parameter->CalcDamageArmor(damage);
+        blocked = damage > armored ? damage - armored : 0;
+        damage = armored;
+      }
+    }
+    u32 hp = parameter->GetHP();
+    u32 limit = 0;
+    if (parameter->unknown5a4 != 0) {
+      limit = static_cast<u32>(parameter->GetMaxHP() * (parameter->unknown5a4 * 0.01f));
+    }
+    if (damage + limit >= hp) {
+      u32 minHp = IsImmortal(true, &ret.unknown08) + limit;
+      if (minHp != 0) {
+        over = damage - (hp - minHp);
+        damage = hp - minHp;
+      }
+    }
+  }
+  data.unknown28 = damage;
+  data.unknown2c = blocked;
+  data.unknown30 = over;
+}
+
+// Inferred role: the animation names; original name unknown.
+static const char *const unknown010[] = {"C_btidle",
+                                         "C_idle",
+                                         "C_btstart",
+                                         "C_btend",
+                                         "C_btmoveF",
+                                         "C_btmoveB",
+                                         "C_move",
+                                         "C_btturnLA",
+                                         "C_btturnLB",
+                                         "C_btturnRA",
+                                         "C_btturnRB",
+                                         "C_max",
+                                         "C_attack_%02d_%02d",
+                                         "C_arts_%02d_%02d",
+                                         "C_deathblow_%02d_%02d",
+                                         "C_inculde",
+                                         "C_bladedefense",
+                                         "C_send",
+                                         "C_send_02",
+                                         "C_bladearts_%02d",
+                                         "C_arts_%02d_%02d",
+                                         "C_cheer",
+                                         "C_weaponchange_00",
+                                         "C_weaponchange_01",
+                                         "C_weaponchange_02",
+                                         "C_weaponchange_00",
+                                         "C_weaponchange_02",
+                                         "C_change_%02d",
+                                         "C_reflection",
+                                         "C_damage",
+                                         "C_damage",
+                                         "C_knockback",
+                                         "C_down_00",
+                                         "C_down_01",
+                                         "C_bounce",
+                                         "C_downpose",
+                                         "C_rise",
+                                         "C_dead",
+                                         "C_help"};
+
+const char *BattleCharacter::GetAnimationCommandName(ANIM_ID animId, int number, int sub) const {
+  const char *name = unknown010[animId];
+  switch (animId) {
+  case ANIM_ID_C_ATTACK:
+  case ANIM_ID_UNKNOWN_13:
+  case ANIM_ID_C_DEATHBLOW:
+  case ANIM_ID_UNKNOWN_20:
+    unknownc7c.format(name, number, sub);
+    name = unknownc7c.c_str();
+    break;
+  case ANIM_ID_C_BLADEARTS:
+  case ANIM_ID_C_CHANGE:
+    unknownc7c.format(name, number);
+    name = unknownc7c.c_str();
+    break;
+  default:
+    break;
+  }
+  return name;
+}
+
+const char *BattleCharacter::GetAnimationStateName(ANIM_ID animId, int number, int sub) const {
+  const char *name = GetAnimationCommandName(animId, number, sub);
+  bool isCommon;
+  if (!IsDriver() || (!m_player && m_driverType != 0)) {
+    isCommon = ((1ULL << animId) & (1ULL << ANIM_ID_C_DEATHBLOW | 1ULL << ANIM_ID_UNKNOWN_20)) == 0;
+  } else {
+    isCommon = ((1ULL << animId) & (1ULL << ANIM_ID_C_IDLE | 1ULL << ANIM_ID_C_MOVE | 1ULL << ANIM_ID_C_CHEER | 1ULL << ANIM_ID_UNKNOWN_30 | 1ULL << ANIM_ID_C_KNOCKBACK | 1ULL << ANIM_ID_C_DOWN_00 |
+                                    1ULL << ANIM_ID_C_DOWN_01 | 1ULL << ANIM_ID_C_BOUNCE | 1ULL << ANIM_ID_C_DOWNPOSE | 1ULL << ANIM_ID_C_RISE | 1ULL << ANIM_ID_C_DEAD)) != 0;
+  }
+  if (isCommon) {
+    unknownc94.format("S%s", name + 1);
+  } else {
+    unknownc94.format("S_%02d%s", gf::GfDataWeapon::getAsmWeaponType(unknownf7f), name + 1);
+  }
+  return unknownc94.c_str();
+}
+
+void BattleCharacter::CreateReflectEffect(const BattleCharacter *attacker) {
+  if (attacker == nullptr) {
+    return;
+  }
+
+  gf::GfComProperty *property = GetComPropertyConst();
+  if (property == nullptr) {
+    return;
+  }
+  gf::GfComEffectCaster *caster = GetEffectCaster();
+  if (caster == nullptr) {
+    return;
+  }
+
+  mm::Vec3 position;
+  Misc::GetNodePosition(unknown118, unknownc30, position);
+  position.x = unknown10.x;
+  position.z = unknown10.z;
+  mm::Vec3 direction;
+  f32 distance;
+  {
+    mm::Vec3 attackerPosition = attacker->unknown10;
+    if (!Misc::CalcDirectionXZ(position, attackerPosition, direction)) {
+      direction = unknown50;
+    }
+    f32 length = Misc::CalcLengthXZ(position, attackerPosition) * 0.65f;
+    distance = mm::min(length, GetCharacterParameterConst(false)->unknown2c * 0.85f);
+  }
+  position.x += direction.x * distance;
+  position.z += direction.z * distance;
+  f32 rotation = Misc::CalcRotY(direction);
+
+  gf::MsgFxHit message;
+  message.unknown10 = position;
+  message.unknown20 = 0;
+  message.unknown24 = rotation;
+  message.unknown28 = 0.0f;
+  message.unknown3d = 1;
+  gf::GfObj *owner = static_cast<gf::GfObj *>(property->unknown08);
+  caster->recieveMessage(owner, message);
+}
+
+bool BattleCharacter::IsInAttackRange(int slot, f32 *distance) const {
+  if (distance != nullptr) {
+    *distance = 0.0f;
+  }
+
+  gf::GF_OBJ_HANDLE *handle = unknown120;
+  BattleCharacter *target = CharacterManager::get()->GetCharacterConst(handle);
+  if (target == nullptr || target->IsDead(0)) {
+    return false;
+  }
+
+  if (slot < 0) {
+    if (unknown107c == ACTION_ID_ATTACK && unknown11e3_1) {
+      slot = unknown11e2_0 < 2 ? unknown11e2_0 + 1 : 0;
+    } else {
+      slot = 0;
+    }
+  }
+
+  ARTS_DATA data;
+  GetSlotArtsData(data, slot, true, -1);
+  if (data.unknown00_0 == 0) {
+    return false;
+  }
+
+  f32 range = GetArtsAttackDistance(data);
+  if (!data.unknown2d_3) {
+    range *= GetCharacterParameterConst(false)->unknown28;
+  }
+  if (distance != nullptr) {
+    *distance = range;
+  }
+  bool isOverlap = IsOverlapVert(target);
+  return Misc::CheckInRange(unknown10, target, range, isOverlap);
+}
+
+const gf::EnviromentSensor *BattleCharacter::GetEnviromentSensor() const {
+  gf::GfObj *obj = GetObject();
+  if (m_player) {
+    return obj->getComponent<gf::GfComPropertyPc>()->getEnvSensor();
+  }
+  gf::GfObj *owner = static_cast<gf::GfObj *>(obj->getComponent<gf::GfComPropertyEnemy>()->unknown08);
+  return &owner->getComponent<gf::GfComEnvSensor>()->m_envSensor;
+}
+
+void BattleCharacter::BattleEndInitialize() {
+  unknownf94_1 = false;
+  unknownf94_2 = false;
+  unknownf94_3 = false;
+  unknownf94_4 = false;
+  unknownf8d_2 = true;
+  unknown1103 = 0;
+  unknown10d0 = -1.0f;
+  unknown10e0 = 0.0f;
+  unknown10e4 = 0.0f;
+  unknown10e8 = 0.0f;
+  unknown10ec = 0.0f;
+  unknown10f0 = 0.7f;
+  unknown10f6 = 0;
+  unknown1102 = 0;
+  unknown1105_0 = 0;
+  unknown1106_5 = 0;
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  if (parameter != nullptr) {
+    parameter->BattleEndInitialize();
+  }
+  if (IsControlCharacter()) {
+    TalkManager::get()->unknown1576[1] = 0;
+  }
+  if (m_player) {
+    gf::GfObjUtil::setInvincible(unknown118, false, false);
+  }
+}
+
+f32 BattleCharacter::GetHitEnhanceRate(HIT_ENHANCE_PARAM &) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  f32 total = 0.0f;
+  for (int i = 0; i < 3; i++) {
+    f32 rate = 0.0f;
+    int enhance = 0;
+    switch (i) {
+    case 0:
+      if (gf::GfFieldTime::get() != nullptr) {
+        enhance = gf::GfFieldTime::get()->getTimeRangeDN() == 6 ? 0xb4 : 0xb3;
+      }
+      break;
+    case 1:
+      if (GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX) {
+        enhance = 0x140;
+      }
+      break;
+    case 2:
+      rate = GetFriendEnhanceRate(0x113, false);
+      break;
+    }
+    if (enhance != 0) {
+      CharacterParameter::ENHANCE_DATA data;
+      if (parameter->GetEnhanceEffect(data, enhance)) {
+        rate = data.unknown00;
+        DispEnhanceName(data);
+      }
+    }
+    total += rate;
+  }
+  return total;
 }
 
 } // namespace btl

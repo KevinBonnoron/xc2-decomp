@@ -9,8 +9,9 @@ struct UpdateInfo;
 }
 
 namespace gf {
+struct GF_OBJ_HANDLE;
 struct GfSetupParam;
-}
+} // namespace gf
 
 namespace btl {
 
@@ -34,6 +35,7 @@ public:
   bool CheckGameOver(const fw::UpdateInfo &updateInfo);
   static void CheckBattle();
   void CheckInBattle();
+  void CheckInBattleCharacter(gf::GF_OBJ_HANDLE *handle);
 
   f32 unknown10;  // Inferred role: battle frame count; original member name unknown.
   bool unknown14; // Inferred role: initialized; original member name unknown.
