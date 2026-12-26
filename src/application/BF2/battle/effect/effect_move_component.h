@@ -103,6 +103,8 @@ public:
   };
 
   EffectMoveComponent();
+  // Inferred role: move type; original name unknown.
+  u8 unknown006() const { return unknowna5; }
   void Initialize();
   void Initialize(const MOVE_PARAM &param);
   f32 CalcFakeGravity(const mm::Vec3 &position, const mm::Vec3 &target, f32 time) const;

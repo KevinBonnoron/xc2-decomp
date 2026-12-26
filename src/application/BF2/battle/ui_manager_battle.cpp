@@ -124,7 +124,7 @@ void UIManager::DispChainUI(gf::GF_OBJ_HANDLE *handle) {
 }
 
 void UIManager::NotifyMapChange() {
-  u8 *bdat = gf::GfDataBdat::getFP(0xe4);
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_MNU_TUTORIAL);
   int top = Bdat::getIdTop(bdat);
   int base = 0xc710 - top;
   if (gf::GfGameFlag::getLocal(1, base + 0xc) != 0) {
@@ -133,7 +133,7 @@ void UIManager::NotifyMapChange() {
 }
 
 void UIManager::RegisterTutorial(u32 tutorial, f32 time, bool isRequest) {
-  u8 *bdat = gf::GfDataBdat::getFP(0xe4);
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_MNU_TUTORIAL);
   int top = Bdat::getIdTop(bdat);
   if (gf::GfGameFlag::getLocal(1, tutorial + 0xc710 - top) == 0) {
     unknown30 |= 1 << (tutorial - 1);

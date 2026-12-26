@@ -172,8 +172,8 @@ __attribute__((always_inline)) inline void unknown018(const Quat &quat, Vec3 &eu
   euler.y = mm::asin(r);
   f32 xx = x2 * quat.x;
   f32 xy = y2 * quat.x;
-  f32 wz = z2 * quat.w;
   f32 zz = z2 * quat.z;
+  f32 wz = z2 * quat.w;
   if (euler.y < 1.5707964f) {
     if (euler.y > -1.5707964f) {
       f32 yz = z2 * quat.y;

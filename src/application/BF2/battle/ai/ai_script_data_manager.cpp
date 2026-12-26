@@ -1,6 +1,7 @@
 // Original file name inferred from the ai manager sources: the game calls AiScriptDataManager out of line.
 #include "battle/ai/ai_manager.h"
 #include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_list.h"
@@ -9,7 +10,7 @@
 namespace ai {
 
 void AiScriptDataManager::_init() {
-  u8 *bdat = gf::GfDataBdat::getFP(0);
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_AI);
   int top = Bdat::getIdTop(bdat);
   int count = Bdat::getIdCount(bdat);
   int num = mm::min(count, static_cast<int>(unknown002));

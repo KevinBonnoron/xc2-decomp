@@ -66,6 +66,7 @@ public:
   bool IsEnd() const;
   void Update(const fw::UpdateInfo &updateInfo);
   bool CheckEnd();
+  void EndProc();
   void ReturnLinkObj();
   void ReboundUp();
   void StartAdditionalAttack();

@@ -258,24 +258,25 @@ public:
   int GetResistPowerAttack() const;
   int GetResistEtherAttack() const;
 
-  gf::GF_OBJ_HANDLE *unknown08; // Inferred role: user handle; original member name unknown.
-  gf::GF_OBJ_HANDLE *unknown10; // Inferred role: buddy handle; original member name unknown.
-  u32 unknown18;                // Inferred role: game object id; original member name unknown.
-  int unknown1c;                // Inferred role: party id; original member name unknown.
-  int unknown20;                // Inferred role: battle index; original member name unknown.
-  u32 unknown24;                // Inferred role: blade id; original member name unknown.
-  f32 unknown28;                // Inferred role: launch effect scale factor; original member name unknown.
-  f32 unknown2c;                // Inferred role: radius; original member name unknown.
-  f32 unknown30;                // Inferred role: ball height; original member name unknown.
-  f32 unknown34;                // Inferred role: height; original member name unknown.
-  f32 unknown38;                // Role and original member name unknown.
-  f32 unknown3c;                // Inferred role: ball radius; original member name unknown.
-  f32 unknown40;                // Inferred role: battle speed, SDataEnemy unknown4b scaled; original member name unknown.
-  f32 unknown44;                // Inferred role: two thirds of unknown40 times the model scale; original member name unknown.
-  f32 unknown48;                // Inferred role: run speed, SDataEnemy unknown4a scaled; original member name unknown.
-  f32 unknown4c;                // Inferred role: attack angle; original member name unknown.
-  u32 unknown50;                // Inferred role: damage received during a perfect avoid; original member name unknown.
-  u8 _54[0x5c - 0x54];
+  gf::GF_OBJ_HANDLE *unknown08;         // Inferred role: user handle; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown10;         // Inferred role: buddy handle; original member name unknown.
+  u32 unknown18;                        // Inferred role: game object id; original member name unknown.
+  int unknown1c;                        // Inferred role: party id; original member name unknown.
+  int unknown20;                        // Inferred role: battle index; original member name unknown.
+  u32 unknown24;                        // Inferred role: blade id; original member name unknown.
+  f32 unknown28;                        // Inferred role: launch effect scale factor; original member name unknown.
+  f32 unknown2c;                        // Inferred role: radius; original member name unknown.
+  f32 unknown30;                        // Inferred role: ball height; original member name unknown.
+  f32 unknown34;                        // Inferred role: height; original member name unknown.
+  f32 unknown38;                        // Role and original member name unknown.
+  f32 unknown3c;                        // Inferred role: ball radius; original member name unknown.
+  f32 unknown40;                        // Inferred role: battle speed, SDataEnemy unknown4b scaled; original member name unknown.
+  f32 unknown44;                        // Inferred role: two thirds of unknown40 times the model scale; original member name unknown.
+  f32 unknown48;                        // Inferred role: run speed, SDataEnemy unknown4a scaled; original member name unknown.
+  f32 unknown4c;                        // Inferred role: attack angle; original member name unknown.
+  u32 unknown50;                        // Inferred role: damage received during a perfect avoid; original member name unknown.
+  f32 unknown54;                        // Inferred role: time in battle; original member name unknown.
+  f32 unknown58;                        // Inferred role: fight combo wait time, negative when inactive; original member name unknown.
   f32 unknown5c[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance rates; original member name unknown.
   u16 unknown94[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance values; original member name unknown.
   // Packed: the game clears these nine bytes with one memset (0x7100064b04) and reads a halfword at their start (0x71000692d8).
@@ -324,7 +325,7 @@ public:
   mutable s16 unknown5a2;                                          // Inferred role: link distance bonus; original member name unknown.
   u8 unknown5a4;                                                   // Role and original member name unknown.
   u8 unknown5a5;                                                   // Inferred role: elemental combo id; original member name unknown.
-  u8 _5a6[0x5a7 - 0x5a6];
+  u8 unknown5a6;                                                   // Role and original member name unknown.
   // Inferred role: kind of the character; original type name unknown.
   // Layout evidence: CalcDamage (0x710004e428) copies these three bytes as one object.
   struct unknown008 {

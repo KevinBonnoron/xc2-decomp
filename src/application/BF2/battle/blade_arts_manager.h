@@ -52,6 +52,7 @@ public:
   void FinishBladeArts(gf::GF_OBJ_HANDLE *handle);
   bool NotifyProgress(gf::GF_OBJ_HANDLE *handle, PROGRESS_ID progress);
   gf::GF_OBJ_HANDLE *GetTargetHandle(gf::GF_OBJ_HANDLE *handle) const;
+  void StartButtonChallenge(gf::GF_OBJ_HANDLE *handle);
   bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
   bool IsBladeStart(gf::GF_OBJ_HANDLE *handle) const;
   bool IsBladeAttack(gf::GF_OBJ_HANDLE *handle) const;

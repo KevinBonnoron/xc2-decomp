@@ -7,10 +7,13 @@
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
+#include "battle/effect/effect_manager_battle.h"
 #include "battle/misc_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
+#include "framework/effect/effect_pack.h"
+#include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_mount.h"
@@ -22,6 +25,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/bitflag.h"
 
@@ -84,6 +88,54 @@ void EffectObject::SetObject(gf::GF_OBJ_HANDLE *handle, mm::mtl::FixedVector<fw:
       unknown80 = transform->getPosition();
       unknown25a_0 = false;
     }
+  }
+}
+
+void EffectObject::SetObject(mm::mtl::FixedVector<fw::EffectPack *, 8> &packs, const char *name, const mm::Vec3 &position, const mm::Vec3 *direction, const mm::Vec3 *scale) {
+  unknown00 = packs;
+  unknown257 = OBJECT_TYPE_EFFECT;
+
+  fw::EffectManager *effectManager = fw::EffectManager::get();
+  if (effectManager != nullptr) {
+    u32 effect = 0;
+    if (packs.empty()) {
+      effect = effectManager->create(name, nullptr, true);
+    } else {
+      for (auto it = packs.begin(), end = packs.end(); it != end; ++it) {
+        if ((*it)->searchEfb(name) != nullptr) {
+          effect = effectManager->create(name, *it, true);
+          break;
+        }
+      }
+    }
+    unknownc0_1 = effect;
+
+    mm::Vec3 effectScale;
+    if (scale != nullptr) {
+      effectScale = *scale;
+    } else {
+      effectScale = mm::Vec3::unit;
+    }
+    if (direction != nullptr) {
+      mm::Quat rotation;
+      mm::unknown005(rotation, mm::Vec3::unitZ, *direction);
+      mm::Vec3 euler;
+      mm::unknown018(rotation, euler);
+      unknowna0 = euler;
+      if (effect != 0) {
+        effectManager->setParam(effect, position, euler, effectScale);
+      }
+      unknown90 = *direction;
+      unknown25a_1 = true;
+    } else if (effect != 0) {
+      effectManager->setParam(effect, position, effectScale);
+    }
+
+    unknown80 = position;
+    unknownb0 = effectScale;
+    unknown25a_0 = false;
+  } else {
+    unknownc0_1 = 0;
   }
 }
 
@@ -213,6 +265,97 @@ bool EffectObject::IsEnd() const {
   return unknown24c <= 0.0f;
 }
 
+static mm::Quat unknown001(const mm::Vec3 &axis, f32 angle) {
+  f32 length = axis.unknown007();
+  mm::Vec3 unit;
+  if (length <= 0.000001f) {
+    unit = mm::Vec3::zero;
+  } else {
+    unit.x = axis.x * (1.0f / length);
+    unit.y = axis.y * (1.0f / length);
+    unit.z = axis.z * (1.0f / length);
+  }
+  f32 sine = sinf(angle * 0.5f);
+  f32 cosine = cosf(angle * 0.5f);
+  return mm::Quat(unit.x * sine, unit.y * sine, unit.z * sine, cosine);
+}
+
+void EffectObject::Update(const fw::UpdateInfo &updateInfo) {
+  if (IsEnd()) {
+    return;
+  }
+  if (unknown25a_0) {
+    unknown24c -= updateInfo.unknown04;
+  }
+  if (CheckEnd()) {
+    EndProc();
+    return;
+  }
+  unknown248 += updateInfo.unknown04 * FRAME_RATE;
+  UpdateHit(updateInfo.unknown04, updateInfo.unknown04);
+  if (unknown190.unknown006() == EffectMoveComponent::MOVE_TYPE_NONE) {
+    return;
+  }
+  mm::Vec3 previous = unknown80;
+  unknown190.Update(updateInfo, previous);
+  fw::EffectManager *effectManager = fw::EffectManager::get();
+  if (effectManager != nullptr) {
+    mm::Vec3 position;
+    position.x = previous.x + unknown190.unknown40.x;
+    position.y = previous.y + unknown190.unknown40.y;
+    position.z = previous.z + unknown190.unknown40.z;
+    unknown80 = position;
+    switch (unknown257) {
+    case OBJECT_TYPE_OBJECT: {
+      const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown48);
+      if (character != nullptr && character->unknownf92_2) {
+        gf::GfObj *object = gf::GfObjUtil::getObj(unknownc0_0);
+        if (object == nullptr) {
+          return;
+        }
+        gf::GfComTransform *transform = object->getComponent<gf::GfComTransform>();
+        if (transform != nullptr) {
+          transform->setPosition(position);
+          f32 angle = unknown190.unknown006() == EffectMoveComponent::MOVE_TYPE_LINK_OBJ ? 25.0f * mm::DEG_TO_RAD : 70.0f * mm::DEG_TO_RAD;
+          mm::Quat rotation = transform->getRotation();
+          rotation.unknown007(unknown001(mm::Vec3::unitX, angle * (updateInfo.unknown04 * FRAME_RATE)));
+          transform->setRotation(rotation);
+        }
+      }
+      break;
+    }
+    case OBJECT_TYPE_EFFECT: {
+      u32 handle = unknownc0_1;
+      if (unknown25a_1) {
+        mm::Vec3 direction = unknown190.unknown40;
+        if (!direction.unknown003()) {
+          Misc::Normalize(direction);
+          mm::Quat rotation;
+          mm::unknown005(rotation, mm::Vec3::unitZ, direction);
+          mm::Vec3 euler;
+          mm::unknown018(rotation, euler);
+          if (handle != 0) {
+            effectManager->setParam(handle, position, euler, unknownb0);
+          }
+          unknown90 = direction;
+        } else if (handle != 0) {
+          effectManager->setParam(handle, position, unknowna0, unknownb0);
+        }
+      } else if (handle != 0) {
+        effectManager->setParam(handle, position, unknownb0);
+      }
+      break;
+    }
+    }
+  }
+  if (unknown190.unknown006() == EffectMoveComponent::MOVE_TYPE_UP && unknown190.unknown00_2.unknown00 <= 0.0f) {
+    ReturnLinkObj();
+  }
+  if (unknown190.IsEnd(previous, unknown80, updateInfo.unknown04)) {
+    EndProc();
+  }
+}
+
 void EffectObject::ReturnLinkObj() {
   EffectMoveComponent::MOVE_PARAM param;
   param.unknown39 = EffectMoveComponent::MOVE_TYPE_LINK_OBJ;
@@ -304,6 +447,97 @@ void EffectObject::HitOneShotProc() {
   if (parameter != nullptr) {
     parameter->SetAdditionalEnhance(CharacterParameter::ADD_ENHANCE_TYPE_STRENGTH_RATE, 0);
     parameter->unknown5e0_0 = false;
+  }
+}
+
+void EffectObject::EndProc() {
+  if (unknown25a_0) {
+    return;
+  }
+  unknown25a_0 = true;
+  if (unknown258 != HIT_TYPE_ONE_SHOT) {
+    return;
+  }
+
+  if (unknownc8_0.unknown06) {
+    if (unknown58.length() <= 0) {
+      if (unknownc8_0.unknown05) {
+        HitOneShotProc();
+        unknownc8_0.unknown00 = -1.0f;
+      }
+    } else {
+      f32 scale = 1.0f;
+      if (unknown252 != 0) {
+        u32 impactScale = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BULLET_EFFECT), "ImpactScale", unknown252, 2));
+        scale = impactScale != 0 ? impactScale * 0.01f : 1.0f;
+      }
+      mm::Vec3 effectScale(scale, scale, scale);
+
+      if (unknown250 != 0) {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BULLET);
+        u16 bulletId = unknown250;
+        if (mm::max(static_cast<u8>(Bdat::getValCheck(bdat, "ExpNum", bulletId, 1)), static_cast<u8>(1)) >= 2) {
+          f32 delay = static_cast<u8>(Bdat::getValCheck(bdat, "ExpDelay", bulletId, 1));
+          int num = static_cast<u8>(Bdat::getValCheck(bdat, "ExpNum", bulletId, 1));
+          EffectManager::get()->RegisterCreateEffect(unknown00, unknown58.c_str(), unknown80, effectScale, delay, num, 1, unknown50, unknown254, unknown255, unknown25a_2, unknown244);
+          return;
+        }
+      }
+
+      u32 id = EffectManager::get()->CreateEffect(EffectManager::EXCLUSION_TYPE_UNKNOWN_0);
+      if (id == 0) {
+        return;
+      }
+      EffectObject *effect = EffectManager::get()->GetEffect(id);
+      if (effect == nullptr) {
+        return;
+      }
+      mm::Vec3 direction;
+      direction.x = -unknown90.x;
+      direction.y = -unknown90.y;
+      direction.z = -unknown90.z;
+      effect->SetObject(unknown00, unknown58.c_str(), unknown80, &direction, &effectScale);
+      effect->unknown48 = unknown48;
+      effect->SetArtsData(unknown254, unknown255, unknown25a_2, unknown244);
+      effect->unknown50 = unknown50;
+      effect->SetOneShotHitData(0.0f, false);
+      effect->unknown25a_3 = false;
+      unknown58 = "";
+    }
+  }
+
+  if (unknown257 != OBJECT_TYPE_OBJECT) {
+    return;
+  }
+  if (unknown190.unknown006() == EffectMoveComponent::MOVE_TYPE_PARABOLA && !unknownc8_0.unknown06) {
+    StartNextAttack();
+    return;
+  }
+  if (unknown259 != 0) {
+    StartAdditionalAttack();
+    unknown259--;
+    return;
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown48);
+  if (character != nullptr) {
+    switch (static_cast<u8>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BULLET), "ReboundDir", unknown250, 1))) {
+    case 0:
+      ReturnLinkObj();
+      break;
+    case 1:
+      ReboundUp();
+      break;
+    case 2:
+      if (character->unknownf92_2) {
+        character->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(14), 0.0f, 0.1f, false);
+      }
+      break;
+    }
+  }
+
+  if (unknown258 == HIT_TYPE_ONE_SHOT) {
+    unknownc8_0.unknown04 = false;
   }
 }
 

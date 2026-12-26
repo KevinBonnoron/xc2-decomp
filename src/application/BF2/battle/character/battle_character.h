@@ -563,6 +563,7 @@ public:
   void AnimationSpecialProc();
   void ModifyDirection();
   void DropHeadPotTrigger(DROP_HEALPOT_TRIGGER trigger);
+  void DropHeadPot(f32 rate, int numMin, int numMax, int lvMin, int lvMax, int num);
   void DropItem(DROP_ITEM_TYPE type, bool);
   void UpdateTarget();
   void SetupSpecialEnhanceData();
@@ -575,6 +576,8 @@ public:
   bool ExternalForceProc();
   bool ModifyMoveData();
   void AimIKProc();
+  void ElementalComboDirectionFinalize(int *intData, f32 *floatData);
+  void FluctuateKizuna(int type, f32 value);
   void PlayArtsSE(int number);
   void ActionProc();
   void SendPowerProc();
@@ -1095,12 +1098,16 @@ public:
   s16 unknown107e;              // Inferred role: action phase; original member name unknown.
   int unknown1080;              // Inferred role: action phase time; original member name unknown.
   int unknown1084;              // Inferred role: phase of the down action run by the dead action; original member name unknown.
-  u8 _1088[0x108c - 0x1088];
-  int unknown108c; // Inferred role: rescue target; original member name unknown.
-  f32 unknown1090; // Inferred role: frame of the support animation where the support applies; original member name unknown.
-  u8 _1094[0x1098 - 0x1094];
+  int unknown1088;              // Inferred role: slow motion id or update counter of the action; original member name unknown.
+  int unknown108c;              // Inferred role: rescue target; original member name unknown.
+  // Both uses: ActionSupport stores a float, ActionBladeArts an integer; the action data clears the block with a memset.
+  union {
+    f32 unknown1090;     // Inferred role: frame of the support animation where the support applies; original member name unknown.
+    int unknown1090_s32; // Inferred role: elemental combo of the blade arts; original member name unknown.
+  };
+  u32 unknown1094; // Inferred role: elemental combo direction UI; original member name unknown.
   f32 unknown1098; // Inferred role: time in the down action of the dead action; original member name unknown.
-  u8 _109c[0x10a0 - 0x109c];
+  f32 unknown109c; // Inferred role: time passed to SetAction; original member name unknown.
   int unknown10a0; // Inferred role: send power state; original member name unknown.
   f32 unknown10a4; // Inferred role: send power time; original member name unknown.
   f32 unknown10a8; // Inferred role: send power value; original member name unknown.
@@ -1286,6 +1293,7 @@ static_assert(offsetof(BattleCharacter, unknown107c) == 0x107c, "");
 static_assert(offsetof(BattleCharacter, unknown107e) == 0x107e, "");
 static_assert(offsetof(BattleCharacter, unknown1080) == 0x1080, "");
 static_assert(offsetof(BattleCharacter, unknown108c) == 0x108c, "");
+static_assert(offsetof(BattleCharacter, unknown109c) == 0x109c, "");
 static_assert(offsetof(BattleCharacter, unknown10a0) == 0x10a0, "");
 static_assert(offsetof(BattleCharacter, unknown10a4) == 0x10a4, "");
 static_assert(offsetof(BattleCharacter, unknown10b8) == 0x10b8, "");

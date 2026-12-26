@@ -36,6 +36,8 @@
 #include "fw/fw_pad.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "gf/camera/gimmick/gf_camera_gimmick.h"
+#include "gf/data/gf_bdat_chrenarrange.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_bdat.h"
@@ -45,6 +47,7 @@
 #include "gf/data/gf_data_weapon.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/field/gf_field_time.h"
+#include "gf/field/gf_fobj_dropitem.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
@@ -1040,7 +1043,7 @@ void BattleCharacter::DispEnhanceName(const CharacterParameter::ENHANCE_DATA &da
     y += unknown002(this)->unknown38;
     gf::GfMenuObjDamageBuff::OpenParam param;
     param.unknown00 = flag ^ 1;
-    param.unknown10 = gf::GfDataBdat::getFP(0x158);
+    param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF_MS);
     param.unknown18 = name & 0xff;
     param.unknown20.x = x;
     param.unknown20.y = y;
@@ -1158,7 +1161,7 @@ void BattleCharacter::DispEnhanceNameDirect(int text, bool flag) const {
     y += unknown002(this)->unknown38;
     gf::GfMenuObjDamageBuff::OpenParam param;
     param.unknown00 = !flag;
-    param.unknown10 = gf::GfDataBdat::getFP(0x158);
+    param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF_MS);
     param.unknown18 = text;
     param.unknown20.x = x;
     param.unknown20.y = y;
@@ -1248,7 +1251,10 @@ void BattleCharacter::SetRimBloom(RIMBLOOM_ID id, bool isEnable) {
 bool BattleCharacter::IsDispWeaponAlpha(int alpha) const {
   if (alpha >= ALPHA_WEAPON_FIRST && alpha <= ALPHA_WEAPON_LAST) {
     f32 rate = unknowndd8[alpha].unknown08;
-    return rate < 0.0f || rate > 0.0f;
+    if (rate < 0.0f) {
+      return true;
+    }
+    return rate > 0.0f;
   }
   return false;
 }
@@ -1635,7 +1641,7 @@ bool BattleCharacter::IsPriorityReaction(int left, int right) const {
     return static_cast<u32>(left - 1) < 2;
   }
 
-  u8 *table = gf::GfDataBdat::getFP(0x34);
+  u8 *table = gf::GfDataBdat::getFP(gf::BDAT_BTL_REACTION);
   u8 leftPriority = 0;
   if (left != 0) {
     leftPriority = Bdat::getValCheck(table, "Priority", left, 1);
@@ -5149,6 +5155,16 @@ f32 BattleCharacter::GetKizunaMoveSpeedRate() const {
   return static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, "MoveSpeedRev", id, 2))) * 0.01f;
 }
 
+// Inferred role: turns a follower to the object which it follows; original name unknown.
+static inline void unknown055(BattleCharacter *character) {
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(false);
+  mm::Vec3 position;
+  Misc::GetObjectTransform(parameter->unknown10, position, Misc::TRANS_TYPE_POSITION);
+  mm::Vec3 direction;
+  Misc::CalcDirectionXZ(character->unknown10, position, direction);
+  character->TurnDirection(direction, false, true);
+}
+
 void BattleCharacter::ActionBladeGuard() {
   int phase = static_cast<s16>(unknown107e);
   switch (phase) {
@@ -5159,12 +5175,7 @@ void BattleCharacter::ActionBladeGuard() {
     }
     unknownf91_3 = false;
     unknownf91_4 = false;
-    const CharacterParameter *parameter = GetCharacterParameterConst(false);
-    mm::Vec3 position;
-    Misc::GetObjectTransform(parameter->unknown10, position, Misc::TRANS_TYPE_POSITION);
-    mm::Vec3 direction;
-    Misc::CalcDirectionXZ(unknown10, position, direction);
-    TurnDirection(direction, false, true);
+    unknown055(this);
     phase = 1;
     break;
   }
@@ -8616,6 +8627,601 @@ void BattleCharacter::CalcDownAnimationStepFrame(f32 height) {
   }
 }
 
+// Inferred role: gets the driver of a blade which follows it, else the character; original name unknown.
+static inline const BattleCharacter *unknown051(const BattleCharacter *character) {
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  if (parameter != nullptr && parameter->m_invalidTarget && !parameter->unknown5df_6) {
+    const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+    if (driver != nullptr) {
+      return driver;
+    }
+  }
+  return character;
+}
+
+// Inferred role: turns to the position of an object and keeps the turn of the animation move; original name unknown.
+static inline void unknown052(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
+  mm::Vec3 position;
+  if (Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
+    character->unknownf8c_5 = false;
+    mm::Vec3 direction;
+    if (Misc::CalcDirectionXZ(character->unknown10, position, direction)) {
+      character->TurnDirection(direction, false, true);
+    }
+  }
+}
+
+// Inferred role: turns to the other one of a driver and blade pair; original name unknown.
+static inline void unknown053(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
+  mm::Vec3 position;
+  Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION);
+  mm::Vec3 direction;
+  Misc::CalcDirectionXZ(character->unknown10, position, direction);
+  character->TurnDirection(direction, false, true);
+}
+
+// Inferred role: starts the cheer command of the action state machine; original name unknown.
+static inline bool unknown054(BattleCharacter *character) {
+  gf::GfComAsm *comAsm = character->GetObject()->getComponent<gf::GfComAsm>();
+  if (comAsm == nullptr || !comAsm->execCmd("C_cheer", gf::ANIM_LAYER_UNKNOWN_0)) {
+    return false;
+  }
+  character->SetAnimationCallback(BattleCharacter::ANIM_ID_C_CHEER, 0, 0, "C_cheer");
+  return true;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves;
+// rename if a sibling build gives a symbol. Whether the blade which leaves after its arts still waits before it warps. User:
+// BattleCharacter::ActionBladeArts (0x710003a34c). Only a helper with a reference to the rate merges the two tests, as the branch weights of
+// the game show. Forms tried without it: the two tests in the condition, with IsDisp(), mm::max for the time, helpers which take the character
+// by reference (with IsDisp() too) and two returns (6).
+static inline bool isWarpWait(const f32 &time, const f32 &rate) { return time <= 0.5f && rate > 0.0f; }
+
+void BattleCharacter::ActionBladeArts() {
+  int slot = unknown108c;
+  int step = 0;
+  bool isEndAction = false;
+  bool isAttack = false;
+  int phase = unknown107e;
+  f32 time = unknown109c;
+  int *intData = &unknown1080;
+  f32 *floatData = &unknown1090;
+
+  switch (phase) {
+  case 0: {
+    gf::GF_OBJ_HANDLE *target = BladeArtsManager::get()->GetTargetHandle(unknown118);
+    if (target == gf::unknown020) {
+      if (DataManager::get()->unknown132a0 == GetGroupIndex()) {
+        target = DataManager::get()->unknown13298;
+      }
+      if (target == gf::unknown020) {
+        if (IsDriver()) {
+          target = unknown120;
+        } else {
+          const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(unknown002(this)->unknown10);
+          target = driver->unknown128;
+          if (target == gf::unknown020) {
+            target = driver->unknown120;
+          }
+        }
+      }
+    }
+
+    if (IsDriver()) {
+      if (m_driverType != 2) {
+        unknown055(this);
+      }
+      SetAttackTarget(target, false);
+    } else {
+      {
+        const ARTS_SLOT_DATA &slotData = GetArtsSlotData(slot, false, -1);
+        ARTS_DATA arts;
+        slotData.GetArtsData(arts);
+        SetAttackTarget(target, arts.unknown03_5 == 0 || arts.unknown03_5 == 4);
+      }
+      unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+      unknown10c9_6 = false;
+    }
+
+    if (m_player) {
+      s8 party = DataManager::get()->unknown132a0;
+      if (GetGroupIndex() == party && DataManager::get()->unknown132a2 == 3 && DataManager::get()->unknown13298 == target) {
+        int combo = DataManager::get()->unknown132a1;
+        unknown1084 = 1;
+        unknown1090_s32 = combo;
+        BattleGlobal::get()->SetElementalComboImmortal(target);
+      }
+    }
+
+    if (!ChainAttackManager::get()->IsProc(true)) {
+      if (IsBlade() || unknown1084 != 0) {
+        SetUpperCollisionPriority(700);
+      }
+    }
+
+    unknown10fa = slot;
+    unknown1106_0 = false;
+    phase = 1;
+  }
+  case 1:
+    if (!unknowndb4_7) {
+      break;
+    }
+    if (IsDriver()) {
+      if (!(time < 0.0f)) {
+        if (m_player || m_driverType != 2) {
+          if (SetAnimation(ANIM_ID_C_BLADEARTS, false, 0, 0, true, true) == 1 && unknownf7c != ANIM_ID_C_BTIDLE) {
+            SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+            break;
+          }
+          unknownf91_3 = false;
+          unknownf91_4 = false;
+        }
+        TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(15), 0, 0);
+        PlaySE(BTL_SE_HIT, 72, nullptr, false);
+      }
+      phase = 2;
+    } else {
+      const ARTS_SLOT_DATA &slotData = GetArtsSlotData(slot, false, -1);
+      if (!ChainAttackManager::get()->IsProc(true) && !CheckRandSatisfyEnhanceCondition(302, 0, 0.0f, nullptr)) {
+        ARTS_PALETTE_DATA *palette = const_cast<ARTS_PALETTE_DATA *>(unknown008(this, -1));
+        palette->ResetArtsRecast(false);
+        palette->unknown1d0.ResetRecast(false, false);
+      }
+      ARTS_DATA arts;
+      slotData.GetArtsData(arts);
+      unknown10c9_4 = arts.unknown2e_7;
+      if (SetAnimation(ANIM_ID_UNKNOWN_20, false, arts.unknown08_0 - 1, 0, true, true) == 1 && unknownf7c != ANIM_ID_C_BTIDLE) {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+        break;
+      }
+      unknownf91_3 = true;
+      unknownf91_4 = true;
+      u32 attack = BattleGlobal::get()->CreateAttackData(unknown128);
+      unknown10cc = attack;
+      if (unknown1107_4) {
+        BattleGlobal::get()->SetJustDistanceAttack(attack);
+      }
+      if (!arts.unknown2d_6) {
+        CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
+      }
+      CheckPermitArts(attack);
+      bool isCombo = unknown1084 != 0;
+      if (!isCombo && slot == 2) {
+        DispBladeLine(true, 1.5f);
+      }
+      InitializeArtsEffect(slotData, arts);
+      if (slotData.unknown01_6 <= 2) {
+        FluctuateTrust(slotData.unknown01_6 + 3, -1);
+      }
+      if (isCombo || IsControlCharacterGroup()) {
+        BladeArtsManager::get()->StartButtonChallenge(unknown118);
+      }
+      AchieveCondition(Utility::BTL_ACHIEVE_COND_BLADE_ARTS, slotData.unknown00_0);
+      unknownf8e_2 = true;
+      PlayArtsSE(arts.unknown1d_4);
+      if (slot == 2 && unknowncc8 == 1039) {
+        gf::GfGameUtil::setKosmosArts3EnableBothWeapon(unknown118, true);
+      }
+      if (!m_player) {
+        if (unknown051(this)->m_driverType == 2) {
+          unknownf92_2 = true;
+          unknownf92_3 = true;
+          gf::GfObjUtil::resetWeaponMotion(unknown118, static_cast<gf::OPTMNT>(3));
+        }
+      }
+      phase = 12;
+    }
+    break;
+  case 2:
+    if (!(time < 0.0f) && (m_player || m_driverType != 2)) {
+      if (!IsAnimationEnd() && unknownf2c[6] > 0.0f) {
+        break;
+      }
+    }
+    if (m_driverType != 2) {
+      if (unknownf2c[6] > 0.0f) {
+        RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 0.0f, 0.0f, false);
+      }
+      gf::SCOM_EXEC_MOUNT::create(unknown118, static_cast<gf::OPTMNT>(3));
+    }
+    if (time < 0.0f) {
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(12), 1.0f, 0.0f, false);
+    }
+    phase = 3;
+    break;
+  case 3:
+    if (m_driverType != 2 && unknownf92_2) {
+      gf::SCOM_EXEC_MOUNT::create(unknown118, static_cast<gf::OPTMNT>(3));
+      if (++unknown1088 < 10) {
+        break;
+      }
+    }
+    unknown1088 = 0;
+    phase = 5;
+  case 5:
+    if (!BladeArtsManager::get()->NotifyProgress(unknown118, BladeArtsManager::PROGRESS_ID_NONE)) {
+      break;
+    }
+    phase = 4;
+  case 4:
+    if (m_player || m_driverType != 2) {
+      if (time < 0.0f) {
+        if (unknownf7c != ANIM_ID_C_CHEER && !unknown054(this)) {
+          break;
+        }
+      } else if (!IsAnimationEnd() && !unknown054(this)) {
+        break;
+      }
+    }
+    phase = 6;
+  case 6:
+  case 7:
+    if (SetAnimation(ANIM_ID_C_CHEER, true, 0, 0, true, true) == 1) {
+      if (!m_player && m_driverType == 2) {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+      } else {
+        SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
+      }
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    if (phase == 6) {
+      if (IsControlCharacter() && unknown1084 == 0) {
+        unknownf82 &= 0xfb;
+      }
+      phase = 8;
+    } else {
+      phase = 9;
+    }
+    break;
+  case 8:
+    if (!BladeArtsManager::get()->IsRegister(unknown118)) {
+      phase = 9;
+    }
+    break;
+  case 9:
+    unknownf82 |= 4;
+    if (m_player || m_driverType != 2) {
+      gf::SCOM_EXEC_MOUNT::create(unknown118, static_cast<gf::OPTMNT>(1));
+      SetAnimation(ANIM_ID_C_BLADEARTS, false, 1, 0, true, true);
+      unknownf91_3 = false;
+      unknownf91_4 = false;
+    }
+    unknown10c6_5 = 0;
+    unknown11e3_1 = true;
+    ResetRequestPermit();
+    PlaySE(BTL_SE_HIT, 75, nullptr, false);
+    TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(48), 0, 0);
+    if (IsControlCharacterGroup()) {
+      BattleGlobal::get()->Tutorial(static_cast<BTL_TUTORIAL_COND>(5), 0, nullptr);
+    }
+    phase = 10;
+    break;
+  case 10:
+    if (m_player || m_driverType != 2) {
+      if (!IsAnimationEnd() && !unknownf91_1) {
+        break;
+      }
+      if (!(unknownf2c[6] > 0.0f)) {
+        RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 1.0f, 5.0f / 30.0f, false);
+      }
+    }
+    unknown052(this, unknown120);
+    unknownf82 &= 0xfb;
+    isEndAction = true;
+    phase = 10;
+    break;
+  case 11:
+    if (m_driverType != 2 && unknownf92_2) {
+      gf::SCOM_EXEC_MOUNT::create(unknown118, static_cast<gf::OPTMNT>(3));
+      if (++unknown1088 < 10) {
+        break;
+      }
+    }
+    if (BladeArtsManager::get()->NotifyProgress(unknown118, BladeArtsManager::PROGRESS_ID_NONE)) {
+      unknown1088 = 0;
+      phase = 6;
+    }
+    break;
+  case 12: {
+    if (unknown1084 == 1) {
+      step = 1;
+    } else if (unknown1084 == 2) {
+      step = 2;
+    }
+    if (!IsAnimationEnd()) {
+      isAttack = true;
+      break;
+    }
+    if (unknownf76_3 == 0) {
+      unknown052(this, unknown120);
+    }
+    ARTS_DATA arts;
+    GetSlotArtsData(arts, slot, false, -1);
+    SetAnimation(ANIM_ID_UNKNOWN_20, false, arts.unknown08_0 - 1, 1, true, true);
+    unknownf91_3 = true;
+    unknownf91_4 = true;
+    if (!arts.unknown2d_6) {
+      CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
+    }
+    SetIKData(arts);
+    FluctuateKizuna(3, 1.0f);
+    if (unknown1084 == 0) {
+      SpeakArtsVoice(arts);
+    }
+    isAttack = true;
+    phase = 13;
+    break;
+  }
+  case 13: {
+    CheckAttackTiming(0, -1);
+    if (unknown107c != ACTION_ID_BLADE_ARTS) {
+      return;
+    }
+    isAttack = true;
+    if (!unknown11e3_1 && unknown1106_2) {
+      unknown11e3_1 = true;
+    }
+    if (unknown1106_1 && !unknown10c9_4 && !unknown10c9_6 && !IsDispWeaponAlpha(13)) {
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 1.0f, 5.0f / 30.0f, false);
+    }
+    if (unknownf91_1) {
+      if (!unknownf91_2) {
+        break;
+      }
+      if (BattleGlobal::get()->unknown65de_0) {
+        ARTS_DATA arts;
+        GetSlotArtsData(arts, slot, false, -1);
+        u32 loopCount = mm::max(static_cast<u32>(arts.unknown0b_4), 1u);
+        if (unknownf80 < loopCount) {
+          break;
+        }
+      }
+    } else if (!IsAnimationEnd()) {
+      break;
+    }
+    ARTS_DATA arts;
+    GetSlotArtsData(arts, slot, false, -1);
+    int result = SetAnimation(ANIM_ID_UNKNOWN_20, false, arts.unknown08_0 - 1, 2, true, true);
+    unknownf91_3 = true;
+    unknownf91_4 = true;
+    unknown11e3_1 = true;
+    isEndAction = result == 1;
+    if (unknown1088 != 0) {
+      BattleGlobal::get()->DeleteSlow(unknown1088);
+    }
+    ResetRequestPermit();
+    if (arts.unknown03_0 == 10) {
+      ResetHate();
+    }
+    if (unknown1084 != 0) {
+      step = 5;
+    }
+    phase = 14;
+    break;
+  }
+  case 14: {
+    ARTS_DATA arts;
+    GetSlotArtsData(arts, slot, false, -1);
+    bool isEnd = IsAnimationEnd() || unknownf91_1;
+    if (!isEnd) {
+      if (unknownf92_2 || !arts.unknownb8_1.unknown1c) {
+        break;
+      }
+      f32 lengthFrame = GetAnimationLengthFrame();
+      if (!(GetAnimationFrame() >= lengthFrame - 5.0f)) {
+        break;
+      }
+    }
+    ResetCollisionPriority();
+    if (unknownf95_0) {
+      DispBladeLine(false, 1.0f);
+    }
+    FinalizeArtsEffect(true);
+    if (unknown10c9_4) {
+      unknown10c9_4 = false;
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(16), 1.0f, 0.0f, false);
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 0.0f, 0.0f, false);
+    }
+    if (slot == 2 && unknowncc8 == 1039) {
+      gf::GfGameUtil::setKosmosArts3EnableBothWeapon(unknown118, false);
+    }
+    if (!m_player) {
+      if (unknown051(this)->m_driverType == 2) {
+        unknownf92_2 = false;
+      }
+    }
+    if (arts.unknownb8_1.unknown1c) {
+      if (isEnd) {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+      }
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(6), 0.0f, 4.0f / 30.0f, false);
+      unknown1098 = 0.0f;
+      phase = 101;
+    } else {
+      if (unknownf2c[6] > 0.0f) {
+        RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 0.0f, 0.0f, false);
+      }
+      unknown11e3_1 = false;
+      isEndAction = true;
+      phase = 14;
+    }
+    break;
+  }
+  case 101: {
+    unknown1098 += GetDt(true, true);
+    if (isWarpWait(unknown1098, unknownf2c[0])) {
+      break;
+    }
+    SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+    SetPosition(unknownfa0, true);
+    const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(unknown002(this)->unknown10);
+    mm::Vec3 direction;
+    if (driver != nullptr && Misc::CalcDirectionXZ(unknown10, driver->unknown10, direction)) {
+      SetWarpPostureByDir(direction);
+    }
+    phase = 102;
+    break;
+  }
+  case 102: {
+    gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+    if (comAsm != nullptr) {
+      const char *state = GetAnimationStateName(static_cast<ANIM_ID>(26), 0, 0);
+      if (comAsm->setState(state, gf::ANIM_LAYER_UNKNOWN_0)) {
+        SetAnimationCallback(static_cast<ANIM_ID>(26), 0, 0, state);
+      }
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(6), 1.0f, 4.0f / 30.0f, false);
+    phase = 103;
+    break;
+  }
+  case 103:
+    if (IsAnimationEnd() || unknownf91_1) {
+      isEndAction = true;
+    }
+    phase = 103;
+    break;
+  }
+
+  if (IsDriver()) {
+    if (unknownf7c == ANIM_ID_C_CHEER) {
+      unknown053(this, GetCharacterParameterConst(true)->unknown10);
+    }
+    int state = unknown10c6_5;
+    if (phase >= 4 && phase <= 8 && state == 0 && BladeArtsManager::get()->IsBladeAttack(unknown118)) {
+      unknown10c6_5 = 1;
+    }
+  } else {
+    ARTS_DATA arts;
+    GetSlotArtsData(arts, slot, false, -1);
+    ArtsGravityProc(arts, unknowncb4);
+
+    switch (step) {
+    case 1:
+    case 3: {
+      f32 lengthFrame = GetAnimationLengthFrame();
+      f32 frame = GetAnimationFrame();
+      int index = step == 1 ? 0 : 1;
+      if (!(frame >= mm::min(static_cast<f32>(arts.unknownb8_1.unknown10[index].unknown00), lengthFrame - 5.0f))) {
+        break;
+      }
+      const BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+      f32 speed = step == 1 ? balance->unknown4c : balance->unknown4d;
+      f32 rate = (mm::min(static_cast<f32>(arts.unknownb8_1.unknown10[index].unknown01), lengthFrame) - frame) / speed;
+      unknown1088 = BattleGlobal::get()->RegisterSlow(rate, speed * (1.0f / 30.0f), 0.0f);
+      BattleGlobal::get()->SetSlowDynamicsSpeed(unknown1088, unknownf7d, arts.unknownb8_1.unknown18);
+      if (arts.unknownb8_1.unknown00[index] != nullptr) {
+        mm::mtl::IntrusivePtr<fw::Camera> camera = gf::GimmickCamera::create(arts.unknownb8_1.unknown00[index], unknown118);
+        if (camera.get() != nullptr) {
+          BattleGlobal::get()->DeleteUniteComboDirection();
+          fw::CameraManager::get()->unknown20[0].push(camera, 0.0f);
+          gf::GimmickCamera *gimmick = camera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get()) : nullptr;
+          gimmick->setCollision(true);
+          gimmick->play();
+          BattleGlobal::get()->RegisterElementalComboCamera(camera, unknown128);
+          unknownf83 |= 2;
+          int group = unknown002(this)->unknown1c;
+          DataManager *dataManager = DataManager::get();
+          dataManager->unknown10758[group].unknown105_2 = true;
+        }
+      }
+      BattleGlobal::get()->unknown65df_0 = true;
+      if (step == 1) {
+        int combo = unknown1090_s32;
+        if (combo != 0) {
+          mm::mtl::FixStr<32> name;
+          name.format("cmn_099_%03d", step);
+          unknown130[4] = fw::EffectManager::get()->create(name.c_str(), nullptr, true);
+          unknown1094 = UIManager::get()->StartElementalComboDirectionUI(combo);
+          TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(14), 3, 0);
+        }
+      }
+      ++unknown1084;
+      break;
+    }
+    case 2:
+    case 4: {
+      f32 lengthFrame = GetAnimationLengthFrame();
+      f32 frame = GetAnimationFrame();
+      int index = step == 2 ? 0 : 1;
+      f32 end = mm::min(static_cast<f32>(arts.unknownb8_1.unknown10[index].unknown01), lengthFrame);
+      if (step == 2 && !unknownf95_0) {
+        f32 rest = (end - frame) * 0.75f;
+        DispBladeLine(true, rest * (1.0f / 30.0f));
+      }
+      if (!(frame >= end) && !IsAnimationEnd()) {
+        break;
+      }
+      int slow = unknown1088;
+      if (slow != 0) {
+        unknown1088 = 0;
+        BattleGlobal::get()->DeleteSlow(slow);
+      }
+      DeleteEffect(4, 0);
+      u32 directionUI = unknown1094;
+      UIManager::get()->ExitElementalComboDirectionUI(directionUI);
+
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ARTS_BL_CAM);
+      int row = arts.unknownb8_1.unknown1a;
+      int isTarget = Bdat::getFlagVal(bdat, "Flag", row, "EnTarget");
+      int count = 0;
+      u8 id;
+      {
+        u8 cameras[7];
+        mm::mtl::FixStr<32> name;
+        for (int i = 0; i < 7; i++) {
+          u8 value = static_cast<u8>(Bdat::getValCheck(bdat, name.format("Camera%d", i + 1).c_str(), row, 1));
+          if (!value) {
+            break;
+          }
+          cameras[count] = value;
+          count++;
+        }
+        if (count > 0) {
+          id = count > 1 ? cameras[ml::mtRand(count)] : cameras[0];
+        }
+      }
+      if (count > 0) {
+        gf::GF_OBJ_HANDLE *handle = isTarget != 0 ? unknown128 : unknown118;
+        if (handle != gf::unknown020) {
+          mm::mtl::FixStr<32> name;
+          name.format("btl_artsbl_cam%03d", id);
+          mm::mtl::IntrusivePtr<fw::Camera> camera = gf::GimmickCamera::create(name.c_str(), handle);
+          if (camera.get() != nullptr) {
+            BattleGlobal::get()->DeleteUniteComboDirection();
+            fw::CameraManager::get()->unknown20[0].push(camera, 0.0f);
+            gf::GimmickCamera *gimmick = camera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get()) : nullptr;
+            gimmick->setCollision(true);
+            gimmick->play();
+            BattleGlobal::get()->RegisterElementalComboCamera(camera, unknown128);
+          }
+        }
+      }
+      TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_4, 2, 0);
+      ++unknown1084;
+      break;
+    }
+    case 5:
+      ElementalComboDirectionFinalize(intData, floatData);
+      break;
+    }
+  }
+
+  intData[0] = phase == 8;
+  if (isAttack) {
+    BattleGlobal::get()->UpdateAttackData(unknown10cc);
+  }
+  unknown107e = phase;
+  if (isEndAction) {
+    unknown10c4_0 = 0;
+    unknown10c5_3 = 0;
+    SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+  }
+}
+
 void BattleCharacter::ActionDead() {
   if (IsBlade() && unknowncc8 == 1003 && !BattleGlobal::get()->unknown65de_10) {
     if (!BladeChangeManager::get()->IsRegister(unknown118)) {
@@ -9787,6 +10393,95 @@ void BattleCharacter::JoinProc(f32 rate, bool isScout) {
   u32 genus = rsc->isRscEnFlagJoinAll(resource) ? 0 : rsc->getRscEnTypeGenus(resource);
   gf::GfSmnEnemyManager::AbsSmnInfo info = {unknown118, radius, static_cast<u8>(genus)};
   gf::GfSmnEnemyManager::execAbsSummon(info);
+}
+
+void BattleCharacter::DropHeadPot(f32 rate, int numMin, int numMax, int lvMin, int lvMax, int num) {
+  if (BattleGlobal::get()->unknown65df_4) {
+    rate = mm::min(rate * 1.5f, (rate + 1.0f) * 0.5f);
+  }
+  if (rate >= 1.0f || (rate > 0.0f && ml::mtRandf1() <= rate)) {
+    if (numMax > numMin) {
+      int range = numMax - numMin + 1;
+      num = numMin + (ml::mtRand() >> 3) % range;
+    } else {
+      num = numMax;
+    }
+  }
+  if (num < 1) {
+    return;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+  int type;
+  if (parameter->IsInvalidWarp()) {
+    type = 3;
+  } else {
+    CharacterParameter::unknown008 kind = parameter->unknown5a7Data;
+    type = kind.unknown5a8_0 == 0 ? 0 : kind.unknown5a8_0 == 1 ? 1 : 2;
+  }
+  mm::Vec3 position = unknown10;
+  position.y += parameter->unknown38;
+  f32 angle = 0.0f;
+  f32 spread = mm::DEG_TO_RAD * 180.0f;
+  if (!m_player) {
+    gf::DataParamAcc acc(unknown118);
+    bool isFront = false;
+    const gf::SDataEnemy *enemy = acc.getSDataEnemy();
+    if (gf::GfBdatChrEnArrange::get()->isChrEnArrangeFlagDropFront(enemy->unknown00)) {
+      gf::GF_OBJ_HANDLE *leader = Utility::GetLeader();
+      const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(leader);
+      mm::Vec3 direction;
+      if (character != nullptr && Misc::CalcDirectionXZ(unknown10, character->unknown10, direction)) {
+        angle = Misc::CalcRotY(direction);
+        spread = 0.0f;
+        isFront = true;
+      }
+    }
+    if (!isFront) {
+      angle = (ml::mtRandf1() - 0.5f) * (mm::DEG_TO_RAD * 360.0f);
+      if (num > 1) {
+        f32 minSpread = num * (mm::DEG_TO_RAD * 30.0f);
+        f32 randSpread = ml::mtRandf1() * (mm::DEG_TO_RAD * 180.0f);
+        spread = fminf(randSpread > minSpread ? randSpread : minSpread, mm::DEG_TO_RAD * 180.0f);
+      }
+    }
+  }
+  if (ChainAttackManager::get()->IsProc(false) && !ChainAttackManager::get()->IsResult()) {
+    ChainAttackManager::get()->AddDropHealpotData(unknown118, num, lvMin, lvMax, type, position, angle, spread);
+    return;
+  }
+  gf::GfFobjDropitem::EmitInfo info;
+  info.unknown00 = position;
+  info.unknown28.setAllocator(fw::FrameworkMemory::getAllocator(5));
+  info.unknown28.reserve(num);
+  info.unknown54 = type;
+  info.unknown10 = angle;
+  info.unknown14 = spread;
+  for (int i = 0; i < num; i++) {
+    int lv = lvMax > lvMin ? lvMin + (ml::mtRand() >> 2) % (lvMax - lvMin + 1) : lvMax;
+    gf::GfDropitemInfo item;
+    item.unknown00 = lv >= 1 && lv <= 3 ? 55000 + lv : 55001;
+    item.unknown04 = 1;
+    item.unknown05 = 0;
+    item.unknown08 = 0;
+    item.unknown0c = BattleGlobal::get()->unknown5b60;
+    info.unknown28.push_back(item);
+  }
+  gf::GfFobjDropitem::emitDropitems(info);
+  {
+    mm::mtl::FixedVector<u8, 90> list;
+    Utility::GetCharacterList(list, Utility::GetLeader(), Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE);
+    CharacterManager *characterManager = CharacterManager::get();
+    for (u8 id : list) {
+      BattleCharacter *character = characterManager->GetCharacterConst(id);
+      if (character != nullptr) {
+        character->NotifyDropHealpot();
+      }
+    }
+  }
+  BattleGlobal::get()->Tutorial(static_cast<BTL_TUTORIAL_COND>(7), 0, nullptr);
 }
 
 } // namespace btl

@@ -69,6 +69,7 @@ public:
   bool IsProc(bool isExcludeStartWait) const;
   bool IsResult() const;
   void AddTotalDamage(u32 damage);
+  void AddDropHealpotData(gf::GF_OBJ_HANDLE *handle, int num, int lvMin, int lvMax, int type, const mm::Vec3 &position, f32 angle, f32 spread);
   void RecoveryKizuna(int partyId);
   int GetGroupIndex() const;
   bool IsStartWait() const;

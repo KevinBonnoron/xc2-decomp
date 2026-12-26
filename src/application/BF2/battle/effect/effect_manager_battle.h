@@ -84,6 +84,8 @@ public:
   void CreateBullet(int slot, const ARTS_DATA &data, int hit, u32 attack, int attr, gf::GF_OBJ_HANDLE *attacker, gf::GF_OBJ_HANDLE *target, const mm::Vec3 &position, const mm::Vec3 &direction,
                     bool isFinish);
   bool IsExistChrHitEffect(gf::GF_OBJ_HANDLE *handle) const;
+  void RegisterCreateEffect(mm::mtl::FixedVector<fw::EffectPack *, 8> &packs, const char *name, const mm::Vec3 &position, const mm::Vec3 &scale, f32 interval, int count, int num,
+                            gf::GF_OBJ_HANDLE *target, int artsSlot, int hit, bool isArts, u32 attackId);
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);

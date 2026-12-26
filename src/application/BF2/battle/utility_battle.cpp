@@ -504,7 +504,7 @@ static inline u8 unknown002(u8 *bdat, const char *name, int id) { return Bdat::g
 static inline void applyHealUp(BattleCharacter *character, f32 &rate) {
   int weaponClass = character->GetCharacterParameterConst(true)->GetClass();
   if (weaponClass != 0) {
-    u8 healUp = unknown002(gf::GfDataBdat::getFP(24), "HealUP", weaponClass);
+    u8 healUp = unknown002(gf::GfDataBdat::getFP(gf::BDAT_BTL_CLASS), "HealUP", weaponClass);
     if (healUp != 0) {
       rate *= healUp * 0.01f + 1.0f;
     }
@@ -518,7 +518,7 @@ void Utility::PickupHealPot(int potId, gf::GF_OBJ_HANDLE *handle) {
     flags |= CHARACTER_LIST_BATTLE;
   }
 
-  f32 rate = unknown002(gf::GfDataBdat::getFP(136), "HpRatio", potId) * 0.01f;
+  f32 rate = unknown002(gf::GfDataBdat::getFP(gf::BDAT_BTL_HEAL_POT), "HpRatio", potId) * 0.01f;
   rate = NextFloat(rate);
   bool isCharacter = character != nullptr;
   if (!(rate <= 0.0f) && isCharacter) {

@@ -2028,6 +2028,58 @@ void CharacterParameter::UpdateFightCombo(const fw::UpdateInfo &updateInfo) {
   unknownc0.unknown001();
 }
 
+void CharacterParameter::Update(const fw::UpdateInfo &updateInfo, bool) {
+  if (!unknown5df_0) {
+    return;
+  }
+  if (!unknownb0Data.unknownb4Data.unknownbc_7 || (IsPlayerParameter() && (GetWeaponID(-1) != unknownb0Data.unknownb0 || GetEquipAccessory() != unknownb0Data.unknownb2))) {
+    InitializeAttackParam();
+    InitializeArtsPalette(0);
+  }
+  if (!BattleGlobal::get()->unknown65de_0) {
+    unknown5af = -1;
+    if (!unknown5df_1) {
+      ResetEnhance(false);
+    }
+    ClearAllBuff();
+    unknownc0.unknown001();
+    unknown58 = -1.0f;
+    unknown5a5 = 0;
+    unknown5a6 = 0;
+    unknown59e = 0;
+    SetArtsEffect(0);
+    unknown5df_4 = false;
+    unknown5df_5 = false;
+  } else {
+    if (unknown5af < 0 && (!m_invalidTarget || unknown10 != gf::unknown020)) {
+      unknown5af = GetClass();
+    }
+    if (!unknown5e0_2) {
+      InitializeEnhance();
+    }
+    UpdateBuff(updateInfo);
+    UpdateFightCombo(updateInfo);
+    if (unknown58 >= 0.0f) {
+      f32 time = unknown58 + updateInfo.unknown04;
+      if (time >= 1.0f) {
+        time = -1.0f;
+        unknown5a6 = 0;
+      }
+      unknown58 = time;
+    }
+    bool isDying = GetHPRate() <= 0.3f;
+    unknown5df_4 = isDying;
+    if (!isDying) {
+      unknown5df_5 = false;
+    }
+  }
+  if (unknown5df_1) {
+    unknown54 += updateInfo.unknown00;
+  } else {
+    unknown54 = 0.0f;
+  }
+}
+
 void CharacterParameter::PreUpdate(const fw::UpdateInfo &) {
   if (!unknown5df_0) {
     return;
