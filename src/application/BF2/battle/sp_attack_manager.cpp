@@ -247,8 +247,8 @@ bool SpAttackManager::MirrorCopyProc(PROC_DATA &data) {
         DeleteCamera(false);
         ARTS_DATA arts;
         DataManager::get()->GetArtsData(ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, data.unknown4a, arts);
-        if (arts.unknownb8[0] != nullptr) {
-          mm::mtl::IntrusivePtr<fw::Camera> spCamera = gf::GimmickCamera::create(arts.unknownb8[0], driverHandle);
+        if (arts.unknownb8_3.unknown00[0] != nullptr) {
+          mm::mtl::IntrusivePtr<fw::Camera> spCamera = gf::GimmickCamera::create(arts.unknownb8_3.unknown00[0], driverHandle);
           if (spCamera.get() != nullptr) {
             BattleGlobal::get()->DeleteUniteComboDirection();
             unknown08 = spCamera;
@@ -257,7 +257,7 @@ bool SpAttackManager::MirrorCopyProc(PROC_DATA &data) {
             gf::GimmickCamera *gimmick = spCamera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(spCamera.get()) : nullptr;
             gimmick->setCollision(true);
             gimmick->play();
-            unknown210 = arts.unknownd3;
+            unknown210 = arts.unknownb8_3.unknown1b_0;
             driver->unknownf83 |= 4;
             unknown10 = driverHandle;
             blade->unknownf83 |= 4;
@@ -420,16 +420,16 @@ bool SpAttackManager::SeparatelyProc(PROC_DATA &data) {
     int artsId = camera == 1 ? data.unknown4a : data.unknown48;
     ARTS_DATA arts;
     DataManager::get()->GetArtsData(ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, artsId, arts);
-    if (arts.unknownb8[camera] != nullptr) {
+    if (arts.unknownb8_3.unknown00[camera] != nullptr) {
       gf::GF_OBJ_HANDLE *handle = (camera & 1) != 0 ? bladeHandle : driverHandle;
-      mm::mtl::IntrusivePtr<fw::Camera> spCamera = gf::GimmickCamera::create(arts.unknownb8[camera], handle);
+      mm::mtl::IntrusivePtr<fw::Camera> spCamera = gf::GimmickCamera::create(arts.unknownb8_3.unknown00[camera], handle);
       if (spCamera.get() != nullptr) {
         unknown08 = spCamera;
         fw::CameraManager::get()->unknown20[0].push(spCamera, 0.0f);
         gf::GimmickCamera *gimmick = spCamera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(spCamera.get()) : nullptr;
         gimmick->setCollision(true);
         gimmick->play();
-        unknown210 = arts.unknownd3;
+        unknown210 = arts.unknownb8_3.unknown1b_0;
         BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
         if (character != nullptr) {
           character->unknownf83 |= 4;
@@ -457,7 +457,7 @@ void SpAttackManager::SlowProc(PROC_DATA &data, bool isEnd) {
       {
         ARTS_DATA arts;
         DataManager::get()->GetArtsData(ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, data.unknown4a, arts);
-        direction = arts.unknownda_6;
+        direction = arts.unknownb8_3.unknown22_6;
       }
       if (direction != 0) {
         mm::mtl::FixStr<32> column;

@@ -211,7 +211,45 @@ public:
     bool unknown08;             // Inferred role: selects the second enhance; original member name unknown.
   };
 
-  // Layout evidence: DecideDamage (0x71000555b0). Name from the symbol of DecideDamage.
+  // Inferred role: the computed damage of a hit; original type name unknown.
+  // Layout evidence: CalcDamage (0x710004e428) returns it and clears 0x00 and 0x0c to 0x13.
+  struct unknown043 {
+    unknown043() {
+      unknown00 = 0;
+      memset(&unknown0c, 0, sizeof(*this) - offsetof(unknown043, unknown0c));
+    }
+
+    u32 unknown00;      // Inferred role: damage; original member name unknown.
+    u32 unknown04;      // Inferred role: damage blocked by the armor; original member name unknown.
+    u32 unknown08;      // Inferred role: damage over the lowest HP; original member name unknown.
+    u8 unknown0c;       // Inferred role: attribute; original member name unknown.
+    u8 unknown0d;       // Inferred role: kind of direct damage; original member name unknown.
+    u8 unknown0e;       // Inferred role: effect type of the hit; original member name unknown.
+    u8 unknown0f_0 : 1; // Inferred role: the arts targets the own side; original member name unknown.
+    u8 unknown0f_1 : 1; // Inferred role: status damage; original member name unknown.
+    u8 unknown0f_2 : 1; // Role and original member name unknown.
+    u8 unknown0f_3 : 1; // Role and original member name unknown.
+    u8 unknown0f_4 : 1; // Inferred role: fixed damage, set when the hit fails; original member name unknown.
+    u8 unknown0f_5 : 1; // Inferred role: missed; original member name unknown.
+    u8 unknown0f_6 : 1; // Inferred role: perfect avoid; original member name unknown.
+    u8 unknown0f_7 : 1; // Inferred role: guarded; original member name unknown.
+    u8 unknown10_0 : 1; // Inferred role: critical; original member name unknown.
+    u8 unknown10_1 : 1; // Inferred role: weak attribute; original member name unknown.
+    u8 unknown10_2 : 1; // Inferred role: overwrites the damage; original member name unknown.
+    u8 unknown10_3 : 1; // Role and original member name unknown.
+    u8 unknown10_4 : 1; // Inferred role: absorbed; original member name unknown.
+    u8 unknown10_5 : 1; // Role and original member name unknown.
+    u8 unknown10_6 : 1; // Inferred role: kills; original member name unknown.
+    u8 unknown10_7 : 1; // Inferred role: ignores the armor; original member name unknown.
+    u8 unknown11_0 : 1; // Role and original member name unknown.
+    u8 unknown11_1 : 1; // Role and original member name unknown.
+    u8 unknown11_2 : 1; // Inferred role: damage avoided; original member name unknown.
+    u8 : 5;
+    u8 unknown12; // Role and original member name unknown.
+    u8 unknown13; // Role and original member name unknown.
+  };
+
+  // Layout evidence: DecideDamage (0x71000555b0) and NotifyDamage (0x7100050988). Name from the symbol of DecideDamage.
   struct NOTIFY_DAMAGE_DATA {
     NOTIFY_DAMAGE_DATA() {
       unknown00 = nullptr;
@@ -221,11 +259,12 @@ public:
       unknown1c = 0;
       unknown20 = 0.0f;
       unknown24 = 0.0f;
-      unknown28 = 0;
-      memset(&unknown34, 0, offsetof(NOTIFY_DAMAGE_DATA, unknown3c) - offsetof(NOTIFY_DAMAGE_DATA, unknown34));
       unknown3c = 0;
       unknown40 = 1.0f;
-      unknown44 = 0.0f;
+      unknown44 = 0;
+      unknown45 = 0;
+      unknown46 = 0;
+      unknown47 = 0;
       unknown48 = true;
       unknown49 = false;
       unknown4a = true;
@@ -236,55 +275,53 @@ public:
 
     BattleCharacter *unknown00; // Inferred role: attacker; original member name unknown.
     BattleCharacter *unknown08; // Role and original member name unknown.
-    const void *unknown10;      // Role and original member name unknown.
-    u32 unknown18;              // Role and original member name unknown.
-    u32 unknown1c;              // Role and original member name unknown.
-    f32 unknown20;              // Role and original member name unknown.
-    f32 unknown24;              // Role and original member name unknown.
-    u32 unknown28;              // Inferred role: damage; original member name unknown.
-    u32 unknown2c;              // Inferred role: damage blocked by the armor; original member name unknown.
-    u32 unknown30;              // Inferred role: damage over the lowest HP; original member name unknown.
-    u8 unknown34;               // Role and original member name unknown.
-    u8 unknown35;               // Inferred role: kind of direct damage; original member name unknown.
-    u8 unknown36;               // Role and original member name unknown.
-    u8 : 1;
-    u8 unknown37_1 : 1; // Inferred role: status damage; original member name unknown.
-    u8 unknown37_2 : 1; // Role and original member name unknown.
-    u8 unknown37_3 : 1; // Role and original member name unknown.
-    u8 unknown37_4 : 1; // Inferred role: fixed damage; original member name unknown.
-    u8 : 3;
-    u8 : 3;
-    u8 unknown38_3 : 1; // Role and original member name unknown.
-    u8 : 1;
-    u8 unknown38_5 : 1; // Role and original member name unknown.
-    u8 unknown38_6 : 1; // Inferred role: kills; original member name unknown.
-    u8 unknown38_7 : 1; // Inferred role: ignores the armor; original member name unknown.
-    u8 unknown39_0 : 1; // Role and original member name unknown.
-    u8 : 1;
-    u8 unknown39_2 : 1; // Inferred role: damage avoided; original member name unknown.
-    u8 : 5;
-    u8 unknown3a;   // Role and original member name unknown.
-    u8 unknown3b;   // Role and original member name unknown.
-    u8 unknown3c;   // Inferred role: attack position; original member name unknown.
-    f32 unknown40;  // Inferred role: rate; original member name unknown.
-    f32 unknown44;  // Role and original member name unknown.
-    bool unknown48; // Role and original member name unknown.
-    bool unknown49; // Role and original member name unknown.
-    bool unknown4a; // Role and original member name unknown.
-    bool unknown4b; // Role and original member name unknown.
-    bool unknown4c; // Role and original member name unknown.
-    bool unknown4d; // Role and original member name unknown.
+    const ARTS_DATA *unknown10; // Inferred role: arts; original member name unknown.
+    int unknown18;              // Inferred role: hit index; original member name unknown.
+    u32 unknown1c;              // Inferred role: attack id; original member name unknown.
+    f32 unknown20;              // Inferred role: recast and gauge value of the hit; original member name unknown.
+    f32 unknown24;              // Inferred role: shake of the damage position; original member name unknown.
+    unknown043 unknown28;       // Inferred role: damage of the hit; original member name unknown.
+    u8 unknown3c;               // Inferred role: attack position; original member name unknown.
+    f32 unknown40;              // Inferred role: buff time; original member name unknown.
+    u8 unknown44;               // Inferred role: buff of the hit; original member name unknown.
+    u8 unknown45;               // Inferred role: fight combo of the hit; original member name unknown.
+    u8 unknown46;               // Inferred role: reaction of the fight combo; original member name unknown.
+    u8 unknown47;               // Inferred role: the buff is only displayed; original member name unknown.
+    bool unknown48;             // Inferred role: not a critical hit sound; original member name unknown.
+    bool unknown49;             // Role and original member name unknown.
+    bool unknown4a;             // Role and original member name unknown.
+    bool unknown4b;             // Inferred role: the hit raises hate; original member name unknown.
+    bool unknown4c;             // Inferred role: the arts decides whether the hit is an attack; original member name unknown.
+    bool unknown4d;             // Inferred role: the hit has an effect; original member name unknown.
+  };
+
+  // Parameters of GetDamageEnhanceRate. Name from its symbol; layout evidence: CalcDamage (0x710004e428).
+  struct DAMAGE_ENHANCE_PARAM {
+    BattleCharacter *unknown00;      // Inferred role: target; original member name unknown.
+    const ARTS_SLOT_DATA *unknown08; // Inferred role: arts slot; original member name unknown.
+    const ARTS_DATA *unknown10;      // Inferred role: arts; original member name unknown.
+    int unknown18;                   // Inferred role: attribute; original member name unknown.
+    int unknown1c;                   // Inferred role: attack position; original member name unknown.
+    bool unknown20;                  // Inferred role: overwrites the damage, output; original member name unknown.
+  };
+
+  // Parameters of GetDefenseEnhanceRate. Name from its symbol; layout evidence: CalcDamage (0x710004e428).
+  struct DEFENSE_ENHANCE_PARAM {
+    BattleCharacter *unknown00; // Inferred role: attacker; original member name unknown.
+    int unknown08;              // Inferred role: attribute; original member name unknown.
+    int unknown0c;              // Inferred role: attack position; original member name unknown.
+    bool unknown10;             // Inferred role: physical attack; original member name unknown.
   };
 
   // Layout evidence: DecideDamage (0x71000555b0). Name from the symbol of DecideDamage.
   struct NOTIFY_DAMAGE_RET {
     NOTIFY_DAMAGE_RET() {
       unknown08 = false;
-      unknown00 = 0;
+      memset(unknown00, 0, sizeof(unknown00));
     }
 
-    u64 unknown00;  // Role and original member name unknown.
-    bool unknown08; // Inferred role: immortal; original member name unknown.
+    bool unknown00[8]; // Inferred role: results, the last one is set when the hit kills; original member name unknown.
+    bool unknown08;    // Inferred role: immortal; original member name unknown.
   };
 
   enum HATE_FLUCTUATE_TYPE {
@@ -296,8 +333,13 @@ public:
     HATE_FLUCTUATE_TYPE_UNKNOWN_5 = 5, // Inferred role: per count amount; original name unknown.
   };
 
-  struct HIT_ENHANCE_PARAM;
-  struct AVOID_ENHANCE_PARAM;
+  // Parameters of GetHitEnhanceRate and GetAvoidEnhanceRate. Names from their symbols; neither reads it.
+  struct HIT_ENHANCE_PARAM {
+    BattleCharacter *unknown00; // Role and original member name unknown.
+  };
+  struct AVOID_ENHANCE_PARAM {
+    BattleCharacter *unknown00; // Role and original member name unknown.
+  };
 
   struct DIRECT_DAMAGE_DATA {
     BattleCharacter *unknown00; // Inferred role: healer; original member name unknown.
@@ -375,6 +417,10 @@ public:
   bool CheckRequestPermit();
   f32 GetWeaponAttack(bool isRevised, bool isAverage) const;
   f32 GetCriticalRate(const ARTS_DATA &data, int kizunaStage) const;
+  f32 GetGuardDamageRate(int attribute);
+  f32 GetDamageEnhanceRate(DAMAGE_ENHANCE_PARAM &param) const;
+  f32 GetDefenseEnhanceRate(DEFENSE_ENHANCE_PARAM &param) const;
+  unknown043 CalcDamage(gf::GF_OBJ_HANDLE *handle, ATTACK_POSITION position, const ARTS_SLOT_DATA &slot, const ARTS_DATA &data, int hit, u32 attack, int count, bool isArtsPermit);
   f32 GetCriticalProbabilityEnhanceRate() const;
   int CheckResistReaction(int reaction, BattleCharacter *attacker, bool isFightCombo);
   void DispReactionUI(int reaction, int resist, const mm::Vec3 *position);
@@ -383,6 +429,7 @@ public:
   bool StartArts(int arts, bool isMove, bool isForce);
   void NotifyBattleEnd();
   void JoinProc(f32 rate, bool isScout);
+  void InitializeArtsEffect(const ARTS_SLOT_DATA &slot, const ARTS_DATA &data);
   void SetWeaponType(int weaponType);
   void SetCollisionPriority(int priority);
   void ResetCollisionPriority();

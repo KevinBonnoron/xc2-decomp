@@ -181,6 +181,12 @@ public:
   void ClearBuff(int buff, bool isEnd);
   void ClearAllBuff();
   void SetArtsEffect(int effect);
+  // Inferred role: value of a buff, which buffs 11, 21 and 22 use as an integer; original name unknown. Evidence: the game moves an integer into the float register of the value in
+  // BattleCharacter::InitializeArtsEffect (0x7100044448), and reads it back as an integer at 0x710005225c and 0x7100051430.
+  union unknown009 {
+    u32 valueU32;
+    f32 valueF32;
+  };
   bool SetBuff(int buff, f32 rate, f32 time, const mm::Vec3 *position);
   void SetAdditionalEnhance(ADD_ENHANCE_TYPE type, int value);
   bool CheckUniteCombo(int id, bool);
@@ -302,12 +308,17 @@ public:
   u8 unknown5a4;                                                   // Role and original member name unknown.
   u8 unknown5a5;                                                   // Inferred role: elemental combo id; original member name unknown.
   u8 _5a6[0x5a7 - 0x5a6];
-  u8 unknown5a7_0 : 6;  // Inferred role: object type; original member name unknown.
-  u8 unknown5a7_6 : 2;  // Inferred role: hit SE kind; original member name unknown.
-  u16 unknown5a8_0 : 4; // Inferred role: size class; original member name unknown.
-  u16 unknown5a8_4 : 4; // Role and original member name unknown.
-  u8 m_perfectAvoid : 5;
-  u8 unknown5a9_5 : 3;         // Inferred role: super armor level; original member name unknown.
+  // Inferred role: kind of the character; original type name unknown.
+  // Layout evidence: CalcDamage (0x710004e428) copies these three bytes as one object.
+  struct unknown008 {
+    u8 unknown5a7_0 : 6; // Inferred role: object type; original member name unknown.
+    u8 unknown5a7_6 : 2; // Inferred role: hit SE kind; original member name unknown.
+    u8 unknown5a8_0 : 4; // Inferred role: size class; original member name unknown.
+    s8 unknown5a8_4 : 4; // Inferred role: type family; original member name unknown.
+    u8 m_perfectAvoid : 5;
+    u8 unknown5a9_5 : 3; // Inferred role: super armor level; original member name unknown.
+  };
+  unknown008 unknown5a7Data;   // Inferred role: kind of the character; original member name unknown.
   s8 unknown5aa;               // Inferred role: rotate X; original member name unknown.
   s8 unknown5ab;               // Inferred role: rotate Y; original member name unknown.
   s8 unknown5ac;               // Inferred role: rotate Z; original member name unknown.

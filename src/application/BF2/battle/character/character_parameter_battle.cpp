@@ -56,7 +56,7 @@ void CharacterParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
   unknown5ae = static_cast<u8>(CharacterManager::get()->SearchCharacter(handle));
   gf::DataParamAcc acc(handle);
   gf::GfObjAcc objAcc(handle);
-  unknown5a7_0 = static_cast<u8>(gf::GfObjUtil::getObjType(handle));
+  unknown5a7Data.unknown5a7_0 = static_cast<u8>(gf::GfObjUtil::getObjType(handle));
   unknown18 = gf::GfObjUtil::getGameObjectID(handle);
   u32 chrId = objAcc.getBdatId();
   unknown24 = chrId;
@@ -68,7 +68,7 @@ void CharacterParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
       size = enemy->unknown1e & 0xf;
     }
   }
-  unknown5a8_0 = size;
+  unknown5a7Data.unknown5a8_0 = size;
 
   f32 chestHeight = static_cast<f32>(acc.getChestHeight()) * 0.01f;
   if (IsPlayerParameter()) {
@@ -194,9 +194,7 @@ void CharacterParameter::InitializeArtsPalette(int index) {
       slot->unknown002();
       continue;
     }
-    if (slot->unknown00_0 != arts) {
-      slot->unknown002();
-      slot->unknown00_0 = arts;
+    if (slot->unknown003(arts)) {
       slot->unknown01_6 = i;
       slot->unknown08 = rate;
       slot->unknown01_3 = m_invalidTarget ? ARTS_DATA::DATA_TYPE_BLADE : IsPlayerParameter() ? ARTS_DATA::DATA_TYPE_DRIVER : ARTS_DATA::DATA_TYPE_ENEMY;
@@ -248,24 +246,22 @@ void CharacterParameter::InitializeArtsPalette(int index) {
       if (arts != 0 && !m_invalidTarget && unknown10 != gf::unknown020) {
         ARTS_DATA data;
         DataManager::get()->GetArtsData(ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, arts, data);
-        if (!data.unknowne3_3) {
-          arts = data.unknowndc_6;
+        if (!data.unknownb8_3.unknown2b_3) {
+          arts = data.unknownb8_3.unknown24_6;
           switch (unknown24) {
           case 2:
-            arts = data.unknownde_3;
+            arts = data.unknownb8_3.unknown26_3;
             break;
           case 6:
-            arts = data.unknowne1_5;
+            arts = data.unknownb8_3.unknown29_5;
             break;
           case 3:
-            arts = data.unknowne0_0;
+            arts = data.unknownb8_3.unknown28_0;
             break;
           }
         }
       }
-      if (slot->unknown00_0 != arts) {
-        slot->unknown002();
-        slot->unknown00_0 = arts;
+      if (slot->unknown003(arts)) {
         slot->unknown01_3 = ARTS_DATA::DATA_TYPE_BLADE_SPECIAL;
         slot->unknown01_6 = SP_ATTACK_LEVEL_4_SLOT;
         slot->unknown03_0 = unknown5ae;
@@ -285,9 +281,7 @@ void CharacterParameter::InitializeArtsPalette(int index) {
       ARTS_SLOT_DATA *slot = const_cast<ARTS_SLOT_DATA *>(palette->GetSupportSlotDataConst(i));
       u32 arts = acc.getBladeArtsN(i, false);
       arts = arts - 1 > 8 ? 0 : arts;
-      if (slot->unknown00_0 != arts) {
-        slot->unknown002();
-        slot->unknown00_0 = arts;
+      if (slot->unknown003(arts)) {
         slot->unknown01_3 = ARTS_DATA::DATA_TYPE_UNKNOWN_4;
         slot->unknown01_6 = i;
         slot->unknown03_0 = unknown5ae;
@@ -355,7 +349,7 @@ int CharacterParameter::GetClass() const {
 }
 
 f32 CharacterParameter::GetHPRate() const {
-  int hp = gf::GfGameUtil::getNowHp(unknown08, unknown5a7_0, unknown18);
+  int hp = gf::GfGameUtil::getNowHp(unknown08, unknown5a7Data.unknown5a7_0, unknown18);
   int maxHp = GetMaxHP();
   if (hp <= 0 || maxHp <= 0) {
     return 0.0f;
@@ -389,10 +383,10 @@ void CharacterParameter::SetHP(u32 hp) {
   }
 }
 
-u32 CharacterParameter::GetHP() const { return gf::GfGameUtil::getNowHp(unknown08, unknown5a7_0, unknown18); }
+u32 CharacterParameter::GetHP() const { return gf::GfGameUtil::getNowHp(unknown08, unknown5a7Data.unknown5a7_0, unknown18); }
 
 u32 CharacterParameter::GetMaxHP() const {
-  u32 maxHp = gf::GfGameUtil::getMaxHp(unknown08, unknown5a7_0, unknown18);
+  u32 maxHp = gf::GfGameUtil::getMaxHp(unknown08, unknown5a7Data.unknown5a7_0, unknown18);
   ENHANCE_DATA data;
   if (GetAdditionalEnhanceEffect(data, ADD_ENHANCE_TYPE_HP, nullptr)) {
     maxHp += static_cast<int>(data.unknown00);
@@ -1001,9 +995,7 @@ PlayerParameter::PlayerParameter() : unknown5e8(nullptr), m_artsPaletteNum(0), m
 
 // Inferred role: puts a normal attack arts into a slot; original name unknown.
 inline void CharacterParameter::unknown002(ARTS_SLOT_DATA *slot, int type, int index, int id) {
-  if (slot->unknown00_0 != id) {
-    slot->unknown002();
-    slot->unknown00_0 = id;
+  if (slot->unknown003(id)) {
     slot->unknown01_3 = type;
     slot->unknown01_6 = index;
   }
@@ -1055,8 +1047,8 @@ void PlayerParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
   if (type == 4) {
     unknown5a0 = gf::GfGameUtil::getKizunaLink(unknown24);
   }
-  unknown5a7_6 = 0;
-  unknown5a8_4 = 4;
+  unknown5a7Data.unknown5a7_6 = 0;
+  unknown5a7Data.unknown5a8_4 = 4;
   if (type == 4) {
     m_bladeChangeType = 0;
   } else {
@@ -1103,7 +1095,7 @@ void PlayerParameter::SetupPouchDamageArmor() {
   f32 rate = DataManager::get()->GetPouchBuffParam(DataManager::POUCH_BUFF_TYPE_DAMAGE_ARMOR, unknown1c);
   int armor = 0;
   if (!(rate <= 0.0f)) {
-    u32 maxHp = gf::GfGameUtil::getMaxHp(unknown08, unknown5a7_0, unknown18);
+    u32 maxHp = gf::GfGameUtil::getMaxHp(unknown08, unknown5a7Data.unknown5a7_0, unknown18);
     ENHANCE_DATA data;
     if (GetAdditionalEnhanceEffect(data, ADD_ENHANCE_TYPE_HP, nullptr)) {
       maxHp += static_cast<int>(data.unknown00);
@@ -1417,8 +1409,8 @@ void EnemyParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
   u32 enemy = unknown24;
   u32 resource = data->unknown44;
   gf::GfBdatRsc *rsc = gf::GfBdatRsc::get();
-  unknown5a8_4 = rsc->getRscEnTypeFamily(resource);
-  unknown5a7_6 = rsc->getRscEnMaterial(resource);
+  unknown5a7Data.unknown5a8_4 = rsc->getRscEnTypeFamily(resource);
+  unknown5a7Data.unknown5a7_6 = rsc->getRscEnMaterial(resource);
   gf::GfBdatChrEnArrange *arrange = gf::GfBdatChrEnArrange::get();
   m_invalidTarget = isEnemyBlade || arrange->isChrEnArrangeFlagNoTarget(enemy);
   m_invalidHikariSp = arrange->isChrEnArrangeFlagHikariSP4(enemy);

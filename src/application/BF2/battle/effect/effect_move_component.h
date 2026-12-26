@@ -1,5 +1,6 @@
 #pragma once
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 #include <stddef.h>
 
@@ -109,12 +110,8 @@ public:
   union {
     struct {
       gf::GF_OBJ_HANDLE *unknown00; // Inferred role: handle; original member name unknown.
-      f32 unknown08;                // Inferred role: target X; original member name unknown.
-      f32 unknown0c;                // Inferred role: target Y; original member name unknown.
-      f32 unknown10;                // Inferred role: target Z; original member name unknown.
-      f32 unknown14;                // Inferred role: way X; original member name unknown.
-      f32 unknown18;                // Inferred role: way Y; original member name unknown.
-      f32 unknown1c;                // Inferred role: way Z; original member name unknown.
+      mm::Vec3NA unknown08;         // Inferred role: target position; original member name unknown.
+      mm::Vec3NA unknown14;         // Inferred role: way position; original member name unknown.
       f32 unknown20;                // Inferred role: start time; original member name unknown.
       f32 unknown24;                // Inferred role: time; original member name unknown.
       f32 unknown28;                // Inferred role: wait time; original member name unknown.

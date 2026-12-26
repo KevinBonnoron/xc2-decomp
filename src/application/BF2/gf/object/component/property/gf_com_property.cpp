@@ -305,13 +305,13 @@ void GfComProperty::procMsgObjectDamage(fw::MessageObject *object, MsgObjectDama
   }
 
   if (message.unknown2f) {
-    bool friendly = message.unknown28_0;
+    bool friendly = message.unknown28.unknown00_0;
     GfMenuObjDamageValue::OpenParam param;
     if (friendly) {
       param.unknown00 = 1;
-    } else if (message.unknown28_4) {
+    } else if (message.unknown28.unknown00_4) {
       param.unknown00 = 3;
-    } else if (message.unknown28_5) {
+    } else if (message.unknown28.unknown00_5) {
       param.unknown00 = 4;
     } else {
       param.unknown00 = 0;
@@ -319,9 +319,9 @@ void GfComProperty::procMsgObjectDamage(fw::MessageObject *object, MsgObjectDama
     param.unknown04 = shownDamage;
     param.unknown08 = btl::Utility::GetDamageAttackerType(static_cast<GfObj *>(unknown08)->unknownf8, message.m_GF_OBJ_HANDLE, friendly);
     param.unknown0c = message.unknown2c;
-    param.unknown10 = message.unknown28_1;
-    param.unknown11 = message.unknown28_3;
-    param.unknown12 = message.unknown28_2;
+    param.unknown10 = message.unknown28.unknown00_1;
+    param.unknown11 = message.unknown28.unknown00_3;
+    param.unknown12 = message.unknown28.unknown00_2;
     if (message.unknown18 != nullptr) {
       param.unknown20 = *message.unknown18;
     } else {

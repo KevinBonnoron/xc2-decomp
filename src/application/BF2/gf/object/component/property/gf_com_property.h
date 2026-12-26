@@ -171,25 +171,29 @@ enum {
 // Layout evidence: GfComBehaviorEnemy::procMsgObjectLure (0x7100513fc4) and GfFieldDmg::update build it on the stack and the
 // handlers of GfComBehaviorEnemy read the members at 0x20, 0x2a and 0x2e.
 struct MsgObjectDamage : fw::Message {
+  // Inferred role: flags of the damage, built apart by btl::BattleCharacter::NotifyDamage (0x7100050988); original type name unknown.
+  struct unknown001 {
+    u8 unknown00_0 : 1; // Role and original member name unknown.
+    u8 unknown00_1 : 1; // Inferred role: critical; original member name unknown.
+    u8 unknown00_2 : 1; // Role and original member name unknown.
+    u8 unknown00_3 : 1; // Role and original member name unknown.
+    u8 unknown00_4 : 1; // Role and original member name unknown.
+    u8 unknown00_5 : 1; // Role and original member name unknown.
+    u8 unknown00_6 : 2; // Role and original member name unknown.
+  };
+
   MsgObjectDamage(u32 damage, u32 type)
-      : fw::Message(MSG_OBJECT_UNKNOWN_16777266, 0x20), unknown08(damage), unknown0c(damage), unknown10(type), unknown18(nullptr), m_GF_OBJ_HANDLE(unknown020), unknown28_0(0), unknown28_1(0),
-        unknown28_2(0), unknown28_3(0), unknown28_4(0), unknown28_5(0), unknown28_6(0), unknown29(0), unknown2a(false), unknown2b(0), unknown2c(0), unknown2d(false), unknown2e(false), unknown2f(true),
-        unknown30(false), unknown34(0.0f), unknown38(false) {}
+      : fw::Message(MSG_OBJECT_UNKNOWN_16777266, 0x20), unknown08(damage), unknown0c(damage), unknown10(type), unknown18(nullptr), m_GF_OBJ_HANDLE(unknown020), unknown28(), unknown29(0), unknown2a(0),
+        unknown2b(0), unknown2c(0), unknown2d(false), unknown2e(false), unknown2f(true), unknown30(false), unknown34(0.0f), unknown38(false) {}
 
   u32 unknown08;                  // Inferred role: damage; original member name unknown.
   u32 unknown0c;                  // Role and original member name unknown.
   u32 unknown10;                  // Role and original member name unknown.
   const mm::Vec3 *unknown18;      // Role and original member name unknown.
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: attacker; original member name unknown.
-  u8 unknown28_0 : 1;             // Role and original member name unknown.
-  u8 unknown28_1 : 1;             // Inferred role: critical; original member name unknown.
-  u8 unknown28_2 : 1;             // Role and original member name unknown.
-  u8 unknown28_3 : 1;             // Role and original member name unknown.
-  u8 unknown28_4 : 1;             // Role and original member name unknown.
-  u8 unknown28_5 : 1;             // Role and original member name unknown.
-  u8 unknown28_6 : 2;             // Role and original member name unknown.
+  unknown001 unknown28;           // Inferred role: flags of the damage; original member name unknown.
   u8 unknown29;                   // Role and original member name unknown.
-  bool unknown2a;                 // Role and original member name unknown.
+  u8 unknown2a;                   // Inferred role: reaction of the hit; original member name unknown.
   u8 unknown2b;                   // Role and original member name unknown.
   u8 unknown2c;                   // Role and original member name unknown.
   bool unknown2d;                 // Role and original member name unknown.

@@ -102,20 +102,23 @@ struct MsgFxForceCancel : fw::Message {};
 
 // Layout evidence: GfComEffectCaster::recieveMessage (0x7100503300) passes it on; procMsgFxHit (0x71005039bc, not defined yet) reads members up to 0x3e of it, which are not declared.
 struct MsgFxHit : fw::Message {
-  MsgFxHit() : fw::Message(MSG_FX_UNKNOWN_16777290, 0x80), unknown30(0), unknown34(0), unknown38(0), unknown3c(0), unknown3d(0), unknown3e(0), unknown40(0) {}
+  MsgFxHit() : fw::Message(MSG_FX_UNKNOWN_16777290, 0x80), unknown30(0), unknown34(0), unknown38(0), unknown39(0), unknown3a(0), unknown3b(0), unknown3c(0), unknown3d(0), unknown3e(0), unknown40(0) {
+    unknown10 = mm::Vec3::zero;
+    unknown20 = mm::Vec3::zero;
+  }
 
   mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
-  u32 unknown20;      // Role and original member name unknown.
-  f32 unknown24;      // Inferred role: rotation; original member name unknown.
-  f32 unknown28;      // Role and original member name unknown.
-  u8 _2c[0x30 - 0x2c];
-  u32 unknown30; // Role and original member name unknown.
-  s32 unknown34; // Role and original member name unknown.
-  u32 unknown38; // Role and original member name unknown.
-  u8 unknown3c;  // Role and original member name unknown.
-  u8 unknown3d;  // Inferred role: reflection; original member name unknown.
-  u16 unknown3e; // Role and original member name unknown.
-  u32 unknown40; // Role and original member name unknown.
+  mm::Vec3 unknown20; // Inferred role: rotation of the hit effect; original member name unknown.
+  u32 unknown30;      // Inferred role: kind of the hit; original member name unknown.
+  s32 unknown34;      // Inferred role: attribute; original member name unknown.
+  u8 unknown38;       // Inferred role: critical hit; original member name unknown.
+  u8 unknown39;       // Role and original member name unknown.
+  u8 unknown3a;       // Inferred role: the attacker blooms; original member name unknown.
+  u8 unknown3b;       // Inferred role: hit of the control character group; original member name unknown.
+  u8 unknown3c;       // Inferred role: the hit is armored; original member name unknown.
+  u8 unknown3d;       // Inferred role: reflection; original member name unknown.
+  u16 unknown3e;      // Inferred role: damaging hits before this one; original member name unknown.
+  u32 unknown40;      // Inferred role: hit effect; original member name unknown.
 };
 
 static_assert(offsetof(MsgFxHit, unknown10) == 0x10, "");

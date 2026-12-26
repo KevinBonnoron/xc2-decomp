@@ -3,11 +3,17 @@
 #include <math.h>
 
 #include "battle/battle_global.h"
+#include "battle/character/battle_character.h"
+#include "battle/character/character_manager_battle.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/misc_battle.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_handle.h"
+#include "ml/rand.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 
 namespace btl {
 
@@ -68,6 +74,100 @@ void EffectMoveComponent::UpdateNormal(f32 time, f32 frame, const mm::Vec3 &) {
       unknown6c = isAccel ? nextSpeed : unknown70;
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: EffectMoveComponent::UpdateHoming (0x710007d414), for the target and the way position. Forms tried without it: a plain assignment of the Vec3NA and a static_cast to const mm::Vec3 & (230 of
+// 226 instructions each).
+static inline mm::Vec3 toVec3(const mm::Vec3NA &vector) { return mm::Vec3(vector.x, vector.y, vector.z); }
+
+void EffectMoveComponent::UpdateHoming(f32 time, f32 frame, const mm::Vec3 &position) {
+  mm::Vec3 target;
+  f32 elapsed = unknown00_0.unknown24;
+  if (elapsed < unknown00_0.unknown20 || unknown00_0.unknown20 < 0.0f) {
+    unknown00_0.unknown24 = elapsed + frame;
+    if (unknown00_0.unknown28 > 0.0f) {
+      unknown00_0.unknown28 -= time;
+      if (unknown00_0.unknown28 < 0.0f) {
+        unknown00_0.unknown28 = 0.0f;
+      }
+    } else {
+      if (unknown00_0.unknown00 != gf::unknown020) {
+        const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown00_0.unknown00);
+        if (character == nullptr) {
+          UpdateNormal(time, frame, position);
+          return;
+        }
+        const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+        if (!Misc::GetNodePosition(unknown00_0.unknown00, character->unknownc30, target)) {
+          target = character->unknown10;
+          if (parameter != nullptr) {
+            target.y += parameter->unknown38;
+          } else {
+            target.y += 1.0f;
+          }
+        }
+      } else {
+        target = toVec3(unknown00_0.unknown08);
+      }
+
+      f32 distance = Misc::CalcLength(position, target);
+      if (elapsed == 0.0f) {
+        unknown00_0.unknown3c = distance >= 35.0f;
+      }
+      if (unknown00_0.unknown3c) {
+        if (distance >= 15.0f) {
+          if (unknown00_0.unknown2c > 0.0f) {
+            unknown00_0.unknown2c -= time;
+            target = toVec3(unknown00_0.unknown14);
+          } else {
+            mm::Vec3 direction;
+            Misc::CalcDirection(position, target, direction);
+            mm::Vec3 random;
+            Misc::RandomVector(random);
+            Misc::TurnDirectionAngle(direction, random, ml::mtRandf1() * (10.0f * mm::DEG_TO_RAD) + 5.0f * mm::DEG_TO_RAD, true);
+            target = direction * 7.0f;
+            target += position;
+            unknown00_0.unknown14 = target;
+            unknown00_0.unknown2c = ml::mtRandf1() * 0.2f + 0.4f;
+            unknown00_0.unknown30 = 0.0f;
+          }
+        } else {
+          if (unknown00_0.unknown2c > 0.0f) {
+            unknown00_0.unknown2c = 0.0f;
+            unknown00_0.unknown30 = 0.0f;
+          }
+          unknown00_0.unknown3c = false;
+        }
+      }
+
+      mm::Vec3 direction = unknown50;
+      f32 turnSpeed = unknown00_0.unknown30;
+      if (turnSpeed != 0.0f) {
+        mm::Vec3 way;
+        way.x = target.x - position.x;
+        way.y = target.y - position.y;
+        way.z = target.z - position.z;
+        Misc::Normalize(way);
+        f32 angle = Misc::TurnDirectionAngle(direction, way, turnSpeed * frame, false);
+        if (!unknown00_0.unknown3c) {
+          if (angle >= fabsf(unknown00_0.unknown34) * 0.85f) {
+            f32 rate = frame * 0.95f * unknown74;
+            unknown74 = fmaxf(rate, 0.3f);
+          } else {
+            f32 rate = unknown74;
+            unknown74 = fminf(frame * 1.1f * rate > rate + frame * 0.05f ? frame * 1.1f * rate : rate + frame * 0.05f, 1.0f);
+          }
+        }
+      }
+      unknown50 = direction;
+
+      f32 nextTurnSpeed = unknown00_0.unknown38 * frame + turnSpeed;
+      bool isAccel = unknown00_0.unknown38 > 0.0f ? nextTurnSpeed < unknown00_0.unknown34 : nextTurnSpeed > unknown00_0.unknown34;
+      unknown00_0.unknown30 = isAccel ? nextTurnSpeed : unknown00_0.unknown34;
+    }
+  }
+  UpdateNormal(time, frame, position);
 }
 
 void EffectMoveComponent::UpdateLinkObj(f32 time, f32 frame, const mm::Vec3 &position) {
