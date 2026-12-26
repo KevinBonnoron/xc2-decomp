@@ -93,6 +93,8 @@ static const ItemType::Type unknown008[13] = {
     ItemType::ITEM_TYPE_UNKNOWN_5,
     ItemType::ITEM_TYPE_UNKNOWN_8,
 };
+// Inferred role: sort category of each sell filter; original name unknown.
+static const u32 unknown010[13] = {11, 3, 4, 5, 6, 7, 8, 9, 2, 10, 11, 12, 13};
 
 GfMenuObjShop::GfMenuObjShop(u32 handle)
     : GfMenuObject(handle), unknown24(0), unknown34(0), unknown38(0), unknown40(nullptr), unknown48(nullptr), unknown50(nullptr), unknown58(false), unknown59(false), unknown60(), unknownc0(0),
@@ -718,8 +720,7 @@ bool GfMenuObjShop::seqWaitSleepFade() {
 void GfMenuObjShop::openNumSelect(u32 owner, u32 value, bool isFlag) {
   ui::UIObjectAcc acc(unknown18, "LAY_num_select");
   unknownd0 = owner;
-  ui::EventData event;
-  event.unknown00 = 0x21;
+  ui::EventData event(0x21);
   event.unknown08 = value;
   event.unknown0c = 0x280;
   event.unknown10 = 0x1e0;
@@ -2685,6 +2686,207 @@ void GfMenuObjShop::refreshOrbRecipeOperation() {
         }
       }
     }
+  }
+}
+
+void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjShop->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    unknown192(acc, acc.unknown10);
+    unknown0c = -1;
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      GfMenuObjOperationInfo::unknown005(acc.unknown10);
+    }
+    return;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 previous = event.unknown0c;
+      m_menuObjShop->unknown48->setIndex(index);
+      u32 row = m_menuObjShop->unknown48->getIndex(true);
+      m_menuObjShop->unknown50->setIndex(row);
+      m_menuObjShop->unknown59 = true;
+      unknown186(previous, index);
+    }
+    return;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      u32 index = m_menuObjShop->unknown48->getIndex(false);
+      if (GfMenuItemUtil::canBuyItem(m_menuObjShop->unknown48->getContents(index).unknown04, m_menuObjShop->unknown24)) {
+        m_menuObjShop->openNumSelect(acc.unknown10, m_menuObjShop->unknown48->getContents(index).unknown04, false);
+        GfMenuObject::disableInput(acc.unknown10);
+        GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+        GfMenuObjUtil::playSECommonDecide();
+      } else {
+        GfMenuObjUtil::playSECommon(2);
+      }
+    } else if (event.unknown0c == 2) {
+      GfMenuObject::disableInput(acc.unknown10);
+      GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown011(acc.unknown10, "fade_out_l", 10, 2);
+      MM_SAFE_RELEASE(m_menuObjShop->unknownc8);
+      m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_action"));
+      GfMenuObjUtil::playSECommonCancel();
+    }
+    return;
+  case 0x40: {
+    m_menuObjShop->unknown58 = false;
+    u32 shop = m_menuObjShop->unknown24;
+    u8 *bdat = GfDataBdat::getFP(BDAT_MNU_SHOP_LIST);
+    if (Bdat::getVal(bdat, "ShopType", shop).valueU8 == 0 && Bdat::getVal(bdat, "ShopIcon", shop).valueU16 == 0x1ae) {
+      GfMenuObjBlWeapon2::openForShop(m_menuObjShop->unknown24);
+      GfMenuObjBlWeapon2::attach(m_menuObjShop->unknown570);
+      m_menuObjShop->unknown248.unknown005();
+      m_menuObjShop->unknown248.unknown002(&GfMenuObjShop::seqWaitLoadBlWeapon);
+    } else {
+      acc.setDisp(true);
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown011(acc.unknown10, "fade_in_l", 8, 1);
+      m_menuObjShop->unknown50->clear();
+      m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_store_item@%02d", 1);
+      GfMenuItemList::ItemShopSetup setup;
+      setup.m_setupParam.unknown08 = m_menuObjShop->unknown50->getSize();
+      setup.m_setupParam.unknown10 = true;
+      setup.unknown14 = m_menuObjShop->unknown24;
+      m_menuObjShop->unknown48->setupFromShop(setup);
+      m_menuObjShop->unknown48->setIndex(0);
+      GfMenuObject::resetInputSelection(acc.unknown10);
+      GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->unknown48);
+      m_menuObjShop->unknown59 = true;
+    }
+    m_menuObjShop->setGuideText(0x3c);
+    break;
+  }
+  case 0x42:
+    GfMenuObjOperationInfo::unknown005(acc.unknown10);
+    m_menuObjShop->setGuideText(0x3c);
+    return;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
+
+void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    unknown192(acc, acc.unknown10);
+    unknown0c = -1;
+    return;
+  case 3:
+    if (event.unknown08 == 1) {
+      GfMenuObjOperationInfo::unknown005(acc.unknown10);
+      GfMenuObject::sendOpenEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
+    }
+    return;
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      u32 previous = event.unknown0c;
+      m_menuObjShop->unknown48->setIndex(index);
+      u32 row = m_menuObjShop->unknown48->getIndex(true);
+      m_menuObjShop->unknown50->setIndex(row);
+      m_menuObjShop->unknown59 = true;
+      unknown186(previous, index);
+    }
+    return;
+  }
+  case 8: {
+    u32 selected = event.unknown08;
+    u32 type = event.unknown0c;
+    if (type == 1) {
+      u32 index = m_menuObjShop->unknown48->getIndex(false);
+      if (!GfMenuItemUtil::canSellItem(m_menuObjShop->unknown48->getContents(index).unknown04, m_menuObjShop->unknown24)) {
+        GfMenuObjUtil::playSECommon(2);
+      } else {
+        m_menuObjShop->openNumSelect(acc.unknown10, m_menuObjShop->unknown48->getContents(selected).unknown04, true);
+        GfMenuObject::disableInput(acc.unknown10);
+        GfMenuObject::sendCloseEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
+        GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+        GfMenuObjUtil::playSECommonDecide();
+      }
+    } else if (type == 2) {
+      GfMenuObject::disableInput(acc.unknown10);
+      GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
+      GfMenuObject::sendCloseEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown011(acc.unknown10, "fade_out_l", 10, 2);
+      MM_SAFE_RELEASE(m_menuObjShop->unknownc8);
+      m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_action"));
+      GfMenuObjUtil::playSECommonCancel();
+    } else if (type == 0x11) {
+      u32 filter = m_menuObjShop->unknown60[m_menuObjShop->unknownc0];
+      GfMenuObjSort::open(acc.unknown10, acc.searchChild("TXT_store_sell_sort"), unknown010[filter], unknown10);
+      GfMenuObject::disableInput(handle);
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      GfMenuObject::sendCloseEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
+    }
+    return;
+  }
+  case 0x40: {
+    m_menuObjShop->unknown58 = true;
+    acc.setDisp(true);
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown011(acc.unknown10, "fade_in_l", 8, 1);
+    m_menuObjShop->unknown50->clear();
+    m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_store_sell_item@%02d", 1);
+    mm::mtl::FixStr<32> name;
+    if (m_menuObjShop->unknown50->getSize() != 0) {
+      u32 i = 0;
+      do {
+        i++;
+        name.format("IMG_store_sell_item_select@%02d", i);
+        acc.setDispChild(false, name.c_str());
+      } while (i < m_menuObjShop->unknown50->getSize());
+    }
+    m_menuObjShop->setupSellItemList();
+    GfMenuObject::resetInputSelection(acc.unknown10);
+    GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->unknown48);
+    u16 sort = GfMenuObjSort::getSortID(11, 0);
+    GfMenuObjSort::setSortLabelText(sort, acc.searchChild("TXT_store_sell_sort"));
+    unknown10 = 0;
+    m_menuObjShop->unknown48->sort(sort, false);
+    m_menuObjShop->unknown59 = true;
+    m_menuObjShop->setGuideText(0x3d);
+    break;
+  }
+  case 0x42:
+    GfMenuObjOperationInfo::unknown005(acc.unknown10);
+    m_menuObjShop->setGuideText(0x3d);
+    GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->unknown48);
+    GfMenuObject::sendOpenEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
+    return;
+  case 0x45: {
+    m_menuObjShop->setupSellItemList();
+    m_menuObjShop->unknown48->setIndex(0);
+    GfMenuObject::resetInputSelection(acc.unknown10);
+    GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->unknown48);
+    m_menuObjShop->unknown59 = true;
+    u16 sort = GfMenuObjSort::getSortID(unknown010[m_menuObjShop->unknown60[m_menuObjShop->unknownc0]], 0);
+    GfMenuObjSort::setSortLabelText(sort, acc.searchChild("TXT_store_sell_sort"));
+    m_menuObjShop->unknown48->sort(sort, false);
+    unknown10 = 0;
+    return;
+  }
+  case 0x148:
+    GfMenuObject::enableInput(handle);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    GfMenuObject::sendOpenEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
+    if (unknown10 != event.unknown08) {
+      u16 sort = GfMenuObjSort::getSortID(unknown010[m_menuObjShop->unknown60[m_menuObjShop->unknownc0]], event.unknown08);
+      m_menuObjShop->unknown48->sort(sort, false);
+      unknown10 = event.unknown08;
+      m_menuObjShop->unknown59 = true;
+    }
+    return;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
   }
 }
 

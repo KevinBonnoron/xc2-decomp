@@ -1,5 +1,7 @@
 #include "gf/menu/object/gf_menu_obj_cmn_status.h"
 
+#include <string.h>
+
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/gf_allocator.h"
@@ -9,6 +11,8 @@
 #include "gf/menu/adapter/gf_menu_weapon_adapter.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_types.h"
+#include "gf/menu/object/gf_menu_obj_util.h"
+#include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "types.h"
@@ -451,4 +455,230 @@ void GfMenuObjCmnStatus::MainListener::reciveEvent(const ui::EventData &event, u
     break;
   }
 }
+
+// Inferred helper: fades a status page in from the left or the right; original name unknown.
+static void unknown002(u32 handle, int right) {
+  GfMenuObjUtil::CtrlParam param;
+  if (right == 0) {
+    param.unknown007("fade_in_l", 8);
+  } else {
+    param.unknown007("fade_in_r", 8);
+  }
+  param.unknown11 = true;
+  GfMenuObjUtil::startCtrl(handle, param, nullptr);
+}
+
+// Inferred helper: fades a status page out to the left or the right; original name unknown.
+static void unknown003(u32 handle, u8 right) {
+  GfMenuObjUtil::CtrlParam param;
+  if (right == 0) {
+    param.unknown007("fade_out_l", 10);
+  } else {
+    param.unknown007("fade_out_r", 10);
+  }
+  param.unknown11 = true;
+  GfMenuObjUtil::startCtrl(handle, param, nullptr);
+}
+
+// Inferred role: status objects of a status type; original name unknown.
+static inline ui::UISelectObjList *unknown020(GfMenuObjCmnStatus *menu, const int &type) { return menu->unknown28[type]; }
+
+// Inferred role: shows a status page and fades it in; original name unknown.
+static void unknown022(u32 handle, u8 right) {
+  ui::UIObjectAcc(handle).setDisp(true);
+  unknown002(handle, right);
+}
+
+// Inferred role: sets up the status of the driver or of the blade; original name unknown.
+static void unknown010(GfMenuObjCmnStatus::CharStatusListener &listener, ui::UIObjectAcc &acc) {
+  if (strcmp(acc.getName(), "LAY_status_dr") == 0) {
+    GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_index_name"), 2, 0, false);
+    GfMenuCharDataAdapter *level = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_index_lv"), 1, 0, true);
+    GfMenuCharDataAdapter *levelDiff = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_index_lv_dif"), 1, 0, true);
+    if (levelDiff != nullptr) {
+      levelDiff->unknown79 = 1;
+    }
+    GfMenuDiffAdapter::create(acc.searchChild("LAY_status_dr_index_lv"), level, levelDiff, 3, true);
+    GfMenuDiffAdapter::create(acc.searchChild("LAY_status_dr_index_lv_dif"), level, levelDiff, 4, true);
+    GfMenuCharDataAdapter *classAdapter = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_index_class"), 0x24, 0, true);
+    if (classAdapter != nullptr) {
+      classAdapter->unknown79 = 1;
+    }
+    listener.m_menuObjCmnStatus->setDrPageParam(acc.unknown10);
+    listener.m_menuObjCmnStatus->unknown28[0]->pickupObject(acc.unknown10, "LAY_status_dr_param@%02d", 1);
+    listener.unknown10 = 0;
+  } else {
+    GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_index_name"), 2, 0, false);
+    GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_index_name_sk"), 2, 0, false);
+    GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("IMG_status_bl_index_wpn_icon"), 0x29, 0, false);
+    GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("IMG_status_bl_index_wpn_icon_sk"), 0x29, 0, false);
+    GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("IMG_status_bl_index_elm_icon"), 0x2a, 0, true);
+    GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("IMG_status_bl_index_elm_icon_sk"), 0x2a, 0, true);
+    listener.m_menuObjCmnStatus->setBlPageParam(acc.unknown10);
+    listener.m_menuObjCmnStatus->unknown28[1]->pickupObject(acc.unknown10, "LAY_status_bl_param@%02d", 1);
+    listener.unknown10 = 1;
+  }
+  listener.unknown0c = 0;
+  listener.unknown14 = mm::Pnt<int>(-1, 0);
+}
+
+// Inferred role: moves the status to the selected page; original name unknown.
+static void unknown011(GfMenuObjCmnStatus::CharStatusListener &listener, const ui::EventData &event) {
+  u32 page = event.unknown08;
+  if (page != 0xffffffff) {
+    ui::UISelectObjList *list = unknown020(listener.m_menuObjCmnStatus, listener.unknown10);
+    if (event.unknown0c != 0xffffffff) {
+      u32 previous = list->getObject(event.unknown0c);
+      unknown003(previous, listener.unknown14.x);
+    }
+    u32 object = list->getObject(page);
+    u8 right = listener.unknown14.x;
+    unknown022(object, right);
+    if (listener.unknown10 == 1) {
+      listener.m_menuObjCmnStatus->updateBladeBase(page);
+    }
+    list->setIndex(page);
+    if (listener.unknown14.y == 0) {
+      GfMenuObjUtil::playSE(0xd);
+    }
+  }
+}
+
+// Inferred role: opens the status on the given side and page; original name unknown. The event is taken by value: the game loads its two parameters with one 64-bit load.
+static void unknown012(GfMenuObjCmnStatus::CharStatusListener &listener, ui::UIObjectAcc &acc, ui::UIObjectAcc &owner, ui::EventData event) {
+  u8 side = event.unknown08;
+  u32 pageParam = event.unknown0c;
+  ui::UISelectObjList *list = unknown020(listener.m_menuObjCmnStatus, listener.unknown10);
+  u32 page = pageParam == 0xffffffff ? 0 : pageParam;
+  if (listener.unknown0c == 0 || listener.unknown14.x != side) {
+    int ctrl = GfMenuObjUtil::getCtrlID(acc.unknown10);
+    if (ctrl != -1) {
+      GfMenuObjUtil::stopCtrl(ctrl);
+    }
+    {
+      mm::Rect<s16> rect;
+      switch (side) {
+      case 0:
+        acc.getLayoutRect("lay_status_L", rect);
+        break;
+      case 1:
+        acc.getLayoutRect("lay_status_R", rect);
+        break;
+      case 2:
+        acc.getLayoutRect("lay_status_C", rect);
+        break;
+      default:
+        return;
+      }
+      mm::Pnt<s16> pos;
+      pos.x = rect.x;
+      pos.y = rect.y;
+      acc.setPos(pos);
+    }
+    acc.setDisp(true);
+    unknown002(acc.unknown10, side);
+    for (u32 i = 0; i < unknown020(listener.m_menuObjCmnStatus, listener.unknown10)->getSize(); i++) {
+      ui::UIObjectAcc item(list->getObject(i));
+      if (page == i) {
+        item.setDisp(true);
+        list->setIndex(page);
+      } else {
+        item.setDisp(false);
+      }
+    }
+  } else if (page != list->getIndex(false)) {
+    u32 selected = list->getSelectObject();
+    unknown003(selected, listener.unknown14.x);
+    list->setIndex(page);
+    selected = list->getSelectObject();
+    u8 right = listener.unknown14.x;
+    unknown022(selected, right);
+  }
+  if (listener.unknown10 == 1) {
+    listener.m_menuObjCmnStatus->updateBladeBase(page);
+  }
+  {
+    ui::UIObjectAcc input(acc.unknown10, listener.unknown10 == 0 ? "LAY_status_dr_input" : "LAY_status_bl_input");
+    ui::EventData inputEvent;
+    inputEvent.unknown00 = 0x101;
+    if (pageParam == 0xffffffff) {
+      inputEvent.unknown08 = acc.unknown10;
+      inputEvent.unknown0c = unknown020(listener.m_menuObjCmnStatus, listener.unknown10)->getSize();
+      inputEvent.unknown10 = 1;
+      input.setDisp(list->getSize() > 1);
+    } else {
+      inputEvent.unknown08 = 0;
+      input.setDisp(false);
+    }
+    GfMenuObject::sendEvent(owner.searchChild("LAY_main"), inputEvent, 0.0f);
+  }
+  listener.unknown0c = 1;
+  listener.unknown14.set(mm::Pnt<int>(side, pageParam != 0xffffffff));
+}
+
+// Inferred role: closes the status; original name unknown.
+static void unknown013(GfMenuObjCmnStatus::CharStatusListener &listener, ui::UIObjectAcc &acc, ui::UIObjectAcc &owner) {
+  if (listener.unknown0c == 1) {
+    ui::EventData inputEvent;
+    inputEvent.unknown00 = 0x101;
+    GfMenuObject::sendEvent(owner.searchChild("LAY_main"), inputEvent, 0.0f);
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown012(listener.unknown14.x, "fade_out_l", "fade_out_r", 10);
+    param.unknown11 = true;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    listener.unknown0c = 0;
+  }
+}
+
+// Inferred role: toggles the status; original name unknown.
+static void unknown014(GfMenuObjCmnStatus::CharStatusListener &listener, ui::UIObjectAcc &acc, ui::UIObjectAcc &owner) {
+  if (listener.unknown0c != 0) {
+    ui::EventData closeEvent;
+    closeEvent.unknown00 = GfMenuTypes::unknown003_34;
+    GfMenuObject::sendEvent(acc.unknown10, closeEvent, 0.0f);
+    GfMenuObjUtil::playSE(0xe);
+  } else {
+    acc.setDisp(true);
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown012(listener.unknown14.x, "fade_in_l", "fade_in_r", 8);
+    param.unknown11 = true;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    GfMenuObjUtil::playSE(0xc);
+    if (listener.unknown14.y == 0) {
+      ui::EventData inputEvent;
+      inputEvent.unknown00 = 0x101;
+      inputEvent.unknown08 = acc.unknown10;
+      inputEvent.unknown0c = unknown020(listener.m_menuObjCmnStatus, listener.unknown10)->getSize();
+      inputEvent.unknown10 = 0;
+      GfMenuObject::sendEvent(owner.searchChild("LAY_main"), inputEvent, 0.0f);
+    }
+    listener.unknown0c = 1;
+  }
+}
+
+void GfMenuObjCmnStatus::CharStatusListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  ui::UIObjectAcc owner(m_menuObjCmnStatus->unknown18);
+  switch (event.unknown00) {
+  case 1:
+    unknown010(*this, acc);
+    break;
+  case 6:
+    unknown011(*this, event);
+    break;
+  case GfMenuTypes::unknown003_33:
+    unknown012(*this, acc, owner, event);
+    break;
+  case GfMenuTypes::unknown003_34:
+    unknown013(*this, acc, owner);
+    break;
+  case 0x102:
+    unknown014(*this, acc, owner);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
 } // namespace gf

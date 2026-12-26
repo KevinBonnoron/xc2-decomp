@@ -1,4 +1,5 @@
 #include "gf/menu/object/gf_menu_obj_blade_set.h"
+#include "gf/request/gf_req_scom.h"
 
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_mercenaries.h"
@@ -973,6 +974,158 @@ void GfMenuObjBladeSet::MercenariesSlotBlListener::reciveEvent(const ui::EventDa
     }
     GfMenuObject::enableInput(handle);
     break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred helper: whether another slot than the selected one holds the blade; original name unknown. The two tests have to reach the branch as one value: the game loads the menu object before the
+// first.
+static inline bool unknown007(u32 index, u32 slot, u32 blade, u32 selected) { return index != slot && blade == selected; }
+
+void GfMenuObjBladeSet::FormSlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  ui::UIObjectAcc owner(m_menuObjBladeSet->unknown18);
+  switch (event.unknown00) {
+  case 1: {
+    GfMenuObjUtil::CursorParam param;
+    param.unknown00 = handle;
+    param.unknown04 = owner.searchChild("IMG_bl_form_slot_cursor");
+    param.unknown1a = 0;
+    param.unknown08 = "LAY_bl_form_bl@%02d";
+    param.m_cursorSetting.unknown18 = 5;
+    m_menuObjBladeSet->unknown68 = GfMenuObjUtil::createCursor(param);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  case 6: {
+    int index = event.unknown08;
+    m_menuObjBladeSet->unknown2c = index;
+    m_menuObjBladeSet->unknown60->setIndex(index);
+    u32 selected = m_menuObjBladeSet->unknown60->getIndex(true);
+    if (m_menuObjBladeSet->unknown68->inputChange(selected)) {
+      GfMenuReference::setReferenceNumber(0, index == 3 ? 3 : 2);
+      m_menuObjBladeSet->unknown68->setDisp(index != 3);
+      GfMenuBladeList *list = m_menuObjBladeSet->unknown60;
+      GfMenuReference::setReferenceBladeID(0, index != 3 ? list->getContents(list->getIndex(false)).unknown00 : 0);
+    }
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1:
+      if (m_menuObjBladeSet->unknown2c < 3) {
+        unknown164(owner.searchChild("LAY_bl_select"), GfMenuTypes::unknown003_33);
+        m_menuObjBladeSet->unknown68->setMulColor("cmm_cursorB");
+        GfMenuReference::setReferenceNumber(0, 1);
+        GfMenuObject::disableInput(handle);
+        break;
+      } else {
+        u32 driver = m_menuObjBladeSet->unknown28;
+        for (int slot = 0; slot < 3; slot++) {
+          u32 blade = m_menuObjBladeSet->unknown60->getContents(slot).unknown00;
+          if (blade == 0) {
+            SCOM_PARTY_ADD::removeBlade(driver, slot, true);
+          } else {
+            SCOM_PARTY_ADD::addBlade(blade, driver, slot);
+          }
+        }
+        GfMenuReference::setReferenceNumber(0, 4);
+      }
+    case 2:
+      unknown164(owner.searchChild("LAY_bl_form"), GfMenuTypes::unknown003_34);
+      break;
+    case 0xd:
+      if (m_menuObjBladeSet->unknown60->getContents(m_menuObjBladeSet->unknown60->getIndex(false)).unknown00 != 0) {
+        int slot = m_menuObjBladeSet->unknown2c;
+        m_menuObjBladeSet->unknown40->reset();
+        if (slot == 0) {
+          m_menuObjBladeSet->unknown38 = 0x14;
+          GfMenuObjCommonText::open(m_menuObjBladeSet->unknown40, m_menuObjBladeSet->unknown38, 0);
+        } else {
+          m_menuObjBladeSet->unknown38 = 0x13;
+          GfMenuObjCommonText::open(m_menuObjBladeSet->unknown40, m_menuObjBladeSet->unknown38, 0);
+        }
+        GfMenuObject::setCallContextEventHandler(m_menuObjBladeSet->unknown40, handle);
+        GfMenuObject::disableInput(handle);
+      }
+      break;
+    }
+    break;
+  case GfMenuTypes::unknown003_33:
+    m_menuObjBladeSet->unknown68->open(0);
+    m_menuObjBladeSet->unknown2c = 0;
+    GfMenuObject::setupInputSelection(handle, 0, 4);
+    GfMenuObject::enableInput(handle);
+    acc.setDisp(true);
+    break;
+  case GfMenuTypes::unknown003_34:
+    unknown192(acc, handle);
+    break;
+  case 0x41:
+    if (m_menuObjBladeSet->unknown40 == nullptr || m_menuObjBladeSet->unknown40->unknown0c != event.unknown08) {
+      break;
+    }
+    if (m_menuObjBladeSet->unknown38 == 0x13 && event.unknown10_u16 == 0) {
+      GfMenuBladeList *blades = m_menuObjBladeSet->unknown60;
+      MenuBladeInfo info = blades->getContents(blades->getIndex(false));
+      blades = m_menuObjBladeSet->unknown60;
+      u32 index = blades->getIndex(false);
+      if (index < blades->contents.size()) {
+        blades->contents[index] = clearBlade(info);
+      }
+    }
+    GfMenuObject::enableInput(handle);
+    break;
+  case GfMenuTypes::unknown003_257: {
+    GfMenuBladeList::DriverSetup setup;
+    setup.unknown14 = 1;
+    setup.unknown18 = m_menuObjBladeSet->unknown28;
+    setup.m_setupParam.unknown08 = 3;
+    m_menuObjBladeSet->unknown60->setupFromDriver(setup);
+    while (m_menuObjBladeSet->unknown60->getSize() < 3) {
+      MenuBladeInfo info = {};
+      info.unknown04 = m_menuObjBladeSet->unknown28;
+      m_menuObjBladeSet->unknown60->addContents(info);
+    }
+    setupFormSlot(acc, m_menuObjBladeSet->unknown60);
+    GfMenuReference::setReferenceNumber(0, 2);
+    GfMenuReference::setReferenceDriverID(0, m_menuObjBladeSet->unknown28);
+    GfMenuBladeList *list = m_menuObjBladeSet->unknown60;
+    GfMenuReference::setReferenceBladeID(0, list->getContents(list->getIndex(false)).unknown00);
+    break;
+  }
+  case GfMenuTypes::unknown003_258: {
+    m_menuObjBladeSet->unknown68->setMulColor(nullptr);
+    GfMenuReference::setReferenceNumber(0, 2);
+    GfMenuBladeList *list = m_menuObjBladeSet->unknown60;
+    GfMenuReference::setReferenceBladeID(0, list->getContents(list->getIndex(false)).unknown00);
+    GfMenuObject::enableInput(handle);
+    break;
+  }
+  case GfMenuTypes::unknown003_259: {
+    GfMenuBladeList *slots = m_menuObjBladeSet->unknown60;
+    MenuBladeInfo info = slots->getContents(slots->getIndex(false));
+    u32 index = m_menuObjBladeSet->unknown60->getIndex(false);
+    GfMenuBladeList *list = m_menuObjBladeSet->unknown50;
+    slots = m_menuObjBladeSet->unknown60;
+    const MenuBladeInfo &select = list->getContents(list->getIndex(false));
+    u32 current = slots->getIndex(false);
+    if (current < slots->contents.size()) {
+      slots->contents[current] = select;
+    }
+    for (u32 i = 0; i < m_menuObjBladeSet->unknown60->getSize(); i++) {
+      u32 blade = m_menuObjBladeSet->unknown60->getContents(i).unknown00;
+      if (unknown007(index, i, blade, m_menuObjBladeSet->unknown60->getContents(m_menuObjBladeSet->unknown60->getIndex(false)).unknown00)) {
+        if (i < m_menuObjBladeSet->unknown60->contents.size()) {
+          m_menuObjBladeSet->unknown60->contents[i] = info;
+        }
+        break;
+      }
+    }
+    break;
+  }
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;

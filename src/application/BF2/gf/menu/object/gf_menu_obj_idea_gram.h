@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "gf/data/gf_data_idea.h"
 #include "gf/menu/gf_menu_object.h"
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
@@ -8,7 +9,6 @@
 namespace gf {
 
 class GfMenuCallContext;
-struct SDataIdea;
 
 class GfMenuObjIdeaGram : public GfMenuObject {
 public:
@@ -20,12 +20,15 @@ public:
 
   class MainListener : public ui::UIObjectListener {
   public:
-    MainListener() : _0c(), _20() {}
+    MainListener() : unknown0c(0), _10(), _20(), unknown28(), unknown48() {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: closing flag; original member name unknown.
+    u8 _10[0x1c - 0x10];
     u8 _1c[0x20 - 0x1c];
-    u8 _20[0x68 - 0x20];
+    u8 _20[0x28 - 0x20];
+    SDataIdea unknown28; // Inferred role: shown ideas; original member name unknown.
+    SDataIdea unknown48; // Inferred role: previewed ideas; original member name unknown.
   };
 
   GfMenuObjIdeaGram(u32 handle);

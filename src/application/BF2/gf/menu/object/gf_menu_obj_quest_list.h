@@ -55,10 +55,13 @@ public:
 
   class TabSelectListener : public ui::UIObjectListener {
   public:
-    TabSelectListener(GfMenuObjQuestList *owner) : _0c(), m_menuObjQuestList(owner) {}
+    TabSelectListener(GfMenuObjQuestList *owner) : unknown0c(0), unknown10(0), unknown14(0), _18(), m_menuObjQuestList(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c;
+    u32 unknown10;
+    u32 unknown14;
+    u8 _18[0x1c - 0x18];
     u8 _1c[0x20 - 0x1c];
     GfMenuObjQuestList *m_menuObjQuestList; // Inferred role: owner; original member name unknown.
   };

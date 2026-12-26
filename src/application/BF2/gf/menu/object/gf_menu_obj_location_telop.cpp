@@ -69,6 +69,15 @@ void GfMenuObjLocationTelop::cancel() {
   }
 }
 
+// Inferred role: shows the index and name texts of the type of a location; original name unknown.
+static void unknown003(u32 handle, bool isLandmark, bool isSecret, bool isArea) {
+  GfMenuObjUtil::setChildDisp(handle, "TXT_index_landmark", isLandmark);
+  GfMenuObjUtil::setChildDisp(handle, "TXT_index_secret", isSecret);
+  GfMenuObjUtil::setChildDisp(handle, "TXT_index_area", isArea);
+  GfMenuObjUtil::setChildDisp(handle, "TXT_name_other", !isArea);
+  GfMenuObjUtil::setChildDisp(handle, "TXT_name_area", isArea);
+}
+
 void GfMenuObjLocationTelop::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
@@ -83,8 +92,7 @@ void GfMenuObjLocationTelop::MainListener::reciveEvent(const ui::EventData &even
     break;
   case 0xc: {
     GfMenuObjUtil::CtrlParam param;
-    param.unknown08 = 2;
-    param.unknown00 = 1.0f;
+    param.unknown005(2, 1.0f);
     GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
     break;
   }
@@ -96,30 +104,18 @@ void GfMenuObjLocationTelop::MainListener::reciveEvent(const ui::EventData &even
     }
     ui::UIObjectAcc text(acc.unknown10, textName);
     GfMenuObject::setText(text.unknown10, event.unknown08);
-    const char *animation;
     u32 jingle;
+    const char *animation;
     if (event.unknown10 == 0) {
       jingle = 1;
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_landmark", true);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_secret", false);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_area", false);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_name_other", true);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_name_area", false);
+      unknown003(handle, true, false, false);
       animation = "landmark";
     } else if (event.unknown10 == 1) {
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_landmark", false);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_secret", true);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_area", false);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_name_other", true);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_name_area", false);
+      unknown003(handle, false, true, false);
       jingle = 3;
       animation = "secret";
     } else if (event.unknown10 == 2) {
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_landmark", false);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_secret", false);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_index_area", true);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_name_other", false);
-      GfMenuObjUtil::setChildDisp(handle, "TXT_name_area", true);
+      unknown003(handle, false, false, true);
       jingle = 2;
       animation = "area";
     } else {
@@ -131,15 +127,9 @@ void GfMenuObjLocationTelop::MainListener::reciveEvent(const ui::EventData &even
     GfMenuObject::hookAnimationEvent(handle, background.unknown10);
     ui::UIObjectAcc index(acc.searchChild("LAY_index"));
     GfMenuObjUtil::CtrlParam param;
-    param.unknown004("fade_in_r");
-    param.unknown11 = true;
-    param.unknown04 = 1;
-    GfMenuObjUtil::startCtrl(index.unknown10, param, nullptr);
+    param.unknown010(index.unknown10, "fade_in_r", 1);
     ui::UIObjectAcc name(acc.searchChild("LAY_name"));
-    param.unknown04 = 1;
-    param.unknown004("fade_in_l");
-    param.unknown11 = true;
-    GfMenuObjUtil::startCtrl(name.unknown10, param, nullptr);
+    param.unknown010(name.unknown10, "fade_in_l", 1);
     ui::UIObjectAcc telop(handle);
     telop.setAlpha(1.0f);
     if (jingle != 0) {
@@ -152,8 +142,7 @@ void GfMenuObjLocationTelop::MainListener::reciveEvent(const ui::EventData &even
   case EVENT_UNKNOWN_257:
     if (unknown0c != 0 && unknown0c != 3) {
       GfMenuObjUtil::CtrlParam param;
-      param.unknown08 = 2;
-      param.unknown00 = 0.25f;
+      param.unknown005(2, 0.25f);
       GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
       unknown10.unknown04 = 0;
       unknown0c = 3;

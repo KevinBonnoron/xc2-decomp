@@ -64,6 +64,7 @@ public:
   static bool s_disp;
 
   GfMenuObjPopup(u32 handle);
+  bool seqExecContinue();
   ~GfMenuObjPopup() override;
   static u32 open(const OpenParam &param);
   static void pausePickup();

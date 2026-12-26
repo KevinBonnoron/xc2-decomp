@@ -56,19 +56,29 @@ public:
 
   class MainListener : public ui::UIObjectListener {
   public:
-    MainListener(GfMenuObjButtonChallenge2 *owner) : _0c(), m_menuObjButtonChallenge2(owner) {}
+    MainListener(GfMenuObjButtonChallenge2 *owner) : unknown0c(0), _10(), m_menuObjButtonChallenge2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: 1 while a challenge is open; original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjButtonChallenge2 *m_menuObjButtonChallenge2; // Inferred role: owner; original member name unknown.
   };
 
   class RingListener : public ui::UIObjectListener {
   public:
-    RingListener(GfMenuObjButtonChallenge2 *owner) : _0c(), m_menuObjButtonChallenge2(owner) {}
+    RingListener(GfMenuObjButtonChallenge2 *owner) : unknown0c(), _18(), m_menuObjButtonChallenge2(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    // Inferred role: state of the ring; original type name unknown. A sub-object, not direct members: the game reads 0x10 and 0x14 with two 32-bit loads, while clang widens the load of a direct
+    // member (aligned to 8 at 0x10) to both (822 instructions against 820); a member of a sub-object of ints is only aligned to 4.
+    struct unknown012 {
+      int unknown00; // Inferred role: 1 while the ring runs; original member name unknown.
+      int unknown04; // Inferred role: 1 while the close animation is pending; original member name unknown.
+      int unknown08; // Inferred role: challenge of the ring; original member name unknown.
+    };
+
+    unknown012 unknown0c; // Inferred role: state of the ring; original member name unknown.
+    u8 _18[0x1c - 0x18];
     GfMenuObjButtonChallenge2 *m_menuObjButtonChallenge2; // Inferred role: owner; original member name unknown.
   };
 
@@ -101,6 +111,7 @@ public:
   bool seqResultWait();
   bool seqWaitMashing();
   void pushChallengeButtonV2(u8 button);
+  void pushChallengeButton(u8 button);
   bool seqClose();
   bool seqSuccess();
   bool seqFailed();
@@ -129,7 +140,7 @@ public:
   f32 unknown9c;                                           // Role and original member name unknown, 1.0 at start.
   GfMenuSequence<GfMenuObjButtonChallenge2, 8> unknown0a0; // Inferred role: queued steps; original member name unknown.
   mm::mtl::FixedVector<int, 4> unknown330;                 // Inferred role: running controls; original member name unknown.
-  mm::mtl::FixedVector<f32, 2> unknown348;                 // Role and original member name unknown.
+  mm::mtl::FixedVector<f32, 1> unknown348;                 // Role and original member name unknown.
   bool unknown358;                                         // Role and original member name unknown, cleared by the constructor.
   bool unknown359;                                         // Inferred role: challenge result notified flag; original member name unknown, cleared by the constructor.
   u16 unknown35a;                                          // Role and original member name unknown, cleared by the constructor.
