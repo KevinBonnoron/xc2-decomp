@@ -69,6 +69,8 @@ public:
   static bool getAsmLocomotionReference(const ResASM &resAsm, const char *state, f32 time, u32 index, QsTransform *transform);
   static bool getAsmLocomotionDeltaReference(const ResASM &resAsm, const char *state, f32 startTime, f32 endTime, u32 index, QsTransform *transform);
   static void computeIgnoreMirrorFromName(const mm::mtl::Vector<IgnoreName> &names, const Skeleton *skeleton, mm::mtl::Vector<s8> *ignore);
+  // Declared from the symbol at 0x7100946d94, called by fw::AnimResAsmResolver::bindSkeleton.
+  static void computeBonePairFromName(const mm::mtl::Vector<PairName> &names, const Skeleton *skeleton, const mm::mtl::Vector<s8> &ignore, mm::mtl::Vector<s16> *bonePairs);
   static const char *getLayerName(Layer layer);
   static Layer getLayer(const char *name);
   static const ResState *getStateResource(const ResASM &resAsm, const char *name);

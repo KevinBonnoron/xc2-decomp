@@ -466,7 +466,7 @@ void CGLibRenderTargetMipMap::releaseWork() {
   unknown478 = false;
 }
 
-CGLibRenderCubeMapMipMap::CGLibRenderCubeMapMipMap() : unknown70(this) {
+CGLibRenderCubeMapMipMap::CGLibRenderCubeMapMipMap() {
   unknown1880 = 0;
   unknown1884 = 0;
   unknown187c = 0;
@@ -925,7 +925,7 @@ const CGLibColorBuffer *CGLibRenderArray::getColorBuffer(u32 slice) const { retu
 
 const CGLibColorBuffer *CGLibRenderArray::getMipmapColorBuffer(u32 slice, u32 mipmap) const { return &unknown78[slice + unknown8c * mipmap]; }
 
-CGLibRenderArrayCubeMap::CGLibRenderArrayCubeMap() : unknown70(this), unknown78(nullptr), unknown80(false), unknown84(0), unknown88(0), unknown8c(0), unknown90(0) {}
+CGLibRenderArrayCubeMap::CGLibRenderArrayCubeMap() : unknown78(nullptr), unknown80(false), unknown84(0), unknown88(0), unknown8c(0), unknown90(0) {}
 
 CGLibRenderArrayCubeMap::~CGLibRenderArrayCubeMap() { releaseWork(); }
 

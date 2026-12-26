@@ -7,7 +7,7 @@
 
 namespace wnd {
 
-WindObject::WindObject(ObjectType type, const WindObjectCreateInfo &info) : unknown20(type), unknown58(info.unknown10), m_pProxy(nullptr), unknown68(0) {
+WindObject::WindObject(ObjectType type, const WindObjectCreateInfo &info) : unknown20(type), m_filter(info.unknown10), m_pProxy(nullptr), unknown68(0) {
 #line 25
   MM_ASSERT(info.pTransform);
   MM_ASSERT(info.pShape);
