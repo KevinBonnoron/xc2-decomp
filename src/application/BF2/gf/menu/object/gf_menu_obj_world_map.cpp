@@ -925,8 +925,6 @@ int GfMenuObjWorldMap::ctrlGroupReturn(ui::UISelectObjList *objects, u32 count) 
 // taking the event, by reference (3 lines differ from +0x33c) and by value (1 line from +0x348), and the id: the `and` is made but the compare is `event.unknown08 == id`, two swapped operands.
 static bool isCallDecided(u32 result, u32 call, u32 id) { return result == 0 && id == call; }
 
-// Ruling 8: the prologue (the owner and handle accessors, then the switch on the event) is written out in every listener of this class; a file-local struct that builds both accessors in its
-// constructor gives 632 instructions like the game with 313 lines differing from +0x24 (0x71004e9acc).
 void GfMenuObjWorldMap::PointSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -1514,21 +1512,34 @@ bool GfMenuObjWorldMap::seqTexDraw() {
   return true;
 }
 
+// The accessors of the menu's root object and of the listener's object that the listeners of this class open with. Ruling 8: a macro because a file-local struct that builds both accessors in its
+// constructor gives PointSelectListener::reciveEvent 632 instructions like the game with 313 lines differing from +0x24 (0x71004e9acc).
+// Inferred macro name; macros leave no trace in the binary.
+#define GF_WORLD_MAP_LISTENER_ACCESSORS(owner, acc, handle)                                                                                                                                            \
+  ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);                                                                                                                                                 \
+  ui::UIObjectAcc acc(handle)
+
+// The cursor text and the field skill panel of the zone map, shown with the given opacities. A macro because the accessors live to the end of the caller's scope: case 6 destroys them after the
+// cursor sound, so a function cannot hold its block, and a static inline function for the three hiding blocks gives 782 instructions (accessor argument) or 785 (handle argument) against the game's
+// 784.
+// Inferred macro name; macros leave no trace in the binary.
+#define GF_WORLD_MAP_ZONE_INFO_ALPHA(handle, textAlpha, skillAlpha)                                                                                                                                    \
+  ui::UIObjectAcc text(handle, "LAY_frame_cursor_text");                                                                                                                                               \
+  text.setAlpha(textAlpha);                                                                                                                                                                            \
+  ui::UIObjectAcc skill(handle, "LAY_field_skill");                                                                                                                                                    \
+  skill.setAlpha(skillAlpha)
+
 // Ruling 8: the two field skill blocks of case 6 and the two zoom blocks of case 8 are written out. A file-local static inline helper for one field skill gives 785 instructions against the game's
 // 784; one for the zoom gives 782.
 void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event, u32 handle) {
-  ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);
-  ui::UIObjectAcc acc(handle);
+  GF_WORLD_MAP_LISTENER_ACCESSORS(owner, acc, handle);
   switch (event.unknown00) {
   case 1: {
     acc.setDisp(false);
     GfMenuObject::disableInput(handle);
     unknown0c = 0;
     unknown10 = 0;
-    ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
-    text.setAlpha(0.0f);
-    ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
-    skill.setAlpha(0.0f);
+    GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, 0.0f, 0.0f);
     return;
   }
   case 3:
@@ -1606,10 +1617,7 @@ void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event,
         }
       }
     }
-    ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
-    text.setAlpha(isText ? 1.0f : 0.0f);
-    ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
-    skill.setAlpha(isSkill ? 1.0f : 0.0f);
+    GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, isText ? 1.0f : 0.0f, isSkill ? 1.0f : 0.0f);
     if (index != 0xffffffff) {
       if (unknown10 == 1) {
         unknown10 = 0;
@@ -1649,8 +1657,9 @@ void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event,
     return;
   case 10: {
     ui::UIObjectAcc cursor(acc.unknown10, "IMG_areacursor");
-    s16 x = event.unknown08_u16;
-    s16 y = event.unknown0a;
+    s16 x;
+    s16 y;
+    unknown191(event, x, y);
     if (m_menuObjWorldMap->unknown2e0 == nullptr) {
       cursor.setPosCenter(mm::Pnt<s16>(x, y));
     } else {
@@ -1675,10 +1684,7 @@ void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event,
       move.unknown0c_u16 = 1;
       move.unknown10_f32 = m_menuObjWorldMap->unknown2e8;
       ui::UIManager::get()->requestObjectEvent(handle, move, 0.0f);
-      ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
-      text.setAlpha(0.0f);
-      ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
-      skill.setAlpha(0.0f);
+      GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, 0.0f, 0.0f);
     }
     GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
     GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
@@ -1702,10 +1708,7 @@ void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event,
     acc.setDisp(false);
     GfMenuObject::disableInput(handle);
     GfMenuObjOperationInfo::remove(acc.unknown10, acc.searchChild("LAY_icon_filter"), 0, 0);
-    ui::UIObjectAcc text(acc.unknown10, "LAY_frame_cursor_text");
-    text.setAlpha(0.0f);
-    ui::UIObjectAcc skill(acc.unknown10, "LAY_field_skill");
-    skill.setAlpha(0.0f);
+    GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, 0.0f, 0.0f);
     return;
   }
   }
