@@ -46,6 +46,7 @@ public:
 
   // Inferred values passed by AI_CheckState callers; original enumerator names unknown.
   enum CHECK_STATE {
+    CHECK_STATE_UNKNOWN_0 = 0,
     CHECK_STATE_UNKNOWN_1 = 1,
     CHECK_STATE_UNKNOWN_3 = 3,
     CHECK_STATE_UNKNOWN_4 = 4,

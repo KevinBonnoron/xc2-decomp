@@ -7,7 +7,10 @@
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
+#include "bdat.h"
 #include "framework/effect/effect_manager.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixstr.h"
@@ -63,6 +66,43 @@ void ElementalComboManager::ResetElementalComboData() {
   DeleteBallEffect(-1);
 }
 
+void ElementalComboManager::Rub(const ElementalComboManager &other, f32 rate) {
+  if (other.unknownaa4_0 == 0) {
+    return;
+  }
+
+  __builtin_memcpy(unknown6b8, other.unknown6b8, sizeof(unknown6b8));
+  unknownaa4_0 = other.unknownaa4_0;
+  unknownaa4_4 = unknownaa4_0;
+  for (ELEMENTAL_COMBO_DATA &combo : unknown6b8) {
+    int id = combo.unknown76;
+    if (id != 0) {
+      combo.unknown10 = combo.unknown0c * rate;
+      combo.unknown14 = 1.0f;
+      combo.unknown18 = 0.0f;
+      combo.unknown28 = 0.0f;
+      combo.unknown78 = other.unknown10;
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTAL_COMBO);
+      if (unknownaaf_0) {
+        combo.unknown1c = Bdat::unknown008(bdat, "DDEn", id) * 0.01f;
+        combo.unknown20 = Bdat::unknown008(bdat, "DotEn", id) * 0.01f;
+      } else {
+        combo.unknown1c = static_cast<u32>(static_cast<u16>(Bdat::getValCheck(bdat, "DD", id, 2))) * 0.01f;
+        combo.unknown20 = static_cast<u32>(static_cast<u16>(Bdat::getValCheck(bdat, "Dot", id, 2))) * 0.01f;
+      }
+      __builtin_memset(combo.unknown7a, 0, sizeof(combo.unknown7a));
+      int index = unknown10 >> 3;
+      int bit = unknown10 & 7;
+      combo.unknown7a[index] |= 1 << bit;
+      combo.unknown88_0 = false;
+    }
+  }
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+  if (character != nullptr) {
+    character->SetRimBloom(static_cast<BattleCharacter::RIMBLOOM_ID>(unknown6b8[unknownaa4_0 - 1].unknown77), true);
+  }
+}
+
 void ElementalComboManager::Update(f32 time) {
   CheckCharacterID();
   if (unknown10 < 0) {
@@ -114,6 +154,86 @@ void ElementalComboManager::ElementalEffectProc() {
   DataManager::get()->SetElementalEffect(effect, unknown10);
   unknownaa0.unknown00_0 = 0;
   unknownaa0.unknown00_28 = 0;
+}
+
+// Inferred role: rounds up from 99% of a point; original name unknown.
+static u32 unknown010(f32 value) {
+  u32 result = static_cast<u32>(value);
+  if (value - static_cast<f32>(result) >= 0.99f) {
+    result++;
+  }
+  return result;
+}
+
+void ElementalComboManager::ElementalComboDamage(ELEMENTAL_COMBO_DATA &combo, f32 rate, f32 bonus, int type, bool isReaction, bool isSingle) {
+  if (rate <= 0.0f) {
+    return;
+  }
+
+  f32 scale = DataManager::get()->IsSpecialEffects(unknownaaf_0) ? 5.0f : 1.0f;
+  if (DataManager::get()->IsSpecialEffects(!unknownaaf_0)) {
+    scale *= 0.2f;
+  }
+
+  u32 base;
+  if (unknownaaf_0) {
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+    if (character == nullptr) {
+      return;
+    }
+    const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+    if (parameter == nullptr) {
+      return;
+    }
+    base = parameter->GetMaxHP();
+  } else {
+    base = combo.unknown04;
+  }
+  f32 damage = base * rate;
+  damage *= bonus;
+  damage *= combo.unknown24;
+  BattleCharacter *source = combo.unknown78 != 0xff ? CharacterManager::get()->GetCharacterConst(combo.unknown78) : nullptr;
+  damage *= scale;
+  int directType = type + 3;
+  u32 value = unknown010(damage);
+  if (damage <= 1.0f) {
+    value = 1;
+  }
+
+  for (int i = 0, first = 0; i < 12; first += 8, i++) {
+    int bits = combo.unknown7a[i];
+    if (bits == 0) {
+      continue;
+    }
+    for (int j = 0; j < 8; j++) {
+      if (bits & (1 << j)) {
+        BattleCharacter *target = CharacterManager::get()->GetCharacterConst(first + j);
+        if (target != nullptr && !target->IsDead(0)) {
+          BattleCharacter::DIRECT_DAMAGE_DATA data;
+          u32 amount = value;
+          int damageType = directType;
+          if (!isSingle) {
+            f32 total = damage + combo.unknown08 * bonus;
+            amount = total <= 1.0f ? 1 : unknown010(total);
+            damageType = type;
+          }
+          data.unknown08 = damageType;
+          data.unknown0c = amount;
+          data.unknown10 = 0;
+          data.unknown11 = 0;
+          data.unknown12 = 0;
+          data.unknown00 = source;
+          target->NotifyDirectDamage(data);
+          if (isReaction) {
+            target->SetReaction(combo.unknown79 & 0xf, combo.unknown79 >> 4, nullptr, true, nullptr, nullptr);
+          }
+        } else {
+          bits &= ~(1 << j);
+        }
+      }
+    }
+    combo.unknown7a[i] = bits;
+  }
 }
 
 void ElementalComboManager::DeleteBallEffect(int attribute) {

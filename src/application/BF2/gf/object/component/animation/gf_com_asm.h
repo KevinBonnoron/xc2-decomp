@@ -54,6 +54,8 @@ struct MsgObjectNotifyAsmCallback : fw::Message {
 static_assert(offsetof(MsgObjectNotifyAsmCallback, unknown10) == 0x10, "");
 
 struct MsgObjectSetAsmPlaybackSpeed : fw::Message {
+  explicit MsgObjectSetAsmPlaybackSpeed(f32 speed) : fw::Message(MSG_OBJECT_UNKNOWN_16777287, 4), unknown08(speed), unknown0c(ANIM_LAYER_UNKNOWN_0) {}
+
   f32 unknown08;       // Inferred role: speed; original member name unknown.
   AnimLayer unknown0c; // Inferred role: layer; original member name unknown.
 };

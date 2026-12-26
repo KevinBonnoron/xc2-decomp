@@ -114,7 +114,8 @@ public:
       u16 unknown104_0 : 1; // Role and original member name unknown.
       u16 unknown104_1 : 1; // Inferred role: need permit; original member name unknown.
       u16 unknown104_2 : 2; // Inferred role: permit state; original member name unknown.
-      u16 : 3;
+      u16 : 2;
+      u16 unknown104_6 : 1; // Role and original member name unknown.
       u16 unknown104_7 : 1; // Role and original member name unknown.
       u16 unknown105_0 : 1; // Role and original member name unknown.
       u16 : 4;

@@ -97,7 +97,7 @@ public:
   u16 unknown44_5 : 1; // Inferred role: push reverse palette 2; original member name unknown.
   u16 unknown44_6 : 1; // Inferred role: push reverse palette 3; original member name unknown.
   u16 unknown44_7 : 1; // Inferred role: display battle UI; original member name unknown.
-  u16 : 1;
+  u16 unknown45_0 : 1; // Inferred role: the arts palette accepts input; original member name unknown.
   u16 unknown45_1 : 1; // Role and original member name unknown.
   u16 unknown45_2 : 1; // Role and original member name unknown.
   u16 : 5;

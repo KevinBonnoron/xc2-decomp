@@ -39,8 +39,8 @@ public:
     // Inferred role: clears the combo; original name unknown.
     void unknown002() {
       unknown00 = 0.0f;
-      unknown04 = 0.0f;
-      unknown08 = 0.0f;
+      unknown04 = 0;
+      unknown08 = 0;
       unknown0c = 0.0f;
       unknown10 = 0.0f;
       unknown14 = 0.0f;
@@ -59,17 +59,14 @@ public:
       unknown79 = 0;
       unknown86 = 0;
       unknown88_1 = false;
-      for (int i = 0; i < 4; i++) {
-        unknown82[i] = 0;
-      }
-      for (int i = 0; i < 8; i++) {
+      for (int i = 0; i < 12; i++) {
         unknown7a[i] = 0;
       }
     }
 
     f32 unknown00; // Role and original member name unknown.
-    f32 unknown04; // Role and original member name unknown.
-    f32 unknown08; // Role and original member name unknown.
+    u32 unknown04; // Inferred role: damage base against enemies; original member name unknown.
+    u32 unknown08; // Inferred role: damage added by each hit character; original member name unknown.
     f32 unknown0c; // Inferred role: rest time max; original member name unknown.
     f32 unknown10; // Inferred role: rest time; original member name unknown.
     f32 unknown14; // Inferred role: suspend ratio; original member name unknown.
@@ -86,8 +83,7 @@ public:
     u8 unknown77;       // Inferred role: rim bloom id; original member name unknown.
     u8 unknown78;       // Inferred role: character id, 0xff for none; original member name unknown.
     u8 unknown79;       // Role and original member name unknown.
-    u8 unknown7a[8];    // Inferred role: bit of each character which took part; original member name unknown.
-    u8 unknown82[4];    // Role and original member name unknown.
+    u8 unknown7a[12];   // Inferred role: bit of each character which took part; original member name unknown.
     u16 unknown86;      // Role and original member name unknown.
     u8 unknown88_0 : 1; // Inferred role: suspend; original member name unknown.
     u8 unknown88_1 : 1; // Role and original member name unknown.
@@ -112,6 +108,8 @@ public:
   void ResetElementalComboData();
   void Update(f32 time);
   void ElementalEffectProc();
+  void Rub(const ElementalComboManager &other, f32 rate);
+  void ElementalComboDamage(ELEMENTAL_COMBO_DATA &combo, f32 rate, f32 bonus, int type, bool isReaction, bool isSingle);
   void UpdateElement(ELEMENTAL_DATA &element, f32 time);
   void UpdateElementalComboEffect(f32 time);
   void DeleteBallEffect(int attribute);
