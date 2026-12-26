@@ -12,6 +12,15 @@ namespace ml {
 class DrCalcViewWork;
 struct MdsPosKeepData;
 
+// Inferred role: distance where the last lod starts to fade, shared by DrMdoCtlPos and DrResMdoSeamWrkInst; original name unknown.
+inline f32 unknown949(f32 limit) {
+  f32 fade = limit + limit * -0.8771f;
+  if (fade > 60.0f) {
+    fade = 60.0f;
+  }
+  return limit - fade;
+}
+
 class DrResMdoPos {
 public:
   enum Flag {

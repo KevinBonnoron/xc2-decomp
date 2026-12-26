@@ -1301,3 +1301,9 @@ of the anm IK solvers gave eight names that way.
 - **A sum far above can exchange two float registers.** `center = shift; center += position;` in place of `position + shift` fixed two registers 80 instructions further down (`DrMdoSmlShadowObj::setNodeInfo`, 555).
 - **Several constants or conversions at the top of a function follow the declaration order of their locals.** The order of the loads, or of the spill slots when the weights are equal, gives it back.
 - **Two sisters which are both open are written again together.** Taking the structure of the closest one for the other took `createAutoMdlRenderList` from 535 rows to 9 in one pass.
+- **The scope of a local can make a block.** A matrix declared before a loop, inside the guard of the loop, ends its lifetime in a block of its own. `DrResMdoSeamWrkInst::seachShadowInstMapRenderChild` (643) went from 24 differing
+  blocks to one. In `objPartsRenderMdl` (574) the scope of an argument struct decided the order of two byte stores, after every order of the statements had failed.
+- **An instruction pair repeated two or three times can be a small loop.** `for (int j = 0; j < 2; j++)` with the branch inside gave the render target pairs of `DrPixlMemMan::setupMemBuff`, which no pair of statements gave.
+- **A value stored again unchanged in its spill slot** is a variable carried around the loop: declared before it and assigned in the arm of the first turn.
+- **Compare the arguments of every call before the registers.** In a long draft a wrong variable hides among the register rows; the original itself passes a wrong height once in `setupMemBuff`.
+- **`bl` + `ret` where a tail call is possible** means that the caller and the callee have different return attributes: one returns a pointer, the other a reference.

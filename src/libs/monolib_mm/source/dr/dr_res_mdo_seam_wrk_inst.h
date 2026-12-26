@@ -156,7 +156,7 @@ public:
   bool chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg);
   bool objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos, const MdoArgSeamInst &arg);
   bool clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg);
-  void linkRenderMdlList(u32 index, MdoArgSeamInst &arg);
+  bool linkRenderMdlList(u32 index, MdoArgSeamInst &arg);
   void linkReadMdl();
   bool linkShadowRenderMdl(u32 index, DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl, f32 range);
   bool seachShadowInstMapRenderChild(DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl, const MdsPosRangeTreeData *tree);
@@ -227,9 +227,7 @@ public:
   u32 unknown158;                             // Inferred role: shadow cache flags; original member name unknown.
   u8 _15c[0x160 - 0x15c];
   DrResMdoPos **unknown160[3];                // Inferred role: render list heads per mdl entry, one list per render type; original member name unknown.
-  DrResMdoPos **unknown178;                   // Inferred role: allocated array per mdl entry, same kind as unknown160; original member name unknown.
-  DrResMdoPos **unknown180;                   // Inferred role: allocated array per mdl entry, same kind as unknown160; original member name unknown.
-  DrResMdoPos **unknown188;                   // Inferred role: allocated array per mdl entry, same kind as unknown160; original member name unknown.
+  DrResMdoPos **unknown178[3];                // Inferred role: render list tails per mdl entry, one list per render type; original member name unknown.
   u16 *unknown190;                            // Inferred role: allocated array of 2 bytes per mdl entry; original member name unknown.
   DrResMdoPntAlphaMan *m_drResMdoPntAlphaMan; // Inferred role: point alpha manager; original member name unknown.
   unknown002 *unknown1a0;                     // Inferred role: model infos; original member name unknown.

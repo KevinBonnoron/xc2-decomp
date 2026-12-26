@@ -22,6 +22,7 @@
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
 #include "dr/dr_res_mdo_pos.h"
+#include "dr/dr_res_mdo_pos_add_list.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_base.h"
@@ -213,11 +214,11 @@ void DrResMdoSeamWrkInst::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniform
   offset += matRes->unknown170 * 8;
   unknown160[2] = reinterpret_cast<DrResMdoPos **>(unknown58 + offset);
   offset += matRes->unknown170 * 8;
-  unknown178 = reinterpret_cast<DrResMdoPos **>(unknown58 + offset);
+  unknown178[0] = reinterpret_cast<DrResMdoPos **>(unknown58 + offset);
   offset += matRes->unknown170 * 8;
-  unknown180 = reinterpret_cast<DrResMdoPos **>(unknown58 + offset);
+  unknown178[1] = reinterpret_cast<DrResMdoPos **>(unknown58 + offset);
   offset += matRes->unknown170 * 8;
-  unknown188 = reinterpret_cast<DrResMdoPos **>(unknown58 + offset);
+  unknown178[2] = reinterpret_cast<DrResMdoPos **>(unknown58 + offset);
   offset += matRes->unknown170 * 8;
   unknown190 = reinterpret_cast<u16 *>(unknown58 + offset);
   offset += matRes->unknown170 * 2;
@@ -611,11 +612,6 @@ void DrResMdoSeamWrkInst::beginRenderList(u16 *textureFlags) {
   }
 }
 
-void DrResMdoSeamWrkInst::linkRenderMdlList(u32 index, MdoArgSeamInst &arg) {
-  unknown128 = unknown120[0];
-  chankRenderMdl(unknown128->m_mdsPosRangeTreeData + unknown128->unknown10[index], arg);
-}
-
 void DrResMdoSeamWrkInst::linkReadMdl() { unknown88 = 0; }
 
 void DrResMdoSeamWrkInst::linkReadMdl(u32 index) {
@@ -661,12 +657,32 @@ static u8 renderChildChunks(DrResMdoSeamWrkInst *self, const MdsPosRangeTreeData
   return flag & 1;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: clip test of a sub model against the view planes, used by objPartsRenderMdl (0x71008864ac). The test written in place gives 2 differing blocks.
+static bool isInViewPlane(DrCalcViewWork *view, const mm::Vec3 &center, f32 radius) { return view->m_drCalcClipWorkViewPlane.clipTest(center, radius); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: renders the sub model of a lod here or through the linked instance, used by objPartsRenderMdl (0x71008864ac). Written in place, as an `if` or a
+// conditional, the function has 573 instructions against 574.
+static bool renderSubMdl(DrResMdoSeamWrkInst *self, const u16 &index, MdoArgSeamInst &arg) {
+  if ((self->unknown18->unknown3e & 2) == 0) {
+    return self->chankRenderMdl(self->unknown128->m_mdsPosRangeTreeData + self->unknown128->unknown10[index], arg);
+  }
+  return self->m_drResMdoSeamWrkInst->linkRenderMdlList(index, arg);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: sets the per lod values of a sub model argument, used by objPartsRenderMdl (0x71008864ac). The assignments written in place give 2 differing blocks.
+static void setLodArg(MdoArgSeamInst &sub, f32 range, s32 alpha, bool render) {
+  sub.unknown00 = alpha;
+  sub.unknown04 = render;
+  sub.unknown08 = range;
+}
+
 bool DrResMdoSeamWrkInst::chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
   DrCalcViewWork *viewWork = unknown1c0;
-  f32 x = viewWork->unknown400.x - tree->unknown00[0];
-  f32 y = viewWork->unknown400.y - tree->unknown00[1];
-  f32 z = viewWork->unknown400.z - tree->unknown00[2];
-  if (x * x + y * y + z * z > tree->unknown10) {
+  mm::Vec3 diff = viewWork->unknown400 - *reinterpret_cast<const mm::Vec3 *>(tree->unknown00);
+  if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z > tree->unknown10) {
     return false;
   }
   if (!viewWork->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c)) {
@@ -678,6 +694,262 @@ bool DrResMdoSeamWrkInst::chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArg
     result = clipRenderMdl(tree, arg) | isRender;
   }
   return result;
+}
+
+bool DrResMdoSeamWrkInst::objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos, const MdoArgSeamInst &arg) {
+  const DrMdoCtlPos::unknown018 *range = unknown30 + keep->unknown5c;
+  const DrMdoCtlPos::unknown019 *lods = unknown38 + (range->unknown00 & 0x0fffffff);
+  s32 count = range->unknown04;
+  if (count > 0) {
+    bool found = false;
+    bool isFar = true;
+    DrCalcViewWork *view = unknown1c0;
+    const DrMdoCtlPos::unknown019 *lod = lods;
+    f32 dx = view->unknown400.x - keep->unknown00.rows[3][0];
+    f32 dy = view->unknown400.y - keep->unknown00.rows[3][1];
+    f32 dz = view->unknown400.z - keep->unknown00.rows[3][2];
+    f32 distance = dx * dx + dy * dy + dz * dz;
+    for (s32 i = 0; i < count; i++, lod++) {
+      f32 limit = lod->unknown04;
+      if (!(distance <= limit * limit)) {
+        continue;
+      }
+      isFar = false;
+      found = true;
+      u32 mdl = lod->unknown08;
+      if (mdl & 0x80000000) {
+        if (!isSubMdl(mdl & 0x7fffffff)) {
+          continue;
+        }
+        if (!isInViewPlane(view, *reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c)) {
+          return true;
+        }
+        MdoArgSeamInst sub;
+        u32 flags = pos->unknown1e;
+        if (!(flags & 0x200) || unknown1c0->unknown9aa) {
+          pos->unknown22 = i;
+        } else if (!(flags & 0x100) && pos->unknown22 != i) {
+          flags |= 0x100;
+          pos->unknown1e = flags;
+          pos->unknown21 = 0;
+        }
+        s32 alpha = 0;
+        bool isFade = false;
+        if (flags & 0x100) {
+          if (unknown1c0->unknown9aa) {
+            pos->setAddAlphaCnt(0xff);
+          } else {
+            pos->setAddAlphaCnt(0xf);
+          }
+          if (pos->unknown21 == 0xff) {
+            alpha = 0;
+          } else {
+            isFade = true;
+            alpha = pos->unknown21;
+          }
+        }
+        setLodArg(sub, limit, alpha, true);
+        sub.unknown0c = arg.unknown0c;
+        sub.m_drResMdoInstAnmObj = arg.m_drResMdoInstAnmObj;
+        sub.m_drCalcClipMan = arg.m_drCalcClipMan;
+        if (unknown18->unknown3e & 2) {
+          m_drResMdoSeamWrkInst->linkRenderMdlList(keep->unknown60, sub);
+        } else {
+          chankRenderMdl(unknown128->m_mdsPosRangeTreeData + unknown128->unknown10[keep->unknown60], sub);
+        }
+        if (isFade) {
+          const DrMdoCtlPos::unknown019 *old = unknown38 + range->unknown00 + pos->unknown22;
+          u32 oldMdl = old->unknown08;
+          if (!(oldMdl & 0x80000000) && (unknownd0[oldMdl >> 5] & (1 << (oldMdl & 31)))) {
+            unknownb0[oldMdl >> 5] |= 1 << (oldMdl & 31);
+            pos->unknown1c = old->unknown08;
+            pos->unknown1e &= ~0x400;
+            if (unknown160[0][old->unknown08] == nullptr) {
+              unknown160[0][old->unknown08] = pos;
+            } else {
+              unknown178[0][old->unknown08]->m_drResMdoPos = pos;
+            }
+            unknown178[0][old->unknown08] = pos;
+            unknown190[old->unknown08]++;
+            unknown74++;
+            pos->m_drResMdoPos = nullptr;
+            pos->unknown1e |= 0x200;
+            return true;
+          }
+          pos->unknown22 = i;
+          pos->unknown1e &= ~0x100;
+          pos->unknown21 = 0xff;
+        } else {
+          pos->unknown21 = 0xff;
+          pos->unknown22 = i;
+          pos->unknown1e &= ~0x100;
+        }
+        pos->unknown1e |= 0x200;
+        return true;
+      }
+      if (!(unknownd0[mdl >> 5] & (1 << (mdl & 31)))) {
+        continue;
+      }
+      if (!view->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c) ||
+          !arg.m_drCalcClipMan->testPlaneClip(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c)) {
+        if (arg.unknown00 == 0) {
+          if (count - 1 == i && !(distance <= unknown949(limit) * unknown949(limit))) {
+            pos->unknown21 = 0;
+          } else {
+            pos->unknown21 = 0xff;
+          }
+        } else {
+          pos->unknown21 = 0xff;
+        }
+        pos->unknown22 = i;
+        pos->unknown1e &= ~0x300;
+        return true;
+      }
+      unknownb0[lod->unknown08 >> 5] |= 1 << (lod->unknown08 & 31);
+      if (i == 0) {
+        u32 bit = m_mdoWrkMatRes->unknown170 + lod->unknown08;
+        unknownb0[bit >> 5] |= 1 << (bit & 31);
+      }
+      bool isFull = true;
+      if (count - 1 == i && arg.unknown00 == 0) {
+        if (distance <= unknown949(limit) * unknown949(limit)) {
+          if (!unknown1c0->unknown9aa) {
+            pos->setAddAlphaCnt(0xf);
+            isFull = pos->unknown21 == 0xff;
+          } else {
+            pos->unknown1e &= ~0x300;
+          }
+        } else if (pos->setSubAlphaCnt(0xf) && !unknown1c0->unknown9aa) {
+          isFull = false;
+        } else {
+          pos->unknown1e &= ~0x300;
+          return true;
+        }
+      }
+      u32 flags = pos->unknown1e;
+      if (arg.unknown00 == 0 && (flags & 0x200) && !unknown1c0->unknown9aa) {
+        if (!(flags & 0x100) && pos->unknown22 != i) {
+          flags |= 0x100;
+          pos->unknown1e = flags;
+          pos->unknown21 = 0;
+        }
+      } else {
+        flags &= ~0x100;
+        pos->unknown22 = i;
+        pos->unknown1e = flags;
+      }
+      bool isSet = true;
+      if (flags & 0x100) {
+        if (unknown1c0->unknown9aa) {
+          pos->setAddAlphaCnt(0xff);
+        } else {
+          pos->setAddAlphaCnt(0xf);
+        }
+        if (pos->unknown21 == 0xff) {
+          flags = pos->unknown1e & ~0x100;
+          pos->unknown1e = flags;
+          pos->unknown22 = i;
+          pos->unknown1c = lod->unknown08;
+        } else {
+          isSet = false;
+          MdoArgSeamInst sub;
+          s32 last = pos->unknown22;
+          pos->unknown1c = lod->unknown08;
+          flags = pos->unknown1e;
+          if (last == -1) {
+            isFull = false;
+            pos->unknown1e = flags & ~0x400;
+          } else {
+            pos->unknown1e = flags | 0x400;
+            const DrMdoCtlPos::unknown019 *old = lods + last;
+            bool release = false;
+            u32 oldMdl = old->unknown08;
+            if (oldMdl & 0x80000000) {
+              if (!isSubMdl(oldMdl & 0x7fffffff)) {
+                release = true;
+              } else {
+                setLodArg(sub, old->unknown04, pos->unknown21, false);
+                sub.unknown0c = arg.unknown0c;
+                sub.m_drResMdoInstAnmObj = arg.m_drResMdoInstAnmObj;
+                release = !renderSubMdl(this, keep->unknown60, sub);
+                isFull = false;
+              }
+            } else if (!(unknownd0[oldMdl >> 5] & (1 << (oldMdl & 31)))) {
+              release = true;
+            } else {
+              DrResMdoPos *add = unknown138->createAdd();
+              if (add == nullptr) {
+                release = true;
+              } else {
+                unknownb0[old->unknown08 >> 5] |= 1 << (old->unknown08 & 31);
+                add->copy(pos);
+                add->unknown1c = old->unknown08;
+                if (unknown160[0][old->unknown08] == nullptr) {
+                  unknown160[0][old->unknown08] = add;
+                } else {
+                  unknown178[0][old->unknown08]->m_drResMdoPos = add;
+                }
+                unknown178[0][old->unknown08] = add;
+                add->m_drResMdoPos = nullptr;
+                unknown190[old->unknown08]++;
+                unknown74++;
+                add->unknown1e = (add->unknown1e & 63999) | 0x200;
+                isFull = false;
+              }
+            }
+            if (release) {
+              pos->unknown1e &= ~0x500;
+              pos->unknown22 = i;
+              pos->unknown21 = 0xff;
+              isFull = true;
+            }
+          }
+        }
+      } else {
+        pos->unknown22 = i;
+        if (isFull) {
+          pos->unknown21 = 0xff;
+        }
+        pos->unknown1c = lod->unknown08;
+      }
+      if (isSet) {
+        pos->unknown1e = flags & ~0x400;
+      }
+      int list;
+      if (arg.unknown00 == 0) {
+        list = !isFull || !(arg.unknown0c >= distance) ? 1 : 2;
+      } else {
+        if (arg.unknown04) {
+          pos->unknown21 = arg.unknown00;
+          list = 2;
+        } else {
+          pos->unknown21 = arg.unknown00;
+          list = 0;
+        }
+      }
+      if (unknown160[list][lod->unknown08] == nullptr) {
+        unknown160[list][lod->unknown08] = pos;
+      } else {
+        unknown178[list][lod->unknown08]->m_drResMdoPos = pos;
+      }
+      pos->m_drResMdoPos = nullptr;
+      unknown178[list][lod->unknown08] = pos;
+      unknown190[lod->unknown08]++;
+      unknown74++;
+      pos->unknown1e |= 0x200;
+      return true;
+    }
+    if (isFar) {
+      pos->unknown21 = 0;
+      pos->unknown1e &= ~0x300;
+      pos->unknown22 = -1;
+    }
+    return found;
+  }
+  pos->unknown21 = 0;
+  pos->unknown1e &= ~0x300;
+  pos->unknown22 = -1;
+  return false;
 }
 
 bool DrResMdoSeamWrkInst::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
@@ -711,6 +983,11 @@ bool DrResMdoSeamWrkInst::clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgS
     }
   }
   return isRender;
+}
+
+bool DrResMdoSeamWrkInst::linkRenderMdlList(u32 index, MdoArgSeamInst &arg) {
+  unknown128 = unknown120[0];
+  return chankRenderMdl(unknown128->m_mdsPosRangeTreeData + unknown128->unknown10[index], arg);
 }
 
 void DrResMdoSeamWrkInst::seachShadowCheck(DrResMdoInstAnmObj *anm) {
