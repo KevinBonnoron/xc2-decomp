@@ -659,7 +659,7 @@ void ElementalComboManager::ResetElement(int attribute) {
     element.unknown0c = 0;
     element.unknownb8 = -1;
     element.unknownb9 = 0;
-    element.unknownba = ELEMENTAL_STAGE_NONE;
+    element.unknownba = ELEMENTAL_STAGE_UNKNOWN_3;
     __builtin_memset(element.unknown14, 0, sizeof(element.unknown14));
     __builtin_memset(element.unknown64, 0, sizeof(element.unknown64));
     element.unknownbb = i;

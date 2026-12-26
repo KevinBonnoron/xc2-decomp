@@ -12,7 +12,7 @@ namespace btl {
 
 constexpr int ELEMENTAL_COMBO_COUNT = 3;
 constexpr int ELEMENTAL_ATTACK_COUNT = 20;
-constexpr int ELEMENTAL_STAGE_NONE = 3;
+constexpr int ELEMENTAL_STAGE_UNKNOWN_3 = 3; // Inferred role: no stage; original name unknown.
 
 class ElementalComboManager {
 public:
@@ -26,7 +26,7 @@ public:
       unknownb4 = 0;
       unknownb8 = -1;
       unknownb9 = 0;
-      unknownba = ELEMENTAL_STAGE_NONE;
+      unknownba = ELEMENTAL_STAGE_UNKNOWN_3;
       unknownbb = 0;
       unknown10 = 0;
       __builtin_memset(unknown14, 0, sizeof(unknown14));

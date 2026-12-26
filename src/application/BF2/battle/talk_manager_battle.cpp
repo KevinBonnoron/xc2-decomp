@@ -239,7 +239,7 @@ void TalkManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
 bool TalkManager::CheckPriority(gf::GF_OBJ_HANDLE *handle, int priority, bool isExcludeSame) const { return CheckPriority(GetRegisterDataConst(handle), priority, isExcludeSame); }
 
 int TalkManager::GetBdatDef(int type) const {
-  if (type >= VOICE_TYPE_NONE && type < VOICE_TYPE_COUNT) {
+  if (type >= VOICE_TYPE_UNKNOWN_0 && type < VOICE_TYPE_COUNT) {
     return s_bdatDefs[type];
   }
 

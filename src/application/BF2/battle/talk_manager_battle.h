@@ -29,13 +29,13 @@ public:
     TRIGGER_STRIKE_DAMAGE = 20,
     TRIGGER_UNKNOWN_4 = 4,   // Inferred role: a reaction starts, with the reaction id; original name unknown.
     TRIGGER_UNKNOWN_10 = 10, // Inferred role: the party gauge reaches a new stage; original name unknown.
-    TRIGGER_UNKNOWN_1C = 28, // Inferred role: blade guard, one less for a player; original name unknown.
+    TRIGGER_UNKNOWN_28 = 28, // Inferred role: blade guard, one less for a player; original name unknown.
     TRIGGER_ENEMY_WIN = 26,
-    TRIGGER_UNKNOWN_2B = 43, // Inferred role: first of three triggers raised when the character gets the hate, one per custom voice slot; original name unknown.
+    TRIGGER_UNKNOWN_43 = 43, // Inferred role: first of three triggers raised when the character gets the hate, one per custom voice slot; original name unknown.
   };
 
   enum VOICE_TYPE {
-    VOICE_TYPE_NONE,
+    VOICE_TYPE_UNKNOWN_0, // Inferred role: no voice type; original name unknown.
     VOICE_TYPE_DRIVER,
     VOICE_TYPE_BLADE,
     VOICE_TYPE_ENEMY,

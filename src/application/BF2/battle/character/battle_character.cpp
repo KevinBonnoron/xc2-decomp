@@ -2,6 +2,7 @@
 
 #include <float.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "anm/anm_qs_transform.h"
@@ -97,6 +98,7 @@ constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 constexpr int ACTION_FLAGS_SLIDE = 0x3c000;
 constexpr int ACTION_FLAGS_UNKNOWN_3F020 = 0x3f020; // Inferred role: actions without fly height; original name unknown.
 constexpr int ENHANCE_CRITICAL_DAMAGE_UNKNOWN_2E = 0x2e;
+constexpr int ANIM_SPECIAL_PROC_TYPE_UNKNOWN_1 = 1;
 constexpr int ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2 = 2;
 constexpr f32 LAND_HEIGHT_NONE = -2999.0f;
 constexpr int BUFF_EFFECT_TARGET_LOCK = 8;
@@ -2680,7 +2682,7 @@ void BattleCharacter::RegisterBladeGuardCommand() {
   if (command != nullptr) {
     static_cast<act_cmd::BLADE_GUARD *>(command)->Initialize();
   }
-  TalkManager::TRIGGER trigger = static_cast<TalkManager::TRIGGER>(TalkManager::TRIGGER_UNKNOWN_1C - m_player);
+  TalkManager::TRIGGER trigger = static_cast<TalkManager::TRIGGER>(TalkManager::TRIGGER_UNKNOWN_28 - m_player);
   TalkManager::get()->NotifyTrigger(unknownf7d, trigger, 0, 0);
 }
 
@@ -3308,7 +3310,7 @@ void BattleCharacter::NotifyGetHateTarget(int id, bool isFirst) {
     if (GetCustomVoiceData(4, &index) == nullptr) {
       return;
     }
-    if (TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(TalkManager::TRIGGER_UNKNOWN_2B + index), 0, 0)) {
+    if (TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(TalkManager::TRIGGER_UNKNOWN_43 + index), 0, 0)) {
       SetCustomVoiceEndFlag(4, true);
     }
   }
@@ -5239,6 +5241,99 @@ void BattleCharacter::RegisterAlphaAnimation(ALPHA_PROC_ID id, f32 rate, f32 tim
       AlphaAnimation(static_cast<ALPHA_PROC_ID>(i));
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The arts animations of the two arts actions. BattleCharacter::RegisterAnimSpecialProc (0x71000281c8). Forms tried without the helper with separate returns, written in the
+// function: the condition as one expression (three operand orders), two conditional expressions, a switch setting a flag (two forms) and a helper returning the comparisons.
+static inline bool isWeaponArtsAnimation(BattleCharacter::ACTION_ID actionId, BattleCharacter::ANIM_ID animId) {
+  switch (actionId) {
+  case BattleCharacter::ACTION_ID_ARTS:
+    if (animId == BattleCharacter::ANIM_ID_UNKNOWN_13) {
+      return true;
+    }
+    break;
+  case BattleCharacter::ACTION_ID_BLADE_ARTS:
+    if (animId == BattleCharacter::ANIM_ID_UNKNOWN_20) {
+      return true;
+    }
+    break;
+  default:
+    break;
+  }
+  return false;
+}
+
+bool BattleCharacter::RegisterAnimSpecialProc(ANIM_ID animId, int a, int b) {
+  const ACTION_ID actionId = static_cast<ACTION_ID>(unknown107c);
+  int type = 0;
+  if (m_player && unknowncc8 == 1 && actionId == ACTION_ID_ARTS && animId == ANIM_ID_UNKNOWN_13 && b == 1) {
+    int slot = unknown108c;
+    ARTS_DATA data;
+    GetSlotArtsData(data, slot, false, -1);
+    if (data.unknown02_6 == ARTS_DATA::DATA_TYPE_DRIVER && data.unknownbc == 1 && (data.unknown08_5 == 1 || data.unknown08_5 == 17) && data.unknown08_0 == 4) {
+      unknowndc8 = 6;
+      unknowndcc = 40;
+      type = ANIM_SPECIAL_PROC_TYPE_UNKNOWN_1;
+    }
+  }
+  if (type == 0 && gf::GfDataWeapon::getAsmWeaponType(unknownf7f) == 15 && isWeaponArtsAnimation(actionId, animId) && b == 1) {
+    bool isBall = false;
+    {
+      int slot = unknown108c;
+      ARTS_DATA data;
+      GetSlotArtsData(data, slot, false, -1);
+      isBall = data.unknown10_0 != 0 && Bdat::getFlagVal(gf::GfDataBdat::getFP(gf::BDAT_BTL_BULLET), "Flag", data.unknown10_0, "Ball");
+    }
+    if (isBall) {
+      mm::mtl::FixStr<32> name;
+      name.format("%02d_arts_%02d_01", 15, a);
+      const char *appendix = static_cast<const char *>(GetAnimationAppendix(name.c_str()));
+      if (appendix != nullptr) {
+        mm::mtl::FixStr<256> text(appendix);
+        for (int i = 0; i < 2; i++) {
+          static const char *const keys[] = {"st=", "ed="};
+          int pos = text.unknown003(keys[i]);
+          if (pos == -1) {
+            break;
+          }
+          int keyLength = strlen(keys[i]);
+          int end = text.unknown005(',', pos);
+          if (end == -1) {
+            end = text.length();
+          }
+          mm::mtl::FixStr<256> value;
+          if (!text.empty()) {
+            int start = pos + keyLength;
+            int num = end - start;
+            if (num == -1) {
+              num = text.length() - start;
+            }
+            text.unknown001(value, start, num);
+          }
+          switch (i) {
+          case 0:
+            unknowndc8 = atoi(value.c_str());
+            break;
+          case 1:
+            unknowndcc = atoi(value.c_str());
+            break;
+          }
+        }
+      }
+      type = ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2;
+    }
+  }
+  if (type == 0) {
+    unknowndc7_0 = 0;
+    unknowndc7_3 = 0;
+    return false;
+  }
+  unknowndc4 = animId;
+  unknowndc5 = a;
+  unknowndc6 = b;
+  unknowndc7_0 = type;
+  return true;
 }
 
 void BattleCharacter::DeleteAnimSpecialProc() {

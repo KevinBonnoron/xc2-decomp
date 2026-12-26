@@ -51,9 +51,9 @@ struct ARTS_DATA {
   u64 unknown04_0 : 11; // Inferred role: caption id; original member name unknown.
   u64 unknown05_3 : 14; // Inferred role: total damage rate; original member name unknown.
   u64 unknown07_1 : 7;  // Inferred role: start recast; original member name unknown.
-  u64 : 5;
-  u64 unknown08_5 : 6; // Role and original member name unknown.
-  u64 unknown09_3 : 5; // Inferred role: hit count; original member name unknown.
+  u64 unknown08_0 : 5;  // Role and original member name unknown.
+  u64 unknown08_5 : 6;  // Role and original member name unknown.
+  u64 unknown09_3 : 5;  // Inferred role: hit count; original member name unknown.
   u64 : 3;
   u64 unknown0a_3 : 4; // Inferred role: attribute; original member name unknown.
   u64 : 5;
@@ -89,7 +89,14 @@ struct ARTS_DATA {
   HIT_DATA unknown30[16];                 // Inferred role: hit data; original member name unknown.
   LEVEL_DATA unknown90[ARTS_LEVEL_COUNT]; // Inferred role: level data; original member name unknown.
   u8 _b4[0xb8 - 0xb4];
-  const char *unknownb8[3]; // Inferred role: special camera names (driver, blade, finish); original member name unknown.
+  // DataManager::CacheArtsData fills these bytes by data type.
+  union {
+    const char *unknownb8[3]; // Inferred role: special camera names (driver, blade, finish); original member name unknown.
+    struct {
+      u8 _b8[0xbc - 0xb8];
+      u8 unknownbc; // Inferred role: the "Driver" column of the driver arts; original member name unknown.
+    };
+  };
   u8 _d0[0xd3 - 0xd0];
   u8 unknownd3; // Inferred role: camera fade frame; original member name unknown.
   u8 _d4[0xd8 - 0xd4];

@@ -651,6 +651,7 @@ public:
   f32 GetAnimationMoveDistance();
   void SetIKData(const ARTS_DATA &data);
   void StrikeDamageProc();
+  bool RegisterAnimSpecialProc(ANIM_ID animId, int, int);
   void NotifyStrikeDamage(int);
   void NotifyDirectDamage(const DIRECT_DAMAGE_DATA &data);
   void ResetAlphaRate(int alpha);
@@ -871,15 +872,17 @@ public:
   u8 unknowndb4_7 : 1; // Role and original member name unknown.
   u8 unknowndb5;       // Inferred role: turn direction reserved; original member name unknown.
   u8 _db6[0xdb8 - 0xdb6];
-  f32 unknowndb8;       // Inferred role: IK weight; original member name unknown.
-  f32 unknowndbc;       // Inferred role: IK height; original member name unknown.
-  u32 unknowndc0_0 : 7; // Inferred role: IK id; original member name unknown.
-  u32 unknowndc0_7 : 4; // Inferred role: IK start number; original member name unknown.
-  u32 unknowndc1_3 : 8; // Inferred role: IK start frame; original member name unknown.
-  u32 unknowndc2_3 : 4; // Inferred role: IK end number; original member name unknown.
-  u32 unknowndc2_7 : 8; // Inferred role: IK end frame; original member name unknown.
-  u32 unknowndc3_7 : 1; // Inferred role: IK flag; original member name unknown.
-  u8 _dc4[0xdc7 - 0xdc4];
+  f32 unknowndb8;                  // Inferred role: IK weight; original member name unknown.
+  f32 unknowndbc;                  // Inferred role: IK height; original member name unknown.
+  u32 unknowndc0_0 : 7;            // Inferred role: IK id; original member name unknown.
+  u32 unknowndc0_7 : 4;            // Inferred role: IK start number; original member name unknown.
+  u32 unknowndc1_3 : 8;            // Inferred role: IK start frame; original member name unknown.
+  u32 unknowndc2_3 : 4;            // Inferred role: IK end number; original member name unknown.
+  u32 unknowndc2_7 : 8;            // Inferred role: IK end frame; original member name unknown.
+  u32 unknowndc3_7 : 1;            // Inferred role: IK flag; original member name unknown.
+  u8 unknowndc4;                   // Inferred role: animation of the special proc; original member name unknown.
+  u8 unknowndc5;                   // Role and original member name unknown.
+  u8 unknowndc6;                   // Role and original member name unknown.
   u8 unknowndc7_0 : 3;             // Inferred role: animation special proc type; original member name unknown.
   u8 unknowndc7_3 : 5;             // Inferred role: animation special proc value; original member name unknown.
   u32 unknowndc8;                  // Inferred role: animation special proc start; original member name unknown.
