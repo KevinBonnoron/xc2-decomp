@@ -20,6 +20,7 @@ class NvmshAcObj;
 
 namespace gf {
 struct GF_OBJ_HANDLE;
+class EnviromentSensor;
 class GfComEffectCaster;
 class GfComProperty;
 class GfObj;
@@ -138,8 +139,20 @@ public:
   };
 
   struct AI_ACTION_DATA {
-    u8 unknown00;  // Inferred role: action; original member name unknown.
+    int unknown00; // Inferred role: action; original member name unknown.
     int unknown04; // Inferred role: target; original member name unknown.
+  };
+
+  struct AI_MOVE_TARGET_PARAM {
+    gf::GF_OBJ_HANDLE *unknown00; // Inferred role: target handle; original member name unknown.
+    mm::Vec3 unknown10;           // Inferred role: position used without a target; original member name unknown.
+    mm::Vec3 unknown20;           // Inferred role: second position; original member name unknown.
+    int unknown30;                // Role and original member name unknown.
+    u8 unknown34;                 // Inferred role: action; original member name unknown.
+    int unknown38;                // Inferred role: action target; original member name unknown.
+    f32 unknown3c;                // Inferred role: scout time; original member name unknown.
+    int unknown40;                // Role and original member name unknown.
+    u8 unknown44;                 // Role and original member name unknown.
   };
 
   struct HEALER_ENHANCE_PARAM {
@@ -169,6 +182,34 @@ public:
     MOVE_TYPE unknown08;          // Inferred role: move type; original member name unknown.
     const mm::Vec3 *unknown10;    // Inferred role: position; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown18; // Inferred role: target handle; original member name unknown.
+  };
+
+  // Inferred role: input and result of CheckValidPosition; original type name unknown.
+  struct CHECK_VALID_POS_DATA {
+    CHECK_VALID_POS_DATA(const mm::Vec3 &position, f32 time) : unknown59(false) {
+      unknown10 = position;
+      unknown20 = position;
+      unknown40 = 1.5f;
+      unknown44 = 0.5f;
+      unknown48 = time;
+      unknown4c = 0.5f;
+      unknown50 = 8;
+      unknown54 = 10;
+      unknown58 = false;
+    }
+
+    mm::Vec3 unknown00; // Inferred role: result position; original member name unknown.
+    mm::Vec3 unknown10; // Inferred role: target position; original member name unknown.
+    mm::Vec3 unknown20; // Inferred role: start position; original member name unknown.
+    mm::Vec3 unknown30; // Inferred role: direction; original member name unknown.
+    f32 unknown40;      // Role and original member name unknown.
+    f32 unknown44;      // Role and original member name unknown.
+    f32 unknown48;      // Inferred role: time; original member name unknown.
+    f32 unknown4c;      // Role and original member name unknown.
+    int unknown50;      // Role and original member name unknown.
+    int unknown54;      // Role and original member name unknown.
+    bool unknown58;     // Role and original member name unknown.
+    bool unknown59;     // Inferred role: the direction is set; original member name unknown.
   };
 
   BattleCharacter();
@@ -236,13 +277,13 @@ public:
   void RegisterBladeGuardCommand();
   void SetExitBattle(bool, bool);
   void ActionCommandEndBladeArts();
-  void SetAnimation(ANIM_ID animId, bool, int, int, bool, bool);
+  int SetAnimation(ANIM_ID animId, bool, int, int, bool, bool);
   void StartFullBurst(int value);
   CharacterParameter *GetCharacterParameter(bool);
   bool IsControlCharacter() const;
   bool AI_Warp(ACTION_ID action);
   bool CheckWarp(ACTION_ID action, mm::Vec3 &position, bool &isDirect);
-  void SetWarp(const mm::Vec3 &position, bool isDirect, f32 time);
+  bool SetWarp(const mm::Vec3 &position, bool isDirect, f32 time);
   void SetLimitHP(int limit);
   bool IsControlCharacterGroup() const;
   bool IsDead(u32 flags) const;
@@ -494,6 +535,18 @@ public:
   bool IsSlide(bool isIgnoreBladeChange) const;
   f32 GetLandHeight() const;
   bool IsEnableRecastSpAttack() const;
+  bool CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo);
+  bool CheckFightCombo(gf::GF_OBJ_HANDLE *handle, int reaction, bool isUnknown, int &fightCombo);
+  bool CheckValidPosition(CHECK_VALID_POS_DATA &data) const;
+  bool IsEnableArtsHeight(bool isBuddy) const;
+  void AddFriendKizuna(f32 kizuna);
+  f32 GetKizunaMoveSpeedRate() const;
+  void SetAiMoveTarget(const AI_MOVE_TARGET_PARAM &param);
+  const gf::EnviromentSensor *GetEnviromentSensor() const;
+  void ActionBladeGuard();
+  void ActionBreak();
+  void SetWarpDirect(const mm::Vec3 &position);
+  bool AI_KizunaMax(ACTION_ID actionId);
   void WarpMirrorCopy();
   bool SetBlow(const mm::Vec3 &direction, f32 horizontalRate, f32 verticalRate, f32 time);
   f32 GetPosLandHeight(const mm::Vec3 &position, f32, f32) const;
@@ -661,14 +714,17 @@ public:
   u64 : 1;
   u64 unknownf90_7 : 1; // Role and original member name unknown.
   u64 unknownf91_0 : 1; // Role and original member name unknown.
-  u64 : 2;
+  u64 unknownf91_1 : 1; // Inferred role: ends the current action animation; original member name unknown.
+  u64 : 1;
   u64 unknownf91_3 : 1; // Role and original member name unknown.
   u64 unknownf91_4 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf91_6 : 1; // Role and original member name unknown.
   u64 : 2;
   u64 unknownf92_1 : 1; // Role and original member name unknown.
-  u64 : 12;
+  u64 : 4;
+  u64 unknownf92_6 : 1; // Inferred role: the kizuna is at its maximum stage; original member name unknown.
+  u64 : 7;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
   u64 : 9;
   u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
@@ -749,25 +805,41 @@ public:
   f32 unknown1108[7];                           // Inferred role: enhance timers; original member name unknown.
   CharacterParameter::ENHANCE_DATA unknown1124; // Inferred role: last satisfied enhance; original member name unknown.
   u8 unknown112c;                               // Role and original member name unknown.
-  u8 _112d[0x1160 - 0x112d];
+  u8 _112d[0x1130 - 0x112d];
+  gf::GF_OBJ_HANDLE *unknown1130; // Inferred role: AI target handle; original member name unknown.
+  u8 _1138[0x1140 - 0x1138];
+  mm::Vec3 unknown1140;       // Inferred role: AI target position; original member name unknown.
+  mm::Vec3 unknown1150;       // Inferred role: second AI position; original member name unknown.
   AI_ACTION_DATA unknown1160; // Inferred role: AI action; original member name unknown.
-  u8 _1168[0x1174 - 0x1168];
-  f32 unknown1174; // Inferred role: AI scout time; original member name unknown.
-  int unknown1178; // Inferred role: AI state; original member name unknown.
+  int unknown1168;            // Role and original member name unknown.
+  int unknown116c;            // Role and original member name unknown.
+  int unknown1170;            // Role and original member name unknown.
+  f32 unknown1174;            // Inferred role: AI scout time; original member name unknown.
+  int unknown1178;            // Inferred role: AI state; original member name unknown.
   u8 _117c[0x1180 - 0x117c];
   u32 unknown1180; // Inferred role: AI flags; original member name unknown.
-  u8 _1184[0x11cc - 0x1184];
+  u8 _1184[0x1190 - 0x1184];
+  f32 unknown1190; // Inferred role: AI timer; original member name unknown.
+  u8 _1194[0x1198 - 0x1194];
+  f32 unknown1198; // Inferred role: AI timer; original member name unknown.
+  f32 unknown119c; // Inferred role: AI timer; original member name unknown.
+  f32 unknown11a0; // Inferred role: AI timer; original member name unknown.
+  u8 _11a4[0x11cc - 0x11a4];
   f32 unknown11cc; // Inferred role: stop AI time; original member name unknown.
-  u8 _11d0[0x11d8 - 0x11d0];
+  f32 unknown11d0; // Inferred role: AI timer; original member name unknown.
+  u8 _11d4[0x11d8 - 0x11d4];
   int unknown11d8; // Inferred role: stamp; original member name unknown.
-  u8 _11dc[0x11de - 0x11dc];
-  u8 unknown11de; // Inferred role: AI warp retry count; original member name unknown.
+  u16 unknown11dc; // Role and original member name unknown.
+  u8 unknown11de;  // Inferred role: AI warp retry count; original member name unknown.
   u8 _11df[0x11e0 - 0x11df];
   u16 unknown11e0; // Inferred role: blade support condition flags; original member name unknown.
   u16 : 9;
   u16 unknown11e3_1 : 1; // Role and original member name unknown.
   u16 unknown11e3_2 : 1; // Inferred role: use navi flag; original member name unknown.
   u16 unknown11e3_3 : 1; // Inferred role: battle opening flag; original member name unknown.
+  u16 : 2;
+  u16 unknown11e3_6 : 1; // Role and original member name unknown.
+  u16 unknown11e3_7 : 1; // Role and original member name unknown.
   u8 _11e4[0x11f0 - 0x11e4];
 };
 
@@ -865,7 +937,11 @@ static_assert(offsetof(BattleCharacter, unknown1103) == 0x1103, "");
 static_assert(offsetof(BattleCharacter, unknown1108) == 0x1108, "");
 static_assert(offsetof(BattleCharacter, unknown1124) == 0x1124, "");
 static_assert(offsetof(BattleCharacter, unknown112c) == 0x112c, "");
+static_assert(offsetof(BattleCharacter, unknown1130) == 0x1130, "");
+static_assert(offsetof(BattleCharacter, unknown1140) == 0x1140, "");
 static_assert(offsetof(BattleCharacter, unknown1160) == 0x1160, "");
+static_assert(offsetof(BattleCharacter, unknown1170) == 0x1170, "");
+static_assert(sizeof(BattleCharacter::AI_MOVE_TARGET_PARAM) == 0x50, "");
 static_assert(offsetof(BattleCharacter, unknown1174) == 0x1174, "");
 static_assert(offsetof(BattleCharacter, unknown1178) == 0x1178, "");
 static_assert(offsetof(BattleCharacter, unknown1180) == 0x1180, "");

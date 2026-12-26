@@ -1,4 +1,5 @@
 #include "battle/character/battle_character.h"
+#include "fw/fw_camera.h"
 #include "fw/fw_pad.h"
 
 #include <float.h>
@@ -35,6 +36,7 @@
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_sound.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
@@ -1187,7 +1189,7 @@ bool BattleCharacter::IsBossOrNamed() const {
 bool BattleCharacter::IsMove() const { return unknown107c == ACTION_ID_MOVE || unknown1178 == AI_STATE_ACTIVE; }
 
 bool BattleCharacter::IsMoveHealPot() const {
-  if (unknown107c == ACTION_ID_MOVE && unknown1178 == AI_STATE_ACTIVE && unknown1160.unknown00 == 20) {
+  if (unknown107c == ACTION_ID_MOVE && unknown1178 == AI_STATE_ACTIVE && static_cast<u8>(unknown1160.unknown00) == 20) {
     return true;
   }
   return false;
@@ -2483,14 +2485,14 @@ bool BattleCharacter::IsRescue() const {
   if (unknown107c == ACTION_ID_RESCUE) {
     return true;
   }
-  if (unknown107c == ACTION_ID_MOVE && unknown1178 == AI_STATE_ACTIVE && unknown1160.unknown00 == ACTION_ID_RESCUE) {
+  if (unknown107c == ACTION_ID_MOVE && unknown1178 == AI_STATE_ACTIVE && static_cast<ACTION_ID>(unknown1160.unknown00) == ACTION_ID_RESCUE) {
     return true;
   }
   return false;
 }
 
 bool BattleCharacter::MoveStop(bool isForce) {
-  if (unknown1178 != AI_STATE_ACTIVE || unknown1160.unknown00 != ACTION_ID_IDLE || (unknown1180 & AI_FLAG_SCOUT) != 0) {
+  if (unknown1178 != AI_STATE_ACTIVE || static_cast<ACTION_ID>(unknown1160.unknown00) != ACTION_ID_IDLE || (unknown1180 & AI_FLAG_SCOUT) != 0) {
     return false;
   }
   unknown1180 |= isForce ? AI_FLAG_STOP_FORCE : AI_FLAG_STOP;
@@ -2516,7 +2518,7 @@ gf::GF_OBJ_HANDLE *BattleCharacter::GetRescueTarget() const {
     target = unknown108c;
   } else if (unknown107c == ACTION_ID_MOVE && unknown1178 == AI_STATE_ACTIVE) {
     AI_ACTION_DATA action = GetAIActionData();
-    if (action.unknown00 != ACTION_ID_RESCUE) {
+    if (static_cast<ACTION_ID>(action.unknown00) != ACTION_ID_RESCUE) {
       return gf::unknown020;
     }
     target = action.unknown04;
@@ -3500,6 +3502,247 @@ bool BattleCharacter::IsEnableSpeakVoice() const {
     }
   }
   return isEnable;
+}
+
+bool BattleCharacter::CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo) {
+  fightCombo = 0;
+  if (!SpAttackManager::get()->IsRegister(handle) && data.unknown0c_0 != 0) {
+    u32 reaction = data.unknown30[hit].unknown02 - 1;
+    if (reaction < 4) {
+      return CheckFightCombo(handle, static_cast<u8>(reaction) + 1, data.unknown2d_2, fightCombo);
+    }
+  }
+  return false;
+}
+
+void BattleCharacter::SetWarpDirect(const mm::Vec3 &position) {
+  SetPosition(position, true);
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  gf::GF_OBJ_HANDLE *handle = parameter != nullptr && parameter->m_invalidTarget ? parameter->unknown10 : unknown120;
+  const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(handle);
+  if (target != nullptr) {
+    mm::Vec3 direction;
+    Misc::CalcDirectionXZ(position, target->unknown10, direction);
+    SetWarpPostureByDir(direction);
+  }
+  unknown11d0 = 0.0f;
+  unknown11dc = 0;
+  unknownf8e_0 = false;
+  unknown11e3_6 = false;
+  unknown11e3_7 = false;
+  unknown1190 = 0.0f;
+  unknown11a0 = 0.0f;
+  unknown1198 = 0.0f;
+  unknown119c = 0.0f;
+}
+
+bool BattleCharacter::SetWarp(const mm::Vec3 &position, bool isDirect, f32 time) {
+  mm::Vec3 warpPosition = position;
+  CHECK_VALID_POS_DATA data(position, time);
+  if (isDirect) {
+    mm::Vec3 cameraPosition = fw::CameraManager::get()->unknown20[0].getCameraPosition();
+    mm::Vec3 direction;
+    if (Misc::CalcDirectionXZ(warpPosition, cameraPosition, direction)) {
+      if (m_player) {
+        mm::Vec3 cross;
+        Misc::GetCrossDirection(direction, cross, Misc::CROSS_MODE_RIGHT);
+        const CharacterParameter *parameter = GetCharacterParameterConst(true);
+        if (parameter != nullptr && parameter->unknown1c == 1) {
+          Misc::TurnDirectionAngle(direction, cross, mm::DEG_TO_RAD * 25.0f, true);
+        } else {
+          Misc::TurnDirectionAngle(direction, cross, mm::DEG_TO_RAD * -25.0f, true);
+        }
+      }
+      data.unknown30 = direction;
+      data.unknown59 = true;
+    }
+  }
+  bool isBound = unknownf90_3;
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter != nullptr && parameter->m_invalidTarget && unknowncc8 == BLADE_BDAT_ID_UNKNOWN_3EB) {
+    unknownf90_3 = false;
+  }
+  bool isValid = CheckValidPosition(data);
+  unknownf90_3 = isBound;
+  if (isValid) {
+    warpPosition = data.unknown00;
+    SetWarpDirect(warpPosition);
+    return true;
+  }
+  return false;
+}
+
+void BattleCharacter::SetAiMoveTarget(const AI_MOVE_TARGET_PARAM &param) {
+  unknown1130 = nullptr;
+  __builtin_memset(&unknown1140, 0, offsetof(BattleCharacter, unknown1180) + sizeof(unknown1180) - offsetof(BattleCharacter, unknown1140));
+  unknown1178 = AI_STATE_ACTIVE;
+  unknown1160.unknown00 = param.unknown34;
+  unknown1160.unknown04 = param.unknown38;
+  unknown1168 = param.unknown40;
+  unknown116c = param.unknown44;
+  unknown1170 = param.unknown30;
+  unknown1174 = param.unknown3c;
+  unknown1130 = param.unknown00;
+  if (param.unknown00 == gf::unknown020) {
+    unknown1140 = param.unknown10;
+  }
+  unknown1150 = param.unknown20;
+}
+
+bool BattleCharacter::IsEnableArtsHeight(bool isBuddy) const {
+  const BattleCharacter *characters[2] = {this, nullptr};
+  int count = 1;
+  if (isBuddy) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(false);
+    characters[1] = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+    count = 2;
+  }
+
+  for (int i = 0; i < count; i++) {
+    const BattleCharacter *character = characters[i];
+    if (character == nullptr) {
+      return false;
+    }
+    if (character->unknownf8f_7 || character->unknownf90_1) {
+      continue;
+    }
+    f32 height = character->unknown10.y;
+    f32 landHeight = character->GetLandHeight();
+    if (height - 3.0f > landHeight) {
+      return false;
+    }
+    const gf::EnviromentSensor *sensor = character->GetEnviromentSensor();
+    if (sensor->unknown24_1) {
+      f32 waterHeight = sensor->m_verticalData.unknown70.unknown00;
+      if (waterHeight > landHeight && waterHeight - character->GetCharacterParameterConst(false)->unknown34 >= landHeight) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+void BattleCharacter::AddFriendKizuna(f32 kizuna) {
+  if (kizuna == 0.0f) {
+    return;
+  }
+
+  int first = m_player ? 0 : 3;
+  int last = m_player ? 2 : 37;
+  for (int i = first; i <= last; i++) {
+    const GROUP_DATA *group = &DataManager::get()->unknown10758[i];
+    if (!group->unknown105_5 || group->unknown104_7) {
+      continue;
+    }
+    gf::GF_OBJ_HANDLE *handle = group->unknown00;
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+    if (character != nullptr) {
+      character->AddKizuna(kizuna);
+    }
+  }
+}
+
+f32 BattleCharacter::GetKizunaMoveSpeedRate() const {
+  if (!m_player && !IsDriver() && !IsBlade()) {
+    return 1.0f;
+  }
+
+  int id = Misc::CovertKizunaStageToID(GetKizunaStage(nullptr));
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_KIZUNA);
+  return static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, "MoveSpeedRev", id, 2))) * 0.01f;
+}
+
+void BattleCharacter::ActionBladeGuard() {
+  int phase = static_cast<s16>(unknown107e);
+  switch (phase) {
+  case 0: {
+    if (SetAnimation(static_cast<ANIM_ID>(0x10), true, 0, 0, true, true) == 1) {
+      SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+      return;
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    const CharacterParameter *parameter = GetCharacterParameterConst(false);
+    mm::Vec3 position;
+    Misc::GetObjectTransform(parameter->unknown10, position, Misc::TRANS_TYPE_POSITION);
+    mm::Vec3 direction;
+    Misc::CalcDirectionXZ(unknown10, position, direction);
+    TurnDirection(direction, false, true);
+    phase = 1;
+    break;
+  }
+  case 1:
+    if (IsAnimationEnd() || unknownf91_1) {
+      SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+      return;
+    }
+    break;
+  }
+  unknown107e = phase;
+}
+
+void BattleCharacter::ActionBreak() {
+  int phase = static_cast<s16>(unknown107e);
+  switch (phase) {
+  case 0: {
+    ANIM_ID anim;
+    if (unknown10c6_5 != 0 || unknownf8d_3 || unknownf7c == 1 || unknownf7c == 6 || unknownf7c == 30) {
+      anim = static_cast<ANIM_ID>(30);
+    } else {
+      anim = static_cast<ANIM_ID>(29);
+    }
+    bool isFailed = SetAnimation(anim, false, 0, 0, true, true) == 1;
+    phase = isFailed ? phase : 1;
+    unknown107e = phase;
+    if (!isFailed) {
+      return;
+    }
+    break;
+  }
+  case 1:
+    if (!IsAnimationEnd() && !unknownf91_1) {
+      unknown107e = phase;
+      return;
+    }
+    unknown107e = phase;
+    break;
+  default:
+    return;
+  }
+
+  if (!unknownf8d_3) {
+    SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+  } else {
+    unknownf8e_4 = true;
+    unknown107e = 2;
+  }
+}
+
+bool BattleCharacter::AI_KizunaMax(ACTION_ID actionId) {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr || !parameter->m_invalidTarget || unknownf92_6) {
+    return false;
+  }
+  if (actionId != ACTION_ID_MOVE && actionId != ACTION_ID_IDLE) {
+    return false;
+  }
+  if (unknown1178 == AI_STATE_ACTIVE && unknown1160.unknown00 != ACTION_ID_IDLE) {
+    return false;
+  }
+  if (parameter->unknown5df_6 || parameter->IsBuff(0xe)) {
+    return false;
+  }
+  f32 rate;
+  int stage = GetKizunaStage(&rate);
+  if (stage >= KIZUNA_STAGE_MAX) {
+    unknownf92_6 = true;
+    return false;
+  }
+  if (stage != KIZUNA_STAGE_MAX - 1 || rate < 1.0f) {
+    return false;
+  }
+  SetAction(ACTION_ID_UNKNOWN_5, false, false, 0, 0.0f);
+  return true;
 }
 
 } // namespace btl

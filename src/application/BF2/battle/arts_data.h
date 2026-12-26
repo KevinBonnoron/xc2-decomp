@@ -70,7 +70,9 @@ struct ARTS_DATA {
   u64 : 20;
   u32 unknown20; // Role and original member name unknown.
   u8 _24[0x2d - 0x24];
-  u8 : 7;
+  u8 : 2;
+  u8 unknown2d_2 : 1; // Role and original member name unknown.
+  u8 : 4;
   u8 unknown2d_7 : 1; // Inferred role: condition flag; original member name unknown.
   u8 unknown2e_0 : 1; // Inferred role: cached condition result; original member name unknown.
   u8 : 7;
