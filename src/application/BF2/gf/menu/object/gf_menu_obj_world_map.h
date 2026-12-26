@@ -16,7 +16,7 @@
 
 namespace ui {
 class UICtrlCursorSelect;
-class UICtrlObject;
+class UICtrlFrame;
 class UISelectObjList;
 class UIObjectAcc;
 } // namespace ui
@@ -89,13 +89,14 @@ public:
     GfMenuObjWorldMap *m_menuObjWorldMap; // Inferred role: owner; original member name unknown.
   };
 
-  // Not matched yet (blocked); declared for the constructor inlined by initialize.
   class ZoneMapListener : public ui::UIObjectListener {
   public:
-    ZoneMapListener(GfMenuObjWorldMap *owner) : _0c(), m_menuObjWorldMap(owner) {}
+    ZoneMapListener(GfMenuObjWorldMap *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjWorldMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    u32 unknown0c; // Role and original member name unknown.
+    u32 unknown10; // Inferred role: skip the next cursor sound; original member name unknown.
+    u8 _14[0x1c - 0x14];
     GfMenuObjWorldMap *m_menuObjWorldMap; // Inferred role: owner; original member name unknown.
   };
 
@@ -173,7 +174,7 @@ public:
   GfMenuZoneMapList *unknown40;                                       // Inferred role: zones; original member name unknown.
   ui::UISelectObjList *unknown48;                                     // Inferred role: zone objects; original member name unknown.
   GfMenuSequence<GfMenuObjWorldMap, 8> unknown50;                     // Inferred role: queued steps; original member name unknown.
-  ui::UICtrlObject *unknown2e0;                                       // Inferred role: map frame control; original member name unknown.
+  ui::UICtrlFrame *unknown2e0;                                        // Inferred role: map frame control; original member name unknown.
   f32 unknown2e8;                                                     // Inferred role: map scale; original member name unknown.
   GfMenuZoneMapList *unknown2f0;                                      // Inferred role: points; original member name unknown.
   ui::UISelectObjList *unknown2f8;                                    // Inferred role: point objects; original member name unknown.

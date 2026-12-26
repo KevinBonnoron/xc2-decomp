@@ -1,13 +1,22 @@
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 
+#include <string.h>
+
 #include "bdat.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_types.h"
+#include "gf/menu/object/gf_menu_obj_util.h"
 #include "types.h"
+#include "ui/input/ui_input_layer.h"
+#include "ui/input/ui_input_manager.h"
+#include "ui/input/ui_input_pad.h"
+#include "ui/input/ui_input_pointer.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_object_acc.h"
+#include "ui/ui_str.h"
+#include "ui/ui_util.h"
 
 namespace gf {
 
@@ -51,7 +60,7 @@ void GfMenuObjOperationInfo::createIconTable(ui::UIObjectAcc &acc, mm::mtl::Fixe
       plugin->unknown24 = first;
       plugin->unknown2c = first;
       plugin->release();
-      DupItem entry = {handle, 0, 0, 0, 0};
+      DupItem entry = {handle, {0, 0, 0, 0}};
       table.push_back(entry);
       item.setDisp(false);
       first = false;
@@ -64,7 +73,7 @@ void GfMenuObjOperationInfo::dispOffIconTable(mm::mtl::FixedVector<DupItem, 16> 
   if (index < table.size()) {
     ui::UIObjectAcc acc(table[index].unknown00);
     if (acc.isValid()) {
-      table[index].unknown0e = 0;
+      table[index].unknown04.unknown0a = 0;
       acc.setDisp(false);
     }
   }
@@ -76,13 +85,13 @@ bool GfMenuObjOperationInfo::setupIconTable(mm::mtl::FixedVector<DupItem, 16> &t
   }
 
   for (u32 i = 0; i < index; i++) {
-    if (table[i].unknown04 == key && table[i].unknown0e) {
+    if (table[i].unknown04.unknown00 == key && table[i].unknown04.unknown0a) {
       return false;
     }
   }
 
-  table[index].unknown04 = key;
-  table[index].unknown08 = value;
+  table[index].unknown04.unknown00 = key;
+  table[index].unknown04.unknown04 = value;
   // The game picks the column name (csel) before the call of getFP; written inside the getVal call the function has 132 instructions instead of 133.
   const char *order = isSecond == 0 ? "order" : "order2";
   u8 *bdat = GfDataBdat::getFP(BDAT_MNU_KEY_ORDER);
@@ -93,9 +102,105 @@ bool GfMenuObjOperationInfo::setupIconTable(mm::mtl::FixedVector<DupItem, 16> &t
       break;
     }
   }
-  table[index].unknown0c = sortKey;
-  table[index].unknown0e = 1;
+  table[index].unknown04.unknown08 = sortKey;
+  table[index].unknown04.unknown0a = 1;
   return true;
+}
+
+// Inferred helper: shows one action on the next item of the table; original name unknown.
+static void unknown003(mm::mtl::FixedVector<GfMenuObjOperationInfo::DupItem, 16> &table, u32 &count, u32 icon, u32 text, u32 isSecond) {
+  if (GfMenuObjOperationInfo::setupIconTable(table, count, icon, text, isSecond)) {
+    count++;
+  }
+}
+
+void GfMenuObjOperationInfo::setupListSub(u32 list, InputObj &input, mm::mtl::FixedVector<DupItem, 16> &dups, u32 &count) {
+  if (list == 0 || input.unknown00 == 0 || !ui::UIUtil::isValid(input.unknown00)) {
+    return;
+  }
+  u32 handle = ui::UIInputManager::get()->searchInputHandle(input.unknown00);
+  if (handle == 0) {
+    return;
+  }
+  ui::UIInputLayer *layer = ui::UIInputManager::get()->getInputLayer(handle);
+  if (layer == nullptr) {
+    return;
+  }
+  u8 *bdat = GfDataBdat::getFP(0xe9);
+  mm::mtl::FixedVector<ui::UIInputLayer::InputAction, 27> &actions = layer->unknown50.unknown00;
+  ui::UIInputPad *pad = layer->castUIInputPad();
+  ui::UIInputPointer *pointer = layer->castUIInputPointer();
+  u32 isSecond = pad != nullptr ? pad->unknown372 : pointer != nullptr ? pointer->unknown202 : 0;
+  for (ui::UIInputLayer::InputAction *it = actions.begin(); it != actions.end(); ++it) {
+    ui::UIInputLayer::InputAction &action = *it;
+    if (action.unknown0d) {
+      u32 text = action.unknown04[0];
+      for (InputObj::unknown001 &entry : input.unknown08) {
+        if (entry.unknown00 == action.unknown02 && entry.unknown04 < 4) {
+          text = action.unknown04[entry.unknown04];
+          break;
+        }
+      }
+      if (text != 0 && Bdat::getMSText(bdat, text) != nullptr) {
+        s16 icon = GfMenuObjUtil::getBtnIconNumber(ui::UIUtil::convUIPadToFWPad(action.unknown00, true));
+        unknown003(dups, count, icon, text, isSecond);
+      }
+    }
+  }
+  if (pad != nullptr) {
+    u32 select = pad->unknown370;
+    if (select != 0) {
+      s16 icon = GfMenuObjUtil::getPadSelectIconNumber(pad->unknown36e);
+      ui::UIObjectAcc acc(input.unknown00);
+      if (strcmp(acc.getName(), "LAY_parts_window") == 0) {
+        unknown003(dups, count, static_cast<s16>(GfMenuObjUtil::getPadSelectIconNumber(6)), select, isSecond);
+      } else {
+        unknown003(dups, count, icon, select, isSecond);
+      }
+    }
+  } else if (pointer != nullptr) {
+    u32 select = pointer->unknown200;
+    if (select != 0) {
+      s16 icon = GfMenuObjUtil::getPointerSelectIconNumber();
+      unknown003(dups, count, icon, select, isSecond);
+    }
+  }
+}
+
+void GfMenuObjOperationInfo::setupList(u32 list, mm::mtl::FixedVector<InputObj, 16> &inputs, mm::mtl::FixedVector<DupItem, 16> &dups) {
+  u32 count = 0;
+  for (size_t i = 0; i < inputs.size(); i++) {
+    setupListSub(list, *inputs.at(i), dups, count);
+  }
+  for (u32 i = count; i < dups.size(); i++) {
+    dispOffIconTable(dups, i);
+  }
+  if (dups.size() > 1) {
+    for (u32 i = 0; i < dups.size() - 1; i++) {
+      if (dups[i].unknown04.unknown0a) {
+        for (u32 j = i + 1; j < dups.size(); j++) {
+          if (dups[j].unknown04.unknown0a && dups[i].unknown04.unknown08 < dups[j].unknown04.unknown08) {
+            DupItem::unknown002 entry = dups[i].unknown04;
+            dups[i].unknown04 = dups[j].unknown04;
+            dups[j].unknown04 = entry;
+          }
+        }
+      }
+    }
+  }
+  u8 *bdat = GfDataBdat::getFP(0xe9);
+  for (u32 i = 0; i < dups.size(); i++) {
+    if (dups[i].unknown04.unknown0a) {
+      u32 handle = dups[i].unknown00;
+      ui::UIObjectAcc acc(handle);
+      if (acc.isValid()) {
+        acc.setDisp(true);
+        ui::UIStr text(bdat, dups[i].unknown04.unknown04);
+        GfMenuObjUtil::setChildText(handle, "TXT_operation", text);
+        GfMenuObjUtil::setChildIcon(handle, "IMG_button_icon", dups[i].unknown04.unknown00);
+      }
+    }
+  }
 }
 
 void GfMenuObjOperationInfo::finalize() { GfMenuObject::finalize(); }
@@ -176,6 +281,16 @@ bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<
   if (removed) {
     setupList(list, inputs, dups);
     return true;
+  }
+  return false;
+}
+
+// Inferred helper: tests whether an input layer object is already listed; original name unknown.
+static bool unknown004(mm::mtl::FixedVector<GfMenuObjOperationInfo::InputObj, 16> &inputs, u32 object) {
+  for (GfMenuObjOperationInfo::InputObj &input : inputs) {
+    if (input.unknown00 == object) {
+      return true;
+    }
   }
   return false;
 }

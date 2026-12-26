@@ -6,13 +6,8 @@
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
 
-namespace mm {
-namespace mtl {
-class ReferenceObject;
-} // namespace mtl
-} // namespace mm
-
 namespace ui {
+class UICtrlFrame;
 class UIObjectAcc;
 class UISelectObjList;
 } // namespace ui
@@ -106,10 +101,10 @@ public:
   bool seqWait();
 
   u8 _24[0x28 - 0x24];
-  ui::UISelectObjList *unknown28;      // Inferred role: ring objects; original member name unknown.
-  mm::mtl::ReferenceObject *unknown30; // Inferred role: reference-counted object; type and original member name unknown.
-  bool unknown38;                      // Role and original member name unknown, cleared by the constructor.
-  u32 unknown3c;                       // Role and original member name unknown, cleared by the constructor.
+  ui::UISelectObjList *unknown28; // Inferred role: ring objects; original member name unknown.
+  ui::UICtrlFrame *unknown30;     // Inferred role: node cursor frame; original member name unknown.
+  bool unknown38;                 // Role and original member name unknown, cleared by the constructor.
+  u32 unknown3c;                  // Role and original member name unknown, cleared by the constructor.
   u32 unknown40; // Inferred role: selected ring position, -1 at start; unsigned: SkillDetailListener::reciveEvent takes it modulo 6 with an unsigned division (0x7100459254); original member name
                  // unknown.
   u8 _44[0x48 - 0x44];

@@ -11,6 +11,7 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/stream/ui_stream_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -137,6 +138,29 @@ bool GfMenuObjMinimap2::refreshMapPosition() {
   }
   map.setPosCenter(mm::Pnt<s16>(offset.x + center.x, offset.y + center.y));
   return true;
+}
+
+void GfMenuObjMinimap2::MapListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    break;
+  case 0x100: {
+    mm::mtl::FixStr<32> name;
+    mm::mtl::FixStr<64> path;
+    for (u32 i = 0; i < 9; i++) {
+      name.format("IMG_map_image@%02d", i + 1);
+      if (GfMenuMapInfo::getMapSegImageName(i % 3, i / 3, path)) {
+        ui::UIStreamManager::get()->createImage(name, acc.searchChild("LAY_map_image"), path.c_str(), 0);
+      }
+    }
+    m_menuObjMinimap2->unknown24 = true;
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 void GfMenuObjMinimap2::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
