@@ -86,7 +86,11 @@ struct ARTS_DATA {
   u8 : 7;
   HIT_DATA unknown30[16];                 // Inferred role: hit data; original member name unknown.
   LEVEL_DATA unknown90[ARTS_LEVEL_COUNT]; // Inferred role: level data; original member name unknown.
-  u8 _b4[0xd8 - 0xb4];
+  u8 _b4[0xb8 - 0xb4];
+  const char *unknownb8[3]; // Inferred role: special camera names (driver, blade, finish); original member name unknown.
+  u8 _d0[0xd3 - 0xd0];
+  u8 unknownd3; // Inferred role: camera fade frame; original member name unknown.
+  u8 _d4[0xd8 - 0xd4];
   u32 : 22;
   u32 unknownda_6 : 10; // Inferred role: row of the BTL_Arts_Direction table; original member name unknown.
   u8 _dc[0xe8 - 0xdc];

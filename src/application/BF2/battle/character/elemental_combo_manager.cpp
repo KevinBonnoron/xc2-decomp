@@ -1,5 +1,7 @@
 #include "battle/character/elemental_combo_manager.h"
 
+#include <math.h>
+
 #include "battle/battle_global.h"
 #include "battle/btl_system_balance_access.h"
 #include "battle/chain_attack_manager.h"
@@ -14,7 +16,10 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_line.h"
+#include "mm_math/mm_mat33.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_plane.h"
 #include "mm_mtl/fixstr.h"
 
 namespace btl {
@@ -358,6 +363,84 @@ void ElementalComboManager::ApplyElementalComboBonus(int combo, int damageRate, 
       data.unknown14 = CalcRestTimeRatio(data);
     }
   }
+}
+
+// Inferred role: moves the value a quarter of the way to the target for each frame of the time; original name unknown.
+static void unknown011(f32 &value, f32 target, f32 time) {
+  if (value == target) {
+    return;
+  }
+
+  int count = static_cast<int>(time);
+  for (int i = 0; i < count; i++) {
+    if (fabsf(target - value) <= 0.01f) {
+      value = target;
+      return;
+    }
+    value += (target - value) * 0.25f;
+  }
+
+  f32 rest = time - count;
+  if (rest > 0.001f) {
+    value += rest * ((target - value) * 0.25f);
+  }
+}
+
+void ElementalComboManager::MoveBallEffect(int attribute, f32 time) {
+  BALL_DATA &ball = unknown860[attribute];
+  if (ball.unknown34 == 0) {
+    return;
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+  if (character == nullptr) {
+    return;
+  }
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+  fw::EffectManager *effectManager = fw::EffectManager::get();
+  if (effectManager == nullptr) {
+    return;
+  }
+
+  f32 speed = ChainAttackManager::get()->IsSelectAction() ? 1.0f : time;
+  ball.unknown24 += ball.unknown28 * speed;
+  if (!(ball.unknown28 >= 0.0f)) {
+    if (ball.unknown24 < 0.0f) {
+      ball.unknown24 += 6.2831855f;
+    }
+  } else if (ball.unknown24 >= 6.2831855f) {
+    ball.unknown24 -= 6.2831855f;
+  }
+
+  mm::Mat33 matrix;
+  matrix.unknown001(ball.unknown10, ball.unknown24);
+  mm::Vec3 position;
+  matrix.unknown002(position, mm::Vec3(ball.unknown2c, 0.0f, 0.0f));
+
+  mm::Plane plane;
+  plane.set(mm::Vec3::zero, ball.unknown10);
+  mm::Vec3 start = position - ball.unknown10 * 100.0f;
+  mm::Vec3 end = position + ball.unknown10 * 100.0f;
+  mm::Line line;
+  line.unknown00 = start - end;
+  line.unknown00.unknown006();
+  line.unknown10 = end;
+  mm::Vec3 point;
+  if (plane.unknown003(point, line) && (point - start).unknown005(point - end) <= 0.0f) {
+    position = point;
+  }
+
+  position += character->unknown10;
+  position.y += parameter->unknown38;
+
+  f32 scale = ball.unknown30;
+  unknown011(scale, ball.unknown38 >= 0 ? unknown14 : 0.0f, speed);
+  ball.unknown30 = scale;
+  effectManager->updateComboBall(ball.unknown34, position, scale);
+  ball.unknown00 = position;
 }
 
 void ElementalComboManager::DeleteBallEffect(int attribute) {

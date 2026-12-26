@@ -4271,12 +4271,7 @@ void BattleCharacter::UpdateEffect() {
   KizunaAuraEffectProc();
   UpdateBladeGuardEffect(nullptr);
   UpdateLaunchEffect();
-  UpdateEffectPositionScale(7, nullptr, -1.0f);
-  UpdateTargetLockArrow();
-  UpdateEffectPositionScale(9, nullptr, -1.0f);
-  UpdateEffectPositionScale(10, nullptr, -1.0f);
-  UpdateEffectPositionScale(11, nullptr, -1.0f);
-  UpdateEffectPositionScale(12, nullptr, -1.0f);
+  UpdateBuffEffect();
   if (unknown130[0] != 0) {
     if (IsDead(0)) {
       UpdateEffectPositionScale(0, reinterpret_cast<const char *>(-1), -1.0f);

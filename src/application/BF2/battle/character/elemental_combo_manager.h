@@ -99,9 +99,14 @@ public:
 
   struct BALL_DATA {
     mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
-    u8 _10[0x34 - 0x10];
+    mm::Vec3 unknown10; // Inferred role: axis of the orbit; original member name unknown.
+    u8 _20[0x24 - 0x20];
+    f32 unknown24; // Inferred role: angle; original member name unknown.
+    f32 unknown28; // Inferred role: angle speed; original member name unknown.
+    f32 unknown2c; // Inferred role: radius; original member name unknown.
+    f32 unknown30; // Inferred role: scale; original member name unknown.
     u32 unknown34; // Inferred role: effect handle; original member name unknown.
-    u8 _38[0x40 - 0x38];
+    int unknown38; // Inferred role: attribute, negative when the ball shrinks; original member name unknown.
   };
 
   virtual ~ElementalComboManager();
@@ -115,6 +120,7 @@ public:
   void UpdateElement(ELEMENTAL_DATA &element, f32 time);
   void UpdateElementalComboEffect(f32 time);
   void DeleteBallEffect(int attribute);
+  void MoveBallEffect(int attribute, f32 time);
   void CreateBreakEffect(int attribute);
   void Burst(int character, int attribute, u32 attack, bool isAnyAttribute);
   void Initialize(gf::GF_OBJ_HANDLE *handle);

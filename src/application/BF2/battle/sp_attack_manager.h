@@ -79,7 +79,9 @@ public:
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
   void UpdateProc(const fw::UpdateInfo &updateInfo);
+  bool SeparatelyProc(PROC_DATA &data);
   void SlowProc(PROC_DATA &data, bool isEnd);
+  bool MovieProc(PROC_DATA &data);
   bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
   void NotifyProgress(gf::GF_OBJ_HANDLE *handle, PROGRESS_ID progress);
   void FinishUpdateAttackData(gf::GF_OBJ_HANDLE *handle);
