@@ -668,6 +668,37 @@ void ElementalComboManager::ResetElement(int attribute) {
   unknownaa6 = 0;
 }
 
+int ElementalComboManager::GetNextElementalComboID(int attribute, bool isIncludeBurst, bool isAnyAttribute) const {
+  int current = GetElementalComboID(isIncludeBurst);
+  const BattleGlobal::ELEMENTAL_COMBO_FLOW_DATA *flow = BattleGlobal::get()->GetElementalComboFlowData(current);
+  if (isAnyAttribute) {
+    int selected = UIManager::get()->unknown43;
+    if (selected != 0) {
+      for (int i = 0; i <= ATTRIBUTE_COUNT; i++) {
+        if (flow->unknown02[i][0] == selected) {
+          return selected;
+        }
+      }
+    }
+    int next = flow->unknown02[7][0];
+    bool isFound = next != 0;
+    if (!isFound) {
+      for (int i = 0; i <= ATTRIBUTE_COUNT; i++) {
+        if (flow->unknown02[i][0] != 0) {
+          next = flow->unknown02[i][0];
+          isFound = true;
+          break;
+        }
+      }
+    }
+    if (isFound) {
+      // The game selects the fallback although a found combo is never 0.
+      return next == 0 ? selected : next;
+    }
+  }
+  return flow->unknown02[attribute][0];
+}
+
 int ElementalComboManager::GetResistantAttrBreakDamage(int attribute) const {
   if (static_cast<u32>(attribute) > ATTRIBUTE_COUNT || !ChainAttackManager::get()->IsProc(true)) {
     return 0;

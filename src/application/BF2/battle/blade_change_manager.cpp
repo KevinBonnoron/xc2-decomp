@@ -1,15 +1,30 @@
 #include "battle/blade_change_manager.h"
 
 #include "battle/arts_data.h"
+#include "battle/battle_global.h"
+#include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
+#include "battle/group_data.h"
 #include "battle/misc_battle.h"
 #include "battle/utility_battle.h"
 #include "framework/effect/effect_manager.h"
+#include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "gf/game/gf_game_mount.h"
+#include "gf/game/gf_game_obj.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
+#include "gf/object/component/gf_com_sound.h"
+#include "gf/object/component/pc/gf_pc_property_battle.h"
+#include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_manager.h"
+#include "gf/object/gf_obj_util.h"
+#include "gf/request/gf_req_scom.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
 
@@ -103,6 +118,162 @@ void BladeChangeManager::UpdateEffect(PROC_DATA &proc, f32) {
       }
     }
   }
+}
+
+// Inferred role: the driver cannot take part in the change any more; original name unknown.
+static bool unknown002(BattleCharacter *driver) { return !driver->IsBattle() || driver->unknownf8e_4 || driver->IsDead(0) || (driver->IsPlayer() && ChainAttackManager::get()->IsStartWait()); }
+
+// Inferred role: sets bit 11 of the flags of the group of a driver; original name unknown.
+static void unknown001(BattleCharacter *driver) {
+  GROUP_DATA *group = const_cast<GROUP_DATA *>(driver->GetGroupDataConst());
+  if (group != nullptr) {
+    group->unknown104 |= 0x800;
+  }
+}
+
+bool BladeChangeManager::ForceHikariProc(PROC_DATA &proc, f32 time) {
+  int previous = proc.unknown50;
+  if ((proc.unknown62 || !BattleGlobal::get()->IsEnableBattle()) && proc.unknown50 <= 4 && proc.unknown63 != CANCEL_STATE_DISABLE) {
+    proc.unknown50 = 6;
+  }
+  CharacterManager *manager = CharacterManager::get();
+  gf::GF_OBJ_HANDLE *driverHandle = proc.unknown00;
+  BattleCharacter *driver = manager->GetCharacterConst(driverHandle);
+  if (driver != nullptr) {
+    if (!proc.unknown5f) {
+      proc.unknown5f = unknown002(driver);
+    }
+  } else {
+    proc.unknown5f = true;
+    if (driverHandle != gf::unknown020 && proc.unknown50 <= 5) {
+      proc.unknown50 = 6;
+    }
+  }
+  gf::GF_OBJ_HANDLE *bladeHandle = proc.unknown08;
+  BattleCharacter *blade = manager->GetCharacterConst(bladeHandle);
+  int progress = proc.unknown50;
+  bool isBlade = blade != nullptr;
+  if (!isBlade && progress <= 5) {
+    progress = 6;
+    proc.unknown50 = progress;
+  }
+
+  bool isEnd = false;
+  switch (progress) {
+  case 0:
+    blade->unknownf82 |= 2;
+    blade->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(0), 0.0f, 0.2f, true);
+    gf::SCOM_BC_PARTICLE::create(bladeHandle, 0.5f);
+    progress = 1;
+    break;
+  case 1: {
+    if (blade->unknownf2c[0] > 0.0f) {
+      proc.unknown58 += time;
+      if (proc.unknown58 < 1.0f) {
+        break;
+      }
+    }
+    proc.unknown58 = 0.0f;
+    gf::GfMountManager::execMount(driverHandle, gf::GFATTACH_UNKNOWN_0, gf::OPTMNT_UNKNOWN_0);
+    gf::GfGameObj::setupLeaveGameObjMount(driverHandle, gf::GFATTACH_UNKNOWN_0, 0.0f);
+    gf::GfGameUtil::setBladeSelect(driverHandle, proc.unknown48);
+    unknown001(driver);
+    blade->unknownf82 &= ~2;
+    gf::GfObjAcc acc(bladeHandle);
+    mm::unknown018(acc.getWorldTransform().unknown10, proc.unknown30);
+    proc.unknown20 = acc.getWorldTransform().unknown00;
+    gf::GfGameObj::setupLeaveGameObj(bladeHandle, 0.0f);
+    gf::GF_OBJ_HANDLE *mountHandle = gf::GfMountManager::getHandle(driverHandle, gf::GFATTACH_UNKNOWN_0, gf::OPTMNT_UNKNOWN_3);
+    proc.unknown10 = mountHandle;
+    gf::GfObjUtil::copyTransformToSetup(mountHandle, proc.unknown20, proc.unknown30);
+    gf::GfGameObj::enterStayObjectWithVolumeFade(mountHandle);
+    gf::GfGameObj::enterStayObjectMountWithVolumeFade(mountHandle, gf::GFATTACH_UNKNOWN_0);
+    CharacterParameter *driverParameter = driver->GetCharacterParameter(true);
+    CharacterParameter *bladeParameter = blade->GetCharacterParameter(true);
+    driverParameter->ResetEnhance(false);
+    bladeParameter->ResetEnhance(false);
+    driverParameter->unknownb0Data.unknownb4Data.unknownbc_7 = 0;
+    bladeParameter->unknownb0Data.unknownb4Data.unknownbc_7 = 0;
+    progress = 2;
+    proc.unknown63 = CANCEL_STATE_DISABLE;
+    break;
+  }
+  case 2: {
+    gf::GF_OBJ_HANDLE *handle = gf::GfMountManager::getHandle(driverHandle, gf::GFATTACH_UNKNOWN_0, gf::OPTMNT_UNKNOWN_3);
+    BattleCharacter *next = manager->GetCharacterConst(handle);
+    next->ResetAlphaAnimation();
+    next->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(0), 0.0f, 0.0f, true);
+    gf::GfGameObj::setupEnterGameObj(handle, 0.0f);
+    proc.unknown08 = handle;
+    gf::SCOM_BC_PARTICLE::create(handle, 0.5f);
+    next->unknownf82 |= 2;
+    {
+      gf::MsgPcBattleStart message(1);
+      gf::GfObjAcc acc(handle);
+      acc.getObj()->sendMessage(acc.getObj(), message);
+    }
+    gf::GfGameObj::setupEnterGameObjMount(driverHandle, gf::GFATTACH_UNKNOWN_0, 0.0f);
+    gf::GfMountManager::execMount(driverHandle, gf::GFATTACH_UNKNOWN_0, driver->IsBattle() ? gf::OPTMNT_UNKNOWN_1 : gf::OPTMNT_UNKNOWN_2);
+    if (!proc.unknown5f) {
+      gf::GfMountManager::setAlphaMount(driverHandle, gf::GFATTACH_UNKNOWN_0, 0.0f);
+    }
+    gf::GfComSound *sound = driver->GetObject()->getComponent<gf::GfComSound>();
+    if (sound != nullptr) {
+      sound->setAttributeVariable(next->GetCharacterParameterConst(true)->GetAttribute());
+    }
+    unknown001(driver);
+    progress = 3;
+    break;
+  }
+  case 3:
+    if (blade->unknown107c == BattleCharacter::ACTION_ID_IDLE) {
+      blade->SetAction(BattleCharacter::ACTION_ID_BLADE_CHANGE, true, false, 1, 0.0f);
+      driver->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(12), 0.0f, 0.0f, false);
+      gf::GfObjUtil::resetWeaponMotion(driverHandle, gf::OPTMNT_UNKNOWN_FFFFFFFF);
+      AppearBuff(proc.unknown5c, driver, blade);
+      proc.unknown63 = CANCEL_STATE_ENABLE;
+      progress = 4;
+    } else {
+      unknown001(driver);
+      progress = 3;
+    }
+    break;
+  case 4:
+    if (blade->ProgressActionState(BattleCharacter::ACTION_ID_BLADE_CHANGE, 2, false)) {
+      driver->StartBladeTimer(static_cast<BattleCharacter::BLADE_TIMER_MODE>(2));
+      driver->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(12), 1.0f, 0.2f, false);
+      progress = 5;
+    }
+    break;
+  case 5:
+    if (blade->unknown107c == BattleCharacter::ACTION_ID_BLADE_CHANGE) {
+      break;
+    }
+    proc.unknown61 = true;
+  case 6:
+    if (driver != nullptr) {
+      driver->ResetAlphaRate(driver->GetAlphaSetID(static_cast<BattleCharacter::ALPHA_PROC_ID>(12)));
+      driver->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(12), 1.0f, 4.0f / 30.0f, false);
+      if (!driver->IsBattle()) {
+        driver->unknownf48 = 0.3f;
+      }
+    }
+    if (isBlade) {
+      blade->ResetAlphaRate(blade->GetAlphaSetID(static_cast<BattleCharacter::ALPHA_PROC_ID>(0)));
+      blade->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(0), 1.0f, 4.0f / 30.0f, true);
+      if (previous <= 4) {
+        gf::SCOM_BC_PARTICLE::create(bladeHandle, 0.5f);
+      }
+      blade->ResetAlphaRate(blade->GetAlphaSetID(static_cast<BattleCharacter::ALPHA_PROC_ID>(12)));
+      blade->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(12), 1.0f, 4.0f / 30.0f, false);
+      blade->unknownf82 &= ~2;
+    }
+    isEnd = true;
+    progress = 6;
+    break;
+  }
+  proc.unknown50 = progress;
+  return isEnd;
 }
 
 void BladeChangeManager::FinishBladeChange(gf::GF_OBJ_HANDLE *handle) {
