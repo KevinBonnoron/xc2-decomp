@@ -63,7 +63,7 @@ struct ENHANCE_EFFECT_DATA {
 
 struct BUFF_DATA {
   u16 unknown00; // Inferred role: buff id; original member name unknown.
-  u8 _02[0x4 - 0x2];
+  u16 unknown02; // Inferred role: interval; original member name unknown.
   f32 unknown04; // Inferred role: rest frame; original member name unknown.
   f32 unknown08; // Inferred role: effect; original member name unknown.
   u8 _0c[0x10 - 0xc];

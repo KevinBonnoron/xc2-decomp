@@ -21,16 +21,6 @@ namespace btl {
 
 constexpr int PLAYER_PARAMETER_COUNT = 18;
 
-// Inferred role: the arts cache of one arts type: the ids of the used slots, sorted by arts id, and the slots; original name unknown.
-// The layout shows the class: four times in DataManager an id list is directly followed by its data (0x7588, 0xb0c0, 0xd0a8, 0xec00), and the
-// constructor (1.0.0: 0x7100071160) sets them up cache by cache. TYPE is the arts type of the cache; it keeps the two caches of 30 apart.
-template <ARTS_DATA::DATA_TYPE TYPE, size_t N> struct unknown013 {
-  void unknown002(const ARTS_DATA *used, u8 age); // Inferred role: ageCache; original name unknown.
-
-  mm::mtl::FixedVector<u8, N> unknown00; // Inferred role: sorted ids of the used slots; original member name unknown.
-  ARTS_DATA unknown50[N];                // Inferred role: cached arts (offset 0x50 in the driver cache); original member name unknown.
-};
-
 class DataManager : public mm::mtl::PtrSingleton<DataManager> {
 public:
   struct ENEMY_GROUP_DATA {
@@ -102,15 +92,19 @@ public:
   // Inferred role: whether the group of a party has a kizuna gauge; original name unknown.
   bool unknown001(int partyId) const { return partyId >= 0 && unknown10758[partyId].unknown105_5 && !unknown10758[partyId].unknown104_7; }
 
-  PlayerParameter unknown08[PLAYER_PARAMETER_COUNT];                      // Inferred role: player parameters; original member name unknown.
-  EnemyParameter *unknown7358[CHARACTER_COUNT - CHARACTER_PLAYER_COUNT];  // Inferred role: enemy parameters; original member name unknown.
-  mutable unknown013<ARTS_DATA::DATA_TYPE_DRIVER, 65> unknown7588;        // Inferred role: driver arts cache; original member name unknown.
-  mutable unknown013<ARTS_DATA::DATA_TYPE_BLADE, 35> unknownb0c0;         // Inferred role: blade arts cache; original member name unknown.
-  mutable unknown013<ARTS_DATA::DATA_TYPE_ENEMY, 30> unknownd0a8;         // Inferred role: enemy arts cache; original member name unknown.
-  mutable unknown013<ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, 30> unknownec00; // Inferred role: special blade arts cache; original member name unknown.
-  GROUP_DATA unknown10758[38];                                            // Inferred role: character groups; original member name unknown.
-  ENEMY_GROUP_DATA unknown12e88[35];                                      // Inferred role: enemy groups; original member name unknown.
-  POUCH_BUFF_DATA unknown131d0[3];                                        // Inferred role: pouch buffs; original member name unknown.
+  PlayerParameter unknown08[PLAYER_PARAMETER_COUNT];                     // Inferred role: player parameters; original member name unknown.
+  EnemyParameter *unknown7358[CHARACTER_COUNT - CHARACTER_PLAYER_COUNT]; // Inferred role: enemy parameters; original member name unknown.
+  mutable mm::mtl::FixedVector<u8, 65> unknown7588;                      // Inferred role: sorted driver arts cache ids; original member name unknown.
+  mutable ARTS_DATA unknown75d8[65];                                     // Inferred role: driver arts cache; original member name unknown.
+  mutable mm::mtl::FixedVector<u8, 35> unknownb0c0;                      // Inferred role: sorted blade arts cache ids; original member name unknown.
+  mutable ARTS_DATA unknownb0f0[35];                                     // Inferred role: blade arts cache; original member name unknown.
+  mutable mm::mtl::FixedVector<u8, 30> unknownd0a8;                      // Inferred role: sorted enemy arts cache ids; original member name unknown.
+  mutable ARTS_DATA unknownd0d0[30];                                     // Inferred role: enemy arts cache; original member name unknown.
+  mutable mm::mtl::FixedVector<u8, 30> unknownec00;                      // Inferred role: sorted special blade arts cache ids; original member name unknown.
+  mutable ARTS_DATA unknownec28[30];                                     // Inferred role: special blade arts cache; original member name unknown.
+  GROUP_DATA unknown10758[38];                                           // Inferred role: character groups; original member name unknown.
+  ENEMY_GROUP_DATA unknown12e88[35];                                     // Inferred role: enemy groups; original member name unknown.
+  POUCH_BUFF_DATA unknown131d0[3];                                       // Inferred role: pouch buffs; original member name unknown.
   u8 _13284[0x1328c - 0x13284];
   f32 unknown1328c;                    // Inferred role: party gauge fraction; original member name unknown.
   gf::GfMenuCallContext *unknown13290; // Inferred role: combo request context; original member name unknown.
@@ -130,9 +124,13 @@ static_assert(offsetof(DataManager::ENEMY_GROUP_DATA, unknown11) == 0x11, "");
 static_assert(sizeof(DataManager::ENEMY_GROUP_DATA) == 0x18, "");
 static_assert(offsetof(DataManager, unknown7358) == 0x7358, "");
 static_assert(offsetof(DataManager, unknown7588) == 0x7588, "");
+static_assert(offsetof(DataManager, unknown75d8) == 0x75d8, "");
 static_assert(offsetof(DataManager, unknownb0c0) == 0xb0c0, "");
+static_assert(offsetof(DataManager, unknownb0f0) == 0xb0f0, "");
 static_assert(offsetof(DataManager, unknownd0a8) == 0xd0a8, "");
+static_assert(offsetof(DataManager, unknownd0d0) == 0xd0d0, "");
 static_assert(offsetof(DataManager, unknownec00) == 0xec00, "");
+static_assert(offsetof(DataManager, unknownec28) == 0xec28, "");
 static_assert(offsetof(DataManager, unknown10758) == 0x10758, "");
 static_assert(offsetof(DataManager, unknown12e88) == 0x12e88, "");
 static_assert(offsetof(DataManager, unknown131d0) == 0x131d0, "");

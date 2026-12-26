@@ -14,6 +14,7 @@
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
 #include "battle/talk_manager_battle.h"
+#include "battle/ui_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
 #include "fw/fw_update_info.h"
@@ -441,6 +442,130 @@ void CharacterParameter::CheckDebuff() {
     }
   }
   unknown5df_7 = isDebuff;
+}
+
+bool CharacterParameter::SetBuff(int buff, f32 rate, f32 time, const mm::Vec3 *position) {
+  if ((BattleGlobal::get()->unknown5b88 & (1 << (buff - 1))) != 0) {
+    if (IsPlayerParameter() && ChainAttackManager::get()->IsProc(false)) {
+      return false;
+    }
+    if (BattleGlobal::get()->unknown65df_4) {
+      const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5ae);
+      if (character != nullptr) {
+        bool isEnable;
+        bool isKakusei;
+        character->IsKakuseiEffect(isEnable, isKakusei);
+        if (isKakusei) {
+          return false;
+        }
+      }
+    }
+  }
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF);
+  switch (buff) {
+  case 7: {
+    int id = 1;
+    for (u32 flags = BattleGlobal::get()->unknown5b88; flags != 0; flags >>= 1, id++) {
+      if ((flags & 1) && IsBuff(id)) {
+        ClearBuff(id, false);
+      }
+    }
+    break;
+  }
+  case 9:
+    if (IsPlayerParameter()) {
+      int baseNum = static_cast<u16>(Bdat::getValCheck(bdat, "BaseNum", buff, 2));
+      int num = (static_cast<int>(GetLevel()) * 120 + 1880) * baseNum;
+      int index = unknown1c;
+      mm::mtl::FixedVector<u8, CHARACTER_COUNT> list;
+      Utility::GetCharacterList(list, unknown08, Utility::CHECK_CHR_NUM_MODE_ENEMY, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+      f32 scale = static_cast<f32>(num) * 0.01f;
+      f32 hate = scale * rate;
+      CharacterManager *manager = CharacterManager::get();
+      for (u8 id : list) {
+        BattleCharacter *character = manager->GetCharacterConst(id);
+        static_cast<EnemyParameter *>(character->GetCharacterParameter(true))->AddHate(index, 1, hate);
+      }
+    }
+    break;
+  default: {
+    u32 baseNum = Bdat::getValCheck(bdat, "BaseNum", buff, 2);
+    if (buff != 11 && buff != 21 && buff != 22) {
+      if (buff == 5) {
+        if (rate < 0.0f) {
+          rate = -rate;
+        } else {
+          f32 scale = static_cast<f32>(static_cast<u16>(baseNum)) * 0.01f;
+          rate *= scale;
+        }
+        if (IsEnemyParameter()) {
+          rate *= 0.2f;
+        }
+        rate *= GetMaxHP();
+      } else {
+        rate = static_cast<f32>(static_cast<u16>(baseNum)) * rate;
+      }
+    }
+
+    BUFF_DATA *data;
+    bool isExist = false;
+    bool isSet = true;
+    if (IsBuff(buff)) {
+      if (buff != 11 && buff != 21 && rate < GetBuffEffect(buff)) {
+        isSet = false;
+      }
+      data = const_cast<BUFF_DATA *>(GetBuffDataConst(buff, nullptr));
+      if (data == nullptr) {
+        return false;
+      }
+      isExist = true;
+    } else {
+      if (unknown598 >= 20) {
+        return false;
+      }
+      data = &unknown458[unknown598];
+      unknown598++;
+    }
+
+    if (buff == 5) {
+      time = -1.0f;
+    } else {
+      if (time >= 10000.0f) {
+        time -= 10000.0f;
+      } else {
+        time *= static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, "BaseTime", buff, 2)));
+      }
+      if (time == 0.0f) {
+        time = -1.0f;
+      }
+    }
+
+    if (!(isExist && time < data->unknown04) && isSet) {
+      data->unknown00 = buff;
+      data->unknown02 = Bdat::getValCheck(bdat, "Interval", buff, 2);
+      data->unknown04 = time;
+      data->unknown08 = rate;
+      u8 &flags = unknown599[buff >> 3];
+      flags |= 1 << (buff & 7);
+    }
+    break;
+  }
+  }
+
+  CheckDebuff();
+  if (position != nullptr) {
+    UIManager::get()->DispBuffUI(*position, buff, false);
+  }
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5ae);
+  if (character != nullptr) {
+    character->NotifyBuffStart(buff);
+  }
+  character = CharacterManager::get()->GetCharacterConst(unknown10);
+  if (character != nullptr) {
+    character->NotifyBuffStart(buff);
+  }
+  return true;
 }
 
 void CharacterParameter::ClearBuff(int buff, bool isEnd) {

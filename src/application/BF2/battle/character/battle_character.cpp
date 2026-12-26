@@ -61,6 +61,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
 #include "ml/rand.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/bitflag.h"
@@ -2580,6 +2581,118 @@ bool BattleCharacter::CheckPermitArts(u32 attack) {
     }
   }
   return true;
+}
+
+// Inferred role: character id held by the value of a buff, which is the id plus one (NotifyDamage); original name unknown.
+static inline int unknown045(f32 rate) {
+  CharacterParameter::unknown009 value;
+  value.valueF32 = rate;
+  return value.valueU32 - 1;
+}
+
+void BattleCharacter::NotifyBuffEnd(int buff, f32 rest, bool isEnd) {
+  int last = buff >= 0 ? buff : 22;
+  int first = buff >= 0 ? buff : 1;
+  for (int i = first; i <= last; i++) {
+    if (isEnd && i == 21 && IsDriver()) {
+      DIRECT_DAMAGE_DATA data;
+      data.unknown00 = nullptr;
+      data.unknown10 = 0;
+      data.unknown11 = false;
+      data.unknown12 = false;
+      data.unknown08 = 15;
+      data.unknown0c = 0;
+      int character = unknown045(rest);
+      if (character >= 0 && character < 90) {
+        data.unknown00 = CharacterManager::get()->GetCharacterConst(character);
+      }
+      NotifyDirectDamage(data);
+    }
+    int index = GetBuffEffectIndex(i);
+    if (index >= 0 && index != BUFF_EFFECT_UNKNOWN_7) {
+      if (gf::GfGameManager::isPlayEvent()) {
+        DeleteEffect(index, -1);
+      } else {
+        DeleteEffect(index, 5);
+      }
+    }
+  }
+}
+
+void BattleCharacter::UpdateTargetLockArrow() {
+  int index = GetBuffEffectIndex(11);
+  if (index < 0) {
+    return;
+  }
+
+  u32 &effect = unknown130[index];
+  if (effect != 0 && !fw::EffectManager::get()->isExist(effect)) {
+    effect = 0;
+    unknown70 = mm::Vec3::zero;
+  }
+
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr || !parameter->IsBuff(11)) {
+    return;
+  }
+
+  f32 count = GetSyncCount(true);
+  f32 time = unknowncd4;
+  unknowncd4 = count + time;
+  if (effect == 0) {
+    if (time < 0.0f) {
+      return;
+    }
+    CreateBuffEffect(11, false);
+    unknown70 = mm::Vec3::zero;
+  }
+
+  f32 rate;
+  if (time < 0.0f) {
+    rate = 1.0f;
+  } else {
+    rate = time * (1.0f / 15.0f);
+    if (rate >= 1.0f) {
+      rate = 1.0f;
+      unknowncd4 -= 60.0f;
+    }
+  }
+
+  mm::Vec3 position = unknown10;
+  f32 height = parameter->unknown30;
+  mm::Vec3 targetPosition;
+  if (unknown70.unknown003()) {
+    f32 value = parameter->GetBuffEffect(11);
+    if (value == 0.0f) {
+      return;
+    }
+    int id = unknown045(value);
+    const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(id);
+    if (target == nullptr) {
+      return;
+    }
+    Misc::GetObjectTransform(target->unknown118, targetPosition, Misc::TRANS_TYPE_POSITION);
+    const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+    if (targetParameter != nullptr) {
+      targetPosition.y += targetParameter->unknown30 + 0.2f;
+    } else {
+      targetPosition.y += 2.0f;
+    }
+    unknown70 = targetPosition;
+  } else {
+    targetPosition = unknown70;
+  }
+
+  position.y += height * 0.8f;
+  mm::Vec3 difference = targetPosition;
+  difference -= position;
+  mm::Vec3 point = difference;
+  point *= rate;
+  point += position;
+  f32 wave = sinf(rate * 3.1415927f);
+  f32 rise = mm::clamp(Misc::CalcLengthXZ(difference) * 0.25f, 2.0f, 4.0f);
+  point.y += wave * rise;
+  fw::EffectManager::get()->updateHateArrow(effect, point, 0.0f, 1.0f, mm::Col4::white);
 }
 
 bool BattleCharacter::IsAngry() const {
@@ -5372,7 +5485,11 @@ void BattleCharacter::RegisterAlphaAnimation(ALPHA_PROC_ID id, f32 rate, f32 tim
 
   for (int i = first; i <= last; i++) {
     ALPHA_PROC_DATA &data = unknowndd8[i];
-    if (!(time <= 0.0f)) {
+    if (time <= 0.0f) {
+      data.unknown0c = data.unknown10 = 0.0f;
+      data.unknown00 = data.unknown04 = data.unknown08 = rate;
+      AlphaAnimation(static_cast<ALPHA_PROC_ID>(i));
+    } else {
       f32 duration = data.unknown0c;
       f32 current = data.unknown08;
       if (!(duration > 0.0f) && current < 0.0f) {
@@ -5382,15 +5499,96 @@ void BattleCharacter::RegisterAlphaAnimation(ALPHA_PROC_ID id, f32 rate, f32 tim
         time = 0.001f;
       }
       data.unknown00 = current;
-      data.unknown08 = current;
       data.unknown04 = rate;
+      data.unknown08 = current;
       data.unknown0c = time;
       data.unknown10 = 0.0f;
-    } else {
-      data.unknown0c = data.unknown10 = 0.0f;
-      data.unknown00 = data.unknown04 = data.unknown08 = rate;
-      AlphaAnimation(static_cast<ALPHA_PROC_ID>(i));
     }
+  }
+}
+
+// Inferred role: weapon mount type per animation, in the low three bits; original name unknown.
+static const u8 unknown038[ANIMATION_INVALID] = {0x82, 0x81, 0x80, 0x00, 0x82, 0x82, 0x81, 0x82, 0x82, 0x82, 0x82, 0x82, 0x82, 0x82, 0x80, 0x82, 0x82, 0x82, 0x82, 0x82,
+                                                 0x80, 0x00, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x82, 0x82, 0x81, 0x83, 0x83, 0x83, 0x83, 0x83, 0x83, 0x83, 0x82};
+
+// Inferred role: fades a weapon of this character in; original name unknown.
+static inline void unknown039(const BattleCharacter *character, gf::GF_OBJ_HANDLE *weapon) {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(weapon);
+  if (obj != nullptr) {
+    gf::GfObj *parent = gf::GfObjUtil::getParentObj(obj);
+    if (parent != nullptr && parent->unknownf8 == character->unknown118) {
+      gf::SCOM_OBJ_ALPHA::create(weapon, 0.5f, 1.0f);
+    }
+  }
+}
+
+void BattleCharacter::SetAnimationCallback(ANIM_ID animId, int number, int sub, const char *state) {
+  int oldAnim = unknownf7c;
+  int oldNumber = unknowncb0;
+  unknownf7c = animId;
+  unknowncb0 = number;
+  unknowncb4 = sub;
+
+  gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+  if (comAsm != nullptr) {
+    unknownc60 = comAsm->getStateName();
+  } else {
+    unknownc60 = "";
+  }
+  SetAnimationSpeed(1.0f);
+  unknownf80 = 0;
+  unknowncdc = 1.0f;
+  unknownce0 = 1.0f;
+  unknownf91_3 = true;
+  unknownf91_4 = false;
+  unknowncbc = 0.0f;
+  unknownf91_1 = comAsm->isLoop(gf::ANIM_LAYER_UNKNOWN_0);
+  unknownf91_2 = false;
+
+  bool isWeaponFade = false;
+  switch (oldAnim) {
+  case 2:
+    isWeaponFade = animId != ANIM_ID_C_BTIDLE || ChainAttackManager::get()->IsProc(false);
+    break;
+  case 3:
+    isWeaponFade = !unknownf8e_4;
+    break;
+  }
+  if (isWeaponFade && unknownf92_2) {
+    gf::GF_OBJ_HANDLE *weapon = GetWeaponObjectHandle(false);
+    unknown039(this, weapon);
+    gf::GF_OBJ_HANDLE *second = GetWeaponObjectHandle(true);
+    if (second != weapon) {
+      unknown039(this, second);
+    }
+  }
+
+  unknownf76_6 = unknown038[animId];
+  if (unknownf76_6 == 3) {
+    unknownf76_6 = unknownf8d_3;
+  }
+
+  bool isFace = false;
+  if (animId != static_cast<ANIM_ID>(3) && animId != ANIM_ID_C_CHEER && !unknownf8e_4) {
+    isFace = true;
+    const char *appendix = static_cast<const char *>(GetAnimationAppendix(state + 2));
+    if (appendix != nullptr) {
+      mm::mtl::FixStr<64> name = appendix;
+      isFace = name.unknown003("face") == -1;
+    }
+  }
+  SetBattleFace(isFace, 1.0f / 3.0f);
+
+  DeleteAnimSpecialProc();
+  RegisterAnimSpecialProc(animId, number, sub);
+
+  bool isBladeArtsStart = oldAnim == ANIM_ID_C_BLADEARTS && oldNumber == 1;
+  if (oldAnim == 24 || isBladeArtsStart) {
+    RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(oldAnim == ANIM_ID_C_BLADEARTS ? 13 : 12), 1.0f, 5.0f / 30.0f, false);
+  }
+
+  if (animId == ANIM_ID_C_MOVE) {
+    comAsm->setVariable("V_speed", unknown002(this)->unknown48 * 108.0f);
   }
 }
 

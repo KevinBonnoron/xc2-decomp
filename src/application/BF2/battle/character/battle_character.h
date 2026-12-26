@@ -722,6 +722,7 @@ public:
   int GetWeaponSeType() const;
   void GetMoveDataPerSec(mm::Vec3 &moveData) const;
   void SetAnimationSpeed(f32 speed);
+  void SetBattleFace(bool isEnable, f32 time);
   f32 GetAnimationMoveDistance();
   void SetIKData(const ARTS_DATA &data);
   void StrikeDamageProc();
@@ -921,7 +922,7 @@ public:
   int unknowncb0;                         // Inferred role: first animation parameter (SetAnimation); original member name unknown.
   int unknowncb4;                         // Inferred role: second animation parameter (SetAnimation); original member name unknown.
   f32 m_animationSpeed;
-  u8 _cbc[0xcc0 - 0xcbc];
+  f32 unknowncbc; // Role and original member name unknown.
   f32 unknowncc0; // Inferred role: delta time; original member name unknown.
   f32 m_systemDt;
   int unknowncc8; // Inferred role: bdat id; original member name unknown.
@@ -990,7 +991,8 @@ public:
   s8 unknownf7d;         // Inferred role: id; original member name unknown.
   s8 unknownf7e;         // Inferred role: AI id; original member name unknown.
   s8 unknownf7f;         // Inferred role: weapon type; original member name unknown.
-  u8 _f80[0xf82 - 0xf80];
+  u8 unknownf80;         // Role and original member name unknown.
+  u8 _f81;
   u8 unknownf82; // Role and original member name unknown.
   u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
   u8 _f84[0xf86 - 0xf84];

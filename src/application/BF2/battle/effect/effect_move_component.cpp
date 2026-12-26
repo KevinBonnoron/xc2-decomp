@@ -1,6 +1,7 @@
 #include "battle/effect/effect_move_component.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
@@ -51,6 +52,98 @@ f32 EffectMoveComponent::CalcFakeGravity(const mm::Vec3 &position, const mm::Vec
 
 void EffectMoveComponent::SetGravity(f32 gravity) { this->unknown84 = gravity * 0.5f; }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: EffectMoveComponent::UpdateHoming (0x710007d414), for the target and the way position. Forms tried without it: a plain assignment of the Vec3NA and a static_cast to const mm::Vec3 & (230 of
+// 226 instructions each).
+static inline mm::Vec3 toVec3(mm::Vec3NA vector) { return mm::Vec3(vector.x, vector.y, vector.z); }
+
+void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
+  mm::Vec3 offset;
+  unknown40 = mm::Vec3::zero;
+  unknown50 = param.unknown00;
+  unknown60 = 0.0f;
+  unknown64 = 0.0f;
+  unknown68 = 0.0f;
+  unknown6c = param.unknown10;
+  unknown70 = param.unknown14;
+  unknown74 = 1.0f;
+  unknown78 = param.unknown18;
+  unknown7c = param.unknown1c;
+  unknown80 = 0.0f;
+  unknowna5 = param.unknown39;
+  memcpy(unknown8c, param.unknown20, sizeof(unknown8c));
+  unknowna4 = param.unknown38;
+
+  f32 gravity;
+  switch (unknowna5) {
+  case MOVE_TYPE_PARABOLA: {
+    unknown78 = 0.0f;
+    mm::Vec3 start = toVec3(param.unknown40_3.unknown40);
+    mm::Vec3 target = toVec3(param.unknown40_3.unknown4c);
+    gravity = CalcFakeGravity(start, target, -1.0f);
+    break;
+  }
+  case MOVE_TYPE_BOUNCE:
+    gravity = 9.80665f;
+    break;
+  case MOVE_TYPE_LINK_OBJ: {
+    offset = toVec3(param.unknown40_1.unknown50);
+    mm::Vec3NA linkPosition = mm::Mat44::identity.unknown004();
+    {
+      gf::GfObjAcc acc(param.unknown40_1.unknown40);
+      int bone = acc.getBoneIdx(param.unknown40_1.unknown48);
+      if (bone >= 0) {
+        fw::Transform transform;
+        acc.getBoneTransform(transform, bone);
+        linkPosition = transform.unknown00;
+      }
+    }
+    mm::Vec3 position = toVec3(linkPosition);
+    mm::Vec3 direction;
+    direction.x = position.x - offset.x;
+    direction.y = position.y - offset.y;
+    direction.z = position.z - offset.z;
+    Misc::Normalize(direction);
+    f32 angle = Misc::CalcAngle(direction, mm::Vec3::unitY, false) * (5.0f / 9.0f);
+    Misc::TurnDirectionAngle(direction, mm::Vec3::unitY, angle, true);
+    unknown50 = direction;
+    position.y = offset.y;
+    gravity = CalcFakeGravity(offset, position, param.unknown40_1.unknown5c);
+    break;
+  }
+  default:
+    gravity = 0.0f;
+    break;
+  }
+  unknown88 = 0.0f;
+  SetGravity(gravity);
+
+  switch (unknowna5) {
+  case MOVE_TYPE_HOMING:
+    unknown00_0.unknown00 = param.unknown40_0.unknown40;
+    if (unknown00_0.unknown00 == gf::unknown020) {
+      memcpy(&unknown00_0.unknown08, param.unknown40_0.unknown48, sizeof(unknown00_0.unknown08));
+    }
+    unknown00_0.unknown20 = param.unknown40_0.unknown54;
+    unknown00_0.unknown24 = 0.0f;
+    unknown00_0.unknown28 = 0.0f;
+    unknown00_0.unknown2c = 0.0f;
+    unknown00_0.unknown3c = false;
+    unknown00_0.unknown30 = param.unknown40_0.unknown58;
+    unknown00_0.unknown34 = param.unknown40_0.unknown5c;
+    unknown00_0.unknown38 = param.unknown40_0.unknown60;
+    break;
+  case MOVE_TYPE_LINK_OBJ:
+    unknown00_1.unknown00 = param.unknown40_1.unknown40;
+    unknown00_1.unknown08 = param.unknown40_1.unknown48;
+    unknown00_1.unknown10 = param.unknown40_1.unknown5c;
+    break;
+  case MOVE_TYPE_UP:
+    unknown00_2.unknown00 = param.unknown40_2;
+    break;
+  }
+}
+
 void EffectMoveComponent::UpdateNormal(f32 time, f32 frame, const mm::Vec3 &) {
   f32 moveSpeed = unknown6c * unknown74 * frame;
   mm::Vec3 velocity;
@@ -76,11 +169,6 @@ void EffectMoveComponent::UpdateNormal(f32 time, f32 frame, const mm::Vec3 &) {
     }
   }
 }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// User: EffectMoveComponent::UpdateHoming (0x710007d414), for the target and the way position. Forms tried without it: a plain assignment of the Vec3NA and a static_cast to const mm::Vec3 & (230 of
-// 226 instructions each).
-static inline mm::Vec3 toVec3(const mm::Vec3NA &vector) { return mm::Vec3(vector.x, vector.y, vector.z); }
 
 void EffectMoveComponent::UpdateHoming(f32 time, f32 frame, const mm::Vec3 &position) {
   mm::Vec3 target;

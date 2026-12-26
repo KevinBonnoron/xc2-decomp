@@ -32,9 +32,9 @@ constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 
 DataManager::~DataManager() {}
 
-template <ARTS_DATA::DATA_TYPE TYPE, size_t N> void unknown013<TYPE, N>::unknown002(const ARTS_DATA *used, u8 age) {
-  for (const u8 *it = unknown00.begin(); it != unknown00.end(); ++it) {
-    ARTS_DATA &data = unknown50[*it];
+template <size_t N> static void unknown002(const mm::mtl::FixedVector<u8, N> &ids, ARTS_DATA *cache, const ARTS_DATA *used, u8 age) { // Inferred role: ageCache; original name unknown.
+  for (const u8 *it = ids.begin(); it != ids.end(); ++it) {
+    ARTS_DATA &data = cache[*it];
     if (&data == used) {
       data.unknown28 = 0;
     } else if (data.unknown28 < age) {
@@ -108,16 +108,16 @@ void DataManager::UpdateCacheID(const ARTS_DATA *cache) const {
   switch (cache->unknown02_6) {
   case ARTS_DATA::DATA_TYPE_DRIVER:
   default:
-    unknown7588.unknown002(cache, age);
+    unknown002(unknown7588, unknown75d8, cache, age);
     break;
   case ARTS_DATA::DATA_TYPE_BLADE:
-    unknownb0c0.unknown002(cache, age);
+    unknown002(unknownb0c0, unknownb0f0, cache, age);
     break;
   case ARTS_DATA::DATA_TYPE_ENEMY:
-    unknownd0a8.unknown002(cache, age);
+    unknown002(unknownd0a8, unknownd0d0, cache, age);
     break;
   case ARTS_DATA::DATA_TYPE_BLADE_SPECIAL:
-    unknownec00.unknown002(cache, age);
+    unknown002(unknownec00, unknownec28, cache, age);
     break;
   }
 }
@@ -419,41 +419,43 @@ void DataManager::UpdatePouchBuff(f32 time) {
 }
 
 // Inferred role: takes a slot of a cache for an arts, the one of the oldest arts when the cache is full, and sorts its index in; original name unknown.
-template <ARTS_DATA::DATA_TYPE TYPE, size_t N> static ARTS_DATA *unknown014(unknown013<TYPE, N> &cache, int id) {
+// TYPE is unused in the body. It is there because the game has one body per arts type in GetCacheWriteData: without it the two caches of 30 share one
+// instantiation, which its two calls keep out of line. A cache class per type is ruled out by DataManager::DataManager (1.0.0: 0x7100071160), which only
+// comes out with the id lists and the arrays as separate members; the macro forms tried (8) merge the bodies of the two caches of 30.
+template <ARTS_DATA::DATA_TYPE TYPE, size_t N> static ARTS_DATA *unknown013(mm::mtl::FixedVector<u8, N> &ids, ARTS_DATA *cache, int id) {
   ARTS_DATA *data = nullptr;
   int index = -1;
-  if (cache.unknown00.size() == N) {
+  if (ids.size() == N) {
     for (int i = 0; i < static_cast<int>(N); i++) {
-      data = &cache.unknown50[i];
+      data = &cache[i];
       if (data->unknown28 == N - 1) {
         index = i;
         break;
       }
     }
-    u8 *it = cache.unknown00.begin();
-    for (; it != cache.unknown00.end(); ++it) {
+    u8 *it = ids.begin();
+    for (; it != ids.end(); ++it) {
       if (*it == index) {
         break;
       }
     }
-    cache.unknown00.erase(it);
+    ids.erase(it);
   } else {
     for (int i = 0; i < static_cast<int>(N); i++) {
-      if (cache.unknown50[i].unknown00_0 == 0) {
-        data = &cache.unknown50[i];
+      if (cache[i].unknown00_0 == 0) {
+        data = &cache[i];
         index = i;
         break;
       }
     }
   }
-
-  for (u8 *it = cache.unknown00.begin();; ++it) {
-    if (it == cache.unknown00.end()) {
-      cache.unknown00.push_back(index);
+  for (u8 *it = ids.begin();; ++it) {
+    if (it == ids.end()) {
+      ids.push_back(index);
       return data;
     }
-    if (cache.unknown50[*it].unknown00_0 > id) {
-      cache.unknown00.insert(it, index);
+    if (cache[*it].unknown00_0 > id) {
+      ids.insert(it, index);
       return data;
     }
   }
@@ -462,13 +464,13 @@ template <ARTS_DATA::DATA_TYPE TYPE, size_t N> static ARTS_DATA *unknown014(unkn
 ARTS_DATA *DataManager::GetCacheWriteData(ARTS_DATA::DATA_TYPE type, int id) const {
   switch (type) {
   case ARTS_DATA::DATA_TYPE_DRIVER:
-    return unknown014(unknown7588, id);
+    return unknown013<ARTS_DATA::DATA_TYPE_DRIVER>(unknown7588, unknown75d8, id);
   case ARTS_DATA::DATA_TYPE_BLADE:
-    return unknown014(unknownb0c0, id);
+    return unknown013<ARTS_DATA::DATA_TYPE_BLADE>(unknownb0c0, unknownb0f0, id);
   case ARTS_DATA::DATA_TYPE_ENEMY:
-    return unknown014(unknownd0a8, id);
+    return unknown013<ARTS_DATA::DATA_TYPE_ENEMY>(unknownd0a8, unknownd0d0, id);
   case ARTS_DATA::DATA_TYPE_BLADE_SPECIAL:
-    return unknown014(unknownec00, id);
+    return unknown013<ARTS_DATA::DATA_TYPE_BLADE_SPECIAL>(unknownec00, unknownec28, id);
   }
   return nullptr;
 }
@@ -521,21 +523,21 @@ void DataManager::RequestPermit(int party, gf::GF_OBJ_HANDLE *target) {
 }
 
 void DataManager::Initialize() {
-  unknown7588.unknown00.clear();
-  unknownb0c0.unknown00.clear();
-  unknownd0a8.unknown00.clear();
-  unknownec00.unknown00.clear();
+  unknown7588.clear();
+  unknownb0c0.clear();
+  unknownd0a8.clear();
+  unknownec00.clear();
   for (int i = 0; i < 65; i++) {
-    unknown7588.unknown50[i].unknown00_0 = 0;
+    unknown75d8[i].unknown00_0 = 0;
   }
   for (int i = 0; i < 35; i++) {
-    unknownb0c0.unknown50[i].unknown00_0 = 0;
+    unknownb0f0[i].unknown00_0 = 0;
   }
   for (int i = 0; i < 30; i++) {
-    unknownd0a8.unknown50[i].unknown00_0 = 0;
+    unknownd0d0[i].unknown00_0 = 0;
   }
   for (int i = 0; i < 30; i++) {
-    unknownec00.unknown50[i].unknown00_0 = 0;
+    unknownec28[i].unknown00_0 = 0;
   }
 }
 

@@ -21,6 +21,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/bitflag.h"
 
 namespace btl {
@@ -219,9 +220,7 @@ void EffectObject::ReturnLinkObj() {
   gf::GfAppend *append = gf::GfObjUtil::getAppend(unknownc0_0, gf::GFATTACH_UNKNOWN_0);
   const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown48);
   param.unknown40_1.unknown48 = append->getBone(character->IsBlade() ? gf::OPTMNT_UNKNOWN_3 : gf::OPTMNT_UNKNOWN_1);
-  param.unknown40_1.unknown50[0] = unknown80.x;
-  param.unknown40_1.unknown50[1] = unknown80.y;
-  param.unknown40_1.unknown50[2] = unknown80.z;
+  param.unknown40_1.unknown50 = unknown80;
   s32 frame = character->GetAnimSpecialProcData(BattleCharacter::ANIM_SPDATA_TYPE_UNKNOWN_0);
   f32 time = __builtin_fmaxf(frame - unknown248, 0.0f);
   param.unknown40_1.unknown5c = time;
@@ -407,12 +406,8 @@ void EffectObject::StartAdditionalAttack() {
   // The game stores this zero explicitly (str xzr, [sp, #0x18] at 0x710007fd74 covers unknown18 and unknown1c), although the
   // constructor already zeroes it.
   param.unknown1c = 0.0f;
-  param.unknown40_3.unknown40[0] = unknown80.x;
-  param.unknown40_3.unknown40[1] = unknown80.y;
-  param.unknown40_3.unknown40[2] = unknown80.z;
-  param.unknown40_3.unknown4c[0] = target.x;
-  param.unknown40_3.unknown4c[1] = target.y;
-  param.unknown40_3.unknown4c[2] = target.z;
+  param.unknown40_3.unknown40 = unknown80;
+  param.unknown40_3.unknown4c = target;
   param.unknown003(Misc::CalcLengthXZ(unknown80, target));
   unknown190.Initialize(param);
   unknown25a_0 = false;

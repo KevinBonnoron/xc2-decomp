@@ -81,14 +81,14 @@ public:
       struct {
         gf::GF_OBJ_HANDLE *unknown40; // Inferred role: handle; original member name unknown.
         const char *unknown48;        // Inferred role: bone name; original member name unknown.
-        f32 unknown50[3];             // Inferred role: offset; original member name unknown.
+        mm::Vec3NA unknown50;         // Inferred role: offset; original member name unknown.
         f32 unknown5c;                // Inferred role: time; original member name unknown.
       } unknown40_1;                  // Inferred role: link object parameters; original member name unknown.
       f32 unknown40_2;                // Inferred role: time of the up move; original member name unknown.
       struct {
-        f32 unknown40[3]; // Inferred role: start position; original member name unknown.
-        f32 unknown4c[3]; // Inferred role: target position; original member name unknown.
-      } unknown40_3;      // Inferred role: parabola move parameters; original member name unknown.
+        mm::Vec3NA unknown40; // Inferred role: start position; original member name unknown.
+        mm::Vec3NA unknown4c; // Inferred role: target position; original member name unknown.
+      } unknown40_3;          // Inferred role: parabola move parameters; original member name unknown.
     };
   };
 
