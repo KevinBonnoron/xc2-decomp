@@ -95,6 +95,10 @@ public:
     ACTION_ID_RESCUE = 18,
   };
 
+  enum ATTACK_POSITION : u8 {
+    ATTACK_POSITION_UNKNOWN_3 = 3, // Inferred role: back of the target; original name unknown.
+  };
+
   enum {
     DEAD_CHECK_IGNORE_CHAIN_ATTACK = 0x02,
   };
@@ -312,6 +316,7 @@ public:
   void FluctuateTrust(int type, int level);
   void IsKakuseiEffect(bool &isEnable, bool &isKakusei) const;
   bool IsGuardReflect(int guard);
+  int IsEnableGuard(ATTACK_POSITION position) const;
   bool StartBladeSupport(int support);
   void PostManagerUpdate(const fw::UpdateInfo &updateInfo);
   void UpdateHateRingData();
@@ -395,6 +400,7 @@ public:
   void UpdateBladeGuardEffect(const mm::Vec3 *position);
   void AlphaAnimation(ALPHA_PROC_ID alpha);
   void AnimationSpecialProc();
+  void ModifyDirection();
   void DropHeadPotTrigger(DROP_HEALPOT_TRIGGER trigger);
   void UpdateTarget();
   void SetupSpecialEnhanceData();
@@ -759,7 +765,8 @@ public:
   f32 unknownd84;                              // Inferred role: turn start speed; original member name unknown.
   f32 unknownd88;                              // Inferred role: turn speed limit; original member name unknown.
   f32 unknownd8c;                              // Role and original member name unknown.
-  u8 _d90[0xd98 - 0xd90];
+  u8 _d90[0xd94 - 0xd90];
+  f32 unknownd94; // Inferred role: angle subtracted from the turn of the animation move; original member name unknown.
   f32 unknownd98; // Inferred role: blow time; original member name unknown.
   f32 unknownd9c; // Inferred role: turn animation direction X; original member name unknown.
   f32 unknownda0; // Inferred role: turn animation direction Z; original member name unknown.
@@ -838,14 +845,16 @@ public:
   u64 unknownf8e_0 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf8e_2 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf8e_3 : 1; // Inferred role: the animation moves upwards; original member name unknown.
   u64 unknownf8e_4 : 1; // Inferred role: event flag; original member name unknown.
   u64 unknownf8e_5 : 1; // Role and original member name unknown.
   u64 unknownf8e_6 : 1; // Role and original member name unknown.
   u64 unknownf8e_7 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf8f_1 : 1; // Role and original member name unknown.
-  u64 : 3;
+  u64 : 1;
+  u64 unknownf8f_3 : 1; // Role and original member name unknown.
+  u64 unknownf8f_4 : 1; // Role and original member name unknown.
   u64 unknownf8f_5 : 1; // Inferred role: turn requested; original member name unknown.
   u64 unknownf8f_6 : 1; // Inferred role: immediate turn; original member name unknown.
   u64 unknownf8f_7 : 1; // Inferred role: fly flag; original member name unknown.
@@ -865,7 +874,7 @@ public:
   u64 : 1;
   u64 unknownf91_6 : 1; // Role and original member name unknown.
   u64 unknownf91_7 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf92_0 : 1; // Role and original member name unknown.
   u64 unknownf92_1 : 1; // Role and original member name unknown.
   u64 unknownf92_2 : 1; // Role and original member name unknown.
   u64 : 3;
@@ -1037,6 +1046,7 @@ static_assert(offsetof(BattleCharacter, unknowncb4) == 0xcb4, "");
 static_assert(offsetof(BattleCharacter, unknownce0) == 0xce0, "");
 static_assert(offsetof(BattleCharacter, unknownce4) == 0xce4, "");
 static_assert(sizeof(BattleCharacter::ANIMATION_MOVE_DISTANCE_DATA) == 0x8, "");
+static_assert(offsetof(BattleCharacter, unknownd94) == 0xd94, "");
 static_assert(offsetof(BattleCharacter, unknownd98) == 0xd98, "");
 static_assert(offsetof(BattleCharacter, unknowndb8) == 0xdb8, "");
 static_assert(offsetof(BattleCharacter, unknowndc8) == 0xdc8, "");

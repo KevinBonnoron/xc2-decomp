@@ -45,6 +45,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/unique_ptr.h"
 
@@ -96,6 +97,22 @@ bool Utility::IsSatisfyConditionFld(int condition) { return gf::GfGameCond::isGa
 // named local, and through a helper taking gf::GfObj *; each drops the cbz (59 instructions against the game's 60).
 // The cause is written at UpdatableObject::getComponent.
 static gf::GfComPropertyPc *getPropertyComponent(fw::UpdatableObject *obj) { return obj->getComponent<gf::GfComPropertyPc>(); }
+
+// Inferred role: the column suffixes of the eleventh battle table, by rank from 1; original name unknown.
+static const char *unknown001[] = {"E", "D", "C", "B", "A", "S", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "SS"};
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match
+// proves; rename if a sibling build gives a symbol.
+// Reads the "Target" column of the eleventh battle table. Only an inline function returning u8 gives the 32 bit compare of
+// Utility::GetFluctuateKizunaData (0x710000c4b0); a cast, a local of type u8 or int, a union and a switch give a 64 bit one.
+static inline u8 getFluctuateTarget(u8 *bdat, int id) { return Bdat::getValCheck(bdat, "Target", id, 1); }
+
+void Utility::GetFluctuateKizunaData(KIZUNA_FLUCTUATE &data, int id, int rank) {
+  u8 *bdat = gf::GfDataBdat::getFP(11);
+  mm::mtl::FixStr<32> column;
+  data.unknown00 = static_cast<s16>(Bdat::getValCheck(bdat, column.format("Param%s", unknown001[rank - 1]).c_str(), id, 5));
+  data.unknown04 = getFluctuateTarget(bdat, id) == 1;
+}
 
 bool Utility::IsBattleStart(gf::GF_OBJ_HANDLE *handle) {
   BattleGlobal *global = BattleGlobal::get();

@@ -35,6 +35,44 @@ void EffectManager::DeleteAllEffect() {
   }
 }
 
+u32 EffectManager::CreateEffect(EXCLUSION_TYPE type) {
+  if (type != EXCLUSION_TYPE_UNKNOWN_0) {
+    for (auto it = unknownf3d0.begin(); it != unknownf3d0.end();) {
+      EFFECT_DATA &data = unknown10[(*it).unknown04];
+      if (data.unknown260 == type) {
+        data.unknown261 = false;
+        data.unknown00.Initialize(0);
+        it = unknownf3d0.erase(it);
+      } else {
+        ++it;
+      }
+    }
+  }
+
+  if (unknownf3d0.size() >= EFFECT_DATA_COUNT) {
+    return 0;
+  }
+
+  int index = GetFreeDataIndex();
+  u32 id = 0;
+  if (index >= 0) {
+    id = unknown11024;
+    EFFECT_DATA &data = unknown10[index];
+    data.unknown00.Initialize(id);
+    data.unknown261 = true;
+    data.unknown260 = type;
+    PROC_DATA procData = {id, index};
+    unknownf3d0.push_back(procData);
+    if (id != static_cast<u32>(-1)) {
+      unknown11024++;
+    } else {
+      unknown11024 = 1;
+    }
+  }
+
+  return id;
+}
+
 EffectObject *EffectManager::GetEffect(u32 id) {
   for (auto it = unknownf3d0.begin(); it != unknownf3d0.end(); ++it) {
     if ((*it).unknown00 == id) {

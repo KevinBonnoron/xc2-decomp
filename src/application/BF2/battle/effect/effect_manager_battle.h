@@ -21,6 +21,11 @@ constexpr int REGISTER_DATA_COUNT = 30;
 
 class EffectManager : public mm::mtl::PtrSingleton<EffectManager> {
 public:
+  // Inferred role: an effect of a type other than 0 replaces the running effects of the same type.
+  enum EXCLUSION_TYPE {
+    EXCLUSION_TYPE_UNKNOWN_0,
+  };
+
   struct PROC_DATA {
     u32 unknown00; // Inferred role: effect id; original member name unknown.
     int unknown04; // Inferred role: effect data index; original member name unknown.
@@ -40,8 +45,8 @@ public:
 
   struct EFFECT_DATA {
     EffectObject unknown00; // Inferred role: effect; original member name unknown.
-    u8 _260[0x261 - 0x260];
-    bool unknown261; // Inferred role: in use; original member name unknown.
+    u8 unknown260;          // Inferred role: exclusion type; original member name unknown.
+    bool unknown261;        // Inferred role: in use; original member name unknown.
     u8 _262[0x270 - 0x262];
   };
 
@@ -54,6 +59,7 @@ public:
   void NotifyMapChange();
   void DeleteAllEffect();
   EffectObject *GetEffect(u32 id);
+  u32 CreateEffect(EXCLUSION_TYPE type);
   bool IsExistChrHitEffect(gf::GF_OBJ_HANDLE *handle) const;
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
@@ -70,7 +76,8 @@ public:
   REGISTER_DATA unknownf940[REGISTER_DATA_COUNT - 1]; // Inferred role: registered effects; original member name unknown.
   u8 _10f00[0x10f80 - 0x10f00];
   mm::mtl::FixedList<REGISTER_PROC_DATA, REGISTER_DATA_COUNT> unknown10f80; // Inferred role: registers in use; original member name unknown.
-  u8 _11024[0x11030 - 0x11024];
+  u32 unknown11024;                                                         // Inferred role: id of the next effect; original member name unknown.
+  u8 _11028[0x11030 - 0x11028];
 };
 
 static_assert(sizeof(EffectManager::EFFECT_DATA) == 0x270, "");

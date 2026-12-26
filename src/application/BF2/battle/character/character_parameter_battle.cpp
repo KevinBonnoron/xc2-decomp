@@ -147,10 +147,10 @@ gf::GfObjPropertyCharacter *CharacterParameter::GetCharacterProperty() const {
 gf::GfObj *CharacterParameter::GetBuddyObject() const { return gf::GfObjUtil::getObj(unknown10); }
 
 void CharacterParameter::InitializeAttackParam() {
-  unknownb0 = 0;
+  unknownb0Data.unknownb0 = 0;
   // The game clears the 9-byte block at 0xb4..0xbc without touching unknownb2.
-  __builtin_memset(&unknownb4Data, 0, sizeof(unknownb4Data));
-  unknownb4Data.unknownbc_7 = 1;
+  __builtin_memset(&unknownb0Data.unknownb4Data, 0, sizeof(unknownb0Data.unknownb4Data));
+  unknownb0Data.unknownb4Data.unknownbc_7 = 1;
 }
 
 bool CharacterParameter::InitializeEnhance() const {
@@ -839,31 +839,31 @@ PlayerParameter::PlayerParameter() : unknown5e8(nullptr), m_artsPaletteNum(0), m
 void PlayerParameter::InitializeAttackParam() {
   CharacterParameter::InitializeAttackParam();
   int weapon = GetWeaponID(-1);
-  unknownb2 = GetEquipAccessory();
-  unknownb0 = weapon;
+  unknownb0Data.unknownb2 = GetEquipAccessory();
+  unknownb0Data.unknownb0 = weapon;
   u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_ITM_PC_WPN);
   int type = 0;
   if (weapon != 0) {
     type = static_cast<u8>(Bdat::getValCheck(bdat, "WpnType", weapon, 1));
   }
-  unknownb4Data.unknownbc_0 = type;
+  unknownb0Data.unknownb4Data.unknownbc_0 = type;
   if (type != 0) {
     u8 *bdatType = gf::GfDataBdat::getFP(gf::BDAT_ITM_PC_WPN_TYPE);
-    unknownb4Data.unknownbb_5 = Bdat::getValCheck(bdatType, "EffType", unknownb4Data.unknownbc_0, 1);
-    unknownb4Data.unknownb7 = Bdat::getValCheck(bdatType, "JustRange", unknownb4Data.unknownbc_0, 1);
-    unknownb4Data.unknownb8 = Bdat::getValCheck(bdatType, "JustRange2", unknownb4Data.unknownbc_0, 1);
+    unknownb0Data.unknownb4Data.unknownbb_5 = Bdat::getValCheck(bdatType, "EffType", unknownb0Data.unknownb4Data.unknownbc_0, 1);
+    unknownb0Data.unknownb4Data.unknownb7 = Bdat::getValCheck(bdatType, "JustRange", unknownb0Data.unknownb4Data.unknownbc_0, 1);
+    unknownb0Data.unknownb4Data.unknownb8 = Bdat::getValCheck(bdatType, "JustRange2", unknownb0Data.unknownb4Data.unknownbc_0, 1);
   } else {
-    unknownb4Data.unknownbb_5 = 0;
+    unknownb0Data.unknownb4Data.unknownbb_5 = 0;
   }
   if (weapon != 0) {
-    unknownb4Data.unknownb4 = Bdat::getValCheck(bdat, "Damage", weapon, 2);
-    unknownb4Data.unknownb6 = Bdat::getValCheck(bdat, "Stability", weapon, 1);
+    unknownb0Data.unknownb4Data.unknownb4 = Bdat::getValCheck(bdat, "Damage", weapon, 2);
+    unknownb0Data.unknownb4Data.unknownb6 = Bdat::getValCheck(bdat, "Stability", weapon, 1);
   } else {
-    unknownb4Data.unknownb4 = 0;
-    unknownb4Data.unknownb6 = 0;
+    unknownb0Data.unknownb4Data.unknownb4 = 0;
+    unknownb0Data.unknownb4Data.unknownb6 = 0;
   }
-  unknownb4Data.unknownb9 = ATTACK_PARAM_DATA::unknown006();
-  unknownb4Data.unknownbb_0 = 0;
+  unknownb0Data.unknownb4Data.unknownb9 = ATTACK_PARAM_DATA::unknown006();
+  unknownb0Data.unknownb4Data.unknownbb_0 = 0;
 }
 
 void PlayerParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
@@ -1042,7 +1042,7 @@ void PlayerParameter::AddUseWeapon(int weapon) {
 
 f32 PlayerParameter::GetUseWeaponRate(int weapon) const {
   if (unknown65c == 0) {
-    return weapon == unknownb4Data.unknownbc_0 ? 1.0f : 0.0f;
+    return weapon == unknownb0Data.unknownb4Data.unknownbc_0 ? 1.0f : 0.0f;
   }
 
   u32 count = unknown5f0[weapon];
@@ -1212,11 +1212,11 @@ void EnemyParameter::InitializeAttackParam() {
   CharacterParameter::InitializeAttackParam();
   u32 enParam = gf::DataParamAcc(unknown08).getBdatIdEnParam();
   int weapon = GetWeaponID(-1);
-  unknownb4Data.unknownbc_0 = 0;
-  unknownb4Data.unknownbb_5 = 2;
-  unknownb0 = weapon;
-  unknownb4Data.unknownb4 = 1;
-  unknownb4Data.unknownb6 = BtlSystemBalanceAccess::get()->unknown2c;
+  unknownb0Data.unknownb4Data.unknownbc_0 = 0;
+  unknownb0Data.unknownb4Data.unknownbb_5 = 2;
+  unknownb0Data.unknownb0 = weapon;
+  unknownb0Data.unknownb4Data.unknownb4 = 1;
+  unknownb0Data.unknownb4Data.unknownb6 = BtlSystemBalanceAccess::get()->unknown2c;
   u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_CHR_EN_PARAM);
   int flags = 0;
   if (Bdat::getFlagVal(bdat, "Flag", enParam, "GrdDirFront")) {
@@ -1231,9 +1231,9 @@ void EnemyParameter::InitializeAttackParam() {
   if (Bdat::getFlagVal(bdat, "Flag", enParam, "GrdDirBack")) {
     flags |= 8;
   }
-  unknownb4Data.unknownbb_0 = flags;
-  unknownb4Data.unknownb9.unknown00 = Bdat::getValCheck(bdat, "RstFiCombo", enParam, 2);
-  unknownb4Data.unknownb9.unknown01 = Bdat::getValCheck(bdat, "IvdFiCombo", enParam, 2);
+  unknownb0Data.unknownb4Data.unknownbb_0 = flags;
+  unknownb0Data.unknownb4Data.unknownb9.unknown00 = Bdat::getValCheck(bdat, "RstFiCombo", enParam, 2);
+  unknownb0Data.unknownb4Data.unknownb9.unknown01 = Bdat::getValCheck(bdat, "IvdFiCombo", enParam, 2);
 }
 
 EnemyParameter::~EnemyParameter() { DataManager::get()->ReleaseEnemyGroup(unknown08); }

@@ -4,6 +4,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "anm/anm_qs_transform.h"
 #include "battle/battle_global.h"
 #include "battle/blade_arts_manager.h"
 #include "battle/blade_change_manager.h"
@@ -26,6 +27,7 @@
 #include "framework/navi/navi_manager.h"
 #include "fw/fw_camera.h"
 #include "fw/fw_pad.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
@@ -57,6 +59,7 @@
 #include "gf/request/gf_req_scom.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_list.h"
@@ -93,7 +96,6 @@ constexpr int ACTION_FLAGS_UNKNOWN_3F020 = 0x3f020; // Inferred role: actions wi
 constexpr int ENHANCE_CRITICAL_DAMAGE_UNKNOWN_2E = 0x2e;
 constexpr int ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2 = 2;
 constexpr f32 LAND_HEIGHT_NONE = -2999.0f;
-constexpr u8 ATTACK_POSITION_UNKNOWN_3 = 3;
 constexpr int BUFF_EFFECT_TARGET_LOCK = 8;
 constexpr int COMMAND_NUM = 10;
 constexpr u16 ACTION_PHASE_BLADE_ARTS_MOVE = 8;
@@ -3588,6 +3590,44 @@ void BattleCharacter::UpdateBladeGuardEffect(const mm::Vec3 *position) {
   manager->setParam(unknown130[3], effectPosition, effectRotation, scale);
 }
 
+void BattleCharacter::AimIKProc() {
+  bool isAim = false;
+  if ((unknownf7c == ANIM_ID_C_ATTACK || unknownf7c == ANIM_ID_UNKNOWN_13 || unknownf7c == ANIM_ID_C_DEATHBLOW || unknownf7c == ANIM_ID_UNKNOWN_20) && unknowndc3_7) {
+    int number = unknowncb4;
+    if (number > static_cast<int>(unknowndc2_3) || (number == static_cast<int>(unknowndc2_3) && GetAnimationFrame() >= static_cast<u32>(unknowndc2_7))) {
+      unknowndc3_7 = false;
+    } else if (number > static_cast<int>(unknowndc0_7) || (number == static_cast<int>(unknowndc0_7) && GetAnimationFrame() >= static_cast<u32>(unknowndc1_3))) {
+      BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown128);
+      if (target != nullptr) {
+        mm::Vec3 position = unknown10;
+        position.y += GetCharacterParameterConst(true)->unknown30 * 0.5f;
+        mm::Vec3 targetPosition;
+        if (!Misc::GetNodePosition(unknown128, target->unknownc30, targetPosition)) {
+          targetPosition = target->unknown10;
+          targetPosition.y += target->GetCharacterParameterConst(true)->unknown38;
+        }
+        mm::Vec3 front = unknown50;
+        mm::Vec3 direction;
+        direction.x = targetPosition.x - position.x;
+        direction.y = targetPosition.y - position.y;
+        direction.z = targetPosition.z - position.z;
+        Misc::Normalize(direction);
+        mm::Vec3 flat(direction.x, front.y, direction.z);
+        Misc::Normalize(flat);
+        unknowndbc = Misc::CalcAngle(front, flat, true) * -mm::RAD_TO_DEG;
+        unknowndb8 = mm::asin(mm::clamp(direction.y, -1.0f, 1.0f)) * -mm::RAD_TO_DEG;
+        isAim = true;
+      }
+    }
+  }
+
+  if (unknowndc0_0 == 3 || unknowndc0_0 == 0) {
+    unknowndc0_0 = isAim;
+  } else {
+    unknowndc0_0 = isAim ? 2 : 3;
+  }
+}
+
 void BattleCharacter::ModifyMoveData_FlyHeight() {
   if (!unknownf8f_7 || IsDead(0) || unknownf91_6 || (unknownf91_7 && unknownf92_1) || (ACTION_FLAGS_UNKNOWN_3F020 & (1 << unknown107c)) != 0) {
     return;
@@ -4289,6 +4329,18 @@ f32 BattleCharacter::GetAvoidEnhanceRate(AVOID_ENHANCE_PARAM &) const {
   return total;
 }
 
+int BattleCharacter::IsEnableGuard(ATTACK_POSITION position) const {
+  if (!m_battle) {
+    return false;
+  }
+  const CharacterParameter::unknown007 &weapon = GetCharacterParameterConst(true)->unknownb0Data;
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter != nullptr && !parameter->m_invalidTarget && parameter->unknown10 != gf::unknown020) {
+    return IsEnableBladeGuard();
+  }
+  return weapon.isGuardPosition(position);
+}
+
 f32 BattleCharacter::GetHateEnhanceRate(const ARTS_DATA *data) const {
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   f32 total = 0.0f;
@@ -4760,14 +4812,14 @@ void BattleCharacter::CheckWeaponDistance(gf::GF_OBJ_HANDLE *handle) {
   if (handle != gf::unknown020 && isBattle) {
     const CharacterParameter *parameter = GetCharacterParameterConst(true);
     if (parameter != nullptr) {
-      u8 range = parameter->unknownb4Data.unknownb8;
+      u8 range = parameter->unknownb0Data.unknownb4Data.unknownb8;
       if (range != 0) {
         const BattleCharacter *character = this;
         if (IsBlade() && !parameter->unknown5df_6) {
           character = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
         }
         if (character != nullptr && Misc::CheckInRange(character->unknown10, handle, range, false)) {
-          isOut = parameter->unknownb4Data.unknownb7 == 0 || !Misc::CheckInRange(character->unknown10, handle, parameter->unknownb4Data.unknownb7, false);
+          isOut = parameter->unknownb0Data.unknownb4Data.unknownb7 == 0 || !Misc::CheckInRange(character->unknown10, handle, parameter->unknownb0Data.unknownb4Data.unknownb7, false);
         }
       }
     }
@@ -4989,6 +5041,81 @@ void BattleCharacter::UpdateHateRingData() {
     }
   }
   HateRingManager::get()->SetData(unknownf7d, unknown118, index);
+}
+
+void BattleCharacter::Update() {
+  AIUpdate();
+
+  bool isSelect = false;
+  if (IsPause()) {
+    if (!ChainAttackManager::get()->IsSelectAction()) {
+      return;
+    }
+    if (!IsControlCharacter()) {
+      int party = ChainAttackManager::get()->GetGroupIndex();
+      if (party < 0) {
+        party = Misc::GetPartyID(Utility::GetLeader());
+      }
+      if (GetCharacterParameterConst(true)->unknown1c != party) {
+        return;
+      }
+    }
+    isSelect = true;
+  }
+
+  if (unknownf8f_3 && !unknownf8f_4 && unknownf90_1 && unknownf90_3 && !GetEnviromentSensor()->unknown24_1) {
+    unknownf8f_4 = true;
+  }
+
+  ActionProc();
+  AttackUpdate();
+  EnhanceTimerProc();
+  if (isSelect) {
+    return;
+  }
+
+  AnimationSpecialProc();
+  ModifyDirection();
+
+  bool isMove = unknownf91_3;
+  bool isMoveVertical = unknownf91_4;
+  if (!isMoveVertical) {
+    unknownf91_7 = false;
+  }
+  if (!isMove && !isMoveVertical) {
+    return;
+  }
+
+  gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+  if (comAsm != nullptr) {
+    anm::QsTransform locomotion = comAsm->getLocomotion();
+    mm::Vec3 move(0.0f, 0.0f, 0.0f);
+    if (isMove) {
+      move.x = locomotion.unknown00.x;
+      move.z = locomotion.unknown00.z * unknowncdc;
+    }
+    if (isMoveVertical) {
+      move.y = locomotion.unknown00.y * unknownce0;
+      unknownf8e_3 = move.y > 0.0f;
+      if (move.y != 0.0f) {
+        if (comAsm->isInterpolate(gf::ANIM_LAYER_UNKNOWN_0)) {
+          unknownf91_6 = true;
+        } else if (unknownf92_0) {
+          unknownf91_7 = true;
+        }
+      }
+    }
+    gf::GfObjAcc acc(unknown118);
+    mm::Quat rotation = acc.getWorldTransform().unknown10;
+    f32 angle = Misc::CalcAngle(unknown50, unknown60, true);
+    if (unknownd94 != 0.0f) {
+      angle -= unknownd94;
+    }
+    rotation.unknown012(angle * 0.5f);
+    rotation.unknown006(move, move);
+    unknownb0 += move;
+  }
+  unknownf92_0 = true;
 }
 
 bool BattleCharacter::AI_ChainAttack(ACTION_ID) {

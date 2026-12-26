@@ -252,8 +252,6 @@ public:
   u8 _54[0x5c - 0x54];
   f32 unknown5c[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance rates; original member name unknown.
   u16 unknown94[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance values; original member name unknown.
-  u16 unknownb0;                        // Inferred role: attack weapon id; original member name unknown.
-  u16 unknownb2;                        // Inferred role: attack blade id; original member name unknown.
   // Packed: the game clears these nine bytes with one memset (0x7100064b04) and reads a halfword at their start (0x71000692d8).
 #pragma pack(push, 1)
   struct ATTACK_PARAM_DATA {
@@ -272,8 +270,21 @@ public:
     u8 unknownbc_7 : 1;   // Role and original member name unknown.
   };
 #pragma pack(pop)
-  ATTACK_PARAM_DATA unknownb4Data; // Inferred role: attack parameter block; original member name unknown.
-  u8 _bd[0xc0 - 0xbd];
+
+  // Inferred role: weapon of the character; original type name unknown.
+  // Layout evidence: IsEnableGuard (0x7100053f10) takes the address of +0xb0 and reads +0xbb through it.
+  // IsEnableGuard takes it from a first GetCharacterParameterConst call, before the call whose result it tests.
+  struct unknown007 {
+    u16 unknownb0;                   // Inferred role: attack weapon id; original member name unknown.
+    u16 unknownb2;                   // Inferred role: attack blade id; original member name unknown.
+    ATTACK_PARAM_DATA unknownb4Data; // Inferred role: attack parameter block; original member name unknown.
+
+    // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+    // Role: the weapon guards the given attack position. User: BattleCharacter::IsEnableGuard (0x7100053f10). Without it the member is read at +0xbb from the parameter, not through
+    // +0xb0: tried 7 forms (references and pointers to the weapon data or the attack block, operand order, derived type), 47 instructions against 50.
+    bool isGuardPosition(int position) const { return (unknownb4Data.unknownbb_0 & (1 << position)) != 0; }
+  };
+  unknown007 unknownb0Data;                                        // Inferred role: weapon data; original member name unknown.
   FIGHT_COMBO_DATA unknownc0;                                      // Inferred role: fight combo; original member name unknown.
   FIGHT_COMBO_DATA unknownd8;                                      // Inferred role: overwrite fight combo; original member name unknown.
   mutable mm::mtl::FixedVector<ENHANCE_EFFECT_DATA, 64> unknownf0; // Inferred role: enhance effects; original member name unknown.
@@ -323,9 +334,8 @@ static_assert(offsetof(CharacterParameter, unknown24) == 0x24, "");
 static_assert(offsetof(CharacterParameter, unknown28) == 0x28, "");
 static_assert(offsetof(CharacterParameter, unknown2c) == 0x2c, "");
 static_assert(offsetof(CharacterParameter, unknown4c) == 0x4c, "");
-static_assert(offsetof(CharacterParameter, unknownb0) == 0xb0, "");
-static_assert(offsetof(CharacterParameter, unknownb2) == 0xb2, "");
-static_assert(offsetof(CharacterParameter, unknownb4Data) == 0xb4, "");
+static_assert(offsetof(CharacterParameter, unknownb0Data) == 0xb0, "");
+static_assert(offsetof(CharacterParameter, unknownb0Data.unknownb4Data) == 0xb4, "");
 static_assert(sizeof(CharacterParameter::ATTACK_PARAM_DATA) == 0x9, "");
 static_assert(offsetof(CharacterParameter, unknownc0) == 0xc0, "");
 static_assert(offsetof(CharacterParameter, unknownf0) == 0xf0, "");

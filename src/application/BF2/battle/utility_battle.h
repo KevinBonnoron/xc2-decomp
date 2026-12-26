@@ -17,6 +17,11 @@ constexpr int ATTRIBUTE_COUNT = 8;
 
 class BattleCharacter;
 
+struct KIZUNA_FLUCTUATE {
+  int unknown00;  // Inferred role: amount; original member name unknown.
+  bool unknown04; // Inferred role: the "Target" column; original member name unknown.
+};
+
 class Utility {
 public:
   enum BTL_ACHIEVE_COND {
@@ -49,6 +54,8 @@ public:
     CHECK_STATE_UNKNOWN_8 = 8,
     CHECK_STATE_UNKNOWN_9 = 9,
   };
+
+  static void GetFluctuateKizunaData(KIZUNA_FLUCTUATE &data, int id, int rank);
 
   enum CHECK_CHR_NUM_MODE {
     CHECK_CHR_NUM_MODE_ENEMY,
