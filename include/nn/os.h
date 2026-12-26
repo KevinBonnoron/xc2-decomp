@@ -42,6 +42,12 @@ struct alignas(8) ThreadType {
   u8 _00[0x1c0];
 };
 
+// The type name comes from the imports (_ZN2nn2os20InitializeTimerEventEPNS0_14TimerEventTypeENS0_14EventClearModeE and
+// the other timer event functions); the size is that of the game symbol ml::pad_detail::g_TimerEvent.
+struct alignas(8) TimerEventType {
+  u8 _00[0x40];
+};
+
 typedef void (*ThreadFunction)(void *argument);
 
 const int HighestThreadPriority = 0;
@@ -51,6 +57,14 @@ const int LowestThreadPriority = 31;
 enum EventClearMode {
   EventClearMode_ManualClear,
   EventClearMode_AutoClear,
+};
+
+// The type name comes from the import _ZN2nn2os15QueryMemoryInfoEPNS0_10MemoryInfoE. nninitStartup (0x710069fabc) gives
+// it 0x38 bytes of stack and subtracts the second word from the first; the rest is unknown.
+struct MemoryInfo {
+  u64 unknown00; // Inferred role: total size of the memory the process may use; original member name unknown.
+  u64 unknown08; // Inferred role: size already used; original member name unknown.
+  u8 unknown10[0x28];
 };
 
 class Tick {
@@ -167,6 +181,19 @@ void SwitchToFiber(FiberType *fiber);
 FiberType *GetCurrentFiber();
 
 void FlushDataCache(const void *address, size_t size);
+
+// The game imports _ZN2nn2os15QueryMemoryInfoEPNS0_10MemoryInfoE, _ZN2nn2os17SetMemoryHeapSizeEm and
+// _ZN2nn2os19AllocateMemoryBlockEPmm; nninitStartup (0x710069fabc) tests the results of the last two.
+void QueryMemoryInfo(MemoryInfo *info);
+Result SetMemoryHeapSize(u64 size);
+Result AllocateMemoryBlock(u64 *address, u64 size);
+
+// Timer events: names and signatures come from the game's imports; nnheaders has no declaration of them.
+void InitializeTimerEvent(TimerEventType *event, EventClearMode clearMode);
+void FinalizeTimerEvent(TimerEventType *event);
+void StartPeriodicTimerEvent(TimerEventType *event, TimeSpan first, TimeSpan interval);
+void StopTimerEvent(TimerEventType *event);
+void WaitTimerEvent(TimerEventType *event);
 
 } // namespace os
 } // namespace nn

@@ -3,6 +3,10 @@
 
 #include "types.h"
 
+namespace nn {
+class Result;
+} // namespace nn
+
 #define NN_LOG(...)                                                                                                                                                                                    \
   do {                                                                                                                                                                                                 \
     ::nn::diag::LogMetaData logMetaData;                                                                                                                                                               \
@@ -86,6 +90,9 @@ namespace detail {
 
 void LogImpl(const LogMetaData &metaData, const char *format, ...);
 [[noreturn]] void AbortImpl(const char *condition, const char *functionName, const char *fileName, int lineNumber);
+// Provenance: imported symbol _ZN2nn4diag6detail9AbortImplEPKcS3_S3_iPKNS_6ResultES3_z, called by both
+// ssd::get_log_time_stamp bodies (0x710099b894, 0x710099ba4c) and by ml::DevFileNxTh::initializeSave (0x7100728b80).
+[[noreturn]] void AbortImpl(const char *condition, const char *functionName, const char *fileName, int lineNumber, const Result *result, const char *format, ...);
 void OnAssertionFailure(AssertionType type, const char *condition, const char *functionName, const char *fileName, int lineNumber);
 // Provenance: imported symbol _ZN2nn4diag6detail11NotNullImplEm (work/syms_base.txt). The prototype is inferred from
 // the calls in ssd::SystemCorePlatform::InitAudioDevice (0x71009967a0): the address of a buffer, tested for a true

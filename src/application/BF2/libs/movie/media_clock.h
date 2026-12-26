@@ -11,6 +11,8 @@ public:
   ~MediaClock();
   movie::Status SetMediaStartTime(s64 mediaStartTimeUs);
   movie::Status ClearAnchorTime();
+  movie::Status UpdateAnchorTime(s64 mediaTimeUs, s64 realTimeUs, s64 maxTimeUs);
+  movie::Status GetRealTimeForMediaTime(s64 mediaTimeUs, s64 *realTimeUs);
   movie::Status GetMediaTime(s64 currentTimeUs, s64 *mediaTimeUs, bool ignoreClamp) const;
 
   nn::os::MutexType unknown00; // Inferred role: mutex; original member name unknown.

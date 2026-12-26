@@ -42,6 +42,9 @@ typedef void *(*ReallocateFunction)(void *pointer, size_t size, void *context);
 
 void SetAllocator(AllocateFunction allocate, FreeFunction free, ReallocateFunction reallocate, void *context);
 void SetCoreMask(u64 coreMask);
+// The game imports _ZN5movie14StatusToStringENS_6StatusE; AudioVideoWorkerThreadFunction (0x7100698ab0) passes the
+// returned pointer to a %s.
+const char *StatusToString(Status status);
 
 // The size and the four event pointers come from MovieDecoderPlayer::Initialize (0x71006981b8), which fills the two
 // objects at 0xb0 and 0xd0 (0x20 bytes each) with the addresses of four events.
@@ -75,6 +78,14 @@ public:
   Buffer(void *data, size_t capacity);
   Buffer(const Buffer &other);
   ~Buffer();
+  Buffer &operator=(const Buffer &other);
+  u8 *Base() const;
+  size_t Capacity() const;
+  s64 GetInt64Data() const;
+  void SetInt64Data(s64 data);
+  u32 GetUint32Data() const;
+  void SetUint32Data(u32 data);
+  void SetInt32Data(int data);
   void SetRange(int offset, int size);
   void SetDataAndCapacity(void *data, size_t capacity);
   int Size() const;
@@ -101,6 +112,7 @@ public:
   virtual Status unknown012(int index, Buffer *buffer);                                          // vtable offset 0x68
   virtual Status unknown013(int *first, int *second);                                            // vtable offset 0x70
   virtual Status unknown014(int index);                                                          // vtable offset 0x78
+  virtual Status unknown015();                                                                   // vtable offset 0x80
 
   u8 _08[0x10 - 0x08];
 };
