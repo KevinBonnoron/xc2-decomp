@@ -114,12 +114,13 @@ constexpr int SE_HIT_BULLET = 17;
 constexpr int SLOT_ALL = -17;
 constexpr f32 DELAY_VOICE_TIME_SCALE = 4096.0f;
 constexpr int BUFF_EFFECT_UNKNOWN_7 = 7;
-constexpr int ENHANCE_GUARD_REFLECT_UNKNOWN_65 = 0x65;
+constexpr int ENHANCE_GUARD_REFLECT_UNKNOWN_101 = 101;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EA = 0x3ea;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 constexpr int ACTION_FLAGS_SLIDE = 0x3c000;
 constexpr int ACTION_FLAGS_UNKNOWN_3F020 = 0x3f020; // Inferred role: actions without fly height; original name unknown.
-constexpr int ENHANCE_CRITICAL_DAMAGE_UNKNOWN_2E = 0x2e;
+constexpr int ENHANCE_CRITICAL_DAMAGE_UNKNOWN_46 = 46;
+constexpr int ENHANCE_MOVE_SPEED_UNKNOWN_347 = 347; // Inferred role: movement speed rate; original name unknown.
 constexpr int ANIM_SPECIAL_PROC_TYPE_UNKNOWN_1 = 1;
 constexpr int ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2 = 2;
 constexpr f32 LAND_HEIGHT_NONE = -2999.0f;
@@ -1009,17 +1010,178 @@ static void unknown003(BattleCharacter *character, const ActionCommand *command)
   character->SetAction(BattleCharacter::ACTION_ID_MOVE, false, false, 0, 0.0f);
 }
 
-// Inferred role: turns to the target position when allowed, then starts moving; original function name unknown.
-static void unknown004(BattleCharacter *character, bool isTurnTarget) {
+// Inferred role: applies the movement speed rates of the character to a speed; original name unknown.
+static inline f32 unknown047(BattleCharacter *character, f32 speed) {
+  f32 result = speed * character->GetKizunaMoveSpeedRate();
+  result *= character->SatisfyEnhanceCondition(ENHANCE_MOVE_SPEED_UNKNOWN_347, 0, 0.0f, nullptr, true) + 1.0f;
+  return result;
+}
+
+// Inferred role: tests that the character is at least one meter above the land; original name unknown.
+static inline bool unknown048(const BattleCharacter *character) {
+  f32 landHeight = character->GetLandHeight();
+  return character->unknown10.y - landHeight >= 1.0f;
+}
+
+// Inferred role: turns to the position of the target; original name unknown.
+static inline void unknown049(BattleCharacter *character) {
   mm::Vec3 position;
-  mm::Vec3 direction;
-  if (isTurnTarget && Misc::GetObjectTransform(character->unknown120, position, Misc::TRANS_TYPE_POSITION)) {
+  if (Misc::GetObjectTransform(character->unknown120, position, Misc::TRANS_TYPE_POSITION)) {
     character->unknownf8c_5 = false;
+    mm::Vec3 direction;
     if (Misc::CalcDirectionXZ(character->unknown10, position, direction)) {
       character->TurnDirection(direction, false, true);
     }
   }
+}
+
+// Inferred role: turns to the target position when allowed, then starts moving; original function name unknown.
+static void unknown004(BattleCharacter *character, bool isTurnTarget) {
+  if (isTurnTarget) {
+    unknown049(character);
+  }
   character->SetAction(BattleCharacter::ACTION_ID_MOVE, false, false, 0, 0.0f);
+}
+
+void BattleCharacter::ActionCommandRun(const ActionCommand *command, ActionCommand::COMMAND_TYPE type) {
+  unknown1080 = 1;
+  if (!unknowndb4_7 || unknown10a0 >= 0) {
+    return;
+  }
+  unknown1080 = 0;
+  switch (type) {
+  case ActionCommand::COMMAND_TYPE_MOVE_DIR_RATE: {
+    const act_cmd::MOVE_DIR_RATE *move = static_cast<const act_cmd::MOVE_DIR_RATE *>(command);
+    mm::Vec3 direction;
+    move->GetDirection(direction);
+    f32 rate = move->GetRate();
+    TurnDirection(direction, false, true);
+    if (unknowndb4_7) {
+      rate = unknown047(this, rate);
+      if (m_player && !unknownf8f_7 && !unknownf90_1 && unknown048(this)) {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+        unknownf91_3 = false;
+        unknownf91_4 = false;
+        m_animationSpeed = 1.0f;
+        rate *= 0.5f;
+      } else {
+        SetAnimation(move->IsFieldRun() ? ANIM_ID_C_MOVE : ANIM_ID_UNKNOWN_4, true, 0, 0, true, true);
+        unknownf91_3 = false;
+        unknownf91_4 = false;
+        m_animationSpeed = fmaxf(rate, 0.65f);
+      }
+      const CharacterParameter *parameter = GetCharacterParameterConst(true);
+      f32 speed = rate * (move->IsFieldRun() ? parameter->unknown48 : parameter->unknown40);
+      unknownb0.x = direction.x * speed;
+      unknownb0.y = direction.y * speed;
+      unknownb0.z = direction.z * speed;
+    }
+    unknown1080 = 1;
+    break;
+  }
+  case ActionCommand::COMMAND_TYPE_BLADE_GUARD: {
+    const CharacterParameter *parameter = GetCharacterParameterConst(false);
+    if (parameter == nullptr) {
+      return;
+    }
+    if (parameter->m_invalidTarget) {
+      SetAction(ACTION_ID_UNKNOWN_12, false, false, 0, 0.0f);
+    }
+    break;
+  }
+  case ActionCommand::COMMAND_TYPE_MOVE_LOCK: {
+    const act_cmd::MOVE_LOCK *move = static_cast<const act_cmd::MOVE_LOCK *>(command);
+    f32 inputX;
+    f32 inputY;
+    move->GetInput(inputX, inputY);
+    ANIM_ID anim;
+    if (move->IsFieldRun()) {
+      anim = ANIM_ID_C_MOVE;
+    } else {
+      anim = ANIM_ID_UNKNOWN_5;
+      if (move->IsTurnTarget()) {
+        anim = ANIM_ID_UNKNOWN_4;
+        if (!(inputY > 0.0f)) {
+          anim = fabsf(inputX) >= fabsf(inputY) ? ANIM_ID_UNKNOWN_4 : ANIM_ID_UNKNOWN_5;
+        }
+      }
+    }
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    f32 speed = unknown047(this, anim == ANIM_ID_C_MOVE ? parameter->unknown48 : anim == ANIM_ID_UNKNOWN_4 ? parameter->unknown40 : parameter->unknown44);
+    if (move->IsTurnTarget()) {
+      mm::Vec3 position;
+      if (!Misc::GetObjectTransform(unknown120, position, Misc::TRANS_TYPE_POSITION)) {
+        position = unknown60 * 5.0f;
+        position += unknown10;
+      }
+      if (!move->IsSatellite()) {
+        mm::Vec3 direction;
+        Misc::CalcDirectionXZ(unknown10, position, direction);
+        mm::Vec3 cross;
+        Misc::GetCrossDirection(direction, cross, Misc::CROSS_MODE_LEFT);
+        direction *= inputY;
+        cross *= inputX;
+        unknownb0 = direction + cross;
+        unknownb0 *= speed;
+      } else {
+        f32 length = Misc::CalcLengthXZ(unknown10, position);
+        f32 forward = speed * inputY;
+        f32 side = fabsf(speed * inputX);
+        f32 radius = length - forward;
+        f32 angle = side / (radius * 6.2831855f) * 6.2831855f;
+        mm::Vec3 direction;
+        if (!Misc::CalcDirectionXZ(position, unknown10, direction)) {
+          direction = mm::Vec3::unitZ;
+        }
+        mm::Vec3 cross;
+        Misc::GetCrossDirection(direction, cross, inputX >= 0.0f ? Misc::CROSS_MODE_RIGHT : Misc::CROSS_MODE_LEFT);
+        mm::Vec3 turned = direction;
+        Misc::TurnDirectionAngle(turned, cross, angle, true);
+        mm::Vec3 point = turned * radius + position;
+        point.y = unknown10.y;
+        unknownb0.x = point.x - unknown10.x;
+        unknownb0.y = point.y - unknown10.y;
+        unknownb0.z = point.z - unknown10.z;
+      }
+      if (anim == ANIM_ID_UNKNOWN_5) {
+        unknown049(this);
+      } else {
+        mm::Vec3 direction = unknownb0;
+        Misc::NormalizeXZ(direction);
+        TurnDirection(direction, false, true);
+      }
+    } else {
+      unknownb0 = -unknown60;
+      unknownb0 *= speed;
+    }
+    if (unknowndb4_7) {
+      if (unknownf8f_7 || unknownf90_1 || !unknown048(this)) {
+        int result = SetAnimation(anim, true, 0, 0, true, true);
+        if (result == 1) {
+          result = SetAnimation(ANIM_ID_UNKNOWN_4, true, 0, 0, true, true);
+        }
+        if (result != 2) {
+          unknownf91_3 = false;
+          unknownf91_4 = false;
+        }
+        m_animationSpeed = fmaxf(Misc::CalcLengthXZ(mm::Vec3(inputX, 0.0f, inputY)), 0.65f);
+      } else {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+        unknownf91_3 = false;
+        unknownf91_4 = false;
+        m_animationSpeed = 1.0f;
+        unknownb0.x *= 0.5f;
+        unknownb0.z *= 0.5f;
+      }
+    } else {
+      unknownb0 = mm::Vec3::zero;
+    }
+    unknown1080 = 1;
+    break;
+  }
+  default:
+    break;
+  }
 }
 
 // Inferred role: gets the sound component of a character; original function name unknown.
@@ -3169,7 +3331,7 @@ void BattleCharacter::IsKakuseiEffect(bool &isEnable, bool &isKakusei) const {
 }
 
 bool BattleCharacter::IsGuardReflect(int guard) {
-  if (SatisfyEnhanceCondition(guard + ENHANCE_GUARD_REFLECT_UNKNOWN_65, 0, 0.0f, nullptr, true) > 0.0f) {
+  if (SatisfyEnhanceCondition(guard + ENHANCE_GUARD_REFLECT_UNKNOWN_101, 0, 0.0f, nullptr, true) > 0.0f) {
     return true;
   }
 
@@ -4670,7 +4832,7 @@ bool BattleCharacter::CheckAttackAction(ACTION_ID action, bool isIncludeBladeArt
 
 f32 BattleCharacter::GetCriticalDamageRate(bool isUnknown) {
   f32 rate = isUnknown ? BtlSystemBalanceAccess::get()->unknown24 : BtlSystemBalanceAccess::get()->unknown20;
-  f32 enhance = SatisfyEnhanceCondition(ENHANCE_CRITICAL_DAMAGE_UNKNOWN_2E, 0, 0.0f, nullptr, true);
+  f32 enhance = SatisfyEnhanceCondition(ENHANCE_CRITICAL_DAMAGE_UNKNOWN_46, 0, 0.0f, nullptr, true);
   return NextFloat(rate + enhance);
 }
 

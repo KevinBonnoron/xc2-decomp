@@ -31,6 +31,8 @@ constexpr int ADDITIONAL_ENHANCE_COUNT = 6;
 constexpr int HATE_COUNT = 3;
 
 struct FIGHT_COMBO_DATA {
+  FIGHT_COMBO_DATA() { unknown001(); }
+
   // Inferred role: moves at most the given time from the bonus time to the rest time; original name unknown.
   void unknown002(f32 time) {
     f32 add = unknown14 > time ? time : unknown14;

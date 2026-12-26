@@ -62,7 +62,7 @@ constexpr int BUTTON_CHALLENGE_RESULT_FAILURE = 2;
 constexpr int AI_ID_ENEMY_OFFSET = 100;
 constexpr int AI_ID_ENEMY_COUNT = 69;
 constexpr f32 FRAME_TO_SECOND = 1.0f / 30.0f;
-constexpr int ENHANCE_COOL_TIME_UNKNOWN_100 = 0x100;
+constexpr int ENHANCE_COOL_TIME_UNKNOWN_256 = 256;
 constexpr f32 POS_BACKWARD_DISTANCE = 0.7f;
 
 static const u16 s_weaponSeTypes[gf::WEAPON_TYPE_UNKNOWN_26] = {12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30};
@@ -1758,7 +1758,7 @@ f32 Utility::GetBladeCoolTime(int blade) {
   f32 reduceRate = 0.0f;
   for (u16 enhance : enhances) {
     ENHANCE_EFFECT_DATA data;
-    if (DataManager::GetEnhanceData(enhance, data, false) && data.unknown00 == ENHANCE_COOL_TIME_UNKNOWN_100) {
+    if (DataManager::GetEnhanceData(enhance, data, false) && data.unknown00 == ENHANCE_COOL_TIME_UNKNOWN_256) {
       reduceRate += data.unknown08 * 0.01f;
     }
   }

@@ -50,6 +50,8 @@ public:
   enum ANIM_ID : u8 {
     ANIM_ID_C_BTIDLE = 0,
     ANIM_ID_C_IDLE = 1,
+    ANIM_ID_UNKNOWN_4 = 4, // Inferred role: locked walk; original name unknown.
+    ANIM_ID_UNKNOWN_5 = 5, // Inferred role: locked walk backwards; original name unknown.
     ANIM_ID_C_MOVE = 6,
     ANIM_ID_C_ATTACK = 12,
     ANIM_ID_UNKNOWN_13 = 13, // Inferred role: arts, C_arts_%02d_%02d like 20; original name unknown.

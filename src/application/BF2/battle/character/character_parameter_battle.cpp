@@ -54,6 +54,8 @@ constexpr f32 DEGREE_TO_RADIAN = 3.14159265f / 180.0f;
 constexpr int ENHANCE_LINK_DISTANCE_BONUS = 258;
 constexpr int unknown001 = 5; // Inferred role: damage armor buff id; original name unknown.
 
+CharacterParameter::CharacterParameter() : unknown3f8(), unknown458() { Reset(); }
+
 // The order matters: it keeps the compiler from merging the stores of zero and of all-ones members.
 void CharacterParameter::Reset() {
   unknown1c = -1;
