@@ -174,6 +174,111 @@ static void unknown002(GfObjSetupNpc *setup, u32 motion) {
   }
 }
 
+// Registers one new component of each listed type on `obj`, in order. An inline function for a list with several users is too large to be inlined, so this is a macro.
+// Inferred macro name; macros leave no trace in the binary.
+#define REGIST_COMPONENT(obj, T) (obj)->registComponentLocal(T::COMPONENT_INDEX, fw::ComponentObject::unknown001<T>())
+#define REGIST_COMPONENTS_1(obj, T) REGIST_COMPONENT(obj, T)
+#define REGIST_COMPONENTS_2(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_1(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_3(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_2(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_4(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_3(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_5(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_4(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_6(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_5(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_7(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_6(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_8(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_7(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_9(obj, T, ...)                                                                                                                                                               \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_8(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_10(obj, T, ...)                                                                                                                                                              \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_9(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_11(obj, T, ...)                                                                                                                                                              \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_10(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_12(obj, T, ...)                                                                                                                                                              \
+  REGIST_COMPONENT(obj, T);                                                                                                                                                                            \
+  REGIST_COMPONENTS_11(obj, __VA_ARGS__)
+#define REGIST_COMPONENTS_SELECT(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, NAME, ...) NAME
+#define REGIST_COMPONENTS(obj, ...)                                                                                                                                                                    \
+  do {                                                                                                                                                                                                 \
+    REGIST_COMPONENTS_SELECT(__VA_ARGS__,                                                                                                                                                              \
+                             REGIST_COMPONENTS_12,                                                                                                                                                     \
+                             REGIST_COMPONENTS_11,                                                                                                                                                     \
+                             REGIST_COMPONENTS_10,                                                                                                                                                     \
+                             REGIST_COMPONENTS_9,                                                                                                                                                      \
+                             REGIST_COMPONENTS_8,                                                                                                                                                      \
+                             REGIST_COMPONENTS_7,                                                                                                                                                      \
+                             REGIST_COMPONENTS_6,                                                                                                                                                      \
+                             REGIST_COMPONENTS_5,                                                                                                                                                      \
+                             REGIST_COMPONENTS_4,                                                                                                                                                      \
+                             REGIST_COMPONENTS_3,                                                                                                                                                      \
+                             REGIST_COMPONENTS_2,                                                                                                                                                      \
+                             REGIST_COMPONENTS_1)(obj, __VA_ARGS__);                                                                                                                                   \
+  } while (false)
+
+// Inferred role: sets up the environment sensor of an object; original name unknown.
+static inline void unknown061(GfObj *obj, u32 value00, u32 value04, u32 value08) {
+  GfComEnvSensor::SetupInfo info;
+  info.unknown00 = value00;
+  info.unknown04 = value04;
+  info.unknown0c = false;
+  info.unknown08 = value08;
+  obj->getComponent<GfComEnvSensor>()->setup(info);
+}
+
+// Inferred role: sets up the property of an event character and hides it when the setup says so; original name unknown.
+static inline GfComPropertyEvent *unknown062(GfObj *obj, const bool &hidden) {
+  GfComPropertyEvent *property = obj->getComponent<GfComPropertyEvent>();
+  {
+    GfComPropertyEvent::SetupInfo info;
+    property->setup(info);
+  }
+  property->unknown021(hidden);
+  return property;
+}
+
+// Inferred role: creates the move collider of a character and gives its object the scale; original name unknown.
+static inline void unknown066(GfObj *obj, const fw::ColiCharacterInfo &coli, const f32 &scale) {
+  GfComCollider *collider = obj->getComponent<GfComCollider>();
+  collider->createColiMoveCharacter(0, coli, nullptr);
+  fw::ColiObject *object = collider->unknown001();
+  if (object != nullptr) {
+    object->unknowne0 = scale;
+  }
+}
+
+// Declares `data`, the collision data named after the model in the second archive of `asset`. An inline function holding it is too large to be inlined, so this is a macro.
+// Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_CHARACTER_COLI_DATA(asset, data)                                                                                                                                                       \
+  mm::mtl::FixStr<32> data##Name(GfAssetManager::getModelInfo(asset));                                                                                                                                 \
+  data##Name += ".chcl";                                                                                                                                                                               \
+  void *data = unknown060(asset, static_cast<GfFileIdx>(7), data##Name.c_str())
+
+// Creates the move collider of a character and gives its object the scale. An inline function moves a stack slot of createComponent, so this is a macro.
+// Inferred macro name; macros leave no trace in the binary.
+#define CREATE_MOVE_COLLIDER(obj, coli, scale)                                                                                                                                                         \
+  do {                                                                                                                                                                                                 \
+    GfComCollider *moveCollider = (obj)->getComponent<GfComCollider>();                                                                                                                                \
+    moveCollider->createColiMoveCharacter(0, coli, nullptr);                                                                                                                                           \
+    fw::ColiObject *object = moveCollider->unknown001();                                                                                                                                               \
+    if (object != nullptr) {                                                                                                                                                                           \
+      object->unknowne0 = scale;                                                                                                                                                                       \
+    }                                                                                                                                                                                                  \
+  } while (false)
+
 // Inferred role: cleans up the component of type T if the object has one; original name unknown.
 template <class T> static void unknown051(GfObj *obj) {
   if (obj->getComponent<T>() != nullptr) {
@@ -1122,21 +1227,78 @@ GF_OBJ_HANDLE *GfObjFactory::createMapObj(const GfInitParamGimmick &param) {
   return handle;
 }
 
+// Declares `asmName` and `skeletonName`, the state machine and skeleton file names of the object `handle` with the asset `asset`; the arguments after `Setup` are the statements which extend `asmName`
+// first. An inline function cannot declare the two strings in its caller. Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_PACKING_NAMES(Setup, ...)                                                                                                                                                              \
+  GfObjUtil::getObjSetup<Setup>(handle);                                                                                                                                                               \
+  mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));                                                                                                                                   \
+  __VA_ARGS__ asmName += ".asm";                                                                                                                                                                       \
+  mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));                                                                                                                               \
+  skeletonName += ".skl"
+
+// The same after reading `asset` from `handle`. Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_ASSET_PACKING_NAMES(Setup, ...)                                                                                                                                                        \
+  GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);                                                                                                                                          \
+  DECLARE_PACKING_NAMES(Setup, __VA_ARGS__)
+
+// Inferred role: adds the motion files of a driver to the list of an extend packing: the base one and those of the indexes 0x30 to 0x63 which the asset holds; original name unknown.
+template <class Files> static inline void unknown063(GF_ASSET_HANDLE *asset, Files &files) {
+  files.push_back(static_cast<GfFileIdx>(0x22));
+  for (int i = 0x30; i < 0x64; i++) {
+    if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(i), ASSET_TYPE_UNKNOWN_0) != nullptr) {
+      files.push_back(static_cast<GfFileIdx>(i));
+    }
+  }
+}
+
+// Inferred role: registers the effect callback and the sound triggers of an extend packing; original name unknown.
+static inline void unknown064(GF_OBJ_HANDLE *handle, GfExtendPacking *packing) {
+  if (packing != nullptr) {
+    GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
+    packing->registerSoundTrigger();
+  }
+}
+
+// Builds and registers the extend packing of an enemy, npc or mob from the files listed so far, the motion files 8 and `motionIndex` added; the arguments after it are the statements which add the
+// sound triggers of an event character. An inline function holding it is not inlined, so this is a macro. Inferred macro name; macros leave no trace in the binary.
+#define BUILD_CHARACTER_PACKING(motionIndex, ...)                                                                                                                                                      \
+  files.push_back(static_cast<GfFileIdx>(8));                                                                                                                                                          \
+  files.push_back(static_cast<GfFileIdx>(motionIndex));                                                                                                                                                \
+  anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0xd));                                                                                                                            \
+  GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(7), skeletonName.c_str(), files.size(), &files[0], skeleton);                                                   \
+  unknown008(handle, packing);                                                                                                                                                                         \
+  addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(4), packing);                                                                                                                             \
+  __VA_ARGS__ unknown064(handle, packing)
+
+// Inferred role: builds the extend packing of an object from a fixed list of motion files, binds it to the object and adds the sound triggers of the archive `triggerIndex`; original name unknown.
+static inline GfExtendPacking *unknown065(GF_OBJ_HANDLE *handle, GF_ASSET_HANDLE *asset, const char *asmName, GfFileIdx skeletonIndex, const char *skeletonName, u32 fileNum, const GfFileIdx *files,
+                                          GfFileIdx triggerIndex) {
+  GfExtendPacking *packing = unknown007(asset, asmName, skeletonIndex, skeletonName, fileNum, files, nullptr);
+  unknown008(handle, packing);
+  addExtendPackingSoundTrigger(asset, triggerIndex, packing);
+  return packing;
+}
+
+// Inferred role: the retarget load of the motions of a blade with the state machine `asmIndex`; original name unknown.
+static inline bool unknown066(GF_ASSET_HANDLE *asset, GfFileIdx asmIndex) {
+  return unknown045(asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), static_cast<GfFileIdx>(0x22), asmIndex, static_cast<GfFileIdx>(0x2a), static_cast<GfFileIdx>(0x2b));
+}
+
+// Inferred role: the same for an enemy, npc or mob; original name unknown.
+static inline bool unknown067(GF_ASSET_HANDLE *asset, GfFileIdx asmIndex) {
+  return unknown045(asset, static_cast<GfFileIdx>(6), static_cast<GfFileIdx>(7), static_cast<GfFileIdx>(8), asmIndex, static_cast<GfFileIdx>(0xd), static_cast<GfFileIdx>(0xe));
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 static bool loadedEventBlade(GF_OBJ_HANDLE *handle) {
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0x26), ASSET_TYPE_UNKNOWN_0) == nullptr) {
     return false;
   }
-  if (unknown045(
-          asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), static_cast<GfFileIdx>(0x22), static_cast<GfFileIdx>(0x26), static_cast<GfFileIdx>(0x2a), static_cast<GfFileIdx>(0x2b))) {
+  if (unknown066(asset, static_cast<GfFileIdx>(0x26))) {
     return true;
   }
-  GfObjUtil::getObjSetup<GfObjSetupBlade>(handle);
-  mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-  asmName += ".asm";
-  mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-  skeletonName += ".skl";
+  DECLARE_PACKING_NAMES(GfObjSetupBlade);
   mm::mtl::FixedVector<GfFileIdx, 4> files;
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0x26), ASSET_TYPE_UNKNOWN_0) != nullptr) {
     files.push_back(static_cast<GfFileIdx>(0x26));
@@ -1149,18 +1311,14 @@ static bool loadedEventBlade(GF_OBJ_HANDLE *handle) {
   unknown008(handle, packing);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2d), packing);
-  if (packing != nullptr) {
-    GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-    packing->registerSoundTrigger();
-  }
+  unknown064(handle, packing);
   return false;
 }
 
 // Inferred role: the event branch shared by the enemy and npc arms (0x710058d300, 0x710058d620); original name unknown.
 template <typename Setup> static bool loadedEventCharacter(GF_OBJ_HANDLE *handle) {
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr &&
-      unknown045(asset, static_cast<GfFileIdx>(6), static_cast<GfFileIdx>(7), static_cast<GfFileIdx>(8), static_cast<GfFileIdx>(0xc), static_cast<GfFileIdx>(0xd), static_cast<GfFileIdx>(0xe))) {
+  if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr && unknown067(asset, static_cast<GfFileIdx>(0xc))) {
     return true;
   }
   GfObjUtil::getObjSetup<Setup>(handle);
@@ -1178,17 +1336,7 @@ template <typename Setup> static bool loadedEventCharacter(GF_OBJ_HANDLE *handle
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr) {
     files.push_back(static_cast<GfFileIdx>(0xe));
   }
-  files.push_back(static_cast<GfFileIdx>(8));
-  files.push_back(static_cast<GfFileIdx>(0xf));
-  anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0xd));
-  GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(7), skeletonName.c_str(), files.size(), &files[0], skeleton);
-  unknown008(handle, packing);
-  addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(4), packing);
-  addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(5), packing);
-  if (packing != nullptr) {
-    GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-    packing->registerSoundTrigger();
-  }
+  BUILD_CHARACTER_PACKING(0xf, addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(5), packing););
   return false;
 }
 
@@ -1198,20 +1346,13 @@ static bool loadedEnemyBlade(GF_OBJ_HANDLE *handle) {
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) == nullptr) {
     return false;
   }
-  GfObjUtil::getObjSetup<GfObjSetupEnemy>(handle);
-  mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-  asmName += ".asm";
-  mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-  skeletonName += ".skl";
+  DECLARE_PACKING_NAMES(GfObjSetupEnemy);
   mm::mtl::FixedVector<GfFileIdx, 2> files;
   files.push_back(static_cast<GfFileIdx>(0xe));
   GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(7), skeletonName.c_str(), files.size(), &files[0], nullptr);
   unknown008(handle, packing);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(4), packing);
-  if (packing != nullptr) {
-    GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-    packing->registerSoundTrigger();
-  }
+  unknown064(handle, packing);
   return false;
 }
 
@@ -1221,50 +1362,24 @@ static bool loadedEventMob(GF_OBJ_HANDLE *handle) {
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(6), ASSET_TYPE_UNKNOWN_0) == nullptr) {
     return false;
   }
-  if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr &&
-      unknown045(asset, static_cast<GfFileIdx>(6), static_cast<GfFileIdx>(7), static_cast<GfFileIdx>(8), static_cast<GfFileIdx>(0xe), static_cast<GfFileIdx>(0xd), static_cast<GfFileIdx>(0xe))) {
+  if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr && unknown067(asset, static_cast<GfFileIdx>(0xe))) {
     return true;
   }
-  GfObjUtil::getObjSetup<GfObjSetupMob>(handle);
-  mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-  asmName += ".asm";
-  mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-  skeletonName += ".skl";
+  DECLARE_PACKING_NAMES(GfObjSetupMob);
   mm::mtl::FixedVector<GfFileIdx, 3> files;
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr) {
     files.push_back(static_cast<GfFileIdx>(0xe));
   }
-  files.push_back(static_cast<GfFileIdx>(8));
-  files.push_back(static_cast<GfFileIdx>(0xf));
-  anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0xd));
-  GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(7), skeletonName.c_str(), files.size(), &files[0], skeleton);
-  unknown008(handle, packing);
-  addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(4), packing);
-  addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(5), packing);
-  if (packing != nullptr) {
-    GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-    packing->registerSoundTrigger();
-  }
+  BUILD_CHARACTER_PACKING(0xf, addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(5), packing););
   return false;
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 static bool loadedPcEventCharacter(GF_OBJ_HANDLE *handle) {
-  GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
-  mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-  asmName += "_98";
-  asmName += ".asm";
-  mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-  skeletonName += ".skl";
+  DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver, asmName += "_98";);
   mm::mtl::FixedVector<GfFileIdx, 29> files;
   files.push_back(static_cast<GfFileIdx>(0x28));
-  files.push_back(static_cast<GfFileIdx>(0x22));
-  for (int i = 0x30; i < 0x64; i++) {
-    if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(i), ASSET_TYPE_UNKNOWN_0) != nullptr) {
-      files.push_back(static_cast<GfFileIdx>(i));
-    }
-  }
+  unknown063(asset, files);
   GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2e), packing);
@@ -1280,59 +1395,25 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
   switch (objectType) {
   case OBJECT_TYPE_PC: {
     if (setup->isEvent()) {
-      GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-      GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver);
       mm::mtl::FixedVector<GfFileIdx, 28> files;
       files.push_back(static_cast<GfFileIdx>(0x26));
-      files.push_back(static_cast<GfFileIdx>(0x22));
-      for (int i = 0x30; i < 0x64; i++) {
-        if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(i), ASSET_TYPE_UNKNOWN_0) != nullptr) {
-          files.push_back(static_cast<GfFileIdx>(i));
-        }
-      }
+      unknown063(asset, files);
       GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
       unknown008(handle, packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2d), packing);
-      if (packing != nullptr) {
-        GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-        packing->registerSoundTrigger();
-      }
+      unknown064(handle, packing);
     } else if ((setup->unknown1c | 4) == unknown030_13) {
-      GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-      GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += "_99";
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver, asmName += "_99";);
       GfFileIdx files[] = {static_cast<GfFileIdx>(0x29), static_cast<GfFileIdx>(0x22)};
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), 2, files, nullptr);
-      unknown008(handle, packing);
-      addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
+      GfExtendPacking *packing = unknown065(handle, asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), 2, files, static_cast<GfFileIdx>(0x2c));
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2f), packing);
-      if (packing != nullptr) {
-        GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-        packing->registerSoundTrigger();
-      }
+      unknown064(handle, packing);
     } else if (setup->unknown1c == unknown030_7) {
-      GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-      GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver);
       mm::mtl::FixedVector<GfFileIdx, 28> files;
-      files.push_back(static_cast<GfFileIdx>(0x22));
-      for (int i = 0x30; i < 0x64; i++) {
-        if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(i), ASSET_TYPE_UNKNOWN_0) != nullptr) {
-          files.push_back(static_cast<GfFileIdx>(i));
-        }
-      }
+      unknown063(asset, files);
       GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2e), packing);
@@ -1342,19 +1423,9 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
     } else if (isEventCharacter(setup->unknown1c)) {
       return loadedPcEventCharacter(handle);
     } else {
-      GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-      GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver);
       mm::mtl::FixedVector<GfFileIdx, 28> files;
-      files.push_back(static_cast<GfFileIdx>(0x22));
-      for (int i = 0x30; i < 0x64; i++) {
-        if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(i), ASSET_TYPE_UNKNOWN_0) != nullptr) {
-          files.push_back(static_cast<GfFileIdx>(i));
-        }
-      }
+      unknown063(asset, files);
       GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
       unknown008(handle, packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
@@ -1374,20 +1445,10 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
       if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0x2b), ASSET_TYPE_UNKNOWN_0) == nullptr) {
         return false;
       }
-      if (unknown045(asset,
-                     static_cast<GfFileIdx>(0x1e),
-                     static_cast<GfFileIdx>(0x21),
-                     static_cast<GfFileIdx>(0x22),
-                     static_cast<GfFileIdx>(0x2b),
-                     static_cast<GfFileIdx>(0x2a),
-                     static_cast<GfFileIdx>(0x2b))) {
+      if (unknown066(asset, static_cast<GfFileIdx>(0x2b))) {
         return true;
       }
-      GfObjUtil::getObjSetup<GfObjSetupBlade>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_PACKING_NAMES(GfObjSetupBlade);
       mm::mtl::FixedVector<GfFileIdx, 4> files;
       files.push_back(static_cast<GfFileIdx>(0x2b));
       files.push_back(static_cast<GfFileIdx>(0x22));
@@ -1413,26 +1474,13 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
       if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) == nullptr) {
         return false;
       }
-      if (unknown045(asset, static_cast<GfFileIdx>(6), static_cast<GfFileIdx>(7), static_cast<GfFileIdx>(8), static_cast<GfFileIdx>(0xe), static_cast<GfFileIdx>(0xd), static_cast<GfFileIdx>(0xe))) {
+      if (unknown067(asset, static_cast<GfFileIdx>(0xe))) {
         return true;
       }
-      GfObjUtil::getObjSetup<GfObjSetupEnemy>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_PACKING_NAMES(GfObjSetupEnemy);
       mm::mtl::FixedVector<GfFileIdx, 4> files;
       files.push_back(static_cast<GfFileIdx>(0xe));
-      files.push_back(static_cast<GfFileIdx>(8));
-      files.push_back(static_cast<GfFileIdx>(0x10));
-      anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0xd));
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(7), skeletonName.c_str(), files.size(), &files[0], skeleton);
-      unknown008(handle, packing);
-      addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(4), packing);
-      if (packing != nullptr) {
-        GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-        packing->registerSoundTrigger();
-      }
+      BUILD_CHARACTER_PACKING(0x10);
     }
     break;
   }
@@ -1444,29 +1492,15 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
       if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(6), ASSET_TYPE_UNKNOWN_0) == nullptr) {
         return false;
       }
-      if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr &&
-          unknown045(asset, static_cast<GfFileIdx>(6), static_cast<GfFileIdx>(7), static_cast<GfFileIdx>(8), static_cast<GfFileIdx>(0xe), static_cast<GfFileIdx>(0xd), static_cast<GfFileIdx>(0xe))) {
+      if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr && unknown067(asset, static_cast<GfFileIdx>(0xe))) {
         return true;
       }
-      GfObjUtil::getObjSetup<GfObjSetupNpc>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_PACKING_NAMES(GfObjSetupNpc);
       mm::mtl::FixedVector<GfFileIdx, 3> files;
       if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr) {
         files.push_back(static_cast<GfFileIdx>(0xe));
       }
-      files.push_back(static_cast<GfFileIdx>(8));
-      files.push_back(static_cast<GfFileIdx>(0xc));
-      anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0xd));
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(7), skeletonName.c_str(), files.size(), &files[0], skeleton);
-      unknown008(handle, packing);
-      addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(4), packing);
-      if (packing != nullptr) {
-        GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-        packing->registerSoundTrigger();
-      }
+      BUILD_CHARACTER_PACKING(0xc);
     }
     break;
   }
@@ -1478,29 +1512,15 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
       if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(6), ASSET_TYPE_UNKNOWN_0) == nullptr) {
         return false;
       }
-      if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr &&
-          unknown045(asset, static_cast<GfFileIdx>(6), static_cast<GfFileIdx>(7), static_cast<GfFileIdx>(8), static_cast<GfFileIdx>(0xe), static_cast<GfFileIdx>(0xd), static_cast<GfFileIdx>(0xe))) {
+      if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr && unknown067(asset, static_cast<GfFileIdx>(0xe))) {
         return true;
       }
-      GfObjUtil::getObjSetup<GfObjSetupMob>(handle);
-      mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-      asmName += ".asm";
-      mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-      skeletonName += ".skl";
+      DECLARE_PACKING_NAMES(GfObjSetupMob);
       mm::mtl::FixedVector<GfFileIdx, 3> files;
       if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) != nullptr) {
         files.push_back(static_cast<GfFileIdx>(0xe));
       }
-      files.push_back(static_cast<GfFileIdx>(8));
-      files.push_back(static_cast<GfFileIdx>(0xf));
-      anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0xd));
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(7), skeletonName.c_str(), files.size(), &files[0], skeleton);
-      unknown008(handle, packing);
-      addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(4), packing);
-      if (packing != nullptr) {
-        GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-        packing->registerSoundTrigger();
-      }
+      BUILD_CHARACTER_PACKING(0xf);
     }
     break;
   }
@@ -1519,13 +1539,8 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
     mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
     asmName += ".asm";
     GfFileIdx files[] = {static_cast<GfFileIdx>(2)};
-    GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(1), skeletonName.c_str(), 1, files, nullptr);
-    unknown008(handle, packing);
-    addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(6), packing);
-    if (packing != nullptr) {
-      GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-      packing->registerSoundTrigger();
-    }
+    GfExtendPacking *packing = unknown065(handle, asset, asmName.c_str(), static_cast<GfFileIdx>(1), skeletonName.c_str(), 1, files, static_cast<GfFileIdx>(6));
+    unknown064(handle, packing);
     break;
   }
   case OBJECT_TYPE_PC_WEAPON: {
@@ -1543,10 +1558,7 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
     files.push_back(static_cast<GfFileIdx>(4));
     GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(1), skeletonName.c_str(), files.size(), &files[0], nullptr);
     addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(5), packing);
-    if (packing != nullptr) {
-      GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-      packing->registerSoundTrigger();
-    }
+    unknown064(handle, packing);
     break;
   }
   case OBJECT_TYPE_EN_WEAPON: {
@@ -1562,10 +1574,7 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
     GfFileIdx files[] = {static_cast<GfFileIdx>(6)};
     GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(1), skeletonName.c_str(), 1, files, nullptr);
     addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(5), packing);
-    if (packing != nullptr) {
-      GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-      packing->registerSoundTrigger();
-    }
+    unknown064(handle, packing);
     break;
   }
   case OBJECT_TYPE_EXTRA: {
@@ -1573,19 +1582,10 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
     if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(6), ASSET_TYPE_UNKNOWN_0) == nullptr) {
       return false;
     }
-    GfObjUtil::getObjSetup<GfObjSetupExtra>(handle);
-    mm::mtl::FixStr<32> asmName(GfAssetManager::getMotionInfo(asset));
-    asmName += ".asm";
-    mm::mtl::FixStr<32> skeletonName(GfAssetManager::getModelInfo(asset));
-    skeletonName += ".skl";
+    DECLARE_PACKING_NAMES(GfObjSetupExtra);
     GfFileIdx files[] = {static_cast<GfFileIdx>(6)};
-    GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(1), skeletonName.c_str(), 1, files, nullptr);
-    unknown008(handle, packing);
-    addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(5), packing);
-    if (packing != nullptr) {
-      GfComEffectCaster::registerAsmCallbackEffect(handle, packing->unknown10, packing->unknown18);
-      packing->registerSoundTrigger();
-    }
+    GfExtendPacking *packing = unknown065(handle, asset, asmName.c_str(), static_cast<GfFileIdx>(1), skeletonName.c_str(), 1, files, static_cast<GfFileIdx>(5));
+    unknown064(handle, packing);
     break;
   }
   }
@@ -1937,6 +1937,19 @@ GF_OBJ_HANDLE *GfObjFactory::createFieldObj(const GfInitParamFobj &param) {
   return handle;
 }
 
+// Inferred role: records the mount index of a new attached object, registers it and creates its setup param; original name unknown.
+template <class Param> static inline auto unknown068(GfObjManager *manager, GF_OBJ_HANDLE *handle, Param &param, GFATTACH attach) {
+  u16 mountIndex = param.m_append.getMountIndex();
+  if (handle != unknown020) {
+    GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
+    if (info != nullptr) {
+      info->unknownb8[attach].unknown08 = mountIndex;
+    }
+  }
+  manager->addHandle(handle);
+  return GfObjSetup::createSetupParam(handle, param);
+}
+
 // Inferred role: creates the object of one weapon append (0x710058a1d4, called for each append by createDriverWeapon through unknown005 and by createEnemyBladeWeapon); original name unknown.
 static GF_OBJ_HANDLE *unknown004(GfInitParamWeapon &param, GF_OBJ_HANDLE *driver, GF_OBJ_HANDLE *blade) {
   // Read first in the function (0x710058a1d4, 313 instructions): the first JumpThreading then leaves the second `== unknown030_1` test alone, GVN keeps the two `add x0, x20, #152` apart and the later
@@ -1966,16 +1979,7 @@ static GF_OBJ_HANDLE *unknown004(GfInitParamWeapon &param, GF_OBJ_HANDLE *driver
   // The createGfObj and unknown001 block is written out as in createMap, createMapObj and the other creators of this file: a static helper holding it also gives 313 instructions (measured), so it
   // is not proven and takes no name (AGENTS.md).
   handle = unknown057(manager, OBJECT_TYPE_PC_WEAPON, asset, param);
-  GFATTACH attach = param.unknown1e4;
-  u16 mountIndex = param.m_append.getMountIndex();
-  if (handle != unknown020) {
-    GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
-    if (info != nullptr) {
-      info->unknownb8[attach].unknown08 = mountIndex;
-    }
-  }
-  manager->addHandle(handle);
-  GfObjSetupWeapon *setup = GfObjSetup::createSetupParam(handle, param);
+  GfObjSetupWeapon *setup = unknown068(manager, handle, param, param.unknown1e4);
   if (isEventCharacter(param.unknown08) || param.unknown08 == unknown030_8) {
     setup->unknown70 = true;
   }
@@ -2800,15 +2804,7 @@ GF_OBJ_HANDLE *GfObjFactory::createExtraModel(GfInitParamExtra &param) {
     return unknown020;
   }
   GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EXTRA, asset, param);
-  u16 mountIndex = param.m_append.getMountIndex();
-  if (handle != unknown020) {
-    GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
-    if (info != nullptr) {
-      info->unknownb8[GFATTACH_UNKNOWN_1].unknown08 = mountIndex;
-    }
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
+  unknown068(manager, handle, param, GFATTACH_UNKNOWN_1);
   GfAppendUtil::setupExtraModel(handle, param.unknown38);
   GfObjUtil::addDebugName(handle);
   manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
@@ -2825,15 +2821,7 @@ GF_OBJ_HANDLE *GfObjFactory::createBelonging(GfInitParamBelonging &param) {
     return unknown020;
   }
   GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_OPTION, asset, param);
-  u16 mountIndex = param.m_append.getMountIndex();
-  if (handle != unknown020) {
-    GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
-    if (info != nullptr) {
-      info->unknownb8[GFATTACH_UNKNOWN_2].unknown08 = mountIndex;
-    }
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
+  unknown068(manager, handle, param, GFATTACH_UNKNOWN_2);
   if (!param.unknown120) {
     GfAppendUtil::setupBelonging(handle, param.unknown118, param.unknown11a, param.unknown11c, param.unknown11e);
   } else {
@@ -2854,15 +2842,7 @@ GF_OBJ_HANDLE *GfObjFactory::createEnWeapon(GfInitParamEnWeapon &param) {
     return unknown020;
   }
   GF_OBJ_HANDLE *handle = unknown057(manager, OBJECT_TYPE_EN_WEAPON, asset, param);
-  u16 mountIndex = param.m_append.getMountIndex();
-  if (handle != unknown020) {
-    GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
-    if (info != nullptr) {
-      info->unknownb8[GFATTACH_UNKNOWN_0].unknown08 = mountIndex;
-    }
-  }
-  manager->addHandle(handle);
-  GfObjSetup::createSetupParam(handle, param);
+  unknown068(manager, handle, param, GFATTACH_UNKNOWN_0);
   if (param.isEvent() || (param.unknown08 >= unknown030_10 && param.unknown08 <= unknown030_13)) {
     GfAppendUtil::setupEventActEnemy(param.unknown130, handle, param.getEnArrangeID());
   } else {
@@ -3248,12 +3228,19 @@ static void unknown030(GF_OBJ_HANDLE *handle, GfObj *obj) {
   unknown022(obj, mm::Vec3::zero, mm::Vec3::zero);
 }
 
+// Binds the model of an object with the skeleton file named after it. A function holding it is too large to be inlined, so this is a macro.
+// Inferred macro name; macros leave no trace in the binary.
+#define BIND_MODEL_WITH_SKELETON(handle, asset, modelIndex, skeletonIndex, scale, flag)                                                                                                                \
+  do {                                                                                                                                                                                                 \
+    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));                                                                                                                                     \
+    name += ".skl";                                                                                                                                                                                    \
+    unknown021(handle, modelIndex, skeletonIndex, name.c_str(), scale, flag);                                                                                                                          \
+  } while (false)
+
 // Inferred role: bind an attachment skeleton from the model's archive; original name unknown.
 static void unknown032(GF_OBJ_HANDLE *handle, GF_ASSET_HANDLE *asset) {
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_0)) {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, name.c_str(), 1.0f, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, 1.0f, false);
   }
 }
 
@@ -3261,13 +3248,7 @@ static void unknown032(GF_OBJ_HANDLE *handle, GF_ASSET_HANDLE *asset) {
 static void unknown033(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-  obj->registComponentLocal(GfComBehaviorWeapon::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorWeapon>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComProperty, GfComAsm, GfComEffectCaster, GfComBehaviorWeapon, GfComSound);
   if (!GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_2)) {
     mm::mtl::FixStr<256> message;
     message.format("武器モーションファイル[%s]が存在しません", GfAssetManager::getAssetPack(asset, FILE_IDX_UNKNOWN_2)->m_assetType.getFileName(FILE_IDX_UNKNOWN_2).c_str());
@@ -3347,17 +3328,10 @@ static void unknown043(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GfObjSetupMob *mob = GfObjUtil::getObjSetup<GfObjSetupMob>(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-  obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComProperty, GfComSound, GfComDynamics);
   unknown022(obj, mob->unknown20, mob->unknown30);
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_6)) {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), mob->unknown40, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), mob->unknown40, false);
   }
   if (GfAssetManager::isExist(asset, static_cast<GfFileIdx>(8))) {
     unknown029(obj, mob->unknown6c.c_str(), 1, true);
@@ -3378,6 +3352,48 @@ static const char *unknown039(const anm::Skeleton *skeleton, u32 label, u16 id) 
   return bone != nullptr ? bone->unknown00 : nullptr;
 }
 
+// The macros below share the repeated blocks of unknown035, which uses its `ik`, `manager`, `skeleton` and `isEvent`. They are not inline functions: the bone names are looked up between the creation
+// of the solver and the calls, each parameter list lives until the end of the block which reads it, and a function holding the slope IK shrinks the stack frame of unknown035 by 16 bytes.
+// Creates the slope ground IK with the character's slope limits; the argument, when given, receives it. Inferred macro name; macros leave no trace in the binary.
+#define CREATE_SLOPE_GROUND_IK(...)                                                                                                                                                                    \
+  f32 pitch = 1.5707964f;                                                                                                                                                                              \
+  f32 roll = 1.5707964f;                                                                                                                                                                               \
+  getSlopeIKLimit(obj, &pitch, &roll);                                                                                                                                                                 \
+  __VA_ARGS__ ik->createSlopeGroundIK(pitch, roll)
+
+// Creates a look-at IK with its spine chain. Inferred macro name; macros leave no trace in the binary.
+#define CREATE_LOOK_IK(paramIndex, ...)                                                                                                                                                                \
+  fw::LookIkSolver *look = ik->createLookIK(0.5f, 0.5f);                                                                                                                                               \
+  {                                                                                                                                                                                                    \
+    mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 23 : 2];                                                                                                                 \
+    fw::ParamAdapter adapter = list->unknown007(paramIndex);                                                                                                                                           \
+    look->createSpineIK(adapter, __VA_ARGS__);                                                                                                                                                         \
+  }                                                                                                                                                                                                    \
+  {                                                                                                                                                                                                    \
+    mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 22 : 1];                                                                                                                 \
+    fw::ParamAdapter adapter = list->unknown007(paramIndex);                                                                                                                                           \
+    look->createLookAtIK(adapter, unknown039(skeleton, 12, 0));                                                                                                                                        \
+  }
+
+// Declares the foot, knee and hip bone names of the two legs `first` and `second`, of bone label id `id`. Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_LEG_PAIR_BONES(first, second, id)                                                                                                                                                      \
+  const char *foot##first = unknown039(skeleton, 4, id);                                                                                                                                               \
+  const char *knee##first = unknown039(skeleton, 2, id);                                                                                                                                               \
+  const char *hip##first = unknown039(skeleton, 0, id);                                                                                                                                                \
+  const char *foot##second = unknown039(skeleton, 5, id);                                                                                                                                              \
+  const char *knee##second = unknown039(skeleton, 3, id);                                                                                                                                              \
+  const char *hip##second = unknown039(skeleton, 1, id)
+
+// Gives the ground solver `ground` the two legs `first` and `second` through its method `create`. Inferred macro name; macros leave no trace in the binary.
+#define CREATE_LEG_PAIR_IK(create, first, second, id, paramIndex, isLocked)                                                                                                                            \
+  do {                                                                                                                                                                                                 \
+    DECLARE_LEG_PAIR_BONES(first, second, id);                                                                                                                                                         \
+    mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[4];                                                                                                                                \
+    fw::ParamAdapter adapter = list->unknown007(paramIndex);                                                                                                                                           \
+    ground->create(fw::IK_FOOT_INDEX_UNKNOWN_##first, adapter, foot##first, knee##first, hip##first, isLocked);                                                                                        \
+    ground->create(fw::IK_FOOT_INDEX_UNKNOWN_##second, adapter, foot##second, knee##second, hip##second, isLocked);                                                                                    \
+  } while (false)
+
 static void unknown035(GfObj *obj, u32 type, bool isEvent, u32 flags) {
   GfComIK *ik = obj->getComponent<GfComIK>();
   GfComIK::SetupInfo info;
@@ -3395,30 +3411,11 @@ static void unknown035(GfObj *obj, u32 type, bool isEvent, u32 flags) {
     const char *spine = unknown039(skeleton, 14, 0);
     const char *spineEnd = unknown039(skeleton, 14, 1);
     if (!(flags & 2)) {
-      fw::LookIkSolver *look = ik->createLookIK(0.5f, 0.5f);
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 23 : 2];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createSpineIK(adapter, spine, spineEnd);
-      }
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 22 : 1];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createLookAtIK(adapter, unknown039(skeleton, 12, 0));
-      }
+      CREATE_LOOK_IK(0, spine, spineEnd);
     }
     if (!(flags & 1)) {
       fw::PlacementGroundSolver *ground = ik->createPlacementGroundIK(0.35f);
-      const char *foot0 = unknown039(skeleton, 4, 0);
-      const char *knee0 = unknown039(skeleton, 2, 0);
-      const char *hip0 = unknown039(skeleton, 0, 0);
-      const char *foot1 = unknown039(skeleton, 5, 0);
-      const char *knee1 = unknown039(skeleton, 3, 0);
-      const char *hip1 = unknown039(skeleton, 1, 0);
-      mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[4];
-      fw::ParamAdapter adapter = list->unknown007(type == 9);
-      ground->createFootPlacementIK(fw::IK_FOOT_INDEX_UNKNOWN_0, adapter, foot0, knee0, hip0, false);
-      ground->createFootPlacementIK(fw::IK_FOOT_INDEX_UNKNOWN_1, adapter, foot1, knee1, hip1, false);
+      CREATE_LEG_PAIR_IK(createFootPlacementIK, 0, 1, 0, type == 9, false);
     }
     if (!(flags & 4)) {
       mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[9];
@@ -3429,23 +3426,10 @@ static void unknown035(GfObj *obj, u32 type, bool isEvent, u32 flags) {
   }
   case 1: {
     if (!(flags & 2)) {
-      fw::LookIkSolver *look = ik->createLookIK(0.5f, 0.5f);
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 23 : 2];
-        fw::ParamAdapter adapter = list->unknown007(1);
-        look->createSpineIK(adapter, unknown039(skeleton, 14, 0), nullptr);
-      }
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 22 : 1];
-        fw::ParamAdapter adapter = list->unknown007(1);
-        look->createLookAtIK(adapter, unknown039(skeleton, 12, 0));
-      }
+      CREATE_LOOK_IK(1, unknown039(skeleton, 14, 0), nullptr);
     }
     if (!(flags & 1)) {
-      f32 pitch = 1.5707964f;
-      f32 roll = 1.5707964f;
-      getSlopeIKLimit(obj, &pitch, &roll);
-      ik->createSlopeGroundIK(pitch, roll);
+      CREATE_SLOPE_GROUND_IK();
     }
     break;
   }
@@ -3460,35 +3444,12 @@ static void unknown035(GfObj *obj, u32 type, bool isEvent, u32 flags) {
     break;
   case 4: {
     if (!(flags & 2)) {
-      fw::LookIkSolver *look = ik->createLookIK(0.5f, 0.5f);
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 23 : 2];
-        fw::ParamAdapter adapter = list->unknown007(2);
-        look->createSpineIK(adapter, unknown039(skeleton, 13, 0), nullptr);
-      }
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 22 : 1];
-        fw::ParamAdapter adapter = list->unknown007(2);
-        look->createLookAtIK(adapter, unknown039(skeleton, 12, 0));
-      }
+      CREATE_LOOK_IK(2, unknown039(skeleton, 13, 0), nullptr);
     }
     if (!(flags & 1)) {
-      f32 pitch = 1.5707964f;
-      f32 roll = 1.5707964f;
-      getSlopeIKLimit(obj, &pitch, &roll);
-      fw::SlopeGroundSolver *ground = ik->createSlopeGroundIK(pitch, roll);
-      const char *foot0 = unknown039(skeleton, 4, 0);
-      const char *knee0 = unknown039(skeleton, 2, 0);
-      const char *hip0 = unknown039(skeleton, 0, 0);
-      const char *foot1 = unknown039(skeleton, 5, 0);
-      const char *knee1 = unknown039(skeleton, 3, 0);
-      const char *hip1 = unknown039(skeleton, 1, 0);
-      const char *foot2 = unknown039(skeleton, 4, 1);
-      const char *knee2 = unknown039(skeleton, 2, 1);
-      const char *hip2 = unknown039(skeleton, 0, 1);
-      const char *foot3 = unknown039(skeleton, 5, 1);
-      const char *knee3 = unknown039(skeleton, 3, 1);
-      const char *hip3 = unknown039(skeleton, 1, 1);
+      CREATE_SLOPE_GROUND_IK(fw::SlopeGroundSolver *ground =);
+      DECLARE_LEG_PAIR_BONES(0, 1, 0);
+      DECLARE_LEG_PAIR_BONES(2, 3, 1);
       mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[4];
       fw::ParamAdapter adapter = list->unknown007(0);
       ground->createFootPlacementIK(fw::IK_FOOT_INDEX_UNKNOWN_0, adapter, foot0, knee0, hip0, true);
@@ -3500,95 +3461,38 @@ static void unknown035(GfObj *obj, u32 type, bool isEvent, u32 flags) {
   }
   case 5: {
     if (!(flags & 2)) {
-      fw::LookIkSolver *look = ik->createLookIK(0.5f, 0.5f);
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 23 : 2];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createSpineIK(adapter, unknown039(skeleton, 14, 0), unknown039(skeleton, 14, 1));
-      }
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 22 : 1];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createLookAtIK(adapter, unknown039(skeleton, 12, 0));
-      }
+      CREATE_LOOK_IK(0, unknown039(skeleton, 14, 0), unknown039(skeleton, 14, 1));
     }
     if (!(flags & 1)) {
       fw::PlacementGroundSolver *ground = ik->createPlacementGroundIK(0.15f);
-      const char *foot0 = unknown039(skeleton, 4, 0);
-      const char *knee0 = unknown039(skeleton, 2, 0);
-      const char *hip0 = unknown039(skeleton, 0, 0);
-      const char *foot1 = unknown039(skeleton, 5, 0);
-      const char *knee1 = unknown039(skeleton, 3, 0);
-      const char *hip1 = unknown039(skeleton, 1, 0);
-      mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[4];
-      fw::ParamAdapter adapter = list->unknown007(0);
-      ground->createFootPlacementIK(fw::IK_FOOT_INDEX_UNKNOWN_0, adapter, foot0, knee0, hip0, true);
-      ground->createFootPlacementIK(fw::IK_FOOT_INDEX_UNKNOWN_1, adapter, foot1, knee1, hip1, true);
+      CREATE_LEG_PAIR_IK(createFootPlacementIK, 0, 1, 0, 0, true);
     }
     break;
   }
   case 6:
     if (!(flags & 2)) {
-      fw::LookIkSolver *look = ik->createLookIK(0.5f, 0.5f);
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 23 : 2];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createSpineIK(adapter, unknown039(skeleton, 14, 0), unknown039(skeleton, 14, 1));
-      }
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 22 : 1];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createLookAtIK(adapter, unknown039(skeleton, 12, 0));
-      }
+      CREATE_LOOK_IK(0, unknown039(skeleton, 14, 0), unknown039(skeleton, 14, 1));
     }
     if (!(flags & 1)) {
-      f32 pitch = 1.5707964f;
-      f32 roll = 1.5707964f;
-      getSlopeIKLimit(obj, &pitch, &roll);
-      ik->createSlopeGroundIK(pitch, roll);
+      CREATE_SLOPE_GROUND_IK();
     }
     break;
   case 7: {
     if (!(flags & 2)) {
-      fw::LookIkSolver *look = ik->createLookIK(0.5f, 0.5f);
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 23 : 2];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createSpineIK(adapter, unknown039(skeleton, 14, 0), unknown039(skeleton, 14, 1));
-      }
-      {
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[isEvent ? 22 : 1];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        look->createLookAtIK(adapter, unknown039(skeleton, 12, 0));
-      }
+      CREATE_LOOK_IK(0, unknown039(skeleton, 14, 0), unknown039(skeleton, 14, 1));
     }
     if (!(flags & 1)) {
       {
-        f32 pitch = 1.5707964f;
-        f32 roll = 1.5707964f;
-        getSlopeIKLimit(obj, &pitch, &roll);
-        ik->createSlopeGroundIK(pitch, roll);
+        CREATE_SLOPE_GROUND_IK();
       }
       fw::PlacementGroundSolver *ground = ik->createPlacementGroundIK(0.35f);
-      const char *foot0 = unknown039(skeleton, 4, 0);
-      const char *knee0 = unknown039(skeleton, 2, 0);
-      const char *hip0 = unknown039(skeleton, 0, 0);
-      const char *foot1 = unknown039(skeleton, 5, 0);
-      const char *knee1 = unknown039(skeleton, 3, 0);
-      const char *hip1 = unknown039(skeleton, 1, 0);
-      mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[4];
-      fw::ParamAdapter adapter = list->unknown007(0);
-      ground->createFootPlacementIK(fw::IK_FOOT_INDEX_UNKNOWN_0, adapter, foot0, knee0, hip0, false);
-      ground->createFootPlacementIK(fw::IK_FOOT_INDEX_UNKNOWN_1, adapter, foot1, knee1, hip1, false);
+      CREATE_LEG_PAIR_IK(createFootPlacementIK, 0, 1, 0, 0, false);
     }
     break;
   }
   case 8:
     if (!(flags & 1)) {
-      f32 pitch = 1.5707964f;
-      f32 roll = 1.5707964f;
-      getSlopeIKLimit(obj, &pitch, &roll);
-      ik->createSlopeGroundIK(pitch, roll);
+      CREATE_SLOPE_GROUND_IK();
     }
     break;
   case 10: {
@@ -3601,28 +3505,8 @@ static void unknown035(GfObj *obj, u32 type, bool isEvent, u32 flags) {
     if (!(flags & 1)) {
       fw::TwoCharaGroundSolver *ground = ik->createTwoCharaGroundIK(0.35f, unknown039(skeleton, 15, 1), unknown039(skeleton, 15, 2));
       if (ground != nullptr) {
-        {
-          const char *foot0 = unknown039(skeleton, 4, 0);
-          const char *knee0 = unknown039(skeleton, 2, 0);
-          const char *hip0 = unknown039(skeleton, 0, 0);
-          const char *foot1 = unknown039(skeleton, 5, 0);
-          const char *knee1 = unknown039(skeleton, 3, 0);
-          const char *hip1 = unknown039(skeleton, 1, 0);
-          mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[4];
-          fw::ParamAdapter adapter = list->unknown007(0);
-          ground->createFootPlacementIKMain(fw::IK_FOOT_INDEX_UNKNOWN_0, adapter, foot0, knee0, hip0, false);
-          ground->createFootPlacementIKMain(fw::IK_FOOT_INDEX_UNKNOWN_1, adapter, foot1, knee1, hip1, false);
-        }
-        const char *foot2 = unknown039(skeleton, 4, 1);
-        const char *knee2 = unknown039(skeleton, 2, 1);
-        const char *hip2 = unknown039(skeleton, 0, 1);
-        const char *foot3 = unknown039(skeleton, 5, 1);
-        const char *knee3 = unknown039(skeleton, 3, 1);
-        const char *hip3 = unknown039(skeleton, 1, 1);
-        mm::mtl::IntrusivePtr<fw::ParamList> list = manager->unknown408[4];
-        fw::ParamAdapter adapter = list->unknown007(0);
-        ground->createFootPlacementIKSub(fw::IK_FOOT_INDEX_UNKNOWN_2, adapter, foot2, knee2, hip2, false);
-        ground->createFootPlacementIKSub(fw::IK_FOOT_INDEX_UNKNOWN_3, adapter, foot3, knee3, hip3, false);
+        CREATE_LEG_PAIR_IK(createFootPlacementIKMain, 0, 1, 0, 0, false);
+        CREATE_LEG_PAIR_IK(createFootPlacementIKSub, 2, 3, 1, 0, false);
       }
     }
     break;
@@ -3701,8 +3585,7 @@ static void createMapComponent(GF_OBJ_HANDLE *handle) {
 static void createMapLodComponent(GF_OBJ_HANDLE *handle) {
   GfObjSetupMapLodAnim *lod = GfObjUtil::getObjSetup<GfObjSetupMapLodAnim>(handle);
   GfObj *obj = GfObjUtil::getObj(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComBehaviorMapLodAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorMapLodAnim>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComBehaviorMapLodAnim);
   unknown022(obj, lod->unknown20, lod->unknown30);
   obj->getComponent<GfComBehaviorMapLodAnim>();
 }
@@ -3711,8 +3594,7 @@ static void createMapLodComponent(GF_OBJ_HANDLE *handle) {
 // Role: creates the components of OBJECT_TYPE_FIELD_OBJ. User: GfObjFactory::createComponent (0x710058e1cc), where the frame slots are those of one inlined function per case.
 static void createFieldObjComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComProperty);
   GfObjSetupFieldObj *field = GfObjUtil::getObjSetup<GfObjSetupFieldObj>(handle);
   unknown022(obj, field->unknown20, field->unknown30);
   if (GfAssetManager::isExist(GfObjUtil::getAssetHandle(handle), FILE_IDX_UNKNOWN_0)) {
@@ -3731,19 +3613,13 @@ static void createFieldObjComponent(GF_OBJ_HANDLE *handle) {
 static void createEventObjComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComEvtAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEvtAnim>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-  obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComEvtAnim, GfComEffectCaster, GfComDynamics, GfComProperty);
   GfObjSetupEventObj *event = GfObjUtil::getObjSetup<GfObjSetupEventObj>(handle);
   unknown022(obj, event->unknown20, event->unknown30);
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_0)) {
     obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
     if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_1)) {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, name.c_str(), 1.0f, true);
+      BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, 1.0f, true);
     } else {
       unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_FFFFFFFF, nullptr, 1.0f, false);
     }
@@ -3764,19 +3640,11 @@ static void createEnWeaponComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GfAppend *append = GfObjUtil::getAppend(handle, GFATTACH_UNKNOWN_0);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-  obj->registComponentLocal(GfComBehaviorWeapon::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorWeapon>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComProperty, GfComAsm, GfComEffectCaster, GfComBehaviorWeapon, GfComSound);
   GfObjSetupEnWeapon *attachment = GfObjUtil::getObjSetup<GfObjSetupEnWeapon>(handle);
   unknown030(handle, obj);
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_0)) {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, name.c_str(), append->unknown7c * attachment->unknown40, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, append->unknown7c * attachment->unknown40, false);
   }
   if (GfObjUtil::isExistAsm(handle)) {
     mm::mtl::FixStr<32> state;
@@ -3799,9 +3667,7 @@ static void createOptionComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GfObjSetupBelonging *option = GfObjUtil::getObjSetup<GfObjSetupBelonging>(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComProperty);
   unknown030(handle, obj);
   unknown032(handle, asset);
   obj->getComponent<GfComProperty>()->unknown021(option->unknown60);
@@ -3814,12 +3680,7 @@ static void createExtraComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GfObjSetupExtra *extra = GfObjUtil::getObjSetup<GfObjSetupExtra>(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-  obj->registComponentLocal(GfComBehaviorExtra::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorExtra>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComProperty, GfComSound, GfComBehaviorExtra);
   unknown030(handle, obj);
   unknown032(handle, asset);
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_6)) {
@@ -3866,15 +3727,10 @@ static void createGimmickComponent(GF_OBJ_HANDLE *handle) {
   if (effect != nullptr) {
     obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
   }
-  obj->registComponentLocal(GfComCollider::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComCollider>());
-  obj->registComponentLocal(GfComBehaviorGmk::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorGmk>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+  REGIST_COMPONENTS(obj, GfComCollider, GfComBehaviorGmk, GfComProperty, GfComSound);
   unknown022(obj, gimmick->unknown20, gimmick->unknown30);
   if (model != nullptr) {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, name.c_str(), gimmick->unknown40, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, gimmick->unknown40, false);
   } else {
     GfComVisible::SetupInfo info;
     obj->getComponent<GfComVisible>()->setup(info);
@@ -3927,24 +3783,14 @@ static void createNpcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     GfObj *obj = GfObjUtil::getObj(handle);
     GfObjSetupNpc *npc = GfObjUtil::getObjSetup<GfObjSetupNpc>(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComEvtAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEvtAnim>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComEvtAnim);
     if (obj->getComponent<GfComModel>() != nullptr && npc->unknown1c != unknown030_3) {
-      obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-      obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
+      REGIST_COMPONENTS(obj, GfComIK, GfComEnvSensor);
     }
-    obj->registComponentLocal(GfComPropertyEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyEvent>());
-    obj->registComponentLocal(GfComBehaviorEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorEvent>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
+    REGIST_COMPONENTS(obj, GfComPropertyEvent, GfComBehaviorEvent, GfComEffectCaster, GfComSound, GfComDynamics, GfComWind);
     unknown022(obj, npc->unknown20, npc->unknown30);
     if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_6)) {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), npc->unknown40, true);
+      BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), npc->unknown40, true);
     }
     if (GfAssetManager::isExist(asset, static_cast<GfFileIdx>(14)) || GfAssetManager::isExist(asset, static_cast<GfFileIdx>(12))) {
       unknown038(obj, "S_idle", false);
@@ -3959,12 +3805,7 @@ static void createNpcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     unknown023(obj, 6, npc->unknown40);
     obj->getComponent<GfComSound>()->setup();
     if (obj->getComponent<GfComEnvSensor>() != nullptr) {
-      GfComEnvSensor::SetupInfo info;
-      info.unknown00 = 3;
-      info.unknown04 = 0;
-      info.unknown0c = false;
-      info.unknown08 = 2;
-      obj->getComponent<GfComEnvSensor>()->setup(info);
+      unknown061(obj, 3, 0, 2);
     }
     if (GfComWind *wind = obj->getComponent<GfComWind>()) {
       GfComWind::SetupInfo info;
@@ -3995,20 +3836,12 @@ static void createNpcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     }
     obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
     if (hasModel) {
-      obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-      obj->registComponentLocal(GfComCollider::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComCollider>());
-      obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-      obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
+      REGIST_COMPONENTS(obj, GfComIK, GfComCollider, GfComDynamics, GfComWind);
     }
-    obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-    obj->registComponentLocal(GfComBehaviorNpc::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorNpc>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+    REGIST_COMPONENTS(obj, GfComProperty, GfComBehaviorNpc, GfComEffectCaster, GfComSound);
     unknown022(obj, npc->unknown20, npc->unknown30);
     if (hasModel) {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), npc->unknown40, false);
+      BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), npc->unknown40, false);
     } else {
       GfComVisible::SetupInfo info;
       obj->getComponent<GfComVisible>()->setup(info);
@@ -4025,9 +3858,7 @@ static void createNpcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       coli.unknown14 = 0x40000;
       coli.unknown08 = 900;
       coli.unknown0c = 2;
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".chcl";
-      void *data = unknown060(asset, static_cast<GfFileIdx>(7), name.c_str());
+      DECLARE_CHARACTER_COLI_DATA(asset, data);
       fw::unknown135 shape(fw::unknown031::TYPE_UNKNOWN_5, data);
       coli.unknown80 = &shape;
       fw::unknown134 character(1.0f, 0.5f);
@@ -4043,12 +3874,7 @@ static void createNpcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
         }
       }
       if (isColi) {
-        GfComCollider *moveCollider = obj->getComponent<GfComCollider>();
-        moveCollider->createColiMoveCharacter(0, coli, nullptr);
-        fw::ColiObject *object = moveCollider->unknown001();
-        if (object != nullptr) {
-          object->unknowne0 = npc->unknown40;
-        }
+        CREATE_MOVE_COLLIDER(obj, coli, npc->unknown40);
       }
     }
     obj->getComponent<GfComProperty>()->unknown021(npc->unknown60);
@@ -4082,40 +3908,20 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     GfObj *obj = GfObjUtil::getObj(handle);
     GfObjSetupMob *mob = GfObjUtil::getObjSetup<GfObjSetupMob>(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComEvtAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEvtAnim>());
-    obj->registComponentLocal(GfComPropertyEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyEvent>());
-    obj->registComponentLocal(GfComBehaviorEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorEvent>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComEvtAnim, GfComPropertyEvent, GfComBehaviorEvent, GfComSound);
     if (mob->unknown1c != unknown030_3) {
       obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
     }
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
+    REGIST_COMPONENTS(obj, GfComDynamics, GfComWind);
     unknown022(obj, mob->unknown20, mob->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), mob->unknown40, true);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), mob->unknown40, true);
     obj->getComponent<GfComModel>();
     unknown038(obj, mob->unknown6c.c_str(), false);
     obj->getComponent<GfComBehaviorEvent>()->setup();
-    GfComPropertyEvent *property = obj->getComponent<GfComPropertyEvent>();
-    {
-      GfComPropertyEvent::SetupInfo info;
-      property->setup(info);
-    }
-    property->unknown021(mob->unknown60);
+    unknown062(obj, mob->unknown60);
     obj->getComponent<GfComSound>()->setup();
     if (obj->getComponent<GfComEnvSensor>() != nullptr) {
-      GfComEnvSensor::SetupInfo info;
-      info.unknown00 = 3;
-      info.unknown04 = 0;
-      info.unknown0c = false;
-      info.unknown08 = 2;
-      obj->getComponent<GfComEnvSensor>()->setup(info);
+      unknown061(obj, 3, 0, 2);
     }
     if (GfComWind *wind = obj->getComponent<GfComWind>()) {
       GfComWind::SetupInfo info;
@@ -4137,17 +3943,11 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
     bool hasModel = GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_6);
     if (hasModel) {
-      obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-      obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-      obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-      obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-      obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
+      REGIST_COMPONENTS(obj, GfComModel, GfComAsm, GfComIK, GfComDynamics, GfComWind);
     } else {
       obj->registComponentLocal(GfComVisible::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComVisible>());
     }
-    obj->registComponentLocal(GfComCollider::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComCollider>());
-    obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-    obj->registComponentLocal(GfComBehaviorMob::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorMob>());
+    REGIST_COMPONENTS(obj, GfComCollider, GfComProperty, GfComBehaviorMob);
     GfAssetResource *effect = GfAssetManager::getResource(asset, static_cast<GfFileIdx>(10), ASSET_TYPE_UNKNOWN_0);
     if (effect != nullptr) {
       obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
@@ -4158,11 +3958,7 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     }
     unknown022(obj, mob->unknown20, mob->unknown30);
     if (hasModel) {
-      {
-        mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-        name += ".skl";
-        unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), mob->unknown40, false);
-      }
+      BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), mob->unknown40, false);
       unknown029(obj, mob->unknown6c.c_str(), 1, false);
     } else {
       GfComVisible::SetupInfo info;
@@ -4178,9 +3974,7 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       coli.unknown14 = 0x40000;
       coli.unknown08 = 800;
       coli.unknown0c = 2;
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".chcl";
-      void *data = unknown060(asset, static_cast<GfFileIdx>(7), name.c_str());
+      DECLARE_CHARACTER_COLI_DATA(asset, data);
       fw::unknown135 shape(fw::unknown031::TYPE_UNKNOWN_5, data);
       coli.unknown80 = &shape;
       fw::unknown134 character(1.0f, 0.5f);
@@ -4196,12 +3990,7 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
         }
       }
       if (isColi) {
-        GfComCollider *moveCollider = obj->getComponent<GfComCollider>();
-        moveCollider->createColiMoveCharacter(0, coli, nullptr);
-        fw::ColiObject *object = moveCollider->unknown001();
-        if (object != nullptr) {
-          object->unknowne0 = mob->unknown40;
-        }
+        CREATE_MOVE_COLLIDER(obj, coli, mob->unknown40);
       }
     }
     obj->getComponent<GfComProperty>()->unknown021(mob->unknown60);
@@ -4214,12 +4003,7 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     }
     obj->getComponent<GfComSound>()->setup();
     if (obj->getComponent<GfComEnvSensor>() != nullptr) {
-      GfComEnvSensor::SetupInfo info;
-      info.unknown00 = 3;
-      info.unknown04 = 0;
-      info.unknown08 = 0;
-      info.unknown0c = false;
-      obj->getComponent<GfComEnvSensor>()->setup(info);
+      unknown061(obj, 3, 0, 0);
     }
     if (GfComWind *wind = obj->getComponent<GfComWind>()) {
       GfComWind::SetupInfo info;
@@ -4244,18 +4028,12 @@ static void createMobComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
 // Role: creates the components of the unknown030_3 weapon. User: GfObjFactory::createComponent (0x710058e1cc), where the frame slots are those of one inlined function per case.
 static void createCrystalWeaponComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComPackAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPackAnim>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComProperty, GfComPackAnim, GfComEffectCaster);
   GfObjSetupWeapon *weapon = GfObjUtil::getObjSetup<GfObjSetupWeapon>(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
   unknown022(obj, weapon->unknown20, weapon->unknown30);
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_0)) {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, name.c_str(), 1.0f, true);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, 1.0f, true);
   }
   if (GfComPackAnim *anim = obj->getComponent<GfComPackAnim>()) {
     GfAssetResource *resource = GfAssetManager::getResource(asset, static_cast<GfFileIdx>(4), ASSET_TYPE_UNKNOWN_0);
@@ -4286,17 +4064,12 @@ static void createPcWeaponComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
   } else if (isEventCharacter(setup->unknown1c)) {
     GfObj *obj = GfObjUtil::getObj(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-    obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComProperty, GfComAsm);
     if (!GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_2)) {
       mm::mtl::FixStr<256> message;
       message.format("武器モーションファイル[%s]が存在しません", GfAssetManager::getAssetPack(asset, FILE_IDX_UNKNOWN_2)->m_assetType.getFileName(FILE_IDX_UNKNOWN_2).c_str());
     }
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComBehaviorWeapon::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorWeapon>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+    REGIST_COMPONENTS(obj, GfComEffectCaster, GfComBehaviorWeapon, GfComSound);
     GfObjSetupWeapon *weapon = GfObjUtil::getObjSetup<GfObjSetupWeapon>(handle);
     unknown030(handle, obj);
     unknown032(handle, asset);
@@ -4321,19 +4094,12 @@ static void createPcWeaponComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     createCrystalWeaponComponent(handle);
   } else if (setup->isEvent()) {
     GfObj *obj = GfObjUtil::getObj(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-    obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComProperty, GfComAsm, GfComEffectCaster, GfComSound);
     GfObjSetupWeapon *weapon = GfObjUtil::getObjSetup<GfObjSetupWeapon>(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
     unknown022(obj, weapon->unknown20, weapon->unknown30);
     if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_0)) {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, name.c_str(), 1.0f, true);
+      BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_1, 1.0f, true);
     }
     if (GfObjUtil::isExistAsm(handle)) {
       mm::mtl::FixStr<32> state;
@@ -4363,27 +4129,16 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     GfObj *obj = GfObjUtil::getObj(handle);
     GfObjSetupBlade *blade = GfObjUtil::getObjSetup<GfObjSetupBlade>(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComEvtAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEvtAnim>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComEvtAnim);
     if (blade->unknown1c != unknown030_3) {
       obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
     }
-    obj->registComponentLocal(GfComPropertyEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyEvent>());
-    obj->registComponentLocal(GfComBehaviorEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorEvent>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+    REGIST_COMPONENTS(obj, GfComPropertyEvent, GfComBehaviorEvent, GfComEffectCaster, GfComWind, GfComDynamics, GfComSound);
     if (blade->unknown1c != unknown030_3) {
       obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
     }
     unknown022(obj, blade->unknown20, blade->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), name.c_str(), blade->unknown40, true);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), blade->unknown40, true);
     // The game calls it and drops the result (0x7100593850).
     obj->getComponent<GfComModel>();
     unknown038(obj, "S_idle", true);
@@ -4391,12 +4146,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       unknown035(obj, blade->unknown68, true, 0);
     }
     obj->getComponent<GfComBehaviorEvent>()->setup();
-    GfComPropertyEvent *property = obj->getComponent<GfComPropertyEvent>();
-    {
-      GfComPropertyEvent::SetupInfo info;
-      property->setup(info);
-    }
-    property->unknown021(blade->unknown60);
+    GfComPropertyEvent *property = unknown062(obj, blade->unknown60);
     property->unknown022();
     unknown023(obj, 1, blade->unknown40);
     obj->getComponent<GfComWind>()->setup(GfComWind::SetupInfo(0.5f, 4, false));
@@ -4409,32 +4159,16 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     sound->setup();
     sound->unknown128 = checkSoundTriggerPlayer;
     if (obj->getComponent<GfComEnvSensor>() != nullptr) {
-      GfComEnvSensor::SetupInfo info;
-      info.unknown00 = 3;
-      info.unknown04 = 0;
-      info.unknown0c = false;
-      info.unknown08 = 2;
-      obj->getComponent<GfComEnvSensor>()->setup(info);
+      unknown061(obj, 3, 0, 2);
     }
   } else if (isEventCharacter(setup->unknown1c)) {
     GfObjAcc objAcc(handle);
     GfObj *obj = GfObjUtil::getObj(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-    obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-    obj->registComponentLocal(GfComBehaviorUI::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorUI>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComProperty, GfComDynamics, GfComEffectCaster, GfComSound, GfComBehaviorUI);
     GfObjSetupBlade *blade = GfObjUtil::getObjSetup<GfObjSetupBlade>(handle);
     unknown025(obj, blade->unknown20, blade->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), name.c_str(), blade->unknown40, false);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), blade->unknown40, false);
     unknown029(obj, "S_btidle", 0, true);
     GfComProperty *property = obj->getComponent<GfComProperty>();
     property->unknown021(blade->unknown60);
@@ -4453,18 +4187,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
   } else {
     GfObj *obj = GfObjUtil::getObj(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-    obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-    obj->registComponentLocal(GfComCollider::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComCollider>());
-    obj->registComponentLocal(GfComPropertyPc::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyPc>());
-    obj->registComponentLocal(GfComBehaviorPc::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorPc>());
-    obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-    obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComIK, GfComCollider, GfComPropertyPc, GfComBehaviorPc, GfComWind, GfComDynamics, GfComEffectCaster, GfComSound, GfComEnvSensor);
     GfObjSetupBlade *blade = GfObjUtil::getObjSetup<GfObjSetupBlade>(handle);
     u32 formation = GfGameUtil::setFormationParam(handle);
     if (GfGameScene::get()->isRide(blade->unknown14) && GfGameParty::getLeader() != handle) {
@@ -4476,11 +4199,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       }
     }
     unknown025(obj, blade->unknown20, blade->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), name.c_str(), blade->unknown40, false);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), blade->unknown40, false);
     unknown029(obj, GfObjUtil::isTrinityBlade(handle) ? "S_btidle" : "S_idle", 0, true);
     {
       GfComCollider::SetupInfo colliderInfo;
@@ -4556,27 +4275,16 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     GfObjUtil::getObjType(handle);
     GfObjSetupDriver *driver = GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComEvtAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEvtAnim>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComEvtAnim);
     if (driver->unknown1c != unknown030_3) {
       obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
     }
-    obj->registComponentLocal(GfComPropertyEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyEvent>());
-    obj->registComponentLocal(GfComBehaviorEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorEvent>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+    REGIST_COMPONENTS(obj, GfComPropertyEvent, GfComBehaviorEvent, GfComEffectCaster, GfComWind, GfComDynamics, GfComSound);
     if (driver->unknown1c != unknown030_3) {
       obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
     }
     unknown022(obj, driver->unknown20, driver->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), name.c_str(), 1.0f, true);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, true);
     unknown038(obj, "S_idle", true);
     {
       DataParamAcc paramAcc(handle);
@@ -4584,12 +4292,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
         anim->setVariable("V_weaponselect", static_cast<int>(GfDataWeapon::getAsmWeaponType(paramAcc.getWeaponType(-1, false))));
       }
     }
-    GfComPropertyEvent *property = obj->getComponent<GfComPropertyEvent>();
-    {
-      GfComPropertyEvent::SetupInfo info;
-      property->setup(info);
-      property->unknown021(driver->unknown60);
-    }
+    GfComPropertyEvent *property = unknown062(obj, driver->unknown60);
     property->unknown022();
     if (driver->unknown1c != unknown030_3) {
       unknown035(obj, driver->unknown68, true, 0);
@@ -4606,33 +4309,16 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     sound->setup();
     sound->unknown128 = checkSoundTriggerPlayer;
     if (obj->getComponent<GfComEnvSensor>() != nullptr) {
-      GfComEnvSensor::SetupInfo info;
-      info.unknown00 = 3;
-      info.unknown04 = 0;
-      info.unknown0c = false;
-      info.unknown08 = 2;
-      obj->getComponent<GfComEnvSensor>()->setup(info);
+      unknown061(obj, 3, 0, 2);
     }
   } else if ((setup->unknown1c | 4) == unknown030_13) {
     GfObj *obj = GfObjUtil::getObj(handle);
     GfObjUtil::getObjType(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-    obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-    obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-    obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
-    obj->registComponentLocal(GfComBehaviorSalvage::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorSalvage>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComIK, GfComProperty, GfComEffectCaster, GfComSound, GfComEnvSensor, GfComBehaviorSalvage);
     GfObjSetupDriver *driver = GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
     unknown022(obj, driver->unknown20, driver->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), name.c_str(), 1.0f, false);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, false);
     unknown029(obj, "S_idle", 0, true);
     GfComProperty *property = obj->getComponent<GfComProperty>();
     property->unknown021(driver->unknown60);
@@ -4641,33 +4327,17 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     unknown023(obj, 0, driver->unknown40);
     obj->getComponent<GfComSound>()->setup();
     {
-      GfComEnvSensor::SetupInfo info;
-      info.unknown00 = 3;
-      info.unknown04 = 0;
-      info.unknown0c = false;
-      info.unknown08 = 2;
-      obj->getComponent<GfComEnvSensor>()->setup(info);
+      unknown061(obj, 3, 0, 2);
     }
     obj->getComponent<GfComBehaviorSalvage>()->setup();
   } else if (isEventCharacter(setup->unknown1c)) {
     GfObjAcc objAcc(handle);
     GfObj *obj = objAcc.getObj();
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-    obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-    obj->registComponentLocal(GfComBehaviorUI::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorUI>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComProperty, GfComEffectCaster, GfComDynamics, GfComSound, GfComBehaviorUI);
     GfObjSetupDriver *driver = GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
     unknown025(obj, driver->unknown20, driver->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), name.c_str(), 1.0f, false);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, false);
     if (driver->unknown1c == unknown030_7) {
       mm::mtl::FixStr<32> state;
       GfGameUtil::makeStateIdle(state, handle, true);
@@ -4695,26 +4365,11 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     GfObj *obj = GfObjUtil::getObj(handle);
     GfObjUtil::getObjType(handle);
     GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-    obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-    obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-    obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-    obj->registComponentLocal(GfComCollider::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComCollider>());
-    obj->registComponentLocal(GfComPropertyPc::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyPc>());
-    obj->registComponentLocal(GfComBehaviorPc::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorPc>());
-    obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
-    obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-    obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-    obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-    obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
+    REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComIK, GfComCollider, GfComPropertyPc, GfComBehaviorPc, GfComWind, GfComEffectCaster, GfComDynamics, GfComSound, GfComEnvSensor);
     GfObjSetupDriver *driver = GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
     u32 formation = GfGameUtil::setFormationParam(handle);
     unknown025(obj, driver->unknown20, driver->unknown30);
-    {
-      mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-      name += ".skl";
-      unknown021(handle, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), name.c_str(), 1.0f, false);
-    }
+    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, false);
     unknown029(obj, "S_idle", 0, true);
     {
       GfComCollider::SetupInfo colliderInfo;
@@ -4831,27 +4486,17 @@ static void createEnemyEventComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GfObjSetupEnemy *enemy = GfObjUtil::getObjSetup<GfObjSetupEnemy>(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComEvtAnim::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEvtAnim>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComEvtAnim);
   if (enemy->unknown68 != -1 && enemy->unknown1c != unknown030_3) {
     obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
   }
-  obj->registComponentLocal(GfComPropertyEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyEvent>());
-  obj->registComponentLocal(GfComBehaviorEvent::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorEvent>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+  REGIST_COMPONENTS(obj, GfComPropertyEvent, GfComBehaviorEvent, GfComEffectCaster, GfComSound);
   if (enemy->unknown1c != unknown030_3) {
     obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
   }
-  obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-  obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
+  REGIST_COMPONENTS(obj, GfComDynamics, GfComWind);
   unknown022(obj, enemy->unknown20, enemy->unknown30);
-  {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), enemy->unknown40, true);
-  }
+  BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), enemy->unknown40, true);
   if (GfAssetManager::isExist(asset, static_cast<GfFileIdx>(12))) {
     unknown038(obj, enemy->unknown74.c_str(), true);
   }
@@ -4859,22 +4504,12 @@ static void createEnemyEventComponent(GF_OBJ_HANDLE *handle) {
     unknown035(obj, enemy->unknown68, true, 0);
   }
   obj->getComponent<GfComBehaviorEvent>()->setup();
-  GfComPropertyEvent *property = obj->getComponent<GfComPropertyEvent>();
-  {
-    GfComPropertyEvent::SetupInfo info;
-    property->setup(info);
-  }
-  property->unknown021(enemy->unknown60);
+  GfComPropertyEvent *property = unknown062(obj, enemy->unknown60);
   property->unknown022();
   unknown023(obj, 2, enemy->unknown40);
   obj->getComponent<GfComSound>()->setup();
   if (obj->getComponent<GfComEnvSensor>() != nullptr) {
-    GfComEnvSensor::SetupInfo info;
-    info.unknown00 = 3;
-    info.unknown04 = 0;
-    info.unknown0c = false;
-    info.unknown08 = 2;
-    obj->getComponent<GfComEnvSensor>()->setup(info);
+    unknown061(obj, 3, 0, 2);
   }
   obj->getComponent<GfComWind>()->setup(GfComWind::SetupInfo(0.5f, 4, false));
   {
@@ -4893,19 +4528,9 @@ static void createEnemyUiComponent(GF_OBJ_HANDLE *handle) {
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
   GfObj *obj = GfObjUtil::getObj(handle);
   GfObjSetupEnemy *enemy = GfObjUtil::getObjSetup<GfObjSetupEnemy>(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-  obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComProperty, GfComEffectCaster, GfComSound, GfComDynamics);
   unknown022(obj, enemy->unknown20, enemy->unknown30);
-  {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), enemy->unknown40, false);
-  }
+  BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), enemy->unknown40, false);
   if (GfAssetManager::isExist(asset, static_cast<GfFileIdx>(14))) {
     mm::mtl::FixStr<32> state("S_idle");
     unknown029(obj, state.c_str(), enemy->unknown98, true);
@@ -4931,24 +4556,9 @@ static void createEnemyBladeComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   obj->unknown110 = 2;
   GfObjSetupEnemy *enemy = GfObjUtil::getObjSetup<GfObjSetupEnemy>(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-  obj->registComponentLocal(GfComCollider::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComCollider>());
-  obj->registComponentLocal(GfComPropertyEnemy::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyEnemy>());
-  obj->registComponentLocal(GfComBehaviorEnemy::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorEnemy>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-  obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-  obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
-  obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-  obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComCollider, GfComPropertyEnemy, GfComBehaviorEnemy, GfComEffectCaster, GfComIK, GfComSound, GfComEnvSensor, GfComDynamics, GfComWind);
   unknown022(obj, enemy->unknown20, enemy->unknown30);
-  {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), enemy->unknown40, false);
-  }
+  BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), enemy->unknown40, false);
   if (GfAssetManager::isExist(asset, static_cast<GfFileIdx>(14))) {
     unknown029(obj, enemy->unknown74.c_str(), enemy->unknown98, true);
   }
@@ -4958,9 +4568,7 @@ static void createEnemyBladeComponent(GF_OBJ_HANDLE *handle) {
   }
   {
     bool isColiOff = GfBdatChrEnArrange::get()->isChrEnArrangeFlagChrColiOff(enemy->getEnArrangeID());
-    mm::mtl::FixStr<32> coliName(GfAssetManager::getModelInfo(asset));
-    coliName += ".chcl";
-    void *data = unknown060(asset, static_cast<GfFileIdx>(7), coliName.c_str());
+    DECLARE_CHARACTER_COLI_DATA(asset, data);
     if (data == nullptr || isColiOff) {
       f32 radius = GfBdatRsc::get()->getRscEnCharColli(enemy->unknown10) * enemy->unknown40;
       f32 height = radius * 2.01f;
@@ -5027,24 +4635,9 @@ static void createFieldEnemyComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   obj->unknown110 = isTarget ? 6 : 2;
   GfObjSetupEnemy *enemy = GfObjUtil::getObjSetup<GfObjSetupEnemy>(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  obj->registComponentLocal(GfComAsm::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComAsm>());
-  obj->registComponentLocal(GfComCollider::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComCollider>());
-  obj->registComponentLocal(GfComPropertyEnemy::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComPropertyEnemy>());
-  obj->registComponentLocal(GfComBehaviorEnemy::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComBehaviorEnemy>());
-  obj->registComponentLocal(GfComEffectCaster::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEffectCaster>());
-  obj->registComponentLocal(GfComIK::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComIK>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
-  obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
-  obj->registComponentLocal(GfComDynamics::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComDynamics>());
-  obj->registComponentLocal(GfComWind::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComWind>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComCollider, GfComPropertyEnemy, GfComBehaviorEnemy, GfComEffectCaster, GfComIK, GfComSound, GfComEnvSensor, GfComDynamics, GfComWind);
   unknown022(obj, enemy->unknown20, enemy->unknown30);
-  {
-    mm::mtl::FixStr<32> name(GfAssetManager::getModelInfo(asset));
-    name += ".skl";
-    unknown021(handle, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), name.c_str(), enemy->unknown40, false);
-  }
+  BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_6, static_cast<GfFileIdx>(7), enemy->unknown40, false);
   if (GfAssetManager::isExist(asset, static_cast<GfFileIdx>(14))) {
     unknown029(obj, enemy->unknown74.c_str(), enemy->unknown98, true);
   }
@@ -5079,9 +4672,7 @@ static void createFieldEnemyComponent(GF_OBJ_HANDLE *handle) {
     }
     coli.unknown0c |= 3;
     coli.unknown14 = 0x20000;
-    mm::mtl::FixStr<32> coliName(GfAssetManager::getModelInfo(asset));
-    coliName += ".chcl";
-    void *data = unknown060(asset, static_cast<GfFileIdx>(7), coliName.c_str());
+    DECLARE_CHARACTER_COLI_DATA(asset, data);
     fw::unknown135 shape(fw::unknown031::TYPE_UNKNOWN_5, data);
     coli.unknown80 = &shape;
     fw::unknown134 character(0.0f, 0.0f);
@@ -5095,12 +4686,7 @@ static void createFieldEnemyComponent(GF_OBJ_HANDLE *handle) {
       character.unknown04 = radius * 2.01f;
       character.unknown08 = radius;
     }
-    GfComCollider *collider = obj->getComponent<GfComCollider>();
-    collider->createColiMoveCharacter(0, coli, nullptr);
-    fw::ColiObject *object = collider->unknown001();
-    if (object != nullptr) {
-      object->unknowne0 = enemy->unknown40;
-    }
+    CREATE_MOVE_COLLIDER(obj, coli, enemy->unknown40);
   }
   GfComPropertyEnemy *property = obj->getComponent<GfComPropertyEnemy>();
   {
@@ -5158,9 +4744,7 @@ static void createFieldEnemyComponent(GF_OBJ_HANDLE *handle) {
 static void createUiObjComponent(GF_OBJ_HANDLE *handle) {
   GfObj *obj = GfObjUtil::getObj(handle);
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
-  obj->registComponentLocal(GfComTransform::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComTransform>());
-  obj->registComponentLocal(GfComProperty::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComProperty>());
-  obj->registComponentLocal(GfComSound::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComSound>());
+  REGIST_COMPONENTS(obj, GfComTransform, GfComProperty, GfComSound);
   GfObjSetupUiObj *ui = GfObjUtil::getObjSetup<GfObjSetupUiObj>(handle);
   unknown025(obj, ui->unknown20, ui->unknown30);
   if (GfAssetManager::isExist(asset, FILE_IDX_UNKNOWN_0)) {

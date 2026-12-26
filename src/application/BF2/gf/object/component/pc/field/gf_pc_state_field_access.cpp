@@ -5,6 +5,7 @@
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/gimmick/gf_com_behavior_gmk.h"
+#include "gf/object/component/pc/field/gf_pc_state_field_util.h"
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_state_id.h"
@@ -38,8 +39,7 @@ void StateFieldAccess::enter(GfComBehaviorPc *behavior, ai::State *previous) {
       }
     }
     m_GF_OBJ_HANDLE = target->unknownf8;
-    MsgPcFieldNotifyAction message(0);
-    static_cast<GfObj *>(behavior->unknown08)->sendMessage(target, message);
+    StateUtilField::unknown003(*behavior, target);
   }
   StateUtilField::setAccessFlag(*behavior, false);
   StateUtilField::setSpecialActStatus(*behavior, true);
