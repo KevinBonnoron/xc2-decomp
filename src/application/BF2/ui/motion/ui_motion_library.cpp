@@ -75,3 +75,5 @@ bool UIMotionLibrary::isLoading() const {
 }
 
 } // namespace ui
+
+template ui::UIMotionLibrary::MotionInfo *mm::mtl::Vector<ui::UIMotionLibrary::MotionInfo>::erase(ui::UIMotionLibrary::MotionInfo *);

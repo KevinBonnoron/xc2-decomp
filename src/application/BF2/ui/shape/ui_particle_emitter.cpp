@@ -16,3 +16,7 @@ UIParticleEmitter::~UIParticleEmitter() {
 }
 
 } // namespace ui
+
+template ui::UIParticleEmitter::Particle *mm::mtl::Vector<ui::UIParticleEmitter::Particle>::erase(ui::UIParticleEmitter::Particle *);
+template void mm::mtl::Vector<ui::UIParticleEmitter::Particle>::push_back(const ui::UIParticleEmitter::Particle &);
+template void mm::mtl::Vector<ui::UIParticleEmitter::Particle>::expand(size_t, size_t);

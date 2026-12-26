@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
 
@@ -14,8 +15,12 @@ class UIParticleData;
 
 class UIParticleEmitter {
 public:
+  // Vector<Particle>::push_back and expand (0x71006e3ad8, 0x71006e3bd0) copy 0x30 bytes at once, then the two Vec2 component by component (the 8 bytes after each are skipped), then 0x10 bytes.
   struct Particle {
-    u8 _00[0x60];
+    u8 _00[0x30];
+    mm::Vec2 unknown30; // Inferred role: position; original member name unknown.
+    mm::Vec2 unknown40; // Inferred role: velocity; original member name unknown.
+    u8 _50[0x60 - 0x50];
   };
 
   UIParticleEmitter();
@@ -39,6 +44,8 @@ public:
   bool unknown108;                     // Inferred role: active; original member name unknown.
 };
 
+static_assert(offsetof(UIParticleEmitter::Particle, unknown30) == 0x30, "");
+static_assert(sizeof(UIParticleEmitter::Particle) == 0x60, "");
 static_assert(offsetof(UIParticleEmitter, unknown50) == 0x50, "");
 static_assert(sizeof(UIParticleEmitter::unknown50) == 0x90, "");
 static_assert(offsetof(UIParticleEmitter, unknowne0) == 0xe0, "");
