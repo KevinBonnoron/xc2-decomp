@@ -652,8 +652,9 @@ void GfMenuObjDrKizunaRing::RingListener::reciveEvent(const ui::EventData &event
   }
   case 10: {
     ui::UIObjectAcc cursor(acc.unknown10, "IMG_pointcursor");
-    s16 x = event.unknown08_u16;
-    s16 y = event.unknown0a;
+    s16 x;
+    s16 y;
+    unknown191(event, x, y);
     bool isImmediate = event.unknown0c_u16 == 1;
     if (m_menuObjDrKizunaRing->unknown30 != nullptr) {
       m_menuObjDrKizunaRing->unknown30->movePoint(mm::Pnt<s16>(x, y), isImmediate);

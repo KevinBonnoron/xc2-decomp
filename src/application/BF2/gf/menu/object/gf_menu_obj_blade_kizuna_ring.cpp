@@ -207,8 +207,9 @@ void GfMenuObjBladeKizunaRing::RingListener::reciveEvent(const ui::EventData &ev
   }
   case 10: {
     ui::UIObjectAcc cursor(acc.unknown10, "IMG_ring_cursor");
-    s16 x = event.unknown08_u16;
-    s16 y = event.unknown0a;
+    s16 x;
+    s16 y;
+    unknown191(event, x, y);
     f32 scale = event.unknown0c_f32;
     if (m_menuObjBladeKizunaRing->unknown30 != nullptr) {
       m_menuObjBladeKizunaRing->unknown30->movePoint(mm::Pnt<s16>(x, y), event.unknown0c_u16 == 1);
