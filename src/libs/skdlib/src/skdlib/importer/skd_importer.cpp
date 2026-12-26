@@ -60,6 +60,15 @@ template <typename T> static inline void unknown005(anm::Array<T> &array, mm::mt
   }
 }
 
+// Inferred role: reads one row of four elements of the matrix from the parsed array; original name unknown.
+// A template: each row is then a function of its own with one caller, which is inlined; a shared function is not.
+template <u32 row> static inline void unknown006(mm::Mat44 &matrix, const mm::mtl::Vector<mm::mtl::FixStr<32>> &array) {
+  matrix.rows[row][0] = atof(array[row * 4].c_str());
+  matrix.rows[row][1] = atof(array[row * 4 + 1].c_str());
+  matrix.rows[row][2] = atof(array[row * 4 + 2].c_str());
+  matrix.rows[row][3] = atof(array[row * 4 + 3].c_str());
+}
+
 DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterface &xml, mm::mtl::IAllocator *allocator) {
   if (!xml.parseXML(path)) {
     return nullptr;
@@ -253,19 +262,10 @@ void setResCollision(anm::ElementHandle element, anm::XmlInterface &xml, mm::mtl
   array.resize(16);
   anm::parseArrayStr(text, &array);
   mm::Mat44 matrix;
-  // Written out in the original: two nested loops, with a computed or a running index, stay loops (474 instructions against 610).
-  matrix.rows[0][0] = atof(array[0].c_str());
-  matrix.rows[0][1] = atof(array[1].c_str());
-  matrix.rows[0][2] = atof(array[2].c_str());
-  matrix.rows[0][3] = atof(array[3].c_str());
-  matrix.rows[1][0] = atof(array[4].c_str());
-  matrix.rows[1][1] = atof(array[5].c_str());
-  matrix.rows[1][2] = atof(array[6].c_str());
-  matrix.rows[1][3] = atof(array[7].c_str());
-  matrix.rows[2][0] = atof(array[8].c_str());
-  matrix.rows[2][1] = atof(array[9].c_str());
-  matrix.rows[2][2] = atof(array[10].c_str());
-  matrix.rows[2][3] = atof(array[11].c_str());
+  // Loops, nested or one per row, do not unroll here (474 and 633 instructions against 610).
+  unknown006<0>(matrix, array);
+  unknown006<1>(matrix, array);
+  unknown006<2>(matrix, array);
   collision->unknown20 = mm::Vec4(atof(array[12].c_str()), atof(array[13].c_str()), atof(array[14].c_str()), atof(array[15].c_str()));
   collision->unknown20.w = 1.0f;
   mm::Quat rotation = unknown003(matrix);
