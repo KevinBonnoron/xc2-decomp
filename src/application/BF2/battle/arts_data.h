@@ -73,7 +73,8 @@ struct ARTS_DATA {
   u32 unknown20; // Role and original member name unknown.
   u8 _24[0x28 - 0x24];
   u8 unknown28; // Inferred role: age in the arts cache; original member name unknown.
-  u8 _29[0x2d - 0x29];
+  u8 _29[0x2c - 0x29];
+  s8 unknown2c;       // Inferred role: critical rate; original member name unknown.
   u8 unknown2d_0 : 1; // Role and original member name unknown.
   u8 : 1;
   u8 unknown2d_2 : 1; // Role and original member name unknown.

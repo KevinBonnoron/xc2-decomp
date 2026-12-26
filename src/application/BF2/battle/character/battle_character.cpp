@@ -539,13 +539,18 @@ void BattleCharacter::ResetAnimationMoveDistance() {
   }
 }
 
+// Inferred role: stops the alpha proc and forgets its rates; original name unknown.
+static inline void unknown036(BattleCharacter::ALPHA_PROC_DATA &data) {
+  data.unknown10 = 0.0f;
+  data.unknown0c = 0.0f;
+  data.unknown04 = -1.0f;
+  data.unknown08 = -1.0f;
+  data.unknown00 = -1.0f;
+}
+
 void BattleCharacter::ResetAlphaAnimation() {
   for (int i = 0; i < 17; i++) {
-    unknowndd8[i].unknown10 = 0.0f;
-    unknowndd8[i].unknown0c = 0.0f;
-    unknowndd8[i].unknown04 = -1.0f;
-    unknowndd8[i].unknown08 = -1.0f;
-    unknowndd8[i].unknown00 = -1.0f;
+    unknown036(unknowndd8[i]);
   }
 }
 
@@ -2102,6 +2107,15 @@ int BattleCharacter::GetAlphaSetID(ALPHA_PROC_ID alpha) {
   return -1;
 }
 
+// Inferred role: type of the blade changes which the battle starts itself; original name unknown.
+inline int BattleCharacter::unknown018() const {
+  int type = 3;
+  if (!BattleGlobal::get()->unknown65e1_2) {
+    type = BattleGlobal::get()->unknown65dc;
+  }
+  return type;
+}
+
 bool BattleCharacter::CheckForceExit(ACTION_ID action) {
   if (unknownf8e_5 && unknownf8e_6) {
     const CharacterParameter *parameter = GetCharacterParameterConst(true);
@@ -2110,10 +2124,7 @@ bool BattleCharacter::CheckForceExit(ACTION_ID action) {
         return true;
       }
       gf::GF_OBJ_HANDLE *driver = unknown002(this)->unknown10;
-      int type = 3;
-      if (!BattleGlobal::get()->unknown65e1_2) {
-        type = BattleGlobal::get()->unknown65dc;
-      }
+      int type = unknown018();
       BladeChangeManager::get()->StartBladeChange(driver, unknown118, type, 5, false);
       return true;
     }
@@ -2659,6 +2670,57 @@ f32 BattleCharacter::ApplyResistantAttr(f32 damage, int attribute) const {
 
 f32 BattleCharacter::GetArtsDamageRate(const ARTS_DATA &data, int level) const { return GetArtsDamageRate(data.unknown90[level - 1]); }
 
+f32 BattleCharacter::GetWeaponAttack(bool isRevised, bool isAverage) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  f32 attack;
+  if (isRevised && !isAverage) {
+    attack = parameter->unknownb0Data.unknownb4Data.unknownb4 * BtlSystemBalanceAccess::get()->unknown1c;
+  } else {
+    attack = parameter->unknownb0Data.unknownb4Data.unknownb4;
+  }
+  if (m_player) {
+    int rank = GetTrustRank(-1);
+    if (rank != 0) {
+      u32 ratio = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_IDEA_TABLE), "WpnRatio", rank, 2));
+      attack *= ratio * 0.01f;
+    }
+  }
+  f32 rate = 1.0f;
+  CharacterParameter::ENHANCE_DATA data;
+  if (parameter->GetEnhanceEffect(data, unknownf7f + 0xda)) {
+    rate += data.unknown00;
+    DispEnhanceName(data);
+  }
+  if (parameter->GetEnhanceEffect(data, 0xda)) {
+    rate += data.unknown00;
+    DispEnhanceName(data);
+  }
+  attack *= rate;
+  f32 range = parameter->unknownb0Data.unknownb4Data.unknownb6 * 0.01f;
+  f32 random = isAverage ? 0.0f : ml::mtRandf1(-1.0f, 1.0f);
+  return attack * (range * random + 1.0f);
+}
+
+f32 BattleCharacter::GetCriticalRate(const ARTS_DATA &data, int kizunaStage) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  u32 percent = parameter->GetCriticalPercent();
+  f32 rate = percent * 0.01f;
+  if (IsDriver() || IsBlade()) {
+    if (kizunaStage < 0) {
+      kizunaStage = GetKizunaStage(nullptr);
+    }
+    int id = Misc::CovertKizunaStageToID(kizunaStage);
+    u32 revision = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_KIZUNA), "CriRateRev", id, 2));
+    rate *= revision * 0.01f;
+    if (IsDriver() && parameter->IsBuff(1)) {
+      rate *= parameter->GetBuffEffect(1) * 0.01f + 1.0f;
+    }
+  }
+  f32 artsRate = (data.unknown2c + 100) * 0.01f;
+  rate *= artsRate;
+  return GetCriticalProbabilityEnhanceRate() + rate;
+}
+
 u32 BattleCharacter::CreateElementalComboEffect(int combo) {
   u32 effect = 0;
   if (combo != 0) {
@@ -2707,6 +2769,49 @@ void BattleCharacter::CreateElementalEffect(int effect) {
 }
 
 void BattleCharacter::StopAI(f32 time) { unknown11cc = unknown11cc > time ? unknown11cc : time; }
+
+// Inferred role: group asked for a permit, per party and permit input; original name unknown.
+static const u8 unknown035[][3] = {{0, 1, 2}, {1, 0, 2}, {2, 0, 1}};
+
+bool BattleCharacter::CheckRequestPermit() {
+  if (!IsControlCharacter() || ChainAttackManager::get()->IsProc(false) || BattleGlobal::get()->unknown65e1_6) {
+    return false;
+  }
+  int input;
+  if (IsInputButton(gf::pc::INPUT_ID_UNKNOWN_16)) {
+    if (UIManager::get()->unknown28 || UIManager::get()->unknown20 != gf::unknown020) {
+      return false;
+    }
+    input = 0;
+  } else if (IsInputButton(gf::pc::INPUT_ID_UNKNOWN_14)) {
+    input = 1;
+  } else if (IsInputButton(gf::pc::INPUT_ID_UNKNOWN_15)) {
+    input = 2;
+  } else {
+    return false;
+  }
+  int partyId = unknown002(this)->unknown1c;
+  u32 groupIndex = unknown035[partyId][input];
+  if (!DataManager::get()->IsExistRequestPermit()) {
+    const GROUP_DATA &group = DataManager::get()->unknown10758[groupIndex];
+    if (group.unknown105_5 && group.unknown104_1 && !(group.unknown104_2 & 1)) {
+      gf::GF_OBJ_HANDLE *handle = group.unknown00;
+      const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+      if (character != nullptr) {
+        const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+        if (parameter != nullptr && !parameter->IsBuff(0xd) && !parameter->IsBuff(0xe) && (!BladeChangeManager::get()->IsRegister(handle) || BladeChangeManager::get()->IsReceiveLater(handle))) {
+          const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown120);
+          if (target != nullptr && target->unknown180.IsEnableStartElementalCombo()) {
+            DataManager::get()->RequestPermit(groupIndex, unknown120);
+            return true;
+          }
+        }
+      }
+    }
+  }
+  BattleGlobal::get()->PlayErrorSE();
+  return false;
+}
 
 bool BattleCharacter::CheckRandFriendEnhanceRate(int enhance) const {
   f32 rate = GetFriendEnhanceRate(enhance, false);
@@ -3909,10 +4014,7 @@ void BattleCharacter::ActionPutAwayWeapon() {
     if (IsBlade() && unknowncc8 == 1003) {
       if (!BladeChangeManager::get()->IsRegister(unknown118)) {
         gf::GF_OBJ_HANDLE *driver = unknown002(this)->unknown10;
-        int type = 3;
-        if (!BattleGlobal::get()->unknown65e1_2) {
-          type = BattleGlobal::get()->unknown65dc;
-        }
+        int type = unknown018();
         BladeChangeManager::get()->StartBladeChange(driver, unknown118, type, 5, false);
       }
       break;
@@ -4839,6 +4941,89 @@ bool BattleCharacter::ProgressActionState(ACTION_ID actionId, int step, bool isC
     break;
   }
   return false;
+}
+
+void BattleCharacter::AlphaAnimation(ALPHA_PROC_ID alpha) {
+  int firstSet, lastSet;
+  f32 time = 0.0f;
+  if (alpha != ALPHA_PROC_UNKNOWN_17) {
+    firstSet = lastSet = GetAlphaSetID(alpha);
+  } else {
+    firstSet = 0;
+    lastSet = ALPHA_PROC_WEAPON;
+    time = GetDt(false, true);
+  }
+
+  f32 rate[ALPHA_PROC_WEAPON + 1];
+  for (int i = firstSet; i <= lastSet; i++) {
+    rate[i] = 1.0f;
+  }
+
+  bool isSingle = alpha != ALPHA_PROC_UNKNOWN_17;
+  int last = isSingle ? alpha : ALPHA_WEAPON_LAST;
+  int first = isSingle ? alpha : 0;
+  bool isAlive;
+  if (!isSingle) {
+    isAlive = unknown107c != ACTION_ID_UNKNOWN_17;
+  }
+  for (int i = first; i <= last; i++) {
+    ALPHA_PROC_DATA &data = unknowndd8[i];
+    if (!isSingle && !isAlive && m_player && !IsBlade()) {
+      if (data.unknown0c > 0.0f) {
+        unknown036(data);
+      } else if (data.unknown08 >= 0.0f && data.unknown08 != 1.0f) {
+        unknown036(data);
+      }
+    }
+
+    if (data.unknown0c > 0.0f) {
+      f32 elapsed = data.unknown10 + time;
+      f32 ratio = elapsed >= data.unknown0c ? 1.0f : elapsed / data.unknown0c;
+      data.unknown08 = data.unknown00 * (1.0f - ratio) + data.unknown04 * ratio;
+      if (ratio >= 1.0f) {
+        data.unknown0c = data.unknown10 = 0.0f;
+        data.unknown00 = data.unknown08 = data.unknown04;
+      } else {
+        data.unknown10 = elapsed;
+      }
+    }
+
+    if (data.unknown08 >= 0.0f) {
+      int set = GetAlphaSetID(static_cast<ALPHA_PROC_ID>(i));
+      if (set >= 0) {
+        rate[set] *= data.unknown08;
+      }
+    }
+  }
+
+  int attribute = unknown002(this)->GetAttribute();
+  for (int i = firstSet; i <= lastSet; i++) {
+    if (i == 0 && IsBlade() && m_player && !BladeChangeManager::get()->IsRegister(unknown118)) {
+      unknownf2c[i] = Misc::GetVolumeFadeAlphaRate(unknown118);
+    }
+
+    f32 value = rate[i];
+    if (i == ALPHA_PROC_WEAPON || !isSingle) {
+      if (i == ALPHA_PROC_WEAPON) {
+        if (value != unknownf2c[i] || unknownf92_3 || (m_player && IsDriver() && unknown107c == ACTION_ID_UNKNOWN_17)) {
+          if (unknownf92_2) {
+            gf::GfGameMount *mount = gf::GfMountManager::getMount(gf::GfObjUtil::getMountHandle(unknown118, gf::GFATTACH_UNKNOWN_0));
+            if (mount != nullptr) {
+              for (u32 index = 0; index < 10; index++) {
+                gf::GF_OBJ_HANDLE *handle = mount->m_weapon->getCurrentHandles()[index];
+                if (handle != gf::unknown020) {
+                  Misc::SetVolumeFadeRate(handle, value, attribute, -1);
+                }
+              }
+            }
+          }
+        }
+      } else if (value != unknownf2c[i]) {
+        Misc::SetVolumeFadeRate(unknown118, value, attribute, static_cast<u32>(i) < ALPHA_PROC_WEAPON ? i : -1);
+      }
+    }
+    unknownf2c[i] = value;
+  }
 }
 
 void BattleCharacter::RegisterAlphaAnimation(ALPHA_PROC_ID id, f32 rate, f32 time, bool isGroup) {
@@ -6493,10 +6678,7 @@ void BattleCharacter::NotifyBattleEnd() {
 
   if (unknownf77_1 == 3) {
     gf::GF_OBJ_HANDLE *blade = unknown002(this)->unknown10;
-    int type = 3;
-    if (!BattleGlobal::get()->unknown65e1_2) {
-      type = BattleGlobal::get()->unknown65dc;
-    }
+    int type = unknown018();
     BladeChangeManager::get()->StartBladeChange(unknown118, blade, type, 5, false);
   }
 
@@ -6632,10 +6814,7 @@ void BattleCharacter::ActionDead() {
   if (IsBlade() && unknowncc8 == 1003 && !BattleGlobal::get()->unknown65de_10) {
     if (!BladeChangeManager::get()->IsRegister(unknown118)) {
       gf::GF_OBJ_HANDLE *driver = unknown002(this)->unknown10;
-      int type = 3;
-      if (!BattleGlobal::get()->unknown65e1_2) {
-        type = BattleGlobal::get()->unknown65dc;
-      }
+      int type = unknown018();
       BladeChangeManager::get()->StartBladeChange(driver, unknown118, type, 5, false);
     }
     return;

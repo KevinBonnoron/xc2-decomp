@@ -318,6 +318,10 @@ public:
   void AsmCallback(const gf::MsgObjectNotifyAsmCallback &message);
   void SetFightCombo(int combo, int unknown, bool isReaction, int reaction, const mm::Vec3 *position, u32 attribute);
   bool SetReaction(int reaction, int level, BattleCharacter *attacker, bool isFightCombo, int *result, const RACTION_FCOMBO_DATA *combo);
+  bool CheckRequestPermit();
+  f32 GetWeaponAttack(bool isRevised, bool isAverage) const;
+  f32 GetCriticalRate(const ARTS_DATA &data, int kizunaStage) const;
+  f32 GetCriticalProbabilityEnhanceRate() const;
   int CheckResistReaction(int reaction, BattleCharacter *attacker, bool isFightCombo);
   void DispReactionUI(int reaction, int resist, const mm::Vec3 *position);
   void FluctuateIdea(int type, int level, int levelDiff);
@@ -1058,6 +1062,7 @@ private:
   f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;
   void unknown016();
   void unknown017();
+  int unknown018() const;
 };
 
 static_assert(sizeof(BattleCharacter::DIRECT_DAMAGE_DATA) == 0x18, "");
