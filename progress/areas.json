@@ -42,8 +42,8 @@
   {
     "name": "battle",
     "code": {
-      "total": 577480,
-      "matching": 372532,
+      "total": 577708,
+      "matching": 376764,
       "non_matching": 0
     }
   },
@@ -114,8 +114,8 @@
   {
     "name": "mcl",
     "code": {
-      "total": 70488,
-      "matching": 47120,
+      "total": 70260,
+      "matching": 46892,
       "non_matching": 0
     }
   },

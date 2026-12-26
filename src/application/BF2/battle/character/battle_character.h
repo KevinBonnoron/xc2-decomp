@@ -40,6 +40,7 @@ enum BTL_SE {
 
 namespace btl {
 
+class GROUP_BLADE_DATA;
 class GROUP_DATA;
 
 constexpr u16 ANIMATION_INVALID = 39; // Inferred role: no animation; original name unknown.
@@ -625,6 +626,7 @@ public:
   const GROUP_DATA *GetGroupDataConst() const;
   bool IsEnableSpeakVoice() const;
   gf::GF_OBJ_HANDLE *GetBuddyTargetObjectHandle() const;
+  const GROUP_BLADE_DATA *GetBladeDataConst(int index) const;
   int GetTrustRank(int index) const;
   bool IsPriorityReaction(int left, int right) const;
   int GetArtsSlotIndex(int arts) const;

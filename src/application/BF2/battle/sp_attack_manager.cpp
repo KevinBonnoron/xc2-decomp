@@ -23,8 +23,10 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/game/gf_game_arts_movie.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_trinity_attack.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/gf_menu_manager.h"
 #include "gf/object/component/pc/gf_pc_property_battle.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -32,6 +34,9 @@
 #include "gf/object/gf_obj_util.h"
 #include "gf/object/gf_weapon.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/scom/gf_scom_fade.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
 
@@ -516,6 +521,80 @@ void SpAttackManager::SlowProc(PROC_DATA &data, bool isEnd) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the animation of the blade has reached the start of the movie. User: SpAttackManager::MovieProc (0x710008809c). Tried without it: the same tests in the case, as
+// separate ifs with break, nested ifs and one combined condition, 12 forms (169 to 178 instructions against 174).
+static bool isMovieTiming(const SpAttackManager::PROC_DATA &data) {
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(data.unknown18);
+  if (character == nullptr) {
+    return false;
+  }
+  if (character->unknowncb4 < data.unknown51) {
+    return false;
+  }
+  if (character->unknowncb4 == data.unknown51) {
+    f32 frame = data.unknown52 - 6;
+    if (character->GetAnimationFrame() < frame) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool SpAttackManager::MovieProc(PROC_DATA &data) {
+  int step = data.unknown53;
+  bool isEnd = false;
+  switch (step) {
+  default:
+    isEnd = true;
+    break;
+  case MOVIE_STEP_WAIT_ANIMATION:
+    if (isMovieTiming(data)) {
+      gf::SCOM_FADE::create(2, 6, mm::Col4::black);
+      step = MOVIE_STEP_CREATE;
+    } else {
+      isEnd = true;
+    }
+    break;
+  case MOVIE_STEP_CREATE:
+    if (!gf::GfGameManager::isFading(-1)) {
+      gf::GfArtsMovie *movie = gf::GfArtsMovie::createSiren();
+      if (movie == nullptr) {
+        return true;
+      }
+      data.unknown00 = movie;
+      mm::mtl::IntrusivePtr<fw::Camera> camera = unknown08;
+      if (camera.get() != nullptr) {
+        mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get())->setPause(true);
+      }
+      gf::GfMenuManager::setDispAll(false);
+      step = MOVIE_STEP_LOAD;
+    }
+    break;
+  case MOVIE_STEP_LOAD:
+    if (data.unknown00->getState() == 2) {
+      gf::SCOM_FADE::create(2, 5, mm::Col4(mm::Col3::black.r, mm::Col3::black.g, mm::Col3::black.b, 0.0f));
+      step = MOVIE_STEP_PLAY;
+    }
+    break;
+  case MOVIE_STEP_PLAY:
+    if (data.unknown00->getState() == 3) {
+      gf::GfArtsMovie::destroy();
+      data.unknown00 = nullptr;
+      mm::mtl::IntrusivePtr<fw::Camera> camera = unknown08;
+      if (camera.get() != nullptr) {
+        mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get())->setPause(false);
+      }
+      gf::GfMenuManager::setDispAll(true);
+      isEnd = true;
+      step = MOVIE_STEP_END;
+    }
+    break;
+  }
+  data.unknown53 = step;
+  return isEnd;
+}
+
 bool SpAttackManager::RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, gf::GF_OBJ_HANDLE *target, bool isReturn, bool) {
   if (!BattleGlobal::get()->IsEnableBattle()) {
     return false;
@@ -551,7 +630,7 @@ bool SpAttackManager::RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HAN
       const GROUP_DATA *group = driverCharacter->GetGroupDataConst();
       if (group != nullptr) {
         for (int i = 0; i < 5; i++) {
-          const GROUP_BLADE_DATA *bladeData = group->GetBladeDataConst(i);
+          const GROUP_BLADE_DATA *bladeData = &group->GetBladeDataConst(i);
           if (bladeData->unknown28_3 && bladeData->unknown24 == pairId) {
             if (bladeData->GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX) {
               isTrinity = true;

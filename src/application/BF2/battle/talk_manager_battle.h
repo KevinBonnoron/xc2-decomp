@@ -58,10 +58,26 @@ public:
     u32 unknown10_3 : 10;             // Inferred role: voice id; original member name unknown.
     u32 unknown11_5 : 7;              // Inferred role: id; original member name unknown.
     u32 unknown12_4 : 8;              // Inferred role: priority; original member name unknown.
-    u32 unknown14;                    // Role and original member name unknown.
+    u32 unknown13_4 : 2;              // Inferred role: lot of the voice; original member name unknown.
+    u32 unknown13_6 : 1;              // Inferred role: played even by a dead character; original member name unknown.
+    u32 unknown13_7 : 1;              // Inferred role: common voice; original member name unknown.
+    u8 unknown14[4];                  // Inferred role: characters which answered, CHARACTER_COUNT past the last; original member name unknown.
 
     // Inferred role: clears the voice; original name unknown.
-    void unknown007() { *this = CHR_VOICE_DATA{gf::unknown020, nullptr, 0, 0, 0, 0, 0x5a5a5a5a}; }
+    void unknown007() { *this = CHR_VOICE_DATA{gf::unknown020, nullptr, 0, 0, 0, 0, 0, 0, 0, {CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT}}; }
+
+    // Inferred role: the character has answered the voice already; original name unknown.
+    bool unknown010(int id) const {
+      bool isFound = false;
+      for (int i = 0; i < 4 && unknown14[i] < CHARACTER_COUNT; i++) {
+        bool isSame = unknown14[i] == id;
+        isFound |= isSame;
+        if (isSame) {
+          break;
+        }
+      }
+      return isFound;
+    }
   };
 
   // Enumerator names are the column each case of GetBdatData reads, with the element of an array column or the flag name.
@@ -152,8 +168,25 @@ public:
     return nullptr;
   }
 
+  // Inferred role: non-const GetRegisterDataConst by handle; original name unknown.
+  CHR_VOICE_DATA *unknown008(gf::GF_OBJ_HANDLE *handle) {
+    for (CHR_VOICE_DATA &data : unknown08) {
+      if (data.unknown00 == handle) {
+        return &data;
+      }
+    }
+
+    return nullptr;
+  }
+
+  // Inferred role: value of a voice table as a number; original name unknown.
+  int unknown005(int type, u32 id, BDAT_DATA_TYPE dataType) const {
+    unknown004 data = GetBdatData(type, id, dataType);
+    return data.unknown08 ? -999999 : data.unknown00.valueU32;
+  }
+
   void RegisterNextVoice(const CHR_VOICE_DATA &data);
-  bool RegisterTalk(int id, int voice, int type, int group, int, int, bool);
+  bool RegisterTalk(int id, int voice, int type, int lot, int, int, bool);
 
   mm::mtl::FixedVector<CHR_VOICE_DATA, CHARACTER_COUNT> unknown08; // Inferred role: registered voices; original member name unknown.
   mm::mtl::FixedVector<unknown001, 4> unknown880;                  // Inferred role: waiting talks; original member name unknown.

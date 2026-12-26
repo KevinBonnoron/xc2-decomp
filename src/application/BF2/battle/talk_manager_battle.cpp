@@ -1,14 +1,20 @@
 #include "battle/talk_manager_battle.h"
 
 #include <algorithm>
+#include <string.h>
 
 #include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
+#include "battle/character/character_parameter_battle.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_voice.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
@@ -238,6 +244,259 @@ void TalkManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
 
 bool TalkManager::CheckPriority(gf::GF_OBJ_HANDLE *handle, int priority, bool isExcludeSame) const { return CheckPriority(GetRegisterDataConst(handle), priority, isExcludeSame); }
 
+void TalkManager::RegisterNextVoice(const CHR_VOICE_DATA &data) {
+  if (data.unknown10_0 == VOICE_TYPE_UNKNOWN_0) {
+    return;
+  }
+
+  switch (data.unknown10_0) {
+  case VOICE_TYPE_WIN_SP: {
+    int lot = data.unknown13_4 + 1;
+    if (lot > 2) {
+      return;
+    }
+
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_VO_WIN_SP);
+    int chr = Bdat::getArrayValCheck(bdat, "ChrID", data.unknown10_3, lot, 2).valueU16;
+    if (chr == 0) {
+      return;
+    }
+
+    gf::GF_OBJ_HANDLE *handle = gf::unknown020;
+    if (chr < 10) {
+      for (int party = 0; party < 3; party++) {
+        gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(party);
+        if (driver != gf::unknown020) {
+          gf::DataParamAcc acc(driver);
+          int driverId = acc.isValid() && acc.getObjType() == gf::OBJECT_TYPE_PC ? acc.getBdatId() : 0;
+          if (driverId == chr) {
+            handle = driver;
+            break;
+          }
+        }
+      }
+    } else {
+      for (int party = 0; party < 3; party++) {
+        for (int slot = 0; slot < 5; slot++) {
+          gf::GF_OBJ_HANDLE *blade = gf::GfGameParty::getHandleBlade(party, slot);
+          if (blade != gf::unknown020) {
+            gf::DataParamAcc acc(blade);
+            int bladeId = acc.isValid() ? acc.getBdatId() : 0;
+            if (bladeId == chr) {
+              handle = gf::GfGameParty::getHandleBlade(party, -1);
+              break;
+            }
+          }
+        }
+        if (handle != gf::unknown020) {
+          break;
+        }
+      }
+    }
+    if (handle == gf::unknown020) {
+      handle = Utility::GetLeader();
+    }
+
+    if (!CheckPriority(handle, 15, false)) {
+      return;
+    }
+
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+    if (character == nullptr || !character->IsEnableSpeakVoice()) {
+      return;
+    }
+
+    Bdat::uVal voiceId = Bdat::getArrayValCheck(bdat, "Voice", data.unknown10_3, lot, 3);
+    mm::mtl::FixStr<16> name;
+    name.format("%08u", voiceId);
+    gf::GAME_VOICE_HANDLE *voice = gf::GfGameVoice::playVoice(handle, name.c_str(), gf::CV_PRIO_UNKNOWN_2);
+    if (voice == nullptr) {
+      return;
+    }
+
+    CHR_VOICE_DATA next = {handle, voice, VOICE_TYPE_WIN_SP, data.unknown10_3, 0, 15, static_cast<u32>(lot), 0, 0, {CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT}};
+    CHR_VOICE_DATA *registered = unknown008(handle);
+    if (registered != nullptr) {
+      *registered = next;
+    } else {
+      unknown08.push_back(next);
+    }
+    return;
+  }
+  }
+
+  unknown004 reply = GetBdatData(data.unknown10_0, data.unknown10_3, BDAT_DATA_TYPE_REPLY);
+  int voice = reply.unknown08 ? -999999 : reply.unknown00.valueU32;
+  if (voice == 0) {
+    return;
+  }
+
+  int replyGroup = unknown005(data.unknown10_0, data.unknown10_3, BDAT_DATA_TYPE_REPLY_GROUP);
+  if (replyGroup < 1 || replyGroup > 4) {
+    return;
+  }
+
+  CharacterManager *manager = CharacterManager::get();
+  BattleCharacter *speaker = manager->GetCharacterConst(data.unknown11_5);
+  if (speaker == nullptr) {
+    return;
+  }
+  const CharacterParameter *parameter = speaker->GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+
+  static const int s_replyTypes[] = {VOICE_TYPE_DRIVER, VOICE_TYPE_DRIVER, VOICE_TYPE_BLADE, VOICE_TYPE_ENEMY};
+  int type = s_replyTypes[replyGroup - 1];
+  int id = -1;
+  if (replyGroup == 2) {
+    id = manager->unknown65488;
+  } else {
+    int group = unknown005(data.unknown10_0, data.unknown10_3, BDAT_DATA_TYPE_GROUP);
+    if (group == 23 || group == 18) {
+      int chrs[2] = {};
+      switch (unknown005(data.unknown10_0, data.unknown10_3, BDAT_DATA_TYPE_COND_0)) {
+      case 17:
+        chrs[0] = 1;
+        break;
+      case 18:
+        chrs[0] = 2;
+        break;
+      case 19:
+        chrs[0] = 4;
+        break;
+      case 20:
+        chrs[0] = 5;
+        break;
+      case 21:
+        chrs[0] = 6;
+        break;
+      case 22:
+        chrs[0] = 3;
+        break;
+      case 23:
+        chrs[0] = 7;
+        chrs[1] = 9;
+        break;
+      case 24:
+        chrs[0] = 8;
+        break;
+      }
+
+      if (chrs[0] != 0) {
+        for (int i = 0; i < 20; i++) {
+          BattleCharacter *character = manager->GetCharacterConst(i);
+          if (character != nullptr && character->IsPlayer() && !character->IsBlade()) {
+            int chr = character->unknowncc8;
+            for (int j = 0; j < 2 && chrs[j] != 0; j++) {
+              bool isSame = chr == chrs[j];
+              if (isSame) {
+                id = i;
+              }
+              if (isSame) {
+                break;
+              }
+            }
+            if (id >= 0) {
+              break;
+            }
+          }
+        }
+      }
+    } else {
+      switch (type) {
+      case VOICE_TYPE_DRIVER:
+        if (!parameter->m_invalidTarget || parameter->unknown5df_6) {
+          if (data.unknown13_7) {
+            BattleCharacter *driver = manager->GetCharacterConst(gf::GfGameParty::getHandleDriver(BattleGlobal::get()->unknown65db));
+            if (driver == nullptr || (!data.unknown13_6 && driver->IsDead(0))) {
+              return;
+            }
+            id = driver->unknownf7d;
+          } else {
+            int self = parameter->unknown1c;
+            int num = 0;
+            int ids[3];
+            for (int i = 0; i < 3; i++) {
+              if (i == self) {
+                continue;
+              }
+              BattleCharacter *driver = manager->GetCharacterConst(gf::GfGameParty::getHandleDriver(i));
+              if (driver != nullptr && (data.unknown13_6 || !driver->IsDead(0))) {
+                int chr = driver->unknownf7d;
+                if (!data.unknown010(chr) && driver->IsEnableSpeakVoice()) {
+                  ids[num++] = chr;
+                }
+              }
+            }
+            if (num == 1) {
+              id = ids[0];
+            } else if (num > 0) {
+              id = ids[ml::mtRand(num)];
+            }
+          }
+          break;
+        }
+      case VOICE_TYPE_BLADE: {
+        BattleCharacter *buddy = manager->GetCharacterConst(parameter->unknown10);
+        if (buddy == nullptr) {
+          return;
+        }
+        id = buddy->unknownf7d;
+        break;
+      }
+      case VOICE_TYPE_ENEMY: {
+        int number = unknown005(VOICE_TYPE_ENEMY, voice, BDAT_DATA_TYPE_ENEMY_VC);
+        if (number == 0) {
+          return;
+        }
+        mm::mtl::FixStr<4> name;
+        name.format("%d", number);
+        for (int i = 20; i < CHARACTER_COUNT; i++) {
+          BattleCharacter *enemy = manager->GetCharacterConst(i);
+          if (enemy != nullptr && strcmp(name.c_str(), enemy->unknownc58.c_str()) == 0) {
+            if (data.unknown13_6 || !enemy->IsDead(0)) {
+              id = i;
+            }
+            break;
+          }
+        }
+        if (id < 0 && unknown005(VOICE_TYPE_ENEMY, voice, BDAT_DATA_TYPE_GROUP) == VOICE_GROUP_UNKNOWN_75) {
+          id = data.unknown11_5;
+        }
+        break;
+      }
+      default:
+        return;
+      }
+    }
+  }
+  if (id < 0) {
+    return;
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(id);
+  if (character == nullptr || !character->IsEnableSpeakVoice()) {
+    return;
+  }
+
+  int chr = unknown005(type, voice, BDAT_DATA_TYPE_GROUP) == 24 ? speaker->unknowncc8 : 0;
+  if (!RegisterTalk(id, voice, type, data.unknown13_4, chr, 0, true)) {
+    return;
+  }
+
+  CHR_VOICE_DATA *registered = unknown003(id);
+  if (registered != nullptr) {
+    for (int i = 0; i < 4; i++) {
+      if (data.unknown14[i] >= CHARACTER_COUNT) {
+        registered->unknown14[i] = data.unknown11_5;
+        break;
+      }
+      registered->unknown14[i] = data.unknown14[i];
+    }
+  }
+}
+
 int TalkManager::GetBdatDef(int type) const {
   if (type >= VOICE_TYPE_UNKNOWN_0 && type < VOICE_TYPE_COUNT) {
     return s_bdatDefs[type];
@@ -433,7 +692,10 @@ gf::GAME_VOICE_HANDLE *TalkManager::PlayVoice(int id, const char *name) {
       data.unknown10_3 = 0;
       data.unknown11_5 = id;
       data.unknown12_4 = 0;
-      data.unknown14 = 0x5a5a5a5a;
+      data.unknown13_4 = 0;
+      data.unknown13_6 = 0;
+      data.unknown13_7 = 0;
+      memset(data.unknown14, CHARACTER_COUNT, sizeof(data.unknown14));
       CHR_VOICE_DATA *registered = unknown003(id);
       if (registered != nullptr) {
         *registered = data;

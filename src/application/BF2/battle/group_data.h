@@ -109,9 +109,9 @@ public:
 
   void Reset(gf::GF_OBJ_HANDLE *handle, bool isParty);
   void SetBuddyBladeIndex(int index);
-  const GROUP_BLADE_DATA *GetBladeDataConst(int index) const;
+  const GROUP_BLADE_DATA &GetBladeDataConst(int index) const;
   // Inferred role: non-const GetBladeDataConst, inlined in BattleCharacter::AddKizuna; original name unknown.
-  GROUP_BLADE_DATA *unknown001(int index) { return const_cast<GROUP_BLADE_DATA *>(GetBladeDataConst(index)); }
+  GROUP_BLADE_DATA *unknown001(int index) { return const_cast<GROUP_BLADE_DATA *>(&GetBladeDataConst(index)); }
   void SetNeedPermit(bool isNeedPermit);
   void ProgressCoolTime(f32 time);
   void FinishCoolTime();

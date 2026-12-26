@@ -769,7 +769,7 @@ void BattleCharacter::AddTrust(u32 point, int level) {
   }
   int partyId = parameter->unknown1c;
   if (DataManager::get()->unknown001(partyId)) {
-    const GROUP_BLADE_DATA *blade = DataManager::get()->unknown10758[partyId].GetBladeDataConst(-1);
+    const GROUP_BLADE_DATA *blade = &DataManager::get()->unknown10758[partyId].GetBladeDataConst(-1);
     u16 bladeId = blade->unknown24;
     if (static_cast<u32>(bladeId - 1001) < 1000) {
       if (level >= 0) {
@@ -922,7 +922,7 @@ static inline bool unknown040(const BattleCharacter *character) {
   if (!DataManager::get()->unknown001(partyId)) {
     return false;
   }
-  return DataManager::get()->unknown10758[partyId].GetBladeDataConst(-1)->GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX;
+  return DataManager::get()->unknown10758[partyId].GetBladeDataConst(-1).GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX;
 }
 
 bool BattleCharacter::IsEnableRecastSpAttack() const {
@@ -1525,7 +1525,7 @@ f32 BattleCharacter::SatisfyEnhanceCondition(int enhance, int value, f32 rate, v
     if (targetParameter == nullptr) {
       return 0.0f;
     }
-    const GROUP_BLADE_DATA *blade = group.GetBladeDataConst(bladeSet);
+    const GROUP_BLADE_DATA *blade = &group.GetBladeDataConst(bladeSet);
     if (!blade->unknown28_3) {
       return 0.0f;
     }
@@ -1871,7 +1871,7 @@ int BattleCharacter::GetKizunaStage(f32 *rate) const {
   if (!DataManager::get()->unknown001(partyId)) {
     return 3;
   }
-  return DataManager::get()->unknown10758[partyId].GetBladeDataConst(-1)->GetKizunaStage(rate);
+  return DataManager::get()->unknown10758[partyId].GetBladeDataConst(-1).GetKizunaStage(rate);
 }
 
 int BattleCharacter::GetHateEnemyNum() const {
@@ -2158,6 +2158,14 @@ gf::GF_OBJ_HANDLE *BattleCharacter::GetBuddyTargetObjectHandle() const {
   return buddy != nullptr ? buddy->unknown120 : gf::unknown020;
 }
 
+const GROUP_BLADE_DATA *BattleCharacter::GetBladeDataConst(int index) const {
+  const GROUP_DATA *group = GetGroupDataConst();
+  if (group == nullptr) {
+    return nullptr;
+  }
+  return &group->GetBladeDataConst(index);
+}
+
 int BattleCharacter::GetTrustRank(int index) const {
   if (!m_player) {
     return 5;
@@ -2176,7 +2184,7 @@ int BattleCharacter::GetTrustRank(int index) const {
   if (!group->unknown105_5) {
     return 0;
   }
-  return group->GetBladeDataConst(index)->GetTrustRank();
+  return group->GetBladeDataConst(index).GetTrustRank();
 }
 
 bool BattleCharacter::IsPriorityReaction(int left, int right) const {
@@ -10915,7 +10923,7 @@ void BattleCharacter::BeforeUpdate(const fw::UpdateInfo &updateInfo) {
         if (ChainAttackManager::get()->IsStopTime()) {
           continue;
         }
-        bool isEnd = group->GetBladeDataConst(i)->IsCoolTimeEnd();
+        bool isEnd = group->GetBladeDataConst(i).IsCoolTimeEnd();
         const_cast<ARTS_PALETTE_DATA *>(parameter->GetArtsPaletteDataConst(i))->AddArtsRecast(isEnd ? 1.0f : -1.0f, true, -1);
       }
     }
@@ -11421,7 +11429,7 @@ void BattleCharacter::ActionBladeChange() {
     int index = BladeChangeManager::get()->GetChangeBladeIndex(unknown118);
     int partyId = GetCharacterParameterConst(true)->unknown1c;
     if (IsControlCharacter()) {
-      const GROUP_BLADE_DATA *blade = DataManager::get()->unknown10758[partyId].GetBladeDataConst(index);
+      const GROUP_BLADE_DATA *blade = &DataManager::get()->unknown10758[partyId].GetBladeDataConst(index);
       if (blade->unknown28_1 || blade->unknown28_2) {
         BattleGlobal::get()->unknown65e0_1 = true;
       }

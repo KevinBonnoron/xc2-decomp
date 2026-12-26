@@ -306,7 +306,8 @@ public:
   u16 unknown65d2;                                        // Inferred role: BGM id; original member name unknown.
   u8 unknown65d4;                                         // Inferred role: BGM priority; original member name unknown.
   u8 unknown65d5;                                         // Inferred role: requested jingle; original member name unknown.
-  u8 unknown65d6[6];                                      // Inferred role: pause flags; original member name unknown.
+  u8 unknown65d6[5];                                      // Inferred role: pause flags; original member name unknown.
+  s8 unknown65db;                                         // Inferred role: party slot of the main driver; original member name unknown.
   s8 unknown65dc;                                         // Inferred role: blade change type; original member name unknown.
   u8 unknown65dd;                                         // Inferred role: link join max level; original member name unknown.
   u64 unknown65de_0 : 1;                                  // Inferred role: lock arts palette; original member name unknown.

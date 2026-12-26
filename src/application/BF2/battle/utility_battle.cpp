@@ -160,7 +160,7 @@ bool Utility::IsEnableKakusei(int party) {
           if (group == nullptr) {
             break;
           }
-          const GROUP_BLADE_DATA *bladeData = group->GetBladeDataConst(type);
+          const GROUP_BLADE_DATA *bladeData = &group->GetBladeDataConst(type);
           if (bladeSet != 3 && bladeSet != type && !bladeData->IsCoolTimeEnd()) {
             break;
           }
