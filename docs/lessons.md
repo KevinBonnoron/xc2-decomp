@@ -1284,3 +1284,20 @@ of the anm IK solvers gave eight names that way.
   prevents it, because the cleanup of its lifetime joins the two back edges.
 - **A merged load which we have and the game does not** points to an arm which returns early in the draft and falls through to a last `if (cond)` in the original (`ShipRollPlugin::setEnable`).
 - **`lt` against `mi` after an `fcmp`** tells `!(a >= b)` from `a < b`.
+
+### Instructions which leave no trace (2026-12-26, late night)
+
+- **Some instructions exist before the register allocation and leave nothing in the final code.** They still move the spill weights, the store pair suppression and the limits of the jump threading. When a draft has the right
+  code but the wrong registers, look for one of these: a callee declared with the wrong return type (`getImgSize` returns `size_t`, the truncation to `u32` is counted), the same assignment in `if` and in `else if`
+  (`DrMdoMpfMan::getTempResMem`), a statement written in both arms and merged later, one more variable carried through a loop. The mangled name of a function does not show its return type.
+- **An empty `asm` statement is a probe.** If a few of them close every row, only the length of a live range is wrong. They never go into the source.
+- **A helper should return the whole value it computes.** `ScnDebugManipuRot::renderHalfCircle` (618) differed because the shared transform returned a `Vec3`: the w column died before the inlining, and a scan window of 100
+  instructions became 4 too long. Returning the `Vec4` row closed it without a change in the other users.
+- **The arm which comes last has no branch.** Exchanging the arms of one `if` / `else` on the path changes the length of the trace by one, and with it the choice between `stp` and two `str` (`DrMdoAnim::calcNodeAnim`, 1108).
+- **`-1` belongs to the place where the value is used.** Written at the declaration of the grid row it was computed too early (`DrPixlShadowCacheMan::shadowmapRender`, 215).
+- **A local has the type of the parameter which it feeds.** `s32` in place of `u16` closed the last rows of `DrMdoCtl::partsZPrePassRender` (745).
+- **Name the record at the top of the loop.** `const mm::Mat44 &world = keep->unknown00;`, a reference to the member at offset 0, keeps the pointer in one register up to the matrix product
+  (`DrMdoCtlPos::clipShadowRenderMdl` 469, `nomTreeListShadowRenderMdl` 520).
+- **A sum far above can exchange two float registers.** `center = shift; center += position;` in place of `position + shift` fixed two registers 80 instructions further down (`DrMdoSmlShadowObj::setNodeInfo`, 555).
+- **Several constants or conversions at the top of a function follow the declaration order of their locals.** The order of the loads, or of the spill slots when the weights are equal, gives it back.
+- **Two sisters which are both open are written again together.** Taking the structure of the closest one for the other took `createAutoMdlRenderList` from 535 rows to 9 in one pass.

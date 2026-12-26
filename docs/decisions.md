@@ -84,6 +84,7 @@ Derived from rulings 1 to 9; they cover every question after them.
 - Embedded public libraries (zlib, utf8.h, FastLZ): 59.
 - Changes needed in a reserved area: 22, 37, 52.
 - Build environment (the libc++ headers): 63.
+- SDK code compiled into the game (nn::gfx): 64.
 
 ## The decisions
 
@@ -467,6 +468,13 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** The game was built with the console's libc++. With the pthread types `ml::DevFileTh::Impl` cannot be declared, since its members after the condition variable have other offsets.
 - **Scope.** The mutex and the condition variable. Thread, thread id and thread local storage stay as they are: the game's code does not use them. The layouts come from the public interface and from the stores of the game's constructor; no SDK header is used. libc++ 3.9.1 has no external threading API (added in 4.0), hence the patch.
 - **Evidence.** `static_assert`s on `DevFileTh::Impl` (size 0x5a3d0, condition variable at 0x5a3a8, mutex at 0x5a3b0). Its constructor (0x710073035c, 465), destructor (0x7100730bbc, 531), `thUpdate` (0x710072ff08, 277) and `appendRequest` (0x7100733530, 127) match, and no other function changes.
+
+### 64. `nn::gfx`, the SDK library compiled into the game
+
+- **Rule.** The functions of `nn::gfx` that are compiled into the game are reconstructed from the game's code (`include/nn/gfx.h`, `src/libs/nn_gfx/`). Public names are taken from the open-ead nnheaders project and limited to what the game uses: an enumerator that no code or table uses is not declared, and a member that the code neither reads nor writes is `unknownXX`. Nintendo's own headers are never used or copied.
+- **Why.** The library is part of the game's executable, unlike the SDK functions that the game only imports.
+- **Scope.** What the game holds. Sizes and layouts come from its code: a structure the code shows only in part declares that part, and its full size stays unknown.
+- **Evidence.** `nn::gfx::detail` at 0x71009ad11c-0x71009ad914: `Nvn`, `GlslcDll` and the GLSLC entry point getters.
 
 ### Everything else
 

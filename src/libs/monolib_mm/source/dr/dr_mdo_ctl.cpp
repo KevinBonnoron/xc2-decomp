@@ -384,6 +384,27 @@ void DrMdoCtl::partsMaterialSetup(const MdsMdlInfoHeader *header) {
   setShader(nullptr, mat, technique, uniformIndex, 0, 0);
 }
 
+// Inferred macro name; macros leave no trace in the binary.
+// Inferred role: calls `setup` with the shader of a material, `base` + 0 for an opaque one and + 1 to + 4 for the kinds of alpha test material; used by partsThicknessRender and
+// partsZPrePassRender. As a member with the five calls it is not inlined (138 instructions against 556, 193 against 745), and a function which returns the offset gives one call where
+// the game has five (224 and 290 instructions).
+#define ML_SETUP_ALPHA_TEST_SHADER(setup, base, mat, ...)                                                                                                                                              \
+  do {                                                                                                                                                                                                 \
+    if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {                                                                                                                                          \
+      setup(base, mat, __VA_ARGS__);                                                                                                                                                                   \
+    } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {                                                                                                                                  \
+      if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {                                                                                                                                        \
+        setup((base) + 1, mat, __VA_ARGS__);                                                                                                                                                           \
+      } else {                                                                                                                                                                                         \
+        setup((base) + 2, mat, __VA_ARGS__);                                                                                                                                                           \
+      }                                                                                                                                                                                                \
+    } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {                                                                                                                                   \
+      setup((base) + 3, mat, __VA_ARGS__);                                                                                                                                                             \
+    } else {                                                                                                                                                                                           \
+      setup((base) + 4, mat, __VA_ARGS__);                                                                                                                                                             \
+    }                                                                                                                                                                                                  \
+  } while (0)
+
 void DrMdoCtl::partsThicknessRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, DrResMdoAlpTbl *alpTbl, u32 alpIndex, bool isFirst) {
   const MdsMatInfoHeader *mat = unknown30->unknown28 + header->unknown0e;
   if (!(mat->unknown08 & MdsMatInfoHeader::unknown030_9)) {
@@ -405,64 +426,16 @@ void DrMdoCtl::partsThicknessRender(const MdsMdlInfoHeader *header, int shaderPa
         unknownf8 &= ~0x20000000;
       }
       if (shaderParam1 != 0) {
-        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
-          setupThicknessShader(18, mat, 0, matIndex, isFirst);
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
-          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-            setupThicknessShader(19, mat, 0, matIndex, isFirst);
-          } else {
-            setupThicknessShader(20, mat, 0, matIndex, isFirst);
-          }
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-          setupThicknessShader(21, mat, 0, matIndex, isFirst);
-        } else {
-          setupThicknessShader(22, mat, 0, matIndex, isFirst);
-        }
+        ML_SETUP_ALPHA_TEST_SHADER(setupThicknessShader, 18, mat, 0, matIndex, isFirst);
       } else {
-        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
-          setupThicknessShader(13, mat, shaderParam0, matIndex, isFirst);
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
-          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-            setupThicknessShader(14, mat, shaderParam0, matIndex, isFirst);
-          } else {
-            setupThicknessShader(15, mat, shaderParam0, matIndex, isFirst);
-          }
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-          setupThicknessShader(16, mat, shaderParam0, matIndex, isFirst);
-        } else {
-          setupThicknessShader(17, mat, shaderParam0, matIndex, isFirst);
-        }
+        ML_SETUP_ALPHA_TEST_SHADER(setupThicknessShader, 13, mat, shaderParam0, matIndex, isFirst);
       }
       grlib::CGLibCtlVertex::setInstanceVertex(*alpTbl, 4, alpIndex << 2, 1, 1);
     } else {
       if (shaderParam1 != 0) {
-        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
-          setupThicknessShader(5, mat, 0, matIndex, isFirst);
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
-          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-            setupThicknessShader(6, mat, 0, matIndex, isFirst);
-          } else {
-            setupThicknessShader(7, mat, 0, matIndex, isFirst);
-          }
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-          setupThicknessShader(8, mat, 0, matIndex, isFirst);
-        } else {
-          setupThicknessShader(9, mat, 0, matIndex, isFirst);
-        }
+        ML_SETUP_ALPHA_TEST_SHADER(setupThicknessShader, 5, mat, 0, matIndex, isFirst);
       } else {
-        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
-          setupThicknessShader(0, mat, shaderParam0, matIndex, isFirst);
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
-          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-            setupThicknessShader(1, mat, shaderParam0, matIndex, isFirst);
-          } else {
-            setupThicknessShader(2, mat, shaderParam0, matIndex, isFirst);
-          }
-        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
-          setupThicknessShader(3, mat, shaderParam0, matIndex, isFirst);
-        } else {
-          setupThicknessShader(4, mat, shaderParam0, matIndex, isFirst);
-        }
+        ML_SETUP_ALPHA_TEST_SHADER(setupThicknessShader, 0, mat, shaderParam0, matIndex, isFirst);
       }
     }
     if (header->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_24) {
@@ -912,6 +885,67 @@ static inline void unknown920(DrMdoCtl &ctl, const MdsMpfMatInfoHeader *mat) {
     }
   }
   ctl.m_drMan->m_drAPCache->setupCulling(static_cast<DrApCullType>(cull));
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: whether partsZPrePassRender (0x71007f6184) writes the stencil for this material. The two bytes are read through references: read in place, or through an inline member
+// of MdsMatInfoHeader, the game's two tests become one ldrh (or `and #0xfe; cmp #6`, or one instruction goes).
+static bool isStencilMaterial(const u8 &flags, const u8 &type) { return (flags & 4) || type == 6 || type == 7; }
+
+void DrMdoCtl::partsZPrePassRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, DrResMdoAlpTbl *alpTbl, u32 alpIndex) {
+  const MdsMatInfoHeader *mat = unknown30->unknown28 + header->unknown0e;
+  if (!(mat->unknown08 & MdsMatInfoHeader::unknown030_9)) {
+    DrAPCache *apCache = m_drMan->m_drAPCache;
+    if (unknown168 & 0x100) {
+      apCache->setupCulling(static_cast<DrApCullType>(2));
+    } else {
+      apCache->setupCulling(static_cast<DrApCullType>(mat->unknown2a));
+    }
+    unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
+    bool isZRender = false;
+    if (isStencilMaterial(mat->unknown2c, mat->unknown2d)) {
+      setupZPrePassPartsMaterial(mat, 8);
+      isZRender = true;
+    }
+    f32 alpha = alpTbl != nullptr ? alpTbl->unknown004(alpIndex) : 1.0f;
+    s32 matIndex = header->unknown0e;
+    if (alpha < 1.0f) {
+      if (ML_BIT_TEST(alpTbl->unknown38, alpIndex)) {
+        unknownf8 |= 0x20000000;
+        setupPartsMaterial(mat, 3);
+        isZRender = true;
+      } else {
+        unknownf8 &= ~0x20000000;
+      }
+      if (shaderParam1 != 0) {
+        ML_SETUP_ALPHA_TEST_SHADER(setupPrePassShader, 18, mat, 0, matIndex);
+      } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_13)) {
+        ML_SETUP_ALPHA_TEST_SHADER(setupPrePassShader, 13, mat, shaderParam0, matIndex);
+      } else {
+        ML_SETUP_ALPHA_TEST_SHADER(setupPrePassShader, 37, mat, shaderParam0, matIndex);
+      }
+      grlib::CGLibCtlVertex::setInstanceVertex(*alpTbl, 4, alpIndex << 2, 1, 1);
+    } else {
+      if (shaderParam1 != 0) {
+        ML_SETUP_ALPHA_TEST_SHADER(setupPrePassShader, 5, mat, 0, matIndex);
+      } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_13)) {
+        ML_SETUP_ALPHA_TEST_SHADER(setupPrePassShader, 0, mat, shaderParam0, matIndex);
+      } else {
+        ML_SETUP_ALPHA_TEST_SHADER(setupPrePassShader, 32, mat, shaderParam0, matIndex);
+      }
+    }
+    if (header->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_24) {
+      unknown30->m_drResMdoVertex->setMofBlendVertexBind(unknown30->unknowna8, header->unknown08, 2);
+    }
+    if (header->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_13) {
+      unknown30->m_drResMdoVertex->render(header->unknown0c);
+    } else {
+      unknown30->m_drResMdoVertex->render(header->unknown0a);
+    }
+    if (isZRender) {
+      apCache->beginZRender();
+    }
+  }
 }
 
 void DrMdoCtl::mpfZPrePassRender(int index, const MdsMdlInfoHeader *header, DrMdoCtlMpfWork *work, grlib::CGLibVtxInstans *instans) {
