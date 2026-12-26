@@ -21,6 +21,7 @@ class CharaWeightPlayer;
 class CharaPlayFacial : public ICmd {
   friend class CharaPlayTalk;
   friend class CharaPlayWink;
+  friend class CharaObj;
 
 public:
   CharaPlayFacial() : unknown08(0), unknown10(gf::unknown020), m_charaWeightPlayer(nullptr), unknown20(0), unknown24(-1.0f) {}

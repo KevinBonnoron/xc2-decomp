@@ -11,8 +11,8 @@ namespace event {
 CharaWinkPlayer::CharaWinkPlayer() : unknown08(), m_charaWeightPlayer(nullptr), unknown18(nullptr), unknown30("") {}
 
 void CharaWinkPlayer::create(CharaWeightPlayer *weight) {
-  unknown18 = nullptr;
   m_charaWeightPlayer = weight;
+  unknown18 = nullptr;
 }
 
 void CharaWinkPlayer::destroy() {

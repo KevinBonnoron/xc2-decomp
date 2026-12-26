@@ -31,6 +31,15 @@ constexpr int ADDITIONAL_ENHANCE_COUNT = 6;
 constexpr int HATE_COUNT = 3;
 
 struct FIGHT_COMBO_DATA {
+  FIGHT_COMBO_DATA() { unknown001(); }
+
+  // Inferred role: moves at most the given time from the bonus time to the rest time; original name unknown.
+  void unknown002(f32 time) {
+    f32 add = unknown14 > time ? time : unknown14;
+    unknown14 -= add;
+    unknown08 += add;
+  }
+
   // Inferred role: resets the combo to its empty state; original name unknown.
   void unknown001() {
     unknown00 = 0;
@@ -38,8 +47,8 @@ struct FIGHT_COMBO_DATA {
     unknown02 = 0;
     unknown04 = 0;
     unknown08 = 0.0f;
-    unknown0c = 0;
-    unknown10 = 0;
+    unknown0c = 0.0f;
+    unknown10 = 0.0f;
     unknown14 = 0.0f;
   }
 
@@ -48,22 +57,28 @@ struct FIGHT_COMBO_DATA {
   u16 unknown02; // Inferred role: base value; original member name unknown.
   u32 unknown04; // Role and original member name unknown.
   f32 unknown08; // Inferred role: rest time; original member name unknown.
-  u32 unknown0c; // Role and original member name unknown.
-  u32 unknown10; // Role and original member name unknown.
+  f32 unknown0c; // Role and original member name unknown.
+  f32 unknown10; // Role and original member name unknown.
   f32 unknown14; // Role and original member name unknown.
 };
 
 static_assert(sizeof(FIGHT_COMBO_DATA) == 0x18, "");
 
 struct ENHANCE_EFFECT_DATA {
-  u16 unknown00; // Inferred role: enhance id; original member name unknown.
-  u8 _02[0x8 - 0x2];
-  f32 unknown08; // Inferred role: value; original member name unknown.
+  u16 unknown00;      // Inferred role: enhance id; original member name unknown.
+  u16 unknown02;      // Inferred role: second value; original member name unknown.
+  u8 unknown04;       // Inferred role: kind; original member name unknown.
+  u8 unknown05;       // Inferred role: name id; original member name unknown.
+  u8 unknown06_0 : 1; // Inferred role: not applied directly; original member name unknown.
+  u8 unknown06_1 : 1; // Inferred role: shown in the UI; original member name unknown.
+  u8 unknown06_2 : 1; // Role and original member name unknown.
+  u8 unknown06_3 : 1; // Role and original member name unknown.
+  f32 unknown08;      // Inferred role: value; original member name unknown.
 };
 
 struct BUFF_DATA {
   u16 unknown00; // Inferred role: buff id; original member name unknown.
-  u8 _02[0x4 - 0x2];
+  u16 unknown02; // Inferred role: interval; original member name unknown.
   f32 unknown04; // Inferred role: rest frame; original member name unknown.
   f32 unknown08; // Inferred role: effect; original member name unknown.
   u8 _0c[0x10 - 0xc];
@@ -95,7 +110,18 @@ public:
   };
 
   enum SPECIAL_ENHANCE_TYPE {
-    SPECIAL_ENHANCE_TYPE_UNKNOWN_5 = 5, // Inferred role: heal target rate read by GetHealTargetEnhanceRate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_0 = 0,   // Inferred role: rate of enhance 131 of an ally nearby; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_1 = 1,   // Inferred role: hate rate read by EnemyParameter::PostUpdate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_2 = 2,   // Inferred role: hate added by EnemyParameter::PostUpdate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_3 = 3,   // Inferred role: rate of enhance 288; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_4 = 4,   // Inferred role: rate of enhance 289; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_5 = 5,   // Inferred role: heal target rate read by GetHealTargetEnhanceRate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_6 = 6,   // Inferred role: lowest rate of enhance 300; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_7 = 7,   // Inferred role: rate of enhance 307; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_8 = 8,   // Inferred role: rate of enhance 308; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_9 = 9,   // Inferred role: rate of enhance 330; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_10 = 10, // Inferred role: rate of enhance 359; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_11 = 11, // Inferred role: rate of enhance 360; original name unknown.
   };
 
   struct ADDITIONAL_ENHANCE_DATA {
@@ -104,9 +130,22 @@ public:
   };
 
   struct ENHANCE_DATA {
-    f32 unknown00; // Inferred role: value; original member name unknown.
-    u8 _04[0x6 - 0x4];
-    u16 unknown06; // Inferred role: display name; original member name unknown.
+    // Inferred role: resets the enhance; original name unknown.
+    void unknown001() {
+      unknown00 = 0.0f;
+      unknown04 = 0;
+      unknown06 = 0;
+      unknown07_0 = 0;
+      unknown07_1 = 0;
+      unknown07_2 = 0;
+    }
+
+    f32 unknown00;      // Inferred role: value; original member name unknown.
+    u16 unknown04;      // Inferred role: parameter; original member name unknown.
+    u8 unknown06;       // Inferred role: display name; original member name unknown.
+    u8 unknown07_0 : 1; // Inferred role: the name is shown as a bad effect; original member name unknown.
+    u8 unknown07_1 : 1; // Role and original member name unknown.
+    u8 unknown07_2 : 1; // Role and original member name unknown.
   };
 
   CharacterParameter();
@@ -175,16 +214,28 @@ public:
   int ApplyStatusEnhance(int value, int rateType, int addType) const;
   bool IsBuff(int buff) const;
   void CheckDebuff();
+  void UpdateBuff(const fw::UpdateInfo &updateInfo);
+  void UpdateFightCombo(const fw::UpdateInfo &updateInfo);
+  bool IsSuspendFightComboTimer() const;
   void ClearBuff(int buff, bool isEnd);
   void ClearAllBuff();
   void SetArtsEffect(int effect);
+  // Inferred role: value of a buff, which buffs 11, 21 and 22 use as an integer; original name unknown. Evidence: the game moves an integer into the float register of the value in
+  // BattleCharacter::InitializeArtsEffect (0x7100044448), and reads it back as an integer at 0x710005225c and 0x7100051430.
+  union unknown009 {
+    u32 valueU32;
+    f32 valueF32;
+  };
+  bool SetBuff(int buff, f32 rate, f32 time, const mm::Vec3 *position);
   void SetAdditionalEnhance(ADD_ENHANCE_TYPE type, int value);
+  void SetAdditionalEnhanceSub(ADD_ENHANCE_TYPE type, int value);
   bool CheckUniteCombo(int id, bool);
   bool SetElementalComboID(int combo, int id);
   void AddEnhance(int enhance) const;
   u32 CalcDamageArmor(u32 damage);
   void AddHP(int value);
   const FIGHT_COMBO_DATA *GetFightComboDataConst() const;
+  bool SetFightCombo(int combo, int id, u32 value);
   u32 GetLevel() const;
   f32 GetBuffEffect(int buff) const;
   bool IsBuffInfinite(int buff) const;
@@ -195,6 +246,7 @@ public:
   bool GetBlowRotAxis(mm::Vec3 &axis) const;
   bool IsProgressCoolTime() const;
   void SetupLinkDistanceBonus() const;
+  void unknown002(ARTS_SLOT_DATA *slot, int type, int index, int id); // Inferred role: puts a normal attack arts into a slot; original name unknown.
   bool GetEnhanceEffect(ENHANCE_DATA &data, int enhance) const;
   const ENHANCE_EFFECT_DATA *GetEnhanceEffectDataConst(int enhance) const;
   bool GetAdditionalEnhanceEffect(ENHANCE_DATA &data, int type, int *) const;
@@ -229,60 +281,85 @@ public:
   int GetResistPowerAttack() const;
   int GetResistEtherAttack() const;
 
-  gf::GF_OBJ_HANDLE *unknown08; // Inferred role: user handle; original member name unknown.
-  gf::GF_OBJ_HANDLE *unknown10; // Inferred role: buddy handle; original member name unknown.
-  u32 unknown18;                // Inferred role: game object id; original member name unknown.
-  int unknown1c;                // Inferred role: party id; original member name unknown.
-  int unknown20;                // Inferred role: battle index; original member name unknown.
-  u32 unknown24;                // Inferred role: blade id; original member name unknown.
-  f32 unknown28;                // Inferred role: launch effect scale factor; original member name unknown.
-  f32 unknown2c;                // Inferred role: radius; original member name unknown.
-  f32 unknown30;                // Inferred role: ball height; original member name unknown.
-  f32 unknown34;                // Inferred role: height; original member name unknown.
-  f32 unknown38;                // Role and original member name unknown.
-  f32 unknown3c;                // Inferred role: ball radius; original member name unknown.
-  f32 unknown40;                // Inferred role: battle speed, SDataEnemy unknown4b scaled; original member name unknown.
-  f32 unknown44;                // Inferred role: two thirds of unknown40 times the model scale; original member name unknown.
-  f32 unknown48;                // Inferred role: run speed, SDataEnemy unknown4a scaled; original member name unknown.
-  f32 unknown4c;                // Inferred role: attack angle; original member name unknown.
-  u8 _50[0x5c - 0x50];
+  gf::GF_OBJ_HANDLE *unknown08;         // Inferred role: user handle; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown10;         // Inferred role: buddy handle; original member name unknown.
+  u32 unknown18;                        // Inferred role: game object id; original member name unknown.
+  int unknown1c;                        // Inferred role: party id; original member name unknown.
+  int unknown20;                        // Inferred role: battle index; original member name unknown.
+  u32 unknown24;                        // Inferred role: blade id; original member name unknown.
+  f32 unknown28;                        // Inferred role: launch effect scale factor; original member name unknown.
+  f32 unknown2c;                        // Inferred role: radius; original member name unknown.
+  f32 unknown30;                        // Inferred role: ball height; original member name unknown.
+  f32 unknown34;                        // Inferred role: height; original member name unknown.
+  f32 unknown38;                        // Role and original member name unknown.
+  f32 unknown3c;                        // Inferred role: ball radius; original member name unknown.
+  f32 unknown40;                        // Inferred role: battle speed, SDataEnemy unknown4b scaled; original member name unknown.
+  f32 unknown44;                        // Inferred role: two thirds of unknown40 times the model scale; original member name unknown.
+  f32 unknown48;                        // Inferred role: run speed, SDataEnemy unknown4a scaled; original member name unknown.
+  f32 unknown4c;                        // Inferred role: attack angle; original member name unknown.
+  u32 unknown50;                        // Inferred role: damage received during a perfect avoid; original member name unknown.
+  f32 unknown54;                        // Inferred role: time in battle; original member name unknown.
+  f32 unknown58;                        // Inferred role: fight combo wait time, negative when inactive; original member name unknown.
   f32 unknown5c[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance rates; original member name unknown.
   u16 unknown94[SPECIAL_ENHANCE_COUNT]; // Inferred role: special enhance values; original member name unknown.
-  u16 unknownb0;                        // Inferred role: attack weapon id; original member name unknown.
-  u16 unknownb2;                        // Inferred role: attack blade id; original member name unknown.
+  // Packed: the game clears these nine bytes with one memset (0x7100064b04) and reads a halfword at their start (0x71000692d8).
+#pragma pack(push, 1)
   struct ATTACK_PARAM_DATA {
-    u8 unknownb4;       // Role and original member name unknown.
-    u8 unknownb5;       // Role and original member name unknown.
-    u8 unknownb6;       // Role and original member name unknown.
-    u8 unknownb7;       // Role and original member name unknown.
-    u8 unknownb8;       // Role and original member name unknown.
-    u8 unknownb9;       // Role and original member name unknown.
-    u8 unknownba;       // Role and original member name unknown.
-    u8 unknownbb : 8;   // Opaque byte, no bit split is known; in this bitfield group so the 0xbb..0xbc store stays one halfword.
-    u8 unknownbc_0 : 7; // Inferred role: attack weapon type; original member name unknown.
-    u8 unknownbc_7 : 1; // Role and original member name unknown.
+    u16 unknownb4; // Inferred role: WPN_PC Damage; original member name unknown.
+    u8 unknownb6;  // Inferred role: Stability; original member name unknown.
+    u8 unknownb7;  // Inferred role: JustRange; original member name unknown.
+    u8 unknownb8;  // Inferred role: JustRange2; original member name unknown.
+    struct unknown006 {
+      u8 unknown00; // Inferred role: fight combo resistance; original member name unknown.
+      u8 unknown01; // Inferred role: fight combo invalidation; original member name unknown.
+    };
+    unknown006 unknownb9; // Inferred role: RstFiCombo and IvdFiCombo; original member name unknown.
+    u8 unknownbb_0 : 5;   // Role and original member name unknown.
+    u8 unknownbb_5 : 3;   // Inferred role: EffType; original member name unknown.
+    u8 unknownbc_0 : 7;   // Inferred role: attack weapon type; original member name unknown.
+    u8 unknownbc_7 : 1;   // Role and original member name unknown.
   };
-  ATTACK_PARAM_DATA unknownb4Data; // Inferred role: attack parameter block; original member name unknown.
-  u8 _bd[0xc0 - 0xbd];
+#pragma pack(pop)
+
+  // Inferred role: weapon of the character; original type name unknown.
+  // Layout evidence: IsEnableGuard (0x7100053f10) takes the address of +0xb0 and reads +0xbb through it.
+  // IsEnableGuard takes it from a first GetCharacterParameterConst call, before the call whose result it tests.
+  struct unknown007 {
+    u16 unknownb0;                   // Inferred role: attack weapon id; original member name unknown.
+    u16 unknownb2;                   // Inferred role: attack blade id; original member name unknown.
+    ATTACK_PARAM_DATA unknownb4Data; // Inferred role: attack parameter block; original member name unknown.
+
+    // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+    // Role: the weapon guards the given attack position. User: BattleCharacter::IsEnableGuard (0x7100053f10). Without it the member is read at +0xbb from the parameter, not through
+    // +0xb0: tried 7 forms (references and pointers to the weapon data or the attack block, operand order, derived type), 47 instructions against 50.
+    bool isGuardPosition(int position) const { return (unknownb4Data.unknownbb_0 & (1 << position)) != 0; }
+  };
+  unknown007 unknownb0Data;                                        // Inferred role: weapon data; original member name unknown.
   FIGHT_COMBO_DATA unknownc0;                                      // Inferred role: fight combo; original member name unknown.
   FIGHT_COMBO_DATA unknownd8;                                      // Inferred role: overwrite fight combo; original member name unknown.
   mutable mm::mtl::FixedVector<ENHANCE_EFFECT_DATA, 64> unknownf0; // Inferred role: enhance effects; original member name unknown.
   ADDITIONAL_ENHANCE_DATA unknown3f8[ADDITIONAL_ENHANCE_COUNT];    // Inferred role: additional enhances; original member name unknown.
   BUFF_DATA unknown458[20];                                        // Inferred role: buffs; original member name unknown.
   u8 unknown598;                                                   // Inferred role: buff count; original member name unknown.
-  u8 unknown599[5];                                                // Inferred role: buff flags; original member name unknown.
+  u8 unknown599[3];                                                // Inferred role: buff flags; original member name unknown.
+  s16 unknown59c;                                                  // Inferred role: id in the data manager; original member name unknown.
   u16 unknown59e;                                                  // Inferred role: resistant attribute flags; original member name unknown.
-  u8 _5a0[0x5a2 - 0x5a0];
-  mutable s16 unknown5a2; // Inferred role: link distance bonus; original member name unknown.
-  u8 unknown5a4;          // Role and original member name unknown.
-  u8 unknown5a5;          // Inferred role: elemental combo id; original member name unknown.
-  u8 _5a6[0x5a7 - 0x5a6];
-  u8 unknown5a7_0 : 6;  // Inferred role: object type; original member name unknown.
-  u8 unknown5a7_6 : 2;  // Inferred role: hit SE kind; original member name unknown.
-  u16 unknown5a8_0 : 4; // Inferred role: size class; original member name unknown.
-  u16 : 4;
-  u8 m_perfectAvoid : 5;
-  u8 unknown5a9_5 : 3;         // Inferred role: super armor level; original member name unknown.
+  u16 unknown5a0;                                                  // Inferred role: kizuna link; original member name unknown.
+  mutable s16 unknown5a2;                                          // Inferred role: link distance bonus; original member name unknown.
+  u8 unknown5a4;                                                   // Role and original member name unknown.
+  u8 unknown5a5;                                                   // Inferred role: elemental combo id; original member name unknown.
+  u8 unknown5a6;                                                   // Role and original member name unknown.
+  // Inferred role: kind of the character; original type name unknown.
+  // Layout evidence: CalcDamage (0x710004e428) copies these three bytes as one object.
+  struct unknown008 {
+    u8 unknown5a7_0 : 6; // Inferred role: object type; original member name unknown.
+    u8 unknown5a7_6 : 2; // Inferred role: hit SE kind; original member name unknown.
+    u8 unknown5a8_0 : 4; // Inferred role: size class; original member name unknown.
+    s8 unknown5a8_4 : 4; // Inferred role: type family; original member name unknown.
+    u8 m_perfectAvoid : 5;
+    u8 unknown5a9_5 : 3; // Inferred role: super armor level; original member name unknown.
+  };
+  unknown008 unknown5a7Data;   // Inferred role: kind of the character; original member name unknown.
   s8 unknown5aa;               // Inferred role: rotate X; original member name unknown.
   s8 unknown5ab;               // Inferred role: rotate Y; original member name unknown.
   s8 unknown5ac;               // Inferred role: rotate Z; original member name unknown.
@@ -294,10 +371,11 @@ public:
   u8 unknown5df_1 : 1;         // Inferred role: battle; original member name unknown.
   s16 m_invalidTarget : 1;     // Signed: BattleCharacter::SetUpperCollisionPriority adds it as -1.
   u8 unknown5df_3 : 1;         // Inferred role: cool time enabled; original member name unknown.
-  u8 : 2;
-  u8 unknown5df_6 : 1; // Inferred role: ignore buddy; original member name unknown.
-  u8 unknown5df_7 : 1; // Inferred role: debuff flag; original member name unknown.
-  u8 : 1;
+  mutable u8 unknown5df_4 : 1; // Inferred role: has a voice for the first kizuna change; original member name unknown.
+  mutable u8 unknown5df_5 : 1; // Inferred role: that voice was said; original member name unknown.
+  u8 unknown5df_6 : 1;         // Inferred role: ignore buddy; original member name unknown.
+  u8 unknown5df_7 : 1;         // Inferred role: debuff flag; original member name unknown.
+  u8 unknown5e0_0 : 1;         // Inferred role: set while an effect attacks with the enhance of the arts; original member name unknown.
   u8 unknown5e0_1 : 1;         // Inferred role: overwrite fight combo; original member name unknown.
   mutable u8 unknown5e0_2 : 1; // Inferred role: initialized enhance; original member name unknown.
 };
@@ -312,15 +390,8 @@ static_assert(offsetof(CharacterParameter, unknown24) == 0x24, "");
 static_assert(offsetof(CharacterParameter, unknown28) == 0x28, "");
 static_assert(offsetof(CharacterParameter, unknown2c) == 0x2c, "");
 static_assert(offsetof(CharacterParameter, unknown4c) == 0x4c, "");
-static_assert(offsetof(CharacterParameter, unknownb0) == 0xb0, "");
-static_assert(offsetof(CharacterParameter, unknownb2) == 0xb2, "");
-static_assert(offsetof(CharacterParameter, unknownb4Data) == 0xb4, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb4) == 0x0, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb6) == 0x2, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb7) == 0x3, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb8) == 0x4, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownb9) == 0x5, "");
-static_assert(offsetof(CharacterParameter::ATTACK_PARAM_DATA, unknownba) == 0x6, "");
+static_assert(offsetof(CharacterParameter, unknownb0Data) == 0xb0, "");
+static_assert(offsetof(CharacterParameter, unknownb0Data.unknownb4Data) == 0xb4, "");
 static_assert(sizeof(CharacterParameter::ATTACK_PARAM_DATA) == 0x9, "");
 static_assert(offsetof(CharacterParameter, unknownc0) == 0xc0, "");
 static_assert(offsetof(CharacterParameter, unknownf0) == 0xf0, "");
@@ -386,11 +457,19 @@ class EnemyParameter : public CharacterParameter {
 public:
   struct HATE_DATA {
     void Set(int type, f32 hate);
+    // Inferred role: empties a hate entry which is in use; original name unknown.
+    void unknown001() {
+      if (!unknown0c) {
+        *this = HATE_DATA();
+      }
+    }
+
+    HATE_DATA() : unknown00{0.0f, 0.0f}, unknown08(1.0f), unknown0c(true), unknown0d(false) {}
 
     f32 unknown00[2]; // Inferred role: hates; original member name unknown.
     f32 unknown08;    // Inferred role: rate; original member name unknown.
     bool unknown0c;   // Inferred role: empty flag; original member name unknown.
-    u8 _0d[0x10 - 0x0d];
+    bool unknown0d;   // Role and original member name unknown.
   };
 
   void AddHate(int index, int type, f32 hate);
@@ -405,6 +484,7 @@ public:
   void BattleStart(int) override;
   void BattleEnd() override;
   void BattleEndInitialize() override;
+  void HateProc(const fw::UpdateInfo &updateInfo, bool);
   void CheckChangeAttr();
   void AngryInfection(f32 range);
   void Update(const fw::UpdateInfo &updateInfo, bool) override;
@@ -447,7 +527,10 @@ public:
   ARTS_PALETTE_DATA m_artsPaletteData;
   HATE_DATA unknown820[HATE_COUNT]; // Inferred role: hates; original member name unknown.
   int unknown850;                   // Inferred role: hate target; original member name unknown.
-  u8 _854[0x864 - 0x854];
+  f32 unknown854;                   // Inferred role: rest time of the hate target; original member name unknown.
+  u8 _858[0x85c - 0x858];
+  f32 unknown85c; // Inferred role: angry rest time; original member name unknown.
+  f32 unknown860; // Inferred role: angry time out of battle; original member name unknown.
   u16 m_angryAuraID;
   u8 m_angryAttr;
   u8 m_deadSEID;
@@ -456,15 +539,16 @@ public:
   u8 m_eatNum;
   mutable u8 unknown86b; // Inferred role: perfect avoid count; original member name unknown.
   u8 m_angry : 1;
-  u8 : 2;
+  u8 unknown86c_1 : 1; // Role and original member name unknown.
+  u8 unknown86c_2 : 1; // Role and original member name unknown.
   u8 m_eatTarget : 1;
   u8 m_child : 1;
   u8 m_invalidHikariSp : 1;
   u8 m_alwaysKakusei : 1;
   u8 m_invalidTarget : 1;
   u8 m_invalidWarp : 1;
-  u8 m_levelDiffDamageCorrect : 1;
-  u8 m_fallDeadDrop : 1;
+  bool m_levelDiffDamageCorrect : 1;
+  bool m_fallDeadDrop : 1;
 };
 
 static_assert(offsetof(EnemyParameter, m_artsPaletteData) == 0x5e8, "");

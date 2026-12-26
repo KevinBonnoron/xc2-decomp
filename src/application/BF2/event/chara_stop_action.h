@@ -9,6 +9,8 @@ struct GF_OBJ_HANDLE;
 namespace event {
 
 class CharaStopAction : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaStopAction() : unknown08(gf::unknown020) {}
   virtual RESULT update(const Param &param);

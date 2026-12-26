@@ -451,15 +451,6 @@ static void unknown945(MdoArgInst &sub, s32 alpha, bool render, f32 range) {
   sub.unknown08 = range;
 }
 
-// Inferred role: distance where the last lod starts to fade; original name unknown.
-static f32 unknown940(f32 limit) {
-  f32 fade = limit + limit * -0.8771f;
-  if (fade > 60.0f) {
-    fade = 60.0f;
-  }
-  return limit - fade;
-}
-
 bool DrMdoCtlPos::objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos, const MdoArgInst &arg) {
   const unknown018 *range = unknown1b0 + keep->unknown5c;
   const unknown019 *lods = unknown1b8 + (range->unknown00 & 0xfffffff);
@@ -536,7 +527,7 @@ bool DrMdoCtlPos::objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos
         bool isFull = true;
         if (count - 1 == i && arg.unknown00 == 0) {
           if (arg.unknown08 > limit) {
-            if (distance <= unknown940(limit) * unknown940(limit)) {
+            if (distance <= unknown949(limit) * unknown949(limit)) {
               pos->setAddAlphaCnt(0xf);
               isFull = pos->unknown21 == 0xff;
             } else if (pos->setSubAlphaCnt(0xf) && !m_drCalcViewWork->unknown9aa) {
@@ -636,7 +627,7 @@ bool DrMdoCtlPos::objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos
         return true;
       }
       if (arg.unknown00 == 0) {
-        if (count - 1 == i && !(distance <= unknown940(limit) * unknown940(limit))) {
+        if (count - 1 == i && !(distance <= unknown949(limit) * unknown949(limit))) {
           pos->unknown21 = 0;
         } else {
           pos->unknown21 = 0xff;

@@ -9,6 +9,7 @@ struct Vec3;
 
 namespace gf {
 struct GF_OBJ_HANDLE;
+class GfComCollider;
 class GfObj;
 } // namespace gf
 
@@ -16,8 +17,8 @@ namespace btl {
 
 class BattleCharacter;
 
-inline f32 NextFloat(f32 value) {
-  u32 bits = *reinterpret_cast<u32 *>(&value) + 1;
+inline f32 NextFloat(const f32 &value) {
+  u32 bits = *reinterpret_cast<const u32 *>(&value) + 1;
   return *reinterpret_cast<f32 *>(&bits);
 }
 
@@ -56,6 +57,7 @@ public:
   static f32 CalcSlipDirection(const mm::Vec3 &direction, mm::Vec3 &slip, f32 angle);
   static bool NormalizeXZ(mm::Vec3 &vector);
   static f32 CalcLength(const mm::Vec3 &from, const mm::Vec3 &to);
+  static bool CheckHitSegment(gf::GfComCollider *collider, const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 *hit);
   static f32 CalcSquareLength(const mm::Vec3 &from, const mm::Vec3 &to);
   static f32 CalcLengthXZ(const mm::Vec3 &from, const mm::Vec3 &to);
   static f32 CalcSquareLengthXZ(const mm::Vec3 &from, const mm::Vec3 &to);
