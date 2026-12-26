@@ -1206,7 +1206,7 @@ public:
   f32 unknown11a8[9];      // Role and original member name unknown.
   f32 unknown11cc;         // Inferred role: stop AI time; original member name unknown.
   f32 unknown11d0;         // Inferred role: AI timer; original member name unknown.
-  int unknown11d4;         // Role and original member name unknown.
+  f32 unknown11d4;         // Inferred role: time without a weapon command; original member name unknown.
   int unknown11d8;         // Inferred role: stamp; original member name unknown.
   u16 unknown11dc;         // Role and original member name unknown.
   u8 unknown11de;          // Inferred role: AI warp retry count; original member name unknown.

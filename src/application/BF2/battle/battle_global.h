@@ -311,9 +311,9 @@ public:
   u8 unknown65dd;                                         // Inferred role: link join max level; original member name unknown.
   u64 unknown65de_0 : 1;                                  // Inferred role: lock arts palette; original member name unknown.
   u64 unknown65de_1 : 1;                                  // Inferred role: the battle chooses the targets of the players; original member name unknown.
-  u64 : 1;
-  u64 unknown65de_3 : 1; // Inferred role: enemy of a running quest is in battle; original member name unknown.
-  u64 unknown65de_4 : 1; // Inferred role: leader has a target, written by the pc battle state; original member name unknown.
+  u64 unknown65de_2 : 1;                                  // Role and original member name unknown.
+  u64 unknown65de_3 : 1;                                  // Inferred role: enemy of a running quest is in battle; original member name unknown.
+  u64 unknown65de_4 : 1;                                  // Inferred role: leader has a target, written by the pc battle state; original member name unknown.
   u64 : 1;
   u64 unknown65de_6 : 1; // Role and original member name unknown.
   u64 : 1;

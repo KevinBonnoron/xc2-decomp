@@ -5143,6 +5143,66 @@ void BattleCharacter::WeaponMountProc() {
   gf::GfObjUtil::resetWeaponMotion(unknown118, gf::OPTMNT_UNKNOWN_FFFFFFFF);
 }
 
+void BattleCharacter::ModifyMoveData_NotOnLandHorz() {
+  if (m_player && !IsBlade() && !unknownf90_1) {
+    mm::Vec3 move = unknownb0;
+    if (move.z != 0.0f || move.x != 0.0f) {
+      const CharacterParameter *parameter = GetCharacterParameterConst(true);
+      if (parameter != nullptr) {
+        f32 distance = parameter->unknown2c;
+        mm::Vec3 position = unknown10;
+        f32 y = position.y + move.y;
+        f32 height = GetLandHeight() + BtlSystemBalanceAccess::get()->unknowna6 * 0.01f;
+        if (height >= unknown110) {
+          unknown110 = height;
+          unknown114 = 3.0f;
+        } else if (unknown114 > 0.0f) {
+          unknown114 -= GetDt(true, true);
+        } else {
+          unknown110 = height + (unknown110 - height) * 0.92f;
+        }
+        const f32 limit = unknown110;
+        if (y <= limit) {
+          return;
+        }
+
+        mm::Vec3 direction = move;
+        if (!Misc::NormalizeXZ(direction)) {
+          return;
+        }
+        f32 radius = distance * 0.8f;
+        f32 length = Misc::CalcLengthXZ(move);
+        int count = length / (radius * 0.5f);
+        mm::clampRef(count, 1, 5);
+        length = count <= 1 ? length : length / static_cast<f32>(count);
+        fw::ColiCheckConfig config;
+        config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+        config.unknown04 = 0xfffffff6;
+        config.unknown10 = 0;
+        f32 checkHeight = radius + limit;
+        for (int i = 0; i < count; i++) {
+          distance += length;
+          mm::Vec3 checkPosition = position + direction * distance;
+          checkPosition.y = checkHeight;
+          // A block of its own after checkPosition, or jump threading copies the cleanup of the result.
+          {
+            fw::TColiCheckResult<256> result;
+            if (fw::ColiCheck::testSphereChara(result, checkPosition, radius, config)) {
+              f32 offset = length * i;
+              unknownb0.x = direction.x * offset;
+              unknownb0.z = direction.z * offset;
+              break;
+            }
+          }
+        }
+        return;
+      }
+    }
+  }
+  unknown110 = -FLT_MAX;
+  unknown114 = -1.0f;
+}
+
 void BattleCharacter::ModifyMoveData_FlyHeight() {
   if (!unknownf8f_7 || IsDead(0) || unknownf91_6 || (unknownf91_7 && unknownf92_1) || (ACTION_FLAGS_UNKNOWN_3F020 & (1 << unknown107c)) != 0) {
     return;
@@ -7452,6 +7512,129 @@ void BattleCharacter::CheckWeaponDistance(gf::GF_OBJ_HANDLE *handle) {
   unknown1107_4 = isOut;
 }
 
+bool BattleCharacter::AI_Exit(ACTION_ID actionId) {
+  switch (actionId) {
+  case ACTION_ID_ATTACK:
+    if (!IsControlCharacter()) {
+      return false;
+    }
+    break;
+  case ACTION_ID_ARTS:
+    if (!IsOnSlide()) {
+      return false;
+    }
+    break;
+  case ACTION_ID_IDLE:
+  case ACTION_ID_MOVE:
+    break;
+  default:
+    return false;
+  }
+
+  if (!unknownf90_1) {
+    if (BattleGlobal::get()->unknown65de_0) {
+      unknown11d4 = 0.0f;
+      return false;
+    }
+    unknown11d4 += m_systemDt;
+    if (!(unknown11d4 >= 5.0f)) {
+      return false;
+    }
+  } else {
+    unknown11d4 = 0.0f;
+  }
+
+  BattleGlobal *global = BattleGlobal::get();
+  if (!m_player) {
+    if (ChainAttackManager::get()->IsProc(false)) {
+      unknownf8e_7 = false;
+      return false;
+    }
+    if (global->IsEnableBattle()) {
+      if (!unknownf8e_5 && !unknownf8f_1) {
+        return false;
+      }
+    } else if (global->unknown65de_2 && global->unknown65de_3) {
+      return false;
+    }
+    if (IsDead(0)) {
+      return false;
+    }
+    SetAction(ACTION_ID_PUT_AWAY_WEAPON, false, false, 0, 0.0f);
+    return true;
+  }
+
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (unknownf93_3 || global->IsGameOver() || parameter->IsBuff(11) || ChainAttackManager::get()->IsProc(false) || global->unknown65de_10) {
+    unknownf8e_7 = false;
+    return false;
+  }
+
+  if (IsControlCharacter()) {
+    if (unknownf8e_7) {
+      SetAction(ACTION_ID_PUT_AWAY_WEAPON, false, false, 0, 0.0f);
+      return true;
+    }
+    if (global->IsEnableBattle()) {
+      if (unknownf8e_5 || unknown120 == gf::unknown020 || gf::GfObjUtil::getObjType(unknown120) != gf::OBJECT_TYPE_ENEMY || IsOnSlide()) {
+        SetAction(ACTION_ID_PUT_AWAY_WEAPON, false, false, 0, 0.0f);
+        return true;
+      }
+      if (unknownf8d_1) {
+        if (!global->unknown65de_0 && actionId != ACTION_ID_ATTACK) {
+          SetAction(ACTION_ID_PUT_AWAY_WEAPON, false, false, 0, 0.0f);
+          TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_ENEMY_WIN, global->unknown5b8c, 0);
+          return true;
+        }
+      }
+    } else if (!(global->unknown65de_2 && global->unknown65de_3)) {
+      SetAction(ACTION_ID_PUT_AWAY_WEAPON, false, false, 0, 0.0f);
+      return true;
+    }
+
+    UIManager::get()->unknown44_2 = true;
+    if (!UIManager::get()->unknown45_0 || !IsInputButton(gf::pc::INPUT_ID_UNKNOWN_6)) {
+      return false;
+    }
+    global->unknown65df_4 = false;
+    unknownf8e_7 = true;
+    UIManager::get()->NotifyInput(UIManager::INPUT_TYPE_REVERSE_PALETTE_3, 0);
+    return true;
+  }
+
+  if (!IsPlayer() && !IsBlade()) {
+    return false;
+  }
+  if (unknownf8e_7) {
+    SetAction(ACTION_ID_PUT_AWAY_WEAPON, false, false, 0, 0.0f);
+    return true;
+  }
+  const BattleCharacter *character = nullptr;
+  if (IsBlade() && !parameter->unknown5df_6) {
+    character = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+  }
+  if (character == nullptr) {
+    if (global->unknown65de_0 && global->unknown65e0_7) {
+      return false;
+    }
+    gf::GF_OBJ_HANDLE *leader = Utility::GetLeader();
+    character = CharacterManager::get()->GetCharacterConst(leader);
+    if (character == nullptr) {
+      return false;
+    }
+  }
+  // Without the local the battle flag of the other character is read as one byte (decision 61).
+  bool isBattle = character->IsBattle();
+  if (character->unknown107c != ACTION_ID_PUT_AWAY_WEAPON && isBattle && !IsOnSlide()) {
+    return false;
+  }
+  unknownf8e_7 = true;
+  if (IsBlade() && unknowncc8 == BLADE_BDAT_ID_UNKNOWN_3EB) {
+    global->unknown65df_4 = false;
+  }
+  return false;
+}
+
 bool BattleCharacter::AI_Arts(ACTION_ID actionId, int slot) {
   if (GetCharacterParameterConst(true)->IsBuff(0xd)) {
     return false;
@@ -8477,7 +8660,7 @@ void BattleCharacter::InitializeAiData(bool isReset) {
     unknown119c = 0.0f;
     unknown11cc = 0.0f;
     unknown11d0 = 0.0f;
-    unknown11d4 = 0;
+    unknown11d4 = 0.0f;
     unknown11d8 = 0;
     unknown11dc = 0;
     unknown11de = 0;
@@ -10502,7 +10685,7 @@ void BattleCharacter::AIUpdate() {
     return;
   }
   if (AI_Exit(action)) {
-    unknown11d4 = 0;
+    unknown11d4 = 0.0f;
     return;
   }
   if (!BattleGlobal::get()->IsEnableBattle()) {

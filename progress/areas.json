@@ -2,16 +2,16 @@
   {
     "name": "gf",
     "code": {
-      "total": 4293948,
-      "matching": 3977352,
+      "total": 4291520,
+      "matching": 4024472,
       "non_matching": 0
     }
   },
   {
     "name": "monolib_mm",
     "code": {
-      "total": 1740016,
-      "matching": 1342064,
+      "total": 1740376,
+      "matching": 1527880,
       "non_matching": 0
     }
   },
@@ -19,7 +19,7 @@
     "name": "gmk",
     "code": {
       "total": 768876,
-      "matching": 736448,
+      "matching": 747924,
       "non_matching": 0
     }
   },
@@ -27,23 +27,23 @@
     "name": "event",
     "code": {
       "total": 725420,
-      "matching": 661416,
+      "matching": 696484,
       "non_matching": 0
     }
   },
   {
     "name": "framework",
     "code": {
-      "total": 488796,
-      "matching": 397180,
+      "total": 488176,
+      "matching": 415148,
       "non_matching": 0
     }
   },
   {
     "name": "battle",
     "code": {
-      "total": 575656,
-      "matching": 145216,
+      "total": 577480,
+      "matching": 362964,
       "non_matching": 0
     }
   },
@@ -59,7 +59,7 @@
     "name": "grlib",
     "code": {
       "total": 141956,
-      "matching": 123940,
+      "matching": 124056,
       "non_matching": 0
     }
   },
@@ -67,7 +67,7 @@
     "name": "layer",
     "code": {
       "total": 127420,
-      "matching": 115336,
+      "matching": 119084,
       "non_matching": 0
     }
   },
@@ -75,15 +75,15 @@
     "name": "idcoli",
     "code": {
       "total": 132992,
-      "matching": 112228,
+      "matching": 117472,
       "non_matching": 0
     }
   },
   {
     "name": "anmlib",
     "code": {
-      "total": 195876,
-      "matching": 107400,
+      "total": 196416,
+      "matching": 108188,
       "non_matching": 0
     }
   },
@@ -91,7 +91,7 @@
     "name": "eflib",
     "code": {
       "total": 175688,
-      "matching": 83024,
+      "matching": 84152,
       "non_matching": 0
     }
   },
@@ -99,7 +99,7 @@
     "name": "ssd",
     "code": {
       "total": 104804,
-      "matching": 79684,
+      "matching": 82660,
       "non_matching": 0
     }
   },
@@ -114,8 +114,8 @@
   {
     "name": "mcl",
     "code": {
-      "total": 70164,
-      "matching": 42928,
+      "total": 70488,
+      "matching": 47120,
       "non_matching": 0
     }
   },
@@ -123,7 +123,7 @@
     "name": "skdlib",
     "code": {
       "total": 55128,
-      "matching": 37376,
+      "matching": 39948,
       "non_matching": 0
     }
   },
@@ -131,7 +131,7 @@
     "name": "execute",
     "code": {
       "total": 27056,
-      "matching": 25824,
+      "matching": 26716,
       "non_matching": 0
     }
   },
@@ -144,6 +144,14 @@
     }
   },
   {
+    "name": "aiLib",
+    "code": {
+      "total": 18436,
+      "matching": 18436,
+      "non_matching": 0
+    }
+  },
+  {
     "name": "wndlib",
     "code": {
       "total": 19760,
@@ -152,18 +160,10 @@
     }
   },
   {
-    "name": "aiLib",
-    "code": {
-      "total": 18436,
-      "matching": 16456,
-      "non_matching": 0
-    }
-  },
-  {
     "name": "plugin",
     "code": {
       "total": 16012,
-      "matching": 15836,
+      "matching": 16012,
       "non_matching": 0
     }
   },
@@ -179,7 +179,7 @@
     "name": "rcha",
     "code": {
       "total": 14572,
-      "matching": 11636,
+      "matching": 11764,
       "non_matching": 0
     }
   },
@@ -216,6 +216,14 @@
     }
   },
   {
+    "name": "nn_gfx",
+    "code": {
+      "total": 2228,
+      "matching": 2052,
+      "non_matching": 0
+    }
+  },
+  {
     "name": "arc",
     "code": {
       "total": 896,
@@ -234,7 +242,7 @@
   {
     "name": "Not started",
     "code": {
-      "total": 2724,
+      "total": 496,
       "matching": 0,
       "non_matching": 0
     }
