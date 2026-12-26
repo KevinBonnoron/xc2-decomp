@@ -33,6 +33,7 @@
 #include "framework/memory/framework_memory.h"
 #include "framework/message/message_manager.h"
 #include "framework/navi/navi_manager.h"
+#include "framework/reference_frame.h"
 #include "fw/fw_camera.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_pad.h"
@@ -66,7 +67,9 @@
 #include "gf/object/component/enemy/gf_com_property_enemy.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/gf_com_collider.h"
+#include "gf/object/component/gf_com_dynamics.h"
 #include "gf/object/component/gf_com_sound.h"
+#include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_state_util.h"
@@ -561,9 +564,7 @@ void BattleCharacter::SetPosition(const mm::Vec3 &position, bool isDirect) {
   unknown20 = position;
   unknownf8d_5 = true;
   unknownf8d_6 = isDirect;
-  unknownd0 = mm::Vec3::zero;
-  unknowne0 = 1.0f;
-  unknowne4 = 1.0f;
+  unknown050();
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   if (parameter != nullptr) {
     gf::GF_OBJ_HANDLE *buddyHandle = parameter->unknown10;
@@ -8518,11 +8519,7 @@ void BattleCharacter::TurnDirection(const mm::Vec3 &direction, bool isImmediate,
       return;
     }
   }
-  unknownd84 = 3.0f * mm::DEG_TO_RAD;
-  unknownd88 = 18.0f * mm::DEG_TO_RAD;
-  unknown60 = direction;
-  unknownf8f_5 = true;
-  unknownf8f_6 = isImmediate;
+  unknown019(direction, isImmediate);
 }
 
 // Inferred role: ends the send power state; original name unknown.
@@ -9537,9 +9534,7 @@ void BattleCharacter::NotifyBattleStart(bool isStart) {
     unknown170->unknown10 |= 2;
     unknownf8c_5 = false;
   }
-  unknownd0 = mm::Vec3::zero;
-  unknowne0 = 1.0f;
-  unknowne4 = 1.0f;
+  unknown050();
   unknowndb4_0 = 0x7f;
   unknowndb4_7 = 1;
   unknowndb5 = 0;
@@ -10124,6 +10119,128 @@ void BattleCharacter::AttackUpdate() {
       unknown10db = 0;
     }
   }
+}
+
+void BattleCharacter::PostManagerUpdate(const fw::UpdateInfo &updateInfo) {
+  if (!unknownf93_6) {
+    if (unknownccc > 0.0f) {
+      unknownf93_6 = true;
+    }
+  } else if (unknownccc <= 0.0f || unknownccc <= m_systemDt) {
+    StopEnd();
+  } else {
+    unknownccc -= m_systemDt;
+  }
+
+  if (unknownf8d_5) {
+    gf::GfComTransform *transform = GetObject()->getComponent<gf::GfComTransform>();
+    fw::Transform &world = transform->unknown10->unknown003();
+    world.unknown00 = unknown20;
+    if (unknownf8d_7) {
+      world.unknown10 = unknowna0;
+      mm::Vec3 direction;
+      Misc::GetPostureDirection(unknowna0, direction);
+      unknown019(direction, true);
+    }
+    unknown050();
+    unknownb0 = mm::Vec3::zero;
+    unknown11d0 = 0.0f;
+    unknown11dc = 0;
+    unknownf8d_5 = false;
+    unknownf8d_6 = false;
+    unknownf8d_7 = false;
+    unknownf8e_0 = false;
+    unknown11e3_6 = false;
+  }
+
+  if (!m_player) {
+    gf::GfComCollider *collider = GetObject()->getComponent<gf::GfComCollider>();
+    fw::ColiObject *coli = collider->unknown001();
+    if (coli != nullptr) {
+      coli->setAdsorption(unknownf90_6 ? unknown104 : 0.0f);
+    }
+  }
+
+  unknownf4 = FLT_MAX;
+  Misc::GetObjectTransform(unknown118, unknown10, Misc::TRANS_TYPE_POSITION);
+  Misc::GetObjectDirection(unknown118, unknown50, true);
+
+  if (!m_battle) {
+    ResetActionCommand();
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter != nullptr && !parameter->m_invalidTarget && parameter->unknown10 != gf::unknown020) {
+      if (unknownf92_4) {
+        gf::GfObjUtil::resetWeaponMotion(unknown118, gf::OPTMNT_UNKNOWN_FFFFFFFF);
+        unknownf92_4 = false;
+      }
+      unknownf92_2 = true;
+      if (unknownf48 >= 0.0f) {
+        unknownf48 -= m_systemDt;
+        if (unknownf48 <= 0.0f) {
+          unknownf48 = -1.0f;
+          unknownf2c[6] = -1.0f;
+        }
+      }
+    }
+  } else {
+    WeaponMountProc();
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter != nullptr && parameter->m_invalidTarget && IsControlCharacterGroup() && gf::GfGameManager::isPlayerFinishBattleState()) {
+      const CharacterParameter *own = GetCharacterParameterConst(true);
+      if (own != nullptr && !own->unknown5df_6) {
+        const BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(own->unknown10);
+        if (buddy != nullptr && !buddy->m_battle) {
+          unknownf8e_4 = true;
+        }
+      }
+    }
+  }
+
+  if (IsControlCharacter()) {
+    BattleGlobal::get()->unknown08 = unknown128 != gf::unknown020 ? unknown128 : unknown120;
+  }
+
+  if (m_player && unknowncc8 == 1) {
+    gf::DataParamAcc acc(unknown118);
+    int bladeSet = acc.getBladeSet(false);
+    int request = 0;
+    BattleGlobal *global = BattleGlobal::get();
+    if (bladeSet != global->unknown65dc) {
+      switch (bladeSet) {
+      case 3:
+        request = 1;
+        break;
+      case 4:
+        request = 2;
+        break;
+      default:
+        if (global->unknown65e1_3) {
+          request = 2;
+        } else {
+          request = global->unknown65e1_2;
+        }
+        break;
+      }
+    }
+    UIManager::get()->unknown42 = request;
+  }
+
+  if (unknownf95_5 != unknownf95_6) {
+    gf::GfObj *obj = GetObject();
+    if (obj != nullptr) {
+      gf::GfComDynamics *dynamics = obj->getComponent<gf::GfComDynamics>();
+      if (dynamics != nullptr) {
+        dynamics->unknownec = unknownf95_6;
+      }
+    }
+    unknownf95_5 = unknownf95_6;
+  }
+  unknownf95_6 = false;
+
+  UpdateCulling();
+  UpdateEffect();
+  UpdateCustomVoiceEndFlag();
+  unknown10fc = -1;
 }
 
 bool BattleCharacter::IsImmortal(bool isEnhance, bool *isEnhanceUsed) {

@@ -8,6 +8,7 @@
 #include "battle/character/elemental_combo_manager.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
@@ -1097,7 +1098,9 @@ public:
   u64 unknownf95_2 : 1; // Inferred role: one shot rim bloom played; original member name unknown.
   u64 unknownf95_3 : 1; // Inferred role: cached invincible state; original member name unknown.
   u64 unknownf95_4 : 1; // Inferred role: invincible state is cached; original member name unknown.
-  u64 : 18;
+  u64 unknownf95_5 : 1; // Inferred role: dynamics flag applied; original member name unknown.
+  u64 unknownf95_6 : 1; // Inferred role: dynamics flag requested this frame; original member name unknown.
+  u64 : 16;
   u64 : 1;
   u64 : 24;
   u8 _f9b[0xfa0 - 0xf9b];
@@ -1231,6 +1234,20 @@ public:
   u8 _11e4[0x11f0 - 0x11e4];
 
 private:
+  // Inferred role: clears the fall velocity and resets its rates; original name unknown.
+  void unknown050() {
+    unknownd0 = mm::Vec3::zero;
+    unknowne0 = 1.0f;
+    unknowne4 = 1.0f;
+  }
+  // Inferred role: sets the direction which the turn goes to; original name unknown.
+  void unknown019(const mm::Vec3 &direction, bool isImmediate) {
+    unknownd84 = 3.0f * mm::DEG_TO_RAD;
+    unknownd88 = 18.0f * mm::DEG_TO_RAD;
+    unknown60 = direction;
+    unknownf8f_5 = true;
+    unknownf8f_6 = isImmediate;
+  }
   bool unknown034(fw::Message &message);
   f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;
   void unknown016();
