@@ -1,6 +1,7 @@
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 
 #include <float.h>
+#include <initializer_list>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -101,13 +102,16 @@ bool isAttenuationPack(const char *name) {
 }
 
 // Inferred helper: activates the plugin at an index when it exists, repeated by GfComBehaviorPc::setup (0x71005646e4) for six plugins; original name unknown. The game reloads the plugin table for
-// each one: a loop over an index table does not match (1231 instructions instead of 1323), so the six calls are written out.
+// each one: a loop over an index table does not match (1231 instructions instead of 1323), so the indexes are a template argument list.
 static void unknown002(PluginManager &manager, u32 index) {
   Plugin *plugin = manager.unknown28[index];
   if (plugin != nullptr) {
     plugin->setActivate(true);
   }
 }
+
+// Inferred role: the same for each index of the list, in order; original name unknown.
+template <u32... Indices> static void unknown005(PluginManager &manager) { static_cast<void>(std::initializer_list<int>{(unknown002(manager, Indices), 0)...}); }
 
 // Inferred helper: the plugin at an index when it has the type T, as GfComBehavior::unknown001; original name unknown. Only notifyGround (0x71005664a0, 154 instructions) uses this
 // form: with the member helper the size < 8 edge is not threaded through the two later range tests, so the first branch goes to the slide lookup instead of the epilogue.
@@ -413,6 +417,27 @@ void GfComBehaviorPc::procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObj
   }
 }
 
+// Gives the collider of the object the matrix of `transform`, when there is one, and moves the head position there. An inline function holding it changes the code of update and of the warps.
+// Inferred macro name; macros leave no trace in the binary.
+#define MOVE_COLLIDER_AND_HEAD(transform)                                                                                                                                                              \
+  do {                                                                                                                                                                                                 \
+    fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();                                                                                                                     \
+    if (coli != nullptr) {                                                                                                                                                                             \
+      mm::Mat44 matrix;                                                                                                                                                                                \
+      (transform).unknown001(matrix);                                                                                                                                                                  \
+      coli->setInstantlyMatrix(matrix);                                                                                                                                                                \
+    }                                                                                                                                                                                                  \
+    resetHeadColPosition(transform);                                                                                                                                                                   \
+  } while (false)
+
+// Inferred role: starts a warp by flushing the environment at the current transform and the property; original name unknown.
+static inline void unknown004(GfComBehaviorPc &behavior, GfComPropertyPc &property) {
+  GfComTransform *transform = behavior.unknown08->getComponent<GfComTransform>();
+  const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();
+  behavior.unknown08->getComponent<GfComEnvSensor>()->flushEnv(world);
+  property.flush();
+}
+
 void GfComBehaviorPc::update(const fw::UpdateInfo &info) {
   GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
   bool isTalk = false;
@@ -446,13 +471,7 @@ void GfComBehaviorPc::update(const fw::UpdateInfo &info) {
   }
   property->flush();
   const fw::Transform &transform = property->unknown160;
-  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
-  if (coli != nullptr) {
-    mm::Mat44 matrix;
-    transform.unknown001(matrix);
-    coli->setInstantlyMatrix(matrix);
-  }
-  resetHeadColPosition(transform);
+  MOVE_COLLIDER_AND_HEAD(transform);
   if (isWarp) {
     onWarp(*property);
   }
@@ -496,13 +515,7 @@ bool GfComBehaviorPc::warpWall(GfComPropertyPc &property) {
     frameTransform.unknown10 = property.unknown130.unknown10;
     property.m_propertyField.unknown130 = wall.unknown60;
     property.m_propertyField.unknown10_6 = true;
-    fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
-    if (coli != nullptr) {
-      mm::Mat44 matrix;
-      frameTransform.unknown001(matrix);
-      coli->setInstantlyMatrix(matrix);
-    }
-    resetHeadColPosition(frameTransform);
+    MOVE_COLLIDER_AND_HEAD(frameTransform);
     return true;
   }
   return false;
@@ -515,13 +528,7 @@ bool GfComBehaviorPc::warpBattle(GfComPropertyPc &property) {
   fw::Transform &frameTransform = comTransform->unknown10->unknown003();
   frameTransform.unknown00 = property.unknown130.unknown00;
   frameTransform.unknown10 = property.unknown130.unknown10;
-  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
-  if (coli != nullptr) {
-    mm::Mat44 matrix;
-    frameTransform.unknown001(matrix);
-    coli->setInstantlyMatrix(matrix);
-  }
-  resetHeadColPosition(frameTransform);
+  MOVE_COLLIDER_AND_HEAD(frameTransform);
   return true;
 }
 
@@ -585,13 +592,7 @@ bool GfComBehaviorPc::warpExternal(GfComPropertyPc &property, const fw::Transfor
   onWarpBeforeTransform(property);
   GfComTransform *comTransform = mm::mtl::dynamicCast<GfComTransform>(unknown08->unknown38[GfComTransform::COMPONENT_INDEX]);
   comTransform->unknown10->unknown003() = transform;
-  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
-  if (coli != nullptr) {
-    mm::Mat44 matrix;
-    transform.unknown001(matrix);
-    coli->setInstantlyMatrix(matrix);
-  }
-  resetHeadColPosition(transform);
+  MOVE_COLLIDER_AND_HEAD(transform);
   onWarpAfterTransform(property);
   return true;
 }
@@ -777,8 +778,7 @@ void GfComBehaviorPc::procMsgPcFieldChangeControlMode(fw::MessageObject *sender,
     m_pluginManager.createPlugin<pc::FallDistanceAchievPlugin>();
     m_hfsm.setState(pc::STATE_ID_UNKNOWN_3);
     comAsm->setState("S_idle", ANIM_LAYER_UNKNOWN_0);
-    unknown002(m_pluginManager, 16);
-    unknown002(m_pluginManager, 19);
+    unknown005<16, 19>(m_pluginManager);
     return;
   case 2: {
     fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
@@ -1234,11 +1234,7 @@ void GfComBehaviorPc::integrateMoveWall(const fw::UpdateInfo &info, GfComPropert
 void GfComBehaviorPc::integrateMoveNormal(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
   if (coli != nullptr) {
-    if (property.unknown40 > FLT_EPSILON) {
-      mm::Vec3 headPosition;
-      calcHeadColiPos(property.unknown40, property.unknown160, &headPosition);
-      property.unknown50 = headPosition;
-    }
+    resetHeadColiPos(property);
     fw::ColiCharactorProxy proxy;
     proxy.m_coliObject = coli;
     if (property.unknown110.unknown110_0 && property.m_propertyField.unknown11_1) {
@@ -1290,10 +1286,7 @@ void GfComBehaviorPc::integrateMoveNormal(const fw::UpdateInfo &info, GfComPrope
 }
 
 void GfComBehaviorPc::onWarpNormal(GfComPropertyPc &property) {
-  GfComTransform *transform = unknown08->getComponent<GfComTransform>();
-  const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();
-  unknown08->getComponent<GfComEnvSensor>()->flushEnv(world);
-  property.flush();
+  unknown004(*this, property);
   GfComAsm *comAsm = unknown08->getComponent<GfComAsm>();
   if (property.m_propertyField.unknown11_7 && property.unknown110.unknown002()) {
     if (GfGameManager::isBattle()) {
@@ -1342,10 +1335,7 @@ void GfComBehaviorPc::onWarpNormal(GfComPropertyPc &property) {
 }
 
 void GfComBehaviorPc::onWarpWall(GfComPropertyPc &property) {
-  GfComTransform *transform = unknown08->getComponent<GfComTransform>();
-  const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();
-  unknown08->getComponent<GfComEnvSensor>()->flushEnv(world);
-  property.flush();
+  unknown004(*this, property);
   GfComAsm *comAsm = unknown08->getComponent<GfComAsm>();
   if (comAsm != nullptr && comAsm->setState("S_climbidle_base", ANIM_LAYER_UNKNOWN_0)) {
     m_hfsm.setState(pc::STATE_ID_UNKNOWN_46);
@@ -1360,10 +1350,7 @@ void GfComBehaviorPc::onWarpWall(GfComPropertyPc &property) {
 }
 
 void GfComBehaviorPc::onWarpBattle(GfComPropertyPc &property) {
-  GfComTransform *transform = unknown08->getComponent<GfComTransform>();
-  const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();
-  unknown08->getComponent<GfComEnvSensor>()->flushEnv(world);
-  property.flush();
+  unknown004(*this, property);
   property.unknownc0 = 0.0f;
   property.unknown110.unknown110_7 = false;
   GfComDynamics *dynamics = unknown08->getComponent<GfComDynamics>();
@@ -1476,12 +1463,7 @@ void GfComBehaviorPc::setup(const SetupInfo &info) {
   m_pluginManager.unknown001<pc::LookAxisPlugin>(20, true);
   m_pluginManager.unknown001<pc::FallDistanceAchievPlugin>(21, isMainPc);
   m_pluginManager.endSetup();
-  unknown002(m_pluginManager, 13);
-  unknown002(m_pluginManager, 16);
-  unknown002(m_pluginManager, 2);
-  unknown002(m_pluginManager, 3);
-  unknown002(m_pluginManager, 19);
-  unknown002(m_pluginManager, 20);
+  unknown005<13, 16, 2, 3, 19, 20>(m_pluginManager);
   m_hfsm.beginSetup(this, 0x52, 8);
   pc::registerFieldStates(m_hfsm);
   pc::registerBattleStates(m_hfsm);

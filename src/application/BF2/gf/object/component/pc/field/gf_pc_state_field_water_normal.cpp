@@ -5,6 +5,7 @@
 #include "framework/object/updatable_object.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
+#include "gf/object/component/pc/field/gf_pc_state_field_util.h"
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_asm_cmd_id_field.h"
@@ -41,8 +42,7 @@ void StateFieldWaterNormal::update(GfComBehaviorPc *behavior, const fw::UpdateIn
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   GfObj *target = StateUtilField::getAccessTarget(*behavior);
   if (target != nullptr && property->unknown60.unknown08.test(INPUT_ID_UNKNOWN_0)) {
-    MsgPcFieldGetAccessType message;
-    static_cast<GfObj *>(behavior->unknown08)->sendMessage(target, message);
+    DECLARE_ACCESS_TYPE_QUERY(message, behavior, target);
     if (message.unknown08 == 4) {
       reqState(STATE_ID_UNKNOWN_29);
     }

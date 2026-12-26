@@ -73,6 +73,20 @@ void MoveUtilField::updateMoveWalk(const fw::UpdateInfo &info, GfComPropertyPc &
 
 bool IsBuddy(GfComPropertyPc &property) { return property.unknown38 & 1; }
 
+// Splits the direction of the stick in `packet->unknown30` into its direction and its power above the acceleration threshold of `fieldParam`; `idle` is the direction without input. An inline
+// function matches the swim and slide packets but not the run one (222 instructions against 216: the game forms the addresses of unknown1e0 before the join, 0x7100547ed0), so this is a macro.
+// Inferred macro name; macros leave no trace in the binary.
+#define SET_STICK_POWER(packet, fieldParam, idle)                                                                                                                                                      \
+  if (!(fabsf((packet)->unknown30.x) <= 0.000001f) || !(fabsf((packet)->unknown30.y) <= 0.000001f) || !(fabsf((packet)->unknown30.z) <= 0.000001f)) {                                                  \
+    f32 length = (packet)->unknown30.unknown007();                                                                                                                                                     \
+    f32 power = mm::clamp(length, 0.0f, 1.0f);                                                                                                                                                         \
+    (packet)->unknown20 = __builtin_fmaxf(power - (fieldParam)->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - (fieldParam)->accelThreshold, 0.0001f);                                                 \
+    (packet)->unknown30 = (packet)->unknown30 * (1.0f / power);                                                                                                                                        \
+  } else {                                                                                                                                                                                             \
+    (packet)->unknown20 = 0.0f;                                                                                                                                                                        \
+    (packet)->unknown30 = idle;                                                                                                                                                                        \
+  }
+
 void setMoveRunPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *packet) {
   packet->unknown00 = property.unknown80;
   packet->unknown10 = property.unknown94;
@@ -84,21 +98,10 @@ void setMoveRunPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *pac
   // Ruling 5 (P3): the game (0x7100547ed0) evaluates the sqrtf of isUnit() on both input axes and drops the results
   // (two sqrtf with the NaN call): the operands of two compiled-out assertions. The original expression cannot be
   // checked. Same as setMoveSlidePacket (0x71005496ac).
-  // The clamp/power block below repeats the one of setMoveSwimPacket and setMoveSlidePacket. A shared template helper
-  // matches slide and swim but not run (222 against 216 instructions: the game forms the addresses of unknown1e0
-  // before the join, 0x7100547ed0), so the block stays written out in all three (ruling 8, P4).
   property.unknown2b0.isUnit();
   property.unknown2d0.isUnit();
   packet->unknown30 = property.unknown2b0 * inputY + property.unknown2d0 * inputX;
-  if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = packet->unknown30.unknown007();
-    f32 power = mm::clamp(length, 0.0f, 1.0f);
-    packet->unknown20 = __builtin_fmaxf(power - fieldParam->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - fieldParam->accelThreshold, 0.0001f);
-    packet->unknown30 = packet->unknown30 * (1.0f / power);
-  } else {
-    packet->unknown20 = 0.0f;
-    packet->unknown30 = property.unknown1e0;
-  }
+  SET_STICK_POWER(packet, fieldParam, property.unknown1e0);
   packet->unknown40 = property.unknown1e0;
   packet->unknown50 = MoveUtilField::getSpeedEffect(property) + 1.0f;
   if (IsBuddy(property)) {
@@ -230,15 +233,7 @@ void setMoveSwimPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *pa
   packet->m_paramAdapter = property.m_propertyField.unknown004(10);
   const FieldParam *param = property.m_propertyField.unknown006();
   packet->unknown30 = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = packet->unknown30.unknown007();
-    f32 power = mm::clamp(length, 0.0f, 1.0f);
-    packet->unknown20 = __builtin_fmaxf(power - param->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - param->accelThreshold, 0.0001f);
-    packet->unknown30 = packet->unknown30 * (1.0f / power);
-  } else {
-    packet->unknown20 = 0.0f;
-    packet->unknown30 = property.unknown1e0;
-  }
+  SET_STICK_POWER(packet, param, property.unknown1e0);
   packet->unknown40 = property.unknown1e0;
   if (property.unknown110.unknown111_5) {
     packet->unknown50 = 1.0f - property.m_propertyField.unknown001()->poisonSlow;
@@ -302,21 +297,10 @@ void setMoveSlidePacket(GfComPropertyPc &property, const SlideParam &param, GfMo
   // Ruling 5 (P3): the game (0x71005496ac) evaluates the sqrtf of isUnit() on both input axes and drops the results
   // (two sqrtf with the NaN call at +0x58 and +0x84): the operands of two compiled-out assertions. The original
   // expression cannot be checked.
-  // The clamp/power block below repeats the one of setMoveSwimPacket and setMoveRunPacket. A shared template helper
-  // matches slide and swim but not run (222 against 216 instructions in run, 0x7100547ed0), so the block stays
-  // written out in all three (ruling 8, P4).
   property.unknown2b0.isUnit();
   property.unknown2d0.isUnit();
   packet->unknown30 = property.unknown2b0 * inputY + property.unknown2d0 * inputX;
-  if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = packet->unknown30.unknown007();
-    f32 power = mm::clamp(length, 0.0f, 1.0f);
-    packet->unknown20 = __builtin_fmaxf(power - fieldParam->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - fieldParam->accelThreshold, 0.0001f);
-    packet->unknown30 = packet->unknown30 * (1.0f / power);
-  } else {
-    packet->unknown20 = 0.0f;
-    packet->unknown30 = mm::Vec3::zero;
-  }
+  SET_STICK_POWER(packet, fieldParam, mm::Vec3::zero);
   packet->unknown40 = property.unknown1e0;
   packet->unknown50 = property.unknownd0;
   packet->unknown60 = param.startVel;

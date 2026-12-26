@@ -24,30 +24,31 @@ GfExtendPacking::~GfExtendPacking() {
 
 const mm::mtl::RTTI *GfExtendPacking::getRTTI() const { return &m_rtti; }
 
+// Inferred role: makes the annotation which plays the sound of a trigger; original name unknown.
+static inline void unknown001(anm::AsmAnnotetion &annotation, void *info) {
+  annotation.unknown00 = SOUND_CALLBACK_EVENT_NAME;
+  annotation.unknown08 = 4;
+  annotation.unknown10_ptr = info;
+}
+
 void GfExtendPacking::registerSoundTrigger() {
   if (unknown10 != nullptr) {
     for (fw::SoundResTriggerImporter::unknown001 *trigger : unknown20) {
       for (fw::ResSoundTriggerInfo &info : trigger->unknown00) {
         anm::AsmAnnotetion annotation;
-        annotation.unknown00 = SOUND_CALLBACK_EVENT_NAME;
-        annotation.unknown08 = 4;
-        annotation.unknown10_ptr = &info;
+        unknown001(annotation, &info);
         unknown10->setEnterAnnotation(4, info.unknown00, annotation);
       }
       for (fw::ResSoundTriggerInfo &info : trigger->unknown10) {
         anm::AsmAnnotetion annotation;
-        annotation.unknown00 = SOUND_CALLBACK_EVENT_NAME;
-        annotation.unknown08 = 4;
-        annotation.unknown10_ptr = &info;
+        unknown001(annotation, &info);
         unknown10->setLeaveAnnotation(4, info.unknown00, annotation);
       }
       if (trigger->unknown20.size() != 0) {
         for (fw::unknown014 &info : trigger->unknown20) {
           f32 frame = info.unknown40;
           anm::AsmAnnotetion annotation;
-          annotation.unknown00 = SOUND_CALLBACK_EVENT_NAME;
-          annotation.unknown08 = 4;
-          annotation.unknown10_ptr = &info;
+          unknown001(annotation, &info);
           unknown10->setFrameAnnotation(4, info.unknown00, frame, annotation);
         }
         unknown10->sortAnnotation(4);
