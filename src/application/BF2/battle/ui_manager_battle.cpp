@@ -10,6 +10,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_game_flag.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/object/gf_menu_obj_action_window.h"
@@ -29,7 +30,30 @@ namespace btl {
 
 constexpr int TUTORIAL_COUNT = 32;
 
+UIManager::UIManager() : unknown18(0.0f), unknown1c(false), unknown1d(false), unknown20(gf::unknown020), unknown28(false), unknown30(0), unknown34(-1.0f), unknown42(0), unknown43(0) {
+  unknown44_0 = false;
+  unknown44_1 = false;
+  unknown44_2 = false;
+  unknown44_3 = false;
+  unknown44_4 = false;
+  unknown44_5 = false;
+  unknown44_6 = false;
+  unknown44_7 = false;
+  unknown45_0 = false;
+  unknown45_1 = false;
+  unknown45_2 = false;
+  __builtin_memset(unknown3c, 0, sizeof(unknown3c));
+  unknown38 = 1;
+}
+
 UIManager::~UIManager() {}
+
+void UIManager::Create() {
+  // __LINE__ must be 100 as in the original file: it is an argument of operator new.
+#line 100
+  UIManager *manager = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) UIManager();
+  manager->Initialize();
+}
 
 void UIManager::Initialize() {}
 

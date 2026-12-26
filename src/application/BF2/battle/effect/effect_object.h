@@ -70,6 +70,8 @@ public:
   void ReboundUp();
   void StartAdditionalAttack();
   void StartNextAttack();
+  void HitOneShotProc();
+  void UpdateHit(f32 frame, f32);
 
   mm::mtl::FixedVector<fw::EffectPack *, 8> unknown00; // Inferred role: effect packs; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown48;                        // Inferred role: attacker; original member name unknown.

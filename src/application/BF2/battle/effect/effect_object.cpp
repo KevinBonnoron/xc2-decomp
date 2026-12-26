@@ -7,6 +7,7 @@
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/misc_battle.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_id.h"
@@ -20,6 +21,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
+#include "mm_mtl/bitflag.h"
 
 namespace btl {
 
@@ -248,6 +250,77 @@ void EffectObject::ReboundUp() {
   param.unknown004(lifeTime);
   unknown190.Initialize(param);
   unknown24c = lifeTime;
+}
+
+void EffectObject::UpdateHit(f32 frame, f32) {
+  if (frame <= 0.0f) {
+    return;
+  }
+  switch (unknown258) {
+  case HIT_TYPE_ONE_SHOT:
+    if (unknownc8_0.unknown00 >= 0.0f && unknown248 >= unknownc8_0.unknown00) {
+      unknownc8_0.unknown00 = -1.0f;
+      HitOneShotProc();
+    }
+    break;
+  case HIT_TYPE_INTERVAL: {
+    CharacterManager *manager = CharacterManager::get();
+    BattleCharacter *attacker = manager->GetCharacterConst(unknown48);
+    if (attacker == nullptr) {
+      return;
+    }
+    mm::mtl::unknown027<EFFECT_HIT_CHARACTER_COUNT> isInRange;
+    u32 step = mm::max(static_cast<u32>(frame * 4096.0f), 1u);
+    for (int pass = 0; pass < 2; pass++) {
+      mm::mtl::FixedVector<u8, 90> list;
+      if (pass != 0) {
+        if (unknownc8_1.unknown09_3) {
+          u32 flags = attacker->IsPlayer() ? 11 : 10;
+          Utility::GetCharacterList(list, attacker->unknown118, Utility::CHECK_CHR_NUM_MODE_ENEMY, flags);
+        }
+      } else if (unknownc8_1.unknown09_2) {
+        u32 flags = attacker->IsEnemy() ? 11 : 10;
+        Utility::GetCharacterList(list, attacker->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags);
+      }
+
+      u32 interval = static_cast<u32>(unknownc8_1.unknown08 * (1.0f / 30.0f) * 4096.0f);
+      f32 radius = unknownc8_1.unknown04 * 0.01f;
+      for (u8 id : list) {
+        BattleCharacter *target = manager->GetCharacterConst(id);
+        const CharacterParameter *parameter = target->GetCharacterParameterConst(true);
+        if (parameter == nullptr || !Misc::CheckInRange(unknown80, target->unknown10, parameter->unknown2c + radius, true)) {
+          continue;
+        }
+        u32 time = unknownc8_1.unknowna[id] + step;
+        if (time >= interval) {
+          BattleCharacter::DIRECT_DAMAGE_DATA data;
+          data.unknown00 = nullptr;
+          data.unknown10 = 0;
+          data.unknown11 = 0;
+          data.unknown12 = 0;
+          data.unknown0c = unknownc8_1.unknown09_0 ? __builtin_fmaxf(parameter->GetMaxHP() * unknownc8_1.unknown00, 1.0f) : unknownc8_1.unknown00;
+          if (data.unknown0c != 0) {
+            data.unknown08 = 14;
+            data.unknown00 = attacker;
+            data.unknown10 = unknownc8_1.unknown09_1;
+            target->NotifyDirectDamage(data);
+          }
+          time -= interval;
+        }
+        unknownc8_1.unknowna[id] = time;
+        isInRange.unknown011(id);
+      }
+    }
+
+    int i = 0;
+    for (auto it = isInRange.begin(); i < EFFECT_HIT_CHARACTER_COUNT; ++it, ++i) {
+      if (!*it) {
+        unknownc8_1.unknowna[i] = 0;
+      }
+    }
+    break;
+  }
+  }
 }
 
 void EffectObject::StartNextAttack() {

@@ -751,7 +751,9 @@ public:
   f32 unknownf0;         // Role and original member name unknown.
   mutable f32 unknownf4; // Inferred role: land height, FLT_MAX until computed; original member name unknown.
   f32 unknownf8;         // Inferred role: height limit of the move, FLT_MAX for none; original member name unknown.
-  u8 _fc[0x110 - 0xfc];
+  u8 _fc[0x104 - 0xfc];
+  f32 unknown104; // Inferred role: collision adsorption; original member name unknown.
+  u8 _108[0x110 - 0x108];
   f32 unknown110;                // Role and original member name unknown.
   f32 unknown114;                // Role and original member name unknown.
   gf::GF_OBJ_HANDLE *unknown118; // Inferred role: object handle; original member name unknown.
@@ -762,10 +764,10 @@ public:
   mutable const CharacterParameter *unknown168; // Inferred role: parameter; original member name unknown.
   navi::NvmshAcObj *unknown170;                 // Inferred role: navi object; original member name unknown.
   u8 _178[0x180 - 0x178];
-  ElementalComboManager unknown180; // Inferred role: elemental combo manager; original member name unknown.
-  char unknownc30[0x28];            // Inferred role: default effect node name; original member name unknown.
-  char unknownc58[0x10];            // Inferred role: voice code; original member name unknown.
-  u8 _c68[0xc7c - 0xc68];
+  ElementalComboManager unknown180;       // Inferred role: elemental combo manager; original member name unknown.
+  char unknownc30[0x28];                  // Inferred role: default effect node name; original member name unknown.
+  char unknownc58[0x8];                   // Inferred role: voice code; original member name unknown.
+  mm::mtl::FixStr<24> unknownc60;         // Role and original member name unknown.
   mutable mm::mtl::FixStr<20> unknownc7c; // Inferred role: animation command name; original member name unknown.
   mutable mm::mtl::FixStr<24> unknownc94; // Inferred role: animation state name; original member name unknown.
   int unknowncb0;                         // Inferred role: first animation parameter (SetAnimation); original member name unknown.
@@ -807,14 +809,14 @@ public:
   u32 unknowndc2_7 : 8; // Inferred role: IK end frame; original member name unknown.
   u32 unknowndc3_7 : 1; // Inferred role: IK flag; original member name unknown.
   u8 _dc4[0xdc7 - 0xdc4];
-  u8 unknowndc7_0 : 3;            // Inferred role: animation special proc type; original member name unknown.
-  u8 unknowndc7_3 : 5;            // Inferred role: animation special proc value; original member name unknown.
-  u32 unknowndc8;                 // Inferred role: animation special proc start; original member name unknown.
-  u32 unknowndcc;                 // Inferred role: animation special proc end; original member name unknown.
-  unknown009 unknowndd0;          // Inferred role: delay voice; original member name unknown.
-  ALPHA_PROC_DATA unknowndd8[17]; // Inferred role: alpha procs; original member name unknown.
-  f32 unknownf2c[7];              // Inferred role: alpha rates; original member name unknown.
-  u8 _f48[0xf4c - 0xf48];
+  u8 unknowndc7_0 : 3;             // Inferred role: animation special proc type; original member name unknown.
+  u8 unknowndc7_3 : 5;             // Inferred role: animation special proc value; original member name unknown.
+  u32 unknowndc8;                  // Inferred role: animation special proc start; original member name unknown.
+  u32 unknowndcc;                  // Inferred role: animation special proc end; original member name unknown.
+  unknown009 unknowndd0;           // Inferred role: delay voice; original member name unknown.
+  ALPHA_PROC_DATA unknowndd8[17];  // Inferred role: alpha procs; original member name unknown.
+  f32 unknownf2c[7];               // Inferred role: alpha rates; original member name unknown.
+  f32 unknownf48;                  // Role and original member name unknown.
   SLOW_PROC_DATA unknownf4c[1];    // Inferred role: slows; original member name unknown.
   f32 unknownf58;                  // Inferred role: slow rate; original member name unknown.
   u32 unknownf5c;                  // Inferred role: custom voice flags; original member name unknown.
@@ -898,9 +900,12 @@ public:
   u64 unknownf92_1 : 1; // Role and original member name unknown.
   u64 unknownf92_2 : 1; // Role and original member name unknown.
   u64 unknownf92_3 : 1; // Inferred role: the weapon was mounted in this update; original member name unknown.
-  u64 : 2;
+  u64 unknownf92_4 : 1; // Role and original member name unknown.
+  u64 : 1;
   u64 unknownf92_6 : 1; // Inferred role: the kizuna is at its maximum stage; original member name unknown.
-  u64 : 7;
+  u64 : 5;
+  u64 unknownf93_4 : 1; // Role and original member name unknown.
+  u64 : 1;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
   u64 unknownf93_7 : 1; // Role and original member name unknown.
   u64 : 1;
@@ -908,7 +913,8 @@ public:
   u64 unknownf94_2 : 1; // Role and original member name unknown.
   u64 unknownf94_3 : 1; // Role and original member name unknown.
   u64 unknownf94_4 : 1; // Role and original member name unknown.
-  u64 : 3;
+  u64 : 2;
+  u64 unknownf94_7 : 1; // Role and original member name unknown.
   u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
   u64 unknownf95_1 : 1; // Inferred role: battle face shown; original member name unknown.
   u64 unknownf95_2 : 1; // Inferred role: one shot rim bloom played; original member name unknown.
@@ -979,7 +985,8 @@ public:
   u32 unknown1105_4 : 4;  // Role and original member name unknown.
   u32 unknown1106_0 : 1;  // Role and original member name unknown.
   u32 unknown1106_1 : 2;  // Role and original member name unknown.
-  u32 unknown1106_3 : 2;  // Role and original member name unknown.
+  u32 unknown1106_3 : 1;  // Role and original member name unknown.
+  u32 unknown1106_4 : 1;  // Role and original member name unknown.
   u32 unknown1106_5 : 1;  // Role and original member name unknown.
   u32 unknown1106_6 : 1;  // Role and original member name unknown.
   u32 unknown1106_7 : 1;  // Role and original member name unknown.

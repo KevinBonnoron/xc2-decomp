@@ -70,6 +70,7 @@
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/vector.h"
+#include "navi/nvmsh_ac_obj.h"
 
 namespace btl {
 
@@ -3312,6 +3313,7 @@ void BattleCharacter::InitializeAttackData(bool isReset) {
     unknown1105_0 = 0;
     unknown1105_4 = 0;
     unknown1106_3 = 0;
+    unknown1106_4 = 0;
     unknown1106_5 = 0;
     unknown1106_6 = 0;
     unknown1106_7 = 0;
@@ -6343,6 +6345,87 @@ bool BattleCharacter::GetObjectNearPosition(gf::GF_OBJ_HANDLE *handle, gf::GF_OB
     *targetPosition = second;
   }
   return true;
+}
+
+void BattleCharacter::NotifyBattleEnd() {
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  parameter->BattleEnd();
+  m_battle = false;
+  if (unknown170 != nullptr) {
+    unknown170->unknown10 &= ~2;
+  }
+
+  gf::GfComCollider *collider = GetObject()->getComponent<gf::GfComCollider>();
+  fw::ColiObject *coli = collider->unknown001();
+  if (coli != nullptr) {
+    coli->clearState(static_cast<fw::ColiState>(3));
+    coli->setAdsorption(unknown104);
+  }
+
+  if (m_player) {
+    if (!IsBlade() && gf::GfMountManager::getMountType(unknown118, gf::GFATTACH_UNKNOWN_0) != gf::OPTMNT_UNKNOWN_2) {
+      gf::GfMountManager::execMount(unknown118, gf::GFATTACH_UNKNOWN_0, gf::OPTMNT_UNKNOWN_2);
+      gf::GfObjUtil::resetWeaponMotion(unknown118, gf::OPTMNT_UNKNOWN_FFFFFFFF);
+      unknownf92_4 = true;
+    }
+    unknownf48 = 1.0f;
+  }
+  unknownf8e_6 = false;
+
+  DeleteKizunaLinkEffect();
+  DeleteKizunaAuraEffect();
+  SetAction(ACTION_ID_UNKNOWN_0, false, false, 0, 0.0f);
+  unknowndb4_0 = 0x7f;
+  unknowndb4_7 = 1;
+  unknowndb5 = 0;
+  unknowndc0_0 = 0;
+  unknownf7c = ANIMATION_INVALID;
+  ResetDelayVoice();
+  unknownc60 = "";
+  unknown10d4 = -1.0f;
+  unknown10db = 0;
+
+  u32 limit = 0;
+  if (parameter->unknown5a4 != 0) {
+    limit = parameter->GetMaxHP() * (parameter->unknown5a4 * 0.01f);
+  }
+  gf::GfObjUtil::setLimitHP(unknown118, limit);
+
+  if (unknownf77_1 == 3) {
+    gf::GF_OBJ_HANDLE *blade = unknown002(this)->unknown10;
+    int type = 3;
+    if (!BattleGlobal::get()->unknown65e1_2) {
+      type = BattleGlobal::get()->unknown65dc;
+    }
+    BladeChangeManager::get()->StartBladeChange(unknown118, blade, type, 5, false);
+  }
+
+  if (IsControlCharacter() && !BattleGlobal::get()->unknown65de_0) {
+    TalkManager::get()->unknown1577 = false;
+  }
+  unknown11d0 = 0.0f;
+  unknowncd0 = 0.0f;
+  unknownf8d_3 = false;
+  unknownf93_4 = false;
+  unknownf93_7 = false;
+  unknownf94_7 = false;
+  unknownf95_3 = false;
+  unknownf77_1 = 0;
+  unknownf82 = 0;
+  unknown1106_3 = 0;
+  unknown1106_5 = 0;
+  unknown1107_4 = 0;
+  unknownf95_4 = false;
+  ResetAlphaAnimation();
+  for (f32 &rate : unknownf2c) {
+    rate = 1.0f;
+  }
+  ResetHateRingData();
+  CancelButtonChallenge();
+  unknownccc = 0.0f;
+  unknownf93_6 = false;
+  SetAnimationSpeed(1.0f);
+  ReflectAnimationSpeed();
 }
 
 } // namespace btl
