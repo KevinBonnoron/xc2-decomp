@@ -549,6 +549,7 @@ public:
   void ResetHate();
   void SetAction(ACTION_ID actionId, bool, bool, int, f32);
   void AttackProc(const ARTS_SLOT_DATA &slot, const ARTS_DATA &arts, int, gf::GF_OBJ_HANDLE *target, const mm::Vec3 *, const mm::Vec3 *, u32, bool);
+  void AttackTimingRactProc(const ARTS_DATA &data, int hit, gf::GF_OBJ_HANDLE *target, u32 attack);
   u8 CheckAttackPosition(gf::GF_OBJ_HANDLE *handle, bool, bool *) const;
   bool IsBattle() const;
   void DeleteKizunaAuraEffect();
@@ -1119,7 +1120,7 @@ public:
   u8 unknown10c9_5 : 2;   // Role and original member name unknown.
   u8 unknown10c9_7 : 1;   // Inferred role: the chain of an arts succeeded; original member name unknown.
   u8 _10ca[0x10cc - 0x10ca];
-  f32 unknown10cc; // Role and original member name unknown.
+  u32 unknown10cc; // Inferred role: attack id; original member name unknown.
   f32 unknown10d0; // Role and original member name unknown.
   f32 unknown10d4; // Role and original member name unknown.
   u8 _10d8[0x10db - 0x10d8];
@@ -1145,7 +1146,8 @@ public:
   u32 unknown1105_0 : 4;  // Role and original member name unknown.
   u32 unknown1105_4 : 4;  // Role and original member name unknown.
   u32 unknown1106_0 : 1;  // Role and original member name unknown.
-  u32 unknown1106_1 : 2;  // Role and original member name unknown.
+  u32 unknown1106_1 : 1;  // Inferred role: the damage of the first timing is decided; original member name unknown.
+  u32 unknown1106_2 : 1;  // Inferred role: the last hit of the attack passed; original member name unknown.
   u32 unknown1106_3 : 1;  // Role and original member name unknown.
   u32 unknown1106_4 : 1;  // Role and original member name unknown.
   u32 unknown1106_5 : 1;  // Role and original member name unknown.

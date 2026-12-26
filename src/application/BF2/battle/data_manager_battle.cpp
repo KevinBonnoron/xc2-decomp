@@ -1,6 +1,7 @@
 #include "battle/data_manager_battle.h"
 
 #include "battle/battle_global.h"
+#include "battle/btl_system_balance_access.h"
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
@@ -12,6 +13,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
@@ -19,6 +21,7 @@
 #include "gf/menu/object/gf_menu_obj_party_status.h"
 #include "gf/object/gf_obj_handle.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace btl {
@@ -119,6 +122,47 @@ void DataManager::UpdateCacheID(const ARTS_DATA *cache) const {
   case ARTS_DATA::DATA_TYPE_BLADE_SPECIAL:
     unknown002(unknownec00, unknownec28, cache, age);
     break;
+  }
+}
+
+void DataManager::FluctuatePartyGauge(int value, int partyId) {
+  f32 gauge;
+  bool isRevise = false;
+  if (value < 10000) {
+    gauge = static_cast<s16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_PARTY_GAUGE), "Param", value, 5));
+    if (value == 5) {
+      f32 bonus = gf::GfGameManager::getOwnerBonus()->unknown00[12] * 0.01f;
+      mm::clampRef(bonus, 0.0f, 1.0f);
+      gauge *= 1.0f / (bonus + 1.0f);
+    } else {
+      isRevise = true;
+    }
+  } else {
+    const f32 gauges[] = {-100.0f, -300.0f, 300.0f, 300.0f};
+    int index = value - 10000;
+    gauge = index >= 0 && index < 4 ? gauges[index] : -300.0f;
+  }
+  AddPartyGauge(gauge, partyId, isRevise);
+}
+
+void DataManager::AddPartyGauge(f32 value, int partyId, bool isNotify) {
+  if (value > 0.0f && partyId >= 0 && partyId < PARTY_COUNT) {
+    value += GetPouchBuffParam(5, partyId) * 0.01f * value;
+  }
+
+  int gauge = gf::GfGameParty::getPartyGauge();
+  if (isNotify) {
+    int level = gauge / 100;
+    const BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+    f32 rate = balance->unknown86[mm::min(2, level)] * 0.01f;
+    value *= rate;
+  }
+
+  f32 total = value + unknown1328c;
+  int add = total;
+  unknown1328c = total - add;
+  if (add != 0) {
+    SetPartyGauge(gauge + add, isNotify);
   }
 }
 

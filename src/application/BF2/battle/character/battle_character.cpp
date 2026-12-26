@@ -15,6 +15,7 @@
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
+#include "battle/effect/effect_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/hate_ring_manager.h"
 #include "battle/misc_battle.h"
@@ -25,6 +26,7 @@
 #include "bdat.h"
 #include "framework/coli/coli_object.h"
 #include "framework/effect/effect_manager.h"
+#include "framework/effect/effect_point.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/message/message_manager.h"
 #include "framework/navi/navi_manager.h"
@@ -61,8 +63,10 @@
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "ml/dev_pad.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/bitflag.h"
@@ -1656,16 +1660,16 @@ gf::GF_OBJ_HANDLE *BattleCharacter::GetWeaponObjectHandle(bool isAlternate) cons
   }
 
   const mm::mtl::FixedArray<gf::GF_OBJ_HANDLE *, 10> &handles = weapon->getCurrentHandles();
-  if (isAlternate) {
-    gf::GF_OBJ_HANDLE *handle = handles[1];
+  if (!isAlternate) {
+    gf::GF_OBJ_HANDLE *handle = handles[0];
     if (handle == gf::unknown020) {
-      handle = handles[0];
+      handle = handles[1];
     }
     return handle;
   }
-  gf::GF_OBJ_HANDLE *handle = handles[0];
+  gf::GF_OBJ_HANDLE *handle = handles[1];
   if (handle == gf::unknown020) {
-    handle = handles[1];
+    handle = handles[0];
   }
   return handle;
 }
@@ -3733,6 +3737,162 @@ bool BattleCharacter::IsSuperArmor(int level) const {
   return true;
 }
 
+void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DATA &data, int hit) {
+  if (!unknown1106_1) {
+    unknown1106_1 = data.unknown05_3 != 0 ? data.unknown30[hit].unknown01 != 0 : true;
+  }
+
+  bool isFinish = true;
+  bool isFinishNow = false;
+  if (!unknown1106_2) {
+    int isLastHit = unknown1106_2;
+    int lastLoop = data.unknown0b_4 == 0 ? 0 : data.unknown0b_4 - 1;
+    if (!unknownf91_1 || unknownf80 >= lastLoop) {
+      bool isOwnAttack = true;
+      if (data.unknown02_6 == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL) {
+        isOwnAttack = SpAttackManager::get()->IsLastAttackDriver(unknown118) == IsDriver();
+      }
+      if (isOwnAttack) {
+        isLastHit = hit >= (data.unknown05_3 != 0 ? data.unknown18_3 : data.unknown09_3 - 1);
+      }
+    } else {
+      isLastHit = false;
+    }
+    if (!isLastHit) {
+      unknown10d0 = -1.0f;
+    } else {
+      unknown10d0 = GetChainSec();
+      isFinishNow = true;
+    }
+    unknown1106_2 = isFinishNow;
+    isFinish = isFinishNow;
+  }
+
+  AttackTimingRactProc(data, hit, unknown128, unknown10cc);
+
+  if (data.unknown10_0 != 0 && BattleGlobal::get()->IsShootBullet(unknown10cc)) {
+    if (data.GetHitWeightRate(hit) > 0.0f) {
+      int effectType = data.unknown13_4;
+      int effect = data.unknown30[hit].unknown03;
+      gf::GF_OBJ_HANDLE *handle;
+      gf::GfComEffectCaster *caster = nullptr;
+      if (effectType != 0) {
+        bool isAlternate = effect > 100;
+        handle = GetWeaponObjectHandle(isAlternate);
+        gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
+        if (obj != nullptr) {
+          caster = obj->getComponent<gf::GfComEffectCaster>();
+        }
+        if (caster == nullptr) {
+          gf::GF_OBJ_HANDLE *other = GetWeaponObjectHandle(!isAlternate);
+          obj = gf::GfObjUtil::getObj(other);
+          if (obj != nullptr) {
+            caster = obj->getComponent<gf::GfComEffectCaster>();
+            if (caster != nullptr) {
+              handle = other;
+            }
+          }
+        }
+      } else {
+        handle = unknown118;
+        gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
+        if (obj != nullptr) {
+          caster = obj->getComponent<gf::GfComEffectCaster>();
+        }
+      }
+
+      if (caster != nullptr) {
+        const CharacterParameter *parameter = GetCharacterParameterConst(false);
+        mm::Vec3 position;
+        mm::Vec3 direction;
+        bool isFound = false;
+        fw::EffectPoint *point = caster->getEffectPoint();
+        if (point != nullptr) {
+          static const char *const EFFECT_POINT_NAMES[] = {"EFP_ATK_%03d", "EFP_MZL_%03d", "EFP_WPN_%03d"};
+          mm::mtl::FixStr<32> name;
+          name.format(EFFECT_POINT_NAMES[effectType], effect);
+          int index = point->getPointIndex(name.c_str());
+          if (index >= 0 && index < point->getPointCount()) {
+            const mm::Mat44 &matrix = point->getPointTransform(index);
+            mm::Vec3 offset = matrix.unknown004();
+            mm::Vec3 axis(matrix.rows[2][0], matrix.rows[2][1], matrix.rows[2][2]);
+            gf::GfObjAcc acc(gf::GfObjUtil::getObj(handle));
+            const fw::Transform &transform = acc.getWorldTransform();
+            transform.unknown10.unknown006(offset, position);
+            transform.unknown10.unknown006(axis, direction);
+            mm::Vec3 objPosition;
+            Misc::GetObjectTransform(handle, objPosition, Misc::TRANS_TYPE_POSITION);
+            position += objPosition;
+            isFound = true;
+          }
+        }
+        if (!isFound) {
+          position = unknown10;
+          position.y += parameter->unknown30 * 0.6f;
+          f32 x = parameter->unknown2c * unknown50.x;
+          f32 z = parameter->unknown2c * unknown50.z;
+          position.x += x;
+          position.z += z;
+          direction = unknown50;
+        }
+
+        int attr = GetArtsAttr(data, unknown10cc);
+        EffectManager::get()->CreateBullet(slot.unknown01_6, data, hit, unknown10cc, attr, unknown118, unknown128, position, direction, isFinish);
+
+        u32 bulletEffect = data.unknown11_4;
+        if (bulletEffect != 0) {
+          u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BULLET_EFFECT);
+          int seType = GetSeType(static_cast<u16>(Bdat::getValCheck(bdat, "MuzSePack", bulletEffect, 2)), attr);
+          if (seType != 0) {
+            u8 number = Bdat::getValCheck(bdat, "MuzSeSlot", bulletEffect, 1);
+            if (number) {
+              PlaySE(static_cast<BTL_SE>(seType), static_cast<int>(number), &position, true);
+            }
+          }
+        }
+      }
+    }
+  } else {
+    AttackProc(slot, data, hit, unknown128, nullptr, nullptr, 0, true);
+  }
+
+  if (m_player && IsBlade() && unknownf92_2 && unknownf2c[6] > 0.0f) {
+    gf::GfWeapon *weapon = GetWeaponInfo();
+    if (weapon != nullptr) {
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_RSC_PC_WPN);
+      for (int i = 0; i < 2; i++) {
+        u32 rsc = i == 0 ? weapon->getRscRight() : weapon->getRscLeft();
+        gf::GF_OBJ_HANDLE *handle = weapon->getCurrentHandles()[i];
+        if (rsc != 0 && handle != gf::unknown020 && Bdat::getFlagVal(bdat, "Flag", rsc, "SpMuz") != 0) {
+          gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
+          if (obj != nullptr) {
+            gf::GfComEffectCaster *caster = obj->getComponent<gf::GfComEffectCaster>();
+            if (caster != nullptr) {
+              gf::GfComEffectCaster::EffectSetUp setup;
+              setup.unknown28 = "cmn_000_026";
+              setup.unknown44 = i == 0 ? 3 : 5;
+              caster->effectStart(setup, nullptr);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (isFinishNow) {
+    if (IsControlCharacterGroup()) {
+      if (slot.unknown01_3 == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL || (slot.unknown01_3 == ARTS_DATA::DATA_TYPE_BLADE && slot.unknown01_6 == 2)) {
+        int attr = GetArtsAttr(data, unknown10cc);
+        if (attr >= 1 && attr <= 8) {
+          static const u32 VIBRATION[] = {14, 23, 19, 7, 6, 11, 10, 8};
+          fw::PadManager::playVibration(ml::PadVibrationInfo(VIBRATION[attr - 1]));
+        }
+      }
+    }
+    SatisfyEnhanceCondition(356, 0, 0.0f, nullptr, true);
+  }
+}
+
 void BattleCharacter::ActionCommandIdle(const ActionCommand *command, ActionCommand::COMMAND_TYPE type) {
   switch (type) {
   case ActionCommand::COMMAND_TYPE_MOVE_DIR_RATE:
@@ -3868,7 +4028,7 @@ void BattleCharacter::InitializeAttackData(bool isReset) {
     unknown10d4 = -1.0f;
     unknown10db = 0;
     unknown1103 = 0;
-    unknown10cc = 0.0f;
+    unknown10cc = 0;
     unknown10d0 = -1.0f;
     unknown10e4 = 0.0f;
     unknown10e8 = 0.0f;
@@ -3900,6 +4060,7 @@ void BattleCharacter::InitializeAttackData(bool isReset) {
   unknown10f8 = 0;
   unknown1106_0 = 0;
   unknown1106_1 = 0;
+  unknown1106_2 = 0;
   unknown1107_0 = 0;
   unknown1105_17 = 0;
 }
@@ -6080,7 +6241,8 @@ bool BattleCharacter::CheckAttackTiming(int start, int end) {
   }
   int hitCount = data.unknown09_3;
   if (hitCount == 0) {
-    unknown1106_1 = 3;
+    unknown1106_1 = 1;
+    unknown1106_2 = 1;
   }
   if (unknown10fb >= hitCount) {
     return false;

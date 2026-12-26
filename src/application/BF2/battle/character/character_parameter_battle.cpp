@@ -571,6 +571,45 @@ bool CharacterParameter::SetBuff(int buff, f32 rate, f32 time, const mm::Vec3 *p
   return true;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: sets the overwrite fight combo of an arts effect. User: CharacterParameter::SetArtsEffect (0x7100065470). Written in the function, a switch which only picks the combo becomes a lookup table
+// and an if chain tests the values in another order: tried 6 orders of the chain, 6 of the switch, locals of 5 types, a return in the default case and a fallthrough (about 40 forms).
+static void startOverwriteFightCombo(CharacterParameter *parameter, int effect) {
+  int combo;
+  switch (effect) {
+  case 11:
+    combo = 1;
+    break;
+  case 8:
+    combo = 2;
+    break;
+  case 12:
+    combo = 3;
+    break;
+  default:
+    return;
+  }
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO);
+  parameter->unknownd8.unknown00 = combo;
+  parameter->unknownd8.unknown02 = Bdat::getValCheck(bdat, "BaseNum", combo, 2);
+  f32 time = static_cast<u16>(Bdat::getValCheck(bdat, "BaseTime", combo, 2));
+  parameter->unknownd8.unknown10 = 1.0f;
+  parameter->unknownd8.unknown08 = time;
+  parameter->unknownd8.unknown0c = time;
+  parameter->unknown5e0_1 = combo != 3;
+}
+
+void CharacterParameter::SetArtsEffect(int effect) {
+  if (unknown5a7Data.m_perfectAvoid == 16 && effect != 16) {
+    unknown50 = 0;
+  }
+  unknownd8.unknown001();
+  unknown5e0_1 = false;
+  startOverwriteFightCombo(this, effect);
+  unknown5a7Data.m_perfectAvoid = effect;
+}
+
 void CharacterParameter::ClearBuff(int buff, bool isEnd) {
   f32 rest = FLT_MAX;
   int count = unknown598;

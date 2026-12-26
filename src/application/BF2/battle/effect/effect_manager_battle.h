@@ -20,6 +20,8 @@ struct GF_OBJ_HANDLE;
 
 namespace btl {
 
+struct ARTS_DATA;
+
 constexpr int EFFECT_DATA_COUNT = 100;
 constexpr int REGISTER_DATA_COUNT = 30;
 
@@ -79,6 +81,8 @@ public:
   void DeleteAllEffect();
   EffectObject *GetEffect(u32 id);
   u32 CreateEffect(EXCLUSION_TYPE type);
+  void CreateBullet(int slot, const ARTS_DATA &data, int hit, u32 attack, int attr, gf::GF_OBJ_HANDLE *attacker, gf::GF_OBJ_HANDLE *target, const mm::Vec3 &position, const mm::Vec3 &direction,
+                    bool isFinish);
   bool IsExistChrHitEffect(gf::GF_OBJ_HANDLE *handle) const;
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
