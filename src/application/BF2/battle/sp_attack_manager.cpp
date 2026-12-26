@@ -19,6 +19,7 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_arts_movie.h"
 #include "gf/game/gf_game_trinity_attack.h"
+#include "gf/gf_allocator.h"
 #include "gf/object/component/pc/gf_pc_property_battle.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -53,29 +54,28 @@ void SpAttackManager::PROC_DATA::Reset() {
     gf::GfTrinityAttack::destroy();
     unknown08 = nullptr;
   }
-  // The assignment order reproduces the game's store schedule.
+  unknown10 = gf::unknown020;
+  unknown18 = gf::unknown020;
+  unknown20 = gf::unknown020;
+  unknown50 = 0;
+  unknown40 = 0;
+  unknown44 = 0;
+  unknown48 = 0;
+  unknown4a = 0;
+  unknown4c = 0;
   unknown5c_0 = 0;
   unknown5c_1 = 0;
   unknown5c_2 = 0;
   unknown5c_4 = 0;
   unknown5c_5 = 0;
   unknown5c_6 = 0;
-  unknown50 = 0;
-  unknown10 = gf::unknown020;
-  unknown18 = gf::unknown020;
-  unknown28 = 0;
-  unknown30 = 0;
-  unknown38 = 0;
-  unknown40 = 0;
-  unknown44 = 0;
-  unknown48 = 0;
-  unknown4a = 0;
-  unknown4c = 0;
-  unknown20 = gf::unknown020;
+  for (int i = 0; i < 3; i++) {
+    unknown28[i] = nullptr;
+  }
   memset(&unknown54, 0, sizeof(unknown54));
-  unknown53 = 0;
   unknown51 = -1;
   unknown52 = 0;
+  unknown53 = 0;
 }
 
 bool SpAttackManager::PROC_DATA::IsRegister(gf::GF_OBJ_HANDLE *handle) const {
@@ -96,6 +96,18 @@ bool SpAttackManager::PROC_DATA::IsRegister(gf::GF_OBJ_HANDLE *handle) const {
 
 SpAttackManager::~SpAttackManager() {}
 
+void SpAttackManager::Create() {
+  SpAttackManager *manager = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SpAttackManager();
+  manager->Initialize();
+}
+
+void SpAttackManager::Initialize() {
+  for (int i = 0; i < 5; i++) {
+    unknown28[i].Reset();
+  }
+  unknown208 = 0;
+}
+
 void SpAttackManager::Destroy() {
   if (get() != nullptr) {
     delete get();
@@ -103,6 +115,13 @@ void SpAttackManager::Destroy() {
 }
 
 void SpAttackManager::Finalize() {}
+
+void SpAttackManager::NotifyMapChange() {
+  for (int i = 0; i < 5; i++) {
+    unknown28[i].Reset();
+  }
+  unknown208 = 0;
+}
 
 void SpAttackManager::DeleteCamera(bool isFade) {
   if (unknown08.get() != nullptr) {

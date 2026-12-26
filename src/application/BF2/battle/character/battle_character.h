@@ -724,6 +724,7 @@ public:
   void GetMoveDataPerSec(mm::Vec3 &moveData) const;
   void SetAnimationSpeed(f32 speed);
   void SetBattleFace(bool isEnable, f32 time);
+  void SetAnimationMoveDistance(f32 distance);
   f32 GetAnimationMoveDistance();
   void SetIKData(const ARTS_DATA &data);
   void StrikeDamageProc();
@@ -1060,7 +1061,7 @@ public:
   u64 unknownf92_6 : 1; // Inferred role: the kizuna is at its maximum stage; original member name unknown.
   u64 : 3;
   u64 unknownf93_2 : 1; // Inferred role: fall death of an enemy; original member name unknown.
-  u64 : 1;
+  u64 unknownf93_3 : 1; // Inferred role: the hit took the whole HP; original member name unknown.
   u64 unknownf93_4 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.

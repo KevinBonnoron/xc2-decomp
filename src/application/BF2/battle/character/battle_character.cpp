@@ -1711,6 +1711,15 @@ gf::GfComProperty *BattleCharacter::GetComPropertyConst() const {
   return obj->getComponent<gf::GfComProperty>();
 }
 
+// Inferred role: effect caster of an object, nullptr without the object; original name unknown.
+static inline gf::GfComEffectCaster *unknown046(gf::GF_OBJ_HANDLE *handle) {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
+  if (obj == nullptr) {
+    return nullptr;
+  }
+  return obj->getComponent<gf::GfComEffectCaster>();
+}
+
 gf::GfComEffectCaster *BattleCharacter::GetEffectCaster() {
   gf::GfObj *obj = GetObject();
   if (obj == nullptr) {
@@ -1745,11 +1754,7 @@ gf::GfComEffectCaster *BattleCharacter::GetWeaponEffectCaster() {
     return nullptr;
   }
 
-  gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
-  if (obj == nullptr) {
-    return nullptr;
-  }
-  return obj->getComponent<gf::GfComEffectCaster>();
+  return unknown046(handle);
 }
 
 int BattleCharacter::GetDriverType() const {
@@ -1960,6 +1965,29 @@ void BattleCharacter::GetMoveDataPerSec(mm::Vec3 &moveData) const {
 
 void BattleCharacter::SetAnimationSpeed(f32 speed) { m_animationSpeed = speed; }
 
+void BattleCharacter::SetAnimationMoveDistance(f32 distance) {
+  ANIMATION_MOVE_DISTANCE_DATA *entry = nullptr;
+  bool isSearch = true;
+  for (int i = 0; i < 20 && isSearch; i++) {
+    bool isEmpty = unknownce4[i].unknown00 == ANIMATION_INVALID;
+    if (isEmpty) {
+      entry = &unknownce4[i];
+    }
+    isSearch = !isEmpty;
+  }
+  if (entry == nullptr) {
+    for (int i = 19; i > 0; i--) {
+      const ANIMATION_MOVE_DISTANCE_DATA &source = unknownce4[i - 1];
+      unknownce4[i] = source;
+    }
+    entry = &unknownce4[0];
+  }
+  entry->unknown00 = unknownf7c;
+  entry->unknown04 = unknowncb0;
+  entry->unknown06 = unknowncb4;
+  entry->unknown02 = static_cast<int>(distance * 100.0f);
+}
+
 f32 BattleCharacter::GetAnimationMoveDistance() {
   int param0 = unknowncb0;
   int param1 = unknowncb4;
@@ -2121,6 +2149,42 @@ void BattleCharacter::NotifyDirectDamage(const DIRECT_DAMAGE_DATA &data) {
   if (type == 13) {
     unknownf94_3 = false;
     unknownf94_4 = true;
+  }
+}
+
+void BattleCharacter::NotifySufferDamage(const gf::MsgObjectNotifyDamage &message) {
+  if (message.m_msgObjectDamage->unknown2e) {
+    unknown1106_3 = true;
+  } else if (m_battle) {
+    unknownf94_7 = true;
+  }
+  const gf::MsgObjectDamage *damage = message.m_msgObjectDamage;
+  if (damage->unknown00 != gf::MSG_OBJECT_UNKNOWN_16777266) {
+    return;
+  }
+  if (!m_player && !m_battle) {
+    u8 current = unknown1105_0;
+    int reaction = damage->unknown2a;
+    if (current == 0 || IsPriorityReaction(reaction, current) || (unknown1105_0 == damage->unknown2a && damage->unknown2b > unknown1105_4)) {
+      unknown10ec = 1.0f;
+      unknown1105_0 = damage->unknown2a;
+      unknown1105_4 = damage->unknown2b;
+    }
+  }
+  if (damage->unknown10 == 1) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter != nullptr) {
+      u32 maxHp = parameter->GetMaxHP();
+      if (damage->unknown08 >= maxHp) {
+        unknownf93_3 = true;
+      }
+    }
+  }
+  if (unknownf94_3) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter != nullptr && parameter->GetHP() == 1) {
+      unknownf94_4 = true;
+    }
   }
 }
 
@@ -3775,17 +3839,14 @@ void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DA
       int effectType = data.unknown13_4;
       int effect = data.unknown30[hit].unknown03;
       gf::GF_OBJ_HANDLE *handle;
-      gf::GfComEffectCaster *caster = nullptr;
+      gf::GfComEffectCaster *caster;
       if (effectType != 0) {
         bool isAlternate = effect > 100;
         handle = GetWeaponObjectHandle(isAlternate);
-        gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
-        if (obj != nullptr) {
-          caster = obj->getComponent<gf::GfComEffectCaster>();
-        }
+        caster = unknown046(handle);
         if (caster == nullptr) {
           gf::GF_OBJ_HANDLE *other = GetWeaponObjectHandle(!isAlternate);
-          obj = gf::GfObjUtil::getObj(other);
+          gf::GfObj *obj = gf::GfObjUtil::getObj(other);
           if (obj != nullptr) {
             caster = obj->getComponent<gf::GfComEffectCaster>();
             if (caster != nullptr) {
@@ -3795,10 +3856,7 @@ void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DA
         }
       } else {
         handle = unknown118;
-        gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
-        if (obj != nullptr) {
-          caster = obj->getComponent<gf::GfComEffectCaster>();
-        }
+        caster = unknown046(handle);
       }
 
       if (caster != nullptr) {
@@ -3864,15 +3922,12 @@ void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DA
         u32 rsc = i == 0 ? weapon->getRscRight() : weapon->getRscLeft();
         gf::GF_OBJ_HANDLE *handle = weapon->getCurrentHandles()[i];
         if (rsc != 0 && handle != gf::unknown020 && Bdat::getFlagVal(bdat, "Flag", rsc, "SpMuz") != 0) {
-          gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
-          if (obj != nullptr) {
-            gf::GfComEffectCaster *caster = obj->getComponent<gf::GfComEffectCaster>();
-            if (caster != nullptr) {
-              gf::GfComEffectCaster::EffectSetUp setup;
-              setup.unknown28 = "cmn_000_026";
-              setup.unknown44 = i == 0 ? 3 : 5;
-              caster->effectStart(setup, nullptr);
-            }
+          gf::GfComEffectCaster *caster = unknown046(handle);
+          if (caster != nullptr) {
+            gf::GfComEffectCaster::EffectSetUp setup;
+            setup.unknown28 = "cmn_000_026";
+            setup.unknown44 = i == 0 ? 3 : 5;
+            caster->effectStart(setup, nullptr);
           }
         }
       }
@@ -6150,12 +6205,9 @@ void BattleCharacter::KizunaAuraEffectProc() {
     fw::EffectManager *manager = fw::EffectManager::get();
     if (unknown130[EFFECT_ID_KIZUNA_AURA] == 0) {
       unknown130[EFFECT_ID_KIZUNA_AURA] = manager->create("cmn_000_011", nullptr, true);
-      gf::GfObj *obj = gf::GfObjUtil::getObj(unknown118);
-      if (obj != nullptr) {
-        gf::GfComEffectCaster *caster = obj->getComponent<gf::GfComEffectCaster>();
-        if (caster != nullptr) {
-          caster->setCaster(unknown130[EFFECT_ID_KIZUNA_AURA]);
-        }
+      gf::GfComEffectCaster *caster = unknown046(unknown118);
+      if (caster != nullptr) {
+        caster->setCaster(unknown130[EFFECT_ID_KIZUNA_AURA]);
       }
     }
     if (unknown130[EFFECT_ID_KIZUNA_AURA] != 0) {
