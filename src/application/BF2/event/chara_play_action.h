@@ -20,10 +20,13 @@ struct GF_OBJ_HANDLE;
 namespace event {
 
 class CharaDysUpdater;
+class CharaSetIdle;
 
 class CharaPlayAction : public ICmd {
+  friend class CharaObj;
+
 public:
-  CharaPlayAction() : unknown08(0), unknown10(gf::unknown020), unknown18(nullptr), m_charaDysUpdater(nullptr), unknown28(0), unknown30(0), unknown34(-1.0f) {}
+  CharaPlayAction() : unknown08(0), unknown10(gf::unknown020), unknown18(nullptr), m_charaDysUpdater(nullptr), m_charaSetIdle(nullptr), unknown30(0), unknown34(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: message flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: keep flag; original name unknown.
@@ -89,7 +92,7 @@ private:
   gf::GF_OBJ_HANDLE *unknown10;       // Inferred role: handle; original member name unknown.
   gf::GfEvtModel *unknown18;          // Inferred role: model; original member name unknown.
   CharaDysUpdater *m_charaDysUpdater; // Inferred role: dys; original member name unknown.
-  u64 unknown28;                      // Role and original member name unknown; zeroed by the constructor (0x71000bd624).
+  CharaSetIdle *m_charaSetIdle;       // Inferred role: idle; original member name unknown (type-derived); zeroed by the constructor (0x71000bd624).
   int unknown30;                      // Inferred role: type; original member name unknown.
   f32 unknown34;                      // Inferred role: life; original member name unknown.
   const char *unknown38;              // Inferred role: name; original member name unknown.

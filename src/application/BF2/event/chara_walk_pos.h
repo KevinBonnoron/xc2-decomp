@@ -16,6 +16,8 @@ class CharaDysUpdater;
 class CharaIKUpdater;
 
 class CharaWalkPos : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaWalkPos() : unknown08(gf::unknown020), m_charaIKUpdater(nullptr), m_charaDysUpdater(nullptr), unknown20(0), unknown24(0), unknown28(0) {}
   virtual RESULT update(const Param &param);

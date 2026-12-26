@@ -19,6 +19,8 @@ class CharaPlayFacial;
 class CharaWeightPlayer;
 
 class CharaPlayTalk : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaPlayTalk() : unknown08(0), unknown10(gf::unknown020), m_charaPlayFacial(nullptr), m_charaWeightPlayer(nullptr), unknown28(-1.0f), unknown2c(0), unknown30(0.0f) {}
   enum {

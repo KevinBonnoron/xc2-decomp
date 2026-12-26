@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "event/chara_tar_util.h"
 #include "event/i_cmd.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_vec2.h"
@@ -30,6 +31,18 @@ public:
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: loop flag; original name unknown.
     FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: blends the lens when the wink ends; original name unknown.
   };
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Sets up the command for CharaObj::initModel (0x71000c0b44); written out there it gives 926 instructions and 16 other blocks.
+  void setup(gf::GF_OBJ_HANDLE *handle, CharaPlayFacial *playFacial, CharaWinkPlayer *winkPlayer, CharaLensPlayer *lensPlayer, IAttachActor *attachActor) {
+    mm::Vec3 eyeVec = CharaTarUtil::getCharaDefaultEyeVec(handle);
+    unknown10 = handle;
+    m_charaPlayFacial = playFacial;
+    m_charaWinkPlayer = winkPlayer;
+    m_charaLensPlayer = lensPlayer;
+    m_iAttachActor = attachActor;
+    unknown40 = eyeVec;
+  }
 
   virtual void init();
   void update();

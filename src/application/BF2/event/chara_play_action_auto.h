@@ -21,6 +21,8 @@ namespace event {
 class CharaDysUpdater;
 
 class CharaPlayActionAuto : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaPlayActionAuto() : unknown08(0), unknown10(gf::unknown020), m_charaDysUpdater(nullptr), unknown20(-1.0f) {}
   enum {

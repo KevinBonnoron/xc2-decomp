@@ -7,6 +7,7 @@
 #include "event/alpha_obj.h"
 #include "event/attach_actor_base.h"
 #include "event/attach_actor_cs.h"
+#include "event/attach_actor_gf.h"
 #include "event/chara_facial_util.h"
 #include "event/chara_manager.h"
 #include "event/chara_util.h"
@@ -16,7 +17,9 @@
 #include "event/group_manager.h"
 #include "event/i_attach_actor.h"
 #include "event/light_manager.h"
+#include "event/manager.h"
 #include "event/mdlstm_manager.h"
+#include "event/memory_manager.h"
 #include "event/model_manager.h"
 #include "event/model_obj.h"
 #include "event/model_util.h"
@@ -24,7 +27,9 @@
 #include "event/skip_manager.h"
 #include "event/tar_axis.h"
 #include "fw/fw_transform.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/event/gf_evt_model.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -34,6 +39,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/singleton.h"
+#include "mtl/alloc_handle.h"
 
 namespace event {
 
@@ -346,6 +352,198 @@ void CharaObj::renderLens() { m_charaLensPlayer.render(m_pos, m_eyeOffset); }
 void CharaObj::renderWeight() { m_charaWeightPlayer.render(m_pos, m_eyeOffset); }
 
 void CharaObj::renderIK() { m_charaIKUpdater.render(m_pos, m_eyeOffset); }
+
+// 0x71000c0b44, 927 instructions. Every state which set up its actor sets the flag and returns itself; the duplicates are
+// merged after scheduling.
+void CharaObj::initModel() {
+  switch (unknownca4) {
+  case STATE_UNKNOWN_1: {
+    if (unknownd40 == gf::unknown020) {
+      Manager::get()->failureSkip();
+      break;
+    }
+    gf::GfObj *obj = gf::GfObjUtil::getObj(unknownd40);
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorGf(m_name.c_str(), unknownd40);
+    unknownca0.set(FLAG_UNKNOWN_0, true);
+    m_charaIKUpdater.create(unknownd40);
+    m_charaWeightPlayer.create(unknownd40, this);
+    m_charaTarPlayer.create(unknownd40, &m_charaIKUpdater);
+    m_charaTarPlayerMot.create(unknownd40, &m_charaWeightPlayer);
+    m_charaLensPlayer.create(&m_charaIKUpdater);
+    m_charaDysUpdater.create(unknownd40);
+    m_charaEffectPlayer.create(unknownd40);
+    m_charaSetPos.unknown08 = unknownd40;
+    m_charaSetRot.unknown08 = unknownd40;
+    if (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40)) {
+      m_charaSetTar.unknown019(unknownd40, &m_charaTarPlayer, &m_charaTarPlayerMot, &m_charaLensPlayer, &m_charaDysUpdater, m_iAttachActor);
+    }
+    m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaLinerPos.unknown18 = unknownd3c;
+    m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+    if (mm::mtl::Singleton<CharaManager>::getPtr()->isAutoTalkMode() && (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40))) {
+      m_charaPlayActionAuto.unknown10 = unknownd40;
+      m_charaPlayActionAuto.m_charaDysUpdater = &m_charaDysUpdater;
+      m_charaPlayActionAuto.unknown08 |= CharaPlayActionAuto::FLAG_UNKNOWN_0;
+    }
+    if (mm::mtl::Singleton<CharaManager>::getPtr()->isAutoTalkMode() && (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40))) {
+      m_charaPlayTalkAuto.setup(unknownd40, &m_charaPlayAction);
+    }
+    m_charaPlayAction.unknown10 = unknownd40;
+    m_charaPlayAction.unknown18 = unknownd48;
+    m_charaPlayAction.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayAction.m_charaSetIdle = &m_charaSetIdle;
+    m_charaPlayAction.unknown08 |= CharaPlayAction::FLAG_UNKNOWN_0;
+    m_charaFade.unknown08 = unknownd40;
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  }
+  case STATE_UNKNOWN_2: {
+    if (m_modelObj->isBusy()) {
+      return;
+    }
+    unknownd40 = m_modelObj->unknown120;
+    if (unknownd40 == gf::unknown020) {
+      Manager::get()->failureSkip();
+      break;
+    }
+    gf::GfObj *obj = gf::GfObjUtil::getObj(unknownd40);
+    unknownd48 = m_modelObj->unknown128;
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorGf(m_name.c_str(), unknownd40);
+    unknownca0.set(FLAG_UNKNOWN_0, true);
+    m_charaIKUpdater.create(unknownd40);
+    m_charaWeightPlayer.create(unknownd40, this);
+    m_charaTarPlayer.create(unknownd40, &m_charaIKUpdater);
+    m_charaTarPlayerMot.create(unknownd40, &m_charaWeightPlayer);
+    m_charaLensPlayer.create(&m_charaIKUpdater);
+    m_charaDysUpdater.create(unknownd40);
+    m_charaEffectPlayer.create(unknownd40);
+    m_charaPartUpdater.create(unknownd40, unknownd48);
+    m_charaWinkPlayer.create(&m_charaWeightPlayer);
+    m_charaSetPos.unknown08 = unknownd40;
+    m_charaSetRot.unknown08 = unknownd40;
+    m_charaWalkPos.unknown08 = unknownd40;
+    m_charaWalkPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaWalkPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaWalkPos.unknown20 = unknownd3c;
+    m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaLinerPos.unknown18 = unknownd3c;
+    m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaTurnRot.unknown10 = unknownd40;
+    m_charaTurnRot.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaSetTar.unknown019(unknownd40, &m_charaTarPlayer, &m_charaTarPlayerMot, &m_charaLensPlayer, &m_charaDysUpdater, m_iAttachActor);
+    if (mm::mtl::Singleton<CharaManager>::getPtr()->isAutoTalkMode() && (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40))) {
+      m_charaPlayActionAuto.unknown10 = unknownd40;
+      m_charaPlayActionAuto.m_charaDysUpdater = &m_charaDysUpdater;
+      m_charaPlayActionAuto.unknown08 &= ~CharaPlayActionAuto::FLAG_UNKNOWN_0;
+    }
+    m_charaPlayAction.unknown10 = unknownd40;
+    m_charaPlayAction.unknown18 = unknownd48;
+    m_charaPlayAction.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayAction.m_charaSetIdle = &m_charaSetIdle;
+    m_charaPlayAction.unknown08 &= ~CharaPlayAction::FLAG_UNKNOWN_0;
+    m_charaStopAction.unknown08 = unknownd40;
+    m_charaPlayMotion.unknown10 = unknownd40;
+    m_charaPlayMotion.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotion.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayMotion.unknown08 = 1;
+    m_charaPlayMotionABC.unknown10 = unknownd40;
+    m_charaPlayMotionABC.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotionABC.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown10 = unknownd48;
+    m_charaPlayEva.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown08 = 0;
+    m_charaPlayEvaEff.unknown10 = unknownd48;
+    m_charaPlayEvaEff.m_charaEffectPlayer = &m_charaEffectPlayer;
+    m_charaPlayEvaEff.unknown08 = 0;
+    m_charaPlayHead.unknown10 = unknownd40;
+    m_charaPlayHead.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaStopHead.unknown08 = unknownd40;
+    m_charaStopHead.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaPlayFacial.unknown10 = unknownd40;
+    m_charaPlayFacial.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaPlayTalk.unknown10 = unknownd40;
+    m_charaPlayTalk.m_charaPlayFacial = &m_charaPlayFacial;
+    m_charaPlayTalk.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaPlayWink.setup(unknownd40, &m_charaPlayFacial, &m_charaWinkPlayer, &m_charaLensPlayer, m_iAttachActor);
+    m_charaFade.unknown08 = unknownd40;
+    m_charaSetIdle.unknown10 = unknownd40;
+    m_charaSetIdle.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaMount.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaMount.unknown08 = unknownd48;
+    ModelUtil::setupRenderState(unknownd40);
+    if (unknownd3c != 0) {
+      CharaUtil::setGravity(unknownd40, false);
+    }
+    mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 0.0f, 1.0f);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  }
+  case STATE_UNKNOWN_3: {
+    if (m_modelObj->isBusy()) {
+      return;
+    }
+    unknownd40 = m_modelObj->unknown120;
+    if (unknownd40 == gf::unknown020) {
+      Manager::get()->failureSkip();
+      break;
+    }
+    unknownd48 = m_modelObj->unknown128;
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorGf(m_name.c_str(), unknownd40);
+    unknownca0.set(FLAG_UNKNOWN_0, true);
+    m_charaEffectPlayer.create(unknownd40);
+    m_charaPartUpdater.create(unknownd40, unknownd48);
+    m_charaDysUpdater.create(unknownd40);
+    m_charaSetPos.unknown08 = unknownd40;
+    m_charaSetRot.unknown08 = unknownd40;
+    m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaLinerPos.unknown18 = unknownd3c;
+    m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayMotion.unknown10 = unknownd40;
+    m_charaPlayMotion.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotion.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayMotion.unknown08 = 1;
+    m_charaPlayMotionABC.unknown10 = unknownd40;
+    m_charaPlayMotionABC.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotionABC.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown10 = unknownd48;
+    m_charaPlayEva.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown08 = 0;
+    m_charaPlayEvaEff.unknown10 = unknownd48;
+    m_charaPlayEvaEff.m_charaEffectPlayer = &m_charaEffectPlayer;
+    m_charaPlayEvaEff.unknown08 = 0;
+    m_charaFade.unknown08 = unknownd40;
+    m_charaSetIdle.unknown10 = unknownd40;
+    m_charaSetIdle.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaMount.unknown08 = unknownd48;
+    m_charaMount.m_charaDysUpdater = &m_charaDysUpdater;
+    ModelUtil::setupRenderState(unknownd40);
+    if (unknownd3c != 0) {
+      CharaUtil::setGravity(unknownd40, false);
+    }
+    mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 0.0f, 1.0f);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  }
+  case STATE_UNKNOWN_4:
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorCS(m_name.c_str());
+    unknownca0.set(FLAG_UNKNOWN_1, true);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  case STATE_UNKNOWN_5:
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorCS(m_name.c_str());
+    unknownca0.set(FLAG_UNKNOWN_1, true);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  case STATE_UNKNOWN_6:
+    break;
+  default:
+    return;
+  }
+  unknownca0.set(FLAG_UNKNOWN_3, true);
+}
 
 // 0x71000c1a28, 224 instructions. The resets give the commands the values of the constructor (handles -1, pointers null) in the only statement order
 // measured to schedule like the game (the order of the members: 13 rows, the same with the members of the commands in their own order: 8 rows; the
