@@ -51,7 +51,8 @@ struct ARTS_DATA {
   u64 unknown07_1 : 7;  // Inferred role: start recast; original member name unknown.
   u64 : 5;
   u64 unknown08_5 : 6; // Role and original member name unknown.
-  u64 : 8;
+  u64 unknown09_3 : 5; // Inferred role: hit count; original member name unknown. Evidence: 0x71004e3ee0.
+  u64 unknown0a_0 : 3; // Inferred role: range type; original member name unknown. Evidence: 0x71004e3f48.
   u64 unknown0a_3 : 4; // Inferred role: attribute; original member name unknown.
   u64 : 5;
   u64 unknown0b_4 : 4; // Inferred role: loop count; original member name unknown.
@@ -67,8 +68,9 @@ struct ARTS_DATA {
   u64 unknown17_0 : 8; // Inferred role: IK end frame; original member name unknown.
   u64 : 32;
   u64 unknown1c_0 : 12; // Inferred role: attack distance; original member name unknown.
-  u64 : 20;
-  u32 unknown20; // Role and original member name unknown.
+  u64 : 6;
+  u64 unknown1e_2 : 14; // Inferred role: arts icon id; original member name unknown. Evidence: 0x71004e3f9c.
+  u32 unknown20;        // Role and original member name unknown.
   u8 _24[0x2d - 0x24];
   u8 : 7;
   u8 unknown2d_7 : 1; // Inferred role: condition flag; original member name unknown.

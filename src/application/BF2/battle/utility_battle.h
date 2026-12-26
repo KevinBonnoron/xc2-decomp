@@ -84,6 +84,8 @@ public:
   static bool IsBattleStart(gf::GF_OBJ_HANDLE *handle);
   static void AchieveCondition(BTL_ACHIEVE_COND condition, gf::GF_OBJ_HANDLE *handle, u32 value);
   static void GetArtsData(ARTS_DATA::DATA_TYPE type, int id, ARTS_DATA &data);
+  // Evidence: gf::GfFobjDropitem::applyGetItem calls it at 0x71002f9670.
+  static void PickupHealPot(int item, gf::GF_OBJ_HANDLE *handle);
   static int GetArtsEnhance(const ARTS_SLOT_DATA &slot);
   static int GetArtsEnhance(const ARTS_DATA &data, int level);
   static int GetSeType(const char *packName);

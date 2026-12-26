@@ -535,7 +535,8 @@ public:
   mm::Vec3 unknown50; // Inferred role: direction; original member name unknown.
   mm::Vec3 unknown60; // Role and original member name unknown.
   mm::Vec3 unknown70; // Role and original member name unknown.
-  u8 _80[0xa0 - 0x80];
+  u8 _80[0x90 - 0x80];
+  mm::Quat unknown90; // Inferred role: requested rotation; original member name unknown. Evidence: 0x710050c330.
   mm::Quat unknowna0; // Inferred role: warp posture; original member name unknown.
   mm::Vec3 unknownb0; // Inferred role: move data; original member name unknown.
   u8 _c0[0xd0 - 0xc0];
@@ -574,7 +575,8 @@ public:
   f32 unknowncdc;                              // Role and original member name unknown.
   f32 unknownce0;                              // Role and original member name unknown.
   ANIMATION_MOVE_DISTANCE_DATA unknownce4[20]; // Inferred role: animation move distances; original member name unknown.
-  u8 _d84[0xd98 - 0xd84];
+  u8 _d84[0xd94 - 0xd84];
+  f32 unknownd94; // Inferred role: turn speed; original member name unknown. Evidence: 0x710050c344.
   f32 unknownd98; // Inferred role: blow time; original member name unknown.
   u8 _d9c[0xdb4 - 0xd9c];
   u8 : 7;
@@ -665,13 +667,15 @@ public:
   u64 : 2;
   u64 unknownf91_3 : 1; // Role and original member name unknown.
   u64 unknownf91_4 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf91_5 : 1; // Role and original member name unknown. Evidence: 0x710050c32c.
   u64 unknownf91_6 : 1; // Role and original member name unknown.
   u64 : 2;
   u64 unknownf92_1 : 1; // Role and original member name unknown.
   u64 : 12;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
-  u64 : 8;
+  u64 : 1;
+  u64 unknownf94_0 : 1; // Role and original member name unknown. Evidence: 0x710050c2e4.
+  u64 : 6;
   u64 unknownf94_7 : 1; // Role and original member name unknown.
   u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
   u64 unknownf95_1 : 1; // Inferred role: battle face shown; original member name unknown.

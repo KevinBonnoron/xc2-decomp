@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
@@ -22,6 +23,7 @@
 #include "gf/field/gf_fobj_se_manager.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
+#include "gf/menu/object/gf_menu_obj_drop_item.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
@@ -31,6 +33,7 @@
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
+#include "gf/request/gf_req_scom.h"
 #include "gf/util/gf_item_util.h"
 #include "gmk/gmk_bdat.h"
 #include "ml/rand.h"
@@ -290,6 +293,87 @@ bool GfFobjDropitem::applyGetItem(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target) 
     }
   }
   return false;
+}
+
+void GfFobjDropitem::applyGetItem(GF_OBJ_HANDLE *target) const {
+  GfObjSetupFieldObj *setup = GfObjUtil::getObjSetup<GfObjSetupFieldObj>(m_GF_OBJ_HANDLE);
+  createGottenEffect(target);
+  if (unknown08.unknown02 != 0) {
+    playSe(unknown08.unknown02);
+  }
+  GfObjUtil::destroy(m_GF_OBJ_HANDLE);
+  if (setup->unknown80 != 0) {
+    SCOM_ADD_MONEY::create(setup->unknown80);
+  }
+  if (setup->unknown78 == BDAT_BTL_HEAL_POT) {
+    GfObj *targetObj = static_cast<GfObj *>(GfObjUtil::getObj(target));
+    btl::Utility::PickupHealPot(setup->unknown7c, targetObj->unknownf8);
+    return;
+  }
+
+  GfMenuObjDropItem::OpenParam param;
+  if (setup->unknown80 != 0) {
+    param.unknown00 = 0;
+    param.unknown04 = setup->unknown80;
+  } else {
+    u32 textBdatId = BDAT_UNKNOWN_413;
+    switch (setup->unknown78) {
+    case BDAT_ITM_COLLECTION_LIST:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_COLLECTION;
+      break;
+    case BDAT_ITM_TRESURE_LIST:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_TRESURE;
+      break;
+    case BDAT_ITM_PC_WPN_CHIP:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_PCWPNCHIP_MS;
+      break;
+    case BDAT_ITM_PC_EQUIP:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_PCEQUIP;
+      break;
+    case BDAT_ITM_ORB:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_ORB_MS;
+      break;
+    case BDAT_ITM_PRECIOUS_LIST:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_PRECIOUS;
+      break;
+    case BDAT_ITM_CRYSTAL_LIST:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_CRYSTAL;
+      break;
+    case BDAT_ITM_SALVAGE_LIST:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_SALVAGE;
+      break;
+    case BDAT_ITM_BOOSTER_LIST:
+      param.unknown00 = 2;
+      textBdatId = BDAT_ITM_BOOSTER;
+      break;
+    }
+    u8 *bdat = GfDataBdat::getFP(setup->unknown78);
+    if (setup->unknown78 == BDAT_BTL_HEAL_POT) {
+      param.unknown04 = static_cast<u8>(Bdat::getValCheck(bdat, "HpRatio", setup->unknown7c, 1));
+    } else {
+      param.unknown04 = static_cast<u8>(unknown0e);
+    }
+    if (textBdatId != BDAT_UNKNOWN_413 && Bdat::getMember(bdat, "Name") != nullptr) {
+      u8 *textBdat = GfDataBdat::getFP(textBdatId);
+      u16 textId = Bdat::getValCheck(bdat, "Name", setup->unknown7c, 2);
+      param.unknown08 = textBdat;
+      param.unknown10 = textId;
+      param.unknown04 = setup->unknown7c;
+    }
+  }
+  param.unknown20 = static_cast<GfObj *>(GfObjUtil::getObj(m_GF_OBJ_HANDLE))->getComponent<GfComTransform>()->getPosition();
+  GfMenuObjDropItem::open(param);
+  if (setup->unknown7c > 0 && param.unknown00 == 2) {
+    SCOM_ADD_ITEM::create(setup->unknown7c, 1);
+  }
 }
 
 void GfFobjDropitem::disposeEffect() {
