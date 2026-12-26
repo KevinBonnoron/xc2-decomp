@@ -20,6 +20,7 @@ namespace btl {
 class TalkManager : public mm::mtl::PtrSingleton<TalkManager> {
 public:
   enum TRIGGER {
+    TRIGGER_UNKNOWN_36 = 36, // Inferred role: raised by AI_ChainAttack when the chain attack starts; original name unknown.
     TRIGGER_STRIKE_DAMAGE = 20,
     TRIGGER_UNKNOWN_1C = 28, // Inferred role: blade guard, one less for a player; original name unknown.
     TRIGGER_ENEMY_WIN = 26,
@@ -36,6 +37,9 @@ public:
   };
 
   enum NARRATION_TYPE {
+    NARRATION_TYPE_UNKNOWN_1 = 1, // Inferred role: the voice of one character; original name unknown.
+    NARRATION_TYPE_UNKNOWN_2 = 2, // Inferred role: a common voice; original name unknown.
+    NARRATION_TYPE_UNKNOWN_3 = 3, // Inferred role: a random voice of one character; original name unknown.
     NARRATION_TYPE_UNKNOWN_4 = 4,
   };
 
@@ -91,7 +95,7 @@ public:
   bool NotifyTrigger(int id, TRIGGER trigger, int, int);
   gf::GAME_VOICE_HANDLE *PlayVoice(int id, int voice);
   gf::GAME_VOICE_HANDLE *PlayVoice(int id, const char *name);
-  void PlayNarrationVoice(NARRATION_TYPE type, int id, int param);
+  gf::GAME_VOICE_HANDLE *PlayNarrationVoice(NARRATION_TYPE type, int id, int param);
 
   // Inferred role: non-const GetRegisterDataConst; original name unknown.
   CHR_VOICE_DATA *unknown003(int id) {

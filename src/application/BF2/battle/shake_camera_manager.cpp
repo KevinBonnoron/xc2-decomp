@@ -210,4 +210,30 @@ void ShakeCameraElementCameraAxis::SetData(SHAKE_AXIS shakeAxis, int loopCount, 
   }
 }
 
+void ShakeCameraElementCameraAxis::CalcShift(const mm::Vec3 &position, const mm::Vec3 &target, mm::Vec3 &positionShift, mm::Vec3 &targetShift) {
+  mm::Vec3 forward;
+  forward.x = position.x - target.x;
+  forward.y = position.y - target.y;
+  forward.z = position.z - target.z;
+  Misc::Normalize(forward);
+  mm::Vec3 axis;
+  if (unknown44 == SHAKE_AXIS_FRONT || unknown44 == SHAKE_AXIS_BACK) {
+    axis = forward;
+  } else {
+    mm::Vec3 right;
+    right.unknown004(mm::Vec3::unitY, forward);
+    Misc::Normalize(right);
+    if (unknown44 == SHAKE_AXIS_RIGHT || unknown44 == SHAKE_AXIS_LEFT) {
+      axis = right;
+    } else {
+      axis.unknown004(forward, right);
+    }
+  }
+  if (unknown48) {
+    axis = -axis;
+  }
+  unknown20 = axis;
+  ShakeCameraElementAxis::CalcShift(position, target, positionShift, targetShift);
+}
+
 } // namespace btl

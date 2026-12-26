@@ -7,6 +7,8 @@
 #include "gf/game/gf_game_voice.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
+#include "ml/rand.h"
+#include "mm_mtl/fixstr.h"
 
 namespace btl {
 
@@ -61,6 +63,81 @@ bool TalkManager::IsEnableFieldBladeChange() const { return true; }
 void TalkManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdateProc(updateInfo); }
 
 void TalkManager::PreUpdateProc(const fw::UpdateInfo &) {}
+
+gf::GAME_VOICE_HANDLE *TalkManager::PlayNarrationVoice(NARRATION_TYPE type, int id, int param) {
+  int category;
+  int group;
+  int number;
+  switch (type) {
+  case NARRATION_TYPE_UNKNOWN_1:
+    category = 1;
+    group = id;
+    number = param;
+    break;
+  case NARRATION_TYPE_UNKNOWN_2:
+    category = 2;
+    group = 1;
+    number = id;
+    break;
+  case NARRATION_TYPE_UNKNOWN_3:
+    number = param >= 2 ? ml::mtRand(param) + 1 : 1;
+    category = 3;
+    group = id;
+    break;
+  case NARRATION_TYPE_UNKNOWN_4:
+    switch (id) {
+    case 0:
+      number = ml::mtRand(2) + 1;
+      category = 3;
+      group = 3;
+      break;
+    case 1:
+      category = 4;
+      group = 1;
+      number = 1;
+      break;
+    case 2:
+    case 3:
+      category = 4;
+      group = 1;
+      number = id;
+      break;
+    case 4:
+      category = 4;
+      group = 2;
+      number = 1;
+      break;
+    case 5:
+      category = 4;
+      group = 3;
+      number = 1;
+      break;
+    case 6:
+      category = 4;
+      group = 3;
+      number = 2;
+      break;
+    case 7:
+      category = 4;
+      group = 3;
+      number = 3;
+      break;
+    default:
+      return nullptr;
+    }
+    break;
+  default:
+    return nullptr;
+  }
+
+  if (group < 0) {
+    return nullptr;
+  }
+
+  mm::mtl::FixStr<16> name;
+  name.format("301%02d%02d%02d", category, group, number);
+  return gf::GfGameVoice::playNarrationVoice(name.c_str());
+}
 
 void TalkManager::StartBattleCallback() {
   for (auto it = unknown880.begin(); it != unknown880.end();) {

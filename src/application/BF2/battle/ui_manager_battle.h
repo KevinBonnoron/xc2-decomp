@@ -73,6 +73,8 @@ public:
   void NotifyInput(INPUT_TYPE type, int value);
   void NotifyMapChange();
   void DispUniteComboUI(const mm::Vec3 &position, int attribute, int combo);
+  void DispUniteComboUI(int unknown00, int unknown04, u16 name0, u16 name1, u16 name2, u8 argument0, u8 argument1, u8 argument2);
+  void DispBuffUI(const mm::Vec3 &position, int buff, bool flag);
   void DispSystemMessageUI(const BattleCharacter *character, int message, bool flag);
   void RegisterTutorial(u32 tutorial, f32 time, bool isRequest);
   u32 StartElementalComboDirectionUI(int attribute);

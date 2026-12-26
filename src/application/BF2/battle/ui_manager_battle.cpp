@@ -7,12 +7,14 @@
 #include "battle/character/character_parameter_battle.h"
 #include "bdat.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/object/gf_menu_obj_action_window.h"
 #include "gf/menu/object/gf_menu_obj_arts_palette.h"
+#include "gf/menu/object/gf_menu_obj_battle_telop.h"
 #include "gf/menu/object/gf_menu_obj_blade_change.h"
 #include "gf/menu/object/gf_menu_obj_chain_icon.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
@@ -21,6 +23,7 @@
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_vector.h"
 
 namespace btl {
 
@@ -121,7 +124,7 @@ void UIManager::RegisterTutorial(u32 tutorial, f32 time, bool isRequest) {
 void UIManager::DispSystemMessageUI(const BattleCharacter *character, int message, bool flag) {
   gf::GfMenuObjDamageBuff::OpenParam param;
   param.unknown00 = !flag;
-  param.unknown10 = gf::GfDataBdat::getFP(0x158);
+  param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF_MS);
   param.unknown18 = BtlSystemBalanceAccess::get()->unknownc6[message];
   param.unknown20 = character->unknown10;
   param.unknown20.y += character->GetCharacterParameterConst(true)->unknown38;
@@ -134,6 +137,63 @@ void UIManager::DispUniteComboUI(const mm::Vec3 &position, int attribute, int co
   param.unknown00 = attribute;
   param.unknown04 = combo;
   gf::GfMenuObjDamageBuff::openUniteCombo(param);
+}
+
+void UIManager::DispBuffUI(const mm::Vec3 &position, int buff, bool flag) {
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF);
+  u8 name = Bdat::getValCheck(bdat, "Name", buff, 1);
+  if (name) {
+    u32 textId = name;
+    gf::GfMenuObjDamageBuff::OpenParam param;
+    param.unknown00 = !Bdat::getFlagVal(bdat, "Flag", buff, "Buff");
+    param.unknown04 = flag;
+    param.unknown1c = static_cast<u16>(Bdat::getValCheck(bdat, "Icon", buff, 2));
+    param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF_MS);
+    param.unknown18 = textId;
+    param.unknown20 = position;
+    gf::GfMenuObjDamageBuff::open(param);
+  }
+}
+
+void UIManager::DispElementalEffectUI(gf::GF_OBJ_HANDLE *handle, int caption) {
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+  if (character == nullptr) {
+    return;
+  }
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+  u8 name = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTAL_EFFECT), "Caption", caption, 1);
+  if (name) {
+    u32 textId = name;
+    gf::GfMenuObjDamageBuff::OpenParam param;
+    param.unknown00 = !character->IsPlayer();
+    param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF_MS);
+    param.unknown18 = textId;
+    param.unknown20 = character->unknown10;
+    param.unknown20.y += parameter->unknown38;
+    gf::GfMenuObjDamageBuff::open(param);
+  }
+}
+
+void UIManager::DispUniteComboUI(int unknown00, int unknown04, u16 name0, u16 name1, u16 name2, u8 argument0, u8 argument1, u8 argument2) {
+  gf::GfMenuObjBattleTelop::OpenUniteParam param;
+  param.unknown00 = unknown00;
+  param.unknown04 = unknown04;
+  if (name0 != 0) {
+    gf::GfMenuObjBattleTelop::OpenUniteParam::unknown008 step = {0, argument0, name0};
+    param.unknown08.push_back(step);
+  }
+  if (name1 != 0) {
+    gf::GfMenuObjBattleTelop::OpenUniteParam::unknown008 step = {1, argument1, name1};
+    param.unknown08.push_back(step);
+  }
+  if (name2 != 0) {
+    gf::GfMenuObjBattleTelop::OpenUniteParam::unknown008 step = {2, argument2, name2};
+    param.unknown08.push_back(step);
+  }
+  gf::GfMenuObjBattleTelop::openUniteCombo(param);
 }
 
 void UIManager::NotifyInput(INPUT_TYPE type, int value) {

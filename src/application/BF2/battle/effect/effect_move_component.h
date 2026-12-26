@@ -29,17 +29,45 @@ public:
   // ReboundUp, ReturnLinkObj and StartAdditionalAttack use the up, link and parabola views; no compiled code uses the
   // homing view yet. The builders (CreateBullet, ReboundUp, ReturnLinkObj, EndProc,
   // StartAdditionalAttack) open by zeroing +0x1c and +0x38, which the constructor does.
+  // The value of one end condition: EffectMoveComponent::IsEnd (0x710007ca84) loads it before it switches on the bit of the flag
+  // and reads it as a character id for bit 0 and as a number for the other bits.
+  union END_PARAM {
+    int unknown00_0; // Inferred role: character id; original member name unknown.
+    f32 unknown00_1; // Inferred role: limit; original member name unknown.
+  };
+
   struct MOVE_PARAM {
     MOVE_PARAM() : unknown1c(0.0f), unknown38(0) {}
 
-    mm::Vec3 unknown00; // Inferred role: direction; original member name unknown.
-    f32 unknown10;      // Inferred role: speed; original member name unknown.
-    f32 unknown14;      // Inferred role: speed max; original member name unknown.
-    f32 unknown18;      // Inferred role: acceleration; original member name unknown.
-    f32 unknown1c;      // Inferred role: acceleration delay; original member name unknown.
-    f32 unknown20[6];   // Inferred role: end parameters; original member name unknown.
-    u8 unknown38;       // Inferred role: end flags; original member name unknown.
-    u8 unknown39;       // Inferred role: move type; original member name unknown.
+    // Inferred role: ends at the character; original name unknown.
+    void unknown001(int characterId) {
+      unknown38 |= 0x1;
+      unknown20[0].unknown00_0 = characterId;
+    }
+    // Inferred role: ends after a distance; original name unknown.
+    void unknown002(f32 distance) {
+      unknown38 |= 0x2;
+      unknown20[1].unknown00_1 = distance;
+    }
+    // Inferred role: ends after a distance on the XZ plane; original name unknown.
+    void unknown003(f32 distance) {
+      unknown38 |= 0x4;
+      unknown20[2].unknown00_1 = distance;
+    }
+    // Inferred role: ends after a time; original name unknown.
+    void unknown004(f32 time) {
+      unknown38 |= 0x10;
+      unknown20[4].unknown00_1 = time;
+    }
+
+    mm::Vec3 unknown00;     // Inferred role: direction; original member name unknown.
+    f32 unknown10;          // Inferred role: speed; original member name unknown.
+    f32 unknown14;          // Inferred role: speed max; original member name unknown.
+    f32 unknown18;          // Inferred role: acceleration; original member name unknown.
+    f32 unknown1c;          // Inferred role: acceleration delay; original member name unknown.
+    END_PARAM unknown20[6]; // Inferred role: end parameters; original member name unknown.
+    u8 unknown38;           // Inferred role: end flags; original member name unknown.
+    u8 unknown39;           // Inferred role: move type; original member name unknown.
     union {
       struct {
         gf::GF_OBJ_HANDLE *unknown40; // Inferred role: handle; original member name unknown.
@@ -105,22 +133,22 @@ public:
       f32 unknown00; // Inferred role: time; original member name unknown.
     } unknown00_2;   // Inferred role: up move parameters; original member name unknown.
   };
-  mm::Vec3 unknown40; // Inferred role: move; original member name unknown.
-  mm::Vec3 unknown50; // Inferred role: direction; original member name unknown.
-  f32 unknown60;      // Inferred role: time; original member name unknown.
-  f32 unknown64;      // Inferred role: distance; original member name unknown.
-  f32 unknown68;      // Inferred role: distance XZ; original member name unknown.
-  f32 unknown6c;      // Inferred role: speed; original member name unknown.
-  f32 unknown70;      // Inferred role: speed max; original member name unknown.
-  f32 unknown74;      // Inferred role: speed rate; original member name unknown.
-  f32 unknown78;      // Inferred role: acceleration; original member name unknown.
-  f32 unknown7c;      // Inferred role: acceleration delay; original member name unknown.
-  f32 unknown80;      // Inferred role: acceleration time; original member name unknown.
-  f32 unknown84;      // Inferred role: gravity; original member name unknown.
-  f32 unknown88;      // Inferred role: gravity time; original member name unknown.
-  f32 unknown8c[6];   // Inferred role: end parameters; original member name unknown.
-  u8 unknowna4;       // Inferred role: end flags; original member name unknown.
-  u8 unknowna5;       // Inferred role: move type; original member name unknown.
+  mm::Vec3 unknown40;     // Inferred role: move; original member name unknown.
+  mm::Vec3 unknown50;     // Inferred role: direction; original member name unknown.
+  f32 unknown60;          // Inferred role: time; original member name unknown.
+  f32 unknown64;          // Inferred role: distance; original member name unknown.
+  f32 unknown68;          // Inferred role: distance XZ; original member name unknown.
+  f32 unknown6c;          // Inferred role: speed; original member name unknown.
+  f32 unknown70;          // Inferred role: speed max; original member name unknown.
+  f32 unknown74;          // Inferred role: speed rate; original member name unknown.
+  f32 unknown78;          // Inferred role: acceleration; original member name unknown.
+  f32 unknown7c;          // Inferred role: acceleration delay; original member name unknown.
+  f32 unknown80;          // Inferred role: acceleration time; original member name unknown.
+  f32 unknown84;          // Inferred role: gravity; original member name unknown.
+  f32 unknown88;          // Inferred role: gravity time; original member name unknown.
+  END_PARAM unknown8c[6]; // Inferred role: end parameters; original member name unknown.
+  u8 unknowna4;           // Inferred role: end flags; original member name unknown.
+  u8 unknowna5;           // Inferred role: move type; original member name unknown.
 };
 
 static_assert(sizeof(EffectMoveComponent::MOVE_PARAM) == 0x70, "");

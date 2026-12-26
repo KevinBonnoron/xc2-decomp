@@ -410,6 +410,7 @@ public:
   void PlayArtsSE(int number);
   void ActionProc();
   void SendPowerProc();
+  void unknown013();
   void FullBurstProc();
   void ActionIdle();
   void ActionPutOutWeapon();
@@ -656,6 +657,7 @@ public:
   void ActionBreak();
   void SetWarpDirect(const mm::Vec3 &position);
   bool AI_KizunaMax(ACTION_ID actionId);
+  bool AI_ChainAttack(ACTION_ID actionId);
   void HateFluctuate(HATE_FLUCTUATE_TYPE type, BattleCharacter *target, f32 value, int count);
   gf::GF_OBJ_HANDLE *GetNearHealPotPosition(f32 range, mm::Vec3 &position) const;
   f32 GetHitEnhanceRate(HIT_ENHANCE_PARAM &param) const;
@@ -754,12 +756,21 @@ public:
   f32 unknowncdc;                              // Role and original member name unknown.
   f32 unknownce0;                              // Role and original member name unknown.
   ANIMATION_MOVE_DISTANCE_DATA unknownce4[20]; // Inferred role: animation move distances; original member name unknown.
-  u8 _d84[0xd98 - 0xd84];
+  f32 unknownd84;                              // Inferred role: turn start speed; original member name unknown.
+  f32 unknownd88;                              // Inferred role: turn speed limit; original member name unknown.
+  f32 unknownd8c;                              // Role and original member name unknown.
+  u8 _d90[0xd98 - 0xd90];
   f32 unknownd98; // Inferred role: blow time; original member name unknown.
-  u8 _d9c[0xdb4 - 0xd9c];
-  u8 : 7;
+  f32 unknownd9c; // Inferred role: turn animation direction X; original member name unknown.
+  f32 unknownda0; // Inferred role: turn animation direction Z; original member name unknown.
+  f32 unknownda4; // Inferred role: reserved turn direction X; original member name unknown.
+  f32 unknownda8; // Inferred role: reserved turn direction Z; original member name unknown.
+  f32 unknowndac; // Inferred role: turn animation angle; original member name unknown.
+  u8 _db0[0xdb4 - 0xdb0];
+  u8 unknowndb4_0 : 7; // Inferred role: turn animation state; original member name unknown.
   u8 unknowndb4_7 : 1; // Role and original member name unknown.
-  u8 _db5[0xdb8 - 0xdb5];
+  u8 unknowndb5;       // Inferred role: turn direction reserved; original member name unknown.
+  u8 _db6[0xdb8 - 0xdb6];
   f32 unknowndb8;       // Inferred role: IK weight; original member name unknown.
   f32 unknowndbc;       // Inferred role: IK height; original member name unknown.
   u32 unknowndc0_0 : 7; // Inferred role: IK id; original member name unknown.
@@ -789,7 +800,8 @@ public:
   u16 unknownf72; // Inferred role: effect scale rate; original member name unknown.
   u8 _f74[0xf76 - 0xf74];
   u16 m_driverType : 3;
-  u16 : 6;
+  u16 unknownf76_3 : 3; // Inferred role: turn animation type; original member name unknown.
+  u16 : 3;
   u16 unknownf77_1 : 3;  // Inferred role: blade timer mode; original member name unknown.
   u16 unknownf77_4 : 4;  // Inferred role: SE attribute; original member name unknown.
   u16 unknownf78_0 : 10; // Inferred role: SE type; original member name unknown.
@@ -816,7 +828,7 @@ public:
   u64 : 1;
   u64 m_player : 1;
   u64 m_battle : 1;
-  u64 : 1;
+  u64 unknownf8d_1 : 1; // Role and original member name unknown.
   u64 unknownf8d_2 : 1; // Role and original member name unknown.
   u64 unknownf8d_3 : 1; // Role and original member name unknown.
   u64 : 1;
@@ -830,9 +842,12 @@ public:
   u64 unknownf8e_4 : 1; // Inferred role: event flag; original member name unknown.
   u64 unknownf8e_5 : 1; // Role and original member name unknown.
   u64 unknownf8e_6 : 1; // Role and original member name unknown.
-  u64 : 2;
+  u64 unknownf8e_7 : 1; // Role and original member name unknown.
+  u64 : 1;
   u64 unknownf8f_1 : 1; // Role and original member name unknown.
-  u64 : 5;
+  u64 : 3;
+  u64 unknownf8f_5 : 1; // Inferred role: turn requested; original member name unknown.
+  u64 unknownf8f_6 : 1; // Inferred role: immediate turn; original member name unknown.
   u64 unknownf8f_7 : 1; // Inferred role: fly flag; original member name unknown.
   u64 : 1;
   u64 unknownf90_1 : 1; // Role and original member name unknown.

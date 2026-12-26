@@ -4,6 +4,7 @@
 #include "battle/character/character_parameter_battle.h"
 #include "battle/talk_manager_battle.h"
 #include "gf/data/gf_character_id.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
 
@@ -241,6 +242,70 @@ void CharacterManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
     }
   }
   unknown65488 = controlId >= 0 ? controlId : CHARACTER_COUNT;
+}
+
+void CharacterManager::AssignAiChrID() {
+  bool isBattle = false;
+  for (u8 id : unknown65420) {
+    if (unknown20[id].unknown00.IsBattle()) {
+      isBattle = true;
+      break;
+    }
+  }
+
+  for (int id = 0; id < CHARACTER_PLAYER_COUNT; id++) {
+    if (!unknown20[id].unknown11f0) {
+      continue;
+    }
+
+    BattleCharacter &character = unknown20[id].unknown00;
+    int aiId = character.unknownf7e;
+    if (isBattle) {
+      if (aiId >= 0) {
+        continue;
+      }
+      const CharacterParameter *parameter = character.GetCharacterParameterConst(true);
+      if (parameter == nullptr) {
+        continue;
+      }
+      int partyId = parameter->unknown1c;
+      if (character.IsBlade()) {
+        for (int slot = 0; slot < 5; slot++) {
+          if (gf::GfGameParty::getHandleBlade(partyId, slot) == character.unknown118) {
+            aiId = partyId * 5 + slot + 3;
+            break;
+          }
+        }
+      } else {
+        aiId = partyId;
+      }
+      if (aiId >= 0) {
+        character.unknownf7e = aiId;
+        SetAiChrTable(id, aiId, true);
+      }
+    } else if (aiId >= 0) {
+      character.unknownf7e = -1;
+      SetAiChrTable(-1, aiId, true);
+    }
+  }
+
+  for (int id = CHARACTER_PLAYER_COUNT; id < CHARACTER_COUNT; id++) {
+    if (!unknown20[id].unknown11f0) {
+      continue;
+    }
+
+    BattleCharacter &character = unknown20[id].unknown00;
+    int aiId = character.unknownf7e;
+    if (isBattle) {
+      if (aiId < 0) {
+        character.unknownf7e = id - CHARACTER_PLAYER_COUNT;
+        SetAiChrTable(id, id - CHARACTER_PLAYER_COUNT, false);
+      }
+    } else if (aiId >= 0) {
+      character.unknownf7e = -1;
+      SetAiChrTable(-1, aiId, false);
+    }
+  }
 }
 
 void CharacterManager::PostUpdate(const fw::UpdateInfo &updateInfo) { get()->PostUpdateProc(updateInfo); }

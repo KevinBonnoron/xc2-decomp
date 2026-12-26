@@ -1,8 +1,11 @@
 #include "battle/effect/effect_object.h"
 
+#include <math.h>
+
 #include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/misc_battle.h"
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
@@ -17,8 +20,6 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
-
-#include <math.h>
 
 namespace btl {
 
@@ -223,8 +224,7 @@ void EffectObject::ReturnLinkObj() {
   f32 time = __builtin_fmaxf(frame - unknown248, 0.0f);
   param.unknown40_1.unknown5c = time;
   f32 lifeTime = time * (1.0f / FRAME_RATE);
-  param.unknown38 |= 0x10;
-  param.unknown20[4] = lifeTime;
+  param.unknown004(lifeTime);
   unknown190.Initialize(param);
   unknown24c = lifeTime;
 }
@@ -245,10 +245,54 @@ void EffectObject::ReboundUp() {
   }
   param.unknown00 = mm::Vec3::unitY;
   f32 lifeTime = distance * (1.0f / FRAME_RATE);
-  param.unknown38 |= 0x10;
-  param.unknown20[4] = lifeTime;
+  param.unknown004(lifeTime);
   unknown190.Initialize(param);
   unknown24c = lifeTime;
+}
+
+void EffectObject::StartNextAttack() {
+  const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown50);
+  mm::Vec3 target;
+  if (!Misc::GetNodePosition(unknown50, character->unknownc30, target)) {
+    if (character != nullptr) {
+      target = character->unknown10;
+      target.y += character->GetCharacterParameterConst(true)->unknown38;
+    } else {
+      target = unknown190.unknown50 * -3.5f;
+      target += unknown80;
+    }
+  }
+  mm::Vec3 way;
+  way.x = target.x - unknown80.x;
+  way.y = target.y - unknown80.y;
+  way.z = target.z - unknown80.z;
+  Misc::Normalize(way);
+
+  EffectMoveComponent::MOVE_PARAM param;
+  param.unknown39 = EffectMoveComponent::MOVE_TYPE_NORMAL;
+  param.unknown00 = way;
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BULLET);
+  u16 bulletId = unknown250;
+  f32 speedFirst = static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, "SpdFirst", bulletId, 2))) * 0.01f;
+  param.unknown10 = speedFirst;
+  f32 speedLast = static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, "SpdLast", bulletId, 2))) * 0.01f;
+  param.unknown14 = speedLast;
+  f32 accelStart = static_cast<u16>(Bdat::getValCheck(bdat, "AclStart", bulletId, 2));
+  f32 accelTime = static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, "AclEnd", bulletId, 2))) - accelStart;
+  param.unknown18 = accelTime <= 0.0f ? 0.0f : (speedLast - speedFirst) / accelTime;
+  param.unknown1c = accelStart;
+  param.unknown002((unknown80 - target).unknown007());
+  if (character != nullptr) {
+    param.unknown001(character->unknownf7d);
+  }
+  unknown190.Initialize(param);
+  unknown25a_0 = false;
+  if (unknown258 == HIT_TYPE_ONE_SHOT) {
+    unknownc8_0.unknown04 = true;
+    unknownc8_0.unknown05 = true;
+    unknownc8_0.unknown06 = true;
+    unknownc8_0.unknown07 = unknown259 == 0;
+  }
 }
 
 void EffectObject::StartAdditionalAttack() {
@@ -296,11 +340,7 @@ void EffectObject::StartAdditionalAttack() {
   param.unknown40_3.unknown4c[0] = target.x;
   param.unknown40_3.unknown4c[1] = target.y;
   param.unknown40_3.unknown4c[2] = target.z;
-  // The game calls CalcLengthXZ (0x710007fdb8), stores the flags (0x710007fdc8), then the field (0x710007fdcc); writing the
-  // call straight into the field gives the wrong store order.
-  f32 length = Misc::CalcLengthXZ(unknown80, target);
-  param.unknown38 |= 0x4;
-  param.unknown20[2] = length;
+  param.unknown003(Misc::CalcLengthXZ(unknown80, target));
   unknown190.Initialize(param);
   unknown25a_0 = false;
   if (unknown258 == HIT_TYPE_ONE_SHOT) {
