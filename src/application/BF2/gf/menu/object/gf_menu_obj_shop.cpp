@@ -2694,14 +2694,12 @@ void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
   case 1:
-    acc.setDisp(false);
-    GfMenuObject::disableInput(acc.unknown10);
+    unknown192(acc, acc.unknown10);
     unknown0c = -1;
     break;
   case 3:
     if (event.unknown08 == 1) {
-      GfMenuObject::enableInput(acc.unknown10);
-      GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+      GfMenuObjOperationInfo::unknown005(acc.unknown10);
     }
     return;
   case 6: {
@@ -2712,9 +2710,7 @@ void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u
       u32 row = m_menuObjShop->unknown48->getIndex(true);
       m_menuObjShop->unknown50->setIndex(row);
       m_menuObjShop->unknown59 = true;
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     return;
   }
@@ -2733,15 +2729,8 @@ void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u
       GfMenuObject::disableInput(acc.unknown10);
       GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown004("fade_out_l");
-      param.unknown11 = true;
-      param.unknown14 = 10;
-      param.unknown04 = 2;
-      GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
-      if (m_menuObjShop->unknownc8 != nullptr) {
-        m_menuObjShop->unknownc8->release();
-        m_menuObjShop->unknownc8 = nullptr;
-      }
+      param.unknown011(acc.unknown10, "fade_out_l", 10, 2);
+      MM_SAFE_RELEASE(m_menuObjShop->unknownc8);
       m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_action"));
       GfMenuObjUtil::playSECommonCancel();
     }
@@ -2758,11 +2747,7 @@ void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u
     } else {
       acc.setDisp(true);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown004("fade_in_l");
-      param.unknown11 = true;
-      param.unknown14 = 8;
-      param.unknown04 = 1;
-      GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+      param.unknown011(acc.unknown10, "fade_in_l", 8, 1);
       m_menuObjShop->unknown50->clear();
       m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_store_item@%02d", 1);
       GfMenuItemList::ItemShopSetup setup;
@@ -2779,8 +2764,7 @@ void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u
     break;
   }
   case 0x42:
-    GfMenuObject::enableInput(acc.unknown10);
-    GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+    GfMenuObjOperationInfo::unknown005(acc.unknown10);
     m_menuObjShop->setGuideText(0x3c);
     return;
   }
@@ -2791,14 +2775,12 @@ void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u3
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
   case 1:
-    acc.setDisp(false);
-    GfMenuObject::disableInput(acc.unknown10);
+    unknown192(acc, acc.unknown10);
     unknown0c = -1;
     return;
   case 3:
     if (event.unknown08 == 1) {
-      GfMenuObject::enableInput(acc.unknown10);
-      GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+      GfMenuObjOperationInfo::unknown005(acc.unknown10);
       GfMenuObject::sendOpenEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
     }
     return;
@@ -2810,9 +2792,7 @@ void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u3
       u32 row = m_menuObjShop->unknown48->getIndex(true);
       m_menuObjShop->unknown50->setIndex(row);
       m_menuObjShop->unknown59 = true;
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     return;
   }
@@ -2835,15 +2815,8 @@ void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u3
       GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
       GfMenuObject::sendCloseEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown004("fade_out_l");
-      param.unknown11 = true;
-      param.unknown14 = 10;
-      param.unknown04 = 2;
-      GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
-      if (m_menuObjShop->unknownc8 != nullptr) {
-        m_menuObjShop->unknownc8->release();
-        m_menuObjShop->unknownc8 = nullptr;
-      }
+      param.unknown011(acc.unknown10, "fade_out_l", 10, 2);
+      MM_SAFE_RELEASE(m_menuObjShop->unknownc8);
       m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_action"));
       GfMenuObjUtil::playSECommonCancel();
     } else if (type == 0x11) {
@@ -2859,11 +2832,7 @@ void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u3
     m_menuObjShop->unknown58 = true;
     acc.setDisp(true);
     GfMenuObjUtil::CtrlParam param;
-    param.unknown004("fade_in_l");
-    param.unknown11 = true;
-    param.unknown14 = 8;
-    param.unknown04 = 1;
-    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    param.unknown011(acc.unknown10, "fade_in_l", 8, 1);
     m_menuObjShop->unknown50->clear();
     m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_store_sell_item@%02d", 1);
     mm::mtl::FixStr<32> name;
@@ -2887,8 +2856,7 @@ void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u3
     break;
   }
   case 0x42:
-    GfMenuObject::enableInput(acc.unknown10);
-    GfMenuObjOperationInfo::add(acc.unknown10, 0, 0, 0);
+    GfMenuObjOperationInfo::unknown005(acc.unknown10);
     m_menuObjShop->setGuideText(0x3d);
     GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjShop->unknown48);
     GfMenuObject::sendOpenEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);

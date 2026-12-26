@@ -1124,11 +1124,9 @@ void GfMenuObjButtonChallenge2::RingListener::reciveEvent(const ui::EventData &e
       if (index < m_menuObjButtonChallenge2->m_openParam.unknown08.size()) {
         if (m_menuObjButtonChallenge2->m_openParam.unknown08[index].unknown01 == 1) {
           GfMenuObjUtil::CtrlParam param;
-          param.unknown08 = 2;
-          param.unknown00 = 4 * 0.033333335f;
+          param.unknown005(2, 4 * 0.033333335f);
           param.unknown14 = 10;
-          param.unknown04 = 2;
-          GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+          param.unknown009(acc.unknown10, 2);
           unknown0c.unknown04 = 0;
         } else {
           mm::mtl::FixStr<32> name;
@@ -1157,11 +1155,9 @@ void GfMenuObjButtonChallenge2::RingListener::reciveEvent(const ui::EventData &e
         name.format("LAY_challenge_btn_push_v2@%02d", index + 1);
         ui::UIObjectAcc push(acc.unknown10, name.c_str());
         GfMenuObjUtil::CtrlParam param;
-        param.unknown08 = 2;
-        param.unknown00 = 4 * 0.033333335f;
+        param.unknown005(2, 4 * 0.033333335f);
         param.unknown14 = 10;
-        param.unknown04 = 2;
-        GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+        param.unknown009(acc.unknown10, 2);
         name.format("IMG_challenge_btn_push_eff@%02d", unknown0c.unknown08 + 1);
         {
           ui::UIObjectAcc effect(acc.unknown10, name.c_str());

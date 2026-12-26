@@ -1130,6 +1130,12 @@ static const unknown004 unknown005[] = {
 // Same argument order as in GfMenuObjBlKizunaRing, where the forms tried are listed.
 static bool isSameCall(u32 param, u32 call) { return call == param; }
 
+// Inferred role: reads the item equipped on a part and shows it through the reference item; original name unknown.
+static void unknown006(GfMenuObjHanaCustom *const &menu, u32 blade, u32 part, MenuItemInfo &equip) {
+  GfMenuObjHanaCustom::getEquipItem(blade, part, equip);
+  menu->m_menuReferenceItem->m_menuItemInfo = equip;
+}
+
 void GfMenuObjHanaCustom::PartsListListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjHanaCustom->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -1161,8 +1167,7 @@ void GfMenuObjHanaCustom::PartsListListener::reciveEvent(const ui::EventData &ev
       GfMenuObjHanaCustom *custom = m_menuObjHanaCustom;
       u32 part = custom->unknown28->getContents(custom->unknown28->getIndex(false)).unknown00 + custom->unknown80;
       MenuItemInfo equip;
-      getEquipItem(blade, part, equip);
-      m_menuObjHanaCustom->m_menuReferenceItem->m_menuItemInfo = equip;
+      unknown006(m_menuObjHanaCustom, blade, part, equip);
       ui::UIObjectAcc window(owner.searchChild("LAY_parts_window"));
       refreshItemInfo(window, m_menuObjHanaCustom->m_menuItemList, part, 2);
       ui::UIObjectAcc index1(acc.searchChild("TXT_hp_partsinfo_index"));
@@ -1273,8 +1278,7 @@ void GfMenuObjHanaCustom::PartsListListener::reciveEvent(const ui::EventData &ev
       GfMenuIDList *list = m_menuObjHanaCustom->unknown48[column];
       u32 part = list->getContents(current).unknown00;
       MenuItemInfo equip;
-      getEquipItem(blade, part, equip);
-      m_menuObjHanaCustom->m_menuReferenceItem->m_menuItemInfo = equip;
+      unknown006(m_menuObjHanaCustom, blade, part, equip);
       m_menuObjHanaCustom->unknown358->unknown0c = part;
       GfMenuObjUtil::playSECommonCursor();
       break;
@@ -1296,8 +1300,7 @@ void GfMenuObjHanaCustom::PartsListListener::reciveEvent(const ui::EventData &ev
       u32 current = m_menuObjHanaCustom->unknown80;
       u32 part = list->getContents(current).unknown00;
       MenuItemInfo equip;
-      getEquipItem(blade, part, equip);
-      m_menuObjHanaCustom->m_menuReferenceItem->m_menuItemInfo = equip;
+      unknown006(m_menuObjHanaCustom, blade, part, equip);
       m_menuObjHanaCustom->unknown358->unknown0c = part;
       GfMenuObjUtil::playSECommonCursor();
       break;
