@@ -21,6 +21,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_target.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/object/component/pc/gf_pc_property_battle.h"
@@ -216,6 +217,53 @@ void BattleManager::gevMapjump(gf::GEV gev, const gf::MapjumpCallbackInfo &) {
     }
   }
   unknown15 = gev == gf::GEV_UNKNOWN_7;
+}
+
+void BattleManager::CheckInBattle() {
+  gf::GF_OBJ_HANDLE *leaderHandle = Utility::GetLeader();
+  if (leaderHandle == gf::unknown020) {
+    return;
+  }
+
+  bool isBattle = false;
+  BattleGlobal *global = BattleGlobal::get();
+  if (global != nullptr && global->IsEnableBattle() && !global->IsGameOver()) {
+    BattleCharacter *leader = CharacterManager::get()->GetCharacterConst(leaderHandle);
+    if (leader != nullptr && leader->IsBattle() && !leader->unknownf8d_3) {
+      isBattle = !(leader->IsDead(0) && !leader->unknownf93_7 && leader->IsBattle()) && leader->unknown107c != 3;
+    }
+  }
+
+  for (int i = 0; i < 3; i++) {
+    gf::GF_OBJ_HANDLE *driverHandle = gf::GfGameParty::getHandleDriver(i);
+    BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(driverHandle);
+    if (driver == nullptr) {
+      continue;
+    }
+    if (driverHandle != leaderHandle) {
+      const CharacterParameter *parameter = driver->GetCharacterParameterConst(true);
+      if (isBattle || parameter->IsBuff(11)) {
+        CheckInBattleCharacter(driverHandle);
+      }
+    }
+    if (!driver->IsBattle()) {
+      continue;
+    }
+    if (!driver->IsDead(0)) {
+      if (driver->unknownf8d_3) {
+        continue;
+      }
+      if (driver->unknown107c == 3 || driver->unknownf8e_4) {
+        continue;
+      }
+    }
+    for (int j = 0; j < 5; j++) {
+      gf::GF_OBJ_HANDLE *bladeHandle = gf::GfGameParty::getHandleBlade(i, j);
+      if (bladeHandle != leaderHandle) {
+        CheckInBattleCharacter(bladeHandle);
+      }
+    }
+  }
 }
 
 void BattleManager::CheckInBattleCharacter(gf::GF_OBJ_HANDLE *handle) {

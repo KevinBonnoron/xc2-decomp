@@ -79,6 +79,7 @@ public:
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
   void UpdateProc(const fw::UpdateInfo &updateInfo);
+  bool MirrorCopyProc(PROC_DATA &data);
   bool SeparatelyProc(PROC_DATA &data);
   void SlowProc(PROC_DATA &data, bool isEnd);
   bool MovieProc(PROC_DATA &data);

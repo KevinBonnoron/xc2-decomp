@@ -937,9 +937,12 @@ public:
   u8 unknown107d;               // Inferred role: previous action id; original member name unknown.
   s16 unknown107e;              // Inferred role: action phase; original member name unknown.
   int unknown1080;              // Inferred role: action phase time; original member name unknown.
-  u8 _1084[0x108c - 0x1084];
+  int unknown1084;              // Inferred role: phase of the down action run by the dead action; original member name unknown.
+  u8 _1088[0x108c - 0x1088];
   int unknown108c; // Inferred role: rescue target; original member name unknown.
-  u8 _1090[0x10a0 - 0x1090];
+  u8 _1090[0x1098 - 0x1090];
+  f32 unknown1098; // Inferred role: time in the down action of the dead action; original member name unknown.
+  u8 _109c[0x10a0 - 0x109c];
   int unknown10a0; // Inferred role: send power state; original member name unknown.
   f32 unknown10a4; // Inferred role: send power time; original member name unknown.
   f32 unknown10a8; // Inferred role: send power value; original member name unknown.

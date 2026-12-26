@@ -8,7 +8,9 @@
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
+#include "battle/misc_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
 #include "fw/fw_camera.h"
@@ -17,14 +19,17 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_arts_movie.h"
 #include "gf/game/gf_game_trinity_attack.h"
+#include "gf/object/component/pc/gf_pc_property_battle.h"
+#include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
+#include "gf/object/gf_weapon.h"
 #include "gf/request/gf_req_scom.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
 
 namespace gf {
-class GfObj;
 enum OPTMNT : u32;
 } // namespace gf
 
@@ -128,6 +133,190 @@ void SpAttackManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUp
 void SpAttackManager::PreUpdateProc(const fw::UpdateInfo &) {}
 
 void SpAttackManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
+
+bool SpAttackManager::MirrorCopyProc(PROC_DATA &data) {
+  if (data.unknown40 == 0) {
+    return true;
+  }
+  if (!MovieProc(data)) {
+    return false;
+  }
+
+  gf::GF_OBJ_HANDLE *driverHandle = data.unknown10;
+  gf::GfObj *driverObj = gf::GfObjUtil::getObj(driverHandle);
+  BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(driverHandle);
+  if (data.unknown40 <= 5 &&
+      (driverObj == nullptr || driver == nullptr || !driver->IsBattle() || driver->unknownf8e_4 || driver->IsDead(0) || (driver->IsPlayer() && ChainAttackManager::get()->IsStartWait()))) {
+    data.unknown40 = 6;
+  }
+  gf::GF_OBJ_HANDLE *bladeHandle = data.unknown18;
+  gf::GfObj *bladeObj = gf::GfObjUtil::getObj(bladeHandle);
+  BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(bladeHandle);
+  if (data.unknown40 <= 5 && (bladeObj == nullptr || blade == nullptr || !blade->IsBattle() || blade->unknownf8e_4)) {
+    data.unknown40 = 6;
+  }
+
+  gf::GF_OBJ_HANDLE *thirdHandle = data.unknown08 != nullptr && data.unknown08->getState() == 2 ? data.unknown08->getBlade() : gf::unknown020;
+  BattleCharacter *third = CharacterManager::get()->GetCharacterConst(thirdHandle);
+  if (third != nullptr) {
+    if (!third->IsBattle()) {
+      gf::GfObj *object = gf::GfObjUtil::getObj(thirdHandle);
+      gf::MsgPcBattleStart message(1);
+      object->sendMessage(object, message);
+    }
+    if (!data.unknown5c_6) {
+      gf::GfObjAcc acc(thirdHandle);
+      f32 alpha = acc.getAlphaNormal();
+      f32 volume = Misc::GetVolumeFadeAlphaRate(thirdHandle);
+      if (alpha > 0.0f && volume > 0.0f) {
+        data.unknown5c_6 = true;
+      }
+    }
+
+    gf::GfWeapon *weapon = data.unknown08->getWeapon();
+    if (weapon != nullptr) {
+      const CharacterParameter *parameter = third->GetCharacterParameterConst(true);
+      if (parameter != nullptr) {
+        f32 rate = 0.0f;
+        if (third->unknown107c == BattleCharacter::ACTION_ID_SP_ATTACK && third->unknown107e != 0) {
+          rate = third->unknownf2c[0];
+        }
+        int attribute = parameter->GetAttribute();
+        for (int hand = 0; hand < 2; hand++) {
+          gf::GF_OBJ_HANDLE *handle = weapon->unknown001(hand);
+          if (handle != gf::unknown020 && Misc::GetVolumeFadeAlphaRate(handle) != rate) {
+            Misc::SetVolumeFadeRate(handle, rate, attribute, -1);
+          }
+        }
+      }
+    }
+  }
+
+  bool isEnd = false;
+  int step = data.unknown40;
+  switch (step) {
+  case 1:
+    driver->unknownf82 |= 8;
+    blade->unknownf82 |= 8;
+    if (data.unknown08 != nullptr) {
+      data.unknown08->startAttack();
+      data.unknown5c_6 = false;
+    }
+  case 2: {
+    if (data.unknown08 != nullptr) {
+      data.unknown5c_6 = false;
+      if (third == nullptr) {
+        step = 2;
+        break;
+      }
+      third->unknownf82 |= 8;
+      if (!(third->unknown107c == BattleCharacter::ACTION_ID_IDLE || third->unknown107c == BattleCharacter::ACTION_ID_MOVE || third->unknown107c == BattleCharacter::ACTION_ID_UNKNOWN_5 ||
+            third->unknown107c == BattleCharacter::ACTION_ID_UNKNOWN_11 || third->unknown107c == BattleCharacter::ACTION_ID_UNKNOWN_12)) {
+        step = 2;
+        break;
+      }
+    }
+    if (!(driver->unknown107c == BattleCharacter::ACTION_ID_IDLE || driver->unknown107c == BattleCharacter::ACTION_ID_MOVE || driver->unknown107c == BattleCharacter::ACTION_ID_ATTACK ||
+          driver->unknown107c == BattleCharacter::ACTION_ID_ARTS) ||
+        !(blade->unknown107c == BattleCharacter::ACTION_ID_IDLE || blade->unknown107c == BattleCharacter::ACTION_ID_MOVE || blade->unknown107c == BattleCharacter::ACTION_ID_UNKNOWN_5 ||
+          blade->unknown107c == BattleCharacter::ACTION_ID_UNKNOWN_11 || blade->unknown107c == BattleCharacter::ACTION_ID_UNKNOWN_12)) {
+      step = 2;
+      break;
+    }
+    int frame = data.unknown44;
+    driver->SetAction(BattleCharacter::ACTION_ID_SP_ATTACK, false, true, frame, 0.0f);
+    blade->SetAction(BattleCharacter::ACTION_ID_SP_ATTACK, false, true, frame, 0.0f);
+    if (third != nullptr) {
+      third->SetAction(BattleCharacter::ACTION_ID_SP_ATTACK, false, true, frame, 0.0f);
+    }
+    step = 3;
+    break;
+  }
+  case 4: {
+    bool isProgress = driver->ProgressActionState(BattleCharacter::ACTION_ID_SP_ATTACK, 1, true) && blade->ProgressActionState(BattleCharacter::ACTION_ID_SP_ATTACK, 1, true) &&
+                      (third != nullptr ? third->ProgressActionState(BattleCharacter::ACTION_ID_SP_ATTACK, 1, true) : true);
+    u8 &count = data.unknown54.unknown5b;
+    if (isProgress) {
+      count = 0;
+      driver->ProgressActionState(BattleCharacter::ACTION_ID_SP_ATTACK, 1, false);
+      blade->ProgressActionState(BattleCharacter::ACTION_ID_SP_ATTACK, 1, false);
+      if (third != nullptr) {
+        third->ProgressActionState(BattleCharacter::ACTION_ID_SP_ATTACK, 1, false);
+      }
+      if (data.unknown5c_1) {
+        DeleteCamera(false);
+        ARTS_DATA arts;
+        DataManager::get()->GetArtsData(ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, data.unknown4a, arts);
+        if (arts.unknownb8[0] != nullptr) {
+          mm::mtl::IntrusivePtr<fw::Camera> spCamera = gf::GimmickCamera::create(arts.unknownb8[0], driverHandle);
+          if (spCamera.get() != nullptr) {
+            BattleGlobal::get()->DeleteUniteComboDirection();
+            unknown08 = spCamera;
+            unknown20c = 0.0f;
+            fw::CameraManager::get()->unknown20[0].push(spCamera, 0.0f);
+            gf::GimmickCamera *gimmick = spCamera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(spCamera.get()) : nullptr;
+            gimmick->setCollision(true);
+            gimmick->play();
+            unknown210 = arts.unknownd3;
+            driver->unknownf83 |= 4;
+            unknown10 = driverHandle;
+            blade->unknownf83 |= 4;
+            unknown18 = bladeHandle;
+            if (third != nullptr) {
+              third->unknownf83 |= 4;
+              unknown20 = thirdHandle;
+            }
+          }
+        }
+      }
+      step = 5;
+    } else {
+      step = ++count > 14 ? 6 : 4;
+    }
+    break;
+  }
+  case 5:
+    if (third != nullptr) {
+      if (!data.unknown5c_6 || third->unknownf2c[0] > 0.0f) {
+        step = 5;
+        break;
+      }
+      data.unknown08->endAttack();
+    }
+    if (driver->unknown107c == BattleCharacter::ACTION_ID_SP_ATTACK || blade->unknown107c == BattleCharacter::ACTION_ID_SP_ATTACK) {
+      step = 5;
+      break;
+    }
+  case 6:
+    if (driver != nullptr) {
+      if (driver->unknown107c == BattleCharacter::ACTION_ID_SP_ATTACK) {
+        driver->SetAction(BattleCharacter::ACTION_ID_IDLE, false, true, 0, 0.0f);
+      }
+      driver->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(6), 1.0f, 1.0f / 6.0f, false);
+    }
+    if (blade != nullptr) {
+      if (blade->unknown107c == BattleCharacter::ACTION_ID_SP_ATTACK) {
+        blade->SetAction(BattleCharacter::ACTION_ID_IDLE, false, true, 0, 0.0f);
+      }
+      blade->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(6), 1.0f, 1.0f / 6.0f, false);
+    }
+    if (driver != nullptr) {
+      driver->unknownf82 &= ~8;
+    }
+    if (blade != nullptr) {
+      blade->unknownf82 &= ~8;
+    }
+    isEnd = true;
+    if (data.unknown5c_1) {
+      DeleteCamera(true);
+    }
+    step = 6;
+    break;
+  }
+  data.unknown40 = step;
+
+  return isEnd;
+}
 
 bool SpAttackManager::SeparatelyProc(PROC_DATA &data) {
   if (data.unknown40 == 0) {

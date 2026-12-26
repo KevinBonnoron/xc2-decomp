@@ -6600,4 +6600,127 @@ bool BattleCharacter::SetReaction(int reaction, int level, BattleCharacter *atta
   return resist == 0;
 }
 
+void BattleCharacter::ActionDead() {
+  if (IsBlade() && unknowncc8 == 1003 && !BattleGlobal::get()->unknown65de_10) {
+    if (!BladeChangeManager::get()->IsRegister(unknown118)) {
+      gf::GF_OBJ_HANDLE *driver = unknown002(this)->unknown10;
+      int type = 3;
+      if (!BattleGlobal::get()->unknown65e1_2) {
+        type = BattleGlobal::get()->unknown65dc;
+      }
+      BladeChangeManager::get()->StartBladeChange(driver, unknown118, type, 5, false);
+    }
+    return;
+  }
+
+  int downType = unknown1080;
+  unknownf82 = 0;
+
+  int phase = static_cast<s16>(unknown107e);
+  switch (phase) {
+  case 1:
+    if (IsAnimationEnd()) {
+      phase = 100;
+    }
+    break;
+  case 0: {
+    if (downType == 0) {
+      phase = 1;
+      if (SetAnimation(ANIM_ID_C_DEAD, true, 0, 0, true, true) == 1) {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+        phase = 100;
+      }
+      break;
+    }
+    unknownf8f_7 = false;
+    if (downType == 3) {
+      if (SetAnimation(ANIM_ID_C_DOWNPOSE, true, 0, 0, true, true) == 1) {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+      }
+      phase = 100;
+      break;
+    }
+    mm::Vec3 direction = unknown50;
+    direction.x = -direction.x;
+    direction.y = -direction.y;
+    direction.z = -direction.z;
+    if (downType == 1) {
+      SetBlow(direction, 0.09f, 4.5f, -1.0f);
+    } else {
+      SetBlow(direction, 0.09f, 1.5f, -1.0f);
+    }
+    unknown108c = 7 << 16;
+  }
+  case 2: {
+    s16 current = unknown107e;
+    unknown107e = unknown1084;
+    ActionDown();
+    s16 down = unknown107e;
+    unknown107e = current;
+    unknown1084 = down;
+    phase = 100;
+    if (down != 0 && down != 101) {
+      unknown1098 += GetDt(true, true);
+      if (unknown1098 >= 1.5f) {
+        unknownf93_4 = true;
+      }
+      phase = 2;
+    }
+    break;
+  }
+  case 100:
+    CreateDeadEffect();
+    phase = 101;
+    break;
+  case 101:
+    if (!BattleGlobal::get()->IsGameOver()) {
+      if (IsDead(1)) {
+        unknownf93_4 = true;
+        if (m_player && !BattleGlobal::get()->unknown65de_0) {
+          DIRECT_DAMAGE_DATA data;
+          data.unknown00 = nullptr;
+          data.unknown11 = 0;
+          data.unknown12 = 0;
+          data.unknown08 = 8;
+          data.unknown0c = 1;
+          data.unknown10 = 1;
+          NotifyDirectDamage(data);
+        }
+      } else {
+        if (IsPlayAnimation(ANIM_ID_C_BTIDLE, 0, 0)) {
+          SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+          return;
+        }
+        unknownd0.z = 0.0f;
+        unknownd0.x = 0.0f;
+        SetAnimation(ANIM_ID_C_RISE, true, 0, 0, true, true);
+        DeleteEffect(0, 0);
+        phase = 102;
+      }
+    }
+    break;
+  case 102:
+    if (!IsAnimationEnd() && !unknownf91_1) {
+      if (!IsEnableCancelReaction() || unknownf8d_3) {
+        break;
+      }
+      gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+      if (comAsm == nullptr || !comAsm->execCmd("C_btidle", gf::ANIM_LAYER_UNKNOWN_0)) {
+        break;
+      }
+      SetAnimationCallback(ANIM_ID_C_BTIDLE, 0, 0, "C_btidle");
+    }
+    if (unknownf8d_3) {
+      unknownf8e_4 = true;
+      phase = 104;
+      break;
+    }
+  case 103:
+    unknownf8f_7 = unknownf90_0;
+    SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+    return;
+  }
+  unknown107e = phase;
+}
+
 } // namespace btl
