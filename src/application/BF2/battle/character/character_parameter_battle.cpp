@@ -2022,6 +2022,26 @@ bool EnemyParameter::UsePerfectAvoid() const {
   return false;
 }
 
+void EnemyParameter::ResetHate(int index, bool isResetTarget) {
+  int last;
+  if (index >= 0) {
+    if (index < HATE_COUNT) {
+      last = index;
+    } else {
+      return;
+    }
+  } else {
+    index = 0;
+    if (isResetTarget) {
+      unknown86c_1 = false;
+    }
+    last = HATE_COUNT - 1;
+  }
+  for (int i = index; i <= last; i++) {
+    unknown820[i].unknown001();
+  }
+}
+
 const EnemyParameter::HATE_DATA *EnemyParameter::GetHateDataConst(int index) const { return &unknown820[index >= 0 && index < HATE_COUNT ? index : 0]; }
 
 void EnemyParameter::HATE_DATA::Set(int type, f32 hate) {

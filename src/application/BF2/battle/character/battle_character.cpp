@@ -1,6 +1,8 @@
 #include "battle/character/battle_character.h"
 
+#include <algorithm>
 #include <float.h>
+#include <iterator>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -56,6 +58,7 @@
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/smn_enemy/gf_smn_enemy.h"
+#include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/object/gf_menu_obj_battle_telop.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/object/component/animation/gf_com_asm.h"
@@ -4333,6 +4336,81 @@ bool BattleCharacter::IsSlide(bool isIgnoreBladeChange) const {
   return false;
 }
 
+static const int unknown057[] = {316, 80, 81};                  // Inferred role: enhances of the attacker for the reactions 3 to 5; original name unknown.
+static const int unknown058[] = {158, 157, 153, 154, 155, 156}; // Inferred role: enhances of the defender for the reactions 1 to 6; original name unknown.
+
+int BattleCharacter::CheckResistReaction(int reaction, BattleCharacter *attacker, bool isCheck) {
+  if (IsSuperArmor(reaction == 1 || reaction == 2 ? 1 : 2)) {
+    return 1;
+  }
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  if (parameter == nullptr) {
+    return 1;
+  }
+  if (parameter->unknownb0Data.unknownb4Data.unknownb9.unknown01 & (1 << (reaction - 1))) {
+    return 1;
+  }
+  if (ChainAttackManager::get()->IsProc(false)) {
+    return 1;
+  }
+  if (parameter->IsBuff(6)) {
+    parameter->ClearBuff(6, false);
+    return 1;
+  }
+  if (!isCheck || !CheckRandSatisfyEnhanceCondition(296, 0, 0.0f, nullptr)) {
+    if (attacker == nullptr) {
+      return 0;
+    }
+    bool isEnable;
+    bool isKakusei;
+    if (!isCheck) {
+      return 0;
+    }
+    const CharacterParameter *attackerParameter = attacker->GetCharacterParameterConst(true);
+    if (attackerParameter != nullptr) {
+      f32 rate = parameter->unknownb0Data.unknownb4Data.unknownb9.unknown00 & (1 << (reaction - 1)) ? BtlSystemBalanceAccess::get()->unknown28 : 1.0f;
+      rate += sqrtf(static_cast<u32>(attackerParameter->GetLUK())) * 0.01f;
+      rate += sqrtf(static_cast<u32>(parameter->GetLUK())) * -0.01f;
+      if (attacker->m_player) {
+        if (reaction == 1 || reaction == 2) {
+          rate += (attackerParameter->unknown5a7Data.unknown5a8_0 - parameter->unknown5a7Data.unknown5a8_0) * 0.1f;
+        }
+        if (parameter->IsLevelDiffDamageCorrect()) {
+          int attackerLevel = attackerParameter->GetLevel();
+          int level = parameter->GetLevel();
+          if (level > attackerLevel) {
+            int diff = level - attackerLevel;
+            u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_LV_REV);
+            int top = Bdat::getIdTop(bdat);
+            int max = top + static_cast<int>(Bdat::getIdCount(bdat)) - 1;
+            int id = mm::clamp<int>(top + diff - 1, top, max);
+            u32 revision = static_cast<u16>(Bdat::getValCheck(bdat, "ReactRevHigh", id, 2));
+            rate += revision * -0.01f;
+          }
+        }
+      }
+      if (reaction >= 3 && reaction <= 5) {
+        rate += attacker->SatisfyEnhanceCondition(unknown057[reaction - 3], 0, 0.0f, nullptr, true);
+      }
+      if (reaction >= 1 && reaction <= 6) {
+        rate -= SatisfyEnhanceCondition(unknown058[reaction - 1], 0, 0.0f, nullptr, true);
+      }
+      if (reaction >= 3 && reaction <= 6) {
+        attacker->IsKakuseiEffect(isEnable, isKakusei);
+        if (isEnable) {
+          rate += 0.5f;
+        }
+      }
+      if (!(ml::mtRandf1() > rate)) {
+        return 0;
+      }
+    } else {
+      return 0;
+    }
+  }
+  return 2;
+}
+
 bool BattleCharacter::IsSuperArmor(int level) const {
   if (IsNoDamage(false)) {
     return true;
@@ -7860,6 +7938,27 @@ void BattleCharacter::Update() {
   unknownf92_0 = true;
 }
 
+bool BattleCharacter::AI_Order(ACTION_ID) {
+  if (unknowncc8 == 9 || unknowncc8 == 7 || (unknowncc8 == 1 && unknownf7f == 17)) {
+    return false;
+  }
+  bool isOrder = false;
+  if (!ChainAttackManager::get()->IsProc(false)) {
+    // Declared in the enclosing block, or jump threading copies the cleanup of the list.
+    bool isInput = IsInputButton(gf::pc::INPUT_ID_UNKNOWN_20);
+    if (isInput) {
+      mm::mtl::FixedVector<u8, 90> list;
+      if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF) <= 0) {
+        return false;
+      }
+      BattleGlobal::get()->unknown65d6[3] |= 1;
+      TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(23), 0, 0);
+      isOrder = true;
+    }
+  }
+  return isOrder;
+}
+
 bool BattleCharacter::AI_ChainAttack(ACTION_ID) {
   if (ChainAttackManager::get()->IsProc(false) || !IsInputButton(gf::pc::INPUT_ID_UNKNOWN_17)) {
     return false;
@@ -8386,12 +8485,11 @@ void BattleCharacter::InitializeAiData(bool isReset) {
     unknown11df_5 = 0;
     ResetBladeSupportConditionFlag();
     unknown11e2_0 = 3;
-    unknown11e2_4 = true;
-    unknown11e2_5 = true;
-    unknown11e2_6 = 0;
+    unknown11e2_4 = 3;
     unknown11e3_2 = true;
     unknown11e3_3 = false;
-    unknown11e3_4 = 0;
+    unknown11e3_4 = false;
+    unknown11e3_5 = false;
     unknown11e3_6 = false;
     unknown11e3_7 = false;
     for (int i = 0; i < 9; i++) {
@@ -10276,6 +10374,196 @@ void BattleCharacter::BeforeUpdate(const fw::UpdateInfo &updateInfo) {
       }
     }
   }
+}
+
+void BattleCharacter::AIUpdate() {
+  ACTION_ID action = static_cast<ACTION_ID>(unknown107c);
+  if (CheckForceExit(action) || unknownf8d_3) {
+    return;
+  }
+
+  bool isChain = ChainAttackManager::get()->IsProc(false);
+  if (isChain) {
+    unknown11e2_4 = 3;
+    if (IsControlCharacter() && ChainAttackManager::get()->IsSelectAction()) {
+      int slot = -1;
+      if (IsInputButton(gf::pc::INPUT_ID_UNKNOWN_7)) {
+        slot = 0;
+      } else if (IsInputButton(gf::pc::INPUT_ID_UNKNOWN_8)) {
+        slot = 1;
+      } else if (IsInputButton(gf::pc::INPUT_ID_UNKNOWN_9)) {
+        slot = 2;
+      }
+      if (slot >= 0) {
+        int bladeSet = gf::GfMenuReference::getBladeSetIDFromParty(unknown002(this)->unknown1c, slot);
+        if (bladeSet >= 0) {
+          unknown11e2_4 = bladeSet;
+        }
+      }
+      if (unknowncc8 == 1) {
+        int bladeSet;
+        {
+          gf::DataParamAcc acc(unknown118);
+          bladeSet = acc.getBladeSet(false);
+        }
+        BattleGlobal *global = BattleGlobal::get();
+        if ((bladeSet == 4 || global->unknown65df_4) && unknown11e2_4 != global->unknown65dc) {
+          unknown11e2_4 = 3;
+        }
+      }
+    }
+  }
+
+  f32 dt = GetDt(true, true);
+  unknown1190 -= dt;
+  unknown1198 -= dt;
+  unknown11cc -= dt;
+  unknown11a4 -= dt;
+  if (!BattleGlobal::get()->unknown65de_0 || IsControlCharacter() || BattleGlobal::get()->unknown65e1_5 || isChain || BladeArtsManager::get()->IsRegister(unknown118) ||
+      SpAttackManager::get()->IsRegister(unknown118) || unknownf8d_3 || IsDead(0) || unknownf8e_5) {
+    unknown11d0 = 0.0f;
+  } else if (!BladeChangeManager::get()->IsRegister(unknown118)) {
+    ACTION_ID current = static_cast<ACTION_ID>(unknown107c);
+    if (current == ACTION_ID_UNKNOWN_2 || current == ACTION_ID_PUT_AWAY_WEAPON) {
+      unknown11d0 = 0.0f;
+    } else {
+      const CharacterParameter *parameter = GetCharacterParameterConst(true);
+      if (IsBlade()) {
+        int partyId = GetCharacterParameterConst(true)->unknown1c;
+        if (partyId >= 0 && DataManager::get()->unknown10758[partyId].unknown105_5 && DataManager::get()->unknown10758[partyId].unknown105_0) {
+          unknown11d0 = 0.0f;
+        } else if (unknown10a0 >= 0) {
+          unknown11d0 = 0.0f;
+        } else if ((current == ACTION_ID_MOVE || current == ACTION_ID_IDLE) && !parameter->IsBuff(14) && !parameter->IsBuff(12) && GetKizunaStage(nullptr) != 0) {
+          unknown11d0 += dt;
+        }
+      } else if (current == ACTION_ID_ATTACK || current == ACTION_ID_ARTS) {
+        unknown11d0 = 0.0f;
+      } else if ((current == ACTION_ID_IDLE || (current == ACTION_ID_MOVE && unknownf86 <= 152)) && unknown107c != ACTION_ID_RESCUE && !IsMoveHealPot() && !IsRescue() && !parameter->IsBuff(13)) {
+        unknown11d0 += dt;
+      }
+    }
+  }
+
+  if (unknown1178 == AI_STATE_ACTIVE) {
+    if ((unknown1180 & 8) != 0 || unknownf89 != 0) {
+      unknown11dc = mm::min<int>(unknown11dc + static_cast<int>(dt * 4096.0f), BtlSystemBalanceAccess::get()->unknown9c << 12);
+    } else {
+      unknown11dc = 0;
+    }
+  }
+
+  if (!unknown11e3_4) {
+    if (BattleGlobal::get()->unknown65de_0 && unknownf8d_1) {
+      const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown120);
+      if (target != nullptr && target->IsPlayer() != IsPlayer()) {
+        unknown11e3_3 = true;
+        unknown11e3_4 = true;
+      }
+    }
+  } else if (!BattleGlobal::get()->unknown65de_0) {
+    unknown11e3_3 = false;
+    unknown11e3_4 = false;
+  }
+
+  if (IsBlade()) {
+    for (f32 &timer : unknown11a8) {
+      if (timer <= 0.0f) {
+        continue;
+      }
+      timer = fmaxf(timer - dt, 0.0f);
+    }
+    if (unknown119c != 0.0f) {
+      f32 time = unknown119c;
+      if (time < 0.0f) {
+        time += dt;
+        if (time > 0.0f) {
+          time = 0.0f;
+        }
+      } else {
+        time -= dt;
+        if (time < 0.0f) {
+          time = 0.0f;
+        }
+      }
+      unknown119c = time;
+    }
+  } else if (IsDriver()) {
+    SetBladeSupportCondition(7);
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter->unknown5df_7 && !parameter->IsBuff(14)) {
+      SetBladeSupportCondition(6);
+    }
+  }
+
+  bool isControl = IsControlCharacter();
+  bool isDead = IsDead(0);
+  if (!isControl && isDead) {
+    return;
+  }
+  if (AI_Exit(action)) {
+    unknown11d4 = 0;
+    return;
+  }
+  if (!BattleGlobal::get()->IsEnableBattle()) {
+    return;
+  }
+  if (unknownf8e_5 || (!BattleGlobal::get()->unknown65de_0 && unknownf8d_1) || unknownf8f_1 || unknownf8e_7 || IsOnSlide() || unknown107c == ACTION_ID_PUT_AWAY_WEAPON) {
+    return;
+  }
+  if (!IsControlCharacter()) {
+    if (AI_Warp(action)) {
+      return;
+    }
+  } else {
+    if (CheckRequestPermit() || AI_Order(action) || AI_ChainAttack(action)) {
+      return;
+    }
+    LeverReduceProc();
+  }
+  if (IsBanOperate()) {
+    if (IsControlCharacter()) {
+      static const gf::pc::InputID paletteInputs[] = {gf::pc::INPUT_ID_UNKNOWN_7,
+                                                      gf::pc::INPUT_ID_UNKNOWN_8,
+                                                      gf::pc::INPUT_ID_UNKNOWN_9,
+                                                      gf::pc::INPUT_ID_UNKNOWN_16,
+                                                      gf::pc::INPUT_ID_UNKNOWN_10,
+                                                      gf::pc::INPUT_ID_UNKNOWN_11,
+                                                      gf::pc::INPUT_ID_UNKNOWN_12};
+      static const gf::pc::InputID inputs[] = {gf::pc::INPUT_ID_UNKNOWN_20, gf::pc::INPUT_ID_UNKNOWN_17, gf::pc::INPUT_ID_UNKNOWN_14, gf::pc::INPUT_ID_UNKNOWN_15};
+      auto isInput = [this](gf::pc::InputID input) { return IsInputButtonDirect(input); };
+      if ((UIManager::get()->unknown45_0 && std::any_of(std::begin(paletteInputs), std::end(paletteInputs), isInput)) || std::any_of(std::begin(inputs), std::end(inputs), isInput)) {
+        BattleGlobal::get()->PlayErrorSE();
+      }
+    }
+    return;
+  }
+  if (isDead) {
+    return;
+  }
+
+  if (unknown1178 != 0) {
+    unknown117c += GetSyncCount(true);
+  }
+  gf::GF_OBJ_HANDLE *handle = unknown118;
+  if (!isChain && !BladeArtsManager::get()->IsRegister(handle) && !SpAttackManager::get()->IsRegister(handle) && !(IsBlade() && BladeChangeManager::get()->IsRegister(handle))) {
+    if (isControl) {
+      if (AI_Rescue(action, -1) || AI_BladeChange(action, -1) || AI_SpAttack(action, false, true) || AI_Arts(action, -1) || AI_Attack(action, true)) {
+        return;
+      }
+    } else if (IsProcAI(false)) {
+      if (AI_KizunaMax(action)) {
+        return;
+      }
+      if (m_player && (AI_Rescue(action, -1) || AI_PickupHealPot(action) || AI_BladeChange(action, -1))) {
+        return;
+      }
+      if (AI_SpAttack(action, false, true) || AI_Attack(action, true) || AI_Support(action)) {
+        return;
+      }
+    }
+  }
+  AI_Move(action, true, nullptr);
 }
 
 void BattleCharacter::AfterUpdate() {

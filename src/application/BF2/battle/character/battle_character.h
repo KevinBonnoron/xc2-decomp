@@ -836,6 +836,9 @@ public:
   bool AI_KizunaMax(ACTION_ID actionId);
   bool AI_Support(ACTION_ID actionId);
   bool AI_ChainAttack(ACTION_ID actionId);
+  bool AI_Exit(ACTION_ID actionId);
+  bool AI_Order(ACTION_ID actionId);
+  bool AI_PickupHealPot(ACTION_ID actionId);
   void HateFluctuate(HATE_FLUCTUATE_TYPE type, BattleCharacter *target, f32 value, int count);
   gf::GF_OBJ_HANDLE *GetNearHealPotPosition(f32 range, mm::Vec3 &position) const;
   f32 GetHitEnhanceRate(HIT_ENHANCE_PARAM &param) const;
@@ -1007,7 +1010,9 @@ public:
   u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
   u8 _f84[0xf86 - 0xf84];
   u8 unknownf86; // Role and original member name unknown.
-  u8 _f87[0xf8b - 0xf87];
+  u8 _f87[0xf89 - 0xf87];
+  u8 unknownf89; // Role and original member name unknown.
+  u8 _f8a;
   u64 unknownf8b_0 : 3;         // Inferred role: voice type; original member name unknown.
   u64 unknownf8b_3 : 5;         // Inferred role: last kizuna stage; original member name unknown.
   mutable u64 unknownf8c_0 : 1; // Inferred role: cached control character result; original member name unknown.
@@ -1189,8 +1194,8 @@ public:
   f32 unknown1170;            // Inferred role: AI attack distance; original member name unknown.
   f32 unknown1174;            // Inferred role: AI scout time; original member name unknown.
   int unknown1178;            // Inferred role: AI state; original member name unknown.
-  u8 _117c[0x1180 - 0x117c];
-  u32 unknown1180; // Inferred role: AI flags; original member name unknown.
+  f32 unknown117c;            // Inferred role: frames since the AI action started; original member name unknown.
+  u32 unknown1180;            // Inferred role: AI flags; original member name unknown.
   u8 _1184[0x1190 - 0x1184];
   f32 unknown1190;         // Inferred role: AI timer; original member name unknown.
   f32 unknown1194;         // Inferred role: AI timer; original member name unknown.
@@ -1209,14 +1214,13 @@ public:
   u8 unknown11df_5 : 3;    // Inferred role: side of the blade position; original member name unknown.
   u8 unknown11e0[2];       // Inferred role: blade support condition flags; original member name unknown.
   u16 unknown11e2_0 : 4;   // Role and original member name unknown.
-  u16 unknown11e2_4 : 1;   // Role and original member name unknown.
-  u16 unknown11e2_5 : 1;   // Role and original member name unknown.
-  u16 unknown11e2_6 : 2;   // Role and original member name unknown.
+  u16 unknown11e2_4 : 4;   // Inferred role: blade set chosen for a chain attack, 3 for none; original member name unknown.
   u16 unknown11e3_0 : 1;   // Role and original member name unknown.
   u16 unknown11e3_1 : 1;   // Role and original member name unknown.
   u16 unknown11e3_2 : 1;   // Inferred role: use navi flag; original member name unknown.
   u16 unknown11e3_3 : 1;   // Inferred role: battle opening flag; original member name unknown.
-  u16 unknown11e3_4 : 2;   // Role and original member name unknown.
+  u16 unknown11e3_4 : 1;   // Role and original member name unknown.
+  u16 unknown11e3_5 : 1;   // Role and original member name unknown.
   u16 unknown11e3_6 : 1;   // Role and original member name unknown.
   u16 unknown11e3_7 : 1;   // Role and original member name unknown.
   u8 _11e4[0x11f0 - 0x11e4];
