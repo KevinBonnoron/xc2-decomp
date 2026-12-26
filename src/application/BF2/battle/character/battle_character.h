@@ -215,6 +215,7 @@ public:
   };
 
   struct HIT_ENHANCE_PARAM;
+  struct AVOID_ENHANCE_PARAM;
 
   struct DIRECT_DAMAGE_DATA {
     BattleCharacter *unknown00; // Inferred role: healer; original member name unknown.
@@ -321,6 +322,8 @@ public:
   bool StartBackHome();
   void SetPosition(const mm::Vec3 &position, bool);
   void SetOneShotRimBloom(int id);
+  void RegisterAlphaAnimation(ALPHA_PROC_ID id, f32 rate, f32 time, bool isGroup);
+  void DeleteAnimSpecialProc();
   void NotifyBuddyWarp();
   void SetWarpPostureByDir(const mm::Vec3 &direction);
   bool IsInputStick(mm::Vec3 *stick, bool isCamera) const;
@@ -521,6 +524,7 @@ public:
   void SetScout(bool isScout);
   bool IsScout() const;
   gf::GF_OBJ_HANDLE *GetRescueTarget() const;
+  void Initialize(gf::GF_OBJ_HANDLE *handle, int id);
   void BattleEndInitialize();
   void PreManagerUpdate(const fw::UpdateInfo &updateInfo);
   void DelayVoiceProc();
@@ -634,13 +638,17 @@ public:
   f32 GetKizunaMoveSpeedRate() const;
   void SetAiMoveTarget(const AI_MOVE_TARGET_PARAM &param);
   const gf::EnviromentSensor *GetEnviromentSensor() const;
+  bool ProgressActionState(ACTION_ID actionId, int step, bool isCheck);
   void CreateReflectEffect(const BattleCharacter *attacker);
   bool IsOverlapVert(const BattleCharacter *target) const;
   void ActionBladeGuard();
   void ActionBreak();
   void SetWarpDirect(const mm::Vec3 &position);
   bool AI_KizunaMax(ACTION_ID actionId);
+  gf::GF_OBJ_HANDLE *GetNearHealPotPosition(f32 range, mm::Vec3 &position) const;
   f32 GetHitEnhanceRate(HIT_ENHANCE_PARAM &param) const;
+  f32 GetHateEnhanceRate(const ARTS_DATA *data) const;
+  f32 GetAvoidEnhanceRate(AVOID_ENHANCE_PARAM &param) const;
   void DecideDamage(NOTIFY_DAMAGE_DATA &data, NOTIFY_DAMAGE_RET &ret);
   void WarpMirrorCopy();
   bool SetBlow(const mm::Vec3 &direction, f32 horizontalRate, f32 verticalRate, f32 time);
@@ -749,8 +757,8 @@ public:
   u32 unknowndc2_7 : 8; // Inferred role: IK end frame; original member name unknown.
   u32 unknowndc3_7 : 1; // Inferred role: IK flag; original member name unknown.
   u8 _dc4[0xdc7 - 0xdc4];
-  u8 unknowndc7_0 : 3; // Inferred role: animation special proc type; original member name unknown.
-  u8 : 5;
+  u8 unknowndc7_0 : 3;            // Inferred role: animation special proc type; original member name unknown.
+  u8 unknowndc7_3 : 5;            // Inferred role: animation special proc value; original member name unknown.
   u32 unknowndc8;                 // Inferred role: animation special proc start; original member name unknown.
   u32 unknowndcc;                 // Inferred role: animation special proc end; original member name unknown.
   unknown009 unknowndd0;          // Inferred role: delay voice; original member name unknown.

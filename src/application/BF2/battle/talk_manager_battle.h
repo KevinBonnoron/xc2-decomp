@@ -75,6 +75,7 @@ public:
   bool IsEnableFieldBladeChange() const;
   bool IsPlayingEnemyVoice() const;
   bool IsPlayingEnemyWinVoice() const;
+  void StartBattleCallback();
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);

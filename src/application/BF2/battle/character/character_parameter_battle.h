@@ -177,6 +177,7 @@ public:
   int ApplyStatusEnhance(int value, int rateType, int addType) const;
   bool IsBuff(int buff) const;
   void CheckDebuff();
+  void UpdateBuff(const fw::UpdateInfo &updateInfo);
   void ClearBuff(int buff, bool isEnd);
   void ClearAllBuff();
   void SetArtsEffect(int effect);
@@ -405,6 +406,7 @@ public:
   void BattleStart(int) override;
   void BattleEnd() override;
   void BattleEndInitialize() override;
+  void HateProc(const fw::UpdateInfo &updateInfo, bool);
   void CheckChangeAttr();
   void AngryInfection(f32 range);
   void Update(const fw::UpdateInfo &updateInfo, bool) override;
@@ -447,7 +449,10 @@ public:
   ARTS_PALETTE_DATA m_artsPaletteData;
   HATE_DATA unknown820[HATE_COUNT]; // Inferred role: hates; original member name unknown.
   int unknown850;                   // Inferred role: hate target; original member name unknown.
-  u8 _854[0x864 - 0x854];
+  u32 unknown854;                   // Role and original member name unknown.
+  u8 _858[0x85c - 0x858];
+  f32 unknown85c; // Inferred role: angry rest time; original member name unknown.
+  f32 unknown860; // Inferred role: angry time out of battle; original member name unknown.
   u16 m_angryAuraID;
   u8 m_angryAttr;
   u8 m_deadSEID;

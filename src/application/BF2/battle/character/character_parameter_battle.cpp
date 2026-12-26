@@ -3,6 +3,7 @@
 #include <float.h>
 #include <math.h>
 
+#include "battle/arts_data.h"
 #include "battle/battle_global.h"
 #include "battle/blade_change_manager.h"
 #include "battle/btl_system_balance_access.h"
@@ -14,10 +15,13 @@
 #include "battle/misc_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
+#include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_chrenarrange.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_party.h"
@@ -901,6 +905,86 @@ void PlayerParameter::SetupPouchDamageArmor() {
   unknown660 = armor;
 }
 
+bool PlayerParameter::InitializeEnhance() const {
+  u32 id;
+  if (!m_invalidTarget) {
+    id = unknown24;
+  } else {
+    gf::DataParamAcc acc(unknown10);
+    id = acc.isValid() && acc.getObjType() == 3 ? acc.getBdatId() : 0;
+  }
+  if (id == 0) {
+    return false;
+  }
+  mm::mtl::FixedVector<u16, 64> enhances;
+  if (gf::GfDataDriver::getValidEnhance(enhances, id)) {
+    for (u16 enhance : enhances) {
+      AddEnhance(enhance);
+    }
+  }
+  CharacterParameter::InitializeEnhance();
+  SetupLinkDistanceBonus();
+  return true;
+}
+
+void PlayerParameter::Update(const fw::UpdateInfo &updateInfo, bool) {
+  if (!unknown5df_0) {
+    return;
+  }
+  int party = Misc::GetPartyID(unknown08);
+  if (party == -1) {
+    party = unknown1c;
+  }
+  unknown1c = party;
+  gf::GF_OBJ_HANDLE *handle;
+  if (m_invalidTarget) {
+    handle = gf::GfGameParty::getHandleDriver(party);
+  } else {
+    int blade = GetBladeIndex();
+    if (blade >= 0) {
+      handle = gf::GfGameParty::getHandleBlade(party, blade);
+    } else {
+      handle = gf::unknown020;
+    }
+    if (unknown24 == 1) {
+      int type = BattleGlobal::get()->unknown65dc;
+      int from = -1;
+      int to = -1;
+      if (blade == 3) {
+        from = 3;
+        to = type;
+      } else if (blade == type) {
+        from = type;
+        to = 3;
+      }
+      if (from >= 0 && to >= 0) {
+        const ARTS_PALETTE_DATA &source = unknown5e8[from];
+        ARTS_PALETTE_DATA &destination = unknown5e8[to];
+        for (int i = 0; i < 19; i++) {
+          const ARTS_SLOT_DATA *sourceSlot = source.GetSlotDataConst(i, false);
+          ARTS_SLOT_DATA *slot = destination.unknown001(i, false);
+          slot->unknown04 = sourceSlot->unknown04;
+        }
+      }
+    }
+  }
+  bool isIgnoreBuddy = true;
+  if (handle != gf::unknown020) {
+    if (!m_invalidTarget) {
+      gf::GfObjAcc acc(handle);
+      isIgnoreBuddy = gf::GfDataBlade::isDummyBlade(acc.getBdatId());
+    } else {
+      gf::DataParamAcc acc(handle);
+      isIgnoreBuddy = acc.isScenarioMask();
+      if (isIgnoreBuddy) {
+        handle = Utility::GetLeader();
+      }
+    }
+  }
+  SetBuddy(handle, isIgnoreBuddy);
+  CharacterParameter::Update(updateInfo, false);
+}
+
 void PlayerParameter::BattleEnd() {
   CharacterParameter::BattleEnd();
   ResetUseWeapon();
@@ -1017,6 +1101,78 @@ void EnemyParameter::PostUpdate(const fw::UpdateInfo &) {
       unknown820[i].unknown08 = parameter->GetSpecialEnhanceRate(SPECIAL_ENHANCE_TYPE_UNKNOWN_1, nullptr) + 1.0f;
     }
   }
+}
+
+bool EnemyParameter::InitializeEnhance() const {
+  const u32 *arrange = &unknown24;
+  if (CharacterParameter::m_invalidTarget) {
+    gf::GF_OBJ_HANDLE *handle = unknown10;
+    const CharacterParameter *parameter = nullptr;
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+    if (character != nullptr) {
+      parameter = character->GetCharacterParameterConst(true);
+    }
+    if (parameter == nullptr) {
+      parameter = DataManager::get()->SearchCharacterParameterConst(handle, true);
+    }
+    if (parameter == nullptr) {
+      return false;
+    }
+    arrange = &parameter->unknown24;
+  }
+  u32 id = *arrange;
+  if (id == 0) {
+    return false;
+  }
+  mm::mtl::FixedVector<u16, 64> enhances;
+  if (gf::GfDataEnemy::getValidEnhance(enhances, id)) {
+    for (u16 enhance : enhances) {
+      AddEnhance(enhance);
+    }
+  }
+  CharacterParameter::InitializeEnhance();
+  SetupLinkDistanceBonus();
+  return true;
+}
+
+void EnemyParameter::Update(const fw::UpdateInfo &updateInfo, bool isUpdateHate) {
+  if (!unknown5df_0) {
+    return;
+  }
+  if (IsAngry()) {
+    bool isEnd = false;
+    if (!unknown5df_1) {
+      unknown860 += updateInfo.unknown04;
+      if (unknown860 >= 1.0f) {
+        isEnd = true;
+      }
+    } else {
+      unknown860 = 0.0f;
+    }
+    if (unknown85c > 0.0f) {
+      unknown85c -= updateInfo.unknown04;
+      isEnd |= unknown85c <= 0.0f;
+    }
+    if (isEnd) {
+      SetAngry(false, -1.0f);
+    }
+  }
+  CheckChangeAttr();
+  HateProc(updateInfo, isUpdateHate);
+  if ((CharacterParameter::m_invalidTarget || unknown10 != gf::unknown020) && unknown5df_6) {
+    mm::mtl::FixedVector<u8, CHARACTER_COUNT> list;
+    Utility::GetCharacterList(list, unknown08, Utility::CHECK_CHR_NUM_MODE_FRIEND, 0x10);
+    CharacterManager *characterManager = CharacterManager::get();
+    for (u8 id : list) {
+      BattleCharacter *character = characterManager->GetCharacterConst(id);
+      const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+      if (parameter != nullptr && parameter->unknown10 == unknown08) {
+        SetBuddy(character->unknown118, false);
+        break;
+      }
+    }
+  }
+  CharacterParameter::Update(updateInfo, false);
 }
 
 EnemyParameter::~EnemyParameter() { DataManager::get()->ReleaseEnemyGroup(unknown08); }
@@ -1180,6 +1336,77 @@ int EnemyParameter::GetHateTarget() const {
   }
 
   return unknown850;
+}
+
+void CharacterParameter::UpdateBuff(const fw::UpdateInfo &updateInfo) {
+  if (unknown5df_7) {
+    bool isClear = IsPlayerParameter() && ChainAttackManager::get()->IsProc(false);
+    if (!isClear && BattleGlobal::get()->unknown65df_4) {
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5ae);
+      if (character != nullptr) {
+        bool isEffect;
+        bool isKakusei;
+        character->IsKakuseiEffect(isEffect, isKakusei);
+        isClear = isKakusei;
+      }
+    }
+    if (isClear) {
+      int buff = 1;
+      for (u32 flags = BattleGlobal::get()->unknown5b88; flags != 0; flags >>= 1, buff++) {
+        if ((flags & 1) && IsBuff(buff)) {
+          ClearBuff(buff, false);
+          if (!unknown5df_7) {
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (unknown598 != 0) {
+    f32 time = updateInfo.unknown04 * 30.0f;
+    int ids[20];
+    int num = 0;
+    int count = unknown598;
+    for (int i = 0; i < count; i++) {
+      if (unknown458[i].unknown04 >= 0.0f) {
+        int id = unknown458[i].unknown00;
+        unknown458[i].unknown04 -= time;
+        if (unknown458[i].unknown04 <= 0.0f) {
+          ids[num++] = id;
+        }
+      }
+    }
+    for (int i = 0; i < num; i++) {
+      ClearBuff(ids[i], true);
+    }
+  }
+}
+
+void CharacterParameter::PreUpdate(const fw::UpdateInfo &) {
+  if (!unknown5df_0) {
+    return;
+  }
+  if (IsPlayerParameter() && m_invalidTarget && unknown1c >= 0 && DataManager::get()->unknown10758[unknown1c].unknown105_5) {
+    u8 level = DataManager::get()->unknown10758[unknown1c].unknown100;
+    ARTS_PALETTE_DATA *palette = const_cast<ARTS_PALETTE_DATA *>(GetArtsPaletteDataConst(-1));
+    ARTS_SLOT_DATA *slot = palette->unknown001(15, false);
+    if (level >= 4) {
+      slot->unknown03_7 = false;
+    } else {
+      slot->unknown03_7 = true;
+      slot->ResetRecast(false, false);
+    }
+    for (int i = 0; i < 3; i++) {
+      ARTS_SLOT_DATA *arts = palette->unknown001(i, false);
+      if (level > i) {
+        slot->unknown03_7 = false;
+      } else {
+        arts->unknown03_7 = true;
+        arts->ResetRecast(false, false);
+      }
+    }
+  }
+  ResetSpecialEnhanceRate(false);
 }
 
 void CharacterParameter::ClearAllBuff() {

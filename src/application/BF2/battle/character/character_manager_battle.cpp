@@ -70,6 +70,27 @@ void CharacterManager::Release(gf::GF_OBJ_HANDLE *handle) {
   }
 }
 
+void CharacterManager::Release(int id, gf::GF_OBJ_HANDLE *handle) {
+  if (handle != gf::unknown020 && unknown20[id].unknown00.unknown118 != handle) {
+    return;
+  }
+
+  BattleCharacter &character = unknown20[id].unknown00;
+  int aiId = character.unknownf7e;
+  if (aiId >= 0) {
+    character.unknownf7e = -1;
+    SetAiChrTable(-1, aiId, character.IsPlayer());
+  }
+  character.Initialize(gf::unknown020, -1);
+  unknown20[id].unknown11f0 = false;
+  for (u8 *it = unknown65420.begin(); it != unknown65420.end(); it++) {
+    if (*it == id) {
+      unknown65420.erase(it);
+      break;
+    }
+  }
+}
+
 void CharacterManager::SetAiChrTable(int id, int aiId, bool isPlayer) {
   u8 value = id < 0 ? -1 : id;
   if (isPlayer) {

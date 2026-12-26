@@ -44,10 +44,19 @@ void UIManager::PreUpdateProc(const fw::UpdateInfo &) {}
 
 void UIManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
 
+void UIManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  UpdateMenuData(updateInfo);
+  UpdateElementalComboUI();
+  UpdateRescueUI();
+  UpdateTutorial(updateInfo);
+}
+
+void UIManager::UpdateElementalComboUI() { unknown08.unknown002(); }
+
 void UIManager::ExitElementalComboDirectionUI(u32 id) {
-  if (id != 0 && !unknown15 && unknown10 == id) {
-    gf::GfMenuObjElementEff::cancel(unknown08);
-    unknown15 = true;
+  if (id != 0 && !unknown08.unknown0d && unknown08.unknown08 == id) {
+    gf::GfMenuObjElementEff::cancel(unknown08.unknown00);
+    unknown08.unknown0d = true;
   }
 }
 
@@ -60,24 +69,24 @@ void UIManager::SetKakuseiData(bool isEnableKakusei, bool isKakusei, f32 kakusei
 void UIManager::RegisterRescueUI(gf::GF_OBJ_HANDLE *handle) { unknown20 = handle; }
 
 u32 UIManager::StartElementalComboDirectionUI(int attribute) {
-  if (unknown08 == nullptr) {
-    unknown08 = gf::GfMenuCallContext::create();
+  if (unknown08.unknown00 == nullptr) {
+    unknown08.unknown00 = gf::GfMenuCallContext::create();
   } else {
-    unknown08->reset();
+    unknown08.unknown00->reset();
   }
 
   u32 id = 0;
-  if (unknown08 != nullptr) {
+  if (unknown08.unknown00 != nullptr) {
     id = unknown38;
     unknown38 = id < 0xfffffffe ? id + 1 : 1;
     gf::GfMenuObjElementEff::StartParam param;
     param.attribute = attribute;
-    gf::GfMenuObjElementEff::start(unknown08, param);
+    gf::GfMenuObjElementEff::start(unknown08.unknown00, param);
   }
 
-  unknown10 = id;
-  unknown14 = attribute;
-  unknown15 = false;
+  unknown08.unknown08 = id;
+  unknown08.unknown0c = attribute;
+  unknown08.unknown0d = false;
   return id;
 }
 

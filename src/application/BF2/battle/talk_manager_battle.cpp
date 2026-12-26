@@ -62,6 +62,17 @@ void TalkManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdate
 
 void TalkManager::PreUpdateProc(const fw::UpdateInfo &) {}
 
+void TalkManager::StartBattleCallback() {
+  for (auto it = unknown880.begin(); it != unknown880.end();) {
+    if (it->unknown02 != 0) {
+      it->unknown02--;
+      ++it;
+    } else {
+      it = unknown880.erase(it);
+    }
+  }
+}
+
 void TalkManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
 
 bool TalkManager::CheckPriority(gf::GF_OBJ_HANDLE *handle, int priority, bool isExcludeSame) const { return CheckPriority(GetRegisterDataConst(handle), priority, isExcludeSame); }

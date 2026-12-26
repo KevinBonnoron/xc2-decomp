@@ -1,6 +1,4 @@
 #include "battle/character/battle_character.h"
-#include "fw/fw_camera.h"
-#include "fw/fw_pad.h"
 
 #include <float.h>
 #include <math.h>
@@ -25,15 +23,20 @@
 #include "framework/coli/coli_object.h"
 #include "framework/effect/effect_manager.h"
 #include "framework/navi/navi_manager.h"
+#include "fw/fw_camera.h"
+#include "fw/fw_pad.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_weapon.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
+#include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
@@ -47,15 +50,18 @@
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
+#include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
+#include "mm_mtl/rtti.h"
 #include "mm_mtl/vector.h"
 
 namespace btl {
@@ -70,6 +76,7 @@ constexpr int ALPHA_WEAPON_FIRST = 12;
 constexpr int ALPHA_WEAPON_LAST = 16;
 constexpr int ALPHA_PROC_WEAPON = 6;
 constexpr int ALPHA_PROC_LAST = 11;
+constexpr int ALPHA_PROC_UNKNOWN_17 = 17;
 constexpr int SE_HIT_ATTRIBUTE = 9;
 constexpr int SE_ATTRIBUTE_NONE = 9;
 constexpr int SE_HIT_BULLET = 17;
@@ -4228,6 +4235,298 @@ f32 BattleCharacter::GetHitEnhanceRate(HIT_ENHANCE_PARAM &) const {
     total += rate;
   }
   return total;
+}
+
+f32 BattleCharacter::GetAvoidEnhanceRate(AVOID_ENHANCE_PARAM &) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  bool isKizunaStageMax = GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX;
+  f32 total = 0.0f;
+  for (int i = 0; i < 4; i++) {
+    f32 rate = 0.0f;
+    int enhance = 0;
+    switch (i) {
+    case 0: {
+      f32 hpRate = parameter->GetHPRate();
+      int last;
+      if (hpRate >= 1.0f) {
+        last = 0x6e;
+      } else {
+        last = 0x77 - static_cast<int>(hpRate * 10.0f);
+      }
+      if (last >= 0x6e) {
+        for (int hpEnhance = 0x6e; hpEnhance <= last; hpEnhance++) {
+          CharacterParameter::ENHANCE_DATA data;
+          if (parameter->GetEnhanceEffect(data, hpEnhance)) {
+            rate += data.unknown00;
+            DispEnhanceName(data);
+          }
+        }
+      }
+      break;
+    }
+    case 1:
+      if (unknown107c == ACTION_ID_MOVE) {
+        enhance = 0x78;
+      }
+      break;
+    case 2:
+      if (isKizunaStageMax) {
+        enhance = 0xfd;
+      }
+      break;
+    case 3:
+      rate = GetFriendEnhanceRate(0x113, false);
+      break;
+    }
+    if (enhance != 0) {
+      CharacterParameter::ENHANCE_DATA data;
+      if (parameter->GetEnhanceEffect(data, enhance)) {
+        rate = data.unknown00;
+        DispEnhanceName(data);
+      }
+    }
+    total += rate;
+  }
+  return total;
+}
+
+f32 BattleCharacter::GetHateEnhanceRate(const ARTS_DATA *data) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  f32 total = 0.0f;
+  if (data != nullptr) {
+    for (int i = 0; i < 4; i++) {
+      f32 rate = 0.0f;
+      int enhance = -1;
+      bool isDecrease = false;
+      switch (i) {
+      case 0:
+        enhance = data->unknown2d_0 ? 0xa4 : 0xa2;
+        break;
+      case 1:
+        enhance = data->unknown2d_0 ? 0xa3 : 0xa1;
+        isDecrease = true;
+        break;
+      case 2:
+        if (data->unknown03_0 != ARTS_DATA::ARTS_TYPE_HEAL) {
+          enhance = 0x119;
+          isDecrease = true;
+        }
+        break;
+      case 3:
+        enhance = 0x124;
+        break;
+      }
+      if (enhance >= 0) {
+        CharacterParameter::ENHANCE_DATA enhanceData;
+        if (parameter->GetEnhanceEffect(enhanceData, enhance)) {
+          rate = enhanceData.unknown00;
+          DispEnhanceName(enhanceData);
+        }
+        if (isDecrease) {
+          rate = -rate;
+        }
+      }
+      total += rate;
+    }
+  }
+  return total;
+}
+
+void BattleCharacter::ActionKnockBack() {
+  int phase = static_cast<s16>(unknown107e);
+  switch (phase) {
+  case 0:
+    if (SetAnimation(ANIM_ID_C_KNOCKBACK, false, 0, 0, true, true) == 1) {
+      SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+      return;
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    phase = 1;
+    break;
+  case 1:
+    if (!IsAnimationEnd() && !unknownf91_1) {
+      if (!IsEnableCancelReaction() || unknownf8d_3) {
+        break;
+      }
+      gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+      if (comAsm == nullptr || !comAsm->execCmd("C_btidle", gf::ANIM_LAYER_UNKNOWN_0)) {
+        break;
+      }
+      SetAnimationCallback(ANIM_ID_C_BTIDLE, 0, 0, "C_btidle");
+    }
+    if (!unknownf8d_3) {
+      SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+      return;
+    }
+    unknownf8e_4 = true;
+    phase = 3;
+    break;
+  case 2:
+    SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+    return;
+  }
+  unknown107e = phase;
+}
+
+bool BattleCharacter::ProgressActionState(ACTION_ID actionId, int step, bool isCheck) {
+  if (unknown107c != actionId) {
+    return false;
+  }
+
+  switch (actionId) {
+  case ACTION_ID_BLADE_ARTS:
+    if (step == 1 && unknown107e == ACTION_PHASE_BLADE_ARTS_MOVE && IsDriver()) {
+      if (!isCheck) {
+        unknown107e = 9;
+      }
+      return true;
+    }
+    break;
+  case ACTION_ID_SP_ATTACK:
+    switch (step) {
+    case 1:
+      if (unknown107e == 2) {
+        if (!isCheck) {
+          unknown107e = 3;
+        }
+        return true;
+      }
+      break;
+    case 2:
+      if (unknown107e == 11) {
+        if (!isCheck) {
+          unknown107e = 12;
+        }
+        return true;
+      }
+      break;
+    case 3:
+      if (unknown107e == 8) {
+        if (!isCheck) {
+          unknown107e = 9;
+        }
+        return true;
+      }
+      break;
+    }
+    break;
+  case ACTION_ID_BLADE_CHANGE:
+    switch (step) {
+    case 1:
+      if (IsDriver() && unknown107e == 3) {
+        if (!isCheck) {
+          unknown107e = 4;
+        }
+        return true;
+      }
+      break;
+    case 2:
+      if (IsBlade() && unknown107e == 9) {
+        if (!isCheck) {
+          unknown107e = 10;
+        }
+        return true;
+      }
+      break;
+    }
+    break;
+  }
+  return false;
+}
+
+void BattleCharacter::RegisterAlphaAnimation(ALPHA_PROC_ID id, f32 rate, f32 time, bool isGroup) {
+  int last = id;
+  int first = id;
+  if (isGroup) {
+    if (static_cast<u32>(id) < ALPHA_PROC_WEAPON) {
+      first = 0;
+      last = ALPHA_PROC_WEAPON - 1;
+    } else if (static_cast<u32>(id - ALPHA_PROC_WEAPON) < ALPHA_PROC_WEAPON) {
+      first = ALPHA_PROC_WEAPON;
+      last = ALPHA_PROC_LAST;
+    } else if (static_cast<int>(id) == ALPHA_PROC_UNKNOWN_17) {
+      first = 0;
+      last = ALPHA_WEAPON_LAST;
+    } else {
+      return;
+    }
+  }
+
+  for (int i = first; i <= last; i++) {
+    ALPHA_PROC_DATA &data = unknowndd8[i];
+    if (!(time <= 0.0f)) {
+      f32 duration = data.unknown0c;
+      f32 current = data.unknown08;
+      if (!(duration > 0.0f) && current < 0.0f) {
+        current = Misc::GetVolumeFadeAlphaRate(unknown118);
+      }
+      if (current == rate) {
+        time = 0.001f;
+      }
+      data.unknown00 = current;
+      data.unknown08 = current;
+      data.unknown04 = rate;
+      data.unknown0c = time;
+      data.unknown10 = 0.0f;
+    } else {
+      data.unknown0c = data.unknown10 = 0.0f;
+      data.unknown00 = data.unknown04 = data.unknown08 = rate;
+      AlphaAnimation(static_cast<ALPHA_PROC_ID>(i));
+    }
+  }
+}
+
+void BattleCharacter::DeleteAnimSpecialProc() {
+  if (unknowndc7_0 != 0) {
+    switch (unknowndc7_0) {
+    case 1:
+      if (unknowndc7_3 == 2) {
+        gf::GfGameUtil::endWire(unknown118, 0.0f);
+      }
+      break;
+    case ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2:
+      if (unknownf92_2) {
+        RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(14), 1.0f, 0.1f, false);
+        const CharacterParameter *parameter = GetCharacterParameterConst(true);
+        gf::OPTMNT type = gf::OPTMNT_UNKNOWN_1;
+        if (parameter != nullptr) {
+          type = parameter->m_invalidTarget ? gf::OPTMNT_UNKNOWN_3 : gf::OPTMNT_UNKNOWN_1;
+        }
+        gf::GfMountManager::execMount(unknown118, gf::GFATTACH_UNKNOWN_0, type);
+      }
+      break;
+    default:
+      break;
+    }
+    unknowndc7_0 = 0;
+    unknowndc7_3 = 0;
+  }
+}
+
+gf::GF_OBJ_HANDLE *BattleCharacter::GetNearHealPotPosition(f32 range, mm::Vec3 &position) const {
+  mm::Vec3 myPosition = unknown10;
+  const mm::mtl::FixedList<gf::GF_OBJ_HANDLE *, gf::GAME_UNKNOWN_1024> *list = gf::GfGameObj::getList(gf::OBJECT_TYPE_FIELD_OBJ);
+  gf::GF_OBJ_HANDLE *result = gf::unknown020;
+  if (list->size() > 0) {
+    f32 limit = range < 0.0f ? range : range * range;
+    f32 best = FLT_MAX;
+    for (gf::GF_OBJ_HANDLE *handle : *list) {
+      gf::GfObjSetupFieldObj *setup = mm::mtl::dynamicCast<gf::GfObjSetupFieldObj>(gf::GfObjManager::getObjInfo(handle)->unknown30);
+      if (setup->unknown78 == gf::BDAT_BTL_HEAL_POT) {
+        mm::Vec3 potPosition;
+        if (Misc::GetObjectTransform(handle, potPosition, Misc::TRANS_TYPE_POSITION)) {
+          f32 length = Misc::CalcSquareLength(myPosition, potPosition);
+          if (!(length >= best) && (range < 0.0f || !(length > limit))) {
+            position = potPosition;
+            best = length;
+            result = handle;
+          }
+        }
+      }
+    }
+  }
+  return result;
 }
 
 } // namespace btl

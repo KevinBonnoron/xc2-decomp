@@ -15,6 +15,9 @@
 namespace btl {
 
 constexpr int ELEMENTAL_STAGE_NONE = 3;
+constexpr u32 ELEMENTAL_EFFECT_TIME_UNKNOWN_34952 = 34952; // Inferred role: one frame in 1/2^20 seconds; original name unknown.
+
+static const u8 unknown009[ATTRIBUTE_COUNT + 1] = {0, 1, 2, 3, 4, 5, 6, 7, 8}; // Inferred role: elemental effect of each kind; original name unknown.
 
 ElementalComboManager::~ElementalComboManager() {
   if (BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == unknown08) {
@@ -24,6 +27,70 @@ ElementalComboManager::~ElementalComboManager() {
     BattleGlobal::get()->DeleteUniteComboDirection();
   }
   DeleteBallEffect(-1);
+}
+
+void ElementalComboManager::Reset(bool isOnce) {
+  if (isOnce) {
+    if (unknownaaf_1) {
+      return;
+    }
+    unknownaaf_1 = true;
+  }
+  ResetElement(-1);
+  ResetElementalComboData();
+}
+
+void ElementalComboManager::Update(f32 time) {
+  CheckCharacterID();
+  if (unknown10 < 0) {
+    return;
+  }
+
+  unknownaaf_1 = false;
+  for (int i = 0; i <= ATTRIBUTE_COUNT; i++) {
+    UpdateElement(unknown1c[i], time);
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+  if (character != nullptr) {
+    CharacterParameter *parameter = character->GetCharacterParameter(true);
+    if (parameter != nullptr) {
+      int combo = GetElementalComboID(false);
+      if (combo != parameter->unknown5a5) {
+        int id = -1;
+        if (combo != 0) {
+          int member = unknown6b8[unknownaa4_0 - 1].unknown78;
+          if (member != 0xff) {
+            id = member;
+          }
+        }
+        parameter->SetElementalComboID(combo, id);
+      }
+    }
+  }
+
+  UpdateElementalComboEffect(time);
+  ElementalEffectProc();
+  if (unknown18 > 0.0f) {
+    unknown18 -= time;
+  }
+}
+
+void ElementalComboManager::ElementalEffectProc() {
+  int kind = unknownaa0.unknown00_28;
+  if (kind == 0 || BattleGlobal::get()->IsPause(-1)) {
+    return;
+  }
+
+  if (unknownaa0.unknown00_0 > ELEMENTAL_EFFECT_TIME_UNKNOWN_34952) {
+    unknownaa0.unknown00_0 -= ELEMENTAL_EFFECT_TIME_UNKNOWN_34952;
+    return;
+  }
+
+  int effect = unknown009[kind];
+  DataManager::get()->SetElementalEffect(effect, unknown10);
+  unknownaa0.unknown00_0 = 0;
+  unknownaa0.unknown00_28 = 0;
 }
 
 void ElementalComboManager::DeleteBallEffect(int attribute) {
