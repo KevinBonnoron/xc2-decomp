@@ -37,6 +37,7 @@ public:
     POUCH_BUFF_TYPE_UNKNOWN_4 = 4, // Inferred role: first value checked by the timing update; original name unknown.
     POUCH_BUFF_TYPE_KIZUNA = 6,
     POUCH_BUFF_TYPE_UNKNOWN_9 = 9,   // Inferred role: second value checked by the timing update; original name unknown.
+    POUCH_BUFF_TYPE_UNKNOWN_10 = 10, // Inferred role: rate of the support buffs in percent; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_12 = 12, // Inferred role: timing counter; original name unknown.
   };
 

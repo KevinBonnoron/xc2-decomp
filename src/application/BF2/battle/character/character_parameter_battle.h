@@ -181,6 +181,7 @@ public:
   void ClearBuff(int buff, bool isEnd);
   void ClearAllBuff();
   void SetArtsEffect(int effect);
+  bool SetBuff(int buff, f32 rate, f32 time, const mm::Vec3 *position);
   void SetAdditionalEnhance(ADD_ENHANCE_TYPE type, int value);
   bool CheckUniteCombo(int id, bool);
   bool SetElementalComboID(int combo, int id);

@@ -16,6 +16,8 @@ struct UpdateInfo;
 
 namespace btl {
 
+class BattleCharacter;
+
 class BladeChangeManager : public mm::mtl::PtrSingleton<BladeChangeManager> {
 public:
   enum PROGRESS_ID {};
@@ -87,6 +89,7 @@ public:
   int GetBladeChangeType(gf::GF_OBJ_HANDLE *handle) const;
   void StartBladeChange(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, int type, int, bool);
   bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
+  void AppearBuff(int type, BattleCharacter *driver, BattleCharacter *blade);
   bool IsReceiveLater(gf::GF_OBJ_HANDLE *handle) const;
   bool IsProcDisableCancel() const;
   bool IsProcHomuriEnd() const;

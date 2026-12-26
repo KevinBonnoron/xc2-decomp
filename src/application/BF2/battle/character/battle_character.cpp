@@ -2934,6 +2934,34 @@ void BattleCharacter::DispElementalEffectUI(int effect) {
   UIManager::get()->DispElementalEffectUI(unknown118, effect);
 }
 
+void BattleCharacter::DispReactionUI(int reaction, int resist, const mm::Vec3 *position) {
+  if ((reaction == 1 || reaction == 2) && !IsDead(0)) {
+    u8 name = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_REACTION), "Name", reaction, 1);
+    if (name) {
+      u32 textId = name;
+      gf::GfMenuObjDamageBuff::OpenParam param;
+      param.unknown00 = 2;
+      param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF_MS);
+      param.unknown18 = textId;
+      switch (resist) {
+      case 1:
+        param.unknown05 = 1;
+        break;
+      case 2:
+        param.unknown04 = 1;
+        break;
+      }
+      if (position != nullptr) {
+        param.unknown20 = *position;
+      } else {
+        param.unknown20 = unknown10;
+        param.unknown20.y += unknown002(this)->unknown38;
+      }
+      gf::GfMenuObjDamageBuff::open(param);
+    }
+  }
+}
+
 f32 BattleCharacter::GetChainSec() {
   f32 sec = static_cast<f32>(BtlSystemBalanceAccess::get()->unknown68) * (1.0f / 30.0f);
   f32 rate = SatisfyEnhanceCondition(0x147, 0, 0.0f, nullptr, true);
@@ -6719,6 +6747,94 @@ void BattleCharacter::ActionDead() {
     unknownf8f_7 = unknownf90_0;
     SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
     return;
+  }
+  unknown107e = phase;
+}
+
+void BattleCharacter::ActionSupport() {
+  int phase = static_cast<s16>(unknown107e);
+  switch (phase) {
+  case 0: {
+    int index = unknown108c;
+    if (index != 11 && GetSupportSlotData(index).unknown00_0 == 0) {
+      SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+      return;
+    }
+    SetAnimation(ANIM_ID_C_INCULDE, true, 0, 0, true, true);
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    f32 frame = GetAnimationLengthFrame();
+    unknown1090 = frame < 35.0f ? fmaxf(frame - 2.0f, 0.0f) : 35.0f;
+    phase = 1;
+    break;
+  }
+  case 1:
+    if (!(GetAnimationFrame() < unknown1090 - 5.0f)) {
+      int index = unknown108c;
+      if (index == 11) {
+        TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(25), 11, 0);
+      } else {
+        int id = GetSupportSlotData(index).unknown00_0;
+        if (id != 0) {
+          int voiceNum = static_cast<u8>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF), "VoiceNum", id, 1));
+          int voice = id - 1;
+          if (voice == 8) {
+            voice = unknowncc8 == 1023 ? 10 : 8;
+          }
+          TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(25), voice, voiceNum);
+        }
+      }
+      phase = 2;
+    }
+    break;
+  case 2: {
+    if (GetAnimationFrame() < unknown1090) {
+      break;
+    }
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    gf::GF_OBJ_HANDLE *driver = parameter->unknown10;
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+    int index = unknown108c;
+    if (index == 11) {
+      character->HealHpRate(BtlSystemBalanceAccess::get()->unknownb1 * 0.01f, 13, this);
+    } else {
+      ARTS_SLOT_DATA &slot = const_cast<ARTS_SLOT_DATA &>(GetSupportSlotData(index));
+      int id = slot.unknown00_0;
+      bool isSet = false;
+      if (id != 0) {
+        mm::Vec3 position = character->unknown10;
+        position.y += unknown002(character)->unknown38;
+        int partyId = parameter->unknown1c;
+        f32 rate = DataManager::get()->GetPouchBuffParam(DataManager::POUCH_BUFF_TYPE_UNKNOWN_10, partyId) * 0.01f + 1.0f;
+        f32 time = SatisfyEnhanceCondition(250, 0, 0.0f, nullptr, true) + 1.0f;
+        time += SatisfyEnhanceCondition(357, 0, 0.0f, nullptr, true);
+        character->GetCharacterParameter(true)->SetBuff(id, rate, time, &position);
+        isSet = true;
+      }
+      slot.ResetRecast(false, false);
+      index = id - 1;
+      u32 interval = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF), "Interval", id, 2));
+      unknown11a8[index] = interval * (1.0f / 30.0f);
+      int byte = index >> 3;
+      unknown11e0[byte] &= ~(1 << (index & 7));
+      if (!isSet) {
+        phase = 3;
+        break;
+      }
+    }
+    AchieveCondition(Utility::BTL_ACHIEVE_COND_BLADE_N_ARTS, 0);
+    if (index == 1 && IsControlCharacterGroup()) {
+      BattleGlobal::get()->Tutorial(static_cast<BTL_TUTORIAL_COND>(6), 0, nullptr);
+    }
+    phase = 3;
+    break;
+  }
+  case 3:
+    if (IsAnimationEnd() || unknownf91_1) {
+      SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+      return;
+    }
+    break;
   }
   unknown107e = phase;
 }

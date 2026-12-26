@@ -107,7 +107,7 @@ struct ARTS_SLOT_DATA {
   u32 unknown01_3 : 3;             // Inferred role: data type; original member name unknown.
   u32 unknown01_6 : 4;             // Inferred role: slot; original member name unknown.
   u32 unknown02_2 : 3;             // Inferred role: base level; original member name unknown.
-  u32 unknown02_5 : 3;             // Inferred role: level; original member name unknown.
+  u8 unknown02_5 : 3;              // Inferred role: level; original member name unknown.
   u32 unknown03_0 : 7;             // Inferred role: character id; original member name unknown.
   u32 unknown03_7 : 1;             // Inferred role: lock flag; original member name unknown.
   f32 unknown04;                   // Inferred role: recast; original member name unknown.

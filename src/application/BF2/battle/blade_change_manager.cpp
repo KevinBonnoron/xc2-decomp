@@ -1,10 +1,17 @@
 #include "battle/blade_change_manager.h"
 
+#include "battle/arts_data.h"
+#include "battle/character/battle_character.h"
+#include "battle/character/character_manager_battle.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/misc_battle.h"
+#include "battle/utility_battle.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_update_info.h"
 #include "gf/gf_allocator.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_vector.h"
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -187,6 +194,47 @@ bool BladeChangeManager::IsProcDisableCancel() const {
     }
   }
   return false;
+}
+
+void BladeChangeManager::AppearBuff(int type, BattleCharacter *driver, BattleCharacter *blade) {
+  if (driver == nullptr || blade == nullptr) {
+    return;
+  }
+  if (type == 2) {
+    mm::mtl::FixedVector<u8, 90> characters;
+    Utility::GetCharacterList(
+        characters, driver->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+    CharacterManager *manager = CharacterManager::get();
+    for (u8 id : characters) {
+      BattleCharacter *character = manager->GetCharacterConst(id);
+      CharacterParameter *parameter = character->GetCharacterParameter(true);
+      if (parameter != nullptr) {
+        mm::Vec3 position = character->unknown10;
+        position.y += parameter->unknown38;
+        parameter->SetBuff(5, 1.0f, 1.0f, &position);
+      }
+    }
+  } else {
+    blade->SatisfyEnhanceCondition(257, 0, 0.0f, nullptr, true);
+    blade->SatisfyEnhanceCondition(329, 0, 0.0f, nullptr, true);
+    f32 value = blade->SatisfyEnhanceCondition(325, 0, 0.0f, nullptr, true);
+    if (value > 0.0f) {
+      int level = value;
+      ARTS_SLOT_DATA slot;
+      slot.unknown00_0 = blade->unknown1124.unknown04;
+      slot.unknown03_0 = blade->unknownf7d;
+      slot.unknown02_2 = level;
+      slot.unknown02_5 = level;
+      slot.unknown01_3 = ARTS_DATA::DATA_TYPE_BLADE;
+      ARTS_DATA arts;
+      slot.GetArtsData(arts);
+      gf::GF_OBJ_HANDLE *target = driver->unknown128;
+      if (target == gf::unknown020) {
+        target = driver->unknown120;
+      }
+      blade->AttackProc(slot, arts, 0, target, nullptr, nullptr, 0, true);
+    }
+  }
 }
 
 bool BladeChangeManager::IsProcHomuriEnd() const {

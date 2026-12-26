@@ -51,6 +51,7 @@ public:
     ANIM_ID_C_ATTACK = 12,
     ANIM_ID_UNKNOWN_13 = 13, // Inferred role: arts, C_arts_%02d_%02d like 20; original name unknown.
     ANIM_ID_C_DEATHBLOW = 14,
+    ANIM_ID_C_INCULDE = 15,
     ANIM_ID_C_BLADEARTS = 19,
     ANIM_ID_UNKNOWN_20 = 20, // Inferred role: arts, C_arts_%02d_%02d like 13; original name unknown.
     ANIM_ID_C_CHEER = 21,
@@ -415,6 +416,7 @@ public:
   void NotifyGetHateTarget(int id, bool isFirst);
   void ResetHate();
   void SetAction(ACTION_ID actionId, bool, bool, int, f32);
+  void AttackProc(const ARTS_SLOT_DATA &slot, const ARTS_DATA &arts, int, gf::GF_OBJ_HANDLE *target, const mm::Vec3 *, const mm::Vec3 *, u32, bool);
   u8 CheckAttackPosition(gf::GF_OBJ_HANDLE *handle, bool, bool *) const;
   bool IsBattle() const;
   void DeleteKizunaAuraEffect();
@@ -940,7 +942,8 @@ public:
   int unknown1084;              // Inferred role: phase of the down action run by the dead action; original member name unknown.
   u8 _1088[0x108c - 0x1088];
   int unknown108c; // Inferred role: rescue target; original member name unknown.
-  u8 _1090[0x1098 - 0x1090];
+  f32 unknown1090; // Inferred role: frame of the support animation where the support applies; original member name unknown.
+  u8 _1094[0x1098 - 0x1094];
   f32 unknown1098; // Inferred role: time in the down action of the dead action; original member name unknown.
   u8 _109c[0x10a0 - 0x109c];
   int unknown10a0; // Inferred role: send power state; original member name unknown.

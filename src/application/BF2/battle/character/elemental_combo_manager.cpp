@@ -9,6 +9,7 @@
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
+#include "battle/misc_battle.h"
 #include "battle/ui_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
@@ -16,6 +17,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/object/gf_obj_handle.h"
+#include "ml/rand.h"
 #include "mm_math/mm_line.h"
 #include "mm_math/mm_mat33.h"
 #include "mm_math/mm_math.h"
@@ -365,6 +367,84 @@ void ElementalComboManager::ApplyElementalComboBonus(int combo, int damageRate, 
   }
 }
 
+void ElementalComboManager::CreateBallEffect(int attribute) {
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+  if (character == nullptr) {
+    return;
+  }
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  if (parameter == nullptr || parameter->m_invalidTarget) {
+    return;
+  }
+  fw::EffectManager *effectManager = fw::EffectManager::get();
+  if (effectManager == nullptr) {
+    return;
+  }
+
+  BALL_DATA &ball = unknown860[attribute];
+  ball.unknown34 = effectManager->createComboBall(attribute);
+  ball.unknown30 = 0.01f;
+  ball.unknown3b_7 = false;
+  ball.unknown24 = ml::mtRandf1() * 6.2831855f;
+  f32 radius = parameter->unknown3c + 1.0f;
+  f32 scaled = parameter->unknown3c * 1.35f;
+  ball.unknown2c = radius > scaled ? radius : scaled;
+
+  {
+    f32 angles[ATTRIBUTE_COUNT + 1] = {};
+    angles[0] = atanf(parameter->unknown38 / ball.unknown2c);
+    for (int i = 1; i <= ATTRIBUTE_COUNT; i++) {
+      if (i != attribute && unknown860[i].unknown34 != 0) {
+        angles[i] = angles[0] < unknown860[i].unknown20 ? angles[0] : unknown860[i].unknown20;
+      }
+    }
+    for (int i = 1; i < ATTRIBUTE_COUNT + 1; i++) {
+      f32 value = angles[i];
+      int index = i - 1;
+      while (index >= 0 && angles[index] > value) {
+        angles[index + 1] = angles[index];
+        index--;
+      }
+      angles[index + 1] = value;
+    }
+
+    f32 upper = angles[1];
+    f32 lower = angles[0];
+    f32 gap = -1.0f;
+    for (int i = 0; i < ATTRIBUTE_COUNT; i++) {
+      f32 width = angles[i + 1] - angles[i];
+      if (width > gap) {
+        lower = angles[i];
+        upper = angles[i + 1];
+        gap = width;
+      }
+    }
+    ball.unknown20 = lower + (upper - lower) * ml::mtRandf1(0.35f, 0.65f);
+  }
+
+  f32 latitude = ball.unknown20 + 1.5707964f;
+  mm::Vec3 axis;
+  Misc::RandomVectorXZ(axis);
+  axis.y = sinf(latitude);
+  if (character->IsEnemy()) {
+    axis.y = -axis.y;
+  }
+  f32 cosine = cosf(latitude);
+  axis.x *= cosine;
+  axis.z *= cosine;
+  Misc::Normalize(axis);
+  ball.unknown10 = axis;
+
+  BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+  f32 minimum = balance->unknown3c;
+  f32 speed = mm::clamp<f32>(balance->unknown38 / ball.unknown2c, minimum, 8.0f * mm::DEG_TO_RAD);
+  f32 value = speed * ml::mtRandf1(0.9f, 1.05f);
+  if (ml::mtRandf1() <= 0.5f) {
+    value = -value;
+  }
+  ball.unknown28 = value;
+}
+
 // Inferred role: moves the value a quarter of the way to the target for each frame of the time; original name unknown.
 static void unknown011(f32 &value, f32 target, f32 time) {
   if (value == target) {
@@ -437,7 +517,7 @@ void ElementalComboManager::MoveBallEffect(int attribute, f32 time) {
   position.y += parameter->unknown38;
 
   f32 scale = ball.unknown30;
-  unknown011(scale, ball.unknown38 >= 0 ? unknown14 : 0.0f, speed);
+  unknown011(scale, ball.unknown3b_7 ? 0.0f : unknown14, speed);
   ball.unknown30 = scale;
   effectManager->updateComboBall(ball.unknown34, position, scale);
   ball.unknown00 = position;

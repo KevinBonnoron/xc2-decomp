@@ -100,13 +100,14 @@ public:
   struct BALL_DATA {
     mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
     mm::Vec3 unknown10; // Inferred role: axis of the orbit; original member name unknown.
-    u8 _20[0x24 - 0x20];
-    f32 unknown24; // Inferred role: angle; original member name unknown.
-    f32 unknown28; // Inferred role: angle speed; original member name unknown.
-    f32 unknown2c; // Inferred role: radius; original member name unknown.
-    f32 unknown30; // Inferred role: scale; original member name unknown.
-    u32 unknown34; // Inferred role: effect handle; original member name unknown.
-    int unknown38; // Inferred role: attribute, negative when the ball shrinks; original member name unknown.
+    f32 unknown20;      // Inferred role: latitude of the orbit; original member name unknown.
+    f32 unknown24;      // Inferred role: angle; original member name unknown.
+    f32 unknown28;      // Inferred role: angle speed; original member name unknown.
+    f32 unknown2c;      // Inferred role: radius; original member name unknown.
+    f32 unknown30;      // Inferred role: scale; original member name unknown.
+    u32 unknown34;      // Inferred role: effect handle; original member name unknown.
+    u32 : 31;
+    u32 unknown3b_7 : 1; // Inferred role: the ball shrinks away; original member name unknown.
   };
 
   virtual ~ElementalComboManager();
@@ -121,6 +122,7 @@ public:
   void UpdateElementalComboEffect(f32 time);
   void DeleteBallEffect(int attribute);
   void MoveBallEffect(int attribute, f32 time);
+  void CreateBallEffect(int attribute);
   void CreateBreakEffect(int attribute);
   void Burst(int character, int attribute, u32 attack, bool isAnyAttribute);
   void Initialize(gf::GF_OBJ_HANDLE *handle);
