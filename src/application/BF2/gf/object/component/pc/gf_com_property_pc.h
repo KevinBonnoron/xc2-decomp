@@ -75,7 +75,10 @@ public:
     mm::mtl::unknown027<32> unknown08; // Inferred role: flags; original member name unknown.
   };
 
+  // Layout and defaults from the stores of createComponent (0x710058e1cc) before setup.
   struct SetupInfo {
+    SetupInfo() : unknown08(0.0f), unknown0c(false) {}
+
     u32 unknown00;  // Inferred role: player id; original member name unknown.
     u32 unknown04;  // Inferred role: value copied into unknown3c; original member name unknown.
     f32 unknown08;  // Inferred role: head height; original member name unknown.
@@ -101,11 +104,11 @@ public:
   void setViewMtx(const mm::Mat44 &view);
   void syncDirection();
   // Inferred role: sets the flag unknown110_4; original name unknown. The bool parameter gives the game's csel, a bitfield assignment gives bfi.
-  void unknown011(bool isOn) {
+  void unknown041(bool isOn) {
     if (isOn) {
-      unknown110_4 = true;
+      unknown110.unknown110_4 = true;
     } else {
-      unknown110_4 = false;
+      unknown110.unknown110_4 = false;
     }
   }
   void updateWorldDirs();
@@ -160,7 +163,7 @@ public:
   void unknown003(const fw::Transform &transform, u32 type) {
     unknown150 = type;
     unknown130 = transform;
-    unknown113_2 = true;
+    unknown110.unknown113_2 = true;
   }
 
   // Inferred role: stops the movement, zeroes the velocity and the horizontal speed (shared by the enter of StateFieldIdle,
@@ -197,32 +200,46 @@ public:
   mm::Vec3 unknowne0; // Role and original member name unknown; set to zero by the constructor.
   f32 unknownf0;      // Role and original member name unknown; compared with the start time of the slide param by StateUtilField::isStartSlidePosuture.
   u8 _f4[0x100 - 0xf4];
-  mm::Vec3 unknown100;  // Inferred role: offset added to the fall speed; original member name unknown.
-  u32 unknown110_0 : 1; // Inferred role: field control; original member name unknown.
-  u32 unknown110_1 : 1; // Inferred role: battle control; original member name unknown.
-  u32 unknown110_2 : 1; // Inferred role: locomotion set by setLocomotion; original member name unknown.
-  u32 unknown110_3 : 1; // Inferred role: enable gravity; original member name unknown.
-  u32 unknown110_4 : 1; // Inferred role: set by GfPropertyField::flushOwner while sliding; original member name unknown.
-  u32 unknown110_5 : 1; // Inferred role: water warp enabled, tested by AIAgentField::procMsgPcFieldNotifyWaterWarp; original member name unknown.
-  u32 unknown110_6 : 1; // Inferred role: battle action running, cleared by StateBattle::Leave; original member name unknown.
-  u32 unknown110_7 : 1; // Inferred role: on slide; original member name unknown.
-  u32 unknown111_0 : 1; // Role and original member name unknown; tested by GfComBehaviorPc::procMsgGameChangeTarget.
-  u32 unknown111_1 : 1; // Inferred role: selects mode 2 in getMode; original member name unknown.
-  u32 unknown111_2 : 1; // Inferred role: pad control; original member name unknown.
-  u32 unknown111_3 : 1; // Inferred role: dead; original member name unknown.
-  u32 unknown111_4 : 1; // Inferred role: dead sequence requested; original member name unknown.
-  u32 unknown111_5 : 1; // Inferred role: poisoned, selects the poison slow of the field param; original member name unknown.
-  u32 unknown111_6 : 1; // Inferred role: head detect for the switcher, set by StateUtil::setEnableHeadDetectForSwitcher; original member name unknown.
-  u32 unknown111_7 : 1; // Inferred role: cleared with the battle control flag by StateBattle::Leave; original member name unknown.
-  u32 unknown112_0 : 1; // Inferred role: skips integrateMove; original member name unknown.
-  u32 unknown112_1 : 9; // Role and original member name unknown.
-  u32 unknown113_2 : 1; // Inferred role: warp requested, cleared by MsgPcFieldWarpCancel; original member name unknown.
-  u32 unknown113_3 : 4; // Role and original member name unknown.
-  u32 unknown113_7 : 1; // Inferred role: selects the second pair of access params (AccessPlugin::getParamIndex); original member name unknown.
-  s32 unknown114;       // Inferred role: ground type, 3 in water (the field AI then reads the water params); original member name unknown.
-  f32 unknown118;       // Inferred role: water height compared by StateUtilField::isInterruptionWater; original member name unknown.
-  f32 unknown11c;       // Inferred role: water depth; original member name unknown.
-  s32 unknown120;       // Inferred role: mode compared with 1 by StateFieldWaterDeadDive::enter; original member name unknown.
+  mm::Vec3 unknown100; // Inferred role: offset added to the fall speed; original member name unknown.
+  // Inferred role: state flags; original type name unknown. Nested so that StateFieldOnGround::update (0x7100563b40), GfComBehaviorPc::onWarpNormal and TaskFieldCheckWarpBattleWaterDead::update read
+  // one flag through a bool accessor: as direct members of the 16-aligned class the flags are loaded with unknown114 in one 64-bit load.
+  struct unknown040 {
+    unknown040()
+        : unknown110_0(false), unknown110_1(false), unknown110_2(false), unknown110_3(false), unknown110_4(false), unknown110_5(false), unknown110_6(false), unknown110_7(false), unknown111_0(false),
+          unknown111_1(false), unknown111_2(false), unknown111_3(false), unknown111_4(false), unknown111_5(false), unknown111_6(false), unknown111_7(false), unknown112_0(false), unknown112_1(0),
+          unknown113_2(false), unknown113_3(0), unknown113_7(false) {}
+    u32 unknown110_0 : 1; // Inferred role: field control; original member name unknown.
+    u32 unknown110_1 : 1; // Inferred role: battle control; original member name unknown.
+    u32 unknown110_2 : 1; // Inferred role: locomotion set by setLocomotion; original member name unknown.
+    u32 unknown110_3 : 1; // Inferred role: enable gravity; original member name unknown.
+    u32 unknown110_4 : 1; // Inferred role: set by GfPropertyField::flushOwner while sliding; original member name unknown.
+    u32 unknown110_5 : 1; // Inferred role: water warp enabled, tested by AIAgentField::procMsgPcFieldNotifyWaterWarp; original member name unknown.
+    u32 unknown110_6 : 1; // Inferred role: battle action running, cleared by StateBattle::Leave; original member name unknown.
+    u32 unknown110_7 : 1; // Inferred role: on slide; original member name unknown.
+    u32 unknown111_0 : 1; // Role and original member name unknown; tested by GfComBehaviorPc::procMsgGameChangeTarget.
+    u32 unknown111_1 : 1; // Inferred role: selects mode 2 in getMode; original member name unknown.
+    u32 unknown111_2 : 1; // Inferred role: pad control; original member name unknown.
+    u32 unknown111_3 : 1; // Inferred role: dead; original member name unknown.
+    u32 unknown111_4 : 1; // Inferred role: dead sequence requested; original member name unknown.
+    u32 unknown111_5 : 1; // Inferred role: poisoned, selects the poison slow of the field param; original member name unknown.
+    u32 unknown111_6 : 1; // Inferred role: head detect for the switcher, set by StateUtil::setEnableHeadDetectForSwitcher; original member name unknown.
+    u32 unknown111_7 : 1; // Inferred role: cleared with the battle control flag by StateBattle::Leave; original member name unknown.
+    u32 unknown112_0 : 1; // Inferred role: skips integrateMove; original member name unknown.
+    u32 unknown112_1 : 9; // Role and original member name unknown.
+    u32 unknown113_2 : 1; // Inferred role: warp requested, cleared by MsgPcFieldWarpCancel; original member name unknown.
+    u32 unknown113_3 : 4; // Role and original member name unknown.
+    u32 unknown113_7 : 1; // Inferred role: selects the second pair of access params (AccessPlugin::getParamIndex); original member name unknown.
+    // Inferred role: the flag set while sliding; original name unknown.
+    bool unknown001() const { return unknown110_4; }
+    // Inferred role: the dead flag; original name unknown.
+    bool unknown002() const { return unknown111_3; }
+    // Inferred role: the battle control flag; original name unknown.
+    bool unknown003() const { return unknown110_1; }
+  } unknown110;
+  s32 unknown114; // Inferred role: ground type, 3 in water (the field AI then reads the water params); original member name unknown.
+  f32 unknown118; // Inferred role: water height compared by StateUtilField::isInterruptionWater; original member name unknown.
+  f32 unknown11c; // Inferred role: water depth; original member name unknown.
+  s32 unknown120; // Inferred role: mode compared with 1 by StateFieldWaterDeadDive::enter; original member name unknown.
   u8 _124[0x130 - 0x124];
   fw::Transform unknown130; // Inferred role: warp target transform; original member name unknown.
   u32 unknown150;           // Inferred role: warp type; original member name unknown.

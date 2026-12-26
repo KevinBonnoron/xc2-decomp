@@ -495,6 +495,7 @@ public:
   f32 GetLandHeight() const;
   bool IsEnableRecastSpAttack() const;
   void WarpMirrorCopy();
+  bool SetFallDead();
   bool SetBlow(const mm::Vec3 &direction, f32 horizontalRate, f32 verticalRate, f32 time);
   f32 GetPosLandHeight(const mm::Vec3 &position, f32, f32) const;
   void ModifyMoveData_FloatWater();
@@ -637,7 +638,7 @@ public:
   u64 m_battle : 1;
   u64 : 2;
   u64 unknownf8d_3 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf8d_4 : 1; // Role and original member name unknown.
   u64 unknownf8d_5 : 1; // Inferred role: warp pending; original member name unknown.
   u64 unknownf8d_6 : 1; // Role and original member name unknown.
   u64 unknownf8d_7 : 1; // Role and original member name unknown.
@@ -652,7 +653,7 @@ public:
   u64 unknownf8f_1 : 1; // Role and original member name unknown.
   u64 : 5;
   u64 unknownf8f_7 : 1; // Inferred role: fly flag; original member name unknown.
-  u64 : 1;
+  u64 unknownf90_0 : 1; // Role and original member name unknown.
   u64 unknownf90_1 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf90_3 : 1; // Inferred role: bound flag; original member name unknown.
@@ -670,7 +671,8 @@ public:
   u64 unknownf92_1 : 1; // Role and original member name unknown.
   u64 : 12;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
-  u64 : 9;
+  u64 : 8;
+  u64 unknownf94_7 : 1; // Role and original member name unknown.
   u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
   u64 unknownf95_1 : 1; // Inferred role: battle face shown; original member name unknown.
   u64 : 1;

@@ -9,6 +9,11 @@ static GF_ASSET_HANDLE *const unknown018 = reinterpret_cast<GF_ASSET_HANDLE *>(-
 enum GfFileIdx {
   FILE_IDX_UNKNOWN_FFFFFFFF = -1, // Inferred role: file idx none; original name unknown.
   FILE_IDX_UNKNOWN_0 = 0,         // Inferred role: file idx model; original name unknown.
+  FILE_IDX_UNKNOWN_1 = 1,         // Inferred role: skeleton and dynamics archive (0x710059a814); original name unknown.
+  FILE_IDX_UNKNOWN_2 = 2,         // Inferred role: motion file (0x710059a660); original name unknown.
+  FILE_IDX_UNKNOWN_6 = 6,         // Inferred role: extra animation (0x71005900c0); original name unknown.
+  FILE_IDX_UNKNOWN_30 = 30,       // Inferred role: character model (0x7100590da0); original name unknown.
+  FILE_IDX_UNKNOWN_33 = 33,       // Inferred role: character skeleton and dynamics archive (0x71005a34c0); original name unknown.
 };
 
 enum GfAssetType {

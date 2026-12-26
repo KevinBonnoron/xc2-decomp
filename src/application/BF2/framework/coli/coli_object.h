@@ -122,6 +122,9 @@ struct unknown133 : unknown031 {
 
 // Inferred role: character coli shape; original type name unknown.
 struct unknown134 : unknown031 {
+  // Type 3, height then radius: createComponent (0x710058e1cc) passes the heightCapsule and radiusCapsule of the player parameters in this order.
+  unknown134(f32 height, f32 radius) : unknown031(TYPE_UNKNOWN_3), unknown04(height), unknown08(radius) {}
+
   f32 unknown04; // Inferred role: height; original member name unknown.
   f32 unknown08; // Inferred role: radius; original member name unknown.
 };
@@ -188,6 +191,19 @@ static_assert(sizeof(unknown136) == 0x10, "");
 struct ColiCharacterInfo {
   // unknown14 defaults to 0x80000000 and m_coliUserData to null: GfComBehaviorGmk::setup (0x710052a790) stores both before the offset matrix copy and never sets them again.
   ColiCharacterInfo() : unknown00(0), unknown10(0xfffffffa), unknown14(0x80000000), unknown18(1.0f), m_coliUserData(nullptr), unknown80(nullptr) { unknown40 = mm::Mat44::identity; }
+  // The enemy character of GfObjFactory::createComponent stores priority before the other members, which matches only with the type set in the initializer list.
+  ColiCharacterInfo(int priority, u32 state, const unknown031 *shape)
+      : unknown00(0), unknown04(COLI_TYPE_UNKNOWN_0), unknown08(priority), unknown0c(state), unknown10(0xfffffffa), unknown14(0x80000000), unknown18(1.0f), m_coliUserData(nullptr), unknown80(shape) {
+    unknown40 = mm::Mat44::identity;
+  }
+  // 0x71005a362c sets type, priority, state and shape before the identity matrix copy, unlike the default construction at 0x7100594910; priority and type match only as assignments in the body, in
+  // this order.
+  ColiCharacterInfo(ColiType type, int priority, u32 state, const unknown031 *shape)
+      : unknown00(0), unknown0c(state), unknown10(0xfffffffa), unknown14(0x80000000), unknown18(1.0f), m_coliUserData(nullptr), unknown80(shape) {
+    unknown08 = priority;
+    unknown04 = type;
+    unknown40 = mm::Mat44::identity;
+  }
 
   u32 unknown00;                // Role and original member name unknown.
   ColiType unknown04;           // Inferred role: coli type; original member name unknown.

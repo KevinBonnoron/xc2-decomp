@@ -4,7 +4,7 @@
 #include "framework/object/updatable_object.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/animation/gf_com_asm.h"
-#include "gf/object/component/behavior/gf_com_behavior.h"
+#include "gf/object/component/pc/field/gf_pc_state_field_util.h"
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_asm_cmd_id_field.h"
@@ -13,7 +13,6 @@
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/component/pc/gf_pc_state_util_field.h"
 #include "gf/object/gf_obj.h"
-#include "mm_math/mm_vec3.h"
 #include "mm_mtl/rtti.h"
 
 namespace gf {
@@ -22,16 +21,13 @@ namespace pc {
 void StateFieldWaterPrepareWarp::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   GfObj *target = StateUtilField::getAccessTarget(*behavior);
   if (target != nullptr) {
-    MsgPcFieldNotifyAction message(0);
-    static_cast<GfObj *>(behavior->unknown08)->sendMessage(target, message);
+    StateUtilField::unknown003(*behavior, target);
   }
   StateUtilField::setAccessFlag(*behavior, false);
   StateUtilField::setSpecialActStatus(*behavior, true);
   StateUtilField::execAsmCmd(*behavior->unknown08->getComponent<GfComAsm>(), ASM_CMD_ID_FIELD_SWIM_01);
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
-  property->unknown80 = mm::Vec3::zero;
-  property->unknown90 = 0.0f;
-  property->unknown94 = 0.0f;
+  StateUtilField::unknown004(*property);
   unknown18 = false;
 }
 

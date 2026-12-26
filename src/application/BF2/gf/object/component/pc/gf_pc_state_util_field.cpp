@@ -139,7 +139,7 @@ bool StateUtilField::isTurnEndRangeCacheInput(GfComPropertyPc &property, const m
 }
 
 bool StateUtilField::isSlideGroundLanding(GfComPropertyPc &property) {
-  if (!property.unknown110_4) {
+  if (!property.unknown110.unknown110_4) {
     return false;
   }
 
@@ -278,7 +278,7 @@ GfPropertyField::WALL_MOVE_MODE StateUtilField::decideWallMoveMode(GfComProperty
   GfPropertyField::WALL_MOVE_MODE mode;
   if (!property.existInputXY()) {
     mode = GfPropertyField::WALL_MOVE_MODE_UNKNOWN_FFFFFFFF;
-  } else if (!property.unknown111_2 || !property.m_propertyField.unknown10_6 || !property.m_propertyField.unknown130.unknown24_7) {
+  } else if (!property.unknown110.unknown111_2 || !property.m_propertyField.unknown10_6 || !property.m_propertyField.unknown130.unknown24_7) {
     f32 inputX = property.unknown60.unknown00;
     f32 inputY = property.unknown60.unknown04;
     f32 length = sqrtf(inputX * inputX + inputY * inputY);
@@ -341,7 +341,7 @@ bool StateUtilField::isMovableWall(GfComPropertyPc &property, GfPropertyField::W
 }
 
 void StateUtilField::resetCameraForWall(GfComBehaviorPc &behavior, Timing timing) {
-  if (!behavior.getProperty()->unknown111_2) {
+  if (!behavior.getProperty()->unknown110.unknown111_2) {
     return;
   }
   static const ResetCameraWallTiming unknown015[] = {
@@ -432,9 +432,9 @@ static GfComPropertyPc *getPropertyComponent(fw::UpdatableObject *object) { retu
 void StateUtilField::setWaterMode(GfComBehaviorPc &behavior, bool isWater) {
   GfComPropertyPc *property = getPropertyComponent(behavior.unknown08);
   if (isWater) {
-    property->unknown110_5 = true;
+    property->unknown110.unknown110_5 = true;
   } else {
-    property->unknown110_5 = false;
+    property->unknown110.unknown110_5 = false;
   }
 
   StateUtil::setEnableGravity(behavior, !isWater);

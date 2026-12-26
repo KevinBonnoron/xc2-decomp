@@ -722,7 +722,7 @@ bool GfObjAcc::isLoadedWaitOK() const {
   return true;
 }
 
-u16 GfObjAcc::getView() const { return m_GFOBJ_INFO != nullptr ? m_GFOBJ_INFO->unknown02 : 0; }
+u32 GfObjAcc::getView() const { return m_GFOBJ_INFO != nullptr ? m_GFOBJ_INFO->unknown02 : 0; }
 
 u32 GfObjAcc::getLayer() const { return m_obj != nullptr ? m_obj->m_layer : 4; }
 

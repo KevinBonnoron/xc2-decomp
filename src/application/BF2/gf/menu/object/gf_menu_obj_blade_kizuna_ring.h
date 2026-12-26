@@ -9,7 +9,7 @@
 #include "ui/event/ui_object_listener.h"
 
 namespace ui {
-class UICtrlObject;
+class UICtrlFrame;
 class UIObjectAcc;
 class UISelectObjList;
 } // namespace ui
@@ -74,7 +74,7 @@ public:
 
   u8 _24[0x28 - 0x24];
   ui::UISelectObjList *unknown28; // Inferred role: achievement icon objects; original member name unknown.
-  ui::UICtrlObject *unknown30;    // Inferred role: ring frame control; original member name unknown.
+  ui::UICtrlFrame *unknown30;     // Inferred role: ring frame control; original member name unknown.
   mm::Pnt<s16> unknown38;         // Inferred role: position of the selected achievement icon; original member name unknown.
   s16 unknown3c;                  // Inferred role: width of the selected achievement icon, cleared by the constructor; original member name unknown.
   s16 unknown3e;                  // Inferred role: height of the selected achievement icon, cleared by the constructor; original member name unknown.

@@ -24,7 +24,7 @@ void StateFieldWallJump::leave(GfComBehaviorPc *behavior, ai::State *next) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   const MsgPcFieldNotifyWallJump *info = property->m_propertyField.getWallJumpInfo();
   if (info != nullptr) {
-    if (property->unknown111_2) {
+    if (property->unknown110.unknown111_2) {
       SCOM_QUEST_GIMMICK::createJump(info->unknown2c, 0.0f);
     }
     property->m_propertyField.setWallJump(nullptr);

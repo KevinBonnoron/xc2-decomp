@@ -21,7 +21,7 @@ void StateFieldWaterWarpRise::leave(GfComBehaviorPc *behavior, ai::State *next) 
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   const MsgPcFieldNotifyWarp *info = property->m_propertyField.getWarpInfo();
   if (info != nullptr) {
-    if (property->unknown111_2) {
+    if (property->unknown110.unknown111_2) {
       SCOM_QUEST_GIMMICK::createWarp(info->unknown34, 0.0f);
     }
     property->m_propertyField.setBigJumpInfo(nullptr);

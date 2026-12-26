@@ -107,7 +107,7 @@ bool Utility::IsBattleStart(gf::GF_OBJ_HANDLE *handle) {
     return false;
   }
   gf::GfComPropertyPc *property = getPropertyComponent(obj);
-  if (property->unknown110_7 || gf::GfObjUtil::getObjType(property->unknown18.get()->handle) != event::OBJTYPE_UNKNOWN_5) {
+  if (property->unknown110.unknown110_7 || gf::GfObjUtil::getObjType(property->unknown18.get()->handle) != event::OBJTYPE_UNKNOWN_5) {
     return false;
   }
   if (gf::GfGameManager::isDisableBattou()) {

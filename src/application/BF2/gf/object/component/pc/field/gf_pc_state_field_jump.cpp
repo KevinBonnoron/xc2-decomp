@@ -59,7 +59,7 @@ void StateFieldJump::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &inf
   property->setLocomotion(locomotion);
   unknown18 += info.unknown04;
   if (!StateUtilField::ignoreOnGroundJump(*property, unknown18)) {
-    if (!property->unknown110_4) {
+    if (!property->unknown110.unknown110_4) {
       if (StateUtilField::isSlideSlope(*property) && StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_SLOPE)) {
         reqState(STATE_ID_UNKNOWN_54);
         return;
@@ -84,7 +84,7 @@ void StateFieldJump::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &inf
 
   if (comAsm->isEnd(ANIM_LAYER_UNKNOWN_0) && __builtin_strcmp(comAsm->getStateName(ANIM_LAYER_UNKNOWN_0), "S_jump_01") == 0) {
     property->unknown90 = unknown20;
-    property->unknown110_2 = false;
+    property->unknown110.unknown110_2 = false;
     if (StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_FALL)) {
       reqState(STATE_ID_UNKNOWN_15);
       return;

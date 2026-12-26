@@ -101,13 +101,13 @@ void StateUtil::setEnableAgentBattle(GfComBehaviorPc &behavior, bool isEnable) {
 void StateUtil::setEnableGravity(GfComBehaviorPc &behavior, bool isEnable) {
   GfComPropertyPc *property = behavior.getProperty();
   if (isEnable) {
-    property->unknown110_3 = true;
+    property->unknown110.unknown110_3 = true;
   } else {
-    property->unknown110_3 = false;
+    property->unknown110.unknown110_3 = false;
   }
 }
 
-bool StateUtil::testEnableGravity(GfComBehaviorPc &behavior) { return behavior.getProperty()->unknown110_3; }
+bool StateUtil::testEnableGravity(GfComBehaviorPc &behavior) { return behavior.getProperty()->unknown110.unknown110_3; }
 
 void StateUtil::setEnvSensor(GfComBehaviorPc &behavior, u32 flags, bool isEnable) { behavior.unknown08->getComponent<GfComPropertyPc>()->setEnvSensorCheckFlags(flags, isEnable); }
 
@@ -146,9 +146,9 @@ void StateUtil::setEnableHeadDetectForSwitcher(GfComBehaviorPc &behavior, bool i
   if (plugin != nullptr && plugin->unknown1c) {
     GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
     if (isEnable) {
-      property->unknown111_6 = true;
+      property->unknown110.unknown111_6 = true;
     } else {
-      property->unknown111_6 = false;
+      property->unknown110.unknown111_6 = false;
     }
   }
 }
@@ -177,9 +177,9 @@ void StateUtil::setEnableLookIK(GfComBehaviorPc &behavior, bool isEnable) {
     return;
   }
   if (isEnable) {
-    property->unknown111_0 = true;
+    property->unknown110.unknown111_0 = true;
   } else {
-    property->unknown111_0 = false;
+    property->unknown110.unknown111_0 = false;
   }
 }
 
@@ -291,7 +291,7 @@ void StateUtil::applyDamage(GfComBehaviorPc &behavior, u32 rate, bool isTerrain)
     f32 reduction = static_cast<f32>(bonus->unknown00[OWNER_BONUS_UNKNOWN_2]) * 0.01f;
     mm::clampRef(reduction, 0.0f, 0.8f);
     u32 damage = GfFieldDmg::calculateDamage(maxHp, rate, reduction);
-    if (!property->unknown111_2 && damage >= status->unknown10 - 1) {
+    if (!property->unknown110.unknown111_2 && damage >= status->unknown10 - 1) {
       damage = status->unknown10 - 1;
     }
     if (damage != 0) {
@@ -334,7 +334,7 @@ EnviromentSensor::unknown002 *StateUtil::getDeadPlaneInfo(GfComBehaviorPc &behav
 
 bool StateUtil::isOnSlideGround(GfComBehaviorPc &behavior) {
   GfComPropertyPc *property = mm::mtl::dynamicCast<GfComPropertyPc>(behavior.unknown08->unknown38[GfComPropertyPc::COMPONENT_INDEX]);
-  if (!property->unknown110_4) {
+  if (!property->unknown110.unknown110_4) {
     return false;
   }
 
@@ -366,12 +366,12 @@ void StateUtil::sendMessageToBuddy(GfComBehaviorPc &behavior, fw::Message &messa
 
 void StateUtil::notifyDead(GfComBehaviorPc &behavior, MsgObjectNotifyDead &message, bool isBroadcast) {
   GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
-  if (!property->unknown111_3) {
-    property->unknown111_3 = true;
+  if (!property->unknown110.unknown111_3) {
+    property->unknown110.unknown111_3 = true;
   }
-  if (property->unknown111_2 && isBroadcast) {
-    if (!property->unknown111_4) {
-      property->unknown111_4 = true;
+  if (property->unknown110.unknown111_2 && isBroadcast) {
+    if (!property->unknown110.unknown111_4) {
+      property->unknown110.unknown111_4 = true;
       GfPlayFactory::createPlayerDead(static_cast<GfPlayerDead>(message.unknown08));
     } else if (message.unknown08 == PLAYER_DEAD_UNKNOWN_4) {
       GfPlayFactory::createPlayerDead(PLAYER_DEAD_UNKNOWN_4);
@@ -379,7 +379,7 @@ void StateUtil::notifyDead(GfComBehaviorPc &behavior, MsgObjectNotifyDead &messa
   }
 }
 
-void StateUtil::notifyRevival(GfComBehaviorPc &behavior, MsgObjectNotifyHealHp &message) { behavior.getProperty()->unknown111_3 = false; }
+void StateUtil::notifyRevival(GfComBehaviorPc &behavior, MsgObjectNotifyHealHp &message) { behavior.getProperty()->unknown110.unknown111_3 = false; }
 
 bool StateUtil::sendMessageToRider(GfComBehaviorPc &behavior, fw::Message &message) {
   if (GfGameRide::isVehicle(static_cast<GfObj *>(behavior.unknown08)->unknownf8)) {
@@ -468,7 +468,7 @@ void StateUtil::sendMessageGfObj(GfComBehaviorPc &behavior, GF_OBJ_HANDLE *handl
 }
 
 void StateUtil::playVibration(GfComBehaviorPc &behavior, fw::VibrationID id) {
-  if (behavior.getProperty()->unknown111_2) {
+  if (behavior.getProperty()->unknown110.unknown111_2) {
     fw::PadManager::playVibration(ml::PadVibrationInfo(id));
   }
 }
@@ -479,7 +479,7 @@ void StateUtil::reflectionAdsorption(GfComBehaviorPc &behavior) {
   GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
   fw::ColiObject *coli = behavior.unknown08->getComponent<GfComCollider>()->unknown001();
   if (coli != nullptr) {
-    if (!property->unknown110_3) {
+    if (!property->unknown110.unknown110_3) {
       f32 adsorption = 0.005f;
       GfComAsm *comAsm = behavior.unknown08->getComponent<GfComAsm>();
       if (comAsm != nullptr) {

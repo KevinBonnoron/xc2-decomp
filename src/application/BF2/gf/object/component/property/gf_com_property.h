@@ -3,7 +3,9 @@
 
 #include "framework/message/message_object.h"
 #include "framework/object/updatable_object.h"
+#include "gf/gf_allocator.h"
 #include "gf/object/component/gf_component.h"
+#include "gf/object/component/property/gf_env_property.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -21,10 +23,11 @@ struct Vec3;
 namespace gf {
 
 struct GF_OBJ_HANDLE;
-struct GfEnvProperty;
 
 class GfStatusProperty : public mm::mtl::ReferenceObject {
 public:
+  // createComponent (0x710058e1cc) constructs it with separate max and current hp.
+  GfStatusProperty(u32 maxHp, u32 hp) : unknown0c(maxHp), unknown10(hp), unknown14(0), unknown18(false), unknown19(false), unknown1a(false), unknown1b(false) {}
   GfStatusProperty(u32 hp) : unknown0c(hp), unknown10(hp), unknown14(0), unknown18(false), unknown19(false), unknown1a(false), unknown1b(false) {}
 
   u32 unknown0c;  // Inferred role: max hp; original member name unknown.
@@ -49,6 +52,17 @@ struct GfTargetProperty {
 };
 
 struct GfAlphaProperty {
+  // The stores of createComponent (0x710058e1cc) after the allocation; hidden clears alpha 4 and the total.
+  GfAlphaProperty(bool hidden) : unknown18(1.0f), unknown1c(true) {
+    for (int i = 0; i < OBJ_ALPHA_MAX; i++) {
+      unknown00[i] = 1.0f;
+    }
+    if (hidden) {
+      unknown00[4] = 0.0f;
+      unknown18 = 0.0f;
+    }
+  }
+
   f32 unknown00[OBJ_ALPHA_MAX]; // Inferred role: alphas; original member name unknown.
   f32 unknown18;                // Inferred role: total alpha; original member name unknown.
   bool unknown1c;               // Inferred role: changed; original member name unknown.
@@ -103,6 +117,20 @@ public:
   void procMsgObjectDamage(fw::MessageObject *object, MsgObjectDamage &message);
   void procMsgObjectHealHp(fw::MessageObject *object, MsgObjectHealHp &message);
   void setAlpha(u32 type, f32 alpha);
+  // Inferred role: unknown021 to unknown024 create the alpha, environment, target and status properties inline; original names unknown. The line directives give the __LINE__ of their
+  // allocations in createComponent (0x710058e1cc).
+#line 89
+  void unknown021(bool hidden) { unknown20.reset(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfAlphaProperty(hidden)); }
+
+#line 125
+  void unknown022() { unknown28.reset(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfEnvProperty); }
+
+#line 71
+  void unknown023() { unknown18.reset(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfTargetProperty{reinterpret_cast<GF_OBJ_HANDLE *>(-1)}); }
+
+#line 56
+  void unknown024(u32 maxHp, u32 hp) { unknown10 = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfStatusProperty(maxHp, hp); }
+
   // Inferred role: status of an object, nullptr without one; original name unknown.
   static GfStatusProperty *unknown001(const fw::UpdatableObject *obj) {
     if (obj != nullptr) {

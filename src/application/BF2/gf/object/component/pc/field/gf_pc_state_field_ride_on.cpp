@@ -18,9 +18,9 @@
 namespace gf {
 namespace pc {
 
-void StateFieldRideOn::enter(GfComBehaviorPc *behavior, ai::State *previous) { behavior->getProperty()->unknown110_0 = true; }
+void StateFieldRideOn::enter(GfComBehaviorPc *behavior, ai::State *previous) { behavior->getProperty()->unknown110.unknown110_0 = true; }
 
-void StateFieldRideOn::leave(GfComBehaviorPc *behavior, ai::State *next) { behavior->getProperty()->unknown110_0 = false; }
+void StateFieldRideOn::leave(GfComBehaviorPc *behavior, ai::State *next) { behavior->getProperty()->unknown110.unknown110_0 = false; }
 
 void StateFieldRideOn::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
   syncMotion(behavior);

@@ -31,7 +31,7 @@ void DeadColCheckPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateInfo 
     GfComPropertyPc *property = behavior.getProperty();
     GfObj *obj = static_cast<GfObj *>(property->unknown08);
     u32 hp = property->unknown10.get()->unknown10;
-    if (!property->unknown111_2) {
+    if (!property->unknown110.unknown111_2) {
       hp--;
       if (hp != 0) {
         MsgObjectDamage damage(hp, 4);
@@ -56,7 +56,7 @@ bool DeadColCheckPlugin::testDead(GfComBehaviorPc &behavior) const {
   if (plane != nullptr) {
     return (property->unknown180.unknown00.y > plane->unknown00.y) & (property->unknown160.unknown00.y <= plane->unknown00.y);
   }
-  if (property->unknown111_2) {
+  if (property->unknown110.unknown111_2) {
     return behavior.unknown08->getComponent<GfComCollider>()->unknown001()->testAttribute(fw::COLI_ATRR_UNKNOWN_1);
   }
   return false;

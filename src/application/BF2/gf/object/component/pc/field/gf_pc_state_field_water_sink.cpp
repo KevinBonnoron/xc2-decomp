@@ -26,7 +26,7 @@ void StateFieldWaterSink::update(GfComBehaviorPc *behavior, const fw::UpdateInfo
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   const WaterCommonParam *param = property->m_propertyField.unknown005();
   unknown18 += info.unknown04;
-  if (property->unknown110_4 || unknown18 >= param->sinkTime) {
+  if (property->unknown110.unknown110_4 || unknown18 >= param->sinkTime) {
     reqState(STATE_ID_UNKNOWN_26);
   } else if (StateUtilField::getChildFrameHeight(*behavior) <= -param->sinkDepth) {
     property->unknown90 = 0.0f;

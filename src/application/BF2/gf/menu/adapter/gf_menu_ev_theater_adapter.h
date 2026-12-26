@@ -28,6 +28,15 @@ public:
     virtual u32 getEvTheaterID() = 0;
   };
 
+  class ListConverter : public IConverter {
+  public:
+    ListConverter(GfMenuIDList *list, int listIndex) : list(list), listIndex(listIndex) {}
+    u32 getEvTheaterID() override;
+
+    GfMenuIDList *list;
+    int listIndex;
+  };
+
   class ReferenceConverter : public IConverter {
   public:
     ReferenceConverter(mm::mtl::IntrusivePtr<GfMenuReferenceNumber> number) : number(number) {}
@@ -42,9 +51,9 @@ public:
   static GfMenuEvTherterAdapter *create(u32 handle, u32 type, u32 evTheater, bool isUpdateAlways);
   bool update_Title(u32 evTheater);
   bool update_Thumb(u32 evTheater);
+  static GfMenuEvTherterAdapter *createFromList(u32 handle, u32 type, GfMenuIDList *list, int listIndex, bool isUpdateAlways);
   static GfMenuEvTherterAdapter *createFromCoverter(u32 handle, u32 type, IConverter *converter, bool isUpdateAlways);
   static GfMenuEvTherterAdapter *createFromReference(u32 handle, u32 type, mm::mtl::IntrusivePtr<GfMenuReferenceNumber> number, bool isUpdateAlways);
-  static GfMenuEvTherterAdapter *createFromList(u32 handle, u32 type, GfMenuIDList *list, int listIndex, bool isUpdateAlways);
   void update(const fw::UpdateInfo &info) override;
 
   mm::mtl::Delegate<bool(u32)> unknown30; // Inferred role: updater; original member name unknown.

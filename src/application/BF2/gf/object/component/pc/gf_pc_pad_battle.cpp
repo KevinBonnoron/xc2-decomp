@@ -79,13 +79,13 @@ void PadBattle::changeCameraMode() const { setInput(INPUT_ID_UNKNOWN_19); }
 void PadBattle::orderRally() const { setInput(INPUT_ID_UNKNOWN_20); }
 
 void PadBattle::moveFront(f32 value) {
-  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110_1) {
+  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110.unknown110_1) {
     m_comPropertyPc->unknown60.unknown04 = value;
   }
 }
 
 void PadBattle::moveSide(f32 value) {
-  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110_1) {
+  if (m_comPropertyPc != nullptr && m_comPropertyPc->unknown110.unknown110_1) {
     m_comPropertyPc->unknown60.unknown00 = value;
   }
 }

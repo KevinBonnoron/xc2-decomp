@@ -27,10 +27,12 @@
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
-#include "ui/ctrl/ui_ctrl_cursor_select.h"
+#include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/input/ui_input_pointer.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
+#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -523,6 +525,134 @@ bool GfMenuObjBlKizunaRing::seqWaitVoice() {
   ui::UIObjectAcc acc(unknown18);
   unknown140(acc.searchChild("LAY_main"), GfMenuTypes::unknown003_33, 0, 0.0f);
   return true;
+}
+
+// Inferred role: sends an event of a type without parameters; original name unknown.
+static inline void unknown006(u32 handle, u16 type) {
+  ui::EventData event;
+  event.unknown00 = type;
+  ui::UIManager::sys()->requestObjectEvent(handle, event, 0.0f);
+}
+
+void GfMenuObjBlKizunaRing::RingListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  mm::Pnt<s16> pos;
+  ui::UIObjectAcc owner(m_menuObjBlKizunaRing->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    setupRing(acc);
+    setupRingList(acc, m_menuObjBlKizunaRing->unknown28);
+    refreshRing(acc);
+    {
+      ui::UIInputPointer::SelectionSetup selection;
+      selection.unknown10 = m_menuObjBlKizunaRing->unknown28;
+      selection.unknown08 = 0x100010;
+      ui::UIObjectAcc(owner.searchChild("IMG_cursorarea")).getRect(selection.unknown00, 2);
+      GfMenuObject::setupPointerSelection(handle, selection);
+    }
+    ui::UISelectObjList *list = m_menuObjBlKizunaRing->unknown28;
+    ui::UIObjectAcc(list->getContents(0)).getPosCenter(pos);
+    GfMenuObject::changePointerPos(handle, pos);
+    unknown0c = 1;
+    {
+      ui::UICtrlFrame::Setting setting;
+      setting.unknown08 = "LAY_kizunabg";
+      setting.unknown00 = "IMG_maskbg";
+      setting.unknown10 = "IMG_kizunacursor";
+      setting.unknown20 = 12;
+      setting.unknown38 = m_menuObjBlKizunaRing->unknown28;
+      m_menuObjBlKizunaRing->unknown30 = ui::UICtrlFrame::create(handle, setting);
+    }
+    if (m_menuObjBlKizunaRing->unknown30 != nullptr) {
+      m_menuObjBlKizunaRing->unknown30->setupEventHanding(handle, 3);
+    }
+    ui::UIObjectAcc cursor(acc.searchChild("IMG_kizunacursor"));
+    cursor.setDisp(false);
+    GfMenuObject::setupInputSelection(handle, -1, m_menuObjBlKizunaRing->unknown28->getSize());
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  case 10: {
+    ui::UIObjectAcc cursor(acc.unknown10, "IMG_kizunacursor");
+    s16 x = event.unknown08_u16;
+    s16 y = event.unknown0a;
+    bool isImmediate = event.unknown0c_u16 == 1;
+    if (m_menuObjBlKizunaRing->unknown30 != nullptr) {
+      m_menuObjBlKizunaRing->unknown30->movePoint(mm::Pnt<s16>(x, y), isImmediate);
+    } else {
+      pos.x = x;
+      pos.y = y;
+      cursor.setPosCenter(pos);
+    }
+    break;
+  }
+  case 6: {
+    int index = event.unknown08;
+    u32 blade = GfMenuReference::getReferenceBladeID(0);
+    if (index >= 1) {
+      u32 line = static_cast<u32>(index) % 10;
+      u32 level = static_cast<u32>(index) / 10 + 1;
+      if (line == 0) {
+        m_menuObjBlKizunaRing->unknown3c = level;
+        GfMenuReference::setReferenceNumber(0, 9);
+        GfMenuReference::setReferenceNumber(1, m_menuObjBlKizunaRing->unknown3c);
+      } else {
+        GfMenuReference::setReferenceNumber(0, line - 1);
+        GfMenuReference::setReferenceNumber(1, level);
+        m_menuObjBlKizunaRing->unknown3c = 0;
+      }
+      dispDetail(owner, blade);
+      u32 base = owner.searchChild("LAY_kizunaring_base");
+      if (line <= 4) {
+        GfMenuObjOperationInfo::changeText(base, 9, false);
+        GfMenuObjOperationInfo::changeText(base, 10, false);
+      } else {
+        GfMenuObjOperationInfo::changeText(base, 9, true);
+        GfMenuObjOperationInfo::changeText(base, 10, true);
+      }
+    } else {
+      GfMenuReference::setReferenceNumber(0, 9);
+      GfMenuReference::setReferenceNumber(1, 1);
+      unknown006(owner.searchChild("LAY_skillinfo"), 0x22);
+      if (index < 0) {
+        break;
+      }
+    }
+    m_menuObjBlKizunaRing->unknown40 = index;
+    if (unknown0c == 1) {
+      unknown0c = 0;
+    } else {
+      GfMenuObjUtil::playSECommonCursor();
+    }
+    break;
+  }
+  case 0x21:
+    GfMenuObject::enableInput(handle);
+    GfMenuObject::enableInput(owner.searchChild("LAY_kizunaring_base"));
+    GfMenuObjOperationInfo::add(acc.searchChild("LAY_kizunaring_base"), handle, 0, 0);
+    if (m_menuObjBlKizunaRing->unknown438 == 0 && GfMenuObjMainMenu2::isOpenCharMenu()) {
+      GfMenuObjMainMenu2::openCharChange(acc.unknown10, true, false);
+    }
+    break;
+  case 0x22:
+    GfMenuObject::disableInput(handle);
+    GfMenuObject::disableInput(owner.searchChild("LAY_kizunaring_base"));
+    GfMenuObjOperationInfo::remove(acc.searchChild("LAY_kizunaring_base"), handle, 0, 0);
+    break;
+  case 0x140: {
+    u32 blade = event.unknown08;
+    GfMenuReference::setReferenceBladeID(0, blade);
+    refreshRing(acc);
+    if (procAchieve(owner.searchChild("LAY_main"), m_menuObjBlKizunaRing) && m_menuObjBlKizunaRing->unknown438 == 0) {
+      GfMenuObjOperationInfo::remove(acc.searchChild("LAY_kizunaring_base"), handle, 0, 0);
+    }
+    dispDetail(owner, blade);
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 void GfMenuObjBlKizunaRing::RingPadListener::reciveEvent(const ui::EventData &event, u32 handle) {

@@ -107,6 +107,38 @@ void GfMenuZoneMapAdapter::update(const fw::UpdateInfo &info) {
   }
 }
 
+u32 GfMenuZoneMapAdapter::ListConverter::getMapId() {
+  if (listIndex == -1) {
+    return list->getContents(list->getIndex(false)).unknown00;
+  }
+  if (isPageIndex) {
+    if (listIndex < list->getSize()) {
+      return list->getContents(list->getPageIndex(listIndex)).unknown00;
+    }
+    return 0;
+  }
+  if (listIndex < list->getSize()) {
+    return list->getContents(listIndex).unknown00;
+  }
+  return 0;
+}
+
+u32 GfMenuZoneMapAdapter::ListConverter::getParam() {
+  if (listIndex == -1) {
+    return list->getContents(list->getIndex(false)).unknown04;
+  }
+  if (isPageIndex) {
+    if (listIndex < list->getSize()) {
+      return list->getContents(list->getPageIndex(listIndex)).unknown04;
+    }
+    return 0;
+  }
+  if (listIndex < list->getSize()) {
+    return list->getContents(listIndex).unknown04;
+  }
+  return 0;
+}
+
 bool GfMenuZoneMapAdapter::ListConverter::isGroupMode() { return list->m_groupMode; }
 
 } // namespace gf

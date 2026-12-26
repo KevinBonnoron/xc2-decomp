@@ -127,7 +127,7 @@ void GfPropertyField::flashWallInfo(const GfComPropertyPc &property) {
 }
 
 void GfPropertyField::resetStatus(const GfComPropertyPc &property) {
-  if (property.unknown111_2) {
+  if (property.unknown110.unknown111_2) {
     unknown10_3 = true;
   }
   unknown12_1 = true;
@@ -135,8 +135,8 @@ void GfPropertyField::resetStatus(const GfComPropertyPc &property) {
 
 void GfPropertyField::flushOwner(GfComPropertyPc &property) {
   if (unknown11_3) {
-    property.unknown110_4 = true;
-    property.unknown110_7 = true;
+    property.unknown110.unknown110_4 = true;
+    property.unknown110.unknown110_7 = true;
   }
 }
 

@@ -22,7 +22,7 @@ namespace pc {
 
 bool StateBattle::Enter(GfComBehaviorPc *behavior, ai::State *previous) {
   GfComPropertyPc *property = GetProperty();
-  property->unknown110_1 = true;
+  property->unknown110.unknown110_1 = true;
   const GfPropertyBattle *battle = GetBattlePropertyConst();
   bool isStart = battle->unknown14 == 3 && battle->unknown15 != 0 && battle->unknown16 != 0;
   GetBattleCharacter()->NotifyBattleStart(isStart);
@@ -41,7 +41,7 @@ bool StateBattle::Enter(GfComBehaviorPc *behavior, ai::State *previous) {
 
 void StateBattle::Leave(GfComBehaviorPc *behavior, ai::State *next) {
   GfComPropertyPc *property = GetProperty();
-  property->unknown110_6 = false;
+  property->unknown110.unknown110_6 = false;
   GetBattleCharacter()->NotifyBattleEnd();
   StateUtil::setEnableAgentBattle(*behavior, false);
   StateUtil::setEnableGravity(*behavior, true);
@@ -54,8 +54,8 @@ void StateBattle::Leave(GfComBehaviorPc *behavior, ai::State *next) {
   StateUtil::setSpineRotateAngles(*behavior, 0.0f, 0.0f);
   property->m_battleProperty.unknown10 = 1.0f;
   StateUtil::setLipSpeed(*behavior, 1.0f);
-  property->unknown110_1 = false;
-  property->unknown111_7 = false;
+  property->unknown110.unknown110_1 = false;
+  property->unknown110.unknown111_7 = false;
   property->m_battleProperty.unknown17 = false;
   property->unknown10.get()->unknown1b = false;
   GfObjAcc acc(static_cast<GfObj *>(behavior->unknown08));

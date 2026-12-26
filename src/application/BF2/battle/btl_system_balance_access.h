@@ -36,7 +36,7 @@ public:
   u16 unknown76; // Inferred role: chain attack bonus rate; original member name unknown.
   u8 _78[0xa6 - 0x78];
   u16 unknowna6; // Inferred role: blow land height rate; original member name unknown.
-  u8 _a8[0xaa - 0xa8];
+  u16 unknowna8; // Inferred role: return home height limit, in hundredths; original member name unknown.
   u16 unknownaa; // Role and original member name unknown.
   u8 _ac[0xaf - 0xac];
   u8 unknownaf; // Inferred role: blade timer 2; original member name unknown.

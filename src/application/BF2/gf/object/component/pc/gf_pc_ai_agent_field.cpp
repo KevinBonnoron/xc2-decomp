@@ -233,15 +233,20 @@ void AIAgentField::procMsgPcFieldNotifyWall(fw::MessageObject *sender, MsgPcFiel
   }
 }
 
+// Inferred role: the transform of the destination of a jump or warp message, its angle about the vertical axis; original name unknown.
+template <typename Info> static inline void unknown001(fw::Transform &transform, const Info &info) {
+  transform.unknown00 = info.unknown10;
+  f32 angle = info.unknown20 * 0.5f;
+  transform.unknown10.unknown001(angle);
+}
+
 void AIAgentField::procMsgPcFieldHighJump(fw::MessageObject *sender, MsgPcFieldNotifyHighJump &message) {
   BlackBoardField *blackBoard = m_behaviorTree.unknown001<BlackBoardField>();
   GfComPropertyPc *property = blackBoard->m_comPropertyPc;
   if (property->m_propertyField.unknown10_2) {
     const MsgPcFieldNotifyBigJump *info = message.m_msgPcFieldNotifyBigJump;
     fw::Transform transform;
-    transform.unknown00 = info->unknown10;
-    f32 angle = info->unknown20 * 0.5f;
-    transform.unknown10.unknown001(angle);
+    unknown001(transform, *info);
     GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
     MsgPcFieldNotifyBigJump bigJump;
     bigJump = *info;
@@ -258,12 +263,10 @@ void AIAgentField::procMsgPcFieldNotifyWaterWarp(fw::MessageObject *sender, MsgP
   BlackBoardField *blackBoard = m_behaviorTree.unknown001<BlackBoardField>();
   GfComPropertyPc *property = blackBoard->m_comPropertyPc;
   GfPropertyField &field = property->m_propertyField;
-  if (property->unknown110_5) {
+  if (property->unknown110.unknown110_5) {
     const MsgPcFieldNotifyWarp *info = message.m_msgPcFieldNotifyWarp;
     fw::Transform transform;
-    transform.unknown00 = info->unknown10;
-    f32 angle = info->unknown20 * 0.5f;
-    transform.unknown10.unknown001(angle);
+    unknown001(transform, *info);
     GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
     MsgPcFieldNotifyWarp warp;
     warp = *info;
@@ -280,12 +283,10 @@ void AIAgentField::procMsgPcFieldNotifyWaterWarpBuddy(fw::MessageObject *sender,
   BlackBoardField *blackBoard = m_behaviorTree.unknown001<BlackBoardField>();
   GfComPropertyPc *property = blackBoard->m_comPropertyPc;
   GfPropertyField &field = property->m_propertyField;
-  if (property->unknown110_5) {
+  if (property->unknown110.unknown110_5) {
     const MsgPcFieldNotifyWarp *info = message.m_msgPcFieldNotifyWarp;
     fw::Transform transform;
-    transform.unknown00 = info->unknown10;
-    f32 angle = info->unknown20 * 0.5f;
-    transform.unknown10.unknown001(angle);
+    unknown001(transform, *info);
     GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
     MsgPcFieldNotifyWarp warp;
     warp = *info;
