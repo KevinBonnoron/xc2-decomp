@@ -5318,4 +5318,121 @@ void BattleCharacter::SendPowerProc() {
   }
 }
 
+void BattleCharacter::SetFightCombo(int combo, int unknown, bool isReaction, int reaction, const mm::Vec3 *position, u32 attribute) {
+  const CharacterParameter *current = GetCharacterParameterConst(false);
+  if (current != nullptr && current->m_invalidTarget) {
+    return;
+  }
+  if (ChainAttackManager::get()->IsProc(true)) {
+    return;
+  }
+
+  CharacterParameter *parameter = GetCharacterParameter(false);
+  if (combo == 0) {
+    parameter->unknownc0.unknown001();
+    return;
+  }
+
+  bool isSet = false;
+  bool isHit = false;
+  bool isDone = false;
+  if (isReaction) {
+    reaction = 0;
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO);
+    u8 id = Bdat::getValCheck(bdat, "Reaction", combo, 1);
+    if (id != 0) {
+      u8 level = Bdat::getValCheck(bdat, "ReactionLv", combo, 1);
+      if (level) {
+        RACTION_FCOMBO_DATA data = {combo, unknown, attribute};
+        isSet = SetReaction(id, level, nullptr, true, &reaction, &data);
+        isHit = reaction != 0;
+        isDone = true;
+      }
+    }
+  } else {
+    isSet = true;
+    isDone = reaction != 0;
+  }
+  if (!isDone) {
+    parameter->SetFightCombo(combo, unknown, attribute);
+  }
+  if (!isSet && !isHit) {
+    return;
+  }
+
+  if (IsDead(0)) {
+    return;
+  }
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO);
+  u8 name = Bdat::getValCheck(bdat, "Name", combo, 1);
+  if (name) {
+    u32 textId = name;
+    gf::GfMenuObjDamageBuff::OpenParam param;
+    param.unknown00 = 2;
+    param.unknown1c = static_cast<u16>(Bdat::getValCheck(bdat, "Icon", combo, 2));
+    param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHTCOMBO_MS);
+    param.unknown18 = textId;
+    switch (reaction) {
+    case 1:
+      param.unknown05 = 1;
+      break;
+    case 2:
+      param.unknown04 = 1;
+      break;
+    }
+    if (position != nullptr) {
+      param.unknown20 = *position;
+    } else {
+      param.unknown20 = unknown10;
+      param.unknown20.y += unknown002(this)->unknown38;
+    }
+    gf::GfMenuObjDamageBuff::open(param);
+  }
+}
+
+void BattleCharacter::FluctuateIdea(int type, int level, int levelDiff) {
+  if (!m_player || level < 0 || level > 8) {
+    return;
+  }
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_DR_IDEA_UP_TYPE);
+  const char *const colors[] = {"Blue", "Red", "White", "Black"};
+  int row = level + 1;
+  int idea;
+  {
+    mm::mtl::FixStr<32> name;
+    int rate = ml::mtRandf1(100.0f);
+    int total = 0;
+    for (idea = 0; idea < 4; idea++) {
+      total += static_cast<u8>(Bdat::getValCheck(bdat, name.format("Idea%s", colors[idea]).c_str(), row, 1));
+      if (rate <= total) {
+        break;
+      }
+    }
+  }
+  if (idea == 4) {
+    idea = ml::mtRand(0, 4);
+  }
+
+  u32 point = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_DR_IDEA_UP), "Point", type, 2));
+  if (point == 0) {
+    return;
+  }
+
+  mm::mtl::FixedVector<u8, 90> list;
+  Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+  CharacterManager *manager = CharacterManager::get();
+  for (int index : list) {
+    BattleCharacter *character = manager->GetCharacterConst(index);
+    if (levelDiff >= 0) {
+      const CharacterParameter *parameter = character->GetCharacterParameterConst(false);
+      if (parameter == nullptr || static_cast<int>(parameter->GetLevel()) - BtlSystemBalanceAccess::get()->unknownea > levelDiff) {
+        continue;
+      }
+    }
+    character->AddIdea(idea, point);
+  }
+}
+
 } // namespace btl

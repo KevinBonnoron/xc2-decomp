@@ -5,6 +5,8 @@
 
 namespace btl {
 
+EffectManager::EffectManager() : unknown11024(1) {}
+
 void EffectManager::Create() {
   // __LINE__ must be 57 as in the original file: it is an argument of operator new.
 #line 57
@@ -93,8 +95,8 @@ bool EffectManager::IsExistChrHitEffect(gf::GF_OBJ_HANDLE *handle) const {
     }
   }
   for (auto it = unknown10f80.begin(); it != unknown10f80.end(); ++it) {
-    const REGISTER_DATA &data = unknownf940[(*it).unknown00];
-    if (data.unknown72 && data.unknown08 == handle) {
+    const REGISTER_DATA &data = unknownf900[(*it).unknown00];
+    if (data.unknownb2 && data.unknown48 == handle) {
       return true;
     }
   }

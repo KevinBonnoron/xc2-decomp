@@ -181,6 +181,13 @@ public:
     u8 unknown44;                 // Role and original member name unknown.
   };
 
+  // Name from the symbol of SetReaction.
+  struct RACTION_FCOMBO_DATA {
+    int unknown00; // Inferred role: fight combo; original member name unknown.
+    int unknown04; // Role and original member name unknown.
+    u32 unknown08; // Role and original member name unknown.
+  };
+
   struct HEALER_ENHANCE_PARAM {
     BattleCharacter *unknown00; // Inferred role: the other character; original member name unknown.
     bool unknown08;             // Inferred role: restricts the enhance to the healer; original member name unknown.
@@ -301,6 +308,9 @@ public:
   void NotifySufferDamage(const gf::MsgObjectNotifyDamage &message);
   void NotifyBattleStart(bool isStart);
   void AsmCallback(const gf::MsgObjectNotifyAsmCallback &message);
+  void SetFightCombo(int combo, int unknown, bool isReaction, int reaction, const mm::Vec3 *position, u32 attribute);
+  bool SetReaction(int reaction, int level, BattleCharacter *attacker, bool isFightCombo, int *result, const RACTION_FCOMBO_DATA *combo);
+  void FluctuateIdea(int type, int level, int levelDiff);
   void NotifyBattleEnd();
   void JoinProc(f32 rate, bool isScout);
   void SetWeaponType(int weaponType);

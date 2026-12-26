@@ -836,6 +836,24 @@ int CharacterParameter::GetResistEtherAttack() const {
 
 PlayerParameter::PlayerParameter() : unknown5e8(nullptr), m_artsPaletteNum(0), m_bladeChangeType(0) {}
 
+// Inferred role: puts a normal attack arts into a slot; original name unknown.
+inline void CharacterParameter::unknown002(ARTS_SLOT_DATA *slot, int type, int index, int id) {
+  if (slot->unknown00_0 != id) {
+    *slot = ARTS_SLOT_DATA();
+    slot->unknown00_0 = id;
+    slot->unknown01_3 = type;
+    slot->unknown01_6 = index;
+  }
+  slot->unknown02_2 = 1;
+  slot->unknown02_5 = 1;
+  slot->unknown03_0 = unknown5ae;
+  ARTS_DATA data;
+  slot->GetArtsData(data);
+  for (int i = 0; i < ARTS_LEVEL_COUNT; i++) {
+    slot->unknown0c[i] = data.unknown90[i].unknown02;
+  }
+}
+
 void PlayerParameter::InitializeAttackParam() {
   CharacterParameter::InitializeAttackParam();
   int weapon = GetWeaponID(-1);
@@ -1206,6 +1224,27 @@ void EnemyParameter::Update(const fw::UpdateInfo &updateInfo, bool isUpdateHate)
     }
   }
   CharacterParameter::Update(updateInfo, false);
+}
+
+void EnemyParameter::InitializeArtsPalette(int index) {
+  CharacterParameter::InitializeArtsPalette(index);
+  if (CharacterParameter::m_invalidTarget) {
+    return;
+  }
+  int top;
+  {
+    gf::DataParamAcc acc(unknown08);
+    int enemy = acc.getBdatIdEnParam();
+    top = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_CHR_EN_PARAM), "NormalAttackTop", enemy, 2));
+  }
+  if (top == 0) {
+    return;
+  }
+  const ARTS_PALETTE_DATA *palette = GetArtsPaletteDataConst(index);
+  for (int i = 0; i < 3; i++) {
+    ARTS_SLOT_DATA *slot = palette->unknown001(i, true);
+    unknown002(slot, ARTS_DATA::DATA_TYPE_ENEMY, i, top + i);
+  }
 }
 
 void EnemyParameter::InitializeAttackParam() {

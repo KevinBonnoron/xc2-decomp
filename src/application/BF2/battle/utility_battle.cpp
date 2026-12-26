@@ -108,7 +108,7 @@ static const char *unknown001[] = {"E", "D", "C", "B", "A", "S", "S1", "S2", "S3
 static inline u8 getFluctuateTarget(u8 *bdat, int id) { return Bdat::getValCheck(bdat, "Target", id, 1); }
 
 void Utility::GetFluctuateKizunaData(KIZUNA_FLUCTUATE &data, int id, int rank) {
-  u8 *bdat = gf::GfDataBdat::getFP(11);
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_KIZUNA_UP_DOWN);
   mm::mtl::FixStr<32> column;
   data.unknown00 = static_cast<s16>(Bdat::getValCheck(bdat, column.format("Param%s", unknown001[rank - 1]).c_str(), id, 5));
   data.unknown04 = getFluctuateTarget(bdat, id) == 1;

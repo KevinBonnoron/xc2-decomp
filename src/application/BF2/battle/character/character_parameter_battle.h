@@ -188,6 +188,7 @@ public:
   u32 CalcDamageArmor(u32 damage);
   void AddHP(int value);
   const FIGHT_COMBO_DATA *GetFightComboDataConst() const;
+  void SetFightCombo(int combo, int unknown, u32 attribute);
   u32 GetLevel() const;
   f32 GetBuffEffect(int buff) const;
   bool IsBuffInfinite(int buff) const;
@@ -198,6 +199,7 @@ public:
   bool GetBlowRotAxis(mm::Vec3 &axis) const;
   bool IsProgressCoolTime() const;
   void SetupLinkDistanceBonus() const;
+  void unknown002(ARTS_SLOT_DATA *slot, int type, int index, int id); // Inferred role: puts a normal attack arts into a slot; original name unknown.
   bool GetEnhanceEffect(ENHANCE_DATA &data, int enhance) const;
   const ENHANCE_EFFECT_DATA *GetEnhanceEffectDataConst(int enhance) const;
   bool GetAdditionalEnhanceEffect(ENHANCE_DATA &data, int type, int *) const;
