@@ -527,7 +527,7 @@ public:
   ARTS_PALETTE_DATA m_artsPaletteData;
   HATE_DATA unknown820[HATE_COUNT]; // Inferred role: hates; original member name unknown.
   int unknown850;                   // Inferred role: hate target; original member name unknown.
-  u32 unknown854;                   // Role and original member name unknown.
+  f32 unknown854;                   // Inferred role: rest time of the hate target; original member name unknown.
   u8 _858[0x85c - 0x858];
   f32 unknown85c; // Inferred role: angry rest time; original member name unknown.
   f32 unknown860; // Inferred role: angry time out of battle; original member name unknown.

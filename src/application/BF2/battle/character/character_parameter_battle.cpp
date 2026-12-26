@@ -1815,6 +1815,259 @@ bool EnemyParameter::SetAngry(bool isAngry, f32 time) {
   return false;
 }
 
+// Inferred role: how the first hate target is chosen, the Hate0Target column of CHR_EnParam; original name unknown.
+enum class unknown003 : u8 {
+  HATE_TARGET_UNKNOWN_0,
+  HATE_TARGET_UNKNOWN_1,
+  HATE_TARGET_UNKNOWN_2,
+  HATE_TARGET_UNKNOWN_3,
+  HATE_TARGET_UNKNOWN_4,
+  HATE_TARGET_UNKNOWN_5,
+  HATE_TARGET_UNKNOWN_6,
+  HATE_TARGET_UNKNOWN_7,
+  HATE_TARGET_UNKNOWN_8,
+  HATE_TARGET_UNKNOWN_9
+};
+
+void EnemyParameter::HateProc(const fw::UpdateInfo &updateInfo, bool isUpdate) {
+  if (!unknown5df_1 || CharacterParameter::m_invalidTarget) {
+    unknown86c_1 = false;
+    for (int i = 0; i < HATE_COUNT; i++) {
+      unknown820[i].unknown001();
+    }
+    unknown850 = -1;
+    unknown854 = 0.0f;
+    return;
+  }
+
+  BattleCharacter *drivers[HATE_COUNT];
+  bool isDead[HATE_COUNT];
+  for (int i = 0; i < HATE_COUNT; i++) {
+    gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(i);
+    BattleCharacter *driver = handle != gf::unknown020 ? CharacterManager::get()->GetCharacterConst(handle) : nullptr;
+    bool isEnd = driver == nullptr || driver->IsDead(0);
+    drivers[i] = driver;
+    isDead[i] = isEnd;
+  }
+
+  bool isKakusei = false;
+  if (BattleGlobal::get()->unknown65df_4) {
+    isKakusei = true;
+  }
+  mm::Vec3 position;
+  bool isValid = Misc::GetObjectTransform(unknown08, position, Misc::TRANS_TYPE_POSITION);
+  const BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+  int target = -1;
+  if (IsInvalidTarget()) {
+    unknown86c_1 = false;
+    for (int i = 0; i < HATE_COUNT; i++) {
+      unknown820[i].unknown001();
+    }
+    int candidates[HATE_COUNT];
+    int num = 0;
+    for (int i = 0; i < HATE_COUNT; i++) {
+      if (!isDead[i]) {
+        candidates[num++] = i;
+      }
+    }
+    if (num == 1) {
+      target = candidates[0];
+    } else if (num > 0) {
+      target = candidates[ml::mtRand(num)];
+    }
+  } else {
+    f32 radius = balance->unknown94;
+    f32 best = 0.0f;
+    bool isUpdated = unknown86c_1;
+    for (int i = 0; i < HATE_COUNT; i++) {
+      HATE_DATA &data = unknown820[i];
+      BattleCharacter *driver = drivers[i];
+      if (isDead[i]) {
+        if (!data.unknown0d) {
+          f32 rate;
+          if (driver != nullptr && (rate = driver->SatisfyEnhanceCondition(371, 0, 0.0f, nullptr, true)) > 0.0f) {
+            for (int type = 0; type < 2; type++) {
+              MulHate(i, type, rate);
+            }
+          } else {
+            data.unknown001();
+          }
+          data.unknown0d = true;
+        }
+      } else {
+        data.unknown0d = false;
+        CharacterParameter *parameter = driver != nullptr ? driver->GetCharacterParameter(true) : nullptr;
+        if (!isUpdated && parameter != nullptr) {
+          ENHANCE_DATA enhance;
+          if (parameter->GetEnhanceEffect(enhance, 167)) {
+            data.unknown00[0] += enhance.unknown00;
+          }
+        }
+        bool isOut = false;
+        if (!isKakusei) {
+          if (isUpdate) {
+            isOut = isValid && !Misc::CheckInRange(position, driver, radius, false);
+            if (isOut) {
+              f32 hate = data.unknown00[0];
+              if (hate > 0.0f && parameter != nullptr) {
+                f32 decay = (balance->unknown8c + balance->unknown8e * (static_cast<f32>(parameter->GetLevel()) - 1.0f)) * (1.0f / 30.0f);
+                decay = data.unknown08 * decay;
+                data.unknown00[0] = hate > decay ? hate - decay : 0.0f;
+              }
+            }
+            if (data.unknown00[1] > 0.0f) {
+              f32 decay = balance->unknown8a * data.unknown08;
+              if (isOut) {
+                decay *= balance->unknown90 * 0.01f;
+              }
+              data.unknown00[1] = data.unknown00[1] > decay ? data.unknown00[1] - decay : 0.0f;
+            }
+          }
+        }
+        f32 hate = 0.0f;
+        for (int type = 0; type < 2; type++) {
+          hate += data.unknown00[type];
+        }
+        if (i == unknown850) {
+          hate = __builtin_fmaxf(hate, 0.01f);
+        }
+        if (hate > best) {
+          best = hate;
+          target = i;
+        }
+      }
+    }
+  }
+  unknown86c_1 = true;
+
+  if (target < 0 && isValid) {
+    unknown003 type;
+    {
+      gf::DataParamAcc acc(unknown08);
+      int param = acc.getBdatIdEnParam();
+      type = static_cast<unknown003>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_CHR_EN_PARAM), "Hate0Target", param, 1));
+    }
+    const gf::GfBdatChrEnArrange *arrange = gf::GfBdatChrEnArrange::get();
+    u32 enemy = unknown24;
+    u32 areaType = arrange->getChrEnArrangeBatAreaType(enemy);
+    f32 range;
+    if (areaType == 1 || areaType == 3) {
+      range = FLT_MAX;
+    } else {
+      u32 interval = arrange->getChrEnArrangeBatInterval(enemy);
+      f32 radiusArea = interval == 0 ? 40.0f : interval;
+      range = radiusArea * radiusArea;
+    }
+    int bestValue = 0;
+    f32 bestRate = 0.0f;
+    for (int i = 0; i < HATE_COUNT; i++) {
+      if (isDead[i]) {
+        continue;
+      }
+      BattleCharacter *driver = drivers[i];
+      gf::DataParamAcc acc(driver->unknown118);
+      if (acc.isScenarioMask()) {
+        continue;
+      }
+      f32 distance = Misc::CalcSquareLengthXZ(position, driver->unknown10);
+      if (distance >= range) {
+        continue;
+      }
+      switch (type) {
+      case unknown003::HATE_TARGET_UNKNOWN_0:
+        if (target < 0) {
+          target = i;
+        } else {
+          if (ml::mtRandf1() < bestRate * -0.1f + 0.5f) {
+            target = i;
+          }
+          bestRate += 1.0f;
+        }
+        break;
+      case unknown003::HATE_TARGET_UNKNOWN_1: {
+        int value = driver->GetCharacterParameterConst(true)->GetHP();
+        if (value > bestValue) {
+          bestValue = value;
+          target = i;
+        }
+        break;
+      }
+      case unknown003::HATE_TARGET_UNKNOWN_2: {
+        int value = driver->GetCharacterParameterConst(true)->GetHP();
+        if (bestValue == 0 || value < bestValue) {
+          bestValue = value;
+          target = i;
+        }
+        break;
+      }
+      case unknown003::HATE_TARGET_UNKNOWN_3:
+      case unknown003::HATE_TARGET_UNKNOWN_4: {
+        const CharacterParameter *parameter = driver->GetCharacterParameterConst(true);
+        int strength = parameter->GetSTR();
+        int ether = parameter->GetEtherPower();
+        int weapon = driver->GetWeaponAttack(false, true);
+        int value = strength + ether + weapon;
+        bool isLess = bestValue == 0 || value < bestValue;
+        bool isMore = value > bestValue;
+        bool isBetter = type != unknown003::HATE_TARGET_UNKNOWN_3 ? isLess : isMore;
+        if (isBetter) {
+          bestValue = value;
+          target = i;
+        }
+        break;
+      }
+      case unknown003::HATE_TARGET_UNKNOWN_5:
+      case unknown003::HATE_TARGET_UNKNOWN_6: {
+        const CharacterParameter *parameter = driver->GetCharacterParameterConst(true);
+        int value = parameter->GetPArmor() + parameter->GetEArmor();
+        bool isBetter;
+        if (type == unknown003::HATE_TARGET_UNKNOWN_5) {
+          isBetter = value > bestValue;
+        } else {
+          isBetter = bestValue == 0 || value < bestValue;
+        }
+        if (isBetter) {
+          bestValue = value;
+          target = i;
+        }
+        break;
+      }
+      case unknown003::HATE_TARGET_UNKNOWN_7:
+        if (bestRate <= 0.0f || distance < bestRate) {
+          bestRate = distance;
+          target = i;
+        }
+        break;
+      case unknown003::HATE_TARGET_UNKNOWN_8:
+        if (distance > bestRate) {
+          bestRate = distance;
+          target = i;
+        }
+        break;
+      case unknown003::HATE_TARGET_UNKNOWN_9:
+        if (target < 0 || driver->IsControlCharacter()) {
+          target = i;
+        }
+        break;
+      }
+    }
+  }
+
+  if (isKakusei) {
+    for (int i = 0; i < HATE_COUNT; i++) {
+      if (!isDead[i] && drivers[i]->unknowncc8 == 1) {
+        unknown850 = i;
+        return;
+      }
+    }
+  }
+  unknown854 -= updateInfo.unknown04;
+  if (target != unknown850 && (unknown854 <= 0.0f || unknown850 < 0 || isDead[unknown850])) {
+    unknown850 = target;
+    unknown854 = IsInvalidTarget() ? balance->unknowna2 : 1.0f;
+  }
+}
+
 void EnemyParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
   CharacterParameter::Initialize(handle);
   bool isEnemyBlade = false;

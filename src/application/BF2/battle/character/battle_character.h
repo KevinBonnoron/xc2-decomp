@@ -1010,7 +1010,8 @@ public:
   u8 _f81;
   u8 unknownf82; // Role and original member name unknown.
   u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
-  u8 _f84[0xf86 - 0xf84];
+  u8 unknownf84; // Inferred role: fight combo flags of the driver; original member name unknown.
+  u8 _f85;
   u8 unknownf86; // Role and original member name unknown.
   u8 _f87[0xf89 - 0xf87];
   u8 unknownf89; // Role and original member name unknown.
@@ -1023,7 +1024,7 @@ public:
   mutable u64 unknownf8c_3 : 1; // Inferred role: control character group result is cached; original member name unknown.
   u64 unknownf8c_4 : 1;         // Inferred role: the end of the navi move is set; original member name unknown.
   u64 unknownf8c_5 : 1;         // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf8c_6 : 1;         // Role and original member name unknown.
   u64 m_player : 1;
   u64 m_battle : 1;
   u64 unknownf8d_1 : 1;  // Role and original member name unknown.

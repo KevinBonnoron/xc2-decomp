@@ -9479,6 +9479,196 @@ bool BattleCharacter::GetObjectNearPosition(gf::GF_OBJ_HANDLE *handle, gf::GF_OB
   return true;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build
+// gives a symbol. Role: the special action type of a row of the kizuna link table, used by BattleCharacter::NotifyBattleStart (0x7100020040); four forms
+// without it (u8 local, casts in the switch, uVal local) compare the whole register.
+static u8 getSpActType(u8 *bdat, int link) { return Bdat::getValCheck(bdat, "SpActType", link, 1); }
+
+void BattleCharacter::NotifyBattleStart(bool isStart) {
+  int flag = (unknownf82 >> 1) & 1;
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  parameter->BattleStart(flag);
+  m_battle = true;
+  if (unknownf8d_2 && !isStart) {
+    const ARTS_PALETTE_DATA *palette = parameter->GetArtsPaletteDataConst(-1);
+    if (!IsBlade()) {
+      for (int i = 0; i < 16; i++) {
+        ARTS_SLOT_DATA *slot = palette->unknown001(i, false);
+        if (slot->unknown00_0 != 0) {
+          if (SatisfyEnhanceCondition(i + 197, 0, 0.0f, nullptr, true) > 0.0f) {
+            slot->AddRecast(1.0f, true);
+          } else {
+            slot->ResetRecast(true, false);
+          }
+        }
+      }
+    } else if (!BladeChangeManager::get()->IsRegister(unknown118)) {
+      f32 rate = BtlSystemBalanceAccess::get()->unknownee * 0.01f;
+      for (int i = 0; i < 3; i++) {
+        ARTS_SLOT_DATA *slot = const_cast<ARTS_SLOT_DATA *>(palette->GetSupportSlotDataConst(i));
+        if (slot->unknown00_0 != 0) {
+          slot->AddRecast(rate, true);
+        }
+      }
+      if (!Utility::IsSatisfyCondition(1) && !IsControlCharacterGroup()) {
+        ARTS_SLOT_DATA *slot = palette->unknown001(0, false);
+        if (slot->unknown00_0 != 0) {
+          slot->AddRecast(0.9f, true);
+        }
+      }
+    }
+  }
+
+  if (unknown170 != nullptr && unknownf8c_6) {
+    mm::Vec3 position = unknown50 * 3.0f;
+    position += unknown10;
+    unknown80 = position;
+    unknownf8c_4 = true;
+    unknown170->setBeginPos(unknown10);
+    unknown170->setEndPos(position);
+    unknown170->unknown10 |= 2;
+    unknownf8c_5 = false;
+  }
+  unknownd0 = mm::Vec3::zero;
+  unknowne0 = 1.0f;
+  unknowne4 = 1.0f;
+  unknowndb4_0 = 0x7f;
+  unknowndb4_7 = 1;
+  unknowndb5 = 0;
+  unknowndc0_0 = 0;
+  unknownf8e_1 = false;
+  ResetAnimationMoveDistance();
+  InitializeEnhanceProcData(true);
+  unknown104 = 0.05f;
+
+  gf::GfComCollider *collider = GetObject()->getComponent<gf::GfComCollider>();
+  fw::ColiObject *coli = collider->unknown001();
+  if (coli != nullptr) {
+    unknown104 = coli->getAdsorption();
+    if (unknown104 <= 0.0f) {
+      unknown104 = 0.05f;
+      coli->setAdsorption(0.05f);
+    }
+    coli->setState(static_cast<fw::ColiState>(3));
+  }
+  unknownf90_6 = true;
+  DataManager::get()->InitializeComboRequestUI();
+
+  bool isAlive = false;
+  if (m_player && !IsBlade()) {
+    if (!IsControlCharacter()) {
+      isAlive = true;
+    } else if (!IsDead(0)) {
+      isAlive = true;
+    }
+  }
+  unknownf93_7 = isAlive;
+  int unitClass;
+  if (m_player && !IsBlade() && (unitClass = parameter->GetClass()) != 0) {
+    unknown11e3_5 = Bdat::getFlagVal(gf::GfDataBdat::getFP(gf::BDAT_BTL_CLASS), "Flag", unitClass, "Pot") != 0;
+  } else {
+    unknown11e3_5 = false;
+  }
+  ResetDelayVoice();
+  unknown10d4 = -1.0f;
+  unknown10db = 0;
+  unknown60 = unknown50;
+  unknownfc = FLT_MAX;
+  unknown100 = 0.0f;
+  unknownf48 = -1.0f;
+  unknown11d0 = 0.0f;
+  unknowncd0 = 0.0f;
+  unknownf77_1 = 0;
+  unknownf8d_1 = false;
+  unknownf8d_3 = isStart;
+  unknown1106_5 = 0;
+  unknownf8b_3 = 7;
+  unknownf8e_4 = false;
+  unknownf8e_5 = false;
+  unknownf8e_6 = false;
+  unknownf8e_7 = false;
+  unknownf8f_0 = false;
+  unknownf8f_1 = false;
+  unknownf8f_2 = false;
+  unknownf8f_4 = false;
+  unknownf92_6 = false;
+  unknownf93_3 = false;
+  unknownf93_4 = false;
+  unknownf94_7 = false;
+  unknownf95_3 = false;
+  unknownf95_4 = false;
+
+  if (!IsBlade()) {
+    unknownf84 = parameter->GetArtsPaletteDataConst(-1)->unknown233_0;
+  } else {
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_KIZUNA_LINK);
+    u16 link = unknown002(this)->unknown5a0;
+    switch (getSpActType(bdat, link)) {
+    case 3:
+      switch (static_cast<u8>(Bdat::getValCheck(bdat, "StandDir", link, 1))) {
+      case 1:
+        unknown11df_0 = 3;
+        break;
+      case 3:
+        unknown11df_0 = 10;
+        break;
+      default:
+        unknown11df_0 = 15;
+        break;
+      }
+      break;
+    default:
+      unknown11df_0 = 15;
+      break;
+    }
+    unknown11de = 0;
+    unknownf94_2 = false;
+  }
+
+  gf::GfComSound *sound = unknown005(this);
+  if (sound != nullptr) {
+    sound->setAttributeVariable(parameter->GetAttribute());
+  }
+
+  if (m_player) {
+    if (IsControlCharacter()) {
+      BattleGlobal::get()->unknown65e0_7 = false;
+    }
+    if (unknowncc8 == 1) {
+      gf::DataParamAcc acc(unknown118);
+      int bladeSet = acc.getBladeSet(false);
+      BattleGlobal *global = BattleGlobal::get();
+      global->unknown65e1_2 = bladeSet == 3 || gf::GfDataBlade::isHikariCurrent();
+      BattleGlobal::get()->unknown65e1_3 = bladeSet == 4;
+      UIManager::get()->unknown42 = bladeSet == 4 ? 2 : BattleGlobal::get()->unknown65e1_2;
+    }
+    unknownf92_5 = IsDriver();
+  } else {
+    f32 height = FLT_MAX;
+    u32 enemy = unknowncc8;
+    if (BtlSystemBalanceAccess::get()->IsSpForceLandEnemy(enemy)) {
+      const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(Utility::GetControlCharacterHandle());
+      if (character != nullptr) {
+        height = character->GetLandHeight() + unknownec - 5.0f;
+      }
+    }
+    unknowne8 = height;
+    if (IsDriver() && m_driverType < 2) {
+      gf::GfMountManager::execMount(unknown118, gf::GFATTACH_UNKNOWN_0, gf::OPTMNT_UNKNOWN_1);
+      gf::GfObjUtil::resetWeaponMotion(unknown118, gf::OPTMNT_UNKNOWN_FFFFFFFF);
+    }
+    if (IsDriver()) {
+      unknownf92_5 = true;
+    } else {
+      u32 lineEnemy = unknowncc8;
+      if (BtlSystemBalanceAccess::get()->IsSpKizunaLineEnemy(lineEnemy)) {
+        unknownf92_5 = true;
+      }
+    }
+    Utility::RegisterEnemyBook(static_cast<Utility::ENBOOK_TYPE>(0), unknown118, 0);
+  }
+}
+
 void BattleCharacter::NotifyBattleEnd() {
   CharacterParameter *parameter = GetCharacterParameter(true);
   parameter->BattleEnd();
