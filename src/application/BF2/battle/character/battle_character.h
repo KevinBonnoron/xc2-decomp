@@ -648,6 +648,8 @@ public:
   void SetAiMoveTarget(const AI_MOVE_TARGET_PARAM &param);
   const gf::EnviromentSensor *GetEnviromentSensor() const;
   bool ProgressActionState(ACTION_ID actionId, int step, bool isCheck);
+  bool CheckAttackTiming(int start, int end);
+  void AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DATA &data, int hit);
   void CreateReflectEffect(const BattleCharacter *attacker);
   bool IsOverlapVert(const BattleCharacter *target) const;
   void ActionBladeGuard();
@@ -842,7 +844,7 @@ public:
   u64 unknownf90_7 : 1; // Role and original member name unknown.
   u64 unknownf91_0 : 1; // Role and original member name unknown.
   u64 unknownf91_1 : 1; // Inferred role: ends the current action animation; original member name unknown.
-  u64 : 1;
+  u64 unknownf91_2 : 1; // Role and original member name unknown.
   u64 unknownf91_3 : 1; // Role and original member name unknown.
   u64 unknownf91_4 : 1; // Role and original member name unknown.
   u64 : 1;
@@ -925,7 +927,8 @@ public:
   u8 unknown1102;         // Role and original member name unknown.
   u8 unknown1103;         // Role and original member name unknown.
   u8 unknown1104;         // Role and original member name unknown.
-  u32 unknown1105_0 : 8;  // Role and original member name unknown.
+  u32 unknown1105_0 : 4;  // Role and original member name unknown.
+  u32 unknown1105_4 : 4;  // Role and original member name unknown.
   u32 unknown1106_0 : 1;  // Role and original member name unknown.
   u32 unknown1106_1 : 2;  // Role and original member name unknown.
   u32 unknown1106_3 : 2;  // Role and original member name unknown.
@@ -978,6 +981,9 @@ public:
   u16 unknown11e3_6 : 1; // Role and original member name unknown.
   u16 unknown11e3_7 : 1; // Role and original member name unknown.
   u8 _11e4[0x11f0 - 0x11e4];
+
+private:
+  f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;
 };
 
 static_assert(sizeof(BattleCharacter::DIRECT_DAMAGE_DATA) == 0x18, "");

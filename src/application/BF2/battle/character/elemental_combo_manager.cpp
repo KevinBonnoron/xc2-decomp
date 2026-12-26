@@ -21,7 +21,7 @@ static const u8 unknown009[ATTRIBUTE_COUNT + 1] = {0, 1, 2, 3, 4, 5, 6, 7, 8}; /
 
 ElementalComboManager::~ElementalComboManager() {
   if (BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == unknown08) {
-    BattleGlobal::get()->SetElementalComboImmortal(reinterpret_cast<gf::GF_OBJ_HANDLE *>(-1));
+    BattleGlobal::get()->SetElementalComboImmortal(gf::unknown020);
   }
   if (BattleGlobal::get()->unknown5b28 == unknown08 && !BattleGlobal::get()->unknown5b5f) {
     BattleGlobal::get()->DeleteUniteComboDirection();
@@ -38,6 +38,29 @@ void ElementalComboManager::Reset(bool isOnce) {
   }
   ResetElement(-1);
   ResetElementalComboData();
+}
+
+void ElementalComboManager::ResetElementalComboData() {
+  if (BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == unknown08) {
+    BattleGlobal::get()->SetElementalComboImmortal(gf::unknown020);
+  }
+  if (BattleGlobal::get()->unknown5b28 == unknown08 && !BattleGlobal::get()->unknown5b5f) {
+    BattleGlobal::get()->DeleteUniteComboDirection();
+  }
+  for (ELEMENTAL_COMBO_DATA &combo : unknown6b8) {
+    if (combo.unknown76 != 0) {
+      combo.unknown002();
+    }
+  }
+  unknownaa4_0 = 0;
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+  if (character != nullptr) {
+    character->SetRimBloom(static_cast<BattleCharacter::RIMBLOOM_ID>(1), false);
+    unknownaa4_4 = 0;
+  }
+  unknownaa0.unknown00_0 = 0;
+  unknownaa0.unknown00_28 = 0;
+  DeleteBallEffect(-1);
 }
 
 void ElementalComboManager::Update(f32 time) {

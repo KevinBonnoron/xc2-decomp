@@ -52,7 +52,8 @@ struct ARTS_DATA {
   u64 unknown07_1 : 7;  // Inferred role: start recast; original member name unknown.
   u64 : 5;
   u64 unknown08_5 : 6; // Role and original member name unknown.
-  u64 : 8;
+  u64 unknown09_3 : 5; // Inferred role: hit count; original member name unknown.
+  u64 : 3;
   u64 unknown0a_3 : 4; // Inferred role: attribute; original member name unknown.
   u64 : 5;
   u64 unknown0b_4 : 4; // Inferred role: loop count; original member name unknown.

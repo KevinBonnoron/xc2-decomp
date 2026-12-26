@@ -1032,6 +1032,16 @@ f32 BattleCharacter::GetGuardRate() const {
   return result;
 }
 
+// Inferred role: gets the value of a satisfied enhance and shows its name, else keeps the rate; original function name unknown.
+inline f32 BattleCharacter::unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const {
+  CharacterParameter::ENHANCE_DATA data;
+  if (parameter->GetEnhanceEffect(data, enhance)) {
+    rate = data.unknown00;
+    DispEnhanceName(data);
+  }
+  return rate;
+}
+
 f32 BattleCharacter::GetHealerEnhanceRate(HEALER_ENHANCE_PARAM &param) const {
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   f32 total = 0.0f;
@@ -1040,11 +1050,7 @@ f32 BattleCharacter::GetHealerEnhanceRate(HEALER_ENHANCE_PARAM &param) const {
     switch (i) {
     case 0:
       if (param.unknown08) {
-        CharacterParameter::ENHANCE_DATA data;
-        if (parameter->GetEnhanceEffect(data, 0xac)) {
-          rate = data.unknown00;
-          DispEnhanceName(data);
-        }
+        rate = unknown011(parameter, 0xac, rate);
       }
       break;
     }
@@ -1060,12 +1066,7 @@ f32 BattleCharacter::GetHealTargetEnhanceRate(HEAL_TARGET_ENHANCE_PARAM &param) 
     f32 rate = 0.0f;
     switch (i) {
     case 0: {
-      int enhance = !param.unknown08 ? 0xad : 0x108;
-      CharacterParameter::ENHANCE_DATA data;
-      if (parameter->GetEnhanceEffect(data, enhance)) {
-        rate = data.unknown00;
-        DispEnhanceName(data);
-      }
+      rate = unknown011(parameter, !param.unknown08 ? 0xad : 0x108, rate);
       break;
     }
     }
@@ -3239,6 +3240,7 @@ void BattleCharacter::ResetBattleEnd_Attack() {
   unknown10f6 = 0;
   unknown1102 = 0;
   unknown1105_0 = 0;
+  unknown1105_4 = 0;
   unknown1106_5 = false;
 }
 
@@ -3301,6 +3303,7 @@ void BattleCharacter::InitializeAttackData(bool isReset) {
     unknown1102 = 0;
     unknown1104 = 0xff;
     unknown1105_0 = 0;
+    unknown1105_4 = 0;
     unknown1106_3 = 0;
     unknown1106_5 = 0;
     unknown1106_6 = 0;
@@ -3414,6 +3417,7 @@ void BattleCharacter::ManagerUpdate_Attack() {
     if (unknown10ec <= 0.0f) {
       unknown10ec = 0.0f;
       unknown1105_0 = 0;
+      unknown1105_4 = 0;
     }
   }
   unknown10f0 = dt + unknown10f0;
@@ -4191,6 +4195,7 @@ void BattleCharacter::BattleEndInitialize() {
   unknown10f6 = 0;
   unknown1102 = 0;
   unknown1105_0 = 0;
+  unknown1105_4 = 0;
   unknown1106_5 = 0;
   CharacterParameter *parameter = GetCharacterParameter(true);
   if (parameter != nullptr) {
@@ -4226,11 +4231,7 @@ f32 BattleCharacter::GetHitEnhanceRate(HIT_ENHANCE_PARAM &) const {
       break;
     }
     if (enhance != 0) {
-      CharacterParameter::ENHANCE_DATA data;
-      if (parameter->GetEnhanceEffect(data, enhance)) {
-        rate = data.unknown00;
-        DispEnhanceName(data);
-      }
+      rate = unknown011(parameter, enhance, rate);
     }
     total += rate;
   }
@@ -4279,11 +4280,7 @@ f32 BattleCharacter::GetAvoidEnhanceRate(AVOID_ENHANCE_PARAM &) const {
       break;
     }
     if (enhance != 0) {
-      CharacterParameter::ENHANCE_DATA data;
-      if (parameter->GetEnhanceEffect(data, enhance)) {
-        rate = data.unknown00;
-        DispEnhanceName(data);
-      }
+      rate = unknown011(parameter, enhance, rate);
     }
     total += rate;
   }
@@ -4317,11 +4314,7 @@ f32 BattleCharacter::GetHateEnhanceRate(const ARTS_DATA *data) const {
         break;
       }
       if (enhance >= 0) {
-        CharacterParameter::ENHANCE_DATA enhanceData;
-        if (parameter->GetEnhanceEffect(enhanceData, enhance)) {
-          rate = enhanceData.unknown00;
-          DispEnhanceName(enhanceData);
-        }
+        rate = unknown011(parameter, enhance, rate);
         if (isDecrease) {
           rate = -rate;
         }
@@ -4623,6 +4616,161 @@ void BattleCharacter::HateFluctuate(HATE_FLUCTUATE_TYPE type, BattleCharacter *t
       }
     }
   }
+}
+
+void BattleCharacter::KizunaAuraEffectProc() {
+  int partyId = unknown002(this)->unknown1c;
+  if (partyId >= 0 && m_battle && IsDisp() && !BladeChangeManager::get()->IsRegister(unknown118) && (IsBlade() || GetDriverType() != 2) &&
+      !(IsBlade() && Utility::IsThirdCharacter(unknown118) && !SpAttackManager::get()->IsDispThirdChr()) && !gf::GfGameManager::isPlayEvent() && DataManager::get()->unknown001(partyId) &&
+      GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX) {
+    fw::EffectManager *manager = fw::EffectManager::get();
+    if (unknown130[EFFECT_ID_KIZUNA_AURA] == 0) {
+      unknown130[EFFECT_ID_KIZUNA_AURA] = manager->create("cmn_000_011", nullptr, true);
+      gf::GfObj *obj = gf::GfObjUtil::getObj(unknown118);
+      if (obj != nullptr) {
+        gf::GfComEffectCaster *caster = obj->getComponent<gf::GfComEffectCaster>();
+        if (caster != nullptr) {
+          caster->setCaster(unknown130[EFFECT_ID_KIZUNA_AURA]);
+        }
+      }
+    }
+    if (unknown130[EFFECT_ID_KIZUNA_AURA] != 0) {
+      mm::Vec3 scale(1.0f, 1.0f, 1.0f);
+      manager->setParam(unknown130[EFFECT_ID_KIZUNA_AURA], unknown10, scale);
+    }
+  } else {
+    DeleteKizunaAuraEffect();
+  }
+}
+
+void BattleCharacter::ActionPutOutWeapon() {
+  int phase = unknown107e;
+  switch (phase) {
+  case 0:
+    if (!m_player) {
+      gf::DataParamAcc acc(unknown118);
+      if (acc.isWeaponDrawDisp()) {
+        gf::SCOM_OBJ_ALPHA::createWeapon(unknown118, 0.5f, 1.0f);
+      }
+      if (unknown1105_0 != 0) {
+        SetAction(ACTION_ID_IDLE, false, false, (unknown1105_0 << 16) | unknown1105_4, 0.0f);
+        unknown10ec = 0.0f;
+        unknown1105_0 = 0;
+        unknown1105_4 = 0;
+        return;
+      }
+    }
+    if (unknownf82 & 2) {
+      SetAction(ACTION_ID_IDLE, false, false, 1, 0.0f);
+      return;
+    }
+    if (SetAnimation(static_cast<ANIM_ID>(2), true, 0, 0, true, true) == 1) {
+      SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+      return;
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    if (IsControlCharacter()) {
+      const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown120);
+      if (target != nullptr) {
+        const CharacterParameter *parameter = target->GetCharacterParameterConst(true);
+        if (parameter != nullptr) {
+          int level = parameter->GetLevel();
+          if (parameter->IsNamed()) {
+            level += 15;
+          }
+          int difference = level - GetCharacterParameterConst(true)->GetLevel();
+          TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(0), difference, 0);
+        }
+      }
+    }
+    phase = 1;
+    break;
+  case 1:
+    unknown11e3_1 = true;
+    if (!unknownf91_1) {
+      gf::GfComAsm *asmComponent = GetObject()->getComponent<gf::GfComAsm>();
+      if (asmComponent != nullptr && !asmComponent->isEnd(static_cast<gf::AnimLayer>(0))) {
+        break;
+      }
+    }
+    SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
+    return;
+  }
+  unknown107e = phase;
+}
+
+bool BattleCharacter::CheckAttackTiming(int start, int end) {
+  if (!BattleGlobal::get()->IsEnableBattle()) {
+    return false;
+  }
+
+  int slot = unknown10fa;
+  bool isTalent = unknown1106_0;
+  const ARTS_SLOT_DATA &slotData = GetArtsSlotData(slot, isTalent, -1);
+  ARTS_DATA data;
+  slotData.GetArtsData(data);
+
+  if (unknownf91_2) {
+    unknown10fb = 0;
+    unknown10f8 = 0;
+  }
+  int hitCount = data.unknown09_3;
+  if (hitCount == 0) {
+    unknown1106_1 = 3;
+  }
+  if (unknown10fb >= hitCount) {
+    return false;
+  }
+
+  if (start == 0) {
+    start = unknown10fb;
+  }
+  if (end < 0) {
+    end = hitCount - 1;
+  }
+  f32 frame = GetAnimationFrame();
+  if (start == 0 && unknowndc7_0 == ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2 && static_cast<int>(unknowndc8) >= 1) {
+    data.unknown30[0].unknown00 = unknowndc8;
+  }
+
+  bool isProc = false;
+  for (int i = start; i <= end; i++) {
+    u16 mask = 1 << i;
+    if ((unknown10f8 & mask) != 0) {
+      continue;
+    }
+    int hitFrame = data.unknown30[i].unknown00;
+    if (hitFrame == 0xff || frame < hitFrame) {
+      break;
+    }
+    AttackTimingProc(slotData, data, i);
+    unknown10f8 |= 1 << i;
+    unknown10fb++;
+    isProc = true;
+  }
+  return isProc;
+}
+
+void BattleCharacter::CheckWeaponDistance(gf::GF_OBJ_HANDLE *handle) {
+  bool isOut = false;
+  bool isBattle = IsBattle();
+  if (handle != gf::unknown020 && isBattle) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter != nullptr) {
+      u8 range = parameter->unknownb4Data.unknownb8;
+      if (range != 0) {
+        const BattleCharacter *character = this;
+        if (IsBlade() && !parameter->unknown5df_6) {
+          character = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+        }
+        if (character != nullptr && Misc::CheckInRange(character->unknown10, handle, range, false)) {
+          isOut = parameter->unknownb4Data.unknownb7 == 0 || !Misc::CheckInRange(character->unknown10, handle, parameter->unknownb4Data.unknownb7, false);
+        }
+      }
+    }
+  }
+  unknown1107_4 = isOut;
 }
 
 } // namespace btl

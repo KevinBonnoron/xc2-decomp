@@ -36,18 +36,62 @@ public:
   };
 
   struct ELEMENTAL_COMBO_DATA {
-    u8 _00[0xc - 0x0];
+    // Inferred role: clears the combo; original name unknown.
+    void unknown002() {
+      unknown00 = 0.0f;
+      unknown04 = 0.0f;
+      unknown08 = 0.0f;
+      unknown0c = 0.0f;
+      unknown10 = 0.0f;
+      unknown14 = 0.0f;
+      unknown18 = 0.0f;
+      unknown1c = 0.0f;
+      unknown20 = 0.0f;
+      unknown24 = 1.0f;
+      unknown28 = 0.0f;
+      unknown2c = 0.0f;
+      unknown70 = 0;
+      unknown74 = 2000;
+      unknown76 = 0;
+      unknown77 = 0;
+      unknown78 = 0xff;
+      unknown88_0 = false;
+      unknown79 = 0;
+      unknown86 = 0;
+      unknown88_1 = false;
+      for (int i = 0; i < 4; i++) {
+        unknown82[i] = 0;
+      }
+      for (int i = 0; i < 8; i++) {
+        unknown7a[i] = 0;
+      }
+    }
+
+    f32 unknown00; // Role and original member name unknown.
+    f32 unknown04; // Role and original member name unknown.
+    f32 unknown08; // Role and original member name unknown.
     f32 unknown0c; // Inferred role: rest time max; original member name unknown.
     f32 unknown10; // Inferred role: rest time; original member name unknown.
     f32 unknown14; // Inferred role: suspend ratio; original member name unknown.
-    u8 _18[0x74 - 0x18];
-    u16 unknown74; // Inferred role: rest time speed; original member name unknown.
-    u8 unknown76;  // Inferred role: combo id; original member name unknown.
-    u8 _77[0x78 - 0x77];
-    u8 unknown78; // Inferred role: character id, 0xff for none; original member name unknown.
-    u8 _79[0x88 - 0x79];
+    f32 unknown18; // Role and original member name unknown.
+    f32 unknown1c; // Inferred role: damage rate of the finisher; original member name unknown.
+    f32 unknown20; // Inferred role: damage over time rate; original member name unknown.
+    f32 unknown24; // Inferred role: damage bonus rate; original member name unknown.
+    f32 unknown28; // Role and original member name unknown.
+    f32 unknown2c; // Role and original member name unknown.
+    u8 _30[0x70 - 0x30];
+    u32 unknown70;      // Role and original member name unknown.
+    u16 unknown74;      // Inferred role: rest time speed; original member name unknown.
+    u8 unknown76;       // Inferred role: combo id; original member name unknown.
+    u8 unknown77;       // Inferred role: rim bloom id; original member name unknown.
+    u8 unknown78;       // Inferred role: character id, 0xff for none; original member name unknown.
+    u8 unknown79;       // Role and original member name unknown.
+    u8 unknown7a[8];    // Inferred role: bit of each character which took part; original member name unknown.
+    u8 unknown82[4];    // Role and original member name unknown.
+    u16 unknown86;      // Role and original member name unknown.
     u8 unknown88_0 : 1; // Inferred role: suspend; original member name unknown.
-    u8 : 7;
+    u8 unknown88_1 : 1; // Role and original member name unknown.
+    u8 : 6;
     u8 _89[0x8c - 0x89];
   };
 
@@ -102,12 +146,12 @@ public:
   BALL_DATA unknown860[ATTRIBUTE_COUNT + 1]; // Inferred role: balls; original member name unknown.
   unknown001 unknownaa0;                     // Inferred role: pending elemental effect; original member name unknown.
   u8 unknownaa4_0 : 4;                       // Inferred role: combo index; original member name unknown.
-  u8 : 4;
-  u8 unknownaa5;                  // Inferred role: elemental value max; original member name unknown.
-  u8 unknownaa6;                  // Inferred role: burst combo id; original member name unknown.
-  u8 unknownaa7[ATTRIBUTE_COUNT]; // Inferred role: resistant attribute break total damages; original member name unknown.
-  u8 unknownaaf_0 : 1;            // Inferred role: player flag; original member name unknown.
-  u8 unknownaaf_1 : 1;            // Inferred role: already reset; original member name unknown.
+  u8 unknownaa4_4 : 4;                       // Inferred role: displayed combo index; original member name unknown.
+  u8 unknownaa5;                             // Inferred role: elemental value max; original member name unknown.
+  u8 unknownaa6;                             // Inferred role: burst combo id; original member name unknown.
+  u8 unknownaa7[ATTRIBUTE_COUNT];            // Inferred role: resistant attribute break total damages; original member name unknown.
+  u8 unknownaaf_0 : 1;                       // Inferred role: player flag; original member name unknown.
+  u8 unknownaaf_1 : 1;                       // Inferred role: already reset; original member name unknown.
   u8 : 6;
 };
 
