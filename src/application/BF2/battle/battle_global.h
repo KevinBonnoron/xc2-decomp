@@ -297,9 +297,9 @@ public:
   u8 _5b78[0x5b7c - 0x5b78];
   f32 unknown5b7c; // Role and original member name unknown.
   u8 _5b80[0x5b84 - 0x5b80];
-  f32 unknown5b84; // Role and original member name unknown.
-  u32 unknown5b88; // Inferred role: debuff flags; original member name unknown.
-  u8 _5b8c[0x5b8e - 0x5b8c];
+  f32 unknown5b84;                                        // Role and original member name unknown.
+  u32 unknown5b88;                                        // Inferred role: debuff flags; original member name unknown.
+  u16 unknown5b8c;                                        // Inferred role: dead party member count; original member name unknown.
   u16 unknown5b8e;                                        // Inferred role: enemy kill count; original member name unknown.
   u16 unknown5b90[16][gf::WEAPON_TYPE_UNKNOWN_26 + 1][3]; // Inferred role: normal attack arts ids; original member name unknown.
   u16 unknown65b0[17];                                    // Inferred role: condition parameters; original member name unknown.

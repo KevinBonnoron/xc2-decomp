@@ -1,7 +1,10 @@
 #include "battle/hate_ring_manager.h"
 
+#include <math.h>
+
 #include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/misc_battle.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_update_info.h"
@@ -9,6 +12,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 
 namespace btl {
 
@@ -99,6 +103,47 @@ void HateRingManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
   for (int i = 0; i < CHARACTER_COUNT; i++, ring++) {
     UpdateArrow(i, *ring, updateInfo.unknown04);
   }
+}
+
+void HateRingManager::UpdateArrow(int id, RING_DATA &ring, f32 time) {
+  if (ring.unknown24 == 0 || ring.unknown1c < 0.0f) {
+    return;
+  }
+
+  f32 rate;
+  if (ring.unknown1c < 15.0f) {
+    rate = ring.unknown1c * (1.0f / 15.0f);
+    time *= 30.0f;
+    ring.unknown1c += time;
+  } else {
+    rate = 1.0f;
+    ring.unknown1c = -1.0f;
+  }
+
+  mm::Vec3 position;
+  Misc::GetObjectTransform(ring.unknown10, position, Misc::TRANS_TYPE_POSITION);
+  const CharacterParameter *parameter = CharacterManager::get()->GetCharacterConst(id)->GetCharacterParameterConst(true);
+  position.y += parameter->unknown30 + 0.2f;
+  mm::Vec3 targetPosition;
+  if (ring.unknown00.unknown003()) {
+    targetPosition = unknown10f0[ring.unknown18];
+    gf::GF_OBJ_HANDLE *driverHandle = gf::GfGameParty::getHandleDriver(ring.unknown18);
+    const CharacterParameter *driverParameter = CharacterManager::get()->GetCharacterConst(driverHandle)->GetCharacterParameterConst(true);
+    targetPosition.y += driverParameter->unknown30 * 0.82f;
+    ring.unknown00 = targetPosition;
+  } else {
+    targetPosition = ring.unknown00;
+  }
+
+  mm::Vec3 difference = targetPosition;
+  difference -= position;
+  mm::Vec3 point = difference;
+  point *= rate;
+  point += position;
+  f32 wave = sinf(rate * 3.1415927f);
+  f32 rise = mm::clamp(Misc::CalcLengthXZ(difference) * 0.25f, 2.0f, 4.0f);
+  point.y += wave * rise;
+  fw::EffectManager::get()->updateHateArrow(ring.unknown24, point, 0.0f, 1.0f, mm::Col4::white);
 }
 
 void HateRingManager::UpdateRing(int target, mm::Vec3 position, mm::Vec3 direction) {

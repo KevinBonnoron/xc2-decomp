@@ -562,6 +562,7 @@ public:
   void AlphaAnimation(ALPHA_PROC_ID alpha);
   void AnimationSpecialProc();
   void ModifyDirection();
+  void TurnProc();
   void DropHeadPotTrigger(DROP_HEALPOT_TRIGGER trigger);
   void DropHeadPot(f32 rate, int numMin, int numMax, int lvMin, int lvMax, int num);
   void DropItem(DROP_ITEM_TYPE type, bool);
@@ -895,7 +896,7 @@ public:
   mm::Vec3 unknown60; // Role and original member name unknown.
   mm::Vec3 unknown70; // Role and original member name unknown.
   mm::Vec3 unknown80; // Inferred role: end of the navi move when it is set; original member name unknown.
-  u8 _90[0xa0 - 0x90];
+  mm::Quat unknown90; // Role and original member name unknown.
   mm::Quat unknowna0; // Inferred role: warp posture; original member name unknown.
   mm::Vec3 unknownb0; // Inferred role: move data; original member name unknown.
   u8 _c0[0xd0 - 0xc0];
@@ -1018,59 +1019,59 @@ public:
   u64 : 1;
   u64 m_player : 1;
   u64 m_battle : 1;
-  u64 unknownf8d_1 : 1; // Role and original member name unknown.
-  u64 unknownf8d_2 : 1; // Role and original member name unknown.
-  u64 unknownf8d_3 : 1; // Role and original member name unknown.
-  u64 unknownf8d_4 : 1; // Inferred role: keep the position inside the battle lock; original member name unknown.
-  u64 unknownf8d_5 : 1; // Inferred role: warp pending; original member name unknown.
-  u64 unknownf8d_6 : 1; // Role and original member name unknown.
-  u64 unknownf8d_7 : 1; // Role and original member name unknown.
-  u64 unknownf8e_0 : 1; // Role and original member name unknown.
-  u64 unknownf8e_1 : 1; // Role and original member name unknown.
-  u64 unknownf8e_2 : 1; // Role and original member name unknown.
-  u64 unknownf8e_3 : 1; // Inferred role: the animation moves upwards; original member name unknown.
-  u64 unknownf8e_4 : 1; // Inferred role: event flag; original member name unknown.
-  u64 unknownf8e_5 : 1; // Role and original member name unknown.
-  u64 unknownf8e_6 : 1; // Role and original member name unknown.
-  u64 unknownf8e_7 : 1; // Role and original member name unknown.
-  u64 : 1;
-  u64 unknownf8f_1 : 1; // Role and original member name unknown.
-  u64 : 1;
-  u64 unknownf8f_3 : 1; // Role and original member name unknown.
-  u64 unknownf8f_4 : 1; // Role and original member name unknown.
-  u64 unknownf8f_5 : 1; // Inferred role: turn requested; original member name unknown.
-  u64 unknownf8f_6 : 1; // Inferred role: immediate turn; original member name unknown.
-  u64 unknownf8f_7 : 1; // Inferred role: fly flag; original member name unknown.
-  u64 unknownf90_0 : 1; // Role and original member name unknown.
-  u64 unknownf90_1 : 1; // Role and original member name unknown.
-  u64 unknownf90_2 : 1; // Inferred role: the move data was modified; original member name unknown.
-  u64 unknownf90_3 : 1; // Inferred role: bound flag; original member name unknown.
-  u64 unknownf90_4 : 1; // Inferred role: enable character collision; original member name unknown.
-  u64 unknownf90_5 : 1; // Inferred role: character collision needs write back; original member name unknown.
-  u64 unknownf90_6 : 1; // Role and original member name unknown.
-  u64 unknownf90_7 : 1; // Role and original member name unknown.
-  u64 unknownf91_0 : 1; // Role and original member name unknown.
-  u64 unknownf91_1 : 1; // Inferred role: ends the current action animation; original member name unknown.
-  u64 unknownf91_2 : 1; // Role and original member name unknown.
-  u64 unknownf91_3 : 1; // Role and original member name unknown.
-  u64 unknownf91_4 : 1; // Role and original member name unknown.
-  u64 : 1;
-  u64 unknownf91_6 : 1; // Role and original member name unknown.
-  u64 unknownf91_7 : 1; // Role and original member name unknown.
-  u64 unknownf92_0 : 1; // Role and original member name unknown.
-  u64 unknownf92_1 : 1; // Role and original member name unknown.
-  u64 unknownf92_2 : 1; // Role and original member name unknown.
-  u64 unknownf92_3 : 1; // Inferred role: the weapon was mounted in this update; original member name unknown.
-  u64 unknownf92_4 : 1; // Role and original member name unknown.
-  u64 unknownf92_5 : 1; // Inferred role: shows the kizuna line; original member name unknown.
-  u64 unknownf92_6 : 1; // Inferred role: the kizuna is at its maximum stage; original member name unknown.
-  u64 unknownf92_7 : 1; // Role and original member name unknown.
-  u64 unknownf93_0 : 1; // Role and original member name unknown.
+  u64 unknownf8d_1 : 1;  // Role and original member name unknown.
+  u64 unknownf8d_2 : 1;  // Role and original member name unknown.
+  u64 unknownf8d_3 : 1;  // Role and original member name unknown.
+  u64 unknownf8d_4 : 1;  // Inferred role: keep the position inside the battle lock; original member name unknown.
+  u64 unknownf8d_5 : 1;  // Inferred role: warp pending; original member name unknown.
+  u64 unknownf8d_6 : 1;  // Role and original member name unknown.
+  u64 unknownf8d_7 : 1;  // Role and original member name unknown.
+  u64 unknownf8e_0 : 1;  // Role and original member name unknown.
+  u64 unknownf8e_1 : 1;  // Role and original member name unknown.
+  u64 unknownf8e_2 : 1;  // Role and original member name unknown.
+  u64 unknownf8e_3 : 1;  // Inferred role: the animation moves upwards; original member name unknown.
+  u64 unknownf8e_4 : 1;  // Inferred role: event flag; original member name unknown.
+  u64 unknownf8e_5 : 1;  // Role and original member name unknown.
+  u64 unknownf8e_6 : 1;  // Role and original member name unknown.
+  u64 unknownf8e_7 : 1;  // Role and original member name unknown.
+  u64 unknownf8f_0 : 1;  // Inferred role: remove the dead character without the dead action; original member name unknown.
+  u64 unknownf8f_1 : 1;  // Role and original member name unknown.
+  u64 unknownf8f_2 : 1;  // Inferred role: send the dead message when the object is destroyed; original member name unknown.
+  u64 unknownf8f_3 : 1;  // Role and original member name unknown.
+  u64 unknownf8f_4 : 1;  // Role and original member name unknown.
+  bool unknownf8f_5 : 1; // Inferred role: turn requested; original member name unknown.
+  u64 unknownf8f_6 : 1;  // Inferred role: immediate turn; original member name unknown.
+  u64 unknownf8f_7 : 1;  // Inferred role: fly flag; original member name unknown.
+  u64 unknownf90_0 : 1;  // Role and original member name unknown.
+  u64 unknownf90_1 : 1;  // Role and original member name unknown.
+  u64 unknownf90_2 : 1;  // Inferred role: the move data was modified; original member name unknown.
+  u64 unknownf90_3 : 1;  // Inferred role: bound flag; original member name unknown.
+  u64 unknownf90_4 : 1;  // Inferred role: enable character collision; original member name unknown.
+  u64 unknownf90_5 : 1;  // Inferred role: character collision needs write back; original member name unknown.
+  u64 unknownf90_6 : 1;  // Role and original member name unknown.
+  u64 unknownf90_7 : 1;  // Role and original member name unknown.
+  u64 unknownf91_0 : 1;  // Role and original member name unknown.
+  u64 unknownf91_1 : 1;  // Inferred role: ends the current action animation; original member name unknown.
+  u64 unknownf91_2 : 1;  // Role and original member name unknown.
+  u64 unknownf91_3 : 1;  // Role and original member name unknown.
+  u64 unknownf91_4 : 1;  // Role and original member name unknown.
+  u64 unknownf91_5 : 1;  // Role and original member name unknown.
+  u64 unknownf91_6 : 1;  // Role and original member name unknown.
+  u64 unknownf91_7 : 1;  // Role and original member name unknown.
+  u64 unknownf92_0 : 1;  // Role and original member name unknown.
+  u64 unknownf92_1 : 1;  // Role and original member name unknown.
+  u64 unknownf92_2 : 1;  // Role and original member name unknown.
+  u64 unknownf92_3 : 1;  // Inferred role: the weapon was mounted in this update; original member name unknown.
+  u64 unknownf92_4 : 1;  // Role and original member name unknown.
+  u64 unknownf92_5 : 1;  // Inferred role: shows the kizuna line; original member name unknown.
+  u64 unknownf92_6 : 1;  // Inferred role: the kizuna is at its maximum stage; original member name unknown.
+  bool unknownf92_7 : 1; // Role and original member name unknown.
+  u64 unknownf93_0 : 1;  // Role and original member name unknown.
   u64 : 1;
   u64 unknownf93_2 : 1; // Inferred role: fall death of an enemy; original member name unknown.
   u64 unknownf93_3 : 1; // Inferred role: the hit took the whole HP; original member name unknown.
   u64 unknownf93_4 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf93_5 : 1; // Inferred role: the object is being destroyed; original member name unknown.
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
   u64 unknownf93_7 : 1; // Role and original member name unknown.
   u64 unknownf94_0 : 1; // Inferred role: the target differs from the one of the field; original member name unknown.
@@ -1157,7 +1158,7 @@ public:
   u8 unknown1101;         // Inferred role: attack position; original member name unknown.
   u8 unknown1102;         // Role and original member name unknown.
   u8 unknown1103;         // Role and original member name unknown.
-  u8 unknown1104;         // Role and original member name unknown.
+  s8 unknown1104;         // Role and original member name unknown.
   u32 unknown1105_0 : 4;  // Role and original member name unknown.
   u32 unknown1105_4 : 4;  // Role and original member name unknown.
   u32 unknown1106_0 : 1;  // Role and original member name unknown.

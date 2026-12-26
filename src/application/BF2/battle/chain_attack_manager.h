@@ -103,7 +103,9 @@ public:
   u8 unknown19e1; // Role and original member name unknown.
   u8 unknown19e2; // Role and original member name unknown.
   u8 unknown19e3; // Role and original member name unknown.
-  u16 : 4;
+  u16 : 1;
+  u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
+  u16 : 2;
   u16 unknown19e4_4 : 1; // Inferred role: start full burst; original member name unknown.
   u16 : 11;
 };

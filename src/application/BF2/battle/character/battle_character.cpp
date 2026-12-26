@@ -42,6 +42,7 @@
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_en_book.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_weapon.h"
@@ -55,6 +56,7 @@
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/smn_enemy/gf_smn_enemy.h"
+#include "gf/menu/object/gf_menu_obj_battle_telop.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
@@ -73,6 +75,7 @@
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/scom/gf_scom_obj.h"
 #include "ml/dev_pad.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
@@ -379,6 +382,41 @@ void BattleCharacter::TurnTarget(bool isSecond, bool a, bool b) {
       TurnDirection(direction, a, b);
     }
   }
+}
+
+void BattleCharacter::ModifyDirection() {
+  if (!unknowndb4_7) {
+    TurnProc();
+    return;
+  }
+
+  if (!unknownf8f_5) {
+    unknown60 = unknown50;
+    gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+    if (comAsm != nullptr) {
+      unknown90 = comAsm->getLocomotion().unknown10;
+      unknownf91_5 = true;
+    }
+    return;
+  }
+
+  bool isEnd = true;
+  f32 angle = Misc::CalcAngle(unknown50, unknown60, true);
+  if (fabsf(angle) > 0.05f * mm::DEG_TO_RAD) {
+    f32 turn;
+    if (!unknownf8f_6) {
+      turn = mm::clamp(fabsf(angle) * (1.0f / 3.0f), unknownd84, unknownd88);
+      isEnd = false;
+    } else {
+      turn = fabsf(angle);
+      isEnd = true;
+    }
+    turn *= GetSyncCount(true);
+    turn = turn > fabsf(angle) ? fabsf(angle) : turn;
+    unknownd94 = angle < 0.0f ? -turn : turn;
+  }
+  unknownf8f_5 = !isEnd;
+  unknownf8f_6 = false;
 }
 
 bool BattleCharacter::AI_Warp(ACTION_ID action) {
@@ -2130,6 +2168,34 @@ gf::GfComEffectCaster *BattleCharacter::GetWeaponEffectCaster() {
   return unknown046(handle);
 }
 
+void BattleCharacter::SetLimitHP(int limit) {
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  if (parameter == nullptr) {
+    return;
+  }
+  if (limit > 0) {
+    unknownf92_7 = false;
+    unknownf93_0 = false;
+  } else {
+    if (m_player) {
+      unknownf92_7 = false;
+    } else if (parameter->unknown5a4 != 0) {
+      gf::DataParamAcc acc(unknown118);
+      u32 resource = acc.getSDataEnemy()->unknown44;
+      unknownf92_7 = !gf::GfBdatRsc::get()->isRscEnFlagNoVanish(resource);
+    }
+    unknownf93_0 = true;
+  }
+  if (IsDriver()) {
+    BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+    if (buddy != nullptr) {
+      buddy->unknownf92_7 = unknownf92_7;
+      buddy->unknownf93_0 = unknownf93_0;
+    }
+  }
+  parameter->unknown5a4 = mm::clamp(limit, 0, 100);
+}
+
 int BattleCharacter::GetDriverType() const {
   if (m_player) {
     return 4;
@@ -2173,6 +2239,20 @@ const void *BattleCharacter::GetAnimationAppendix(const char *name) const {
     return nullptr;
   }
   return comAsm->getAppendix(name);
+}
+
+void BattleCharacter::SetBattleFace(bool isEnable, f32 time) {
+  if (unknownf95_1 != isEnable && IsPlayer() && GetObject() != nullptr) {
+    gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+    if (comAsm != nullptr) {
+      if (isEnable) {
+        comAsm->easeIn("S_eye_battle", time, static_cast<gf::AnimLayer>(3));
+      } else {
+        comAsm->easeOut("S_eye_battle", time, static_cast<gf::AnimLayer>(3));
+      }
+      unknownf95_1 = isEnable;
+    }
+  }
 }
 
 const char *BattleCharacter::GetNowAnimationStateName() const {
@@ -4588,7 +4668,7 @@ void BattleCharacter::InitializeAttackData(bool isReset) {
     unknown1100 = 0;
     unknown1101 = 0;
     unknown1102 = 0;
-    unknown1104 = 0xff;
+    unknown1104 = -1;
     unknown1105_0 = 0;
     unknown1105_4 = 0;
     unknown1106_3 = 0;
@@ -5188,6 +5268,222 @@ void BattleCharacter::ActionPutAwayWeapon() {
   }
   }
   unknown107e = phase;
+}
+
+void BattleCharacter::DeadProc() {
+  if (!IsDead(0)) {
+    return;
+  }
+  ResetAllEffect();
+  if (unknownf8f_0) {
+    if (!unknownf93_5) {
+      gf::SCOM_DESTROY_GAME_OBJ::create(unknown118, 1.0f, 0);
+      unknownf93_5 = true;
+    }
+    unknown1106_7 = true;
+    return;
+  }
+  if (unknownf93_2) {
+    SetAction(ACTION_ID_UNKNOWN_17, false, false, 0, 0.0f);
+  } else if ((unknownf8f_2 || unknownf93_4) && unknownf92_7 && !unknownf93_5) {
+    if (unknown1104 < 0) {
+      gf::SCOM_DESTROY_GAME_OBJ::create(unknown118, 0.5f, 0);
+    } else {
+      gf::SCOM_DESTROY_GAME_OBJ::create(unknown118, 0.5f, unknown1104);
+    }
+    unknownf93_5 = true;
+    if (unknownf8f_2) {
+      gf::MsgObjectNotifyDead message(0, nullptr);
+      message.unknown08 = 8;
+      gf::SCOM_CHAR_DEAD::create(unknown118, message);
+    }
+  }
+  if (m_battle && !unknownf8f_2 && unknownf93_0 && !unknownf93_2) {
+    SetAction(ACTION_ID_UNKNOWN_17, false, false, 0, 0.0f);
+  }
+  if (unknown1106_7) {
+    return;
+  }
+
+  if (BattleGlobal::get()->unknown65de_0) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter == nullptr || !parameter->m_invalidTarget) {
+      BattleGlobal *global = BattleGlobal::get();
+      if (m_player) {
+        global->unknown5b8c++;
+      } else {
+        global->unknown5b8e++;
+      }
+    }
+  }
+
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  if (!m_player) {
+    gf::GfObj *object = GetObject();
+    if (object != nullptr) {
+      object->unknown110 &= ~4;
+    }
+    if (unknownf92_7 && parameter != nullptr && parameter->GetHP() != 0) {
+      parameter->SetHP(0);
+    }
+  }
+
+  if (parameter != nullptr &&
+      (m_player || !unknownf93_2 || (parameter->IsFallDeadDrop() && (unknownf90_0 || (GetCharacterParameterConst(true) != nullptr && GetCharacterParameterConst(true)->IsBoss())))) &&
+      parameter->unknown5a4 == 0) {
+    const CharacterParameter *own = GetCharacterParameterConst(true);
+    if (own == nullptr || !own->m_invalidTarget) {
+      int party = parameter->unknown1c;
+      mm::mtl::FixedVector<u8, 90> list;
+      Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+      CharacterManager *manager = CharacterManager::get();
+      for (u8 id : list) {
+        BattleCharacter *character = manager->GetCharacterConst(id);
+        if (party >= 0) {
+          const CharacterParameter *friendParameter = character->GetCharacterParameterConst(true);
+          if (friendParameter != nullptr && party == friendParameter->unknown1c) {
+            continue;
+          }
+        }
+        if (character->IsCustomVoice(1)) {
+          int index;
+          if (character->GetCustomVoiceData(1, &index) != nullptr &&
+              TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(TalkManager::TRIGGER_UNKNOWN_43 + index), 0, 0)) {
+            character->SetCustomVoiceEndFlag(1, true);
+          }
+        }
+      }
+    }
+
+    if (parameter->unknown5a4 == 0 || static_cast<u32>(parameter->GetMaxHP() * (parameter->unknown5a4 * 0.01f)) == 0) {
+      int se = parameter->GetDeadSEID();
+      if (se != 0) {
+        PlaySE(static_cast<BTL_SE>(unknownf78_0), se, nullptr, true);
+      }
+      TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_UNKNOWN_8, unknowncc8, 0);
+    }
+
+    BattleCharacter *killer = CharacterManager::get()->GetCharacterConst(unknown10fc);
+    bool isKill = false;
+    if (killer != nullptr && killer->IsPlayer() != IsPlayer()) {
+      isKill = true;
+    } else if (!m_player && unknownf93_2) {
+      killer = CharacterManager::get()->GetCharacterConst(Utility::GetLeader());
+      isKill = true;
+    }
+
+    const CharacterParameter *current = GetCharacterParameterConst(true);
+    if (current != nullptr && !current->m_invalidTarget && current->unknown10 != gf::unknown020) {
+      if (!(SatisfyEnhanceCondition(245, 0, 0.0f, nullptr, true) > 0.0f)) {
+        FluctuateKizuna(18, 1.0f);
+      }
+    }
+    isKill = isKill && killer != nullptr;
+    if (isKill) {
+      killer->FluctuateKizuna(1, 1.0f);
+    }
+
+    current = GetCharacterParameterConst(true);
+    if (current == nullptr || !current->m_invalidTarget) {
+      f32 rate = SatisfyEnhanceCondition(196, 0, 0.0f, nullptr, true);
+      if (rate > 0.0f) {
+        mm::mtl::FixedVector<u8, 90> list;
+        Utility::GetCharacterList(list,
+                                  unknown118,
+                                  Utility::CHECK_CHR_NUM_MODE_FRIEND,
+                                  Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+        CharacterManager *manager = CharacterManager::get();
+        for (u8 id : list) {
+          BattleCharacter *character = manager->GetCharacterConst(id);
+          const CharacterParameter *friendParameter = character->GetCharacterParameterConst(true);
+          if (friendParameter != nullptr) {
+            character->HealByRate(friendParameter->GetMaxHP(), NextFloat(rate), 12, this);
+          }
+        }
+      }
+    }
+
+    if (!m_player) {
+      if (isKill) {
+        int level = parameter->GetLevel();
+        killer->FluctuateTrust(1, level);
+        int idea = parameter->unknown5a7Data.unknown5a8_4;
+        killer->FluctuateIdea(1, idea, level);
+        const CharacterParameter *enemy = GetCharacterParameterConst(true);
+        if (enemy != nullptr && enemy->IsNamed()) {
+          killer->FluctuateIdea(2, idea, level);
+        }
+        enemy = GetCharacterParameterConst(true);
+        if (enemy != nullptr && enemy->IsBoss()) {
+          killer->FluctuateIdea(3, idea, -1);
+        }
+      }
+      DropItem(static_cast<DROP_ITEM_TYPE>(0), true);
+      DropHeadPotTrigger(static_cast<DROP_HEALPOT_TRIGGER>(0));
+
+      {
+        int level = parameter->GetLevel();
+        gf::DataParamAcc acc(unknown118);
+        u32 exp = acc.getLevelExp();
+        u32 wp = acc.getLevelWp();
+        u32 sp = acc.getLevelSp();
+        f32 bonus;
+        if (ChainAttackManager::get()->IsProc(true)) {
+          bonus = ChainAttackManager::get()->GetBonusRate();
+          ChainAttackManager::get()->unknown19e4_1 = true;
+        } else {
+          int combo = parameter->unknown5a6;
+          if (combo != 0) {
+            u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_UNITE_COMBO);
+            u32 percent = static_cast<u8>(Bdat::getValCheck(bdat, "BonusRate", combo, 1));
+            bonus = percent * 0.01f;
+            gf::GfMenuObjBattleTelop::OpenParam param;
+            param.unknown00 = 1;
+            gf::GfMenuObjBattleTelop::open(param);
+          } else {
+            bonus = 0.0f;
+          }
+        }
+        f32 expRate = 0.0f;
+        f32 wpRate = 0.0f;
+        f32 spRate = 0.0f;
+        if (killer != nullptr && unknown10fc >= 0) {
+          expRate += killer->SatisfyEnhanceCondition(181, 0, 0.0f, nullptr, true);
+          wpRate += killer->SatisfyEnhanceCondition(182, 0, 0.0f, nullptr, true);
+        }
+        expRate += bonus;
+        wpRate += bonus;
+        spRate += bonus;
+        CharacterManager::get()->AddExpWpSp(level, exp, wp, sp, expRate, wpRate, spRate);
+      }
+
+      if (parameter->IsChild()) {
+        BattleGlobal::get()->unknown65e1_0 = true;
+      }
+      if (parameter->IsNamed()) {
+        const CharacterParameter *enemy = GetCharacterParameterConst(true);
+        if (enemy == nullptr || !enemy->m_invalidTarget) {
+          BattleGlobal::get()->RequestJingle(static_cast<BattleGlobal::JINGLE_TYPE>(1));
+        }
+      }
+      Utility::RegisterEnemyBook(Utility::ENBOOK_TYPE_DEFEAT_ENEMY, unknown118, 0);
+      gf::GfDataEnBook::getDefeatNum(unknowncc8);
+      if (parameter->IsNamed()) {
+        Utility::RegisterEnemyBook(Utility::ENBOOK_TYPE_BOSS_TIME, unknown118, static_cast<u32>(parameter->unknown54));
+      }
+    } else if (killer != nullptr && !killer->m_player && unknown118 == Utility::GetLeader()) {
+      Utility::RegisterEnemyBook(Utility::ENBOOK_TYPE_DEAD_PLAYER, killer->unknown118, 0);
+    }
+  }
+
+  if (!m_player) {
+    u32 enemy = unknowncc8;
+    if (BtlSystemBalanceAccess::get()->IsSpBenkeiWeapondEnemy(enemy)) {
+      BattleGlobal::get()->DeleteSpecialEffect(0);
+    }
+  }
+  unknown1102 = 0;
+  unknown1106_7 = true;
 }
 
 int BattleCharacter::CheckFightCombo(gf::GF_OBJ_HANDLE *handle, const ARTS_DATA &data, int hit, int &fightCombo) {
@@ -9985,13 +10281,7 @@ void BattleCharacter::BeforeUpdate(const fw::UpdateInfo &updateInfo) {
 void BattleCharacter::AfterUpdate() {
   if (unknownf8e_4) {
     SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
-    if (m_player && unknownf95_1 && gf::GfObjUtil::getObj(unknown118) != nullptr) {
-      gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
-      if (comAsm != nullptr) {
-        comAsm->easeOut("S_eye_battle", 0.2f, static_cast<gf::AnimLayer>(3));
-        unknownf95_1 = false;
-      }
-    }
+    SetBattleFace(false, 0.2f);
   }
   ReflectAnimationSpeed();
 

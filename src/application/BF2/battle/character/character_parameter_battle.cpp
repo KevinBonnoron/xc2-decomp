@@ -845,6 +845,84 @@ const ENHANCE_EFFECT_DATA *CharacterParameter::GetEnhanceEffectDataConst(int enh
   return nullptr;
 }
 
+bool CharacterParameter::GetEnhanceEffect(ENHANCE_DATA &data, int enhance) const {
+  if (!unknown5e0_2 && !InitializeEnhance()) {
+    data.unknown001();
+    return false;
+  }
+  int valueType = -1;
+  f32 value = 0.0f;
+  u16 displayValue = 0;
+  u8 name = 0;
+  bool isNameStyle = false;
+  bool isFound = false;
+  bool isMax = false;
+  bool flag2 = false;
+  bool flag1 = false;
+  if (unknown5b0[enhance >> 3] & (1 << (enhance & 7))) {
+    const ENHANCE_EFFECT_DATA *effect = GetEnhanceEffectDataConst(enhance);
+    if (effect != nullptr) {
+      isMax = effect->unknown06_3;
+      f32 sum = effect->unknown08 + value;
+      f32 max = fmaxf(effect->unknown08, value);
+      value = isMax == false ? sum : max;
+      displayValue = effect->unknown02;
+      valueType = effect->unknown04;
+      name = effect->unknown05;
+      if (name != 0) {
+        isNameStyle = effect->unknown06_0;
+      }
+      isFound = true;
+    }
+  }
+  ENHANCE_DATA additional;
+  if (GetAdditionalEnhanceEffect(additional, enhance, &valueType)) {
+    if (!isMax) {
+      value += additional.unknown00;
+    } else {
+      value = additional.unknown00 > fabsf(value) ? additional.unknown00 : value;
+    }
+    if (additional.unknown04 > displayValue) {
+      displayValue = additional.unknown04;
+    }
+    flag2 = flag2 || additional.unknown07_2;
+    if (additional.unknown06 != 0) {
+      isNameStyle = additional.unknown07_0;
+      name = additional.unknown06;
+    }
+    flag1 = flag1 || additional.unknown07_1;
+  } else if (!isFound) {
+    data.unknown001();
+    return false;
+  }
+  switch (valueType) {
+  case 0:
+    value *= 0.01f;
+    break;
+  case 1:
+    break;
+  case 2:
+    value = 1.0f;
+    break;
+  default:
+    value = 0.0f;
+    break;
+  }
+  data.unknown00 = value;
+  data.unknown04 = displayValue;
+  data.unknown06 = name;
+  data.unknown07_0 = isNameStyle;
+  data.unknown07_1 = flag1;
+  data.unknown07_2 = flag2;
+  if (enhance == 298) {
+    BattleGlobal *global = BattleGlobal::get();
+    f32 rate = displayValue * 0.01f;
+    global->unknown5b7c = value;
+    global->unknown5b84 = rate;
+  }
+  return true;
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // User: CharacterParameter::SetAdditionalEnhanceSub (0x7100067218). Tried without it: ENHANCE_EFFECT_DATA(), {}, a local zero object, a memset of the whole struct, a second store of
 // the value, and this body written in place (directly, through a reference to the data or to the element, through a pointer).
