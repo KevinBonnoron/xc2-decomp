@@ -2,11 +2,13 @@
 
 #include <math.h>
 #include <new>
+#include <string.h>
 
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_mdl_data_obj.h"
 #include "cloud/cloud_obj_man.h"
 #include "dr/dr_ap_cache.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_stm_list_obj.h"
 #include "dr/dr_calc_tex_stream_man.h"
@@ -1628,6 +1630,50 @@ void DrMdoCtlNom::createShadowRenderList(bool isFirst) {
   }
   if (shadowMan->setSptCalcPos(m_center, m_length)) {
     unknown168 |= 0x40;
+  }
+}
+
+void DrMdoSmlShadowObj::setNodeInfo(f32, const mm::Mat44 *matrices, int, const mm::Mat44 &viewMatrix, const DrCalcViewWork *viewWork) {
+  const unknown002 *header = unknown10;
+  unknown28 &= ~FLAG_UNKNOWN_0;
+  const u32 nodeOfs = header->unknown04;
+  // The game reads unknown10 a second time here, after the flag store.
+  const unknown964 *node = reinterpret_cast<const unknown964 *>(reinterpret_cast<size_t>(unknown10) + nodeOfs);
+  int size = header->unknown00 * 0x30;
+  size += (32 - size % 32) % 32;
+  memset(unknown18, 0, size);
+  for (int i = 0; i < static_cast<s32>(unknown10->unknown00); i++, node++) {
+    mm::Vec3 center;
+    mm::Mat44 matrix;
+    matrix.unknown009(matrices[node->unknown02], viewMatrix);
+    mm::Vec3 position = matrix.unknown004();
+    mm::Vec3 axis = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
+    f32 scale = axis.unknown007();
+    f32 radius = scale * node->unknown14;
+    f32 offset = scale * (node->unknown10 + node->unknown08);
+    mm::Vec3 shift = mm::Vec3(0.0f, -1.0f, 0.0f) * offset;
+    center = shift;
+    center += position;
+    mm::Vec3 delta = center - viewWork->unknown400;
+    f32 distance = delta.unknown005(delta);
+    f32 extent = scale * node->unknown08;
+    if (!(radius * radius < distance) && viewWork->m_drCalcClipWorkViewPlane.clipTest(center, offset)) {
+      unknown28 |= DrMdoSmlShadowObj::FLAG_UNKNOWN_0;
+      mm::Vec3 relative = position - viewWork->unknown400;
+      mm::Vec3 viewPosition = mm::unknown019(viewWork->unknown40, relative);
+      mm::Vec3 viewShift = mm::unknown019(viewWork->unknown40, shift);
+      f32 inner = radius * 0.85f;
+      if (distance > inner * inner) {
+        unknown20[i].unknown2c = (1.0f - (sqrtf(distance) - inner) / (radius - inner)) * node->unknown0c;
+      } else {
+        unknown20[i].unknown2c = node->unknown0c;
+      }
+      unknown20[i].unknown20 |= 1;
+      unknown20[i].unknown24 = extent;
+      unknown20[i].unknown28 = offset;
+      unknown20[i].unknown00 = viewPosition;
+      unknown20[i].unknown10 = viewShift;
+    }
   }
 }
 

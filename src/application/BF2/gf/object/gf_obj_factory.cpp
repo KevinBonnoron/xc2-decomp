@@ -3026,8 +3026,7 @@ static bool unknown045(GF_ASSET_HANDLE *asset, GfFileIdx modelIndex, GfFileIdx m
     path += skeletonName.c_str();
     GfAssetManager::getObj(asset);
     mm::mtl::FixStr<128> name;
-    GfAssetFilesInfo info;
-    info.m_GF_ASSET_HANDLE = asset;
+    GfAssetFilesInfo info(asset);
     info.unknown08 = motionPack->getAssetType();
     info.unknown30 = name.c_str();
     name.format("%2d", info.unknown08);
