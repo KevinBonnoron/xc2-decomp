@@ -2,6 +2,7 @@
 
 #include <float.h>
 #include <math.h>
+#include <string.h>
 
 #include "battle/arts_data.h"
 #include "battle/battle_global.h"
@@ -844,6 +845,41 @@ const ENHANCE_EFFECT_DATA *CharacterParameter::GetEnhanceEffectDataConst(int enh
   return nullptr;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: CharacterParameter::SetAdditionalEnhanceSub (0x7100067218). Tried without it: ENHANCE_EFFECT_DATA(), {}, a local zero object, a memset of the whole struct, a second store of
+// the value, and this body written in place (directly, through a reference to the data or to the element, through a pointer).
+static void clearEnhanceEffect(ENHANCE_EFFECT_DATA &data) {
+  memset(&data, 0, offsetof(ENHANCE_EFFECT_DATA, unknown08));
+  data.unknown08 = 0.0f;
+}
+
+void CharacterParameter::SetAdditionalEnhance(ADD_ENHANCE_TYPE type, int value) {
+  SetAdditionalEnhanceSub(type, value);
+  gf::GF_OBJ_HANDLE *handle = unknown10;
+  CharacterParameter *parameter = nullptr;
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+  if (character != nullptr) {
+    parameter = character->GetCharacterParameter(true);
+  }
+  if (parameter == nullptr) {
+    parameter = const_cast<CharacterParameter *>(DataManager::get()->SearchCharacterParameterConst(handle, true));
+  }
+  if (parameter != nullptr) {
+    parameter->SetAdditionalEnhanceSub(type, value);
+  }
+}
+
+void CharacterParameter::SetAdditionalEnhanceSub(ADD_ENHANCE_TYPE type, int value) {
+  if (unknown3f8[type].unknown0c != value) {
+    if (value != 0) {
+      DataManager::GetEnhanceData(value, unknown3f8[type].unknown00, true);
+    } else {
+      clearEnhanceEffect(unknown3f8[type].unknown00);
+    }
+    unknown3f8[type].unknown0c = value;
+  }
+}
+
 void CharacterParameter::SetSpecialEnhanceRate(SPECIAL_ENHANCE_TYPE type, f32 rate, u16 value) {
   if (!m_invalidTarget && unknown10 != gf::unknown020) {
     BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
@@ -1356,7 +1392,7 @@ void PlayerParameter::Update(const fw::UpdateInfo &updateInfo, bool) {
         const ARTS_PALETTE_DATA &source = unknown5e8[from];
         ARTS_PALETTE_DATA &destination = unknown5e8[to];
         for (int i = 0; i < 19; i++) {
-          const ARTS_SLOT_DATA *sourceSlot = source.GetSlotDataConst(i, false);
+          const ARTS_SLOT_DATA *sourceSlot = &source.GetSlotDataConst(i, false);
           ARTS_SLOT_DATA *slot = destination.unknown001(i, false);
           slot->unknown04 = sourceSlot->unknown04;
         }
@@ -1394,7 +1430,7 @@ void PlayerParameter::WritebackRecast(GROUP_DATA *groupData) {
   if (unknown5df_1 && m_invalidTarget) {
     const ARTS_PALETTE_DATA *palette = GetArtsPaletteDataConst(-1);
     for (int i = 0; i < 3; i++) {
-      const ARTS_SLOT_DATA *slot = palette->GetSlotDataConst(i, false);
+      const ARTS_SLOT_DATA *slot = &palette->GetSlotDataConst(i, false);
       bool isValid = slot->unknown00_0 != 0;
       f32 recast = slot->unknown04;
       groupData->unknowne4[i] = isValid ? recast : 0.0f;
@@ -1587,14 +1623,8 @@ bool EnemyParameter::SetAngry(bool isAngry, f32 time) {
     u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_AURA);
     {
       mm::mtl::FixStr<32> column;
-      if (isAngry) {
-        for (int i = 0; i < 3; i++) {
-          SetAdditionalEnhance(static_cast<ADD_ENHANCE_TYPE>(ADD_ENHANCE_TYPE_DEX_RATE + i), static_cast<u16>(Bdat::getValCheck(bdat, column.format("Enhance%d", i + 1).c_str(), aura, 2)));
-        }
-      } else {
-        for (int i = 0; i < 3; i++) {
-          SetAdditionalEnhance(static_cast<ADD_ENHANCE_TYPE>(ADD_ENHANCE_TYPE_DEX_RATE + i), 0);
-        }
+      for (int i = 0; i < 3; i++) {
+        SetAdditionalEnhance(static_cast<ADD_ENHANCE_TYPE>(ADD_ENHANCE_TYPE_DEX_RATE + i), isAngry ? static_cast<u16>(Bdat::getValCheck(bdat, column.format("Enhance%d", i + 1).c_str(), aura, 2)) : 0);
       }
     }
     CharacterManager *manager = CharacterManager::get();

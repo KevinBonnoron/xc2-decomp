@@ -31,6 +31,13 @@ constexpr int ADDITIONAL_ENHANCE_COUNT = 6;
 constexpr int HATE_COUNT = 3;
 
 struct FIGHT_COMBO_DATA {
+  // Inferred role: moves at most the given time from the bonus time to the rest time; original name unknown.
+  void unknown002(f32 time) {
+    f32 add = unknown14 > time ? time : unknown14;
+    unknown14 -= add;
+    unknown08 += add;
+  }
+
   // Inferred role: resets the combo to its empty state; original name unknown.
   void unknown001() {
     unknown00 = 0;
@@ -121,9 +128,22 @@ public:
   };
 
   struct ENHANCE_DATA {
-    f32 unknown00; // Inferred role: value; original member name unknown.
-    u16 unknown04; // Inferred role: parameter; original member name unknown.
-    u16 unknown06; // Inferred role: display name; original member name unknown.
+    // Inferred role: resets the enhance; original name unknown.
+    void unknown001() {
+      unknown00 = 0.0f;
+      unknown04 = 0;
+      unknown06 = 0;
+      unknown07_0 = 0;
+      unknown07_1 = 0;
+      unknown07_2 = 0;
+    }
+
+    f32 unknown00;      // Inferred role: value; original member name unknown.
+    u16 unknown04;      // Inferred role: parameter; original member name unknown.
+    u8 unknown06;       // Inferred role: display name; original member name unknown.
+    u8 unknown07_0 : 1; // Inferred role: the name is shown as a bad effect; original member name unknown.
+    u8 unknown07_1 : 1; // Role and original member name unknown.
+    u8 unknown07_2 : 1; // Role and original member name unknown.
   };
 
   CharacterParameter();
@@ -206,6 +226,7 @@ public:
   };
   bool SetBuff(int buff, f32 rate, f32 time, const mm::Vec3 *position);
   void SetAdditionalEnhance(ADD_ENHANCE_TYPE type, int value);
+  void SetAdditionalEnhanceSub(ADD_ENHANCE_TYPE type, int value);
   bool CheckUniteCombo(int id, bool);
   bool SetElementalComboID(int combo, int id);
   void AddEnhance(int enhance) const;

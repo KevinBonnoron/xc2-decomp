@@ -418,6 +418,48 @@ void CharacterManager::BattleEndInitialize() {
   }
 }
 
+bool CharacterManager::IsExistBattleEnemy(bool *isAngry, gf::GF_OBJ_HANDLE *exclude, bool isIncludeAngry) const {
+  bool isExist = false;
+  bool angry = false;
+  bool isCheckAngry = isAngry != nullptr;
+  for (int id = CHARACTER_PLAYER_COUNT; id < CHARACTER_COUNT; id++) {
+    if (!unknown20[id].unknown11f0) {
+      continue;
+    }
+
+    const BattleCharacter &character = unknown20[id].unknown00;
+    if (character.unknown118 == exclude) {
+      continue;
+    }
+    const CharacterParameter *parameter = character.GetCharacterParameterConst(false);
+    if (parameter == nullptr) {
+      continue;
+    }
+    if (isIncludeAngry ? !parameter->unknown5df_1 || parameter->m_invalidTarget : !parameter->unknown5df_1) {
+      continue;
+    }
+
+    if (!(isCheckAngry && character.unknown1106_4)) {
+      if (character.IsDead(0)) {
+        continue;
+      }
+      isExist = true;
+      if (!isCheckAngry) {
+        break;
+      }
+    }
+    if (character.unknown1106_3) {
+      angry = true;
+    }
+    isExist = true;
+  }
+
+  if (isAngry != nullptr) {
+    *isAngry = angry;
+  }
+  return isExist;
+}
+
 void CharacterManager::PlayEnemyWinVoice() {
   for (int id = CHARACTER_PLAYER_COUNT; id < CHARACTER_COUNT; id++) {
     if (!unknown20[id].unknown11f0) {

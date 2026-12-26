@@ -889,13 +889,17 @@ bool BattleCharacter::IsEnableRecastSpAttack() const {
     return false;
   }
 
-  const ARTS_SLOT_DATA *slot = parameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(SP_ATTACK_SLOT, false);
+  const ARTS_SLOT_DATA *slot = &parameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(SP_ATTACK_SLOT, false);
   if (slot->unknown00_0 == 0) {
     return false;
   }
 
   const CharacterParameter *buddy = GetCharacterParameterConst(true);
-  if (buddy == nullptr || slot->unknown03_7) {
+  if (buddy == nullptr) {
+    return false;
+  }
+  const int &partyId = buddy->unknown1c;
+  if (slot->unknown03_7) {
     return false;
   }
   if (m_player && !IsControlCharacterGroup()) {
@@ -921,7 +925,6 @@ bool BattleCharacter::IsEnableRecastSpAttack() const {
     return false;
   }
 
-  int partyId = buddy->unknown1c;
   if (partyId >= 0 && DataManager::get()->unknown10758[partyId].unknown105_0) {
     return true;
   }
@@ -1034,9 +1037,9 @@ void BattleCharacter::CalcLocomotionMoveRate(f32 maxRate) {
 }
 
 void BattleCharacter::DispEnhanceName(const CharacterParameter::ENHANCE_DATA &data) const {
-  u16 name = data.unknown06;
-  if ((name & 0xff) != 0) {
-    u32 flag = (name >> 8) & 1;
+  u8 name = data.unknown06;
+  if (name != 0) {
+    u32 flag = data.unknown07_0;
     f32 x = unknown10.x;
     f32 y = unknown10.y;
     f32 z = unknown10.z;
@@ -1044,12 +1047,352 @@ void BattleCharacter::DispEnhanceName(const CharacterParameter::ENHANCE_DATA &da
     gf::GfMenuObjDamageBuff::OpenParam param;
     param.unknown00 = flag ^ 1;
     param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF_MS);
-    param.unknown18 = name & 0xff;
+    param.unknown18 = name;
     param.unknown20.x = x;
     param.unknown20.y = y;
     param.unknown20.z = z;
     gf::GfMenuObjDamageBuff::open(param);
   }
+}
+
+// Inferred role: rolls against a success rate; original name unknown.
+static inline bool unknown056(const f32 &rate) { return ml::mtRandf1() <= rate; }
+
+f32 BattleCharacter::SatisfyEnhanceCondition(int enhance, int value, f32 rate, void *argument, bool isDisp) {
+  unknown1124.unknown001();
+  if (!BattleGlobal::get()->IsEnableBattle()) {
+    return 0.0f;
+  }
+  if (IsDead(0) && !DataManager::IsValidDeadEnhance(enhance)) {
+    return 0.0f;
+  }
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  if (parameter == nullptr) {
+    return 0.0f;
+  }
+  CharacterParameter::ENHANCE_DATA data;
+  if (!parameter->GetEnhanceEffect(data, enhance)) {
+    return 0.0f;
+  }
+
+  int specialType = 12;
+  switch (enhance) {
+  case 40:
+  case 41:
+  case 331: {
+    if (argument == nullptr) {
+      return 0.0f;
+    }
+    BattleCharacter *target = static_cast<BattleCharacter *>(argument);
+    u32 stat = enhance == 41 ? parameter->GetSTR() : parameter->GetEtherPower();
+    u32 amount = mm::max(1u, static_cast<u32>(stat * data.unknown00));
+    DIRECT_DAMAGE_DATA damage;
+    damage.unknown10 = 0;
+    damage.unknown12 = 0;
+    damage.unknown00 = this;
+    damage.unknown08 = 11;
+    damage.unknown11 = 1;
+    damage.unknown0c = amount;
+    target->NotifyDirectDamage(damage);
+    break;
+  }
+  case 174:
+    if (!unknown056(data.unknown04 * 0.01f)) {
+      return 0.0f;
+    }
+  case 42:
+  case 43:
+  case 44:
+  case 45:
+  case 170:
+  case 175: {
+    CharacterParameter::unknown009 heal;
+    heal.valueF32 = data.unknown00;
+    if (!m_player && parameter->GetMaxHP() == value) {
+      heal.valueF32 *= 0.01f;
+    }
+    heal.valueU32++;
+    HealByRate(value, heal.valueF32, 12, this);
+    break;
+  }
+  case 186:
+  case 187:
+    AddPartyGauge(data.unknown00);
+    break;
+  case 214: {
+    if (!unknown056(data.unknown00)) {
+      return 0.0f;
+    }
+    BattleCharacter *target = static_cast<BattleCharacter *>(argument);
+    if (target != nullptr) {
+      const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+      if (targetParameter != nullptr) {
+        const ARTS_PALETTE_DATA *palette = targetParameter->GetArtsPaletteDataConst(-1);
+        const ARTS_SLOT_DATA *slots[16];
+        int count = 0;
+        for (int i = 0; i < 16; i++) {
+          if (i != SP_ATTACK_SLOT) {
+            const ARTS_SLOT_DATA *slot = &palette->GetSlotDataConst(i, false);
+            if (slot->unknown00_0 != 0) {
+              slots[count++] = slot;
+            }
+          }
+        }
+        if (count > 0) {
+          const_cast<ARTS_SLOT_DATA *>(slots[ml::mtRand(count)])->ResetRecast(false, false);
+        }
+      }
+    }
+    break;
+  }
+  case 247:
+  case 248:
+  case 315: {
+    f32 gauge = data.unknown00;
+    if (gauge != 0.0f) {
+      const GROUP_DATA *group = GetGroupDataConst();
+      if (group != nullptr && !group->unknown104_7) {
+        const_cast<GROUP_DATA *>(group)->unknown001(-1)->AddGauge(gauge, true);
+      }
+    }
+  } break;
+  case 251: {
+    mm::mtl::FixedVector<u8, 90> list;
+    const f32 buffValue = data.unknown00;
+    Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+    CharacterManager *characterManager = CharacterManager::get();
+    for (u8 id : list) {
+      BattleCharacter *character = characterManager->GetCharacterConst(id);
+      CharacterParameter *characterParameter = character->GetCharacterParameter(true);
+      if (characterParameter != nullptr) {
+        mm::Vec3 position = character->unknown10;
+        position.y += characterParameter->unknown38;
+        characterParameter->SetBuff(5, -NextFloat(buffValue), 1.0f, &position);
+      }
+    }
+    break;
+  }
+  case 257:
+    HealFriendHpRate(NextFloat(data.unknown00), 12, this);
+    break;
+  case 263:
+  case 363: {
+    if (argument == nullptr) {
+      return 0.0f;
+    }
+    BattleCharacter *target = static_cast<BattleCharacter *>(argument);
+    int num = 1;
+    int isSecond = 0;
+    if (enhance != 263) {
+      if (BattleGlobal::get()->IsEndDropHealPot2(value)) {
+        return 0.0f;
+      }
+      BattleGlobal::get()->SetEndDropHealPot2(value);
+      num = 2;
+      isSecond = 1;
+    }
+    target->DropHeadPot(data.unknown00, num, num, 1, 1, isSecond);
+    break;
+  }
+  case 285:
+    SetPerfectAvoidTime(data.unknown00);
+    break;
+  case 294: {
+    if (argument == nullptr) {
+      return 0.0f;
+    }
+    if (!unknown056(data.unknown00)) {
+      return 0.0f;
+    }
+    BattleCharacter *target = static_cast<BattleCharacter *>(argument);
+    target->SetReaction(3, 1, this, true, nullptr, nullptr);
+    target->StopAI(data.unknown04);
+    break;
+  }
+  case 297:
+    HealFriendHpRate(NextFloat(value * data.unknown00), 12, this);
+    break;
+  case 299: {
+    if (argument == nullptr) {
+      return 0.0f;
+    }
+    if (!unknown056(data.unknown00)) {
+      return 0.0f;
+    }
+    static_cast<BattleCharacter *>(argument)->DropItem(static_cast<DROP_ITEM_TYPE>(2), false);
+    break;
+  }
+  case 311: {
+    if (argument == nullptr) {
+      return 0.0f;
+    }
+    CharacterParameter *targetParameter = static_cast<BattleCharacter *>(argument)->GetCharacterParameter(true);
+    if (targetParameter == nullptr) {
+      return 0.0f;
+    }
+    targetParameter->unknownc0.unknown002(data.unknown04);
+    break;
+  }
+  case 312:
+  case 356: {
+    int hp;
+    int limit;
+    if (enhance == 312) {
+      hp = parameter->GetHP();
+      limit = hp - 1;
+    } else {
+      hp = parameter->GetMaxHP();
+      limit = hp;
+    }
+    if (limit < 1) {
+      return 0.0f;
+    }
+    CharacterParameter::unknown009 damageRate;
+    damageRate.valueF32 = data.unknown00;
+    damageRate.valueU32++;
+    int amount = mm::clamp(static_cast<int>(hp * damageRate.valueF32), 1, limit);
+    DIRECT_DAMAGE_DATA damage;
+    damage.unknown00 = nullptr;
+    damage.unknown10 = 0;
+    damage.unknown11 = 0;
+    damage.unknown08 = 12;
+    damage.unknown0c = amount;
+    damage.unknown12 = 1;
+    NotifyDirectDamage(damage);
+    break;
+  }
+  case 313: {
+    if (argument == nullptr) {
+      return 0.0f;
+    }
+    u32 partyId = parameter->unknown1c;
+    if (partyId >= HATE_COUNT) {
+      return 0.0f;
+    }
+    EnemyParameter *enemy = static_cast<EnemyParameter *>(static_cast<BattleCharacter *>(argument)->GetCharacterParameter(true));
+    f32 hateRate = 1.0f - data.unknown00 * rate;
+    for (int i = 0; i < 2; i++) {
+      enemy->MulHate(partyId, i, hateRate);
+    }
+    break;
+  }
+  case 314: {
+    CharacterParameter::unknown009 type;
+    type.valueF32 = rate;
+    if (type.valueU32 == 0 || type.valueU32 == 2) {
+      AddSlotRecast(value, data.unknown00, true);
+    } else {
+      BattleCharacter *target = IsBlade() ? this : CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+      if (target != nullptr) {
+        target->AddSlotRecast(SLOT_ALL, data.unknown00, true);
+      }
+    }
+    break;
+  }
+  case 318:
+    specialType = 13;
+  case 279: {
+    const CharacterParameter::SPECIAL_ENHANCE_TYPE type = static_cast<CharacterParameter::SPECIAL_ENHANCE_TYPE>(specialType);
+    f32 special = parameter->GetSpecialEnhanceRate(type, nullptr) + data.unknown00;
+    parameter->SetSpecialEnhanceRate(type, mm::min(special, data.unknown04 * 0.01f));
+    break;
+  }
+  case 328:
+    HealFriendByRate(value, NextFloat(data.unknown00), 12, this);
+    break;
+  case 329: {
+    int partyId = parameter->unknown1c;
+    if (partyId < 0) {
+      return 0.0f;
+    }
+    GROUP_DATA &group = DataManager::get()->unknown10758[partyId];
+    gf::GF_OBJ_HANDLE *driverHandle = group.unknown00;
+    int bladeSet;
+    BattleCharacter *target;
+    {
+      gf::DataParamAcc acc(driverHandle);
+      bladeSet = acc.getBladeSet(false);
+      const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(driverHandle);
+      target = driver != nullptr ? CharacterManager::get()->GetCharacterConst(driver->unknown120) : nullptr;
+    }
+    if (target == nullptr || target->IsDead(0)) {
+      return 0.0f;
+    }
+    CharacterParameter *targetParameter = target->GetCharacterParameter(true);
+    if (targetParameter == nullptr) {
+      return 0.0f;
+    }
+    const GROUP_BLADE_DATA *blade = group.GetBladeDataConst(bladeSet);
+    if (!blade->unknown28_3) {
+      return 0.0f;
+    }
+    int isNothing = 1;
+    if (blade->unknown28_1) {
+      u8 combo = targetParameter->GetFightComboDataConst()->unknown00;
+      if (combo != 0) {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO);
+        f32 time = static_cast<u16>(Bdat::getValCheck(bdat, "BaseTime", combo, 2));
+        targetParameter->unknownc0.unknown002(data.unknown00 * time);
+        isNothing = 0;
+      }
+    }
+    if (blade->unknown28_2 && targetParameter->unknown5a5 != 0) {
+      f32 amount = data.unknown00 * 100.0f;
+      int time = static_cast<int>(amount);
+      if (amount - static_cast<f32>(time) >= 0.99f) {
+        time++;
+      }
+      target->unknown180.ApplyElementalComboBonus(targetParameter->unknown5a5, 0, time);
+      break;
+    }
+    if (isNothing) {
+      return 0.0f;
+    }
+    break;
+  }
+  case 336: {
+    const CharacterParameter *driverParameter = nullptr;
+    if (m_player) {
+      int partyId = parameter->unknown1c;
+      if (partyId >= 0) {
+        const GROUP_DATA &group = DataManager::get()->unknown10758[partyId];
+        if (group.unknown105_5) {
+          gf::GF_OBJ_HANDLE *handle = group.unknown00;
+          const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(handle);
+          if (driver != nullptr) {
+            driverParameter = driver->GetCharacterParameterConst(true);
+          }
+        }
+      }
+    }
+    if (driverParameter != nullptr) {
+      ARTS_PALETTE_DATA palette = *driverParameter->GetArtsPaletteDataConst(-1);
+      int count = 0;
+      for (int i = 0; i < 3; i++) {
+        const ARTS_SLOT_DATA &slot = palette.GetSlotDataConst(i, false);
+        if (slot.unknown00_0 != 0) {
+          count += slot.unknown04 >= 1.0f;
+        }
+      }
+      data.unknown00 = data.unknown00 * count;
+      if (data.unknown00 == 0.0f) {
+        return 0.0f;
+      }
+    } else {
+      data.unknown00 = 0.0f;
+      return data.unknown00;
+    }
+    break;
+  }
+  default:
+    break;
+  }
+
+  if (isDisp) {
+    DispEnhanceName(data);
+  }
+  unknown1124 = data;
+  return data.unknown00;
 }
 
 f32 BattleCharacter::GetGuardRate() const {
@@ -1662,7 +2005,7 @@ int BattleCharacter::GetArtsSlotIndex(int arts) const {
   const ARTS_PALETTE_DATA *palette = parameter->GetArtsPaletteDataConst(-1);
   int index = -1;
   for (int i = 0; i < 3; i++) {
-    bool isNoMatch = palette->GetSlotDataConst(i, false)->unknown00_0 != arts;
+    bool isNoMatch = palette->GetSlotDataConst(i, false).unknown00_0 != arts;
     if (isNoMatch) {
       continue;
     }
@@ -4425,9 +4768,9 @@ static const ARTS_PALETTE_DATA *unknown008(const BattleCharacter *character, int
 
 const ARTS_SLOT_DATA &BattleCharacter::GetSupportSlotData(int slot) const { return *unknown008(this, -1)->GetSupportSlotDataConst(slot); }
 
-const ARTS_SLOT_DATA &BattleCharacter::GetArtsSlotData(int slot, bool isTalent, int index) const { return *unknown008(this, index)->GetSlotDataConst(slot, isTalent); }
+const ARTS_SLOT_DATA &BattleCharacter::GetArtsSlotData(int slot, bool isTalent, int index) const { return unknown008(this, index)->GetSlotDataConst(slot, isTalent); }
 
-void BattleCharacter::GetSlotArtsData(ARTS_DATA &data, int slot, bool isTalent, int index) const { unknown008(this, index)->GetSlotDataConst(slot, isTalent)->GetArtsData(data); }
+void BattleCharacter::GetSlotArtsData(ARTS_DATA &data, int slot, bool isTalent, int index) const { unknown008(this, index)->GetSlotDataConst(slot, isTalent).GetArtsData(data); }
 
 void BattleCharacter::GetObjectNearPosition(const mm::Vec3 &first, const mm::Vec3 &second, f32 scale, mm::Vec3 &position, mm::Vec3 *directionOut) const {
   mm::Vec3 direction;
@@ -8043,7 +8386,7 @@ void BattleCharacter::FullBurstProc() {
     int slots[3];
     int num = 0;
     for (int i = 0; i < 3; i++) {
-      const ARTS_SLOT_DATA *slot = palette->GetSlotDataConst(i, false);
+      const ARTS_SLOT_DATA *slot = &palette->GetSlotDataConst(i, false);
       if (slot->unknown00_0 != 0) {
         ARTS_DATA data;
         slot->GetArtsData(data);
@@ -8211,7 +8554,7 @@ void BattleCharacter::UpdateCustomVoiceEndFlag() {
     const CharacterParameter *parameter = GetCharacterParameterConst(true);
     bool isClear = true;
     if (parameter != nullptr) {
-      const ARTS_SLOT_DATA *slot = parameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(2, false);
+      const ARTS_SLOT_DATA *slot = &parameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(2, false);
       if (slot->unknown00_0 != 0 && slot->unknown04 >= 1.0f) {
         isClear = false;
       }
@@ -8670,12 +9013,125 @@ static inline bool unknown054(BattleCharacter *character) {
   return true;
 }
 
+void BattleCharacter::AttackUpdate() {
+  if (IsDead(0)) {
+    if (!IsBlade() && !unknown1106_6) {
+      gf::MsgObjectNotifyDead message(0, nullptr);
+      message.unknown08 = 7;
+      gf::GfObj *obj = gf::GfObjUtil::getObj(unknown118);
+      obj->sendMessage(obj, message);
+    }
+    DeadProc();
+  } else {
+    unknown1106_6 = 0;
+    unknown1106_7 = 0;
+  }
+
+  if (unknown10fe >= 0) {
+    if (unknown1100 > 1) {
+      unknown1100--;
+    } else {
+      unknown1100 = 0;
+      unknown10fe = -1;
+    }
+  }
+
+  if (IsDriver()) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter->unknown10 != gf::unknown020) {
+      BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+      if (buddy != nullptr) {
+        unknown002(buddy)->GetArtsPaletteDataConst(-1);
+        DataManager *dataManager = DataManager::get();
+        GROUP_DATA &group = dataManager->unknown10758[parameter->unknown1c];
+        if ((group.unknown104 & 6) == 6 && StartBladeArts(-1, false, false)) {
+          group.unknown104 |= 8;
+        }
+      }
+    }
+  }
+
+  if (unknown10d4 > 0.0f) {
+    unknown10d4 -= GetDt(true, true);
+    if (unknown10d4 <= 0.0f) {
+      gf::GF_OBJ_HANDLE *handle = unknown128;
+      const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(handle);
+      if (target != nullptr && !target->IsDead(0)) {
+        int slotIndex = unknown10d8;
+        bool isTalent = unknown10da != 0;
+        const ARTS_SLOT_DATA &slot = GetArtsSlotData(slotIndex, isTalent, -1);
+        ARTS_DATA data;
+        slot.GetArtsData(data);
+        unknown10db = 1;
+        AttackProc(slot, data, unknown10d9, handle, nullptr, nullptr, 0, true);
+      }
+      unknown10d4 = -1.0f;
+      unknown10db = 0;
+    }
+  }
+}
+
+bool BattleCharacter::IsImmortal(bool isEnhance, bool *isEnhanceUsed) {
+  if (isEnhanceUsed != nullptr) {
+    *isEnhanceUsed = false;
+  }
+  if (IsInvalidDead(false)) {
+    return true;
+  }
+  gf::GF_OBJ_HANDLE *handle = unknown118;
+  if (SpAttackManager::get()->IsRegister(handle)) {
+    return true;
+  }
+
+  if (m_player) {
+    if (unknownf94_3 || BattleGlobal::get()->unknown65de_10) {
+      return true;
+    }
+    if (!unknownf94_2 && BattleGlobal::get()->unknown65df_4 && (IsDriver() ? unknowncc8 == 1 : unknowncc8 == 1003)) {
+      unknownf94_2 = true;
+      unknownf94_3 = true;
+      return true;
+    }
+  } else if (ChainAttackManager::get()->IsProc(false) && handle == ChainAttackManager::get()->unknown08) {
+    bool isImmortal = !ChainAttackManager::get()->IsProc(true);
+    if (isImmortal || !isEnhance) {
+      return isImmortal;
+    }
+  }
+
+  if (isEnhance && !unknownf94_1 && CheckRandSatisfyEnhanceCondition(178, 0, 0.0f, nullptr)) {
+    if (isEnhanceUsed != nullptr) {
+      *isEnhanceUsed = true;
+    }
+    unknownf94_1 = true;
+    return true;
+  }
+  return false;
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves;
 // rename if a sibling build gives a symbol. Whether the blade which leaves after its arts still waits before it warps. User:
 // BattleCharacter::ActionBladeArts (0x710003a34c). Only a helper with a reference to the rate merges the two tests, as the branch weights of
 // the game show. Forms tried without it: the two tests in the condition, with IsDisp(), mm::max for the time, helpers which take the character
 // by reference (with IsDisp() too) and two returns (6).
 static inline bool isWarpWait(const f32 &time, const f32 &rate) { return time <= 0.5f && rate > 0.0f; }
+
+void BattleCharacter::ElementalComboDirectionFinalize(int *intData, f32 *floatData) {
+  if (intData[2] != 0) {
+    BattleGlobal::get()->DeleteSlow(intData[2]);
+  }
+  BattleGlobal::get()->DeleteElementalComboCamera();
+  unknownf83 &= 0xfd;
+  BattleGlobal::get()->unknown65df_0 = false;
+  int group = unknown002(this)->unknown1c;
+  DataManager *dataManager = DataManager::get();
+  dataManager->unknown10758[group].unknown105_2 = false;
+  DeleteEffect(4, 0);
+  // The second slot of the float data holds the UI id, which ActionBladeArts stores as an integer.
+  CharacterParameter::unknown009 directionUI;
+  directionUI.valueF32 = floatData[1];
+  UIManager::get()->ExitElementalComboDirectionUI(directionUI.valueU32);
+}
 
 void BattleCharacter::ActionBladeArts() {
   int slot = unknown108c;
@@ -9659,7 +10115,7 @@ void BattleCharacter::AfterUpdate() {
       if (IsCustomVoice(16)) {
         const CharacterParameter *blade = GetCharacterParameterConst(true);
         if (blade != nullptr) {
-          const ARTS_SLOT_DATA *slot = blade->GetArtsPaletteDataConst(-1)->GetSlotDataConst(2, false);
+          const ARTS_SLOT_DATA *slot = &blade->GetArtsPaletteDataConst(-1)->GetSlotDataConst(2, false);
           if (slot->unknown00_0 != 0 && slot->unknown04 >= 1.0f) {
             PlayCustomVoice(16);
           }
@@ -9734,7 +10190,8 @@ void BattleCharacter::ActionBladeChange() {
     int index = BladeChangeManager::get()->GetChangeBladeIndex(unknown118);
     int partyId = GetCharacterParameterConst(true)->unknown1c;
     if (IsControlCharacter()) {
-      if (DataManager::get()->unknown10758[partyId].GetBladeDataConst(index)->unknown28_1 != 0) {
+      const GROUP_BLADE_DATA *blade = DataManager::get()->unknown10758[partyId].GetBladeDataConst(index);
+      if (blade->unknown28_1 || blade->unknown28_2) {
         BattleGlobal::get()->unknown65e0_1 = true;
       }
     }

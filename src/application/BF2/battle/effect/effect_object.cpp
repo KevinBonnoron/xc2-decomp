@@ -419,7 +419,7 @@ void EffectObject::HitOneShotProc() {
         const CharacterParameter *buddyParameter = buddy->GetCharacterParameterConst(true);
         if (buddyParameter != nullptr) {
           int slotIndex = slot.unknown01_6;
-          buddyParameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(slotIndex, false)->GetArtsData(buddyArts);
+          buddyParameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(slotIndex, false).GetArtsData(buddyArts);
         }
       }
       if (buddyArts.unknown00_0 != 0) {

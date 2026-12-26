@@ -99,6 +99,11 @@ public:
   static bool IsValidDeadEnhance(int enhance);
   static bool GetEnhanceData(int id, ENHANCE_EFFECT_DATA &data, bool);
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Inferred role: whether the permit of an elemental combo leaves the arts of this party free. User: SpAttackManager::RegisterSpAttack (0x7100088354). Written in place (about 60
+  // forms, also with a file helper for the whole test) the flag is spilled.
+  bool isFreeOfPermit(int partyId) const { return unknown132a0 < 0 || unknown132a0 == partyId || unknown132a2 != 3; }
+
   // Inferred role: whether the group of a party has a kizuna gauge; original name unknown.
   bool unknown001(int partyId) const { return partyId >= 0 && unknown10758[partyId].unknown105_5 && !unknown10758[partyId].unknown104_7; }
 

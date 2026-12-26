@@ -5,11 +5,15 @@
 
 #include "battle/arts_data.h"
 #include "battle/battle_global.h"
+#include "battle/blade_arts_manager.h"
+#include "battle/blade_change_manager.h"
+#include "battle/btl_system_balance_access.h"
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
+#include "battle/group_data.h"
 #include "battle/misc_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
@@ -17,6 +21,7 @@
 #include "gf/camera/gimmick/gf_camera_gimmick.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/game/gf_game_arts_movie.h"
 #include "gf/game/gf_game_trinity_attack.h"
 #include "gf/gf_allocator.h"
@@ -36,7 +41,8 @@ enum OPTMNT : u32;
 
 namespace btl {
 
-constexpr int SP_ATTACK_SLOT_NONE = 15;
+constexpr int SP_ATTACK_SLOT = 15;
+constexpr int KIZUNA_STAGE_MAX = 6;
 
 static void unknown001(gf::GF_OBJ_HANDLE *handle) { // Inferred role: clear camera fade disable; original function name unknown.
   BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
@@ -510,6 +516,146 @@ void SpAttackManager::SlowProc(PROC_DATA &data, bool isEnd) {
   }
 }
 
+bool SpAttackManager::RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, gf::GF_OBJ_HANDLE *target, bool isReturn, bool) {
+  if (!BattleGlobal::get()->IsEnableBattle()) {
+    return false;
+  }
+  if (driver == gf::unknown020 || blade == gf::unknown020 || target == gf::unknown020) {
+    return false;
+  }
+  if (IsRegister(driver) || IsRegister(blade)) {
+    return false;
+  }
+
+  if (gf::GfObjUtil::getObj(driver) == nullptr) {
+    return false;
+  }
+  BattleCharacter *driverCharacter = CharacterManager::get()->GetCharacterConst(driver);
+  if (driverCharacter == nullptr || !driverCharacter->IsBattle() || driverCharacter->unknownf8e_4) {
+    return false;
+  }
+  if (gf::GfObjUtil::getObj(blade) == nullptr) {
+    return false;
+  }
+  BattleCharacter *bladeCharacter = CharacterManager::get()->GetCharacterConst(blade);
+  if (bladeCharacter == nullptr || !bladeCharacter->IsBattle() || bladeCharacter->unknownf8e_4) {
+    return false;
+  }
+
+  bool isTrinity = false;
+  int slot = SP_ATTACK_SLOT;
+  if (isReturn && driverCharacter->IsPlayer() && driverCharacter->unknowncc8 == 1 && Utility::IsSatisfyCondition(11) && !ChainAttackManager::get()->IsProc(true)) {
+    int bladeId = bladeCharacter->unknowncc8;
+    int pairId = bladeId == 1001 ? 1011 : bladeId == 1011 ? 1001 : 0;
+    if (pairId != 0) {
+      const GROUP_DATA *group = driverCharacter->GetGroupDataConst();
+      if (group != nullptr) {
+        for (int i = 0; i < 5; i++) {
+          const GROUP_BLADE_DATA *bladeData = group->GetBladeDataConst(i);
+          if (bladeData->unknown28_3 && bladeData->unknown24 == pairId) {
+            if (bladeData->GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX) {
+              isTrinity = true;
+              slot = bladeId == 1001 ? 14 : 13;
+            }
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const ARTS_SLOT_DATA &driverSlot = driverCharacter->GetArtsSlotData(slot, false, -1);
+  int driverArtsId = driverSlot.unknown00_0;
+  if (driverArtsId == 0) {
+    return false;
+  }
+  u16 driverVoice;
+  int lastHit;
+  {
+    ARTS_DATA arts;
+    driverSlot.GetArtsData(arts);
+    driverVoice = arts.unknown0e_2;
+    lastHit = arts.unknown18_3;
+  }
+  const ARTS_SLOT_DATA &bladeSlot = bladeCharacter->GetArtsSlotData(slot, false, -1);
+  int bladeArtsId = bladeSlot.unknown00_0;
+  if (bladeArtsId == 0) {
+    return false;
+  }
+  u16 bladeVoice;
+  {
+    ARTS_DATA arts;
+    bladeSlot.GetArtsData(arts);
+    bladeVoice = arts.unknown0e_2;
+  }
+
+  bool isCamera = false;
+  if (driverCharacter->IsControlCharacter()) {
+    const CharacterParameter *parameter = driverCharacter->GetCharacterParameterConst(true);
+    if (parameter != nullptr) {
+      isCamera = DataManager::get()->isFreeOfPermit(parameter->unknown1c);
+    }
+  }
+  bool isLast = lastHit > 7 || isReturn;
+
+  if (gf::GfObjUtil::getObj(blade) == nullptr) {
+    return false;
+  }
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(blade);
+  if (character == nullptr || !character->IsBattle()) {
+    return false;
+  }
+  {
+    gf::GfObjAcc acc(blade);
+    if (gf::GfDataBlade::isDummyBlade(acc.getBdatId())) {
+      return false;
+    }
+  }
+  if (BladeArtsManager::get()->IsRegister(driver) || BladeArtsManager::get()->IsRegister(blade)) {
+    return false;
+  }
+  if ((BladeChangeManager::get()->IsRegister(driver) || BladeChangeManager::get()->IsRegister(blade)) && !driverCharacter->unknown11e3_1) {
+    return false;
+  }
+
+  int num = unknown208;
+  if (num >= 5) {
+    return false;
+  }
+  PROC_DATA &data = unknown28[num];
+  data.unknown10 = driver;
+  data.unknown18 = blade;
+  data.unknown20 = target;
+  data.unknown40 = 1;
+  data.unknown44 = BattleGlobal::get()->CreateAttackData(target);
+  data.unknown4c = 0;
+  data.unknown50 = 0;
+  data.unknown48 = driverArtsId;
+  data.unknown4a = bladeArtsId;
+  data.unknown54.unknown5a = slot;
+  data.unknown54.unknown5b = 0;
+  data.unknown5c_0 = isReturn;
+  data.unknown5c_1 = isCamera;
+  data.unknown5c_2 = true;
+  data.unknown5c_3 = isLast;
+  data.unknown28[0] = nullptr;
+  data.unknown28[1] = nullptr;
+  data.unknown54.unknown54 = driverVoice;
+  data.unknown54.unknown56 = bladeVoice;
+  data.unknown54.unknown58 = 1;
+  data.unknown54.unknown59 = 1;
+  if (isCamera && character->unknowncc8 == 1003) {
+    data.unknown51 = BtlSystemBalanceAccess::get()->unknown5f;
+    data.unknown52 = BtlSystemBalanceAccess::get()->unknown60;
+    data.unknown53 = MOVIE_STEP_WAIT_ANIMATION;
+  }
+  if (isTrinity) {
+    data.unknown08 = gf::GfTrinityAttack::create();
+  }
+  unknown208++;
+  return true;
+}
+
 bool SpAttackManager::IsRegister(gf::GF_OBJ_HANDLE *handle) const {
   int num = unknown208;
   for (int i = 0; i < num; i++) {
@@ -562,7 +708,7 @@ void SpAttackManager::FinishUpdateAttackData(gf::GF_OBJ_HANDLE *handle) {
 int SpAttackManager::GetSpAttackSlot(gf::GF_OBJ_HANDLE *handle) const {
   const PROC_DATA *proc = GetProcDataConst(handle);
   if (proc == nullptr) {
-    return SP_ATTACK_SLOT_NONE;
+    return SP_ATTACK_SLOT;
   }
 
   return proc->unknown54.unknown5a;

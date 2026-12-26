@@ -136,6 +136,7 @@ public:
   static int AI_GetAutoAttackState(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetPlayerNum();
   static int AI_GetAimCharacterNum(gf::GF_OBJ_HANDLE *handle);
+  static int AI_GetTargetedCharacterID(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetAimPlayerCharacterID(gf::GF_OBJ_HANDLE *handle, int aiId);
   static int AI_GetFightComboID(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetElementalComboID(gf::GF_OBJ_HANDLE *handle);

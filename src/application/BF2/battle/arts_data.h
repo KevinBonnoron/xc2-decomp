@@ -226,12 +226,12 @@ struct ARTS_PALETTE_DATA {
   void ResetAllRecast();
   void ResetArtsRecast(bool isStart);
   void ResetSupportRecast();
-  const ARTS_SLOT_DATA *GetSlotDataConst(int slot, bool isTalent) const;
+  const ARTS_SLOT_DATA &GetSlotDataConst(int slot, bool isTalent) const;
   const ARTS_SLOT_DATA *GetSupportSlotDataConst(int slot) const;
   bool IsEnableHealArts(bool isRecastEnd) const;
 
   // Inferred role: non-const access to a slot; original name unknown.
-  ARTS_SLOT_DATA *unknown001(int slot, bool isTalent) const { return const_cast<ARTS_SLOT_DATA *>(GetSlotDataConst(slot, isTalent)); }
+  ARTS_SLOT_DATA *unknown001(int slot, bool isTalent) const { return const_cast<ARTS_SLOT_DATA *>(&GetSlotDataConst(slot, isTalent)); }
 
   gf::GF_OBJ_HANDLE *unknown00; // Inferred role: palette user; original member name unknown.
   ARTS_SLOT_DATA unknown08[19]; // Inferred role: arts slots; original member name unknown.

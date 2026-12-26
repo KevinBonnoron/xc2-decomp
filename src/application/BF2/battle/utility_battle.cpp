@@ -733,6 +733,42 @@ int Utility::AI_GetAimCharacterNum(gf::GF_OBJ_HANDLE *handle) {
   return count;
 }
 
+int Utility::AI_GetTargetedCharacterID(gf::GF_OBJ_HANDLE *handle) {
+  mm::mtl::FixedVector<u8, 90> list;
+  if (GetCharacterList(list, handle, CHECK_CHR_NUM_MODE_ENEMY, CHARACTER_LIST_BATTLE | CHARACTER_LIST_ALIVE | CHARACTER_LIST_EXCLUDE_BLADE) < 1) {
+    return -1;
+  }
+
+  mm::Vec3 position;
+  if (!Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
+    return -1;
+  }
+
+  auto end = list.end();
+  CharacterManager *characterManager = CharacterManager::get();
+  int nearest = -1;
+  f32 nearestDistance = FLT_MAX;
+  for (auto it = list.begin(); it != end; ++it) {
+    u8 id = *it;
+    BattleCharacter *character = characterManager->GetCharacterConst(id);
+    if (character->unknown120 == handle) {
+      mm::Vec3 attackerPosition;
+      Misc::GetObjectTransform(character->unknown118, attackerPosition, Misc::TRANS_TYPE_POSITION);
+      f32 distance = Misc::CalcSquareLength(attackerPosition, position);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = id;
+      }
+    }
+  }
+
+  if (nearest < 0) {
+    return -1;
+  }
+
+  return AI_ConversionID_BtltoAI(nearest);
+}
+
 int Utility::AI_GetAimPlayerCharacterID(gf::GF_OBJ_HANDLE *handle, int aiId) {
   mm::Vec3 position;
   if (!Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {

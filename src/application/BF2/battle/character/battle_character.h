@@ -1133,10 +1133,12 @@ public:
   u8 unknown10c9_6 : 1;   // Inferred role: a successful fade of an arts of level 13 or 15; original member name unknown.
   u8 unknown10c9_7 : 1;   // Inferred role: the chain of an arts succeeded; original member name unknown.
   u8 _10ca[0x10cc - 0x10ca];
-  u32 unknown10cc; // Inferred role: attack id; original member name unknown.
-  f32 unknown10d0; // Role and original member name unknown.
-  f32 unknown10d4; // Role and original member name unknown.
-  u8 _10d8[0x10db - 0x10d8];
+  u32 unknown10cc;        // Inferred role: attack id; original member name unknown.
+  f32 unknown10d0;        // Role and original member name unknown.
+  f32 unknown10d4;        // Role and original member name unknown.
+  u8 unknown10d8;         // Inferred role: slot of the delayed attack; original member name unknown.
+  u8 unknown10d9;         // Inferred role: hit number of the delayed attack; original member name unknown.
+  u8 unknown10da;         // Inferred role: the delayed attack is a talent art; original member name unknown.
   u8 unknown10db;         // Role and original member name unknown.
   f32 unknown10dc;        // Inferred role: blade guard effect rotation; original member name unknown.
   f32 unknown10e0;        // Inferred role: no damage time; original member name unknown.
