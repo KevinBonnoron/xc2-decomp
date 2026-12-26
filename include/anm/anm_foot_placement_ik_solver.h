@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "anm/anm_qs_transform.h"
 #include "anm/anm_reference_object.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -13,6 +14,7 @@ class IAllocator;
 
 namespace anm {
 
+class Pose;
 class Skeleton;
 
 // Evidence: fw::FootPlacementIKSolver::solveImpl takes an anm::RaycastInterface & (1.0.0: 0x710017fe38) and
@@ -44,8 +46,17 @@ public:
     bool unknown70;     // Inferred role: foot lock enable; original member name unknown.
   };
 
+  // Member roles follow the store order of the constructor and the writes of fw::FootPlacementIKSolver::solveImpl (0x710017fe38).
   struct Input {
-    u8 _00[0x88];
+    Input()
+        : unknown60(0.0f), unknown70(mm::Vec3::unitY), unknown80(true), pRaycastInterface(nullptr), unknown90(0.0f), unknown94(0.0f), onOffGain(0.2f), groundAscendGain(1.0f),
+          groundDescendingGain(1.0f), footPlantedGain(1.0f), footRaisedGain(1.0f), footUnlockGain(1.0f) {}
+
+    QsTransform unknown00; // Inferred role: ankle transform in model space; original member name unknown.
+    QsTransform unknown30; // Inferred role: model to world transform; original member name unknown.
+    f32 unknown60;         // Inferred role: ground height of the model; original member name unknown.
+    mm::Vec3 unknown70;    // Inferred role: ground up direction; original member name unknown.
+    bool unknown80;        // Inferred role: placement enable; original member name unknown.
     RaycastInterface *pRaycastInterface;
     f32 unknown90; // Inferred role: raycast distance above the foot; original member name unknown.
     f32 unknown94; // Inferred role: raycast distance below the foot; original member name unknown.
@@ -57,7 +68,18 @@ public:
     f32 footUnlockGain;
   };
 
+  struct Output {
+    Output() : unknown00(mm::Vec3::zero), unknown10(mm::Vec3::unitY), unknown20(0.0f), unknown24(false) {}
+
+    mm::Vec3 unknown00; // Inferred role: foot position; original member name unknown.
+    mm::Vec3 unknown10; // Inferred role: ground normal; original member name unknown.
+    f32 unknown20;      // Role and original member name unknown.
+    bool unknown24;     // Inferred role: ground hit; original member name unknown.
+  };
+
   FootPlacementIKSolver(const Description &desc, mm::mtl::IAllocator &allocator);
+  // Declared from symbol 0x710094b9f8.
+  void doFootPlacement(const Input &input, Output *output, Pose *pose);
   static FootPlacementIKSolver *create(const Description &desc, mm::mtl::IAllocator &allocator);
   bool castRay(const Input &input, const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 *pPosition, mm::Vec3 *pNormal);
 
@@ -88,7 +110,14 @@ static_assert(offsetof(FootPlacementIKSolver::Description, unknown58) == 0x58, "
 static_assert(offsetof(FootPlacementIKSolver::Description, unknown60) == 0x60, "");
 static_assert(offsetof(FootPlacementIKSolver::Description, unknown70) == 0x70, "");
 static_assert(sizeof(FootPlacementIKSolver::Description) == 0x80, "");
+static_assert(offsetof(FootPlacementIKSolver::Input, unknown30) == 0x30, "");
+static_assert(offsetof(FootPlacementIKSolver::Input, unknown60) == 0x60, "");
+static_assert(offsetof(FootPlacementIKSolver::Input, unknown70) == 0x70, "");
+static_assert(offsetof(FootPlacementIKSolver::Input, unknown80) == 0x80, "");
 static_assert(offsetof(FootPlacementIKSolver::Input, pRaycastInterface) == 0x88, "");
+static_assert(sizeof(FootPlacementIKSolver::Input) == 0xb0, "");
+static_assert(offsetof(FootPlacementIKSolver::Output, unknown24) == 0x24, "");
+static_assert(sizeof(FootPlacementIKSolver::Output) == 0x30, "");
 static_assert(offsetof(FootPlacementIKSolver::Input, unknown90) == 0x90, "");
 static_assert(offsetof(FootPlacementIKSolver::Input, onOffGain) == 0x98, "");
 static_assert(offsetof(FootPlacementIKSolver::Input, footUnlockGain) == 0xac, "");

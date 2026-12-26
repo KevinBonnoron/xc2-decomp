@@ -7,6 +7,7 @@
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
+#include "anm/anm_transform_util.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
@@ -212,6 +213,33 @@ void CalcUtil::writeBackNode(anm::Pose &pose, NodeArray *nodes) {
       node.unknown30 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
       node.unknown40 = transform.unknown10;
     }
+  }
+}
+
+void CalcUtil::applyPose(NodeArray &nodes, anm::Pose *pose) {
+  const anm::Skeleton *skeleton = pose->unknown18;
+  u32 count = nodes.unknown10.size();
+  for (u32 i = 1; i < count; i++) {
+    Node &node = nodes.unknown10[i];
+    anm::QsTransform transform = pose->getBoneModelSpace(node.unknowna0);
+    transform.unknown00 = mm::Vec4(node.unknown50, 1.0f);
+    u16 parent = skeleton->unknown20[node.unknowna0];
+    if (parent != anm::Skeleton::INVALID_BONE) {
+      mm::Vec3 axis = node.unknown90;
+      axis.unknown001();
+      const anm::QsTransform &parentTransform = pose->getBoneModelSpace(parent);
+      mm::Vec3 direction = node.unknown50 - mm::Vec3(parentTransform.unknown00.x, parentTransform.unknown00.y, parentTransform.unknown00.z);
+      if (direction.unknown003()) {
+        direction = axis;
+      } else {
+        direction.unknown001();
+      }
+      mm::Quat rotation;
+      anm::TransformUtil::calcShortestRotation(axis, direction, &rotation);
+      transform.unknown10 = mm::Quat::mul(transform.unknown10, rotation);
+      node.unknown10 = transform.unknown10;
+    }
+    pose->setBoneModelSpace(node.unknowna0, transform, anm::Pose::PROPAGATE_TYPE_UNKNOWN_0);
   }
 }
 

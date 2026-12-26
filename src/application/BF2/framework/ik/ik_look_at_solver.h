@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "anm/anm_look_at_ik_solver.h"
 #include "framework/ik/ik_solver.h"
 #include "fw/fw_param_manager.h"
 #include "mm_math/mm_quat.h"
@@ -54,20 +55,12 @@ public:
   unknown002 unknown001() const { return unknown24; }
 
   u8 _34[0x40 - 0x34];
-  mm::Vec3 unknown40; // Inferred role: front of the bone, in the space of the bone; original member name unknown.
-  mm::Vec3 unknown50; // Inferred role: zero offset; original member name unknown.
-  mm::Vec3 unknown60; // Inferred role: front in model space; original member name unknown.
-  f32 unknown70;      // Inferred role: limit angle (pi); original member name unknown.
-  u8 _74[0x80 - 0x74];
-  f32 unknown80;               // Inferred role: limit angle up; original member name unknown.
-  f32 unknown84;               // Inferred role: limit angle down; original member name unknown.
-  f32 unknown88;               // Inferred role: limit angle left; original member name unknown.
-  f32 unknown8c;               // Inferred role: limit angle right; original member name unknown.
-  mm::Vec3 unknown90;          // Inferred role: up; original member name unknown.
-  mm::Vec3 unknowna0;          // Inferred role: target; original member name unknown.
-  mm::Vec3 unknownb0;          // Inferred role: unknown; original member name unknown.
-  ParamAdapter m_paramAdapter; // Inferred role: limit param; original member name unknown.
-  u16 unknownc8;               // Inferred role: bone index; original member name unknown.
+  anm::LookAtIKSolver::Limit unknown40;      // Inferred role: limit passed to the anm solver; original member name unknown.
+  anm::LookAtIKSolver::RangeLimit unknown80; // Inferred role: range limit passed to the anm solver; original member name unknown.
+  mm::Vec3 unknowna0;                        // Inferred role: target; original member name unknown.
+  mm::Vec3 unknownb0;                        // Inferred role: unknown; original member name unknown.
+  ParamAdapter m_paramAdapter;               // Inferred role: limit param; original member name unknown.
+  u16 unknownc8;                             // Inferred role: bone index; original member name unknown.
   u8 _ca[0xcc - 0xca];
   f32 unknowncc;  // Inferred role: target up ratio; original member name unknown.
   f32 unknownd0;  // Inferred role: target down ratio; original member name unknown.
@@ -78,13 +71,8 @@ public:
   f32 unknownf4;      // Inferred role: fade time; original member name unknown.
 };
 
-static_assert(offsetof(LookAtIkSolver, unknown60) == 0x60, "");
 static_assert(offsetof(LookAtIkSolver, unknown40) == 0x40, "");
-static_assert(offsetof(LookAtIkSolver, unknown50) == 0x50, "");
-static_assert(offsetof(LookAtIkSolver, unknown70) == 0x70, "");
-static_assert(offsetof(LookAtIkSolver, unknown90) == 0x90, "");
 static_assert(offsetof(LookAtIkSolver, unknown80) == 0x80, "");
-static_assert(offsetof(LookAtIkSolver, unknown8c) == 0x8c, "");
 static_assert(offsetof(LookAtIkSolver, unknowna0) == 0xa0, "");
 static_assert(offsetof(LookAtIkSolver, m_paramAdapter) == 0xc0, "");
 static_assert(offsetof(LookAtIkSolver, unknownc8) == 0xc8, "");

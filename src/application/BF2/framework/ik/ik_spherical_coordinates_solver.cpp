@@ -5,7 +5,9 @@
 #include "anm/anm_skeleton.h"
 #include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
+#include "framework/reference_frame.h"
 #include "framework/reflection.h"
+#include "fw/fw_transform.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_quat_impl_nx.h"
@@ -60,21 +62,34 @@ SphericalCoordinatesIkSolver::SphericalCoordinatesIkSolver() : m_enable(false), 
 
 SphericalCoordinatesIkSolver::~SphericalCoordinatesIkSolver() {}
 
+void SphericalCoordinatesIkSolver::solve(const UpdateInfo &info) {
+  if (!isEnable()) {
+    return;
+  }
+
+  mm::Quat rotation;
+  mm::Vec3 target = unknown003(unknown10->unknown40.unknown00, unknown10->unknown40.unknown10, unknown60, rotation);
+  rotation.unknown006(target, target);
+  anm::QsTransform transform = unknown18->getBoneModelSpace(unknown70);
+  anm::SphericalrdinatesIkSolver::solve(unknown20, target, isEnable() ? 1.0f : 0.0f, &transform);
+  unknown18->setBoneModelSpace(unknown70, transform, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);
+}
+
 void SphericalCoordinatesIkSolver::resetLimit() {
   mm::Quat rotation = unknown18->getBoneModelSpace(unknown70).unknown10;
   mm::Quat::inverse(rotation);
-  unknown20 = rotation.rotate(mm::Vec3::unitZ);
-  unknown30 = mm::Vec3::unitY;
-  unknown50 = true;
+  unknown20.fwdLS = rotation.rotate(mm::Vec3::unitZ);
+  unknown20.upAxisMS = mm::Vec3::unitY;
+  unknown20.unknown30 = true;
   resetLimitParam();
 }
 
 void SphericalCoordinatesIkSolver::resetLimitParam() {
   const AngleLimit *limit = m_paramAdapter.get<AngleLimit>();
-  unknown40 = limit->limitAngleUp * mm::DEG_TO_RAD;
-  unknown44 = limit->limitAngleDown * mm::DEG_TO_RAD;
-  unknown48 = limit->limitAngleLeft * mm::DEG_TO_RAD;
-  unknown4c = limit->limitAngleRight * mm::DEG_TO_RAD;
+  unknown20.unknown20 = limit->limitAngleUp * mm::DEG_TO_RAD;
+  unknown20.unknown24 = limit->limitAngleDown * mm::DEG_TO_RAD;
+  unknown20.unknown28 = limit->limitAngleLeft * mm::DEG_TO_RAD;
+  unknown20.unknown2c = limit->limitAngleRight * mm::DEG_TO_RAD;
 }
 
 const mm::mtl::RTTI *SphericalCoordinatesIkSolver::getRTTI() const { return &m_rtti; }

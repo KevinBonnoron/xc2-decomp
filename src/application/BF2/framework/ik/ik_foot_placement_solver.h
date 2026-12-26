@@ -66,6 +66,7 @@ public:
     FLAG_UNKNOWN_1 = 1, // Inferred role: debug draw; original name unknown.
     FLAG_UNKNOWN_2 = 2, // Inferred role: raycast up distance forced; original name unknown.
     FLAG_UNKNOWN_3 = 3, // Inferred role: raycast down distance forced; original name unknown.
+    FLAG_UNKNOWN_4 = 4, // Inferred role: placement fully weighted; original name unknown.
   };
 
   // Inferred helper: forces the raycast up distance; original name unknown.
