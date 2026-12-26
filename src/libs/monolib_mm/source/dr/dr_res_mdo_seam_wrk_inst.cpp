@@ -1011,6 +1011,82 @@ void DrResMdoSeamWrkInst::seachEtcInstPos(DrResMdoSeamParmRead *parmRead, DrMdoC
   }
 }
 
+bool DrResMdoSeamWrkInst::seachShadowInstMapRenderChild(DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl, const MdsPosRangeTreeData *tree) {
+  if (!cache.clipTest(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c)) {
+    return false;
+  }
+  u8 isRender = 0;
+  u32 childCount = tree->unknown1c;
+  if (childCount != 0) {
+    const u16 *child = reinterpret_cast<const u16 *>(unknown128->unknown00 + tree->unknown14);
+    for (u32 i = 0; i < childCount; i++) {
+      isRender |= seachShadowInstMapRenderChild(cache, ctl, unknown128->m_mdsPosRangeTreeData + *child++);
+    }
+  }
+  u32 count = tree->unknown1e;
+  if (count != 0) {
+    const u32 *index = reinterpret_cast<const u32 *>(unknown128->unknown00 + tree->unknown18);
+    mm::Mat44 matrix;
+    for (u32 i = 0; i < count; i++, index++) {
+      if (ML_BIT_TEST(unknown48, *index) != 0) {
+        continue;
+      }
+      const MdsPosKeepData *keep = unknown128->m_mdsPosKeepData + *index;
+      const mm::Mat44 &world = keep->unknown00;
+      u32 gbl = keep->unknown62;
+      if (gbl != 0 && ML_BIT_TEST(unknown40, gbl) != 0) {
+        continue;
+      }
+      f32 range = unknown80;
+      if (range >= keep->unknown4c) {
+        continue;
+      }
+      const DrMdoCtlPos::unknown018 *lodRange = unknown30 + keep->unknown5c;
+      const DrMdoCtlPos::unknown019 *lod = unknown38 + (lodRange->unknown00 & 0x0fffffff);
+      if (cache.unknown8f0 > 1) {
+        if (cache.unknown8f0 == 3) {
+          if (lodRange->unknown04 > 1u) {
+            lod += 1;
+          }
+        } else {
+          lod += lodRange->unknown04 - 1u;
+        }
+      }
+      u32 mdl = lod->unknown08;
+      if (mdl & 0x80000000) {
+        if (!isSubMdl(mdl & 0x7fffffff)) {
+          isRender = true;
+          continue;
+        }
+        f32 subRange = cache.unknown8f0 > 0 ? 0.5f : 0.0f;
+        unknown80 = subRange;
+        if ((unknown18->unknown3e & 2) != 0) {
+          if (!m_drResMdoSeamWrkInst->linkShadowRenderMdl(keep->unknown60, cache, ctl, subRange)) {
+            ML_BIT_SET(unknown48, *index);
+          } else {
+            isRender = true;
+          }
+        } else if (cache.clipTest(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c)) {
+          if (!seachShadowInstMapRenderChild(cache, ctl, unknown128->m_mdsPosRangeTreeData + unknown128->unknown10[keep->unknown60])) {
+            ML_BIT_SET(unknown48, *index);
+          } else {
+            isRender = true;
+          }
+        }
+        unknown80 = range;
+      } else if (ML_BIT_TEST(unknownd0, mdl) == 0 || ML_BIT_TEST(unknownb8, mdl) != 0) {
+        isRender = true;
+      } else if (cache.clipTest(*reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c)) {
+        const u32 *vertices = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(m_mdsSeamInstMapHead) + m_mdsSeamInstMapHead->unknown28);
+        matrix.unknown009(world, cache.unknown850);
+        ctl->renderInstShadowCacheRender(this, matrix, vertices[lod->unknown08], m_mdoWrkMatRes->m_mdsMdlTopHeader + lod->unknown08);
+        ML_BIT_SET(unknown48, *index);
+      }
+    }
+  }
+  return isRender & 1;
+}
+
 // 0x7100888b48. The id is loaded with ldrsh (0x7100888bb8) and the table indexed through an unsigned register (`ldr w8, [x8, w9, uxtw #2]`, 0x7100888bbc), so
 // it goes through a u32 local: indexing with `cache.unknown8f0` directly gives `x9, lsl #2`.
 bool DrResMdoSeamWrkInst::seachShadowInstMapRender(DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl) {
