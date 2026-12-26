@@ -17,6 +17,7 @@
 #include "battle/ui_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
+#include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_chrenparam.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
@@ -29,6 +30,7 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
+#include "mm_mtl/fixed_vector.h"
 
 namespace btl {
 
@@ -286,6 +288,53 @@ void BattleManager::CheckInBattleCharacter(gf::GF_OBJ_HANDLE *handle) {
     gf::MsgPcBattleStart message(0);
     object->sendMessage(object, message);
   }
+}
+
+bool BattleManager::CheckGameOver(const fw::UpdateInfo &updateInfo) {
+  if (!gf::GfGameManager::isPlayEvent()) {
+    if (unknown16) {
+      return true;
+    }
+    gf::GF_OBJ_HANDLE *leaderHandle = Utility::GetLeader();
+    BattleCharacter *leader = CharacterManager::get()->GetCharacterConst(leaderHandle);
+    if (leader != nullptr) {
+      if (BattleGlobal::get()->unknown65df_7 || !CharacterManager::get()->IsExistAlivePlayer()) {
+        return true;
+      }
+      if ((BattleGlobal::get()->unknown65de_0 || (leader->IsBattle() && !leader->unknownf8d_3)) && leader->IsDead(0)) {
+        if (DataManager::get()->GetPartyGauge() < 100) {
+          return true;
+        }
+        if (!leader->unknownf93_7 && leader->IsBattle()) {
+          return true;
+        }
+        unknown10 += updateInfo.unknown04;
+        if (unknown10 >= 15.0f) {
+          mm::mtl::FixedVector<u8, 90> list;
+          Utility::GetCharacterList(list, leaderHandle, Utility::CHECK_CHR_NUM_MODE_FRIEND, 26);
+          CharacterManager *manager = CharacterManager::get();
+          bool isRescue = false;
+          for (u8 id : list) {
+            if (manager->GetCharacterConst(id)->IsRescue()) {
+              isRescue = true;
+              break;
+            }
+          }
+          if (!isRescue) {
+            return true;
+          }
+        }
+      } else {
+        unknown10 = 0.0f;
+        return false;
+      }
+    } else {
+      unknown10 = 0.0f;
+      return false;
+    }
+    return false;
+  }
+  return false;
 }
 
 } // namespace btl

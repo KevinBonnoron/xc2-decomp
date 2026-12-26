@@ -65,6 +65,11 @@ public:
       unknown38 |= 0x10;
       unknown20.unknown00[4].unknown00_1 = time;
     }
+    // Inferred role: ends within a distance of the target; original name unknown.
+    void unknown005(f32 distance) {
+      unknown38 |= 0x20;
+      unknown20.unknown00[5].unknown00_1 = distance;
+    }
 
     mm::Vec3 unknown00;       // Inferred role: direction; original member name unknown.
     f32 unknown10;            // Inferred role: speed; original member name unknown.

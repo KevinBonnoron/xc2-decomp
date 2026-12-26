@@ -841,6 +841,7 @@ public:
   void WarpMirrorCopy();
   bool SetBlow(const mm::Vec3 &direction, f32 horizontalRate, f32 verticalRate, f32 time);
   f32 GetPosLandHeight(const mm::Vec3 &position, f32, f32) const;
+  int CheckHitTarget(gf::GF_OBJ_HANDLE *target, const ARTS_DATA &arts, u32 attackId, gf::GF_OBJ_HANDLE **targets, const mm::Vec3 *, const mm::Vec3 *, bool);
   void ModifyMoveData_FloatWater();
   int IsActBladeArts(int arts, bool) const;
   bool CheckInvalidSpAttack();

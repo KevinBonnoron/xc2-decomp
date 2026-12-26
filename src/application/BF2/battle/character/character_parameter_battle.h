@@ -56,9 +56,15 @@ struct FIGHT_COMBO_DATA {
 static_assert(sizeof(FIGHT_COMBO_DATA) == 0x18, "");
 
 struct ENHANCE_EFFECT_DATA {
-  u16 unknown00; // Inferred role: enhance id; original member name unknown.
-  u8 _02[0x8 - 0x2];
-  f32 unknown08; // Inferred role: value; original member name unknown.
+  u16 unknown00;      // Inferred role: enhance id; original member name unknown.
+  u16 unknown02;      // Inferred role: second value; original member name unknown.
+  u8 unknown04;       // Inferred role: kind; original member name unknown.
+  u8 unknown05;       // Inferred role: name id; original member name unknown.
+  u8 unknown06_0 : 1; // Inferred role: not applied directly; original member name unknown.
+  u8 unknown06_1 : 1; // Inferred role: shown in the UI; original member name unknown.
+  u8 unknown06_2 : 1; // Role and original member name unknown.
+  u8 unknown06_3 : 1; // Role and original member name unknown.
+  f32 unknown08;      // Inferred role: value; original member name unknown.
 };
 
 struct BUFF_DATA {
