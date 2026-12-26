@@ -52,10 +52,8 @@ f32 EffectMoveComponent::CalcFakeGravity(const mm::Vec3 &position, const mm::Vec
 
 void EffectMoveComponent::SetGravity(f32 gravity) { this->unknown84 = gravity * 0.5f; }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// User: EffectMoveComponent::UpdateHoming (0x710007d414), for the target and the way position. Forms tried without it: a plain assignment of the Vec3NA and a static_cast to const mm::Vec3 & (230 of
-// 226 instructions each).
-static inline mm::Vec3 toVec3(mm::Vec3NA vector) { return mm::Vec3(vector.x, vector.y, vector.z); }
+// Inferred role: copies a packed vector into a Vec3; original name unknown.
+static inline mm::Vec3 unknown001(mm::Vec3NA vector) { return mm::Vec3(vector.x, vector.y, vector.z); }
 
 void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
   mm::Vec3 offset;
@@ -71,15 +69,15 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
   unknown7c = param.unknown1c;
   unknown80 = 0.0f;
   unknowna5 = param.unknown39;
-  memcpy(unknown8c, param.unknown20, sizeof(unknown8c));
+  unknown8c = param.unknown20;
   unknowna4 = param.unknown38;
 
   f32 gravity;
   switch (unknowna5) {
   case MOVE_TYPE_PARABOLA: {
     unknown78 = 0.0f;
-    mm::Vec3 start = toVec3(param.unknown40_3.unknown40);
-    mm::Vec3 target = toVec3(param.unknown40_3.unknown4c);
+    mm::Vec3 start = unknown001(param.unknown40_3.unknown40);
+    mm::Vec3 target = unknown001(param.unknown40_3.unknown4c);
     gravity = CalcFakeGravity(start, target, -1.0f);
     break;
   }
@@ -87,7 +85,7 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
     gravity = 9.80665f;
     break;
   case MOVE_TYPE_LINK_OBJ: {
-    offset = toVec3(param.unknown40_1.unknown50);
+    offset = unknown001(param.unknown40_1.unknown50);
     mm::Vec3NA linkPosition = mm::Mat44::identity.unknown004();
     {
       gf::GfObjAcc acc(param.unknown40_1.unknown40);
@@ -98,7 +96,7 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
         linkPosition = transform.unknown00;
       }
     }
-    mm::Vec3 position = toVec3(linkPosition);
+    mm::Vec3 position = unknown001(linkPosition);
     mm::Vec3 direction;
     direction.x = position.x - offset.x;
     direction.y = position.y - offset.y;
@@ -197,7 +195,7 @@ void EffectMoveComponent::UpdateHoming(f32 time, f32 frame, const mm::Vec3 &posi
           }
         }
       } else {
-        target = toVec3(unknown00_0.unknown08);
+        target = unknown001(unknown00_0.unknown08);
       }
 
       f32 distance = Misc::CalcLength(position, target);
@@ -208,7 +206,7 @@ void EffectMoveComponent::UpdateHoming(f32 time, f32 frame, const mm::Vec3 &posi
         if (distance >= 15.0f) {
           if (unknown00_0.unknown2c > 0.0f) {
             unknown00_0.unknown2c -= time;
-            target = toVec3(unknown00_0.unknown14);
+            target = unknown001(unknown00_0.unknown14);
           } else {
             mm::Vec3 direction;
             Misc::CalcDirection(position, target, direction);

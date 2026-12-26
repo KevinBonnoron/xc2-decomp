@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "battle/arts_data.h"
 #include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
@@ -29,6 +30,7 @@ namespace btl {
 constexpr int ARTS_SLOT_NONE = 16;
 constexpr int DEFAULT_FADE_FRAME = 4;
 constexpr int INTERVAL_HIT_FADE_FRAME = 5;
+constexpr int WEAPON_TYPE_UNKNOWN_12 = 12; // Inferred role: weapon type whose arts do not set unknown1107_3; original name unknown.
 
 EffectObject::EffectObject() : unknownc0_0(nullptr), unknown240(0), unknown257(OBJECT_TYPE_NONE) { Initialize(0); }
 
@@ -249,6 +251,60 @@ void EffectObject::ReboundUp() {
   param.unknown004(lifeTime);
   unknown190.Initialize(param);
   unknown24c = lifeTime;
+}
+
+void EffectObject::HitOneShotProc() {
+  if (unknown258 != HIT_TYPE_ONE_SHOT || !unknownc8_0.unknown04) {
+    return;
+  }
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown48);
+  if (character == nullptr || unknown254 >= ARTS_SLOT_NONE) {
+    return;
+  }
+
+  const ARTS_SLOT_DATA &slot = character->GetArtsSlotData(unknown254, !unknown25a_2, -1);
+  ARTS_DATA arts;
+  slot.GetArtsData(arts);
+  CharacterParameter *parameter = character->GetCharacterParameter(true);
+  if (parameter != nullptr) {
+    int enhance;
+    if (!character->IsBlade() && arts.unknown02_6 == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL && !arts.unknownb8_3.unknown2b_3) {
+      ARTS_DATA buddyArts;
+      gf::GF_OBJ_HANDLE *buddyHandle = character->GetCharacterParameterConst(true)->unknown10;
+      const BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(buddyHandle);
+      if (buddy != nullptr) {
+        const CharacterParameter *buddyParameter = buddy->GetCharacterParameterConst(true);
+        if (buddyParameter != nullptr) {
+          int slotIndex = slot.unknown01_6;
+          buddyParameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(slotIndex, false)->GetArtsData(buddyArts);
+        }
+      }
+      if (buddyArts.unknown00_0 != 0) {
+        enhance = Utility::GetArtsEnhance(buddyArts, slot.unknown02_5);
+      } else {
+        enhance = Utility::GetArtsEnhance(arts, slot.unknown02_5);
+      }
+    } else {
+      enhance = Utility::GetArtsEnhance(arts, slot.unknown02_5);
+    }
+    parameter->SetAdditionalEnhance(CharacterParameter::ADD_ENHANCE_TYPE_STRENGTH_RATE, enhance);
+    parameter->unknown5e0_0 = true;
+  }
+
+  bool isEnable = unknown25a_3;
+  if (isEnable) {
+    isEnable = arts.unknown2d_0 || character->GetWeaponType(false) != WEAPON_TYPE_UNKNOWN_12;
+  }
+  character->unknown1107_3 = isEnable;
+  character->unknown1107_2 = true;
+  character->AttackProc(slot, arts, unknown255, unknown50, &unknown80, &unknown90, unknown244, unknownc8_0.unknown07);
+  character->unknown1107_2 = false;
+  character->unknown1107_3 = true;
+
+  if (parameter != nullptr) {
+    parameter->SetAdditionalEnhance(CharacterParameter::ADD_ENHANCE_TYPE_STRENGTH_RATE, 0);
+    parameter->unknown5e0_0 = false;
+  }
 }
 
 void EffectObject::UpdateHit(f32 frame, f32) {

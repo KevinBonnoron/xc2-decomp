@@ -1134,6 +1134,32 @@ inline void CharacterParameter::unknown002(ARTS_SLOT_DATA *slot, int type, int i
   }
 }
 
+void PlayerParameter::InitializeArtsPalette(int) {
+  int num = m_artsPaletteNum;
+  for (int i = 0; i < num; i++) {
+    CharacterParameter::InitializeArtsPalette(i);
+    if (m_invalidTarget) {
+      continue;
+    }
+    ARTS_PALETTE_DATA *palette = const_cast<ARTS_PALETTE_DATA *>(GetArtsPaletteDataConst(i));
+    int weapon = GetWeaponID(i);
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_ITM_PC_WPN);
+    int type = 0;
+    if (weapon != 0) {
+      type = static_cast<u8>(Bdat::getValCheck(bdat, "WpnType", weapon, 1));
+    }
+    if (type != 0) {
+      unknown002(palette->unknown001(0, true), ARTS_DATA::DATA_TYPE_DRIVER, 0, BattleGlobal::get()->GetNormalAttackArtsID(unknown24, type, 0));
+      unknown002(palette->unknown001(1, true), ARTS_DATA::DATA_TYPE_DRIVER, 1, BattleGlobal::get()->GetNormalAttackArtsID(unknown24, type, 1));
+      unknown002(palette->unknown001(2, true), ARTS_DATA::DATA_TYPE_DRIVER, 2, BattleGlobal::get()->GetNormalAttackArtsID(unknown24, type, 2));
+    } else {
+      for (int j = 0; j < 3; j++) {
+        palette->unknown001(j, true)->unknown002();
+      }
+    }
+  }
+}
+
 void PlayerParameter::InitializeAttackParam() {
   CharacterParameter::InitializeAttackParam();
   int weapon = GetWeaponID(-1);

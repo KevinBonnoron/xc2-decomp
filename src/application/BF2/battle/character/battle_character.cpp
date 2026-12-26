@@ -29,6 +29,7 @@
 #include "framework/message/message_manager.h"
 #include "framework/navi/navi_manager.h"
 #include "fw/fw_camera.h"
+#include "fw/fw_coli_check.h"
 #include "fw/fw_pad.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
@@ -2117,6 +2118,134 @@ void BattleCharacter::NotifyDirectDamage(const DIRECT_DAMAGE_DATA &data) {
     unknownf94_3 = false;
     unknownf94_4 = true;
   }
+}
+
+bool BattleCharacter::CheckValidPosition(CHECK_VALID_POS_DATA &data) const {
+  gf::GfComCollider *collider = GetObject()->getComponent<gf::GfComCollider>();
+  if (collider == nullptr) {
+    return false;
+  }
+  fw::ColiObject *coli = collider->unknown001();
+  if (coli == nullptr) {
+    return false;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return false;
+  }
+  bool isState = coli->testState(static_cast<fw::ColiState>(1));
+  if (isState) {
+    coli->clearState(static_cast<fw::ColiState>(1));
+  }
+
+  f32 ballHeight = parameter->unknown30;
+  f32 margin = parameter->unknown34;
+  f32 radius = parameter->unknown2c;
+  margin -= 0.05f;
+  radius += mm::min(radius * 0.3f, 0.5f);
+  f32 offset = radius * 1.5f + 0.01f;
+
+  fw::TColiCheckResult<256> result;
+  fw::ColiCheckConfig capsuleConfig;
+  capsuleConfig.unknown04 = 0xfffffff6;
+  capsuleConfig.unknown10 = 0;
+  fw::ColiCheckConfig lineConfig;
+  lineConfig.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+  lineConfig.unknown04 = 0x800000f0;
+  lineConfig.unknown10 = 0;
+
+  mm::Vec3 start = data.unknown20;
+  start.y += ballHeight;
+  bool isInsideLock = gf::GfGameInsideBattleLock::get()->unknown20 && unknownf8d_4;
+
+  auto checkPosition = [&](const mm::Vec3 &position, f32 distance) {
+    mm::Vec3 checkPos = position;
+    f32 top = mm::max(data.unknown44, distance);
+    f32 height = GetPosLandHeight(checkPos, top, -1.0f);
+    if (!(height > checkPos.y - 2999.0f)) {
+      return false;
+    }
+    if (fabsf(data.unknown10.y - height) >= data.unknown40) {
+      return false;
+    }
+    mm::Vec3 from = checkPos;
+    from.y = height + ballHeight;
+    if (fw::ColiCheck::testLineChara(result, from, start, lineConfig)) {
+      return false;
+    }
+    from = checkPos;
+    from.y = height + offset;
+    mm::Vec3 to = from;
+    to.y += ballHeight;
+    if (fw::ColiCheck::testCapsuleChara(result, from, to, radius, capsuleConfig)) {
+      return false;
+    }
+    if (!unknownf90_3 && height <= Misc::GetLandHeight(checkPos, top + ballHeight + 3.0f, true) - margin) {
+      return false;
+    }
+    if (isInsideLock) {
+      checkPos.y = height;
+      if (!gf::GfGameInsideBattleLock::isInside(checkPos)) {
+        return false;
+      }
+    }
+    data.unknown00 = mm::Vec3(checkPos.x, height, checkPos.z);
+    if (unknownf90_4 && isState) {
+      coli->setState(static_cast<fw::ColiState>(1));
+    }
+    return true;
+  };
+
+  if (data.unknown58 && checkPosition(data.unknown10, 0.0f)) {
+    return true;
+  }
+
+  const f32 step = data.unknown54 > 0 ? 360.0f / data.unknown54 * mm::DEG_TO_RAD : 0.0f;
+  if (data.unknown59) {
+    mm::Vec3 cross;
+    Misc::GetCrossDirection(data.unknown30, cross, Misc::CROSS_MODE_RIGHT);
+    f32 angle = 0.0f;
+    for (int i = 0; i < data.unknown54; i++) {
+      mm::Vec3 direction = data.unknown30;
+      int isOdd = i & 1;
+      if (i != 0) {
+        Misc::TurnDirectionAngle(direction, cross, isOdd == 0 ? -angle : angle, true);
+      }
+      f32 distance = data.unknown48;
+      for (int j = 0; j < data.unknown50; j++) {
+        mm::Vec3 position = direction * distance;
+        position += data.unknown10;
+        if (checkPosition(position, distance)) {
+          return true;
+        }
+        distance += data.unknown4c;
+      }
+      if (!isOdd) {
+        angle += step;
+      }
+    }
+  } else {
+    f32 distance = data.unknown48;
+    for (int j = 0; j < data.unknown50; j++) {
+      f32 angle = 0.0f;
+      for (int i = 0; i < data.unknown54; i++) {
+        f32 sin = sinf(angle);
+        f32 cos = cosf(angle);
+        mm::Vec3 position = mm::Vec3(cos, 0.0f, sin) * distance;
+        position += data.unknown10;
+        if (checkPosition(position, distance)) {
+          return true;
+        }
+        angle += step;
+      }
+      distance += data.unknown4c;
+    }
+  }
+
+  if (unknownf90_4 && isState) {
+    coli->setState(static_cast<fw::ColiState>(1));
+  }
+  return false;
 }
 
 void BattleCharacter::StrikeDamageProc() {

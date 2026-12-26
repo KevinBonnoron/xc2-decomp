@@ -331,9 +331,9 @@ public:
   s16 m_invalidTarget : 1;     // Signed: BattleCharacter::SetUpperCollisionPriority adds it as -1.
   u8 unknown5df_3 : 1;         // Inferred role: cool time enabled; original member name unknown.
   u8 : 2;
-  u8 unknown5df_6 : 1; // Inferred role: ignore buddy; original member name unknown.
-  u8 unknown5df_7 : 1; // Inferred role: debuff flag; original member name unknown.
-  u8 : 1;
+  u8 unknown5df_6 : 1;         // Inferred role: ignore buddy; original member name unknown.
+  u8 unknown5df_7 : 1;         // Inferred role: debuff flag; original member name unknown.
+  u8 unknown5e0_0 : 1;         // Inferred role: set while an effect attacks with the enhance of the arts; original member name unknown.
   u8 unknown5e0_1 : 1;         // Inferred role: overwrite fight combo; original member name unknown.
   mutable u8 unknown5e0_2 : 1; // Inferred role: initialized enhance; original member name unknown.
 };

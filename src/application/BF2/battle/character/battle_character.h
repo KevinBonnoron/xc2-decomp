@@ -1012,7 +1012,7 @@ public:
   u64 unknownf8d_1 : 1; // Role and original member name unknown.
   u64 unknownf8d_2 : 1; // Role and original member name unknown.
   u64 unknownf8d_3 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf8d_4 : 1; // Inferred role: keep the position inside the battle lock; original member name unknown.
   u64 unknownf8d_5 : 1; // Inferred role: warp pending; original member name unknown.
   u64 unknownf8d_6 : 1; // Role and original member name unknown.
   u64 unknownf8d_7 : 1; // Role and original member name unknown.
