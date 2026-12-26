@@ -38,8 +38,8 @@ struct FIGHT_COMBO_DATA {
     unknown02 = 0;
     unknown04 = 0;
     unknown08 = 0.0f;
-    unknown0c = 0;
-    unknown10 = 0;
+    unknown0c = 0.0f;
+    unknown10 = 0.0f;
     unknown14 = 0.0f;
   }
 
@@ -48,8 +48,8 @@ struct FIGHT_COMBO_DATA {
   u16 unknown02; // Inferred role: base value; original member name unknown.
   u32 unknown04; // Role and original member name unknown.
   f32 unknown08; // Inferred role: rest time; original member name unknown.
-  u32 unknown0c; // Role and original member name unknown.
-  u32 unknown10; // Role and original member name unknown.
+  f32 unknown0c; // Role and original member name unknown.
+  f32 unknown10; // Role and original member name unknown.
   f32 unknown14; // Role and original member name unknown.
 };
 
@@ -188,7 +188,7 @@ public:
   u32 CalcDamageArmor(u32 damage);
   void AddHP(int value);
   const FIGHT_COMBO_DATA *GetFightComboDataConst() const;
-  void SetFightCombo(int combo, int unknown, u32 attribute);
+  bool SetFightCombo(int combo, int id, u32 value);
   u32 GetLevel() const;
   f32 GetBuffEffect(int buff) const;
   bool IsBuffInfinite(int buff) const;
@@ -487,8 +487,8 @@ public:
   u8 m_alwaysKakusei : 1;
   u8 m_invalidTarget : 1;
   u8 m_invalidWarp : 1;
-  u8 m_levelDiffDamageCorrect : 1;
-  u8 m_fallDeadDrop : 1;
+  bool m_levelDiffDamageCorrect : 1;
+  bool m_fallDeadDrop : 1;
 };
 
 static_assert(offsetof(EnemyParameter, m_artsPaletteData) == 0x5e8, "");

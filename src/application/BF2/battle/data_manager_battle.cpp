@@ -1,17 +1,25 @@
 #include "battle/data_manager_battle.h"
 
 #include "battle/battle_global.h"
+#include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/elemental_combo_manager.h"
 #include "battle/misc_battle.h"
+#include "battle/talk_manager_battle.h"
 #include "battle/utility_battle.h"
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/menu/object/gf_menu_obj_party_status.h"
 #include "gf/object/gf_obj_handle.h"
+#include "ml/rand.h"
+#include "mm_math/mm_vec3.h"
 
 namespace btl {
 
@@ -112,6 +120,94 @@ void DataManager::UpdateCacheID(const ARTS_DATA *cache) const {
     unknown002(unknownec00, unknownec28, cache, age);
     break;
   }
+}
+
+void DataManager::SetPartyGauge(int partyGauge, bool isNotify) {
+  if (ChainAttackManager::get()->IsProc(false) && !ChainAttackManager::get()->IsResult()) {
+    return;
+  }
+  if (BattleGlobal::get()->IsGameOver()) {
+    return;
+  }
+
+  int current = gf::GfGameParty::getPartyGauge();
+  if (partyGauge <= 0) {
+    partyGauge = 0;
+    if (unknown1328c < 0.0f) {
+      unknown1328c = 0.0f;
+    }
+  } else if (partyGauge >= 300) {
+    if (unknown1328c > 0.0f) {
+      unknown1328c = 0.0f;
+    }
+    partyGauge = 300;
+  }
+
+  gf::GfGameParty::setPartyGauge(partyGauge);
+  if (isNotify && partyGauge > current && !ChainAttackManager::get()->IsProc(false)) {
+    int stage;
+    for (stage = 3; stage > 0; stage--) {
+      if (partyGauge >= stage * 100 && current < stage * 100) {
+        break;
+      }
+    }
+    if (stage > 0) {
+      gf::GF_OBJ_HANDLE *leaderHandle = Utility::GetLeader();
+      BattleCharacter *leader = CharacterManager::get()->GetCharacterConst(leaderHandle);
+      if (leader != nullptr && leader->IsBattle() && !leader->IsDead(0)) {
+        TalkManager::get()->NotifyTrigger(leader->unknownf7d, TalkManager::TRIGGER_UNKNOWN_10, stage, 0);
+      }
+    }
+    if (partyGauge >= 300 && Utility::IsSatisfyCondition(2)) {
+      TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_4, 4, 0);
+    }
+  }
+}
+
+void DataManager::SetElementalEffect(int effect, int id) {
+  if (effect != 0) {
+    CharacterManager *manager = CharacterManager::get();
+    BattleCharacter *character = manager->GetCharacterConst(id);
+    if (character == nullptr || !character->IsEnemy()) {
+      return;
+    }
+    f32 rate = character->GetFriendEnhanceRate(160, false);
+    if (!(rate > 0.0f && ml::mtRandf1() <= rate)) {
+      unknown132a3 = effect;
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTAL_EFFECT);
+      mm::mtl::FixedVector<u8, 90> list;
+      Utility::GetCharacterList(list, character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, 11);
+      if (list.empty()) {
+        return;
+      }
+      bool isFound = false;
+      for (u8 targetId : list) {
+        BattleCharacter *target = manager->GetCharacterConst(targetId);
+        if (target != nullptr) {
+          target->CreateElementalEffect(effect);
+          u8 name = Bdat::getValCheck(bdat, "Name", effect, 1);
+          isFound = true;
+          if (name) {
+            u32 textId = name;
+            gf::GfMenuObjDamageBuff::OpenParam param;
+            param.unknown00 = 1;
+            param.unknown04 = 0;
+            param.unknown10 = gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTALEFFECT_MS);
+            param.unknown18 = textId;
+            param.unknown20 = target->unknown10;
+            param.unknown20.y += target->GetCharacterParameterConst(true)->unknown38;
+            gf::GfMenuObjDamageBuff::open(param);
+          }
+        }
+      }
+      if (isFound) {
+        u8 se = Bdat::getValCheck(bdat, "SE", effect, 1);
+        character->PlaySE(BTL_SE_HIT, se, nullptr, true);
+      }
+      return;
+    }
+  }
+  unknown132a3 = 0;
 }
 
 f32 DataManager::GetPouchBuffParam(int type, int pouch) const {

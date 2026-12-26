@@ -1307,3 +1307,10 @@ of the anm IK solvers gave eight names that way.
 - **A value stored again unchanged in its spill slot** is a variable carried around the loop: declared before it and assigned in the arm of the first turn.
 - **Compare the arguments of every call before the registers.** In a long draft a wrong variable hides among the register rows; the original itself passes a wrong height once in `setupMemBuff`.
 - **`bl` + `ret` where a tail call is possible** means that the caller and the callee have different return attributes: one returns a pointer, the other a reference.
+- **A case can own its tail.** When one case ends with all its loads before its stores, and the other cases branch into the middle of that block, each case wrote the tail itself (`flag.set(...); return;`) and the compiler merged the copies
+  after the first scheduling pass. This closed `event::CharaObj::initModel` (927), one row off for weeks.
+- **A callee of the same unit which ignores a parameter** makes its callers drop that argument. When the game's callers still set the register, the callee was `inline` (`btl::BattleCharacter::SetAnimation`, decision 60).
+- **The function-local statics of a unit are merged into one block.** A function with a guarded static can match only once a later one exists in the same unit (`TurnDirection` needed `SendPowerProc`).
+- **A constructor which stores a whole word over unnamed bits** names them: they are a member initialised to 0 (`btl::EnemyParameter`).
+- **`FixedVector` of bytes keeps its elements in a struct**, like the 2 and 4 byte ones: the address of the first element is then built before the test of the size (`btl::CharacterManager::UpdateProc`).
+- **`const T data; member = data;` is not `member = T();`** when `T` holds an `mm::Vec3`: the second goes through the move assignment and its self test.

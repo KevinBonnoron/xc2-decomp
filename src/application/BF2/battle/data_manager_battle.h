@@ -103,7 +103,8 @@ public:
   GROUP_DATA unknown10758[38];                                           // Inferred role: character groups; original member name unknown.
   ENEMY_GROUP_DATA unknown12e88[35];                                     // Inferred role: enemy groups; original member name unknown.
   POUCH_BUFF_DATA unknown131d0[3];                                       // Inferred role: pouch buffs; original member name unknown.
-  u8 _13284[0x13290 - 0x13284];
+  u8 _13284[0x1328c - 0x13284];
+  f32 unknown1328c;                    // Inferred role: party gauge fraction; original member name unknown.
   gf::GfMenuCallContext *unknown13290; // Inferred role: combo request context; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown13298;     // Inferred role: permit target; original member name unknown.
   s8 unknown132a0;                     // Inferred role: permit party; original member name unknown.

@@ -13,6 +13,7 @@
 #include "battle/data_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
+#include "battle/talk_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
 #include "fw/fw_update_info.h"
@@ -24,6 +25,7 @@
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
@@ -32,6 +34,7 @@
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_math.h"
@@ -1226,6 +1229,64 @@ void EnemyParameter::Update(const fw::UpdateInfo &updateInfo, bool isUpdateHate)
   CharacterParameter::Update(updateInfo, false);
 }
 
+void EnemyParameter::Initialize(gf::GF_OBJ_HANDLE *handle) {
+  CharacterParameter::Initialize(handle);
+  bool isEnemyBlade = false;
+  {
+    gf::GfObjAcc acc(handle);
+    if (acc.isEnemyBlade()) {
+      CharacterParameter::m_invalidTarget = true;
+      isEnemyBlade = true;
+    }
+  }
+  gf::GF_OBJ_HANDLE *buddy = gf::GfMountManager::getHandle(handle, static_cast<gf::GFATTACH>(0), static_cast<gf::OPTMNT>(isEnemyBlade ? 1 : 3));
+  bool isIgnoreBuddy = true;
+  if (buddy != gf::unknown020) {
+    isIgnoreBuddy = !CharacterParameter::m_invalidTarget && unknown10 != gf::unknown020 && gf::GfDataBlade::isDummyBlade(gf::GfBdatChrEnArrange::get()->getChrEnArrangeBladeID(unknown24));
+  }
+  if (buddy == handle) {
+    buddy = gf::unknown020;
+    isIgnoreBuddy = true;
+  }
+  SetBuddy(buddy, isIgnoreBuddy);
+  const gf::SDataEnemy *data;
+  {
+    gf::DataParamAcc acc(unknown08);
+    data = acc.getSDataEnemy();
+  }
+  u32 enemy = unknown24;
+  u32 resource = data->unknown44;
+  gf::GfBdatRsc *rsc = gf::GfBdatRsc::get();
+  unknown5a8_4 = rsc->getRscEnTypeFamily(resource);
+  unknown5a7_6 = rsc->getRscEnMaterial(resource);
+  gf::GfBdatChrEnArrange *arrange = gf::GfBdatChrEnArrange::get();
+  m_invalidTarget = isEnemyBlade || arrange->isChrEnArrangeFlagNoTarget(enemy);
+  m_invalidHikariSp = arrange->isChrEnArrangeFlagHikariSP4(enemy);
+  m_alwaysKakusei = arrange->isChrEnArrangeFlagHomuri(enemy);
+  m_child = arrange->isChrEnArrangeFlagChild(enemy);
+  m_invalidWarp = arrange->isChrEnArrangeFlagNoWarp(enemy);
+  m_levelDiffDamageCorrect = !arrange->isChrEnArrangeFlagIgnoreLevPow(enemy);
+  m_fallDeadDrop = !arrange->isChrEnArrangeFlagSalvage(enemy);
+  if (isEnemyBlade) {
+    int blade = arrange->getChrEnArrangeBladeID(enemy);
+    int set = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_CHR_BL), "BKLSet", blade, 2));
+    unknown5a0 = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_KIZUNA_LINK_SET), "KizunaLink1", set, 2);
+  }
+  {
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_CHR_EN_PARAM);
+    gf::DataParamAcc acc(unknown08);
+    u16 aura = Bdat::getValCheck(bdat, "Aura", acc.getBdatIdEnParam(), 2);
+    unknown85c = -1.0f;
+    m_angryAttr = 0xff;
+    unknown86b = 0;
+    m_angryAuraID = aura;
+    m_angry = false;
+  }
+  m_deadSEID = rsc->getRscEnDeadSeNum(resource);
+  m_eatTarget = rsc->isRscEnFlagBait(resource);
+  m_overwriteAttr = 9;
+}
+
 void EnemyParameter::InitializeArtsPalette(int index) {
   CharacterParameter::InitializeArtsPalette(index);
   if (CharacterParameter::m_invalidTarget) {
@@ -1535,6 +1596,96 @@ void CharacterParameter::ResetEnhance(bool isAll) {
     ResetSpecialEnhanceRate(isAll);
     unknown5e0_2 = false;
   }
+}
+
+bool CharacterParameter::SetFightCombo(int combo, int id, u32 value) {
+  bool isUnite;
+  if (combo == 0) {
+    unknownc0.unknown001();
+    isUnite = false;
+  } else if (GetFightComboDataConst()->unknown00 != combo) {
+    if (unknown5e0_1) {
+      int overwrite = unknownd8.unknown00;
+      if (overwrite != 0 && overwrite <= combo) {
+        unknownd8.unknown001();
+        unknown5e0_1 = false;
+      }
+    }
+    unknownc0.unknown00 = combo;
+    unknownc0.unknown01 = id;
+    unknownc0.unknown04 = value;
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO);
+    unknownc0.unknown02 = Bdat::getValCheck(bdat, "BaseNum", combo, 2);
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(id);
+    if (combo == 4) {
+      unknownc0.unknown02 = static_cast<int>(unknownc0.unknown08 * 3.0f) + unknownc0.unknown02;
+      if (character != nullptr) {
+        unknownc0.unknown02 += static_cast<int>(character->SatisfyEnhanceCondition(54, 0, 0.0f, nullptr, true));
+      }
+      unknownc0.unknown08 = 1800.0f;
+      unknownc0.unknown14 = 0.0f;
+    } else {
+      f32 time = static_cast<u16>(Bdat::getValCheck(bdat, "BaseTime", combo, 2));
+      unknownc0.unknown08 = time;
+      unknownc0.unknown14 = time;
+      if (character != nullptr) {
+        int enhance = combo == 1 ? 71 : combo == 2 ? 72 : 73;
+        f32 bonus = character->SatisfyEnhanceCondition(enhance, 0, 0.0f, nullptr, true) * unknownc0.unknown08;
+        f32 add = unknownc0.unknown14 > bonus ? bonus : unknownc0.unknown14;
+        unknownc0.unknown14 -= add;
+        unknownc0.unknown08 += add;
+      }
+      if (combo == 1 && IsEnemyParameter()) {
+        BattleGlobal::get()->Tutorial(static_cast<BTL_TUTORIAL_COND>(12), 0, nullptr);
+      }
+    }
+    unknownc0.unknown0c = unknownc0.unknown08;
+    unknownc0.unknown10 = 1.0f;
+    if (character != nullptr) {
+      character->AchieveCondition(4, 0);
+      int gauge = 0;
+      switch (combo) {
+      case 1:
+        gauge = 7;
+        break;
+      case 2:
+        gauge = 8;
+        break;
+      case 3:
+        gauge = 9;
+        break;
+      case 4:
+        character->AchieveCondition(5, 0);
+        break;
+      }
+      if (gauge != 0) {
+        character->FluctuatePartyGauge(gauge);
+      }
+      if (character->IsDriver()) {
+        const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+        if (parameter != nullptr) {
+          BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+          if (buddy != nullptr) {
+            buddy->NotifyBuddyFightCombo(unknown08, combo);
+          }
+        }
+      }
+    }
+    if (!m_invalidTarget && unknown10 != gf::unknown020) {
+      BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(unknown10);
+      if (buddy != nullptr) {
+        buddy->NotifyBuddySufferFightCombo(id, combo);
+      }
+    }
+    isUnite = CheckUniteCombo(id, true);
+    bool isNarration = combo == 3 && !isUnite;
+    if (isNarration && IsEnemyParameter()) {
+      TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_4, 0, 0);
+    }
+  } else {
+    isUnite = false;
+  }
+  return isUnite;
 }
 
 void CharacterParameter::BattleEndInitialize() {

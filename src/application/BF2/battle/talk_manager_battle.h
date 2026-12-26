@@ -1,10 +1,12 @@
 #pragma once
+#include <stddef.h>
+
 #include "battle/character/character_manager_battle.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
-#include <stddef.h>
 
 namespace fw {
 struct UpdateInfo;
@@ -22,6 +24,7 @@ public:
   enum TRIGGER {
     TRIGGER_UNKNOWN_36 = 36, // Inferred role: raised by AI_ChainAttack when the chain attack starts; original name unknown.
     TRIGGER_STRIKE_DAMAGE = 20,
+    TRIGGER_UNKNOWN_10 = 10, // Inferred role: the party gauge reaches a new stage; original name unknown.
     TRIGGER_UNKNOWN_1C = 28, // Inferred role: blade guard, one less for a player; original name unknown.
     TRIGGER_ENEMY_WIN = 26,
     TRIGGER_UNKNOWN_2B = 43, // Inferred role: first of three triggers raised when the character gets the hate, one per custom voice slot; original name unknown.
@@ -51,6 +54,9 @@ public:
     u32 unknown11_5 : 7;              // Inferred role: id; original member name unknown.
     u32 unknown12_4 : 8;              // Inferred role: priority; original member name unknown.
     u32 unknown14;                    // Role and original member name unknown.
+
+    // Inferred role: clears the voice; original name unknown.
+    void unknown007() { *this = CHR_VOICE_DATA{gf::unknown020, nullptr, 0, 0, 0, 0, 0x5a5a5a5a}; }
   };
 
   // Inferred role: a waiting talk; original type name unknown.
@@ -60,9 +66,8 @@ public:
     u8 _03[0x4 - 0x3];
   };
 
-  // Inferred role: a queued voice; original type name unknown.
-  struct unknown002 {
-    u32 unknown00; // Role and original member name unknown.
+  struct CHR_INTERVAL_DATA {
+    f32 unknown00; // Inferred role: rest time; original member name unknown.
     u32 unknown04; // Role and original member name unknown.
   };
 
@@ -108,14 +113,19 @@ public:
     return nullptr;
   }
 
+  void RegisterNextVoice(const CHR_VOICE_DATA &data);
   bool RegisterTalk(int id, int voice, int type, int group, int, int, bool);
 
   mm::mtl::FixedVector<CHR_VOICE_DATA, CHARACTER_COUNT> unknown08; // Inferred role: registered voices; original member name unknown.
   mm::mtl::FixedVector<unknown001, 4> unknown880;                  // Inferred role: waiting talks; original member name unknown.
-  mm::mtl::FixedList<unknown002, 200> unknown898;                  // Inferred role: queued voices; original member name unknown.
-  u8 unknown12d8[0x14dc - 0x12d8];                                 // Role and original member name unknown.
+  mm::mtl::FixedList<CHR_INTERVAL_DATA, 200> unknown898;           // Inferred role: rest times of the characters; original member name unknown.
+  f32 unknown12d8[52];                                             // Inferred role: rest time of each trigger; original member name unknown.
+  f32 unknown13a8[77];                                             // Inferred role: rest time of each voice group; original member name unknown.
   u16 unknown14dc[77];                                             // Inferred role: group tops; original member name unknown.
-  u8 unknown1576[0x157a - 0x1576];                                 // Role and original member name unknown.
+  bool unknown1576;                                                // Role and original member name unknown.
+  bool unknown1577;                                                // Inferred role: one of the first two triggers was raised; original member name unknown.
+  bool unknown1578;                                                // Inferred role: a trigger rest time runs; original member name unknown.
+  bool unknown1579;                                                // Inferred role: a voice group rest time runs; original member name unknown.
 };
 
 static_assert(offsetof(TalkManager::CHR_VOICE_DATA, unknown08) == 0x8, "");

@@ -1,5 +1,6 @@
 #include "battle/effect/effect_manager_battle.h"
 
+#include "fw/fw_update_info.h"
 #include "gf/gf_allocator.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 
@@ -34,6 +35,50 @@ void EffectManager::DeleteAllEffect() {
     data.unknown261 = false;
     data.unknown00.Initialize(0);
     it = unknownf3d0.erase(it);
+  }
+}
+
+void EffectManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  for (auto it = unknownf3d0.begin(); it != unknownf3d0.end();) {
+    EFFECT_DATA &data = unknown10[(*it).unknown04];
+    data.unknown00.Update(updateInfo);
+    if (data.unknown00.IsEnd()) {
+      data.unknown261 = false;
+      data.unknown00.Initialize(0);
+      it = unknownf3d0.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  for (auto it = unknown10f80.begin(); it != unknown10f80.end();) {
+    REGISTER_DATA &data = unknownf900[(*it).unknown00];
+    data.unknowna4 -= updateInfo.unknown04;
+    while (data.unknownaf < data.unknownae && data.unknowna4 <= 0.0f) {
+      for (int i = 0; i < data.unknownb0; i++) {
+        u32 id = CreateEffect(EXCLUSION_TYPE_UNKNOWN_0);
+        if (id == 0) {
+          break;
+        }
+        EffectObject *effect = GetEffect(id);
+        if (effect == nullptr) {
+          break;
+        }
+        effect->SetObject(data.unknown00, data.unknown58.c_str(), data.unknown80, nullptr, &data.unknown90);
+        effect->unknown48 = data.unknown48;
+        effect->SetArtsData(data.unknownac, data.unknownad, data.unknownb1, data.unknowna8);
+        effect->unknown50 = data.unknown50;
+        effect->SetOneShotHitData(0.0f, true);
+      }
+      data.unknowna4 += data.unknowna0;
+      data.unknownaf++;
+    }
+    if (data.unknownaf >= data.unknownae) {
+      data.unknownb2 = false;
+      it = unknown10f80.erase(it);
+    } else {
+      ++it;
+    }
   }
 }
 

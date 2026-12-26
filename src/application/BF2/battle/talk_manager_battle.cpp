@@ -1,7 +1,9 @@
 #include "battle/talk_manager_battle.h"
 
+#include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
 #include "bdat.h"
+#include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_voice.h"
@@ -14,7 +16,7 @@ namespace btl {
 
 static const int s_bdatDefs[TalkManager::VOICE_TYPE_COUNT] = {-1, gf::BDAT_VO_BATTLE_DRIVER, gf::BDAT_VO_BATTLE_BLADE, gf::BDAT_VO_BATTLE_ENEMY, gf::BDAT_VO_WIN_SP};
 
-TalkManager::TalkManager() : unknown12d8(), unknown14dc(), unknown1576() {}
+TalkManager::TalkManager() : unknown12d8(), unknown13a8(), unknown14dc(), unknown1576(false), unknown1577(false), unknown1578(false), unknown1579(false) {}
 
 TalkManager::~TalkManager() {}
 
@@ -151,6 +153,55 @@ void TalkManager::StartBattleCallback() {
 }
 
 void TalkManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
+
+void TalkManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  f32 time = updateInfo.unknown04;
+  if (unknown1578) {
+    bool isRest = false;
+    for (int i = 1; i < 52; i++) {
+      f32 rest = unknown12d8[i] - time;
+      unknown12d8[i] = rest > 0.0f ? rest : 0.0f;
+      isRest |= rest > 0.0f;
+    }
+    unknown1578 = isRest;
+  }
+  if (unknown1579) {
+    bool isRest = false;
+    for (int i = 1; i < 77; i++) {
+      f32 rest = unknown13a8[i] - time;
+      unknown13a8[i] = rest > 0.0f ? rest : 0.0f;
+      isRest |= rest > 0.0f;
+    }
+    unknown1579 = isRest;
+  }
+
+  for (auto it = unknown898.begin(); it != unknown898.end();) {
+    CHR_INTERVAL_DATA &data = *it;
+    f32 rest = data.unknown00 - time;
+    if (rest <= 0.0f) {
+      it = unknown898.erase(it);
+    } else {
+      data.unknown00 = rest;
+      ++it;
+    }
+  }
+
+  for (auto it = unknown08.begin(); it != unknown08.end();) {
+    gf::GAME_VOICE_HANDLE *voice = it->unknown08;
+    int result = gf::GfGameVoice::getResult(voice);
+    if (result != 2) {
+      if (BattleGlobal::get()->IsEnableBattle() && (result == 6 || result == 3)) {
+        RegisterNextVoice(*it);
+      }
+      if (it->unknown08 == voice) {
+        it->unknown007();
+        it = unknown08.erase(it);
+        continue;
+      }
+    }
+    ++it;
+  }
+}
 
 bool TalkManager::CheckPriority(gf::GF_OBJ_HANDLE *handle, int priority, bool isExcludeSame) const { return CheckPriority(GetRegisterDataConst(handle), priority, isExcludeSame); }
 
