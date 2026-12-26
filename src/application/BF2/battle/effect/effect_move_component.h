@@ -140,22 +140,22 @@ public:
       f32 unknown00; // Inferred role: time; original member name unknown.
     } unknown00_2;   // Inferred role: up move parameters; original member name unknown.
   };
-  mm::Vec3 unknown40;       // Inferred role: move; original member name unknown.
-  mm::Vec3 unknown50;       // Inferred role: direction; original member name unknown.
-  f32 unknown60;            // Inferred role: time; original member name unknown.
-  f32 unknown64;            // Inferred role: distance; original member name unknown.
-  f32 unknown68;            // Inferred role: distance XZ; original member name unknown.
-  f32 unknown6c;            // Inferred role: speed; original member name unknown.
-  f32 unknown70;            // Inferred role: speed max; original member name unknown.
-  f32 unknown74;            // Inferred role: speed rate; original member name unknown.
-  f32 unknown78;            // Inferred role: acceleration; original member name unknown.
-  f32 unknown7c;            // Inferred role: acceleration delay; original member name unknown.
-  f32 unknown80;            // Inferred role: acceleration time; original member name unknown.
-  f32 unknown84;            // Inferred role: gravity; original member name unknown.
-  f32 unknown88;            // Inferred role: gravity time; original member name unknown.
-  END_PARAM_LIST unknown8c; // Inferred role: end conditions; original member name unknown.
-  u8 unknowna4;             // Inferred role: end flags; original member name unknown.
-  u8 unknowna5;             // Inferred role: move type; original member name unknown.
+  mm::Vec3 unknown40;               // Inferred role: move; original member name unknown.
+  mm::Vec3 unknown50;               // Inferred role: direction; original member name unknown.
+  f32 unknown60;                    // Inferred role: time; original member name unknown.
+  f32 unknown64;                    // Inferred role: distance; original member name unknown.
+  f32 unknown68;                    // Inferred role: distance XZ; original member name unknown.
+  f32 unknown6c;                    // Inferred role: speed; original member name unknown.
+  f32 unknown70;                    // Inferred role: speed max; original member name unknown.
+  f32 unknown74;                    // Inferred role: speed rate; original member name unknown.
+  f32 unknown78;                    // Inferred role: acceleration; original member name unknown.
+  f32 unknown7c;                    // Inferred role: acceleration delay; original member name unknown.
+  f32 unknown80;                    // Inferred role: acceleration time; original member name unknown.
+  f32 unknown84;                    // Inferred role: gravity; original member name unknown.
+  f32 unknown88;                    // Inferred role: gravity time; original member name unknown.
+  mutable END_PARAM_LIST unknown8c; // Inferred role: end conditions; original member name unknown.
+  u8 unknowna4[1];                  // Inferred role: end flags; original member name unknown.
+  u8 unknowna5;                     // Inferred role: move type; original member name unknown.
 };
 
 static_assert(sizeof(EffectMoveComponent::MOVE_PARAM) == 0x70, "");

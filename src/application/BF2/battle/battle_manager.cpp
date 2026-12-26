@@ -17,6 +17,7 @@
 #include "battle/ui_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
+#include "framework/framework.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_chrenparam.h"
 #include "gf/data/gf_bdat_id.h"
@@ -25,6 +26,7 @@
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_target.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
+#include "gf/gf_allocator.h"
 #include "gf/object/component/pc/gf_pc_property_battle.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
@@ -36,7 +38,71 @@ namespace btl {
 
 constexpr int ENEMY_GROUP_ENEMY_COUNT = 8;
 
+BattleManager::BattleManager(const gf::GfSetupParam &param) : unknown10(0.0f), unknown14(false), unknown15(true), unknown16(false), unknown17(false) { Initialize(param); }
+
+void BattleManager::build(const gf::GfSetupParam &param) {
+  // __LINE__ must be 106 as in the original file: it is an argument of operator new.
+#line 106
+  new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BattleManager(param);
+}
+
 BattleManager::~BattleManager() { ; }
+
+void BattleManager::Initialize(const gf::GfSetupParam &) {
+  gf::GfEvent::addEventCallback(this);
+  BattleGlobal::Create();
+  BtlSystemBalanceAccess::Create();
+  CharacterManager::Create();
+  DataManager::Create();
+  BladeArtsManager::Create();
+  BladeChangeManager::Create();
+  SpAttackManager::Create();
+  ChainAttackManager::Create();
+  HateRingManager::Create();
+  EffectManager::Create();
+  TalkManager::Create();
+  UIManager::Create();
+  ai::AiManager::get().init();
+  unknown14 = true;
+  unknown15 = true;
+}
+
+void BattleManager::update(const fw::UpdateInfo &updateInfo) {
+  fw::UpdateInfo info = updateInfo;
+  if (!BattleGlobal::get()->unknown65e2_0) {
+    f32 speed = fw::Framework::getLayerUpdateSpeed(4);
+    info.unknown04 *= speed;
+    info.unknown08 = speed * info.unknown08;
+  } else {
+    info.unknown04 = 0.0f;
+    info.unknown08 = 0.0f;
+  }
+
+  BattleManager::get()->Update(info);
+  DataManager::PreUpdate(info);
+  UIManager::PreUpdate(info);
+  BattleGlobal::PreUpdate(info);
+  CharacterManager::PreUpdate(info);
+  BladeArtsManager::PreUpdate(info);
+  BladeChangeManager::PreUpdate(info);
+  SpAttackManager::PreUpdate(info);
+  ChainAttackManager::PreUpdate(info);
+  HateRingManager::PreUpdate(info);
+  EffectManager::PreUpdate(info);
+  TalkManager::PreUpdate(info);
+  DataManager::Update(info);
+  UIManager::Update(info);
+  BattleGlobal::Update(info);
+  CharacterManager::Update(info);
+  BladeArtsManager::Update(info);
+  BladeChangeManager::Update(info);
+  SpAttackManager::Update(info);
+  ChainAttackManager::Update(info);
+  HateRingManager::Update(info);
+  EffectManager::Update(info);
+  TalkManager::Update(info);
+  ai::AiManager::get().update(info);
+}
 
 void BattleManager::Finalize() {
   ai::AiManager::get().destroy();

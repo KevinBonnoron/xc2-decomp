@@ -1,12 +1,14 @@
 #pragma once
+#include <stddef.h>
+
 #include "battle/arts_data.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/group_data.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
-#include <stddef.h>
 
 namespace fw {
 struct UpdateInfo;
@@ -29,6 +31,13 @@ public:
     bool unknown10;               // Inferred role: leader released; original member name unknown.
     bool unknown11;               // Inferred role: member released; original member name unknown.
     u8 _12[0x18 - 0x12];
+
+    ENEMY_GROUP_DATA() {
+      unknown08 = gf::unknown020;
+      unknown00 = gf::unknown020;
+      unknown11 = false;
+      unknown10 = false;
+    }
   };
 
   enum POUCH_BUFF_TYPE {
@@ -74,6 +83,7 @@ public:
   void SetElementalEffect(int effect, int character);
   void DeleteElementalEffect();
   void RequestPermit(int party, gf::GF_OBJ_HANDLE *target);
+  void UpdatePartyGauge(f32 time);
   void UpdatePouchBuff(f32 time);
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
@@ -105,17 +115,19 @@ public:
   GROUP_DATA unknown10758[38];                                           // Inferred role: character groups; original member name unknown.
   ENEMY_GROUP_DATA unknown12e88[35];                                     // Inferred role: enemy groups; original member name unknown.
   POUCH_BUFF_DATA unknown131d0[3];                                       // Inferred role: pouch buffs; original member name unknown.
-  u8 _13284[0x1328c - 0x13284];
-  f32 unknown1328c;                    // Inferred role: party gauge fraction; original member name unknown.
-  gf::GfMenuCallContext *unknown13290; // Inferred role: combo request context; original member name unknown.
-  gf::GF_OBJ_HANDLE *unknown13298;     // Inferred role: permit target; original member name unknown.
-  s8 unknown132a0;                     // Inferred role: permit party; original member name unknown.
-  u8 unknown132a1;                     // Inferred role: permit combo id; original member name unknown.
-  u8 unknown132a2;                     // Inferred role: permit combo stage; original member name unknown.
-  u8 unknown132a3;                     // Inferred role: elemental effect id; original member name unknown.
-  u8 _132a4[0x132a5 - 0x132a4];
-  bool unknown132a5[3]; // Inferred role: special effects; original member name unknown.
-  bool unknown132a8;    // Inferred role: permit canceled; original member name unknown.
+  f32 unknown13284;                                                      // Role and original member name unknown.
+  f32 unknown13288;                                                      // Role and original member name unknown.
+  f32 unknown1328c;                                                      // Inferred role: party gauge fraction; original member name unknown.
+  gf::GfMenuCallContext *unknown13290;                                   // Inferred role: combo request context; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown13298;                                       // Inferred role: permit target; original member name unknown.
+  s8 unknown132a0;                                                       // Inferred role: permit party; original member name unknown.
+  u8 unknown132a1;                                                       // Inferred role: permit combo id; original member name unknown.
+  u8 unknown132a2;                                                       // Inferred role: permit combo stage; original member name unknown.
+  u8 unknown132a3;                                                       // Inferred role: elemental effect id; original member name unknown.
+  u8 unknown132a4;                                                       // Role and original member name unknown.
+  bool unknown132a5[3];                                                  // Inferred role: special effects; original member name unknown.
+  bool unknown132a8;                                                     // Inferred role: permit canceled; original member name unknown.
+  bool unknown132a9;                                                     // Inferred role: party gauge taken from the chain attack; original member name unknown.
 };
 
 static_assert(offsetof(DataManager, unknown08) == 0x8, "");
@@ -135,6 +147,8 @@ static_assert(offsetof(DataManager, unknown10758) == 0x10758, "");
 static_assert(offsetof(DataManager, unknown12e88) == 0x12e88, "");
 static_assert(offsetof(DataManager, unknown131d0) == 0x131d0, "");
 static_assert(offsetof(DataManager, unknown13298) == 0x13298, "");
+static_assert(offsetof(DataManager, unknown13288) == 0x13288, "");
+static_assert(offsetof(DataManager, unknown132a9) == 0x132a9, "");
 static_assert(offsetof(DataManager, unknown132a3) == 0x132a3, "");
 static_assert(offsetof(DataManager, unknown132a5) == 0x132a5, "");
 

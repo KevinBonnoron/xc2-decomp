@@ -454,6 +454,7 @@ public:
   bool StartArts(int arts, bool isMove, bool isForce);
   void NotifyBattleEnd();
   void JoinProc(f32 rate, bool isScout);
+  void SummonProc(int summon, bool isRelative);
   void CalcDownAnimationStepFrame(f32 height);
   void SpeakArtsVoice(const ARTS_DATA &data);
   void InitializeArtsEffect(const ARTS_SLOT_DATA &slot, const ARTS_DATA &data);
@@ -996,7 +997,7 @@ public:
   s8 unknownf7d;         // Inferred role: id; original member name unknown.
   s8 unknownf7e;         // Inferred role: AI id; original member name unknown.
   s8 unknownf7f;         // Inferred role: weapon type; original member name unknown.
-  u8 unknownf80;         // Role and original member name unknown.
+  u8 unknownf80;         // Inferred role: loop count of the animation; original member name unknown.
   u8 _f81;
   u8 unknownf82; // Role and original member name unknown.
   u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
@@ -1022,7 +1023,7 @@ public:
   u64 unknownf8d_6 : 1; // Role and original member name unknown.
   u64 unknownf8d_7 : 1; // Role and original member name unknown.
   u64 unknownf8e_0 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf8e_1 : 1; // Role and original member name unknown.
   u64 unknownf8e_2 : 1; // Role and original member name unknown.
   u64 unknownf8e_3 : 1; // Inferred role: the animation moves upwards; original member name unknown.
   u64 unknownf8e_4 : 1; // Inferred role: event flag; original member name unknown.
@@ -1058,16 +1059,18 @@ public:
   u64 unknownf92_2 : 1; // Role and original member name unknown.
   u64 unknownf92_3 : 1; // Inferred role: the weapon was mounted in this update; original member name unknown.
   u64 unknownf92_4 : 1; // Role and original member name unknown.
-  u64 : 1;
+  u64 unknownf92_5 : 1; // Inferred role: shows the kizuna line; original member name unknown.
   u64 unknownf92_6 : 1; // Inferred role: the kizuna is at its maximum stage; original member name unknown.
-  u64 : 3;
+  u64 unknownf92_7 : 1; // Role and original member name unknown.
+  u64 unknownf93_0 : 1; // Role and original member name unknown.
+  u64 : 1;
   u64 unknownf93_2 : 1; // Inferred role: fall death of an enemy; original member name unknown.
   u64 unknownf93_3 : 1; // Inferred role: the hit took the whole HP; original member name unknown.
   u64 unknownf93_4 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
   u64 unknownf93_7 : 1; // Role and original member name unknown.
-  u64 unknownf94_0 : 1; // Role and original member name unknown.
+  u64 unknownf94_0 : 1; // Inferred role: the target differs from the one of the field; original member name unknown.
   u64 unknownf94_1 : 1; // Role and original member name unknown.
   u64 unknownf94_2 : 1; // Role and original member name unknown.
   u64 unknownf94_3 : 1; // Role and original member name unknown.
@@ -1119,7 +1122,8 @@ public:
   u8 unknown10c9_2 : 1;   // Role and original member name unknown.
   u8 unknown10c9_3 : 1;   // Inferred role: launch rotate; original member name unknown.
   u8 unknown10c9_4 : 1;   // Role and original member name unknown.
-  u8 unknown10c9_5 : 2;   // Role and original member name unknown.
+  u8 unknown10c9_5 : 1;   // Role and original member name unknown.
+  u8 unknown10c9_6 : 1;   // Inferred role: a successful fade of an arts of level 13 or 15; original member name unknown.
   u8 unknown10c9_7 : 1;   // Inferred role: the chain of an arts succeeded; original member name unknown.
   u8 _10ca[0x10cc - 0x10ca];
   u32 unknown10cc; // Inferred role: attack id; original member name unknown.

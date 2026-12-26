@@ -186,6 +186,7 @@ public:
   int GetAttackDamageDataNum() const;
   const ATTACK_DAMAGE_DATA *GetAttackDamageDataConst(u32 attack) const;
   void UpdateAttackData(u32 attack);
+  u32 CreateAttackData(gf::GF_OBJ_HANDLE *handle);
   int GetAttackDamage(u32 attack) const;
   gf::GF_OBJ_HANDLE *GetAttackMainTargetHandle(u32 attack) const;
   void SetAttackAttr(u32 attack, int attribute);
@@ -239,7 +240,8 @@ public:
   void ApplyBattleCameraAdjustment(mm::Vec3 &position, mm::Vec3 &target);
   void EndSpecialEffect(SPECIAL_EFFECT_DATA &data);
 
-  u8 _08[0x18 - 0x08];
+  gf::GF_OBJ_HANDLE *unknown08;                            // Inferred role: handle whose fight combo timer runs on; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown10;                            // Inferred role: target kept while the character it names is not in battle; original member name unknown.
   mutable const char *unknown18[185];                      // Inferred role: SE tag names; original member name unknown.
   ShakeCameraManager *unknown5e0;                          // Inferred role: shake camera manager; original member name unknown.
   ButtonChallenge unknown5e8;                              // Inferred role: button challenge; original member name unknown.
@@ -286,9 +288,16 @@ public:
   mm::mtl::IntrusivePtr<fw::Camera> unknown5b38; // Inferred role: unite combo camera; original member name unknown.
   u8 _5b40[0x5b5f - 0x5b40];
   bool unknown5b5f; // Inferred role: unite combo direction; original member name unknown.
-  u8 _5b60[0x5b68 - 0x5b60];
+  f32 unknown5b60;  // Inferred role: rate added by enhance 321; original member name unknown.
+  u8 _5b64[0x5b68 - 0x5b64];
   f32 unknown5b68; // Inferred role: kakusei rest time; original member name unknown.
-  u8 _5b6c[0x5b88 - 0x5b6c];
+  u8 _5b6c[0x5b70 - 0x5b6c];
+  f32 unknown5b70; // Inferred role: time set before a summon; original member name unknown.
+  f32 unknown5b74; // Inferred role: lowest vertical move of the characters; original member name unknown.
+  u8 _5b78[0x5b7c - 0x5b78];
+  f32 unknown5b7c; // Role and original member name unknown.
+  u8 _5b80[0x5b84 - 0x5b80];
+  f32 unknown5b84; // Role and original member name unknown.
   u32 unknown5b88; // Inferred role: debuff flags; original member name unknown.
   u8 _5b8c[0x5b8e - 0x5b8c];
   u16 unknown5b8e;                                        // Inferred role: enemy kill count; original member name unknown.
@@ -301,7 +310,9 @@ public:
   s8 unknown65dc;                                         // Inferred role: blade change type; original member name unknown.
   u8 unknown65dd;                                         // Inferred role: link join max level; original member name unknown.
   u64 unknown65de_0 : 1;                                  // Inferred role: lock arts palette; original member name unknown.
-  u64 : 3;
+  u64 unknown65de_1 : 1;                                  // Inferred role: the battle chooses the targets of the players; original member name unknown.
+  u64 : 1;
+  u64 unknown65de_3 : 1; // Inferred role: enemy of a running quest is in battle; original member name unknown.
   u64 unknown65de_4 : 1; // Inferred role: leader has a target, written by the pc battle state; original member name unknown.
   u64 : 1;
   u64 unknown65de_6 : 1; // Role and original member name unknown.
@@ -315,22 +326,22 @@ public:
   u64 : 1;
   u64 unknown65df_7 : 1; // Role and original member name unknown.
   u64 unknown65e0_0 : 1; // Inferred role: game over; original member name unknown.
-  u64 : 1;
+  u64 unknown65e0_1 : 1; // Role and original member name unknown.
   u64 unknown65e0_2 : 1; // Role and original member name unknown.
   u64 unknown65e0_3 : 1; // Role and original member name unknown.
   u64 unknown65e0_4 : 1; // Inferred role: scout; original member name unknown.
   u64 unknown65e0_5 : 1; // Inferred role: return home distances come from the system balance; original member name unknown.
-  u64 : 1;
+  u64 unknown65e0_6 : 1; // Inferred role: drops the targets which are not in battle; original member name unknown.
   u64 unknown65e0_7 : 1; // Role and original member name unknown.
   u64 unknown65e1_0 : 1; // Inferred role: kill child; original member name unknown.
   u64 : 1;
   u64 unknown65e1_2 : 1; // Inferred role: forced blade change type; original member name unknown.
-  u64 : 1;
+  u64 unknown65e1_3 : 1; // Role and original member name unknown.
   u64 unknown65e1_4 : 1; // Role and original member name unknown.
   u64 unknown65e1_5 : 1; // Role and original member name unknown.
   u64 unknown65e1_6 : 1; // Inferred role: shift decided; original member name unknown.
   u64 unknown65e1_7 : 1; // Inferred role: shift time over; original member name unknown.
-  u64 : 1;
+  u64 unknown65e2_0 : 1; // Role and original member name unknown.
   u64 unknown65e2_1 : 1; // Role and original member name unknown.
   u64 unknown65e2_2 : 1; // Inferred role: play error SE; original member name unknown.
   u64 : 5;

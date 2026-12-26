@@ -49,6 +49,8 @@ public:
   bool IsCharacterDead(int id) const;
   bool IsCharacterDead(gf::GF_OBJ_HANDLE *handle) const;
   int GetBattleEnemyMaxLevel(bool includeNamed) const;
+  static void PreUpdate(const fw::UpdateInfo &updateInfo);
+  void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
   void UpdateProc(const fw::UpdateInfo &updateInfo);
   void AssignAiChrID();
@@ -57,6 +59,7 @@ public:
   int GetCharacterIDByAiChrID(int aiId, bool isPlayer) const;
   bool IsExistAlivePlayer() const;
   bool IsExistBattlePlayer() const;
+  bool IsBossDeadAnimation() const;
   bool IsExistBattleEnemy(bool *isAngry, gf::GF_OBJ_HANDLE *exclude, bool isIncludeAngry) const;
   void BattleEndInitialize();
   void AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRate, f32 wpRate, f32 spRate);

@@ -87,7 +87,7 @@ public:
   int GetChangeBladeIndex(gf::GF_OBJ_HANDLE *handle) const;
   int GetBaseBladeBdatID(gf::GF_OBJ_HANDLE *handle) const;
   int GetBladeChangeType(gf::GF_OBJ_HANDLE *handle) const;
-  void StartBladeChange(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, int type, int, bool);
+  bool StartBladeChange(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, int index, int type, bool isCheckChain);
   bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
   void AppearBuff(int type, BattleCharacter *driver, BattleCharacter *blade);
   bool IsReceiveLater(gf::GF_OBJ_HANDLE *handle) const;

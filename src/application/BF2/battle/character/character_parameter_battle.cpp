@@ -14,6 +14,7 @@
 #include "battle/data_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
+#include "battle/sp_attack_manager.h"
 #include "battle/talk_manager_battle.h"
 #include "battle/ui_manager_battle.h"
 #include "battle/utility_battle.h"
@@ -1972,6 +1973,59 @@ void CharacterParameter::UpdateBuff(const fw::UpdateInfo &updateInfo) {
       ClearBuff(ids[i], true);
     }
   }
+}
+
+bool CharacterParameter::IsSuspendFightComboTimer() const {
+  BattleGlobal *global = BattleGlobal::get();
+  if ((global->unknown65e0_1 && global->unknown08 == unknown08) || global->unknown65df_0) {
+    return true;
+  }
+  if (global->unknown5af0.unknown5b00.get() != nullptr) {
+    return true;
+  }
+  if (SpAttackManager::get()->unknown08.get() != nullptr) {
+    return true;
+  }
+  return ChainAttackManager::get()->IsStopTime();
+}
+
+void CharacterParameter::UpdateFightCombo(const fw::UpdateInfo &updateInfo) {
+  if (unknownd8.unknown00 == 3) {
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5ae);
+    if (character != nullptr) {
+      if (!unknown5e0_1) {
+        if (!character->unknownf90_1 && character->unknown10.y >= character->GetLandHeight() + unknown30 * 0.5f) {
+          unknown5e0_1 = true;
+        }
+      } else if (character->unknownf90_1) {
+        unknownd8.unknown001();
+        unknown5e0_1 = false;
+      }
+    } else {
+      unknown5e0_1 = false;
+    }
+  }
+  u8 combo = unknownc0.unknown00;
+  if (combo == 0) {
+    return;
+  }
+  if (!IsPlayerParameter() || !ChainAttackManager::get()->IsProc(false)) {
+    if (IsSuspendFightComboTimer()) {
+      return;
+    }
+    f32 time = updateInfo.unknown04 * 30.0f;
+    if (((combo | 1) == 3) && CharacterManager::get()->IsControlCharacter(unknown08) && BattleGlobal::get()->unknown5a88.unknown14 != 0) {
+      time += BtlSystemBalanceAccess::get()->unknowne0 * BattleGlobal::get()->unknown5a88.unknown14;
+    }
+    if (ChainAttackManager::get()->IsProc(false)) {
+      time *= BtlSystemBalanceAccess::get()->unknown7c * 0.01f;
+    }
+    unknownc0.unknown08 -= time;
+    if (!(unknownc0.unknown08 <= 0.0f)) {
+      return;
+    }
+  }
+  unknownc0.unknown001();
 }
 
 void CharacterParameter::PreUpdate(const fw::UpdateInfo &) {

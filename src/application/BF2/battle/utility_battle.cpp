@@ -495,6 +495,52 @@ bool Utility::AI_IsPartyMember(u32 id) {
   return false;
 }
 
+// Inferred role: u8 column of a row; original name unknown.
+static inline u8 unknown002(u8 *bdat, const char *name, int id) { return Bdat::getValCheck(bdat, name, id, 1); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: the "HealUP" bonus of the weapon class of the character; user Utility::PickupHealPot (0x710000c5a4). Without it: the multiplication written in place with rate assigned (6 spellings)
+// and a helper returning the rate keep the product in the register of its factor (fmul s0 against s1) or change the registers of the whole function.
+static inline void applyHealUp(BattleCharacter *character, f32 &rate) {
+  int weaponClass = character->GetCharacterParameterConst(true)->GetClass();
+  if (weaponClass != 0) {
+    u8 healUp = unknown002(gf::GfDataBdat::getFP(24), "HealUP", weaponClass);
+    if (healUp != 0) {
+      rate *= healUp * 0.01f + 1.0f;
+    }
+  }
+}
+
+void Utility::PickupHealPot(int potId, gf::GF_OBJ_HANDLE *handle) {
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+  int flags = CHARACTER_LIST_ALIVE | CHARACTER_LIST_EXCLUDE_BLADE;
+  if (character != nullptr && !character->IsPlayer()) {
+    flags |= CHARACTER_LIST_BATTLE;
+  }
+
+  f32 rate = unknown002(gf::GfDataBdat::getFP(136), "HpRatio", potId) * 0.01f;
+  rate = NextFloat(rate);
+  bool isCharacter = character != nullptr;
+  if (!(rate <= 0.0f) && isCharacter) {
+    applyHealUp(character, rate);
+  } else if (rate <= 0.0f) {
+    return;
+  }
+
+  mm::mtl::FixedVector<u8, 90> list;
+  if (GetCharacterList(list, handle, CHECK_CHR_NUM_MODE_FRIEND, flags) > 0) {
+    CharacterManager *characterManager = CharacterManager::get();
+    for (u8 id : list) {
+      characterManager->GetCharacterConst(id)->HealHpRate(rate, 10, character);
+    }
+  }
+  gf::SCOM_ACHIEV_INC::createPotGet();
+  if (character != nullptr) {
+    character->FluctuatePartyGauge(12);
+    TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(50), 0, 0);
+  }
+}
+
 int Utility::AI_GetCharacterID(gf::GF_OBJ_HANDLE *handle) {
   BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
   if (character != nullptr) {

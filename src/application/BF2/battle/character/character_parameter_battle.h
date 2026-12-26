@@ -101,9 +101,18 @@ public:
   };
 
   enum SPECIAL_ENHANCE_TYPE {
-    SPECIAL_ENHANCE_TYPE_UNKNOWN_1 = 1, // Inferred role: hate rate read by EnemyParameter::PostUpdate; original name unknown.
-    SPECIAL_ENHANCE_TYPE_UNKNOWN_2 = 2, // Inferred role: hate added by EnemyParameter::PostUpdate; original name unknown.
-    SPECIAL_ENHANCE_TYPE_UNKNOWN_5 = 5, // Inferred role: heal target rate read by GetHealTargetEnhanceRate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_0 = 0,   // Inferred role: rate of enhance 131 of an ally nearby; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_1 = 1,   // Inferred role: hate rate read by EnemyParameter::PostUpdate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_2 = 2,   // Inferred role: hate added by EnemyParameter::PostUpdate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_3 = 3,   // Inferred role: rate of enhance 288; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_4 = 4,   // Inferred role: rate of enhance 289; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_5 = 5,   // Inferred role: heal target rate read by GetHealTargetEnhanceRate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_6 = 6,   // Inferred role: lowest rate of enhance 300; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_7 = 7,   // Inferred role: rate of enhance 307; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_8 = 8,   // Inferred role: rate of enhance 308; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_9 = 9,   // Inferred role: rate of enhance 330; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_10 = 10, // Inferred role: rate of enhance 359; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_11 = 11, // Inferred role: rate of enhance 360; original name unknown.
   };
 
   struct ADDITIONAL_ENHANCE_DATA {
@@ -184,6 +193,8 @@ public:
   bool IsBuff(int buff) const;
   void CheckDebuff();
   void UpdateBuff(const fw::UpdateInfo &updateInfo);
+  void UpdateFightCombo(const fw::UpdateInfo &updateInfo);
+  bool IsSuspendFightComboTimer() const;
   void ClearBuff(int buff, bool isEnd);
   void ClearAllBuff();
   void SetArtsEffect(int effect);

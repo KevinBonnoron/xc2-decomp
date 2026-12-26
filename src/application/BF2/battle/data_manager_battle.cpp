@@ -1,5 +1,7 @@
 #include "battle/data_manager_battle.h"
 
+#include <string.h>
+
 #include "battle/battle_global.h"
 #include "battle/btl_system_balance_access.h"
 #include "battle/chain_attack_manager.h"
@@ -33,6 +35,24 @@ constexpr u16 GROUP_FLAGS_PERMIT = 0x2006;
 constexpr int PARTY_COUNT = 3;
 constexpr int POUCH_COUNT = 3;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
+
+DataManager::DataManager() : unknown131d0(), unknown13284(0.0f), unknown13288(0.0f), unknown1328c(0.0f), unknown13290(nullptr) {
+  unknown13298 = gf::unknown020;
+  unknown132a0 = -1;
+  memset(unknown7358, 0, sizeof(unknown7358));
+  unknown132a1 = 0;
+  unknown132a2 = 0;
+  unknown132a3 = 0;
+  unknown132a4 = 0;
+  for (int i = 0; i < 3; i++) {
+    unknown132a5[i] = false;
+  }
+  unknown132a8 = false;
+  unknown132a9 = false;
+  for (int i = 0; i < 38; i++) {
+    unknown10758[i].unknownfe = i;
+  }
+}
 
 DataManager::~DataManager() {}
 
@@ -705,6 +725,34 @@ bool DataManager::GetEnhanceData(int id, ENHANCE_EFFECT_DATA &data, bool isAll) 
     return true;
   }
   return false;
+}
+
+void DataManager::UpdatePartyGauge(f32 time) {
+  ChainAttackManager *chain = ChainAttackManager::get();
+  if (chain->IsProc(false) && !chain->IsResult()) {
+    gf::GfGameParty::setPartyGauge(ChainAttackManager::get()->unknown19c8);
+    unknown132a9 = true;
+    return;
+  }
+
+  if (unknown132a9) {
+    gf::GfGameParty::setPartyGauge(0);
+    unknown1328c = 0.0f;
+    unknown132a9 = false;
+  }
+
+  if (!BattleGlobal::get()->unknown65de_0 && gf::GfGameParty::getPartyGauge() != 0) {
+    if (!gf::GfGameManager::isPlayEvent() && !BattleGlobal::get()->unknown65e2_0) {
+      f32 timer = unknown13288 + time;
+      if (timer >= 30.0f) {
+        timer -= 30.0f;
+        FluctuatePartyGauge(5, -1);
+      }
+      unknown13288 = timer;
+    }
+  } else {
+    unknown13288 = 0.0f;
+  }
 }
 
 } // namespace btl

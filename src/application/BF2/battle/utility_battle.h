@@ -114,6 +114,8 @@ public:
   static bool IsThirdCharacter(gf::GF_OBJ_HANDLE *handle);
   static bool IsBladeArtsBuff(int buff);
   static void SomebodyPraise(int id, bool isPartyPraise, bool isSpecialPraise);
+  // Evidence: gf::GfFobjDropitem::applyGetItem calls it at 0x71002f9670.
+  static void PickupHealPot(int item, gf::GF_OBJ_HANDLE *handle);
   static void RegisterEnemyBook(ENBOOK_TYPE type, gf::GF_OBJ_HANDLE *handle, int value);
   static int AI_GetCharacterID(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetCharacterAIID(gf::GF_OBJ_HANDLE *handle);

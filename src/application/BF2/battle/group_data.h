@@ -1,4 +1,5 @@
 #pragma once
+#include "gf/object/gf_obj_handle.h"
 #include "types.h"
 #include <stddef.h>
 
@@ -57,6 +58,21 @@ static_assert(sizeof(KIZUNA_GAUGE_DATA) == 0x1c, "");
 
 class GROUP_BLADE_DATA : public KIZUNA_GAUGE_DATA {
 public:
+  // The gauge members are set here: a constructor on KIZUNA_GAUGE_DATA would end its POD layout, and SynchroHomnuraData copies its tail padding.
+  GROUP_BLADE_DATA() {
+    unknown00 = 0.0f;
+    unknown04 = -1.0f;
+    unknown08 = 0.0f;
+    unknown0c = 0.0f;
+    unknown17 = TIMER_TYPE_NONE;
+    unknown14 = 0;
+    unknown16 = 7;
+    unknown19_0 = false;
+    unknown19_1 = false;
+    unknown19_2 = false;
+    unknown19_3 = false;
+    unknown28_3 = false;
+  }
   void Initialize(int blade, int driver, int index);
   void InitializeCoolTime(f32 rate);
   int GetTrustRank() const;
@@ -71,7 +87,7 @@ public:
   u16 unknown24;      // Inferred role: id; original member name unknown.
   u16 unknown26;      // Inferred role: blade arts ex; original member name unknown.
   u8 unknown28_0 : 1; // Inferred role: driver blade; original member name unknown.
-  u8 : 2;
+  u8 unknown28_1 : 2; // Role and original member name unknown.
   u8 unknown28_3 : 1; // Inferred role: initialized; original member name unknown.
 };
 
@@ -83,6 +99,13 @@ static_assert(sizeof(GROUP_BLADE_DATA) == 0x2c, "");
 
 class GROUP_DATA {
 public:
+  GROUP_DATA() : unknown00(gf::unknown020), unknownf0(0.0f), unknownf4(1.0f), unknownf8(1.0f), unknownfc(0), unknownfe(-1), unknownff(-1), unknown100(4), unknown101(-1), unknown102(0), unknown103(0) {
+    unknown104 = (unknown104 & 0xc000) | 0x40;
+    for (int i = 0; i < 3; i++) {
+      unknowne4[i] = 0.0f;
+    }
+  }
+
   void Reset(gf::GF_OBJ_HANDLE *handle, bool isParty);
   void SetBuddyBladeIndex(int index);
   const GROUP_BLADE_DATA *GetBladeDataConst(int index) const;
@@ -105,7 +128,7 @@ public:
   u8 unknown100;                 // Role and original member name unknown.
   s8 unknown101;                 // Inferred role: SP attack slot; original member name unknown.
   u8 unknown102;                 // Role and original member name unknown.
-  u8 _103[0x104 - 0x103];
+  u8 unknown103;                 // Role and original member name unknown.
   // GROUP_DATA::Reset rewrites these flags with one masked store that clears bit 2 but keeps bit 3 of
   // unknown104_2, which the bitfields cannot express, so the whole word stays readable as unknown104.
   union {
@@ -118,7 +141,9 @@ public:
       u16 unknown104_6 : 1; // Role and original member name unknown.
       u16 unknown104_7 : 1; // Role and original member name unknown.
       u16 unknown105_0 : 1; // Role and original member name unknown.
-      u16 : 4;
+      u16 : 1;
+      u16 unknown105_2 : 1; // Role and original member name unknown.
+      u16 : 2;
       u16 unknown105_5 : 1; // Inferred role: entry; original member name unknown.
       u16 : 2;
     };

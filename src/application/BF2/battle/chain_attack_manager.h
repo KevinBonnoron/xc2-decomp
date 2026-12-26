@@ -45,6 +45,7 @@ public:
 
   ~ChainAttackManager();
   void Initialize();
+  static void Create();
   static void Destroy();
   void Finalize();
   void Reset(int);
@@ -88,7 +89,8 @@ public:
   mm::mtl::IntrusivePtr<fw::Camera> unknown1958; // Inferred role: result camera; original member name unknown.
   u8 _1960[0x1974 - 0x1960];
   SP_ATTACK_DATA unknown1974[3]; // Inferred role: SP attacks; original member name unknown.
-  u8 _19c8[0x19cc - 0x19c8];
+  u16 unknown19c8;               // Inferred role: party gauge shown by the result; original member name unknown.
+  u8 _19ca[0x19cc - 0x19ca];
   u16 unknown19cc; // Inferred role: damage rate; original member name unknown.
   u8 unknown19ce;  // Inferred role: state; original member name unknown.
   u8 _19cf[0x19d1 - 0x19cf];

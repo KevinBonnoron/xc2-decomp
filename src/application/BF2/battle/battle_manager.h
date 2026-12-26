@@ -17,6 +17,7 @@ namespace btl {
 
 class BattleManager : public mm::mtl::PtrSingleton<BattleManager>, public gf::IGfEvent {
 public:
+  BattleManager(const gf::GfSetupParam &param);
   ~BattleManager();
   void Initialize(const gf::GfSetupParam &param);
   static void build(const gf::GfSetupParam &param);

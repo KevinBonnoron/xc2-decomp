@@ -48,6 +48,7 @@ public:
   void NotifyMapChange();
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
+  static void Update(const fw::UpdateInfo &updateInfo);
   void FinishBladeArts(gf::GF_OBJ_HANDLE *handle);
   bool NotifyProgress(gf::GF_OBJ_HANDLE *handle, PROGRESS_ID progress);
   gf::GF_OBJ_HANDLE *GetTargetHandle(gf::GF_OBJ_HANDLE *handle) const;

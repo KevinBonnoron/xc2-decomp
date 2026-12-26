@@ -1,8 +1,11 @@
 #include "battle/effect/effect_move_component.h"
 
+#include <float.h>
 #include <math.h>
 #include <string.h>
 
+#include "anm/anm_pose.h"
+#include "anm/anm_skeleton.h"
 #include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
@@ -10,6 +13,9 @@
 #include "battle/misc_battle.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "gf/object/component/gf_com_collider.h"
+#include "gf/object/component/model/gf_com_model.h"
+#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "ml/rand.h"
@@ -70,7 +76,7 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
   unknown80 = 0.0f;
   unknowna5 = param.unknown39;
   unknown8c = param.unknown20;
-  unknowna4 = param.unknown38;
+  unknowna4[0] = param.unknown38;
 
   f32 gravity;
   switch (unknowna5) {
@@ -140,6 +146,142 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
     unknown00_2.unknown00 = param.unknown40_2;
     break;
   }
+}
+
+bool EffectMoveComponent::IsEnd(const mm::Vec3 &previous, mm::Vec3 &position, f32 time) const {
+  if (unknowna5 == MOVE_TYPE_NONE) {
+    return false;
+  }
+  mm::Vec3 hit;
+  for (int i = 0; i < 6; i++) {
+    if (!(unknowna4[i >> 3] & (1 << (i & 7)))) {
+      continue;
+    }
+    END_PARAM param = unknown8c.unknown00[i];
+    bool isHit = false;
+    switch (i) {
+    case 0: {
+      mm::Vec3 move = position - previous;
+      if (move.unknown003()) {
+        break;
+      }
+      const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(param.unknown00_0);
+      if (character == nullptr) {
+        return true;
+      }
+      gf::GfComModel *model;
+      u32 count;
+      gf::GfObj *obj;
+      if (character->IsPlayer() && (obj = character->GetObject(), model = obj->getComponent<gf::GfComModel>(), count = model->unknown28->getBoneCount(), count != 0)) {
+        anm::Pose *pose = model->unknown30;
+        gf::GfObjAcc acc(obj);
+        const fw::Transform &world = acc.getWorldTransform();
+        fw::Transform transform;
+        mm::Vec3 point = position;
+        f32 minimum = FLT_MAX;
+        mm::Vec3 closest;
+        // A lambda for the body: the plain loop body gives the spill slots of closest in another order.
+        auto updateClosest = [&](u32 bone) {
+          fw::TransformUtil::mul(world, pose->getBoneModelSpace(bone), 1.0f, &transform);
+          f32 distance = Misc::CalcSquareLength(point, transform.unknown00);
+          if (distance < minimum) {
+            minimum = distance;
+            closest = transform.unknown00;
+          }
+        };
+        for (u32 bone = 0; bone != count; bone++) {
+          updateClosest(bone);
+        }
+        if (minimum != FLT_MAX && minimum <= 0.25f) {
+          mm::Vec3 direction;
+          direction.x = previous.x - closest.x;
+          direction.y = previous.y - closest.y;
+          direction.z = previous.z - closest.z;
+          Misc::Normalize(direction);
+          hit = closest + direction * sqrtf(minimum);
+          isHit = true;
+        }
+      } else {
+        mm::Vec3 start;
+        gf::GfComCollider *collider = character->GetObject()->getComponent<gf::GfComCollider>();
+        if (collider == nullptr) {
+          return true;
+        }
+        if (move.unknown007() >= 0.01f) {
+          start = previous;
+        } else {
+          mm::Vec3 direction = move;
+          Misc::Normalize(direction);
+          start = direction * -0.01f;
+          start += position;
+        }
+        isHit = Misc::CheckHitSegment(collider, start, position, &hit);
+      }
+      break;
+    }
+    case 1:
+      if (unknown64 >= param.unknown00_1) {
+        return true;
+      }
+      break;
+    case 2:
+      if (unknown68 >= param.unknown00_1) {
+        return true;
+      }
+      break;
+    case 3: {
+      if (unknowna5 != MOVE_TYPE_HOMING) {
+        return true;
+      }
+      const BattleCharacter *character = nullptr;
+      if (unknown00_0.unknown00 != gf::unknown020) {
+        character = CharacterManager::get()->GetCharacterConst(unknown00_0.unknown00);
+        if (character == nullptr) {
+          return true;
+        }
+      }
+      mm::Vec3 target;
+      if (character != nullptr) {
+        if (!Misc::GetNodePosition(unknown00_0.unknown00, character->unknownc30.c_str(), target)) {
+          target = character->unknown10;
+          target.y += character->GetCharacterParameterConst(true)->unknown38;
+        }
+      } else {
+        target = unknown001(unknown00_0.unknown08);
+      }
+      if ((position - target).unknown007() <= param.unknown00_1) {
+        return true;
+      }
+      break;
+    }
+    case 4:
+      if (unknown60 >= param.unknown00_1) {
+        return true;
+      }
+      break;
+    case 5: {
+      const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown00_0.unknown00);
+      if (character != nullptr && !character->IsDead(0)) {
+        break;
+      }
+      f32 rest = param.unknown00_1 - time;
+      param.unknown00_1 = rest;
+      if (param.unknown00_1 <= 0.0f) {
+        param.unknown00_1 = 0.0f;
+      }
+      unknown8c.unknown00[5] = param;
+      if (rest <= 0.0f) {
+        return true;
+      }
+      break;
+    }
+    }
+    if (isHit) {
+      position = hit;
+      return true;
+    }
+  }
+  return false;
 }
 
 void EffectMoveComponent::UpdateNormal(f32 time, f32 frame, const mm::Vec3 &) {

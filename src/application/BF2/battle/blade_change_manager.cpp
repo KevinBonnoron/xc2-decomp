@@ -2,6 +2,7 @@
 
 #include "battle/arts_data.h"
 #include "battle/battle_global.h"
+#include "battle/blade_arts_manager.h"
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
@@ -10,10 +11,12 @@
 #include "battle/data_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
+#include "battle/sp_attack_manager.h"
 #include "battle/utility_battle.h"
 #include "framework/effect/effect_manager.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_obj.h"
@@ -682,6 +685,89 @@ bool BladeChangeManager::ForceHikariProc(PROC_DATA &proc, f32 time) {
   }
   proc.unknown50 = progress;
   return isEnd;
+}
+
+bool BladeChangeManager::StartBladeChange(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, int index, int type, bool isCheckChain) {
+  bool isHomuri = type >= CHANGE_TYPE_HOMURI_FIRST && type <= CHANGE_TYPE_HOMURI_LAST;
+  if (!BattleGlobal::get()->IsEnableBattle() && !isHomuri) {
+    return false;
+  }
+  if (!isHomuri) {
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+    if (character == nullptr || !character->IsBattle() || character->unknownf8e_4) {
+      return false;
+    }
+  }
+  BattleCharacter *bladeCharacter = CharacterManager::get()->GetCharacterConst(blade);
+  if (bladeCharacter == nullptr || !bladeCharacter->IsBattle() || bladeCharacter->unknownf8e_4) {
+    return false;
+  }
+  {
+    gf::GfObjAcc acc(blade);
+    if (gf::GfDataBlade::isDummyBlade(acc.getBdatId())) {
+      return false;
+    }
+    if (acc.getBladeId() == 1003) {
+      BattleGlobal::get()->unknown65df_4 = false;
+    }
+  }
+  int num = unknown470;
+  for (int i = 0; i < num; i++) {
+    const PROC_DATA &proc = unknown10[i];
+    if (proc.unknown00 == driver || proc.unknown08 == driver || proc.unknown00 == blade || proc.unknown08 == blade) {
+      return false;
+    }
+  }
+  if (BladeArtsManager::get()->IsRegister(driver) || BladeArtsManager::get()->IsRegister(blade) || SpAttackManager::get()->IsRegister(driver) || SpAttackManager::get()->IsRegister(blade)) {
+    return false;
+  }
+  if (unknown470 >= 10) {
+    return false;
+  }
+  PROC_DATA &proc = unknown10[unknown470];
+  proc.unknown00 = driver;
+  proc.unknown08 = blade;
+  proc.unknown40 = 0;
+  proc.unknown44 = bladeCharacter->SatisfyEnhanceCondition(336, 0, 0.0f, nullptr, true);
+  proc.unknown48 = index;
+  proc.unknown4c = bladeCharacter->unknowncc8;
+  proc.unknown50 = 0;
+  proc.unknown54 = unknown474;
+  proc.unknown58 = 0.0f;
+  proc.unknown5c = type;
+  proc.unknown5e = isCheckChain && !ChainAttackManager::get()->IsProc(true);
+  proc.unknown63 = isHomuri ? CANCEL_STATE_DISABLE : CANCEL_STATE_ENABLE;
+  proc.unknown60 = false;
+  proc.unknown61 = false;
+  switch (type) {
+  case 0:
+  case 6:
+    proc.unknown5d = RECEIVE_TYPE_BLADE_CHANGE;
+    break;
+  case 1:
+    proc.unknown5d = RECEIVE_TYPE_HOMURA_CHANGE;
+    break;
+  case 2:
+  case 5:
+    proc.unknown5d = RECEIVE_TYPE_NONE;
+    break;
+  case 3:
+  case 4:
+    proc.unknown5d = RECEIVE_TYPE_HOMURA_CHANGE;
+    break;
+  default:
+    return false;
+  }
+  unknown474 = unknown474 == -1 ? 1 : unknown474 + 1;
+  unknown470++;
+  if (isHomuri) {
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+    if (character != nullptr) {
+      character->EndBladeTimer(static_cast<BattleCharacter::BLADE_TIMER_MODE>(3));
+    }
+    BattleGlobal::get()->unknown65e1_3 = false;
+  }
+  return true;
 }
 
 void BladeChangeManager::FinishBladeChange(gf::GF_OBJ_HANDLE *handle) {

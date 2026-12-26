@@ -1,8 +1,21 @@
 #include "battle/button_challenge.h"
 
 #include "battle/battle_global.h"
+#include "battle/chain_attack_manager.h"
+#include "battle/character/battle_character.h"
+#include "battle/misc_battle.h"
+#include "battle/sp_attack_manager.h"
+#include "battle/utility_battle.h"
+#include "fw/fw_update_info.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_button_challenge2.h"
+#include "gf/object/gf_obj_handle.h"
+#include "mm_mtl/fixed_vector.h"
+
+namespace gf {
+struct GF_OBJ_HANDLE;
+} // namespace gf
 
 namespace btl {
 
@@ -91,6 +104,74 @@ void ButtonChallenge::Cancel(u32 id) {
 void ButtonChallenge::ProgressSeparately() {
   if (unknown08 != nullptr) {
     gf::GfMenuObjButtonChallenge2::resume(unknown08);
+  }
+}
+
+void ButtonChallenge::Update(const fw::UpdateInfo &updateInfo) {
+  if (unknown10 != nullptr && unknown10->isTerm()) {
+    unknown001(unknown10);
+  }
+
+  gf::GfMenuCallContext *context = unknown08;
+  if (context != nullptr) {
+    if (unknown18.unknown03_4 != TYPE_NONE) {
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown18.unknown0c);
+      if (character == nullptr || character->IsDead(0) || !character->IsBattle() || BattleGlobal::get()->IsGameOver() ||
+          (ChainAttackManager::get()->IsProc(false) && !ChainAttackManager::get()->IsProc(true))) {
+        CancelProc();
+        return;
+      }
+    }
+
+    if (unknown35) {
+      f32 speed = 0.0f;
+      if (!BattleGlobal::get()->unknown65e2_0 && !SpAttackManager::get()->IsMovie()) {
+        speed = updateInfo.unknown04 * 30.0f;
+        if (unknown18.unknown03_4 == TYPE_DRIVER) {
+          gf::GF_OBJ_HANDLE *leaderHandle = Utility::GetLeader();
+          if (leaderHandle != gf::unknown020) {
+            gf::GF_OBJ_HANDLE *bladeHandle = gf::GfGameParty::getHandleBlade(Misc::GetPartyID(leaderHandle), -1);
+            BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(bladeHandle);
+            if (blade != nullptr) {
+              speed *= blade->m_animationSpeed * blade->unknownf58;
+            }
+          }
+        }
+      }
+      gf::GfMenuObjButtonChallenge2::setSpeedFactor(context, speed);
+    }
+
+    if (!context->unknown18.empty()) {
+      int result = -1;
+      do {
+        gf::GfMenuCallContext::GfMenuResult menuResult;
+        context->popResult(menuResult);
+        if (menuResult.unknown04 == 3) {
+          result = menuResult.unknown00;
+        }
+      } while (!context->unknown18.empty());
+      if (result >= 0) {
+        ResultProc(result);
+        FinalizeExProc();
+        unknown35 = false;
+      }
+    }
+
+    if (context->isTerm()) {
+      if (unknown35 && unknown18.unknown03_4 != TYPE_NONE) {
+        ResultProc(-1);
+        unknown35 = false;
+      }
+      unknown001(unknown08);
+      unknown18 = BUTTON_CHALLENGE_PARAM();
+      unknown2c = 0;
+      FinalizeExProc();
+    }
+  } else {
+    unknown35 = false;
+    if (unknown18.unknown03_4 != TYPE_NONE) {
+      unknown18 = BUTTON_CHALLENGE_PARAM();
+    }
   }
 }
 

@@ -11,6 +11,8 @@
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/game/quest/gf_quest_id.h"
+#include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/object/gf_menu_obj_exp_get.h"
 #include "gf/object/gf_obj_handle.h"
@@ -18,6 +20,8 @@
 #include "mm_math/mm_math.h"
 
 namespace btl {
+
+constexpr int BOSS_DEAD_STATE_UNKNOWN_2 = 2; // Inferred role: no boss is in its death animation; original name unknown.
 
 CharacterManager::CharacterManager() : unknown65488(CHARACTER_COUNT) {
   for (int i = 0; i < CHARACTER_PLAYER_COUNT; i++) {
@@ -237,6 +241,22 @@ bool CharacterManager::IsCharacterDead(int id) const {
 }
 
 bool CharacterManager::IsCharacterDead(gf::GF_OBJ_HANDLE *handle) const { return IsCharacterDead(SearchCharacter(handle)); }
+
+void CharacterManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdateProc(updateInfo); }
+
+void CharacterManager::PreUpdateProc(const fw::UpdateInfo &updateInfo) {
+  bool isExist = false;
+  for (u8 id : unknown65420) {
+    BattleCharacter &character = unknown20[id].unknown00;
+    character.PreManagerUpdate(updateInfo);
+    bool isEnemy = character.IsEnemy();
+    if (!isExist && isEnemy) {
+      gf::QuestID quest = gf::GfQuestUtil::getCurrentEnemyWithEvent(character.unknowncc8);
+      isExist = quest.empty();
+    }
+  }
+  BattleGlobal::get()->unknown65de_3 = isExist;
+}
 
 void CharacterManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
 
@@ -576,6 +596,27 @@ void CharacterManager::AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRat
       }
     }
   }
+}
+
+bool CharacterManager::IsBossDeadAnimation() const {
+  int state = BOSS_DEAD_STATE_UNKNOWN_2;
+  for (int id = CHARACTER_PLAYER_COUNT; id < CHARACTER_COUNT; id++) {
+    if (!unknown20[id].unknown11f0) {
+      continue;
+    }
+
+    const BattleCharacter &character = unknown20[id].unknown00;
+    const CharacterParameter *parameter = character.GetCharacterParameterConst(false);
+    if (parameter != nullptr && parameter->IsBossOrNamed() && parameter->unknown5df_1 && character.IsDead(0)) {
+      int isDying = !character.unknownf93_4;
+      if (isDying) {
+        state = isDying;
+        break;
+      }
+    }
+  }
+
+  return state != BOSS_DEAD_STATE_UNKNOWN_2;
 }
 
 bool CharacterManager::IsExistBattlePlayer() const {
