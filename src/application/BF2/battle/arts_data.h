@@ -18,6 +18,7 @@ struct ARTS_DATA {
     DATA_TYPE_BLADE,
     DATA_TYPE_ENEMY,
     DATA_TYPE_BLADE_SPECIAL,
+    DATA_TYPE_UNKNOWN_4, // Inferred role: support arts of a blade; original name unknown.
   };
 
   enum ARTS_TYPE {
@@ -92,9 +93,16 @@ struct ARTS_DATA {
   u8 _d0[0xd3 - 0xd0];
   u8 unknownd3; // Inferred role: camera fade frame; original member name unknown.
   u8 _d4[0xd8 - 0xd4];
-  u32 : 22;
-  u32 unknownda_6 : 10; // Inferred role: row of the BTL_Arts_Direction table; original member name unknown.
-  u8 _dc[0xe8 - 0xdc];
+  u64 : 22;
+  u64 unknownda_6 : 10; // Inferred role: row of the BTL_Arts_Direction table; original member name unknown.
+  u64 : 6;
+  u64 unknowndc_6 : 13; // Inferred role: special arts id with the other drivers; original member name unknown.
+  u64 unknownde_3 : 13; // Inferred role: special arts id with driver 2; original member name unknown.
+  u32 : 0;
+  u32 unknowne0_0 : 13; // Inferred role: special arts id with driver 3; original member name unknown.
+  u32 unknowne1_5 : 14; // Inferred role: special arts id with driver 6; original member name unknown.
+  u32 unknowne3_3 : 1;  // Inferred role: keeps the arts id of the blade; original member name unknown.
+  u8 _e4[0xe8 - 0xe4];
 };
 
 struct ARTS_SLOT_DATA {
@@ -103,6 +111,19 @@ struct ARTS_SLOT_DATA {
   f32 AddRecast(f32 recast, bool isRate);
   void ResetRecast(bool isStart, bool);
   void GetArtsData(ARTS_DATA &data) const;
+
+  // Inferred role: empties the slot and keeps the recast frames; original name unknown.
+  void unknown002() {
+    unknown00_0 = 0;
+    unknown01_3 = 0;
+    unknown01_6 = 0;
+    unknown02_2 = 0;
+    unknown02_5 = 0;
+    unknown03_0 = 0;
+    unknown03_7 = 0;
+    unknown04 = 0.0f;
+    unknown08 = 1.0f;
+  }
 
   u32 unknown00_0 : 11;            // Inferred role: arts id; original member name unknown.
   u32 unknown01_3 : 3;             // Inferred role: data type; original member name unknown.
@@ -117,7 +138,7 @@ struct ARTS_SLOT_DATA {
 };
 
 struct ARTS_PALETTE_DATA {
-  ARTS_PALETTE_DATA() : unknown00(gf::unknown020), unknown230_0(0), unknown232_3(0) {}
+  ARTS_PALETTE_DATA() : unknown00(gf::unknown020), unknown230_0(0), unknown232_3(0), unknown233_0(0) {}
 
   void AddAllRecast(f32 recast, bool isRate);
   bool AddArtsRecast(f32 recast, bool isRate, int exceptSlot);
@@ -137,7 +158,8 @@ struct ARTS_PALETTE_DATA {
   ARTS_SLOT_DATA unknown1d0;    // Inferred role: level 4 special attack slot; original member name unknown.
   ARTS_SLOT_DATA unknown1e8[3]; // Inferred role: support slots; original member name unknown.
   u32 unknown230_0 : 19;        // Inferred role: blade flag; original member name unknown.
-  u32 unknown232_3 : 13;        // Role and original member name unknown.
+  u32 unknown232_3 : 5;         // Inferred role: last slot with an arts; original member name unknown.
+  u32 unknown233_0 : 8;         // Inferred role: fight combo flags; original member name unknown.
 };
 
 static_assert(sizeof(ARTS_DATA::HIT_DATA) == 0x6, "");

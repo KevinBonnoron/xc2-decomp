@@ -7191,4 +7191,96 @@ void BattleCharacter::ActionSupport() {
   unknown107e = phase;
 }
 
+bool BattleCharacter::SetFallDead() {
+  if (!m_player) {
+    if (!IsBlade()) {
+      unknownf93_2 = true;
+      return true;
+    }
+    const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(GetCharacterParameterConst(true)->unknown10);
+    if (driver != nullptr) {
+      const CharacterParameter *parameter = driver->GetCharacterParameterConst(true);
+      if (parameter != nullptr) {
+        mm::Vec3 driverPosition = driver->unknown10;
+        mm::Vec3 position = driverPosition;
+        position.y = driver->GetLandHeight();
+        f32 radius = parameter->unknown2c;
+        if (!SetWarp(position, false, radius)) {
+          position = driverPosition;
+          position.y += parameter->unknown30 + 2.0f;
+          {
+            mm::Vec3 random;
+            Misc::RandomVectorXZ(random);
+            random *= fmaxf(radius * 0.42f, 0.5f);
+            position.x = random.x + position.x;
+            position.z = random.z + position.z;
+          }
+          SetWarpDirect(position);
+        }
+      }
+    }
+    return false;
+  }
+
+  bool isImmortal = IsInvalidDead(false);
+  if (isImmortal && (!IsControlCharacter() || BattleGlobal::get()->unknown65df_7)) {
+    return false;
+  }
+  bool isDead = IsDead(0);
+  if (!IsBlade()) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter->GetHP() != 0 || IsControlCharacter()) {
+      gf::GfObjUtil::setInvincible(unknown118, false, false);
+      gf::GfObjUtil::setLimitHP(unknown118, 0);
+      gf::MsgObjectDamage message(parameter->GetMaxHP(), 4);
+      message.unknown2e = true;
+      message.unknown2f = false;
+      gf::GfObj *obj = gf::GfObjUtil::getObj(unknown118);
+      obj->sendMessage(obj, message);
+      DeadProc();
+    }
+  }
+  if (!isDead) {
+    SetAction(ACTION_ID_UNKNOWN_17, true, false, 1, 0.0f);
+  }
+  if (isImmortal) {
+    return false;
+  }
+  if (IsControlCharacter()) {
+    return true;
+  }
+  const BattleCharacter *control = CharacterManager::get()->GetControlCharacter();
+  if (control != nullptr) {
+    mm::Vec3 position;
+    if (control->unknownf8d_5) {
+      position = control->unknown20;
+    } else {
+      position = control->unknown10;
+    }
+    position.y = GetPosLandHeight(position, 0.5f, -1.0f);
+    CHECK_VALID_POS_DATA data(position, 2.0f);
+    mm::Vec3 cameraPosition = fw::CameraManager::get()->unknown20[0].getCameraPosition();
+    mm::Vec3 direction;
+    if (Misc::CalcDirectionXZ(position, cameraPosition, direction)) {
+      if (m_player) {
+        mm::Vec3 cross;
+        Misc::GetCrossDirection(direction, cross, Misc::CROSS_MODE_RIGHT);
+        const CharacterParameter *parameter = GetCharacterParameterConst(true);
+        if (parameter != nullptr && parameter->unknown1c == 1) {
+          Misc::TurnDirectionAngle(direction, cross, mm::DEG_TO_RAD * 25.0f, true);
+        } else {
+          Misc::TurnDirectionAngle(direction, cross, mm::DEG_TO_RAD * -25.0f, true);
+        }
+      }
+      data.unknown30 = direction;
+      data.unknown59 = true;
+    }
+    if (CheckValidPosition(data)) {
+      position = data.unknown00;
+    }
+    SetPosition(position, true);
+  }
+  return true;
+}
+
 } // namespace btl

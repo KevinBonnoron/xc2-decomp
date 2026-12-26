@@ -489,6 +489,16 @@ static inline u32 unknown002(gf::GF_OBJ_HANDLE *handle) {
   return param.getValidDriverId();
 }
 
+// Inferred role: fills the notice of a gain of a party member and opens it; original name unknown.
+static inline void unknown003(gf::GfMenuObjExpGet::OpenParam &param, gf::GF_OBJ_HANDLE *handle, int kind, u32 value, u32 base) {
+  param.unknown18 = 0;
+  param.unknown04 = value;
+  param.unknown00 = kind;
+  param.unknown08 = value > base;
+  param.m_GF_OBJ_HANDLE = handle;
+  gf::GfMenuObjExpGet::open(param);
+}
+
 void CharacterManager::AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRate, f32 wpRate, f32 spRate) {
   f32 bonus = gf::GfGameManager::getOwnerBonus()->unknown00[gf::OWNER_BONUS_UNKNOWN_6] * 0.01f + 1.0f;
   mm::clampRef(bonus, 1.0f, 2.0f);
@@ -537,12 +547,7 @@ void CharacterManager::AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRat
       gf::SCOM_ADD_EXP::createBattleExp(value, static_cast<u32>(driver));
       if (handle != gf::unknown020) {
         gf::GfMenuObjExpGet::OpenParam param;
-        param.unknown18 = 0;
-        param.unknown04 = value;
-        param.unknown00 = 0;
-        param.unknown08 = value > exp;
-        param.m_GF_OBJ_HANDLE = handle;
-        gf::GfMenuObjExpGet::open(param);
+        unknown003(param, handle, 0, value, exp);
       }
     }
 
@@ -558,12 +563,7 @@ void CharacterManager::AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRat
       }
       if (handle != gf::unknown020) {
         gf::GfMenuObjExpGet::OpenParam param;
-        param.unknown18 = 0;
-        param.unknown00 = 2;
-        param.unknown04 = value;
-        param.unknown08 = value > wp;
-        param.m_GF_OBJ_HANDLE = handle;
-        gf::GfMenuObjExpGet::open(param);
+        unknown003(param, handle, 2, value, wp);
       }
     }
 
@@ -572,12 +572,7 @@ void CharacterManager::AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRat
       gf::SCOM_ADD_SP::create(static_cast<u32>(driver), value);
       if (handle != gf::unknown020) {
         gf::GfMenuObjExpGet::OpenParam param;
-        param.unknown18 = 0;
-        param.unknown00 = 1;
-        param.unknown04 = value;
-        param.unknown08 = value > sp;
-        param.m_GF_OBJ_HANDLE = handle;
-        gf::GfMenuObjExpGet::open(param);
+        unknown003(param, handle, 1, value, sp);
       }
     }
   }

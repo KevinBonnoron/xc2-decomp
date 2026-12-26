@@ -12,6 +12,7 @@ namespace btl {
 
 constexpr int ELEMENTAL_COMBO_COUNT = 3;
 constexpr int ELEMENTAL_ATTACK_COUNT = 20;
+constexpr int ELEMENTAL_STAGE_NONE = 3;
 
 class ElementalComboManager {
 public:
@@ -21,6 +22,17 @@ public:
   };
 
   struct ELEMENTAL_DATA {
+    ELEMENTAL_DATA() : unknown00(0.0f), unknown04(0.0f), unknown08(0.0f), unknown0c(0) {
+      unknownb4 = 0;
+      unknownb8 = -1;
+      unknownb9 = 0;
+      unknownba = ELEMENTAL_STAGE_NONE;
+      unknownbb = 0;
+      unknown10 = 0;
+      __builtin_memset(unknown14, 0, sizeof(unknown14));
+      __builtin_memset(unknown64, 0, sizeof(unknown64));
+    }
+
     f32 unknown00;                         // Inferred role: value; original member name unknown.
     f32 unknown04;                         // Inferred role: ratio; original member name unknown.
     f32 unknown08;                         // Inferred role: timer; original member name unknown.
@@ -36,6 +48,8 @@ public:
   };
 
   struct ELEMENTAL_COMBO_DATA {
+    ELEMENTAL_COMBO_DATA() { unknown002(); }
+
     // Inferred role: clears the combo; original name unknown.
     void unknown002() {
       unknown00 = 0.0f;
@@ -55,8 +69,8 @@ public:
       unknown76 = 0;
       unknown77 = 0;
       unknown78 = 0xff;
-      unknown88_0 = false;
       unknown79 = 0;
+      unknown88_0 = false;
       unknown86 = 0;
       unknown88_1 = false;
       for (int i = 0; i < 12; i++) {
@@ -98,18 +112,19 @@ public:
   };
 
   struct BALL_DATA {
-    mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
-    mm::Vec3 unknown10; // Inferred role: axis of the orbit; original member name unknown.
-    f32 unknown20;      // Inferred role: latitude of the orbit; original member name unknown.
-    f32 unknown24;      // Inferred role: angle; original member name unknown.
-    f32 unknown28;      // Inferred role: angle speed; original member name unknown.
-    f32 unknown2c;      // Inferred role: radius; original member name unknown.
-    f32 unknown30;      // Inferred role: scale; original member name unknown.
-    u32 unknown34;      // Inferred role: effect handle; original member name unknown.
-    u32 : 31;
-    u32 unknown3b_7 : 1; // Inferred role: the ball shrinks away; original member name unknown.
+    mm::Vec3 unknown00;   // Inferred role: position; original member name unknown.
+    mm::Vec3 unknown10;   // Inferred role: axis of the orbit; original member name unknown.
+    f32 unknown20;        // Inferred role: latitude of the orbit; original member name unknown.
+    f32 unknown24;        // Inferred role: angle; original member name unknown.
+    f32 unknown28;        // Inferred role: angle speed; original member name unknown.
+    f32 unknown2c;        // Inferred role: radius; original member name unknown.
+    f32 unknown30;        // Inferred role: scale; original member name unknown.
+    u32 unknown34;        // Inferred role: effect handle; original member name unknown.
+    u32 unknown38_0 : 31; // Inferred role: attribute; original member name unknown.
+    u32 unknown3b_7 : 1;  // Inferred role: the ball shrinks away; original member name unknown.
   };
 
+  ElementalComboManager();
   virtual ~ElementalComboManager();
   void ResetElementalComboData();
   void Update(f32 time);

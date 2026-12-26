@@ -26,11 +26,22 @@
 
 namespace btl {
 
-constexpr int ELEMENTAL_STAGE_NONE = 3;
 constexpr u32 ELEMENTAL_EFFECT_TIME_UNKNOWN_34952 = 34952; // Inferred role: one frame in 1/2^20 seconds; original name unknown.
 constexpr int ELEMENTAL_BLADE_ID_UNKNOWN_1003 = 1003;      // Inferred role: blade whose element follows the chosen combo; original name unknown.
 
 static const u8 unknown009[ATTRIBUTE_COUNT + 1] = {0, 1, 2, 3, 4, 5, 6, 7, 8}; // Inferred role: elemental effect of each kind; original name unknown.
+
+ElementalComboManager::ElementalComboManager() : unknown08(gf::unknown020), unknown10(-1), unknown14(1.0f), unknown18(0.0f), unknownaa4_4(0), unknownaaf_1(false) {
+  for (int i = 0; i <= ATTRIBUTE_COUNT; i++) {
+    unknown860[i].unknown38_0 = i;
+    unknown860[i].unknown34 = 0;
+  }
+  unknownaa0.unknown00_0 = 0;
+  unknownaa0.unknown00_28 = 0;
+  unknownaa6 = 0;
+  __builtin_memset(unknownaa7, 0, sizeof(unknownaa7));
+  Reset(false);
+}
 
 ElementalComboManager::~ElementalComboManager() {
   if (BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == unknown08) {

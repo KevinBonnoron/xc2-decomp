@@ -39,6 +39,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
 
 namespace btl {
@@ -148,6 +149,165 @@ gf::GfObjPropertyCharacter *CharacterParameter::GetCharacterProperty() const {
 }
 
 gf::GfObj *CharacterParameter::GetBuddyObject() const { return gf::GfObjUtil::getObj(unknown10); }
+
+void CharacterParameter::InitializeArtsPalette(int index) {
+  ARTS_PALETTE_DATA *palette = const_cast<ARTS_PALETTE_DATA *>(GetArtsPaletteDataConst(index));
+  palette->unknown00 = unknown08;
+  palette->unknown230_0 = m_invalidTarget != 0;
+  int num = 3;
+  if (!m_invalidTarget) {
+    num = IsPlayerParameter() ? 3 : 16;
+  }
+  u8 flags = 0;
+  palette->unknown232_3 = 0;
+  for (int i = 0; i < num; i++) {
+    ARTS_SLOT_DATA *slot = palette->unknown001(i, false);
+    u32 arts;
+    int level;
+    f32 rate = 1.0f;
+    {
+      gf::DataParamAcc acc(unknown08);
+      if (m_invalidTarget) {
+        arts = acc.getBladeArts(i, false);
+        level = acc.getBladeArtsLevel(i, false);
+        rate = static_cast<f32>(acc.getBladeArtsH(i, false)) * 0.01f;
+      } else if (IsPlayerParameter()) {
+        int weapon = GetWeaponID(index);
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_ITM_PC_WPN);
+        int type = 0;
+        if (weapon != 0) {
+          type = static_cast<u8>(Bdat::getValCheck(bdat, "WpnType", weapon, 1));
+        }
+        arts = acc.getDriverArts(type, i);
+        level = acc.getDriverArtsLevel(arts);
+      } else {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_CHR_EN_PARAM);
+        u32 param = acc.getBdatIdEnParam();
+        mm::mtl::FixStr<32> column;
+        column.format("ArtsNum%d", i + 1);
+        arts = static_cast<u16>(Bdat::getValCheck(bdat, column.c_str(), param, 2));
+        level = 1;
+      }
+      level = level > 1 ? level : 1;
+    }
+    if (arts == 0) {
+      slot->unknown002();
+      continue;
+    }
+    if (slot->unknown00_0 != arts) {
+      slot->unknown002();
+      slot->unknown00_0 = arts;
+      slot->unknown01_6 = i;
+      slot->unknown08 = rate;
+      slot->unknown01_3 = m_invalidTarget ? ARTS_DATA::DATA_TYPE_BLADE : IsPlayerParameter() ? ARTS_DATA::DATA_TYPE_DRIVER : ARTS_DATA::DATA_TYPE_ENEMY;
+    }
+    slot->unknown02_5 = static_cast<u8>(level);
+    slot->unknown02_2 = static_cast<u8>(level);
+    slot->unknown03_0 = unknown5ae;
+    ARTS_DATA data;
+    slot->GetArtsData(data);
+    u16 *recast = slot->unknown0c;
+    for (const ARTS_DATA::LEVEL_DATA &level : data.unknown90) {
+      *recast++ = m_invalidTarget ? BtlSystemBalanceAccess::get()->unknown65[i] : level.unknown02;
+    }
+    if (data.unknown0c_0 != 0) {
+      flags |= 1 << data.unknown0c_0;
+    }
+    palette->unknown232_3 = i;
+  }
+  palette->unknown233_0 = flags;
+
+  gf::DataParamAcc acc(m_invalidTarget ? unknown08 : unknown10);
+  if (m_invalidTarget || unknown10 != gf::unknown020) {
+    int extra = 0;
+    if (IsPlayerParameter()) {
+      gf::DataParamAcc driverAcc(m_invalidTarget ? unknown10 : unknown08);
+      extra = driverAcc.getValidDriverId() == 1 ? 2 : 0;
+    }
+    const u8 slots[] = {SP_ATTACK_LEVEL_4_SLOT, 14, 13};
+    for (int i = 0; i <= extra; i++) {
+      ARTS_SLOT_DATA *slot = palette->unknown001(slots[i], false);
+      u32 arts = 0;
+      f32 rate = 1.0f;
+      switch (i) {
+      case 0:
+        if (extra != 0) {
+          arts = acc.getBladeArtsEx2(false);
+          rate = static_cast<f32>(acc.getBladeArtsEx2H(false)) * 0.01f;
+        }
+        if (arts == 0) {
+          arts = acc.getBladeArtsEx(false);
+          rate = static_cast<f32>(acc.getBladeArtsExH(false)) * 0.01f;
+        }
+        break;
+      case 1:
+      case 2:
+        arts = i;
+        break;
+      }
+      if (arts != 0 && !m_invalidTarget && unknown10 != gf::unknown020) {
+        ARTS_DATA data;
+        DataManager::get()->GetArtsData(ARTS_DATA::DATA_TYPE_BLADE_SPECIAL, arts, data);
+        if (!data.unknowne3_3) {
+          arts = data.unknowndc_6;
+          switch (unknown24) {
+          case 2:
+            arts = data.unknownde_3;
+            break;
+          case 6:
+            arts = data.unknowne1_5;
+            break;
+          case 3:
+            arts = data.unknowne0_0;
+            break;
+          }
+        }
+      }
+      if (slot->unknown00_0 != arts) {
+        slot->unknown002();
+        slot->unknown00_0 = arts;
+        slot->unknown01_3 = ARTS_DATA::DATA_TYPE_BLADE_SPECIAL;
+        slot->unknown01_6 = SP_ATTACK_LEVEL_4_SLOT;
+        slot->unknown03_0 = unknown5ae;
+        slot->unknown08 = rate;
+        slot->unknown02_2 = 1;
+        slot->unknown02_5 = 1;
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ARTS_BL_SP);
+        u16 recast = arts != 0 ? static_cast<u16>(Bdat::getValCheck(bdat, "Recast", arts, 2)) : 0xffff;
+        for (int j = 0; j < ARTS_LEVEL_COUNT; j++) {
+          slot->unknown0c[j] = recast;
+        }
+      }
+    }
+  }
+  if (m_invalidTarget) {
+    for (int i = 0; i < 3; i++) {
+      ARTS_SLOT_DATA *slot = const_cast<ARTS_SLOT_DATA *>(palette->GetSupportSlotDataConst(i));
+      u32 arts = acc.getBladeArtsN(i, false);
+      arts = arts - 1 > 8 ? 0 : arts;
+      if (slot->unknown00_0 != arts) {
+        slot->unknown002();
+        slot->unknown00_0 = arts;
+        slot->unknown01_3 = ARTS_DATA::DATA_TYPE_UNKNOWN_4;
+        slot->unknown01_6 = i;
+        slot->unknown03_0 = unknown5ae;
+        slot->unknown02_2 = 1;
+        slot->unknown02_5 = 1;
+        int recast = 0xffff;
+        if (arts != 0) {
+          u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF);
+          f32 value = static_cast<u16>(Bdat::getValCheck(bdat, "BaseRecast", arts, 2));
+          f32 rate = static_cast<f32>(acc.getBladeArtsNH(i, false)) * 0.01f;
+          value *= rate;
+          recast = value;
+        }
+        for (int j = 0; j < ARTS_LEVEL_COUNT; j++) {
+          slot->unknown0c[j] = recast;
+        }
+      }
+    }
+  }
+}
 
 void CharacterParameter::InitializeAttackParam() {
   unknownb0Data.unknownb0 = 0;
@@ -842,7 +1002,7 @@ PlayerParameter::PlayerParameter() : unknown5e8(nullptr), m_artsPaletteNum(0), m
 // Inferred role: puts a normal attack arts into a slot; original name unknown.
 inline void CharacterParameter::unknown002(ARTS_SLOT_DATA *slot, int type, int index, int id) {
   if (slot->unknown00_0 != id) {
-    *slot = ARTS_SLOT_DATA();
+    slot->unknown002();
     slot->unknown00_0 = id;
     slot->unknown01_3 = type;
     slot->unknown01_6 = index;

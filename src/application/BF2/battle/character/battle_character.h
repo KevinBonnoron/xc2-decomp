@@ -779,6 +779,8 @@ public:
   bool CheckRandSatisfyEnhanceCondition(int enhance, int, f32, void *);
   void RecoverNextBladeArtsRecast();
   bool IsInvalidDead(bool isIgnoreBattle) const;
+  bool SetFallDead();
+  void DeadProc();
 
   // Inferred role: sets the stop time to the longest of the current and the new one; original name unknown.
   void unknown001(f32 time) {
@@ -972,7 +974,9 @@ public:
   u64 unknownf92_4 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf92_6 : 1; // Inferred role: the kizuna is at its maximum stage; original member name unknown.
-  u64 : 5;
+  u64 : 3;
+  u64 unknownf93_2 : 1; // Inferred role: fall death of an enemy; original member name unknown.
+  u64 : 1;
   u64 unknownf93_4 : 1; // Role and original member name unknown.
   u64 : 1;
   u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
