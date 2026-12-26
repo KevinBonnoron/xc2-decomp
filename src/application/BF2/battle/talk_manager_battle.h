@@ -2,11 +2,14 @@
 #include <stddef.h>
 
 #include "battle/character/character_manager_battle.h"
+#include "bdat.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
+
+struct CBdatWrapper;
 
 namespace fw {
 struct UpdateInfo;
@@ -60,6 +63,38 @@ public:
     void unknown007() { *this = CHR_VOICE_DATA{gf::unknown020, nullptr, 0, 0, 0, 0, 0x5a5a5a5a}; }
   };
 
+  // Enumerator names are the column each case of GetBdatData reads, with the element of an array column or the flag name.
+  enum BDAT_DATA_TYPE {
+    BDAT_DATA_TYPE_PRIORITY,
+    BDAT_DATA_TYPE_GROUP,
+    BDAT_DATA_TYPE_CT_DRIVER,
+    BDAT_DATA_TYPE_ENEMY_VC,
+    BDAT_DATA_TYPE_COND_0,
+    BDAT_DATA_TYPE_COND_1,
+    BDAT_DATA_TYPE_LOT_RATE,
+    BDAT_DATA_TYPE_REPLY,
+    BDAT_DATA_TYPE_REPLY_GROUP,
+    BDAT_DATA_TYPE_VOICE_0,
+    BDAT_DATA_TYPE_VOICE_1,
+    BDAT_DATA_TYPE_VOICE_2,
+    BDAT_DATA_TYPE_VOICE_3,
+    BDAT_DATA_TYPE_FLAG_LOT_NUM,
+    BDAT_DATA_TYPE_FLAG_NO_OVERWRITE,
+    BDAT_DATA_TYPE_FLAG_DEAD,
+    BDAT_DATA_TYPE_FLAG_NO_DIR,
+    BDAT_DATA_TYPE_FLAG_NO_CHAIN,
+    BDAT_DATA_TYPE_FLAG_NO_REPLY_OK,
+    BDAT_DATA_TYPE_INTERVAL,
+    BDAT_DATA_TYPE_SOLO_MODE,
+    BDAT_DATA_TYPE_COND_EX,
+  };
+
+  // Inferred role: a value read from a voice table; original type name unknown.
+  struct unknown004 {
+    Bdat::uVal unknown00; // Inferred role: value; original member name unknown.
+    bool unknown08;       // Inferred role: not read; original member name unknown.
+  };
+
   // Inferred role: a waiting talk; original type name unknown.
   struct unknown001 {
     u8 _00[0x2 - 0x0];
@@ -82,6 +117,8 @@ public:
   void Finalize();
   void InitializeGroupTopData();
   bool IsTalk(int id) const;
+  unknown004 GetBdatData(int type, u32 id, BDAT_DATA_TYPE dataType) const;
+  unknown004 GetBdatData(CBdatWrapper &bdat, u32 id, BDAT_DATA_TYPE dataType) const;
   bool IsEnableFieldBladeChange() const;
   bool IsPlayingEnemyVoice() const;
   bool IsPlayingEnemyWinVoice() const;

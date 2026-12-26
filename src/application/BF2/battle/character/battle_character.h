@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <string.h>
 
 #include "battle/arts_data.h"
 #include "battle/character/action_command.h"
@@ -77,6 +78,10 @@ public:
   enum DROP_HEALPOT_TRIGGER {
     DROP_HEALPOT_TRIGGER_UNKNOWN_1 = 1, // Inferred role: raised by the fourth reaction; original name unknown.
     DROP_HEALPOT_TRIGGER_UNKNOWN_2 = 2, // Inferred role: raised by the fifth reaction; original name unknown.
+    DROP_HEALPOT_TRIGGER_UNKNOWN_3 = 3, // Inferred role: raised by the strike damage; original name unknown.
+  };
+  enum DROP_ITEM_TYPE {
+    DROP_ITEM_TYPE_UNKNOWN_3 = 3, // Inferred role: dropped by the strike damage; original name unknown.
   };
   enum RIMBLOOM_ID {};
   enum ACTION_ID : u8 {
@@ -208,28 +213,77 @@ public:
 
   // Layout evidence: DecideDamage (0x71000555b0). Name from the symbol of DecideDamage.
   struct NOTIFY_DAMAGE_DATA {
-    u8 _00[0x28];
-    u32 unknown28; // Inferred role: damage; original member name unknown.
-    u32 unknown2c; // Inferred role: damage blocked by the armor; original member name unknown.
-    u32 unknown30; // Inferred role: damage over the lowest HP; original member name unknown.
-    u8 _34[0x37 - 0x34];
+    NOTIFY_DAMAGE_DATA() {
+      unknown00 = nullptr;
+      unknown08 = nullptr;
+      unknown10 = nullptr;
+      unknown18 = 0;
+      unknown1c = 0;
+      unknown20 = 0.0f;
+      unknown24 = 0.0f;
+      unknown28 = 0;
+      memset(&unknown34, 0, offsetof(NOTIFY_DAMAGE_DATA, unknown3c) - offsetof(NOTIFY_DAMAGE_DATA, unknown34));
+      unknown3c = 0;
+      unknown40 = 1.0f;
+      unknown44 = 0.0f;
+      unknown48 = true;
+      unknown49 = false;
+      unknown4a = true;
+      unknown4b = true;
+      unknown4c = true;
+      unknown4d = true;
+    }
+
+    BattleCharacter *unknown00; // Inferred role: attacker; original member name unknown.
+    BattleCharacter *unknown08; // Role and original member name unknown.
+    const void *unknown10;      // Role and original member name unknown.
+    u32 unknown18;              // Role and original member name unknown.
+    u32 unknown1c;              // Role and original member name unknown.
+    f32 unknown20;              // Role and original member name unknown.
+    f32 unknown24;              // Role and original member name unknown.
+    u32 unknown28;              // Inferred role: damage; original member name unknown.
+    u32 unknown2c;              // Inferred role: damage blocked by the armor; original member name unknown.
+    u32 unknown30;              // Inferred role: damage over the lowest HP; original member name unknown.
+    u8 unknown34;               // Role and original member name unknown.
+    u8 unknown35;               // Inferred role: kind of direct damage; original member name unknown.
+    u8 unknown36;               // Role and original member name unknown.
     u8 : 1;
     u8 unknown37_1 : 1; // Inferred role: status damage; original member name unknown.
-    u8 : 2;
+    u8 unknown37_2 : 1; // Role and original member name unknown.
+    u8 unknown37_3 : 1; // Role and original member name unknown.
     u8 unknown37_4 : 1; // Inferred role: fixed damage; original member name unknown.
     u8 : 3;
-    u8 : 6;
+    u8 : 3;
+    u8 unknown38_3 : 1; // Role and original member name unknown.
+    u8 : 1;
+    u8 unknown38_5 : 1; // Role and original member name unknown.
     u8 unknown38_6 : 1; // Inferred role: kills; original member name unknown.
     u8 unknown38_7 : 1; // Inferred role: ignores the armor; original member name unknown.
-    u8 : 2;
+    u8 unknown39_0 : 1; // Role and original member name unknown.
+    u8 : 1;
     u8 unknown39_2 : 1; // Inferred role: damage avoided; original member name unknown.
     u8 : 5;
-    u8 unknown3a; // Role and original member name unknown.
+    u8 unknown3a;   // Role and original member name unknown.
+    u8 unknown3b;   // Role and original member name unknown.
+    u8 unknown3c;   // Inferred role: attack position; original member name unknown.
+    f32 unknown40;  // Inferred role: rate; original member name unknown.
+    f32 unknown44;  // Role and original member name unknown.
+    bool unknown48; // Role and original member name unknown.
+    bool unknown49; // Role and original member name unknown.
+    bool unknown4a; // Role and original member name unknown.
+    bool unknown4b; // Role and original member name unknown.
+    bool unknown4c; // Role and original member name unknown.
+    bool unknown4d; // Role and original member name unknown.
   };
 
   // Layout evidence: DecideDamage (0x71000555b0). Name from the symbol of DecideDamage.
   struct NOTIFY_DAMAGE_RET {
-    u8 _00[0x8];
+    NOTIFY_DAMAGE_RET() {
+      unknown08 = false;
+      unknown00 = 0;
+    }
+
+    u64 unknown00;  // Role and original member name unknown.
     bool unknown08; // Inferred role: immortal; original member name unknown.
   };
 
@@ -250,8 +304,8 @@ public:
     int unknown08;              // Inferred role: damage type; original member name unknown.
     u32 unknown0c;              // Inferred role: value; original member name unknown.
     u8 unknown10;               // Inferred role: heal flag; original member name unknown.
-    u8 unknown11;               // Role and original member name unknown.
-    u8 unknown12;               // Role and original member name unknown.
+    bool unknown11;             // Role and original member name unknown.
+    bool unknown12;             // Role and original member name unknown.
   };
 
   struct AI_MOVE_PARAM {
@@ -433,6 +487,7 @@ public:
   void AnimationSpecialProc();
   void ModifyDirection();
   void DropHeadPotTrigger(DROP_HEALPOT_TRIGGER trigger);
+  void DropItem(DROP_ITEM_TYPE type, bool);
   void UpdateTarget();
   void SetupSpecialEnhanceData();
   void WeaponMountProc();
@@ -595,6 +650,7 @@ public:
   void SetAnimationSpeed(f32 speed);
   f32 GetAnimationMoveDistance();
   void SetIKData(const ARTS_DATA &data);
+  void StrikeDamageProc();
   void NotifyStrikeDamage(int);
   void NotifyDirectDamage(const DIRECT_DAMAGE_DATA &data);
   void ResetAlphaRate(int alpha);
@@ -702,6 +758,7 @@ public:
   f32 GetHateEnhanceRate(const ARTS_DATA *data) const;
   f32 GetAvoidEnhanceRate(AVOID_ENHANCE_PARAM &param) const;
   void DecideDamage(NOTIFY_DAMAGE_DATA &data, NOTIFY_DAMAGE_RET &ret);
+  void NotifyDamage(NOTIFY_DAMAGE_DATA &data, NOTIFY_DAMAGE_RET &ret, const mm::Vec3 *position);
   void WarpMirrorCopy();
   bool SetBlow(const mm::Vec3 &direction, f32 horizontalRate, f32 verticalRate, f32 time);
   f32 GetPosLandHeight(const mm::Vec3 &position, f32, f32) const;

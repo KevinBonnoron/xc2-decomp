@@ -3,10 +3,19 @@
 #include "battle/battle_global.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/talk_manager_battle.h"
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_character_id.h"
+#include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/object/gf_menu_obj_exp_get.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/request/gf_req_scom.h"
+#include "mm_math/mm_math.h"
 
 namespace btl {
 
@@ -448,6 +457,130 @@ bool CharacterManager::IsExistHomuri() const {
     }
   }
   return false;
+}
+
+// Inferred role: value scaled by 1 + bonus + rate, moved by at least one when that rate is not zero; original name unknown.
+static inline u32 unknown001(u32 value, f32 bonus, f32 rate) {
+  if (value == 0) {
+    return 0;
+  }
+
+  f32 total = bonus + rate;
+  if (total == 0.0f) {
+    return value;
+  }
+
+  total += 1.0f;
+  u32 result = value * total;
+  if (result == value) {
+    if (total > 1.0f) {
+      result++;
+    } else {
+      result--;
+    }
+  }
+
+  return result;
+}
+
+// Inferred role: driver id of a character, 0 when it is not a driver; original name unknown.
+static inline u32 unknown002(gf::GF_OBJ_HANDLE *handle) {
+  gf::DataParamAcc param(handle);
+  return param.getValidDriverId();
+}
+
+void CharacterManager::AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRate, f32 wpRate, f32 spRate) {
+  f32 bonus = gf::GfGameManager::getOwnerBonus()->unknown00[gf::OWNER_BONUS_UNKNOWN_6] * 0.01f + 1.0f;
+  mm::clampRef(bonus, 1.0f, 2.0f);
+  f32 totalExp = unknown001(exp, __builtin_fmaxf(bonus - 1.0f, 0.0f), expRate);
+  f32 totalWp = unknown001(wp, 0.0f, wpRate);
+  f32 totalSp = unknown001(sp, 0.0f, spRate);
+
+  mm::mtl::FixedVector<u16, 16> drivers;
+  gf::GfPartySelect::getDriverList(drivers, gf::GfPartySelect::LIST_TYPE_UNKNOWN_0, 0);
+  int partyCount = drivers.size();
+  gf::GfPartySelect::getDriverList(drivers, gf::GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_LV_REV);
+  int top = Bdat::getIdTop(bdat);
+  int count = Bdat::getIdCount(bdat);
+
+  int i = 0;
+  for (u16 *it = drivers.begin(); it != drivers.end(); ++it, ++i) {
+    u16 driver = *it;
+    gf::DataParamAcc acc(gf::OBJECT_TYPE_PC, driver, gf::GIMMICK_TYPE_UNKNOWN_0);
+    f32 rev = 0.0f;
+    int driverLevel = acc.getLevel(false);
+    if (driverLevel >= 1) {
+      rev = 1.0f;
+      if (driverLevel != level) {
+        int diff = driverLevel < level ? level - driverLevel : driverLevel - level;
+        int id = mm::clamp(top + diff - 1, top, top + count - 1);
+        u16 percent = driverLevel < level ? Bdat::getValCheck(bdat, "ExpRevHigh", id, 2) : Bdat::getValCheck(bdat, "ExpRevLow", id, 2);
+        rev = percent * 0.01f;
+      }
+    }
+
+    gf::GF_OBJ_HANDLE *handle = gf::unknown020;
+    if (i < partyCount) {
+      for (int j = 0; j < 3; j++) {
+        gf::GF_OBJ_HANDLE *member = gf::GfGameParty::getHandleDriver(j);
+        if (unknown002(member) == driver) {
+          handle = member;
+          break;
+        }
+      }
+    }
+
+    if (exp != 0) {
+      u32 value = mm::clamp(static_cast<u32>(totalExp * rev), 1u, 99999u);
+      gf::SCOM_ADD_EXP::createBattleExp(value, static_cast<u32>(driver));
+      if (handle != gf::unknown020) {
+        gf::GfMenuObjExpGet::OpenParam param;
+        param.unknown18 = 0;
+        param.unknown04 = value;
+        param.unknown00 = 0;
+        param.unknown08 = value > exp;
+        param.m_GF_OBJ_HANDLE = handle;
+        gf::GfMenuObjExpGet::open(param);
+      }
+    }
+
+    if (wp != 0) {
+      u32 value = mm::clamp(static_cast<u32>(totalWp * rev), 1u, 99999u);
+      u32 flags = 0;
+      for (int slot = 0; slot < 3; slot++) {
+        u32 type = acc.getWeaponType(slot, false);
+        if (type != 0 && !(flags & (1 << (type - 1)))) {
+          flags |= 1 << (type - 1);
+          gf::SCOM_ADD_WP::createForBdatid(driver, value, type);
+        }
+      }
+      if (handle != gf::unknown020) {
+        gf::GfMenuObjExpGet::OpenParam param;
+        param.unknown18 = 0;
+        param.unknown00 = 2;
+        param.unknown04 = value;
+        param.unknown08 = value > wp;
+        param.m_GF_OBJ_HANDLE = handle;
+        gf::GfMenuObjExpGet::open(param);
+      }
+    }
+
+    if (sp != 0) {
+      u32 value = mm::clamp(static_cast<u32>(totalSp * rev), 1u, 99999u);
+      gf::SCOM_ADD_SP::create(static_cast<u32>(driver), value);
+      if (handle != gf::unknown020) {
+        gf::GfMenuObjExpGet::OpenParam param;
+        param.unknown18 = 0;
+        param.unknown00 = 1;
+        param.unknown04 = value;
+        param.unknown08 = value > sp;
+        param.m_GF_OBJ_HANDLE = handle;
+        gf::GfMenuObjExpGet::open(param);
+      }
+    }
+  }
 }
 
 bool CharacterManager::IsExistBattlePlayer() const {

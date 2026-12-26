@@ -59,6 +59,7 @@ public:
   bool IsExistBattlePlayer() const;
   bool IsExistBattleEnemy(bool *isAngry, gf::GF_OBJ_HANDLE *exclude, bool isIncludeAngry) const;
   void BattleEndInitialize();
+  void AddExpWpSp(int level, u32 exp, u32 wp, u32 sp, f32 expRate, f32 wpRate, f32 spRate);
   bool IsExistEnArrange(u32 enemy) const;
   bool IsExistHikariSp() const;
   bool IsExistAlwaysKakusei() const;

@@ -1957,6 +1957,179 @@ void BattleCharacter::SetIKData(const ARTS_DATA &data) {
   unknowndc3_7 = data.unknown2f_0;
 }
 
+void BattleCharacter::NotifyDirectDamage(const DIRECT_DAMAGE_DATA &data) {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter != nullptr && parameter->m_invalidTarget) {
+    if (parameter->unknown10 != gf::unknown020) {
+      BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+      if (driver != nullptr) {
+        driver->NotifyDirectDamage(data);
+      }
+    }
+    return;
+  }
+
+  NOTIFY_DAMAGE_DATA damage;
+  damage.unknown00 = data.unknown00;
+  damage.unknown38_5 = data.unknown11;
+  damage.unknown38_7 = data.unknown12;
+  bool isEnhance = true;
+  f32 value = data.unknown0c;
+  const int type = data.unknown08;
+  switch (type) {
+  case 1:
+  case 2:
+  case 3:
+    damage.unknown35 = type;
+    break;
+  case 4:
+  case 5:
+  case 6:
+    damage.unknown35 = type - 3;
+    damage.unknown39_0 = true;
+    break;
+  case 7:
+    damage.unknown37_3 = true;
+    unknown10e0 = fmaxf(unknown10e0, 5.0f);
+    break;
+  case 8:
+    damage.unknown37_3 = true;
+    isEnhance = false;
+    break;
+  case 10:
+    damage.unknown4b = false;
+    damage.unknown37_2 = true;
+    break;
+  case 11:
+    damage.unknown38_3 = true;
+    isEnhance = false;
+    break;
+  case 14:
+    if (!data.unknown10) {
+      damage.unknown39_0 = true;
+    }
+    break;
+  case 15:
+    damage.unknown38_6 = true;
+    break;
+  case 16:
+  case 17:
+  case 18: {
+    u8 kind;
+    switch (type) {
+    case 17:
+      kind = 3;
+      break;
+    case 16:
+      kind = 2;
+      break;
+    default:
+      kind = 1;
+      break;
+    }
+    damage.unknown35 = kind;
+    isEnhance = false;
+    break;
+  }
+  case 19:
+    isEnhance = false;
+    break;
+  }
+
+  if (data.unknown10) {
+    damage.unknown37_1 = true;
+    if (isEnhance) {
+      BattleCharacter *healer = data.unknown00;
+      f32 rate;
+      {
+        HEAL_TARGET_ENHANCE_PARAM param;
+        param.unknown00 = healer;
+        param.unknown08 = type == 10;
+        rate = GetHealTargetEnhanceRate(param) + 1.0f;
+      }
+      if (healer != nullptr) {
+        HEALER_ENHANCE_PARAM param;
+        param.unknown08 = false;
+        param.unknown00 = this;
+        rate += healer->GetHealerEnhanceRate(param);
+      }
+      value *= rate;
+    }
+  } else {
+    f32 rate = 0.0f;
+    if (data.unknown11) {
+      rate += SatisfyEnhanceCondition(152, 0, 0.0f, nullptr, true);
+    }
+    f32 chain = 1.0f;
+    if (isEnhance) {
+      if (type >= 1 && type <= 6) {
+        rate += GetFriendEnhanceRate(278, false);
+      }
+      if (!m_player) {
+        chain = ChainAttackManager::get()->GetDamageRate();
+      }
+    }
+    value *= chain;
+    if (rate > 0.0f) {
+      value -= static_cast<int>(rate * value);
+    }
+  }
+
+  u32 amount = mm::clamp(static_cast<u32>(value), 1u, 999999u);
+  damage.unknown28 = amount;
+  NOTIFY_DAMAGE_RET ret;
+  NotifyDamage(damage, ret, nullptr);
+
+  if (data.unknown10) {
+    BattleCharacter *const &healer = data.unknown00;
+    if (type == 12 && healer != nullptr && (BladeArtsManager::get()->IsRegister(unknown118) || SpAttackManager::get()->IsRegister(unknown118))) {
+      healer->AchieveCondition(Utility::BTL_ACHIEVE_COND_RECOVER, amount);
+    }
+  }
+
+  if (type == 13) {
+    unknownf94_3 = false;
+    unknownf94_4 = true;
+  }
+}
+
+void BattleCharacter::StrikeDamageProc() {
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  if (parameter == nullptr || parameter->GetFightComboDataConst()->unknown00 != 4) {
+    return;
+  }
+  u32 attack = parameter->GetFightComboDataConst()->unknown04;
+  if (attack != 0) {
+    int damage = BattleGlobal::get()->GetAttackDamage(attack);
+    f32 rate = parameter->GetFightComboDataConst()->unknown02 * 0.01f;
+    f32 value = damage * rate;
+    u32 heal = static_cast<u32>(value);
+    if (value - static_cast<f32>(heal) >= 0.5f) {
+      heal++;
+    }
+    heal = mm::max(1u, heal);
+    int driverId = parameter->GetFightComboDataConst()->unknown01;
+    BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(driverId);
+    DIRECT_DAMAGE_DATA data;
+    data.unknown10 = 0;
+    data.unknown11 = false;
+    data.unknown12 = false;
+    data.unknown00 = driver;
+    data.unknown08 = 0;
+    data.unknown0c = heal;
+    NotifyDirectDamage(data);
+    if (driver != nullptr) {
+      TalkManager::get()->NotifyTrigger(driver->unknownf7d, TalkManager::TRIGGER_STRIKE_DAMAGE, 0, 0);
+    }
+  }
+  DropHeadPotTrigger(DROP_HEALPOT_TRIGGER_UNKNOWN_3);
+  DropItem(DROP_ITEM_TYPE_UNKNOWN_3, false);
+  parameter->unknownc0.unknown001();
+  if (!m_player) {
+    TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_4, 1, 0);
+  }
+}
+
 void BattleCharacter::NotifyStrikeDamage(int) { TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_STRIKE_DAMAGE, 0, 0); }
 
 void BattleCharacter::HealDirect(u32 value, int type, BattleCharacter *healer) {

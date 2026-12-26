@@ -1,10 +1,13 @@
 #include "battle/talk_manager_battle.h"
 
+#include <algorithm>
+
 #include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
 #include "bdat.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_voice.h"
 #include "gf/gf_allocator.h"
@@ -15,6 +18,8 @@
 namespace btl {
 
 static const int s_bdatDefs[TalkManager::VOICE_TYPE_COUNT] = {-1, gf::BDAT_VO_BATTLE_DRIVER, gf::BDAT_VO_BATTLE_BLADE, gf::BDAT_VO_BATTLE_ENEMY, gf::BDAT_VO_WIN_SP};
+
+constexpr int VOICE_GROUP_UNKNOWN_75 = 75; // Inferred role: group of the victory voices of the enemies; original name unknown.
 
 TalkManager::TalkManager() : unknown12d8(), unknown13a8(), unknown14dc(), unknown1576(false), unknown1577(false), unknown1578(false), unknown1579(false) {}
 
@@ -61,6 +66,34 @@ void TalkManager::Finalize() {}
 void TalkManager::NotifyMapChange() { unknown898.clear(); }
 
 bool TalkManager::IsEnableFieldBladeChange() const { return true; }
+
+bool TalkManager::IsTalk(int id) const {
+  if (id < 0) {
+    return !unknown08.empty();
+  }
+
+  return std::any_of(unknown08.begin(), unknown08.end(), [id](const CHR_VOICE_DATA &data) { return data.unknown11_5 == id; });
+}
+
+bool TalkManager::IsPlayingEnemyVoice() const {
+  return std::any_of(unknown08.begin(), unknown08.end(), [](const CHR_VOICE_DATA &data) { return data.unknown10_0 == VOICE_TYPE_ENEMY; });
+}
+
+bool TalkManager::IsPlayingEnemyWinVoice() const {
+  return std::any_of(unknown08.begin(), unknown08.end(), [this](const CHR_VOICE_DATA &data) {
+    return GetBdatData(data.unknown10_0, data.unknown10_3, BDAT_DATA_TYPE_GROUP).unknown00.valueU8 == VOICE_GROUP_UNKNOWN_75;
+  });
+}
+
+TalkManager::unknown004 TalkManager::GetBdatData(int type, u32 id, BDAT_DATA_TYPE dataType) const {
+  if (type < VOICE_TYPE_DRIVER || type > VOICE_TYPE_WIN_SP) {
+    unknown004 data = {{0}, true};
+    return data;
+  }
+
+  CBdatWrapper bdat = {gf::GfDataBdat::getFP(s_bdatDefs[type])};
+  return GetBdatData(bdat, id, dataType);
+}
 
 void TalkManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdateProc(updateInfo); }
 
@@ -211,6 +244,103 @@ int TalkManager::GetBdatDef(int type) const {
   }
 
   return -1;
+}
+
+TalkManager::unknown004 TalkManager::GetBdatData(CBdatWrapper &bdat, u32 id, BDAT_DATA_TYPE dataType) const {
+  Bdat::uVal value = {0};
+  bool isError = true;
+  switch (dataType) {
+  case BDAT_DATA_TYPE_PRIORITY:
+    value.valueU32 = static_cast<u8>(Bdat::getValCheck(bdat.unknown00, "Priority", id, 1));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_GROUP:
+    value.valueU32 = static_cast<u8>(Bdat::getValCheck(bdat.unknown00, "Group", id, 1));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_CT_DRIVER:
+    value.valueU32 = static_cast<u16>(Bdat::getValCheck(bdat.unknown00, "CTDriver", id, 2));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_ENEMY_VC:
+    value.valueU32 = static_cast<u16>(Bdat::getValCheck(bdat.unknown00, "EnemyVC", id, 2));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_COND_0:
+    value.valueU32 = Bdat::getArrayValCheck(bdat.unknown00, "Cond", id, 0, 1).valueU8;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_COND_1:
+    value.valueU8 = Bdat::getArrayValCheck(bdat.unknown00, "Cond", id, 1, 1).valueU8;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_LOT_RATE:
+    value.valueF32 = static_cast<u32>(static_cast<u8>(Bdat::getValCheck(bdat.unknown00, "LotRate", id, 1))) * 0.01f;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_REPLY:
+    value.valueU32 = static_cast<u16>(Bdat::getValCheck(bdat.unknown00, "Reply", id, 2));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_REPLY_GROUP:
+    value.valueU32 = static_cast<u8>(Bdat::getValCheck(bdat.unknown00, "ReplyGroup", id, 1));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_VOICE_0:
+    value = Bdat::getArrayValCheck(bdat.unknown00, "Voice", id, 0, 7);
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_VOICE_1:
+    value = Bdat::getArrayValCheck(bdat.unknown00, "Voice", id, 1, 7);
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_VOICE_2:
+    value = Bdat::getArrayValCheck(bdat.unknown00, "Voice", id, 2, 7);
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_VOICE_3:
+    value = Bdat::getArrayValCheck(bdat.unknown00, "Voice", id, 3, 7);
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_INTERVAL:
+    value.valueU32 = static_cast<u8>(Bdat::getValCheck(bdat.unknown00, "Interval", id, 1));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_SOLO_MODE:
+    value.valueU32 = static_cast<u8>(Bdat::getValCheck(bdat.unknown00, "SoloMode", id, 1));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_COND_EX:
+    value.valueU32 = static_cast<u16>(Bdat::getValCheck(bdat.unknown00, "CondEx", id, 2));
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_FLAG_LOT_NUM:
+    value.valueU8 = Bdat::getFlagVal(bdat.unknown00, "Flag", id, "LotNum") != 0;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_FLAG_NO_OVERWRITE:
+    value.valueU8 = Bdat::getFlagVal(bdat.unknown00, "Flag", id, "NoOverwrite") != 0;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_FLAG_DEAD:
+    value.valueU8 = Bdat::getFlagVal(bdat.unknown00, "Flag", id, "Dead") != 0;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_FLAG_NO_DIR:
+    value.valueU8 = Bdat::getFlagVal(bdat.unknown00, "Flag", id, "NoDir") != 0;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_FLAG_NO_CHAIN:
+    value.valueU8 = Bdat::getFlagVal(bdat.unknown00, "Flag", id, "NoChain") != 0;
+    isError = false;
+    break;
+  case BDAT_DATA_TYPE_FLAG_NO_REPLY_OK:
+    value.valueU8 = Bdat::getFlagVal(bdat.unknown00, "Flag", id, "NoReplyOK") != 0;
+    isError = false;
+    break;
+  }
+  unknown004 data = {value, isError};
+  return data;
 }
 
 bool TalkManager::CheckPriority(int id, int priority, bool isExcludeSame) const { return CheckPriority(GetRegisterDataConst(id), priority, isExcludeSame); }
