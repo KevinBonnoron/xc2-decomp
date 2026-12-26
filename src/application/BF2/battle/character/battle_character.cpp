@@ -8434,7 +8434,8 @@ bool BattleCharacter::AI_ChainAttack(ACTION_ID) {
   if (ChainAttackManager::get()->IsProc(false) || !IsInputButton(gf::pc::INPUT_ID_UNKNOWN_17)) {
     return false;
   }
-  if (DataManager::get()->GetPartyGauge() >= 300 && Utility::IsSatisfyCondition(2) && !IsDead(0) && unknownf90_1 && !(m_player && GetObject()->getComponent<gf::GfComPropertyPc>()->unknown110.unknown110_7)) {
+  if (DataManager::get()->GetPartyGauge() >= 300 && Utility::IsSatisfyCondition(2) && !IsDead(0) && unknownf90_1 &&
+      !(m_player && GetObject()->getComponent<gf::GfComPropertyPc>()->unknown110.unknown110_7)) {
     int permitParty = DataManager::get()->unknown132a0;
     const CharacterParameter *parameter = GetCharacterParameterConst(true);
     int partyId = parameter != nullptr ? parameter->unknown1c : -1;
