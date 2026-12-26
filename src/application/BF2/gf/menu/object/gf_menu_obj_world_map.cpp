@@ -925,6 +925,8 @@ int GfMenuObjWorldMap::ctrlGroupReturn(ui::UISelectObjList *objects, u32 count) 
 // taking the event, by reference (3 lines differ from +0x33c) and by value (1 line from +0x348), and the id: the `and` is made but the compare is `event.unknown08 == id`, two swapped operands.
 static bool isCallDecided(u32 result, u32 call, u32 id) { return result == 0 && id == call; }
 
+// Ruling 8: the prologue (the owner and handle accessors, then the switch on the event) is written out in every listener of this class; a file-local struct that builds both accessors in its
+// constructor gives 632 instructions like the game with 313 lines differing from +0x24 (0x71004e9acc).
 void GfMenuObjWorldMap::PointSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -1512,13 +1514,6 @@ bool GfMenuObjWorldMap::seqTexDraw() {
   return true;
 }
 
-// The accessors of the menu's root object and of the listener's object that the listeners of this class open with. Ruling 8: a macro because a file-local struct that builds both accessors in its
-// constructor gives PointSelectListener::reciveEvent 632 instructions like the game with 313 lines differing from +0x24 (0x71004e9acc).
-// Inferred macro name; macros leave no trace in the binary.
-#define GF_WORLD_MAP_LISTENER_ACCESSORS(owner, acc, handle)                                                                                                                                            \
-  ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);                                                                                                                                                 \
-  ui::UIObjectAcc acc(handle)
-
 // The cursor text and the field skill panel of the zone map, shown with the given opacities. A macro because the accessors live to the end of the caller's scope: case 6 destroys them after the
 // cursor sound, so a function cannot hold its block, and a static inline function for the three hiding blocks gives 782 instructions (accessor argument) or 785 (handle argument) against the game's
 // 784.
@@ -1532,7 +1527,8 @@ bool GfMenuObjWorldMap::seqTexDraw() {
 // Ruling 8: the two field skill blocks of case 6 and the two zoom blocks of case 8 are written out. A file-local static inline helper for one field skill gives 785 instructions against the game's
 // 784; one for the zoom gives 782.
 void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event, u32 handle) {
-  GF_WORLD_MAP_LISTENER_ACCESSORS(owner, acc, handle);
+  ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);
+  ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
   case 1: {
     acc.setDisp(false);
