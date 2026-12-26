@@ -305,7 +305,7 @@ void GfGameScene::BattleAchievement::enemyDamage(GF_OBJ_HANDLE *, const MsgObjec
     SCOM_ACHIEV_INC::createDamageMax(damage.m_GF_OBJ_HANDLE, damage.m_msgObjectDamage->unknown08);
   }
   SCOM_ACHIEV_INC::createDamageAdd(damage.m_GF_OBJ_HANDLE, damage.m_msgObjectDamage->unknown08);
-  if (damage.m_msgObjectDamage->unknown28.unknown00_1) {
+  if (damage.m_msgObjectDamage->unknown28 & MsgObjectDamage::FLAG_UNKNOWN_1) {
     SCOM_ACHIEV_INC::createCriticalHit(damage.m_GF_OBJ_HANDLE);
   }
   unknown04++;
@@ -313,7 +313,7 @@ void GfGameScene::BattleAchievement::enemyDamage(GF_OBJ_HANDLE *, const MsgObjec
 
 void GfGameScene::BattleAchievement::driverDamage(GF_OBJ_HANDLE *handle, const MsgObjectNotifyDamage &damage) {
   SCOM_ACHIEV_INC::createDamageGet(handle, damage.m_msgObjectDamage->unknown08);
-  if (damage.m_msgObjectDamage->unknown28.unknown00_1) {
+  if (damage.m_msgObjectDamage->unknown28 & MsgObjectDamage::FLAG_UNKNOWN_1) {
     SCOM_ACHIEV_INC::createCriticalGet(handle);
   }
   unknown04++;

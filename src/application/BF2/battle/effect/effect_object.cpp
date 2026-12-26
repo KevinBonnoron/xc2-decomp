@@ -326,7 +326,7 @@ void EffectObject::UpdateHit(f32 frame, f32) {
 void EffectObject::StartNextAttack() {
   const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown50);
   mm::Vec3 target;
-  if (!Misc::GetNodePosition(unknown50, character->unknownc30, target)) {
+  if (!Misc::GetNodePosition(unknown50, character->unknownc30.c_str(), target)) {
     if (character != nullptr) {
       target = character->unknown10;
       target.y += character->GetCharacterParameterConst(true)->unknown38;

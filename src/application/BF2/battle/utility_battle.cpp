@@ -1489,7 +1489,7 @@ int Utility::AI_SearchVoiceCodeCharacter(int voiceCode) {
   CharacterManager *characterManager = CharacterManager::get();
   for (int id = 0; id < CHARACTER_COUNT; id++) {
     BattleCharacter *character = characterManager->GetCharacterConst(id);
-    if (character != nullptr && atoi(character->unknownc58) == voiceCode) {
+    if (character != nullptr && atoi(character->unknownc58.c_str()) == voiceCode) {
       return AI_GetCharacterAIID(character);
     }
   }
@@ -1503,7 +1503,7 @@ int Utility::AI_GetVoiceCode(gf::GF_OBJ_HANDLE *handle) {
     return 0;
   }
 
-  return atoi(character->unknownc58);
+  return atoi(character->unknownc58.c_str());
 }
 
 void Utility::AI_PlayVoice(gf::GF_OBJ_HANDLE *handle, int voice) {

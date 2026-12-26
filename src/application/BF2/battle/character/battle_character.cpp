@@ -80,7 +80,6 @@ constexpr int BLADE_BDAT_ID_UNKNOWN_3EB = 0x3eb;
 constexpr s16 COLLISION_PRIORITY_UNKNOWN_8AD0 = -30000;
 constexpr f32 PAUSE_DT = 0.000001f;
 constexpr f32 NORMALIZE_LENGTH_MIN = 0.000001f;
-constexpr u16 ANIMATION_INVALID = 39;
 constexpr int ALPHA_WEAPON_FIRST = 12;
 constexpr int ALPHA_WEAPON_LAST = 16;
 constexpr int ALPHA_PROC_WEAPON = 6;
@@ -117,6 +116,30 @@ constexpr int KIZUNA_STAGE_MAX = 6;
 constexpr int RIM_BLOOM_ID_UNKNOWN_9 = 9; // Inferred role: no rim bloom; original name unknown.
 constexpr int RIM_BLOOM_ID_UNKNOWN_23 = 23;
 constexpr int RIM_BLOOM_ID_UNKNOWN_30 = 30;
+
+BattleCharacter::BattleCharacter()
+    : unknown118(gf::unknown020), unknown120(gf::unknown020), unknown128(gf::unknown020), unknown168(nullptr), unknown170(nullptr), unknowncd0(0.0f), unknowndb4_0(0x7f), unknowndb4_7(1),
+      unknowndb5(0), unknowndc0_0(0), unknowndc7_0(0), unknowndc7_3(0), unknownf5c(0), unknownf6a(-1), unknownf78_0(0), unknownf7d(-1), unknownf7e(-1), unknownf7f(-1), unknownf8c_1(false),
+      unknownf8c_3(false), unknownf90_4(true), unknownf90_5(false), unknownf92_2(false), unknownf93_6(false), unknownf93_7(false), unknownf94_0(false), unknownf94_6(false), unknownf94_7(false),
+      unknown107c(ACTION_ID_UNKNOWN_0) {
+  unknown013();
+  unknown017();
+  unknown10c9_4 = false;
+  unknown10d4 = -1.0f;
+  unknown10db = 0;
+  unknown112c = 0;
+  unknown016();
+  if (fw::NaviManager::get() != nullptr) {
+    unknown170 = fw::NaviManager::get()->createObject();
+  }
+  for (u32 &effect : unknown130) {
+    effect = 0;
+  }
+  for (f32 &rate : unknownf2c) {
+    rate = 1.0f;
+  }
+  ResetCustomVoiceData();
+}
 
 BattleCharacter::~BattleCharacter() {
   for (int i = 0; i < EFFECT_ID_NUM; i++) {
@@ -961,7 +984,7 @@ void BattleCharacter::UpdateEffectPositionScale(int effect, const char *node, f3
     position = unknown10;
   } else {
     if (node == nullptr) {
-      node = unknownc30;
+      node = unknownc30.c_str();
     }
     if (!Misc::GetNodePosition(unknown118, node, position)) {
       position = unknown10;
@@ -3883,7 +3906,7 @@ void BattleCharacter::UpdateBladeGuardEffect(const mm::Vec3 *position) {
   }
 
   mm::Vec3 effectPosition;
-  Misc::GetNodePosition(unknown118, unknownc30, effectPosition);
+  Misc::GetNodePosition(unknown118, unknownc30.c_str(), effectPosition);
   effectPosition.x = unknown10.x;
   effectPosition.z = unknown10.z;
   const f32 rate = unknown002(this)->unknown28;
@@ -3916,7 +3939,7 @@ void BattleCharacter::AimIKProc() {
         mm::Vec3 position = unknown10;
         position.y += GetCharacterParameterConst(true)->unknown30 * 0.5f;
         mm::Vec3 targetPosition;
-        if (!Misc::GetNodePosition(unknown128, target->unknownc30, targetPosition)) {
+        if (!Misc::GetNodePosition(unknown128, target->unknownc30.c_str(), targetPosition)) {
           targetPosition = target->unknown10;
           targetPosition.y += target->GetCharacterParameterConst(true)->unknown38;
         }
@@ -4171,7 +4194,7 @@ void BattleCharacter::ActionProc() {
 
   ResetActionCommand();
   if (unknown10c9_4 && unknownf92_2) {
-    unknowndd8[16] = ALPHA_PROC_DATA();
+    memset(&unknowndd8[16], 0, sizeof(unknowndd8[16]));
     AlphaAnimation(static_cast<ALPHA_PROC_ID>(16));
   }
 }
@@ -4249,6 +4272,136 @@ void BattleCharacter::SetWarpDirect(const mm::Vec3 &position) {
   unknown11a0 = 0.0f;
   unknown1198 = 0.0f;
   unknown119c = 0.0f;
+}
+
+bool BattleCharacter::GetBladeMovePos(mm::Vec3 &position, const CALC_BLADE_MOVE_POS_PARAM *param) const {
+  const BattleCharacter *driver = nullptr;
+  const BattleCharacter *blade = nullptr;
+  if (param != nullptr) {
+    driver = param->unknown00;
+    blade = param->unknown08;
+  }
+  if (driver == nullptr) {
+    if (IsBlade()) {
+      gf::GF_OBJ_HANDLE *handle = unknown002(this)->unknown10;
+      driver = CharacterManager::get()->GetCharacterConst(handle);
+      if (driver == nullptr) {
+        return false;
+      }
+    } else {
+      driver = this;
+    }
+  }
+  if (blade == nullptr) {
+    if (IsBlade()) {
+      blade = this;
+    } else {
+      gf::GF_OBJ_HANDLE *handle = unknown002(this)->unknown10;
+      blade = CharacterManager::get()->GetCharacterConst(handle);
+      if (blade == nullptr) {
+        return false;
+      }
+    }
+  }
+
+  f32 driverRadius = 0.5f;
+  const CharacterParameter *driverParameter = driver->GetCharacterParameterConst(true);
+  if (driverParameter != nullptr) {
+    driverRadius = driverParameter->unknown2c;
+  }
+
+  mm::Vec3 driverPosition;
+  if (driver->unknownf8d_5) {
+    driverPosition = driver->unknown20;
+  } else {
+    driverPosition = driver->unknown10;
+  }
+  mm::Vec3 direction;
+  if (param != nullptr && param->unknown10 != nullptr) {
+    direction = *param->unknown10;
+  } else {
+    gf::GF_OBJ_HANDLE *targetHandle = driver->unknown120;
+    const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(targetHandle);
+    if (target == nullptr) {
+      return false;
+    }
+    if (!Misc::CalcDirectionXZ(driverPosition, target->unknown10, direction)) {
+      direction = mm::Vec3::unitZ;
+    }
+  }
+
+  const CharacterParameter *bladeParameter = blade->GetCharacterParameterConst(true);
+  f32 bladeRadius = bladeParameter->unknown2c;
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_KIZUNA_LINK);
+  f32 distance = static_cast<u32>(static_cast<u16>(Bdat::getValCheck(bdat, "AppEndNum", bladeParameter->unknown5a0, 2))) * 0.01f + static_cast<u16>(bladeParameter->unknown5a2) * 0.01f * 0.75f;
+  distance = bladeParameter->unknown5df_6 ? distance + 2.5f : distance;
+  distance = driverRadius + bladeRadius + (distance * 0.8f > distance - 1.0f ? distance * 0.8f : distance - 1.0f);
+
+  bool isKeep = param == nullptr || param->unknown18 != 0;
+  f32 angle = unknown11df_0 * (10.0f * mm::DEG_TO_RAD);
+  mm::Vec3 result;
+  if (isKeep && unknown119c != 0.0f) {
+    mm::Vec3 cross;
+    Misc::GetCrossDirection(direction, cross, unknown119c < 0.0f ? Misc::CROSS_MODE_RIGHT : Misc::CROSS_MODE_LEFT);
+    mm::Vec3 side = direction;
+    Misc::TurnDirectionAngle(side, cross, angle, true);
+    result = distance * side;
+    result += driverPosition;
+  } else {
+    mm::Vec3 rightCross;
+    Misc::GetCrossDirection(direction, rightCross, Misc::CROSS_MODE_RIGHT);
+    mm::Vec3 leftCross;
+    Misc::GetCrossDirection(direction, leftCross, Misc::CROSS_MODE_LEFT);
+    mm::Vec3 right = direction;
+    mm::Vec3 left = direction;
+    Misc::TurnDirectionAngle(right, rightCross, angle, true);
+    Misc::TurnDirectionAngle(left, leftCross, angle, true);
+    mm::Vec3 rightPosition = distance * right;
+    rightPosition += driverPosition;
+    mm::Vec3 leftPosition = distance * left;
+    leftPosition += driverPosition;
+    bool isRight;
+    switch (unknown11df_5) {
+    case 0:
+      isRight = Misc::CalcLengthXZ(rightPosition, blade->unknown10) <= Misc::CalcLengthXZ(leftPosition, blade->unknown10);
+      break;
+    case 1:
+      isRight = true;
+      break;
+    default:
+      isRight = false;
+      break;
+    }
+    if (isRight) {
+      result = rightPosition;
+    } else {
+      result = leftPosition;
+    }
+    unknown119c = isRight ? -0.2f : 0.2f;
+  }
+
+  CHECK_VALID_POS_DATA data(result, 0.25f);
+  data.unknown10.y = unknown10.y > driverPosition.y ? unknown10.y : driverPosition.y;
+  data.unknown20 = driverPosition;
+  data.unknown40 = fmaxf(Misc::CalcLengthXZ(driverPosition, result) * 1.15f, 1.5f);
+  data.unknown44 = driver->unknownf90_1 ? 2.0f : 0.75f;
+  if (IsEnemy()) {
+    data.unknown48 = 0.25f;
+    data.unknown4c = 0.35f;
+    data.unknown50 = 3;
+    data.unknown54 = 3;
+  } else {
+    data.unknown48 = 0.25f;
+    data.unknown4c = 0.25f;
+    data.unknown50 = 4;
+    data.unknown54 = 6;
+  }
+  data.unknown58 = true;
+  if (!CheckValidPosition(data)) {
+    return false;
+  }
+  position = data.unknown00;
+  return true;
 }
 
 bool BattleCharacter::SetWarp(const mm::Vec3 &position, bool isDirect, f32 time) {
@@ -4785,7 +4938,7 @@ void BattleCharacter::CreateReflectEffect(const BattleCharacter *attacker) {
   }
 
   mm::Vec3 position;
-  Misc::GetNodePosition(unknown118, unknownc30, position);
+  Misc::GetNodePosition(unknown118, unknownc30.c_str(), position);
   position.x = unknown10.x;
   position.z = unknown10.z;
   mm::Vec3 direction;
@@ -6364,7 +6517,8 @@ void BattleCharacter::InitializeAiData(bool isReset) {
     unknown11d8 = 0;
     unknown11dc = 0;
     unknown11de = 0;
-    unknown11df = 15;
+    unknown11df_0 = 15;
+    unknown11df_5 = 0;
     ResetBladeSupportConditionFlag();
     unknown11e2_0 = 3;
     unknown11e2_4 = true;
@@ -7189,6 +7343,61 @@ void BattleCharacter::InitializeArtsEffect(const ARTS_SLOT_DATA &slot, const ART
     SetChrCollisionFlag(false);
   }
   unknown112c = 1;
+}
+
+void BattleCharacter::SpeakArtsVoice(const ARTS_DATA &data) {
+  int reaction = data.unknown0c_3;
+  if (reaction != 0) {
+    const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown128);
+    if (target == nullptr || !target->IsPriorityReaction(reaction, -1)) {
+      reaction = 0;
+    } else if (static_cast<u32>(reaction - 3) < 4) {
+      const CharacterParameter *parameter = target->GetCharacterParameterConst(false);
+      if (parameter == nullptr) {
+        reaction = 0;
+      } else {
+        int fightCombo = -1;
+        switch (reaction) {
+        case 3:
+          fightCombo = 1;
+          break;
+        case 4:
+          fightCombo = 2;
+          break;
+        case 5:
+          fightCombo = 3;
+          break;
+        case 6:
+          fightCombo = 4;
+          break;
+        }
+        reaction = fightCombo >= 0 && parameter->GetFightComboDataConst()->unknown00 == static_cast<u8>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO), "PreCombo", fightCombo, 1))
+                       ? reaction
+                       : 0;
+      }
+    }
+  }
+  RegisterDelayVoice(DELAY_VOICE_TYPE_NORMAL, static_cast<f32>(static_cast<u32>(data.unknown1a_5)), 17, reaction, data.unknown0e_2);
+}
+
+void BattleCharacter::CalcDownAnimationStepFrame(f32 height) {
+  f32 gravity = unknowne4 * 9.80665f;
+  mm::Vec3 velocity = unknownd0;
+  if (height < 1000.0f) {
+    f32 frame = (height * (-1.0f / FRAME_RATE) + velocity.y) / gravity * FRAME_RATE;
+    frame = fmaxf(frame, 0.001f);
+    f32 current = GetAnimationFrame();
+    m_animationSpeed = fmaxf((GetAnimationLengthFrame() - current) / frame, 0.000001f);
+  } else {
+    f32 landHeight = GetLandHeight();
+    if (landHeight > unknown10.y + LAND_HEIGHT_NONE) {
+      const f32 heightDifference = landHeight - unknown10.y;
+      f32 frame = (velocity.y + sqrtf(velocity.y * velocity.y - 2.0f * gravity * heightDifference)) / gravity * FRAME_RATE;
+      frame = fmaxf(frame, 0.001f);
+      f32 current = GetAnimationFrame();
+      m_animationSpeed = fmaxf((GetAnimationLengthFrame() - current) / frame, 0.000001f);
+    }
+  }
 }
 
 void BattleCharacter::ActionDead() {

@@ -14,6 +14,7 @@
 #include "ml/rand.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_mtl/fixstr.h"
 
 namespace btl {
 
@@ -99,7 +100,7 @@ void EffectMoveComponent::UpdateHoming(f32 time, f32 frame, const mm::Vec3 &posi
           return;
         }
         const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
-        if (!Misc::GetNodePosition(unknown00_0.unknown00, character->unknownc30, target)) {
+        if (!Misc::GetNodePosition(unknown00_0.unknown00, character->unknownc30.c_str(), target)) {
           target = character->unknown10;
           if (parameter != nullptr) {
             target.y += parameter->unknown38;
