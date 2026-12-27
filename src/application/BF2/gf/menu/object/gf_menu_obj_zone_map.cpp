@@ -599,6 +599,7 @@ void GfMenuObjZoneMap::ZoneMapListener::reciveEvent(const ui::EventData &event, 
     s16 y;
     unknown191(event, x, y);
     if (m_menuObjZoneMap->unknown38 != nullptr) {
+      // The game reads both from 0x0c (0x71004ef850-0x71004ef864) and the sender below writes 1.0f there (0x71004efb14), so immediate is false for that event.
       f32 scale = event.unknown0c_f32;
       bool immediate = event.unknown0c_u16 == 1;
       m_menuObjZoneMap->unknown38->movePoint(mm::Pnt<s16>(x, y), immediate);

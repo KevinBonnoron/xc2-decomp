@@ -291,8 +291,8 @@ bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: the entry holds a layer object and the list has room. Used by MainListener::reciveEvent (0x71004a0820). Forms tried without it: the test in place with `for` and `while` loops and
-// with `continue` (6), the assignment inside the condition, a helper with reference parameters or a member taking a reference (10): none matches.
+// Role: the entry holds a layer object and the list has room. Used by MainListener::reciveEvent (0x71004a0820). Forms tried without it, none matching: the test written in place (12 forms of
+// the loop and of the condition), a helper or member taking references (13), a helper doing the whole add (6).
 static bool canAddInput(const GfMenuObjOperationInfo::InputObj *input, const mm::mtl::FixedVector<GfMenuObjOperationInfo::InputObj, 16> *inputs) {
   return input->unknown00 != 0 && inputs->size() != inputs->capacity();
 }

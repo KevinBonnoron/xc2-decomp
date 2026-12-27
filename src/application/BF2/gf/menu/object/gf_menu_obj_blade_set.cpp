@@ -1032,6 +1032,7 @@ void GfMenuObjBladeSet::FormSlotListener::reciveEvent(const ui::EventData &event
           }
         }
         GfMenuReference::setReferenceNumber(0, 4);
+        [[clang::fallthrough]];
       }
     case 2:
       unknown164(owner.searchChild("LAY_bl_form"), GfMenuTypes::unknown003_34);
