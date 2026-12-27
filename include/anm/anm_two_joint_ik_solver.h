@@ -8,6 +8,8 @@
 
 namespace anm {
 
+class Pose;
+
 void projectNormal(const mm::Vec3 &normal, const mm::Vec3 &vector, mm::Vec3 *pPerpendicular, mm::Vec3 *pParallel);
 
 class TwoJointIKSolver {
@@ -31,10 +33,25 @@ public:
     mm::Vec3 unknown30; // Inferred role: unknown; original member name unknown.
     mm::Quat unknown40; // Inferred role: unknown; original member name unknown.
   };
+
+  // Layout evidence: the stores of anm::FootPlacementIKSolver::doFootPlacement (1.0.0: 0x710094b9f8).
+  struct Input {
+    mm::Vec3 unknown00; // Inferred role: target in model space; original member name unknown.
+    mm::Quat unknown10; // Inferred role: rotation of the last bone; original member name unknown.
+    f32 unknown20;      // Inferred role: weight of the first bone; original member name unknown.
+    f32 unknown24;      // Inferred role: weight of the second bone; original member name unknown.
+    f32 unknown28;      // Inferred role: weight of the last bone; original member name unknown.
+    bool unknown2c;     // Role and original member name unknown.
+    bool unknown2d;     // Role and original member name unknown.
+  };
+
+  static void solve(const Description &description, const Input &input, Pose *pose);
 };
 
 static_assert(offsetof(TwoJointIKSolver::Description, unknown10) == 0x10, "");
 static_assert(offsetof(TwoJointIKSolver::Description, unknown40) == 0x40, "");
 static_assert(sizeof(TwoJointIKSolver::Description) == 0x50, "");
+static_assert(offsetof(TwoJointIKSolver::Input, unknown20) == 0x20, "");
+static_assert(offsetof(TwoJointIKSolver::Input, unknown2c) == 0x2c, "");
 
 } // namespace anm
