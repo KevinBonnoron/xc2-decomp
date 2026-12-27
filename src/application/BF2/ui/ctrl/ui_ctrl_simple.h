@@ -66,9 +66,9 @@ public:
   // be a parameter of its own here. With the Range assigned directly in unknown002, UICtrlFrame::setScale gets 47 instructions against 45.
   void setRange(int index, f32 from, f32 to) { ranges[index] = Range(from, to); }
 
-  // Inferred role: starts the interpolation of the first value; original name unknown. No game symbol (inlined). Used by UICtrlFrame::setScale (0x71006ccbdc) and
-  // UICtrlRevolveSelect::setIndex (0x71006d05c4). In setScale (45 instructions) the stores written in the caller give 42 or 43, unknown001 43, and the start value passed by value 45 with
-  // the packing after the getCurve call.
+  // Inferred role: starts the interpolation of the first value; original name unknown. No game symbol (inlined). Used by UICtrlFrame::setScale (0x71006ccbdc),
+  // UICtrlRevolveSelect::setIndex (0x71006d05c4) and UIObjectDispPlugin::setDisp (0x71006e6104). In setScale (45 instructions) the stores written in the caller give 42 or 43, unknown001 43, and the
+  // start value passed by value 45 with the packing after the getCurve call.
   void unknown002(const f32 &from, f32 to, f32 newDuration, CURVE_TYPE curveType) {
     time = 0.0f;
     duration = newDuration;
