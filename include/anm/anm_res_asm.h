@@ -39,6 +39,7 @@ struct ResStateArray {
 static_assert(offsetof(ResStateArray, unknown08) == 0x08, "");
 static_assert(offsetof(ResStateArray, unknown18) == 0x18, "");
 static_assert(offsetof(ResStateArray, unknown28) == 0x28, "");
+static_assert(offsetof(ResStateArray, unknown48) == 0x48, "");
 static_assert(offsetof(ResStateArray, unknown50) == 0x50, "");
 static_assert(sizeof(ResAppendix) == 0x10, "");
 

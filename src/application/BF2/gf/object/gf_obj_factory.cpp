@@ -250,16 +250,6 @@ static inline GfComPropertyEvent *unknown062(GfObj *obj, const bool &hidden) {
   return property;
 }
 
-// Inferred role: creates the move collider of a character and gives its object the scale; original name unknown.
-static inline void unknown066(GfObj *obj, const fw::ColiCharacterInfo &coli, const f32 &scale) {
-  GfComCollider *collider = obj->getComponent<GfComCollider>();
-  collider->createColiMoveCharacter(0, coli, nullptr);
-  fw::ColiObject *object = collider->unknown001();
-  if (object != nullptr) {
-    object->unknowne0 = scale;
-  }
-}
-
 // Declares `data`, the collision data named after the model in the second archive of `asset`. An inline function holding it is too large to be inlined, so this is a macro.
 // Inferred macro name; macros leave no trace in the binary.
 #define DECLARE_CHARACTER_COLI_DATA(asset, data)                                                                                                                                                       \
@@ -1281,7 +1271,7 @@ static inline GfExtendPacking *unknown065(GF_OBJ_HANDLE *handle, GF_ASSET_HANDLE
 
 // Inferred role: the retarget load of the motions of a blade with the state machine `asmIndex`; original name unknown.
 static inline bool unknown066(GF_ASSET_HANDLE *asset, GfFileIdx asmIndex) {
-  return unknown045(asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), static_cast<GfFileIdx>(0x22), asmIndex, static_cast<GfFileIdx>(0x2a), static_cast<GfFileIdx>(0x2b));
+  return unknown045(asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, static_cast<GfFileIdx>(0x22), asmIndex, static_cast<GfFileIdx>(0x2a), static_cast<GfFileIdx>(0x2b));
 }
 
 // Inferred role: the same for an enemy, npc or mob; original name unknown.
@@ -1290,6 +1280,7 @@ static inline bool unknown067(GF_ASSET_HANDLE *asset, GfFileIdx asmIndex) {
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the event arm of a blade. User: GfObjFactory::loadedAsset (0x710058b078). Forms tried without it: the body written in the switch arm (3159 instructions against the game's 3157).
 static bool loadedEventBlade(GF_OBJ_HANDLE *handle) {
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0x26), ASSET_TYPE_UNKNOWN_0) == nullptr) {
@@ -1307,7 +1298,7 @@ static bool loadedEventBlade(GF_OBJ_HANDLE *handle) {
   files.push_back(static_cast<GfFileIdx>(0x2b));
   files.push_back(static_cast<GfFileIdx>(0x22));
   anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0x2a));
-  GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files[0], skeleton);
+  GfExtendPacking *packing = unknown007(asset, asmName.c_str(), FILE_IDX_UNKNOWN_33, skeletonName.c_str(), files.size(), &files[0], skeleton);
   unknown008(handle, packing);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2d), packing);
@@ -1341,6 +1332,7 @@ template <typename Setup> static bool loadedEventCharacter(GF_OBJ_HANDLE *handle
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the arm of an enemy blade. User: GfObjFactory::loadedAsset (0x710058b078). Forms tried without it: the body written in the switch arm (3147 instructions against the game's 3157).
 static bool loadedEnemyBlade(GF_OBJ_HANDLE *handle) {
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(0xe), ASSET_TYPE_UNKNOWN_0) == nullptr) {
@@ -1357,6 +1349,7 @@ static bool loadedEnemyBlade(GF_OBJ_HANDLE *handle) {
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the event arm of a mob. User: GfObjFactory::loadedAsset (0x710058b078). Forms tried without it: the body written in the switch arm (3148 instructions against the game's 3157).
 static bool loadedEventMob(GF_OBJ_HANDLE *handle) {
   GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(handle);
   if (GfAssetManager::getResource(asset, static_cast<GfFileIdx>(6), ASSET_TYPE_UNKNOWN_0) == nullptr) {
@@ -1375,12 +1368,14 @@ static bool loadedEventMob(GF_OBJ_HANDLE *handle) {
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the arm of an event character of a driver. User: GfObjFactory::loadedAsset (0x710058b078). Forms tried without it: the body written in the switch arm (3138 instructions against the game's
+// 3157).
 static bool loadedPcEventCharacter(GF_OBJ_HANDLE *handle) {
   DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver, asmName += "_98";);
   mm::mtl::FixedVector<GfFileIdx, 29> files;
   files.push_back(static_cast<GfFileIdx>(0x28));
   unknown063(asset, files);
-  GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
+  GfExtendPacking *packing = unknown007(asset, asmName.c_str(), FILE_IDX_UNKNOWN_33, skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
   addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2e), packing);
   if (packing != nullptr) {
@@ -1399,7 +1394,7 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
       mm::mtl::FixedVector<GfFileIdx, 28> files;
       files.push_back(static_cast<GfFileIdx>(0x26));
       unknown063(asset, files);
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
+      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), FILE_IDX_UNKNOWN_33, skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
       unknown008(handle, packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2d), packing);
@@ -1407,14 +1402,14 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
     } else if ((setup->unknown1c | 4) == unknown030_13) {
       DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver, asmName += "_99";);
       GfFileIdx files[] = {static_cast<GfFileIdx>(0x29), static_cast<GfFileIdx>(0x22)};
-      GfExtendPacking *packing = unknown065(handle, asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), 2, files, static_cast<GfFileIdx>(0x2c));
+      GfExtendPacking *packing = unknown065(handle, asset, asmName.c_str(), FILE_IDX_UNKNOWN_33, skeletonName.c_str(), 2, files, static_cast<GfFileIdx>(0x2c));
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2f), packing);
       unknown064(handle, packing);
     } else if (setup->unknown1c == unknown030_7) {
       DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver);
       mm::mtl::FixedVector<GfFileIdx, 28> files;
       unknown063(asset, files);
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
+      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), FILE_IDX_UNKNOWN_33, skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2e), packing);
       if (packing != nullptr) {
@@ -1426,7 +1421,7 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
       DECLARE_ASSET_PACKING_NAMES(GfObjSetupDriver);
       mm::mtl::FixedVector<GfFileIdx, 28> files;
       unknown063(asset, files);
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
+      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), FILE_IDX_UNKNOWN_33, skeletonName.c_str(), files.size(), &files.unknown001(0), nullptr);
       unknown008(handle, packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
       if (packing != nullptr) {
@@ -1453,7 +1448,7 @@ bool GfObjFactory::loadedAsset(GF_OBJ_HANDLE *handle) {
       files.push_back(static_cast<GfFileIdx>(0x2b));
       files.push_back(static_cast<GfFileIdx>(0x22));
       anm::Skeleton *skeleton = unknown046(asset, static_cast<GfFileIdx>(0x2a));
-      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), static_cast<GfFileIdx>(0x21), skeletonName.c_str(), files.size(), &files[0], skeleton);
+      GfExtendPacking *packing = unknown007(asset, asmName.c_str(), FILE_IDX_UNKNOWN_33, skeletonName.c_str(), files.size(), &files[0], skeleton);
       unknown008(handle, packing);
       addExtendPackingSoundTrigger(asset, static_cast<GfFileIdx>(0x2c), packing);
       if (packing != nullptr) {
@@ -4137,7 +4132,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
     }
     unknown022(obj, blade->unknown20, blade->unknown30);
-    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), blade->unknown40, true);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, blade->unknown40, true);
     // The game calls it and drops the result (0x7100593850).
     obj->getComponent<GfComModel>();
     unknown038(obj, "S_idle", true);
@@ -4152,7 +4147,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     {
       mm::mtl::FixStr<32> dynamicsName(GfAssetManager::getModelInfo(asset));
       dynamicsName += ".skd";
-      unknown024(obj, static_cast<GfFileIdx>(0x21), dynamicsName.c_str(), blade->unknown1c == unknown030_3);
+      unknown024(obj, FILE_IDX_UNKNOWN_33, dynamicsName.c_str(), blade->unknown1c == unknown030_3);
     }
     GfComSound *sound = obj->getComponent<GfComSound>();
     sound->setup();
@@ -4167,7 +4162,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComProperty, GfComDynamics, GfComEffectCaster, GfComSound, GfComBehaviorUI);
     GfObjSetupBlade *blade = GfObjUtil::getObjSetup<GfObjSetupBlade>(handle);
     unknown025(obj, blade->unknown20, blade->unknown30);
-    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), blade->unknown40, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, blade->unknown40, false);
     unknown029(obj, "S_btidle", 0, true);
     GfComProperty *property = obj->getComponent<GfComProperty>();
     property->unknown021(blade->unknown60);
@@ -4198,7 +4193,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       }
     }
     unknown025(obj, blade->unknown20, blade->unknown30);
-    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), blade->unknown40, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, blade->unknown40, false);
     unknown029(obj, GfObjUtil::isTrinityBlade(handle) ? "S_btidle" : "S_idle", 0, true);
     {
       GfComCollider::SetupInfo colliderInfo;
@@ -4242,7 +4237,7 @@ static void createBladeComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       {
         mm::mtl::FixStr<32> dynamicsName(GfAssetManager::getModelInfo(asset));
         dynamicsName += ".skd";
-        unknown024(obj, static_cast<GfFileIdx>(0x21), dynamicsName.c_str(), false);
+        unknown024(obj, FILE_IDX_UNKNOWN_33, dynamicsName.c_str(), false);
       }
     }
     unknown023(obj, 1, blade->unknown40);
@@ -4283,7 +4278,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
       obj->registComponentLocal(GfComEnvSensor::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComEnvSensor>());
     }
     unknown022(obj, driver->unknown20, driver->unknown30);
-    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, true);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, 1.0f, true);
     unknown038(obj, "S_idle", true);
     {
       DataParamAcc paramAcc(handle);
@@ -4302,7 +4297,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     {
       mm::mtl::FixStr<32> dynamicsName(GfAssetManager::getModelInfo(asset));
       dynamicsName += ".skd";
-      unknown024(obj, static_cast<GfFileIdx>(0x21), dynamicsName.c_str(), driver->unknown1c == unknown030_3);
+      unknown024(obj, FILE_IDX_UNKNOWN_33, dynamicsName.c_str(), driver->unknown1c == unknown030_3);
     }
     GfComSound *sound = obj->getComponent<GfComSound>();
     sound->setup();
@@ -4317,7 +4312,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComIK, GfComProperty, GfComEffectCaster, GfComSound, GfComEnvSensor, GfComBehaviorSalvage);
     GfObjSetupDriver *driver = GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
     unknown022(obj, driver->unknown20, driver->unknown30);
-    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, 1.0f, false);
     unknown029(obj, "S_idle", 0, true);
     GfComProperty *property = obj->getComponent<GfComProperty>();
     property->unknown021(driver->unknown60);
@@ -4336,7 +4331,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     REGIST_COMPONENTS(obj, GfComTransform, GfComModel, GfComAsm, GfComProperty, GfComEffectCaster, GfComDynamics, GfComSound, GfComBehaviorUI);
     GfObjSetupDriver *driver = GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
     unknown025(obj, driver->unknown20, driver->unknown30);
-    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, 1.0f, false);
     if (driver->unknown1c == unknown030_7) {
       mm::mtl::FixStr<32> state;
       GfGameUtil::makeStateIdle(state, handle, true);
@@ -4368,7 +4363,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     GfObjSetupDriver *driver = GfObjUtil::getObjSetup<GfObjSetupDriver>(handle);
     u32 formation = GfGameUtil::setFormationParam(handle);
     unknown025(obj, driver->unknown20, driver->unknown30);
-    BIND_MODEL_WITH_SKELETON(handle, asset, static_cast<GfFileIdx>(0x1e), static_cast<GfFileIdx>(0x21), 1.0f, false);
+    BIND_MODEL_WITH_SKELETON(handle, asset, FILE_IDX_UNKNOWN_30, FILE_IDX_UNKNOWN_33, 1.0f, false);
     unknown029(obj, "S_idle", 0, true);
     {
       GfComCollider::SetupInfo colliderInfo;
@@ -4407,7 +4402,7 @@ static void createPcComponent(GF_OBJ_HANDLE *handle, GfObjSetup *setup) {
     {
       mm::mtl::FixStr<32> dynamicsName(GfAssetManager::getModelInfo(asset));
       dynamicsName += ".skd";
-      unknown024(obj, static_cast<GfFileIdx>(0x21), dynamicsName.c_str(), false);
+      unknown024(obj, FILE_IDX_UNKNOWN_33, dynamicsName.c_str(), false);
     }
     GfComSound *sound = obj->getComponent<GfComSound>();
     sound->setup();
@@ -4470,7 +4465,7 @@ static void createEnemyResourceColi(GfObj *obj, const void *data, f32 scale) {
   fw::unknown135 shape(fw::unknown031::TYPE_UNKNOWN_5, data);
   fw::ColiCharacterInfo coli(100, 3, nullptr);
   coli.unknown80 = &shape;
-  coli.unknown04 = static_cast<fw::ColiType>(1);
+  coli.unknown04 = fw::COLI_TYPE_UNKNOWN_1;
   coli.unknown08 = 400;
   coli.unknown14 = 0x20000;
   coli.unknown18 = scale;
@@ -4575,7 +4570,7 @@ static void createEnemyBladeComponent(GF_OBJ_HANDLE *handle) {
       fw::unknown134 shape(height, radius);
       fw::ColiCharacterInfo coli(fw::COLI_TYPE_UNKNOWN_0, 400, 3, &shape);
       coli.unknown14 = 0x20000;
-      coli.unknown04 = static_cast<fw::ColiType>(1);
+      coli.unknown04 = fw::COLI_TYPE_UNKNOWN_1;
       coli.unknown0c |= 3;
       collider->unknown019(0, coli);
     } else {
@@ -4650,7 +4645,7 @@ static void createFieldEnemyComponent(GF_OBJ_HANDLE *handle) {
       coli.unknown04 = fw::COLI_TYPE_UNKNOWN_0;
       coli.unknown08 = 710;
     } else {
-      coli.unknown04 = static_cast<fw::ColiType>(1);
+      coli.unknown04 = fw::COLI_TYPE_UNKNOWN_1;
       switch (GfBdatChrEnArrange::get()->getChrEnArrangeChrSize(enemy->getEnArrangeID())) {
       case 1:
         coli.unknown08 = 500;
