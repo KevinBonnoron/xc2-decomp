@@ -5,6 +5,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_adapter.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/adapter/gf_menu_diff_adapter.h"
 #include "gf/menu/adapter/gf_menu_item_adapter.h"
@@ -180,43 +181,69 @@ static void unknown023(ui::UIObjectAcc &acc, GfMenuCharDataAdapter *right, GfMen
   GfMenuDiffAdapter::create(acc.searchChild(difference), right, left, 4, true);
 }
 
-// The six value blocks (hp, str, eth, dex, agl, lck) stay written out (ruling 8): a file-local helper taking the type and the five names gives 272 instructions against the game's 532 (the helper
-// stays out of line), a loop over a static table of the types and names 253.
+// Inferred helper: shows a parameter of a status page with the values on its right and on its left and their difference; original name unknown.
+static void unknown025(ui::UIObjectAcc &acc, GfMenuCharDataAdapter *(*create)(u32, u32, u32, bool), u32 type, const char *value, const char *rightName, const char *leftName, const char *now,
+                       const char *difference) {
+  create(acc.searchChild(value), type, 0, true);
+  GfMenuCharDataAdapter *right = create(acc.searchChild(rightName), type, 0, true);
+  GfMenuCharDataAdapter *left = create(acc.searchChild(leftName), type, 0, true);
+  unknown023(acc, right, left, now, difference);
+  GfMenuDiffAdapter::create(acc.searchChild(leftName), right, left, 1, true);
+}
+
 void GfMenuObjCmnStatus::setDrPageParam(u32 handle) {
   ui::UIObjectAcc acc(handle);
-  GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_hp"), 0, 0, true);
-  GfMenuCharDataAdapter *right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_r_hp"), 0, 0, true);
-  GfMenuCharDataAdapter *left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_hp"), 0, 0, true);
-  unknown023(acc, right, left, "LAY_status_dr_param_now_hp", "LAY_status_dr_param_dif_hp");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_dr_param_l_hp"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_str"), 0xd, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_r_str"), 0xd, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_str"), 0xd, 0, true);
-  unknown023(acc, right, left, "LAY_status_dr_param_now_str", "LAY_status_dr_param_dif_str");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_dr_param_l_str"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_eth"), 0xe, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_r_eth"), 0xe, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_eth"), 0xe, 0, true);
-  unknown023(acc, right, left, "LAY_status_dr_param_now_eth", "LAY_status_dr_param_dif_eth");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_dr_param_l_eth"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_dex"), 0xf, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_r_dex"), 0xf, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_dex"), 0xf, 0, true);
-  unknown023(acc, right, left, "LAY_status_dr_param_now_dex", "LAY_status_dr_param_dif_dex");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_dr_param_l_dex"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_agl"), 0x10, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_r_agl"), 0x10, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_agl"), 0x10, 0, true);
-  unknown023(acc, right, left, "LAY_status_dr_param_now_agl", "LAY_status_dr_param_dif_agl");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_dr_param_l_agl"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_lck"), 0x11, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_r_lck"), 0x11, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_lck"), 0x11, 0, true);
-  unknown023(acc, right, left, "LAY_status_dr_param_now_lck", "LAY_status_dr_param_dif_lck");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_dr_param_l_lck"), right, left, 1, true);
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceDriver,
+             0,
+             "TXT_status_dr_param_hp",
+             "TXT_status_dr_param_r_hp",
+             "TXT_status_dr_param_l_hp",
+             "LAY_status_dr_param_now_hp",
+             "LAY_status_dr_param_dif_hp");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceDriver,
+             0xd,
+             "TXT_status_dr_param_str",
+             "TXT_status_dr_param_r_str",
+             "TXT_status_dr_param_l_str",
+             "LAY_status_dr_param_now_str",
+             "LAY_status_dr_param_dif_str");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceDriver,
+             0xe,
+             "TXT_status_dr_param_eth",
+             "TXT_status_dr_param_r_eth",
+             "TXT_status_dr_param_l_eth",
+             "LAY_status_dr_param_now_eth",
+             "LAY_status_dr_param_dif_eth");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceDriver,
+             0xf,
+             "TXT_status_dr_param_dex",
+             "TXT_status_dr_param_r_dex",
+             "TXT_status_dr_param_l_dex",
+             "LAY_status_dr_param_now_dex",
+             "LAY_status_dr_param_dif_dex");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceDriver,
+             0x10,
+             "TXT_status_dr_param_agl",
+             "TXT_status_dr_param_r_agl",
+             "TXT_status_dr_param_l_agl",
+             "LAY_status_dr_param_now_agl",
+             "LAY_status_dr_param_dif_agl");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceDriver,
+             0x11,
+             "TXT_status_dr_param_lck",
+             "TXT_status_dr_param_r_lck",
+             "TXT_status_dr_param_l_lck",
+             "LAY_status_dr_param_now_lck",
+             "LAY_status_dr_param_dif_lck");
   GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_exp"), 0x13, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_exp_n"), 0x14, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_exp_n"), 0x23, 0, true);
+  GfMenuCharDataAdapter *right = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_exp_n"), 0x14, 0, true);
+  GfMenuCharDataAdapter *left = GfMenuCharDataAdapter::createFromReferenceDriver(acc.searchChild("TXT_status_dr_param_l_exp_n"), 0x23, 0, true);
   GfMenuDiffAdapter::create(acc.searchChild("LAY_status_dr_param_now_exp_n"), right, left, 3, true);
   GfMenuDiffAdapter::create(acc.searchChild("LAY_status_dr_param_diff_exp_n"), right, left, 4, true);
   {
@@ -226,8 +253,7 @@ void GfMenuObjCmnStatus::setDrPageParam(u32 handle) {
       name.format("TXT_status_dr_param_bl_name@%02d", i);
       GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBladeSet(acc.searchChild(name.c_str()), 2, 0, slot, true);
       if (adapter != nullptr) {
-        name.format("LAY_status_dr_param_bl@%02d", i);
-        adapter->unknown24 = acc.searchChild(name.c_str());
+        unknown193(adapter, acc, name, "LAY_status_dr_param_bl@%02d", i);
       }
       name.format("TXT_status_dr_param_bl_comp@%02d", i);
       GfMenuCharDataAdapter::createFromReferenceBladeSet(acc.searchChild(name.c_str()), 0x4d, 0, slot, true);
@@ -261,36 +287,54 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
   ui::UIObjectAcc acc(handle);
   mm::mtl::FixStr<32> name;
   GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_name_role"), 0x41, 0, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_atk"), 7, 0, true);
-  GfMenuCharDataAdapter *right = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_r_atk"), 7, 0, true);
-  GfMenuCharDataAdapter *left = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_l_atk"), 7, 0, true);
-  unknown023(acc, right, left, "LAY_status_bl_param_now_atk", "LAY_status_bl_param_dif_atk");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_bl_param_l_atk"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_pdef"), 4, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_r_pdef"), 4, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_l_pdef"), 4, 0, true);
-  unknown023(acc, right, left, "LAY_status_bl_param_now_pdef", "LAY_status_bl_param_dif_pdef");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_bl_param_l_pdef"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_edef"), 5, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_r_edef"), 5, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_l_edef"), 5, 0, true);
-  unknown023(acc, right, left, "LAY_status_bl_param_now_edef", "LAY_status_bl_param_dif_edef");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_bl_param_l_edef"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_cri"), 8, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_r_cri"), 8, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_l_cri"), 8, 0, true);
-  unknown023(acc, right, left, "LAY_status_bl_param_now_cri", "LAY_status_bl_param_dif_cri");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_bl_param_l_cri"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_grd"), 6, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_r_grd"), 6, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_l_grd"), 6, 0, true);
-  unknown023(acc, right, left, "LAY_status_bl_param_now_grd", "LAY_status_bl_param_dif_grd");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_bl_param_l_grd"), right, left, 1, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_power"), 0x37, 0, true);
-  right = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_r_power"), 0x37, 0, true);
-  left = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_l_power"), 0x37, 0, true);
-  unknown023(acc, right, left, "LAY_status_bl_param_now_power", "LAY_status_bl_param_dif_power");
-  GfMenuDiffAdapter::create(acc.searchChild("TXT_status_bl_param_l_power"), right, left, 1, true);
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceBlade,
+             7,
+             "TXT_status_bl_param_atk",
+             "TXT_status_bl_param_r_atk",
+             "TXT_status_bl_param_l_atk",
+             "LAY_status_bl_param_now_atk",
+             "LAY_status_bl_param_dif_atk");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceBlade,
+             4,
+             "TXT_status_bl_param_pdef",
+             "TXT_status_bl_param_r_pdef",
+             "TXT_status_bl_param_l_pdef",
+             "LAY_status_bl_param_now_pdef",
+             "LAY_status_bl_param_dif_pdef");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceBlade,
+             5,
+             "TXT_status_bl_param_edef",
+             "TXT_status_bl_param_r_edef",
+             "TXT_status_bl_param_l_edef",
+             "LAY_status_bl_param_now_edef",
+             "LAY_status_bl_param_dif_edef");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceBlade,
+             8,
+             "TXT_status_bl_param_cri",
+             "TXT_status_bl_param_r_cri",
+             "TXT_status_bl_param_l_cri",
+             "LAY_status_bl_param_now_cri",
+             "LAY_status_bl_param_dif_cri");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceBlade,
+             6,
+             "TXT_status_bl_param_grd",
+             "TXT_status_bl_param_r_grd",
+             "TXT_status_bl_param_l_grd",
+             "LAY_status_bl_param_now_grd",
+             "LAY_status_bl_param_dif_grd");
+  unknown025(acc,
+             &GfMenuCharDataAdapter::createFromReferenceBlade,
+             0x37,
+             "TXT_status_bl_param_power",
+             "TXT_status_bl_param_r_power",
+             "TXT_status_bl_param_l_power",
+             "LAY_status_bl_param_now_power",
+             "LAY_status_bl_param_dif_power");
   GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("IMG_status_bl_param_rank"), 0x54, 0, true);
   GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("IMG_status_bl_param_rarity"), 0x55, 0, true);
   GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_name_owner"), 0x3d, 0, true);
@@ -306,8 +350,7 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
     GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2b, 0, true);
     if (adapter != nullptr) {
       adapter->unknown80 = i;
-      name.format("LAY_status_bl_param_sp@%02d", i + 1);
-      adapter->unknown24 = acc.searchChild(name.c_str());
+      unknown193(adapter, acc, name, "LAY_status_bl_param_sp@%02d", i + 1);
     }
     name.format("TXT_status_bl_param_sp_cap@%02d", i + 1);
     adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2c, 0, true);
@@ -323,8 +366,7 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
     GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2d, 0, true);
     if (adapter != nullptr) {
       adapter->unknown80 = i;
-      name.format("LAY_status_bl_param_bs@%02d", i + 1);
-      adapter->unknown24 = acc.searchChild(name.c_str());
+      unknown193(adapter, acc, name, "LAY_status_bl_param_bs@%02d", i + 1);
     }
     name.format("TXT_status_bl_param_bs_cap@%02d", i + 1);
     adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2e, 0, true);
@@ -338,8 +380,7 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
     GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x32, 0, true);
     if (adapter != nullptr) {
       adapter->unknown80 = slot;
-      name.format("LAY_status_bl_param_btl@%02d", i);
-      adapter->unknown24 = acc.searchChild(name.c_str());
+      unknown193(adapter, acc, name, "LAY_status_bl_param_btl@%02d", i);
     }
     name.format("TXT_status_bl_param_btl_cap@%02d", i);
     adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x33, 0, true);
@@ -358,8 +399,7 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
     GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2f, 0, true);
     if (adapter != nullptr) {
       adapter->unknown80 = slot;
-      name.format("LAY_status_bl_param_fs@%02d", i);
-      adapter->unknown24 = acc.searchChild(name.c_str());
+      unknown193(adapter, acc, name, "LAY_status_bl_param_fs@%02d", i);
     }
     name.format("TXT_status_bl_param_fs_cap@%02d", i);
     adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x30, 0, true);
@@ -378,8 +418,7 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
     GfMenuItemAdapter *adapter = GfMenuItemAdapter::createFromReferenceBladeEquip(acc.searchChild(name.c_str()), 0, 0, slot, true);
     if (adapter != nullptr) {
       adapter->unknown70 = slot;
-      name.format("LAY_status_bl_param_asc@%02d", i);
-      adapter->unknown24 = acc.searchChild(name.c_str());
+      unknown193(adapter, acc, name, "LAY_status_bl_param_asc@%02d", i);
       name.format("TXT_status_bl_param_asc_cap@%02d", i);
       GfMenuItemAdapter::createFromReferenceBladeEquip(acc.searchChild(name.c_str()), 9, 0, slot, true);
       adapter->unknown70 = slot;

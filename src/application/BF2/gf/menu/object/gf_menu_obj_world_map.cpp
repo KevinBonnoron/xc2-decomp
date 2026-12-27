@@ -577,19 +577,13 @@ void GfMenuObjWorldMap::MapSelectListener::reciveEvent(const ui::EventData &even
   }
 }
 
-// Inferred helper: links an adapter to the numbered child of the given name; original name unknown.
-static void unknown002(GfMenuAdapter *adapter, ui::UIObjectAcc &acc, mm::mtl::FixStr<32> &name, const char *format, u32 i) {
-  name.format(format, i + 1);
-  adapter->unknown24 = acc.searchChild(name.c_str());
-}
-
 void GfMenuObjWorldMap::setupMapSelect(ui::UIObjectAcc &acc, GfMenuIDList *list) {
   mm::mtl::FixStr<32> name;
   for (u32 i = 0; i < 9; i++) {
     name.format("TXT_areaname@%02d", i + 1);
     GfMenuWorldMapAdapter *adapter = GfMenuWorldMapAdapter::createFromList(acc.searchChild(name.c_str()), 0, list, i, true, false);
     if (adapter != nullptr) {
-      unknown002(adapter, acc, name, "LAY_area_tag@%02d", i);
+      unknown193(adapter, acc, name, "LAY_area_tag@%02d", i + 1);
     }
     name.format("IMG_stayicon@%02d", i + 1);
     GfMenuWorldMapAdapter::createFromList(acc.searchChild(name.c_str()), 3, list, i, true, false);
@@ -1411,7 +1405,7 @@ bool GfMenuObjWorldMap::seqNext() {
         GfMenuFieldSkillAdapter *adapter = GfMenuFieldSkillAdapter::createFromList(main.searchChild(name.c_str()), 0, m_menuFieldSkillList, i);
         if (adapter != nullptr) {
           adapter->setUpdateAfter();
-          unknown002(adapter, main, name, "LAY_field_skill@%02d", i);
+          unknown193(adapter, main, name, "LAY_field_skill@%02d", i + 1);
         }
         name.format("TXT_field_skill_lv@%02d", i + 1);
         adapter = GfMenuFieldSkillAdapter::createFromList(main.searchChild(name.c_str()), 1, m_menuFieldSkillList, i);

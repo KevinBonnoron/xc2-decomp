@@ -269,6 +269,8 @@ void GfMenuObjPopup::removeObject(ui::UIObjectAcc acc) { GfMenuManyObjects::remo
 
 void GfMenuObjPopup::closeAll() { GfMenuManyObjects::closeAll<PopupInfo>(GfMenuManyObjects::unknown001_7, &GfMenuObjPopup::close); }
 
+// Ruling 8: the message which a map or trust rank row names stays written out in its four cases: a file-local helper for the three statements gives 1384 instructions against the game's 1390, and one
+// which also writes textId and bdat 1396.
 void GfMenuObjPopup::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   u8 *bdat;
   ui::UIObjectAcc acc(handle);

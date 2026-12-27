@@ -603,6 +603,12 @@ static void changeBladeCursor(GfMenuObjBladeSet::BladeSelectListener &listener, 
   }
 }
 
+// Inferred helper: takes away the input of a handle and hides its object; original name unknown.
+static void unknown009(u32 handle, ui::UIObjectAcc &acc) {
+  GfMenuObject::disableInput(handle);
+  acc.setDisp(false);
+}
+
 void GfMenuObjBladeSet::BladeSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   ui::UIObjectAcc owner(m_menuObjBladeSet->unknown18);
@@ -614,8 +620,7 @@ void GfMenuObjBladeSet::BladeSelectListener::reciveEvent(const ui::EventData &ev
     m_menuObjBladeSet->unknown58 = GfMenuObjUtil::createCursor(param);
   }
   case GfMenuTypes::unknown003_34:
-    GfMenuObject::disableInput(handle);
-    acc.setDisp(false);
+    unknown009(handle, acc);
     break;
   case 6:
     changeBladeCursor(*this, owner, event.unknown08);
