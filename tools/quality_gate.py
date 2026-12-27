@@ -9,7 +9,8 @@ Run from the repository root: python3 -I tools/quality_gate.py [base] [head]
 - duplicated code: a changed function that shares a run of statements with another function (an existing
   helper copied inline, or the same body pasted into several new functions). Statements are compared after
   dropping grouping parentheses, `this->`, the function's own class qualifier and `== true` / `!= false`, and
-  ordering the operands of a simple commutative operation, so these spellings do not hide a copy.
+  ordering the operands of a simple commutative operation, so these spellings do not hide a copy. A function whose
+  comment names ruling 8 of docs/decisions.md is listed instead of reported: the reviewer reads its measurements.
 Exits 1 when it finds anything.
 """
 import re
@@ -241,6 +242,18 @@ def statements(body, owner=None):
 SINGLE_CALL = re.compile(r"^(?:[\w.\[\]>-]+ = )?[\w:.>-]+\([^(){}]*\);$")
 
 
+RULING_8 = re.compile(r"\bruling 8\b", re.I)
+
+
+def repeats_on_purpose(lines, first, last):
+    """Whether a function cites ruling 8 (code the original source duplicates) in a `//` comment of its body or in
+    the comment directly above it."""
+    top = first - 1
+    while top > 0 and lines[top - 1].startswith("//"):
+        top -= 1
+    return any(RULING_8.search(line.partition("//")[2]) for line in lines[top:last])
+
+
 def shareable(run):
     """Whether a run repeated in several functions could move to a helper. Two kinds cannot: the same single call
     made several times in a row with other arguments, which already is the use of a shared function, and a run that
@@ -282,15 +295,22 @@ def main():
 
     print("\n== Duplicated code")
     files = [f for f in git("ls-tree", "-r", "--name-only", HEAD, "--", *PATHS).splitlines() if f.endswith((".cpp", ".h"))]
-    bodies, changed, where = {}, set(), {}
+    bodies, changed, where, on_purpose = {}, set(), {}, []
     for path in files:
         text = git("show", f"{HEAD}:{path}")
+        lines = text.split("\n")
         for name, first, last, body in functions(path, text):
             key = (path, name, first)
             where[key] = f"{path}:{first} {name}"
             if not path.startswith(EMBEDDED_DUPLICATES) and any(first <= n <= last for n in added.get(path, ())):
-                changed.add(key)
+                if repeats_on_purpose(lines, first, last):
+                    on_purpose.append(where[key])
+                else:
+                    changed.add(key)
             bodies[key] = statements(body, name.split("::")[-2] if "::" in name else None)
+
+    for name in sorted(on_purpose):
+        print(f"{name}: cites ruling 8, its measurements are for the reviewer")
 
     # (A) a changed function holds the whole body of another function: it should call it.
     def contains(outer, inner):
