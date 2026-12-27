@@ -78,7 +78,7 @@ void TaskFieldCheckWarp::update(BlackBoardField &blackBoard) {
     } else {
       mm::Vec3 diff = transform.unknown00 - property->unknown160.unknown00;
       diff.y = 0.0f;
-      if (sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z) >= param->distanceHorz) {
+      if (diff.unknown007() >= param->distanceHorz) {
         property->unknown003(transform, 0);
       }
     }
@@ -100,7 +100,7 @@ void TaskFieldCheckWarp::update(BlackBoardField &blackBoard) {
       property->unknown003(transform, 1);
     } else {
       diff.y = 0.0f;
-      if (sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z) >= param->distanceHorzWall) {
+      if (diff.unknown007() >= param->distanceHorzWall) {
         property->unknown003(transform, 1);
       }
     }

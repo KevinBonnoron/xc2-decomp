@@ -1,5 +1,6 @@
 #include "gf/data/gf_data_develop.h"
 #include "gf/data/gf_game_flag.h"
+#include "mm_math/mm_math.h"
 
 namespace gf {
 
@@ -32,11 +33,7 @@ u32 GfDataDevelop::getLevel(u32 nation) {
 }
 
 void GfDataDevelop::setLevel(u32 nation, u32 level) {
-  if (level < DEVELOP_UNKNOWN_1) {
-    level = DEVELOP_UNKNOWN_1;
-  } else if (level > DEVELOP_LEVEL_UNKNOWN_5) {
-    level = DEVELOP_LEVEL_UNKNOWN_5;
-  }
+  mm::clampRef(level, DEVELOP_UNKNOWN_1, DEVELOP_LEVEL_UNKNOWN_5);
 
   GfGameFlag::setLocal(4, FLAG_DEVELOP_UNKNOWN_635 + nation, level);
 }

@@ -14,8 +14,10 @@ class DrPixlRenderTarget;
 class DrPixlPostObjTMAA : public DrPixlPostObj {
 public:
   enum SHARPNESS_TYPE {
+    SHARPNESS_TYPE_UNKNOWN_0 = 0,
     SHARPNESS_TYPE_UNKNOWN_1 = 1,
     SHARPNESS_TYPE_UNKNOWN_2 = 2,
+    SHARPNESS_TYPE_UNKNOWN_3 = 3,
     SHARPNESS_TYPE_UNKNOWN_4 = 4,
   };
 

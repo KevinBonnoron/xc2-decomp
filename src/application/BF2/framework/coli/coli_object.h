@@ -97,12 +97,12 @@ struct unknown131 : unknown031 {
   f32 unknown04; // Inferred role: radius; original member name unknown.
 };
 
-// Inferred role: capsule coli shape; original type name unknown.
+// Inferred role: capsule coli shape; original type name unknown. Height first: IDColiParmsCharacter::createCapsule stores the first value as the y of the size and the second as x and z.
 struct unknown132 : unknown031 {
-  unknown132(f32 radius, f32 height) : unknown031(TYPE_UNKNOWN_1), unknown04(radius), unknown08(height) {}
+  unknown132(f32 height, f32 radius) : unknown031(TYPE_UNKNOWN_1), unknown04(height), unknown08(radius) {}
 
-  f32 unknown04;  // Inferred role: radius; original member name unknown.
-  f32 unknown08;  // Inferred role: height; original member name unknown.
+  f32 unknown04;  // Inferred role: height; original member name unknown.
+  f32 unknown08;  // Inferred role: radius; original member name unknown.
   bool unknown0c; // Inferred role: flag passed to IDColiParmsCharacter::createCapsule; original member name unknown.
 };
 
@@ -122,8 +122,8 @@ struct unknown133 : unknown031 {
 
 // Inferred role: character coli shape; original type name unknown.
 struct unknown134 : unknown031 {
-  f32 unknown04; // Inferred role: radius; original member name unknown.
-  f32 unknown08; // Inferred role: height; original member name unknown.
+  f32 unknown04; // Inferred role: height; original member name unknown.
+  f32 unknown08; // Inferred role: radius; original member name unknown.
 };
 
 // Inferred role: coli shape built from collision binary data; original type name unknown.
@@ -261,9 +261,9 @@ public:
   void clearState(ColiState state);
   void bindReferenceFrame(const mm::mtl::IntrusivePtr<ReferenceFrame> &frame);
   void resetSphere(f32 radius);
-  void resetCapsule(f32 radius, f32 height, bool flag);
+  void resetCapsule(f32 height, f32 radius, bool flag);
   void resetBox(const mm::Vec3 &size, bool flag);
-  void resetCharacter(f32 radius, f32 height);
+  void resetCharacter(f32 height, f32 radius);
   void setOwner(UpdatableObject *owner);
   UpdatableObject *getOwner() const;
   void setHandle(u32 handle);

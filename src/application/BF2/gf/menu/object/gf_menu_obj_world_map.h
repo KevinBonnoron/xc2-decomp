@@ -4,6 +4,7 @@
 #include "gf/field/gf_gmk_locator_atlas.h"
 #include "gf/menu/gf_menu_object.h"
 #include "gf/menu/gf_menu_sequence.h"
+#include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_mtl/array.h"
@@ -12,10 +13,6 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
-
-namespace mm {
-struct Aabb;
-} // namespace mm
 
 namespace ui {
 class UICtrlCursorSelect;
@@ -195,7 +192,8 @@ public:
   mm::Pnt<s16> unknown2f14; // Inferred role: displayed map center; original member name unknown.
   mm::Vec2 unknown2f20;     // Inferred role: displayed map scale; original member name unknown.
   mm::Pnt<s16> unknown2f30; // Inferred role: floor bounds center; original member name unknown.
-  u8 _2f34[0x2f60 - 0x2f34];
+  u8 _2f34[0x2f40 - 0x2f34];
+  mm::Aabb unknown2f40;                       // Inferred role: shown floor bounds; original member name unknown.
   bool unknown2f60;                           // Inferred role: player on the shown floor flag; original member name unknown.
   bool unknown2f61;                           // Role and original member name unknown, cleared by the constructor.
   GfMenuCallContext *m_menuCallContext;       // Inferred role: call context; original member name unknown.

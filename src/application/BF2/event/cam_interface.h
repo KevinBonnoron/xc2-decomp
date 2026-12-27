@@ -19,6 +19,7 @@ public:
   virtual ~CamInterface() {}
   void setEnable(bool isEnable);
   void setTargetPos(const mm::Vec3 &position, const mm::Vec3 &target, f32 roll);
+  f32 unknown001() const { return unknownb0; } // Inferred role: current roll; original name unknown.
   void setRoll(f32 roll);
   void setFov(f32 fov);
   void setNearFar(f32 nearClip, f32 farClip);

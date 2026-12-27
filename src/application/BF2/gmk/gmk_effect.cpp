@@ -1,5 +1,6 @@
 #include "gmk/gmk_effect.h"
 
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/field/gf_field_manager.h"
@@ -12,9 +13,12 @@
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_set.h"
 #include "ml/attr_transform.h"
 #include "ml/scn.h"
 #include "ml/threadval.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 
 namespace fw {
@@ -34,9 +38,8 @@ void GmkEffect::debugDraw() const { isValid(); }
 void GmkEffect::debugUpdateMmf() {}
 
 void GmkEffect::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+  m_questFlagCond = QuestFlagCond(bdat, id);
   unknown00 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
 }
 
@@ -200,6 +203,38 @@ void GmkEffect::updatePopDepopCond() {
   unknown001(&unknownb8, UNKNOWN002_UNKNOWN_1, isPop);
   bool isDepop = m_createBaseInfo.unknown10->unknown0c != SHAPE_TYPE_UNKNOWN_1 && !isInsideShape(position, getData()->unknown24);
   unknown001(&unknownb8, UNKNOWN002_UNKNOWN_2, isDepop);
+}
+
+void GmkEffect::applyEffectParam(bool isUpdate) const {
+  if (unknownac == 0) {
+    return;
+  }
+  effect::SendParam param;
+  param.unknown00.unknown011(m_createBaseInfo.m_xform->unknown10);
+  mm::Vec3 position = m_createBaseInfo.m_xform->unknown00;
+  const Data *data = getData();
+  if (data->unknown3c >= 0) {
+    IGmkList *list = m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet->unknown1b8[GMK_TYPE_EFFECT_LOCATOR];
+    if (list != nullptr && list->isValid()) {
+      const AGmkBase *locator = list->getInst(data->unknown3c);
+      param.unknown00.unknown011(locator->m_createBaseInfo.m_xform->unknown10);
+      position = locator->m_createBaseInfo.m_xform->unknown00;
+    }
+  }
+  if (data->unknown38) {
+    getPositionAppliedYSnap(position, position, true);
+  }
+  param.unknown00.unknown025(position);
+  param.unknown40 = mm::Col4((data->unknown10 >> 16 & 0xff) * (1.0f / 255.0f), (data->unknown10 >> 8 & 0xff) * (1.0f / 255.0f), (data->unknown10 & 0xff) * (1.0f / 255.0f), 1.0f);
+  param.unknown60.x = data->unknown08;
+  f32 time = data->unknown0c;
+  param.unknown84 = isUpdate ? 0.0f : time;
+  param.unknown88 = data->unknown28;
+  param.unknown8c = data->unknown2c;
+  param.unknown90 = data->unknown30;
+  param.unknown94 = data->unknown34;
+  param.unknowna3 = unknownb0 && debugIsDispGmkType(getGmkType());
+  fw::EffectManager::get()->setParam(unknownac, &param);
 }
 
 void GmkEffect::update(f32 deltaTime) {

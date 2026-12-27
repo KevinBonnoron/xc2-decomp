@@ -16,18 +16,14 @@ class DrResFilterData {
 public:
   // Inferred type: color filter slot; the original type name is unknown.
   struct unknown001 {
-    grlib::CGLibTextureBuffer *unknown00; // Inferred role: first texture; original member name unknown.
-    grlib::CGLibTextureBuffer *unknown08; // Inferred role: second texture; original member name unknown.
-    grlib::CGLibTextureBuffer *unknown10; // Inferred role: previous first texture; original member name unknown.
-    grlib::CGLibTextureBuffer *unknown18; // Inferred role: previous second texture; original member name unknown.
-    u16 unknown20;                        // Inferred role: requested first texture id; original member name unknown.
-    u16 unknown22;                        // Inferred role: requested second texture id; original member name unknown.
-    u16 unknown24;                        // Inferred role: current first texture id; original member name unknown.
-    u16 unknown26;                        // Inferred role: current second texture id; original member name unknown.
-    u32 unknown28;                        // Inferred role: unknown; original member name unknown.
-    f32 unknown2c;                        // Inferred role: transition time; original member name unknown.
-    f32 unknown30;                        // Inferred role: transition duration; original member name unknown.
-    f32 unknown34;                        // Inferred role: transition ratio; original member name unknown.
+    grlib::CGLibTextureBuffer *unknown00[2]; // Inferred role: textures of the two layers; original member name unknown.
+    grlib::CGLibTextureBuffer *unknown10[2]; // Inferred role: previous textures; original member name unknown.
+    s16 unknown20[2];                        // Inferred role: requested texture ids, -1 for none; original member name unknown.
+    u16 unknown24[2];                        // Inferred role: current texture ids; original member name unknown.
+    u32 unknown28;                           // Inferred role: unknown; original member name unknown.
+    f32 unknown2c;                           // Inferred role: transition time; original member name unknown.
+    f32 unknown30;                           // Inferred role: transition duration; original member name unknown.
+    f32 unknown34;                           // Inferred role: transition ratio; original member name unknown.
   };
 
   // Inferred type: texture table entry; the original type name is unknown.

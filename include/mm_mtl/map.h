@@ -1,4 +1,5 @@
 #pragma once
+#include "mm/mm_std_base.h"
 #include "mm_mtl/internal/red_black_tree.h"
 
 namespace mm {
@@ -25,7 +26,20 @@ public:
   };
 
   typedef RedBlackTreeBase<MapTraits<Key, Value>> tree_type;
-  typedef typename tree_type::iterator iterator;
+  // The game asserts m_node at map.h:159 on an unchecked dereference (GfGameVisible::updateImpl, 0x7100357094).
+  class iterator : public tree_type::iterator {
+  public:
+    iterator(const typename tree_type::iterator &other) : tree_type::iterator(other) {}
+
+    using tree_type::iterator::m_node;
+
+    // __LINE__ must be 159 as in the original header: it is the line argument of the assert.
+#line 158
+    MapPair<Key, Value> *operator->() const {
+      MM_ASSERT(m_node != 0);
+      return &m_node->unknown18;
+    }
+  };
   typedef typename tree_type::const_iterator const_iterator;
 
   explicit Map(IAllocator *allocator = nullptr) : unknown00(allocator) {}
@@ -40,9 +54,9 @@ public:
   // Shape from GfGameInsideBattleLock::isInside(GF_OBJ_HANDLE*) (1.0.0: 0x7100317410): a find, then insert of a pair holding a
   // default value when the key is missing, and the value read from the node insert returns.
   Value &operator[](const Key &key) {
-    iterator it = find(key);
-    if (it == end()) {
-      it = iterator(&unknown00, unknown00.insert(MapPair<Key, Value>(key, Value())));
+    typename tree_type::iterator it = unknown00.find(key);
+    if (it == unknown00.end()) {
+      it = typename tree_type::iterator(&unknown00, unknown00.insert(MapPair<Key, Value>(key, Value())));
     }
     return it->second;
   }
@@ -51,7 +65,7 @@ public:
   void erase(const Key &key) {
     iterator it = find(key);
     if (it != end()) {
-      unknown00.erase(it.nodePtr);
+      unknown00.erase(it.m_node);
     }
   }
 

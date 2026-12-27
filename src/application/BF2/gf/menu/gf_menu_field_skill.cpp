@@ -3,6 +3,7 @@
 #include <new>
 
 #include "fw/fw_update_info.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/object/gf_menu_obj_field_skill.h"
@@ -11,7 +12,44 @@
 
 namespace gf {
 
+GfMenuFieldSkill::GfMenuFieldSkill(const GfSetupParam &param)
+    : m_fsm(getAllocator(ALLOCATOR_UNKNOWN_0)), unknown1f8(nullptr), unknown200(nullptr), unknown208(nullptr), unknown210(0), unknown214(0), unknown218(false) {
+  // Without this store the zero stores of the constructor come out in another order: 2 rows.
+  m_startParam.unknown100 = nullptr;
+  unknown1f8 = GfMenuCallContext::create();
+}
+
+void GfMenuFieldSkill::build(const GfSetupParam &param) {
+#line 70
+  GfMenuFieldSkill *skill = new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfMenuFieldSkill(param);
+  skill->m_fsm.beginSetup(skill, 9);
+  skill->m_fsm.registerState<StateIdle>(0);
+  skill->m_fsm.registerState<StateStart>(1);
+  skill->m_fsm.registerState<StateDispInfo>(2);
+  skill->m_fsm.registerState<StateDispTotal>(3);
+  skill->m_fsm.registerState<StateDispResult>(6);
+  skill->m_fsm.registerState<StateWait>(4);
+  skill->m_fsm.registerState<StateTotalNext>(5);
+  skill->m_fsm.registerState<StateSkip>(7);
+  skill->m_fsm.registerState<StateQuit>(8);
+  skill->m_fsm.endSetup();
+  skill->m_fsm.setState(0);
+}
+
 GfMenuFieldSkill::~GfMenuFieldSkill() { mm::mtl::safeRelease(unknown1f8); }
+
+void GfMenuFieldSkill::destroy() {
+  GfMenuFieldSkill *skill = get();
+  skill->m_fsm.cleanup();
+  mm::mtl::safeRelease(skill->unknown200);
+  mm::mtl::safeRelease(skill->unknown208);
+  // The game never advances the iterator (0x71003ba0d4): the loop ends only when the vector is empty.
+  for (unknown001 *it = skill->unknown1c0.begin(); it != skill->unknown1c0.end();) {
+    mm::mtl::safeRelease(it->unknown08);
+  }
+  skill->unknown1c0.clear();
+  delete skill;
+}
 
 bool GfMenuFieldSkill::isDisp() { return true; }
 
@@ -125,6 +163,32 @@ void GfMenuFieldSkill::StateSkip::onLeave(void *owner, ai::State *next) {}
 
 void GfMenuFieldSkill::StateSkip::onStep(void *owner, const void *param) { update(static_cast<GfMenuFieldSkill *>(owner), *static_cast<const fw::UpdateInfo *>(param)); }
 
+void GfMenuFieldSkill::StateSkip::update(GfMenuFieldSkill *skill, const fw::UpdateInfo &info) {
+  if (unknown18 != 0) {
+    if (--unknown18 == 0) {
+      GfMenuObjFieldSkill::setCurrentTotalSkill(skill->unknown1b8 + 1);
+      skill->unknown1b8++;
+    }
+  } else if (skill->unknown1b8 <= 1) {
+    u32 level = 0;
+    if (!skill->m_startParam.unknown08.empty()) {
+      for (const BladeSkillInfo *it = skill->m_startParam.unknown08.begin(); it != skill->m_startParam.unknown08.end(); ++it) {
+        if (skill->m_startParam.unknown00 == 1 && getTotalSkillIndex(skill, it->unknown04) == skill->unknown1b8) {
+          level += it->unknown06;
+        }
+      }
+    }
+    if (level != 0) {
+      GfMenuObjFieldSkill::addTotalSkillLevel(skill->unknown1b8, level);
+      unknown18 = 15;
+    } else {
+      skill->unknown1b8++;
+    }
+  } else {
+    reqState(6);
+  }
+}
+
 ai::State *GfMenuFieldSkill::StateTotalNext::create(void *buffer) { return new (buffer) StateTotalNext; }
 
 const char *GfMenuFieldSkill::StateTotalNext::getName() const { return "StateTotalNext"; }
@@ -172,6 +236,24 @@ void GfMenuFieldSkill::StateDispTotal::onEnter(void *owner, ai::State *previous)
 void GfMenuFieldSkill::StateDispTotal::onLeave(void *owner, ai::State *next) {}
 
 void GfMenuFieldSkill::StateDispTotal::onStep(void *owner, const void *param) { update(static_cast<GfMenuFieldSkill *>(owner), *static_cast<const fw::UpdateInfo *>(param)); }
+
+void GfMenuFieldSkill::StateDispTotal::enter(GfMenuFieldSkill *skill, ai::State *previous) {
+  GfMenuCallContext *context = GfMenuCallContext::create();
+  skill->unknown208 = context;
+  GfMenuObjFieldSkill::OpenTotalParam param;
+  if (skill->m_startParam.unknown100 != nullptr && skill->m_startParam.unknown108 != 0) {
+    param.unknown00 = skill->m_startParam.unknown100;
+    param.unknown08 = skill->m_startParam.unknown108;
+  }
+  param.unknown20 = skill->m_startParam.unknown08.empty();
+  for (const StartParam::unknown001 *it = skill->m_startParam.unknown120.begin(); it != skill->m_startParam.unknown120.end(); it++) {
+    GfMenuObjFieldSkill::OpenTotalParam::unknown001 skillInfo;
+    skillInfo.unknown00 = it->unknown00;
+    skillInfo.unknown02 = it->unknown02;
+    param.unknown10.push_back(skillInfo);
+  }
+  GfMenuObjFieldSkill::openTotalInfo(skill->unknown208, param);
+}
 
 void GfMenuFieldSkill::StateDispTotal::update(GfMenuFieldSkill *skill, const fw::UpdateInfo &info) {
   GfMenuCallContext *context = skill->unknown208;
@@ -251,6 +333,58 @@ void GfMenuFieldSkill::StateDispInfo::onEnter(void *owner, ai::State *previous) 
 void GfMenuFieldSkill::StateDispInfo::onLeave(void *owner, ai::State *next) {}
 
 void GfMenuFieldSkill::StateDispInfo::onStep(void *owner, const void *param) { update(static_cast<GfMenuFieldSkill *>(owner), *static_cast<const fw::UpdateInfo *>(param)); }
+
+void GfMenuFieldSkill::StateDispInfo::update(GfMenuFieldSkill *skill, const fw::UpdateInfo &info) {
+  if (unknown18) {
+    reqState(7);
+    return;
+  }
+  for (unknown001 *it = skill->unknown1c0.begin(); it != skill->unknown1c0.end();) {
+    if (skill->m_startParam.unknown00 == 1 && !it->unknown08->unknown18.empty() && it->unknown00 != -1) {
+      GfMenuCallContext::GfMenuResult result;
+      if (it->unknown08->popResult(result) && result.unknown04 == 1 && it->unknown00 != -1) {
+        GfMenuObjFieldSkill::addTotalSkillLevel(it->unknown00, it->unknown01);
+      }
+    }
+    if (it->unknown08->isTerm()) {
+      if (skill->m_startParam.unknown08.empty() || (skill->m_startParam.unknown00 == 1 && skill->unknown1b8 != getTotalSkillIndex(skill, skill->m_startParam.unknown08.front().unknown04))) {
+        mm::mtl::safeRelease(it->unknown08);
+        it = skill->unknown1c0.erase(it);
+        continue;
+      }
+      if (skill->unknown218) {
+        reqState(7);
+        return;
+      }
+      it->unknown08->reset();
+      const BladeSkillInfo &skillInfo = skill->m_startParam.unknown08.front();
+      it->unknown01 = skillInfo.unknown06;
+      if (skill->m_startParam.unknown00 == 1) {
+        it->unknown00 = getTotalSkillIndex(skill, skillInfo.unknown04);
+      }
+      GfMenuObjFieldSkill::OpenSkillInfoParam param;
+      param.unknown00 = skillInfo.unknown04;
+      param.unknown02 = skillInfo.unknown06;
+      param.unknown0c = skillInfo.unknown00;
+      GfMenuObjFieldSkill::openSkillInfo(it->unknown08, 0, param);
+      skill->m_startParam.unknown08.erase(skill->m_startParam.unknown08.begin());
+    }
+    it++;
+  }
+  if (skill->unknown1c0.empty()) {
+    switch (skill->m_startParam.unknown00) {
+    case 0:
+      reqState(8);
+      break;
+    case 1:
+      skill->unknown1b8++;
+      skill->unknown210 = GfMenuObjUtil::getParamMenu()->unknown04 * 30.0f;
+      skill->unknown214 = 5;
+      reqState(4);
+      break;
+    }
+  }
+}
 
 } // namespace gf
 

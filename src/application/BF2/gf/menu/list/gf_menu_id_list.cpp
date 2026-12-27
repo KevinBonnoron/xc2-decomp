@@ -54,7 +54,7 @@ void GfMenuIDList::setupMercenaryZoneList(const SetupParam &param, bool isCondit
   SetupParam setupParam = param;
   UIListInfo<MenuID>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), setupParam);
   if (isCondition) {
-    for (u32 i = 0; i < sizeof(unknown095) / sizeof(unknown095[0]); i++) {
+    for (u32 i = 0; i < ARRAY_COUNT(unknown095); i++) {
       if (GfMenuObjUtil::getMenuCondition(unknown095[i].unknown04)) {
         mm::mtl::FixedVector<u16, 500> missions;
         u32 zone = unknown095[i].unknown00;

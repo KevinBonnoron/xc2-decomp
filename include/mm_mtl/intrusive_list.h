@@ -1,4 +1,8 @@
 #pragma once
+#include <stddef.h>
+
+#include <iterator>
+
 #include "mm/mm_std_base.h"
 
 namespace mm {
@@ -38,12 +42,16 @@ template <typename T> class IntrusiveList : public IntrusiveListBase {
 public:
   class iterator {
   public:
+    typedef std::bidirectional_iterator_tag iterator_category;
+    typedef T value_type;
+    typedef ptrdiff_t difference_type;
+    typedef T *pointer;
+    typedef T &reference;
+
     explicit iterator(T *node) : m_node(node) {}
 
-    T &operator*() const {
-      MM_ASSERT(m_node);
-      return *m_node;
-    }
+    // The game's std::lower_bound in fw::CameraLayer::push asserts operator->'s line when it reads an element.
+    T &operator*() const { return *operator->(); }
 
     // The assertion lines of the game change the register allocation of the loops over a list.
 #line 70
@@ -98,7 +106,7 @@ public:
 #line 230
   void push_back(T *ptr) {
     MM_ASSERT(ptr);
-    linkNode(ptr, &m_head);
+    linkNode(unknown070(ptr), &m_head);
     m_size++;
   }
 
@@ -156,6 +164,11 @@ public:
     }
     return last;
   }
+
+private:
+  // Inferred helpers: an element as the node it links, through its node class when it has one; original name unknown.
+  template <typename U> static IntrusiveListNode<U> *unknown070(IntrusiveListNode<U> *node) { return node; }
+  static IntrusiveListNodeBase *unknown070(IntrusiveListNodeBase *node) { return node; }
 };
 
 } // namespace mtl

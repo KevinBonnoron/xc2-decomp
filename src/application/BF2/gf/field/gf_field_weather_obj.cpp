@@ -8,6 +8,7 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_pause.h"
+#include "mm_math/mm_math.h"
 #include <string.h>
 
 namespace gf {
@@ -199,11 +200,7 @@ void WeatherSnd::update(const fw::UpdateInfo &info, f32 rate, bool isFadeout) {
   if (isEraseSe()) {
     minVolume = 0.0f;
   }
-  if (unknown18 < minVolume) {
-    unknown18 = minVolume;
-  } else if (unknown18 > 1.0f) {
-    unknown18 = 1.0f;
-  }
+  mm::clampRef(unknown18, minVolume, 1.0f);
 
   SoundHandle &handle = m_soundHandle;
   if (handle.isValid() && !sound->isPlaying(handle)) {

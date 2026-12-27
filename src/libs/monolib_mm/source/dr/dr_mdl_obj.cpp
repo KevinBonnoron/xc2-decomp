@@ -239,7 +239,7 @@ bool DrMdlObj::isMemTexStm() const { return (unknownfc & (0x2000 | 0x2)) != 0x2;
 
 bool DrMdlObj::isMemMiddleTexStm() const { return (unknownfc & (0x20 | 0x2)) != 0x2; }
 
-void DrMdlObj::setCreateDisplayList() { m_disp &= ~0x60; }
+void DrMdlObj::setCreateDisplayList() { m_disp &= ~(unknown038_5 | unknown038_6); }
 
 void DrMdlObj::setExpressDrawMode(bool isEnable) { unknownfc = !isEnable ? unknownfc & ~unknown027_20 : unknownfc | unknown027_20; }
 

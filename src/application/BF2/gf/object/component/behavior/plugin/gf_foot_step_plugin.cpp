@@ -1,6 +1,5 @@
 #include "gf/object/component/behavior/plugin/gf_foot_step_plugin.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "framework/object/updatable_object.h"
@@ -87,7 +86,7 @@ void FootStepPlugin::update(GfComBehavior &behavior, const fw::UpdateInfo &info)
   GfObj *obj = static_cast<GfObj *>(behavior.unknown08);
   obj->sendMessage(obj, message);
   message.unknown10.y = 0.0f;
-  unknown09 = sqrtf(message.unknown10.x * message.unknown10.x + message.unknown10.y * message.unknown10.y + message.unknown10.z * message.unknown10.z) >= rapidSpeed;
+  unknown09 = message.unknown10.unknown007() >= rapidSpeed;
   GfComSound *sound = behavior.unknown08->getComponent<GfComSound>();
   if (sound != nullptr) {
     sound->unknown001(getSoundVariableName(SOUND_VARIABLE_UNKNOWN_4), unknown09);

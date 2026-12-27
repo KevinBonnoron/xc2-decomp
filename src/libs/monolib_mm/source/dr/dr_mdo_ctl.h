@@ -2,10 +2,12 @@
 #include <stddef.h>
 
 #include "dr/dr_mdo_setup.h"
+#include "grlib/cglib_etc_uniform_block.h"
+#include "grlib/shd_util.h"
+#include "mm_math/mm_mat44.h"
 #include "types.h"
 
 namespace mm {
-struct Mat44;
 struct Vec3;
 } // namespace mm
 
@@ -34,6 +36,8 @@ static const u16 unknown098[] = {0, 7, 8, 4, 1, 1};
 // that start at unknown08: unknown14 instances (0x71007f2248, 0x71007f2904), unknown10 - unknown18 then unknown18 - unknown1c instances when
 // unknown18 is not 0 (0x71007f22ac, 0x71007f230c) and the last unknown1c instances (0x71007f2c58). The roles below are inferred from these reads.
 struct MdoInstanceDrawArg {
+  MdoInstanceDrawArg() : unknown0c(0x34) {}
+
   const MdsMdlInfoHeader *m_mdsMdlInfoHeader; // Inferred role: mdl info of the draw; original member name unknown.
   s32 unknown08;                              // Inferred role: vertex offset of the instances; original member name unknown.
   s32 unknown0c;                              // Inferred role: vertex stride of the instances; original member name unknown.
@@ -60,6 +64,8 @@ static_assert(sizeof(MdoInstanceDrawArg) == 0x30, "");
 // on the stack; the members are the ones partsInstanceZPrepassRender (0x71007f2fd4) reads. It draws consecutive ranges of the instances that start at unknown08: unknown10 instances,
 // unknown14 - unknown18 instances, then the last unknown18 instances (drawn with the depth stencil of setupPartsMaterial mode 3). The roles below are inferred from these reads.
 struct MdoInstancePrePassArg {
+  MdoInstancePrePassArg() : unknown0c(0x34) {}
+
   const MdsMdlInfoHeader *m_mdsMdlInfoHeader; // Inferred role: mdl info of the draw; original member name unknown.
   s32 unknown08;                              // Inferred role: vertex offset of the instances; original member name unknown.
   s32 unknown0c;                              // Inferred role: vertex stride of the instances; original member name unknown.
@@ -108,6 +114,9 @@ public:
   void createNodeAnm(const MdsMatInfoHeader *header, int index);
   void createInstanceDefRender(const MdsMdlInfoHeader *header, grlib::CGLibVtxInstans *instans, u32 offset, u32 stride, u32 instanceCount);
   void partsInstanceDefRender(const MdoInstanceDrawArg &arg);
+  inline void unknown802(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &end, const s32 &count);
+  inline void unknown803(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &base, const s32 &extra);
+  inline void callnstanceDefRender(const MdoInstanceDrawArg &arg, const MdsMdlInfoHeader *info, grlib::CGLibVtxInstans *instans, const s32 &count, const s32 &offset);
   void partsZPrePassRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, DrResMdoAlpTbl *alpTbl, u32 alpIndex);
   void partsShadowRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, int shaderParam2);
   void partsShadowBaseRender(const MdsMdlTopHeader *top);
@@ -118,7 +127,7 @@ public:
   void partsInstanceZPrepassRender(const MdoInstancePrePassArg &arg);
   void partsInstanceZPrepassBillRender(const MdoInstancePrePassArg &arg);
   void partsInstanceThicknessRender(const MdoInstancePrePassArg &arg);
-  void createInstanceOccBuff(const MdsMdlTopHeader *top, int count, DrResMdoPos *pos0, DrResMdoPos *pos1);
+  int createInstanceOccBuff(const MdsMdlTopHeader *top, int count, DrResMdoPos *pos0, DrResMdoPos *pos1);
   void mpfZPrePassRender(int index, const MdsMdlInfoHeader *header, DrMdoCtlMpfWork *work, grlib::CGLibVtxInstans *instans);
   void mpfDrawRender(int index, const MdsMdlInfoHeader *header, DrMdoCtlMpfWork *work, grlib::CGLibVtxInstans *instans);
   void partsShadowDirRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1);
@@ -129,6 +138,12 @@ public:
   void unknown004(int index);
   // Inferred role: renders a mdl info with its render index or its mesh parts render index, repeated by the shadow render functions; original name unknown.
   void unknown005(const MdsMdlInfoHeader *info);
+  // Inferred role: uploads a matrix to an etc uniform block and makes it the current one, repeated by the shadow cache render functions; original name unknown.
+  void unknown167(grlib::CGLibEtcUniformBlock &uniform, const mm::Mat44 &matrix) {
+    grlib::ShdMat44TransposeMat44(reinterpret_cast<f32 *>(uniform.getBuff()), matrix);
+    uniform.updateData(sizeof(mm::Mat44));
+    unknown170 = &uniform;
+  }
   static void waitWeightVtx();
   static void waitBeginWeightVtx();
 

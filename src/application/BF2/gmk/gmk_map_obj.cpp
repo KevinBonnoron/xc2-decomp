@@ -162,9 +162,7 @@ void GmkRoutedMapObj::disposeGobInst() {
   if (unknown50 == gf::unknown020) {
     return;
   }
-  unbindToGameObj(unknown50);
-  gf::GfObjUtil::destroy(unknown50);
-  unknown50 = gf::unknown020;
+  unknown098(unknown50);
 }
 
 void GmkRoutedMapObj::update(f32 deltaTime) {

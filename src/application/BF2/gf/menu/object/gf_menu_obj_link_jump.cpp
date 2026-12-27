@@ -18,7 +18,6 @@
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -55,27 +54,15 @@ void GfMenuObjLinkJump::initialize() {
 // __LINE__ must be 72 as in the original file: it is the line argument of operator new.
 #line 72
     RootListener *rootListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RootListener(this);
-    rootListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, rootListener);
-    if (rootListener != nullptr) {
-      rootListener->release();
-    }
+    unknown172(root, rootListener);
 // __LINE__ must be 73 as in the original file: it is the line argument of operator new.
 #line 73
     CategoryListener *categoryListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CategoryListener(this);
-    categoryListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.searchChild("LAY_category_list"), categoryListener);
-    if (categoryListener != nullptr) {
-      categoryListener->release();
-    }
+    unknown179(root, "LAY_category_list", categoryListener);
 // __LINE__ must be 74 as in the original file: it is the line argument of operator new.
 #line 74
     NotifyListener *notifyListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NotifyListener(this);
-    notifyListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.searchChild("LAY_notify"), notifyListener);
-    if (notifyListener != nullptr) {
-      notifyListener->release();
-    }
+    unknown179(root, "LAY_notify", notifyListener);
     setupListObject(0);
     setupListObject(1);
     ui::UIObjectAcc(unknown18, "IMG_bg").setAlpha(0.5f);
@@ -138,9 +125,7 @@ void GfMenuObjLinkJump::setupListObject(u32 index) {
       list.setDisp(true);
       ui::UISelectObjList *objects;
       {
-        ui::UISelectObjList::CreateParam param;
-        param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-        objects = ui::UISelectObjList::create(param);
+        objects = unknown185();
       }
       if (objects != nullptr) {
         objects->pickupObject(list.unknown10, "TXT_item%02d", 1);
@@ -180,11 +165,7 @@ void GfMenuObjLinkJump::setupListObject(u32 index) {
 // __LINE__ must be 680 as in the original file: it is the line argument of operator new.
 #line 680
       ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this, &unknown28[index]);
-      listener->addRef();
-      ui::UIEventManager::get()->registObjectListener(list.unknown10, listener);
-      if (listener != nullptr) {
-        listener->release();
-      }
+      unknown172(list, listener);
     }
   }
 }
@@ -279,9 +260,7 @@ void GfMenuObjLinkJump::CategoryListener::reciveEvent(const ui::EventData &event
   switch (event.unknown00) {
   case 1: {
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjLinkJump->unknown68 = ui::UISelectObjList::create(createParam);
+      m_menuObjLinkJump->unknown68 = unknown185();
     }
     ui::UICtrlRevolveSelect::RevolveSetting setting;
     setting.unknown00 = 360;

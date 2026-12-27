@@ -15,16 +15,28 @@ namespace gf {
 struct GF_OBJ_HANDLE;
 
 struct GfDropitemInfo {
-  s32 unknown00; // Inferred role: item id; original member name unknown. Signed: GfFobjDropitem::emitDropitems (0x71002f7cb4) tests it with `cmp #1; b.lt`.
-  u8 unknown04;  // Inferred role: number of drops; original member name unknown. A byte: emitDropitems loads it with `ldrb [x9, #4]`.
-  u8 unknown05;  // Inferred role: percentage; original member name unknown. A byte: emitDropitems loads it with `ldrb [x9, #5]`.
+  // Inferred role: drop count and rate; original type name unknown. A struct of two bytes, passed as a whole: createDropitemInfos (0x71002f770c) stores both with one `strh` and tests the
+  // two as one value, emitDropitems (0x71002f7cb4) reads them with `ldrb` and DropHeadPot (0x7100057b28) stores them with `strb`, which bit-fields do not give.
+  struct unknown001 {
+    unknown001(u8 number, u8 rate) : unknown00(number), unknown01(rate) {}
+    // Inferred role: both as one value, the number in the low byte. Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the
+    // match proves; rename if a sibling build gives a symbol. User: isDrop (gf_fobj_dropitem.cpp), in createDropitemInfos (0x71002f770c).
+    u16 getPacked() const { return unknown00 | (unknown01 << 8); }
+
+    u8 unknown00; // Inferred role: number of drops; original member name unknown. A byte: emitDropitems loads it with `ldrb [x9, #4]`.
+    u8 unknown01; // Inferred role: percentage; original member name unknown. A byte: emitDropitems loads it with `ldrb [x9, #5]`.
+  };
+
+  GfDropitemInfo() : unknown00(0), unknown04(0, 0), unknown08(0), unknown0c(0.0f) {}
+
+  s32 unknown00;        // Inferred role: item id; original member name unknown. Signed: GfFobjDropitem::emitDropitems (0x71002f7cb4) tests it with `cmp #1; b.lt`.
+  unknown001 unknown04; // Inferred role: drop count and rate; original member name unknown.
   u8 _06[0x08 - 0x06];
   u32 unknown08; // Inferred role: gold; original member name unknown.
   f32 unknown0c; // Inferred role: parameter of the dropitem, copied as a float into the drop list by emitDropitems (a u32 gives a conversion); original member name unknown.
 };
 
 static_assert(offsetof(GfDropitemInfo, unknown04) == 0x04, "");
-static_assert(offsetof(GfDropitemInfo, unknown05) == 0x05, "");
 static_assert(offsetof(GfDropitemInfo, unknown08) == 0x08, "");
 static_assert(offsetof(GfDropitemInfo, unknown0c) == 0x0c, "");
 static_assert(sizeof(GfDropitemInfo) == 0x10, "");
@@ -32,6 +44,7 @@ static_assert(sizeof(GfDropitemInfo) == 0x10, "");
 class GfFobjDropitem {
 public:
   struct BdatInfo {
+    BdatInfo() : unknown00(0), unknown02(0), unknown04(false) {}
     void create(s32 id);
 
     u16 unknown00; // Inferred role: sound of the drop; original member name unknown.
@@ -79,11 +92,8 @@ public:
   void disposeEffect();
   void createEffect();
 
-  u16 unknown08;  // Role and original member name unknown.
-  u16 unknown0a;  // Role and original member name unknown.
-  bool unknown0c; // Role and original member name unknown.
-  u8 _0d;
-  s8 unknown0e; // Inferred role: rarity of the item, index of its effect; original member name unknown.
+  BdatInfo unknown08; // Inferred role: bdat values of the drop; original member name unknown.
+  s8 unknown0e;       // Inferred role: rarity of the item, index of its effect; original member name unknown.
   u8 _0f;
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: object; original member name unknown.
   u8 _18[0x20 - 0x18];

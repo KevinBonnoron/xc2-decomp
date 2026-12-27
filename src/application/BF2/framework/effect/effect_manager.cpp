@@ -1,8 +1,10 @@
 #include "framework/effect/effect_manager.h"
+#include "framework/debug/debug_draw.h"
 
 #include <math.h>
-#include <string.h>
+#include <sched.h>
 
+#include "bdat.h"
 #include "dr/dr_creator.h"
 #include "dr/dr_light_man.h"
 #include "dr/dr_light_obj.h"
@@ -21,16 +23,20 @@
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
 #include "fw/fw_render_resource.h"
+#include "fw/fw_update_info.h"
 #include "grlib/cglib_tex_swizzle.h"
 #include "grlib/cglib_texture.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "ml/dev_file_th.h"
 #include "ml/dev_graph.h"
 #include "ml/ml_mem.h"
+#include "ml/rand.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixstr.h"
@@ -77,13 +83,41 @@ static_assert(offsetof(unknown007, unknown08) == 0x08, "");
 static_assert(offsetof(unknown007, unknown14) == 0x14, "");
 static_assert(offsetof(unknown007, unknown20) == 0x20, "");
 
+// Inferred role: curve of one channel in a rim bloom file; original type name unknown.
+struct unknown017 {
+  char unknown00[16];                    // Inferred role: channel name; original member name unknown.
+  s32 unknown10;                         // Inferred role: key num; original member name unknown.
+  RimBloomCalc::unknown001 unknown14[1]; // Inferred role: keys; original member name unknown.
+};
+
+// Inferred role: rim bloom file; original type name unknown.
+struct unknown016 {
+  u8 unknown00[0x20];   // Inferred role: header; original member name unknown.
+  unknown017 unknown20; // Inferred role: first channel; original member name unknown.
+};
+
 } // namespace
+
+bool EffectManager::getAfterImageParams(u32 headIndex, u32 tailIndex, ml::DrMdlAfterImageParams &params) {
+  const RimBloomCalc::unknown003 *head = &m_rimBloomCalc[headIndex].unknownc60;
+  const RimBloomCalc::unknown003 *tail = &m_rimBloomCalc[tailIndex].unknownc60;
+  head->copyAfterImage(params.unknown0c, params.unknown18, params.unknown1c, params.unknown20);
+  tail->copyAfterImage(params.unknown24, params.unknown30, params.unknown34, params.unknown38);
+  return true;
+}
 
 void EffectManager::addForce(const AddForceParam *param) {
   if (effect::SystemManager::getPtr() != nullptr) {
     effect::SystemManager::getPtr()->unknown10.push_back(*param);
   }
 }
+
+const EffectManager::unknown015 EffectManager::s_loadFileName[4] = {
+    {"effect/common/common_tex.wiefb", 1},
+    {"effect/common/common_mdo.wiefb", 2},
+    {"effect/common/common_pack_battle.wiefb", 0},
+    {"effect/common/common_pack_field.wiefb", 0},
+};
 
 bool EffectManager::s_bDispCost = false;
 bool EffectManager::s_bEFP = false;
@@ -137,58 +171,28 @@ EffectManager::~EffectManager() {
   }
   unknown37760.clear();
   for (u32 i = 0; i < unknown1fb8.size(); i++) {
-    if (unknown1fb8[i].unknown08 != nullptr) {
-      unknown1fb8[i].unknown08->release();
-      unknown1fb8[i].unknown08 = nullptr;
-    }
-    if (unknown1fb8[i].unknown00 != nullptr) {
-      unknown1fb8[i].unknown00->release();
-      unknown1fb8[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown1fb8[i].unknown08);
+    MM_SAFE_RELEASE(unknown1fb8[i].unknown00);
   }
   unknown1fb8.clear();
   for (u32 i = 0; i < unknown27c8.size(); i++) {
-    if (unknown27c8[i].unknown08 != nullptr) {
-      unknown27c8[i].unknown08->release();
-      unknown27c8[i].unknown08 = nullptr;
-    }
-    if (unknown27c8[i].unknown00 != nullptr) {
-      unknown27c8[i].unknown00->release();
-      unknown27c8[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown27c8[i].unknown08);
+    MM_SAFE_RELEASE(unknown27c8[i].unknown00);
   }
   unknown27c8.clear();
   for (u32 i = 0; i < unknownfa8.size(); i++) {
-    if (unknownfa8[i].unknown08 != nullptr) {
-      unknownfa8[i].unknown08->release();
-      unknownfa8[i].unknown08 = nullptr;
-    }
-    if (unknownfa8[i].unknown00 != nullptr) {
-      unknownfa8[i].unknown00->release();
-      unknownfa8[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknownfa8[i].unknown08);
+    MM_SAFE_RELEASE(unknownfa8[i].unknown00);
   }
   unknownfa8.clear();
   for (u32 i = 0; i < unknown7a0.size(); i++) {
-    if (unknown7a0[i].unknown08 != nullptr) {
-      unknown7a0[i].unknown08->release();
-      unknown7a0[i].unknown08 = nullptr;
-    }
-    if (unknown7a0[i].unknown00 != nullptr) {
-      unknown7a0[i].unknown00->release();
-      unknown7a0[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown7a0[i].unknown08);
+    MM_SAFE_RELEASE(unknown7a0[i].unknown00);
   }
   unknown7a0.clear();
   for (u32 i = 0; i < unknown17b0.size(); i++) {
-    if (unknown17b0[i].unknown08 != nullptr) {
-      unknown17b0[i].unknown08->release();
-      unknown17b0[i].unknown08 = nullptr;
-    }
-    if (unknown17b0[i].unknown00 != nullptr) {
-      unknown17b0[i].unknown00->release();
-      unknown17b0[i].unknown00 = nullptr;
-    }
+    MM_SAFE_RELEASE(unknown17b0[i].unknown08);
+    MM_SAFE_RELEASE(unknown17b0[i].unknown00);
   }
   unknown17b0.clear();
   if (unknown348 != nullptr) {
@@ -263,58 +267,28 @@ bool EffectManager::finalize() {
     }
     unknown37760.clear();
     for (u32 i = 0; i < unknown1fb8.size(); i++) {
-      if (unknown1fb8[i].unknown08 != nullptr) {
-        unknown1fb8[i].unknown08->release();
-        unknown1fb8[i].unknown08 = nullptr;
-      }
-      if (unknown1fb8[i].unknown00 != nullptr) {
-        unknown1fb8[i].unknown00->release();
-        unknown1fb8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown08);
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown00);
     }
     unknown1fb8.clear();
     for (u32 i = 0; i < unknown27c8.size(); i++) {
-      if (unknown27c8[i].unknown08 != nullptr) {
-        unknown27c8[i].unknown08->release();
-        unknown27c8[i].unknown08 = nullptr;
-      }
-      if (unknown27c8[i].unknown00 != nullptr) {
-        unknown27c8[i].unknown00->release();
-        unknown27c8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown27c8[i].unknown08);
+      MM_SAFE_RELEASE(unknown27c8[i].unknown00);
     }
     unknown27c8.clear();
     for (u32 i = 0; i < unknownfa8.size(); i++) {
-      if (unknownfa8[i].unknown08 != nullptr) {
-        unknownfa8[i].unknown08->release();
-        unknownfa8[i].unknown08 = nullptr;
-      }
-      if (unknownfa8[i].unknown00 != nullptr) {
-        unknownfa8[i].unknown00->release();
-        unknownfa8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknownfa8[i].unknown08);
+      MM_SAFE_RELEASE(unknownfa8[i].unknown00);
     }
     unknownfa8.clear();
     for (u32 i = 0; i < unknown7a0.size(); i++) {
-      if (unknown7a0[i].unknown08 != nullptr) {
-        unknown7a0[i].unknown08->release();
-        unknown7a0[i].unknown08 = nullptr;
-      }
-      if (unknown7a0[i].unknown00 != nullptr) {
-        unknown7a0[i].unknown00->release();
-        unknown7a0[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown7a0[i].unknown08);
+      MM_SAFE_RELEASE(unknown7a0[i].unknown00);
     }
     unknown7a0.clear();
     for (u32 i = 0; i < unknown17b0.size(); i++) {
-      if (unknown17b0[i].unknown08 != nullptr) {
-        unknown17b0[i].unknown08->release();
-        unknown17b0[i].unknown08 = nullptr;
-      }
-      if (unknown17b0[i].unknown00 != nullptr) {
-        unknown17b0[i].unknown00->release();
-        unknown17b0[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown17b0[i].unknown08);
+      MM_SAFE_RELEASE(unknown17b0[i].unknown00);
     }
     unknown17b0.clear();
   }
@@ -322,6 +296,344 @@ bool EffectManager::finalize() {
 }
 
 bool EffectManager::isCommonLoaded() { return commonLoaded(); }
+
+// Inferred role: default work of one kizuna line; original name unknown.
+static void unknown210(effect::SystemManager::KizunaWork &work) {
+  work.unknown140 = 0;
+  work.unknown152 = 1;
+  work.unknown148 = 0xff;
+  work.unknown149 = 0xff;
+  work.unknown14a = 0xff;
+  work.unknown14b = 0xff;
+  work.unknown14c = 0xff;
+  work.unknown14d = 0xff;
+  work.unknown14e = 0xff;
+  work.unknown14f = 0xff;
+  work.unknown150 = 0xff;
+  work.unknown154 = 1.0f;
+  work.unknown158 = 1.0f;
+  work.unknown15c = 1.0f;
+  work.unknown160 = 1.0f;
+  work.unknown164 = 0.0f;
+  work.unknown168 = 0.0f;
+  f32 bloom = 0.3f;
+  memcpy(&work.unknown16c, &bloom, sizeof(bloom));
+  work.unknown000.assign(mm::Vec3::zero);
+}
+
+// Inferred role: work of a line slot that is not shown; original name unknown.
+static void unknown211(effect::SystemManager::KizunaWork &work) {
+  unknown210(work);
+  work.unknown151 = 0;
+  work.unknown14e = 0;
+  work.unknown14f = 0;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The only user is fillKizunaWork (inlined into update, 0x710016f53c). The by-value speed and start point are loaded before the loop as in the game.
+static void calcKizunaWave(const EffectManager::KizunaWork &line, f32 speed, mm::Vec3 start, const effect::SystemManager::KizunaWork &work, mm::Vec3 *points) {
+  for (int j = 0; j < 20; j++) {
+    mm::Vec3 point = line.unknown30[j];
+    f32 time = line.unknown454 * 0.25f * speed;
+    f32 phase = sinf(static_cast<f32>(j) * 3.1415927f / 18.0f);
+    mm::Vec3 delta = start - point;
+    f32 distance = delta.unknown007();
+    if (work.unknown150 >= 20) {
+      distance *= work.unknown158;
+      point.y += phase * (cosf(distance * 1.5f + time * 0.3f) * cosf(distance * 2.1f + time * 0.5f) * cosf(distance * 3.1f + time * 0.8f) * 0.1f) * work.unknown154;
+    }
+    points[j] = point;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The only user is EffectManager::update (0x710016f53c). Written out there, the game's load of the wave speed before the parameter copies (0x710016f9c8) is lost (857 instructions, 21 differing
+// lines).
+static void fillKizunaWork(effect::SystemManager::KizunaWork &work, const EffectManager::KizunaWork &line, const EffectManager::unknown006 &param, f32 speed, mm::Vec3 *points) {
+  work.unknown154 = param.unknown04;
+  work.unknown158 = param.unknown08;
+  work.unknown15c = param.unknown0c;
+  work.unknown160 = param.unknown10;
+  work.unknown164 = param.unknown14;
+  work.unknown168 = param.unknown18;
+  memcpy(&work.unknown16c, &param.unknown1c, sizeof(param.unknown1c));
+  work.unknown148 = param.unknown20;
+  work.unknown14a = param.unknown21;
+  work.unknown14c = param.unknown22;
+  work.unknown14e = param.unknown23;
+  work.unknown149 = param.unknown24;
+  work.unknown14b = param.unknown25;
+  work.unknown14d = param.unknown26;
+  work.unknown14f = param.unknown27;
+  work.unknown150 = line.unknown458;
+  calcKizunaWave(line, speed, line.unknown30[0], work, points);
+}
+
+void EffectManager::update(const UpdateInfo &info) {
+  unknown358 = info.unknown08;
+  if (effect::SystemManager::getPtr() != nullptr) {
+    effect::SystemManager::getPtr()->setGlobalSpeed(unknown358);
+  }
+  if (effect::SystemManager::getPtr() != nullptr) {
+    effect::SystemManager::getPtr()->moveMain();
+  }
+  int count = 0;
+  for (int i = 1; i < 8; i++) {
+    count += unknown353e0[i].unknown459;
+  }
+  if (count == 0) {
+    for (int i = 1; i < 8; i++) {
+      effect::SystemManager::KizunaWork work;
+      unknown211(work);
+      effect::SystemManager::getPtr()->updateKizunaPos(i, work);
+    }
+  } else {
+    for (int i = 1; i < 8; i++) {
+      effect::SystemManager::KizunaWork work;
+      KizunaWork &line = unknown353e0[i];
+      // Declared before points: the game's frame has the matrix above the points.
+      mm::Mat44 matrix;
+      mm::Vec3 points[20];
+      if (line.unknown459 != 0) {
+        int level = line.unknown04 - 1;
+        line.update();
+        unknown210(work);
+        const unknown006 &param = unknown37868[level];
+        work.unknown151 = 1;
+        fillKizunaWork(work, line, param, param.unknown00, points);
+        if (line.unknown468 != nullptr) {
+          line.unknown468->setDisp(true);
+          line.unknown468->setMatrix(mm::Mat44::identity);
+        }
+        for (int j = 0; j < 20; j++) {
+          matrix = mm::Mat44::identity;
+          // Copied before the matrix is rebuilt (0x710016fca8); reading points[j] again at setTrans gives 867 instructions against 857.
+          mm::Vec3 point = points[j];
+          if (j != 19) {
+            mm::Vec3 dir = points[j + 1] - points[j];
+            dir.unknown001();
+            mm::Quat rotation;
+            mm::unknown005(rotation, mm::Vec3::unitZ, dir);
+            mm::unknown001(matrix, rotation);
+          }
+          mm::Mat44 scale;
+          scale.unknown010(0.025f, 0.025f, 0.025f);
+          matrix.unknown009(scale, matrix);
+          matrix.setTrans(point);
+          if (line.unknown468 != nullptr) {
+            ml::ScnObjAccResNode node;
+            node.setDrMdl(line.unknown468);
+            node.setBoneMat(j, matrix);
+          }
+        }
+        work.unknown152 = line.unknown45a;
+        for (int j = 0; j < 20; j++) {
+          work.unknown000[j] = points[j];
+        }
+        grlib::CGLibTextureBuffer *texture = unknown37760[level];
+        memcpy(&work.unknown140, &texture, sizeof(texture));
+      } else {
+        unknown211(work);
+      }
+      effect::SystemManager::getPtr()->updateKizunaPos(i, work);
+    }
+  }
+}
+
+bool EffectManager::commonLoaded() {
+  bool isLoaded = false;
+  switch (unknown27c0) {
+  case 0:
+    for (u32 i = 0; i < 4; i++) {
+      unknown1fb8.push_back({RenderResource::request(unknown30, s_loadFileName[i].unknown00, 10), nullptr});
+    }
+    unknown27c0++;
+    break;
+  case 1: {
+    bool isReady = true;
+    for (u32 i = 0; i < 4; i++) {
+      RenderResource *resource = unknown1fb8[i].unknown00;
+      if (resource != nullptr) {
+        isReady &= resource->valid();
+      }
+    }
+    if (isReady) {
+      unknown27c0++;
+    }
+    break;
+  }
+  case 2:
+    for (u32 i = 0; i < 4; i++) {
+      unknown008 &entry = unknown1fb8[i];
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        switch (s_loadFileName[i].unknown08) {
+        case 1:
+        case 2:
+          effect::SystemManager::get()->es_regist(entry.unknown00->getAssetData(), entry.unknown00->getAssetSize());
+          break;
+        case 0:
+          entry.unknown08 = EffectPack::createFromMemory(entry.unknown00->getAssetData(), entry.unknown00->getAssetSize(), s_loadFileName[i].unknown00, true);
+          break;
+        }
+      }
+    }
+    unknown27c0++;
+    break;
+  case 3:
+    unknown27c0 = 4;
+    break;
+  case 4:
+    unknown27c0 = 5;
+    break;
+  case 5: {
+    u8 *bdat = Bdat::getFP("BTL_HitEffectRim");
+    int top = Bdat::getIdTop(bdat);
+    int count = Bdat::getIdCount(bdat);
+    mm::mtl::FixStr<256> path;
+    for (int i = 0; i < count; i++) {
+      path.format("effect/common/rimbloom/%s.rimb", Bdat::getValCheck(bdat, "RimName", top + i, 7));
+      unknownfa8.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    bdat = Bdat::getFP("BTL_VolumeFade");
+    top = Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    path.clear();
+    for (int i = 0; i < count; i++) {
+      path.format("effect/common/vanish/%s.dprm", Bdat::getValCheck(bdat, "VolumeName", top + i, 7));
+      unknown7a0.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    bdat = Bdat::getFP("BTL_VtxParticle");
+    top = Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    path.clear();
+    for (int i = 0; i < count; i++) {
+      path.format("effect/common/vtxparticle/%s.vpr", Bdat::getValCheck(bdat, "Name", top + i, 7));
+      unknown17b0.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    unknown27c0++;
+    break;
+  }
+  case 6: {
+    bool isReady = true;
+    u8 *bdat = Bdat::getFP("BTL_HitEffectRim");
+    Bdat::getIdTop(bdat);
+    int count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknownfa8[i];
+      if (entry.unknown00 != nullptr) {
+        isReady &= entry.unknown00->valid();
+      }
+    }
+    bdat = Bdat::getFP("BTL_VolumeFade");
+    Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknown7a0[i];
+      if (entry.unknown00 != nullptr) {
+        isReady &= entry.unknown00->valid();
+      }
+    }
+    for (size_t i = 0; i < unknown17b0.size(); i++) {
+      RenderResource *resource = unknown17b0.at(i)->unknown00;
+      if (resource != nullptr) {
+        isReady &= resource->valid();
+      }
+    }
+    if (isReady) {
+      unknown27c0++;
+    }
+    break;
+  }
+  case 7: {
+    u8 *bdat = Bdat::getFP("BTL_HitEffectRim");
+    int top = Bdat::getIdTop(bdat);
+    int count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknownfa8[i];
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        const unknown016 *file = static_cast<const unknown016 *>(entry.unknown00->getAssetData());
+        RimBloomCalc &calc = m_rimBloomCalc[i + top];
+        memcpy(&calc.unknownc60, file->unknown00, sizeof(calc.unknownc60));
+        const unknown017 *curve = &file->unknown20;
+        for (int channel = 0; channel < 3; channel++) {
+          RimBloomCalc::unknown002 values;
+          values.unknown00 = curve->unknown00;
+          const RimBloomCalc::unknown001 *key = curve->unknown14;
+          int keyNum = curve->unknown10;
+          for (int i = 0; i < keyNum; i++, key++) {
+            values.unknown18.push_back(*key);
+          }
+          calc.unknown00[channel] = values;
+          curve = static_cast<const unknown017 *>(static_cast<const void *>(key));
+        }
+        calc.calcEndFrame();
+      }
+    }
+    bdat = Bdat::getFP("BTL_VolumeFade");
+    top = Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknown7a0[i];
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        m_volumeFadeParam[i + top] = static_cast<const VolumeFadeParams *>(entry.unknown00->getAssetData());
+      }
+    }
+    bdat = Bdat::getFP("BTL_VtxParticle");
+    top = Bdat::getIdTop(bdat);
+    for (size_t i = 0; i < unknown17b0.size(); i++) {
+      unknown008 &entry = *unknown17b0.at(i);
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        m_mdlVtxParticle[i + top] = static_cast<const ml::MdlVtxParticle *>(entry.unknown00->getAssetData());
+      }
+    }
+    unknown27c0++;
+    break;
+  }
+  default:
+    isLoaded = 2 < unknown2fd0;
+    break;
+  }
+  if (unknown2fd0 == 0) {
+    u8 *bdat = Bdat::getFP("EFF_KizunaLink");
+    mm::mtl::FixStr<256> path;
+    for (int i = 0; i < Bdat::getIdCount(bdat); i++) {
+      path.format("effect/common/kizuna/%s.witex", Bdat::getValCheck(bdat, "Texture", Bdat::getIdTop(bdat) + i, 7));
+      unknown27c8.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    for (int level = 1; level <= 6; level++) {
+      unknown006 &param = unknown37868[level - 1];
+      param.unknown00 = static_cast<s16>(Bdat::getValCheck(bdat, "WaveSpeed", level, 5)) / 100.0f;
+      param.unknown04 = static_cast<s16>(Bdat::getValCheck(bdat, "WavePower", level, 5)) / 100.0f;
+      param.unknown08 = static_cast<s16>(Bdat::getValCheck(bdat, "WaveInterval", level, 5)) / 100.0f;
+      param.unknown0c = static_cast<s16>(Bdat::getValCheck(bdat, "UTiling", level, 5)) / 100.0f;
+      param.unknown10 = static_cast<s16>(Bdat::getValCheck(bdat, "VTiling", level, 5)) / 100.0f;
+      param.unknown14 = static_cast<s16>(Bdat::getValCheck(bdat, "UScroll", level, 5)) / 100.0f;
+      param.unknown18 = static_cast<s16>(Bdat::getValCheck(bdat, "VScroll", level, 5)) / 100.0f;
+      param.unknown1c = static_cast<s16>(Bdat::getValCheck(bdat, "Bloom", level, 5)) / 100.0f;
+      param.unknown20 = Bdat::getValCheck(bdat, "Red1", level, 1);
+      param.unknown21 = Bdat::getValCheck(bdat, "Green1", level, 1);
+      param.unknown22 = Bdat::getValCheck(bdat, "Blue1", level, 1);
+      param.unknown23 = Bdat::getValCheck(bdat, "Alpha1", level, 1);
+      param.unknown24 = Bdat::getValCheck(bdat, "Red2", level, 1);
+      param.unknown25 = Bdat::getValCheck(bdat, "Green2", level, 1);
+      param.unknown26 = Bdat::getValCheck(bdat, "Blue2", level, 1);
+      param.unknown27 = Bdat::getValCheck(bdat, "Alpha2", level, 1);
+    }
+    unknown2fd0++;
+  } else if (unknown2fd0 == 1) {
+    bool isReady = true;
+    for (u32 i = 0; i < unknown27c8.size(); i++) {
+      RenderResource *resource = unknown27c8.at(i)->unknown00;
+      if (resource != nullptr) {
+        isReady &= resource->valid();
+      }
+    }
+    if (isReady) {
+      unknown2fd0++;
+    }
+  }
+  return isLoaded;
+}
 
 void EffectManager::getNum(u32 &emitterNum, u32 &particleNum, u32 &drawNum) {
   if (effect::SystemManager::isValid()) {
@@ -332,14 +644,8 @@ void EffectManager::getNum(u32 &emitterNum, u32 &particleNum, u32 &drawNum) {
 void EffectManager::es_clearall(bool isForce) {
   if (isForce) {
     for (u32 i = 0; i < unknown1fb8.size(); i++) {
-      if (unknown1fb8[i].unknown08 != nullptr) {
-        unknown1fb8[i].unknown08->release();
-        unknown1fb8[i].unknown08 = nullptr;
-      }
-      if (unknown1fb8[i].unknown00 != nullptr) {
-        unknown1fb8[i].unknown00->release();
-        unknown1fb8[i].unknown00 = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown08);
+      MM_SAFE_RELEASE(unknown1fb8[i].unknown00);
     }
     unknown1fb8.clear();
     PackMap::iterator it = unknown348->begin();
@@ -378,7 +684,7 @@ void EffectManager::updateLayerPost(const UpdateInfo &info, u32 layers) {
       for (mm::mtl::IntrusiveList<EffectCasterSend>::iterator it = casters.begin(); it != casters.end(); ++it) {
         EffectCasterBase *caster = it.get()->m_caster;
         if (caster != nullptr && !caster->_40) {
-          caster->unknown002(info);
+          caster->postUpdate(info);
         }
       }
     }
@@ -397,7 +703,7 @@ void EffectManager::updateLayer(const UpdateInfo &info, u32 layer) {
             send->unknown70->update(info);
           }
           if (send->m_caster != nullptr) {
-            send->m_caster->unknown001(info);
+            send->m_caster->update(info);
           }
           if (send->unknown70 != nullptr) {
             for (int j = 0; j < send->unknown70->getPointCount(); j++) {
@@ -695,6 +1001,35 @@ void EffectManager::KizunaWork::term() {
       unknown3f0[i] = 0;
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// It places one point of the rope for EffectManager::KizunaWork::init (0x710017514c, 72 instructions). The three stores written in the loop, with a z local or without, and a
+// helper which takes the z value give 72 with 3 rows (the address of point z is formed late).
+static inline void resetRopePoint(mm::Vec3 &point, int index) {
+  point.x = 0.0f;
+  point.y = 0.0f;
+  point.z = index * 0.05f;
+}
+
+void EffectManager::KizunaWork::init() {
+  unknown10 = mm::Vec3::zero;
+  unknown20 = mm::Vec3::zero;
+  unknown410 = unknown440;
+  for (int i = 0; i < static_cast<int>(unknown001); i++) {
+    resetRopePoint(unknown30[i], i);
+    unknown170[i] = unknown30[i];
+    unknown2b0[i].x = 0.0f;
+    unknown2b0[i].y = 0.0f;
+    unknown2b0[i].z = 0.0f;
+  }
+  mm::Vec3 delta = unknown30[1] - unknown30[0];
+  unknown420 = unknown30[unknown001 - 1];
+  unknown450 = delta.unknown007();
+  unknown454 = ml::mtRandf1() * 3.1415927f;
+  unknown458 = 0;
+  unknown45b = true;
+  unknown45a = true;
 }
 
 void EffectManager::create(void *data, EffectCasterBase *caster, int category, f32 scale, bool isLoop) {
@@ -1201,6 +1536,104 @@ void EffectManager::setLgtParam(u32 type, void *light, void *param) {
   }
 }
 
+// Inferred role: debug shape handed to debugRenderer by the effect library; original type and member names unknown.
+struct unknown012 {
+  int unknown00;       // Inferred role: shape type; original member name unknown.
+  mm::Mat44 unknown10; // Inferred role: shape matrix; original member name unknown.
+  mm::Vec3 unknown50;  // Inferred role: shape size, x is the radius and y the height; original member name unknown.
+  f32 unknown60;       // Inferred role: label x position; original member name unknown.
+  f32 unknown64;       // Inferred role: label y position; original member name unknown.
+  u8 _68[0x70 - 0x68];
+  mm::Col4 unknown70;   // Inferred role: shape color; original member name unknown.
+  char unknown80[0x80]; // Inferred role: label text; original member name unknown.
+};
+
+static_assert(offsetof(unknown012, unknown50) == 0x50, "");
+static_assert(offsetof(unknown012, unknown70) == 0x70, "");
+static_assert(offsetof(unknown012, unknown80) == 0x80, "");
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the circles of a shape of type 2, turned around its axis. Its user is fw::EffectManager::debugRenderer (1.0.0: 0x7100173854, 576 instructions). Written in the case, on the members or
+// through references, the float registers of 87 to 92 instructions differ.
+static void drawCircleRings(const mm::Mat44 &world, const mm::Vec3 &size, const mm::Col4 &color) {
+  f32 radius = size.x;
+  f32 depth = size.z;
+  mm::Mat44 matrix = mm::Mat44::identity;
+  for (int i = 0; i <= 32; i++) {
+    f32 step = i * 0.19634955f;
+    mm::Vec3 point(sinf(step), 0.0f, cosf(step));
+    matrix = mm::Mat44::identity;
+    f32 angle = i * 6.2831855f / 32.0f;
+    mm::Mat44 rotation;
+    mm::Mat44 axis;
+    rotation.unknown016(3.1415927f);
+    axis.unknown017(1.5707964f);
+    rotation.unknown009(rotation, axis);
+    axis.setRotY(angle);
+    rotation.unknown009(rotation, axis);
+    matrix.unknown009(matrix, rotation);
+    mm::Mat44 scale;
+    scale.unknown010(radius, 1.0f, depth);
+    matrix.setTrans(scale.unknown023(point));
+    matrix.unknown002(matrix, world);
+    debug::drawCircleLine(matrix, size.y, color);
+  }
+}
+
+void EffectManager::debugRenderer(void *work) {
+  unknown012 *shape = static_cast<unknown012 *>(work);
+  if (shape == nullptr || Framework::get() == nullptr) {
+    return;
+  }
+
+  switch (shape->unknown00) {
+  case 0:
+    if (shape->unknown50.x < 1.1f) {
+      debug::drawBoxLine(shape->unknown10, shape->unknown50, shape->unknown70);
+    } else {
+      debug::drawSphereLine(shape->unknown10, shape->unknown50.x, shape->unknown70, 12);
+    }
+    break;
+  case 1:
+    debug::drawBoxLine(shape->unknown10, shape->unknown50, shape->unknown70);
+    break;
+  case 2:
+    drawCircleRings(shape->unknown10, shape->unknown50, shape->unknown70);
+    break;
+  case 3:
+    debug::drawCylinderLine(shape->unknown10, shape->unknown50.x, shape->unknown50.y, shape->unknown70, 8);
+    break;
+  case 4:
+    debug::drawCircleLine(shape->unknown10, shape->unknown50.x, shape->unknown70);
+    break;
+  case 5: {
+    const mm::Mat44 &world = shape->unknown10;
+    const mm::Vec3 &size = shape->unknown50;
+    const mm::Col4 &color = shape->unknown70;
+    f32 radius = size.x;
+    for (u32 i = 0; i < 8; i++) {
+      mm::Mat44 rotation;
+      rotation.setRotY(i * 3.1415927f / 8.0f);
+      for (int j = 0; j < 32; j++) {
+        f32 angle = j * 6.2831855f / 32.0f;
+        mm::Vec3 start = mm::unknown019(rotation, mm::Vec3(sinf(angle) * radius, cosf(angle) * radius, 0.0f));
+        f32 next = static_cast<f32>(j + 1) * 6.2831855f / 32.0f;
+        mm::Vec3 end(radius * sinf(next), radius * cosf(next), 0.0f);
+        end = mm::unknown019(rotation, end);
+        end.y = fabsf(end.y);
+        start.y = fabsf(start.y);
+        world.unknown031(start, start);
+        world.unknown031(end, end);
+        debug::drawLine(start, end, color);
+      }
+    }
+    debug::drawCircleLine(world, 1.0f, color);
+    break;
+  }
+  }
+  debug::drawFont(static_cast<int>(shape->unknown60), static_cast<int>(shape->unknown64), shape->unknown80);
+}
+
 void *EffectManager::createGroup(int num, int flags) {
   if (Framework::get() == nullptr) {
     return nullptr;
@@ -1289,6 +1722,23 @@ u32 EffectManager::createHateRing() { return create("cmn_000_000", nullptr, true
 void EffectManager::destroyHateRing(u32 handle) { remove(handle); }
 
 u32 EffectManager::createHateRingVec() { return create("cmn_000_001", nullptr, true); }
+
+bool EffectManager::updateHateRing(u32 handle, const mm::Vec3 &position, const f32 &rotation, bool isEnable, const f32 &scale) {
+  effect::SendParam param;
+  param.unknown40 = isEnable ? mm::Col4(1.0f, 38.0f / 255.0f, 0.0f, 1.0f) : mm::Col4(76.0f / 255.0f, 192.0f / 255.0f, 1.0f, 1.0f);
+  // The constructor already clears unknowna8; the game stores it again after the colour.
+  param.unknowna8 = 0;
+  param.unknown60.x = scale;
+  mm::Mat44 matrix;
+  matrix.setRotY(rotation);
+  param.unknown00 = param.unknown00 * matrix;
+  param.unknown00.setTrans(mm::Vec3(position));
+  param.unknowna0 = 4;
+  if (handle != 0) {
+    effect::SystemManager::getPtr()->es_set_param(handle, &param);
+  }
+  return true;
+}
 
 bool EffectManager::updateHateRingVec(u32 handle, const mm::Vec3 &position, const f32 &rotation, const f32 &scale, const mm::Col4 &color) {
   effect::SendParam param;

@@ -51,8 +51,10 @@ void DrPixlPostObj::getSampleOffsetDownScale4x4(int width, int height, float *of
 void DrPixlPostObj::calc1PixlOfs(float &x, float &y) {
   int ix = static_cast<int>(x);
   int iy = static_cast<int>(y);
-  x = static_cast<float>((ix & 1) + ix);
-  y = static_cast<float>((iy & 1) + iy);
+  ix += ix & 1;
+  iy += iy & 1;
+  x = static_cast<float>(ix);
+  y = static_cast<float>(iy);
 }
 
 void DrPixlPostObj::getSampleOffsets_DownScale2x2(int width, int height, float *offsets) {
@@ -141,15 +143,15 @@ void DrPixlPostObj::getSampleOffsets_Bloom(int width, f32 *offsets, f32 *weights
 
 void DrPixlPostObj::setShader3DTexture(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &texture) {
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3d");
+  int location = shader->unknown001()->getTextureLocation("t3d");
   apCache->begin3DTextureSampling();
   apCache->setTexture(texture, location);
 }
 
 void DrPixlPostObj::setShader3DTexture(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &texture, const grlib::CGLibTextureBuffer &shadowTexture) {
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3d");
-  int shadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("tSb");
+  int location = shader->unknown001()->getTextureLocation("t3d");
+  int shadowLocation = shader->unknown001()->getTextureLocation("tSb");
   apCache->begin3DTextureSampling();
   apCache->setTexture(texture, location);
   apCache->setTexture(shadowTexture, shadowLocation);
@@ -157,8 +159,8 @@ void DrPixlPostObj::setShader3DTexture(DrShdDataObj *shader, const grlib::CGLibT
 
 void DrPixlPostObj::setShader3DTextureTransZ(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &nearTexture, const grlib::CGLibTextureBuffer &farTexture) {
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int nearLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dNear");
-  int farLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dFar");
+  int nearLocation = shader->unknown001()->getTextureLocation("t3dNear");
+  int farLocation = shader->unknown001()->getTextureLocation("t3dFar");
   apCache->begin3DTextureSampling();
   apCache->setTexture(nearTexture, nearLocation);
   apCache->setTexture(farTexture, farLocation);
@@ -167,10 +169,10 @@ void DrPixlPostObj::setShader3DTextureTransZ(DrShdDataObj *shader, const grlib::
 void DrPixlPostObj::setShader3DTextureTransZ(DrShdDataObj *shader, const grlib::CGLibTextureBuffer &nearTexture, const grlib::CGLibTextureBuffer &nearShadowTexture,
                                              const grlib::CGLibTextureBuffer &farTexture, const grlib::CGLibTextureBuffer &farShadowTexture) {
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int nearLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dNear");
-  int farLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("t3dFar");
-  int nearShadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("tSbNear");
-  int farShadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("tSbFar");
+  int nearLocation = shader->unknown001()->getTextureLocation("t3dNear");
+  int farLocation = shader->unknown001()->getTextureLocation("t3dFar");
+  int nearShadowLocation = shader->unknown001()->getTextureLocation("tSbNear");
+  int farShadowLocation = shader->unknown001()->getTextureLocation("tSbFar");
   apCache->begin3DTextureSampling();
   apCache->setTexture(nearTexture, nearLocation);
   apCache->setTexture(farTexture, farLocation);
@@ -213,7 +215,7 @@ void DrPixlPostObj::setScaleShader(DrPixlRenderTarget *source) {
   grlib::ShdF32SetVec4(reinterpret_cast<f32 *>(uniform.getBuff() + offset), scale);
   uniform.updateData();
   uniform.setUniformBlock();
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*source->unknown70, location);
@@ -229,22 +231,7 @@ void DrPixlPostObj::getLightMatrix(mm::Mat44 *matrix, const mm::Vec3 &position, 
   mm::Vec3 axisY;
   axisY.unknown004(axisZ, axisX);
   axisY.unknown006();
-  matrix->rows[0][0] = axisX.x;
-  matrix->rows[0][1] = axisY.x;
-  matrix->rows[0][2] = axisZ.x;
-  matrix->rows[0][3] = 0.0f;
-  matrix->rows[1][0] = axisX.y;
-  matrix->rows[1][1] = axisY.y;
-  matrix->rows[1][2] = axisZ.y;
-  matrix->rows[1][3] = 0.0f;
-  matrix->rows[2][0] = axisX.z;
-  matrix->rows[2][1] = axisY.z;
-  matrix->rows[2][2] = axisZ.z;
-  matrix->rows[2][3] = 0.0f;
-  matrix->rows[3][0] = -(axisX.x * position.x + axisX.y * position.y + axisX.z * position.z);
-  matrix->rows[3][1] = -(axisY.x * position.x + axisY.y * position.y + axisY.z * position.z);
-  matrix->rows[3][2] = -(axisZ.x * position.x + axisZ.y * position.y + axisZ.z * position.z);
-  matrix->rows[3][3] = 1.0f;
+  matrix->unknown027(axisX, axisY, axisZ, position);
 }
 
 void DrPixlPostObj::getSampleOffsets_GaussBlur5x5(f32 width, f32 height, f32 *offsets, f32 multiplier) {

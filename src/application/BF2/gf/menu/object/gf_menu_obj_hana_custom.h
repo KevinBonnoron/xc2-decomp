@@ -36,33 +36,46 @@ class GfMenuObjHanaCustom : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjHanaCustom *owner) : _0c(), m_menuObjHanaCustom(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjHanaCustom *m_menuObjHanaCustom; // Inferred role: owner; original member name unknown.
+  };
+
+  class PartsListListener : public ui::UIObjectListener {
+  public:
+    PartsListListener(GfMenuObjHanaCustom *owner) : _0c(), m_menuObjHanaCustom(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjHanaCustom *m_menuObjHanaCustom; // Inferred role: owner; original member name unknown.
   };
 
   class ItemListListener : public ui::UIObjectListener {
   public:
+    ItemListListener(GfMenuObjHanaCustom *owner) : _0c(), m_menuObjHanaCustom(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
-    GfMenuObjHanaCustom *m_menuObjHanaCustom; // Inferred role: owner; original member name unknown.
-  };
-
-  class EquipListListener : public ui::UIObjectListener {
-  public:
-    void reciveEvent(const ui::EventData &event, u32 handle) override;
-
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjHanaCustom *m_menuObjHanaCustom; // Inferred role: owner; original member name unknown.
   };
 
   class PlanListener : public ui::UIObjectListener {
   public:
+    PlanListener(GfMenuObjHanaCustom *owner) : _0c(), m_menuObjHanaCustom(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjHanaCustom *m_menuObjHanaCustom; // Inferred role: owner; original member name unknown.
+  };
+
+  class EquipListListener : public ui::UIObjectListener {
+  public:
+    EquipListListener(GfMenuObjHanaCustom *owner) : _0c(), m_menuObjHanaCustom(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjHanaCustom *m_menuObjHanaCustom; // Inferred role: owner; original member name unknown.
   };
 

@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/gf_pc_state_field_extra_control.h"
 
-#include <math.h>
-
 #include "framework/object/updatable_object.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/animation/gf_com_asm.h"
@@ -72,7 +70,7 @@ void StateFieldExtraControl::update(GfComBehaviorPc *behavior, const fw::UpdateI
   case MODE_UNKNOWN_0: {
     const FieldParam *param = property->m_propertyField.unknown006();
     MoveUtilField::updateBrake(info, *property);
-    f32 speed = sqrtf(property->unknown80.x * property->unknown80.x + property->unknown80.y * property->unknown80.y + property->unknown80.z * property->unknown80.z);
+    f32 speed = property->unknown80.unknown007();
     if (speed <= 0.0f) {
       if (param->stopMotionThreshold != 0.0f && StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_IDLE)) {
         setMode(behavior, MODE_UNKNOWN_2);

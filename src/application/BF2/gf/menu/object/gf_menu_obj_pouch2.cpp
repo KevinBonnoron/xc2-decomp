@@ -33,7 +33,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
@@ -79,52 +78,28 @@ void GfMenuObjPouch2::initialize() {
 // __LINE__ must be 185 as in the original file: it is the line argument of operator new.
 #line 185
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown005, main);
   u32 slot = acc.searchChild("LAY_eqp_fevitem");
 #line 191
   SlotListener *slotListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SlotListener(this);
-  slotListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(slot, slotListener);
-  if (slotListener != nullptr) {
-    slotListener->release();
-  }
+  unknown173(slot, slotListener);
   u32 itemList = acc.searchChild("LAY_fvstock_fevitem");
 #line 195
   ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-  itemListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(itemList, itemListListener);
-  if (itemListListener != nullptr) {
-    itemListListener->release();
-  }
+  unknown173(itemList, itemListListener);
   u32 filter = acc.searchChild("LAY_stock_filter2");
 #line 209
   FilterListener2 *filterListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) FilterListener2(this);
-  filterListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(filter, filterListener);
-  if (filterListener != nullptr) {
-    filterListener->release();
-  }
+  unknown173(filter, filterListener);
   u32 partyInfo = acc.searchChild("LAY_chr_fevinfo");
 #line 213
   PartyInfoListener *partyInfoListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PartyInfoListener(this);
-  partyInfoListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(partyInfo, partyInfoListener);
-  if (partyInfoListener != nullptr) {
-    partyInfoListener->release();
-  }
+  unknown173(partyInfo, partyInfoListener);
   u32 result = acc.searchChild("LAY_result");
 #line 217
   ResultListener *resultListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ResultListener(this);
-  resultListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(result, resultListener);
-  if (resultListener != nullptr) {
-    resultListener->release();
-  }
+  unknown173(result, resultListener);
   unknown28 = GfMenuItemList::create();
   ui::UIListInfoBase::SetupParam param;
   param.unknown08 = 3;
@@ -670,11 +645,7 @@ bool GfMenuObjPouch2::seqFavClose() {
 }
 
 // Inferred role: plays the cursor sound when the selection moved from a valid previous index; original name unknown.
-static void unknown009(u32 index, u32 previous) {
-  if (previous != 0xffffffff && index != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown009(u32 index, u32 previous) { unknown186(previous, index); }
 
 void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjPouch2->unknown18);
@@ -1278,6 +1249,116 @@ void GfMenuObjPouch2::ResultListener::reciveEvent(const ui::EventData &event, u3
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;
+  }
+}
+
+void GfMenuObjPouch2::refreshResult(ui::UIObjectAcc &acc, const GfMenuBladeList *list) {
+  u32 driver = GfMenuReference::getReferenceDriverID(0);
+  mm::mtl::FixStr<32> name;
+  for (u32 slot = 0; slot < 3; slot++) {
+    u32 item = GfPouchUtil::getPouch(driver, slot).unknown04;
+    u32 category = GfDataItem::getCategory(item);
+    u32 count = 0;
+    if (item != 0) {
+      for (u32 index = FAVORITE_UNKNOWN_0; index <= FAVORITE_UNKNOWN_1; index++) {
+        FAVORITE favorite = static_cast<FAVORITE>(index);
+        if (GfMenuObjUtil::getFavoriteStat(OBJECT_TYPE_PC, driver, favorite) == 0 && category == GfDataDriver::getFavorite(driver, favorite)) {
+          count++;
+          break;
+        }
+      }
+      for (u32 index = FAVORITE_UNKNOWN_2; index <= FAVORITE_UNKNOWN_3; index++) {
+        FAVORITE favorite = static_cast<FAVORITE>(index);
+        if (GfMenuObjUtil::getFavoriteStat(OBJECT_TYPE_PC, driver, favorite) == 0 && item == GfDataDriver::getFavorite(driver, favorite)) {
+          count++;
+          break;
+        }
+      }
+    }
+    name.format("IMG_res_fv_icon1@%02d", slot + 1);
+    ui::UIObjectAcc icon(acc.searchChild(name.c_str()));
+    if (count != 0) {
+      icon.setImageIndex(count - 1);
+      icon.setDisp(true);
+    } else {
+      icon.setDisp(false);
+    }
+    DataParamAcc param(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    for (u32 i = 0; i < 4; i++) {
+      u32 bladeCount = 0;
+      if (i < list->getSize()) {
+        u32 blade = list->getContents(i).unknown00;
+        if (item != 0 && blade != 0) {
+          for (u32 index = FAVORITE_UNKNOWN_0; index <= FAVORITE_UNKNOWN_1; index++) {
+            FAVORITE favorite = static_cast<FAVORITE>(index);
+            if (GfMenuObjUtil::getFavoriteStat(OBJECT_TYPE_BLADE, blade, favorite) == 0 && category == GfDataBlade::getFavorite(blade, favorite)) {
+              bladeCount++;
+              break;
+            }
+          }
+          for (u32 index = FAVORITE_UNKNOWN_2; index <= FAVORITE_UNKNOWN_3; index++) {
+            FAVORITE favorite = static_cast<FAVORITE>(index);
+            if (GfMenuObjUtil::getFavoriteStat(OBJECT_TYPE_BLADE, blade, favorite) == 0 && item == GfDataBlade::getFavorite(blade, favorite)) {
+              bladeCount += 2;
+              break;
+            }
+          }
+        }
+      }
+      name.format("IMG_res_fv_icon%1d@%02d", i + 2, slot + 1);
+      ui::UIObjectAcc bladeIcon(acc.searchChild(name.c_str()));
+      if (bladeCount != 0) {
+        bladeIcon.setImageIndex(bladeCount - 1);
+        bladeIcon.setDisp(true);
+      } else {
+        bladeIcon.setDisp(false);
+      }
+    }
+  }
+  {
+    ui::UISelectObjList::CreateParam param;
+    param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+    ui::UISelectObjList *results = ui::UISelectObjList::create(param);
+    u32 openCount = GfPouchUtil::getOpenCount(driver);
+    for (u32 i = 0; i < 3; i++) {
+      mm::mtl::FixStr<32> resultName;
+      resultName.format("LAY_res@%02d", i + 1);
+      u32 handle = acc.searchChild(resultName.c_str());
+      if (i < openCount) {
+        results->addContents(handle);
+        ui::UIObjectAcc(handle).setDisp(true);
+      } else {
+        ui::UIObjectAcc(handle).setDisp(false);
+      }
+    }
+    mm::Rect<s16> rect;
+    acc.getLayoutRect("rst_set02", rect);
+    mm::Rect<s16> next;
+    acc.getLayoutRect("rst_set03", next);
+    GfMenuObjUtil::placeObjectH(results, mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x - 1);
+    if (results != nullptr) {
+      results->release();
+    }
+  }
+  u32 openCount = GfPouchUtil::getOpenCount(driver);
+  for (u32 i = 0; i < 3; i++) {
+    if (i < openCount) {
+      SDataPouch &pouch = GfPouchUtil::getPouch(driver, i);
+      mm::mtl::FixStr<32> slotName;
+      slotName.format("IMG_res_item_icon_bg@%02d", i + 1);
+      ui::UIObjectAcc background(acc.searchChild(slotName.c_str()));
+      background.startAnimation(pouch.unknown04 == 0 ? "porch1_idle" : "porch_full", false);
+      bool isEmpty = pouch.unknown04 == 0;
+      slotName.format("LAY_res_time@%02d", i + 1);
+      ui::UIObjectAcc time(acc.searchChild(slotName.c_str()));
+      time.setDisp(!isEmpty);
+      slotName.format("LAY_res_empty@%02d", i + 1);
+      ui::UIObjectAcc empty(acc.searchChild(slotName.c_str()));
+      empty.setDisp(isEmpty);
+      slotName.format("TXT_res_pouch_no@%02d", i + 1);
+      ui::UIObjectAcc number(acc.searchChild(slotName.c_str()));
+      number.setDisp(isEmpty);
+    }
   }
 }
 

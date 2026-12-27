@@ -19,6 +19,7 @@
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "gf/util/gf_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -142,9 +143,46 @@ u32 GfDataMercenaries::getTeamMax() {
 
 u32 GfDataMercenaries::getTeamNum() { return GfDataManager::getDataGame()->m_sDataMercenaries.unknown00.size(); }
 
+void GfDataMercenaries::addTeam() {
+  mm::mtl::FixedVector<unknown120, 3> &teams = GfDataManager::getDataGame()->m_sDataMercenaries.unknown00;
+  unknown120 team;
+  team.unknown10 = getTeamNum() + 1;
+  teams.push_back(team);
+}
+
 bool GfDataMercenaries::getReserver(mm::mtl::FixedVector<u16, 422> &reservers) {
   GfDataBlade::getListReserver(reservers);
   return !reservers.empty();
+}
+
+// Inferred role: keeps the common blade at `it` or erases the other one, and tells whether blades are left to visit; original name unknown.
+static bool unknown001(mm::mtl::FixedVector<u16, 422> &reservers, u16 *&it) {
+  if (GfDataBlade::isCommonBlade(*it)) {
+    ++it;
+  } else {
+    it = reservers.erase(it);
+  }
+  return it != reservers.end();
+}
+
+u32 GfDataMercenaries::getReserverNum() {
+  mm::mtl::FixedVector<u16, 422> reservers;
+  GfDataBlade::getListReserver(reservers);
+  u16 *it = reservers.begin();
+  bool isNext = !reservers.empty();
+  while (isNext) {
+    isNext = unknown001(reservers, it);
+  }
+  return reservers.size();
+}
+
+bool GfDataMercenaries::isReserverFill() { return getReserverNum() >= getReserverMax(); }
+
+bool GfDataMercenaries::isTeamEnableDestroy(u32 teamID) {
+  if (getTeamByTeamID(teamID) == nullptr) {
+    return false;
+  }
+  return getReserverNum() + 6 <= getReserverMax();
 }
 
 bool GfDataMercenaries::isValidTeamID(u32 teamID) { return getTeamByTeamID(teamID) != nullptr; }
@@ -265,9 +303,10 @@ unknown120 *GfDataMercenaries::getTeamByMissionID(u32 mission) {
     return nullptr;
   }
 
-  for (unknown120 &team : GfDataManager::getDataGame()->m_sDataMercenaries.unknown00) {
-    if (team.unknown14 == mission) {
-      return &team;
+  auto &teams = GfDataManager::getDataGame()->m_sDataMercenaries.unknown00;
+  for (auto it = teams.begin(); it != teams.end(); ++it) {
+    if (it->unknown14 == mission) {
+      return it;
     }
   }
 
@@ -441,7 +480,7 @@ u32 GfDataMercenaries::getTeamMissionTime(u32 teamID, u32 mission) {
 
     f32 reducedTime = time * (fieldSkillLevel * -unknown025 + 100.0f) * 0.01f;
     f32 minTime = time * getMissionPerformanceRatio();
-    time = reducedTime < minTime ? minTime : reducedTime;
+    time = mm::max(reducedTime, minTime);
 
     if (time <= 1.0f) {
       time = 1.0f;
@@ -576,6 +615,19 @@ u32 GfDataMercenaries::getMissionZoneID(u32 mission) {
   }
 
   return GfDataMap::getZoneIdForGameMap(map);
+}
+
+bool GfDataMercenaries::isMissionOrderParty(u32 mission) {
+  bool result = false;
+  if (mission != 0) {
+    if (!isMissionOrderTeam(mission)) {
+      if ((GfGameFlag::getLocal(4, FLAG_MERCENARIES_UNKNOWN_5 + mission) & ~1u) == MISSION_STATE_UNKNOWN_2) {
+        result = true;
+      }
+    }
+  }
+
+  return result;
 }
 
 bool GfDataMercenaries::isMissionOrderTeam(u32 mission) {

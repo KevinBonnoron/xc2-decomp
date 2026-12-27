@@ -63,6 +63,13 @@ public:
     void create(CBdatWrapper, int, const AGmkBase &) {}
   };
 
+  struct Data {
+    f32 unknown00; // Inferred role: offset x from the leader; original member name unknown.
+    f32 unknown04; // Inferred role: offset y from the leader; original member name unknown.
+    f32 unknown08; // Inferred role: offset z from the leader; original member name unknown.
+    f32 unknown0c; // Inferred role: rotation y; original member name unknown. The size of this structure is unknown.
+  };
+
   static const GmkType GMK_TYPE = GMK_TYPE_SQUAD_MEMBER; // Inferred name; shared by every gimmick class for the TGmkList templates.
 
   GmkSquadMember() : unknown48(nullptr) {}
@@ -102,7 +109,7 @@ public:
   void addGmkSquadNavi(GmkSquadNavi *navi);
   void removeGmkSquadNavi(GmkSquadNavi *navi);
   void seqInit(f32 deltaTime);
-  void updatePosRotY(bool isImmediate);
+  bool updatePosRotY(bool isImmediate);
   void updateMemberPosRotY_MemberDef_Circle(u32 index);
   void seqUpdate(f32 deltaTime);
   void debugDraw() const;

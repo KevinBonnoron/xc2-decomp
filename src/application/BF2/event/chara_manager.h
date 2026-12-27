@@ -7,6 +7,8 @@
 namespace event {
 
 class CharaManager : public IManager, public mm::mtl::Singleton<CharaManager> {
+  friend class SeqManager;
+
 public:
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: stream mode flag; original name unknown.

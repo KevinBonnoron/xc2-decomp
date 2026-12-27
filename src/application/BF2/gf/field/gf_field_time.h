@@ -31,6 +31,8 @@ struct ElapseTime {
   u32 unknown00_6 : 6;  // Inferred role: minute; original member name unknown.
   u32 unknown01_4 : 20; // Inferred role: hour; original member name unknown.
 
+  // Inferred role: the time as one word, the form stored in item and blade save data; original name unknown.
+  u32 unknown002() const { return unknown00_0 | (unknown00_6 << 6) | (unknown01_4 << 12); }
   void getTime(mm::mtl::FixStr<16> &string) const;
 };
 
@@ -41,6 +43,14 @@ struct GameTime {
   u32 m_min : 6;  // Inferred role: minute; named after the game accessor gf::GfFieldTime::getMin.
   u32 m_hour : 5; // Inferred role: hour; named after the game accessor gf::GfFieldTime::getHour.
   u32 m_day : 15; // Inferred role: day; named after the game accessor gf::GfFieldTime::getDay.
+
+  GameTime &operator=(GameTime other) {
+    m_sec = other.m_sec;
+    m_min = other.m_min;
+    m_hour = other.m_hour;
+    m_day = other.m_day;
+    return *this;
+  }
 
   u32 convMin() const;
   u32 convSec() const;
@@ -88,6 +98,7 @@ public:
   void saveRealTime();
   s32 diffRealTimeSec(const RealTime &realTime, const RealTime &baseRealTime) const;
   f32 calcGameTime(f32 hour, f32 minute) const;
+  void unknown001(u32 hour, u32 minute);
   const char *getTimeRangeName() const;
   u32 getTimeRange() const;
   bool getTimeRangeName(u8 *&bdat, u32 &textId) const;

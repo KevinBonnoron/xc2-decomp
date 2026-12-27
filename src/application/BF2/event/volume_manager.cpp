@@ -2,7 +2,7 @@
 
 #include "event/skip_manager.h"
 #include "event/volume_player.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/game/event/gf_game_event.h"
 #include "gf/sound/gf_sound.h"
 #include "ml/dev_graph.h"

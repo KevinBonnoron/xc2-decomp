@@ -718,9 +718,6 @@ void GmkDoorPhantomManager::update(f32 deltaTime) {
   }
   fw::ColiCheckConfig config;
   config.unknown14 = true;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
   config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_2;
   config.unknown04 = 0x100000;
   config.unknown10 = 0;

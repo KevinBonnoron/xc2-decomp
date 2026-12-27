@@ -694,20 +694,20 @@ void GfQuestUtil::addOrderParentQuest(QuestID quest) {
   SDataGame *dataGame = GfDataManager::getDataGame();
   QuestData orderQuest(quest);
   removeOrderParentQuest(quest);
-  if (dataGame->unknown10a538 < QUEST_UNKNOWN_256) {
-    dataGame->m_questData[dataGame->unknown10a538++] = orderQuest;
+  if (dataGame->unknown10a138.unknown400 < QUEST_UNKNOWN_256) {
+    dataGame->unknown10a138.m_questData[dataGame->unknown10a138.unknown400++] = orderQuest;
   }
 }
 
 void GfQuestUtil::removeOrderParentQuest(QuestID quest) {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  for (u32 index = 0; index < dataGame->unknown10a538; index++) {
-    if (dataGame->m_questData[index] == QuestData(quest)) {
-      for (; index < dataGame->unknown10a538 - 1; index++) {
-        dataGame->m_questData[index] = dataGame->m_questData[index + 1];
+  for (u32 index = 0; index < dataGame->unknown10a138.unknown400; index++) {
+    if (dataGame->unknown10a138.m_questData[index] == QuestData(quest)) {
+      for (; index < dataGame->unknown10a138.unknown400 - 1; index++) {
+        dataGame->unknown10a138.m_questData[index] = dataGame->unknown10a138.m_questData[index + 1];
       }
 
-      dataGame->unknown10a538--;
+      dataGame->unknown10a138.unknown400--;
       return;
     }
   }
@@ -717,10 +717,10 @@ QuestID GfQuestUtil::getLastOrderCategoryQuest(QTYPE type) {
   SDataGame *dataGame = GfDataManager::getDataGame();
   u16 id = 0;
   u16 variant = 0;
-  if (dataGame->unknown10a538 != 0) {
-    for (s32 index = dataGame->unknown10a538; index > 0; index--) {
-      if (GfDataQuest::getListQuestCategory(dataGame->m_questData[index - 1]) == type) {
-        QuestID quest = dataGame->m_questData[index - 1];
+  if (dataGame->unknown10a138.unknown400 != 0) {
+    for (s32 index = dataGame->unknown10a138.unknown400; index > 0; index--) {
+      if (GfDataQuest::getListQuestCategory(dataGame->unknown10a138.m_questData[index - 1]) == type) {
+        QuestID quest = dataGame->unknown10a138.m_questData[index - 1];
         id = quest.unknown00;
         variant = quest.unknown02;
         break;
@@ -735,10 +735,10 @@ QuestID GfQuestUtil::getLastOrderInvalidCategoryQuest(QTYPE type) {
   SDataGame *dataGame = GfDataManager::getDataGame();
   u16 id = 0;
   u16 variant = 0;
-  if (dataGame->unknown10a538 != 0) {
-    for (s32 index = dataGame->unknown10a538; index > 0; index--) {
-      if (GfDataQuest::getQuestCategory(dataGame->m_questData[index - 1]) != type) {
-        QuestID quest = dataGame->m_questData[index - 1];
+  if (dataGame->unknown10a138.unknown400 != 0) {
+    for (s32 index = dataGame->unknown10a138.unknown400; index > 0; index--) {
+      if (GfDataQuest::getQuestCategory(dataGame->unknown10a138.m_questData[index - 1]) != type) {
+        QuestID quest = dataGame->unknown10a138.m_questData[index - 1];
         id = quest.unknown00;
         variant = quest.unknown02;
         break;
@@ -753,8 +753,8 @@ QuestID GfQuestUtil::getLastOrderParentQuest() {
   SDataGame *dataGame = GfDataManager::getDataGame();
   u16 id = 0;
   u16 variant = 0;
-  if (dataGame->unknown10a538 != 0) {
-    QuestID quest = dataGame->m_questData[dataGame->unknown10a538 - 1];
+  if (dataGame->unknown10a138.unknown400 != 0) {
+    QuestID quest = dataGame->unknown10a138.m_questData[dataGame->unknown10a138.unknown400 - 1];
     id = quest.unknown00;
     variant = quest.unknown02;
   }
@@ -762,7 +762,7 @@ QuestID GfQuestUtil::getLastOrderParentQuest() {
   return QuestID(id, variant);
 }
 
-void GfQuestUtil::clearOrderParentQuest() { GfDataManager::getDataGame()->unknown10a538 = 0; }
+void GfQuestUtil::clearOrderParentQuest() { GfDataManager::getDataGame()->unknown10a138.unknown400 = 0; }
 
 void GfQuestUtil::addTaskHanyouCount(u32 purpose, u32 taskIndex, u32 add) {
   if (purpose == 0) {

@@ -586,6 +586,18 @@ void GfMountManager::setScaleMount(GF_OBJ_HANDLE *handle, GFATTACH attach, f32 s
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Gets the model scale of the first object of a mount, 0 without a mount. Single user: GfMountManager::getScaleMount (0x710031d3e0, 40 instructions). Read directly after getMount the float zero
+// is hoisted over the list search and the function has 39 instructions.
+static f32 getMountModelScale(const GfGameMount *mount) {
+  if (mount != nullptr) {
+    return GfObjAcc(mount->m_weapon->getCurrentHandles()[0]).getModelScale();
+  }
+  return 0.0f;
+}
+
+f32 GfMountManager::getScaleMount(GF_OBJ_HANDLE *handle, GFATTACH attach) { return getMountModelScale(getMount(GfObjUtil::getMountHandle(handle, attach))); }
+
 bool GfMountManager::getAlphaMount(GF_OBJ_HANDLE *handle, GFATTACH attach, f32 &alpha) {
   GF_MOUNT_HANDLE *mountHandle = GfObjUtil::getMountHandle(handle, attach);
   for (mm::mtl::FixedList<MINFO, 256>::iterator it = get()->unknown10.begin(); it != get()->unknown10.end(); ++it) {

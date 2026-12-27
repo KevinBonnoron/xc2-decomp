@@ -1,4 +1,5 @@
 #include "dr/dr_ibl_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ibl_obj.h"
 #include "dr/dr_man.h"
@@ -13,17 +14,11 @@ DrIBLMan::DrIBLMan(DrMan *man, int index) : m_drMan(man), unknown08(index), m_dr
 
 DrIBLMan::~DrIBLMan() {
   for (mm::mtl::FixedList<DrIBLObj *, 32>::iterator it = unknown10.begin(); it != unknown10.end(); ++it) {
-    if (*it != nullptr) {
-      delete *it;
-      *it = nullptr;
-    }
+    MTL_SAFE_DELETE(*it);
   }
   for (int i = 0; i < 2; i++) {
     for (mm::mtl::FixedList<DrIBLObj *, 32>::iterator it = unknown250[i].begin(); it != unknown250[i].end(); ++it) {
-      if (*it != nullptr) {
-        delete *it;
-        *it = nullptr;
-      }
+      MTL_SAFE_DELETE(*it);
     }
   }
 }

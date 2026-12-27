@@ -4,20 +4,51 @@
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "grlib/cglib_vtx_index.h"
 #include "grlib/cglib_vtx_vertex.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace cloud {
 
 class CloudMdlParts;
 
+// Inferred layout of the model part source record passed through createUniform and read by
+// CloudMdlDataObj::setMdl; original type name and member names unknown. Evidence: setMdl reads
+// unknown50 at 0x50 and createUniform passes unknown68->unknown50 + unknown70 as a const CMLObjData *.
+struct CMLObjData {
+  u8 _00[0x50];
+  mm::Vec3 unknown50;
+  u8 _60[0x70 - 0x60];
+};
+
+static_assert(offsetof(CMLObjData, unknown50) == 0x50, "");
+static_assert(sizeof(CMLObjData) == 0x70, "");
+
 class CloudMdlDataObj {
 public:
   // Inferred role: per-part table entry; original type name unknown.
-  struct unknown001 {
-    u8 _000[0xb0];
+  struct unknown001 : CMLObjData {
+    f32 unknown70; // Inferred role: original member name unknown.
+    f32 unknown74; // Inferred role: X uniform factor copied to CloudMdlParts::unknown80; original member name unknown.
+    f32 unknown78; // Inferred role: original member name unknown.
+    f32 unknown7c; // Inferred role: original member name unknown.
+    f32 unknown80; // Inferred role: original member name unknown.
+    f32 unknown84; // Inferred role: original member name unknown.
+    f32 unknown88; // Inferred role: original member name unknown.
+    f32 unknown8c; // Inferred role: original member name unknown.
+    f32 unknown90; // Inferred role: original member name unknown.
+    f32 unknown94; // Inferred role: original member name unknown.
+    f32 unknown98; // Inferred role: original member name unknown.
+    f32 unknown9c; // Inferred role: original member name unknown.
+    f32 unknowna0; // Inferred role: x/z uniform factor copied to CloudMdlParts::unknowna8; original member name unknown.
+    f32 unknowna4; // Inferred role: y uniform factor copied to CloudMdlParts::unknownac; original member name unknown.
+    f32 unknowna8; // Inferred role: original member name unknown.
+    u16 unknownac; // Inferred role: original member name unknown.
+    u8 _ae[0xb0 - 0xae];
     u32 unknownb0; // Inferred role: name offset in unknown48; original member name unknown.
     u16 unknownb4; // Inferred role: vertex list index; original member name unknown.
-    u8 _b6[0xd0 - 0xb6];
+    u8 unknownb6;  // Inferred role: original member name unknown.
+    u8 unknownb7;  // Inferred role: original member name unknown.
+    u8 _b8[0xd0 - 0xb8];
   };
 
   // Inferred role: vertex index table entry; original type name unknown.
@@ -67,8 +98,14 @@ static_assert(offsetof(CloudMdlDataObj, unknown70) == 0x70, "");
 static_assert(offsetof(CloudMdlDataObj, unknown78) == 0x78, "");
 static_assert(offsetof(CloudMdlDataObj, unknown80) == 0x80, "");
 static_assert(sizeof(CloudMdlDataObj) == 0x88, "");
+static_assert(offsetof(CloudMdlDataObj::unknown001, unknown70) == 0x70, "");
+static_assert(offsetof(CloudMdlDataObj::unknown001, unknown74) == 0x74, "");
+static_assert(offsetof(CloudMdlDataObj::unknown001, unknown8c) == 0x8c, "");
+static_assert(offsetof(CloudMdlDataObj::unknown001, unknownac) == 0xac, "");
 static_assert(offsetof(CloudMdlDataObj::unknown001, unknownb0) == 0xb0, "");
 static_assert(offsetof(CloudMdlDataObj::unknown001, unknownb4) == 0xb4, "");
+static_assert(offsetof(CloudMdlDataObj::unknown001, unknownb6) == 0xb6, "");
+static_assert(offsetof(CloudMdlDataObj::unknown001, unknownb7) == 0xb7, "");
 static_assert(sizeof(CloudMdlDataObj::unknown001) == 0xd0, "");
 static_assert(sizeof(CloudMdlDataObj::unknown002) == 0x08, "");
 static_assert(offsetof(CloudMdlDataObj::unknown003, unknown28) == 0x28, "");

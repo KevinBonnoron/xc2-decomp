@@ -641,6 +641,21 @@ void convertType(unsigned char *bdat, unsigned char *member, int type, uVal *val
   }
 }
 
+unsigned long getValCheck(unsigned char *bdat, const char *name, int id, int type) {
+  unsigned char *member = getMember(bdat, name);
+  uVal value;
+  if (member == nullptr) {
+    clearVal(&value);
+    return reinterpret_cast<unsigned long>(value.valueString);
+  }
+  if (getVarType(bdat, member) == type) {
+    return reinterpret_cast<unsigned long>(getVal(bdat, member, id).valueString);
+  }
+  value = getVal(bdat, member, id);
+  convertType(bdat, member, type, &value);
+  return reinterpret_cast<unsigned long>(value.valueString);
+}
+
 // Delegating to the member overload also inlines getVal (74 instructions at 0x71006b5fe8 instead of 47).
 uVal getValCheck(unsigned char *bdat, int column, int id, int type) {
   unsigned char *member = getMember(bdat, column);

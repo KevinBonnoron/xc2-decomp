@@ -1,5 +1,7 @@
 #include "dr/dr_res_mdo_lod_obj.h"
 
+#include <new>
+
 #include "dr/dr_res_mdo_lod_grp.h"
 #include "dr/dr_res_mdo_lod_parts.h"
 
@@ -64,6 +66,42 @@ bool DrResMdoLodObj::update(DrResMdlLodArg &arg) {
 }
 
 int DrResMdoLodObj::create(u8 *work, const u8 *resource) { return reinterpret_cast<DrResMdoLodObj *>(work)->setup(resource, work + sizeof(DrResMdoLodObj)); }
+
+int DrResMdoLodObj::setup(const u8 *resource, u8 *work) {
+  const unknown001 *header = reinterpret_cast<const unknown001 *>(resource);
+  const unknown002 *lod = (header->unknown02 & 2) ? reinterpret_cast<const unknown002 *>(resource + header->unknown8c) : nullptr;
+  unknown18 = 1;
+  int grpNum = 1;
+  int partsNum = 1;
+  if (lod != nullptr) {
+    partsNum = lod->unknown08 + 1;
+    grpNum = lod->unknown10 + 1;
+  }
+  m_drResMdoLodParts = reinterpret_cast<DrResMdoLodParts *>(work);
+  m_drResMdoLodGrp = reinterpret_cast<DrResMdoLodGrp *>(work + partsNum * sizeof(DrResMdoLodParts));
+  for (int i = 0; i < partsNum; i++) {
+    new (&m_drResMdoLodParts[i]) DrResMdoLodParts();
+  }
+  for (int i = 0; i < grpNum; i++) {
+    new (&m_drResMdoLodGrp[i]) DrResMdoLodGrp();
+  }
+  unknown10 = partsNum;
+  unknown14 = grpNum;
+  if (lod != nullptr) {
+    const unknown003 *group = reinterpret_cast<const unknown003 *>(reinterpret_cast<const u8 *>(lod) + lod->unknown0c);
+    const MdsMdlLodData *partsData = reinterpret_cast<const MdsMdlLodData *>(reinterpret_cast<const u8 *>(lod) + lod->unknown04);
+    for (int i = 1; i <= lod->unknown08; i++, partsData++) {
+      m_drResMdoLodParts[i].setup(partsData);
+    }
+    for (int i = 1; i <= lod->unknown10; i++, group++) {
+      m_drResMdoLodGrp[i].setup(&m_drResMdoLodParts[group->unknown00 + 1], group->unknown02, false, false);
+    }
+    m_drResMdoLodGrp[0].setup(m_drResMdoLodParts, 1, true, (lod->unknown00 & 1) != 0);
+  } else {
+    m_drResMdoLodGrp[0].setup(m_drResMdoLodParts, 1, true, true);
+  }
+  return sizeof(DrResMdoLodObj) + partsNum * sizeof(DrResMdoLodParts) + grpNum * sizeof(DrResMdoLodGrp);
+}
 
 void DrResMdoLodObj::release(DrResMdoLodObj *&lodObj) {
   if (lodObj != nullptr) {

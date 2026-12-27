@@ -45,6 +45,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/unique_ptr.h"
 
@@ -61,7 +62,7 @@ constexpr int BUTTON_CHALLENGE_RESULT_FAILURE = 2;
 constexpr int AI_ID_ENEMY_OFFSET = 100;
 constexpr int AI_ID_ENEMY_COUNT = 69;
 constexpr f32 FRAME_TO_SECOND = 1.0f / 30.0f;
-constexpr int ENHANCE_COOL_TIME_UNKNOWN_100 = 0x100;
+constexpr int ENHANCE_COOL_TIME_UNKNOWN_256 = 256;
 constexpr f32 POS_BACKWARD_DISTANCE = 0.7f;
 
 static const u16 s_weaponSeTypes[gf::WEAPON_TYPE_UNKNOWN_26] = {12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30};
@@ -96,6 +97,86 @@ bool Utility::IsSatisfyConditionFld(int condition) { return gf::GfGameCond::isGa
 // named local, and through a helper taking gf::GfObj *; each drops the cbz (59 instructions against the game's 60).
 // The cause is written at UpdatableObject::getComponent.
 static gf::GfComPropertyPc *getPropertyComponent(fw::UpdatableObject *obj) { return obj->getComponent<gf::GfComPropertyPc>(); }
+
+// Inferred role: the column suffixes of the eleventh battle table, by rank from 1; original name unknown.
+static const char *unknown001[] = {"E", "D", "C", "B", "A", "S", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "SS"};
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match
+// proves; rename if a sibling build gives a symbol.
+// Reads the "Target" column of the eleventh battle table. Only an inline function returning u8 gives the 32 bit compare of
+// Utility::GetFluctuateKizunaData (0x710000c4b0); a cast, a local of type u8 or int, a union and a switch give a 64 bit one.
+static inline u8 getFluctuateTarget(u8 *bdat, int id) { return Bdat::getValCheck(bdat, "Target", id, 1); }
+
+void Utility::GetFluctuateKizunaData(KIZUNA_FLUCTUATE &data, int id, int rank) {
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_KIZUNA_UP_DOWN);
+  mm::mtl::FixStr<32> column;
+  data.unknown00 = static_cast<s16>(Bdat::getValCheck(bdat, column.format("Param%s", unknown001[rank - 1]).c_str(), id, 5));
+  data.unknown04 = getFluctuateTarget(bdat, id) == 1;
+}
+
+bool Utility::IsEnableKakusei(int party) {
+  if (BattleGlobal::get()->IsKakuseiFinished() || DataManager::get()->GetPartyGauge() < 300) {
+    return false;
+  }
+  if (!IsSatisfyCondition(6) || IsSatisfyCondition(3) || IsSatisfyCondition(4)) {
+    return false;
+  }
+  const BattleCharacter *control = CharacterManager::get()->GetControlCharacter();
+  if (control->unknowncc8 == 7 || control->unknowncc8 == 9) {
+    return false;
+  }
+
+  bool isEnable = false;
+  bool isDriver = false;
+  int last = party >= 0 ? party : 19;
+  int first = party >= 0 ? party : 0;
+  CharacterManager *manager = CharacterManager::get();
+  for (int i = first; i <= last; i++) {
+    BattleCharacter *driver = manager->GetCharacterConst(i);
+    if (driver != nullptr && driver->IsDriver() && driver->unknowncc8 == 1) {
+      isDriver = true;
+      if (driver->IsDead(0)) {
+        break;
+      }
+      const CharacterParameter *parameter = driver->GetCharacterParameterConst(true);
+      if (!parameter->IsBuff(13) && !parameter->IsBuff(14)) {
+        gf::DataParamAcc acc(driver->unknown118);
+        int bladeSet = acc.getBladeSet(false);
+        if (bladeSet == 4) {
+          break;
+        }
+        s8 type = BattleGlobal::get()->unknown65dc;
+        if (type < 0) {
+          break;
+        }
+        int stage;
+        if (party >= 0) {
+          if (bladeSet != 3 && bladeSet != type) {
+            break;
+          }
+          stage = driver->GetKizunaStage(nullptr);
+        } else {
+          const GROUP_DATA *group = driver->GetGroupDataConst();
+          if (group == nullptr) {
+            break;
+          }
+          const GROUP_BLADE_DATA *bladeData = &group->GetBladeDataConst(type);
+          if (bladeSet != 3 && bladeSet != type && !bladeData->IsCoolTimeEnd()) {
+            break;
+          }
+          stage = bladeData->GetKizunaStage(nullptr);
+        }
+        if (stage != 6) {
+          break;
+        }
+        const BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+        isEnable = blade != nullptr && blade->IsBattle();
+      }
+      break;
+    }
+  }
+  return isDriver && isEnable;
+}
 
 bool Utility::IsBattleStart(gf::GF_OBJ_HANDLE *handle) {
   BattleGlobal *global = BattleGlobal::get();
@@ -363,6 +444,103 @@ void Utility::RegisterEnemyBook(ENBOOK_TYPE type, gf::GF_OBJ_HANDLE *handle, int
   }
 }
 
+void Utility::AI_SetResistantAttr(int attribute) {
+  mm::mtl::FixedVector<u8, 90> list;
+  if (GetCharacterList(list, GetLeader(), CHECK_CHR_NUM_MODE_ENEMY, CHARACTER_LIST_BATTLE | CHARACTER_LIST_ALIVE | CHARACTER_LIST_EXCLUDE_BLADE) < 1) {
+    return;
+  }
+
+  for (u8 id : list) {
+    int characterId = id;
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(characterId);
+    CharacterParameter *parameter = character->GetCharacterParameter(true);
+    if (parameter != nullptr && parameter->IsEnemyParameter()) {
+      parameter->unknown59e |= 1 << attribute;
+    }
+  }
+}
+
+bool Utility::AI_IsPartyMember(u32 id) {
+  mm::mtl::FixedVector<u8, 90> list;
+  gf::GF_OBJ_HANDLE *leaderHandle = gf::GfGameManager::getPartyLeaderDriver();
+  CharacterManager *characterManager = CharacterManager::get();
+  BattleCharacter *leader = characterManager->GetCharacterConst(leaderHandle);
+  if (leader == nullptr) {
+    return false;
+  }
+
+  bool isPlayer = leader->IsPlayer();
+  int first = 0;
+  int last = CHARACTER_COUNT - 1;
+  if (isPlayer) {
+    last = CHARACTER_PLAYER_COUNT - 1;
+  } else {
+    first = CHARACTER_PLAYER_COUNT;
+  }
+  for (int characterId = first; characterId <= last; characterId++) {
+    BattleCharacter *character = characterManager->GetCharacterConst(characterId);
+    if (character != nullptr) {
+      list.push_back(static_cast<u8>(characterId));
+    }
+  }
+
+  for (u8 listId : list) {
+    int characterId = listId;
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(characterId);
+    if (character->unknowncc8 == static_cast<int>(id)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// Inferred role: u8 column of a row; original name unknown.
+static inline u8 unknown002(u8 *bdat, const char *name, int id) { return Bdat::getValCheck(bdat, name, id, 1); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: the "HealUP" bonus of the weapon class of the character; user Utility::PickupHealPot (0x710000c5a4). Without it: the multiplication written in place with rate assigned (6 spellings)
+// and a helper returning the rate keep the product in the register of its factor (fmul s0 against s1) or change the registers of the whole function.
+static inline void applyHealUp(BattleCharacter *character, f32 &rate) {
+  int weaponClass = character->GetCharacterParameterConst(true)->GetClass();
+  if (weaponClass != 0) {
+    u8 healUp = unknown002(gf::GfDataBdat::getFP(gf::BDAT_BTL_CLASS), "HealUP", weaponClass);
+    if (healUp != 0) {
+      rate *= healUp * 0.01f + 1.0f;
+    }
+  }
+}
+
+void Utility::PickupHealPot(int potId, gf::GF_OBJ_HANDLE *handle) {
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+  int flags = CHARACTER_LIST_ALIVE | CHARACTER_LIST_EXCLUDE_BLADE;
+  if (character != nullptr && !character->IsPlayer()) {
+    flags |= CHARACTER_LIST_BATTLE;
+  }
+
+  f32 rate = unknown002(gf::GfDataBdat::getFP(gf::BDAT_BTL_HEAL_POT), "HpRatio", potId) * 0.01f;
+  rate = NextFloat(rate);
+  bool isCharacter = character != nullptr;
+  if (!(rate <= 0.0f) && isCharacter) {
+    applyHealUp(character, rate);
+  } else if (rate <= 0.0f) {
+    return;
+  }
+
+  mm::mtl::FixedVector<u8, 90> list;
+  if (GetCharacterList(list, handle, CHECK_CHR_NUM_MODE_FRIEND, flags) > 0) {
+    CharacterManager *characterManager = CharacterManager::get();
+    for (u8 id : list) {
+      characterManager->GetCharacterConst(id)->HealHpRate(rate, 10, character);
+    }
+  }
+  gf::SCOM_ACHIEV_INC::createPotGet();
+  if (character != nullptr) {
+    character->FluctuatePartyGauge(12);
+    TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(50), 0, 0);
+  }
+}
+
 int Utility::AI_GetCharacterID(gf::GF_OBJ_HANDLE *handle) {
   BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
   if (character != nullptr) {
@@ -553,6 +731,82 @@ int Utility::AI_GetAimCharacterNum(gf::GF_OBJ_HANDLE *handle) {
   }
 
   return count;
+}
+
+int Utility::AI_GetTargetedCharacterID(gf::GF_OBJ_HANDLE *handle) {
+  mm::mtl::FixedVector<u8, 90> list;
+  if (GetCharacterList(list, handle, CHECK_CHR_NUM_MODE_ENEMY, CHARACTER_LIST_BATTLE | CHARACTER_LIST_ALIVE | CHARACTER_LIST_EXCLUDE_BLADE) < 1) {
+    return -1;
+  }
+
+  mm::Vec3 position;
+  if (!Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
+    return -1;
+  }
+
+  auto end = list.end();
+  CharacterManager *characterManager = CharacterManager::get();
+  int nearest = -1;
+  f32 nearestDistance = FLT_MAX;
+  for (auto it = list.begin(); it != end; ++it) {
+    u8 id = *it;
+    BattleCharacter *character = characterManager->GetCharacterConst(id);
+    if (character->unknown120 == handle) {
+      mm::Vec3 attackerPosition;
+      Misc::GetObjectTransform(character->unknown118, attackerPosition, Misc::TRANS_TYPE_POSITION);
+      f32 distance = Misc::CalcSquareLength(attackerPosition, position);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = id;
+      }
+    }
+  }
+
+  if (nearest < 0) {
+    return -1;
+  }
+
+  return AI_ConversionID_BtltoAI(nearest);
+}
+
+int Utility::AI_GetAimPlayerCharacterID(gf::GF_OBJ_HANDLE *handle, int aiId) {
+  mm::Vec3 position;
+  if (!Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
+    return -1;
+  }
+
+  int nearest = -1;
+  f32 nearestDistance = FLT_MAX;
+  for (int id = CHARACTER_PLAYER_COUNT; id < CHARACTER_COUNT; id++) {
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(id);
+    if (character == nullptr || character->IsBlade() || character->IsDead(0) || !character->IsBattle() || character->unknown120 == gf::unknown020) {
+      continue;
+    }
+
+    int targetId = CharacterManager::get()->SearchCharacter(character->unknown120);
+    if (targetId < 0) {
+      continue;
+    }
+
+    BattleCharacter *target = CharacterManager::get()->GetCharacterConst(targetId);
+    if (target == nullptr || !target->IsPlayer() || (aiId >= 0 && AI_ConversionID_AItoBtl(aiId) != targetId)) {
+      continue;
+    }
+
+    mm::Vec3 attackerPosition;
+    Misc::GetObjectTransform(character->unknown118, attackerPosition, Misc::TRANS_TYPE_POSITION);
+    f32 distance = Misc::CalcSquareLength(attackerPosition, position);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = character->unknownf7e;
+    }
+  }
+
+  if (nearest < 0) {
+    return -1;
+  }
+
+  return AI_ConversionID_BtltoAI(nearest);
 }
 
 int Utility::AI_GetFightComboID(gf::GF_OBJ_HANDLE *handle) {
@@ -1317,7 +1571,7 @@ int Utility::AI_SearchVoiceCodeCharacter(int voiceCode) {
   CharacterManager *characterManager = CharacterManager::get();
   for (int id = 0; id < CHARACTER_COUNT; id++) {
     BattleCharacter *character = characterManager->GetCharacterConst(id);
-    if (character != nullptr && atoi(character->unknownc58) == voiceCode) {
+    if (character != nullptr && atoi(character->unknownc58.c_str()) == voiceCode) {
       return AI_GetCharacterAIID(character);
     }
   }
@@ -1331,7 +1585,7 @@ int Utility::AI_GetVoiceCode(gf::GF_OBJ_HANDLE *handle) {
     return 0;
   }
 
-  return atoi(character->unknownc58);
+  return atoi(character->unknownc58.c_str());
 }
 
 void Utility::AI_PlayVoice(gf::GF_OBJ_HANDLE *handle, int voice) {
@@ -1504,7 +1758,7 @@ f32 Utility::GetBladeCoolTime(int blade) {
   f32 reduceRate = 0.0f;
   for (u16 enhance : enhances) {
     ENHANCE_EFFECT_DATA data;
-    if (DataManager::GetEnhanceData(enhance, data, false) && data.unknown00 == ENHANCE_COOL_TIME_UNKNOWN_100) {
+    if (DataManager::GetEnhanceData(enhance, data, false) && data.unknown00 == ENHANCE_COOL_TIME_UNKNOWN_256) {
       reduceRate += data.unknown08 * 0.01f;
     }
   }

@@ -48,10 +48,90 @@ void LayerTag::calcParseString(const u8 *string) {
   endParseString();
 }
 
+// 0x71008fa844, 83 instructions: the game keeps the current character in `code` (loaded at both loop
+// latches) and reloads `string[index]` for the tag before calcTagString.
+void LayerTag::calcUTF8ParseString(const u8 *string) {
+  u8 buffer[0x400];
+  u8 tag[0x400];
+  char *name;
+  LayerTagTbl table[16];
+  u32 count = 0;
+  u32 index = 0;
+  bool isEnd;
+  u32 length;
+  u8 code = string[index];
+  bool isTag = true;
+  while (code != 0) {
+    if (isTag && code == '\\') {
+      isTag = false;
+    } else if (isTag && code == '[') {
+      tag[0] = string[index];
+      bool result = calcTagString(&string[index + 1], length, buffer, tag + 1, name, table, count, isEnd);
+      index += length;
+      if (result) {
+        if (isEnd) {
+          if (!callTagEnd(name))
+            callTagNoUse(tag);
+        } else if (!callTagStart(name, table, count)) {
+          callTagNoUse(tag);
+        }
+      } else {
+        callTagNoUse(tag);
+      }
+      code = string[index];
+      continue;
+    } else {
+      isTag = true;
+    }
+    parseNotTag(string, index);
+    code = string[index];
+  }
+}
+
 void LayerTag::calcParseString(const wchar_t *string) {
   beginParseString();
   calcUTF16ParseString(string);
   endParseString();
+}
+
+// 0x71008fa9d4, 83 instructions: the same loop over the UTF-16 character `code`; the tag byte still
+// reads `string[index]` before calcTagString.
+void LayerTag::calcUTF16ParseString(const wchar_t *string) {
+  u8 buffer[0x400];
+  u8 tag[0x400];
+  char *name;
+  LayerTagTbl table[16];
+  u32 count = 0;
+  u32 index = 0;
+  bool isEnd;
+  u32 length;
+  wchar_t code = string[index];
+  bool isTag = true;
+  while (code != 0) {
+    if (isTag && code == '\\') {
+      isTag = false;
+    } else if (isTag && code == '[') {
+      tag[0] = string[index];
+      bool result = calcTagString(&string[index + 1], length, buffer, tag + 1, name, table, count, isEnd);
+      index += length;
+      if (result) {
+        if (isEnd) {
+          if (!callTagEnd(name))
+            callTagNoUse(tag);
+        } else if (!callTagStart(name, table, count)) {
+          callTagNoUse(tag);
+        }
+      } else {
+        callTagNoUse(tag);
+      }
+      code = string[index];
+      continue;
+    } else {
+      isTag = true;
+    }
+    parseNotTag(string, index);
+    code = string[index];
+  }
 }
 
 u32 LayerTag::calcStringLength(const u8 *string) {

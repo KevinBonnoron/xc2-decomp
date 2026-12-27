@@ -11,7 +11,6 @@
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
-#include "gmk/gmk_base.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
@@ -63,9 +62,8 @@ void GmkCtrlVolSe::debugDraw() const {
   if (m_createInfo.unknown00 == nullptr || m_createInfo.unknown08 == 0 || unknown60 == 0) {
     return;
   }
-  mm::Vec3 position = unknown70;
   mm::Mat44 matrix;
-  unknown001(matrix, position);
+  matrix.unknown007(unknown70);
   fw::debug::drawCircleLine(matrix, m_createInfo.unknown14, mm::Col4::blue);
   fw::debug::drawCircleLine(matrix, m_createInfo.unknown10, mm::Col4::red);
 }

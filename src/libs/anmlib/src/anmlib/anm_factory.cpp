@@ -13,12 +13,17 @@
 #include "anm/anm_mirror_mapper.h"
 #include "anm/anm_pose.h"
 #include "anm/anm_reference_pose_animation.h"
+#include "anm/anm_res_asm.h"
+#include "anm/anm_res_clip_data.h"
+#include "anm/anm_res_state_data.h"
 #include "anm/anm_simple_mapper.h"
 #include "anm/anm_simple_retarget_animation.h"
 #include "anm/anm_skeleton.h"
 #include "anm/anm_skeleton_mapper.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_quat.h"
 #include "mm_mtl/allocator.h"
+#include "mm_mtl/vector.h"
 #include "types.h"
 
 namespace anm {
@@ -78,6 +83,18 @@ ExtraTruckBuffer *Factory::createExtraTruckBuffer(const Skeleton *skeleton, cons
   return nullptr;
 }
 
+MirrorMapper *Factory::createMirrorMapper(const Skeleton *skeleton, s16 *pBonePairTable, MIRROR_AXIS axis, mm::mtl::IAllocator *pAllocator) {
+  MM_ASSERT(pBonePairTable);
+  MM_ASSERT(pAllocator);
+  if (skeleton == nullptr) {
+    return nullptr;
+  }
+  static const mm::Quat mirrorQuats[] = {mm::Quat(1.0f, 0.0f, 0.0f, 0.0f)};
+  MirrorMapper *mapper = new (pAllocator->allocate(sizeof(MirrorMapper), 8)) MirrorMapper(skeleton, pBonePairTable, mirrorQuats[axis], pAllocator);
+  mapper->addRef();
+  return mapper;
+}
+
 Binding *Factory::createMirrorAnimation(const Binding *binding, const MirrorMapper *mapper, mm::mtl::IAllocator *pAllocator) {
   MM_ASSERT(pAllocator);
   if (binding != nullptr && mapper != nullptr && binding->m_indexTable.size() == mapper->unknown18->unknown30.size() && binding->m_pAnimation->unknown21 != 1) {
@@ -122,6 +139,28 @@ ASMControl *Factory::createASMControl(const ResASM &resAsm, mm::mtl::IAllocator 
   ASMControl *control = new (allocator.allocate(sizeof(ASMControl), 16)) ASMControl(resAsm, allocator);
   control->addRef();
   return control;
+}
+
+s32 Factory::createASMResource(const ResStateArray &stateArray, const ResResolver &resolver, mm::mtl::IAllocator &allocator, ResASM **resAsm) {
+  ResASM *resource = new (allocator.allocate(sizeof(ResASM), 8)) ResASM(stateArray, resolver, allocator);
+  resource->addRef();
+  const Skeleton *skeleton = resource->m_pSkeleton;
+  bool isMatched = true;
+  if (skeleton != nullptr) {
+    const Array<ResStateData> &states = resource->unknown28;
+    for (u32 i = 0; i < states.size(); i++) {
+      const ResStateData &state = states[i];
+      for (u32 j = 0; j < state.unknown08.size(); j++) {
+        const Binding *binding = state.unknown08[j].m_pBinding;
+        if (binding != nullptr && skeleton->getBoneCount() != binding->m_indexTable.size()) {
+          mm::MMStdBase::mmPrint("モーションと骨の数が不一致[skl:%s/anm:%s]\n", skeleton->unknown18, binding->m_pAnimation->unknown18);
+          isMatched = false;
+        }
+      }
+    }
+  }
+  *resAsm = resource;
+  return isMatched;
 }
 
 } // namespace anm

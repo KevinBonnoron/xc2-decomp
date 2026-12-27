@@ -5,6 +5,7 @@
 
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_res_mdo_pos_add_list.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace ml {
@@ -56,7 +57,7 @@ void DrResMdoPos::setAddAlphaCnt(int count) {
 
 bool DrResMdoPos::setSubAlphaCnt(int count) {
   int value = unknown21 - count;
-  int clamped = value > 0 ? value : 0;
+  int clamped = mm::max(0, value);
   bool result = value >= 0;
   unknown21 = clamped;
   return result;

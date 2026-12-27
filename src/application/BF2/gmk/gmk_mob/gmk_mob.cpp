@@ -3,6 +3,8 @@
 #include "bdat.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_cond.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -10,6 +12,8 @@
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h"        // IWYU pragma: keep
 #include "gmk/gmk_mob/gmk_mob_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_npc/gmk_npc_manager.h"
+#include "gmk/gmk_set.h"
 #include "gmk/gmk_squad.h"
 #include "ml/rand.h"
 #include "mm_math/mm_vec3.h"
@@ -24,9 +28,8 @@ void GmkMobInsts::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gm
   unknown02 = bdat.getValCheck("Group", id, BDAT_TYPE_UNKNOWN_2);
   unknown04 = bdat.getValCheck("squadId", id, BDAT_TYPE_UNKNOWN_2);
   if (unknown02 == 0) {
-    m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-    m_questFlagCond =
-        QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+    m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+    m_questFlagCond = QuestFlagCond(bdat, id);
     u16 timeRange = bdat.getValCheck("TimeRange", id, BDAT_TYPE_UNKNOWN_2);
     m_timeCond.unknown08 = timeRange;
     unknown00 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
@@ -43,6 +46,31 @@ void GmkMobInsts::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gm
   u16 invisibleXZ = DistHvCond::clampDepopDist(bdat.getValCheck("Invisible_XZ", id, BDAT_TYPE_UNKNOWN_2), visibleXZ);
   u16 invisibleY = DistHvCond::clampDepopDist(bdat.getValCheck("Invisible_Y", id, BDAT_TYPE_UNKNOWN_2), visibleY);
   unknown38.set(invisibleXZ, invisibleY);
+}
+
+bool GmkMobInsts::BdatInfo::isPopCommonCondMatched(const AGmkBase &gmk) const {
+  if (unknown02 != 0) {
+    if (!gmk.m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet->m_gmkNpcManager.isGroupCondMatched(unknown02)) {
+      return false;
+    }
+  } else {
+    if (m_scenarioFlagCond.isEnable() && !m_scenarioFlagCond.isMatch()) {
+      return false;
+    }
+    if (m_questFlagCond.isEnable() && !m_questFlagCond.isMatch()) {
+      return false;
+    }
+    if (m_timeCond.isEnable() && !m_timeCond.isMatch()) {
+      return false;
+    }
+    if (unknown00 != 0 && !gf::GfGameCond::isGameCond(unknown00)) {
+      return false;
+    }
+  }
+  if (gf::GfGameManager::isBattle() && unknown10 == 1) {
+    return false;
+  }
+  return true;
 }
 
 void GmkMobInsts::BdatInfo::debugDraw(const AGmkBase &gmk) const {}

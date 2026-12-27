@@ -14,6 +14,8 @@ namespace event {
 class CharaDysUpdater;
 
 class CharaTurnRot : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaTurnRot() : unknown08(0), unknown10(gf::unknown020), m_charaDysUpdater(nullptr) {}
   virtual void init();

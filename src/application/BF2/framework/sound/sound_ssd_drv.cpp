@@ -16,6 +16,7 @@
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mm_mtl/fixed_vector.h"
@@ -30,6 +31,7 @@
 #include "ssd/ssd_sound_core.h"
 #include "ssd/ssd_sound_listener.h"
 #include "ssd/ssd_text.h"
+#include "ssd/ssd_wave_info.h"
 #include "ssd/ssd_wave_source.h"
 
 namespace ssd {
@@ -465,6 +467,28 @@ void SoundSsdDriver::releaseHandle(ssd::SoundHandle *handle) {
   }
 }
 
+unsigned long long SoundSsdDriver::SoundHandleDelegate(ssd::Delegate::Handle *delegate, ssd::SoundHandle *handle, ssd::SoundHandle::Notify::Type type) {
+  if (static_cast<int>(type) == 1) {
+    typedef ssd::Delegate::Object<SoundSsdDriver, ssd::SoundHandle *, ssd::SoundHandle::Notify::Type> HandleDelegate;
+    {
+      HandleDelegate key;
+      key.object = this;
+      key.function = &SoundSsdDriver::SoundHandleDelegate;
+      ssd::Delegate::Handle *found = handle->m_multiCast.FindDelegate(&key);
+      if (found != nullptr) {
+        handle->RemoveDelegateInternal(found);
+        ssd::SoundMemory::unknown001(found);
+      }
+    }
+    ml::CSNC lock(m_criticalSectionNC);
+    mm::mtl::List<ssd::SoundHandle *>::iterator it = mm::mtl::find(unknown878.begin(), unknown878.end(), handle);
+    if (it == unknown878.end()) {
+      unknown878.insert(unknown878.end(), handle);
+    }
+  }
+  return 0;
+}
+
 void SoundSsdDriver::updateBank() {
   ml::CS lock(unknown70);
   for (mm::mtl::List<SoundSsdBank *>::iterator it = unknown838.begin(); it != unknown838.end();) {
@@ -633,15 +657,7 @@ void SoundSsdDriver::setListeningPoint(const mm::Mat44 &matrix) {
     mm::Vec3 forward(matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f - matrix.rows[2][0],
                      matrix.rows[0][1] * 0.0f + matrix.rows[1][1] * 0.0f - matrix.rows[2][1],
                      matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f - matrix.rows[2][2]);
-    f32 length = sqrtf(forward.x * forward.x + forward.y * forward.y + forward.z * forward.z);
-    if (length <= 0.000001f) {
-      forward = mm::Vec3::zero;
-    } else {
-      f32 scale = 1.0f / length;
-      forward.x = forward.x * scale;
-      forward.y = forward.y * scale;
-      forward.z = scale * forward.z;
-    }
+    forward.unknown001();
     unknown28->SetOrientation(ssd::Vec3(forward.x, forward.y, forward.z), ssd::Vec3(0.0f, 1.0f, 0.0f));
     m_listeningPoint = matrix;
   }
@@ -1022,7 +1038,7 @@ SoundSsdSource::~SoundSsdSource() {
 
 bool SoundSsdSource::isLoop() const {
   if (unknown10 != nullptr) {
-    return unknown10->unknown50;
+    return unknown10->unknown44.unknown0c;
   }
 
   return false;
@@ -1114,7 +1130,7 @@ bool SoundSsdPlayer::isLoop() const {
   if (isValid()) {
     ssd::WaveSource *source = unknown80->unknown10;
     if (source != nullptr) {
-      return source->unknown50;
+      return source->unknown44.unknown0c;
     }
   }
 
@@ -1368,6 +1384,33 @@ void SoundSsdDriver::setVolume(u32 handle, f32 volume, f32 time) {
   if (access.m_soundSsdPlayer != nullptr) {
     access.m_soundSsdPlayer->setVolume(volume, time);
   }
+}
+
+f32 SoundSsdDriver::getBgmVolume(const char *name) {
+  f32 volume = 1.0f;
+  if (name != nullptr) {
+    for (const char *p = name; *p != '\0'; p++) {
+      if (*p == '/' || *p == '\\') {
+        name = p + 1;
+      }
+    }
+    for (int i = 0; i < unknown1b70->GetRowCount(); i++) {
+      // The table entry is the file name without its extension.
+      const char *a = name;
+      const char *b = unknown1b70->GetString(i, 0);
+      while (true) {
+        const char c = *a++;
+        const char d = *b++;
+        if ((c == '.' || c == '\0') && d == '\0') {
+          return unknown1b70->GetFloat(i, 1);
+        }
+        if (c != d) {
+          break;
+        }
+      }
+    }
+  }
+  return volume;
 }
 
 f32 SoundSsdDriver::getVolume(u32 handle, SoundVolumeType type) {
@@ -1632,7 +1675,7 @@ SoundSsdBank::SoundSsdBank(const SoundBankSetup &setup) : unknown268(setup.unkno
   unknown150 = setup.unknown18;
   // The game computes the capacity (0x71001a4bc8, csel) before it sets the allocator of the list (P2: places the
   // computation before the load of the allocator).
-  u32 capacity = setup.unknown1c < 256 ? 256 : setup.unknown1c;
+  u32 capacity = mm::max(setup.unknown1c, 256u);
   unknown270.setAllocator(unknown268);
   unknown270.reserve(capacity);
   m_soundBank.Init(unknown25c, unknown154.c_str());

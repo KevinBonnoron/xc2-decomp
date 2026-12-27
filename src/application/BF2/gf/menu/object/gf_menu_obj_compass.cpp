@@ -23,7 +23,6 @@
 #include "mm_mtl/rtti.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/plugin/ui_object_text_plugin.h"
 #include "ui/ui_object.h"
@@ -118,7 +117,7 @@ void GfMenuObjCompass::update() {
           continue;
         }
         target.unknown001();
-        f32 dot = target.x * direction.x + target.y * direction.y + target.z * direction.z;
+        f32 dot = target.unknown005(direction);
         if (dot < 0.0f) {
           dot = 0.0f;
           if (icon->m_locatorParam.unknown00 >= 2) {
@@ -227,11 +226,7 @@ void GfMenuObjCompass::initialize() {
 // __LINE__ must be 83 as in the original file: it is the line argument of operator new.
 #line 83
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   GfMenuObject::initialize();
 }
 

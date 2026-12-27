@@ -19,7 +19,6 @@
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/ctrl/ui_ctrl_slide_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -43,9 +42,7 @@ GfMenuObjDrArtsSet::~GfMenuObjDrArtsSet() {
 void GfMenuObjDrArtsSet::initialize() {
   ui::UIObjectAcc acc(unknown18);
   m_menuCallContext = GfMenuCallContext::create();
-  ui::UISelectObjList::CreateParam createParam;
-  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown28 = ui::UISelectObjList::create(createParam);
+  unknown28 = unknown185();
   unknown38 = unknown160();
   unknown38->unknown162(0);
   unknown40 = unknown160();
@@ -54,41 +51,25 @@ void GfMenuObjDrArtsSet::initialize() {
 // __LINE__ must be 118 as in the original file: it is the line argument of operator new.
 #line 118
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 category = acc.searchChild("LAY_category");
 // __LINE__ must be 124 as in the original file: it is the line argument of operator new.
 #line 124
   WpnTypeListener *wpnTypeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WpnTypeListener(this);
-  wpnTypeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(category, wpnTypeListener);
-  if (wpnTypeListener != nullptr) {
-    wpnTypeListener->release();
-  }
+  unknown173(category, wpnTypeListener);
   attachExternalCall(unknown001, category);
   u32 artsList = acc.searchChild("LAY_arts_list");
 // __LINE__ must be 129 as in the original file: it is the line argument of operator new.
 #line 129
   ArtsListListener *artsListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ArtsListListener(this);
-  artsListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(artsList, artsListListener);
-  if (artsListListener != nullptr) {
-    artsListListener->release();
-  }
+  unknown173(artsList, artsListListener);
   attachExternalCall(unknown001, artsList);
   u32 artsDetail = acc.searchChild("LAY_arts_detail");
 // __LINE__ must be 134 as in the original file: it is the line argument of operator new.
 #line 134
   ArtsDetailListener *artsDetailListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ArtsDetailListener(this);
-  artsDetailListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(artsDetail, artsDetailListener);
-  if (artsDetailListener != nullptr) {
-    artsDetailListener->release();
-  }
+  unknown173(artsDetail, artsDetailListener);
   attachExternalCall(unknown001, artsDetail);
   GfMenuObject::initialize();
 }

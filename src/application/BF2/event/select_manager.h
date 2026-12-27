@@ -18,6 +18,8 @@ public:
   };
 
   SelectManager();
+  // Inferred role: sets the talker type; original name unknown.
+  void unknown001(u32 talkerType) { unknown14 = talkerType; }
   virtual ~SelectManager() {}
   void clear();
   void update();

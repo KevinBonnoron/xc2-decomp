@@ -127,10 +127,32 @@ public:
 
   // Inferred role: save pos; original type name unknown.
   struct unknown007 {
-    unknown007() : unknown00(mm::Vec3::zero), unknown10(false) {}
-
     mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
     bool unknown10;     // Inferred role: enable; original member name unknown.
+  };
+
+  // Inferred role: the save positions; original type name unknown.
+  struct unknown008 {
+    unknown008() {
+      for (int i = 0; i < 8; i++) {
+        unknown00[i].unknown00 = mm::Vec3::zero;
+        unknown00[i].unknown10 = false;
+      }
+    }
+
+    unknown007 &operator[](int index) { return unknown00[index]; }
+    const unknown007 &operator[](int index) const { return unknown00[index]; }
+    unknown007 *begin() { return unknown00; }
+    unknown007 *end() { return unknown00 + 8; }
+
+    unknown007 unknown00[8]; // Inferred role: positions; original member name unknown.
+  };
+
+  // Inferred role: the party movers, filled with one handle by the constructor; original type name unknown.
+  struct unknown009 : mm::mtl::FixedArray<GF_OBJ_HANDLE *, 3> {
+    using mm::mtl::FixedArray<GF_OBJ_HANDLE *, 3>::operator=;
+
+    explicit unknown009(GF_OBJ_HANDLE *handle) { assign(handle); }
   };
 
   void setPlayerStopFlag(PLSTOP flag, bool isStop);
@@ -294,20 +316,21 @@ public:
   bool m_playerTalkForce;    // Inferred role: player talk force enable; named after the game accessor gf::GfGameScene::setPlayerTalkForce.
   bool m_gimmickCameraPause; // Inferred role: gimmick camera pause; named after the game accessor gf::GfGameScene::setGimmickCameraPause.
   GfPlayerDead m_deadType;
-  u32 unknown140; // Inferred role: player pause bits; original member name unknown.
-  u32 unknown144; // Inferred role: flags; original member name unknown.
-  u8 _148[0x150 - 0x148];
+  u32 unknown140;                                 // Inferred role: player pause bits; original member name unknown.
+  u32 unknown144;                                 // Inferred role: flags; original member name unknown.
+  u32 unknown148;                                 // Inferred role: flags; original member name unknown.
+  u32 unknown14c;                                 // Inferred role: flags; original member name unknown.
   mm::Vec3 unknown150;                            // Inferred role: move position; original member name unknown.
   mm::mtl::FixedVector<unknown005, 4> unknown160; // Inferred role: move achievements; original member name unknown.
   bool m_autoBattle;
-  bool unknown1a9;                   // Inferred role: request auto flag; original member name unknown.
-  u32 unknown1ac[3];                 // Inferred role: wait return field state; original member name unknown.
-  mm::mtl::unknown027<5> unknown1b8; // Inferred role: player stop flags; original member name unknown.
-  bool unknown1bc;                   // Inferred role: display rex crystal; original member name unknown.
-  bool unknown1bd;                   // Inferred role: display homura crystal; original member name unknown.
-  int unknown1c0;                    // Inferred role: control free frames; original member name unknown.
-  u32 unknown1c4;                    // Inferred role: player control; original member name unknown.
-  u8 _1c8[0x1c9 - 0x1c8];
+  bool unknown1a9;                                     // Inferred role: request auto flag; original member name unknown.
+  u32 unknown1ac[3];                                   // Inferred role: wait return field state; original member name unknown.
+  mm::mtl::unknown027<5> unknown1b8;                   // Inferred role: player stop flags; original member name unknown.
+  bool unknown1bc;                                     // Inferred role: display rex crystal; original member name unknown.
+  bool unknown1bd;                                     // Inferred role: display homura crystal; original member name unknown.
+  int unknown1c0;                                      // Inferred role: control free frames; original member name unknown.
+  u32 unknown1c4;                                      // Inferred role: player control; original member name unknown.
+  bool unknown1c8;                                     // Inferred role: unknown; original member name unknown.
   bool unknown1c9;                                     // Inferred role: start game; original member name unknown.
   bool unknown1ca;                                     // Inferred role: enable room for hikari lv4; original member name unknown.
   bool unknown1cb;                                     // Inferred role: battle momuri; original member name unknown.
@@ -320,9 +343,9 @@ public:
   mm::Vec3 unknown280;                                 // Inferred role: listening point; original member name unknown.
   mm::Vec3 unknown290;                                 // Inferred role: request listening point; original member name unknown.
   bool unknown2a0;                                     // Inferred role: request listening point flag; original member name unknown.
-  unknown007 unknown2b0[8];                            // Inferred role: save positions; original member name unknown.
+  unknown008 unknown2b0;                               // Inferred role: save positions; original member name unknown.
   mm::mtl::FixedVector<GF_OBJ_HANDLE *, 8> unknown3b0; // Inferred role: hana js objects; original member name unknown.
-  mm::mtl::FixedArray<GF_OBJ_HANDLE *, 3> unknown3f8;  // Inferred role: party movers; original member name unknown.
+  unknown009 unknown3f8;                               // Inferred role: party movers; original member name unknown.
   bool m_maskMainMenu;
   bool m_playEvent;
   mm::mtl::FixedVector<GF_OBJ_HANDLE *, 64> unknown418; // Inferred role: event objects; original member name unknown.

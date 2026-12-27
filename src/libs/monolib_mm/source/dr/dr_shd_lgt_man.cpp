@@ -1,4 +1,5 @@
 #include "dr/dr_shd_lgt_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_light_obj.h"
@@ -16,6 +17,8 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
+
+#include <math.h>
 
 namespace ml {
 
@@ -52,22 +55,10 @@ void DrShdLgtMan::reloadShader(int) {
 DrShdLgtMan::~DrShdLgtMan() {
   releaseLightShader();
   m_drResFetch.clearWork();
-  if (m_hybridLight != nullptr) {
-    delete m_hybridLight;
-    m_hybridLight = nullptr;
-  }
-  if (m_drShdLgtGlobalIBL != nullptr) {
-    delete m_drShdLgtGlobalIBL;
-    m_drShdLgtGlobalIBL = nullptr;
-  }
-  if (m_drShdLgtClustered != nullptr) {
-    delete m_drShdLgtClustered;
-    m_drShdLgtClustered = nullptr;
-  }
-  if (unknown10 != nullptr) {
-    delete unknown10;
-    unknown10 = nullptr;
-  }
+  MTL_SAFE_DELETE(m_hybridLight);
+  MTL_SAFE_DELETE(m_drShdLgtGlobalIBL);
+  MTL_SAFE_DELETE(m_drShdLgtClustered);
+  MTL_SAFE_DELETE(unknown10);
 }
 
 DrShdLgtHybrid *DrShdLgtMan::getHybridLight() { return m_hybridLight; }
@@ -146,6 +137,25 @@ void DrShdLgtMan::setupLgtBuff() {
     DrAPGxType::setupBlend(7);
     m_drMan->m_drPixlMan->selectLightRenderTarget();
   }
+}
+
+void DrShdLgtMan::renderDebugSpt(DrLightObjSpt *light) {
+  mm::Quat rotation = mm::Quat::identity;
+  const mm::Vec3 &direction = light->unknown90;
+  // The game compares with -0.0f (0x710089dd50, constant 0x80000000) and normalises the axis twice.
+  if (direction.z != -0.0f) {
+    mm::Vec3 axis;
+    axis.unknown004(direction, -mm::Vec3::unitZ);
+    f32 length = axis.unknown007();
+    axis.unknown002();
+    axis.unknown002();
+    f32 sine = sinf(length * 0.5f);
+    rotation.w = cosf(length * 0.5f);
+    rotation.x = axis.x * sine;
+    rotation.y = axis.y * sine;
+    rotation.z = axis.z * sine;
+  }
+  renderDebug(RENDER_DEBUG_TYPE_UNKNOWN_1, light->m_pos, rotation, mm::Vec3::unit * light->unknowndc, light->unknownb0);
 }
 
 void DrShdLgtMan::renderDebugPnt(DrLightObjPnt *light) { renderDebug(RENDER_DEBUG_TYPE_UNKNOWN_0, light->m_pos, mm::Quat::identity, mm::Vec3::unit * light->unknownb4[0], light->unknown90); }

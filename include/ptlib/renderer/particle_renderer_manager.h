@@ -27,6 +27,8 @@ class RenderGrObj;
 // Layout evidence: init 0x7100938ccc, term 0x7100938efc.
 class RenderManager {
 public:
+  RenderManager() : unknown10(nullptr) {}
+
   static RenderManager *get();
   static RenderManager *&getPtr();
   static void init(const DrDrawWorkInfoEF *info, FxParam *fxParam);

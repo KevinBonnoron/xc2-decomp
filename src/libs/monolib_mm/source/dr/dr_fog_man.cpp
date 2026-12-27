@@ -11,29 +11,24 @@
 #include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
-#include "dr/dr_res_list.h"
-#include "mm_math/mm_mat44.h"
+#include "dr/dr_res_chank_list.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
+
+namespace mm {
+struct Mat44;
+} // namespace mm
 
 namespace ml {
 
 DrFogMan::DrFogMan(DrMan *man)
-    : m_drMan(man), unknown08(nullptr), unknown10(nullptr), unknown18(0.5f, 0.5f, 0.5f), unknown24(0.0f, 0.0f, 0.0f), unknown30(0.0f, 0.0f, 0.0f), unknown3c(0.1f), unknown40(10000.0f),
-      unknown44(1.0f), unknown48(1.0f), unknown4c(1.0f), unknown50(1.0f), unknown54(1.0f), unknown58(0.0f), unknown5c(1.0f), m_fogOn(false), unknownd1(true) {}
+    : m_drMan(man), unknown08(), unknown18(0.5f, 0.5f, 0.5f), unknown24(0.0f, 0.0f, 0.0f), unknown30(0.0f, 0.0f, 0.0f), unknown3c(0.1f), unknown40(10000.0f), unknown44(1.0f), unknown48(1.0f),
+      unknown4c(1.0f), unknown50(1.0f), unknown54(1.0f), unknown58(0.0f), unknown5c(1.0f), m_fogOn(false), unknownd1(true) {}
 
 DrFogMan::~DrFogMan() { releaseAll(); }
 
-void DrFogMan::releaseAll() {
-  DrFogObj *fog = unknown08;
-  while (fog != nullptr) {
-    DrFogObj *next = fog->unknown10;
-    delete fog;
-    fog = next;
-  }
-  unknown08 = nullptr;
-  unknown10 = nullptr;
-}
+void DrFogMan::releaseAll() { unknown08.unknown005(); }
 
 void DrFogMan::update() {
   m_fogOn = false;
@@ -55,7 +50,7 @@ void DrFogMan::update() {
   unknown54 = 1.0f;
   unknown58 = 0.0f;
   unknown5c = 1.0f;
-  DrFogObj *fog = unknown08;
+  DrFogObj *fog = unknown08.unknown00;
   if (fog != nullptr) {
     bool isFirst = true;
     do {
@@ -88,9 +83,7 @@ void DrFogMan::calcTbl() {
   DrLightMan *lightMan = m_drMan->unknown588;
   f32 gamma = m_drMan->m_drPixlMan->unknown00;
   f32 power = DrMan::isFogSRGB() ? 1.0f : gamma;
-  mm::Vec3 up(view.rows[0][0] * 0.0f + view.rows[1][0] + view.rows[2][0] * 0.0f,
-              view.rows[0][1] * 0.0f + view.rows[1][1] + view.rows[2][1] * 0.0f,
-              view.rows[0][2] * 0.0f + view.rows[1][2] + view.rows[2][2] * 0.0f);
+  mm::Vec3 up = mm::unknown019(view, mm::Vec3(0.0f, 1.0f, 0.0f));
   up.unknown001();
   if (m_drMan->m_fogSkip) {
     unknown18.r = 0.0f;
@@ -117,9 +110,9 @@ void DrFogMan::calcTbl() {
   unknown60[1] = up.y;
   unknown60[2] = up.z;
   unknown60[3] = unknown48;
-  unknown60[4] = lightMan->unknown140.r;
-  unknown60[5] = lightMan->unknown140.g;
-  unknown60[6] = lightMan->unknown140.b;
+  unknown60[4] = lightMan->unknown140.x;
+  unknown60[5] = lightMan->unknown140.y;
+  unknown60[6] = lightMan->unknown140.z;
   unknown60[7] = 0.0f;
   unknown60[8] = powf(unknown18.r, power);
   unknown60[9] = powf(unknown18.g, power);
@@ -146,19 +139,19 @@ void DrFogMan::calcTbl() {
 
 void DrFogMan::createGblFog() {
   DrFogObj *fog = new (m_drMan->unknown10) DrFogObjGbl(m_drMan);
-  unknown100(unknown08, unknown10, fog);
+  unknown08.unknown004(fog);
 }
 
 void DrFogMan::releaseGblFog(DrFogObj *fog) {
-  unknown004(unknown08, unknown10, fog);
+  unknown08.unknown001(fog);
   delete fog;
 }
 
 bool DrFogMan::isFogOn() const { return m_fogOn; }
 
 DrFogObj::DrFogObj(DrMan *man)
-    : unknown08(nullptr), unknown10(nullptr), m_drMan(man), unknown20(0.5f, 0.5f, 0.5f), unknown2c(0.0f, 0.0f, 0.0f), unknown38(0.0f, 0.0f, 0.0f), unknown44(0.1f), unknown48(10000.0f),
-      unknown4c(1.0f), unknown50(1.0f), unknown54(1.0f), unknown58(1.0f), unknown5c(1.0f), unknown60(0.0f), unknown64(1.0f) {}
+    : unknown199<DrFogObj>(), m_drMan(man), unknown20(0.5f, 0.5f, 0.5f), unknown2c(0.0f, 0.0f, 0.0f), unknown38(0.0f, 0.0f, 0.0f), unknown44(0.1f), unknown48(10000.0f), unknown4c(1.0f),
+      unknown50(1.0f), unknown54(1.0f), unknown58(1.0f), unknown5c(1.0f), unknown60(0.0f), unknown64(1.0f) {}
 
 DrFogObjGbl::DrFogObjGbl(DrMan *man) : DrFogObj(man) {}
 

@@ -1,4 +1,5 @@
 #include "ml/micro_thread.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -184,10 +185,7 @@ void MicroThread::releaseGroup(MLTHG *group) {
       releaseThread(data->unknown10[i]->m_MLTH);
     }
   }
-  if (slot != nullptr) {
-    delete slot;
-    slot = nullptr;
-  }
+  MTL_SAFE_DELETE(slot);
   unknown290--;
 }
 
@@ -217,10 +215,7 @@ void MicroThread::releaseThread(MLTH *handle) {
     }
   } else if (thread->m_MLTH == handle) {
     destroyThread(thread);
-    if (slot != nullptr) {
-      delete slot;
-      slot = nullptr;
-    }
+    MTL_SAFE_DELETE(slot);
     group->unknown210.erase(mm::mtl::find(group->unknown210.begin(), group->unknown210.end(), thread));
     group->unknown08--;
   }

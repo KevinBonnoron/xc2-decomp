@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_tssao.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 
@@ -110,10 +111,10 @@ void DrPixlPostObjTSSAO::passQuaterNormal() {
   u32 coordToUv = uniform.unknown001("gCoordToUV");
   u32 coordToScreenPos = uniform.unknown001("gCoordToScreenPos");
   u32 screenToViewPos = uniform.unknown001("gScreenToViewPos");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNormal");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  shader->unknown001()->getTextureLocation("gTNormal");
+  shader->unknown001()->getTextureLocation("gTStencil");
+  shader->unknown001()->getTextureLocation("gTEtc");
   f32 paddedWidth = static_cast<f32>(target->unknownbc) + (static_cast<f32>(unknown70) + static_cast<f32>(unknown70));
   f32 paddedHeight = static_cast<f32>(target->unknownc0) + (static_cast<f32>(unknown70) + static_cast<f32>(unknown70));
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
@@ -191,12 +192,12 @@ void DrPixlPostObjTSSAO::passSSAO() {
   u32 coordToScreenPos = uniform.unknown001("gCoordToScreenPos");
   u32 screenToViewPos = uniform.unknown001("gScreenToViewPos");
   u32 dither = uniform.unknown001("gDither");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int nomLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTNom");
-  int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSimilarity");
-  int prevSimilarityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevSimilarity");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int nomLocation = shader->unknown001()->getTextureLocation("gTNom");
+  int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+  shader->unknown001()->getTextureLocation("gTSimilarity");
+  int prevSimilarityLocation = shader->unknown001()->getTextureLocation("gTPrevSimilarity");
   f32 paddedWidth = static_cast<f32>(target->unknownbc) + (static_cast<f32>(unknown70) + static_cast<f32>(unknown70));
   f32 paddedHeight = static_cast<f32>(target->unknownc0) + (static_cast<f32>(unknown70) + static_cast<f32>(unknown70));
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
@@ -260,46 +261,16 @@ void DrPixlPostObjTSSAO::passSSAO() {
 }
 
 DrPixlPostObjTSSAO::~DrPixlPostObjTSSAO() {
-  if (unknown48 != nullptr) {
-    delete unknown48;
-    unknown48 = nullptr;
-  }
-  if (unknown68 != nullptr) {
-    delete unknown68;
-    unknown68 = nullptr;
-  }
-  if (unknown60 != nullptr) {
-    delete unknown60;
-    unknown60 = nullptr;
-  }
-  if (unknown40 != nullptr) {
-    delete unknown40;
-    unknown40 = nullptr;
-  }
-  if (unknown38 != nullptr) {
-    delete unknown38;
-    unknown38 = nullptr;
-  }
-  if (unknown28[0] != nullptr) {
-    delete unknown28[0];
-    unknown28[0] = nullptr;
-  }
-  if (unknown50[0] != nullptr) {
-    delete unknown50[0];
-    unknown50[0] = nullptr;
-  }
-  if (unknown28[1] != nullptr) {
-    delete unknown28[1];
-    unknown28[1] = nullptr;
-  }
-  if (unknown50[1] != nullptr) {
-    delete unknown50[1];
-    unknown50[1] = nullptr;
-  }
-  if (unknown20 != nullptr) {
-    delete unknown20;
-    unknown20 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown48);
+  MTL_SAFE_DELETE(unknown68);
+  MTL_SAFE_DELETE(unknown60);
+  MTL_SAFE_DELETE(unknown40);
+  MTL_SAFE_DELETE(unknown38);
+  MTL_SAFE_DELETE(unknown28[0]);
+  MTL_SAFE_DELETE(unknown50[0]);
+  MTL_SAFE_DELETE(unknown28[1]);
+  MTL_SAFE_DELETE(unknown50[1]);
+  MTL_SAFE_DELETE(unknown20);
 }
 
 void DrPixlPostObjTSSAO::calcFragCoordToUV(mm::Vec4 &uv, f32 width, f32 height) {
@@ -364,13 +335,13 @@ void DrPixlPostObjTSSAO::passTemporalFiltering() {
   u32 param = uniform.unknown001("gParam");
   u32 projInv = uniform.unknown001("gProjInv");
   u32 toPrevScreen = uniform.unknown001("gToPrevScreen");
-  int aoLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTAO");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int prevAoLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevAO");
-  int prevDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevDepth");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
-  int similarityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSimilarity");
-  int prevSimilarityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevSimilarity");
+  int aoLocation = shader->unknown001()->getTextureLocation("gTAO");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int prevAoLocation = shader->unknown001()->getTextureLocation("gTPrevAO");
+  int prevDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDepth");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+  int similarityLocation = shader->unknown001()->getTextureLocation("gTSimilarity");
+  int prevSimilarityLocation = shader->unknown001()->getTextureLocation("gTPrevSimilarity");
   f32 paddedWidth = static_cast<f32>(target->unknownbc) + (static_cast<f32>(unknown70) + static_cast<f32>(unknown70));
   f32 paddedHeight = static_cast<f32>(target->unknownc0) + (static_cast<f32>(unknown70) + static_cast<f32>(unknown70));
   mm::Vec4 fragCoordUv;
@@ -475,7 +446,7 @@ void DrPixlPostObjTSSAO::passDilateContinuityMask() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
   u32 coordToUv = uniform.unknown001("gCoordToUV");
-  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSource");
+  int sourceLocation = shader->unknown001()->getTextureLocation("gTSource");
   f32 width = static_cast<f32>(source->unknownbc);
   mm::Vec4 coord;
   coord.x = 1.0f / width;
@@ -512,10 +483,10 @@ void DrPixlPostObjTSSAO::passBlur_Sub(BlurAxis axis, f32 strength, DrPixlRenderT
   u32 param = uniform.unknown001("gParam");
   u32 coordToGbUv = uniform.unknown001("gCoordToGBUV");
   u32 coordToUv = uniform.unknown001("gCoordToUV");
-  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSource");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int similarityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSimilarity");
-  int prevSimilarityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevSimilarity");
+  int sourceLocation = shader->unknown001()->getTextureLocation("gTSource");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int similarityLocation = shader->unknown001()->getTextureLocation("gTSimilarity");
+  int prevSimilarityLocation = shader->unknown001()->getTextureLocation("gTPrevSimilarity");
   DrPixlRenderTarget *downDepth = m_drPixlPostMan->getDownDepth();
   mm::Vec4 paramValue;
   paramValue.x = strength;
@@ -568,9 +539,9 @@ void DrPixlPostObjTSSAO::passUpScaleToMiddle() {
   u32 sampleOffset = uniform.unknown001("gSampleOffset");
   u32 param = uniform.unknown001("gParam");
   u32 fragCoordToGbUv = uniform.unknown001("gFragCoordToGBUV");
-  int aoLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTAO");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int halfDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTHalfDepth");
+  int aoLocation = shader->unknown001()->getTextureLocation("gTAO");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int halfDepthLocation = shader->unknown001()->getTextureLocation("gTHalfDepth");
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   DrPixlRenderTarget *ao = unknown28[DrMan::s_nDblIdx];
   mm::Vec4 sampleOffsetValue;
@@ -615,10 +586,10 @@ void DrPixlPostObjTSSAO::passUpScaleToFull() {
   u32 fragCoordToUv = uniform.unknown001("gFragCoordToUV");
   u32 param = uniform.unknown001("gParam");
   u32 fragCoordToGbUv = uniform.unknown001("gFragCoordToGBUV");
-  int aoLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTAO");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepth");
-  int halfDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTHalfDepth");
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  int aoLocation = shader->unknown001()->getTextureLocation("gTAO");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDepth");
+  int halfDepthLocation = shader->unknown001()->getTextureLocation("gTHalfDepth");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
   // The game loads the member and doubles it before the other loads of this function (lsl right after the texture locations), and reads it
   // again further down for the gFragCoordToGBUV values.
   int margin = unknown70 * 2;

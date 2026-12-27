@@ -18,7 +18,10 @@ namespace renderer {
 // Layout evidence: constructor 0x710093fc24, init 0x710093fd30, lockStream 0x710094002c.
 class StreamObjKizuna {
 public:
+  StreamObjKizuna();
   ~StreamObjKizuna();
+  void init(STREAM_SIZE_TYPE sizeType, u32 count, u32 flags);
+  void initSub();
   void release();
   void releaseSub();
   void *lockStream(const DrDrawWorkInfoEF *info);

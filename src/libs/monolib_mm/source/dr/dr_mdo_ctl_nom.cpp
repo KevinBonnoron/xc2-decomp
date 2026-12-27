@@ -1,9 +1,14 @@
 #include "dr/dr_mdo_ctl_nom.h"
 
+#include <math.h>
 #include <new>
+#include <string.h>
 
+#include "cloud/cloud_man.h"
 #include "cloud/cloud_mdl_data_obj.h"
+#include "cloud/cloud_obj_man.h"
 #include "dr/dr_ap_cache.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_stm_list_obj.h"
 #include "dr/dr_calc_tex_stream_man.h"
@@ -16,34 +21,50 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_nom_after_image.h"
 #include "dr/dr_mdo_sml_shadow_man.h"
+#include "dr/dr_mdo_texture_man.h"
+#include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_occ_query.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
+#include "dr/dr_pixl_shadow_cache_obj.h"
 #include "dr/dr_pixl_shadow_man.h"
 #include "dr/dr_pixl_shadow_obj.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_clip.h"
 #include "dr/dr_res_etc_params.h"
 #include "dr/dr_res_mdo_alp_tbl.h"
 #include "dr/dr_res_mdo_light.h"
 #include "dr/dr_res_mdo_lod_obj.h"
+#include "dr/dr_res_mdo_lod_parts.h"
 #include "dr/dr_res_mdo_mat.h"
 #include "dr/dr_res_mdo_mesh_obj.h"
 #include "dr/dr_res_mdo_morp_obj.h"
 #include "dr/dr_res_mdo_shd_obj.h"
 #include "dr/dr_res_mdo_sort.h"
+#include "dr/dr_res_mdo_tex_list.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
+#include "dr/dr_shd_man.h"
+#include "dr/dr_shd_mdo_ext_tbl_obj.h"
+#include "dr/dr_shd_mdo_man.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_ctl_shader.h"
+#include "grlib/cglib_dbl_uniform_block.h"
+#include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
 #include "grlib/shd_util.h"
+#include "ml/align.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -125,7 +146,7 @@ void DrMdoCtlNom::setupWorkMdl() {
   }
   u32 size = sortSize + 0x18;
   if (unknown30->unknown20->unknown68 != 0) {
-    size += (0x10 - size % 0x10) % 0x10;
+    size = unknown990<16>(size);
     size += DrResMdoMeshObj::calcWorkSize(unknown30->unknown18);
   }
   if (unknown30->unknown20->unknown54 != 0) {
@@ -147,7 +168,7 @@ void DrMdoCtlNom::setupWorkMdl() {
     size += DrResMdoMorpObj::calcWorkSize(unknown30->unknown18);
   }
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_13) {
-    size += (0x10 - size % 0x10) % 0x10;
+    size = unknown990<16>(size);
     size += getVanishEffectMax() * sizeof(MdoWrkVanishEffect) * 3;
   }
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_14) {
@@ -159,9 +180,9 @@ void DrMdoCtlNom::setupWorkMdl() {
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_19) {
     size += DrResMdoVtxMeshObj::calcWorkSize(unknown30->unknown18);
   }
-  size += (0x10 - size % 0x10) % 0x10;
+  size = unknown990<16>(size);
   size += DrResMdoLodObj::calcWorkSize(unknown30->unknown18);
-  size += (0x10 - size % 0x10) % 0x10;
+  size = unknown990<16>(size);
   if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_15) {
     nodeInfoSetup(size);
     if (unknown30->unknown20->unknown00 & unknown022::FLAG_UNKNOWN_16) {
@@ -209,7 +230,7 @@ void DrMdoCtlNom::setupWorkMdl() {
   new (m_drResClip) DrResClip();
   offset += 0x18;
   if (unknown30->unknown20->unknown68 != 0) {
-    offset += (0x10 - offset % 0x10) % 0x10;
+    offset = unknown990<16>(offset);
     m_drResMdoMeshObj = static_cast<DrResMdoMeshObj *>(static_cast<void *>(static_cast<u8 *>(unknown1a8) + offset));
     offset += DrResMdoMeshObj::create(static_cast<u8 *>(unknown1a8) + offset, unknown30->unknown18);
   }
@@ -250,7 +271,7 @@ void DrMdoCtlNom::setupWorkMdl() {
     m_drResMdoVtxMeshObj = static_cast<DrResMdoVtxMeshObj *>(static_cast<void *>(static_cast<u8 *>(unknown1a8) + offset));
     offset += DrResMdoVtxMeshObj::create(static_cast<u8 *>(unknown1a8) + offset, unknown30->unknown18);
   }
-  offset += (0x10 - offset % 0x10) % 0x10;
+  offset = unknown990<16>(offset);
   m_drResMdoLodObj = static_cast<DrResMdoLodObj *>(static_cast<void *>(static_cast<u8 *>(unknown1a8) + offset));
   offset += DrResMdoLodObj::create(static_cast<u8 *>(unknown1a8) + offset, unknown30->unknown18);
   offset += (0x10 - offset % 0x10) % 0x10;
@@ -345,9 +366,7 @@ void DrMdoCtlNom::updateOffsetInfo() {
   unknownc0 = mm::Vec3(m_matrix.rows[3][0], m_matrix.rows[3][1], m_matrix.rows[3][2]);
   if (m_offsetPos.x != 0.0f || m_offsetPos.y != 0.0f || m_offsetPos.z != 0.0f) {
     mm::Vec3 pos = m_offsetPos + unknownc0;
-    m_matrix.rows[3][0] = pos.x;
-    m_matrix.rows[3][1] = pos.y;
-    m_matrix.rows[3][2] = pos.z;
+    m_matrix.setTrans(pos);
   }
 }
 
@@ -359,18 +378,9 @@ DrMdoCtlNom::~DrMdoCtlNom() {
 }
 
 void DrMdoCtlNom::releaseNom() {
-  if (unknown218 != nullptr) {
-    delete unknown218;
-    unknown218 = nullptr;
-  }
-  if (unknown220[0] != nullptr) {
-    delete unknown220[0];
-    unknown220[0] = nullptr;
-  }
-  if (unknown220[1] != nullptr) {
-    delete unknown220[1];
-    unknown220[1] = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown218);
+  MTL_SAFE_DELETE(unknown220[0]);
+  MTL_SAFE_DELETE(unknown220[1]);
   if (m_drMdoSmlShadowObj != nullptr) {
     m_drMdoSmlShadowObj->unknown28 |= DrMdoSmlShadowObj::FLAG_UNKNOWN_14 << DrMan::s_nDblStockIdx;
     m_drMdoSmlShadowObj = nullptr;
@@ -408,10 +418,7 @@ void DrMdoCtlNom::releaseNom() {
     m_drCalcStmListObj->release();
     m_drCalcStmListObj = nullptr;
   }
-  if (unknown1a8 != nullptr) {
-    mtl::MemManager::deallocate(unknown1a8, 0, false);
-    unknown1a8 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1a8);
 }
 
 void DrMdoCtlNom::setDeleteCall(int deleteCall) {
@@ -433,14 +440,204 @@ void DrMdoCtlNom::setDisp(bool isDisp) {
 
 void DrMdoCtlNom::callShadowCacheUpdate(u64 flags) { unknown230 &= ~flags; }
 
+bool DrMdoCtlNom::shadowCacheRender(DrPixlShadowCacheObj &cache) {
+  if (unknownfc & unknown027_8) {
+    if (!(unknownfc & unknown027_0)) {
+      return false;
+    }
+    if ((unknown230 & cache.unknown8e8) == 0 && unknown1a == 0) {
+      if (cache.unknown808 & 0x10) {
+        unknown168 |= 0x80;
+      }
+      unknownf4 = 6;
+      unknownf2 = 0;
+      beginSetup();
+      mm::Mat44 matrix;
+      matrix.unknown009(m_matrix, cache.unknown850);
+      grlib::CGLibEtcUniformBlock block;
+      grlib::ShdMat44TransposeMat44(reinterpret_cast<f32 *>(block.getBuff()), matrix);
+      block.updateData(sizeof(mm::Mat44));
+      unknown170 = &block;
+      const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader;
+      for (int i = 0; i < unknown30->unknown170; i++, top++) {
+        partsPosShadowRender(top);
+      }
+      top = unknown30->m_mdsMdlTopHeader;
+      for (int i = 0; i < unknown30->unknown170; i++, top++) {
+        partsPosNukiShadowRender(top);
+      }
+      unknown230 |= cache.unknown8e8;
+      unknown168 &= ~0x80;
+    }
+  }
+  return true;
+}
+
 void DrMdoCtlNom::occRender() {
   if (unknown168 & 2) {
     m_drMan->m_drPixlMan->m_drPixlOccQuery->occRenderAABB(m_drResClip, m_center, unknown140);
   }
   if (unknown168 & 4) {
-    unknown724 *pos = unknown30->unknown160_2;
+    unknown724 *pos = unknown30->unknown160;
     m_drMan->m_drPixlMan->m_drPixlOccQuery->occRenderPosAABB(pos->m_drResQueryAcc, pos->unknown20, pos->unknown30, pos->unknown18);
   }
+}
+
+void DrMdoCtlNom::resourceInit() {
+  bool isStm = m_drCalcStmListObj != nullptr && (m_drCalcStmListObj->unknown80 & 0x80) != 0;
+  setupResource(isStm);
+  if (m_drResMdoLight != nullptr) {
+    m_drResMdoLight->lgtCreate();
+  }
+  const unknown021 *header = static_cast<const unknown021 *>(unknown50);
+  if (header->unknown2c != 0) {
+    unknown210 = cloud::CloudMan::get()->unknown50->createMdlData(static_cast<const u8 *>(unknown50) + header->unknown2c);
+  }
+  if (!isStm && unknown30->unknown00 != nullptr) {
+    if (unknown30->unknownf0 != 0) {
+      DrMdoTextureMan *textureMan = m_drMan->m_drMdlMan->m_drMdoTextureMan;
+      DrResMdoTexList *list;
+      if (!(unknownfc & unknown027_1)) {
+        list = textureMan->createTextureObj(unknown30->unknown08);
+      } else {
+        const u8 *stmBytes = static_cast<const u8 *>(unknown50) + static_cast<const unknown021 *>(unknown50)->unknown24;
+        const unknown139 *stm = reinterpret_cast<const unknown139 *>(stmBytes);
+        if (stm->unknown00 == 0x1001) {
+          const u8 *texData = stmBytes + stm->unknown3c;
+          list = textureMan->createTextureObj(unknown30->unknown08, m_drCalcStmListObj, texData, reinterpret_cast<const u16 *>(stmBytes + stm->unknown38));
+        } else {
+          const u8 *texHeader = unknown30->unknown08;
+          const MdsTexHeader *stmHeader = reinterpret_cast<const MdsTexHeader *>(stmBytes + stm->unknown08);
+          list = textureMan->createTextureObj(texHeader, m_drCalcStmListObj, texHeader, stmHeader);
+        }
+      }
+      unknown30->m_drResMdoTexList = list;
+      for (int i = 0; i < unknown30->m_drResMdoTexList->unknown68; i++) {
+        unknown30->unknowne8[i] = unknown30->m_drResMdoTexList->getTexObj(i);
+      }
+      oneTextureStream();
+      unknown30->m_drResMdoTexList->update();
+    }
+    if (reinterpret_cast<const unknown055 *>(unknown30->unknown00)->unknown28 != 0) {
+      DrShdUniformBlockMan::createMotionBlendObj(unknown30->unknowna8, unknown30->unknown00, unknown30->m_drResMdoVertex);
+    }
+    if (m_drResMdoVtxMeshObj != nullptr) {
+      m_drResMdoVtxMeshObj->resourceInit(unknown30->m_drResMdoVertex);
+    }
+    if (m_drResMdoShdObj != nullptr) {
+      m_drResMdoShdObj->bindShader(unknown30->m_drShdMdoExtTblObj);
+    }
+  }
+  if ((unknownfc & unknown027_8) && unknown1a == 0) {
+    m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->addShadowCacheUpdate(false);
+  }
+  const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader;
+  for (int i = 0; i < unknown30->unknown170; i++, top++) {
+    int count = top->unknown04;
+    const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+    for (int j = 0; j < count; j++, info++) {
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) {
+        unknown100 |= unknown029_0;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) {
+        unknown100 |= unknown029_1;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_13) {
+        unknown100 |= unknown029_4;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_3) {
+        unknown100 |= unknown029_3;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_2) {
+        unknown100 |= unknown029_2;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) {
+        unknown100 |= unknown029_5;
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_15) {
+        unknownfc |= unknown027_12;
+      }
+    }
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: creates the texture list of a stream. Forms tried without it in stmResSetup (0x7100806528): the call written in place, and with a local for the texture
+// manager: 6 different rows each (the manager is loaded before the arguments instead of after).
+inline DrResMdoTexList *DrMdoCtlNom::createStmTextureObj(const u8 *texHeader, DrCalcStmListObj *stmList, const u8 *texData, const u16 *stmTexIdx) {
+  return m_drMan->m_drMdlMan->m_drMdoTextureMan->createTextureObj(texHeader, stmList, texData, stmTexIdx);
+}
+
+bool DrMdoCtlNom::stmResSetup() {
+  if (m_drResMdoLight != nullptr) {
+    m_drResMdoLight->lgtCreate();
+  }
+  if (m_drCalcStmListObj != nullptr && (m_drCalcStmListObj->unknown80 & 0x80)) {
+    if (!m_drCalcStmListObj->isResSub()) {
+      if (unknownfc & unknown027_8) {
+        m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->callSelectShadowCacheUpdate(-1);
+      }
+      return true;
+    }
+    unknownfc |= unknown027_0;
+    u32 flags = m_drCalcStmListObj->unknown80;
+    if ((flags & 0x400) && unknown30->m_drResMdoTexList == nullptr) {
+      unknown035 *lowTex = m_drCalcStmListObj->getResLowTexObj();
+      const unknown021 *header = static_cast<const unknown021 *>(unknown50);
+      const u8 *stmBytes = static_cast<const u8 *>(unknown50) + header->unknown24;
+      const unknown139 *stm = reinterpret_cast<const unknown139 *>(stmBytes);
+      unknown30->m_drResMdoTexList = createStmTextureObj(stmBytes + stm->unknown3c, m_drCalcStmListObj, lowTex->unknown00, reinterpret_cast<const u16 *>(stmBytes + stm->unknown38));
+      for (s32 i = 0; i < unknown30->m_drResMdoTexList->unknown68; i++) {
+        unknown30->unknowne8[i] = unknown30->m_drResMdoTexList->getTexObj(i);
+      }
+      oneTextureStream();
+      unknown30->m_drResMdoTexList->update();
+      flags = m_drCalcStmListObj->unknown80;
+    }
+    if (flags & 0x100) {
+      if (unknown30->m_drResMdoVertex == nullptr) {
+        unknown30->m_drResMdoVertex = m_drMan->m_drMdlMan->m_drMdoVertexMan->createVertexObj(m_drCalcStmListObj);
+        const u8 *data = m_drCalcStmListObj->getResVertexObj()->unknown00;
+        if (*reinterpret_cast<const s32 *>(data + 0x28) != 0) {
+          DrShdUniformBlockMan::createMotionBlendObj(unknown30->unknowna8, data, unknown30->m_drResMdoVertex);
+        }
+        if (m_drResMdoVtxMeshObj != nullptr) {
+          m_drResMdoVtxMeshObj->resourceInit(unknown30->m_drResMdoVertex);
+        }
+      } else {
+        unknown035 *res = m_drCalcStmListObj->getResVertexObj();
+        if (res->unknown10 & 1) {
+          const u8 *data = res->unknown00;
+          if (*reinterpret_cast<const s32 *>(data + 0x28) != 0) {
+            DrShdUniformBlockMan::changeMotionBlendObj(unknown30->unknowna8, data, unknown30->m_drResMdoVertex);
+          }
+        }
+      }
+    }
+    if ((m_drCalcStmListObj->unknown80 & 0x200) && unknown30->m_drShdMdoDecShdObj == nullptr) {
+      const u8 *model = unknown30->unknown10;
+      unknown035 *shader = m_drCalcStmListObj->getResShaderObj();
+      u32 size = DrShdMdoExtTblObj::getDecWorkSize(*reinterpret_cast<const s32 *>(model + 0x08), shader->unknown00) + 0x10;
+      unknown30->m_drShdMdoExtTblObj = static_cast<DrShdMdoExtTblObj *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
+      const MdsMatTechnique *technique = reinterpret_cast<const MdsMatTechnique *>(unknown30->unknown10 + *reinterpret_cast<const u32 *>(model + 0x28));
+      unknown30->m_drShdMdoDecShdObj = m_drMan->m_drShdMan->m_drShdMdoMan->createShaderObj(m_drCalcStmListObj, unknown30->unknown10, technique);
+      unknown30->m_drShdMdoExtTblObj->setDecObj(unknown30->m_drShdMdoDecShdObj,
+                                                static_cast<u8 *>(static_cast<void *>(unknown30->m_drShdMdoExtTblObj)) + 0x10,
+                                                unknown30->unknown10,
+                                                *reinterpret_cast<const s32 *>(model + 0x08),
+                                                technique,
+                                                shader->unknown00);
+      if (m_drResMdoShdObj != nullptr) {
+        m_drResMdoShdObj->bindShader(unknown30->m_drShdMdoExtTblObj);
+      }
+    }
+    return false;
+  }
+  if (unknown30->unknown00 != nullptr) {
+    unknownfc |= unknown027_0;
+    return false;
+  }
+  return true;
 }
 
 bool DrMdoCtlNom::cloneMdlObj(DrMdlObj *source) {
@@ -483,6 +680,121 @@ void DrMdoCtlNom::update() {
   if (unknown210 != nullptr) {
     unknown210->setCallDisp(true);
   }
+}
+
+void DrMdoCtlNom::updateEtcMdl() {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  calcScreenShare(viewWork);
+  if (m_drResEtcPamObj != nullptr) {
+    m_drResEtcPamObj->update();
+  }
+  DrResMdlLodArg arg;
+  arg.unknown14 = 1.0f;
+  arg.unknown10 = unknown168_0 | viewWork->unknown9aa;
+  arg.unknown00 = &viewWork->unknown400;
+  arg.unknown08 = &m_matrix;
+  arg.unknown18 = unknowne4;
+  bool isChange = m_drResMdoLodObj->update(arg);
+  if (m_drResMdoLight != nullptr) {
+    m_drResMdoLight->update(unknown60[DrMan::s_nDblMemIdx], m_matrix, m_drResEtcPamObj, unknowne0);
+  }
+  updateVanishEffectParams();
+  updateRimBloomParams();
+  if (m_drResEtcPamObj != nullptr) {
+    m_drResEtcPamObj->callback(m_drResMdoMeshObj, unknown30->m_mdoWrkVanishEffect);
+  }
+  if (m_drResMdoMeshObj != nullptr) {
+    isChange |= m_drResMdoMeshObj->updateDisplayCheck((unknown168 & 0x100) || (unknownfc & unknown027_29) != 0);
+  }
+  if (unknown168 & 0x100) {
+    f32 ratio = (unknown184 - 0.5f) * 2.0f;
+    ratio = ratio > 1.0f ? 1.0f : ratio;
+    ratio = ratio < 0.0f ? 0.0f : ratio;
+    m_drResMdoAlpTbl->update(unknowne0 * (1.0f - ratio) + unknowne0 * (ratio * 0.5f), m_drResMdoLodObj, m_drResMdoMeshObj);
+  } else {
+    m_drResMdoAlpTbl->update(unknowne0, m_drResMdoLodObj, m_drResMdoMeshObj);
+  }
+  if ((unknownfc & 1) && m_drResMdoVtxMeshObj != nullptr) {
+    m_drResMdoVtxMeshObj->update(m_matrix, m_length, m_frameSpd * m_drMan->unknown1c8c);
+  }
+  if (isChange) {
+    m_disp &= ~(unknown038_5 | unknown038_6);
+  }
+}
+
+void DrMdoCtlNom::updateNom() {
+  unknownc0 = m_matrix.unknown004();
+  mm::Vec3 offset = m_offsetPos;
+  if (offset.x != 0.0f || offset.y != 0.0f || offset.z != 0.0f) {
+    // The member is read again: `unknownc0 + offset` swaps the operands of the three adds (3 rows).
+    m_matrix.setTrans(unknownc0 + m_offsetPos);
+  }
+  if (unknown168 & 8) {
+    unknownfc |= unknown027_26;
+  } else {
+    unknownfc &= ~unknown027_26;
+  }
+  unknownf8 = 0;
+  unknown168 = 0;
+  updateMdlPos();
+  updateEtcMdl();
+  updateMatFstCallBack();
+  unknown1a0 = 0;
+  bool isRender = createRenderList();
+  createShadowRenderList(isRender);
+  if (isRender) {
+    if (!(unknown168 & 8)) {
+      if (m_nodeMax != 0) {
+        calcOfsMat();
+      }
+      updateMdlUniformBlock();
+      unknown168 |= 8;
+    }
+    updateAnimEnd(m_frameSpd * m_drMan->unknown1c8c, unknown30->unknown108, m_drResEtcPamObj);
+    updateMatCallBack(unknown30->unknown108);
+    updateUniformBlock(unknown30->unknown108);
+    updateFlagWaveTbl();
+    updateVolTexCalcUniformBlock();
+    updateRimBloomCalcUniformBlock();
+    updateAvatarTbl();
+    updateBillTbl();
+    updateDispCall();
+    updateShdMdl();
+    updateNomOcc();
+    unknownfc |= unknown027_22;
+    createDisplayList();
+  } else {
+    if (unknownf8 & unknown028_28) {
+      createDisplayList();
+    }
+    unknownfc &= ~(unknown027_22 | unknown027_23);
+  }
+  if (m_drResMdoShdObj != nullptr && (unknownfc & unknown027_0)) {
+    int index = m_drResMdoShdObj->getDecShdIdx("DECL_CLUSTERED_SHADING");
+    if (index >= 0) {
+      m_drResMdoShdObj->setDecShdParm(index, 1);
+    }
+  }
+  if (unknownec != 0) {
+    DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+    f32 area = parm->unknownfc0 * parm->unknownfc4;
+    u32 limit = static_cast<u32>(area * static_cast<f32>(m_drMan->unknown1cf8));
+    if (limit == 0) {
+      limit = 1;
+    }
+    if (unknownec >= limit) {
+      unknown16b = 10;
+      m_gpuRender = true;
+      updateAfterImage();
+      return;
+    }
+  }
+  unknown16b--;
+  if (unknown16b < 0) {
+    m_gpuRender = false;
+    unknown16b = 0;
+  }
+  updateAfterImage();
 }
 
 void DrMdoCtlNom::updateVanishEffectParams() {
@@ -568,9 +880,105 @@ void DrMdoCtlNom::updateRimBloomParams() {
   }
 }
 
+void DrMdoCtlNom::updateRimBloomCalcUniformBlock() {
+  unknown091 *rim = getRimBloomWrk(2);
+  if (rim == nullptr) {
+    return;
+  }
+  grlib::CGLibDblUniformBlock *block = &(*unknown30->unknownb8)[0];
+  bool isBloom = rim->unknown14 > 0.0f || rim->unknown10 > 0.0f;
+  mm::Col4 *colors = static_cast<mm::Col4 *>(block->getBuff());
+  if (unknown168 & 0x100) {
+    f32 ratio = unknown184 + unknown184;
+    ratio = ratio < 0.0f ? 0.0f : ratio;
+    ratio = ratio > 1.0f ? 1.0f : ratio;
+    f32 rest = 1.0f - ratio;
+    if (isBloom) {
+      colors[0] = mm::Col4(rest * rim->unknown00.r + ratio * 0.1f, rest * rim->unknown00.g + ratio * 0.1f, rest * rim->unknown00.b + ratio * 0.1f, 0.0f);
+      colors[1] = mm::Col4(rest * rim->unknown0c + ratio * 2.0f, rest * rim->unknown10 + ratio, rest * rim->unknown14 + ratio, 0.0f);
+    } else {
+      colors[0] = mm::Col4(rest * 0.0f + ratio * 0.1f, rest * 0.0f + ratio * 0.1f, rest * 0.0f + ratio * 0.1f, 0.0f);
+      colors[1] = mm::Col4(rest * 1.0f + ratio * 2.0f, rest * 0.0f + ratio, rest * 0.0f + ratio, 0.0f);
+    }
+    isBloom = true;
+  } else {
+    colors[0] = mm::Col4(rim->unknown00.r, rim->unknown00.g, rim->unknown00.b, 0.0f);
+    colors[1] = mm::Col4(rim->unknown0c, rim->unknown10, rim->unknown14, 0.0f);
+  }
+  block->updateData();
+  m_drResMdoShdObj->setDecShdParm(rim->unknown18, isBloom ? 1 : 2);
+}
+
 void DrMdoCtlNom::updateShdMdl() {
   if (m_drResMdoShdObj != nullptr && m_drResMdoShdObj->update(unknown30->m_drShdMdoExtTblObj)) {
     m_disp &= ~(unknown038_5 | unknown038_6);
+  }
+}
+
+void DrMdoCtlNom::updateNomOcc() {
+  unknown724 *occ = unknown30->unknown160;
+  if (occ == nullptr) {
+    return;
+  }
+  int count = occ->unknown18;
+  if (count <= 0) {
+    return;
+  }
+  mm::Mat44 *world = occ->unknown20;
+  const unknown850 *entry = occ->unknown10;
+  int visibleCount = 0;
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  u32 index = 0; // Uniform block index; the ratio is read with it as a signed int (sbfiz at 0x710080a9b0).
+  for (int i = 0; i != count; i++, index++, world++, entry++) {
+    if (entry->unknown42 & 1) {
+      world->unknown009(entry->unknown00, unknown60[DrMan::s_nDblMemIdx][entry->unknown48]);
+      world->unknown009(*world, m_matrix);
+    } else {
+      world->unknown009(entry->unknown00, m_matrix);
+    }
+    f32 distance = world->unknown004().unknown005(viewWork->unknown400);
+    f32 alpha = 0.0f;
+    bool isVisible = false;
+    if (distance <= entry->unknown4c * entry->unknown4c) {
+      isVisible = true;
+      alpha = occ->unknown28[static_cast<int>(index)];
+      if (alpha != 0.0f) {
+        f32 length = sqrtf(distance);
+        f32 fadeStart = entry->unknown4c * 0.8f;
+        if (length >= fadeStart) {
+          alpha = alpha * ((length - fadeStart) / (entry->unknown4c * -0.2f) + 1.0f);
+        }
+      }
+      if (entry->unknown42 & 2) {
+        mm::Vec3 facing(0.0f, 0.0f, -1.0f);
+        mm::Vec3 axis = world->unknown026(facing);
+        axis.unknown001();
+        f32 cosine = axis.unknown005(viewWork->unknown410);
+        if (cosine >= entry->unknown50) {
+          f32 angle = mm::acos(cosine);
+          f32 fadeAngle = entry->unknown54 * 0.3f;
+          if (angle >= fadeAngle) {
+            alpha = alpha * ((angle - fadeAngle) / (entry->unknown54 * -0.7f) + 1.0f);
+          }
+        } else {
+          isVisible = false;
+        }
+      }
+    }
+    if (isVisible) {
+      ML_BIT_SET(occ->unknown30, i);
+      visibleCount++;
+    } else {
+      alpha = 0.0f;
+      ML_BIT_CLEAR(occ->unknown30, i);
+    }
+    f32 *buff = static_cast<f32 *>((*occ->unknown00)[index].getBuff());
+    *buff = alpha;
+    (*occ->unknown00)[index].updateData();
+    world->unknown009(*world, viewWork->unknown200);
+  }
+  if (visibleCount != 0) {
+    unknown168 |= 4;
   }
 }
 
@@ -822,19 +1230,12 @@ void DrMdoCtlNom::updateMdlUniformBlock() {
   grlib::CGLibTriUniformBlock *block = &(*unknown30->unknowna0)[0];
   f32 *buff = static_cast<f32 *>(block->getBuff());
   mm::Vec3 position = (unknownc0 - view->unknown400) + m_offsetPos;
-  f32 x = position.x;
-  f32 y = position.y;
-  f32 z = position.z;
-  f32 translationX = x * view->unknown80.rows[0][0] + y * view->unknown80.rows[1][0] + z * view->unknown80.rows[2][0] + view->unknown80.rows[3][0];
-  f32 translationY = x * view->unknown80.rows[0][1] + y * view->unknown80.rows[1][1] + z * view->unknown80.rows[2][1] + view->unknown80.rows[3][1];
-  f32 translationZ = x * view->unknown80.rows[0][2] + y * view->unknown80.rows[1][2] + z * view->unknown80.rows[2][2] + view->unknown80.rows[3][2];
+  mm::Vec3 translation = view->unknown80.unknown023(position);
   mm::Mat44 matrix(m_matrix);
-  matrix.rows[3][0] = matrix.rows[3][1] = matrix.rows[3][2] = 0.0f;
+  matrix.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   mm::Mat44 modelView;
   modelView.unknown009(matrix, view->unknown80);
-  modelView.rows[3][0] = translationX;
-  modelView.rows[3][1] = translationY;
-  modelView.rows[3][2] = translationZ;
+  modelView.setTrans(translation);
   mm::Mat44 viewProj;
   // The projection is selected through a pointer: `flag ? a : b` and the ternary on references give the game's csel with the other polarity.
   const mm::Mat44 *proj = &view->unknown380;
@@ -973,6 +1374,66 @@ void DrMdoCtlNom::shadowRender() {
   }
 }
 
+// The mesh parts lookup repeats shwRender and thicknessRender (ruling 8): through a shared static helper those two still match, while this function keeps its 144 instructions with another target
+// for the empty list branch (clang then forwards unknown30 to the loop test and skips the reload of 0x710080e4b8).
+void DrMdoCtlNom::zPrePassRender() {
+  unknown17a = -1;
+  unknownf2 = 0;
+  int hasNode = m_nodeMax != 0;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  bool isEtcSkip;
+  if (!postParm->unknown2c0 || unknowne4 < postParm->unknown2d0) {
+    isEtcSkip = true;
+  } else {
+    isEtcSkip = false;
+  }
+  const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader;
+  for (int i = 0; i < unknown30->unknown170; i++, top++) {
+    DrResChkList *list = unknown190[i * 8];
+    if (list != nullptr) {
+      const MdsMdlInfoHeader *infos = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+      for (;;) {
+        const MdsMdlInfoHeader *info = &infos[list->unknown00];
+        bool isTarget = (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14) && !(info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15);
+        if (isTarget) {
+          u32 vanishIndex = 0;
+          if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
+            vanishIndex = m_drResMdoMeshObj->getParts(info->unknown16)->m_extVolumeFadeEffect;
+          }
+          if (!(getVanishEffectMax() > vanishIndex && getVanishEffectWrk(vanishIndex, 2)->unknowna4 > 0.0f)) {
+            bool isDraw = (unknownfc & unknown027_11) != 0 || (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_15) != 0;
+            if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_23) {
+              if (isEtcSkip) {
+                isDraw = false;
+              } else if (m_drResMdoAlpTbl->unknown004(info->unknown20) < 1.0f) {
+                isDraw = false;
+              }
+            }
+            if ((info->unknown00 & (MdsMdlInfoHeader::FLAG_UNKNOWN_15 | MdsMdlInfoHeader::FLAG_UNKNOWN_16)) != MdsMdlInfoHeader::FLAG_UNKNOWN_16 && isDraw) {
+              DrResMdoMeshParts *parts = nullptr;
+              bool isParts = false;
+              if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
+                parts = m_drResMdoMeshObj->getParts(info->unknown16);
+                isParts = (parts->unknown28 & DrResMdoMeshParts::FLAG_UNKNOWN_0) != 0;
+              }
+              if (!isParts) {
+                partsZPrePassRender(info, 0, hasNode, m_drResMdoAlpTbl, info->unknown20);
+              } else {
+                partsZPrePassRender(info, parts->unknown38, 0, m_drResMdoAlpTbl, info->unknown20);
+              }
+            }
+          }
+        }
+        u32 next = list->unknown02;
+        if (next == 0) {
+          break;
+        }
+        list = &unknown198[next - 1];
+      }
+    }
+  }
+}
+
 // 0x710080eac4. The shadow pass of one top header: partsShadowRender of every info of the list. The last argument is the game's `sbfx w8, w10, #2, #1; and w21, w8, #0xf` (0x710080eb04) of the
 // byte at 0x178: `mask = 0; if (flag) mask += 0xf;` gives it as `index += 0xc` does in DrMdoCtl's shadow index helper (a ternary gives csel). `infos`, `hasNode` and `mask` are declared in the
 // order of the game's loads (this->unknown30 and top at 0x710080eadc, the byte at 0x178, the node count at 0x180); the five other orders do not match (6 to 18 differing lines, measured).
@@ -1044,10 +1505,7 @@ void DrMdoCtlNom::updateAfterImage() {
     unknown218 = nullptr;
   }
   if (unknown220[DrMan::s_nDblMemIdx] != nullptr) {
-    if (unknown218 != nullptr) {
-      delete unknown218;
-      unknown218 = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown218);
     unknown218 = unknown220[DrMan::s_nDblMemIdx];
     unknown220[DrMan::s_nDblMemIdx] = nullptr;
   }
@@ -1073,10 +1531,7 @@ void DrMdoCtlNom::releaseAfterImage() {
   if (unknown220[DrMan::s_nDblMemIdx] != nullptr) {
     unknown220[DrMan::s_nDblMemIdx]->releaseCall();
   }
-  if (unknown220[DrMan::s_nDblStockIdx] != nullptr) {
-    delete unknown220[DrMan::s_nDblStockIdx];
-    unknown220[DrMan::s_nDblStockIdx] = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown220[DrMan::s_nDblStockIdx]);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -1129,6 +1584,95 @@ void DrMdoCtlNom::thicknessRender(bool isFirst) {
         }
         list = &unknown198[next - 1];
       }
+    }
+  }
+}
+
+void DrMdoCtlNom::createShadowRenderList(bool isFirst) {
+  if (unknownfc & unknown027_8) {
+    return;
+  }
+  if ((unknown168 & 0x30) != 0x20) {
+    return;
+  }
+  DrPixlShadowMan *shadowMan = m_drMan->m_drPixlMan->unknown7f0->m_drPixlShadowMan;
+  if (!(unknownfc & unknown027_0)) {
+    return;
+  }
+  if (unknowne0 <= 0.2f) {
+    return;
+  }
+  if (unknown1a != 0) {
+    shadowMan->setAddObjPos(m_center, m_length);
+  } else {
+    unknownf8 |= m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->clipDirShadowChk(m_center, m_length, isFirst);
+    if (unknownf8 != 0) {
+      if (shadowMan->setAddObjPos(m_center, m_length)) {
+        unknownf8 |= unknown028_31;
+      }
+    }
+    if (!(unknownfc & unknown027_20)) {
+      if (m_length <= 20.0f) {
+        unknownf8 &= ~unknown028_13;
+      }
+      if (m_length <= 2.0f) {
+        unknownf8 &= ~unknown028_12;
+      }
+    } else {
+      unknownf8 &= ~(unknown028_12 | unknown028_13);
+      if (!isFirst) {
+        unknownf8 &= ~(unknown028_11 | unknown028_12 | unknown028_13);
+      }
+    }
+    if ((unknownf8 & (unknown028_11 | unknown028_12 | unknown028_13)) != 0 && !isFirst) {
+      unknownf8 |= unknown028_28;
+    }
+  }
+  if (shadowMan->setSptCalcPos(m_center, m_length)) {
+    unknown168 |= 0x40;
+  }
+}
+
+void DrMdoSmlShadowObj::setNodeInfo(f32, const mm::Mat44 *matrices, int, const mm::Mat44 &viewMatrix, const DrCalcViewWork *viewWork) {
+  const unknown002 *header = unknown10;
+  unknown28 &= ~FLAG_UNKNOWN_0;
+  const u32 nodeOfs = header->unknown04;
+  // The game reads unknown10 a second time here, after the flag store.
+  const unknown964 *node = reinterpret_cast<const unknown964 *>(reinterpret_cast<size_t>(unknown10) + nodeOfs);
+  int size = header->unknown00 * 0x30;
+  size += (32 - size % 32) % 32;
+  memset(unknown18, 0, size);
+  for (int i = 0; i < static_cast<s32>(unknown10->unknown00); i++, node++) {
+    mm::Vec3 center;
+    mm::Mat44 matrix;
+    matrix.unknown009(matrices[node->unknown02], viewMatrix);
+    mm::Vec3 position = matrix.unknown004();
+    mm::Vec3 axis = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
+    f32 scale = axis.unknown007();
+    f32 radius = scale * node->unknown14;
+    f32 offset = scale * (node->unknown10 + node->unknown08);
+    mm::Vec3 shift = mm::Vec3(0.0f, -1.0f, 0.0f) * offset;
+    center = shift;
+    center += position;
+    mm::Vec3 delta = center - viewWork->unknown400;
+    f32 distance = delta.unknown005(delta);
+    f32 extent = scale * node->unknown08;
+    if (!(radius * radius < distance) && viewWork->m_drCalcClipWorkViewPlane.clipTest(center, offset)) {
+      unknown28 |= DrMdoSmlShadowObj::FLAG_UNKNOWN_0;
+      mm::Vec3 relative = position - viewWork->unknown400;
+      mm::Vec3 viewPosition = mm::unknown019(viewWork->unknown40, relative);
+      mm::Vec3 viewShift = mm::unknown019(viewWork->unknown40, shift);
+      f32 inner = radius * 0.85f;
+      if (distance > inner * inner) {
+        unknown20[i].unknown2c = (1.0f - (sqrtf(distance) - inner) / (radius - inner)) * node->unknown0c;
+      } else {
+        unknown20[i].unknown2c = node->unknown0c;
+      }
+      unknown20[i].unknown20 |= 1;
+      unknown20[i].unknown24 = extent;
+      unknown20[i].unknown28 = offset;
+      unknown20[i].unknown00 = viewPosition;
+      unknown20[i].unknown10 = viewShift;
     }
   }
 }

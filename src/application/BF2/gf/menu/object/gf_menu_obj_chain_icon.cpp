@@ -13,7 +13,6 @@
 #include "gf/object/gf_obj_acc.h"
 #include "mm_math/mm_vec3.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -37,11 +36,7 @@ void GfMenuObjChainIcon::initialize() {
 // __LINE__ must be 78 as in the original file: it is the line argument of operator new.
 #line 78
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
   }
   ui::UIObjectAcc(unknown18).setTerm();
   GfMenuObject::initialize();

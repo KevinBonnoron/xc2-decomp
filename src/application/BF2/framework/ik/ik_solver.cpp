@@ -4,7 +4,8 @@
 #include "framework/reference_frame.h"
 #include "fw/fw_update_info.h"
 #include "mm_mtl/intrusive_ptr.h" // IWYU pragma: keep
-#include "mm_mtl/vector.h"        // IWYU pragma: keep
+#include "mm_mtl/reference_object.h"
+#include "mm_mtl/vector.h" // IWYU pragma: keep
 
 namespace fw {
 
@@ -12,10 +13,7 @@ IkSolver::IkSolver() : unknown18(nullptr) {}
 
 void IkSolver::unbind() {
   unknown10 = nullptr;
-  if (unknown18 != nullptr) {
-    unknown18->release();
-    unknown18 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown18);
 }
 
 IkSolver::~IkSolver() { unbind(); }

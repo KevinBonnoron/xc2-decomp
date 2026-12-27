@@ -43,11 +43,7 @@ void StateFieldBigJump::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   unknown20 = __builtin_fmaxf((unknown28 - sqrtf(speedSquared - rise)) / gravity, 0.0f);
   unknown24 = __builtin_fmaxf((unknown28 + sqrtf(unknown28 * unknown28 - rise)) / gravity, 0.0f);
   unknown40 = property->unknown160.unknown10;
-  f32 scale = 1.0f / sqrtf(unknown40.x * unknown40.x + unknown40.y * unknown40.y + unknown40.z * unknown40.z + unknown40.w * unknown40.w);
-  unknown40.x = unknown40.x * scale;
-  unknown40.y = scale * unknown40.y;
-  unknown40.z = scale * unknown40.z;
-  unknown40.w = scale * unknown40.w;
+  unknown40.unknown013();
   f32 angle = info->unknown20 * 0.5f;
   unknown50.unknown001(angle);
   GfComAsm *comAsm = behavior->unknown08->getComponent<GfComAsm>();

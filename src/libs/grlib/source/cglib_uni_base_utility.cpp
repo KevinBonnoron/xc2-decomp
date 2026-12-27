@@ -105,7 +105,8 @@ void ShdMat44TransposeMat44Array(f32 *destination, const mm::Mat44 *source, int 
 
 void ShdF32SetF32Array(f32 *destination, const f32 *source, int count) {
   for (int i = 0; i < count; i++) {
-    destination[i] = source[i];
+    f32 &destinationElement = destination[i];
+    destinationElement = source[i];
   }
 }
 
@@ -318,6 +319,12 @@ void CGLibUniBaseUtility::setF32SetVec3(u32 offset, const f32 *source) {
 void CGLibUniBaseUtility::setF32SetVec4(u32 offset, const f32 *source) {
   if (offset != 0xffffffff) {
     ShdF32SetVec4(reinterpret_cast<f32 *>(getBuff() + offset), source);
+  }
+}
+
+void CGLibUniBaseUtility::setF32SetVec4Array(u32 offset, const f32 *source, int count) {
+  if (offset != 0xffffffff) {
+    ShdF32SetF32Array(reinterpret_cast<f32 *>(getBuff() + offset), source, count * 4);
   }
 }
 

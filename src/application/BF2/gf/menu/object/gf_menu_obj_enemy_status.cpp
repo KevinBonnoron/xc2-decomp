@@ -20,7 +20,6 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -98,11 +97,7 @@ void GfMenuObjEnemyStatus::initialize() {
 // __LINE__ must be 102 as in the original file: it is the line argument of operator new.
 #line 102
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
   }
   {
     ui::UIObjectAcc img(acc.searchChild("IMG_bg"));
@@ -137,11 +132,7 @@ void GfMenuObjEnemyStatus::initialize() {
 // __LINE__ must be 178 as in the original file: it is the line argument of operator new.
 #line 178
     ElemListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ElemListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(elem.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(elem, listener);
     unknown015(this, GfMenuGfObjAdapter::create(elem.unknown10, 0x14, unknown020, true));
     addDispEventCondition(elem.unknown10, nullptr, 1, 0, false);
     unknown015(this, GfMenuGfObjAdapter::create(elem.searchChild("TXT_elem_eff"), 10, unknown020, true));

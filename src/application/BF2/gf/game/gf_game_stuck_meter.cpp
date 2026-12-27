@@ -1,7 +1,5 @@
 #include "gf/game/gf_game_stuck_meter.h"
 
-#include <math.h>
-
 #include "framework/coli/coli_object.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
@@ -43,9 +41,6 @@ void GfGameDepopMeter::update(f32 deltaTime) {
   fw::ColiCheckConfig config;
   config.unknown14 = true;
   config.unknown10 = 2;
-  config.unknown0c = 0.0f;
-  config.unknown08 = 0.0f;
-  config.unknown15 = false;
   config.unknown04 = 7;
   config.unknown00 = 9;
   fw::TColiCheckResult<256> result;
@@ -191,17 +186,17 @@ void GfGameStuckMeter::update(f32 deltaTime) {
     const fw::unknown134 *shape = base != nullptr && base->unknown00 == fw::unknown031::TYPE_UNKNOWN_3 ? static_cast<const fw::unknown134 *>(base) : nullptr;
     if (isStuck()) {
       if (shape != nullptr) {
-        f32 radius = shape->unknown04 * 0.99f <= 0.05f ? 0.05f : shape->unknown04 * 0.99f;
-        f32 height = shape->unknown08 * 0.99f <= 0.05f ? 0.05f : shape->unknown08 * 0.99f;
-        coli->resetCharacter(radius, height);
+        f32 height = shape->unknown04 * 0.99f <= 0.05f ? 0.05f : shape->unknown04 * 0.99f;
+        f32 radius = shape->unknown08 * 0.99f <= 0.05f ? 0.05f : shape->unknown08 * 0.99f;
+        coli->resetCharacter(height, radius);
       } else {
         coli->unknowne0 = coli->unknowne0 * 0.99f <= 0.05f ? 0.05f : coli->unknowne0 * 0.99f;
       }
     } else if (isRestore) {
       if (shape != nullptr) {
-        f32 radius = unknown18 < shape->unknown04 * 1.1f ? unknown18 : shape->unknown04 * 1.1f;
-        f32 height = unknown1c < shape->unknown08 * 1.1f ? unknown1c : shape->unknown08 * 1.1f;
-        coli->resetCharacter(radius, height);
+        f32 height = unknown18 < shape->unknown04 * 1.1f ? unknown18 : shape->unknown04 * 1.1f;
+        f32 radius = unknown1c < shape->unknown08 * 1.1f ? unknown1c : shape->unknown08 * 1.1f;
+        coli->resetCharacter(height, radius);
       } else {
         f32 scale = coli->unknowne0 * 1.1f;
         coli->unknowne0 = unknown20 < scale ? unknown20 : scale;
@@ -220,7 +215,7 @@ bool GfGameStuckMeter::checkStuck(f32 deltaTime) {
   if (m_createInfo.unknown08->unknown30 == fw::COLI_TYPE_UNKNOWN_1) {
     const mm::Vec3 &dir = static_cast<fw::ColiMoveObject *>(m_createInfo.unknown08)->m_dir;
     mm::Vec3 direction(dir.x, 0.0f, dir.z);
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     if (length > 1e-6f) {
       const mm::Mat44 &matrix = m_createInfo.unknown08->getMatrix();
       mm::Vec3 position(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
@@ -230,10 +225,10 @@ bool GfGameStuckMeter::checkStuck(f32 deltaTime) {
       unknown40 = average;
       const mm::Vec3 &moveDir = static_cast<fw::ColiMoveObject *>(m_createInfo.unknown08)->m_dir;
       mm::Vec3 delta = unknown30 - position;
-      bool isForward = !(delta.x * moveDir.x + delta.y * moveDir.y + delta.z * moveDir.z < 0.0f);
+      bool isForward = !(delta.unknown005(moveDir) < 0.0f);
       if (isForward) {
         mm::Vec3 move = average - last;
-        return move.x * move.x + move.y * move.y + move.z * move.z < deltaTime * deltaTime * m_createInfo.unknown10;
+        return move.unknown005(move) < deltaTime * deltaTime * m_createInfo.unknown10;
       }
       return true;
     }

@@ -1,6 +1,6 @@
 #include "event/agelog_manager.h"
 
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/dev_graph.h"
 #include "ml/time_util.h"
 #include "mm_math/mm_col4.h"

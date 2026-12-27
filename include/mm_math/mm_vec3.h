@@ -10,6 +10,8 @@ inline bool isValidFloat(f32 value) {
   return bits != 0xcccccccc && (bits & 0x7f800000) != 0x7f800000;
 }
 
+struct Vec3NA;
+
 struct alignas(16) Vec3 {
   static const Vec3 zero;  // Name from the game symbol _ZN2mm4Vec34zeroE; also in torna and xc1de.
   static const Vec3 unit;  // Name from the game symbol _ZN2mm4Vec34unitE; also in torna and xc1de.
@@ -33,6 +35,8 @@ struct alignas(16) Vec3 {
     return *this;
   }
 
+  Vec3 &operator=(const Vec3NA &vector);
+
   Vec3 &operator=(Vec3 &&vector) {
     if (this != &vector) {
       x = vector.x;
@@ -46,6 +50,7 @@ struct alignas(16) Vec3 {
 
   Vec3 operator-(const Vec3 &vector) const { return Vec3(x - vector.x, y - vector.y, z - vector.z); }
 
+  Vec3 operator-() const { return Vec3(-x, -y, -z); }
   Vec3 operator*(f32 scale) const { return Vec3(x * scale, y * scale, z * scale); }
 
   Vec3 &operator+=(const Vec3 &vector) {
@@ -119,6 +124,18 @@ struct alignas(16) Vec3 {
   // the expression (x, y, z of both operands) and the sums keep the order left to right.
   f32 unknown005(const Vec3 &vector) const { return x * vector.x + y * vector.y + z * vector.z; }
 
+  // Inferred role: length of the vector; original name unknown.
+  // Evidence: the same sqrtf of the three squares, x, y and z in this order, is inlined throughout the game's code.
+  f32 unknown007() const { return sqrtf(x * x + y * y + z * z); }
+
+  // Inferred role: length of the vector on the xz plane; original name unknown.
+  // Evidence: the same sqrtf of the two squares, x then z, is inlined in the pitch and distance computations of the game's code.
+  f32 unknown008() const { return sqrtf(x * x + z * z); }
+
+  // Inferred role: true when every component is within 1e-6 of the one of vector; original name unknown.
+  // Evidence: inlined in gf::ChainAttackCameraEntity::setPoint (1.0.0: 0x71001d2920); the difference of the two vectors tested with unknown003 gives 326 instructions against 334.
+  bool unknown009(const Vec3 &vector) const { return fabsf(x - vector.x) <= 0.000001f && fabsf(y - vector.y) <= 0.000001f && fabsf(z - vector.z) <= 0.000001f; }
+
   // Inferred role: normalizes through a temporary assigned from `zero` directly, zero when shorter than 1e-6; original name unknown.
   // Evidence: inlined three times in ml::DrPixlPostObj::getLightMatrix (1.0.0: 0x7100852a1c); unknown002's `Vec3(zero)` copy changes the order of the phis and the operands of the
   // following cross product there (2 rows).
@@ -139,5 +156,9 @@ struct alignas(16) Vec3 {
   f32 y;
   f32 z;
 };
+
+// Scales a copy in place. Evidence: gf::GfComBehaviorPc::integrateMoveNormal (1.0.0: 0x7100568128); operator* leaves the debug values of its constructor's parameters on the products, which moves
+// the z product to another register.
+inline Vec3 operator*(f32 scale, const Vec3 &vector) { return Vec3(vector) *= scale; }
 
 } // namespace mm

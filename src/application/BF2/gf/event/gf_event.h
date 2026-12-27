@@ -241,6 +241,14 @@ public:
     }
   }
 
+  // Inferred role: calls gevMapjump on every callback; original name unknown.
+  static void unknown003(GEV event, const MapjumpCallbackInfo &info) {
+    GfEvent *gfEvent = get();
+    for (size_t i = 0; i < gfEvent->unknown08.size(); i++) {
+      gfEvent->unknown08[i]->gevMapjump(event, info);
+    }
+  }
+
 private:
   mm::mtl::FixedQueue<IGfEvent *, CALLBACK_UNKNOWN_32> unknown08; // Inferred role: callbacks; original member name unknown.
   bool unknown118;                                                // Inferred role: initialized; original member name unknown.

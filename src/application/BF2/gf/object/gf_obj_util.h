@@ -42,6 +42,7 @@ enum {
   OBJ_FLAG_UNKNOWN_1 = 1,     // Inferred role: obj flag disp changed; original name unknown.
   OBJ_FLAG_UNKNOWN_2 = 2,     // Inferred role: obj flag clip; original name unknown.
   OBJ_FLAG_UNKNOWN_3 = 3,     // Inferred role: obj flag gpu clip; original name unknown.
+  OBJ_FLAG_UNKNOWN_4 = 4,     // Inferred role: obj flag reapply display and clip once; original name unknown.
   OBJ_FLAG_UNKNOWN_5 = 5,     // Inferred role: obj flag reload; original name unknown.
   OBJ_FLAG_UNKNOWN_6 = 6,     // Inferred role: obj flag rebuild; original name unknown.
   OBJ_FLAG_UNKNOWN_8 = 8,     // Inferred role: obj flag loaded wait; original name unknown.
@@ -58,6 +59,7 @@ enum {
   OBJ_FLAG_UNKNOWN_19 = 0x13, // Inferred role: obj flag updated; original name unknown.
   OBJ_FLAG_UNKNOWN_20 = 0x14, // Inferred role: obj flag volume fade for user; original name unknown.
   OBJ_FLAG_UNKNOWN_21 = 0x15, // Inferred role: obj flag talking; original name unknown.
+  OBJ_FLAG_UNKNOWN_22 = 0x16, // Inferred role: obj flag render camera fade; original name unknown.
   OBJ_FLAG_UNKNOWN_23 = 0x17, // Inferred role: set by enemies leaving the battle state; original name unknown.
   OBJ_FLAG_UNKNOWN_24 = 0x18, // Inferred role: obj flag tool mode; original name unknown.
   OBJ_FLAG_UNKNOWN_26 = 0x1a, // Inferred role: obj flag loaded wait block; original name unknown.

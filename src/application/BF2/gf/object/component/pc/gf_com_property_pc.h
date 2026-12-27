@@ -1,5 +1,4 @@
 #pragma once
-#include <math.h>
 #include <stddef.h>
 
 #include "anm/anm_qs_transform.h"
@@ -20,6 +19,8 @@ class MessageObject;
 } // namespace fw
 
 namespace mm {
+struct Mat44;
+
 namespace mtl {
 class RTTI;
 } // namespace mtl
@@ -74,6 +75,13 @@ public:
     mm::mtl::unknown027<32> unknown08; // Inferred role: flags; original member name unknown.
   };
 
+  struct SetupInfo {
+    u32 unknown00;  // Inferred role: player id; original member name unknown.
+    u32 unknown04;  // Inferred role: value copied into unknown3c; original member name unknown.
+    f32 unknown08;  // Inferred role: head height; original member name unknown.
+    bool unknown0c; // Inferred role: value of two flags; original member name unknown.
+  };
+
   static mm::mtl::RTTI m_rtti;
 
   GfComPropertyPc();
@@ -86,10 +94,20 @@ public:
   const fw::Transform &getLocomotion() const;
   void setPadControl(bool padControl);
   void resetParams();
+  void setup(const SetupInfo &info);
   void cleanup();
   void writeBack();
   void setLocomotion(const anm::QsTransform &locomotion);
+  void setViewMtx(const mm::Mat44 &view);
   void syncDirection();
+  // Inferred role: sets the flag unknown110_4; original name unknown. The bool parameter gives the game's csel, a bitfield assignment gives bfi.
+  void unknown011(bool isOn) {
+    if (isOn) {
+      unknown110_4 = true;
+    } else {
+      unknown110_4 = false;
+    }
+  }
   void updateWorldDirs();
   void procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObjectGetVelocity &message);
   void setEnvSensorCheckFlags(u32 flags, bool isEnable);
@@ -131,7 +149,7 @@ public:
   // Inferred role: moving, from the velocity or the value at 0xc0 (shared by gf::pc::isMainPcMove and isBuddyPcMove); original
   // name unknown.
   bool unknown002() const {
-    if (unknown80.x * unknown80.x + unknown80.y * unknown80.y + unknown80.z * unknown80.z > 0.0f) {
+    if (unknown80.unknown005(unknown80) > 0.0f) {
       return true;
     }
 
@@ -150,6 +168,13 @@ public:
   // StateFieldWaterIdleTurn and the leave of the two idle turn states); original name unknown.
   void unknown007() {
     unknown80 = mm::Vec3::zero;
+    unknown94 = 0.0f;
+  }
+
+  // Inferred role: as unknown007, and zeroes the vertical speed (shared by the enter of the field states which stop the character); original name unknown.
+  void unknown012() {
+    unknown80 = mm::Vec3::zero;
+    unknown90 = 0.0f;
     unknown94 = 0.0f;
   }
 
@@ -291,7 +316,7 @@ static_assert(offsetof(GfComPropertyPc, m_battleProperty) == 0x470, "");
 // game inlines it into each.
 static inline void unknown008(const GfComPropertyPc &property, mm::Vec3 &direction) {
   direction = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown003()) {
     direction.unknown001();
   } else {
     direction = property.unknown1f0;

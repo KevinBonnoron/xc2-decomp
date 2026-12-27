@@ -338,11 +338,10 @@ void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatri
   uniform[2] = depth;
 }
 
-// 0x710090ca0c, the inverse of the screen scaled matrix; the game's copy has no caller (LayerObjTopMaskObj::applyParams inlines one, not
-// reconstructed yet). `u0` and `u1` follow decisions 44 and 57: the same function with the products stored directly has the same IR and the same machine
-// code up to the A57 FP anti-dependency breaker (`-mllvm -print-after-all`, first difference in that pass, 2026-12-05), where the DBG_VALUE of a named product
-// makes the fnmul of -b take the game's s16 (with `-g0` the named form fails exactly as the unnamed one: 14 rows); the other four stores need no local (the
-// forms with a local for them also match).
+// 0x710090ca0c, the inverse of the screen scaled matrix; the game's copy has no caller (LayerObjTopMaskObj::applyParams inlines one).
+// The stored products follow decisions 44 and 57: with them stored directly the IR and the machine code are the same up to the A57 FP anti-dependency
+// breaker, where the DBG_VALUE of a named product decides a register. `u0` and `u1` matter for this copy (14 rows without them); `u3`, `u4`, `u5` and
+// `u7` for the copy inlined in applyParams (2 rows with any of them missing).
 void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatrix &matrix) {
   LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
   f32 a = matrix.unknown08 * shader->unknown564;
@@ -358,10 +357,14 @@ void LayerObjUtil::updatePosMatrixUniformBlock(f32 *uniform, const LayerResMatri
   uniform[0] = u0;
   f32 u1 = -b * inv;
   uniform[1] = u1;
-  uniform[3] = pz * inv;
-  uniform[4] = -c * inv;
-  uniform[5] = a * inv;
-  uniform[7] = sz * inv;
+  f32 u3 = pz * inv;
+  uniform[3] = u3;
+  f32 u4 = -c * inv;
+  uniform[4] = u4;
+  f32 u5 = a * inv;
+  uniform[5] = u5;
+  f32 u7 = sz * inv;
+  uniform[7] = u7;
   uniform[2] = 0.0f;
   uniform[6] = 0.0f;
 }

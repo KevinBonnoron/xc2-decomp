@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "anm/anm_asm_listener.h"
 #include "framework/message/message_object.h"
 #include "framework/object/updatable_object.h"
 #include "framework/sound/sound_manager.h"
@@ -212,21 +213,8 @@ u32 GfComSound::flush() {
     for (; it != end; ++it) {
       SoundInfo &info = *it;
       if (info.unknown28.get() != nullptr && info.unknown70) {
-        // The rotation of the offset is written out (1.0.0: 0x710057ef64-0x710057f01c: the loads of the quaternion and the offset, the four temporaries, the three stored components), the
-        // same statements as mm::unknown010. Measured against the game: `position = q.rotate(offset)` has the 194 instructions and 51 differing lines; `position = offset;
-        // mm::unknown010(q, position)` 194 instructions and 22 differing lines (a helper is simplified before it is inlined, which changes the order of the operands of the products),
-        // and `mm::Vec3 position = offset` before the call 200 instructions. The result is declared before the four temporaries: declared after them (just before the three stores) 4
-        // lines differ in operand order; before or after the quaternion and the offset it matches.
         mm::Vec3 position;
-        const mm::Quat &q = unknown08->getComponent<GfComTransform>()->unknown001()->getSyncedWorldTransform().unknown10;
-        const mm::Vec3 &v = info.unknown60;
-        f32 tx = q.y * v.z - q.z * v.y + q.w * v.x;
-        f32 ty = q.z * v.x - v.z * q.x + v.y * q.w;
-        f32 tz = v.y * q.x - q.y * v.x + v.z * q.w;
-        f32 tw = -v.x * q.x - q.y * v.y - v.z * q.z;
-        position.x = -(q.z * ty) + q.y * tz - q.x * tw + q.w * tx;
-        position.y = -(q.x * tz) + q.z * tx - q.y * tw + q.w * ty;
-        position.z = -(q.y * tx) + q.x * ty - q.z * tw + q.w * tz;
+        unknown08->getComponent<GfComTransform>()->unknown001()->getSyncedWorldTransform().unknown10.unknown006(info.unknown60, position);
         position += info.unknown28->getSyncedWorldTransform().unknown00;
         manager->setPos(info.unknown00, position);
         if (!manager->isLoop(info.unknown00)) {
@@ -246,6 +234,19 @@ u32 unknown003(GfComSound *sound, const char *name, f32 volume, bool isWithoutSl
   fw::SoundCategory category = isWithoutSlow ? GfObjUtil::getSoundCategoryWithoutSlow(handle) : GfObjUtil::getSoundCategoryNormal(handle);
   return fw::SoundResSourceManager::playSe(name, volume, sound->m_soundVariableTable, category, sound->unknown130);
 }
+
+// Inferred type: the record a "sound" annotation points to; original name unknown.
+struct unknown004 {
+  u8 _00[0x08 - 0x00];
+  s32 unknown08; // Inferred role: kind, 0 plays and 1 stops.
+  u8 _0c[0x10 - 0x0c];
+  const char *unknown10; // Inferred role: sound name.
+  f32 unknown18;         // Inferred role: volume.
+  s32 unknown1c;         // Inferred role: play type, bone and 2D sounds.
+  const char *unknown20; // Inferred role: bone name.
+  u8 _28[0x30 - 0x28];
+  mm::Vec3 unknown30; // Inferred role: offset.
+};
 
 } // namespace
 
@@ -306,6 +307,35 @@ bool GfComSound::playSe2D(const char *name, f32 volume, bool isWithoutSlow, bool
   info.unknown70 = false;
   unknown30.push_back(info);
   return true;
+}
+
+void GfComSound::callbackAnimImpl(const CallBackCache &cache) {
+  const anm::AsmAnnotetion *annotation = cache.unknown08;
+  if (annotation->unknown08 != 4) {
+    return;
+  }
+  const unknown004 *sound = static_cast<const unknown004 *>(annotation->unknown10_ptr);
+  if (unknown128 != nullptr && !unknown128(this, sound)) {
+    return;
+  }
+  switch (sound->unknown08) {
+  case 0:
+    switch (sound->unknown1c) {
+    case 0:
+      playSe(sound->unknown10, sound->unknown18, sound->unknown30, false);
+      break;
+    case 1:
+      playSeBone(sound->unknown10, sound->unknown20, sound->unknown18, sound->unknown30, false);
+      break;
+    case 2:
+      playSe2D(sound->unknown10, sound->unknown18, false, false);
+      break;
+    }
+    break;
+  case 1:
+    stopSe(sound->unknown10);
+    break;
+  }
 }
 
 bool GfComSound::recieveMessage(fw::MessageObject *sender, fw::Message &message) {

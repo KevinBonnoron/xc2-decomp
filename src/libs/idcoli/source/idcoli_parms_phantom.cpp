@@ -12,8 +12,8 @@ void IDColiParmsPhantom::createSphere(f32 radius) {
   m_phantom->unknown1c |= IDColiObj::UPDATE_UNKNOWN_5;
 }
 
-void IDColiParmsPhantom::createCapsule(f32 radius, f32 height) {
-  m_phantom->m_size = mm::Vec3(height, radius, height);
+void IDColiParmsPhantom::createCapsule(f32 height, f32 radius) {
+  m_phantom->m_size = mm::Vec3(radius, height, radius);
   m_phantom->unknownc0 = SHAPE_TYPE_UNKNOWN_2;
   m_phantom->unknown1c |= IDColiObj::UPDATE_UNKNOWN_5;
 }
@@ -24,8 +24,8 @@ void IDColiParmsPhantom::createBox(const mm::Vec3 &size) {
   m_phantom->unknown1c |= IDColiObj::UPDATE_UNKNOWN_5;
 }
 
-void IDColiParmsPhantom::createCharacter(f32 radius, f32 height) {
-  m_phantom->m_size = mm::Vec3(height, radius, height);
+void IDColiParmsPhantom::createCharacter(f32 height, f32 radius) {
+  m_phantom->m_size = mm::Vec3(radius, height, radius);
   m_phantom->unknownc0 = SHAPE_TYPE_UNKNOWN_3;
   m_phantom->unknown1c |= IDColiObj::UPDATE_UNKNOWN_5;
 }

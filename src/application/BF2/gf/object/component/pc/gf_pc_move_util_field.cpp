@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "framework/object/updatable_object.h"
 #include "fw/fw_param_manager.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/behavior/movement/gf_move_brake.h"
@@ -11,11 +12,14 @@
 #include "gf/object/component/behavior/movement/gf_move_water_rise.h"
 #include "gf/object/component/behavior/movement/gf_move_water_sink.h"
 #include "gf/object/component/pc/field/gf_pc_param_field.h"
+#include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_property_field.h"
+#include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/component/pc/gf_pc_state_util_field.h"
 #include "gf/object/component/pc/param/gf_pc_param.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
 
@@ -87,7 +91,7 @@ void setMoveRunPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *pac
   property.unknown2d0.isUnit();
   packet->unknown30 = property.unknown2b0 * inputY + property.unknown2d0 * inputX;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 power = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown20 = __builtin_fmaxf(power - fieldParam->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - fieldParam->accelThreshold, 0.0001f);
     packet->unknown30 = packet->unknown30 * (1.0f / power);
@@ -129,10 +133,11 @@ void MoveUtilField::updateBrake(const fw::UpdateInfo &info, GfComPropertyPc &pro
   property.unknown80 = packet.unknown00;
 }
 
-void MoveUtilField::updateMoveTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) {
+// Inferred role: turns towards a direction with one of the move params (shared by updateMoveTurn, updateMoveWalkTurn and updateMoveWaterTurn); original name unknown.
+static inline void unknown001(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction, u32 paramIndex) {
   GfMoveTurnControler::Packet packet;
   packet.unknown00 = property.unknown94;
-  packet.m_paramAdapter = property.m_propertyField.unknown004(4);
+  packet.m_paramAdapter = property.m_propertyField.unknown004(paramIndex);
   packet.unknown10 = direction;
   packet.unknown20 = property.unknown1e0;
   GfMoveTurnControler controler;
@@ -140,16 +145,9 @@ void MoveUtilField::updateMoveTurn(const fw::UpdateInfo &info, GfComPropertyPc &
   property.unknown94 = packet.unknown00;
 }
 
-void MoveUtilField::updateMoveWalkTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) {
-  GfMoveTurnControler::Packet packet;
-  packet.unknown00 = property.unknown94;
-  packet.m_paramAdapter = property.m_propertyField.unknown004(5);
-  packet.unknown10 = direction;
-  packet.unknown20 = property.unknown1e0;
-  GfMoveTurnControler controler;
-  controler.update(info, packet);
-  property.unknown94 = packet.unknown00;
-}
+void MoveUtilField::updateMoveTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) { unknown001(info, property, direction, 4); }
+
+void MoveUtilField::updateMoveWalkTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) { unknown001(info, property, direction, 5); }
 
 void MoveUtilField::updateMoveJump(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   GfMoveJumpControler controler;
@@ -166,7 +164,7 @@ void setMoveJumpPacket(GfComPropertyPc &property, GfMoveJumpControler::Packet *p
   packet->m_paramAdapter = property.m_propertyField.unknown004(6);
   packet->unknown30 = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 inverse = 1.0f / length;
     packet->unknown20 = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown30 *= inverse;
@@ -186,7 +184,7 @@ void MoveUtilField::updateMoveJumpBack(const fw::UpdateInfo &info, GfComProperty
   if (fabsf(input.x) <= 0.000001f && fabsf(input.y) <= 0.000001f && fabsf(input.z) <= 0.000001f) {
     packet.unknown18 = 0.0f;
   } else {
-    f32 length = sqrtf(input.x * input.x + input.y * input.y + input.z * input.z);
+    f32 length = input.unknown007();
     packet.unknown18 = mm::clamp(length, 0.0f, 1.0f);
   }
   packet.unknown20 = property.unknown1e0;
@@ -198,9 +196,9 @@ void MoveUtilField::updateMoveJumpBack(const fw::UpdateInfo &info, GfComProperty
 void MoveUtilField::updateLandBrake(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   const GfMoveRunControler::Param *param = static_cast<const GfMoveRunControler::Param *>(property.m_propertyField.unknown08->unknown10[3].param);
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  f32 ratio = __builtin_fmaxf(input.x * property.unknown1e0.x + input.y * property.unknown1e0.y + input.z * property.unknown1e0.z, 0.0f);
+  f32 ratio = __builtin_fmaxf(input.unknown005(property.unknown1e0), 0.0f);
   f32 limit = param->velocityMin + (param->velocityMax - param->velocityMin) * ratio;
-  f32 speed = sqrtf(property.unknown80.x * property.unknown80.x + property.unknown80.y * property.unknown80.y + property.unknown80.z * property.unknown80.z);
+  f32 speed = property.unknown80.unknown007();
   if (speed > limit) {
     speed = limit;
   }
@@ -233,7 +231,7 @@ void setMoveSwimPacket(GfComPropertyPc &property, GfMoveRunControler::Packet *pa
   const FieldParam *param = property.m_propertyField.unknown006();
   packet->unknown30 = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 power = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown20 = __builtin_fmaxf(power - param->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - param->accelThreshold, 0.0001f);
     packet->unknown30 = packet->unknown30 * (1.0f / power);
@@ -259,16 +257,7 @@ void MoveUtilField::updateMoveSwim(const fw::UpdateInfo &info, GfComPropertyPc &
   property.unknown94 = packet.unknown10;
 }
 
-void MoveUtilField::updateMoveWaterTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) {
-  GfMoveTurnControler::Packet packet;
-  packet.unknown00 = property.unknown94;
-  packet.m_paramAdapter = property.m_propertyField.unknown004(11);
-  packet.unknown10 = direction;
-  packet.unknown20 = property.unknown1e0;
-  GfMoveTurnControler controler;
-  controler.update(info, packet);
-  property.unknown94 = packet.unknown00;
-}
+void MoveUtilField::updateMoveWaterTurn(const fw::UpdateInfo &info, GfComPropertyPc &property, const mm::Vec3 &direction) { unknown001(info, property, direction, 11); }
 
 void MoveUtilField::updateMoveWaterSink(const fw::UpdateInfo &info, GfComPropertyPc &property) {
   GfMoveWaterSinkControler controler;
@@ -320,7 +309,7 @@ void setMoveSlidePacket(GfComPropertyPc &property, const SlideParam &param, GfMo
   property.unknown2d0.isUnit();
   packet->unknown30 = property.unknown2b0 * inputY + property.unknown2d0 * inputX;
   if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
-    f32 length = sqrtf(packet->unknown30.x * packet->unknown30.x + packet->unknown30.y * packet->unknown30.y + packet->unknown30.z * packet->unknown30.z);
+    f32 length = packet->unknown30.unknown007();
     f32 power = mm::clamp(length, 0.0f, 1.0f);
     packet->unknown20 = __builtin_fmaxf(power - fieldParam->accelThreshold, 0.0f) / __builtin_fmaxf(1.0f - fieldParam->accelThreshold, 0.0001f);
     packet->unknown30 = packet->unknown30 * (1.0f / power);
@@ -342,6 +331,55 @@ void MoveUtilField::updateMoveSlide(const fw::UpdateInfo &info, GfComPropertyPc 
   controler.update(info, packet);
   property.unknown80 = packet.unknown00;
   property.unknown94 = packet.unknown10;
+}
+
+// The up and side directions are projected on the wall with `+= normal * -dot`; `v - normal * dot` keeps the z product in another register (4 rows).
+void MoveUtilField::updateMoveWall(const fw::UpdateInfo &, GfComPropertyPc &property) {
+  GfPropertyField::WALL_MOVE_MODE mode = property.m_propertyField.unknown14;
+  mm::Vec3 velocity = mm::Vec3::zero;
+  const mm::Vec3 &normal = StateUtil::getClimbWallInfo(*property.unknown08->getComponent<GfComBehaviorPc>())->unknown00.normal;
+  const WallMoveParam *param = property.m_propertyField.unknown004(16).get<WallMoveParam>();
+
+  mm::Vec3 up = property.unknown290;
+  up += normal * -up.unknown005(normal);
+  if (!up.unknown003()) {
+    up.unknown001();
+  }
+  mm::Vec3 side = property.unknown2d0;
+  side += normal * -side.unknown005(normal);
+  if (!side.unknown003()) {
+    side.unknown001();
+  }
+
+  switch (mode) {
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_0:
+    velocity = up * param->upSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_1:
+    velocity = up * param->upSpeed + side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_2:
+    velocity = side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_3:
+    velocity = -up * param->downSpeed + side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_4:
+    velocity = -up * param->downSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_5:
+    velocity = -up * param->downSpeed - side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_6:
+    velocity = -side * param->sideSpeed;
+    break;
+  case GfPropertyField::WALL_MOVE_MODE_UNKNOWN_7:
+    velocity = up * param->upSpeed - side * param->sideSpeed;
+    break;
+  default:
+    break;
+  }
+  property.unknown80 = velocity;
 }
 
 } // namespace pc

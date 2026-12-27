@@ -1,9 +1,10 @@
 #include "dr/dr_environment_anim.h"
 
+#include "dr/dr_anm_hermite.h"
 #include "dr/dr_fog_obj_gbl.h"
 #include "dr/dr_light_obj.h"
-#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace ml {
@@ -86,8 +87,28 @@ static f32 unknown090(DrEnvironmentAnim *anim, void (DrEnvironmentAnim::*const *
   return anim->unknown5c * scale;
 }
 
+// The frame pointer is formed before the range: DrEnvironmentObjLgt::callback_Calc_Ambient, which inlines this body, loads the frame table before
+// the command table (4 rows differ with the pointer formed after it).
+void DrEnvironmentAnim::calcAnimAmbient(DrLightObjAmb *light, const LgtObjData *data, f32 frame) {
+  u16 index = data->unknown28;
+  const f32 *animFrame = &unknown30[index];
+  const unknown001 *range = unknown00 + index;
+  const LgtAnimInf *inf = m_lgtAnimInf + range->unknown00;
+  unknown38 = mm::Col3(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
+  unknown5c = data->unknown18;
+  u32 num = range->unknown02;
+  for (u32 i = 0; i < num; i++, inf++) {
+    (this->*s_pCallAmb[inf->unknown0c])(inf, *animFrame);
+  }
+  f32 intensity = unknown5c * frame;
+  mm::Col3 color(unknown38.r * intensity, intensity * unknown38.g, intensity * unknown38.b);
+  light->unknown30.r = color.r;
+  light->unknown30.g = color.g;
+  light->unknown30.b = color.b;
+}
+
 // As calcAnimPnt: the same head and the same two locals; the direction light has no bit 18 arm and its color is a Col3 temporary stored
-// component-wise (the Col4 member keeps its alpha); the matrix block inlines DrLightObjDir::setMat (decision 41).
+// component-wise; the matrix block inlines DrLightObjDir::setMat (decision 41).
 void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data, f32 frame) {
   u64 index = data->unknown28;
   const unknown001 *range = &unknown00[index];
@@ -111,10 +132,29 @@ void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data
   }
 }
 
+void DrEnvironmentAnim::calcAnmMatrix(mm::Mat44 &matrix) {
+  matrix = mm::Mat44::identity;
+  if (unknown60.z != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.unknown017(unknown60.z * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
+  }
+  if (unknown60.y != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.setRotY(unknown60.y * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
+  }
+  if (unknown60.x != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.unknown016(unknown60.x * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
+  }
+}
+
 void DrEnvironmentAnim::setupAnmVal(const f32 *values) {
-  unknown60[2] = values[0];
-  unknown60[1] = values[1];
-  unknown60[0] = values[2];
+  unknown60.z = values[0];
+  unknown60.y = values[1];
+  unknown60.x = values[2];
 }
 
 // The frame table and the first command are read before the color stores (ldr x24, [x20, #48] at 0x71007dba80, ldrh at 0x71007dba8c);
@@ -212,17 +252,7 @@ f32 DrEnvironmentAnim::getHermiteAttr(const LgtAnimInf *inf, f32 frame) {
   for (int i = 1; i < num; i++, key++) {
     f32 keyFrame = key->unknown0c;
     if (frame < keyFrame) {
-      const unknown086 *prev = key - 1;
-      f32 prevFrame = prev->unknown0c;
-      f32 length = keyFrame - prevFrame;
-      f32 t = (frame - prevFrame) / length;
-      f32 t2 = t * t;
-      f32 t3 = t * t2;
-      f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-      f32 h10 = t3 - 2.0f * t2 + t;
-      f32 h01 = 3.0f * t2 - 2.0f * t3;
-      f32 h11 = t3 - t2;
-      return prev->unknown08 * h00 + prev->unknown00 * h10 + key->unknown08 * h01 + key->unknown04 * h11;
+      return unknown201(key - 1, key, frame);
     }
   }
   return 0.0f;
@@ -248,11 +278,11 @@ void DrEnvironmentAnim::envlgt_dir_texofsY(DrLightObjDir *light, const LgtAnimIn
 
 void DrEnvironmentAnim::envlgt_dir_size(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame) {}
 
-void DrEnvironmentAnim::envlgt_dir_rotz(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame) { unknown60[2] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_dir_rotz(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame) { unknown60.z = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_dir_roty(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame) { unknown60[1] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_dir_roty(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame) { unknown60.y = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_dir_rotx(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame) { unknown60[0] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_dir_rotx(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame) { unknown60.x = getHermiteAttr(inf, frame); }
 
 void DrEnvironmentAnim::envlgt_pnt_color_R(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { unknown38.r = getHermiteAttr(inf, frame); }
 
@@ -274,11 +304,11 @@ void DrEnvironmentAnim::envlgt_pnt_texofsY(DrLightObjPnt *light, const LgtAnimIn
 
 void DrEnvironmentAnim::envlgt_pnt_size(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { light->m_size = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_pnt_rotz(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { unknown60[2] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_pnt_rotz(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { unknown60.z = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_pnt_roty(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { unknown60[1] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_pnt_roty(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { unknown60.y = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_pnt_rotx(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { unknown60[0] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_pnt_rotx(DrLightObjPnt *light, const LgtAnimInf *inf, f32 frame) { unknown60.x = getHermiteAttr(inf, frame); }
 
 void DrEnvironmentAnim::envlgt_spt_color_R(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { unknown38.r = getHermiteAttr(inf, frame); }
 
@@ -300,17 +330,17 @@ void DrEnvironmentAnim::envlgt_spt_texofsY(DrLightObjSpt *light, const LgtAnimIn
 
 void DrEnvironmentAnim::envlgt_spt_size(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { light->m_size = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_spt_rotz(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { unknown60[2] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_spt_rotz(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { unknown60.z = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_spt_roty(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { unknown60[1] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_spt_roty(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { unknown60.y = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_spt_rotx(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { unknown60[0] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_spt_rotx(DrLightObjSpt *light, const LgtAnimInf *inf, f32 frame) { unknown60.x = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_trans_posx(const LgtAnimInf *inf, f32 frame) { unknown60[0] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_trans_posx(const LgtAnimInf *inf, f32 frame) { unknown60.x = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_trans_posy(const LgtAnimInf *inf, f32 frame) { unknown60[1] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_trans_posy(const LgtAnimInf *inf, f32 frame) { unknown60.y = getHermiteAttr(inf, frame); }
 
-void DrEnvironmentAnim::envlgt_trans_posz(const LgtAnimInf *inf, f32 frame) { unknown60[2] = getHermiteAttr(inf, frame); }
+void DrEnvironmentAnim::envlgt_trans_posz(const LgtAnimInf *inf, f32 frame) { unknown60.z = getHermiteAttr(inf, frame); }
 
 void DrEnvironmentAnim::envfog_parm_color_R(DrFogObjGbl *fog, const LgtAnimInf *inf, f32 frame) { unknown38.r = getHermiteAttr(inf, frame); }
 

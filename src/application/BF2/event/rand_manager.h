@@ -7,6 +7,8 @@
 namespace event {
 
 class RandManager : public IManager, public mm::mtl::Singleton<RandManager> {
+  friend class SeqManager;
+
 public:
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: play flag; original name unknown.

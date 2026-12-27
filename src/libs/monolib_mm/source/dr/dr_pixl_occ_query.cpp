@@ -1,13 +1,22 @@
 #include "dr/dr_pixl_occ_query.h"
+#include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
 #include "dr/dr_ap_gx_type.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_res_query_acc.h"
+#include "dr/dr_res_use_query_obj.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
 #include "grlib/cglib_shader.h"
+#include "grlib/cglib_uni_base_utility.h"
+#include "grlib/shd_util.h"
+#include "mm_math/mm_mat44.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -39,10 +48,7 @@ DrPixlOccQuery::DrPixlOccQuery(DrMan *man, DrPixlMan *pixlMan) : unknown00(man),
 
 DrPixlOccQuery::~DrPixlOccQuery() {
   unknown48.unknown002();
-  if (unknown40 != nullptr) {
-    mtl::MemManager::deallocate(unknown40, 0, false);
-    unknown40 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown40);
 }
 
 void DrPixlOccQuery::begin() {
@@ -50,7 +56,7 @@ void DrPixlOccQuery::begin() {
   m_drShdDataList->bindShdBoxVertex();
   unknown28 = 0;
   m_drShdDataObj->setupShader(0u);
-  unknown24 = (m_drShdDataObj->unknown38 + m_drShdDataObj->unknown58)->getUniformBlockOfs("U_POST");
+  unknown24 = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_POST");
 }
 
 DrResQueryObj *DrPixlOccQuery::createObj() {
@@ -77,7 +83,7 @@ DrResQueryObj *DrPixlOccQuery::createObj() {
     unknown48.unknown2c--;
     unknown48.unknown28++;
     obj->unknown38 = 0;
-    obj->m_drResUseQueryObj = nullptr;
+    obj->unknown28 = nullptr;
     obj->unknown30 = nullptr;
   }
   return obj;
@@ -132,5 +138,107 @@ void DrPixlOccQuery::update() {
 }
 
 void DrPixlOccQuery::end() { DrAPGxType::endOccQuery(); }
+
+void DrPixlOccQuery::occRenderAABB(DrResQueryAcc *acc, const mm::Vec3 &center, const mm::Vec3 &size) {
+  DrResQueryObj *obj = unknown003(acc->m_drResQueryObj);
+  if (obj == nullptr) {
+    return;
+  }
+  obj->unknown38 |= DrResUseQueryObj::unknown001_1;
+  if (unknown28 != 1) {
+    m_drShdDataObj->setDeclarationIdx(unknown20, 1);
+    m_drShdDataObj->setupShader(0u);
+    unknown28 = 1;
+  }
+  grlib::CGLibUniformEtcUtility uniform(m_drShdDataObj);
+  uniform.setUseUniformBlock(unknown24);
+  f32 *work = reinterpret_cast<f32 *>(uniform.getBuff());
+  grlib::ShdMat44SetMat44(work, unknown00->m_drCalcMan->m_drCalcViewWork->unknown200);
+  grlib::ShdVec3SetVec3(work + 0x10, size);
+  grlib::ShdVec3SetVec3(work + 0x14, center);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  obj->begin();
+  m_drShdDataList->renderBox();
+  obj->end();
+}
+
+void DrPixlOccQuery::occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 &matrix, const mm::Vec3 &center, const mm::Vec3 &size) {
+  DrResQueryObj *obj = unknown003(acc->m_drResQueryObj);
+  if (obj == nullptr) {
+    return;
+  }
+  obj->unknown38 |= DrResUseQueryObj::unknown001_1;
+  if (unknown28 != 1) {
+    m_drShdDataObj->setDeclarationIdx(unknown20, 1);
+    m_drShdDataObj->setupShader(0u);
+    unknown28 = 1;
+  }
+  grlib::CGLibUniformEtcUtility uniform(m_drShdDataObj);
+  uniform.setUseUniformBlock(unknown24);
+  f32 *work = reinterpret_cast<f32 *>(uniform.getBuff());
+  grlib::ShdMat44SetMat44(work, matrix);
+  grlib::ShdVec3SetVec3(work + 0x10, size);
+  grlib::ShdVec3SetVec3(work + 0x14, center);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  obj->begin();
+  m_drShdDataList->renderBox();
+  obj->end();
+}
+
+void DrPixlOccQuery::occRenderPosAABB(DrResQueryAcc *acc, const mm::Mat44 *matrices, const u32 *bits, int count) {
+  if (unknown28 != 2) {
+    m_drShdDataObj->setDeclarationIdx(unknown20, 2);
+    m_drShdDataObj->setupShader(0u);
+    unknown28 = 2;
+  }
+  DrResQueryObj *obj = nullptr;
+  for (int i = 0; i < count; i++) {
+    if (ML_BIT_TEST(bits, i)) {
+      if (obj == nullptr) {
+        obj = unknown003(acc->m_drResQueryObj);
+        if (obj == nullptr) {
+          return;
+        }
+      } else {
+        DrResQueryObj *next = obj->unknown30;
+        if (next == nullptr) {
+          next = createObj();
+          if (next == nullptr) {
+            return;
+          }
+          obj->unknown30 = next;
+        }
+        obj = next;
+      }
+      obj->unknown38 |= DrResUseQueryObj::unknown001_1;
+      grlib::CGLibUniformEtcUtility uniform(m_drShdDataObj);
+      uniform.setUseUniformBlock(unknown24);
+      f32 *work = reinterpret_cast<f32 *>(uniform.getBuff());
+      grlib::ShdMat44SetMat44(work, matrices[i]);
+      uniform.updateData();
+      uniform.setUniformBlock();
+      DrAPGxType::setupDepthContl(false, false, 7);
+      obj->begin();
+      m_drShdDataList->renderBox();
+      obj->end();
+      DrResQueryObj *next = obj->unknown30;
+      if (next == nullptr) {
+        next = createObj();
+        if (next == nullptr) {
+          return;
+        }
+        obj->unknown30 = next;
+      }
+      obj = next;
+      obj->unknown38 |= DrResUseQueryObj::unknown001_1;
+      DrAPGxType::setupDepthContl(true, false, 3);
+      obj->begin();
+      m_drShdDataList->renderBox();
+      obj->end();
+    }
+  }
+}
 
 } // namespace ml

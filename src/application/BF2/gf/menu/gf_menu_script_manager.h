@@ -51,6 +51,7 @@ public:
   static bool isInitialized();
   static void postUpdate(const fw::UpdateInfo &info);
   static bool regist(const char *script, u32 handle, u32 id);
+  static bool unregist(const char *script, u32 handle);
   bool getEmptySlot(u32 &slot);
   static bool regist(u32 object, u32 handle, u32 id);
   static const char *getScriptName(u32 object);

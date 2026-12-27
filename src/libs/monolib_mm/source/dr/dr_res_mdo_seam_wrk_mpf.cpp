@@ -1,17 +1,36 @@
 #include "dr/dr_res_mdo_seam_wrk_mpf.h"
 
+#include <new>
+#include <string.h>
+
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_mdo_ctl_mpf_auto.h"
 #include "dr/dr_mdo_ctl_mpf_inst.h"
 #include "dr/dr_mdo_ctl_mpf_work.h"
+#include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_mdo_ctl_seam_mpf_map.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
+#include "ml/align.h"
 #include "mm_math/mm_vec3.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
+
+namespace mm {
+struct Vec3NA;
+}
 
 namespace ml {
+
+namespace {
+
+// Inferred helper: the address at a byte offset of a work block; original name unknown.
+template <class T> inline T *unknown531(void *base, int offset) { return static_cast<T *>(static_cast<void *>(static_cast<u8 *>(base) + offset)); }
+
+} // namespace
 
 f32 DrResMdoSeamWrkMpf::SEAM_MPFMAP_READ_CHECK = 60.0f;
 
@@ -28,17 +47,94 @@ void DrResMdoSeamWrkMpf::release() {
     m_drMdoCtlMpfAuto = nullptr;
     m_drMdoCtlMpfInst = nullptr;
     m_drMdoCtlMpfWork = nullptr;
-    if (m_mdoWrkMatRes != nullptr) {
-      mtl::MemManager::deallocate(m_mdoWrkMatRes, 0, false);
-      m_mdoWrkMatRes = nullptr;
-    }
-    if (unknown78 != nullptr) {
-      mtl::MemManager::deallocate(unknown78, 0, false);
-      unknown78 = nullptr;
-    }
+    MTL_SAFE_FREE(m_mdoWrkMatRes);
+    MTL_SAFE_FREE(unknown78);
   }
   unknown18 = nullptr;
   unknown54 = 0;
+}
+
+void DrResMdoSeamWrkMpf::setupWork(MdoWrkMatRes *matRes, mtl::ALLOC_HANDLE handle, const MdsSeamMpfMapHead *head, DrMdoMpfMan *mpfMan) {
+  unknown54 = 0;
+  unknown56 = 0;
+  m_mdoWrkMatRes = matRes;
+  m_drMdoMpfMan = mpfMan;
+  m_mdsSeamMpfMapHead = head;
+  unknown58 = 0;
+  unknown5c = 0;
+  const u8 *data = reinterpret_cast<const u8 *>(head) + head->unknown08;
+  const unknown001 *mpf = reinterpret_cast<const unknown001 *>(data);
+  unknown52 = mpf->unknown00;
+  m_mdsMpfObjData = reinterpret_cast<const MdsMpfObjData *>(data + mpf->unknown04);
+  unknown40 = reinterpret_cast<const unknown002 *>(reinterpret_cast<const u8 *>(head) + head->unknown1c);
+  unknown50 = head->unknown20;
+  int size = unknown50 * (sizeof(DrResMdoSeamWrkPosMpf) + sizeof(DrResMdoSeamWrkPosMpf *)) + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst);
+  int sizeDiff = (0x20 - size % 0x20) % 0x20;
+  int bits = (unknown50 / 32) * 4 + 4;
+  int bitmapSize = unknown990<32>(bits);
+  unknowna4 = bitmapSize;
+  int renderSize = DrMdoCtlMpfWork::calcRenderListWork(unknown52, m_mdsMpfObjData);
+  int total = renderSize + size + sizeDiff + bitmapSize;
+  int autoSize = 0;
+  if (mpf->unknown1c != 0) {
+    total = unknown990<16>(total);
+    autoSize = DrMdoCtlMpfAuto::calcWorkSize(data + mpf->unknown1c);
+    total += autoSize;
+    if (reinterpret_cast<const MdsMpfAutoHead *>(data + mpf->unknown1c)->unknown5c != 0) {
+      const unknown003 *poli = reinterpret_cast<const unknown003 *>(data + mpf->unknown1c + reinterpret_cast<const MdsMpfAutoHead *>(data + mpf->unknown1c)->unknown5c);
+      int offset = total + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10 + sizeof(u16) * 10;
+      total = unknown990<32>(offset);
+      int polyBits = (poli->unknown0c / 32) * 4 + 4;
+      unknowna0 = unknown990<32>(polyBits);
+      total += unknowna0 * 2;
+    }
+  }
+  unknown78 = mtl::MemManager::allocate(handle, total, 0x20, false, "no name", 0);
+  m_drMdoCtlMpfWork = static_cast<DrMdoCtlMpfWork *>(unknown78);
+  new (m_drMdoCtlMpfWork) DrMdoCtlMpfWork();
+  m_drMdoCtlMpfAuto = static_cast<DrMdoCtlMpfAuto *>(static_cast<void *>(static_cast<u8 *>(unknown78) + sizeof(DrMdoCtlMpfWork)));
+  new (m_drMdoCtlMpfAuto) DrMdoCtlMpfAuto();
+  m_drMdoCtlMpfInst = static_cast<DrMdoCtlMpfInst *>(static_cast<void *>(static_cast<u8 *>(unknown78) + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto)));
+  new (m_drMdoCtlMpfInst) DrMdoCtlMpfInst();
+  int offset = sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst);
+  int count = unknown50;
+  if (count != 0) {
+    unknownd8 = static_cast<DrResMdoSeamWrkPosMpf *>(static_cast<void *>(static_cast<u8 *>(unknown78) + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst)));
+    for (int i = 0; i < unknown50; i++) {
+      unknownd8[i].m_drResMdoSeamMemObj = nullptr;
+    }
+    offset += count * sizeof(DrResMdoSeamWrkPosMpf);
+    unknowne0 = static_cast<DrResMdoSeamWrkPosMpf **>(static_cast<void *>(static_cast<u8 *>(unknown78) + offset));
+    offset += unknown50 * sizeof(void *);
+  }
+  offset = unknown990<32>(offset);
+  unknown80 = static_cast<u32 *>(static_cast<void *>(static_cast<u8 *>(unknown78) + offset));
+  offset += unknowna4;
+  memset(unknown80, 0, unknowna4);
+  m_drMdoCtlMpfInst->setupInstMpf(data);
+  int used = m_drMdoCtlMpfWork->setupRenderListWork(static_cast<u8 *>(unknown78) + offset, unknown52, m_mdsMpfObjData, m_drMdoMpfMan);
+  if (mpf->unknown1c != 0) {
+    offset += used;
+    offset = unknown990<16>(offset);
+    m_drMdoCtlMpfAuto->setupAutoMpf(data, data + mpf->unknown1c, static_cast<u8 *>(unknown78) + offset);
+    if (reinterpret_cast<const MdsMpfAutoHead *>(data + mpf->unknown1c)->unknown5c != 0) {
+      offset += autoSize;
+      unknowna8 = unknown531<_wkMpfAutoBuff>(unknown78, offset);
+      unknownb0 = unknown531<_wkMpfAutoBuff *>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10);
+      unknownb8 = unknown531<DrResMdoSeamMemObj *>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10);
+      unknown98 = unknown531<u16>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10);
+      offset += sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10 + sizeof(u16) * 10;
+      offset = unknown990<32>(offset);
+      unknown88 = unknown531<u32>(unknown78, offset);
+      unknown90 = unknown531<u32>(unknown78, offset + unknowna0);
+      memset(unknown88, 0, unknowna0);
+      m_drMdoCtlMpfAuto->unknown6c |= 0x40;
+      unknown5c |= 2;
+      for (int i = 0; i < 10; i++) {
+        unknownb0[i] = &unknowna8[i];
+      }
+    }
+  }
 }
 
 void DrResMdoSeamWrkMpf::changeMemCall() {
@@ -55,9 +151,69 @@ void DrResMdoSeamWrkMpf::changeMemCall() {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: advances the counter of the frames a work stays hidden and sets the hidden flag, true when it stays released. User: DrResMdoSeamWrkMpf::update (0x710088b418, 142
+// instructions). Written in place: 140 instructions; with a reference local for the counter: 141. The game addresses the counter through a register of its own (0x710088b530).
+static inline bool advanceHiddenCount(s16 &count, u32 &flags, bool isHidden) {
+  if (isHidden && count < 20) {
+    count = 21;
+    flags |= 4;
+  } else {
+    count++;
+    if (count >= 20) {
+      flags |= 4;
+      if (count >= 23) {
+        count = 23;
+        if (!(flags & 1)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+bool DrResMdoSeamWrkMpf::update(const DrResMdoSeamParmRead *parmRead, bool isOpen, u32 flags) {
+  unknown5c &= ~0x10;
+  if (m_mdoWrkMatRes != nullptr) {
+    if (unknown18->unknown24 & 2) {
+      unknown5c |= 0x10;
+      changeMemCall();
+    }
+    if (isOpen && !(unknown5c & 1)) {
+      return true;
+    }
+    bool isHidden = (flags & 0x100) != 0 && !(m_mdsSeamMpfMapHead->unknown24 & 1);
+    u64 id = unknown28->unknown24;
+    if (id != 0) {
+      isHidden |= (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) != 0;
+    }
+    if (!isHidden) {
+      int axis;
+      for (axis = 0; axis < 3; axis++) {
+        if (unknown28->unknown00[axis] + SEAM_MPFMAP_READ_CHECK < (&parmRead->unknown50.x)[axis] || unknown28->unknown0c[axis] - SEAM_MPFMAP_READ_CHECK > (&parmRead->unknown50.x)[axis]) {
+          break;
+        }
+      }
+      if (axis == 3 && !(unknown5c & 4)) {
+        unknown5c &= ~1;
+        unknown56 = 0;
+        return false;
+      }
+    }
+    if (advanceHiddenCount(unknown56, unknown5c, isHidden)) {
+      return true;
+    }
+    unknown5c &= ~1;
+    return false;
+  }
+  unknown56 = 0;
+  return false;
+}
+
 void DrResMdoSeamWrkMpf::releaseCache(DrMdoCtlSeamMpfMap *ctl) {
   for (int i = 0; i < unknown50; i++) {
-    if ((unknown80[i >> 5] & (1 << (i & 0x1f))) != 0 && unknownd8[i].m_drResMdoSeamMemObj != nullptr) {
+    if (ML_BIT_TEST(unknown80, i) != 0 && unknownd8[i].m_drResMdoSeamMemObj != nullptr) {
       ctl->releaseFreeSeamMemObj(unknownd8[i].m_drResMdoSeamMemObj);
       unknownd8[i].m_drResMdoSeamMemObj = nullptr;
     }
@@ -136,7 +292,7 @@ void DrResMdoSeamWrkMpf::setEtcMpfCache(int id, DrResMdoSeamMemObj *memObj) {
   const unknown002 *entry = unknown40;
   for (int i = 0; i < unknown50; i++, entry++) {
     if (entry->unknown00 == id) {
-      unknown80[i >> 5] |= 1 << (i & 0x1f);
+      ML_BIT_SET(unknown80, i);
       unknownd8[i].setupMpfEtcPos(i, memObj);
       unknowne0[unknown54] = &unknownd8[i];
       unknown54++;
@@ -162,7 +318,7 @@ void DrResMdoSeamWrkMpf::setMpfPoliCache(int id, DrResMdoSeamMemObj *memObj) {
   const unknown004 *entry = reinterpret_cast<const unknown004 *>(reinterpret_cast<const u8 *>(poli) + poli->unknown08);
   for (int i = 0; i < poli->unknown0c; i++, entry++) {
     if (entry->unknown00 == id) {
-      unknown88[i >> 5] |= 1 << (i & 0x1f);
+      ML_BIT_SET(unknown88, i);
       unknownb8[unknown58] = memObj;
       unknown98[unknown58] = i;
       setupMpfPoliWork(unknown58);
@@ -179,11 +335,11 @@ void DrResMdoSeamWrkMpf::setupMpfPoliWork(int index) {
   buff->unknown08 = data->unknown2c;
   buff->unknown04 = data->unknown28;
   buff->unknown0c = data->unknown30;
-  buff->unknown10 = reinterpret_cast<const u8 *>(data) + data->unknown00;
-  buff->unknown18 = reinterpret_cast<const u8 *>(data) + data->unknown04;
-  buff->unknown20 = reinterpret_cast<const u8 *>(data) + data->unknown08;
-  buff->unknown28 = reinterpret_cast<const u8 *>(data) + data->unknown0c;
-  buff->unknown30 = reinterpret_cast<const u8 *>(data) + data->unknown10;
+  buff->unknown10 = reinterpret_cast<const MdsMpfAutoPoli *>(reinterpret_cast<const u8 *>(data) + data->unknown00);
+  buff->unknown18 = reinterpret_cast<const unknown515 *>(reinterpret_cast<const u8 *>(data) + data->unknown04);
+  buff->unknown20 = reinterpret_cast<const mm::Vec3NA *>(reinterpret_cast<const u8 *>(data) + data->unknown08);
+  buff->unknown28 = reinterpret_cast<const mm::Vec3NA *>(reinterpret_cast<const u8 *>(data) + data->unknown0c);
+  buff->unknown30 = reinterpret_cast<const unknown516 *>(reinterpret_cast<const u8 *>(data) + data->unknown10);
   if (data->unknown14 == 0) {
     buff->m_mdsMpfAutoTree = nullptr;
   } else {
@@ -205,21 +361,20 @@ void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtl
   const unknown002 *entry = unknown40;
   if (parmRead->unknown40 == 0) {
     for (int i = 0; i < unknown50; i++, entry++) {
-      if ((unknown80[i >> 5] & (1 << (i & 0x1f))) == 0 && entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z &&
+      if (ML_BIT_TEST(unknown80, i) == 0 && entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z &&
           entry->unknown18 <= parmRead->unknown50.z && entry->unknown08 >= parmRead->unknown50.y && entry->unknown14 <= parmRead->unknown50.y) {
         parmRead->setStockMpfInst(entry->unknown00, this);
       }
     }
   } else {
     for (int i = 0; i < unknown50; i++, entry++) {
-      if ((unknown80[i >> 5] & (1 << (i & 0x1f))) == 0) {
+      if (ML_BIT_TEST(unknown80, i) == 0) {
         bool hit = entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z && entry->unknown18 <= parmRead->unknown50.z &&
                    entry->unknown08 >= parmRead->unknown50.y && entry->unknown14 <= parmRead->unknown50.y;
         for (int j = 0; !hit && j < parmRead->unknown40; j++) {
           // The game tests the bit of the position index j here, not of the entry index i (seachEtcMpfPos 0x710088b854); kept as it is.
-          hit = (unknown80[j >> 5] & (1 << (j & 0x1f))) == 0 && entry->unknown04 >= parmRead->unknown10[j].x && entry->unknown10 <= parmRead->unknown10[j].x &&
-                entry->unknown0c >= parmRead->unknown10[j].z && entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y &&
-                entry->unknown14 <= parmRead->unknown10[j].y;
+          hit = ML_BIT_TEST(unknown80, j) == 0 && entry->unknown04 >= parmRead->unknown10[j].x && entry->unknown10 <= parmRead->unknown10[j].x && entry->unknown0c >= parmRead->unknown10[j].z &&
+                entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y && entry->unknown14 <= parmRead->unknown10[j].y;
         }
         if (hit) {
           parmRead->setStockMpfInst(entry->unknown00, this);
@@ -229,7 +384,7 @@ void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtl
   }
   entry = unknown40;
   for (int i = 0; i < unknown50; i++, entry++) {
-    if ((unknown80[i >> 5] & (1 << (i & 0x1f))) != 0) {
+    if (ML_BIT_TEST(unknown80, i) != 0) {
       unknown60 += unknownd8[i].getDataSize();
       unknown64++;
       bool hit = entry->unknown04 >= parmRead->unknown50.x && entry->unknown10 <= parmRead->unknown50.x && entry->unknown0c >= parmRead->unknown50.z && entry->unknown18 <= parmRead->unknown50.z &&
@@ -239,7 +394,7 @@ void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtl
               entry->unknown18 <= parmRead->unknown10[j].z && entry->unknown08 >= parmRead->unknown10[j].y && entry->unknown14 <= parmRead->unknown10[j].y;
       }
       if (!hit) {
-        unknown80[i >> 5] &= ~(1 << (i & 0x1f));
+        ML_BIT_CLEAR(unknown80, i);
         if (unknownd8[i].m_drResMdoSeamMemObj != nullptr) {
           ctl->releaseFreeSeamMemObj(unknownd8[i].m_drResMdoSeamMemObj);
           unknownd8[i].m_drResMdoSeamMemObj = nullptr;

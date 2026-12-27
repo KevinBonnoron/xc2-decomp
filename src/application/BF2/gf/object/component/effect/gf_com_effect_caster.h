@@ -27,6 +27,7 @@ class EffectCasterBase;
 class EffectPack;
 class EffectPoint;
 struct EffectResData;
+struct UpdateInfo;
 } // namespace fw
 
 namespace mm {
@@ -97,10 +98,34 @@ struct MsgObjectNotifyDead;
 
 // Layout evidence: GfComEffectCaster::procMsgFxForceCancel (0x7100503888) reads only the annotation
 // table; no member of this message is read.
-struct MsgFxForceCancel : fw::Message {};
+struct MsgFxForceCancel : fw::Message {
+  MsgFxForceCancel() : fw::Message(MSG_FX_UNKNOWN_16777288, 0x80) {}
+};
 
 // Layout evidence: GfComEffectCaster::recieveMessage (0x7100503300) passes it on; procMsgFxHit (0x71005039bc, not defined yet) reads members up to 0x3e of it, which are not declared.
-struct MsgFxHit : fw::Message {};
+struct MsgFxHit : fw::Message {
+  MsgFxHit() : fw::Message(MSG_FX_UNKNOWN_16777290, 0x80), unknown30(0), unknown34(0), unknown38(0), unknown39(0), unknown3a(0), unknown3b(0), unknown3c(0), unknown3d(0), unknown3e(0), unknown40(0) {
+    unknown10 = mm::Vec3::zero;
+    unknown20 = mm::Vec3::zero;
+  }
+
+  mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
+  mm::Vec3 unknown20; // Inferred role: rotation of the hit effect; original member name unknown.
+  u32 unknown30;      // Inferred role: kind of the hit; original member name unknown.
+  s32 unknown34;      // Inferred role: attribute; original member name unknown.
+  u8 unknown38;       // Inferred role: critical hit; original member name unknown.
+  u8 unknown39;       // Role and original member name unknown.
+  u8 unknown3a;       // Inferred role: the attacker blooms; original member name unknown.
+  u8 unknown3b;       // Inferred role: hit of the control character group; original member name unknown.
+  u8 unknown3c;       // Inferred role: the hit is armored; original member name unknown.
+  u8 unknown3d;       // Inferred role: reflection; original member name unknown.
+  u16 unknown3e;      // Inferred role: damaging hits before this one; original member name unknown.
+  u32 unknown40;      // Inferred role: hit effect; original member name unknown.
+};
+
+static_assert(offsetof(MsgFxHit, unknown10) == 0x10, "");
+static_assert(offsetof(MsgFxHit, unknown3d) == 0x3d, "");
+static_assert(sizeof(MsgFxHit) == 0x50, "");
 
 // Layout evidence: procMsgFxBuff (0x7100504aa0) stores the pointer at 0x10 as the target object of the EffectSetUp; the members before it are not read.
 struct MsgFxBuff : fw::Message {
@@ -253,11 +278,8 @@ public:
     bool unknownb8;                                      // Inferred role: follow the caster; original member name unknown.
     u8 unknownb9;                                        // Inferred role: ground type; original member name unknown.
     bool unknownba;                                      // Inferred role: effect ended; original member name unknown.
-    bool unknownbb;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbc;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbd;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbe;                                      // Inferred role: state flag; original member name unknown.
-    bool unknownbf;                                      // Inferred role: state flag; original member name unknown.
+    bool unknownbb;                                      // Inferred role: ground height recorded; original member name unknown.
+    f32 unknownbc;                                       // Inferred role: last ground or water height; original member name unknown.
   };
 
   // Layout evidence: getWeaponEffectPack (0x710050a6ac) reads the effect pack at 0x00 and the type at 0x08 of each entry.
@@ -314,6 +336,8 @@ public:
   void updateParam(GfComEffectCaster *caster, Param *param, f32 time, bool unknown);
   void getWpnMat(mm::Mat44 &matrix);
   u32 calcFollowAnnotetionTag(Param *param, effect::SendParam &sendParam);
+  void apply(const fw::UpdateInfo &info);
+  void applyEvent(const fw::UpdateInfo &info);
   void addMountEffectEv(const EffectMountSetupEv &setup);
   bool removeMountEffectEv(u32 effect);
   u32 calcWeaponID() const;
@@ -435,7 +459,7 @@ static_assert(offsetof(GfComEffectCaster::Param, unknowna8) == 0xa8, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknownb0) == 0xb0, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknownb8) == 0xb8, "");
 static_assert(offsetof(GfComEffectCaster::Param, unknownba) == 0xba, "");
-static_assert(offsetof(GfComEffectCaster::Param, unknownbf) == 0xbf, "");
+static_assert(offsetof(GfComEffectCaster::Param, unknownbc) == 0xbc, "");
 static_assert(sizeof(GfComEffectCaster::Param) == 0xc0, "");
 static_assert(offsetof(GfComEffectCaster::EventEfHandleTbl, unknown24) == 0x24, "");
 static_assert(offsetof(GfComEffectCaster::EventEfHandleTbl, unknown28) == 0x28, "");

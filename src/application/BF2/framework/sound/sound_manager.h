@@ -102,6 +102,7 @@ public:
   void addCategory(SoundCategory category, f32 volume, const char *name);
   void pauseAll(bool isPause, f32 time);
   f32 getMasterVolume() const;
+  void disp3DPoint(const mm::mtl::FixedVector<SoundHandleDebugInfo, 128> &handles) const;
   static mm::mtl::IAllocator *getProcAllocator();
   static u32 getUniqueID(SoundCategory category);
   void setListeningPoint(const mm::Mat44 &matrix);

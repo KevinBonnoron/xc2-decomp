@@ -1,13 +1,14 @@
 #pragma once
 #include <stddef.h>
 
-#include "libs/movie/movie_status.h"
+#include "nn/movie.h"
 #include "nn/os.h"
 #include "types.h"
 
 class MediaClock {
 public:
   MediaClock();
+  ~MediaClock();
   movie::Status SetMediaStartTime(s64 mediaStartTimeUs);
   movie::Status ClearAnchorTime();
   movie::Status GetMediaTime(s64 currentTimeUs, s64 *mediaTimeUs, bool ignoreClamp) const;

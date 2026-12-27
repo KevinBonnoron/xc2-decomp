@@ -69,6 +69,24 @@ GF_OBJ_HANDLE *StateUtil::getTarget(const GfComBehaviorPc &behavior) { return be
 
 void StateUtil::setTargetLock(bool isLock) { GfGameTarget::lockTarget(isLock); }
 
+bool StateUtil::setTarget(GfComBehaviorPc &behavior, GF_OBJ_HANDLE *target) {
+  GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+  if (property->unknown18) {
+    property->unknown18->handle = target;
+  }
+  if (property->unknown38 != 0) {
+    GfObj *self = static_cast<GfObj *>(behavior.unknown08);
+    MsgGameChangeTarget message(target);
+    self->sendMessage(self, message);
+    return false;
+  }
+  GfGameTarget *gameTarget = GfGameTarget::get();
+  MsgGameChangeTarget message(target);
+  // Single-use local: the game reads the singleton before the message is built and converts it before it reads the owner.
+  fw::MessageObject *receiver = gameTarget;
+  return static_cast<GfObj *>(behavior.unknown08)->sendMessage(receiver, message);
+}
+
 bool StateUtil::isBattle(GfComBehaviorPc &behavior) {
   if (GfGameManager::get() != nullptr) {
     return GfGameManager::isBattle();
@@ -477,7 +495,7 @@ void StateUtil::reflectionAdsorption(GfComBehaviorPc &behavior) {
       f32 adsorption;
       if (ground != nullptr) {
         const mm::Vec3 &normal = ground->unknown10.normal;
-        f32 angle = mm::acos(mm::clamp(normal.x * mm::Vec3::unitY.x + normal.y * mm::Vec3::unitY.y + normal.z * mm::Vec3::unitY.z, 0.0f, 1.0f));
+        f32 angle = mm::acos(mm::clamp(normal.unknown005(mm::Vec3::unitY), 0.0f, 1.0f));
         f32 rate = mm::clamp(angle * mm::RAD_TO_DEG / param->adsorptionMaxAngle, 0.0f, 1.0f);
         adsorption = param->adsorptionMin * (1.0f - rate) + param->adsorptionMax * rate;
       } else {

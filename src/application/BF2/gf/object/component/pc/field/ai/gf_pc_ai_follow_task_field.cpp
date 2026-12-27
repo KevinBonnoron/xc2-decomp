@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/ai/gf_pc_ai_follow_task_field.h"
 
-#include <math.h>
-
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
@@ -50,9 +48,9 @@ void TaskFieldFollowTarget::update(BlackBoardField &blackBoard) {
   naviObject->setBeginPos(property->unknown160.unknown00);
   naviObject->setEndPos(blackBoard.unknown20);
   mm::Vec3 targetDiff(blackBoard.unknown20.x - property->unknown160.unknown00.x, 0.0f, blackBoard.unknown20.z - property->unknown160.unknown00.z);
-  blackBoard.unknown30 = sqrtf(targetDiff.x * targetDiff.x + targetDiff.y * targetDiff.y + targetDiff.z * targetDiff.z);
+  blackBoard.unknown30 = targetDiff.unknown007();
   mm::Vec3 leaderDiff(blackBoard.unknown40.x - property->unknown160.unknown00.x, 0.0f, blackBoard.unknown40.z - property->unknown160.unknown00.z);
-  blackBoard.unknown50 = sqrtf(leaderDiff.x * leaderDiff.x + leaderDiff.y * leaderDiff.y + leaderDiff.z * leaderDiff.z);
+  blackBoard.unknown50 = leaderDiff.unknown007();
 }
 
 void TaskFieldFollowMainPc::onEvent(ai::BlackBoard &blackBoard, const ai::Event &event) {

@@ -23,6 +23,7 @@ struct _MPFWorkAutoInf {
   _MPFWorkAutoInf *unknown30; // Inferred role: second link of the work list; original member name unknown.
   _MPFWorkAutoInf *unknown38; // Inferred role: following block; original member name unknown.
   _MPFWorkAutoInf *unknown40; // Inferred role: preceding block; original member name unknown.
+  u8 _48[0x58 - 0x48];
 };
 
 static_assert(offsetof(_MPFWorkAutoInf, unknown02) == 0x02, "");
@@ -35,5 +36,6 @@ static_assert(offsetof(_MPFWorkAutoInf, unknown28) == 0x28, "");
 static_assert(offsetof(_MPFWorkAutoInf, unknown30) == 0x30, "");
 static_assert(offsetof(_MPFWorkAutoInf, unknown38) == 0x38, "");
 static_assert(offsetof(_MPFWorkAutoInf, unknown40) == 0x40, "");
+static_assert(sizeof(_MPFWorkAutoInf) == 0x58, "");
 
 } // namespace ml

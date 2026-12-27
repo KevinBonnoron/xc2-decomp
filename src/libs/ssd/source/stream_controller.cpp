@@ -5,11 +5,31 @@
 #include "ssd/ssd_stream_buffer.h"
 #include "ssd/ssd_stream_controller.h"
 #include "ssd/ssd_text.h"
+#include "ssd/ssd_wave_info.h"
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
 
 namespace ssd {
 enum Result : long;
+
+int StreamController::idCounter_ = 0;
+
+// Inferred role: initial loop counts (no loops done, unlimited remaining); original name unknown.
+// The pair is stored as one 64-bit constant right after the OpusDecoder constructor (0x710099f154).
+static const StreamController::unknown001 unknown002 = {0, -1};
+
+StreamController::StreamController()
+    : unknownec(false), unknowned(false), unknownee(false), unknownef(false), unknownf0(false), unknownf1(false), unknownf3(false), unknownf4(false), unknownf5(false), unknownf6(false),
+      unknownf7(false), unknownf8(0), unknown24c(unknown002) {
+  unknowne8 = idCounter_;
+  idCounter_++;
+  unknown208 = 0;
+  unknown1f8 = nullptr;
+  unknown148 = nullptr;
+  unknown138 = nullptr;
+  unknown1b8 = nullptr;
+  unknown1c0 = nullptr;
+}
 
 StreamController::~StreamController() {}
 
@@ -77,7 +97,7 @@ int StreamController::OutData(u8 *buffer, u64 size, u64 *outSize, bool *isMark) 
   case 4:
     if (unknown1f0 == 1) {
       unknown1c8 = buffer;
-      unknown1d0 = size >> (m_waveSource.unknown35 == 1);
+      unknown1d0 = size >> (m_waveSource.unknown34.unknown01 == 1);
       unknown1d8 = 0;
       unknown1f0 = 2;
       *outSize = 0;
@@ -145,24 +165,24 @@ void StreamController::ExecSetPosition() {
   unknownf1 = false;
   unknownf3 = false;
   unknownf4 = false;
-  u64 dataSize = m_waveSource.unknown24;
+  u64 dataSize = m_waveSource.dataInfo_.unknown08;
   u64 readPosition;
-  switch (m_waveSource.unknown34) {
+  switch (m_waveSource.unknown34.unknown00) {
   case WaveSource::unknown001_4: {
     int frame = 0;
-    if (m_waveSource.unknown40 != 0) {
-      frame = unknown208 / m_waveSource.unknown40;
+    if (m_waveSource.unknown34.unknown0c != 0) {
+      frame = unknown208 / m_waveSource.unknown34.unknown0c;
     }
-    int index = frame / m_waveSource.unknown5c;
-    if (index >= m_waveSource.unknown68) {
-      index = m_waveSource.unknown68;
+    int index = frame / m_waveSource.unknown54.unknown08;
+    if (index >= m_waveSource.unknown54.unknown14) {
+      index = m_waveSource.unknown54.unknown14;
     }
     unknown1ec = index;
     readPosition = unknown1c0[index];
     break;
   }
   case WaveSource::unknown001_3:
-    readPosition = (unknown208 & ~0xfULL) * m_waveSource.unknown35;
+    readPosition = (unknown208 & ~0xfULL) * m_waveSource.unknown34.unknown01;
     if (readPosition >= dataSize) {
       readPosition = dataSize;
     }
@@ -248,7 +268,7 @@ void StreamController::ExecReadStream(Result (StreamBuffer::*read)(const void *d
         size = 0x20000;
       }
       bool mark;
-      if (unknown24c == 0) {
+      if (unknown24c.unknown00 == 0) {
         mark = false;
       } else {
         mark = unknown228 == unknown218;
@@ -261,11 +281,11 @@ void StreamController::ExecReadStream(Result (StreamBuffer::*read)(const void *d
         (m_streamBuffer.*read)(m_memoryBuffer.unknown08, size, mark);
         SoundCore::instance_->UnlockAudio();
         unknown218 += size;
-        if (unknownf2 && unknown250 != 0 && unknown218 >= unknown230) {
-          unknown24c++;
+        if (unknownf2 && unknown24c.unknown04 != 0 && unknown218 >= unknown230) {
+          unknown24c.unknown00++;
           unknown218 = unknown228;
-          if (unknown250 > 0) {
-            unknown250--;
+          if (unknown24c.unknown04 > 0) {
+            unknown24c.unknown04--;
           }
         }
       }
@@ -274,15 +294,15 @@ void StreamController::ExecReadStream(Result (StreamBuffer::*read)(const void *d
 }
 
 u64 StreamController::SizeToReadPosition(u64 size) {
-  if (m_waveSource.unknown34 == WaveSource::unknown001_3) {
-    return m_waveSource.unknown35 * (size & ~0xfULL);
+  if (m_waveSource.unknown34.unknown00 == WaveSource::unknown001_3) {
+    return m_waveSource.unknown34.unknown01 * (size & ~0xfULL);
   }
-  if (m_waveSource.unknown34 == WaveSource::unknown001_4) {
+  if (m_waveSource.unknown34.unknown00 == WaveSource::unknown001_4) {
     int frame = 0;
-    if (m_waveSource.unknown40 != 0) {
-      frame = size / m_waveSource.unknown40;
+    if (m_waveSource.unknown34.unknown0c != 0) {
+      frame = size / m_waveSource.unknown34.unknown0c;
     }
-    int index = frame / m_waveSource.unknown5c;
+    int index = frame / m_waveSource.unknown54.unknown08;
     unknown1ec = index;
     size = unknown1c0[index];
   }
@@ -290,9 +310,9 @@ u64 StreamController::SizeToReadPosition(u64 size) {
 }
 
 u32 StreamController::PlayTimeToPosition(f32 time) {
-  int index = static_cast<int>(m_waveSource.unknown2c * time) / m_waveSource.unknown5c;
-  if (index > m_waveSource.unknown68) {
-    index = m_waveSource.unknown68;
+  int index = static_cast<int>(m_waveSource.dataInfo_.unknown10 * time) / m_waveSource.unknown54.unknown08;
+  if (index > m_waveSource.unknown54.unknown14) {
+    index = m_waveSource.unknown54.unknown14;
   }
   return unknown1c0[index];
 }

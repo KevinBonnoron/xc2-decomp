@@ -1,5 +1,7 @@
 #include "cloud/cloud_obj_sky.h"
 
+#include <math.h>
+
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
@@ -16,15 +18,16 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace cloud {
 
 CloudObjSky::CloudObjSky() {
   unknown4b5 = true;
-  unknown20.createUniform(UNKNOWN001_UNKNOWN_8, 0);
-  unknown58.createUniform(UNKNOWN001_UNKNOWN_9, 0);
-  unknown90.createUniform(UNKNOWN001_UNKNOWN_14, 0);
+  unknown20.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_8, 0);
+  unknown58.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_9, 0);
+  unknown90.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_14, 0);
   unknown4b8 = CloudMan::get()->unknown50->unknown38->unknown358;
   m_cGLibRenderTarget.setTextureInfo(unknown4b8, unknown4b8, GRL_SURFACE_FORMAT_R8, false, 0);
   unknown490 = mm::Vec3(0.0f, 0.0f, 0.0f);
@@ -44,6 +47,51 @@ void CloudObjSky::update() {
   updateUniform();
 }
 
+void CloudObjSky::updateParams() {
+  CloudMan *man = CloudMan::get();
+  CloudCalcParams *params = man->unknown50->unknown38;
+  f32 speed = man->unknown60 * man->_64;
+  f32 x = speed * (params->unknown338 * params->unknown190);
+  f32 y = speed * (params->unknown190 * params->unknown33c);
+  f32 diagonal = sqrtf(2.0f);
+  mm::Vec3 dir(cosf(params->unknown314 * mm::DEG_TO_RAD) * diagonal, 1.0f, sinf(params->unknown314 * mm::DEG_TO_RAD) * diagonal);
+  dir.unknown001();
+  unknown490 += mm::Vec3(x * dir.x, y * dir.y, x * dir.z) * (params->unknown344 * params->unknown344);
+  f32 offset = speed * (params->unknown190 * 0.5f) * 0.01f;
+  unknown4a0.x += params->unknown320 * offset;
+  unknown4a0.y += params->unknown324 * offset;
+  unknown4a0.z += params->unknown328 * offset;
+  if (unknown4b4) {
+    unknown4b0 = params->unknown334;
+    unknown4b4 = false;
+  } else if (unknown4b0 != params->unknown334) {
+    f32 delta = (unknown4b0 - params->unknown334) * 0.5f;
+    unknown4a0.x += delta;
+    unknown4a0.y += delta;
+    unknown4b0 = params->unknown334;
+  }
+  unknown4a0.x = fmodf(unknown4a0.x, 256.0f);
+  unknown4a0.y = fmodf(unknown4a0.y, 256.0f);
+  if (unknown4a0.z >= 4352.0f) {
+    unknown4a0.z -= 4352.0f;
+  } else if (unknown4a0.z <= -4352.0f) {
+    unknown4a0.z += 4352.0f;
+  }
+  unknown490.x = fmodf(unknown490.x, 256.0f);
+  unknown490.y = fmodf(unknown490.y, 256.0f);
+  if (unknown490.z >= 4352.0f) {
+    unknown490.z -= 4352.0f;
+  } else if (unknown490.z <= -4352.0f) {
+    unknown490.z += 4352.0f;
+  }
+  s32 size = params->unknown358;
+  if (size != unknown4b8) {
+    unknown4b8 = size;
+    m_cGLibRenderTarget.setTextureInfo(size, size, GRL_SURFACE_FORMAT_R8, false, 0);
+    unknown4b5 = true;
+  }
+}
+
 void CloudObjSky::updateUniform() {
   unknown20.createSkyVertexUniform();
   unknown20.updateData();
@@ -60,7 +108,7 @@ void CloudObjSky::alphaRender() {
   }
   renderDetailPoli();
   CloudObjMan *man = CloudMan::get()->unknown50;
-  man->unknown40->unknownf90.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  man->unknown40->skyBufferClear();
   renderSkyPoli();
   renderLastPoli();
 }

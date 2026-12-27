@@ -4,6 +4,7 @@
 #include "gf/menu/gf_menu_object.h"
 #include "gf/menu/gf_menu_sequence.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/array.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
@@ -19,7 +20,6 @@ class UIObjectAcc;
 
 namespace mm {
 struct Aabb;
-struct Vec2;
 } // namespace mm
 
 namespace gf {
@@ -32,25 +32,46 @@ class GfMenuObjZoneMap : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
+  };
+
+  class ZoneMapListener : public ui::UIObjectListener {
+  public:
+    ZoneMapListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
   class HelpListener : public ui::UIObjectListener {
   public:
+    HelpListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
   class MapSelectListener : public ui::UIObjectListener {
   public:
+    MapSelectListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
+  };
+
+  class PointSelectListener : public ui::UIObjectListener {
+  public:
+    PointSelectListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
@@ -78,6 +99,7 @@ public:
   static bool setupMapList(GfMenuZoneMapList *list);
   static void setupZoneMap(ui::UIObjectAcc &acc, GfMenuZoneMapList *list, ui::UISelectObjList *objects, bool);
   void clearTex();
+  void loadTex();
   static void setupPoint(ui::UIObjectAcc &acc, GfMenuZoneMapList *list, ui::UISelectObjList *objects);
   static void setupHelp(ui::UIObjectAcc &acc);
   static void sendEvent(u32 handle, u32 type, u32 param);
@@ -87,6 +109,7 @@ public:
   static void setDispIconNode(ui::UIObjectAcc &acc, u32 node);
   static void closeIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedArray<mm::mtl::FixedVector<u32, 256>, 12> &icons);
   u32 getFloor();
+  bool seqTexDraw();
   bool seqTexDelete();
   bool seqTexDeleteWait();
   bool seqTexLoadWait();
@@ -106,9 +129,12 @@ public:
   ui::UISelectObjList *unknown98;                                     // Inferred role: help objects; original member name unknown.
   mm::mtl::FixedArray<mm::mtl::FixedVector<u32, 256>, 12> unknown0a0; // Inferred role: icon nodes of each floor; original member name unknown.
   u32 unknown3100;                                                    // Role and original member name unknown, cleared by the constructor.
-  u8 _3104[0x3124 - 0x3104];
-  bool unknown3124; // Role and original member name unknown, cleared by the constructor.
-  bool unknown3125; // Role and original member name unknown, cleared by the constructor.
+  mm::Pnt<s16> unknown3104;                                           // Inferred role: displayed map center; original member name unknown.
+  u8 _3108[0x3110 - 0x3108];
+  mm::Vec2 unknown3110;     // Inferred role: displayed map scale; original member name unknown.
+  mm::Pnt<s16> unknown3120; // Inferred role: floor bounds center; original member name unknown.
+  bool unknown3124;         // Role and original member name unknown, cleared by the constructor.
+  bool unknown3125;         // Role and original member name unknown, cleared by the constructor.
   u8 _3126[0x3128 - 0x3126];
   GfMenuCallContext *m_menuCallContext;            // Inferred role: call context; original member name unknown.
   GfMenuSequence<GfMenuObjZoneMap, 8> unknown3130; // Inferred role: queued steps; original member name unknown.

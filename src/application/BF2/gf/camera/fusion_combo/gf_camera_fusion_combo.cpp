@@ -92,8 +92,7 @@ void FusionComboCamera::createReflection(fw::Reflection *reflection, const char 
 //   instructions inline).
 FusionComboCamera::FusionComboCamera(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target, Mode mode)
     : fw::Camera(CAMERA_PRIO_UNKNOWN_55), unknownb0(mm::Vec3::zero), unknownc0(mm::Vec3::zero), unknownd0(45.0f), unknowne0(mm::Vec3::zero), unknownf0(mm::Vec3::zero), unknown100(mm::Vec3::zero),
-      unknown110(mm::Vec3::zero), unknown120(0.0f), unknown124(0.0f), unknown128(0.0f), unknown12c(mode), unknown130(false), unknown131(false), m_paramAdapter(),
-      m_coliCheckConfig{0xb, 0xffffffff, 0.0f, 0.0f, 2, false, false} {
+      unknown110(mm::Vec3::zero), unknown120(0.0f), unknown124(0.0f), unknown128(0.0f), unknown12c(mode), unknown130(false), unknown131(false), m_paramAdapter() {
   m_nearClip = 0.4f;
   m_farClip = 80000.0f;
   m_fov = 45.0f;
@@ -132,7 +131,7 @@ FusionComboCamera::FusionComboCamera(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *targe
       mm::Vec3 eye = position + rotation.rotate(direction * width);
       if (param->zoom_mode == 0) {
         mm::Vec3 offset = targetPosition - eye;
-        f32 distance = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+        f32 distance = offset.unknown007();
         offset.unknown001();
         f32 ratio = 1.0f;
         if (targetAcc.getType() == OBJECT_TYPE_ENEMY) {
@@ -155,7 +154,7 @@ FusionComboCamera::FusionComboCamera(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *targe
         unknownf0 = eye + back * (ratio * param->zoom_end_distance);
       } else {
         mm::Vec3 offset = eye - targetPosition;
-        f32 distance = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+        f32 distance = offset.unknown007();
         f32 start = distance + param->zoom_start_distance;
         f32 end = distance + param->zoom_end_distance;
         offset.unknown001();
@@ -194,7 +193,7 @@ FusionComboCamera::FusionComboCamera(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *targe
       f32 yawOffset = param->around_add_yaw * mm::DEG_TO_RAD * ml::mtRandf1(-1.0f, 1.0f);
       mm::Quat rotation = unknown169(param->around_add_pitch * mm::DEG_TO_RAD * ml::mtRandf1(-1.0f, 1.0f), yaw + yawOffset, 0.0f);
       mm::Vec3 forward(-mm::Vec3::unitZ.x, -mm::Vec3::unitZ.y, -mm::Vec3::unitZ.z);
-      mm::unknown010(rotation, forward);
+      rotation.unknown006(forward, forward);
       mm::Vec3 axis;
       getAxis(mm::Vec3::unitY, forward, axis);
       getAxis(axis, forward, axis);
@@ -283,7 +282,7 @@ void FusionComboCamera::update(const fw::UpdateInfo &info) {
       calcSpeedTypeSlowInSlowOut(0.0f, unknown128, ratio, angle);
     }
     mm::Vec3 offset = position - center;
-    f32 length = sqrtf(unknown100.x * unknown100.x + unknown100.y * unknown100.y + unknown100.z * unknown100.z);
+    f32 length = unknown100.unknown007();
     mm::Vec3 axis;
     if (length <= 0.000001f) {
       axis = mm::Vec3::zero;
@@ -333,14 +332,14 @@ f32 FusionComboCamera::slowInSlowOut(f32 t) {
 
 bool FusionComboCamera::isPlayEnd() const { return unknown120 <= unknown124; }
 
-// 1.0.0: 0x71001d60e0, 63 instructions. The game rotates the opposite direction (the negated unit axis, rotated in place by mm::unknown010) and passes it with a copy of the axis. `direction`
+// 1.0.0: 0x71001d60e0, 63 instructions. The game rotates the opposite direction (the negated unit axis, rotated in place by mm::Quat::unknown006) and passes it with a copy of the axis. `direction`
 // is declared before `reference`: the game keeps the copy of the axis at sp and the direction above it. The other order has 12 lines of difference; `direction = rotation.rotate(...)`
 // has 30 (axis first) or 78 (direction first).
 f32 FusionComboCamera::getYaw(const mm::Quat &rotation) {
   mm::Vec3 direction;
   mm::Vec3 reference = mm::Vec3::unitZ;
   direction = mm::Vec3(-reference.x, -reference.y, -reference.z);
-  mm::unknown010(rotation, direction);
+  rotation.unknown006(direction, direction);
   return getYaw(direction, reference);
 }
 
@@ -362,7 +361,7 @@ f32 FusionComboCamera::getYaw(const mm::Vec3 &direction, const mm::Vec3 &referen
   }
   from.unknown002();
   to.unknown002();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   return from.x * to.z - from.z * to.x < 0.0f ? 6.2831855f - angle : angle;
@@ -380,7 +379,7 @@ f32 FusionComboCamera::getPitch(const mm::Vec3 &direction, const mm::Vec3 &refer
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();
-  f32 cosine = to.x * from.x + to.y * from.y + to.z * from.z;
+  f32 cosine = to.unknown005(from);
   mm::clampRef(cosine, -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
   return from.z * to.y - from.y * to.z < 0.0f ? -angle : angle;

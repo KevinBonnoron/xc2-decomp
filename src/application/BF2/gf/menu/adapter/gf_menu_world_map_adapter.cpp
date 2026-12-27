@@ -149,7 +149,7 @@ void GfMenuWorldMapAdapter::update(const fw::UpdateInfo &info) {
 }
 
 u32 GfMenuWorldMapAdapter::convMap2Zone(u32 mapId) {
-  for (u32 i = 0; i < sizeof(unknown002) / sizeof(unknown002[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown002); i++) {
     if (unknown002[i].unknown00 == mapId) {
       return unknown002[i].unknown04;
     }

@@ -1,4 +1,7 @@
+#include <string.h>
+
 #include "idcoli/idcoli.h"
+#include "idcoli/idcoli_util_coli.h"
 
 namespace idcoli {
 
@@ -7,13 +10,9 @@ IDColiObj::IDColiObj() {
   unknown1c = 0;
   unknown20 = 9;
   unknown18 = 3;
-  _40 = 0;
   m_userData = nullptr;
   unknown08 = nullptr;
-  _30 = 0;
-  _38 = 0;
-  m_materialData = 0;
-  m_materialBit = 0;
+  memset(&m_materialData, 0, sizeof(m_materialData));
 }
 
 void IDColiObj::release() {

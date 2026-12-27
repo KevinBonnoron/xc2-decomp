@@ -34,7 +34,7 @@ public:
   static void build(const GfSetupParam &param);
   void setup();
   static void destroy();
-  void update(const fw::UpdateInfo &info);
+  static void update(const fw::UpdateInfo &info);
   void updateImpl(const fw::UpdateInfo &info);
   static void cleanup();
   static bool isVisible(GF_OBJ_HANDLE *handle);

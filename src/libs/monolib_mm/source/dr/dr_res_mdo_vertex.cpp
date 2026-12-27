@@ -1,4 +1,5 @@
 #include "dr/dr_res_mdo_vertex.h"
+#include "mtl/mem_release.h"
 
 #include <new>
 
@@ -132,10 +133,7 @@ void DrResMdoVertex::vertexRelease() {
     unknown70 = nullptr;
   }
   unknown68->~CGLibVtlMemPool();
-  if (m_buffer != nullptr) {
-    mtl::MemManager::deallocate(m_buffer, 0, false);
-    m_buffer = nullptr;
-  }
+  MTL_SAFE_FREE(m_buffer);
 }
 
 void DrResMdoVertex::update() {

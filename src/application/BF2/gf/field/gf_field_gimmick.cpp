@@ -2,11 +2,11 @@
 // clang-format off
 #include "gf/field/gf_mob_slot_manager.cpp"
 #include "gf/data/gf_data_blade.h"
+#include "gf/object/gf_obj_util.h"
 // clang-format on
 
 #include "gf/field/gf_field_gimmick.h"
 #include "fw/fw_update_info.h"
-#include "gf/asset/gf_slot.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
@@ -43,6 +43,8 @@ class GfGmkBladeTraverser {
 public:
   GfGmkBladeTraverser(u8 size, u32 blade) : unknown08(size), unknown0c(blade), unknown10(nullptr), unknown18(unknown002(blade)) {}
 
+  void operator()(const gmk::AGmkBase &gmk) { onTraverse(gmk); }
+
   virtual void onTraverse(const gmk::AGmkBase &gmk) {
     const gmk::GmkBlade &blade = static_cast<const gmk::GmkBlade &>(gmk);
     if (unknown0c != 0) {
@@ -74,6 +76,8 @@ public:
     }
     mm::mtl::PtrSingleton<gmk::GmkManager>::get()->traverseGmkInst(gmk::GMK_TYPE_BLADE, *this);
   }
+
+  void operator()(const gmk::AGmkBase &gmk) { onTraverse(gmk); }
 
   virtual void onTraverse(const gmk::AGmkBase &gmk) {
     const gmk::GmkBlade &blade = static_cast<const gmk::GmkBlade &>(gmk);

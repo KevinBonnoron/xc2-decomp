@@ -19,6 +19,7 @@
 #include "mm_math/mm_line2.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec3.h"
 
 namespace gmk {
 
@@ -29,7 +30,10 @@ namespace {
 
 mm::Vec3 getSidePos(const GmkRoutePoint::Data &data, f32 width) {
   mm::Vec3 offset(width * data.unknown10, width * data.unknown14, width * data.unknown18);
-  return offset + data.unknown00;
+  offset.x += data.unknown00.x;
+  offset.y += data.unknown00.y;
+  offset.z += data.unknown00.z;
+  return offset;
 }
 
 } // namespace
@@ -196,11 +200,11 @@ void GmkRouteNavi::seqUpdateOnLine(const UpdateInfo &info) {
   const GmkRoute::Data *routeData = route->getData();
   if (isRouteCurve(unknowna0)) {
     mm::Vec3 diff = start - end;
-    f32 length = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+    f32 length = diff.unknown007();
     f32 radius = routeData->unknown08 < length * 0.5 ? routeData->unknown08 : length * 0.5f;
     if (radius > 0.0f) {
       mm::Vec3 toTarget = info.position - unknown90;
-      f32 dist = sqrtf(toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z);
+      f32 dist = toTarget.unknown007();
       if (dist < radius + m_createInfo.unknown10) {
         unknowna8 = 0;
         unknown70 = &GmkRouteNavi::seqUpdateOnCurve;
@@ -235,12 +239,12 @@ void GmkRouteNavi::seqUpdateOnCurve(const UpdateInfo &info) {
   mm::Vec3 nextPos = getSidePos(nextData, width);
   mm::Vec3 incoming = currentPos - prevPos;
   mm::Vec3 outgoing = nextPos - currentPos;
-  f32 incomingLength = sqrtf(incoming.x * incoming.x + incoming.y * incoming.y + incoming.z * incoming.z);
-  f32 outgoingLength = sqrtf(outgoing.x * outgoing.x + outgoing.y * outgoing.y + outgoing.z * outgoing.z);
+  f32 incomingLength = incoming.unknown007();
+  f32 outgoingLength = outgoing.unknown007();
   if (unknowna8 == 0) {
     unknownac = 0.0f;
   } else {
-    f32 cosAngle = (incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z) / (incomingLength * outgoingLength);
+    f32 cosAngle = incoming.unknown005(outgoing) / (incomingLength * outgoingLength);
     f32 crossY = incoming.z * outgoing.x - incoming.x * outgoing.z;
     f32 angle = mm::acos(cosAngle);
     if (crossY > 0.0f) {
@@ -336,8 +340,8 @@ bool GmkRouteNavi::getPosDirOnCurve(mm::Vec3 &position, mm::Vec3 &direction, u32
   mm::Vec3 nextPos = getSidePos(nextData, width);
   mm::Vec3 incoming = currentPos - prevPos;
   mm::Vec3 outgoing = nextPos - currentPos;
-  f32 incomingLength = sqrtf(incoming.x * incoming.x + incoming.y * incoming.y + incoming.z * incoming.z);
-  f32 outgoingLength = sqrtf(outgoing.x * outgoing.x + outgoing.y * outgoing.y + outgoing.z * outgoing.z);
+  f32 incomingLength = incoming.unknown007();
+  f32 outgoingLength = outgoing.unknown007();
   f32 radius = route->getData()->unknown08;
   f32 incomingRadius = radius < incomingLength * 0.5 ? radius : incomingLength * 0.5f;
   f32 outgoingRadius = radius < outgoingLength * 0.5 ? radius : outgoingLength * 0.5f;
@@ -381,24 +385,8 @@ bool GmkRouteNavi::isArrived(const mm::Vec3 &targetPosition, const mm::Vec3 &pos
 }
 
 void GmkRouteNavi::debugDraw() {
-  mm::Vec3 position = unknown90;
   mm::Mat44 matrix;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = position.x;
-  matrix.rows[3][1] = position.y;
-  matrix.rows[3][2] = position.z;
-  matrix.rows[3][3] = 1.0f;
+  matrix.unknown007(unknown90);
   fw::debug::drawAxis(matrix, 1.0f);
 }
 
@@ -507,6 +495,26 @@ void GmkRoute::debugDraw(bool isSelected) const {
   debugDrawRoute(color);
 }
 
+void GmkRoute::debugDrawRoute(const mm::Col4 &color) const {
+  u32 num = getRoutePointNum();
+  if (num >= 2) {
+    for (u32 i = 0; i + 1 < num; i++) {
+      mm::Vec3 start;
+      mm::Vec3 end;
+      if (getRoutePointPos(start, i) && getRoutePointPos(end, i + 1)) {
+        fw::debug::drawLine(start, end, color);
+      }
+    }
+  }
+  if (isClosed()) {
+    mm::Vec3 start;
+    mm::Vec3 end;
+    if (getRoutePointPos(start, num - 1) && getRoutePointPos(end, 0)) {
+      fw::debug::drawLine(start, end, color);
+    }
+  }
+}
+
 void GmkRoute::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {}
 
 const IGmkList *GmkRoute::getBindedRoutePointList() const { return m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet->unknown1b8[GMK_TYPE_ROUTE_POINT]; }
@@ -542,6 +550,39 @@ void GmkRoutePoint::debugDraw() const {
 
 void GmkRoutePoint::debugUpdateMmf() {}
 
+void GmkRoutePointList::createGmk(void *data) {
+  TGmkList::createGmk(data);
+  unknown004(*this, gmkInsts);
+}
+
+bool GmkRoute::getNearestPos(mm::Vec3 &nearestPos, const mm::Vec3 &position) const {
+  u32 num = getRoutePointNum();
+  if (num < 2) {
+    return false;
+  }
+  mm::Vec3 previous;
+  if (!getRoutePointPos(previous, 0)) {
+    return false;
+  }
+  mm::Vec3 nearest;
+  f32 best = 1.0e12f;
+  for (u32 i = 1; i < num; i++) {
+    mm::Vec3 current;
+    if (!getRoutePointPos(current, i)) {
+      return false;
+    }
+    mm::Line2 line;
+    line.unknown001(previous, current);
+    f32 distance = line.getNearestPos(nearest, position);
+    if (distance < best) {
+      nearestPos = nearest;
+      best = distance;
+    }
+    previous = current;
+  }
+  return true;
+}
+
 } // namespace gmk
 
 // mm::Line2::getNearestPos (1.0.0: 0x7100606464, 109 instructions) is defined in this unit, between GmkRoute::debugUpdateMmf and GmkRoutePoint::create;
@@ -560,7 +601,7 @@ f32 mm::Line2::getNearestPos(Vec3 &nearestPos, const Vec3 &position) const {
   Vec3 cross;
   cross.unknown004(direction, position - start);
   if (inside) {
-    return sqrtf(cross.unknown005(cross));
+    return cross.unknown007();
   }
   f32 startDistance = (position - start).unknown005(position - start);
   f32 endDistance = (position - end).unknown005(position - end);

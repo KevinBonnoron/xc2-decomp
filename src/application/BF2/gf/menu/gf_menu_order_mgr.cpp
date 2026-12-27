@@ -19,7 +19,7 @@ struct unknown001 {
 // Inferred role: priority of each order; original table name unknown.
 static const unknown001 unknown003[] = {{ORDER_UNKNOWN_1, 6}, {ORDER_UNKNOWN_2, 5}};
 // Inferred role: number of entries of the priority table; original name unknown.
-constexpr u32 unknown004 = sizeof(unknown003) / sizeof(unknown003[0]);
+constexpr u32 unknown004 = ARRAY_COUNT(unknown003);
 
 void GfMenuOrderMgr::initialize(const GfSetupParam &) {
   unknown08 = true;

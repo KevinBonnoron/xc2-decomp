@@ -33,19 +33,23 @@ public:
   virtual void clearExt();
   virtual UIInputPad *castUIInputPad();
   virtual bool updateImpl();
-  void moveSelect(const fw::PadData &pad, u32 trigger, int index);
-  void fixSelectNo(int index, bool up, bool wrap);
+  int moveSelect(const fw::PadData &pad, u32 trigger, int index);
+  int fixSelectNo(int index, bool up, bool wrap);
 
   u8 unknown1e0[0x360 - 0x1e0]; // Inferred role: pad state; original member names unknown.
   u64 unknown360;               // Role and original member name unknown.
   bool unknown368;              // Inferred role: loop; original member name unknown.
-  u8 unknown369[0x380 - 0x369];
+  u8 _369[0x36a - 0x369];
+  u16 unknown36a; // Role and original member name unknown.
+  u8 _36c[0x378 - 0x36c];
+  u32 unknown378;  // Role and original member name unknown.
+  u32 unknown37c;  // Role and original member name unknown.
   u32 unknown380;  // Role and original member name unknown.
   u32 unknown384;  // Role and original member name unknown.
   u32 unknown388;  // Role and original member name unknown.
   u32 unknown38c;  // Role and original member name unknown.
   u32 unknown390;  // Inferred role: line selection max; original member name unknown.
-  u32 unknown394;  // Inferred role: line count; original member name unknown.
+  int unknown394;  // Inferred role: line count; original member name unknown.
   bool unknown398; // Inferred role: line select loop; original member name unknown.
   u8 unknown399[0x39c - 0x399];
   u32 unknown39c; // Inferred role: page size; original member name unknown.
@@ -56,6 +60,9 @@ public:
 
 static_assert(offsetof(UIInputPad, unknown360) == 0x360, "");
 static_assert(offsetof(UIInputPad, unknown368) == 0x368, "");
+static_assert(offsetof(UIInputPad, unknown36a) == 0x36a, "");
+static_assert(offsetof(UIInputPad, unknown378) == 0x378, "");
+static_assert(offsetof(UIInputPad, unknown37c) == 0x37c, "");
 static_assert(offsetof(UIInputPad, unknown390) == 0x390, "");
 static_assert(offsetof(UIInputPad, unknown394) == 0x394, "");
 static_assert(offsetof(UIInputPad, unknown398) == 0x398, "");
