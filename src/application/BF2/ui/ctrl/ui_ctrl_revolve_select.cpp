@@ -71,6 +71,28 @@ void UICtrlRevolveSelect::getCenterPos(mm::Pnt<s16> &pos) const {
   pos.y = unknown2c.unknown08.y + unknowna0.y;
 }
 
+void UICtrlRevolveSelect::moveCenterOffset(const mm::Pnt<s16> &offset, bool move) {
+  if (move) {
+    UICtrlSimple<2>::Range ranges[2];
+    ranges[0].from = unknowna0.x;
+    ranges[0].to = offset.x;
+    ranges[1].from = unknowna0.y;
+    ranges[1].to = offset.y;
+    unknowna8.unknown001(ranges, unknown2c.unknown10, unknown2c.unknown28);
+    uiEventParam param0;
+    uiEventParam param1;
+    uiEventParam param2;
+    param0.valueF32 = unknown2c.unknown10;
+    param1.valuePnt.x = unknown2c.unknown08.x + unknowna0.x;
+    param1.valuePnt.y = unknown2c.unknown08.y + unknowna0.y;
+    param2.valuePnt.x = unknown2c.unknown08.x + offset.x;
+    param2.valuePnt.y = unknown2c.unknown08.y + offset.y;
+    sendEvent(2, &param0, &param1, &param2);
+  } else {
+    unknowna0 = offset;
+  }
+}
+
 bool UICtrlRevolveSelect::isRolling() const { return unknown78.isBusy(); }
 
 bool UICtrlRevolveSelect::isMoving() const { return unknowna8.isBusy(); }

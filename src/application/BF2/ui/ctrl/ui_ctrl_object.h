@@ -17,6 +17,10 @@ union uiEventParam {
   s32 valueS32;
   u32 valueU32;
   f32 valueF32;
+  struct {
+    s16 x;
+    s16 y;
+  } valuePnt;
 };
 
 class UICtrlObject : public mm::mtl::ReferenceObject, public mm::mtl::IntrusiveListNode<UICtrlObject> {

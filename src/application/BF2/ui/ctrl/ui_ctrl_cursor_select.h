@@ -33,6 +33,7 @@ public:
 
   UICtrlCursorSelect(u32 object);
   virtual ~UICtrlCursorSelect();
+  virtual void update(const fw::UpdateInfo &info);
 
   // _ZN2ui18UICtrlCursorSelect6createEjRKNS0_13CursorSettingEPNS_15UISelectObjListE
   static UICtrlCursorSelect *create(u32 object, const CursorSetting &setting, UISelectObjList *list);
@@ -42,6 +43,7 @@ public:
   void setIndex(u32 index);
   bool inputChange(u32 index);
   void setSelIndex(u32 index, bool immediate);
+  void updateObjectPos(mm::Pnt<s16> pos);
   void setDisp(bool disp);
   void setAddColor(const char *name);
   void setMulColor(const char *name);

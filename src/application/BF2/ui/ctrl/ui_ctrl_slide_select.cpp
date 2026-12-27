@@ -1,6 +1,7 @@
 #include "ui/ctrl/ui_ctrl_slide_select.h"
 
 #include "framework/memory/framework_memory.h"
+#include "fw/fw_update_info.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_simple.h"
@@ -33,6 +34,36 @@ UICtrlSlideSelect *UICtrlSlideSelect::create(u32 object, const SlideSetting &set
 }
 
 UICtrlSlideSelect::~UICtrlSlideSelect() { mm::mtl::safeRelease(unknown48); }
+
+void UICtrlSlideSelect::update(const fw::UpdateInfo &info) {
+  if (unknown48 == nullptr) {
+    return;
+  }
+  const s32 index = unknown48->getIndex(false);
+  uiEventParam param0;
+  if (unknown50 != index) {
+    setSelIndex(index, unknown50, unknown50 - index, true);
+    param0.valuePnt.x = index;
+    param0.valuePnt.y = unknown50;
+    sendEvent(0, &param0, nullptr, nullptr);
+    unknown50 = index;
+    if (unknown2c.unknown00 == 0.0f) {
+      uiEventParam param1;
+      param1.valuePnt.x = index;
+      sendEvent(1, &param1, nullptr, nullptr);
+    }
+  }
+  for (UICtrlSimple<4> *slot = unknown58.begin(); slot != unknown58.end(); slot++) {
+    if (slot->isBusy()) {
+      slot->update(info.unknown04);
+      if (!slot->isBusy()) {
+        param0.valuePnt.x = index;
+        sendEvent(1, &param0, nullptr, nullptr);
+      }
+    }
+  }
+  updateObjectPos();
+}
 
 void UICtrlSlideSelect::updateObjectPos() {
   if (unknown48 != nullptr && unknown48->getSize() != 0 && unknown48->getSize() != 0) {
