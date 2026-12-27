@@ -89,6 +89,33 @@ int NvmshAccUtil::checkNaviFindPos(const mm::Vec3 &position, float height, float
   return 6;
 }
 
+int NvmshAccUtil::testNaviStraightLine(mm::Vec3 &position, const mm::Vec3 &start, const mm::Vec3 &end, float height, float range, int layer) {
+  NvmshColiResult result;
+  result.unknown003(start, height, range);
+  NvmshResMan *resMan = unknown00->unknown50;
+  result.m_naviCalcResTbl = &resMan->m_naviCalcResTbl[layer];
+  result.m_naviCalcResInfo = &resMan->m_naviCalcResInfo[static_cast<s16>(resMan->unknown16ec)];
+  NvmshUtilColi util;
+  if (m_avoidAttr) {
+    util.setAttr(false, 1);
+  }
+  if (util.testPointRay(&result)) {
+    mm::Vec3 hit;
+    switch (util.testMeshVectorRay(hit, &result, result.unknown70, result.unknown20, end)) {
+    case 2:
+      position = end;
+      return 2;
+    case 1:
+      position = hit;
+      return 1;
+    default:
+      position = start;
+      break;
+    }
+  }
+  return 0;
+}
+
 // Returns true when the position is inside the axis-aligned read range, whose maximum corner is unknown20 and whose
 // minimum corner is unknown30.
 bool NvmshAccUtil::isNaviMeshReadRange(const mm::Vec3 &position) {
