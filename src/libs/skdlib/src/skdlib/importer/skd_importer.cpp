@@ -20,7 +20,7 @@
 #include "skd/skd_dynamics.h" // IWYU pragma: keep
 #include "types.h"
 
-// The game's copy belongs to anmlib, whose unit is not written; the one compiled here does not match.
+// The game's copy is in mm_mtl/vector.cpp; the one compiled here does not match.
 extern template void mm::mtl::Vector<mm::mtl::FixStr<32>>::resize(size_t);
 
 namespace skd {
@@ -58,17 +58,6 @@ template <typename T> static inline void unknown005(anm::Array<T> &array, mm::mt
     dynamics->unknown28.push_back(elements);
     std::copy(vector.begin(), vector.end(), array.begin());
   }
-}
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: reads one row of the matrix from the parsed array, user setResCollision (1.0.0: 0x710097570c). Forms tried: nested loops (474 instructions against
-// 610), one loop per row (633), a function taking the row as a parameter (393); the twelve lines written out match, but ruling 8 refuses the repetition while a helper
-// matches. A template: each row is then a function of its own with one caller, which is inlined; a shared function is not.
-template <u32 row> static inline void readMatrixRow(mm::Mat44 &matrix, const mm::mtl::Vector<mm::mtl::FixStr<32>> &array) {
-  matrix.rows[row][0] = atof(array[row * 4].c_str());
-  matrix.rows[row][1] = atof(array[row * 4 + 1].c_str());
-  matrix.rows[row][2] = atof(array[row * 4 + 2].c_str());
-  matrix.rows[row][3] = atof(array[row * 4 + 3].c_str());
 }
 
 DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterface &xml, mm::mtl::IAllocator *allocator) {
@@ -268,9 +257,20 @@ void setResCollision(anm::ElementHandle element, anm::XmlInterface &xml, mm::mtl
   array.resize(16);
   anm::parseArrayStr(text, &array);
   mm::Mat44 matrix;
-  readMatrixRow<0>(matrix, array);
-  readMatrixRow<1>(matrix, array);
-  readMatrixRow<2>(matrix, array);
+  // Written out as in anm::AnimationImporter::importXML (ruling 8). Loops do not unroll here: 474 instructions when nested and 633 with one per row, against 610; a function taking
+  // the row gives 393.
+  matrix.rows[0][0] = atof(array[0].c_str());
+  matrix.rows[0][1] = atof(array[1].c_str());
+  matrix.rows[0][2] = atof(array[2].c_str());
+  matrix.rows[0][3] = atof(array[3].c_str());
+  matrix.rows[1][0] = atof(array[4].c_str());
+  matrix.rows[1][1] = atof(array[5].c_str());
+  matrix.rows[1][2] = atof(array[6].c_str());
+  matrix.rows[1][3] = atof(array[7].c_str());
+  matrix.rows[2][0] = atof(array[8].c_str());
+  matrix.rows[2][1] = atof(array[9].c_str());
+  matrix.rows[2][2] = atof(array[10].c_str());
+  matrix.rows[2][3] = atof(array[11].c_str());
   collision->unknown20 = mm::Vec4(atof(array[12].c_str()), atof(array[13].c_str()), atof(array[14].c_str()), atof(array[15].c_str()));
   collision->unknown20.w = 1.0f;
   mm::Quat rotation = unknown003(matrix);
