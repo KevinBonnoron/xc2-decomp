@@ -373,5 +373,9 @@ static_assert(offsetof(GfComEnvSensor, unknown360) == 0x360, "");
 static_assert(offsetof(GfComEnvSensor, unknown368) == 0x368, "");
 static_assert(offsetof(GfComEnvSensor, m_envListener) == 0x370, "");
 static_assert(sizeof(GfComEnvSensor) == 0x380, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown04) == 0x04, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown08) == 0x08, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown0c) == 0x0c, "");
+static_assert(sizeof(GfComEnvSensor::SetupInfo) == 0x10, "");
 
 } // namespace gf

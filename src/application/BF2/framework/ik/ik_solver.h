@@ -76,6 +76,7 @@ public:
 
   IkFadeSolver();
   void solve(const UpdateInfo &info) override;
+  // Not static: the call at 0x7100181664 (LookAtIkSolver::calcIK) passes this.
   f32 calcBezier(f32 t, f32 start, f32 end);
   void fadeIn(f32 time);
   void fadeOut(f32 time);
