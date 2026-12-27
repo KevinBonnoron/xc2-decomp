@@ -5050,6 +5050,33 @@ bool BattleCharacter::IsSlide(bool isIgnoreBladeChange) const {
 static const int unknown057[] = {316, 80, 81};                  // Inferred role: enhances of the attacker for the reactions 3 to 5; original name unknown.
 static const int unknown058[] = {158, 157, 153, 154, 155, 156}; // Inferred role: enhances of the defender for the reactions 1 to 6; original name unknown.
 
+f32 BattleCharacter::GetCriticalProbabilityEnhanceRate() const {
+  GetCharacterParameterConst(true);
+  f32 total = 0.0f;
+  for (int i = 0; i < 1; i++) {
+    f32 rate = 0.0f;
+    switch (i) {
+    case 0:
+      if (ChainAttackManager::get()->IsProc(true)) {
+        mm::mtl::FixedVector<u8, 90> list;
+        u32 flags = Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE;
+        if (!m_player) {
+          flags |= Utility::CHARACTER_LIST_BATTLE;
+        }
+        if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags) > 0) {
+          CharacterManager *manager = CharacterManager::get();
+          for (u8 id : list) {
+            rate += manager->GetCharacterConst(id)->SatisfyEnhanceCondition(191, 0, 0.0f, nullptr, true);
+          }
+        }
+      }
+      break;
+    }
+    total += rate;
+  }
+  return total;
+}
+
 int BattleCharacter::CheckResistReaction(int reaction, BattleCharacter *attacker, bool isCheck) {
   if (IsSuperArmor(reaction == 1 || reaction == 2 ? 1 : 2)) {
     return 1;
