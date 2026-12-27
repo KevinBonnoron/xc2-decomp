@@ -1082,10 +1082,10 @@ static inline bool unknown048(const BattleCharacter *character) {
   return character->unknown10.y - landHeight >= 1.0f;
 }
 
-// Inferred role: turns to the position of the target; original name unknown.
-static inline void unknown049(BattleCharacter *character) {
+// Inferred role: turns to the position of an object; original name unknown.
+static inline void unknown049(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
   mm::Vec3 position;
-  if (Misc::GetObjectTransform(character->unknown120, position, Misc::TRANS_TYPE_POSITION)) {
+  if (Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
     character->unknownf8c_5 = false;
     mm::Vec3 direction;
     if (Misc::CalcDirectionXZ(character->unknown10, position, direction)) {
@@ -1097,7 +1097,7 @@ static inline void unknown049(BattleCharacter *character) {
 // Inferred role: turns to the target position when allowed, then starts moving; original function name unknown.
 static void unknown004(BattleCharacter *character, bool isTurnTarget) {
   if (isTurnTarget) {
-    unknown049(character);
+    unknown049(character, character->unknown120);
   }
   character->SetAction(BattleCharacter::ACTION_ID_MOVE, false, false, 0, 0.0f);
 }
@@ -1203,7 +1203,7 @@ void BattleCharacter::ActionCommandRun(const ActionCommand *command, ActionComma
         unknownb0.z = point.z - unknown10.z;
       }
       if (anim == ANIM_ID_UNKNOWN_5) {
-        unknown049(this);
+        unknown049(this, unknown120);
       } else {
         mm::Vec3 direction = unknownb0;
         Misc::NormalizeXZ(direction);
@@ -9015,18 +9015,6 @@ void BattleCharacter::DeleteAnimSpecialProc() {
   }
 }
 
-// Inferred role: turns to the target; original name unknown.
-static inline void unknown033(BattleCharacter *character) {
-  mm::Vec3 position;
-  if (Misc::GetObjectTransform(character->unknown128 != gf::unknown020 ? character->unknown128 : character->unknown120, position, Misc::TRANS_TYPE_POSITION)) {
-    character->unknownf8c_5 = false;
-    mm::Vec3 direction;
-    if (Misc::CalcDirectionXZ(character->unknown10, position, direction)) {
-      character->TurnDirection(direction, false, true);
-    }
-  }
-}
-
 void BattleCharacter::AnimationSpecialProc() {
   if (unknowndc4.unknown03_0 == 0) {
     return;
@@ -9043,7 +9031,7 @@ void BattleCharacter::AnimationSpecialProc() {
     switch (step) {
     case 0:
       if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndc8) - 5) {
-        unknown033(this);
+        unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
         step = 1;
       }
       break;
@@ -9065,7 +9053,7 @@ void BattleCharacter::AnimationSpecialProc() {
     switch (step) {
     case 0:
       if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndc8) - 5) {
-        unknown033(this);
+        unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
         step = 1;
       }
       break;
@@ -12202,18 +12190,6 @@ void BattleCharacter::SetAction(ACTION_ID actionId, bool isForce, bool, int valu
   }
 }
 
-// Inferred role: turns to the position of an object and keeps the turn of the animation move; original name unknown.
-static inline void unknown052(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
-  mm::Vec3 position;
-  if (Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
-    character->unknownf8c_5 = false;
-    mm::Vec3 direction;
-    if (Misc::CalcDirectionXZ(character->unknown10, position, direction)) {
-      character->TurnDirection(direction, false, true);
-    }
-  }
-}
-
 // Inferred role: turns to the other one of a driver and blade pair; original name unknown.
 static inline void unknown053(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
   mm::Vec3 position;
@@ -12515,7 +12491,7 @@ void BattleCharacter::ActionBladeArts() {
         slotData.GetArtsData(arts);
         SetAttackTarget(target, arts.unknown03_5 == 0 || arts.unknown03_5 == 4);
       }
-      unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+      unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
       unknown10c9_6 = false;
     }
 
@@ -12703,7 +12679,7 @@ void BattleCharacter::ActionBladeArts() {
         RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 1.0f, 5.0f / 30.0f, false);
       }
     }
-    unknown052(this, unknown120);
+    unknown049(this, unknown120);
     unknownf82 &= 0xfb;
     isEndAction = true;
     phase = 10;
@@ -12731,7 +12707,7 @@ void BattleCharacter::ActionBladeArts() {
       break;
     }
     if (unknownf76_3 == 0) {
-      unknown052(this, unknown120);
+      unknown049(this, unknown120);
     }
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
@@ -14416,7 +14392,7 @@ void BattleCharacter::ActionArts() {
         TurnDirection(direction, false, true);
       }
     } else if (m_player || isStartTurnDriver(arts.unknownb8_0.unknown04)) {
-      unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+      unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     }
     CheckPermitArts(attack);
     CheckPowerCharge(attack);
@@ -14475,7 +14451,7 @@ void BattleCharacter::ActionArts() {
       break;
     }
     if (unknownf76_3 == 0) {
-      unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+      unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     }
     if (SetAnimation(ANIM_ID_UNKNOWN_13, false, arts.unknown08_0 - 1, 1, true, true) == 1) {
       unknown074(this, arts);
@@ -14570,7 +14546,7 @@ void BattleCharacter::ActionArts() {
   if (isEndAction) {
     SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
     if (!m_player && isEndTurnDriver(arts.unknownb8_0.unknown04)) {
-      unknown049(this);
+      unknown049(this, unknown120);
     }
   }
 }
