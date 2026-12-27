@@ -139,7 +139,7 @@ void BroadPhazeOctree::calculateOverlapping(Dispatcher &dispatcher, mm::mtl::Int
 void BroadPhazeOctree::flushProbes(mm::mtl::IntrusiveList<WindProbe> &probes) {
   for (mm::mtl::IntrusiveList<WindProbe>::iterator it = probes.begin(); it != probes.end(); ++it) {
     WindProbe *probe = it.get();
-    if (probe->unknown58 == 1) {
+    if (probe->m_filter == FILTER_DYNAMIC) {
       if (probe->m_pShape != nullptr && probe->m_pProxy != nullptr && (probe->unknown68 & 1) != 0) {
         probe->m_pShape->calcAABB(probe->unknown30, &probe->m_pProxy->unknown20);
         probe->unknown68 &= ~1u;

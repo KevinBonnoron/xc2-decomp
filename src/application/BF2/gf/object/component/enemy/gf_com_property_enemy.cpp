@@ -1,8 +1,10 @@
 #include "gf/object/component/enemy/gf_com_property_enemy.h"
 
+#include "battle/btl_system_balance_access.h"
 #include "framework/object/updatable_object.h"
 #include "framework/reference_frame.h"
 #include "fw/fw_transform.h"
+#include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -42,15 +44,12 @@ void GfComPropertyEnemy::flush() {
   unknown90 = transform.unknown10;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Gets the env sensor component of an object. Single user: GfComPropertyEnemy::getWaterHeight (1.0.0: 0x710051ad18, 44 instructions), which keeps the null test of the component (cbz x21 at
-// 0x710051ad40, joining at the flag load at 0x710051ad68). Forms tried without the helper: the component read directly after getComponent<GfComEnvSensor>() gives 43 instructions (test dropped),
-// as does `&component->m_envSensor`. The cause is written at UpdatableObject::getComponent. isFieldDeadCondMatched (0x710051ae64, not matched yet) reads the component the same way at 0x710051af58:
-// if it matches with this helper, it has two users and becomes unknownNNN.
-static GfComEnvSensor *getEnvSensorComponent(fw::UpdatableObject *object) { return object->getComponent<GfComEnvSensor>(); }
+// Inferred role: gets the env sensor component of an object; original name unknown. getWaterHeight (1.0.0: 0x710051ad18) and isFieldDeadCondMatched (0x710051ae64) keep the null test of the
+// component (cbz x21 at 0x710051ad40): read directly after getComponent<GfComEnvSensor>(), the test is dropped (43 instructions against 44). The cause is written at UpdatableObject::getComponent.
+static GfComEnvSensor *unknown030(fw::UpdatableObject *object) { return object->getComponent<GfComEnvSensor>(); }
 
 bool GfComPropertyEnemy::getWaterHeight(f32 &height) const {
-  GfComEnvSensor *envSensor = getEnvSensorComponent(unknown08);
+  GfComEnvSensor *envSensor = unknown030(unknown08);
   if (!envSensor->m_envSensor.unknown24_1) {
     return false;
   }
@@ -63,6 +62,48 @@ bool GfComPropertyEnemy::getWaterHeight(f32 &height) const {
 }
 
 void GfComPropertyEnemy::cleanup() { m_battleProperty.Finalize(*this); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Gets the chest height rate at which water kills an enemy of this move type, false for the types water cannot kill. Written into isFieldDeadCondMatched the switch gives 161 instructions against 166.
+static bool getWaterDeadRate(fw::UpdatableObject *object, f32 &rate) {
+  DataParamAcc acc(static_cast<GfObj *>(object)->unknownf8);
+  rate = 1.0f;
+  switch (acc.getSDataEnemy()->unknown9a) {
+  case 0:
+    rate = btl::BtlSystemBalanceAccess::get()->unknownad;
+    break;
+  case 1:
+  case 3:
+    return false;
+  case 2:
+    rate = btl::BtlSystemBalanceAccess::get()->unknownae;
+    break;
+  }
+  return true;
+}
+
+bool GfComPropertyEnemy::isFieldDeadCondMatched() const {
+  GfComEnvSensor *envSensor = unknown030(unknown08);
+  if (envSensor->m_envSensor.unknown24_2) {
+    const fw::Transform &transform = unknown08->getComponent<GfComTransform>()->unknown001()->getSyncedWorldTransform();
+    f32 deadHeight = envSensor->m_envSensor.m_verticalData.unknownb0.unknown00.y;
+    if (deadHeight < unknown60.y && transform.unknown00.y <= deadHeight) {
+      return true;
+    }
+  }
+  bool isUnder = false;
+  bool isTarget = true;
+  f32 waterHeight;
+  if (getWaterHeight(waterHeight)) {
+    f32 chestHeight = getChestHeight();
+    f32 rate;
+    isTarget = getWaterDeadRate(unknown08, rate);
+    if (!isTarget || chestHeight * rate <= waterHeight) {
+      isUnder = true;
+    }
+  }
+  return isUnder && isTarget;
+}
 
 f32 GfComPropertyEnemy::getChestHeight() const {
   DataParamAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
