@@ -427,4 +427,31 @@ void UIUtil::calcFitScale(u32 handle, u32 target, mm::Vec2 &scale) {
   scale.y = static_cast<f32>(targetHeight) / height;
 }
 
+// fw::LangType has no named values; the numbers follow ml::LangType (inferred): English 1 and 12, French 2 and 13, German 3, Italian 4, Spanish 5 and 14, Chinese 6 and 11.
+// Case 1 apart from the other commas gives the block order of the game (with all of them together clang uses bit tests: 21 instructions against 16).
+char UIUtil::getMoneySeparetor(fw::LangType lang) {
+  char separetor = 0;
+  switch (lang) {
+  case 1:
+    separetor = ',';
+    break;
+  case 2:
+  case 5:
+  case 13:
+  case 14:
+    separetor = ' ';
+    break;
+  case 3:
+  case 4:
+    separetor = '.';
+    break;
+  case 6:
+  case 11:
+  case 12:
+    separetor = ',';
+    break;
+  }
+  return separetor;
+}
+
 } // namespace ui
