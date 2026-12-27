@@ -47,6 +47,7 @@ namespace {
 // Inferred role: header of the position tree work; original type name unknown.
 struct unknown406 {
   u32 unknown00; // Inferred role: tree offset; original member name unknown.
+  s32 unknown04; // Inferred role: tree num; original member name unknown.
 };
 
 // Inferred role: box of the read off collision table; original type name unknown.
@@ -1813,5 +1814,161 @@ void DrResMdoSeamWrkPosInst::clearAllShwBitTbl() {
 DrResMdoSeamWrkPosInst::DrResMdoSeamWrkPosInst() : unknown20(nullptr), unknown40(nullptr), m_drResMdoSeamMemObj(nullptr), unknown60(0), unknown6c(0), unknown74(0), unknown78(nullptr) {}
 
 DrResMdoSeamWrkPosInst::~DrResMdoSeamWrkPosInst() { releaseBaseInstPos(); }
+
+// Inferred role: binds the read tables of the position data, if it has any; original name unknown.
+// Users: setupBaseInstPos, setupEtcInstPos.
+inline void DrResMdoSeamWrkPosInst::unknown983(const u8 *data, u32 readOffset) {
+  if (readOffset != 0) {
+    unknown20 = reinterpret_cast<const unknown003 *>(data + readOffset);
+    m_mdsPosReadTreeData = reinterpret_cast<const MdsPosReadTreeData *>(data + unknown20->unknown10);
+    unknown30 = reinterpret_cast<const u16 *>(data + unknown20->unknown00);
+    unknown38 = reinterpret_cast<const u16 *>(data + unknown20->unknown08);
+  } else {
+    unknown20 = nullptr;
+  }
+}
+
+// Inferred role: adds the size of the position tree work and of its bit table; original name unknown.
+// Users: setupBaseInstPos, setupEtcInstPos.
+inline void DrResMdoSeamWrkPosInst::unknown984(u32 &size, const u8 *data, u32 treeOffset) {
+  if (treeOffset != 0) {
+    s32 num = reinterpret_cast<const unknown406 *>(data + treeOffset)->unknown04;
+    size = unknown991<32>(size);
+    size += sizeof(unknown001);
+    size += unknown990<32>((num / 32) * 4 + 4);
+  }
+}
+
+// Inferred role: adds the size of the shadow bit tables and sets the size of one; original name unknown.
+// Users: setupBaseInstPos, setupEtcInstPos.
+inline void DrResMdoSeamWrkPosInst::unknown986(u32 &size) {
+  if (unknown6c != 0) {
+    size += 0x24 * sizeof(u32 *);
+    size = unknown991<32>(size);
+    u32 shadowSize = unknown6c / 8;
+    shadowSize -= shadowSize % 32 - 32;
+    size += shadowSize * 0x24;
+    unknown60 = shadowSize;
+  }
+}
+
+// Inferred role: places the shadow bit tables in the work and clears them; original name unknown.
+// Users: setupBaseInstPos, setupEtcInstPos.
+inline void DrResMdoSeamWrkPosInst::unknown987(u32 offset) {
+  if (unknown6c != 0) {
+    unknown58 = reinterpret_cast<u32 **>(static_cast<u8 *>(unknown78) + offset);
+    offset = unknown991<32>(offset);
+    offset += 0x24 * sizeof(u32 *);
+    for (s32 i = 0; i < 0x24; i++) {
+      unknown58[i] = reinterpret_cast<u32 *>(static_cast<u8 *>(unknown78) + offset);
+      offset += unknown60;
+    }
+    clearAllShwBitTbl();
+  }
+}
+
+void DrResMdoSeamWrkPosInst::setupBaseInstPos(const u8 *data, mtl::ALLOC_HANDLE handle, const DrResMdoInstAnmObj *anm) {
+  releaseBaseInstPos();
+  const unknown404 *header = reinterpret_cast<const unknown404 *>(data);
+  unknown70 = 0;
+  unknown74 = 0;
+  m_drResMdoSeamMemObj = nullptr;
+  unknown60 = 0;
+  unknown40 = nullptr;
+  unknown00 = data;
+  unknown6c = header->unknown14;
+  m_mdsPosKeepData = reinterpret_cast<const MdsPosKeepData *>(data + header->unknown18);
+  m_mdsPosRangeTreeData = reinterpret_cast<const MdsPosRangeTreeData *>(data + header->unknown28);
+  unknown10 = reinterpret_cast<const u32 *>(data + header->unknown20);
+  if (anm->unknown00 == nullptr || anm->unknown00->unknown04 == 0) {
+    unknown64 = 0;
+    unknown68 = 0;
+  } else {
+    unknown64 = header->unknown58;
+    unknown68 = header->unknown5c;
+  }
+  u32 size = unknown6c * sizeof(DrResMdoPos);
+  unknown983(data, header->unknown4c);
+  unknown984(size, data, header->unknown54);
+  unknown986(size);
+  if (size != 0) {
+    unknown78 = mtl::MemManager::allocate(handle, size, 0x20, false, "no name", 0);
+    u32 offset = 0;
+    if (unknown6c != 0) {
+      m_drResMdoPos = static_cast<DrResMdoPos *>(unknown78);
+      for (s32 i = 0; i < unknown6c; i++) {
+        new (&m_drResMdoPos[i]) DrResMdoPos(m_mdsPosKeepData + i);
+      }
+      offset = unknown6c * sizeof(DrResMdoPos);
+    }
+    if (anm->unknown00 != nullptr && anm->unknown00->unknown04 != 0) {
+      if (header->unknown48 != 0 || header->unknown64 != 0) {
+        anm->setupLink(m_drResMdoPos, header->unknown44, header->unknown48, header->unknown60, header->unknown64);
+      }
+    }
+    if (header->unknown54 != 0) {
+      unknown40 = reinterpret_cast<unknown001 *>(static_cast<u8 *>(unknown78) + offset);
+      offset = unknown991<32>(offset);
+      offset += sizeof(unknown001);
+      offset += unknown40->unknown982(unknown00, header->unknown54, static_cast<u8 *>(unknown78) + offset);
+    }
+    unknown987(offset);
+  }
+}
+
+// Ruling 8: the rest of setupBaseInstPos and of this function is written out in both. With a shared helper, against 281 and 285 instructions:
+// - the whole `size != 0` block stays a call (134 and 138);
+// - its position construction, returning or filling the offset: 281 and 285, 3 rows each;
+// - its tree work binding, returning or filling the offset: 280 and 284, 61 and 32 rows;
+// - the range of the inst anm objects at the top: 279 and 283.
+void DrResMdoSeamWrkPosInst::setupEtcInstPos(int index, DrResMdoSeamMemObj *memObj, mtl::ALLOC_HANDLE handle, const DrResMdoInstAnmObj *anm) {
+  const u8 *data = memObj->m_buffer;
+  releaseBaseInstPos();
+  const unknown405 *header = reinterpret_cast<const unknown405 *>(data);
+  m_drResMdoSeamMemObj = memObj;
+  unknown70 = index;
+  unknown74 = 0;
+  unknown40 = nullptr;
+  unknown60 = 0;
+  unknown00 = data;
+  unknown6c = header->unknown00;
+  m_mdsPosKeepData = reinterpret_cast<const MdsPosKeepData *>(data + header->unknown04);
+  m_mdsPosRangeTreeData = reinterpret_cast<const MdsPosRangeTreeData *>(data + header->unknown14);
+  unknown10 = reinterpret_cast<const u32 *>(data + header->unknown0c);
+  if (anm->unknown00 == nullptr || anm->unknown00->unknown04 == 0) {
+    unknown64 = 0;
+    unknown68 = 0;
+  } else {
+    unknown64 = header->unknown38;
+    unknown68 = header->unknown3c;
+  }
+  u32 size = unknown6c * sizeof(DrResMdoPos);
+  unknown983(data, header->unknown2c);
+  unknown984(size, data, header->unknown34);
+  unknown986(size);
+  if (size != 0) {
+    unknown78 = mtl::MemManager::allocate(handle, size, 0x20, false, "no name", 0);
+    u32 offset = 0;
+    if (unknown6c != 0) {
+      m_drResMdoPos = static_cast<DrResMdoPos *>(unknown78);
+      for (s32 i = 0; i < unknown6c; i++) {
+        new (&m_drResMdoPos[i]) DrResMdoPos(m_mdsPosKeepData + i);
+      }
+      offset = unknown6c * sizeof(DrResMdoPos);
+    }
+    if (anm->unknown00 != nullptr && anm->unknown00->unknown04 != 0) {
+      if (header->unknown28 != 0 || header->unknown44 != 0) {
+        anm->setupLink(m_drResMdoPos, header->unknown24, header->unknown28, header->unknown40, header->unknown44);
+      }
+    }
+    if (header->unknown34 != 0) {
+      unknown40 = reinterpret_cast<unknown001 *>(static_cast<u8 *>(unknown78) + offset);
+      offset = unknown991<32>(offset);
+      offset += sizeof(unknown001);
+      offset += unknown40->unknown982(unknown00, header->unknown34, static_cast<u8 *>(unknown78) + offset);
+    }
+    unknown987(offset);
+  }
+}
 
 } // namespace ml

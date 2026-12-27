@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "ml/align.h"
 #include "types.h"
 
 namespace mm {
@@ -57,7 +58,7 @@ struct unknown404 {
   u32 unknown08; // Inferred role: offset of the lod range table; original member name unknown.
   u8 _0c[0x10 - 0x0c];
   u32 unknown10; // Inferred role: offset of the lod entries; original member name unknown.
-  u8 _14[0x18 - 0x14];
+  s32 unknown14; // Inferred role: position num; original member name unknown.
   u32 unknown18; // Inferred role: position keep data offset; original member name unknown.
   u8 _1c[0x20 - 0x1c];
   u32 unknown20; // Inferred role: lod tree index table offset; original member name unknown.
@@ -67,10 +68,16 @@ struct unknown404 {
   u8 _30[0x38 - 0x30];
   u32 unknown38; // Inferred role: offset of the model texture entries; original member name unknown.
   u32 unknown3c; // Inferred role: model count of the position data, sizes the read model bit table; original member name unknown.
-  u8 _40[0x4c - 0x40];
+  u8 _40[0x44 - 0x40];
+  u32 unknown44; // Inferred role: first argument of the link setup of the inst anm objects; original member name unknown.
+  u32 unknown48; // Inferred role: second argument of the link setup; original member name unknown.
   u32 unknown4c; // Inferred role: read table offsets offset; original member name unknown.
   u8 _50[0x54 - 0x50];
   u32 unknown54; // Inferred role: tree work offset; original member name unknown.
+  u32 unknown58; // Inferred role: first inst anm object index; original member name unknown.
+  u32 unknown5c; // Inferred role: inst anm object num; original member name unknown.
+  u32 unknown60; // Inferred role: third argument of the link setup; original member name unknown.
+  u32 unknown64; // Inferred role: fourth argument of the link setup; original member name unknown.
 };
 
 static_assert(offsetof(unknown404, unknown08) == 0x08, "");
@@ -86,17 +93,23 @@ static_assert(offsetof(unknown404, unknown54) == 0x54, "");
 
 // Inferred role: header of the etc position data of an instance map; original type name unknown.
 struct unknown405 {
-  u8 _00[0x04 - 0x00];
+  s32 unknown00; // Inferred role: position num; original member name unknown.
   u32 unknown04; // Inferred role: position keep data offset; original member name unknown.
   u8 _08[0x0c - 0x08];
   u32 unknown0c; // Inferred role: lod tree index table offset; original member name unknown.
   u8 _10[0x14 - 0x10];
   s32 unknown14; // Inferred role: range tree offset; original member name unknown.
   s32 unknown18; // Inferred role: root range tree num; original member name unknown.
-  u8 _1c[0x2c - 0x1c];
+  u8 _1c[0x24 - 0x1c];
+  u32 unknown24; // Inferred role: first argument of the link setup of the inst anm objects; original member name unknown.
+  u32 unknown28; // Inferred role: second argument of the link setup; original member name unknown.
   u32 unknown2c; // Inferred role: read table offsets offset; original member name unknown.
   u8 _30[0x34 - 0x30];
   u32 unknown34; // Inferred role: tree work offset; original member name unknown.
+  u32 unknown38; // Inferred role: first inst anm object index; original member name unknown.
+  u32 unknown3c; // Inferred role: inst anm object num; original member name unknown.
+  u32 unknown40; // Inferred role: third argument of the link setup; original member name unknown.
+  u32 unknown44; // Inferred role: fourth argument of the link setup; original member name unknown.
 };
 
 static_assert(offsetof(unknown405, unknown04) == 0x04, "");
@@ -133,6 +146,18 @@ public:
     s32 unknown10;               // Inferred role: tree num; original member name unknown.
     s32 unknown14;               // Inferred role: bit table size; original member name unknown.
     u32 *unknown18;              // Inferred role: bit table; original member name unknown.
+    // Inferred role: binds the position tree and its bit table, returns the bit table size; original name unknown.
+    s32 unknown982(const u8 *data, u32 treeOffset, u8 *bits) {
+      unknown00 = data;
+      const unknown409 *tree = reinterpret_cast<const unknown409 *>(data + treeOffset);
+      s32 num = tree->unknown04;
+      unknown10 = num;
+      unknown08 = reinterpret_cast<const unknown409 *>(data + tree->unknown00);
+      s32 bitSize = unknown990<32>((num / 32) * 4 + 4);
+      unknown18 = reinterpret_cast<u32 *>(bits);
+      unknown14 = bitSize;
+      return bitSize;
+    }
   };
 
   // Inferred role: offsets of the position read tables; original type name unknown.
@@ -168,6 +193,11 @@ public:
   void chankReadTreeMdlRangeOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 range);
   void chankReadTreeTextureRangeOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 range);
 
+  void unknown983(const u8 *data, u32 readOffset);
+  static void unknown984(u32 &size, const u8 *data, u32 treeOffset);
+  void unknown986(u32 &size);
+  void unknown987(u32 offset);
+
   static u16 *s_pVertexTbl;
   static u16 *s_pTextureTbl;
   static DrResMdoSeamVertex *s_pSeamVertex;
@@ -190,9 +220,9 @@ public:
   u32 unknown64;                            // Inferred role: first inst anm object index; original member name unknown.
   s32 unknown68;                            // Inferred role: inst anm object num; original member name unknown.
   s32 unknown6c;                            // Inferred role: position num; original member name unknown.
-  u8 _70[0x74 - 0x70];
-  u32 unknown74;   // Inferred role: state flags; original member name unknown.
-  void *unknown78; // Inferred role: allocated work; original member name unknown.
+  s32 unknown70;                            // Inferred role: index of the etc position data; original member name unknown.
+  u32 unknown74;                            // Inferred role: state flags; original member name unknown.
+  void *unknown78;                          // Inferred role: allocated work; original member name unknown.
 };
 
 static_assert(offsetof(DrResMdoSeamWrkPosInst, unknown40) == 0x40, "");
