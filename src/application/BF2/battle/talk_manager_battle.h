@@ -22,6 +22,8 @@ struct GAME_VOICE_HANDLE;
 
 namespace btl {
 
+class BattleCharacter;
+
 class TalkManager : public mm::mtl::PtrSingleton<TalkManager> {
 public:
   enum TRIGGER {
@@ -187,6 +189,7 @@ public:
 
   void RegisterNextVoice(const CHR_VOICE_DATA &data);
   bool RegisterTalk(int id, int voice, int type, int lot, int, int, bool);
+  bool IsBladeChangeCondition(int condition, int bdatId, BattleCharacter *character) const;
 
   mm::mtl::FixedVector<CHR_VOICE_DATA, CHARACTER_COUNT> unknown08; // Inferred role: registered voices; original member name unknown.
   mm::mtl::FixedVector<unknown001, 4> unknown880;                  // Inferred role: waiting talks; original member name unknown.
