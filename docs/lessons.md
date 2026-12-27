@@ -1416,3 +1416,9 @@ which has the size of the game and only a few different rows.
     For the integer `and` and `orr` the higher rank comes first.
 - **`mvn wN; and wN, #1` instead of `eor wN, #1`** for a negated flag: the local which receives it is a `u8`, not an `int` (same function).
 - **Clean up after automatic mutation.** The draft of that function had been changed by hundreds of mutations; its last part, written again in the most ordinary way (`x += 0.2f; if (x < 0.5f) x = 0.5f;`), matched at once.
+- **A loop stores at the right place through the wrong base (`add x10, #16` against `#24`): bind the destination to a reference before the value is computed.** `mm::Vec3 &target = unknown10[i]; mm::Vec3 point = ...; target.x = point.x + position.x; ...` (`gmk::GmkForm::validatePosRotY`).
+- **Code which the game has once behind a `switch` can be written in two cases.** The copies are merged back; the sign is a two-instruction block (`mov; b`) shared by two cases. The case whose end holds the shared block comes last (`btl::BattleCharacter::ActionIdle`).
+- **A loop of two turns whose turns differ (a load before the stores in one, after them in the other) is two blocks in the source.** Each block had an exact form of its own (`DrPixlDeferred::shadowBuffCacheRender`, 1230).
+- **`(1.0f / x) * member` against `member * (1.0f / x)`**: same `fmul`, but the registers of the load and of the division swap (same function).
+- **An assert string and line inside a function names the shared helper: change the signature of the helper, not the caller.** `mm::clamp(const T &value, T mi, T ma)`, first by value, was the last difference of `DrPixlMan::debugRenderLoupe`; the whole game matches with it.
+- **The branch order rule also holds inside inlined helpers** (`mm::Mat44::unknown030`).

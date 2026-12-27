@@ -14,7 +14,8 @@ const f32 DEG_TO_RAD = 0.017453292f;
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md).
 const f32 RAD_TO_DEG = 180.0f / 3.1415927f;
 
-template <typename T> T clamp(T value, T mi, T ma) {
+// value is a reference: ml::DrPixlMan::debugRenderLoupe (1.0.0: 0x710084957c) gives 479 instructions against 481 with it by value.
+template <typename T> T clamp(const T &value, T mi, T ma) {
   // __LINE__ must be 819 as in the original header: it is the line argument of the assert.
   // clang-format off
 #line 819

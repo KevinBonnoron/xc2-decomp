@@ -143,6 +143,7 @@ public:
   void resetLightBuffOnly();
   void createShadowParmDisplayList(wkPixlManRes *res);
   void setupCate(int cate);
+  void debugRenderLoupe();
   void delViewInfo(int index);
   void addViewInfo(int index, int width, int height, bool unknown1, bool unknown2);
   // Inferred role: resources of a view; original name unknown.

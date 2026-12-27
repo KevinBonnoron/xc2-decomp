@@ -292,16 +292,16 @@ struct alignas(16) Mat44 {
       rows[1][1] = 0.0f;
       rows[0][2] = 0.0f;
       rows[2][2] = 0.0f;
-      if (!(direction.y <= 0.0f)) {
-        rows[2][1] = -1.0f;
-        rows[3][1] = position.z;
-        rows[1][2] = 1.0f;
-        rows[3][2] = -position.y;
-      } else {
+      if (direction.y <= 0.0f) {
         rows[2][1] = 1.0f;
         rows[3][1] = -position.z;
         rows[1][2] = -1.0f;
         rows[3][2] = position.y;
+      } else {
+        rows[2][1] = -1.0f;
+        rows[3][1] = position.z;
+        rows[1][2] = 1.0f;
+        rows[3][2] = -position.y;
       }
     } else {
       Vec3 front = direction;

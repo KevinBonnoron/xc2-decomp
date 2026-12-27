@@ -156,7 +156,8 @@ public:
   // with the nine floats after it. The angle is not the first member: with it first InstCombine shortens the address of its i32 copies to the bare struct address and
   // GVN cannot merge the two blend arms of calcParams, which has one `add x16, x20, #0x37c` in each (0x71007d3030, 0x71007d407c).
   struct unknown001 {
-    u8 _00[0x18 - 0x00];
+    f32 unknown00[3]; // Inferred role: distance alpha scales of the three shadow caches (DrPixlDeferred::shadowBuffCacheRender); original member name unknown.
+    u8 _0c[0x18 - 0x0c];
     f32 m_shadowChacheAngle; // Inferred role: shadow chache angle; named after the game accessor ml::ScnRenderDrSysParmAcc::getShadowChacheAngle.
     f32 unknown1c[9];        // Inferred role: shadow values blended with the angle by DrEnvColiParameter::calcParams; original member name unknown.
   };
@@ -470,8 +471,8 @@ public:
   unknown038 unknown320[8]; // Inferred role: g buff debug ranges; original member name unknown. The scene accessor writes the first five, DrPixlMan::debugGBuffRender reads all eight.
   f32 m_shadowStr;          // Inferred role: shadow str; named after the game accessor ml::ScnRenderDrSysParmAcc::getShadowStr.
   unknown001 unknown364;    // Inferred role: shadow parameters; original member name unknown.
-  u8 _03a4[0x03a5 - 0x03a4];
-  bool unknown3a5; // Inferred role: value of the system ini key shadowCloud; original member name unknown.
+  bool unknown3a4;          // Inferred role: shadow faded with the distance (ENABLE_DIST_ALPHA of DrPixlDeferred::shadowBuffCacheRender); original member name unknown.
+  bool unknown3a5;          // Inferred role: value of the system ini key shadowCloud; original member name unknown.
   u8 _03a6[0x03a8 - 0x03a6];
   f32 unknown3a8; // Inferred role: value of the system ini key shadowCloudStr; original member name unknown.
   f32 unknown3ac; // Inferred role: value of the system ini key shadowCloudSize; original member name unknown.
