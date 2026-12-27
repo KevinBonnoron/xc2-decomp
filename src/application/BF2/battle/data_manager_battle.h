@@ -47,6 +47,8 @@ public:
     POUCH_BUFF_TYPE_UNKNOWN_3 = 3, // Inferred role: damage cut of the other attacks in percent; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_4 = 4, // Inferred role: first value checked by the timing update; original name unknown.
     POUCH_BUFF_TYPE_KIZUNA = 6,
+    POUCH_BUFF_TYPE_UNKNOWN_7 = 7,   // Inferred role: bonus in percent of a gain of the bond gauge; original name unknown.
+    POUCH_BUFF_TYPE_UNKNOWN_8 = 8,   // Inferred role: cut in percent of a loss of the bond gauge; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_9 = 9,   // Inferred role: second value checked by the timing update; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_10 = 10, // Inferred role: rate of the support buffs in percent; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_11 = 11, // Inferred role: damage bonus of the blade arts in percent; original name unknown.
@@ -118,6 +120,11 @@ public:
 
   // Inferred role: whether the group of a party has a kizuna gauge; original name unknown.
   bool unknown001(int partyId) const { return partyId >= 0 && unknown10758[partyId].unknown105_5 && !unknown10758[partyId].unknown104_7; }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Inferred role: the group of a party. User: BattleCharacter::FluctuateKizuna (0x7100045228). With the element written in place (about 30 forms of the loop, its counter and its
+  // tests) the loop step of the second unswitched loop adds the group offset before the party id.
+  GROUP_DATA &getPartyGroup(int partyId) { return unknown10758[partyId]; }
 
   PlayerParameter unknown08[PLAYER_PARAMETER_COUNT];                     // Inferred role: player parameters; original member name unknown.
   EnemyParameter *unknown7358[CHARACTER_COUNT - CHARACTER_PLAYER_COUNT]; // Inferred role: enemy parameters; original member name unknown.

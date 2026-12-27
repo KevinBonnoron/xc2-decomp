@@ -180,4 +180,19 @@ u32 DevGraphNx::thDestroy(void *argument, void *userData) {
 
 void DevGraphNx::entrySasakiFont(const char *name) { unknown116 = name; }
 
+void DevGraphNx::getOrthoSys(mm::Mat44 &matrix) {
+  int width = DevGraph::getRootWidth();
+  int height = DevGraph::getRootHeight();
+  if (width > 0 && height > 0) {
+    f32 top = m_frustumPort.y / static_cast<f32>(height) * DevGraph::getRenderH();
+    f32 bottom = m_frustumPort.height / static_cast<f32>(height) * DevGraph::getRenderH();
+    f32 left = m_frustumPort.x / static_cast<f32>(width) * DevGraph::getRenderW();
+    f32 right = m_frustumPort.width / static_cast<f32>(width) * DevGraph::getRenderW();
+    matrix = mm::Mat44(
+        2.0f / (right - left), 0.0f, 0.0f, 0.0f, 0.0f, 2.0f / (top - bottom), 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -(right + left) / (right - left), -(top + bottom) / (top - bottom), -1.0f, 1.0f);
+  } else {
+    matrix = mm::Mat44::identity;
+  }
+}
+
 } // namespace ml

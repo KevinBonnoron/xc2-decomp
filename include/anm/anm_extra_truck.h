@@ -21,12 +21,16 @@ struct ExtraBinding;
 // Inferred base class of CubicExtraTruck and UncompressExtraTruck (first virtual is sampleTrucks); original name unknown.
 class unknown002 {
 public:
+  unknown002() {}
+  explicit unknown002(u8 implType) : unknown08(nullptr), unknown10(implType) {}
+
   virtual void sampleTrucks(f32 time, const Binding &binding, const ExtraBinding &extraBinding, u32 count, f32 *values) const = 0;
 
-  u8 _08[0x10 - 0x08];
-  u8 unknown10; // Inferred role: impl type tag (0 uncompressed, 1 cubic); original member name unknown.
-  u8 unknown11; // Inferred role: blend hint (1 additive); original member name unknown.
-  u8 _12[0x18 - 0x12];
+  const char *unknown08; // Inferred role: name; original member name unknown.
+  u8 unknown10;          // Inferred role: impl type tag (0 uncompressed, 1 cubic); original member name unknown.
+  u8 unknown11;          // Inferred role: blend hint (1 additive); original member name unknown.
+  u16 unknown12;         // Inferred role: cleared when the truck is read from XML; original member name unknown.
+  u8 _14[0x18 - 0x14];
 };
 
 static_assert(offsetof(unknown002, unknown10) == 0x10, "");

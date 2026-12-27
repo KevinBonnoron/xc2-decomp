@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "mm/mm_std_base.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/construct.h"
 #include "mm_mtl/type_traits.h"
@@ -299,9 +300,33 @@ public:
     }
   }
 
-#line 512
-
-  T *insert(T *it, const T &value);
+#line 637
+  T *insert(T *it, const T &value) {
+    MM_ASSERT(valid_iterator(it));
+    MM_ASSERT(m_allocator != 0);
+    MM_ASSERT(m_buffer);
+    size_t index = it - begin();
+    size_t prevSize = m_size;
+    if (prevSize == m_capacity) {
+      // The game divides the byte offset as an unsigned number here (`and #~7` before the call at 0x710019b770), and keeps the pointer difference for the move below.
+      size_t insertIndex = (reinterpret_cast<size_t>(it) - reinterpret_cast<size_t>(m_buffer)) / sizeof(T);
+      expand(prevSize != 0 ? prevSize * 2 : 16, m_alignment);
+      it = m_buffer + insertIndex;
+    } else {
+#line 653
+      MM_ASSERT(prevSize < m_capacity);
+    }
+    T *position = end();
+    if (position != nullptr) {
+      construct_n(position, 1);
+    }
+    if (it != end()) {
+      mtl::move(it, prevSize - index, it + 1);
+    }
+    *it = value;
+    ++m_size;
+    return it;
+  }
 
   T *erase(T *it);
 

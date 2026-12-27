@@ -132,6 +132,10 @@ struct alignas(16) Vec3 {
   // Evidence: the same sqrtf of the two squares, x then z, is inlined in the pitch and distance computations of the game's code.
   f32 unknown008() const { return sqrtf(x * x + z * z); }
 
+  // Inferred role: true when every component is within 1e-6 of the one of vector; original name unknown.
+  // Evidence: inlined in gf::ChainAttackCameraEntity::setPoint (1.0.0: 0x71001d2920); the difference of the two vectors tested with unknown003 gives 326 instructions against 334.
+  bool unknown009(const Vec3 &vector) const { return fabsf(x - vector.x) <= 0.000001f && fabsf(y - vector.y) <= 0.000001f && fabsf(z - vector.z) <= 0.000001f; }
+
   // Inferred role: normalizes through a temporary assigned from `zero` directly, zero when shorter than 1e-6; original name unknown.
   // Evidence: inlined three times in ml::DrPixlPostObj::getLightMatrix (1.0.0: 0x7100852a1c); unknown002's `Vec3(zero)` copy changes the order of the phis and the operands of the
   // following cross product there (2 rows).

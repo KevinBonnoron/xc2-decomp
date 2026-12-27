@@ -485,6 +485,7 @@ public:
   ~NvmshAcObjBaseGbl();
   void release() override;
   bool update(bool &unknown, NvmshResMan *resMan, bool param3) override;
+  bool coliTest(mm::Vec3 &position, NvmshResMan *resMan, const mm::Vec3 &beginPos, const mm::Vec3 &endPos);
 };
 
 static_assert(sizeof(NvmshAcObjBaseDef) == 0x170, "");

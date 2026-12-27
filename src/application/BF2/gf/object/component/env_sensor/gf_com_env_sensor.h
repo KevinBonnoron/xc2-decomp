@@ -323,7 +323,16 @@ public:
     GfComEnvSensor *m_comEnvSensor; // Inferred role: owner; original member name unknown.
   };
 
+  // Layout from the stores of createComponent (0x710058e1cc) before setup: three words and a byte.
+  struct SetupInfo {
+    u32 unknown00;  // Role and original member name unknown.
+    u32 unknown04;  // Role and original member name unknown.
+    u32 unknown08;  // Role and original member name unknown.
+    bool unknown0c; // Role and original member name unknown.
+  };
+
   GfComEnvSensor();
+  void setup(const SetupInfo &info);
   bool recieveMessage(fw::MessageObject *sender, fw::Message &message) override;
   void procMsgActivateComponentDebugWindow(fw::MessageObject *sender, MsgDebugActivateComponentWindow &message);
   ~GfComEnvSensor() override;
@@ -364,5 +373,9 @@ static_assert(offsetof(GfComEnvSensor, unknown360) == 0x360, "");
 static_assert(offsetof(GfComEnvSensor, unknown368) == 0x368, "");
 static_assert(offsetof(GfComEnvSensor, m_envListener) == 0x370, "");
 static_assert(sizeof(GfComEnvSensor) == 0x380, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown04) == 0x04, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown08) == 0x08, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown0c) == 0x0c, "");
+static_assert(sizeof(GfComEnvSensor::SetupInfo) == 0x10, "");
 
 } // namespace gf

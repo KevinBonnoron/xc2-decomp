@@ -3,8 +3,10 @@
 #include <math.h>
 
 #include "framework/debug/debug_draw.h"
+#include "framework/navi/navi_util.h"
 #include "fw/fw_param_manager.h"
 #include "gf/event/gf_event.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -63,6 +65,44 @@ void GfGamePlayerFormation::cleanup() {}
 
 void GfGamePlayerFormation::update(const fw::UpdateInfo &info) { get()->updateImpl(info); }
 
+void GfGamePlayerFormation::updateImpl(const fw::UpdateInfo &) {
+  unknown230 = GfGameParty::isBtlLeaderDirver();
+  for (u32 playerId = 0; playerId < PLAYER_UNKNOWN_6; playerId++) {
+    GfObj *obj = GfObjUtil::getObj(unknown1a0[playerId].m_playerHandle);
+    if (obj != nullptr) {
+      GfObjAcc acc(obj);
+      unknowne0[playerId] = acc.getWorldTransform();
+    }
+  }
+
+  f32 mirror = unknown234 ? -1.0f : 1.0f;
+  for (u32 playerId = 0; playerId < PLAYER_UNKNOWN_6; playerId++) {
+    if (unknown1a0[playerId].m_playerHandle == unknown020) {
+      continue;
+    }
+    u32 followIndex = unknown1a0[playerId].unknown00;
+    if (playerId == 0 || followIndex == PLAYER_ID_UNKNOWN_4294967295) {
+      unknown20[playerId] = unknowne0[playerId].unknown00;
+    } else {
+      const FormationParam *param = static_cast<const FormationParam *>(fw::ParamManager::get()->unknown408[6]->unknown10[unknown230].param);
+      const mm::Pnt<f32> &offset = param->offsets[playerId - 1];
+      const fw::Transform &follow = unknowne0[followIndex];
+      const mm::Vec3 rotated = follow.unknown10.rotate(mm::Vec3(mirror * offset.x, 0.0f, offset.y));
+      const mm::Vec3 position = follow.unknown00 + rotated;
+      unknown80[playerId] = position;
+      mm::Vec3 result;
+      if (fw::NaviUtil::testNaviStraightLine(result, follow.unknown00, position, 3.0f, 20.0f) != 2) {
+        unknown20[playerId] = follow.unknown00;
+        if (stopPlayer(playerId, unknown20[playerId], 1.5f)) {
+          unknown20[playerId] = unknowne0[playerId].unknown00;
+        }
+      } else {
+        unknown20[playerId] = position;
+      }
+    }
+  }
+}
+
 GfGamePlayerFormation::GfGamePlayerFormation() : unknown230(0), unknown234(false) {}
 
 GfGamePlayerFormation::~GfGamePlayerFormation() {}
@@ -76,14 +116,14 @@ void GfGamePlayerFormation::calcTargetTransform(const fw::Transform &transform, 
   case 1:
   case 2:
   case 4: {
-    const FormationParam *param = static_cast<const FormationParam *>(fw::ParamManager::get()->unknown408[6].operator->()->unknown10[unknown230].param);
+    const FormationParam *param = static_cast<const FormationParam *>(fw::ParamManager::get()->unknown408[6]->unknown10[unknown230].param);
     const mm::Pnt<f32> &offset = param->offsets[playerId - 1];
     *position = transform.unknown00 + transform.unknown10.rotate(mm::Vec3(mirror * offset.x, 0.0f, offset.y));
     break;
   }
   case 3:
   case 5: {
-    const FormationParam *param = static_cast<const FormationParam *>(fw::ParamManager::get()->unknown408[6].operator->()->unknown10[unknown230].param);
+    const FormationParam *param = static_cast<const FormationParam *>(fw::ParamManager::get()->unknown408[6]->unknown10[unknown230].param);
     const mm::Pnt<f32> &first = param->offsets[playerId - 1];
     const mm::Pnt<f32> &second = param->offsets[playerId - 2];
     *position = transform.unknown00 + transform.unknown10.rotate(mm::Vec3(mirror * (first.x + second.x), 0.0f, first.y + second.y));

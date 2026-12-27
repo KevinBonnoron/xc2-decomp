@@ -7,6 +7,7 @@
 #include "ml/event_view.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
+#include "ml/scn_obj_model.h"
 #include "ml/scn_util.h"
 #include "ml/threadval.h"
 #include "ml/win_view.h"
@@ -367,23 +368,6 @@ static mm::Vec3 getDistanceScaleChange(f32 move, const mm::Vec3 &difference) {
   return mm::Vec3(add, add, add);
 }
 
-// Inferred role: adds change to scale and keeps every component at least 0.001; original name unknown.
-static void unknown096(mm::Vec3 &scale, const mm::Vec3 &change) {
-  scale += change;
-  if (scale.x < 0.001f) {
-    f32 add = 0.001f - scale.x;
-    scale += mm::Vec3(add, add, add);
-  }
-  if (scale.y < 0.001f) {
-    f32 add = 0.001f - scale.y;
-    scale += mm::Vec3(add, add, add);
-  }
-  if (scale.z < 0.001f) {
-    f32 add = 0.001f - scale.z;
-    scale += mm::Vec3(add, add, add);
-  }
-}
-
 bool ScnDebugManipuScale::checkMouseMove(EventView *event) {
   if (!unknown20 || unknown18 == 0) {
     return false;
@@ -436,7 +420,7 @@ bool ScnDebugManipuScale::checkMouseMove(EventView *event) {
     if (isZeroY) {
       add.y = 0.0f;
     }
-    unknown096(unknownb0.m_back->m_attrTransform.unknown20, add);
+    unknown905(unknownb0.m_back->m_attrTransform.unknown20, add);
     unknown390 = move;
     break;
   }
@@ -454,17 +438,17 @@ bool ScnDebugManipuScale::checkMouseMove(EventView *event) {
       add = -add;
     }
     if (unknown18 == 4) {
-      unknown096(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, add, 0.0f));
+      unknown905(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, add, 0.0f));
     } else if (unknown18 == 5) {
-      unknown096(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, 0.0f, add));
+      unknown905(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, 0.0f, add));
     } else {
-      unknown096(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(0.0f, add, add));
+      unknown905(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(0.0f, add, add));
     }
     unknown390 = move;
     break;
   }
   case 7: {
-    unknown096(unknownb0.m_back->m_attrTransform.unknown20, getDistanceScaleChange(event->unknown10.x, cam->unknown70.m_front->unknown00.unknown10 - position));
+    unknown905(unknownb0.m_back->m_attrTransform.unknown20, getDistanceScaleChange(event->unknown10.x, cam->unknown70.m_front->unknown00.unknown10 - position));
     break;
   }
   }

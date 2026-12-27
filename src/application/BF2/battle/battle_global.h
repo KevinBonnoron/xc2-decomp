@@ -141,6 +141,7 @@ public:
   static void Create();
   void Initialize();
   void NotifyMapChange();
+  void BattleStartInitialize();
   void BattleEndInitialize();
   static void Destroy();
   void Finalize();
@@ -337,7 +338,7 @@ public:
   u64 unknown65e0_6 : 1; // Inferred role: drops the targets which are not in battle; original member name unknown.
   u64 unknown65e0_7 : 1; // Role and original member name unknown.
   u64 unknown65e1_0 : 1; // Inferred role: kill child; original member name unknown.
-  u64 : 1;
+  u64 unknown65e1_1 : 1; // Inferred role: the battle started before the enemies noticed; original member name unknown.
   u64 unknown65e1_2 : 1; // Inferred role: forced blade change type; original member name unknown.
   u64 unknown65e1_3 : 1; // Role and original member name unknown.
   u64 unknown65e1_4 : 1; // Role and original member name unknown.
