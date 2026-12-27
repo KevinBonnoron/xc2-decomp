@@ -1569,6 +1569,118 @@ movie::Status MovieDecoderPlayer::ReadInputDataFromExtractorSendTodecoder(int in
   return status;
 }
 
+movie::Status MovieDecoderPlayer::CheckForInputBuffersAndReadVideoInputData() {
+  s64 trackIndex = -1;
+  movie::Status status = movie::Status_Success;
+  if (unknown00 != nullptr) {
+    status = unknown00->unknown008(&trackIndex);
+    if (status != movie::Status_Success) {
+      bool isEndOfStream = status == movie::Status_UNKNOWN_8192; // The game compares before the store (cmp w20, #8192 ahead of strb).
+      unknownb4a = true;
+      if (isEndOfStream && unknownb0a) {
+        unknownb4a = false;
+        status = unknown00->unknown007(0);
+        if (status == movie::Status_Success) {
+          unknownb0c++;
+          status = unknown00->unknown008(&trackIndex);
+          if (status != movie::Status_Success) {
+            unknownb4a = true;
+          }
+        }
+      }
+    }
+    if (unknownb4a) {
+      SendEosToDecoder();
+      return status;
+    }
+  }
+  if (trackIndex == unknown46c) {
+    int index;
+    RemoveBufferFromVideoIndexList(&index);
+    if (index != -1) {
+      ReadInputDataFromExtractorSendTodecoder(index, unknown10);
+    }
+    trackIndex = -1;
+    if (unknown00 != nullptr) {
+      status = unknown00->unknown008(&trackIndex);
+      if (status == movie::Status_Success && trackIndex == unknown46c) {
+        int size;
+        GetVideoIndexListSize(&size);
+        if (size > 0) {
+          SignalVideoInputBufferAvailable();
+        }
+      }
+    }
+  } else {
+    int size;
+    GetAudioIndexListSize(&size);
+    if (size > 0) {
+      SignalAudioInputBufferAvailable();
+    }
+  }
+  return status;
+}
+
+movie::Status MovieDecoderPlayer::CheckForInputBuffersAndReadAudioInputData() {
+  movie::Status status = movie::Status_Success;
+  s64 trackIndex = -1;
+  if (unknown00 != nullptr) {
+    trackIndex = -1;
+    status = unknown00->unknown008(&trackIndex);
+    if (status != movie::Status_Success) {
+      bool isEndOfStream = status == movie::Status_UNKNOWN_8192; // The game compares before the store (cmp w20, #8192 ahead of strb).
+      unknownb4a = true;
+      if (isEndOfStream && unknownb0a) {
+        unknownb4a = false;
+        status = unknown00->unknown007(0);
+        if (status == movie::Status_Success) {
+          unknownb0c++;
+          status = unknown00->unknown008(&trackIndex);
+          if (status != movie::Status_Success) {
+            unknownb4a = true;
+          }
+        }
+      }
+    }
+    if (unknownb4a) {
+      SendEosToDecoder();
+      return status;
+    }
+  } else if (static_cast<u32>(unknownb04 - 1) <= 2) {
+    trackIndex = unknown46c;
+  }
+  if (trackIndex == unknown468) {
+    int size;
+    GetAudioIndexListSize(&size);
+    if (size >= 1) {
+      int index;
+      RemoveBufferFromAudioIndexList(&index);
+      if (index != -1) {
+        ReadInputDataFromExtractorSendTodecoder(index, unknown08);
+      }
+    }
+    if (unknown00 != nullptr) {
+      trackIndex = -1;
+      status = unknown00->unknown008(&trackIndex);
+      if (status == movie::Status_Success) {
+        if (trackIndex == unknown468) {
+          GetAudioIndexListSize(&size);
+          if (size >= 1) {
+            SignalAudioInputBufferAvailable();
+          }
+        }
+      }
+    }
+  } else {
+    int size;
+    GetVideoIndexListSize(&size);
+    if (size >= 1) {
+      SignalVideoInputBufferAvailable();
+    }
+  }
+  return status;
+}
+
 movie::Status MovieDecoderPlayer::SendEosToDecoder() {
   movie::Buffer buffer;
   int size;

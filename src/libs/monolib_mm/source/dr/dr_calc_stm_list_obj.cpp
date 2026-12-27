@@ -1126,6 +1126,131 @@ bool DrCalcStmListObj::texstm_fastReadWait() {
   return 0;
 }
 
+void DrCalcStmListObj::afterUpdate(DrStmListAfterArg &arg) {
+  s32 index = DrMan::s_nDblIdx;
+  unknown80 &= ~(0x10140000 << index);
+  if (unknown80 & 0x10000) {
+    if (unknown80 & 2) {
+      return;
+    }
+    unknown8c = 0;
+    if (unknowna6 != 0) {
+      unknown8e = 0;
+    } else {
+      unknown8e++;
+    }
+    if (unknowna6 == 0 && unknown8e >= 2) {
+      if (unknown8e > 3) {
+        if (unknown80 & 0x10000000) {
+          unknown80 |= 2;
+        } else {
+          unknown8e = 0xe0f;
+        }
+      }
+      unknown80 |= 0x10000000 << index;
+    }
+    return;
+  }
+  memChkUpdate(arg);
+  if (!(unknown80 & 0x8000)) {
+    return;
+  }
+  if (unknown80 & 2) {
+    for (int i = 0; i < unknowna0; i++) {
+      if (unknown28[i] != nullptr) {
+        unknown28[i]->unknown24 &= ~0x212;
+      }
+    }
+    if (arg.unknown01) {
+      arg.unknown036(unknown98);
+      arg.unknown036(unknown94);
+    }
+    return;
+  }
+  if (!(unknown80 & 0x18)) {
+    for (int i = 0; i < unknowna0; i++) {
+      if (unknown28[i] != nullptr) {
+        unknown28[i]->unknown24 &= ~0x210;
+      }
+    }
+    return;
+  }
+  if (unknowna6 == 0) {
+    for (int i = 0; i < unknowna0; i++) {
+      if (unknown28[i] != nullptr) {
+        unknown28[i]->unknown24 &= ~2;
+        unknown28[i]->unknown24 |= 0x40;
+      }
+    }
+  } else {
+    for (int i = 0; i < unknowna2; i++) {
+      if (unknown28[i] != nullptr) {
+        unknown28[i]->unknown24 |= 2;
+        unknown28[i]->unknown24 &= ~0x40;
+      }
+    }
+    if (unknownc8 == 0) {
+      for (u32 i = unknown7a; i < unknown7c; i++) {
+        if (unknown28[i] != nullptr) {
+          unknown28[i]->unknown24 &= ~2;
+          unknown28[i]->unknown24 |= 0x40;
+        }
+      }
+    } else {
+      for (u32 i = unknown7a; i < unknown7c; i++) {
+        if (unknown28[i] != nullptr) {
+          unknown28[i]->unknown24 |= 2;
+          unknown28[i]->unknown24 &= ~0x40;
+        }
+      }
+    }
+  }
+  bool isChange = false;
+  for (int i = 0; i < unknowna0; i++) {
+    unknown035 &res = unknown30[DrMan::s_nDblIdx][i];
+    res.unknown10 = 0;
+    if (unknown28[i] == nullptr) {
+      res.unknown00 = nullptr;
+      res.unknown08 = 0;
+      res.unknown0c = 0;
+    } else {
+      res.unknown00 = unknown28[i]->unknown18;
+      res.unknown08 = unknown28[i]->unknown20;
+      res.unknown0c = unknown28[i]->unknown28;
+      if (unknown28[i]->unknown24 & 0x10) {
+        res.unknown10 = 1;
+        u32 state;
+        if (unknown28[i]->unknown24 & 0x100) {
+          res.unknown10 = 5;
+          state = 0xd;
+        } else {
+          state = 9;
+          if (unknown28[i]->unknown24 & 0x80) {
+            res.unknown10 = 3;
+            state = 0xb;
+          }
+        }
+        if (unknown28[i]->unknown24 & 0x200) {
+          res.unknown10 = state;
+        }
+        unknown28[i]->unknown24 &= ~0x210;
+        isChange = true;
+      } else if (unknown28[i]->unknown24 & 0x100) {
+        res.unknown10 = 4;
+      }
+    }
+  }
+  if (isChange) {
+    unknown80 |= 0x400000 << DrMan::s_nDblIdx;
+  }
+  if ((unknown80 & 0x30) == 0x10) {
+    unknown80 |= 0x100000 << DrMan::s_nDblIdx;
+  }
+  if (unknown80 & 8) {
+    unknown80 |= 0x40000 << DrMan::s_nDblIdx;
+  }
+}
+
 void DrCalcStmListObj::apiUpdate() {
   if (unknown80 & 0x10000) {
     return;

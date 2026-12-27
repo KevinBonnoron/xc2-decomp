@@ -133,6 +133,7 @@ public:
   void update();
   void callUpdate(DrStmListAfterArg &arg);
   void afterUpdate(DrStmListAfterArg &arg);
+  void memChkUpdate(DrStmListAfterArg &arg);
   void apiUpdate();
 
   void *unknown18;              // Inferred role: unused, only cleared; original member name unknown.

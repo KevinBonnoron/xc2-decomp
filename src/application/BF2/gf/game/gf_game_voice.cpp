@@ -6,9 +6,11 @@
 #include "framework/lang_util.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_bdat_btl.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/salvage/gf_salvage_voice.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
@@ -155,6 +157,50 @@ struct unknown008 {
 
   ParamObj m_paramObj;
 };
+
+GfVoiceName::GfVoiceName(const char *name) {
+  unknown14 = strlen(name);
+  // Negated on purpose: `>= 10` and `< 10` put the two arms in the wrong order.
+  if (!(unknown14 < 10)) {
+    unknown18 = 0;
+  } else {
+    unknown00 = name;
+    unknown18 = 0;
+    if (unknown14 == 8) {
+      unknown18 = 2;
+    }
+    if (unknown14 == 9) {
+      unknown18 = isHanaVoice(name) ? 2 : 3;
+    }
+  }
+  if (getCharaId() == 15) {
+    bool isCond = GfGameCond::isGameCond(1421);
+    switch (unknown14) {
+    case 8:
+      unknown00 += isCond ? "b" : "a";
+      unknown14++;
+      break;
+    case 9:
+      unknown00[8] = isCond ? 'b' : 'a';
+      break;
+    }
+  }
+  GfBdatBtl *bdat = GfBdatBtl::get();
+  for (u32 id = bdat->getVo_Field_FilterStart(), end = bdat->getVo_Field_FilterEnd(); id < end; id++) {
+    if (strcmp(unknown00.c_str(), bdat->getVo_Field_FilterTargetFile(id)) == 0) {
+      if (bdat->getVo_Field_FilterCondition(id) == 0 || GfGameCond::isGameCond(bdat->getVo_Field_FilterCondition(id))) {
+        if (bdat->getVo_Field_FilterChangeFile(id) != nullptr) {
+          unknown00 = bdat->getVo_Field_FilterChangeFile(id);
+        } else {
+          unknown00.clear();
+        }
+      }
+    }
+  }
+  if (unknown00.length() == 0) {
+    unknown18 = 0;
+  }
+}
 
 bool GfVoiceName::isValid() const { return unknown18 != 0; }
 
