@@ -7,6 +7,8 @@
 #include "ml/cache_draw.h"
 #include "ml/deb_draw_cmd.h"
 #include "ml/dev_clock.h"
+#include "ml/dev_file_th.h"
+#include "ml/ml_mem.h"
 #include "ml/reslist.h"
 #include "ml/win_proc_root.h"
 #include "ml/win_view_root.h"
@@ -134,6 +136,21 @@ bool DevGraphNx::wkStandbyLogin() {
     new (WorkUtil::getWorkMem()) DebDrawCmd();
   }
   return true;
+}
+
+bool DevGraphNx::initGL() {
+  bool result = grlib::CGLibManager::get()->deviceInit();
+  DevFileParamTh param;
+  param._08 = MlMem::getProductMem();
+  param.unknown00 = unknown116.c_str();
+  int size;
+  void *data = DevFileTh::readFileBlock(param, &size, nullptr);
+  DevGraphNx *graph = static_cast<DevGraphNx *>(get());
+  graph->unknown6d0 = data;
+  if (data != nullptr) {
+    graph->m_fontSys.construct(data, size);
+  }
+  return result;
 }
 
 u32 DevGraphNx::thInitialize(void *argument, void *userData) { return initGL(); }

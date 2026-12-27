@@ -29,7 +29,7 @@ public:
   AnimResAsmResolver(mm::mtl::IAllocator &allocator);
   ~AnimResAsmResolver();
   const anm::Binding *importBinding(const char *name, u32 id) const override;
-  void restoreBinding(const char *name, u32 id) const override;
+  bool restoreBinding(const char *name, u32 id) const override;
   const anm::Skeleton *getSkekelton() const override;
   anm::MirrorMapper *getMirrorMapper() const override;
   anm::SimpleMapper *getSimpleMapper() const override;
