@@ -229,6 +229,8 @@ void FootPlacementIKSolver::doFootPlacement(const Input &input, Output *pOutput,
   unknownb0 = normal;
   unknowna4 = height;
   pOutput->unknown10 = normal;
+  // Unwritten when the placement is disabled or castFoot returns false, as in the game (decision 62): castFoot receives sp+0xa0 at 0x710094c2b0, nothing else writes
+  // it and 0x710094ceb8 copies it on every path. Writing it first gives 1351 (zero), 1347 (footPosition) or 1357 (zero when disabled) instructions instead of 1345.
   pOutput->unknown00 = position;
 }
 

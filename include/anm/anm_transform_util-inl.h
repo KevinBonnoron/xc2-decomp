@@ -32,6 +32,10 @@ inline void TransformUtil::calcShortestRotation(const mm::Vec3 &from, const mm::
   }
 }
 
+// Repeats calcShortestRotation with a clamp of the angle, written out as ruling 8 (0x710094d250 and 0x71001661d0, 295 and 273 instructions). Shared static inline
+// helpers tried, none matching: from the cross product on, with cosine and angle by value, by reference or with the quaternion by reference (operands of four
+// multiplications swapped in both functions) or with from by value (306 and 284 instructions); after the cross product (289 against 273); a template on the limit
+// flag (swapped operands); cosine and angle from a second helper (calcShortestRotation differs from +0x28).
 inline void TransformUtil::calcShortestRotationLimit(const mm::Vec3 &from, const mm::Vec3 &to, f32 limit, mm::Quat *rotation) {
 #line 179
   MM_ASSERT(limit >= 0.0f);

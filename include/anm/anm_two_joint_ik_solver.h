@@ -34,7 +34,7 @@ public:
     mm::Quat unknown40; // Inferred role: unknown; original member name unknown.
   };
 
-  // Layout evidence: the stores of anm::FootPlacementIKSolver::doFootPlacement (1.0.0: 0x710094b9f8).
+  // Layout evidence: the stores of anm::FootPlacementIKSolver::doFootPlacement (1.0.0: 0x710094b9f8), where it takes the stack from sp+0x20 to the Description at sp+0x50.
   struct Input {
     mm::Vec3 unknown00; // Inferred role: target in model space; original member name unknown.
     mm::Quat unknown10; // Inferred role: rotation of the last bone; original member name unknown.
@@ -53,5 +53,6 @@ static_assert(offsetof(TwoJointIKSolver::Description, unknown40) == 0x40, "");
 static_assert(sizeof(TwoJointIKSolver::Description) == 0x50, "");
 static_assert(offsetof(TwoJointIKSolver::Input, unknown20) == 0x20, "");
 static_assert(offsetof(TwoJointIKSolver::Input, unknown2c) == 0x2c, "");
+static_assert(sizeof(TwoJointIKSolver::Input) == 0x30, "");
 
 } // namespace anm
