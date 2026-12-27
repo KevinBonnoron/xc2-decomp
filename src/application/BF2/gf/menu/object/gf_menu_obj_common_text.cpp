@@ -36,7 +36,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
@@ -49,6 +48,9 @@ namespace gf {
 
 // Inferred role: attached call id; original name unknown.
 constexpr u32 unknown001 = 0x64;
+
+// Inferred role: cursor targets of the dialog, the first one for a single button; original name unknown.
+static const char *unknown010[] = {"LAY_dialog_ok_only_text", "LAY_dialog_ok_text", "LAY_dialog_cancel_text"};
 
 constexpr u32 CONDITION_PT_CATEGORY_UNKNOWN_0 = 0; // Inferred role: party condition category listing the characters; original name unknown.
 constexpr u32 CONDITION_PT_CATEGORY_UNKNOWN_6 = 6; // Inferred role: party condition category naming a blade; original name unknown.
@@ -99,11 +101,7 @@ static void unknown007(GfMenuObjUtil::CtrlParam &param, int type) {
 }
 
 // Inferred role: plays the cursor sound when the selection moves from a previous entry; original name unknown.
-static void unknown008(u32 index, u32 previous) {
-  if (previous != 0xffffffff && index != previous) {
-    GfMenuObjUtil::playSECommonCursor();
-  }
-}
+static void unknown008(u32 index, u32 previous) { unknown186(previous, index); }
 
 // Inferred role: enables the input of a dialog when it opens and tells whether it has closed; original name unknown.
 static bool unknown009(ui::UIObjectAcc &acc, const ui::EventData &event) {
@@ -163,48 +161,28 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 219 as in the original file: it is the line argument of operator new.
 #line 219
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 dialog = acc.searchChild("LAY_dialog");
 // __LINE__ must be 225 as in the original file: it is the line argument of operator new.
 #line 225
   DialogListener *dialogListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DialogListener(this);
-  dialogListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(dialog, dialogListener);
-  if (dialogListener != nullptr) {
-    dialogListener->release();
-  }
+  unknown173(dialog, dialogListener);
   u32 error = acc.searchChild("LAY_error");
 // __LINE__ must be 229 as in the original file: it is the line argument of operator new.
 #line 229
   ErrorListener *errorListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ErrorListener(this);
-  errorListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(error, errorListener);
-  if (errorListener != nullptr) {
-    errorListener->release();
-  }
+  unknown173(error, errorListener);
   u32 mer = acc.searchChild("LAY_dialog_mer");
 // __LINE__ must be 233 as in the original file: it is the line argument of operator new.
 #line 233
   MerListener *merListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MerListener(this);
-  merListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(mer, merListener);
-  if (merListener != nullptr) {
-    merListener->release();
-  }
+  unknown173(mer, merListener);
   u32 kizuna = acc.searchChild("LAY_dialog_kizuna");
 // __LINE__ must be 237 as in the original file: it is the line argument of operator new.
 #line 237
   KizunaListener *kizunaListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) KizunaListener(this);
-  kizunaListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(kizuna, kizunaListener);
-  if (kizunaListener != nullptr) {
-    kizunaListener->release();
-  }
+  unknown173(kizuna, kizunaListener);
   GfMenuAdapterManager::beginCategory(3);
   {
     ui::UIObjectAcc getItem(acc.unknown10, "LAY_get_item");
@@ -231,11 +209,7 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 277 as in the original file: it is the line argument of operator new.
 #line 277
     GetItemListener *getItemListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GetItemListener(this);
-    getItemListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(getItem.unknown10, getItemListener);
-    if (getItemListener != nullptr) {
-      getItemListener->release();
-    }
+    unknown172(getItem, getItemListener);
   }
   {
     ui::UIObjectAcc select(acc.unknown10, "LAY_select");
@@ -264,19 +238,13 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 323 as in the original file: it is the line argument of operator new.
 #line 323
     SelectListener *selectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SelectListener(this);
-    selectListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(select.unknown10, selectListener);
-    if (selectListener != nullptr) {
-      selectListener->release();
-    }
+    unknown172(select, selectListener);
   }
   {
     ui::UIObjectAcc drChange(acc.unknown10, "LAY_dr_change");
     mm::mtl::FixStr<32> name;
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown68 = ui::UISelectObjList::create(createParam);
+      unknown68 = unknown185();
     }
     unknown68->pickupObject(drChange.unknown10, "LAY_dr_change@%02d", 1);
     {
@@ -299,11 +267,7 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 373 as in the original file: it is the line argument of operator new.
 #line 373
     DrChangeListener *drChangeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DrChangeListener(this);
-    drChangeListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(drChange.unknown10, drChangeListener);
-    if (drChangeListener != nullptr) {
-      drChangeListener->release();
-    }
+    unknown172(drChange, drChangeListener);
   }
   {
     ui::UIObjectAcc ownerChange(acc.unknown10, "LAY_owner_change");
@@ -312,22 +276,14 @@ void GfMenuObjCommonText::initialize() {
 // __LINE__ must be 387 as in the original file: it is the line argument of operator new.
 #line 387
     OwnerChangeListener *ownerChangeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OwnerChangeListener(this);
-    ownerChangeListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(ownerChange.unknown10, ownerChangeListener);
-    if (ownerChangeListener != nullptr) {
-      ownerChangeListener->release();
-    }
+    unknown172(ownerChange, ownerChangeListener);
   }
   GfMenuAdapterManager::endCategory();
   u32 numSelect = acc.searchChild("LAY_num_select");
 // __LINE__ must be 394 as in the original file: it is the line argument of operator new.
 #line 394
   NumSelectListener *numSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NumSelectListener(this);
-  numSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(numSelect, numSelectListener);
-  if (numSelectListener != nullptr) {
-    numSelectListener->release();
-  }
+  unknown173(numSelect, numSelectListener);
   GfMenuObject::initialize();
 }
 
@@ -758,6 +714,141 @@ void GfMenuObjCommonText::openNumSelect(GfMenuCallContext *context, const OpenNu
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol.
+// The event words are its arguments: the game loads both before the owner's cursor (0x710043d604).
+static void moveDialogCursor(GfMenuObjCommonText::DialogListener &listener, u32 index, u32 previous) {
+  listener.m_menuObjCommonText->unknown28->inputChange(index);
+  unknown008(index, previous);
+}
+
+// Inferred role: reports the result of a dialog to the layout that opened it; original name unknown.
+static void unknown011(ui::UIObjectAcc &owner, u32 result) { GfMenuObject::addResultCallContext(owner.searchChild("LAY_main"), result, 0); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol.
+// The position arrives as an argument: the game loads it before the fade (0x710043d50c).
+static void openDialogWindow(ui::UIObjectAcc &acc, u32 handle, u32 bottom) {
+  GfMenuObjCommonText::setFadeIn(handle);
+  acc.setDisp(true);
+  mm::Rect<s16> rect;
+  acc.getLayoutRect(bottom == 0 ? "dialog_top" : "dialog_bottom", rect);
+  acc.setPosCenter(mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  ui::UIObjectAcc title(acc.unknown10, "TXT_dialog_title");
+  mm::Pnt<s16> center;
+  title.getPosCenter(center);
+  center.x = rect.width / 2;
+  title.setPosCenter(center);
+}
+
+void GfMenuObjCommonText::DialogListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjCommonText->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    unknown0c = 0;
+    setupDialog(handle);
+    GfMenuObjUtil::CursorParam param;
+    param.unknown00 = acc.getParentHandle();
+    param.unknown04 = acc.searchChild("LAY_dialog_cursor");
+    param.unknown1a = 0;
+    param.m_cursorSetting.unknown18 = 0;
+    param.m_cursorSetting.unknown20 = false;
+    param.unknown10 = unknown010 + 1;
+    param.unknown18 = 2;
+    m_menuObjCommonText->unknown28 = GfMenuObjUtil::createCursor(param);
+    acc.setDisp(false);
+    GfMenuObject::disableInput(handle);
+    acc.setSuspend(true);
+    unknown18 = 0;
+    return;
+  }
+  case 3:
+    switch (event.unknown08) {
+    case 0:
+      return;
+    case 1:
+      GfMenuObject::enableInput(handle);
+      break;
+    case 2:
+      if (unknown18 == 0) {
+        acc.setSuspend(true);
+      }
+      break;
+    }
+    break;
+  case 6:
+    moveDialogCursor(*this, event.unknown08, event.unknown0c);
+    return;
+  case 8:
+    if (event.unknown0c == 1) {
+      unknown011(owner, event.unknown08 != 0);
+      close();
+    } else if (event.unknown0c == 2 && unknown0c == 1) {
+      unknown011(owner, 1);
+      m_menuObjCommonText->unknown28->open(1);
+      close();
+    }
+    GfMenuObjUtil::playSECommonFromInput(event.unknown0c);
+    return;
+  case GfMenuTypes::unknown003_257:
+    openDialogWindow(acc, handle, event.unknown08);
+    break;
+  case GfMenuTypes::unknown003_33: {
+    u16 texts[] = {event.unknown08_u16, event.unknown0a, event.unknown0c_u16, event.unknown0e};
+    u16 type = event.unknown10_u16;
+    int select = event.unknown12;
+    u16 bottom = event.unknown14_u16;
+    unknown0c = type;
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog_ok_only", type == 0);
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog_select", type != 0);
+    if (type != 0) {
+      GfMenuObjUtil::changeCursorTarget(m_menuObjCommonText->unknown28, owner.unknown10, unknown010 + 1, 2);
+    } else {
+      GfMenuObjUtil::changeCursorTarget(m_menuObjCommonText->unknown28, owner.unknown10, unknown010, 1);
+    }
+    if (type == 0) {
+      select = 2;
+    }
+    m_menuObjCommonText->unknown28->open(select);
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog_title", texts[0] != 0xffff);
+    if (texts[0] != 0xffff) {
+      GfMenuObjUtil::setChildText(handle, "TXT_dialog_title", texts[0]);
+    }
+    if (texts[1] != 0xffff) {
+      GfMenuObjUtil::setChildText(handle, "TXT_dialog_text", texts[1]);
+    }
+    if (texts[2] != 0xffff) {
+      GfMenuObjUtil::setChildText(handle, type == 0 ? "TXT_dialog_ok_only" : "TXT_dialog_ok", texts[2]);
+      GfMenuObjUtil::setChildText(handle, "TXT_dialog_select_cancel", texts[3]);
+    }
+    GfMenuObjUtil::setChildDisp(handle, "LAY_dialog", true);
+    GfMenuObjUtil::setChildDisp(handle, "IMG_dialog_win@01", true);
+    GfMenuObjUtil::setChildDisp(handle, "IMG_dialog_win@02", false);
+    GfMenuObject::resetInputSelection(handle);
+    GfMenuObject::setupInputSelection(handle, select, type != 0 ? 2 : 1);
+    GfMenuObject::disableInput(handle);
+    mm::Rect<s16> rect;
+    acc.getLayoutRect(bottom == 0 ? "dialog_top" : "dialog_bottom", rect);
+    acc.setPosCenter(mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    ui::UIObjectAcc titleAcc(acc.unknown10, "TXT_dialog_title");
+    mm::Pnt<s16> center;
+    titleAcc.getPosCenter(center);
+    center.x = rect.width / 2;
+    titleAcc.setPosCenter(center);
+    sendEvent(handle, GfMenuTypes::unknown003_257, bottom, 0.033333335f);
+    unknown18 = 1;
+    break;
+  }
+  case GfMenuTypes::unknown003_34:
+    setFadeOut(handle);
+    GfMenuObject::disableInput(handle);
+    unknown18 = 0;
+    break;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
+
 void GfMenuObjCommonText::ErrorListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjCommonText->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -824,9 +915,7 @@ void GfMenuObjCommonText::MerListener::reciveEvent(const ui::EventData &event, u
     unknown005(acc, "IMG_dialog_mer_win", "LAY_dialog_mer_main");
     // The scope of the list parameter is the game's: without it the function differs on 41 lines (measured).
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjCommonText->unknown30 = ui::UISelectObjList::create(createParam);
+      m_menuObjCommonText->unknown30 = unknown185();
     }
     ui::UICtrlCursorSelect::CursorSetting setting;
     setting.setType(0);
@@ -1409,9 +1498,7 @@ void GfMenuObjCommonText::KizunaListener::reciveEvent(const ui::EventData &event
     GfMenuAdapterManager::endCategory();
     // The scope of createParam is the game's: without it 2 lines differ (measured).
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      m_menuObjCommonText->unknown60 = ui::UISelectObjList::create(createParam);
+      m_menuObjCommonText->unknown60 = unknown185();
     }
     unknown005(acc, "IMG_kizuna_kizuna_win", "LAY_dialog_kizuna_main");
     acc.setSuspend(true);

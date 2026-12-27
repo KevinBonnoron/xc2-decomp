@@ -29,6 +29,10 @@ public:
   f32 unknown0c = 28.0f;                       // Inferred role: maximum speed; original member name unknown.
   f32 unknown10 = 0.0f;                        // Inferred role: current speed; original member name unknown.
   TGfTween<f32> unknown18;                     // Inferred role: speed tween; original member name unknown.
+
+  // Named as the game's symbols gf::GfFieldMoveSpeed::s_S_move and s_V_speed.
+  static const char *s_S_move;
+  static const char *s_V_speed;
 };
 
 static_assert(offsetof(GfFieldMoveSpeed, unknown08) == 0x08, "");
@@ -52,6 +56,8 @@ public:
 
   // Named as the game's symbol gf::GfEnemyFieldMoveSpeed::s_V_speed.
   static const char *s_V_speed;
+  // Named as the game's symbol gf::GfEnemyFieldMoveSpeed::s_S_move.
+  static const char *s_S_move;
 
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE = unknown020; // Inferred role: object; original member name unknown.
   f32 unknown08 = 12.0f;                       // Inferred role: minimum speed; original member name unknown.

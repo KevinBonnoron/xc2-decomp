@@ -27,7 +27,7 @@ public:
     }
     return false;
   }
-  bool isSkip() const;
+  u32 isSkip() const;
   void skip(bool isSkip, f32 frame);
   void setSkipVolume(bool isSkipVolume);
   f32 getEndFrame() const;

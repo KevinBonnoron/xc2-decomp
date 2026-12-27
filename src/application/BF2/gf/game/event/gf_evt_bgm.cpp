@@ -116,6 +116,26 @@ f32 GfEvtBgm::getTotalBgmTime() const {
   return 0.0f;
 }
 
+// The explicit null test keeps `unknown488 = nullptr` inside the guard (0x7100307a24 to 0x307a34) and the size load of pop_front after the join;
+// with a plain `delete` the store follows the join and the load is scheduled above it (58 instructions, order differs). unknown488 is typed
+// as the task: the game calls start, update and the destructor through its vtable (0x7100307a00, 0x307a18, 0x307a30).
+void GfEvtBgm::updateBgmTask(const fw::UpdateInfo &info) {
+  if (unknown78.empty()) {
+    return;
+  }
+  if (unknown488 == nullptr) {
+    unknown488 = unknown78.front();
+    unknown488->start(this);
+  }
+  if (unknown488->update(this, info)) {
+    if (unknown488 != nullptr) {
+      delete unknown488;
+      unknown488 = nullptr;
+    }
+    unknown78.pop_front();
+  }
+}
+
 void GfEvtBgm::setPlayBgmTakeOver(const char *name) { m_eventBgmSetup.unknown00 = name; }
 
 void GfEvtBgm::setPlayParam(const EventBgmSetup &setup) {

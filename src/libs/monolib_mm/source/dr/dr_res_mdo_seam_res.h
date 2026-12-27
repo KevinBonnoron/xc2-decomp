@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "types.h"
 
@@ -23,17 +24,19 @@ public:
   T *unknown10; // Inferred role: previous object; original member name unknown.
 };
 
-class DrResMdoSeamMemObj {
+// Inferred layout: prev and next sit in the non-polymorphic link pair base unknown199 that starts at 0x08 (the setupMem finding of 0x7100876944, and
+// DrResMdoSeamMemMan::clearMemObj 0x7100877514, which matches only with the unlink through the pair of the object).
+class DrResMdoSeamMemObj : public unknown199<DrResMdoSeamMemObj> {
 public:
   virtual ~DrResMdoSeamMemObj() {}
 
-  DrResMdoSeamMemObj *unknown08; // Inferred role: prev; original member name unknown.
-  DrResMdoSeamMemObj *unknown10; // Inferred role: next; original member name unknown.
   u8 *m_buffer;
   u32 m_size;
   u32 unknown24; // Inferred role: flags; original member name unknown.
 };
 
+static_assert(offsetof(DrResMdoSeamMemObj, unknown08) == 0x08, "");
+static_assert(offsetof(DrResMdoSeamMemObj, unknown10) == 0x10, "");
 static_assert(offsetof(DrResMdoSeamMemObj, m_buffer) == 0x18, "");
 static_assert(offsetof(DrResMdoSeamMemObj, unknown24) == 0x24, "");
 static_assert(sizeof(DrResMdoSeamMemObj) == 0x28, "");

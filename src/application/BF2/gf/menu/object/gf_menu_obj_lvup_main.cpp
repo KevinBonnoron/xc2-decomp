@@ -1,7 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_lvup_main.h"
 
 #include "gf/data/gf_data_driver.h"
-#include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_info.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
@@ -19,7 +18,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -47,11 +45,7 @@ void GfMenuObjLvupMain::initialize() {
 // __LINE__ must be 103 as in the original file: it is the line argument of operator new.
 #line 103
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_contents"), mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown179(main, "LAY_contents", mainListener);
   m_menuDriverList = GfMenuDriverList::create();
   {
     ui::UIObjectAcc menu(main.unknown10, "LAY_mode_menu");
@@ -62,25 +56,17 @@ void GfMenuObjLvupMain::initialize() {
 // __LINE__ must be 120 as in the original file: it is the line argument of operator new.
 #line 120
     MenuListener *menuListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MenuListener(this);
-    menuListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(menu.unknown10, menuListener);
-    if (menuListener != nullptr) {
-      menuListener->release();
-    }
+    unknown172(menu, menuListener);
   }
   {
     ui::UIObjectAcc driverSet(main.unknown10, "LAY_lv_driverset");
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown38 = ui::UISelectObjList::create(createParam);
+      unknown38 = unknown185();
     }
     unknown38->pickupObject(driverSet.unknown10, "LAY_lv_drinfo@%02d", 1);
     MM_VERIFY(unknown38->getSize());
     {
       GfMenuDriverList::PartySetup setup;
-      setup.unknown18 = false;
-      setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
       setup.m_setupParam.unknown08 = unknown38->getSize();
       m_menuDriverList->setupFromParty(setup);
     }
@@ -125,11 +111,7 @@ void GfMenuObjLvupMain::initialize() {
 // __LINE__ must be 209 as in the original file: it is the line argument of operator new.
 #line 209
     SelectListener *selectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SelectListener(this);
-    selectListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(driverSet.unknown10, selectListener);
-    if (selectListener != nullptr) {
-      selectListener->release();
-    }
+    unknown172(driverSet, selectListener);
     GfMenuObject::setFSInputObject(1, driverSet.unknown10);
   }
   GfMenuObject::initialize();
@@ -389,9 +371,7 @@ void GfMenuObjLvupMain::SelectListener::reciveEvent(const ui::EventData &event, 
       m_menuObjLvupMain->unknown38->setIndex(index);
       m_menuObjLvupMain->m_menuDriverList->setIndex(index);
       acc.setDispChild(true, "IMG_lv_drcursor");
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
     }
     break;
   }

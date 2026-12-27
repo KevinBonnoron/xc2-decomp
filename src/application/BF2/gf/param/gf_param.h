@@ -2,6 +2,7 @@
 
 namespace gf {
 
+void createGFReflections();
 void bindPadResources();
 void unbindPadResource();
 void createGfParameter();

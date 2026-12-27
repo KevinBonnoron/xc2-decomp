@@ -2,9 +2,16 @@
 #include <stddef.h>
 
 #include "gf/event/gf_event.h"
+#include "gf/game/quest/gf_quest_manager.h"
+#include "gf/menu/gf_menu_object.h" // IWYU pragma: keep
+#include "ml/fixed_size_alloc.h"
 #include "mm_mtl/bitflag.h"
+#include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
+#include "ui/event/ui_object_listener.h"
+#include "ui/input/ui_pad_read.h"
+#include "ui/ui_update_callback.h"
 
 namespace fw {
 class CommonResource;
@@ -24,20 +31,30 @@ namespace gf {
 struct GF_OBJ_HANDLE;
 struct GfSetupParam;
 struct MenuCommonWindowParam;
-struct QuestChangeParam;
-struct QuestCompleteChildParam;
-struct QuestCompleteParam;
-struct QuestOrderParam;
-struct QuestStateParam;
-struct QuestTaskParam;
 struct SDataOption;
 class GfMenuCallContext;
 
-class GfMenuManager : public mm::mtl::PtrSingleton<GfMenuManager> {
+// Evidence: the vtable 0x7101193ed8 (D1 aliased to ui::UIPadRead::~UIPadRead at 0x71003c5c68, D0 at 0x71003c5c6c, uiGetControlPad at
+// 0x71003c5bfc), stored by GfMenuManager::initialize (0x71003c0a5c) into the 8-byte object it allocates and keeps at GfMenuManager+0x40f0; the
+// constructor 0x71003c0874 only clears that pointer. uiGetControlPad is not defined yet: the game's `bl` + `ret` (no tail call of
+// GfGamePad::getPadPlayer) has no source form that keeps ui::UIUtil::getPadData matching (see the blockers record).
+class GfMenuMnagerPadRead : public ui::UIPadRead {
+public:
+  const fw::PadData *uiGetControlPad() const override;
+};
+
+// Bases from the game's vtable 0x7101193ba0: PtrSingleton at 0x00, IGfEvent at 0x08, IQuestEvent at 0x10, ui::UIGameListener at 0x18 and
+// ui::UIUpdateCallback at 0x20 (the non-virtual thunks adjust this by -8, -16, -24 and -32). The overrides follow the order of the primary vtable.
+class GfMenuManager : public mm::mtl::PtrSingleton<GfMenuManager>, public IGfEvent, public IQuestEvent, public ui::UIGameListener, public ui::UIUpdateCallback {
 public:
   enum REGION {
     REGION_UNKNOWN_0, // Inferred role: Japanese region; original enumerator name unknown.
     REGION_UNKNOWN_1, // Inferred role: US region; original enumerator name unknown.
+  };
+
+  // Inferred role: element of the object pool at 0x28; the constructor clears 512 of them in 0x4000 bytes. Members unknown.
+  struct OBJ {
+    u8 unknown00[0x20]; // Inferred role: object storage; original member name unknown.
   };
 
   GfMenuManager(const GfSetupParam &param);
@@ -45,10 +62,12 @@ public:
   static void destroy();
   void updateHudState();
   bool selectLanguage();
+  void initialize(const GfSetupParam &param);
   void finalize();
   static bool isInitialized();
   static bool isRegionJP();
   static void update(const fw::UpdateInfo &info);
+  void updateBattleState();
   void changeBattleState(u32 state, bool isEnable);
   static void initOptionData(SDataOption &option);
   static void setupGame();
@@ -63,16 +82,18 @@ public:
   static bool isTargetChanged();
   static bool isAccessChanged();
   static u32 getCurCameraType();
-  void gevMapjump(GEV event, const MapjumpCallbackInfo &info);
-  void gevAccessTarget(GF_OBJ_HANDLE *handle);
-  void gevChangeTarget(GF_OBJ_HANDLE *handle);
-  void gevCameraControl(u32 type);
-  void gevBattleStart();
-  void gevBattleEnd();
-  void gevPlayEvent(GEV event, u32 eventId);
-  void gevSalvageStateChange(u32 state);
-  void gevPlayerControl(GEV event);
-  void gevItemAdd(u32 item, int count);
+  virtual ~GfMenuManager();
+  void reciveEvent(const ui::EventData &event, u32 handle) override;
+  void gevMapjump(GEV event, const MapjumpCallbackInfo &info) override;
+  void gevAccessTarget(GF_OBJ_HANDLE *handle) override;
+  void gevChangeTarget(GF_OBJ_HANDLE *handle) override;
+  void gevCameraControl(u32 type) override;
+  void gevBattleStart() override;
+  void gevBattleEnd() override;
+  void gevPlayEvent(GEV event, u32 eventId) override;
+  void gevSalvageStateChange(u32 state) override;
+  void gevPlayerControl(GEV event) override;
+  void gevItemAdd(u32 item, int count) override;
   static bool isBattleState(u32 state);
   static void setBattleState(u32 state, bool isEnable);
   static bool isDispHud(int hud);
@@ -100,14 +121,14 @@ public:
   static bool isClearCheck();
   void postUpdate(const fw::UpdateInfo &info);
   void checkElementCombo();
-  void qevOrderQuest(const QuestOrderParam &param);
-  void qevCompleteQuest(const QuestCompleteParam &param);
-  void qevChangeTaskState(const QuestTaskParam &param);
-  void qevLoadTaskState(u32 count);
-  void qevCompleteChildQuest(const QuestCompleteChildParam &param);
-  void qevChangeQuestState(const QuestStateParam &param);
-  void qevChangeCurrentQuest(const QuestChangeParam &param);
-  void beginUpdate(const fw::UpdateInfo &info);
+  void qevOrderQuest(const QuestOrderParam &param) override;
+  void qevCompleteQuest(const QuestCompleteParam &param) override;
+  void qevChangeTaskState(const QuestTaskParam &param) override;
+  void qevLoadTaskState(u32 count) override;
+  void qevCompleteChildQuest(const QuestCompleteChildParam &param) override;
+  void qevChangeQuestState(const QuestStateParam &param) override;
+  void qevChangeCurrentQuest(const QuestChangeParam &param) override;
+  void beginUpdate(const fw::UpdateInfo &info) override;
   static bool isOpenFullScreen();
   static bool isSwitchingFullScreen();
   static void changeHUDScene(u32 scene);
@@ -132,11 +153,12 @@ public:
   static bool isFieldHudInputEnable();
   static void openSave();
 
-  u8 _08[0x4090 - 0x08];
-  bool unknown4090; // Inferred role: initialized; original member name unknown.
-  bool unknown4091; // Inferred role: finalized; original member name unknown.
-  u8 _4092[0x40b0 - 0x4092];
-  bool unknown40b0; // Inferred role: UI event queued this frame, set by reciveEvent and cleared by postUpdate; original member name unknown.
+  ml::fixed_size_alloc_inside<OBJ, 512> unknown28;  // Inferred role: object pool, vtable 0x7101193f20 stored by the constructor at +0x28; original member name unknown.
+  bool unknown4090;                                 // Inferred role: initialized; original member name unknown.
+  bool unknown4091;                                 // Inferred role: finalized; original member name unknown.
+  bool unknown4092;                                 // Role and original member name unknown; cleared by the constructor (0x71003c0938).
+  mm::mtl::IntrusiveList<GfMenuObject> unknown4098; // Inferred role: menu objects created from the ui, linked by reciveEvent (event 5) and finalized by it (event 6); original member name unknown.
+  bool unknown40b0;                                 // Inferred role: UI event queued this frame, set by reciveEvent and cleared by postUpdate; original member name unknown.
   u8 _40b1[0x40b8 - 0x40b1];
   GF_OBJ_HANDLE *unknown40b8; // Inferred role: target object; original member name unknown.
   GF_OBJ_HANDLE *unknown40c0; // Inferred role: access object; original member name unknown.
@@ -151,16 +173,17 @@ public:
   mm::mtl::unknown027<32> unknown40e0;  // Inferred role: previous battle state; original member name unknown.
   mm::mtl::unknown027<32> unknown40e4;  // Inferred role: hud state; original member name unknown.
   mm::mtl::unknown027<32> unknown40e8;  // Inferred role: previous hud state; original member name unknown.
-  u8 _40ec[0x40f8 - 0x40ec];
-  f32 unknown40f8;    // Inferred role: update dt; original member name unknown.
-  bool unknown40fc;   // Inferred role: combo route open for the target enemy; original member name unknown.
-  bool unknown40fd;   // Inferred role: btl model view open; original member name unknown.
-  bool unknown40fe;   // Inferred role: name select open; original member name unknown.
-  bool unknown40ff;   // Inferred role: opening telop open; original member name unknown.
-  bool unknown4100;   // Inferred role: display all; original member name unknown.
-  bool unknown4101;   // Inferred role: quest open enable; original member name unknown.
-  REGION unknown4104; // Inferred role: region; original member name unknown.
-  u32 unknown4108;    // Inferred role: step of the language selection; original member name unknown.
+  u8 _40ec[0x40f0 - 0x40ec];
+  GfMenuMnagerPadRead *m_menuMnagerPadRead; // Inferred role: pad read of the ui, allocated by initialize; original member name unknown.
+  f32 unknown40f8;                          // Inferred role: update dt; original member name unknown.
+  bool unknown40fc;                         // Inferred role: combo route open for the target enemy; original member name unknown.
+  bool unknown40fd;                         // Inferred role: btl model view open; original member name unknown.
+  bool unknown40fe;                         // Inferred role: name select open; original member name unknown.
+  bool unknown40ff;                         // Inferred role: opening telop open; original member name unknown.
+  bool unknown4100;                         // Inferred role: display all; original member name unknown.
+  bool unknown4101;                         // Inferred role: quest open enable; original member name unknown.
+  REGION unknown4104;                       // Inferred role: region; original member name unknown.
+  u32 unknown4108;                          // Inferred role: step of the language selection; original member name unknown.
   u8 _410c[0x4110 - 0x410c];
   fw::CommonResource *unknown4110; // Inferred role: language selection layout image; original member name unknown.
   layer::LayerBase *unknown4118;   // Inferred role: language selection layout object; original member name unknown.
@@ -174,8 +197,12 @@ public:
   u32 unknown4154;                 // Inferred role: latest common window; original member name unknown.
 };
 
+static_assert(sizeof(GfMenuManager::OBJ) == 0x20, "");
+static_assert(offsetof(GfMenuManager, unknown28) == 0x28, "");
 static_assert(offsetof(GfMenuManager, unknown4090) == 0x4090, "");
 static_assert(offsetof(GfMenuManager, unknown4091) == 0x4091, "");
+static_assert(offsetof(GfMenuManager, unknown4092) == 0x4092, "");
+static_assert(offsetof(GfMenuManager, unknown4098) == 0x4098, "");
 static_assert(offsetof(GfMenuManager, unknown40b0) == 0x40b0, "");
 static_assert(offsetof(GfMenuManager, unknown40b8) == 0x40b8, "");
 static_assert(offsetof(GfMenuManager, unknown40ca) == 0x40ca, "");
@@ -185,6 +212,7 @@ static_assert(offsetof(GfMenuManager, unknown40dc) == 0x40dc, "");
 static_assert(offsetof(GfMenuManager, unknown40e0) == 0x40e0, "");
 static_assert(offsetof(GfMenuManager, unknown40e4) == 0x40e4, "");
 static_assert(offsetof(GfMenuManager, unknown40e8) == 0x40e8, "");
+static_assert(offsetof(GfMenuManager, m_menuMnagerPadRead) == 0x40f0, "");
 static_assert(offsetof(GfMenuManager, unknown40f8) == 0x40f8, "");
 static_assert(offsetof(GfMenuManager, unknown40fc) == 0x40fc, "");
 static_assert(offsetof(GfMenuManager, unknown40fd) == 0x40fd, "");

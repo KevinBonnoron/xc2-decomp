@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
@@ -11,7 +12,7 @@ class DrLightObjGlobalIBL;
 class DrMan;
 
 // Layout evidence: the constructor 0x71007d71cc, the destructor 0x71007d7210 and update 0x71007d77fc.
-class DrGlobalIBLPack {
+class DrGlobalIBLPack : public unknown199<DrGlobalIBLPack> {
 public:
   DrGlobalIBLPack(const void *data, int index);
   virtual ~DrGlobalIBLPack();
@@ -26,8 +27,6 @@ public:
     FLAG_UNKNOWN_30 = 1 << 30, // Inferred role: release per buffer; original name unknown.
   };
 
-  DrGlobalIBLPack *unknown08;                       // Inferred role: previous pack; original member name unknown.
-  DrGlobalIBLPack *unknown10;                       // Inferred role: next pack; original member name unknown.
   int unknown18;                                    // Inferred role: view index; original member name unknown.
   const void *unknown20;                            // Inferred role: file data; original member name unknown.
   mm::mtl::Vector<DrLightObjGlobalIBL *> unknown28; // Inferred role: light objects; original member name unknown.
@@ -46,66 +45,6 @@ static_assert(offsetof(DrGlobalIBLPack, m_cGLibVtlMemPool) == 0x60, "");
 
 class DrGlobalIBLMan {
 public:
-  // Inferred role: first and last pack of an intrusive list of packs; original type name unknown.
-  struct unknown001 {
-    unknown001() : unknown00(nullptr), unknown08(nullptr) {}
-
-    // Inferred helper: appends a pack at the end of the list; original name unknown.
-    void unknown002(DrGlobalIBLPack *pack) {
-      if (unknown08 == nullptr) {
-        unknown00 = pack;
-        unknown08 = pack;
-        pack->unknown08 = nullptr;
-      } else {
-        unknown08->unknown10 = pack;
-        pack->unknown08 = unknown08;
-        unknown08 = pack;
-      }
-      pack->unknown10 = nullptr;
-    }
-
-    // Inferred helper: deletes every pack and empties the list; original name unknown.
-    void unknown003() {
-      DrGlobalIBLPack *pack = unknown00;
-      while (pack != nullptr) {
-        DrGlobalIBLPack *next = pack->unknown10;
-        delete pack;
-        pack = next;
-      }
-      unknown00 = nullptr;
-      unknown08 = nullptr;
-    }
-
-    // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-    // Unlinks a pack from the list, resetting the two links of the pack. Single user: DrGlobalIBLMan::update (0x71007d6f54, 0x71007d7010-0x71007d7064).
-    // Forms tried without the helper, written in update, all short of the game's 87 instructions: `next` read before the unlink (84), `prev` and `next` read together (84, and 83 with
-    // `next->unknown08 = prev` for the last link).
-    void unlink(DrGlobalIBLPack *pack) {
-      DrGlobalIBLPack *prev = pack->unknown08;
-      DrGlobalIBLPack *next = pack->unknown10;
-      if (prev == nullptr) {
-        if (next == nullptr) {
-          unknown00 = nullptr;
-          unknown08 = nullptr;
-        } else {
-          unknown00 = next;
-          next->unknown08 = nullptr;
-        }
-      } else if (next == nullptr) {
-        unknown08 = prev;
-        prev->unknown10 = nullptr;
-      } else {
-        prev->unknown10 = next;
-        pack->unknown10->unknown08 = pack->unknown08;
-      }
-      pack->unknown08 = nullptr;
-      pack->unknown10 = nullptr;
-    }
-
-    DrGlobalIBLPack *unknown00; // Inferred role: first pack; original member name unknown.
-    DrGlobalIBLPack *unknown08; // Inferred role: last pack; original member name unknown.
-  };
-
   DrGlobalIBLMan(DrMan *man, int index);
   ~DrGlobalIBLMan();
   void releaseAll();
@@ -113,11 +52,11 @@ public:
   void releaseObj(DrGlobalIBLPack *pack);
   void update();
 
-  DrMan *m_drMan;          // Inferred role: dr man; original member name unknown.
-  s32 unknown08;           // Inferred role: view index; original member name unknown.
-  unknown001 unknown10[2]; // Inferred role: packs created per double buffer; original member name unknown.
-  unknown001 unknown30;    // Inferred role: running packs; original member name unknown.
-  unknown001 unknown40;    // Inferred role: released packs; original member name unknown.
+  DrMan *m_drMan;                               // Inferred role: dr man; original member name unknown.
+  s32 unknown08;                                // Inferred role: view index; original member name unknown.
+  DrResChankList<DrGlobalIBLPack> unknown10[2]; // Inferred role: packs created per double buffer; original member name unknown.
+  DrResChankList<DrGlobalIBLPack> unknown30;    // Inferred role: running packs; original member name unknown.
+  DrResChankList<DrGlobalIBLPack> unknown40;    // Inferred role: released packs; original member name unknown.
 };
 
 static_assert(offsetof(DrGlobalIBLMan, unknown10) == 0x10, "");

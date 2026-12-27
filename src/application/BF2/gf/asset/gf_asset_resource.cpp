@@ -4,6 +4,7 @@
 #include "framework/resource/common_resource.h"
 #include "gf/gf_allocator.h"
 #include "mm_mtl/allocator.h"
+#include "mm_mtl/reference_object.h"
 #include "mtl/mem_manager.h"
 #include "scn/scn_obj_acc.h"
 
@@ -48,6 +49,27 @@ void GfAssetResource::destroyResource() {
 void GfAssetResource::reloadPre() {
   if (unknown0c != unknown001_3) {
     unknown003();
+  }
+}
+
+void GfAssetResource::reloadPost() {
+  if (unknown0c == unknown001_3) {
+    return;
+  }
+  const char *name = unknown3c.c_str();
+  switch (unknown0c) {
+  case unknown001_1:
+    if (m_ALLOC_HANDLE.isValid()) {
+      setup(unknownc0, name, m_ALLOC_HANDLE, unknown10);
+    } else if (unknown20 != nullptr) {
+      setup(unknownc0, name, unknown20, unknown10);
+    }
+    break;
+  case unknown001_2:
+    setup(unknownc0, name, unknown20, 0);
+    break;
+  default:
+    break;
   }
 }
 
@@ -117,9 +139,9 @@ void GfAssetResource::setup(const char *assetName, const char *name, mm::mtl::IA
   unknown18 = fw::CommonResource::request(allocator, name, priority, false);
   unknown3c = name;
   unknownc0 = assetName;
+  unknown10 = priority;
   unknown0c = unknown001_1;
   unknown20 = allocator;
-  unknown10 = priority;
 }
 
 void *GfAssetResource::getAssetData() const {
@@ -170,12 +192,7 @@ bool GfAssetResource::isFinishLoad() const {
 
 bool GfAssetResource::isValidData() const { return isFinishLoad() && getAssetData() != nullptr; }
 
-void GfAssetResource::destroyStreamObject() {
-  if (unknownc8 != nullptr) {
-    unknownc8->release();
-    unknownc8 = nullptr;
-  }
-}
+void GfAssetResource::destroyStreamObject() { mm::mtl::safeRelease(unknownc8); }
 
 void GfAssetResource::setupStreamObject() {
   if (unknownc8 == nullptr) {

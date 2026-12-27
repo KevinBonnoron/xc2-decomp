@@ -3,6 +3,7 @@
 
 #include "dr/dr_pixl_post_parm.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "mm_math/mm_col3.h"
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 
@@ -11,7 +12,6 @@ class CCsvbData;
 } // namespace csvb
 
 namespace mm {
-struct Col3;
 struct Vec3;
 } // namespace mm
 
@@ -22,6 +22,12 @@ class FileResTh;
 class ScnObjModel;
 class WinProc;
 
+extern const char *SYSTEM_INI_FILE;
+extern const char *DITHER_FILE01;
+extern const char *DITHER_FILE02;
+extern const char *DITHER_FILE03;
+extern const char *AMBBRDF_FILE;
+extern const char *ORIENTATION_FILE;
 extern const char *TOON_RIM_FILE;
 extern const char *VOLUME_FILE;
 extern const char *DUMMY_CUBEMAP_FILE;
@@ -69,6 +75,7 @@ public:
   DrIniSys(DrMan *drMan);
   ~DrIniSys();
   void dataWorkClear();
+  void setupIni();
   bool chkOnOff(const char *value);
   f32 getFloatWork(const char *value);
   void getdrColor3Work(mm::Col3 &color, const char *value);
@@ -109,6 +116,8 @@ public:
   unknown004 *getGlassBreakage() const;
   void getWetnessSetting(u16 index, WetSetting &setting) const;
 
+  static const char *s_pAttrTbl[206]; // Keys of the system ini, in the order of the values of setupIni.
+
   DrMan *m_drMan;                          // Inferred role: dr man; original member name unknown.
   FileResTh *unknown08[18];                // Inferred role: texture resources ([4, 5] toon grad, [6] toon rim, [7..11] volume, [12] IBL env, [13, 14] rain drop, [16, 17] flag
                                            // wave); original member name unknown.
@@ -117,10 +126,11 @@ public:
   ScnObjModel *m_scnObjModel;              // Inferred role: mirror ball; original member name unknown.
   bool m_updateMirrorBallPos;
   u8 _889[0x890 - 0x889];
-  FileResTh *unknown890; // Inferred role: camera light res; original member name unknown.
-  FileResTh *unknown898; // Inferred role: glass breakage res; original member name unknown.
-  FileResTh *unknown8a0; // Inferred role: filter lut res; original member name unknown.
-  u8 _8a8[0x970 - 0x8a8];
+  FileResTh *unknown890;   // Inferred role: camera light res; original member name unknown.
+  FileResTh *unknown898;   // Inferred role: glass breakage res; original member name unknown.
+  FileResTh *unknown8a0;   // Inferred role: filter lut res; original member name unknown.
+  mm::Col3 unknown8a8[16]; // Inferred role: values of the system ini keys avmp01 to avmp16; original member name unknown.
+  u8 _968[0x970 - 0x968];
   DrPixlPostParm m_drPixlPostParm; // Inferred role: default post parm; original member name unknown.
   mm::mtl::FixStr<256> m_IBLEnvTexturePath;
   csvb::CCsvbData *unknown1b88; // Inferred role: wetness csvb data; original member name unknown.
@@ -133,6 +143,7 @@ static_assert(offsetof(DrIniSys, unknown08) == 0x08, "");
 static_assert(offsetof(DrIniSys, unknown98) == 0x98, "");
 static_assert(offsetof(DrIniSys, unknown878) == 0x878, "");
 static_assert(offsetof(DrIniSys, m_scnObjModel) == 0x880, "");
+static_assert(offsetof(DrIniSys, unknown8a8) == 0x8a8, "");
 static_assert(offsetof(DrIniSys, unknown890) == 0x890, "");
 static_assert(offsetof(DrIniSys, unknown898) == 0x898, "");
 static_assert(offsetof(DrIniSys, unknown8a0) == 0x8a0, "");

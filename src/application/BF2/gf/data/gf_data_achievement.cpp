@@ -74,7 +74,7 @@ bool GfDataAchievement::getAchievementType(ACHIEVEMENT_TYPE &type, u32 &index, u
 }
 
 u32 GfDataAchievement::getStatsQuestIcon(u32 stats) {
-  if (stats >= sizeof(statsQuestIcons) / sizeof(statsQuestIcons[0])) {
+  if (stats >= ARRAY_COUNT(statsQuestIcons)) {
     return 0;
   }
 
@@ -119,7 +119,7 @@ int GfDataAchievement::getAchievementTotalFlgIndex(u16 stats) {
 }
 
 bool GfDataAchievement::isAddAchievementBonusCount(const AchievQuest &achievQuest) {
-  for (size_t index = 0; index < sizeof(unknown019) / sizeof(unknown019[0]); index++) {
+  for (size_t index = 0; index < ARRAY_COUNT(unknown019); index++) {
     if (unknown019[index] == achievQuest.unknown0e) {
       return true;
     }

@@ -1,5 +1,7 @@
 #include "ml/dev_font.h"
+#include "mtl/mem_release.h"
 
+#include "ml/cache_draw.h"
 #include "ml/dev_font_layer.h"
 #include "ml/dev_graph.h"
 #include "ml/device.h"
@@ -189,6 +191,14 @@ IDevFontInfo *DevFont::getFont(FONT_STYLE style) {
   return nullptr;
 }
 
+void DevFont::fontLayerFlush(const FontLayer *layer, bool isFlush) {
+  DevFontLayer *fontLayer = unknown009(layer);
+  if (fontLayer != nullptr) {
+    fontLayer->flush(isFlush);
+    DebDraw::getOnly(0)->restoreShader();
+  }
+}
+
 bool DevFont::createFont(FONT_STYLE style, void *data) { return get() != nullptr; }
 
 bool DevFont::isStyleValid(FONT_STYLE style) { return getFont(style) != nullptr; }
@@ -199,10 +209,7 @@ void DevFont::wkUpdate() {
   }
   for (reslist<IDevFontInfo *>::iterator it = unknown1c8.begin(); it != unknown1c8.end(); ++it) {
     if ((*it)->unknown50()) {
-      if (*it != nullptr) {
-        delete *it;
-        *it = nullptr;
-      }
+      MTL_SAFE_DELETE(*it);
       unknown1c8.erase(it);
       break;
     }
@@ -233,10 +240,7 @@ bool DevFont::wkStandbyLogout() {
   }
   releaseFont();
   for (reslist<IDevFontInfo *>::iterator it = unknown1c8.begin(); it != unknown1c8.end(); ++it) {
-    if (*it != nullptr) {
-      delete *it;
-      *it = nullptr;
-    }
+    MTL_SAFE_DELETE(*it);
   }
   unknown1c8.clear();
   return WorkObj::wkStandbyLogout();

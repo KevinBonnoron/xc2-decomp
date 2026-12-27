@@ -91,6 +91,22 @@ GfMenuArtsAdapter *GfMenuArtsAdapter::createFromReferenceDriverSlot(u32 handle, 
   return createFromCoverter(handle, type, converter, isUpdateAlways);
 }
 
+bool GfMenuArtsAdapter::update_ArtsDispLvMax() {
+  bool isDisp = false;
+  if (unknown5c != 0) {
+    if (unknown58 != 0) {
+      if (unknown60 >= GfDataDriverArts::getLevelMax(unknown58)) {
+        if (unknown64 != 0) {
+          isDisp = true;
+        }
+      } else if (unknown64 == 0) {
+        isDisp = true;
+      }
+    }
+  }
+  return isDisp;
+}
+
 GfMenuArtsAdapter::GfMenuArtsAdapter(ui::UIObjectPlugin *plugin, bool isUpdateAlways) : GfMenuAdapter(plugin, false, isUpdateAlways), m_iConverter(nullptr), unknown58(0), unknown60(0) {}
 
 GfMenuArtsAdapter::~GfMenuArtsAdapter() {
@@ -413,6 +429,36 @@ bool GfMenuArtsAdapter::update_ArtsTextIndex() {
       u16 textId = GfMenuObjUtil::getMsgIDFromList(BDAT_MNU_MSG_ARTS_TYPE_INDEX, index);
       if (textId != 0) {
         setText(ui::UIStr(GfDataBdat::getFP(BDAT_MENU_MS), textId));
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool GfMenuArtsAdapter::update_ArtsTextType() {
+  if (unknown5c != 0) {
+    if (unknown58 == 0) {
+      return false;
+    }
+    if (unknown60 != 0) {
+      u32 artsType = GfDataDriverArts::getArtsType(unknown58);
+      u16 index = 0;
+      if (artsType == 1) {
+        index = 1;
+      } else if (artsType == 3) {
+        index = 2;
+      } else if (artsType == 11) {
+        index = 3;
+      } else if (artsType == 2) {
+        index = 4;
+      }
+      if (index == 0) {
+        return false;
+      }
+      u16 textId = GfMenuObjUtil::getMsgIDFromList(BDAT_MNU_MSG_ARTS_TYPE, index);
+      if (textId != 0) {
+        setText(ui::UIStr(GfDataBdat::getFP(BDAT_MENU_ARTS_TYPE), textId));
         return true;
       }
     }

@@ -1,6 +1,7 @@
 #include "gf/data/gf_data_save.h"
 
 #include "gf/data/gf_data_game.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -20,7 +21,7 @@ const char *GfDataSave::getSaveDataExtNameForBin() { return ".sav"; }
 const char *GfDataSave::getSaveDataExtNameForXml() { return ".xml"; }
 
 void GfDataSave::addSaveDataPrefix(mm::mtl::FixStr<256> &path, int number) {
-  char prefix[2] = {static_cast<char>('0' + (number < 0 ? 0 : number)), '\0'};
+  char prefix[2] = {static_cast<char>('0' + mm::max(number, 0)), '\0'};
   path += prefix;
 }
 

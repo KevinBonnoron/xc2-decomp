@@ -31,9 +31,8 @@ void FadePlanner::update(f32 delta) {
 void FadePlanner::play(TYPE type) {
   Plan &plan = unknown0c[type];
   u32 frame = plan.unknown04;
-  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkip()) {
-    frame = 0;
-  }
+  // A select, not an if: with the integer isSkip() the branch is canonicalised to the eq form before SimplifyCFG builds the select (csel ..., eq against the game's csel wzr, w22, ne, 0x71000dfe78).
+  frame = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() ? 0 : frame;
   if (type & 1) {
     mm::mtl::Singleton<FadeCtrl>::getPtr()->fadein(frame);
   } else {

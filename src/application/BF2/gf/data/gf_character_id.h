@@ -40,8 +40,13 @@ enum {
   BLADE_UNKNOWN_1043 = 1043, // Inferred role: first blade of the change weapon range, event weapon of driver shin (GfInitParamWeapon::setupForEvent); original name unknown.
   BLADE_UNKNOWN_1044 = 1044, // Inferred role: blade whose event weapon belongs to driver shin (GfInitParamWeapon::setupForEvent); original name unknown.
   BLADE_UNKNOWN_1045 = 1045, // Inferred role: blade whose event weapon belongs to driver shin (GfInitParamWeapon::setupForEvent); original name unknown.
+  BLADE_UNKNOWN_1046 = 1046, // Inferred role: blade of the table of GfAchievManager::getBladeByAchievementSet (0x7100f69e84); original name unknown.
+  BLADE_UNKNOWN_1047 = 1047, // Inferred role: blade of the table of GfAchievManager::getBladeByAchievementSet (0x7100f69e84); original name unknown.
+  BLADE_UNKNOWN_1048 = 1048, // Inferred role: blade of the table of GfAchievManager::getBladeByAchievementSet (0x7100f69e84); original name unknown.
+  BLADE_UNKNOWN_1049 = 1049, // Inferred role: blade of the table of GfAchievManager::getBladeByAchievementSet (0x7100f69e84); original name unknown.
   BLADE_UNKNOWN_1050 = 1050, // Inferred role: blade real alias; original name unknown.
   BLADE_UNKNOWN_1051 = 1051, // Inferred role: blade act first; original name unknown.
+  BLADE_UNKNOWN_1072 = 1072, // Inferred role: blade of the fixed weapon of drivers 1, 2, 3 and 6 (GfObjFactory, 0x7100585a44); original name unknown.
   BLADE_UNKNOWN_1073 = 1073,
   BLADE_UNKNOWN_1074 = 1074, // Inferred role: Homuri loaded when GfDataBlade::isHomuriNameHikari; original name unknown.
   BLADE_UNKNOWN_1078 = 1078,

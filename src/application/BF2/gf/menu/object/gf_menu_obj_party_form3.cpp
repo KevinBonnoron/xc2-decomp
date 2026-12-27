@@ -24,7 +24,6 @@
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -61,30 +60,18 @@ void GfMenuObjPartyForm3::initialize() {
 // __LINE__ must be 173 as in the original file: it is the line argument of operator new.
 #line 173
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(CALL_UNKNOWN_98, main);
   u32 bg = acc.searchChild("LAY_bg");
 // __LINE__ must be 179 as in the original file: it is the line argument of operator new.
 #line 179
   BGListener *bgListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BGListener(this);
-  bgListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(bg, bgListener);
-  if (bgListener != nullptr) {
-    bgListener->release();
-  }
+  unknown173(bg, bgListener);
   u32 driverSelect = acc.searchChild("LAY_dr_select");
 // __LINE__ must be 183 as in the original file: it is the line argument of operator new.
 #line 183
   DriverSelectListener *driverSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) DriverSelectListener(this);
-  driverSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(driverSelect, driverSelectListener);
-  if (driverSelectListener != nullptr) {
-    driverSelectListener->release();
-  }
+  unknown173(driverSelect, driverSelectListener);
   m_menuDriverList = GfMenuDriverList::create();
   unknown34 = 0;
   unknown38 = 0;
@@ -96,8 +83,6 @@ void GfMenuObjPartyForm3::initialize() {
     GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
     unknown38 = drivers.size();
     GfMenuDriverList::PartySetup setup;
-    setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_2;
-    setup.unknown18 = false;
     m_menuDriverList->setupFromParty(setup);
   }
   if (m_menuDriverList->getSize() == 1) {
@@ -146,6 +131,67 @@ void GfMenuObjPartyForm3::setupDriverSelect(ui::UIObjectAcc &acc, GfMenuDriverLi
       if (i == 0) {
         layer.setDispChild(GfGameCond::isGameCond(0xa9d), "IMG_dr_lock@01");
       }
+    }
+  }
+}
+
+// Inferred role: layout names of the driver plates; original names unknown. The game keeps two writable tables (0x71011999a8 and 0x71011999c0)
+// and reads the second one at `i - 1`.
+static const char *unknown002[3] = {"dr_plate01", "dr_plate02", "dr_plate03"};
+static const char *unknown003[4] = {"dr_plate04", "dr_plate05", "dr_plate06", "dr_plate07"};
+
+// The two modes repeat the control start (ruling 8, 2 copies): the game merges them only in the machine code, so each arm ends with its own call and hook test.
+void GfMenuObjPartyForm3::setupDriverLayout(ui::UIObjectAcc &acc, u32 first, u32 second, mm::mtl::FixedArray<mm::mtl::IntrusivePtr<GfMenuReferenceNumber>, 7> &numbers, u32 mode) {
+  mm::mtl::FixStr<32> name;
+  for (u32 i = 0; i < 7; i++) {
+    name.format("LAY_dr@%02d", i + 1);
+    ui::UIObjectAcc layer(acc.searchChild(name.c_str()));
+    if (i < second + first) {
+      layer.setDisp(true);
+      u32 number = i;
+      const char *plate;
+      if (i < first) {
+        plate = unknown002[i];
+      } else {
+        plate = unknown003[i - 1];
+        number = 3;
+      }
+      numbers[i]->unknown162(number);
+      if (mode == 0) {
+        if (plate != nullptr) {
+          acc.setLayout(layer.unknown10, plate);
+        } else {
+          acc.setLayout(layer.unknown10, "dr_plate07");
+        }
+      } else {
+        GfMenuObjUtil::CtrlParam param;
+        if (mode == 1) {
+          param.unknown005(0x8000, i * 0.03125f + 0.1f);
+          param.unknown0c = 1;
+          param.unknown04 = 3;
+          int ctrl = GfMenuObjUtil::startCtrl(layer.unknown10, param, nullptr);
+          if (second + first - 1 == i) {
+            hookCtrlEvent(acc.unknown10, ctrl);
+          }
+        } else {
+          mm::Rect<s16> rect;
+          acc.getLayoutRect(plate, rect);
+          mm::Pnt<s16> pos;
+          layer.getPos(pos);
+          pos.x = rect.x;
+          layer.setPos(pos);
+          param.unknown005(0x80, i * 0.03125f + 0.1f);
+          param.unknown0c = 1;
+          param.unknown04 = 4;
+          param.unknown26 = mm::Pnt<s16>(rect.x, rect.y);
+          int ctrl = GfMenuObjUtil::startCtrl(layer.unknown10, param, nullptr);
+          if (second + first - 1 == i) {
+            hookCtrlEvent(acc.unknown10, ctrl);
+          }
+        }
+      }
+    } else {
+      layer.setDisp(false);
     }
   }
 }

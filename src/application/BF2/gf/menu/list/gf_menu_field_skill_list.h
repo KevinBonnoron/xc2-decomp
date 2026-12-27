@@ -10,6 +10,7 @@ class GfMenuBladeList;
 
 struct MenuFieldSkill {
   MenuFieldSkill() : unknown00(0), unknown02(0) {}
+  MenuFieldSkill(u16 skill, u8 level) : unknown00(skill), unknown02(level) {}
 
   u16 unknown00; // Inferred role: field skill; original member name unknown.
   u8 unknown02;  // Inferred role: level; original member name unknown.

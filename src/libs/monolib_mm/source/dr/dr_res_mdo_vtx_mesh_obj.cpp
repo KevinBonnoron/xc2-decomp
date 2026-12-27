@@ -1,5 +1,6 @@
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "dr/dr_ap_cache.h"
@@ -19,15 +20,17 @@
 #include "grlib/cglib_vtx_stm_out.h"
 #include "grlib/cglib_vtx_vertex.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
 // Inferred role: uniform block of the vertex mesh written by updateUniform (the size 0x130 is given to setup by updateInit); original type name unknown.
 // Evidence: updateUniform (0x710087b130) writes the four matrices with ShdMat44TransposeMat34 (twelve floats each) at 0x10, 0x40, 0x70 and 0xa0, unknownd0 (the render count less one, sub w8 at
 // 0x710087b5cc) as an integer, unknownd4 as a copy of the u32 unknown84, and the other members as floats.
-struct unknown001 {
+struct unknown985 {
   f32 unknown00;
   f32 unknown04;
   f32 unknown08;
@@ -62,20 +65,20 @@ struct unknown001 {
   f32 unknown12c;
 };
 
-static_assert(offsetof(unknown001, unknown10) == 0x10, "");
-static_assert(offsetof(unknown001, unknown40) == 0x40, "");
-static_assert(offsetof(unknown001, unknown70) == 0x70, "");
-static_assert(offsetof(unknown001, unknowna0) == 0xa0, "");
-static_assert(offsetof(unknown001, unknownd0) == 0xd0, "");
-static_assert(offsetof(unknown001, unknownd4) == 0xd4, "");
-static_assert(offsetof(unknown001, unknownd8) == 0xd8, "");
-static_assert(offsetof(unknown001, unknownec) == 0xec, "");
-static_assert(offsetof(unknown001, unknownf0) == 0xf0, "");
-static_assert(offsetof(unknown001, unknown100) == 0x100, "");
-static_assert(offsetof(unknown001, unknown110) == 0x110, "");
-static_assert(offsetof(unknown001, unknown120) == 0x120, "");
-static_assert(offsetof(unknown001, unknown12c) == 0x12c, "");
-static_assert(sizeof(unknown001) == 0x130, "");
+static_assert(offsetof(unknown985, unknown10) == 0x10, "");
+static_assert(offsetof(unknown985, unknown40) == 0x40, "");
+static_assert(offsetof(unknown985, unknown70) == 0x70, "");
+static_assert(offsetof(unknown985, unknowna0) == 0xa0, "");
+static_assert(offsetof(unknown985, unknownd0) == 0xd0, "");
+static_assert(offsetof(unknown985, unknownd4) == 0xd4, "");
+static_assert(offsetof(unknown985, unknownd8) == 0xd8, "");
+static_assert(offsetof(unknown985, unknownec) == 0xec, "");
+static_assert(offsetof(unknown985, unknownf0) == 0xf0, "");
+static_assert(offsetof(unknown985, unknown100) == 0x100, "");
+static_assert(offsetof(unknown985, unknown110) == 0x110, "");
+static_assert(offsetof(unknown985, unknown120) == 0x120, "");
+static_assert(offsetof(unknown985, unknown12c) == 0x12c, "");
+static_assert(sizeof(unknown985) == 0x130, "");
 
 // The statement order is the one found to match: neither the order of the members nor the store order of the game (0x710087ab80) gives the
 // game's bytes. unknown84 is stored twice because the game's 64-bit zero store at 0x80 covers it before the 40000 store.
@@ -174,9 +177,51 @@ void DrResMdoVtxMeshObj::update(const mm::Mat44 &matrix, f32 param2, f32 param3)
   }
 }
 
+void DrResMdoVtxMeshObj::updateCount(f32 param) {
+  if (!(unknown74 & 8)) {
+    unknown98 += param;
+    if (unknown98 >= unknown100) {
+      unknown98 = fmodf(unknown98, unknown100);
+      u32 count = unknown80 < unknown110 ? unknown80 : unknown110;
+      if (unknown84 < unknown8c + count) {
+        count = unknown8c == unknown84 ? 0 : unknown8c + count - unknown84;
+      }
+      if (count != 0) {
+        u32 start = (unknown88 + unknown8c) % unknown84;
+        unknown94 = start + 1;
+        for (u32 i = 0; i < count; i++) {
+          static_cast<f32 *>(unknown78)[(start + i) % unknown84] = unknown104 + param;
+        }
+        unknown8c = mm::min(unknown84, unknown8c + count);
+      }
+    } else {
+      unknown94 = 0;
+    }
+  }
+  u32 start = 0;
+  u32 count = 0;
+  for (u32 i = 0; i < static_cast<u32>(unknown8c); i++) {
+    u32 index = (i + unknown88) % unknown84;
+    static_cast<f32 *>(unknown78)[index] -= param;
+    if (static_cast<f32 *>(unknown78)[index] > 0.0f) {
+      if (count == 0) {
+        start = index;
+      }
+      count++;
+    }
+  }
+  unknown8c = count;
+  unknown88 = start;
+  if (unknown74 & 8) {
+    if (unknown8c == 0) {
+      unknown74 |= 4;
+    }
+  }
+}
+
 void DrResMdoVtxMeshObj::updateUniform(const mm::Mat44 &matrix, f32 param2, f32 param3) {
   DrCalcViewWork *view = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
-  unknown001 *uniform = static_cast<unknown001 *>(m_cGLibDblUniformBlock.getBuff());
+  unknown985 *uniform = static_cast<unknown985 *>(m_cGLibDblUniformBlock.getBuff());
   uniform->unknown00 = unknown12c * 0.002f;
   uniform->unknown04 = 0.5f;
   uniform->unknown08 = unknown130;
@@ -241,10 +286,7 @@ void DrResMdoVtxMeshObj::resourceInit(DrResMdoVertex *vertex) {
 void DrResMdoVtxMeshObj::releaseWork() {
   unknown10.release();
   m_cGLibDblUniformBlock.release();
-  if (unknown78 != nullptr) {
-    mtl::MemManager::deallocate(unknown78, 0, false);
-    unknown78 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown78);
 }
 
 bool DrResMdoVtxMeshObj::isRender() const {
@@ -264,7 +306,7 @@ void DrResMdoVtxMeshObj::stmRender(bool isNode) {
   DrShdDataList *list = DrMan::getIns()->m_drShdMan->m_drShdDataList;
   DrResShdStreamOut *stmOut = list->getStmOutObj(7);
   grlib::CGLibPolygon::setRasterizer(1);
-  u32 count = unknown80 < unknown110 ? unknown80 : unknown110;
+  u32 count = mm::min(unknown80, unknown110);
   if (unknown94 != 0) {
     unknown94 = 0;
     // The game loads the shader once for the two declaration calls (0x710087b794), before it computes the mode, and loads it again for setupShader.
@@ -338,9 +380,9 @@ void DrResMdoVtxMeshObj::alpRender() {
   shader->setupShader(0u);
   // The game keeps the view work in a callee-saved register and takes the address of its uniform block (add at 0x710087bb24) after the offset lookup, as does DrGpuCheckRender::render.
   DrCalcViewWork *view = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
-  u32 staticOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Static");
+  u32 staticOfs = shader->unknown001()->getUniformBlockOfs("U_Static");
   view->unknown7b0.setUniformBlock(staticOfs);
-  u32 pamOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Pam");
+  u32 pamOfs = shader->unknown001()->getUniformBlockOfs("U_Pam");
   m_cGLibDblUniformBlock.setUniformBlock(pamOfs);
   if (unknown88 + unknown8c > unknown84) {
     // The game takes the head count before the first call (sub at 0x710087bb7c); written inline the function has 103 instructions instead of 109.

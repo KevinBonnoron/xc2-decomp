@@ -47,15 +47,12 @@ void Control::procAnnotetionCallBack(f32 time, f32 deltaTime, bool includeStart)
     return;
   }
   const Animation *pAnimation = m_pBinding->m_pAnimation;
-  if (pAnimation->unknown38 == 0) {
+  if (pAnimation->unknown30.size() == 0) {
     return;
   }
   f32 frame = pAnimation->unknown24 * time;
-  ArrayIterartor<const Annotetion> found = std::lower_bound(ArrayIterartor<const Annotetion>(static_cast<const Annotetion *>(pAnimation->unknown30)),
-                                                            ArrayIterartor<const Annotetion>(static_cast<const Annotetion *>(pAnimation->unknown30) + pAnimation->unknown38),
-                                                            frame,
-                                                            CmpAnnotetion());
-  ArrayIterartor<const Annotetion> last(static_cast<const Annotetion *>(pAnimation->unknown30) + pAnimation->unknown38);
+  ArrayIterartor<const Annotetion> found = std::lower_bound(pAnimation->unknown30.begin(), pAnimation->unknown30.end(), frame, CmpAnnotetion());
+  ArrayIterartor<const Annotetion> last = pAnimation->unknown30.end();
   ArrayIterartor<const Annotetion> it = found;
   if (includeStart) {
     while (it != last && found->unknown00 == frame) {
@@ -70,7 +67,7 @@ void Control::procAnnotetionCallBack(f32 time, f32 deltaTime, bool includeStart)
     unknown60->unknown00(&*found);
   }
   if (frame > end) {
-    for (ArrayIterartor<const Annotetion> p(static_cast<const Annotetion *>(pAnimation->unknown30)); p != last && p->unknown00 <= end; ++p) {
+    for (ArrayIterartor<const Annotetion> p = pAnimation->unknown30.begin(); p != last && p->unknown00 <= end; ++p) {
       unknown60->unknown00(&*p);
     }
   }

@@ -660,6 +660,35 @@ bool LayerActBase::actcmd_no(const u8 *&cmd) {
   return false;
 }
 
+// The position and scale commands copy a constant that the game stores in a stack slot (0x71008ff020: `ldur x9, [x11, #4]; str x9, [sp, #8]`, the dead
+// stores of the other arm at 0x71008fefec and 0x71008ff010): `pos` is an array that a copy loop indexes, which SROA does not promote and LoopIdiomRecognize
+// turns into the 8 byte copy. The rate is computed before the test: Reassociate then ranks it below the loads of the interpolation, which gives the game's
+// `fmul s1, s0, s1` (rate first) for the x component; computed in the arm it gave `fmul s1, s1, s0` (ternary and fminf too).
+bool LayerActBase::actcmd_pos(const u8 *&cmd) {
+  bool result = true;
+  if (unknown250->unknown18 != 0.0f) {
+    const f32 *parm = reinterpret_cast<const f32 *>(reinterpret_cast<const unknown020 *>(cmd) + 1);
+    f32 pos[2];
+    f32 rate = 1.0f / ((parm[2] - unknown250->unknown14) * unknown250->unknown1c);
+    if (rate > 1.0f) {
+      rate = 1.0f;
+    }
+    if (parm[2] <= unknown250->unknown14) {
+      for (s32 i = 0; i < 2; i++) {
+        pos[i] = parm[i];
+      }
+      result = false;
+    } else {
+      const LayerBasePos &base = m_layerResParmInfo[2].m_layerBasePos;
+      pos[0] = base.unknown00 + (parm[0] - base.unknown00) * rate;
+      pos[1] = base.unknown04 + (parm[1] - base.unknown04) * rate;
+    }
+    setInitPos(pos[0], pos[1]);
+  }
+  cmd += sizeof(unknown020) + 3 * sizeof(f32);
+  return result;
+}
+
 bool LayerActBase::actcmd_rot(const u8 *&cmd) {
   bool result = true;
   if (unknown250->unknown18 != 0.0f) {
@@ -681,6 +710,32 @@ bool LayerActBase::actcmd_rot(const u8 *&cmd) {
   return result;
 }
 
+// Same shape as actcmd_pos (0x71008ff0f4).
+bool LayerActBase::actcmd_scl(const u8 *&cmd) {
+  bool result = true;
+  if (unknown250->unknown18 != 0.0f) {
+    const f32 *parm = reinterpret_cast<const f32 *>(reinterpret_cast<const unknown020 *>(cmd) + 1);
+    f32 scale[2];
+    f32 rate = 1.0f / ((parm[2] - unknown250->unknown14) * unknown250->unknown1c);
+    if (rate > 1.0f) {
+      rate = 1.0f;
+    }
+    if (parm[2] <= unknown250->unknown14) {
+      for (s32 i = 0; i < 2; i++) {
+        scale[i] = parm[i];
+      }
+      result = false;
+    } else {
+      const LayerBasePos &base = m_layerResParmInfo[2].m_layerBasePos;
+      scale[0] = base.unknown0c + (parm[0] - base.unknown0c) * rate;
+      scale[1] = base.unknown10 + (parm[1] - base.unknown10) * rate;
+    }
+    setInitScl(scale[0], scale[1]);
+  }
+  cmd += sizeof(unknown020) + 3 * sizeof(f32);
+  return result;
+}
+
 bool LayerActBase::actcmd_numrot(const u8 *&cmd) {
   bool result = true;
   f32 delta = unknown250->unknown18;
@@ -690,6 +745,64 @@ bool LayerActBase::actcmd_numrot(const u8 *&cmd) {
     setInitRot(fmodf(m_layerResParmInfo[2].m_layerBasePos.unknown08 + delta * parm[0], 6.2831855f));
   }
   cmd += sizeof(unknown020) + 2 * sizeof(f32);
+  return result;
+}
+
+// The colour is a local stored member by member: the game's copy arm loads the constant as integers (`ldp w10, w11, [x9, #4]` at 0x71008ff2fc) and the
+// interpolation arm moves its floats to integer registers (`fmov w10, s2`), the phi of a colour that escapes into setInitMulCol by reference. Assigning a
+// `Col4(...)` temporary keeps float registers (59 instructions against 61).
+bool LayerActBase::actcmd_mulcol(const u8 *&cmd) {
+  bool result = true;
+  if (unknown250->unknown18 != 0.0f) {
+    const f32 *parm = reinterpret_cast<const f32 *>(reinterpret_cast<const unknown020 *>(cmd) + 1);
+    mm::Col4 color;
+    if (parm[4] <= unknown250->unknown14) {
+      color.r = parm[0];
+      color.g = parm[1];
+      color.b = parm[2];
+      color.a = parm[3];
+      result = false;
+    } else {
+      f32 rate = 1.0f / ((parm[4] - unknown250->unknown14) * unknown250->unknown1c);
+      if (rate > 1.0f) {
+        rate = 1.0f;
+      }
+      const mm::Col4 &base = m_layerResParmInfo[2].m_layerResColor.m_mulCol;
+      color.r = base.r + (parm[0] - base.r) * rate;
+      color.g = base.g + (parm[1] - base.g) * rate;
+      color.b = base.b + (parm[2] - base.b) * rate;
+      color.a = base.a + (parm[3] - base.a) * rate;
+    }
+    setInitMulCol(color);
+  }
+  cmd += sizeof(unknown020) + 5 * sizeof(f32);
+  return result;
+}
+
+// Same as actcmd_mulcol with a Col3 (0x71008ff3dc: `ldp w10, w11, [x9, #4]; ldr w9, [x9, #12]`).
+bool LayerActBase::actcmd_addcol(const u8 *&cmd) {
+  bool result = true;
+  if (unknown250->unknown18 != 0.0f) {
+    const f32 *parm = reinterpret_cast<const f32 *>(reinterpret_cast<const unknown020 *>(cmd) + 1);
+    mm::Col3 color;
+    if (parm[3] <= unknown250->unknown14) {
+      color.r = parm[0];
+      color.g = parm[1];
+      color.b = parm[2];
+      result = false;
+    } else {
+      f32 rate = 1.0f / ((parm[3] - unknown250->unknown14) * unknown250->unknown1c);
+      if (rate > 1.0f) {
+        rate = 1.0f;
+      }
+      const mm::Col3 &base = m_layerResParmInfo[2].m_layerResColor.m_addCol;
+      color.r = base.r + (parm[0] - base.r) * rate;
+      color.g = base.g + (parm[1] - base.g) * rate;
+      color.b = base.b + (parm[2] - base.b) * rate;
+    }
+    setInitAddCol(color);
+  }
+  cmd += sizeof(unknown020) + 4 * sizeof(f32);
   return result;
 }
 

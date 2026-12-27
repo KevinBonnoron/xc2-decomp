@@ -122,6 +122,48 @@ void DrAPGxType::setupStencilTestWriteMask(u8 isTest, u8 isWrite, int compare, u
 
 void DrAPGxType::setupDepthContl(u8 isTest, u8 isWrite, int compare) { grlib::CGLibDepthCtl::setDepthControl(isTest, isWrite, unknown003[compare]); }
 
+// Arms decoded from the jump table 0x7100f845b8 (1.0.0: 0x71008a44f8, 48 instructions). The cases are in descending order because the game's arms keep their own constants: in ascending order
+// (or 20 random orders measured) the arms of cases 2 and 7 share one `orr w1, wzr, #2` tail and the function has 46 instructions.
+void DrAPGxType::setupBlend(int blend) {
+  switch (blend) {
+  case 11:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_OR);
+    break;
+  case 9:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 8:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 7:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 6:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 5:
+  case 10:
+    grlib::CGLibColorCtl::setBlendControl(
+        GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 4:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 3:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 2:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  case 1:
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    break;
+  default:
+    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+    break;
+  }
+}
+
 void DrAPGxType::getMainScreenSize(int &width, int &height) {
   width = grlib::CGLibState::getMainRenderTarget()->unknownbc;
   height = grlib::CGLibState::getMainRenderTarget()->unknownc0;

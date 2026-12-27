@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionEnemey();
+fw::Reflection &createReflectionEnemey();
 
 } // namespace gf

@@ -416,6 +416,7 @@ enum {
   BDAT_FX_ACT_SURFACE_TABLE = 0x19a,
   BDAT_FX_FILE_NAME = 0x19b,
   BDAT_FX_SURFACE_CHARA_TABLE = 0x19c,
+  BDAT_UNKNOWN_413, // Inferred role: number of bdats, used as "none"; original name unknown.
 };
 
 } // namespace gf

@@ -1,0 +1,128 @@
+--- a/include/__threading_support
++++ b/include/__threading_support
+@@ -28,94 +28,42 @@
+ 
+ #if defined(_LIBCPP_HAS_THREAD_API_PTHREAD)
+ 
++// The console build replaces the mutex and condition variable of pthread by those of the console OS
++// (nn::os::MutexType and nn::os::ConditionVariableType). Layouts and static initializers written from the
++// public interface and the code of the game; the functions are only defined in the console's libc++.
++// Thread, thread id and thread local storage stay those of pthread: the game's code does not use them.
++
+ // Mutex
+-#define _LIBCPP_MUTEX_INITIALIZER PTHREAD_MUTEX_INITIALIZER
+-typedef pthread_mutex_t __libcpp_mutex_t;
++struct alignas(8) __libcpp_mutex_t
++{
++    unsigned char __state_;
++    bool __is_recursive_;
++    int __lock_level_;
++    int __nest_count_;
++    void* __owner_thread_;
++    int __storage_;
++};
++#define _LIBCPP_MUTEX_INITIALIZER {1, false, 0, 0, nullptr, 0}
+ 
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_recursive_mutex_init(__libcpp_mutex_t* __m)
+-{
+-    pthread_mutexattr_t attr;
+-    int __ec = pthread_mutexattr_init(&attr);
+-    if (__ec) return __ec;
+-    __ec = pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+-    if (__ec)
+-    {
+-        pthread_mutexattr_destroy(&attr);
+-        return __ec;
+-    }
+-    __ec = pthread_mutex_init(__m, &attr);
+-    if (__ec)
+-    {
+-        pthread_mutexattr_destroy(&attr);
+-        return __ec;
+-    }
+-    __ec = pthread_mutexattr_destroy(&attr);
+-    if (__ec)
+-    {
+-        pthread_mutex_destroy(__m);
+-        return __ec;
+-    }
+-    return 0;
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_mutex_lock(__libcpp_mutex_t* __m)
+-{
+-    return pthread_mutex_lock(__m);
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_mutex_trylock(__libcpp_mutex_t* __m)
+-{
+-    return pthread_mutex_trylock(__m);
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_mutex_unlock(__libcpp_mutex_t* __m)
+-{
+-    return pthread_mutex_unlock(__m);
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_mutex_destroy(__libcpp_mutex_t* __m)
+-{
+-    return pthread_mutex_destroy(__m);
+-}
++int __libcpp_recursive_mutex_init(__libcpp_mutex_t* __m);
++int __libcpp_mutex_lock(__libcpp_mutex_t* __m);
++int __libcpp_mutex_trylock(__libcpp_mutex_t* __m);
++int __libcpp_mutex_unlock(__libcpp_mutex_t* __m);
++int __libcpp_mutex_destroy(__libcpp_mutex_t* __m);
+ 
+ // Condition variable
+-#define _LIBCPP_CONDVAR_INITIALIZER PTHREAD_COND_INITIALIZER
+-typedef pthread_cond_t __libcpp_condvar_t;
++struct __libcpp_condvar_t
++{
++    unsigned char __state_;
++    int __storage_;
++};
++#define _LIBCPP_CONDVAR_INITIALIZER {1, 0}
+ 
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_condvar_signal(__libcpp_condvar_t* __cv)
+-{
+-    return pthread_cond_signal(__cv);
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_condvar_broadcast(__libcpp_condvar_t* __cv)
+-{
+-    return pthread_cond_broadcast(__cv);
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_condvar_wait(__libcpp_condvar_t* __cv, __libcpp_mutex_t* __m)
+-{
+-    return pthread_cond_wait(__cv, __m);
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_condvar_timedwait(__libcpp_condvar_t* __cv, __libcpp_mutex_t* __m, timespec* __ts)
+-{
+-    return pthread_cond_timedwait(__cv, __m, __ts);
+-}
+-
+-inline _LIBCPP_ALWAYS_INLINE
+-int __libcpp_condvar_destroy(__libcpp_condvar_t* __cv)
+-{
+-    return pthread_cond_destroy(__cv);
+-}
++int __libcpp_condvar_signal(__libcpp_condvar_t* __cv);
++int __libcpp_condvar_broadcast(__libcpp_condvar_t* __cv);
++int __libcpp_condvar_wait(__libcpp_condvar_t* __cv, __libcpp_mutex_t* __m);
++int __libcpp_condvar_timedwait(__libcpp_condvar_t* __cv, __libcpp_mutex_t* __m, timespec* __ts);
++int __libcpp_condvar_destroy(__libcpp_condvar_t* __cv);
+ 
+ // Thread id
+ typedef pthread_t __libcpp_thread_id;

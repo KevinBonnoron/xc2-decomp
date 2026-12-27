@@ -2,6 +2,7 @@
 
 #include "gf/data/gf_data_item.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_field_pos_adapter.h"
 #include "gf/menu/adapter/gf_menu_item_adapter.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_item_list.h"
@@ -9,7 +10,7 @@
 #include "mm_math/mm_pnt.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
+#include "ui/ui_str.h"
 #include "ui/ui_util.h"
 
 namespace gf {
@@ -48,11 +49,7 @@ void GfMenuObjDropItem::initialize() {
 // __LINE__ must be 94 as in the original file: it is the line argument of operator new.
 #line 94
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
   }
   ui::UIObjectAcc(unknown18).setTerm();
   GfMenuObject::initialize();
@@ -153,6 +150,52 @@ void GfMenuObjDropItem::closeAll() {
       GfMenuManyObjects::closeAll<DropItemInfo>(GfMenuManyObjects::unknown001_3, close);
     }
   }
+}
+
+u32 GfMenuObjDropItem::open(const OpenParam &param) {
+  if (GfMenuObjUtil::isMenuObjectFull()) {
+    return 0;
+  }
+  u32 object = getAttachedObject(unknown001);
+  if (!ui::UIObjectAcc(object).isValid()) {
+    return 0;
+  }
+  if (ui::UIObjectAcc(object).isTerm()) {
+    return 0;
+  }
+  u32 handle = ui::UIObjectAcc(object).duplicateChild("LAY_item_root");
+  if (!ui::UIObjectAcc(handle).isValid()) {
+    return 0;
+  }
+  ui::UIObjectAcc item(handle);
+  item.setDisp(false);
+  item.setDispChild(false, "LAY_item");
+  setupPlugin(item.unknown10, param.unknown00);
+  GfMenuFieldPosAdapter::create(item.searchChild("LAY_item"), param.unknown20);
+  ui::EventData event;
+  event.unknown00 = 0x21;
+  event.unknown08 = param.unknown00;
+  // Each drop type is written out: with `case 0: case 1:` and `case 2: case 3:` grouped the function has 167 instructions against the game's 174 (no jump table).
+  switch (param.unknown00) {
+  case 0:
+    event.unknown0c = param.unknown04;
+    break;
+  case 1:
+    event.unknown0c = param.unknown04;
+    break;
+  case 2:
+    event.unknown0c = registString(ui::UIStr(param.unknown08, param.unknown10)) & 0xffff;
+    event.unknown10 = param.unknown04;
+    break;
+  case 3:
+    event.unknown0c = registString(ui::UIStr(param.unknown08, param.unknown10)) & 0xffff;
+    event.unknown10 = param.unknown04;
+    break;
+  }
+  event.unknown14_u16 = item.getDuplicateIndex();
+  sendEvent(object, event, 0.0f);
+  GfMenuManyObjects::unknown003(GfMenuManyObjects::unknown001_3, DropItemInfo(handle), close);
+  return item.unknown10;
 }
 
 void GfMenuObjDropItem::ListListener::reciveEvent(const ui::EventData &event, u32 handle) {

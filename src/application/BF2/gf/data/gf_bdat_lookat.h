@@ -46,7 +46,7 @@ public:
   f32 getMaxRadius();
   f32 getMaxUpper();
   f32 getMaxLower();
-  u16 getCharaType(u32 category, u32 refId);
+  u32 getCharaType(u32 category, u32 refId);
 
   mm::mtl::UniquePtr<Impl> unknown28; // Inferred role: implementation; original member name unknown.
 };

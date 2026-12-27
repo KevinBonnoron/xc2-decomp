@@ -41,6 +41,7 @@ class DrResUseQueryObj;
 
 class DrPixlPostMan {
 public:
+  DrPixlPostMan(DrMan *drMan, DrPixlMan *pixlMan, int);
   ~DrPixlPostMan();
   enum Flag {
     FLAG_UNKNOWN_0 = 0x1,       // Inferred role: 3d lut; original name unknown.
@@ -70,6 +71,7 @@ public:
   void setupDepthBuff();
   void resetColorBuff();
   void releaseColorBuff();
+  void renderBegin();
   void render();
   bool debugDeferredRenderImpl(bool isRender);
   void renderDeferredTemporal();

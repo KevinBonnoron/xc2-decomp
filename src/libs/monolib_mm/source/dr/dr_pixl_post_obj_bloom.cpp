@@ -5,7 +5,9 @@
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj.h"
 #include "dr/dr_pixl_post_obj_tmaa.h"
@@ -15,6 +17,7 @@
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
+#include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
@@ -22,6 +25,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -60,6 +64,38 @@ DrPixlPostObjBloom::DrPixlPostObjBloom(DrMan *drMan, DrPixlMan *pixlMan, DrPixlP
   unknowna8 = 0;
 }
 
+void DrPixlPostObjBloom::createBloomTexture(f32 width, f32 height, bool isForce) {
+  calc1PixlOfs(width, height);
+  unknown88 = width;
+  unknown8c = height;
+  DrPixlMemMan *memMan = DrPixlMemMan::get();
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (postParm->unknownfe4 == 3 || isForce) {
+    m_lgtDownTarget[0]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[1]);
+    m_lgtDownTarget[1]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[2]);
+  } else {
+    u32 index = DrMan::s_nDblIdx;
+    m_lgtDownTarget[index]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[index + 1]);
+  }
+  if (postParm->unknownfe4 == 2 && !isForce) {
+    return;
+  }
+  unknown18->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown110[0]);
+  unknown20->setTextureInfo(width + width, height + height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown11c);
+  for (int i = 0; i < 5; i++) {
+    calc1PixlOfs(width, height);
+    unknown60[i]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown120[i][0]);
+    unknown38[i]->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown120[i][1]);
+    width *= 0.5f;
+    height *= 0.5f;
+  }
+  width += width;
+  height += height;
+  calc1PixlOfs(width, height);
+  unknown28->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown148);
+  unknown30->setTextureInfo(width, height, DrPixlFormat::s_BloomFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown14c);
+}
+
 void DrPixlPostObjBloom::calculateDownScale() {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   if (postParm->unknownf72 && postParm->m_TMAAOn) {
@@ -78,16 +114,16 @@ void DrPixlPostObjBloom::calculateDownScale_TwoPass() {
 DrPixlPostObjBloom::~DrPixlPostObjBloom() { releaseBloomTexture(); }
 
 void DrPixlPostObjBloom::releaseBloomTexture() {
-  unknown120(unknown18);
-  unknown120(unknown20);
-  unknown120(unknown28);
-  unknown120(unknown30);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown18);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown20);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown28);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown30);
   for (int i = 0; i < 5; i++) {
-    unknown120(unknown38[i]);
-    unknown120(unknown60[i]);
+    MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown38[i]);
+    MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknown60[i]);
   }
-  unknown120(m_lgtDownTarget[0]);
-  unknown120(m_lgtDownTarget[1]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, m_lgtDownTarget[0]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, m_lgtDownTarget[1]);
 }
 
 void DrPixlPostObjBloom::update() { unknown90 = 0; }
@@ -104,6 +140,39 @@ void DrPixlPostObjBloom::calcRender() {
   DrAPGxType::setupScreenQuads(false);
   calculateDownScale();
   calculateGaussBlur();
+}
+
+// 1.0.0: 0x710084e114 (62 instructions). Measured forms that decide it: `DrMan::getIns()` is called before `m_reductionScX` is read (the game calls it at 0x710084e144,
+// then loads the value at 0x710084e148; `getIns()->unknown1c60` in the condition keeps the value in d8 across the call, 64 instructions); the aspect test is
+// `ratio < aspect` first (`fcmp; b.pl` to the x arm); the tail multiplies the screen size by the bloom scale first (`scaleX * (w * scale)`, `scaleY * (scale * h)`,
+// the game's `fmul s2, s2, s4; fmul s0, s0, s2` and `fmul s3, s4, s2; fmul s1, s1, s3`); both scales are computed before the ratio (the other statement orders
+// give 10 to 1032 rows).
+void DrPixlPostObjBloom::resetColorBuff(bool isForce) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 scaleX;
+  f32 scaleY;
+  if (!postParm->unknownfb3) {
+    scaleX = 1.0f;
+    scaleY = 1.0f;
+  } else {
+    DrMan *man = DrMan::getIns();
+    f32 reductionX = postParm->m_reductionScX;
+    if (man->unknown1c60 == 0) {
+      scaleX = reductionX * postParm->unknownfcc;
+      scaleY = postParm->m_reductionScY * postParm->unknownfd0;
+      f32 ratio = (reductionX * static_cast<f32>(m_drMan->unknown5b8->unknown28)) / (reductionX * static_cast<f32>(m_drMan->unknown5b8->unknown2c));
+      f32 aspect = (postParm->unknownfcc / postParm->unknownfd0) * ratio;
+      if (ratio < aspect) {
+        scaleY = scaleY * (aspect / ratio);
+      } else {
+        scaleX = scaleX * (ratio / aspect);
+      }
+    } else {
+      scaleY = postParm->m_reductionScY;
+      scaleX = reductionX;
+    }
+  }
+  createBloomTexture(scaleX * (static_cast<f32>(m_drMan->unknown5b8->unknown28) * BLOOMTEX_SCALE), scaleY * (BLOOMTEX_SCALE * static_cast<f32>(m_drMan->unknown5b8->unknown2c)), isForce);
 }
 
 void DrPixlPostObjBloom::releaseColorBuff(bool isForce) {
@@ -178,8 +247,8 @@ void DrPixlPostObjBloom::calculateDownScaleImpl(DownScaleType type) {
   shdList->unknown002(shader);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int colorLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s1");
+  int sourceLocation = shader->unknown001()->getTextureLocation("s0");
+  int colorLocation = shader->unknown001()->getTextureLocation("s1");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ratioOffset = uniform.unknown001("ratio[0]");
   u32 ofsOffset = uniform.unknown001("ofs[0]");
@@ -258,7 +327,7 @@ void DrPixlPostObjBloom::calculateFlareBuff() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ratioOffset = uniform.unknown001("ratio");
   f32 height = static_cast<f32>(unknown18->unknownc0);
@@ -266,10 +335,7 @@ void DrPixlPostObjBloom::calculateFlareBuff() {
   // Sixteen floats although four are used: with f32 work[4] the only difference is the frame (sub sp, sp, #160 instead
   // of the game's #208 in 0x7100854cb0).
   f32 work[16];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   work[0] = postParm->m_blmLensSub;
@@ -291,7 +357,7 @@ void DrPixlPostObjBloom::calculateLensFlare() {
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_CMN");
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 scaleOffset = uniform.unknown001("gScal");
   u32 ratioOffset = uniform.unknown001("ratio");
   apCache->beginBorderBlack();
@@ -353,6 +419,50 @@ void DrPixlPostObjBloom::calculateLensFlare() {
   unknown30->setColorInvalidate();
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the buffer the bloom render reads. Written in bloomRender the selection gives `csel eq` with the addresses swapped (116 instructions, 1 row).
+static inline DrPixlRenderTarget *&getBloomSource(DrPixlPostObjBloom &bloom) { return bloom.m_drMan->unknown120[bloom.m_drMan->unknown1c98]->unknownf73 ? bloom.unknown20 : bloom.unknown18; }
+
+void DrPixlPostObjBloom::bloomRender() {
+  static const GrlBlendFunc blendFuncs[] = {GRL_BLEND_FUNC_ZERO,
+                                            GRL_BLEND_FUNC_ONE,
+                                            GRL_BLEND_FUNC_SRC_COLOR,
+                                            GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR,
+                                            GRL_BLEND_FUNC_SRC_ALPHA,
+                                            GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA,
+                                            GRL_BLEND_FUNC_UNKNOWN_7,
+                                            GRL_BLEND_FUNC_UNKNOWN_8,
+                                            GRL_BLEND_FUNC_UNKNOWN_9,
+                                            GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR,
+                                            GRL_BLEND_FUNC_UNKNOWN_11,
+                                            static_cast<GrlBlendFunc>(97),
+                                            static_cast<GrlBlendFunc>(98),
+                                            static_cast<GrlBlendFunc>(99),
+                                            static_cast<GrlBlendFunc>(100)};
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  DrAPGxType::setupBloomAddMaterial(blendFuncs[postParm->unknownb8], blendFuncs[postParm->unknownbc]);
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(10);
+  shdList->bindQuadsTex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  DrPixlRenderTarget *color = m_drPixlMan->unknown7f0->unknown138;
+  u32 scaleOffset = uniform.unknown001("gScal");
+  f32 height = static_cast<f32>(color->unknownc0);
+  f32 width = static_cast<f32>(color->unknownbc);
+  f32 work[4];
+  unknown950(work, width, height);
+  uniform.setF32SetVec4(scaleOffset, work);
+  int location = shader->unknown001()->getTextureLocation("s0");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->beginTexSampling(2, 1);
+  apCache->setTexture(*getBloomSource(*this)->unknown70, location);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
+}
+
 void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
   DrAPGxType::setupBlend(0);
   unknown18->setRenderTarget();
@@ -370,16 +480,13 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
   uniform.setUseUniformBlock("U_POST");
   setShaderBloom(shader, uniform);
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  int volumeLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("vl");
+  int volumeLocation = shader->unknown001()->getTextureLocation("vl");
   apCache->setTexture(*m_drPixlPostMan->m_drPixlPostObjVolume->unknown28->unknown70, volumeLocation);
   u32 scaleOffset = uniform.unknown001("gScal");
   f32 width = static_cast<f32>(unknown18->unknownbc);
   f32 height = static_cast<f32>(unknown18->unknownc0);
   f32 work[4];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
   u32 parmOffset = uniform.unknown001("gParm");
   // Decision 2026-11-14 (P3): plain statements in the order the game stores them (work[3], work[2], work[1]) instead of a chained assignment.
@@ -399,16 +506,13 @@ void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {
     shdList->unknown002(secondShader);
     grlib::CGLibUniformEtcUtility secondUniform(secondShader);
     secondUniform.setUseUniformBlock("U_POST");
-    int location = (secondShader->unknown38 + secondShader->unknown58)->getTextureLocation("b");
+    int location = secondShader->unknown001()->getTextureLocation("b");
     apCache->beginTexSampling(2, 1);
     apCache->setTexture(*unknown18->unknown70, location);
     u32 secondScaleOffset = secondUniform.unknown001("gScal");
     f32 secondWidth = static_cast<f32>(unknown20->unknownbc);
     f32 secondHeight = static_cast<f32>(unknown20->unknownc0);
-    work[0] = (secondWidth - 1.0f) / secondWidth;
-    work[1] = (secondHeight - 1.0f) / secondHeight;
-    work[2] = 1.0f / (secondWidth + secondWidth);
-    work[3] = 1.0f / (secondHeight + secondHeight);
+    unknown950(work, secondWidth, secondHeight);
     secondUniform.setF32SetVec4(secondScaleOffset, work);
     u32 secondParmOffset = secondUniform.unknown001("gParm");
     work[0] = 0.0f;

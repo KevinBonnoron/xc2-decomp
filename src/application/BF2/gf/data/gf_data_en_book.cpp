@@ -146,4 +146,17 @@ u32 GfDataEnBook::getPopWeather(u32 enemy) {
   return GfBdatChrEnArrange::get()->getBTL_EnBookBOOK_popWeather(book);
 }
 
+bool GfDataEnBook::getTimming(u32 enemy) {
+  if (enemy != 0) {
+    u32 order = GfGameFlag::getLocal(16, FLAG_EN_BOOK_UNKNOWN_1892);
+    if (order == enemy) {
+      if (order != 0) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 } // namespace gf

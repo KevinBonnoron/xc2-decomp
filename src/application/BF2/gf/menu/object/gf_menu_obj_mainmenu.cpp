@@ -1,8 +1,13 @@
 #include "gf/menu/object/gf_menu_obj_mainmenu.h"
 
 #include "gf/game/gf_game_party.h"
+#include "gf/game/quest/gf_quest_util.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_adapter.h"
+#include "gf/menu/adapter/gf_menu_char_data_adapter.h"
+#include "gf/menu/adapter/gf_menu_game_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_common_jog.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
@@ -15,6 +20,7 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_object.h"
+#include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -29,6 +35,80 @@ GfMenuObjMainMenu::GfMenuObjMainMenu(u32 handle)
       unknown354(0) {}
 
 GfMenuObjMainMenu::~GfMenuObjMainMenu() { ; }
+
+void GfMenuObjMainMenu::initialize() {
+  ui::UIObjectAcc main(unknown18, "LAY_main");
+  if (main.isValid()) {
+    for (int i = 0; i < 12; i++) {
+      unknown28.push_back(i);
+    }
+// __LINE__ must be 88 as in the original file: it is the line argument of operator new.
+#line 88
+    MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
+    unknown172(main, mainListener);
+    GfMenuGameAdapter::create(main.searchChild("TXT_info_time_n"), 0, false);
+    GfMenuGameAdapter::create(main.searchChild("TXT_info_money_n"), 1, false);
+    unknown348 = GfMenuCharDataAdapter::create(main.searchChild("TXT_leader_name"), 2, 0, 0, false);
+    {
+      ui::UIObjectAcc topic(main.unknown10, "TXT_topic_text");
+      GfQuestScinario scenario;
+      scenario.unknown00 = nullptr;
+      scenario.unknown08 = 0;
+      if (GfQuestUtil::getScenarioTopic(scenario)) {
+        topic.applyText(scenario.unknown00);
+      }
+    }
+    {
+      mm::mtl::FixedVector<u16, 16> drivers;
+      u32 leader = GfMenuObjUtil::getLeaderPartyID();
+      ui::UISelectObjList::CreateParam createParam;
+      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+      unknown320 = ui::UISelectObjList::create(createParam);
+      GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_0, 0);
+      ui::UIObjectAcc bustupTop(main.unknown10, "LAY_bustup_top");
+      if (bustupTop.isValid()) {
+        for (u32 i = 0; i < drivers.size(); i++) {
+          ui::UIObjectAcc bustup(bustupTop.duplicateChild("LAY_bustup"));
+          ui::UIObjectAcc blade(bustup.searchChild("IMG_bustup_bl"));
+          unknown320->addObject(bustup.unknown10);
+          GfMenuCharDataAdapter::createFromPartyDriver(bustup.searchChild("IMG_bustup_dr"), 0x1c, i, false);
+          GfMenuCharDataAdapter::createFromPartyBlade(bustup.searchChild("IMG_bustup_bl"), 0x36, i, -1, false, false, false);
+          unknown330.push_back(0);
+          if (leader == i) {
+            setBustupCtrlChar(leader, GfMenuObjUtil::getLeaderPartyType() == 4, false);
+            ui::UIObjectAcc change(unknown18, "LAY_change_ctrl");
+            change.setDisp(GfMenuObjUtil::isBladeContorolable(leader, 0));
+          } else {
+            bustup.setLayout(blade.unknown10, "bustup_dr");
+            blade.setAlpha(0.0f);
+          }
+        }
+      }
+      if (drivers.size() >= 2) {
+        setupInputSelectionFromList(main.unknown10, *unknown320);
+      } else {
+        main.setDispChild(false, "LAY_bustup_ctrl");
+      }
+      ui::UICtrlRevolveSelect::RevolveSetting setting;
+      setting.unknown00 = 360;
+      setting.unknown02 = 2;
+      setting.unknown08 = mm::Pnt<s16>(448, 360);
+      setting.unknown0c = 350;
+      setting.unknown04 = 0.25f;
+      setting.unknown18 = 0.5f;
+      setting.unknown1c = -56;
+      unknown318 = ui::UICtrlRevolveSelect::create(bustupTop.unknown10, setting, unknown320);
+      unknown318->setupEventHanding(main.unknown10, 1);
+    }
+    int leftIcon = GfMenuObjUtil::getBtnIconNumber(0x10);
+    ui::UIObjectAcc(main.unknown10, "IMG_btn_L").setImageIndex(GfMenuBdat::getIconImageIndex(leftIcon));
+    int rightIcon = GfMenuObjUtil::getBtnIconNumber(0x20);
+    ui::UIObjectAcc(main.unknown10, "IMG_btn_R").setImageIndex(GfMenuBdat::getIconImageIndex(rightIcon));
+    int changeIcon = GfMenuObjUtil::getBtnIconNumber(8);
+    ui::UIObjectAcc(main.unknown10, "IMG_btn_change_ctrl").setImageIndex(GfMenuBdat::getIconImageIndex(changeIcon));
+    GfMenuObject::initialize();
+  }
+}
 
 void GfMenuObjMainMenu::setBustupCtrlChar(u32 character, u32 flag, bool isDisp) {
   if (isDisp) {
@@ -193,6 +273,61 @@ bool GfMenuObjMainMenu::seqStartCommon() {
   return true;
 }
 
+bool GfMenuObjMainMenu::seqSwapPhase1() {
+  if (unknown2f8 == -1) {
+    ui::UIObjectAcc acc(unknown320->getObject(unknown350));
+    if (!acc.isValid()) {
+      return true;
+    }
+    GfMenuObjUtil::CtrlParam param;
+    ui::UIObjectAcc driver(acc.unknown10, "IMG_bustup_dr");
+    ui::UIObjectAcc blade(acc.unknown10, "IMG_bustup_bl");
+    mm::Rect<s16> driverRect;
+    mm::Rect<s16> bladeRect;
+    acc.getLayoutRect("bustup_dr", driverRect);
+    acc.getLayoutRect("bustup_bl", bladeRect);
+    param = GfMenuObjUtil::CtrlParam();
+    param.unknown08 |= 0x20;
+    param.unknown20 = 0x28;
+    param.unknown010(1.0f);
+    param.unknown011(mm::Col3(1.0f, 1.0f, 1.0f));
+    param.unknown00 = 0.1f;
+    if (unknown354 == 0) {
+      GfMenuObjUtil::startCtrl(driver.unknown10, param, nullptr);
+      driver.setDispPriority(9);
+    } else {
+      GfMenuObjUtil::startCtrl(blade.unknown10, param, nullptr);
+      blade.setDispPriority(9);
+    }
+    param = GfMenuObjUtil::CtrlParam();
+    param.unknown08 |= 0x40;
+    param.unknown20 = 0x28;
+    param.unknown010(0.85f);
+    param.unknown011(unknown002);
+    param.unknown00 = 0.1f;
+    if (unknown354 == 0) {
+      unknown2f8 = GfMenuObjUtil::startCtrl(blade.unknown10, param, nullptr);
+      blade.setDispPriority(8);
+    } else {
+      unknown2f8 = GfMenuObjUtil::startCtrl(driver.unknown10, param, nullptr);
+      driver.setDispPriority(8);
+    }
+  }
+  if (GfMenuObjUtil::isBusyCtrl(unknown2f8)) {
+    return false;
+  }
+  if (unknown348 != nullptr) {
+    if (unknown354 == 0) {
+      unknown348->changeCharData(3, GfGameParty::getDriverBdatId(unknown350));
+    } else {
+      unknown348->changeCharData(4, GfGameParty::getBladeBdatId(unknown350, -1));
+    }
+  }
+  unknown330[unknown350] = unknown354;
+  unknown2f8 = -1;
+  return true;
+}
+
 bool GfMenuObjMainMenu::seqCloseJog() {
   if (m_menuCallContext != nullptr) {
     GfMenuObjCommonJog::close(m_menuCallContext);
@@ -218,6 +353,81 @@ bool GfMenuObjMainMenu::seqOpenJog() {
 }
 
 bool GfMenuObjMainMenu::seqSwapPhase2() { return true; }
+
+void GfMenuObjMainMenu::listenerPartySelect(const ui::EventData &event) {
+  u16 type = ui::UICtrlObject::getEventType(event);
+  switch (type) {
+  case 0: {
+    ui::uiEventParam param;
+    ui::UICtrlObject::getEventParam(event, 1, param);
+    if (param.valueF32 != 0.0f) {
+      u32 index = unknown320->getIndex(false);
+      ui::UIObjectAcc current(unknown320->getSelectObject());
+      if (current.isValid() && unknown328 != current.unknown10) {
+        mm::Rect<s16> rect;
+        if (unknown328 != 0) {
+          ui::UIObjectAcc old(unknown328);
+          {
+            GfMenuObjUtil::CtrlParam ctrl;
+            ctrl.unknown00 = param.valueF32;
+            ctrl.unknown010(1.0f);
+            ctrl.unknown011(mm::Col3(1.0f, 1.0f, 1.0f));
+            GfMenuObjUtil::startCtrl(old.unknown10, ctrl, "IMG_bustup_dr");
+          }
+          current.getLayoutRect("bustup_dr", rect);
+          GfMenuObjUtil::CtrlParam ctrl;
+          ctrl.unknown00 = param.valueF32;
+          ctrl.unknown08 = 0x2;
+          ctrl.unknown010(1.0f);
+          ctrl.unknown011(mm::Col3(1.0f, 1.0f, 1.0f));
+          ctrl.unknown009(rect.unknown00);
+          GfMenuObjUtil::startCtrl(old.unknown10, ctrl, "IMG_bustup_bl");
+        }
+        {
+          GfMenuObjUtil::CtrlParam ctrl;
+          ctrl.unknown00 = param.valueF32;
+          current.getLayoutRect("bustup_dr", rect);
+          if (unknown330[index] == 1) {
+            s16 y = rect.y + 0x28;
+            ctrl.unknown009(mm::Pnt<s16>(rect.x, y));
+            ctrl.unknown010(0.85f);
+            ctrl.unknown011(unknown002);
+            ctrl.unknown14 = 4;
+            GfMenuObjUtil::startCtrl(current.unknown10, ctrl, "IMG_bustup_dr");
+          }
+        }
+        {
+          GfMenuObjUtil::CtrlParam ctrl;
+          ctrl.unknown00 = param.valueF32;
+          current.getLayoutRect("bustup_bl", rect);
+          ctrl.unknown08 = 0x81;
+          if (unknown330[index] == 0) {
+            s16 y = rect.y + 0x28;
+            mm::Pnt<s16> position(rect.x, y);
+            ctrl.unknown26 = position;
+            ctrl.unknown010(0.85f);
+            ctrl.unknown011(unknown002);
+          } else {
+            ctrl.unknown26 = rect.unknown00;
+          }
+          GfMenuObjUtil::startCtrl(current.unknown10, ctrl, "IMG_bustup_bl");
+        }
+      }
+    }
+    break;
+  }
+  case 1: {
+    u32 index = unknown320->getIndex(false);
+    ui::UIObjectAcc(unknown18, "LAY_change_ctrl").setDisp(GfMenuObjUtil::isBladeContorolable(index, 0));
+    if (unknown330[index] == 0) {
+      unknown348->changeCharData(3, GfGameParty::getDriverBdatId(index));
+    } else {
+      unknown348->changeCharData(4, GfGameParty::getBladeBdatId(index, -1));
+    }
+    break;
+  }
+  }
+}
 
 void GfMenuObjMainMenu::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);

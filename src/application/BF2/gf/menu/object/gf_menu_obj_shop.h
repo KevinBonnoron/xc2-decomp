@@ -8,6 +8,7 @@
 #include "gf/menu/gf_menu_sequence.h"
 #include "gf/util/gf_recipe_orb_util.h"
 #include "mm_mtl/array.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "types.h"
@@ -66,19 +67,22 @@ public:
 
   class SubListener : public ui::UIObjectListener {
   public:
-    SubListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    SubListener(GfMenuObjShop *owner) : unknown0c(0), _10(), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: control of the open and close fade; original member name unknown.
+    u8 _10[0x1c - 0x10];
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 
   class StoreActListener : public ui::UIObjectListener {
   public:
-    StoreActListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    StoreActListener(GfMenuObjShop *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: selected action; original member name unknown.
+    int unknown10; // Inferred role: 1 once the actions are shown; original member name unknown.
+    u8 _14[0x1c - 0x14];
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 
@@ -138,10 +142,13 @@ public:
 
   class NumSelectListener : public ui::UIObjectListener {
   public:
-    NumSelectListener(GfMenuObjShop *owner) : _0c(), m_menuObjShop(owner) {}
+    NumSelectListener(GfMenuObjShop *owner) : unknown0c(0), unknown10(0), unknown14(0), unknown18(0), m_menuObjShop(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c;                // Inferred role: selected count; original member name unknown.
+    u32 unknown10;                // Inferred role: maximum count; original member name unknown.
+    u32 unknown14;                // Inferred role: 1 when selling; original member name unknown.
+    u32 unknown18;                // Inferred role: item; original member name unknown.
     GfMenuObjShop *m_menuObjShop; // Inferred role: owner; original member name unknown.
   };
 
@@ -177,6 +184,7 @@ public:
   void openNumSelect(u32 owner, u32 value, bool isFlag);
   bool getExcTaskQuestAdditionalValue(u32 id, u32 &value);
   bool seqEndRecipeIndexOpen();
+  void setupSellItemList();
   void setFilterIndex();
   void refreshFilterIcon();
   static int getSpecialShop(u32 shop);
@@ -192,6 +200,7 @@ public:
   void setupIndex(u32 handle, const char *name, u32 count);
   void updateOrbRecipe();
   bool seqWaitOrbCreate();
+  void refreshOrbRecipeOperation();
 
   u32 unknown24; // Inferred role: shop id; original member name unknown.
   int unknown28; // Inferred role: shop kind; original member name unknown.
@@ -206,26 +215,26 @@ public:
   bool unknown58;                 // Inferred role: sell mode flag; original member name unknown.
   bool unknown59;                 // Inferred role: item list refresh request; original member name unknown.
   u8 _5a[0x60 - 0x5a];
-  mm::mtl::FixedVector<u32, 22> unknown60; // Inferred role: sell filters; original member name unknown.
+  mm::mtl::FixedVector<u32, 21> unknown60; // Inferred role: sell filters; the game asserts size() < 21 before the push in StoreActListener::reciveEvent (0x71004d0600); original member name unknown.
   u32 unknownc0;                           // Inferred role: current sell filter index; original member name unknown.
   u8 _c4[0xc8 - 0xc4];
   ui::UICtrlCursorSelect *unknownc8; // Inferred role: item cursor; original member name unknown.
   u32 unknownd0;                     // Inferred role: number select owner; original member name unknown.
   u8 _d4[0xd8 - 0xd4];
-  ui::UISelectObjList *unknownd8;                              // Inferred role: store item objects; original member name unknown.
-  mm::mtl::ReferenceObject *unknowne0;                         // Inferred role: reference-counted object; type and original member name unknown.
-  GfMenuItemList *unknowne8;                                   // Inferred role: orb items; original member name unknown.
-  GfMenuItemList *unknownf0;                                   // Inferred role: orb recipe items; original member name unknown.
-  RecipeInfo m_recipeInfo;                                     // Inferred role: recipe of the orb item selected in the orb list; original member name unknown.
-  mm::mtl::Array<u32> unknown130;                              // Inferred role: owned count of each page of the orb recipe items; original member name unknown.
-  u32 unknown148;                                              // Inferred role: orb item to hand over; original member name unknown.
-  u32 unknown14c;                                              // Inferred role: orb item sort index; original member name unknown.
-  GfMenuIDList *m_menuIDList;                                  // Inferred role: exchange task list; original member name unknown.
-  GfMenuItemList *unknown158;                                  // Inferred role: exchange items; original member name unknown.
-  GfMenuItemList *unknown160;                                  // Inferred role: items received; original member name unknown.
-  mm::mtl::IntrusivePtr<GfMenuReferenceNumber> unknown168[26]; // Inferred role: reference numbers shown by the texts; original member name unknown.
-  mm::mtl::IntrusivePtr<GfMenuReferenceItem> unknown238;       // Inferred role: reference item shown by the orb texts; original member name unknown.
-  bool unknown240;                                             // Inferred role: cloud sea inn flag pending; original member name unknown.
+  ui::UISelectObjList *unknownd8;                                                   // Inferred role: store item objects; original member name unknown.
+  mm::mtl::ReferenceObject *unknowne0;                                              // Inferred role: reference-counted object; type and original member name unknown.
+  GfMenuItemList *unknowne8;                                                        // Inferred role: orb items; original member name unknown.
+  GfMenuItemList *unknownf0;                                                        // Inferred role: orb recipe items; original member name unknown.
+  RecipeInfo m_recipeInfo;                                                          // Inferred role: recipe of the orb item selected in the orb list; original member name unknown.
+  mm::mtl::Array<u32> unknown130;                                                   // Inferred role: owned count of each page of the orb recipe items; original member name unknown.
+  u32 unknown148;                                                                   // Inferred role: orb item to hand over; original member name unknown.
+  u32 unknown14c;                                                                   // Inferred role: orb item sort index; original member name unknown.
+  GfMenuIDList *m_menuIDList;                                                       // Inferred role: exchange task list; original member name unknown.
+  GfMenuItemList *unknown158;                                                       // Inferred role: exchange items; original member name unknown.
+  GfMenuItemList *unknown160;                                                       // Inferred role: items received; original member name unknown.
+  mm::mtl::FixedArray<mm::mtl::IntrusivePtr<GfMenuReferenceNumber>, 26> unknown168; // Inferred role: reference numbers shown by the texts; original member name unknown.
+  mm::mtl::IntrusivePtr<GfMenuReferenceItem> unknown238;                            // Inferred role: reference item shown by the orb texts; original member name unknown.
+  bool unknown240;                                                                  // Inferred role: cloud sea inn flag pending; original member name unknown.
   u8 _241[0x248 - 0x241];
   GfMenuSequence<GfMenuObjShop, 8> unknown248; // Inferred role: shop steps; original member name unknown.
   int unknown4d8;                              // Inferred role: sleep interval frames; original member name unknown.

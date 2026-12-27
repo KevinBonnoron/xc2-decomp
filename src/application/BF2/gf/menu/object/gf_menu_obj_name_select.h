@@ -13,10 +13,11 @@ class GfMenuObjNameSelect : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
-    MainListener(GfMenuObjNameSelect *owner) : _0c(), m_menuObjNameSelect(owner) {}
+    MainListener(GfMenuObjNameSelect *owner) : unknown0c(), m_menuObjNameSelect(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    unknown142 unknown0c; // Inferred role: work values [0] name count, [1] input prepared flag, [2] selected name; original member name unknown.
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjNameSelect *m_menuObjNameSelect; // Inferred role: owner; original member name unknown.
   };
 

@@ -8,6 +8,7 @@
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_party.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/field/gf_field_time.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_reference.h"
@@ -16,6 +17,7 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/list/ui_list_info.h"
+#include "ui/plugin/ui_object_time_plugin.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_object_plugin.h"
 #include "ui/ui_str.h"
@@ -223,6 +225,26 @@ bool GfMenuMercenariesAdapter::update_TeamMisName() {
   return false;
 }
 
+bool GfMenuMercenariesAdapter::update_TeamMisTime() {
+  if (GfDataMercenaries::isValidTeamID(unknown58)) {
+    u32 mission = GfDataMercenaries::getTeamMission(unknown58);
+    if (mission != 0 && (GfDataMercenaries::isMissionOrderTeam(mission) || GfDataMercenaries::isMissionOrderParty(mission))) {
+      ElapseTime elapse = GfDataMercenaries::getTeamMissionTime(unknown58);
+      ui::uiDateTime time = {};
+      time.unknown03_7 = elapse.unknown01_4;
+      time.unknown04_6 = elapse.unknown00_6;
+      time.unknown05_5 = elapse.unknown00_0;
+      // 0x71003ab8ac: testing hours first keeps the game's packed-time store before the combined zero test.
+      // Seconds first also gives 42 instructions, but schedules the store after that test.
+      if (time.unknown03_7 != 0 || time.unknown04_6 != 0 || time.unknown05_5 != 0) {
+        setTime(time);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 bool GfMenuMercenariesAdapter::update_TeamMisComplete() {
   if (GfDataMercenaries::isValidTeamID(unknown58)) {
     return GfDataMercenaries::isTeamStateReward(unknown58);
@@ -354,7 +376,7 @@ bool GfMenuMercenariesAdapter::update_TeamNameRes() {
   u32 index = unknown70 + offset;
   switch (GfMenuReference::getReferenceNumber(0)) {
   case 0: {
-    DataParamAcc acc(OBJECT_TYPE_PC, GfDataParty::getPartyMember(index)->m_driver, GIMMICK_TYPE_UNKNOWN_0);
+    DataParamAcc acc(OBJECT_TYPE_PC, GfDataParty::getPartyMember(index).m_driver, GIMMICK_TYPE_UNKNOWN_0);
     if (!acc.isValid()) {
       return false;
     }
@@ -395,7 +417,7 @@ bool GfMenuMercenariesAdapter::update_TeamIconResFace() {
     u32 offset = m_menuBladeList->getRowOffset();
     u32 index = unknown70;
     if (GfMenuReference::getReferenceNumber(0) == 0) {
-      DataParamAcc acc(OBJECT_TYPE_PC, GfDataParty::getPartyMember(index + offset)->m_driver, GIMMICK_TYPE_UNKNOWN_0);
+      DataParamAcc acc(OBJECT_TYPE_PC, GfDataParty::getPartyMember(index + offset).m_driver, GIMMICK_TYPE_UNKNOWN_0);
       if (acc.isValid()) {
         setNumber(GfMenuBdat::getIconImageIndex(acc.getIconData()));
         return true;

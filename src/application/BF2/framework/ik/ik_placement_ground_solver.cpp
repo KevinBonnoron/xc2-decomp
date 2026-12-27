@@ -26,7 +26,15 @@ PlacementGroundSolver *PlacementGroundSolver::create(const Description &descript
   return solver;
 }
 
-PlacementGroundSolver::PlacementGroundSolver() : unknown58(0.3f), unknown5c(2), unknown60(0.0f), unknown64(false), unknown65(false), m_iKGroundInterface(nullptr) {}
+bool PlacementGroundSolver::createImpl(const Description &description, mm::mtl::IntrusivePtr<ReferenceFrame> &frame, anm::Pose &pose, IKGroundInterface *ground) {
+  bind(frame, pose);
+  m_description = description;
+  m_iKGroundInterface = ground;
+  unknown20.resize(description.unknown04, mm::mtl::IntrusivePtr<FootPlacementIKSolver>());
+  return true;
+}
+
+PlacementGroundSolver::PlacementGroundSolver() : unknown60(0.0f), unknown64(false), unknown65(false), m_iKGroundInterface(nullptr) {}
 
 PlacementGroundSolver::~PlacementGroundSolver() {}
 
@@ -82,7 +90,7 @@ void PlacementGroundSolver::solve(const UpdateInfo &info) {
     if (!unknown65) {
       offset = 0.0f;
     } else {
-      offset = mm::clamp<f32>(lowest - transform.unknown00.y, -unknown58, 0.0f);
+      offset = mm::clamp<f32>(lowest - transform.unknown00.y, -m_description.unknown00, 0.0f);
     }
     if (offset > unknown60) {
       f32 limit = unknown60 + 0.05f;

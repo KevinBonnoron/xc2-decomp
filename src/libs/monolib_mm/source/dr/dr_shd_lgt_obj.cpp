@@ -31,7 +31,7 @@ void DrShdLgtObj::lgtRelease() {
 
 void DrShdLgtObj::setShaderGlobalIBLIndexVS(DrMan *man, const mm::Mat44 &matrix, u8 *buffer, u32 index) {
   DrCalcViewWork *viewWork = man->m_drCalcMan->m_drCalcViewWork;
-  u32 offset = (unknown38 + unknown58)->getUniformBlockValOfs(index, "gWVP");
+  u32 offset = unknown001()->getUniformBlockValOfs(index, "gWVP");
   if (offset != 0xffffffff) {
     mm::Mat44 wvp;
     wvp.unknown009(matrix, viewWork->unknown200);

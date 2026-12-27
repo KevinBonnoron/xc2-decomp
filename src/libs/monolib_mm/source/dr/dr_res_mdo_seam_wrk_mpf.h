@@ -36,6 +36,7 @@ struct MdsSeamMpfMapHead {
   u8 _14[0x1c - 0x14];
   u32 unknown1c; // Inferred role: etc position table offset; original member name unknown.
   u32 unknown20; // Inferred role: etc position num; original member name unknown.
+  u32 unknown24; // Inferred role: flags; original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamMpfMapHead, unknown08) == 0x08, "");
@@ -55,7 +56,12 @@ public:
   // Inferred role: etc position entry; original type name unknown.
   struct unknown002 {
     s32 unknown00; // Inferred role: etc position id; original member name unknown.
-    u8 _04[0x1c - 0x04];
+    f32 unknown04; // Inferred role: maximum x; original member name unknown.
+    f32 unknown08; // Inferred role: maximum y; original member name unknown.
+    f32 unknown0c; // Inferred role: maximum z; original member name unknown.
+    f32 unknown10; // Inferred role: minimum x; original member name unknown.
+    f32 unknown14; // Inferred role: minimum y; original member name unknown.
+    f32 unknown18; // Inferred role: minimum z; original member name unknown.
   };
 
   // Inferred role: polygon table header of the auto mpf data; original type name unknown.
@@ -134,17 +140,19 @@ public:
   void *unknown78;                              // Inferred role: allocated work buffer; original member name unknown.
   u32 *unknown80;                               // Inferred role: etc position cache bit table; original member name unknown.
   u32 *unknown88;                               // Inferred role: polygon cache bit table; original member name unknown.
-  u8 _90[0x98 - 0x90];
-  u16 *unknown98; // Inferred role: polygon cache entry indices; original member name unknown.
-  u8 _a0[0xb0 - 0xa0];
-  _wkMpfAutoBuff **unknownb0;         // Inferred role: polygon buffer table; original member name unknown.
-  DrResMdoSeamMemObj **unknownb8;     // Inferred role: polygon cache memory objects; original member name unknown.
-  DrMdoCtlMpfWork *m_drMdoCtlMpfWork; // Inferred role: mpf work; original member name unknown.
-  DrMdoCtlMpfAuto *m_drMdoCtlMpfAuto; // Inferred role: auto mpf; original member name unknown.
-  DrMdoCtlMpfInst *m_drMdoCtlMpfInst; // Inferred role: instance mpf; original member name unknown.
-  DrResMdoSeamWrkPosMpf *unknownd8;   // Inferred role: etc positions; original member name unknown.
-  DrResMdoSeamWrkPosMpf **unknowne0;  // Inferred role: cached etc positions; original member name unknown.
-  s32 unknowne8;                      // Inferred role: memory size; original member name unknown.
+  u32 *unknown90;                               // Inferred role: bit table of the polygons found by the search; original member name unknown.
+  u16 *unknown98;                               // Inferred role: polygon cache entry indices; original member name unknown.
+  s32 unknowna0;                                // Inferred role: byte size of each polygon bit table; original member name unknown.
+  s32 unknowna4;                                // Inferred role: byte size of the etc position bit table; original member name unknown.
+  _wkMpfAutoBuff *unknowna8;                    // Inferred role: polygon buffers; original member name unknown.
+  _wkMpfAutoBuff **unknownb0;                   // Inferred role: polygon buffer table; original member name unknown.
+  DrResMdoSeamMemObj **unknownb8;               // Inferred role: polygon cache memory objects; original member name unknown.
+  DrMdoCtlMpfWork *m_drMdoCtlMpfWork;           // Inferred role: mpf work; original member name unknown.
+  DrMdoCtlMpfAuto *m_drMdoCtlMpfAuto;           // Inferred role: auto mpf; original member name unknown.
+  DrMdoCtlMpfInst *m_drMdoCtlMpfInst;           // Inferred role: instance mpf; original member name unknown.
+  DrResMdoSeamWrkPosMpf *unknownd8;             // Inferred role: etc positions; original member name unknown.
+  DrResMdoSeamWrkPosMpf **unknowne0;            // Inferred role: cached etc positions; original member name unknown.
+  s32 unknowne8;                                // Inferred role: memory size; original member name unknown.
   u8 _ec[0xf0 - 0xec];
 };
 

@@ -24,6 +24,8 @@
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_driver_skill.h"
 #include "gf/data/gf_data_enemy.h"
+#include "gf/data/gf_data_event.h"
+#include "gf/data/gf_data_field_skill.h"
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_item.h"
@@ -44,6 +46,7 @@
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"
 #include "gf/field/gf_real_time.h"
+#include "gf/game/event/gf_game_event.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
@@ -54,7 +57,9 @@
 #include "gf/game/gf_game_voice.h"
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
+#include "gf/game/quest/gf_quest_id.h"
 #include "gf/game/quest/gf_quest_manager.h"
+#include "gf/game/quest/gf_quest_target.h"
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/object/component/behavior/gf_com_behavior_event.h"
 #include "gf/object/component/behavior/gf_com_behavior_npc.h"
@@ -62,6 +67,7 @@
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/enemy/gf_enemy_state_id.h"
 #include "gf/object/component/gf_com_transform.h"
+#include "gf/object/component/pc/gf_pc_property_battle.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_append.h"
 #include "gf/object/gf_append_info.h"
@@ -87,6 +93,7 @@
 #include "gmk/gmk_elevator.h"
 #include "gmk/gmk_enemy/gmk_enemy.h"
 #include "gmk/gmk_enemy/gmk_routed_enemy.h"
+#include "gmk/gmk_event.h"
 #include "gmk/gmk_jump.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_map_gimmick.h"
@@ -99,6 +106,8 @@
 #include "gmk/gmk_set.h"
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
+#include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -107,7 +116,6 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
-#include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
@@ -175,6 +183,7 @@ constexpr u32 HANDLE_UNKNOWN_8 = 8;                  // Inferred role: saika han
 constexpr u32 HANDLE_UNKNOWN_10_2 = 10;              // Inferred role: append handle max; original name unknown.
 constexpr u32 DRIVER_UNKNOWN_2_2 = 2;                // Inferred role: driver accessory slot count; original name unknown.
 constexpr u32 PARTY_UNKNOWN_3_2 = 3;                 // Inferred role: party driver count; original name unknown.
+constexpr u32 SCENARIO_UNKNOWN_3048 = 3'048;         // Inferred role: scenario flag vandamme dead (as in gf_data_util.cpp; tested with `>` in addExpInn, 0x7100349dd4); original name unknown.
 
 static const u32 unknown037[NATION_UNKNOWN_8] = {3, 6, 9, 10, 14, 12, 13, 15}; // Inferred role: nation locations; original name unknown.
 
@@ -400,6 +409,172 @@ bool GfGameUtil::isUiInfoIconDistMatch(GF_OBJ_HANDLE *handle) {
   return false;
 }
 
+int GfGameUtil::getUiInfoIconBdatId(GF_OBJ_HANDLE *handle) {
+  if (!isUiGfObjHandleValid(handle)) {
+    return -1;
+  }
+
+  int iconType = GfQuestTarget::getIconType(handle, QuestID());
+  if (iconType != 0) {
+    return gmk::getBdatIdOfQuestTargetIcon(iconType);
+  }
+
+  // Every failing path leaves the switches with `break` to the one `return -1` at the end. Written as separate returns, the two returns of the attribute test
+  // (453 and -1) are the only users of their blocks and SimplifyCFG hoists them into a select (`tst; csinv`); the game keeps two blocks (0x7100348c9c).
+  GfObjAcc objAcc(handle);
+  switch (objAcc.getType()) {
+  case OBJECT_TYPE_NPC: {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+    if (gmkInst == nullptr) {
+      break;
+    }
+
+    switch (gmkInst->getGmkType()) {
+    case gmk::GMK_TYPE_NPC:
+    case gmk::GMK_TYPE_ROUTED_NPC: {
+      u8 *bdat = gmkInst->getBindedBdatFp();
+      u32 id = gmkInst->m_createInfo.unknown18;
+      QuestID quest(static_cast<u16>(Bdat::getValCheck(bdat, "QuestID", id, gmk::BDAT_TYPE_UNKNOWN_2)), 0);
+      if (!quest.empty()) {
+        int questIcon = GfQuestTarget::getIconType(handle, quest);
+        if (questIcon != 0) {
+          return gmk::getBdatIdOfQuestTargetIcon(questIcon);
+        }
+        if ((objAcc.getAttribute() & 5) == 0) {
+          break;
+        }
+      }
+      u16 shop = Bdat::getValCheck(bdat, "ShopID", id, gmk::BDAT_TYPE_UNKNOWN_2);
+      if (shop) {
+        // The game tests the narrow value (and w8, w0, #0xffff; cbz) and widens it again for the next lookup (and w19, w0, #0xffff, 0x7100348cec).
+        u32 shopId = static_cast<u16>(shop);
+        return static_cast<u16>(Bdat::getValCheck(GfDataBdat::getFP(BDAT_MNU_SHOP_LIST), "ShopIcon", shopId, gmk::BDAT_TYPE_UNKNOWN_2));
+      }
+      GfObj *obj = objAcc.getObj();
+      if (obj != nullptr) {
+        if (GfComBehaviorNpc *npc = obj->getComponent<GfComBehaviorNpc>()) {
+          if (npc->m_bdatInfo.isIconTalkBonus()) {
+            return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x33, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+          }
+        }
+      }
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x13, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    }
+    case gmk::GMK_TYPE_BLADE:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x13, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    default:
+      break;
+    }
+    break;
+  }
+  case OBJECT_TYPE_GIMMICK: {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+    if (gmkInst != nullptr) {
+      switch (gmkInst->getGmkType()) {
+      case gmk::GMK_TYPE_TBOX: {
+        u16 fsId = gmk::getBindedFsId(*gmkInst);
+        if (!fsId) {
+          return 412;
+        }
+        return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x14, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+      }
+      case gmk::GMK_TYPE_EVENT:
+        return static_cast<gmk::GmkEvent *>(gmkInst)->unknown001()->unknown04;
+      case gmk::GMK_TYPE_SALVAGE_LOCATOR:
+        if (static_cast<gmk::GmkSalvageLocator *>(gmkInst)->getData()->unknown00 == 2) {
+          return 412;
+        }
+        break;
+      case gmk::GMK_TYPE_MAP_GIMMICK:
+      case gmk::GMK_TYPE_JUMP:
+      case gmk::GMK_TYPE_WARP: {
+        u16 fsId = gmk::getBindedFsId(*gmkInst);
+        if (fsId) {
+          return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x14, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+        }
+        break;
+      }
+      default:
+        break;
+      }
+    }
+    if (objAcc.getAttribute() & 1) {
+      return 453;
+    }
+    break;
+  }
+  default:
+    break;
+  }
+  return -1;
+}
+
+bool GfGameUtil::getNameMsId(u32 &nameId, GF_OBJ_HANDLE *handle) {
+  gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+  if (gmkInst == nullptr) {
+    return false;
+  }
+
+  // The tbox, event, door and elevator lookups share one store with the masked id (0x7100349324); the plain returns below keep their own stores (0x7100349434). Returns everywhere: 127 instructions,
+  // not 126.
+  u32 msgId;
+  switch (gmkInst->getGmkType()) {
+  case gmk::GMK_TYPE_TBOX: {
+    gmk::GmkTbox *tbox = static_cast<gmk::GmkTbox *>(gmkInst);
+    if (tbox->getBdatInfo()->unknown02 && tbox->getProgress() == gmk::GmkTbox::PROGRESS_UNKNOWN_0) {
+      msgId = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x2b, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+      break;
+    }
+
+    GfObjSetupGimmick *setup = GfObjUtil::getObjSetup<GfObjSetupGimmick>(handle);
+    if (setup == nullptr) {
+      return false;
+    }
+    msgId = static_cast<u16>(Bdat::getValCheck(GfDataBdat::getFP(BDAT_RSC_TBOX_LIST), "MSG_ID", setup->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  }
+  case gmk::GMK_TYPE_EVENT:
+    msgId = static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "Name", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  case gmk::GMK_TYPE_COLLECTION:
+    nameId = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 3, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    return true;
+  case gmk::GMK_TYPE_SALVAGE:
+    nameId = 113;
+    return true;
+  case gmk::GMK_TYPE_SALVAGE_LOCATOR:
+    if (static_cast<gmk::GmkSalvageLocator *>(gmkInst)->getData()->unknown00 != 2) {
+      return false;
+    }
+    nameId = 2;
+    return true;
+  case gmk::GMK_TYPE_MAP_GIMMICK:
+  case gmk::GMK_TYPE_JUMP:
+  case gmk::GMK_TYPE_WARP:
+  case gmk::GMK_TYPE_DOOR:
+    msgId = static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "tgtMSG_ID", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  case gmk::GMK_TYPE_GRAVE:
+    nameId = Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x28, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    return true;
+  case gmk::GMK_TYPE_KIZUNA_TALK:
+    nameId = 114;
+    return true;
+  case gmk::GMK_TYPE_ELEVATOR: {
+    gmk::GmkElevator *elevator = static_cast<gmk::GmkElevator *>(gmkInst);
+    bool isCallSwitch = elevator->isCallSwitch(handle);
+    msgId =
+        static_cast<u16>(Bdat::getValCheck(elevator->getBindedBdatFp(), isCallSwitch ? "tgt_callswitchMSG_ID" : "tgt_liftswitchMSG_ID", elevator->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    break;
+  }
+  default:
+    return false;
+  }
+
+  nameId = msgId;
+  return true;
+}
+
 static void makeWeaponBattleIdleState(mm::mtl::FixStr<32> &state, u32 weaponType) {
   mm::mtl::FixStr<16> weaponName;
   if (weaponType >= 10) {
@@ -411,6 +586,87 @@ static void makeWeaponBattleIdleState(mm::mtl::FixStr<32> &state, u32 weaponType
   state = "S_";
   state += weaponName.c_str();
   state += "btidle";
+}
+
+void GfGameUtil::findBladeSkillList(mm::mtl::FixedVector<GfMenuFieldSkill::BladeSkillInfo, 30> &list, u32 skill) {
+  mm::mtl::FixedVector<u16, 422> blades;
+  GfDataBlade::getListForFieldSkill(blades);
+  for (u16 blade : blades) {
+    DataParamAcc paramAcc(OBJECT_TYPE_BLADE, blade, GIMMICK_TYPE_UNKNOWN_0);
+    for (u32 index = 0; index < 3; index++) {
+      u32 id = paramAcc.getFieldSkill(index, false);
+      if (id == skill) {
+        u32 level = paramAcc.getFieldSkillLevel(index, false);
+        if (level != 0) {
+          list.push_back({blade, static_cast<u16>(id), static_cast<u8>(level)});
+          break;
+        }
+      }
+    }
+  }
+}
+
+bool GfGameUtil::evalSumFs(int condition, u32 option) {
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_FIELD_SKILL_SETTING);
+  u16 skill1 = Bdat::getValCheck(bdat, "FieldSkillID1", condition, 2);
+  u32 id1 = skill1;
+  u32 level1 = 0;
+  if (skill1) {
+    level1 = Bdat::getValCheck(bdat, "FieldSkillLevel1", condition, 1);
+  }
+  u16 skill2 = Bdat::getValCheck(bdat, "FieldSkillID2", condition, 2);
+  u32 id2 = skill2;
+  u32 level2 = 0;
+  if (skill2) {
+    level2 = Bdat::getValCheck(bdat, "FieldSkillLevel2", condition, 1);
+  }
+
+  bool isMet = true;
+  if (skill1) {
+    u32 sum = getFsLevelSum(id1);
+    isMet = static_cast<u8>(level1) <= sum;
+  }
+  bool isComplete = false;
+  if (!skill2) {
+    GfDataFieldSkill::setFieldSkillSettingAccessed(condition);
+    isComplete = isMet;
+  } else {
+    u32 sum = getFsLevelSum(id2);
+    isMet &= static_cast<u8>(level2) <= sum;
+    GfDataFieldSkill::setFieldSkillSettingAccessed(condition);
+    isComplete = isMet;
+  }
+  if (isComplete) {
+    GfDataFieldSkill::setFieldSkillSettingComplete(condition);
+  }
+
+  {
+    GfMenuFieldSkill::StartParam param;
+    // Without this store the zero stores of the constructor come out in another order: 2 rows.
+    param.unknown100 = nullptr;
+    param.unknown00 = 1;
+    if (skill1) {
+      findBladeSkillList(param.unknown08, id1);
+    }
+    if (skill2) {
+      findBladeSkillList(param.unknown08, id2);
+    }
+    param.unknown100 = GfDataBdat::getFP(BDAT_FLD_FIELDSKILLPLACE);
+    param.unknown108 = static_cast<u16>(Bdat::getValCheck(bdat, "Name", condition, 2));
+    param.unknown110 = GfDataBdat::getFP(BDAT_FLD_GMKNAME);
+    param.unknown118 = option;
+    param.unknown11c = condition;
+    param.unknown120.push_back({skill1, static_cast<u8>(level1)});
+    param.unknown120.push_back({skill2, static_cast<u8>(level2)});
+    param.unknown130 = !isComplete;
+    GfMenuFieldSkill::start(param);
+  }
+
+  if (isComplete) {
+    SCOM_FIELD_SKILL::create(id1);
+    SCOM_FIELD_SKILL::create(id2);
+  }
+  return isComplete;
 }
 
 u32 GfGameUtil::getFsLevelSum(u32 fieldSkill) {
@@ -495,6 +751,145 @@ void GfGameUtil::addCoin(int coin) {
 void GfGameUtil::addEther(int ether) {
   int total = GfDataHana::getEther() + ether;
   GfDataHana::setEther(total < 0 ? 0 : (total > static_cast<int>(ETHER_UNKNOWN_999999999) ? ETHER_UNKNOWN_999999999 : total));
+}
+
+static void unknown067(u32 exp);
+
+// Inferred role: adds experience to one driver; Rex hands it on to the unused drivers; original name unknown (0x7100349f10).
+// The game inlines it into addExpInn and keeps this copy for unknown067 (mutual recursion).
+static void unknown065(u32 driver, u32 exp) {
+  if (driver == 0) {
+    return;
+  }
+
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+  int total = dataParamAcc.getExp() + exp;
+  GfDataDriver::setExp(driver, mm::max(total, 0));
+  if (driver == DRIVER_UNKNOWN_1) {
+    unknown067(exp);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Levels one driver up with the battle experience (the battle part of the level up of execLevelUp, up to level 99), inlined into unknown066 (0x710034a024).
+// Written as a `{}` scope of unknown066 (same 119 instructions) 26 rows differ: the game keeps this accessor in the first frame slot (sp+40) above the one of unknown066 (sp+0). The body is
+// execLevelUp's with the battle experience as the source and the level cap 99, not a call of it: the two differ in the experience read, the stores and the loop bound.
+static void levelUpByBattleExp(u32 driver) {
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+  if (dataParamAcc.isScenarioMask()) {
+    return;
+  }
+
+  u32 oldLevel = dataParamAcc.getLevel(false);
+  u32 battleExp = dataParamAcc.getBattleExp();
+  if (oldLevel >= DRIVER_UNKNOWN_99) {
+    return;
+  }
+
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  for (u32 currentLevel = dataParamAcc.getLevel(false); currentLevel < DRIVER_UNKNOWN_99; currentLevel = dataParamAcc.getLevel(false)) {
+    if (currentLevel < bdatBattle->getGrowStart() || currentLevel >= bdatBattle->getGrowEnd() - 1) {
+      break;
+    }
+
+    u32 needExp = bdatBattle->getGrowLevelExp(currentLevel + 1);
+    if (battleExp < needExp) {
+      break;
+    }
+
+    GfDataDriver::setLevel(driver, currentLevel + 1);
+    battleExp -= needExp;
+  }
+
+  if (dataParamAcc.getLevel(false) == oldLevel) {
+    return;
+  }
+
+  GfDataDriver::setBattleExp(driver, battleExp);
+  ParamObj paramObj = {unknown020, OBJECT_TYPE_PC, driver};
+  SCOM_FIELD_VOICE::createLevelup(paramObj);
+  GF_OBJ_HANDLE *handle = GfGameParty::getHandleDriverByBdatID(driver);
+  if (handle != unknown020) {
+    SCOM_MAXIMUM_HEAL::create(handle);
+  }
+
+  GfEvent::callDriverLevel(driver, dataParamAcc.getLevel(false), oldLevel);
+  GfDataDriver::openDriverArtsForLevelup(driver);
+}
+
+// Inferred role: adds battle experience to one driver and levels it up; Rex hands the experience on to the unused drivers; original name unknown (0x710034a024).
+static void unknown066(u32 driver, u32 exp) {
+  if (driver == 0) {
+    return;
+  }
+
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+  if (dataParamAcc.isScenarioMask()) {
+    return;
+  }
+
+  int total = dataParamAcc.getBattleExp() + exp;
+  GfDataDriver::setBattleExp(driver, mm::max(total, 0));
+  levelUpByBattleExp(driver);
+  if (driver == DRIVER_UNKNOWN_1) {
+    unknown067(exp);
+  }
+}
+
+// Inferred role: gives experience to the drivers 2 to 6 that are attached to the party and unused (not Vandamme); original name unknown (0x7100356b10).
+// An explicit drivers.clear() after the loop (the destructor clears) raises the inline cost of this function so far that the game's calls of FixedVector::push_back and
+// unknown065 (cost 95 and 225 against the threshold 275) are inlined into it: 112 instructions against the game's 72, and unknown065 disappears.
+static void unknown067(u32 exp) {
+  mm::mtl::FixedVector<u16, 16> drivers;
+  for (u32 driver = DRIVER_UNKNOWN_2; driver <= DRIVER_UNKNOWN_6; driver++) {
+    if (GfDataDriver::isAttachedParty(driver) && GfDataDriver::isActivateUnuse(driver) && driver != DRIVER_UNKNOWN_5) {
+      drivers.push_back(driver);
+    }
+  }
+  for (u16 driver : drivers) {
+    unknown065(driver, exp);
+  }
+}
+
+void GfGameUtil::addExpInn(u32 exp) {
+  if (exp == 0) {
+    return;
+  }
+
+  mm::mtl::FixedVector<u16, 16> drivers;
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_0, 0);
+  for (u32 driver = DRIVER_UNKNOWN_1; driver <= DRIVER_UNKNOWN_6; driver++) {
+    // The local places the zero extension of the driver id before the search (cmp w11, w24, uxth at 0x7100349d9c): 77 differing lines without it.
+    u16 id = driver;
+    if (mm::mtl::find(drivers.begin(), drivers.end(), id) == drivers.end()) {
+      if (driver == DRIVER_UNKNOWN_5 && GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_3048) {
+        continue;
+      }
+      drivers.push_back(id);
+    }
+  }
+  for (u16 driver : drivers) {
+    unknown065(driver, exp);
+  }
+}
+
+void GfGameUtil::addExpBattle(u32 driver, u32 exp) {
+  if (exp == 0) {
+    return;
+  }
+
+  if (driver != 0) {
+    unknown066(driver, exp);
+    return;
+  }
+
+  mm::mtl::FixedVector<u16, 16> drivers;
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_1, 0);
+  GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_0, 0);
+  for (u16 member : drivers) {
+    unknown066(member, exp);
+  }
 }
 
 void GfGameUtil::execLevelUp(u32 driver, u32 level) {
@@ -862,7 +1257,7 @@ void GfGameUtil::setTrustPointForDebug(u32 blade, u32 trustPoint) {
 }
 
 void GfGameUtil::setAchievementReleaseLevel(u32 blade, u32 line, u32 level) {
-  level = level > ACHIEVEMENT_UNKNOWN_5 ? ACHIEVEMENT_UNKNOWN_5 : level;
+  level = mm::min(ACHIEVEMENT_UNKNOWN_5, level);
   ACHIEVEMENT_TYPE achievementType;
   u32 index;
   if (!GfDataAchievement::getAchievementType(achievementType, index, line) || !GfDataBlade::setAchievReleaseLevel(blade, line, level)) {
@@ -1019,7 +1414,7 @@ class unknown002 {
 public:
   explicit unknown002(int enemy) : unknown00(enemy) {}
 
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     if (!gmk.isValid()) {
       return;
     }
@@ -1238,13 +1633,98 @@ bool GfGameUtil::isSceneRide() {
   return true;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Finds the enemy nearest to the party leader (ground distance, enemies more than 2.0 below the leader skipped) for GfGameUtil::enterPlayerBattle (0x710034d6bc), unknown020 when the
+// leader or every enemy is out. In the game the stack slot of the enemy accessor comes before the mover's and the leader accessor shares the slot of the start message, which only an inlined
+// callee gives (its allocas are placed first and the leader precedes the enemy in it). Forms tried without the helper: the loop in the function body (range for) gives 161 instructions with
+// 22 differing lines of stack offsets, the start message duplicated after the enemy target test 161 with 26; a local lambda with the loop matches as well.
+static GF_OBJ_HANDLE *searchNearestEnemyFromLeader() {
+  GfObjAcc leaderAcc(GfGameParty::getLeader());
+  if (!leaderAcc.isValid()) {
+    return unknown020;
+  }
+
+  GF_OBJ_HANDLE *nearest = unknown020;
+  f32 nearestDistance = 10000.0f;
+  for (GF_OBJ_HANDLE *const &handle : *GfGameObj::getList(OBJECT_TYPE_ENEMY)) {
+    GfObjAcc enemyAcc(handle);
+    if (!enemyAcc.isValid()) {
+      continue;
+    }
+
+    const mm::Vec3 &leaderPosition = leaderAcc.getWorldTransform().unknown00;
+    const mm::Vec3 &enemyPosition = enemyAcc.getWorldTransform().unknown00;
+    f32 deltaX = leaderPosition.x - enemyPosition.x;
+    f32 deltaZ = leaderPosition.z - enemyPosition.z;
+    f32 distance = deltaX * deltaX + deltaZ * deltaZ;
+    if (distance > nearestDistance) {
+      continue;
+    }
+
+    if (leaderAcc.getWorldTransform().unknown00.y - enemyAcc.getWorldTransform().unknown00.y > 2.0f) {
+      continue;
+    }
+
+    nearest = handle;
+    nearestDistance = distance;
+  }
+
+  return nearest;
+}
+
+bool GfGameUtil::enterPlayerBattle(bool isStart, GF_OBJ_HANDLE *target, bool isForce) {
+  GF_OBJ_HANDLE *mover = GfGameManager::getControlMover();
+  if (mover == unknown020) {
+    return false;
+  }
+
+  GfObjAcc moverAcc(mover);
+  if (moverAcc.isBattle()) {
+    return true;
+  }
+
+  bool isChangeTarget = true;
+  if (target == unknown020) {
+    GfObjAcc targetAcc(moverAcc.getTarget());
+    if (targetAcc.isValid() && targetAcc.getType() == OBJECT_TYPE_ENEMY) {
+      isChangeTarget = false;
+    } else {
+      if (!isForce) {
+        return false;
+      }
+
+      target = searchNearestEnemyFromLeader();
+      if (target == unknown020) {
+        return false;
+      }
+    }
+  }
+
+  if (isChangeTarget) {
+    GfObjAcc targetAcc(target);
+    MsgGameChangeTarget changeTarget(target);
+    moverAcc.getObj()->sendMessage(moverAcc.getObj(), changeTarget);
+  }
+
+  // The game leaves the fields at 0x0c and 0x10 of the message unset, and sets the start condition after the message header: `MsgPcBattleStart battleStart(isStart)` does not match
+  // (the conversion of `isStart` is made before the header size, first difference at 0x710034d8b0: `and w8, w19, #0x1` where the game has `orr w8, wzr, #0x40`).
+  MsgPcBattleStart battleStart(0);
+  battleStart.unknown08 = isStart;
+  moverAcc.getObj()->sendMessage(moverAcc.getObj(), battleStart);
+  if (GfGameScene *scene = GfGameScene::get()) {
+    scene->setForceBattleTime(3.0f);
+  }
+
+  return true;
+}
+
 void GfGameUtil::setEnterbattleEnemyForDebug() {
   GF_OBJ_HANDLE *nearest = unknown020;
   f32 nearestDistance = 100000.0f;
   for (GF_OBJ_HANDLE *const &handle : *GfGameObj::getList(OBJECT_TYPE_ENEMY)) {
     GfObjAcc acc(handle);
     mm::Vec3 difference = GfGameManager::getControlMoverPosition() - acc.getWorldTransform().unknown00;
-    f32 distance = sqrtf(difference.x * difference.x + difference.y * difference.y + difference.z * difference.z);
+    f32 distance = difference.unknown007();
     if (!(nearestDistance < distance)) {
       nearest = handle;
       nearestDistance = distance;
@@ -1340,12 +1820,9 @@ void GfGameUtil::changeStopLayer(GF_OBJ_HANDLE *handle, bool isStop) {
 }
 
 u32 GfGameUtil::getNowHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown10;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(GfObjUtil::getObj(handle));
+  if (status != nullptr) {
+    return status->unknown10;
   }
 
   DataParamAcc dataParamAcc(objectType, id, GIMMICK_TYPE_UNKNOWN_0);
@@ -1353,12 +1830,9 @@ u32 GfGameUtil::getNowHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
 }
 
 u32 GfGameUtil::getMaxHp(GF_OBJ_HANDLE *handle, u32 objectType, u32 id) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown0c;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(GfObjUtil::getObj(handle));
+  if (status != nullptr) {
+    return status->unknown0c;
   }
 
   DataParamAcc dataParamAcc(objectType, id, GIMMICK_TYPE_UNKNOWN_0);
@@ -1803,6 +2277,80 @@ u32 GfGameUtil::execAddRareBlade(const SDataBlade &dataBlade) {
   }
 
   return blade;
+}
+
+// Inferred helper: fills a saved event entry with the game state of the moment; original name unknown (0x7100356c34).
+static void unknown086(unknown125 &entry, u32 event) {
+  entry.unknown00 = event;
+  GfFieldTime *fieldTime = GfFieldTime::get();
+  if (fieldTime != nullptr) {
+    entry.unknown4c = fieldTime->getGameTime();
+  }
+
+  entry.unknown50 = GfFieldWeather::getCurrentMapWeatherID(false);
+  entry.unknown52 = GfFieldWeather::getCurrentWtrType(false);
+  for (u32 i = 0; i < 9; i++) {
+    DataParamAcc acc(OBJECT_TYPE_PC, i + 1, GIMMICK_TYPE_UNKNOWN_0);
+    entry.unknown0e[i] = acc.getEquipWeapon(-1, false);
+    entry.unknown2e[i] = acc.getBlade(-1, false);
+  }
+}
+
+// Inferred helper: appends a saved event entry unless the list is full; original name unknown.
+static void unknown087(SDataGame &dataGame, const unknown125 &entry) {
+  if (dataGame.unknown10ae84.unknownc350 < 500) {
+    dataGame.unknown10ae84.unknown00[dataGame.unknown10ae84.unknownc350++] = entry;
+  }
+}
+
+// The three arms write out the lookup of the data game, the saved event test and the entry set up (ruling 8; 3 repeats of 5 statements): a helper that takes the entry from the caller constructs it
+// before the saved event test, where the game constructs it after (182 instructions against 151); the game calls getDataGame once per arm.
+void GfGameUtil::setWatchedEvent(u32 event) {
+  GfDataEvent::setWatchedEventFlag(event);
+  if (GfDataEvent::isSaveScenarioEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    unknown087(*dataGame, entry);
+  } else if (GfDataEvent::isBladeQuestEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    entry.unknown02 = GfDataEvent::getBladeQuestDriver(event);
+    unknown087(*dataGame, entry);
+  } else if (GfDataEvent::isBladeCreateEvent(event)) {
+    SDataGame *dataGame = GfDataManager::getDataGame();
+    if (GfDataEvent::isSavedEvent(event, *dataGame)) {
+      return;
+    }
+
+    unknown125 entry;
+    unknown086(entry, event);
+    u32 blade = GfGameEvent::getPlayBladeId();
+    if (blade != 0) {
+      entry.unknown02 = GfDataBlade::getCreator(blade);
+      entry.unknown08 = GfDataBlade::getAttribute(blade) & 0xff;
+      for (u32 part = 0; part < 4; part++) {
+        if (GfDataBlade::getExtraParts(blade, part)) {
+          entry.unknown0a = part;
+          break;
+        }
+      }
+
+      entry.unknown04 = blade;
+      entry.unknown06 = GfDataBlade::getVoiceID(blade);
+    }
+
+    unknown087(*dataGame, entry);
+  }
 }
 
 u32 GfGameUtil::execAddCommonBlade(const SDataBlade &dataBlade) {
@@ -2419,6 +2967,62 @@ void GfGameUtil::execDriverDead(u32 driver) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The game holds this loop twice in its only user, GfGameUtil::execBoosterAddForReleaseBlade (0x710034f660).
+static u32 findBoosterByCategory(u32 category) {
+  const GfBdatItem *bdatItem = GfBdatItem::get();
+  for (u32 booster = bdatItem->getBoosterStart(), end = bdatItem->getBoosterEnd(); booster < end; booster++) {
+    if (bdatItem->getBoosterCategory(booster) == category) {
+      return booster;
+    }
+  }
+  return bdatItem->getBoosterStart();
+}
+
+bool GfGameUtil::execBoosterAddForReleaseBlade(mm::mtl::FixedVector<GfItem, 1024> &items, u32 blade) {
+  const GfBdatBlade *bdatBlade = GfBdatBlade::get();
+  u32 crownPoint = GfDataBlade::getCrownPoint(blade);
+  u32 releaseLevel = GfDataBlade::getKeyReleaseLevel(blade);
+  if (GfDataBlade::getKizunaringCompleteNum(blade) == 0) {
+    releaseLevel = 0;
+  }
+  u32 reward = bdatBlade->getBLD_ReleaceRewardReleace(crownPoint, releaseLevel);
+  if (GfDataBlade::isCompleteAchievement(blade)) {
+    reward = bdatBlade->getBLD_ReleaceRewardReleace007(crownPoint);
+  }
+
+  if (GfItemUtil::getType(reward) == ItemType::ITEM_TYPE_UNKNOWN_2) {
+    u32 count = reward / 2 + reward % 2;
+    u32 randomCount = reward - count;
+    mm::mtl::FixedVector<u16, 64> boosters;
+    u32 booster = findBoosterByCategory(GfDataBlade::getIdeaTypeByAttribute(blade));
+    for (u32 i = 0; i < count; i++) {
+      boosters.push_back(booster);
+    }
+    for (u32 i = 0; i < randomCount; i++) {
+      boosters.push_back(findBoosterByCategory(ml::mtRand(4)));
+    }
+
+    u32 money = 0;
+    for (u16 &item : boosters) {
+      if (GfItemUtil::isEnableAddItemBox(item, 1)) {
+        GfItemUtil::addItemBox(item, 1);
+        items.push_back(GfItemUtil::getInfo(item));
+      } else {
+        ItemProperty property;
+        GfItemUtil::getProperty(property, item, 0);
+        money += property.m_itemPrice.unknown08;
+      }
+    }
+    SCOM_ADD_MONEY::create(money);
+  } else if (GfItemUtil::isEnableAddItemBox(reward, 1)) {
+    GfItemUtil::addItemBox(reward, 1);
+    items.push_back(GfItemUtil::getInfo(reward));
+  }
+
+  return !items.empty();
+}
+
 void GfGameUtil::setPartyChange10020() {
   for (u32 index = 0; index < BLADE_UNKNOWN_422; index++) {
     u32 blade = GfDataBlade::getBladeID(index);
@@ -2464,8 +3068,8 @@ bool GfGameUtil::setupSaveAchievementPopup(u32 blade, u32 achievement, u32 level
   }
 
   SDataGame *dataGame = GfDataManager::getDataGame();
-  if (dataGame->unknown117688 < ACHIEVEMENT_UNKNOWN_300) {
-    unknown107 &popup = dataGame->unknown1171d8[dataGame->unknown117688++];
+  if (dataGame->unknown1171d8.unknown4b0 < ACHIEVEMENT_UNKNOWN_300) {
+    unknown107 &popup = dataGame->unknown1171d8.unknown00[dataGame->unknown1171d8.unknown4b0++];
     popup.unknown00 = blade;
     popup.unknown02 = achievement;
     popup.unknown03 = level;
@@ -2476,9 +3080,9 @@ bool GfGameUtil::setupSaveAchievementPopup(u32 blade, u32 achievement, u32 level
 
 void GfGameUtil::execSaveAchievementPopup(u32 blade) {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  u32 &popupNum = dataGame->unknown117688;
+  u32 &popupNum = dataGame->unknown1171d8.unknown4b0;
   for (u32 index = 0; index < popupNum;) {
-    unknown107 &popup = dataGame->unknown1171d8[index];
+    unknown107 &popup = dataGame->unknown1171d8.unknown00[index];
     if (popup.unknown00 != blade) {
       index++;
       continue;
@@ -2490,7 +3094,7 @@ void GfGameUtil::execSaveAchievementPopup(u32 blade) {
       break;
     }
 
-    popup = dataGame->unknown1171d8[popupNum - 1];
+    popup = dataGame->unknown1171d8.unknown00[popupNum - 1];
     popupNum--;
   }
 }

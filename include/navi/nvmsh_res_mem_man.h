@@ -45,6 +45,7 @@ public:
   void clearMemObj(NvmshResMemObj *object);
   void moveMemoryObject(NvmshResMemObj *destination, NvmshResMemObj *source);
   bool calcPieceMem();
+  void calcMemMove();
 
   void *unknown00;           // Inferred role: allocated block; original member name unknown.
   NvmshResMemObj *unknown08; // Inferred role: head of the spare descriptor list; original member name unknown.

@@ -119,6 +119,134 @@ void CGLibAcc1DTexture::unlock() {
 
 void CGLibAccUtilTexture::textureFlush(CGLibTextureBuffer &texture) { nn::os::FlushDataCache(texture.m_buffer, texture.unknown30); }
 
+void CGLibAcc1DTexture::getFloat(f32 &r, u32 x) {
+  f32 values[4];
+  getF32(values, x, 0);
+  r = values[0];
+}
+
+void CGLibAccUtilTexture::getF32(f32 *values, u32 x, u32 y) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y) * unknown44];
+  (this->*s_pReadF32Channel[unknown48])(values);
+}
+
+void CGLibAcc1DTexture::getFloat(f32 &r, f32 &g, u32 x) {
+  f32 values[4];
+  getF32(values, x, 0);
+  r = values[0];
+  g = values[1];
+}
+
+void CGLibAcc1DTexture::getFloat(f32 &r, f32 &g, f32 &b, u32 x) {
+  f32 values[4];
+  getF32(values, x, 0);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+}
+
+void CGLibAcc1DTexture::getFloat(f32 &r, f32 &g, f32 &b, f32 &a, u32 x) {
+  f32 values[4];
+  getF32(values, x, 0);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+  a = values[3];
+}
+
+void CGLibAcc1DTexture::getInt(int &r, u32 x) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, 0);
+  r = values[0];
+}
+
+void CGLibAccUtilTexture::getInt(int *values, u32 x, u32 y) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y) * unknown44];
+  (this->*s_pReadIntChannel[unknown48])(values);
+}
+
+void CGLibAcc1DTexture::getInt(int &r, int &g, u32 x) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, 0);
+  r = values[0];
+  g = values[1];
+}
+
+void CGLibAcc1DTexture::getInt(int &r, int &g, int &b, u32 x) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, 0);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+}
+
+void CGLibAcc1DTexture::getInt(int &r, int &g, int &b, int &a, u32 x) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, 0);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+  a = values[3];
+}
+
+void CGLibAcc1DTexture::setFloat(f32 r, u32 x) {
+  f32 values[4] = {r, 0.0f, 0.0f, 1.0f};
+  setF32(values, x, 0);
+  unknown99 = true;
+}
+
+void CGLibAccUtilTexture::setF32(const f32 *values, u32 x, u32 y) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y) * unknown44];
+  (this->*s_pWriteF32Channel[unknown48])(values);
+}
+
+void CGLibAcc1DTexture::setFloat(f32 r, f32 g, u32 x) {
+  f32 values[4] = {r, g, 0.0f, 1.0f};
+  setF32(values, x, 0);
+  unknown99 = true;
+}
+
+void CGLibAcc1DTexture::setFloat(f32 r, f32 g, f32 b, u32 x) {
+  f32 values[4] = {r, g, b, 1.0f};
+  setF32(values, x, 0);
+  unknown99 = true;
+}
+
+void CGLibAcc1DTexture::setFloat(f32 r, f32 g, f32 b, f32 a, u32 x) {
+  f32 values[4] = {r, g, b, a};
+  setF32(values, x, 0);
+  unknown99 = true;
+}
+
+void CGLibAcc1DTexture::setInt(int r, u32 x) {
+  int values[4] = {r, 0, 0, 0};
+  CGLibAccUtilTexture::setInt(values, x, 0);
+  unknown99 = true;
+}
+
+void CGLibAccUtilTexture::setInt(const int *values, u32 x, u32 y) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y) * unknown44];
+  (this->*s_pWriteIntChannel[unknown48])(values);
+}
+
+void CGLibAcc1DTexture::setInt(int r, int g, u32 x) {
+  int values[4] = {r, g, 0, 0};
+  CGLibAccUtilTexture::setInt(values, x, 0);
+  unknown99 = true;
+}
+
+void CGLibAcc1DTexture::setInt(int r, int g, int b, u32 x) {
+  int values[4] = {r, g, b, 0};
+  CGLibAccUtilTexture::setInt(values, x, 0);
+  unknown99 = true;
+}
+
+void CGLibAcc1DTexture::setInt(int r, int g, int b, int a, u32 x) {
+  int values[4] = {r, g, b, a};
+  CGLibAccUtilTexture::setInt(values, x, 0);
+  unknown99 = true;
+}
+
 CGLibAcc2DTexture::CGLibAcc2DTexture() : unknown98(0), unknown9c(0), unknowna0(false), unknowna1(false), unknowna2(false) {}
 
 CGLibAcc2DTexture::~CGLibAcc2DTexture() {}
@@ -383,6 +511,134 @@ void CGLibAcc3DTexture::unlock() {
   }
 }
 
+void CGLibAcc3DTexture::getFloat(f32 &r, u32 x, u32 y, u32 z) {
+  f32 values[4];
+  getF32(values, x, y, z);
+  r = values[0];
+}
+
+void CGLibAccUtilTexture::getF32(f32 *values, u32 x, u32 y, u32 z) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y, z) * unknown44];
+  (this->*s_pReadF32Channel[unknown48])(values);
+}
+
+void CGLibAcc3DTexture::getFloat(f32 &r, f32 &g, u32 x, u32 y, u32 z) {
+  f32 values[4];
+  getF32(values, x, y, z);
+  r = values[0];
+  g = values[1];
+}
+
+void CGLibAcc3DTexture::getFloat(f32 &r, f32 &g, f32 &b, u32 x, u32 y, u32 z) {
+  f32 values[4];
+  getF32(values, x, y, z);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+}
+
+void CGLibAcc3DTexture::getFloat(f32 &r, f32 &g, f32 &b, f32 &a, u32 x, u32 y, u32 z) {
+  f32 values[4];
+  getF32(values, x, y, z);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+  a = values[3];
+}
+
+void CGLibAcc3DTexture::getInt(int &r, u32 x, u32 y, u32 z) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, y, z);
+  r = values[0];
+}
+
+void CGLibAccUtilTexture::getInt(int *values, u32 x, u32 y, u32 z) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y, z) * unknown44];
+  (this->*s_pReadIntChannel[unknown48])(values);
+}
+
+void CGLibAcc3DTexture::getInt(int &r, int &g, u32 x, u32 y, u32 z) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, y, z);
+  r = values[0];
+  g = values[1];
+}
+
+void CGLibAcc3DTexture::getInt(int &r, int &g, int &b, u32 x, u32 y, u32 z) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, y, z);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+}
+
+void CGLibAcc3DTexture::getInt(int &r, int &g, int &b, int &a, u32 x, u32 y, u32 z) {
+  int values[4];
+  CGLibAccUtilTexture::getInt(values, x, y, z);
+  r = values[0];
+  g = values[1];
+  b = values[2];
+  a = values[3];
+}
+
+void CGLibAcc3DTexture::setFloat(f32 r, u32 x, u32 y, u32 z) {
+  f32 values[4] = {r, 0.0f, 0.0f, 0.0f};
+  setF32(values, x, y, z);
+  unknown98 = true;
+}
+
+void CGLibAccUtilTexture::setF32(const f32 *values, u32 x, u32 y, u32 z) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y, z) * unknown44];
+  (this->*s_pWriteF32Channel[unknown48])(values);
+}
+
+void CGLibAcc3DTexture::setFloat(f32 r, f32 g, u32 x, u32 y, u32 z) {
+  f32 values[4] = {r, g, 0.0f, 0.0f};
+  setF32(values, x, y, z);
+  unknown98 = true;
+}
+
+void CGLibAcc3DTexture::setFloat(f32 r, f32 g, f32 b, u32 x, u32 y, u32 z) {
+  f32 values[4] = {r, g, b, 0.0f};
+  setF32(values, x, y, z);
+  unknown98 = true;
+}
+
+void CGLibAcc3DTexture::setFloat(f32 r, f32 g, f32 b, f32 a, u32 x, u32 y, u32 z) {
+  f32 values[4] = {r, g, b, a};
+  setF32(values, x, y, z);
+  unknown98 = true;
+}
+
+void CGLibAcc3DTexture::setInt(int r, u32 x, u32 y, u32 z) {
+  int values[4] = {r, 0, 0, 255};
+  CGLibAccUtilTexture::setInt(values, x, y, z);
+  unknown98 = true;
+}
+
+void CGLibAccUtilTexture::setInt(const int *values, u32 x, u32 y, u32 z) {
+  unknown80 = &m_buffer[getOfsPixelPos(x, y, z) * unknown44];
+  (this->*s_pWriteIntChannel[unknown48])(values);
+}
+
+void CGLibAcc3DTexture::setInt(int r, int g, u32 x, u32 y, u32 z) {
+  int values[4] = {r, g, 0, 255};
+  CGLibAccUtilTexture::setInt(values, x, y, z);
+  unknown98 = true;
+}
+
+void CGLibAcc3DTexture::setInt(int r, int g, int b, u32 x, u32 y, u32 z) {
+  int values[4] = {r, g, b, 255};
+  CGLibAccUtilTexture::setInt(values, x, y, z);
+  unknown98 = true;
+}
+
+void CGLibAcc3DTexture::setInt(int r, int g, int b, int a, u32 x, u32 y, u32 z) {
+  int values[4] = {r, g, b, a};
+  CGLibAccUtilTexture::setInt(values, x, y, z);
+  unknown98 = true;
+}
+
 unknown013 CGLibAccUtilTexture::getCalcType(GrlSurfaceFormat format) const {
   switch (format) {
   case GRL_SURFACE_FORMAT_R8:
@@ -552,6 +808,33 @@ u32 CGLibTextureBuffer::get1PixelImageSize() const {
   default:
     return 0;
   }
+}
+
+u32 CGLibAccUtilTexture::getOfsPixelPos(u32 x, u32 y) const {
+  if (unknown88) {
+    return unknown4c * y + x;
+  }
+  u32 gobX = x / unknown68;
+  u32 gobsPerRow = unknown4c / unknown68;
+  u32 gobY = y / unknown6c;
+  u32 blockRow = gobY & ~0xf;
+  u32 gob = ((gobX & 1) | ((gobX >> 1) << 5) | ((gobY & 0xf) << 1)) + blockRow * gobsPerRow;
+  u32 gobSize = unknown68 * unknown6c;
+  u32 gobRow = y % unknown6c;
+  return gobSize * gob + ((x % unknown68) / unknown5c + gobRow / unknown60 * unknown60) * unknown60 * unknown5c + x % unknown5c + y % unknown60 * unknown5c;
+}
+
+// Defined inline under its real name (decision 41): the game inlines this body into getF32, getInt, setF32 and setInt (x, y, z) and into the CGLibAcc3DTexture accessors. The standalone copy
+// (0x710079ca88) matches except the operand order of the gob row multiply, and stays a target.
+inline u32 CGLibAccUtilTexture::getOfsPixelPos(u32 x, u32 y, u32 z) const {
+  u32 gobX = x / unknown68;
+  u32 gobY = y / unknown6c;
+  u32 blockRow = gobY & ~0xf;
+  u32 gobsPerRow = unknown4c / unknown68;
+  u32 gob = ((gobX & 1) | ((gobX >> 1) << 5) | ((gobY & 0xf) << 1)) + blockRow * gobsPerRow;
+  u32 gobSize = unknown68 * unknown6c;
+  u32 gobRow = y % unknown6c;
+  return gobSize * gob + ((x % unknown68) / unknown5c + gobRow / unknown60 * unknown60) * unknown60 * unknown5c + x % unknown5c + unknown58 * z + y % unknown60 * unknown5c;
 }
 
 void CGLibAccUtilTexture::texaccread_f32_r(f32 *values) { values[0] = (this->*unknown00)(0); }

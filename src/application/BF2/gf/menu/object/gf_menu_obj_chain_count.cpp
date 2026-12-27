@@ -5,7 +5,6 @@
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -36,11 +35,7 @@ void GfMenuObjChainCount::initialize() {
 // __LINE__ must be 58 as in the original file: it is the line argument of operator new.
 #line 58
   MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  listener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, listener);
-  if (listener != nullptr) {
-    listener->release();
-  }
+  unknown172(main, listener);
   attachExternalCall(CALL_UNKNOWN_64, main.unknown10);
   GfMenuBattleAdapter::create(main.searchChild("TXT_num"), 11);
   addNumberEventCondition(main.unknown10, "TXT_num", 0, 0, 0.0f);

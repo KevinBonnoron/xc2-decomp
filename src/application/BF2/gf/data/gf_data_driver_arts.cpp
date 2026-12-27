@@ -52,6 +52,25 @@ u32 GfDataDriverArts::getNeedLevelupWp(u32 driver, u32 arts) {
 
 u32 GfDataDriverArts::getLevelCap(u32 arts, u32 level) { return GfBdatBtl::get()->getArtsDrReleaseLv(arts, level); }
 
+u32 GfDataDriverArts::getLevelMax(u32 arts) {
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  u32 level = 1;
+  bool isFound = false;
+  for (u32 i = 2; i <= ARTS_LEVEL_UNKNOWN_5; i++) {
+    u32 release = bdatBattle->getArtsDrReleaseLv(arts, i);
+    if (isFound) {
+      if (release == 0) {
+        return level;
+      }
+      level = i;
+    } else if (release != 0) {
+      level = i;
+      isFound = true;
+    }
+  }
+  return ARTS_LEVEL_UNKNOWN_5;
+}
+
 u32 GfDataDriverArts::getWp(u32 driver, u32 weaponType) { return GfDataDriver::getSDataDriver(driver).unknownc0[weaponType].m_wp; }
 
 void GfDataDriverArts::addWp(u32 driver, u32 weaponType, int wp) {

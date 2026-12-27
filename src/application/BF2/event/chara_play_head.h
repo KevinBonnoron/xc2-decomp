@@ -2,7 +2,8 @@
 #include "bdat.h"
 #include "event/i_cmd.h"
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
+#include "gf/object/gf_obj_handle.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
 #include "mm_math/mm_col4.h"
@@ -19,7 +20,10 @@ namespace event {
 class CharaWeightPlayer;
 
 class CharaPlayHead : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaPlayHead() : unknown08(0), unknown10(gf::unknown020), m_charaWeightPlayer(nullptr), unknown20(0), unknown24(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: play flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: loop flag; original name unknown.

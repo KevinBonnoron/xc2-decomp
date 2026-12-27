@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "battle/utility_battle.h"
+#include "eflib/effect_send_param.h"
 #include "framework/coli/coli_object.h"
 #include "framework/effect/effect_manager.h"
 #include "framework/sound/sound_manager.h"
@@ -31,9 +32,12 @@
 #include "gf/data/gf_item_handle.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/field/gf_field_bgm.h"
+#include "gf/field/gf_field_gimmick.h"
 #include "gf/field/gf_field_sound.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/game/event/gf_game_event.h"
+#include "gf/game/gf_game_arts_movie.h"
+#include "gf/game/gf_game_chain_attack.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
 #include "gf/game/gf_game_mount.h"
@@ -43,6 +47,7 @@
 #include "gf/game/gf_game_save.h"
 #include "gf/game/gf_game_slow_attack.h"
 #include "gf/game/gf_game_state.h"
+#include "gf/game/gf_game_target.h"
 #include "gf/game/gf_game_trinity_attack.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/gf_game_voice.h"
@@ -54,9 +59,12 @@
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
 #include "gf/gf_pause.h"
+#include "gf/menu/object/gf_menu_obj_exp_get.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/gf_com_collider.h"
+#include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/property/gf_com_property.h"
+#include "gf/object/component/property/gf_env_property.h"
 #include "gf/object/gf_append.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -73,8 +81,12 @@
 #include "gf/util/gf_equip_util.h"
 #include "gf/util/gf_item_util.h"
 #include "gf/util/gf_util.h"
+#include "gmk/gmk_dmg_gimmick.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
 
 namespace gf {
@@ -205,6 +217,26 @@ void setInvalidSavePos(mm::Vec3 &position) { position = mm::Vec3(unknown025, unk
 
 bool isInvalidSavePos(const mm::Vec3 &position) { return position.x < unknown026; }
 
+// 0x7100334878. The `getComponent` and null test is written as in the other functions that read a component (there is no helper for it to call).
+bool isPartyMemberGetFieldDamage(u32 partyId) {
+  GfObj *obj = GfObjUtil::getObj(GfGameParty::getHandleMover(partyId));
+  if (obj == nullptr) {
+    return false;
+  }
+  GfComPropertyPc *property = obj->getComponent<GfComPropertyPc>();
+  if (property != nullptr) {
+    GfEnvProperty *env = property->unknown28.get();
+    if (env != nullptr && (env->unknown2d0 & 1) && env->unknown280.unknown40 != fw::COLI_INVALID_DAMAGE_ID) {
+      return true;
+    }
+  }
+  GfFieldGimmick *gimmick = GfFieldGimmick::get();
+  if (gimmick != nullptr && gimmick->m_gmkDmgPhantomManager.isGobInstInsideDmgPhantom(obj->unknownf8)) {
+    return true;
+  }
+  return false;
+}
+
 } // namespace _gfgsc
 
 void GfGameScene::EvtPlayerStop::startPlayerStop() {
@@ -273,7 +305,7 @@ void GfGameScene::BattleAchievement::enemyDamage(GF_OBJ_HANDLE *, const MsgObjec
     SCOM_ACHIEV_INC::createDamageMax(damage.m_GF_OBJ_HANDLE, damage.m_msgObjectDamage->unknown08);
   }
   SCOM_ACHIEV_INC::createDamageAdd(damage.m_GF_OBJ_HANDLE, damage.m_msgObjectDamage->unknown08);
-  if (damage.m_msgObjectDamage->unknown28_1) {
+  if (damage.m_msgObjectDamage->unknown28 & MsgObjectDamage::FLAG_UNKNOWN_1) {
     SCOM_ACHIEV_INC::createCriticalHit(damage.m_GF_OBJ_HANDLE);
   }
   unknown04++;
@@ -281,7 +313,7 @@ void GfGameScene::BattleAchievement::enemyDamage(GF_OBJ_HANDLE *, const MsgObjec
 
 void GfGameScene::BattleAchievement::driverDamage(GF_OBJ_HANDLE *handle, const MsgObjectNotifyDamage &damage) {
   SCOM_ACHIEV_INC::createDamageGet(handle, damage.m_msgObjectDamage->unknown08);
-  if (damage.m_msgObjectDamage->unknown28_1) {
+  if (damage.m_msgObjectDamage->unknown28 & MsgObjectDamage::FLAG_UNKNOWN_1) {
     SCOM_ACHIEV_INC::createCriticalGet(handle);
   }
   unknown04++;
@@ -301,6 +333,16 @@ void GfGameScene::BattleAchievement::addDamage(GF_OBJ_HANDLE *handle, const MsgO
     bladeDamage(handle, damage);
     break;
   }
+}
+
+GfGameScene::GfGameScene(const GfSetupParam &param)
+    : m_initialized(false), unknown18(0.0f), unknown50(false), m_ownerBonus(), unknown118(0.0f), unknown12c(0.0f), unknown130(false), m_forceBossBattleBgm(false), unknown132(false),
+      m_forceEventBgm(0.0f), m_playerTalkForce(false), m_gimmickCameraPause(false), m_deadType(static_cast<GfPlayerDead>(0)), unknown140(0), unknown144(0), unknown148(0), unknown14c(0),
+      m_autoBattle(false), unknown1a9(true), unknown1bc(false), unknown1bd(false), unknown1c0(0), unknown1c4(0), unknown1c8(false), unknown1c9(true), unknown1ca(false), unknown1cb(false),
+      unknown1cc(-1), unknown1d0(false), unknown270(true), unknown2a0(false), unknown3f8(unknown020), m_maskMainMenu(false), m_playEvent(false), unknown620(0), unknown624(0),
+      unknown628(this, static_cast<PLSTOP>(3)), unknown638(this, static_cast<PLSTOP>(4)), unknown648(false), unknown650(reinterpret_cast<GF_SE_CATEGORY_HANDLE *>(-1)),
+      unknown658(reinterpret_cast<GF_SE_CATEGORY_HANDLE *>(-1)), unknown660(reinterpret_cast<GF_SE_CATEGORY_HANDLE *>(-1)), unknown668(false), unknown669(false), unknown66c(0) {
+  initialize(param);
 }
 
 void GfGameScene::initialize(const GfSetupParam &) {
@@ -481,6 +523,42 @@ void GfGameScene::setEventPlayerStop(bool isStop) { unknown628.setPlayerStop(isS
 
 void GfGameScene::setResetBladePlayerStop(bool isStop) { unknown638.setPlayerStop(isStop); }
 
+bool GfGameScene::isBattleStop() {
+  GfGameScene *scene = get();
+  if (scene == nullptr) {
+    return false;
+  }
+  if (!GfGameTarget::testActive()) {
+    return true;
+  }
+  if (GfChainAttack::get() != nullptr || GfArtsMovie::get() != nullptr) {
+    return false;
+  }
+  if (scene->unknown130) {
+    return true;
+  }
+
+  bool canStop;
+  if (GfGameManager::getState() == GF_STATE_UNKNOWN_20) {
+    canStop = true;
+  } else if (GfGameState::getStateReserve() == GF_STATE_UNKNOWN_20) {
+    canStop = true;
+  } else if (GfGameManager::isControlFree()) {
+    canStop = false;
+  } else {
+    canStop = !GfGameManager::isOpenPreciousMenu();
+  }
+
+  bool isNotChange = !GfGameManager::isBladeChange();
+  bool isStop = canStop && isNotChange;
+  if (isStop) {
+    if (scene->unknown12c > 0.0f) {
+      isStop = false;
+    }
+  }
+  return isStop;
+}
+
 bool GfGameScene::isControlFree() const {
   if (GfGameState::getState() == GF_STATE_UNKNOWN_3 && GfGameManager::getState() == GF_STATE_UNKNOWN_3 && unknown140 == 0) {
     return GfGameState::getStateReserve() == GF_STATE_UNKNOWN_3;
@@ -539,6 +617,45 @@ void GfGameScene::setHomuriWeaponExtraMesh(bool isVisible, f32 time) {
   if (paramAcc.isValid() && paramAcc.getBdatId() == BLADE_HOMURI) {
     SCOM_HOMURI_PARTS::create(partyId, isVisible, time);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Without it (the block written in GfGameScene::isNeedResetBladeForBattleEndForMenuOpen, 0x7100336b98, with early returns or a result flag) the function is 88 instructions against 87.
+static inline bool isHomuraResetNeeded() {
+  if (GfGameManager::isChangeNormalHomuraForce(BLADE_HOMURA)) {
+    return false;
+  }
+  GfObjAcc obj(GfGameParty::getHandleBladeByBdatID(BLADE_HOMURA));
+  if (obj.isRebuild()) {
+    return true;
+  }
+  if (GfGameCond::isGameCond(GfDataBlade::getSDataBlade(BLADE_HOMURA).unknown82a) && !GfGameUtil::isCondBladeModel(BLADE_HOMURA)) {
+    return true;
+  }
+  return false;
+}
+
+bool GfGameScene::isNeedResetBladeForBattleEndForMenuOpen() const {
+  for (u32 partyId = 0; partyId < 3; partyId++) {
+    int bladeSet = GfSelectBlade::getStartBattleSetId(partyId);
+    if (bladeSet >= 0) {
+      int current;
+      {
+        DataParamAcc paramAcc(GfGameParty::getHandleDriver(partyId));
+        current = paramAcc.getBladeSet(false);
+      }
+      if (bladeSet != current) {
+        return true;
+      }
+    }
+  }
+
+  bool result = false;
+  if (isHomuraResetNeeded()) {
+    result = true;
+  }
+
+  return result;
 }
 
 bool GfGameScene::isNeedResetBladeForBattleEndForBattleEnd() const {
@@ -930,6 +1047,23 @@ void GfGameScene::gevBladeUnselect(u32 blade, bool unselect) {
   }
 }
 
+// The game's stores at 0x71003373cc: `strb wzr, [sp, #8]; str xzr, [sp]` (the constructor's memset of the first nine bytes, which the later stores of the
+// level and amount cannot remove: unknown08 is not assigned here), then `str wzr, [sp, #0x18]` for unknown18 (set here: with it in the constructor the
+// single store comes before the memset), `stp w8, w19, [sp]` and the handle. The three other users of `GfMenuObjExpGet::open`
+// (`btl::CharacterManager::AddExpWpSp`, 0x71000636f4, 0x7100063800 and 0x710006385c) assign all of unknown00, unknown04 and unknown08, so the memset is gone
+// there, and they too store `str wzr, [sp, #0x38]` (unknown18) before the other fields.
+void GfGameScene::gevDriverLevel(u32 driver, u32 level, u32) {
+  GF_OBJ_HANDLE *handle = GfGameParty::getHandleDriverByBdatID(driver);
+  if (handle != unknown020 && !GfGameManager::isStartGame()) {
+    GfMenuObjExpGet::OpenParam param;
+    param.unknown18 = 0;
+    param.unknown00 = 3;
+    param.unknown04 = level;
+    param.m_GF_OBJ_HANDLE = handle;
+    GfMenuObjExpGet::open(param);
+  }
+}
+
 void GfGameScene::gevMapjump(GEV event, const MapjumpCallbackInfo &info) {
   switch (event) {
   case GEV_UNKNOWN_4:
@@ -958,7 +1092,7 @@ void GfGameScene::gevItemAdd(u32 item, int count) {
   for (u32 crystal = start; crystal < end; crystal++) {
     crystalCount += GfItemUtil::getItemBoxCount(crystal);
   }
-  GfGameFlag::setLocal(8, FLAG_UNKNOWN_2133, crystalCount > 0xff ? 0xff : crystalCount);
+  GfGameFlag::setLocal(8, FLAG_UNKNOWN_2133, mm::min(0xffu, crystalCount));
   if (count > 0) {
     if (GfDataItem::isHomuraCookItem(item)) {
       addAchievementCount(ACHIEVEMENT_STATS_UNKNOWN_70, count);
@@ -1011,6 +1145,18 @@ void GfGameScene::gevGameObjLeave(GF_OBJ_HANDLE *handle) {
   case OBJECT_TYPE_OPTION:
     destroyDriverAppendModelControl(handle);
     break;
+  }
+}
+
+// The game calls isControlFree() first and tests the weather range, the old weather and its result afterwards (0x7100337ad4, 17 instructions, tail call of createBadWeather). The early
+// return gives that order and the `tbz w0`; `weather - 3 < 3 && oldWeather == 0 && isControlFree()` in a named bool gives 18 and the same chain in one condition with the call first gives
+// the tbz before the range test (3 differing lines).
+void GfGameScene::gevChangeWeather(u32 weather, u32 oldWeather) {
+  if (!GfGameManager::isControlFree()) {
+    return;
+  }
+  if (oldWeather == WEATHER_UNKNOWN_0 && weather - WEATHER_C < 3) {
+    SCOM_FIELD_VOICE::createBadWeather();
   }
 }
 
@@ -1094,7 +1240,7 @@ void GfGameScene::playEventSequenceStart(u32 event) {
     break;
   case EVENT_UNKNOWN_41007: {
     u32 money = GfDataUtil::getMoney();
-    GfGameFlag::setLocal(16, FLAG_UNKNOWN_1551, money > 0xffff ? 0xffff : money);
+    GfGameFlag::setLocal(16, FLAG_UNKNOWN_1551, mm::min(0xffffu, money));
     break;
   }
   }
@@ -1179,6 +1325,31 @@ void GfGameScene::playEventStartFrame(u32) {
     sound->setCategoryVolume(unknown650, CATEGORY_CH_SE, 1.0f, 0.0f);
     sound->setCategoryVolume(unknown650, CATEGORY_CH_SE_NS, 1.0f, 0.0f);
   }
+}
+
+void GfGameScene::createSepiaFilter() {
+  fw::EffectManager *manager = fw::EffectManager::get();
+  if (manager == nullptr) {
+    return;
+  }
+  if (unknown66c != 0) {
+    if (manager->isExist(unknown66c)) {
+      return;
+    }
+    unknown66c = 0;
+  }
+  GfGameEvent::setColorFilter(true, 5000, 5000, 0.0f);
+  unknown66c = fw::EffectManager::get()->create("cmn_205_000", nullptr, true);
+  effect::SendParam param;
+  // The constructor sets most of these already; the game stores them again after copying the matrix.
+  param.unknown00 = mm::Mat44::identity;
+  param.unknown60 = mm::Vec3(1.0f, 1.0f, 1.0f);
+  param.unknown40 = mm::Col4(1.0f, 1.0f, 1.0f, 1.0f);
+  param.unknown80 = 1.0f;
+  param.unknown84 = 0.0f;
+  param.unknowna2 = 0;
+  manager->setViewnum(unknown66c, 0);
+  manager->setParam(unknown66c, &param);
 }
 
 void GfGameScene::updatePlayerState() {

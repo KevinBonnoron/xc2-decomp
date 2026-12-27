@@ -1,3 +1,4 @@
+#include "ssd/ssd_array.h"
 #include "ssd/ssd_behavior.h"
 #include "ssd/ssd_behavior_impl.h" // IWYU pragma: keep
 #include "ssd/ssd_delegate.h"
@@ -70,6 +71,22 @@ Handle *MultiCast::FindDelegate(const Handle *handle) {
   Handle *found = FindDelegateImpl(handle);
   static_cast<SystemCore *>(SoundCore::instance_)->unknown708.Unlock();
   return found;
+}
+
+void MultiCast::ExecuteDelegateImpl(unsigned long long argument1, unsigned long long argument2) const {
+  SystemCore *core = static_cast<SystemCore *>(SoundCore::instance_);
+  core->unknown708.Lock();
+  Handle *it = unknown00.unknown002();
+  while (it != unknown00.unknown003()) {
+    core->unknown9e0.unknown003(it);
+    it = List<Handle>::unknown004(it);
+  }
+  int count = core->unknown9e0.unknown08;
+  for (Handle **handle = core->unknown9e0.unknown10, **end = handle + count; handle != end; handle++) {
+    (*handle)->ExecuteDelegate(argument1, argument2);
+  }
+  core->unknown9e0.unknown08 = 0;
+  static_cast<SystemCore *>(SoundCore::instance_)->unknown708.Unlock();
 }
 
 } // namespace Delegate

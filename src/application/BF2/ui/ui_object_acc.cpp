@@ -11,6 +11,7 @@
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
+#include "ui/font/ui_font_manager.h"
 #include "ui/layout/ui_layout_data.h"
 #include "ui/object/ui_image_object.h"
 #include "ui/object/ui_layout_object.h"
@@ -575,6 +576,16 @@ f32 UIObjectAcc::getSlopeRot() const {
     rot = textObject->getSlopeRot() * mm::RAD_TO_DEG;
   }
   return rot;
+}
+
+void UIObjectAcc::setTextFacePattern(const char *name) {
+  UITextObject *textObject = castIfValid<UITextObject>(unknown08);
+  if (textObject != nullptr && isValid() && name != nullptr) {
+    u32 index;
+    if (UIFontManager::get()->findFacePattern(name, index)) {
+      textObject->setTextFacePattern(index);
+    }
+  }
 }
 
 void UIObjectAcc::setTextFacePattern(u32 index) {

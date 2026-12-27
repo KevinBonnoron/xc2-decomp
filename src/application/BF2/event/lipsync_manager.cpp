@@ -73,14 +73,7 @@ f32 LipsyncManager::getFrameMax() const {
 }
 
 void LipsyncManager::setEvent(const char *name) {
-  LipsyncRes *res = nullptr;
-  for (size_t i = 0; i < unknown18.size(); i++) {
-    if (__builtin_strcmp(name, unknown18[i]->getName()) == 0) {
-      res = unknown18[i];
-      break;
-    }
-  }
-  m_lipsyncRes = res;
+  m_lipsyncRes = searchRes(name);
   setFlag(FLAG_UNKNOWN_0, m_lipsyncRes != nullptr);
 }
 

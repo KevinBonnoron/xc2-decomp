@@ -2,6 +2,7 @@
 
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
+#include "fw/fw_coli_check.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/field/gf_field_lod.h"
@@ -14,7 +15,9 @@
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_map_obj.h"
 #include "gmk/gmk_set.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/vector.h"
 #include "scn/scn_obj_acc.h"
 
@@ -91,9 +94,7 @@ void GmkMapGimmick::createGobInst() {
 
 void GmkMapGimmick::disposeGobInst() {
   if (unknown60 != gf::unknown020) {
-    unbindToGameObj(unknown60);
-    gf::GfObjUtil::destroy(unknown60);
-    unknown60 = gf::unknown020;
+    unknown098(unknown60);
   }
 }
 
@@ -164,11 +165,14 @@ void GmkMapGimmick::create(const CreateInfo &info) {
   }
 }
 
+// Both conditions make the flag test of isNotSolved() themselves, one with a named condition and one with a temporary: with isNotSolved() in either of them,
+// or with the same form in both, seqUpdate is 167 instructions against 164 (its two inlined member loads are merged into one address).
 bool GmkMapGimmick::canPopGobInst() const {
   if (unknown60 != gf::unknown020) {
     return false;
   }
-  if (!isNotSolved()) {
+  GameFlagCond cond(1, getGameFlagId());
+  if (!cond.isMatch(0)) {
     return false;
   }
   if (!getBdatInfo()->isPopCondMatched()) {
@@ -189,7 +193,7 @@ bool GmkMapGimmick::canDepopGobInst() const {
   if (unknown60 == gf::unknown020) {
     return false;
   }
-  if (!isNotSolved()) {
+  if (!GameFlagCond(1, getGameFlagId()).isMatch(0)) {
     return true;
   }
   if (!getBdatInfo()->isPopCondMatched()) {
@@ -199,6 +203,63 @@ bool GmkMapGimmick::canDepopGobInst() const {
     return true;
   }
   return false;
+}
+
+void GmkMapGimmick::seqInit(f32) {
+  const BdatInfo *info = getBdatInfo();
+  if (info->unknown04 != 0) {
+    const AGmkBase *gmk = GmkManager::get()->findFirstGmkInstByBdatId(GMK_TYPE_MAP_OBJ, info->unknown04);
+    if (gmk == nullptr) {
+      gmk = GmkManager::get()->findFirstGmkInstByBdatId(GMK_TYPE_ROUTED_MAP_OBJ, info->unknown04);
+    }
+    if (gmk == nullptr) {
+      return;
+    }
+    GameFlagCond cond(1, getGameFlagId());
+    bool isMatched = cond.isMatch(0);
+    // The game writes the two flags of the map object found by id, also when the routed map object (0x50 handle) was found (0x710060e230).
+    const GmkMapObj *mapObj = static_cast<const GmkMapObj *>(gmk);
+    mapObj->unknown51 = true;
+    mapObj->unknown52 = isMatched;
+  }
+  const GmkSet *set = m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo().m_gmkSet;
+  if (set == nullptr || !set->m_createInfo.unknown24) {
+    validateLodState();
+  }
+  unknown50 = &GmkMapGimmick::seqUpdate;
+}
+
+// Repeats the body of gmk::isPointBehindGround (ruling 8): the call costs 275 against the inline threshold 275, so it is not inlined and
+// seqUpdate is 123 instructions against 164.
+// Forms of the function measured for a lower cost: a nested pair of members in ColiCheckConfig (270, no other site shows one), early return, flag, ternary, reference to the camera position
+// (all 275 or the standalone copy no longer matches). The constructor of ColiCheckConfig leaves the cost at 275.
+static bool unknown900(const mm::Vec3 &position) {
+  if (isCameraExist()) {
+    fw::TColiCheckResult<256> result;
+    result.clear();
+    mm::Vec3 start = getCameraPos();
+    fw::ColiCheckConfig config;
+    config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+    config.unknown10 = 0;
+    config.unknown04 = 0x80000020;
+    return fw::ColiCheck::testLineChara(result, start, position, config);
+  }
+  return false;
+}
+
+void GmkMapGimmick::seqUpdate(f32 deltaTime) {
+  if (isInterestPosExist()) {
+    if (canPopGobInst()) {
+      createGobInst();
+    } else if (canDepopGobInst()) {
+      disposeGobInst();
+    }
+  }
+  if (unknown60 != gf::unknown020 && !getBdatInfo()->unknown06) {
+    mm::Vec3 position = m_createBaseInfo.m_xform->unknown00;
+    position.y += 0.1f;
+    unknown68 = !unknown900(position);
+  }
 }
 
 bool GmkMapGimmickList::updateImmediate() {

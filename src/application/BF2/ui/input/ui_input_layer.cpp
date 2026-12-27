@@ -2,6 +2,10 @@
 
 namespace ui {
 
+UIInputLayer::UIInputLayer(u32 handle, u32 priority, const InputSetup &setup) : unknown0c(priority), unknown40(handle), unknown44(0), unknown48(-1), unknown4c(true), unknown1d8(nullptr) {
+  unknown50 = setup;
+}
+
 UIInputLayer::~UIInputLayer() {}
 
 void UIInputLayer::setupSelection(int index, u32 size) {

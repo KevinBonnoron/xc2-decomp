@@ -867,6 +867,25 @@ s64 GfAssetFiles::calcFileSize(GfFileIdx index) const {
   return 0;
 }
 
+bool GfAssetFiles::isExistSameAsset(const GfAssetFiles &other) const {
+  for (u32 i = 0; i < unknown50.size(); i++) {
+    AssetFile *file = unknown50[i];
+    if (file == nullptr) {
+      continue;
+    }
+    GfFileIdx index = file->unknown00;
+    if (isExistFile(index) != other.isExistFile(index)) {
+      return false;
+    }
+    if (isExistFile(index)) {
+      if (strcmp(getFileName(index).c_str(), other.getFileName(index).c_str()) != 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 void GfAssetPack::dispAssetLogForDebug() {}
 
 void GfAssetPack::setLoadComplete() {}

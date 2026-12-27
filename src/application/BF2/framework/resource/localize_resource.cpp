@@ -85,6 +85,27 @@ void LocalizeResource::update() {
   }
 }
 
+void LocalizeResource::makeLocalizeFilePath(mm::mtl::FixStr<128> &filePath, const mm::mtl::FixStr<16> &folder) {
+  mm::mtl::FixStr<128> name;
+  mm::mtl::FixStr<128> extension;
+  name = unknownd0;
+  int dot = name.unknown004('.');
+  name.eraseTail(name.length() - dot);
+  extension = unknownd0;
+  // The game loads both lengths and subtracts them (0x710019a3f0: ldr w8, [sp, #0x110]; ldur w9, [x29, #-0x38]) before the default constructor of the substring (strb wzr, [sp, #0x8]);
+  // computed inside the test the load of the name length comes after those stores.
+  int length = extension.length() - name.length();
+  mm::mtl::FixStr<128> suffix;
+  if (extension.length() != 0) {
+    if (length == -1) {
+      length = extension.length() - dot;
+    }
+    extension.unknown001(suffix, dot, length);
+  }
+  extension = suffix;
+  filePath.format("%s_%s%s", name.c_str(), folder.c_str(), extension.c_str());
+}
+
 bool LocalizeResource::OnFileEvent(ml::EventFileTh *event) {
   if (event == nullptr) {
     return false;

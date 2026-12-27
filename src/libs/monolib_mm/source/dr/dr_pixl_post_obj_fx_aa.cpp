@@ -1,4 +1,5 @@
 #include "dr/dr_pixl_post_obj_fx_aa.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
@@ -25,12 +26,7 @@ DrPixlPostObjFxAA::DrPixlPostObjFxAA(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPos
   resetColorBuff();
 }
 
-DrPixlPostObjFxAA::~DrPixlPostObjFxAA() {
-  if (m_drPixlRenderTarget != nullptr) {
-    delete m_drPixlRenderTarget;
-    m_drPixlRenderTarget = nullptr;
-  }
-}
+DrPixlPostObjFxAA::~DrPixlPostObjFxAA() { MTL_SAFE_DELETE(m_drPixlRenderTarget); }
 
 void DrPixlPostObjFxAA::releaseColorBuff() { m_drPixlRenderTarget->releaseTexture(); }
 
@@ -67,8 +63,8 @@ void DrPixlPostObjFxAA::calcScale() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("dep");
+  int sourceLocation = shader->unknown001()->getTextureLocation("s0");
+  int depthLocation = shader->unknown001()->getTextureLocation("dep");
   u32 rcpOffset = uniform.unknown001("fxaaRcpFrOpt");
   u32 aaOffset = uniform.unknown001("aaVal");
   u32 ratioOffset = uniform.unknown001("ratio");
@@ -97,10 +93,7 @@ void DrPixlPostObjFxAA::calcScale() {
   uniform.setF32SetVec4(aaOffset, vec);
   f32 depthHeight = static_cast<f32>(downDepth->unknownc0);
   f32 depthWidth = static_cast<f32>(downDepth->unknownbc);
-  vec[0] = (depthWidth - 1.0f) / depthWidth;
-  vec[1] = (depthHeight - 1.0f) / depthHeight;
-  vec[2] = 1.0f / (depthWidth + depthWidth);
-  vec[3] = 1.0f / (depthHeight + depthHeight);
+  unknown950(vec, depthWidth, depthHeight);
   uniform.setF32SetVec4(uvsclOffset, vec);
   vec[0] = 0.0f;
   vec[1] = viewWork->unknown180.rows[2][2];
@@ -128,7 +121,7 @@ void DrPixlPostObjFxAA::calcLuminosity() {
   DrShdDataObj *shader = shdList->getSelectShdObj(3);
   shdList->bindTriangleTex();
   shader->setupShader(0u);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   DrPixlRenderTarget *source = m_drPixlMan->unknown7f0->unknown138;
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 0);
@@ -152,8 +145,8 @@ void DrPixlPostObjFxAA::calcAA() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int sourceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
-  int texLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("tex");
+  int sourceLocation = shader->unknown001()->getTextureLocation("s0");
+  int texLocation = shader->unknown001()->getTextureLocation("tex");
   u32 rcpOffset = uniform.unknown001("fxaaRcpFrOpt");
   u32 aaOffset = uniform.unknown001("aaVal");
   u32 scaleOffset = uniform.unknown001("gScal");
@@ -161,10 +154,7 @@ void DrPixlPostObjFxAA::calcAA() {
   f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
   f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
   f32 vec[4];
-  vec[0] = (width - 1.0f) / width;
-  vec[1] = (height - 1.0f) / height;
-  vec[2] = 1.0f / (width + width);
-  vec[3] = 1.0f / (height + height);
+  unknown950(vec, width, height);
   uniform.setF32SetVec4(scaleOffset, vec);
   vec[0] = 1.0f / width;
   vec[1] = 1.0f / height;

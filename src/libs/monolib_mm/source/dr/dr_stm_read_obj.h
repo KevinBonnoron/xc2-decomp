@@ -1,24 +1,23 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "types.h"
 
 namespace ml {
 
 class DrCalcStmListObj;
 
-class DrStmReadObj {
+class DrStmReadObj : public unknown199<DrStmReadObj> {
 public:
-  DrStmReadObj() : unknown08(nullptr), unknown10(nullptr) {}
+  DrStmReadObj() : unknown199<DrStmReadObj>() {}
   virtual ~DrStmReadObj() {}
   virtual void release() = 0;
   virtual bool update() = 0;
   virtual u64 getAdder() = 0;
 
-  DrStmReadObj *unknown08; // Inferred role: previous object; original member name unknown.
-  DrStmReadObj *unknown10; // Inferred role: next object; original member name unknown.
-  u32 unknown18;           // Inferred role: read type; original member name unknown.
-  u32 unknown1c;           // Inferred role: flags; original member name unknown.
+  u32 unknown18; // Inferred role: read type; original member name unknown.
+  u32 unknown1c; // Inferred role: flags; original member name unknown.
 };
 
 static_assert(offsetof(DrStmReadObj, unknown18) == 0x18, "");

@@ -1,5 +1,6 @@
 #pragma once
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 
 namespace mm {
@@ -23,6 +24,8 @@ public:
     }
   }
 
+  // The assert line of the game (27).
+#line 26
   void set(unsigned int index) {
     MM_ASSERT(index < Size);
     mBits[wordIndex(index)] |= bit(index);
@@ -32,11 +35,7 @@ public:
 #line 168
   void set(unsigned int index, bool value) {
     MM_ASSERT(index < Size);
-    if (value) {
-      mBits[wordIndex(index)] |= bit(index);
-    } else {
-      mBits[wordIndex(index)] &= ~bit(index);
-    }
+    unknown008(wordIndex(index), bit(index), value);
   }
 
   // Inferred role: clears one bit; original name unknown. The assert line of the game (181).
@@ -57,13 +56,7 @@ public:
 #line 88
   void unknown006(unsigned int index, bool value) {
     MM_ASSERT(index < Size);
-    unsigned int word = wordIndex(index);
-    unsigned int mask = bit(index);
-    if (value) {
-      mBits[word] |= mask;
-    } else {
-      mBits[word] &= ~mask;
-    }
+    unknown008(wordIndex(index), bit(index), value);
   }
 
   // Inferred role: writes one bit when it differs from the value and tells whether it did; original name unknown.
@@ -89,10 +82,13 @@ public:
 
   // Inferred role: reads one bit; original name unknown. The assert line of the game (119), seen in gf::GfGameFlag::getLocal, gf::GfGameFlag::setLocal
   // (0x71002b8928) and gf::GfDataEvent::isWatchedEventFlag, tells it apart from test() (133).
+  // Word and mask are computed before the load, as in unknown006/unknown007 (gf::GfDataEvent::isWatchedEventFlag, 0x71002b14b8).
 #line 118
   bool unknown005(unsigned int index) const {
     MM_ASSERT(index < Size);
-    return (mBits[wordIndex(index)] & bit(index)) != 0;
+    unsigned int word = wordIndex(index);
+    unsigned int mask = bit(index);
+    return (mBits[word] & mask) != 0;
   }
 
   // The assert line of the game (133).
@@ -106,10 +102,73 @@ public:
     return (bit(index) & mBits[0]) != 0;
   }
 
+  // Inferred role: tells whether any bit is set; original name unknown. The game keeps the loop over a single word (gf::GfMenuReference::isPartyStatusLock, 0x71003cd7f8,
+  // 18 instructions): with `i++` clang folds it (12), whatever the condition.
+  bool unknown009() const {
+    for (unsigned int i = 0; i != unknown003; i = mm::min(i + 1, static_cast<unsigned int>(unknown003))) {
+      if (unknown001(i) != 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Inferred role: sets one bit without the range check; original name unknown (btl::EffectObject::UpdateHit, 0x710007f168).
+  void unknown011(unsigned int index) {
+    unsigned int word = wordIndex(index);
+    unsigned int mask = 1u << (index & 31);
+    mBits[word] |= mask;
+  }
+
+  // Inferred role: walks the bits in order and keeps the current word; original name unknown (btl::EffectObject::UpdateHit, 0x710007f168).
+  class const_iterator {
+  public:
+    const_iterator(const unsigned int *words) : m_words(words), m_index(0), m_word(words[0]), m_mask(1) {}
+
+    bool operator*() const { return (m_word & m_mask) != 0; }
+    const_iterator &operator++() {
+      if (m_mask == 0x80000000) {
+        m_word = m_words[++m_index];
+        m_mask = 1;
+      } else {
+        m_mask <<= 1;
+      }
+      return *this;
+    }
+
+  private:
+    const unsigned int *m_words;
+    int m_index;
+    unsigned int m_word;
+    unsigned int m_mask;
+  };
+
+  const_iterator begin() const {
+    const_iterator it(mBits);
+    return it;
+  }
+
   // Inferred role: one word of the bits; original name unknown.
   unsigned int unknown001(unsigned int word) const { return mBits[word]; }
 
+  // Inferred role: writes one bit; original name unknown. The assert line of the game (104), seen in gf::GfMenuReference::setPartyStatusLock.
+#line 103
+  void unknown010(unsigned int index, bool value) {
+    MM_ASSERT(index < Size);
+    unknown008(wordIndex(index), bit(index), value);
+  }
+
 private:
+  // Inferred role: update the selected word; original name unknown. Both writers compute the word and mask before the load
+  // (GfObjUtil::setFlag and FixedObjectAllocator<MemManager::Region, 512>::deallocate at 0x710077f574).
+  void unknown008(unsigned int word, unsigned int mask, bool value) {
+    if (value) {
+      mBits[word] |= mask;
+    } else {
+      mBits[word] &= ~mask;
+    }
+  }
+
   static const unsigned int unknown003 = (Size + 31) / 32; // Inferred role: number of 32-bit words holding the bits; original name unknown.
 
   static unsigned int wordIndex(unsigned int index) { return unknown003 > 1 ? index >> 5 : 0; }

@@ -144,6 +144,7 @@ public:
   ~GfObjManager();
   static void build(const GfSetupParam &param);
   static void destroy();
+  void initialize(const GfSetupParam &param);
   void finalize();
   void update(const fw::UpdateInfo &info);
   void postUpdate(const fw::UpdateInfo &info);
@@ -167,7 +168,7 @@ public:
   void loadedMultiBind(GF_OBJ_HANDLE *handle, u32 uniqId);
   void unloadedMultiBind(GF_OBJ_HANDLE *handle, u32 uniqId);
   void addDestroyObj(GF_OBJ_HANDLE *handle, bool isImmediate);
-  void destroyAssetObj(GF_OBJ_HANDLE *handle);
+  bool destroyAssetObj(GF_OBJ_HANDLE *handle);
   void addApplyParam(GF_OBJ_HANDLE *handle);
   bool isSuspendUpdate() const;
   bool hasReloadObjForDebug();

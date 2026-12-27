@@ -62,6 +62,9 @@ public:
   const TarAxis &getTarAxis() const { return m_tarAxis; }
 
 private:
+  // Inferred helper: stores the tar axis of the key unknown4e4 and tells the hands (the tail of the three branches of OnManiSetTar); original name unknown.
+  void unknown001(const TarAxis &axis);
+
   CamObj *m_camObj; // Inferred role: cam object; original member name unknown.
   u32 unknown70;    // Inferred role: id; original member name unknown.
   u8 _74[0x80 - 0x74];

@@ -1,4 +1,5 @@
 #include "ml/thread.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -104,6 +105,12 @@ void ThreadNx::threadCallback(void *param) {
   thread->unknown260 = STATE_UNKNOWN_2;
 }
 
+ThreadNx::~ThreadNx() {
+  unknown1e8.finalize();
+  unknown001();
+  MTL_SAFE_FREE(unknown248);
+}
+
 bool ThreadNx::isSuspended() const { return false; }
 
 bool ThreadNx::isTerminated() {
@@ -114,10 +121,7 @@ bool ThreadNx::isTerminated() {
 }
 
 s32 ThreadNx::exitThread() {
-  if (m_handle != nullptr) {
-    nn::os::DestroyThread(m_handle);
-    m_handle = nullptr;
-  }
+  unknown001();
   unknown260 = STATE_UNKNOWN_2;
   return 0;
 }

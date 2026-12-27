@@ -18,11 +18,13 @@ class CGLibTriUniformArray;
 } // namespace grlib
 
 namespace ml {
+class DrCalcClipMan;
 class DrCalcViewWork;
 class DrMdoCtlSeamInstMap;
 class DrPixlShadowCacheObj;
 class DrPixlShadowObj;
 class DrResMdoPntAlphaMan;
+struct MdsPosKeepData;
 class DrResMdoPos;
 class DrResMdoSeamParmRead;
 struct MdoArgSeamUpdate;
@@ -45,7 +47,7 @@ struct MdsSeamInstMapHead {
   u32 unknown1c; // Inferred role: offset of the vertex data; original member name unknown.
   u32 unknown20; // Inferred role: offset of the texture entries; original member name unknown.
   s32 unknown24; // Inferred role: texture entry count; original member name unknown.
-  u8 _28[0x2c - 0x28];
+  u32 unknown28; // Inferred role: offset of the vertex index per mdl entry (0xffff for the vertex of the instance map); original member name unknown.
   s32 unknown2c; // Inferred role: model count; original member name unknown.
   u8 _30[0x38 - 0x30];
   u32 unknown38; // Inferred role: offset of the etc position entries; original member name unknown.
@@ -54,7 +56,8 @@ struct MdsSeamInstMapHead {
   u32 unknown44; // Inferred role: offset of the shader data; original member name unknown.
   u32 unknown48; // Inferred role: offset of the texture list indices (u16); original member name unknown.
   s32 unknown4c; // Inferred role: texture list index count; original member name unknown.
-  u8 _50[0x58 - 0x50];
+  u8 _50[0x54 - 0x50];
+  u32 unknown54; // Inferred role: offset of the read off collision box table (callReadOffColiTest); original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamInstMapHead, unknown18) == 0x18, "");
@@ -94,10 +97,12 @@ static_assert(offsetof(unknown401, unknown06) == 0x06, "");
 static_assert(sizeof(unknown401) == 0x08, "");
 
 struct MdoArgSeamInst {
-  s32 unknown00; // Inferred role: alpha; original member name unknown.
-  u8 _04[0x10 - 0x04];
+  s32 unknown00;                            // Inferred role: alpha; original member name unknown.
+  bool unknown04;                           // Inferred role: lod tree render; original member name unknown.
+  f32 unknown08;                            // Inferred role: lod distance; original member name unknown.
+  f32 unknown0c;                            // Inferred role: squared far render distance; original member name unknown.
   DrResMdoInstAnmObj *m_drResMdoInstAnmObj; // Inferred role: inst anm object; original member name unknown.
-  u8 _18[0x20 - 0x18];
+  DrCalcClipMan *m_drCalcClipMan;           // Inferred role: clip manager; original member name unknown.
 };
 
 static_assert(offsetof(MdoArgSeamInst, m_drResMdoInstAnmObj) == 0x10, "");
@@ -107,20 +112,23 @@ class DrResMdoSeamWrkInst : public unknown133<DrResMdoSeamWrkInst> {
 public:
   // Inferred role: model info of the instance map; original type name unknown.
   struct unknown002 {
-    u16 unknown00; // Inferred role: instance count of the model info; original member name unknown.
-    u16 unknown02; // Inferred role: first instance of the range that is drawn, the instances before it are skipped; original member name unknown.
-    u16 unknown04; // Inferred role: instance count of the last ranges; original member name unknown.
-    u16 unknown06; // Inferred role: instance count of the last range; original member name unknown.
-    u16 unknown08; // Inferred role: flags, bit 0 sets up the depth stencil of the z pre pass; original member name unknown.
-    u8 _0a[0x0c - 0x0a];
-    u16 unknown0c; // Inferred role: mdl entry index; original member name unknown.
-    u16 unknown0e; // Inferred role: vertex index, 0xffff for the vertex of the instance map; original member name unknown.
-    u8 _10[0x14 - 0x10];
+    u16 unknown00;         // Inferred role: instance count of the model info; original member name unknown.
+    u16 unknown02;         // Inferred role: first instance of the range that is drawn, the instances before it are skipped; original member name unknown.
+    u16 unknown04;         // Inferred role: instance count of the last ranges; original member name unknown.
+    u16 unknown06;         // Inferred role: instance count of the last range; original member name unknown.
+    u16 unknown08;         // Inferred role: flags, bit 0 sets up the depth stencil of the z pre pass; original member name unknown.
+    u16 unknown0a;         // Inferred role: storage buffer index; original member name unknown.
+    u16 unknown0c;         // Inferred role: mdl entry index; original member name unknown.
+    u16 unknown0e;         // Inferred role: vertex index, 0xffff for the vertex of the instance map; original member name unknown.
+    u16 unknown10;         // Inferred role: etc uniform index offset; original member name unknown.
+    u16 unknown12;         // Inferred role: etc uniform index of the instance range; original member name unknown.
     u32 unknown14;         // Inferred role: vertex offset of the instances; original member name unknown.
     unknown002 *unknown18; // Inferred role: next model info of the occlusion list; original member name unknown.
   };
 
   DrResMdoSeamWrkInst();
+  static f32 SEAM_INSTMAP_READ_ADD_CHECK;
+  static f32 SEAM_INSTMAP_READ_IN_CHECK;
   virtual ~DrResMdoSeamWrkInst();
   void release();
   void releaseCache(DrMdoCtlSeamInstMap *ctl);
@@ -137,6 +145,7 @@ public:
   void calcCacheInfo();
   void beginRenderList(u16 *textureFlags);
   void seachRenderMdlList(MdoArgSeamUpdate &update);
+  void createRenderList(MdoArgSeamUpdate &arg);
   void seachReadMdlList(u16 *vertexTbl, u16 *textureTbl, DrResMdoSeamVertex *seamVertex, DrResMdoSeamTexture *seamTexture, DrMdoCtlSeamInstMap *ctl);
   void seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex *seamVertex, u16 *textureTbl, DrResMdoSeamTexture *seamTexture, DrResMdoSeamParmRead *parmRead, const MdsSeamOfsTexTblData *table,
                           bool isHeight);
@@ -147,7 +156,7 @@ public:
   bool chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg);
   bool objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos, const MdoArgSeamInst &arg);
   bool clipRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg);
-  void linkRenderMdlList(u32 index, MdoArgSeamInst &arg);
+  bool linkRenderMdlList(u32 index, MdoArgSeamInst &arg);
   void linkReadMdl();
   bool linkShadowRenderMdl(u32 index, DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl, f32 range);
   bool seachShadowInstMapRenderChild(DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl, const MdsPosRangeTreeData *tree);
@@ -161,6 +170,7 @@ public:
   bool seachShadowInstMapRender(DrPixlShadowCacheObj &cache, DrMdoCtlSeamInstMap *ctl);
   void seachDefShadowInstMapRender(DrPixlShadowObj *shadow, DrMdoCtlSeamInstMap *ctl);
   void occRender();
+  void renderShadowPosAnime(DrMdoCtlSeamInstMap *ctl, DrResMdoInstAnmObj *anm, u32 index);
 
   const unknown721 *unknown18;                    // Inferred role: instance map entry; original member name unknown.
   const MdsSeamInstMapHead *m_mdsSeamInstMapHead; // Inferred role: instance map header; original member name unknown.
@@ -177,7 +187,7 @@ public:
   u32 unknown70; // Inferred role: position model count; original member name unknown.
   u32 unknown74; // Inferred role: render count; original member name unknown.
   u32 unknown78; // Inferred role: unknown, cleared by setupWork; original member name unknown.
-  u32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
+  s32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
   f32 unknown80; // Inferred role: shadow check range; original member name unknown.
   s32 unknown84; // Inferred role: memory size; original member name unknown.
   s16 unknown88; // Inferred role: read count; original member name unknown.
@@ -217,13 +227,11 @@ public:
   u32 unknown158;                             // Inferred role: shadow cache flags; original member name unknown.
   u8 _15c[0x160 - 0x15c];
   DrResMdoPos **unknown160[3];                // Inferred role: render list heads per mdl entry, one list per render type; original member name unknown.
-  DrResMdoPos **unknown178;                   // Inferred role: allocated array per mdl entry, same kind as unknown160; original member name unknown.
-  DrResMdoPos **unknown180;                   // Inferred role: allocated array per mdl entry, same kind as unknown160; original member name unknown.
-  DrResMdoPos **unknown188;                   // Inferred role: allocated array per mdl entry, same kind as unknown160; original member name unknown.
+  DrResMdoPos **unknown178[3];                // Inferred role: render list tails per mdl entry, one list per render type; original member name unknown.
   u16 *unknown190;                            // Inferred role: allocated array of 2 bytes per mdl entry; original member name unknown.
   DrResMdoPntAlphaMan *m_drResMdoPntAlphaMan; // Inferred role: point alpha manager; original member name unknown.
   unknown002 *unknown1a0;                     // Inferred role: model infos; original member name unknown.
-  void *unknown1a8;                           // Inferred role: allocated array of 8 bytes per mdl entry; original member name unknown.
+  unknown002 **unknown1a8;                    // Inferred role: allocated array of 8 bytes per mdl entry, the model infos of the shadow cache render; original member name unknown.
   unknown002 *unknown1b0;                     // Inferred role: head of the occlusion model info list, cleared by the constructor; original member name unknown.
   unknown002 *unknown1b8;                     // Inferred role: tail of the occlusion model info list, cleared by the constructor; original member name unknown.
   DrCalcViewWork *unknown1c0;                 // Inferred role: view work of the calc man, set by setupWork; original member name unknown.

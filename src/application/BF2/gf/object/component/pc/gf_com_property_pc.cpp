@@ -1,19 +1,32 @@
 #include "gf/object/component/pc/gf_com_property_pc.h"
 
+#include <float.h>
 #include <math.h>
 
+#include "anm/anm_qs_transform.h"
+#include "framework/coli/coli_object.h"
 #include "framework/message/message_object.h"
 #include "framework/object/component_object.h"
 #include "framework/object/updatable_object.h"
 #include "framework/reference_frame.h"
+#include "fw/fw_camera.h"
+#include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
+#include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/gf_component.h"
 #include "gf/object/component/pc/gf_pc_agent.h" // IWYU pragma: keep
 #include "gf/object/component/pc/param/gf_pc_param.h"
+#include "gf/object/component/pc/plugin/gf_pc_attach_plugin.h"
+#include "gf/object/component/property/gf_env_property.h"
+#include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_property.h"
+#include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h" // IWYU pragma: keep
@@ -22,13 +35,11 @@ namespace gf {
 
 GfComPropertyPc::GfComPropertyPc()
     : unknown38(0xffffffff), unknown3c(0), unknown40(0.0f), unknown50(mm::Vec3::zero), unknown60(), unknown6c(), unknown80(mm::Vec3::zero), unknown90(0.0f), unknown94(0.0f), unknownc0(0.0f),
-      unknownd0(mm::Vec3::zero), unknowne0(mm::Vec3::zero), unknownf0(0.0f), unknown100(mm::Vec3::zero), unknown110_0(false), unknown110_1(false), unknown110_2(false), unknown110_3(false),
-      unknown110_4(false), unknown110_5(false), unknown110_6(false), unknown110_7(false), unknown111_0(false), unknown111_1(false), unknown111_2(false), unknown111_3(false), unknown111_4(false),
-      unknown111_5(false), unknown111_6(false), unknown111_7(false), unknown112_0(false), unknown112_1(0), unknown113_2(false), unknown113_3(0), unknown113_7(false), unknown114(0), unknown118(0.0f),
-      unknown11c(0.0f), unknown120(0), unknown150(0), unknown1c0(mm::Vec3::zero), unknown1d0(mm::Vec3::zero), unknown1e0(mm::Vec3::zero), unknown1f0(mm::Vec3::zero), unknown200(mm::Vec3::zero),
-      unknown210(mm::Vec3::zero), unknown220(mm::Vec3::zero), unknown230(mm::Vec3::zero), unknown240(mm::Vec3::zero), unknown250(mm::Vec3::zero), unknown260(mm::Vec3::zero),
-      unknown270(mm::Vec3::zero), unknown280(mm::Vec3::zero), unknown290(mm::Vec3::zero), unknown2a0(mm::Vec3::zero), unknown2b0(mm::Vec3::zero), unknown2c0(mm::Vec3::zero),
-      unknown2d0(mm::Vec3::zero), unknown2e0(mm::Vec3::zero), unknown2f0(0.0f), unknown2f4(0.0f), unknown2f8(0.0f) {
+      unknownd0(mm::Vec3::zero), unknowne0(mm::Vec3::zero), unknownf0(0.0f), unknown100(mm::Vec3::zero), unknown110(), unknown114(0), unknown118(0.0f), unknown11c(0.0f), unknown120(0), unknown150(0),
+      unknown1c0(mm::Vec3::zero), unknown1d0(mm::Vec3::zero), unknown1e0(mm::Vec3::zero), unknown1f0(mm::Vec3::zero), unknown200(mm::Vec3::zero), unknown210(mm::Vec3::zero),
+      unknown220(mm::Vec3::zero), unknown230(mm::Vec3::zero), unknown240(mm::Vec3::zero), unknown250(mm::Vec3::zero), unknown260(mm::Vec3::zero), unknown270(mm::Vec3::zero),
+      unknown280(mm::Vec3::zero), unknown290(mm::Vec3::zero), unknown2a0(mm::Vec3::zero), unknown2b0(mm::Vec3::zero), unknown2c0(mm::Vec3::zero), unknown2d0(mm::Vec3::zero),
+      unknown2e0(mm::Vec3::zero), unknown2f0(0.0f), unknown2f4(0.0f), unknown2f8(0.0f) {
   m_locomotion.unknown00 = mm::Vec3::zero;
   m_locomotion.unknown10 = mm::Quat::identity;
 }
@@ -46,7 +57,7 @@ bool GfComPropertyPc::existInputXY() const {
 const mm::mtl::RTTI *GfComPropertyPc::getRTTI() const { return &m_rtti; }
 
 f32 GfComPropertyPc::getGravity() const {
-  if (!unknown110_3) {
+  if (!unknown110.unknown110_3) {
     return 0.0f;
   }
 
@@ -55,15 +66,78 @@ f32 GfComPropertyPc::getGravity() const {
 
 const fw::Transform &GfComPropertyPc::getLocomotion() const {
   static const fw::Transform unknown014 = {mm::Vec3::zero, mm::Quat::identity}; // Inferred role: identity; original name unknown.
-  const fw::Transform &locomotion = unknown110_2 ? m_locomotion : unknown014;
+  const fw::Transform &locomotion = unknown110.unknown110_2 ? m_locomotion : unknown014;
   return locomotion;
+}
+
+void GfComPropertyPc::setup(const SetupInfo &info) {
+  unknown38 = info.unknown00;
+  unknown3c = info.unknown04;
+  unknown40 = info.unknown08;
+  resetInput();
+  if (info.unknown0c) {
+    unknown110.unknown113_7 = true;
+  } else {
+    unknown110.unknown113_7 = false;
+  }
+  if (info.unknown0c) {
+    unknown110.unknown111_6 = true;
+  } else {
+    unknown110.unknown111_6 = false;
+  }
+  unknown110.unknown110_3 = true;
+  unknown110.unknown110_4 = true;
+  unknown110.unknown111_0 = true;
+  if (unknown38 == 0) {
+    unknown110.unknown111_2 = true;
+  } else {
+    unknown110.unknown111_2 = false;
+  }
+
+  const fw::ReferenceFrame *frame = unknown08->getComponent<GfComTransform>()->unknown001().operator->();
+  unknown160 = frame->unknown40;
+  unknown180 = unknown160;
+  syncDirection();
+
+  {
+    mm::Mat44 view;
+    view.unknown030(mm::Vec3(0.0f, 5.0f, 20.0f), mm::Vec3::zero, 0.0f);
+    setViewMtx(view);
+  }
+  updateWorldDirs();
+  if (unknown40 > FLT_EPSILON) {
+    mm::Vec3 head = unknown1e0 * unknown40;
+    head += unknown160.unknown00;
+    unknown50 = head;
+  }
+  resetParams();
+
+  {
+    DataParamAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
+    unknown2f0 = static_cast<u16>(acc.getChestHeight()) * 0.01f;
+    unknown2f4 = (unknown2f0 + unknown2f0) / 3.0f;
+    unknown2f8 = static_cast<u16>(acc.getLandingHeight()) * 0.01f;
+  }
+
+  m_propertyField.setup(*this);
+  m_battleProperty.setup(*this);
+  getEnvSensor()->unknown021(m_propertyField.getWallHeightOffset());
+
+  MsgObjectFlushProperty message;
+  procMsgObjectFlushProperty(static_cast<GfObj *>(unknown08), message);
+}
+
+void GfComPropertyPc::setLocomotion(const anm::QsTransform &locomotion) {
+  m_locomotion.unknown00 = mm::Vec3(locomotion.unknown00.x, locomotion.unknown00.y, locomotion.unknown00.z);
+  m_locomotion.unknown10 = locomotion.unknown10;
+  unknown110.unknown110_2 = true;
 }
 
 void GfComPropertyPc::setPadControl(bool padControl) {
   if (padControl) {
-    unknown111_2 = true;
+    unknown110.unknown111_2 = true;
   } else {
-    unknown111_2 = false;
+    unknown110.unknown111_2 = false;
   }
 
   resetParams();
@@ -73,7 +147,7 @@ void GfComPropertyPc::setPadControl(bool padControl) {
 void GfComPropertyPc::resetParams() {
   fw::ParamManager *manager = fw::ParamManager::get();
   unknown300 = manager->unknown408[13];
-  if (unknown111_2) {
+  if (unknown110.unknown111_2) {
     m_propertyField.unknown08 = manager->unknown408[14];
   } else {
     m_propertyField.unknown08 = manager->unknown408[15];
@@ -87,6 +161,81 @@ void GfComPropertyPc::cleanup() {
   unknown300 = nullptr;
   unknown38 = 0xffffffff;
   unknown3c = 0;
+}
+
+void GfComPropertyPc::procMsgObjectFlushProperty(fw::MessageObject *sender, MsgObjectFlushProperty &message) {
+  GfObjProperty *property = GfObjUtil::getProperty(static_cast<GfObj *>(unknown08)->unknownf8);
+  unknown070 *move = property->unknown18;
+  if (move != nullptr) {
+    move->unknown10 = unknown160;
+    GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+    if (transform != nullptr) {
+      fw::ReferenceFrame *frame = transform->unknown001().get();
+      if (frame != nullptr) {
+        move->unknown30 = frame->unknown40;
+      }
+    }
+    move->unknown7d = unknown110.unknown110_4;
+    const EnviromentSensor &sensor = *getEnvSensor();
+    const EnviromentSensor::GroundInfo *ground = sensor.unknown007();
+    if (move->unknown7d && sensor.unknown24_0) {
+      move->unknown70 = ground->unknown00.y;
+      move->unknown50 = ground->unknown10;
+    }
+    if (unknown110.unknown111_3) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_6;
+    } else if (unknown110.unknown110_5) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_2;
+    } else if (m_propertyField.unknown10_4) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_3;
+    } else if (m_propertyField.unknown11_1) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_1;
+    } else if (m_propertyField.unknown11_2) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_4;
+    } else if (m_propertyField.unknown11_3) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_5;
+    } else if (unknown110.unknown110_1 && m_battleProperty.unknown17) {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_1;
+    } else {
+      move->unknown00 = PROPERTY_MOVE_UNKNOWN_0;
+    }
+    move->unknown7f = !unknown80.unknown003() || !(fabsf(unknown90) <= FLT_EPSILON) || !(fabsf(unknown94) <= FLT_EPSILON) || !m_locomotion.unknown00.unknown003() ||
+                      !m_locomotion.unknown10.unknown003() || !(fabsf(unknownc0) <= FLT_EPSILON);
+    move->unknown80 = unknown120 == 1;
+    const GfEnvProperty *env = unknown28.get();
+    if (env != nullptr) {
+      const GfEnvProperty::unknown002 *sample = env->unknown004(0);
+      move->unknownb0 = sample != nullptr ? sample->unknown34 : 0;
+      if (env->unknown2d0 & 1) {
+        move->unknownb4 = env->unknown280.unknown38;
+        move->unknown74 = env->unknown280.unknown00;
+        move->unknown78 = env->unknown280.unknown34;
+      } else {
+        move->unknownb4 = 1;
+        move->unknown74 = 0.0f;
+        move->unknown78 = 0.0f;
+      }
+    }
+    move->unknownb8 = unknown2f0;
+    move->m_GF_OBJ_HANDLE = unknown020;
+    const GfComBehavior *behavior = unknown08->getComponent<GfComBehavior>();
+    if (behavior != nullptr) {
+      pc::AttachPlugin *attach = behavior->unknown001<pc::AttachPlugin>(12);
+      if (attach != nullptr) {
+        move->m_GF_OBJ_HANDLE = attach->m_GF_OBJ_HANDLE;
+      }
+    }
+    move->unknownc8 = unknownc0;
+  }
+  if (property->unknown10 != nullptr) {
+    property->unknown10->unknown30 = unknown110.unknown110_1;
+  }
+  if (unknown110.unknown110_0) {
+    m_propertyField.recieveMessage(*this, sender, message);
+  }
+  if (unknown110.unknown110_1) {
+    m_battleProperty.recieveMessage(*this, sender, message);
+  }
 }
 
 void GfComPropertyPc::writeBack() {
@@ -106,16 +255,16 @@ void GfComPropertyPc::procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObj
 
 void GfComPropertyPc::updateWorldDirs() {
   unknown290 = mm::Vec3::unitY;
-  unknown2b0 = unknown250 - unknown290 * (unknown250.x * unknown290.x + unknown250.y * unknown290.y + unknown250.z * unknown290.z);
+  unknown2b0 = unknown250 - unknown290 * unknown250.unknown005(unknown290);
   if (unknown2b0.unknown003()) {
-    unknown2b0 = unknown1e0 - unknown290 * (unknown1e0.x * unknown290.x + unknown1e0.y * unknown290.y + unknown1e0.z * unknown290.z);
+    unknown2b0 = unknown1e0 - unknown290 * unknown1e0.unknown005(unknown290);
   }
   if (!unknown2b0.unknown003()) {
     unknown2b0.unknown001();
   }
-  unknown2d0 = unknown270 - unknown290 * (unknown270.x * unknown290.x + unknown270.y * unknown290.y + unknown270.z * unknown290.z);
+  unknown2d0 = unknown270 - unknown290 * unknown270.unknown005(unknown290);
   if (unknown2d0.unknown003()) {
-    unknown2d0 = unknown200 - unknown290 * (unknown200.x * unknown290.x + unknown200.y * unknown290.y + unknown200.z * unknown290.z);
+    unknown2d0 = unknown200 - unknown290 * unknown200.unknown005(unknown290);
   }
   if (!unknown2d0.unknown003()) {
     unknown2d0.unknown001();
@@ -123,6 +272,21 @@ void GfComPropertyPc::updateWorldDirs() {
   unknown2a0 = mm::Vec3(-unknown290.x, -unknown290.y, -unknown290.z);
   unknown2c0 = mm::Vec3(-unknown2b0.x, -unknown2b0.y, -unknown2b0.z);
   unknown2e0 = mm::Vec3(-unknown2d0.x, -unknown2d0.y, -unknown2d0.z);
+}
+
+// Inferred helper: row of a matrix as a vector; original name unknown.
+static mm::Vec3 unknown015(const mm::Mat44 &matrix, int row) { return mm::Vec3(matrix.rows[row][0], matrix.rows[row][1], matrix.rows[row][2]); }
+
+void GfComPropertyPc::setViewMtx(const mm::Mat44 &view) {
+  mm::Mat44 matrix(view);
+  matrix.unknown012();
+  unknown220 = unknown015(matrix, 3);
+  unknown270 = unknown015(matrix, 0);
+  unknown230 = unknown015(matrix, 1);
+  unknown260 = unknown015(matrix, 2);
+  unknown250 = unknown015(matrix, 2) * -1.0f;
+  unknown240 = unknown015(matrix, 1) * -1.0f;
+  unknown280 = unknown015(matrix, 0) * -1.0f;
 }
 
 void GfComPropertyPc::resetInput() {
@@ -155,9 +319,8 @@ void GfComPropertyPc::setInputDirPow(const mm::Vec3 &direction, f32 power) {
   axes.rows[2][3] = 0.0f;
   axes.rows[3][3] = 1.0f;
   mm::Mat44 inverse = axes.unknown003();
-  mm::Vec3 input(direction.x * inverse.rows[0][0] + direction.y * inverse.rows[1][0] + direction.z * inverse.rows[2][0] + inverse.rows[3][0],
-                 0.0f,
-                 direction.x * inverse.rows[0][2] + direction.y * inverse.rows[1][2] + direction.z * inverse.rows[2][2] + inverse.rows[3][2]);
+  mm::Vec3 input = inverse.unknown023(direction);
+  input.y = 0.0f;
   if (!input.unknown003()) {
     input.unknown001();
   }
@@ -198,10 +361,10 @@ bool GfComPropertyPc::recieveMessage(fw::MessageObject *sender, fw::Message &mes
     procMsgPcFieldNotifyChangePlayerID(sender, static_cast<MsgPcFieldNotifyChangePlayerID &>(message));
     return true;
   }
-  if (unknown110_0 && m_propertyField.recieveMessage(*this, sender, message)) {
+  if (unknown110.unknown110_0 && m_propertyField.recieveMessage(*this, sender, message)) {
     return true;
   }
-  if (unknown110_1 && m_battleProperty.recieveMessage(*this, sender, message)) {
+  if (unknown110.unknown110_1 && m_battleProperty.recieveMessage(*this, sender, message)) {
     return true;
   }
   return GfComProperty::recieveMessage(sender, message);
@@ -211,7 +374,98 @@ void GfComPropertyPc::procMsgActivateComponentDebugWindow(fw::MessageObject *sen
 
 void GfComPropertyPc::procMsgPcFieldNotifyChangePlayerID(fw::MessageObject *object, MsgPcFieldNotifyChangePlayerID &message) { unknown38 = message.playerId; }
 
-void GfComPropertyPc::procMsgPcFieldWarpCancel(fw::MessageObject *object, MsgPcFieldWarpCancel &message) { unknown113_2 = false; }
+void GfComPropertyPc::procMsgPcFieldWarpCancel(fw::MessageObject *object, MsgPcFieldWarpCancel &message) { unknown110.unknown113_2 = false; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the slip flag 0x20 of the ground is set for a pc with the attribute flag unknown110_4. Single user: GfComPropertyPc::flush (0x7100570610, 241 instructions). The same test written in
+// the caller gives 243 instructions or two differing blocks (about 20 forms).
+static bool isGroundFlagOn(bool isOn, const EnviromentSensor::GroundInfo *ground, bool isGround) {
+  if (!isGround || !isOn) {
+    return false;
+  }
+  return (ground->unknown30 & 0x20) != 0;
+}
+
+void GfComPropertyPc::flush() {
+  GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+  if (transform->unknown10->m_referenceFrame != nullptr) {
+    transform->unknown10->invalidateWorld();
+  }
+  const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();
+  unknown1a0 = unknown160;
+  unknown160 = world;
+  syncDirection();
+  m_locomotion.unknown00 = mm::Vec3::zero;
+  m_locomotion.unknown10 = mm::Quat::identity;
+  unknown110.unknown110_2 = false;
+
+  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
+  if (coli != nullptr) {
+    unknown041(coli->testAttribute(fw::COLI_ATRR_UNKNOWN_0));
+  }
+
+  const EnviromentSensor &sensor = *getEnvSensor();
+  bool isGround = sensor.unknown24_0;
+  const EnviromentSensor::GroundInfo *ground = isGround ? &sensor.m_verticalData : nullptr;
+  if (sensor.unknown24_1) {
+    unknown118 = sensor.m_verticalData.unknown70.unknown00;
+    f32 depth = unknown118 - unknown160.unknown00.y;
+    bool isInWater = false;
+    if (depth <= 0.0f) {
+      unknown114 = 0;
+    } else {
+      isInWater = true;
+      if (depth < unknown2f4) {
+        unknown114 = 1;
+      } else if (depth < unknown2f0 - 0.0001f) {
+        unknown114 = 2;
+      } else {
+        unknown114 = 3;
+      }
+    }
+    unknown11c = ground != nullptr ? unknown118 - ground->unknown00.y : FLT_MAX;
+    if (isInWater) {
+      if (sensor.m_verticalData.unknown70.unknown30 != fw::COLI_INVALID_DAMAGE_ID) {
+        unknown110.unknown111_5 = true;
+      } else {
+        unknown110.unknown111_5 = false;
+      }
+    } else {
+      unknown110.unknown111_5 = false;
+    }
+  } else {
+    unknown114 = 0;
+    unknown11c = 0.0f;
+  }
+  if (isGroundFlagOn(unknown110.unknown110_4, ground, isGround)) {
+    unknown110.unknown110_7 = true;
+  } else {
+    unknown110.unknown110_7 = false;
+  }
+
+  if (fw::CameraManager::get() != nullptr) {
+    setViewMtx(fw::CameraManager::get()->unknown20[0].unknown40);
+    updateWorldDirs();
+  }
+  if (unknown110.unknown110_0) {
+    m_propertyField.flush(*this);
+    m_propertyField.flushOwner(*this);
+  }
+  if (unknown110.unknown110_1) {
+    m_battleProperty.flush(*this);
+    m_battleProperty.flushOwner(*this);
+  }
+}
+
+void GfComPropertyPc::syncDirection() {
+  const mm::Quat &rotation = unknown160.unknown10;
+  rotation.unknown006(mm::Vec3::unitY, unknown1c0);
+  rotation.unknown006(mm::Vec3::unitZ, unknown1e0);
+  rotation.unknown006(mm::Vec3::unitX, unknown210);
+  unknown1f0 = -unknown1e0;
+  unknown1d0 = -unknown1c0;
+  unknown200 = -unknown210;
+}
 
 } // namespace gf
 

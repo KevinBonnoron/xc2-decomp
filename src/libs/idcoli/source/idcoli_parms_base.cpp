@@ -1,4 +1,5 @@
 #include "idcoli/idcoli.h"
+#include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_mat44.h"
 #include "types.h"
 
@@ -34,11 +35,11 @@ void IDColiParmsBase::clearState(ColiState state) {
   object->unknown18 &= ~(1 << state);
 }
 
-void IDColiParmsBase::setMaterialBit(u32 bit) { m_object->m_materialBit = bit; }
+void IDColiParmsBase::setMaterialBit(u32 bit) { m_object->m_materialData.m_materialBit = bit; }
 
-u32 IDColiParmsBase::getMaterialBit() const { return m_object->m_materialBit; }
+u32 IDColiParmsBase::getMaterialBit() const { return m_object->m_materialData.m_materialBit; }
 
-u32 *IDColiParmsBase::getMaterialData() { return &m_object->m_materialData; }
+unknown250 *IDColiParmsBase::getMaterialData() { return &m_object->m_materialData; }
 
 void IDColiParmsBase::setOffMaterialBit(u32 bit) { m_object->m_offMaterialBit = bit; }
 

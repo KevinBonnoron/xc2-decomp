@@ -76,14 +76,7 @@ public:
   static u32 thInitialize(void *argument, void *userData);
   static u32 thDestroy(void *argument, void *userData);
   // Inferred helper: position relative to the perspective position, transformed in place by the model matrix; original name unknown.
-  void unknown002(mm::Vec3 &result, const mm::Vec3 &position) const {
-    result = position - unknown160;
-    f32 x = result.x * unknownc0.rows[0][0] + result.y * unknownc0.rows[1][0] + result.z * unknownc0.rows[2][0] + unknownc0.rows[3][0];
-    f32 y = result.x * unknownc0.rows[0][1] + result.y * unknownc0.rows[1][1] + result.z * unknownc0.rows[2][1] + unknownc0.rows[3][1];
-    result.z = result.x * unknownc0.rows[0][2] + result.y * unknownc0.rows[1][2] + result.z * unknownc0.rows[2][2] + unknownc0.rows[3][2];
-    result.x = x;
-    result.y = y;
-  }
+  void unknown002(mm::Vec3 &result, const mm::Vec3 &position) const { unknownc0.unknown031(result, position - unknown160); }
 
   bool unknown219;      // Inferred role: unknown, cleared by the constructor; original member name unknown.
   mm::Col4 unknown21c;  // Inferred role: color, white by default; original member name unknown.

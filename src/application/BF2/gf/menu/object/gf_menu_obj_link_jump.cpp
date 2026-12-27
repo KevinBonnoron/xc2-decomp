@@ -9,14 +9,15 @@
 #include "gf/menu/list/gf_menu_enemy_list.h"
 #include "gf/menu/list/gf_menu_item_list.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h" // IWYU pragma: keep
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -53,27 +54,15 @@ void GfMenuObjLinkJump::initialize() {
 // __LINE__ must be 72 as in the original file: it is the line argument of operator new.
 #line 72
     RootListener *rootListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) RootListener(this);
-    rootListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, rootListener);
-    if (rootListener != nullptr) {
-      rootListener->release();
-    }
+    unknown172(root, rootListener);
 // __LINE__ must be 73 as in the original file: it is the line argument of operator new.
 #line 73
     CategoryListener *categoryListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CategoryListener(this);
-    categoryListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.searchChild("LAY_category_list"), categoryListener);
-    if (categoryListener != nullptr) {
-      categoryListener->release();
-    }
+    unknown179(root, "LAY_category_list", categoryListener);
 // __LINE__ must be 74 as in the original file: it is the line argument of operator new.
 #line 74
     NotifyListener *notifyListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NotifyListener(this);
-    notifyListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.searchChild("LAY_notify"), notifyListener);
-    if (notifyListener != nullptr) {
-      notifyListener->release();
-    }
+    unknown179(root, "LAY_notify", notifyListener);
     setupListObject(0);
     setupListObject(1);
     ui::UIObjectAcc(unknown18, "IMG_bg").setAlpha(0.5f);
@@ -136,9 +125,7 @@ void GfMenuObjLinkJump::setupListObject(u32 index) {
       list.setDisp(true);
       ui::UISelectObjList *objects;
       {
-        ui::UISelectObjList::CreateParam param;
-        param.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-        objects = ui::UISelectObjList::create(param);
+        objects = unknown185();
       }
       if (objects != nullptr) {
         objects->pickupObject(list.unknown10, "TXT_item%02d", 1);
@@ -178,11 +165,7 @@ void GfMenuObjLinkJump::setupListObject(u32 index) {
 // __LINE__ must be 680 as in the original file: it is the line argument of operator new.
 #line 680
       ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this, &unknown28[index]);
-      listener->addRef();
-      ui::UIEventManager::get()->registObjectListener(list.unknown10, listener);
-      if (listener != nullptr) {
-        listener->release();
-      }
+      unknown172(list, listener);
     }
   }
 }
@@ -269,4 +252,111 @@ void GfMenuObjLinkJump::ListListener::reciveEvent(const ui::EventData &event, u3
     break;
   }
 }
+
+// Ruling 3: the three blocks around the create and control parameters let their stack slots be shared; without them the frame is 240 bytes against the game's 224
+// (0x710047e4c8, measured 2026-12-12).
+void GfMenuObjLinkJump::CategoryListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    {
+      m_menuObjLinkJump->unknown68 = unknown185();
+    }
+    ui::UICtrlRevolveSelect::RevolveSetting setting;
+    setting.unknown00 = 360;
+    setting.unknown02 = 2;
+    setting.unknown0c = 100;
+    setting.unknown08 = mm::Pnt<s16>(640, -360);
+    setting.unknown04 = 0.25f;
+    setting.unknown10 = 0.5f;
+    setting.unknown28 = ui::CURVE_TYPE_SIN90;
+    setting.unknown18 = 0.0f;
+    m_menuObjLinkJump->unknown70 = ui::UICtrlRevolveSelect::create(acc.searchChild("LAY_main"), setting, m_menuObjLinkJump->unknown68);
+    m_menuObjLinkJump->unknown70->setupEventHanding(acc.unknown10, 1);
+    acc.setDisp(false);
+    break;
+  }
+  case 6: {
+    int category = event.unknown08;
+    m_menuObjLinkJump->changeCategory(category);
+    break;
+  }
+  case 14:
+    if (ui::UICtrlObject::getEventCtrlObjID(event) == 1) {
+      m_menuObjLinkJump->listenerCategorySelect(event);
+    }
+    break;
+  case GfMenuTypes::unknown003_33: {
+    if (m_menuObjLinkJump->unknown70->isMoving()) {
+      ui::UIObjectListener::reciveEvent(event, handle);
+      break;
+    }
+    if (m_menuObjLinkJump->unknown78) {
+      break;
+    }
+    ui::UISelectObjList *categories = m_menuObjLinkJump->unknown68;
+    categories->clear();
+    int index = -1;
+    for (int i = 0; i < 2; i++) {
+      if (m_menuObjLinkJump->unknown28[i].unknown08->getSize() != 0) {
+        if (index == -1) {
+          index = i;
+        }
+        categories->addContents(m_menuObjLinkJump->unknown28[i].unknown00);
+      } else {
+        ui::UIObjectAcc(m_menuObjLinkJump->unknown28[i].unknown00).setDisp(false);
+      }
+    }
+    categories->setIndex(0);
+    GfMenuObject::setupInputSelectionFromList(acc.unknown10, *categories);
+    m_menuObjLinkJump->unknown70->moveCenterOffset(mm::Pnt<s16>(0, 720), true);
+    m_menuObjLinkJump->changeCategory(index);
+    m_menuObjLinkJump->unknown78 = true;
+    acc.setDisp(true);
+    acc.setDispChild(true, "LAY_main");
+    {
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown005(4, 0.5f);
+      param.unknown3c = 0.5f;
+      GfMenuObjUtil::startCtrl(acc.searchChild("IMG_bg"), param, nullptr);
+    }
+    ui::UIObjectAcc category(acc.unknown10);
+    if (category.isValid()) {
+      ui::UIObjectAcc main(acc.unknown10, "LAY_main");
+      if (main.isValid()) {
+        GfMenuObject::disableInput(category.unknown10);
+        GfMenuObject::disableInput(main.unknown10);
+      }
+    }
+    break;
+  }
+  case 8:
+    if (m_menuObjLinkJump->unknown70->isMoving()) {
+      ui::UIObjectListener::reciveEvent(event, handle);
+      break;
+    }
+    if (event.unknown0c == 2 && m_menuObjLinkJump->unknown78) {
+      m_menuObjLinkJump->unknown70->moveCenterOffset(mm::Pnt<s16>(0, 0), true);
+      m_menuObjLinkJump->unknown78 = false;
+      {
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown005(2, 0.5f);
+        GfMenuObjUtil::startCtrl(acc.searchChild("IMG_bg"), param, nullptr);
+      }
+      ui::UIObjectAcc category(acc.unknown10);
+      if (category.isValid()) {
+        ui::UIObjectAcc main(acc.unknown10, "LAY_main");
+        if (main.isValid()) {
+          GfMenuObject::disableInput(category.unknown10);
+          GfMenuObject::disableInput(main.unknown10);
+        }
+      }
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
 } // namespace gf

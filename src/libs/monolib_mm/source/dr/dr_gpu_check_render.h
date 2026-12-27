@@ -8,6 +8,10 @@ namespace grlib {
 class CGLibVtxInstans;
 } // namespace grlib
 
+namespace mm {
+struct Vec4;
+} // namespace mm
+
 namespace ml {
 
 class DrCalcViewWork;
@@ -22,6 +26,8 @@ public:
   void endUpdate();
   void beginRender(bool isDblDepth);
   void endRender();
+  bool stockParmPos(u32 &offset, const mm::Vec4 &parm);
+  bool stockWroldParmPos(u32 &offset, const mm::Vec4 &parm);
   void render(u32 offset, int mode);
 
   DrCalcViewWork *m_drCalcViewWork;                   // Inferred role: view work; original member name unknown.

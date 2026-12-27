@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_list_head.h"
 #include "types.h"
 
 namespace mm {
@@ -57,25 +58,23 @@ public:
   void updateCloudFade(bool isReset, bool isForce);
   void updateRainDropFade(bool isReset);
 
-  DrEnvColiObj *unknown00;           // Inferred role: first object of the list; original member name unknown.
-  DrEnvColiObj *unknown08;           // Inferred role: last object of the list; original member name unknown.
-  DrEnvColiObj *unknown10[2][2];     // Inferred role: stock object list (first and last) per buffer; original member name unknown.
-  DrMan *m_drMan;                    // Inferred role: dr manager; original member name unknown.
-  DrEnvColiObj *unknown38;           // Inferred role: current object; original member name unknown.
-  DrEnvColiResult m_drEnvColiResult; // Inferred role: result; original member name unknown.
-  f32 unknown68;                     // Inferred role: time; original member name unknown.
-  f32 unknown6c;                     // Inferred role: weather fade ratio; original member name unknown.
-  f32 unknown70;                     // Inferred role: weather fade frame; original member name unknown.
-  s32 unknown74;                     // Inferred role: weather id; original member name unknown.
-  f32 unknown78;                     // Inferred role: rain drop fade ratio; original member name unknown.
-  f32 unknown7c;                     // Inferred role: rain drop fade frame; original member name unknown.
+  unknown198<DrEnvColiObj> unknown00;    // Inferred role: objects; original member name unknown.
+  unknown198<DrEnvColiObj> unknown10[2]; // Inferred role: stock objects per buffer; original member name unknown.
+  DrMan *m_drMan;                        // Inferred role: dr manager; original member name unknown.
+  DrEnvColiObj *unknown38;               // Inferred role: current object; original member name unknown.
+  DrEnvColiResult m_drEnvColiResult;     // Inferred role: result; original member name unknown.
+  f32 unknown68;                         // Inferred role: time; original member name unknown.
+  f32 unknown6c;                         // Inferred role: weather fade ratio; original member name unknown.
+  f32 unknown70;                         // Inferred role: weather fade frame; original member name unknown.
+  s32 unknown74;                         // Inferred role: weather id; original member name unknown.
+  f32 unknown78;                         // Inferred role: rain drop fade ratio; original member name unknown.
+  f32 unknown7c;                         // Inferred role: rain drop fade frame; original member name unknown.
   u8 _80[0x84 - 0x80];
   f32 unknown84; // Inferred role: cloud fade frame; original member name unknown.
   f32 unknown88; // Inferred role: cloud fade ratio; original member name unknown.
   s32 unknown8c; // Inferred role: current post parameter index; original member name unknown.
 };
 
-static_assert(offsetof(DrEnvColiMan, unknown08) == 0x08, "");
 static_assert(offsetof(DrEnvColiMan, unknown10) == 0x10, "");
 static_assert(offsetof(DrEnvColiMan, m_drMan) == 0x30, "");
 static_assert(offsetof(DrEnvColiMan, unknown38) == 0x38, "");

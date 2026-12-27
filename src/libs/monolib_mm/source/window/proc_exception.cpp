@@ -3,14 +3,17 @@
 #include "ml/cache_draw.h"
 #include "ml/dev_graph.h"
 #include "ml/device.h"
+#include "ml/msg_param.h"
 #include "ml/proc_desktop.h"
 #include "ml/reslist.h"
 #include "ml/win_view.h"
 #include "ml/work_obj.h"
 #include "ml/work_system.h"
 #include "ml/work_util.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
+#include "mm_mtl/fixstr.h"
 #include "window/window.h"
 
 namespace ml {
@@ -94,6 +97,24 @@ void ProcException::wkRender() {
 }
 
 void ProcException::renderWide(const wchar_t *message) {}
+
+// 0x7100760b18, 94 instructions. The back colour is stored as constants (a, r, then g and b as one 64-bit zero: 0x7100760b80..0x7100760b8c), not copied from
+// mm::Col4::black (98 instructions). The fade state is stored after the view block (unknown20c and unknown210 as one 64-bit store, 0x7100760c68) and
+// setAppException(true) is the inlined event of the desktop (0x7100760c70).
+bool ProcException::wkStandbyLogin() {
+  if (ProcDesktop::getView() != nullptr) {
+    WinView *view = pssCreateView(unknown08.c_str(), pssGetParentView(), 0);
+    view->unknown514 = mm::Col4(0.0f, 0.0f, 0.0f, 1.0f);
+    view->unknown3c0.add(5);
+    view->setRect(mm::Rect<int>(0, 0, DevGraph::getRootWidth(), DevGraph::getRootHeight()));
+    view->unknown528 = 2;
+  }
+  unknown208 = 0.04f;
+  unknown20c = 0.04f;
+  unknown210 = 0;
+  ProcDesktop::setAppException(true);
+  return WinProc::wkStandbyLogin();
+}
 
 bool ProcException::wkStandbyLogout() {
   if (unknown60.size() == 0 && (unknown20c == 0.0f || WorkSystem::isOff() || unknown224)) {

@@ -46,3 +46,61 @@ u8 *CsvReader::getStr(int line, int col) {
   }
   return nullptr;
 }
+
+bool CsvReader::getLine(u8 *data, int &position) {
+  if (data[position] == 0) {
+    return false;
+  }
+  int length = 0;
+  while (data[position] != 0) {
+    if (position >= unknown08) {
+      data[position] = 0;
+      return true;
+    }
+    const u8 *current = data + position;
+    u8 first = current[0];
+    int type;
+    int size;
+    int code;
+    if (((first >= 0x81 && first <= 0x9f) || (first >= 0xe0 && first <= 0xef)) && ((current[1] >= 0x40 && current[1] <= 0x7e) || (current[1] >= 0x80 && current[1] <= 0xfc))) {
+      size = 2;
+      type = 2;
+      code = (current[0] << 8) | current[1];
+    } else if (first == 10) {
+      size = 1;
+      type = 3;
+      code = 10;
+    } else if (first == 13 && current[1] == 10) {
+      size = 2;
+      type = 3;
+      code = 10;
+    } else if (first == 0) {
+      size = 1;
+      type = 3;
+      code = 0;
+    } else {
+      size = 1;
+      type = 1;
+      code = current[0];
+    }
+    length += size;
+    if (length > 254) {
+      return false;
+    }
+    switch (type & 3) {
+    case 1:
+      position += 1;
+      break;
+    case 2:
+      position += 2;
+      break;
+    case 3:
+      data[position] = 0;
+      if (code != 0) {
+        position += size;
+      }
+      return true;
+    }
+  }
+  return true;
+}

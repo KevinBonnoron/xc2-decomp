@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -13,13 +14,13 @@ class IDColiObj;
 struct unknown250 {
   u16 unknown00; // Inferred role: material type; original member name unknown.
   u8 _02[0x04 - 0x02];
-  u32 unknown04; // Inferred role: ground material copied by gf::GfComEnvSensor::flushGroundSingle; original member name unknown.
-  u32 unknown08; // Inferred role: flags, bit 7 selects the vector table; original member name unknown.
+  u32 m_materialBit; // Inferred role: material bit, copied by gf::GfComEnvSensor::flushGroundSingle; named after the game accessor idcoli::IDColiParmsBase::getMaterialBit.
+  u32 unknown08;     // Inferred role: flags, bit 7 selects the vector table; original member name unknown.
   u8 _0c[0x18 - 0x0c];
   u8 unknown18[4]; // Inferred role: color, red, green, blue, alpha; original member name unknown.
 };
 
-static_assert(offsetof(unknown250, unknown04) == 0x04, "");
+static_assert(offsetof(unknown250, m_materialBit) == 0x04, "");
 static_assert(offsetof(unknown250, unknown08) == 0x08, "");
 static_assert(offsetof(unknown250, unknown18) == 0x18, "");
 static_assert(sizeof(unknown250) == 0x1c, "");
@@ -67,15 +68,20 @@ public:
     unknown108 = nullptr;
   }
 
-  // Inferred helper: clears the hits before a new test; original name unknown.
+  // Inferred helper: clears the hits before a new test; original name unknown. The two hit vectors are cleared per component (not as `mm::Vec3(0, 0, 0)` copies):
+  // IDColiMove::testVecYCheck (0x71008cbab8) keeps the x store of the back vector apart from y and z (`str wzr; stur xzr`), which only float component stores give.
   void unknown030() {
     unknowne0 = 0;
     unknown90 = 100000.0f;
     unknowna0 = -100000.0f;
     unknownb0 = false;
     unknownb1 = false;
-    unknown10.unknown20 = mm::Vec3(0.0f, 0.0f, 0.0f);
-    unknown50.unknown20 = mm::Vec3(0.0f, 0.0f, 0.0f);
+    unknown10.unknown20.x = 0.0f;
+    unknown10.unknown20.y = 0.0f;
+    unknown10.unknown20.z = 0.0f;
+    unknown50.unknown20.x = 0.0f;
+    unknown50.unknown20.y = 0.0f;
+    unknown50.unknown20.z = 0.0f;
   }
 
   // Inferred helper: notifies the callback of a hit and returns true; original name unknown.
@@ -147,6 +153,13 @@ struct CLBoxWork {
   mm::Vec3 unknown90; // Inferred role: min; original member name unknown.
   f32 unknowna0;      // Inferred role: scale; original member name unknown.
   f32 unknowna4;      // Inferred role: inverse scale; original member name unknown.
+
+  // Inferred helper: brings a world point into the local space of the box (components along the three axes of the point relative to the center); original name
+  // unknown. Evidence: the same three sums of products start Result::isSphereBox (0x71008d78b0), isSphereInBox (0x71008d7ef8) and the Simple tests.
+  mm::Vec3 unknown001(const mm::Vec3 &point) const {
+    mm::Vec3 delta = point - unknown60;
+    return mm::Vec3(delta.unknown005(unknown30), delta.unknown005(unknown40), delta.unknown005(unknown50));
+  }
 };
 
 static_assert(offsetof(CLBoxWork, unknown10) == 0x10, "");
@@ -170,6 +183,27 @@ struct CLCapsuleWork {
   f32 unknown50;      // Inferred role: radius; original member name unknown.
   f32 unknown54;      // Inferred role: squared length; original member name unknown.
   f32 unknown58;      // Inferred role: inverse squared length; original member name unknown.
+
+  // Inferred helper: position along the axis of the point at `delta` from the start point, clamped to the capsule (0 at the start, 1 at the end); original name
+  // unknown. Evidence: the same block starts the sphere/capsule tests of Result and Simple (isSphereCapsule, isSphereInCapsule, isCapsuleSphere and isCapsuleInCapsule,
+  // e.g. Result::isSphereInCapsule 0x71008d8728).
+  f32 unknown001(const mm::Vec3 &delta) const { return mm::unknown033(delta.unknown005(unknown20) * unknown58); }
+
+  // Inferred helper: true when a sphere is outside the bounds of the capsule, tested on x, z and then y; original name unknown. Evidence: the same three tests open
+  // Result::isSphereCapsule and Result::isSphereInCapsule (0x71008d8728), which matches with it; the test also matches as a helper in isSphereCapsule (measured
+  // 2026-12-05), which keeps the block it has on main.
+  bool unknown002(const CLSphereWork &sphere) const {
+    if (unknown30.x + sphere.unknown10 < sphere.unknown00.x || unknown40.x - sphere.unknown10 > sphere.unknown00.x) {
+      return true;
+    }
+    if (unknown30.z + sphere.unknown10 < sphere.unknown00.z || unknown40.z - sphere.unknown10 > sphere.unknown00.z) {
+      return true;
+    }
+    if (unknown30.y + sphere.unknown10 < sphere.unknown00.y || unknown40.y - sphere.unknown10 > sphere.unknown00.y) {
+      return true;
+    }
+    return false;
+  }
 };
 
 static_assert(offsetof(CLCapsuleWork, unknown50) == 0x50, "");
@@ -257,6 +291,7 @@ public:
   static const unknown004 s_CallSphere[5];  // Name from the game symbol _ZN6idcoli20IDColiUtilColiResult12s_CallSphereE; also in torna and xc1de.
   static const unknown004 s_CallCapsule[5]; // Name from the game symbol _ZN6idcoli20IDColiUtilColiResult13s_CallCapsuleE; also in torna and xc1de.
 
+  static bool isSphereSphere(IDColiResult &result, const IDColiInput &input, const void *data);
   static void setStockParms(IDColiResult &result, IDColiCallArg &arg, f32 distance, bool isBack);
   static s32 calcNearBoxPoint(mm::Vec3 &near, const CLBoxWork *box, const mm::Vec3 &point);
   static void calcBoxInPoint(mm::Vec3 &normal, f32 &distance, const CLBoxWork *box, const mm::Vec3 &point, f32 radius);

@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "gf/data/gf_data_map.h"
+#include "gf/menu/gf_menu_field_skill.h"
 #include "gmk/gmk_manager.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
@@ -71,6 +72,7 @@ public:
   static bool isUiNameDistMatch(GF_OBJ_HANDLE *handle);
   static bool isUiInfoIconDistMatch(GF_OBJ_HANDLE *handle);
   static int getUiInfoIconBdatId(GF_OBJ_HANDLE *handle);
+  static void findBladeSkillList(mm::mtl::FixedVector<GfMenuFieldSkill::BladeSkillInfo, 30> &list, u32 skill);
   static int getUiOffsetId(GF_OBJ_HANDLE *handle);
   static bool enterPlayerBattle(bool isStart, GF_OBJ_HANDLE *target, bool isForce);
   static bool evalSumFs(int condition, u32 option);
@@ -167,7 +169,7 @@ public:
   static bool isDispWorldMap(u32 map);
   static u32 getBladeOnBookedItem(u32 blade);
   static bool execActivateUnuseForBlade(u32 blade, bool isRelease);
-  static void execBoosterAddForReleaseBlade(mm::mtl::FixedVector<GfItem, 1024> &items, u32 blade);
+  static bool execBoosterAddForReleaseBlade(mm::mtl::FixedVector<GfItem, 1024> &items, u32 blade);
   static bool execActivateMercenaryTeamForBlade(u32 blade);
   static bool execActivateReserverForBlade(u32 blade);
   static void execEquipMercenariesBlade(u32 driver, u32 blade);

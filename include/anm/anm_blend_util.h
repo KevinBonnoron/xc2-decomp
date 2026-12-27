@@ -22,6 +22,10 @@ struct BlendNormalDst {
   f32 *unknown08;         // Inferred role: weight sums; original member name unknown.
 };
 
+struct BlendAddDst {
+  QsTransform *unknown00; // Inferred role: blended poses; original member name unknown.
+};
+
 struct NormalizeSrc {
   u32 unknown00;                // Inferred role: bone count; original member name unknown.
   const QsTransform *unknown08; // Inferred role: reference poses; original member name unknown.
@@ -63,6 +67,7 @@ static_assert(offsetof(NormalizeExtraTruckSrc, pSlot) == 0x18, "");
 class BlendUtil {
 public:
   static void blendNormal(const BlendSrc &src, BlendNormalDst *dst);
+  static void blendAdd(const BlendSrc &src, BlendAddDst *dst);
   static void normalizePose(const NormalizeSrc &src, QsTransform *poses);
   static void normalizePoseMS(const NormalizeMSSrc &src, QsTransform *poses);
   static void blendNormalExtraTruck(const BlendExtraTruckSrc &src, BlendNormalExtraTruckDst *dst);

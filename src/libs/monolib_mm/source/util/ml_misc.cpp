@@ -10,7 +10,16 @@
 #include "ml/time_util.h"
 #include "ml/work_cpu.h"
 #include "mm_mtl/fixstr.h"
+#include "nn/diag.h"
 #include "types.h"
+
+// The imports of mlStackTrace (0x710075d698) that include/nn does not declare, with the nnheaders names.
+namespace nn {
+namespace diag {
+int GetBacktrace(u64 *addresses, int count);
+u64 GetSymbolName(char *name, u64 size, u64 address);
+} // namespace diag
+} // namespace nn
 
 namespace _mlmisc {
 
@@ -52,7 +61,7 @@ u16 sjisToUTF16(u32 code) {
     return code;
   }
   u32 low = 0;
-  u32 high = sizeof(unknown001) / sizeof(u16) / 2;
+  u32 high = ARRAY_COUNT(unknown001) / 2;
   u32 count = high;
   while (count > 16) {
     count /= 2;
@@ -102,6 +111,28 @@ void mlGetStackAdr(u64 *address, u64 *size) {
   *size = 0;
 }
 
+void mlStackTrace(void **stack) {
+  if (stack != nullptr) {
+    for (size_t i = 0; i < 30 && *stack != nullptr; i++, stack++) {
+#line 776
+      NN_LOG("SYS", "%2d %s\n", i + 1, *stack);
+    }
+  } else {
+    // 31 entries give the game's frame (the array at sp+0x248 of 0x340); 30 are filled.
+    u64 addresses[31];
+    int count = nn::diag::GetBacktrace(addresses, 30);
+    for (size_t i = 1; i < count; i++) {
+      if (addresses[i] == 0) {
+        break;
+      }
+      char name[0x200];
+      u64 result = nn::diag::GetSymbolName(name, sizeof(name), addresses[i]);
+#line 791
+      NN_LOG("%2d %p %s\n", i, addresses[i], result != 0 ? name : "unknown symbol");
+    }
+  }
+}
+
 bool mlUTF16toSJIS(char *destination, size_t destinationSize, const u16 *source) {
   ml::CS lock(_mlmisc::getCriticalSection());
   size_t length = 0;
@@ -110,7 +141,7 @@ bool mlUTF16toSJIS(char *destination, size_t destinationSize, const u16 *source)
     u16 code = ch;
     if (ch >= 0x80) {
       code = 0xffff;
-      for (size_t i = 0; i < sizeof(unknown001) / sizeof(u16) / 2; i++) {
+      for (size_t i = 0; i < ARRAY_COUNT(unknown001) / 2; i++) {
         if (unknown001[i * 2 + 1] == ch) {
           code = unknown001[i * 2];
           break;
@@ -193,7 +224,7 @@ u16 *mlGetUTF16(const char *source) {
   // The game has a function-local buffer here, but no symbol names it; the original name is unknown.
   static u16 unknown003[3][512];
   u16 *buffer = unknown003[unknown002()];
-  mlSJIStoUTF16(buffer, sizeof(unknown003[0]) / sizeof(u16), source);
+  mlSJIStoUTF16(buffer, ARRAY_COUNT(unknown003[0]), source);
   return buffer;
 }
 
@@ -202,7 +233,7 @@ u16 *mlGetUTF16ByUTF8(const char *source) {
   // The game has a function-local buffer here, but no symbol names it; the original name is unknown.
   static u16 unknown003[3][512];
   u16 *buffer = unknown003[unknown002()];
-  mlUTF8toUTF16(buffer, sizeof(unknown003[0]) / sizeof(u16), source);
+  mlUTF8toUTF16(buffer, ARRAY_COUNT(unknown003[0]), source);
   return buffer;
 }
 

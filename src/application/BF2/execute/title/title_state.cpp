@@ -10,20 +10,24 @@
 #include "execute/title/title_state_select_event.h"
 #include "execute/title/title_state_select_option.h"
 #include "execute/title/title_state_to_title.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/render/render_param.h"
 #include "fw/fw_pad.h"
 #include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_game.h"
+#include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_option.h"
 #include "gf/data/gf_data_save.h"
 #include "gf/data/gf_data_system.h"
 #include "gf/data/gf_debug_save.h"
 #include "gf/event/gf_event.h"
+#include "gf/field/gf_real_time.h"
 #include "gf/game/event/gf_game_event.h"
 #include "gf/game/gf_game_load.h"
 #include "gf/game/gf_game_save.h"
 #include "gf/game/gf_game_util_save_data.h"
 #include "gf/game/sequential_play/gf_sequential_play.h"
+#include "gf/gf_info.h"
 #include "gf/gf_manager.h"
 #include "gf/map/gf_map_manager.h"
 #include "gf/menu/object/gf_menu_obj_ev_theater.h"
@@ -173,6 +177,49 @@ bool TitleStateMainScreen::checkMenuResult(TitleMain *main) {
   return false;
 }
 
+bool TitleStateMainScreen::waitTitleMenuDestroy(TitleMain *main) {
+  TitleMenu &menu = main->m_titleMenu;
+  u32 result = menu.unknown00;
+  // The non-constant value of isFadeIn in the default arm keeps SimplifyCFG from building a lookup table, so the switch stays a bit test (0x7100147640,
+  // (1 << result) & 0x2a) that the machine passes turn into ccmp and two csel. Only constants (flags set in the cases, default `true`) give the linear table
+  // `(result - 1) & 1`; computing isFadeIn before the switch gives 87 instructions.
+  bool isFadeOut;
+  bool isFadeIn;
+  switch (result) {
+  case 1:
+  case 3:
+  case 5:
+    isFadeOut = false;
+    isFadeIn = false;
+    break;
+  default:
+    isFadeOut = true;
+    isFadeIn = result != 2 && result != 4;
+    break;
+  }
+  menu.closeTitle(isFadeOut, isFadeIn);
+  while (!menu.isCloseTitle()) {
+    TitleMain::sleep(1);
+  }
+  switch (menu.unknown00) {
+  case 1:
+  case 2:
+  case 5:
+    reqState(5);
+    break;
+  default:
+    reqState(7);
+    break;
+  case 3:
+    reqState(4);
+    break;
+  case 4:
+    reqState(3);
+    break;
+  }
+  return true;
+}
+
 void TitleStateMainScreen::enter(TitleMain *main, ai::State *previous) { gf::GfEvent::addEventCallback(this); }
 
 void TitleStateMainScreen::leave(TitleMain *main, ai::State *next) { gf::GfEvent::removeEventCallback(this); }
@@ -183,6 +230,50 @@ void TitleStatePlayGame::gevPlayEvent(gf::GEV event, u32 value) {
   } else if (event == gf::GEV_UNKNOWN_12) {
     unknown20 = 0;
   }
+}
+
+void TitleStatePlayGame::enter(TitleMain *main, ai::State *previous) {
+  unknown20 = 0;
+  gf::GfEvent::addEventCallback(this);
+  main->stopTitleBGM(2.0f);
+  u32 result = main->m_titleMenu.unknown00;
+  // The game keeps the constant 0 of this edge as its own phi (0x7100147fd8, mov w22, wzr), which is what a menu result turned into 2 by the saved-game test
+  // leaves after jump threading; the same test inside the condition of the continue branch folds the phi.
+  if (result == 0 && main->getSaveBuffer()->m_game.m_sDataMap.m_skipTravelID != 0) {
+    result = 2;
+  }
+  if (result == 2) {
+    gf::SCOM_FADE::create(0, 15, mm::Col4::black);
+    gf::SCOM_FADE::create(1, 15, mm::Col4::black);
+    gf::SCOM_FADE::create(2, 15, mm::Col4::black);
+    TitleMain::sleep(15);
+    gf::GfGameEvent::stop();
+    gf::GfManager::setupContinueGame(*main->getSaveBuffer(), main->getSaveBuffer()->m_game, *main->getOptionBuffer());
+  } else {
+    if (main->getPlayTitleEvent() != 10001) {
+      gf::SCOM_FADE::create(0, 15, mm::Col4::black);
+      gf::SCOM_FADE::create(1, 15, mm::Col4::black);
+      gf::SCOM_FADE::create(2, 15, mm::Col4::black);
+      TitleMain::sleep(15);
+      gf::GfGameEvent::stop();
+      while (gf::GfGameEvent::isPlaying()) {
+        TitleMain::sleep(1);
+      }
+      unknown20 = 0;
+      main->playTitleEvent(10001);
+      while (unknown20 != 2) {
+        TitleMain::sleep(1);
+      }
+    }
+    // The game tests 1 (setupNewGame, laid out first) after 5: the arm written first is tested last.
+    if (result == 1) {
+      gf::GfManager::setupNewGame();
+    } else if (result == 5) {
+      gf::GfManager::setupPowerNewGame(*main->getSaveBuffer(), main->getSaveBuffer()->m_game, *main->getOptionBuffer());
+    }
+  }
+  main->setMaskVolume(1.0f, 0.5f);
+  gf::GfManager::startGame(main->getSaveBuffer()->unknown00 == gf::SAVE_UNKNOWN_237915, main->unknown178);
 }
 
 void TitleStatePlayGame::leave(TitleMain *main, ai::State *next) { gf::GfEvent::removeEventCallback(this); }
@@ -200,6 +291,42 @@ void TitleStatePlayGame::update(TitleMain *main, const fw::UpdateInfo &info) {
     }
     TitleMain::sleep(1);
   }
+}
+
+// Inferred role: keeps the time of an existing save slot and the newest time seen (the year is zero until a time was kept); original name unknown. The game ends both arms of
+// TitleStateDebugSaveContinue::enter (1.0.0: 0x710014783c, 86 instructions) with this code, shared by a jump from the arm that selects the first existing slot. Written once after
+// `if (isExist)` and with the selection first in the same `if`, `unknown168 == -1 && isExist` is merged into one `or` before jump threading and the function has the game's
+// 86 instructions with five rows of branches (`eor; tbnz` where the game has `tbz`, measured), so the two arms stay separate and the helper is called in both.
+static void unknown003(gf::RealTime &slotTime, const gf::RealTime &time, gf::RealTime &best, int &selected, int index) {
+  slotTime = time;
+  if (best.unknown06_3 == 0) {
+    best = time;
+  } else if (best.unknown00 < time.unknown00) {
+    selected = index;
+    best = time;
+  }
+}
+
+void TitleStateDebugSaveContinue::enter(TitleMain *main, ai::State *previous) {
+  unknown168 = -1;
+  gf::RealTime best = {};
+  for (int i = 0; i < 10; i++) {
+    gf::RealTime time = {};
+    bool isExist = gf::GfDebugSave::loadSavedTime(time, static_cast<gf::SAVESLOT>(i));
+    unknown18[i].unknown08 = isExist;
+    if (unknown168 == -1) {
+      if (isExist) {
+        unknown168 = i;
+        unknown003(unknown18[i].m_realTime, time, best, unknown168, i);
+      }
+    } else if (isExist) {
+      unknown003(unknown18[i].m_realTime, time, best, unknown168, i);
+    }
+  }
+  for (int i = 10; i < SLOT_UNKNOWN_21; i++) {
+    unknown18[i].unknown08 = gf::GfDebugSave::isExist(static_cast<gf::SAVESLOT>(i));
+  }
+  unknown16c = 0;
 }
 
 bool TitleStateDebugSaveContinue::updateCheck(TitleMain *main) {
@@ -238,6 +365,77 @@ bool TitleStateDebugSaveContinue::updateButton(TitleMain *main) {
     return true;
   }
   return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Top of the slot list, from the height of the screen. User: TitleStateDebugSaveContinue::renderSelectInfo (0x7100147b8c), which divides in 16 bits (`and w8, w0, #0x8000`,
+// `add w8, w0, w8, lsr #15`) and subtracts 220 before the line offset is added. Forms tried without it: a s16 local or a mm::Pnt<s16> member halved in place (32 bit division
+// or the line offset kept in the upper half), a helper that only halves with the subtraction outside (179 instructions, 220 folded into the offset; 4 forms).
+static s16 getSlotListTop(s16 screenHeight) { return screenHeight / 2 - 220; }
+
+void TitleStateDebugSaveContinue::renderSelectInfo(TitleMain *main) {
+  for (u32 i = 0; i < SLOT_UNKNOWN_21; i++) {
+    int x = (static_cast<s16>(gf::GfScreenW()) - 190) / 2;
+    s16 y = getSlotListTop(gf::GfScreenH()) + i * 25;
+    mm::mtl::FixStr<128> str;
+    if (i < 10) {
+      str.format("Load data %d", i);
+      if (unknown18[i].unknown08) {
+        fw::debug::drawFontColor(mm::Col4::yellow);
+        mm::mtl::FixStr<128> line;
+        mm::mtl::FixStr<16> month;
+        mm::mtl::FixStr<16> day;
+        mm::mtl::FixStr<16> hour;
+        mm::mtl::FixStr<16> minute;
+        mm::mtl::FixStr<16> second;
+        const gf::RealTime &time = unknown18[i].m_realTime;
+        if (time.unknown05_7 < 10) {
+          month.format("0%d", time.getMonth());
+        } else {
+          month.format("%d", time.getMonth());
+        }
+        if (time.unknown04_1 < 10) {
+          day.format("0%d", time.getDay());
+        } else {
+          day.format("%d", time.getDay());
+        }
+        if (time.unknown03_4 < 10) {
+          hour.format("0%d", time.getHour());
+        } else {
+          hour.format("%d", time.getHour());
+        }
+        if (time.unknown02_6 < 10) {
+          minute.format("0%d", time.getMinute());
+        } else {
+          minute.format("%d", time.getMinute());
+        }
+        if (time.unknown02_0 < 10) {
+          second.format("0%d", time.getSecond());
+        } else {
+          second.format("%d", time.getSecond());
+        }
+        line.format(" [%4d/%s/%s %s:%s:%s]", time.unknown06_3, month.c_str(), day.c_str(), hour.c_str(), minute.c_str(), second.c_str());
+        str += line.c_str();
+      } else {
+        fw::debug::drawFontColor(mm::Col4::gray);
+      }
+    } else {
+      fw::debug::drawFontColor(mm::Col4::yellow);
+      str.format("Load Chapter %d", i - 8);
+    }
+    fw::debug::drawFont(x, y, str.c_str());
+    if (i == unknown168) {
+      fw::debug::drawFontColor(mm::Col4::white);
+      fw::debug::drawFont(x - 20, y, "*");
+      fw::debug::drawFontColor(mm::Col4::yellow);
+    }
+  }
+}
+
+void TitleStateDebugSaveContinue::update(TitleMain *main, const fw::UpdateInfo &info) {
+  if (!updateCheck(main) && !updateButton(main)) {
+    renderSelectInfo(main);
+  }
 }
 
 void TitleStatePlayEvent::enter(TitleMain *main, ai::State *previous) {

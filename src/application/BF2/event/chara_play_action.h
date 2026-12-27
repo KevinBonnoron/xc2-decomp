@@ -1,7 +1,8 @@
 #pragma once
 #include "event/i_cmd.h"
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
@@ -11,17 +12,21 @@
 #include "types.h"
 
 namespace gf {
-struct GF_OBJ_HANDLE;
 class GfEvtModel;
 class GfObj;
+struct GF_OBJ_HANDLE;
 } // namespace gf
 
 namespace event {
 
 class CharaDysUpdater;
+class CharaSetIdle;
 
 class CharaPlayAction : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaPlayAction() : unknown08(0), unknown10(gf::unknown020), unknown18(nullptr), m_charaDysUpdater(nullptr), m_charaSetIdle(nullptr), unknown30(0), unknown34(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: message flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: keep flag; original name unknown.
@@ -78,6 +83,7 @@ public:
   virtual void term();
 
   void keep() { unknown08 |= FLAG_UNKNOWN_1; }
+  bool unknown001() const { return (unknown08 & FLAG_UNKNOWN_7) != 0; } // Inferred role: tells whether the action is "none"; original name unknown.
   int getType() const { return unknown30; }
   f32 getLastFrame() const { return (unknown08 & FLAG_UNKNOWN_2) != 0 ? unknown34 : 9999.0f; }
 
@@ -86,10 +92,10 @@ private:
   gf::GF_OBJ_HANDLE *unknown10;       // Inferred role: handle; original member name unknown.
   gf::GfEvtModel *unknown18;          // Inferred role: model; original member name unknown.
   CharaDysUpdater *m_charaDysUpdater; // Inferred role: dys; original member name unknown.
-  u8 _28[0x30 - 0x28];
-  int unknown30;         // Inferred role: type; original member name unknown.
-  f32 unknown34;         // Inferred role: life; original member name unknown.
-  const char *unknown38; // Inferred role: name; original member name unknown.
+  CharaSetIdle *m_charaSetIdle;       // Inferred role: idle; original member name unknown (type-derived); zeroed by the constructor (0x71000bd624).
+  int unknown30;                      // Inferred role: type; original member name unknown.
+  f32 unknown34;                      // Inferred role: life; original member name unknown.
+  const char *unknown38;              // Inferred role: name; original member name unknown.
 };
 
 static_assert(sizeof(CharaPlayAction) == 0x40, "");

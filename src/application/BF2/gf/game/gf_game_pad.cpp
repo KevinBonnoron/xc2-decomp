@@ -47,9 +47,14 @@ void GfGamePad::initialize(const GfSetupParam &) {
   changePadInputMode();
 }
 
+GfGamePad::GfGamePad(const GfSetupParam &param) : unknown10(false), unknown11(false) { initialize(param); }
+
 GfGamePad::~GfGamePad() {}
 
 void GfGamePad::clear() {}
+
+#line 67
+void GfGamePad::build(const GfSetupParam &param) { new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfGamePad(param); }
 
 void GfGamePad::destroy() {
   GfGamePad *pad = get();

@@ -6,11 +6,14 @@
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
+#include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_mercenaries.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_party.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_party.h"
+#include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/list/gf_menu_sort_type.h"
@@ -359,6 +362,79 @@ void GfMenuBladeList::setupFromTeam(const TeamSetup &setup) {
   }
 }
 
+// Game 0x71003d2858 (277 instructions). The HOMURI test of the last filter is its own `if` with its own erase (the Hikari/Homura tests are the next arm):
+// as one `||` chain with a single erase the size load of the shared erase block is reloaded on all three paths (276 instructions); with two erases
+// the game's block order (the HOMURI path keeps the size of the loop header, the Hikari and Homura paths join in one reload) comes out. The tail (setup, isValid, one addContents per blade)
+// is written out as in setupFromTeam and setupFromBook (ruling 8): the loop body differs in each list.
+void GfMenuBladeList::setupFromDriver(const DriverSetup &setup) {
+  SetupParam param = setup.m_setupParam;
+  mm::mtl::FixedVector<u16, 422> blades;
+  switch (setup.unknown14) {
+  case 0:
+    GfDataBlade::getListParty(blades);
+    GfDataBlade::getListReserver(blades);
+    setMercenaries(blades);
+    break;
+  case 1:
+    getBladeFromDriver(setup.unknown18, blades, setup.unknown1c);
+    break;
+  case 2:
+    GfDataBlade::getListReserver(blades);
+    break;
+  case 3: {
+    mm::mtl::FixedVector<u16, 16> drivers;
+    GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_2, 0);
+    for (u16 *driver = drivers.begin(); driver != drivers.end(); ++driver) {
+      DataParamAcc acc(OBJECT_TYPE_PC, *driver, GIMMICK_TYPE_UNKNOWN_0);
+      if (acc.isValid()) {
+        getBladeFromDriver(*driver, blades, setup.unknown1c);
+      }
+    }
+    drivers.clear();
+    break;
+  }
+  }
+  if (setup.unknown14 != 3 && setup.unknown18 != 0) {
+    for (u16 *blade = blades.begin(); blade != blades.end();) {
+      if (GfMenuObjUtil::isValidBlade(*blade) && !GfGameUtil::isDriverEquipBlade(setup.unknown18, *blade)) {
+        blade = blades.erase(blade);
+      } else {
+        ++blade;
+      }
+    }
+  }
+  if (setup.unknown1e) {
+    for (u16 *blade = blades.begin(); blade != blades.end();) {
+      if (GfDataHana::isValid(*blade)) {
+        blade = blades.erase(blade);
+      } else {
+        ++blade;
+      }
+    }
+  }
+  for (u16 *blade = blades.begin(); blade != blades.end();) {
+    if (*blade == BLADE_HOMURI) {
+      blade = blades.erase(blade);
+    } else if ((!GfDataBlade::isHikariCurrent() && *blade == BLADE_HIKARI) || (GfDataBlade::isHikariCurrent() && *blade == BLADE_HOMURA)) {
+      blade = blades.erase(blade);
+    } else {
+      ++blade;
+    }
+  }
+  if (setup.unknown1d) {
+    applyBladeSetFilter(setup.unknown18, blades);
+  }
+  UIListInfo<MenuBladeInfo>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+  if (isValid()) {
+    MenuBladeInfo info = {};
+    for (u32 i = 0; i < blades.size(); i++) {
+      info.unknown00 = *blades.at(i);
+      info.unknown04 = GfDataBlade::getCreator(blades[i]);
+      addContents(info);
+    }
+  }
+}
+
 void GfMenuBladeList::setupFromBladeList(const BladeListSetup &setup) {
   SetupParam param = setup.m_setupParam;
   const mm::mtl::FixedVector<u16, 422> *blades = setup.unknown18;
@@ -396,6 +472,59 @@ void GfMenuBladeList::setupFromBook(const BladeBookSetup &setup) {
     for (u32 i = 0; i < blades.size(); i++) {
       info.unknown00 = *blades.at(i);
       info.unknown04 = GfDataBlade::getCreator(blades.unknown001(i));
+      addContents(info);
+    }
+  }
+}
+
+void GfMenuBladeList::setupFromReleasble(const ReleasbleSetup &setup) {
+  mm::mtl::FixedVector<u16, 422> blades;
+  GfDataBlade::getListParty(blades);
+  GfDataBlade::getListReserver(blades);
+  for (u16 *blade = blades.begin(); blade != blades.end();) {
+    u32 driver = GfDataBlade::getSetDriver(*blade);
+    if (driver != 0 && GfDataDriver::isActivateUnuse(driver)) {
+      blade = blades.erase(blade);
+    } else {
+      ++blade;
+    }
+  }
+  for (u32 i = 0; i < GfDataMercenaries::getTeamNum(); i++) {
+    unknown120 *team = GfDataMercenaries::getTeamMember(i + 1);
+    for (u32 j = 0; j < 6; j++) {
+      u32 blade = 0;
+      if (team != nullptr) {
+        blade = team->unknown00[j];
+      }
+      if (GfMenuObjUtil::isValidBlade(blade)) {
+        blades.push_back(blade);
+      }
+    }
+  }
+  for (u16 *blade = blades.begin(); blade != blades.end();) {
+    switch (*blade) {
+    case BLADE_HOMURI:
+      blade = blades.erase(blade);
+      continue;
+    case BLADE_HIKARI:
+      if (!GfDataBlade::isHikariCurrent()) {
+        blade = blades.erase(blade);
+        continue;
+      }
+      break;
+    }
+    if (*blade == BLADE_HOMURA && GfDataBlade::isHikariCurrent()) {
+      blade = blades.erase(blade);
+    } else {
+      ++blade;
+    }
+  }
+  UIListInfo<MenuBladeInfo>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), setup.m_setupParam);
+  if (isValid()) {
+    MenuBladeInfo info = {};
+    for (u32 i = 0; i < blades.size(); i++) {
+      info.unknown00 = *blades.at(i);
+      info.unknown04 = GfDataBlade::getCreator(blades[i]);
       addContents(info);
     }
   }

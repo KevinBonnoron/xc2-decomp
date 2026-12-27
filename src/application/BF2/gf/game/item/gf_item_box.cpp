@@ -2,6 +2,7 @@
 #include "gf/event/gf_event.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/util/gf_item_util.h"
+#include "mm_math/mm_math.h"
 
 namespace gf {
 
@@ -236,6 +237,54 @@ GfItemInfo *GfItemBoxBase::findItem(u32 item) {
 
 void GfItemInfo::setType(ItemType::Type type) { this->m_type = type; }
 
+bool GfItemBoxBase::addItem(u32 item, GfItemHandle &handle) {
+  ItemType::Type type;
+  u32 index;
+  GfDataItem::getItemType(type, index, item);
+  u32 stock = GfItemUtil::getEnableStock(item);
+  if (getItemBoxIndex(type) == ITEM_BOX_INDEX_UNKNOWN_0) {
+    return false;
+  }
+
+  handle.value = 0;
+  item_iterator it = begin(type);
+  item_iterator last = end(type);
+  u32 time = 0;
+  if (GfFieldTime::get() != nullptr) {
+    time = GfFieldTime::get()->getElapseTime().unknown002();
+  }
+  if (isMulti(type)) {
+    for (; it != last; ++it) {
+      if (it->m_itemID != 0 && it->m_itemID == index && it->getType() == type) {
+        if (it->unknown02_3 >= stock) {
+          return false;
+        }
+        it->setCount(it->unknown02_3 + 1);
+        it->unknown04 = time;
+        handle = it->getHandle();
+        return true;
+      }
+    }
+  }
+
+  for (it = begin(type); it != last; ++it) {
+    if (it->m_itemID == 0) {
+      u32 serial;
+      do {
+        serial = updateSerialLocal(type);
+      } while (findSerial(type, serial));
+      it->m_itemID = index;
+      it->m_type = type;
+      it->unknown02_3 = 1;
+      it->unknown04 = time;
+      it->unknown08_0 = serial;
+      handle = it->getHandle();
+      return true;
+    }
+  }
+  return false;
+}
+
 bool GfItemBoxBase::canAddItem(u32 item) {
   ItemType::Type type;
   u32 index;
@@ -261,6 +310,55 @@ bool GfItemBoxBase::canAddItem(u32 item) {
     }
   }
   return false;
+}
+
+// decItem (0x710035dea8, 176 instructions): `take` is `mm::min(count, have)`. min returns a reference: with it the masked `have` stays the operand of the
+// subtraction and the zero test of `left` is the game's `cbnz` on the unmasked difference; `count < have ? count : have` folds the test into
+// `cmp have, take` (178 instructions). The tests are written `id != 0 && id == index && type == type && !equip`, the order of canAddItem and countItem
+// with the equip bit last: the compiler then places the equip bit test between the id and the type tests as the game does (`!equip` before the type
+// test gives 11 differing rows, the other 22 orders 40 or more).
+bool GfItemBoxBase::decItem(u32 item, u32 count) {
+  if (item == 0 || count == 0) {
+    return false;
+  }
+
+  ItemType::Type type;
+  u32 index;
+  GfDataItem::getItemType(type, index, item);
+  item_iterator it = begin(type);
+  GfItemInfo *last = getItemTypeInfo(type)->unknown08;
+  if (isMulti(type)) {
+    for (; it.m_itemInfo != last; ++it) {
+      if (it->m_itemID != 0 && it->m_itemID == index && it->getType() == type && !it->unknown03_6) {
+        u32 have = it->unknown02_3;
+        u32 take = mm::min(count, have);
+        u32 left = have - take;
+        it->unknown02_3 = left;
+        count -= take;
+        if (left == 0) {
+          *it = GfItemInfo();
+        }
+        if (count == 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  GfItemInfo *found = last;
+  for (it = begin(type); it.m_itemInfo != last; ++it) {
+    if (it->m_itemID != 0 && it->m_itemID == index && it->getType() == type && !it->unknown03_6) {
+      if (found == last || found->unknown04 < it->unknown04) {
+        found = it.m_itemInfo;
+      }
+    }
+  }
+  if (found == last) {
+    return false;
+  }
+  *found = GfItemInfo();
+  return true;
 }
 
 void GfItemBoxBase::makeItem(GfItemInfo &info, u32 item) {

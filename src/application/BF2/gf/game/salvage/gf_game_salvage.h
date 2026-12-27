@@ -71,7 +71,7 @@ class StateSalvageSetupFadeOut : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageLoad : public ai::State {
@@ -88,7 +88,7 @@ class StateSalvageSetupFadeIn : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageSkillCheck : public ai::State {
@@ -98,7 +98,8 @@ class StateSalvageSkillCheck : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  mm::mtl::FixedVector<u32, 8> skills;
+  long unknown18;                         // Inferred role: clock at the start of the state; original member name unknown.
+  mm::mtl::FixedVector<u32, 6> unknown20; // Inferred role: skills; original member name unknown.
 };
 
 class StateSalvageStartVoice : public ai::State {
@@ -108,7 +109,7 @@ class StateSalvageStartVoice : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageDiveStart : public ai::State {
@@ -151,7 +152,7 @@ class StateSalvageDiveFadeOut : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageDiveFadeWait : public ai::State {
@@ -161,7 +162,7 @@ class StateSalvageDiveFadeWait : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageDiveFadeIn : public ai::State {
@@ -171,7 +172,7 @@ class StateSalvageDiveFadeIn : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageClimbStart : public ai::State {
@@ -194,8 +195,8 @@ class StateSalvageResult : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
-  bool isVibrated;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
+  bool unknown20; // Inferred role: pad already vibrated; original member name unknown.
 };
 
 class StateSalvageResultUi : public ai::State {
@@ -215,7 +216,7 @@ class StateSalvagePartyFormDelay : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageCamWait : public ai::State {
@@ -225,7 +226,7 @@ class StateSalvageCamWait : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class StateSalvageFinish : public ai::State {
@@ -235,7 +236,7 @@ class StateSalvageFinish : public ai::State {
   void update(GfGameSalvage *salvage, const fw::UpdateInfo &info);
 
 private:
-  long startClock;
+  long unknown18; // Inferred role: clock at the start of the state; original member name unknown.
 };
 
 class GfGameSalvage : public mm::mtl::PtrSingleton<GfGameSalvage> {
@@ -291,6 +292,9 @@ public:
   };
 
   enum SEID {
+    SEID_UNKNOWN_601 = 0x259, // Inferred role: sound effect played after a great success of the dive start; original name unknown.
+    SEID_UNKNOWN_602 = 0x25a, // Inferred role: sound effect played after a success of the dive start; original name unknown.
+    SEID_UNKNOWN_603 = 0x25b, // Inferred role: sound effect played after a failure of the dive start; original name unknown.
     SEID_UNKNOWN_604 = 0x25c, // Inferred role: sound effect played when the dive starts; original name unknown.
   };
 

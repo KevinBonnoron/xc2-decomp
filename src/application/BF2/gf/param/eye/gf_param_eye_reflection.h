@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionEye();
+fw::Reflection &createReflectionEye();
 
 } // namespace gf

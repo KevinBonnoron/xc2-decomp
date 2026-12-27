@@ -6,6 +6,7 @@
 #include "dr/dr_shd_mdo_dec_ext_tbl.h"
 #include "dr/dr_shd_mdo_ext_tbl_obj.h"
 #include "grlib/cglib_dec_shader.h"
+#include "ml/align.h"
 
 namespace ml {
 
@@ -30,7 +31,7 @@ int DrResMdoShdObj::setup(const u8 *resource, u8 *work) {
     unknown08[i] = shd;
     size += info->unknown10;
   }
-  return size + (-size & 3) + header->num * sizeof(unknown043) + sizeof(DrResMdoShdObj);
+  return unknown991<4>(size) + header->num * sizeof(unknown043) + sizeof(DrResMdoShdObj);
 }
 
 void DrResMdoShdObj::bindShader(DrShdMdoExtTblObj *extTblObj) {
@@ -116,7 +117,7 @@ int DrResMdoShdObj::calcWorkSize(const u8 *resource) {
   for (int i = 0; i < header->num; i++, info++) {
     size += info->unknown10;
   }
-  return size + (-size & 3) + header->num * sizeof(unknown043) + sizeof(DrResMdoShdObj);
+  return unknown991<4>(size) + header->num * sizeof(unknown043) + sizeof(DrResMdoShdObj);
 }
 
 int DrResMdoShdObj::create(u8 *work, const u8 *resource) {

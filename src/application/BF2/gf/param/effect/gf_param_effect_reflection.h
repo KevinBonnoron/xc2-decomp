@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionEffFootStep();
+fw::Reflection &createReflectionEffFootStep();
 
 } // namespace gf

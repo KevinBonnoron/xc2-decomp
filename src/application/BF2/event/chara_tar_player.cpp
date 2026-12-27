@@ -79,6 +79,55 @@ void CharaTarPlayer::update(f32 delta) {
   }
 }
 
+// 0x71000b9ba0, 154 instructions. The flag test comes first (`(unknown18 & FLAG_UNKNOWN_0) != 0 && frame > 0.0f`: the game loads the flag word with `ldr w9`
+// and falls into the move arm; `frame > 0.0f` first gives `ldrb; tbnz` and the move arm last). The move arm builds its own Request: with the shared one the size is
+// folded to a constant after the clear, where the game reloads it (0x71000b9c48). Each arm ends with its own `m_anmF32.clear()` (one clear after the arms gives
+// another register assignment: 155 instructions).
+void CharaTarPlayer::setEnable(bool isEnable, f32 frame, bool isNoSpine) {
+  if (unknown20.size() >= REQUEST_UNKNOWN_6) {
+    unknown20.erase(unknown20.begin());
+  }
+  Request request;
+  if (isEnable) {
+    if ((unknown18 & FLAG_UNKNOWN_0) != 0 && frame > 0.0f) {
+      unknown20.clear();
+      Request moveRequest;
+      moveRequest.unknown00 = TYPE_UNKNOWN_3;
+      moveRequest.unknown04 = frame;
+      moveRequest.unknown08 = isNoSpine;
+      moveRequest.unknown09 = true;
+      moveRequest.unknown0c = frame;
+      unknown20.push_back(moveRequest);
+      m_anmF32.clear();
+      m_anmF32.append(0.0f, 0.0f, CV_TYPE_UNKNOWN_1);
+      m_anmF32.append(frame, 1.0f, CV_TYPE_UNKNOWN_1);
+      unknowna0 = unknown90;
+      return;
+    }
+    if (frame <= 0.0f) {
+      unknown20.clear();
+    }
+    request.unknown00 = TYPE_UNKNOWN_1;
+    request.unknown04 = frame;
+    request.unknown08 = isNoSpine;
+    request.unknown09 = true;
+    request.unknown0c = frame;
+    unknown20.push_back(request);
+    m_anmF32.clear();
+  } else {
+    if (frame <= 0.0f) {
+      unknown20.clear();
+    }
+    request.unknown00 = TYPE_UNKNOWN_2;
+    request.unknown04 = frame;
+    request.unknown08 = false;
+    request.unknown09 = true;
+    request.unknown0c = frame;
+    unknown20.push_back(request);
+    m_anmF32.clear();
+  }
+}
+
 void CharaTarPlayer::setTargetPos(const mm::Vec3 &position) { unknownb0 = position; }
 
 CharaTarPlayerMot::CharaTarPlayerMot() : unknown08(gf::unknown020), m_charaWeightPlayer(nullptr), unknown18(0), unknown1c(REQUEST_UNKNOWN_0), unknown20(0.0f), unknown24(false), unknown280() {}

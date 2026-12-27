@@ -8,6 +8,10 @@ class LayerBase;
 
 enum LAYER_GAUGE {
   LAYER_GAUGE_NONE = 0,
+  LAYER_GAUGE_UNKNOWN_1 = 1,
+  LAYER_GAUGE_UNKNOWN_2 = 2,
+  LAYER_GAUGE_UNKNOWN_3 = 3,
+  LAYER_GAUGE_UNKNOWN_4 = 4,
 };
 
 class LayerAccDefObj : public LayerAccObjBase {

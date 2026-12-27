@@ -7,6 +7,7 @@
 #include "anm/anm_pose.h"
 #include "anm/anm_reference_object.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/vector.h"
 #include "skd/skd_collision_object.h" // IWYU pragma: keep
 #include "skd/skd_detect_info.h"      // IWYU pragma: keep
@@ -23,7 +24,7 @@ const char *DetectCapsuleJob::_TYPE_NAME = "DetectCapsuleJob";
 const char *DetectPlaneJob::_TYPE_NAME = "DetectPlaneJob";
 const char *DetectSphereJob::_TYPE_NAME = "DetectSphereJob";
 
-ApplyDetectJob::ApplyDetectJob(u16 index, NodeArray *nodes) : anm::Job(_TYPE_NAME, sizeof(ApplyDetectJob), 3), unknown10(index), unknown118(0), unknown120(nodes) {}
+ApplyDetectJob::ApplyDetectJob(u16 index, NodeArray *nodes) : anm::Job(_TYPE_NAME, sizeof(ApplyDetectJob), 3), unknown10(index), unknown120(nodes) {}
 
 DetectSphereJob::DetectSphereJob(const ShpereCollObj *object, const ResNodeCollision *nodeCollision, const mm::Vec3 &position, DetectInfo *unknown30, DetectInfo *unknown38)
     : anm::Job(_TYPE_NAME, sizeof(DetectSphereJob), 0), unknown10(object), unknown18(nodeCollision), unknown20(position), unknown30(unknown30), unknown38(unknown38) {}
@@ -97,8 +98,8 @@ void executeApplyDetectJob(anm::Job &job) {
   ApplyDetectJob &applyJob = static_cast<ApplyDetectJob &>(job);
   mm::Vec3 offset = mm::Vec3::zero;
   f32 count = 0.0f;
-  const DetectInfo *const *hit = applyJob.unknown18;
-  const DetectInfo *const *end = hit + applyJob.unknown118;
+  const DetectInfo *const *hit = applyJob.unknown18.begin();
+  const DetectInfo *const *end = applyJob.unknown18.end();
   for (; hit != end; hit++) {
     const DetectInfo *info = *hit;
     offset += info->unknown10;

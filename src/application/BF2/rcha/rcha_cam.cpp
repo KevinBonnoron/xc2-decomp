@@ -1,4 +1,5 @@
 #include "rcha/rcha_cam.h"
+#include "mm_math/mm_math.h"
 
 #include "ml/ml_mem.h"
 #include "mm_math/mm_vec3.h"
@@ -18,6 +19,20 @@ bool RchaCam::hasAnm(const void *data) {
   RchaCam anm;
   anm.setup(ml::MlMem::getDebugMem(), data);
   return anm.unknown19a0;
+}
+
+// Inferred role: names of the tracks looked up by setup, in the order of the slot enumerators; original name unknown.
+static const char *unknown001[RchaCam::NAME_COUNT] = {"cam/translate_x",  "cam/translate_y",    "cam/translate_z",    "cam/rotate_x",       "cam/rotate_y",    "cam/rotate_z",
+                                                      "cam/rotate_order", "camAtr/translate_x", "camAtr/translate_y", "camAtr/translate_z", "camAtr/Dof",      "camAtr/DofDistance",
+                                                      "camAtr/DofRange",  "camAtr/DofPixel",    "camAtr/DofLens",     "camAtr/DofStrength", "camAtr/DofBlend", "camAtr/DofPixelLv",
+                                                      "camAtr/DofHlv",    "camAtr/MBlur",       "camAtr/MBlur_Str",   "camAtr/MBlur_Sub",   "camAtr/SM_Vis",   "camAtr/Clock",
+                                                      "camAtr/ClockHour", "camAtr/Wtr",         "camAtr/WtrType",     "camAtr/WtrFade",     "camAtr/CamLGT",   "camAtr/NearFar"};
+
+bool RchaCam::setup(mtl::ALLOC_HANDLE handle, const void *data) {
+  unknown19a0 = false;
+  RchaNode::setup(handle, data);
+  unknown003(unknown001, NAME_COUNT, unknown19a0, unknown19a4);
+  return unknown19a0;
 }
 
 int RchaCam::getValueInt(int slot, f32 frame, int defaultValue) const {
@@ -113,11 +128,7 @@ f32 RchaCam::getTimeVal(f32 frame) const {
   f32 time = 0.0f;
   if (unknown19a4[CAMATR_UNKNOWN_24] >= 0) {
     time = m_rchaAnm[unknown19a4[CAMATR_UNKNOWN_24]].getValue(frame);
-    if (time < 0.0f) {
-      time = 0.0f;
-    } else if (time > 23.999998f) {
-      time = 23.999998f;
-    }
+    mm::clampRef(time, 0.0f, 23.999998f);
   }
   return time;
 }

@@ -9,12 +9,12 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionMenu() {
+fw::Reflection &createReflectionMenu() {
 #line 25
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(1, nullptr);
   MenuParam::createReflection(reflection, "menu", 0);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

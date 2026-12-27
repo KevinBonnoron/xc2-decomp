@@ -9,6 +9,7 @@
 
 namespace fw {
 struct Transform;
+enum CAMERA_PRIO : int;
 } // namespace fw
 namespace mm {
 namespace mtl {
@@ -23,6 +24,12 @@ class ChainAttackCameraEntity : public fw::Camera {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  static mm::mtl::IntrusivePtr<fw::Camera> create();
+
+  // Inferred role: camera prio chain attack; original name unknown.
+  static constexpr fw::CAMERA_PRIO CAMERA_PRIO_UNKNOWN_55 = static_cast<fw::CAMERA_PRIO>(55);
+
+  ChainAttackCameraEntity();
   ~ChainAttackCameraEntity() override;
   void onActivate() override;
   void update(const fw::UpdateInfo &info) override;
@@ -38,6 +45,7 @@ public:
   static f32 slowOut(f32 t);
   static f32 fastOut(f32 t);
   static f32 fastInFastOut(f32 t);
+  static f32 slowInSlowOut(f32 t);
   void calcSpeedTypeFastInFastOut();
   const mm::mtl::RTTI *getRTTI() const override;
   const char *getName() const override;
@@ -88,6 +96,7 @@ public:
   virtual ~ChainAttackCamera();
   void start();
   void end();
+  void setup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target);
   void change(GF_OBJ_HANDLE *handle);
   void getParam(int id, Param &param);
   void updateParam(Param &param, const fw::Transform &transform, const mm::Vec3 &position, const mm::Vec3 &target);

@@ -4,6 +4,7 @@
 #include "anm/anm_extra_truck.h"
 #include "anm/anm_skeleton.h"
 #include "framework/anim/anim_manager.h"
+#include "mm_mtl/reference_object.h"
 #include "types.h"
 
 namespace anm {
@@ -17,18 +18,9 @@ namespace fw {
 
 // Inferred helper shared by the unbind functions of the pose samplers; original name unknown.
 template <typename Sampler> static inline void unknown001(Sampler &sampler) {
-  if (sampler.unknown18 != nullptr) {
-    sampler.unknown18->release();
-    sampler.unknown18 = nullptr;
-  }
-  if (sampler.unknown20 != nullptr) {
-    sampler.unknown20->release();
-    sampler.unknown20 = nullptr;
-  }
-  if (sampler.unknown28 != nullptr) {
-    sampler.unknown28->release();
-    sampler.unknown28 = nullptr;
-  }
+  mm::mtl::safeRelease(sampler.unknown18);
+  mm::mtl::safeRelease(sampler.unknown20);
+  mm::mtl::safeRelease(sampler.unknown28);
   sampler.unknown30 = 0xffff;
 }
 
@@ -99,6 +91,10 @@ public:
   void unbind();
   void bind(anm::ASMControl *asmControl, anm::Pose *pose, anm::ExtraTruckBuffer *extraTruckBuffer);
   void samplePose() override;
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: samples the pose in the space of the bones or not. Single user: gf::GfComAsm::setup (0x71004f7cb4). With the member assigned in the caller (15 forms of the flag assignment) the game's 114
+  // instructions come out with the sampler address in x20 instead of x24 (3 rows).
+  void setLocalSpace(bool isLocalSpace) { unknown32 = isLocalSpace; }
 
   anm::ASMControl *unknown18;       // Inferred role: asm control; original member name unknown.
   anm::Pose *unknown20;             // Inferred role: pose; original member name unknown.

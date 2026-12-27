@@ -3,7 +3,6 @@
 
 #include "dr/dr_mdl_obj.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
-#include "mm_math/mm_mat44.h"
 #include "types.h"
 
 namespace grlib {
@@ -43,27 +42,6 @@ static_assert(offsetof(MdsPosRangeTreeData, unknown14) == 0x14, "");
 static_assert(offsetof(MdsPosRangeTreeData, unknown1c) == 0x1c, "");
 static_assert(offsetof(MdsPosRangeTreeData, unknown1e) == 0x1e, "");
 static_assert(sizeof(MdsPosRangeTreeData) == 0x20, "");
-
-struct MdsPosKeepData {
-  mm::Mat44 unknown00; // Inferred role: matrix; original member name unknown.
-  u8 _40[0x4c - 0x40];
-  f32 unknown4c;    // Inferred role: clip radius; original member name unknown.
-  f32 unknown50[3]; // Inferred role: clip center; original member name unknown.
-  u32 unknown5c;    // Inferred role: lod range index; original member name unknown.
-  u16 unknown60;    // Inferred role: range tree index of the lod trees; original member name unknown.
-  u16 unknown62;    // Inferred role: gbl id hiding the position; original member name unknown.
-  u8 _64[0x66 - 0x64];
-  u16 unknown66; // Inferred role: clip list index plus one; original member name unknown.
-  u8 _68[0x70 - 0x68];
-};
-
-static_assert(offsetof(MdsPosKeepData, unknown4c) == 0x4c, "");
-static_assert(offsetof(MdsPosKeepData, unknown50) == 0x50, "");
-static_assert(offsetof(MdsPosKeepData, unknown5c) == 0x5c, "");
-static_assert(offsetof(MdsPosKeepData, unknown60) == 0x60, "");
-static_assert(offsetof(MdsPosKeepData, unknown62) == 0x62, "");
-static_assert(offsetof(MdsPosKeepData, unknown66) == 0x66, "");
-static_assert(sizeof(MdsPosKeepData) == 0x70, "");
 
 struct MdoArgInst {
   s32 unknown00;  // Inferred role: alpha; original member name unknown.
@@ -110,7 +88,7 @@ public:
 
   // Inferred role: lod entry; original type name unknown.
   struct unknown019 {
-    u8 _00[0x04 - 0x00];
+    f32 unknown00; // Inferred role: clip radius of the lod; original member name unknown.
     f32 unknown04; // Inferred role: lod distance; original member name unknown.
     u32 unknown08; // Inferred role: render list index, bit 31 marks a range tree lod; original member name unknown.
   };
@@ -131,6 +109,18 @@ public:
     unknown020 *unknown18; // Inferred role: next entry; original member name unknown.
   };
 
+  // Inferred role: position model file header read by the constructor; original type name unknown.
+  struct unknown021 {
+    u8 _00[0x08 - 0x00];
+    u32 unknown08; // Inferred role: offset of the model data; original member name unknown.
+    u32 unknown0c; // Inferred role: offset of the material data; original member name unknown.
+    u32 unknown10; // Inferred role: offset of the fixed animation data, 0 when there is none; original member name unknown.
+    u32 unknown14; // Inferred role: offset of the shader data; original member name unknown.
+    u8 _18[0x1c - 0x18];
+    u32 unknown1c; // Inferred role: offset of the texture data, 0 when there is none; original member name unknown.
+    u32 unknown20; // Inferred role: offset of the position data; original member name unknown.
+  };
+
   static const int INS_RENDERBUFF_SIZE = 0xbd000; // Name from the game symbol _ZN2ml11DrMdoCtlPos19INS_RENDERBUFF_SIZEE; also in torna and xc1de.
 
   ~DrMdoCtlPos() override;
@@ -147,6 +137,10 @@ public:
   void setupPos(const u8 *data, const char *path);
   void updatePos();
   void createMdlList();
+  void createPosRenderList();
+  void unknown801(int list, DrResMdoPos *pos, const u32 &index);
+  void unknown804(const u32 &mdl);
+  const u32 *unknown805(const MdsPosRangeTreeData *tree) const;
   void beginRenderListPos();
   bool chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgInst &arg);
   bool objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdoPos *pos, const MdoArgInst &arg);
@@ -205,7 +199,7 @@ public:
   u16 *unknown2a0;                            // Inferred role: render list counts; original member name unknown.
   DrResMdoPntAlphaMan *m_drResMdoPntAlphaMan; // Inferred role: pnt alpha man; original member name unknown.
   const unknown020 *unknown2b0;               // Inferred role: instance render list of the mdl entries; original member name unknown.
-  u8 *unknown2b8;                             // Inferred role: render list values per mdl entry (8 bytes each), carved by setupPos after the instance render list; original member name unknown.
+  const unknown020 **unknown2b8;              // Inferred role: render list entries per mdl entry, carved by setupPos after the instance render list; original member name unknown.
   unknown020 *unknown2c0;                     // Inferred role: first render list entry; original member name unknown.
   u8 _2c8[0x2d8 - 0x2c8];
   u32 unknown2d8; // Inferred role: render list size; original member name unknown.

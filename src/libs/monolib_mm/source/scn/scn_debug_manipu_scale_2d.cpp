@@ -8,9 +8,11 @@
 #include "ml/scn_util.h"
 #include "ml/threadval.h"
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 
 namespace ml {
 
@@ -70,6 +72,37 @@ int ScnDebugManipuScale2D::getSelectedAxisPlanePick(EventView *event, const mm::
   return 0;
 }
 
+bool ScnDebugManipuScale2D::checkMouseButtonDown(EventView *event) {
+  if (!unknown20 || (event->unknown28 & 1) != 0) {
+    return false;
+  }
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
+  int pick = getSelectedAxisPlanePick(event, position);
+  if (pick == 0) {
+    pick = getSelectedAxisArrowPick(event, position);
+    if (pick == 0) {
+      unknown18 = 0;
+      unknown1c = 0;
+      return false;
+    }
+  }
+  if (event->unknown28 != 0) {
+    if (pick == 1) {
+      pick = 6;
+    } else if (pick == 2) {
+      pick = 5;
+    } else if (pick == 3) {
+      pick = 4;
+    }
+  }
+  unknown18 = pick;
+  unknown1c = pick;
+  if (pick == 4) {
+    unknown368 = 4;
+  }
+  return true;
+}
+
 bool ScnDebugManipuScale2D::checkMouseButtonUp(EventView *event) {
   if (!unknown20) {
     return false;
@@ -82,7 +115,111 @@ bool ScnDebugManipuScale2D::checkMouseButtonUp(EventView *event) {
   return false;
 }
 
+bool ScnDebugManipuScale2D::checkMouseMove(EventView *event) {
+  if (!unknown20) {
+    return false;
+  }
+  if (unknown18 != 0) {
+    unknown360 = event->unknown10.x;
+    unknown364 = event->unknown10.y;
+    if (unknown18 == 1) {
+      unknown364 = 0;
+    } else if (unknown18 == 2) {
+      unknown360 = 0;
+      unknown364 = -unknown364;
+    } else if (unknown18 == 4) {
+      unknown364 = unknown360;
+    }
+    // Evidence (1.0.0: 0x710074d96c-0x710074d994): the delta built first and added with `+=` gives the game's clamp through integer registers (`fmov w9, s0; csel w9, w9, wzr, hi`,
+    // `stp w9, w10`) with the x chain complete before the y add; `Vec3(...) + scale` does both fadds first (15 differing rows) and per-axis assignments give fcsel clamps (53 instructions).
+    // `info` is read after the delta (the game loads the render info between the two divisions, into x8: declared first it gets x10).
+    mm::Vec3 scale = mm::Vec3(unknown360 / 96.0f, unknown364 / 96.0f, 0.0f);
+    RENDER_INFO *info = unknownb0.m_back;
+    scale += info->m_attrTransform.unknown20;
+    if (scale.x <= 0.0f) {
+      scale.x = 0.0f;
+    }
+    if (scale.y <= 0.0f) {
+      scale.y = 0.0f;
+    }
+    scale.z = 1.0f;
+    info->m_attrTransform.unknown20 = scale;
+    unknownb0.m_back->m_attrTransform.update();
+    return true;
+  }
+  return false;
+}
+
 void ScnDebugManipuScale2D::update() {}
+
+void ScnDebugManipuScale2D::render(DebDraw *debDraw) {
+  if (!unknown20) {
+    return;
+  }
+  mm::Vec3 position = unknown010(unknown30, unknownb0.m_back->m_attrTransform.unknown10).unknown002();
+  mm::Col4 yellow = mm::Col4::yellow;
+  debDraw->setOrtho();
+  debDraw->setZComp(false);
+  s16 x = position.x;
+  s16 y = position.y;
+  debDraw->setCol(mm::Col3::white, 1.0f);
+  // The axis pairs are written out per case (ruling 8): one switch on `unknown18 != 0 ? unknown18 : unknown1c` gives 565 instructions against 572.
+  switch (unknown18) {
+  case 0:
+    switch (unknown1c) {
+    case 1:
+      renderCubeAxisX(debDraw, x, y, 96, &yellow);
+      renderCubeAxisY(debDraw, x, y, 96, nullptr);
+      break;
+    case 2:
+      renderCubeAxisY(debDraw, x, y, 96, &yellow);
+      renderCubeAxisX(debDraw, x, y, 96, nullptr);
+      break;
+    default:
+      renderCubeAxisY(debDraw, x, y, 96, nullptr);
+      renderCubeAxisX(debDraw, x, y, 96, nullptr);
+      break;
+    }
+    break;
+  case 1:
+    renderCubeAxisX(debDraw, x, y, 96, &yellow);
+    renderCubeAxisY(debDraw, x, y, 96, nullptr);
+    break;
+  case 2:
+    renderCubeAxisY(debDraw, x, y, 96, &yellow);
+    renderCubeAxisX(debDraw, x, y, 96, nullptr);
+    break;
+  case 3:
+    renderCubeAxisY(debDraw, x, y, 96, nullptr);
+    renderCubeAxisX(debDraw, x, y, 96, nullptr);
+    break;
+  }
+  if (unknown18 == 0 || unknown18 == 4) {
+    mm::Vec3 first = position;
+    first.x -= 12.0f;
+    first.y -= 12.0f;
+    mm::Vec3 second = position;
+    second.x -= 12.0f;
+    second.y += 12.0f;
+    mm::Vec3 third = position;
+    third.x += 12.0f;
+    third.y += 12.0f;
+    mm::Vec3 fourth = position;
+    fourth.x += 12.0f;
+    fourth.y -= 12.0f;
+    if (unknown18 != 4) {
+      renderCubeAxisY(debDraw, x, y, 96, nullptr);
+      renderCubeAxisX(debDraw, x, y, 96, nullptr);
+    }
+    if (unknown18 == 4) {
+      debDraw->setCol(1.0f, 1.0f, 0.0f, 1.0f);
+    } else {
+      debDraw->setCol(0.0f, 0.8f, 0.8f, 1.0f);
+    }
+    debDraw->setOrtho();
+    unknown012(debDraw, first, second, third, fourth);
+  }
+}
 
 void ScnDebugManipuScale2D::renderCubeAxisX(DebDraw *debDraw, s16 x, s16 y, int size, const mm::Col4 *color) {
   s16 endX = x + size;

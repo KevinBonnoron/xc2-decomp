@@ -1,6 +1,7 @@
 #include "gf/object/gf_obj_util.h"
 
 #include "framework/anim/anim_manager.h"
+#include "framework/effect/effect_manager.h"
 #include "framework/ik/ik_blow_rotate_solver.h"
 #include "framework/ik/ik_look_at_solver.h"
 #include "framework/ik/ik_look_solver.h"
@@ -55,6 +56,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_list.h"
@@ -62,9 +64,12 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/intrusive_ptr.h"
-#include "mm_mtl/unique_ptr.h"
 #include "mm_mtl/vector.h"
 #include "scn/scn_obj_acc.h"
+
+namespace ml {
+class ScnObjModel;
+} // namespace ml
 
 namespace fw {
 class IkSolver;
@@ -229,6 +234,15 @@ u32 GfObjUtil::getObjType(GF_OBJ_HANDLE *handle) {
   return obj != nullptr ? obj->unknown28 : 0;
 }
 
+void GfObjUtil::setEnableAllIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
+  setEnableBodyIK(handle, isEnable, time);
+  setEnableBlowRotateIK(handle, isEnable, time);
+  setEnableLookIK(handle, isEnable, time);
+  setEnableFootIK(handle, isEnable);
+  setEnableSPCIK(handle, isEnable);
+  setEnableEyeIK(handle, isEnable, time);
+}
+
 void GfObjUtil::setEnableBlowRotateIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
   GfComIK *ik = unknown001(handle);
   if (ik != nullptr) {
@@ -321,7 +335,7 @@ void GfObjUtil::setEnableSPCIK(GF_OBJ_HANDLE *handle, bool isEnable) {
   if (ik != nullptr) {
     fw::SphericalCoordinatesIkSolver *solver = castSolver<fw::SphericalCoordinatesIkSolver>(ik->m_ikResolver.unknown10[unknown002_8]);
     if (solver != nullptr) {
-      solver->m_enable = true;
+      solver->setEnable(isEnable);
     }
   }
 }
@@ -721,12 +735,9 @@ void GfObjUtil::setLimitHP(GF_OBJ_HANDLE *handle, u32 limitHp) {
 }
 
 u32 GfObjUtil::getLimitHP(GF_OBJ_HANDLE *handle) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown14;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    return status->unknown14;
   }
 
   return 0;
@@ -743,63 +754,48 @@ void GfObjUtil::setInvincible(GF_OBJ_HANDLE *handle, bool invincible, bool invin
 bool GfObjUtil::testInvincible(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool invincible;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      invincible = property->unknown10->unknown18;
-      isFound = true;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    invincible = status->unknown18;
+    isFound = true;
   }
 
   return invincible & isFound;
 }
 
 void GfObjUtil::setInvincibleForDebug(GF_OBJ_HANDLE *handle, bool invincible) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      property->unknown30.get()->invincible = invincible;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    debug->invincible = invincible;
   }
 }
 
 bool GfObjUtil::testInvincibleForDebug(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool invincible;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      invincible = property->unknown30.get()->invincible;
-      isFound = true;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    invincible = debug->invincible;
+    isFound = true;
   }
 
   return invincible & isFound;
 }
 
 void GfObjUtil::setDisableFallDeadForDebug(GF_OBJ_HANDLE *handle, bool disableFallDead) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      property->unknown30.get()->disableFallDead = disableFallDead;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    debug->disableFallDead = disableFallDead;
   }
 }
 
 bool GfObjUtil::testDisableFallDeadForDebug(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool disableFallDead;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown30.get() != nullptr) {
-      disableFallDead = property->unknown30.get()->disableFallDead;
-      isFound = true;
-    }
+  GfDebugStatusProperty *debug = GfComProperty::unknown002(getObj(handle));
+  if (debug != nullptr) {
+    disableFallDead = debug->disableFallDead;
+    isFound = true;
   }
 
   return disableFallDead & isFound;
@@ -816,16 +812,31 @@ void GfObjUtil::setDisableAutoHeal(GF_OBJ_HANDLE *handle, bool disableAutoHeal) 
 bool GfObjUtil::testDisableAutoHeal(GF_OBJ_HANDLE *handle) {
   bool isFound = false;
   bool disableAutoHeal;
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      disableAutoHeal = property->unknown10->unknown1a;
-      isFound = true;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    disableAutoHeal = status->unknown1a;
+    isFound = true;
   }
 
   return disableAutoHeal & isFound;
+}
+
+// 0x71005b02ec, 46 instructions. The game releases the bone frame (the destructor of the intrusive pointer) before the code of the not-found path, so the pointer lives in its own scope; with it live
+// to the end of the function the not-found block orders `orr w9, wzr, #0x3f800000` before `mov w0, wzr` where the game has it after (two rows). The scope of a local with a destructor puts the
+// destructor where the game has it (docs/lessons.md).
+bool GfObjUtil::getModelBoneScale(GfComModel *model, const char *bone, mm::Vec4 *scale) {
+  {
+    mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame = model->getBoneReferenceFrame(bone);
+    if (frame.get() != nullptr) {
+      scale->x = frame->unknownc8;
+      scale->y = frame->unknowncc;
+      scale->z = frame->unknownd0;
+      scale->w = model->m_modelScale;
+      return true;
+    }
+  }
+  *scale = mm::Vec4(1.0f, 1.0f, 1.0f, model->m_modelScale);
+  return false;
 }
 
 GfObjProperty *GfObjUtil::getProperty(GF_OBJ_HANDLE *handle) {
@@ -834,12 +845,9 @@ GfObjProperty *GfObjUtil::getProperty(GF_OBJ_HANDLE *handle) {
 }
 
 u32 GfObjUtil::getHp(GF_OBJ_HANDLE *handle) {
-  GfObj *obj = getObj(handle);
-  if (obj != nullptr) {
-    GfComProperty *property = obj->getComponent<GfComProperty>();
-    if (property != nullptr && property->unknown10.get() != nullptr) {
-      return property->unknown10->unknown10;
-    }
+  GfStatusProperty *status = GfComProperty::unknown001(getObj(handle));
+  if (status != nullptr) {
+    return status->unknown10;
   }
 
   return 0;
@@ -941,6 +949,8 @@ bool GfObjUtil::setFlag(GfObj *obj, u32 flag, bool value) {
   }
   return false;
 }
+
+bool GfObjUtil::testFlag(const GFOBJ_INFO *info, u32 flag) { return info != nullptr && info->unknown38.unknown005(flag); }
 
 bool GfObjUtil::testFlag(const GfObj *obj, u32 flag) { return obj->unknown100 != nullptr && obj->unknown100->unknown38.test(flag); }
 
@@ -1526,6 +1536,19 @@ GfAppend *GfObjUtil::getAppend(GF_OBJ_HANDLE *handle, GFATTACH attach) {
 bool GfObjUtil::isTrinityBlade(GF_OBJ_HANDLE *handle) {
   GfObjSetup *setup = getObjSetup(handle);
   return setup != nullptr && setup->unknown1c == unknown030_8;
+}
+
+void GfObjUtil::setDeadParticle(GF_OBJ_HANDLE *handle, bool isActive, u32 attribute, f32 alpha) {
+  GfObjAcc acc(handle);
+  // The game calls getScnModel (0x71005b4540) before it tests the attribute, and again for the particle accessor (0x71005b457c).
+  ml::ScnObjModel *model = acc.getScnModel();
+  if (attribute != 0 && model != nullptr) {
+    ml::MdlVtxParticle params = *fw::EffectManager::get()->m_mdlVtxParticle[attribute];
+    params.unknown30 = alpha;
+    ml::ScnObjAccMdlParticle particle(acc.getScnModel());
+    particle.setParams(params);
+    particle.setActive(isActive, 0x1000);
+  }
 }
 
 bool GfObjUtil::isUpdateComponent(const GfObj *obj) {

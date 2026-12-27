@@ -15,20 +15,27 @@ class GfMenuObjFade : public GfMenuObject {
 public:
   class FadeListener : public ui::UIObjectListener {
   public:
+    // Evidence: the game's constructor (inlined in initialize, 0x7100465d54 to 0x7100465d68) stores the owner at 0x20 and clears 0x0c to 0x1c with two
+    // 8 byte stores; 0x1c to 0x20 is not written.
     FadeListener(GfMenuObjFade *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjFade(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u32 unknown0c; // Inferred role: fade layer index, sent back as the parameter of the finish event; original member name unknown.
     int unknown10; // Inferred role: running alpha control, -1 when none; original member name unknown.
-    u8 _14[0x20 - 0x14];
+    u8 _14[0x1c - 0x14];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjFade *m_menuObjFade; // Inferred role: owner; original member name unknown.
   };
 
   class LoadingListener : public ui::UIObjectListener {
   public:
+    // Evidence: the game's constructor (inlined in initialize, 0x7100465e74 to 0x7100465e80) clears 0x0c to 0x1c with two 8 byte stores and stores the owner
+    // at 0x20.
+    LoadingListener(GfMenuObjFade *owner) : _0c(), m_menuObjFade(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    u8 _1c[0x20 - 0x1c];
     GfMenuObjFade *m_menuObjFade; // Inferred role: owner; original member name unknown.
   };
 

@@ -28,10 +28,11 @@ class GmkMobInsts {
 public:
   class IPopXformFinder;
 
-  enum Matched {
-    MATCHED_UNKNOWN_0 = 1 << 0, // Inferred role: pop condition matched; original name unknown.
-    MATCHED_UNKNOWN_1 = 1 << 1, // Inferred role: pop distance condition matched; original name unknown.
-    MATCHED_UNKNOWN_2 = 1 << 2, // Inferred role: depop distance condition matched; original name unknown.
+  // Inferred role: matched pop and depop conditions; original type name unknown.
+  enum unknown002 {
+    UNKNOWN002_UNKNOWN_0 = 1 << 0, // Inferred role: pop condition matched; original name unknown.
+    UNKNOWN002_UNKNOWN_1 = 1 << 1, // Inferred role: pop distance condition matched; original name unknown.
+    UNKNOWN002_UNKNOWN_2 = 1 << 2, // Inferred role: depop distance condition matched; original name unknown.
   };
 
   struct CreateInfo {
@@ -50,7 +51,7 @@ public:
 
   struct BdatInfo {
     BdatInfo()
-        : unknown00(0), unknown02(0), unknown04(0), unknown06(0), unknown08(0), unknown0a(0), unknown0c(0), unknown0e(0), unknown10(0), m_scenarioFlagCond(0, 0),
+        : unknown00(0), unknown02(0), unknown04(0), unknown06(0), unknown08(0), unknown0a(0), unknown0c(0), unknown0e(0), unknown10(0), m_scenarioFlagCond(),
           m_questFlagCond(static_cast<u16>(0), static_cast<u8>(0), static_cast<u8>(0)), unknown30(), unknown38() {}
 
     void create(CBdatWrapper bdat, int id, const AGmkBase &gmk);

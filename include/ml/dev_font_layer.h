@@ -48,6 +48,7 @@ public:
   void fontStyle(FONT_STYLE style);
   void fontShadow(bool isShadow);
   void fontZ(u32 z);
+  void flush(bool isEnd);
   void sync();
   void *allocLayer(u32 size);
   void *writeLayer(const void *data, u32 size);

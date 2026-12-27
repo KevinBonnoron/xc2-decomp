@@ -4,6 +4,7 @@
 
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace ml {
@@ -28,10 +29,7 @@ public:
 
   // Inferred role: frees the pool; original name unknown.
   void unknown002() {
-    if (unknown08 != nullptr) {
-      mtl::MemManager::deallocate(unknown08, 0, false);
-      unknown08 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown08);
     unknown28 = 0;
     unknown18 = nullptr;
     unknown20 = 0;

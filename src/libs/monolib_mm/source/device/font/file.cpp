@@ -70,6 +70,14 @@ u16 File::read_be16() {
   return value >> 8 | value << 8;
 }
 
+u32 File::read_be32() {
+  u32 value = *unknown001<u32>(unknown00, m_pos);
+  m_pos += 4;
+  // The game's mask for the second byte is 0xff000, not 0xff00 (0x71007907fc: `and w9, w10, #0xff000`): the result is not a byte swap, so no `rev`.
+  // The terms written from the high end down give its `bfi` (0x7100790800); `value >> 24 | ...` first gives 14 instructions against 12.
+  return (value << 24) | ((value << 8) & 0xff0000) | ((value >> 8) & 0xff000) | (value >> 24);
+}
+
 u64 File::read_be64() {
   u64 value = *(static_cast<u64 *>(unknown00) + m_pos);
   m_pos += 8;

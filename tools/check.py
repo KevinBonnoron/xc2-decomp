@@ -57,8 +57,13 @@ survives code moving around). --strict-data fails only on a problem the file doe
 not list or lists without a reason, and prints `fixed:` for a listed problem the
 check no longer reports. --write-data-baseline rewrites the file from the report,
 keeping the reasons: give each new line its reason, which is reviewed like code.
+
+Compiled objects and comparison results are kept in work/check_cache. Concurrent checks, of one checkout or of
+several that link the same cache directory, may share it: every file is written under a name of its own and renamed
+into place, an object is named after the digest of its sources, and a missing or unreadable entry is only a miss.
 """
 import bisect
+import contextlib
 import difflib
 import glob
 import hashlib
@@ -71,6 +76,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
+import uuid
 from collections import defaultdict, namedtuple
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from functools import lru_cache
@@ -188,20 +195,32 @@ def target_key():
 
 
 def load_cached(path, key):
+    """The value stored at path for key; None for a missing, unreadable, truncated or stale entry (a miss)."""
     try:
         with open(path, "rb") as f:
             stored, value = pickle.load(f)
-    except (OSError, EOFError, ValueError, pickle.UnpicklingError):
+    except Exception:  # whatever a half-written or foreign file makes pickle raise
         return None
     return value if stored == key else None
 
 
+def unique_name(path):
+    """A name next to path that no other thread or process uses."""
+    return f"{path}.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:8]}"
+
+
 def save_cached(path, key, value):
+    """Write the entry whole and rename it into place: a concurrent reader sees the old entry or the new one."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    partial = f"{path}.{os.getpid()}.{threading.get_ident()}"
-    with open(partial, "wb") as f:
-        pickle.dump((key, value), f, protocol=pickle.HIGHEST_PROTOCOL)
-    os.replace(partial, path)
+    partial = unique_name(path)
+    try:
+        with open(partial, "wb") as f:
+            pickle.dump((key, value), f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(partial, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.remove(partial)
+        raise
 
 
 def cached(path, key, compute):
@@ -1084,39 +1103,118 @@ def in_scope(demangled_name, scope):
     return scope is None or demangled_name.startswith(scope + "::")
 
 
-def dependency_key(deps_file, extra):
-    """Digest of every file the last compilation read, from the depfile clang wrote; None if one is gone."""
+def remap_replacements(extra):
+    """The files `-Xclang -remap-file -Xclang '<original>;<replacement>'` makes clang read instead of the originals."""
+    flags = [flag for flag in extra if flag != "-Xclang"]
+    return [flags[i + 1].partition(";")[2] for i, flag in enumerate(flags[:-1]) if flag == "-remap-file"]
+
+
+def dependency_paths(deps_file, extra):
+    """Every file the compilation that wrote the depfile read; None if the depfile is unreadable.
+
+    The depfile names the original of a remapped file, so the replacement is listed on its own."""
     try:
         text = open(deps_file).read()
     except OSError:
         return None
+    return [*text.partition(":")[2].replace("\\\n", " ").split(), *remap_replacements(extra)]
+
+
+def dependency_key(paths, extra):
+    """Digest of the compiler settings and of the content of each path; None if one is gone."""
     digest = hashlib.sha1("\0".join([tool_key(), *extra]).encode())
-    for path in text.partition(":")[2].replace("\\\n", " ").split():
-        if not os.path.exists(path):
-            return None
-        digest.update(path.encode() + current_digest(path).encode())
+    try:
+        for path in paths:
+            digest.update(path.encode() + current_digest(path).encode())
+    except OSError:
+        return None
     return digest.hexdigest()
 
 
-def compile_source(source, tmp, extra=()):
-    """Compile into the cache, or reuse the object when neither the source nor anything it includes changed."""
-    name = hashlib.sha1("\0".join([os.path.relpath(source, ROOT), *extra]).encode()).hexdigest()
-    base = os.path.join(CACHE_DIR, "obj", name)
-    obj, deps_file, key_file = base + ".o", base + ".d", base + ".key"
-    key = dependency_key(deps_file, extra)
+# How long the objects an edit made obsolete stay in the cache: a run that started before the edit may still read them.
+STALE_OBJECT_SECONDS = 3600
+# Objects and depfiles no run has used for this long are deleted at the start of a run. The name of an object holds its
+# checkout's root, so the objects of a removed worktree are never reused; without this they piled up (14 GB, 350,000
+# files after one night of agent worktrees) and every compile globbed the whole directory.
+UNUSED_OBJECT_SECONDS = 24 * 3600
+OBJ_DIR = os.path.join(CACHE_DIR, "obj")
+
+
+def prune_unused_objects():
+    cutoff = time.time() - UNUSED_OBJECT_SECONDS
+
+    def prune(entry):
+        with contextlib.suppress(OSError):
+            if entry.stat().st_mtime < cutoff:
+                os.remove(entry.path)
+
+    with contextlib.suppress(OSError):
+        for entry in os.scandir(OBJ_DIR):
+            if not entry.is_dir():
+                prune(entry)  # flat layout of older versions of this script
+                continue
+            with contextlib.suppress(OSError):
+                for inner in os.scandir(entry.path):
+                    prune(inner)
+
+
+def remove_stale_objects(base, keep):
+    """Delete what earlier contents of a source left next to its object `keep` (with the files cached for it)."""
+    cutoff = time.time() - STALE_OBJECT_SECONDS
+    for path in glob.glob(glob.escape(base) + ".*"):
+        if path.startswith(keep) or path == base + ".d":
+            continue
+        with contextlib.suppress(OSError):
+            if os.stat(path).st_mtime < cutoff:
+                os.remove(path)
+
+
+def edited_since(paths, started):
+    """True if one of the paths was modified at or after started (time.time_ns()) or is gone."""
     try:
-        if key and os.path.exists(obj) and open(key_file).read() == key:
-            return obj, None
+        return any(os.stat(path).st_mtime_ns >= started for path in paths)
     except OSError:
-        pass
+        return True
+
+
+def compile_source(source, tmp, extra=()):
+    """Compile into the cache, or reuse the object when neither the source nor anything it includes changed.
+
+    The object of a source is named after the digest of everything it was built from and never written again, so a
+    run that holds its path keeps reading the same bytes while other runs share the cache; clang writes to names of
+    its own and the finished files are renamed into place. The depfile (base.d) only says which files to digest."""
+    name = hashlib.sha1("\0".join([ROOT, os.path.relpath(source, ROOT), *extra]).encode()).hexdigest()
+    base = os.path.join(OBJ_DIR, name[:2], name)
+    deps_file = base + ".d"
+    paths = dependency_paths(deps_file, extra)
+    key = paths and dependency_key(paths, extra)
+    if key and os.path.exists(f"{base}.{key}.o"):
+        # The modification time records the last use, which prune_unused_objects reads.
+        for used in (f"{base}.{key}.o", deps_file):
+            with contextlib.suppress(OSError):
+                os.utime(used)
+        return f"{base}.{key}.o", None
     os.makedirs(os.path.dirname(base), exist_ok=True)
-    if os.path.exists(key_file):
-        os.remove(key_file)
-    proc = subprocess.run([os.environ.get("XC2_CXX", CXX), *CXXFLAGS, *extra, "-MD", "-MF", deps_file, "-c", source,
-                           "-o", obj], capture_output=True, text=True)
+    partial = unique_name(base)
+    started = time.time_ns()
+    proc = subprocess.run([os.environ.get("XC2_CXX", CXX), *CXXFLAGS, *extra, "-MD", "-MF", partial + ".d", "-c", source,
+                           "-o", partial + ".o"], capture_output=True, text=True)
     if proc.returncode:
+        for leftover in (partial + ".o", partial + ".d"):
+            with contextlib.suppress(OSError):
+                os.remove(leftover)
         return None, proc.stderr
-    open(key_file, "w").write(dependency_key(deps_file, extra) or "")
+    paths = dependency_paths(partial + ".d", extra)
+    key = paths and dependency_key(paths, extra)
+    if not key or edited_since(paths, started):
+        # A file went away or was edited while clang read it: the object may not match what the digest says, so it
+        # is used by this run only and no later run is pointed at it.
+        os.remove(partial + ".d")
+        return partial + ".o", None
+    obj = f"{base}.{key}.o"
+    os.replace(partial + ".o", obj)
+    os.replace(partial + ".d", deps_file)
+    remove_stale_objects(base, obj)
     return obj, None
 
 
@@ -1598,6 +1696,7 @@ def main():
     strict_data = "--strict-data" in args
     write_baseline = "--write-data-baseline" in args
     args = [a for a in args if a not in ("--readme", "-v", "--verbose", "--strict-data", "--write-data-baseline")]
+    prune_unused_objects()
     if "--compile" in args:
         if args != ["--compile"] or readme or verbose or strict_data or write_baseline:
             sys.exit("usage: check --compile")

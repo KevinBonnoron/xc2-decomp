@@ -21,6 +21,10 @@ public:
   static const u32 COMPONENT_INDEX = 9;
 
   struct SetupInfo {
+    // createComponent (0x710058e1cc) builds it both member by member and from the three values.
+    SetupInfo() {}
+    SetupInfo(f32 radius, u32 group, bool isFollowFrame) : radius(radius), group(group), isFollowFrame(isFollowFrame) {}
+
     f32 radius;
     u32 group;
     bool isFollowFrame;

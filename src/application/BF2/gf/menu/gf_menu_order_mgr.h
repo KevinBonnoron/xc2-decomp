@@ -25,7 +25,16 @@ public:
   static const u32 LOG_UNKNOWN_20 = 20;
 
   struct sLog {
-    sLog() : unknown00(0), unknown04(0), unknown20(0) {}
+    // The members are assigned in the body: the game stores the event parameters in this order (0x71003ca7e4); a member initialiser list gives another store order.
+    sLog() {
+      m_eventData.unknown10 = 0;
+      m_eventData.unknown14 = 0;
+      m_eventData.unknown08 = 0;
+      m_eventData.unknown0c = 0;
+      unknown00 = 0;
+      unknown04 = 0;
+      unknown20 = 0;
+    }
     sLog(int order, u32 handle, const ui::EventData &event) : unknown00(order), unknown04(handle), m_eventData(event) {}
 
     int unknown00;             // Inferred role: order; original member name unknown.
@@ -34,7 +43,7 @@ public:
     int unknown20;             // Inferred role: priority; original member name unknown.
   };
 
-  GfMenuOrderMgr(const GfSetupParam &param) : unknown368(0) { initialize(param); }
+  GfMenuOrderMgr(const GfSetupParam &param);
   ~GfMenuOrderMgr();
   void initialize(const GfSetupParam &param);
   static void build(const GfSetupParam &param);

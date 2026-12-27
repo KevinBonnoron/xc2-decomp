@@ -4,6 +4,7 @@
 #include "gf/field/gf_gmk_locator_atlas.h"
 #include "gf/menu/gf_menu_object.h"
 #include "gf/menu/gf_menu_sequence.h"
+#include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_mtl/array.h"
@@ -13,13 +14,9 @@
 #include "types.h"
 #include "ui/event/ui_object_listener.h"
 
-namespace mm {
-struct Aabb;
-} // namespace mm
-
 namespace ui {
 class UICtrlCursorSelect;
-class UICtrlObject;
+class UICtrlFrame;
 class UISelectObjList;
 class UIObjectAcc;
 } // namespace ui
@@ -92,13 +89,14 @@ public:
     GfMenuObjWorldMap *m_menuObjWorldMap; // Inferred role: owner; original member name unknown.
   };
 
-  // Not matched yet (blocked); declared for the constructor inlined by initialize.
   class ZoneMapListener : public ui::UIObjectListener {
   public:
-    ZoneMapListener(GfMenuObjWorldMap *owner) : _0c(), m_menuObjWorldMap(owner) {}
+    ZoneMapListener(GfMenuObjWorldMap *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjWorldMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    u32 unknown0c; // Role and original member name unknown.
+    u32 unknown10; // Inferred role: skip the next cursor sound; original member name unknown.
+    u8 _14[0x1c - 0x14];
     GfMenuObjWorldMap *m_menuObjWorldMap; // Inferred role: owner; original member name unknown.
   };
 
@@ -176,7 +174,7 @@ public:
   GfMenuZoneMapList *unknown40;                                       // Inferred role: zones; original member name unknown.
   ui::UISelectObjList *unknown48;                                     // Inferred role: zone objects; original member name unknown.
   GfMenuSequence<GfMenuObjWorldMap, 8> unknown50;                     // Inferred role: queued steps; original member name unknown.
-  ui::UICtrlObject *unknown2e0;                                       // Inferred role: map frame control; original member name unknown.
+  ui::UICtrlFrame *unknown2e0;                                        // Inferred role: map frame control; original member name unknown.
   f32 unknown2e8;                                                     // Inferred role: map scale; original member name unknown.
   GfMenuZoneMapList *unknown2f0;                                      // Inferred role: points; original member name unknown.
   ui::UISelectObjList *unknown2f8;                                    // Inferred role: point objects; original member name unknown.
@@ -195,7 +193,8 @@ public:
   mm::Pnt<s16> unknown2f14; // Inferred role: displayed map center; original member name unknown.
   mm::Vec2 unknown2f20;     // Inferred role: displayed map scale; original member name unknown.
   mm::Pnt<s16> unknown2f30; // Inferred role: floor bounds center; original member name unknown.
-  u8 _2f34[0x2f60 - 0x2f34];
+  u8 _2f34[0x2f40 - 0x2f34];
+  mm::Aabb unknown2f40;                       // Inferred role: shown floor bounds; original member name unknown.
   bool unknown2f60;                           // Inferred role: player on the shown floor flag; original member name unknown.
   bool unknown2f61;                           // Role and original member name unknown, cleared by the constructor.
   GfMenuCallContext *m_menuCallContext;       // Inferred role: call context; original member name unknown.

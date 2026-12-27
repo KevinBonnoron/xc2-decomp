@@ -61,7 +61,7 @@ const char *GfDataSound::getSeFileByWeaponType(u32 weaponType) {
       "se_btl_dr_tonfa",
   };
 
-  if (weaponType >= sizeof(unknown004) / sizeof(unknown004[0])) {
+  if (weaponType >= ARRAY_COUNT(unknown004)) {
     return "";
   }
 

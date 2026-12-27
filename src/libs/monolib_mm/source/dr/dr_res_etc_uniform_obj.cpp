@@ -1,6 +1,8 @@
 #include "dr/dr_res_etc_uniform_obj.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
+#include "ml/align.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -18,10 +20,7 @@ DrResEtcUniformObj::DrResEtcUniformObj(DrMan *drMan, int max, int size, int buff
 
 DrResEtcUniformObj::~DrResEtcUniformObj() {
   m_cGLibDblUniformBlock.release();
-  if (unknown20 != nullptr) {
-    mtl::MemManager::deallocate(unknown20, 0, false);
-    unknown20 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown20);
 }
 
 void DrResEtcUniformObj::begin() {
@@ -42,7 +41,7 @@ void DrResEtcUniformObj::setStorageBuffer(s16 index, u32 binding, u32 offset) {
 }
 
 void *DrResEtcUniformObj::createUniformBuff(int size) {
-  int alignedSize = size + (0x100 - size % 0x100) % 0x100;
+  int alignedSize = unknown990<256>(size);
   u8 *buffer = static_cast<u8 *>(m_cGLibDblUniformBlock.getBuff()) + unknown0c;
   unknown28[unknown08].unknown00 = unknown0c;
   unknown28[unknown08].unknown04 = size;

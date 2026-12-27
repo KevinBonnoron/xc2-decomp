@@ -41,15 +41,25 @@ public:
     static const u32 CONTACT_FLAG_UNKNOWN_3 = 1 << 3; // Inferred role: contacted; original name unknown.
     static const u32 CONTACT_FLAG_UNKNOWN_4 = 1 << 4; // Inferred role: entered; original name unknown.
 
+    // Inferred role: flag word of a contact; original type name unknown. addContactList and makeContactList copy unknown30 and
+    // unknown34 of ContactParam as one 8-byte block and unknown38 on its own (the same in xc1de): the flag word is not trivially copyable.
+    struct unknown001 {
+      unknown001(u32 flags) : unknown00(flags) {}
+      unknown001(const unknown001 &other) : unknown00(other.unknown00) {}
+
+      u32 unknown00; // Inferred role: flags; original member name unknown.
+    };
+
     struct ContactParam {
       ContactParam() : unknown38(0) {}
+      explicit ContactParam(u32 handle) : unknown30(handle), unknown38(0) {}
 
-      mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
-      u32 unknown10;      // Inferred role: frame; original member name unknown.
-      mm::Vec3 unknown20; // Inferred role: normal; original member name unknown.
-      u32 unknown30;      // Inferred role: handle; original member name unknown.
-      u32 unknown34;      // Inferred role: other handle; original member name unknown.
-      u32 unknown38;      // Inferred role: flags; original member name unknown.
+      mm::Vec3 unknown00;   // Inferred role: position; original member name unknown.
+      u32 unknown10;        // Inferred role: frame; original member name unknown.
+      mm::Vec3 unknown20;   // Inferred role: normal; original member name unknown.
+      u32 unknown30;        // Inferred role: handle; original member name unknown.
+      u32 unknown34;        // Inferred role: other handle; original member name unknown.
+      unknown001 unknown38; // Inferred role: flags; original member name unknown.
     };
 
     struct ListParam {

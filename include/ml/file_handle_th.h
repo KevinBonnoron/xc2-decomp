@@ -63,6 +63,9 @@ public:
     return size;
   }
 
+  // Inferred role: sets file flags; original name unknown. Direct |= hoists the flag load in DevFileWriterNx::asyncUpdate (0x71007296d8).
+  void unknown004(u32 mask) { unknown94 |= mask; }
+
   bool addCurrentPtr(int offset);
   bool setCurrentPtr(int offset);
   bool setReadBuffer(int size, u32 alignment, u32 blockSize);

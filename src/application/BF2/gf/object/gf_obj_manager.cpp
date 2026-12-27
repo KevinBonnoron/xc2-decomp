@@ -1,19 +1,30 @@
 #include "gf/object/gf_obj_manager.h"
 
+#include <string.h>
+
 #include "framework/framework.h"
+#include "framework/object/updatable_object.h"
+#include "fw/fw_update_info.h"
+#include "gf/asset/gf_asset_def.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_multi_bind.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
+#include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_alpha.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/fixstr.h"
+#include "mm_mtl/intrusive_list.h"
+#include "mm_mtl/rtti.h"
 
 namespace gf {
 
@@ -22,8 +33,9 @@ mm::mtl::FixedList<GfObjManager::ObjListener, 256> GfObjManager::m_aListenerObj;
 
 // Inferred helper: object info of a handle without the checks of getObjInfo; original name unknown.
 static GFOBJ_INFO *unknown001(GF_OBJ_HANDLE *handle) {
-  GFOBJ_INFO *infos = GfObjManager::s_pThis->unknown18.unknown007;
-  GFOBJ_INFO *info = &infos[reinterpret_cast<u64>(handle) & 0xfff];
+  // The singleton is read first, then the index is computed, then the array pointer is loaded (the game's order in checkTerminate, getFollowObj and the setState functions).
+  GfObjManager *manager = GfObjManager::s_pThis;
+  GFOBJ_INFO *info = &manager->unknown18.unknown007[reinterpret_cast<u64>(handle) & 0xfff];
   return info->unknown08 == handle ? info : nullptr;
 }
 
@@ -48,6 +60,12 @@ static const int unknown042[] = {
     -1,
 };
 
+// unknown484a2c is set to 40 by the game (0x71005a43e4); the call of initialize is inlined (356 instructions with the singleton pointer stored before it).
+GfObjManager::GfObjManager(const GfSetupParam &param) : unknown10(false), unknown14(0), m_suspendUpdate(false), unknown484a2c(40) {
+  s_pThis = this;
+  initialize(param);
+}
+
 GfObjManager::~GfObjManager() { s_pThis = nullptr; }
 
 void GfObjManager::build(const GfSetupParam &param) {
@@ -65,6 +83,17 @@ void GfObjManager::destroy() {
   GfSleep(10);
 }
 
+void GfObjManager::initialize(const GfSetupParam &param) {
+  memset(unknown4849c0, 0xff, sizeof(unknown4849c0));
+  // The game computes the IGfEvent conversion of `this` (add x0, x19, #8, 0x71005a448c) before the four stores that clear
+  // m_objectNum (a memset lowered to descending 8 byte stores), not at the call: the local places that computation.
+  IGfEvent *event = this;
+  memset(m_objectNum, 0, sizeof(m_objectNum));
+  GfEvent::addEventCallback(event);
+  GfObjLayerSpeed::initialize();
+  unknown10 = true;
+}
+
 void GfObjManager::finalize() {
   requestDestroyAll();
   while (m_loadingObj.size() != 0 || unknown432260.size() != 0 || m_destroyObj.size() != 0 || unknown483320.size() != 0) {
@@ -73,6 +102,66 @@ void GfObjManager::finalize() {
   GfObjLayerSpeed::finalize();
   GfEvent::removeEventCallback(this);
   unknown10 = false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: applies the changed camera fade, alpha, display and clip flags of one object. Single user: GfObjManager::updateChangeParamObjects (0x71005a62c0). With the body written in the loop the 199
+// instructions differ in one row (the operand order of the eor that compares the two gpu clip flags).
+static void applyChangedParam(GF_OBJ_HANDLE *handle, const fw::UpdateInfo &info) {
+  GfObjAcc acc(handle);
+  if (acc.isValid()) {
+    GFOBJ_INFO *objInfo = acc.m_GFOBJ_INFO;
+    f32 deltaTime = info.unknown08;
+    bool isReset = GfObjUtil::testFlag(objInfo, OBJ_FLAG_UNKNOWN_4);
+    if (isReset) {
+      objInfo->unknown38.unknown004(OBJ_FLAG_UNKNOWN_4);
+    }
+    if (GfObjUtil::testFlag(objInfo, OBJ_FLAG_UNKNOWN_13) || isReset) {
+      GfObjAlpha::updateCamera(objInfo->unknown08, deltaTime, false);
+      objInfo->unknown38.unknown004(OBJ_FLAG_UNKNOWN_13);
+    }
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_22)) {
+      acc.setRenderCameraFade(!acc.isCameraFadeDisableForBattle());
+    } else {
+      acc.setRenderCameraFade(false);
+    }
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_23)) {
+      acc.setEnableCollideModelClip(!acc.isCameraFadeDisableForBattle());
+    } else {
+      acc.setEnableCollideModelClip(false);
+    }
+    acc.applyAlpha();
+    bool isDispChanged = acc.isDispChanged();
+    if (isReset || isDispChanged) {
+      acc.applyDisp();
+    }
+    bool isClipChanged = objInfo->unknown38.unknown005(OBJ_FLAG_UNKNOWN_2) != objInfo->unknown40.unknown005(OBJ_FLAG_UNKNOWN_2);
+    if (isReset || isClipChanged) {
+      acc.applyClip();
+    }
+    bool isGpuClipChanged = objInfo->unknown38.test(OBJ_FLAG_UNKNOWN_3) != objInfo->unknown40.test(OBJ_FLAG_UNKNOWN_3);
+    if (isReset || isGpuClipChanged) {
+      acc.applyClipGpu();
+    }
+  }
+}
+
+void GfObjManager::updateChangeParamObjects(const fw::UpdateInfo &info) {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown47a300.begin(); it != unknown47a300.end(); ++it) {
+    applyChangedParam(*it, info);
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown47a300.begin(); it != unknown47a300.end(); ++it) {
+    GfObjAcc acc(*it);
+    if (acc.isValid()) {
+      GFOBJ_INFO *objInfo = acc.m_GFOBJ_INFO;
+      objInfo->unknown40 = objInfo->unknown38;
+      if (acc.isDisp(static_cast<OBJDISP>(0))) {
+        MsgObjectAlpha message(static_cast<OBJ_ALPHA>(6), 1.0f);
+        objInfo->unknown18->sendMessage(objInfo->unknown18, message);
+      }
+    }
+  }
+  unknown47a300.clear();
 }
 
 void GfObjManager::update(const fw::UpdateInfo &info) {
@@ -135,6 +224,27 @@ void GfObjManager::callGfObjListener(IGfObjListener::OBJEVT event, GF_OBJ_HANDLE
 
 void GfObjManager::addApplyParam(GF_OBJ_HANDLE *handle) { addApplyParamObj(GfObjUtil::getObj(handle)); }
 
+void GfObjManager::addApplyParamObj(GfObj *obj) {
+  if (obj != nullptr) {
+    // The game loads obj->unknown100 (0x71005a9e14) before the first index of the list (0x71005a9e18) and reads it again for the push (0x71005a9eb0, after the
+    // assert calls): the local places the first load before begin(). Without it the base address of the list is formed first (144 instructions, 8 differing
+    // lines); used for the push too the load is not repeated (142 instructions).
+    GFOBJ_INFO *info = obj->unknown100;
+    if (mm::mtl::find(unknown47a300.begin(), unknown47a300.end(), info->unknown08) == unknown47a300.end()) {
+      unknown47a300.push_back(obj->unknown100->unknown08);
+      for (mm::mtl::IntrusiveList<fw::UpdatableObject>::iterator it = obj->unknownb8.begin(), last = obj->unknownb8.end(); it != last; ++it) {
+        fw::UpdatableObject *child = it->unknown18.get();
+        // The game keeps the null test of the child before the virtual getRTTI call (cbz x24, 0x71005a9fc4); dynamicCast<GfObj>(it->unknown18.get()) as the first
+        // user of the handle pointer lets SimplifyCFG drop both the handle test and the null test (142 instructions).
+        GfObj *childObj = child != nullptr ? mm::mtl::dynamicCast<GfObj>(child) : nullptr;
+        if (childObj != nullptr) {
+          addApplyParamObj(childObj);
+        }
+      }
+    }
+  }
+}
+
 bool GfObjManager::isInitialized() {
   if (s_pThis != nullptr) {
     return s_pThis->unknown10;
@@ -145,7 +255,7 @@ bool GfObjManager::isInitialized() {
 int GfObjManager::getObjectNum(u32 objectType) { return s_pThis->m_objectNum[objectType]; }
 
 int GfObjManager::getGfObjCapacity(u32 objectType) {
-  if (objectType >= sizeof(unknown042) / sizeof(unknown042[0])) {
+  if (objectType >= ARRAY_COUNT(unknown042)) {
     return -1;
   }
   if (objectType == OBJECT_TYPE_MOB && get() != nullptr && !GfGameManager::isPlayEvent()) {
@@ -311,6 +421,64 @@ void GfObjManager::destroyAllObj(bool isIgnoreMap) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: casts a child object to GfObj, null without a child. Single user: unknown044 (0x71005a88bc). The null test inlined in the loop gives 323 instructions instead of 320: the assertion of the
+// list iterator is then not moved to the end.
+static GfObj *castChildObj(fw::UpdatableObject *object) {
+  if (object == nullptr) {
+    return nullptr;
+  }
+  return mm::mtl::dynamicCast<GfObj>(object);
+}
+
+static void unknown044(mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> &objs, GF_OBJ_HANDLE *handle);
+
+bool GfObjManager::destroyAssetObj(GF_OBJ_HANDLE *handle) {
+  if (handle == unknown020) {
+    return false;
+  }
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> objs;
+  unknown044(objs, handle);
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = objs.begin(); it != objs.end(); ++it) {
+    GfObjUtil::destroy(*it);
+  }
+  return true;
+}
+
+// Inferred role: collects a handle with its children, its followers and the other users of its asset; original name unknown. 0x71005a88bc, 320 instructions.
+static void unknown044(mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> &objs, GF_OBJ_HANDLE *handle) {
+  if (handle == unknown020) {
+    return;
+  }
+  if (mm::mtl::find(objs.begin(), objs.end(), handle) != objs.end()) {
+    return;
+  }
+  objs.push_back(handle);
+  GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
+  if (info == nullptr) {
+    return;
+  }
+  GfObj *obj = info->unknown18;
+  for (mm::mtl::IntrusiveList<fw::UpdatableObject>::iterator it = obj->unknownb8.begin(), last = obj->unknownb8.end(); it != last; ++it) {
+    unknown044(objs, castChildObj(it.operator->())->unknownf8);
+  }
+  if (GfObjManager::get() != nullptr) {
+    mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> follows;
+    if (GfObjManager::get()->getFollowObj(follows, handle)) {
+      for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 768>::iterator it = follows.begin(); it != follows.end(); ++it) {
+        unknown044(objs, *it);
+      }
+    }
+  }
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> assetObjs;
+  GfAssetManager::getObjectByUsingAssetHandle(assetObjs, GfObjUtil::getAssetHandle(handle));
+  for (GF_OBJ_HANDLE *const &assetObj : assetObjs) {
+    if (objs.end() == mm::mtl::find(objs.begin(), objs.end(), assetObj)) {
+      unknown044(objs, assetObj);
+    }
+  }
+}
+
 void GfObjManager::getObjList(mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> &objs) {
   objs.clear();
   for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown432260.begin(); it != unknown432260.end(); ++it) {
@@ -337,6 +505,23 @@ GfAssetMultiBind *GfObjManager::getAssetMultiBind(u32 uniqId) const {
     }
   }
   return nullptr;
+}
+
+mm::mtl::FixedList<GF_OBJ_HANDLE *, 32> *GfObjManager::getMultiBindList(GF_OBJ_HANDLE *handle) const {
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 32> *list = nullptr;
+  GFOBJ_INFO *info = getObjInfo(handle);
+  if (info->unknown00 != 0) {
+    for (mm::mtl::FixedList<GfAssetMultiBind *, 64>::const_iterator it = unknown484560.begin(); it != unknown484560.end(); ++it) {
+      GfAssetMultiBind *multiBind = *it;
+      if (multiBind->unknown488 == info->unknown00) {
+        // The game has `csel x0, xzr, x9, ne` (select on flag != 0, null first): the first SimplifyCFG only builds it from a ternary with plain GEP arms behind one read of `*it` and a single
+        // return, which also gives the game's block layout (72 instructions). Two returns (or the ternary on `(*it)`) give `csel x0, x9, xzr, eq`.
+        list = multiBind->unknown494 ? nullptr : &multiBind->unknown08;
+        break;
+      }
+    }
+  }
+  return list;
 }
 
 GfAssetMultiBind *GfObjManager::getMultiBinder(GF_OBJ_HANDLE *handle) {
@@ -498,6 +683,136 @@ void GfObjManager::destroyObjAsset(GF_ASSET_HANDLE *asset) {
       GfObjUtil::destroy(*it);
     }
   }
+}
+
+bool GfObjManager::getFollowObj(mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> &objs, GF_OBJ_HANDLE *handle) {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 256>::iterator it = unknown483320.begin(); it != unknown483320.end(); ++it) {
+    if (unknown001(*it)->unknown88 == handle) {
+      objs.push_back(*it);
+    }
+  }
+  return objs.size() > 0;
+}
+
+// Inferred role: erases the handle from the list when it holds it; original name unknown.
+template <typename T> static void unknown043(T &objs, GF_OBJ_HANDLE *const &handle) {
+  typename T::iterator found = mm::mtl::find(objs.begin(), objs.end(), handle);
+  if (found != objs.end()) {
+    objs.erase(found);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Destroys the components of an object, saving its rebuild info first when it is rebuilt. Single user: GfObjManager::checkTerminate (0x71005a56d0, 405 instructions). With the two statements in that
+// function the reload of the handle is shared by the two paths and the branch of the rebuild test skips it (one row).
+static void destroyObjComponent(mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it, const GFOBJ_INFO *info) {
+  if (info->unknown38.test(OBJ_FLAG_UNKNOWN_6)) {
+    GfObjUtil::saveRebuildInfo(*it);
+  }
+  GfObjFactory::destroyComponent(*it);
+}
+
+void GfObjManager::checkLoadingAndCreate(GF_OBJ_HANDLE *handle) {
+  GfAssetManager *assetManager = GfAssetManager::get();
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> loaded;
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> destroyed;
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = m_loadingObj.begin(); it != m_loadingObj.end();) {
+    GfObjAcc acc(*it);
+    if (handle != unknown020 && *it != handle) {
+      ++it;
+      continue;
+    }
+    if (!acc.isValid()) {
+      it = m_loadingObj.erase(it);
+      continue;
+    }
+    if (!acc.testFlag(OBJ_FLAG_UNKNOWN_0) && GfManager::isDestroyNow()) {
+      GfObjUtil::destroy(*it);
+    }
+    mm::mtl::FixStr<128> name;
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_0) || acc.testFlag(OBJ_FLAG_UNKNOWN_17) || GfAssetManager::isDestroy(acc.getAssetHandle())) {
+      destroyed.push_back(*it);
+      it = m_loadingObj.erase(it);
+      continue;
+    }
+    if (assetManager->isLoaded(acc.getAssetHandle(), &name)) {
+      assetManager->setupStreamObject(acc.getAssetHandle());
+      if (isFinishLoadState(acc, handle != unknown020)) {
+        loaded.push_back(*it);
+        it = m_loadingObj.erase(it);
+        if (!acc.isDisp(OBJDISP_UNKNOWN_2)) {
+          unknown45f2c0.push_back(acc.getHandle());
+        }
+        continue;
+      }
+    }
+    ++it;
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = destroyed.begin(); it != destroyed.end(); ++it) {
+    GFOBJ_INFO *info = getObjInfo(*it);
+    GfAssetManager::destroy(info->m_GF_ASSET_HANDLE);
+    info->m_GF_ASSET_HANDLE = unknown018;
+    setStateDestroy(*it);
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = loaded.begin(); it != loaded.end();) {
+    GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(*it);
+    if (GfObjFactory::loadedAsset(*it)) {
+      setStateLoading(*it);
+      it = loaded.erase(it);
+    } else {
+      GfAssetManager::enableGameResource(asset);
+      ++it;
+    }
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = loaded.begin(); it != loaded.end(); ++it) {
+    GfObjAcc acc(*it);
+    GfObjFactory::createComponent(*it);
+    setStateUpdate(*it);
+    callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_2, *it);
+    if (acc.isRebuild()) {
+      acc.setFlag(OBJ_FLAG_UNKNOWN_6, false);
+    }
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_9)) {
+      acc.setFlag(OBJ_FLAG_UNKNOWN_9, false);
+    }
+    // The game makes this call and does not read the result.
+    GfObjUtil::getAssetHandle(*it);
+  }
+}
+
+void GfObjManager::checkTerminate() {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown4712e0.begin(); it != unknown4712e0.end(); ++it) {
+    GFOBJ_INFO *info = unknown001(*it);
+    destroyObjComponent(it, info);
+    GfAssetManager::disableGameResource(info->m_GF_ASSET_HANDLE);
+    unloadedMultiBind(*it, info->unknown00);
+    unknown043(unknown432260, *it);
+    if (info->unknown38.test(OBJ_FLAG_UNKNOWN_6)) {
+      GfObjFactory::rebuildAssetHandle(*it);
+      setStateLoading(*it);
+    } else {
+      setStateDestroy(*it);
+    }
+  }
+  unknown4712e0.clear();
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = m_destroyObj.begin(); it != m_destroyObj.end(); ++it) {
+    GfObj *obj = GfObjUtil::getObj(*it);
+    if (obj != nullptr) {
+      m_objectNum[obj->unknown28]--;
+    }
+    GfObjFactory::destroyObjHandle(*it);
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = m_destroyObj.begin(); it != m_destroyObj.end(); ++it) {
+    GF_OBJ_HANDLE *handle = *it;
+    unknown043(unknown483320, handle);
+    GFOBJ_INFO *info = getObjInfo(handle);
+    if (info != nullptr) {
+      destroyMultiBind(handle, info->unknown00);
+      info->~GFOBJ_INFO();
+      unknown18.unknown004(info);
+    }
+  }
+  m_destroyObj.clear();
 }
 
 void GfObjManager::applyModelLayerPauseSpeed() {

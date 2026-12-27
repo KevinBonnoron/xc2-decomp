@@ -37,6 +37,37 @@ void AttachPlugin::onActivate() {}
 
 void AttachPlugin::onDeactivate() { dettachObj(); }
 
+void AttachPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateInfo &info) {
+  GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+  EnviromentSensor *sensor = property->getEnvSensor();
+  GF_OBJ_HANDLE *ground = unknown020;
+  if (sensor->unknown24_0) {
+    ground = sensor->m_verticalData.m_GF_OBJ_HANDLE;
+  }
+  if ((unknown0c & 2) == 0) {
+    if ((unknown0c & 1) == 0) {
+      if (!property->unknown110.unknown110_4 || ground == unknown020) {
+        return;
+      }
+      attachObj(ground);
+      unknown0c |= 1;
+    } else {
+      notifyMovement();
+      EnviromentSensor::GroundInfo *groundInfo = StateUtil::getGroundInfo(behavior);
+      if (groundInfo == nullptr || property->unknown160.unknown00.y - groundInfo->unknown00.y >= 3.0f || ground == unknown020) {
+        dettachObj();
+        unknown0c &= ~1u;
+      } else {
+        if (m_GF_OBJ_HANDLE == ground) {
+          return;
+        }
+        dettachObj();
+        attachObj(ground);
+      }
+    }
+  }
+}
+
 void AttachPlugin::dettachObj() {
   if (m_GF_OBJ_HANDLE != unknown020) {
     GfObjUtil::dettachGfObject(m_GF_OBJ_HANDLE, static_cast<GfObj *>(m_comBehaviorPc->unknown08)->unknownf8);
@@ -100,7 +131,7 @@ void AttachPlugin::notifyExcludeMovementRider(const fw::Transform &transform) {
     if (buddy != nullptr) {
       GfComPropertyPc *property = buddy->getComponent<GfComPropertyPc>();
       GfComDynamics *dynamics = buddy->getComponent<GfComDynamics>();
-      if (property->unknown111_1 && dynamics != nullptr) {
+      if (property->unknown110.unknown111_1 && dynamics != nullptr) {
         dynamics->unknown10.unknown50 = transform;
       }
     }

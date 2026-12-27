@@ -766,6 +766,7 @@ class GfPlayComTalk : public GfPlayCom, public mm::mtl::PtrSingleton<GfPlayComTa
   GF_PLAY_COM("PlayComTalk")
 
 public:
+  GfPlayComTalk(const GfSetupPfTalk &talk);
   void start() override;
   void end() override;
   bool update(const fw::UpdateInfo &info, bool isCancel) override;
@@ -853,7 +854,7 @@ public:
   static GfPlayComReturnTitle *create(const ParamReturnTitle &param);
 
   ParamReturnTitle m_paramReturnTitle; // Inferred role: param; original member name unknown.
-  u32 unknown1c;                       // Inferred role: unknown; original member name unknown.
+  int unknown1c;                       // Inferred role: wait frames; original member name unknown. Signed: update uses b.lt at 0x7100383d94.
 };
 
 static_assert(offsetof(GfPlayComReturnTitle, m_paramReturnTitle) == 0x18, "");
@@ -962,7 +963,7 @@ public:
   static GfPlayComMoverSwitch *create();
 
   int unknown10; // Inferred role: unknown; original member name unknown.
-  u32 unknown14; // Inferred role: state; original member name unknown.
+  int unknown14; // Inferred role: state; original member name unknown.
   u32 unknown18; // Inferred role: unknown; original member name unknown.
 };
 

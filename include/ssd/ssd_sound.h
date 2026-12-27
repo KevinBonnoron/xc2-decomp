@@ -318,6 +318,7 @@ public:
   void AddDelegate(Delegate::Handle *handle);
   long RemoveDelegate(Delegate::Handle *handle);
   void AddDelegateInternal(Delegate::Handle *handle);
+  void RemoveDelegateInternal(Delegate::Handle *handle);
   void Init();
   void Quit();
   void Delete();

@@ -2,6 +2,7 @@
 
 #include "anm/anm_array-inl.h"
 #include "anm/anm_extra_truck.h"
+#include "anm/anm_factory.h"
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_reference_object.h"
@@ -12,7 +13,11 @@
 #include "framework/object/updatable_object.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_transform.h"
+#include "gf/asset/gf_asset_def.h"
+#include "gf/asset/gf_asset_manager.h"
+#include "gf/asset/gf_asset_resource.h"
 #include "gf/gf_allocator.h"
+#include "gf/gf_manager.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
@@ -24,14 +29,86 @@
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
+#include "scn/scn_obj_acc.h"
 
 namespace gf {
 
-GfComModel::GfComModel() : unknown10(-1), unknown18(nullptr), unknown28(nullptr), unknown30(nullptr), unknown38(nullptr), m_modelScale(1.0f), unknown11a8(nullptr) {
+// Inferred helper: the bone of a name, INVALID_BONE for a null name; original name unknown. Written out in createBoneReferenceFrame, destroyBoneReferenceFrame and getBoneReferenceFrame (0x7100530db0,
+// 0x7100531af8, 0x7100532588) the block is the same three-line search (all three still match with the helper: 549, 469 and 195 instructions).
+static u16 unknown002(const anm::Skeleton *skeleton, const char *name) {
+  u16 bone = anm::Skeleton::INVALID_BONE;
+  if (name != nullptr) {
+    bone = skeleton->getBoneID(name);
+  }
+  return bone;
+}
+
+// Inferred helper: drops one reference of a frame entry (never below 0) and tells whether none is left; original name unknown. destroyBoneReferenceFrame (0x7100531af8) does it three times, for the
+// bone entry, the parent bone entry and the mount entry; written out each time the function is 469 instructions as well.
+static bool unknown003(GfComModel::BoneFrameInfo *info) {
+  if (info->unknown0c > 0) {
+    info->unknown0c--;
+  }
+  return info->unknown0c == 0;
+}
+
+GfComModel::GfComModel() : unknown10(unknown018), unknown18(nullptr), unknown28(nullptr), unknown30(nullptr), unknown38(nullptr), m_modelScale(1.0f), unknown11a8(nullptr) {
   m_viewerListener.m_comModel = this;
 }
 
 GfComModel::~GfComModel() { ; }
+
+void GfComModel::setup(const SetupInfo &info) {
+  if (info.m_GF_ASSET_HANDLE == unknown018) {
+    return;
+  }
+  unknown10 = info.m_GF_ASSET_HANDLE;
+  m_modelScale = info.unknown24;
+  fw::ModelObject::ModelSetup setup;
+  GfAssetResource *resource = GfAssetManager::getResource(unknown10, info.unknown00, ASSET_TYPE_UNKNOWN_0);
+  if (resource != nullptr) {
+    setup.unknown10 = resource->getAssetName();
+    setup.unknown08 = resource->getAssetData();
+    setup.m_scn = GfManager::getSetupParam().unknown00;
+    setup.unknown2c = getLayer();
+    setup.unknown20 = info.unknown14;
+    setup.unknown26 = info.unknown21;
+    setup.unknown30 = info.unknown24;
+    unknown18 = fw::ModelObject::create(getAllocator(ALLOCATOR_UNKNOWN_0), setup);
+    GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+    if (transform != nullptr) {
+      unknown20 = transform->unknown001();
+      unknown18->unknown40 = unknown20;
+    }
+    if (info.unknown20) {
+      ml::ScnObjAccEtcParams(unknown18->getInterface()).setRimBloom(false);
+    }
+  }
+
+  if (unknown18 != nullptr && info.m_skeleton != nullptr) {
+    unknown28 = info.m_skeleton;
+    unknown28->addRef();
+    unknown30 = anm::Factory::createPose(unknown28, getAllocator(ALLOCATOR_UNKNOWN_0));
+    unknown30->setReferencePose();
+    anm::Pose *pose = unknown30;
+    pose->syncLocalSpace();
+    pose->syncModelSpace();
+    unknown38 = anm::Factory::createExtraTruckBuffer(unknown28, "EX_extraControl", getAllocator(ALLOCATOR_UNKNOWN_0));
+    m_animPoseModifier.bind(unknown30, unknown18, unknown38, getAllocator(ALLOCATOR_UNKNOWN_0));
+    fw::AnimationManager::get()->addPoseModifier(getLayer(), m_animPoseModifier);
+    if (!info.unknown20) {
+      m_animVolumeFadeModifier.bind(unknown18);
+      m_animVolumeFadeModifier.unknown50.bind(this, &GfComModel::isVolumeFadeForUser);
+      fw::AnimationManager::get()->addAfterModifier(getLayer(), m_animVolumeFadeModifier);
+    }
+  }
+  if (info.unknown10 != 0) {
+    unknown1140.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+    unknown1140.reserve(info.unknown10);
+    unknown1168.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+    unknown1168.reserve(info.unknown10);
+  }
+}
 
 bool GfComModel::hasBone(const char *name) const {
   if (name != nullptr) {
@@ -98,10 +175,7 @@ bool GfComModel::clacBoneRotateMS(u16 bone, mm::Quat *rotation) const {
 mm::mtl::IntrusivePtr<fw::ReferenceFrame> GfComModel::createBoneReferenceFrame(const char *name) {
   mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame;
   if (unknown28 != nullptr) {
-    u16 bone = anm::Skeleton::INVALID_BONE;
-    if (name != nullptr) {
-      bone = unknown28->getBoneID(name);
-    }
+    u16 bone = unknown002(unknown28, name);
     if (bone != anm::Skeleton::INVALID_BONE) {
       BoneFrameInfo *info = findBoneFrameInfo(bone);
       if (info != unknown1140.end()) {
@@ -149,6 +223,59 @@ mm::mtl::IntrusivePtr<fw::ReferenceFrame> GfComModel::createBoneReferenceFrame(c
   return frame;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the parent bone of a mount of the skeleton. User: GfComModel::destroyBoneReferenceFrame (0x7100531af8, 469 instructions), which masks the mount (`and w, w27, #0xffff`) separately for
+// the INVALID_BONE test (0x7100531d54), the search of the mount frame (0x7100531dc0) and this read (0x7100531e2c). Written as `skeleton->unknown60[mount]` in the function the u32 index
+// of the checked Array::operator[] is a zext of the mount that EarlyCSE merges with the one of the INVALID_BONE test before inlining, and the three masks become one (467 instructions,
+// 8 differing lines); createBoneReferenceFrame, which reads the same array right after the test, does keep the shared mask and is written without the helper.
+static u16 getMountParentBone(const anm::Skeleton *skeleton, u16 mount) { return skeleton->unknown60[mount]; }
+
+// Ruling 8: the search block (bone of the name, then findBoneFrameInfo and the end test) repeats the head of createBoneReferenceFrame and getBoneReferenceFrame, as in the game. A helper that
+// does the search and returns the entry (the bone through a reference parameter) gives 392 instructions against the game's 469 here and 133 against 195 in getBoneReferenceFrame.
+void GfComModel::destroyBoneReferenceFrame(const char *name) {
+  if (unknown28 == nullptr) {
+    return;
+  }
+  u16 bone = unknown002(unknown28, name);
+  if (bone != anm::Skeleton::INVALID_BONE) {
+    BoneFrameInfo *info = findBoneFrameInfo(bone);
+    if (info != unknown1140.end()) {
+      if (unknown003(info)) {
+        mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame = info->unknown00;
+        unknown1140.erase(info);
+        destroyBoneReferenceFrameImpl(frame);
+      }
+    }
+    return;
+  }
+  const anm::Skeleton *skeleton = unknown28;
+  u16 mount = skeleton->unknown005(name);
+  if (mount == anm::Skeleton::INVALID_BONE) {
+    return;
+  }
+  BoneFrameInfo *info = findMountFrameInfo(mount);
+  if (info == unknown1168.end()) {
+    return;
+  }
+  mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame = info->unknown00;
+  u16 parentBone = getMountParentBone(skeleton, mount);
+  if (parentBone != anm::Skeleton::INVALID_BONE) {
+    BoneFrameInfo *parentInfo = findBoneFrameInfo(parentBone);
+    if (parentInfo != unknown1140.end()) {
+      mm::mtl::IntrusivePtr<fw::ReferenceFrame> parent = parentInfo->unknown00;
+      parent->removeChild(*frame);
+      if (unknown003(parentInfo)) {
+        unknown1140.erase(parentInfo);
+        destroyBoneReferenceFrameImpl(parent);
+      }
+    }
+  }
+  if (unknown003(info)) {
+    unknown1168.erase(info);
+    destroyMountReferenceFrameImpl(frame);
+  }
+}
+
 GfComModel::BoneFrameInfo *GfComModel::findBoneFrameInfo(u16 bone) {
   return mm::mtl::find_if(unknown1140.begin(), unknown1140.end(), [bone](const BoneFrameInfo &info) { return info.unknown08 == bone; });
 }
@@ -162,10 +289,7 @@ mm::mtl::IntrusivePtr<fw::ReferenceFrame> GfComModel::getBoneReferenceFrame(cons
     return mm::mtl::IntrusivePtr<fw::ReferenceFrame>();
   }
 
-  u16 bone = anm::Skeleton::INVALID_BONE;
-  if (name != nullptr) {
-    bone = unknown28->getBoneID(name);
-  }
+  u16 bone = unknown002(unknown28, name);
   if (bone != anm::Skeleton::INVALID_BONE) {
     BoneFrameInfo *info = findBoneFrameInfo(bone);
     if (info != unknown1140.end()) {
@@ -282,7 +406,7 @@ void GfComModel::cleanup() {
   anm::unknown001(unknown28);
   unknown20 = nullptr;
   mm::mtl::safeRelease(unknown18);
-  unknown10 = -1;
+  unknown10 = unknown018;
 }
 
 void GfComModel::unbindReferenceFrameToBone(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame) {

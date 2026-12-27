@@ -19,6 +19,17 @@ public:
 
   FixStr(const FixStr &string) { *this = string.c_str(); }
 
+  // __LINE__ must be 208 as in the original header: it is the line argument of the assert.
+#line 206
+  FixStr(const char *string, int len) {
+    // clang-format off
+    MM_ASSERT(len<LEN);
+    // clang-format on
+    __builtin_memcpy(mData, string, len);
+    mData[len] = 0;
+    m_nLen = len;
+  }
+
   FixStr &operator=(const FixStr &string) { return *this = string.c_str(); }
 
   FixStr &operator=(const char *pszName) {
@@ -92,6 +103,18 @@ public:
           return p - c_str();
         }
       } while (--i != 0);
+    }
+    return -1;
+  }
+
+  // Inferred role: index of the first occurrence of ch, -1 when missing; no game symbol, original name unknown. The game inlines it into
+  // fw::debug::DebugInputKeyboard::updateImpl (1.0.0: 0x710016201c), where the search of the symbol characters counts up from 0 and returns the
+  // index (`cmp w8, #1; b.lt` guard, `ldrb [x10, #8]`, `add x9, x9, #1; cmp x9, x8`).
+  int unknown005(char ch, int start = 0) const {
+    for (int i = start; i < length(); i++) {
+      if (mData[i] == ch) {
+        return i;
+      }
     }
     return -1;
   }
@@ -214,6 +237,20 @@ public:
   void resize(int len) {
     mData[len] = 0;
     m_nLen = len;
+  }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Removes the last count characters, at most the length. fw::LocalizeResource::makeLocalizeFilePath (1.0.0: 0x710019a394 to 0x710019a3b8) stores the new length and then the terminator
+  // (stur w8, [x29, #-0x38]; strb wzr, [x9, w8, sxtw]), the opposite order of resize (nine matched users keep theirs); the same statements written in the function with resize give 124
+  // instructions with the two stores swapped, and `len < len - dot` in one expression is folded by InstCombine into `dot < 0` (122 instructions).
+  void eraseTail(int count) {
+    if (m_nLen < count) {
+      count = m_nLen;
+    }
+    if (count > 0) {
+      m_nLen -= count;
+      mData[m_nLen] = 0;
+    }
   }
 
 private:

@@ -20,7 +20,7 @@
 namespace gf {
 namespace pc {
 
-fw::Reflection *createReflectionField() {
+fw::Reflection &createReflectionField() {
 #line 130
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(20, nullptr);
@@ -44,10 +44,10 @@ fw::Reflection *createReflectionField() {
   GfMoveSlideControler::createReflection(reflection, "slide_move", 17);
   FadeParam::createReflection(reflection, "water_fade", 18);
   UniqueIdleParam::createReflection(reflection, "unique_idle", 19);
-  return reflection;
+  return *reflection;
 }
 
-fw::Reflection *createReflectionFieldAI() {
+fw::Reflection &createReflectionFieldAI() {
 #line 184
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(8, nullptr);
@@ -59,7 +59,7 @@ fw::Reflection *createReflectionFieldAI() {
   WallAiParam::createReflection(reflection, "wall_ai", 5);
   ForceWarpAiParam::createReflection(reflection, "high_jump_ai", 6);
   ForceWarpAiParam::createReflection(reflection, "water_warp_ai", 7);
-  return reflection;
+  return *reflection;
 }
 
 void FadeParam::createReflection(fw::Reflection *reflection, const char *name, u32 index) {

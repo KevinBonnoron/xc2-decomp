@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "dr/dr_calc_clip_work.h"
+#include "mm_math/mm_plane.h"
 #include "types.h"
 
 namespace mm {
@@ -18,7 +19,7 @@ public:
   bool clipTest(const mm::Vec3 &position, f32 radius) const override;
   int clipTypeTest(const mm::Vec3 &position, f32 radius) const override;
 
-  unknown001 unknown10[6]; // Inferred role: clip planes; original member name unknown.
+  mm::Plane unknown10[6]; // Inferred role: clip planes; original member name unknown.
 };
 
 static_assert(offsetof(DrCalcClipWorkPlane, unknown10) == 0x10, "");

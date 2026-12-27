@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "battle/arts_data.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/lang_util.h"
 #include "framework/sound/sound_manager.h"
@@ -56,6 +58,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_array.h"
@@ -64,6 +67,7 @@
 #include "mm_mtl/intrusive_ptr.h"
 #include "mtl/mem_manager.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_layer.h"
@@ -79,8 +83,10 @@
 #include "ui/plugin/ui_object_scroll_bar_plugin.h"
 #include "ui/plugin/ui_object_sync_plugin.h"
 #include "ui/ui_color_library.h"
+#include "ui/ui_displayinfo.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
+#include "ui/ui_transform.h"
 #include "ui/ui_util.h"
 
 namespace fw {
@@ -181,7 +187,7 @@ static const char *unknown079[] = {"DamageDown", "DamageUP", "HealUP", "AutoHate
 static const char *unknown080[] = {"DamageDownNum", "DamageUPNum", "HealUPNum", "AutoHateNum", "ArtsHateNum"};
 
 s16 GfMenuObjUtil::getBtnIconNumber(u32 button) {
-  for (u32 i = 0; i < sizeof(unknown081) / sizeof(unknown081[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown081); i++) {
     if ((button & unknown081[i].unknown00) != 0) {
       return unknown081[i].unknown04;
     }
@@ -190,7 +196,7 @@ s16 GfMenuObjUtil::getBtnIconNumber(u32 button) {
 }
 
 u32 GfMenuObjUtil::getPadSelectIconNumber(u32 select) {
-  for (u32 i = 0; i < sizeof(unknown082) / sizeof(unknown082[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown082); i++) {
     if (unknown082[i].unknown00 == select) {
       return unknown082[i].unknown04;
     }
@@ -253,6 +259,187 @@ u32 GfMenuObjUtil::playAnime(u32 handle, const char *name, const char *anime) {
 }
 
 u32 GfMenuObjUtil::getMenuIcon(u32 id) { return Bdat::getVal(GfDataBdat::getFP(BDAT_MNU_ICON_LIST), "icon_index", id).valueU8; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Sets the reaction icon from the first hit that has a reaction, returns 2 when it has an icon and 0 otherwise. Written into getArtsIconInfo with a bool flag the loop gives 125 instructions against
+// 126.
+static int setArtsReactionIcon(const btl::ARTS_DATA &data, GfMenuObjUtil::ArtsIconInfo &info) {
+  for (u32 i = 0; i < data.unknown09_3; i++) {
+    switch (data.unknown30[i].unknown02) {
+    case 0:
+      continue;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+      info.unknown08 = 1;
+      return 2;
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+      info.unknown08 = 2;
+      return 2;
+    case 1:
+      info.unknown08 = 3;
+      return 2;
+    case 2:
+      info.unknown08 = 4;
+      return 2;
+    case 3:
+      info.unknown08 = 5;
+      return 2;
+    case 4:
+      info.unknown08 = 6;
+      return 2;
+    }
+    break;
+  }
+  return 0;
+}
+
+bool GfMenuObjUtil::getArtsIconInfo(u32 arts, u32 level, ArtsIconInfo &info) {
+  if (arts == 0) {
+    return false;
+  }
+  btl::ARTS_DATA data;
+  btl::Utility::GetArtsData(btl::ARTS_DATA::DATA_TYPE_DRIVER, arts, data);
+  info = ArtsIconInfo();
+  if (data.unknown03_0 == 11) {
+    info.unknown00 = 13;
+  } else if (data.unknown03_0 == btl::ARTS_DATA::ARTS_TYPE_HEAL) {
+    info.unknown00 = 12;
+    if (data.unknown03_5 == 3) {
+      info.unknown10 = 3;
+    }
+  } else {
+    info.unknown00 = 0;
+    info.unknown04 = 0;
+    if (level - 1 < 5) {
+      u16 enhance = data.unknown90[level - 1].unknown04;
+      if (enhance != 0) {
+        u16 effect = Bdat::getVal(GfDataBdat::getFP(BDAT_BTL_ENHANCE), "EnhanceEffect", enhance).valueU16;
+        if (effect != 0) {
+          info.unknown04 = Bdat::getVal(GfDataBdat::getFP(BDAT_BTL_ENHANCE_EFF), "Icon", effect).valueU8 + 4;
+        }
+      }
+    }
+    info.unknown08 = 0;
+    int reaction = setArtsReactionIcon(data, info);
+    switch (data.unknown0a_0) {
+    case 0:
+      info.unknown10 = 0;
+      break;
+    case 1:
+    case 5:
+      info.unknown10 = 2;
+      break;
+    case 2:
+    case 3:
+    case 4:
+      info.unknown10 = 1;
+      break;
+    }
+    if (reaction == 0) {
+      info.unknown00 = data.unknown1e_2 + 4;
+    }
+  }
+  return true;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether a blade has the arts of the condition at its level. User: GfMenuObjUtil::getMissionCondBladeCount (0x71004df500, 241 instructions).
+// Written in the case the compare arm becomes a `cinc` per slot (237 instructions). A helper taking the counter gives 243, one returning the number counted 256, one for
+// the level test alone 230 to 244.
+static bool hasMatchingArts(const GfRequestBladeData &data, DataParamAcc &acc) {
+  for (u32 slot = 0; slot < 3; slot++) {
+    u32 value = data.unknown00 == 5 ? data.unknown04 : 0;
+    if (value == acc.getBladeArts(slot, false)) {
+      if (data.unknown00 == 5) {
+        if (data.unknown08 <= acc.getBladeArtsLevel(slot, false)) {
+          return true;
+        }
+      } else {
+        // The game reads the level and drops it.
+        acc.getBladeArtsLevel(slot, false);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the same test for the field skills. User: GfMenuObjUtil::getMissionCondBladeCount (0x71004df500, 241 instructions).
+// Forms measured as for hasMatchingArts.
+static bool hasMatchingFieldSkill(const GfRequestBladeData &data, DataParamAcc &acc) {
+  for (u32 slot = 0; slot < 3; slot++) {
+    u32 value = data.unknown00 == 6 ? data.unknown04 : 0;
+    if (value == acc.getFieldSkill(slot, false)) {
+      if (data.unknown00 == 6) {
+        if (data.unknown08 <= acc.getFieldSkillLevel(slot, false)) {
+          return true;
+        }
+      } else {
+        // The game reads the level and drops it.
+        acc.getFieldSkillLevel(slot, false);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+u32 GfMenuObjUtil::getMissionCondBladeCount(const GfRequestBladeData &data, const GfMenuBladeList *list) {
+  u32 count = 0;
+  for (u32 i = 0; i < list->getSize(); i++) {
+    u32 blade = list->getContents(i).unknown00;
+    if (blade == 0) {
+      continue;
+    }
+    DataParamAcc acc(OBJECT_TYPE_BLADE, blade, GIMMICK_TYPE_UNKNOWN_0);
+    switch (data.unknown00) {
+    case 1:
+      if (data.unknown04 == acc.getWeaponType(-1, false)) {
+        count++;
+      }
+      break;
+    case 2:
+      if (data.unknown08 <= GfDataBlade::getBladePower(acc.isValid() ? acc.getBdatId() : 0)) {
+        count++;
+      }
+      break;
+    case 3:
+      if (data.unknown04 == acc.getQuestRace()) {
+        count++;
+      }
+      break;
+    case 4:
+      if (data.unknown04 == acc.getGender()) {
+        count++;
+      }
+      break;
+    case 5:
+      if (hasMatchingArts(data, acc)) {
+        count++;
+      }
+      break;
+    case 6:
+      if (hasMatchingFieldSkill(data, acc)) {
+        count++;
+      }
+      break;
+    case 7:
+      if (data.unknown04 == acc.getAttribute(-1, false)) {
+        count++;
+      }
+      break;
+    }
+  }
+  return count;
+}
 
 bool GfMenuObjUtil::checkMissionCond(u32 mission, const GfMenuBladeList *list) {
   GfRequestBladeData data = {};
@@ -727,6 +914,70 @@ void GfMenuObjUtil::getIdeagramDriverFromHandle(GF_OBJ_HANDLE *handle, SDataIdea
   }
 }
 
+// Inferred role: face icon of the common blades by default icon (table at rodata 0x7100f66ed0); original name unknown.
+struct unknown060 {
+  u32 unknown00; // Inferred role: default icon; original member name unknown.
+  u32 unknown04; // Inferred role: face icon; original member name unknown.
+};
+
+static const unknown060 unknown061[4] = {{248, 266}, {250, 270}, {252, 274}, {253, 278}};
+
+int GfMenuObjUtil::getFaceIconID(const DataParamAcc &acc) {
+  int icon = acc.getIconData();
+  if (acc.getObjType() == OBJECT_TYPE_PC) {
+    if (acc.isValid() && acc.getObjType() == OBJECT_TYPE_PC && acc.getBdatId() == 1) {
+      if (GfDataUtil::getScenarioFlag() >> 2 > 1764) {
+        icon = 264;
+      } else if (GfDataUtil::getScenarioFlag() > 1029) {
+        icon = 262;
+      }
+    }
+    return icon;
+  }
+  if (acc.getObjType() == OBJECT_TYPE_BLADE) {
+    if (!GfDataBlade::isCommonBlade(acc.isValid() ? acc.getBdatId() : 0)) {
+      if (acc.isValid() && acc.getBdatId() == 1010 && GfDataUtil::getScenarioFlag() > 7024) {
+        icon = 261;
+      }
+      return icon;
+    }
+    u32 index = 0;
+    while (index < 4 && unknown061[index].unknown00 != icon) {
+      index++;
+    }
+    if (index != 4) {
+      icon = unknown061[index].unknown04;
+    }
+    u32 extra = 0;
+    while (extra < 4 && !acc.isDispInitExtraParts(extra)) {
+      extra++;
+    }
+    if (extra != 4) {
+      u32 offset = extra;
+      if (icon == 270) {
+        offset = extra + 1 > 3 ? 0 : extra + 1;
+      }
+      icon += offset;
+    }
+  }
+  return icon;
+}
+
+// Returns u16 like getBladeFaceIconID: the zeroext return of the caller keeps the call of getTopDriverIconID (u32) from being a tail call
+// (0x71004e1a6c `bl; mov w19, w0` then the shared `mov w0, w19`). The handle overload inlines the u32 one (0x71004e1990).
+u16 GfMenuObjUtil::getDriverFaceIconID(GF_OBJ_HANDLE *handle) {
+  u32 driver = GfObjAcc(handle).getBdatId();
+  return getDriverFaceIconID(driver);
+}
+
+u16 GfMenuObjUtil::getDriverFaceIconID(u32 driver) {
+  if (GfMenuBdat::isValidBdatID(GfDataBdat::getFP(BDAT_CHR_DR), driver)) {
+    DataParamAcc acc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    return acc.getIconData();
+  }
+  return GfMenuBdat::getTopDriverIconID();
+}
+
 int GfMenuObjUtil::getDriverPartyID(u32 driver) {
   for (u32 member = 0; member < 10; member++) {
     if (GfDataParty::getDriver(member) == driver) {
@@ -909,6 +1160,42 @@ bool GfMenuObjUtil::isBladeLastOne(u32 blade, const GfMenuBladeList *list) {
   return count < 2;
 }
 
+bool GfMenuObjUtil::isBladeLastOneInSlot(u32 blade, const GfMenuBladeList *list) {
+  mm::mtl::FixedVector<u16, 422> blades;
+  u32 driver = GfDataBlade::getSetDriver(blade);
+  if (driver == 0) {
+    return false;
+  }
+
+  GfMenuBladeList::getBladeFromDriver(driver, blades, false);
+  if (list != nullptr) {
+    for (u16 *it = blades.begin(); it != blades.end();) {
+      u16 candidate = *it;
+      bool isKept = true;
+      for (u32 i = 0; i < list->getSize(); i++) {
+        if (list->getContents(i).unknown00 == candidate) {
+          blades.erase(it);
+          isKept = false;
+        }
+      }
+      if (isKept) {
+        ++it;
+      }
+    }
+  }
+
+  return blades.size() < 2;
+}
+
+bool GfMenuObjUtil::isBladeReleasable(u32 blade, const GfMenuBladeList *list) {
+  if (isBladeSelectable(blade, list) && !GfDataBlade::isReleaseLock(blade) && blade != GfDataBlade::getStartCommonBlade()) {
+    if (GfDataBlade::getCreator(blade) != 1 || !isBladeLastOne(blade, nullptr)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool GfMenuObjUtil::hasHomura(u32 driver) {
   bool hasHomura = false;
   DataParamAcc acc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
@@ -1085,12 +1372,12 @@ bool GfMenuObjUtil::checkCCStart(GfMenuCallContext *context) { return context !=
 bool GfMenuObjUtil::checkCCNext(GfMenuCallContext *context, u32 menu) { return context != nullptr && context->unknown10 == menu; }
 
 u32 GfMenuObjUtil::convIdeaPointToLevel(u32 point) {
-  for (u32 level = 0; level < sizeof(unknown083) / sizeof(unknown083[0]); level++) {
+  for (u32 level = 0; level < ARRAY_COUNT(unknown083); level++) {
     if (point < unknown083[level]) {
       return level;
     }
   }
-  return sizeof(unknown083) / sizeof(unknown083[0]);
+  return ARRAY_COUNT(unknown083);
 }
 
 u32 GfMenuObjUtil::playSE(u32 id) {
@@ -1113,7 +1400,7 @@ u32 GfMenuObjUtil::playSE(const char *name) {
 u32 GfMenuObjUtil::playSECommonDecide() { return playSE(MENU_SE_UNKNOWN_1); }
 
 u32 GfMenuObjUtil::playSECommon(u32 type) {
-  if (type < sizeof(unknown084) / sizeof(unknown084[0])) {
+  if (type < ARRAY_COUNT(unknown084)) {
     return playSE(unknown084[type]);
   }
   return 0;
@@ -1292,7 +1579,7 @@ int GfMenuObjUtil::getDriverClassBuffRatio(u32 driverClass, u32 index) {
   int value;
   do {
     do {
-      if (i >= sizeof(unknown079) / sizeof(unknown079[0])) {
+      if (i >= ARRAY_COUNT(unknown079)) {
         return 0;
       }
       if (i == 3 || i == 4) {
@@ -1316,7 +1603,7 @@ u32 GfMenuObjUtil::getDriverClassBuffType(u32 driverClass, u32 index) {
   int value;
   do {
     do {
-      if (i >= sizeof(unknown079) / sizeof(unknown079[0])) {
+      if (i >= ARRAY_COUNT(unknown079)) {
         return 0;
       }
       if (i == 3 || i == 4) {
@@ -1336,7 +1623,7 @@ u32 GfMenuObjUtil::getDriverClassBuffLv(u32 driverClass, u32 index) {
     return 0;
   }
   u32 count = 0;
-  for (u32 i = 0; i < sizeof(unknown079) / sizeof(unknown079[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown079); i++) {
     if (Bdat::getVal(bdat, unknown079[i], driverClass).valueS8 != 0) {
       if (count == index) {
         return Bdat::getVal(bdat, unknown080[i], driverClass).valueU8;
@@ -1388,8 +1675,6 @@ bool GfMenuObjUtil::getMenuCondition(u32 id) {
 
 bool GfMenuObjUtil::getMenuFullOpenFlag() { return false; }
 
-bool GfMenuObjUtil::isCustomEnableBlade(u32 blade) { return GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_2000; }
-
 u32 GfMenuObjUtil::getFavoriteStat(u32 objType, u32 id, FAVORITE favorite) {
   if (objType != OBJECT_TYPE_BLADE) {
     if (objType != OBJECT_TYPE_PC || GfDataDriver::getFavorite(id, favorite) == 0) {
@@ -1402,6 +1687,23 @@ u32 GfMenuObjUtil::getFavoriteStat(u32 objType, u32 id, FAVORITE favorite) {
   }
   return !GfDataBlade::isUsedFavorite(id, favorite);
 }
+
+// isCustomEnableBlade is inlined here (0x71004e58dc calls GfDataUtil::getScenarioFlag directly). The first return true is a separate
+// statement: `return isCustomEnableBlade(driver) || driver == 1;` and `return driver == 1;` after the if give the orr operands swapped.
+bool GfMenuObjUtil::isCustomEnableDriver(u32 driver) {
+  if (GfDataDriver::isDriver(driver) && driver >= 7 && driver <= 9) {
+    return false;
+  }
+  if (isCustomEnableBlade(driver)) {
+    return true;
+  }
+  if (driver == 1) {
+    return true;
+  }
+  return false;
+}
+
+bool GfMenuObjUtil::isCustomEnableBlade(u32 blade) { return GfDataUtil::getScenarioFlag() > SCENARIO_UNKNOWN_2000; }
 
 u16 GfMenuObjUtil::getBladeRareIconID(u32 blade) {
   u32 icon = ICON_WEAPON_TYPE_UNKNOWN_138 - 1;
@@ -1703,6 +2005,213 @@ int GfMenuObjUtil::startPresetCtrl(u32 handle, const PresetCtrlParam &param) {
   return startCtrl(handle, ctrl, param.unknown18);
 }
 
+// Inferred helper: places the object at a start position and moves it to its own position; original name unknown. Four users in startCtrl (the repeated tails of its edge moves).
+inline void unknown050(ui::UIObjectAcc &acc, int slot, const mm::Pnt<s16> &pos, const mm::Pnt<s16> &start, ui::CURVE_TYPE curve) {
+  acc.setPos(start);
+  ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, pos.y, curve);
+}
+
+// Inferred helper: rotates to the default rotation plus the offset of the parameter; original name unknown.
+inline void unknown052(int slot, const GfMenuObjUtil::CtrlParam &param, ui::CURVE_TYPE curve) {
+  ui::UITransform transform;
+  ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+  ui::UICtrlManager::get()->addRotMethod(slot, transform.unknown20 + param.unknown34, curve);
+}
+
+int GfMenuObjUtil::startCtrl(u32 handle, const CtrlParam &param, const char *child) {
+  f32 time = param.unknown00;
+  if (time < 0.0f) {
+    return -1;
+  }
+  if (child != nullptr) {
+    // A temporary: a named accessor in a block gets its stack slot shared (frame 192 against the game's 224, parent accessor at x29-0x48).
+    handle = ui::UIObjectAcc(handle).searchChild(child);
+  }
+  int slot = param.unknown18;
+  if (slot == -1) {
+    slot = ui::UICtrlManager::get()->reserveCtrlSlot(handle, param.unknown10);
+    if (slot == -1) {
+      return -1;
+    }
+  }
+  ui::UIObjectAcc acc(handle);
+  ui::CURVE_TYPE curve = static_cast<ui::CURVE_TYPE>(param.unknown0c);
+  if (param.unknown11) {
+    ui::UICtrlManager::get()->setDefault(slot);
+  }
+  if (static_cast<s32>(param.unknown08) < 0) {
+    ui::UICtrlManager::get()->addUndoMethod(slot, curve);
+  } else {
+    if (!acc.isValid()) {
+      return -1;
+    }
+    mm::Pnt<s16> pos;
+    acc.getPos(pos);
+    s16 width;
+    s16 height;
+    acc.getSize(true, width, height);
+    acc.setDisp(true);
+    if (param.unknown08 & 0x1) {
+      acc.setAlpha(0.0f);
+      ui::UICtrlManager::get()->addAlphaMethod(slot, 1.0f, curve);
+    } else if (param.unknown08 & 0x2) {
+      ui::UICtrlManager::get()->addAlphaMethod(slot, 0.0f, curve);
+    } else if (param.unknown08 & 0x4) {
+      if (param.unknown12) {
+        ui::UIDisplayInfo info;
+        ui::UICtrlManager::get()->getDefaultDisplayInfo(slot, info);
+        // The game walks the color link chain here and drops the result (0x71004dfe70); the loop stays because it may not terminate.
+        info.getColorSource();
+      }
+      ui::UICtrlManager::get()->addAlphaMethod(slot, param.unknown3c, curve);
+    }
+    if (param.unknown12) {
+      ui::UITransform transform;
+      ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+      mm::Pnt<s16> transformPos = transform.getPos();
+      mm::Pnt<s16> offset;
+      acc.getDisplayOffs(offset);
+      s16 baseX = offset.x + transformPos.x;
+      s16 baseY = offset.y + transformPos.y;
+      if (param.unknown08 & 0x8) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, param.unknown20 + baseX, pos.y, curve);
+      } else if (param.unknown08 & 0x10) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, baseX - param.unknown20, pos.y, curve);
+      } else if (param.unknown08 & 0x20) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, baseY - param.unknown20, curve);
+      } else if (param.unknown08 & 0x40) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, param.unknown20 + baseY, curve);
+      } else if (param.unknown08 & 0x80) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, param.unknown26.x + baseX, param.unknown26.y + baseY, curve);
+      }
+    } else if (param.unknown20 != 0) {
+      if (param.unknown08 & 0x8) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x + param.unknown20, pos.y, curve);
+      } else if (param.unknown08 & 0x10) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x - param.unknown20, pos.y, curve);
+      } else if (param.unknown08 & 0x20) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, pos.y - param.unknown20, curve);
+      } else if (param.unknown08 & 0x40) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, pos.y + param.unknown20, curve);
+      } else if (param.unknown08 & 0x80) {
+        ui::UICtrlManager::get()->addPositionMethod(slot, param.unknown26.x, param.unknown26.y, curve);
+      }
+    }
+    if (param.unknown08 & 0x100) {
+      mm::Pnt<s16> start;
+      start.x = ui::UIUtil::getScreenWidth();
+      start.y = pos.y;
+      unknown050(acc, slot, pos, start, curve);
+    } else if ((param.unknown08 & 0x200) != 0) {
+      mm::Pnt<s16> start;
+      start.x = -width;
+      start.y = pos.y;
+      unknown050(acc, slot, pos, start, curve);
+    } else if ((param.unknown08 & 0x400) != 0) {
+      mm::Pnt<s16> start;
+      start.x = pos.x;
+      start.y = -height;
+      unknown050(acc, slot, pos, start, curve);
+    } else if (param.unknown08 & 0x800) {
+      mm::Pnt<s16> start;
+      start.x = pos.x;
+      start.y = ui::UIUtil::getScreenHeight();
+      unknown050(acc, slot, pos, start, curve);
+    }
+    if (param.unknown08 & 0x1000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, ui::UIUtil::getScreenWidth(), pos.y, curve);
+    } else if (param.unknown08 & 0x2000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, -width, pos.y, curve);
+    } else if (param.unknown08 & 0x4000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, -height, curve);
+    } else if (param.unknown08 & 0x8000) {
+      ui::UICtrlManager::get()->addPositionMethod(slot, pos.x, ui::UIUtil::getScreenHeight(), curve);
+    }
+    if (param.unknown08 & 0x40000) {
+      mm::Vec2 scale;
+      acc.getScale(scale);
+      ui::UICtrlManager::get()->addScaleMethod(slot, scale.x + param.unknown2c, param.unknown2c + scale.y, curve);
+    } else if (param.unknown08 & 0x80000) {
+      if (param.unknown12 != false) {
+        ui::UITransform transform;
+        ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+        ui::UICtrlManager::get()->addScaleMethod(slot, transform.unknown10.x + param.unknown2c, param.unknown2c + transform.unknown10.y, curve);
+      } else {
+        ui::UICtrlManager::get()->addScaleMethod(slot, param.unknown2c, param.unknown2c, curve);
+      }
+    } else if (param.unknown08 & 0x100000) {
+      if (param.unknown12) {
+        ui::UITransform transform;
+        ui::UICtrlManager::get()->getDefaultTransfom(slot, transform);
+        ui::UICtrlManager::get()->addScaleMethod(slot, transform.unknown10.x + param.unknown2c, transform.unknown10.y + param.unknown30, curve);
+      } else {
+        ui::UICtrlManager::get()->addScaleMethod(slot, param.unknown2c, param.unknown30, curve);
+      }
+    } else if (param.unknown08 & 0x200000) {
+      mm::Vec2 scale;
+      scale.x = 0.0f;
+      scale.y = 0.0f;
+      acc.setScale(scale);
+      ui::UICtrlManager::get()->addScaleMethod(slot, 1.0f, 1.0f, curve);
+    } else if (param.unknown08 & 0x400000) {
+      ui::UICtrlManager::get()->addScaleMethod(slot, 0.0f, 0.0f, curve);
+    }
+    if (param.unknown08 & 0x2000000) {
+      mm::Col3 color = param.unknown40_col3;
+      if (param.unknown12 != false) {
+        ui::UIDisplayInfo info;
+        ui::UICtrlManager::get()->getDefaultDisplayInfo(slot, info);
+        // The game reads the first component of the multiply color three times (0x71004e0300, 0x71004e03e4, 0x71004e0404: all `ldr s0, [x, #0x10]`).
+        color.r = info.getMulColor().r + param.unknown40;
+        color.g = info.getMulColor().r + param.unknown44;
+        color.b = info.getMulColor().r + param.unknown48;
+      }
+      ui::UICtrlManager::get()->addMulColorMethod(slot, color, curve);
+    } else if (param.unknown08 & 0x4000000) {
+      mm::Col3 color = param.unknown40_col3;
+      if (param.unknown12) {
+        ui::UIDisplayInfo info;
+        ui::UICtrlManager::get()->getDefaultDisplayInfo(slot, info);
+        // The game reads the first component of the multiply color three times (0x71004e0300, 0x71004e03e4, 0x71004e0404: all `ldr s0, [x, #0x10]`).
+        color.r = info.getMulColor().r + param.unknown40;
+        color.g = info.getMulColor().r + param.unknown44;
+        color.b = info.getMulColor().r + param.unknown48;
+      }
+      ui::UICtrlManager::get()->addAddColorMethod(slot, color, curve);
+    }
+    if (param.unknown08 & 0x800000) {
+      f32 rot;
+      acc.getRot(rot);
+      ui::UICtrlManager::get()->addRotMethod(slot, rot + param.unknown34, curve);
+    } else if (param.unknown08 & 0x1000000) {
+      if (param.unknown12) {
+        unknown052(slot, param, curve);
+      } else {
+        ui::UICtrlManager::get()->addRotMethod(slot, param.unknown34, curve);
+      }
+    }
+    if (param.unknown08 & 0x40000000) {
+      ui::UICtrlManager::get()->addBrightMethod(slot, param.unknown38, curve);
+    }
+    if (param.unknown08 & 0x10000000) {
+      ui::UICtrlManager::get()->addMotionMethod(slot, param.unknown50, param.unknown58);
+      if (time == 0.0f) {
+        ui::UIMotionData *data = ui::UIMotionLibrary::get()->find(param.unknown50);
+        if (data == nullptr) {
+          return -1;
+        }
+        time = data->getMotionLength(data->searchMotion(param.unknown58));
+      }
+    }
+  }
+  u32 loop = param.unknown14;
+  // Game 0x71004e0548: the loop flags are re-packed (bit 3 kept, bit 2 to bit 0, bit 1 to bit 2, bit 0 inverted) unless bit 0 selects the looping mode 3; original flag names unknown.
+  u32 mode = (loop & 0x1) ? 3 : ((loop & 0x8) | ((loop >> 2) & 1) | (((loop >> 1) & 1) << 2)) ^ 1;
+  ui::UICtrlManager::get()->setDelayTime(slot, param.unknown1c);
+  ui::UICtrlManager::get()->startCtrl(slot, time, mode, param.unknown04);
+  return slot;
+}
+
 f32 GfMenuObjUtil::getCtrlMotionTime(const char *name, const char *motion) {
   if (name != nullptr && motion != nullptr) {
     ui::UIMotionData *data = ui::UIMotionLibrary::get()->find(name);
@@ -1767,13 +2276,31 @@ void GfMenuObjUtil::changeCursorTarget(ui::UICtrlCursorSelect *cursor, u32 handl
 
 bool GfMenuObjUtil::getScreenPos(mm::Vec3 &screenPos, const mm::Vec3 &position) { return util::getScreenPos(screenPos, position); }
 
-void GfMenuObjUtil::convViewSpace(mm::Vec3 &viewPos, const mm::Vec3 &position) {
-  const mm::Mat44 &view = GfInfo::m_viewMat;
-  mm::Vec3 result;
-  result.x = position.x * view.rows[0][0] + position.y * view.rows[1][0] + position.z * view.rows[2][0] + view.rows[3][0];
-  result.y = position.x * view.rows[0][1] + position.y * view.rows[1][1] + position.z * view.rows[2][1] + view.rows[3][1];
-  result.z = position.x * view.rows[0][2] + position.y * view.rows[1][2] + position.z * view.rows[2][2] + view.rows[3][2];
-  viewPos = result;
+void GfMenuObjUtil::convViewSpace(mm::Vec3 &viewPos, const mm::Vec3 &position) { viewPos = GfInfo::m_viewMat.unknown023(position); }
+
+void GfMenuObjUtil::placeObjectH(ui::UISelectObjList *list, const mm::Pnt<s16> &pos, u32 interval) {
+  int count = list->getSize();
+  int first = -(count / 2);
+  u32 x = static_cast<u16>(pos.x);
+  s16 y = pos.y;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < count; i++) {
+    ui::UIObjectAcc acc(list->getContents(i));
+    acc.setPosCenter(mm::Pnt<s16>(x + half + (i + first) * interval, y));
+  }
+}
+
+void GfMenuObjUtil::placeObjectH(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
+  mm::mtl::FixStr<32> name;
+  u32 mid = count / 2;
+  u32 x = static_cast<u16>(pos.x);
+  s16 y = pos.y;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < static_cast<int>(count); i++) {
+    name.format(format, i + 1);
+    ui::UIObjectAcc acc(handle, name.c_str());
+    acc.setPosCenter(mm::Pnt<s16>(x + half + (i - mid) * interval, y));
+  }
 }
 
 void GfMenuObjUtil::placeObjectHLeft(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
@@ -1803,6 +2330,31 @@ void GfMenuObjUtil::placeObjectHRatio(u32 handle, u32 target, f32 ratio, s16 mar
     pos.x = rect.x + targetRect.width / 2 + static_cast<int>((rect.width - targetRect.width) * ratio);
   }
   targetAcc.setPosCenter(pos);
+}
+
+void GfMenuObjUtil::placeObjectV(ui::UISelectObjList *list, const mm::Pnt<s16> &pos, u32 interval) {
+  int count = list->getSize();
+  u32 y = static_cast<u16>(pos.y);
+  s16 x = pos.x;
+  int first = -(count / 2);
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < count; i++) {
+    ui::UIObjectAcc acc(list->getContents(i));
+    acc.setPosCenter(mm::Pnt<s16>(x, y + half + (i + first) * interval));
+  }
+}
+
+void GfMenuObjUtil::placeObjectV(u32 handle, const char *format, u32 count, const mm::Pnt<s16> &pos, u32 interval) {
+  mm::mtl::FixStr<32> name;
+  u32 y = static_cast<u16>(pos.y);
+  s16 x = pos.x;
+  u32 mid = count / 2;
+  int half = (count & 1) != 0 ? 0 : static_cast<int>(interval) / 2;
+  for (int i = 0; i < static_cast<int>(count); i++) {
+    name.format(format, i + 1);
+    ui::UIObjectAcc acc(handle, name.c_str());
+    acc.setPosCenter(mm::Pnt<s16>(x, y + half + (i - mid) * interval));
+  }
 }
 
 QuestID GfMenuObjUtil::getCurrentQuest(u32 type) {

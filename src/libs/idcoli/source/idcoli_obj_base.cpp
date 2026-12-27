@@ -2,33 +2,36 @@
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace idcoli {
 
 IDColiObjBase::IDColiObjBase(IDColiTreeTop *tree) {
   m_iDColiTreeTop = tree;
   m_iDColiTreeObj.unknown00 = nullptr;
-  m_size.x = 0.5f;
   m_iDColiTreeObj.unknown08 = nullptr;
   unknown1c0 = this;
+  m_size.x = 0.5f;
   m_size.y = 2.0f;
   m_size.z = 0.5f;
   m_matrix = mm::Mat44::identity;
   unknownc0 = SHAPE_TYPE_UNKNOWN_3;
-  unknown198[0] = nullptr;
-  unknown198[1] = nullptr;
   unknownc4 = IDColiBaseType_UNKNOWN_3;
   m_priority = 100;
   unknown1c8 = -1;
   m_max = mm::Vec3(1.0f, 1.0f, 1.0f);
   m_min = mm::Vec3(-1.0f, -1.0f, -1.0f);
-  m_materialBit = 0;
+  m_materialData.m_materialBit = 0;
   m_offMaterialBit = 0;
   unknown180[0] = 0.0f;
   unknown180[1] = 0.0f;
+  // The sweep links are written last, in member order (0x188 pair, then 0x198 pair). Written earlier (between the 0xc0 and 0xc4 stores, where they were), the lone
+  // `str xzr, [x20, #0x190]` of the zero run in the copy inlined into IDColiObjPhantomCheck::IDColiObjPhantomCheck (0x71008d69c4) is scheduled ahead of the material bit
+  // stores, where the game has it after them; the out-of-line copy is the same either way.
   unknown188[0] = nullptr;
   unknown188[1] = nullptr;
+  unknown198[0] = nullptr;
+  unknown198[1] = nullptr;
 }
 
 void IDColiObjBase::sweepPush(IDColiObjBase *object) {
@@ -148,6 +151,8 @@ void IDColiObjBase::updateBaseTree() {
 
 IDColiObjPhantom::IDColiObjPhantom(IDColiTreeTop *tree) : IDColiObjBase(tree) { unknown24 = unknown098_2; }
 
+IDColiObjPhantomCheck::IDColiObjPhantomCheck(IDColiTreeTop *tree) : IDColiObjPhantom(tree) {}
+
 IDColiObjPhantom::~IDColiObjPhantom() {}
 
 void IDColiObjPhantom::update() { sizeUpdate(); }
@@ -177,7 +182,7 @@ bool IDColiObjPhantom::SweepAndPruneUpdate() {
 void IDColiObjPhantom::consistentUpdate() { updateBaseTree(); }
 
 bool IDColiObjPhantomCheck::testResultLine(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallLine[unknownc4](result, input, data);
   }
@@ -185,7 +190,7 @@ bool IDColiObjPhantomCheck::testResultLine(IDColiResult &result, const IDColiInp
 }
 
 bool IDColiObjPhantomCheck::testResultRay(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallRay[unknownc4](result, input, data);
   }
@@ -193,7 +198,7 @@ bool IDColiObjPhantomCheck::testResultRay(IDColiResult &result, const IDColiInpu
 }
 
 bool IDColiObjPhantomCheck::testResultSphere(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallSphere[unknownc4](result, input, data);
   }
@@ -201,7 +206,7 @@ bool IDColiObjPhantomCheck::testResultSphere(IDColiResult &result, const IDColiI
 }
 
 bool IDColiObjPhantomCheck::testResultCapsule(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallCapsule[unknownc4](result, input, data);
   }
@@ -209,7 +214,7 @@ bool IDColiObjPhantomCheck::testResultCapsule(IDColiResult &result, const IDColi
 }
 
 bool IDColiObjPhantomCheck::testCheckLine(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallLine[unknownc4](result, input, data);
   }
@@ -217,7 +222,7 @@ bool IDColiObjPhantomCheck::testCheckLine(IDColiResult &result, const IDColiInpu
 }
 
 bool IDColiObjPhantomCheck::testCheckRay(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallRay[unknownc4](result, input, data);
   }
@@ -225,7 +230,7 @@ bool IDColiObjPhantomCheck::testCheckRay(IDColiResult &result, const IDColiInput
 }
 
 bool IDColiObjPhantomCheck::testCheckSphere(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallSphere[unknownc4](result, input, data);
   }
@@ -233,7 +238,7 @@ bool IDColiObjPhantomCheck::testCheckSphere(IDColiResult &result, const IDColiIn
 }
 
 bool IDColiObjPhantomCheck::testCheckCapsule(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallCapsule[unknownc4](result, input, data);
   }
@@ -252,10 +257,7 @@ IDColiObjData::IDColiObjData(IDColiTreeTop *tree) : IDColiObjBase(tree) {
 void IDColiObjData::workNodeClear() {
   unknown021();
 
-  if (unknown1e0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1e0, 0, false);
-    unknown1e0 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1e0);
   unknown1e8 = nullptr;
   m_boneMax = 0;
   unknown1fc = 0;

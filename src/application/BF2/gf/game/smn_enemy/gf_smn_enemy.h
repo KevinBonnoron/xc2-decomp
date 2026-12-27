@@ -20,9 +20,16 @@ public:
   // Vector<PopInfo>::push_back, whose copy moves the first 12 bytes raw, the Vec3 member by member and the byte at 0x20;
   // getPopPos (0x710038b38c) reads the offset at 0x10.
   struct PopInfo {
+    PopInfo() : unknown00(0), unknown02(0), unknown04(0), unknown08(0.0f), unknown10(mm::Vec3::zero), unknown20(false) {}
+
+    // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+    // For GfRelSmnEnemy::create (1.0.0: 0x7100389990), which loads the first word once and tests the enemy id first (0x710038a1b4). The condition written there, in both orders, as
+    // nested ifs, with continue, with a bool or a local copy of the type, and as a free function of the two members or of the record gives two loads or the other test order.
+    bool isValid() const { return unknown00 < 3 && unknown02 != 0; }
+
     u8 unknown00;       // Inferred role: pop point type (0 to 2); original member name unknown.
     u16 unknown02;      // Inferred role: enemy id; original member name unknown.
-    u32 unknown04;      // Inferred role: action type ("ActType"); original member name unknown.
+    u8 unknown04;       // Inferred role: action type ("ActType"); original member name unknown.
     f32 unknown08;      // Inferred role: chest height in meters ("ChestHeight"); original member name unknown.
     mm::Vec3 unknown10; // Inferred role: pop offset; original member name unknown.
     bool unknown20;     // Inferred role: popped; original member name unknown.

@@ -1,4 +1,5 @@
 #include "scn/scn_render_dr_sys_parm_acc.h"
+#include "mm_math/mm_math.h"
 
 #include "cloud/cloud_man.h"
 #include "dr/dr_ini_sys.h"
@@ -19,7 +20,6 @@ struct Aabb;
 } // namespace mm
 
 namespace ml {
-struct DR_CAPCUBE_PARAM;
 
 ScnRenderDrSysParmAcc::ScnRenderDrSysParmAcc() : m_drMan(nullptr), m_drPixlPostParm(nullptr), unknown10(0) {
   m_drMan = DrMan::get();
@@ -81,21 +81,21 @@ void ScnRenderDrSysParmAcc::setBorderBlmSecMul(f32 borderBlmSecMul) { m_drPixlPo
 void ScnRenderDrSysParmAcc::setBorderBlmMax(f32 borderBlmMax) { m_drPixlPostParm->m_borderBlmMax = borderBlmMax; }
 
 void ScnRenderDrSysParmAcc::setBlmWeight(f32 x, f32 y, f32 z) {
-  f32 *blmWeight = m_drPixlPostParm->m_blmWeight;
+  f32 *blmWeight = m_drPixlPostParm->m_blmWeight[0];
   blmWeight[0] = x;
   blmWeight[1] = y;
   blmWeight[2] = z;
 }
 
 void ScnRenderDrSysParmAcc::setBlmStr(f32 x, f32 y, f32 z) {
-  f32 *blmStr = m_drPixlPostParm->m_blmStr;
+  f32 *blmStr = m_drPixlPostParm->m_blmStr[0];
   blmStr[0] = x;
   blmStr[1] = y;
   blmStr[2] = z;
 }
 
 void ScnRenderDrSysParmAcc::setBlmGauss(f32 x, f32 y, f32 z) {
-  f32 *blmGauss = &m_drPixlPostParm->m_blmStr[5];
+  f32 *blmGauss = m_drPixlPostParm->m_blmStr[1];
   blmGauss[0] = x;
   blmGauss[1] = y;
   blmGauss[2] = z;
@@ -111,11 +111,11 @@ f32 ScnRenderDrSysParmAcc::getBorderBlmSecMul() const { return m_drPixlPostParm-
 
 f32 ScnRenderDrSysParmAcc::getBorderBlmMax() const { return m_drPixlPostParm->m_borderBlmMax; }
 
-const f32 *ScnRenderDrSysParmAcc::getBlmWeight() const { return m_drPixlPostParm->m_blmWeight; }
+const f32 *ScnRenderDrSysParmAcc::getBlmWeight() const { return m_drPixlPostParm->m_blmWeight[0]; }
 
-const f32 *ScnRenderDrSysParmAcc::getBlmStr() const { return m_drPixlPostParm->m_blmStr; }
+const f32 *ScnRenderDrSysParmAcc::getBlmStr() const { return m_drPixlPostParm->m_blmStr[0]; }
 
-const f32 *ScnRenderDrSysParmAcc::getBlmGauss() const { return &m_drPixlPostParm->m_blmStr[5]; }
+const f32 *ScnRenderDrSysParmAcc::getBlmGauss() const { return m_drPixlPostParm->m_blmStr[1]; }
 
 void ScnRenderDrSysParmAcc::setLensFlare(bool lensFlare) { m_drPixlPostParm->m_lensFlare = lensFlare; }
 
@@ -413,9 +413,9 @@ void ScnRenderDrSysParmAcc::setMdlHeightTexSkip(bool mdlHeightTexSkip) { m_drMan
 
 bool ScnRenderDrSysParmAcc::isMdlHeightTexSkip() const { return m_drMan->m_mdlHeightTexSkip; }
 
-void ScnRenderDrSysParmAcc::setSeamMapOpenMode(bool seamMapOpenMode) { m_drMan->m_seamMapOpenMode = seamMapOpenMode; }
+void ScnRenderDrSysParmAcc::setSeamMapOpenMode(bool seamMapOpenMode) { m_drMan->unknown073(seamMapOpenMode); }
 
-bool ScnRenderDrSysParmAcc::isSeamMapOpenMode() const { return m_drMan->m_seamMapOpenMode; }
+u8 ScnRenderDrSysParmAcc::isSeamMapOpenMode() const { return m_drMan->m_seamMapOpenMode; }
 
 void ScnRenderDrSysParmAcc::setScreenDispOff(bool screenDispOff) { m_drMan->m_screenDispOff = screenDispOff; }
 
@@ -470,9 +470,9 @@ void ScnRenderDrSysParmAcc::setShadowStr(f32 shadowStr) { m_drPixlPostParm->m_sh
 
 f32 ScnRenderDrSysParmAcc::getShadowStr() const { return m_drPixlPostParm->m_shadowStr; }
 
-void ScnRenderDrSysParmAcc::setShadowChacheAngle(f32 shadowChacheAngle) { m_drPixlPostParm->m_shadowChacheAngle[0] = shadowChacheAngle; }
+void ScnRenderDrSysParmAcc::setShadowChacheAngle(f32 shadowChacheAngle) { m_drPixlPostParm->unknown364.m_shadowChacheAngle = shadowChacheAngle; }
 
-f32 ScnRenderDrSysParmAcc::getShadowChacheAngle() const { return m_drPixlPostParm->m_shadowChacheAngle[0]; }
+f32 ScnRenderDrSysParmAcc::getShadowChacheAngle() const { return m_drPixlPostParm->unknown364.m_shadowChacheAngle; }
 
 void ScnRenderDrSysParmAcc::callCubeMapRender(const DR_CAPCUBE_PARAM &param) { m_drMan->callCubeMapRender(param); }
 
@@ -491,7 +491,7 @@ u32 ScnRenderDrSysParmAcc::getIrrVolCascadeMax() const {
   DrIrrVolMan *irrVolMan = m_drMan->m_drIrrVolMan;
   u32 cascadeNum = irrVolMan->unknown1c4;
   u32 cascadeMax = irrVolMan->unknown08->unknown20;
-  return cascadeNum < cascadeMax ? cascadeNum : cascadeMax;
+  return mm::min(cascadeNum, cascadeMax);
 }
 
 void ScnRenderDrSysParmAcc::getIrrVolVolumeArea(u32 cascade, mm::Aabb &area) const { m_drMan->m_drIrrVolMan->getVolumeArea(cascade, area); }
@@ -546,6 +546,23 @@ void ScnRenderDrSysParmAcc::setGBuffDebugParam(GBuffDebugType type, f32 min, f32
   }
 }
 
+// The game (1.0.0: 0x71007b5f18, 14 instructions) stores the first four ranges as f32 pairs (min zeros, then max 1.0f) and the fifth as ONE 64-bit constant (str x9, [x8, #832]):
+// the copy of a local range gives that i64 store, while two f32 assignments give two stores; the minimum-first order gives the game's registers (a 1.0f first store makes
+// the pre-RA scheduler hoist the constant above the pointer loads and swap x8/x9). Odd form kept because only it matches.
+void ScnRenderDrSysParmAcc::setGBuffDebugDefault() {
+  DrPixlPostParm *postParm = m_drMan->unknown120[0];
+  for (int i = 0; i < 4; i++) {
+    postParm->unknown320[i].unknown00[0] = 0.0f;
+  }
+  for (int i = 0; i < 4; i++) {
+    postParm->unknown320[i].unknown00[1] = 1.0f;
+  }
+  auto range = postParm->unknown320[4];
+  range.unknown00[0] = 0.0f;
+  range.unknown00[1] = 1.0f;
+  postParm->unknown320[4] = range;
+}
+
 void ScnRenderDrSysParmAcc::createAddRenderView(ScnRenderDrViewCtrl *viewCtrl) {
   DR_VIEW_PARAM param;
   param.unknown00 = viewCtrl->unknown00.x;
@@ -563,6 +580,15 @@ void ScnRenderDrSysParmAcc::createAddRenderView(ScnRenderDrViewCtrl *viewCtrl) {
 }
 
 void ScnRenderDrSysParmAcc::deleteAddRenderView(ScnRenderDrViewCtrl *viewCtrl) { m_drMan->deleteAddRenderSystem(viewCtrl->unknown08 + 1); }
+
+void ScnRenderDrSysParmAcc::startCapture(ScnRenderDrCapture *capture) {
+  DR_CAPTURE_PARAM param;
+  param.unknown00 = capture->texture;
+  param.unknown08 = capture->unknown08;
+  param.unknown0c = capture->unknown0c;
+  param.unknown10 = capture->unknown10;
+  m_drMan->startCapture(&param);
+}
 
 void ScnRenderDrSysParmAcc::setModelTexture(const ScnRenderDrMdlTexture &texture) {
   DR_MODEL_TEXTURE param;

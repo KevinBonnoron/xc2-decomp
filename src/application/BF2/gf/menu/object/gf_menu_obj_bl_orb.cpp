@@ -19,7 +19,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -50,11 +49,7 @@ void GfMenuObjBlOrb::initialize() {
 // __LINE__ must be 87 as in the original file: it is the line argument of operator new.
 #line 87
     MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    mainListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-    if (mainListener != nullptr) {
-      mainListener->release();
-    }
+    unknown172(main, mainListener);
     attachExternalCall(unknown001, main.unknown10);
     {
       ui::UIObjectAcc slot(main.unknown10, "LAY_slot");
@@ -62,11 +57,7 @@ void GfMenuObjBlOrb::initialize() {
 // __LINE__ must be 100 as in the original file: it is the line argument of operator new.
 #line 100
       SlotListener *slotListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SlotListener(this);
-      slotListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(slot.unknown10, slotListener);
-      if (slotListener != nullptr) {
-        slotListener->release();
-      }
+      unknown172(slot, slotListener);
       if (equipOrbMax == 0) {
         slot.setDisp(false);
       } else {
@@ -108,11 +99,7 @@ void GfMenuObjBlOrb::initialize() {
 // __LINE__ must be 177 as in the original file: it is the line argument of operator new.
 #line 177
       ItemListener *itemListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListener(this);
-      itemListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(itemSelect.unknown10, itemListener);
-      if (itemListener != nullptr) {
-        itemListener->release();
-      }
+      unknown172(itemSelect, itemListener);
       {
         ui::UISelectObjList::CreateParam createParam = {};
         createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);

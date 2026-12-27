@@ -6,7 +6,7 @@
 #include "gmk/gmk_cond.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
-#include "gmk/gmk_route.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
 
@@ -55,6 +55,7 @@ public:
   const GmkRoutedFootPrintPoint *getRoutePoint(u32 index) const;
   u32 getRoutePointNum() const;
   bool getRoutePointPos(mm::Vec3 &position, u32 index) const;
+  bool getNearestPos(mm::Vec3 &nearestPos, const mm::Vec3 &position) const;
   const GmkRoutedFootPrintPointList *getBindedRoutePointList() const;
 
   void *unknown48; // Role and original member name unknown.
@@ -79,6 +80,12 @@ public:
     void create(CBdatWrapper, int, const AGmkBase &) {}
   };
 
+  struct Data {
+    // Evidence for the unaligned type: GmkRoutedFootPrint::debugDrawRoute (0x71006212a0) and getNearestPos copy it with three word loads; an aligned Vec3 gives one 64-bit load.
+    mm::Vec3NA unknown00; // Inferred role: position; original member name unknown.
+    f32 unknown0c;        // Inferred role: rotation about Y of the foot effect; original member name unknown.
+  };
+
   static const GmkType GMK_TYPE = GMK_TYPE_ROUTED_FOOT_PRINT_POINT; // Inferred name; shared by every gimmick class for the TGmkList templates.
 
   GmkRoutedFootPrintPoint();
@@ -96,7 +103,7 @@ public:
   u32 unknown50;           // Inferred role: effect handle; original member name unknown.
   bool unknown54;          // Inferred role: disp; original member name unknown.
 
-  const GmkRoutePoint::Data *getData() const { return static_cast<const GmkRoutePoint::Data *>(m_createInfo.unknown08); }
+  const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
 };
 
 static_assert(offsetof(GmkRoutedFootPrintPoint, m_distHvCond) == 0x48, "");

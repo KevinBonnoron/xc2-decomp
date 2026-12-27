@@ -35,7 +35,7 @@ void StateFieldFall::leave(GfComBehaviorPc *behavior, ai::State *next) {
 void StateFieldFall::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   GfComAsm *comAsm = behavior->unknown08->getComponent<GfComAsm>();
-  if (!property->unknown110_4) {
+  if (!property->unknown110.unknown110_4) {
     if (StateUtilField::isSlideSlope(*property) && StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_SLOPE)) {
       reqState(STATE_ID_UNKNOWN_54);
       return;

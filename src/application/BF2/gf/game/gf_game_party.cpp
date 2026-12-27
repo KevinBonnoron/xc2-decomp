@@ -1,5 +1,8 @@
 #include "gf/game/gf_game_party.h"
 
+#include "framework/navi/navi_util.h"
+#include "fw/fw_coli_check.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_chrdr.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
@@ -15,6 +18,7 @@
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_pause.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -29,6 +33,8 @@
 #include "gf/request/gf_req_command.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/request/gf_scom.h"
+#include "gf/scom/gf_scom_obj.h"
+#include "mm_math/mm_quat.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/rtti.h"
 
@@ -152,7 +158,7 @@ u32 GfGameParty::getPartyId(GF_OBJ_HANDLE *handle) {
         return partyId;
       }
 
-      int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId)->m_driver);
+      int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId).m_driver);
       for (int slot = 0; slot < setBladeNum; slot++) {
         if (member->unknown08[slot] == handle) {
           return partyId;
@@ -178,13 +184,13 @@ u32 GfGameParty::getDriverBdatId(u32 partyId) {
     return 0;
   }
 
-  return GfDataParty::getPartyMember(partyId)->m_driver;
+  return GfDataParty::getPartyMember(partyId).m_driver;
 }
 
 u32 GfGameParty::getPartyId(u32 objectType, u32 id) {
   GfMemberInfo *member = &get()->unknown10[0];
   for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++, member++) {
-    int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId)->m_driver);
+    int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId).m_driver);
     if (objectType == OBJECT_TYPE_PC) {
       DataParamAcc paramAcc(member->unknown00);
       if (paramAcc.isValid() && paramAcc.getValidDriverId() == id) {
@@ -222,7 +228,7 @@ u32 GfGameParty::getPartyId(GF_MOUNT_HANDLE *mountHandle) {
       return partyId;
     }
 
-    int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId)->m_driver);
+    int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId).m_driver);
     for (int slot = 0; slot < setBladeNum; slot++) {
       if (GfObjUtil::getMountHandle(member->unknown08[slot], GFATTACH_UNKNOWN_0) == mountHandle) {
         return partyId;
@@ -248,17 +254,126 @@ GF_OBJ_HANDLE *GfGameParty::getHandleByHierarchy(u32 hierarchy) {
   }
 
   for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
-    unknown123 *partyMember = GfDataParty::getPartyMember(partyId);
-    if (partyMember->m_hierarchyDriver == hierarchy) {
+    unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+    if (partyMember.m_hierarchyDriver == hierarchy) {
       return getHandleDriver(partyId);
     }
 
-    if (partyMember->m_hierarchyBlade == hierarchy) {
+    if (partyMember.m_hierarchyBlade == hierarchy) {
       return getHandleBlade(partyId, -1);
     }
   }
 
   return unknown020;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: takes one step towards the formation slot, drops it onto the ground and tests the walk along the navigation mesh. User: unknown001 below (0x710032c3d0). Tried without it: the body in the loop
+// with `next` declared inside and outside it, 197 instructions against 188.
+static bool stepOnGround(const mm::Vec3 &current, const mm::Vec3 &step, mm::Vec3 &next) {
+  fw::ColiCheckConfig config;
+  config.unknown10 = 1;
+  config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+  config.unknown04 = 0x80000000;
+  mm::Vec3 start;
+  mm::Vec3 end;
+  next = current + step;
+  // Single-use local: the game computes the raised point before it stores the end of the line and stores the start after the result is built.
+  mm::Vec3 above = next + mm::Vec3(0.0f, 0.5f, 0.0f);
+  end = next;
+  {
+    fw::TColiCheckResult<256> result;
+    start = above;
+    if (!fw::ColiCheck::testLine(result, start, end, config)) {
+      return false;
+    }
+    next = result.getPosition(0);
+  }
+  mm::Vec3 position;
+  return fw::NaviUtil::testNaviStraightLine(position, current, next, 3.0f, 1.0f) == 2;
+}
+
+// Inferred role: places a party member on the ground between a position and its formation slot around it; original name unknown (0x710032c3d0).
+static void unknown001(GF_OBJ_HANDLE *handle, const GfPartyPosInfo::unknown004 &info) {
+  GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
+  GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
+  if (setup == nullptr) {
+    return;
+  }
+  fw::Transform transform;
+  transform.unknown00 = info.unknown00;
+  f32 angle = info.unknown10 * 0.5f;
+  transform.unknown10.unknown001(angle);
+  mm::Vec3 target;
+  formation->calcTargetTransform(transform, GfGameUtil::getFormationPlayerID(handle), &target);
+  mm::Vec3 step((target.x - transform.unknown00.x) * 0.05f, (target.y - transform.unknown00.y) * 0.05f, (target.z - transform.unknown00.z) * 0.05f);
+  mm::Vec3 current = transform.unknown00;
+  u32 i = 0;
+  mm::Vec3 next;
+  for (; i < 20; i++) {
+    if (!stepOnGround(current, step, next)) {
+      break;
+    }
+    current = next;
+  }
+  if (i < 20) {
+    if (i == 0) {
+      current = current - step * 0.1f;
+    }
+    mm::Vec3 rotation(0.0f, info.unknown10, 0.0f);
+    setup->unknown20 = current;
+    setup->unknown30 = rotation;
+  } else {
+    mm::Vec3 rotation(0.0f, info.unknown10, 0.0f);
+    setup->unknown20 = transform.unknown00;
+    setup->unknown30 = rotation;
+  }
+}
+
+void GfGameParty::setupPartyPositionByPartyPosition(const GfPartyPosInfo &info) {
+  u32 hierarchy = 1;
+  for (const GfPartyPosInfo::unknown004 *pos = info.unknown00; pos != info.unknown00 + 6; pos++) {
+    GF_OBJ_HANDLE *handle = getHandleByHierarchy(hierarchy);
+    GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
+    if (setup != nullptr) {
+      if (!pos->unknown14) {
+        unknown001(handle, info.unknown00[0]);
+      } else {
+        mm::Vec3 rotation(0.0f, pos->unknown10, 0.0f);
+        setup->unknown20 = pos->unknown00;
+        setup->unknown30 = rotation;
+      }
+    }
+    hierarchy++;
+  }
+}
+
+void GfGameParty::refreshPartyMemberPosition() {
+  GfPartyPosInfo info;
+  const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+  f32 rotationY = GfGameManager::getControlMoverRotation().y;
+  GfPartyPosInfo::unknown004 &first = info.unknown00[0];
+  first.unknown00 = position;
+  first.unknown10 = rotationY;
+  first.unknown14 = true;
+  u32 hierarchy = 1;
+  for (const GfPartyPosInfo::unknown004 &pos : info.unknown00) {
+    GF_OBJ_HANDLE *handle = getHandleByHierarchy(hierarchy);
+    GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
+    if (setup != nullptr) {
+      if (!pos.unknown14) {
+        unknown001(handle, first);
+      } else {
+        mm::Vec3 angle(0.0f, pos.unknown10, 0.0f);
+        setup->unknown20 = pos.unknown00;
+        setup->unknown30 = angle;
+      }
+      if (hierarchy > 1 && GfGameManager::getControlMover() != handle) {
+        SCOM_OBJ_WARP_POS::create(handle, setup->unknown20, setup->unknown30, true);
+      }
+    }
+    hierarchy++;
+  }
 }
 
 GF_OBJ_HANDLE *GfGameParty::getHandleMover(u32 partyId) {
@@ -280,7 +395,7 @@ GF_OBJ_HANDLE *GfGameParty::getHandleDriver(u32 partyId) {
 
 GF_OBJ_HANDLE *GfGameParty::getHandleDriverByBdatID(u32 driver) {
   for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
-    if (GfDataParty::getPartyMember(partyId)->m_driver == driver) {
+    if (GfDataParty::getPartyMember(partyId).m_driver == driver) {
       return getHandleDriver(partyId);
     }
   }
@@ -295,7 +410,7 @@ GF_OBJ_HANDLE *GfGameParty::getHandleBlade(u32 partyId, int slot) {
   }
 
   if (slot < 0) {
-    slot = GfDataDriver::getBladeSet(GfDataParty::getPartyMember(partyId)->m_driver);
+    slot = GfDataDriver::getBladeSet(GfDataParty::getPartyMember(partyId).m_driver);
     if (slot < 0) {
       return unknown020;
     }
@@ -313,9 +428,34 @@ GF_OBJ_HANDLE *GfGameParty::getHandleDriverByHierarchy(u32 hierarchy) {
   return getHandleDriver(getPartyId(handle));
 }
 
-u32 GfGameParty::getHierarchyDriver(u32 partyId) { return GfDataParty::getPartyMember(partyId)->m_hierarchyDriver; }
+u32 GfGameParty::getHierarchyByHandle(GF_OBJ_HANDLE *handle) {
+  u32 partyId = getPartyId(handle);
+  if (partyId == PARTY_UNKNOWN_4294967295) {
+    return 0;
+  }
 
-u32 GfGameParty::getHierarchyBlade(u32 partyId) { return GfDataParty::getPartyMember(partyId)->m_hierarchyBlade; }
+  unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+  if (getHandleDriver(partyId) == handle) {
+    return partyMember.m_hierarchyDriver;
+  }
+
+  if (getHandleBlade(partyId, -1) == handle) {
+    return partyMember.m_hierarchyBlade;
+  }
+
+  GfObjAcc objAcc(handle);
+  u32 type = objAcc.getType();
+  u32 hierarchy = partyMember.m_hierarchyBlade;
+  if (type != OBJECT_TYPE_BLADE) {
+    hierarchy = 0;
+  }
+
+  return hierarchy;
+}
+
+u32 GfGameParty::getHierarchyDriver(u32 partyId) { return GfDataParty::getPartyMember(partyId).m_hierarchyDriver; }
+
+u32 GfGameParty::getHierarchyBlade(u32 partyId) { return GfDataParty::getPartyMember(partyId).m_hierarchyBlade; }
 
 u32 GfGameParty::getPartyMemberNum() {
   GfDataManager::getDataGame();
@@ -354,13 +494,13 @@ u32 GfGameParty::getBladeBdatId(u32 partyId, int slot) {
 u32 GfGameParty::getHierarchyMax() {
   u32 hierarchyMax = 0;
   for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
-    unknown123 *partyMember = GfDataParty::getPartyMember(partyId);
-    if (hierarchyMax < partyMember->m_hierarchyDriver) {
-      hierarchyMax = partyMember->m_hierarchyDriver;
+    unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+    if (hierarchyMax < partyMember.m_hierarchyDriver) {
+      hierarchyMax = partyMember.m_hierarchyDriver;
     }
 
-    if (hierarchyMax < partyMember->m_hierarchyBlade) {
-      hierarchyMax = partyMember->m_hierarchyBlade;
+    if (hierarchyMax < partyMember.m_hierarchyBlade) {
+      hierarchyMax = partyMember.m_hierarchyBlade;
     }
   }
 
@@ -414,7 +554,7 @@ bool GfGameParty::isExistObj() {
       }
     }
 
-    int bladeSet = GfDataDriver::getBladeSet(GfDataParty::getPartyMember(partyId)->m_driver);
+    int bladeSet = GfDataDriver::getBladeSet(GfDataParty::getPartyMember(partyId).m_driver);
     if (bladeSet >= 0) {
       GF_OBJ_HANDLE *blade = party->unknown10[partyId].unknown08[bladeSet];
       if (blade != unknown020) {
@@ -446,7 +586,7 @@ bool GfGameParty::isReadyObj() {
       return false;
     }
 
-    int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId)->m_driver);
+    int setBladeNum = GfDataDriver::getMaxSetBladeNum(GfDataParty::getPartyMember(partyId).m_driver);
     for (int slot = 0; slot < setBladeNum; slot++) {
       if (member->unknown08[slot] == unknown020) {
         continue;
@@ -915,8 +1055,8 @@ u32 GfGameParty::getPartySetBlade(u32 index) {
 void GfGameParty::getCurrentPartyInfo(RQ_SETUP_PARTY &info) {
   for (u32 partyId = 0; partyId < MEMBER_UNKNOWN_10; partyId++) {
     RQ_SETUP_PARTY::Member &member = info.unknown00[partyId];
-    member.unknown00 = GfDataParty::getPartyMember(partyId)->m_driver;
-    member.unknown04 = GfDataDriver::getBladeSet(GfDataParty::getPartyMember(partyId)->m_driver);
+    member.unknown00 = GfDataParty::getPartyMember(partyId).m_driver;
+    member.unknown04 = GfDataDriver::getBladeSet(GfDataParty::getPartyMember(partyId).m_driver);
     int setBladeNum = GfDataDriver::getMaxSetBladeNum(member.unknown00);
     for (int slot = 0; slot < setBladeNum; slot++) {
       member.unknown08[slot] = getBladeBdatId(partyId, slot);
@@ -932,7 +1072,7 @@ void GfGameParty::getCurrentPartyInfo(RQ_SETUP_PARTY &info) {
 
 void GfGameParty::getCurrentPartyInfo(RQ_SETUP_PARTY_DRIVER &info) {
   for (u32 partyId = 0; partyId < MEMBER_UNKNOWN_10; partyId++) {
-    info.unknown00[partyId] = GfDataParty::getPartyMember(partyId)->m_driver;
+    info.unknown00[partyId] = GfDataParty::getPartyMember(partyId).m_driver;
   }
 
   info.unknown14 = GfDataParty::getSDataParty()->m_leaderBdatID;
@@ -975,21 +1115,80 @@ void GfGameParty::setPartyLeader(GF_OBJ_HANDLE *handle) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: checks the new leader and returns its kind (-1 not usable, 1 blade, 0 otherwise). User: GfGameParty::setPartyLeader(u32, u32) (0x710032a8a4, 158 instructions). Forms tried: the tests in the
+// function (if chain, switch, negated tests: 156, 3 wrong targets) and 14 bool or two-state forms of the helper (157 to 159).
+static inline int getLeaderKind(u32 objectType, u32 id) {
+  if (id == 0) {
+    return -1;
+  }
+  if (objectType == OBJECT_TYPE_PC) {
+    if (!GfGameParty::isExistDriver(id)) {
+      return -1;
+    }
+  } else if (objectType == OBJECT_TYPE_BLADE) {
+    if (!GfGameParty::isExistBlade(id)) {
+      return -1;
+    }
+    return 1;
+  }
+  return 0;
+}
+
+bool GfGameParty::setPartyLeader(u32 objectType, u32 id) {
+  int kind = getLeaderKind(objectType, id);
+  if (kind < 0) {
+    return false;
+  }
+  bool isBlade = kind == 1;
+
+  GfDataManager::getDataGame();
+  for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
+    unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+    if (objectType == OBJECT_TYPE_PC && partyMember.m_driver == id) {
+      setPartyLeader(getHandleDriver(partyId));
+      return false;
+    } else if (isBlade) {
+      u32 driver = partyMember.m_driver;
+      u32 currentBlade = getBladeBdatId(partyId, -1);
+      if (currentBlade == id) {
+        setPartyLeader(getHandleBlade(partyId, -1));
+        return false;
+      }
+
+      int setBladeNum = GfDataDriver::getMaxSetBladeNum(driver);
+      for (int slot = 0; slot < setBladeNum; slot++) {
+        u32 blade = getBladeBdatId(partyId, slot);
+        if (blade == currentBlade || blade != id) {
+          continue;
+        }
+
+        if (GfPlayFactory::createResetBladeForBladeSwitch(partyId, slot)) {
+          SCOM_PARTY_LEADER::create(objectType, id);
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
 void GfGameParty::recalcHierarchy() {
   unknown124 *dataParty = GfDataParty::getSDataParty();
   for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
-    unknown123 *partyMember = GfDataParty::getPartyMember(partyId);
-    partyMember->m_hierarchyDriver = 0;
-    partyMember->m_hierarchyBlade = 0;
+    unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+    partyMember.m_hierarchyDriver = 0;
+    partyMember.m_hierarchyBlade = 0;
   }
 
   u32 leaderPartyId = 0;
   switch (dataParty->unknown3c) {
   case OBJECT_TYPE_PC:
     for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
-      unknown123 *partyMember = GfDataParty::getPartyMember(partyId);
+      unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
       if (getDriverBdatId(partyId) == dataParty->m_leaderBdatID) {
-        partyMember->m_hierarchyDriver = 1;
+        partyMember.m_hierarchyDriver = 1;
         leaderPartyId = partyId;
         break;
       }
@@ -997,9 +1196,9 @@ void GfGameParty::recalcHierarchy() {
     break;
   case OBJECT_TYPE_BLADE:
     for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
-      unknown123 *partyMember = GfDataParty::getPartyMember(partyId);
+      unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
       if (getBladeSetId(partyId, -1) >= 0 && getBladeBdatId(partyId, -1) == dataParty->m_leaderBdatID) {
-        partyMember->m_hierarchyBlade = 1;
+        partyMember.m_hierarchyBlade = 1;
         leaderPartyId = partyId;
         break;
       }
@@ -1011,9 +1210,9 @@ void GfGameParty::recalcHierarchy() {
         dataParty->unknown3c = OBJECT_TYPE_PC;
         dataParty->m_leaderBdatID = getDriverBdatId(partyId);
         for (u32 hierarchyPartyId = 0; hierarchyPartyId < PARTY_UNKNOWN_3; hierarchyPartyId++) {
-          unknown123 *partyMember = GfDataParty::getPartyMember(hierarchyPartyId);
-          if (partyMember->m_hierarchyDriver == 0) {
-            partyMember->m_hierarchyDriver = 1;
+          unknown123 &partyMember = GfDataParty::getPartyMember(hierarchyPartyId);
+          if (partyMember.m_hierarchyDriver == 0) {
+            partyMember.m_hierarchyDriver = 1;
             leaderPartyId = hierarchyPartyId;
             break;
           }
@@ -1025,51 +1224,51 @@ void GfGameParty::recalcHierarchy() {
   }
 
   u32 hierarchy = 1;
-  unknown123 *leaderMember = GfDataParty::getPartyMember(leaderPartyId);
-  if (leaderMember->m_driver != 0) {
-    if (leaderMember->m_hierarchyDriver == 0) {
-      if (leaderMember->m_hierarchyBlade == 0) {
-        DataParamAcc paramAcc(OBJECT_TYPE_PC, leaderMember->m_driver, GIMMICK_TYPE_UNKNOWN_0);
+  unknown123 &leaderMember = GfDataParty::getPartyMember(leaderPartyId);
+  if (leaderMember.m_driver != 0) {
+    if (leaderMember.m_hierarchyDriver == 0) {
+      if (leaderMember.m_hierarchyBlade == 0) {
+        DataParamAcc paramAcc(OBJECT_TYPE_PC, leaderMember.m_driver, GIMMICK_TYPE_UNKNOWN_0);
         if (paramAcc.isScenarioMask()) {
-          leaderMember->m_hierarchyBlade = 2;
-          leaderMember->m_hierarchyDriver = 3;
+          leaderMember.m_hierarchyBlade = 2;
+          leaderMember.m_hierarchyDriver = 3;
         } else {
-          leaderMember->m_hierarchyDriver = 2;
-          leaderMember->m_hierarchyBlade = 3;
+          leaderMember.m_hierarchyDriver = 2;
+          leaderMember.m_hierarchyBlade = 3;
         }
         hierarchy = 3;
       } else {
         hierarchy = 2;
-        leaderMember->m_hierarchyDriver = hierarchy;
+        leaderMember.m_hierarchyDriver = hierarchy;
       }
-    } else if (leaderMember->m_hierarchyBlade == 0) {
+    } else if (leaderMember.m_hierarchyBlade == 0) {
       hierarchy = 2;
-      leaderMember->m_hierarchyBlade = hierarchy;
+      leaderMember.m_hierarchyBlade = hierarchy;
     }
   }
 
   for (u32 partyId = 0; partyId < PARTY_UNKNOWN_3; partyId++) {
-    unknown123 *partyMember = GfDataParty::getPartyMember(partyId);
-    if (partyMember->m_driver == 0) {
+    unknown123 &partyMember = GfDataParty::getPartyMember(partyId);
+    if (partyMember.m_driver == 0) {
       continue;
     }
 
-    if (partyMember->m_hierarchyDriver == 0) {
-      if (partyMember->m_hierarchyBlade == 0) {
-        DataParamAcc paramAcc(OBJECT_TYPE_PC, partyMember->m_driver, GIMMICK_TYPE_UNKNOWN_0);
+    if (partyMember.m_hierarchyDriver == 0) {
+      if (partyMember.m_hierarchyBlade == 0) {
+        DataParamAcc paramAcc(OBJECT_TYPE_PC, partyMember.m_driver, GIMMICK_TYPE_UNKNOWN_0);
         if (paramAcc.isScenarioMask()) {
-          partyMember->m_hierarchyBlade = hierarchy + 1;
-          partyMember->m_hierarchyDriver = hierarchy + 2;
+          partyMember.m_hierarchyBlade = hierarchy + 1;
+          partyMember.m_hierarchyDriver = hierarchy + 2;
         } else {
-          partyMember->m_hierarchyDriver = hierarchy + 1;
-          partyMember->m_hierarchyBlade = hierarchy + 2;
+          partyMember.m_hierarchyDriver = hierarchy + 1;
+          partyMember.m_hierarchyBlade = hierarchy + 2;
         }
         hierarchy += 2;
       } else {
-        partyMember->m_hierarchyDriver = ++hierarchy;
+        partyMember.m_hierarchyDriver = ++hierarchy;
       }
-    } else if (partyMember->m_hierarchyBlade == 0) {
-      partyMember->m_hierarchyBlade = ++hierarchy;
+    } else if (partyMember.m_hierarchyBlade == 0) {
+      partyMember.m_hierarchyBlade = ++hierarchy;
     }
   }
 }
@@ -1090,6 +1289,111 @@ GfStatusProperty *GfGameParty::getPartyStatusProperty(u32 partyId) {
   }
 
   return party->unknown10[partyId].unknown38.get();
+}
+
+// Inferred role: unsets the blades of the old party member that the new request does not keep for the same driver; original name unknown.
+static inline void unknown004(const RQ_SETUP_PARTY::Member &old, const RQ_SETUP_PARTY::Member &member) {
+  if (old.unknown00 != 0) {
+    int setBladeNum = GfDataDriver::getMaxSetBladeNum(old.unknown00);
+    for (int slot = 0; slot < setBladeNum; slot++) {
+      u32 blade = old.unknown08[slot];
+      if (blade != 0 && (member.unknown08[slot] != blade || member.unknown00 != old.unknown00)) {
+        GfDataDriver::unsetBlade(blade);
+      }
+    }
+  }
+}
+
+void GfGameParty::setupRequestData(const RQ_SETUP_PARTY &info) {
+  RQ_SETUP_PARTY request = info;
+  request.replaceActBlade();
+  {
+    RQ_SETUP_PARTY_DRIVER current = {};
+    getCurrentPartyInfo(current);
+    for (u32 driver = DRIVER_UNKNOWN_1; driver < 10; driver++) {
+      u32 newState = 0;
+      u32 oldState = 0;
+      for (u32 index = 0; index < 10; index++) {
+        if (request.unknown00[index].unknown00 == driver) {
+          newState = index < 3 ? 1 : 2;
+        }
+        if (current.unknown00[index] == driver) {
+          oldState = index < 3 ? 1 : 2;
+        }
+      }
+      if (oldState != newState) {
+        if (oldState == 1 && newState == 0) {
+          GfDataDriver::setActivateUnuse(driver);
+        } else if (oldState == 1 && newState == 2) {
+          GfDataDriver::setActivateReserver(driver, PARTY_UNKNOWN_4294967295);
+        }
+      }
+    }
+  }
+  for (u32 index = 0; index < 10; index++) {
+    u32 driver = request.unknown00[index].unknown00;
+    if (driver != 0) {
+      if (index < 3) {
+        GfDataDriver::setActivateParty(driver, index);
+      } else {
+        GfDataDriver::setActivateReserver(driver, index);
+      }
+    }
+  }
+  unknown124 *dataParty = GfDataParty::getSDataParty();
+  dataParty->m_leaderBdatID = request.unknowncc;
+  dataParty->unknown48 = request.unknownd4;
+  dataParty->unknown3c = request.unknownc8;
+  dataParty->unknown44 = request.unknownc8;
+  if (dataParty->m_leaderBdatID == 0) {
+    for (u32 index = 0; index < 3; index++) {
+      if (request.unknown00[index].unknown00 != 0) {
+        dataParty->unknown3c = OBJECT_TYPE_PC;
+        dataParty->m_leaderBdatID = request.unknown00[index].unknown00;
+        break;
+      }
+    }
+  }
+  RQ_SETUP_PARTY current;
+  getCurrentPartyInfo(current);
+  bool isHikari = GfDataBlade::isHikariCurrent();
+  for (u32 index = 0; index < 10; index++) {
+    unknown004(current.unknown00[index], request.unknown00[index]);
+  }
+  for (u32 index = 0; index < 10; index++) {
+    RQ_SETUP_PARTY::Member &member = request.unknown00[index];
+    if (member.unknown00 != 0) {
+      int setBladeNum = GfDataDriver::getMaxSetBladeNum(current.unknown00[index].unknown00);
+      for (int slot = 0; slot < setBladeNum; slot++) {
+        u32 blade = member.unknown08[slot];
+        if (blade != 0) {
+          if (GfDataBlade::isActivateUnuse(blade)) {
+            GfGameUtil::execActivateReserverForBlade(blade);
+            GfDataBlade::setActivateDriver(blade, slot, member.unknown00, 0);
+          }
+          if (!GfGameManager::isScenarioGame()) {
+            u32 setDriver = GfDataBlade::getSetDriver(blade);
+            if (setDriver != 0 && member.unknown00 != setDriver) {
+              GfDataDriver::unsetBlade(blade);
+            }
+          }
+          GfDataDriver::setBlade(member.unknown00, blade, slot);
+        }
+      }
+      DataParamAcc paramAcc(OBJECT_TYPE_PC, member.unknown00, GIMMICK_TYPE_UNKNOWN_0);
+      paramAcc.setBladeSet(member.unknown04);
+    }
+  }
+  if (dataParty->unknown3c == OBJECT_TYPE_BLADE) {
+    DataParamAcc paramAcc(OBJECT_TYPE_PC, request.unknown00[0].unknown00, GIMMICK_TYPE_UNKNOWN_0);
+    if (paramAcc.getBlade(-1, false) != dataParty->m_leaderBdatID) {
+      paramAcc.setBladeSet(GfDataBlade::getDriverSetID(dataParty->m_leaderBdatID));
+    }
+  }
+  if (isHikari != GfDataBlade::isHikariCurrent() && GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HOMURA) >= 0 && GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HIKARI) >= 0) {
+    GfDataBlade::setHikariCurrent(isHikari);
+  }
+  recalcHierarchy();
 }
 
 void GfGameParty::setupNewGameParty() {
@@ -1117,7 +1421,7 @@ bool GfGameParty::isExistMismatchScenarioMask(u32 partyId) {
       continue;
     }
 
-    if (GfGameObj::isValidGameObj(driver, true, nullptr) == GfDataDriver::isScenarioMask(GfDataParty::getPartyMember(memberPartyId)->m_driver)) {
+    if (GfGameObj::isValidGameObj(driver, true, nullptr) == GfDataDriver::isScenarioMask(GfDataParty::getPartyMember(memberPartyId).m_driver)) {
       return true;
     }
   }
@@ -1299,7 +1603,7 @@ bool GfSelectBlade::isNeedFieldBladeChange(u32 partyId) {
     return false;
   }
 
-  u32 driver = GfDataParty::getPartyMember(partyId)->m_driver;
+  u32 driver = GfDataParty::getPartyMember(partyId).m_driver;
   if (driver == 0) {
     return false;
   }
