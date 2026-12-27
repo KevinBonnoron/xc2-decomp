@@ -11097,6 +11097,128 @@ void BattleCharacter::InitializeAiData(bool isReset) {
   unknown11a0 = 0.0f;
 }
 
+// Ruling 8: the idle start is written out in cases 0/1 and 4. With one copy behind the switch the function gives 268 instructions
+// against 266, with a member or lambda helper 190 (not inlined). With case 4 falling through into case 1 it gives 267, or 266 with
+// the store of case 0 in front of the switch, where the game has it behind the jump table.
+void BattleCharacter::ActionIdle() {
+  if (!unknowndb4_7) {
+    unknown107e = 0;
+    return;
+  }
+
+  int phase = unknown107e;
+  switch (phase) {
+  case 0:
+    unknown1094_f32 = 10.0f;
+    // fallthrough
+  case 1: {
+    int reaction = unknown108c;
+    if ((reaction >> 16) != 0 && SetReaction(reaction >> 16, reaction & 0xffff, nullptr, false, nullptr, nullptr)) {
+      return;
+    }
+    if (unknownf8d_3) {
+      unknownf8e_4 = true;
+      return;
+    }
+
+    int result;
+    if (reaction == 1) {
+      result = SetAnimationNoComplement(ANIM_ID_C_BTIDLE, 0, 0, true);
+      unknown108c = 0;
+    } else {
+      result = SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+    }
+    if (result == 1) {
+      SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    unknown1090 = 0.0f;
+    phase = 2;
+    break;
+  }
+  case 2: {
+    if (ChainAttackManager::get()->IsProc(true) && m_player) {
+      mm::Vec3 position;
+      if (Misc::GetObjectTransform(unknown120, position, Misc::TRANS_TYPE_POSITION)) {
+        unknownf8c_5 = false;
+        mm::Vec3 direction;
+        if (Misc::CalcDirectionXZ(unknown10, position, direction)) {
+          TurnDirection(direction, false, true);
+        }
+      }
+    }
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter != nullptr && IsBlade() && !parameter->unknown5df_6) {
+      const u16 flag = (DataManager::get()->unknown10758 + parameter->unknown1c)->unknown104 & 0x100;
+      const bool isEnable = flag;
+      if (unknown10a0 >= 0) {
+        unknown1090 = 0.0f;
+        unknown1094_f32 = 30.0f;
+        if (!flag || parameter->IsBuff(14)) {
+          ExitSendPowerProc(1.0f);
+        }
+      } else if (unknowndb4_7) {
+        const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+        if (driver != nullptr && driver->m_battle) {
+          unknown1090 += GetSyncCount(true);
+          const bool isWait = !(unknown1090 >= unknown1094_f32) || !isEnable;
+          if (!isWait && !(unknown10c9_2 || parameter->IsBuff(14))) {
+            unknown1090 = 0.0f;
+            unknown10a0 = 0;
+            unknown10c9_2 = false;
+          }
+        }
+      }
+    }
+    phase = 2;
+    break;
+  }
+  case 4: {
+    gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+    if (comAsm != nullptr && !comAsm->isEnd(gf::ANIM_LAYER_UNKNOWN_0) && !unknownf91_1) {
+      phase = 4;
+      break;
+    }
+
+    int reaction = unknown108c;
+    if ((reaction >> 16) != 0 && SetReaction(reaction >> 16, reaction & 0xffff, nullptr, false, nullptr, nullptr)) {
+      return;
+    }
+    if (unknownf8d_3) {
+      unknownf8e_4 = true;
+      return;
+    }
+
+    int result;
+    if (reaction == 1) {
+      result = SetAnimationNoComplement(ANIM_ID_C_BTIDLE, 0, 0, true);
+      unknown108c = 0;
+    } else {
+      result = SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+    }
+    if (result == 1) {
+      SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+    unknown1090 = 0.0f;
+    phase = 2;
+    break;
+  }
+  case 3:
+    if (SetAnimation(static_cast<ANIM_ID>(29), true, 0, 0, false, true) == 1) {
+      phase = 2;
+    } else {
+      unknownf91_3 = false;
+      unknownf91_4 = false;
+      phase = 4;
+    }
+    break;
+  }
+  unknown107e = phase;
+}
+
 void BattleCharacter::ActionRescue() {
   int phase = static_cast<s16>(unknown107e);
   switch (phase) {

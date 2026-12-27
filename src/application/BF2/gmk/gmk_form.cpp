@@ -1,16 +1,23 @@
 #include "gmk/gmk_form.h"
 
+#include "bdat.h"
 #include "fw/fw_coli_check.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/scom/gf_scom_obj.h"
+#include "gmk/gmk_bdat.h"
 #include "gmk/gmk_form_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_form_pc.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_set.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include <math.h>
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -27,6 +34,69 @@ GmkForm::GmkForm(const CreateInfo *info) : unknown00(0) {
   }
   if (info != nullptr) {
     create(*info);
+  }
+}
+
+void GmkForm::validatePosRotY() {
+  mm::Vec3 position;
+  f32 rotationY;
+  getPosRotY(position, rotationY, 0);
+  if (unknown00 < 3) {
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_SYS_BASIC_FORMATION);
+    int id = Bdat::getIdTop(bdat);
+    mm::Vec3 offsets[2];
+    f32 rotations[2];
+    offsets[0].x = toBdatF32(Bdat::getValCheck(bdat, "OffsetDr1X", id, BDAT_TYPE_UNKNOWN_8));
+    offsets[0].y = 0.0f;
+    offsets[0].z = toBdatF32(Bdat::getValCheck(bdat, "OffsetDr1Z", id, BDAT_TYPE_UNKNOWN_8));
+    rotations[0] = toBdatF32(Bdat::getValCheck(bdat, "OffsetDr1RotY", id, BDAT_TYPE_UNKNOWN_8)) * mm::DEG_TO_RAD;
+    offsets[1].x = toBdatF32(Bdat::getValCheck(bdat, "OffsetDr2X", id, BDAT_TYPE_UNKNOWN_8));
+    offsets[1].y = 0.0f;
+    offsets[1].z = toBdatF32(Bdat::getValCheck(bdat, "OffsetDr2Z", id, BDAT_TYPE_UNKNOWN_8));
+    rotations[1] = toBdatF32(Bdat::getValCheck(bdat, "OffsetDr2RotY", id, BDAT_TYPE_UNKNOWN_8)) * mm::DEG_TO_RAD;
+    mm::Mat44 matrix;
+    matrix.setRotY(rotationY);
+    for (u32 i = unknown00; i < 3; i++) {
+      mm::Vec3 &target = unknown10[i];
+      mm::Vec3 point = mm::unknown019(matrix, offsets[i - unknown00]);
+      target.x = point.x + position.x;
+      target.y = point.y + position.y;
+      target.z = point.z + position.z;
+      unknown70[i] = rotationY + rotations[i - unknown00];
+    }
+  }
+  if (unknown00 < 6) {
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_SYS_BLADE_OFFSET);
+    int id = Bdat::getIdTop(bdat);
+    f32 x = toBdatF32(Bdat::getValCheck(bdat, "OffsetBlX", id, BDAT_TYPE_UNKNOWN_8));
+    f32 z = toBdatF32(Bdat::getValCheck(bdat, "OffsetBlZ", id, BDAT_TYPE_UNKNOWN_8));
+    f32 rotation = toBdatF32(Bdat::getValCheck(bdat, "OffsetBlRotY", id, BDAT_TYPE_UNKNOWN_8)) * mm::DEG_TO_RAD;
+    for (u32 i = unknown00 < 3 ? 3 : unknown00; i < 6; i++) {
+      u32 driver = i - 3;
+      mm::Vec3 driverPosition;
+      f32 driverRotationY;
+      getPosRotY(driverPosition, driverRotationY, driver);
+      mm::Mat44 matrix;
+      matrix.setRotY(driverRotationY);
+      bool isMirror = false;
+      if (i != 3) {
+        mm::Vec3 direction = driverPosition - position;
+        f32 length = direction.unknown007();
+        if (length > 0.000001f) {
+          direction *= 1.0f / length;
+          isMirror = mm::unknown003(atan2f(direction.x, direction.z) - rotationY) < 0.0f;
+        }
+      }
+      if (isMirror) {
+        mm::Vec3 offset(-x, 0.0f, z);
+        unknown10[i] = mm::unknown019(matrix, offset) + driverPosition;
+        unknown70[i] = driverRotationY - rotation;
+      } else {
+        mm::Vec3 offset(x, 0.0f, z);
+        unknown10[i] = mm::unknown019(matrix, offset) + driverPosition;
+        unknown70[i] = driverRotationY + rotation;
+      }
+    }
   }
 }
 
