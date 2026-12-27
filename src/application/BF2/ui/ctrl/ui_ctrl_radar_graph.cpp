@@ -77,3 +77,5 @@ void UICtrlRadarGraph::update(const fw::UpdateInfo &info) {
 }
 
 } // namespace ui
+
+template void mm::mtl::Array<ui::UICtrlRadarGraph::Value>::reserve(size_t);

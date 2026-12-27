@@ -35,6 +35,8 @@ class GfObjPropertyUi;
 struct GfObjPropertyCharacter {
   // Inferred role: state of one row of the BTL_Buff table; original type name unknown.
   struct unknown001 {
+    unknown001() {}
+
     u16 unknown00; // Inferred role: zeroed by GfObjPropertyCharacter::unknown002; original member name unknown.
     u32 unknown04; // Inferred role: zeroed by GfObjPropertyCharacter::unknown002; original member name unknown.
   };

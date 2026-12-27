@@ -11,6 +11,8 @@ namespace layer {
 class LayerBase;
 class LayerObjTopPolyObj;
 struct LayerPolyVertex {
+  LayerPolyVertex() {}
+
   f32 unknown00; // Inferred role: x; original member name unknown.
   f32 unknown04; // Inferred role: y; original member name unknown.
   u8 unknown08;  // Inferred role: r; original member name unknown.
