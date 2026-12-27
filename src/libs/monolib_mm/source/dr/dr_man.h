@@ -371,32 +371,33 @@ public:
   RenderSpecMode m_renderSpecMode; // Inferred role: render spec mode; named after the game accessor ml::ScnRenderDrSysParmAcc::setRenderSpecMode.
   u8 _1d2c[0x1d30 - 0x1d2c];
   mm::Vec3 m_globalWind[2];
-  f32 unknown1d50;    // Inferred role: set by the constructor; original member name unknown.
-  f32 unknown1d54;    // Inferred role: set by the constructor; original member name unknown.
-  f32 unknown1d58;    // Inferred role: set by the constructor; original member name unknown.
-  f32 unknown1d5c;    // Inferred role: set by the constructor; original member name unknown.
-  bool m_dispChara;   // Inferred role: chara disp off; named after the game accessor ml::ScnRenderDrSysParmAcc::setDispChara.
-  bool unknown1d61;   // Inferred role: seam render skip; original member name unknown.
-  bool unknown1d62;   // Inferred role: copied to the draw work info of each view; original member name unknown.
-  bool unknown1d63;   // Inferred role: model render skip; original member name unknown.
-  bool unknown1d64;   // Inferred role: light pre pass and GBuff render skip; original member name unknown.
-  bool unknown1d65;   // Inferred role: refraction render skip; original member name unknown.
-  bool unknown1d66;   // Inferred role: alpha render skip; original member name unknown.
-  bool unknown1d67;   // Inferred role: sp alpha render skip; original member name unknown.
-  bool unknown1d68;   // Inferred role: shadow render skip; original member name unknown.
-  bool unknown1d69;   // Inferred role: seam base map shadow render skip; original member name unknown.
-  bool unknown1d6a;   // Inferred role: occlusion render skip; original member name unknown.
-  bool unknown1d6b;   // Inferred role: seam mpf map render skip; original member name unknown.
-  bool unknown1d6c;   // Inferred role: seam env map render skip; original member name unknown.
-  bool unknown1d6d;   // Inferred role: seam low map render skip; original member name unknown.
-  bool unknown1d6e;   // Inferred role: skips the light buffer render of DrPixlDeferred::fastDeferredRender; original member name unknown.
-  bool unknown1d6f;   // Inferred role: drops the directional light colors of the light shaders; original member name unknown.
-  bool unknown1d70;   // Inferred role: shadow light skip; original member name unknown.
-  bool m_fogSkip;     // Inferred role: fog skip; named after the game accessor ml::ScnRenderDrSysParmAcc::setFogSkip.
-  u8 unknown1d72;     // Inferred role: cleared by the constructor; original member name unknown.
-  bool unknown1d73;   // Inferred role: simple shadow render skip, read by DrMdoSmlShadowMan::shadowRender; original member name unknown.
-  u8 unknown1d74;     // Inferred role: cleared by the constructor; original member name unknown.
-  bool unknown1d75;   // Inferred role: IBL skip; original member name unknown.
+  f32 unknown1d50;  // Inferred role: set by the constructor; original member name unknown.
+  f32 unknown1d54;  // Inferred role: set by the constructor; original member name unknown.
+  f32 unknown1d58;  // Inferred role: set by the constructor; original member name unknown.
+  f32 unknown1d5c;  // Inferred role: set by the constructor; original member name unknown.
+  bool m_dispChara; // Inferred role: chara disp off; named after the game accessor ml::ScnRenderDrSysParmAcc::setDispChara.
+  bool unknown1d61; // Inferred role: seam render skip; original member name unknown.
+  bool unknown1d62; // Inferred role: copied to the draw work info of each view; original member name unknown.
+  bool unknown1d63; // Inferred role: model render skip; original member name unknown.
+  bool unknown1d64; // Inferred role: light pre pass and GBuff render skip; original member name unknown.
+  bool unknown1d65; // Inferred role: refraction render skip; original member name unknown.
+  bool unknown1d66; // Inferred role: alpha render skip; original member name unknown.
+  bool unknown1d67; // Inferred role: sp alpha render skip; original member name unknown.
+  bool unknown1d68; // Inferred role: shadow render skip; original member name unknown.
+  bool unknown1d69; // Inferred role: seam base map shadow render skip; original member name unknown.
+  bool unknown1d6a; // Inferred role: occlusion render skip; original member name unknown.
+  bool unknown1d6b; // Inferred role: seam mpf map render skip; original member name unknown.
+  bool unknown1d6c; // Inferred role: seam env map render skip; original member name unknown.
+  bool unknown1d6d; // Inferred role: seam low map render skip; original member name unknown.
+  bool unknown1d6e; // Inferred role: skips the light buffer render of DrPixlDeferred::fastDeferredRender; original member name unknown.
+  bool unknown1d6f; // Inferred role: drops the directional light colors of the light shaders; original member name unknown.
+  bool unknown1d70; // Inferred role: shadow light skip; original member name unknown.
+  bool m_fogSkip;   // Inferred role: fog skip; named after the game accessor ml::ScnRenderDrSysParmAcc::setFogSkip.
+  u8 unknown1d72;   // Inferred role: cleared by the constructor; original member name unknown.
+  bool unknown1d73; // Inferred role: simple shadow render skip, read by DrMdoSmlShadowMan::shadowRender; original member name unknown.
+  u8 unknown1d74;   // Inferred role: cleared by the constructor; original member name unknown.
+  bool unknown1d75; // Inferred role: IBL skip; original member name unknown.
+  // u8, not bool: DrPixlPostObjCubeMapMultiIBL::relightCubeMap2 compares the whole byte with 0 (0x71008b9604); a bool gives 434 instructions there instead of 438.
   u8 unknown1d76;     // Inferred role: set by DrPixlPostParm::updateSpec for the render spec mode 1 and cleared for the mode 0 (0x710085c788); original member name unknown.
   bool unknown1d77;   // Inferred role: value of the system ini key aoskip; original member name unknown.
   bool unknown1d78;   // Inferred role: skips the clustered light render of DrPixlDeferred::fastDeferredRender; original member name unknown.
