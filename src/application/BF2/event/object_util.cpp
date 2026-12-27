@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/animation/gf_com_evt_anim.h"
 #include "gf/object/gf_obj.h"

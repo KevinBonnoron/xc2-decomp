@@ -12,7 +12,7 @@
 #include "event/lipsync_manager.h"
 #include "event/manager.h"
 #include "event/skip_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/scn.h"
