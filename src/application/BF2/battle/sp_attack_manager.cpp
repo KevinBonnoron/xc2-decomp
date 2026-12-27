@@ -15,9 +15,11 @@
 #include "battle/data_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
+#include "battle/talk_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
 #include "fw/fw_camera.h"
+#include "fw/fw_update_info.h"
 #include "gf/camera/gimmick/gf_camera_gimmick.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_character_id.h"
@@ -26,6 +28,7 @@
 #include "gf/game/gf_game_arts_movie.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_trinity_attack.h"
+#include "gf/game/gf_game_voice.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/object/component/pc/gf_pc_property_battle.h"
@@ -55,6 +58,43 @@ static void unknown001(gf::GF_OBJ_HANDLE *handle) { // Inferred role: clear came
   if (character != nullptr) {
     character->unknownf83 &= 0xfb;
   }
+}
+
+static bool unknown002(gf::GAME_VOICE_HANDLE *voice) { // Inferred role: whether the voice is still to finish; original function name unknown.
+  if (voice == nullptr) {
+    return false;
+  }
+  int result = gf::GfGameVoice::getResult(voice);
+  return result != gf::CV_RESULT_UNKNOWN_3 && result != gf::CV_RESULT_UNKNOWN_6;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol.
+// Whether a voice line has to wait for the lines still playing. User: VoiceProc (0x7100087a90).
+// Written in place the loop differs in 3 blocks; with a result flag it has 271 instructions against 242.
+static bool isWaitingVoice(const SpAttackManager::PROC_DATA &data, u8 talker, s16 motionFrame) {
+  if (talker != 0) {
+    gf::GAME_VOICE_HANDLE *voice0 = data.unknown28[0];
+    gf::GAME_VOICE_HANDLE *voice1 = talker == 1 ? data.unknown28[2] : data.unknown28[1];
+    int waitNo = 1 - motionFrame;
+    if (unknown002(voice0) && (data.unknown5c_0 || data.unknown54.unknown58 <= waitNo)) {
+      return true;
+    }
+    if (unknown002(voice1) && (data.unknown5c_0 || data.unknown54.unknown58 <= waitNo)) {
+      return true;
+    }
+  } else {
+    gf::GAME_VOICE_HANDLE *voice0 = data.unknown28[1];
+    gf::GAME_VOICE_HANDLE *voice1 = data.unknown28[2];
+    int waitNo = 1 - motionFrame;
+    if (unknown002(voice0) && (data.unknown5c_0 || data.unknown54.unknown59 <= waitNo)) {
+      return true;
+    }
+    if (unknown002(voice1) && (data.unknown5c_0 || data.unknown54.unknown59 <= waitNo)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void SpAttackManager::PROC_DATA::Reset() {
@@ -164,6 +204,44 @@ void SpAttackManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUp
 void SpAttackManager::PreUpdateProc(const fw::UpdateInfo &) {}
 
 void SpAttackManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
+
+void SpAttackManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  bool isNoCamera = BattleGlobal::get()->unknown5af0.unknown5b00.get() == nullptr;
+  if (!isNoCamera && unknown08.get() != nullptr) {
+    DeleteCamera(false);
+  }
+  int num = unknown208;
+  for (int i = 0; i < num; i++) {
+    PROC_DATA &data = unknown28[i];
+    if (!isNoCamera && data.unknown5c_1) {
+      data.unknown5c_1 = false;
+    }
+    bool isEnd = data.unknown5c_0 ? MirrorCopyProc(data) : SeparatelyProc(data);
+    VoiceProc(data, false);
+    SlowProc(data, isEnd);
+    if (isEnd) {
+      data.Reset();
+      data = unknown28[--num];
+      unknown208--;
+      i--;
+    } else if (data.unknown5c_2) {
+      BattleGlobal::get()->UpdateAttackData(data.unknown44);
+    }
+  }
+
+  mm::mtl::IntrusivePtr<fw::Camera> spCamera = unknown08;
+  if (spCamera.get() != nullptr) {
+    gf::GimmickCamera *gimmick = mm::mtl::dynamicCast<gf::GimmickCamera>(spCamera.get());
+    if (gimmick->isPlayEnd()) {
+      DeleteCamera(true);
+    } else if (!gimmick->unknown100f9) {
+      unknown20c += updateInfo.unknown00;
+      if (unknown20c >= 1.0f) {
+        DeleteCamera(true);
+      }
+    }
+  }
+}
 
 bool SpAttackManager::MirrorCopyProc(PROC_DATA &data) {
   if (data.unknown40 == 0) {
@@ -594,6 +672,107 @@ bool SpAttackManager::MovieProc(PROC_DATA &data) {
   }
   data.unknown53 = step;
   return isEnd;
+}
+
+void SpAttackManager::VoiceProc(PROC_DATA &data, bool) {
+  BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(data.unknown10);
+  if (driver == nullptr) {
+    return;
+  }
+  BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(data.unknown18);
+  if (blade == nullptr) {
+    return;
+  }
+  BattleCharacter *third = nullptr;
+  if (data.unknown08 != nullptr && data.unknown08->getState() == 2) {
+    gf::GF_OBJ_HANDLE *handle = data.unknown08->getBlade();
+    third = CharacterManager::get()->GetCharacterConst(handle);
+    if (third == nullptr) {
+      return;
+    }
+  }
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ARTS_BL_SP_VO);
+  mm::mtl::FixStr<32> column;
+  // The game reads it before any store when talker is above 2.
+  BattleCharacter *speaker;
+  for (int i = 0; i < 2; i++) {
+    int direction;
+    int no;
+    int artsNo;
+    int motion;
+    f32 frame;
+    if (i == 0) {
+      direction = data.unknown54.unknown54;
+      no = data.unknown54.unknown58;
+      artsNo = driver->unknownf7c;
+      motion = driver->unknowncb4;
+      frame = driver->GetAnimationFrame();
+    } else {
+      if (data.unknown5c_0) {
+        return;
+      }
+      direction = data.unknown54.unknown56;
+      no = data.unknown54.unknown59;
+      artsNo = blade->unknownf7c;
+      motion = blade->unknowncb4;
+      frame = blade->GetAnimationFrame();
+    }
+
+    while (no < 9 && artsNo == 14 && direction != 0) {
+      u8 motionNum = Bdat::getValCheck(bdat, column.format("MotionNum%d", no).c_str(), direction, 1);
+      if (motion < motionNum) {
+        break;
+      }
+      u8 talker = Bdat::getValCheck(bdat, column.format("Talker%d", no).c_str(), direction, 1);
+      s16 motionFrame = Bdat::getValCheck(bdat, column.format("Motionf%d", no).c_str(), direction, 5);
+      if (motionFrame < 0) {
+        if (isWaitingVoice(data, talker, motionFrame)) {
+          break;
+        }
+      } else {
+        if (!(motion > motionNum || (motion == motionNum && frame >= motionFrame))) {
+          break;
+        }
+      }
+
+      u16 voice = Bdat::getValCheck(bdat, column.format("VoiceNum%d", no).c_str(), direction, 2);
+      if (voice != 0) {
+        switch (talker) {
+        case 0:
+          speaker = driver;
+          break;
+        case 1:
+          speaker = blade;
+          break;
+        case 2:
+          speaker = third;
+          break;
+        }
+        gf::GAME_VOICE_HANDLE *handle = TalkManager::get()->PlayVoice(speaker->unknownf7d, column.format("%s40%04d", speaker->unknownc58.c_str(), voice).c_str());
+        switch (talker) {
+        case 0:
+          data.unknown28[0] = handle;
+          break;
+        case 1:
+          data.unknown28[1] = handle;
+          break;
+        case 2:
+          data.unknown28[2] = handle;
+          break;
+        }
+        no++;
+      } else {
+        no = 9;
+      }
+
+      if (i != 0) {
+        data.unknown54.unknown59 = no;
+      } else {
+        data.unknown54.unknown58 = no;
+      }
+    }
+  }
 }
 
 bool SpAttackManager::RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, gf::GF_OBJ_HANDLE *target, bool isReturn, bool) {

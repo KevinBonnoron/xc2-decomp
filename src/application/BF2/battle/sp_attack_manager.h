@@ -30,6 +30,7 @@ public:
   };
 
   struct PROC_DATA {
+    PROC_DATA() : unknown00(nullptr), unknown08(nullptr) { Reset(); }
     void Reset();
     bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
 
@@ -85,6 +86,7 @@ public:
   bool SeparatelyProc(PROC_DATA &data);
   void SlowProc(PROC_DATA &data, bool isEnd);
   bool MovieProc(PROC_DATA &data);
+  void VoiceProc(PROC_DATA &data, bool isEnd);
   bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
   bool RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, gf::GF_OBJ_HANDLE *target, bool isReturn, bool isUnknown);
   void NotifyProgress(gf::GF_OBJ_HANDLE *handle, PROGRESS_ID progress);
