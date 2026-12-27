@@ -549,7 +549,8 @@ struct MdsMdlInfoHeader {
   u16 unknown12; // Inferred role: billboard matrix uniform index; original member name unknown.
   u16 unknown14; // Inferred role: uniform index passed to the pre pass shader setup by partsInstanceZPrepassBillRender (0x71007f3734); original member name unknown.
   u16 unknown16; // Inferred role: mesh parts index; original member name unknown.
-  u8 _18[0x1c - 0x18];
+  u8 _18[0x1a - 0x18];
+  u16 unknown1a; // Inferred role: index into the second table of the model data; original member name unknown.
   u16 unknown1c; // Inferred role: shader parameter; original member name unknown.
   u8 _1e[0x20 - 0x1e];
   u16 unknown20; // Inferred role: alpha table index passed to the part render functions; original member name unknown.

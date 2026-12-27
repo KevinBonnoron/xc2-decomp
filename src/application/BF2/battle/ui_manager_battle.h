@@ -82,6 +82,8 @@ public:
   void DispSystemMessageUI(const BattleCharacter *character, int message, bool flag);
   void RegisterTutorial(u32 tutorial, f32 time, bool isRequest);
   u32 StartElementalComboDirectionUI(int attribute);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  void setElemComboRoot(u32 index, u32 id, int attribute, u32 attributeFlags, int partyId, bool isAvailable);
 
   unknown001 unknown08; // Inferred role: element effect; original member name unknown.
   f32 unknown18;        // Inferred role: kakusei rest time ratio; original member name unknown.
@@ -91,23 +93,23 @@ public:
   gf::GF_OBJ_HANDLE *unknown20; // Inferred role: rescue target; original member name unknown.
   bool unknown28;               // Inferred role: rescue window opened; original member name unknown.
   u8 _29[0x30 - 0x29];
-  u32 unknown30;        // Inferred role: pending tutorial bit field; original member name unknown.
-  f32 unknown34;        // Inferred role: tutorial display delay; original member name unknown.
-  u32 unknown38;        // Inferred role: element effect sequence id; original member name unknown.
-  bool unknown3c[3][2]; // Inferred role: element combo root flags of each driver; original member name unknown.
-  u8 unknown42;         // Inferred role: Homura mode request; original member name unknown.
-  u8 unknown43;         // Inferred role: element combo chosen for Homura or Hikari; original member name unknown.
-  u16 unknown44_0 : 1;  // Role and original member name unknown.
-  u16 unknown44_1 : 1;  // Role and original member name unknown.
-  u16 unknown44_2 : 1;  // Role and original member name unknown.
-  u16 unknown44_3 : 1;  // Inferred role: push reverse palette 0; original member name unknown.
-  u16 unknown44_4 : 1;  // Inferred role: push reverse palette 1; original member name unknown.
-  u16 unknown44_5 : 1;  // Inferred role: push reverse palette 2; original member name unknown.
-  u16 unknown44_6 : 1;  // Inferred role: push reverse palette 3; original member name unknown.
-  u16 unknown44_7 : 1;  // Inferred role: display battle UI; original member name unknown.
-  u16 unknown45_0 : 1;  // Inferred role: the arts palette accepts input; original member name unknown.
-  u16 unknown45_1 : 1;  // Role and original member name unknown.
-  u16 unknown45_2 : 1;  // Role and original member name unknown.
+  u32 unknown30;       // Inferred role: pending tutorial bit field; original member name unknown.
+  f32 unknown34;       // Inferred role: tutorial display delay; original member name unknown.
+  u32 unknown38;       // Inferred role: element effect sequence id; original member name unknown.
+  u16 unknown3c[3];    // Inferred role: attribute bits of the blades of each driver; original member name unknown.
+  u8 unknown42;        // Inferred role: Homura mode request; original member name unknown.
+  u8 unknown43;        // Inferred role: element combo chosen for Homura or Hikari; original member name unknown.
+  u16 unknown44_0 : 1; // Role and original member name unknown.
+  u16 unknown44_1 : 1; // Role and original member name unknown.
+  u16 unknown44_2 : 1; // Role and original member name unknown.
+  u16 unknown44_3 : 1; // Inferred role: push reverse palette 0; original member name unknown.
+  u16 unknown44_4 : 1; // Inferred role: push reverse palette 1; original member name unknown.
+  u16 unknown44_5 : 1; // Inferred role: push reverse palette 2; original member name unknown.
+  u16 unknown44_6 : 1; // Inferred role: push reverse palette 3; original member name unknown.
+  u16 unknown44_7 : 1; // Inferred role: display battle UI; original member name unknown.
+  u16 unknown45_0 : 1; // Inferred role: the arts palette accepts input; original member name unknown.
+  u16 unknown45_1 : 1; // Role and original member name unknown.
+  u16 unknown45_2 : 1; // Role and original member name unknown.
   u16 : 5;
 };
 

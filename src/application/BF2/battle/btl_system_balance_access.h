@@ -26,6 +26,18 @@ public:
   bool IsSpForceLandEnemy(u32 enemy) const;
   bool IsSpBenkeiWeapondEnemy(u32 enemy) const;
 
+  // Inferred role: adds the damage rate of the chain of the last arts success to a rate.
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // User: BattleCharacter::ActionArts (0x71000393f0). Written out there (two operand orders) or as a file-local function, the addition of 0 moves into the branch which reads the table (904
+  // instructions against 906).
+  f32 addChainRate(f32 rate, int chain) const {
+    f32 bonus = 0.0f;
+    if (static_cast<u8>(chain) <= 2) {
+      bonus = unknown69[chain] * 0.01f;
+    }
+    return rate + bonus;
+  }
+
   // Each member holds a row of BTL_SystemBalance, read by Initialize.
   f32 unknown08;           // Row 1; role and original member name unknown.
   f32 unknown0c;           // Row 2; role and original member name unknown.

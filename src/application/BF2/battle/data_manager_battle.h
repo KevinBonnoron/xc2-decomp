@@ -43,17 +43,30 @@ public:
   enum POUCH_BUFF_TYPE {
     POUCH_BUFF_TYPE_DAMAGE_ARMOR,
     POUCH_BUFF_TYPE_UNKNOWN_1 = 1, // Inferred role: heal target bonus in percent; original name unknown.
+    POUCH_BUFF_TYPE_UNKNOWN_2 = 2, // Inferred role: damage cut of the physical attacks in percent; original name unknown.
+    POUCH_BUFF_TYPE_UNKNOWN_3 = 3, // Inferred role: damage cut of the other attacks in percent; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_4 = 4, // Inferred role: first value checked by the timing update; original name unknown.
     POUCH_BUFF_TYPE_KIZUNA = 6,
+    POUCH_BUFF_TYPE_UNKNOWN_7 = 7,   // Inferred role: bonus in percent of a gain of the bond gauge; original name unknown.
+    POUCH_BUFF_TYPE_UNKNOWN_8 = 8,   // Inferred role: cut in percent of a loss of the bond gauge; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_9 = 9,   // Inferred role: second value checked by the timing update; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_10 = 10, // Inferred role: rate of the support buffs in percent; original name unknown.
+    POUCH_BUFF_TYPE_UNKNOWN_11 = 11, // Inferred role: damage bonus of the blade arts in percent; original name unknown.
     POUCH_BUFF_TYPE_UNKNOWN_12 = 12, // Inferred role: timing counter; original name unknown.
   };
 
+  // Inferred role: the favorite item which a pouch buff was made from; original type name unknown.
+  struct unknown006 {
+    u16 unknown00_0 : 12; // Inferred role: favorite id; original member name unknown.
+    u16 unknown01_4 : 2;  // Inferred role: favorite type; original member name unknown.
+    u16 unknown01_6 : 2;  // Inferred role: favorite rank; original member name unknown.
+  };
+
   struct POUCH_BUFF_DATA {
-    f32 unknown00[14]; // Inferred role: pouch buff params; original member name unknown.
-    u8 _38[0x3b - 0x38];
-    bool unknown3b; // Inferred role: timing flag; original member name unknown.
+    f32 unknown00[13];       // Inferred role: pouch buff params; original member name unknown.
+    unknown006 unknown34[3]; // Inferred role: favorites which gave the buffs; original member name unknown.
+    u8 unknown3a;            // Inferred role: favorite count; original member name unknown.
+    bool unknown3b;          // Inferred role: timing flag; original member name unknown.
   };
 
   DataManager();
@@ -85,6 +98,7 @@ public:
   void RequestPermit(int party, gf::GF_OBJ_HANDLE *target);
   void UpdatePartyGauge(f32 time);
   void UpdatePouchBuff(f32 time);
+  void SetupItemPouchEffect();
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
@@ -106,6 +120,11 @@ public:
 
   // Inferred role: whether the group of a party has a kizuna gauge; original name unknown.
   bool unknown001(int partyId) const { return partyId >= 0 && unknown10758[partyId].unknown105_5 && !unknown10758[partyId].unknown104_7; }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Inferred role: the group of a party. User: BattleCharacter::FluctuateKizuna (0x7100045228). With the element written in place (about 30 forms of the loop, its counter and its
+  // tests) the loop step of the second unswitched loop adds the group offset before the party id.
+  GROUP_DATA &getPartyGroup(int partyId) { return unknown10758[partyId]; }
 
   PlayerParameter unknown08[PLAYER_PARAMETER_COUNT];                     // Inferred role: player parameters; original member name unknown.
   EnemyParameter *unknown7358[CHARACTER_COUNT - CHARACTER_PLAYER_COUNT]; // Inferred role: enemy parameters; original member name unknown.

@@ -727,6 +727,40 @@ void GfAssetManager::updateCheckDestroy() {
   }
 }
 
+void GfAssetManager::updateCheckCacheReload() {
+  for (mm::mtl::FixedList<GfAssetPack *, 1024>::iterator it = unknowndb920.begin(); it != unknowndb920.end();) {
+    GfAssetPack *pack = *it;
+    pack->updateCacheCount();
+    // Each rejected pack steps the iterator in its own arm: with the three tests joined the function has 250 instructions against 248.
+    if (!pack->isCached()) {
+      ++it;
+    } else if (get()->m_loadingAsset.size() >= 1) {
+      ++it;
+    } else if (pack->isExistReferenceMemory() || pack->unknown238 || pack->unknown239 || get()->unknowne04c1) {
+      for (IGfAssetEvent *event : get()->unknowne0280) {
+        event->unknown001(pack);
+      }
+      mm::mtl::safeRelease(pack);
+      it = unknowndb920.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  for (mm::mtl::FixedList<GF_ASSET_HANDLE *, 1024>::iterator it = unknownd70f8.begin(); it != unknownd70f8.end();) {
+    AssetPackInfo *info = getAssetPackInfo(*it);
+    if (info->m_loadComplete) {
+      info->updateReloadCount();
+      if (info->isCached()) {
+        info->execReload();
+        m_loadingAsset.push_back(*it);
+        it = unknownd70f8.erase(it);
+        continue;
+      }
+    }
+    ++it;
+  }
+}
+
 void GfAssetManager::update(const fw::UpdateInfo &info) {
   if (GfFileSizePool::get() != nullptr) {
     GfFileSizePool::get()->update();

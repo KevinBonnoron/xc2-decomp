@@ -3,6 +3,7 @@
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_line2.h"
 
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/field/gf_field_manager.h"
@@ -10,6 +11,9 @@
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 
@@ -168,6 +172,31 @@ GmkRoutedFootPrintPoint::GmkRoutedFootPrintPoint() : unknown50(0), unknown54(tru
 GmkType GmkRoutedFootPrintPoint::getGmkType() const { return GMK_TYPE; }
 
 bool GmkRoutedFootPrintPoint::isValid() const { return m_createBaseInfo.m_ownerGmkEnemyList != nullptr && m_createInfo.unknown08 != nullptr; }
+
+void GmkRoutedFootPrintPoint::applyEffectParam(bool isDisp) const {
+  if (unknown50 == 0) {
+    return;
+  }
+  effect::SendParam param;
+  const Data *data = getData();
+  const mm::Vec3 &point = data->unknown00;
+  mm::Vec3 position;
+  mm::Quat rotation;
+  mm::Vec3 start = mm::Vec3::unitY * 2.0f + point;
+  if (!getYSnapPosRot(position, rotation, start, 4.0f)) {
+    position = point;
+    rotation = mm::Quat::identity;
+  }
+  param.unknown00.setRotY(data->unknown0c);
+  mm::Mat44 transform;
+  mm::unknown001(transform, rotation);
+  mm::Mat44 result;
+  result.unknown001(param.unknown00, transform);
+  param.unknown00 = result;
+  param.unknown00.unknown025(position);
+  param.unknowna3 = unknown54 && debugIsDispGmkType(getGmkType());
+  fw::EffectManager::get()->setParam(unknown50, &param);
+}
 
 void GmkRoutedFootPrintPoint::validateDisp() const {
   if (unknown50 == 0) {

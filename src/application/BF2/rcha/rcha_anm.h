@@ -10,6 +10,12 @@
 // (_ZN8RchaNodeC1Ev, _ZN8RchaNodeD2Ev).
 class RchaAnm {
 public:
+  // Word of the track data: the floats of an uncompressed track, else the headers and the float bit patterns of the runs. getValue (0x710069ca9c) loads both.
+  union unknown002 {
+    u32 unknown00; // Inferred role: bits; original member name unknown.
+    f32 unknown01; // Inferred role: value; original member name unknown.
+  };
+
   RchaAnm() {
     unknown60 = 0;
     unknown68 = 0;
@@ -47,7 +53,7 @@ public:
   }
 
   mm::mtl::FixStr<64> unknown00; // Inferred role: name; original member name unknown.
-  void *unknown48;               // Inferred role: buffer owned when unknown58 is set; original member name unknown.
+  unknown002 *unknown48;         // Inferred role: buffer owned when unknown58 is set; original member name unknown.
   int unknown50;                 // Inferred role: set when unknown48 is the buffer read by getValue; original member name unknown.
   int unknown54;                 // Inferred role: cleared with the buffer; original member name unknown.
   int unknown58;                 // Inferred role: unknown48 is owned; original member name unknown.
@@ -55,11 +61,11 @@ public:
   u64 unknown60; // Role and original member name unknown; only cleared by the constructor.
   u32 unknown68; // Role and original member name unknown; only cleared by the constructor.
   u8 _6c[0x70 - 0x6c];
-  f32 unknown70;  // Inferred role: value of a constant track; original member name unknown.
-  u32 unknown74;  // Inferred role: number of frames; original member name unknown.
-  u32 *unknown78; // Inferred role: values of the frames in the resource; original member name unknown.
-  bool unknown80; // Inferred role: values are compressed; original member name unknown.
-  u32 unknown84;  // Inferred role: name hash; original member name unknown.
+  f32 unknown70;         // Inferred role: value of a constant track; original member name unknown.
+  u32 unknown74;         // Inferred role: number of frames; original member name unknown.
+  unknown002 *unknown78; // Inferred role: values of the frames in the resource; original member name unknown.
+  bool unknown80;        // Inferred role: values are compressed; original member name unknown.
+  u32 unknown84;         // Inferred role: name hash; original member name unknown.
 };
 
 static_assert(offsetof(RchaAnm, unknown48) == 0x48, "");

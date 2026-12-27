@@ -22,6 +22,8 @@ struct GAME_VOICE_HANDLE;
 
 namespace btl {
 
+class BattleCharacter;
+
 class TalkManager : public mm::mtl::PtrSingleton<TalkManager> {
 public:
   enum TRIGGER {
@@ -30,6 +32,7 @@ public:
     TRIGGER_UNKNOWN_4 = 4,   // Inferred role: a reaction starts, with the reaction id; original name unknown.
     TRIGGER_UNKNOWN_8 = 8,   // Inferred role: a character dies; original name unknown.
     TRIGGER_UNKNOWN_10 = 10, // Inferred role: the party gauge reaches a new stage; original name unknown.
+    TRIGGER_UNKNOWN_19 = 19, // Inferred role: CheckInvalidSpAttack has reset the recast of the special attack; original name unknown.
     TRIGGER_UNKNOWN_28 = 28, // Inferred role: blade guard, one less for a player; original name unknown.
     TRIGGER_ENEMY_WIN = 26,
     TRIGGER_UNKNOWN_43 = 43, // Inferred role: first of three triggers raised when the character gets the hate, one per custom voice slot; original name unknown.
@@ -187,6 +190,7 @@ public:
 
   void RegisterNextVoice(const CHR_VOICE_DATA &data);
   bool RegisterTalk(int id, int voice, int type, int lot, int, int, bool);
+  bool IsBladeChangeCondition(int condition, int bdatId, BattleCharacter *character) const;
 
   mm::mtl::FixedVector<CHR_VOICE_DATA, CHARACTER_COUNT> unknown08; // Inferred role: registered voices; original member name unknown.
   mm::mtl::FixedVector<unknown001, 4> unknown880;                  // Inferred role: waiting talks; original member name unknown.

@@ -15,6 +15,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_item.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/field/gf_dropitem_params.h"
@@ -200,6 +201,108 @@ void GfFobjDropitem::BdatInfo::create(s32 id) {
   unknown00 = Bdat::getValCheck(bdat, "dropSE", id, 2);
   unknown02 = Bdat::getValCheck(bdat, "getdropSE", id, 2);
   unknown04 = Bdat::getValCheck(bdat, "limitType", id, 1);
+}
+
+// Inferred role: ids of the items of the salvage item sets that only drop once (GfDataItem::isNoMultiple); original names unknown.
+constexpr int ITEM_UNKNOWN_25023 = 25023;
+constexpr int ITEM_UNKNOWN_25024 = 25024;
+constexpr int ITEM_UNKNOWN_25027 = 25027;
+constexpr int ITEM_UNKNOWN_25079 = 25079;
+constexpr int ITEM_UNKNOWN_25081 = 25081;
+constexpr int ITEM_UNKNOWN_25097 = 25097;
+constexpr int ITEM_UNKNOWN_25129 = 25129;
+constexpr int ITEM_UNKNOWN_25168 = 25168;
+
+// Inferred role: whether a row of the dropitems drops anything. Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match
+// proves; rename if a sibling build gives a symbol. User: createDropitemInfos (0x71002f770c). Without it the game's test of the rate (`lsl w23, w0, #8`, then `and w8, w23, #0xffff;
+// cmp w8, #256; b.lo`) does not come out: the two members tested in the loop body, a u16 local, bit-fields (emitDropitems then reads them with one `ldrh`), a union with a u16
+// (the same `ldrh`) and the helper taking a reference give 358 to 361 instructions.
+static bool isDrop(u8 number, GfDropitemInfo::unknown001 drop) { return number || (drop.getPacked() >> 8) != 0; }
+
+void GfFobjDropitem::EmitInfo::createDropitemInfos(u8 *bdat, s32 row) {
+  unknown28.setAllocator(fw::FrameworkMemory::getAllocator(5));
+  unknown28.reserve(9);
+  if (GfDataBdat::getFP(BDAT_FLD_SALVAGE_ITEM_SET) == bdat) {
+    unknown55 = static_cast<u16>(Bdat::getValCheck(bdat, "RSC_ID", row, 2));
+  }
+  mm::mtl::FixStr<16> idName;
+  mm::mtl::FixStr<16> numName;
+  mm::mtl::FixStr<16> perName;
+  for (u32 i = 1; i < 9; i++) {
+    GfDropitemInfo info;
+    idName.format("itm%dID", i);
+    u16 itemId = Bdat::getValCheck(bdat, idName.c_str(), row, 2);
+    info.unknown00 = itemId;
+    numName.format("itm%dNum", i);
+    u8 number = Bdat::getValCheck(bdat, numName.c_str(), row, 1);
+    perName.format("itm%dPer", i);
+    info.unknown04.unknown01 = Bdat::getValCheck(bdat, perName.c_str(), row, 1);
+    if (itemId != 0 && isDrop(number, info.unknown04)) {
+      if (unknown55 && itemId == ITEM_UNKNOWN_25027 && GfGameFlag::getLocal(1, 50389) != 0) {
+        continue;
+      }
+      if (unknown55) {
+        // One arm per item: the game passes a constant to each call (0x71002f7980 to 0x71002f79f4). The labels in one arm give 342 instructions against 362, itemId as the argument 354.
+        switch (itemId) {
+        case ITEM_UNKNOWN_25023:
+          if (GfDataItem::isNoMultiple(ITEM_UNKNOWN_25023)) {
+            continue;
+          }
+          break;
+        case ITEM_UNKNOWN_25024:
+          if (GfDataItem::isNoMultiple(ITEM_UNKNOWN_25024)) {
+            continue;
+          }
+          break;
+        case ITEM_UNKNOWN_25079:
+          if (GfDataItem::isNoMultiple(ITEM_UNKNOWN_25079)) {
+            continue;
+          }
+          break;
+        case ITEM_UNKNOWN_25081:
+          if (GfDataItem::isNoMultiple(ITEM_UNKNOWN_25081)) {
+            continue;
+          }
+          break;
+        case ITEM_UNKNOWN_25097:
+          if (GfDataItem::isNoMultiple(ITEM_UNKNOWN_25097)) {
+            continue;
+          }
+          break;
+        case ITEM_UNKNOWN_25129:
+          if (GfDataItem::isNoMultiple(ITEM_UNKNOWN_25129)) {
+            continue;
+          }
+          break;
+        case ITEM_UNKNOWN_25168:
+          if (GfDataItem::isNoMultiple(ITEM_UNKNOWN_25168)) {
+            continue;
+          }
+          break;
+        }
+      }
+      info.unknown04.unknown00 = number;
+      unknown28.push_back(info);
+    }
+  }
+  u8 itemPopMin = Bdat::getValCheck(bdat, "randitmPopMin", row, 1);
+  u8 itemPopMax = Bdat::getValCheck(bdat, "randitmPopMax", row, 1);
+  unknown50 = ml::mtRand(itemPopMin, mm::max(itemPopMax, itemPopMin) + 1);
+  u32 goldMin = Bdat::getValCheck(bdat, "goldMin", row, 3);
+  u32 goldMax = Bdat::getValCheck(bdat, "goldMax", row, 3);
+  u32 goldHigh = mm::max(goldMax, goldMin);
+  f32 goldRate = ml::mtRandf1();
+  u8 goldPopMin = Bdat::getValCheck(bdat, "goldPopMin", row, 1);
+  u8 goldPopMax = Bdat::getValCheck(bdat, "goldPopMax", row, 1);
+  u8 goldPop = ml::mtRand(goldPopMin, mm::max(goldPopMax, goldPopMin) + 1);
+  u32 gold = static_cast<u32>(goldRate * (goldHigh - goldMin)) + goldMin;
+  if (goldPop != 0 && gold != 0) {
+    GfDropitemInfo info;
+    info.unknown08 = gold;
+    info.unknown04 = GfDropitemInfo::unknown001(goldPop, 0);
+    unknown28.push_back(info);
+  }
+  unknown54 = Bdat::getValCheck(bdat, "rsc_paramID", row, 1);
 }
 
 bool GfFobjDropitem::EmitInfo::isValid() const {
@@ -453,11 +556,11 @@ f32 GfFobjDropitem::emitDropitems(const EmitInfo &info) {
   for (u32 i = 0; i < info.unknown28.size(); i++) {
     const GfDropitemInfo &entry = info.unknown28[i];
     if (entry.unknown00 > 0) {
-      itemCount += entry.unknown04;
-      rateTotal += entry.unknown05;
+      itemCount += entry.unknown04.unknown00;
+      rateTotal += entry.unknown04.unknown01;
     } else if (entry.unknown08 != 0) {
       goldTotal += entry.unknown08;
-      goldCount += entry.unknown04;
+      goldCount += entry.unknown04.unknown00;
     }
   }
   u32 itemTotal = info.unknown50 + itemCount;
@@ -470,7 +573,7 @@ f32 GfFobjDropitem::emitDropitems(const EmitInfo &info) {
   list.reserve(itemTotal);
   for (u32 i = 0; i < info.unknown28.size(); i++) {
     const GfDropitemInfo &entry = info.unknown28[i];
-    for (u8 n = 0; n < entry.unknown04; n++) {
+    for (u8 n = 0; n < entry.unknown04.unknown00; n++) {
       if (entry.unknown00 > 0) {
         list.push_back(std::pair<int, float>(entry.unknown00, entry.unknown0c));
       }
@@ -481,7 +584,7 @@ f32 GfFobjDropitem::emitDropitems(const EmitInfo &info) {
     for (u32 i = 0; i < info.unknown28.size(); i++) {
       const GfDropitemInfo &entry = info.unknown28[i];
       if (entry.unknown00 > 0) {
-        f32 rate = entry.unknown05;
+        f32 rate = entry.unknown04.unknown01;
         // `if (rate >= roll) { push; break; } roll -= rate;` gives `b.ge` where the game has the inverted branch.
         if (rate < roll) {
           roll -= rate;
@@ -510,16 +613,16 @@ f32 GfFobjDropitem::emitDropitems(const EmitInfo &info) {
     GF_OBJ_HANDLE *handle = unknown020;
     if (ml::mtRandf1() * (itemRest + goldRest) < itemRest) {
       int itemId = list[itemDropped].first;
-      // Inferred role: the item 0x61c3 is dropped only once while the emit info asks for it (unknown55): the local flag 0xc4d5 of group 1 records the drop; original names unknown.
-      // The flag is tested first. With `itemId == 0x61c3 &&` first the optimised IR branches on `or (itemId != 0x61c3), (flag == 0)` to the skip block; with the flag first it branches on
-      // `and (itemId == 0x61c3), (flag != 0)` to the body, which is the same machine code, but the loop counters (itemDropped, goldDropped and the index copy) then get w24, w25 and w23
+      // Inferred role: the item 0x61c3 is dropped only once while the emit info asks for it (unknown55): the local flag 50389 of group 1 records the drop; original names unknown.
+      // The flag is tested first. With `itemId == ITEM_UNKNOWN_25027 &&` first the optimised IR branches on `or (itemId != 0x61c3), (flag == 0)` to the skip block; with the flag first it branches on
+      // `and (itemId == ITEM_UNKNOWN_25027), (flag != 0)` to the body, which is the same machine code, but the loop counters (itemDropped, goldDropped and the index copy) then get w24, w25 and w23
       // instead of the game's w25, w23 and w24 (29 differing lines, first at 0x71002f8154). Traced in the greedy allocator: each counter evicts one of the assert constants hoisted
       // before the loop, and the order of those constants follows the block order of the IR.
-      if (info.unknown55 && itemId == 0x61c3) {
-        if (GfGameFlag::getLocal(1, 0xc4d5) != 0) {
+      if (info.unknown55 && itemId == ITEM_UNKNOWN_25027) {
+        if (GfGameFlag::getLocal(1, 50389) != 0) {
           continue;
         }
-        GfGameFlag::setLocal(1, 0xc4d5, 1);
+        GfGameFlag::setLocal(1, 50389, 1);
       }
       f32 itemParam = list[itemDropped].second;
       handle = emitDropitem(info.unknown54, itemId, itemParam);

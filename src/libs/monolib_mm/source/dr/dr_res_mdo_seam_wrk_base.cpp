@@ -480,6 +480,57 @@ void DrResMdoSeamWrkBase::seachDefShadowBaseMapRenderChild(DrPixlShadowObj *shad
   }
 }
 
+// The result is kept in an int, then in a byte, and masked with 1: with bool flags the function has 128 to 131 instructions, without the masks 134 or 135, against 136 in the game (14 forms).
+bool DrResMdoSeamWrkBase::seachShadowBaseMapRenderChild(DrPixlShadowCacheObj &cache, DrMdoCtlSeamBaseMap *ctl, const MdsSeamBaMpTreeData *tree) {
+  if (!cache.clipTest(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c)) {
+    return false;
+  }
+  int isRender = false;
+  u16 mdlCount = tree->unknown16;
+  if (mdlCount != 0) {
+    const u16 *mdlIndex = unknown40 + tree->unknown14;
+    for (u32 i = 0; i < mdlCount; i++, mdlIndex++) {
+      const unknown787 &entry = *(unknown30 + *mdlIndex);
+      u32 vertex = entry.unknown00;
+      if (ML_BIT_TEST(unknown100, vertex)) {
+        continue;
+      }
+      u16 bit = unknown307(unknown58, vertex);
+      u32 loadedBit = bit;
+      s32 mdl = vertex;
+      if (unknowna0 & 0x200) {
+        s32 second = entry.unknown04;
+        u16 secondBit = unknown307(unknown58, second);
+        if (ML_BIT_TEST(unknowne0, secondBit)) {
+          loadedBit = secondBit;
+          mdl = second;
+        } else if (!ML_BIT_TEST(unknowne0, bit)) {
+          isRender = true;
+          continue;
+        }
+      } else if (!ML_BIT_TEST(unknowne0, bit)) {
+        isRender = true;
+        continue;
+      }
+      ML_BIT_SET(unknown100, vertex);
+      if (cache.clipTest(*reinterpret_cast<const mm::Vec3 *>(entry.unknown0c), entry.unknown24)) {
+        selectVertex(loadedBit);
+        ctl->partsPosShadowRender(m_mdoWrkMatRes->m_mdsMdlTopHeader + mdl);
+      }
+    }
+  }
+  u16 childCount = tree->unknown12;
+  if (childCount != 0) {
+    const u16 *childIndex = unknown48 + tree->unknown10;
+    u8 isChildRender = isRender;
+    for (u32 i = 0; i < childCount; i++) {
+      isChildRender = (seachShadowBaseMapRenderChild(cache, ctl, &m_mdsSeamBaMpTreeData[*childIndex++]) | isChildRender) & 1;
+    }
+    return isChildRender;
+  }
+  return isRender & 1;
+}
+
 void DrResMdoSeamWrkBase::stockRenderListBaseMap(int base, u32 kind, u32 index, u32 vertex, bool isAlpha, int unknown) {
   int slot = base + kind;
   unknown504 *entry = &unknown150[unknown170];

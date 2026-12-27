@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "framework/debug/debug_draw.h"
 #include "framework/manager_object.h"
 #include "framework/resource/common_resource.h"
 #include "framework/sound/sound_manager.h"
@@ -15,6 +16,8 @@
 #include "ml/ini_parser.h"
 #include "ml/ml_mem.h"
 #include "ml/work_cpu.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_queue.h"
@@ -481,6 +484,84 @@ void PadManager::enableDebugDraw(bool isEnable) {
   PadManager *manager = get();
   if (manager != nullptr) {
     manager->unknown3654 = isEnable;
+  }
+}
+
+void PadManager::debugDraw(int x, int y) {
+  if (!isInitialized() || !unknown3654) {
+    return;
+  }
+  for (u32 i = 0; i < 2; i++) {
+    int cross = x + 16;
+    int left = x + 40;
+    int right = x + 72;
+    int top = y + i * 72;
+    const PadData *pad = getControlPadData(i);
+    debug::drawFontColor(mm::Col4::white);
+    u32 hold = pad->unknown00;
+    if ((hold & 0x3000) == 0x3000) {
+      debug::drawFont(cross, top, "／");
+    } else if ((hold & 0x6000) == 0x6000) {
+      debug::drawFont(cross, top + 16, "＼");
+    } else if ((hold & 0x9000) == 0x9000) {
+      debug::drawFont(x, top, "＼");
+    } else if ((hold & 0xc000) == 0xc000) {
+      debug::drawFont(x, top + 16, "／");
+    } else if ((hold & 0x2000) != 0) {
+      debug::drawFont(cross, top, "＿");
+    } else if ((hold & 0x8000) != 0) {
+      debug::drawFont(x, top, "＿");
+    } else if ((hold & 0x1000) != 0) {
+      debug::drawFont(cross, top, "|");
+    } else if ((pad->unknown00 & 0x4000) != 0) {
+      debug::drawFont(cross, top + 16, "|");
+    }
+    if ((pad->unknown00 & 0x100) != 0) {
+      debug::drawFont(x, top, "SEL");
+    }
+    if ((pad->unknown00 & 0x4) != 0) {
+      debug::drawFont(left + 16, top + 8, "R");
+    }
+    if ((pad->unknown00 & 0x1) != 0) {
+      debug::drawFont(left, top + 8, "L");
+    }
+    if ((pad->unknown00 & 0x8) != 0) {
+      debug::drawFont(left + 8, top, "U");
+    }
+    if ((pad->unknown00 & 0x2) != 0) {
+      debug::drawFont(left + 8, top + 16, "D");
+    }
+    if ((pad->unknown00 & 0x200) != 0) {
+      debug::drawFont(left, top, "STA");
+    }
+    if ((pad->unknown00 & 0x20) != 0) {
+      debug::drawFont(right, top, "R1");
+    }
+    if ((pad->unknown00 & 0x80) != 0) {
+      debug::drawFont(right + 16, top, "R2");
+    }
+    if ((pad->unknown00 & 0x800) != 0) {
+      debug::drawFont(right + 32, top, "R3");
+    }
+    if ((pad->unknown00 & 0x10) != 0) {
+      debug::drawFont(right, top + 16, "L1");
+    }
+    if ((pad->unknown00 & 0x40) != 0) {
+      debug::drawFont(right + 16, top + 16, "L2");
+    }
+    if ((pad->unknown00 & 0x400) != 0) {
+      debug::drawFont(right + 32, top + 16, "L3");
+    }
+    mm::Pnt<s32> start(x + 18, top + 64);
+    mm::Pnt<s32> end;
+    end.x = static_cast<int>(pad->unknown1c * 25.0f) + start.x;
+    end.y = top - static_cast<int>(pad->unknown20 * 25.0f) + 64;
+    debug::drawLine2D(start, end, mm::Col4::white);
+    start.x = x + 68;
+    start.y = top + 64;
+    end.x = static_cast<int>(pad->unknown24 * 25.0f) + start.x;
+    end.y = top - static_cast<int>(pad->unknown28 * 25.0f) + 64;
+    debug::drawLine2D(start, end, mm::Col4::white);
   }
 }
 

@@ -99,15 +99,19 @@ public:
   u8 unknown19d2[3]; // Inferred role: groups; original member name unknown.
   u8 unknown19d5;    // Inferred role: group count; original member name unknown.
   u8 unknown19d6[9]; // Inferred role: order attributes; original member name unknown.
-  u8 _19df[0x19e1 - 0x19df];
+  u8 unknown19df;    // Inferred role: burst count; original member name unknown.
+  u8 _19e0[0x19e1 - 0x19e0];
   u8 unknown19e1; // Role and original member name unknown.
   u8 unknown19e2; // Role and original member name unknown.
   u8 unknown19e3; // Role and original member name unknown.
   u16 : 1;
   u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
-  u16 : 2;
+  u16 unknown19e4_2 : 1; // Role and original member name unknown.
+  u16 : 1;
   u16 unknown19e4_4 : 1; // Inferred role: start full burst; original member name unknown.
-  u16 : 11;
+  u16 : 1;
+  u16 unknown19e4_6 : 1; // Inferred role: the SP gauges come from the chain attack; original member name unknown.
+  u16 : 9;
 };
 
 static_assert(sizeof(ChainAttackManager::DROP_ITEM_DATA) == 0xc0, "");

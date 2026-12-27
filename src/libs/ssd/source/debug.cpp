@@ -1,6 +1,10 @@
 #include <stdarg.h>
 
 #include "nn/diag.h"
+#include "nn/os.h"
+#include "nn/result.h"
+#include "nn/time.h"
+#include "nn/time_span.h"
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_mutex.h"
 #include "ssd/ssd_sound_core.h"
@@ -9,6 +13,90 @@
 
 namespace ssd {
 enum Result : long;
+
+// Inferred role: copy a text with its terminator into a buffer; original name unknown.
+template <typename T> static inline void unknown001(T *destination, const T *text) {
+  while ((*destination++ = *text++) != 0) {
+  }
+}
+
+void get_log_time_stamp(LogTimeStamp::Type type, char *buffer, unsigned long size) {
+  if (SoundCore::instance_ == nullptr) {
+    unknown001(buffer, "[Invalid sound]");
+    return;
+  }
+  switch (type) {
+  case 2: {
+    nn::time::PosixTime posixTime;
+    nn::time::StandardUserSystemClock::GetCurrentTime(&posixTime);
+    nn::time::CalendarTime calendarTime;
+    nn::time::CalendarAdditionalInfo additionalInfo;
+    nn::Result result = nn::time::ToCalendarTime(&calendarTime, &additionalInfo, posixTime);
+    if (!result.IsSuccess()) {
+      nn::diag::detail::AbortImpl("", "", "", 0, &result, "");
+    }
+    sprintf(buffer, size, "[%02d.%02d.%02d.%03d] ", calendarTime.hour, calendarTime.minute, calendarTime.second, 0);
+    break;
+  }
+  case 0:
+    buffer[0] = '\0';
+    break;
+  case LogTimeStamp::TYPE_UNKNOWN_1:
+    sprintf(buffer, size, "[%.3f] ", nn::os::ConvertToTimeSpan(nn::os::GetSystemTick()).unknown002() / 1000.0);
+    break;
+  default: {
+    nn::time::PosixTime posixTime;
+    nn::time::StandardUserSystemClock::GetCurrentTime(&posixTime);
+    nn::time::CalendarTime calendarTime;
+    nn::time::CalendarAdditionalInfo additionalInfo;
+    nn::Result result = nn::time::ToCalendarTime(&calendarTime, &additionalInfo, posixTime);
+    if (!result.IsSuccess()) {
+      nn::diag::detail::AbortImpl("", "", "", 0, &result, "");
+    }
+    sprintf(buffer, size, "[%02d.%02d.%02d %02d.%02d.%02d.%03d] ", calendarTime.year, calendarTime.month, calendarTime.day, calendarTime.hour, calendarTime.minute, calendarTime.second, 0);
+    break;
+  }
+  }
+}
+
+void get_log_time_stamp(LogTimeStamp::Type type, char16_t *buffer, unsigned long size) {
+  if (SoundCore::instance_ == nullptr) {
+    unknown001(buffer, u"[Invalid sound]");
+    return;
+  }
+  switch (type) {
+  case 2: {
+    nn::time::PosixTime posixTime;
+    nn::time::StandardUserSystemClock::GetCurrentTime(&posixTime);
+    nn::time::CalendarTime calendarTime;
+    nn::time::CalendarAdditionalInfo additionalInfo;
+    nn::Result result = nn::time::ToCalendarTime(&calendarTime, &additionalInfo, posixTime);
+    if (!result.IsSuccess()) {
+      nn::diag::detail::AbortImpl("", "", "", 0, &result, "");
+    }
+    sprintf(buffer, size, u"[%02d.%02d.%02d.%03d] ", calendarTime.hour, calendarTime.minute, calendarTime.second, 0);
+    break;
+  }
+  case 0:
+    buffer[0] = u'\0';
+    break;
+  case LogTimeStamp::TYPE_UNKNOWN_1:
+    sprintf(buffer, size, u"[%.3f] ", nn::os::ConvertToTimeSpan(nn::os::GetSystemTick()).unknown002() / 1000.0);
+    break;
+  default: {
+    nn::time::PosixTime posixTime;
+    nn::time::StandardUserSystemClock::GetCurrentTime(&posixTime);
+    nn::time::CalendarTime calendarTime;
+    nn::time::CalendarAdditionalInfo additionalInfo;
+    nn::Result result = nn::time::ToCalendarTime(&calendarTime, &additionalInfo, posixTime);
+    if (!result.IsSuccess()) {
+      nn::diag::detail::AbortImpl("", "", "", 0, &result, "");
+    }
+    sprintf(buffer, size, u"[%02d.%02d.%02d %02d.%02d.%02d.%03d] ", calendarTime.year, calendarTime.month, calendarTime.day, calendarTime.hour, calendarTime.minute, calendarTime.second, 0);
+    break;
+  }
+  }
+}
 
 void abort() { nn::diag::detail::AbortImpl("", "", "", 0); }
 

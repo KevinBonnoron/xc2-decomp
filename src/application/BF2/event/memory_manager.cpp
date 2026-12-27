@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "event/manager.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/framework.h"
-#include "fw/fw_debug.h"
 #include "gf/game/event/gf_game_event.h"
 #include "grlib/cglib_gpu_cache.h"
 #include "ml/proc_desktop.h"

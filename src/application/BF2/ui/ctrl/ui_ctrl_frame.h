@@ -1,4 +1,6 @@
 #pragma once
+#include <stddef.h>
+
 #include "mm_math/mm_pnt.h"
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_object.h"
@@ -24,11 +26,21 @@ public:
     UISelectObjList *unknown38; // Inferred role: item list; original member name unknown.
   };
 
-  static UICtrlFrame *create(u32 handle, const Setting &setting);
+  static UICtrlFrame *create(u32 handle, const Setting &setting); // 0x71006cc8a4
   void movePoint(mm::Pnt<s16> position, bool isImmediate);
   void setScale(f32 scale, bool isImmediate);
 };
 
+static_assert(offsetof(UICtrlFrame::Setting, unknown00) == 0x00, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown08) == 0x08, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown10) == 0x10, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown18) == 0x18, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown20) == 0x20, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown24) == 0x24, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown28) == 0x28, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown2c) == 0x2c, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown30) == 0x30, "");
+static_assert(offsetof(UICtrlFrame::Setting, unknown38) == 0x38, "");
 static_assert(sizeof(UICtrlFrame::Setting) == 0x40, "");
 
 } // namespace ui

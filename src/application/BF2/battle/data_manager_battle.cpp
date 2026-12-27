@@ -14,6 +14,8 @@
 #include "bdat.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
@@ -21,6 +23,7 @@
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/menu/object/gf_menu_obj_party_status.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
@@ -611,6 +614,85 @@ void DataManager::Create() {
 #line 104
   DataManager *manager = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) DataManager();
   manager->Initialize();
+}
+
+static f32 unknown009(int rank) { // Inferred role: pouch buff rate of a rank; original name unknown.
+  switch (rank) {
+  case 1:
+    return BtlSystemBalanceAccess::get()->unknowneb * 0.01f;
+  case 2:
+    return BtlSystemBalanceAccess::get()->unknownec * 0.01f;
+  }
+  return 1.0f;
+}
+
+void DataManager::SetupItemPouchEffect() {
+  for (int i = 0; i < 3; i++) {
+    POUCH_BUFF_DATA &buff = unknown131d0[i];
+    gf::GF_OBJ_HANDLE *bladeHandle = gf::GfGameParty::getHandleBlade(i, -1);
+    u32 bladeId = 0;
+    if (bladeHandle != gf::unknown020) {
+      gf::GfObjAcc acc(bladeHandle);
+      bladeId = acc.getBdatId();
+    }
+    if (bladeId == 0) {
+      memset(buff.unknown00, 0, POUCH_BUFF_TYPE_UNKNOWN_12 * sizeof(f32));
+      buff.unknown3a = 0;
+      memset(buff.unknown34, 0, sizeof(buff.unknown34));
+      continue;
+    }
+
+    mm::mtl::FixedVector<gf::EnhanceFavorite, 64> favorites;
+    gf::GfDataBlade::getPouchEnhanceFavorite(favorites, bladeId);
+    if (static_cast<int>(favorites.size()) == buff.unknown3a) {
+      int index = 0;
+      bool isSame = true;
+      for (const gf::EnhanceFavorite &favorite : favorites) {
+        const unknown006 &source = buff.unknown34[index];
+        if (favorite.unknown04 != source.unknown00_0 || favorite.unknown06 != source.unknown01_4 || favorite.unknown08 != source.unknown01_6) {
+          isSame = false;
+          break;
+        }
+        index++;
+      }
+      if (isSame) {
+        continue;
+      }
+    }
+
+    memset(buff.unknown00, 0, POUCH_BUFF_TYPE_UNKNOWN_12 * sizeof(f32));
+    buff.unknown3a = 0;
+    memset(buff.unknown34, 0, sizeof(buff.unknown34));
+    int num = favorites.size();
+    if (num <= 0) {
+      continue;
+    }
+    buff.unknown3a = num;
+    u8 *bdatSet = gf::GfDataBdat::getFP(gf::BDAT_BTL_POUCH_BUFF_SET);
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_POUCH_BUFF);
+    mm::mtl::FixStr<32> column;
+    int index = 0;
+    for (const gf::EnhanceFavorite &favorite : favorites) {
+      int id = favorite.unknown04;
+      f32 rate = unknown009(favorite.unknown06);
+      f32 rankRate = unknown009(favorite.unknown08);
+      for (int j = 1; j <= 3; j++) {
+        int type = static_cast<u8>(Bdat::getValCheck(bdatSet, column.format("PBuff%d", j).c_str(), id, 1));
+        if (type == 0) {
+          break;
+        }
+        f32 param = Bdat::unknown008(bdatSet, column.format("PBuffParam%d", j).c_str(), id);
+        f32 &value = buff.unknown00[type - 1];
+        f32 total = (value + param) * rate * rankRate;
+        f32 max = static_cast<u16>(Bdat::getValCheck(bdat, "Max", type, 2));
+        value = total < max ? total : max;
+      }
+      unknown006 &source = buff.unknown34[index++];
+      source.unknown00_0 = id;
+      source.unknown01_4 = favorite.unknown06;
+      source.unknown01_6 = favorite.unknown08;
+    }
+  }
 }
 
 // Inferred role: how an enhance effect takes its values from the two BDAT rows; original type name unknown.

@@ -2507,6 +2507,99 @@ void CharacterParameter::Update(const fw::UpdateInfo &updateInfo, bool) {
   }
 }
 
+bool CharacterParameter::CheckUniteCombo(int id, bool isStart) {
+  int combo = GetFightComboDataConst()->unknown00;
+  int elementalCombo = unknown5a5;
+  int unite = Utility::GetUniteComboID(combo, elementalCombo);
+  if (unite == 0) {
+    return false;
+  }
+  CharacterManager *manager = CharacterManager::get();
+  BattleCharacter *character = manager->GetCharacterConst(unknown5ae);
+  if (character == nullptr) {
+    return false;
+  }
+
+  BattleCharacter *other = manager->GetCharacterConst(id);
+  int bonus = 0;
+  if (other != nullptr) {
+    const CharacterParameter *parameter = other->GetCharacterParameterConst(true);
+    if (parameter != nullptr) {
+      ENHANCE_DATA data;
+      if (parameter->GetEnhanceEffect(data, 39)) {
+        bonus = mm::max(1, static_cast<int>(data.unknown00));
+      }
+    }
+  }
+
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_UNITE_COMBO);
+  int damage = 0;
+  int time = 0;
+  int party = 0;
+  int damageNum = 0;
+  int timeNum = 0;
+  int partyNum = 0;
+  if (!ChainAttackManager::get()->IsProc(true)) {
+    bool isDamage = combo == 4 || !isStart;
+    int norDamage = isDamage ? static_cast<u8>(Bdat::getValCheck(bdat, "NorDamageBonus", unite, 1)) : 0;
+    int norTime = isStart ? static_cast<u8>(Bdat::getValCheck(bdat, "NorTimeBonus", unite, 1)) : 0;
+    int norParty = static_cast<u8>(Bdat::getValCheck(bdat, "NorPartyBonus", unite, 1));
+    damageNum = isDamage ? static_cast<u8>(Bdat::getValCheck(bdat, "DamageBonusNum", unite, 1)) : 0;
+    timeNum = isStart ? static_cast<u8>(Bdat::getValCheck(bdat, "TimeBonusNum", unite, 1)) : 0;
+    partyNum = static_cast<u8>(Bdat::getValCheck(bdat, "PartyBonusNum", unite, 1));
+    damage = norDamage + (isDamage ? bonus : 0);
+    time = norTime + (isStart ? bonus : 0);
+    unknownc0.unknown02 += damage;
+    if (isStart) {
+      f32 baseTime = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_FIGHT_COMBO), "BaseTime", combo, 2));
+      if (baseTime != 0.0f) {
+        f32 add = time * 0.01f * baseTime;
+        unknownc0.unknown08 += add;
+        unknownc0.unknown0c += add;
+        unknownc0.unknown10 = unknownc0.unknown0c / baseTime;
+      }
+    }
+    party = norParty + bonus;
+    character->unknown180.ApplyElementalComboBonus(elementalCombo, damage, time);
+    if (other != nullptr) {
+      other->AddPartyGauge(party * 0.01f * 100.0f);
+    }
+    unknown5a6 = unite;
+    unknown58 = 0.0f;
+  } else {
+    unknown5a6 = 0;
+    unknown58 = -1.0f;
+  }
+
+  if (BattleGlobal::get()->RegisterUniteComboDirection(unknown08, unite, combo, elementalCombo, id, damage, time, party, damageNum, timeNum, partyNum)) {
+    if (isStart) {
+      BattleGlobal::get()->StartUniteComboDirection();
+    }
+  } else {
+    mm::Vec3 position;
+    Misc::GetObjectTransform(unknown08, position, Misc::TRANS_TYPE_POSITION);
+    position.y += unknown38;
+    UIManager::get()->DispUniteComboUI(position, combo, elementalCombo);
+    TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_1, elementalCombo, combo);
+    if (unite >= 3) {
+      Utility::SomebodyPraise(id, false, false);
+    }
+  }
+
+  if (other != nullptr) {
+    mm::mtl::FixedVector<u8, 90> characters;
+    Utility::GetCharacterList(
+        characters, other->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+    for (u8 index : characters) {
+      BattleCharacter *member = manager->GetCharacterConst(index);
+      u8 stage = Bdat::getValCheck(bdat, "StageSum", unite, 1);
+      member->SatisfyEnhanceCondition(297, stage, 0.0f, nullptr, true);
+    }
+  }
+
+  return true;
+}
+
 void CharacterParameter::PreUpdate(const fw::UpdateInfo &) {
   if (!unknown5df_0) {
     return;
