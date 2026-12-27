@@ -4422,6 +4422,95 @@ f32 BattleCharacter::GetDamageEnhanceRate(DAMAGE_ENHANCE_PARAM &param) const {
   return total;
 }
 
+f32 BattleCharacter::GetDefenseEnhanceRate(DEFENSE_ENHANCE_PARAM &param) const {
+  int kizunaStage = GetKizunaStage(nullptr);
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  f32 total = 1.0f;
+  for (int i = 0; i < 5; i++) {
+    f32 rate = 0.0f;
+    int enhance = -1;
+    switch (i) {
+    case 0:
+      enhance = param.unknown08 + 82;
+      break;
+    case 1: {
+      f32 hpRate = parameter->GetHPRate();
+      int last;
+      if (hpRate >= 1.0f) {
+        last = 132;
+      } else {
+        last = 141 - static_cast<int>(hpRate * 10.0f);
+      }
+      for (int hpEnhance = 132; hpEnhance <= last; hpEnhance++) {
+        CharacterParameter::ENHANCE_DATA data;
+        if (parameter->GetEnhanceEffect(data, hpEnhance)) {
+          rate += data.unknown00;
+          DispEnhanceName(data);
+        }
+      }
+      break;
+    }
+    case 2: {
+      mm::mtl::FixedVector<u8, 90> list;
+      Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+      CharacterManager *characterManager = CharacterManager::get();
+      for (u8 id : list) {
+        BattleCharacter *character = characterManager->GetCharacterConst(id);
+        if (character->IsDead(0) || character->GetCharacterParameterConst(true)->GetHPRate() <= Utility::GetDyingHpRate()) {
+          enhance = 293;
+          break;
+        }
+      }
+      break;
+    }
+    case 3:
+      if (kizunaStage == KIZUNA_STAGE_MAX) {
+        enhance = 304;
+      }
+      break;
+    case 4:
+      if (kizunaStage == KIZUNA_STAGE_MAX) {
+        enhance = 323;
+      }
+      break;
+    }
+    if (enhance >= 0) {
+      CharacterParameter::ENHANCE_DATA data;
+      if (parameter->GetEnhanceEffect(data, enhance)) {
+        switch (i) {
+        default:
+          rate = data.unknown00;
+          break;
+        case 4:
+        case 2:
+          rate = data.unknown04 * 0.01f;
+          break;
+        case 3:
+          rate = data.unknown04 * -0.01f;
+          break;
+        }
+        DispEnhanceName(data);
+      }
+    }
+    total *= 1.0f - rate;
+  }
+  total *= 1.0f - parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_0, nullptr);
+  total *= 1.0f - parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_3, nullptr);
+  total *= 1.0f - parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_11, nullptr);
+  if (parameter->IsBuff(16)) {
+    total *= parameter->GetBuffEffect(16) * 0.01f;
+  }
+  if (parameter->IsBuff(17)) {
+    total *= 0.5f;
+  }
+  if (m_player) {
+    int type = param.unknown10 ? DataManager::POUCH_BUFF_TYPE_UNKNOWN_2 : DataManager::POUCH_BUFF_TYPE_UNKNOWN_3;
+    int partyId = parameter->unknown1c;
+    total *= DataManager::get()->GetPouchBuffParam(type, partyId) * -0.01f + 1.0f;
+  }
+  return fmaxf(total, 0.0f);
+}
+
 bool BattleCharacter::CheckRandFriendEnhanceRate(int enhance) const {
   f32 rate = GetFriendEnhanceRate(enhance, false);
   if (rate <= 0.0f) {
