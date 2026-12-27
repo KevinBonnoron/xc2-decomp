@@ -69,3 +69,11 @@ const char *UIMotionData::getMotionName(u32 motion) const {
 }
 
 } // namespace ui
+
+template void mm::mtl::Vector<ui::UIMotionData::MotionData>::push_back(const ui::UIMotionData::MotionData &);
+template void mm::mtl::Vector<mm::mtl::Vector<ui::UIMotionData::Parameter>>::push_back(const mm::mtl::Vector<ui::UIMotionData::Parameter> &);
+template void mm::mtl::Vector<ui::UIMotionData::MotionData>::expand(size_t, size_t);
+template void mm::mtl::Vector<mm::mtl::Vector<ui::UIMotionData::Parameter>>::assign(const mm::mtl::Vector<mm::mtl::Vector<ui::UIMotionData::Parameter>> &);
+template void mm::mtl::Vector<ui::UIMotionData::Parameter>::assign(const mm::mtl::Vector<ui::UIMotionData::Parameter> &);
+template void mm::mtl::Vector<mm::mtl::Vector<ui::UIMotionData::Parameter>>::expand(size_t, size_t);
+template void mm::mtl::Vector<ui::UIMotionData::Parameter>::expand(size_t, size_t);

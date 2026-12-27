@@ -225,6 +225,123 @@ bool IDColiPhantom::testCapsule(const mm::Vec3 &start, const mm::Vec3 &end, f32 
   return true;
 }
 
+// 0x71008cfb68. Each case is testSphere or testCapsule written out (ruling 8): with calls to them the function has 34 instructions against 512, clang leaves them out of line.
+bool IDColiPhantom::testCharColiObj(IDColiObj *object, f32 range) {
+  unknown10.unknown030();
+  unknown10.unknownf8 = nullptr;
+  unknown10.m_iDColiCallBack = m_iDColiCallBack;
+  IDColiObjBase *phantom = static_cast<IDColiObjBase *>(object);
+  switch (phantom->unknownc4) {
+  case IDColiBaseType_UNKNOWN_0:
+  case IDColiBaseType_UNKNOWN_4: {
+    IDColiInput input;
+    const CLSphereWork *sphere = reinterpret_cast<const CLSphereWork *>(phantom->unknownd0);
+    IDColiInputUtil::getSphere(input, sphere->unknown00, sphere->unknown10 + range, true);
+    input.unknowna0 = unknown04;
+    unknown10.unknown030();
+    unknown10.unknownf8 = nullptr;
+    unknown10.m_iDColiCallBack = m_iDColiCallBack;
+    IDColiUtilTreeAcc tree(IDColiManager::get()->unknownd8[1]);
+    tree.startTreeAaBbMode(input.unknown00, input.unknown10);
+    ColiLinkList<IDColiTreeObj> *list = tree.unknown033();
+    if (m_iDColiCallBack == nullptr) {
+      for (; list != nullptr; list = tree.unknown033()) {
+        for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+          IDColiObjPhantomCheck *object = static_cast<IDColiObjPhantomCheck *>(reinterpret_cast<unknown031 *>(node)->unknown10);
+          if (object->testCheckSphere(unknown10, input)) {
+            return true;
+          }
+        }
+      }
+      break;
+    }
+
+    bool isHit = false;
+    if (unknown10.unknown00 == 0) {
+      for (; list != nullptr; list = tree.unknown033()) {
+        for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+          IDColiObjPhantomCheck *object = static_cast<IDColiObjPhantomCheck *>(reinterpret_cast<unknown031 *>(node)->unknown10);
+          unknown10.unknownf8 = object;
+          unknown10.unknownf0 = object->m_userData;
+          isHit |= object->testCheckSphere(unknown10, input);
+        }
+      }
+    } else {
+      for (; list != nullptr; list = tree.unknown033()) {
+        for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+          IDColiObjPhantomCheck *object = static_cast<IDColiObjPhantomCheck *>(reinterpret_cast<unknown031 *>(node)->unknown10);
+          unknown10.unknownf8 = object;
+          unknown10.unknownf0 = object->m_userData;
+          isHit |= object->testResultSphere(unknown10, input);
+        }
+      }
+    }
+    if (!isHit) {
+      return false;
+    }
+    if (unknown10.unknown00 == 1 && m_iDColiCallBack != nullptr) {
+      m_iDColiCallBack->coli_param_callback(unknown10.unknown98, unknown10.unknown10);
+    }
+    return true;
+  }
+  case IDColiBaseType_UNKNOWN_2:
+  case IDColiBaseType_UNKNOWN_3: {
+    IDColiInput input;
+    const CLCapsuleWork *capsule = reinterpret_cast<const CLCapsuleWork *>(phantom->unknownd0);
+    IDColiInputUtil::getCapsule(input, capsule->unknown00, capsule->unknown10, capsule->unknown50 + range, true);
+    input.unknowna0 = unknown04;
+    unknown10.unknown030();
+    unknown10.unknownf8 = nullptr;
+    unknown10.m_iDColiCallBack = m_iDColiCallBack;
+    IDColiUtilTreeAcc tree(IDColiManager::get()->unknownd8[1]);
+    tree.startTreeAaBbMode(input.unknown00, input.unknown10);
+    ColiLinkList<IDColiTreeObj> *list = tree.unknown033();
+    if (m_iDColiCallBack == nullptr) {
+      for (; list != nullptr; list = tree.unknown033()) {
+        for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+          IDColiObjPhantomCheck *object = static_cast<IDColiObjPhantomCheck *>(reinterpret_cast<unknown031 *>(node)->unknown10);
+          if (object->testCheckCapsule(unknown10, input)) {
+            return true;
+          }
+        }
+      }
+      break;
+    }
+
+    bool isHit = false;
+    if (unknown10.unknown00 == 0) {
+      for (; list != nullptr; list = tree.unknown033()) {
+        for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+          IDColiObjPhantomCheck *object = static_cast<IDColiObjPhantomCheck *>(reinterpret_cast<unknown031 *>(node)->unknown10);
+          unknown10.unknownf8 = object;
+          unknown10.unknownf0 = object->m_userData;
+          isHit |= object->testCheckCapsule(unknown10, input);
+        }
+      }
+    } else {
+      for (; list != nullptr; list = tree.unknown033()) {
+        for (IDColiTreeObj *node = list->m_head; node != nullptr; node = node->unknown08) {
+          IDColiObjPhantomCheck *object = static_cast<IDColiObjPhantomCheck *>(reinterpret_cast<unknown031 *>(node)->unknown10);
+          unknown10.unknownf8 = object;
+          unknown10.unknownf0 = object->m_userData;
+          isHit |= object->testResultCapsule(unknown10, input);
+        }
+      }
+    }
+    if (!isHit) {
+      return false;
+    }
+    if (unknown10.unknown00 == 1 && m_iDColiCallBack != nullptr) {
+      m_iDColiCallBack->coli_param_callback(unknown10.unknown98, unknown10.unknown10);
+    }
+    return true;
+  }
+  default:
+    break;
+  }
+  return false;
+}
+
 // The three shape blocks below repeat the same character tree walk, as the game does.
 bool IDColiPhantom::testPhantomColiObj(IDColiObj *object, f32 range) {
   unknown10.unknown030();

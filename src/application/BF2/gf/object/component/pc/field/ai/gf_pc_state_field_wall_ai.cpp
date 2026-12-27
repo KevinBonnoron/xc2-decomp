@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/field/ai/gf_pc_state_field_wall_ai.h"
 
-#include <math.h>
-
 #include "fw/fw_transform.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_agent_util_field.h"
@@ -52,7 +50,7 @@ void StateFieldWallAiPrepare::update(WallAiContextField *context, const fw::Upda
   } else {
     navi::NvmshAcObj *naviObject = blackBoard->unknown10;
     mm::Vec3 diff(preparePosition.x - property->unknown160.unknown00.x, 0.0f, preparePosition.z - property->unknown160.unknown00.z);
-    AgentUtilField::setFollowInput(sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z), naviObject, *property);
+    AgentUtilField::setFollowInput(diff.unknown007(), naviObject, *property);
   }
   setNavi(context);
 }
@@ -77,7 +75,7 @@ void StateFieldWallAiAdsorption::update(WallAiContextField *context, const fw::U
   GfComPropertyPc *property = blackBoard->m_comPropertyPc;
   navi::NvmshAcObj *naviObject = blackBoard->unknown10;
   mm::Vec3 diff(blackBoard->unknown60.x - property->unknown160.unknown00.x, 0.0f, blackBoard->unknown60.z - property->unknown160.unknown00.z);
-  AgentUtilField::setFollowInput(sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z), naviObject, *property);
+  AgentUtilField::setFollowInput(diff.unknown007(), naviObject, *property);
   setNavi(context);
 }
 

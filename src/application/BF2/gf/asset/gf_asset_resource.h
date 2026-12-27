@@ -53,6 +53,7 @@ public:
   const char *getAssetName() const;
   u64 getAssetTimeStamp() const;
   void reloadPre();
+  void reloadPost();
   void createStreamObject();
   void destroyStreamObject();
   void setupStreamObject();

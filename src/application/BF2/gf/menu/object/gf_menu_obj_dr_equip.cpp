@@ -19,7 +19,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -49,11 +48,7 @@ void GfMenuObjDrEquip::initialize() {
 // __LINE__ must be 76 as in the original file: it is the line argument of operator new.
 #line 76
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   attachExternalCall(unknown001, main.unknown10);
   {
     ui::UIObjectAcc equip(main.unknown10, "LAY_equip");
@@ -67,11 +62,7 @@ void GfMenuObjDrEquip::initialize() {
 // __LINE__ must be 119 as in the original file: it is the line argument of operator new.
 #line 119
     ItemListener *itemListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListener(this);
-    itemListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(item.unknown10, itemListener);
-    if (itemListener != nullptr) {
-      itemListener->release();
-    }
+    unknown172(item, itemListener);
     {
       ui::UISelectObjList::CreateParam createParam = {};
       createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);

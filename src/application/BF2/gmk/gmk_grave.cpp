@@ -72,9 +72,7 @@ void GmkGrave::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown50, 1.0f);
   } else {
-    unbindToGameObj(unknown50);
-    gf::GfObjUtil::destroy(unknown50);
-    unknown50 = gf::unknown020;
+    unknown098(unknown50);
   }
 }
 
@@ -188,7 +186,7 @@ template <typename T> bool GmkGrave::reqPopEnemy() const {
   insts.m_forcePopEnemyInfo.unknown01 = 0;
   insts.m_forcePopEnemyInfo.unknown02 = 0;
   insts.m_forcePopEnemyInfo.unknown03 = 0;
-  insts.m_forcePopEnemyInfo.unknown04 = 0x40000000;
+  insts.m_forcePopEnemyInfo.unknown04 = 2.0f;
   unknown98 = true;
   unknown002(unknown50, false);
   return true;

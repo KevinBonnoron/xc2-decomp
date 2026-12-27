@@ -8,12 +8,16 @@
 #include "framework/resource/common_resource.h"
 #include "framework/sound/sound_manager.h"
 #include "fw/fw_pad.h"
+#include "fw/fw_update_info.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_item.h"
 #include "gf/data/gf_data_option.h"
+#include "gf/data/gf_data_save.h"
+#include "gf/data/gf_data_system.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/event/gf_event.h"
+#include "gf/game/gf_game_load.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/quest/gf_quest_id.h"
@@ -23,9 +27,11 @@
 #include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
+#include "gf/gf_mem_manager.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/call/gf_menu_call_manager.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_equip.h"
 #include "gf/menu/gf_menu_fade.h"
 #include "gf/menu/gf_menu_field_skill.h"
@@ -139,6 +145,18 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/menu/object/gf_menu_obj_world_map.h"
 #include "gf/menu/object/gf_menu_obj_zone_telop.h"
+#include "gf/menu/tag/gf_menu_tag_achievement.h"
+#include "gf/menu/tag/gf_menu_tag_dash.h"
+#include "gf/menu/tag/gf_menu_tag_enhance.h"
+#include "gf/menu/tag/gf_menu_tag_homuri_name.h"
+#include "gf/menu/tag/gf_menu_tag_link.h"
+#include "gf/menu/tag/gf_menu_tag_number.h"
+#include "gf/menu/tag/gf_menu_tag_number_money.h"
+#include "gf/menu/tag/gf_menu_tag_percent.h"
+#include "gf/menu/tag/gf_menu_tag_pouch.h"
+#include "gf/menu/tag/gf_menu_tag_space.h"
+#include "gf/menu/tag/gf_menu_tag_town_flag.h"
+#include "gf/menu/tag/gf_menu_tag_undisp.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_property.h"
@@ -153,9 +171,13 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
+#include "mtl/alloc_handle.h"
 #include "scn/scn_render_dr_sys_parm_acc.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/font/ui_font_manager.h"
 #include "ui/input/ui_input_manager.h"
+#include "ui/motion/ui_motion_library.h"
+#include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/text/ui_tag_parser.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object.h"
@@ -334,6 +356,97 @@ GfMenuManager::GfMenuManager(const GfSetupParam &param)
       unknown4130(nullptr), unknown4138(nullptr), unknown4140(nullptr), unknown4148(nullptr), unknown4150(0), unknown4154(0) {
   unknown4104 = ml::DevFileTh::checkValidFileBlock("bdat/jp.bin") ? REGION_UNKNOWN_0 : REGION_UNKNOWN_1;
   initialize(param);
+}
+
+void GfMenuManager::initialize(const GfSetupParam &param) {
+  GfEvent::addEventCallback(this);
+  GfQuestManager::addEvent(this);
+  // __LINE__ must be 415 and 419 as in the original file: they are arguments of the allocations (0x71003c0a4c, 0x71003c0a94).
+#line 415
+  m_menuMnagerPadRead = new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) GfMenuMnagerPadRead;
+  if (ui::UIManager::get() == nullptr) {
+#line 419
+    new (getAllocator(ALLOCATOR_UNKNOWN_1), __FILE__, __LINE__, 8) ui::UIManager(m_menuMnagerPadRead, GfMemManager::get()->getMemHandle(ALLOCATOR_UNKNOWN_6));
+    ui::UIManager::get()->setGameEventLisenter(this);
+    ui::UIManager::get()->setUpdateCallback(this);
+    ui::UIUtil::setSafeMergin(24, 24);
+    if (isRegionJP()) {
+      SDataOption option;
+      GfGameLoad load(SAVESLOT_UNKNOWN_22);
+      option.unknown001();
+      load.execOptionLoadWithMicroThread(option);
+      if (option.unknown00 == SAVE_UNKNOWN_237915) {
+        // The saved language is kept when it is 0, 6 or 11 (bit test 0x841 in the game), else 0.
+        u8 lang = option.m_sSoundUiOption._1d;
+        switch (lang) {
+        case 0:
+        case 6:
+        case 11:
+          break;
+        default:
+          lang = 0;
+          break;
+        }
+        SCOM_RELOAD_TEXT::create(static_cast<fw::LangType>(lang));
+      } else {
+        while (!selectLanguage()) {
+          GfSleep(1);
+        }
+      }
+    }
+    // One loadFontSet call per arm: SimplifyCFG hoists getAllocator() out of the two last arms (the game compares the language after that call);
+    // a ternary on the name gives a csel and 411 instructions.
+    if (fw::LangUtil::getLangType() == 6) {
+      ui::UIFontManager::get()->loadFontSet("MNU_FontSet01_cn", getAllocator(ALLOCATOR_UNKNOWN_5));
+    } else if (fw::LangUtil::getLangType() == 11) {
+      ui::UIFontManager::get()->loadFontSet("MNU_FontSet01_tw", getAllocator(ALLOCATOR_UNKNOWN_5));
+    } else {
+      ui::UIFontManager::get()->loadFontSet("MNU_FontSet01", getAllocator(ALLOCATOR_UNKNOWN_5));
+    }
+    ui::UIMotionLibrary::get()->add("sample");
+    ui::UIObjectNumberPlugin::refreshMoneySeparetor();
+    // The game builds the twelve converters through an inline helper of ui_tag_parser.h (line 83), see UITagParser::unknown001.
+    ui::UITagParser::get()->unknown001<GfMenuTagUndisp>();
+    ui::UITagParser::get()->unknown001<GfMenuTagNumber>();
+    ui::UITagParser::get()->unknown001<GfMenuTagNumberMoney>();
+    ui::UITagParser::get()->unknown001<GfMenuTagPercent>();
+    ui::UITagParser::get()->unknown001<GfMenuTagLink>();
+    ui::UITagParser::get()->unknown001<GfMenuTagHomuriName>();
+    ui::UITagParser::get()->unknown001<GfMenuTagDash>();
+    ui::UITagParser::get()->unknown001<GfMenuTagTownFlag>();
+    ui::UITagParser::get()->unknown001<GfMenuTagEnhance>();
+    ui::UITagParser::get()->unknown001<GfMenuTagAchievement>();
+    ui::UITagParser::get()->unknown001<GfMenuTagPouch>();
+    ui::UITagParser::get()->unknown001<GfMenuTagSpace>();
+  }
+  GfMenuBdat::initialize();
+  GfMenuReference::build(param);
+  GfMenuCallManager::build(param);
+  GfMenuAdapterManager::build(param);
+  GfMenuFade::build(param);
+  GfMenuFullScreen::build(param);
+  GfMenuHUD::build(param);
+  GfMenuStatus::build(param);
+  GfMenuEquip::build(param);
+  GfMenuMain::build(param);
+  GfMenuShop::build(param);
+  GfMenuPrecious::build(param);
+  GfMenuKizunaring::build(param);
+  GfMenuQuest::build(param);
+  GfMenuMinimap::build(param);
+  GfMenuScriptManager::build(param);
+  GfMenuFieldSkill::build(param);
+  GfMenuManyObjects::build(param);
+  GfMenuOrderMgr::build(param);
+  GfMenuLocation::build(param);
+  GfMenuMapInfo::build(param);
+  GfMenuSoundManager::build(param);
+  ui::UIManager::get()->preloadLayer(15);
+  while (ui::UIManager::get()->isLoading()) {
+    GfSleep(1);
+  }
+  unknown4090 = true;
+  m_menuCallContext = GfMenuCallContext::create();
 }
 
 void GfMenuManager::finalize() {
@@ -1472,6 +1585,75 @@ bool GfMenuManager::isClearCheck() {
     return tl::TitleMain::get()->unknown178;
   }
   return false;
+}
+
+void GfMenuManager::postUpdate(const fw::UpdateInfo &info) {
+  GfMenuManager *manager = get();
+  if (manager != nullptr) {
+    updateBattleState();
+    updateHudState();
+    checkElementCombo();
+    unknown40f8 = info.unknown04;
+    mm::mtl::IntrusiveList<GfMenuObject>::iterator it = unknown4098.begin();
+    while (it != unknown4098.end()) {
+      GfMenuObject *object = it.get();
+      if ((object->unknown1c & GfMenuObject::FLAG_UNKNOWN_0) == 0) {
+        object->initialize();
+      } else if (!manager->unknown4091 && (object->unknown1c & GfMenuObject::FLAG_UNKNOWN_1) == 0) {
+        object->update();
+      }
+      if ((object->unknown1c & GfMenuObject::FLAG_UNKNOWN_1) != 0) {
+        it = unknown4098.erase(it);
+        delete object;
+      } else {
+        ++it;
+      }
+    }
+    unknown40b0 = false;
+    GfMenuFieldSkill::postUpdate(info);
+    GfMenuReference::postUpdate(info);
+    GfMenuAdapterManager::postUpdate(info);
+    GfMenuLocation::postUpdate(info);
+    GfMenuMapInfo::postUpdate(info);
+    if (ui::UIManager::get() != nullptr) {
+      fw::UpdateInfo uiInfo;
+      uiInfo.unknown00 = info.unknown00;
+      uiInfo.unknown04 = info.unknown00;
+      uiInfo.unknown08 = 1.0f;
+      bool isDisp = !unknown4100;
+      ui::UIManager::get()->setDisp(1, isDisp);
+      ui::UIManager::get()->setDisp(2, isDisp);
+      ui::UIManager::get()->setDisp(3, isDisp);
+      ui::UIManager::get()->setDisp(4, isDisp);
+      ui::UIManager::get()->update(uiInfo);
+    }
+    GfMenuCallManager::postUpdate(info);
+    GfMenuFullScreen::postUpdate(info);
+    GfMenuHUD::postUpdate(info);
+    GfMenuScriptManager::postUpdate(info);
+    GfMenuStatus::postUpdate(info);
+    GfMenuMinimap::postUpdate(info);
+    GfMenuEquip::postUpdate(info);
+    GfMenuMain::postUpdate(info);
+    GfMenuShop::postUpdate(info);
+    GfMenuPrecious::postUpdate(info);
+    GfMenuKizunaring::postUpdate(info);
+    GfMenuQuest::postUpdate(info);
+    GfMenuManyObjects::postUpdate(info);
+    GfMenuOrderMgr::postUpdate(info);
+    GfMenuSoundManager::postUpdate(info);
+    if (m_menuCallContext != nullptr && !m_menuCallContext->unknown18.empty()) {
+      GfMenuCallContext::GfMenuResult result;
+      while (m_menuCallContext->popResult(result)) {
+        if (m_menuCallContext->unknown10 == MENU_UNKNOWN_100 && result.unknown00 == 0) {
+          unknown40d8 = result.unknown04;
+        }
+      }
+    }
+    unknown40c8 = false;
+    unknown40c9 = false;
+    GfMenuReference::postReset();
+  }
 }
 
 void GfMenuManager::openFullScreen(u32 screen, bool isFadeOut, bool isFadeIn) { GfMenuFullScreen::open(screen, isFadeOut, isFadeIn); }

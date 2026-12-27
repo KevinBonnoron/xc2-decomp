@@ -17,24 +17,33 @@ class GmkEffect : public AGmkBase {
 public:
   struct Data {
     const char *unknown00; // Inferred role: effect name; original member name unknown.
-    u8 _08[0x14 - 0x08];
-    bool unknown14; // Inferred role: weather condition, bit 0x10; original member name unknown.
-    bool unknown15; // Inferred role: weather condition, bit 0x01; original member name unknown.
-    bool unknown16; // Inferred role: weather condition, bit 0x02; original member name unknown.
-    bool unknown17; // Inferred role: weather condition, bit 0x04; original member name unknown.
-    bool unknown18; // Inferred role: weather condition, bit 0x08; original member name unknown.
-    bool unknown19; // Inferred role: time condition, bit 0x01; original member name unknown.
-    bool unknown1a; // Inferred role: time condition, bit 0x02; original member name unknown.
-    bool unknown1b; // Inferred role: time condition, bit 0x04; original member name unknown.
-    bool unknown1c; // Inferred role: time condition, bit 0x08; original member name unknown.
-    bool unknown1d; // Inferred role: time condition, bit 0x10; original member name unknown.
-    bool unknown1e; // Inferred role: time condition, bit 0x20; original member name unknown.
-    bool unknown1f; // Inferred role: indoor condition; original member name unknown.
-    bool unknown20; // Inferred role: outdoor condition; original member name unknown.
-    bool unknown21; // Inferred role: cloud sea condition, no cloud sea; original member name unknown.
-    bool unknown22; // Inferred role: cloud sea condition, cloud sea; original member name unknown.
+    f32 unknown08;         // Inferred role: effect parameter copied to the send param; original member name unknown.
+    s32 unknown0c;         // Inferred role: effect parameter, zero while updating; original member name unknown.
+    u32 unknown10;         // Inferred role: effect color, 0xRRGGBB; original member name unknown.
+    bool unknown14;        // Inferred role: weather condition, bit 0x10; original member name unknown.
+    bool unknown15;        // Inferred role: weather condition, bit 0x01; original member name unknown.
+    bool unknown16;        // Inferred role: weather condition, bit 0x02; original member name unknown.
+    bool unknown17;        // Inferred role: weather condition, bit 0x04; original member name unknown.
+    bool unknown18;        // Inferred role: weather condition, bit 0x08; original member name unknown.
+    bool unknown19;        // Inferred role: time condition, bit 0x01; original member name unknown.
+    bool unknown1a;        // Inferred role: time condition, bit 0x02; original member name unknown.
+    bool unknown1b;        // Inferred role: time condition, bit 0x04; original member name unknown.
+    bool unknown1c;        // Inferred role: time condition, bit 0x08; original member name unknown.
+    bool unknown1d;        // Inferred role: time condition, bit 0x10; original member name unknown.
+    bool unknown1e;        // Inferred role: time condition, bit 0x20; original member name unknown.
+    bool unknown1f;        // Inferred role: indoor condition; original member name unknown.
+    bool unknown20;        // Inferred role: outdoor condition; original member name unknown.
+    bool unknown21;        // Inferred role: cloud sea condition, no cloud sea; original member name unknown.
+    bool unknown22;        // Inferred role: cloud sea condition, cloud sea; original member name unknown.
     u8 _23[0x24 - 0x23];
-    f32 unknown24; // Inferred role: depop margin of the shape; original member name unknown.
+    f32 unknown24;  // Inferred role: depop margin of the shape; original member name unknown.
+    f32 unknown28;  // Inferred role: effect parameter copied to the send param; original member name unknown.
+    f32 unknown2c;  // Inferred role: effect parameter copied to the send param; original member name unknown.
+    f32 unknown30;  // Inferred role: effect parameter copied to the send param; original member name unknown.
+    f32 unknown34;  // Inferred role: effect parameter copied to the send param; original member name unknown.
+    bool unknown38; // Inferred role: snaps the effect to the ground; original member name unknown.
+    u8 _39[0x3c - 0x39];
+    s32 unknown3c; // Inferred role: effect locator index, negative for none; original member name unknown.
   };
 
   // Inferred role: matched pop and depop conditions; original type name unknown.
@@ -108,6 +117,11 @@ static_assert(offsetof(GmkEffect, unknownb8) == 0xb8, "");
 static_assert(offsetof(GmkEffect, unknownc0) == 0xc0, "");
 static_assert(offsetof(GmkEffect, unknownc1) == 0xc1, "");
 static_assert(sizeof(GmkEffect) == 0xc8, "");
+
+template <> inline void unknown022<GmkEffectGobCustom>(u8 *record, const char *strings) {
+  GmkEffect::Data *data = reinterpret_cast<GmkEffect::Data *>(record);
+  data->unknown00 = strings + reinterpret_cast<u64>(data->unknown00);
+}
 
 typedef TGmkList<GmkEffect, GmkEffect::BdatInfo, 0x54434645, 8, GmkEffectGobCustom> GmkEffectList;
 

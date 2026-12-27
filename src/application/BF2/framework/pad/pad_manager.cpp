@@ -1,6 +1,8 @@
 #include <ctype.h>
+#include <math.h>
 #include <string.h>
 
+#include "framework/debug/debug_draw.h"
 #include "framework/manager_object.h"
 #include "framework/resource/common_resource.h"
 #include "framework/sound/sound_manager.h"
@@ -14,11 +16,14 @@
 #include "ml/ini_parser.h"
 #include "ml/ml_mem.h"
 #include "ml/work_cpu.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_pnt.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/singleton.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "types.h"
@@ -43,7 +48,41 @@ template int getPadNo<mm::mtl::FixStr<32>>(const mm::mtl::FixStr<32> &);
 
 } // namespace detail
 
+PadManager::PadManager() : unknown740(), unknown1940() { initialize(); }
+
 PadManager::~PadManager() {}
+
+bool PadManager::initialize() {
+  if (!isInitialized()) {
+    unknown80.assign(PadData());
+    unknown3e0.assign(PadData());
+    unknown3650.clear();
+    memset(&unknown740, 0, sizeof(unknown740));
+    memset(&unknown1940, 0, sizeof(unknown1940));
+    for (int i = 0; i < 32; i++) {
+      unknown3650.set(i);
+    }
+    unknown3660 = 0.1f;
+    unknown3664 = 0.5f;
+    m_cntTime = 0.0f;
+    m_holdTime = 0.4f;
+    unknown3655 = true;
+    for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+      m_filter[i] = mm::mtl::Singleton<PadFilterStd>::getPtr();
+    }
+    for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+      unknown2b40[i].unknown001();
+      unknown35f0[i] = i;
+      unknown2ea0[i].unknown001();
+      unknown3620[i] = i == 0 ? 9 : i;
+      m_padConfigData[i] = PadConfigData();
+    }
+    ml::DevClock::getClockNow(unknown3658);
+    unknown3654 = false;
+    unknown3670 = -1;
+  }
+  return true;
+}
 
 bool PadManager::registListener(IPadListener *listener) {
   PadManager *manager = get();
@@ -112,6 +151,180 @@ void PadManager::makePadData(int padNo) {
   unknown80[padNo].unknown24 = filter->filterARX(arx, ary);
   unknown80[padNo].unknown28 = filter->filterARY(arx, ary);
   replacePadData(padNo);
+}
+
+// Inferred role: pad key of each button id of a pad config (index 0 unused); original name unknown. The game keeps it in writable data (0x71011793c8).
+static const u32 unknown002[17] = {0, 0x1000, 0x2000, 0x4000, 0x8000, 0x8, 0x4, 0x2, 0x1, 0x20, 0x80, 0x800, 0x10, 0x40, 0x400, 0x200, 0x100};
+
+// Inferred role: stick value a pad config id stands for; original name unknown.
+static void unknown003(const PadData &pad, int id, f32 &out) {
+  switch (id) {
+  case -17:
+    out = -pad.unknown1c;
+    break;
+  case -18:
+    out = -pad.unknown20;
+    break;
+  case -19:
+    out = -pad.unknown24;
+    break;
+  case -20:
+    out = -pad.unknown28;
+    break;
+  case 17:
+    out = pad.unknown1c;
+    break;
+  case 18:
+    out = pad.unknown20;
+    break;
+  case 19:
+    out = pad.unknown24;
+    break;
+  case 20:
+    out = pad.unknown28;
+    break;
+  default:
+    out = 0.0f;
+    break;
+  }
+}
+
+// The reset is the in-place PadData::unknown001 (the same stores as the four resets of PadManager::update); with `dst = PadData()` the memset goes through a stack
+// temporary that GVN cannot forward, and the loop below keeps no member of dst in a register where the game keeps dst.unknown00 (0x7100193abc, 219 instructions).
+void PadManager::replacePadData(int padNo) {
+  const PadData &src = unknown80[padNo];
+  PadData &dst = unknown3e0[padNo];
+  dst.unknown001();
+  dst.m_aRXThreshold = src.m_aRXThreshold;
+  dst.m_aRYThreshold = src.m_aRYThreshold;
+  dst.m_aLXThreshold = src.m_aLXThreshold;
+  dst.m_aLYThreshold = src.m_aLYThreshold;
+  const PadConfigData &config = m_padConfigData[padNo];
+  for (int i = 1; i < 17; i++) {
+    int id = config.unknown00[i];
+    if (id != 0) {
+      u32 from = unknown002[id];
+      u32 to = unknown002[i];
+      if ((src.unknown00 & from) != 0) {
+        dst.unknown00 |= to;
+      }
+      if ((src.unknown04 & from) != 0) {
+        dst.unknown04 |= to;
+      }
+      if ((src.unknown08 & from) != 0) {
+        dst.unknown08 |= to;
+      }
+      if ((src.unknown10 & from) != 0) {
+        dst.unknown10 |= to;
+      }
+    }
+  }
+  for (int i = 0; i < 4; i++) {
+    int id = config.unknown00[17 + i];
+    if (id != 0) {
+      switch (i) {
+      case 0:
+        unknown003(src, id, dst.unknown1c);
+        break;
+      case 1:
+        unknown003(src, id, dst.unknown20);
+        break;
+      case 2:
+        unknown003(src, id, dst.unknown24);
+        break;
+      case 3:
+        unknown003(src, id, dst.unknown28);
+        break;
+      }
+    }
+  }
+}
+
+void PadManager::update(const UpdateInfo &info) {
+  u32 padMax = ml::DevPad::getPadMax();
+  for (u32 i = 0; i != padMax; i++) {
+    if (unknown3650.test(i)) {
+      u32 prev = unknown80[i].unknown00;
+      u32 prevReplaced = unknown3e0[i].unknown00;
+      makePadData(i);
+      updatePadData(i, unknown80[i], prev, unknown740, info.unknown00);
+      updatePadData(i, unknown3e0[i], prevReplaced, unknown1940, info.unknown00);
+    } else {
+      unknown80[i].unknown001();
+      unknown3e0[i].unknown001();
+    }
+  }
+  updateControlPadNo(0);
+  for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+    int padNo = unknown35f0[i];
+    if (padNo >= 0) {
+      unknown2b40[i] = unknown3e0[padNo];
+    } else {
+      unknown2b40[i].unknown001();
+    }
+  }
+  for (u32 i = 0; i < PAD_UNKNOWN_12; i++) {
+    int padNo = unknown3620[i];
+    if (padNo >= 0) {
+      unknown2ea0[i] = unknown80[padNo];
+    } else {
+      unknown2ea0[i].unknown001();
+    }
+  }
+}
+
+// Inferred role: turns one stick axis into its two digital keys (hold, trigger and release); original name unknown.
+static void unknown004(PadData &pad, f32 axis, u32 prev, u32 positive, u32 negative) {
+  u32 mask = ~(positive | negative);
+  pad.unknown00 &= mask;
+  pad.unknown08 &= mask;
+  pad.unknown04 &= mask;
+  if (fabsf(axis) > 0.6f) {
+    u32 trigger = pad.unknown04;
+    if (axis > 0.0f) {
+      pad.unknown00 |= positive;
+      if ((prev & positive) == 0) {
+        pad.unknown04 = trigger | positive;
+      } else {
+        pad.unknown04 = trigger;
+      }
+    } else {
+      pad.unknown00 |= negative;
+      if ((prev & negative) == 0) {
+        pad.unknown04 = trigger | negative;
+      } else {
+        pad.unknown04 = trigger;
+      }
+    }
+  } else if ((prev & positive) != 0) {
+    pad.unknown08 |= positive;
+  } else if ((prev & negative) != 0) {
+    pad.unknown08 |= negative;
+  }
+}
+
+// Inferred role: whether the stick lies inside the dead zone given by the two thresholds; original name unknown.
+static bool unknown005(f32 thresholdX, f32 thresholdY, f32 x, f32 y) { return x * x + y * y < thresholdX * thresholdX + thresholdY * thresholdY; }
+
+void PadManager::updatePadData(int padNo, PadData &pad, u32 prev, PadWorkArray &works, f32 deltaTime) {
+  pad.unknown40 = ml::DevPad::isConnectPad(padNo);
+  pad.unknown44 = ml::DevPad::getStylePad(padNo);
+  pad.unknown3c = padNo;
+  unknown004(pad, pad.unknown1c, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_18), getPadKey(PAD_ACT_KEY_UNKNOWN_20));
+  unknown004(pad, pad.unknown20, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_17), getPadKey(PAD_ACT_KEY_UNKNOWN_19));
+  unknown004(pad, pad.unknown24, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_22), getPadKey(PAD_ACT_KEY_UNKNOWN_24));
+  unknown004(pad, pad.unknown28, prev, getPadKey(PAD_ACT_KEY_UNKNOWN_21), getPadKey(PAD_ACT_KEY_UNKNOWN_23));
+  pad.unknown0c = updateRepeat(padNo, pad, works, deltaTime);
+  pad.unknown18 = updateCnt(padNo, pad, works, deltaTime);
+  pad.unknown14 = updateHold(padNo, pad, works, deltaTime);
+  if (unknown005(pad.m_aLXThreshold, pad.m_aLYThreshold, pad.unknown1c, pad.unknown20)) {
+    pad.unknown1c = 0.0f;
+    pad.unknown20 = 0.0f;
+  }
+  if (unknown005(pad.m_aRXThreshold, pad.m_aRYThreshold, pad.unknown24, pad.unknown28)) {
+    pad.unknown24 = 0.0f;
+    pad.unknown28 = 0.0f;
+  }
 }
 
 u32 PadManager::updateRepeat(int padNo, const PadData &pad, PadWorkArray &works, f32 deltaTime) {
@@ -271,6 +484,84 @@ void PadManager::enableDebugDraw(bool isEnable) {
   PadManager *manager = get();
   if (manager != nullptr) {
     manager->unknown3654 = isEnable;
+  }
+}
+
+void PadManager::debugDraw(int x, int y) {
+  if (!isInitialized() || !unknown3654) {
+    return;
+  }
+  for (u32 i = 0; i < 2; i++) {
+    int cross = x + 16;
+    int left = x + 40;
+    int right = x + 72;
+    int top = y + i * 72;
+    const PadData *pad = getControlPadData(i);
+    debug::drawFontColor(mm::Col4::white);
+    u32 hold = pad->unknown00;
+    if ((hold & 0x3000) == 0x3000) {
+      debug::drawFont(cross, top, "／");
+    } else if ((hold & 0x6000) == 0x6000) {
+      debug::drawFont(cross, top + 16, "＼");
+    } else if ((hold & 0x9000) == 0x9000) {
+      debug::drawFont(x, top, "＼");
+    } else if ((hold & 0xc000) == 0xc000) {
+      debug::drawFont(x, top + 16, "／");
+    } else if ((hold & 0x2000) != 0) {
+      debug::drawFont(cross, top, "＿");
+    } else if ((hold & 0x8000) != 0) {
+      debug::drawFont(x, top, "＿");
+    } else if ((hold & 0x1000) != 0) {
+      debug::drawFont(cross, top, "|");
+    } else if ((pad->unknown00 & 0x4000) != 0) {
+      debug::drawFont(cross, top + 16, "|");
+    }
+    if ((pad->unknown00 & 0x100) != 0) {
+      debug::drawFont(x, top, "SEL");
+    }
+    if ((pad->unknown00 & 0x4) != 0) {
+      debug::drawFont(left + 16, top + 8, "R");
+    }
+    if ((pad->unknown00 & 0x1) != 0) {
+      debug::drawFont(left, top + 8, "L");
+    }
+    if ((pad->unknown00 & 0x8) != 0) {
+      debug::drawFont(left + 8, top, "U");
+    }
+    if ((pad->unknown00 & 0x2) != 0) {
+      debug::drawFont(left + 8, top + 16, "D");
+    }
+    if ((pad->unknown00 & 0x200) != 0) {
+      debug::drawFont(left, top, "STA");
+    }
+    if ((pad->unknown00 & 0x20) != 0) {
+      debug::drawFont(right, top, "R1");
+    }
+    if ((pad->unknown00 & 0x80) != 0) {
+      debug::drawFont(right + 16, top, "R2");
+    }
+    if ((pad->unknown00 & 0x800) != 0) {
+      debug::drawFont(right + 32, top, "R3");
+    }
+    if ((pad->unknown00 & 0x10) != 0) {
+      debug::drawFont(right, top + 16, "L1");
+    }
+    if ((pad->unknown00 & 0x40) != 0) {
+      debug::drawFont(right + 16, top + 16, "L2");
+    }
+    if ((pad->unknown00 & 0x400) != 0) {
+      debug::drawFont(right + 32, top + 16, "L3");
+    }
+    mm::Pnt<s32> start(x + 18, top + 64);
+    mm::Pnt<s32> end;
+    end.x = static_cast<int>(pad->unknown1c * 25.0f) + start.x;
+    end.y = top - static_cast<int>(pad->unknown20 * 25.0f) + 64;
+    debug::drawLine2D(start, end, mm::Col4::white);
+    start.x = x + 68;
+    start.y = top + 64;
+    end.x = static_cast<int>(pad->unknown24 * 25.0f) + start.x;
+    end.y = top - static_cast<int>(pad->unknown28 * 25.0f) + 64;
+    debug::drawLine2D(start, end, mm::Col4::white);
   }
 }
 

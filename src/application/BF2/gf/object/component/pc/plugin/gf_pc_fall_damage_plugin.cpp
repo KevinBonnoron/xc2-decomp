@@ -53,8 +53,8 @@ void FallDamagePlugin::onDeactivate() {
     // that only comes from the two bool locals read inside the `if` and the `(pad && !disable) || battle` order (measured: without the locals tst/cset, ubfx with u32 locals,
     // `(!disable && pad)` swaps the two ands). The fall height is stored as a float at 0x34 of MsgObjectDamage (str s0, [sp, #52]).
     if (damage >= status->unknown10) {
-      bool isPad = property->unknown111_2;
-      bool isBattle = property->unknown110_1;
+      bool isPad = property->unknown110.unknown111_2;
+      bool isBattle = property->unknown110.unknown110_1;
       if (!((isPad && !isDisable) || isBattle)) {
         damage = status->unknown10 - 1;
       }

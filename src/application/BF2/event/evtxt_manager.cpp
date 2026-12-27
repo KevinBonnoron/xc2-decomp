@@ -1,6 +1,6 @@
 #include "event/evtxt_manager.h"
 
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
 

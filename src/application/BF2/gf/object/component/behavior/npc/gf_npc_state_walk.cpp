@@ -84,7 +84,7 @@ void StateWalk::seqUpdateMove(GfComBehaviorNpc &behavior, const fw::UpdateInfo &
   if (behavior.getGmkRouteNavi() == nullptr) {
     const mm::Vec3 &position = behavior.getPos();
     mm::Vec3 difference = behavior.unknown005() - position;
-    if (difference.x * difference.x + difference.y * difference.y + difference.z * difference.z < 0.010000001f) {
+    if (difference.unknown005(difference) < 0.010000001f) {
       gmk::AGmkBase *gmk = behavior.getBindedGmkInst();
       if (gmk == nullptr || gmk->getGmkType() != gmk::GMK_TYPE_NPC) {
         reqState(STATE_ID_UNKNOWN_0);

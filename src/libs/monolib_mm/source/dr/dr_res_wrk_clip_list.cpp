@@ -1,14 +1,16 @@
 #include <string.h>
 
 #include "dr/dr_calc_clip_man.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_wrk_clip_list.h"
+#include "ml/align.h"
 
 namespace ml {
 
 int DrResWrkClipList::calcWorkSize(const u8 *data, u32 offset) {
   const unknown001 *header = reinterpret_cast<const unknown001 *>(data + offset);
   int size = header->unknown04 / 32 * 4 + 4;
-  return size + (32 - size % 32) % 32;
+  return unknown990<32>(size);
 }
 
 void DrResWrkClipList::changeMemCall(const u8 *data, u32 offset) {
@@ -23,7 +25,7 @@ int DrResWrkClipList::setupWork(u8 *work, const u8 *data, u32 offset) {
   unknown08 = reinterpret_cast<const unknown002 *>(data + header->unknown00);
   unknown18 = reinterpret_cast<u32 *>(work);
   int size = unknown10 / 32 * 4 + 4;
-  unknown14 = size + (32 - size % 32) % 32;
+  unknown14 = unknown990<32>(size);
   return unknown14;
 }
 
@@ -45,7 +47,7 @@ void DrResWrkClipList::update(DrCalcClipMan *clipMan) {
           if (limit > value) {
             break;
           }
-          if (clipMan->unknown70[record->unknown00 >> 5] & (1 << (record->unknown00 & 0x1f))) {
+          if (ML_BIT_TEST(clipMan->unknown70, record->unknown00)) {
             limit = value;
             isClipped = record->unknown02 == 0;
           } else {
@@ -53,7 +55,7 @@ void DrResWrkClipList::update(DrCalcClipMan *clipMan) {
           }
         }
         if (isClipped) {
-          unknown18[i >> 5] |= 1 << (i & 0x1f);
+          ML_BIT_SET(unknown18, i);
         }
       }
     }

@@ -61,12 +61,13 @@ public:
   void setup(const GfSetupParam &param);
   static void destroy();
   void cleanup();
-  void update(const fw::UpdateInfo &info);
+  static void update(const fw::UpdateInfo &info);
   void updateImpl(const fw::UpdateInfo &info);
   GfGamePlayerFormation();
   ~GfGamePlayerFormation();
   void calcTargetTransform(const fw::Transform &transform, u32 playerId, mm::Vec3 *position) const;
   bool stopPlayer(u32 playerId, const mm::Vec3 &position, f32 distance);
+  bool isStopIgnored(u32 index, u32 playerId) const;
   const fw::Transform &getFollowTransform(u32 playerId) const;
   void swapFormation(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *otherHandle);
   u32 findPlayer(GF_OBJ_HANDLE *handle);

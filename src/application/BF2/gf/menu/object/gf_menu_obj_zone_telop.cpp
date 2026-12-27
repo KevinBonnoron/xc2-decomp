@@ -6,7 +6,6 @@
 #include "gf/menu/gf_menu_order_mgr.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -32,11 +31,7 @@ void GfMenuObjZoneTelop::initialize() {
 // __LINE__ must be 70 as in the original file: it is the line argument of operator new.
 #line 70
     MainListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(unknown001, main);
   }
   GfMenuObject::initialize();

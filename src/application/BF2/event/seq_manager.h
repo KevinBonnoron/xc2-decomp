@@ -25,6 +25,11 @@ public:
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: end flag; original name unknown.
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: next flag; original name unknown.
     FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: login flag; original name unknown.
+    FLAG_UNKNOWN_4 = 1 << 4, // Role and original name unknown.
+    FLAG_UNKNOWN_5 = 1 << 5, // Role and original name unknown.
+    FLAG_UNKNOWN_6 = 1 << 6, // Role and original name unknown.
+    FLAG_UNKNOWN_7 = 1 << 7, // Role and original name unknown.
+    FLAG_UNKNOWN_8 = 1 << 8, // Role and original name unknown.
     FLAG_UNKNOWN_9 = 1 << 9, // Inferred role: new game wait flag; original name unknown.
   };
 
@@ -281,8 +286,9 @@ private:
   SeqInfo m_seqInfo;                        // Inferred role: info; original member name unknown.
   int unknown2840;                          // Inferred role: next event; original member name unknown.
   int unknown2844;                          // Inferred role: previous category; original member name unknown.
-  u8 _2848[0x2850 - 0x2848];
-  u32 unknown2850; // Inferred role: login state; original member name unknown.
+  int unknown2848;                          // Inferred role: model reuse counter; original member name unknown.
+  int unknown284c;                          // Role and original member name unknown; cleared by init.
+  u32 unknown2850;                          // Inferred role: login state; original member name unknown.
   u8 _2854[0x2858 - 0x2854];
 };
 

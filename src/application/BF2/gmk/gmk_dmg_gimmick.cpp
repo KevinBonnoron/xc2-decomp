@@ -215,10 +215,7 @@ void GmkDmgEffect::applyEffectParam() const {
   }
   effect::SendParam param;
   param.unknown00.unknown011(m_createBaseInfo.m_xform->unknown10);
-  mm::Vec3 position = m_createBaseInfo.m_xform->unknown00;
-  param.unknown00.rows[3][0] += position.x;
-  param.unknown00.rows[3][1] += position.y;
-  param.unknown00.rows[3][2] += position.z;
+  param.unknown00.unknown025(m_createBaseInfo.m_xform->unknown00);
   param.unknown60 = m_createBaseInfo.m_xform->unknown20;
   param.unknowna3 = unknown48 && debugIsDispGmkType(getGmkType());
   fw::EffectManager::get()->setParam(unknown4c, &param);
@@ -505,9 +502,6 @@ void GmkDmgPhantomManager::update(f32 deltaTime) {
   }
   fw::ColiCheckConfig config;
   config.unknown14 = true;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
   config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_2;
   config.unknown04 = 0x100000;
   config.unknown10 = 0;

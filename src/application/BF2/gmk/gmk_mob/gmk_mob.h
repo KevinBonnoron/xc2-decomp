@@ -51,7 +51,7 @@ public:
 
   struct BdatInfo {
     BdatInfo()
-        : unknown00(0), unknown02(0), unknown04(0), unknown06(0), unknown08(0), unknown0a(0), unknown0c(0), unknown0e(0), unknown10(0), m_scenarioFlagCond(0, 0),
+        : unknown00(0), unknown02(0), unknown04(0), unknown06(0), unknown08(0), unknown0a(0), unknown0c(0), unknown0e(0), unknown10(0), m_scenarioFlagCond(),
           m_questFlagCond(static_cast<u16>(0), static_cast<u8>(0), static_cast<u8>(0)), unknown30(), unknown38() {}
 
     void create(CBdatWrapper bdat, int id, const AGmkBase &gmk);

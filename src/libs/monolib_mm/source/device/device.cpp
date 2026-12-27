@@ -1,17 +1,31 @@
 #include "ml/device.h"
+#include "mtl/mem_release.h"
 
 #include "device/nx/dev_file_nx_th.h"
 #include "device/nx/device_nx.h"
 #include "ml/dev_base.h"
 #include "ml/language_info.h"
 #include "ml/lib_main.h"
+#include "ml/ml_mem.h"
 #include "ml/reslist.h"
 #include "ml/work_control.h"
 #include "ml/work_cpu.h"
 #include "ml/work_system.h"
 #include "ml/work_util.h"
+#include "mm_mtl/fixstr.h"
+#include "mtl/alloc_handle.h"
 
 namespace ml {
+
+namespace {
+
+// Inferred role: name of the last child device that isAllReady found not ready; original name unknown.
+mm::mtl::FixStr<64> unknown114;
+
+// Inferred role: name of the last child device that isColdStartReady found not ready; original name unknown.
+mm::mtl::FixStr<64> unknown115;
+
+} // namespace
 
 Device::Device(const char *name, WorkObj *parent) : WorkObj(name, parent, 0x20), unknown1b0(-1), m_languageInfo(nullptr) {}
 
@@ -26,6 +40,44 @@ void Device::createPort(const char *name) {
   if (device != nullptr && !device->wkIsShutdown()) {
     device->createDevicePort(name);
   }
+}
+
+bool Device::isAllReady() {
+  Device *device = get();
+  if (!device->wkIsWaitException() && device->wkIsActive()) {
+    bool result = true;
+    for (reslist<WorkObj *>::Node *node = get()->wkGetChild()->begin(); node != get()->wkGetChild()->end(); node = node->getNext()) {
+      WorkObj *child = node->value;
+      bool isReady = !child->wkIsWaitException() && child->wkIsActive();
+      if (!isReady) {
+        // The game loads the node's value again for the name (isAllReady, 0x710070e034): `child->unknown08` gives 139 instructions against 140.
+        unknown114 = node->value->unknown08;
+      }
+      result &= isReady;
+    }
+    return result;
+  }
+  return false;
+}
+
+bool Device::isColdStartReady() {
+  Device *device = get();
+  if (!device->wkIsWaitException() && device->wkIsActive()) {
+    bool result = true;
+    for (reslist<WorkObj *>::Node *node = get()->wkGetChild()->begin(); node != get()->wkGetChild()->end(); node = node->getNext()) {
+      WorkObj *child = node->value;
+      if (static_cast<DevBase *>(child)->_1a8 & 1) {
+        bool isReady = !child->wkIsWaitException() && child->wkIsActive();
+        if (!isReady) {
+          // The game reloads the node's value here too (isColdStartReady, 0x710070e264): `child->unknown08` gives 138 instructions against 139.
+          unknown115 = node->value->unknown08;
+        }
+        result &= isReady;
+      }
+    }
+    return result;
+  }
+  return false;
 }
 
 bool Device::isHotStartDestructed() {
@@ -50,15 +102,45 @@ u32 Device::jobUpdate(void *argument, void *userData) {
   return 0;
 }
 
+// Local work class: the game has no symbol for it (internal vtable, instance pointer at 0x71014b9d78). Its name is the work name string "DeviceException";
+// the overrides are read from its vtable at 0x71011ae1f8 (destructors and wkStandbyLogout at 0x710073c1b4).
+namespace {
+class DeviceException : public WorkObj, public mm::mtl::PtrSingleton<DeviceException> {
+public:
+  DeviceException(const char *name, WorkObj *parent) : WorkObj(name, parent, 0x40) {}
+
+  bool wkStandbyLogout() override {
+    if (unknown60.size() != 0) {
+      return false;
+    }
+    return WorkObj::wkStandbyLogout();
+  }
+};
+} // namespace
+
+WorkObj *Device::getException() { return DeviceException::get(); }
+
+bool Device::wkStandbyLogin() {
+  if (WorkCpu::isInitialized()) {
+    return false;
+  }
+  m_languageInfo = new (MlMem::getProductMem()) LanguageInfo();
+  LanguageInfo::initialize(MlMem::getProductMem());
+  // 0x710070e5bc, 95 instructions: the stack slot of the inlined createWork temporary comes first in the frame, as the game has it.
+  WorkUtil::createWork<DeviceException>("DeviceException", this, false);
+  createDevice();
+  wkSetEvent(static_cast<EVT>(9));
+  unknown1b0 = WorkCpu::createGroupHandle(1);
+  WorkCpu::entryJobThread(unknown1b0, jobUpdate, 0, this, nullptr, WorkCpu::getRenderCPUID(), true, false);
+  return WorkObj::wkStandbyLogin();
+}
+
 bool Device::wkStandbyLogout() {
   if (unknown60.size() != 0 || WorkSystem::get() != nullptr || LibMain::get() != nullptr) {
     return false;
   }
   WorkCpu::releaseGroupHandle(unknown1b0);
-  if (m_languageInfo != nullptr) {
-    delete m_languageInfo;
-    m_languageInfo = nullptr;
-  }
+  MTL_SAFE_DELETE(m_languageInfo);
   return WorkObj::wkStandbyLogout();
 }
 

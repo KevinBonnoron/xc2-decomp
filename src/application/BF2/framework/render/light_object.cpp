@@ -6,6 +6,7 @@
 #include "framework/layer_list.h"
 #include "framework/render/light_manager.h"
 #include "mm_mtl/fixed_array.h"
+#include "mm_mtl/reference_object.h"
 #include "mtl/alloc_handle.h"
 
 namespace fw {
@@ -31,10 +32,7 @@ void LightObject::setup() {}
 LightObject::LightObject() : m_interface(nullptr), unknown28(0) {}
 
 LightObject::~LightObject() {
-  if (m_interface != nullptr) {
-    m_interface->release();
-    m_interface = nullptr;
-  }
+  mm::mtl::safeRelease(m_interface);
 
   LightManager::get()->unknown18[unknown28].unknown00.erase(this);
 }

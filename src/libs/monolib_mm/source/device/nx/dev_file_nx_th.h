@@ -5,6 +5,7 @@
 #include "ml/critical_section.h"
 #include "ml/dev_file_accessor.h"
 #include "ml/dev_file_job_th.h"
+#include "ml/device.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/singleton.h"
@@ -52,10 +53,12 @@ public:
   bool rfOpen(FileHandleTh *handle, const char *path) override;
   bool rfRead(FileHandleTh *handle, const DevFileParamTh &param) override;
   bool rfIsBusy(FileHandleTh *handle) override;
+  static void initializeSDK(const Device::InitParam &param);
   static void setMediaRootPath(const char *path);
   static void getMediaPath(mm::mtl::FixStr<256> &path, const char *file);
   static void initializeAllocator(void *buffer, size_t size);
   static void flushSave();
+  static void initializeSave();
   static void finalizeSDK();
   static CriticalSection &getLocker();
   static CriticalSection &getWriteLock();

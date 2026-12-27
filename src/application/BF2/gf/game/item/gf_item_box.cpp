@@ -237,6 +237,54 @@ GfItemInfo *GfItemBoxBase::findItem(u32 item) {
 
 void GfItemInfo::setType(ItemType::Type type) { this->m_type = type; }
 
+bool GfItemBoxBase::addItem(u32 item, GfItemHandle &handle) {
+  ItemType::Type type;
+  u32 index;
+  GfDataItem::getItemType(type, index, item);
+  u32 stock = GfItemUtil::getEnableStock(item);
+  if (getItemBoxIndex(type) == ITEM_BOX_INDEX_UNKNOWN_0) {
+    return false;
+  }
+
+  handle.value = 0;
+  item_iterator it = begin(type);
+  item_iterator last = end(type);
+  u32 time = 0;
+  if (GfFieldTime::get() != nullptr) {
+    time = GfFieldTime::get()->getElapseTime().unknown002();
+  }
+  if (isMulti(type)) {
+    for (; it != last; ++it) {
+      if (it->m_itemID != 0 && it->m_itemID == index && it->getType() == type) {
+        if (it->unknown02_3 >= stock) {
+          return false;
+        }
+        it->setCount(it->unknown02_3 + 1);
+        it->unknown04 = time;
+        handle = it->getHandle();
+        return true;
+      }
+    }
+  }
+
+  for (it = begin(type); it != last; ++it) {
+    if (it->m_itemID == 0) {
+      u32 serial;
+      do {
+        serial = updateSerialLocal(type);
+      } while (findSerial(type, serial));
+      it->m_itemID = index;
+      it->m_type = type;
+      it->unknown02_3 = 1;
+      it->unknown04 = time;
+      it->unknown08_0 = serial;
+      handle = it->getHandle();
+      return true;
+    }
+  }
+  return false;
+}
+
 bool GfItemBoxBase::canAddItem(u32 item) {
   ItemType::Type type;
   u32 index;
@@ -338,6 +386,25 @@ int GfItemBoxBase::countItem(u32 item) {
     for (; it != last; ++it) {
       if (it->m_itemID != 0 && it->m_itemID == index && it->getType() == type) {
         count += it->unknown02_3;
+      }
+    }
+  }
+  return count;
+}
+
+int GfItemBoxBase::countItemWithoutEquip(u32 item) {
+  ItemType::Type type;
+  u32 index;
+  GfDataItem::getItemType(type, index, item);
+  int count = 0;
+  item_iterator it = begin(type);
+  item_iterator last = end(type);
+  if (item != 0) {
+    for (; it != last; ++it) {
+      const GfItemInfo &info = *it;
+      const bool isUsable = info.m_itemID != 0 && !info.unknown03_6;
+      if (isUsable && info.m_itemID == index && info.getType() == type) {
+        count += info.unknown02_3;
       }
     }
   }

@@ -9,6 +9,8 @@
 // the layouts come from the stack layout of ml::ControllerApplet::showApplet. The member names are unknown.
 
 namespace nn {
+class TimeSpan;
+
 namespace util {
 
 // Public SDK name, as in open-ead nnheaders include/nn/util/MathTypes.h (https://github.com/open-ead/nnheaders).
@@ -97,8 +99,28 @@ Result ShowControllerSupport(ControllerSupportResultInfo *resultInfo, const Cont
 // Debug pad state of the SDK. The type and function names come from the import of the game
 // nn::hid::GetDebugPadState(nn::hid::DebugPadState*); the layout comes from the stack layout of
 // ml::DevPadNx::Impl::updateDebugPad (attributes at 0x08, buttons at 0x0c, right stick at 0x10, left stick at 0x18).
-// The member names are the nnheaders names (open-ead nnheaders include/nn/hid.h); mAttributes and mButtons stay u32
-// because the game tests them with plain 32-bit masks and never uses the flag-set API.
+// The member names are the nnheaders names (open-ead nnheaders include/nn/hid.h); mAttributes stays u32 because the
+// game tests it with a plain 32-bit mask. The button names and order follow nnheaders DebugPadButton: the game tests
+// bits 0 to 13.
+enum class DebugPadButton {
+  A = 0,
+  B = 1,
+  X = 2,
+  Y = 3,
+  L = 4,
+  R = 5,
+  ZL = 6,
+  ZR = 7,
+  Start = 8,
+  Select = 9,
+  Left = 10,
+  Up = 11,
+  Right = 12,
+  Down = 13,
+};
+
+using DebugPadButtonSet = util::BitFlagSet<32, DebugPadButton>;
+
 struct AnalogStickState {
   s32 mX;
   s32 mY;
@@ -107,7 +129,7 @@ struct AnalogStickState {
 struct DebugPadState {
   u64 mSamplingNumber;
   u32 mAttributes;
-  u32 mButtons;
+  DebugPadButtonSet mButtons;
   AnalogStickState mAnalogStickR;
   AnalogStickState mAnalogStickL;
 };
@@ -246,11 +268,13 @@ static_assert(sizeof(VibrationModulation) == 0x10, "");
 
 // Base of VibrationPlayer and VibrationTarget: playVibration passes both to VibrationNodeConnection::Connect without
 // adjusting the pointer (0x7100726b88-0x7100726ba4), so the VibrationNode subobject starts at offset 0. No data member
-// is evidenced, and the measured sizes below include it as an empty base. The static DefaultVibrationSampleInterval
-// import is left out because its type is unknown (initializeVidThread loads eight bytes, 0x7100724fdc).
+// is evidenced, and the measured sizes below include it as an empty base. DefaultVibrationSampleInterval is the import
+// _ZN2nn3hid13VibrationNode30DefaultVibrationSampleIntervalE; initializeVidThread loads its eight bytes once
+// (0x7100724fdc) and passes them as both TimeSpan arguments of StartPeriodicTimerEvent, so it is a TimeSpan.
 class VibrationNode {
 public:
   static void Update();
+  static const TimeSpan DefaultVibrationSampleInterval;
 };
 
 // The size is the distance between the two targets of ml::DevPadNx::Impl::PadData: FixedArray<PadData, 4>'s

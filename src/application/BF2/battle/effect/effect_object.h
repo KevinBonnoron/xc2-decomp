@@ -7,8 +7,9 @@
 #include <stddef.h>
 
 namespace fw {
+struct UpdateInfo;
 class EffectPack;
-}
+} // namespace fw
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -55,6 +56,7 @@ public:
   EffectObject();
   void Initialize(u32 id);
   void SetObject(gf::GF_OBJ_HANDLE *handle, mm::mtl::FixedVector<fw::EffectPack *, 8> &packs);
+  void SetObject(mm::mtl::FixedVector<fw::EffectPack *, 8> &packs, const char *name, const mm::Vec3 &position, const mm::Vec3 *direction, const mm::Vec3 *rotation);
   void SetOneShotHitData(f32 time, bool isHitOnEnd);
   void SetArtsData(int artsSlot, int hit, bool isArts, u32 attackId);
   void SetBulletData(int bulletId, int bulletEffectId);
@@ -62,9 +64,15 @@ public:
   void SetMoveParam(const EffectMoveComponent::MOVE_PARAM &param);
   void SetEndEffect(const char *name);
   bool IsEnd() const;
+  void Update(const fw::UpdateInfo &updateInfo);
+  bool CheckEnd();
+  void EndProc();
   void ReturnLinkObj();
   void ReboundUp();
   void StartAdditionalAttack();
+  void StartNextAttack();
+  void HitOneShotProc();
+  void UpdateHit(f32 frame, f32);
 
   mm::mtl::FixedVector<fw::EffectPack *, 8> unknown00; // Inferred role: effect packs; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown48;                        // Inferred role: attacker; original member name unknown.

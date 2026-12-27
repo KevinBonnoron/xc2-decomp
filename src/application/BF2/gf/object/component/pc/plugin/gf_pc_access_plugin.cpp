@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "framework/debug/debug_draw.h"
 #include "framework/object/updatable_object.h"
 #include "fw/fw_transform.h"
 #include "gf/game/gf_game_manager.h"
@@ -15,6 +16,8 @@
 #include "gf/object/gf_obj_util.h"
 #include "gf/param/access/gf_param_access.h"
 #include "gf/request/gf_req_scom.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 
@@ -96,6 +99,22 @@ void AccessPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateInfo &) {
   }
 }
 
+void AccessPlugin::drawDebug(GfComBehaviorPc &behavior, u32 index) {
+  GfComPropertyPc *property = behavior.unknown08->getComponent<GfComPropertyPc>();
+  const mm::Vec3 position = property->unknown160.unknown00;
+  const mm::Quat rotation = property->unknown160.unknown10;
+  const AccessParam *param = getParam(index);
+  const f32 height = param->accessUpper + param->accessDown;
+  const f32 offsetY = (param->accessUpper - param->accessDown) * 0.5f;
+  mm::Mat44 matrix;
+  matrix.unknown007(position + rotation.rotate(mm::Vec3::unitZ * param->offsetFront) + mm::Vec3::unitY * offsetY);
+  mm::Col4 color = mm::Col4::blue;
+  if (m_GF_OBJ_HANDLE != unknown020) {
+    color = mm::Col4::red;
+  }
+  fw::debug::drawCylinderLine(matrix, height, param->accessRadius, color, 8);
+}
+
 const AccessParam *AccessPlugin::getParam(u32 index) const {
   const fw::ParamList *list = unknown18.operator->();
   const fw::ParamList::unknown005 *entry = index < list->unknown0c ? &list->unknown10[index] : nullptr;
@@ -103,7 +122,7 @@ const AccessParam *AccessPlugin::getParam(u32 index) const {
 }
 
 u32 AccessPlugin::getParamIndex(GfComPropertyPc &property) const {
-  if (property.unknown113_7) {
+  if (property.unknown110.unknown113_7) {
     return property.m_propertyField.unknown10_4 | 2;
   }
   return property.m_propertyField.unknown10_4;

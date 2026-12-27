@@ -1,4 +1,8 @@
 #include "ml/err_viewer.h"
+#include "mtl/mem_release.h"
+
+#include <string.h>
+#include <wchar.h>
 
 #include "ml/critical_section.h"
 #include "ml/dev_clock.h"
@@ -13,7 +17,7 @@
 
 namespace ml {
 
-s32 ErrViewer::s_nHandle;
+u32 ErrViewer::s_nHandle;
 
 const char *SYS_TAG_ERR() { return "SYS:ERR"; }
 
@@ -37,10 +41,55 @@ ErrViewer::~ErrViewer() {
     WorkControl::pause(false, SYS_TAG_ERR());
   }
   WorkCpu::removeBackgroundListener(this);
-  if (m_criticalSection != nullptr) {
-    delete m_criticalSection;
-    m_criticalSection = nullptr;
+  MTL_SAFE_DELETE(m_criticalSection);
+}
+
+CERR_STRUCT *ErrViewer::reqError(const wchar_t *text, ICBError *callback, ERR_CALL call, const char *name, const wchar_t *title, const wchar_t *message, u32 wait) {
+  if (WorkCpu::isShutdown()) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
   }
+  ErrViewer *viewer = get();
+  if (text == nullptr) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  if (viewer == nullptr) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  if (!viewer->unknown268) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  if (name != nullptr) {
+    CS lock(*viewer->m_criticalSection);
+    for (mm::mtl::FixedList<ERRINFO *, 32>::iterator it = viewer->unknown18.begin(); it != viewer->unknown18.end(); ++it) {
+      if (strcmp((*it)->unknownb8.c_str(), name) == 0) {
+        return reinterpret_cast<CERR_STRUCT *>(-1);
+      }
+    }
+  }
+  ERRINFO *info = new (WorkUtil::getWorkMem()) ERRINFO();
+  info->m_iCBError = callback;
+  info->unknown00 = 0;
+  info->unknown04 = call;
+  info->m_CERR_STRUCT = reinterpret_cast<CERR_STRUCT *>(viewer->createHandle());
+  info->unknown18 = static_cast<wchar_t *>(mtl::MemManager::allocate(WorkUtil::getWorkMem(), (wcslen(text) + 1) * 2, 4, false, "no name", 0));
+  wcscpy(info->unknown18, text);
+  if (title != nullptr) {
+    info->unknown20.unknown002(title);
+  }
+  if (message != nullptr) {
+    info->unknown64.unknown002(message);
+  }
+  info->unknownac = wait;
+  info->unknownb0 = wait;
+  info->unknownb4 = 0;
+  if (name != nullptr) {
+    info->unknownb8 = name;
+  }
+  {
+    CS lock(*viewer->m_criticalSection);
+    viewer->unknown18.push_back(info);
+  }
+  return info->m_CERR_STRUCT;
 }
 
 bool ErrViewer::isValid(CERR_STRUCT *error) {
@@ -96,14 +145,8 @@ void ErrViewer::standby() {
   if (viewer->unknown269) {
     CS lock(*viewer->m_criticalSection);
     for (mm::mtl::FixedList<ERRINFO *, 32>::iterator it = viewer->unknown18.begin(); it != viewer->unknown18.end(); ++it) {
-      if ((*it)->unknown18 != nullptr) {
-        mtl::MemManager::deallocate((*it)->unknown18, 0, false);
-        (*it)->unknown18 = nullptr;
-      }
-      if (*it != nullptr) {
-        delete *it;
-        *it = nullptr;
-      }
+      MTL_SAFE_FREE((*it)->unknown18);
+      MTL_SAFE_DELETE(*it);
     }
     viewer->unknown18.clear();
     viewer->unknown258++;
@@ -134,14 +177,8 @@ void ErrViewer::deleteError() {
   CS lock(*m_criticalSection);
   mm::mtl::FixedList<ERRINFO *, 32>::iterator it = unknown18.begin();
   if (it != unknown18.end()) {
-    if ((*it)->unknown18 != nullptr) {
-      mtl::MemManager::deallocate((*it)->unknown18, 0, false);
-      (*it)->unknown18 = nullptr;
-    }
-    if (*it != nullptr) {
-      delete *it;
-      *it = nullptr;
-    }
+    MTL_SAFE_FREE((*it)->unknown18);
+    MTL_SAFE_DELETE(*it);
     unknown18.erase(it);
   }
 }
@@ -217,7 +254,7 @@ bool ErrViewer::destroy() {
   return false;
 }
 
-s32 ErrViewer::createHandle() const { return s_nHandle++; }
+u32 ErrViewer::createHandle() const { return s_nHandle++; }
 
 void ErrViewer::setup() {}
 
@@ -225,12 +262,7 @@ void ErrViewer::upErrViewer() {}
 
 void ErrViewer::renderDRC() {}
 
-void ErrViewer::term() {
-  if (unknown278 != nullptr) {
-    mtl::MemManager::deallocate(unknown278, 0, false);
-    unknown278 = nullptr;
-  }
-}
+void ErrViewer::term() { MTL_SAFE_FREE(unknown278); }
 
 void ErrViewer::bkgHomeMenu(bool isEnter) {}
 

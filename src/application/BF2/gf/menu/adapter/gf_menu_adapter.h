@@ -3,9 +3,12 @@
 
 #include "gf/gf_allocator.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/rtti.h"
 #include "types.h"
+#include "ui/ui_object_acc.h"
 
 namespace fw {
 struct UpdateInfo;
@@ -124,6 +127,9 @@ public:
   void setTextFacePattern(const char *name);
   virtual void update(const fw::UpdateInfo &info);
 
+  // Inferred helper: the plugin as one of its classes, null without a plugin or for another class; original name unknown.
+  template <typename T> T *unknown009() const { return unknown18 != nullptr ? mm::mtl::dynamicCast<T>(unknown18) : nullptr; }
+
   ui::UIObjectPlugin *unknown18;            // Inferred role: plugin; original member name unknown.
   u32 unknown20;                            // Inferred role: flags; original member name unknown.
   u32 unknown24;                            // Inferred role: linked object; original member name unknown.
@@ -134,6 +140,12 @@ static_assert(offsetof(GfMenuAdapter, unknown18) == 0x18, "");
 static_assert(offsetof(GfMenuAdapter, unknown24) == 0x24, "");
 static_assert(offsetof(GfMenuAdapter, m_menuRewriteNumber) == 0x28, "");
 static_assert(sizeof(GfMenuAdapter) == 0x30, "");
+
+// Inferred helper: links an adapter to the child of a numbered name; original name unknown.
+inline void unknown193(GfMenuAdapter *adapter, ui::UIObjectAcc &acc, mm::mtl::FixStr<32> &name, const char *format, u32 number) {
+  name.format(format, number);
+  adapter->unknown24 = acc.searchChild(name.c_str());
+}
 
 // Inferred role: receiver of the character data an adapter shows, second base of GfMenuCharDataAdapter (thunk offset 0x30); original type name unknown.
 class unknown140 {

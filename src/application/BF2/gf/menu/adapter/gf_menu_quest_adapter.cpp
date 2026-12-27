@@ -7,6 +7,7 @@
 #include "gf/data/gf_object_type.h"
 #include "gf/game/quest/gf_quest_info.h"
 #include "gf/game/quest/gf_quest_manager.h"
+#include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
@@ -14,7 +15,6 @@
 #include "gf/menu/gf_menu_reference_number.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_mtl/fixed_vector.h"
-#include "mm_mtl/rtti.h"
 #include "ui/plugin/ui_object_disp_plugin.h"
 #include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/plugin/ui_object_text_plugin.h"
@@ -209,7 +209,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
       u32 max;
       isDisp = getParamNumber(m_questID, unknown34, number, max);
       if (isDisp) {
-        ui::UIObjectNumberPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18) : nullptr;
+        ui::UIObjectNumberPlugin *plugin = unknown009<ui::UIObjectNumberPlugin>();
         if (plugin != nullptr) {
           plugin->setMax(max);
           plugin->setNumber(number);
@@ -221,7 +221,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
       u32 icon;
       isDisp = getParamIcon(m_questID, unknown34, icon);
       if (isDisp) {
-        ui::UIObjectNumberPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18) : nullptr;
+        ui::UIObjectNumberPlugin *plugin = unknown009<ui::UIObjectNumberPlugin>();
         if (plugin != nullptr) {
           plugin->setNumber(icon);
         }
@@ -233,7 +233,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
       const char *color;
       isDisp = getParamTextColor(m_questID, unknown34, &text, &color);
       if (isDisp) {
-        ui::UIObjectTextPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectTextPlugin>(unknown18) : nullptr;
+        ui::UIObjectTextPlugin *plugin = unknown009<ui::UIObjectTextPlugin>();
         if (plugin != nullptr) {
           plugin->setText(ui::UIStr(text, false));
         }
@@ -243,7 +243,7 @@ void GfMenuQuestAdapter::update(const fw::UpdateInfo &info) {
     case unknown001_4: {
       isDisp = getParamRewardText(m_questID, unknown34, unknown40);
       if (isDisp) {
-        ui::UIObjectTextPlugin *plugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectTextPlugin>(unknown18) : nullptr;
+        ui::UIObjectTextPlugin *plugin = unknown009<ui::UIObjectTextPlugin>();
         if (plugin != nullptr) {
           plugin->setText(ui::UIStr(unknown40.c_str(), false));
         }
@@ -346,7 +346,7 @@ bool GfMenuQuestAdapter::getParamNumber(QuestID quest, u32 type, u32 &number, u3
     if (index < 0) {
       return false;
     }
-    if (index >= sizeof(unknown006) / sizeof(unknown006[0])) {
+    if (index >= ARRAY_COUNT(unknown006)) {
       return false;
     }
     u32 value;
@@ -541,6 +541,36 @@ bool GfMenuQuestAdapter::getParamRewardText(QuestID quest, u32 type, mm::mtl::Fi
     }
   }
   return result;
+}
+
+bool GfMenuQuestAdapter::getParamDisp(QuestID quest, u32 type) {
+  if (quest.empty()) {
+    return false;
+  }
+  switch (type) {
+  case unknown002_53: {
+    QuestID progress = GfQuestInfo::getProgressQuest(quest);
+    if (GfQuestInfo::getQuestTaskWeatherInfo(QuestTaskParam(progress, unknown98, TASK_STATE_UNKNOWN_0)) != -1) {
+      return true;
+    }
+    if (GfQuestInfo::getQuestTaskTimeInfo(QuestTaskParam(progress, unknown98, TASK_STATE_UNKNOWN_0)) != -1) {
+      return true;
+    }
+    mm::mtl::FixedVector<u16, 32> characters;
+    if (GfQuestUtil::getNeedCharacterByQuestTask(characters, quest, 0) && !characters.empty()) {
+      return true;
+    }
+    return false;
+  }
+  case unknown002_54:
+    return GfQuestTask::isCompleteFlag(QuestTaskParam(GfQuestInfo::getProgressQuest(quest), unknown98, TASK_STATE_UNKNOWN_0));
+  case unknown002_55:
+    return GfQuestInfo::isQuestFin(quest);
+  case unknown002_56:
+    return GfQuestManager::getCurrentQuest(QTYPE_UNKNOWN_0) == quest;
+  default:
+    return false;
+  }
 }
 
 bool GfMenuQuestAdapter::getQuestText(QuestID quest, u32 line, const char **text) {

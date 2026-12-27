@@ -2,19 +2,23 @@
 
 #include <math.h>
 
+#include "event/cam_free.h"
 #include "event/cam_hands.h"
 #include "event/cam_manager.h"
 #include "event/cam_motion.h"
 #include "event/cam_obj.h"
-#include "event/data_manager.h"
 #include "event/debug_manager.h"
 #include "event/frame_manager.h"
+#include "event/manager.h"
 #include "event/object_manager.h"
 #include "event/object_util.h"
 #include "event/seq_info.h"
 #include "event/seq_manager.h"
 #include "ml/dev_graph.h"
+#include "ml/scn.h"
+#include "ml/scn_cam_util.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/singleton.h"
 
 namespace event {
@@ -47,6 +51,49 @@ void ObjectCamera::update() {
   if (unknown70 == 0 && mm::mtl::Singleton<DebugManager>::getPtr()->isSyncFreeCam() && mm::mtl::Singleton<CamManager>::getPtr()->isFreeCam()) {
     updateSyncFreeCam();
   }
+}
+
+void ObjectCamera::updateSyncFreeCam() {
+  CamFree *freeCam = mm::mtl::Singleton<CamManager>::getPtr()->getFreeCam();
+  {
+    PosAxis axis = unknowna0[0];
+    mm::Vec3 pos = axis.calcOrigMatInv().unknown023(freeCam->getPos());
+    axis.set(axis.getAxis(), pos);
+    m_posAxis = axis;
+    unknowna0[0] = axis;
+    m_camObj->getHands()->insertAnmPos(0, axis);
+  }
+  u32 type = m_tarAxis.getAxis();
+  if (type < TarAxis::AXIS_UNKNOWN_4) {
+    TarAxis axis = unknown2d0[0];
+    mm::Vec3 pos = axis.calcOrigMatInv().unknown023(freeCam->getTarget());
+    axis.set(axis.getAxis(), pos);
+    m_tarAxis = axis;
+    unknown2d0[0] = axis;
+    m_camObj->getHands()->insertAnmTar(0, axis);
+  } else if (type < TarAxis::AXIS_UNKNOWN_6) {
+    TarAxis axis = m_tarAxis;
+    mm::Vec3 eye = unknowna0[0].calcPos();
+    mm::Vec3 delta = freeCam->getTarget() - eye;
+    mm::Vec3 local = unknown2d0[0].calcOrigMatInv().unknown026(delta);
+    axis.getTar().y = -atan2f(local.x, -local.z);
+    axis.getTar().x = atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z));
+    m_tarAxis = axis;
+    unknown2d0[0] = axis;
+    m_camObj->getHands()->insertAnmTar(0, axis);
+  } else if (type < mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() + TarAxis::AXIS_UNKNOWN_6) {
+    TarAxis axis = unknown2d0[0];
+    mm::Vec3 pos = axis.calcOrigMatInv().unknown023(freeCam->getTarget());
+    axis.set(axis.getAxis(), pos);
+    m_tarAxis = axis;
+    unknown2d0[0] = axis;
+    m_camObj->getHands()->insertAnmTar(0, axis);
+  }
+  // Single-use locals: the game reads each value before the camera object (1.0.0: 0x71001146a4); written as arguments the loads swap (2 wrong targets, 5 rows).
+  f32 fov = freeCam->getFov();
+  m_camObj->getHands()->insertAnmFov(0, fov);
+  f32 rotZ = freeCam->getRoll();
+  m_camObj->getHands()->insertAnmRotZ(0, rotZ);
 }
 
 void ObjectCamera::playMotion(const char *name, const mm::Vec3 &offset) { m_camObj->activateMotion()->play(name, offset); }
@@ -132,23 +179,78 @@ mm::Vec3 ObjectCamera::calcRot() const {
   return rot;
 }
 
-// 0x71001158c4, 108 instructions. The point is transformed by the products written out: through DataManager::unknown001 (as ObjectChara::OnManiSetPos does)
-// the two integer copies of the position come before the first product and the registers of x and y swap (ldp w21, w22 against the game's ldp w22, w21).
+// Inferred helper: translation matrix of a key position; original name unknown. Evidence: inlined in ObjectCamera::OnManiStartPos and OnManiStartTar (1.0.0: 0x710011515c, 0x7100115a7c).
+static mm::Mat44 unknown037(const mm::Vec3 &pos) {
+  mm::Mat44 mat;
+  mat.unknown007(pos);
+  return mat;
+}
+
+bool ObjectCamera::OnManiStartPos(IManiCallback::StartParam &param) {
+  if (mm::mtl::Singleton<SeqManager>::getPtr()->unknown001().unknown54 >= 3) {
+    return false;
+  }
+  {
+    mm::Vec3 screen;
+    mm::Vec3 position = m_camObj->getPos();
+    if (!ml::ScnCamUtil::getScreenPos(screen, Manager::sys()->getScn()->getCam(-1), position)) {
+      return false;
+    }
+  }
+  if (unknowna0.size() <= unknown4e0) {
+    unknown4e0 = unknowna0.size() - 1;
+  }
+  mm::Mat44 original = unknowna0[unknown4e0].calcOrigMat();
+  mm::Mat44 inverse;
+  inverse.unknown014(original);
+  mm::Mat44 current = unknown037(unknowna0[unknown4e0].getPos());
+  mm::Mat44 relative = current * inverse;
+  param.unknown00 = original;
+  param.unknown40 = relative;
+  return true;
+}
+
+// 0x71001158c4, 108 instructions.
 void ObjectCamera::OnManiSetPos(IManiCallback::SetParam &param) {
   if (mm::mtl::Singleton<SeqManager>::getPtr()->unknown001().unknown54 < 3) {
     mm::Vec3 pos = param.matrix.unknown004();
     PosAxis axis = unknowna0[unknown4e0];
     mm::Mat44 inverse = axis.calcOrigMatInv();
-    f32 x = pos.x * inverse.rows[0][0] + pos.y * inverse.rows[1][0] + pos.z * inverse.rows[2][0] + inverse.rows[3][0];
-    f32 y = pos.x * inverse.rows[0][1] + pos.y * inverse.rows[1][1] + pos.z * inverse.rows[2][1] + inverse.rows[3][1];
-    f32 z = pos.x * inverse.rows[0][2] + pos.y * inverse.rows[1][2] + pos.z * inverse.rows[2][2] + inverse.rows[3][2];
-    axis.set(axis.getAxis(), x, y, z);
+    mm::Vec3 point = inverse.unknown023(pos);
+    axis.set(axis.getAxis(), point.x, point.y, point.z);
     if (unknown4e0 == 0) {
       m_posAxis = axis;
     }
     unknowna0[unknown4e0] = axis;
     m_camObj->getHands()->insertAnmPos(unknown4e0, axis);
   }
+}
+
+bool ObjectCamera::OnManiStartTar(IManiCallback::StartParam &param) {
+  if (mm::mtl::Singleton<SeqManager>::getPtr()->unknown001().unknown54 >= 3) {
+    return false;
+  }
+  {
+    mm::Vec3 screen;
+    mm::Vec3 target = m_camObj->getTarget();
+    if (!ml::ScnCamUtil::getScreenPos(screen, Manager::sys()->getScn()->getCam(-1), target)) {
+      return false;
+    }
+  }
+  if (unknowna0.size() <= unknown4e0) {
+    unknown4e0 = static_cast<u32>(unknowna0.size()) - 1;
+  }
+  if (unknown2d0.size() <= unknown4e4) {
+    unknown4e4 = static_cast<u32>(unknown2d0.size()) - 1;
+  }
+  mm::Mat44 original = unknown2d0[unknown4e4].calcOrigMat();
+  mm::Mat44 inverse;
+  inverse.unknown014(original);
+  mm::Mat44 current = unknown037(unknown2d0[unknown4e4].calcTar(unknowna0[unknown4e0].calcPos()));
+  mm::Mat44 relative = current * inverse;
+  param.unknown00 = original;
+  param.unknown40 = relative;
+  return true;
 }
 
 // Inline under its own name so that, as in the game, no out-of-line copy exists: the three branches of OnManiSetTar (0x7100116508) end with this block. Written out in each branch it is 374
@@ -162,7 +264,7 @@ inline void ObjectCamera::unknown001(const TarAxis &axis) {
 }
 
 // 0x7100116508, 374 instructions; the shape of ObjectChara::OnManiSetTar (object_chara.cpp) with the axes read from the keys. Measured forms:
-// - The inverse of the two matrix branches goes through DataManager::unknown004, a by-value matrix: the game keeps one frame slot per branch (sp+0, sp+0x90) where a named local matrix shares a
+// - The inverse of the two matrix branches goes through the temporary of calcOrigMatInv: the game keeps one frame slot per branch (sp+0, sp+0x90) where a named local matrix shares a
 //   slot and the two branches are merged (316 instructions, frame 0xe0 against 0x160).
 // - `eye` is a local of the angle branch: the temporary of calcPos is the game's own 16 byte slot (sp+0x80); written as `pos - ....calcPos()` it shares the slot of the matrix (frame 0x150).
 void ObjectCamera::OnManiSetTar(IManiCallback::SetParam &param) {
@@ -172,7 +274,7 @@ void ObjectCamera::OnManiSetTar(IManiCallback::SetParam &param) {
     if (type < TarAxis::AXIS_UNKNOWN_4) {
       mm::Vec3 pos = param.matrix.unknown004();
       axis = unknown2d0[unknown4e4];
-      pos = DataManager::unknown004(axis.calcOrigMatInv(), pos);
+      pos = axis.calcOrigMatInv().unknown023(pos);
       axis.set(axis.getAxis(), pos);
       unknown001(axis);
     } else if (type < TarAxis::AXIS_UNKNOWN_6) {
@@ -181,16 +283,14 @@ void ObjectCamera::OnManiSetTar(IManiCallback::SetParam &param) {
       mm::Vec3 eye = unknowna0[unknown4e0].calcPos();
       pos = pos - eye;
       mm::Mat44 mat = unknown2d0[unknown4e4].calcOrigMatInv();
-      f32 x = mat.rows[0][0] * pos.x + mat.rows[1][0] * pos.y + mat.rows[2][0] * pos.z;
-      f32 y = mat.rows[0][1] * pos.x + mat.rows[1][1] * pos.y + mat.rows[2][1] * pos.z;
-      f32 z = mat.rows[0][2] * pos.x + mat.rows[1][2] * pos.y + mat.rows[2][2] * pos.z;
-      axis.getTar().y = -atan2f(x, -z);
-      axis.getTar().x = atan2f(y, sqrtf(x * x + z * z));
+      mm::Vec3 local = mm::unknown019(mat, pos);
+      axis.getTar().y = -atan2f(local.x, -local.z);
+      axis.getTar().x = atan2f(local.y, local.unknown008());
       unknown001(axis);
     } else if (type < mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() + TarAxis::AXIS_UNKNOWN_6) {
       mm::Vec3 pos = param.matrix.unknown004();
       axis = unknown2d0[unknown4e4];
-      pos = DataManager::unknown004(axis.calcOrigMatInv(), pos);
+      pos = axis.calcOrigMatInv().unknown023(pos);
       axis.set(axis.getAxis(), pos);
       unknown001(axis);
     }

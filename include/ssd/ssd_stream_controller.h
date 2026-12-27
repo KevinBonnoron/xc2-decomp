@@ -14,10 +14,14 @@ enum Result : long;
 
 class StreamController : public List<StreamController>::Node {
 public:
+  StreamController();
   ~StreamController();
   s64 ResetStream();
+  s64 InitStream(WaveSource *source, u64 bufferSize, u64 size);
   void Execution();
   void ExecOpenStream();
+  void ExecOpusDecode();
+  bool decodeFrames(StreamBuffer &buffer, nn::codec::OpusDecoder &decoder, u8 *&output, int &frame, size_t frameSize, u64 remain);
   void ExecReadStream(Result (StreamBuffer::*read)(const void *data, u64 size, bool mark));
   int OutData(u8 *buffer, u64 size, u64 *outSize, bool *isMark);
   u32 SampleToPosition(int sample);
@@ -32,21 +36,29 @@ public:
   u64 SizeToReadPosition(u64 size);
   u32 PlayTimeToPosition(f32 time);
 
+  // Inferred role: loop counters; original type name unknown.
+  struct unknown001 {
+    int unknown00; // Inferred role: loop count; original member name unknown.
+    int unknown04; // Inferred role: remain loop count; original member name unknown.
+  };
+
+  static int idCounter_;
+
   WaveSource m_waveSource; // Inferred role: wave source; original member name unknown.
   int unknowne8;           // Inferred role: stream id; original member name unknown.
   bool unknownec;          // Inferred role: stream thread registered; original member name unknown.
-  u8 _ed[0xee - 0xed];
-  bool unknownee; // Inferred role: close request; original member name unknown.
-  bool unknownef; // Inferred role: initialized; original member name unknown.
-  bool unknownf0; // Inferred role: open; original member name unknown.
-  bool unknownf1; // Inferred role: set position done; original member name unknown.
-  bool unknownf2; // Inferred role: loop enabled; original member name unknown.
-  bool unknownf3; // Inferred role: end of data read; original member name unknown.
-  bool unknownf4; // Inferred role: end of data reached; original member name unknown.
-  bool unknownf5; // Inferred role: keep open; original member name unknown.
-  bool unknownf6; // Inferred role: set position request; original member name unknown.
-  bool unknownf7; // Inferred role: set position pending; original member name unknown.
-  u32 unknownf8;  // Inferred role: state; original member name unknown.
+  bool unknowned;          // Inferred role: cleared by the constructor together with its neighbours (one 4-byte store); original member name unknown.
+  bool unknownee;          // Inferred role: close request; original member name unknown.
+  bool unknownef;          // Inferred role: initialized; original member name unknown.
+  bool unknownf0;          // Inferred role: open; original member name unknown.
+  bool unknownf1;          // Inferred role: set position done; original member name unknown.
+  bool unknownf2;          // Inferred role: loop enabled; original member name unknown.
+  bool unknownf3;          // Inferred role: end of data read; original member name unknown.
+  bool unknownf4;          // Inferred role: end of data reached; original member name unknown.
+  bool unknownf5;          // Inferred role: keep open; original member name unknown.
+  bool unknownf6;          // Inferred role: set position request; original member name unknown.
+  bool unknownf7;          // Inferred role: set position pending; original member name unknown.
+  u32 unknownf8;           // Inferred role: state; original member name unknown.
   u8 _fc[0x100 - 0xfc];
   FileStream m_fileStream;                                                   // Inferred role: file stream; original member name unknown.
   Result (StreamBuffer::*unknown138)(const void *data, u64 size, bool mark); // Inferred role: pending read function; original member name unknown.
@@ -63,18 +75,19 @@ public:
   int unknown1ec;                                                            // Inferred role: stream decode info first value; original member name unknown.
   u32 unknown1f0;                                                            // Inferred role: opus decode state; original member name unknown.
   u8 _1f4[0x1f8 - 0x1f4];
-  void *unknown1f8; // Inferred role: allocated buffer; original member name unknown.
-  u8 _200[0x208 - 0x200];
-  u64 unknown208; // Inferred role: read position; original member name unknown.
-  u64 unknown210; // Inferred role: data offset in the file; original member name unknown.
-  u64 unknown218; // Inferred role: file position; original member name unknown.
-  u8 _220[0x228 - 0x220];
-  u64 unknown228; // Inferred role: loop start position; original member name unknown.
-  u64 unknown230; // Inferred role: loop end position; original member name unknown.
-  u8 _238[0x248 - 0x238];
-  int unknown248; // Inferred role: frame count; original member name unknown.
-  int unknown24c; // Inferred role: loop count; original member name unknown.
-  int unknown250; // Inferred role: remain loop count; original member name unknown.
+  void *unknown1f8;      // Inferred role: allocated buffer; original member name unknown.
+  u64 unknown200;        // Inferred role: size given to InitStream; original member name unknown.
+  u64 unknown208;        // Inferred role: read position; original member name unknown.
+  u64 unknown210;        // Inferred role: data offset in the file; original member name unknown.
+  u64 unknown218;        // Inferred role: file position; original member name unknown.
+  u64 unknown220;        // Inferred role: data size in the file; original member name unknown.
+  u64 unknown228;        // Inferred role: loop start position; original member name unknown.
+  u64 unknown230;        // Inferred role: loop end position; original member name unknown.
+  u64 unknown238;        // Inferred role: end position of the last frame; original member name unknown.
+  int unknown240;        // Inferred role: loop start frame; original member name unknown.
+  int unknown244;        // Inferred role: loop end frame; original member name unknown.
+  int unknown248;        // Inferred role: frame count; original member name unknown.
+  unknown001 unknown24c; // Inferred role: loop count and remain loop count, cleared as one 64-bit store by the constructor (0x710099f154); original member name unknown.
   u8 _254[0x258 - 0x254];
   MemoryBuffer m_memoryBuffer; // Inferred role: read buffer; original member name unknown.
 };
@@ -103,6 +116,6 @@ static_assert(offsetof(StreamController, unknown1e0) == 0x1e0, "");
 static_assert(offsetof(StreamController, unknown208) == 0x208, "");
 static_assert(offsetof(StreamController, unknown218) == 0x218, "");
 static_assert(offsetof(StreamController, unknown248) == 0x248, "");
-static_assert(offsetof(StreamController, unknown250) == 0x250, "");
+static_assert(offsetof(StreamController::unknown001, unknown04) == 0x4, "");
 
 } // namespace ssd

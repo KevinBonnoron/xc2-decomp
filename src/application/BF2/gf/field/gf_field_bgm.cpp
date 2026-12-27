@@ -65,7 +65,7 @@ const char *s_szBgmPath = "/bgm/";
 static const u16 unknown001[] = {2, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 45, 46, 47, 48};
 
 bool isFieldBgmList(u32 id) {
-  for (u32 i = 0; i < sizeof(unknown001) / sizeof(unknown001[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown001); i++) {
     if (unknown001[i] == id) {
       return true;
     }
@@ -259,12 +259,14 @@ void BgmTrack::setPause(bool pause) {
   }
 }
 
+// Its own loop: through unknown003 the two inlined copies of GfFieldBgm::getCurrentPlayBgmTrack do not match.
 f32 BgmTrack::getVolume() const {
-  const BGMCOND *cond = unknown003();
-  if (cond == nullptr) {
-    return 0.0f;
+  for (const BGMCOND &cond : unknown08) {
+    if (cond.m_soundHandle.isValid()) {
+      return cond.unknown00;
+    }
   }
-  return cond->unknown00;
+  return 0.0f;
 }
 
 void BgmTrack::play(u32 bgmCondID) {
@@ -390,11 +392,7 @@ bool BgmTrack::isEnablePlayBgmData(const BGMCOND &cond) const {
 
 void BgmTrack::streamVolume(const BGMCOND &cond) {
   unknown614 = cond.unknown00 * unknown610 * unknown618;
-  if (unknown614 < 0.0f) {
-    unknown614 = 0.0f;
-  } else if (unknown614 > 1.0f) {
-    unknown614 = 1.0f;
-  }
+  mm::clampRef(unknown614, 0.0f, 1.0f);
   if (cond.m_soundHandle.isValid() && GfSound::get() != nullptr) {
     GfSound::get()->setVolume(cond.m_soundHandle, unknown614, 0.0f);
   }
@@ -598,6 +596,43 @@ bool BgmTrack::makePlayFileName(mm::mtl::FixStr<64> &name) const {
   return false;
 }
 
+void BgmTrack::streamPlay(BGMCOND &cond) {
+  GfSound *sound = GfSound::get();
+  if (sound == nullptr || cond.unknown10) {
+    return;
+  }
+  if (cond.unknown14.empty()) {
+    mm::mtl::FixStr<64> name;
+    u32 bgmID;
+    if (makeBgmFile(name, bgmID, m_bgmCondID, cond.unknown58)) {
+      for (BGMCOND &other : unknown08) {
+        if (cond.unknown58 != other.unknown58 && bgmID == other.unknown0c && other.m_soundHandle.isValid()) {
+          cond.copyPlayInfo(other);
+          other.clear();
+        }
+      }
+      if (!cond.m_soundHandle.isValid()) {
+        cond.m_soundHandle = sound->playBgm(name.c_str(), getVolume(), false, -1, static_cast<fw::SoundCategory>(m_categoryApply));
+        if (cond.m_soundHandle.isValid()) {
+          cond.unknown0c = bgmID;
+        }
+      }
+    }
+  } else if (!cond.isSilentPlay()) {
+    cond.m_soundHandle = sound->playBgm(cond.unknown14.c_str(), getVolume(), false, -1, static_cast<fw::SoundCategory>(m_categoryApply));
+    if (cond.m_soundHandle.isValid() && unknown61c > 0.0f) {
+      sound->setPlayTime(cond.m_soundHandle, unknown61c);
+    }
+    if (cond.isSilentPlay()) {
+      cond.unknown11 = 1;
+    }
+  }
+  if (cond.isInvalidPlay() && !cond.isSilentPlay()) {
+    cond.unknown10 = 1;
+    cond.unknown00 = 0.0f;
+  }
+}
+
 void BgmTrack::update(const fw::UpdateInfo &info) {
   calcMultiplyVolume(info);
   bool isPlay = false;
@@ -677,6 +712,19 @@ u32 GfFieldBgm::getRscFieldBgmID() const {
 }
 
 u32 GfFieldBgm::getRscBossBattleBgmID() const { return m_rscBossBattleBgmID; }
+
+BgmTrack *GfFieldBgm::getCurrentPlayBgmTrack() {
+  BgmTrack *result = nullptr;
+  f32 maxVolume = 0.0f;
+  for (BgmTrack *&track : unknown08) {
+    if (!track->isPlaying() || maxVolume >= track->getVolume()) {
+      continue;
+    }
+    result = track;
+    maxVolume = track->getVolume();
+  }
+  return result;
+}
 
 void GfFieldBgm::setRscBattleBgmID(u32 id) {
   if (id == 0) {

@@ -338,10 +338,7 @@ void GfComBehaviorGmk::setActivateCollison(bool isActivate) {
 fw::ColiMoveObject *GfComBehaviorGmk::getColiObject() const {
   GfComCollider *collider = unknown08->getComponent<GfComCollider>();
   if (collider != nullptr && !collider->unknown18.empty()) {
-    fw::ColiObject *coli = collider->unknown18[0];
-    if (coli != nullptr) {
-      return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
-    }
+    return collider->unknown002();
   }
 
   return nullptr;

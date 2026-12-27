@@ -69,6 +69,15 @@ void LayerFontResObj::getFontUvParms(f32 &u, f32 &v, f32 &w, f32 &h, u16 index) 
   h = unknown6c;
 }
 
+void LayerFontResObj::getFontUvParms(f32 &u, f32 &v, f32 &w, f32 &h, const LyrFontInfoData *info, u16 index) const {
+  u32 row = index / unknown58->unknown10;
+  u32 column = index % unknown58->unknown10;
+  u = (column + 1 + unknown58->unknown08 * column + info->unknown02) / static_cast<f32>(unknown58->unknown00);
+  v = (row + unknown58->unknown0c * row + 1) / static_cast<f32>(unknown58->unknown04);
+  w = info->unknown03 / static_cast<f32>(unknown58->unknown00);
+  h = unknown6c;
+}
+
 void LayerFontResObj::setFontData(const void *data) {
   const u8 *bytes = static_cast<const u8 *>(data);
   unknown30 = data;

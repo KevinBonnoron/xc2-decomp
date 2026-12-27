@@ -2,6 +2,8 @@
 
 #include "nn/fs.h"
 #include "nn/result.h"
+#include "ssd/ssd_allocator.h"
+#include "ssd/ssd_buffer.h"
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_file_stream.h"
 #include "ssd/ssd_text.h"
@@ -15,6 +17,35 @@ FileStream::FileStream() : unknown20(0), unknown28(0), unknown30() {}
 void FileStream::Initialize() {}
 
 void FileStream::Finalize() {}
+
+long FileStream::Load(const TextRef &path, MemoryBlock *block, u64 *outSize, u64 alignment) {
+  FileStream stream;
+  long result = stream.Open(path, OPEN_MODE_READ);
+  if (result >= 0) {
+    u64 size = stream.unknown001();
+    u64 allocSize = size;
+    if (alignment != 0) {
+      allocSize = (size + alignment - 1) & -alignment;
+    }
+    Allocator::Block *buffer = SoundMemory::allocator_->NewBufferImpl(allocSize, 1, alignment);
+    u8 *data = nullptr;
+    if (buffer != nullptr) {
+      data = static_cast<u8 *>(buffer->unknown08);
+    }
+    stream.Read(size, data, nullptr);
+    stream.Close();
+    if (alignment != 0) {
+      ClearMemory8(data + size, allocSize - size);
+    }
+    block->unknown00 = data;
+    block->unknown08 = allocSize;
+    result = 0;
+    if (outSize != nullptr) {
+      *outSize = size;
+    }
+  }
+  return result;
+}
 
 long FileStream::Delete(const TextRef &path) { return 0; }
 

@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_list_head.h"
 #include "types.h"
 
 namespace ml {
@@ -18,12 +19,9 @@ public:
   void releaseSamplerObj(DrResMdoSampler *sampler);
   void releaseSamplerSeamObj(DrResMdoSampler *sampler);
 
-  DrResMdoSampler *unknown00; // Inferred role: first sampler; original member name unknown.
-  DrResMdoSampler *unknown08; // Inferred role: last sampler; original member name unknown.
-  DrMan *m_drMan;             // Inferred role: dr man; original member name unknown.
+  unknown198<DrResMdoSampler> unknown00; // Inferred role: samplers; original member name unknown.
+  DrMan *m_drMan;                        // Inferred role: dr man; original member name unknown.
 };
-
-static_assert(offsetof(DrMdoSamplerMan, unknown08) == 0x08, "");
 static_assert(offsetof(DrMdoSamplerMan, m_drMan) == 0x10, "");
 
 } // namespace ml

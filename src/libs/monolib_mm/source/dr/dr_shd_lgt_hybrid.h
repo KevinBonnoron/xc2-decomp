@@ -23,6 +23,7 @@ public:
   void render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) override;
   void debugRender() override;
 
+  DrMan *m_drMan;                             // Inferred role: dr man; original member name unknown.
   DrShdLgtClustered *m_drShdLgtClustered;     // Inferred role: clustered; original member name unknown.
   DrShdLgtTileBasedDr *m_drShdLgtTileBasedDr; // Inferred role: tile based dr; original member name unknown.
 };

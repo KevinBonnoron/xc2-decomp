@@ -14,6 +14,10 @@ namespace ml {
 class DrGpuCheckBase;
 } // namespace ml
 
+namespace mm {
+struct Mat33;
+} // namespace mm
+
 namespace ptlib {
 
 struct DrDrawWorkInfoEF;
@@ -264,6 +268,7 @@ public:
   void emitter_set_param_sub(EmitterParam *param);
   void emitter_set_param_sub_pos_only(EmitterParam *param);
   static ParticleObj *move_type1_sort(ParticleObj **table, EmitterObj *emitter);
+  static bool tryInverseMat33(const mm::Mat33 &matrix, mm::Mat33 &result);
   void emitter_set_param_sub_pos_only2(EmitterParam *param);
   void emitter_alloc01_set_move(FxHeader *header, EmitterArg *arg);
   int getParentParticleState() const;
@@ -335,7 +340,9 @@ public:
   u32 unknown264;       // Inferred role: handle; original member name unknown.
   u32 unknown268;       // Inferred role: random seed; original member name unknown.
   u16 unknown26c_0 : 1; // Inferred role: updated even when its speed is zero; original member name unknown.
-  u16 _26c_1 : 3;
+  u16 _26c_1 : 1;
+  u16 unknown26c_2 : 1; // Inferred role: passed as the option of a child emitter; original member name unknown.
+  u16 _26c_3 : 1;
   u16 unknown26c_4 : 1; // Inferred role: dead; original member name unknown.
   u16 _26c_5 : 11;
   u8 _26e[0x274 - 0x26e];
@@ -344,7 +351,8 @@ public:
   u16 unknown27a; // Inferred role: compute particle offset; original member name unknown.
   u16 unknown27c; // Inferred role: compute particle count; original member name unknown.
   u16 unknown27e; // Inferred role: compute block offset; original member name unknown.
-  u8 _280[0x2b8 - 0x280];
+  f32 unknown280; // Inferred role: keyframe start time span, used when above 1.0; original member name unknown.
+  u8 _284[0x2b8 - 0x284];
   f32 *unknown2b8[11]; // Inferred role: loop start key of each keyframe channel; original member name unknown.
   // Evidence: name from the assertion string "m_pGpuCheck == nullptr" in emitter_alloc01; vtable +0x10 (release) and +0x18 (isRender) called in emitter_free_core and isRenderCheck.
   ml::DrGpuCheckBase *m_pGpuCheck;
@@ -384,6 +392,7 @@ static_assert(offsetof(EmitterObj, unknown274) == 0x274, "");
 static_assert(offsetof(EmitterObj, unknown27a) == 0x27a, "");
 static_assert(offsetof(EmitterObj, unknown27c) == 0x27c, "");
 static_assert(offsetof(EmitterObj, unknown27e) == 0x27e, "");
+static_assert(offsetof(EmitterObj, unknown280) == 0x280, "");
 static_assert(offsetof(EmitterObj, m_pGpuCheck) == 0x310, "");
 static_assert(offsetof(EmitterObj, unknown318) == 0x318, "");
 static_assert(offsetof(EmitterObj, unknown31c) == 0x31c, "");

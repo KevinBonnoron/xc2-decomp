@@ -5,9 +5,13 @@
 
 #include "bdat.h"
 #include "framework/resource/common_resource.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_map.h"
 #include "gf/field/gf_field_gimmick.h"
 #include "gf/field/gf_gmk_locator.h"
 #include "gf/field/gf_gmk_locator_atlas.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_fullscreen.h"
@@ -275,6 +279,86 @@ void GfMenuMapInfo::postUpdate(const fw::UpdateInfo &) {
             info->unknown80[unknown004[i].unknown04].push_back(icon);
           }
         }
+      }
+    }
+  }
+}
+
+void GfMenuMapInfo::setCurrentMap(u32 map) {
+  GfMenuMapInfo *info = get();
+  if (info == nullptr) {
+    return;
+  }
+  int previous = info->unknown60;
+  const char *name = GfDataMap::getMapResourceNameByMapID(map);
+  info->unknown7c = map;
+  int index = getMapInfoIndex(name);
+  if (index != previous) {
+    info->unknown60 = index;
+    info->unknown64 = -1;
+    if (info->unknown38.capacity() != 0) {
+      for (u32 i = 0; i < info->unknown38.size(); i++) {
+        if (info->unknown38[i].unknown00 != nullptr) {
+          info->unknown38[i].unknown00->release();
+          info->unknown38[i].unknown00 = nullptr;
+        }
+      }
+      info->unknown38.destroy();
+    }
+    if (info->unknown60 != -1) {
+      u8 *bdat = GfDataBdat::getFP(BDAT_MNU_MAP_INFO);
+      int top = Bdat::getIdTop(bdat);
+      u32 areaCount = getMapAreaCount(info->unknown60);
+      mm::mtl::FixStr<128> path;
+      info->unknown38.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+      info->unknown38.reserve(areaCount);
+      for (u32 i = 0; i < areaCount; i++) {
+        MapAreaInfo area;
+        if (getMapArea(info->unknown60, i, area)) {
+          path.format("/menu/minimap/%s_map.seg", area.unknown00);
+          mm::mtl::unknown002(path);
+          fw::CommonResource *resource = fw::CommonResource::request(getAllocator(ALLOCATOR_UNKNOWN_0), path.c_str(), 10, false);
+          if (resource != nullptr) {
+            SegInfo seg;
+            seg.unknown00 = resource;
+            seg.unknown08 = 0xffff;
+            seg.unknown0a = false;
+            seg.unknown10 = 0;
+            seg.unknown14 = 0;
+            const char *secondName = nullptr;
+            for (int j = 0; j < Bdat::getIdCount(bdat); j++) {
+              int row = top + j;
+              if (strcmp(Bdat::getVal(bdat, "level_name", row).valueString, area.unknown00) == 0) {
+                seg.unknown08 = Bdat::getVal(bdat, "level_priority", row).valueU16;
+                seg.unknown0c = Bdat::getVal(bdat, "condition", row).valueU16;
+                if (seg.unknown0c != 0) {
+                  secondName = Bdat::getVal(bdat, "level_name2", row).valueString;
+                }
+                seg.unknown14 = row;
+              }
+            }
+            if (secondName != nullptr) {
+              for (u32 k = 0; k != areaCount; k++) {
+                if (getMapArea(info->unknown60, k, area) && strcmp(secondName, area.unknown00) == 0) {
+                  seg.unknown10 = k;
+                }
+              }
+            }
+            // Decision 62: for an area no row names, the condition is never written and push_back copies it (w24 is set only at 0x71003c80b0, past the strcmp at 0x71003c807c, and is stored at
+            // 0x71003c81ec). Against 518 instructions, `seg.unknown0c = 0;` before the loop gives 515.
+            info->unknown38.push_back(seg);
+          }
+        }
+      }
+    }
+  }
+  for (u32 i = 0; i < info->unknown38.size(); i++) {
+    if (info->unknown38[i].unknown0c != 0) {
+      bool previousResult = info->unknown38[i].unknown0a;
+      info->unknown38[i].unknown0a = GfGameCond::isGameCond(info->unknown38[i].unknown0c);
+      if (previousResult != info->unknown38[i].unknown0a) {
+        GfMenuObjMinimap2::changeMap();
+        break;
       }
     }
   }

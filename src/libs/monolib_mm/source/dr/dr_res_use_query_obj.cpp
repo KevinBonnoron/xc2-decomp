@@ -10,7 +10,7 @@ DrResUseQueryObj::DrResUseQueryObj() : m_query(nullptr), m_pixel(0) {}
 
 DrResUseQueryObj::~DrResUseQueryObj() {
   if (m_query != nullptr) {
-    m_query->m_drResUseQueryObj = nullptr;
+    m_query->unknown28 = nullptr;
     m_query = nullptr;
   }
 }
@@ -24,14 +24,9 @@ void DrResUseQueryObj::update() {
 }
 
 void DrResUseQueryObj::begin(DrPixlOccQuery *occQuery) {
-  DrResQueryObj *query = m_query;
+  DrResQueryObj *query = occQuery->unknown003(m_query);
   if (query == nullptr) {
-    query = occQuery->createObj();
-    if (query == nullptr) {
-      return;
-    }
-    m_query = query;
-    query->m_drResUseQueryObj = this;
+    return;
   }
   query->unknown38 |= unknown001_1;
   query->m_cGLibOcclusionQuery.beginQuery();

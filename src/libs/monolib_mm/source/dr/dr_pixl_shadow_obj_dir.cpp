@@ -4,7 +4,15 @@
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "grlib/cglib_dbl_uniform_block.h"
+#include "ml/cache_draw.h"
+#include "ml/scn_util.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_mat44_dbl.h"
+#include "mm_math/mm_vec3_dbl.h"
+#include "mm_mtl/fixed_array.h"
 
 namespace ml {
 
@@ -15,6 +23,134 @@ DrPixlShadowObjDir::DrPixlShadowObjDir(DrMan *man) : DrPixlShadowObj(man, 0, 0),
 DrPixlShadowObjDir::~DrPixlShadowObjDir() {
   m_cGLibDblUniformBlock.release();
   delete m_drPixlShadowObj;
+}
+
+void DrPixlShadowObjDir::debugInfo() {
+  DebDraw *debDraw = DebDraw::get(-1);
+  ScnUtil::setPerspective(DrMan::getIns()->unknown68, debDraw, nullptr);
+  debDraw->setCol(mm::Col3(1.0f, 0.0f, 0.0f), 1.0f);
+  mm::Mat44 matrix = unknown60;
+  matrix.unknown012();
+  f32 width = 2.0f / unknowne0.rows[0][0];
+  f32 farDepth = 2.0f / unknowne0.rows[2][2];
+  f32 depths[2] = {0.0f, farDepth};
+  f32 half = width * 0.5f;
+  mm::Vec3 point;
+  bool isZ = m_drMan->unknown120[m_drMan->unknown1c98]->unknown1027;
+  if (isZ) {
+    debDraw->setZComp(true);
+    debDraw->setZWrite(true);
+  } else {
+    debDraw->setZComp(false);
+    debDraw->setZWrite(false);
+  }
+  for (int i = 0; i < 2; i++) {
+    if (isZ) {
+      debDraw->begin(7, 4);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
+      debDraw->add(point);
+      matrix.unknown031(point, mm::Vec3(-half, half, depths[i]));
+      debDraw->add(point);
+      matrix.unknown031(point, mm::Vec3(half, half, depths[i]));
+      debDraw->add(point);
+      matrix.unknown031(point, mm::Vec3(half, -half, depths[i]));
+      debDraw->add(point);
+    } else {
+      debDraw->begin(3, 5);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
+      debDraw->add(point);
+      matrix.unknown031(point, mm::Vec3(-half, half, depths[i]));
+      debDraw->add(point);
+      matrix.unknown031(point, mm::Vec3(half, half, depths[i]));
+      debDraw->add(point);
+      matrix.unknown031(point, mm::Vec3(half, -half, depths[i]));
+      debDraw->add(point);
+      matrix.unknown031(point, mm::Vec3(-half, -half, depths[i]));
+      debDraw->add(point);
+    }
+    debDraw->end();
+  }
+  if (isZ) {
+    debDraw->begin(6, 10);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[1]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[1]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[1]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
+    debDraw->add(point);
+  } else {
+    debDraw->begin(3, 8);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, -half, depths[1]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, -half, depths[1]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(half, half, depths[1]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[0]));
+    debDraw->add(point);
+    matrix.unknown031(point, mm::Vec3(-half, half, depths[1]));
+    debDraw->add(point);
+  }
+  debDraw->end();
+
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  mm::Mat44 projection;
+  projection.unknown022(viewWork->unknown4c4, viewWork->unknown4c0, 0.1f, 200.0f);
+  matrix = unknown2c0;
+  matrix.unknown012();
+  matrix.unknown002(matrix, projection);
+  mm::Mat44d world;
+  for (int row = 0; row < 4; row++) {
+    for (int column = 0; column < 4; column++) {
+      world.values[row * 4 + column] = matrix.rows[row][column];
+    }
+  }
+  world.unknown012();
+  static const mm::Vec3d corners[4] = {mm::Vec3d(-1.0, -1.0, 1.0), mm::Vec3d(1.0, -1.0, 1.0), mm::Vec3d(1.0, 1.0, 1.0), mm::Vec3d(-1.0, 1.0, 1.0)};
+  mm::Vec3 points[4];
+  for (int i = 0; i < 4; i++) {
+    mm::Vec3d position;
+    world.unknown017(position, corners[i]);
+    points[i].x = position.x;
+    points[i].y = position.y;
+    points[i].z = position.z;
+  }
+  unknown2c0.unknown031(point, mm::Vec3(0.0f, 0.0f, 0.0f));
+  if (isZ) {
+    debDraw->begin(6, 5);
+    debDraw->add(point);
+    for (int i = 0; i < 4; i++) {
+      debDraw->add(points[i]);
+    }
+  } else {
+    debDraw->begin(3, 6);
+    debDraw->add(point);
+    for (int i = 0; i < 4; i++) {
+      debDraw->add(points[i]);
+    }
+    debDraw->add(point);
+  }
+  debDraw->end();
 }
 
 bool DrPixlShadowObjDir::dispChk() { return (unknown50 & FLAG_UNKNOWN_1) != 0; }
@@ -35,6 +171,74 @@ bool DrPixlShadowObjDir::clipChk(const mm::Vec3 &position, f32 value, bool flag)
     return m_drMan->m_drCalcMan->m_drCalcViewWork->m_drCalcClipWorkViewPoli.clipLineTest(position, unknown300, value);
   }
   return isClip;
+}
+
+// 0x7100862590: `!(value >= unknown338)` gives the game's b.ls; `value < unknown338` gives b.le (measured, 39 instructions both ways).
+bool DrPixlShadowObjDir::clipAddTypeChk(const mm::Vec3 &position, f32 value) {
+  if ((unknown50 & FLAG_UNKNOWN_3) != 0 && !(value >= unknown338) && m_drCalcClipWorkPlane.clipTypeTest(position, value) != 0) {
+    f32 distance = (position.x * unknown270[0] + position.y * unknown270[1] + position.z * unknown270[2]) + unknown280;
+    if (distance < -value) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool DrPixlShadowObjDir::setAddObjPos(const mm::Vec3 &position, f32 value) {
+  if (value >= unknown338) {
+    return false;
+  }
+  if (m_drCalcClipWorkPlane.clipTypeTest(position, value) == 0) {
+    return false;
+  }
+  f32 distance = (position.x * unknown290[0] + position.y * unknown290[1] + position.z * unknown290[2]) + unknown2a0;
+  f32 high = distance + value;
+  f32 lowest = distance - value;
+  f32 low = !(lowest < 0.1f) ? lowest : 0.1f;
+  if (unknown330 > low) {
+    if (unknown344 != 0) {
+      unknown344 <<= static_cast<s32>(unknown330) - static_cast<s32>(low);
+    }
+    unknown330 = low;
+  }
+  if (unknown334 < high) {
+    unknown334 = high;
+  }
+  f32 base = static_cast<f32>(static_cast<s32>(unknown330));
+  s32 first = static_cast<s32>(low - base);
+  s32 last = static_cast<s32>(high - base);
+  if (last > 31) {
+    last = 31;
+  }
+  for (s32 i = first; i <= last; i++) {
+    unknown344 |= 1 << i;
+  }
+  f32 maxX = position.x + value;
+  if (unknown310.x < maxX) {
+    unknown310.x = maxX;
+  }
+  f32 minX = position.x - value;
+  if (unknown320.x > minX) {
+    unknown320.x = minX;
+  }
+  f32 maxY = position.y + value;
+  if (unknown310.y < maxY) {
+    unknown310.y = maxY;
+  }
+  f32 minY = position.y - value;
+  if (unknown320.y > minY) {
+    unknown320.y = minY;
+  }
+  f32 maxZ = position.z + value;
+  if (unknown310.z < maxZ) {
+    unknown310.z = maxZ;
+  }
+  f32 minZ = position.z - value;
+  if (unknown320.z > minZ) {
+    unknown320.z = minZ;
+  }
+  unknown50 |= FLAG_UNKNOWN_3;
+  return true;
 }
 
 } // namespace ml

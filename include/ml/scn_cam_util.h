@@ -21,6 +21,7 @@ public:
   static bool getScreenPos(mm::Vec3 &screen, const ScnObjCam *cam, const mm::Vec3 &position);
   static void getPerspective(mm::Mat44 &matrix, const ScnObjCam *cam);
   static void getSphereScreenRadius(mm::Sphere &sphere, const ScnObjCam *cam, const mm::Vec3 &position, float radius);
+  static void get3DPan(float &panX, float &panY, const ScnObjCam *cam, const mm::Vec3 &position, float x, float y);
   static bool isDispScreen(const ScnObjCam *cam, const mm::Vec3 &position);
 };
 

@@ -13,6 +13,7 @@ class IAllocator;
 
 namespace anm {
 struct SerialiseArg;
+struct QsTransform;
 
 class UncompressAnimation : public Animation {
 public:
@@ -21,7 +22,7 @@ public:
   void sampleTrucks(f32 time, const Binding &binding, QsTransform *transforms) const override;
   s32 getImplType() const override;
 
-  Array<f32> unknown48; // Inferred role: uncompressed bone values; original member name unknown.
+  Array<QsTransform> unknown48; // Inferred role: transform of each bone; original member name unknown.
 };
 
 static_assert(offsetof(UncompressAnimation, unknown48) == 0x48, "");

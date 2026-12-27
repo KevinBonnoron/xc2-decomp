@@ -1,9 +1,15 @@
 #include "dr/dr_man.h"
+#include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
+#include <math.h>
+#include <sched.h>
 #include <string.h>
 
 #include "cloud/cloud_man.h"
 #include "dr/dr_ap_cache.h"
+#include "dr/dr_ap_cache_nx.h"
+#include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_gpu_cost.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_tex_stream_man.h"
@@ -34,7 +40,9 @@
 #include "dr/dr_mdo_texture_man.h"
 #include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_mdo_zsort.h"
+#include "dr/dr_pixl_deferred.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_mdl_sampler.h"
 #include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_parm.h"
@@ -52,8 +60,11 @@
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_debug.h"
 #include "grlib/cglib_manager.h"
+#include "grlib/cglib_render_target.h"
 #include "grlib/cglib_state.h"
 #include "ml/critical_section.h"
+#include "ml/dev_perf.h"
+#include "ml/ml_mem.h"
 #include "ml/work_cpu.h"
 #include "mtl/mem_manager.h"
 
@@ -68,103 +79,266 @@ DrMan *DrMan::getIns() { return s_pTop; }
 
 DrMan *DrMan::get() { return s_pTop; }
 
+DrMan::DrMan(Scn *scn)
+    : unknown24(0), unknown68(scn), m_drIniSys(nullptr), m_drPixlMan(nullptr), m_drShdMan(nullptr), m_drMdlMan(nullptr), m_drIrrVolMan(nullptr), m_drResFilterData(nullptr),
+      m_drCalcTexStreamMan(nullptr), m_drAPCache(nullptr), m_drCalcGpuCost(nullptr), m_drPixlMemMan(nullptr), unknown658(0) {
+  unknown1c60 = 1;
+  m_seamMapAddPosMode = false;
+  m_glbSpd = 1.0f;
+  m_mdlSpd = 1.0f;
+  unknown1c8c = 1.0f;
+  unknown1c94 = 1;
+  m_gamma = 2.2f;
+  unknown1c98 = 0;
+  unknown1c9c = 0;
+  unknown1ca0 = 0;
+  unknown1cc0 = false;
+  m_autoResetScene = false;
+  unknown1cc3 = 0;
+  m_mdlHeightTexSkip = false;
+  m_heightTexSkip = false;
+  m_seamHeightTexSkip = false;
+  m_seamMapOpenMode = true;
+  m_screenDispOff = false;
+  m_writeZBuffer = false;
+  unknown1d10 = 0.998f;
+  unknown1d18 = nullptr;
+  m_renderSpecMode = static_cast<RenderSpecMode>(0);
+  unknown1d50 = 64.0f;
+  unknown1d54 = 0.0f;
+  unknown1d58 = 0.0f;
+  unknown1d5c = 1.0f;
+  m_dispChara = false;
+  unknown1d61 = false;
+  unknown1d62 = false;
+  unknown1d63 = false;
+  unknown1d64 = false;
+  unknown1d65 = false;
+  unknown1d66 = false;
+  unknown1d67 = false;
+  unknown1d68 = false;
+  unknown1d69 = false;
+  unknown1d6a = false;
+  unknown1d6b = false;
+  unknown1d6c = false;
+  unknown1d6d = 0;
+  unknown1d6e = false;
+  unknown1d6f = false;
+  unknown1d70 = false;
+  m_fogSkip = false;
+  unknown1d72 = 0;
+  unknown1d73 = false;
+  unknown1d74 = 0;
+  unknown1d75 = false;
+  unknown1d76 = true;
+  unknown1d77 = false;
+  unknown1d78 = false;
+  unknown1d79 = 0;
+  unknown1d7a = false;
+  m_mdlDblPause = false;
+  unknown1d7c = false;
+  unknown1d7d = false;
+  unknown1d7e = false;
+  unknown1d7f = 0;
+  m_clip = false;
+  for (int i = 0; i < 5; i++) {
+    unknown1d81[i] = 0;
+  }
+  unknown1d86 = false;
+  unknown1d87 = 1;
+  unknown1d88 = 1;
+  unknown1d89 = 1;
+  unknown1d8a[0] = 0;
+  unknown1d8a[1] = 0;
+  unknown1d8c = false;
+  unknown1d8d = false;
+  unknown1d8e = false;
+  unknown1d8f[0] = 0;
+  unknown1d8f[1] = 0;
+  m_cameraLight = false;
+  unknown1da4 = 1;
+  unknown1da8 = 0;
+  unknown1dbc = 0;
+  unknown1dc0 = 0;
+  unknown1dc4 = 0;
+  unknown1dd7 = 0;
+  unknown1dd8 = 320;
+  unknown1ddc = 2;
+  unknown1de0 = true;
+  unknown1de4 = 4;
+  unknown1de8 = true;
+  m_toonDirLightScale = false;
+  unknown1e0c = 0;
+  unknown1e10 = true;
+  unknown1e11 = true;
+  unknown1c60 = DevPerf::getOperationMode() != 0;
+  unknown1cb8[1] = 1.0f;
+  unknown1cb8[0] = 1.0f;
+  unknown1cb0[1] = 1.0f;
+  unknown1cb0[0] = 1.0f;
+  unknown1ca4[0] = 0.5f;
+  unknown1ca4[1] = 0.5f;
+  m_timerVal = 0.5f;
+  unknown350[0] = 0;
+  unknown350[1] = 0;
+  unknown378[0] = 0;
+  unknown378[1] = 0;
+  unknown3b0 = 0;
+  memset(&unknowna0, 0, sizeof(unknowna0));
+  memset(&unknownc0, 0, sizeof(unknownc0));
+  memset(&unknowne0, 0, sizeof(unknowne0));
+  memset(&unknown100, 0, sizeof(unknown100));
+  for (int i = 0; i < 4; i++) {
+    unknown140[i] = nullptr;
+    unknown160[i] = nullptr;
+  }
+  unknown438[0] = 0;
+  unknown438[1] = 0;
+  memset(unknown440, 0, sizeof(unknown057) * 4);
+  unknown5b8 = &unknown440[0];
+  s_pTop = this;
+  s_nDblIdx = 0;
+  s_nDblMemIdx = 0;
+  s_nDblNowIdx = 0;
+  s_nTriNowIdx = 0;
+  s_nDblStockIdx = 1;
+  memset(unknown1dc8, 0, sizeof(unknown1dc8));
+  {
+    int width;
+    int height;
+    DrAPGxType::getMainScreenSize(width, height);
+    unknown5b8->unknown18 = width;
+    unknown5b8->unknown1c = height;
+  }
+  unknown5b8->unknown30 = unknown5b8->unknown18 * unknown5b8->unknown1c;
+  unknown5b8->unknown20 = unknown5b8->unknown18;
+  unknown5b8->unknown24 = unknown5b8->unknown1c;
+  unknown5b8->unknown28 = unknown5b8->unknown18;
+  unknown5b8->unknown2c = unknown5b8->unknown1c;
+  unknown5b8->unknown34 = 0;
+  unknown5b8->unknown38 = 1;
+  unknown1cfc = 5;
+  unknown1cc2 = true;
+  unknown1ccc = 0;
+  unknown1cd0[0] = 90.0f;
+  unknown1cd8[0] = 800.0f;
+  unknown1ce0[0] = 1600;
+  unknown1ce8[0] = 0;
+  unknown1cd0[1] = 44.0f;
+  unknown1cd8[1] = 800.0f;
+  unknown1ce0[1] = 1600;
+  unknown1ce8[1] = 0;
+  unknown1cf0 = 10000.0f;
+  unknown1d00 = 2300.0f;
+  unknown1d04 = 1100.0f;
+  unknown1d08 = 4000.0f;
+  unknown1d0c = 5000.0f;
+  unknown1dec = 13;
+  unknown1df0 = 13;
+  unknown1cf4 = 0;
+  unknown1df4 = 0;
+  unknown1c83 = false;
+  unknown1c81[1] = 0;
+  unknown1c81[0] = 0;
+  m_globalWind[1] = mm::Vec3::zero;
+  m_globalWind[0] = mm::Vec3::zero;
+  unknown1cf8 = 64;
+  unknown1df8 = 0;
+  unknown1dfc = true;
+  unknown08 = mtl::ALLOC_HANDLE();
+  unknown0c = mtl::ALLOC_HANDLE();
+  unknown10 = mtl::ALLOC_HANDLE();
+  unknown14 = mtl::ALLOC_HANDLE();
+  unknown18 = mtl::ALLOC_HANDLE();
+  unknown1c = mtl::ALLOC_HANDLE();
+  unknown20 = mtl::ALLOC_HANDLE();
+  unknown08 = mtl::MemManager::create(MlMem::getProductMem(), 0x1f74000, "DrTop", false);
+  unknown0c = mtl::MemManager::create(unknown08, 0xc0000, "DrSys", true);
+  unknown10 = mtl::MemManager::create(unknown08, 0x400000, "DrClass", true);
+  unknown14 = mtl::MemManager::create(unknown08, 0xd00000, "DrWork", true);
+  unknown18 = mtl::MemManager::create(unknown08, 0x180000, "DrTstm", true);
+  unknown1c = mtl::MemManager::create(unknown08, 0xc00000, "DrData", true, mtl::ALLOCATOR_TYPE_UNKNOWN_1, 0x1000);
+  unknown20 = mtl::MemManager::create(unknown08, 0x32000, "DrGxWork", true);
+  unknown58.m_ALLOC_HANDLE = unknown20;
+  unknown28.m_ALLOC_HANDLE = unknown0c;
+  unknown38.m_ALLOC_HANDLE = unknown10;
+  unknown48.m_ALLOC_HANDLE = unknown14;
+  m_gblIdx = static_cast<u32 *>(mtl::MemManager::allocate(unknown1c, 0x400, 0x20, false, "no name", 0));
+  memset(m_gblIdx, 0, 0x400);
+  for (int i = 0; i < 4; i++) {
+    unknown120[i] = new (unknown0c) DrPixlPostParm();
+  }
+  unknown120[0]->setInst();
+  m_drPixlTileParm = new (unknown0c) DrPixlTileParm();
+  m_drPixlMdlSampler = new (unknown0c) DrPixlMdlSampler();
+  m_drPixlMemMan = new (unknown0c) DrPixlMemMan();
+  grlib::CGLibState::setPixelResidentArea(true, DrPixlMemMan::s_nResidentArea);
+  m_drAPCache = new (unknown0c) DrAPCacheNx();
+  m_drShdMan = new (unknown0c) DrShdMan(this);
+  m_drResFilterData = new (unknown0c) DrResFilterData(this);
+  m_drMdlMan = new (unknown0c) DrMdlMan(this);
+  m_drPixlMan = new (unknown0c) DrPixlMan(this);
+  m_drIrrVolMan = new (unknown0c) DrIrrVolMan(this);
+  unknowna0[0] = new (unknown0c) DrCalcMan(this, 0);
+  m_drCalcMan = unknowna0[0];
+  unknownc0[0] = new (unknown0c) DrLightMan(this);
+  unknown588 = unknownc0[0];
+  unknowne0[0] = new (unknown0c) DrFogMan(this);
+  m_drFogMan = unknowne0[0];
+  unknown100[0] = new (unknown0c) DrEnvironmentMan(this, unknown588, m_drFogMan, 0);
+  m_drEnvironmentMan = unknown100[0];
+  unknown140[0] = new (unknown0c) DrIBLMan(this, 0);
+  m_drIBLMan = unknown140[0];
+  unknown160[0] = new (unknown0c) DrGlobalIBLMan(this, 0);
+  m_drGlobalIBLMan = unknown160[0];
+  m_drCalcGpuCost = new (unknown0c) DrCalcGpuCost();
+  m_drIniSys = new (unknown0c) DrIniSys(this);
+  m_drIniSys->setupIni();
+  m_allMiddelTexStmChk[0] = false;
+  m_allMiddelTexStmChk[1] = false;
+  m_seamMapStmOk[0] = false;
+  m_seamMapStmOk[1] = false;
+  m_seamMapPriMdl = static_cast<FILE_PRIO>(11);
+  m_seamMapPriColi = static_cast<FILE_PRIO>(1);
+  memset(m_iDrDrawWorkInfo, 0, sizeof(m_iDrDrawWorkInfo));
+  memset(unknown1dac, 0, sizeof(unknown1dac));
+  unknown1e00 = new (unknown0c) cloud::CloudMan(scn, MlMem::getProductMem(), 0x420000);
+  m_drCalcTexStreamMan = new (unknown0c) DrCalcTexStreamMan();
+  m_drCalcTexStreamMan->setupMem(0x1c00, 0x17c00000, 0x1000000);
+  WorkCpu::addBackgroundListener(this);
+}
+
 DrMan::~DrMan() {
   WorkCpu::removeBackgroundListener(this);
   m_drPixlMan->pixelEndMode();
-  if (unknown1d18 != nullptr) {
-    mtl::MemManager::deallocate(unknown1d18, 0, false);
-    unknown1d18 = nullptr;
-  }
-  if (m_gblIdx != nullptr) {
-    mtl::MemManager::deallocate(m_gblIdx, 0, false);
-    m_gblIdx = nullptr;
-  }
-  if (m_drMdlMan != nullptr) {
-    delete m_drMdlMan;
-    m_drMdlMan = nullptr;
-  }
-  if (unknown1e00 != nullptr) {
-    delete unknown1e00;
-    unknown1e00 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1d18);
+  MTL_SAFE_FREE(m_gblIdx);
+  MTL_SAFE_DELETE(m_drMdlMan);
+  MTL_SAFE_DELETE(unknown1e00);
   for (int i = 0; i < 4; i++) {
-    if (unknown100[i] != nullptr) {
-      delete unknown100[i];
-      unknown100[i] = nullptr;
-    }
-    if (unknown140[i] != nullptr) {
-      delete unknown140[i];
-      unknown140[i] = nullptr;
-    }
-    if (unknown160[i] != nullptr) {
-      delete unknown160[i];
-      unknown160[i] = nullptr;
-    }
-    if (unknownc0[i] != nullptr) {
-      delete unknownc0[i];
-      unknownc0[i] = nullptr;
-    }
-    if (unknowne0[i] != nullptr) {
-      delete unknowne0[i];
-      unknowne0[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown100[i]);
+    MTL_SAFE_DELETE(unknown140[i]);
+    MTL_SAFE_DELETE(unknown160[i]);
+    MTL_SAFE_DELETE(unknownc0[i]);
+    MTL_SAFE_DELETE(unknowne0[i]);
   }
-  if (m_drPixlMan != nullptr) {
-    delete m_drPixlMan;
-    m_drPixlMan = nullptr;
-  }
-  if (m_drIrrVolMan != nullptr) {
-    delete m_drIrrVolMan;
-    m_drIrrVolMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drPixlMan);
+  MTL_SAFE_DELETE(m_drIrrVolMan);
   for (int i = 0; i < 4; i++) {
-    if (unknown120[i] != nullptr) {
-      delete unknown120[i];
-      unknown120[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown120[i]);
   }
-  if (m_drPixlTileParm != nullptr) {
-    delete m_drPixlTileParm;
-    m_drPixlTileParm = nullptr;
-  }
-  if (m_drPixlMdlSampler != nullptr) {
-    delete m_drPixlMdlSampler;
-    m_drPixlMdlSampler = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drPixlTileParm);
+  MTL_SAFE_DELETE(m_drPixlMdlSampler);
   for (int i = 0; i < 4; i++) {
-    if (unknowna0[i] != nullptr) {
-      delete unknowna0[i];
-      unknowna0[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknowna0[i]);
   }
-  if (m_drShdMan != nullptr) {
-    delete m_drShdMan;
-    m_drShdMan = nullptr;
-  }
-  if (m_drResFilterData != nullptr) {
-    delete m_drResFilterData;
-    m_drResFilterData = nullptr;
-  }
-  if (m_drCalcTexStreamMan != nullptr) {
-    delete m_drCalcTexStreamMan;
-    m_drCalcTexStreamMan = nullptr;
-  }
-  if (m_drCalcGpuCost != nullptr) {
-    delete m_drCalcGpuCost;
-    m_drCalcGpuCost = nullptr;
-  }
-  if (m_drIniSys != nullptr) {
-    delete m_drIniSys;
-    m_drIniSys = nullptr;
-  }
-  if (m_drPixlMemMan != nullptr) {
-    delete m_drPixlMemMan;
-    m_drPixlMemMan = nullptr;
-  }
-  if (m_drAPCache != nullptr) {
-    delete m_drAPCache;
-    m_drAPCache = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drShdMan);
+  MTL_SAFE_DELETE(m_drResFilterData);
+  MTL_SAFE_DELETE(m_drCalcTexStreamMan);
+  MTL_SAFE_DELETE(m_drCalcGpuCost);
+  MTL_SAFE_DELETE(m_drIniSys);
+  MTL_SAFE_DELETE(m_drPixlMemMan);
+  MTL_SAFE_DELETE(m_drAPCache);
   if (unknown0c.isValid()) {
     mtl::MemManager::erase(unknown0c);
     unknown0c = mtl::ALLOC_HANDLE();
@@ -215,11 +389,7 @@ void DrMan::apply(int loop) {
       applyView(view);
     }
   }
-  m_drCalcMan = unknowna0[0];
-  unknown588 = unknownc0[0];
-  m_drFogMan = unknowne0[0];
-  m_drEnvironmentMan = unknown100[0];
-  m_drIBLMan = unknown140[0];
+  unknown072(0);
   m_drGlobalIBLMan = unknown160[0];
   m_drPixlMan->setupCate(0);
   m_drMdlMan->setupCate(0);
@@ -292,11 +462,7 @@ void DrMan::renderView(int view) {
     index = 0;
   }
   m_drResFilterData->unknown100 = index;
-  m_drCalcMan = unknowna0[view];
-  unknown588 = unknownc0[view];
-  m_drFogMan = unknowne0[view];
-  m_drEnvironmentMan = unknown100[view];
-  m_drIBLMan = unknown140[view];
+  unknown072(view);
   m_drPixlMan->setupCate(view);
   m_drMdlMan->setupCate(view);
   m_drShdMan->setupCate(view);
@@ -503,50 +669,48 @@ bool DrMan::isTemporalUPSToGlobalIBL() const {
   return m_drShdMan->m_drShdLgtMan->m_drShdLgtGlobalIBL->isEnable();
 }
 
+DrMdlMan::DrMdlMan(DrMan *drMan)
+    : m_drMan(drMan), m_drMdoVertexMan(nullptr), m_drMdoTextureMan(nullptr), m_drMdoSamplerMan(nullptr), m_drMdoMpfMan(nullptr), m_drMdoTexSimpleMan(nullptr), m_drMdoSmlShadowMan(nullptr),
+      unknown0a8{}, unknown0e8{}, unknown108{}, unknown148{}, unknown188{}, unknown1a8{}, unknown1e8{}, unknown1f8{} {
+  m_drGpuCheckRender = nullptr;
+  unknown238 = 0;
+  unknown23c = 0xffffffff;
+  unknown240 = 0;
+  unknown050[0] = nullptr;
+  unknown050[1] = nullptr;
+  unknown050[2] = nullptr;
+  unknown050[3] = nullptr;
+  unknown220 = unknown0a8;
+  unknown228 = unknown148;
+  memset(unknown070, 0, sizeof(unknown070));
+  unknown230 = unknown070;
+  memset(unknown220, 0, sizeof(unknown0a8) + sizeof(unknown0e8) + sizeof(unknown108) + sizeof(unknown148) + sizeof(unknown188) + sizeof(unknown1a8) + sizeof(unknown1e8) + sizeof(unknown1f8));
+  m_drMdoVertexMan = new (m_drMan->unknown10) DrMdoVertexMan();
+  m_drMdoTextureMan = new (m_drMan->unknown10) DrMdoTextureMan(m_drMan);
+  m_drMdoSamplerMan = new (m_drMan->unknown10) DrMdoSamplerMan(m_drMan);
+  unknown050[0] = new (m_drMan->unknown0c) DrMdoZSortMan(m_drMan);
+  unknown218 = unknown050[0];
+  m_drMdoTexSimpleMan = new (m_drMan->unknown0c) DrMdoTexSimpleMan(m_drMan);
+  m_drMdoSmlShadowMan = new (m_drMan->unknown0c) DrMdoSmlShadowMan(m_drMan);
+  m_drResOccUniformObj = new (m_drMan->unknown0c) DrResOccUniformObj(m_drMan, 0xff);
+  m_drResEtcUniformObj = new (m_drMan->unknown0c) DrResEtcUniformObj(m_drMan, 0x200, 0x80000, 0x200);
+  m_drGpuCheckRender = new (m_drMan->unknown0c) DrGpuCheckRender();
+}
+
 DrMdlMan::~DrMdlMan() {
   deleteAll();
-  if (m_drResOccUniformObj != nullptr) {
-    delete m_drResOccUniformObj;
-    m_drResOccUniformObj = nullptr;
-  }
-  if (m_drResEtcUniformObj != nullptr) {
-    delete m_drResEtcUniformObj;
-    m_drResEtcUniformObj = nullptr;
-  }
-  if (m_drGpuCheckRender != nullptr) {
-    delete m_drGpuCheckRender;
-    m_drGpuCheckRender = nullptr;
-  }
-  if (m_drMdoTexSimpleMan != nullptr) {
-    delete m_drMdoTexSimpleMan;
-    m_drMdoTexSimpleMan = nullptr;
-  }
-  if (m_drMdoSmlShadowMan != nullptr) {
-    delete m_drMdoSmlShadowMan;
-    m_drMdoSmlShadowMan = nullptr;
-  }
-  if (m_drMdoVertexMan != nullptr) {
-    delete m_drMdoVertexMan;
-    m_drMdoVertexMan = nullptr;
-  }
-  if (m_drMdoTextureMan != nullptr) {
-    delete m_drMdoTextureMan;
-    m_drMdoTextureMan = nullptr;
-  }
-  if (m_drMdoSamplerMan != nullptr) {
-    delete m_drMdoSamplerMan;
-    m_drMdoSamplerMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drResOccUniformObj);
+  MTL_SAFE_DELETE(m_drResEtcUniformObj);
+  MTL_SAFE_DELETE(m_drGpuCheckRender);
+  MTL_SAFE_DELETE(m_drMdoTexSimpleMan);
+  MTL_SAFE_DELETE(m_drMdoSmlShadowMan);
+  MTL_SAFE_DELETE(m_drMdoVertexMan);
+  MTL_SAFE_DELETE(m_drMdoTextureMan);
+  MTL_SAFE_DELETE(m_drMdoSamplerMan);
   for (int i = 0; i < 4; i++) {
-    if (unknown050[i] != nullptr) {
-      delete unknown050[i];
-      unknown050[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown050[i]);
   }
-  if (m_drMdoMpfMan != nullptr) {
-    delete m_drMdoMpfMan;
-    m_drMdoMpfMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drMdoMpfMan);
 }
 
 void DrMdlMan::deleteAll(int cate) {
@@ -702,10 +866,7 @@ void DrMdlMan::addViewInfo(int cate) {
 }
 
 void DrMdlMan::delViewInfo(int cate) {
-  if (unknown050[cate] != nullptr) {
-    delete unknown050[cate];
-    unknown050[cate] = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown050[cate]);
   for (DrMdlBase *mdl = unknown0a8[cate].unknown00; mdl != nullptr; mdl = mdl->unknown10) {
     mdl->m_disp &= ~(DrMdlBase::unknown038_5 | DrMdlBase::unknown038_6);
   }
@@ -854,10 +1015,7 @@ void DrMdlMan::addMpfObj() {
 
 void DrMdlMan::delMpfObj() {
   if (m_drMdoMpfMan != nullptr && m_drMdoMpfMan->delMpfObj()) {
-    if (m_drMdoMpfMan != nullptr) {
-      delete m_drMdoMpfMan;
-      m_drMdoMpfMan = nullptr;
-    }
+    MTL_SAFE_DELETE(m_drMdoMpfMan);
   }
 }
 
@@ -1068,14 +1226,14 @@ u32 DrMan::getMem1AlphaFree() { return DrPixlMemMan::get()->m_mem1AlphaFree; }
 void DrMan::setGblIdx(s32 id) {
   if (!isGblIdx(id)) {
     m_drPixlMan->callShadowCacheVariance();
-    m_gblIdx[id >> 5] |= 1 << (id & 31);
+    ML_BIT_SET(m_gblIdx, id);
   }
 }
 
 void DrMan::offGblIdx(s32 id) {
   if (isGblIdx(id)) {
     m_drPixlMan->callShadowCacheVariance();
-    m_gblIdx[id >> 5] &= ~(1 << (id & 31));
+    ML_BIT_CLEAR(m_gblIdx, id);
   }
 }
 
@@ -1219,6 +1377,23 @@ void DrMan::setGlobalWind(const mm::Vec3 &globalWind) { m_globalWind[s_nDblStock
 
 const mm::Vec3 &DrMan::getGlobalWind() const { return m_globalWind[s_nDblNowIdx]; }
 
+// 1.0.0 0x71007c845c: the game zeroes the 13 bytes at 0x30 first (init list), then stores the other members in this order; other orders differ in the store order only.
+DR_CAPCUBE_PARAM::DR_CAPCUBE_PARAM() : unknown30() {
+  unknown00 = 0;
+  unknown04 = 1;
+  for (s32 i = 0; i < 5; i++) {
+    unknown08[i] = 0;
+  }
+  for (s32 i = 0; i < 5; i++) {
+    unknown48[i] = true;
+  }
+  unknown50 = mm::Col3::black;
+  unknown5c = 0.0f;
+  unknown40 = 0;
+  unknown60 = -1;
+  unknown64 = 0;
+}
+
 void DrMan::callCubeMapRender(const DR_CAPCUBE_PARAM &param) {}
 
 bool DrMan::isSRGBMode() { return s_bSRGBMode; }
@@ -1246,6 +1421,26 @@ void DrMan::setSeamMapStmOk(bool isOk) { m_seamMapStmOk[s_nDblIdx] = isOk; }
 bool DrMan::isSeamMapStmOk() const { return m_seamMapStmOk[s_nDblStockIdx]; }
 
 void DrMan::setAvatarCapMode(s32 avatarCapMode) {}
+
+void DrMan::tail() {
+  m_drCalcTexStreamMan->jobWait();
+  bool previous = s_nDblIdx != 0;
+  s_nDblIdx = !previous;
+  s_nDblStockIdx = previous;
+  if (!m_mdlDblPause) {
+    s_nDblMemIdx = s_nDblIdx;
+  }
+  s_nDblNowIdx = s_nDblIdx;
+  if (s_nTriNowIdx >= 2) {
+    s_nTriNowIdx = 0;
+  } else {
+    s_nTriNowIdx = s_nTriNowIdx + 1;
+  }
+  m_drIrrVolMan->tail();
+  if (unknown1e00 != nullptr) {
+    unknown1e00->tail();
+  }
+}
 
 void DrMan::setDblNowIdx(int index) {
   s_nDblNowIdx = index;
@@ -1288,6 +1483,223 @@ void DrMan::begin() {
   }
   for (int i = 0; i < unknown658; i++) {
     unknown5d8[i]->begin();
+  }
+}
+
+void DrMan::beginSetup() {
+  s32 index = s_nDblIdx;
+  m_allMiddelTexStmChk[index] = false;
+  m_seamMapStmOk[index] = false;
+  unknown1c8c = m_glbSpd * m_mdlSpd;
+  f32 difference = unknown1ca4[index] - m_timerVal;
+  m_timerVal = fabsf(difference) < 0.2f ? m_timerVal + difference * 0.1f : unknown1ca4[index];
+  if (unknown1cc0) {
+    m_drPixlMan->callFgShadowCacheUpdate();
+    unknown1cc0 = false;
+  }
+  bool isHandheld = DevPerf::getOperationMode() == 0;
+  unknown1c60 = !isHandheld;
+  unknown1ccc = isHandheld;
+  u8 &captureMode = unknown1c81[s_nDblIdx];
+  if (captureMode != 0) {
+    switch (captureMode) {
+    case 1:
+      unknown1c83 = true;
+      break;
+    case 2:
+      unknown1c83 = false;
+      break;
+    }
+    captureMode = 0;
+  }
+  m_drCalcGpuCost->update(unknown120[0]);
+  if (unknown350[s_nDblIdx] != 0) {
+    int count = unknown350[s_nDblIdx];
+    for (int i = 0; i < count; i++) {
+      const DR_VIEW_PARAM &param = unknown190[s_nDblIdx][i];
+      unknown1c98 = param.unknown08;
+      *unknown120[static_cast<s32>(param.unknown08)] = m_drIniSys->m_drPixlPostParm;
+      unknown120[unknown1c98]->restartReduction(3);
+      unknown5b8 = &unknown440[param.unknown08];
+      if (param.unknown0d) {
+        unknown5b8->unknown18 = unknown440[0].unknown28;
+        unknown5b8->unknown1c = unknown440[0].unknown2c;
+      } else {
+        unknown5b8->unknown18 = param.unknown00;
+        unknown5b8->unknown1c = param.unknown04;
+      }
+      s32 area = unknown5b8->unknown18 * unknown5b8->unknown1c;
+      unknown5b8->unknown20 = unknown5b8->unknown18;
+      unknown5b8->unknown24 = unknown5b8->unknown1c;
+      unknown5b8->unknown28 = unknown5b8->unknown18;
+      unknown5b8->unknown2c = unknown5b8->unknown1c;
+      unknown5b8->unknown30 = area;
+      unknown5b8->unknown00 = param.unknown10;
+      unknown5b8->unknown34 = param.unknown08;
+      unknown5b8->unknown08 = param.unknown20;
+      unknown5b8->unknown10 = param.unknown28;
+      if (param.unknown0d) {
+        unknowna0[param.unknown08] = new (unknown0c) DrCalcMan(this, 0);
+      } else {
+        unknowna0[param.unknown08] = new (unknown0c) DrCalcMan(this, param.unknown08);
+      }
+      m_drCalcMan = unknowna0[param.unknown08];
+      unknownc0[param.unknown08] = new (unknown0c) DrLightMan(this);
+      unknown588 = unknownc0[param.unknown08];
+      unknowne0[param.unknown08] = new (unknown0c) DrFogMan(this);
+      unknowne0[param.unknown08]->unknownd1 = false;
+      m_drFogMan = unknowne0[param.unknown08];
+      unknown100[param.unknown08] = new (unknown0c) DrEnvironmentMan(this, unknownc0[param.unknown08], unknowne0[param.unknown08], param.unknown08);
+      m_drEnvironmentMan = unknown100[param.unknown08];
+      unknown140[param.unknown08] = new (unknown0c) DrIBLMan(this, param.unknown08);
+      m_drIBLMan = unknown140[param.unknown08];
+      unknown160[param.unknown08] = new (unknown0c) DrGlobalIBLMan(this, param.unknown08);
+      m_drGlobalIBLMan = unknown160[param.unknown08];
+      m_drPixlMan->addViewInfo(unknown5b8->unknown34, unknown5b8->unknown18, unknown5b8->unknown1c, param.unknown0c, param.unknown0d);
+      m_drMdlMan->addViewInfo(unknown5b8->unknown34);
+      m_drShdMan->addViewInfo(unknown5b8->unknown34);
+      if (param.unknown0e) {
+        unknown1dc4 = unknown1c98;
+      }
+      if (param.unknown30 != nullptr) {
+        grlib::CGLibRenderTarget *target = m_drPixlMan->unknown070(param.unknown08).unknown1d0;
+        if (target != nullptr) {
+          *param.unknown30 = target->unknown70;
+        } else {
+          *param.unknown30 = nullptr;
+        }
+      }
+      unknown5b8->unknown38 = 1;
+      if (param.unknown0d) {
+        unknown5b8->unknown38 |= 2;
+      }
+      if (param.unknown18 != nullptr) {
+        *param.unknown18 = true;
+      }
+      m_drPixlMan->unknown070(param.unknown08).m_drPixlPostMan->resetColorBuff();
+      m_drPixlMan->unknown070(param.unknown08).m_drPixlDeferred->resetColorBuff();
+      m_drShdMan->resetColorBuff(param.unknown08);
+      unknown120[unknown1c98]->unknownfe4 = 0;
+      unknown1c94++;
+    }
+    unknown5b8 = unknown440;
+    unknown350[s_nDblIdx] = 0;
+  }
+  if (unknown378[s_nDblIdx] != 0) {
+    int count = unknown378[s_nDblIdx];
+    for (int i = 0; i < count; i++) {
+      int view = unknown358[s_nDblIdx][i];
+      unknown5b8 = &unknown440[view];
+      if (unknown440[view].unknown38 & 1) {
+        m_drMdlMan->delViewInfo(view);
+        MTL_SAFE_DELETE(unknown100[view]);
+        MTL_SAFE_DELETE(unknowne0[view]);
+        MTL_SAFE_DELETE(unknownc0[view]);
+        MTL_SAFE_DELETE(unknowna0[view]);
+        MTL_SAFE_DELETE(unknown140[view]);
+        MTL_SAFE_DELETE(unknown160[view]);
+        m_drPixlMan->delViewInfo(view);
+        m_drShdMan->delViewInfo(view);
+        unknown5b8->unknown38 = 0;
+        unknown1c94--;
+      }
+    }
+    unknown5b8 = unknown440;
+    unknown378[s_nDblIdx] = 0;
+  }
+  if (unknown438[s_nDblIdx] != 0) {
+    s32 buffer = s_nDblIdx;
+    for (int i = 0; i < 4; i++) {
+      if (unknown438[buffer] & (1 << i)) {
+        m_drPixlMan->setMovieTexture(i, unknown3b8[buffer][i].unknown00, unknown3b8[buffer][i].unknown08);
+      }
+    }
+    unknown438[buffer] = 0;
+  }
+  unknown1cb0[0] = 1.0f;
+  unknown1cb0[1] = 1.0f;
+  bool isScale = false;
+  for (int i = 1; i < 4; i++) {
+    if ((unknown440[i].unknown38 & 3) == 3) {
+      unknown1cb0[0] = *unknown440[i].unknown08;
+      unknown1cb0[1] = *unknown440[i].unknown10;
+      isScale = true;
+    }
+  }
+  if (isScale) {
+    unknown440[0].unknown38 |= 4;
+  } else {
+    unknown440[0].unknown38 &= ~4;
+  }
+  m_drAPCache->begin();
+  for (int i = 0; i < 4; i++) {
+    if (!(unknown440[i].unknown38 & 1)) {
+      continue;
+    }
+    unknown5b8 = &unknown440[i];
+    unknown1c98 = i;
+    unknown072(i);
+    m_drGlobalIBLMan = unknown160[i];
+    m_drPixlMan->setupCate(i);
+    m_drMdlMan->setupCate(i);
+    bool isReset = false;
+    bool isOfsReset = false;
+    if (unknown1c98 == 0) {
+      if (unknown5b8->unknown38 & 4) {
+        if (!(unknown5b8->unknown38 & 8) || unknown1cb0[0] != unknown1cb8[0] || unknown1cb0[1] != unknown1cb8[1]) {
+          unknown5b8->unknown38 |= 8;
+          isReset = true;
+        }
+        unknown1cb8[0] = unknown1cb0[0];
+        unknown1cb8[1] = unknown1cb0[1];
+        isOfsReset = isReset;
+      } else {
+        if (unknown5b8->unknown38 & 8) {
+          unknown5b8->unknown38 &= ~8;
+          isReset = true;
+        }
+        unknown1cb8[0] = 1.0f;
+        unknown1cb8[1] = 1.0f;
+      }
+    }
+    if (!(unknown5b8->unknown38 & 4)) {
+      bool isChange = isReset | unknown120[unknown1c98]->isReductionBuffer(m_drCalcGpuCost, true, unknown5b8->unknown28, unknown5b8->unknown2c);
+      if (isReset) {
+        unknown120[unknown1c98]->restartReduction(3);
+      }
+      if (isChange) {
+        unknown5b8->unknown20 = unknown5b8->unknown28;
+        unknown5b8->unknown24 = unknown5b8->unknown2c;
+        unknown5b8->unknown18 = unknown5b8->unknown28;
+        unknown5b8->unknown1c = unknown5b8->unknown2c;
+        unknown120[unknown1c98]->calcReductionBuffer(unknown5b8->unknown18, unknown5b8->unknown1c);
+        unknown5b8->unknown30 = unknown5b8->unknown18 * unknown5b8->unknown1c;
+        m_drPixlMan->resetColorBuff(isOfsReset);
+        if (unknown120[unknown1c98]->unknownfe4 == 1 || unknown120[unknown1c98]->unknownfe4 == 3) {
+          m_drShdMan->resetColorBuff(unknown1c98);
+        }
+      }
+      if (isReset) {
+        unknown120[unknown1c98]->unknownfe4 = 0;
+      }
+    } else {
+      unknown120[unknown1c98]->calcOfsRenderCheck(unknown1cb8[0], unknown1cb8[1]);
+      if (isReset) {
+        f32 width = unknown5b8->unknown18;
+        f32 height = unknown5b8->unknown1c * unknown1cb8[1];
+        width *= unknown1cb8[0];
+        unknown5b8->unknown18 = width;
+        unknown5b8->unknown1c = height;
+        unknown5b8->unknown20 = unknown5b8->unknown18;
+        unknown5b8->unknown24 = unknown5b8->unknown1c;
+        unknown5b8->unknown30 = unknown5b8->unknown18 * unknown5b8->unknown1c;
+        unknown120[unknown1c98]->restartReduction(3);
+        m_drPixlMan->resetColorBuff(isOfsReset);
+        m_drShdMan->resetColorBuff(unknown1c98);
+        unknown120[unknown1c98]->unknownfe4 = 0;
+      }
+    }
+    m_drPixlMan->displayUpdate();
   }
 }
 
@@ -1370,11 +1782,7 @@ void DrMan::applyView(int view) {
   m_iDrDrawWorkInfo[view].unknown560 = view;
   m_iDrDrawWorkInfo[view].unknown568 = unknown1d62;
   m_drResFilterData->unknown100 = view;
-  m_drCalcMan = unknowna0[view];
-  unknown588 = unknownc0[view];
-  m_drFogMan = unknowne0[view];
-  m_drEnvironmentMan = unknown100[view];
-  m_drIBLMan = unknown140[view];
+  unknown072(view);
   m_drGlobalIBLMan = unknown160[view];
   m_drMdlMan->setupCate(view);
   m_drShdMan->setupCate(view);

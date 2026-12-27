@@ -48,9 +48,7 @@ void GfMenuObjCylinderSelect::initialize() {
   m_menuItemList = GfMenuItemList::create();
   {
     // The game shares one stack slot (sp + 8) between the create parameter, the cursor setting and the item accessor of the loop.
-    ui::UISelectObjList::CreateParam createParam;
-    createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-    unknown30 = ui::UISelectObjList::create(createParam);
+    unknown30 = unknown185();
   }
   unknown30->pickupObject(main.unknown10, "LAY_item_base@%02d", 1);
   {
@@ -138,9 +136,7 @@ void GfMenuObjCylinderSelect::MainListener::reciveEvent(const ui::EventData &eve
       u32 previous = event.unknown0c;
       m_menuObjCylinderSelect->m_menuItemList->setIndex(index);
       m_menuObjCylinderSelect->unknown30->setIndex(index);
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
       m_menuObjCylinderSelect->unknown38->setDisp(true);
     }
     return;

@@ -3,6 +3,7 @@
 #include "framework/memory/framework_memory.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/game/smn_enemy/gf_smn_enemy.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -11,17 +12,21 @@
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_battle_lock.h"
 #include "gmk/gmk_collision.h"
+#include "gmk/gmk_enemy/gmk_enemy.h"
+#include "gmk/gmk_enemy/gmk_routed_enemy.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/map.h" // IWYU pragma: keep
+#include "mm_mtl/vector.h"
+#include "types.h"
 
 namespace gf {
 namespace {
 
 // Inferred role: tells whether a position is inside one of the battle locks; original name unknown.
 struct unknown001 {
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     if (static_cast<const gmk::GmkBattleLock &>(gmk).m_gmkCollision.unknown58 != nullptr) {
       result = gmk.isInsideShape(position, 0.0f);
     }
@@ -33,7 +38,7 @@ struct unknown001 {
 
 // Inferred role: tells whether one of the battle locks is active; original name unknown.
 struct unknown002 {
-  void onTraverse(const gmk::AGmkBase &gmk) {
+  void operator()(const gmk::AGmkBase &gmk) {
     if (static_cast<const gmk::GmkBattleLock &>(gmk).m_gmkCollision.unknown58 != nullptr) {
       lock->unknown20 = true;
     }
@@ -81,6 +86,44 @@ void GfGameInsideBattleLock::update(const fw::UpdateInfo &) {
   lock->unknown20 = false;
   unknown002 traverser = {lock};
   gmk::GmkManager::get()->traverseGmkInst(gmk::GMK_TYPE_BATTLE_LOCK, traverser);
+}
+
+template <typename T> void GfGameInsideBattleLock::updateInfoByGmk() {
+  auto traverser = [this](const gmk::AGmkBase &gmk) {
+    if (!gmk.isValid()) {
+      return;
+    }
+    const gmk::GmkEnemyInsts &insts = static_cast<const T &>(gmk).m_gmkEnemyInsts;
+    u32 num = insts.m_popInfo.getGobInstNum();
+    for (u32 i = 0; i < num; i++) {
+      GF_OBJ_HANDLE *handle = insts.getGobInst(i);
+      unknown08[handle] = isInsideBattleLock(handle);
+    }
+  };
+  gmk::GmkManager::get()->traverseGmkInst(T::GMK_TYPE, traverser);
+}
+
+void GfGameInsideBattleLock::updateInfos() {
+  unknown08.clear();
+  updateInfoByGmk<gmk::GmkEnemy>();
+  updateInfoByGmk<gmk::GmkRoutedEnemy>();
+
+  GfSmnEnemyManager *manager = GfSmnEnemyManager::get();
+  if (manager == nullptr) {
+    return;
+  }
+  u32 num = manager->unknown08.size();
+  for (u32 i = 0; i < num; i++) {
+    GfRelSmnEnemy *smnEnemy = GfSmnEnemyManager::get()->unknown08[i];
+    if (smnEnemy == nullptr) {
+      continue;
+    }
+    u32 enemyNum = smnEnemy->getEnemyNum();
+    for (u32 j = 0; j < enemyNum; j++) {
+      GF_OBJ_HANDLE *handle = smnEnemy->getEnemy(j);
+      unknown08[handle] = isInsideBattleLock(handle);
+    }
+  }
 }
 
 void GfGameInsideBattleLock::updateInfo(GF_OBJ_HANDLE *handle) { get()->unknown08[handle] = get()->isInsideBattleLock(handle); }

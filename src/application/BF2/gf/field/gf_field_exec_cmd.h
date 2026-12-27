@@ -40,6 +40,11 @@ public:
   void create(const CreateInfo &info);
   void update(f32 deltaTime);
   bool execCmd(T &comAsm, const char *command) const;
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: the command is armed (handle set, command not empty). Its user is update (1.0.0: 0x710050db50, 131 instructions), which takes this test first. Written out in
+  // update, the early `&unknown08` of the call to empty() is merged by the EarlyCSE that runs before the inliner with the later c_str() and copy uses: the game's
+  // `add x21, x19, #8` is then hoisted across the calls (frame 128 against the game's 112). Behind an inline member the test is only inlined after that pass and update matches.
+  bool isArmed() const { return unknown00 != unknown020 && !unknown08.empty(); }
 
   GF_OBJ_HANDLE *unknown00;      // Inferred role: object; original member name unknown.
   mm::mtl::FixStr<32> unknown08; // Inferred role: command name; original member name unknown.

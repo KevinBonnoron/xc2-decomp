@@ -40,6 +40,7 @@ public:
     FLAG_UNKNOWN_4 = 4,   // Inferred role: finalized; original name unknown.
     FLAG_UNKNOWN_6 = 6,   // Inferred role: sound initialized; original name unknown.
     FLAG_UNKNOWN_7 = 7,   // Inferred role: initializing; original name unknown.
+    FLAG_UNKNOWN_9 = 9,   // Inferred role: applet created; original name unknown.
     FLAG_UNKNOWN_10 = 10, // Inferred role: applet initialized; original name unknown.
     FLAG_UNKNOWN_11 = 11, // Inferred role: resources loaded; original name unknown.
     FLAG_UNKNOWN_21 = 21, // Inferred role: step of the debug pause; original name unknown.
@@ -56,6 +57,12 @@ public:
   public:
     AppletCreateParam() : unknown00(nullptr), unknown90(nullptr), unknown140(nullptr), unknown148(nullptr) {}
     AppletCreateParam &operator=(const AppletCreateParam &param);
+
+    template <typename T> struct createFunctor {
+      static bool create(ml::WinProc *proc, SceneBuildInfo &buildInfo, const fw::FrameworkConfig &config, void (*initialize)(), void (*finalize)()) {
+        return FrameworkLauncher::create<T>(proc, buildInfo, config, initialize, finalize);
+      }
+    };
 
     bool (*unknown00)(ml::WinProc *proc, SceneBuildInfo &buildInfo, const fw::FrameworkConfig &config, void (*initialize)(),
                       void (*finalize)()); // Inferred role: create function; original member name unknown.
@@ -80,9 +87,33 @@ public:
   static bool isInitializedSound();
   static void reqSoftReset();
   static bool createBuildThread(ml::WinProc *proc, SceneBuildInfo &buildInfo, const fw::FrameworkConfig &config, void (*initialize)(), void (*finalize)());
-  // Declaration only: the body of the instantiation for tl::TitleApplet (1.0.0: 0x710014258c,
-  // _ZN4apps17FrameworkLauncher6createIN2tl11TitleAppletEEEbPN2ml7WinProcERNS_14SceneBuildInfoERKN2fw15FrameworkConfigEPFvvESE_) is not decompiled yet; tl::TitleApp::wkStandbyLogin calls it.
-  template <typename T> static bool create(ml::WinProc *proc, SceneBuildInfo &buildInfo, const fw::FrameworkConfig &config, void (*initialize)(), void (*finalize)());
+  template <typename T> static bool create(ml::WinProc *proc, SceneBuildInfo &buildInfo, const fw::FrameworkConfig &config, void (*initialize)(), void (*finalize)()) {
+    if (!createBuildThread(proc, buildInfo, config, initialize, finalize)) {
+      return false;
+    }
+    FrameworkLauncher *launcher = get();
+    if (!launcher->unknown1c8.test(FLAG_UNKNOWN_9)) {
+      launcher->unknown1c8.set(FLAG_UNKNOWN_9);
+      fw::Framework::get()->unknown002<T>();
+      return false;
+    }
+    if (!launcher->unknown1c8.test(FLAG_UNKNOWN_11)) {
+      if (!createWaitLoadResourceThread()) {
+        return false;
+      }
+    } else if (!createAppletInitializeThread()) {
+      return false;
+    }
+    AppletCreateParam &param = get()->m_appletCreateParam;
+    param.unknown08 = "ResetAppret";
+    param.unknown00 = &AppletCreateParam::createFunctor<T>::create;
+    param.unknown90 = proc;
+    param.m_sceneBuildInfo = buildInfo;
+    param.m_frameworkConfig = config;
+    param.unknown140 = initialize;
+    param.unknown148 = finalize;
+    return true;
+  }
   static bool createAppletInitializeThread();
   static bool createWaitLoadResourceThread();
   static bool destroy();

@@ -104,7 +104,7 @@ ui::UIObjectPlugin *GfMenuAdapter::createPlugin(u32 handle, const PluginSetup &s
 }
 
 GfMenuAdapter::unknown005 GfMenuAdapter::compare(GfMenuAdapter *adapter, GfMenuAdapter *other) {
-  ui::UIObjectNumberPlugin *number = adapter->unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(adapter->unknown18) : nullptr;
+  ui::UIObjectNumberPlugin *number = adapter->unknown009<ui::UIObjectNumberPlugin>();
   if (other->unknown18 != nullptr) {
     ui::UIObjectNumberPlugin *otherNumber = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(other->unknown18);
     if (number != nullptr && otherNumber != nullptr) {
@@ -120,7 +120,7 @@ GfMenuAdapter::unknown005 GfMenuAdapter::compare(GfMenuAdapter *adapter, GfMenuA
     }
   }
 
-  ui::UIObjectTextPlugin *text = adapter->unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectTextPlugin>(adapter->unknown18) : nullptr;
+  ui::UIObjectTextPlugin *text = adapter->unknown009<ui::UIObjectTextPlugin>();
   if (other->unknown18 == nullptr) {
     return unknown005_0;
   }
@@ -148,104 +148,82 @@ void GfMenuAdapter::attachPlugin(ui::UIObjectPlugin *plugin) {
 }
 
 void GfMenuAdapter::setDispAlphaMode(bool isAlphaMode) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectDispPlugin *dispPlugin = mm::mtl::dynamicCast<ui::UIObjectDispPlugin>(unknown18);
-    if (dispPlugin != nullptr) {
-      dispPlugin->setAlphaMode(isAlphaMode);
-    }
+  ui::UIObjectDispPlugin *dispPlugin = unknown009<ui::UIObjectDispPlugin>();
+  if (dispPlugin != nullptr) {
+    dispPlugin->setAlphaMode(isAlphaMode);
   }
 }
 
 void GfMenuAdapter::setDispReverseMode(bool isReverseMode) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectDispPlugin *dispPlugin = mm::mtl::dynamicCast<ui::UIObjectDispPlugin>(unknown18);
-    if (dispPlugin != nullptr) {
-      dispPlugin->setReverseMode(isReverseMode);
-    }
+  ui::UIObjectDispPlugin *dispPlugin = unknown009<ui::UIObjectDispPlugin>();
+  if (dispPlugin != nullptr) {
+    dispPlugin->setReverseMode(isReverseMode);
   }
 }
 
 void GfMenuAdapter::setDispFadeMode(f32 fadeTime) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectDispPlugin *dispPlugin = mm::mtl::dynamicCast<ui::UIObjectDispPlugin>(unknown18);
-    if (dispPlugin != nullptr) {
-      dispPlugin->setFadeMode(fadeTime);
-    }
+  ui::UIObjectDispPlugin *dispPlugin = unknown009<ui::UIObjectDispPlugin>();
+  if (dispPlugin != nullptr) {
+    dispPlugin->setFadeMode(fadeTime);
   }
 }
 
 void GfMenuAdapter::setDispSuspendMode(bool isSuspendMode) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectDispPlugin *dispPlugin = mm::mtl::dynamicCast<ui::UIObjectDispPlugin>(unknown18);
-    if (dispPlugin != nullptr) {
-      dispPlugin->setSuspendMode(true);
-    }
+  ui::UIObjectDispPlugin *dispPlugin = unknown009<ui::UIObjectDispPlugin>();
+  if (dispPlugin != nullptr) {
+    dispPlugin->setSuspendMode(true);
   }
 }
 
 void GfMenuAdapter::setNumberReverseMode(bool isReverseMode) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      numberPlugin->unknown89 = isReverseMode;
-    }
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    numberPlugin->unknown89 = isReverseMode;
   }
 }
 
 void GfMenuAdapter::setNumberInterpolateMode(f32 time) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      numberPlugin->setInterpolate(time);
-    }
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    numberPlugin->setInterpolate(time);
   }
 }
 
 void GfMenuAdapter::setPosAdjustScreen(bool isAdjustScreen) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectPosPlugin *posPlugin = mm::mtl::dynamicCast<ui::UIObjectPosPlugin>(unknown18);
-    if (posPlugin != nullptr) {
-      posPlugin->unknown80 = isAdjustScreen;
-    }
+  ui::UIObjectPosPlugin *posPlugin = unknown009<ui::UIObjectPosPlugin>();
+  if (posPlugin != nullptr) {
+    posPlugin->unknown80 = isAdjustScreen;
   }
 }
 
 void GfMenuAdapter::setPosAdjustSize(u32 width, u32 height) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectPosPlugin *posPlugin = mm::mtl::dynamicCast<ui::UIObjectPosPlugin>(unknown18);
-    if (posPlugin != nullptr) {
-      posPlugin->unknown82 = width;
-      posPlugin->unknown84 = height;
-    }
+  ui::UIObjectPosPlugin *posPlugin = unknown009<ui::UIObjectPosPlugin>();
+  if (posPlugin != nullptr) {
+    posPlugin->unknown82 = width;
+    posPlugin->unknown84 = height;
   }
 }
 
 void GfMenuAdapter::setPosAdjustSizeOffs(s16 x, s16 y) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectPosPlugin *posPlugin = mm::mtl::dynamicCast<ui::UIObjectPosPlugin>(unknown18);
-    if (posPlugin != nullptr) {
-      posPlugin->unknown86 = x;
-      posPlugin->unknown88 = y;
-    }
+  ui::UIObjectPosPlugin *posPlugin = unknown009<ui::UIObjectPosPlugin>();
+  if (posPlugin != nullptr) {
+    posPlugin->unknown86 = x;
+    posPlugin->unknown88 = y;
   }
 }
 
 void GfMenuAdapter::setPosOffsMode(u32 mode) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectPosPlugin *posPlugin = mm::mtl::dynamicCast<ui::UIObjectPosPlugin>(unknown18);
-    if (posPlugin != nullptr) {
-      posPlugin->unknown8c = mode;
-    }
+  ui::UIObjectPosPlugin *posPlugin = unknown009<ui::UIObjectPosPlugin>();
+  if (posPlugin != nullptr) {
+    posPlugin->unknown8c = mode;
   }
 }
 
 void GfMenuAdapter::setOffsetLimit(u16 x, u16 y) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectOffsetPlugin *offsetPlugin = mm::mtl::dynamicCast<ui::UIObjectOffsetPlugin>(unknown18);
-    if (offsetPlugin != nullptr) {
-      offsetPlugin->unknown80.x = x;
-      offsetPlugin->unknown80.y = y;
-    }
+  ui::UIObjectOffsetPlugin *offsetPlugin = unknown009<ui::UIObjectOffsetPlugin>();
+  if (offsetPlugin != nullptr) {
+    offsetPlugin->unknown80.x = x;
+    offsetPlugin->unknown80.y = y;
   }
 }
 
@@ -257,31 +235,25 @@ bool GfMenuAdapter::checkOwner(u32 handle) {
 }
 
 int GfMenuAdapter::getNumber() const {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      return numberPlugin->unknown7c;
-    }
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    return numberPlugin->unknown7c;
   }
   return 0;
 }
 
 int GfMenuAdapter::getNumberMin() const {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      return numberPlugin->unknown80;
-    }
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    return numberPlugin->unknown80;
   }
   return 0;
 }
 
 int GfMenuAdapter::getNumberMax() const {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      return numberPlugin->unknown84;
-    }
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    return numberPlugin->unknown84;
   }
   return 0;
 }
@@ -292,161 +264,133 @@ void GfMenuAdapter::setRewriteNumber(GfMenuRewriteNumber *rewriteNumber) {
 }
 
 void GfMenuAdapter::setNumber(int number) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      if (m_menuRewriteNumber != nullptr && m_menuRewriteNumber->unknown10) {
-        number = m_menuRewriteNumber->unknown0c;
-      }
-      numberPlugin->setNumber(number);
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    if (m_menuRewriteNumber != nullptr && m_menuRewriteNumber->unknown10) {
+      number = m_menuRewriteNumber->unknown0c;
     }
+    numberPlugin->setNumber(number);
   }
 }
 
 void GfMenuAdapter::setNumberMin(int min) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      numberPlugin->setMin(min);
-    }
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    numberPlugin->setMin(min);
   }
 }
 
 void GfMenuAdapter::setNumberMax(int max) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectNumberPlugin *numberPlugin = mm::mtl::dynamicCast<ui::UIObjectNumberPlugin>(unknown18);
-    if (numberPlugin != nullptr) {
-      numberPlugin->setMax(max);
-    }
+  ui::UIObjectNumberPlugin *numberPlugin = unknown009<ui::UIObjectNumberPlugin>();
+  if (numberPlugin != nullptr) {
+    numberPlugin->setMax(max);
   }
 }
 
 void GfMenuAdapter::setText(const ui::UIStr &text) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectTextPlugin *textPlugin = mm::mtl::dynamicCast<ui::UIObjectTextPlugin>(unknown18);
-    if (textPlugin != nullptr) {
-      textPlugin->setText(text);
-    }
+  ui::UIObjectTextPlugin *textPlugin = unknown009<ui::UIObjectTextPlugin>();
+  if (textPlugin != nullptr) {
+    textPlugin->setText(text);
   }
 }
 
 void GfMenuAdapter::setDisp(bool isDisp) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectDispPlugin *dispPlugin = mm::mtl::dynamicCast<ui::UIObjectDispPlugin>(unknown18);
-    if (dispPlugin != nullptr) {
-      dispPlugin->setDisp(isDisp);
-      if (unknown24 != 0) {
-        ui::UIObjectAcc(unknown24).setDisp(isDisp);
-      }
+  ui::UIObjectDispPlugin *dispPlugin = unknown009<ui::UIObjectDispPlugin>();
+  if (dispPlugin != nullptr) {
+    dispPlugin->setDisp(isDisp);
+    if (unknown24 != 0) {
+      ui::UIObjectAcc(unknown24).setDisp(isDisp);
     }
   }
 }
 
 void GfMenuAdapter::setPos(const mm::Pnt<s16> &pos) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectPosPlugin *posPlugin = mm::mtl::dynamicCast<ui::UIObjectPosPlugin>(unknown18);
-    if (posPlugin != nullptr) {
-      posPlugin->unknown7c = pos;
-    }
+  ui::UIObjectPosPlugin *posPlugin = unknown009<ui::UIObjectPosPlugin>();
+  if (posPlugin != nullptr) {
+    posPlugin->unknown7c = pos;
   }
 }
 
 void GfMenuAdapter::setPosWorld(const mm::Vec3 &pos) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectWorldPosPlugin *worldPosPlugin = mm::mtl::dynamicCast<ui::UIObjectWorldPosPlugin>(unknown18);
-    if (worldPosPlugin != nullptr) {
-      worldPosPlugin->unknowna0 = pos;
-    }
+  ui::UIObjectWorldPosPlugin *worldPosPlugin = unknown009<ui::UIObjectWorldPosPlugin>();
+  if (worldPosPlugin != nullptr) {
+    worldPosPlugin->unknowna0 = pos;
   }
 }
 
 void GfMenuAdapter::setOffsetTargetPos(const mm::Pnt<s16> &pos) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectOffsetPlugin *offsetPlugin = mm::mtl::dynamicCast<ui::UIObjectOffsetPlugin>(unknown18);
-    if (offsetPlugin != nullptr) {
-      offsetPlugin->unknown7c = pos;
-    }
+  ui::UIObjectOffsetPlugin *offsetPlugin = unknown009<ui::UIObjectOffsetPlugin>();
+  if (offsetPlugin != nullptr) {
+    offsetPlugin->unknown7c = pos;
   }
 }
 
 bool GfMenuAdapter::isPosScreenAdjust() const {
-  if (unknown18 != nullptr) {
-    ui::UIObjectPosPlugin *posPlugin = mm::mtl::dynamicCast<ui::UIObjectPosPlugin>(unknown18);
-    if (posPlugin != nullptr) {
-      return posPlugin->unknown80;
-    }
+  ui::UIObjectPosPlugin *posPlugin = unknown009<ui::UIObjectPosPlugin>();
+  if (posPlugin != nullptr) {
+    return posPlugin->unknown80;
   }
   return false;
 }
 
 void GfMenuAdapter::setTime(const ui::uiDateTime &time) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectTimePlugin *timePlugin = mm::mtl::dynamicCast<ui::UIObjectTimePlugin>(unknown18);
-    if (timePlugin != nullptr) {
-      timePlugin->setYear(time.unknown00_0);
-      timePlugin->setMonth(time.unknown01_5);
-      timePlugin->setDay(time.unknown03_2);
-      timePlugin->setHour(time.unknown03_7);
-      timePlugin->setMin(time.unknown04_6);
-      timePlugin->setSec(time.unknown05_5);
-      timePlugin->setMSec(time.unknown06_3);
-    }
+  ui::UIObjectTimePlugin *timePlugin = unknown009<ui::UIObjectTimePlugin>();
+  if (timePlugin != nullptr) {
+    timePlugin->setYear(time.unknown00_0);
+    timePlugin->setMonth(time.unknown01_5);
+    timePlugin->setDay(time.unknown03_2);
+    timePlugin->setHour(time.unknown03_7);
+    timePlugin->setMin(time.unknown04_6);
+    timePlugin->setSec(time.unknown05_5);
+    timePlugin->setMSec(time.unknown06_3);
   }
 }
 
 void GfMenuAdapter::setElapseTime(const ElapseTime &time) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectTimePlugin *timePlugin = mm::mtl::dynamicCast<ui::UIObjectTimePlugin>(unknown18);
-    if (timePlugin != nullptr) {
-      timePlugin->setElapseHour(time.unknown01_4);
-      timePlugin->setMin(time.unknown00_6);
-      timePlugin->setSec(time.unknown00_0);
-    }
+  ui::UIObjectTimePlugin *timePlugin = unknown009<ui::UIObjectTimePlugin>();
+  if (timePlugin != nullptr) {
+    timePlugin->setElapseHour(time.unknown01_4);
+    timePlugin->setMin(time.unknown00_6);
+    timePlugin->setSec(time.unknown00_0);
   }
 }
 
 void GfMenuAdapter::setMulColor(const char *name) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectColorPlugin *colorPlugin = mm::mtl::dynamicCast<ui::UIObjectColorPlugin>(unknown18);
-    if (colorPlugin != nullptr) {
-      if (name != nullptr) {
-        colorPlugin->setMulColor(name);
-      } else {
-        colorPlugin->setMulColor(mm::Col3(1.0f, 1.0f, 1.0f));
-      }
+  ui::UIObjectColorPlugin *colorPlugin = unknown009<ui::UIObjectColorPlugin>();
+  if (colorPlugin != nullptr) {
+    if (name != nullptr) {
+      colorPlugin->setMulColor(name);
+    } else {
+      colorPlugin->setMulColor(mm::Col3(1.0f, 1.0f, 1.0f));
     }
   }
 }
 
 void GfMenuAdapter::setAddColor(const char *name) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectColorPlugin *colorPlugin = mm::mtl::dynamicCast<ui::UIObjectColorPlugin>(unknown18);
-    if (colorPlugin != nullptr) {
-      colorPlugin->setAddColor(name == nullptr ? "" : name);
-    }
+  ui::UIObjectColorPlugin *colorPlugin = unknown009<ui::UIObjectColorPlugin>();
+  if (colorPlugin != nullptr) {
+    colorPlugin->setAddColor(name == nullptr ? "" : name);
   }
 }
 
 void GfMenuAdapter::setColorMode(u32 mode) {
-  if (unknown18 != nullptr) {
-    ui::UIObjectColorPlugin *colorPlugin = mm::mtl::dynamicCast<ui::UIObjectColorPlugin>(unknown18);
-    if (colorPlugin != nullptr) {
-      colorPlugin->setColorMode(mode);
-    }
+  ui::UIObjectColorPlugin *colorPlugin = unknown009<ui::UIObjectColorPlugin>();
+  if (colorPlugin != nullptr) {
+    colorPlugin->setColorMode(mode);
   }
 }
 
 bool GfMenuAdapter::isUpdateAlways() const { return (unknown20 & FLAG_UNKNOWN_1) != 0; }
 
 void GfMenuAdapter::setColor(const char *name) {
-  ui::UIObjectColorPlugin *colorPlugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectColorPlugin>(unknown18) : nullptr;
+  ui::UIObjectColorPlugin *colorPlugin = unknown009<ui::UIObjectColorPlugin>();
   if (name != nullptr && colorPlugin != nullptr) {
     colorPlugin->setColor(name);
   }
 }
 
 void GfMenuAdapter::setTextFacePattern(const char *name) {
-  ui::UIObjectPatternPlugin *patternPlugin = unknown18 != nullptr ? mm::mtl::dynamicCast<ui::UIObjectPatternPlugin>(unknown18) : nullptr;
+  ui::UIObjectPatternPlugin *patternPlugin = unknown009<ui::UIObjectPatternPlugin>();
   if (name != nullptr && patternPlugin != nullptr) {
     patternPlugin->setFacePattern(name);
   }

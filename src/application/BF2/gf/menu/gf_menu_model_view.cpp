@@ -10,16 +10,19 @@
 #include "fw/fw_render_resource.h"
 #include "fw/fw_transform.h"
 #include "gf/camera/gimmick/gf_camera_gimmick.h"
+#include "gf/camera/gimmick/gf_camera_gimmick_params.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_bdat.h"
+#include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/model_view/gf_menu_model_view_camera.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/model/gf_com_model.h"
+#include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_factory.h"
@@ -33,6 +36,7 @@
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 #include "scn/scn_obj_acc.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
 
@@ -109,6 +113,79 @@ GfMenuModelView::~GfMenuModelView() {
   mm::mtl::safeRelease(unknown20);
 }
 
+void GfMenuModelView::update() {
+  if (!unknownaa8) {
+    u32 count = 0;
+    u32 loaded = 0;
+    if (unknown18 != nullptr) {
+      loaded += unknown18->valid();
+      count++;
+    }
+    if (unknown20 != nullptr) {
+      loaded += unknown20->valid();
+      count++;
+    }
+    if (loaded == count) {
+      if (unknown18 != nullptr) {
+        GimmickCameraParams params;
+        params.setup(unknown18->getAssetData(), unknown18->getAssetSize());
+        if (params.getSize() != 0) {
+          unknown930.reserve(params.getSize());
+          for (u32 i = 0; i < params.getSize(); i++) {
+// __LINE__ must be 240 as in the original source: it is the line argument of operator new.
+#line 240
+            unknown930.push_back(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfMenuModelViewCamera(params.getParam(i)));
+          }
+          if (fw::CameraManager::get() != nullptr) {
+            fw::CameraManager::get()->push(static_cast<fw::CAMERA_TYPE>(unknown10 + 1), unknown930[0], 0.0f);
+            unknown958.push_back(0);
+          }
+        }
+      }
+      if (unknown20 != nullptr) {
+        unknown9a0 = fw::EffectPack::createFromMemory(unknown20->getAssetData(), unknown20->getAssetSize(), "ui_effect", false);
+      }
+      unknownaa8 = true;
+    }
+  }
+  for (unknown001 *ctrl = unknown28.begin(); ctrl != unknown28.end(); ++ctrl) {
+    if (ctrl->unknown08.isBusy()) {
+      GfObjAcc acc(ctrl->unknown00);
+      ctrl->unknown08.update(GfMenuManager::getUpdateDT());
+      fw::Transform &transform = getObjectTransformLocal(ctrl->unknown00);
+      const f32 *values = ctrl->unknown08.values;
+      transform.unknown00.x = values[0];
+      transform.unknown00.y = values[1];
+      transform.unknown00.z = values[2];
+      mm::Vec3 rotation = mm::quatToEuler(transform.unknown10);
+      mm::unknown009(transform.unknown10, mm::Vec3(rotation.x, values[7], rotation.z));
+      mm::Vec3 scale;
+      scale.x = values[3];
+      scale.y = values[4];
+      scale.z = values[5];
+      acc.setModelScaleForMenu(scale);
+      acc.setAlpha(OBJ_ALPHA_UNKNOWN_0, values[6]);
+      setVanishRatio(ctrl->unknown00, values[8]);
+    }
+  }
+  for (u32 i = 0; i < 16; i++) {
+    unknown002 &effect = unknown9a8[i];
+    if (effect.unknown00 != 0 && !fw::EffectManager::get()->isExist(effect.unknown00)) {
+      effect.unknown00 = 0;
+      effect.unknown08 = unknown020;
+    } else if (effect.unknown08 != unknown020) {
+      mm::Vec3 position(0.0f, 0.0f, 0.0f);
+      mm::Vec3 rotation(0.0f, 0.0f, 0.0f);
+      GfObjAcc acc(effect.unknown08);
+      if (acc.isValid()) {
+        position += acc.getWorldTransform().unknown00;
+        mm::unknown018(acc.getWorldTransform().unknown10, rotation);
+        fw::EffectManager::get()->setParam(effect.unknown00, position, rotation, mm::Vec3(1.0f, 1.0f, 1.0f));
+      }
+    }
+  }
+}
+
 fw::Transform &GfMenuModelView::getObjectTransformLocal(GF_OBJ_HANDLE *handle) {
   static fw::Transform transform;
   GfObjAcc acc(handle);
@@ -126,6 +203,52 @@ void GfMenuModelView::setVanishRatio(GF_OBJ_HANDLE *handle, f32 ratio) {
   if (model != nullptr && model->unknown18 != nullptr) {
     ml::ScnObjAccVolumeFade fade(model->unknown18->getInterface());
     fade.setRatio(ratio, -1);
+  }
+}
+
+void GfMenuModelView::addDriverObject(u32 id, const fw::Transform &transform) {
+  if (unknown28.size() != unknown28.capacity()) {
+    GfInitParamDriver param(id, static_cast<VIEWCAM>(unknown10 + 1));
+    param.unknown60 = transform.unknown00;
+    mm::unknown018(transform.unknown10, param.unknown70);
+    param.unknown80 = true;
+    unknown28.push_back(unknown001(GfObjFactory::createDriver(param)));
+  }
+}
+
+void GfMenuModelView::addBladeObject(u32 id, const fw::Transform &transform) {
+  if (unknown28.size() != unknown28.capacity()) {
+    GfInitParamBlade param(id, static_cast<VIEWCAM>(unknown10 + 1));
+    param.unknown60 = transform.unknown00;
+    mm::unknown018(transform.unknown10, param.unknown70);
+    param.unknown80 = true;
+    param.unknown81 = true;
+    unknown28.push_back(unknown001(GfObjFactory::createBlade(param)));
+  }
+}
+
+void GfMenuModelView::addEnemyObject(u32 id, const fw::Transform &transform) {
+  if (unknown28.size() != unknown28.capacity()) {
+    GfInitParamEnemy param(id, static_cast<VIEWCAM>(unknown10 + 1));
+    param.unknown60 = transform.unknown00;
+    mm::unknown018(transform.unknown10, param.unknown70);
+    param.unknown80 = true;
+    param.unknown81 = false;
+    unknown28.push_back(unknown001(GfObjFactory::createEnemy(param)));
+  }
+}
+
+void GfMenuModelView::addMapObjObject(u32 index) {
+  if (unknown28.size() != unknown28.capacity()) {
+    u32 id = getMapObjID(index);
+    if (id != 0) {
+      GfInitParamUiObj param;
+      param.m_bladeID = id;
+      param.unknown24 = VIEWCAM_UNKNOWN_1;
+      param.unknown08 = unknown030_6;
+      param.unknown81 = false;
+      unknown28.push_back(unknown001(GfObjFactory::createUiObj(param)));
+    }
   }
 }
 
@@ -628,6 +751,55 @@ void GfMenuModelView::CtrlParam::setMoveAlpha(f32 value) {
 void GfMenuModelView::CtrlParam::setMoveVanish(f32 value) {
   unknown08 |= 0x100;
   m_moveVanish = value;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// It starts the nine channels of the control for GfMenuModelView::startObjectCtrl (0x71003e4894, 190 instructions). Written in the caller, the loops are not unrolled (211 to 213
+// instructions) and the stores written per channel give 190 with 14 rows out of place; one loop for ranges and values gives 190 with 7.
+static inline void startSimpleCtrl(ui::UICtrlSimple<9> &simple, const f32 *from, const f32 *to, f32 duration, ui::CURVE_TYPE curveType, bool loop) {
+  simple.duration = duration;
+  simple.time = 0.0f;
+  simple.speedFactor = 1.0f;
+  simple.curve = ui::UIUtil::getCurve(curveType);
+  for (int i = 0; i < 9; i++) {
+    simple.ranges[i].from = from[i];
+    simple.ranges[i].to = to[i];
+  }
+  for (int i = 0; i < 9; i++) {
+    simple.values[i] = from[i];
+  }
+  simple.loop = loop;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// It fills one channel for GfMenuModelView::startObjectCtrl (0x71003e4894). The two assignments written in the caller, with or without a local value for a member or for the
+// component, give 190 instructions with one out of place and 3 register rows.
+static inline void setRange(f32 &from, f32 &to, f32 a, const f32 &b) {
+  from = a;
+  to = b;
+}
+
+void GfMenuModelView::startObjectCtrl(const CtrlParam &param) {
+  for (unknown001 *ctrl = unknown28.begin(); ctrl != unknown28.end(); ++ctrl) {
+    if (ctrl->unknown00 == param.m_GF_OBJ_HANDLE) {
+      GfObjAcc acc(param.m_GF_OBJ_HANDLE);
+      const fw::Transform &transform = getObjectTransformLocal(ctrl->unknown00);
+      f32 from[9];
+      f32 to[9];
+      setRange(from[0], to[0], transform.unknown00.x, param.m_movePosX);
+      setRange(from[1], to[1], transform.unknown00.y, param.m_movePosY);
+      setRange(from[2], to[2], transform.unknown00.z, param.m_movePosZ);
+      setRange(from[7], to[7], mm::quatToEuler(transform.unknown10).y, param.m_moveRotY);
+      setRange(from[3], to[3], acc.getModelScaleXYZ().x, param.m_moveSclX);
+      setRange(from[4], to[4], acc.getModelScaleXYZ().y, param.m_moveSclY);
+      setRange(from[5], to[5], acc.getModelScaleXYZ().z, param.m_moveSclZ);
+      setRange(from[6], to[6], acc.getAlpha(OBJ_ALPHA_UNKNOWN_0), param.m_moveAlpha);
+      setRange(from[8], to[8], getVanishRatio(ctrl->unknown00), param.m_moveVanish);
+      startSimpleCtrl(ctrl->unknown08, from, to, param.unknown0c, static_cast<ui::CURVE_TYPE>(param.unknown0a), param.unknown10);
+      acc.setDisp(OBJDISP_UNKNOWN_0, true);
+      return;
+    }
+  }
 }
 
 } // namespace gf

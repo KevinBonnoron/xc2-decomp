@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "bdat.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_handle.h"
@@ -9,6 +10,7 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/array.h"
+#include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
@@ -34,6 +36,9 @@ class GfObjPropertyUi;
 struct GfObjPropertyCharacter {
   // Inferred role: state of one row of the BTL_Buff table; original type name unknown.
   struct unknown001 {
+    // User-provided so that Array::reserve, which value-initialises, does not zero the states: the game's GfObjPropertyCharacter() (0x71005ab290) has 119 instructions, 79 without it.
+    unknown001() {}
+
     u16 unknown00; // Inferred role: zeroed by GfObjPropertyCharacter::unknown002; original member name unknown.
     u32 unknown04; // Inferred role: zeroed by GfObjPropertyCharacter::unknown002; original member name unknown.
   };
@@ -60,8 +65,11 @@ struct GfObjPropertyCharacter {
     }
   }
 
-  u32 unknown00;                        // Inferred role: max hp; original member name unknown.
-  u32 unknown04;                        // Inferred role: hp; original member name unknown.
+  u32 unknown00; // Inferred role: max hp; original member name unknown.
+  u32 unknown04; // Inferred role: hp; original member name unknown.
+  // Inferred role: sets the level; original member name unknown.
+  void unknown002(u16 level) { unknown08 = level; }
+
   u16 unknown08;                        // Inferred role: level; original member name unknown.
   mm::mtl::Array<unknown001> unknown10; // Inferred role: one state per row of the BTL_Buff table; original member name unknown.
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE;       // Inferred role: target, copied from the property component by GfComProperty::flush; original member name unknown.
@@ -85,6 +93,7 @@ enum {
   PROPERTY_MOVE_UNKNOWN_3 = 3, // Inferred role: property move climb; original name unknown.
   PROPERTY_MOVE_UNKNOWN_4 = 4, // Inferred role: property move action; original name unknown.
   PROPERTY_MOVE_UNKNOWN_5 = 5, // Inferred role: blocks the follow warp like PROPERTY_MOVE_UNKNOWN_1 (TaskFieldCheckWarp::update); original name unknown.
+  PROPERTY_MOVE_UNKNOWN_6 = 6, // Inferred role: dead; original name unknown.
 };
 
 // Inferred role: obj property move; original type name unknown.
@@ -92,19 +101,17 @@ struct unknown070 {
   unknown070()
       : unknown00(0), unknown50(mm::Vec3::unitY, 0.0f), unknown70(0), unknown74(0.0f), unknown78(0.0f), unknown7c(false), unknown7d(false), unknown7e(false), unknown7f(false), unknown80(false),
         unknown90(mm::Vec3(1.0f, 0.0f, 0.0f), 0.0f), unknownb0(0), unknownb4(1), unknownb8(0.0f), m_GF_OBJ_HANDLE(unknown020), unknownc8(0.0f) {
-    unknown10 = mm::Vec3::zero;
-    unknown20 = mm::Quat::identity;
-    unknown30 = mm::Vec3::zero;
-    unknown40 = mm::Quat::identity;
+    unknown10.unknown00 = mm::Vec3::zero;
+    unknown10.unknown10 = mm::Quat::identity;
+    unknown30.unknown00 = mm::Vec3::zero;
+    unknown30.unknown10 = mm::Quat::identity;
   }
 
   u32 unknown00;                  // Inferred role: type; original member name unknown.
-  mm::Vec3 unknown10;             // Inferred role: position; original member name unknown.
-  mm::Quat unknown20;             // Inferred role: rotation; original member name unknown.
-  mm::Vec3 unknown30;             // Inferred role: second position, whose y is the height compared with the water surface by GfEffectGround; original member name unknown.
-  mm::Quat unknown40;             // Inferred role: second rotation; original member name unknown.
+  fw::Transform unknown10;        // Inferred role: transform; original member name unknown.
+  fw::Transform unknown30;        // Inferred role: second transform, whose height is compared with the water surface by GfEffectGround; original member name unknown.
   mm::Plane unknown50;            // Inferred role: plane built from Vec3::unitY by the constructor; original member name unknown.
-  u32 unknown70;                  // Inferred role: zeroed by the constructor; original member name unknown.
+  f32 unknown70;                  // Inferred role: ground height copied from the pc; original member name unknown.
   f32 unknown74;                  // Inferred role: unknown height; original member name unknown.
   f32 unknown78;                  // Inferred role: unknown height limit; original member name unknown.
   bool unknown7c;                 // Inferred role: auto run, copied from the pc field property; original member name unknown.
@@ -121,9 +128,7 @@ struct unknown070 {
 };
 
 static_assert(offsetof(unknown070, unknown10) == 0x10, "");
-static_assert(offsetof(unknown070, unknown20) == 0x20, "");
 static_assert(offsetof(unknown070, unknown30) == 0x30, "");
-static_assert(offsetof(unknown070, unknown40) == 0x40, "");
 static_assert(offsetof(unknown070, unknown50) == 0x50, "");
 static_assert(offsetof(unknown070, unknown70) == 0x70, "");
 static_assert(offsetof(unknown070, unknownb0) == 0xb0, "");
@@ -215,12 +220,7 @@ static_assert(sizeof(GfObjPropertyDriver) == 0x1b0, "");
 
 class GfObjPropertyBlade : public GfObjProperty {
 public:
-  enum {
-    FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: tested first by update_BL_DispComboReady; original name unknown.
-    FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: tested second by update_BL_DispComboReady; original name unknown.
-  };
-
-  GfObjPropertyBlade(GF_OBJ_HANDLE *handle) : GfObjProperty(handle, &unknown88, &unknownc0), unknown1b4(0) {
+  GfObjPropertyBlade(GF_OBJ_HANDLE *handle) : GfObjProperty(handle, &unknown88, &unknownc0) {
     unknown88.unknown002();
     unknown190.assign(unknown110());
     unknown1a4 = 0;
@@ -236,7 +236,7 @@ public:
   u32 unknown1a8;                                // Inferred role: special level, read by GfMenuGfObjAdapter::update_BL_SpecialLv; original member name unknown.
   f32 unknown1ac;                                // Inferred role: special gauge ratio; original member name unknown.
   f32 unknown1b0;                                // Inferred role: blade change recast ratio; original member name unknown.
-  u32 unknown1b4;                                // Inferred role: combo ready flags, read by GfMenuGfObjAdapter::update_BL_DispComboReady; original member name unknown.
+  mm::mtl::unknown027<32> unknown1b4;            // Inferred role: combo ready flags, read by GfMenuGfObjAdapter::update_BL_DispComboReady; original member name unknown.
 };
 
 static_assert(offsetof(GfObjPropertyBlade, unknown88) == 0x88, "");

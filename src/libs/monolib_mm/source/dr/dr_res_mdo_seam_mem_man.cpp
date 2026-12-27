@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "dr/dr_res_mdo_seam_res.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -21,10 +21,7 @@ void DrResMdoSeamMemMan::releaseMem() {
     unknown38[i].~DrResMdoSeamMemObj();
   }
   unknown30 = 0;
-  if (unknown38 != nullptr) {
-    mtl::MemManager::deallocate(unknown38, 0, false);
-    unknown38 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown38);
   unknown2c = 0;
   unknown10.unknown00 = nullptr;
   unknown10.unknown08 = nullptr;
@@ -326,6 +323,30 @@ bool DrResMdoSeamMemMan::memDefOptimization(u32 limit) {
     }
   }
   return isFound;
+}
+
+bool DrResMdoSeamMemMan::calcMemOptimization(u32, bool isFull) {
+  if (unknown2c & 2) {
+    cntMemUpdate();
+  }
+  if (!(unknown2c & 2)) {
+    int freeCount;
+    int separatedCount;
+    getFreeSize(freeCount, separatedCount);
+    if (separatedCount > 1) {
+      u32 limit = isFull ? unknown28 : unknown24;
+      unknown440 = 0;
+      unknown444 = 0;
+      if (memDefOptimization(limit) && !memTempCopy()) {
+        return false;
+      }
+    }
+    unknown2c = 0;
+    unknown440 = 0;
+    unknown444 = 0;
+    return true;
+  }
+  return false;
 }
 
 } // namespace ml

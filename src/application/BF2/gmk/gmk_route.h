@@ -5,12 +5,13 @@
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
-#include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 
 namespace mm {
 struct Col4;
-}
+struct Vec3;
+} // namespace mm
 
 namespace gmk {
 
@@ -75,14 +76,16 @@ public:
 
   // Layout evidence: gf::enemy::StateFieldWalk::seqUpdateMove (0x7100510114) reads the members at 0x1c, 0x20, 0x24 and 0x28.
   struct Data {
-    mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
-    f32 unknown10;      // Inferred role: side x; original member name unknown.
-    f32 unknown14;      // Inferred role: side y; original member name unknown.
-    f32 unknown18;      // Inferred role: side z; original member name unknown.
-    u32 unknown1c;      // Inferred role: flags; original member name unknown.
-    f32 unknown20;      // Role and original member name unknown.
-    f32 unknown24;      // Role and original member name unknown.
-    u8 unknown28;       // Role and original member name unknown.
+    // Evidence for the unaligned type: debugDrawRoute (0x71006061a4) copies it with three word loads; an aligned Vec3 gives one 64-bit load.
+    mm::Vec3NA unknown00; // Inferred role: position; original member name unknown.
+    f32 unknown0c;        // Role and original member name unknown.
+    f32 unknown10;        // Inferred role: side x; original member name unknown.
+    f32 unknown14;        // Inferred role: side y; original member name unknown.
+    f32 unknown18;        // Inferred role: side z; original member name unknown.
+    u32 unknown1c;        // Inferred role: flags; original member name unknown.
+    f32 unknown20;        // Role and original member name unknown.
+    f32 unknown24;        // Role and original member name unknown.
+    u8 unknown28;         // Role and original member name unknown.
   };
 
   static const u32 FLAG_UNKNOWN_0 = 1 << 0; // Inferred role: flag line; original name unknown.
@@ -100,6 +103,7 @@ public:
   void debugDraw() const override;
   void debugUpdateMmf() override;
 
+  Data *getData() { return static_cast<Data *>(m_createInfo.unknown08); }
   const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
 
   void *unknown48; // Inferred role: cleared by the constructor; original member name unknown.

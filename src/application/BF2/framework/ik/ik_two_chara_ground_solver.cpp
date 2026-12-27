@@ -107,6 +107,19 @@ FootPlacementIKSolver *TwoCharaGroundSolver::createFootPlacementIKSub(IKFootInde
   return solver;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the placement of the two characters has to run. The only user is solve (0x710018ab30, 27 instructions). With the condition written in solve the call block follows the last test and
+// the return block comes after it (one wrong branch target): ||, nested ifs, early returns, |, the negated condition, != 0, == true, a bool member function and a helper taking the solver keep that
+// layout; only a helper that takes the four values gives the game's.
+static inline bool isPlacementRequired(bool isForced, f32 rate, f32 offset, bool isEnabled) { return isForced || rate < 0.0f || offset != 0.0f || isEnabled; }
+
+void TwoCharaGroundSolver::solve(const UpdateInfo &info) {
+  if (m_iKGroundInterface != nullptr && isPlacementRequired(unknownb9, unknownac, unknownb0, unknownb8)) {
+    doPlacementRoot();
+    doPlacementFoot(info);
+  }
+}
+
 void TwoCharaGroundSolver::doPlacementFoot(const UpdateInfo &info) {
   for (u32 i = 0; i < unknown20.size(); i++) {
     if (unknown20[i].get() != nullptr) {

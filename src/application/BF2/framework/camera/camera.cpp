@@ -3,6 +3,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h" // IWYU pragma: keep
 #include "mm_mtl/vector.h"        // IWYU pragma: keep
+#include "types.h"
 
 namespace mm {
 namespace mtl {
@@ -31,6 +32,16 @@ void Camera::update(const UpdateInfo &info) {}
 Camera::Camera(CAMERA_PRIO prio)
     : unknown20(nullptr), unknown28(prio), m_fov(40.0f), m_nearClip(0.01f), m_farClip(40000.0f), unknown40(mm::Vec3::zero), unknown50(mm::Vec3::unitZ), unknowna0(false), unknowna4(0.0f) {
   unknown60 = mm::Mat44::identity;
+}
+
+void Camera::updateViewMatrix() { unknown60.unknown030(unknown40, unknown50, unknowna4); }
+
+// The body of mm::Mat44::unknown030 is written out with another store order in the vertical view case: calling it here gives 206 of 207 instructions, 4 rows differ (ruling 8).
+void Camera::setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 roll) {
+  unknown40 = position;
+  unknown50 = target;
+  unknowna4 = roll;
+  unknown60.unknown030(position, target, roll);
 }
 
 } // namespace fw

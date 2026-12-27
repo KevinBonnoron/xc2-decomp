@@ -1,4 +1,6 @@
 #include "dr/dr_mdo_zsort.h"
+#include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -17,12 +19,7 @@ DrMdoZSortMan::DrMdoZSortMan(DrMan *drMan) : m_drMan(drMan), unknown20(nullptr),
   unknown18 = reinterpret_cast<u32 *>(unknown10 + 512);
 }
 
-DrMdoZSortMan::~DrMdoZSortMan() {
-  if (unknown20 != nullptr) {
-    mtl::MemManager::deallocate(unknown20, 0, false);
-    unknown20 = nullptr;
-  }
-}
+DrMdoZSortMan::~DrMdoZSortMan() { MTL_SAFE_FREE(unknown20); }
 
 void DrMdoZSortMan::beginViewWorld() {
   const mm::Vec3 &viewPos = m_drMan->m_drCalcMan->m_drCalcViewWork->unknown400;
@@ -118,7 +115,7 @@ void DrMdoZSortMan::setViewWorldPosFastAlpha(DrMdoZSortObj *object, const mm::Ve
 
 void DrMdoZSortMan::endViewWorld() {
   for (int i = 0; i < 512; i++) {
-    if ((unknown18[i >> 5] & (1 << (i & 31))) != 0) {
+    if (ML_BIT_TEST(unknown18, i) != 0) {
       if (unknown28 == nullptr) {
         unknown28 = unknown08[i];
       } else {

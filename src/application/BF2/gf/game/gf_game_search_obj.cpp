@@ -203,7 +203,7 @@ void GfGameSearchObj::updateObj(GF_SEARCH_OBJ *searchObj) {
         GfSearchInfo *found = unknown2898.unknown003();
         found->m_GF_OBJ_HANDLE = pos.m_GF_OBJ_HANDLE;
         found->unknown10 = result.unknown10;
-        found->unknown20 = sqrtf(result.unknown10.x * result.unknown10.x + result.unknown10.y * result.unknown10.y + result.unknown10.z * result.unknown10.z);
+        found->unknown20 = result.unknown10.unknown007();
         found->unknown28 = pos.unknown20;
         if (result.unknown05) {
           found->unknown2c_0 = 1;
@@ -311,12 +311,11 @@ f32 GfGameSearchObj::getForwardAng(const mm::Vec3 &position, const mm::Vec3 &eye
 
 f32 GfGameSearchObj::getForwardAng(const mm::Vec3 &position) {
   const mm::Mat44 &view = GfInfo::m_viewMat;
-  f32 x = position.x * view.rows[0][0] + position.y * view.rows[1][0] + position.z * view.rows[2][0] + view.rows[3][0];
-  f32 z = position.x * view.rows[0][2] + position.y * view.rows[1][2] + position.z * view.rows[2][2] + view.rows[3][2];
-  if (fabsf(x) <= 0.000001f && fabsf(z) <= 0.000001f) {
+  mm::Vec3 local = view.unknown023(position);
+  if (fabsf(local.x) <= 0.000001f && fabsf(local.z) <= 0.000001f) {
     return 0.0f;
   }
-  mm::Vec3 direction(x, 0.0f, z);
+  mm::Vec3 direction(local.x, 0.0f, local.z);
   direction.unknown001();
   // The angle is measured against the backward axis: the game multiplies each component of the direction by the negated unitZ (fnmul for y, then fmul and fsub for x
   // and z, 0x710033d1d4..). Written as `-direction.y * unitZ.y - direction.x * unitZ.x - direction.z * unitZ.z` the same instructions come out with the three phi

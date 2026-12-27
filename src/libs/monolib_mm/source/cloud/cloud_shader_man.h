@@ -13,8 +13,20 @@ class CGLibTextureBuffer;
 
 namespace cloud {
 
-enum CloudShaderType {};
-enum CloudSamplerType {};
+enum CloudShaderType {
+  CLOUD_SHADER_TYPE_UNKNOWN_7 = 7,   // Inferred role: shader type 7; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_8 = 8,   // Inferred role: shader type 8; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_9 = 9,   // Inferred role: shader type 9; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_10 = 10, // Inferred role: shader type 10; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_11 = 11, // Inferred role: shader type 11; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_13 = 13, // Inferred role: shader type 13; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_15 = 15, // Inferred role: shader type 15; original enumerator name unknown.
+};
+enum CloudSamplerType {
+  CLOUD_SAMPLER_TYPE_UNKNOWN_0 = 0, // Inferred role: sampler type 0; original enumerator name unknown.
+  CLOUD_SAMPLER_TYPE_UNKNOWN_1 = 1, // Inferred role: sampler type 1; original enumerator name unknown.
+  CLOUD_SAMPLER_TYPE_UNKNOWN_2 = 2, // Inferred role: sampler type 2; original enumerator name unknown.
+};
 
 class CloudShaderMan {
 public:
@@ -27,7 +39,7 @@ public:
   void update();
   void releaseShader();
   void setTexture(u32 index, const grlib::CGLibTextureBuffer &texture, CloudSamplerType sampler);
-  void setShader(CloudShaderType type, u32 a, u32 b, u32 c);
+  grlib::CGLibDecShader *setShader(CloudShaderType type, u32 a, u32 b, u32 c);
 
   // The select functions bind one decoded shader to a vertex fetch or, for selectParticles, to the
   // compute shader, and set the shader declarations whose indices come from the caller.

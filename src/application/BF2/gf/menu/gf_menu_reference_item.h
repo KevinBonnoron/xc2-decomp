@@ -35,6 +35,7 @@ static_assert(offsetof(GfMenuReferenceItem, m_menuItemInfo) == 0x0c, "");
 
 class GfMenuReferenceDriverEquipItem : public IGfMenuReferenceItem {
 public:
+  GfMenuReferenceDriverEquipItem(u32 driver, u32 slot) : unknown0c(driver), unknown10(slot) {}
   void getItem(MenuItemInfo &info) const override;
 
   u32 unknown0c; // Inferred role: reference driver index; original member name unknown.
@@ -43,6 +44,11 @@ public:
 
 static_assert(offsetof(GfMenuReferenceDriverEquipItem, unknown0c) == 0x0c, "");
 static_assert(offsetof(GfMenuReferenceDriverEquipItem, unknown10) == 0x10, "");
+
+// Inferred helper: allocates a reference driver equip item; original name unknown.
+// __LINE__ must be 101 as in the original header: it is the line argument of operator new.
+#line 101
+inline GfMenuReferenceDriverEquipItem *unknown175(u32 driver, u32 slot) { return new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfMenuReferenceDriverEquipItem(driver, slot); }
 
 class GfMenuReferenceDriverFavoriteItem : public IGfMenuReferenceItem {
 public:

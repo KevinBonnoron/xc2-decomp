@@ -30,7 +30,17 @@ public:
   virtual const Quat &getRot() const { return rot; }
   virtual bool isCollide(const PrimBase &prim) const = 0;
   Type getType() const { return type; }
-  void getMat(Mat44 &matrix) const;
+  // Defined in the class: the symbol is weak in the sibling build Torna (_ZNK2mm8PrimBase6getMatERNS_5Mat44E).
+  void getMat(Mat44 &matrix) const {
+    matrix.unknown010(scale);
+    Mat44 rotation;
+    mm::unknown001(rotation, rot);
+    Mat44 result;
+    result.unknown008(matrix, rotation);
+    matrix = result;
+    Vec3 position = pos;
+    matrix.setTrans(position);
+  }
 
   // Inferred helper: rotation and translation matrix shared by the getOBB overrides; original name unknown.
   void unknown001(Mat44 &matrix) const {

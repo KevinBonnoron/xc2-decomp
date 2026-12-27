@@ -1,3 +1,4 @@
+#include "framework/framework.h"
 #include "framework/layer_list.h"
 #include "framework/model/model_manager.h"
 #include "framework/reference_frame.h"
@@ -8,16 +9,46 @@
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/intrusive_ptr.h"
+#include "mtl/alloc_handle.h"
 #include "scn/scn_obj_acc.h"
 #include "types.h"
 
 namespace mm {
 struct Mat44;
+namespace mtl {
+class IAllocator;
+} // namespace mtl
 } // namespace mm
 
 namespace fw {
 
-ModelObject::ModelObject() : unknown20(0), m_interface(nullptr), unknown38(0), m_active(true), unknown3d(false), m_addOffsetPos(0.0f, 0.0f, 0.0f), unknown60(1.0f) {}
+ModelObject *ModelObject::create(mm::mtl::IAllocator *allocator, const ModelSetup &setup) {
+  ModelObject *model = new (Framework::getMemHandle()) ModelObject();
+  if (model != nullptr) {
+    model->addRef();
+    model->unknown20 = allocator;
+    model->unknown28 = setup.m_scn;
+    model->unknown38 = setup.unknown2c;
+    model->unknown60 = setup.unknown30;
+    if (setup.m_scn != nullptr && setup.unknown08 != nullptr) {
+      const char *name = setup.unknown18 != nullptr ? setup.unknown18 : setup.unknown10;
+      bool skipScale = setup.unknown26; // the game reads it before createMdl (0x710018e79c)
+      model->m_interface = model->unknown28->createMdl(setup.unknown08, name, setup.unknown20);
+      if (!skipScale) {
+        model->m_interface->setScl(mm::Vec3(setup.unknown30, setup.unknown30, setup.unknown30));
+      }
+    }
+    model->setup();
+    mm::mtl::IntrusiveList<unknown083> &objects = ModelManager::get()->unknown18[model->unknown38].unknown00;
+    mm::mtl::IntrusiveList<unknown083>::iterator it = unknown001(objects.begin(), objects.end(), model);
+    if (objects.end() == it) {
+      objects.push_back(model);
+    }
+  }
+  return model;
+}
+
+ModelObject::ModelObject() : unknown20(nullptr), m_interface(nullptr), unknown38(0), m_active(true), unknown3d(false), m_addOffsetPos(0.0f, 0.0f, 0.0f), unknown60(1.0f) {}
 
 ModelObject::~ModelObject() {
   if (unknown28 != nullptr) {

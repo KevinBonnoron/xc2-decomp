@@ -64,7 +64,7 @@ void GfComDynamics::setup(const SetupInfo &info) {
     isCreateCollision = true;
   }
 
-  if (info.forceCalculator != nullptr) {
+  if (info.forceCalculator.get() != nullptr) {
     unknowne0 = info.forceCalculator;
   } else {
     GfComWind *wind = unknown08->getComponent<GfComWind>();

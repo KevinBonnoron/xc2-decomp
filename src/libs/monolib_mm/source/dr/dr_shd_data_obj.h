@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "grlib/cglib_dec_shader.h"
+#include "grlib/cglib_shader.h"
 #include "types.h"
 
 namespace ml {
@@ -18,6 +19,8 @@ public:
   void setupShader(u32 index);
   void setupShader(DrResFetch *fetch);
   void setupComputeShader();
+  // Inferred role: current shader; original name unknown.
+  grlib::CGLibShader *unknown001() const { return unknown38 + unknown58; }
 
   DrResFetch *unknown68[2]; // Inferred role: fetches; original member name unknown.
 };

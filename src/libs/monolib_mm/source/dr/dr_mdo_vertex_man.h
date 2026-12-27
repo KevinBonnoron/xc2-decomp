@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_list_head.h"
 #include "types.h"
 
 namespace grlib {
@@ -25,12 +26,10 @@ public:
 
   static s32 s_nInstansBuffSize;
 
-  DrResMdoVertex *unknown00;         // Inferred role: first vertex; original member name unknown.
-  DrResMdoVertex *unknown08;         // Inferred role: last vertex; original member name unknown.
-  grlib::CGLibVtxInstans *unknown10; // Inferred role: instance buffer; original member name unknown.
+  unknown198<DrResMdoVertex> unknown00; // Inferred role: vertices; original member name unknown.
+  grlib::CGLibVtxInstans *unknown10;    // Inferred role: instance buffer; original member name unknown.
 };
 
-static_assert(offsetof(DrMdoVertexMan, unknown08) == 0x08, "");
 static_assert(offsetof(DrMdoVertexMan, unknown10) == 0x10, "");
 
 } // namespace ml

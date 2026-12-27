@@ -7,6 +7,7 @@
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/asset/gf_asset_manager.h"
+#include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_blade.h"
@@ -54,6 +55,7 @@
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/game/quest/gf_quest_id.h"
+#include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/salvage/gf_game_salvage.h"
 #include "gf/game/sequential_play/gf_play_command.h"
 #include "gf/game/sequential_play/gf_sequential_play.h"
@@ -355,7 +357,7 @@ void GfGameManager::gevBladeEnable(u32 blade) {
   if (fieldTime != nullptr) {
     SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);
     if (dataBlade.unknown08 == 0) {
-      dataBlade.unknown08 = reinterpret_cast<const u32 &>(fieldTime->getElapseTime());
+      dataBlade.unknown08 = fieldTime->getElapseTime().unknown002();
     }
   }
 }
@@ -656,6 +658,77 @@ bool GfGameManager::isFullScreenMenu() { return GfMenuManager::isOpenFullScreen(
 
 bool GfGameManager::isPlayCommonMenu() { return GfMenuManager::isOpenCommonWindow() && GfPause::isPause(PAUSE_BIT_UNKNOWN_0); }
 
+bool GfGameManager::isLandmarkUiOK() {
+  bool result = false;
+  if (isControlFree()) {
+    const unknown070 *state = nullptr;
+    GfObj *mover = GfObjUtil::getObj(getControlMover());
+    if (mover != nullptr) {
+      GfObjProperty *property = GfObjUtil::getProperty(mover->unknownf8);
+      if (property != nullptr) {
+        state = property->unknown18;
+      }
+    }
+    bool isWalk;
+    bool isSwim;
+    if (state == nullptr) {
+      isWalk = false;
+      isSwim = false;
+    } else {
+      switch (state->unknown00) {
+      case 0:
+      case 2:
+      case 3:
+      case 5:
+        isWalk = true;
+        isSwim = false;
+        break;
+      case 1:
+        if (state->unknown7d) {
+          isWalk = false;
+          isSwim = true;
+          break;
+        }
+      default:
+        isWalk = false;
+        isSwim = false;
+        break;
+      }
+    }
+    if (isWalk || isSwim) {
+      result = true;
+    }
+  }
+  return result;
+}
+
+bool GfGameManager::isGmkTutorialOK() {
+  bool result = false;
+  const unknown070 *state = nullptr;
+  GfObj *mover = GfObjUtil::getObj(getControlMover());
+  if (mover != nullptr) {
+    GfObjProperty *property = GfObjUtil::getProperty(mover->unknownf8);
+    if (property != nullptr) {
+      state = property->unknown18;
+    }
+  }
+  if (state != nullptr) {
+    switch (state->unknown00) {
+    case 1:
+      if (state->unknown7d) {
+        result = true;
+      }
+      break;
+    case 0:
+      if (GfGameScene::get() != nullptr && GfGameScene::get()->isControlFree()) {
+        result = GfGameState::getStateReserve() == GF_STATE_UNKNOWN_3 || GfGameState::getStateReserve() == GF_STATE_UNKNOWN_18;
+      }
+      break;
+    }
+  }
+  return result;
+}
+
 bool GfGameManager::isMapjumpOK() {
   if (GfGameState::getState() == GF_STATE_UNKNOWN_8) {
     return false;
@@ -706,6 +779,40 @@ void GfGameManager::setValidCollisionVelocity(bool isValid) {
 }
 
 bool GfGameManager::isLeaveGameForDebug() { return get() != nullptr && (get()->unknown19 || GfManager::isDestroyNow()); }
+
+bool GfGameManager::isEnablePlayerDeadSequence() {
+  if (GfManager::isExecModeAdvertize() && GfManager::isExecModeTool()) {
+    return false;
+  }
+  if (get() != nullptr) {
+    if (get()->unknown19) {
+      return false;
+    }
+    if (GfManager::isDestroyNow()) {
+      return false;
+    }
+  }
+  bool isEnable;
+  if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_10)) {
+    isEnable = false;
+  } else if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_9)) {
+    isEnable = false;
+  } else if (get() == nullptr || !GfGameState::test(GF_STATE_FLAG_UNKNOWN_1)) {
+    if (GfSequentialPlay::isInnerState(GF_STATE_UNKNOWN_20)) {
+      isEnable = false;
+    } else {
+      QuestID quest = GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0);
+      if (!quest.empty() && GfQuestTask::isReduceHpObj(quest, getPartyLeaderDriver())) {
+        GfQuestManager::eventCheckTask(quest);
+        return false;
+      }
+      isEnable = true;
+    }
+  } else {
+    isEnable = false;
+  }
+  return isEnable;
+}
 
 bool GfGameManager::isGameOver() { return GfDataUtil::getScenarioFlag() > SCENARIO_FLAG_UNKNOWN_10033; }
 
@@ -1349,6 +1456,45 @@ void GfGameManager::postUpdate(const fw::UpdateInfo &info) {
   }
 
   GfGameEvent::postUpdate(info);
+}
+
+void GfGameManager::update(const fw::UpdateInfo &info) {
+  GfGameState::update(info);
+  GfGameSpeed::update(info);
+  GfGamePad::update(info);
+  GfGameEnv::update(info);
+  if (GfAchievManager::get() != nullptr) {
+    GfAchievManager::get()->update(info);
+  }
+  GfGameObj::update(info);
+  GfGameParty::update(info);
+  GfQuestManager::update(info);
+  GfGameMercenaries::update(info);
+  if (!GfPause::isPause(PAUSE_BIT_UNKNOWN_0)) {
+    if (GfGameScene::get() != nullptr) {
+      GfGameScene::get()->update(info);
+    }
+  }
+  GfGameTalk::update(info);
+  GfGameEvent::update(info);
+  if (GfGameTarget::get() != nullptr) {
+    GfGameTarget::update(info);
+  }
+  if (!GfPause::isPause(PAUSE_BIT_UNKNOWN_0)) {
+    GfGameSalvage::update(info);
+    GfAutoTalkManager::update(info);
+    if (GfGamePlayerFormation::get() != nullptr) {
+      GfGamePlayerFormation::update(info);
+    }
+    if (GfGameManager::get() == nullptr || !GfGameState::test(2)) {
+      GfGameVisible::update(info);
+    }
+    GfGamePlayerUniqueScheduler::update(info);
+    GfGameInsideBattleLock::update(info);
+  }
+  GfGameDepopMeterManager::update(info.unknown04);
+  GfSmnEnemyManager::update(info.unknown04);
+  GfGameVoice::update(info);
 }
 
 } // namespace gf

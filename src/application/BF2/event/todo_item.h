@@ -12,6 +12,7 @@ public:
   typedef ITodo *(*CREATE_FUNC)();
 
   TodoItem(f32 frame, CREATE_FUNC create, const Param &param, ITodo *todo) : unknown08(frame), unknown10(create), m_param(param), m_iTodo(todo) {}
+  TodoItem() : unknown10(nullptr), m_iTodo(nullptr) {}
   virtual ~TodoItem() {}
   void createString(mm::mtl::FixStr<256> &string);
 

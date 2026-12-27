@@ -29,7 +29,6 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
@@ -76,42 +75,24 @@ void GfMenuObjBlWeapon2::initialize() {
 // __LINE__ must be 171 as in the original file: it is the line argument of operator new.
 #line 171
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown001, main);
   u32 chips = acc.searchChild("LAY_chips");
 // __LINE__ must be 176 as in the original file: it is the line argument of operator new.
 #line 176
   ItemSelectListener *itemSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemSelectListener(this);
-  itemSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(chips, itemSelectListener);
-  if (itemSelectListener != nullptr) {
-    itemSelectListener->release();
-  }
+  unknown173(chips, itemSelectListener);
   u32 weapon = acc.searchChild("LAY_weapon");
 // __LINE__ must be 180 as in the original file: it is the line argument of operator new.
 #line 180
   WeaponListener *weaponListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WeaponListener(this);
-  weaponListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(weapon, weaponListener);
-  if (weaponListener != nullptr) {
-    weaponListener->release();
-  }
+  unknown173(weapon, weaponListener);
   u32 chrChange = acc.searchChild("LAY_chr_change");
 // __LINE__ must be 184 as in the original file: it is the line argument of operator new.
 #line 184
   ChrChangeListener *chrChangeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ChrChangeListener(this);
-  chrChangeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(chrChange, chrChangeListener);
-  if (chrChangeListener != nullptr) {
-    chrChangeListener->release();
-  }
-  ui::UISelectObjList::CreateParam createParam;
-  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  unknown30 = ui::UISelectObjList::create(createParam);
+  unknown173(chrChange, chrChangeListener);
+  unknown30 = unknown185();
   m_menuItemList = GfMenuItemList::create();
   unknown38 = unknown160();
   unknown38->unknown162(0);
@@ -630,7 +611,6 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
         }
       } else {
         ItemPrice price;
-        price.clear();
         GfItemUtil::getPrice(price, item.unknown04, m_menuObjBlWeapon2->unknown2f4);
         u32 count = GfItemUtil::getEnableStock(item.unknown04) - GfItemUtil::getItemBoxCount(item.unknown04);
         if (GfDataUtil::getMoney() < price.unknown04 * count) {
@@ -651,9 +631,7 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
     case 2: {
       GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
       u32 main = owner.searchChild("LAY_main");
-      ui::EventData closeEvent;
-      closeEvent.unknown00 = GfMenuTypes::unknown003_34;
-      ui::UIManager::get()->requestObjectEvent(main, closeEvent, 0.0f);
+      unknown189(main, GfMenuTypes::unknown003_34);
       GfMenuObject::disableInput(handle);
       GfMenuReference::setBladeVirtualEquipWpnChip(0);
       GfMenuObjMainMenu2::disableCharChange();
@@ -701,9 +679,7 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
             info.unknown08 = count;
             m_menuObjBlWeapon2->m_menuItemList->addItem(info, false);
             GfMenuObjUtil::playSE(0x18);
-            ui::EventData endEvent;
-            endEvent.unknown00 = GfMenuTypes::unknown003_259;
-            ui::UIManager::get()->requestObjectEvent(handle, endEvent, 0.0f);
+            unknown189(handle, GfMenuTypes::unknown003_259);
             m_menuObjBlWeapon2->unknown300 = true;
           }
           break;
@@ -759,6 +735,81 @@ void GfMenuObjBlWeapon2::ItemSelectListener::reciveEvent(const ui::EventData &ev
       GfMenuObject::resetInputSelection(handle);
       GfMenuObject::setupInputSelectionFromList(handle, *m_menuObjBlWeapon2->m_menuItemList);
     }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjBlWeapon2::ChrChangeListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc root(m_menuObjBlWeapon2->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    GfMenuObjMainMenu2::initChrChangeBl(root, m_menuObjBlWeapon2->m_menuBladeList);
+    acc.setDisp(false);
+    GfMenuObject::disableInput(acc.unknown10);
+    unknown0c = 0;
+    unknown10.unknown00 = -1;
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      if (unknown10.unknown001() - 1U < 2) {
+        GfMenuObject::resetInputSelection(acc.unknown10);
+        GfMenuObject::setupInputSelectionFromList(acc.unknown10, *m_menuObjBlWeapon2->m_menuBladeList);
+      }
+      GfMenuObject::enableInput(acc.unknown10);
+    } else if (event.unknown08 == 2) {
+      acc.setDisp(false);
+    }
+    break;
+  case 6: {
+    int next = event.unknown08;
+    int previous = event.unknown0c;
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = unknown10.unknown001();
+    param.unknown10 = root.searchChild("LAY_chips");
+    param.m_menuBladeList = m_menuObjBlWeapon2->m_menuBladeList;
+    GfMenuObjMainMenu2::inputChrChangeSub(acc, param, next);
+    if (previous != -1 && next != previous) {
+      GfMenuObjUtil::playSECommonTab();
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_33: {
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = 1;
+    param.unknown04 = false;
+    param.unknown08 = unknown10.unknown001();
+    param.unknown0c = unknown0c == 1;
+    param.unknown10 = handle;
+    param.m_menuBladeList = m_menuObjBlWeapon2->m_menuBladeList;
+    param.unknown30 = unknown10.unknown04;
+    u32 value = 0;
+    if (GfMenuObjMainMenu2::openChrChangeSub(acc, param, value)) {
+      unknown0c = 1;
+      unknown10.unknown00 = 1;
+      unknown10.unknown04 = value;
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_34: {
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = unknown10.unknown001();
+    GfMenuObjMainMenu2::closeChrChangeSub(acc, param);
+    unknown0c = 0;
+    break;
+  }
+  case 0x101: {
+    GfMenuObjMainMenu2::ChrChangeParam param;
+    param.unknown00 = unknown10.unknown001();
+    param.m_menuBladeList = m_menuObjBlWeapon2->m_menuBladeList;
+    GfMenuObjMainMenu2::openChrChange2Sub(acc, param);
+    break;
+  }
+  case 0x102:
+    GfMenuObject::disableInput(acc.unknown10);
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);

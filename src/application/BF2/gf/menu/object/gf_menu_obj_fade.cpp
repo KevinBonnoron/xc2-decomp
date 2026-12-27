@@ -171,22 +171,14 @@ void GfMenuObjFade::initialize() {
 // __LINE__ must be 73 as in the original source: it is the line argument of operator new.
 #line 73
     LoadingListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LoadingListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(acc, listener);
   }
   {
     ui::UIObjectAcc acc(unknown18, "LAY_saving");
 // __LINE__ must be 78 as in the original source: it is the line argument of operator new.
 #line 78
     LoadingListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) LoadingListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(acc.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(acc, listener);
   }
   attachExternalCall(0x3b, unknown18);
   GfMenuObject::initialize();

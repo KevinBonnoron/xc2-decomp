@@ -150,7 +150,7 @@ bool GfFieldLookIk::isCondMatched(const mm::Vec3 &target) const {
   if (fabsf(direction.x) <= 0.000001f && fabsf(direction.y) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
     return false;
   }
-  f32 distance = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  f32 distance = direction.unknown007();
   if (unknown0c < distance) {
     return false;
   }
@@ -159,7 +159,7 @@ bool GfFieldLookIk::isCondMatched(const mm::Vec3 &target) const {
   mm::Quat rotation = acc.getWorldTransformNoSync().unknown10;
   mm::Quat::inverse(rotation);
   mm::Vec3 local = rotation.rotate(direction);
-  f32 pitch = mm::unknown003(fabsf(atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z))));
+  f32 pitch = mm::unknown003(fabsf(atan2f(local.y, local.unknown008())));
   if (unknown14 < pitch) {
     return false;
   }

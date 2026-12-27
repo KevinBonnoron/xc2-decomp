@@ -5,6 +5,7 @@
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/gimmick/gf_com_behavior_gmk.h"
+#include "gf/object/component/pc/field/gf_pc_state_field_util.h"
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_state_id.h"
@@ -26,7 +27,7 @@ void StateFieldAccess::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   GfObj *target = StateUtilField::getAccessTarget(*behavior);
   if (target != nullptr) {
-    if (property->unknown111_2) {
+    if (property->unknown110.unknown111_2) {
       MsgPcGetElvLift lift;
       // Single-use local that places the receiver (target + 0xe0, `mov x22,x21` at 0x7100553c2c): the game loads the vtable of the receiver (0x7100553c30) before the sender (ldr x9,[x19,#8] at
       // 0x7100553c34), whereas the second send (0x7100553c94) loads the sender first. Written directly, or with recieveMessage called on the target, the sender comes first or the function differs.
@@ -38,8 +39,7 @@ void StateFieldAccess::enter(GfComBehaviorPc *behavior, ai::State *previous) {
       }
     }
     m_GF_OBJ_HANDLE = target->unknownf8;
-    MsgPcFieldNotifyAction message(0);
-    static_cast<GfObj *>(behavior->unknown08)->sendMessage(target, message);
+    StateUtilField::unknown003(*behavior, target);
   }
   StateUtilField::setAccessFlag(*behavior, false);
   StateUtilField::setSpecialActStatus(*behavior, true);
@@ -63,7 +63,7 @@ void StateFieldAccess::leave(GfComBehaviorPc *behavior, ai::State *next) {
   StateUtilField::setSpecialActStatus(*behavior, false);
   StateUtil::setEnableDownIK(*behavior, false);
   GfObjUtil::setInvincible(getOwnerObject(behavior)->unknownf8, false, false);
-  behavior->unknown08->getComponent<GfComPropertyPc>()->unknown112_0 = false;
+  behavior->unknown08->getComponent<GfComPropertyPc>()->unknown110.unknown112_0 = false;
 }
 
 void StateFieldAccess::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {

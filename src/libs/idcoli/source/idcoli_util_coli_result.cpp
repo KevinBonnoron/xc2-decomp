@@ -1,10 +1,24 @@
 #include <math.h>
 
+#include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace idcoli {
+
+// Inferred helper: writes the unit normal of a contact and returns the distance between the centers; original name unknown. Evidence: the same four statements
+// start the contact of isSphereSphere, isSphereCapsule, isCapsuleSphere and isCapsuleCapsule. The reciprocal is taken before the normal is copied and scaled in
+// place, so the loads inside operator*= are forwarded from the copy (x * inverse, as the game) and the stores interleave with the products. The two arms that
+// follow in each test are not in it: a helper that holds them merges them into one fcsel (90 of the 93 instructions of isSphereSphere with the radii as
+// `const f32 &`, 83 with the radii by value), where the game keeps two arms (ruling 8).
+static f32 unknown083(mm::Vec3 &normal, const mm::Vec3 &delta, f32 lengthSq) {
+  f32 length = sqrtf(lengthSq);
+  f32 inverse = 1.0f / length;
+  normal = delta;
+  normal *= inverse;
+  return length;
+}
 
 bool IDColiUtilColiResult::isSphereSphere(IDColiResult &result, const IDColiInput &input, const void *data) {
   const CLSphereWork *sphere = static_cast<const CLSphereWork *>(data);
@@ -24,17 +38,7 @@ bool IDColiUtilColiResult::isSphereSphere(IDColiResult &result, const IDColiInpu
     arg.unknown00 = arg.unknown10 * (sphere->unknown10 * 0.5f);
     distance = 0.0f;
   } else {
-    f32 length = sqrtf(lengthSq);
-    // The contact block below is repeated in isSphereSphere, isSphereCapsule, isCapsuleSphere and isCapsuleCapsule, as in the game (ruling 8). Three
-    // forms of a file-local helper holding it (arg, normal, lengthSq, radius, other radius; 2026-12-04) were measured on isSphereSphere against the
-    // game's 93 instructions: scalars by value 83 (the radii are loaded before the branch), a by-value normal 83, radii as `const f32 &` 90. Every
-    // helper form merges the two arms into one fcsel (the radius loads are speculated), where the game keeps two arms and loads the radius after the
-    // stores to arg.
-    // The reciprocal is taken before the normal is copied into arg.unknown10 and scaled in place, so the loads inside operator*= are forwarded from
-    // the copy (x * inverse, as the game) and the stores interleave with the products.
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = mm::Vec3(x, y, z);
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, mm::Vec3(x, y, z), lengthSq);
     // The contact point is the normal scaled by its distance from the center of the tested object: the radius of that object when the centers are further
     // apart, otherwise length less 0.4 times the other radius. The products put the
     // scalar first (the loads of arg.unknown10 rank after the scalar in the radius branch, and the y and z products are shared by both branches).
@@ -49,6 +53,59 @@ bool IDColiUtilColiResult::isSphereSphere(IDColiResult &result, const IDColiInpu
   arg.unknown00 += sphere->unknown00;
   setStockParms(result, arg, distance, false);
   return true;
+}
+
+// 0x71008d7720, 100 instructions. The found flag is set ahead of the distance and the callback argument: with the flag last the store of the distance moves ahead of the material store (10 to 12
+// rows).
+void IDColiUtilColiResult::setStockParms(IDColiResult &result, IDColiCallArg &arg, f32 distance, bool isBack) {
+  if (result.unknown00 == 2) {
+    arg.unknown20.x = 0.0f;
+    arg.unknown20.y = 0.0f;
+    arg.unknown20.z = 0.0f;
+    if (result.unknowne4 > result.unknowne0) {
+      if (result.unknownb8 != nullptr) {
+        result.unknownb8[result.unknowne0] = arg.unknown00;
+      }
+      if (result.unknownc0 != nullptr) {
+        result.unknownc0[result.unknowne0] = arg.unknown10;
+      }
+      if (result.unknownd0 != nullptr) {
+        result.unknownd0[result.unknowne0] = &result.unknownf8->m_materialData;
+      }
+      result.unknowne0++;
+    }
+    if (result.m_iDColiCallBack != nullptr) {
+      arg.unknown30 = &result.unknownf8->m_materialData;
+      result.m_iDColiCallBack->coli_param_callback(result.unknownf0, arg);
+    }
+  } else {
+    if (isBack) {
+      if (!(result.unknowna0 > distance)) {
+        return;
+      }
+      result.unknown50.unknown00 = arg.unknown00;
+      result.unknown50.unknown10 = arg.unknown10;
+      result.unknown50.unknown30 = &result.unknownf8->m_materialData;
+      result.unknownb1 = true;
+      result.unknowna0 = distance;
+      result.unknowna8 = result.unknownf0;
+    } else {
+      if (!(result.unknown90 > distance)) {
+        return;
+      }
+      result.unknown10.unknown00 = arg.unknown00;
+      result.unknown10.unknown10 = arg.unknown10;
+      result.unknown10.unknown30 = &result.unknownf8->m_materialData;
+      result.unknownb0 = true;
+      result.unknown90 = distance;
+      result.unknown98 = result.unknownf0;
+    }
+    if (result.unknownb3) {
+      result.unknown50.unknown20.x = 0.0f;
+      result.unknown50.unknown20.y = 0.0f;
+      result.unknown50.unknown20.z = 0.0f;
+    }
+  }
 }
 
 bool IDColiUtilColiResult::isSphereBox(IDColiResult &result, const IDColiInput &input, const void *data) {
@@ -77,7 +134,7 @@ bool IDColiUtilColiResult::isSphereBox(IDColiResult &result, const IDColiInput &
     normal.x = local.x - near.x;
     normal.y = local.y - near.y;
     normal.z = local.z - near.z;
-    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    f32 lengthSq = normal.unknown005(normal);
     if (distance * distance < lengthSq) {
       return false;
     }
@@ -161,11 +218,9 @@ bool IDColiUtilColiResult::calcNearInBoxPoint(mm::Vec3 &near, const CLBoxWork *b
 // local, a reference, per-component loads in any order) the phis are made later by GVN and the sum is `(x * x + y * y) + z * z`: 115 instructions with 2 differing
 // rows in all of them. A callee that is defined in the unit is also what lets the loop of isSphereInBox unroll (its `normal` parameter no longer escapes).
 void IDColiUtilColiResult::setStockBox(IDColiResult &result, const CLBoxWork *box, const mm::Vec3 &vector, f32 distance, const mm::Vec3 &point, f32 radius, bool isIn) {
-  mm::Vec3 local(vector.x * box->unknown00.x + vector.y * box->unknown00.y + vector.z * box->unknown00.z,
-                 vector.x * box->unknown10.x + vector.y * box->unknown10.y + vector.z * box->unknown10.z,
-                 vector.x * box->unknown20.x + vector.y * box->unknown20.y + vector.z * box->unknown20.z);
+  mm::Vec3 local(vector.unknown005(box->unknown00), vector.unknown005(box->unknown10), vector.unknown005(box->unknown20));
   IDColiCallArg arg;
-  f32 length = sqrtf(local.x * local.x + local.y * local.y + local.z * local.z);
+  f32 length = local.unknown007();
   f32 normalX;
   f32 normalY;
   f32 normalZ;
@@ -182,7 +237,7 @@ void IDColiUtilColiResult::setStockBox(IDColiResult &result, const CLBoxWork *bo
     arg.unknown10 = mm::Vec3(normalX, normalY, normalZ);
   }
   mm::Vec3 push = mm::Vec3(normalX, normalY, normalZ) * radius - local * distance;
-  f32 pushLength = sqrtf(push.x * push.x + push.y * push.y + push.z * push.z);
+  f32 pushLength = push.unknown007();
   arg.unknown00.x = point.x - push.x;
   arg.unknown00.y = point.y - push.y;
   arg.unknown00.z = point.z - push.z;
@@ -226,7 +281,7 @@ bool IDColiUtilColiResult::isSphereInBox(IDColiResult &result, const IDColiInput
     normal.x = local.x - pointValue[0];
     normal.y = local.y - pointValue[1];
     normal.z = local.z - pointValue[2];
-    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    f32 lengthSq = normal.unknown005(normal);
     if (radiusSq < lengthSq) {
       continue;
     }
@@ -254,17 +309,11 @@ bool IDColiUtilColiResult::isSphereCapsule(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere.unknown00 - capsule->unknown00;
-  f32 rate = (delta.x * capsule->unknown20.x + delta.y * capsule->unknown20.y + delta.z * capsule->unknown20.z) * capsule->unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule->unknown001(delta);
   mm::Vec3 offset = capsule->unknown20 * rate;
   mm::Vec3 normal = delta - offset;
   f32 range = sphere.unknown10 + capsule->unknown50;
-  f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+  f32 lengthSq = normal.unknown005(normal);
   if (lengthSq > range * range) {
     return false;
   }
@@ -276,11 +325,7 @@ bool IDColiUtilColiResult::isSphereCapsule(IDColiResult &result, const IDColiInp
     arg.unknown00 = arg.unknown10 * (capsule->unknown50 * 0.5f);
     distance = 0.0f;
   } else {
-    // Contact block as in isSphereSphere (ruling 8, helper forms measured there).
-    f32 length = sqrtf(lengthSq);
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = normal;
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, normal, lengthSq);
     if (length > capsule->unknown50) {
       arg.unknown00 = mm::Vec3(capsule->unknown50 * arg.unknown10.x, capsule->unknown50 * arg.unknown10.y, capsule->unknown50 * arg.unknown10.z);
     } else {
@@ -339,7 +384,7 @@ bool IDColiUtilColiResult::isSphereInCapsule(IDColiResult &result, const IDColiI
     arg.unknown00 = offset + direction * capsule->unknown50;
     arg.unknown00 += capsule->unknown00;
     mm::Vec3 gap = sphere.unknown00 - arg.unknown00;
-    f32 gapSq = gap.x * gap.x + gap.y * gap.y + gap.z * gap.z;
+    f32 gapSq = gap.unknown005(gap);
     if (gapSq <= 0.000001f || gapSq > sphere.unknown10 * sphere.unknown10) {
       return false;
     }
@@ -369,16 +414,10 @@ bool IDColiUtilColiResult::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
 
   mm::Vec3 delta = sphere->unknown00 - capsule.unknown00;
-  f32 rate = (delta.x * capsule.unknown20.x + delta.y * capsule.unknown20.y + delta.z * capsule.unknown20.z) * capsule.unknown58;
-  if (rate < 0.0f) {
-    rate = 0.0f;
-  }
-  if (rate > 1.0f) {
-    rate = 1.0f;
-  }
+  f32 rate = capsule.unknown001(delta);
   mm::Vec3 normal = capsule.unknown20 * rate - delta;
   f32 range = sphere->unknown10 + capsule.unknown50;
-  f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+  f32 lengthSq = normal.unknown005(normal);
   if (lengthSq > range * range) {
     return false;
   }
@@ -390,11 +429,7 @@ bool IDColiUtilColiResult::isCapsuleSphere(IDColiResult &result, const IDColiInp
     arg.unknown00 = arg.unknown10 * (sphere->unknown10 * 0.5f);
     distance = 0.0f;
   } else {
-    // Contact block as in isSphereSphere (ruling 8, helper forms measured there).
-    f32 length = sqrtf(lengthSq);
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = normal;
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, normal, lengthSq);
     if (length > sphere->unknown10) {
       arg.unknown00 = mm::Vec3(sphere->unknown10 * arg.unknown10.x, sphere->unknown10 * arg.unknown10.y, sphere->unknown10 * arg.unknown10.z);
     } else {
@@ -439,7 +474,7 @@ bool IDColiUtilColiResult::isCapsuleInBox(IDColiResult &result, const IDColiInpu
     normal.x = local.x - pointValue[0];
     normal.y = local.y - pointValue[1];
     normal.z = local.z - pointValue[2];
-    f32 lengthSq = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+    f32 lengthSq = normal.unknown005(normal);
     if (radiusSq < lengthSq) {
       continue;
     }
@@ -470,7 +505,7 @@ bool IDColiUtilColiResult::isCapsuleCapsule(IDColiResult &result, const IDColiIn
   IDColiUtilMath::getNearLineToLine(near1, near2, input.capsule.unknown00, input.capsule.unknown10, capsule->unknown00, capsule->unknown10);
   mm::Vec3 delta = near1 - near2;
   f32 range = input.capsule.unknown50 + capsule->unknown50;
-  f32 lengthSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+  f32 lengthSq = delta.unknown005(delta);
   if (lengthSq > range * range) {
     return false;
   }
@@ -482,11 +517,7 @@ bool IDColiUtilColiResult::isCapsuleCapsule(IDColiResult &result, const IDColiIn
     arg.unknown00 = arg.unknown10 * (capsule->unknown50 * 0.5f);
     distance = 0.0f;
   } else {
-    // Contact block as in isSphereSphere (ruling 8, helper forms measured there).
-    f32 length = sqrtf(lengthSq);
-    f32 inverse = 1.0f / length;
-    arg.unknown10 = delta;
-    arg.unknown10 *= inverse;
+    f32 length = unknown083(arg.unknown10, delta, lengthSq);
     if (length > capsule->unknown50) {
       arg.unknown00 = mm::Vec3(capsule->unknown50 * arg.unknown10.x, capsule->unknown50 * arg.unknown10.y, capsule->unknown50 * arg.unknown10.z);
     } else {
@@ -551,7 +582,7 @@ bool IDColiUtilColiResult::isCapsuleInCapsule(IDColiResult &result, const IDColi
     arg.unknown00 = offset + direction * capsule->unknown50;
     arg.unknown00 += capsule->unknown00;
     mm::Vec3 gap = center - arg.unknown00;
-    f32 gapSq = gap.x * gap.x + gap.y * gap.y + gap.z * gap.z;
+    f32 gapSq = gap.unknown005(gap);
     if (gapSq > input.capsule.unknown50 * input.capsule.unknown50 || gapSq <= 0.000001f) {
       return false;
     }
@@ -599,6 +630,102 @@ bool IDColiUtilColiResult::isPartsLineSphere(IDColiResult &result, const CLLineW
     arg.unknown10 *= 1.0f / length;
   }
   setStockParms(result, arg, hit, isBack);
+  return true;
+}
+
+// 0x71008da5d8 (396 instructions).
+bool IDColiUtilColiResult::isPartsLineBox(IDColiResult &result, const CLLineWork *line, const void *data, bool isBack, bool isIn) {
+  const CLBoxWork *box = static_cast<const CLBoxWork *>(data);
+  if (line->unknown40.x < box->unknown90.x || line->unknown50.x > box->unknown80.x) {
+    return false;
+  }
+  if (line->unknown40.z < box->unknown90.z || line->unknown50.z > box->unknown80.z) {
+    return false;
+  }
+  if (line->unknown40.y < box->unknown90.y || line->unknown50.y > box->unknown80.y) {
+    return false;
+  }
+
+  mm::Vec3 from;
+  mm::Vec3 to;
+  if (isIn) {
+    from = line->unknown10 - box->unknown60;
+    to = line->unknown00 - box->unknown60;
+  } else {
+    from = line->unknown00 - box->unknown60;
+    to = line->unknown10 - box->unknown60;
+  }
+  mm::Vec3 origin(from.unknown005(box->unknown30), from.unknown005(box->unknown40), from.unknown005(box->unknown50));
+  mm::Vec3 target(to.unknown005(box->unknown30), to.unknown005(box->unknown40), to.unknown005(box->unknown50));
+  mm::Vec3 direction = target;
+  direction -= origin;
+  f32 length = direction.unknown007();
+  direction *= 1.0f / length;
+  mm::Vec3 inverse;
+  for (s32 i = 0; i < 3; i++) {
+    (&inverse.x)[i] = fabsf((&direction.x)[i]) < 0.001f ? 0.0f : 1.0f / (&direction.x)[i];
+  }
+  f32 sign;
+  f32 enter = -1000000.0f;
+  f32 leave = 1000000.0f;
+  bool isHit = false;
+  int axis = 0;
+  const f32 *halfSize = &box->unknown70.x;
+  const f32 *originValue = &origin.x;
+  const f32 *inverseValue = &inverse.x;
+  for (s32 i = 0; i < 3; i++) {
+    if (inverseValue[i] != 0.0f) {
+      f32 first = (-halfSize[i] - originValue[i]) * inverseValue[i];
+      f32 second = (halfSize[i] - originValue[i]) * inverseValue[i];
+      if (first > second) {
+        if (second >= 0.0f && second > enter) {
+          enter = second;
+          isHit = true;
+          axis = i;
+          sign = 1.0f;
+        }
+        if (first < leave) {
+          leave = first;
+        }
+      } else {
+        if (first >= 0.0f && first > enter) {
+          enter = first;
+          isHit = true;
+          axis = i;
+          sign = -1.0f;
+        }
+        if (second < leave) {
+          leave = second;
+        }
+      }
+      if (enter > leave) {
+        return false;
+      }
+    } else if (originValue[i] < -halfSize[i] || originValue[i] > halfSize[i]) {
+      return false;
+    }
+  }
+  if (!isHit) {
+    return false;
+  }
+  if (enter < 0.0f || length < enter) {
+    return false;
+  }
+
+  mm::Vec3 hit = direction * enter + origin;
+  mm::Vec3 normal;
+  IDColiCallArg arg;
+  arg.unknown00 = mm::Vec3(hit.unknown005(box->unknown00), hit.unknown005(box->unknown10), hit.unknown005(box->unknown20));
+  arg.unknown00 += box->unknown60;
+  normal = mm::Vec3(0.0f, 0.0f, 0.0f);
+  if (isIn) {
+    (&normal.x)[axis] = -sign;
+  } else {
+    (&normal.x)[axis] = sign;
+  }
+  arg.unknown10 = mm::Vec3(normal.unknown005(box->unknown00), normal.unknown005(box->unknown10), normal.unknown005(box->unknown20));
+  arg.unknown10.unknown001();
+  setStockParms(result, arg, enter * box->unknowna0, isBack);
   return true;
 }
 

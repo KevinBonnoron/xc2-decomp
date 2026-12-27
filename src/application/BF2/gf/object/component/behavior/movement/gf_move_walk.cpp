@@ -45,7 +45,7 @@ void GfMoveWalkControler::update(const fw::UpdateInfo &info, Packet &packet) {
   f32 rate = angle / info.unknown04;
   f32 sign = axis.unknown005(mm::Vec3::unitY) >= 0.0f ? -1.0f : 1.0f;
   f32 speed = fabsf(rate);
-  packet.unknown10 = (angularVel < speed ? angularVel : speed) * sign;
+  packet.unknown10 = mm::min(angularVel, speed) * sign;
 }
 
 } // namespace gf

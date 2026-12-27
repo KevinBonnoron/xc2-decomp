@@ -30,6 +30,17 @@ public:
   f32 getKeyFrame(size_t index) const { return unknown10[index]; }
 
 protected:
+  // Inferred role: key index clamped to the frame list (<= 0 gives 0, past the end gives the last); original name unknown. Four calls in AnmF32::calcEvalute.
+  size_t unknown001(int key) const {
+    if (key <= 0) {
+      return 0;
+    }
+    if (key < static_cast<int>(unknown10.size())) {
+      return key;
+    }
+    return static_cast<int>(unknown10.size()) - 1;
+  }
+
   u32 unknown08;                                       // Inferred role: state; original member name unknown.
   mm::mtl::FixedVector<f32, KEY_UNKNOWN_16> unknown10; // Inferred role: frames; original member name unknown.
   CV_TYPE m_cv;

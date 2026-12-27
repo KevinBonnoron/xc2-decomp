@@ -7,6 +7,7 @@
 #include "gf/object/component/behavior/gf_com_behavior_mob.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gmk/gmk_squad.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 
@@ -22,6 +23,28 @@ void StateSquadMember::enter(GfComBehaviorMob *behavior, ai::State *previous) {
 }
 
 void StateSquadMember::leave(GfComBehaviorMob *behavior, ai::State *next) {}
+
+void StateSquadMember::update(GfComBehaviorMob *behavior, const fw::UpdateInfo &info) {
+  if (behavior->m_gmkSquadNavi.unknown001() && behavior->m_gmkSquadNavi.unknown28 != 0) {
+    mm::Vec3 position;
+    f32 rotY;
+    if (behavior->m_gmkSquadNavi.getPosRotY(position, rotY)) {
+      f32 previousX = behavior->unknown110.x;
+      f32 previousZ = behavior->unknown110.z;
+      behavior->unknown110 = position;
+      f32 dx = position.x - previousX;
+      f32 dz = position.z - previousZ;
+      unknown68 = dx * dx + dz * dz > 0.0001f;
+      unknown20.update(info.unknown04);
+      if (unknown58) {
+        (this->*unknown58)(*behavior, info);
+      }
+    }
+  } else {
+    reqState(STATE_ID_UNKNOWN_0);
+    behavior->initMoveSpeed(0.5f);
+  }
+}
 
 void StateSquadMember::seqUpdateMove(GfComBehaviorMob &behavior, const fw::UpdateInfo &info) {
   if (unknown20.unknown00 != unknown020 && !unknown20.unknown08.empty() && !unknown20.unknown34) {

@@ -115,3 +115,8 @@ u32 UIObjBuildData::getParamType(const char *name) const {
 }
 
 } // namespace ui
+
+template void mm::mtl::Vector<ui::UIObjBuildData::ObjData>::push_back(const ui::UIObjBuildData::ObjData &);
+template void mm::mtl::Vector<ui::UIObjBuildData::ObjData>::expand(size_t, size_t);
+template void mm::mtl::Vector<ui::UIObjBuildData::Parameter>::assign(const mm::mtl::Vector<ui::UIObjBuildData::Parameter> &);
+template void mm::mtl::Vector<ui::UIObjBuildData::Parameter>::expand(size_t, size_t);

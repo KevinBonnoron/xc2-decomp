@@ -90,7 +90,6 @@ bool GfMenuItemUtil::canCountStack(u32 itemType) {
 
 bool GfMenuItemUtil::canBuyItem(u32 item, u32 shop) {
   ItemPrice price;
-  price.clear();
   GfItemUtil::getPrice(price, item, shop);
   if (GfDataUtil::getMoney() < price.unknown04) {
     return false;
@@ -394,7 +393,7 @@ u32 GfMenuItemUtil::getItemNum(u8 itemType, u32 itemId) { return GfItemUtil::get
 int GfMenuItemUtil::getItemIconID(u8 itemType, u32 itemId) { return itemType - 1; }
 
 bool GfMenuItemUtil::convShopIcon(u32 icon, ItemType::Type &type, u32 &param) {
-  for (u32 i = 0; i < sizeof(unknown003) / sizeof(unknown003[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown003); i++) {
     if (unknown003[i].unknown00 == icon) {
       type = unknown003[i].unknown04;
       param = unknown003[i].unknown08;
@@ -402,6 +401,30 @@ bool GfMenuItemUtil::convShopIcon(u32 icon, ItemType::Type &type, u32 &param) {
     }
   }
   return false;
+}
+
+bool GfMenuItemUtil::getIconNumber(ItemType::Type type, u32 param, u32 &number, bool unknown) {
+  if (param != 0 && !unknown && type == ItemType::ITEM_TYPE_UNKNOWN_10) {
+    number = param + 12;
+    return true;
+  }
+  if (!unknown && type == ItemType::ITEM_TYPE_UNKNOWN_7) {
+    number = param + 12;
+    return true;
+  }
+  if (!unknown && type == ItemType::ITEM_TYPE_UNKNOWN_2 && param != 0) {
+    number = param + 35;
+    return true;
+  }
+  if (type < ItemType::ITEM_TYPE_UNKNOWN_1) {
+    return false;
+  }
+  if (type >= ItemType::ITEM_TYPE_UNKNOWN_16 && type <= ItemType::ITEM_TYPE_UNKNOWN_20) {
+    number = type + 30;
+    return true;
+  }
+  number = (type > 4 ? -2 : -1) + (type > 11) + type - (type > 13);
+  return true;
 }
 
 } // namespace gf

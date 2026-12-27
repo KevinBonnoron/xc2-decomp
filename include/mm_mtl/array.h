@@ -1,9 +1,9 @@
 #pragma once
+#include <stddef.h>
+
 #include "mm/mm_std_base.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/construct.h"
-#include <new>
-#include <stddef.h>
 
 namespace mm {
 namespace mtl {
@@ -99,7 +99,7 @@ template <typename T> void Array<T>::reserve(size_t size) {
   for (size_t i = 0; i < m_size; i++) {
     T *element = &m_element[i];
     if (element != nullptr) {
-      new (element) T;
+      construct_n(element, 1);
     }
   }
 }

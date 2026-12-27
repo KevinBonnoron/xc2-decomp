@@ -2,7 +2,7 @@
 
 #include "event/frame_manager.h"
 #include "event/i_todo.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_math.h"
@@ -96,6 +96,21 @@ void TodoManager::add(TodoItem::CREATE_FUNC create, const Param &param) {
   ITodo *todo = create();
   unknown18.push_back(TodoItem(frame, create, param, todo));
   doit();
+}
+
+void TodoManager::insert(f32 frame, TodoItem::CREATE_FUNC create, const Param &param) {
+  size_t index = searchSp(frame, true);
+  ITodo *todo = create();
+  TodoItem item(frame, create, param, todo);
+  todo->doit(item.getParam());
+  unknown8c20++;
+  TodoItem swapped;
+  for (; index < unknown18.size(); index++) {
+    swapped = unknown18[index];
+    unknown18[index] = item;
+    item = swapped;
+  }
+  unknown18.push_back(item);
 }
 
 void TodoManager::updateAdd() {

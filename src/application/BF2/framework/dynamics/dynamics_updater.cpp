@@ -6,6 +6,7 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/reference_object.h"
 #include "skd/skd_collision_object.h"
 #include "skd/skd_dynamics.h"
 #include "skd/skd_packet.h"
@@ -22,10 +23,7 @@ DynamicsUpdater::DynamicsUpdater() : unknown18(nullptr), unknown20(), unknown70(
 DynamicsUpdater::~DynamicsUpdater() { unbind(); }
 
 void DynamicsUpdater::unbind() {
-  if (unknown18 != nullptr) {
-    unknown18->release();
-    unknown18 = nullptr;
-  }
+  mm::mtl::safeRelease(unknown18);
 
   unknown20 = nullptr;
 }
@@ -99,12 +97,7 @@ DynamicsColObjUpdater::DynamicsColObjUpdater() : unknown18(nullptr) {}
 
 DynamicsColObjUpdater::~DynamicsColObjUpdater() { unbind(); }
 
-void DynamicsColObjUpdater::unbind() {
-  if (unknown18 != nullptr) {
-    unknown18->release();
-    unknown18 = nullptr;
-  }
-}
+void DynamicsColObjUpdater::unbind() { mm::mtl::safeRelease(unknown18); }
 
 void DynamicsColObjUpdater::bind(skd::CollisionObject *collisionObject) {
   unbind();

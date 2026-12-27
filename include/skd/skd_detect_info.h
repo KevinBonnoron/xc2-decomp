@@ -13,8 +13,8 @@ namespace skd {
 struct DetectInfo {
   u16 unknown00; // Inferred role: node index; original member name unknown.
   u8 _02[0x0e];
-  mm::Vec3 unknown10; // Inferred role: push offset, summed and averaged by executeApplyDetectJob and added to the node position; original member name unknown.
-  bool unknown20;     // Inferred role: enabled; original member name unknown.
+  mm::Vec3 unknown10;     // Inferred role: push offset, summed and averaged by executeApplyDetectJob and added to the node position; original member name unknown.
+  bool unknown20 = false; // Inferred role: enabled; original member name unknown.
   u8 _21[0x0f];
 };
 
@@ -35,8 +35,15 @@ struct DetectInfoBuffer {
     return &unknown00[m_size++];
   }
 
+  // Inferred role: element access checked against SIZE; original name unknown. __LINE__ must be 70 as in the original header: it is the line argument of the assert.
+#line 69
+  DetectInfo &unknown002(u32 index) {
+    MM_ASSERT(SIZE > index);
+    return unknown00[index];
+  }
+
   DetectInfo unknown00[SIZE];
-  u32 m_size; // Name from the "SIZE > m_size" assertion in skd_detect_info.h.
+  u32 m_size = 0; // Name from the "SIZE > m_size" assertion in skd_detect_info.h.
 };
 
 static_assert(offsetof(DetectInfoBuffer, m_size) == 0x18000, "");

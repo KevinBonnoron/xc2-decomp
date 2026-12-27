@@ -156,7 +156,7 @@ void CloudMan::tail() {
   s_nDblStIdx = 1 - s_nDblStIdx;
 }
 
-void CloudMan::getPixelMem(u32 &size, u32 width, u32 height) { CloudObjReduction::getPixelMem(size, width, height); }
+u32 CloudMan::getPixelMem(u32 &size, u32 width, u32 height) { return CloudObjReduction::getPixelMem(size, width, height); }
 
 const mm::Col3 &CloudMan::getPlaneCol(u32 index) const {
   if (index == 0) {

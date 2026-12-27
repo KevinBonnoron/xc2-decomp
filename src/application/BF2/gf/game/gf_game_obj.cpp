@@ -1,5 +1,7 @@
 #include "gf/game/gf_game_obj.h"
 
+#include <math.h>
+
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
@@ -19,7 +21,10 @@
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/gf_game_search_obj.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/gf_layer_pause.h"
 #include "gf/gf_allocator.h"
+#include "gf/gf_info.h"
+#include "gf/gf_pause.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -27,14 +32,19 @@
 #include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_alpha.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/scom/gf_scom_obj.h"
+#include "gf/util/gf_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
@@ -109,6 +119,35 @@ void GfGameObj::destroy() {
   delete gameObj;
 }
 
+void GfGameObj::update(const fw::UpdateInfo &info) {
+  GfGameObj *gameObj = get();
+  if (gameObj == nullptr) {
+    return;
+  }
+  gameObj->updateEnterLeaveObj(info);
+  if (!GfPause::isPause(PAUSE_BIT_UNKNOWN_0)) {
+    GfGameSearchObj::update(info);
+  }
+  gameObj->m_gameObjEnemy->update(info);
+  for (mm::mtl::FixedList<ObjMsg, 256>::iterator it = gameObj->unknown54240.begin(); it != gameObj->unknown54240.end(); ++it) {
+    if (!GfObjUtil::isValid(it->m_GF_OBJ_HANDLE)) {
+      gameObj->unknown54240.erase(it);
+      break;
+    }
+  }
+  gameObj->calcCameraFade(gameObj->unknown10, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown4830, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown9050, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->m_listEnemyBlade, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown12090, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown168b0, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown31970, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown24110, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown2d150, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown1b0d0, GfInfo::m_camPos);
+  gameObj->calcCameraFade(gameObj->unknown36190, GfInfo::m_camPos);
+}
+
 void GfGameObj::calcCameraFade(const mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UNKNOWN_1024> &list, const mm::Vec3 &cameraPosition) {
   for (mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UNKNOWN_1024>::const_iterator it = list.begin(); it != list.end(); ++it) {
     GfObjAcc acc(*it);
@@ -122,6 +161,106 @@ void GfGameObj::calcCameraFade(const mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UN
       if (radius >= 50.0f || dx * dx + dy * dy + dz * dz < 400.0f || acc.getAlphaCamera() < 1.0f || acc.getAlpha() != acc.getModelAlpha()) {
         acc.setCalcCameraAlpha();
       }
+    }
+  }
+}
+
+// Inferred role: ground position around the enemy setup position, searched along the setup direction turned by angle; no game symbol, original name unknown (game: 0x7100325ee4).
+static bool unknown003(mm::Vec3 &result, const GfObjSetupEnemy *setup, f32 angle) {
+  f32 rotation = mm::unknown003(setup->unknown30.y + angle);
+  for (f32 distance = 3.0f; distance >= 0.2f; distance -= 0.1f) {
+    mm::Vec3 hit;
+    mm::Vec3 position = mm::Vec3(distance * sinf(rotation), 2.0f, distance * cosf(rotation)) + setup->unknown20;
+    if (util::getUnderHitCollision(hit, position, 10.0f)) {
+      result = hit + mm::Vec3(0.0f, 0.01f, 0.0f);
+      return true;
+    }
+  }
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: true for an object which GfGameObj::updateEnterLeaveObj (0x7100320160) leaves in its enter list without touching it. Written in the loop, the body gives the same
+// 251 instructions with 34 registers exchanged (x24 to x26: the element, the constant and the pointer of FixedList); find_if for the party leader and end/while loop forms give no change.
+static bool isEnterSuspended(GfObjAcc &acc) {
+  if (GfLayerPause::isLayerPause(acc.getLayer()) && !GfPause::isPause(PAUSE_BIT_UNKNOWN_0 | PAUSE_BIT_UNKNOWN_3 | PAUSE_BIT_UNKNOWN_4 | PAUSE_BIT_UNKNOWN_6)) {
+    return true;
+  }
+  GfObjSetup *setup = GfObjUtil::getObjSetup(acc.getHandle());
+  if (!(acc.getModelRadius() > 0.0f) && acc.isValidModel() && setup->unknown1c != 7) {
+    return true;
+  }
+  if (acc.isPartyObj()) {
+    GF_OBJ_HANDLE *leader = GfGameParty::getHandleByHierarchy(1);
+    if (leader != acc.getHandle()) {
+      if (!GfGameObj::isValidGameObj(leader, true, nullptr)) {
+        return true;
+      }
+    }
+  }
+  {
+    DataParamAcc paramAcc(acc.getHandle());
+    if (paramAcc.isScenarioMask()) {
+      return true;
+    }
+  }
+  return (acc.getType() == OBJECT_TYPE_BLADE && GfDataBlade::isDummyBlade(acc.getBladeId())) || (acc.isEnemyBlade() && GfDataBlade::isDummyBlade(acc.getBladeId()));
+}
+
+void GfGameObj::updateEnterLeaveObj(const fw::UpdateInfo &info) {
+  for (mm::mtl::FixedList<INOUT, GAME_UNKNOWN_1024>::iterator it = unknown3f1d0.begin(); it != unknown3f1d0.end();) {
+    GfObjAcc acc(it->m_GF_OBJ_HANDLE);
+    GfGameEvent::applySetDispObject(it->m_GF_OBJ_HANDLE);
+    if (isEnterSuspended(acc)) {
+      ++it;
+      continue;
+    }
+    acc.getAlphaLife();
+    acc.isValidProperty();
+    if (GfObjUtil::testFlag(acc.getHandle(), OBJ_FLAG_UNKNOWN_16)) {
+      if (!acc.getObj()->unknown114.test(1)) {
+        acc.getObj()->setUpdateComponent(true);
+      }
+      ++it;
+      continue;
+    }
+    checkEnableGameObj(*it, acc);
+    if (fadeinGameObj(*it, acc, info)) {
+      it = unknown3f1d0.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  for (mm::mtl::FixedList<INOUT, GAME_UNKNOWN_1024>::iterator it = unknown47a00.begin(); it != unknown47a00.end();) {
+    GfObjAcc acc(it->m_GF_OBJ_HANDLE);
+    GfGameEvent::applySetDispObject(it->m_GF_OBJ_HANDLE);
+    if (GfLayerPause::isLayerPause(acc.getLayer()) && !GfPause::isPause(PAUSE_BIT_UNKNOWN_0 | PAUSE_BIT_UNKNOWN_3 | PAUSE_BIT_UNKNOWN_4 | PAUSE_BIT_UNKNOWN_6)) {
+      ++it;
+    } else if (fadeoutGameObj(*it, acc, info)) {
+      it = unknown47a00.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  flushEvent();
+}
+
+void GfGameObj::checkEnableGameObj(INOUT &inout, GfObjAcc &acc) {
+  if (!inout.unknown14) {
+    inout.unknown14 = true;
+    enableGameObj(acc, true);
+    if (acc.isCameraFadeAllOK() && GfObjAlpha::isNearCamera(acc)) {
+      acc.setAlphaCamera(0.0f);
+    }
+    setupForLoopEffect(acc);
+    if (acc.isEnemyBlade()) {
+      GfObjSetupEnemy *setup = GfObjUtil::getObjSetup<GfObjSetupEnemy>(GfMountManager::getHandle(acc.getHandle(), GFATTACH(0), OPTMNT(2)));
+      mm::Vec3 position;
+      mm::Vec3 rotation = setup->unknown30;
+      if (!unknown003(position, setup, 2.0943952f) && !unknown003(position, setup, -2.0943952f)) {
+        position = setup->unknown20 + mm::Vec3(0.1f, 0.01f, 0.1f);
+      }
+      SCOM_OBJ_WARP_POS::create(acc.getHandle(), position, rotation, false);
     }
   }
 }
@@ -232,7 +371,7 @@ bool GfGameObj::fadeoutGameObj(INOUT &inout, GfObjAcc &acc, const fw::UpdateInfo
     }
     return true;
   }
-  acc.setAlphaLife(inout.unknown10 > 1.0f ? 1.0f : inout.unknown10);
+  acc.setAlphaLife(mm::min(1.0f, inout.unknown10));
   return false;
 }
 
@@ -1095,8 +1234,7 @@ static bool unknown002(GF_OBJ_HANDLE *handle) {
   return false;
 }
 
-// Game: 0x7100325ad0. The ColiCheckConfig stores repeat the seven of gf::util::getHitCollision, getUnderHitCollision and getUpperHitCollision (ruling 8): the game calls fw::ColiCheck::testLine
-// directly with this block (0x7100325d48) and never calls those functions, which also read the first hit position.
+// Game: 0x7100325ad0.
 void GfGameObjEnemy::calcGenusLink(Pair &pair) {
   bool wasLinked = pair.unknown10;
   pair.unknown10 = false;
@@ -1113,7 +1251,7 @@ void GfGameObjEnemy::calcGenusLink(Pair &pair) {
         f32 radius = firstParam.getLinkRadius();
         if (!(radius * radius <= 0.000001f)) {
           mm::Vec3 delta = second.getWorldTransform().unknown00 - first.getWorldTransform().unknown00;
-          if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < radius * radius) {
+          if (delta.unknown005(delta) < radius * radius) {
             GfBdatRsc *bdatRsc = GfBdatRsc::get();
             if (pair.unknown12 == -1) {
               pair.unknown12 = first.getBoneIdx(bdatRsc->getRscEnSearchBaseBone(first.getEnRscId()));
@@ -1126,12 +1264,7 @@ void GfGameObjEnemy::calcGenusLink(Pair &pair) {
             if (first.getBoneTransform(firstBone, pair.unknown12) && second.getBoneTransform(secondBone, pair.unknown14)) {
               fw::TColiCheckResult<256> result;
               fw::ColiCheckConfig config;
-              config.unknown04 = 0xffffffff;
               config.unknown10 = 1;
-              config.unknown08 = 0.0f;
-              config.unknown0c = 0.0f;
-              config.unknown14 = false;
-              config.unknown15 = false;
               config.unknown00 = 9;
               pair.unknown10 = !fw::ColiCheck::testLine(result, firstBone.unknown00, secondBone.unknown00, config);
             }
@@ -1146,6 +1279,32 @@ void GfGameObjEnemy::calcGenusLink(Pair &pair) {
           }
         }
       }
+    }
+  }
+}
+
+void GfGameObjEnemy::update(const fw::UpdateInfo &) {
+  if (unknown2ab0.empty()) {
+    return;
+  }
+  Pair first;
+  u32 count = 0;
+  while (!unknown2ab0.empty()) {
+    Pair pair = unknown2ab0.front();
+    if (!first.unknown001() && first.unknown00 == pair.unknown00 && first.unknown08 == pair.unknown08) {
+      break;
+    }
+    unknown2ab0.pop_front();
+    if (!pair.unknown001()) {
+      calcGenusLink(pair);
+      count++;
+      unknown2ab0.push(pair);
+      if (first.unknown001()) {
+        first = pair;
+      }
+    }
+    if (count > 7) {
+      return;
     }
   }
 }

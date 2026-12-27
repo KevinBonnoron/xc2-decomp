@@ -23,7 +23,7 @@ enum GfIdea {};
 struct SDataGame;
 
 // Inferred role: save data blade arts; original type name unknown.
-struct unknown108 {
+struct unknown108 : unknown105 {
   // Evidence: GfBladeCreateInfo::GfBladeCreateInfo (0x71003011a4) stores the six arts entries of its two arrays and its arts ex entry this way (strh 0, strh 100, strh 0, strh 0, strb 1, strh 0).
   unknown108() {
     unknown00 = 0;
@@ -34,21 +34,8 @@ struct unknown108 {
     unknown04 = 0;
     unknown0a = 0;
   }
-
-  u16 unknown00;       // Inferred role: id; original member name unknown.
-  u16 unknown02;       // Inferred role: arts h; original member name unknown.
-  u16 unknown04;       // Inferred role: zeroed by the constructor; original member name unknown.
-  u8 unknown06;        // Inferred role: achiev release level; original member name unknown.
-  u8 m_bladeArtsLevel; // Inferred role: level; named after the game accessor gf::DataObjBlade::getBladeArtsLevel.
-  u8 unknown08;        // Inferred role: level max; original member name unknown.
-  u8 _09[0x0a - 0x09];
-  u16 unknown0a; // Inferred role: zeroed by the constructor; original member name unknown.
 };
 
-static_assert(offsetof(unknown108, unknown02) == 0x02, "");
-static_assert(offsetof(unknown108, unknown06) == 0x06, "");
-static_assert(offsetof(unknown108, m_bladeArtsLevel) == 0x07, "");
-static_assert(offsetof(unknown108, unknown08) == 0x08, "");
 static_assert(sizeof(unknown108) == 0x0c, "");
 
 // Inferred role: save data blade skill; original type name unknown.
@@ -228,7 +215,7 @@ struct SDataBlade {
   u16 unknown856;                 // Inferred role: mount object; original member name unknown.
   mm::mtl::FixStr<64> unknown858; // Inferred role: custom name; original member name unknown. Evidence: GfBladeCreate::setupSDataBlade assigns it from a C string (length at 0x898, assertions "pszName
                                   // != 0" and "m_nLen < LEN").
-  u16 unknown89c;                 // Inferred role: unknown, set to 0xffff by the constructor (strh w26, [x0, #2204] at 0x71001457ac); original member name unknown.
+  s16 unknown89c;                 // Inferred role: slot of the blade among the mercenaries' blades, -1 when none (strh w26, [x0, #2204] at 0x71001457ac); original member name unknown.
   u8 unknown89e;                  // Inferred role: enable engage rex; original member name unknown.
   u8 unknown89f;                  // Inferred role: attached party; original member name unknown.
   u8 unknown8a0;                  // Inferred role: unselect; original member name unknown.
@@ -300,7 +287,7 @@ struct SDataBlade {
     unknown854 = 0;
     unknown856 = 0;
     unknown858.clear();
-    unknown89c = 0xffff;
+    unknown89c = -1;
     unknown89e = 0;
     unknown89f = 0;
     unknown8a0 = 0;
@@ -456,6 +443,7 @@ public:
   static const char *getFieldSkillVoice(u32 blade, u32 skill);
   static u32 getAchievementQuestPrefix(u32 blade, u32 line, u32 level);
   static void setupAchievQuest(AchievQuest &achievQuest);
+  static void setupAchievInfo(AchievInfo &achievInfo, u32 line, u32 blade);
   static u32 getKizunaringCompleteNum(u32 blade);
   static SDataBladeAchievement *getAchievInfo(u32 blade, u32 line);
   static u32 getKizunaringCompleteNumWithoutKey(u32 blade);
@@ -580,7 +568,7 @@ public:
   static void setBladeWeapon(u32 blade, u32 weapon);
   static void setAttributeForDebug(u32 blade, u8 attribute);
   static unknown108 *getArts(u32 blade, u32 slot);
-  static unknown108 *getNArts(u32 blade, u32 slot);
+  static unknown105 *getNArts(u32 blade, u32 slot);
   static u32 getArtsEnhance(u32 blade, u32 slot);
   static unknown109 *getSkill(u32 blade, u32 slot);
   static u32 getCreateEvent(u32 blade);

@@ -30,7 +30,6 @@ public:
   DrPixlPostObjBloom(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan);
   ~DrPixlPostObjBloom();
   void resetColorBuff(bool isForce);
-  // Declaration only: 0x7100853de0 (205 instructions) is still a target.
   void createBloomTexture(f32 width, f32 height, bool isForce);
   void releaseBloomTexture();
   void update();
@@ -58,9 +57,10 @@ public:
   DrPixlRenderTarget *unknown30;    // Inferred role: render target; original member name unknown.
   DrPixlRenderTarget *unknown38[5]; // Inferred role: render targets; original member name unknown.
   DrPixlRenderTarget *unknown60[5]; // Inferred role: render targets; original member name unknown.
-  u8 _88[0x90 - 0x88];
-  u32 unknown90; // Inferred role: update request; original member name unknown.
-  u32 unknown94; // Inferred role: flags; original member name unknown.
+  f32 unknown88;                    // Inferred role: bloom texture width; original member name unknown.
+  f32 unknown8c;                    // Inferred role: bloom texture height; original member name unknown.
+  u32 unknown90;                    // Inferred role: update request; original member name unknown.
+  u32 unknown94;                    // Inferred role: flags; original member name unknown.
   DrPixlRenderTarget *m_lgtDownTarget[2];
   s32 unknowna8; // Inferred role: bloom scale type; original member name unknown.
 };

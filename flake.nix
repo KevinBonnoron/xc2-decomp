@@ -55,6 +55,8 @@
           url = "https://releases.llvm.org/3.9.1/libcxx-3.9.1.src.tar.xz";
           sha256 = "0qbl3afl2p2h87p977lsqr5kykl6cgjpkzczs0g6a3pn53j1bri5";
         };
+        # std::mutex and std::condition_variable of the console build hold nn::os objects (0x20 and 8 bytes), not pthread's.
+        patches = [ ./nix/libcxx-console-threading.patch ];
         dontConfigure = true;
         dontBuild = true;
         installPhase = ''

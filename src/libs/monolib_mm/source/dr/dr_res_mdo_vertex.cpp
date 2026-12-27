@@ -10,8 +10,14 @@
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "grlib/cglib_vtx_index.h"
 #include "grlib/cglib_vtx_vertex.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
+
+namespace mm {
+struct Vec3;
+} // namespace mm
 
 namespace ml {
 
@@ -132,10 +138,7 @@ void DrResMdoVertex::vertexRelease() {
     unknown70 = nullptr;
   }
   unknown68->~CGLibVtlMemPool();
-  if (m_buffer != nullptr) {
-    mtl::MemManager::deallocate(m_buffer, 0, false);
-    m_buffer = nullptr;
-  }
+  MTL_SAFE_FREE(m_buffer);
 }
 
 void DrResMdoVertex::update() {
@@ -152,6 +155,23 @@ bool DrResMdoVertex::isEtcVertex(int index) {
     return true;
   }
   return false;
+}
+
+void DrResMdoVertex::mulVertex(const mm::Mat44 &matrix, int index) {
+  const u8 *resource = reinterpret_cast<const u8 *>(unknown28);
+  void *buffer;
+  u32 size;
+  const unknown046 *info = reinterpret_cast<const unknown046 *>(resource + unknown28->unknown00) + index;
+  const f32 *source = reinterpret_cast<const f32 *>(getVertexTbl(index));
+  grlib::CGLibVtxVertex &vertex = unknown50[index];
+  vertex.lock(&buffer, &size);
+  int count = info->unknown04;
+  int stride = static_cast<s32>(info->unknown08) >> 2;
+  for (int i = 0; i < count; i++, source += stride) {
+    mm::unknown029(*static_cast<mm::Vec3 *>(buffer), matrix, *reinterpret_cast<const mm::Vec3 *>(source));
+    buffer = static_cast<f32 *>(buffer) + stride;
+  }
+  vertex.unlock();
 }
 
 const u8 *DrResMdoVertex::getVertexTbl(int index) const {

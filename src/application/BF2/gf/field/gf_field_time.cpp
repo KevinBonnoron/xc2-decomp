@@ -96,12 +96,17 @@ void GfFieldTime::getRealTime(RealTime &realTime) const {
   realTime.unknown00_6 = info.unknown00_0;
 }
 
-void GfFieldTime::setTime(u32 hour, u32 minute) {
+// Inferred role: sets the clock without the time range, for setTime, setHour and setMin; original name unknown.
+inline void GfFieldTime::unknown001(u32 hour, u32 minute) {
   unknown34 = unknown30 = calcGameTime(hour, minute);
   unknown38 = 0.0f;
   m_gameTime.m_hour = hour;
   m_gameTime.m_min = minute;
   m_gameTime.m_sec = 0;
+}
+
+void GfFieldTime::setTime(u32 hour, u32 minute) {
+  unknown001(hour, minute);
   m_timeRange = getTimeRange(hour, minute);
   unknown48 = getTimeRangeDN();
   saveRealTime();
@@ -220,11 +225,7 @@ void GfFieldTime::setDay(u32 day) {
 
 void GfFieldTime::setHour(u32 hour) {
   u32 minute = getMin();
-  unknown34 = unknown30 = calcGameTime(hour, minute);
-  unknown38 = 0.0f;
-  m_gameTime.m_hour = hour;
-  m_gameTime.m_min = minute;
-  m_gameTime.m_sec = 0;
+  unknown001(hour, minute);
   m_timeRange = getTimeRange(hour, 0);
   unknown48 = getTimeRangeDN();
   saveRealTime();
@@ -232,11 +233,7 @@ void GfFieldTime::setHour(u32 hour) {
 
 void GfFieldTime::setMin(u32 minute) {
   u32 hour = getHour();
-  unknown34 = unknown30 = calcGameTime(hour, minute);
-  unknown38 = 0.0f;
-  m_gameTime.m_hour = hour;
-  m_gameTime.m_min = minute;
-  m_gameTime.m_sec = 0;
+  unknown001(hour, minute);
   saveRealTime();
 }
 

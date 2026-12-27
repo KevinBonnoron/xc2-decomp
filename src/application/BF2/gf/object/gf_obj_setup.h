@@ -176,6 +176,7 @@ static_assert(sizeof(GfObjSetup) == 0x70, "");
 class GfObjSetupMap : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_MAP; // Checked by getObjSetup<T> in createComponent (0x710058e1cc), as for the classes below.
 
   GfObjSetupMap(const GfInitParam &param) : GfObjSetup(param, OBJECT_TYPE_MAP), unknown6c(0), unknown70(0), unknown74(false), unknown75(false) {}
   const mm::mtl::RTTI *getRTTI() const override;
@@ -386,6 +387,7 @@ static_assert(sizeof(GfObjSetupBelonging) == 0x70, "");
 class GfObjSetupEnWeapon : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_EN_WEAPON;
 
   GfObjSetupEnWeapon(const GfInitParamEnWeapon &param) : GfObjSetup(param, OBJECT_TYPE_EN_WEAPON), unknown6c(-1) {}
   const mm::mtl::RTTI *getRTTI() const override;
@@ -399,6 +401,7 @@ static_assert(sizeof(GfObjSetupEnWeapon) == 0x70, "");
 class GfObjSetupEventObj : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_EVENT_OBJ;
 
   // The game has only the C2 symbol of this constructor (0x71005ad56c, 70 instructions, emitted by createSetupParam which calls it): inline in the class.
   GfObjSetupEventObj(const GfInitParamEventObj &param) : GfObjSetup(param, OBJECT_TYPE_EVENT_OBJ) {}
@@ -413,6 +416,7 @@ static_assert(sizeof(GfObjSetupEventObj) == 0xf0, "");
 class GfObjSetupExtra : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_EXTRA;
 
   GfObjSetupExtra(const GfInitParamExtra &param) : GfObjSetup(param, OBJECT_TYPE_EXTRA), unknown6c(-1) {}
   const mm::mtl::RTTI *getRTTI() const override;
@@ -458,6 +462,7 @@ static_assert(sizeof(GfObjSetupFieldObj) == 0x90, "");
 class GfObjSetupMapLodAnim : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_MAP_LOD;
 
   GfObjSetupMapLodAnim(const GfInitParamMapLodAnim &param) : GfObjSetup(param, OBJECT_TYPE_MAP_LOD), unknown6c(0) {}
   const mm::mtl::RTTI *getRTTI() const override;
@@ -480,6 +485,7 @@ public:
 class GfObjSetupUiObj : public GfObjSetup {
 public:
   static mm::mtl::RTTI m_rtti;
+  static const u32 OBJECT_TYPE = OBJECT_TYPE_UI_OBJ;
 
   // The game has only the C2 symbol of this constructor (0x71005ad8c0, 77 instructions, emitted by createSetupParam which calls it): inline in the class.
   GfObjSetupUiObj(const GfInitParamUiObj &param) : GfObjSetup(param, OBJECT_TYPE_UI_OBJ), unknownf0("S_idle") {}

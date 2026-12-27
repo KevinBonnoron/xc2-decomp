@@ -1,4 +1,9 @@
 #include "dr/dr_mdo_ctl_mpf.h"
+#include "dr/dr_res_bit_tbl.h"
+#include "mtl/mem_release.h"
+
+#include <new>
+#include <string.h>
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
@@ -13,11 +18,14 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_mdo_vertex_man.h"
+#include "dr/dr_mdo_zsort.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_tile_parm.h"
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
 #include "dr/dr_res_mdo_sort.h"
+#include "ml/align.h"
 #include "mm_math/mm_vec3.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
 namespace grlib {
@@ -63,19 +71,58 @@ void DrMdoCtlMpf::releaseMpf() {
   m_drMdoCtlMpfAuto->autoMpfRelease();
   m_drMdoCtlMpfAuto->~DrMdoCtlMpfAuto();
   m_drResMdoSortMpf->~DrResMdoSortMpf();
-  if (unknown1b0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b0, 0, false);
-    unknown1b0 = nullptr;
-  }
-  if (unknown1b8 != nullptr) {
-    mtl::MemManager::deallocate(unknown1b8, 0, false);
-    unknown1b8 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1b0);
+  MTL_SAFE_FREE(unknown1b8);
   releaseMat();
   m_drMan->m_drMdlMan->delMpfObj();
 }
 
 void DrMdoCtlMpf::resourceInit() { setupMpfResource(); }
+
+// Inferred layout: header of the mpf data of a model; original type and member names unknown.
+struct unknown1049 {
+  s32 unknown00; // Inferred role: object count; original member name unknown.
+  u32 unknown04; // Inferred role: object data offset; original member name unknown.
+  u8 _08[0x1c - 0x08];
+  s32 unknown1c; // Inferred role: auto mpf data offset, zero when there is none; original member name unknown.
+};
+
+void DrMdoCtlMpf::setupMpf(const u8 *data) {
+  MTL_SAFE_FREE(unknown1b0);
+  const unknown1049 *header = reinterpret_cast<const unknown1049 *>(data);
+  unknown1a4 = header->unknown00;
+  unknown1a8 = reinterpret_cast<const MdsMpfObjData *>(data + header->unknown04);
+  int size = DrMdoCtlMpfWork::calcRenderListWork(unknown1a4, unknown1a8);
+  size += unknown30->unknown20->unknown54 * sizeof(DrResChkList);
+  size += unknown30->unknown170 * 8 * sizeof(DrResChkList *);
+  size += sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst) + sizeof(DrResMdoSeamWrkPosMpf) + sizeof(DrResMdoSortMpf);
+  if (header->unknown1c != 0) {
+    size = unknown990<16>(size);
+    size += DrMdoCtlMpfAuto::calcWorkSize(data + header->unknown1c);
+  }
+  unknown1b0 = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x20, false, "no name", 0));
+  m_drMdoCtlMpfWork = reinterpret_cast<DrMdoCtlMpfWork *>(unknown1b0);
+  m_drMdoCtlMpfAuto = reinterpret_cast<DrMdoCtlMpfAuto *>(unknown1b0 + sizeof(DrMdoCtlMpfWork));
+  new (m_drMdoCtlMpfAuto) DrMdoCtlMpfAuto;
+  m_drMdoCtlMpfInst = reinterpret_cast<DrMdoCtlMpfInst *>(unknown1b0 + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto));
+  m_drResMdoSeamWrkPosMpf = reinterpret_cast<DrResMdoSeamWrkPosMpf *>(unknown1b0 + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst));
+  m_drMdoCtlMpfInst->setupInstMpf(data);
+  m_drResMdoSeamWrkPosMpf->setupMpfBasePos(data);
+  int offset = sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst) + sizeof(DrResMdoSeamWrkPosMpf);
+  DrMdoMpfMan *mpfMan = m_drMan->m_drMdlMan->m_drMdoMpfMan;
+  offset += m_drMdoCtlMpfWork->setupRenderListWork(unknown1b0 + offset, unknown1a4, unknown1a8, mpfMan);
+  m_drResMdoSortMpf = reinterpret_cast<DrResMdoSortMpf *>(unknown1b0 + offset);
+  new (m_drResMdoSortMpf) DrResMdoSortMpf(this);
+  offset += sizeof(DrResMdoSortMpf);
+  unknown198 = reinterpret_cast<DrResChkList *>(unknown1b0 + offset);
+  unknown190 = reinterpret_cast<DrResChkList **>(unknown198 + unknown30->unknown20->unknown54);
+  if (header->unknown1c != 0) {
+    offset += unknown30->unknown20->unknown54 * sizeof(DrResChkList);
+    offset += unknown30->unknown170 * 8 * sizeof(DrResChkList *);
+    offset = unknown990<16>(offset);
+    m_drMdoCtlMpfAuto->setupAutoMpf(data, data + header->unknown1c, unknown1b0 + offset);
+  }
+}
 
 void DrMdoCtlMpf::update() {
   updateAlphaCall();
@@ -130,6 +177,60 @@ void DrMdoCtlMpf::calcMpfRenderList() {
     mpfMan->unknown3d30 |= 2;
     m_drMan->m_drMdlMan->unknown230->unknown0c = true;
   }
+}
+
+bool DrMdoCtlMpf::calcMpfMatSetup() {
+  int size = (unknown30->unknown30 / 32) * 4 + 4;
+  size = unknown990<32>(size);
+  memset(unknown30->unknown108, 0, size);
+  DrCalcViewWork *view = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  grlib::CGLibVtxInstans *instans = m_drMan->m_drMdlMan->m_drMdoVertexMan->unknown10;
+  const MdsMpfObjData *data = unknown1a8;
+  bool isDrawn = false;
+  for (int i = 0; i < unknown1a4; i++, data++) {
+    if (m_drMdoCtlMpfWork->m_wkMpfObjSelect[i].m_objChk == 0) {
+      continue;
+    }
+    DrResChkList **lists = &unknown190[i * 8];
+    DrResChkList *tails[8];
+    for (int j = 0; j < 8; j++) {
+      lists[j] = nullptr;
+      tails[j] = nullptr;
+    }
+    const MdsMdlTopHeader *top = &unknown30->m_mdsMdlTopHeader[i];
+    int count = top->unknown04;
+    if (count != 0) {
+      const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+      for (int j = 0; j < count; j++, info++) {
+        if (info->unknown04 & 1) {
+          tails[0] = stockRenderList(lists[0], tails[0], j);
+          unknownf8 |= 1;
+        }
+        if (info->unknown04 & 2) {
+          tails[4] = stockRenderList(lists[4], tails[4], j);
+          unknownf8 |= 0x10;
+          if (info->unknown00 & 8) {
+            unknownf8 |= 0x10000;
+          }
+        } else if (info->unknown00 & 8) {
+          unknownf8 |= 0x8000;
+        }
+        ML_BIT_SET(unknown30->unknown108, info->unknown0e);
+      }
+      const u16 type = data->unknown06;
+      if (type == 1 || type == 3) {
+        m_drMdoCtlMpfWork->createAutoList(i, view, instans);
+      } else {
+        m_drMdoCtlMpfWork->createPosList(i, instans);
+      }
+    }
+    isDrawn = true;
+  }
+  if (isDrawn) {
+    m_drMan->m_drMdlMan->unknown218->setViewLast(m_drResMdoSortMpf);
+    return true;
+  }
+  return false;
 }
 
 void DrMdoCtlMpf::callZPrepassRender() {

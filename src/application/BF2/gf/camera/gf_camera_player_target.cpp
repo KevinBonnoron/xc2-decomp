@@ -60,8 +60,7 @@ void PlayerCameraTarget::writeTargetInfo() {
   GfObjProperty *property = GfObjUtil::getProperty(handle);
   if (property != nullptr && property->unknown18 != nullptr) {
     unknown070 *move = property->unknown18;
-    m_transform.unknown00 = move->unknown10;
-    m_transform.unknown10 = move->unknown20;
+    m_transform = move->unknown10;
     unknown40 = move->unknown00 == PROPERTY_MOVE_UNKNOWN_3;
     unknown41 = move->unknown00 == PROPERTY_MOVE_UNKNOWN_4 && !move->unknown7d;
     unknown42 = move->unknown00 == PROPERTY_MOVE_UNKNOWN_1;

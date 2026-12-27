@@ -1,5 +1,6 @@
 #pragma once
 #include "fw/fw_camera.h" // IWYU pragma: keep
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/singleton.h"
@@ -31,7 +32,10 @@ public:
   };
 
   struct DROP_ITEM_DATA {
-    u8 _00[0xc0]; // Role and original member names unknown.
+    gf::GF_OBJ_HANDLE *unknown00; // Inferred role: drop handle; original member name unknown.
+    u8 _08[0x10 - 0x08];
+    mm::Vec3 unknown10; // Inferred role: drop position; original member name unknown.
+    u8 _20[0xc0 - 0x20];
   };
 
   struct SP_ATTACK_DATA {
@@ -41,6 +45,7 @@ public:
 
   ~ChainAttackManager();
   void Initialize();
+  static void Create();
   static void Destroy();
   void Finalize();
   void Reset(int);
@@ -51,6 +56,7 @@ public:
   void UpdateProc(const fw::UpdateInfo &updateInfo);
   void AddDamageRate(int rate);
   void ModifyPosition();
+  void UpdateDropPos();
   void ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver);
   void ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade);
   f32 GetDamageRate() const;
@@ -63,6 +69,7 @@ public:
   bool IsProc(bool isExcludeStartWait) const;
   bool IsResult() const;
   void AddTotalDamage(u32 damage);
+  void AddDropHealpotData(gf::GF_OBJ_HANDLE *handle, int num, int lvMin, int lvMax, int type, const mm::Vec3 &position, f32 angle, f32 spread);
   void RecoveryKizuna(int partyId);
   int GetGroupIndex() const;
   bool IsStartWait() const;
@@ -74,7 +81,7 @@ public:
   gf::GF_OBJ_HANDLE *unknown08; // Inferred role: target handle; original member name unknown.
   u8 _10[0x20 - 0x10];
   mm::mtl::FixedVector<DROP_ITEM_DATA, 32> unknown20; // Inferred role: drop items; original member name unknown.
-  u8 _1828[0x192c - 0x1828];
+  u8 _1830[0x192c - 0x1830];
   f32 unknown192c; // Inferred role: bonus rate time; original member name unknown.
   u32 unknown1930; // Inferred role: total damage; original member name unknown.
   u8 _1934[0x1938 - 0x1934];
@@ -83,7 +90,8 @@ public:
   mm::mtl::IntrusivePtr<fw::Camera> unknown1958; // Inferred role: result camera; original member name unknown.
   u8 _1960[0x1974 - 0x1960];
   SP_ATTACK_DATA unknown1974[3]; // Inferred role: SP attacks; original member name unknown.
-  u8 _19c8[0x19cc - 0x19c8];
+  u16 unknown19c8;               // Inferred role: party gauge shown by the result; original member name unknown.
+  u8 _19ca[0x19cc - 0x19ca];
   u16 unknown19cc; // Inferred role: damage rate; original member name unknown.
   u8 unknown19ce;  // Inferred role: state; original member name unknown.
   u8 _19cf[0x19d1 - 0x19cf];
@@ -91,16 +99,24 @@ public:
   u8 unknown19d2[3]; // Inferred role: groups; original member name unknown.
   u8 unknown19d5;    // Inferred role: group count; original member name unknown.
   u8 unknown19d6[9]; // Inferred role: order attributes; original member name unknown.
-  u8 _19df[0x19e1 - 0x19df];
+  u8 unknown19df;    // Inferred role: burst count; original member name unknown.
+  u8 _19e0[0x19e1 - 0x19e0];
   u8 unknown19e1; // Role and original member name unknown.
   u8 unknown19e2; // Role and original member name unknown.
   u8 unknown19e3; // Role and original member name unknown.
-  u16 : 4;
+  u16 : 1;
+  u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
+  u16 unknown19e4_2 : 1; // Role and original member name unknown.
+  u16 : 1;
   u16 unknown19e4_4 : 1; // Inferred role: start full burst; original member name unknown.
-  u16 : 11;
+  u16 : 1;
+  u16 unknown19e4_6 : 1; // Inferred role: the SP gauges come from the chain attack; original member name unknown.
+  u16 : 9;
 };
 
 static_assert(sizeof(ChainAttackManager::DROP_ITEM_DATA) == 0xc0, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown00) == 0x0, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown10) == 0x10, "");
 static_assert(sizeof(ChainAttackManager::SP_ATTACK_DATA) == 0x1c, "");
 static_assert(offsetof(ChainAttackManager, unknown08) == 0x8, "");
 static_assert(offsetof(ChainAttackManager, unknown20) == 0x20, "");

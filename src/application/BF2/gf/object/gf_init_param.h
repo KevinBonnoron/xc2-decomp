@@ -86,6 +86,14 @@ public:
     }
   }
 
+  // Inferred helper: places the object; original name unknown. Evidence: inlined in GfObjFactory::createBlade (0x7100586858), which copies both vectors before the first store, loading the address
+  // of the rotation first.
+  void unknown009(mm::Vec3 rotation, mm::Vec3 position) {
+    unknown60 = position;
+    unknown70 = rotation;
+    unknown80 = true;
+  }
+
   u32 unknown08; // Inferred role: character type; original member name unknown.
   u32 unknown0c; // Inferred role: object category, 1 by default; original member name unknown.
   u32 m_bladeID;
@@ -144,15 +152,28 @@ class GfInitParamDriver : public GfInitParam {
 public:
   // Inferred role: weapon; original type name unknown.
   struct unknown031 {
+    unknown031(int slot, u32 weaponType, u32 attribute, u32 blade, u32 pair = 0) : unknown00(slot), unknown01(weaponType), unknown02(attribute), unknown04(blade), unknown06(pair) {}
+
     s8 unknown00; // Inferred role: slot; original member name unknown.
     u8 unknown01; // Inferred role: weapon type; original member name unknown.
     u8 unknown02; // Inferred role: attribute; original member name unknown.
     u8 _03[0x04 - 0x03];
     u16 unknown04; // Inferred role: blade; original member name unknown.
-    u8 _06[0x08 - 0x06];
+    u16 unknown06; // Inferred role: partner blade of the death blow; original member name unknown.
   };
 
   static const u32 WEAPON_UNKNOWN_32 = 32; // Inferred role: weapon max; original name unknown.
+
+  // Inferred constructor, no game symbol (ruling 9). User: gf::GfMenuModelView::addDriverObject (0x71003e3830, 204 insns), which loads the camera before the constructor's stores. Without it, the
+  // default constructor and the field assignments load it after them (37 rows differ; the camera from an accessor: 37). GfChainAttack::createPartyDriver writes the fields, with a constant camera.
+  GfInitParamDriver(u32 driver, VIEWCAM camera) : GfInitParamDriver() {
+    unknown08 = unknown030_6;
+    m_bladeID = driver;
+    unknown24 = camera;
+    unknown40 = 10;
+    unknown81 = false;
+    unknown82 = false;
+  }
 
   // Evidence: inlined in GfGameUnit::createParty (0x7100347b9c), which stores unknown84 then unknown82 after the members.
   GfInitParamDriver() : GfInitParam(OBJECT_TYPE_PC, 4), m_assetSetup(nullptr), unknown90(0), unknown1a0(false), m_allWeapon(false), unknown1a2(false), unknown1a4(0), unknown1a8(1.0f), unknown1ac(0) {
@@ -161,6 +182,14 @@ public:
   }
 
   bool isAllWeapon() const override;
+
+  // Inferred helper: sets up the act viewer weapon of a driver; original name unknown. Evidence: inlined in GfObjFactory::createUiWeapon (0x71005864b4) and createActViewerWeapon (0x710058a6b8).
+  void unknown005(u32 driver, u32 weapon) {
+    unknown08 = unknown030_10;
+    m_bladeID = driver;
+    unknown90 = weapon;
+    m_allWeapon = true;
+  }
 
   GfAssetSetup *m_assetSetup;                                    // Inferred role: asset setup overriding the default one; original member name unknown.
   u32 unknown90;                                                 // Role and original member name unknown; cleared by the constructor and read by GfObjFactory::createDriver.
@@ -186,6 +215,9 @@ static_assert(sizeof(GfInitParamDriver) == 0x1b0, "");
 
 class GfInitParamBlade : public GfInitParam {
 public:
+  // Inferred constructor, no game symbol (ruling 9). User: gf::GfMenuModelView::addBladeObject (0x71003e3b60, 195 insns), which loads the camera before the constructor's stores. Without it, the
+  // default constructor and `param.setupForUi(id, ...)` load it after them (39 rows differ; the camera from an accessor: 39). addBladeObject is the only caller of setupForUi.
+  GfInitParamBlade(u32 blade, VIEWCAM camera) : GfInitParamBlade() { setupForUi(blade, camera); }
   // Evidence: inlined in the GfObjSetupBlade constructor (0x71005ae690), which stores unknown84 then unknown82 after the members; no constructor symbol in the game.
   GfInitParamBlade() : GfInitParam(OBJECT_TYPE_BLADE, 4), m_assetSetup(nullptr), unknown90(false), unknown91(true), unknown94(0), unknown98(-1), m_allWeapon(false), unknowna0(0), unknowna4(false) {
     unknown84 = true;
@@ -233,6 +265,9 @@ public:
   void setupForActViewer(u32 resource, const CBdatWrapper *bdat);
   void setupForActViewerEvent(u32 resource, const CBdatWrapper *bdat);
 
+  // Inferred constructor, no game symbol (ruling 9). User: gf::GfMenuModelView::addEnemyObject (0x71003e3e6c, 194 insns), which loads the camera before the constructor's stores. Without it, the
+  // default constructor and `param.setupForUi(id, ...)` load it after them (19 rows differ; the camera from an accessor: 19). addEnemyObject is the only caller of setupForUi.
+  GfInitParamEnemy(u32 enArrange, VIEWCAM camera) : GfInitParamEnemy() { setupForUi(enArrange, camera); }
   GfInitParamEnemy()
       : GfInitParam(OBJECT_TYPE_ENEMY, 4), unknown90(nullptr), unknown98(0), m_enArrangeID(0), m_bladeID(0), unknowna4(0), unknowna8(0), unknownac(1), unknownae(0), unknownaf(0),
         unknownb0(GFATTACH_UNKNOWN_0) {
@@ -378,6 +413,44 @@ public:
     unknown91 = isCurrent;
   }
 
+  // Inferred helper: sets up the weapon of a ui driver; original name unknown. Evidence: inlined in GfObjFactory::createUiWeapon (0x71005864b4), which loads the camera before the stores.
+  void unknown004(u32 characterType, u32 weapon, VIEWCAM camera, GF_OBJ_HANDLE *owner) {
+    unknown08 = characterType;
+    m_bladeID = weapon;
+    unknown38 = owner;
+    unknown30 = owner;
+    unknown24 = camera;
+    unknown90 = false;
+    unknown40 = 12;
+    unknown81 = false;
+  }
+
+  // Inferred helper: sets up the weapon of an event blade driver; original name unknown. Evidence: inlined in the type 7 block of GfObjFactory::createDriver (0x7100585108), which loads the camera
+  // before the stores.
+  void unknown006(u32 characterType, u32 weapon, VIEWCAM camera, GF_OBJ_HANDLE *owner) {
+    unknown08 = characterType;
+    m_bladeID = weapon;
+    unknown38 = owner;
+    unknown30 = owner;
+    m_GF_OBJ_HANDLE = owner;
+    unknown24 = camera;
+    unknown90 = false;
+    unknown40 = 12;
+    unknown81 = false;
+  }
+
+  // Inferred helper: sets up the weapon of a trinity blade; original name unknown. Evidence: inlined in GfObjFactory::createBlade (0x7100586858), which loads the party member before the weapon.
+  void unknown007(u32 partyId, u32 weapon, int slot, GF_OBJ_HANDLE *owner, GF_OBJ_HANDLE *driver) {
+    unknown08 = unknown030_8;
+    unknown20 = partyId;
+    m_bladeID = weapon;
+    unknown94 = slot;
+    m_GF_OBJ_HANDLE = driver;
+    unknown1e4 = GFATTACH_UNKNOWN_3;
+    unknown30 = owner;
+    unknown38 = owner;
+  }
+
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
   bool unknown90;             // Role and original member name unknown.
   bool unknown91;             // Inferred role: the slot is the driver's current blade set (SCOM_REBUILD_PARTY_WEAPON::exec); original member name unknown.
@@ -452,11 +525,25 @@ static_assert(offsetof(GfInitParamBelonging, unknown130) == 0x130, "");
 
 class GfInitParamExtra : public GfInitParam {
 public:
-  GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
-  GfAppend m_append;          // Inferred role: append; original member name unknown.
+  GfInitParamExtra() : GfInitParam(OBJECT_TYPE_EXTRA, 6), m_assetSetup(nullptr), unknown118(0) {}
+
+  // Inferred helper: sets the owner and the extra mount npc; original name unknown. Evidence: inlined in GfObjFactory::createDriver (0x7100584aa0), which looks the bone up before the stores.
+  void unknown001(GF_OBJ_HANDLE *owner, u32 resource, const char *bone) {
+    unknown38 = owner;
+    unknown118 = resource;
+    unknown11c = bone;
+  }
+
+  GfAssetSetup *m_assetSetup;     // Inferred role: asset setup overriding the default one; original member name unknown.
+  GfAppend m_append;              // Inferred role: append; original member name unknown.
+  u16 unknown118;                 // Inferred role: resource of the extra mount npc (GfDataDriver::getExtraMountNpcRsc); original member name unknown.
+  mm::mtl::FixStr<16> unknown11c; // Inferred role: bone (GfDataDriver::getExtraMountBone); original member name unknown.
 };
 
 static_assert(offsetof(GfInitParamExtra, m_append) == 0x90, "");
+static_assert(offsetof(GfInitParamExtra, unknown118) == 0x118, "");
+static_assert(offsetof(GfInitParamExtra, unknown11c) == 0x11c, "");
+static_assert(sizeof(GfInitParamExtra) == 0x130, "");
 
 class GfInitParamMapSeamless : public GfInitParam {
 public:
@@ -516,6 +603,8 @@ static_assert(sizeof(GfInitParamMapLodAnim) == 0x120, "");
 
 class GfInitParamUiObj : public GfInitParam {
 public:
+  GfInitParamUiObj() : GfInitParam(OBJECT_TYPE_UI_OBJ, 10), m_assetSetup(nullptr) {}
+
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
 };
 

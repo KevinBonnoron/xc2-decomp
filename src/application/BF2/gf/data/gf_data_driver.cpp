@@ -22,6 +22,7 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_manager.h"
 #include "gf/object/gf_init_param.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
@@ -164,6 +165,44 @@ int GfDataDriver::getBladeSet(u32 driver) {
   return getBladeSet(getSDataDriver(driver));
 }
 
+bool GfDataDriver::setupSDataDriver(SDataDriver &dataDriver, u32 driver) {
+  GfBdatChrDr *bdatDriver = GfBdatChrDr::get();
+  if (driver < bdatDriver->getChrDrStart()) {
+    return false;
+  }
+  dataDriver.unknown22 = driver;
+  dataDriver.m_level = bdatDriver->getChrDrDefLv(driver);
+  dataDriver.m_exp = 0;
+  dataDriver.m_battleExp = 0;
+  dataDriver.unknowna6 = 5;
+  dataDriver.unknowna7 = 0;
+  dataDriver.unknowna8[0] = 0;
+  dataDriver.unknowna8[1] = 0;
+  for (unknown115 &acce : dataDriver.unknown574) {
+    acce.m_equipAcce = 0;
+    acce.m_equipAcceHandle = GfItemHandle(0);
+  }
+  dataDriver.m_idea.setLevel(0, bdatDriver->getChrDrDefIdeaBlue(driver));
+  dataDriver.m_idea.setLevel(1, bdatDriver->getChrDrDefIdeaRed(driver));
+  dataDriver.m_idea.setLevel(2, bdatDriver->getChrDrDefIdeaWhite(driver));
+  dataDriver.m_idea.setLevel(3, bdatDriver->getChrDrDefIdeaBlack(driver));
+  if (driver <= DRIVER_UNKNOWN_6) {
+    for (int i = 0; i < dataDriver.unknown30.size(); i++) {
+      unknown116 &row = dataDriver.unknown30[i];
+      row.unknown08 = 0;
+      row.unknown06 = i;
+      memset(row.unknown00, 0, sizeof(row.unknown00));
+    }
+    for (int i = 0; i < dataDriver.unknown62.size(); i++) {
+      unknown116 &row = dataDriver.unknown62[i];
+      row.unknown08 = 0;
+      row.unknown06 = i;
+      memset(row.unknown00, 0, sizeof(row.unknown00));
+    }
+  }
+  return true;
+}
+
 void GfDataDriver::setLevel(SDataDriver &dataDriver, u32 level) {
   dataDriver.m_level = level;
   calcDriverBaseParamByLevel(dataDriver);
@@ -176,6 +215,9 @@ void GfDataDriver::setExp(u32 driver, u32 exp) { getSDataDriver(driver).m_exp = 
 void GfDataDriver::setBattleExp(u32 driver, u32 battleExp) { getSDataDriver(driver).m_battleExp = battleExp; }
 
 namespace {
+
+// Defined in gf_data_blade.cpp: activates the weapon type of a blade for a driver.
+void unknown005(u32 driver, u32 blade);
 
 // Defined in gf_data_enemy.cpp.
 void unknown041(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
@@ -243,6 +285,96 @@ bool unknown012(u32 driver, u32 partyId) {
   }
 
   return GfDataParty::setDriver(partyId, 0);
+}
+
+constexpr u32 MEMBER_UNKNOWN_3 = 3;   // Inferred role: first reserver party slot; original name unknown.
+constexpr u32 WEAPON_UNKNOWN_19 = 19; // Inferred role: weapon types given an initial wp; original name unknown.
+constexpr u32 WEAPON_UNKNOWN_28 = 28; // Inferred role: weapon rows of the save data; original name unknown.
+
+// Inferred role: initialises the growth data of a driver when it first joins the party, from the data of driver 1; original name unknown. 0x71002a7934 (277 instructions, no symbol).
+// Ruling 8: the total wp loop is written in both cases of the wp type; a helper that returns the sum swaps the operands of every add (57 differing rows).
+void unknown050(u32 driver) {
+  if (GfDataDriver::isAttachedParty(driver)) {
+    return;
+  }
+  SDataDriver &dataDriver = GfDataDriver::getSDataDriver(driver);
+  dataDriver.unknown571 = 1;
+  GfBdatChrDr *bdatDriver = GfBdatChrDr::get();
+  SDataDriver &base = GfDataDriver::getSDataDriver(DRIVER_UNKNOWN_1);
+  switch (bdatDriver->getChrDrDefLvType(driver)) {
+  case 0:
+    dataDriver.m_level = base.m_level;
+    dataDriver.m_exp = base.m_exp;
+    dataDriver.m_battleExp = base.m_battleExp;
+    break;
+  case 2:
+    dataDriver.m_level += base.m_level;
+    dataDriver.m_battleExp = 0;
+    break;
+  case 3: {
+    u16 level = base.m_level;
+    if (level >= dataDriver.m_level) {
+      level -= dataDriver.m_level;
+    }
+    dataDriver.m_level = level;
+  }
+    // fallthrough
+  case 1:
+    dataDriver.m_battleExp = 0;
+    break;
+  }
+  if (dataDriver.m_level > DRIVER_UNKNOWN_99) {
+    dataDriver.m_level = DRIVER_UNKNOWN_99;
+  } else if (dataDriver.m_level == 0) {
+    dataDriver.m_level = 1;
+  }
+
+  u32 wp = 0;
+  switch (bdatDriver->getChrDrDefWPType(driver)) {
+  case 0:
+    for (u32 weaponType = 0; weaponType < WEAPON_UNKNOWN_28; weaponType++) {
+      wp += base.unknownc0[weaponType].unknown10;
+    }
+    break;
+  case 2:
+    for (u32 weaponType = 0; weaponType < WEAPON_UNKNOWN_28; weaponType++) {
+      wp += base.unknownc0[weaponType].unknown10;
+    }
+    wp += bdatDriver->getChrDrDefWP(driver);
+    break;
+  case 1:
+    wp = bdatDriver->getChrDrDefWP(driver);
+    break;
+  }
+  f32 total = wp;
+  for (u32 weaponType = 1; weaponType <= WEAPON_UNKNOWN_19; weaponType++) {
+    u32 slotWp = static_cast<u32>(total * bdatDriver->getChrDrWpRate(driver, weaponType - 1)) / 100;
+    unknown114 &weapon = dataDriver.unknownc0[weaponType];
+    weapon.m_wp = slotWp;
+    weapon.unknown10 = slotWp;
+  }
+
+  switch (bdatDriver->getChrDrDefSPType(driver)) {
+  case 2: {
+    u32 skillPoint = base.unknownbc + bdatDriver->getChrDrDefSP(driver);
+    dataDriver.m_skillPoint = skillPoint;
+    dataDriver.unknownbc = skillPoint;
+    break;
+  }
+  case 0: {
+    u32 skillPoint = base.unknownbc;
+    dataDriver.m_skillPoint = skillPoint;
+    dataDriver.unknownbc = skillPoint;
+    break;
+  }
+  case 1: {
+    u32 skillPoint = bdatDriver->getChrDrDefSP(driver);
+    dataDriver.m_skillPoint = skillPoint;
+    dataDriver.unknownbc = skillPoint;
+    break;
+  }
+  }
+  GfDataDriver::calcDriverBaseParamByLevel(dataDriver);
 }
 
 } // namespace
@@ -354,9 +486,9 @@ u8 GfDataDriver::getDriverWpnType(const SDataDriver &dataDriver) {
   return GfDataBlade::getSDataBlade(blade).m_weaponType;
 }
 
-u16 GfDataDriver::getDefaultWpnType(u32 driver) { return getDefaultWpnType(getSDataDriver(driver)); }
+u32 GfDataDriver::getDefaultWpnType(u32 driver) { return getDefaultWpnType(getSDataDriver(driver)); }
 
-u16 GfDataDriver::getDefaultWpnType(const SDataDriver &dataDriver) {
+u32 GfDataDriver::getDefaultWpnType(const SDataDriver &dataDriver) {
   u8 weaponType = getDriverWpnType(dataDriver);
   if (weaponType != 0) {
     return weaponType;
@@ -522,6 +654,45 @@ u32 GfDataDriver::getExpUsed(const SDataDriver &dataDriver) {
   return GfBdatBtl::get()->getGrowLevelExp(level);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Whether the growth table allows a level above level; user: getEnableLevel (0x71002a97fc). The test written in the loop, with the locals growEnd and next or without any (3 forms), does not match.
+static bool canLevelUp(u32 level, const GfBdatBtl *bdatBattle) {
+  u32 growEnd = bdatBattle->getGrowEnd();
+  u32 next = level + 1;
+  return next <= DRIVER_UNKNOWN_99 && growEnd > next;
+}
+
+bool GfDataDriver::getEnableLevel(u32 &level, u32 &exp, u32 driver) { return getEnableLevel(level, exp, getSDataDriver(driver)); }
+
+bool GfDataDriver::getEnableLevel(u32 &level, u32 &exp, const SDataDriver &dataDriver) {
+  exp = 0;
+  u32 driverLevel = dataDriver.m_level;
+  level = driverLevel;
+  if (driverLevel >= DRIVER_UNKNOWN_99) {
+    return false;
+  }
+
+  u32 totalExp = dataDriver.m_battleExp + dataDriver.m_exp;
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  for (u32 current = driverLevel;; current++) {
+    if (!canLevelUp(current, bdatBattle)) {
+      if (current == driverLevel) {
+        return false;
+      }
+      level = current;
+      exp = totalExp;
+      return true;
+    }
+    u32 needExp = bdatBattle->getGrowLevelExp(current + 1);
+    if (totalExp < needExp) {
+      level = current;
+      exp = totalExp;
+      return true;
+    }
+    totalExp -= needExp;
+  }
+}
+
 bool GfDataDriver::isDummyDriver(u32) { return false; }
 
 bool GfDataDriver::isScenarioMask(u32 driver) {
@@ -671,44 +842,71 @@ u32 GfDataDriver::getLuckRev(u32 driver) { return getLuckRev(getSDataDriver(driv
 
 u32 GfDataDriver::getClass(u32 driver) { return getClass(getSDataDriver(driver)); }
 
-int GfDataDriver::getWeaponEabFileIdx(u32 driver, int slot) {
-  {
-    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
-    if (!dataParamAcc.isValid()) {
-      slot = -1;
-    } else if (slot < 0) {
-      slot = dataParamAcc.getBladeSet(false);
+u32 GfDataDriver::getClass(const SDataDriver &dataDriver) {
+  GfBdatBtl *bdat = GfBdatBtl::get();
+  u32 role3Count = 0;
+  u32 role1Count = 0;
+  u32 role2Count = 0;
+  for (u32 slot = 0; slot < 3; slot++) {
+    switch (GfDataBlade::getRole(dataDriver.unknown26[slot])) {
+    case 3:
+      role3Count++;
+      break;
+    case 2:
+      role2Count++;
+      break;
+    case 1:
+      role1Count++;
+      break;
     }
   }
+  for (u32 i = bdat->getBTL_ClassStart(), end = bdat->getBTL_ClassEnd(); i < end; i++) {
+    u32 rowRole2Count = 0;
+    u32 rowRole3Count = 0;
+    u32 rowRole1Count = 0;
+    for (u32 slot = 0; slot < 3; slot++) {
+      switch (bdat->getBTL_ClassRole(i, slot)) {
+      case 3:
+        rowRole3Count++;
+        break;
+      case 2:
+        rowRole2Count++;
+        break;
+      case 1:
+        rowRole1Count++;
+        break;
+      }
+    }
+    if (rowRole2Count == role2Count && rowRole3Count == role3Count && rowRole1Count == role1Count) {
+      return i;
+    }
+  }
+  return 0;
+}
 
+// Inferred role: the blade set slot to load files for, the current one when none is given; original name unknown.
+static int unknown091(u32 driver, int slot) {
+  DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
+  if (!dataParamAcc.isValid()) {
+    return -1;
+  }
+  if (slot < 0) {
+    return dataParamAcc.getBladeSet(false);
+  }
+  return slot;
+}
+
+int GfDataDriver::getWeaponEabFileIdx(u32 driver, int slot) {
+  slot = unknown091(driver, slot);
   return slot < 0 ? -1 : slot + FILE_INDEX_UNKNOWN_154;
 }
 
-int GfDataDriver::getWeaponEfbFileIdx(u32 driver, int slot) {
-  {
-    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
-    if (!dataParamAcc.isValid()) {
-      slot = -1;
-    } else if (slot < 0) {
-      slot = dataParamAcc.getBladeSet(false);
-    }
-  }
+int GfDataDriver::getWeaponEfbFileIdx(u32 driver, int slot) { return getWeaponEfbFileIdx(unknown091(driver, slot)); }
 
-  return getWeaponEfbFileIdx(slot);
-}
-
-int GfDataDriver::getWeaponEfbFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_623; }
+int GfDataDriver::getWeaponEfbFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_623; }
 
 int GfDataDriver::getWeaponSwtFileIdx(u32 driver, int slot) {
-  {
-    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));
-    if (!dataParamAcc.isValid()) {
-      slot = -1;
-    } else if (slot < 0) {
-      slot = dataParamAcc.getBladeSet(false);
-    }
-  }
-
+  slot = unknown091(driver, slot);
   return slot < 0 ? -1 : slot + FILE_INDEX_UNKNOWN_101;
 }
 
@@ -795,7 +993,7 @@ void GfDataDriver::addSkillPoint(SDataDriver &dataDriver, int skillPoint) {
   }
 }
 
-void GfDataDriver::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver) { getValidEnhance(enhances, getSDataDriver(driver)); }
+bool GfDataDriver::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver) { return getValidEnhance(enhances, getSDataDriver(driver)); }
 
 namespace {
 
@@ -844,15 +1042,15 @@ int GfDataDriver::getDeathBlowEfbFileIdx(DBSLOT slot, int index) { return (index
 
 int GfDataDriver::getDebugAppendDeathBlowEfbFileIdx(u32 index) { return index + FILE_INDEX_UNKNOWN_655; }
 
-int GfDataDriver::getWeaponEabFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_154; }
+int GfDataDriver::getWeaponEabFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_154; }
 
 int GfDataDriver::getDeathBlowEabFileIdx(DBSLOT slot, int index) { return (index < 0 ? slot + 1 : slot * SLOT_UNKNOWN_5 + index) + FILE_INDEX_UNKNOWN_180; }
 
 int GfDataDriver::getDebugAppendDeathBlowEabFileIdx(u32 index) { return index + FILE_INDEX_UNKNOWN_181; }
 
-int GfDataDriver::getWeaponSwtFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_101; }
+int GfDataDriver::getWeaponSwtFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_101; }
 
-int GfDataDriver::getWeaponAnmFileIdx(int slot) { return (slot < 0 ? 0 : slot) + FILE_INDEX_UNKNOWN_48; }
+int GfDataDriver::getWeaponAnmFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_48; }
 
 bool GfDataDriver::isNeedAttributeResourceDeathBlow(u32 driver, u32 blade) { return GfDataBlade::isNeedAttributeResourceDeathBlow(blade, driver); }
 
@@ -1020,6 +1218,154 @@ int GfDataDriver::getSetIdByBlade(const SDataDriver &dataDriver, u32 blade) {
 
 int GfDataDriver::getSetIdByBlade(u32 driver, u32 blade) { return getSetIdByBlade(getSDataDriver(driver), blade); }
 
+// Inferred role: keeps the set blade on the form of the Homura/Hikari pair (0x71002a82dc); original name unknown.
+static void unknown057(SDataDriver &dataDriver) {
+  if (dataDriver.m_bladeSet < 0) {
+    return;
+  }
+  u32 blade = dataDriver.unknown26[dataDriver.m_bladeSet];
+  if (blade == BLADE_HOMURA) {
+    if (GfDataManager::getDataGame()->unknown10ae7d) {
+      int slot = GfDataDriver::getSetIdByBlade(dataDriver, BLADE_HIKARI);
+      if (slot >= 0) {
+        dataDriver.m_bladeSet = slot;
+      } else {
+        GfDataManager::getDataGame()->unknown10ae7d = false;
+      }
+    }
+  } else if (blade == BLADE_HIKARI) {
+    if (!GfDataManager::getDataGame()->unknown10ae7d) {
+      int slot = GfDataDriver::getSetIdByBlade(dataDriver, BLADE_HOMURA);
+      if (slot >= 0) {
+        dataDriver.m_bladeSet = slot;
+      } else {
+        GfDataManager::getDataGame()->unknown10ae7d = true;
+      }
+    }
+  }
+}
+
+bool GfDataDriver::setEquipBlade(u32 driver, bool isEquip, int slot) {
+  if (slot < 0) {
+    return false;
+  }
+  GfDataManager::getDataGame();
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  u16 &blade = dataDriver.unknown26[slot];
+  if (isEquip) {
+    if (GfDataBlade::getSDataBlade(blade).m_driverBySetBlade != dataDriver.unknown22) {
+      blade = 0;
+      return false;
+    }
+    dataDriver.m_bladeSet = slot;
+  } else if (dataDriver.m_bladeSet == slot) {
+    dataDriver.m_bladeSet = -1;
+  }
+  return true;
+}
+
+bool GfDataDriver::setBlade(u32 driver, u32 blade, int slot) {
+  getSDataDriver(driver);
+  getSDataDriver(driver);
+  SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  ActivateType before = GfDataBlade::getBladeActivateType(dataBlade);
+  if (driver != 0) {
+    int count = getMaxSetBladeNum(driver);
+    slot = getRuleSetBlade(driver, blade, slot);
+    for (int i = 0; i < count; ++i) {
+      if (dataDriver.unknown26[i] == blade) {
+        slot = i;
+        break;
+      }
+    }
+  }
+  if (slot < 0) {
+    if (dataDriver.unknown26[0] == 0) {
+      slot = 0;
+    } else if (dataDriver.unknown26[1] == 0) {
+      slot = 1;
+    } else if (dataDriver.unknown26[2] == 0) {
+      slot = 2;
+    }
+  }
+  // With the first three slots full the slot stays -1 (csel at 0x71002a01fc) and the element before the array is read and written, as in the game: no test before the ldrh at 0x71002a0220.
+  if (dataDriver.unknown26[slot] == blade) {
+    unknown005(driver, blade);
+    return false;
+  }
+  dataDriver.unknown26[slot] = dataBlade.unknown06;
+  dataBlade.m_driverBySetBlade = driver;
+  if (dataDriver.m_bladeSet < 0) {
+    setEquipBlade(driver, true, slot);
+    unknown057(dataDriver);
+  }
+  unknown005(driver, blade);
+  GfEvent::callBladeActivate(blade, before, ACTIVATE_TYPE_UNKNOWN_2);
+  return true;
+}
+
+bool GfDataDriver::unsetBlade(u32 blade) {
+  if (blade == 0) {
+    return true;
+  }
+  GfDataManager::getDataGame();
+  SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);
+  u32 driver = dataBlade.m_driverBySetBlade;
+  if (driver == 0) {
+    return false;
+  }
+  ActivateType before = dataBlade.m_dataType == 2 ? ACTIVATE_TYPE_UNKNOWN_3 : dataBlade.m_dataType == 1 ? ACTIVATE_TYPE_UNKNOWN_2 : ACTIVATE_TYPE_UNKNOWN_0;
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  int slot = -1;
+  for (int i = 0; i < getMaxSetBladeNum(driver); ++i) {
+    if (dataDriver.unknown26[i] == blade) {
+      slot = i;
+      break;
+    }
+  }
+  if (slot < 0) {
+    return true;
+  }
+  dataDriver.unknown26[slot] = 0;
+  dataBlade.m_driverBySetBlade = 0;
+  if (driver == 1 && GfDataBlade::getSDataBlade(blade).unknown89e) {
+    GfDataBlade::getSDataBlade(blade).unknown89e = 0;
+  }
+  if (dataDriver.m_bladeSet == slot) {
+    if (blade == BLADE_HOMURA && getSetIdByBlade(dataDriver, BLADE_HIKARI) >= 0) {
+      dataDriver.m_bladeSet = 3;
+      unknown057(dataDriver);
+    } else if (blade == BLADE_HIKARI && getSetIdByBlade(dataDriver, BLADE_HOMURA) >= 0) {
+      dataDriver.m_bladeSet = getSetIdByBlade(dataDriver, BLADE_HOMURA);
+      unknown057(dataDriver);
+    } else {
+      bool isDone = false;
+      for (int i = 0; i < getMaxSetBladeNum(driver); ++i) {
+        if (dataDriver.unknown26[i] != 0) {
+          getSDataDriver(driver);
+          SDataDriver &current = getSDataDriver(driver);
+          u32 selected = current.unknown26[i];
+          if (GfDataBlade::getSDataBlade(selected).m_driverBySetBlade == current.unknown22) {
+            current.m_bladeSet = i;
+            unknown057(dataDriver);
+            isDone = true;
+            break;
+          }
+          isDone = true;
+          current.unknown26[i] = 0;
+        }
+      }
+      // Nothing was in the other slots: no set blade is left.
+      if (!isDone) {
+        dataDriver.m_bladeSet = -1;
+      }
+    }
+  }
+  GfEvent::callBladeActivate(blade, before, GfDataBlade::getBladeActivateType(dataBlade));
+  return true;
+}
+
 u32 GfDataDriver::getDriverBySetBlade(u32 blade) { return GfDataBlade::getSDataBlade(blade).m_driverBySetBlade; }
 
 u32 GfDataDriver::getDummyBlade(const SDataDriver &dataDriver) {
@@ -1119,6 +1465,93 @@ bool GfDataDriver::setActivateUnuse(u32 driver) {
     isChanged = unknown012(driver, partyId);
   }
 
+  GfEvent::callDriverActivate(driver, activateType, getDriverActivateType(getSDataDriver(driver)));
+  return isChanged;
+}
+
+bool GfDataDriver::setActivateParty(u32 driver, u32 partyId) {
+  ActivateType activateType = getDriverActivateType(driver);
+  int currentId = GfDataParty::getDriverPartyID(driver);
+  if (partyId != -1 && currentId == partyId) {
+    return false;
+  }
+  if (currentId != -1) {
+    setActivateUnuse(driver);
+  }
+  if (driver != 0) {
+    SDataDriver &dataDriver = getSDataDriver(driver);
+    if (dataDriver.m_dataType != 1) {
+      dataDriver.m_dataType = 1;
+    }
+  }
+
+  if (partyId == -1) {
+    for (u32 member = 0; member < PARTY_UNKNOWN_10; member++) {
+      if (GfDataParty::getDriver(member) == 0) {
+        partyId = member;
+        break;
+      }
+    }
+    if (partyId == -1) {
+      unknown050(driver);
+      return false;
+    }
+  }
+
+  unknown050(driver);
+  if (getBladeSet(driver) < 0) {
+    u32 blade = getDummyBlade(driver);
+    if (blade != 0) {
+      GfDataBlade::setActivateDriver(blade, 0, driver, 0);
+    }
+  }
+  bool isChanged = GfDataParty::setDriver(partyId, driver);
+  GfEvent::callDriverActivate(driver, activateType, getDriverActivateType(driver));
+  if (getBladeSet(driver) < 0) {
+    equipDriverBladeFromReserverBlade(driver);
+  } else if (getBlade(driver, -1) == 0) {
+    for (int slot = 0; slot < static_cast<int>(SET_BLADE_UNKNOWN_3); slot++) {
+      if (getBlade(driver, slot) != 0) {
+        setEquipBlade(driver, true, slot);
+        break;
+      }
+    }
+  }
+  return isChanged;
+}
+
+bool GfDataDriver::setActivateReserver(u32 driver, u32 partyId) {
+  if (driver == 0) {
+    return false;
+  }
+
+  ActivateType activateType = getDriverActivateType(getSDataDriver(driver));
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  if (dataDriver.m_dataType != 1) {
+    dataDriver.m_dataType = 1;
+  }
+  unknown050(driver);
+
+  int currentId = GfDataParty::getDriverPartyID(driver);
+  if (partyId != -1 && currentId == partyId) {
+    return false;
+  }
+  if (partyId == -1) {
+    for (u32 member = MEMBER_UNKNOWN_3; member < PARTY_UNKNOWN_10; member++) {
+      if (GfDataParty::getDriver(member) == 0) {
+        partyId = member;
+        break;
+      }
+    }
+    if (partyId == -1) {
+      return false;
+    }
+  }
+  if (currentId != -1) {
+    unknown012(driver, currentId);
+  }
+
+  bool isChanged = GfDataParty::setDriver(partyId, driver);
   GfEvent::callDriverActivate(driver, activateType, getDriverActivateType(getSDataDriver(driver)));
   return isChanged;
 }

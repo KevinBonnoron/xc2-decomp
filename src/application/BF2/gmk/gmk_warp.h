@@ -36,15 +36,9 @@ public:
     DistHvCond unknown10;          // Inferred role: depop dist; original member name unknown.
   };
 
-  // Inferred role: warp gimmick data; original type name unknown.
-  struct unknown001 {
-    mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
-  };
-
-  // Inferred role: one warp point of the gimmick data, with its rotation stored after the position; original type name unknown.
-  struct unknown004 {
-    f32 unknown00[3]; // Inferred role: position; original member name unknown.
-    f32 unknown0c;    // Inferred role: rotation; original member name unknown.
+  // Inferred role: one warp point of the gimmick data; original type name unknown. The rotation is stored in the padding after the position.
+  struct unknown004 : mm::Vec3 {
+    f32 unknown0c; // Inferred role: rotation; original member name unknown.
   };
 
   static const GmkType GMK_TYPE = GMK_TYPE_WARP; // Inferred name; shared by every gimmick class for the TGmkList templates.
@@ -57,8 +51,6 @@ public:
 
   // Inferred helper: bdat info of the warp; original name unknown.
   const BdatInfo *unknown002() const { return reinterpret_cast<const BdatInfo *>(m_createInfo.unknown10); }
-  // Inferred helper: data of the warp; original name unknown.
-  const unknown001 *unknown003() const { return static_cast<const unknown001 *>(m_createInfo.unknown08); }
   // Inferred helper: warp points of the gimmick data, indexed like unknown50; original name unknown.
   const unknown004 *unknown005() const { return static_cast<const unknown004 *>(m_createInfo.unknown08); }
 
@@ -86,6 +78,8 @@ public:
   mutable bool unknown6d;                        // Inferred role: disp; original member name unknown.
 };
 
+static_assert(sizeof(GmkWarp::unknown004) == 0x10, "");
+static_assert(offsetof(GmkWarp::unknown004, unknown0c) == 0xc, "");
 static_assert(offsetof(GmkWarp, unknown50) == 0x50, "");
 static_assert(offsetof(GmkWarp, unknown60) == 0x60, "");
 static_assert(offsetof(GmkWarp, m_distCond) == 0x68, "");

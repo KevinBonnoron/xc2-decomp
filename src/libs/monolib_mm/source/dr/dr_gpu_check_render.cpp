@@ -50,7 +50,7 @@ void DrGpuCheckRender::beginRender(bool isDblDepth) {
   shader->setDeclarationIdx(unknown60, 1);
   unknown64 = 1;
   shader->setupShader(0u);
-  u32 staticOfs = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Static");
+  u32 staticOfs = shader->unknown001()->getUniformBlockOfs("U_Static");
   m_drCalcViewWork->unknown7b0.setUniformBlock(staticOfs);
   f32 *buff = static_cast<f32 *>(m_cGLibDblUniformBlock.getBuff());
   grlib::ShdMat44TransposeMat34(buff, m_drCalcViewWork->unknown40);
@@ -64,7 +64,7 @@ void DrGpuCheckRender::beginRender(bool isDblDepth) {
   buff[30] = 0.0f;
   buff[31] = 0.0f;
   m_cGLibDblUniformBlock.updateData();
-  m_cGLibDblUniformBlock.setUniformBlock((shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_Sub"));
+  m_cGLibDblUniformBlock.setUniformBlock(shader->unknown001()->getUniformBlockOfs("U_Sub"));
 }
 
 void DrGpuCheckRender::endRender() { DrMan::get()->m_drPixlMan->depCheckEnd(); }
@@ -93,7 +93,8 @@ bool DrGpuCheckRender::stockParmPos(u32 &offset, const mm::Vec4 &parm) {
 bool DrGpuCheckRender::stockWroldParmPos(u32 &offset, const mm::Vec4 &parm) {
   DrCalcViewWork *view = m_drCalcViewWork;
   mm::Vec3 position(parm.x, parm.y, parm.z);
-  if (!view->m_drCalcClipWorkViewPlane.clipTest(position, parm.w)) {
+  f32 radius = parm.w;
+  if (!view->m_drCalcClipWorkViewPlane.clipTest(position, radius)) {
     return false;
   }
   offset = unknown58;

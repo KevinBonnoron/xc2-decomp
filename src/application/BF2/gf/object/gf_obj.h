@@ -52,6 +52,9 @@ public:
   void setUpdateComponent(bool isUpdate);
   virtual const mm::mtl::RTTI *getRTTI() const;
 
+  // Inferred role: handle of the object; original member name unknown.
+  GF_OBJ_HANDLE *unknown001() const { return unknownf8; }
+
   GF_OBJ_HANDLE *unknownf8; // Inferred role: handle; original member name unknown.
   GFOBJ_INFO *unknown100;   // Inferred role: info; original member name unknown.
   u8 _108[0x110 - 0x108];
