@@ -1625,7 +1625,7 @@ f32 BattleCharacter::GetGuardRate() const {
     gf::GF_OBJ_HANDLE *buddyHandle = parameter->unknown10;
     const BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(buddyHandle);
     result = 0.0f;
-    if (!parameter->unknown5df_6 && !parameter->IsBuff(0xe) && buddy != nullptr && buddy->m_battle) {
+    if (!parameter->unknown5df_6 && !parameter->IsBuff(14) && buddy != nullptr && buddy->m_battle) {
       DataManager *dataManager = DataManager::get();
       f32 half = rate * 0.5f;
       rate = dataManager->unknown10758[parameter->unknown1c].unknown105_0 ? rate : half;
@@ -3003,9 +3003,9 @@ void BattleCharacter::HealByRate(u32 value, f32 rate, int type, BattleCharacter 
 }
 
 void BattleCharacter::ReviveHeal(BattleCharacter *reviver) {
-  f32 rate = BtlSystemBalanceAccess::get()->unknowne7 * 0.01f + SatisfyEnhanceCondition(0xa8, 0, 0.0f, nullptr, true);
+  f32 rate = BtlSystemBalanceAccess::get()->unknowne7 * 0.01f + SatisfyEnhanceCondition(168, 0, 0.0f, nullptr, true);
   if (reviver) {
-    rate += reviver->SatisfyEnhanceCondition(0xa9, 0, 0.0f, nullptr, true);
+    rate += reviver->SatisfyEnhanceCondition(169, 0, 0.0f, nullptr, true);
   }
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   if (parameter == nullptr) {
@@ -3268,7 +3268,7 @@ void BattleCharacter::AddBladeArtsRecast(int chain, f32 rate) {
   const char *column = "Param";
   if (character->IsPlayer()) {
     if (!character->IsControlCharacterGroup()) {
-      f32 enhance = character->SatisfyEnhanceCondition(0x146, 0, 0.0f, nullptr, true);
+      f32 enhance = character->SatisfyEnhanceCondition(326, 0, 0.0f, nullptr, true);
       column = enhance <= 0.0f ? "Param" : "Param2";
     }
   }
@@ -3957,7 +3957,7 @@ bool BattleCharacter::CheckRequestPermit() {
       const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
       if (character != nullptr) {
         const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
-        if (parameter != nullptr && !parameter->IsBuff(0xd) && !parameter->IsBuff(0xe) && (!BladeChangeManager::get()->IsRegister(handle) || BladeChangeManager::get()->IsReceiveLater(handle))) {
+        if (parameter != nullptr && !parameter->IsBuff(13) && !parameter->IsBuff(14) && (!BladeChangeManager::get()->IsRegister(handle) || BladeChangeManager::get()->IsReceiveLater(handle))) {
           const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown120);
           if (target != nullptr && target->unknown180.IsEnableStartElementalCombo()) {
             DataManager::get()->RequestPermit(groupIndex, unknown120);
@@ -4321,7 +4321,7 @@ void BattleCharacter::DispReactionUI(int reaction, int resist, const mm::Vec3 *p
 
 f32 BattleCharacter::GetChainSec() {
   f32 sec = static_cast<f32>(BtlSystemBalanceAccess::get()->unknown68) * (1.0f / 30.0f);
-  f32 rate = SatisfyEnhanceCondition(0x147, 0, 0.0f, nullptr, true);
+  f32 rate = SatisfyEnhanceCondition(327, 0, 0.0f, nullptr, true);
   return rate > 0.0f ? sec + rate * sec : sec;
 }
 
@@ -5004,9 +5004,9 @@ void BattleCharacter::SuccessChain(int chain, bool isUnknown) {
     return;
   }
   if (isUnknown) {
-    SatisfyEnhanceCondition(0xaf, GetCharacterParameter(false)->GetMaxHP(), 0.0f, nullptr, true);
+    SatisfyEnhanceCondition(175, GetCharacterParameter(false)->GetMaxHP(), 0.0f, nullptr, true);
   }
-  f32 recast = SatisfyEnhanceCondition(0xb0, 0, 0.0f, nullptr, true);
+  f32 recast = SatisfyEnhanceCondition(176, 0, 0.0f, nullptr, true);
   AddBladeArtsRecast(chain, recast);
   if (m_player) {
     bool isControl = IsControlCharacter();
@@ -6185,7 +6185,7 @@ bool BattleCharacter::AI_KizunaMax(ACTION_ID actionId) {
   if (unknown1178 == AI_STATE_ACTIVE && unknown1160.unknown00 != ACTION_ID_IDLE) {
     return false;
   }
-  if (parameter->unknown5df_6 || parameter->IsBuff(0xe)) {
+  if (parameter->unknown5df_6 || parameter->IsBuff(14)) {
     return false;
   }
   f32 rate;
@@ -6206,7 +6206,7 @@ bool BattleCharacter::AI_Support(ACTION_ID actionId) {
     return false;
   }
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
-  if (parameter->IsBuff(0xe)) {
+  if (parameter->IsBuff(14)) {
     ResetBladeSupportConditionFlag();
     return false;
   }
@@ -6276,7 +6276,7 @@ bool BattleCharacter::AI_Support(ACTION_ID actionId) {
       kizunaRate = revision * 0.01f;
     }
     rate *= kizunaRate;
-    rate *= SatisfyEnhanceCondition(0xf9, 0, 0.0f, nullptr, true) + 1.0f;
+    rate *= SatisfyEnhanceCondition(249, 0, 0.0f, nullptr, true) + 1.0f;
     if (ml::mtRandf1() > rate) {
       continue;
     }
@@ -6382,7 +6382,7 @@ void BattleCharacter::DecideDamage(NOTIFY_DAMAGE_DATA &data, NOTIFY_DAMAGE_RET &
   u32 blocked = 0;
   u32 over = 0;
   if (data.unknown28.unknown0f_1) {
-    if (parameter->IsBuff(0xf)) {
+    if (parameter->IsBuff(15)) {
       damage = 0;
     }
   } else {
@@ -7470,7 +7470,7 @@ void BattleCharacter::HateFluctuate(HATE_FLUCTUATE_TYPE type, BattleCharacter *t
     case HATE_FLUCTUATE_TYPE_UNKNOWN_0: {
       f32 rate = BtlSystemBalanceAccess::get()->unknown95 * 0.01f;
       f32 base = count * value * rate;
-      hate = (SatisfyEnhanceCondition(0x159, 0, 0.0f, nullptr, true) + 1.0f) * base;
+      hate = (SatisfyEnhanceCondition(345, 0, 0.0f, nullptr, true) + 1.0f) * base;
       hateType = 0;
       break;
     }
@@ -7807,7 +7807,7 @@ bool BattleCharacter::AI_Exit(ACTION_ID actionId) {
 }
 
 bool BattleCharacter::AI_Arts(ACTION_ID actionId, int slot) {
-  if (GetCharacterParameterConst(true)->IsBuff(0xd)) {
+  if (GetCharacterParameterConst(true)->IsBuff(13)) {
     return false;
   }
   bool isAuto = false;
@@ -8267,7 +8267,7 @@ bool BattleCharacter::AI_Attack(ACTION_ID actionId, bool isEnable) {
   if (unknown1178 == AI_STATE_ACTIVE && unknown1160.unknown00 != ACTION_ID_IDLE) {
     return false;
   }
-  if (GetCharacterParameterConst(true)->IsBuff(0xd)) {
+  if (GetCharacterParameterConst(true)->IsBuff(13)) {
     return false;
   }
   int slot;
@@ -8457,9 +8457,9 @@ void BattleCharacter::ActionKizunaMax() {
       BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
       if (buddy != nullptr) {
         if (buddy->GetCharacterParameterConst(true) != nullptr) {
-          buddy->SatisfyEnhanceCondition(0xfb, 0, 0.0f, nullptr, true);
+          buddy->SatisfyEnhanceCondition(251, 0, 0.0f, nullptr, true);
         }
-        buddy->SatisfyEnhanceCondition(0x11d, 0, 0.0f, nullptr, true);
+        buddy->SatisfyEnhanceCondition(285, 0, 0.0f, nullptr, true);
       }
     }
     if (m_player) {
@@ -8668,7 +8668,7 @@ bool BattleCharacter::AI_ChainAttack(ACTION_ID) {
               if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags) > 0) {
                 CharacterManager *characterManager = CharacterManager::get();
                 for (u8 id : list) {
-                  healRate += characterManager->GetCharacterConst(id)->SatisfyEnhanceCondition(0xc0, 0, 0.0f, nullptr, true);
+                  healRate += characterManager->GetCharacterConst(id)->SatisfyEnhanceCondition(192, 0, 0.0f, nullptr, true);
                 }
               }
             }
@@ -9251,13 +9251,13 @@ void BattleCharacter::AddSlotRecast(int slot, f32 recast, bool isRate) {
     u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_KIZUNA);
     f32 rate = (static_cast<u16>(Bdat::getValCheck(bdat, "DArtsRecastRev", id, 2)) - 100) * 0.01f;
     if (stage == 6) {
-      rate += SatisfyEnhanceCondition(0x118, 0, 0.0f, nullptr, true);
+      rate += SatisfyEnhanceCondition(280, 0, 0.0f, nullptr, true);
     }
     rate += 1.0f;
     if (parameter->IsBuff(4)) {
       rate += parameter->GetBuffEffect(4) * 0.01f;
     }
-    recast *= rate + SatisfyEnhanceCondition(0x169, 0, 0.0f, nullptr, true);
+    recast *= rate + SatisfyEnhanceCondition(361, 0, 0.0f, nullptr, true);
   }
 
   f32 special = parameter->GetSpecialEnhanceRate(static_cast<CharacterParameter::SPECIAL_ENHANCE_TYPE>(6), nullptr);
