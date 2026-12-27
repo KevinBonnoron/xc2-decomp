@@ -1,6 +1,6 @@
 #include "gf/camera/gf_camera_player.h"
 
-#include <math.h>
+#include <cmath>
 
 #include "bdat.h"
 #include "framework/framework.h"
@@ -721,6 +721,67 @@ f32 PlayerCamera::getRotateRevise() {
     }
   }
   return revise;
+}
+
+// Inferred helper: applies the camera pitch of the slope; original name unknown.
+static void unknown042(PlayerCamera &camera, f32 pitch) {
+  if (pitch == 0.0f) {
+    if (camera.m_savePitch != 0.0f) {
+      camera.m_savePitch = 0.0f;
+      GfDataUtil::setCameraPitch(0.0f);
+    }
+  } else {
+    if (camera.m_savePitch != pitch) {
+      camera.m_savePitch = pitch;
+      f32 lower = static_cast<const PlayerCamera::unknown002 *>(camera.m_paramAdapter.unknown00->param)->pitch_limit_lower * -mm::DEG_TO_RAD;
+      f32 upper = static_cast<const PlayerCamera::unknown002 *>(camera.m_paramAdapter.unknown00->param)->pitch_limit_upper * mm::DEG_TO_RAD;
+      lower -= camera.unknownc8;
+      upper -= camera.unknownc8;
+      mm::clampRef(camera.m_savePitch, lower, upper);
+      GfDataUtil::setCameraPitch(camera.m_savePitch);
+    }
+    camera.unknown123 = true;
+  }
+}
+
+void PlayerCamera::updateSlope(const mm::Vec3 &) {
+  unknown123 = false;
+  if (m_manual) {
+    return;
+  }
+  if (GfDataManager::getDataOption()->unknown04[7]) {
+    PlayerCameraTarget *target = PlayerCameraTarget::get();
+    if (target->unknown44 && !(unknown100.y - target->unknown48 > 4.0f)) {
+      mm::Vec3 normal = target->unknown50;
+      const mm::Vec3 up = mm::Vec3::unitY;
+      f32 cosine = normal.unknown005(up);
+      mm::clampRef(cosine, -1.0f, 1.0f);
+      f32 slope = mm::acos(cosine);
+      if (std::abs(slope) <= 0.0f || std::abs(slope) >= 3.1415927f) {
+        unknown042(*this, 0.0f);
+        return;
+      }
+      mm::Vec3 side;
+      side.unknown004(up, normal);
+      side.y = 0.0f;
+      mm::Vec3 direction = unknown50 - unknown40;
+      direction.y = 0.0f;
+      direction.unknown001();
+      side.unknown001();
+      f32 sideCosine = direction.unknown005(side);
+      mm::clampRef(sideCosine, -1.0f, 1.0f);
+      f32 angle = mm::acos(sideCosine);
+      if (std::abs(angle) <= 0.0f || std::abs(angle) >= 3.1415927f) {
+        unknown042(*this, 0.0f);
+        return;
+      }
+      f32 sign = direction.z * side.x - direction.x * side.z < 0.0f ? -1.0f : 1.0f;
+      f32 rate = angle > 1.5707964f ? 1.0f - (angle - 1.5707964f) / 1.5707964f : angle / 1.5707964f;
+      unknown042(*this, sign * (slope * rate));
+      return;
+    }
+  }
+  unknown042(*this, 0.0f);
 }
 
 // The camera position of resetClimb(), reset() and resetLoad() is the product of unitZ * unknownd0 rotated by the yaw quaternion, stored in unknown5180 and then added to unknown100
