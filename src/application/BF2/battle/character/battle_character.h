@@ -910,18 +910,19 @@ public:
   mm::Quat unknowna0; // Inferred role: warp posture; original member name unknown.
   mm::Vec3 unknownb0; // Inferred role: move data; original member name unknown.
   u8 _c0[0xd0 - 0xc0];
-  mm::Vec3 unknownd0;    // Role and original member name unknown.
-  f32 unknowne0;         // Role and original member name unknown.
-  f32 unknowne4;         // Role and original member name unknown.
-  f32 unknowne8;         // Inferred role: fly height limit, FLT_MAX for none; original member name unknown.
-  f32 unknownec;         // Inferred role: fly height above the ground; original member name unknown.
-  f32 unknownf0;         // Role and original member name unknown.
-  mutable f32 unknownf4; // Inferred role: land height, FLT_MAX until computed; original member name unknown.
-  f32 unknownf8;         // Inferred role: height limit of the move, FLT_MAX for none; original member name unknown.
-  f32 unknownfc;         // Inferred role: height after the move; original member name unknown.
-  f32 unknown100;        // Inferred role: horizontal length of the move; original member name unknown.
-  f32 unknown104;        // Inferred role: collision adsorption; original member name unknown.
-  u8 _108[0x110 - 0x108];
+  mm::Vec3 unknownd0;            // Role and original member name unknown.
+  f32 unknowne0;                 // Role and original member name unknown.
+  f32 unknowne4;                 // Role and original member name unknown.
+  f32 unknowne8;                 // Inferred role: fly height limit, FLT_MAX for none; original member name unknown.
+  f32 unknownec;                 // Inferred role: fly height above the ground; original member name unknown.
+  f32 unknownf0;                 // Role and original member name unknown.
+  mutable f32 unknownf4;         // Inferred role: land height, FLT_MAX until computed; original member name unknown.
+  f32 unknownf8;                 // Inferred role: height limit of the move, FLT_MAX for none; original member name unknown.
+  f32 unknownfc;                 // Inferred role: height after the move; original member name unknown.
+  f32 unknown100;                // Inferred role: horizontal length of the move; original member name unknown.
+  f32 unknown104;                // Inferred role: collision adsorption; original member name unknown.
+  f32 unknown108;                // Inferred role: fall damage rate; original member name unknown.
+  f32 unknown10c;                // Inferred role: height the fall started from; original member name unknown.
   f32 unknown110;                // Role and original member name unknown.
   f32 unknown114;                // Role and original member name unknown.
   gf::GF_OBJ_HANDLE *unknown118; // Inferred role: object handle; original member name unknown.
@@ -998,7 +999,7 @@ public:
   s16 unknownf6e;                  // Inferred role: saved object collision priority; original member name unknown.
   u8 _f70[0xf72 - 0xf70];
   u16 unknownf72; // Inferred role: effect scale rate; original member name unknown.
-  u8 _f74[0xf76 - 0xf74];
+  u16 unknownf74; // Inferred role: landing sound cooldown; original member name unknown.
   u16 m_driverType : 3;
   u16 unknownf76_3 : 3;  // Inferred role: turn animation type; original member name unknown.
   u16 unknownf76_6 : 3;  // Inferred role: weapon mount type; original member name unknown.
@@ -1012,12 +1013,13 @@ public:
   s8 unknownf7e;         // Inferred role: AI id; original member name unknown.
   s8 unknownf7f;         // Inferred role: weapon type; original member name unknown.
   u8 unknownf80;         // Inferred role: loop count of the animation; original member name unknown.
-  u8 _f81;
-  u8 unknownf82; // Role and original member name unknown.
-  u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
-  u8 unknownf84; // Inferred role: fight combo flags of the driver; original member name unknown.
-  u8 unknownf85; // Inferred role: flags, bit 0 set by an arts which is done last; original member name unknown.
-  u8 unknownf86; // Role and original member name unknown.
+  u8 unknownf81_0 : 4;   // Inferred role: rebound limit; original member name unknown.
+  u8 unknownf81_4 : 4;   // Inferred role: rebound count; original member name unknown.
+  u8 unknownf82;         // Role and original member name unknown.
+  u8 unknownf83;         // Inferred role: camera fade disable for battle; original member name unknown.
+  u8 unknownf84;         // Inferred role: fight combo flags of the driver; original member name unknown.
+  u8 unknownf85;         // Inferred role: flags, bit 0 set by an arts which is done last; original member name unknown.
+  u8 unknownf86;         // Role and original member name unknown.
   u8 _f87[0xf89 - 0xf87];
   u8 unknownf89; // Role and original member name unknown.
   u8 _f8a;

@@ -811,8 +811,9 @@ static const CharacterParameter *unknown002(const BattleCharacter *character) { 
 
 static const char *const unknown007[] = {"S", "M", "L", "LL"}; // Inferred role: size class names of the reaction bdat columns; original name unknown.
 
-bool BattleCharacter::GetReactionBlowParam(int reaction, int level, f32 &horizontal, f32 &vertical) const {
-  int sizeClass = unknown002(this)->unknown5a7Data.unknown5a8_0;
+// Inferred role: rate of a reaction for the size class of the character; original name unknown.
+static inline f32 unknown075(const BattleCharacter *character, int reaction, int level) {
+  int sizeClass = unknown002(character)->unknown5a7Data.unknown5a8_0;
   if (sizeClass > 2) {
     sizeClass = 3;
   }
@@ -824,6 +825,11 @@ bool BattleCharacter::GetReactionBlowParam(int reaction, int level, f32 &horizon
   if (percent != 0) {
     rate = percent * 0.01f;
   }
+  return rate;
+}
+
+bool BattleCharacter::GetReactionBlowParam(int reaction, int level, f32 &horizontal, f32 &vertical) const {
+  f32 rate = unknown075(this, reaction, level);
   bool result = true;
   switch (reaction) {
   case 1:
@@ -3079,6 +3085,98 @@ bool BattleCharacter::IsEnableCancelReaction() const {
     }
   }
   return unknown10c6_5 != 1 && unknown10c6_5 != 2;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: fall fast enough with rebounds left. User: BattleCharacter::OnLandCallback (0x7100029430). Forms tried without it (6 spellings of the compare in place,
+// nested ifs, else if, helpers taking the velocity or the speed alone) give 258 instructions of 262.
+static inline bool isHardLanding(f32 speed, u8 count, u8 max) { return speed < -2.0f && count < max; }
+
+void BattleCharacter::OnLandCallback(bool isBound, bool isForce) {
+  if (unknown108 > 0.0f) {
+    f32 height = unknown10.y;
+    f32 fall = unknown10c - height;
+    f32 rate = unknown108 * fall;
+    if (fall > 0.0f && rate >= 1.0f) {
+      const CharacterParameter *parameter = GetCharacterParameterConst(true);
+      if (parameter != nullptr) {
+        f32 value = rate * 0.2f;
+        value *= parameter->GetMaxHP();
+        u32 damage = value;
+        if (damage != 0) {
+          DIRECT_DAMAGE_DATA data;
+          data.unknown00 = nullptr;
+          data.unknown10 = 0;
+          data.unknown11 = 0;
+          data.unknown12 = 0;
+          data.unknown08 = 19;
+          data.unknown0c = damage;
+          NotifyDirectDamage(data);
+        }
+      }
+    }
+    unknown10c = -FLT_MAX;
+  }
+
+  mm::Vec3 velocity = unknownd0;
+  if (unknownf74 == 0 && isHardLanding(velocity.y, unknownf81_4, unknownf81_0) && ((1ull << unknownf7c) & 0x1f00000000ull) != 0) {
+    bool isWater = Misc::IsInWater(unknown10, 5.0f);
+    switch (unknown002(this)->unknown5a7Data.unknown5a8_0) {
+    case 0:
+      PlaySE(BTL_SE_HIT, isWater ? 62 : 61, nullptr, false);
+      break;
+    case 1:
+      PlaySE(BTL_SE_HIT, isWater ? 64 : 63, nullptr, false);
+      break;
+    case 2:
+      PlaySE(BTL_SE_HIT, isWater ? 66 : 65, nullptr, false);
+      break;
+    case 3:
+      PlaySE(BTL_SE_HIT, isWater ? 68 : 67, nullptr, false);
+      break;
+    }
+    unknownf74 = 20000;
+  }
+  if (velocity.x != 0.0f) {
+    velocity.x *= 0.7f;
+    if (fabsf(velocity.x) <= 0.001f) {
+      velocity.x = 0.0f;
+    }
+  }
+  if (velocity.z != 0.0f) {
+    velocity.z *= 0.7f;
+    if (fabsf(velocity.z) <= 0.001f) {
+      velocity.z = 0.0f;
+    }
+  }
+
+  if (isBound && (isForce || (!unknownf90_3 && !Misc::IsInWater(unknown10, 5.0f) && ((1ull << unknownf7c) & 0xe00000000ull) != 0))) {
+    if (unknowne8 == FLT_MAX && unknownf81_4 < unknownf81_0) {
+      unknownf81_4++;
+      f32 bounce = unknownd98 * fabsf(velocity.y);
+      if (bounce <= 1.0f) {
+        velocity.y = 0.0f;
+      } else {
+        f32 limit = unknown075(this, 2, IsDead(0) ? 3 : 5) * 4.5f;
+        velocity.y = bounce < limit ? bounce : limit;
+      }
+    } else {
+      velocity.y = 0.0f;
+    }
+    unknowne4 = 1.0f;
+    unknownf91_0 = true;
+    BoundCallback();
+  } else {
+    velocity = mm::Vec3::zero;
+    LandingCallback();
+  }
+
+  StrikeDamageProc();
+  if (velocity.y == 0.0f) {
+    unknowne4 = 1.0f;
+  }
+  unknownd98 = 0.38f;
+  unknownd0 = velocity;
 }
 
 void BattleCharacter::LandingCallback() {}
