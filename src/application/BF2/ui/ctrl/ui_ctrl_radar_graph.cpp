@@ -2,11 +2,13 @@
 
 #include <math.h>
 
+#include "framework/memory/framework_memory.h"
 #include "fw/fw_update_info.h"
 #include "layer/layer_acc_poly_obj.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/rtti.h"
 #include "ui/plugin/ui_object_number_plugin.h"
+#include "ui/shape/ui_shape.h"
 #include "ui/shape/ui_shape_simple_face.h"
 #include "ui/ui_object.h"
 #include "ui/ui_object_acc.h"
@@ -20,6 +22,33 @@ UICtrlRadarGraph::~UICtrlRadarGraph() {
   if (unknown30.size() != 0) {
     unknown30.destroy();
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// No game symbol (inlined). Single user: UICtrlRadarGraph::create (0x71006cfca8, 85 instructions), which reads the size as 32 bits through a face that can be null. With the size read
+// directly in create, clang drops the null path: 80 instructions.
+static inline u32 getVertexNum(const UIShape *shape) { return shape->unknown08.size(); }
+
+UICtrlRadarGraph *UICtrlRadarGraph::create(u32 object, const Setting &setting) {
+  UIObjectAcc acc(object);
+  if (!acc.isShapeSimpleFace()) {
+    return nullptr;
+  }
+  UIShape *shape = acc.getShape();
+  UIShapeSimpleFace *face = shape != nullptr ? mm::mtl::dynamicCast<UIShapeSimpleFace>(shape) : nullptr;
+  if (getVertexNum(face) == 0) {
+    return nullptr;
+  }
+// __LINE__ is the line argument of the operator new call.
+#line 53
+  UICtrlRadarGraph *graph = new (UIUtil::getProgAllocator(), 16, __FILE__, __LINE__) UICtrlRadarGraph(object);
+  if (graph == nullptr) {
+    return nullptr;
+  }
+  graph->unknown30.reserve(getVertexNum(face));
+  graph->unknown48.unknown00 = setting.unknown00;
+  graph->unknown48.unknown04 = setting.unknown04;
+  return graph;
 }
 
 void UICtrlRadarGraph::setNumberPlugin(u32 index, u32 handle) {
