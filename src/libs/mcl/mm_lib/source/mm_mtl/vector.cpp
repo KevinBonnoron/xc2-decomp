@@ -29,6 +29,7 @@ template void Vector<Vec3>::extend(size_t, size_t, const Vec3 &);
 template void Vector<Vec3>::resize(size_t, const Vec3 &);
 template void Vector<Vec3>::push_back(const Vec3 &);
 template void Vector<FixStr<32>>::extend(size_t, size_t);
+template void Vector<FixStr<32>>::resize(size_t);
 template void Vector<Vector<short>>::extend(size_t, size_t);
 template void Vector<Vector<short>>::resize(size_t);
 

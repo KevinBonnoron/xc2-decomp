@@ -2,7 +2,7 @@
   {
     "name": "gf",
     "code": {
-      "total": 4291520,
+      "total": 4291008,
       "matching": 4048020,
       "non_matching": 0
     }
@@ -43,7 +43,7 @@
     "name": "battle",
     "code": {
       "total": 577708,
-      "matching": 418980,
+      "matching": 419652,
       "non_matching": 0
     }
   },
@@ -114,8 +114,8 @@
   {
     "name": "mcl",
     "code": {
-      "total": 70260,
-      "matching": 46892,
+      "total": 70772,
+      "matching": 47404,
       "non_matching": 0
     }
   },

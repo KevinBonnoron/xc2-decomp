@@ -898,17 +898,17 @@ public:
   static const ACTION_FUNC_DATA m_aActionFuncList[ACTION_ID_RESCUE];
 
   u8 _08[0x10 - 0x08];
-  mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
-  mm::Vec3 unknown20; // Inferred role: warp position; original member name unknown.
-  mm::Vec3 unknown30; // Inferred role: previous position; original member name unknown.
-  mm::Vec3 unknown40; // Inferred role: position after the update; original member name unknown.
-  mm::Vec3 unknown50; // Inferred role: direction; original member name unknown.
-  mm::Vec3 unknown60; // Role and original member name unknown.
-  mm::Vec3 unknown70; // Role and original member name unknown.
-  mm::Vec3 unknown80; // Inferred role: end of the navi move when it is set; original member name unknown.
-  mm::Quat unknown90; // Role and original member name unknown.
-  mm::Quat unknowna0; // Inferred role: warp posture; original member name unknown.
-  mm::Vec3 unknownb0; // Inferred role: move data; original member name unknown.
+  mm::Vec3 unknown10;         // Inferred role: position; original member name unknown.
+  mm::Vec3 unknown20;         // Inferred role: warp position; original member name unknown.
+  mm::Vec3 unknown30;         // Inferred role: previous position; original member name unknown.
+  mm::Vec3 unknown40;         // Inferred role: position after the update; original member name unknown.
+  mm::Vec3 unknown50;         // Inferred role: direction; original member name unknown.
+  mm::Vec3 unknown60;         // Role and original member name unknown.
+  mm::Vec3 unknown70;         // Role and original member name unknown.
+  mutable mm::Vec3 unknown80; // Inferred role: end of the navi move when it is set; original member name unknown.
+  mm::Quat unknown90;         // Role and original member name unknown.
+  mm::Quat unknowna0;         // Inferred role: warp posture; original member name unknown.
+  mm::Vec3 unknownb0;         // Inferred role: move data; original member name unknown.
   u8 _c0[0xd0 - 0xc0];
   mm::Vec3 unknownd0;            // Role and original member name unknown.
   f32 unknowne0;                 // Role and original member name unknown.
@@ -1029,8 +1029,8 @@ public:
   mutable u64 unknownf8c_1 : 1; // Inferred role: control character result is cached; original member name unknown.
   mutable u64 unknownf8c_2 : 1; // Inferred role: cached control character group result; original member name unknown.
   mutable u64 unknownf8c_3 : 1; // Inferred role: control character group result is cached; original member name unknown.
-  u64 unknownf8c_4 : 1;         // Inferred role: the end of the navi move is set; original member name unknown.
-  u64 unknownf8c_5 : 1;         // Role and original member name unknown.
+  mutable u64 unknownf8c_4 : 1; // Inferred role: the end of the navi move is set; original member name unknown.
+  mutable u64 unknownf8c_5 : 1; // Role and original member name unknown.
   u64 unknownf8c_6 : 1;         // Role and original member name unknown.
   u64 m_player : 1;
   u64 m_battle : 1;

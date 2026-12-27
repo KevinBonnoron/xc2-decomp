@@ -245,6 +245,55 @@ bool BattleCharacter::IsControlCharacter() const {
   return unknownf8c_0;
 }
 
+bool BattleCharacter::GetTargetPosDirection(const mm::Vec3 &position, mm::Vec3 &direction, bool isXZ, bool isNavi) const {
+  if (isNavi) {
+    unknown80 = position;
+    unknownf8c_4 = true;
+  }
+  navi::NvmshAcObj *naviObject = unknown170;
+  if (isNavi && naviObject != nullptr && (naviObject->unknown10 & 2) != 0 && naviObject->unknown08 == 1) {
+    direction = naviObject->getMoveVec();
+    if (isXZ) {
+      Misc::NormalizeXZ(direction);
+    }
+    unknownf8c_5 = false;
+  } else {
+    unknownf8c_5 = isNavi;
+    bool isFound = isXZ ? Misc::CalcDirectionXZ(unknown10, position, direction) : Misc::CalcDirection(unknown10, position, direction);
+    if (!isFound) {
+      return false;
+    }
+    if (!isNavi) {
+      return true;
+    }
+  }
+
+  if (IsControlCharacter() || unknownf8f_7 || unknownf90_3) {
+    return true;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return true;
+  }
+  f32 radius = parameter->unknown2c * 0.5f;
+  int num = mm::clamp(static_cast<int>(radius * 0.4f), 1, 4);
+  const mm::Vec3 start = unknown10;
+  mm::Vec3 ground = start;
+  f32 step = radius / num;
+  f32 distance = step;
+  for (int i = 0; i < num; i++) {
+    mm::Vec3 pos = direction * distance;
+    pos += start;
+    f32 landHeight = GetPosLandHeight(pos, distance + 1.0f, -1.0f);
+    if (landHeight > ground.y && atanf((landHeight - ground.y) / step) >= 44.9f * mm::DEG_TO_RAD) {
+      return false;
+    }
+    ground.y = landHeight;
+    distance += step;
+  }
+  return true;
+}
+
 bool BattleCharacter::IsControlCharacterGroup() const {
   if (unknownf8c_3) {
     return unknownf8c_2;
