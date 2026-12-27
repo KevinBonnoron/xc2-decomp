@@ -22,7 +22,9 @@
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "idcoli/idcoli.h"
@@ -645,6 +647,86 @@ void GfFieldLodColiAnim::disposePosInfos() {
     }
   }
   unknown20.destroy();
+}
+
+void GfFieldLodColiAnim::createPosInfos(bool isDebugDraw) {
+  disposePosInfos();
+  ml::ScnObjAccSeamPos seamPos(m_createInfo.unknown00);
+  int num = seamPos.getMax();
+  if (num <= 0) {
+    return;
+  }
+  unknown20.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+  unknown20.reserve(num);
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_LODLIST);
+  mm::Mat44 matrix;
+  for (int i = 0; i < num; i++) {
+    ml::ScnObjAccPartsPos partsPos = seamPos.getObj(i);
+    const char *name = partsPos.getName();
+    int moveObjIndex = name != nullptr && m_createInfo.unknown08 != nullptr ? idcoli::IDColiParmsGrand(m_createInfo.unknown08).getMoveObjIdx(name) : -1;
+    unknown20.push_back(PosInfo());
+    PosInfo &posInfo = unknown20.back();
+    posInfo.m_fieldLodColiAnim = this;
+    posInfo.unknown40 = partsPos.getID();
+    posInfo.unknown44 = i;
+    posInfo.unknown48 = moveObjIndex;
+    int bdatId = GfFieldLod::get()->findBdatIdByLodId(posInfo.unknown40);
+    int bindType = 0;
+    if (bdatId > 0) {
+      bindType = Bdat::getFlagVal(bdat, "flag", bdatId, "LOD_bind_type");
+    }
+    f32 nodeFrame;
+    if (partsPos.isRandomStart()) {
+      // The game calls isLoop here and drops the result (bl at 0x71002e2eac).
+      if (bdatId > 0) {
+        partsPos.isLoop();
+      }
+      partsPos.setPosFrame(partsPos.getPosStartFrame());
+      nodeFrame = partsPos.getNodeStartFrame();
+    } else if (bdatId <= 0 || !GfFieldLod::get()->isAnimReverse(bdatId)) {
+      partsPos.setPosFrame(partsPos.getPosMaxFrame());
+      nodeFrame = partsPos.getNodeMaxFrame();
+    } else {
+      partsPos.setPosFrame(0.0f);
+      nodeFrame = 0.0f;
+    }
+    partsPos.setNodeFrame(nodeFrame);
+    if (bdatId > 0) {
+      posInfo.unknown70 = !GfFieldLod::get()->isFadeOut(bdatId);
+      posInfo.unknown74 = 0.0f;
+      posInfo.unknown78 = 0.0f;
+    }
+    if (partsPos.isPosAnm()) {
+      partsPos.getAnmMatrix(&matrix);
+    } else {
+      matrix = mm::Mat44::identity;
+    }
+    partsPos.setMatrix(matrix);
+    if (posInfo.unknown48 >= 0 && m_createInfo.unknown08 != nullptr) {
+      idcoli::IDColiParmsGrand grand(m_createInfo.unknown08);
+      idcoli::IDColiPartsMoveGrand moveObj = grand.getMoveObj(moveObjIndex);
+      moveObj.setMatrix(matrix);
+      if (bindType == 0) {
+        moveObj.setUserData(&posInfo.m_coliUserData);
+      }
+    }
+    if (partsPos.isPosAnm()) {
+      posInfo.m_GF_OBJ_HANDLE = GfObjFactory::createMapLodAnim();
+      GfObjSetupMapLodAnim *setup = GfObjUtil::getObjSetup<GfObjSetupMapLodAnim>(posInfo.m_GF_OBJ_HANDLE);
+      setup->setInitialTransform(matrix);
+      setup->unknown6c = posInfo.unknown40;
+      posInfo.m_coliUserData.m_GF_OBJ_HANDLE = posInfo.m_GF_OBJ_HANDLE;
+      bindPosInfoToGfObj(posInfo);
+    }
+    posInfo.unknown68 = isDebugDraw;
+    bool isAnim = partsPos.isPosAnm() || partsPos.isNodeAnm();
+    if (bdatId <= 0 && isAnim) {
+      posInfo.unknown68 = true;
+    }
+    if (partsPos.isLoop()) {
+      posInfo.unknown68 = true;
+    }
+  }
 }
 
 void GfFieldLodColiAnim::update(const fw::UpdateInfo &info) {

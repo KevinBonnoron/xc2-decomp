@@ -1,8 +1,10 @@
 #pragma once
+
 #include <stddef.h>
 
 #include "framework/coli/coli_object.h"
 #include "gf/event/gf_event.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gmk/gmk_cond.h"
 #include "mm_mtl/singleton.h"
 #include "mm_mtl/vector.h"
@@ -85,6 +87,8 @@ public:
 
     const mm::mtl::RTTI *getRTTI() const override;
 
+    ColiUserData() : m_GF_OBJ_HANDLE(unknown020) {}
+
     GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: lod anim object; original member name unknown.
   };
 
@@ -93,6 +97,10 @@ public:
   // Vector<PosInfo>::expand (0x71002e6e18) is the inlined GfFieldLodEffect::disposeAsset of the member at 0x08; the
   // PosInfo methods (0x71002e2120 to 0x71002e2728) read the other members.
   struct PosInfo {
+    PosInfo()
+        : m_fieldLodColiAnim(nullptr), unknown40(0), unknown44(-1), unknown48(-1), m_GF_OBJ_HANDLE(unknown020), unknown68(false), unknown69(false), unknown6c(1.0f), unknown70(true), unknown74(-1.0f),
+          unknown78(0.0f), unknown7c(2500.0f), unknown80(false), unknown81(false) {}
+
     void update(const fw::UpdateInfo &info);
     void updateFade(ml::ScnObjAccPartsPos &partsPos, f32 delta);
     void updatePopDepopEffect(ml::ScnObjAccPartsPos &partsPos);

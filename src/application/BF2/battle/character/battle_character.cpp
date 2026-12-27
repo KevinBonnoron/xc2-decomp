@@ -525,8 +525,7 @@ void BattleCharacter::ActionCommandEndBladeArts() {
   if (unknown107e == ACTION_PHASE_BLADE_ARTS_MOVE && fabsf(unknownb0.x) <= NORMALIZE_LENGTH_MIN && fabsf(unknownb0.y) <= NORMALIZE_LENGTH_MIN && fabsf(unknownb0.z) <= NORMALIZE_LENGTH_MIN &&
       unknownf7c != 1 && unknownf7c != 0x15) {
     SetAnimation(static_cast<ANIM_ID>(1), true, 0, 0, true, true);
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
   }
 }
 
@@ -1122,14 +1121,12 @@ void BattleCharacter::ActionCommandRun(const ActionCommand *command, ActionComma
       rate = unknown047(this, rate);
       if (m_player && !unknownf8f_7 && !unknownf90_1 && unknown048(this)) {
         SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
-        unknownf91_3 = false;
-        unknownf91_4 = false;
+        unknown066(false, false);
         m_animationSpeed = 1.0f;
         rate *= 0.5f;
       } else {
         SetAnimation(move->IsFieldRun() ? ANIM_ID_C_MOVE : ANIM_ID_UNKNOWN_4, true, 0, 0, true, true);
-        unknownf91_3 = false;
-        unknownf91_4 = false;
+        unknown066(false, false);
         m_animationSpeed = fmaxf(rate, 0.65f);
       }
       const CharacterParameter *parameter = GetCharacterParameterConst(true);
@@ -1223,14 +1220,12 @@ void BattleCharacter::ActionCommandRun(const ActionCommand *command, ActionComma
           result = SetAnimation(ANIM_ID_UNKNOWN_4, true, 0, 0, true, true);
         }
         if (result != 2) {
-          unknownf91_3 = false;
-          unknownf91_4 = false;
+          unknown066(false, false);
         }
         m_animationSpeed = fmaxf(Misc::CalcLengthXZ(mm::Vec3(inputX, 0.0f, inputY)), 0.65f);
       } else {
         SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
-        unknownf91_3 = false;
-        unknownf91_4 = false;
+        unknown066(false, false);
         m_animationSpeed = 1.0f;
         unknownb0.x *= 0.5f;
         unknownb0.z *= 0.5f;
@@ -4019,8 +4014,7 @@ void BattleCharacter::ActionDown() {
       }
       return;
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     unknownf8f_7 = false;
     if (unknown10b4 == FLT_MAX) {
       unknown10b4 = unknown10.y;
@@ -4034,8 +4028,7 @@ void BattleCharacter::ActionDown() {
     isRotate = true;
     if (unknownd0.y <= 0.0f || unknownf90_1 || unknownf91_0) {
       SetAnimation(ANIM_ID_C_DOWN_01, false, 0, 0, true, true);
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
       CalcDownAnimationStepFrame(1000000.0f);
       unknown1090 = 0.0f;
       phase = 2;
@@ -4049,15 +4042,13 @@ void BattleCharacter::ActionDown() {
     unknown1090 += GetDt(true, true);
     if (unknown1090 >= 15.0f) {
       SetAnimation(ANIM_ID_C_BOUNCE, false, 0, 0, true, true);
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
       unknown1090 = -1.0f;
       phase = 101;
     } else if (unknownf90_1 || unknownf91_0 || !(unknownf87 < 5)) {
       if (unknown107c == ACTION_ID_UNKNOWN_17 || !(unknownd0.y >= 2.0f)) {
         SetAnimation(ANIM_ID_C_BOUNCE, false, 0, 0, true, true);
-        unknownf91_3 = false;
-        unknownf91_4 = false;
+        unknown066(false, false);
         m_animationSpeed = 1.0f;
         unknownd0.y = 0.0f;
         DeleteSlow(static_cast<SLOW_PROC_ID>(0));
@@ -4087,8 +4078,7 @@ void BattleCharacter::ActionDown() {
         isPose = true;
       } else {
         SetAnimation(ANIM_ID_C_BOUNCE, false, 0, 0, true, true);
-        unknownf91_3 = false;
-        unknownf91_4 = false;
+        unknown066(false, false);
       }
     }
     if (!isPose) {
@@ -4104,8 +4094,7 @@ void BattleCharacter::ActionDown() {
     }
     if (isPose) {
       SetAnimation(ANIM_ID_C_DOWNPOSE, false, 0, 0, true, true);
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
       if (unknown1090 > 0.0f) {
         unknown1090 = 0.0f;
       }
@@ -6280,6 +6269,9 @@ const ARTS_SLOT_DATA &BattleCharacter::GetSupportSlotData(int slot) const { retu
 
 const ARTS_SLOT_DATA &BattleCharacter::GetArtsSlotData(int slot, bool isTalent, int index) const { return unknown008(this, index)->GetSlotDataConst(slot, isTalent); }
 
+// Ruling 8: where ActionBladeArts, ActionSpAttack and ActionAttack need the arts of a slot but not the slot data, they call GetArtsSlotData and GetArtsData in place of this function.
+// With the call, ActionBladeArts gives 2680 instructions against 2679, ActionSpAttack 2877 against 2877 with other code, and each of the three sites of ActionAttack alone 530 against 530 with other
+// code.
 void BattleCharacter::GetSlotArtsData(ARTS_DATA &data, int slot, bool isTalent, int index) const { unknown008(this, index)->GetSlotDataConst(slot, isTalent).GetArtsData(data); }
 
 void BattleCharacter::GetObjectNearPosition(const mm::Vec3 &first, const mm::Vec3 &second, f32 scale, mm::Vec3 &position, mm::Vec3 *directionOut) const {
@@ -6744,8 +6736,7 @@ void BattleCharacter::ActionPutAwayWeapon() {
     if (SetAnimation(static_cast<ANIM_ID>(3), true, 0, 0, true, true) == 1) {
       SetAnimation(static_cast<ANIM_ID>(0), true, 0, 0, true, true);
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     phase = 1;
     break;
   case 1: {
@@ -7436,8 +7427,7 @@ void BattleCharacter::ActionBladeGuard() {
       SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
       return;
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     unknown055(this);
     phase = 1;
     break;
@@ -8606,8 +8596,7 @@ void BattleCharacter::ActionKnockBack() {
       SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
       return;
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     phase = 1;
     break;
   case 1:
@@ -9091,8 +9080,7 @@ void BattleCharacter::SetAnimationCallback(ANIM_ID animId, int number, int sub, 
   unknownf80 = 0;
   unknowncdc = 1.0f;
   unknownce0 = 1.0f;
-  unknownf91_3 = true;
-  unknownf91_4 = false;
+  unknown066(true, false);
   unknowncbc = 0.0f;
   unknownf91_1 = comAsm->isLoop(gf::ANIM_LAYER_UNKNOWN_0);
   unknownf91_2 = false;
@@ -9520,8 +9508,7 @@ void BattleCharacter::ActionPutOutWeapon() {
       SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
       return;
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     if (IsControlCharacter()) {
       const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown120);
       if (target != nullptr) {
@@ -10378,8 +10365,7 @@ void BattleCharacter::ActionKizunaMax() {
       SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
       return;
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     phase = 1;
     break;
   case 1: {
@@ -10684,8 +10670,7 @@ void BattleCharacter::SendPowerProc() {
       break;
     }
     if (result == 0) {
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
       gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
       if (comAsm != nullptr) {
         comAsm->setVariable("V_turn", 0.0f);
@@ -10757,8 +10742,7 @@ void BattleCharacter::SendPowerProc() {
       if (SetAnimation(static_cast<ANIM_ID>(0), true, 0, 0, true, true) == 1) {
         SetAnimation(static_cast<ANIM_ID>(1), true, 0, 0, true, true);
       }
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
       unknown013();
       return;
     }
@@ -11139,8 +11123,7 @@ void BattleCharacter::ActionRescue() {
       TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(12), target->unknowncc8, 0);
     }
     SetAnimation(static_cast<ANIM_ID>(0x26), true, 0, 0, true, true);
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     phase = 1;
     break;
   }
@@ -12435,8 +12418,7 @@ void BattleCharacter::SetAction(ACTION_ID actionId, bool isForce, bool, int valu
     if (SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true) == 1) {
       SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
   }
 }
 
@@ -12788,8 +12770,7 @@ void BattleCharacter::ActionBladeArts() {
             SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
             break;
           }
-          unknownf91_3 = false;
-          unknownf91_4 = false;
+          unknown066(false, false);
         }
         TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(15), 0, 0);
         PlaySE(BTL_SE_HIT, 72, nullptr, false);
@@ -12809,8 +12790,7 @@ void BattleCharacter::ActionBladeArts() {
         SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
         break;
       }
-      unknownf91_3 = true;
-      unknownf91_4 = true;
+      unknown066(true, true);
       u32 attack = BattleGlobal::get()->CreateAttackData(unknown128);
       unknown10cc = attack;
       if (unknown1107_4) {
@@ -12898,8 +12878,7 @@ void BattleCharacter::ActionBladeArts() {
         SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
       }
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     if (phase == 6) {
       if (IsControlCharacter() && unknown1084 == 0) {
         unknownf82 &= 0xfb;
@@ -12919,8 +12898,7 @@ void BattleCharacter::ActionBladeArts() {
     if (m_player || m_driverType != 2) {
       gf::SCOM_EXEC_MOUNT::create(unknown118, static_cast<gf::OPTMNT>(1));
       SetAnimation(ANIM_ID_C_BLADEARTS, false, 1, 0, true, true);
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
     }
     unknown10c6_5 = 0;
     unknown11e3_1 = true;
@@ -12974,8 +12952,7 @@ void BattleCharacter::ActionBladeArts() {
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_UNKNOWN_20, false, arts.unknown08_0 - 1, 1, true, true);
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     if (!arts.unknown2d_6) {
       CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
     }
@@ -13018,8 +12995,7 @@ void BattleCharacter::ActionBladeArts() {
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     int result = SetAnimation(ANIM_ID_UNKNOWN_20, false, arts.unknown08_0 - 1, 2, true, true);
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     unknown11e3_1 = true;
     isEndAction = result == 1;
     if (unknown1088 != 0) {
@@ -13106,8 +13082,7 @@ void BattleCharacter::ActionBladeArts() {
         SetAnimationCallback(static_cast<ANIM_ID>(26), 0, 0, state);
       }
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(6), 1.0f, 4.0f / 30.0f, false);
     phase = 103;
     break;
@@ -13383,8 +13358,7 @@ void BattleCharacter::ActionSpAttack() {
       if (isSeparate) {
         if (unknownf7c != ANIM_ID_C_BTIDLE) {
           SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
-          unknownf91_3 = false;
-          unknownf91_4 = false;
+          unknown066(false, false);
         }
         if (challenge > 0) {
           unknown1084 = challenge | id << 16;
@@ -13394,8 +13368,7 @@ void BattleCharacter::ActionSpAttack() {
         unknown10c9_5 = unknownf92_2;
       } else {
         SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_0, 0, true, true);
-        unknownf91_3 = true;
-        unknownf91_4 = true;
+        unknown066(true, true);
         if (!arts.unknown2d_6) {
           CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
         }
@@ -13450,8 +13423,7 @@ void BattleCharacter::ActionSpAttack() {
       } else {
         unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
         SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_2, 0, true, true);
-        unknownf91_3 = true;
-        unknownf91_4 = true;
+        unknown066(true, true);
         DispBladeLine(true, 1.5f);
       }
 
@@ -13494,18 +13466,15 @@ void BattleCharacter::ActionSpAttack() {
     bool isBlade = IsBlade();
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, unknown063(arts, isBlade, isThird), 0, true, true);
     if (!isBlade) {
-      unknownf91_3 = true;
-      unknownf91_4 = true;
+      unknown066(true, true);
     } else {
       if (!isThird) {
         RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(6), 1.0f, 4.0f / 30.0f, false);
       }
       if (arts.unknownb8_3.unknown2b_4 == 0) {
-        unknownf91_3 = false;
-        unknownf91_4 = false;
+        unknown066(false, false);
       } else {
-        unknownf91_3 = true;
-        unknownf91_4 = true;
+        unknown066(true, true);
       }
       PlayArtsSE(arts.unknown1d_4);
       DispBladeLine(true, 1.5f);
@@ -13540,15 +13509,12 @@ void BattleCharacter::ActionSpAttack() {
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, unknown063(this, arts, isThird), 1, true, true);
     if (IsBlade()) {
       if (arts.unknownb8_3.unknown2b_4) {
-        unknownf91_3 = true;
-        unknownf91_4 = true;
+        unknown066(true, true);
       } else {
-        unknownf91_3 = false;
-        unknownf91_4 = false;
+        unknown066(false, false);
       }
     } else {
-      unknownf91_3 = true;
-      unknownf91_4 = true;
+      unknown066(true, true);
       if (!arts.unknown2d_6) {
         CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
       }
@@ -13580,8 +13546,7 @@ void BattleCharacter::ActionSpAttack() {
       phase = 5;
     } else {
       SetAnimation(ANIM_ID_C_DEATHBLOW, false, unknown063(arts, isBlade, isThird), 2, true, true);
-      unknownf91_3 = true;
-      unknownf91_4 = true;
+      unknown066(true, true);
       if (IsBlade() && !isThird) {
         ResetRequestPermit();
       }
@@ -13653,8 +13618,7 @@ void BattleCharacter::ActionSpAttack() {
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_0, 1, true, true);
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     gf::SCOM_EXEC_MOUNT::create(handle, static_cast<gf::OPTMNT>(3));
     SpAttackManager::get()->NotifyProgress(handle, static_cast<SpAttackManager::PROGRESS_ID>(2));
     phase = 8;
@@ -13665,8 +13629,7 @@ void BattleCharacter::ActionSpAttack() {
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_0, 2, true, true);
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     BattleGlobal::get()->unknown5e8.ProgressSeparately();
     if (!arts.unknown2d_6) {
       CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
@@ -13706,8 +13669,7 @@ void BattleCharacter::ActionSpAttack() {
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_2, 1, true, true);
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     PlayArtsSE(arts.unknown1d_4);
     BattleGlobal::get()->unknown5e8.ProgressSeparately();
     if (!arts.unknown2d_6) {
@@ -13732,8 +13694,7 @@ void BattleCharacter::ActionSpAttack() {
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_2, 2, true, true);
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     gf::SCOM_EXEC_MOUNT::create(handle, static_cast<gf::OPTMNT>(1));
     SpAttackManager::get()->NotifyProgress(handle, static_cast<SpAttackManager::PROGRESS_ID>(3));
     FinalizeArtsEffect(false);
@@ -13791,8 +13752,7 @@ void BattleCharacter::ActionSpAttack() {
         SetAnimationCallback(static_cast<ANIM_ID>(26), 0, 0, state);
       }
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(6), 1.0f, 4.0f / 30.0f, false);
     phase = 17;
     break;
@@ -14572,8 +14532,7 @@ void BattleCharacter::ActionBladeChange() {
   case 2: {
     if (!ChainAttackManager::get()->IsProc(true)) {
       SetAnimation(static_cast<ANIM_ID>(23), true, 0, 0, true, true);
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
     } else {
       const CharacterParameter *parameter = GetCharacterParameterConst(true);
       mm::Vec3 position;
@@ -14582,8 +14541,7 @@ void BattleCharacter::ActionBladeChange() {
       Misc::CalcDirectionXZ(unknown10, position, direction);
       TurnDirection(direction, false, true);
       SetAnimation(static_cast<ANIM_ID>(19), false, 0, 0, true, true);
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
       PlaySE(BTL_SE_HIT, 72, nullptr, false);
     }
     GetCharacterParameter(true)->unknown5df_3 = false;
@@ -14628,8 +14586,7 @@ void BattleCharacter::ActionBladeChange() {
     } else {
       SetAnimation(static_cast<ANIM_ID>(24), true, 0, 0, true, true);
       m_animationSpeed = BtlSystemBalanceAccess::get()->unknowna4 * 0.01f;
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
       isCheer = 0;
     }
     unknown10c6_5 = 0;
@@ -14679,8 +14636,7 @@ void BattleCharacter::ActionBladeChange() {
       SetAnimation(static_cast<ANIM_ID>(25), true, 0, 0, true, true);
       m_animationSpeed = BtlSystemBalanceAccess::get()->unknowna4 * 0.01f;
     }
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     phase = 8;
     break;
   case 10: {
@@ -14689,13 +14645,11 @@ void BattleCharacter::ActionBladeChange() {
       if (SetAnimation(ANIM_ID_C_CHANGE, true, 1, 0, true, true) == 1) {
         SetAnimationNoComplement(static_cast<ANIM_ID>(26), 0, 0, false);
       }
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
     } else {
       SetAnimationNoComplement(static_cast<ANIM_ID>(26), 0, 0, false);
       m_animationSpeed = BtlSystemBalanceAccess::get()->unknowna4 * 0.01f;
-      unknownf91_3 = false;
-      unknownf91_4 = false;
+      unknown066(false, false);
     }
     int voice;
     if (type == 2) {
@@ -14763,8 +14717,7 @@ void BattleCharacter::ActionSupport() {
       return;
     }
     SetAnimation(ANIM_ID_C_INCULDE, true, 0, 0, true, true);
-    unknownf91_3 = false;
-    unknownf91_4 = false;
+    unknown066(false, false);
     f32 frame = GetAnimationLengthFrame();
     unknown1090 = frame < 35.0f ? fmaxf(frame - 2.0f, 0.0f) : 35.0f;
     phase = 1;
@@ -15184,8 +15137,7 @@ void BattleCharacter::ActionAttack() {
       SetAction(ACTION_ID_IDLE, false, false, 0, 0.0f);
       return;
     }
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     const ARTS_SLOT_DATA &slot = GetArtsSlotData(unknown10fa, true, -1);
     ARTS_DATA data;
     slot.GetArtsData(data);
@@ -15315,8 +15267,7 @@ void BattleCharacter::ActionArts() {
       isEndAction = true;
       break;
     }
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     m_animationSpeed = arts.unknown02_6 == ARTS_DATA::DATA_TYPE_DRIVER ? arts.unknownb8_0.unknown00 : 1.0f;
     if (!arts.unknown2d_6) {
       CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
@@ -15358,8 +15309,7 @@ void BattleCharacter::ActionArts() {
       isEndAction = true;
       break;
     }
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     m_animationSpeed = arts.unknown02_6 == ARTS_DATA::DATA_TYPE_DRIVER ? arts.unknownb8_0.unknown00 : 1.0f;
     if (!arts.unknown2d_6) {
       CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
@@ -15427,8 +15377,7 @@ void BattleCharacter::ActionArts() {
       isEndAction = true;
       break;
     }
-    unknownf91_3 = true;
-    unknownf91_4 = true;
+    unknown066(true, true);
     m_animationSpeed = arts.unknown02_6 == ARTS_DATA::DATA_TYPE_DRIVER ? arts.unknownb8_0.unknown00 : 1.0f;
     if (arts.unknown03_0 == 10) {
       ResetHate();

@@ -1267,6 +1267,11 @@ private:
     unknownf8f_5 = true;
     unknownf8f_6 = isImmediate;
   }
+  // Inferred role: sets which parts of the animation movement Update applies, across the ground and in height; original name unknown.
+  void unknown066(bool isMove, bool isMoveVertical) {
+    unknownf91_3 = isMove;
+    unknownf91_4 = isMoveVertical;
+  }
   bool unknown034(fw::Message &message);
   bool isAt(const mm::Vec3 &position) const;
   f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;

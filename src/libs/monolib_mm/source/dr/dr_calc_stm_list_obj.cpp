@@ -80,6 +80,31 @@ static inline void unknown779(DrCalcStmListObj *list) { MTL_SAFE_FREE(list->unkn
 // size computation of the new version header and masks it for the call (0x71008b5720).
 static inline void unknown778(DrCalcStmListObj *list, size_t size) { list->unknown20 = mtl::MemManager::allocate(DrMan::getIns()->unknown18, static_cast<u32>(size), 0x10, false, "no name", 0); }
 
+// Inferred role: clears state flags of the tex stream objects of all entries; original name unknown.
+static inline void unknown777(DrCalcStmListObj *list, u32 flags) {
+  for (int i = 0; i < list->unknowna0; i++) {
+    if (list->unknown28[i] != nullptr) {
+      list->unknown28[i]->unknown24 &= ~flags;
+    }
+  }
+}
+
+// Inferred role: sets bit 1 and clears bit 6 of the flags of the object of an entry; original name unknown.
+static inline void unknown780(DrCalcStmListObj *list, u32 i) {
+  if (list->unknown28[i] != nullptr) {
+    list->unknown28[i]->unknown24 |= 2;
+    list->unknown28[i]->unknown24 &= ~0x40;
+  }
+}
+
+// Inferred role: clears bit 1 and sets bit 6 of the flags of the object of an entry; original name unknown.
+static inline void unknown781(DrCalcStmListObj *list, u32 i) {
+  if (list->unknown28[i] != nullptr) {
+    list->unknown28[i]->unknown24 &= ~2;
+    list->unknown28[i]->unknown24 |= 0x40;
+  }
+}
+
 // 1.0.0: 0x71008b53dc. Parses a tex stream file header (null: the list starts over by reading it) and carves the tables of the list out of one memory block.
 void DrCalcStmListObj::setupInfo(const u8 *header, bool isSetup) {
   unknown8c = 0x707;
@@ -1156,11 +1181,7 @@ void DrCalcStmListObj::afterUpdate(DrStmListAfterArg &arg) {
     return;
   }
   if (unknown80 & 2) {
-    for (int i = 0; i < unknowna0; i++) {
-      if (unknown28[i] != nullptr) {
-        unknown28[i]->unknown24 &= ~0x212;
-      }
-    }
+    unknown777(this, 0x212);
     if (arg.unknown01) {
       arg.unknown036(unknown98);
       arg.unknown036(unknown94);
@@ -1168,40 +1189,24 @@ void DrCalcStmListObj::afterUpdate(DrStmListAfterArg &arg) {
     return;
   }
   if (!(unknown80 & 0x18)) {
-    for (int i = 0; i < unknowna0; i++) {
-      if (unknown28[i] != nullptr) {
-        unknown28[i]->unknown24 &= ~0x210;
-      }
-    }
+    unknown777(this, 0x210);
     return;
   }
   if (unknowna6 == 0) {
     for (int i = 0; i < unknowna0; i++) {
-      if (unknown28[i] != nullptr) {
-        unknown28[i]->unknown24 &= ~2;
-        unknown28[i]->unknown24 |= 0x40;
-      }
+      unknown781(this, i);
     }
   } else {
     for (int i = 0; i < unknowna2; i++) {
-      if (unknown28[i] != nullptr) {
-        unknown28[i]->unknown24 |= 2;
-        unknown28[i]->unknown24 &= ~0x40;
-      }
+      unknown780(this, i);
     }
     if (unknownc8 == 0) {
       for (u32 i = unknown7a; i < unknown7c; i++) {
-        if (unknown28[i] != nullptr) {
-          unknown28[i]->unknown24 &= ~2;
-          unknown28[i]->unknown24 |= 0x40;
-        }
+        unknown781(this, i);
       }
     } else {
       for (u32 i = unknown7a; i < unknown7c; i++) {
-        if (unknown28[i] != nullptr) {
-          unknown28[i]->unknown24 |= 2;
-          unknown28[i]->unknown24 &= ~0x40;
-        }
+        unknown780(this, i);
       }
     }
   }
