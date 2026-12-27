@@ -95,14 +95,14 @@ void CloudObjPlane::renderFog(u32 index) {
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_8);
   reduction->unknown70.setRenderTarget(*reduction->unknown1ae8.unknown120);
   grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_9, 1, 1, 1);
-  u32 mdl = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
-  u32 fog = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_FOG");
-  u32 count = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
-  u32 col = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
+  u32 mdl = shader->unknown005()->getUniformBlockOfs("U_MDL");
+  u32 fog = shader->unknown005()->getUniformBlockOfs("U_FOG");
+  u32 count = shader->unknown005()->getUniformBlockOfs("U_COUNT");
+  u32 col = shader->unknown005()->getUniformBlockOfs("U_COL");
   unknown20[index].setUniformBlock(mdl);
   params->unknown460.setUniformBlock(fog);
   if (index == 0) {
-    if (objMan->_67) {
+    if (objMan->unknown67) {
       objMan->unknown40->unknown2ae8.setUniformBlock(count);
     } else {
       objMan->unknown40->unknown2b00.setUniformBlock(count);
@@ -124,7 +124,7 @@ void CloudObjPlane::renderLastPoli(u32 index) {
   CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
   grlib::CGLibPolygon::setCullingOff();
   // 0x71007be95c: the game keeps both identical setDepthStencilControl calls; one call gives 193 instructions against 210.
-  if (index == 0 && objMan->_67 && unknown21c == 0.0f) {
+  if (index == 0 && objMan->unknown67 && unknown21c == 0.0f) {
     grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
   } else {
     grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
@@ -136,13 +136,13 @@ void CloudObjPlane::renderLastPoli(u32 index) {
   }
   CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
   grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_10, index == 0 ? 2 : 4, 1, 1);
-  u32 mdl = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
-  u32 col = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COL");
-  u32 count = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_COUNT");
-  u32 base = (shader->unknown38 + shader->unknown58)->getTextureLocation("base");
-  u32 dept = (shader->unknown38 + shader->unknown58)->getTextureLocation("dept");
-  u32 zmdl = (shader->unknown38 + shader->unknown58)->getTextureLocation("zmdl");
-  u32 maskTex = (shader->unknown38 + shader->unknown58)->getTextureLocation("maskTex");
+  u32 mdl = shader->unknown005()->getUniformBlockOfs("U_MDL");
+  u32 col = shader->unknown005()->getUniformBlockOfs("U_COL");
+  u32 count = shader->unknown005()->getUniformBlockOfs("U_COUNT");
+  u32 base = shader->unknown005()->getTextureLocation("base");
+  u32 dept = shader->unknown005()->getTextureLocation("dept");
+  u32 zmdl = shader->unknown005()->getTextureLocation("zmdl");
+  u32 maskTex = shader->unknown005()->getTextureLocation("maskTex");
   shaderMan->setTexture(base, *reduction->unknown70.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
   shaderMan->setTexture(zmdl, *reduction->unknown438.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
   shaderMan->setTexture(maskTex, *reduction->unknownbc8.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
@@ -150,7 +150,7 @@ void CloudObjPlane::renderLastPoli(u32 index) {
   unknown20[index].setUniformBlock(mdl);
   unknown90[index].setUniformBlock(col);
   if (index == 0) {
-    if (objMan->_67) {
+    if (objMan->unknown67) {
       objMan->unknown40->unknown2ae8.setUniformBlock(count);
       vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_3);
       vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_3);

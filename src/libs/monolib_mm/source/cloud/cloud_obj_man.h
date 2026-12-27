@@ -60,7 +60,7 @@ public:
   bool unknown63; // Inferred role: skips the model render when set (CloudObjMdl); original member name unknown.
   u8 _64[0x66 - 0x64];
   bool unknown66; // Inferred role: is hole; original member name unknown.
-  u8 _67;
+  bool unknown67; // Inferred role: selects the model reduction render target in CloudObjMdl::renderLastPoli; original member name unknown.
   bool unknown68; // Inferred role: first plane state, cleared by CloudObjMan::update and read by CloudObjPlane; original member name unknown.
   bool unknown69; // Inferred role: second plane state, set by CloudObjPlane::updateSide; original member name unknown.
   u8 _6a[0x70 - 0x6a];

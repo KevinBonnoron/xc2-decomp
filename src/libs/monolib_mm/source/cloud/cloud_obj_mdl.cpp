@@ -185,6 +185,39 @@ void CloudObjMdl::renderBaseMdlPoli() {
   grlib::CGLibCtlShader::setMemoryBarrierBit(4);
 }
 
+void CloudObjMdl::renderLastPoli() {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  CloudCalcParams *params = objMan->unknown38;
+  params->beginTile(CLD_TILE_TYPE_UNKNOWN_2);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  params->unknown420->setRenderTarget(*params->unknown438);
+  grlib::CGLibPolygon::setCullingBack();
+  grlib::CGLibDepthCtl::setDepthStencilControl(1, 0, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
+  CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
+  CloudObjReduction *reduction = objMan->unknown40;
+  grlib::CGLibRenderTarget *target = objMan->unknown67 ? &reduction->unknown1358 : &reduction->unknown1720;
+  grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_10, 1, 2, 1);
+  u32 mdlOfs = shader->unknown005()->getUniformBlockOfs("U_MDL");
+  u32 colOfs = shader->unknown005()->getUniformBlockOfs("U_COL");
+  u32 countOfs = shader->unknown005()->getUniformBlockOfs("U_COUNT");
+  u32 baseLoc = shader->unknown005()->getTextureLocation("base");
+  u32 dwnDepLoc = shader->unknown005()->getTextureLocation("dwnDep");
+  u32 orgDepLoc = shader->unknown005()->getTextureLocation("orgDep");
+  shaderMan->setTexture(baseLoc, *target->unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
+  shaderMan->setTexture(dwnDepLoc, *params->unknown430->unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  shaderMan->setTexture(orgDepLoc, *params->unknown428->unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  unknown68.setUniformBlock(mdlOfs);
+  reduction->unknown2b30.setUniformBlock(countOfs);
+  for (CloudMdlParts *part = m_cloudMdlListMan.unknown00; part != nullptr; part = part->unknownc0) {
+    if (part->isDisp()) {
+      part->unknown30.setUniformBlock(colOfs);
+      part->bindVertex();
+      part->render();
+    }
+  }
+  params->endTile(CLD_TILE_TYPE_UNKNOWN_2);
+}
+
 void CloudObjMdl::renderRedOffPoli() {}
 
 void CloudObjMdl::alphaRender() {
