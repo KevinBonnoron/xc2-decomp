@@ -99,6 +99,8 @@ public:
   void UpdatePartyGauge(f32 time);
   void UpdatePouchBuff(f32 time);
   void SetupItemPouchEffect();
+  // Inferred role: whether the group of a party waits for a permit; original name unknown.
+  bool unknown004(int partyId) const { return unknown10758[partyId].unknown104_1 && (unknown10758[partyId].unknown104_2 & 1); }
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);

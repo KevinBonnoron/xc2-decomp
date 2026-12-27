@@ -336,6 +336,55 @@ bool DrResMdoSeamWrkInst::callReadOffColiTest(const mm::Vec3 &position, const Dr
   return false;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: distance test along one axis of a box of callReadColiTest (0x7100882400) with a margin, called three times. Forms tried without the helper: the expression written
+// in isInAddBox gives other registers and schedule (83 of 87 instructions aligned, 8 differing blocks).
+static bool isWithinAddAxis(const unknown407 *box, int axis, f32 add, f32 distance) { return add + box->unknown40[axis] >= fabsf(distance); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: tells whether the position lies in one of the boxes, user callReadColiTest (0x7100882400). Forms tried without the helper: the loop written in the function is
+// unrolled (136 to 137 instructions against 87, 6 forms).
+static bool isInAddBox(const unknown407 *box, s32 count, const mm::Vec3 &position, f32 add) {
+  for (s32 i = 0; i < count; i++, box++) {
+    f32 x = position.x - box->unknown30[0];
+    f32 y = position.y - box->unknown30[1];
+    f32 z = position.z - box->unknown30[2];
+    if (isWithinAddAxis(box, 0, add, x * box->unknown00[0][0] + y * box->unknown00[1][0] + z * box->unknown00[2][0]) &&
+        isWithinAddAxis(box, 2, add, x * box->unknown00[0][2] + y * box->unknown00[1][2] + z * box->unknown00[2][2]) &&
+        isWithinAddAxis(box, 1, add, x * box->unknown00[0][1] + y * box->unknown00[1][1] + z * box->unknown00[2][1])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool DrResMdoSeamWrkInst::callReadColiTest(const mm::Vec3 &position, bool isFirst) {
+  const MdsSeamInstMapHead *head = m_mdsSeamInstMapHead;
+  if (head->unknown50 != 0) {
+    const unknown408 *table = reinterpret_cast<const unknown408 *>(reinterpret_cast<const u8 *>(head) + head->unknown50);
+    const unknown407 *box = reinterpret_cast<const unknown407 *>(reinterpret_cast<const u8 *>(head) + table->unknown04);
+    f32 add = isFirst ? ((unknown8a & 8) == 0 ? 0.0f : 10.0f) : 0.0f;
+    // Both returns are needed: with one common tail behind the count guard, or without the guard, the branch of a missing table goes to the return of the found box.
+    if (table->unknown00 > 0) {
+      if (isInAddBox(box, table->unknown00, position, add)) {
+        if (isFirst) {
+          unknown8a |= 8;
+        }
+        return false;
+      }
+      if (isFirst) {
+        unknown8a &= ~8;
+      }
+      return true;
+    }
+    if (isFirst) {
+      unknown8a &= ~8;
+    }
+    return true;
+  }
+  return false;
+}
+
 // Same body as DrResMdoSeamWrkBase::callTexReadUpdate (0x710087d080) on the instance map header, plus the release mode (0x710088255c); setStockTexList is inlined (0x71008792cc).
 bool DrResMdoSeamWrkInst::callTexReadUpdate(u16 *textureListFlags, DrResMdoSeamTexList *texLists, DrMdoCtlSeamInstMap *ctl, bool isRelease) {
   if (m_mdsSeamInstMapHead->unknown4c != 0) {

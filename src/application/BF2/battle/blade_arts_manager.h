@@ -28,14 +28,14 @@ public:
   };
 
   struct PROC_DATA {
-    PROC_DATA() : unknown00(gf::unknown020), unknown08(gf::unknown020), unknown10(gf::unknown020), unknown18(-1), unknown1c(STATE_NONE), unknown20(0.0f), unknown24(false) {}
+    PROC_DATA() : unknown00(gf::unknown020), unknown08(gf::unknown020), unknown10(gf::unknown020), unknown18(-1), unknown1c(STATE_NONE), unknown20(0), unknown24(false) {}
 
     gf::GF_OBJ_HANDLE *unknown00; // Inferred role: driver handle; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown08; // Inferred role: blade handle; original member name unknown.
     gf::GF_OBJ_HANDLE *unknown10; // Inferred role: target handle; original member name unknown.
     int unknown18;                // Inferred role: arts id; original member name unknown.
     int unknown1c;                // Inferred role: state; original member name unknown.
-    f32 unknown20;                // Inferred role: time; original member name unknown.
+    u32 unknown20;                // Inferred role: button challenge id; original member name unknown.
     bool unknown24;               // Inferred role: button challenge flag; original member name unknown.
   };
 
@@ -49,6 +49,8 @@ public:
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
+  void UpdateProc(const fw::UpdateInfo &updateInfo);
+  bool BladeArtsProc(PROC_DATA &proc);
   void FinishBladeArts(gf::GF_OBJ_HANDLE *handle);
   bool NotifyProgress(gf::GF_OBJ_HANDLE *handle, PROGRESS_ID progress);
   gf::GF_OBJ_HANDLE *GetTargetHandle(gf::GF_OBJ_HANDLE *handle) const;
