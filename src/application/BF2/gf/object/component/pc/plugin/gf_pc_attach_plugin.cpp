@@ -46,7 +46,7 @@ void AttachPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateInfo &info)
   }
   if ((unknown0c & 2) == 0) {
     if ((unknown0c & 1) == 0) {
-      if (!property->unknown110_4 || ground == unknown020) {
+      if (!property->unknown110.unknown110_4 || ground == unknown020) {
         return;
       }
       attachObj(ground);
@@ -131,7 +131,7 @@ void AttachPlugin::notifyExcludeMovementRider(const fw::Transform &transform) {
     if (buddy != nullptr) {
       GfComPropertyPc *property = buddy->getComponent<GfComPropertyPc>();
       GfComDynamics *dynamics = buddy->getComponent<GfComDynamics>();
-      if (property->unknown111_1 && dynamics != nullptr) {
+      if (property->unknown110.unknown111_1 && dynamics != nullptr) {
         dynamics->unknown10.unknown50 = transform;
       }
     }

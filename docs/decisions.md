@@ -484,7 +484,6 @@ Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkE
 
 Changes that no decision above makes and that wait for the contributor of the area. None blocks a match outside the reserved areas.
 
-- `battle`: `bool btl::BattleCharacter::SetFallDead();` declared in `battle_character.h` (game symbol `_ZN3btl15BattleCharacter11SetFallDeadEv`) makes `gf::GfComBehaviorEnemy::update` (0x7100514f70, 503 instructions) match.
 
 - `ui::EventData()` zeroing order: the game zeroes the members in descending order (`unknown14`, `unknown10`, `unknown0c`, `unknown08`, `unknown00`); `GfMenuObjDropItem::open` matches fully with a constructor that assigns in that order.
 - `eflib` `SendParam` constructor: the game's inlined constructor stores `unknowna3 = 1` after `unknowna2 = 0` (seen in `GmkJump`, `GmkCollection` and `GmkWarp` `validateIconPos`, 0x7100613680, 0x7100608108, 0x71006148a0). Moving the assignment in `include/eflib/effect_send_param.h` fixes that part of those functions.

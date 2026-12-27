@@ -30,6 +30,9 @@ public:
   static const u32 ARC_UNKNOWN_8 = 8; // Inferred role: arc max; original name unknown.
 
   struct SetupInfo {
+    // Defaults stored by createComponent (0x710058e1cc) before it calls setup.
+    SetupInfo() : unknown48(nullptr), unknown50(true) {}
+
     mm::mtl::FixedVector<void *, ARC_UNKNOWN_8> unknown00; // Inferred role: arcs; original member name unknown.
     const char *unknown48;                                 // Inferred role: name; original member name unknown.
     bool unknown50;                                        // Inferred role: local space; original member name unknown.

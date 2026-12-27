@@ -148,7 +148,8 @@ public:
   u32 getUiObjId() const;
   bool isMasterObjValid() const;
   bool isLoadedWaitOK() const;
-  u16 getView() const;
+  // The field is a halfword, but the factory stores the full result at 0x71005a0ac4 and 0x71005a2f70. A u16 return adds an AND #0xffff in both callers.
+  u32 getView() const;
   u32 getLayer() const;
   bool isLayerPause() const;
   void setExtMeshAlpha(u32 index, f32 alpha);

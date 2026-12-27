@@ -2,15 +2,19 @@
 
 #include <math.h>
 
+#include "framework/object/updatable_object.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_player_formation.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/pc/field/gf_pc_param_field.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_agent_util_field.h"
 #include "gf/object/component/pc/gf_pc_property_field.h"
 #include "gf/object/component/pc/param/gf_pc_param.h"
+#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm/mm_std_base.h"
@@ -48,7 +52,7 @@ bool TaskFieldCheckWarp::testCondition(const BlackBoardField &blackBoard) {
   if (isBusy) {
     return false;
   }
-  return !blackBoard.m_comPropertyPc->unknown111_3;
+  return !blackBoard.m_comPropertyPc->unknown110.unknown111_3;
 }
 
 void TaskFieldCheckWarp::update(BlackBoardField &blackBoard) {
@@ -135,9 +139,61 @@ void TaskFieldCheckWarpBattleWaterDead::onCreate(BlackBoardField &blackBoard, co
   }
 }
 
-bool TaskFieldCheckWarpBattleWaterDead::testCondition(const BlackBoardField &blackBoard) { return blackBoard.m_comPropertyPc->m_propertyField.unknown11_7 && blackBoard.m_comPropertyPc->unknown111_3; }
+namespace {
 
-bool TaskFieldCheckWarpFallDead::testCondition(const BlackBoardField &blackBoard) { return blackBoard.m_comPropertyPc->unknown111_3; }
+// Inferred role: param of the dead-in-water-during-battle warp; original type name unknown.
+struct unknown001 {
+  f32 unknown00; // Inferred role: time before the warp; original member name unknown.
+};
+
+} // namespace
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Tells whether the character is in battle control on the ground. Single user: TaskFieldCheckWarpBattleWaterDead::update (0x7100546288), which keeps the null test of the component
+// (cbz x20, joining at the flag load). Without it the test is dropped: the flags read after getComponent, through a reference to the component, or by a helper taking a reference or the object give
+// 130 instructions against 133 (cause at UpdatableObject::getComponent).
+static bool isBattleOnGround(const GfComPropertyPc *property) { return property->unknown110.unknown003() && property->unknown114 == 0; }
+
+void TaskFieldCheckWarpBattleWaterDead::update(BlackBoardField &blackBoard) {
+  unknown38 += blackBoard.unknown18->unknown04;
+  if (!GfGameManager::isBattle()) {
+    return;
+  }
+  const unknown001 *param = m_paramAdapter.get<unknown001>();
+  if (param == nullptr || !(unknown38 >= param->unknown00)) {
+    return;
+  }
+  GfComPropertyPc *property = blackBoard.m_comPropertyPc;
+  GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
+  GfObj *obj = GfObjUtil::getObj(formation->unknown1a0[formation->unknown1a0[property->unknown38].unknown00].m_playerHandle);
+  if (obj == nullptr) {
+    return;
+  }
+  if (!isBattleOnGround(obj->getComponent<GfComPropertyPc>())) {
+    return;
+  }
+  fw::Transform transform = formation->getFollowTransform(property->unknown38);
+  const mm::Vec3 &position = formation->unknown20[property->unknown38];
+  const EnviromentSensor::Parameter *sensorParam = property->unknown08->getComponent<GfComEnvSensor>()->unknown2e0.get<EnviromentSensor::Parameter>();
+  EnviromentSensor::VerticalPacket packet;
+  packet.unknown00 = 3;
+  packet.unknown10 = mm::Vec3(-mm::Vec3::unitY.x, -mm::Vec3::unitY.y, -mm::Vec3::unitY.z);
+  packet.unknown20 = -sensorParam->searchVertUp;
+  packet.unknown24 = sensorParam->searchVertDown;
+  EnviromentSensor::VerticalData data;
+  packet.unknown30 = &data;
+  EnviromentSensor::searchVertical(position, &packet);
+  if (!((packet.unknown28 & 2) != 0 && data.unknown70.unknown00 - data.unknown00.y >= 0.0f)) {
+    transform.unknown00 = position;
+    property->unknown003(transform, 0);
+  }
+}
+
+bool TaskFieldCheckWarpBattleWaterDead::testCondition(const BlackBoardField &blackBoard) {
+  return blackBoard.m_comPropertyPc->m_propertyField.unknown11_7 && blackBoard.m_comPropertyPc->unknown110.unknown111_3;
+}
+
+bool TaskFieldCheckWarpFallDead::testCondition(const BlackBoardField &blackBoard) { return blackBoard.m_comPropertyPc->unknown110.unknown111_3; }
 
 void TaskFieldCheckWarpFallDead::update(BlackBoardField &blackBoard) {
   GfComPropertyPc *property = blackBoard.m_comPropertyPc;

@@ -486,9 +486,9 @@ u8 GfDataDriver::getDriverWpnType(const SDataDriver &dataDriver) {
   return GfDataBlade::getSDataBlade(blade).m_weaponType;
 }
 
-u16 GfDataDriver::getDefaultWpnType(u32 driver) { return getDefaultWpnType(getSDataDriver(driver)); }
+u32 GfDataDriver::getDefaultWpnType(u32 driver) { return getDefaultWpnType(getSDataDriver(driver)); }
 
-u16 GfDataDriver::getDefaultWpnType(const SDataDriver &dataDriver) {
+u32 GfDataDriver::getDefaultWpnType(const SDataDriver &dataDriver) {
   u8 weaponType = getDriverWpnType(dataDriver);
   if (weaponType != 0) {
     return weaponType;

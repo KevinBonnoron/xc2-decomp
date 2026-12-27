@@ -41,7 +41,11 @@ public:
   bool unknown368;              // Inferred role: loop; original member name unknown.
   u8 _369[0x36a - 0x369];
   u16 unknown36a; // Role and original member name unknown.
-  u8 _36c[0x378 - 0x36c];
+  u8 _36c[0x36e - 0x36c];
+  u16 unknown36e; // Inferred role: select pad; original member name unknown.
+  u16 unknown370; // Inferred role: select action text; original member name unknown.
+  u16 unknown372; // Inferred role: second pad layout; original member name unknown.
+  u8 _374[0x378 - 0x374];
   u32 unknown378;  // Role and original member name unknown.
   u32 unknown37c;  // Role and original member name unknown.
   u32 unknown380;  // Role and original member name unknown.
@@ -61,6 +65,9 @@ public:
 static_assert(offsetof(UIInputPad, unknown360) == 0x360, "");
 static_assert(offsetof(UIInputPad, unknown368) == 0x368, "");
 static_assert(offsetof(UIInputPad, unknown36a) == 0x36a, "");
+static_assert(offsetof(UIInputPad, unknown36e) == 0x36e, "");
+static_assert(offsetof(UIInputPad, unknown370) == 0x370, "");
+static_assert(offsetof(UIInputPad, unknown372) == 0x372, "");
 static_assert(offsetof(UIInputPad, unknown378) == 0x378, "");
 static_assert(offsetof(UIInputPad, unknown37c) == 0x37c, "");
 static_assert(offsetof(UIInputPad, unknown390) == 0x390, "");

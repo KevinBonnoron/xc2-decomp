@@ -2,12 +2,12 @@
 #include <stddef.h>
 
 #include "framework/dynamics/dynamics_updater.h"
+#include "framework/dynamics/force_calculator.h"
 #include "gf/object/component/gf_component.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "types.h"
 
 namespace fw {
-class ForceCalculator;
 class MessageObject;
 } // namespace fw
 namespace mm {
@@ -34,10 +34,11 @@ public:
     ASM_ATTRIBUTE_UNKNOWN_6 = 1 << 6, // Inferred role: asm attribute max iteration; original name unknown.
   };
 
+  // The factory helper at 0x71005a3510 takes a reference before replacing the pointer at +0x10; both it and 0x71005a3068 release that reference after setup.
   struct SetupInfo {
     const skd::ResDynamics *resDynamics;
     skd::CollisionObject *collisionObject;
-    fw::ForceCalculator *forceCalculator;
+    mm::mtl::IntrusivePtr<fw::ForceCalculator> forceCalculator;
     u32 iterationCount;
   };
 
@@ -77,6 +78,9 @@ public:
   void *unknown100;                                     // Inferred role: viewer; original member name unknown.
 };
 
+static_assert(offsetof(GfComDynamics::SetupInfo, forceCalculator) == 0x10, "");
+static_assert(offsetof(GfComDynamics::SetupInfo, iterationCount) == 0x18, "");
+static_assert(sizeof(GfComDynamics::SetupInfo) == 0x20, "");
 static_assert(offsetof(GfComDynamics, unknown10) == 0x10, "");
 static_assert(offsetof(GfComDynamics, m_dynamicsColObjUpdater) == 0xc0, "");
 static_assert(offsetof(GfComDynamics, unknowne0) == 0xe0, "");

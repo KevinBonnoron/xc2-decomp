@@ -14,7 +14,7 @@ class UpdatableObject;
 
 // The game defines the component creation in this header (the line argument 23 and the file name of its operator new call, 1.0.0: users::MessageTestApplet::initialize 0x71006fb8d8).
 #line 23
-template <typename T> T *ComponentObject::unknown001() { return new (FrameworkMemory::getAllocator(5), 8, __FILE__, __LINE__) T; }
+template <typename T> T *ComponentObject::unknown001() { return new (FrameworkMemory::getAllocator(5), alignof(T), __FILE__, __LINE__) T; }
 
 template <typename T> T *UpdatableObjectFactory::unknown001(u32 group, u32 layer) {
   UpdatableObjectFactory *factory = get();
