@@ -394,6 +394,10 @@ public:
   int findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
   bool isRootToWayPoint(const _NaviCalcResTbl *resTable, const _NaviStMeshId &first, const _NaviStMeshId &second);
   bool checkConectRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res, bool param4, bool param5);
+  bool checkConectChacheRoot(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
+  void calcRootOptimization(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res, bool flag);
+  int findConectPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res, bool param4);
+  bool calcConectOptimization(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
   static int getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshId id, bool flag, bool seam);
 
   u32 unknown28;                 // Inferred role: state flags cleared by resetCache; original member name unknown.

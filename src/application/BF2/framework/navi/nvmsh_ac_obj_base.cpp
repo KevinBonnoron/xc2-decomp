@@ -168,7 +168,7 @@ void NvmshAcObjBase::calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTem
 }
 
 // Clears bits 0 to 4, 10 to 12, 20, 21 and 23.
-void NvmshAcObjBase::resetCache() { unknown28 &= 0xff4fe3e0; }
+void NvmshAcObjBase::resetCache() { unknown28 &= ~0xb01c1f; }
 
 bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6,
                                      f32 param7, bool flag) {
@@ -433,15 +433,14 @@ void NvmshAcObjBase::calcWayPointOptimization(_NaviCalcResTbl *resTable) {
   const _NaviStMeshId *root = m_naviStMeshId;
   const unknown007 *connect = resTable->unknown190.unknown10 + unknown5a;
   if (connect->unknown00[0].unknown00 == root[0].unknown02 && connect->unknown00[0].unknown01 == root[0].unknown02 && connect->unknown00[0].unknown02 == root[0].unknown02) {
-    if (connect->unknown00[1].unknown00 != root[1].unknown02 || connect->unknown00[1].unknown01 != root[1].unknown02 || connect->unknown00[1].unknown02 != root[1].unknown02) {
-      return;
+    if (connect->unknown00[1].unknown00 == root[1].unknown02 && connect->unknown00[1].unknown01 == root[1].unknown02 && connect->unknown00[1].unknown02 == root[1].unknown02) {
+      unknown52 = 1;
+      createPosRootReadInfo(resTable);
     }
-  } else if (connect->unknown00[0].unknown00 != root[1].unknown02 || connect->unknown00[0].unknown01 != root[1].unknown02 || connect->unknown00[0].unknown02 != root[1].unknown02) {
-    return;
+  } else if (connect->unknown00[0].unknown00 == root[1].unknown02 && connect->unknown00[0].unknown01 == root[1].unknown02 && connect->unknown00[0].unknown02 == root[1].unknown02) {
+    unknown52 = 1;
+    createPosRootReadInfo(resTable);
   }
-
-  unknown52 = 1;
-  createPosRootReadInfo(resTable);
 }
 
 int NvmshAcObjBase::seachNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info) {
@@ -1057,7 +1056,7 @@ void NvmshAcObjBaseDef::stateUpdate() {
   if ((unknown28 & 4) != 0) {
     mm::Vec3 diff = unknown130 - unknown110;
     if (diff.unknown005(diff) >= 16.0f) {
-      unknown28 &= 0xff6fe3ff;
+      unknown28 &= ~0x901c00;
       unknown5f = 0;
     }
   }
@@ -1124,6 +1123,159 @@ void NvmshAcObjBaseDef::calcColiState(bool &unknown1, bool &unknown2, const _Nav
   if ((unknown28 & 0x1000) != 0) {
     unknown1 = true;
   }
+}
+
+bool NvmshAcObjBaseDef::update(bool &unknown, NvmshResMan *resMan, bool param3) {
+  if ((unknown65 & 1) != 0) {
+    unknown65 = 0;
+    unknown08 = 0;
+    unknown0c = 0;
+    return true;
+  }
+  if ((unknown10 & 2) == 0) {
+    unknown08 = 0;
+    unknown0c = 0;
+    return false;
+  }
+
+  unknown110 = unknowna0[0].m_pos;
+  unknown120 = unknowna0[1].m_pos;
+  if ((resMan->unknown16a4 & 2) == 0) {
+    unknown08 = 5;
+    resetCache();
+    rootReset();
+    conectReset();
+    unknown5f = 0;
+    unknown60 = 0;
+    unknown61 = 0;
+    unknown0c = 1;
+    calcTargetVecLine(unknown110, unknown120);
+    return false;
+  }
+
+  stateUpdate();
+  int layer = getMeshNum();
+  _NaviCalcResTbl *resTable = &resMan->m_naviCalcResTbl[layer];
+  _NaviCalcResInfo *info = &resMan->m_naviCalcResInfo[static_cast<s16>(resMan->unknown16ea)];
+  _NaviTempColiResl res;
+  int result;
+  if ((unknown28 & 0x10000) == 0) {
+    result = seachNaviMesh(res, resTable, info);
+  } else {
+    result = seachWideAreaNaviMesh(res, resTable, info);
+  }
+  if (result != 6) {
+    resetCache();
+    unknown08 = result;
+    rootReset();
+    conectReset();
+    unknown5f = 0;
+    unknown60 = 0;
+    unknown61 = 0;
+    calcTargetVecLine(unknown110, unknown120);
+    unknown0c = 0;
+    return false;
+  }
+
+  bool needsOptimization = false;
+  bool endOnly = false;
+  calcColiState(needsOptimization, endOnly, res);
+  if ((unknown28 & 0x100000) != 0) {
+    bool valid = checkPosRootReadInfo(resTable);
+    if (valid) {
+      if (needsOptimization) {
+        calcRootOptimization(resTable, res, true);
+      }
+      bool found;
+      if ((unknown28 & 0x18000) != 0) {
+        found = checkConectChacheRoot(resTable, res) && calcConectOptimization(resTable, info, res);
+      } else {
+        found = checkChacheRoot(resTable, res);
+      }
+      if (found) {
+        if (!needsOptimization) {
+          calcRootOptimization(resTable, res, false);
+        }
+        unknown5f = 0;
+        calcMoveVecRay(resTable, info, res);
+        unknown08 = 1;
+        return false;
+      }
+      unknown5f++;
+      if (unknown5f < 20 || !param3) {
+        calcMoveVecRay(resTable, info, res);
+        unknown08 = 1;
+        return false;
+      }
+    }
+    unknown28 &= ~0x901c00;
+    unknown5f = 0;
+  }
+
+  if (endOnly) {
+    calcTargetVecLine(unknown110, res.unknown20);
+    unknown08 = 4;
+    unknown0c = 0;
+    return false;
+  }
+
+  if (!param3) {
+    unknown28 &= ~0x901c00;
+    unknown5f = 0;
+    calcTargetVecLine(unknown110, unknown120);
+    unknown08 = 1;
+    unknown0c = 0;
+    return false;
+  }
+
+  unknown = true;
+  if ((unknown28 & 0x10000) != 0) {
+    if (checkConectRoot(resTable, info, res, false, true)) {
+      rootReset();
+      if (findConectPosRoot(resTable, info, res, true) == 1) {
+        if ((unknown28 & 0x1000) != 0) {
+          calcWayPointOptimization(resTable);
+        }
+        calcNextVec(resTable, res);
+        calcMoveVecRay(resTable, info, res);
+        unknown28 |= 0x100000;
+        unknown08 = 1;
+        return false;
+      }
+    }
+  } else if ((unknown28 & 0x8000) != 0) {
+    if (checkConectRoot(resTable, info, res, true, true)) {
+      rootReset();
+      if (findConectPosRoot(resTable, info, res, true) == 1) {
+        if ((unknown28 & 0x1000) != 0) {
+          calcWayPointOptimization(resTable);
+        }
+        calcNextVec(resTable, res);
+        calcMoveVecRay(resTable, info, res);
+        unknown28 |= 0x100000;
+        unknown08 = 1;
+        return false;
+      }
+    }
+  } else if (checkConectRoot(resTable, info, res, true, false) && findPosRoot(resTable, info, res) == 1) {
+    if ((unknown28 & 0x1000) != 0) {
+      calcWayPointOptimization(resTable);
+    }
+    calcNextVec(resTable, res);
+    unknown28 |= 0x100000;
+    unknown08 = 1;
+    calcMoveVecRay(resTable, info, res);
+    return false;
+  }
+
+  unknown28 |= 0x200000;
+  calcTargetVecLine(unknown110, res.unknown20);
+  unknown08 = 4;
+  unknown0c = 0;
+  unknown5f = 0;
+  rootReset();
+  conectReset();
+  return false;
 }
 
 NvmshAcObjBaseGbl::~NvmshAcObjBaseGbl() {}
