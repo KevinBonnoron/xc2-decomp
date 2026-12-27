@@ -47,6 +47,89 @@ u8 *CsvReader::getStr(int line, int col) {
   return nullptr;
 }
 
+// Inferred role: splits a line into its cells and ends each with a zero, as ml::IniParser::splitToken does for tokens; original name unknown.
+static inline int unknown001(u8 *data, u8 **cells) {
+  u8 *current = data;
+  int length = 0;
+  int advance;
+  bool inToken = false;
+  int count = 0;
+  while (*current != 0) {
+    u8 first = current[0];
+    if (!(((first >= 0x81 && first <= 0x9f) || (first >= 0xe0 && first <= 0xef)) && ((current[1] >= 0x40 && current[1] <= 0x7e) || (current[1] >= 0x80 && current[1] <= 0xfc)))) {
+      if (first == '\t' || first == ' ' || first == ',') {
+        if (inToken) {
+          *current = 0;
+        } else if (first == ',' && length == 0) {
+          *current = 0;
+          cells[count++] = current;
+        }
+        length = 0;
+        inToken = false;
+        advance = 1;
+      } else if (first == '\n' || first == '#' || (first == '\r' && current[1] == '\n') || (first == '/' && current[1] == '/')) {
+        break;
+      } else {
+        if (!inToken) {
+          cells[count++] = current;
+        }
+        length += 1;
+        inToken = true;
+        advance = 1;
+      }
+    } else {
+      if (!inToken) {
+        cells[count++] = current;
+      }
+      length += 2;
+      inToken = true;
+      advance = 2;
+    }
+    current += advance;
+  }
+  *current = 0;
+  return count;
+}
+
+void CsvReader::parse(u8 *data, int size) {
+  unknown10.clear();
+  u8 *cells[256];
+  int position = 0;
+  // Two loops, one per row and one over the lines it skips: ml::IniParser::parse has the same pair, and with one loop it has 363 instructions against 364.
+  for (;;) {
+    for (;;) {
+      if (position >= size) {
+        return;
+      }
+      u8 *line = data + position;
+      if (!getLine(data, position)) {
+        return;
+      }
+      switch (line[0]) {
+      case '#':
+        continue;
+      case '/':
+        if (line[1] == '/') {
+          continue;
+        }
+        break;
+      }
+      cells[1] = nullptr;
+      cells[2] = nullptr;
+      int count = unknown001(line, cells);
+      if (count != 0) {
+        mm::mtl::FixedVector<u8 *, 16> row;
+        for (int i = 0; i < count; i++) {
+          u8 *cell = cells[i];
+          row.push_back(cell);
+        }
+        unknown10.push_back(row);
+        break;
+      }
+    }
+  }
+}
+
 bool CsvReader::getLine(u8 *data, int &position) {
   if (data[position] == 0) {
     return false;

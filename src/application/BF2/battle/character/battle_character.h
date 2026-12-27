@@ -970,33 +970,43 @@ public:
   u8 unknowndb4_7 : 1; // Role and original member name unknown.
   u8 unknowndb5;       // Inferred role: turn direction reserved; original member name unknown.
   u8 _db6[0xdb8 - 0xdb6];
-  f32 unknowndb8;                  // Inferred role: IK weight; original member name unknown.
-  f32 unknowndbc;                  // Inferred role: IK height; original member name unknown.
-  u32 unknowndc0_0 : 7;            // Inferred role: IK id; original member name unknown.
-  u32 unknowndc0_7 : 4;            // Inferred role: IK start number; original member name unknown.
-  u32 unknowndc1_3 : 8;            // Inferred role: IK start frame; original member name unknown.
-  u32 unknowndc2_3 : 4;            // Inferred role: IK end number; original member name unknown.
-  u32 unknowndc2_7 : 8;            // Inferred role: IK end frame; original member name unknown.
-  u32 unknowndc3_7 : 1;            // Inferred role: IK flag; original member name unknown.
-  u8 unknowndc4;                   // Inferred role: animation of the special proc; original member name unknown.
-  u8 unknowndc5;                   // Role and original member name unknown.
-  u8 unknowndc6;                   // Role and original member name unknown.
-  u8 unknowndc7_0 : 3;             // Inferred role: animation special proc type; original member name unknown.
-  u8 unknowndc7_3 : 5;             // Inferred role: animation special proc value; original member name unknown.
-  u32 unknowndc8;                  // Inferred role: animation special proc start; original member name unknown.
-  u32 unknowndcc;                  // Inferred role: animation special proc end; original member name unknown.
-  unknown009 unknowndd0;           // Inferred role: delay voice; original member name unknown.
-  ALPHA_PROC_DATA unknowndd8[17];  // Inferred role: alpha procs; original member name unknown.
-  f32 unknownf2c[7];               // Inferred role: alpha rates; original member name unknown.
-  f32 unknownf48;                  // Role and original member name unknown.
-  SLOW_PROC_DATA unknownf4c[1];    // Inferred role: slows; original member name unknown.
-  f32 unknownf58;                  // Inferred role: slow rate; original member name unknown.
-  u32 unknownf5c;                  // Inferred role: custom voice flags; original member name unknown.
-  u32 unknownf60;                  // Inferred role: custom voice end flags; original member name unknown.
-  CUSTOM_VOICE_DATA unknownf64[3]; // Inferred role: custom voices; original member name unknown.
-  s16 unknownf6a;                  // Inferred role: parameter id; original member name unknown.
-  s16 unknownf6c;                  // Inferred role: saved collision priority; original member name unknown.
-  s16 unknownf6e;                  // Inferred role: saved object collision priority; original member name unknown.
+  f32 unknowndb8;       // Inferred role: IK weight; original member name unknown.
+  f32 unknowndbc;       // Inferred role: IK height; original member name unknown.
+  u32 unknowndc0_0 : 7; // Inferred role: IK id; original member name unknown.
+  u32 unknowndc0_7 : 4; // Inferred role: IK start number; original member name unknown.
+  u32 unknowndc1_3 : 8; // Inferred role: IK start frame; original member name unknown.
+  u32 unknowndc2_3 : 4; // Inferred role: IK end number; original member name unknown.
+  u32 unknowndc2_7 : 8; // Inferred role: IK end frame; original member name unknown.
+  u32 unknowndc3_7 : 1; // Inferred role: IK flag; original member name unknown.
+  // Inferred role: the special proc of the current animation; original name unknown. A struct: AnimationSpecialProc copies its four bytes with one word load.
+  struct unknown021 {
+    u8 unknown00;       // Inferred role: animation id; original member name unknown.
+    u8 unknown01;       // Inferred role: first animation parameter; original member name unknown.
+    u8 unknown02;       // Inferred role: second animation parameter; original member name unknown.
+    u8 unknown03_0 : 3; // Inferred role: type; original member name unknown.
+    u8 unknown03_3 : 5; // Inferred role: step; original member name unknown.
+
+    unknown021() : unknown03_0(0), unknown03_3(0) {}
+    // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a
+    // sibling build gives a symbol. Role: tests that the proc belongs to another animation; user AnimationSpecialProc (0x710002b3ec). Without it the byte
+    // is compared as `cmp w9, w8, uxtb` (300/301): the plain compare in both operand orders, an int local, a cast to int, a free function on two values.
+    bool isOtherAnimation(u8 animId) const { return unknown00 != animId; }
+  } unknowndc4;
+  unknown021 unknown023() const { return unknowndc4; } // Inferred role: a copy of the special proc; original name unknown.
+  u32 unknowndc8;                                      // Inferred role: animation special proc start; original member name unknown.
+  u32 unknowndcc;                                      // Inferred role: animation special proc end; original member name unknown.
+  unknown009 unknowndd0;                               // Inferred role: delay voice; original member name unknown.
+  ALPHA_PROC_DATA unknowndd8[17];                      // Inferred role: alpha procs; original member name unknown.
+  f32 unknownf2c[7];                                   // Inferred role: alpha rates; original member name unknown.
+  f32 unknownf48;                                      // Role and original member name unknown.
+  SLOW_PROC_DATA unknownf4c[1];                        // Inferred role: slows; original member name unknown.
+  f32 unknownf58;                                      // Inferred role: slow rate; original member name unknown.
+  u32 unknownf5c;                                      // Inferred role: custom voice flags; original member name unknown.
+  u32 unknownf60;                                      // Inferred role: custom voice end flags; original member name unknown.
+  CUSTOM_VOICE_DATA unknownf64[3];                     // Inferred role: custom voices; original member name unknown.
+  s16 unknownf6a;                                      // Inferred role: parameter id; original member name unknown.
+  s16 unknownf6c;                                      // Inferred role: saved collision priority; original member name unknown.
+  s16 unknownf6e;                                      // Inferred role: saved object collision priority; original member name unknown.
   u8 _f70[0xf72 - 0xf70];
   u16 unknownf72; // Inferred role: effect scale rate; original member name unknown.
   u16 unknownf74; // Inferred role: landing sound cooldown; original member name unknown.

@@ -4,7 +4,11 @@
 
 #include "event/chara_dys_updater.h"
 #include "event/chara_lens_player.h"
+#include "event/chara_obj.h"
 #include "event/chara_tar_player.h"
+#include "event/cmd_variable.h"
+#include "event/frame_manager.h"
+#include "event/i_attach_actor.h"
 #include "event/skip_manager.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_mat44.h"
@@ -109,6 +113,104 @@ void CharaSetTar::idle() {
       m_charaDysUpdater->resetMovement(0);
     }
   }
+}
+
+// Inferred role: looks at the target with a relaxed waist; original name unknown.
+inline void CharaSetTar::unknown025(const Param &param, s32 aim) {
+  m_charaTarPlayer->setTargetPos(unknown80);
+  m_charaTarPlayerMot->setTargetPos(unknown80);
+  m_charaLensPlayer->setAutoTarget(mm::Vec2::zero, param.getFrame() <= 0 && aim == 0);
+}
+
+ICmd::RESULT CharaSetTar::update(const Param &param) {
+  if (gf::GfObjUtil::getObj(unknown10) == nullptr) {
+    return RESULT_UNKNOWN_1;
+  }
+  CharaObj *chara = static_cast<CharaObj *>(param.val(0).getUserdata());
+  f32 delta = chara->getFrameInfo().unknown04;
+  s32 aim = param.val(6).getS32();
+  s32 type = param.val(7).getS32();
+  if (param.getFrame() <= 0) {
+    u32 axis = param.val(1).getS32();
+    f32 x = param.val(2).getF32();
+    f32 y = param.val(3).getF32();
+    f32 z = param.val(4).getF32();
+    f32 life = param.val(5).getF32();
+    f32 blendIn = param.val(8).getF32();
+    f32 blendOut = param.val(9).getF32();
+    if (blendIn < 0.0f) {
+      blendIn = 15.0f;
+    }
+    if (blendOut < 0.0f) {
+      blendOut = 15.0f;
+    }
+    bool isAim = aim == 1;
+    if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkip()) {
+      isAim = false;
+    }
+    switch (type) {
+    case 0:
+      m_charaTarPlayerMot->setEnable(false, 0.0f, false);
+      m_charaTarPlayer->setEnable(true, isAim ? blendIn : 0.0f, false);
+      break;
+    case 1:
+      m_charaTarPlayerMot->setEnable(false, 0.0f, false);
+      m_charaTarPlayer->setEnable(true, isAim ? blendIn : 0.0f, true);
+      break;
+    case 2:
+      m_charaTarPlayer->setEnable(false, 0.0f, false);
+      m_charaTarPlayerMot->setEnable(true, isAim ? blendIn : 0.0f, false);
+      break;
+    case 3:
+      m_charaTarPlayer->setEnable(false, 0.0f, false);
+      m_charaTarPlayerMot->setEnable(true, isAim ? blendIn : 0.0f, true);
+      break;
+    }
+    if (!isAim) {
+      m_charaDysUpdater->resetMovement(0);
+    }
+    m_tarAxis.set(axis, x, y, z);
+    unknown90 = aim;
+    setFlag(1, true);
+    unknown9c = blendIn;
+    unknowna0 = blendOut;
+    unknown98 = life;
+    setFlag(2, life >= 0.0f);
+  }
+  unknown80 = m_tarAxis.calcTar(unknown50);
+  mm::Mat44 mat;
+  if (m_iAttachActor != nullptr && m_iAttachActor->getBoneMatGlobal(mat, "JU_head")) {
+    unknown50 = mat.unknown004();
+    if (!(fabsf(unknown50.x - unknown80.x) <= 0.000001f && fabsf(unknown50.y - unknown80.y) <= 0.000001f && fabsf(unknown50.z - unknown80.z) <= 0.000001f)) {
+      mm::Vec3 direction = unknown80 - unknown50;
+      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      mat.setTrans(mm::Vec3::zero);
+      mm::Vec3 from = mat.unknown023(unknown40 * length);
+      mat.setRotY(chara->getRot().y);
+      mm::Vec3 point = mat.unknown023(mm::Vec3(0.0f, 0.0f, length));
+      mm::Vec2 uv;
+      mm::Vec3 target;
+      target = calcWaistTar(point, direction, unknown80, unknown50);
+      m_charaTarPlayer->setTargetPos(target);
+      m_charaTarPlayerMot->setTargetPos(target);
+      point = mm::Vec3(from.x, target.y - unknown50.y, from.z);
+      uv = calcLensUV(point, direction);
+      m_charaLensPlayer->setAutoTarget(uv, param.getFrame() <= 0 && aim == 0);
+    } else {
+      unknown025(param, aim);
+    }
+  } else {
+    unknown025(param, aim);
+  }
+  if (unknown08 & 2) {
+    unknown98 -= delta;
+    if (unknown98 < 0.0f) {
+      idle();
+      unknown08 &= ~1;
+      return RESULT_UNKNOWN_1;
+    }
+  }
+  return RESULT_UNKNOWN_2;
 }
 
 void CharaSetTar::term() {

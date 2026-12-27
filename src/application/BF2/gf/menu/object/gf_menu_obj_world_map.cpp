@@ -13,6 +13,7 @@
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/field/gf_field_gimmick.h"
+#include "gf/field/gf_gmk_locator.h"
 #include "gf/field/gf_gmk_locator_atlas.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
@@ -36,7 +37,11 @@
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gmk/gmk_base.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_form.h"
+#include "gmk/gmk_kizuna_talk.h"
+#include "gmk/gmk_landmark.h"
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
@@ -46,6 +51,7 @@
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/vector.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
@@ -56,6 +62,10 @@
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
+
+namespace gmk {
+class GmkSet;
+} // namespace gmk
 
 namespace gf {
 
@@ -1560,6 +1570,218 @@ u32 GfMenuObjWorldMap::getFieldSkillFromGimmik(u8 *bdat, u32 id, u32 type) {
     skill = static_cast<u16>(Bdat::getValCheck(bdat, "FSID", id, gmk::BDAT_TYPE_UNKNOWN_2));
   }
   return skill;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the icon of a jump point has to be linked to its list entry. User: setupIconTable (0x71004ed5c8), which tests both values as one (0x71004edd9c); the reference parameter lets the
+// member be read ahead of the first test. Forms tried without the helper (714 instructions in the game): `&&` written in the test (713), with the member in a bool local (713), `&` (717).
+static inline bool isGroupJump(bool isJump, const GfMenuZoneMapList &list) { return isJump && list.m_groupMode; }
+
+void GfMenuObjWorldMap::setupIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedArray<mm::mtl::FixedVector<u32, 256>, 10> &icons, GfMenuZoneMapList *list, mm::Pnt<s16> pos, mm::Vec2 scale,
+                                       mm::Pnt<s16> center, bool isPlayer) {
+  if (!list->m_groupMode) {
+    list->clear();
+  }
+  unknown320->clear();
+  unknown328->clear();
+  const GfGmkLocatorAtlas &atlas = GfFieldGimmick::get()->m_gmkLocatorAtlas;
+  if (atlas.m_createInfo.unknown00 > 0) {
+    int count = atlas.unknown410.size();
+    for (int i = 0; i != count; i++) {
+      const GfGmkLocators &locators = atlas.unknown410[i];
+      for (const GfGmkLocator &locator : locators.unknown00) {
+        const gmk::AGmkBase *gimmick = locator.getBindedGmk();
+        if (gimmick == nullptr) {
+          continue;
+        }
+        gmk::GmkType type = gimmick->getGmkType();
+        u8 *bdat = gimmick->getBindedBdatFp();
+        u32 id = gimmick->m_createInfo.unknown18;
+        u32 iconType = 0;
+        switch (type) {
+        case gmk::GMK_TYPE_NPC:
+        case gmk::GMK_TYPE_ROUTED_NPC:
+        case gmk::GMK_TYPE_TBOX:
+        case gmk::GMK_TYPE_MAP_GIMMICK:
+        case gmk::GMK_TYPE_JUMP:
+        case gmk::GMK_TYPE_WARP: {
+          iconType = 1;
+          u32 skill = getFieldSkillFromGimmik(bdat, id, type);
+          if (skill == 0) {
+            if (type == gmk::GMK_TYPE_NPC && GfGmkLocator::isShop(*gimmick)) {
+              iconType = 5;
+              break;
+            }
+            continue;
+          }
+          if (!GfDataFieldSkill::isFieldSkillSettingAccessed(skill) || GfDataFieldSkill::isFieldSkillSettingComplete(skill)) {
+            continue;
+          }
+          iconType = 8;
+        } break;
+        case gmk::GMK_TYPE_LANDMARK:
+          iconType = Bdat::getVal(bdat, "category", id).valueU8 > 1;
+          if (GfGameFlag::getLocal(1, id + FLAG_UNKNOWN_51161) != 1) {
+            continue;
+          }
+          break;
+        case gmk::GMK_TYPE_COLLECTION:
+          iconType = 2;
+          break;
+        case gmk::GMK_TYPE_SALVAGE:
+          iconType = 4;
+          break;
+        case gmk::GMK_TYPE_KIZUNA_TALK:
+          if (!static_cast<const gmk::GmkKizunaTalk *>(gimmick)->getBdatInfo()->isCondMatched()) {
+            continue;
+          }
+          iconType = 3;
+          break;
+        case gmk::GMK_TYPE_MAP_JUMP:
+          break;
+        default:
+          if (!GfGmkLocator::isShop(*gimmick)) {
+            continue;
+          }
+          iconType = 5;
+          break;
+        }
+        bool isJump = iconType == 0;
+        if (iconType == 0 || iconType == 1) {
+          if (unknown40->m_groupMode) {
+            u16 group = Bdat::getVal(bdat, "menuGroup", id).valueU16;
+            if (group != unknown40->getContents(unknown40->getIndex(false)).unknown00 || Bdat::getVal(bdat, "menuMapImage", id).valueU16 != unknown2f80) {
+              continue;
+            }
+          }
+        } else if (iconType == 2 || iconType == 3 || iconType == 4 || iconType == 8) {
+          if (unknown40->m_groupMode && Bdat::getMember(bdat, "menuMapImage") != nullptr) {
+            u16 image = Bdat::getVal(bdat, "menuMapImage", id).valueU16;
+            if (image != 0 && unknown2f80 != image) {
+              continue;
+            }
+          }
+        }
+        u32 posNum = locator.getPosNum();
+        for (u32 j = 0; j < posNum; j++) {
+          mm::Vec3 position = *locator.getPos(j);
+          s16 transX = 0;
+          s16 transY = 0;
+          if (isJump) {
+            if (gimmick->getGmkType() == gmk::GMK_TYPE_LANDMARK) {
+              if (!static_cast<const gmk::GmkLandmark *>(gimmick)->isFound()) {
+                continue;
+              }
+            } else if (gimmick->getGmkType() != gmk::GMK_TYPE_MAP_JUMP) {
+              continue;
+            }
+            u16 jump = Bdat::getVal(bdat, "MAPJUMPID", id).valueU16;
+            if (jump == 0) {
+              continue;
+            }
+            transX = Bdat::getVal(bdat, "menu_transX", id).valueS16;
+            transY = Bdat::getVal(bdat, "menu_transY", id).valueS16;
+            if (!list->m_groupMode) {
+              MenuZoneMapInfo info;
+              info.unknown00 = jump;
+              info.unknown04 = Bdat::getVal(bdat, "MSGID", id).valueU16;
+              info.unknown08 = Bdat::getVal(bdat, "stoff_cndID", id).valueU16;
+              info.unknown0c = iconType;
+              info.unknown10 = icons[iconType].size();
+              list->addContents(info);
+            }
+            gmk::GmkForm form(nullptr);
+            u8 *mapJump = GfDataBdat::getFP(BDAT_SYS_MAP_JUMP_LIST);
+            gmk::GmkForm::CreateInfo info;
+            info.unknown08 = -1;
+            info.unknown0c = false;
+            info.m_gmkSet = const_cast<gmk::GmkSet *>(atlas.unknown60);
+            info.unknown08 = Bdat::getVal(mapJump, "FormationId", jump).valueU16 - 1;
+            form.create(info);
+            mm::Vec3 formPosition;
+            f32 rotY;
+            form.getPosRotY(formPosition, rotY, 0);
+            position = formPosition;
+            form.dispose();
+          } else {
+            if (iconType == 1) {
+              MenuZoneMapInfo info;
+              info.unknown04 = Bdat::getVal(bdat, "MSGID", id).valueU16;
+              info.unknown08 = 0;
+              info.unknown0c = 1;
+              info.unknown10 = icons[iconType].size();
+              unknown320->addContents(info);
+              transX = Bdat::getVal(bdat, "menu_transX", id).valueS16;
+              transY = Bdat::getVal(bdat, "menu_transY", id).valueS16;
+            } else if (iconType == 8) {
+              MenuZoneMapInfo info;
+              u32 skill = getFieldSkillFromGimmik(bdat, id, type);
+              if (skill != 0) {
+                info.unknown00 = skill;
+                info.unknown0c = 8;
+                info.unknown10 = icons[iconType].size();
+                unknown328->addContents(info);
+              }
+            }
+          }
+          mm::Vec2 offset = mm::Vec2(position.x - center.x, position.z - center.y) * 2.0f;
+          mm::Pnt<s16> iconPos;
+          mm::Vec2 ratio(scale);
+          iconPos.x = pos.x + transX + static_cast<s16>(ratio.x * offset.x);
+          iconPos.y = pos.y + transY + static_cast<s16>(ratio.y * offset.y);
+          u32 handle = setupIconTableSub(acc, icons[iconType], iconType, iconPos, scale);
+          if (isGroupJump(isJump, *list)) {
+            for (u32 k = 0; k < list->getSize() && unknown300.size() > k; k++) {
+              if (list->getContents(k).unknown00 == id) {
+                unknown300[k].unknown00 = handle;
+              }
+            }
+          }
+        }
+      }
+    }
+    u32 map = GfMenuReference::getReferenceWorldMapID();
+    if (map == GfGameManager::getMapID()) {
+      // Inferred role: locator data types of the icons drawn over the current map; original name unknown.
+      static const u32 unknown006[3] = {0, 3, 1};
+      // Inferred role: icon node of each of these types; original name unknown.
+      static const u32 unknown007[3] = {6, 7, 6};
+      for (u32 i = 0; i < 3; i++) {
+        u32 type = unknown006[i];
+        u32 num = GfMenuLocation::getLocatorDataNum(type);
+        for (u32 j = 0; j < num; j++) {
+          GfMenuLocation::LocatorData data;
+          if (GfMenuLocation::getLocatorData(type, j, data, map, true) && data.unknown1c == map && data.unknown00.x > unknown2f40.min.x && data.unknown00.x < unknown2f40.max.x &&
+              data.unknown00.y > unknown2f40.min.y && data.unknown00.y < unknown2f40.max.y && data.unknown00.z > unknown2f40.min.z && data.unknown00.z < unknown2f40.max.z &&
+              static_cast<u32>(data.unknown14 - 455) < 3) {
+            // Unlike the other icons, y comes before x here.
+            mm::Pnt<s16> iconPos;
+            f32 y = (data.unknown00.z - center.y) * 2.0f;
+            iconPos.y = pos.y + static_cast<s16>(scale.y * y);
+            f32 x = (data.unknown00.x - center.x) * 2.0f;
+            iconPos.x = pos.x + static_cast<s16>(scale.x * x);
+            u32 node = unknown007[static_cast<int>(data.unknown14 - 455u)];
+            u32 handle = setupIconTableSub(acc, icons[node], node, iconPos, scale);
+            ui::UIObjectAcc icon(handle);
+            if (data.unknown14 == 457) {
+              icon.setImageIndex(9);
+            } else if (data.unknown14 == 456) {
+              icon.setImageIndex(11);
+            }
+          }
+        }
+      }
+    }
+    if (isPlayer) {
+      const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+      mm::Pnt<s16> iconPos;
+      f32 x = (position.x - center.x) * 2.0f;
+      iconPos.x = pos.x + static_cast<s16>(scale.x * x);
+      f32 y = (position.z - center.y) * 2.0f;
+      iconPos.y = pos.y + static_cast<s16>(scale.y * y);
+      setupIconTableSub(acc, icons[9], 9, iconPos, scale);
+    }
+  }
 }
 
 u32 GfMenuObjWorldMap::setupIconTableSub(ui::UIObjectAcc &acc, mm::mtl::FixedVector<u32, 256> &icons, u32 type, mm::Pnt<s16> pos, mm::Vec2) {

@@ -241,13 +241,7 @@ static inline u16 unknown036(const _NaviCalcResTbl *resTable, const unknown003 *
   int index = y * width + x;
   int cx = x - ox;
   int cy = y - oy;
-  const NvmshResObj *cell = nullptr;
-  if (cy <= 4 && cx <= 4 && (cy | cx) >= 0) {
-    cell = resTable->unknown08[cy * 5 + cx];
-  }
-  if (cell == nullptr) {
-    cell = resTable->unknown140;
-  }
+  const NvmshResObj *cell = unknown096(resTable, cx, cy);
   int local = cell->unknown48[meshId.unknown00];
   u16 offset = table158[table150[index] * 2 - 1];
   return offset + local;
@@ -1330,6 +1324,121 @@ bool NvmshUtilColi::treePointRay(const _NvMhMeshTree *tree) { return unknown021<
 bool NvmshUtilColi::treeRadiusRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeAddRay, &NvmshUtilColi::treeRadiusRay>(this, tree); }
 
 bool NvmshUtilColi::treeRangeRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeRay, &NvmshUtilColi::treeRangeRay>(this, tree); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// First entry of the search of testMeshVectorRay (0x71008f1954): a mesh and the edge not to cross. Written in place it keeps 229 instructions with 4 differing rows at best (all orders of the four
+// stores, over 1500 variants); the loop of the same function does not use it, which gives 228.
+static inline void startMeshList(s16 &skip, _NaviStMeshId &id, u8 x, u8 y, u16 meshIndex, s16 edge) {
+  id.unknown00 = meshIndex;
+  id.unknown02 = x;
+  id.unknown03 = y;
+  skip = edge;
+}
+
+int NvmshUtilColi::testMeshVectorRay(mm::Vec3 &result, NvmshColiResult *coliResult, const _NaviStMeshId &meshId, const mm::Vec3 &begin, const mm::Vec3 &end) {
+  const _NaviCalcResTbl *resTable = coliResult->m_naviCalcResTbl;
+  const unknown003 *grid = resTable->unknown1b8;
+  int x = meshId.unknown02 - static_cast<s16>(grid->unknown48);
+  const int originY = grid->unknown48 >> 16;
+  int y = meshId.unknown03 - static_cast<s16>(originY);
+  if (y <= 4 && x <= 4 && (y | x) >= 0) {
+    if (resTable->unknown08[y * 5 + x] == nullptr) {
+      return 0;
+    }
+
+    mm::Vec3 direction = end - begin;
+    _NaviStMeshId idsA[8];
+    _NaviStMeshId idsB[8];
+    s16 skipsA[8];
+    s16 skipsB[8];
+    startMeshList(skipsA[0], idsA[0], meshId.unknown02 - static_cast<s16>(grid->unknown48), meshId.unknown03 - static_cast<u16>(originY), meshId.unknown00, -1);
+    int count = 1;
+    _NaviStMeshId *current = idsA;
+    _NaviStMeshId *next = idsB;
+    s16 *currentSkips = skipsA;
+    s16 *nextSkips = skipsB;
+    mm::Vec3 first;
+    mm::Vec3 second;
+    int dx;
+    int dy;
+    _NaviStMeshId nextId;
+    for (int depth = 0; depth < 1000; depth++) {
+      int nextCount = 0;
+      for (int i = 0; i < count; i++) {
+        const _NaviStMeshId &id = current[i];
+        const NvmshResObj *cell = resTable->unknown08[id.unknown03 * 5 + id.unknown02];
+        const unknown030 *mesh = cell->unknown18 + id.unknown00;
+        const u16 *indices = reinterpret_cast<const u16 *>(cell->unknown08 + mesh->unknown04);
+        const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(cell->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+        const unknown001 *header = cell->unknown10;
+        const unknown033 *vertices = cell->unknown20;
+        int skip = currentSkips[i];
+        for (int e = 0; e < mesh->unknown00; e++, edge++) {
+          if (skip == e) {
+            continue;
+          }
+
+          first = unknown034(header, vertices[indices[e]]);
+          second = unknown034(header, vertices[indices[(e + 1) % mesh->unknown00]]);
+          if (!NvmshUtil::getSubLineToLine(result, begin, direction, first, second)) {
+            continue;
+          }
+
+          u16 flags = edge->unknown02;
+          if ((flags & 0x4000) == 0) {
+            return 1;
+          }
+
+          if ((flags & 0x8000) != 0) {
+            NvmshUtil::getConectDirXY(dx, dy, edge);
+            int cellX = id.unknown00_037.unknown02 + dx;
+            int cellY = id.unknown00_037.unknown03 + dy;
+            if (cellY > 4) {
+              return 1;
+            }
+            if (cellX > 4) {
+              return 1;
+            }
+            if ((cellY | cellX) < 0) {
+              return 1;
+            }
+            if (resTable->unknown08[cellY * 5 + cellX] == nullptr) {
+              return 1;
+            }
+            nextId.unknown02 = cellX;
+            nextId.unknown03 = cellY;
+          } else {
+            nextId.unknown00_u32 = id.unknown00_u32;
+          }
+
+          u16 neighbor = edge->unknown00;
+          next[nextCount].unknown02 = nextId.unknown02;
+          next[nextCount].unknown03 = nextId.unknown03;
+          next[nextCount].unknown00 = neighbor;
+          nextSkips[nextCount] = edge->unknown02 & 7;
+          if (++nextCount >= 8) {
+            i = count;
+            break;
+          }
+        }
+      }
+
+      if (nextCount == 0) {
+        return 2;
+      }
+
+      _NaviStMeshId *ids = current;
+      current = next;
+      next = ids;
+      s16 *skips = currentSkips;
+      currentSkips = nextSkips;
+      nextSkips = skips;
+      count = nextCount;
+    }
+    return 0;
+  }
+  return 0;
+}
 
 // found is an int whose bit 0 is tested: the game keeps it in a w register and branches with tbz #0; with a bool, clang gives one instruction more (292 against 291 in stockFastResult) in every form
 // tried.

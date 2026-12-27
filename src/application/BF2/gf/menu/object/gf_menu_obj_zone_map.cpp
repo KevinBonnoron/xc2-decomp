@@ -7,6 +7,7 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/field/gf_field_gimmick.h"
+#include "gf/field/gf_gmk_locator.h"
 #include "gf/field/gf_gmk_locator_atlas.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
@@ -22,6 +23,7 @@
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gmk/gmk_base.h"
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
@@ -30,6 +32,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/vector.h"
 #include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/input/ui_input_layer.h"
@@ -886,6 +889,126 @@ bool GfMenuObjZoneMap::seqTexDraw() {
       unknown3124 = area.unknown011(position);
     }
   }
+  return true;
+}
+
+void GfMenuObjZoneMap::setupIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedArray<mm::mtl::FixedVector<u32, 256>, 12> &icons, GfMenuZoneMapList *, mm::Pnt<s16> origin, mm::Vec2 scale,
+                                      mm::Pnt<s16> center, bool isPlayer) {
+  const GfGmkLocatorAtlas &atlas = GfFieldGimmick::get()->m_gmkLocatorAtlas;
+  if (atlas.m_createInfo.unknown00 > 0) {
+    u32 count = atlas.unknown410.size();
+    for (u32 i = 0; i != count; i++) {
+      const GfGmkLocators &locators = atlas.unknown410[i];
+      for (const GfGmkLocator &locator : locators.unknown00) {
+        const gmk::AGmkBase *gimmick = locator.getBindedGmk();
+        if (gimmick == nullptr) {
+          continue;
+        }
+        gmk::GmkType type = gimmick->getGmkType();
+        u8 *bdat = gimmick->getBindedBdatFp();
+        int id = gimmick->m_createInfo.unknown18;
+        u32 iconType = 6;
+        u32 mapIconType = 0;
+        switch (type) {
+        case gmk::GMK_TYPE_LANDMARK:
+          switch (Bdat::getVal(bdat, "category", id).valueU8) {
+          case 0:
+          case 1:
+            break;
+          default:
+            mapIconType = 3;
+            break;
+          }
+          [[clang::fallthrough]];
+        case gmk::GMK_TYPE_MAP_JUMP:
+          iconType = mapIconType;
+          if (unknown28->m_groupMode) {
+            u16 group = Bdat::getVal(bdat, "menuGroup", id).valueU16;
+            if (group != unknown28->getContents(unknown28->getIndex(false)).unknown00) {
+              continue;
+            }
+          }
+          break;
+        case gmk::GMK_TYPE_COLLECTION:
+          break;
+        case gmk::GMK_TYPE_SALVAGE:
+          iconType = 11;
+          break;
+        case gmk::GMK_TYPE_KIZUNA_TALK:
+          iconType = 7;
+          break;
+        default:
+          if (!GfGmkLocator::isShop(*gimmick)) {
+            continue;
+          }
+          iconType = 8;
+          break;
+        }
+        u32 posNum = locator.getPosNum();
+        for (u32 j = 0; j < posNum; j++) {
+          const mm::Vec3 *position = locator.getPos(j);
+          mm::Vec2 offset(position->x - center.x, position->z - center.y);
+          offset = offset + offset;
+          mm::Vec2 ratio(scale);
+          mm::Pnt<s16> pos;
+          pos.x = static_cast<s16>(ratio.x * offset.x) + origin.x;
+          pos.y = origin.y + static_cast<s16>(ratio.y * offset.y);
+          setupIconTableSub(acc, icons[iconType], iconType, pos, scale);
+        }
+      }
+    }
+    u32 map = GfMenuReference::getReferenceWorldMapID();
+    for (u32 kind = 2; kind != 5; kind++) {
+      u32 iconType = kind == 2 ? 10 : 9;
+      const mm::mtl::Vector<GfMenuMapInfo::MiniIcon> *list;
+      if (GfMenuMapInfo::getMiniIconList(kind, &list) && list->size() != 0) {
+        for (u32 i = 0; i < list->size(); i++) {
+          const GfMenuMapInfo::MiniIcon &icon = (*list)[i];
+          if (icon.unknown04 == map) {
+            mm::Pnt<s16> pos;
+            f32 x = (icon.unknown10.x - center.x) * 2.0f;
+            pos.x = origin.x + static_cast<s16>(scale.x * x);
+            f32 y = (icon.unknown10.z - center.y) * 2.0f;
+            pos.y = origin.y + static_cast<s16>(scale.y * y);
+            setupIconTableSub(acc, icons[iconType], iconType, pos, scale);
+          }
+        }
+      }
+    }
+    if (isPlayer) {
+      const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+      mm::Pnt<s16> pos;
+      f32 x = (position.x - center.x) * 2.0f;
+      pos.x = origin.x + static_cast<s16>(scale.x * x);
+      f32 y = (position.z - center.y) * 2.0f;
+      pos.y = origin.y + static_cast<s16>(scale.y * y);
+      setupIconTableSub(acc, icons[1], 1, pos, scale);
+    }
+  }
+}
+
+bool GfMenuObjZoneMap::seqGimik() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  if (GfFieldGimmick::get()->m_gmkLocatorAtlas.m_createInfo.unknown00 <= 0 || !(nullptr == GfFieldGimmick::get()->m_gmkLocatorAtlas.unknown438)) {
+    return false;
+  }
+  setupIconTable(main, unknown0a0, unknown28, unknown3104, unknown3110, unknown3120, unknown3124);
+  for (u32 node = 0; node < 12; node++) {
+    for (u32 i = 0; i < unknown0a0[node].size(); i++) {
+      unknown98->addObject(unknown0a0[node][i]);
+    }
+  }
+  for (u32 i = 0; i < unknown58.size(); i++) {
+    for (u32 j = 0; j < unknown98->getSize(); j++) {
+      unknown58[i].unknown04 = -1;
+      if (unknown58[i].unknown00 == unknown98->getObject(j)) {
+        unknown58[i].unknown04 = j;
+        break;
+      }
+    }
+  }
+  unknown3100 = 1;
+  setDispIconNode(main, 1);
   return true;
 }
 

@@ -170,6 +170,30 @@ bool GmkRouteNavi::initAtRandom(InitResult &result) {
   return init(result, index, ratio);
 }
 
+bool GmkRouteNavi::init(InitResult &result, u32 index, f32 ratio) {
+  if (!isValid()) {
+    return false;
+  }
+  bool isReverse;
+  int pointIndex = validatePointIndex(isReverse, index);
+  if (isReverse) {
+    unknowna4 = true;
+  } else {
+    unknowna4 = false;
+  }
+  if (isRouteCurve(unknowna0)) {
+    if (!getPosDirOnCurve(result.position, result.direction, pointIndex, ratio)) {
+      return false;
+    }
+  } else if (!getPosDirOnLine(result.position, result.direction, pointIndex, ratio)) {
+    return false;
+  }
+  unknowna0 = validatePointIndex(unknowna4, pointIndex);
+  unknowna8 = static_cast<u32>(ratio * m_createInfo.unknown18) + 1;
+  unknown70 = &GmkRouteNavi::seqInit;
+  return true;
+}
+
 void GmkRouteNavi::seqInit(const UpdateInfo &info) {
   if (!isValid()) {
     return;

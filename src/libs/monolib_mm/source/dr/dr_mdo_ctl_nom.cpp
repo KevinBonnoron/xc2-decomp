@@ -1677,4 +1677,70 @@ void DrMdoSmlShadowObj::setNodeInfo(f32, const mm::Mat44 *matrices, int, const m
   }
 }
 
+void DrMdoCtlNom::nomRender(const MdsMdlTopHeader *top, DrResChkList *list) {
+  const MdsMdlInfoHeader *infos = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 alpha = unknowne0;
+  bool isFar = false;
+  if (postParm->unknown2c0) {
+    isFar = true;
+    if (unknowne4 < postParm->unknown2d0) {
+      isFar = false;
+    }
+  }
+  for (;;) {
+    const MdsMdlInfoHeader *info = &infos[list->unknown00];
+    u32 vanishIndex = 0;
+    if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
+      vanishIndex = m_drResMdoMeshObj->getParts(info->unknown16)->m_extVolumeFadeEffect;
+    }
+    bool isVanish = false;
+    if (getVanishEffectMax() > vanishIndex && getVanishEffectWrk(vanishIndex, 2)->unknowna4 > 0.0f) {
+      isVanish = true;
+    }
+    bool isRender = true;
+    if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_23) {
+      if (!isFar) {
+        isRender = false;
+      } else {
+        f32 ratio = m_drResMdoAlpTbl->unknown004(info->unknown20);
+        if (isVanish || ratio < 1.0f) {
+          isRender = false;
+        }
+      }
+    }
+    if (isRender) {
+      bool isAlpha = false;
+      if (unknownf4 == 0) {
+        isAlpha = m_drResMdoAlpTbl->unknown006(info->unknown20);
+      }
+      if (isVanish) {
+        unknownf8 |= unknown028_23;
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
+        DrResMdoMeshParts *parts = m_drResMdoMeshObj->getParts(info->unknown16);
+        if (!(parts->unknown28 & DrResMdoMeshParts::FLAG_UNKNOWN_0)) {
+          partsDefRender(info, 0, parts->m_extVolumeFadeEffect, isAlpha);
+        } else {
+          s16 savedPass = unknownf2;
+          unknownf2 = 2;
+          partsDefRender(info, parts->unknown38, parts->m_extVolumeFadeEffect, isAlpha);
+          unknownf2 = savedPass;
+        }
+      } else {
+        partsDefRender(info, 0, 0, isAlpha);
+      }
+      if (isVanish) {
+        unknownf8 &= ~unknown028_23;
+      }
+    }
+    u32 next = list->unknown02;
+    if (next == 0) {
+      break;
+    }
+    list = &unknown198[next - 1];
+  }
+  unknowne0 = alpha;
+}
+
 } // namespace ml
