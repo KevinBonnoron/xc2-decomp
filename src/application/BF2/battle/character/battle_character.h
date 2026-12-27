@@ -113,6 +113,7 @@ public:
   };
 
   enum ATTACK_POSITION : u8 {
+    ATTACK_POSITION_UNKNOWN_0 = 0, // Inferred role: no accuracy bonus; original name unknown.
     ATTACK_POSITION_UNKNOWN_3 = 3, // Inferred role: back of the target; original name unknown.
   };
 
@@ -241,31 +242,31 @@ public:
       memset(&unknown0c, 0, sizeof(*this) - offsetof(unknown043, unknown0c));
     }
 
-    u32 unknown00;      // Inferred role: damage; original member name unknown.
-    u32 unknown04;      // Inferred role: damage blocked by the armor; original member name unknown.
-    u32 unknown08;      // Inferred role: damage over the lowest HP; original member name unknown.
-    u8 unknown0c;       // Inferred role: attribute; original member name unknown.
-    u8 unknown0d;       // Inferred role: kind of direct damage; original member name unknown.
-    u8 unknown0e;       // Inferred role: effect type of the hit; original member name unknown.
-    u8 unknown0f_0 : 1; // Inferred role: the arts targets the own side; original member name unknown.
-    u8 unknown0f_1 : 1; // Inferred role: status damage; original member name unknown.
-    u8 unknown0f_2 : 1; // Role and original member name unknown.
-    u8 unknown0f_3 : 1; // Role and original member name unknown.
-    u8 unknown0f_4 : 1; // Inferred role: fixed damage, set when the hit fails; original member name unknown.
-    u8 unknown0f_5 : 1; // Inferred role: missed; original member name unknown.
-    u8 unknown0f_6 : 1; // Inferred role: perfect avoid; original member name unknown.
-    u8 unknown0f_7 : 1; // Inferred role: guarded; original member name unknown.
-    u8 unknown10_0 : 1; // Inferred role: critical; original member name unknown.
-    u8 unknown10_1 : 1; // Inferred role: weak attribute; original member name unknown.
-    u8 unknown10_2 : 1; // Inferred role: overwrites the damage; original member name unknown.
-    u8 unknown10_3 : 1; // Role and original member name unknown.
-    u8 unknown10_4 : 1; // Inferred role: absorbed; original member name unknown.
-    u8 unknown10_5 : 1; // Role and original member name unknown.
-    u8 unknown10_6 : 1; // Inferred role: kills; original member name unknown.
-    u8 unknown10_7 : 1; // Inferred role: ignores the armor; original member name unknown.
-    u8 unknown11_0 : 1; // Role and original member name unknown.
-    u8 unknown11_1 : 1; // Role and original member name unknown.
-    u8 unknown11_2 : 1; // Inferred role: damage avoided; original member name unknown.
+    u32 unknown00;        // Inferred role: damage; original member name unknown.
+    u32 unknown04;        // Inferred role: damage blocked by the armor; original member name unknown.
+    u32 unknown08;        // Inferred role: damage over the lowest HP; original member name unknown.
+    u8 unknown0c;         // Inferred role: attribute; original member name unknown.
+    u8 unknown0d;         // Inferred role: kind of direct damage; original member name unknown.
+    u8 unknown0e;         // Inferred role: effect type of the hit; original member name unknown.
+    u8 unknown0f_0 : 1;   // Inferred role: the arts targets the own side; original member name unknown.
+    u8 unknown0f_1 : 1;   // Inferred role: status damage; original member name unknown.
+    u8 unknown0f_2 : 1;   // Role and original member name unknown.
+    u8 unknown0f_3 : 1;   // Role and original member name unknown.
+    bool unknown0f_4 : 1; // Inferred role: fixed damage, set when the hit fails; original member name unknown.
+    u8 unknown0f_5 : 1;   // Inferred role: missed; original member name unknown.
+    u8 unknown0f_6 : 1;   // Inferred role: perfect avoid; original member name unknown.
+    u8 unknown0f_7 : 1;   // Inferred role: guarded; original member name unknown.
+    u8 unknown10_0 : 1;   // Inferred role: critical; original member name unknown.
+    u8 unknown10_1 : 1;   // Inferred role: weak attribute; original member name unknown.
+    u8 unknown10_2 : 1;   // Inferred role: overwrites the damage; original member name unknown.
+    u8 unknown10_3 : 1;   // Role and original member name unknown.
+    u8 unknown10_4 : 1;   // Inferred role: absorbed; original member name unknown.
+    u8 unknown10_5 : 1;   // Role and original member name unknown.
+    u8 unknown10_6 : 1;   // Inferred role: kills; original member name unknown.
+    u8 unknown10_7 : 1;   // Inferred role: ignores the armor; original member name unknown.
+    u8 unknown11_0 : 1;   // Role and original member name unknown.
+    bool unknown11_1 : 1; // Role and original member name unknown.
+    u8 unknown11_2 : 1;   // Inferred role: damage avoided; original member name unknown.
     u8 : 5;
     u8 unknown12; // Role and original member name unknown.
     u8 unknown13; // Role and original member name unknown.
@@ -324,7 +325,7 @@ public:
     const ARTS_DATA *unknown10;      // Inferred role: arts; original member name unknown.
     int unknown18;                   // Inferred role: attribute; original member name unknown.
     int unknown1c;                   // Inferred role: attack position; original member name unknown.
-    bool unknown20;                  // Inferred role: overwrites the damage, output; original member name unknown.
+    u8 unknown20;                    // Inferred role: overwrites the damage, output; original member name unknown.
   };
 
   // Parameters of GetDefenseEnhanceRate. Name from its symbol; layout evidence: CalcDamage (0x710004e428).
@@ -475,7 +476,7 @@ public:
   void FluctuateTrust(int type, int level);
   void IsKakuseiEffect(bool &isEnable, bool &isKakusei) const;
   bool IsGuardReflect(int guard);
-  int IsEnableGuard(ATTACK_POSITION position) const;
+  bool IsEnableGuard(ATTACK_POSITION position) const;
   bool StartBladeSupport(int support);
   void PostManagerUpdate(const fw::UpdateInfo &updateInfo);
   void UpdateHateRingData();
@@ -686,7 +687,7 @@ public:
   void HealFriendByRate(u32 value, f32 rate, int, BattleCharacter *healer);
   void HealFriendHpRate(f32 rate, int, BattleCharacter *healer);
   void ReviveHeal(BattleCharacter *reviver);
-  int IsEnableBladeGuard() const;
+  bool IsEnableBladeGuard() const;
   bool IsEnableCancelReaction() const;
   void AddPartyGauge(f32 value);
   void FluctuatePartyGauge(int);

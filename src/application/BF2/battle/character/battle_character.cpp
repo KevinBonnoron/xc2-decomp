@@ -3043,24 +3043,24 @@ void BattleCharacter::HealFriendHpRate(f32 rate, int type, BattleCharacter *heal
   }
 }
 
-int BattleCharacter::IsEnableBladeGuard() const {
+bool BattleCharacter::IsEnableBladeGuard() const {
   const BattleCharacter *character = this;
   const CharacterParameter *buddy;
   while ((buddy = character->GetCharacterParameterConst(true)) != nullptr && !buddy->m_invalidTarget && buddy->unknown10 != gf::unknown020) {
     character = CharacterManager::get()->GetCharacterConst(buddy->unknown10);
     if (character == nullptr) {
-      return 0;
+      return false;
     }
   }
   const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
   if (parameter == nullptr || !parameter->m_invalidTarget || parameter->unknown1c < 0) {
-    return 0;
+    return false;
   }
-  const GROUP_DATA &group = DataManager::get()->unknown10758[parameter->unknown1c];
-  if (!group.unknown105_5) {
-    return 0;
+  const GROUP_DATA *group = character->GetGroupDataConst();
+  if (group == nullptr) {
+    return false;
   }
-  return group.unknown105_0;
+  return group->unknown105_0;
 }
 
 bool BattleCharacter::IsEnableCancelReaction() const {
@@ -6597,6 +6597,546 @@ void BattleCharacter::SetOneShotRimBloom(int id) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: hits added by the weight of a hit. User: BattleCharacter::CalcDamage (0x710004e428).
+// Tried without it, in the caller (8 forms: if and else chains, switch, one joined condition, with and without the count local): the `weight > 0.0f` test which the game keeps is dropped, or the
+// branches differ.
+static inline u32 getHitWeightBonus(const CharacterParameter *parameter, int avoid, f32 weight) {
+  if (avoid != 16) {
+    return 0;
+  }
+  u32 num = 0;
+  u32 count = parameter->unknown50;
+  if (weight > 0.0f && count != 0) {
+    f32 value = weight * count;
+    num = value;
+    f32 rest = value - num;
+    if (rest > 0.0f) {
+      num += ml::mtRandf1() <= rest;
+    }
+  }
+  return num;
+}
+
+BattleCharacter::unknown043 BattleCharacter::CalcDamage(gf::GF_OBJ_HANDLE *handle, ATTACK_POSITION position, const ARTS_SLOT_DATA &slot, const ARTS_DATA &data, int hit, u32 attack, int count,
+                                                        bool isArtsPermit) {
+  unknown043 result;
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  CharacterParameter::unknown008 kind = parameter->unknown5a7Data;
+  BattleCharacter *target = CharacterManager::get()->GetCharacterConst(handle);
+  const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+  int fightCombo = targetParameter->GetFightComboDataConst()->unknown00;
+  int targetAvoid = targetParameter->unknown5a7Data.m_perfectAvoid;
+  if (data.unknown03_5 >= 1 && data.unknown03_5 <= 3) {
+    result.unknown0f_0 = true;
+  }
+
+  const ARTS_DATA::LEVEL_DATA &level = data.unknown90[slot.unknown02_5 - 1];
+  bool isEnableKakusei;
+  bool isKakusei;
+  IsKakuseiEffect(isEnableKakusei, isKakusei);
+  bool isEnableTargetKakusei;
+  bool isTargetKakusei;
+  target->IsKakuseiEffect(isEnableTargetKakusei, isTargetKakusei);
+  bool isJust = BattleGlobal::get()->IsJustDistanceAttack(attack);
+
+  int artsType = data.unknown03_0;
+  u32 damage = 0;
+  switch (data.unknown03_0) {
+  case ARTS_DATA::ARTS_TYPE_HEAL: {
+    u32 stat = parameter->GetEtherPower();
+    f32 power = stat;
+    power = (power + GetWeaponAttack(isJust, false)) * (level.unknown00 * 0.01f);
+    power = slot.unknown08 * power;
+    f32 rate;
+    {
+      HEALER_ENHANCE_PARAM param;
+      param.unknown00 = target;
+      param.unknown08 = data.unknown2d_0;
+      rate = GetHealerEnhanceRate(param) + 1.0f;
+    }
+    {
+      HEAL_TARGET_ENHANCE_PARAM param;
+      param.unknown08 = false;
+      param.unknown00 = this;
+      rate += target->GetHealTargetEnhanceRate(param);
+    }
+    power *= rate;
+    power += ml::mtRandf1(power * 0.04f + 2.0f);
+    if (isEnableKakusei || unknown056(GetCriticalRate(data, -1) * 0.5f)) {
+      power *= GetCriticalDamageRate(true);
+      result.unknown10_0 = true;
+    }
+    damage = mm::clamp<u32>(power, 1, 999999);
+    result.unknown0f_1 = true;
+    break;
+  }
+  case 1:
+  case 2: {
+    int dataType = data.unknown02_6;
+    bool isNull = false;
+    if (!m_player) {
+      int effect = DataManager::get()->unknown132a3;
+      if ((effect == 1 && data.unknown2e_4) || (effect == 5 && data.unknown2e_3)) {
+        isNull = true;
+        DispElementalEffectUI(effect);
+      }
+    } else if (!target->m_battle) {
+      isNull = gf::GfObjUtil::testInvincible(target->unknown118);
+    }
+
+    bool isHit;
+    if (isNull) {
+      isHit = false;
+    } else if (fightCombo == 2 || fightCombo == 3 || (isArtsPermit && BattleGlobal::get()->IsPermitArts(attack))) {
+      isHit = true;
+    } else if (m_player && ChainAttackManager::get()->IsProc(true)) {
+      isHit = true;
+    } else {
+      bool isAvoid = target->unknown10e8 > 0.0f;
+      if (!isAvoid) {
+        int avoid = unknown002(target)->unknown5a7Data.m_perfectAvoid;
+        isAvoid = avoid != 0 && ((1 << avoid) & 0xc4) != 0;
+      }
+      if (isAvoid) {
+        result.unknown0f_6 = true;
+        isHit = false;
+      } else if (target->CheckRandSatisfyEnhanceCondition(283, 0, 0.0f, nullptr) || (data.unknown2d_4 && target->CheckRandSatisfyEnhanceCondition(334, 0, 0.0f, nullptr))) {
+        result.unknown0f_5 = true;
+        isHit = false;
+      } else if (CheckRandSatisfyEnhanceCondition(283, 0, 0.0f, nullptr)) {
+        isHit = true;
+      } else {
+        u32 dex = parameter->GetDEX();
+        f32 accuracy = dex;
+        switch (position) {
+        case ATTACK_POSITION_UNKNOWN_0:
+          break;
+        case ATTACK_POSITION_UNKNOWN_3:
+          accuracy *= 1.25f;
+          break;
+        default:
+          accuracy *= 1.1f;
+          break;
+        }
+        if (parameter->IsPlayerParameter()) {
+          int level = parameter->GetLevel();
+          int targetLevel = targetParameter->GetLevel();
+          if (level > targetLevel) {
+            int diff = level - targetLevel;
+            u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_LV_REV);
+            int top = Bdat::getIdTop(bdat);
+            int max = top + static_cast<int>(Bdat::getIdCount(bdat)) - 1;
+            int id = mm::clamp<int>(diff + top - 1, top, max);
+            u32 revision = static_cast<u16>(Bdat::getValCheck(bdat, "HitRevLow", id, 2));
+            f32 rate = revision * 0.01f;
+            accuracy *= rate;
+          }
+        }
+        if (IsDriver() && parameter->IsBuff(2)) {
+          accuracy *= parameter->GetBuffEffect(2) * 0.01f + 1.0f;
+        }
+        accuracy *= data.unknown2b * 0.01f + 1.0f;
+        if (BattleGlobal::get()->unknown65e1_4 && m_player) {
+          int id = unknowncc8;
+          if (IsDriver()) {
+            if (id == 1) {
+              const BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+              if (blade != nullptr) {
+                id = blade->unknowncc8;
+              }
+            } else {
+              id = 0;
+            }
+          }
+          if (id == KAKUSEI_BDAT_ID_UNKNOWN_3EA) {
+            accuracy *= BtlSystemBalanceAccess::get()->unknown32 * 0.01f;
+          }
+        }
+        u32 agi = targetParameter->GetAGI();
+        f32 evasion = agi;
+        if (target->m_player) {
+          evasion = targetParameter->unknown5df_1 ? evasion : evasion * 0.88f;
+          if (BattleGlobal::get()->unknown65e1_4 && target->IsDriver() && target->unknowncc8 == 1) {
+            const BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(targetParameter->unknown10);
+            if (blade != nullptr && blade->unknowncc8 == KAKUSEI_BDAT_ID_UNKNOWN_3EA) {
+              evasion *= BtlSystemBalanceAccess::get()->unknown32 * 0.01f;
+            }
+          }
+        }
+        f32 rate = 1.0f;
+        if (!(evasion <= 0.0f)) {
+          rate = BtlSystemBalanceAccess::get()->unknown14 * (accuracy / evasion);
+        }
+        HIT_ENHANCE_PARAM hitParam;
+        hitParam.unknown00 = target;
+        rate += GetHitEnhanceRate(hitParam);
+        AVOID_ENHANCE_PARAM avoidParam;
+        avoidParam.unknown00 = this;
+        rate -= target->GetAvoidEnhanceRate(avoidParam);
+        if (isEnableKakusei) {
+          rate = rate * 1.5f < (rate + 1.0f) * 0.5f ? rate * 1.5f : (rate + 1.0f) * 0.5f;
+        }
+        if (isEnableTargetKakusei) {
+          rate = rate * 0.5f > rate * 1.5f - 0.5f ? rate * 0.5f : rate * 1.5f - 0.5f;
+        }
+        rate = mm::clamp<f32>(rate, 0.0f, BtlSystemBalanceAccess::get()->unknown18);
+        int isSuccess = ml::mtRandf1() <= rate;
+        if (isSuccess) {
+          if (targetParameter->UsePerfectAvoid()) {
+            result.unknown0f_6 = true;
+            isSuccess = false;
+          }
+        } else {
+          SetBladeSupportCondition(1);
+        }
+        result.unknown0f_5 = !isSuccess;
+        isHit = isSuccess;
+      }
+    }
+    result.unknown0f_4 = !isHit;
+    if (!isHit) {
+      break;
+    }
+
+    bool isPhysical = artsType == 1;
+    int attr = GetArtsAttr(data, attack);
+    u32 stat = isPhysical ? parameter->GetSTR() : parameter->GetEtherPower();
+    f32 value = stat;
+    f32 weapon = GetWeaponAttack(isJust, false);
+    value = m_player ? value + weapon : value * weapon;
+    f32 power = slot.unknown08 * value * (level.unknown00 * 0.01f);
+    if (!(SatisfyEnhanceCondition(303, 0, 0.0f, nullptr, true) > 0.0f)) {
+      f32 pierce = data.unknown2d_1 ? 1.0f : 0.0f;
+      pierce += SatisfyEnhanceCondition(305, 0, 0.0f, nullptr, true);
+      pierce -= target->SatisfyEnhanceCondition(159, 0, 0.0f, nullptr, true);
+      if (!(pierce > 0.0f && ml::mtRandf1() <= pierce)) {
+        int armor;
+        if (target->m_player) {
+          armor = isPhysical ? targetParameter->GetPArmor() : targetParameter->GetEArmor();
+        } else {
+          armor = isPhysical ? targetParameter->GetResistPowerAttack() : targetParameter->GetResistEtherAttack();
+        }
+        f32 defense = armor * 0.01f;
+        defense += target->SatisfyEnhanceCondition(282, 0, 0.0f, nullptr, true);
+        if (CheckRandSatisfyEnhanceCondition(306, 0, 0.0f, nullptr)) {
+          defense = -defense;
+        }
+        power *= fmaxf(1.0f - defense, 0.0f);
+      }
+    }
+
+    int effectType = 0;
+    if (data.unknown19_3 != 0) {
+      effectType = Bdat::getArrayValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_HIT_EFFECT), "type", data.unknown19_3, hit, 1).valueU8;
+    }
+    if (effectType == 0) {
+      effectType = parameter->unknownb0Data.unknownb4Data.unknownbb_5;
+    }
+    result.unknown0e = effectType;
+
+    if (!isPhysical) {
+      if (DataManager::get()->IsSpecialEffects(!m_player)) {
+        power *= 5.0f;
+      }
+      if (DataManager::get()->IsSpecialEffects(!target->m_player)) {
+        power *= 0.2f;
+      }
+      if (targetAvoid == 13) {
+        power *= 0.5f;
+      }
+    }
+
+    bool isOverwrite;
+    {
+      bool isDamageOverwrite;
+      power *= BattleGlobal::get()->GetDamageRate(attack, &isDamageOverwrite);
+      isOverwrite = isDamageOverwrite;
+    }
+
+    bool isGuard = false;
+    bool isPerfectGuard = false;
+    switch (targetAvoid) {
+    case 3:
+      isGuard = true;
+      break;
+    case 4:
+      isGuard = true;
+      isPerfectGuard = true;
+      break;
+    default:
+      if (target->IsEnableGuard(position) && !target->IsNoDamage(false)) {
+        f32 guardRate = target->GetGuardRate();
+        if (guardRate > 0.0f && ml::mtRandf1() <= guardRate) {
+          if (target->IsDriver()) {
+            gf::GF_OBJ_HANDLE *driver = targetParameter->unknown10;
+            BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(driver);
+            if (blade != nullptr) {
+              blade->RegisterBladeGuardCommand();
+            }
+          }
+          isGuard = true;
+        }
+      }
+      break;
+    }
+    if (isGuard && CheckRandSatisfyEnhanceCondition(57, 0, 0.0f, nullptr)) {
+      isGuard = false;
+    }
+
+    bool isGuarded = false;
+    bool isAbsorb = false;
+    u32 minDamage = 1;
+    if (isGuard) {
+      f32 guardDamageRate = isPerfectGuard ? 0.0f : target->GetGuardDamageRate(attr);
+      if (guardDamageRate > 0.0f) {
+        power *= guardDamageRate;
+      } else if (guardDamageRate == 0.0f) {
+        power = 0.0f;
+        minDamage = 0;
+      } else {
+        power *= -guardDamageRate;
+        isAbsorb = true;
+      }
+      isGuarded = true;
+    }
+    result.unknown0f_7 = isGuarded;
+    result.unknown0c = attr;
+
+    f32 attrRate = 1.0f;
+    int targetAttr = targetParameter->GetAttribute();
+    if (targetAttr != 0) {
+      bool isWeak = (isKakusei && data.unknown2d_0) || (targetAttr != attr && (targetParameter->GetWeakAttributeFlag() & (1 << attr)) != 0);
+      if (!isWeak) {
+        if (targetAttr == attr) {
+          attrRate = BtlSystemBalanceAccess::get()->unknown0c;
+        }
+      } else {
+        attrRate = BtlSystemBalanceAccess::get()->unknown08;
+        attrRate += parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_7, nullptr);
+        attrRate += SatisfyEnhanceCondition(340, 0, 0.0f, nullptr, true);
+        attrRate += target->SatisfyEnhanceCondition(341, 0, 0.0f, nullptr, true);
+        result.unknown10_1 = true;
+      }
+    }
+    power *= attrRate;
+
+    if (!isKakusei && (unknown002(target)->unknown59e & (1 << attr)) != 0) {
+      power *= BtlSystemBalanceAccess::get()->unknown10;
+    }
+    if (fightCombo != 0) {
+      power *= fightCombo == 4 ? 1.0f : targetParameter->GetFightComboDataConst()->unknown02 * 0.01f;
+    }
+
+    u8 *classBdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_CLASS);
+    int charClass = parameter->GetClass();
+    if (charClass != 0) {
+      u32 revision = static_cast<u8>(Bdat::getValCheck(classBdat, "DamageUP", charClass, 1));
+      if (revision != 0) {
+        power *= revision * 0.01f + 1.0f;
+      }
+    }
+    int targetClass = targetParameter->GetClass();
+    if (targetClass != 0) {
+      u32 revision = static_cast<u8>(Bdat::getValCheck(classBdat, "DamageDown", targetClass, 1));
+      if (revision != 0) {
+        power *= fmaxf(1.0f - revision * 0.01f, 0.0f);
+      }
+    }
+
+    {
+      DAMAGE_ENHANCE_PARAM param;
+      param.unknown00 = target;
+      param.unknown08 = &slot;
+      param.unknown10 = &data;
+      param.unknown18 = attr;
+      param.unknown1c = position;
+      power *= GetDamageEnhanceRate(param);
+      isOverwrite = param.unknown20 || isOverwrite;
+    }
+    {
+      DEFENSE_ENHANCE_PARAM param;
+      param.unknown00 = this;
+      param.unknown08 = attr;
+      param.unknown0c = position;
+      param.unknown10 = isPhysical;
+      power *= target->GetDefenseEnhanceRate(param);
+    }
+
+    const GROUP_DATA *group = GetGroupDataConst();
+    if (group != nullptr) {
+      power *= group->unknownf4;
+    }
+    const GROUP_DATA *targetGroup = target->GetGroupDataConst();
+    if (targetGroup != nullptr) {
+      power *= targetGroup->unknownf8;
+    }
+
+    if (!target->m_battle) {
+      if (position == ATTACK_POSITION_UNKNOWN_3 && !unknown1106_5) {
+        power *= SatisfyEnhanceCondition(51, 0, 0.0f, nullptr, true) + 1.5f;
+        if (unknown1124.unknown07_1) {
+          isOverwrite = true;
+        }
+      } else if (target->IsPlayer()) {
+        power *= 1.25f;
+      }
+    }
+
+    if (parameter->IsLevelDiffDamageCorrect() && targetParameter->IsPlayerParameter()) {
+      int level = parameter->GetLevel();
+      int targetLevel = targetParameter->GetLevel();
+      if (level != targetLevel) {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_LV_REV);
+        int top = Bdat::getIdTop(bdat);
+        int max = top + static_cast<int>(Bdat::getIdCount(bdat)) - 1;
+        int diff = level > targetLevel ? level - targetLevel : targetLevel - level;
+        int id = mm::clamp<int>(diff + top - 1, top, max);
+        int revision;
+        if (level > targetLevel) {
+          revision = static_cast<u16>(Bdat::getValCheck(bdat, "DamageRevHigh", id, 2));
+        } else {
+          revision = static_cast<u16>(Bdat::getValCheck(bdat, "DamageRevLow", id, 2));
+        }
+        power *= revision * 0.01f;
+      }
+    }
+
+    int stage = GetKizunaStage(nullptr);
+    switch (dataType) {
+    case ARTS_DATA::DATA_TYPE_DRIVER:
+      if (stage == 0) {
+        power *= 0.5f;
+      }
+      break;
+    case ARTS_DATA::DATA_TYPE_BLADE: {
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_KIZUNA);
+      u32 revision = static_cast<u16>(Bdat::getValCheck(bdat, "BArtsDamageRev", Misc::CovertKizunaStageToID(stage), 2));
+      power *= revision * 0.01f;
+      break;
+    }
+    }
+    if (target->GetKizunaStage(nullptr) == 0) {
+      power *= 1.5f;
+    }
+    bool isBladeArts = dataType == ARTS_DATA::DATA_TYPE_BLADE || dataType == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL;
+    if (isBladeArts) {
+      int rank = GetTrustRank(-1);
+      if (rank != 0) {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_FLD_IDEA_TABLE);
+        int revision = static_cast<s16>(Bdat::getValCheck(bdat, "BladeArtsRev", rank, 5));
+        power *= revision * 0.01f;
+      }
+    }
+
+    if (m_player && static_cast<u32>(attr - 1) < 8) {
+      static const int IDEA_TYPES[] = {0, 0, 1, 2, 2, 1, 3, 3};
+      int ideaType = IDEA_TYPES[attr - 1];
+      int idea = parameter->GetIdeaLevel(ideaType);
+      if (idea != 0) {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BLD_IDEA);
+        u32 revision = static_cast<u16>(Bdat::getValCheck(bdat, "AtrDamRev", idea, 2));
+        if (revision != 0) {
+          power *= revision * 0.01f;
+        }
+      }
+    }
+    if (!target->m_player) {
+      power *= ChainAttackManager::get()->GetDamageRate();
+    }
+
+    f32 weight = data.GetHitWeightRate(hit);
+    u32 bonus;
+    if (weight <= 0.0f) {
+      minDamage = 0;
+      bonus = 0;
+    } else {
+      bonus = getHitWeightBonus(parameter, kind.m_perfectAvoid, weight);
+    }
+    power *= weight;
+
+    if (!isGuarded) {
+      if (isEnableKakusei || unknown056(GetCriticalRate(data, stage))) {
+        power *= GetCriticalDamageRate(false);
+        result.unknown10_0 = true;
+      } else if (!data.unknown2d_0) {
+        SetBladeSupportCondition(0);
+      }
+    }
+
+    if (isPhysical) {
+      power *= target->SatisfyEnhanceCondition(338, 0, 0.0f, nullptr, true) + 1.0f;
+    } else {
+      power *= 1.0f - target->SatisfyEnhanceCondition(337, 0, 0.0f, nullptr, true);
+      power *= target->SatisfyEnhanceCondition(339, 0, 0.0f, nullptr, true) + 1.0f;
+    }
+    u32 powerValue = power;
+    damage = mm::clamp<u32>(powerValue + bonus, minDamage, 999999);
+
+    if (!isAbsorb && damage != 0 && targetAvoid == 17) {
+      isAbsorb = true;
+    }
+    if (isAbsorb) {
+      result.unknown0f_1 = true;
+      result.unknown10_4 = true;
+      isOverwrite = false;
+    } else {
+      bool isKill = false;
+      const CharacterParameter *enemy = target->GetCharacterParameterConst(true);
+      if (enemy == nullptr || !enemy->IsBossOrNamed()) {
+        s8 family = targetParameter->unknown5a7Data.unknown5a8_4;
+        if (family != -1) {
+          isKill = CheckRandSatisfyEnhanceCondition(family + 29, 0, 0.0f, nullptr);
+        }
+        if (!isKill && isBladeArts) {
+          f32 hpRate = targetParameter->GetHPRate();
+          int last;
+          if (hpRate >= 1.0f) {
+            last = 265;
+          } else {
+            last = 274 - static_cast<int>(hpRate * 10.0f);
+          }
+          f32 total = 0.0f;
+          int name = 0;
+          bool flag = false;
+          for (int enhance = 265; enhance <= last; enhance++) {
+            CharacterParameter::ENHANCE_DATA effect;
+            if (parameter->GetEnhanceEffect(effect, enhance)) {
+              total += effect.unknown00;
+              if (effect.unknown06 != 0) {
+                name = effect.unknown06;
+                flag = effect.unknown07_0;
+              }
+            }
+          }
+          if (total > 0.0f && ml::mtRandf1() <= total) {
+            isKill = true;
+            DispEnhanceNameDirect(name, flag);
+          }
+        }
+        if (!isKill) {
+          isKill = CheckRandSatisfyEnhanceCondition(287, 0, 0.0f, nullptr);
+        }
+      }
+      result.unknown10_6 = isKill;
+    }
+    result.unknown10_2 = isOverwrite;
+    break;
+  }
+  case 12:
+    result.unknown10_6 = true;
+    break;
+  }
+
+  if (count >= 2 && damage != 0 && SatisfyEnhanceCondition(358, 0, 0.0f, nullptr, true) > 0.0f) {
+    damage = mm::max<u32>(1, damage / static_cast<f32>(count));
+  }
+  result.unknown00 = damage;
+  result.unknown11_1 = BattleGlobal::get()->unknown65de_0;
+  result.unknown11_1 = !result.unknown11_1;
+  return result;
+}
+
 void BattleCharacter::DecideDamage(NOTIFY_DAMAGE_DATA &data, NOTIFY_DAMAGE_RET &ret) {
   CharacterParameter *parameter = GetCharacterParameter(true);
   u32 damage = data.unknown28.unknown00;
@@ -6914,7 +7454,7 @@ f32 BattleCharacter::GetAvoidEnhanceRate(AVOID_ENHANCE_PARAM &) const {
   return total;
 }
 
-int BattleCharacter::IsEnableGuard(ATTACK_POSITION position) const {
+bool BattleCharacter::IsEnableGuard(ATTACK_POSITION position) const {
   if (!m_battle) {
     return false;
   }
