@@ -15,7 +15,7 @@ class CGLibManager : public mm::mtl::PtrSingleton<CGLibManager>, public CGLibDev
 public:
   CGLibManager();
   ~CGLibManager();
-  void deviceInit();
+  bool deviceInit();
   bool deviceRelease();
   void begin();
   void end();

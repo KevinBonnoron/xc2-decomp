@@ -9,7 +9,9 @@ namespace mm {
 struct alignas(16) Vec4 {
   static const Vec4 zero;  // Name from the game symbol _ZN2mm4Vec44zeroE; also in torna and xc1de.
   static const Vec4 unit;  // Name from the game symbol _ZN2mm4Vec44unitE; also in torna and xc1de.
+  static const Vec4 unitX; // Name from the game symbol _ZN2mm4Vec45unitXE.
   static const Vec4 unitY; // Name from the game symbol _ZN2mm4Vec45unitYE; also in torna.
+  static const Vec4 unitZ; // Name from the game symbol _ZN2mm4Vec45unitZE.
 
   Vec4() {}
   Vec4(f32 x, f32 y, f32 z, f32 w) : x(x), y(y), z(z), w(w) {}
