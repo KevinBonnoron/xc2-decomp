@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stddef.h>
+
 #include "anm/anm_array-inl.h"
 #include "types.h"
 
@@ -17,6 +19,11 @@ struct unknown014 : ResSoundTriggerInfo {
   u8 _44[0x50 - 0x44];
 };
 
+// unknown014 is not standard layout, so its sizes stand for the offset of unknown40.
+static_assert(offsetof(ResSoundTriggerInfo, unknown00) == 0x00, "");
+static_assert(sizeof(ResSoundTriggerInfo) == 0x40, "");
+static_assert(sizeof(unknown014) == 0x50, "");
+
 class SoundResTriggerImporter {
 public:
   // Inferred role: sound triggers of one animation set, from the loop of GfExtendPacking::registerSoundTrigger over three arrays; original type name unknown.
@@ -30,5 +37,9 @@ public:
 
   static unknown001 *importBinary(void *data);
 };
+
+static_assert(offsetof(SoundResTriggerImporter::unknown001, unknown00) == 0x00, "");
+static_assert(offsetof(SoundResTriggerImporter::unknown001, unknown10) == 0x10, "");
+static_assert(offsetof(SoundResTriggerImporter::unknown001, unknown20) == 0x20, "");
 
 } // namespace fw

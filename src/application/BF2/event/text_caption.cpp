@@ -1,6 +1,6 @@
 #include "event/text_caption.h"
 
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/menu/object/gf_menu_obj_event_subtitle.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"

@@ -3,15 +3,71 @@
 #include <algorithm>
 
 #include "anm/anm_animation.h"
+#include "anm/anm_array-inl.h"
 #include "anm/anm_binding.h"
+#include "anm/anm_factory.h"
 #include "anm/anm_reference_object.h"
 #include "anm/anm_res_resolver.h"
+#include "anm/anm_util.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_math.h"
 
 namespace anm {
 
+class MirrorMapper;
+class SimpleMapper;
+
 ResClipData::ResClipData() : unknown00(nullptr), m_pBinding(nullptr), unknown10(0.0f), unknown14(0.0f), unknowne0(false) {}
+
+void ResClipData::setup(const ResClipInfo &info, const ResResolver &resolver, mm::mtl::IAllocator &allocator) {
+#line 42
+  MM_ASSERT(m_pBinding == nullptr);
+  unknown00 = &info;
+  m_pBinding = resolver.importBinding(info.unknown00, info.unknown08);
+  if (m_pBinding != nullptr) {
+    if (info.unknown0c & 8) {
+      const SimpleMapper *mapper = resolver.getSimpleMapper();
+      if (mapper != nullptr) {
+        m_pBinding = Factory::createRetargetAnimation(m_pBinding, mapper, &allocator);
+      }
+    }
+    if (info.unknown0c & 1) {
+      const MirrorMapper *mapper = resolver.getMirrorMapper();
+      if (mapper != nullptr) {
+        m_pBinding = Factory::createMirrorAnimation(m_pBinding, mapper, &allocator);
+      }
+    }
+  }
+  if (m_pBinding == nullptr) {
+    m_pBinding = Factory::createReferencePoseAnimation(resolver.getSkekelton(), &allocator);
+  }
+  if (m_pBinding != nullptr && info.unknown18 < 0.0f) {
+    unknown10 = Util::getPlayBackTime(*m_pBinding);
+  } else {
+    unknown10 = info.unknown18;
+  }
+  if (m_pBinding != nullptr && info.unknown1c < 0.0f) {
+    unknown14 = Util::getPlayBackTime(*m_pBinding) - unknown10;
+  } else {
+    unknown14 = info.unknown1c - unknown10;
+  }
+  for (u32 i = 0; i < unknown18.size(); i++) {
+    unknown18[i].setAllocator(&allocator);
+  }
+  if (m_pBinding != nullptr) {
+    const Animation *pAnimation = m_pBinding->m_pAnimation;
+    unknown18[0].reserve(pAnimation->unknown30.size());
+    for (u32 i = 0; i < pAnimation->unknown30.size(); i++) {
+      const Annotetion &annotation = pAnimation->unknown30[i];
+      AsmKeyframeAnnotation keyframe;
+      keyframe.unknown00 = annotation.unknown00 * m_pBinding->m_pAnimation->unknown28;
+      keyframe.unknown08.unknown00 = annotation.unknown08;
+      keyframe.unknown08.unknown08 = 1;
+      keyframe.unknown08.unknown10 = annotation.unknown10;
+      unknown18[0].push_back(keyframe);
+    }
+  }
+}
 
 void ResClipData::cleanup() {
   unknown001(m_pBinding);

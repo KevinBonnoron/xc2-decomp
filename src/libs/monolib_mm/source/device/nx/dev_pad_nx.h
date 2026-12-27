@@ -122,6 +122,7 @@ public:
     void stateUpdate(f32 time);
     void updatePad(f32 time);
     void updateNpad();
+    void unknown007(PadData &data);
     template <typename T> void updateTpad(PadData &data, const T &state);
     void updateDebugPad(PadData &data);
     void release();

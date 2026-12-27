@@ -29,6 +29,7 @@ public:
   movie::Status Start(int unknown01, int unknown02);
   bool DoneProcessing();
   bool AVSync(s64 presentationTimeUs);
+  s64 GetRealTimeUs(s64 mediaTimeUs, s64 currentTimeUs);
   movie::Status Render();
 
   movie::Decoder *unknown00; // Inferred role: decoder passed to Open; original member name unknown.

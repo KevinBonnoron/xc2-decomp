@@ -871,7 +871,7 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 ## Signed 64-bit constant division scan (2026-12-16)
 
 - **The game's split 64x64 sign-fixed multiply for signed constant division is confined to movie and two ssd helpers; clang 3.9.1 never emits it with our flags.** Whole text-segment scan: `umulh` 172 uses (gf 71, ml 37, mm 21, btl 12, others), `smulh` 4, `sdiv` 13, `udiv` 184. The split idiom (two `mul`, `add ..., lsr #32`, sign fix with no `smulh`) occurs **29 instruction occurrences in 7 functions**: `AudioOutRenderer::Render` 0x7100696b28 (9), `VideoRenderer::AVSync` 0x7100697bfc (9), `MediaClock::UpdateAnchorTime` 0x7100696048 (3, `/1000`, reciprocal `0x20C49BA5E353F7CF`, `asr #7`; this observes the conversion, it does not prove a getter call), `MediaClock::GetRealTimeForMediaTime` 0x7100696138 (3), `VideoRenderer::GetRealTimeUs` 0x7100697f50 (3), and the two `ssd::get_log_time_stamp` bodies 0x710099b894 and 0x710099ba4c (1 occurrence each, `/1000000`, reciprocal `0x431BDE82D7B634DB`, `asr #18`). clang 3.9.1 with our flags emits `smulh` for plain signed `s64 / constant`; tried `-mcpu=cortex-a57`, `-mcpu=generic`, `-mcpu=cortex-a53`, `-march=armv8-a+nofp`, `-O1`, `-O2`, `-Os`, `-O3`, and plain `s64`, `u64`, `__int128` and an explicit split form, always with the same magic, shift and sign fix. Unsigned is not the reason: `ui::UIUtil::timeUITimeToSec` 0x71006facc4 does use `umulh`. Decision 52 records the same split multiply in Torna and XC1DE (about 44 sites in the XC1DE SDK module), so record these as unmatched with our current build, not proven unreachable; pause signed-division work in movie and ssd.
-- **The two `ssd::get_log_time_stamp` overloads have two further independent differences.** Their `"[Invalid sound]"` literal is inline `mov`/`movk` immediates plus `stp` in the game (twice for the UTF-16 overload) against a constant-pool `adrp`/`ldp`/`stp` load from clang 3.9.1 for `memcpy`, `strcpy`, the `__builtin_` forms and a local const array alike. Clang also hoists the `GetCurrentTime`/`ToCalendarTime` call pair out of the type-2 branch and re-tests the type (frame 112, `x21` saved), while the game keeps two separate call pairs (frame 96) and branches with `cbnz` into one shared assert block. The closest `char*` attempt is 103 instructions against the game's 110; both bodies stay out and the header-only `TimeSpan::unknown001`/`unknown002` accessors are in `nn/time_span.h`.
+- **The two `ssd::get_log_time_stamp` overloads have two further independent differences.** Their `"[Invalid sound]"` literal is inline `mov`/`movk` immediates plus `stp` in the game (twice for the UTF-16 overload) against a constant-pool `adrp`/`ldp`/`stp` load from clang 3.9.1 for `memcpy`, `strcpy`, the `__builtin_` forms and a local const array alike. Clang also hoists the `GetCurrentTime`/`ToCalendarTime` call pair out of the type-2 branch and re-tests the type (frame 112, `x21` saved), while the game keeps two separate call pairs (frame 96) and branches with `cbnz` into one shared assert block. Both bodies match since then in `src/libs/ssd/source/debug.cpp`: a small inline function copies the literal, and every case of the `switch` makes its own pair of calls. The header-only `TimeSpan::unknown001`/`unknown002` accessors are in `nn/time_span.h`.
 
 ## DevPadNx pad initialization
 
@@ -1301,3 +1301,71 @@ of the anm IK solvers gave eight names that way.
 - **A sum far above can exchange two float registers.** `center = shift; center += position;` in place of `position + shift` fixed two registers 80 instructions further down (`DrMdoSmlShadowObj::setNodeInfo`, 555).
 - **Several constants or conversions at the top of a function follow the declaration order of their locals.** The order of the loads, or of the spill slots when the weights are equal, gives it back.
 - **Two sisters which are both open are written again together.** Taking the structure of the closest one for the other took `createAutoMdlRenderList` from 535 rows to 9 in one pass.
+- **The scope of a local can make a block.** A matrix declared before a loop, inside the guard of the loop, ends its lifetime in a block of its own. `DrResMdoSeamWrkInst::seachShadowInstMapRenderChild` (643) went from 24 differing
+  blocks to one. In `objPartsRenderMdl` (574) the scope of an argument struct decided the order of two byte stores, after every order of the statements had failed.
+- **An instruction pair repeated two or three times can be a small loop.** `for (int j = 0; j < 2; j++)` with the branch inside gave the render target pairs of `DrPixlMemMan::setupMemBuff`, which no pair of statements gave.
+- **A value stored again unchanged in its spill slot** is a variable carried around the loop: declared before it and assigned in the arm of the first turn.
+- **Compare the arguments of every call before the registers.** In a long draft a wrong variable hides among the register rows; the original itself passes a wrong height once in `setupMemBuff`.
+- **`bl` + `ret` where a tail call is possible** means that the caller and the callee have different return attributes: one returns a pointer, the other a reference.
+- **A case can own its tail.** When one case ends with all its loads before its stores, and the other cases branch into the middle of that block, each case wrote the tail itself (`flag.set(...); return;`) and the compiler merged the copies
+  after the first scheduling pass. This closed `event::CharaObj::initModel` (927), one row off for weeks.
+- **A callee of the same unit which ignores a parameter** makes its callers drop that argument. When the game's callers still set the register, the callee was `inline` (`btl::BattleCharacter::SetAnimation`, decision 60).
+- **The function-local statics of a unit are merged into one block.** A function with a guarded static can match only once a later one exists in the same unit (`TurnDirection` needed `SendPowerProc`).
+- **A constructor which stores a whole word over unnamed bits** names them: they are a member initialised to 0 (`btl::EnemyParameter`).
+- **`FixedVector` of bytes keeps its elements in a struct**, like the 2 and 4 byte ones: the address of the first element is then built before the test of the size (`btl::CharacterManager::UpdateProc`).
+- **`const T data; member = data;` is not `member = T();`** when `T` holds an `mm::Vec3`: the second goes through the move assignment and its self test.
+- **A search loop which is off by its registers or its `return false` block was a standard algorithm.** `std::any_of` with a lambda closed `btl::TalkManager::IsTalk`, `IsPlayingEnemyVoice` and `IsPlayingEnemyWinVoice`, after range `for`,
+  pointer and index loops had failed.
+- **The odd register shows a loop.** In a run of identical blocks, a temporary float register which changes after the first block marks the later turns of an unrolled loop: the copies lose their debug value and the A57 register
+  balancing may rename them. A register which stays the same means separate statements (`btl::BtlSystemBalanceAccess::Initialize`, 2435 instructions, six loops found this way).
+- **`fmov w8, s0; add w8, w8, #1` after a float** is `btl::NextFloat`, the next representable value.
+- **A `bool` local gives `tst w0, #0xff`.** `bool b = static_cast<u8>(getValCheck(...)); if (b)`; a `u8` local or a direct test gives `tst x0`.
+- **`if (level)` and `if (level != 0)` differ on a `u8` or `u16`.** The first keeps the narrow compare and extends the value again for the later argument, the second promotes it once (`btl::BattleCharacter::SetFightCombo`, `DispReactionUI`).
+- **Two adjacent bit tests stay two `tbnz`** when the second one shares its `if` with another compare: `if (a) continue; if (x == 3 || b) continue;` (`btl::BattleManager::CheckInBattle`).
+- **Two member loads merged into one select:** write the call which follows in each arm. The calls are merged again later, the loads stay apart (`btl::ElementalComboManager::AddElement`).
+- **`if (v < 0) v = -v;` keeps the test on the absolute value;** the `?:` form and `std::abs` test `v` itself (`ApplyElementalComboBonus`).
+- **An index computed before a guarded branch gives `umaddl`,** computed inside the branch it gives `madd` (`btl::BattleCharacter::CheckRequestPermit`).
+- **The operand order of a sum follows the later load.** After a failed call the position was copied again, and `position.x = random.x + position.x;` gave the game's `fadd` (`btl::BattleCharacter::SetFallDead`).
+- **The case with no block of its own** passes its value through a local set by a nested `switch`, not through a store in each case (`btl::BattleCharacter::NotifyDirectDamage`).
+- **Zero stores of a constructor in a strange order** were a `memset` over the block of bit fields. No order of the assignments gives them.
+- **A table of cases must end with the right one:** the last case in the source can lose its `and #0xff` before the join (`btl::TalkManager::GetBdatData`).
+- **A loop which the compiler splits in two and the game does not** is a few instructions too short before the unswitching. `-mllvm -loop-unswitch-threshold=97` tells whether that is the only difference; two arms with the same call
+  gave the missing size in `btl::BattleCharacter::AlphaAnimation`.
+- **libm `fmaxf` keeps the branch around a clamp,** `__builtin_fmaxf` makes it an `fcsel` (`btl::BattleCharacter::ActionDead`).
+- **The order of the cases can count in a state machine:** `ActionDead` matched only with `case 1` written before `case 0`.
+- **Generate the table first.** For a long and regular function (a table reader, a constructor), list the calls, strings, constants and offsets from the disassembly with a script, find the helper and the loops in that list, then write
+  everything at once.
+
+## Small mechanical changes which closed long functions (2026-12-27)
+
+These functions had resisted many forms written by hand. A script which applied one small change at a time to the source, and measured each result, found the form in seconds to minutes. Try these changes one by one on every draft
+which has the size of the game and only a few different rows.
+
+- **A block of its own around a local and the code which uses it** ends its lifetime early. It gave the last row of `btl::UIManager::UpdateMenuData` (1631 instructions), where a helper returning or filling the value and a second
+  `if` did not. In `btl::BattleCharacter::AI_Rescue` (545) the same effect came from `if (isAuto) { ... } else { return false; }` before the common tail, which is the more natural form: look for it first.
+- **The two arms of an `if` written the other way round:** `if (row.unknown08 != 0) { image } else { columns }` closed `gf::GfMenuObjStaffroll::update` (525), `if (!IsProc(true))` first, with the
+  zero declarations in another order, closed `btl::CharacterParameter::CheckUniteCombo` (297).
+- **`if (count >= 0) { if (count != 0) ... } else ...` is not `if (count < 0) ... else if (count != 0) ...`** (`mm::mtl::Vector::resize`).
+- **The type of a loop counter:** `int` and `size_t` failed, `s64` matched (`ml::DrEnvColiObj::setDataAdd`).
+- **A member read again instead of its local copy:** `u32 chunkStart = best->unknown0c + pad;` although `start` holds the same value (`mtl::AssetAllocator<1024>::allocate`, 283).
+- **Two independent stores or declarations exchanged,** also when they are not neighbours (`ml::DrResMdoVtxMeshObj::updateCount`; `position` before `direction` made a helper of `AI_Rescue` unnecessary).
+- **Neighbouring stores to one element moved into a small inline helper** (`fw::EffectManager::KizunaWork::init`).
+- **A helper called twice by its only user is not proven by the match** before its body has been written at both calls: in `UpdateMenuData` that form matched too.
+- **A callee which is missing from the unit changes its caller.** Without the body of `castFoot` in the unit the out parameter counts as escaped, and `anm::FootPlacementIKSolver::doFootPlacement` read it again after every later call.
+- **Locals declared around two loads keep them before the tests** (`unknown003` of `write_str.cpp`, 0x710078fed8, 85 instructions; it closed `WriteStr::print` and `calc_string_height`). The game loads two bytes with `ldrb w12, [x10, #1]!; ldrb w11, [x10, #1]`
+  before the first test and uses the moved pointer again in the other branch. Two things break this: an address computed first in both branches is hoisted above the test (a local array declared before it prevents that), and a load used only
+  after the test sinks below it (a second local array, declared after the loads, prevents that, because its lifetime marker counts as a write).
+- **An early `continue` in each case** instead of an `else` chain moved the last pair of instructions of the same loop.
+- **The place of `break` in a case with locals:** `case 5: { list; loop } break;` and `case 5: { list; loop break; }` do the same, but the second leaves a scope with locals by a jump, so clang stores a number for the exit and tests it behind the cleanup.
+  With the `break` after the brace control falls into the cleanup instead, and the game then tests both `0` and the number. It closed `btl::TalkManager::IsBladeChangeCondition` (281). Those numbers are given in the order of the statements which
+  jump: a `return` takes 1, a `switch` 1, a `for` 3 and a range `for` 2, so counting them tells which statements stood before a loop.
+- **Wrong case numbers do not show in the code,** only in the jump table: `btl::BattleCharacter::GetDefenseEnhanceRate` (338) kept 6 different registers until its case numbers were right. Compare the table, the constants and the strings of a draft
+  with the game before any work on registers (`3.0f / 30.0f` is not `3.0f * (1.0f / 30.0f)`).
+- **A helper used at many places may be written out at some of them:** in `gf::GfMenuObjButtonChallenge::MainListener::reciveEvent` (530) only two of the ten starts of a control go through it.
+- **An object such as `gf::GfObjAcc` in a block of its own** lets the loops behind it branch straight to the return (`gmk::GmkSquad::updatePosRotY`, 627).
+- **`and #~7` on a byte offset is a division of addresses, not of pointers.** The difference of two `T *` is exact, so multiplying the index again gives the offset back without any instruction. `(reinterpret_cast<size_t>(it) - reinterpret_cast<size_t>(m_buffer)) / sizeof(T)`
+  is an ordinary unsigned division and leaves the mask. It closed the four instances of `mm::mtl::Vector::insert` (514 instructions), where the game uses both forms in the same function.
+- **A list walk which is two instructions too long:** give each rejected test its own `++it` (`gf::GfAssetManager::updateCheckCacheReload`, 248).
+- **Where an outer `if` ends:** when two nested tests are folded into one `and` too early, something follows the inner `if` in the original (`gf::GfMenuItemList::setupFromShop`, 230).
+- **A struct filled in two steps:** a constructor which takes only the start, then one statement per end, stores all the starts before any end (`gf::CameraUtilities::updateCollision`, 448).
+- **Compile the real unit root** when a `.cpp` is included by another one: some drafts looked far off only because the included file had been compiled alone.

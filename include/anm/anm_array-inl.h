@@ -1,4 +1,6 @@
 #pragma once
+#include <algorithm>
+
 #include "anm/anm_array.h"
 #include "mm/mm_std_base.h"
 #include "types.h"
@@ -18,6 +20,14 @@ public:
   ArrayIterartor<T> end() { return ArrayIterartor<T>(m_pElements + m_size); }
   ArrayIterartor<const T> begin() const { return ArrayIterartor<const T>(m_pElements); }
   ArrayIterartor<const T> end() const { return ArrayIterartor<const T>(m_pElements + m_size); }
+
+  // Inferred role: sets every element; original name unknown.
+  // __LINE__ must be 123 as in the original header: it is the line argument of the assert.
+#line 122
+  void unknown001(const T &value) {
+    MM_ASSERT(m_pElements);
+    std::fill_n(m_pElements, m_size, value);
+  }
 
   // __LINE__ must be 217 and 218 as in the original header: they are the line arguments of the asserts.
 #line 216

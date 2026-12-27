@@ -61,7 +61,7 @@ void AddBlendTree::update(f32 deltaTime, AsmListener *listener) {
 }
 
 void AddBlendTree::adjustWeight() {
-  u32 baseClipNum = unknown30->unknown10;
+  u32 baseClipNum = unknown30->unknown08.size();
   for (u32 i = 0; i < baseClipNum; i++) {
     m_baseClip[i].setWeight(unknown24);
   }

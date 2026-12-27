@@ -12,6 +12,7 @@ namespace btl {
 
 constexpr int ELEMENTAL_COMBO_COUNT = 3;
 constexpr int ELEMENTAL_ATTACK_COUNT = 20;
+constexpr int ELEMENTAL_STAGE_UNKNOWN_3 = 3; // Inferred role: no stage; original name unknown.
 
 class ElementalComboManager {
 public:
@@ -21,6 +22,17 @@ public:
   };
 
   struct ELEMENTAL_DATA {
+    ELEMENTAL_DATA() : unknown00(0.0f), unknown04(0.0f), unknown08(0.0f), unknown0c(0) {
+      unknownb4 = 0;
+      unknownb8 = -1;
+      unknownb9 = 0;
+      unknownba = ELEMENTAL_STAGE_UNKNOWN_3;
+      unknownbb = 0;
+      unknown10 = 0;
+      __builtin_memset(unknown14, 0, sizeof(unknown14));
+      __builtin_memset(unknown64, 0, sizeof(unknown64));
+    }
+
     f32 unknown00;                         // Inferred role: value; original member name unknown.
     f32 unknown04;                         // Inferred role: ratio; original member name unknown.
     f32 unknown08;                         // Inferred role: timer; original member name unknown.
@@ -36,28 +48,96 @@ public:
   };
 
   struct ELEMENTAL_COMBO_DATA {
-    u8 _00[0xc - 0x0];
+    ELEMENTAL_COMBO_DATA() { unknown002(); }
+
+    // Inferred role: clears the combo; original name unknown.
+    void unknown002() {
+      unknown00 = 0.0f;
+      unknown04 = 0;
+      unknown08 = 0;
+      unknown0c = 0.0f;
+      unknown10 = 0.0f;
+      unknown14 = 0.0f;
+      unknown18 = 0.0f;
+      unknown1c = 0.0f;
+      unknown20 = 0.0f;
+      unknown24 = 1.0f;
+      unknown28 = 0.0f;
+      unknown2c = 0.0f;
+      unknown70 = 0;
+      unknown74 = 2000;
+      unknown76 = 0;
+      unknown77 = 0;
+      unknown78 = 0xff;
+      unknown79 = 0;
+      unknown88_0 = false;
+      unknown86 = 0;
+      unknown88_1 = false;
+      for (int i = 0; i < 12; i++) {
+        unknown7a[i] = 0;
+      }
+    }
+
+    f32 unknown00; // Role and original member name unknown.
+    u32 unknown04; // Inferred role: damage base against enemies; original member name unknown.
+    u32 unknown08; // Inferred role: damage added by each hit character; original member name unknown.
     f32 unknown0c; // Inferred role: rest time max; original member name unknown.
     f32 unknown10; // Inferred role: rest time; original member name unknown.
     f32 unknown14; // Inferred role: suspend ratio; original member name unknown.
-    u8 _18[0x74 - 0x18];
-    u16 unknown74; // Inferred role: rest time speed; original member name unknown.
-    u8 unknown76;  // Inferred role: combo id; original member name unknown.
-    u8 _77[0x88 - 0x77];
+    f32 unknown18; // Role and original member name unknown.
+    f32 unknown1c; // Inferred role: damage rate of the finisher; original member name unknown.
+    f32 unknown20; // Inferred role: damage over time rate; original member name unknown.
+    f32 unknown24; // Inferred role: damage bonus rate; original member name unknown.
+    f32 unknown28; // Role and original member name unknown.
+    f32 unknown2c; // Role and original member name unknown.
+    u8 _30[0x70 - 0x30];
+    u32 unknown70;      // Role and original member name unknown.
+    u16 unknown74;      // Inferred role: rest time speed; original member name unknown.
+    u8 unknown76;       // Inferred role: combo id; original member name unknown.
+    u8 unknown77;       // Inferred role: rim bloom id; original member name unknown.
+    u8 unknown78;       // Inferred role: character id, 0xff for none; original member name unknown.
+    u8 unknown79;       // Role and original member name unknown.
+    u8 unknown7a[12];   // Inferred role: bit of each character which took part; original member name unknown.
+    u16 unknown86;      // Role and original member name unknown.
     u8 unknown88_0 : 1; // Inferred role: suspend; original member name unknown.
-    u8 : 7;
+    u8 unknown88_1 : 1; // Role and original member name unknown.
+    u8 : 6;
     u8 _89[0x8c - 0x89];
   };
 
-  struct BALL_DATA {
-    mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
-    u8 _10[0x34 - 0x10];
-    u32 unknown34; // Inferred role: effect handle; original member name unknown.
-    u8 _38[0x40 - 0x38];
+  // Inferred role: the elemental effect waiting to be played; original type name unknown.
+  struct unknown001 {
+    u32 unknown00_0 : 28; // Inferred role: time until it, in 1/2^20 seconds; original member name unknown.
+    u32 unknown00_28 : 4; // Inferred role: kind, 0 for none; original member name unknown.
   };
 
+  struct BALL_DATA {
+    mm::Vec3 unknown00;   // Inferred role: position; original member name unknown.
+    mm::Vec3 unknown10;   // Inferred role: axis of the orbit; original member name unknown.
+    f32 unknown20;        // Inferred role: latitude of the orbit; original member name unknown.
+    f32 unknown24;        // Inferred role: angle; original member name unknown.
+    f32 unknown28;        // Inferred role: angle speed; original member name unknown.
+    f32 unknown2c;        // Inferred role: radius; original member name unknown.
+    f32 unknown30;        // Inferred role: scale; original member name unknown.
+    u32 unknown34;        // Inferred role: effect handle; original member name unknown.
+    u32 unknown38_0 : 31; // Inferred role: attribute; original member name unknown.
+    u32 unknown3b_7 : 1;  // Inferred role: the ball shrinks away; original member name unknown.
+  };
+
+  ElementalComboManager();
   virtual ~ElementalComboManager();
+  void ResetElementalComboData();
+  void Update(f32 time);
+  void ElementalEffectProc();
+  void Rub(const ElementalComboManager &other, f32 rate);
+  void AddElement(int character, int attribute, int value, u32 attack, int count);
+  void ApplyElementalComboBonus(int combo, int damageRate, int restTime);
+  void ElementalComboDamage(ELEMENTAL_COMBO_DATA &combo, f32 rate, f32 bonus, int type, bool isReaction, bool isSingle);
+  void UpdateElement(ELEMENTAL_DATA &element, f32 time);
+  void UpdateElementalComboEffect(f32 time);
   void DeleteBallEffect(int attribute);
+  void MoveBallEffect(int attribute, f32 time);
+  void CreateBallEffect(int attribute);
   void CreateBreakEffect(int attribute);
   void Burst(int character, int attribute, u32 attack, bool isAnyAttribute);
   void Initialize(gf::GF_OBJ_HANDLE *handle);
@@ -87,14 +167,15 @@ public:
   ELEMENTAL_COMBO_DATA unknown6b8[ELEMENTAL_COMBO_COUNT]; // Inferred role: combos; original member name unknown.
   u8 _85c[0x860 - 0x85c];
   BALL_DATA unknown860[ATTRIBUTE_COUNT + 1]; // Inferred role: balls; original member name unknown.
-  u8 _aa0[0xaa4 - 0xaa0];
-  u8 unknownaa4_0 : 4; // Inferred role: combo index; original member name unknown.
-  u8 : 4;
-  u8 unknownaa5;                  // Inferred role: elemental value max; original member name unknown.
-  u8 unknownaa6;                  // Inferred role: burst combo id; original member name unknown.
-  u8 unknownaa7[ATTRIBUTE_COUNT]; // Inferred role: resistant attribute break total damages; original member name unknown.
-  u8 unknownaaf_0 : 1;            // Inferred role: player flag; original member name unknown.
-  u8 : 7;
+  unknown001 unknownaa0;                     // Inferred role: pending elemental effect; original member name unknown.
+  u8 unknownaa4_0 : 4;                       // Inferred role: combo index; original member name unknown.
+  u8 unknownaa4_4 : 4;                       // Inferred role: displayed combo index; original member name unknown.
+  u8 unknownaa5;                             // Inferred role: elemental value max; original member name unknown.
+  u8 unknownaa6;                             // Inferred role: burst combo id; original member name unknown.
+  u8 unknownaa7[ATTRIBUTE_COUNT];            // Inferred role: resistant attribute break total damages; original member name unknown.
+  u8 unknownaaf_0 : 1;                       // Inferred role: player flag; original member name unknown.
+  u8 unknownaaf_1 : 1;                       // Inferred role: already reset; original member name unknown.
+  u8 : 6;
 };
 
 static_assert(sizeof(ElementalComboManager::ELEMENTAL_DATA) == 0xbc, "");

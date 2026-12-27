@@ -1,6 +1,6 @@
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
-#include "mtl/mem_release.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "dr/dr_ap_cache.h"
@@ -23,6 +23,7 @@
 #include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -173,6 +174,48 @@ void DrResMdoVtxMeshObj::update(const mm::Mat44 &matrix, f32 param2, f32 param3)
     updateCount(param3);
     updateUniform(matrix, param2, param3);
     memcpy(&unknowna0, &matrix, sizeof(mm::Mat44));
+  }
+}
+
+void DrResMdoVtxMeshObj::updateCount(f32 param) {
+  if (!(unknown74 & 8)) {
+    unknown98 += param;
+    if (unknown98 >= unknown100) {
+      unknown98 = fmodf(unknown98, unknown100);
+      u32 count = unknown80 < unknown110 ? unknown80 : unknown110;
+      if (unknown84 < unknown8c + count) {
+        count = unknown8c == unknown84 ? 0 : unknown8c + count - unknown84;
+      }
+      if (count != 0) {
+        u32 start = (unknown88 + unknown8c) % unknown84;
+        unknown94 = start + 1;
+        for (u32 i = 0; i < count; i++) {
+          static_cast<f32 *>(unknown78)[(start + i) % unknown84] = unknown104 + param;
+        }
+        unknown8c = mm::min(unknown84, unknown8c + count);
+      }
+    } else {
+      unknown94 = 0;
+    }
+  }
+  u32 start = 0;
+  u32 count = 0;
+  for (u32 i = 0; i < static_cast<u32>(unknown8c); i++) {
+    u32 index = (i + unknown88) % unknown84;
+    static_cast<f32 *>(unknown78)[index] -= param;
+    if (static_cast<f32 *>(unknown78)[index] > 0.0f) {
+      if (count == 0) {
+        start = index;
+      }
+      count++;
+    }
+  }
+  unknown8c = count;
+  unknown88 = start;
+  if (unknown74 & 8) {
+    if (unknown8c == 0) {
+      unknown74 |= 4;
+    }
   }
 }
 

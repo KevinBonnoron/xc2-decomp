@@ -4,9 +4,9 @@
 #include <string.h>
 
 #include "bdat.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/lang_util.h"
 #include "fw/fw_bdat_manager.h"
-#include "fw/fw_debug.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_btl.h"

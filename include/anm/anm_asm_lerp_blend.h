@@ -3,6 +3,7 @@
 
 #include "anm/anm_array-inl.h"
 #include "anm/anm_asm_state.h"
+#include "anm/anm_res_clip_data.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
 
@@ -20,8 +21,11 @@ class ResStateData;
 
 struct ResLerpNode {
   f32 unknown00; // Inferred role: variable value of the node; original member name unknown.
-  u8 _04[0x28 - 0x04];
+  u8 _04[0x08 - 0x04];
+  ResClipInfo unknown08; // Inferred role: clip; original member name unknown.
 };
+
+static_assert(sizeof(ResLerpNode) == 0x28, "");
 
 // Orders a variable value against the nodes of a lerp tree; shared with SpeedLerpBlendTree.
 struct CompLerpNode {
