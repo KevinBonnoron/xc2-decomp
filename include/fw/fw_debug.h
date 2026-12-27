@@ -1,5 +1,7 @@
 #pragma once
 
+#include "types.h"
+
 namespace mm {
 struct Col4;
 struct Mat44;
@@ -24,6 +26,7 @@ bool drawBox(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &colo
 bool drawBoxLine(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
 bool drawAxis(const mm::Mat44 &matrix, float length);
 bool drawCircleLine(const mm::Mat44 &matrix, float radius, const mm::Col4 &color);
+bool drawSphereLine(const mm::Mat44 &matrix, f32 radius, const mm::Col4 &color, u32 division);
 bool drawArrow(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Col4 &color);
 
 } // namespace debug
