@@ -3,6 +3,7 @@
 
 #include "anm/anm_array-inl.h"
 #include "anm/anm_asm_state.h"
+#include "anm/anm_res_clip_data.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
 
@@ -21,16 +22,17 @@ class ResStateData;
 // Inferred role: res add node; original type name unknown.
 struct unknown101 {
   u32 variableIndex;
-  u8 _04[0x28 - 0x4];
+  u8 _04[0x8 - 0x4];
+  ResClipInfo unknown08; // Inferred role: clip; original member name unknown.
 };
 
 struct ResAddTree {
-  u8 _00[0x10];
-  u32 unknown10; // Inferred role: base clip num; original member name unknown.
-  u8 _14[0x18 - 0x14];
-  Array<unknown101> unknown18; // Inferred role: nodes; original member name unknown.
+  u8 _00[0x08];
+  Array<ResClipInfo> unknown08; // Inferred role: base clips; original member name unknown.
+  Array<unknown101> unknown18;  // Inferred role: nodes; original member name unknown.
 };
 
+static_assert(offsetof(ResAddTree, unknown08) == 0x08, "");
 static_assert(offsetof(ResAddTree, unknown18) == 0x18, "");
 
 class AddBlendTree : public AsmState {

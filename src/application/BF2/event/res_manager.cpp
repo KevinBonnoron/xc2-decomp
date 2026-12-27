@@ -1,7 +1,7 @@
 #include "event/res_manager.h"
 
 #include "event/memory_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "fw/fw_pad.h"
 #include "fw/fw_render_resource.h"
 #include "gf/asset/gf_asset_manager.h"

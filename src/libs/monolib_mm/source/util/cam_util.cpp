@@ -1,6 +1,7 @@
 #include "ml/cam_util.h"
 
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace ml {
@@ -16,5 +17,16 @@ void CamUtil::getDeviceCoordToViewLocal(mm::Vec3 &viewLocal, const mm::Mat44 &ma
   viewLocal.x = viewLocal.z * ((device.x + matrix.rows[2][0]) / matrix.rows[0][0]);
   viewLocal.y = ((device.y + matrix.rows[2][1]) / matrix.rows[1][1]) * viewLocal.z;
 }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// It returns the rotation matrix of CamUtil::getXYZ2ZXY (0x710075b03c, 106 instructions) by value. With the matrix declared in the function and set there, or copied into a
+// second one, the function has 4 register rows and one misplaced instruction.
+static inline mm::Mat44 rotationMatrix(const mm::Vec3 &rotation) {
+  mm::Mat44 matrix;
+  matrix.unknown011(rotation);
+  return matrix;
+}
+
+void CamUtil::getXYZ2ZXY(mm::Vec3 &zxy, const mm::Vec3 &xyz) { mm::matrixToEuler(rotationMatrix(xyz), zxy); }
 
 } // namespace ml

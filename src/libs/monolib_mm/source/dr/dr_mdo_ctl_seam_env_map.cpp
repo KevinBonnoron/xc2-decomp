@@ -1,5 +1,4 @@
 #include "dr/dr_mdo_ctl_seam_env_map.h"
-#include "dr/dr_res_bit_tbl.h"
 
 #include <string.h>
 
@@ -9,6 +8,7 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_mat.h"
 #include "dr/dr_res_mdo_seam_mem_man.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
@@ -16,6 +16,8 @@
 #include "dr/dr_res_mdo_seam_wrk_env.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
+#include "mtl/alloc_handle.h"
 
 namespace ml {
 
@@ -29,6 +31,86 @@ void DrMdoCtlSeamEnvMap::releaseEnvMap() {
     env = next;
   }
   unknownc50 = 0;
+}
+
+// Inferred layout of an entry of the second table of the model data (MdoWrkMatRes::unknown178, stride 0x10); original type name unknown.
+struct unknown739 {
+  u32 unknown00;        // Inferred role: unused here; original member name unknown.
+  mm::Vec3NA unknown04; // Inferred role: position; original member name unknown.
+};
+
+void DrMdoCtlSeamEnvMap::initEnvMapParts(DrResMdoSeamWrkEnv *env) {
+  const u8 *data = env->m_drResMdoSeamMemObj->m_buffer;
+  const MdsSeamEnvMapHead *head = reinterpret_cast<const MdsSeamEnvMapHead *>(data);
+  MdoWrkMatRes *matRes = nullptr;
+  initBaseMapMaterial(matRes, data + head->unknown04, data + head->unknown00, data + head->unknown0c, data + head->unknown18, data + head->unknown10, 0);
+  unknown30 = matRes;
+  if (head->unknown08 != 0) {
+    setupFixAnim(data + head->unknown08);
+  }
+  const MdsSeamEnvMapData *table = reinterpret_cast<const MdsSeamEnvMapData *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown34);
+  const MdsSeamEnvMapData *entry = &table[static_cast<s32>(env->unknown50)];
+  unknownc50 += entry->unknown38;
+  unknownba0.unknown002(env->unknown50);
+  unknownc08++;
+  env->setupWork(matRes, unknownb28, m_drMan->unknown14, head, entry);
+  unknownc80 = 0;
+  u32 flags = 0;
+  mm::Vec3 position;
+  mm::Vec3 scale;
+  const MdsMdlTopHeader *top = matRes->m_mdsMdlTopHeader;
+  for (int i = 0; i < matRes->unknown170; i++, top++) {
+    const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(matRes->unknown18 + top->unknown00);
+    int count = top->unknown04;
+    for (int j = 0; j < count; j++, info++) {
+      unknownc80 |= info->unknown04;
+      ML_BIT_SET(env->unknown30, info->unknown0e);
+      bool isBlend;
+      if (info->unknown04 & 1) {
+        isBlend = (info->unknown04 & 0x2002) == 0x2002;
+        flags |= (info->unknown04 & 0x2002) != 0x2002 ? 1 : 0x11;
+      } else if (info->unknown04 & 2) {
+        flags |= 0x10;
+        isBlend = true;
+      } else if (info->unknown04 & 0x40) {
+        unknownf8 |= 0x20;
+        isBlend = true;
+      } else {
+        isBlend = false;
+      }
+      if (info->unknown04 & 0x20) {
+        flags |= 8;
+      }
+      if (info->unknown04 & 8) {
+        flags |= 2;
+      }
+      if (info->unknown04 & 4) {
+        flags |= 4;
+      }
+      if (info->unknown00 & 8) {
+        if (isBlend) {
+          flags |= 0x10000;
+        } else {
+          flags |= 0x8000;
+        }
+      }
+      if (info->unknown00 & 0x20) {
+        flags |= 0x20000;
+        position = mm::Vec3((reinterpret_cast<const unknown739 *>(unknown30->unknown178) + info->unknown1a)->unknown04);
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_25) {
+        flags |= 0x40000;
+      }
+      if ((unknown30->unknown28 + info->unknown0e)->unknown04 & MdsMatInfoHeader::unknown015_23) {
+        if (info->unknown04 & 0x40) {
+          unknownf8 |= 0x200;
+        } else {
+          unknownf8 |= 0x100;
+        }
+      }
+    }
+  }
+  env->setInfo(position, scale, false, flags);
 }
 
 void DrMdoCtlSeamEnvMap::changeMemEnvMapParts(DrResMdoSeamWrkEnv *env) {

@@ -3,7 +3,7 @@
 #include "event/frame_manager.h"
 #include "event/object_manager.h"
 #include "event/skip_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"

@@ -53,7 +53,7 @@
 #include "event/voice_manager.h"
 #include "event/volume_manager.h"
 #include "event/volume_seamless.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_object_type.h"

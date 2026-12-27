@@ -606,6 +606,48 @@ void NvmshUtilConect::calcPriTblMeshAStar(u8 *table, int mesh) {
   }
 }
 
+void NvmshUtilConect::stockResult(int mesh, const u8 *table, int param3, int param4) {
+  int fastLength = param3 + 10;
+  int num = stockFastResult(reinterpret_cast<u16 *>(unknown00->unknown10 + (unknown00->unknown18 - (fastLength + (param4 + 10) + 2) * sizeof(u16))), mesh, fastLength);
+  u16 *route = reinterpret_cast<u16 *>(unknown00->unknown10 + (unknown00->unknown18 - (num + (param4 + 10) + 2) * sizeof(u16)));
+  int endNum;
+  if (param4 + 10 >= 2) {
+    endNum = stockEndResult(route + num, mesh, param4 + 10);
+  } else {
+    route[num] = mesh;
+    endNum = 1;
+  }
+  int total = num + endNum;
+  unknown00->unknown1c = total;
+
+  u16 *dst = reinterpret_cast<u16 *>(unknown00->unknown10 + unknown00->unknown18);
+  for (long index = total; index > 0; index--) {
+    *--dst = route[index - 1];
+  }
+
+  unknown00->unknown20 = 0;
+  if (unknown00->unknown1c > 1) {
+    const u16 *result = reinterpret_cast<const u16 *>(unknown00->unknown10 + (unknown00->unknown18 - unknown00->unknown1c * sizeof(u16)));
+    const _NaviCalcResTbl *resTable = unknown00->unknown00;
+    const unknown017 *meshes = resTable->unknown160;
+    int connectionCount = meshes[result[0]].unknown02;
+    if (connectionCount == 0) {
+      return;
+    }
+    u16 second = result[1];
+    const u32 *connection = resTable->unknown168 + meshes[result[0]].unknown04;
+    int best = 10000;
+    for (int i = 0; i < connectionCount; i++) {
+      u32 word = connection[i];
+      const unknown019 *element = resTable->unknown170 + (word & 0xfffffff);
+      if (element->unknown00[word >> 31].unknown02 == second && best > table[i]) {
+        best = table[i];
+        unknown00->unknown20 = i;
+      }
+    }
+  }
+}
+
 int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
   const _NaviCalcResTbl *table = unknown00->unknown00;
   const _NaviCalcResInfo *work = unknown00->unknown08;

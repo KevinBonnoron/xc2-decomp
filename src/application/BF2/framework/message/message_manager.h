@@ -97,7 +97,7 @@ static_assert(offsetof(MessageManager::Impl, unknown50) == 0x50, "");
 static_assert(sizeof(MessageManager::Impl) == 0xc0, "");
 static_assert(offsetof(MessageManager, unknown18) == 0x18, "");
 
-template <typename T> void MessageObject::unknown009(MessageObject *receiver, f32 delay, int value) {
+template <typename T, typename V> void MessageObject::unknown009(MessageObject *receiver, f32 delay, V value) {
   if (MessageManager::get() != nullptr) {
 // The game compiles this allocation from line 61 of framework/message/message_object.h (its file string and line are
 // arguments of operator new); the helper's original definition there is not reconstructed yet.

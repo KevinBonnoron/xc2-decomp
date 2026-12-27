@@ -1,14 +1,11 @@
 #include "anm/anm_mirror_animation.h"
 
-#include <new>
-
 #include "anm/anm_array-inl.h"
 #include "anm/anm_binding.h"
 #include "anm/anm_mirror_mapper.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_reference_object.h"
 #include "anm/anm_skeleton.h"
-#include "mm_mtl/allocator.h"
 #include "mm_mtl/vector.h"
 
 namespace anm {
@@ -27,10 +24,10 @@ MirrorAnimation::MirrorAnimation(const Binding *pOriginal, const MirrorMapper *p
   unknown24 = original->unknown24;
   unknown28 = original->unknown28;
   unknown2c = original->unknown2c;
-  const void *annotations = original->unknown30;
-  u32 annotationNum = original->unknown38;
-  unknown30 = annotations;
-  unknown38 = annotationNum;
+  Annotetion *annotations = original->unknown30.m_pElements;
+  u32 annotationNum = original->unknown30.size();
+  unknown30.m_pElements = annotations;
+  unknown30.m_size = annotationNum;
 }
 
 MirrorAnimation::~MirrorAnimation() {
@@ -54,13 +51,7 @@ void MirrorAnimation::sampleTrucks(f32 time, const Binding &binding, QsTransform
 
 Binding *MirrorAnimation::createBinding() {
   u32 boneCount = unknown50->m_indexTable.size();
-  u32 size = boneCount * sizeof(s16) + sizeof(Binding);
-  mm::mtl::IAllocator *pAllocator = m_pAllocator;
-  Binding *binding = new (pAllocator->allocate(size, 8)) Binding(pAllocator);
-  binding->m_pAnimation = this;
-  addRef();
-  binding->m_indexTable.m_pElements = reinterpret_cast<s16 *>(binding + 1);
-  binding->m_indexTable.m_size = boneCount;
+  Binding *binding = unknown014(this, m_pAllocator, boneCount);
   for (u16 i = 0; i < boneCount; i++) {
     s16 pairID = unknown48->unknown20[i];
     if (pairID >= 0) {
