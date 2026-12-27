@@ -122,6 +122,7 @@ constexpr int BUFF_EFFECT_UNKNOWN_7 = 7;
 constexpr int ENHANCE_GUARD_REFLECT_UNKNOWN_101 = 101;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EA = 0x3ea;
 constexpr int KAKUSEI_BDAT_ID_UNKNOWN_3EB = 0x3eb;
+constexpr int KAKUSEI_BDAT_ID_UNKNOWN_1032 = 1032;
 constexpr int ACTION_FLAGS_SLIDE = 0x3c000;
 constexpr int ACTION_FLAGS_UNKNOWN_3F020 = 0x3f020; // Inferred role: actions without fly height; original name unknown.
 constexpr int ENHANCE_CRITICAL_DAMAGE_UNKNOWN_46 = 46;
@@ -3971,6 +3972,356 @@ bool BattleCharacter::CheckRequestPermit() {
   }
   BattleGlobal::get()->PlayErrorSE();
   return false;
+}
+
+// Inferred role: tests that the arts is one of a blade; original name unknown.
+static inline bool unknown059(const ARTS_DATA &data) { return data.unknown02_6 == ARTS_DATA::DATA_TYPE_BLADE || data.unknown02_6 == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL; }
+
+// Inferred role: reads the enhance of one condition, applies the condition to its rate and tells whether it overwrites the damage.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: BattleCharacter::GetDamageEnhanceRate (0x7100054340). Written in place in its loop with a validity flag: 812 instructions against 796; with the rate of the loop passed as value: 795.
+static inline bool applyEnhanceCondition(const BattleCharacter *character, const CharacterParameter *parameter, const GROUP_DATA *group, int i, int enhance, f32 &value) {
+  CharacterParameter::ENHANCE_DATA data;
+  if (!parameter->GetEnhanceEffect(data, enhance)) {
+    return false;
+  }
+  f32 rate = data.unknown00;
+  switch (i) {
+  case 5:
+    if (BattleGlobal::get()->unknown868 > data.unknown04) {
+      return false;
+    }
+    break;
+  case 8:
+  case 12:
+  case 14: {
+    int count = 0;
+    switch (i) {
+    case 8:
+      count = BattleGlobal::get()->unknown5b8e;
+      break;
+    case 12:
+      if (group != nullptr && group->unknown105_5) {
+        count = group->unknownfc;
+      }
+      break;
+    case 14:
+      count = Utility::AI_CheckHpRateCharacterNum(character->unknown118, 100, Utility::CHECK_CHR_NUM_MODE_ENEMY);
+      break;
+    }
+    if (count == 0) {
+      return false;
+    }
+    rate = mm::min(rate * count, data.unknown04 * 0.01f);
+    break;
+  }
+  case 19: {
+    f32 lost = 100.0f - parameter->GetHPRate() * 100.0f;
+    rate = (powf(rate, lost * 0.5f + 1.0f) + lost) * 0.01f;
+    break;
+  }
+  case 20:
+    rate = BattleGlobal::get()->unknown5b80;
+    if (rate <= 0.0f) {
+      return false;
+    }
+    break;
+  case 21: {
+    mm::mtl::FixedVector<u8, 90> list;
+    Utility::GetCharacterList(list, character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE);
+    int count = 0;
+    CharacterManager *manager = CharacterManager::get();
+    for (u8 id : list) {
+      const BattleCharacter *character = manager->GetCharacterConst(id);
+      const CharacterParameter *other = character->GetCharacterParameterConst(true);
+      if (other != nullptr && other->GetGender() == gf::GENDER_UNKNOWN_2 && !(other->m_invalidTarget && character->unknowncc8 == KAKUSEI_BDAT_ID_UNKNOWN_1032)) {
+        count++;
+      }
+    }
+    if (count <= 0) {
+      return false;
+    }
+    rate *= count;
+    break;
+  }
+  case 28:
+  case 29: {
+    int count = 0;
+    switch (i) {
+    case 28:
+      count = parameter->GetEatNum();
+      break;
+    case 29: {
+      mm::mtl::FixedVector<u8, 90> list;
+      count = Utility::GetCharacterList(list,
+                                        character->unknown118,
+                                        Utility::CHECK_CHR_NUM_MODE_FRIEND,
+                                        Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+      break;
+    }
+    }
+    if (count == 0) {
+      return false;
+    }
+    rate *= count;
+    break;
+  }
+  case 30:
+    rate *= 1.0f - parameter->GetHPRate();
+    break;
+  }
+  value = rate;
+  const bool result = data.unknown07_1;
+  character->DispEnhanceName(data);
+  return result;
+}
+
+f32 BattleCharacter::GetDamageEnhanceRate(DAMAGE_ENHANCE_PARAM &param) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  const CharacterParameter *targetParameter = param.unknown00->GetCharacterParameterConst(true);
+  u8 combo = targetParameter->GetFightComboDataConst()->unknown00;
+  const GROUP_DATA *group = parameter->unknown1c < 0 ? nullptr : &DataManager::get()->unknown10758[parameter->unknown1c];
+  bool isKizunaStageMax = GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX;
+  bool isOverwrite = false;
+  bool isPlayer = IsPlayer();
+  f32 total = 1.0f;
+  for (int i = 0; i < 31; i++) {
+    f32 rate = 0.0f;
+    bool flag = false;
+    int enhance = -1;
+    switch (i) {
+    case 0: {
+      s8 family = targetParameter->unknown5a7Data.unknown5a8_4;
+      if (family != -1) {
+        enhance = family + 20;
+      }
+      break;
+    }
+    case 1:
+      switch (param.unknown1c) {
+      case 0:
+        enhance = 48;
+        break;
+      case 3:
+        enhance = 50;
+        break;
+      default:
+        enhance = 49;
+        break;
+      }
+      break;
+    // Before case 2 and as (combo | 1): the game hoists the two combo tests out of the loop in this order.
+    case 17:
+      if ((combo | 1) == 3) {
+        enhance = 286;
+      }
+      break;
+    case 2:
+      enhance = combo == 2 || combo == 3 ? (combo == 2 ? 52 : 53) : -1;
+      break;
+    case 3:
+      if (static_cast<int>(parameter->GetLevel()) < static_cast<int>(targetParameter->GetLevel())) {
+        enhance = 55;
+      }
+      break;
+    case 4:
+      if (Utility::AI_GetDeadCharacterNum(unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND) > 0) {
+        enhance = 56;
+      }
+      break;
+    case 5:
+      enhance = 69;
+      break;
+    case 6:
+    case 7: {
+      f32 hpRate = parameter->GetHPRate();
+      int first;
+      int last;
+      if (i == 6) {
+        first = 59;
+        last = hpRate >= 1.0f ? 59 : 68 - static_cast<int>(hpRate * 10.0f);
+      } else {
+        first = 152 - static_cast<int>(hpRate * 10.0f);
+        last = 151;
+      }
+      for (int hpEnhance = first; hpEnhance <= last; hpEnhance++) {
+        CharacterParameter::ENHANCE_DATA data;
+        if (parameter->GetEnhanceEffect(data, hpEnhance)) {
+          rate += data.unknown00;
+          if (!flag) {
+            flag = data.unknown07_1;
+          }
+          DispEnhanceName(data);
+        }
+      }
+      break;
+    }
+    case 8:
+      if (isPlayer && BattleGlobal::get()->unknown5b8e != 0) {
+        enhance = 70;
+      }
+      break;
+    case 9:
+      if (param.unknown10 != nullptr && !param.unknown10->unknown2d_0) {
+        enhance = 74;
+      }
+      break;
+    case 10:
+      if (param.unknown00->m_battle) {
+        gf::GF_OBJ_HANDLE *handle = param.unknown00->unknown120;
+        if (handle != gf::unknown020 && (handle == unknown118 || handle == parameter->unknown10)) {
+          enhance = 75;
+        }
+      }
+      break;
+    case 11:
+      if (isPlayer) {
+        enhance = BattleGlobal::get()->unknown65e2_3 ? 76 : 77;
+      }
+      break;
+    case 12:
+      if (group != nullptr && group->unknown105_5 && group->unknownfc != 0) {
+        enhance = 78;
+      }
+      break;
+    case 13: {
+      gf::GF_OBJ_HANDLE *buddyHandle = parameter->unknown10;
+      if (buddyHandle != gf::unknown020) {
+        int gender = parameter->GetGender();
+        gf::DataParamAcc acc(buddyHandle);
+        if (gender != acc.getGender()) {
+          enhance = 79;
+        }
+      }
+      break;
+    }
+    case 14:
+      enhance = 188;
+      break;
+    case 15:
+      if (isKizunaStageMax) {
+        enhance = 252;
+      }
+      break;
+    case 16:
+      if (param.unknown08 != nullptr && param.unknown10 != nullptr && unknown059(*param.unknown10)) {
+        enhance = 259 + mm::min<u32>(param.unknown08->unknown01_6, 3);
+      }
+      break;
+    case 18: {
+      mm::mtl::FixedVector<u8, 90> list;
+      Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+      CharacterManager *manager = CharacterManager::get();
+      for (u8 id : list) {
+        const BattleCharacter *character = manager->GetCharacterConst(id);
+        if (character->IsDead(0) || character->GetCharacterParameterConst(true)->GetHPRate() <= Utility::GetDyingHpRate()) {
+          enhance = 293;
+          break;
+        }
+      }
+      break;
+    }
+    case 19:
+      if (param.unknown10 != nullptr && unknown059(*param.unknown10)) {
+        enhance = 295;
+      }
+      break;
+    case 20:
+      if (m_player) {
+        enhance = 298;
+      }
+      break;
+    case 21:
+      enhance = 322;
+      break;
+    case 22:
+      if (BattleGlobal::get()->unknown65e0_2 || BattleGlobal::get()->unknown65e0_3) {
+        enhance = 301;
+      }
+      break;
+    case 23:
+      if (param.unknown10 != nullptr && unknown059(*param.unknown10)) {
+        enhance = 303;
+      }
+      break;
+    case 24:
+      if (isKizunaStageMax) {
+        enhance = 323;
+      }
+      break;
+    case 25:
+      if (isKizunaStageMax) {
+        enhance = 304;
+      }
+      break;
+    case 26:
+      if (param.unknown10 != nullptr && !param.unknown10->unknown2d_0) {
+        enhance = 310;
+      }
+      break;
+    case 27:
+      if (combo == 2) {
+        enhance = 311;
+      }
+      break;
+    case 28:
+      if (parameter->GetEatNum() > 0) {
+        enhance = 342;
+      }
+      break;
+    case 29:
+      enhance = 350;
+      break;
+    case 30:
+      enhance = 368;
+      break;
+    }
+
+    if (enhance >= 0) {
+      f32 value = 0.0f;
+      flag = applyEnhanceCondition(this, parameter, group, i, enhance, value);
+      rate = value;
+    }
+
+    total += rate;
+    if (!isOverwrite && rate > 0.0f) {
+      isOverwrite = flag;
+    }
+  }
+
+  total += parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_4, nullptr);
+  total += parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_12, nullptr);
+  total += parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_13, nullptr);
+  total += parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_9, nullptr);
+  total += parameter->GetSpecialEnhanceRate(CharacterParameter::SPECIAL_ENHANCE_TYPE_UNKNOWN_10, nullptr);
+  if (param.unknown1c == 3 && parameter->IsBuff(8)) {
+    total += parameter->GetBuffEffect(8) * 0.01f;
+  }
+  if (parameter->IsBuff(17)) {
+    total += parameter->GetBuffEffect(17) * 0.01f;
+  }
+  if (m_player) {
+    const ARTS_DATA *arts = param.unknown10;
+    if (arts != nullptr && unknown059(*arts)) {
+      int partyId = parameter->unknown1c;
+      f32 pouch = DataManager::get()->GetPouchBuffParam(DataManager::POUCH_BUFF_TYPE_UNKNOWN_11, partyId);
+      total += pouch * 0.01f;
+    }
+    if (BattleGlobal::get()->unknown65e1_4) {
+      int kakusei = unknowncc8;
+      if (IsDriver()) {
+        const BattleCharacter *blade = kakusei == 1 ? CharacterManager::get()->GetCharacterConst(parameter->unknown10) : nullptr;
+        kakusei = blade != nullptr ? blade->unknowncc8 : 0;
+      }
+      if (kakusei == KAKUSEI_BDAT_ID_UNKNOWN_3EA) {
+        total += BtlSystemBalanceAccess::get()->unknown30 * 0.01f;
+      }
+    } else if (BattleGlobal::get()->unknown65de_10) {
+      total += BtlSystemBalanceAccess::get()->unknown2e * 0.01f;
+    }
+  }
+  param.unknown20 = isOverwrite;
+  return total;
 }
 
 bool BattleCharacter::CheckRandFriendEnhanceRate(int enhance) const {

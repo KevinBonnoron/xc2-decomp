@@ -254,7 +254,7 @@ public:
   mm::mtl::FixedVector<SLOW_PROC_DATA, 20> unknown6c0; // Inferred role: slow procs; original member name unknown.
   u8 _858[0x864 - 0x858];
   s32 unknown864; // Inferred role: battle count; original member name unknown.
-  u8 _868[0x86c - 0x868];
+  f32 unknown868; // Role and original member name unknown.
   f32 unknown86c; // Inferred role: battle time; original member name unknown.
   u32 unknown870; // Role and original member name unknown.
   u8 _874[0x878 - 0x874];
@@ -297,8 +297,8 @@ public:
   f32 unknown5b70; // Inferred role: time set before a summon; original member name unknown.
   f32 unknown5b74; // Inferred role: lowest vertical move of the characters; original member name unknown.
   u8 _5b78[0x5b7c - 0x5b78];
-  f32 unknown5b7c; // Role and original member name unknown.
-  u8 _5b80[0x5b84 - 0x5b80];
+  f32 unknown5b7c;                                        // Role and original member name unknown.
+  f32 unknown5b80;                                        // Role and original member name unknown.
   f32 unknown5b84;                                        // Role and original member name unknown.
   u32 unknown5b88;                                        // Inferred role: debuff flags; original member name unknown.
   u16 unknown5b8c;                                        // Inferred role: dead party member count; original member name unknown.
@@ -347,7 +347,8 @@ public:
   u64 unknown65e2_0 : 1; // Role and original member name unknown.
   u64 unknown65e2_1 : 1; // Role and original member name unknown.
   u64 unknown65e2_2 : 1; // Inferred role: play error SE; original member name unknown.
-  u64 : 5;
+  u64 unknown65e2_3 : 1; // Role and original member name unknown.
+  u64 : 4;
   u8 _65e3[0x65e8 - 0x65e3];
 };
 

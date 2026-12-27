@@ -122,6 +122,8 @@ public:
     SPECIAL_ENHANCE_TYPE_UNKNOWN_9 = 9,   // Inferred role: rate of enhance 330; original name unknown.
     SPECIAL_ENHANCE_TYPE_UNKNOWN_10 = 10, // Inferred role: rate of enhance 359; original name unknown.
     SPECIAL_ENHANCE_TYPE_UNKNOWN_11 = 11, // Inferred role: rate of enhance 360; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_12 = 12, // Inferred role: damage rate read by GetDamageEnhanceRate; original name unknown.
+    SPECIAL_ENHANCE_TYPE_UNKNOWN_13 = 13, // Inferred role: damage rate read by GetDamageEnhanceRate; original name unknown.
   };
 
   struct ADDITIONAL_ENHANCE_DATA {
