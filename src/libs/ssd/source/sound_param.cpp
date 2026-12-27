@@ -25,9 +25,9 @@ void SoundParam::Base::Init() {
   unknown01 = 1;
   unknown02 = 1;
   unknown00 = false;
-  unknown0c = 1.0f;
   unknown04 = 1.0f;
   unknown08 = 0.0f;
+  unknown0c = 1.0f;
   unknown10 = 0.0f;
   unknown14 = 0.0f;
   unknown18 = 0.0f;
@@ -56,6 +56,21 @@ void SoundParam::Surround::Init() {
 void SoundParam::Effect::Init() {
   unknown00 = 0.0f;
   unknown04 = 1.0f;
+}
+
+// surround and effect[1] are copied from a temporary: with four direct Init calls the function has 22 instructions and 15 different rows, and effect[1] gets two 32 bit stores where the
+// game has one of 64 bits.
+void SoundParam::Init() {
+  m_name.Init();
+  m_base.Init();
+  m_state.Init();
+  Surround surround;
+  surround.Init();
+  m_surround = surround;
+  m_effect[0].Init();
+  Effect effect;
+  effect.Init();
+  m_effect[1] = effect;
 }
 
 } // namespace ssd
