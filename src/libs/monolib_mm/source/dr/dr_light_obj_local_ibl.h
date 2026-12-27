@@ -13,12 +13,34 @@ class CGLibTextureBuffer;
 
 namespace ml {
 
+// Inferred layout from setup (0x71008b7ff4).
+struct DrLocalIBLSetting {
+  mm::Vec3 unknown00; // Inferred role: setting vector; original member name unknown.
+  u8 unknown10;       // Inferred role: influence shape; original member name unknown.
+  u32 unknown14;      // Inferred role: setting value; original member name unknown.
+  u8 _18[0x20 - 0x18];
+  mm::Mat44 unknown20;                  // Inferred role: influence matrix; original member name unknown.
+  mm::Mat44 unknown60;                  // Inferred role: projection matrix; original member name unknown.
+  mm::Vec3 unknowna0;                   // Inferred role: influence size; original member name unknown.
+  mm::Vec3 unknownb0;                   // Inferred role: projection size; original member name unknown.
+  u8 unknownc0;                         // Inferred role: projection shape; original member name unknown.
+  u32 unknownc4;                        // Inferred role: flags, bit 6 enables the projection, bits 0 to 5 fix a box side at 1; original member name unknown.
+  const f32 *unknownc8[3];              // Inferred role: SH coefficients per color channel; original member name unknown.
+  grlib::CGLibTextureBuffer *unknowne0; // Inferred role: cube map texture; original member name unknown.
+  void *unknowne8;                      // Inferred role: setting pointer; original member name unknown.
+};
+
+static_assert(offsetof(DrLocalIBLSetting, unknown20) == 0x20, "");
+static_assert(offsetof(DrLocalIBLSetting, unknownc4) == 0xc4, "");
+static_assert(sizeof(DrLocalIBLSetting) == 0xf0, "");
+
 // Layout from the constructor (1.0.0: 0x71008b7f8c) and setup (0x71008b7ff4).
 class DrLightObjLocalIBL : public DrLightObj {
 public:
   DrLightObjLocalIBL();
   ~DrLightObjLocalIBL() override;
   void updateIBL();
+  void setup(const DrLocalIBLSetting &setting);
 
   mm::Vec3 unknown30;                   // Inferred role: zero cleared vector; original member name unknown.
   grlib::CGLibTextureBuffer *unknown40; // Inferred role: cube map texture; original member name unknown.

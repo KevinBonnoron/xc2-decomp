@@ -9,6 +9,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_char_data_adapter.h"
 #include "gf/menu/adapter/gf_menu_game_adapter.h"
+#include "gf/menu/adapter/gf_menu_hana_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_fullscreen.h"
@@ -27,9 +28,9 @@
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/vector.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_number_plugin.h"
 #include "ui/ui_manager.h"
@@ -87,48 +88,28 @@ void GfMenuObjMainMenu2::initialize() {
 // __LINE__ must be 225 as in the original file: it is the line argument of operator new.
 #line 225
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(unknown002, main);
   u32 contents = acc.searchChild("LAY_contents");
 // __LINE__ must be 231 as in the original file: it is the line argument of operator new.
 #line 231
   ContentsListener *contentsListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ContentsListener(this);
-  contentsListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(contents, contentsListener);
-  if (contentsListener != nullptr) {
-    contentsListener->release();
-  }
+  unknown173(contents, contentsListener);
   u32 index = acc.searchChild("LAY_index");
 // __LINE__ must be 235 as in the original file: it is the line argument of operator new.
 #line 235
   IndexListener *indexListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) IndexListener(this);
-  indexListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(index, indexListener);
-  if (indexListener != nullptr) {
-    indexListener->release();
-  }
+  unknown173(index, indexListener);
   u32 close = acc.searchChild("LAY_close");
 // __LINE__ must be 240 as in the original file: it is the line argument of operator new.
 #line 240
   CloseListener *closeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) CloseListener(this);
-  closeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(close, closeListener);
-  if (closeListener != nullptr) {
-    closeListener->release();
-  }
+  unknown173(close, closeListener);
   u32 change = acc.searchChild("LAY_chr_change");
 // __LINE__ must be 248 as in the original file: it is the line argument of operator new.
 #line 248
   ChrChangeListener *changeListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ChrChangeListener(this);
-  changeListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(change, changeListener);
-  if (changeListener != nullptr) {
-    changeListener->release();
-  }
+  unknown173(change, changeListener);
   m_menuCallContext = GfMenuCallContext::create();
   acc.setDispChild(GfMenuManager::isClearCheck(), "IMG_clear_mark");
   GfMenuObject::initialize();
@@ -467,6 +448,188 @@ void GfMenuObjMainMenu2::refreshCharChangeBl(ui::UIObjectAcc &acc, GfMenuBladeLi
   }
 }
 
+void GfMenuObjMainMenu2::openChrChange2Sub(ui::UIObjectAcc &acc, ChrChangeParam &param) {
+  mm::Rect<s16> rect;
+  acc.getLayoutRect("chr_icon_1", rect);
+  mm::Rect<s16> next;
+  acc.getLayoutRect("chr_icon_2", next);
+  if (param.unknown00 == 0) {
+    u32 count = param.m_menuDriverList->getSize();
+    GfMenuObjUtil::placeObjectHLeft(acc.unknown10, "LAY_chr_change_dr@%02d", count, mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x);
+  } else {
+    u32 count = param.m_menuBladeList->getSize();
+    if (count > 5) {
+      count = 5;
+    }
+    GfMenuObjUtil::placeObjectHLeft(acc.unknown10, "LAY_chr_change_bl@%02d", count, mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x);
+  }
+}
+
+// The non-custom driver loop is written out for the counted list and for the opened one, as in the game: a shared helper is not inlined (460 of 588 instructions).
+bool GfMenuObjMainMenu2::openChrChangeSub(ui::UIObjectAcc &acc, ChrChangeParam &param, u32 &value) {
+  GfMenuDriverList *drivers = param.m_menuDriverList;
+  GfMenuBladeList *blades = param.m_menuBladeList;
+  if (param.unknown00 == 2 && GfMenuHanaAdapter::getHanaCount() == 0) {
+    param.unknown00 = 1;
+  }
+  if (param.unknown00 == 0) {
+    GfMenuDriverList::PartySetup setup;
+    setup.m_setupParam.unknown08 = 5;
+    GfMenuDriverList *list = GfMenuDriverList::create();
+    list->setupFromParty(setup);
+    if (param.unknown2c) {
+      for (u32 i = 0; i < list->getSize();) {
+        if (!GfMenuObjUtil::isCustomEnableDriver(list->getContents(i).unknown00)) {
+          list->contents.erase(list->contents.begin() + i);
+          list->subSize(1);
+          list->contentsChanged = true;
+        } else {
+          i++;
+        }
+      }
+    }
+    value = list->getSize();
+    if (list != nullptr) {
+      list->release();
+    }
+  } else {
+    GfMenuBladeList::DriverSetup setup;
+    setup.unknown18 = param.unknown28;
+    setup.unknown1c = false;
+    setup.unknown14 = 3;
+    setup.m_setupParam.unknown08 = 5;
+    setup.unknown1e = param.unknown00 == 2;
+    GfMenuBladeList *list = GfMenuBladeList::create();
+    list->setupFromDriver(setup);
+    value = list->getSize();
+    if (list != nullptr) {
+      list->release();
+    }
+  }
+  if (param.unknown00 != param.unknown08 || !param.unknown0c || value != param.unknown30) {
+    param.unknown04 = true;
+  }
+  if (param.unknown04) {
+    ui::UIObjectAcc driverLayer(acc.unknown10, "LAY_chr_change_dr");
+    ui::UIObjectAcc bladeLayer(acc.unknown10, "LAY_chr_change_bl");
+    u32 layer;
+    switch (param.unknown00) {
+    case 0: {
+      {
+        GfMenuDriverList::PartySetup setup;
+        setup.m_setupParam.unknown08 = 5;
+        drivers->setupFromParty(setup);
+      }
+      if (param.unknown2c) {
+        for (u32 i = 0; i < drivers->getSize();) {
+          if (!GfMenuObjUtil::isCustomEnableDriver(drivers->getContents(i).unknown00)) {
+            drivers->contents.erase(drivers->contents.begin() + i);
+            drivers->subSize(1);
+            drivers->contentsChanged = true;
+          } else {
+            i++;
+          }
+        }
+      }
+      if (drivers->getSize() == 1) {
+        if (param.unknown0c) {
+          closeCharChange();
+        }
+        return false;
+      }
+      driverLayer.setDisp(true);
+      for (u32 i = 0; i < drivers->getSize(); i++) {
+        if (drivers->getContents(i).unknown00 == GfMenuReference::getReferenceDriverID(0)) {
+          drivers->setIndex(i);
+        }
+      }
+      mm::Rect<s16> rect;
+      acc.getLayoutRect("chr_icon_1", rect);
+      mm::Rect<s16> next;
+      acc.getLayoutRect("chr_icon_2", next);
+      GfMenuObjUtil::placeObjectHLeft(acc.unknown10, "LAY_chr_change_dr@%02d", drivers->getSize(), mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x);
+      refreshCharChangeDr(acc, param.m_menuDriverList);
+      layer = driverLayer.unknown10;
+      break;
+    }
+    case 1:
+    case 2: {
+      {
+        GfMenuBladeList::DriverSetup setup;
+        setup.unknown18 = param.unknown28;
+        setup.unknown1c = false;
+        setup.unknown14 = 3;
+        setup.m_setupParam.unknown08 = 5;
+        setup.unknown1e = param.unknown00 == 2;
+        blades->setupFromDriver(setup);
+      }
+      if (blades->getSize() == 1) {
+        if (param.unknown0c) {
+          closeCharChange();
+        }
+        return false;
+      }
+      bladeLayer.setDisp(true);
+      for (u32 i = 0; i < blades->getSize(); i++) {
+        if (blades->getContents(i).unknown00 == GfMenuReference::getReferenceBladeID(0)) {
+          blades->setIndex(i);
+        }
+      }
+      mm::Rect<s16> rect;
+      acc.getLayoutRect("chr_icon_1", rect);
+      mm::Rect<s16> next;
+      acc.getLayoutRect("chr_icon_2", next);
+      u32 count = blades->getSize();
+      if (count > 5) {
+        count = 5;
+      }
+      GfMenuObjUtil::placeObjectHLeft(acc.unknown10, "LAY_chr_change_bl@%02d", count, mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2), next.x - rect.x);
+      refreshCharChangeBl(acc, param.m_menuBladeList);
+      layer = bladeLayer.unknown10;
+      break;
+    }
+    default:
+      return false;
+    }
+    if (layer == 0) {
+      return false;
+    }
+    acc.setDisp(true);
+    GfMenuObjUtil::CtrlParam ctrl;
+    ctrl.unknown004("fade_in_r");
+    ctrl.unknown11 = true;
+    ctrl.unknown14 = 8;
+    ctrl.unknown04 = 1;
+    int hook = GfMenuObjUtil::startCtrl(layer, ctrl, nullptr);
+    if (!param.unknown0c) {
+      acc.setDispChild(true, "LAY_chr_change_input");
+      GfMenuObjUtil::startCtrl(acc.searchChild("LAY_chr_change_input"), ctrl, nullptr);
+      ctrl = GfMenuObjUtil::CtrlParam();
+      ctrl.unknown08 = 1;
+      ctrl.unknown00 = 0.2f;
+      GfMenuObjUtil::startCtrl(acc.searchChild("IMG_chr_change_base"), ctrl, nullptr);
+    }
+    GfMenuObject::hookCtrlEvent(acc.unknown10, hook);
+    if (param.unknown0c && param.unknown00 != param.unknown08 && (param.unknown00 == 0 || param.unknown08 == 0)) {
+      ctrl.unknown58 = "fade_out_r";
+      ctrl.unknown14 |= 2;
+      GfMenuObjUtil::startCtrl(param.unknown08 == 0 ? driverLayer.unknown10 : bladeLayer.unknown10, ctrl, nullptr);
+    }
+    GfMenuObject::disableInput(acc.unknown10);
+    GfMenuObjUtil::CtrlParam fade;
+    fade.unknown04 = 3;
+    fade.unknown005(0, 0.1f);
+    GfMenuObjUtil::startCtrl(acc.unknown10, fade, nullptr);
+    return true;
+  }
+  if (param.unknown10 != 0) {
+    GfMenuObject::enableInput(acc.unknown10);
+  } else {
+    GfMenuObject::disableInput(acc.unknown10);
+  }
+  return false;
+}
+
 void GfMenuObjMainMenu2::closeChrChangeSub(ui::UIObjectAcc &acc, ChrChangeParam &param) {
   u32 layer;
   if (param.unknown00 == 0) {
@@ -679,9 +842,7 @@ void GfMenuObjMainMenu2::MainListener::reciveEvent(const ui::EventData &event, u
   case 3:
     if (event.unknown08 == 2) {
       if (handle != 0) {
-        ui::EventData request;
-        request.unknown00 = 0x107;
-        ui::UIManager::get()->requestObjectEvent(handle, request, 0.0f);
+        unknown189(handle, 0x107);
       }
     } else if (event.unknown08 == 4) {
       GfMenuObjUtil::CtrlParam param;
@@ -1030,9 +1191,7 @@ void GfMenuObjMainMenu2::ChrChangeListener::reciveEvent(const ui::EventData &eve
       break;
     case 3:
       if (handle != 0) {
-        ui::EventData request;
-        request.unknown00 = 0x10c;
-        ui::UIManager::get()->requestObjectEvent(handle, request, 0.0f);
+        unknown189(handle, 0x10c);
       }
       break;
     }

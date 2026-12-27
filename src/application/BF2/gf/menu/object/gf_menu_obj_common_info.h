@@ -5,6 +5,7 @@
 #include "gf/menu/gf_menu_object.h"
 #include "mm_mtl/reference_object.h"
 #include "types.h"
+#include "ui/event/ui_object_listener.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -37,6 +38,11 @@ public:
   // Queued by GfMenuManyObjects. The game's sendOpen calls two virtuals of the parameter at 0x10 to get the texts.
   struct CommonInfo : GfMenuManyObjects::InfoType {
     ParamBase *m_paramBase; // Inferred role: parameter of the popup; original member name unknown.
+  };
+
+  class ListListener : public ui::UIObjectListener {
+  public:
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
   };
 
   GfMenuObjCommonInfo(u32 handle);

@@ -1,4 +1,7 @@
 #include "scn/scn_debug.h"
+#include "mtl/mem_release.h"
+
+#include <string.h>
 
 #include "ml/attr_transform.h"
 #include "ml/cache_draw.h"
@@ -17,12 +20,7 @@ class EventView;
 
 ScnDebug::ScnDebug(Scn *scn, mtl::ALLOC_HANDLE mem) : m_scn(scn), m_manipulator(nullptr), _20(-1), _28(nullptr), _30(true) { m_manipulator = new (mem) ScnDebugManipu(scn); }
 
-ScnDebug::~ScnDebug() {
-  if (m_manipulator != nullptr) {
-    delete m_manipulator;
-    m_manipulator = nullptr;
-  }
-}
+ScnDebug::~ScnDebug() { MTL_SAFE_DELETE(m_manipulator); }
 
 mtl::ALLOC_HANDLE ScnDebug::getMem() const { return MlMem::getProductMem(); }
 
@@ -151,10 +149,7 @@ void ScnDebug::clrManipulator() { m_manipulator->clear(); }
 
 void ScnDebugManipu::clear() {
   CS cs(m_criticalSection);
-  if (m_scnDebugManipuObj != nullptr) {
-    delete m_scnDebugManipuObj;
-    m_scnDebugManipuObj = nullptr;
-  }
+  MTL_SAFE_DELETE(m_scnDebugManipuObj);
 }
 
 const AttrTransform *ScnDebug::getManipuTrans(bool isBack) const {
@@ -236,6 +231,21 @@ bool ScnDebugManipu::getGblMat(mm::Mat44 &matrix, bool isBack) {
     return true;
   }
   return false;
+}
+
+ScnDebugManipuObj::ScnDebugManipuObj(SCNMANIPU type, Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale) : m_scn(scn), unknown10(type), unknown14(), unknown18(0), unknown1c(7), unknown20(true) {
+  unknownb0.m_back->m_attrTransform.clear();
+  memcpy(unknownb0.m_front, unknownb0.m_back, sizeof(RENDER_INFO));
+  unknownb0.m_flags.set(threadval<RENDER_INFO>::FLAG_UNKNOWN_0);
+  if (scale != nullptr) {
+    unknownb0.m_back->m_attrTransform.unknown20 = *scale;
+  }
+  if (matrix != nullptr) {
+    unknown30 = *matrix;
+  } else {
+    unknown30 = mm::Mat44::identity;
+  }
+  unknown70.unknown014(unknown30);
 }
 
 void ScnDebugManipuObj::getGblMat(mm::Mat44 &matrix, bool isBack) {

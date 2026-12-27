@@ -3,15 +3,38 @@
 #include "dr/dr_light_man.h"
 #include "dr/dr_light_obj_global_ibl.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mem_handle_allocator.h"
+#include "dr/dr_res_chank_list.h"
 #include "dr/dr_shd_lgt_global_ibl.h"
 #include "dr/dr_shd_lgt_man.h"
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "mm_mtl/vector.h"
+#include "mtl/alloc_handle.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace ml {
 
 void DrGlobalIBLPack::setup() {}
+
+void DrGlobalIBLPack::resourceInit() {
+  DrMan *man = DrMan::getIns();
+  const u32 *header = static_cast<const u32 *>(unknown20);
+  m_cGLibVtlMemPool.setupBuffer(const_cast<u8 *>(reinterpret_cast<const u8 *>(header) + header[4]), header[5]);
+  u32 count = header[2];
+  unknown28.setAllocator(&man->unknown38);
+  unknown28.resize(count);
+  for (u32 i = 0; i < count; i++) {
+    DrLightObjGlobalIBL *light = new (man->unknown10) DrLightObjGlobalIBL;
+    if (header[1] >= 20000) {
+      light->initializeFromBuffer(man, unknown20, unknown007<_GlobalIBL2ObjData>(unknown20, header[3] + i * sizeof(_GlobalIBL2ObjData)), i, this);
+    } else {
+      light->initializeFromBuffer(man, unknown20, unknown007<_GlobalIBLObjData>(unknown20, header[3] + i * sizeof(_GlobalIBLObjData)), i, this);
+    }
+    unknown28[i] = light;
+    man->unknown588->m_drShdLgtMan->m_drShdLgtGlobalIBL->addObj(light, unknown18);
+  }
+}
 
 bool DrGlobalIBLPack::checkFileType(const void *data) {
   const u32 *header = static_cast<const u32 *>(data);
@@ -21,14 +44,11 @@ bool DrGlobalIBLPack::checkFileType(const void *data) {
   return false;
 }
 
-DrGlobalIBLPack::DrGlobalIBLPack(const void *data, int index) : unknown08(nullptr), unknown10(nullptr), unknown18(index), unknown20(data), unknown50(0), unknown54(0), m_fromCaptureTool(1) {}
+DrGlobalIBLPack::DrGlobalIBLPack(const void *data, int index) : unknown199<DrGlobalIBLPack>(), unknown18(index), unknown20(data), unknown50(0), unknown54(0), m_fromCaptureTool(1) {}
 
 DrGlobalIBLPack::~DrGlobalIBLPack() {
   for (u32 i = 0; i < unknown28.size(); i++) {
-    if (unknown28[i] != nullptr) {
-      delete unknown28[i];
-      unknown28[i] = nullptr;
-    }
+    MTL_SAFE_DELETE(unknown28[i]);
   }
   unknown28.destroy();
   m_cGLibVtlMemPool.release();

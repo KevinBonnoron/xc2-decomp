@@ -1,7 +1,5 @@
 #include "gmk/gmk_se.h"
 
-#include <math.h>
-
 #include "bdat.h"
 #include "framework/debug/debug_draw.h"
 #include "framework/sound/sound_manager.h"
@@ -41,9 +39,8 @@ void GmkSe::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   unknown02 = bdat.getValCheck("seName", id, BDAT_TYPE_UNKNOWN_2);
   unknown04 = bdat.getValCheck("volumeMAX", id, BDAT_TYPE_UNKNOWN_1);
   unknown05 = bdat.getValCheck("volumeMIN", id, BDAT_TYPE_UNKNOWN_1);
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+  m_questFlagCond = QuestFlagCond(bdat, id);
   unknown06 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
   u16 popTime = bdat.getValCheck("SEpopTime", id, BDAT_TYPE_UNKNOWN_2);
   m_timeCond.unknown08 = popTime;
@@ -142,7 +139,7 @@ void GmkSe::updateInActiveList(f32 deltaTime) {
   const mm::Vec3 &playerPos = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
   const mm::Vec3 &pos = AGmkBase::m_createBaseInfo.m_xform->unknown00;
   mm::Vec3 diff = pos - playerPos;
-  unknownfc = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+  unknownfc = diff.unknown007();
   const BdatInfo *info = getBdatInfo();
   f32 volume;
   if (data->unknown00 <= unknownfc) {
@@ -169,9 +166,8 @@ void GmkSe::debugDraw() const {
   if (!isValid() || !unknownf0) {
     return;
   }
-  mm::Vec3 position = AGmkBase::m_createBaseInfo.m_xform->unknown00;
   mm::Mat44 matrix;
-  unknown001(matrix, position);
+  matrix.unknown007(AGmkBase::m_createBaseInfo.m_xform->unknown00);
   const Data *data = getData();
   fw::debug::drawCircleLine(matrix, data->unknown04, mm::Col4::blue);
   fw::debug::drawCircleLine(matrix, data->unknown00, mm::Col4::red);

@@ -14,6 +14,7 @@ struct GF_OBJ_HANDLE;
 struct SDataIdea;
 class GfObjSetupEnemy;
 struct SDataBlade;
+class DataObjBlade;
 
 class IDataObj {
 public:
@@ -244,6 +245,8 @@ public:
   virtual u32 getKeyLevel() const;
   virtual u32 getFavoriteCategory(FAVORITE favorite) const;
   virtual u32 getFavoriteItem(FAVORITE favorite) const;
+  // Inferred role: put the virtual weapon of the current blade set on the blade; original name unknown.
+  void unknown004(DataObjBlade &dataObjBlade, bool isVirtual) const;
 
   u32 m_bdatId;
   SDataDriver *unknown10;         // Inferred role: data; original member name unknown.

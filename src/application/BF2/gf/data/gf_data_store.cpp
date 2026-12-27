@@ -69,7 +69,7 @@ void GfDataStore::initGameData() {
   SDataGame *dataGame = GfDataManager::getDataGame();
   GfBdatMaplist *bdatMaplist = GfBdatMaplist::get();
   for (u32 map = bdatMaplist->getMaplistStart(); map < bdatMaplist->getMaplistEnd(); map++) {
-    dataGame->unknown10a53c[map].unknown1c = map == MAP_UNKNOWN_10;
+    dataGame->m_weather.unknown00[map].unknown1c = map == MAP_UNKNOWN_10;
   }
 }
 

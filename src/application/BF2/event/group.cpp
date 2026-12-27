@@ -37,7 +37,7 @@ void Group::updatePos_Radius() {
   for (const CharaObj **it = unknown08.begin() + 1; it != unknown08.end(); it++) {
     mm::Vec3 pos = (*it)->getPos();
     mm::Vec3 diff = pos - center;
-    if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z < radius * radius) {
+    if (diff.unknown005(diff) < radius * radius) {
       continue;
     }
     if (fabsf(diff.x) <= 0.000001f && fabsf(diff.y) <= 0.000001f && fabsf(diff.z) <= 0.000001f) {
@@ -46,7 +46,7 @@ void Group::updatePos_Radius() {
     diff.unknown001();
     center = (pos + (center - diff * radius)) * 0.5f;
     mm::Vec3 delta = pos - center;
-    radius = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    radius = delta.unknown007();
   }
   unknown410 = center;
   unknown420 = radius;
@@ -57,10 +57,7 @@ void Group::updateDir() {
   for (const CharaObj **it = unknown08.begin(); it != unknown08.end(); it++) {
     mm::Mat44 mat;
     mat.setRotY((*it)->getRot().y);
-    mm::Vec3 dir;
-    dir.x = 0.0f * mat.rows[0][0] + 0.0f * mat.rows[1][0] + 1.0f * mat.rows[2][0] + mat.rows[3][0];
-    dir.y = 0.0f * mat.rows[0][1] + 0.0f * mat.rows[1][1] + 1.0f * mat.rows[2][1] + mat.rows[3][1];
-    dir.z = 0.0f * mat.rows[0][2] + 0.0f * mat.rows[1][2] + 1.0f * mat.rows[2][2] + mat.rows[3][2];
+    mm::Vec3 dir = mat.unknown023(mm::Vec3(0.0f, 0.0f, 1.0f));
     sum += dir;
   }
   f32 invCount = 1.0f / unknown08.size();

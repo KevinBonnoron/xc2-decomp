@@ -27,6 +27,12 @@ public:
     s32 unknown10; // Inferred role: lod group count; original member name unknown.
   };
 
+  // Inferred role: lod group entry of the lod data; original type name unknown.
+  struct unknown003 {
+    u16 unknown00; // Inferred role: first lod parts index; original member name unknown.
+    s16 unknown02; // Inferred role: lod parts count; original member name unknown.
+  };
+
   DrResMdoLodObj();
   ~DrResMdoLodObj();
   static int calcWorkSize(const u8 *resource);

@@ -1,5 +1,4 @@
 #include "gmk/gmk_kizuna_talk.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
 #include "bdat.h"
 #include "gf/data/gf_bdat_id.h"
@@ -14,8 +13,8 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_mtl/rtti.h"
 
 namespace gmk {
@@ -41,7 +40,7 @@ int GmkKizunaTalk::getGameFlagId() const { return m_createInfo.unknown18; }
 
 void GmkKizunaTalk::create(const CreateInfo &info) {
   AGmkBase::create(info);
-  f32 popDist = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_30, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 popDist = unknown921(WILDCARD_UNKNOWN_30);
   m_distCond.unknown00 = popDist * popDist;
 }
 
@@ -52,9 +51,7 @@ void GmkKizunaTalk::dispose() {
 
 void GmkKizunaTalk::disposeGfObjHandle() {
   if (unknown48 != gf::unknown020) {
-    unbindToGameObj(unknown48);
-    gf::GfObjUtil::destroy(unknown48);
-    unknown48 = gf::unknown020;
+    unknown098(unknown48);
   }
 }
 

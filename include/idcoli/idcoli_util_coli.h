@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -13,13 +14,13 @@ class IDColiObj;
 struct unknown250 {
   u16 unknown00; // Inferred role: material type; original member name unknown.
   u8 _02[0x04 - 0x02];
-  u32 unknown04; // Inferred role: ground material copied by gf::GfComEnvSensor::flushGroundSingle; original member name unknown.
-  u32 unknown08; // Inferred role: flags, bit 7 selects the vector table; original member name unknown.
+  u32 m_materialBit; // Inferred role: material bit, copied by gf::GfComEnvSensor::flushGroundSingle; named after the game accessor idcoli::IDColiParmsBase::getMaterialBit.
+  u32 unknown08;     // Inferred role: flags, bit 7 selects the vector table; original member name unknown.
   u8 _0c[0x18 - 0x0c];
   u8 unknown18[4]; // Inferred role: color, red, green, blue, alpha; original member name unknown.
 };
 
-static_assert(offsetof(unknown250, unknown04) == 0x04, "");
+static_assert(offsetof(unknown250, m_materialBit) == 0x04, "");
 static_assert(offsetof(unknown250, unknown08) == 0x08, "");
 static_assert(offsetof(unknown250, unknown18) == 0x18, "");
 static_assert(sizeof(unknown250) == 0x1c, "");
@@ -157,9 +158,7 @@ struct CLBoxWork {
   // unknown. Evidence: the same three sums of products start Result::isSphereBox (0x71008d78b0), isSphereInBox (0x71008d7ef8) and the Simple tests.
   mm::Vec3 unknown001(const mm::Vec3 &point) const {
     mm::Vec3 delta = point - unknown60;
-    return mm::Vec3(delta.x * unknown30.x + delta.y * unknown30.y + delta.z * unknown30.z,
-                    delta.x * unknown40.x + delta.y * unknown40.y + delta.z * unknown40.z,
-                    delta.x * unknown50.x + delta.y * unknown50.y + delta.z * unknown50.z);
+    return mm::Vec3(delta.unknown005(unknown30), delta.unknown005(unknown40), delta.unknown005(unknown50));
   }
 };
 
@@ -187,18 +186,8 @@ struct CLCapsuleWork {
 
   // Inferred helper: position along the axis of the point at `delta` from the start point, clamped to the capsule (0 at the start, 1 at the end); original name
   // unknown. Evidence: the same block starts the sphere/capsule tests of Result and Simple (isSphereCapsule, isSphereInCapsule, isCapsuleSphere and isCapsuleInCapsule,
-  // e.g. Result::isSphereInCapsule 0x71008d8728); the helper matches in all eight (measured 2026-12-05). Used by the two Result tests that were written with it; the
-  // other six keep the written-out block they have on main.
-  f32 unknown001(const mm::Vec3 &delta) const {
-    f32 rate = (delta.x * unknown20.x + delta.y * unknown20.y + delta.z * unknown20.z) * unknown58;
-    if (rate < 0.0f) {
-      rate = 0.0f;
-    }
-    if (rate > 1.0f) {
-      rate = 1.0f;
-    }
-    return rate;
-  }
+  // e.g. Result::isSphereInCapsule 0x71008d8728).
+  f32 unknown001(const mm::Vec3 &delta) const { return mm::unknown033(delta.unknown005(unknown20) * unknown58); }
 
   // Inferred helper: true when a sphere is outside the bounds of the capsule, tested on x, z and then y; original name unknown. Evidence: the same three tests open
   // Result::isSphereCapsule and Result::isSphereInCapsule (0x71008d8728), which matches with it; the test also matches as a helper in isSphereCapsule (measured

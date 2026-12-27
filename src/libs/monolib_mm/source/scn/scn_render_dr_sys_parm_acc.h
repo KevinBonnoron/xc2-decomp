@@ -20,6 +20,13 @@ class ScnRenderDrCapture;
 class ScnRenderDrViewCtrl;
 
 struct ScnRenderDrMdlTexture {
+  // Inferred role: fills the three fields; no game symbol, original name unknown.
+  void unknown001(grlib::CGLibTextureBuffer *buffer, u32 index, bool enable) {
+    unknown00 = buffer;
+    unknown08 = index;
+    unknown0c = enable;
+  }
+
   grlib::CGLibTextureBuffer *unknown00; // Inferred role: texture; original member name unknown.
   u32 unknown08;                        // Inferred role: index; original member name unknown.
   bool unknown0c;                       // Inferred role: enable; original member name unknown.
@@ -196,7 +203,7 @@ public:
   void setMdlHeightTexSkip(bool mdlHeightTexSkip);
   bool isMdlHeightTexSkip() const;
   void setSeamMapOpenMode(bool seamMapOpenMode);
-  bool isSeamMapOpenMode() const;
+  u8 isSeamMapOpenMode() const; // The member is a byte that DrMdoCtlSeam::calcFastUpdate compares with 0.
   void setScreenDispOff(bool screenDispOff);
   FILE_PRIO getSeamMapPriMdl() const;
   FILE_PRIO getSeamMapPriColi() const;

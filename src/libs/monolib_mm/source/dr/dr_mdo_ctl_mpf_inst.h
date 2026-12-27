@@ -17,7 +17,9 @@ public:
   void calcInstMpf(DrCalcViewWork *view, DrMdoCtlMpfWork *work, DrResMdoSeamWrkPosMpf *pos);
   void calcSeamInstMpf(DrCalcViewWork *view, DrMdoCtlMpfWork *work, DrResMdoSeamWrkPosMpf *pos);
   void calcMpfObjTree(const MdsMpfObjTreeData *tree, DrCalcViewWork *view, f32 range);
+  void calcMpfObjMdlList(int index, const u32 *list, int count, DrCalcViewWork *view);
   void calcSeamMpfObjTree(const MdsMpfObjTreeData *tree, DrCalcViewWork *view, f32 range);
+  void calcSeamMpfObjMdlList(int index, const u32 *list, int count, DrCalcViewWork *view);
 
   const MdsMpfObjData *m_mdsMpfObjData;           // Inferred role: instance object data; original member name unknown.
   DrMdoCtlMpfWork *m_drMdoCtlMpfWork;             // Inferred role: mpf work, set by calcInstMpf and calcSeamInstMpf; original member name unknown.

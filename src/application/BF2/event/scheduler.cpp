@@ -2,8 +2,13 @@
 
 #include <math.h>
 
+#include "event/chara_obj.h"
 #include "event/chara_util.h"
 #include "event/manager.h"
+#include "event/object_chara.h"
+#include "event/object_manager.h"
+#include "event/tar_axis.h"
+#include "fw/fw_transform.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
@@ -15,6 +20,9 @@
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/singleton.h"
+
+enum EVT_tarcvtype : int;
 
 namespace event {
 
@@ -52,6 +60,27 @@ void Scheduler::setup() {
       break;
     }
   }
+}
+
+void Scheduler::exec() {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(unknown10);
+  if (obj == nullptr) {
+    unknown50[ORDER_UNKNOWN_2] = nullptr;
+    unknown50[ORDER_UNKNOWN_1] = nullptr;
+    unknown50[ORDER_UNKNOWN_0] = nullptr;
+    return;
+  }
+  for (int i = 0; i < ORDER_COUNT; i++) {
+    Func prev = nullptr;
+    while (prev != unknown50[i]) {
+      prev = unknown50[i];
+      if (!prev) {
+        break;
+      }
+      (this->*prev)(obj);
+    }
+  }
+  m_scheduleItem.update();
 }
 
 Scheduler::Scheduler(const Scheduler *scheduler, u32 type)
@@ -167,6 +196,32 @@ void Scheduler::func_look(gf::GfObj *obj) {
   if (CharaUtil::isCanTarget(obj->unknownf8, target->unknownf8)) {
     lookTo(true, obj, target, static_cast<EVT_aimtype>(unknown20), true);
     unknown08 &= ~FLAG_UNKNOWN_0;
+  }
+}
+
+void Scheduler::lookTo(bool isLook, gf::GfObj *obj, gf::GfObj *target, EVT_aimtype aim, bool isApply) {
+  if (!isLook) {
+    ObjectChara *chara = mm::mtl::Singleton<ObjectManager>::getPtr()->searchByHandle(obj->unknownf8);
+    if (chara != nullptr) {
+      chara->getCharaObj()->resetTar();
+    }
+    return;
+  }
+  const mm::Vec3 &pos = target->getComponent<gf::GfComTransform>()->getPosition();
+  mm::Vec3 look(pos.x, pos.y + 1.5f, pos.z);
+  gf::GfObjAcc acc(target->unknownf8);
+  int head = acc.getBoneIdx("JU_head");
+  if (head >= 0) {
+    fw::Transform bone;
+    if (acc.getBoneTransform(bone, head)) {
+      look.y = bone.unknown00.y;
+    }
+  }
+  if (isApply) {
+    ObjectChara *chara = mm::mtl::Singleton<ObjectManager>::getPtr()->searchByHandle(obj->unknownf8);
+    if (chara != nullptr) {
+      chara->setTar(TarAxis(TarAxis::AXIS_UNKNOWN_1, look), -1.0f, static_cast<EVT_tarcvtype>(1), aim, -1.0f, -1.0f);
+    }
   }
 }
 

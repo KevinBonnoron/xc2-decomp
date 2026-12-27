@@ -477,6 +477,59 @@ void GfMenuBladeList::setupFromBook(const BladeBookSetup &setup) {
   }
 }
 
+void GfMenuBladeList::setupFromReleasble(const ReleasbleSetup &setup) {
+  mm::mtl::FixedVector<u16, 422> blades;
+  GfDataBlade::getListParty(blades);
+  GfDataBlade::getListReserver(blades);
+  for (u16 *blade = blades.begin(); blade != blades.end();) {
+    u32 driver = GfDataBlade::getSetDriver(*blade);
+    if (driver != 0 && GfDataDriver::isActivateUnuse(driver)) {
+      blade = blades.erase(blade);
+    } else {
+      ++blade;
+    }
+  }
+  for (u32 i = 0; i < GfDataMercenaries::getTeamNum(); i++) {
+    unknown120 *team = GfDataMercenaries::getTeamMember(i + 1);
+    for (u32 j = 0; j < 6; j++) {
+      u32 blade = 0;
+      if (team != nullptr) {
+        blade = team->unknown00[j];
+      }
+      if (GfMenuObjUtil::isValidBlade(blade)) {
+        blades.push_back(blade);
+      }
+    }
+  }
+  for (u16 *blade = blades.begin(); blade != blades.end();) {
+    switch (*blade) {
+    case BLADE_HOMURI:
+      blade = blades.erase(blade);
+      continue;
+    case BLADE_HIKARI:
+      if (!GfDataBlade::isHikariCurrent()) {
+        blade = blades.erase(blade);
+        continue;
+      }
+      break;
+    }
+    if (*blade == BLADE_HOMURA && GfDataBlade::isHikariCurrent()) {
+      blade = blades.erase(blade);
+    } else {
+      ++blade;
+    }
+  }
+  UIListInfo<MenuBladeInfo>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), setup.m_setupParam);
+  if (isValid()) {
+    MenuBladeInfo info = {};
+    for (u32 i = 0; i < blades.size(); i++) {
+      info.unknown00 = *blades.at(i);
+      info.unknown04 = GfDataBlade::getCreator(blades[i]);
+      addContents(info);
+    }
+  }
+}
+
 } // namespace gf
 
 template gf::MenuBladeInfo *mm::mtl::Vector<gf::MenuBladeInfo>::erase(gf::MenuBladeInfo *);

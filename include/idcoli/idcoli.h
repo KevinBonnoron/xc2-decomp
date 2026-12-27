@@ -80,6 +80,41 @@ template <typename T> struct ColiLinkList {
     object->unknown08 = nullptr;
   }
 
+  // Inferred helper: unlinks an object from the list; original name unknown.
+  void unknown003(T *object) {
+    T *prev = object->unknown08;
+    T *following = object->unknown10;
+    if (prev == nullptr) {
+      if (following == nullptr) {
+        m_head = nullptr;
+        m_tail = nullptr;
+      } else {
+        m_head = following;
+        following->unknown08 = nullptr;
+      }
+    } else if (following == nullptr) {
+      m_tail = prev;
+      prev->unknown10 = nullptr;
+    } else {
+      prev->unknown10 = following;
+      object->unknown10->unknown08 = object->unknown08;
+    }
+    object->unknown08 = nullptr;
+    object->unknown10 = nullptr;
+  }
+
+  // Inferred helper: deletes every object and empties the list; original name unknown.
+  void unknown004() {
+    T *object = m_head;
+    while (object != nullptr) {
+      T *following = object->unknown10;
+      delete object;
+      object = following;
+    }
+    m_head = nullptr;
+    m_tail = nullptr;
+  }
+
   T *m_head;
   T *m_tail;
 };
@@ -215,22 +250,18 @@ public:
   virtual bool SweepAndPruneUpdate() { return false; }
   virtual void consistentUpdate() {}
 
-  IDColiObj *unknown08; // Inferred role: prev; original member name unknown.
-  IDColiObj *unknown10; // Inferred role: next; original member name unknown.
-  u32 unknown18;        // Inferred role: state; original member name unknown.
-  u32 unknown1c;        // Inferred role: update flags; original member name unknown.
-  u32 unknown20;        // Inferred role: attr; original member name unknown.
-  unknown098 unknown24; // Inferred role: type; original member name unknown.
-  u32 m_materialData;   // Inferred role: material data; named after the game accessor idcoli::IDColiParmsBase::getMaterialData.
-  u32 m_materialBit;    // Inferred role: material bit; named after the game accessor idcoli::IDColiParmsBase::getMaterialBit.
-  u64 _30;
-  u64 _38;
-  u32 _40;
-  void *m_userData; // Inferred role: user data; named after the game accessor idcoli::IDColiParmsBase::getUserData.
+  IDColiObj *unknown08;      // Inferred role: prev; original member name unknown.
+  IDColiObj *unknown10;      // Inferred role: next; original member name unknown.
+  u32 unknown18;             // Inferred role: state; original member name unknown.
+  u32 unknown1c;             // Inferred role: update flags; original member name unknown.
+  u32 unknown20;             // Inferred role: attr; original member name unknown.
+  unknown098 unknown24;      // Inferred role: type; original member name unknown.
+  unknown250 m_materialData; // Inferred role: material data of the object; named after the game accessor idcoli::IDColiParmsBase::getMaterialData.
+  void *m_userData;          // Inferred role: user data; named after the game accessor idcoli::IDColiParmsBase::getUserData.
 };
 
 static_assert(offsetof(IDColiObj, unknown18) == 0x18, "");
-static_assert(offsetof(IDColiObj, m_materialBit) == 0x2c, "");
+static_assert(offsetof(IDColiObj, m_materialData) == 0x28, "");
 static_assert(offsetof(IDColiObj, m_userData) == 0x48, "");
 static_assert(sizeof(IDColiObj) == 0x50, "");
 
@@ -348,6 +379,54 @@ static_assert(offsetof(IDColiObjBase, unknown1c8) == 0x1c8, "");
 static_assert(offsetof(IDColiObjBase, m_priority) == 0x1cc, "");
 static_assert(sizeof(IDColiObjBase) == 0x1d0, "");
 
+// Inferred helper: returns the next object before the given one on the first sweep axis that is within range and does not have a lower priority; original name unknown.
+inline IDColiObjBase *unknown172(const IDColiObjBase *self, f32 range, IDColiObjBase *&cursor) {
+  if (cursor != nullptr) {
+    do {
+      IDColiObjBase *object = cursor;
+      if (object->unknown1c & 0x1000) {
+        if (!(range + self->m_max.x >= object->m_min.x)) {
+          return nullptr;
+        }
+        // The priority is compared before the cursor moves on: the game loads both priorities first.
+        if (self->m_priority <= object->m_priority) {
+          cursor = object->unknown188[0];
+          return object;
+        }
+        cursor = object->unknown188[0];
+      } else {
+        cursor = object->unknown188[0];
+      }
+    } while (cursor != nullptr);
+  }
+  return nullptr;
+}
+
+// Inferred helper: unknown172 for the objects after the given one; original name unknown.
+inline IDColiObjBase *unknown173(const IDColiObjBase *self, f32 range, IDColiObjBase *&cursor) {
+  if (cursor != nullptr) {
+    do {
+      IDColiObjBase *object = cursor;
+      if (object->unknown1c & 0x1000) {
+        f32 min = self->m_min.x - range;
+        if (min <= object->m_max.x) {
+          if (self->m_priority <= object->m_priority) {
+            cursor = object->unknown198[0];
+            return object;
+          }
+          cursor = object->unknown198[0];
+          continue;
+        }
+        if (min > object->unknown180[0]) {
+          return nullptr;
+        }
+      }
+      cursor = object->unknown198[0];
+    } while (cursor != nullptr);
+  }
+  return nullptr;
+}
+
 struct unknown001 {
   f32 unknown00[4][4]; // Inferred role: bone matrix; original member name unknown.
   u32 unknown40;       // Inferred role: name offset; original member name unknown.
@@ -385,6 +464,7 @@ struct unknown022 {
   unknown061 unknown28; // Inferred role: check list of the parts tested by ColiCheckType_UNKNOWN_2; original member name unknown.
   u32 unknown30;        // Inferred role: move record tbl offset, followed by the grand records; original member name unknown.
   s32 unknown34;        // Inferred role: grand count; original member name unknown.
+  unknown061 unknown38; // Inferred role: list of the parts that move the character; original member name unknown.
 };
 
 static_assert(offsetof(unknown022, unknown0c) == 0xc, "");
@@ -393,12 +473,15 @@ static_assert(offsetof(unknown022, unknown20) == 0x20, "");
 static_assert(offsetof(unknown022, unknown28) == 0x28, "");
 static_assert(offsetof(unknown022, unknown30) == 0x30, "");
 static_assert(offsetof(unknown022, unknown34) == 0x34, "");
+static_assert(offsetof(unknown022, unknown38) == 0x38, "");
 
 struct unknown019;
 
 struct unknown008 {
   unknown019 *unknown00; // Inferred role: ground character collision object, set over the primitive work; original member name unknown.
-  u8 _08[0xb0 - 0x08];
+  u8 _08[0x60 - 0x08];
+  mm::Vec3 unknown60; // Inferred role: move of the part; original member name unknown.
+  u8 _70[0xb0 - 0x70];
   IDColiBaseType unknownb0; // Inferred role: primitive type; original member name unknown.
   u8 _b4[0xc0 - 0xb4];
 };
@@ -407,22 +490,26 @@ static_assert(offsetof(unknown008, unknownb0) == 0xb0, "");
 static_assert(sizeof(unknown008) == 0xc0, "");
 
 struct CHCLBaseData {
-  mm::Vec3 unknown00; // Inferred role: size; original member name unknown.
-  u8 _10[0x50 - 0x10];
+  mm::Vec3 unknown00;  // Inferred role: size; original member name unknown.
+  mm::Mat44 unknown10; // Inferred role: local matrix; original member name unknown.
 };
 
+static_assert(offsetof(CHCLBaseData, unknown10) == 0x10, "");
 static_assert(sizeof(CHCLBaseData) == 0x50, "");
 
 struct CHCLBaseInfo {
   u16 unknown00; // Inferred role: primitive type; original member name unknown.
-  u8 _02[0x06 - 0x02];
+  u8 _02[0x04 - 0x02];
+  u16 unknown04; // Inferred role: index of the bone matrix; original member name unknown.
   u16 unknown06; // Inferred role: index of the link bone matrix; original member name unknown.
-  u8 _08[0x0c - 0x08];
+  u32 unknown08; // Inferred role: flags (bit 1: follows a bone matrix, bit 2: has a local matrix); original member name unknown.
   u32 unknown0c; // Inferred role: index of the grand record; original member name unknown.
   u8 _10[0x18 - 0x10];
 };
 
+static_assert(offsetof(CHCLBaseInfo, unknown04) == 0x4, "");
 static_assert(offsetof(CHCLBaseInfo, unknown06) == 0x6, "");
+static_assert(offsetof(CHCLBaseInfo, unknown08) == 0x8, "");
 static_assert(offsetof(CHCLBaseInfo, unknown0c) == 0xc, "");
 static_assert(sizeof(CHCLBaseInfo) == 0x18, "");
 
@@ -511,7 +598,7 @@ public:
 
   // Inferred helper: whether the test can reach this object (owner state, skipped object, material bits, bounds); original name unknown.
   bool unknown171(const IDColiResult &result, const IDColiInput &input) const {
-    if ((m_iDColiObj->unknown1c & 0x80) || result.unknown108 == m_iDColiObj || (result.unknowne8 & m_iDColiObj->m_materialBit)) {
+    if ((m_iDColiObj->unknown1c & 0x80) || result.unknown108 == m_iDColiObj || (result.unknowne8 & m_iDColiObj->m_materialData.m_materialBit)) {
       return false;
     }
     if (unknown50.x < input.unknown10.x || unknown60.x > input.unknown00.x || unknown50.z < input.unknown10.z || unknown60.z > input.unknown00.z || unknown50.y < input.unknown10.y ||
@@ -1054,6 +1141,24 @@ public:
     return object.testCapsule(result, input, isWall, posData);
   }
 
+  // Inferred helper: tests a moving sphere against the grand; original name unknown.
+  bool unknown055(IDColiResult &result, const IDColiInput &input, bool isStop) {
+    if (unknown1c & 0x80) {
+      return false;
+    }
+    IDColiGrandObj object(&m_iDColiGrandWork);
+    return object.testMoveSphere(result, input, isStop);
+  }
+
+  // Inferred helper: tests a moving capsule against the grand; original name unknown.
+  bool unknown056(IDColiResult &result, const IDColiInput &input, bool isStop) {
+    if (unknown1c & 0x80) {
+      return false;
+    }
+    IDColiGrandObj object(&m_iDColiGrandWork);
+    return object.testMoveCapsule(result, input, isStop);
+  }
+
   // Inferred helper: tests an AABB against the grand; original name unknown.
   bool unknown034(IDColiResult &result, const IDColiInput &input) {
     if (unknown1c & 0x80) {
@@ -1091,6 +1196,7 @@ public:
   void objUpdate();
   void addList(ColiLinkList<IDColiObj> &list, ColiLinkList<IDColiObj> &source, bool isSweep);
   void release();
+  void delList(ColiLinkList<IDColiObj> &list, bool isSweep);
   void addDelUpdate();
   void consistentUpdate();
   void updateConsistentList(ColiLinkList<IDColiObj> &list);
@@ -1111,8 +1217,11 @@ public:
   void debugDrawGrand(bool isDraw);
   void debugDrawPhantom(bool isDraw);
 
-  ColiLinkList<IDColiObj> unknown08[4];    // Inferred role: object lists; original member name unknown.
-  ColiLinkList<IDColiObj> unknown48[4][2]; // Inferred role: object lists waiting to be added or removed; original member name unknown.
+  ColiLinkList<IDColiObj> unknown08[4]; // Inferred role: object lists; original member name unknown.
+  ColiLinkList<IDColiObj> unknown48[2]; // Inferred role: ground objects waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknown68[2]; // Inferred role: characters waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknown88[2]; // Inferred role: phantoms waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknowna8[2]; // Inferred role: ground characters waiting to be added; original member name unknown.
   u8 _c8[0xd8 - 0xc8];
   IDColiTreeTop *unknownd8[2]; // Inferred role: tree tops; original member name unknown.
   u32 *m_gblIdTbl;
@@ -1126,6 +1235,9 @@ static_assert(offsetof(IDColiManager, m_ALLOC_HANDLE) == 0xf4, "");
 static_assert(offsetof(IDColiManager, m_allocator) == 0xf8, "");
 static_assert(sizeof(IDColiManager) == 0x108, "");
 static_assert(offsetof(IDColiManager, unknown48) == 0x48, "");
+static_assert(offsetof(IDColiManager, unknown68) == 0x68, "");
+static_assert(offsetof(IDColiManager, unknown88) == 0x88, "");
+static_assert(offsetof(IDColiManager, unknowna8) == 0xa8, "");
 static_assert(offsetof(IDColiManager, unknownd8) == 0xd8, "");
 static_assert(offsetof(IDColiManager, m_gblIdTbl) == 0xe8, "");
 
@@ -1274,6 +1386,8 @@ public:
   void calcColiBaseParms(wrlResTempVec *wallVec);
   void calcDownVec();
   bool testVecYCheck(const mm::Vec3 &vector);
+  bool testVecYObject(const mm::Vec3 &vector, ColiCheckType type);
+  bool testWallObject(bool isGrandCheck, bool isObjectCheck, bool isWallCheck, ColiCheckType type);
   void calcColiYVecParms(f32 y);
   bool calcAABBCheck();
   bool moveColi(IDColiObj *object, const mm::Vec3 &move);
@@ -1285,6 +1399,8 @@ public:
   bool calcWallHitChkVec(const mm::Vec3 &normal, const mm::Vec3 &position, wrlResTempVec *wallVec);
   void calcVecDeceleration(f32 &value, mm::Vec3 vector);
   bool calcColiSubShapeParms();
+  // Inferred helper: sets or clears a bit of the attr word of the moved object; original name unknown.
+  void unknown910(u32 bit, u32 isSet);
 
   int unknown120; // Inferred role: wall direction count; original member name unknown.
   u32 unknown124; // Inferred role: hit count of the vertical test; original member name unknown.
@@ -1395,7 +1511,7 @@ public:
   void clearState(ColiState state);
   void setMaterialBit(u32 bit);
   u32 getMaterialBit() const;
-  u32 *getMaterialData();
+  unknown250 *getMaterialData();
   void setOffMaterialBit(u32 bit);
   u32 getOffMaterialBit() const;
   void setMatrix(const mm::Mat44 &matrix);
@@ -1411,9 +1527,9 @@ class IDColiParmsCharacter : public IDColiParmsBase {
 public:
   IDColiParmsCharacter(IDColiObj *object);
   void createSphere(f32 radius);
-  void createCapsule(f32 radius, f32 height, bool isRotate);
+  void createCapsule(f32 height, f32 radius, bool isRotate);
   void createBox(const mm::Vec3 &size, bool isRotate);
-  void createCharacter(f32 radius, f32 height);
+  void createCharacter(f32 height, f32 radius);
   void createData(const void *binary);
   void setAdsorption(f32 adsorption);
   f32 getAdsorption() const;
@@ -1438,9 +1554,9 @@ class IDColiParmsPhantom : public IDColiParmsBase {
 public:
   IDColiParmsPhantom(IDColiObj *object);
   void createSphere(f32 radius);
-  void createCapsule(f32 radius, f32 height);
+  void createCapsule(f32 height, f32 radius);
   void createBox(const mm::Vec3 &size);
-  void createCharacter(f32 radius, f32 height);
+  void createCharacter(f32 height, f32 radius);
   void createData(const void *binary);
 
   IDColiObjPhantom *m_phantom;

@@ -46,6 +46,16 @@ void WinView::setSplitLine(int line) {
   applyRect();
 }
 
+void WinView::applyRect() {
+  mm::Rect<int> rect;
+  getViewOfs(rect, true);
+  unknown1b8.m_back->unknown18.setY(rect.x);
+  unknown1b8.m_back->unknown20.setY(rect.y);
+  unknown1b8.m_back->unknown18.setX(rect.width);
+  unknown1b8.m_back->unknown20.setX(rect.height);
+  unknown1b8.m_back->m_winSplitFrame.apply();
+}
+
 void WinView::createSplitView(bool isHorizontal, WinView *view1, WinView *view2) {
   unknown1b8.m_back->m_winSplitFrame.setup(this, isHorizontal, view1, view2);
   unknown3bc |= isHorizontal ? 0x18 : 0x28;
@@ -76,6 +86,13 @@ mm::Rect<int> WinView::getScissorRect(bool isBack) const {
   }
   return parent->getSplitRect(this, isBack);
 }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the scissor size at the absolute position of the view. User: WinView::getScissorAbsRect (1.0.0: 0x7100764b00, 59 instructions). Without the helper (one expression, or two named rects), and
+// with constant references for its parameters: 59 instructions with 2 differing blocks, the scissor rect in the slot of the other one.
+static inline mm::Rect<int> makeScissorAbsRect(mm::Rect<int> absRect, mm::Rect<int> scissorRect) { return mm::Rect<int>(absRect.unknown00, scissorRect.unknown08); }
+
+mm::Rect<int> WinView::getScissorAbsRect(bool isBack) const { return makeScissorAbsRect(getAbsRect(isBack), getScissorRect(isBack)); }
 
 mm::Rect<int> WinView::getFrameRect(bool isBack) const {
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
@@ -213,6 +230,27 @@ mm::Pnt<int> WinView::getClientPos(bool isBack) const {
   return mm::Pnt<int>(info->unknown18.x + x, info->unknown18.y + y);
 }
 
+mm::Rect<int> WinView::getClientRect(bool isBack) const {
+  const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
+  mm::Pnt<int> pos = getPos(isBack);
+  int x;
+  int y;
+  int width;
+  int height;
+  if (unknown3b8 & 1) {
+    x = info->unknown18.x;
+    y = info->unknown18.y;
+    width = DevGraph::getRootWidth();
+    height = DevGraph::getRootHeight();
+  } else {
+    x = info->unknown18.x + pos.x;
+    y = info->unknown18.y + pos.y;
+    width = info->unknown00.x - info->unknown18.x - info->unknown20.x;
+    height = info->unknown00.y - info->unknown18.y - info->unknown20.y;
+  }
+  return mm::Rect<int>(x, y, width, height);
+}
+
 // Matched at 67 instructions. getClientAbsPos is written out here (getFrameAbsPos stays a call). Reading offset.y into a local first gives the phi of the y offset
 // before the x one: the game zeroes the two offsets y first (mov w9 then mov w8) while the sums stay x first; without the local the zero moves come out x first
 // (measured: movs and the load order of the frame position cannot both be had with the sums written y first or x first).
@@ -282,6 +320,14 @@ bool WinView::isSplit(bool isBack) const {
   return WinViewRoot::getView(info->m_winSplitFrame.unknown14) != nullptr && WinViewRoot::getView(info->m_winSplitFrame.unknown18) != nullptr;
 }
 
+mm::Rect<int> WinView::getClientScissorRect(bool isBack) const {
+  const WinView *parent = getParentView();
+  if (parent == nullptr || !parent->isSplit(true)) {
+    return getClientRect(isBack);
+  }
+  return parent->getClientSplitRect(this, isBack);
+}
+
 mm::Rect<int> WinView::getClientScissorAbsRect(bool isBack) const {
   mm::Rect<int> absRect = getClientAbsRect(isBack);
   mm::Rect<int> scissor = getClientScissorRect(isBack);
@@ -337,10 +383,23 @@ void WinView::setFullScreen() {
   }
 }
 
+mm::Rect<int> WinViewFrame::getFrame2ViewRect(const mm::Rect<int> &rect) const {
+  mm::Rect<int> result = rect;
+  mm::Pnt<int> offset = getFrame2ViewOffset();
+  result.x += offset.x;
+  result.y += offset.y;
+  // Declared, then assigned: initialised where it is declared, two register rows differ.
+  mm::Pnt<int> sizeOffset;
+  sizeOffset = getFrame2ViewSizeOffset();
+  result.width -= sizeOffset.x;
+  result.height -= sizeOffset.y;
+  return result;
+}
+
 mm::Pnt<int> WinViewFrame::getFrame2ViewOffset() const {
   mm::Pnt<int> offset(0, 0);
   u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
     s16 width = unknown60;
     offset.x = width;
     offset.y = offset.x;
@@ -472,6 +531,69 @@ void WinView::wkTail() {
     wkSetEvent(static_cast<EVT>(0));
   }
   applyPrio();
+}
+
+// Inferred role: whether a view of the current root swaps behind the view of another root; original name unknown. The two comparisons by root keep their own copy of the
+// prologue: a shared helper for the two roots (returning both through references, or one root per view) gives applyPrio 273 instructions against 256.
+static bool unknown854(WinView *first, WinView *second, WinProc *currentRoot) {
+  if (first->unknown338.size() == 0 || second->unknown338.size() == 0) {
+    return false;
+  }
+  WinProc *firstRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(first->unknown338.begin()->value)));
+  WinProc *secondRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(second->unknown338.begin()->value)));
+  if (firstRoot == nullptr || secondRoot == nullptr) {
+    return false;
+  }
+  return firstRoot == currentRoot && secondRoot != currentRoot;
+}
+
+// Inferred role: whether two views of the current root swap by the priority of their roots; original name unknown.
+static bool unknown855(WinView *first, WinView *second, WinProc *currentRoot) {
+  if (first->unknown338.size() == 0 || second->unknown338.size() == 0) {
+    return false;
+  }
+  WinProc *firstRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(first->unknown338.begin()->value)));
+  WinProc *secondRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(second->unknown338.begin()->value)));
+  if (firstRoot == nullptr || secondRoot == nullptr) {
+    return false;
+  }
+  return firstRoot == currentRoot && secondRoot == currentRoot && firstRoot->unknown1ec < secondRoot->unknown1ec;
+}
+
+// Inferred role: whether two views swap by their own priority; original name unknown.
+static bool unknown856(WinView *first, WinView *second, WinProc *currentRoot) { return first->unknown528 < second->unknown528; }
+
+// Inferred role: bubble sort of the child views by a swap test; original name unknown. Written as three loops in applyPrio with the tests in the loop body: 241 instructions.
+template <bool (*isSwap)(WinView *, WinView *, WinProc *)> static inline void unknown857(WinView *view, WinProc *currentRoot) {
+  bool isSwapped;
+  do {
+    isSwapped = false;
+    for (reslist<WorkObj *>::Node *node = view->wkGetChild()->begin(); node != view->wkGetChild()->end(); node = node->getNext()) {
+      reslist<WorkObj *>::Node *next = node->getNext();
+      if (next == view->wkGetChild()->end()) {
+        break;
+      }
+      WinView *first = static_cast<WinView *>(node->value);
+      WinView *second = static_cast<WinView *>(next->value);
+      if (isSwap(first, second, currentRoot)) {
+        next->value = first;
+        node->value = second;
+        isSwapped = true;
+      }
+    }
+  } while (isSwapped);
+}
+
+void WinView::applyPrio() {
+  CS lock(unknown540);
+  WinViewRoot *viewRoot = WinViewRoot::get();
+  if (viewRoot == nullptr || viewRoot->m_winView == nullptr || viewRoot->m_winView->unknown338.size() == 0) {
+    return;
+  }
+  WinProc *currentRoot = WinProc::pssGetRoot(static_cast<WinProc *>(WorkRootState::getWork(viewRoot->m_winView->unknown338.begin()->value)));
+  unknown857<unknown854>(this, currentRoot);
+  unknown857<unknown855>(this, currentRoot);
+  unknown857<unknown856>(this, currentRoot);
 }
 
 void WinView::renderView() {

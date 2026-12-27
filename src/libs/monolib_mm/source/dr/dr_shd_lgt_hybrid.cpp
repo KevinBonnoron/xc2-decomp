@@ -1,4 +1,5 @@
 #include "dr/dr_shd_lgt_hybrid.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_shd_lgt_clustered.h"
@@ -7,22 +8,14 @@
 
 namespace ml {
 
-DrShdLgtHybrid::DrShdLgtHybrid(DrMan *drMan) {
-  unknown08 = 0;
-  m_drMan = drMan;
+DrShdLgtHybrid::DrShdLgtHybrid(DrMan *drMan) : m_drMan(drMan) {
   m_drShdLgtClustered = new (drMan->unknown0c) DrShdLgtClustered(drMan, false);
   m_drShdLgtTileBasedDr = new (drMan->unknown0c) DrShdLgtTileBasedDr(drMan);
 }
 
 DrShdLgtHybrid::~DrShdLgtHybrid() {
-  if (m_drShdLgtClustered != nullptr) {
-    delete m_drShdLgtClustered;
-    m_drShdLgtClustered = nullptr;
-  }
-  if (m_drShdLgtTileBasedDr != nullptr) {
-    delete m_drShdLgtTileBasedDr;
-    m_drShdLgtTileBasedDr = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drShdLgtClustered);
+  MTL_SAFE_DELETE(m_drShdLgtTileBasedDr);
 }
 
 void DrShdLgtHybrid::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {

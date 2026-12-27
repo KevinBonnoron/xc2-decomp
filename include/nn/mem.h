@@ -27,6 +27,10 @@ public:
   void *Allocate(size_t size);
   void *Allocate(size_t size, size_t alignment);
   void Free(void *address);
+  // The game imports _ZNK2nn3mem17StandardAllocator18GetAllocatableSizeEv and
+  // _ZNK2nn3mem17StandardAllocator16GetTotalFreeSizeEv; names as in nnheaders.
+  size_t GetAllocatableSize() const;
+  size_t GetTotalFreeSize() const;
 
   bool mIsInitialized;
   u8 _01[0x48 - 0x01];

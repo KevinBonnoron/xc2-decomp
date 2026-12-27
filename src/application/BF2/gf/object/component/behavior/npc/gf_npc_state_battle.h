@@ -56,12 +56,12 @@ template <typename T> bool StateBattle<T>::isCondMatch(const T &behavior) {
         GfObjAcc acc(static_cast<GfObj *>(behavior.unknown08)->unknownf8);
         const mm::Vec3 &position = acc.getWorldTransform().unknown00;
         mm::Vec3 delta = gmk::getPlayerPos() - position;
-        return !(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > 625.0f);
+        return !(delta.unknown005(delta) > 625.0f);
       } else if (behavior.unknown007() != 0) {
         GfObjAcc acc(static_cast<GfObj *>(behavior.unknown08)->unknownf8);
         const mm::Vec3 &position = acc.getWorldTransform().unknown00;
         mm::Vec3 delta = gmk::getPlayerPos() - position;
-        return !(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z > 625.0f);
+        return !(delta.unknown005(delta) > 625.0f);
       }
     }
   }

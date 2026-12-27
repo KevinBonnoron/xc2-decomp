@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_list_head.h"
 #include "types.h"
 
 namespace ml {
@@ -16,10 +17,9 @@ public:
   DrShdFetchObj *createFetchObj(int num, const MdsMatVertexInfo *infos);
   void releaseFetchObj(DrShdFetchObj *obj);
 
-  DrShdFetchObj *unknown00; // Inferred role: first fetch object; original member name unknown.
-  DrShdFetchObj *unknown08; // Inferred role: last fetch object; original member name unknown.
-  DrMan *m_drMan;           // Inferred role: dr manager; original member name unknown.
-  s32 unknown18;            // Inferred role: fetch object count; original member name unknown.
+  unknown198<DrShdFetchObj> unknown00; // Inferred role: fetch objects; original member name unknown.
+  DrMan *m_drMan;                      // Inferred role: dr manager; original member name unknown.
+  s32 unknown18;                       // Inferred role: fetch object count; original member name unknown.
 };
 
 static_assert(offsetof(DrShdFetchMan, m_drMan) == 0x10, "");

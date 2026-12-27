@@ -451,6 +451,53 @@ void DrMdoShdSetPrePass::preshd_Inst_Bill_Al(int index, const MdsMatInfoHeader *
   (*m_mdoWrkMatRes->unknown120_1->unknown08)[uniformIndex].setUniformBlock(prePass->unknown08[5]);
 }
 
+void DrMdoShdSetPrePass::preshd_InstT_Bill_Al(int index, const MdsMatInfoHeader *header, int uniformIndex, int unused, DrShdDataList *list, PrePassType type) {
+  DrResShdPrePass *prePass = list->getPrePassObj(index);
+  if (m_drMdoSetup->unknown17c != index) {
+    m_drMdoSetup->unknown17c = index;
+    prePass->setupShader(0, type);
+    f32 alphaRef;
+    if (header->unknown1c == 0.0f) {
+      alphaRef = 0.5f;
+    } else {
+      alphaRef = header->unknown1c;
+    }
+    list->getAlphaTestUniform(alphaRef)->setUniformBlock(prePass->unknown08[8]);
+    if (!(m_drMdoSetup->unknownf8 & 0x20000000)) {
+      setDitherShaderSet(prePass->unknown08[1], prePass->unknown08[9], 1);
+      m_drMdoSetup->unknownf8 |= 0x40000000;
+    } else {
+      setDitherShaderSet(prePass->unknown08[1], prePass->unknown08[9], 2);
+      m_drMdoSetup->unknownf8 &= ~0x40000000;
+    }
+    DrMan::get()->m_drCalcMan->m_drCalcViewWork->unknown7b0.setUniformBlock(prePass->unknown08[6]);
+    (*m_mdoWrkMatRes->unknown120_1->unknown08)[uniformIndex].setUniformBlock(prePass->unknown08[5]);
+    setOneTexShaderSet(header->unknown62, prePass->unknown08[0]);
+    return;
+  }
+  f32 alphaRef;
+  if (header->unknown1c == 0.0f) {
+    alphaRef = 0.5f;
+  } else {
+    alphaRef = header->unknown1c;
+  }
+  list->getAlphaTestUniform(alphaRef)->setUniformBlock(prePass->unknown08[8]);
+  bool isCurrent = (m_drMdoSetup->unknownf8 & 0x40000000) != 0;
+  if (!(m_drMdoSetup->unknownf8 & 0x20000000)) {
+    if (!isCurrent) {
+      setDitherShaderSet(prePass->unknown08[1], prePass->unknown08[9], 1);
+      m_drMdoSetup->unknownf8 |= 0x40000000;
+    }
+  } else {
+    if (isCurrent) {
+      setDitherShaderSet(prePass->unknown08[1], prePass->unknown08[9], 2);
+      m_drMdoSetup->unknownf8 &= ~0x40000000;
+    }
+  }
+  (*m_mdoWrkMatRes->unknown120_1->unknown08)[uniformIndex].setUniformBlock(prePass->unknown08[5]);
+  setOneTexShaderSet(header->unknown62, prePass->unknown08[0]);
+}
+
 void DrMdoShdSetPrePass::preshd_Fw(int index, const MdsMatInfoHeader *header, int uniformIndex, int flagWaveIndex, DrShdDataList *list, PrePassType type) {
   DrResShdPrePass *prePass = list->getPrePassObj(index);
   setupMofFetchShader(header);

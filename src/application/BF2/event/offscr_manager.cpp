@@ -3,6 +3,7 @@
 #include "event/manager.h"
 #include "ml/ml_mem.h"
 #include "ml/scn.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_pnt.h"
 #include "mtl/alloc_handle.h"
 #include "scn/scn_render_dr_sys.h"
@@ -27,10 +28,7 @@ void OffscrManager::createScreen(u32 screenID) {
     view->unknown28 = false;
     view->unknown34 = false;
     view->unknown35 = false;
-    view->unknown14 = 0;
-    view->unknown18 = 0;
-    view->unknown0c = 0;
-    view->unknown10 = 0;
+    view->unknown0c = mm::Col4(0.0f, 0.0f, 0.0f, 0.0f);
     view->unknown1c = true;
     ml::ScnRenderDrSysParmAcc parmAcc(Manager::get()->getScn()->unknown38, 0);
     parmAcc.createAddRenderView(view);

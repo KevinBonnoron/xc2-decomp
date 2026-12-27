@@ -3,6 +3,8 @@
 #include <string.h>
 #include <strings.h>
 
+#include "layer/layer_acc_font_style.h"
+#include "layer/layer_font_res_obj.h"
 #include "layer/layer_font_style_obj.h"
 #include "layer/layer_tag.h"
 #include "mm_mtl/fixstr.h"
@@ -13,6 +15,8 @@ namespace layer {
 const u16 LayerFontTag::FONT_INSTANCE_SIZE = 0x24;
 // Entry 0 is the color tag and entry 1 the ruby tag, as used by callTagEnd.
 const char *LayerFontTag::s_resTagTbl[4] = {"System:Color", "System:Ruby", "ML:icon", "ML:wide"};
+// Entries of s_resTagTbl that count work while the string is only measured.
+u8 LayerFontTag::s_resCheckTbl[2] = {1, 2};
 
 LayerFontTag::LayerFontTag(const LayerFontResObj *res, const LayerFontStyleObj *style, const LyrFontStyleData *styleData, const LayerFontIconObj *icon, LayerFontSetting setting)
     : m_layerFontResObj(res), m_layerFontIconObj(icon), m_lyrFontStyleData(styleData), unknown28(false), unknown29(false) {
@@ -73,6 +77,87 @@ void LayerFontTag::beginParseString() {
 }
 
 void LayerFontTag::calcTagColorEnd() { unknown68 = unknown78; }
+
+void LayerFontTag::calcTagRubyEnd() {
+  if (unknown490 != 0) {
+    size_t component = unknown38 != 0 ? 3 : 2;
+    s32 start = unknown488[unknown3c];
+    s32 end = unknown494[unknown3c];
+    if (end > start) {
+      f32 total = end - start;
+      unknown001 *instance = unknown50;
+      for (s32 i = 0; i < unknown490; i++) {
+        createRubyFontCode(unknown88[i]);
+      }
+      f32 remaining = total - static_cast<u32>(unknown488[unknown3c] - start);
+      if (remaining > 0.0f) {
+        f32 step = remaining / (static_cast<f32>(unknown490) + 1.0f);
+        for (s32 i = 1; i <= unknown490; i++) {
+          instance[i - 1].unknown00[component] += step * i;
+        }
+      }
+    }
+  }
+  unknown490 = 0;
+}
+
+bool LayerFontTag::callTagStart(const char *tag, const LayerTagTbl *table, u32 index) {
+  if (unknown28) {
+    if (strcasecmp(s_resTagTbl[0], tag) == 0) {
+      calcTagColorStart(table, index);
+    } else if (strcasecmp(s_resTagTbl[1], tag) == 0) {
+      calcTagRubyStart(table, index);
+    } else if (strcasecmp(s_resTagTbl[2], tag) == 0) {
+      calcTagIconStart(table, index);
+    } else if (strcasecmp(s_resTagTbl[3], tag) == 0) {
+      calcTagWide();
+    }
+  } else {
+    for (u32 i = 0; i < 2; i++) {
+      u32 type = s_resCheckTbl[i];
+      if (strcasecmp(s_resTagTbl[type], tag) == 0) {
+        switch (type) {
+        case 1:
+          m_layerTagWork->unknown04 += calcStringLength(reinterpret_cast<const u8 *>(table->value));
+          break;
+        case 2:
+          m_layerTagWork->unknown0c++;
+          break;
+        }
+        break;
+      }
+    }
+  }
+  return true;
+}
+
+void LayerFontTag::calcTagRubyStart(const LayerTagTbl *table, u32 index) {
+  if (index == 0) {
+    return;
+  }
+  if (*table->value == 0) {
+    return;
+  }
+  u32 count = 0;
+  u32 position = 0;
+  while (table->value[position] != 0) {
+    u32 length;
+    changeUtf8ToUtf16(unknown88[count], reinterpret_cast<const u8 *>(table->value) + position, length);
+    count++;
+    position += length;
+  }
+  if (count == 0) {
+    return;
+  }
+  unknown490 = count;
+  if (unknown38 == 2) {
+    unknown488[0] = unknown494[0] + static_cast<s32>((m_layerFontResObj->unknown58->unknown08 - m_layerFontResObj->unknown74) * m_lyrFontStyleData->unknown0c);
+    unknown488[1] = unknown494[1];
+  } else {
+    unknown488[0] = unknown494[0];
+    unknown488[1] = unknown494[1];
+  }
+}
 
 bool LayerFontTag::callTagEnd(const char *tag) {
   if (unknown28) {

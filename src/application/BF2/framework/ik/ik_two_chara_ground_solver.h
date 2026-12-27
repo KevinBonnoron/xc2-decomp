@@ -49,6 +49,7 @@ public:
   void calcMainBodyTransform(Transform *result);
   void calcSubBodyTransform(Transform *result);
   void doPlacementFoot(const UpdateInfo &info);
+  void doPlacementRoot();
   void setEnablePlacement(bool enable);
   void solve(const UpdateInfo &info) override;
   void setGroundAngle(const mm::Vec3 &angle);

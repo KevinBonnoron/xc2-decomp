@@ -58,7 +58,7 @@ bool unknown102(const Line2 &line, const Vec3 &point, f32 radius) {
   Vec3 toPoint = point - line.start;
   Vec3 cross;
   cross.unknown004(line.direction, toPoint);
-  if (sqrtf(cross.unknown005(cross)) <= radius) {
+  if (cross.unknown007() <= radius) {
     f32 along = toPoint.unknown005(line.direction);
     Vec3 foot = line.direction * along + line.start;
     if ((line.start - foot).unknown005(line.end - foot) < 0.0f) {
@@ -93,7 +93,7 @@ u32 Line2::getNearest(const Line2 &line, const Line2 &other, f32 &length, Vec3 *
       otherPosition->z = other.start.z;
     }
     Vec3 difference = other.start - nearest;
-    length = sqrtf(difference.unknown005(difference));
+    length = difference.unknown007();
     return 2;
   }
   f32 scale = 1.0f / (1.0f - dot * dot);
@@ -104,7 +104,7 @@ u32 Line2::getNearest(const Line2 &line, const Line2 &other, f32 &length, Vec3 *
   Vec3 nearest = line.end + line.direction * first;
   Vec3 otherNearest = other.end + other.direction * second;
   Vec3 difference = nearest - otherNearest;
-  length = sqrtf(difference.unknown005(difference));
+  length = difference.unknown007();
   if (position != nullptr) {
     position->x = nearest.x;
     position->y = nearest.y;
@@ -161,7 +161,7 @@ bool Cylinder::isCollideSphere(const PrimBase &prim) const {
   Vec3 toCenter = center - top;
   Vec3 cross;
   cross.unknown004(axis, toCenter);
-  f32 distance = sqrtf(cross.unknown005(cross));
+  f32 distance = cross.unknown007();
   f32 along = axis.unknown005(toCenter);
   Vec3 foot = top + axis * along;
   if ((top - foot).unknown005(bottom - foot) < 0.0f) {

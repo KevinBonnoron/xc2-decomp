@@ -186,4 +186,38 @@ bool NvmshResMemMan::calcPieceMem() {
   return false;
 }
 
+void NvmshResMemMan::calcMemMove() {
+  NvmshResMemObj *piece;
+  NvmshResMemObj *next = unknown18;
+  do {
+    piece = next;
+    if (piece == nullptr) {
+      return;
+    }
+    next = piece->unknown08;
+  } while ((piece->unknown10 & 2) == 0);
+  if (next == nullptr) {
+    return;
+  }
+
+  moveMemoryObject(piece, next);
+  NvmshResMemObj *previous = piece->unknown00;
+  NvmshResMemObj *after = next->unknown08;
+  if (previous == nullptr) {
+    unknown18 = next;
+  } else {
+    previous->unknown08 = next;
+  }
+  next->unknown00 = previous;
+  if (after == nullptr) {
+    unknown20 = piece;
+  } else {
+    after->unknown00 = piece;
+  }
+  piece->unknown00 = next;
+  piece->unknown08 = after;
+  next->unknown08 = piece;
+  clearMemObj(piece);
+}
+
 } // namespace navi

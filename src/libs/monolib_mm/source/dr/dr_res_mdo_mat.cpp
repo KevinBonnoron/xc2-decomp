@@ -1,6 +1,6 @@
 #include "dr/dr_res_mdo_mat.h"
 
-#include <math.h>
+#include <new>
 #include <string.h>
 
 #include "dr/dr_calc_man.h"
@@ -10,6 +10,7 @@
 #include "dr/dr_res_mdo_mesh_obj.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
+#include "grlib/cglib_vtx_instans.h"
 #include "grlib/shd_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -139,7 +140,7 @@ void DrResMdoMeshObj::updateUniforom(grlib::CGLibTriUniformArray *uniforms, bool
       params[0] = parts->unknown28 & 8 ? 0.0f : parts->unknown34;
       const mm::Mat44 &matrix = *parts->unknown10;
       mm::Vec3 axis(matrix.rows[0][0] + matrix.rows[1][0] + matrix.rows[2][0], matrix.rows[0][1] + matrix.rows[1][1] + matrix.rows[2][1], matrix.rows[0][2] + matrix.rows[1][2] + matrix.rows[2][2]);
-      params[1] = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z) * DrMdoMat::MDL_SCALE_PARAMS;
+      params[1] = axis.unknown007() * DrMdoMat::MDL_SCALE_PARAMS;
       grlib::ShdF32SetVec4(buff + 0x28, params);
       block->updateData();
       if (isOld) {
@@ -271,6 +272,13 @@ int DrResMdoMeshObj::calcWorkSize(const u8 *resource) {
     }
   }
   return size;
+}
+
+int DrResMdoMeshObj::create(u8 *work, const u8 *resource) {
+  // The game constructs an instance buffer on the work block (bl 0x71007ae394, grlib::CGLibVtxInstans) before the setup and never uses it as one; the object is the start of the block, as in
+  // DrMdoCtlNom::setupWorkMdl (decision 40).
+  new (work) grlib::CGLibVtxInstans();
+  return static_cast<DrResMdoMeshObj *>(static_cast<void *>(work))->setup(resource, work);
 }
 
 void DrResMdoMeshObj::release(DrResMdoMeshObj *&meshObj) {

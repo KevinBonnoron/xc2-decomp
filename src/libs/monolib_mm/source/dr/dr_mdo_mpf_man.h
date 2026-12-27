@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_mdo_ctl_mpf_auto.h"
 #include "dr/dr_mdo_ctl_mpf_work.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_tri_uniform_block.h"
@@ -12,7 +13,7 @@ struct _MPFWorkAutoInf;
 
 // Name from the game symbol 15_MPFWorkAutoPos; only its size is known (DrMdoMpfMan::getTempCalcTbl hands out 0x600 byte tables).
 struct _MPFWorkAutoPos {
-  u8 unknown00[0x600]; // Inferred role: calculation table; original member name unknown.
+  unknown513 unknown00[0x30]; // Inferred role: calculation table; original member name unknown.
 };
 
 class DrMdoMpfMan {
@@ -20,6 +21,7 @@ public:
   DrMdoMpfMan(DrMan *man);
   ~DrMdoMpfMan();
   void freeMemWork(_MPFWorkAutoInf *work);
+  _MPFWorkAutoInf *getTempResMem(int count, int param18, int param14, int param16, f32 param04, f32 param0c);
   void fixTempResMem(_MPFWorkAutoInf *work);
   void begin();
   void beginBitTbl(int num);
@@ -61,7 +63,7 @@ public:
   _MPFWorkAutoInf *unknownf0; // Inferred role: smallest free work found by the last search; original member name unknown.
   u8 _f8[0x100 - 0xf8];
   DrMdoCtlMpfWindCalc m_drMdoCtlMpfWindCalc[0x40]; // Inferred role: wind calculators; original member name unknown.
-  u8 *unknown3d00;                                 // Inferred role: bit table cleared by beginBitTbl; original member name unknown.
+  u32 *unknown3d00;                                // Inferred role: bit table cleared by beginBitTbl; original member name unknown.
   u8 _3d08[0x3d10 - 0x3d08];
   u8 *unknown3d10;                   // Inferred role: temporary memory; original member name unknown.
   _MPFWorkAutoPos *m_mPFWorkAutoPos; // Inferred role: calculation tables; original member name unknown.

@@ -59,9 +59,7 @@ void ColiMoveObject::postUpdate() {
       move.moveColi(m_coliObject, m_dir);
       mm::Mat44 matrix(getMatrix());
       mm::Vec3 delta = move.unknown130;
-      matrix.rows[3][0] = delta.x + matrix.rows[3][0];
-      matrix.rows[3][1] = delta.y + matrix.rows[3][1];
-      matrix.rows[3][2] = delta.z + matrix.rows[3][2];
+      matrix.unknown025(delta);
       setMatrix(matrix);
       ReferenceFrame *frame = unknown28.get();
       if (frame != nullptr) {

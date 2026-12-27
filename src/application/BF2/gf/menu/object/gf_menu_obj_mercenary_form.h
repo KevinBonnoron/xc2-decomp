@@ -68,10 +68,11 @@ public:
 
   class ListListener : public ui::UIObjectListener {
   public:
-    ListListener(GfMenuObjMercenaryForm *owner) : _0c(), m_menuObjMercenaryForm(owner) {}
+    ListListener(GfMenuObjMercenaryForm *owner) : unknown0c(0), _10(), m_menuObjMercenaryForm(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];
+    int unknown0c; // Inferred role: selected index, -1 when none; original member name unknown.
+    u8 _10[0x1c - 0x10];
     u8 _1c[0x20 - 0x1c];
     GfMenuObjMercenaryForm *m_menuObjMercenaryForm; // Inferred role: owner; original member name unknown.
   };
@@ -185,6 +186,7 @@ static_assert(offsetof(GfMenuObjMercenaryForm::FormListener, unknown0c) == 0x0c,
 static_assert(offsetof(GfMenuObjMercenaryForm::FormListener, unknown10) == 0x10, "");
 static_assert(offsetof(GfMenuObjMercenaryForm::FormListener, m_menuObjMercenaryForm) == 0x20, "");
 static_assert(offsetof(GfMenuObjMercenaryForm::ApplyListener, unknown0c) == 0x0c, "");
+static_assert(offsetof(GfMenuObjMercenaryForm::ListListener, unknown0c) == 0x0c, "");
 static_assert(offsetof(GfMenuObjMercenaryForm::PresetListener, unknown0c) == 0x0c, "");
 static_assert(offsetof(GfMenuObjMercenaryForm::BlImgListener, m_menuObjMercenaryForm) == 0x20, "");
 static_assert(offsetof(GfMenuObjMercenaryForm::StartListener, m_menuObjMercenaryForm) == 0x20, "");

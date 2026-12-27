@@ -4,19 +4,12 @@
 #include "framework/anim/anim_col_pose_modifier.h"
 #include "framework/coli/coli_object.h"
 #include "framework/message/message_object.h"
+#include "framework/reference_frame.h"
 #include "gf/object/component/gf_component.h"
 #include "mm_mtl/intrusive_ptr.h"
+#include "mm_mtl/rtti.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
-
-namespace fw {
-class ReferenceFrame;
-} // namespace fw
-namespace mm {
-namespace mtl {
-class RTTI;
-} // namespace mtl
-} // namespace mm
 
 namespace gf {
 
@@ -70,7 +63,7 @@ public:
     GfComCollider *m_comCollider; // Inferred role: owner; original member name unknown.
   };
 
-  struct SetupInfo;
+  struct SetupInfo {}; // createComponent (0x710058e1cc) passes an instance to setup.
 
   GfComCollider();
   ~GfComCollider() override;
@@ -79,6 +72,8 @@ public:
   void createColiCharacter(u32 index, const fw::ColiCharacterInfo &info, mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame);
   template <typename Info, typename Creator> void createColi(const Creator &creator, u32 index, const Info &info, mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame);
   void createColiMoveCharacter(u32 index, const fw::ColiCharacterInfo &info, mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame);
+  // Inferred role: move character without a reference frame; original name unknown.
+  void unknown019(u32 index, const fw::ColiCharacterInfo &info) { createColiMoveCharacter(index, info, nullptr); }
   void createColiPhantom(u32 index, const fw::ColiPhantomInfo &info, mm::mtl::IntrusivePtr<fw::ReferenceFrame> frame);
   void enter(const EnterInfo &info) override;
   void leave(const LeaveInfo &info) override;
@@ -90,6 +85,14 @@ public:
   // GfComBehaviorPc::warpBattle (0x7100567b5c) and warpExternal (0x7100567dbc). Taking the component keeps the game's null test of the caller's getComponent<GfComCollider>(), see
   // UpdatableObject::getComponent.
   fw::ColiObject *unknown001() const { return unknown18[0]; }
+  // Inferred role: the first collision object as a moving one, nullptr without one; original name unknown.
+  fw::ColiMoveObject *unknown002() const {
+    fw::ColiObject *coli = unknown18[0];
+    if (coli != nullptr) {
+      return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
+    }
+    return nullptr;
+  }
 
   mm::mtl::Vector<fw::ColiObject *> unknown18;   // Inferred role: colis; original member name unknown.
   UserData m_userData;                           // Inferred role: user data; original member name unknown.

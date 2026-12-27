@@ -134,6 +134,8 @@ The game was built as large unity files, and clang emits a function in the objec
 - **Emitted by its user.** An implicit copy constructor or a template instantiation exists only where another function uses it.
 - **Inlined callee.** When the game inlines another game function into a caller, that function must be defined before its caller in the same unit and match by itself (or, when no call form matches, be written out under ruling 8).
 - **Erased argument (ruling 6).** A call that leaves a register unset means the callee is defined in the same unit and never reads that parameter. Keep the parameter (the mangled symbol proves it) and pass the natural value; compare `ml::DrMdoAnim::calcPlaneMatrix`, whose unused `this` is erased the same way.
+- **Device unity.** `DevFileTh::readFileBlock` (0x71007230ec) leaves `x0` unset at both calls to `Impl::readFileBlock`, which never reads `this`. The `UniquePtr` assertion still precedes each media index load. Taking the pointer before subscripting matches; subscripting directly through `->` hoists the loads (17 differences in 95 instructions).
+- **A stack offset does not give the size of a type.** `DevFileWriterNx::asyncUpdate` (0x71007296d8) clears a word at `sp+8` before `writeBlock`. An enum puts it at `sp+12`. Both a four-byte struct with a constructor and the same struct padded to eight bytes match this caller and `DevFileTh::Impl::writeFileBlock` (0x7100733e50). Neither caller needs the padding.
 - **Declaration only.** A declaration with the signature of the mangled symbol, used by your code, is allowed while the body of that function is still a target.
 - **A callee the game keeps out of line at a cost just below the threshold: a call written in both arms of its `if`** (2026-11-28, `GfMenuObjPouch2::updateItemList` 0x71004b81d4, `ItemListListener::reciveEvent`, `FilterListener2::reciveEvent`). The game calls it at three sites with a variable filter and inlines the constant one; the single-call form `if (filter != 0) { info...; setup.m_filtertInfo = &info; } list->setupFromBox(setup);` costs 270 against 275 (`Cost < Threshold`, so 275 would stay a call) and inlines everywhere (929 instructions against 895). Writing `list->setupFromBox(setup);` in both arms (`FiltertInfo info` inside the first) costs 310, leaves the machine code of the callee unchanged (BranchFolding tail merges the two `bl`) and keeps the constant site inlinable (threshold 412 once the branch folds). `-Rpass=inline -Rpass-analysis=inline` on a scratch compile gives cost and threshold of each site; the 3.9.1 `InlineCost.cpp` is at `raw.githubusercontent.com/llvm/llvm-project/llvmorg-3.9.1/llvm/lib/Analysis/InlineCost.cpp` (allocas, loads, stores, variable GEPs, `icmp`, conditional `br` and `memset` cost 5 each; truncs and `lifetime` markers are free; an indirect call costs its arguments plus 5).
 - **Inline cost.** clang 3.9.1 inlines a callee when its cost is below 275 (325 with the `inline` keyword, and 50% more while the callee is one basic block). The cost is 5 per IR instruction that is not free (constant GEP, phi, bitcast, unconditional branch, the single `ret` and `zext i32 -> i64` are free; `zext i16 -> i32` costs 5), plus 25 per call inside the callee and 5 per argument of that call, minus 5 per argument at the call site. A function can be a few units off the threshold because of IR that the machine code does not show: `ml::DrEnvironmentAnim::getHermiteAttr` cost 275 against 275 because of one `zext` of the key count that appears twice in the IR (`ldrh` already extends); reading the count into a local right before the loop (`int num = inf->unknown0e;`) lets clang hoist the two as one, the cost falls to 270, and the function is inlined 26 times and still emitted without an `inline` keyword. No threshold reproduces a game that inlines one call site of a function and not another: in `GfMenuObjItemList2::ItemListListener::reciveEvent` the two sites cost 430 and 435 against 412, a threshold of 290 inlines the wrong one, and only the written-out block (ruling 8) matches.
@@ -176,7 +178,7 @@ Examples:
 LSR chooses which induction variable and base pointer a loop keeps in registers, and it does not follow any rule that source can express directly. When a loop differs in an `add`, a hoisted `base - 1`, a third counter or a `csel`, and the rest matches, the cause is LSR and the forms to try are about the *shape* of the loop and the accessors, not about the arithmetic.
 
 - **Pointer-walk loops.** A loop `for (T *p = begin; p != end; p++)` in the callee fixed a function that differed from the call form only in the order of two loop counters (`DrResMdoTexList::texStmUpdate` and its three users).
-- **The exit test of `mm::mtl::copy<T>` (not matched).** The game's out-of-line `copy<skt::CommandManager::PortInfo>` (0x7100984c5c) and `copy<gf::GfMenuObjOperationInfo::InputObj>` (0x71004a27dc) keep the pointer-walk loop's trip count as `sub x21, last, first` in the preheader and test `cmp x21, x28` on a byte index; the template's `while (first != last) { *result++ = *first++; }` gives `subs x28, first, last` shared with the guard, `add x21, x21, #size` and `add x8, x28, x21; cbnz x8` (84 instructions against 85; the rest of `PortInfo`'s copy matches). Pointer loops of every spelling, `first < last`, an end pointer `result + (last - first)` and index or count loops (the exact division by the element size stays as a multiplication by its inverse) do not give it. A function that needs the copy out of line (`CommandManager::removePort`, explicit instantiation) waits for it.
+- **The exit test of `mm::mtl::copy<T>` (matched).** The game's out-of-line `copy<skt::CommandManager::PortInfo>` (0x7100984c5c, 85) and `copy<gf::GfMenuObjOperationInfo::InputObj>` (0x71004a27dc, 77) test the pointer against the end, with a separate guard. A guarded do-while on a copy of `first` gives it; `while (first != last)` gives the other operand order, and advancing `first` itself another exit test.
 - **The inlined `FixStr` reverse search** (about 33 game functions: `PathUtil`, `GfMenuMapInfo`, `normalizeFileName`, `makeFullPath`...) keeps `mData - 1` hoisted. About 600 natural forms were tried (signed and unsigned counters, `base[i]`, `s[i - 1]`, pointer or reverse-iterator loops, select or phi bases): all give the LSR form, a third counter or a `csel`. What matches is `c_str()` and `length()` accessors (a call in the found block keeps SimplifyCFG's two-entry-PHI folding from speculating the found block's arithmetic into the loop), a `do { } while (--i != 0)` loop behind a `length() != 0` guard (the second loop then has a preheader that falls through to its header, so early tail duplication does not apply), and a base computed through an integer round trip. One helper then matches 17 functions byte for byte across four libraries (commit `1576fa595`; the full list of forms is in the comment in `include/mm_mtl/fixstr.h`). The integer round trip is accepted only there (decision 55).
 - **`FixedObjectAllocator<FileHandleTh, 640>::allocate`** matches only with the object addressed as a byte index into the storage and the loop bound read through a raw byte offset of `this`; both are chosen for the LSR register, not shown by an access, so nothing lands (decision 53).
 - **A named single-use local in a loop swaps registers.** Locals such as `number = i + 1` or `slot = i - 1` swap the registers of a loop: write the expression at its use, unless the assembly shows the value computed once and kept (P2).
@@ -400,7 +402,7 @@ The measurements below come from `minigame::tora::minigame::phase_boot`, `phase_
 - **Two `int` members read before their float conversions give the game's `ldp` and conversion order.** `DrPixlMan::debugDeferredRender` (0x7100848100): `int screenWidth`, `int screenHeight` declared before `vec[0] = (f32)width / (f32)screenWidth` give one `ldp s2, s3` and the height conversion first; the members inside the divisions load between the two stores (501 instructions, 45 differing lines), `f32` locals for the conversions 53 lines.
 - **A single-use select local that the game computes before a call is a position, not a register choice.** `u32 world = isWorld ? 1 : 2;` before `setDeclarationIdx(getDeclarationOfs("DEB_CONV_WORLD"), world)` gives the game's `cinc` before the `getDeclarationOfs` call (0x710084884c); in the argument it is made after the call (498 instructions against 499). The same holds for the `WET_SURFACE` and `ENABLE_SSR` selects of `renderByLinkList` (0x7100896de4, 0x7100896e0c; 439 against 441).
 - **A local for `shader->unknown38 + shader->unknown58` is the wrong form.** The texture lookups of `renderByLinkList` written through a `grlib::CGLibShader *` local give 424 instructions against the game's 441: the lookups stay written out, like the other post process functions of the unit.
-- **A reference alias, a pointer walk over several members and an assert-free container copy are refused even when they give the match.** `DrEnvColiParameter::calcParams` (3064 with ten `bool &` flag references declared before the save-phase tests that follow each flag in member order, 3076 and 707 differing lines without them: the references only move address computations) and `DrShdLgtGlobalIBL::updateView` (682 with `Mat44 *sh = &unknown360; sh[0], sh[1], sh[2]` over three members; an array member or three named members give one `memset` of 192 bytes, 677 instructions; MemCpyOpt merges adjacent memsets only for getelementptrs of one base value) stay off `main` (patches in `work/leftovers/oc-dec-nearml/branches/dropped-at-review/`).
+- **A reference alias, a pointer walk over several members and an assert-free container copy are refused even when they give the match.** `DrShdLgtGlobalIBL::updateView` (682 with `Mat44 *sh = &unknown360; sh[0], sh[1], sh[2]` over three members; an array member or three named members give one `memset` of 192 bytes, 677 instructions; MemCpyOpt merges adjacent memsets only for getelementptrs of one base value) stays off `main` (patches in `work/leftovers/oc-dec-nearml/branches/dropped-at-review/`). `DrEnvColiParameter::calcParams` (3064) was refused with ten `bool &` references and landed later with a natural form, a helper that saves a group (`saveGroupWithoutParameters`).
 
 ## Event near misses (2026-12-04, oc-dec-sweepml-ev)
 
@@ -730,12 +732,12 @@ Measured by the agents of the second sweep over the `gf` blocker records (the ne
 - **An incref without a `cbz` after a call is a reference return of the callee.** `IntrusivePtr<T>::operator=(T *)` tests the pointer before `addRef`; `createGFReflections` (0x71005b7e38, 784) stores 25 results of `createXReflection()` with the plain `ldr w8, [x19, #8]; add; str` and no `cbz`. A reference return gives the call site `nonnull dereferenceable`, so the 25 create functions return `fw::Reflection &` (`return *reflection;`; the return type is not in the symbol, as in lesson `getPadPlayer`). Written as `reflection = &create();` or through a helper `(slot, Reflection &, name)` it matches exactly (a pointer return gives 809); a binding `*create()` of a pointer return changes nothing. The 25 repeats of get/store/register are a file-local helper (it has no stack slot, unlike the `createGfParameter` blocks).
 - **A "called form needs a stale class" record can be stale.** `createReflectionPcColi` was blocked on `PcColiParam::createReflection` that had been matched since; the file `gf_param_pccoli_reflection.cpp` (string `.../pccoli/gf_param_pccoli_reflection.cpp`, `#line 25`) only needed writing. Check the callee before accepting a `missing-class` record.
 - **`GfAssetFiles::isExistSameAsset` (0x71001ba8d4, 201) is plain source** (the record's 171 against 201 came from a stale form): `for (u32 i = 0; i < unknown50.size(); i++) { AssetFile *file = unknown50[i]; if (file == nullptr) continue; index = file->unknown00; if (isExistFile(index) != other.isExistFile(index)) return false; if (isExistFile(index)) { if (strcmp(getFileName(index).c_str(), other.getFileName(index).c_str()) != 0) return false; } }`; the repeated inlined lookups and the two guards of the `getFileName` static come from the calls.
-- **The load order of `Vec3::zero` in the inlined copies of `GfPartyPosInfo`'s element constructor is not a source form (refused).** With `unknown00(mm::Vec3::zero)` (as on main) the inlined copies in `GfReqCommand::execSoloParty` load `ldp w10, w11; ldr w12, [x21]; ldp w13, w14, [x21, #4]` where the game has `ldp w10, w11; ldr w14, [x21, #8]; ldp w12, w13, [x21]`; a by-value `mm::Vec3 position = mm::Vec3::zero` parameter (or a local copy) gives the game's order and makes `SCOM_CREATE_PARTY_OBJ::create(float)` (0x71005c3248, 126), `createPos` (0x71005c363c, 187), `createSavePos` (0x71005c3440, 127), `GfReqCommand::execSoloParty` (331) and `reqMapjump` (160) match, but the game has no standalone copy of that constructor (it is inlined everywhere) and no caller passes a position, so the parameter would be chosen for the code only. A body assignment `{ unknown00 = mm::Vec3::zero; }` breaks `execToolMode`, `execDestroyGf` and `reqChangeParty(RQ_SETUP_PARTY_DRIVER)`. The five functions are not written; `SCOM_CREATE_PARTY_OBJ::exec` (240), its destructor and `execChangeParty` (212) match without the parameter.
+- **(Superseded 2026-12-21: `unknown00(mm::Vec3::zero.x, mm::Vec3::zero.y, mm::Vec3::zero.z)` in the element constructor gives the game's load order with no parameter or local, and the RQ_SETUP_PARTY constructor, `reqChangeParty`, `reqMapjump` and the three `SCOM_CREATE_PARTY_OBJ` creators match; `execSoloParty` still differs on the `rotation.y` load.) The load order of `Vec3::zero` in the inlined copies of `GfPartyPosInfo`'s element constructor is not a source form (refused).** With `unknown00(mm::Vec3::zero)` (as on main) the inlined copies in `GfReqCommand::execSoloParty` load `ldp w10, w11; ldr w12, [x21]; ldp w13, w14, [x21, #4]` where the game has `ldp w10, w11; ldr w14, [x21, #8]; ldp w12, w13, [x21]`; a by-value `mm::Vec3 position = mm::Vec3::zero` parameter (or a local copy) gives the game's order and makes `SCOM_CREATE_PARTY_OBJ::create(float)` (0x71005c3248, 126), `createPos` (0x71005c363c, 187), `createSavePos` (0x71005c3440, 127), `GfReqCommand::execSoloParty` (331) and `reqMapjump` (160) match, but the game has no standalone copy of that constructor (it is inlined everywhere) and no caller passes a position, so the parameter would be chosen for the code only. A body assignment `{ unknown00 = mm::Vec3::zero; }` breaks `execToolMode`, `execDestroyGf` and `reqChangeParty(RQ_SETUP_PARTY_DRIVER)`. The five functions are not written; `SCOM_CREATE_PARTY_OBJ::exec` (240), its destructor and `execChangeParty` (212) match without the parameter.
 - **`new T()` against `new T` on a class with an implicit non-trivial constructor:** `new (...) unknown015()` zeroes the object first (a `memset` before the constructor call); the game's request parameters (`reqChangeParty`, `reqMapjump`) have none, so they are allocated with `new unknown015`.
 - **A single-user static helper also fixes the frame order of the locals of an inlined block** (`SCOM_CREATE_PARTY_OBJ::exec`, 0x71005c2e88): the game has the `PartyLeaderInfo` at sp+0 and the `GmkForm` and its `CreateInfo` above it; written in the else branch the leader is at sp+0xa0 (241 instructions against 240; 239 with the `>= 1` test in exec). The inliner puts the allocas of the callee before the caller's own, so the formation block is the helper. The map jump id read before the `>= 1` test also belongs inside it.
 - **A position read through a reference after a second call:** `const Vec3 &position = *getSavePos(..); Vec3 rotation = *getSaveRot(..) * DEG_TO_RAD; setup->unknown20 = position; setup->unknown30 = rotation;` gives the game's interleaving of the position loads with the three `fmul` (0x71005c2f78); the direct dereference or two references do not.
 - **`and` of a call result and a compare comes out compare-first (not matched, `SCOM_ADD_ITEM::exec`, 0x71005c1f50):** the first SimplifyCFG folds `addItemBox(..) && num > 0` into `and %call, %cmp` (the compare block is only a load of the local and an `icmp`), the later Reassociate sorts the lower rank (the compare) first and the code tests `num` before the call result; the game tests the call first. Nested ifs and recomputing `num` in the chain (extra registers, 53 instructions) do not change it.
-- **`reqChangeParty(const RQ_SETUP_PARTY &)` (0x71005bd3b0, 116/117, not matched):** with `new unknown015` and a compaction loop (`while (m0 == 0 || m1 == 0)`, the nested form, the early-exit form) everything matches except that the last SimplifyCFG hoists the identical load of `member[1].unknown00` out of both arms of the `member[0]` test; the game keeps one load in each arm. The draft is `work/leftovers/oc-dec-sweepgf3/GfReq/GfReqCommand_reqChangeParty_116of117.cpp`.
+- **(Superseded 2026-12-21: matched with `do { isChange = false; for (u32 index = 0; index < 2; index++) if (m[index] == 0 && m[index + 1] != 0) { ...; isChange = true; } } while (isChange);`, whose loop is unrolled after SimplifyCFG.) `reqChangeParty(const RQ_SETUP_PARTY &)` (0x71005bd3b0, 116/117, not matched):** with `new unknown015` and a compaction loop (`while (m0 == 0 || m1 == 0)`, the nested form, the early-exit form) everything matches except that the last SimplifyCFG hoists the identical load of `member[1].unknown00` out of both arms of the `member[0]` test; the game keeps one load in each arm. The draft is `work/leftovers/oc-dec-sweepgf3/GfReq/GfReqCommand_reqChangeParty_116of117.cpp`.
 - **`SCOM_CREATE_PARTY_OBJ::create(const GfMapjumpInfo &)` (0x71005c3928, 222/222, 19 rows):** the game defines `add x11, x19, #272` (address of the sixth element's rotation) before the first position stores and spills it, with the address 0x120 in x25; the swapped roles come from an earlier definition in the game. Not found.
 - **A "missing-class" record can be stale, and an inlined constructor of a class from the same game unit needs its .cpp included.** `GfDeadCamera::GfDeadCamera` (0x71003142f4, 72) inlines `GfGameFallDeadCamera::GfGameFallDeadCamera` (its `fw::Camera` call with 55, vtable store and `Vec3::zero` copy at 0x7100314338-0x7100314368), which needs that body in the same translation unit, and the functions of `GfGameFallDeadCamera` follow `~GfDeadCamera` (0x7100314414) without a gap (0x7100314504 to 0x71003145fc); `gf_game_dead_camera.cpp` includes `gf_game_fall_dead_camera.cpp` at its end and the `new` takes `#line 38`. `GfGameObj::initialize` (0x710031f28c, 96) likewise inlines the `GfGameObjEnemy` constructor (0x710031f2a8-0x710031f3d8, standalone copy 0x7100325150, defined in `gf_game_obj.cpp`) with `#line 234`.
 - **A flattened float `a || (b && c)` is one block.** `GfGamePlayerFormation::stopPlayer` (0x710032f264, 65): short-circuit forms and bool locals keep three branches (InstCombine sinks single-use values, JumpThreading splits the rest). `(!(0.0f <= dot) | !(0.0f <= cross)) & !(back <= d2)` after locals `dot`, `cross`, `backSq` gives the game's `cset lt; cset lt; orr; fcmp; ccmp hi` (16 rows left: loop pointer registers, `orr` operand order, schedule).
@@ -863,5 +865,546 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **The pass comparison of decision 57 is re-run, not copied.** `LayerFilterGsBlurObj::update` (0x7100916450, 370) inlines `getSampleOffsets_GaussBlur_Horizontally` and `_Verticaly` (decision 41: defined `inline` under their real names, the standalone copies 0x7100915b6c and 0x7100915cc4 stay listed targets, 83 instructions out of line against 86). With and without the single-use `y = offset * direction[N]` local, 177 of the 195 dumps of `-mllvm -print-after-all -mllvm -filter-print-funcs=<mangled>` are identical after stripping `DBG_VALUE`, locations and vreg numbers; the first difference is "A57 FP Anti-dependency breaker" (`fmul s0` with the local, `s3` without; the game has `s0`). The unit compiles in 2 s, so the whole comparison is one script.
 - **Compile a member of a unity file in its unity root.** `GmkJump::validateIconPos` is 52 rows alone and 1 row in the `gmk_manager.cpp` unity (it matches there once `SendParam` stores `unknowna3` after `unknowna2`: open PR #105). A `-Xclang -remap-file` unity compile takes 3 to 6 s; a miniature unit with the real headers and the callees that must inline reproduces the rows in 0.5 s; permuting blocks or stores of the optimised IR and recompiling with `-x ir -Xclang -disable-llvm-optzns` (0.05 s per order) gives adjacency rules (`ParseValue`: the sign block must neither follow the switch header nor sit right before the join, and no source form gives it).
 - **GVN widens adjacent `i32` count/capacity loads only when the first load is align 8; a getter on a 4-aligned base struct keeps the narrow loads** (`SystemCore::AddSoundListener`, experiment only). GVN PRE of a field GEP plus SimplifyCFG's hoist of the identical GEPs of two arms leaves one GEP in the dominating block (`GmkNpcManager::addGmkNpc`, one register too many). LSR takes the index form for a plain copy loop when the destination base is live-out and the pointer form otherwise (`CreateCsvbRows`). MemCpyOpt runs before DSE: `new Vector<T>()` followed by `setAllocator` forms the memset of buffer and size before DSE removes the dead stores, which the game does not have.
-- **Refused or dropped in this sweep (for the record):** `CallStackManager::regist` (`reinterpret_cast<void **>(addresses)` at the SDK boundary), `DrResMdoMeshObj::create` (a cast between unrelated types), `DeviceNx::initializeSDK` (integer round trip), `ReadAiffMarker` (uninitialised read), `SoundActor::unknown40` as `f32` (the `SoundActor` constructors match only with it, but no access of the game shows a float there: the store merge is the only evidence, P1; `SetPan` is empty), the declaration order `term` before `update` of `CharaSetTar`, `CharaWalkPos`, `CharaPlayEva` and `CharaPlayMotionABC` (it emits their vtables and destructors, but the binary does not show which of the two virtuals the original declared first: both are in one unit and the destructors sit in the COMDAT region), and what open contributor PRs cover (`TitleApplet::initialize`, `DevPadNx`, and `FrameworkLauncher::create<tl::TitleApplet>` with the `fw::Applet` word typing, which PR #102 retypes in the same lines of `applet.h`).
+- **Refused or dropped in this sweep (for the record):** `CallStackManager::regist` (`reinterpret_cast<void **>(addresses)` at the SDK boundary), `DeviceNx::initializeSDK` (integer round trip), `ReadAiffMarker` (uninitialised read), `SoundActor::unknown40` as `f32` (accepted on 2026-12-27: `VoiceHandle::UpdateOutputParam` adds it to the pan as a float, and both constructors match with it), the declaration order `term` before `update` of `CharaSetTar`, `CharaWalkPos`, `CharaPlayEva` and `CharaPlayMotionABC` (it emits their vtables and destructors, but the binary does not show which of the two virtuals the original declared first: both are in one unit and the destructors sit in the COMDAT region), and what open contributor PRs cover (`TitleApplet::initialize`, `DevPadNx`, and `FrameworkLauncher::create<tl::TitleApplet>` with the `fw::Applet` word typing, which PR #102 retypes in the same lines of `applet.h`).
 - **Forms kept that deserve a look.** `GmkEnemyInsts::PopEnemyInfo::unknown20_0` and `unknown21_0` are `u8 : 8` bit-fields (the game loads both counters with one halfword and increments the first with a byte access; plain `u8` members give 12 differing rows in `isPopFinished`, `u16` or `u32` bit-fields one row in `removeGobInst`; a union and a `u16` with accessors were not tried). `ObjectAllocator::unknown002` and `valid_pointer` (name from the assertion text, `u64` addresses, a 32-bit divide), the non-const `Array::begin()` and `end()` (assert lines 44 and 46) and `FixStr::eraseTail` (stores the length before the terminator, the opposite of `resize`) are shared `mm_mtl` additions with every user matching. `gf::RealTime` is a union of a `u64` and the bit-fields (the game compares two times as 64-bit words).
+
+## Signed 64-bit constant division scan (2026-12-16)
+
+- **The game's split 64x64 sign-fixed multiply for signed constant division is confined to movie and two ssd helpers; clang 3.9.1 never emits it with our flags.** Whole text-segment scan: `umulh` 172 uses (gf 71, ml 37, mm 21, btl 12, others), `smulh` 4, `sdiv` 13, `udiv` 184. The split idiom (two `mul`, `add ..., lsr #32`, sign fix with no `smulh`) occurs **29 instruction occurrences in 7 functions**: `AudioOutRenderer::Render` 0x7100696b28 (9), `VideoRenderer::AVSync` 0x7100697bfc (9), `MediaClock::UpdateAnchorTime` 0x7100696048 (3, `/1000`, reciprocal `0x20C49BA5E353F7CF`, `asr #7`; this observes the conversion, it does not prove a getter call), `MediaClock::GetRealTimeForMediaTime` 0x7100696138 (3), `VideoRenderer::GetRealTimeUs` 0x7100697f50 (3), and the two `ssd::get_log_time_stamp` bodies 0x710099b894 and 0x710099ba4c (1 occurrence each, `/1000000`, reciprocal `0x431BDE82D7B634DB`, `asr #18`). clang 3.9.1 with our flags emits `smulh` for plain signed `s64 / constant`; tried `-mcpu=cortex-a57`, `-mcpu=generic`, `-mcpu=cortex-a53`, `-march=armv8-a+nofp`, `-O1`, `-O2`, `-Os`, `-O3`, and plain `s64`, `u64`, `__int128` and an explicit split form, always with the same magic, shift and sign fix. Unsigned is not the reason: `ui::UIUtil::timeUITimeToSec` 0x71006facc4 does use `umulh`. Decision 52 records the same split multiply in Torna and XC1DE (about 44 sites in the XC1DE SDK module), so record these as unmatched with our current build, not proven unreachable; pause signed-division work in movie and ssd.
+- **The two `ssd::get_log_time_stamp` overloads have two further independent differences.** Their `"[Invalid sound]"` literal is inline `mov`/`movk` immediates plus `stp` in the game (twice for the UTF-16 overload) against a constant-pool `adrp`/`ldp`/`stp` load from clang 3.9.1 for `memcpy`, `strcpy`, the `__builtin_` forms and a local const array alike. Clang also hoists the `GetCurrentTime`/`ToCalendarTime` call pair out of the type-2 branch and re-tests the type (frame 112, `x21` saved), while the game keeps two separate call pairs (frame 96) and branches with `cbnz` into one shared assert block. Both bodies match since then in `src/libs/ssd/source/debug.cpp`: a small inline function copies the literal, and every case of the `switch` makes its own pair of calls. The header-only `TimeSpan::unknown001`/`unknown002` accessors are in `nn/time_span.h`.
+
+## DevPadNx pad initialization
+
+- **A 68-byte `memset` does not mean a 68-byte member.** `initializeVibration` (0x7100725af4) indexes two 0x20-byte device entries at `PadData + 0x20`. Assigning `{}` to each entry lets clang fold the following zero vibration id at `+0x60` into the clear in both `Impl::Impl` and `initPad`. An explicit `memset` of the entries also pulls in the preceding style and device count, giving 76 bytes instead. Factoring both pad loops into one extra inline function produces the same mismatch.
+- **Default construction and a zero id are distinct here.** `FixedArray<PadData, 4>` (0x710073b934) matches when `PadVibrationInfo` clears the id first; using the one-argument constructor, which writes it last, changes 33 of 88 instructions. `stopVibration` still matches with the one-argument form.
+
+## DrResShdPrePass location pairs
+
+- **A two-element array reference preserves a pair without retyping the destination.** In `preshdset_ObjT_Al_Fs` and `preshdset_MotT_Al_Fs`, scalar stores for slots 0, 1 and 2 combine the last two instead of the first two. A shared `memcpy` helper taking `const s32 (&pair)[2]` gives the game's 64-bit store at `+0x08`, then a word at `+0x10`. It also matches the two `FwT_Al` variants, whose second pairs start at different indices. There is no need to access the array as `u64` or to infer a point type.
+
+## Effect system, navigation, movie, grlib textures and BattleCharacter (2026-12-18)
+
+- **A non-inline global function that every caller inlines still keeps its standalone copy.** `effect::SystemManager::addCommand` (0x710091a2b8) has no `bl` caller in the game; its 20+ setters inline it (inline cost 175 against the threshold 275, `es_pause` 100 instructions). Marking it `inline` also inlines it but drops the standalone copy, so the plain definition is the source.
+- **Clang passes `undef` for an unused argument of a callee defined earlier in the same unit.** `SystemManager::alphaRender` (0x710091c984) calls `updateCam` with no `mov x0` once `updateCam`, which ignores `this`, is defined above it.
+- **A copy constructor that default-constructs a member first adds its stores.** About 40 stores per `es_set_*` setter disappeared once the `SendParam` of `EsCommand` sat in an anonymous union initialised only by the default constructor.
+- **`return !(u < lo) && !(u > hi);` gives `cset le` and `cset pl`; `u >= lo && u <= hi` gives `ls` and `ge`.** `navi::NvmshUtil::getSubLineToLine` (0x71008f2764, 0x71008f281c).
+- **A member init list zeroes adjacent members as one `stp xzr, xzr`.** `navi::NvmshManager::NvmshManager` (0x71008e82f8, 110 instructions) needs `unknown60(), unknown64(0), unknown68(0), unknown6c(0)` in the init list; assignments in the body give separate stores.
+- **A vtable size difference can be trailing pure virtuals.** The `NvmshAcObjBase` vtables lacked two slots, `release()` and `update(bool &, NvmshResMan *, bool)`, declared `= 0`; this cleared three data baseline entries.
+- **A 64-bit constant store of two `s32` members comes from copying a local `const` aggregate.** `AudioOutRenderer::Open` (0x71006968d4, 41 instructions): `const S f = {48000, 2}; m = f;` gives `mov/movk/str x`; member assignments or `m = {...}` give `stp w, w`.
+- **The order of two `&&` bool tests picks the register order.** `VideoRendererThreadFunction` (0x71006978c0, 42 instructions) and `AudioOutRendererThreadFunction` (0x71006966c4, 29) match only with the flag the game reads second written first (`flag2 == false && !flag1`). A class `check` does not list free functions: check them by name.
+- **A `u16` read through a local reference to a small struct keeps its alignment.** `BattleCharacter::DelayVoiceProc` (0x71000340f0): reading the 8-byte entry through `this` lets GVN widen the first `u16` load to `ldr x` (37 instructions); through a local reference to the entry it stays 31, as in the game.
+- **A bool result can fold two bit tests into one mask.** `BattleCharacter::IsEnableBladeGuard` (0x7100046398) returns `int`: a `bool` return merges the two group-data bit tests.
+- **`getOfsPixelPos` (2D) needs `y % sH * sW` last.** `grlib::CGLibAccUtilTexture::getOfsPixelPos(u32, u32)` (0x710079ca08) matches with `gobSize * gob + ((x % gobW / sW + gobRow / sH * sH) * sH * sW) + x % sW + y % sH * sW`; `(sector * sH + y % sH) * sW` differs by 7 instructions. The 3D overload (0x710079ca88) stays one `madd` operand order away after 504 statement orders, and is defined `inline` under its real name like decision 41 so that the 16 3D accessors that inline it match.
+
+## Plugin registrations, condition lists, prepass trees and rcha setup (2026-12-19)
+
+- **A file-local table behind a registration call is written in full.** `pluginDebRegist` (0x71006b80a8, 5 instructions) is `vmPluginRegist("deb", table)`; the table is a non-const file-local `static` whose entries point to forward-declared `static` handlers, and `check` places it from the game's `adrp`/`add`. Its contents are not compared by any tool.
+- **A helper the game shares with an unwritten caller stays out of line there.** `vmArraySet` (0x7100787bfc, 13 instructions) calls a local helper at 0x7100787c30 that `vmCodeExecSub` also calls; with one caller in the file clang inlines it (71 instructions). Such helpers wait for their other caller.
+- **The store order of an inlined callee's tail moves a neighbouring read-modify-write.** `CharaEvaPlayer::stop` (0x71000c97e0, 48 instructions) matched once `CharaWpnAsm::execCmd` stored `unknown10`, `unknown18`, `unknown20` in that order (8 differing lines with 20, 10, 18); permute the callee's tail stores when an inlined body is one store off.
+- **A condition list evaluator repeats its "not met" block in every arm.** The local evaluator of `GfGameCond` (0x7100313ce0, 187 instructions) needs `if (!X) { if (unknown003(...)) return false; continue; } break;` per arm; a shared tail gives 179. Its list end matches as `if (premise == 0 && type != 0xb) break; return false;` with `return true;` after the loop; `return premise == 0 && type != 0xb;` swaps the result registers.
+- **A by-value handle parameter loads the handle before the helper's test.** `DeviceNx::createDevice` (0x7100728f44, 270 instructions) matches with two single-user helpers taking `mtl::ALLOC_HANDLE` by value; a local reused in each `new` reloads it (271).
+- **A `u16` count read into an `s16` local keeps both the zero test and the signed loop test.** `DrResMdoSeamWrkPosInst::chankReadTreeMdl` (0x710088ca50); an `s16` member folds them into one test. The pointer advance goes in the `for` increment (`i++, list++`), else the `ldrh` becomes post-indexed.
+- **A static name table read again after a call has escaped into a helper.** `RchaCam::setup` (0x710069d428, 77 instructions) reloads the table element after `hashStr`; a plain table is promoted to a constant and the reload disappears (73), passing it to the inline `RchaNode::unknown003` keeps it.
+- **An integer address add gives `add x8, offset, node`.** `minigame::tora::mytask::reset` (0x71006a0fdc): `reinterpret_cast<_sTask *>(reinterpret_cast<u64>(node) + unknown08)`; the pointer form swaps the operands.
+
+## Navigation, gmk, framework, movie, skd and ssd tail (2026-12-19)
+
+- **A trivial inline derived destructor is replaced by the base one.** `StreamReader`'s vtable slot (0x71011a73f8) pointed to the base destructor until `~StreamReader()` was defined out of line; the game keeps a distinct 4-byte destructor.
+- **A base destructor slot the game folded comes from deriving from the real base.** `skd::DynamicsImporter::import` (0x71009756a4): with `ResDynamics` deriving from `anm::ReferenceObject` and a trivial `~ResDynamics() override {}`, clang aliases the D2 to the base one, so the vtable slot points at `anm::ReferenceObject::~ReferenceObject` as in the game.
+- **Clearing an allocator's bit set in the constructor body keeps the game's `str xzr` run.** `mtl::MemManager::initialize` (0x710077ef28, 107 instructions): with the default constructor clang merges the 64-byte bit clear and the next member into one 68-byte `memset` (89 instructions).
+- **Helpers that fold a member offset into each access.** `gmk::isGmkValidViewUnbound<GmkRoutedEnemy>` (0x71005e0d5c, 98 instructions) and `GmkSet::traverseGmkGameObj` (0x71005dba38, 450): a reference or repeated accessor keeps `gmk + 0x50` in one register (97); a small helper simplified before inlining folds the offset into each load, as the game does.
+- **A `bool` flag tested right after a scope-end destructor duplicates the destructor block.** `gmk::isValidView` (0x71005e40f4): 149 instructions with `bool`, 118 with `int` (one `cbz`/`tbz` difference left).
+- **A member store permutation search is the tool for constructor store order.** `navi::NvmshUtilColi::NvmshUtilColi` (0x71008f29dc, 11 instructions): 18 of the 5040 orders match, all storing `unknown8a` or `unknown8b` first; `AudioOutRenderer::Initialize` (0x71006964c8) matched the same way.
+- **A pointer-stepping loop beside an `int` counter keeps the counter 32-bit.** `NvmshAcObjBase::createPosRootReadInfo` (0x71008ebd1c): 95 instructions; indexing the member array widens the counter (98).
+- **`x == 0 ? a & ~m : a | m` gives the game's `csel` condition.** `NvmshAcObjBase::createColiParmsInfo` (0x71008ebe98, 42 instructions); if/else and helper forms invert it.
+- **A user-provided zero-initialising constructor gives a piecewise copy.** `gf::GfDataMercenaries::addTeam` (0x71002b4a94): 59 instructions with the constructor, 66 with `T t = {}`.
+- **Phi order follows declaration order.** mem2reg puts the last declared variable's phi first: `MovieDecoderPlayer::ReadInputDataFromExtractorSendTodecoder` (0x7100699d34) needs `status` declared before `flags`.
+
+## Navigation connect tables and device file requests (2026-12-19)
+
+- **A float range test written `!(max < x)` gives `fcmp; b.mi`.** `navi::NvmshAccUtil::isNaviMeshReadCheck` (0x71008f21ac): `x <= max` gives `b.hi`; for a max bound `!(tree.max > box.max)` gives `b.le`. Splitting `x >= 0 && y >= 0 && x < 5 && y < 5` into two nested `if` fixed the `orr; tbnz` order.
+- **`if (n++ > 8) return true; return false;` avoids the result phi.** `NvmshUtilSeach::stockFastGoalResult` (0x71008f6ee8): 46 instructions; `return n++ > 8;` and a shared helper give 49.
+- **A precomputed `long slot = i - 1;` keeps the game's separate `sub` and `cmp`.** In `NvmshUtilConect` loops, `index-- < 2` or `--index` fuses them into `subs`.
+- **Adjacent `u16`, `u8`, `u8` members already load as one word.** `NvmshUtilColi::treeWayPoint` (0x71008f48b8, 85 instructions) reads them with `ldr` plus `uxth`/`ubfx`/`lsr` without a bit-field or union.
+- **A stale blocker record can hide a missing member.** `ml::DevFileTh::Impl::releaseRequest` (0x7100731408, 47 instructions) matched with the plain call form once `Impl` held its `FixedObjectAllocator<FileHandleTh, 640>` at +0x8850, whose size fills the old padding exactly.
+
+## Saved events, mesh tree walks and blocker retries (2026-12-19)
+
+- **A struct copy split into `memcpy`, one word and a short tail means a member with a user-provided assignment.** `gf::GfGameUtil::setWatchedEvent` (0x710034fcb8, 151 instructions) copies its saved-event entry that way because `GameTime` assigns its four bit-fields in a by-value `operator=`; trivial members copy as one `memcpy`.
+- **A member-function-pointer template shares a walk whose bodies differ only by the callee.** `navi::NvmshUtilColi::treePointRay`, `treeRadiusRay` and `treeRangeRay` (0x71008f2a60, 0x71008f3b20, 0x71008f3d18, 126 instructions each) match through one inlined template taking the mesh test and the recursive member.
+- **`check <name>` compiles the file alone, not its unity root.** `GmkRoutedFootPrint::getNearestPos` schedules differently in `gmk_manager.cpp`; pass the root file (`check <name> <root.cpp>`) for any file a unity includes.
+- **A body call of a member's reset removes the member constructor's dead stores.** `ml::DrEnvColiMan::DrEnvColiMan` (0x71007d094c): `m_drEnvColiResult.unknown001()` in the body places the result stores at the call; the order search still plateaus at 3 rows.
+
+## File resources, navi mesh searches and skd collisions (2026-12-19)
+
+- **A frame that is 16 bytes too small can be an alignment, not a missing member.** `ml::FileResTh::loadBlock` (0x710073813c, 60 instructions) passes the two words at `+0xe0` as one `mm::VAL64`, so the type is 16 bytes; `fw::CommonResource::updateBlock` keeps its 480-byte frame only with `alignas(16)` on it (464 without).
+- **A partly redundant value across an assert is a temporary copy for one use and the original for the other.** `skd::CalcUtil::addForceTransform` (0x710097ea34, 346 instructions): `Quat::unknown002(mm::Quat(node.unknown40))` then `node.unknown40.rotate(...)` gives the game's preload and the reload on the assert path.
+- **`(*v)[i] += expr` runs the `operator[]` asserts before `expr`.** A local for `expr` first restores the game's order (the rotate before the force asserts).
+- **`mm::max(8u, n)` gives `csel ... hi`; `mm::max(n, 8u)` gives `lo`.** `skd::CollionArray::CollionArray` (0x710097bb08, 657 instructions).
+- **`y <= 4 && x <= 4 && (y | x) >= 0` with `y` first gives `cmp; ccmp`.** `navi::NvmshAcObjBaseDef::stateUpdate` (0x71008eddac); `x` first gives two branches.
+
+## Error viewer, navi resource updates, light lists and PC movement (2026-12-19)
+
+- **A wide text member built as `str wzr` heads and a zero length is a small class with a constructor.** `ml::ErrViewer::reqError(const wchar_t *, ...)` (0x710073e7c8, 199 instructions): plain arrays cannot give the store order.
+- **Reading an `s16` member gives `sxth; tbnz w, #31`.** `navi::NvmshResMan::resourceNaviUpdate` (0x71008f01e4, 205 instructions) and `calcNaviInfoUpdate` (0x71008efb00, 198); `(s16)word`, shifts or a bit-field give `tbnz #15` or `lsl; cmp`. Reading both halves into locals before `x >= 0 && y >= 0` folds them into `(x | y) >= 0`.
+- **The flag test before the float compare gives `ccmp`.** `ml::DrLightMan::stockDirList` (0x71007e5c94, 140 instructions): `if (!f1 && (flags & 1) != 0 && strength > 0.0f)` gives `fcmp; and; ccmp`; the float compare first gives `ldrb; tbnz`.
+- **A 12-byte copy plus a separate 4-byte alpha means a `Col3` and an `f32`, not a `Col4`.** `DrLightObjDir` color at `+0x80`.
+- **The arm order of a three-way state picks the block layout.** `gf::GfComBehaviorPc::warpNormal` (0x710056711c, 397 instructions) matches only as `if (navi != 0) { if (navi != 2) return false; ... } else { ... }`; a switch gives the same count with 116 differing rows.
+
+## Menu listeners, work messages and seam render lists (2026-12-19)
+
+- **A raw array subscript evaluates the index before the owner.** `p->arr[idx]` loads `idx` first; when the game loads the owner first, the member is a class with `operator[]` such as `FixedArray` (`GfMenuObjFieldSkill`, 0x71004671ec, 661 instructions).
+- **A nested `switch` keeps the game's compare order where an `if` chain on one value does not.** `switch (type) { case 3: ... case 0: ... default: ... }` gave the game's `cbz` first; `if (type == 0)` first gave `cmp #3` first.
+- **Copying a queued entry to a local before the send loads every field before the next call.** `GfMenuObjExpGet::ListListener::reciveEvent` (0x71004641bc, 369 instructions): `ExpGetInfo info = queue->front(); sendOpen(handle, info);`.
+- **A by-value struct return from an inlined function gives a 64-bit entry load.** `GfMenuObjMercenaryForm::ListListener::reciveEvent` (0x7100493728, 752 instructions) reads the selected blade through a single-user `copyContents` helper (ruling 9); struct copies and field reads give 32-bit loads (753 instructions).
+- **Two `switch` cases that set the same value keep two compares; the equivalent `||` folds to `(x | 1) == 3`.** `ml::WorkCpu::updateMessage` (0x7100775464, 282 instructions); the exit-request case must also come last, or SimplifyCFG hoists the shared `this + 0x2040` above the loop guard.
+- **Branch folding merges a common tail only from three instructions.** A two-instruction `mov; b` tail stays duplicated (`GfMenuObjMainMenu2::openChrChangeSub`, 589 against 588).
+
+## Menu initialisers, line parsers, party hierarchy and shadow caches (2026-12-19)
+
+- **A loop written `while (data[position] != 0)` with the classifier inside fixes the tail layout of the line readers.** `CsvReader::getLine` (0x7100695d58, 80 instructions) and `ml::IniParser::getLine` (0x71007584bc, 79): a `current` pointer local gave 82 and 81.
+- **A negated Shift-JIS pair test gives `cmp #253; b.hs`.** `ml::IniParser::splitToken` (0x7100757dcc, 80 instructions): `if (!(lead && trail)) { ... } else { pair }`; written positively it gives `cmp #252; b.hi`.
+- **A reference result makes the caller load the member after the call.** `gf::GfGameParty::getHierarchyByHandle` (0x7100327b64, 57 instructions) needs `GfDataParty::getPartyMember` to return `unknown123 &`; `u32 h = member.x; if (type != 4) h = 0;` then gives `csel wzr, w8, ne`.
+- **`UniquePtr::operator->` asserts; `.get()->` does not.** `gf::GfFieldEnemySensor::update` (0x710051164c, 357 instructions).
+- **Adding a pointer member makes a struct 8-aligned, and GVN then merges two adjacent `int` loads.** `ml::WinViewFrame::evtMousePickOn` (0x710076a8e4) kept the game's two loads only through a reference to the 4-aligned `Pnt` after `EventView` gained `WinView *unknown18`.
+- **`static const char *const` tables are read with `adrp`/`add`; a non-const table goes through the GOT.** `GfMenuObjNameSelect::MainListener::reciveEvent` (0x710049f814, 323 instructions).
+- **A helper that reads the owner's member inside keeps the game's reload before each call.** `GfMenuObjEnBook::initialize` (0x710045e184, 836 instructions): passing the member to the helper gives 855, a table loop 680.
+- **Refused by ruling (2026-12-20), patches kept under `work/leftovers/`:** `event::ObjectList::adjestDefaultPos` and its five creator callers (a single-use `f32 leaderZ = leader.z;` that only moves one load; ten natural forms measured), the four `mm::Rect` users `DebDraw::renderRectUp`/`renderRectDown`/`renderRectDownFill` and `WinViewFrame::renderFrame` (a mixed `Rect(T x, T y, const T &width, const T &height)` constructor with no game symbol), and `navi::NvmshUtil::getPoliCenter` (a `#pragma pack(2)` vertex whose `u32 :16` bit fields only force the game's 32-bit load). Do not retry these forms.
+
+## Listeners, model views, window rects and evaluation order (2026-12-21)
+
+- **A value computed before the default constructor's stores can be a constructor argument.** `GfMenuModelView::addBladeObject` (0x71003e3b60, 195 instructions), `addEnemyObject` and `addDriverObject` load the camera first: `GfInitParamBlade param(id, camera);` matches, `param.setupForUi(id, camera);` after a default construction leaves 39 rows. Kept because the signature is plain, no other form matches and no other caller contradicts it; the constructor is marked as inferred.
+- **A const-reference member overload evaluates its argument before it reads the object.** `gmk::GmkCollection::BdatInfo::isPopCondMatched` (0x7100607728, 35 instructions) matches through `DistCond::unknown001(position)` around the static `isMatch(distSq, position)`; the direct static call needed a refused single-use local.
+- **When the game loads an event word before the owner's list, the case body is a helper that takes the word.** `GfMenuObjBladeSet::BladeSelectListener::reciveEvent` (0x7100405254, 435 instructions) and `GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent` (0x7100470c4c, 315).
+- **The event 0x41 test is `isDecideEventOfCall(flag, param, call)` in four listeners** (`BlKizunaRing`, `ZoneMap`, `WorldMap` under another name, `Option`), with the three values as arguments in that order.
+- **A body the game inlines from another unit can live in `mm_math.h`.** `mm::unknown018` holds `gf::util::getEulerRotateModel`, inlined four times in `GfMenuModelView`.
+- **A `const f32 *` into a struct array stops GVN from merging adjacent float loads.** `GfMenuModelView::update` (0x71003e2b9c, 583 instructions).
+- **An accessor with its own `return` inside the loop lays out differently from one that tests a pointer returned by a helper.** `BgmTrack::getVolume`, inlined twice in `GfFieldBgm::getCurrentPlayBgmTrack` (0x71002d13f4, 76 instructions).
+- **A caller that leaves an argument register unset was compiled with the callee in its unit.** `GfGameObj::update` (0x710031ffc4) has its exact 103 instructions once `GfGameObjEnemy::update` is defined, and `DrMdoCtlMpf::calcMpfMatSetup` (0x71007fa394, 241) once `createPosBillRenderList` is: write the callee first.
+- **`getIns()->m_gblIdx[id >> 5]` with the `u32` member written in the subscript shifts before the `getIns` call.** `ml::DrResMdoInstMdlObj::update` (0x7100875b30, 279 instructions); a local for the word is not needed.
+- **Records about an uninitialised copy, a missing declaration or the `ui::EventData` store order go stale.** Measure on current `main` before skipping the function.
+- **A file-local template helper with one caller per instance gets the last-call inlining bonus.** One shared static function called from many instances does not. Measure in the unity root.
+- **A big listener with the right count and wrong stack slots wants one inlined helper per case, page or item, with its accessors and name strings declared inside.** `GfMenuObjDrDetail` (0x7100450ed8, 1487 instructions), `GfMenuObjBlDetail` (0x7100410a38, 1630) and `GfMenuObjCommonDetail` (0x7100437a4c, 1475) `DetailListener::reciveEvent`.
+- **An arm written as an inlined static helper stops clang from hoisting the call both arms start with.** `GfObjFactory::createBlade` (0x7100586858, 516 instructions).
+- **A flag read before a setup call is a `bool` parameter of the helper that holds the call.** `event::ModelObj::setupModel` (0x710009aa84, 430 instructions).
+- **Gimmick data with a position and a rotation in 0x10 bytes is `struct : mm::Vec3 { f32 }`.** `GmkWarp::update` (0x7100613f64, 392 instructions) and `debugDraw`.
+- **A zero-extension folded once in the entry block comes from `if / else if / else` whose first two arms both start with it.** `ml::DrMdoCtlMpfWork::createPosBillRenderList` (0x7100801808, 393 instructions).
+- **`!(x <= 0.0f)` gives `b.ls` where `x > 0.0f` gives `b.le`.** `ml::DrMdoCtlMpfAuto::calcFreeMemWork` (0x71007faf44, 149 instructions).
+- **Locally declared SDK types with the nnheaders names unblock their users.** `ml::DevTouchNx::Impl::update` (0x71007282f4, 233 instructions).
+
+## Point transforms, shared rotations and resource layouts (2026-12-22)
+
+- **A point transform can be a matrix product.** `ScnDebugManipuObj::unknown010` makes a translation matrix from the point, multiplies it in place with `Mat44::unknown002`, and reads the translation row. This matched seven manipulator functions, including `ScnDebugManipuTrans2D::render` (516 instructions). The two route-point lists use the same form (166 each); it did not by itself match the generic `TGmkList::createGmk`.
+- **Measure rotation helpers in old callers as well as new ones.** Writing the Z rotation in row order matches `DrEnvironmentAnim::calcAnmMatrix` (424 instructions) and `DrCalcViewWork::begin` (3248), but moves one store in `DrMdoAnim::calcPlaneMatrix` (588). A local `setRotZ` in that caller preserves its order without changing the shared helper.
+- **Check the layout before retrying an old “missing type” record.** `DrMdoCtlSeamLowMap::renderSeamLowMap` (179 instructions) matched once `MdoWrkMatSetupArg` was already available. `CharaObj::tail` (131) likewise matched after `CharaLensPlayer::update` was defined.
+- **Parallel spelling search is most useful after a complete draft.** Changing when `CharaWalkCalculator` reads the clamped frame and writing the shared call in each branch matched `calcPos` (677 instructions) without a single-use load alias. If a candidate changes the instruction count, examine both the count and the differing rows rather than ranking on rows alone.
+
+## Fresh drafts, evidence from Torna and values passed by value (2026-12-22)
+
+- **Write the unwritten functions before polishing near misses.** Complete first drafts of functions whose record said "not written" matched far more often than another round on old near misses: `DrEnvironmentObjLgt::callback_Calc_Ambient`, `callback_Calc_Point` and `callback_Calc_Spot` (224, 282 and 445 instructions), `GfDataDriver::setActivateParty` (311), `DrMan::beginSetup` (768), `SeqManager::setupScene` (1517).
+- **A small vertex passed by value is loaded as a word.** `struct { u16 x, y, z; }` given by value to the helper that scales it produces the game's `ldr w` for x and y; no packed bit-field is needed. `navi::NvmshUtil::getPoliCenter` (0x71008f28d0, 67 instructions).
+- **A colour blend is three named values.** `current = dest; delta = color - current; dest = current + rate * delta;` matches where the one-line form does not. `DrEnvironmentObjLgt::callback_Calc_Point` (0x71007e4e20).
+- **A flag chosen by a condition can be written on the flag word in both arms.** Through the setter the select has the opposite polarity. `SeqManager::setupScene` (0x710013240c).
+- **A `push_back` shared after a branch adds a phi for its argument.** A `switch` with one `push_back` per case does not. `SeqManager::setupScene`.
+- **`static_cast<s32>` on a `u32` index gives the sign extension of the game** where the plain subscript zero-extends. `DrMan::beginSetup` (0x71007c9c30).
+- **Local order decides the registers of a long uniform fill.** Declaring the border sizes before the inverse scale, and naming the last two ratios, took `LayerObjMesh::call_uniform_win` (0x710090314c, 154 instructions) from 44 rows to a match.
+- **The dynamic symbols of Torna keep the binding that our XC2 file lost.** A weak function there was defined in its class body; a global one was not. This settled where the members of `mm::Sphere` are defined.
+- **A string stored with `mov`/`movk` comes from a character loop up to the terminator.** `strcpy` and `memcpy` load the literal from rodata. Measured in `ssd::get_log_time_stamp` (110 and 118 instructions, waiting for a change in `include/nn`).
+- **Every block right but in another order: compare the branch weights.** `-mllvm -print-machineinstrs=branch-folder -mllvm -filter-print-funcs=<mangled name>` prints them. `a == 9 || a == 13` becomes a switch with 2/3 weights, while `(a | 4) == 13` compiles to the same instructions with 1/2 weights and another layout. `GfObjFactory::destroyComponent` (0x710059aa54, 4964 instructions).
+- **A shared tail helper can merge the arms that call it.** In `destroyComponent`, templates per component keep the match and helpers for a run of seven do not (4593 instructions). Try the smallest helper first.
+- **A culling or select computed by a helper used in two functions fixes the registers of both.** `DrMdoCtl::mpfZPrePassRender` (0x71007f6e4c, 347 instructions) and `mpfDrawRender` (0x71007f7450, 272) had differed in registers only since November.
+- **A draft missing on disk can be rebuilt from the session logs** by replaying the edits of the session that wrote it.
+
+## Block layout, stack slots and helpers (2026-12-22)
+
+- **Branches as one `if / else if / else` chain, not early returns inside the first arm.** `IDColiObjData::calcNodeMatrix` (0x71008d4ec0, 907 instructions) is 14 lines long; with a return in the first arm the stores of the aliased matrix product come out in another order.
+- **Swap the arms of a large `if / else` before searching for stack slots.** Writing `GfAssetSetupBlade::setup` (0x71001bfee8, 1509 instructions) with `if (!m_allWeapon)` first took it from 58 differing rows to 11.
+- **A string that shares a stack slot with the object built from its result was in a helper returning the value.** `GfMenuObjPartyForm::initialize` (0x71004a64f8, 689 instructions). Temporaries written directly keep a slot each; those of an inlined helper share it.
+- **Move a loop body, or a search loop, into its own helper when its blocks will not lay out.** `GfMenuObjCharSelect::moveCharSubMenuOut` (0x7100432334, 236 instructions) and `GfMenuObjUtil::getMissionCondBladeCount` (0x71004df500, 241).
+- **A static helper is inlined into a caller only if clang does not defer it.** The remark "increases the cost of inlining ... in other contexts" names the case; a helper that costs 275 or more when its callee is decided avoids it.
+- **`if (it != end) { do { } while (++it != end); }` keeps a load inside the loop** where a plain `for` hoists it, when the code after the loop starts with the same load. `pc::LookAtPlugin::updateHoldHandles` (0x71005793f4, 354 instructions).
+- **Two letter ranges side by side fold into `and #0xffffffdf`.** `(c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')`, in that order; `c & ~0x20` shrinks the mask. `debug::DebugInputKeyboard::updateImpl` (0x7100161b8c, 389 instructions).
+- **`vec.at(i)->` drops the assert block that `vec[i]` keeps** inside `i < size()`. `EffectManager::commonLoaded` (0x710016d2dc, 1052 instructions).
+- **Normalise a quaternion in the caller, after the inlined interpolation**, to get the game's operand order and no reloads. `SlopeGroundSolver::calcRotate` (0x7100184f94, 308 instructions).
+- **A vtable store between two "base" member stores means that the second member belongs to the derived class.** `DrShdLgtDynamic` and its children.
+- **Three adjacent zero floats declared as one `mm::Vec3` merge their stores differently from three scalars.** `DrPixlSkyDome`, inlined in the `DrPixlPostMan` constructor (491 instructions).
+- **Check in Torna for a helper before inventing one.** Another inlining decision there can leave it as a real function, with its symbol.
+- **Separate endings of a small bool function: nested ifs around one `result = true;`.** When the game keeps two or three `cmp; cset; ret` (or `mov w0, wzr; ret`) endings where clang merges ours into a select, name the conditions as bools first, then write `bool result = false; if (a) { if (!b) { result = true; } } return result;`, without `&&` and without early returns. `SeqManager::checkWaitSeam` (0x7100135dfc, 9 instructions) and `checkSkipClear` (0x7100135e44, 16) match that way; 46,000 other spellings of the second did not.
+- **Two adjacent int members read as two named bools give one 64-bit load** (`ldr x8; lsr x9, x8, #32`). `SeqManager::checkSkipClear`. In the opposite case, when the game has two separate loads, group the two members in a nested struct.
+- **Arrays of settings are often two-dimensional.** One induction variable per group of cases (`arr[1][i - first]`) matched where a flat array folded the index computations. `DrIniSys::setupIni` (0x71007c4c64, 2522 instructions).
+- **`if (c != a && c != b) append; else parse;` gives the other `ccmp` order** than the positive test with the arms swapped. `DrIniSys::setupIni`.
+- **Flag reload after a call: pass the global by `const T *const &`** to the inlined helper. `DrIniSys::setupIni`, `DrPixlMan::createColorBuffer` (0x710083bfbc, 459 instructions).
+- **Look for a named neighbour before inventing a helper.** The body inlined in a large function is often the exported function defined right after it: `chkReadLv` in `calcReadParms`, `Xform::toMatrix` in `createGmk`.
+
+## Wrong joins, signs and double precision (2026-12-22)
+
+- **On a long draft, compare the branch targets before anything else.** Align the two instruction lists without registers, then list every branch whose target in the game is not aligned with its target in ours. Each one is a wrong join, that is an error of logic: a block shared by two branches, a statement inside the `if` instead of after it, a missing `return`. `GfObjFactory::createComponent` (0x710058e1cc, 12465 instructions) had 267 differing rows that looked like registers and stack slots; five wrong joins, hidden because the comparison masked the targets, explained almost all of them.
+- **A value that dies too early in ours is usually used later in the game, through a branch that joins elsewhere.** Look for the missing use before touching the registers.
+- **Then map the stack slots.** Count the pairs (game slot, our slot) over the aligned instructions: one constant shift is harmless, the pairs that do not follow it are locals with a wrong scope or declaration order. The locals of an inlined helper come before those of its caller; a named local shares its slot with later ones, a temporary whose member function is called does not.
+- **A `bool` member stored first and an adjacent `int` merge into one 64-bit constant late**, after the constants are hoisted; stored after it, the constant moves out of the block. The sensor set-up of `createComponent`.
+- **Try the sign on the other side.** `move += normal * -height` instead of `move -= normal * height`, `mm::unknown019(matrix, -v)` instead of negating the result, `(-a).unknown005(b)`: they closed `DrShdLgtClustered::stockSptList` (0x7100891af4, 177 instructions), `DrShdLgtTileBasedDr::stockSptList` (0x710089ebb0, 172) and `GfGamePlayerFormation::stopPlayer` (0x710032f264, 65).
+- **Rotate into the member.** `rotation.unknown006(vector, m_member)` instead of assigning the result of `rotate()` closed `GfComPropertyPc::syncDirection` (0x710056f5d8, 174 instructions), a "register wall" for weeks.
+- **`w` stored before `z` in a quaternion product means a product in place.** `mm::Quat::unknown007`, `GfComBehaviorEnemy::rotProc` (0x7100517a5c, 150 instructions).
+- **A translation matrix returned by value from a helper** fixes the operand order that `current.unknown007(position)` gets wrong. `ObjectCamera::OnManiStartPos` and `OnManiStartTar` (0x710011515c, 472 instructions; 0x7100115a7c, 673).
+- **Read the member again instead of the local that was tested** when the operands of an add are swapped. `DrMdoCtlNom::updateNom` (0x7100806a80, 326 instructions).
+- **The line of an assert names the accessor.** Lines 345 and 346 of the vector header are the const `operator[]`, 338 and 339 the other one: `DrShdLgtGlobalIBL::renderLinkList` (0x7100895eb8, 894 instructions) reads its meshes through the const one.
+- **A sum computed in both arms was added inside the inlined helper**, not passed in. `DrMdoCtl::partsInstanceDefRender` (0x71007f1ed4, 1088 instructions).
+- **The double precision inverse is the text of the single precision one.** `mm::Mat44d::unknown014`. Which elements are read again after the assert depends on the 100 instructions GVN scans back, dead address computations included (`-mllvm -memdep-block-scan-limit=N` shows how many are missing).
+- **Arrays indexed by the loop variable keep the operand order of the source; locals of the loop body get theirs swapped.** The value has to be in memory when the operands are ranked. `DrCalcClipWorkPlane::setMatrix` (0x71008a6b80, 493 instructions).
+- **When the wrong two float stores are paired, compute x, y and z into locals and try the six store orders.** `DrLightObjDir::setMat` (0x71007db94c, 62 instructions) and `DrLightObjSpt::setMat` (0x71007dbe8c, 67), left aside since 4 December.
+- **An unwritten function with a matched sibling is cheaper than an old near miss.** Look at the callers and siblings first, write it whole, then compare.
+- **Do not trust an inferred role that no value supports.** The height and the radius of the capsule and character shapes were swapped in seven files; the member order of the size vector and the names `heightCapsule` and `radiusCapsule` of the player parameters settled it.
+- **How the cases of a switch in a loop leave it can decide registers everywhere.** `TGmkList::createGmk` (55 instances) kept two hoisted constants in the wrong registers with `dispose(); return;` in each case (772 instructions against 770). A `bool` set before `break` and tested once after the switch matched all of them.
+- **An explicit store right after a constructor reorders the zero stores the constructor inlines.** `param.unknown100 = nullptr;` after `GfMenuFieldSkill::StartParam param;` matched `GfGameUtil::evalSumFs`, the `GfMenuFieldSkill` constructor and, with two more stores, `GfFieldCollect::seqWaitDo`.
+- **A matched constructor can have another store order that also matches.** Only its inlined callers tell the two apart: `MovieDecoderPlayer` in `CMovie::set_file` (292).
+- **A matrix returned by value from a helper** exchanged the registers of two float loads in `gmk::Xform::toMatrix` (261); filling a local with the same statements did not.
+- **Swap the arms of a large `if`/`else` before touching its statements.** This took `fw::Camera::updateViewMatrix` (177) from 12 rows to 2, and matched `Vector<GmkDoor>::resize` (401) in the shared header.
+- **Two near-identical functions can share a `template <int num>` helper that takes the object as `const Class &`** (`DrCalcViewWork::unitoon_param` and `unitoon_param2`); the same helper as a plain `static inline` function was not inlined.
+- **A zero move on only one path into a shared arm can mean the source does not assign there.** This gave the text of `DrResMdoLodGrp::update` (231), which still waits for a member type that breaks `DrPixlPostMan::renderDeferredTemporal`.
+- **After a match, look for an unwritten sibling in the same class.** It often matches at once with the same text.
+- **Numbers in an address sum are usually sizes.** `sizeof` sums compile to the same code in `DrResMdoSeamWrkMpf::setupWork` (319): replace them before publishing.
+
+## Lessons of 2026-12-22 and 23 (evening and night)
+
+- **Look for the residue in the inlined callee, not in the function.** A setter, a constructor or a shared helper often has a second store order that matches everywhere and also fixes the caller. This closed `BgmManager::play`, `drawCamera` and the 55 instances of `TGmkList::createGmk`.
+- **Write a loop body as a static helper.** Measure first with a throwaway lambda; if it closes the loop, write the helper.
+- **The order of the `case` labels in the source shows in the branch targets**, even when the comparison order does not change. An `if` chain with wrong targets may be a `switch`.
+- **Identical instructions with a larger frame: some locals need their own block.** This matched the two `TGmkFormPc::debugDraw` (164 each). Named `Vec3` locals against temporaries also move the stack slots.
+- **A call written in both arms is not the same as a shared one.** In `DrResMdoSeamWrkLow::setupWork` it keeps a constant that machine CSE merges otherwise; a `?:` argument against two calls removed a wrong target in `shadowBuffCacheRender`.
+- **Declare a local before the loop when the body uses `continue`.** Inside, it can add a cleanup dispatch or keep a value that the game reloads (`NvmshUtilConect::calcPriTblMeshAStar`, 194).
+- **`p++` against `p[i]`, and `&table[i]` against `table + i`, are different sources.** Each closed one navigation function.
+- **A rectangle whose position is loaded as a pair was built from a temporary `Pnt`** and constant references to its width and height (`DebDraw::renderRectUp`, 274).
+- **One `size +=` per term, where its data is computed, keeps the `& 0x1f` mask** (`DrResMdoSeamWrkBase::setupWork`, 545). A large constant in a size sum can be an inlined size function plus an array.
+- **An old draft may write out a helper that exists since.** `Mat44::unknown030` cut `shadowBuffCacheRender` from 259 register rows to 36.
+- **Reloads can come from a scan limit.** clang stops looking for a stored value after about 100 instructions, so a reload in a long function does not prove a volatile or an alias.
+- **A function can match while a constant table written for it is wrong.** The constructor of `DrPixlShadowCacheMan` (201) did: read the `DATA` report after adding constant data.
+- **Several matching functions can wait for one.** Look for the function that keeps a constructor, a vtable or a table from being emitted, and work on that one first.
+- **Measure through the unit root**, and check outside the namespace when a shared template changes (`mm::mtl` instances).
+
+## Branch weights, by-value helpers and shared causes (2026-12-23)
+
+- **Look for a shared cause before finishing a function alone.** A wrong type or a wrong helper shows up as the same residue in several functions. Scan the records and the disassembly for that residue, then compare the functions that have it with those that match.
+- **Right instructions, wrong block order: a branch weight is missing.** clang weighs `x > 0` and `x != 0` differently (`GfMenuObjDrEquip2::refreshItemList` has both). Two tests whose loads are both done before the first branch become one condition with other weights: pass the tested values BY VALUE to a small helper (`isRootedPath`, `isPlacementRequired`, `isDecideEventOfCall`).
+- **An "unset argument" is often a dead argument.** When the callee is defined in the same unit and ignores a parameter, clang drops it and the caller no longer sets the register. Write the callee, pass the real value, and only then talk about an uninitialised read (`DrEquip2::refreshItemList` and its three callers, 1,554 instructions).
+- **A new listener is quick next to a matched sibling.** Written from `GfMenuObjBlEquip`, the slot listener of `GfMenuObjDrEquip2` was 492 of 493 on its first build.
+- **A pair cleared with one 64-bit store in one place and two 32-bit stores in another is an object.** `GfMenuObjBattleTelop::UniteComboListener` shows both; without such evidence, a struct that only stops a store merge is refused.
+- **Two adjacent `u32` members copied as one word, and the next one alone:** the next member is not trivially copyable, which ends clang's run of `memcpy` there (`ColiManager::Impl::ContactParam`).
+- **A position loaded as one 64-bit word plus a 32-bit word is a `mm::Vec3NA` copy**, even when it is passed to a `const mm::Vec3 &`.
+- **A small struct passed by value to a helper gives a single word load of its two halves**, without a union (`unknown091` in `nvmsh_util.cpp`, `unknown094` in `nvmsh_ac_obj_base.cpp`).
+- **A helper that writes through `f32 &` fixes the order of the address and the value** (`writeBillPosition`, `DrMdoMat::updateBillTbl`).
+- **`v = mm::Vec3(a); v *= s;` multiplies vertex by scale, `mm::Vec3(a) * s` scale by vertex.** The operands of an `|` follow the order in which the two values were loaded.
+- **Fix the callee.** Two locals in `NvmshUtil::getPosCenterToXZLine`, which already matched, closed `coliMeshRangeRay`, which inlines it.
+- **Same helper name in a class and its base:** the derived one hides the base one, and the wrong body is inlined without an error. Check the whole hierarchy before taking an `unknownNNN` number.
+
+## Inlined callees, products and unset registers (2026-12-23, evening)
+
+- **A few stubborn rows in a large function: rewrite its inlined callees.** A callee that already matches can have another form that matches too. `LipsyncManager::setEvent` written as `m_lipsyncRes = searchRes(name);` closed `event::SeqManager::startScene` (2191).
+- **`return isFound && value;` with `value` declared without an initialiser is well-defined.** `&&` does not read it when `isFound` is false, but clang emits an `and` of the unset register (`StateUtilField::isSlideSlope`, `GfGameRide::isRideOnPair`). Look for this form before an uninitialised read (decision 62).
+- **"Only an unset value matches" must be measured with every value the enum can take.** `ssd::AudioFileBase::OpenFileBase` matches with an initialised file type, against its record.
+- **`p = list++` and `p = &list[i]` do not increment in the same place.** The post-incremented pointer closed `DrEnvironmentObjLgt::setupLgt` (882).
+- **Several products with one shared factor: the operands of each `fmul` follow the order of the loads.** Computing each product just before the `if` that uses it, with a store in between, gives each its own early load of the factor; the loads are merged later (`GfComBehaviorPc::integrateMoveWall`, 1194).
+- **`value * weight` written twice instead of kept in a local** settles the order of the floating-point registers (`CharaPlayTalk::play`).
+- **`cond ? -half : half` keeps both products before the select; `cond ? x * -0.5f : x * 0.5f` takes the multiply out of it.**
+- **Eight corners of a box are three nested loops over one table of signs**, with `mm::min` and `mm::max` in the innermost one (`DrShdLgtClustered::calcBoundingOnGrid`).
+- **A clamp whose branch must stay:** return from the clamp arm of the helper instead of assigning the value.
+- **A draft measured in the wrong unit misleads.** Build it through the file that includes it in the game's order (`scn.cpp`, `gf_data.cpp`): a draft recorded at 805 of 806 matched unchanged.
+
+## Original forms of shared types (2026-12-24)
+
+- **A struct of floats returned through x8 has a user-provided copy constructor.** A trivially copyable one of up to four floats comes back in s0 to s3. `mm::Quat` goes through memory (`SlopeGroundSolver::calcRotate`), `mm::Col4` does not.
+- **`Vector<T>::resize` shows the default constructor of T:** new elements left unset mean an empty `T() {}`, a zero fill means a trivial or defaulted one. It also shows the copy: one `memcpy` for the block, or a loop with one copy per element.
+- **A form that fails 20 functions with the right instruction count is close, one that fails 100 is not.** Measure each variant of a shared type on the whole tree before giving it up, and look for what the failing functions share: for `mm::Quat` it was one helper (`mul`), then one struct.
+- **Two populations of the same initialisation are two constructors.** `ui::EventData` stores its parameters in one order in some senders and in another in the rest: `EventData()` and `EventData(u16 type)`.
+- **How stores merge depends on how unions and structs are nested.** The parameters of `ui::EventData` are one union with an array view. `x = T();` also merges differently from clearing the members one by one.
+- **An empty constructor can keep the address of a member alive.** EarlyCSE runs before inlining and shares it with a later assignment in the same function. In the property structs the position and rotation pairs were `fw::Transform` members, and the plain assignments matched again.
+- **An integer load of a float that is compared and stored means the whole vector or colour was copied** (`mm::Vec3 direction = unknown50;`, `mm::Col4 result = color;`). No helper and no union is needed.
+- **Never written bytes of a local get their own stack slot.** In a tagged record, declare the generic variant first: its three spare bytes have alignment 1, a `{u8, u16}` pair there has alignment 8 and moves the frame (`vmCodeExecSub`).
+- **The place of one `case` can change another.** A load merged across cases (PRE) disappears when a case moves; `-mllvm -enable-load-pre=false` shows which one. Two identical cases kept apart also weigh differently from one shared label.
+- **Read the open pull requests side by side.** The body of `CloudObjReduction::update` was two functions of the neighbouring class, inlined.
+
+### Merged loads show the alignment of a member (2026-12-24)
+
+clang's GVN reads two neighbouring members with one wide load only when the first one is known to be aligned to the wide size. A direct member of a class whose alignment is 8 is aligned to 8 at offsets
+0x10, 0x18, 0x110...; a member of a sub-object made of ints, floats or bytes is only aligned to the alignment of that sub-object, whatever its offset. So:
+
+- The game has two loads (`ldr w`, `ldr w`) where we have `ldr x` and a shift: the first member belongs to a sub-object of alignment 4 or less (a nested struct, an array, a `Pnt<int>`, a bit set). Give it
+  its real type; it is evidence for the layout, not a trick. `GfMenuObjButtonChallenge2::RingListener` keeps its three state words that way (820 instructions, 822 with direct members).
+- The game has `ldr x` where we have two loads: the members are direct members, or their sub-object is aligned to 8.
+- When several functions disagree with us on the same two members, the layout is wrong, not the functions.
+
+### One float register off by an odd or even number (2026-12-24)
+
+The last pass that touches float registers, `AArch64A57FPLoadBalancing`, alternates odd and even destination registers for the `fmul` and `fmadd` chains of a block. `s0` in the game and `s3` for us with the
+same instructions everywhere else is this pass (`llc -debug-only=aarch64-a57-fp-load-balancing` shows it). A chain whose last use the pass cannot see is left alone, and a named variable has that effect:
+`weight = (...) * 0.5f; weight -= 2.0f;` matches in the same listener where `weight = (...) * 0.5f - 2.0f;` does not.
+
+### The asserts of unwritten functions name members (2026-12-24)
+
+`check` compares the assert strings of the functions we wrote, so a member keeps its `unknownXX` name as long as the function that asserts on it is missing. Search the strings of the game for the identifiers our
+sources do not have (`pRange->limitAngleUp`, `!limit.fwdLS.isZero()`, `m_stateInfos[stateID].createFunc`), then read the load before the assert to see which offset each name belongs to. The two `solve` functions
+of the anm IK solvers gave eight names that way.
+
+### Shared helpers and small forms (2026-12-24)
+
+- **One instruction too many in a shared helper can mean that it takes the whole record.** `GfMobSlotManager` disposes a mob and the ones bound to it in two functions; with the handle as argument both have one instruction
+  too many, with the info of the mob both match, because the game reads the handle again after the calls.
+- **Look for the template that already walks the list.** `createMobInfos` matched with its own loop over the gimmick sets, and matches as well with a functor given to `GmkManager::traverseGmkInst`, the shorter and original form.
+- **`for (it = c.begin(), end = c.end(); it != end; ++it)` is not `it != c.end()`.** With the first form the load of `begin()` stays ahead of the loop test and is forwarded from the preceding loop (`Hfsm::setStateImpl`).
+- **Twin loops may convert differently.** The two final loops of `Hfsm::setStateImpl` start at `static_cast<int>(size()) - 1` and `static_cast<u32>(size()) - 1`; the same cast in both gives 494 or 502 instructions against 495.
+- **Clang's Reassociate swaps the operands of a commutative product each time it runs when their ranks tie.** The rank of a load is its place in the block, so the order of the two loads before the product decides, and a
+  function that is inlined goes through the pass once more than its standalone copy.
+- **A member read through a method of a named sub-struct has the alignment of that sub-struct.** Through an anonymous struct, or a method of the outer class, it can keep the alignment of the class
+  (`GfComPropertyPc::unknown110`, `onWarpNormal`).
+- **Raise the scan limit to locate the cause.** If the rows disappear with `-mllvm -memdep-block-scan-limit=N`, the block has too many IR instructions (debug values count too): look at what is inlined into it, not at the rows.
+
+### What the code around a difference says about the source (2026-12-24)
+
+- **A caller that inlines a chain whose standalone copies call each other was compiled before its callees: look for a table of (member) function pointers.** Clang's inliner goes from the callees to the callers, so
+  a callee that has already absorbed its own callees is too expensive (`decItem` 320, `erase` 375, against 275), and direct calls stay calls. With a constant table walked by a small loop, clang unrolls the loop,
+  the calls become direct only then, and the callees may not have been visited yet: each body is still small and the whole chain goes in. `GfMenuItemList::setupFromBox` went from 282 to 728 of 728 instructions
+  by replacing four `if (flags & bit) filterX();` with a loop over a table. Check the binding in Torna first (`work/torna_bindings.json`): if the callees are weak there, they are defined in the class instead.
+- **`cmp #3; b.hs` against `cmp #2; b.hi` is not `<` against `<=`.** InstCombine gives one canonical form and SelectionDAG inverts it when the true successor is the next block, so the row says that a block sits
+  elsewhere: the structure of the source differs. `GfGameCond::applyQuest` had a chain `max == 0`, `max == 1`, `max < 3`; the original is a loop over the states that clang unrolls completely.
+- **Compare the repeated copies of an unrolled loop with each other.** The first pass keeps the source order of the blocks and the later ones are appended in reverse post order; a difference between two copies
+  in the game shows an inner loop or a block order that a hand-written chain does not have.
+- **A chain of tests on consecutive constants or bits is often a loop.** Both cases above were written as `if` chains in every draft.
+- **Write a far draft again from the disassembly.** `getLocatorData` (475), `importXML` (2188), `setResCollision` (610) and `FootPlacementIKSolver::solveImpl` (313) matched within an hour from a blank page, after
+  weeks of edits to old drafts.
+- **Measure again what an older rule refused.** `registerSoundTrigger` (144) and `DrMdoSmlShadowObj::renderNode` (336) had matching drafts, put aside before decisions 61 and 62.
+
+### The debug information counts: measuring a scan window (2026-12-24)
+
+- **The game was compiled with full debug information.** With `-gline-tables-only` instead of `-g`, 198 functions that match today stop matching; without any
+  debug information 29 of the 38 matching functions of `gf::GfReqCommand` do. So a named
+  local, and each parameter of an inlined function, can change the code although it has no instruction of its own: `llvm.dbg.value` is a call in the IR.
+- **Where it counts.** The call-site scan of MemDep (dead store elimination of a `memcpy`, `memset` or call) gives up after about 100 IR instructions, debug values included. Typical symptom: right shape, no wrong
+  target, and a few zero stores that the game drops and we keep, or the reverse.
+- **How to measure it.** Print the IR with `-mllvm -print-before-all -mllvm -filter-print-funcs=<mangled name>`, take the dump before "Dead Store Elimination", and count the lines from the store to the `memcpy` that
+  overwrites it. In `GfReqCommand::execMapjump` (0x71005bdcac, 697) the zeros of position 4 are dropped at 102 lines and kept at 103, and those of position 5, two lines further, must be kept: the source has 101 or 102.
+- **What moves the count.** An implicit copy operator of a struct with an array has one debug value per element and more; an operator written out with an `int` loop has three in all, with a `size_t` loop one more per
+  element; a setter adds one per parameter; a named reference adds one. The implicit operator gave 104 (699 instructions), the written one 100 (695), and with the reference that the next call uses too, 101: a match.
+- **Use it to locate, not to pad.** The form must be natural by itself: a local that has two uses, an operator the class can have. Do not add locals only to reach a number.
+- **Debug values also steer the float registers.** `AArch64A57FPLoadBalancing` leaves a chain of `fmul`/`fmadd` alone when a debug value uses its register right after the instruction. A component that is a parameter of an
+  inlined constructor or a named value keeps its register over a run of stores (single `str`), the same component inside an expression is renamed and paired (`stp`). `DrPixlPostObjCubeMapMultiIBL::generateSH2`
+  (641) went from 599 aligned instructions to a match when the `mm::Mat44` scale operator returned through a constructor with 16 parameters. "Registers only" is therefore not always a dead end.
+- **Write the interpolation and the product as the library does.** `mm::lerp` writes each component through a result reference, `mm::Mat44::operator+` loops over 16 elements, `operator*(f32)` calls the constructor:
+  three forms in one library, each decided by a match (`DrPixlToonGrad::render`, `generateSH2`).
+- **An idiom that a matched function of the same unit already uses is evidence.** `(y | x) < 0` looks like compiler output, but `checkChacheRoot` matches only with it, and `getGblConectId` too.
+
+### Hierarchies, tables and small shared forms (2026-12-24, evening)
+
+- **Members stored before the vtable are base classes.** The constructor of `DrEnvironmentObjLgt` (0x71007dff5c, 60) writes the values of its textures, time and animation before its own vtable: they are base classes, not
+  members. About 500 orders of statements had not moved it, and `DrEnvironmentMan::createObj` (94) matched with it.
+- **A field that holds two unrelated user types and only clears their first member is a `T **`.** `DrResQueryObj` + 0x28 is the address of the query pointer of its user: no union and no common base is needed
+  (`DrPixlOccQuery`, four functions).
+- **Two loads against one merged load.** Clang merges two neighbouring words in one 64-bit load for direct members, a plain sub-struct or an array. A member function of a named sub-struct keeps them apart
+  (`DevKeyboard::ikCharDown`, 82).
+- **Tests on consecutive values are often a loop with `break`.** `GfMenuObjPouch2::refreshResult` (518) stayed at 474 instructions until its favorite checks were loops: the outer loop is then small enough for the
+  unswitch pass, which runs before the inner loops are unrolled.
+- **Three loops that differ by one condition are one function with a comparator.** `WinView::applyPrio` (256) matches with a template pass and three comparators, and has 241 instructions with the tests in the loops.
+- **A test that the game keeps and ours skips on some paths** is jump threading. Two named locals read before the test make the join block too large to be threaded (`DrEnvironmentTime::calcTimeInfo`, 146).
+- **One stray store: move whole groups of statements.** `ssd::SystemCore::Init` (289) matched when its four counters moved before the frame rate, after 345 orders of the last statements only.
+- **The loop form of an inlined callee counts in its callers.** `FixedList::clear` as a `while` loop removed a swap of two registers that 60 spellings of the caller had not
+  (`FixedObjectAllocator::clear`, 90). A loop over `p[i]` and one over `p++` differ by the width of the counter and by the place of the base load.
+- **Try without the helper again at the end.** `calcTimeInfo` first matched with a template and an accessor for the key search, then with the search written in place: the simpler form stays.
+- **A loop keeps the order of the operands.** A loop over a constant table or over the three axes is unrolled after the Reassociate pass, so the source order of its `or`, `fadd` and `fmul` operands survives; the same statements
+  written out for x, y and z are reordered by rank. `DrMdoSetup::setupMaterial` (147, after about 3000 spellings) and `DrMdoCtlSeamInstMap::readInstModelCheck` (161) matched with it. The loop must be in the function itself.
+- **Explicit assignments after a shared constructor move its stores.** When a record blames the store order of a constructor that cannot change, assign the members again after the construction: the constructor's copies
+  are removed and the stores land where the source has them (`GfGameScene::createSepiaFilter`, `EnvManager::playVignette`, `EffectManager::updateHateRing`).
+- **Old records go stale.** `NvmshResMan::setupResource` (121) matched on the first build because its obstacle had been ruled on since. When a decision adds a helper or accepts a form, search the records that name it.
+- **"N/N functions match" does not mean that a class is complete.** Read the second number of `check <class>`, "N left to decompile".
+
+### Constructors (2026-12-26)
+
+- **A type that every user fills by hand with the same values has a default constructor.** Test it by adding the constructor and removing the default stores from the users: with the users unchanged it breaks them, and
+  `fw::ColiCheckConfig` had been rejected for that reason. The object is initialised where it is declared, so the local often goes just before its first assignment. A user which assigns a default value again shows it by
+  the store order. `GmkEffect::applyEffectParam` (293) and `GmkPrecious::validateXform` (254) matched with it, and about 60 users lost their stores.
+- **Zeros of later members before the vtable store, with an earlier member cleared after it, are the members of a base class** (`ssd::MemoryStream` derives from `MemoryBlock`: `WaveSource::PreLoadData` and `Init`).
+- **Zero stores in descending order are one memset.** The members it covers are one array, cleared by a loop (`GfFieldUndulator`, five limits).
+- **A member cleared by an inline helper keeps its merged store at the place of the helper.** Written in the constructor itself, the merged store goes after the whole run of zeros (`RchaNode::RchaNode`).
+- **Tables with one column per mode are written one mode at a time.** The order of the last constants of `DrMan::DrMan` (712) had resisted about forty forms; writing column 0 and then column 1 gave it. The last stores of
+  a block also change the schedule of constants far above them.
+- **A division in 16 bits (`and #0x8000; add lsr #15`) is an inline function with an `s16` parameter.** A local variable or `/=` stays in 32 bits (`TitleStateDebugSaveContinue::renderSelectInfo`, 180).
+- **A free function placed between two methods belongs to that source file.** Moving `gmk::getYSnapPos` to `gmk_base.cpp` made an inferred helper unnecessary.
+
+### Shared helpers of the math library (2026-12-26)
+
+- **A computation written by hand in many functions is one member of the library.** Point transforms, rotations by a quaternion, dot products, lengths and cross products were written out in more than 150 files. Look at the
+  store order of the game: three unrelated classes which store z before x and y inline the same function. Unify first, then measure the open functions again: `renderSphere`, `getScreenMove2TargetMove` and the party
+  placement closed this way, and old comments which said "the call does not match" turned out to be about a private wrapper, not about the member.
+- **By value and by reference are one function built on the other, and the direction counts.** For the point transform the reference form calls the value form; for the rotation of a vector it is the opposite.
+- **`isError()` and `!isValid()` give the same instructions and different registers in the whole caller.** The assertion texts of the game name the predicates (`!outPos.isError()`).
+- **Per-axis work is a loop over three, a pair of layers is an array of two.** `isPartsLineBox` (278 and 396) and `updateColorFileter` (129) matched as soon as the copies became loops.
+- **One more inline level runs Reassociate again.** When only operand orders of a sum are left, put the computation in a small function (`Cube::isCollideSphere`, 967).
+- **`a->b.setX(v)` loads the object before the value, `a->b.x = v` the opposite.** The same holds for an accessor with an index (`WinView::applyRect`, `DrPixlDeferred::resetColorBuff`).
+- **A local copy of a member pointer changes the order of a sum far below it.** `setupSeamMapHead` (1453) had one row left, the operands of an `add`: a local for the work buffer removed the reload which ranked a value
+  above the other. More than 130 spellings of the sum itself had not moved it.
+- **Repeated loops become a member.** The eight loops of `DrMdoAnim::updateAnim` (361) are four small functions which `updateAnimFast` and `updateAnimEnd` share.
+- **Work on a family, not on a list.** Sibling functions compared side by side gave about twenty matches in a day; the same number of old drafts edited one by one gave none.
+
+### A matched callee can have the wrong form (2026-12-26, evening)
+
+- **A small function which matches alone can still block the functions which inline it.** `DrPixlMan::setToneStr` (53) matched in two forms; only the one which reads the member again inside its branch gives the operand order
+  of the `fmul` in `updateByRenderTarget` (196) and `updateByCompute` (192). When the last rows of a caller lie in an inlined body, change the callee and measure both.
+- **The place and the way of a call count.** `destroyVoiceAll` (78) calls `addStop` through a pointer to member (`std::bind` in `mm::mtl::for_each`) and comes before it in the file: the callee is then inlined before it is
+  optimized. The addresses give the order.
+- **`std::abs(x)` of `<cmath>` keeps `fabs; fcmp #0`.** `fabsf` folds the comparison into a test of `x`.
+- **`mm::min`, `mm::max` and `mm::clamp` take references, so the order of their arguments is the order of the compare.** `x > 1 ? 1 : x` is `mm::min(1, x)`, `x < y ? x : y` is `mm::min(x, y)`.
+- **A bit test on a raw table is not an inline function.** With any parameter kinds 25 to 66 functions stop matching: only a macro or a member of the table (`ml::DrResBitTbl`) is transparent.
+- **Two registers exchanged, or two spill slots of equal weight, are a comparison of live range lengths.** `llc -debug-only=regalloc` gives the two numbers: score the variants against them instead of counting rows.
+
+### Sisters, common runs and stale drafts (2026-12-26, night)
+
+- **Look for the nearest matched function in the game before writing.** Comparing masked opcodes (4-grams, or runs of 26 instructions and more) finds the sister of an open function: `createInstantMdl` is `createMdl`,
+  `createTargetEnemy` is `createReferenceRoute`, `CamEvaPlayerEff::update` is `CharaEvaPlayerEff::update`. Take the source of the sister and change only what the game changes. A run which is a whole matched function is a
+  call: `checkInvalid` contains `setPlayInfoStop`.
+- **A draft written before a shared helper is stale.** Replacing the computations written by hand took `updateNomOcc` (1288) from 263 rows to one instruction, `integrateMoveNormal` (434) from 11 rows to 2 and
+  `debugRenderer` (576) from 32 to a match. Do that before any other edit.
+- **`m.unknown031(p, p)` and `p = m.unknown023(p)` give different float registers**, and so do `scale * vector` (free operator, a copy scaled in place) and `vector * scale`: the values built by a constructor keep debug
+  values, which stop the A57 load balancing of the `fmul` chains. The order of the terms of a sum counts too.
+- **A missing inline accessor changes the stack slots of later calls.** clang inlines the last call of the list in the place of the one it has just inlined, so `getMdlMan()` before two `new` exchanges their temporaries
+  (`setupMpfResource`, 115).
+- **An argument which the callee ignores is kept when the callee is inline and dropped when it is external in the same unit.** The caller of `checkInvalid` lost one instruction until the function became inline. Inline
+  functions stand among the templates at the end of the unit in the game.
+- **A callee which is only declared can change its caller.** Once it is defined, clang knows that its parameters are not captured and keeps values in registers across the call.
+- **A thunk which differs from its function shows the layout of a member.** `this - N` folds with the next offset only when it lands on an element of an array: `GmkPhantom::CreateInfo` has a structure of three floats.
+- **A pointer read at each use and not kept in a local** closed `render_applyLUT` (395); the reverse closed `setupSeamMapHead`. Try both for each pointer which several calls share.
+
+### Declarations, debug values and inner loops (2026-12-26, late night)
+
+- **Read `w0` at every `ret` before writing a caller or a callee.** `DrMdoCtl::createInstanceOccBuff` (906) was declared `void`; the game returns a count which its callers store. A wrong member type hides the source in the
+  same way (`DR_VIEW_PARAM` +0x10 was `s32 *` and is `const mm::Col4 *`, `DrPixlMan::renderBegin`): every cast in a draft is a type to check.
+- **Ask the compiler which pass differs.** Building a draft with one pass or option changed (`-gline-tables-only`, no PRE, no branch folding, no block placement) names the cause. Of 116 close drafts none differed only by
+  debug values, but a far one did: `DrCalcClipWorkViewPoli::setMatrix` (753) went from 247 rows to 7, and the cause was in a shared function.
+- **MergedLoadStoreMotion hoists the loads common to two arms only while loads x instructions of the other arm is below 250, and debug values count.** An inlined call in one arm adds one value per parameter. The aliasing
+  arm of the matrix product (`Mat44::unknown002`) therefore writes its sixteen sums itself.
+- **An operand read through an inline accessor is ranked otherwise than a member read in place.** The accessor is optimized before it is inlined, so two loads returned as a pair are already one 64 bit load. After 120 orders
+  of the statements had failed, `DrPixlPostParm::unknown002()` returning a `Vec2` gave the last `fmul` of `DrShdLgtClustered::render` (1115). It needs external linkage, and the result copied into locals at once.
+- **An edge hotter than 80% which no heuristic explains is the edge of an inner loop.** `LoopSimplify` makes one when an arm steps and `continue`s while a pointer of the loop stays unchanged. A local in the body of the loop
+  prevents it, because the cleanup of its lifetime joins the two back edges.
+- **A merged load which we have and the game does not** points to an arm which returns early in the draft and falls through to a last `if (cond)` in the original (`ShipRollPlugin::setEnable`).
+- **`lt` against `mi` after an `fcmp`** tells `!(a >= b)` from `a < b`.
+
+### Instructions which leave no trace (2026-12-26, late night)
+
+- **Some instructions exist before the register allocation and leave nothing in the final code.** They still move the spill weights, the store pair suppression and the limits of the jump threading. When a draft has the right
+  code but the wrong registers, look for one of these: a callee declared with the wrong return type (`getImgSize` returns `size_t`, the truncation to `u32` is counted), the same assignment in `if` and in `else if`
+  (`DrMdoMpfMan::getTempResMem`), a statement written in both arms and merged later, one more variable carried through a loop. The mangled name of a function does not show its return type.
+- **An empty `asm` statement is a probe.** If a few of them close every row, only the length of a live range is wrong. They never go into the source.
+- **A helper should return the whole value it computes.** `ScnDebugManipuRot::renderHalfCircle` (618) differed because the shared transform returned a `Vec3`: the w column died before the inlining, and a scan window of 100
+  instructions became 4 too long. Returning the `Vec4` row closed it without a change in the other users.
+- **The arm which comes last has no branch.** Exchanging the arms of one `if` / `else` on the path changes the length of the trace by one, and with it the choice between `stp` and two `str` (`DrMdoAnim::calcNodeAnim`, 1108).
+- **`-1` belongs to the place where the value is used.** Written at the declaration of the grid row it was computed too early (`DrPixlShadowCacheMan::shadowmapRender`, 215).
+- **A local has the type of the parameter which it feeds.** `s32` in place of `u16` closed the last rows of `DrMdoCtl::partsZPrePassRender` (745).
+- **Name the record at the top of the loop.** `const mm::Mat44 &world = keep->unknown00;`, a reference to the member at offset 0, keeps the pointer in one register up to the matrix product
+  (`DrMdoCtlPos::clipShadowRenderMdl` 469, `nomTreeListShadowRenderMdl` 520).
+- **A sum far above can exchange two float registers.** `center = shift; center += position;` in place of `position + shift` fixed two registers 80 instructions further down (`DrMdoSmlShadowObj::setNodeInfo`, 555).
+- **Several constants or conversions at the top of a function follow the declaration order of their locals.** The order of the loads, or of the spill slots when the weights are equal, gives it back.
+- **Two sisters which are both open are written again together.** Taking the structure of the closest one for the other took `createAutoMdlRenderList` from 535 rows to 9 in one pass.
+- **The scope of a local can make a block.** A matrix declared before a loop, inside the guard of the loop, ends its lifetime in a block of its own. `DrResMdoSeamWrkInst::seachShadowInstMapRenderChild` (643) went from 24 differing
+  blocks to one. In `objPartsRenderMdl` (574) the scope of an argument struct decided the order of two byte stores, after every order of the statements had failed.
+- **An instruction pair repeated two or three times can be a small loop.** `for (int j = 0; j < 2; j++)` with the branch inside gave the render target pairs of `DrPixlMemMan::setupMemBuff`, which no pair of statements gave.
+- **A value stored again unchanged in its spill slot** is a variable carried around the loop: declared before it and assigned in the arm of the first turn.
+- **Compare the arguments of every call before the registers.** In a long draft a wrong variable hides among the register rows; the original itself passes a wrong height once in `setupMemBuff`.
+- **`bl` + `ret` where a tail call is possible** means that the caller and the callee have different return attributes: one returns a pointer, the other a reference.
+- **A case can own its tail.** When one case ends with all its loads before its stores, and the other cases branch into the middle of that block, each case wrote the tail itself (`flag.set(...); return;`) and the compiler merged the copies
+  after the first scheduling pass. This closed `event::CharaObj::initModel` (927), one row off for weeks.
+- **A callee of the same unit which ignores a parameter** makes its callers drop that argument. When the game's callers still set the register, the callee was `inline` (`btl::BattleCharacter::SetAnimation`, decision 60).
+- **The function-local statics of a unit are merged into one block.** A function with a guarded static can match only once a later one exists in the same unit (`TurnDirection` needed `SendPowerProc`).
+- **A constructor which stores a whole word over unnamed bits** names them: they are a member initialised to 0 (`btl::EnemyParameter`).
+- **`FixedVector` of bytes keeps its elements in a struct**, like the 2 and 4 byte ones: the address of the first element is then built before the test of the size (`btl::CharacterManager::UpdateProc`).
+- **`const T data; member = data;` is not `member = T();`** when `T` holds an `mm::Vec3`: the second goes through the move assignment and its self test.
+- **A search loop which is off by its registers or its `return false` block was a standard algorithm.** `std::any_of` with a lambda closed `btl::TalkManager::IsTalk`, `IsPlayingEnemyVoice` and `IsPlayingEnemyWinVoice`, after range `for`,
+  pointer and index loops had failed.
+- **The odd register shows a loop.** In a run of identical blocks, a temporary float register which changes after the first block marks the later turns of an unrolled loop: the copies lose their debug value and the A57 register
+  balancing may rename them. A register which stays the same means separate statements (`btl::BtlSystemBalanceAccess::Initialize`, 2435 instructions, six loops found this way).
+- **`fmov w8, s0; add w8, w8, #1` after a float** is `btl::NextFloat`, the next representable value.
+- **A `bool` local gives `tst w0, #0xff`.** `bool b = static_cast<u8>(getValCheck(...)); if (b)`; a `u8` local or a direct test gives `tst x0`.
+- **`if (level)` and `if (level != 0)` differ on a `u8` or `u16`.** The first keeps the narrow compare and extends the value again for the later argument, the second promotes it once (`btl::BattleCharacter::SetFightCombo`, `DispReactionUI`).
+- **Two adjacent bit tests stay two `tbnz`** when the second one shares its `if` with another compare: `if (a) continue; if (x == 3 || b) continue;` (`btl::BattleManager::CheckInBattle`).
+- **Two member loads merged into one select:** write the call which follows in each arm. The calls are merged again later, the loads stay apart (`btl::ElementalComboManager::AddElement`).
+- **`if (v < 0) v = -v;` keeps the test on the absolute value;** the `?:` form and `std::abs` test `v` itself (`ApplyElementalComboBonus`).
+- **An index computed before a guarded branch gives `umaddl`,** computed inside the branch it gives `madd` (`btl::BattleCharacter::CheckRequestPermit`).
+- **The operand order of a sum follows the later load.** After a failed call the position was copied again, and `position.x = random.x + position.x;` gave the game's `fadd` (`btl::BattleCharacter::SetFallDead`).
+- **The case with no block of its own** passes its value through a local set by a nested `switch`, not through a store in each case (`btl::BattleCharacter::NotifyDirectDamage`).
+- **Zero stores of a constructor in a strange order** were a `memset` over the block of bit fields. No order of the assignments gives them.
+- **A table of cases must end with the right one:** the last case in the source can lose its `and #0xff` before the join (`btl::TalkManager::GetBdatData`).
+- **A loop which the compiler splits in two and the game does not** is a few instructions too short before the unswitching. `-mllvm -loop-unswitch-threshold=97` tells whether that is the only difference; two arms with the same call
+  gave the missing size in `btl::BattleCharacter::AlphaAnimation`.
+- **libm `fmaxf` keeps the branch around a clamp,** `__builtin_fmaxf` makes it an `fcsel` (`btl::BattleCharacter::ActionDead`).
+- **The order of the cases can count in a state machine:** `ActionDead` matched only with `case 1` written before `case 0`.
+- **Generate the table first.** For a long and regular function (a table reader, a constructor), list the calls, strings, constants and offsets from the disassembly with a script, find the helper and the loops in that list, then write
+  everything at once.
+
+## Small mechanical changes which closed long functions (2026-12-27)
+
+These functions had resisted many forms written by hand. A script which applied one small change at a time to the source, and measured each result, found the form in seconds to minutes. Try these changes one by one on every draft
+which has the size of the game and only a few different rows.
+
+- **A block of its own around a local and the code which uses it** ends its lifetime early. It gave the last row of `btl::UIManager::UpdateMenuData` (1631 instructions), where a helper returning or filling the value and a second
+  `if` did not. In `btl::BattleCharacter::AI_Rescue` (545) the same effect came from `if (isAuto) { ... } else { return false; }` before the common tail, which is the more natural form: look for it first.
+- **The two arms of an `if` written the other way round:** `if (row.unknown08 != 0) { image } else { columns }` closed `gf::GfMenuObjStaffroll::update` (525), `if (!IsProc(true))` first, with the
+  zero declarations in another order, closed `btl::CharacterParameter::CheckUniteCombo` (297).
+- **`if (count >= 0) { if (count != 0) ... } else ...` is not `if (count < 0) ... else if (count != 0) ...`** (`mm::mtl::Vector::resize`).
+- **The type of a loop counter:** `int` and `size_t` failed, `s64` matched (`ml::DrEnvColiObj::setDataAdd`).
+- **A member read again instead of its local copy:** `u32 chunkStart = best->unknown0c + pad;` although `start` holds the same value (`mtl::AssetAllocator<1024>::allocate`, 283).
+- **Two independent stores or declarations exchanged,** also when they are not neighbours (`ml::DrResMdoVtxMeshObj::updateCount`; `position` before `direction` made a helper of `AI_Rescue` unnecessary).
+- **Neighbouring stores to one element moved into a small inline helper** (`fw::EffectManager::KizunaWork::init`).
+- **A helper called twice by its only user is not proven by the match** before its body has been written at both calls: in `UpdateMenuData` that form matched too.
+- **A callee which is missing from the unit changes its caller.** Without the body of `castFoot` in the unit the out parameter counts as escaped, and `anm::FootPlacementIKSolver::doFootPlacement` read it again after every later call.
+- **Locals declared around two loads keep them before the tests** (`unknown003` of `write_str.cpp`, 0x710078fed8, 85 instructions; it closed `WriteStr::print` and `calc_string_height`). The game loads two bytes with `ldrb w12, [x10, #1]!; ldrb w11, [x10, #1]`
+  before the first test and uses the moved pointer again in the other branch. Two things break this: an address computed first in both branches is hoisted above the test (a local array declared before it prevents that), and a load used only
+  after the test sinks below it (a second local array, declared after the loads, prevents that, because its lifetime marker counts as a write).
+- **An early `continue` in each case** instead of an `else` chain moved the last pair of instructions of the same loop.
+- **The place of `break` in a case with locals:** `case 5: { list; loop } break;` and `case 5: { list; loop break; }` do the same, but the second leaves a scope with locals by a jump, so clang stores a number for the exit and tests it behind the cleanup.
+  With the `break` after the brace control falls into the cleanup instead, and the game then tests both `0` and the number. It closed `btl::TalkManager::IsBladeChangeCondition` (281). Those numbers are given in the order of the statements which
+  jump: a `return` takes 1, a `switch` 1, a `for` 3 and a range `for` 2, so counting them tells which statements stood before a loop.
+- **Wrong case numbers do not show in the code,** only in the jump table: `btl::BattleCharacter::GetDefenseEnhanceRate` (338) kept 6 different registers until its case numbers were right. Compare the table, the constants and the strings of a draft
+  with the game before any work on registers (`3.0f / 30.0f` is not `3.0f * (1.0f / 30.0f)`).
+- **A helper used at many places may be written out at some of them:** in `gf::GfMenuObjButtonChallenge::MainListener::reciveEvent` (530) only two of the ten starts of a control go through it.
+- **An object such as `gf::GfObjAcc` in a block of its own** lets the loops behind it branch straight to the return (`gmk::GmkSquad::updatePosRotY`, 627).
+- **`and #~7` on a byte offset is a division of addresses, not of pointers.** The difference of two `T *` is exact, so multiplying the index again gives the offset back without any instruction. `(reinterpret_cast<size_t>(it) - reinterpret_cast<size_t>(m_buffer)) / sizeof(T)`
+  is an ordinary unsigned division and leaves the mask. It closed the four instances of `mm::mtl::Vector::insert` (514 instructions), where the game uses both forms in the same function.
+- **A list walk which is two instructions too long:** give each rejected test its own `++it` (`gf::GfAssetManager::updateCheckCacheReload`, 248).
+- **Where an outer `if` ends:** when two nested tests are folded into one `and` too early, something follows the inner `if` in the original (`gf::GfMenuItemList::setupFromShop`, 230).
+- **A struct filled in two steps:** a constructor which takes only the start, then one statement per end, stores all the starts before any end (`gf::CameraUtilities::updateCollision`, 448).
+- **Compile the real unit root** when a `.cpp` is included by another one: some drafts looked far off only because the included file had been compiled alone.
+- **Setters of a parameter struct which each OR their own flag:** a merged word such as `0x2080000` stored in `flags` comes from several of them (`GfMenuObjUtil::CtrlParam`). Writing the members and the flags apart gives other registers
+  in every menu listener.
+- **`else` after a branch which returns** keeps a scope alive and is not always the same code as going on after the `if`.
+- **`const int enhances[] = {246}; for (int enhance : enhances)`,** a list of one element, keeps a callee out of line when it is just below the inline limit: at the time clang computes the cost the argument is not a constant yet.
+  It closed `btl::BattleCharacter::FluctuateKizuna` (232). When only the steps of a loop come in another order, try to read the element through an inline accessor.
+- **A counter which the game addresses through a register of its own** (`ldrsh w9, [x8, #86]!`) goes through a helper which takes it by reference (`s16 &`).
+- **Members or an array:** clang keeps a pointer it has loaded across a store of a float only when the store goes to a member of a struct, not to an element of an array. `anm::CubicCurve` with four members instead of `f32[4]` removed the last
+  reloads of `anm::AnimationImporter::importXML` (5662). In the same function, a setter which takes the array, the pointer and the size stopped a wrong merge of two ends, and `new (memory) T[n]` gives a loop which clang does not unroll.
+- **`if (!(x >= 20)) { ... } else { ... }`** gives `cmp #19; b.ls`, the straight form `cmp #20; b.lo` (`ml::DrResMdoSeamWrkLight::update`, 118). `cbz` on a flag where the draft has `tbz #0` means that the flag is an `int`, not a `bool`.
+- **One result for two calls:** `bool changed = enable ? add(...) : remove(...); if (!changed) ...` instead of a test in each arm (`gf::GfMenuObjOperationInfo::MainListener::reciveEvent`, 668).
+- **A chain of `&&`:** tests of one instruction on locals are folded early and come out in reverse order; a test which computes something in place (a subtraction) keeps its place in the source.
+- **A callee which starts to match can be inlined into an old draft of its caller,** and changes it: measure the drafts again on the current `main` before working on them.
+- **A position on a map is written one component at a time:** `f32 x = (p.x - center.x) * 2.0f; pos.x = ...; f32 y = ...; pos.y = ...`. It closed `setupIconTable` of both `gf::GfMenuObjWorldMap` (714) and `gf::GfMenuObjZoneMap` (345), the first after
+  about 900 other forms.
+- **`if (flag) { ... } if (!flag) { ... }` is not the same code as `else`.** The join between the two stops clang from using an earlier load again, which decides between `product + load` and `load + product`
+  (`idcoli::IDColiUtilMath::getNearLineToLine`, 380, and `ml::DrCalcClipWorkViewPoli::checkLineNeraPointGet`, 247).
+- **A difference computed at the call and passed as an argument** matched where the same subtraction inside the helper did not (`unknown101` of `idcoli_primitive.cpp`).
+- **The storage unit of a container is visible in the code.** `FixedVectorUnit<8>` is a struct with one word, not a plain integer: with an integer clang shares the address of a member of an element with the buffer and keeps one pointer too many
+  (`event::TodoManager::insert`, 498).
+- **`T swapped; swapped = v[i];`** needs a default constructor of `T`; which members that constructor sets is visible (`TodoItem` sets only its two pointers).
+- **A value which the game loads first in a product:** the other operand was probably computed after the load, inside a helper which takes the raw input. In `ssd::VoiceHandle::UpdateOutputParam` (333) the pan gains are computed inside the helper that sets the volume.
+- **A pointer into a table which is used in one branch only** sinks into that branch before inlining. A static getter for the table keeps its address in front of the test (same function).
+- **A refused type can get its evidence later:** `SoundActor::unknown40` was refused as a float because only a merged store spoke for it. `UpdateOutputParam` adds it to the pan, and both constructors then matched at once. Look at the refused drafts of a
+  class again when a new function reads its members.
+- **An argument passed by value sits in the wrong stack slot:** name the value first (`u32 handle = f(...); ui::UIObjectAcc icon(handle);`).
+- **Two tests merged into one `and` with the second member read early:** a helper which returns a `bool` and takes the object by reference lets clang read the member before the first test (`gf::GfMenuObjWorldMap::setupIconTable`).
+- **A parser with two endless loops inside each other,** one for each record and one over the lines to skip, is what `IniParser::parse` and `CsvReader::parse` need.
+- **`if (x) m = true; else m = false;`** keeps the compare and the `cset`; `m = x;` does not.
+- **When only registers differ, try every order of the local declarations and of the stores with a script** before any other idea: it takes a minute and closed several functions of today.
+- **`and w9, w8, #0xf; cmp w9, #2` together with `cmp w8, #3; b.hi` is a `switch`.** For cases 0 to 3 with one result of a single bit, clang makes a table of four bits and shifts it by the value; this folds to a compare of the low four bits. Written as
+  `type == 2 || type > 3` no mask appears. A mask of 7 or 0x1f comes from a table of 8 or 32 bits in the same way. Three weeks and about fifteen attempts at `gf::GfObjFactory::createEnemy` (867) looked for the mask in the type of the value.
+- **`tbz wN, #0` against `cbz wN` on a `bool`:** clang inverts the condition when the block of the true branch comes directly behind the test, and that gives `cbz`. `tbz` says that another small block stands between: `if (!flag) f(); if (flag) { ... } else { ... }`
+  instead of a call at the top of the `else` (same function). The order of the stack slots still tells which arm was written first.
+  Within an hour the same clue closed two functions which had been one instruction away for weeks: `if (!isBlade) { ... } else { ... }` with the short case first in `btl::BattleCharacter::ActionSpAttack` (2877), and one test placed after the join,
+  `if (!isSlow) { DeleteSlow(...); } else { ... }`, in `btl::BattleCharacter::ActionDown` (981).
+- **On a `u8` or `u16`, `if (x)` keeps the narrow test,** `x != 0` can merge two of them (`btl::TalkManager::RegisterSpecialWin`, 720).
+- **Bind a reference before the statement that branches,** or after it: `const T &info = list.front(); other.clear();` decides whether the address stays in a register (`gf::GfMenuFieldSkill::StateDispInfo::enter`, 107).
+- **The order of the operands of a float `fadd` or `fmul`** is changed by the Reassociate pass even without fast-math: the operand of the lower rank comes first. Loads, calls, phis and divisions are ranked by their position in the block, every other
+  instruction one above its highest operand, and a tie keeps the order of the source. An order that no spelling changes means that a value is computed at another place in the original.

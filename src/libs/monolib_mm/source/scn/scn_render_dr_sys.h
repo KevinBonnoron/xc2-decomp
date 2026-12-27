@@ -1,4 +1,5 @@
 #pragma once
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_pnt.h"
 #include <stddef.h>
 
@@ -63,10 +64,7 @@ class ScnRenderDrViewCtrl {
 public:
   mm::Pnt<int> unknown00;               // Role and original member name unknown.
   s32 unknown08;                        // Inferred role: view id; original member name unknown.
-  s32 unknown0c;                        // Role and original member name unknown.
-  s32 unknown10;                        // Role and original member name unknown.
-  s32 unknown14;                        // Role and original member name unknown.
-  s32 unknown18;                        // Role and original member name unknown.
+  mm::Col4 unknown0c;                   // Inferred role: clear color of the view, read by DrPixlMan::renderBegin; original member name unknown.
   bool unknown1c;                       // Role and original member name unknown.
   grlib::CGLibTextureBuffer *unknown20; // Inferred role: texture; original member name unknown.
   bool unknown28;                       // Role and original member name unknown.
@@ -88,6 +86,14 @@ static_assert(sizeof(ScnRenderDrViewCtrl) == 0x38, "");
 class ScnRenderDrCapture {
 public:
   grlib::CGLibTextureBuffer *texture;
+  u32 unknown08;  // Inferred role: capture width; original member name unknown.
+  u32 unknown0c;  // Inferred role: capture height; original member name unknown.
+  bool unknown10; // Inferred role: double-buffer flag; original member name unknown.
 };
+
+static_assert(offsetof(ScnRenderDrCapture, unknown08) == 0x08, "");
+static_assert(offsetof(ScnRenderDrCapture, unknown0c) == 0x0c, "");
+static_assert(offsetof(ScnRenderDrCapture, unknown10) == 0x10, "");
+static_assert(sizeof(ScnRenderDrCapture) == 0x18, "");
 
 } // namespace ml

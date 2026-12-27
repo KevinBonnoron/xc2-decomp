@@ -32,7 +32,7 @@ public:
 
   reslist<u32> unknown1a8; // Inferred role: attached view wids; original member name unknown.
   u32 unknown1e8;          // Inferred role: parent view wid; original member name unknown.
-  u32 unknown1ec;          // Inferred role: initial value 2; original member name unknown.
+  s32 unknown1ec;          // Inferred role: initial value 2; original member name unknown.
 };
 
 static_assert(offsetof(WinProc, unknown1a8) == 0x1a8, "");

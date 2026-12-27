@@ -9,27 +9,12 @@ namespace ml {
 
 DrMdoTexSimpleMan::DrMdoTexSimpleMan(DrMan *drMan) : m_drMan(drMan), unknown08(), unknown28(), unknown38() {}
 
-// Inferred helper: deletes the textures of a list; original name unknown.
-static void unknown002(DrResMdoTexSimple *tex) {
-  while (tex != nullptr) {
-    DrResMdoTexSimple *next = tex->unknown08;
-    delete tex;
-    tex = next;
-  }
-}
-
 DrMdoTexSimpleMan::~DrMdoTexSimpleMan() {
   for (int i = 0; i < 2; i++) {
-    unknown002(unknown08[i].unknown00);
-    unknown08[i].unknown00 = nullptr;
-    unknown08[i].unknown08 = nullptr;
+    unknown08[i].unknown005();
   }
-  unknown002(unknown38.unknown00);
-  unknown38.unknown00 = nullptr;
-  unknown38.unknown08 = nullptr;
-  unknown002(unknown28.unknown00);
-  unknown28.unknown00 = nullptr;
-  unknown28.unknown08 = nullptr;
+  unknown38.unknown005();
+  unknown28.unknown005();
 }
 
 DrResMdoTexSimple *DrMdoTexSimpleMan::createTextureObj(const void *data, int size, bool isMiddle) {
@@ -40,9 +25,7 @@ DrResMdoTexSimple *DrMdoTexSimpleMan::createTextureObj(const void *data, int siz
 }
 
 void DrMdoTexSimpleMan::update() {
-  unknown002(unknown38.unknown00);
-  unknown38.unknown00 = nullptr;
-  unknown38.unknown08 = nullptr;
+  unknown38.unknown005();
   int index = DrMan::s_nDblIdx;
   DrResMdoTexSimple *tex = unknown08[index].unknown00;
   while (tex != nullptr) {

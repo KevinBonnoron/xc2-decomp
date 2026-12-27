@@ -1,10 +1,10 @@
 // Same order as in the game executable: the sensor is defined before the field behavior in the same unit.
 // clang-format off
+#include <math.h>
+
 #include "gf/field/gf_field_enemy_sensor.cpp"
 // clang-format on
 #include "gf/object/component/enemy/gf_behavior_enemy_field.h"
-#include <math.h>
-
 #include "bdat.h"
 #include "framework/coli/coli_object.h"
 #include "framework/navi/navi_manager.h"
@@ -40,7 +40,6 @@
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
-#include "mm_mtl/vector.h"
 #include "navi/nvmsh_ac_obj.h"
 
 namespace gf {
@@ -209,16 +208,8 @@ void GfBehaviorEnemyField::getMoveDir(mm::Vec3 &direction) const {
     }
   }
 
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.y) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-    if (length <= 0.000001f) {
-      direction = mm::Vec3::zero;
-    } else {
-      f32 inverse = 1.0f / length;
-      direction.x = inverse * direction.x;
-      direction.y = inverse * direction.y;
-      direction.z = inverse * direction.z;
-    }
+  if (!direction.unknown003()) {
+    direction.unknown001();
   }
 }
 
@@ -238,10 +229,7 @@ fw::ColiMoveObject *GfBehaviorEnemyField::getColiObject() const {
   if (obj != nullptr) {
     GfComCollider *collider = obj->getComponent<GfComCollider>();
     if (collider != nullptr) {
-      fw::ColiObject *coli = collider->unknown18[0];
-      if (coli != nullptr) {
-        return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
-      }
+      return collider->unknown002();
     }
   }
 

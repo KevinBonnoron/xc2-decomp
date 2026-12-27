@@ -59,7 +59,7 @@ u8 DevKeyboard::getKeyCode(u8 code) {
 }
 
 DevKeyboard::DevKeyboard(const char *name, WorkObj *parent)
-    : WorkObj(name, parent, 0), unknown1b8(0), unknown1bc(0), unknown1c0(0), unknown1c4(0), unknown1c8(0), unknown1cc(0), unknown250(0), unknown254(0), unknown258(0), unknown25c(0) {}
+    : WorkObj(name, parent, 0), unknown1b8(), unknown1c0(0), unknown1c4(0), unknown1c8(0), unknown1cc(0), unknown250(0), unknown254(0), unknown258(0), unknown25c(0) {}
 
 bool DevKeyboard::isInitialized() {
   DevKeyboard *keyboard = get();
@@ -196,26 +196,26 @@ u8 DevKeyboard::getCodeUp(u32 index) {
 }
 
 void DevKeyboard::updateKey() {
-  u32 up = unknown1bc;
+  u32 up = unknown1b8.unknown04;
   unknown1c4 = unknown1c0;
-  unknown1c0 = (unknown1c0 | unknown1b8) & ~up;
-  unknown1c8 = (unknown1c4 ^ unknown1c0) & unknown1b8;
+  unknown1c0 = (unknown1c0 | unknown1b8.unknown00) & ~up;
+  unknown1c8 = (unknown1c4 ^ unknown1c0) & unknown1b8.unknown00;
   unknown1cc = (unknown1c4 ^ unknown1c0) & up;
-  unknown1b8 = 0;
-  unknown1bc = 0;
+  unknown1b8.unknown00 = 0;
+  unknown1b8.unknown04 = 0;
 }
 
 void DevKeyboard::ikReturnDown() { unknown001(unknown033_32); }
 
 void DevKeyboard::ikReturnUp() {
-  unknown1bc |= unknown033_32;
+  unknown1b8.unknown04 |= unknown033_32;
   updateKey();
 }
 
 void DevKeyboard::ikTabDown() { unknown001(unknown033_16); }
 
 void DevKeyboard::ikTabUp() {
-  unknown1bc |= unknown033_16;
+  unknown1b8.unknown04 |= unknown033_16;
   updateKey();
 }
 
@@ -227,7 +227,7 @@ void DevKeyboard::ikDeleteDown() {
 
 void DevKeyboard::ikDeleteUp() {
   if (!(unknown1cc & unknown033_8)) {
-    unknown1bc |= unknown033_8;
+    unknown1b8.unknown04 |= unknown033_8;
     updateKey();
   }
 }
@@ -235,91 +235,115 @@ void DevKeyboard::ikDeleteUp() {
 void DevKeyboard::ikShiftDown() { unknown001(unknown033_4); }
 
 void DevKeyboard::ikShiftUp() {
-  unknown1bc |= unknown033_4;
+  unknown1b8.unknown04 |= unknown033_4;
   updateKey();
 }
 
 void DevKeyboard::ikCtrlDown() { unknown001(unknown033_2); }
 
 void DevKeyboard::ikCtrlUp() {
-  unknown1bc |= unknown033_2;
+  unknown1b8.unknown04 |= unknown033_2;
   updateKey();
 }
 
 void DevKeyboard::ikAltDown() { unknown001(unknown033_1); }
 
 void DevKeyboard::ikAltUp() {
-  unknown1bc |= unknown033_1;
+  unknown1b8.unknown04 |= unknown033_1;
   updateKey();
 }
 
 void DevKeyboard::ikFuncDown(u8 index) { unknown001(1 << (index + unknown033_6)); }
 
 void DevKeyboard::ikFuncUp(u8 index) {
-  unknown1bc |= 1 << (index + unknown033_6);
+  unknown1b8.unknown04 |= 1 << (index + unknown033_6);
   updateKey();
 }
 
-bool DevKeyboard::ikIsAltDown() const { return (unknown1b8 & unknown033_1) || (unknown1c0 & unknown033_1); }
+bool DevKeyboard::ikIsAltDown() const { return (unknown1b8.unknown00 & unknown033_1) || (unknown1c0 & unknown033_1); }
 
-bool DevKeyboard::ikIsAltUp() const { return (unknown1bc & unknown033_1) || !(unknown1c0 & unknown033_1); }
+bool DevKeyboard::ikIsAltUp() const { return (unknown1b8.unknown04 & unknown033_1) || !(unknown1c0 & unknown033_1); }
 
-bool DevKeyboard::ikIsHomeDown() const { return (unknown1b8 & unknown033_2097152) || (unknown1c0 & unknown033_2097152); }
+bool DevKeyboard::ikIsHomeDown() const { return (unknown1b8.unknown00 & unknown033_2097152) || (unknown1c0 & unknown033_2097152); }
 
-bool DevKeyboard::ikIsHomeUp() const { return (unknown1bc & unknown033_2097152) || !(unknown1c0 & unknown033_2097152); }
+bool DevKeyboard::ikIsHomeUp() const { return (unknown1b8.unknown04 & unknown033_2097152) || !(unknown1c0 & unknown033_2097152); }
 
-bool DevKeyboard::ikIsEndDown() const { return (unknown1b8 & unknown033_4194304) || (unknown1c0 & unknown033_4194304); }
+bool DevKeyboard::ikIsEndDown() const { return (unknown1b8.unknown00 & unknown033_4194304) || (unknown1c0 & unknown033_4194304); }
 
-bool DevKeyboard::ikIsEndUp() const { return (unknown1bc & unknown033_4194304) || !(unknown1c0 & unknown033_4194304); }
+bool DevKeyboard::ikIsEndUp() const { return (unknown1b8.unknown04 & unknown033_4194304) || !(unknown1c0 & unknown033_4194304); }
 
 void DevKeyboard::ikHomeDown() { unknown001(unknown033_2097152); }
 
 void DevKeyboard::ikHomeUp() {
-  unknown1bc |= unknown033_2097152;
+  unknown1b8.unknown04 |= unknown033_2097152;
   updateKey();
 }
 
 void DevKeyboard::ikEndDown() { unknown001(unknown033_4194304); }
 
 void DevKeyboard::ikEndUp() {
-  unknown1bc |= unknown033_4194304;
+  unknown1b8.unknown04 |= unknown033_4194304;
   updateKey();
 }
 
 void DevKeyboard::ikPageUpDown() { unknown001(unknown033_524288); }
 
 void DevKeyboard::ikPageUpUp() {
-  unknown1bc |= unknown033_524288;
+  unknown1b8.unknown04 |= unknown033_524288;
   updateKey();
 }
 
 void DevKeyboard::ikPageDownDown() { unknown001(unknown033_1048576); }
 
 void DevKeyboard::ikPageDownUp() {
-  unknown1bc |= unknown033_1048576;
+  unknown1b8.unknown04 |= unknown033_1048576;
   updateKey();
+}
+
+void DevKeyboard::ikCharDown(u8 code) {
+  switch (code) {
+  case unknown032_37:
+    unknown1b8.unknown016(unknown033_67108864);
+    updateKey();
+    break;
+  case unknown032_38:
+    unknown1b8.unknown016(unknown033_8388608);
+    updateKey();
+    break;
+  case unknown032_39:
+    unknown1b8.unknown016(unknown033_16777216);
+    updateKey();
+    break;
+  case unknown032_40:
+    unknown1b8.unknown016(unknown033_33554432);
+    updateKey();
+    break;
+  }
+  if (unknown250 < 32) {
+    unknown1d0[unknown250++] = code;
+  }
 }
 
 void DevKeyboard::ikCharUp(u8 code) {
   switch (code) {
   case unknown032_37:
-    unknown1bc |= unknown033_67108864;
-    unknown1b8 &= ~unknown033_67108864;
+    unknown1b8.unknown04 |= unknown033_67108864;
+    unknown1b8.unknown00 &= ~unknown033_67108864;
     updateKey();
     break;
   case unknown032_38:
-    unknown1bc |= unknown033_8388608;
-    unknown1b8 &= ~unknown033_8388608;
+    unknown1b8.unknown04 |= unknown033_8388608;
+    unknown1b8.unknown00 &= ~unknown033_8388608;
     updateKey();
     break;
   case unknown032_39:
-    unknown1bc |= unknown033_16777216;
-    unknown1b8 &= ~unknown033_16777216;
+    unknown1b8.unknown04 |= unknown033_16777216;
+    unknown1b8.unknown00 &= ~unknown033_16777216;
     updateKey();
     break;
   case unknown032_40:
-    unknown1bc |= unknown033_33554432;
-    unknown1b8 &= ~unknown033_33554432;
+    unknown1b8.unknown04 |= unknown033_33554432;
+    unknown1b8.unknown00 &= ~unknown033_33554432;
     updateKey();
     break;
   }
@@ -331,14 +355,14 @@ void DevKeyboard::ikCharUp(u8 code) {
 void DevKeyboard::ikPauseDown() { unknown001(unknown033_134217728); }
 
 void DevKeyboard::ikPauseUp() {
-  unknown1bc |= unknown033_134217728;
+  unknown1b8.unknown04 |= unknown033_134217728;
   updateKey();
 }
 
 void DevKeyboard::ikScrollDown() { unknown001(unknown033_268435456); }
 
 void DevKeyboard::ikScrollUp() {
-  unknown1bc |= unknown033_268435456;
+  unknown1b8.unknown04 |= unknown033_268435456;
   updateKey();
 }
 
@@ -382,8 +406,8 @@ void DevKeyboard::clearKey() {
     keyboard->unknown1c4 = 0;
     keyboard->unknown1c8 = 0;
     keyboard->unknown1cc = 0;
-    keyboard->unknown1b8 = 0;
-    keyboard->unknown1bc = 0;
+    keyboard->unknown1b8.unknown00 = 0;
+    keyboard->unknown1b8.unknown04 = 0;
     keyboard->unknown258 = 0;
     keyboard->unknown25c = 0;
     keyboard->unknown250 = 0;

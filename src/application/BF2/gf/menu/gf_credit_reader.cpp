@@ -22,7 +22,7 @@ struct unknown002 {
 
 // Inferred role: row of the credit data; original type name unknown.
 struct unknown003 {
-  u32 unknown00;           // Inferred role: first value; original member name unknown.
+  f32 unknown00;           // Inferred role: first value; original member name unknown.
   int unknown04;           // Inferred role: row is a blank line; original member name unknown.
   u32 unknown08;           // Inferred role: second value; original member name unknown.
   u32 unknown0c;           // Inferred role: unused; original member name unknown.
@@ -76,23 +76,22 @@ bool CreditReader::getRow(int index, Row &row) {
   row.unknown08 = source.unknown08;
   row.unknown04 = source.unknown04 > 0;
   if (source.unknown04 != 0) {
-    row.unknown10.unknown10 = nullptr;
-    row.unknown28.unknown10 = nullptr;
-    row.unknown40.unknown10 = nullptr;
+    for (int i = 0; i < 3; i++) {
+      row.unknown10[i].unknown10 = nullptr;
+    }
     return true;
   }
 
-  Column *columns[3] = {&row.unknown10, &row.unknown28, &row.unknown40};
   for (int i = 0; i < 3; i++) {
     const unknown002 &column = source.unknown10[i];
-    columns[i]->unknown00 = column.unknown00 > 0;
-    columns[i]->unknown04 = column.unknown04;
-    columns[i]->unknown08 = column.unknown08;
+    row.unknown10[i].unknown00 = column.unknown00 > 0;
+    row.unknown10[i].unknown04 = column.unknown04;
+    row.unknown10[i].unknown08 = column.unknown08;
     const char *text = nullptr;
     if (column.unknown0c != -1) {
       text = unknown20 + column.unknown0c;
     }
-    columns[i]->unknown10 = text;
+    row.unknown10[i].unknown10 = text;
   }
   return true;
 }

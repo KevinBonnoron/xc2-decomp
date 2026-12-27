@@ -8,26 +8,39 @@ namespace gf {
 
 struct SDataBlade;
 
-// Inferred role: equip hana arts; original type name unknown.
-struct unknown066 {
-  unknown066() : m_artsEnhance(0), unknown02(100), unknown04(0), unknown06(0), unknown07(0), unknown08(1), unknown0a(0) {}
-
-  u16 m_artsEnhance; // Inferred role: enhance; named after the game accessor gf::GfDataHana::getArtsEnhance.
-  u16 unknown02;     // Inferred role: recast reverse of the n arts; original member name unknown.
-  u16 unknown04;     // Inferred role: parts; original member name unknown.
-  u8 unknown06;      // Inferred role: cleared by the default constructor; original member name unknown.
-  u8 unknown07;      // Inferred role: cleared by the default constructor; original member name unknown.
-  u8 unknown08;      // Inferred role: set by the default constructor; original member name unknown.
-  u8 _09;
+// Inferred role: arts entry of a blade or of its equipped hana (GfDataBlade::getNArts returns either); original type name unknown.
+struct unknown105 {
+  u16 unknown00;       // Inferred role: id, or the enhance of a hana arts; original member name unknown.
+  u16 unknown02;       // Inferred role: arts h, or the recast reverse of a hana n arts; original member name unknown.
+  u16 unknown04;       // Inferred role: parts of a hana arts; original member name unknown.
+  u8 unknown06;        // Inferred role: achiev release level; original member name unknown.
+  u8 m_bladeArtsLevel; // Inferred role: level; named after the game accessor gf::DataObjBlade::getBladeArtsLevel.
+  u8 unknown08;        // Inferred role: level max; original member name unknown.
+  u8 _09[0x0a - 0x09];
   u16 unknown0a; // Inferred role: handle; original member name unknown.
 };
 
-static_assert(offsetof(unknown066, unknown02) == 0x02, "");
-static_assert(offsetof(unknown066, unknown04) == 0x04, "");
-static_assert(offsetof(unknown066, unknown06) == 0x06, "");
-static_assert(offsetof(unknown066, unknown07) == 0x07, "");
-static_assert(offsetof(unknown066, unknown08) == 0x08, "");
-static_assert(offsetof(unknown066, unknown0a) == 0x0a, "");
+static_assert(offsetof(unknown105, unknown02) == 0x02, "");
+static_assert(offsetof(unknown105, unknown04) == 0x04, "");
+static_assert(offsetof(unknown105, unknown06) == 0x06, "");
+static_assert(offsetof(unknown105, m_bladeArtsLevel) == 0x07, "");
+static_assert(offsetof(unknown105, unknown08) == 0x08, "");
+static_assert(offsetof(unknown105, unknown0a) == 0x0a, "");
+static_assert(sizeof(unknown105) == 0x0c, "");
+
+// Inferred role: equip hana arts; original type name unknown.
+struct unknown066 : unknown105 {
+  unknown066() {
+    unknown00 = 0;
+    unknown02 = 100;
+    unknown04 = 0;
+    unknown06 = 0;
+    m_bladeArtsLevel = 0;
+    unknown08 = 1;
+    unknown0a = 0;
+  }
+};
+
 static_assert(sizeof(unknown066) == 0x0c, "");
 
 struct EquipHana {

@@ -1,4 +1,5 @@
 #include "dr/dr_calc_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_calc_clip_man.h"
 #include "dr/dr_calc_view_work.h"
@@ -33,14 +34,8 @@ DrCalcMan::DrCalcMan(DrMan *man, int loopCount) : m_drMan(man), unknown08(loopCo
 }
 
 DrCalcMan::~DrCalcMan() {
-  if (m_drCalcViewWork != nullptr) {
-    delete m_drCalcViewWork;
-    m_drCalcViewWork = nullptr;
-  }
-  if (m_drCalcClipMan != nullptr) {
-    delete m_drCalcClipMan;
-    m_drCalcClipMan = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drCalcViewWork);
+  MTL_SAFE_DELETE(m_drCalcClipMan);
 }
 
 void DrCalcMan::begin() {

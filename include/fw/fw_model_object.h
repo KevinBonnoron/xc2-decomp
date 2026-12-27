@@ -26,8 +26,8 @@ class ReferenceFrame;
 // Evidence: ModelObject::~ModelObject and changeLayer, VisibleObject::create, ~VisibleObject and changeLayer link the node at +0x10
 // into the same ModelManager::unknown18[layer] list (1.0.0: 0x710018e8c8, 0x710018ea8c, 0x710018ec10, 0x710018ed70, 0x710018eeec),
 // ModelManager::update calls the virtual at +0x10 of each node (0x710018e530), and both vtables (0x1178ec8, 0x1178ef0) are 0x28
-// bytes: two header words, the destructor pair and update.
-class unknown083 : public mm::mtl::ReferenceObject, public mm::mtl::IntrusiveListNode<unknown083> {
+// bytes: two header words, the destructor pair and update. The node is the untyped base: with IntrusiveListNode<unknown083> ModelObject::changeLayer has 66 instructions against 69.
+class unknown083 : public mm::mtl::ReferenceObject, public mm::mtl::IntrusiveListNodeBase {
 public:
   virtual void update() = 0;
 };
@@ -65,8 +65,8 @@ public:
   void setAddOffsetPos(const mm::Vec3 &offset);
   void setScale(f32 scale);
 
-  u64 unknown20;      // Role and original member name unknown.
-  ml::Scn *unknown28; // Inferred role: scn; original member name unknown.
+  mm::mtl::IAllocator *unknown20; // Inferred role: allocator; original member name unknown.
+  ml::Scn *unknown28;             // Inferred role: scn; original member name unknown.
   ml::ScnObjModel *m_interface;
   u32 unknown38; // Inferred role: layer; original member name unknown.
   bool m_active;

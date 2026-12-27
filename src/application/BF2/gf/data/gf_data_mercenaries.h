@@ -22,6 +22,8 @@ constexpr u32 MERCENARIES_LEVEL_UNKNOWN_5 = 5; // Inferred role: mercenaries lev
 
 // Inferred role: save data mercenaries team; original type name unknown.
 struct unknown120 {
+  unknown120() : unknown00(), m_questID(), unknown10(0), unknown14(0), unknown18(0.0f), unknown1c(), unknown20(), _24(false) {}
+
   u16 unknown00[6];     // Inferred role: members; original member name unknown.
   QuestID m_questID;    // Inferred role: mission quest; original member name unknown.
   u32 unknown10;        // Inferred role: team id; original member name unknown.
@@ -48,6 +50,8 @@ static_assert(sizeof(unknown121) == 0x0c, "");
 
 // Inferred role: save data mercenaries; original type name unknown.
 struct unknown122 {
+  unknown122() : m_preset(), unknowne0() {}
+
   mm::mtl::FixedVector<unknown120, 3> unknown00; // Inferred role: teams; original member name unknown.
   unknown121 m_preset[8];                        // Inferred role: presets; named after the game accessor gf::GfDataMercenaries::getPreset.
   // Inferred role: reserver slots, zero when free. Evidence: GfDataBlade::getEnableCountForCreateBlade (0x71002a15d8) counts the zero u16 of the
@@ -63,6 +67,8 @@ class GfDataMercenaries {
 public:
   static u32 getReserverMax();
   static u32 getReserverNum();
+  static bool isReserverFill();
+  static bool isTeamEnableDestroy(u32 teamID);
   static unknown122 *getSDataMercenaries();
   static u32 getLevel();
   static u32 getLevelMax();

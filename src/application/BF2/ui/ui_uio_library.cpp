@@ -59,3 +59,5 @@ bool UIUioLibrary::add(const char *name) {
 }
 
 } // namespace ui
+
+template ui::UIUioLibrary::UioInfo *mm::mtl::Vector<ui::UIUioLibrary::UioInfo>::erase(ui::UIUioLibrary::UioInfo *);

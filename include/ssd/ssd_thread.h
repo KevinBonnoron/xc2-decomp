@@ -12,13 +12,13 @@ public:
   struct Param {
     Param();
 
-    void *unknown00;  // Inferred role: function second argument; original member name unknown.
-    int unknown08;    // Inferred role: priority; original member name unknown.
-    int unknown0c;    // Inferred role: ideal core; original member name unknown.
-    u64 unknown10;    // Inferred role: core mask; original member name unknown.
-    void *unknown18;  // Inferred role: cleared by the constructor; original member name unknown.
-    size_t unknown20; // Inferred role: stack size; original member name unknown.
-    f32 unknown28;    // Inferred role: sleep time; original member name unknown.
+    void *unknown00;           // Inferred role: function second argument; original member name unknown.
+    int unknown08;             // Inferred role: priority; original member name unknown.
+    int unknown0c;             // Inferred role: ideal core; original member name unknown.
+    u64 unknown10;             // Inferred role: core mask; original member name unknown.
+    const char16_t *unknown18; // Inferred role: thread name; original member name unknown.
+    size_t unknown20;          // Inferred role: stack size; original member name unknown.
+    f32 unknown28;             // Inferred role: sleep time; original member name unknown.
   };
 
   Thread();

@@ -2,6 +2,8 @@
 
 #include "framework/memory/framework_memory.h"
 #include "framework/message/message_manager.h"
+#include "framework/object/updatable_object_factory.h"
+#include "framework/object/updatable_object_impl.h"
 #include "fw/fw_pad.h"
 
 namespace users {
@@ -81,5 +83,15 @@ void MessageTestApplet::enter() {}
 void MessageTestApplet::update(const fw::UpdateInfo &info) {}
 
 void MessageTestApplet::tail(const fw::UpdateInfo &info) {}
+
+void MessageTestApplet::initialize(const fw::Framework &framework) {
+  Updatable1 *first = fw::UpdatableObjectFactory::unknown001<Updatable1>(1, 0);
+  Updatable2 *second = fw::UpdatableObjectFactory::unknown001<Updatable2>(1, 2);
+  Updatable3 *third = fw::UpdatableObjectFactory::unknown001<Updatable3>(1, 1);
+  first->registComponentLocal(1, fw::ComponentObject::unknown001<Component1>());
+  second->registComponentLocal(0, fw::ComponentObject::unknown001<Component2>());
+  third->registComponentLocal(1, fw::ComponentObject::unknown001<Component3>());
+  second->unknownf8 = first->MessageObject::unknown08;
+}
 
 } // namespace users

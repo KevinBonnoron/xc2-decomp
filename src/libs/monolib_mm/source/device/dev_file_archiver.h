@@ -7,8 +7,9 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/singleton.h"
+#include "mm_mtl/vector.h"
 #include "mtl/alloc_handle.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "types.h"
 
 namespace ml {
@@ -28,12 +29,7 @@ public:
 
   // Inferred type: archive added by addArchive; the original type name is unknown.
   struct unknown002 {
-    ~unknown002() {
-      if (unknown1e0 != nullptr) {
-        mtl::MemManager::deallocate(unknown1e0, 0, false);
-        unknown1e0 = nullptr;
-      }
-    }
+    ~unknown002() { MTL_SAFE_FREE(unknown1e0); }
 
     mm::mtl::FixStr<128> unknown00;                                       // Inferred role: archive name, compared by removeArchive; original member name unknown.
     mm::mtl::FixStr<128> unknown84;                                       // Inferred role: archive path, copied into FileInfoResult; original member name unknown.
@@ -65,8 +61,10 @@ public:
   ~DevFileArchiver() override;
   void initialize();
   void finalize();
+  void addArchive(MEDIA media, const void *data, size_t size, const char *name, const char *file);
   bool removeArchive(MEDIA media, const char *name);
   bool getFileInfo(MEDIA media, const char *path, FileInfoResult &result) const;
+  bool enumFolderFiles(MEDIA media, const char *folder, mm::mtl::Vector<mm::mtl::FixStr<256>> &files, bool) const;
 
   u8 _08[0x0c - 0x08];
   mtl::ALLOC_HANDLE m_ALLOC_HANDLE;          // Inferred role: memory of the archives; original member name unknown.

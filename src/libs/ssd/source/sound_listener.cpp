@@ -1,3 +1,5 @@
+#include <math.h>
+
 #include "ssd/ssd_array.h"
 #include "ssd/ssd_array_impl.h" // IWYU pragma: keep
 #include "ssd/ssd_sound.h"
@@ -186,6 +188,52 @@ void SoundListener::UpdateGameFrame(f32 deltaTime) {
   __builtin_memcpy(&unknown48, &unknown18, sizeof(Param));
   unknown7c = true;
   UpdateMatrix();
+}
+
+// Inferred helper: normalizes a vector, leaving the output untouched when its length is zero; original name unknown.
+static void unknown001(Vec3 &out, const Vec3 &in) {
+  f32 x = in.x;
+  f32 y = in.y;
+  f32 z = in.z;
+  f32 lengthSquared = x * x + y * y + z * z;
+  if (lengthSquared != 0.0f) {
+    f32 scale = 1.0f / sqrtf(lengthSquared);
+    out.x = x * scale;
+    out.y = y * scale;
+    out.z = z * scale;
+  }
+}
+
+// Inferred helper: cross product; original name unknown.
+static void unknown002(Vec3 &out, const Vec3 &a, const Vec3 &b) {
+  out.x = a.y * b.z - a.z * b.y;
+  out.y = a.z * b.x - a.x * b.z;
+  out.z = a.x * b.y - a.y * b.x;
+}
+
+Mat34 *Mat34LookAt(Mat34 *matrix, const Vec3 *position, const Vec3 *look, const Vec3 *up) {
+  // Decision 62: with a zero look direction the game reads the three components of forward, never written (b.eq at 0x7100997cf0 to 0x7100997d28, where w22 to w24 are read). With
+  // `Vec3 forward = *look;`: 121 instructions; with forward set to zero: 122; against 118.
+  Vec3 forward;
+  unknown001(forward, *look);
+  Vec3 side;
+  unknown002(side, *up, forward);
+  unknown001(side, side);
+  Vec3 top;
+  unknown002(top, forward, side);
+  matrix->unknown00[0][0] = side.x;
+  matrix->unknown00[1][0] = side.y;
+  matrix->unknown00[2][0] = side.z;
+  matrix->unknown00[3][0] = -(side.x * position->x + side.y * position->y + side.z * position->z);
+  matrix->unknown00[0][1] = top.x;
+  matrix->unknown00[1][1] = top.y;
+  matrix->unknown00[2][1] = top.z;
+  matrix->unknown00[3][1] = -(top.x * position->x + top.y * position->y + top.z * position->z);
+  matrix->unknown00[0][2] = forward.x;
+  matrix->unknown00[1][2] = forward.y;
+  matrix->unknown00[2][2] = forward.z;
+  matrix->unknown00[3][2] = -(forward.x * position->x + forward.y * position->y + forward.z * position->z);
+  return matrix;
 }
 
 void SoundListener::UpdateMatrix() { Mat34LookAt(&m_mat34, &unknown48.unknown00, &unknown48.unknown0c, &unknown48.unknown18); }

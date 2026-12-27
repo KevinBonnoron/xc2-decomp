@@ -22,16 +22,22 @@ struct unknown700 {
            unknown0c[2] - radius > position.z;
   }
 
-  u8 _18[0x28 - 0x18];
+  f32 unknown18[3]; // Inferred role: position of the sphere of the map; original member name unknown.
+  u16 unknown24;    // Inferred role: bit index of the map in the read off collision table; original member name unknown.
+  u8 _26[0x28 - 0x26];
   u8 unknown28; // Inferred role: flags, the game reads this byte (ldrb 0x710087cc2c in DrResMdoSeamWrkBase::update); original member name unknown.
-  u8 _29[0x34 - 0x29];
+  u8 _29[0x30 - 0x29];
+  f32 unknown30; // Inferred role: radius of the sphere of the map; original member name unknown.
   u32 unknown34; // Inferred role: data offset; original member name unknown.
   s32 unknown38; // Inferred role: memory size; original member name unknown.
   u8 _3c[0x4c - 0x3c];
 };
 
 static_assert(offsetof(unknown700, unknown0c) == 0x0c, "");
+static_assert(offsetof(unknown700, unknown18) == 0x18, "");
+static_assert(offsetof(unknown700, unknown24) == 0x24, "");
 static_assert(offsetof(unknown700, unknown28) == 0x28, "");
+static_assert(offsetof(unknown700, unknown30) == 0x30, "");
 static_assert(offsetof(unknown700, unknown34) == 0x34, "");
 static_assert(offsetof(unknown700, unknown38) == 0x38, "");
 static_assert(sizeof(unknown700) == 0x4c, "");

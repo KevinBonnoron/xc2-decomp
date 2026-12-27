@@ -1,4 +1,5 @@
 #include "dr/dr_res_occ_uniform_obj.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "mm_math/mm_mat44.h"
@@ -13,12 +14,7 @@ DrResOccUniformObj::DrResOccUniformObj(DrMan *drMan, int max) : unknown00(max), 
   unknown10 = static_cast<mm::Mat44 *>(m_buffer);
 }
 
-DrResOccUniformObj::~DrResOccUniformObj() {
-  if (m_buffer != nullptr) {
-    mtl::MemManager::deallocate(m_buffer, 0, false);
-    m_buffer = nullptr;
-  }
-}
+DrResOccUniformObj::~DrResOccUniformObj() { MTL_SAFE_FREE(m_buffer); }
 
 void DrResOccUniformObj::begin() { unknown04 = 0; }
 

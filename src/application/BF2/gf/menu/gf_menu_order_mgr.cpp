@@ -4,10 +4,6 @@
 #include "gf/gf_allocator.h"
 #include "ui/ui_manager.h"
 
-// pushLogOrder calls FixedQueue<sLog, 20>::insert out of line; its instantiation is not defined here.
-extern template mm::mtl::FixedQueue<gf::GfMenuOrderMgr::sLog, 20>::iterator mm::mtl::FixedQueue<gf::GfMenuOrderMgr::sLog, 20>::insert(mm::mtl::FixedQueue<gf::GfMenuOrderMgr::sLog, 20>::iterator,
-                                                                                                                                      const gf::GfMenuOrderMgr::sLog &);
-
 namespace gf {
 
 // Inferred role: order and its priority; original type name unknown.
@@ -19,7 +15,7 @@ struct unknown001 {
 // Inferred role: priority of each order; original table name unknown.
 static const unknown001 unknown003[] = {{ORDER_UNKNOWN_1, 6}, {ORDER_UNKNOWN_2, 5}};
 // Inferred role: number of entries of the priority table; original name unknown.
-constexpr u32 unknown004 = sizeof(unknown003) / sizeof(unknown003[0]);
+constexpr u32 unknown004 = ARRAY_COUNT(unknown003);
 
 void GfMenuOrderMgr::initialize(const GfSetupParam &) {
   unknown08 = true;

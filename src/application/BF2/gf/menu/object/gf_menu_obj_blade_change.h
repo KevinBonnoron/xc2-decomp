@@ -3,12 +3,26 @@
 
 #include "gf/menu/gf_menu_object.h"
 #include "types.h"
+#include "ui/event/ui_object_listener.h"
 
 namespace gf {
 class GfMenuCallContext;
 
 class GfMenuObjBladeChange : public GfMenuObject {
 public:
+  // The listener is allocated with 0x28 bytes and constructed inline in GfMenuObjBladeChange::initialize (0x71003f44c4): the game zeroes 0x0c..0x1c with two 64-bit stores and stores the owner at
+  // 0x20.
+  class BladeListener : public ui::UIObjectListener {
+  public:
+    BladeListener(GfMenuObjBladeChange *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjBladeChange(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    int unknown0c; // Inferred role: state, 3 while the chain attack is shown; original member name unknown.
+    int unknown10; // Inferred role: group up button shown flag; original member name unknown.
+    u8 _14[0x1c - 0x14];
+    GfMenuObjBladeChange *m_menuObjBladeChange; // Inferred role: owner; original member name unknown.
+  };
+
   // Inferred role: state of a blade face; original name unknown.
   struct unknown004 {
     unknown004() : unknown00(-1), unknown04(0) {}

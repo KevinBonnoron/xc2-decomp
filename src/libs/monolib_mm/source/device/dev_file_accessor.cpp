@@ -9,7 +9,7 @@ bool DevFileAccessor::isValid() const { return true; }
 bool DevFileAccessor::readBlock(FileHandleTh *handle, const char *path) { return false; }
 
 bool DevFileAccessor::writeBlock(FileHandleTh *handle, DevFileResult &result) {
-  result = static_cast<DevFileResult>(0);
+  result.unknown00 = 0;
   return false;
 }
 

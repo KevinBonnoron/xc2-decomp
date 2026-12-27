@@ -46,7 +46,8 @@ struct MdsMpfMatExtData {
   f32 unknown1c;    // Inferred role: fade end distance; original member name unknown.
   f32 unknown20;    // Inferred role: fade ratio; original member name unknown.
   u16 unknown24;    // Inferred role: flags shifted by 4 into the uniform flags; original member name unknown.
-  u8 _26[0x34 - 0x26];
+  u8 unknown26;     // Inferred role: cull type; original member name unknown.
+  u8 _27[0x34 - 0x27];
 };
 
 static_assert(offsetof(MdsMpfMatExtData, unknown0c) == 0x0c, "");

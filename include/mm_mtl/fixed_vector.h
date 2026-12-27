@@ -10,7 +10,10 @@ namespace mtl {
 
 template <size_t ALIGN> struct FixedVectorUnit;
 template <> struct FixedVectorUnit<1> {
-  typedef unsigned char type;
+  // A struct unit keeps the buffer address apart from the element addresses, as in the game (btl::CharacterManager::UpdateProc).
+  struct type {
+    unsigned char unknown00; // Inferred role: storage byte; original member name unknown.
+  };
 };
 template <> struct FixedVectorUnit<2> {
   // A struct unit keeps the buffer address apart from the element addresses, as in the game (gf::GfUnpopBladeIds).
@@ -26,7 +29,10 @@ template <> struct FixedVectorUnit<4> {
   };
 };
 template <> struct FixedVectorUnit<8> {
-  typedef unsigned long type;
+  // A struct unit keeps the member addresses of an element apart from the buffer's (event::TodoManager::insert).
+  struct type {
+    unsigned long unknown00;
+  };
 };
 template <> struct FixedVectorUnit<16> {
   // Two 8-byte words: a byte array lets the compiler fold element member addresses differently from the game.
@@ -162,10 +168,11 @@ public:
   T *erase(T *it) {
 #line 345
     MM_ASSERT(validate_iterator(it));
-    if (it == end()) {
+    T *last = end();
+    if (it == last) {
       return it;
     }
-    copy(it + 1, end(), it);
+    copy(it + 1, last, it);
     --m_size;
     destroy(end());
     return it;

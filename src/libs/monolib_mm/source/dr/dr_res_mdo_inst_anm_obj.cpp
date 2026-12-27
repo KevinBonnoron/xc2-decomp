@@ -2,10 +2,15 @@
 
 #include <string.h>
 
+#include "dr/dr_anm_hermite.h"
+#include "dr/dr_calc_clip_man.h"
+#include "dr/dr_calc_man.h"
 #include "dr/dr_man.h"
-#include "dr/dr_mdo_ctl_pos.h"
+#include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_res_mdo_pos.h"
 #include "grlib/shd_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace ml {
@@ -14,6 +19,59 @@ DrResMdoPosInstAnm::DrResMdoPosInstAnm(const MdsInstAnmObj *anm, const u8 *data,
   unknown150 = 0;
   unknown154 = 0;
   unknown152 = anm->unknown3e;
+}
+
+void DrResMdoPosInstAnm::setup(f32 frame) {
+  unknown20 = *m_mdsPosKeepData;
+  getAnmMatrix(&unknown110, frame);
+  memcpy(&unknown90[0], &unknown110, sizeof(mm::Mat44));
+  memcpy(&unknown90[1], &unknown110, sizeof(mm::Mat44));
+  unknown150 = 0;
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      unknown20.unknown00.rows[i][j] = unknown110.rows[i][j];
+    }
+  }
+  mm::Vec3 center = unknown110.unknown023(*reinterpret_cast<const mm::Vec3 *>(m_mdsPosKeepData->unknown50));
+  unknown20.unknown50[2] = center.z;
+  unknown20.unknown50[1] = center.y;
+  unknown20.unknown50[0] = center.x;
+  mm::Vec3 axis = mm::unknown019(unknown110, mm::Vec3(0.0f, 0.0f, 1.0f));
+  unknown20.unknown4c = axis.unknown007() * m_mdsPosKeepData->unknown4c;
+}
+
+void DrResMdoPosInstAnm::update() {
+  if (unknown150 & (1 << DrMan::s_nDblMemIdx)) {
+    memcpy(&unknown110, &unknown20.unknown00, sizeof(mm::Mat44));
+    unknown150 |= 0x80;
+    memcpy(&unknown20.unknown00, &unknown90[DrMan::s_nDblMemIdx], sizeof(mm::Mat44));
+    mm::Vec3 center = unknown90[DrMan::s_nDblMemIdx].unknown023(*reinterpret_cast<const mm::Vec3 *>(m_mdsPosKeepData->unknown50));
+    // Written z first: in address order the game's single store of x and pair of y and z come out as a pair of x and y and a single store of z.
+    unknown20.unknown50[2] = center.z;
+    unknown20.unknown50[1] = center.y;
+    unknown20.unknown50[0] = center.x;
+    mm::Vec3 axis = mm::unknown019(unknown90[DrMan::s_nDblMemIdx], mm::Vec3(0.0f, 0.0f, 1.0f));
+    unknown20.unknown4c = axis.unknown007() * m_mdsPosKeepData->unknown4c;
+    unknown150 &= ~(1 << DrMan::s_nDblMemIdx);
+  } else if (unknown150 & 0x80) {
+    unknown150 &= ~0x80;
+    memcpy(&unknown110, &unknown20.unknown00, sizeof(mm::Mat44));
+  }
+  if (DrMan::get()->m_drCalcMan->m_drCalcClipMan->testObjectClip(*reinterpret_cast<const mm::Vec3 *>(unknown20.unknown50), unknown20.unknown4c)) {
+    unknown150 &= 0xff83;
+  } else {
+    unknown150 = (unknown150 & 0xff83) | 4;
+    u32 shadow = DrMan::get()->m_drPixlMan->m_drPixlShadowCacheMan->clipDirShadowChk(*reinterpret_cast<const mm::Vec3 *>(unknown20.unknown50), unknown20.unknown4c, false);
+    if (shadow & 0x800) {
+      unknown150 |= 8;
+    }
+    if (shadow & 0x1000) {
+      unknown150 |= 0x10;
+    }
+    if (shadow & 0x2000) {
+      unknown150 |= 0x20;
+    }
+  }
 }
 
 void DrResMdoPosInstAnm::setMatrix(const mm::Mat44 &matrix) {
@@ -29,7 +87,7 @@ void DrResMdoPosInstAnm::getMatrix(mm::Mat44 &matrix) const {
   } else {
     for (int i = 0; i < 4; i++) {
       for (int j = 0; j < 4; j++) {
-        matrix.rows[i][j] = unknown20.rows[i][j];
+        matrix.rows[i][j] = unknown20.unknown00.rows[i][j];
       }
     }
   }
@@ -56,19 +114,47 @@ f32 DrResMdoPosInstAnm::getHermiteAttr(const MdsInstAnmInf *inf, f32 frame) cons
       if (prev->unknown0f & 1) {
         return prev->unknown08;
       }
-      f32 prevFrame = prev->unknown0c;
-      f32 length = keyFrame - prevFrame;
-      f32 t = (frame - prevFrame) / length;
-      f32 t2 = t * t;
-      f32 t3 = t * t2;
-      f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-      f32 h10 = t3 - 2.0f * t2 + t;
-      f32 h01 = 3.0f * t2 - 2.0f * t3;
-      f32 h11 = t3 - t2;
-      return prev->unknown08 * h00 + prev->unknown00 * h10 + key->unknown08 * h01 + key->unknown04 * h11;
+      return unknown201(prev, key, frame);
     }
   }
   return 0.0f;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol. User: getAnmMatrix
+// (0x71008729c8, 640 instructions). Without it: the Vec3NA conversion to const Vec3 & gives 630 instructions, the three components written in the initializer 624.
+static inline mm::Vec3 copyVec3(const mm::Vec3NA &v) { return mm::Vec3(v.x, v.y, v.z); }
+
+void DrResMdoPosInstAnm::getAnmMatrix(mm::Mat44 *matrix, f32 frame) const {
+  mm::Vec3 transform[3] = {copyVec3(m_mdsInstAnmObj->unknown00), copyVec3(m_mdsInstAnmObj->unknown0c), copyVec3(m_mdsInstAnmObj->unknown18)};
+  f32 time = unknown154 + frame;
+  if (m_mdsInstAnmObj->unknown38 != 0) {
+    const MdsInstAnmInf *inf = reinterpret_cast<const MdsInstAnmInf *>(unknown08 + m_mdsInstAnmObj->unknown34);
+    for (u32 i = 0; i < m_mdsInstAnmObj->unknown38; i++, inf++) {
+      s_pCallAnmInsPos[inf->unknown04](transform, getHermiteAttr(inf, time));
+    }
+  }
+  matrix->unknown010(transform[2].x, transform[2].y, transform[2].z);
+  if (m_mdsInstAnmObj->unknown30 & 0xe) {
+    mm::Mat44 rotation;
+    if (transform[1].z != 0.0f) {
+      rotation.unknown017(transform[1].z);
+      matrix->unknown002(rotation, *matrix);
+    }
+    if (transform[1].y != 0.0f) {
+      rotation.setRotY(transform[1].y);
+      matrix->unknown002(rotation, *matrix);
+    }
+    if (transform[1].x != 0.0f) {
+      rotation.unknown016(transform[1].x);
+      matrix->unknown002(rotation, *matrix);
+    }
+  }
+  // The game stores y and z as a pair and then x: setTrans(transform[0]) gives 636 of 640.
+  mm::Vec3 position = transform[0];
+  matrix->rows[3][2] = position.z;
+  matrix->rows[3][1] = position.y;
+  matrix->rows[3][0] = position.x;
+  matrix->unknown002(*matrix, m_mdsPosKeepData->unknown00);
 }
 
 void DrResMdoPosInstAnm::anmInsPosParm_TranX(mm::Vec3 *transform, f32 value) { transform[0].x = value; }
@@ -89,6 +175,14 @@ void DrResMdoPosInstAnm::anmInsPosParm_SclY(mm::Vec3 *transform, f32 value) { tr
 
 void DrResMdoPosInstAnm::anmInsPosParm_SclZ(mm::Vec3 *transform, f32 value) { transform[2].z = value; }
 
+// Inferred layout of a simple animation key: value at 0x00, frame at 0x04, 8-byte stride.
+struct unknown788 {
+  f32 unknown00; // Inferred role: key value; original member name unknown.
+  u16 unknown04; // Inferred role: key frame; original member name unknown.
+  u8 _06[2];
+};
+static_assert(sizeof(unknown788) == 8, "");
+
 DrResMdoInstPartsObj::DrResMdoInstPartsObj(const u8 *data, const MdsInstObjPosData *info)
     : unknown10(reinterpret_cast<const char *>(data)), m_mdsInstObjPosData(info), unknown20(nullptr), m_alpha(1.0f) {
   unknown08.unknown00 = 0;
@@ -96,6 +190,23 @@ DrResMdoInstPartsObj::DrResMdoInstPartsObj(const u8 *data, const MdsInstObjPosDa
   if (info->flags & MdsInstObjPosData::FLAG_UNKNOWN_9 && info->m_iD != 0) {
     DrMan::getIns()->setGblIdx(m_mdsInstObjPosData->m_iD);
   }
+}
+
+f32 DrResMdoInstPartsObj::getSimpleParamAttr(const MdsInstAnmParamInfo *param, f32 frame) const {
+  const unknown788 *keys = reinterpret_cast<const unknown788 *>(unknown10 + param->unknown00);
+  if (frame <= param->unknown08) {
+    return keys[0].unknown00;
+  }
+  if (frame >= param->unknown0a) {
+    return keys[param->unknown06 - 1].unknown00;
+  }
+  for (u32 i = 1; i < param->unknown06; i++, keys++) {
+    f32 keyFrame = keys[1].unknown04;
+    if (frame < keyFrame) {
+      return keys->unknown00;
+    }
+  }
+  return 0.0f;
 }
 
 void DrResMdoInstPartsObj::setDisp(bool disp) {
@@ -205,6 +316,27 @@ u32 DrResMdoInstPartsAnm::getSwitchIndex(u32 index) const {
     return unknown68[index].unknown02;
   }
   return 0;
+}
+
+void DrResMdoInstPartsAnm::update() {
+  if (m_mdsInstObjPosData->flags & MdsInstObjPosData::FLAG_UNKNOWN_4) {
+    m_drResMdoPosInstAnm->update();
+  }
+  if (m_mdsInstObjPosData->flags & MdsInstObjPosData::FLAG_UNKNOWN_3) {
+    unknown48 = unknown44;
+    if (unknown08.unknown00 & (1 << DrMan::s_nDblMemIdx)) {
+      unknown44 = unknown4c[DrMan::s_nDblMemIdx];
+      unknown08.unknown00 &= ~(1 << DrMan::s_nDblMemIdx);
+      if (m_mdsInstAnmParamInfo != nullptr) {
+        // The clear arm is the `<=` side: the game branches with b.ls, so an unordered value sets the flag.
+        if (getSimpleParamAttr(m_mdsInstAnmParamInfo, getCalcNodeFrame()) <= 0.001f) {
+          unknown08.unknown00 &= ~8;
+        } else {
+          unknown08.unknown00 |= 8;
+        }
+      }
+    }
+  }
 }
 
 void DrResMdoInstPartsAnm::getMatrix(mm::Mat44 &matrix) const {
@@ -329,5 +461,15 @@ void DrResMdoInstAnmObj::getUniformOldMat(f32 *work, const DrResMdoPos *pos, con
   }
   grlib::ShdMat44TransposeMat44(work, result);
 }
+
+void (*const DrResMdoPosInstAnm::s_pCallAnmInsPos[9])(mm::Vec3 *transform, f32 value) = {DrResMdoPosInstAnm::anmInsPosParm_TranX,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_TranY,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_TranZ,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_RotX,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_RotY,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_RotZ,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_SclX,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_SclY,
+                                                                                         DrResMdoPosInstAnm::anmInsPosParm_SclZ};
 
 } // namespace ml

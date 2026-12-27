@@ -8,6 +8,7 @@
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/game/gf_game_search_obj.h"
+#include "gf/game/gf_game_visible.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/gf_com_ik.h"
@@ -15,12 +16,15 @@
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_list.h"
+#include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/map.h" // IWYU pragma: keep
 
 namespace gf {
@@ -97,6 +101,76 @@ void LookAtPlugin::update(GfComBehaviorPc &behavior, const fw::UpdateInfo &info)
       }
     }
   }
+}
+
+void LookAtPlugin::updateHoldHandles(GfComBehaviorPc &behavior) {
+  GfBdatLookAt *bdat = GfBdatLookAt::get();
+  GfObjSetup *setup = GfObjUtil::getObjSetup(static_cast<GfObj *>(behavior.unknown08)->unknownf8);
+  for (mm::mtl::Map<GF_OBJ_HANDLE *, TargetInfo>::iterator it = unknown28.begin(); it != unknown28.end(); ++it) {
+    it->second.m_searchInfo = nullptr;
+    it->second.unknown10 = nullptr;
+  }
+  if (m_GF_SEARCH_OBJ != unknown012) {
+    mm::mtl::FixedList<GfSearchInfo *, 256> *list = GfGameSearchObj::getObj(m_GF_SEARCH_OBJ);
+    for (mm::mtl::FixedList<GfSearchInfo *, 256>::iterator it = list->begin(); it != list->end(); ++it) {
+      GfSearchInfo *info = *it;
+      GF_OBJ_HANDLE *handle = info->m_GF_OBJ_HANDLE;
+      GfObj *obj = GfObjUtil::getObj(handle);
+      if (obj == nullptr || (obj->unknown110 & 2) == 0 || !GfGameVisible::isVisible(handle)) {
+        continue;
+      }
+      GfObjSetup *targetSetup = GfObjUtil::getObjSetup(handle);
+      if (targetSetup == nullptr) {
+        continue;
+      }
+      const GfBdatLookAt::unknown001 *look = &bdat->getLookInfo(setup->unknown08, setup->unknown10, targetSetup->unknown08, targetSetup->unknown10);
+      if (look->unknown14 == -0x80 || info->unknown20 > look->unknown00 || info->unknown10.y > look->unknown04 || -look->unknown08 > info->unknown10.y) {
+        continue;
+      }
+      mm::mtl::Map<GF_OBJ_HANDLE *, TargetInfo>::iterator found = unknown28.find(handle);
+      if (found != unknown28.end()) {
+        found->second.m_searchInfo = info;
+        found->second.unknown10 = look;
+        continue;
+      }
+      TargetInfo target;
+      target.m_GF_OBJ_HANDLE = info->m_GF_OBJ_HANDLE;
+      target.m_searchInfo = info;
+      target.unknown10 = look;
+      target.unknown18 = bdat->getCharaType(targetSetup->unknown08, targetSetup->unknown10);
+      target.unknown1c = false;
+      unknown28.insert(mm::mtl::MapPair<GF_OBJ_HANDLE *, TargetInfo>((*it)->m_GF_OBJ_HANDLE, target));
+    }
+  }
+  mm::mtl::FixedQueue<GF_OBJ_HANDLE *, 255> lost;
+  for (mm::mtl::Map<GF_OBJ_HANDLE *, TargetInfo>::iterator it = unknown28.begin(); it != unknown28.end(); ++it) {
+    if (it->second.m_searchInfo == nullptr) {
+      lost.push(it->first);
+    }
+  }
+  mm::mtl::FixedQueue<GF_OBJ_HANDLE *, 255>::iterator it = lost.begin();
+  mm::mtl::FixedQueue<GF_OBJ_HANDLE *, 255>::iterator end = lost.end();
+  // A guarded do loop: a plain for lets clang hoist the unknown40 load it shares with the code after the loop (358 instructions against 354).
+  if (it != end) {
+    do {
+      if (unknown40 != nullptr && unknown40->m_GF_OBJ_HANDLE == *it) {
+        unknown6c = 0.0f;
+      }
+      unknown28.erase(*it);
+    } while (++it != end);
+  }
+  if (unknown40 == nullptr) {
+    return;
+  }
+  mm::mtl::Map<GF_OBJ_HANDLE *, TargetInfo>::iterator current = unknown28.find(unknown40->m_GF_OBJ_HANDLE);
+  if (current != unknown28.end()) {
+    *unknown40 = current->second;
+    unknown68 = unknown40->m_searchInfo->unknown24 >= 0.0f ? 1 : 2;
+    return;
+  }
+  unknown40 = nullptr;
+  const unknown002 *param = getParam();
+  unknown10->fadeOut(param->unknown10);
 }
 
 const unknown002 *LookAtPlugin::getParam() const {

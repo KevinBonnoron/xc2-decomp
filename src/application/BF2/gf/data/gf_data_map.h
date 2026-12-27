@@ -1,5 +1,6 @@
 #pragma once
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_array.h"
 #include "types.h"
 #include <stddef.h>
 
@@ -42,6 +43,21 @@ enum {
 
 // Inferred role: save data map; original type name unknown.
 struct unknown118 {
+  unknown118() : m_skipTravelID(0) {
+    for (int i = 0; i < 3; i++) {
+      unknown00[i] = mm::Vec3::zero;
+    }
+    for (int i = 0; i < 3; i++) {
+      unknown30[i] = mm::Vec3::zero;
+    }
+    for (int i = 0; i < 3; i++) {
+      unknown60[i] = mm::Vec3::zero;
+    }
+    for (int i = 0; i < 3; i++) {
+      unknown90[i] = mm::Vec3::zero;
+    }
+  }
+
   mm::Vec3 unknown00[3]; // Inferred role: driver save pos; original member name unknown.
   mm::Vec3 unknown30[3]; // Inferred role: blade save pos; original member name unknown.
   mm::Vec3 unknown60[3]; // Inferred role: driver save rot; original member name unknown.
@@ -79,6 +95,15 @@ struct unknown119 {
 
 static_assert(offsetof(unknown119, unknown1c) == 0x1c, "");
 static_assert(sizeof(unknown119) == 0x20, "");
+
+struct SDataWeather {
+  SDataWeather() { clear(); }
+  void clear() { unknown00.assign(unknown119()); }
+
+  mm::mtl::FixedArray<unknown119, 64> unknown00; // Inferred role: map infos; original member name unknown.
+};
+
+static_assert(sizeof(SDataWeather) == 0x800, "");
 
 class GfDataMap {
 public:

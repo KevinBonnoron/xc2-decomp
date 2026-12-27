@@ -1,18 +1,23 @@
 #include "dr/dr_calc_view_work.h"
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
+#include "dr/dr_calc_man.h"
 #include "dr/dr_draw_work_info.h"
+#include "dr/dr_fog_man.h"
 #include "dr/dr_ini_sys.h"
 #include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj_cube_map_multi_ibl.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_res_mdo_uniform_block.h"
+#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/shd_util.h"
 #include "ml/attr_transform.h"
@@ -45,6 +50,44 @@ f32 calcHaltonSequence(u32 index, u32 base) {
 }
 
 } // namespace _dcvwk
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: writes the 2x2 base matrix into the corner of the dither matrix. Its user is GenerateBayerDitherMatrix (0x71008aded4). Read in place, the elements of
+// the never written table are folded into constants, `static` or not; passed to a function, the table stays in .data (0x71011b6878) as in the game.
+static inline void setBayerBaseMatrix(u32 *matrix, u32 size, const u32 *base) {
+  matrix[0] = base[0];
+  matrix[1] = base[1];
+  matrix[size] = base[2];
+  matrix[size + 1] = base[3];
+}
+
+void DrCalcViewWork::GenerateBayerDitherMatrix(u32 *matrix, u32 size) {
+  static u32 baseMatrix[4] = {0, 3, 2, 1};
+  f64 levels = log2(static_cast<f64>(size));
+  setBayerBaseMatrix(matrix, size, baseMatrix);
+  for (u32 half = 2, level = 1; level < static_cast<u32>(levels); half *= 2, level++) {
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[y * size + x + half] = matrix[y * size + x] * 4 + 3;
+      }
+    }
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[(y + half) * size + x] = matrix[y * size + x] * 4 + 2;
+      }
+    }
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[(y + half) * size + x + half] = matrix[y * size + x] * 4 + 1;
+      }
+    }
+    for (u32 y = 0; y < half; y++) {
+      for (u32 x = 0; x < half; x++) {
+        matrix[y * size + x] *= 4;
+      }
+    }
+  }
+}
 
 int DrCalcViewWork::unistatic_preProjMat(f32 *work, bool isJitter) {
   mm::Mat44 matrix;
@@ -79,18 +122,11 @@ void DrCalcViewWork::begin(int loop) {
   unknown80 = unknown40;
   // The direction vectors are unit vectors transformed by the matrix (`v.x * m[0][i] + v.y * m[1][i] + v.z * m[2][i]` with the constants of each vector, folded by the compiler). The
   // asymmetric spellings of the same sums (`r10 * 0.0f - r00 + r20 * 0.0f` for the side vector) schedule the z chain of the side vector differently (first difference at 0x71008ad33c).
-  f32 directionX = 0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + -1.0f * unknown00.rows[2][0];
-  f32 directionY = 0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + -1.0f * unknown00.rows[2][1];
-  f32 directionZ = 0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + -1.0f * unknown00.rows[2][2];
-  unknown410.x = directionX;
-  unknown410.y = directionY;
-  unknown80.rows[3][0] = unknown80.rows[3][1] = 0.0f;
-  unknown80.rows[3][2] = 0.0f;
-  unknown410.z = directionZ;
+  unknown80.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
+  unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
   unknown410.unknown001();
   unknownc0 = unknown00;
-  unknownc0.rows[3][0] = unknownc0.rows[3][1] = 0.0f;
-  unknownc0.rows[3][2] = 0.0f;
+  unknownc0.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
   unknown140 = unknownc0;
   f32 tangent = tanf(unknown4c4 * 0.5f);
   unknown4d0 = 1.0f / tangent;
@@ -135,20 +171,10 @@ void DrCalcViewWork::begin(int loop) {
   unknown200 = unknown40 * unknown180;
   unknown1c0 = unknown180;
   unknown1c0.unknown012();
-  f32 sightX = unknown410.x * unknown00.rows[0][0] + unknown410.y * unknown00.rows[1][0] + unknown410.z * unknown00.rows[2][0];
-  f32 sightY = unknown410.x * unknown00.rows[0][1] + unknown410.y * unknown00.rows[1][1] + unknown410.z * unknown00.rows[2][1];
-  f32 sightZ = unknown410.x * unknown00.rows[0][2] + unknown410.y * unknown00.rows[1][2] + unknown410.z * unknown00.rows[2][2];
-  unknown420 = mm::Vec3(sightX, sightY, sightZ);
+  unknown420 = mm::unknown019(unknown00, unknown410);
   unknown420.unknown001();
-  f32 viewX = unknown400.x * unknown40.rows[0][0] + unknown400.y * unknown40.rows[1][0] + unknown400.z * unknown40.rows[2][0] + unknown40.rows[3][0];
-  f32 viewY = unknown400.x * unknown40.rows[0][1] + unknown400.y * unknown40.rows[1][1] + unknown400.z * unknown40.rows[2][1] + unknown40.rows[3][1];
-  f32 viewZ = unknown400.x * unknown40.rows[0][2] + unknown400.y * unknown40.rows[1][2] + unknown400.z * unknown40.rows[2][2] + unknown40.rows[3][2];
-  unknown450.z = viewZ;
-  unknown450.x = viewX;
-  unknown450.y = viewY;
-  unknown460 = mm::Vec3(0.0f * unknown40.rows[0][0] + 1.0f * unknown40.rows[1][0] + 0.0f * unknown40.rows[2][0],
-                        0.0f * unknown40.rows[0][1] + 1.0f * unknown40.rows[1][1] + 0.0f * unknown40.rows[2][1],
-                        0.0f * unknown40.rows[0][2] + 1.0f * unknown40.rows[1][2] + 0.0f * unknown40.rows[2][2]);
+  unknown40.unknown031(unknown450, unknown400);
+  unknown460 = mm::unknown019(unknown40, mm::Vec3(0.0f, 1.0f, 0.0f));
   unknown460.unknown001();
   if (!m_drMan->unknown1d86) {
     m_drCalcClipWorkViewPlane.setMatrix(unknown200);
@@ -157,9 +183,7 @@ void DrCalcViewWork::begin(int loop) {
   unknown470 = mm::Vec3(1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
                         1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
                         1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
-  unknown480 = mm::Vec3(0.0f * unknown00.rows[0][0] + 1.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
-                        0.0f * unknown00.rows[0][1] + 1.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
-                        0.0f * unknown00.rows[0][2] + 1.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
   unknown470.unknown001();
   unknown480.unknown001();
   f32 depthParam = unknown180.rows[2][2];
@@ -177,21 +201,17 @@ void DrCalcViewWork::begin(int loop) {
   }
   unknown300.unknown009(unknown300, unknown180);
   unknown2c0 = unknown280 * unknown180;
-  mm::Vec3 forward(0.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 1.0f * unknown00.rows[2][0],
-                   0.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 1.0f * unknown00.rows[2][1],
-                   0.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 1.0f * unknown00.rows[2][2]);
+  mm::Vec3 forward = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, 1.0f));
   forward.unknown002();
-  f32 forwardLength = sqrtf(forward.x * forward.x + forward.z * forward.z);
+  f32 forwardLength = forward.unknown008();
   f32 forwardSlope = sqrtf(forwardLength * forwardLength + forward.y * forward.y);
   f32 forwardScale = 1.0f / forwardSlope;
   f32 forwardCos = forwardLength * forwardScale;
   f32 forwardSin = forward.y * forwardScale;
   f32 pitch = atan2f(forwardSin, forwardCos);
-  mm::Vec3 side(-1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
-                -1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
-                -1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  mm::Vec3 side = mm::unknown019(unknown00, mm::Vec3(-1.0f, 0.0f, 0.0f));
   side.unknown002();
-  f32 sideLength = sqrtf(side.x * side.x + side.z * side.z);
+  f32 sideLength = side.unknown008();
   f32 sideSlope = sqrtf(sideLength * sideLength + side.y * side.y);
   f32 sideScale = 1.0f / sideSlope;
   f32 sideCos = sideLength * sideScale;
@@ -208,10 +228,10 @@ void DrCalcViewWork::begin(int loop) {
   // Vec3's operator-: the game computes the three differences before squaring them. With the differences repeated inside the squares (3248 instructions, 7 differing lines) unknown400.z is
   // loaded after the sum of the first two squares, the game loads it inside the product block above (first difference at 0x71008ad5d8).
   mm::Vec3 delta = unknown770 - unknown400;
-  f32 moved = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+  f32 moved = delta.unknown007();
   unknown79c = moved;
   unknown9aa = 0;
-  f32 turned = unknown780.x * unknown410.x + unknown780.y * unknown410.y + unknown780.z * unknown410.z;
+  f32 turned = unknown780.unknown005(unknown410);
   unknown7a4 = turned;
   // The game decrements unknown9b0 after the stores of unknown79c, unknown9aa and unknown7a4 (0x71008ad6a4). Written before them (3248 instructions, 2 differing lines) the product of the z
   // components of the dot product is scheduled before the sum of the first two (first difference at 0x71008ad6b8).
@@ -266,13 +286,150 @@ void DrCalcViewWork::begin(int loop) {
   info.unknown55c = m_drMan->unknown5b8->unknown24;
 }
 
+// The s16 counter over the two-dimensional source keeps the inline cost above the threshold (305 against 275), so begin() calls it.
+void DrCalcViewWork::updateDitherMatrix() {
+  u32 matrix[8][8];
+  GenerateBayerDitherMatrix(matrix[0], 8);
+  unknownb10[0] = 0.0f;
+  unknownb10[1] = 0.0f;
+  for (s16 i = 0; i < 8; i++) {
+    unknownb20[i * 8 + 0] = matrix[i][0];
+    unknownb20[i * 8 + 1] = matrix[i][1];
+    unknownb20[i * 8 + 2] = matrix[i][2];
+    unknownb20[i * 8 + 3] = matrix[i][3];
+    unknownb20[i * 8 + 4] = matrix[i][4];
+    unknownb20[i * 8 + 5] = matrix[i][5];
+    unknownb20[i * 8 + 6] = matrix[i][6];
+    unknownb20[i * 8 + 7] = matrix[i][7];
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
+// symbol. Role: writes the fog table to its uniform block. Written inline in end() (directly or through fogTbl) the game's load of m_drMan->m_drFogMan before getBuff
+// (0x71008ada6c) comes after it (5 differing lines).
+static void setFogUniform(const DrFogMan *fogMan, grlib::CGLibDblUniformBlock &block) {
+  grlib::ShdF32SetF32Array(static_cast<f32 *>(block.getBuff()), fogMan->unknown60, 0x1c);
+  block.updateData();
+}
+
+// The buffer loops are written out: as one template helper over the block and the table the compiler does not inline it (210 instructions against 286).
+void DrCalcViewWork::end() {
+  f32 *work = static_cast<f32 *>(unknown7b0.getBuff());
+  int offset = 0;
+  for (int i = 0; i < 16; i++) {
+    offset += (this->*s_pStockStatic[i])(work + offset, true);
+  }
+  unknown7b0.updateData();
+  work = static_cast<f32 *>(unknown7e8.getBuff());
+  offset = 0;
+  for (int i = 0; i < 16; i++) {
+    offset += (this->*s_pStockStatic[i])(work + offset, false);
+  }
+  unknown7e8.updateData();
+  setFogUniform(m_drMan->m_drFogMan, unknown820);
+  work = static_cast<f32 *>(unknown858.getBuff());
+  offset = 0;
+  for (int i = 0; i < 3; i++) {
+    offset += (this->*s_pStockToon[i])(work + offset);
+  }
+  unknown858.updateData();
+  work = static_cast<f32 *>(unknown890.getBuff());
+  (this->*s_pStockToon2[0])(work);
+  unknown890.updateData();
+  work = static_cast<f32 *>(unknown8c8.getBuff());
+  offset = 0;
+  for (int i = 0; i < 6; i++) {
+    offset += (this->*s_pStockLight[i])(work + offset);
+  }
+  unknown8c8.updateData();
+  work = static_cast<f32 *>(unknown900.getBuff());
+  offset = 0;
+  for (int i = 0; i < 11; i++) {
+    offset += (this->*s_pStockMpf[i])(work + offset);
+  }
+  unknown900.updateData();
+  work = static_cast<f32 *>(unknown938.getBuff());
+  offset = 0;
+  for (int i = 0; i < 2; i++) {
+    offset += (this->*s_pStockDither[i])(work + offset);
+  }
+  unknown938.updateData();
+  work = static_cast<f32 *>(unknown970.getBuff());
+  offset = 0;
+  for (int i = 0; i < 2; i++) {
+    offset += (this->*s_pStockInvDither[i])(work + offset);
+  }
+  unknown970.updateData();
+  if (unknown9aa == 0) {
+    f32 target = unknown7a4 < 0.9999f ? 1.0f : 0.0f;
+    f32 rate = unknown7a4 < 0.9999f ? 0.02f : 0.2f;
+    if (unknown79c >= 0.4f) {
+      target = 1.0f;
+      rate = std::min((unknown79c - 0.4f) * 0.01f + 0.02f, 0.25f);
+    }
+    unknown798 += rate * (target - unknown798);
+    target = m_drMan->m_drMdlMan->unknown230->unknown05 ? 1.0f : target;
+    rate = m_drMan->m_drMdlMan->unknown230->unknown05 ? 0.3f : rate;
+    unknown794 += rate * (target - unknown794);
+  } else {
+    unknown794 = 0.0f;
+    unknown798 = 0.0f;
+  }
+}
+
 void DrCalcViewWork::shadowBegin(const mm::Mat44 &matrix) {
   unknownc0 = matrix;
-  unknownc0.rows[3][0] = unknownc0.rows[3][1] = 0.0f;
-  unknownc0.rows[3][2] = 0.0f;
+  unknownc0.setTrans(mm::Vec3(0.0f, 0.0f, 0.0f));
 }
 
 void DrCalcViewWork::shadowEnd() { memcpy(&unknownc0, &unknown140, 0x40); }
+
+// Ruling 8 (measured): the statements from the view matrix inverse to the unit vectors are written out in reflectionBegin and reflectionEnd (32 lines each, the game inlines them in both). A
+// static helper for the part after the position store is not inlined (328 instructions against 823 for reflectionBegin, 312 against 807 for reflectionEnd). The game copies the matrix to
+// unknown40 with memmove in reflectionBegin only, stores the position after the unit view direction (the scheduler moves it into the inverse when it is stored right after the copy), adds
+// the translation to the product of the three terms and stores z, x, y of the unit vector of the x axis (the other five orders measured differ by 2 to 4 lines).
+void DrCalcViewWork::reflectionBegin(const mm::Mat44 &matrix) {
+  f32 positionX = matrix.rows[3][0];
+  f32 positionY = matrix.rows[3][1];
+  f32 positionZ = matrix.rows[3][2];
+  unknown710 = unknown00;
+  unknown750 = unknown400;
+  shadowBegin(matrix);
+  unknown00 = matrix;
+  memmove(&unknown40, &matrix, sizeof(mm::Mat44));
+  unknown40.unknown012();
+  unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
+  unknown410.unknown001();
+  unknown400.x = positionX;
+  unknown400.y = positionY;
+  unknown400.z = positionZ;
+  unknown200 = unknown40 * unknown180;
+  unknown420 = mm::unknown019(unknown00, unknown410);
+  unknown420.unknown001();
+  unknown40.unknown031(unknown450, unknown400);
+  mm::unknown029(unknown470, unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
+  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
+  unknown470.unknown001();
+  unknown480.unknown001();
+}
+
+void DrCalcViewWork::reflectionEnd() {
+  shadowEnd();
+  unknown400 = unknown750;
+  unknown00 = unknown710;
+  unknown40 = unknown710;
+  unknown40.unknown012();
+  unknown410 = mm::unknown019(unknown00, mm::Vec3(0.0f, 0.0f, -1.0f));
+  unknown410.unknown001();
+  unknown200 = unknown40 * unknown180;
+  unknown420 = mm::unknown019(unknown00, unknown410);
+  unknown420.unknown001();
+  unknown40.unknown031(unknown450, unknown400);
+  mm::unknown029(unknown470, unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
+  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
+  unknown470.unknown001();
+  unknown480.unknown001();
+}
 
 f32 DrCalcViewWork::getPixlLen(f32 depth, f32 length) const {
   f32 clipW = unknown180.rows[2][3] * depth + unknown180.rows[3][3];
@@ -414,7 +571,7 @@ int DrCalcViewWork::unistatic_dither_matrix(f32 *work) {
   mm::Mat44 matrices[4];
   for (int i = 0; i < 8; i++) {
     for (int j = 0; j < 8; j++) {
-      f32 value = (static_cast<f32>(unknownb20[i][j]) + 1.0f) / 65.0f;
+      f32 value = (static_cast<f32>(unknownb20[i * 8 + j]) + 1.0f) / 65.0f;
       matrices[i / 4 * 2 + j / 4].rows[i % 4][j % 4] = value;
     }
   }
@@ -437,7 +594,7 @@ int DrCalcViewWork::unistatic_inv_dither_matrix(f32 *work) {
   mm::Mat44 matrices[4];
   for (int i = 0; i < 8; i++) {
     for (int j = 0; j < 8; j++) {
-      f32 value = (static_cast<f32>(0x3f - unknownb20[i][j]) + 1.0f) / 65.0f;
+      f32 value = (static_cast<f32>(0x3f - unknownb20[i * 8 + j]) + 1.0f) / 65.0f;
       matrices[i / 4 * 2 + j / 4].rows[i % 4][j % 4] = value;
     }
   }
@@ -520,6 +677,19 @@ int DrCalcViewWork::unistatic_mpf_OldViewPos(f32 *work) {
   return 4;
 }
 
+int DrCalcViewWork::unistatic_mpf_Dither(f32 *work) {
+  grlib::CGLibTextureBuffer &texture = m_drMan->m_drIniSys->unknown98[1];
+  f32 width = texture.getWidth();
+  f32 height = texture.getHeight();
+  work[0] = m_drMan->unknown5b8->unknown18 * 0.25f;
+  f32 y = (1.0f / height) * m_drMan->unknown5b8->unknown1c;
+  work[1] = y;
+  work[2] = 4.0f / width;
+  f32 w = width * 0.25f;
+  work[3] = w;
+  return 4;
+}
+
 int DrCalcViewWork::unistatic_digher_val(f32 *work, bool isJitter) {
   grlib::CGLibTextureBuffer &texture = m_drMan->m_drIniSys->unknown98[1];
   f32 width = texture.getWidth();
@@ -571,9 +741,7 @@ int DrCalcViewWork::unistatic_lightDir(f32 *work) {
   const mm::Vec3 *dir = lightMan->unknown190;
   for (s32 i = 0; i < used; i++, dir++) {
     mm::Vec3 inverse(-dir->x, -dir->y, -dir->z);
-    mm::Vec3 view(unknown40.rows[0][0] * inverse.x + unknown40.rows[1][0] * inverse.y + unknown40.rows[2][0] * inverse.z,
-                  unknown40.rows[0][1] * inverse.x + unknown40.rows[1][1] * inverse.y + unknown40.rows[2][1] * inverse.z,
-                  unknown40.rows[0][2] * inverse.x + unknown40.rows[1][2] * inverse.y + unknown40.rows[2][2] * inverse.z);
+    mm::Vec3 view = mm::unknown019(unknown40, inverse);
     view.unknown001();
     work[i * 4 + 0] = view.x;
     work[i * 4 + 1] = view.y;
@@ -591,6 +759,66 @@ int DrCalcViewWork::unistatic_lightDir(f32 *work) {
 int DrCalcViewWork::unistatic_mpf_Fade(f32 *work) {
   grlib::ShdF32SetF32Array(work, unknown490, 12);
   return 48;
+}
+
+// Inferred helper: the toon parameter block of unitoon_param (12 floats) and unitoon_param2 (16 floats); original name unknown.
+template <int num> static inline void unknown992(const DrCalcViewWork &self, f32 *work) {
+  DrPixlPostParm *postParm = self.m_drMan->unknown120[self.m_drMan->unknown1c98];
+  DrCalcViewWork *view = self.m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrLightMan *lightMan = self.m_drMan->unknown588;
+  mm::Vec4 value[4];
+  value[0].x = postParm->unknown2a4;
+  value[0].y = postParm->unknown2a8;
+  value[0].z = postParm->getToonDirLightScale() * 0.31830987f;
+  value[0].w = postParm->unknown2ac;
+  value[1].x = 1.0f / (self.m_drMan->m_drPixlMan->unknown7f0->unknown190 * 7.0f + 0.0001f);
+  value[1].y = postParm->unknown2e4;
+  value[1].z = postParm->unknown2ec;
+  value[1].w = postParm->unknown2b0;
+  value[3] = mm::Vec4::zero;
+  f32 end = postParm->unknown2fc;
+  value[3].x = postParm->unknown300 > end ? end : postParm->unknown300;
+  value[3].y = 1.0f / fmaxf(end - value[3].x, 0.000001f);
+  value[2] = mm::Vec4::zero;
+  value[2].w = postParm->unknown106a ? postParm->unknown2f4 : 0.0f;
+  mm::Vec3 front = lightMan->unknown110;
+  mm::Vec3 dir = lightMan->unknown150;
+  bool isAngleFade = postParm->unknown2dc == 1;
+  mm::Vec3 viewDir = mm::unknown019(view->unknown40, dir);
+  if (isAngleFade) {
+    viewDir.unknown001();
+    value[2].x = viewDir.x;
+    value[2].y = viewDir.y;
+    value[2].z = viewDir.z;
+    mm::Vec3 horizontal(dir.x, 0.0f, dir.z);
+    if (horizontal.unknown007() > 0.00001f) {
+      horizontal.unknown006();
+      mm::Vec3 back(-front.x, 0.0f, -front.z);
+      back.unknown006();
+      value[1].z = (0.5f - horizontal.unknown005(back) * 0.5f) * postParm->unknown2e0;
+    } else {
+      value[1].z = dir.y > 0.0f ? 1.0f : 0.0f;
+    }
+  } else {
+    viewDir.unknown006();
+    value[2].x = viewDir.x;
+    value[2].y = viewDir.y;
+    value[2].z = viewDir.z;
+    value[1].x = 0.0f;
+    value[1].y = 0.0f;
+    value[1].z = 0.0f;
+  }
+  grlib::ShdF32SetF32Array(work, &value[0].x, num);
+}
+
+int DrCalcViewWork::unitoon_param(f32 *work) {
+  unknown992<12>(*this, work);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_76];
+}
+
+int DrCalcViewWork::unitoon_param2(f32 *work) {
+  unknown992<16>(*this, work);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_119];
 }
 
 } // namespace ml

@@ -12,7 +12,7 @@ namespace cloud {
 class CloudObjFlow : public CloudObj {
 public:
   CloudObjFlow();
-  ~CloudObjFlow() override = default;
+  ~CloudObjFlow() override;
   void update() override;
   void alphaRender() override;
   void flowRender();
@@ -24,10 +24,11 @@ public:
 
   CloudUniform unknown20; // Inferred role: flow uniform; original member name unknown.
   CloudUniform unknown58; // Inferred role: shadow uniform; original member name unknown.
+  u8 _90[0x98 - 0x90];
 };
 
 static_assert(offsetof(CloudObjFlow, unknown20) == 0x20, "");
 static_assert(offsetof(CloudObjFlow, unknown58) == 0x58, "");
-static_assert(sizeof(CloudObjFlow) == 0x90, "");
+static_assert(sizeof(CloudObjFlow) == 0x98, "");
 
 } // namespace cloud
