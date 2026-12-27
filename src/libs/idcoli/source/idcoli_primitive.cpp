@@ -453,6 +453,11 @@ static inline void unknown100(mm::Vec3 &point, const mm::Vec3 &start, const mm::
   point.z = z + start.z;
 }
 
+// Inferred role: the point of a segment nearest to a target at an offset from its start; original name unknown.
+static inline void unknown101(mm::Vec3 &point, const mm::Vec3 &start, const mm::Vec3 &direction, f32 length, const mm::Vec3 &offset) {
+  unknown100(point, start, direction, mm::unknown033(direction.unknown005(offset) / length));
+}
+
 void IDColiUtilMath::getNearLineToLine(mm::Vec3 &near1, mm::Vec3 &near2, const mm::Vec3 &start1, const mm::Vec3 &end1, const mm::Vec3 &start2, const mm::Vec3 &end2) {
   mm::Vec3 dir1 = end1 - start1;
   mm::Vec3 dir2 = end2 - start2;
@@ -474,10 +479,8 @@ void IDColiUtilMath::getNearLineToLine(mm::Vec3 &near1, mm::Vec3 &near2, const m
       if (isOut2) {
         if (rate2 < 0.0f || rate2 > 1.0f) {
           unknown100(near2, start2, dir2, mm::unknown033(rate2));
-          f32 rate1 = dir1.unknown005(near2 - start1) / length1;
-          unknown100(near1, start1, dir1, mm::unknown033(rate1));
-          rate2 = dir2.unknown005(near1 - start2) / length2;
-          unknown100(near2, start2, dir2, mm::unknown033(rate2));
+          unknown101(near1, start1, dir1, length1, near2 - start1);
+          unknown101(near2, start2, dir2, length2, near1 - start2);
         } else {
           unknown100(near2, start2, dir2, rate2);
         }
@@ -489,8 +492,7 @@ void IDColiUtilMath::getNearLineToLine(mm::Vec3 &near1, mm::Vec3 &near2, const m
     if (!isOut1) {
       if (isOut2) {
         unknown100(near2, start2, dir2, mm::unknown033(t));
-        f32 rate1 = dir1.unknown005(near2 - start1) / length1;
-        unknown100(near1, start1, dir1, mm::unknown033(rate1));
+        unknown101(near1, start1, dir1, length1, near2 - start1);
       } else {
         unknown100(near1, start1, dir1, s);
         unknown100(near2, start2, dir2, t);

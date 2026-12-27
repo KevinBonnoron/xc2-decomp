@@ -27,7 +27,7 @@
     "name": "event",
     "code": {
       "total": 725420,
-      "matching": 702584,
+      "matching": 704576,
       "non_matching": 0
     }
   },
@@ -50,8 +50,8 @@
   {
     "name": "anmlib",
     "code": {
-      "total": 196188,
-      "matching": 149980,
+      "total": 195096,
+      "matching": 165176,
       "non_matching": 0
     }
   },
@@ -122,8 +122,8 @@
   {
     "name": "skdlib",
     "code": {
-      "total": 55128,
-      "matching": 41252,
+      "total": 56220,
+      "matching": 42344,
       "non_matching": 0
     }
   },
