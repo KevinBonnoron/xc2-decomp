@@ -17,7 +17,7 @@ class RulingEightTest(release.ReleaseIdiomTest):
     def test_functions_which_all_cite_the_ruling_are_listed(self):
         out = self.gate([CITED] * 3)
         self.assertNotIn(DUPLICATES, out)
-        self.assertEqual(out.count("cites ruling 8"), 3)
+        self.assertEqual(out.count("on purpose: Ruling 8: written out; as a helper 84 of 90 instructions."), 3)
         self.assertIn("0 problem(s)", out)
 
     def test_a_copy_without_the_comment_is_still_reported(self):

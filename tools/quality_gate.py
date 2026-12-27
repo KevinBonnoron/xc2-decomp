@@ -245,13 +245,14 @@ SINGLE_CALL = re.compile(r"^(?:[\w.\[\]>-]+ = )?[\w:.>-]+\([^(){}]*\);$")
 RULING_8 = re.compile(r"\bruling 8\b", re.I)
 
 
-def repeats_on_purpose(lines, first, last):
-    """Whether a function cites ruling 8 (code the original source duplicates) in a `//` comment of its body or in
-    the comment directly above it."""
+def ruling_8_comment(lines, first, last):
+    """The `//` comment line that cites ruling 8 (code the original source duplicates) in the body of a function or
+    directly above it, else None."""
     top = first - 1
     while top > 0 and lines[top - 1].startswith("//"):
         top -= 1
-    return any(RULING_8.search(line.partition("//")[2]) for line in lines[top:last])
+    comments = (line.partition("//")[2].strip() for line in lines[top:last])
+    return next((comment for comment in comments if RULING_8.search(comment)), None)
 
 
 def shareable(run):
@@ -303,14 +304,15 @@ def main():
             key = (path, name, first)
             where[key] = f"{path}:{first} {name}"
             if not path.startswith(EMBEDDED_DUPLICATES) and any(first <= n <= last for n in added.get(path, ())):
-                if repeats_on_purpose(lines, first, last):
-                    on_purpose.append(where[key])
+                comment = ruling_8_comment(lines, first, last)
+                if comment:
+                    on_purpose.append(f"{where[key]}: repeats statements on purpose: {comment[:200]}")
                 else:
                     changed.add(key)
             bodies[key] = statements(body, name.split("::")[-2] if "::" in name else None)
 
-    for name in sorted(on_purpose):
-        print(f"{name}: cites ruling 8, its measurements are for the reviewer")
+    for line in sorted(on_purpose):
+        print(line)
 
     # (A) a changed function holds the whole body of another function: it should call it.
     def contains(outer, inner):
