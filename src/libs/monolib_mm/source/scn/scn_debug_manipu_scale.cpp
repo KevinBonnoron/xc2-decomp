@@ -420,7 +420,7 @@ bool ScnDebugManipuScale::checkMouseMove(EventView *event) {
     if (isZeroY) {
       add.y = 0.0f;
     }
-    unknown095(unknownb0.m_back->m_attrTransform.unknown20, add);
+    unknown905(unknownb0.m_back->m_attrTransform.unknown20, add);
     unknown390 = move;
     break;
   }
@@ -438,17 +438,17 @@ bool ScnDebugManipuScale::checkMouseMove(EventView *event) {
       add = -add;
     }
     if (unknown18 == 4) {
-      unknown095(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, add, 0.0f));
+      unknown905(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, add, 0.0f));
     } else if (unknown18 == 5) {
-      unknown095(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, 0.0f, add));
+      unknown905(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(add, 0.0f, add));
     } else {
-      unknown095(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(0.0f, add, add));
+      unknown905(unknownb0.m_back->m_attrTransform.unknown20, mm::Vec3(0.0f, add, add));
     }
     unknown390 = move;
     break;
   }
   case 7: {
-    unknown095(unknownb0.m_back->m_attrTransform.unknown20, getDistanceScaleChange(event->unknown10.x, cam->unknown70.m_front->unknown00.unknown10 - position));
+    unknown905(unknownb0.m_back->m_attrTransform.unknown20, getDistanceScaleChange(event->unknown10.x, cam->unknown70.m_front->unknown00.unknown10 - position));
     break;
   }
   }

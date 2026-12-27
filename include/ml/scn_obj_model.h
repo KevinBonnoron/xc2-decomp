@@ -17,7 +17,7 @@ class WinProc;
 
 // Inferred role: adds change to scale and keeps every component at least 0.001; original name unknown.
 // Evidence: inlined in ScnObjModel::addScl (1.0.0: 0x7100755500) and ScnDebugManipuScale::checkMouseMove (0x710074b964).
-inline void unknown095(mm::Vec3 &scale, const mm::Vec3 &change) {
+inline void unknown905(mm::Vec3 &scale, const mm::Vec3 &change) {
   scale += change;
   if (scale.x < 0.001f) {
     f32 add = 0.001f - scale.x;
