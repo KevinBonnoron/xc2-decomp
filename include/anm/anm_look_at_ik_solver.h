@@ -29,7 +29,7 @@ public:
     mm::Vec3 upAxisMS;
   };
 
-  static void solve(const Limit &limit, const mm::Vec3 &target, f32 weight, QsTransform *transform, RangeLimit *rangeLimit);
+  static bool solve(const Limit &limit, const mm::Vec3 &target, f32 weight, QsTransform *transform, RangeLimit *rangeLimit);
 };
 
 static_assert(offsetof(LookAtIKSolver::Limit, limitAngle) == 0x30, "");

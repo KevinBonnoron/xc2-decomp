@@ -79,7 +79,9 @@ public:
 
   FootPlacementIKSolver(const Description &desc, mm::mtl::IAllocator &allocator);
   // Declared from symbol 0x710094b9f8.
-  void doFootPlacement(const Input &input, Output *output, Pose *pose);
+  void doFootPlacement(const Input &input, Output *pOutput, Pose *pPose);
+  // Declared from symbol 0x710094cefc.
+  bool castFoot(const Input &input, const mm::Vec3 &position, const mm::Vec3 &target, mm::Vec3 *pPosition, mm::Vec3 *pNormal);
   static FootPlacementIKSolver *create(const Description &desc, mm::mtl::IAllocator &allocator);
   bool castRay(const Input &input, const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 *pPosition, mm::Vec3 *pNormal);
 
