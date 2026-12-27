@@ -49,9 +49,9 @@ public:
     unknownc3 = 0;
     unknownc4 = 0.0f;
     unknownc8 = 0.0f;
-    unknownd4 = 1.0f;
-    unknowncc = 1.0f;
-    unknownd0 = 1.0f;
+    unknowncc.z = 1.0f;
+    unknowncc.x = 1.0f;
+    unknowncc.y = 1.0f;
     memset(unknownd8, 0, sizeof(unknownd8));
   }
   ExtObj &getExtParam() { return *m_extParam; }
@@ -77,6 +77,10 @@ public:
   void calcParRot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter, bool isCreate, f32 speed);
   void calcSpeedKeyframe(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame);
   void calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame, bool isCreate);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // User: calcParSize (0x710092b364, 136 instructions), which loads the three multipliers as integers for the test and reuses the registers for the products. With the test
+  // written out there, the first load is a float one (ldr s0 at +0x168); Vec3::isError() reloads y instead (first difference at +0x194), in place or in a helper.
+  bool isValidScale() const { return mm::isValidFloat(unknowncc.x) && mm::isValidFloat(unknowncc.y) && mm::isValidFloat(unknowncc.z); }
   void calcParPivot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter);
   void calcSpeed(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame);
   void calcTurb(mm::Vec3 &result, f32 frequency, f32 amplitude, int octaves);
@@ -134,13 +138,8 @@ public:
   u8 unknownc3;         // Inferred role: wait; original member name unknown.
   f32 unknownc4;        // Inferred role: reset by the constructor; original member name unknown.
   f32 unknownc8;        // Inferred role: reset by the constructor; original member name unknown.
-  f32 unknowncc;        // Inferred role: scale multiplier x; original member name unknown.
-  f32 unknownd0;        // Inferred role: scale multiplier y; original member name unknown.
-  union {
-    f32 unknownd4;     // Inferred role: scale multiplier z; original member name unknown.
-    int unknownd4_int; // Inferred role: create type, read by createFunc; original member name unknown.
-  };
-  f32 *unknownd8[11]; // Inferred role: current key of each keyframe channel, cleared by the constructor; original member name unknown.
+  mm::Vec3NA unknowncc; // Inferred role: scale multipliers, 1.0f by default; original member name unknown.
+  f32 *unknownd8[11];   // Inferred role: current key of each keyframe channel, cleared by the constructor; original member name unknown.
   // Evidence: name from the accessor getExtParam in the assertion string "et->getExtParam().getEmParent()" of particleAlloc.
   ExtObj *m_extParam;
   int unknown138; // Inferred role: id; original member name unknown.
@@ -172,7 +171,6 @@ static_assert(offsetof(ParticleObj, unknownc0) == 0xc0, "");
 static_assert(offsetof(ParticleObj, unknownc3) == 0xc3, "");
 static_assert(offsetof(ParticleObj, unknownc4) == 0xc4, "");
 static_assert(offsetof(ParticleObj, unknowncc) == 0xcc, "");
-static_assert(offsetof(ParticleObj, unknownd4) == 0xd4, "");
 static_assert(offsetof(ParticleObj, unknownd8) == 0xd8, "");
 static_assert(offsetof(ParticleObj, m_extParam) == 0x130, "");
 static_assert(offsetof(ParticleObj, unknown138) == 0x138, "");

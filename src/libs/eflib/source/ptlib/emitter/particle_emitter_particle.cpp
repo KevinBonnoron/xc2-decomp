@@ -285,6 +285,41 @@ void ParticleObj::calcParPivot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj
   }
 }
 
+void ParticleObj::calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame, bool isCreate) {
+  if (isMove != 0) {
+    return;
+  }
+  EmitterArg *arg = emitter->unknown98;
+  f32 scale = emitter->getEmitterScale() * unknownc4;
+  mm::Vec3NA size(scale, scale, scale);
+  u16 offset = arg->unknowna8;
+  if (offset != 0) {
+    arg->get_kf(&keyFrame, offset, 6, frame, m_extParam->unknown214[1], &m_extParam->unknown190[1], &unknownd8[1], emitter->unknown2b8[1]);
+    keyFrame.keyrand_mul_ip3(&size, &m_extParam->unknown190[1], emitter->unknown268);
+  } else {
+    size.x = unknown7c.x * scale;
+    size.y = unknown7c.y * scale;
+    size.z = unknown7c.z * scale;
+  }
+  if (isCreate) {
+    u32 value = arg->unknowna4;
+    if ((value & 0xffff) != 0) {
+      size.x = size.x * unknown88.x;
+      size.y = size.y * unknown88.y;
+      size.z = size.z * unknown88.z;
+    } else if ((value >> 16) != 0) {
+      arg->get_kf(&keyFrame, static_cast<u16>(value >> 16), 6, emitterFrame, emitter->unknown250[4], &emitter->unknown220[1], &unknownd8[1], emitter->unknown2b8[1]);
+      keyFrame.keyrand_mul_ip3(&size, &emitter->unknown220[1], emitter->unknown268);
+    }
+  }
+  if (isValidScale()) {
+    size.x = size.x * unknowncc.x;
+    size.y = size.y * unknowncc.y;
+    size.z = size.z * unknowncc.z;
+  }
+  unknown70 = size;
+}
+
 void ParticleObj::calcNewton(EmitterObj *emitter, mm::Vec3 &result) {
   unknown005 *newton = emitter->unknown1d0;
   if (newton != nullptr) {

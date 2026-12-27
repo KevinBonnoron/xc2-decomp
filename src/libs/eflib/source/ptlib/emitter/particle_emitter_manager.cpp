@@ -504,7 +504,7 @@ void EmitterManager::emitter_set_casparam(u32 handle, const void *model, Emitter
 }
 
 void *EmitterManager::createFunc(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param) {
-  if (particle->unknownd4_int == 1) {
+  if (emitter->unknownd4 == 1) {
     return create_local01(emitter, particle, frame, param);
   }
   efAstMsg("0", "create func set error !!!");
