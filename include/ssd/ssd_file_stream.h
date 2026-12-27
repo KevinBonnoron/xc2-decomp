@@ -22,6 +22,7 @@ public:
   static void Initialize();
   static void Finalize();
   static long Delete(const TextRef &path);
+  static long Load(const TextRef &path, MemoryBlock *block, u64 *outSize, u64 alignment);
   static long Save(const TextRef &path, const MemoryBlock &block, u64);
   void Clear();
   bool IsOpen() const override;
@@ -33,6 +34,11 @@ public:
   long GetPosition(u64 *position) const override;
   long Tell(u64 *position) override;
   u64 CheckAccessSize(u64 size) override;
+  // Inferred helper: size of the file, the open test being left of a compiled out assert as in Write; original name unknown.
+  u64 unknown001() const {
+    IsOpen();
+    return unknown28;
+  }
 
   u64 unknown20;                // Inferred role: position; original member name unknown.
   u64 unknown28;                // Inferred role: size; original member name unknown.

@@ -1,15 +1,9 @@
 #include "gmk/gmk_jump.h"
 
-#include "framework/debug/debug_draw.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
-#include "mm_math/mm_col3.h"
-#include "mm_math/mm_col4.h"
-#include "mm_math/mm_mat44.h"
-
 #include "bdat.h"
 #include "eflib/effect_send_param.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
-#include "fw/fw_coli_check.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -19,8 +13,11 @@
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_mtl/rtti.h"
 
 namespace fw {
@@ -65,7 +62,7 @@ void GmkJump::create(const CreateInfo &info) {
       u8 releaseRadius = Bdat::getValCheck(mapList, "ene_release_r", map, BDAT_TYPE_UNKNOWN_1);
       u8 releaseHeight = Bdat::getValCheck(mapList, "ene_release_h", map, BDAT_TYPE_UNKNOWN_1);
       unknown68.set(displayRadius + releaseRadius, displayHeight + releaseHeight);
-      f32 iconDistance = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+      f32 iconDistance = unknown921(WILDCARD_UNKNOWN_1_2);
       m_distCond.unknown00 = iconDistance * iconDistance;
       return;
     }
@@ -98,9 +95,7 @@ void GmkJump::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown58, 1.0f);
   } else {
-    unbindToGameObj(unknown58);
-    gf::GfObjUtil::destroy(unknown58);
-    unknown58 = gf::unknown020;
+    unknown098(unknown58);
   }
 }
 
@@ -198,7 +193,6 @@ void GmkJump::validateIconPos() {
   if (unknown70 == 0) {
     return;
   }
-  fw::ColiCheckConfig config;
   effect::SendParam param;
   const unknown001 *point = unknown016();
   mm::Vec3 position;
@@ -206,27 +200,18 @@ void GmkJump::validateIconPos() {
   if (getBdatInfo()->unknown02 == 1) {
     mm::Vec3 start = *point;
     start.y += 3.0f;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = true;
-    config.unknown15 = false;
-    config.unknown10 = 2;
-    config.unknown04 = 0x80000020;
-    config.unknown00 = 9;
-    if (!getYSnapPos(position, start, 6.0f, config)) {
+    if (!getYSnapPos(position, start, 6.0f)) {
       position = *point;
     }
     rotation = 0.0f;
   } else {
     position.x = point->x;
     position.z = point->z;
-    position.y = point->y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_37_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+    position.y = point->y + unknown921(WILDCARD_UNKNOWN_37_2);
     rotation = point->unknown0c;
   }
   param.unknown00.setRotY(rotation);
-  param.unknown00.rows[3][0] += position.x;
-  param.unknown00.rows[3][1] += position.y;
-  param.unknown00.rows[3][2] += position.z;
+  param.unknown00.unknown025(position);
   param.unknowna3 = unknown79 && debugIsDispGmkType(getGmkType());
   fw::EffectManager::get()->setParam(unknown70, &param);
 }

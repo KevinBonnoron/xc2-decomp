@@ -56,6 +56,8 @@ public:
 
   // Named as the game's symbol gf::GfEnemyFieldMoveSpeed::s_V_speed.
   static const char *s_V_speed;
+  // Named as the game's symbol gf::GfEnemyFieldMoveSpeed::s_S_move.
+  static const char *s_S_move;
 
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE = unknown020; // Inferred role: object; original member name unknown.
   f32 unknown08 = 12.0f;                       // Inferred role: minimum speed; original member name unknown.

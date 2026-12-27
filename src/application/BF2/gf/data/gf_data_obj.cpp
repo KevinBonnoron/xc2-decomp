@@ -224,12 +224,12 @@ u32 DataObjDriver::getHpMax(bool isVirtual) const {
   unknown001(hpMax, *dataDriver, ENHANCE_EFFECT_UNKNOWN_1, ENHANCE_EFFECT_UNKNOWN_11);
   f32 rate = GfDataDriver::getHpMaxRev(*dataDriver) * unknown028;
   hpMax += static_cast<u32>(hpMax * rate);
-  return hpMax > DRIVER_UNKNOWN_9999 ? DRIVER_UNKNOWN_9999 : hpMax;
+  return mm::min(DRIVER_UNKNOWN_9999, hpMax);
 }
 
 u32 DataObjDriver::getLevel(bool isVirtual) const {
   u32 level = GfDataDriver::getLevel(*get(isVirtual));
-  return level > DRIVER_UNKNOWN_99 ? DRIVER_UNKNOWN_99 : level;
+  return mm::min(DRIVER_UNKNOWN_99, level);
 }
 
 u32 DataObjDriver::getExp() const { return GfDataDriver::getExp(*get(false)); }
@@ -491,22 +491,25 @@ u32 DataObjDriver::getLuck(bool isVirtual) const {
   return luck;
 }
 
-u32 DataObjDriver::getPArmor(bool isVirtual) const {
-  SDataDriver *dataDriver = get(isVirtual);
-  u32 blade = getBlade(isVirtual, -1);
-  DataObjBlade dataObjBlade(blade);
-  if (blade == 0 || dataObjBlade.get(true)->unknown06 == 0) {
-    return dataDriver->unknowna2;
-  }
-
+inline void DataObjDriver::unknown004(DataObjBlade &dataObjBlade, bool isVirtual) const {
   int slot = getBladeSet(isVirtual);
   if (slot >= 0 && unknown28[slot] != 0) {
     dataObjBlade.setVirtualEquipWpn(unknown28[slot], slot);
   }
+}
 
+u32 DataObjDriver::getPArmor(bool isVirtual) const {
+  SDataDriver *dataDriver = get(isVirtual);
+  u32 blade = getBlade(isVirtual, -1);
+  DataObjBlade dataObjBlade(blade);
+  if (!dataObjBlade.isValid()) {
+    return dataDriver->unknowna2;
+  }
+
+  unknown004(dataObjBlade, isVirtual);
   u32 bladePArmor = dataObjBlade.getPArmor(isVirtual);
   u32 pArmor = get(isVirtual)->unknowna2 + bladePArmor;
-  return pArmor > ARMOR_UNKNOWN_100 ? ARMOR_UNKNOWN_100 : pArmor;
+  return mm::min(ARMOR_UNKNOWN_100, pArmor);
 }
 
 bool DataObjBlade::isValid() const { return unknown08 != nullptr && unknown08->unknown06 != 0; }
@@ -567,18 +570,14 @@ u32 DataObjDriver::getEArmor(bool isVirtual) const {
   SDataDriver *dataDriver = get(isVirtual);
   u32 blade = getBlade(isVirtual, -1);
   DataObjBlade dataObjBlade(blade);
-  if (blade == 0 || dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return dataDriver->unknowna4;
   }
 
-  int slot = getBladeSet(isVirtual);
-  if (slot >= 0 && unknown28[slot] != 0) {
-    dataObjBlade.setVirtualEquipWpn(unknown28[slot], slot);
-  }
-
+  unknown004(dataObjBlade, isVirtual);
   u32 bladeEArmor = dataObjBlade.getEArmor(isVirtual);
   u32 eArmor = dataDriver->unknowna4 + bladeEArmor;
-  return eArmor > ARMOR_UNKNOWN_100 ? ARMOR_UNKNOWN_100 : eArmor;
+  return mm::min(ARMOR_UNKNOWN_100, eArmor);
 }
 
 u32 DataObjBlade::getEArmor(bool isVirtual) const {
@@ -600,7 +599,7 @@ u32 DataObjDriver::getCriticalRate(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
   {
     DataObjBlade dataObjBlade(blade);
-    if (blade == 0 || dataObjBlade.get(true)->unknown06 == 0) {
+    if (!dataObjBlade.isValid()) {
       return criticalRate;
     }
 
@@ -608,7 +607,6 @@ u32 DataObjDriver::getCriticalRate(bool isVirtual) const {
     if (slot >= 0 && unknown28[slot] != 0) {
       dataObjBlade.setVirtualEquipWpn(unknown28[slot], slot);
     }
-
     criticalRate += dataObjBlade.getCriticalRate(isVirtual);
   }
 
@@ -637,7 +635,7 @@ u32 DataObjDriver::getGuardRate(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
   {
     DataObjBlade dataObjBlade(blade);
-    if (blade == 0 || dataObjBlade.get(true)->unknown06 == 0) {
+    if (!dataObjBlade.isValid()) {
       return guardRate;
     }
 
@@ -645,7 +643,6 @@ u32 DataObjDriver::getGuardRate(bool isVirtual) const {
     if (slot >= 0 && unknown28[slot] != 0) {
       dataObjBlade.setVirtualEquipWpn(unknown28[slot], slot);
     }
-
     guardRate += dataObjBlade.getGuardRate(isVirtual);
   }
 
@@ -670,12 +667,8 @@ u32 DataObjBlade::getGuardRate(bool isVirtual) const {
 
 u32 DataObjDriver::getAutoHate(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
-  if (blade == 0) {
-    return 0;
-  }
-
   DataObjBlade dataObjBlade(blade);
-  if (dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 
@@ -692,12 +685,8 @@ u32 DataObjBlade::getAutoHate(bool) const {
 
 u32 DataObjDriver::getArtsHate(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
-  if (blade == 0) {
-    return 0;
-  }
-
   DataObjBlade dataObjBlade(blade);
-  if (dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 
@@ -714,20 +703,12 @@ u32 DataObjBlade::getArtsHate(bool) const {
 
 u32 DataObjDriver::getWeaponDamage(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
-  if (blade == 0) {
-    return 0;
-  }
-
   DataObjBlade dataObjBlade(blade);
-  if (dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 
-  int slot = getBladeSet(isVirtual);
-  if (slot >= 0 && unknown28[slot] != 0) {
-    dataObjBlade.setVirtualEquipWpn(unknown28[slot], slot);
-  }
-
+  unknown004(dataObjBlade, isVirtual);
   return dataObjBlade.getWeaponDamage(isVirtual);
 }
 
@@ -743,20 +724,12 @@ u32 DataObjBlade::getWeaponDamage(bool isVirtual) const {
 
 u32 DataObjDriver::getWeaponStability(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
-  if (blade == 0) {
-    return 0;
-  }
-
   DataObjBlade dataObjBlade(blade);
-  if (dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 
-  int slot = getBladeSet(isVirtual);
-  if (slot >= 0 && unknown28[slot] != 0) {
-    dataObjBlade.setVirtualEquipWpn(unknown28[slot], slot);
-  }
-
+  unknown004(dataObjBlade, isVirtual);
   return dataObjBlade.getWeaponStability(isVirtual);
 }
 
@@ -773,7 +746,7 @@ u32 DataObjBlade::getWeaponStability(bool isVirtual) const {
 u32 DataObjDriver::getNorAtkDmgMin(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
   DataObjBlade dataObjBlade(blade);
-  if (blade == 0 || dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 
@@ -791,7 +764,7 @@ u32 DataObjBlade::getNorAtkDmgMin(bool isVirtual) const {
 u32 DataObjDriver::getNorAtkDmgMax(bool isVirtual) const {
   u32 blade = getBlade(isVirtual, -1);
   DataObjBlade dataObjBlade(blade);
-  if (blade == 0 || dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 
@@ -853,12 +826,8 @@ u32 DataObjDriver::getEquipWeapon(bool isVirtual, int slot) const {
   }
 
   u32 blade = getBlade(isVirtual, slot);
-  if (blade == 0) {
-    return 0;
-  }
-
   DataObjBlade dataObjBlade(blade);
-  if (dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 
@@ -881,12 +850,8 @@ u32 DataObjDriver::getWeaponType(bool isVirtual, int slot) const {
     }
   }
 
-  if (blade == 0) {
-    return 0;
-  }
-
   DataObjBlade dataObjBlade(blade);
-  if (dataObjBlade.get(true)->unknown06 == 0) {
+  if (!dataObjBlade.isValid()) {
     return 0;
   }
 

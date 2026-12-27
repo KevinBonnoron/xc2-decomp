@@ -1,5 +1,6 @@
 #pragma once
 #include "dr/dr_irr_vol_allocator.h"
+#include "dr/irrvol.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "types.h"
@@ -33,6 +34,7 @@ public:
   void update();
   void createResources();
   void updateIrrVol(bool);
+  void updateTimeAndWether(f32 timerVal, s32 weather, f32 ratio);
   int getSectorMax(u32 index) const;
   void getVolumeArea(u32 cascade, mm::Aabb &area) const;
   void debugRender();
@@ -50,17 +52,18 @@ public:
   irrvol::MemHandlebaseAllocator m_memHandlebaseAllocator; // Inferred role: allocator; original member name unknown.
   f32 unknown0b0;                                          // Inferred role: update position along z; original member name unknown.
   u32 unknown0b4;                                          // Inferred role: double buffer flag; original member name unknown.
-  u8 _0b8[0x190 - 0x0b8];
-  mm::Vec3 unknown190;        // Inferred role: request center pos; original member name unknown.
-  mm::Vec3 m_irrVolCenterPos; // Inferred role: center pos; named after the game accessor ml::ScnRenderDrSysParmAcc::getIrrVolCenterPos.
-  f32 unknown1b0;             // Inferred role: request scale; original member name unknown.
-  f32 unknown1b4;             // Inferred role: scale; original member name unknown.
-  f32 unknown1b8;             // Inferred role: request offset; original member name unknown.
-  f32 unknown1bc;             // Inferred role: offset; original member name unknown.
-  u32 unknown1c0;             // Inferred role: request cascade num; original member name unknown.
-  u32 unknown1c4;             // Inferred role: cascade num; original member name unknown.
-  bool unknown1c8;            // Inferred role: flag; original member name unknown.
-  bool unknown1c9;            // Inferred role: debug draw flag; original member name unknown.
+  irrvol::SHTerms unknown0b8;                              // Inferred role: sh terms; original member name unknown.
+  irrvol::SHTerms unknown124;                              // Inferred role: sh terms; original member name unknown.
+  mm::Vec3 unknown190;                                     // Inferred role: request center pos; original member name unknown.
+  mm::Vec3 m_irrVolCenterPos;                              // Inferred role: center pos; named after the game accessor ml::ScnRenderDrSysParmAcc::getIrrVolCenterPos.
+  f32 unknown1b0;                                          // Inferred role: request scale; original member name unknown.
+  f32 unknown1b4;                                          // Inferred role: scale; original member name unknown.
+  f32 unknown1b8;                                          // Inferred role: request offset; original member name unknown.
+  f32 unknown1bc;                                          // Inferred role: offset; original member name unknown.
+  u32 unknown1c0;                                          // Inferred role: request cascade num; original member name unknown.
+  u32 unknown1c4;                                          // Inferred role: cascade num; original member name unknown.
+  bool unknown1c8;                                         // Inferred role: flag; original member name unknown.
+  bool unknown1c9;                                         // Inferred role: debug draw flag; original member name unknown.
 };
 
 static_assert(offsetof(DrIrrVolMan, m_drMan) == 0x000, "");

@@ -4,6 +4,7 @@
 #include "ml/lib_main.h"
 #include "ml/reslist.h"
 #include "ml/work_system.h"
+#include "mm_math/mm_math.h"
 
 namespace ml {
 
@@ -19,7 +20,8 @@ DevMouse::DevMouse(const char *name, WorkObj *parent)
   m_pos = mm::Pnt<int>(0, 0);
   unknown1c0 = mm::Pnt<int>(0, 0);
   m_move = mm::Pnt<int>(0, 0);
-  s_clipMove = mm::Pnt<int>(0, 0);
+  s_clipMove.x = 0;
+  s_clipMove.y = 0;
 }
 
 bool DevMouse::isInitialized() {
@@ -110,11 +112,7 @@ void DevMouse::updateDevice() {
       unknown1f8 = 0.7f;
     } else {
       unknown1f8 += 0.3f;
-      if (unknown1f8 < 0.0f) {
-        unknown1f8 = 0.0f;
-      } else if (unknown1f8 > 8.0f) {
-        unknown1f8 = 8.0f;
-      }
+      mm::clampRef(unknown1f8, 0.0f, 8.0f);
     }
   }
 }

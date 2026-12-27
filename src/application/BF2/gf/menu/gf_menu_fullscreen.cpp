@@ -92,6 +92,17 @@ bool GfMenuFullScreen::isDisp() {
   return !fullScreen->unknown110.isValid();
 }
 
+bool GfMenuFullScreen::isOpen() {
+  GfMenuFullScreen *fullScreen = get();
+  if (fullScreen == nullptr) {
+    return false;
+  }
+  if (fullScreen->m_initialized) {
+    return fullScreen->unknown130 != 0 || fullScreen->unknown0c != 0;
+  }
+  return false;
+}
+
 bool GfMenuFullScreen::isSwitching() {
   GfMenuFullScreen *fullScreen = get();
   if (fullScreen == nullptr) {
@@ -208,6 +219,18 @@ bool GfMenuFullScreen::getLayerParam(u32 layer, GfMenuTypes::Param &param) {
   return false;
 }
 
+void GfMenuFullScreen::removeLayerParam(u32 layer) {
+  GfMenuFullScreen *fullScreen = get();
+  if (layer != 0 && fullScreen != nullptr) {
+    for (unknown003 *entry = fullScreen->unknown188.begin(); entry != fullScreen->unknown188.end(); entry++) {
+      if (entry->unknown00 == layer) {
+        fullScreen->unknown188.erase(entry);
+        return;
+      }
+    }
+  }
+}
+
 void GfMenuFullScreen::registLayerObject(u32 layer, u32 object) {
   u16 group = getLayerGroup(layer);
   if (group < LAYER_UNKNOWN_4) {
@@ -265,6 +288,18 @@ void GfMenuFullScreen::terminateLayer(u16 index, bool isImmediate, bool isKeep) 
       unknown18[index].unknown08.push_back(unknown18[index].unknown00);
     }
     ui::UIManager::get()->terminateLayer(unknown18[index].unknown00, isImmediate);
+  }
+}
+
+void GfMenuFullScreen::open(u32 layer, bool isFadeOut, bool isFadeIn) {
+  GfMenuFullScreen *fullScreen = get();
+  if (fullScreen->m_initialized && fullScreen->unknown10 == 0 && fullScreen->unknown0c != layer && layer - 1 < 7) {
+    fullScreen->unknown10 = layer;
+    fullScreen->unknown130 = unknown002[layer];
+    fullScreen->unknown110.bind(fullScreen, &GfMenuFullScreen::switchLayerStart);
+    fullScreen->unknownf9 = true;
+    fullScreen->unknown10a = isFadeIn;
+    fullScreen->unknown109 = isFadeOut;
   }
 }
 
@@ -375,6 +410,24 @@ void GfMenuFullScreen::switchLayerWaitFadeIn() {
   unknown130 = 0;
   unknown110.clear();
   exitProcess(false);
+}
+
+void GfMenuFullScreen::subLayerStart() {
+  startProcess();
+  u32 count = 0;
+  for (u16 i = unknown158.unknown04; i < LAYER_UNKNOWN_4; i++) {
+    if (unknown18[i].unknown00 != 0) {
+      count++;
+    }
+  }
+  if (count != 0) {
+    for (u16 i = unknown158.unknown04; i < LAYER_UNKNOWN_4; i++) {
+      terminateLayer(i, true, i == unknown158.unknown04 && unknownf8);
+    }
+    unknown138.bind(this, &GfMenuFullScreen::subLayerWaitRelease);
+  } else {
+    subLayerCreate();
+  }
 }
 
 void GfMenuFullScreen::subLayerWaitRelease() {

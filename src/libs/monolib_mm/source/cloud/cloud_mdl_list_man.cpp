@@ -76,3 +76,6 @@ void CloudMdlListMan::releaseObj(CloudMdlParts *&obj) {
 }
 
 } // namespace cloud
+
+#include "cloud_mdl_data_obj.cpp"
+#include "cloud_mdl_parts.cpp"

@@ -163,6 +163,28 @@ bool GfMenuMissionAdapter::update_MissionTime() {
   return true;
 }
 
+bool GfMenuMissionAdapter::update_MissionTimeRemain() {
+  ui::uiDateTime time = {};
+  u32 team = GfDataMercenaries::getTeamIDByMissionID(unknown58);
+  switch (getStat(unknown58, false)) {
+  case MISSION_STATE_UNKNOWN_0:
+  case MISSION_STATE_UNKNOWN_2:
+    return false;
+  case MISSION_STATE_UNKNOWN_1: {
+    ElapseTime elapse = GfDataMercenaries::getTeamMissionTime(team);
+    time.unknown03_7 = elapse.unknown01_4;
+    time.unknown04_6 = elapse.unknown00_6;
+    time.unknown05_5 = elapse.unknown00_0;
+    if (time.unknown03_7 == 0 && time.unknown04_6 == 0 && time.unknown05_5 == 0) {
+      return false;
+    }
+    break;
+  }
+  }
+  setTime(time);
+  return true;
+}
+
 bool GfMenuMissionAdapter::update_MissionStatusIcon() {
   setNumber(getStat(unknown58, true));
   return true;
@@ -738,10 +760,10 @@ int GfMenuMissionAdapter::getStat(u32 mission, bool isOrderParty) {
   if (team == 0 && isOrderParty && GfDataMercenaries::isMissionOrderParty(mission)) {
     return MISSION_STATE_UNKNOWN_1;
   }
-  if (team == 0) {
-    return GfDataMercenaries::isMissionComplete(mission) ? MISSION_STATE_UNKNOWN_2 : MISSION_STATE_UNKNOWN_0;
+  if (team != 0) {
+    return GfDataMercenaries::isTeamStateReward(team) ? MISSION_STATE_UNKNOWN_2 : MISSION_STATE_UNKNOWN_1;
   }
-  return GfDataMercenaries::isTeamStateReward(team) ? MISSION_STATE_UNKNOWN_2 : MISSION_STATE_UNKNOWN_1;
+  return GfDataMercenaries::isMissionComplete(mission) ? MISSION_STATE_UNKNOWN_2 : MISSION_STATE_UNKNOWN_0;
 }
 
 u32 GfMenuMissionAdapter::MissionListConverter::getMissionId() {

@@ -4,9 +4,9 @@
 #include <string.h>
 
 #include "bdat.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/lang_util.h"
 #include "fw/fw_bdat_manager.h"
-#include "fw/fw_debug.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_btl.h"
@@ -2115,6 +2115,32 @@ bool SCOM_CREATE_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   return true;
 }
 
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::create(f32 rate) {
+#line 825
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::createSavePos(f32 rate) {
+#line 834
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown100 = true;
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::createPos(const GfPartyPosInfo &info, f32 rate) {
+#line 843
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo.m_partyPosInfo = info;
+  command->m_mapjumpInfo.unknown00 = GfGameManager::getMapJumpID();
+  command->m_mapjumpInfo.unknown0c = rate;
+  return GfReqSmallCom::addRequest(command);
+}
+
 bool SCOM_DESTROY_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   if (!unknown1c) {
     unknown1c = true;
@@ -3582,6 +3608,34 @@ void GfReqSmallCom::update(const fw::UpdateInfo &info) {
   unknownd870 = false;
 }
 
+bool GfReqSmallCom::updateParallel(const fw::UpdateInfo &info) {
+  for (mm::mtl::FixedList<SCOM *, 1024>::iterator it = unknown4828.begin(); it != unknown4828.end();) {
+    if (isEnableExecForParallel(*it) && (*it)->exec(info)) {
+      if (*it != nullptr) {
+        delete *it;
+        *it = nullptr;
+      }
+      it = unknown4828.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  return true;
+}
+
+bool GfReqSmallCom::isEnableExecForParallel(SCOM *scom) const {
+  if (scom->getObjHandle() == reinterpret_cast<GF_OBJ_HANDLE *>(-1)) {
+    return true;
+  }
+  for (mm::mtl::FixedList<SCOM *, 1024>::const_iterator it = unknown4828.begin(); it != unknown4828.end(); ++it) {
+    SCOM *other = *it;
+    if (other == scom || (other->unknown18 == scom->unknown18 && other->getObjHandle() == scom->getObjHandle())) {
+      return other == scom;
+    }
+  }
+  return true;
+}
+
 // Inferred role: names of the SCOM types, indexed by SCOM_TYPE (0x71011a0c30); original name unknown.
 static const char *const unknown190[] = {
     "DESTROY_GAME_OBJ",
@@ -3701,6 +3755,30 @@ GF_SCOM_HANDLE *SCOM_ADD_ITEM::createForBattle(u32 item, int num) {
     return GfReqSmallCom::addRequest(command);
   }
   return reinterpret_cast<GF_SCOM_HANDLE *>(-1);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Opens the precious window of an item added during a battle; its user is SCOM_ADD_ITEM::exec (0x71005c1f50). Written inline after `isEnableAddItemBox && addItemBox`, as one `&&` chain or as
+// nested ifs, the compiler hoists `number > 0` above the test of the addItemBox result (cmp w20 before tbz w0 at 0x71005c1fa8, 50 instructions, measured); with the helper the game's order matches.
+static void showPrecious(const SCOM_ADD_ITEM &command, int number, bool isForBattle) {
+  if (number > 0 && isForBattle && GfItemUtil::isPrecious(command.unknown1c)) {
+    GfPlayFactory::createMenuPrecious(command.unknown1c, true);
+  }
+}
+
+bool SCOM_ADD_ITEM::exec(const fw::UpdateInfo &info) {
+  int space = GfItemUtil::getEnableStock(unknown1c) - GfItemUtil::getItemBoxCount(unknown1c);
+  int number = mm::min(unknown20, space);
+  int rest = unknown20 > space ? unknown20 - space : 0;
+  if (GfItemUtil::isEnableAddItemBox(unknown1c, number) && GfItemUtil::addItemBox(unknown1c, number)) {
+    showPrecious(*this, number, unknown24);
+  }
+  if (rest > 0) {
+    ItemPrice price;
+    GfItemUtil::getPrice(price, unknown1c, 0);
+    GfGameUtil::addMoney(price.unknown08 * rest);
+  }
+  return true;
 }
 
 bool SCOM_HOMURI_PARTS::exec(const fw::UpdateInfo &info) {

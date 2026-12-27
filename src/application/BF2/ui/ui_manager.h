@@ -10,6 +10,10 @@ namespace mtl {
 class ALLOC_HANDLE;
 } // namespace mtl
 
+namespace fw {
+struct UpdateInfo;
+} // namespace fw
+
 namespace ui {
 
 class UIGameListener;
@@ -30,6 +34,7 @@ public:
 
   UIManager(const UIPadRead *padRead, mtl::ALLOC_HANDLE handle);
   void terminate();
+  void update(const fw::UpdateInfo &info);
   void resetData();
   u32 createLayer(u32 layer);
   bool isLayerCreated(u32 layer);

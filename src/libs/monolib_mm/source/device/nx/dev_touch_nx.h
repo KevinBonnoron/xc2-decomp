@@ -6,9 +6,33 @@
 #include "mm_mtl/unique_ptr.h"
 #include "types.h"
 
+// Layout from ml::DevTouchNx::Impl::findIDIndex (count at 0x08, touches from 0x10 with 0x28 bytes each, the finger id at 0x0c of
+// a touch) and from the size of DevTouchNx::Impl (0x290); the names are those of nnheaders (https://github.com/open-ead/nnheaders). include/nn/hid.h does not declare them.
 namespace nn {
 namespace hid {
-template <size_t N> struct TouchScreenState;
+struct TouchState {
+  s64 deltaTime;
+  u32 attributes;
+  s32 fingerId;
+  s32 x;
+  s32 y;
+  s32 diameterX;
+  s32 diameterY;
+  s32 rotationAngle;
+  u8 _24[4];
+};
+
+template <size_t N> struct TouchScreenState {
+  s64 samplingNumber;
+  s32 count;
+  u8 _0c[4];
+  TouchState touches[N];
+};
+
+template <size_t N> int GetTouchScreenStates(TouchScreenState<N> *outValues, int count);
+
+static_assert(sizeof(TouchState) == 0x28, "");
+static_assert(sizeof(TouchScreenState<16>) == 0x290, "");
 } // namespace hid
 } // namespace nn
 
@@ -23,7 +47,7 @@ public:
     void update(DevTouchNx *touch);
     int findIDIndex(int id, const nn::hid::TouchScreenState<16> &state);
 
-    u64 unknown00[0x290 / 8]; // Inferred role: touch screen state, 8-byte aligned like the allocation; original member name unknown.
+    nn::hid::TouchScreenState<16> unknown00; // Inferred role: touch screen state of the last update; original member name unknown.
   };
 
   DevTouchNx(const char *name, WorkObj *parent);

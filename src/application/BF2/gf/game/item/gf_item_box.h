@@ -17,6 +17,10 @@ public:
   u16 getMaxStock() const;
   u16 getItemID() const;
   void setItemID(u16 item);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Writes the stack count. Single user: GfItemBoxBase::addItem (0x710035d7f8). Forms tried there for the increment: `++`, `+= 1` and `= count + 1` on the bit field
+  // (273 instructions against 274), a named count (275), a named reference to the item (275).
+  void setCount(u32 count) { unknown02_3 = count; }
 };
 
 static_assert(sizeof(GfItemInfo) == 0x0c, "");

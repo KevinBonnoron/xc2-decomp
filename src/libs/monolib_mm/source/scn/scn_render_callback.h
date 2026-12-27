@@ -5,6 +5,7 @@ namespace ml {
 class Scn;
 
 enum SCNPRIO_CB {
+  SCNPRIO_CB_UNKNOWN_13 = 13,
   SCNPRIO_CB_UNKNOWN_14 = 14,
   SCNPRIO_CB_UNKNOWN_19 = 19,
 };

@@ -1,6 +1,7 @@
 #include "gmk/gmk_collection.h"
 
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_id.h"
@@ -16,11 +17,12 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec2.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
 
@@ -35,13 +37,14 @@ template bool TGmkList<GmkCollection, GmkCollection::BdatInfo, 1413696579u, 5u, 
 GmkCollection::GmkCollection() : unknown48(gf::unknown020), unknown50(0), unknown54(0.0f), unknown58(nullptr), unknown68(0.0f), unknown6c(true) {}
 
 constexpr int WILDCARD_UNKNOWN_1 = 1; // Inferred role: wildcard collection pop dist row; original name unknown.
+constexpr int WILDCARD_UNKNOWN_2 = 2; // Inferred role: wildcard collection icon height row; original name unknown.
 
 void GmkCollection::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   m_timeCond.unknown08 = bdat.getValCheck("POP_TIME", id, BDAT_TYPE_UNKNOWN_3);
   m_weatherCond.unknown08 = bdat.getValCheck("popWeather", id, BDAT_TYPE_UNKNOWN_1);
   unknown00 = bdat.getValCheck("nameRadius", id, BDAT_TYPE_UNKNOWN_2);
   unknown02 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
-  f32 popDist = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 popDist = unknown921(WILDCARD_UNKNOWN_1);
   m_distCond.unknown00 = popDist * popDist;
 }
 
@@ -130,9 +133,7 @@ void GmkCollection::createIcon() {
 
 void GmkCollection::disposeGfObjHandle() {
   if (unknown48 != gf::unknown020) {
-    unbindToGameObj(unknown48);
-    gf::GfObjUtil::destroy(unknown48);
-    unknown48 = gf::unknown020;
+    unknown098(unknown48);
   }
 }
 
@@ -188,6 +189,8 @@ void GmkCollection::dispose() {
   AGmkBase::dispose();
 }
 
+bool GmkCollection::BdatInfo::isPopCondMatched(const AGmkBase &gmk) const { return isPopCondMatchedExceptDist() && m_distCond.unknown001(gmk.m_createBaseInfo.m_xform->unknown00); }
+
 GmkType GmkCollection::getGmkType() const { return GMK_TYPE; }
 
 void GmkCollection::create(const CreateInfo &info) {
@@ -201,7 +204,7 @@ void GmkCollection::create(const CreateInfo &info) {
     isTargetable = gf::GfGameFlag::getLocal(1, getGameFlagId()) == 0;
   }
   setTargetable(isTargetable);
-  f32 popDist = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1, BDAT_TYPE_UNKNOWN_8).valueF32;
+  f32 popDist = unknown921(WILDCARD_UNKNOWN_1);
   unknown54 = popDist * popDist;
 }
 
@@ -223,19 +226,16 @@ bool GmkCollection::canPopGobInst() const {
   if (unknown48 != gf::unknown020) {
     return false;
   }
-  const BdatInfo *info = getBdatInfo();
-  if (!info->isPopCondMatchedExceptDist()) {
-    return false;
-  }
-  return DistCond::isMatch(info->m_distCond.unknown00, m_createBaseInfo.m_xform->unknown00);
+  return getBdatInfo()->isPopCondMatched(*this);
 }
 
 bool GmkCollection::canDepopGobInst() const {
   if (unknown48 == gf::unknown020) {
     return false;
   }
+  // Ruling 8: isPopCondMatched written out; `return !getBdatInfo()->isPopCondMatched(*this);` is 41 instructions against 39.
   const BdatInfo *info = getBdatInfo();
-  if (info->isPopCondMatchedExceptDist() && DistCond::isMatch(info->m_distCond.unknown00, m_createBaseInfo.m_xform->unknown00)) {
+  if (info->isPopCondMatchedExceptDist() && info->m_distCond.unknown001(m_createBaseInfo.m_xform->unknown00)) {
     return false;
   }
   return true;
@@ -263,6 +263,25 @@ void GmkCollection::setTargetable(bool isTargetable) {
     }
     unknown58 = &GmkCollection::seqUpdateRepopCounter;
   }
+}
+
+void GmkCollection::validateIconPos() {
+  if (unknown50 == 0) {
+    return;
+  }
+  effect::SendParam param;
+  param.unknown00.unknown011(m_createBaseInfo.m_xform->unknown10);
+  f32 halfHeight = m_createBaseInfo.m_xform->unknown20.y * 0.5f;
+  mm::Vec3 position;
+  mm::Vec3 start = m_createBaseInfo.m_xform->unknown00;
+  start.y += halfHeight;
+  if (!getYSnapPos(position, start, halfHeight + halfHeight)) {
+    position = m_createBaseInfo.m_xform->unknown00;
+  }
+  position.y = position.y + unknown921(WILDCARD_UNKNOWN_2);
+  param.unknown00.unknown025(position);
+  param.unknowna3 = unknown6c && debugIsDispGmkType(getGmkType());
+  fw::EffectManager::get()->setParam(unknown50, &param);
 }
 
 } // namespace gmk

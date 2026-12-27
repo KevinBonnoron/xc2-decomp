@@ -17,6 +17,17 @@ namespace enemy {
 
 StateFieldSquadMember::StateFieldSquadMember() : unknown18(), unknown50(nullptr), unknown60(false), unknown64(0.0f) {}
 
+bool StateFieldSquadMember::isCondMatch(const GfComBehaviorEnemy &behavior) {
+  const gmk::GmkSquadNavi &navi = behavior.m_behaviorEnemyField.m_gmkSquadNavi;
+  bool isMatch = false;
+  if (navi.unknown001()) {
+    if (navi.unknown28 != 0) {
+      isMatch = true;
+    }
+  }
+  return isMatch;
+}
+
 void StateFieldSquadMember::enter(GfComBehaviorEnemy *behavior, ai::State *previous) {
   unknown18.create(TFieldExecCmd<GfComAsm>::CreateInfo(static_cast<GfObj *>(behavior->unknown08)->unknownf8, "C_idle"));
   unknown50 = &StateFieldSquadMember::seqUpdateIdle;

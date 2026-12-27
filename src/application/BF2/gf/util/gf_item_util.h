@@ -9,6 +9,8 @@
 namespace gf {
 
 struct ItemPrice {
+  ItemPrice() { clear(); }
+
   void clear() {
     unknown00 = 0;
     unknown04 = 0;

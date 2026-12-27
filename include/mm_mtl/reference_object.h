@@ -33,5 +33,15 @@ template <typename T> void safeRelease(T *&object) {
   }
 }
 
+// safeRelease as a macro, for members reached through a subscript: after release() the game reads the path to them again.
+// Inferred macro name; macros leave no trace in the binary.
+#define MM_SAFE_RELEASE(object)                                                                                                                                                                        \
+  do {                                                                                                                                                                                                 \
+    if ((object) != nullptr) {                                                                                                                                                                         \
+      (object)->release();                                                                                                                                                                             \
+      (object) = nullptr;                                                                                                                                                                              \
+    }                                                                                                                                                                                                  \
+  } while (false)
+
 } // namespace mtl
 } // namespace mm

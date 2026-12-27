@@ -1,4 +1,5 @@
 #include "ml/scn.h"
+#include "mtl/mem_release.h"
 
 #include "ml/cache_draw.h"
 #include "ml/critical_section.h"
@@ -12,6 +13,7 @@
 #include "ml/scn_pool_obj.h"
 #include "ml/win_view.h"
 #include "ml/win_view_root.h"
+#include "ml/work_control.h"
 #include "ml/work_cpu.h"
 #include "ml/work_root.h"
 #include "ml/work_util.h"
@@ -77,19 +79,10 @@ void Scn::term() {
     WorkCpu::releaseGroupHandle(unknownb4);
     unknownb4 = -1;
   }
-  if (m_scnPoolObj != nullptr) {
-    delete m_scnPoolObj;
-    m_scnPoolObj = nullptr;
-  }
+  MTL_SAFE_DELETE(m_scnPoolObj);
   WorkCpu::runThread(WorkCpu::getRenderCPUID(), thRenderKillTerminate, this, nullptr, nullptr, true, WKCPU_SYNC_UNKNOWN_0);
-  if (m_scnCamMan != nullptr) {
-    delete m_scnCamMan;
-    m_scnCamMan = nullptr;
-  }
-  if (m_scnDebug != nullptr) {
-    delete m_scnDebug;
-    m_scnDebug = nullptr;
-  }
+  MTL_SAFE_DELETE(m_scnCamMan);
+  MTL_SAFE_DELETE(m_scnDebug);
   for (FileResTh **it = unknowncf0.begin(); it != unknowncf0.end(); it++) {
     if (*it != nullptr) {
       (*it)->Release();
@@ -97,14 +90,8 @@ void Scn::term() {
     }
   }
   unknowncf0.clear();
-  if (unknownce0 != nullptr) {
-    delete unknownce0;
-    unknownce0 = nullptr;
-  }
-  if (unknownce8 != nullptr) {
-    delete unknownce8;
-    unknownce8 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknownce0);
+  MTL_SAFE_DELETE(unknownce8);
   if (m_ALLOC_HANDLE.isValid()) {
     mtl::MemManager::erase(m_ALLOC_HANDLE);
     m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
@@ -257,10 +244,7 @@ void Scn::setDeleteRender() {
 
 u32 Scn::thRenderKillTerminate(void *argument, void *userData) {
   Scn *scn = static_cast<Scn *>(argument);
-  if (scn->unknown38 != nullptr) {
-    delete scn->unknown38;
-    scn->unknown38 = nullptr;
-  }
+  MTL_SAFE_DELETE(scn->unknown38);
   return 0;
 }
 
@@ -298,6 +282,44 @@ void Scn::removeRenderCB(IScnRender *render) {
         break;
       }
     }
+  }
+}
+
+void Scn::tail() {
+  while (!unknown4c0.empty()) {
+    unknownb8[unknown4b8] = unknown4c0.pop_front();
+    int i = unknown4b8++;
+    for (int j = i - 1; j >= 0; j--) {
+      if (unknownb8[j].unknown08 > unknownb8[j + 1].unknown08) {
+        unknown001 temp = unknownb8[j];
+        unknownb8[j] = unknownb8[j + 1];
+        unknownb8[j + 1] = temp;
+      }
+    }
+  }
+  while (!unknown8d0.empty()) {
+    for (int i = 0; i < unknown4b8; i++) {
+      if (unknownb8[i].m_iScnRender == unknown8d0.front().m_iScnRender) {
+        for (int j = i; j < unknown4b8 - 1; j++) {
+          unknownb8[j] = unknownb8[j + 1];
+        }
+        unknown4b8--;
+        break;
+      }
+    }
+    unknown8d0.pop_front();
+  }
+  m_scnPoolObj->tail();
+  if (unknown38 != nullptr) {
+    unknown38->tail();
+  }
+  unknownb0 = false;
+  if (unknown38 != nullptr) {
+    f32 speed = 0.0f;
+    if (WorkControl::s_nPauseNum == 0 && WorkControl::s_nSysPauseNum == 0) {
+      speed = unknowndf8 ? 0.0f : 1.0f;
+    }
+    unknown38->setGlbSpd(speed);
   }
 }
 

@@ -5,6 +5,7 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/rtti.h"
 #include "types.h"
 
 namespace fw {
@@ -123,6 +124,9 @@ public:
   void setColor(const char *name);
   void setTextFacePattern(const char *name);
   virtual void update(const fw::UpdateInfo &info);
+
+  // Inferred helper: the plugin as one of its classes, null without a plugin or for another class; original name unknown.
+  template <typename T> T *unknown009() const { return unknown18 != nullptr ? mm::mtl::dynamicCast<T>(unknown18) : nullptr; }
 
   ui::UIObjectPlugin *unknown18;            // Inferred role: plugin; original member name unknown.
   u32 unknown20;                            // Inferred role: flags; original member name unknown.

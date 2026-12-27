@@ -3,6 +3,7 @@
 
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_dec_shader.h"
+#include "grlib/cglib_shader.h"
 #include "types.h"
 
 namespace mm {
@@ -25,6 +26,8 @@ public:
   void shaderSetup(DrResFetch *fetch);
   void setShaderGlobalIBLIndexVS(DrMan *man, const mm::Mat44 &matrix, u8 *buffer, u32 index);
   void lgtRelease();
+  // Inferred role: current shader, as DrShdDataObj::unknown001 (their common base is grlib's); original name unknown.
+  grlib::CGLibShader *unknown001() const { return unknown38 + unknown58; }
 
   grlib::CGLibDblUniformBlock unknown68[4]; // Inferred role: uniform blocks; original member name unknown.
   u64 unknown148;                           // Inferred role: global ibl index; original member name unknown.

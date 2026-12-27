@@ -37,9 +37,7 @@ struct GF_OBJ_HANDLE;
 struct ContactLess {
   explicit ContactLess(const mm::Vec3 *direction) : unknown00(direction) {}
 
-  bool operator()(const fw::ContactInfo &a, const fw::ContactInfo &b) const {
-    return unknown00->x * a.position.x + unknown00->y * a.position.y + unknown00->z * a.position.z < unknown00->x * b.position.x + unknown00->y * b.position.y + unknown00->z * b.position.z;
-  }
+  bool operator()(const fw::ContactInfo &a, const fw::ContactInfo &b) const { return unknown00->unknown005(a.position) < unknown00->unknown005(b.position); }
 
   const mm::Vec3 *unknown00; // Inferred role: direction the hits are ordered along; original member name unknown.
 };
@@ -153,7 +151,7 @@ public:
   // Layout evidence: StateUtilField::isWallAdsorption fills it and passes it to searchHorizon, whose accesses are the
   // offsets below.
   struct HorizonPacket {
-    HorizonPacket() : unknown24(0.0f), unknown34(0), unknown38(nullptr) {}
+    HorizonPacket() : unknown10(mm::Vec3::zero), unknown20(0.0f), unknown24(0.0f), unknown34(0), unknown38(nullptr) {}
 
     u32 unknown00; // Inferred role: requested searches (bits 4, 5 and 6); original member name unknown.
     u8 _04[0x10 - 0x04];
@@ -213,6 +211,8 @@ public:
     VerticalData *unknown30; // Inferred role: result; original member name unknown.
   };
 
+  // Inferred role: the ground info of the last check, null when no ground was found; original name unknown.
+  const GroundInfo *unknown007() const;
   static void searchVertical(const mm::Vec3 &position, VerticalPacket *packet);
   static void searchHorizon(const mm::Vec3 &position, HorizonPacket *packet);
   void check(const fw::Transform &transform, fw::ParamAdapter param);
@@ -252,9 +252,14 @@ public:
   unknown006 unknown150;       // Inferred role: horizontal wall info; original member name unknown.
   GroundInfo m_groundInfo;     // Inferred role: climb end ground; original member name unknown.
   unknown003 unknown260;       // Inferred role: descend wall info; original member name unknown.
-  f32 unknown290;              // Inferred role: unknown scale; original member name unknown.
+  // Inferred role: sets unknown290; original name unknown.
+  void unknown021(f32 scale) { unknown290 = scale; }
+
+  f32 unknown290; // Inferred role: unknown scale; original member name unknown.
   u8 _294[0x2a0 - 0x294];
 };
+
+inline const EnviromentSensor::GroundInfo *EnviromentSensor::unknown007() const { return unknown24_0 ? &m_verticalData : nullptr; }
 
 static_assert(sizeof(EnviromentSensor::GroundInfo) == 0x70, "");
 static_assert(offsetof(EnviromentSensor::GroundInfo, m_GF_OBJ_HANDLE) == 0x38, "");
@@ -318,7 +323,16 @@ public:
     GfComEnvSensor *m_comEnvSensor; // Inferred role: owner; original member name unknown.
   };
 
+  // Layout from the stores of createComponent (0x710058e1cc) before setup: three words and a byte.
+  struct SetupInfo {
+    u32 unknown00;  // Role and original member name unknown.
+    u32 unknown04;  // Role and original member name unknown.
+    u32 unknown08;  // Role and original member name unknown.
+    bool unknown0c; // Role and original member name unknown.
+  };
+
   GfComEnvSensor();
+  void setup(const SetupInfo &info);
   bool recieveMessage(fw::MessageObject *sender, fw::Message &message) override;
   void procMsgActivateComponentDebugWindow(fw::MessageObject *sender, MsgDebugActivateComponentWindow &message);
   ~GfComEnvSensor() override;
@@ -359,5 +373,9 @@ static_assert(offsetof(GfComEnvSensor, unknown360) == 0x360, "");
 static_assert(offsetof(GfComEnvSensor, unknown368) == 0x368, "");
 static_assert(offsetof(GfComEnvSensor, m_envListener) == 0x370, "");
 static_assert(sizeof(GfComEnvSensor) == 0x380, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown04) == 0x04, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown08) == 0x08, "");
+static_assert(offsetof(GfComEnvSensor::SetupInfo, unknown0c) == 0x0c, "");
+static_assert(sizeof(GfComEnvSensor::SetupInfo) == 0x10, "");
 
 } // namespace gf

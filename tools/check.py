@@ -1133,6 +1133,29 @@ def dependency_key(paths, extra):
 
 # How long the objects an edit made obsolete stay in the cache: a run that started before the edit may still read them.
 STALE_OBJECT_SECONDS = 3600
+# Objects and depfiles no run has used for this long are deleted at the start of a run. The name of an object holds its
+# checkout's root, so the objects of a removed worktree are never reused; without this they piled up (14 GB, 350,000
+# files after one night of agent worktrees) and every compile globbed the whole directory.
+UNUSED_OBJECT_SECONDS = 24 * 3600
+OBJ_DIR = os.path.join(CACHE_DIR, "obj")
+
+
+def prune_unused_objects():
+    cutoff = time.time() - UNUSED_OBJECT_SECONDS
+
+    def prune(entry):
+        with contextlib.suppress(OSError):
+            if entry.stat().st_mtime < cutoff:
+                os.remove(entry.path)
+
+    with contextlib.suppress(OSError):
+        for entry in os.scandir(OBJ_DIR):
+            if not entry.is_dir():
+                prune(entry)  # flat layout of older versions of this script
+                continue
+            with contextlib.suppress(OSError):
+                for inner in os.scandir(entry.path):
+                    prune(inner)
 
 
 def remove_stale_objects(base, keep):
@@ -1161,11 +1184,15 @@ def compile_source(source, tmp, extra=()):
     run that holds its path keeps reading the same bytes while other runs share the cache; clang writes to names of
     its own and the finished files are renamed into place. The depfile (base.d) only says which files to digest."""
     name = hashlib.sha1("\0".join([ROOT, os.path.relpath(source, ROOT), *extra]).encode()).hexdigest()
-    base = os.path.join(CACHE_DIR, "obj", name)
+    base = os.path.join(OBJ_DIR, name[:2], name)
     deps_file = base + ".d"
     paths = dependency_paths(deps_file, extra)
     key = paths and dependency_key(paths, extra)
     if key and os.path.exists(f"{base}.{key}.o"):
+        # The modification time records the last use, which prune_unused_objects reads.
+        for used in (f"{base}.{key}.o", deps_file):
+            with contextlib.suppress(OSError):
+                os.utime(used)
         return f"{base}.{key}.o", None
     os.makedirs(os.path.dirname(base), exist_ok=True)
     partial = unique_name(base)
@@ -1669,6 +1696,7 @@ def main():
     strict_data = "--strict-data" in args
     write_baseline = "--write-data-baseline" in args
     args = [a for a in args if a not in ("--readme", "-v", "--verbose", "--strict-data", "--write-data-baseline")]
+    prune_unused_objects()
     if "--compile" in args:
         if args != ["--compile"] or readme or verbose or strict_data or write_baseline:
             sys.exit("usage: check --compile")

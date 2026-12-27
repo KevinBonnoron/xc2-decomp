@@ -1,6 +1,11 @@
 #include "gmk/gmk_squad.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
+#include "fw/fw_transform.h"
+#include "gf/object/gf_obj_acc.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+
 #include "framework/memory/framework_memory.h"
 #include "gmk/gmk_set.h"
 #include "ml/rand.h"
@@ -154,6 +159,89 @@ bool GmkSquadNavi::isArrived(const mm::Vec3 &position) const {
   f32 z = naviPosition.z - position.z;
   f32 distSq = x * x + z * z;
   return !(m_createInfo.unknown10 * m_createInfo.unknown10 < distSq);
+}
+
+bool GmkSquad::updatePosRotY(bool isImmediate) {
+  if (!isValid()) {
+    return false;
+  }
+  if (unknown88.empty()) {
+    return false;
+  }
+  mm::Vec3 position;
+  mm::Mat44 matrix;
+  mm::Vec3 previous;
+  {
+    gf::GfObjAcc acc(unknown88.begin().get()->m_createInfo.unknown08);
+    if (!acc.isValidTransform()) {
+      return false;
+    }
+    const fw::Transform &transform = acc.getWorldTransform();
+    position = transform.unknown00;
+    mm::quatToMatrix(matrix, transform.unknown10);
+    matrix.setTrans(position);
+    previous = unknowna0[0];
+    unknowna0[0] = position;
+  }
+  const mm::Vec3 delta = position - previous;
+  mm::Vec3 forward(matrix.rows[2][0], matrix.rows[2][1], matrix.rows[2][2]);
+  if (forward.unknown003()) {
+    return false;
+  }
+  forward.unknown001();
+  unknownc8[0] = atan2f(forward.x, forward.z);
+  const GmkSquadLeader *leader = unknown003();
+  switch (leader->getData()->unknown00) {
+  case 1:
+    if (isImmediate) {
+      for (u32 i = 1; i < unknown70; i++) {
+        const IGmkList *list = leader->getBindedSquadMemberList();
+        if (list != nullptr) {
+          u32 memberIndex = leader->getData()->unknown08 + i - 1;
+          if (list->getInstNum() > memberIndex) {
+            const AGmkBase *inst = list->getInst(memberIndex);
+            if (inst != nullptr) {
+              const GmkSquadMember::Data *member = static_cast<const GmkSquadMember::Data *>(inst->m_createInfo.unknown08);
+              unknowna0[i] = matrix.unknown023(mm::Vec3(unknown2c * member->unknown00, unknown2c * member->unknown04, unknown2c * member->unknown08));
+              unknownc8[i] = mm::unknown003(member->unknown0c + unknownc8[0]);
+            }
+          }
+        }
+      }
+    } else {
+      for (mm::mtl::IntrusiveList<GmkSquadNavi>::iterator it = unknown88.begin(); it != unknown88.end(); ++it) {
+        GmkSquadNavi *navi = it.get();
+        if (navi->unknown001() && navi->unknown28 != 0) {
+          int index = navi->unknown28;
+          const IGmkList *list = leader->getBindedSquadMemberList();
+          if (list != nullptr) {
+            u32 memberIndex = index + leader->getData()->unknown08 - 1;
+            if (list->getInstNum() > memberIndex) {
+              const AGmkBase *inst = list->getInst(memberIndex);
+              if (inst != nullptr) {
+                const GmkSquadMember::Data *member = static_cast<const GmkSquadMember::Data *>(inst->m_createInfo.unknown08);
+                unknowna0[index] = matrix.unknown023(mm::Vec3(unknown2c * member->unknown00, unknown2c * member->unknown04, unknown2c * member->unknown08));
+                unknownc8[index] = mm::unknown003(member->unknown0c + unknownc8[0]);
+              }
+            }
+          }
+        }
+      }
+    }
+    break;
+  case 2:
+    if (isImmediate) {
+      for (u32 i = 1; i < unknown70; i++) {
+        updateMemberPosRotY_MemberDef_Circle(i);
+      }
+    } else {
+      for (u32 i = 1; i < unknown70; i++) {
+        unknowna0[i] += delta;
+      }
+    }
+    break;
+  }
+  return true;
 }
 
 void GmkSquad::updateMemberPosRotY_MemberDef_Circle(u32 index) {

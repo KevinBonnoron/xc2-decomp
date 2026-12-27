@@ -70,7 +70,8 @@ public:
   GfMenuItemList *unknown38;         // Inferred role: items; original member name unknown.
   ui::UISelectObjList *unknown40;    // Inferred role: item objects; original member name unknown.
   GfMenuCallContext *unknown48;      // Inferred role: call context; original member name unknown.
-  u8 _50[0x58 - 0x50];
+  u32 unknown50;                     // Inferred role: set to 4 when an orb is removed from a slot; original member name unknown.
+  u8 _54[0x58 - 0x54];
   GfMenuCallContext *unknown58; // Inferred role: call context; original member name unknown.
   u32 unknown60;                // Role and original member name unknown, cleared by the constructor.
   u8 _64[0x68 - 0x64];

@@ -20,6 +20,15 @@ constexpr u64 STACK_ALIGNMENT_SIZE = 0x1000;
 
 } // namespace
 
+Thread::Thread() : unknown208() {
+  unknown00 = false;
+  unknown01 = false;
+  unknown02 = false;
+  unknown03 = false;
+  unknown08 = nullptr;
+  unknown10 = 0;
+}
+
 Thread::Param::Param() : unknown00(nullptr), unknown08(0), unknown0c(-1), unknown10(nn::os::GetThreadAvailableCoreMask()), unknown18(nullptr), unknown20(0), unknown28(0.0f) {}
 
 Thread::~Thread() {}
@@ -27,14 +36,14 @@ Thread::~Thread() {}
 void Thread::ThreadEntryProc(void *argument) {
   Thread *thread = static_cast<Thread *>(argument);
   thread->unknown01 = true;
-  thread->unknown210(thread->unknown208, thread->unknown218);
+  thread->unknown208.unknown08(thread->unknown208.unknown00, thread->unknown208.unknown10);
   thread->unknown01 = false;
 }
 
 Result Thread::CreateThreadImpl(void *argument, void (*function)(void *, void *), const Param &param) {
-  unknown218 = param.unknown00;
-  unknown208 = argument;
-  unknown210 = function;
+  unknown208.unknown10 = param.unknown00;
+  unknown208.unknown00 = argument;
+  unknown208.unknown08 = function;
   nn::os::InitializeEvent(&unknown20, false, nn::os::EventClearMode_AutoClear);
   unknown02 = false;
   unknown03 = false;

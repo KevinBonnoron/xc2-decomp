@@ -67,6 +67,9 @@ enum CV_RESULT {
   CV_RESULT_UNKNOWN_1 = 1, // Inferred role: waiting to play; original name unknown.
   CV_RESULT_UNKNOWN_2 = 2, // Inferred role: voice result play; original name unknown.
   CV_RESULT_UNKNOWN_3 = 3, // Inferred role: finished; original name unknown.
+  CV_RESULT_UNKNOWN_4 = 4, // Role and original name unknown.
+  CV_RESULT_UNKNOWN_5 = 5, // Role and original name unknown.
+  CV_RESULT_UNKNOWN_6 = 6, // Inferred role: failed to play; original name unknown.
 };
 
 struct GfVoiceName {
@@ -100,6 +103,8 @@ public:
 
   // Inferred role: voice play result log entry; original type name unknown.
   struct unknown001 {
+    unknown001(GF_OBJ_HANDLE *handle, u32 type, u32 id, GAME_VOICE_HANDLE *voice, CV_RESULT result)
+        : unknown00(handle), unknown08(type), unknown0c(id), m_GAME_VOICE_HANDLE(voice), unknown18(result) {}
     GF_OBJ_HANDLE *unknown00;               // Inferred role: object handle; original member name unknown.
     u32 unknown08;                          // Inferred role: object type; original member name unknown.
     u32 unknown0c;                          // Inferred role: object id; original member name unknown.
@@ -110,6 +115,7 @@ public:
   GfGameVoice(const GfSetupParam &param);
   ~GfGameVoice();
   static void build(const GfSetupParam &param);
+  static void addResult(const ParamObj &object, GAME_VOICE_HANDLE *voice, CV_RESULT result);
   static void destroy();
   void initialize(const GfSetupParam &param);
   void finalize();

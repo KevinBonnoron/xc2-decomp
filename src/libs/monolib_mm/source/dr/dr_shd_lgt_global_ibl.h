@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_math/mm_mat44.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/list.h"
 #include "types.h"
@@ -20,6 +21,7 @@ namespace ml {
 
 class DrLightObjGlobalIBL;
 class DrMan;
+class DrRequetIBL;
 class DrShdLgtMan;
 class DrShdLgtObj;
 
@@ -32,10 +34,22 @@ public:
   // Inferred layout of an IBL slot; the original type name is unknown. Evidence: DrShdLgtGlobalIBL::updateView and
   // removeObj index the state bytes with (unknown08 + 2) % 3 and pass m_drLightObjGlobalIBL to DrPixlPostObjCubeMapMultiIBL::cancelIBL.
   struct unknown002 {
-    s32 unknown00;                              // Inferred role: sh matrix index; original member name unknown.
+    unknown002() : unknown04(), unknown08(0), m_drLightObjGlobalIBL(nullptr) {}
+
+    u32 unknown00;                              // Inferred role: sh matrix index; original member name unknown.
     u8 unknown04[3];                            // Inferred role: request states; original member name unknown.
     u32 unknown08;                              // Inferred role: current request state index; original member name unknown.
     DrLightObjGlobalIBL *m_drLightObjGlobalIBL; // Inferred role: light object; original member name unknown.
+
+    // Inferred role: resets the request states and sets the light object of the slot (nullptr frees it); original name unknown. Evidence: updateView stores the three states (2, 1, 0 in
+    // this order), `unknown08` and the object the same way in the free loop, the unlinked light loop and the loop that fills a free slot with a candidate.
+    void unknown004(DrLightObjGlobalIBL *obj) {
+      unknown04[2] = 0;
+      unknown04[1] = 0;
+      unknown04[0] = 0;
+      unknown08 = 0;
+      m_drLightObjGlobalIBL = obj;
+    }
   };
 
   // Inferred layout of the per view data; the original type name is unknown. Evidence: the constructor stores the
@@ -43,7 +57,7 @@ public:
   // 0x1f40 per view, and updateView asserts "size() < capacity()" (fixed_vector.h) while filling 128 pointers at 0x1b40.
   struct unknown001 {
     mm::mtl::List<DrLightObjGlobalIBL *> unknown00;               // Inferred role: light objects; original member name unknown.
-    unknown002 unknown40[32];                                     // Inferred role: slots; original member name unknown.
+    mm::mtl::FixedArray<unknown002, 32> unknown40;                // Inferred role: slots; original member name unknown.
     mm::Mat44 unknown340[0x60];                                   // Inferred role: sh matrices; original member name unknown.
     mm::mtl::FixedVector<DrLightObjGlobalIBL *, 128> unknown1b40; // Inferred role: sorted light objects; original member name unknown.
     u32 unknown1f48[64];                                          // Inferred role: index of each sorted light object for the shader parameters (renderDirect); original member name unknown.
@@ -71,6 +85,10 @@ public:
   void updateView(int viewNum);
   void updateUniformBlock(int viewNum);
   void updateUniformBlockImpl(int viewNum);
+  void debugRender2D(int viewNum);
+  bool findSlotByPosition(const mm::Vec3 &position, u32 &index, f32 *shMatrices, mm::Mat44 &world, mm::Vec3 &center) const;
+  DrRequetIBL unknown006(unknown002 &slot, int viewNum);
+  void updateUB_IBLPos_WS(u8 *work, int viewNum);
   void render(DrShdLgtMan *man);
   void renderGlobalIBL(DrShdLgtMan *man);
   void renderIndexTable();

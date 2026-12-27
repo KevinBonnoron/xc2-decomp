@@ -23,6 +23,7 @@ class DrCalcViewWork;
 class DrResMdoAlpTbl;
 struct unknown504;
 struct MdoWrkMatRes;
+struct MdsMdlInfoHeader;
 
 // Inferred layout of the low map resource header (game symbol MdsSeamLowMapHead, members unknown); offsets are relative to the header.
 struct MdsSeamLowMapHead {
@@ -34,6 +35,8 @@ struct MdsSeamLowMapHead {
   u32 unknown18; // Inferred role: vertex data offset; original member name unknown.
   u32 unknown1c; // Inferred role: texture data offset; original member name unknown.
   u32 unknown20; // Inferred role: shader data offset; original member name unknown.
+  u8 _24[0x2c - 0x24];
+  u32 unknown2c; // Inferred role: alpha table entry count, 0 for the model count of the material work; original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamLowMapHead, unknown08) == 0x08, "");
@@ -68,6 +71,8 @@ public:
   void setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformArray *uniforms, mtl::ALLOC_HANDLE handle, const MdsSeamLowMapHead *head, const MdsSeamLowData *data, u32 max);
   bool update(DrCalcViewWork *view, const mm::Vec3 &position, const u32 *hideBits, bool isOpen);
   bool updateRenderList(DrCalcViewWork *view, DrCalcClipMan *clip, const DrResBitTbl &bits, const u32 *baseBits, const DrResMdoAlpTbl *alpha);
+  void callRenderListLowMap(const MdsMdlInfoHeader *info, u32 offset, int index, bool isFade);
+  void stockRenderListLowMap(int base, u32 kind, u32 offset, int index, bool isAlpha);
 
   static f32 SEAM_LOWEMAP_READ_CHECK;
 
@@ -77,22 +82,26 @@ public:
   DrResMdoSeamMemObj *m_drResMdoSeamMemObj;     // Inferred role: memory object; original member name unknown.
   unknown504 *unknown38;                        // Inferred role: render entries; original member name unknown.
   DrResMdoAlpTbl *m_drResMdoAlpTbl;             // Inferred role: alpha table; original member name unknown.
-  u8 _48[0x58 - 0x48];
-  unknown504 **unknown58; // Inferred role: first alpha render entries per material and kind; original member name unknown.
-  u8 _60[0x78 - 0x60];
-  s32 *unknown78; // Inferred role: alpha render entry num per kind; original member name unknown.
-  u8 _80[0x88 - 0x80];
-  void *unknown88; // Inferred role: allocated buffer; original member name unknown.
-  u32 *unknown90;  // Inferred role: material update bit table passed to the material callbacks, animation and uniform block updates by updateLowMapRenderList (0x7100824f44); original member name
-                   // unknown.
-  u8 _98[0x9c - 0x98];
-  u32 unknown9c; // Inferred role: state flags; original member name unknown.
-  u32 unknowna0; // Inferred role: low map index; original member name unknown.
-  u32 unknowna4; // Inferred role: unknown, cleared by the constructor; original member name unknown.
-  u32 unknowna8; // Inferred role: unknown, cleared by the constructor; original member name unknown.
-  u32 unknownac; // Inferred role: unknown, cleared by the constructor; original member name unknown.
-  s32 unknownb0; // Inferred role: memory size; original member name unknown.
-  u32 unknownb4; // Inferred role: unknown, cleared by the constructor; original member name unknown.
+  unknown504 **unknown48;                       // Inferred role: first render entries per material and render type; original member name unknown.
+  unknown504 **unknown50;                       // Inferred role: last render entries per material and render type; original member name unknown.
+  unknown504 **unknown58;                       // Inferred role: first alpha render entries per material and kind; original member name unknown.
+  unknown504 **unknown60;                       // Inferred role: last alpha render entries per material and kind; original member name unknown.
+  s32 *unknown68;                               // Inferred role: render entry num per render type; original member name unknown.
+  s32 *unknown70;                               // Inferred role: counts per render type, allocated by setupWork; original member name unknown.
+  s32 *unknown78;                               // Inferred role: alpha render entry num per kind; original member name unknown.
+  s32 *unknown80;                               // Inferred role: counts per kind, allocated by setupWork; original member name unknown.
+  void *unknown88;                              // Inferred role: allocated buffer; original member name unknown.
+  u32 *unknown90; // Inferred role: material update bit table passed to the material callbacks, animation and uniform block updates by updateLowMapRenderList (0x7100824f44); original member name
+                  // unknown.
+  s32 unknown98;  // Inferred role: size of the cleared tail of the buffer; original member name unknown.
+  u32 unknown9c;  // Inferred role: state flags; original member name unknown.
+  u32 unknowna0;  // Inferred role: low map index; original member name unknown.
+  s32 unknowna4;  // Inferred role: number of render entries; original member name unknown.
+  u32 unknowna8;  // Inferred role: unknown, cleared by the constructor; original member name unknown.
+  u32 unknownac;  // Inferred role: passes of the render entries; original member name unknown.
+  s32 unknownb0;  // Inferred role: memory size; original member name unknown.
+  u16 unknownb4;  // Inferred role: unknown, cleared by the constructor; original member name unknown.
+  u16 unknownb6;  // Inferred role: unknown, cleared by setupWork; original member name unknown.
 };
 
 static_assert(offsetof(DrResMdoSeamWrkLow, m_mdsSeamLowMapHead) == 0x18, "");

@@ -1,3 +1,4 @@
+#include <new>
 #include <stddef.h>
 
 #include "ssd/ssd_allocator.h"
@@ -6,6 +7,7 @@
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_file_stream.h"
 #include "ssd/ssd_io_stream.h"
+#include "ssd/ssd_wave_info.h"
 #include "types.h"
 
 namespace ssd {
@@ -44,9 +46,7 @@ Result MediaContentsHeader::CheckFileType(IoStreamBase *stream, MediaFileType *f
   return static_cast<Result>(0);
 }
 
-AudioFileBase::AudioFileBase()
-    : m_ioStreamBase(nullptr), unknown10(nullptr), unknown18(false), unknown19(false), unknown1a(false), unknown1b(false), unknown1c(0), unknown20(0), unknown24(0), unknown28(0), unknown2c(48000.0f),
-      unknown30(0), unknown34(0), unknown35(0), unknown38(0), unknown3c(0), unknown40(0), unknown44(0), unknown48(0), unknown4c(0), unknown4e(0), unknown50(false) {}
+AudioFileBase::AudioFileBase() : m_ioStreamBase(nullptr), unknown10(nullptr), unknown18(false), unknown19(false), unknown1a(false), unknown1b(false) {}
 
 AudioFileBase::~AudioFileBase() { DeleteReadBuffer(); }
 
@@ -59,6 +59,64 @@ Result AudioFileBase::OpenFileBase(AudioFileBase **file, const TextRef &name) {
   Result result = OpenFileBase(file, stream);
   (*file)->unknown1a = true;
   return result;
+}
+
+Result AudioFileBase::OpenFileBase(AudioFileBase **file, IoStreamBase *stream) {
+  MediaFileType fileType = MEDIA_FILE_TYPE_UNKNOWN_1;
+  MediaContentsHeader::CheckFileType(stream, &fileType);
+  AudioFileBase *base = CreateFileBase(fileType, nullptr);
+  if (file == nullptr) {
+    return static_cast<Result>(-1);
+  }
+  base->Open(stream);
+  Allocator::Block *block = SoundMemory::allocator_->NewBufferImpl(0x800, 1, 16);
+  void *buffer = block != nullptr ? block->unknown08 : nullptr;
+  base->unknown10 = buffer;
+  base->PreLoad();
+  base->unknown10 = nullptr;
+  Allocator *allocator = SoundMemory::allocator_;
+  allocator->DeleteBufferImpl(allocator->GetMemoryBlock(buffer));
+  base->unknown1a = false;
+  *file = base;
+  return static_cast<Result>(0);
+}
+
+AudioFileBase *AudioFileBase::CreateFileBase(MediaFileType fileType, u8 *data) {
+  AudioFileBase *file;
+  bool allocated;
+  if (data != nullptr) {
+    allocated = false;
+    switch (fileType) {
+    case MEDIA_FILE_TYPE_UNKNOWN_1:
+      file = new (data) AudioFileAiff;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_2:
+      file = new (data) AudioFileWave;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_3:
+      file = new (data) AudioFileSadf;
+      break;
+    default:
+      return nullptr;
+    }
+  } else {
+    allocated = true;
+    switch (fileType) {
+    case MEDIA_FILE_TYPE_UNKNOWN_1:
+      file = new AudioFileAiff;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_2:
+      file = new AudioFileWave;
+      break;
+    case MEDIA_FILE_TYPE_UNKNOWN_3:
+      file = new AudioFileSadf;
+      break;
+    default:
+      return nullptr;
+    }
+  }
+  file->unknown19 = allocated;
+  return file;
 }
 
 Result AudioFileBase::NewFileBase(AudioFileBase **file, const TextRef &name, MediaFileType fileType) {
@@ -145,23 +203,23 @@ void AudioFileBase::NewReadBuffer(size_t size) {
 }
 
 int AudioFileBase::ReadBySamples(s16 *buffer, int count) {
-  u64 size = static_cast<u64>(unknown40) * count;
+  u64 size = static_cast<u64>(unknown34.unknown0c) * count;
   m_ioStreamBase->Read(size, buffer, nullptr);
   return 0;
 }
 
 int AudioFileBase::ReadBySamples(s16 *buffer, int count, int offset) {
-  u64 size = static_cast<u64>(unknown40) * count;
-  // Ruling 2: the named position places the unknown20 load at +0x18, before the stream and vtable slot loads;
+  u64 size = static_cast<u64>(unknown34.unknown0c) * count;
+  // Ruling 2: the named position places the dataInfo_.unknown04 load at +0x18, before the stream and vtable slot loads;
   // inlined into the Seek call it moves after them and the function stops matching.
-  u64 position = static_cast<u64>(unknown40) * offset + unknown20;
+  u64 position = static_cast<u64>(unknown34.unknown0c) * offset + dataInfo_.unknown04;
   m_ioStreamBase->Seek(IoStreamBase::SEEK_MODE_BEGIN, position, nullptr);
   m_ioStreamBase->Read(size, buffer, nullptr);
   return 0;
 }
 
 int AudioFileBase::WriteBySamples(const s16 *buffer, int count) {
-  u64 size = static_cast<u64>(unknown40) * count;
+  u64 size = static_cast<u64>(unknown34.unknown0c) * count;
   m_ioStreamBase->Write(size, buffer, nullptr);
   return 0;
 }

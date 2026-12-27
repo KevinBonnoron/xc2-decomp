@@ -1,4 +1,5 @@
 #include "dr/dr_shd_data_list.h"
+#include "mtl/mem_release.h"
 
 #include <math.h>
 #include <new>
@@ -52,10 +53,7 @@ DrShdDataList::~DrShdDataList() {
     m_fetchShader[i].clearWork();
   }
   unknown9a8.unknown001();
-  if (unknown618 != nullptr) {
-    delete unknown618;
-    unknown618 = nullptr;
-  }
+  MTL_SAFE_DELETE(unknown618);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -67,6 +65,65 @@ DrShdDataList::~DrShdDataList() {
 inline const grlib::CGLibShdListBase<DrShdDataObj>::unknown003 *getShaderGroup(grlib::CGLibShdListBase<DrShdDataObj> *list, u32 group) {
   typedef grlib::CGLibShdListBase<DrShdDataObj> ShaderList;
   return reinterpret_cast<const ShaderList::unknown003 *>(static_cast<const u8 *>(list->unknown08) + static_cast<const ShaderList::unknown001 *>(list->unknown08)->unknown10) + group;
+}
+
+// Vertex and index data of createWork (rodata 0x7100f84330).
+// Inferred role: one vertex of the effect geometry, a position in the plane and a colour; original name unknown.
+struct unknown001 {
+  f32 unknown00;
+  f32 unknown04;
+  u8 unknown08[4];
+};
+// Inferred role: a full screen quad, positions; original name unknown.
+static const f32 unknown300[] = {-1.0f, -1.0f, 0.5f, 1.0f, -1.0f, 0.5f, 1.0f, 1.0f, 0.5f, -1.0f, 1.0f, 0.5f};
+// Inferred role: a full screen quad, positions and texture coordinates; original name unknown.
+static const f32 unknown301[] = {-1.0f, -1.0f, 0.5f, 0.0f, 1.0f, 1.0f, -1.0f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, -1.0f, 1.0f, 0.5f, 0.0f, 0.0f};
+// Inferred role: a full screen triangle, positions; original name unknown.
+static const f32 unknown302[] = {-1.0f, -1.0f, 0.5f, 3.0f, -1.0f, 0.5f, -1.0f, 3.0f, 0.5f};
+// Inferred role: a full screen triangle, positions and texture coordinates; original name unknown.
+static const f32 unknown303[] = {-1.0f, -1.0f, 0.5f, 0.0f, 1.0f, 3.0f, -1.0f, 0.5f, 2.0f, 1.0f, -1.0f, 3.0f, 0.5f, 0.0f, -1.0f};
+// Inferred role: the eight corners of a box; original name unknown.
+static const f32 unknown304[] = {-1.0f, -1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1.0f, 1.0f, 1.0f};
+// Inferred role: a square which fades out from its centre; original name unknown.
+static const unknown001 unknown305[] = {
+    {0.0f, 0.0f, {255, 255, 255, 204}}, {0.0f, 1.0f, {255, 255, 255, 0}}, {1.0f, 0.0f, {255, 255, 255, 0}}, {0.0f, -1.0f, {255, 255, 255, 0}}, {-1.0f, 0.0f, {255, 255, 255, 0}}};
+// Inferred role: a quad for the depth check, positions; original name unknown.
+static const f32 unknown306[] = {-1.0f, -1.0f, 0.5f, 1.0f, -1.0f, 0.5f, 1.0f, 1.0f, 0.5f, -1.0f, 1.0f, 0.5f};
+// Inferred role: a square in the xz plane; original name unknown.
+static const f32 unknown307[] = {-1.0f, 0.0f, -1.0f, 1.0f, 0.0f, -1.0f, 1.0f, 0.0f, 1.0f, -1.0f, 0.0f, 1.0f};
+// Inferred role: indices of a quad; original name unknown.
+static const u8 unknown308[] = {0, 1, 2, 3};
+// Inferred role: indices of a triangle; original name unknown.
+static const u8 unknown309[] = {0, 1, 2};
+// Inferred role: indices of the six faces of a box; original name unknown.
+static const u8 unknown310[] = {3, 2, 1, 0, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 4, 7, 3, 0, 1, 2, 6, 5};
+// Inferred role: indices of the fading square; original name unknown.
+static const u8 unknown311[] = {0, 1, 2, 3, 4, 1};
+
+// ml::DrShdDataList::createWork() 0x710089af7c.
+void DrShdDataList::createWork() {
+  for (int i = 0; i < 91; i++) {
+    m_fetchShader[i].setDefVertexParam(i);
+  }
+  unknown638[0].createCopyVertexBuff(unknown300, sizeof(unknown300), 0xc);
+  unknown638[1].createCopyVertexBuff(unknown301, sizeof(unknown301), 0x14);
+  unknown638[2].createCopyVertexBuff(unknown302, sizeof(unknown302), 0xc);
+  unknown638[3].createCopyVertexBuff(unknown303, sizeof(unknown303), 0x14);
+  unknown638[4].createCopyVertexBuff(unknown304, sizeof(unknown304), 0xc);
+  unknown638[9].createCopyVertexBuff(unknown305, sizeof(unknown305), 0xc);
+  unknown638[10].createCopyVertexBuff(unknown306, sizeof(unknown306), 0xc);
+  unknown638[11].createCopyVertexBuff(unknown307, sizeof(unknown307), 0xc);
+  unknown818[0].createCopyIndexBuff(unknown308, sizeof(unknown308), GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown818[1].createCopyIndexBuff(unknown309, sizeof(unknown309), GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U8);
+  unknown818[2].createCopyIndexBuff(unknown310, sizeof(unknown310), GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown818[7].createCopyIndexBuff(unknown311, sizeof(unknown311), GRL_PRIMITIVE_UNKNOWN_6, GRL_INDEX_FORMAT_U8);
+  unknown958.createWorkBuff(0x5dc00);
+  unknown980.createWorkBuff(0x5dc00);
+  createSphere(m_drMan);
+  createSpot(m_drMan);
+  createCylinder(m_drMan);
+  createRainDropGeometry(m_drMan);
+  createAlphaTestBlock();
 }
 
 // ml::DrShdDataList::createShader() 0x710089b13c.
@@ -122,10 +179,7 @@ void DrShdDataList::createShader() {
 void DrShdDataList::releaseShader() {
   if (unknown10 != nullptr) {
     unknown618->release();
-    if (unknown10 != nullptr) {
-      mtl::MemManager::deallocate(unknown10, 0, false);
-      unknown10 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown10);
   }
   if (m_fileResTh != nullptr) {
     m_fileResTh->Release();
@@ -222,6 +276,174 @@ grlib::CGLibOneUniformBlock *DrShdDataList::getAlphaTestUniform(f32 alphaRef) {
     index = 10;
   }
   return &unknown9a8.m_items[index];
+}
+
+// Inferred role: writes the six indices of a quad between two rows of a ring mesh; original name unknown. Same body as cloud's unknown013, which is file-local there.
+static void unknown1050(u16 *index, int &n, int topBase, int bottomBase, int j, int next) {
+  index[n++] = topBase + j;
+  index[n++] = topBase + next;
+  index[n++] = bottomBase + j;
+  index[n++] = bottomBase + j;
+  index[n++] = topBase + next;
+  index[n++] = bottomBase + next;
+}
+
+void DrShdDataList::createSphere(DrMan *drMan) {
+  void *buffer;
+  u32 size;
+  unknown638[5].createVertexBuff(0x10f8, 0xc);
+  unknown638[5].lock(&buffer, &size);
+  f32 *vertex = static_cast<f32 *>(buffer);
+  vertex[0] = 0.0f;
+  vertex[1] = 1.1f;
+  vertex[2] = 0.0f;
+  int v = 3;
+  for (int i = 1; i < 19; i++) {
+    f32 angle = static_cast<f32>(i) / 20.0f * 3.1415927f;
+    f32 y = cosf(angle) * 1.1f;
+    f32 r = sinf(angle) * 1.1f;
+    for (int j = 0; j < 20; j++) {
+      f32 theta = static_cast<f32>(j) / 20.0f * 6.2831853f;
+      f32 sinTheta = sinf(theta) * 1.1f;
+      f32 cosTheta = cosf(theta) * 1.1f;
+      vertex[v] = r * sinTheta;
+      vertex[v + 1] = y;
+      vertex[v + 2] = r * cosTheta;
+      v += 3;
+    }
+  }
+  vertex[v] = 0.0f;
+  vertex[v + 1] = -1.0f;
+  vertex[v + 2] = 0.0f;
+  unknown638[5].unlock();
+  unknown818[3].createIndexBuff(0x870, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[3].lock(&buffer, &size);
+  u16 *index = static_cast<u16 *>(buffer);
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int next = i + 1;
+    if (next == 20) {
+      next = 0;
+    }
+    index[n++] = 0;
+    index[n++] = next + 1;
+    index[n++] = i + 1;
+    index[n + 57] = 361;
+    index[n + 58] = i + 341;
+    index[n + 59] = next + 341;
+  }
+  n += 60;
+  for (int i = 1; i < 18; i++) {
+    int topBase = (i - 1) * 20 + 1;
+    int bottomBase = i * 20 + 1;
+    for (int j = 0; j < 20; j++) {
+      int next = j == 19 ? 0 : j + 1;
+      unknown1050(index, n, topBase, bottomBase, j, next);
+    }
+  }
+  unknown818[3].unlock();
+}
+
+void DrShdDataList::createSpot(DrMan *drMan) {
+  void *buffer;
+  u32 size;
+  unknown638[7].createVertexBuff(0x888, 0xc);
+  unknown638[7].lock(&buffer, &size);
+  f32 *vertex = static_cast<f32 *>(buffer);
+  vertex[0] = 0.0f;
+  vertex[1] = 0.0f;
+  vertex[2] = -1.1f;
+  int v = 3;
+  for (int i = 1; i < 10; i++) {
+    f32 angle = static_cast<f32>(i) / 18.0f * 3.1415927f;
+    f32 y = cosf(angle);
+    f32 r = sinf(angle) * 1.1f;
+    for (int j = 0; j < 20; j++) {
+      f32 theta = static_cast<f32>(j) / 20.0f * 6.2831853f;
+      f32 sinTheta = sinf(theta) * 1.1f;
+      f32 cosTheta = cosf(theta) * 1.1f;
+      vertex[v] = r * sinTheta;
+      vertex[v + 1] = r * cosTheta;
+      vertex[v + 2] = -(y * 1.1f);
+      v += 3;
+    }
+  }
+  vertex[v] = vertex[v + 1] = vertex[v + 2] = 0.0f;
+  unknown638[7].unlock();
+  unknown818[5].createIndexBuff(0x438, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[5].lock(&buffer, &size);
+  u16 *index = static_cast<u16 *>(buffer);
+  int n = 0;
+  for (int i = 0; i < 20; i++) {
+    int next = i + 1;
+    if (next == 20) {
+      next = 0;
+    }
+    index[n++] = 0;
+    index[n++] = next + 1;
+    index[n++] = i + 1;
+    index[n + 57] = 181;
+    index[n + 58] = i + 161;
+    index[n + 59] = next + 161;
+  }
+  n += 60;
+  for (int i = 1; i < 9; i++) {
+    int topBase = (i - 1) * 20 + 1;
+    int bottomBase = i * 20 + 1;
+    for (int j = 0; j < 20; j++) {
+      int next = j == 19 ? 0 : j + 1;
+      unknown1050(index, n, topBase, bottomBase, j, next);
+    }
+  }
+  unknown818[5].unlock();
+}
+
+// ml::DrShdDataList::createCylinder(ml::DrMan*) 0x710089c008: two rings of twelve vertices at y = +-1, their caps and the sides.
+void DrShdDataList::createCylinder(DrMan *drMan) {
+  void *buffer;
+  u32 size;
+  unknown638[6].createVertexBuff(0x120, 0xc);
+  unknown638[6].lock(&buffer, &size);
+  f32 *vertex = static_cast<f32 *>(buffer);
+  for (int i = 0; i < 12; i++) {
+    f32 angle = i * 30.0f * 3.1415927f / 180.0f;
+    f32 x = cosf(angle);
+    f32 z = sinf(angle);
+    vertex[i * 3] = x;
+    vertex[i * 3 + 1] = 1.0f;
+    vertex[i * 3 + 2] = z;
+    vertex[i * 3 + 36] = x;
+    vertex[i * 3 + 37] = -1.0f;
+    vertex[i * 3 + 38] = z;
+  }
+  unknown638[6].unlock();
+  unknown818[4].createIndexBuff(0x84, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[4].lock(&buffer, &size);
+  u16 *index = static_cast<u16 *>(buffer);
+  int n = 0;
+  for (int i = 1; i < 11; i++) {
+    index[n++] = 0;
+    index[n++] = i;
+    index[n++] = i + 1;
+  }
+  for (int i = 1; i < 11; i++) {
+    index[n++] = i + 13;
+    index[n++] = i + 12;
+    index[n++] = 12;
+  }
+  for (int i = 0; i < 12; i++) {
+    index[n++] = i;
+    int next = i + 1;
+    if (next == 12) {
+      next = 0;
+    }
+    index[n++] = next;
+    index[n++] = next + 12;
+    index[n++] = i;
+    index[n++] = next + 12;
+    index[n++] = i + 12;
+  }
+  unknown818[4].unlock();
 }
 
 // 0x710089c2ac. The vertices are five floats each (x, y, z, u, v): 25 for the top ring, 25 for the bottom ring and 24 (the

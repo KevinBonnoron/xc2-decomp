@@ -6,6 +6,7 @@
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_mdo_ctl_seam_base_map.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_seam_mem_man.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
 #include "dr/dr_res_mdo_seam_read.h"
@@ -16,6 +17,7 @@
 #include "dr/dr_res_mdo_seam_wrk_light.h"
 #include "dr/dr_res_mdo_seam_wrk_low.h"
 #include "dr/dr_res_mdo_seam_wrk_mpf.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "types.h"
 
@@ -99,7 +101,7 @@ void DrMdoCtlSeamRead::updateReadCall() {
   }
   if ((m_drResMdoSeamRead.unknown4c & 0x110) == 0) {
     int readMax = m_drResMdoSeamRead.getReadMax();
-    int num = readMax < count ? readMax : count;
+    int num = mm::min(readMax, count);
     for (int i = 0; i < num; i++) {
       (this->*s_pSeamReadCall[waits[i].unknown0a])(&waits[i]);
       unknownc84 |= 1 << waits[i].unknown0a;
@@ -121,7 +123,7 @@ template <typename T> inline void DrMdoCtlSeamRead::unknown007(DrResMdoSeamMemOb
   call->unknown1e = kind;
   call->unknown1c = handle;
   call->unknown18 = wait->unknown08;
-  call->unknown1a = wait->unknown0c;
+  call->unknown1a = static_cast<u8>(wait->unknown0c);
 }
 
 void DrMdoCtlSeamRead::callBaseMapStream(_wkSeamReadWait *wait) {
@@ -197,7 +199,7 @@ void DrMdoCtlSeamRead::callInstMapStream(_wkSeamReadWait *wait) {
         call->unknown1e = 2;
         call->unknown1c = handle;
         call->unknown18 = wait->unknown08;
-        call->unknown1a = wait->unknown0c;
+        call->unknown1a = static_cast<u8>(wait->unknown0c);
         unknownc7c |= 0x10000;
         return;
       }
@@ -639,7 +641,7 @@ void DrMdoCtlSeamRead::waitLightStream(_wkSeamReadCall *call, bool isRead) {
     const MdsSeamLgtMapData *table = reinterpret_cast<const MdsSeamLgtMapData *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknown8c);
     const MdsSeamLgtMapData *data = &table[light->unknown30];
     unknownc6c += data->unknown1c;
-    unknown723(unknownbc0, light->unknown30) |= 1 << (light->unknown30 & 0x1f);
+    unknownbc0.unknown002(light->unknown30);
     unknownc0c++;
     light->setupWork(data);
     DrEnvironmentObj *environment = light->m_drEnvironmentObj;

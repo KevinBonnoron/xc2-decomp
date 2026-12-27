@@ -64,4 +64,23 @@ char WiiFilerCommon::swp(char value) { return value; }
 
 u8 WiiFilerCommon::swp(u8 value) { return value; }
 
+u64 WiiFilerCommon::swp(u64 value) {
+  u8 bytes[8];
+  memcpy(bytes, &value, sizeof(bytes));
+  u8 tmp = bytes[0];
+  bytes[0] = bytes[3];
+  bytes[3] = tmp;
+  tmp = bytes[1];
+  bytes[1] = bytes[2];
+  bytes[2] = tmp;
+  tmp = bytes[4];
+  bytes[4] = bytes[7];
+  bytes[7] = tmp;
+  tmp = bytes[5];
+  bytes[5] = bytes[6];
+  bytes[6] = tmp;
+  memcpy(&value, bytes, sizeof(bytes));
+  return value;
+}
+
 } // namespace ml

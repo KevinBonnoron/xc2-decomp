@@ -43,6 +43,26 @@ public:
   size_t capacity() const { return N; }
   T *begin() { return reinterpret_cast<T *>(mBuffer); }
   T *end() { return begin() + size(); }
+  const T *begin() const { return reinterpret_cast<const T *>(mBuffer); }
+  const T *end() const { return begin() + size(); }
+
+  FixedVector &operator=(const FixedVector &other) {
+    if (this != &other) {
+      clear();
+      assign(other.begin(), other.end());
+    }
+    return *this;
+  }
+
+  void assign(const T *first, const T *last) {
+    clear();
+    if (first == last) {
+      return;
+    }
+    size_t newSize = last - first;
+    mm::mtl::copy_n(first, newSize, begin());
+    m_size = newSize;
+  }
 
   void clear() {
     while (m_size != 0) {

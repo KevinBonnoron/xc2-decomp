@@ -1,6 +1,7 @@
 #include "ml/time_util.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "ml/dev_clock.h"
 #include "mm_mtl/fixstr.h"
@@ -50,6 +51,24 @@ bool TimeUtil::getTimeStr(mm::mtl::FixStr<64> &str) {
     return true;
   }
   return false;
+}
+
+// The two stamps are ordered as whole 64-bit values: the year is in the highest bits.
+bool TimeUtil::getElapseTime(double &elapsed, const TimeInfo &from, const TimeInfo &to) {
+  elapsed = 0.0;
+  u64 fromValue;
+  u64 toValue;
+  memcpy(&fromValue, &from, sizeof(fromValue));
+  memcpy(&toValue, &to, sizeof(toValue));
+  if (fromValue > toValue) {
+    return false;
+  }
+  if (fromValue != toValue) {
+    elapsed = (static_cast<s64>(to.unknown01_6) - from.unknown01_6) + (static_cast<s64>(to.unknown02_4) - from.unknown02_4) * 60 + (static_cast<s64>(to.unknown03_2) - from.unknown03_2) * 3600 +
+              (static_cast<s64>(to.unknown04_5) - from.unknown04_5) * 86400 + (static_cast<s64>(to.unknown06_2) - from.unknown06_2) * 5184000;
+    elapsed += static_cast<f32>(static_cast<s64>(to.unknown00_0) - from.unknown00_0) * 0.001f;
+  }
+  return true;
 }
 
 bool TimeUtil::getSteadyClock(SteadyClockInfo &info) {

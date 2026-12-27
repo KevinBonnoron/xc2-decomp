@@ -38,6 +38,7 @@ class Component1 : public fw::ComponentObject {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  Component1() { unknown08 = nullptr; }
   const mm::mtl::RTTI *getRTTI() const override;
   ~Component1() override { ; }
 
@@ -58,6 +59,7 @@ class Component3 : public fw::ComponentObject {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  Component3() { unknown08 = nullptr; }
   const mm::mtl::RTTI *getRTTI() const override;
   ~Component3() override { ; }
 

@@ -1,5 +1,6 @@
 #include "gf/game/gf_game_voice.h"
 
+#include <functional>
 #include <string.h>
 
 #include "framework/lang_util.h"
@@ -111,6 +112,7 @@ public:
   void applyPause(const GfGameVoice::VoiceInfoPause &pause);
   void setPlayInfoStart(GAME_VOICE_HANDLE *voice, SoundHandle sound, const ParamObj &object, CV_PRIO priority);
   void setPlayInfoStop(CV_PRIO priority);
+  void setPlayInfoFailed(const ParamObj &object, GAME_VOICE_HANDLE *voice);
   void addPlay(GAME_VOICE_HANDLE *voice, const ParamObj &object, const GfVoiceName &name, CV_PRIO priority);
   void addPlay(GAME_VOICE_HANDLE *voice, const char *name, CV_PRIO priority);
   void addPlay(GAME_VOICE_HANDLE *voice, SoundHandle sound, const GfVoiceName &name);
@@ -333,6 +335,24 @@ void VoiceInfo::update(const fw::UpdateInfo &info) {
   unknown0c += info.unknown04;
 }
 
+// Inline: GfGameVoice::update (0x7100358a94) passes the info, which clang drops when an external function of the unit ignores it. In the game the functions of VoiceInfo are among the template
+// functions which the unit emits last (FixedList<VoiceInfo *>::erase at 0x7100358e80 comes between isEmpty and update).
+inline void VoiceInfo::checkInvalid(const fw::UpdateInfo &) {
+  if (m_soundHandle.isValid()) {
+    GfSound *sound = GfSound::get();
+    bool isPlaying = sound != nullptr && (sound->isPlaying(m_soundHandle) || sound->isPreparing(m_soundHandle));
+    f32 &time = unknown0c;
+    if (!isPlaying || time > 60.0f) {
+      GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_3);
+      sound->stopVoice(m_soundHandle, 0.0f);
+      m_GAME_VOICE_HANDLE = nullptr;
+      m_soundHandle.clear();
+      unknown04 = CV_PRIO_UNKNOWN_0;
+      time = 0.0f;
+    }
+  }
+}
+
 bool VoiceInfo::isEmpty() const {
   if (m_soundHandle.isValid()) {
     return false;
@@ -371,41 +391,42 @@ bool VoiceInfo::isSoundValid() const { return m_soundHandle.isValid(); }
 
 void VoiceInfo::applyPosition(const mm::Vec3 &) { m_soundHandle.isValid(); }
 
-// The __LINE__ of the operator new calls of addPlay, addStop and addWaitStop are 0x349, 0x351, 0x361 and 0x369 in the game.
-void VoiceInfo::addPlay(GAME_VOICE_HANDLE *voice, const ParamObj &object, const GfVoiceName &name, CV_PRIO priority) {
-  if (!unknown30.full()) {
-    m_paramObj = object;
-#line 841
-    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_PLAY(this, voice, object, name, priority));
+void GfGameVoice::addResult(const ParamObj &object, GAME_VOICE_HANDLE *voice, CV_RESULT result) {
+  GfGameVoice *gameVoice = get();
+  if (gameVoice->unknown118.full()) {
+    gameVoice->unknown118.pop_front();
+  }
+  gameVoice->unknown118.push(unknown001(object.m_GF_OBJ_HANDLE, object.unknown08, object.unknown0c, voice, result));
+}
+
+void VoiceInfo::setPlayInfoFailed(const ParamObj &object, GAME_VOICE_HANDLE *voice) { GfGameVoice::addResult(object, voice, CV_RESULT_UNKNOWN_6); }
+
+void VoiceInfo::setPlayInfoStart(GAME_VOICE_HANDLE *voice, SoundHandle sound, const ParamObj &object, CV_PRIO priority) {
+  unknown00 = false;
+  if (sound.isValid()) {
+    GfSound::get()->stopVoice(m_soundHandle, 0.0f);
+    m_GAME_VOICE_HANDLE = nullptr;
+    m_soundHandle.clear();
+    m_GAME_VOICE_HANDLE = voice;
+    m_soundHandle = sound;
+    unknown04 = priority;
+  } else {
+    GfGameVoice::addResult(object, voice, CV_RESULT_UNKNOWN_6);
   }
 }
 
-void VoiceInfo::addPlay(GAME_VOICE_HANDLE *voice, const char *name, CV_PRIO priority) {
-  if (!unknown30.full()) {
-    m_paramObj = {unknown020, 0, 0};
-#line 849
-    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_PLAY(this, voice, m_paramObj, GfVoiceName(name), priority));
+void VoiceInfo::setPlayInfoStop(CV_PRIO priority) {
+  if (unknown04 == priority) {
+    GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_5);
+  } else if (unknown04 < priority) {
+    GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_4);
+  } else {
+    GfGameVoice::addResult(m_paramObj, m_GAME_VOICE_HANDLE, CV_RESULT_UNKNOWN_3);
   }
-}
-
-void VoiceInfo::addPlay(GAME_VOICE_HANDLE *voice, SoundHandle sound, const GfVoiceName &) {
-  m_soundHandle = sound;
-  m_GAME_VOICE_HANDLE = voice;
-  unknown04 = CV_PRIO_UNKNOWN_3;
-}
-
-void VoiceInfo::addStop(CV_PRIO priority) {
-  if (!unknown30.full() && m_soundHandle.isValid()) {
-#line 865
-    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_STOP(this, priority));
-  }
-}
-
-void VoiceInfo::addWaitStop() {
-  if (!unknown30.full() && m_soundHandle.isValid()) {
-#line 873
-    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_WAIT_STOP(this));
-  }
+  m_soundHandle.clear();
+  m_GAME_VOICE_HANDLE = nullptr;
+  unknown04 = CV_PRIO_UNKNOWN_0;
+  unknown00 = false;
 }
 
 bool VoiceInfo::PJOB_PLAY::exec() {
@@ -518,6 +539,50 @@ VoiceInfo *GfGameVoice::getInfoLowestPrio() {
     }
   }
   return lowest;
+}
+
+// destroyVoiceAll calls addStop through a pointer to member and comes before it, the order of the addresses in the game (0x71003592fc, 0x7100359434): addStop is then not yet optimized when it is
+// inlined there. The __LINE__ values below say that the source had the VoiceInfo functions in another order.
+void GfGameVoice::destroyVoiceAll() {
+  GfGameVoice *voice = get();
+  mm::mtl::for_each(voice->unknown90.begin(), voice->unknown90.end(), std::bind(&VoiceInfo::addStop, std::placeholders::_1, CV_PRIO_UNKNOWN_0));
+}
+
+// The __LINE__ of the operator new calls of addPlay, addStop and addWaitStop are 0x349, 0x351, 0x361 and 0x369 in the game.
+void VoiceInfo::addStop(CV_PRIO priority) {
+  if (!unknown30.full() && m_soundHandle.isValid()) {
+#line 865
+    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_STOP(this, priority));
+  }
+}
+
+void VoiceInfo::addWaitStop() {
+  if (!unknown30.full() && m_soundHandle.isValid()) {
+#line 873
+    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_WAIT_STOP(this));
+  }
+}
+
+void VoiceInfo::addPlay(GAME_VOICE_HANDLE *voice, const ParamObj &object, const GfVoiceName &name, CV_PRIO priority) {
+  if (!unknown30.full()) {
+    m_paramObj = object;
+#line 841
+    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_PLAY(this, voice, object, name, priority));
+  }
+}
+
+void VoiceInfo::addPlay(GAME_VOICE_HANDLE *voice, const char *name, CV_PRIO priority) {
+  if (!unknown30.full()) {
+    m_paramObj = {unknown020, 0, 0};
+#line 849
+    unknown30.push(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PJOB_PLAY(this, voice, m_paramObj, GfVoiceName(name), priority));
+  }
+}
+
+void VoiceInfo::addPlay(GAME_VOICE_HANDLE *voice, SoundHandle sound, const GfVoiceName &) {
+  m_soundHandle = sound;
+  m_GAME_VOICE_HANDLE = voice;
+  unknown04 = CV_PRIO_UNKNOWN_3;
 }
 
 GAME_VOICE_HANDLE *GfGameVoice::playVoice(const char *name) {

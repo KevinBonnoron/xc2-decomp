@@ -38,14 +38,14 @@
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
-#include "ui/ctrl/ui_ctrl_object.h"
+#include "ui/ctrl/ui_ctrl_frame.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/stream/ui_stream_manager.h"
@@ -98,77 +98,45 @@ void GfMenuObjWorldMap::initialize() {
 // __LINE__ must be 272 as in the original file: it is the line argument of operator new.
 #line 272
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   u32 world = acc.searchChild("LAY_world");
 // __LINE__ must be 277 as in the original file: it is the line argument of operator new.
 #line 277
   WorldListener *worldListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WorldListener(this);
-  worldListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(world, worldListener);
-  if (worldListener != nullptr) {
-    worldListener->release();
-  }
+  unknown173(world, worldListener);
   u32 worldMap = acc.searchChild("LAY_worldmap");
 // __LINE__ must be 281 as in the original file: it is the line argument of operator new.
 #line 281
   WorldMapListener *worldMapListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) WorldMapListener(this);
-  worldMapListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(worldMap, worldMapListener);
-  if (worldMapListener != nullptr) {
-    worldMapListener->release();
-  }
+  unknown173(worldMap, worldMapListener);
   u32 mapSelect = acc.searchChild("LAY_map_sellect");
 // __LINE__ must be 285 as in the original file: it is the line argument of operator new.
 #line 285
   MapSelectListener *mapSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MapSelectListener(this);
-  mapSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(mapSelect, mapSelectListener);
-  if (mapSelectListener != nullptr) {
-    mapSelectListener->release();
-  }
+  unknown173(mapSelect, mapSelectListener);
   setFSInputObject(0, mapSelect);
   u32 zoneSelect = acc.searchChild("LAY_zone_sellect");
 // __LINE__ must be 290 as in the original file: it is the line argument of operator new.
 #line 290
   ZoneSelectListener *zoneSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ZoneSelectListener(this);
-  zoneSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(zoneSelect, zoneSelectListener);
-  if (zoneSelectListener != nullptr) {
-    zoneSelectListener->release();
-  }
+  unknown173(zoneSelect, zoneSelectListener);
   setFSInputObject(1, zoneSelect);
   u32 pointSelect = acc.searchChild("LAY_point_sellect");
 // __LINE__ must be 295 as in the original file: it is the line argument of operator new.
 #line 295
   PointSelectListener *pointSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PointSelectListener(this);
-  pointSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(pointSelect, pointSelectListener);
-  if (pointSelectListener != nullptr) {
-    pointSelectListener->release();
-  }
+  unknown173(pointSelect, pointSelectListener);
   setFSInputObject(2, pointSelect);
   u32 zoneMap = acc.searchChild("LAY_zonemap");
 // __LINE__ must be 300 as in the original file: it is the line argument of operator new.
 #line 300
   ZoneMapListener *zoneMapListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ZoneMapListener(this);
-  zoneMapListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(zoneMap, zoneMapListener);
-  if (zoneMapListener != nullptr) {
-    zoneMapListener->release();
-  }
+  unknown173(zoneMap, zoneMapListener);
   u32 iconFilter = acc.searchChild("LAY_icon_filter");
 // __LINE__ must be 304 as in the original file: it is the line argument of operator new.
 #line 304
   IconFilterListener *iconFilterListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) IconFilterListener(this);
-  iconFilterListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(iconFilter, iconFilterListener);
-  if (iconFilterListener != nullptr) {
-    iconFilterListener->release();
-  }
+  unknown173(iconFilter, iconFilterListener);
   // Ruling 3 (2026-11-13): the game shares stack slots between locals whose lifetimes do not overlap (the first three
   // UISelectObjList::CreateParam sit in the slot of the UIObjectAcc `filter`, the CreateParam of the filter block has its own slot,
   // the last CreateParam and the three UIListInfoBase::SetupParam sit in the slot of the CursorSetting): five block scopes.
@@ -495,9 +463,7 @@ void GfMenuObjWorldMap::MapSelectListener::reciveEvent(const ui::EventData &even
     GfMenuReference::setReferenceWorldMapID(m_menuObjWorldMap->m_menuIDList->getContents(index).unknown00);
     refreshMapSelect(acc, m_menuObjWorldMap->m_menuIDList, m_menuObjWorldMap->unknown30, m_menuObjWorldMap->m_menuIDList->getIndex(true));
     sendEvent(owner.searchChild("LAY_worldmap"), GfMenuTypes::unknown003_257, m_menuObjWorldMap->m_menuIDList->getContents(index).unknown00, 0);
-    if (previous != 0xffffffff && index != previous) {
-      GfMenuObjUtil::playSECommonCursor();
-    }
+    unknown186(previous, index);
     break;
   }
   case 8:
@@ -737,9 +703,7 @@ void GfMenuObjWorldMap::ZoneSelectListener::reciveEvent(const ui::EventData &eve
       int page = m_menuObjWorldMap->unknown40->getIndex(true);
       m_menuObjWorldMap->unknown40->getContents(index);
       refreshZoneSelect(acc, m_menuObjWorldMap->unknown40, m_menuObjWorldMap->unknown48, page);
-      if (previous != 0xffffffff && index != previous) {
-        GfMenuObjUtil::playSECommonCursor();
-      }
+      unknown186(previous, index);
       return;
     }
     break;
@@ -1501,6 +1465,251 @@ const char *GfMenuObjWorldMap::getIconNodeName(u32 type) { return nd_lay_icon_no
 bool GfMenuObjWorldMap::chkFloor(u32, u32) { return true; }
 
 void GfMenuObjWorldMap::setupZoneMap(ui::UIObjectAcc &, GfMenuZoneMapList *, ui::UISelectObjList *, bool) {}
+
+bool GfMenuObjWorldMap::seqTexDraw() {
+  ui::UIObjectAcc main(ui::UIObjectAcc(unknown18).searchChild("LAY_main"));
+  mm::mtl::FixStr<32> name(unknown694);
+  ui::UIObjectAcc image(main.searchDuplicatedChild(name.c_str(), 0));
+  if (image.isValid()) {
+    ui::UIObjectAcc zoneMap(main.searchChild("LAY_zonemap"));
+    mm::Rect<s16> mask;
+    zoneMap.getLayoutRect("mnu018_area_mask", mask);
+    mm::Rect<s16> rect;
+    image.getRect(rect, 3);
+    mm::Pnt<s16> center;
+    center.x = mask.x + mask.width / 2;
+    center.y = mask.y + mask.height / 2;
+    image.setPosCenter(center);
+    unknown2f14 = center;
+    mm::Vec2 scale(mask.width, mask.height);
+    scale.x /= rect.width;
+    scale.y /= rect.height;
+    if (scale.x < scale.y) {
+      scale.y = scale.x;
+    } else {
+      scale.x = scale.y;
+    }
+    if (scale.y > 3.0f) {
+      scale = mm::Vec2(3.0f, 3.0f);
+    }
+    image.setScale(scale);
+    unknown2f20 = scale;
+    image.setRot(3.1415927f);
+    u32 map = GfMenuReference::getReferenceWorldMapID();
+    u32 floor = getFloor();
+    mm::Aabb aabb;
+    getFloorAABB(map, floor, aabb, unknown2f30);
+    unknown2f40 = aabb;
+    GfGmkLocatorAtlas::CreateInfo info;
+    info.unknown00 = map;
+    info.unknown04 = floor;
+    info.unknown10 = aabb;
+    GfFieldGimmick::get()->m_gmkLocatorAtlas.create(info);
+    unknown2f60 = false;
+    if (GfGameManager::getMapID() == map) {
+      const mm::Vec3 &position = GfGameManager::getControlMoverPosition();
+      unknown2f60 = aabb.unknown011(position);
+    }
+  }
+  return true;
+}
+
+// The cursor text and the field skill panel of the zone map, shown with the given opacities. A macro because the accessors live to the end of the caller's scope: case 6 destroys them after the
+// cursor sound, so a function cannot hold its block, and a static inline function for the three hiding blocks gives 782 instructions (accessor argument) or 785 (handle argument) against the game's
+// 784.
+// Inferred macro name; macros leave no trace in the binary.
+#define GF_WORLD_MAP_ZONE_INFO_ALPHA(handle, textAlpha, skillAlpha)                                                                                                                                    \
+  ui::UIObjectAcc text(handle, "LAY_frame_cursor_text");                                                                                                                                               \
+  text.setAlpha(textAlpha);                                                                                                                                                                            \
+  ui::UIObjectAcc skill(handle, "LAY_field_skill");                                                                                                                                                    \
+  skill.setAlpha(skillAlpha)
+
+// Ruling 8: the two field skill blocks of case 6 and the two zoom blocks of case 8 are written out. A file-local static inline helper for one field skill gives 785 instructions against the game's
+// 784; one for the zoom gives 782.
+void GfMenuObjWorldMap::ZoneMapListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjWorldMap->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    acc.setDisp(false);
+    GfMenuObject::disableInput(handle);
+    unknown0c = 0;
+    unknown10 = 0;
+    GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, 0.0f, 0.0f);
+    return;
+  }
+  case 3:
+    if (event.unknown08 == 1) {
+      GfMenuObject::enableInput(handle);
+      GfMenuObjOperationInfo::add(acc.unknown10, acc.searchChild("LAY_icon_filter"), 0, 0);
+      bool isOn = (m_menuObjWorldMap->unknown2f84 & 1) != 0;
+      GfMenuObjOperationInfo::changeText(acc.searchChild("LAY_icon_filter"), 0xb, isOn);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+    }
+    return;
+  case 6: {
+    u32 index = event.unknown08;
+    sendEvent(owner.searchChild("LAY_point_sellect"), GfMenuTypes::unknown003_257, index, 0);
+    bool isText = false;
+    bool isSkill = false;
+    if (static_cast<int>(index) >= 0) {
+      int object = m_menuObjWorldMap->unknown6b8->getObject(index);
+      int type = -1;
+      int node = -1;
+      for (int i = 0; i < 10; i++) {
+        for (u32 j = 0; j < m_menuObjWorldMap->unknown6c0[i].size(); j++) {
+          if (object == m_menuObjWorldMap->unknown6c0[i][j]) {
+            type = i;
+            node = j;
+            break;
+          }
+        }
+      }
+      if (node != -1 && type == 1) {
+        for (u32 i = 0; i < m_menuObjWorldMap->unknown320->getSize(); i++) {
+          const MenuZoneMapInfo &info = m_menuObjWorldMap->unknown320->getContents(i);
+          if (info.unknown10 == node) {
+            ui::UIObjectAcc cursor(acc.unknown10, "TXT_frame_cursor");
+            cursor.setText(ui::UIStr(GfDataBdat::getFP(0x174), info.unknown04));
+            isText = true;
+          }
+        }
+      } else if (node != -1 && type == 8) {
+        for (u32 i = 0; i < m_menuObjWorldMap->unknown328->getSize(); i++) {
+          const MenuZoneMapInfo &info = m_menuObjWorldMap->unknown328->getContents(i);
+          if (info.unknown10 == node) {
+            u8 *bdat = GfDataBdat::getFP(0x60);
+            MenuFieldSkill skill;
+            m_menuObjWorldMap->m_menuFieldSkillList->clear();
+            s16 id1 = Bdat::getValCheck(bdat, "FieldSkillID1", info.unknown00, 2);
+            if (id1 != 0) {
+              u32 skillId = static_cast<u16>(id1);
+              ui::UIObjectAcc base(acc.unknown10, "IMG_field_skill_base@01");
+              skill.unknown00 = id1;
+              skill.unknown02 = Bdat::getValCheck(bdat, "FieldSkillLevel1", info.unknown00, 1);
+              m_menuObjWorldMap->m_menuFieldSkillList->addContents(skill);
+              if (static_cast<u32>(m_menuObjWorldMap->getTotalFieldSkillLv(skillId)) < skill.unknown02) {
+                base.startAnimationFromIndex(1, false);
+              } else {
+                base.startAnimationFromIndex(2, false);
+              }
+            }
+            s16 id2 = Bdat::getValCheck(bdat, "FieldSkillID2", info.unknown00, 2);
+            if (id2 != 0) {
+              u32 skillId = static_cast<u16>(id2);
+              ui::UIObjectAcc base(acc.unknown10, "IMG_field_skill_base@02");
+              skill.unknown00 = id2;
+              skill.unknown02 = Bdat::getValCheck(bdat, "FieldSkillLevel2", info.unknown00, 1);
+              m_menuObjWorldMap->m_menuFieldSkillList->addContents(skill);
+              if (static_cast<u32>(m_menuObjWorldMap->getTotalFieldSkillLv(skillId)) < skill.unknown02) {
+                base.startAnimationFromIndex(1, false);
+              } else {
+                base.startAnimationFromIndex(2, false);
+              }
+            }
+            isSkill = true;
+          }
+        }
+      }
+    }
+    GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, isText ? 1.0f : 0.0f, isSkill ? 1.0f : 0.0f);
+    if (index != 0xffffffff) {
+      if (unknown10 == 1) {
+        unknown10 = 0;
+      } else {
+        GfMenuObjUtil::playSECommonCursor();
+      }
+    }
+    return;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 0xc:
+      m_menuObjWorldMap->unknown2e8 += 0.25f;
+      if (m_menuObjWorldMap->unknown2e8 > 2.0f) {
+        m_menuObjWorldMap->unknown2e8 = 2.0f;
+        GfMenuObjUtil::playSECommon(2);
+      } else {
+        GfMenuObjUtil::playSE(0x37);
+      }
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+      GfMenuObject::changePointerRegionScale(acc.unknown10, m_menuObjWorldMap->unknown2e8);
+      break;
+    case 0xd:
+      m_menuObjWorldMap->unknown2e8 -= 0.25f;
+      if (m_menuObjWorldMap->unknown2e8 < 1.0f) {
+        m_menuObjWorldMap->unknown2e8 = 1.0f;
+        GfMenuObjUtil::playSECommon(2);
+      } else {
+        GfMenuObjUtil::playSE(0x38);
+      }
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+      GfMenuObject::changePointerRegionScale(acc.unknown10, m_menuObjWorldMap->unknown2e8);
+      break;
+    }
+    return;
+  case 10: {
+    ui::UIObjectAcc cursor(acc.unknown10, "IMG_areacursor");
+    s16 x;
+    s16 y;
+    unknown191(event, x, y);
+    if (m_menuObjWorldMap->unknown2e0 == nullptr) {
+      cursor.setPosCenter(mm::Pnt<s16>(x, y));
+    } else {
+      f32 scale = event.unknown10_f32;
+      bool immediate = event.unknown0c_u16 == 1;
+      m_menuObjWorldMap->unknown2e0->movePoint(mm::Pnt<s16>(x, y), immediate);
+      m_menuObjWorldMap->unknown2e0->setScale(scale, true);
+    }
+    return;
+  }
+  case 0x101: {
+    u32 object = m_menuObjWorldMap->refreshZoneMap(m_menuObjWorldMap->unknown2f0->getIndex(false));
+    if (object != 0) {
+      ui::UIObjectAcc icon(object);
+      mm::Pnt<s16> pos;
+      icon.getPosCenter(pos);
+      GfMenuObject::changePointerPos(handle, pos);
+      ui::EventData move;
+      move.unknown00 = 10;
+      move.unknown08_u16 = pos.x;
+      move.unknown0a = pos.y;
+      move.unknown0c_u16 = 1;
+      move.unknown10_f32 = m_menuObjWorldMap->unknown2e8;
+      ui::UIManager::get()->requestObjectEvent(handle, move, 0.0f);
+      GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, 0.0f, 0.0f);
+    }
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xc, m_menuObjWorldMap->unknown2e8 < 2.0f);
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, 1.0f < m_menuObjWorldMap->unknown2e8);
+    return;
+  }
+  case 0x103: {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 1;
+    param.unknown00 = 0.3f;
+    param.unknown04 = 1;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    unknown10 = 1;
+    return;
+  }
+  case 0x104: {
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown08 = 2;
+    param.unknown00 = 0.3f;
+    param.unknown04 = 2;
+    GfMenuObjUtil::startCtrl(acc.unknown10, param, nullptr);
+    acc.setDisp(false);
+    GfMenuObject::disableInput(handle);
+    GfMenuObjOperationInfo::remove(acc.unknown10, acc.searchChild("LAY_icon_filter"), 0, 0);
+    GF_WORLD_MAP_ZONE_INFO_ALPHA(acc.unknown10, 0.0f, 0.0f);
+    return;
+  }
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
+}
 
 } // namespace gf
 

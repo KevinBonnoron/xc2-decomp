@@ -1,8 +1,9 @@
 #pragma once
 #include <stddef.h>
 
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "nn/fs.h"
+#include "nn/result.h"
 #include "types.h"
 
 namespace ml {
@@ -11,16 +12,16 @@ namespace detail {
 // Name from the symbols (ml::detail::FileLoader::readFile); the layout is inferred from the destructor and readFile.
 class FileLoader {
 public:
+  explicit FileLoader(const char *path) {
+    unknown08 = nn::fs::OpenFile(&unknown00, path, 1).IsSuccess();
+    unknown10 = nullptr;
+    unknown18 = 0;
+  }
   ~FileLoader();
   void readFile();
 
   // Inferred role: frees the data; original name unknown.
-  void unknown001() {
-    if (unknown10 != nullptr) {
-      mtl::MemManager::deallocate(unknown10, 0, false);
-      unknown10 = nullptr;
-    }
-  }
+  void unknown001() { MTL_SAFE_FREE(unknown10); }
 
   nn::fs::FileHandle unknown00; // Inferred role: file; original member name unknown.
   bool unknown08;               // Inferred role: file opened; original member name unknown.

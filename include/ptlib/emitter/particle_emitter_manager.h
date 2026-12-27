@@ -117,6 +117,7 @@ public:
   void emitter_set_free_all_sub(bool isForce);
   void emitter_set_link(FxHeader *header);
   void emitter_create_local_common_life(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg);
+  void emitter_create_local_common_child(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param);
   void emitter_create_local_common_update_kfinit(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg);
   void emitter_create_local_common_rgba(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg, mm::Vec3 &color, mm::Vec3 &color2, f32 &scale);
   void emitter_pack_free(u64 pack);

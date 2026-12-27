@@ -18,6 +18,7 @@ class DrResClip : public DrResQueryAcc {
 public:
   DrResClip();
   ~DrResClip();
+  bool clipChk(DrCalcViewWork *viewWork, const mm::Vec3 &position, const mm::Vec3 &extent, f32, bool isOcc);
   bool clipChkOccOff(DrCalcViewWork *viewWork, const mm::Vec3 &position, f32 radius);
 
   u32 unknown08; // Inferred role: clip state flags; original member name unknown.

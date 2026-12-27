@@ -1,8 +1,19 @@
 #include "ui/input/ui_input_pointer.h"
 
+#include "framework/memory/framework_memory.h"
 #include "mm_mtl/reference_object.h"
 
 namespace ui {
+
+UIInputPointer::UIInputPointer(u32 handle, u32 priority, const PointerSetup &setup)
+    : UIInputLayer(handle, priority, setup), unknown1e0(setup.unknown188), unknown1e2(setup.unknown18a), unknown200(setup.unknown18c), unknown202(setup.unknown18e), unknown204(0, 0), unknown210(0.0f),
+      unknown214(0.0f), unknown220(false), unknown224(1.0f), unknown240(false), unknown246(false), unknown248(1.0f), unknown24c(false), unknown258(1.0f) {}
+
+UIInputPointer *UIInputPointer::create(u32 handle, u32 priority, const PointerSetup &setup, mm::mtl::IAllocator *allocator) {
+// __LINE__ is the line argument of the operator new call.
+#line 56
+  return new (allocator, 16, __FILE__, __LINE__) UIInputPointer(handle, priority, setup);
+}
 
 UIInputPointer::~UIInputPointer() {
   if (unknown1e8.unknown10 != nullptr) {

@@ -297,6 +297,137 @@ bool GmkManager::traverseGmkGameObj(IGmkGameObjTraverser &traverser) const {
   return true;
 }
 
+// Inferred helper: the number of game objects of the instances of an enemy or a mob; original name unknown. The GmkRoutedEnemy instance of isGmkValidViewUnbound (0x71005e0d5c) and the
+// GmkRoutedEnemy case of GmkSet::traverseGmkGameObj (0x71005dba38) only fold the offset 0x50 of its instances into every access (the game's code) when the number comes from a helper.
+template <typename T> static u32 unknown019(const T &gmk) { return unknown012(unknown011(gmk)); }
+
+// Inferred helper: passes a game object to a traverser unless it is the invalid handle; original name unknown.
+static void unknown018(IGmkGameObjTraverser &traverser, gf::GF_OBJ_HANDLE *handle) {
+  if (handle != gf::unknown020) {
+    traverser.unknown001(handle);
+  }
+}
+
+bool GmkSet::traverseGmkGameObj(IGmkGameObjTraverser &traverser) const {
+  if (!isValid() || &GmkSet::seqUpdate != unknown388) {
+    return false;
+  }
+  for (const IGmkList *list : unknown1b8) {
+    if (list == nullptr || !list->isValid()) {
+      continue;
+    }
+    u32 num = list->getInstNum();
+    for (u32 i = 0; i < num; i++) {
+      const AGmkBase *gmk = list->getInst(i);
+      if (gmk == nullptr || !gmk->isValid()) {
+        continue;
+      }
+      switch (gmk->getGmkType()) {
+      case GMK_TYPE_ENEMY: {
+        const GmkEnemy &enemy = static_cast<const GmkEnemy &>(*gmk);
+        u32 count = unknown019(enemy);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(enemy), j));
+        }
+        break;
+      }
+      case GMK_TYPE_ROUTED_ENEMY: {
+        const GmkRoutedEnemy &enemy = static_cast<const GmkRoutedEnemy &>(*gmk);
+        u32 count = unknown019(enemy);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(enemy), j));
+        }
+        break;
+      }
+      case GMK_TYPE_NPC:
+        unknown018(traverser, static_cast<const GmkNpc &>(*gmk).getGobInst());
+        break;
+      case GMK_TYPE_ROUTED_NPC:
+        unknown018(traverser, static_cast<const GmkRoutedNpc &>(*gmk).getGobInst());
+        break;
+      case GMK_TYPE_MAP_OBJ:
+        unknown018(traverser, static_cast<const GmkMapObj &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_ROUTED_MAP_OBJ:
+        unknown018(traverser, static_cast<const GmkRoutedMapObj &>(*gmk).unknown50);
+        break;
+      case GMK_TYPE_TBOX:
+        unknown018(traverser, static_cast<const GmkTbox &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_MOB: {
+        const GmkMob &mob = static_cast<const GmkMob &>(*gmk);
+        u32 count = unknown019(mob);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(mob), j));
+        }
+        break;
+      }
+      case GMK_TYPE_ROUTED_MOB: {
+        const GmkRoutedMob &mob = static_cast<const GmkRoutedMob &>(*gmk);
+        u32 count = unknown019(mob);
+        for (u32 j = 0; j < count; j++) {
+          unknown018(traverser, unknown013(unknown011(mob), j));
+        }
+        break;
+      }
+      case GMK_TYPE_COLLECTION:
+        unknown018(traverser, static_cast<const GmkCollection &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_SALVAGE: {
+        const GmkSalvage &salvage = static_cast<const GmkSalvage &>(*gmk);
+        unknown018(traverser, salvage.unknown58);
+        u32 locatorNum = salvage.getGmkSalvageLocatorNum();
+        for (u32 j = 0; j < locatorNum; j++) {
+          const GmkSalvageLocator *locator = salvage.getGmkSalvageLocator(j);
+          if (locator != nullptr) {
+            traverser.unknown001(locator->unknownc0);
+          }
+        }
+        break;
+      }
+      case GMK_TYPE_MAP_GIMMICK:
+        unknown018(traverser, static_cast<const GmkMapGimmick &>(*gmk).unknown60);
+        break;
+      case GMK_TYPE_PRECIOUS:
+        unknown018(traverser, static_cast<const GmkPrecious &>(*gmk).unknown58);
+        break;
+      case GMK_TYPE_GRAVE:
+        unknown018(traverser, static_cast<const GmkGrave &>(*gmk).unknown50);
+        break;
+      case GMK_TYPE_KIZUNA_TALK:
+        unknown018(traverser, static_cast<const GmkKizunaTalk &>(*gmk).unknown48);
+        break;
+      case GMK_TYPE_JUMP:
+        unknown018(traverser, static_cast<const GmkJump &>(*gmk).unknown58);
+        break;
+      case GMK_TYPE_WARP: {
+        const GmkWarp &warp = static_cast<const GmkWarp &>(*gmk);
+        for (u32 j = 0; j < GmkWarp::POINT_UNKNOWN_2; j++) {
+          unknown018(traverser, warp.unknown50[j]);
+        }
+        break;
+      }
+      case GMK_TYPE_DOOR:
+        unknown018(traverser, static_cast<const GmkDoor &>(*gmk).unknown2b8);
+        break;
+      case GMK_TYPE_ELEVATOR: {
+        const GmkElevator &elevator = static_cast<const GmkElevator &>(*gmk);
+        for (u32 j = 0; j < 4; j++) {
+          unknown018(traverser, elevator.unknown290[j]);
+        }
+        break;
+      }
+      case GMK_TYPE_BLADE:
+        unknown018(traverser, static_cast<const GmkBlade &>(*gmk).unknown48);
+        break;
+      default:
+        break;
+      }
+    }
+  }
+  return true;
+}
+
 const AGmkBase *GmkSet::findFirstGmkInstByBdatId(GmkType type, int bdatId) const {
   IGmkList *list = unknown1b8[type];
   if (list == nullptr) {
@@ -630,14 +761,20 @@ void GmkSet::seqUpdate(f32 deltaTime) {
   }
 }
 
+// The helper below has one user, isGmkValidViewUnbound (0x71005e0d5c, the GmkRoutedEnemy instance). With `const auto &insts = unknown011(enemy)` bound once, or with the calls
+// written at each use, that instance keeps gmk + 0x50 in x19 for every load (97 instructions) where the game folds the offset into each access and adds 0x50 only for the loop (98); a
+// helper is simplified on its own before it is inlined, which folds the offset (with unknown019, the other one that does so). The GmkEnemy, GmkMob and GmkRoutedMob instances match with both forms.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+template <typename T> static bool isInstsPopFinished(const T &gmk) { return unknown011(gmk).isPopFinished(); }
+
 template <typename T> bool isGmkValidViewUnbound(const AGmkBase &gmk) {
-  const auto &insts = unknown011(static_cast<const T &>(gmk));
-  if (!insts.isPopFinished()) {
+  const T &enemy = static_cast<const T &>(gmk);
+  if (!isInstsPopFinished(enemy)) {
     return false;
   }
-  u32 num = unknown012(insts);
+  u32 num = unknown019(enemy);
   for (u32 i = 0; i < num; i++) {
-    gf::GF_OBJ_HANDLE *handle = unknown013(insts, i);
+    gf::GF_OBJ_HANDLE *handle = unknown013(unknown011(enemy), i);
     if (handle == gf::unknown020 || gf::GfObjUtil::isSearchEmptyResource(handle)) {
       continue;
     }
@@ -647,10 +784,6 @@ template <typename T> bool isGmkValidViewUnbound(const AGmkBase &gmk) {
   }
   return true;
 }
-
-// The GmkEnemy, GmkMob and GmkRoutedMob instances match with this body. The GmkRoutedEnemy one (0x71005e0d5c) keeps the instance address
-// as gmk + 0x50 for every load where the game's code folds the offset into each access, so it stays unmatched and is not emitted.
-template <> bool isGmkValidViewUnbound<GmkRoutedEnemy>(const AGmkBase &gmk);
 
 // Inferred helper: checks the view of a game object that has a resource to wait for; original name unknown.
 static bool unknown005(gf::GF_OBJ_HANDLE *handle) {
@@ -815,6 +948,7 @@ class GmkInstDispTraverserByBdatId {
 public:
   GmkInstDispTraverserByBdatId(int bdatId, bool isDisp, bool isValidate) : unknown08(bdatId), unknown0c(isDisp), unknown0d(isValidate), unknown0e(false) {}
   virtual void onTraverse(const AGmkBase &gmk);
+  void operator()(const AGmkBase &gmk) { onTraverse(gmk); }
 
   int unknown08;  // Inferred role: bdat id, every gimmick when not positive; original member name unknown.
   bool unknown0c; // Inferred role: display; original member name unknown.
@@ -1215,12 +1349,7 @@ bool isPointBehindGround(const mm::Vec3 &position) {
     // early return or the declarations in another order, keeps the constructor's order.
     result.clear();
     mm::Vec3 start = getCameraPos();
-    // Each game function that tests the collision sets its own ColiCheckConfig (8 functions with these four stores), none calls a helper.
     fw::ColiCheckConfig config;
-    config.unknown08 = 0.0f;
-    config.unknown0c = 0.0f;
-    config.unknown14 = false;
-    config.unknown15 = false;
     config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
     config.unknown10 = 0;
     config.unknown04 = 0x80000020;
@@ -1232,20 +1361,6 @@ bool isPointBehindGround(const mm::Vec3 &position) {
 bool isNaviMeshExist(const mm::Vec3 &position) {
   mm::Vec3 result;
   return fw::NaviUtil::testNaviColi(result, position, 2.0f, 2.0f);
-}
-
-// Inferred helper: collision config of the downward snap tests (ground and ground character objects, mode 2); original name unknown. Evidence: the same seven
-// stores are inlined in getYSnapPos with three arguments (0x71005e2500) and getYSnapPosRot (0x71005e472c); AGmkBase::getYSnapPosInShape (0x71005e2478) and
-// getPositionAppliedYSnap (0x71005e2d58) hold them too, in gmk_base.cpp. This function, inlined into both functions of this file, gives the game's bytes
-// for each (18 and 267 instructions), so the repeated stores are not proven to be duplicated source.
-static void unknown015(fw::ColiCheckConfig &config) {
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
-  config.unknown14 = true;
-  config.unknown10 = 2;
-  config.unknown04 = 0x80000020;
-  config.unknown00 = 9;
 }
 
 bool getYSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance, const fw::ColiCheckConfig &config) {
@@ -1289,7 +1404,10 @@ bool getYSnapPosRot(mm::Vec3 &position, mm::Quat &rotation, const mm::Vec3 &star
   end.z = start.z;
   end.y = start.y - distance;
   fw::ColiCheckConfig config;
-  unknown015(config);
+  config.unknown14 = true;
+  config.unknown10 = 2;
+  config.unknown04 = 0x80000020;
+  config.unknown00 = 9;
   fw::ColiCheck::testLineChara(result, start, end, config);
   if (!result.isHit) {
     return false;
@@ -1321,7 +1439,7 @@ bool getYSnapPosRot(mm::Vec3 &position, mm::Quat &rotation, const mm::Vec3 &star
     return false;
   }
   position = *nearestPosition;
-  f32 angle = mm::acos(mm::Vec3::unitY.x * nearestNormal->x + mm::Vec3::unitY.y * nearestNormal->y + mm::Vec3::unitY.z * nearestNormal->z);
+  f32 angle = mm::acos(mm::Vec3::unitY.unknown005(*nearestNormal));
   mm::Vec3 axis;
   axis.x = mm::Vec3::unitY.y * nearestNormal->z - mm::Vec3::unitY.z * nearestNormal->y;
   axis.y = mm::Vec3::unitY.z * nearestNormal->x - nearestNormal->z * mm::Vec3::unitY.x;
@@ -1347,12 +1465,6 @@ bool getYSnapPosRot(mm::Vec3 &position, mm::Quat &rotation, const mm::Vec3 &star
     rotation = mm::Quat::identity;
   }
   return true;
-}
-
-bool getYSnapPos(mm::Vec3 &result, const mm::Vec3 &position, f32 distance) {
-  fw::ColiCheckConfig config;
-  unknown015(config);
-  return getYSnapPos(result, position, distance, config);
 }
 
 void reqDrawCmnMsg(u32 messageId) {
@@ -1741,10 +1853,7 @@ void GmkPhantomSimple::create(const CreateInfo &info) {
   }
   mm::Mat44 matrix;
   matrix.unknown011(info.unknown20);
-  mm::Vec3 position = info.unknown10;
-  matrix.rows[3][0] += position.x;
-  matrix.rows[3][1] += position.y;
-  matrix.rows[3][2] += position.z;
+  matrix.unknown025(info.unknown10);
   unknown50->setMatrix(matrix);
 }
 
@@ -1764,6 +1873,58 @@ GmkPhantom::GmkPhantom(const CreateInfo *info) : unknown70(nullptr), unknown78(n
   GmkPhantomManager::get()->addGmkPhantom(this);
 }
 
+void GmkPhantom::create(const AGmkBase &gmk, IGmkPhantomEventListener *listener, bool isCheckParty) {
+  CreateInfo info;
+  u32 shapeType = gmk.m_createBaseInfo.unknown10->unknown0c;
+  if (shapeType == SHAPE_TYPE_UNKNOWN_1) {
+    gmk.m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo();
+    return;
+  }
+  info.unknown00 = unknown006[shapeType];
+  info.unknown10 = gmk.m_createBaseInfo.m_xform->unknown00;
+  info.unknown20.x = gmk.m_createBaseInfo.m_xform->unknown10.x;
+  info.unknown20.y = gmk.m_createBaseInfo.m_xform->unknown10.y;
+  info.unknown20.z = gmk.m_createBaseInfo.m_xform->unknown10.z;
+  switch (info.unknown00) {
+  case SHAPE_TYPE_UNKNOWN_1:
+    info.unknown30.x = gmk.m_createBaseInfo.m_xform->unknown20.x * 0.5f;
+    if (info.unknown30.x < 0.0f) {
+      info.unknown30.x = -info.unknown30.x;
+    }
+    break;
+  case SHAPE_TYPE_UNKNOWN_2:
+    info.unknown30.x = gmk.m_createBaseInfo.m_xform->unknown20.y;
+    info.unknown30.y = gmk.m_createBaseInfo.m_xform->unknown20.x * 0.5f;
+    if (info.unknown30.x < 0.0f) {
+      info.unknown30.x = -info.unknown30.x;
+    }
+    if (info.unknown30.y < 0.0f) {
+      info.unknown30.y = -info.unknown30.y;
+    }
+    break;
+  case SHAPE_TYPE_UNKNOWN_3:
+    info.unknown30.x = gmk.m_createBaseInfo.m_xform->unknown20.x * 0.5f;
+    info.unknown30.y = gmk.m_createBaseInfo.m_xform->unknown20.y * 0.5f;
+    info.unknown30.z = gmk.m_createBaseInfo.m_xform->unknown20.z * 0.5f;
+    if (info.unknown30.x < 0.0f) {
+      info.unknown30.x = -info.unknown30.x;
+    }
+    if (info.unknown30.y < 0.0f) {
+      info.unknown30.y = -info.unknown30.y;
+    }
+    if (info.unknown30.z < 0.0f) {
+      info.unknown30.z = -info.unknown30.z;
+    }
+    break;
+  default:
+    break;
+  }
+  info.m_iGmkPhantomEventListener = listener;
+  info.unknown48 = isCheckParty;
+  create(info);
+  unknown70 = gmk.m_createBaseInfo.unknown10->unknown00;
+}
+
 void GmkPhantom::create(const CreateInfo &info) {
   dispose();
   m_createInfo = info;
@@ -1773,20 +1934,20 @@ void GmkPhantom::create(const CreateInfo &info) {
   coliInfo.m_coliUserData = this;
   switch (info.unknown00) {
   case SHAPE_TYPE_UNKNOWN_1: {
-    fw::unknown131 shape(info.unknown30[0]);
+    fw::unknown131 shape(info.unknown30.x);
     coliInfo.unknown80 = &shape;
     unknown78 = fw::ColiObject::createColiPhantom(coliInfo, mm::mtl::IntrusivePtr<fw::ReferenceFrame>());
     break;
   }
   case SHAPE_TYPE_UNKNOWN_2: {
-    fw::unknown132 shape(info.unknown30[0], info.unknown30[1]);
+    fw::unknown132 shape(info.unknown30.x, info.unknown30.y);
     shape.unknown0c = false;
     coliInfo.unknown80 = &shape;
     unknown78 = fw::ColiObject::createColiPhantom(coliInfo, mm::mtl::IntrusivePtr<fw::ReferenceFrame>());
     break;
   }
   case SHAPE_TYPE_UNKNOWN_3: {
-    fw::unknown133 shape(mm::Vec3(info.unknown30[0], info.unknown30[1], info.unknown30[2]));
+    fw::unknown133 shape(mm::Vec3(info.unknown30.x, info.unknown30.y, info.unknown30.z));
     shape.unknown10.unknown10 = false;
     coliInfo.unknown80 = &shape;
     unknown78 = fw::ColiObject::createColiPhantom(coliInfo, mm::mtl::IntrusivePtr<fw::ReferenceFrame>());
@@ -1797,10 +1958,7 @@ void GmkPhantom::create(const CreateInfo &info) {
   }
   mm::Mat44 matrix;
   matrix.unknown011(info.unknown20);
-  mm::Vec3 position = info.unknown10;
-  matrix.rows[3][0] += position.x;
-  matrix.rows[3][1] += position.y;
-  matrix.rows[3][2] += position.z;
+  matrix.unknown025(info.unknown10);
   unknown78->setMatrix(matrix);
 }
 
@@ -1895,9 +2053,6 @@ void GmkPhantomManager::update(f32 deltaTime) {
     if (acc.isValidTransform()) {
       const mm::Vec3 &position = acc.getWorldTransform().unknown00;
       fw::ColiCheckConfig config;
-      config.unknown15 = false;
-      config.unknown08 = 0.0f;
-      config.unknown0c = 0.0f;
       config.unknown14 = true;
       config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_1;
       config.unknown04 = 0x100000;
@@ -1910,9 +2065,6 @@ void GmkPhantomManager::update(f32 deltaTime) {
     if (acc.isValidTransform()) {
       const mm::Vec3 &position = acc.getWorldTransform().unknown00;
       fw::ColiCheckConfig config;
-      config.unknown15 = false;
-      config.unknown08 = 0.0f;
-      config.unknown0c = 0.0f;
       config.unknown14 = true;
       config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_1;
       config.unknown04 = 0x100000;
@@ -2034,46 +2186,14 @@ bool DistHvCond::isMatch(const mm::Vec3 &position) const {
 void DistHvCond::debugDraw(const mm::Vec3 &position, const mm::Col4 &color) const {
   f32 horizontalDist = sqrtf(unknown00);
   f32 verticalDist = sqrtf(unknown04);
-  mm::Vec3 center = position;
   mm::Mat44 matrix;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = center.x;
-  matrix.rows[3][1] = center.y;
-  matrix.rows[3][2] = center.z;
-  matrix.rows[3][3] = 1.0f;
+  matrix.unknown007(position);
   fw::debug::drawCylinder(matrix, verticalDist + verticalDist, horizontalDist, color, 8);
 }
 
 void DistCond::debugDraw(const mm::Vec3 &position, const mm::Col4 &color) const {
-  mm::Vec3 center = position;
   mm::Mat44 matrix;
-  matrix.rows[0][0] = 1.0f;
-  matrix.rows[0][1] = 0.0f;
-  matrix.rows[0][2] = 0.0f;
-  matrix.rows[0][3] = 0.0f;
-  matrix.rows[1][0] = 0.0f;
-  matrix.rows[1][1] = 1.0f;
-  matrix.rows[1][2] = 0.0f;
-  matrix.rows[1][3] = 0.0f;
-  matrix.rows[2][0] = 0.0f;
-  matrix.rows[2][1] = 0.0f;
-  matrix.rows[2][2] = 1.0f;
-  matrix.rows[2][3] = 0.0f;
-  matrix.rows[3][0] = center.x;
-  matrix.rows[3][1] = center.y;
-  matrix.rows[3][2] = center.z;
-  matrix.rows[3][3] = 1.0f;
+  matrix.unknown007(position);
   fw::debug::drawSphere(matrix, sqrtf(unknown00), color, 12);
 }
 
@@ -2154,15 +2274,8 @@ bool getWaterHeight(f32 &height, const mm::Vec3 &position, f32 range) {
   start.y += range * 0.5f;
   mm::Vec3 end = position;
   end.y -= range * 0.5f;
-  // Repeats the four stores of length, margin and flags of isPointBehindGround (ruling 8, see the comment there): the nine functions that hold them are in six files, and a
-  // ColiCheckConfig constructor with them breaks ten functions.
   fw::ColiCheckConfig config;
-  config.unknown04 = 0xffffffff;
   config.unknown00 = 9;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown14 = false;
-  config.unknown15 = false;
   config.unknown10 = 1;
   if (!fw::ColiCheck::testLineChara(result, start, end, config)) {
     return false;

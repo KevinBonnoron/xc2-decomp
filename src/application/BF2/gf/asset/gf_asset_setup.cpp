@@ -20,6 +20,7 @@
 #include "gf/data/gf_data_mob.h"
 #include "gf/data/gf_data_npc.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_data_party.h"
 #include "gf/data/gf_data_sound.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/data/gf_data_weapon.h"
@@ -36,21 +37,151 @@ namespace gf {
 
 namespace {
 
-const int SALVAGE_UNKNOWN_99 = 99;                                // Inferred role: salvage motion number; original name unknown.
-const int UI_UNKNOWN_98 = 98;                                     // Inferred role: ui motion number; original name unknown.
-const u32 HANA_UNKNOWN_5 = 5;                                     // Inferred role: hana js attribute; original name unknown.
-const u32 HANA_UNKNOWN_1 = 1;                                     // Inferred role: hana jk attribute; original name unknown.
-const u32 HANA_JD_UNKNOWN_5 = 5;                                  // Inferred role: hana jd attribute; original name unknown.
-const int BDAT_TYPE_UNKNOWN_7 = 7;                                // Inferred role: bdat type string; original name unknown.
-const char *const unknown013 = "np423000";                        // Inferred role: mob event motion; original name unknown.
-const char *const unknown014 = "np/np002001";                     // Inferred role: npc event model; original name unknown.
-const GfFileIdx FILE_IDX_UNKNOWN_1 = static_cast<GfFileIdx>(1);   // Inferred role: foot step se file index; original name unknown.
-const GfFileIdx FILE_IDX_UNKNOWN_2 = static_cast<GfFileIdx>(2);   // Inferred role: foot step se sub file index; original name unknown.
-const GfFileIdx FILE_IDX_UNKNOWN_15 = static_cast<GfFileIdx>(15); // Inferred role: add motion file index; original name unknown.
-const GfFileIdx FILE_IDX_UNKNOWN_16 = static_cast<GfFileIdx>(16); // Inferred role: weapon motion file index; original name unknown.
-const GfFileIdx FILE_IDX_UNKNOWN_17 = static_cast<GfFileIdx>(17); // Inferred role: swt file index; original name unknown.
-const GfFileIdx FILE_IDX_UNKNOWN_18 = static_cast<GfFileIdx>(18); // Inferred role: weapon effect file index; original name unknown.
-const GfFileIdx FILE_IDX_UNKNOWN_19 = static_cast<GfFileIdx>(19); // Inferred role: weapon effect bank file index; original name unknown.
+const int SALVAGE_UNKNOWN_99 = 99;                                  // Inferred role: salvage motion number; original name unknown.
+const int UI_UNKNOWN_98 = 98;                                       // Inferred role: ui motion number; original name unknown.
+const u32 HANA_UNKNOWN_5 = 5;                                       // Inferred role: hana js attribute; original name unknown.
+const u32 HANA_UNKNOWN_1 = 1;                                       // Inferred role: hana jk attribute; original name unknown.
+const u32 HANA_JD_UNKNOWN_5 = 5;                                    // Inferred role: hana jd attribute; original name unknown.
+const int BDAT_TYPE_UNKNOWN_7 = 7;                                  // Inferred role: bdat type string; original name unknown.
+const char *const unknown013 = "np423000";                          // Inferred role: mob event motion; original name unknown.
+const char *const unknown014 = "np/np002001";                       // Inferred role: npc event model; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_15 = static_cast<GfFileIdx>(15);   // Inferred role: add motion file index; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_16 = static_cast<GfFileIdx>(16);   // Inferred role: weapon motion file index; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_17 = static_cast<GfFileIdx>(17);   // Inferred role: swt file index; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_18 = static_cast<GfFileIdx>(18);   // Inferred role: weapon effect file index; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_19 = static_cast<GfFileIdx>(19);   // Inferred role: weapon effect bank file index; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_3 = static_cast<GfFileIdx>(3);     // Inferred role: weapon se file index; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_39 = static_cast<GfFileIdx>(39);   // Inferred role: event add motion file index; original name unknown.
+const GfFileIdx FILE_IDX_UNKNOWN_101 = static_cast<GfFileIdx>(101); // Inferred role: blade swt file index; original name unknown.
+const u32 WEAPON_TYPE_UNKNOWN_17 = 17;                              // Inferred role: weapon type with its own motions; original name unknown.
+const u32 ATTRIBUTE_UNKNOWN_9 = 9;                                  // Inferred role: attribute num; original name unknown.
+// Inferred role: death blow name suffixes; original name unknown.
+const char *const unknown015[] = {"01", "02", "03"};
+
+// Inferred role: death blow suffix of an index, "00" outside the table; original name unknown.
+const char *unknown016(int index) { return static_cast<u32>(index) < 3 ? unknown015[index] : "00"; }
+
+// Inferred role: death blow suffix of a found index, "00" without one; original name unknown.
+const char *unknown021(bool isFound, int index) { return isFound ? unknown015[index] : "00"; }
+
+// Inferred role: replaces the backup asset types of a files info; original name unknown.
+void unknown017(GfAssetFilesInfo &info, GfAssetType backup) {
+  info.unknown10.clear();
+  if (backup != ASSET_TYPE_UNKNOWN_0) {
+    info.unknown10.push(backup);
+  }
+}
+
+// Inferred role: sets the asset type and the backup type of a files info; original name unknown.
+void unknown019(GfAssetFilesInfo &info, GfAssetType type, GfAssetType backup) {
+  info.unknown08 = type;
+  unknown017(info, backup);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Death blow suffix of a driver's weapon: index -1 and false without one. User: GfAssetSetupDriver::setup (0x71001bd9e0). The same tree written in its weapon loop gives 906 instructions against the
+// game's 904.
+bool findDriverDeathBlowSuffix(int &index, u32 driver, u32 blade, u32 partner) {
+  if (blade == BLADE_UNKNOWN_1011 && partner == BLADE_HOMURA) {
+    index = 0;
+    return true;
+  }
+  if (partner != 0 || (blade == BLADE_HOMURA && driver == 1 && GfDataParty::isExistBlade(BLADE_UNKNOWN_1011))) {
+    index = 2;
+    return true;
+  }
+  if (blade == BLADE_HOMURI && driver == 1) {
+    index = 1;
+    return true;
+  }
+  u32 weaponType = GfDataWeapon::getAsmWeaponType(GfDataBlade::getBladeWpnType(blade));
+  if (blade == BLADE_HIKARI && driver == 1) {
+    index = 0;
+    return true;
+  }
+  if (blade == BLADE_UNKNOWN_1011 && driver == 1 && GfDataParty::isExistBlade(BLADE_HOMURA)) {
+    index = 0;
+    return true;
+  }
+  if (blade != BLADE_BYAKKO && driver == 1 && weaponType == 3) {
+    index = 0;
+    return true;
+  }
+  if (blade != BLADE_BYAKKO && driver == 2 && weaponType == 3) {
+    index = 0;
+    return true;
+  }
+  index = -1;
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Whether a special blade has its own death blow effect. User: unknown022, inlined twice in GfAssetSetupBlade::setup (0x71001bfee8). Written in unknown022, as `if` and `switch` returning 0 or -1:
+// 1510 and 1511 instructions against the game's 1509; `return ... ? 0 : -1;` gives 1497.
+bool hasOwnDeathBlow(u32 driver, u32 blade) {
+  if ((driver == 1 && blade == BLADE_BYAKKO) || (driver == 3 && blade == BLADE_SAIKA) || (driver == 6 && blade == BLADE_KAGUTSUCHI)) {
+    return true;
+  }
+  switch (blade) {
+  case BLADE_SUZAKU:
+  case BLADE_UNKNOWN_1046:
+  case BLADE_UNKNOWN_1047:
+  case BLADE_UNKNOWN_1048:
+    return true;
+  }
+  return false;
+}
+
+// Inferred role: death blow suffix index of a special blade weapon, -1 without one; original name unknown.
+int unknown022(u32 driver, u32 blade) {
+  GfDataParty::getDriverPartyID(driver);
+  if (hasOwnDeathBlow(driver, blade)) {
+    return 0;
+  }
+  return -1;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Effect bank name of a driver's weapon. User: GfAssetSetupDriver::setup (0x71001bd9e0). Written in the function, the driver id is loaded after getEffPath (12 rows differ).
+void formatWeaponEffectBankName(mm::mtl::FixStr<128> &path, u32 driver, u32 blade, const char *effPath, const char *file, u32 attribute) {
+  if (GfDataDriver::isNeedAttributeResource(driver, blade)) {
+    path.format("%s%s_%s%s", effPath, file, GfDataUtil::getAttributeFileName(attribute), ".wiefb");
+  } else {
+    path.format("%s%s%s", effPath, file, ".wiefb");
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Death blow effect bank name of a driver's weapon. User: GfAssetSetupDriver::setup (0x71001bd9e0). Written in the function: 905 instructions against the game's 904.
+void formatDeathBlowEffectBankName(mm::mtl::FixStr<128> &path, u32 driver, u32 blade, const char *effPath, const char *file, bool isFound, int index, u32 attribute) {
+  if (GfDataDriver::isNeedAttributeResourceDeathBlow(driver, blade)) {
+    path.format("%s%s_deathblow_%s_%s%s", effPath, file, unknown021(isFound, index), GfDataUtil::getAttributeFileName(attribute), ".wiefb");
+  } else {
+    path.format("%s%s_deathblow_%s%s", effPath, file, unknown021(isFound, index), ".wiefb");
+  }
+}
+
+// Inferred role: death blow effect name of a blade; original name unknown.
+void unknown025(mm::mtl::FixStr<128> &path, u32 blade, const char *effPath, const char *file, const char *weaponName, int index) {
+  GfDataBlade::getSetDriver(blade);
+  path.format("%s%s_%s_deathblow_%s%s", effPath, file, weaponName, unknown016(index), ".wieab");
+}
+
+// Inferred role: death blow effect bank name of a blade; original name unknown.
+void unknown026(mm::mtl::FixStr<128> &path, u32 blade, const char *effPath, const char *file, const char *weaponName, int index) {
+  GfDataBlade::getSetDriver(blade);
+  if (GfDataBlade::isNeedAttributeResource(blade)) {
+    path.format("%s%s_%s_deathblow_%s_%s%s", effPath, file, weaponName, unknown016(index), GfDataUtil::getAttributeFileName(GfDataBlade::getAttribute(blade)), ".wiefb");
+  } else {
+    path.format("%s%s_%s_deathblow_%s%s", effPath, file, weaponName, unknown016(index), ".wiefb");
+  }
+}
+
+// Inferred role: creates the asset files under a name; original name unknown.
+GfAssetPack *unknown029(GfAssetFilesInfo &info, const mm::mtl::FixStr<128> &name) {
+  info.unknown30 = name.c_str();
+  return GfAssetManager::createAssetFiles(info);
+}
 
 const char *getValidName(const char *name) {
   if (name == nullptr || *name == '\0') {
@@ -115,7 +246,119 @@ GfAssetType makeMotionAssetName(mm::mtl::FixStr<128> &name, GfAssetType type, co
   return type;
 }
 
+// Inferred role: sets up the params of an asset and says whether it has a model; original name unknown.
+bool unknown031(GfAssetSetup *setup, GF_ASSET_HANDLE *handle, const GfInitParam &param) {
+  setup->setupParam(handle, param);
+  return setup->checkValidResource();
+}
+
+// Inferred role: unknown031 for a setup which keeps the append data of its params; original name unknown.
+template <class Setup, class Param> bool unknown032(Setup *setup, GF_ASSET_HANDLE *handle, const Param &param) {
+  setup->setupParam(handle, param);
+  setup->m_append = param.m_append;
+  return setup->checkValidResource();
+}
+
+// Inferred role: creates the pack of a file under its asset name; `type` is read before the call of the suffix argument. Original name unknown.
+GfAssetPack *unknown033(mm::mtl::FixStr<128> &name, GfAssetType type, const char *file, const char *suffix, const GfAssetFilesInfo &info) {
+  GfAssetSetup::makeAssetNamePrefix(name, type, file, suffix);
+  return GfAssetManager::createAssetFiles(info);
+}
+
 } // namespace
+
+// The macros below which declare a path are macros because of the stack layout: the game places the path under the name and the files info,
+// a local of an inlined function is placed above them.
+
+// Adds a file of a directory to a slot of a pack.
+// Inferred macro name; macros leave no trace in the binary.
+#define ADD_PACK_FILE(pack, slot, dir, file, ext)                                                                                                                                                      \
+  do {                                                                                                                                                                                                 \
+    mm::mtl::FixStr<128> path;                                                                                                                                                                         \
+    path.format("%s%s%s", dir, file, ext);                                                                                                                                                             \
+    pack->m_assetType.addResource(slot, path.c_str());                                                                                                                                                 \
+  } while (false)
+
+// ADD_PACK_FILE unless a reference resource stands for the file.
+// Inferred macro name; macros leave no trace in the binary.
+#define REQUEST_ASSET_FILE(pack, refName, slot, dir, file, ext)                                                                                                                                        \
+  if (!setupReference(pack, refName, slot)) {                                                                                                                                                          \
+    ADD_PACK_FILE(pack, slot, dir, file, ext);                                                                                                                                                         \
+  }
+
+// REQUEST_ASSET_FILE of a motion, which the asset manager records.
+// Inferred macro name; macros leave no trace in the binary.
+#define REQUEST_MOTION_FILE(pack, refName, slot, dir, handle, motion)                                                                                                                                  \
+  if (!setupReference(pack, refName, slot)) {                                                                                                                                                          \
+    GfAssetManager::setMotionInfo(handle, motion);                                                                                                                                                     \
+    ADD_PACK_FILE(pack, slot, dir, motion, ".mot");                                                                                                                                                    \
+  }
+
+// Requests the pack of the effect files of a character.
+// Inferred macro name; macros leave no trace in the binary.
+#define REQUEST_EFFECT_FILES(info, name, suffix)                                                                                                                                                       \
+  info.unknown08 = ASSET_TYPE_UNKNOWN_13;                                                                                                                                                              \
+  info.unknown10.clear();                                                                                                                                                                              \
+  if (const char *eab = getEabFile(info.unknown08)) {                                                                                                                                                  \
+    GfAssetPack *pack = unknown033(name, info.unknown08, eab, suffix, info);                                                                                                                           \
+    REQUEST_ASSET_FILE(pack, name.c_str(), getEabSlot(), getEffPath(), eab, ".wieab");                                                                                                                 \
+    if (const char *efb = getEfbFile(info.unknown08)) {                                                                                                                                                \
+      REQUEST_ASSET_FILE(pack, name.c_str(), getEfbSlot(), getEffPath(), efb, ".wiefb");                                                                                                               \
+    }                                                                                                                                                                                                  \
+  }
+
+// Requests the pack of the archive of a character.
+// Inferred macro name; macros leave no trace in the binary.
+#define REQUEST_ARC_FILE(info, name, suffix)                                                                                                                                                           \
+  if (const char *arc = getArcFile(info.unknown08)) {                                                                                                                                                  \
+    GfAssetPack *pack = unknown033(name, info.unknown08, arc, suffix, info);                                                                                                                           \
+    REQUEST_ASSET_FILE(pack, name.c_str(), getArcSlot(), getPath(), arc, ".arc");                                                                                                                      \
+  }
+
+// Declares the name buffer and the files info of the setup of an asset.
+// Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_ASSET_FILES_INFO(info, name, handle, param)                                                                                                                                            \
+  mm::mtl::FixStr<128> name;                                                                                                                                                                           \
+  GfAssetFilesInfo info(handle);                                                                                                                                                                       \
+  info.unknown30 = name.c_str();                                                                                                                                                                       \
+  info.unknown40 = param.unknown44
+
+// DECLARE_ASSET_FILES_INFO of a setup which asks its asset type first.
+// Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_TYPED_ASSET_FILES_INFO(info, name, handle, param)                                                                                                                                      \
+  mm::mtl::FixStr<128> name;                                                                                                                                                                           \
+  GfAssetFilesInfo info(handle);                                                                                                                                                                       \
+  info.unknown08 = getAssetType();                                                                                                                                                                     \
+  info.unknown30 = name.c_str();                                                                                                                                                                       \
+  info.unknown40 = param.unknown44
+
+// Requests the pack of the model.
+// Inferred macro name; macros leave no trace in the binary.
+#define REQUEST_CORE_ASSET_PACK(info, name, handle, suffix)                                                                                                                                            \
+  GfAssetPack *corePack = unknown033(name, info.unknown08, getMdlFile(info.unknown08), suffix, info);                                                                                                  \
+  requestCoreResource(corePack, handle)
+
+// The start of a setup: the files info and the pack of the model.
+// Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_CORE_ASSET_PACK(info, name, handle, param, suffix)                                                                                                                                     \
+  DECLARE_TYPED_ASSET_FILES_INFO(info, name, handle, param);                                                                                                                                           \
+  REQUEST_CORE_ASSET_PACK(info, name, handle, suffix)
+
+// DECLARE_CORE_ASSET_PACK of a setup which fills the name and the priority before it asks its asset type.
+// Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_NAMED_CORE_ASSET_PACK(info, name, handle, param, suffix)                                                                                                                               \
+  DECLARE_ASSET_FILES_INFO(info, name, handle, param);                                                                                                                                                 \
+  info.unknown08 = getAssetType();                                                                                                                                                                     \
+  REQUEST_CORE_ASSET_PACK(info, name, handle, suffix)
+
+// DECLARE_CORE_ASSET_PACK of a character, whose pack has a backup asset type. The game calls getAssetType twice.
+// Inferred macro name; macros leave no trace in the binary.
+#define DECLARE_CHARACTER_CORE_ASSET_PACK(info, name, handle, param, suffix)                                                                                                                           \
+  DECLARE_TYPED_ASSET_FILES_INFO(info, name, handle, param);                                                                                                                                           \
+  info.unknown08 = getAssetType();                                                                                                                                                                     \
+  info.unknown10.clear();                                                                                                                                                                              \
+  info.unknown10.push(ASSET_TYPE_UNKNOWN_18);                                                                                                                                                          \
+  REQUEST_CORE_ASSET_PACK(info, name, handle, suffix)
 
 GfAssetSetup::GfAssetSetup() : unknown08(0), m_GF_ASSET_HANDLE(unknown018), m_cBdatWrapper(nullptr), unknownf0(false) { m_initParam = nullptr; }
 
@@ -213,8 +456,7 @@ void GfAssetSetup::requestCoreResource(GfAssetPack *pack, GF_ASSET_HANDLE *handl
 
   if (const char *file = getStpFile(files.m_assetType)) {
     mm::mtl::FixStr<128> name;
-    GfAssetFilesInfo info;
-    info.m_GF_ASSET_HANDLE = handle;
+    GfAssetFilesInfo info(handle);
     info.unknown08 = ASSET_TYPE_UNKNOWN_12;
     info.unknown30 = name.c_str();
     makeAssetNamePrefix(name, ASSET_TYPE_UNKNOWN_12, file, "Stp");
@@ -228,8 +470,7 @@ void GfAssetSetup::requestCoreResource(GfAssetPack *pack, GF_ASSET_HANDLE *handl
 
   if (const char *file = getEvtStpFile(files.m_assetType)) {
     mm::mtl::FixStr<128> name;
-    GfAssetFilesInfo info;
-    info.m_GF_ASSET_HANDLE = handle;
+    GfAssetFilesInfo info(handle);
     info.unknown08 = ASSET_TYPE_UNKNOWN_12;
     info.unknown30 = name.c_str();
     makeAssetNamePrefix(name, ASSET_TYPE_UNKNOWN_12, file, "EvtStp");
@@ -345,6 +586,114 @@ void GfAssetSetup::requestWpnSePackFile(GfAssetFilesInfo &info, u32 weaponType, 
 }
 
 GfAssetSetupDriver::GfAssetSetupDriver() : unknown1fc(FILE_IDX_UNKNOWN_FFFFFFFF) {}
+
+void GfAssetSetupDriver::setup(GF_ASSET_HANDLE *handle, const GfInitParamDriver &param) {
+  if (!unknown031(this, handle, param)) {
+    return;
+  }
+
+  DECLARE_ASSET_FILES_INFO(info, name, handle, param);
+  unknown019(info, getAssetType(), param.isEvent() ? ASSET_TYPE_UNKNOWN_18 : ASSET_TYPE_UNKNOWN_0);
+  GfAssetPack *corePack = unknown033(name, info.unknown08, getMdlFile(info.unknown08), "", info);
+  requestCoreResource(corePack, handle);
+
+  unknown019(info, getAssetTypeMot(), param.isEvent() ? ASSET_TYPE_UNKNOWN_18 : ASSET_TYPE_UNKNOWN_0);
+  info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
+  if (const char *motion = getMotFile(info.unknown08)) {
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "", info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getMotSlot(), getPath(), handle, motion);
+  }
+
+  info.unknown08 = getAssetTypeEvtMot();
+  info.unknown10.clear();
+  info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
+  if (const char *motion = getEvtMotFile(info.unknown08)) {
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, getAssetCategoryName(), info);
+    REQUEST_ASSET_FILE(pack, motion, getEvtMotSlot(), getEvtPath(), motion, ".mot");
+  }
+
+  unknown019(info, getAssetTypeMot(), ASSET_TYPE_UNKNOWN_0);
+  if (const char *efb = getEfbFile(info.unknown08)) {
+    GfAssetPack *pack = unknown033(name, info.unknown08, efb, "", info);
+    REQUEST_ASSET_FILE(pack, efb, getEfbSlot(), getEffPath(), efb, ".wiefb");
+  }
+
+  for (u32 i = 0; i < param.unknown98.size(); i++) {
+    GfAssetFilesInfo weaponInfo(handle);
+    weaponInfo.unknown40 = param.unknown44;
+    weaponInfo.unknown08 = ASSET_TYPE_UNKNOWN_9;
+    u32 weaponType = GfDataWeapon::getAsmWeaponType(param.unknown98[i].unknown01);
+    if (weaponType == 0) {
+      continue;
+    }
+    u32 animWeaponType = GfDataWeapon::getAsmWeaponType(param.unknown98[i].unknown01);
+    if (param.unknown98[i].unknown01 == WEAPON_TYPE_UNKNOWN_17) {
+      animWeaponType = param.unknown98[i].unknown01;
+    }
+    info.unknown08 = ASSET_TYPE_UNKNOWN_16;
+    int slot = param.unknown98[i].unknown00;
+    if (slot < 0) {
+      slot = i;
+    }
+    u32 attribute = param.unknown98[i].unknown02;
+    u32 blade = param.unknown98[i].unknown04;
+    u32 partner = param.unknown98[i].unknown06;
+    if (!makeAssetNameWpnType(name, info.unknown08, unknown08, weaponType, blade)) {
+      continue;
+    }
+    mm::mtl::FixStr<128> path;
+    mm::mtl::FixStr<128> file;
+    if (GfDataDriver::getDriverAddAnim(file, unknown08, weaponType)) {
+      info.unknown30 = name.c_str();
+      GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+      mm::mtl::FixStr<128> animFile;
+      GfDataDriver::getDriverAddAnim(animFile, unknown08, animWeaponType);
+      if (!setupReference(pack, file.c_str(), static_cast<GfFileIdx>(GfDataDriver::getWeaponAnmFileIdx(weaponType)))) {
+        path.format("%s%s%s", getPath(), file.c_str(), ".mot");
+        pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponAnmFileIdx(weaponType)), path.c_str());
+        path.format("%s%s%s", getPath(), file.c_str(), ".wiswt");
+        pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponSwtFileIdx(weaponType)), path.c_str());
+        path.format("%s%s%s", getEffPath(), animFile.c_str(), ".wieab");
+        pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponEabFileIdx(weaponType)), path.c_str());
+      }
+
+      mm::mtl::FixStr<128> effName;
+      if (GfDataDriver::isNeedAttributeResource(unknown08, blade)) {
+        makeAssetNameWpnTypeEff(effName, weaponInfo.unknown08, unknown08, animWeaponType, blade, attribute);
+      } else {
+        makeAssetNameWpnType(effName, weaponInfo.unknown08, unknown08, animWeaponType, blade);
+      }
+      weaponInfo.unknown30 = effName.c_str();
+      unknown017(weaponInfo, param.isEvent() ? ASSET_TYPE_UNKNOWN_13 : ASSET_TYPE_UNKNOWN_0);
+      GfAssetPack *effPack = GfAssetManager::createAssetFiles(weaponInfo);
+      formatWeaponEffectBankName(path, unknown08, blade, getEffPath(), animFile.c_str(), attribute);
+      effPack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponEfbFileIdx(attribute + weaponType * ATTRIBUTE_UNKNOWN_9)), path.c_str());
+
+      int index;
+      bool isDeathBlow = findDriverDeathBlowSuffix(index, param.m_bladeID, blade, partner);
+      mm::mtl::FixStr<128> deathBlowName;
+      deathBlowName.format("%s_deathblow_%s", animFile.c_str(), unknown021(isDeathBlow, index));
+      weaponInfo.unknown30 = deathBlowName.c_str();
+      unknown019(weaponInfo, ASSET_TYPE_UNKNOWN_12, ASSET_TYPE_UNKNOWN_0);
+      GfAssetPack *eabPack = GfAssetManager::createAssetFiles(weaponInfo);
+      path.format("%s%s%s", getEffPath(), deathBlowName.c_str(), ".wieab");
+      eabPack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEabFileIdx(DBSLOT_UNKNOWN_0, slot)), path.c_str());
+
+      deathBlowName = effName;
+      deathBlowName += "_db";
+      deathBlowName += unknown021(isDeathBlow, index);
+      weaponInfo.unknown30 = deathBlowName.c_str();
+      weaponInfo.unknown08 = ASSET_TYPE_UNKNOWN_9;
+      unknown019(weaponInfo, ASSET_TYPE_UNKNOWN_9, param.isEvent() ? ASSET_TYPE_UNKNOWN_13 : ASSET_TYPE_UNKNOWN_0);
+      GfAssetPack *efbPack = GfAssetManager::createAssetFiles(weaponInfo);
+      formatDeathBlowEffectBankName(path, unknown08, blade, getEffPath(), animFile.c_str(), isDeathBlow, index, attribute);
+      efbPack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEfbFileIdx(DBSLOT_UNKNOWN_0, slot)), path.c_str());
+    }
+    requestWpnSePackFile(info, weaponType, FILE_IDX_UNKNOWN_3);
+  }
+
+  requestFootStepSePackFile(info, getFootStepId(), FILE_IDX_UNKNOWN_1, FILE_IDX_UNKNOWN_2);
+}
 
 bool GfAssetSetupDriver::makeAssetNameWpnType(mm::mtl::FixStr<128> &name, GfAssetType type, u32 driver, u32 weaponType, u32 blade) {
   name = "";
@@ -478,66 +827,36 @@ const char *GfAssetSetupEventDriver::getEvtStpFile(GfAssetType type) {
 const char *GfAssetSetupEventDriver::getEvtPath() const { return GfAssetPath::getEvt(); }
 
 void GfAssetSetupSalvage::setup(GF_ASSET_HANDLE *handle, const GfInitParamDriver &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  info.unknown08 = getAssetType();
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_NAMED_CORE_ASSET_PACK(info, name, handle, param, "");
 
   info.unknown08 = getAssetTypeMot();
   if (const char *motion = getMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "", info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getMotSlot(), getPath(), handle, motion);
   }
 
   info.unknown08 = getAssetTypeMot();
   if (const char *efb = getEfbFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, efb, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, efb, getEfbSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getEffPath(), efb, ".wiefb");
-      pack->m_assetType.addResource(getEfbSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, efb, "", info);
+    REQUEST_ASSET_FILE(pack, efb, getEfbSlot(), getEffPath(), efb, ".wiefb");
   }
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_16;
   if (const char *motion = getSalvageMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, getAssetCategoryName());
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, motion, getSalvageMotSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getSalvageMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, getAssetCategoryName(), info);
+    REQUEST_ASSET_FILE(pack, motion, getSalvageMotSlot(), getPath(), motion, ".mot");
   }
 
   info.unknown08 = getAssetType();
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
   if (const char *stp = getSalvageStpFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, stp, getAssetCategoryName());
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, stp, getSalvageStpSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getStpPath(), stp, ".stp");
-      pack->m_assetType.addResource(getSalvageStpSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, stp, getAssetCategoryName(), info);
+    REQUEST_ASSET_FILE(pack, stp, getSalvageStpSlot(), getStpPath(), stp, ".stp");
   }
 
   requestFootStepSePackFile(info, getFootStepId(), FILE_IDX_UNKNOWN_1, FILE_IDX_UNKNOWN_2);
@@ -571,66 +890,36 @@ const char *GfAssetSetupSalvage::getSalvageStpFile(GfAssetType type) {
   return nullptr;
 }
 
-// 1.0.0: 0x71001bf604, 449 instructions. The prologue (name, GfAssetFilesInfo, handle) is written out as in the other setup functions of this file (GfAssetSetupNpc::setup, GfAssetSetupMob::setup...).
+// 1.0.0: 0x71001bf604, 449 instructions.
 void GfAssetSetupDriverForUi::setup(GF_ASSET_HANDLE *handle, const GfInitParamDriver &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  info.unknown08 = getAssetType();
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_NAMED_CORE_ASSET_PACK(info, name, handle, param, "");
 
   info.unknown08 = getAssetTypeMot();
   if (const char *motion = getMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "", info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getMotSlot(), getPath(), handle, motion);
   }
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_18;
   if (const char *motion = getUiMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, motion, getUiMotSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getUiMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "", info);
+    REQUEST_ASSET_FILE(pack, motion, getUiMotSlot(), getPath(), motion, ".mot");
   }
 
   info.unknown08 = getAssetType();
   if (const char *stp = getUiStpFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, stp, getAssetCategoryName());
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, stp, getUiStpSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getStpPath(), stp, ".stp");
-      pack->m_assetType.addResource(getUiStpSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, stp, getAssetCategoryName(), info);
+    REQUEST_ASSET_FILE(pack, stp, getUiStpSlot(), getStpPath(), stp, ".stp");
   }
 
   info.unknown08 = getAssetTypeMot();
   if (const char *efb = getEfbFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, efb, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, efb, getEfbSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getEffPath(), efb, ".wiefb");
-      pack->m_assetType.addResource(getEfbSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, efb, "", info);
+    REQUEST_ASSET_FILE(pack, efb, getEfbSlot(), getEffPath(), efb, ".wiefb");
   }
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_18;
@@ -693,6 +982,209 @@ const char *GfAssetSetupDriverForUi::getUiStpFile(GfAssetType type) {
 }
 
 GfAssetSetupBlade::GfAssetSetupBlade() : unknown1fc(false) {}
+
+void GfAssetSetupBlade::setup(GF_ASSET_HANDLE *handle, const GfInitParamBlade &param) {
+  setupParam(handle, param);
+  unknown1fc = param.unknowna4;
+  if (!checkValidResource()) {
+    return;
+  }
+
+  DECLARE_ASSET_FILES_INFO(info, name, handle, param);
+  unknown019(info, getAssetType(), param.isEvent() ? ASSET_TYPE_UNKNOWN_18 : ASSET_TYPE_UNKNOWN_0);
+  GfAssetPack *corePack = unknown033(name, info.unknown08, getMdlFile(info.unknown08), getRetargetMotFile(info.unknown08), info);
+  requestCoreResource(corePack, handle);
+
+  unknown019(info, getAssetTypeMot(), param.isEvent() ? ASSET_TYPE_UNKNOWN_18 : ASSET_TYPE_UNKNOWN_0);
+  if (const char *motion = getRetargetMotFile(info.unknown08)) {
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "", info);
+    if (!setupReference(pack, name.c_str(), getRetargetMotSlot())) {
+      GfAssetManager::setMotionInfo(handle, motion);
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getPath(), motion, ".mot");
+      pack->m_assetType.addResource(getRetargetMotSlot(), path.c_str());
+      const char *addMotion = GfDataBlade::getResourceNameAddMotion(unknown08);
+      if (addMotion != nullptr && *addMotion != '\0' && strcmp(motion, addMotion) != 0) {
+        path.format("%s%s%s", getPath(), addMotion, ".mot");
+        pack->m_assetType.addResource(getMotSlot(), path.c_str());
+      }
+    }
+  }
+
+  info.unknown08 = getAssetTypeEventMot();
+  info.unknown10.clear();
+  info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
+  if (const char *motion = getEvtMotFile(info.unknown08)) {
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "Evt", info);
+    if (!setupReference(pack, motion, getEvtMotSlot())) {
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getEvtPath(), motion, ".mot");
+      pack->m_assetType.addResource(getEvtMotSlot(), path.c_str());
+      const char *addMotion = GfDataBlade::getResourceNameAddMotion(unknown08);
+      if (addMotion != nullptr && *addMotion != '\0' && strcmp(motion, addMotion) != 0) {
+        path.format("%s%s%s", getEvtPath(), addMotion, ".mot");
+        pack->m_assetType.addResource(FILE_IDX_UNKNOWN_39, path.c_str());
+      }
+    }
+  }
+
+  unknown019(info, getAssetTypeMot(), param.isEvent() ? ASSET_TYPE_UNKNOWN_18 : ASSET_TYPE_UNKNOWN_0);
+  if (const char *motion = getUiMotFile(info.unknown08)) {
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, getAssetCategoryName(), info);
+    REQUEST_ASSET_FILE(pack, motion, getUiMotSlot(), getPath(), motion, ".mot");
+  }
+
+  unknown019(info, getAssetTypeEfb(), param.isEvent() ? ASSET_TYPE_UNKNOWN_13 : ASSET_TYPE_UNKNOWN_0);
+  if (const char *efb = getEfbFile(info.unknown08)) {
+    GfAssetPack *pack = unknown033(name, info.unknown08, efb, "", info);
+    REQUEST_ASSET_FILE(pack, efb, getEfbSlot(), getEffPath(), efb, ".wiefb");
+  }
+
+  mm::mtl::FixStr<16> weaponName;
+  u32 weaponType = GfDataWeapon::getAsmWeaponType(GfDataBlade::getBladeWpnType(unknown08));
+  if (weaponType >= 10) {
+    weaponName.format("%d", weaponType);
+  } else {
+    weaponName.format("0%d", weaponType);
+  }
+
+  info.unknown08 = ASSET_TYPE_UNKNOWN_12;
+  info.unknown10.clear();
+  {
+    mm::mtl::FixStr<128> path;
+    const char *efbFile = getEfbFile(getAssetTypeEfb());
+    path.format("%s%s_%s%s", getEffPath(), efbFile, weaponName.c_str(), ".wieab");
+    name = util::getNoPathExtName(path.c_str()).c_str();
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponEabFileIdx(-1)), path.c_str());
+  }
+
+  info.unknown08 = getAssetTypeEfb();
+  unknown019(info, getAssetTypeEfb(), param.isEvent() ? ASSET_TYPE_UNKNOWN_13 : ASSET_TYPE_UNKNOWN_0);
+  const char *efb = getEfbFile(info.unknown08);
+  makeAssetNamePrefix(name, info.unknown08, efb, "");
+  name += "_";
+  name += weaponName.c_str();
+  if (GfDataBlade::isNeedAttributeResource(unknown08)) {
+    name += "_";
+    name += GfDataUtil::getAttributeFileName(GfDataBlade::getAttribute(unknown08));
+  }
+  if (GfDataBlade::isNeedAttributeResource(unknown08)) {
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    mm::mtl::FixStr<128> path;
+    path.format("%s%s_%s_%s%s", getEffPath(), efb, weaponName.c_str(), GfDataUtil::getAttributeFileName(GfDataBlade::getAttribute(unknown08)), ".wiefb");
+    pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getWeaponEfbFileIdx(-1)), path.c_str());
+  }
+
+  if (!param.m_allWeapon) {
+    {
+      int index = unknown022(GfDataBlade::getSetDriver(unknown08), unknown08);
+      mm::mtl::FixStr<128> path;
+      unknown025(path, unknown08, getEffPath(), efb, weaponName.c_str(), index);
+      mm::mtl::FixStr<64> fileName;
+      fileName = util::getNoPathExtName(path.c_str());
+      info.unknown30 = fileName.c_str();
+      unknown019(info, ASSET_TYPE_UNKNOWN_12, param.isEvent() ? ASSET_TYPE_UNKNOWN_13 : ASSET_TYPE_UNKNOWN_0);
+      GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEabFileIdx(DBSLOT_UNKNOWN_0, -1)), path.c_str());
+    }
+    {
+      int index = unknown022(GfDataBlade::getSetDriver(unknown08), unknown08);
+      mm::mtl::FixStr<128> deathBlowName = name;
+      deathBlowName += "_";
+      deathBlowName += unknown016(index);
+      info.unknown30 = deathBlowName.c_str();
+      unknown019(info, getAssetTypeEfb(), param.isEvent() ? ASSET_TYPE_UNKNOWN_13 : ASSET_TYPE_UNKNOWN_0);
+      GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+      mm::mtl::FixStr<128> path;
+      unknown026(path, unknown08, getEffPath(), efb, weaponName.c_str(), index);
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEfbFileIdx(DBSLOT_UNKNOWN_0, -1)), path.c_str());
+    }
+    u32 driver = GfDataBlade::getSetDriver(unknown08);
+    u32 blade = unknown08;
+    u32 member = GfDataParty::getDriverPartyID(driver);
+    if ((driver == 1 && blade == BLADE_UNKNOWN_1011 && GfDataParty::isExistBlade(member, BLADE_HOMURA)) ||
+        (driver == 1 && blade == BLADE_HOMURA && GfDataParty::isExistBlade(member, BLADE_UNKNOWN_1011))) {
+      mm::mtl::FixStr<128> deathBlowName = name;
+      deathBlowName += "_tri";
+      GfAssetPack *pack = unknown029(info, deathBlowName);
+      mm::mtl::FixStr<128> path;
+      unknown025(path, unknown08, getEffPath(), efb, weaponName.c_str(), 0);
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEabFileIdx(DBSLOT_UNKNOWN_1, -1)), path.c_str());
+      unknown026(path, unknown08, getEffPath(), efb, weaponName.c_str(), 0);
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEfbFileIdx(DBSLOT_UNKNOWN_1, -1)), path.c_str());
+      unknown025(path, unknown08, getEffPath(), efb, weaponName.c_str(), 1);
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEabFileIdx(DBSLOT_UNKNOWN_2, -1)), path.c_str());
+      unknown026(path, unknown08, getEffPath(), efb, weaponName.c_str(), 1);
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDeathBlowEfbFileIdx(DBSLOT_UNKNOWN_2, -1)), path.c_str());
+    }
+  } else {
+    for (int i = 0; i < 3; i++) {
+      mm::mtl::FixStr<128> deathBlowName = name;
+      deathBlowName += "_";
+      deathBlowName += unknown016(i - 1);
+      GfAssetPack *pack = unknown029(info, deathBlowName);
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s_%s_deathblow_%s%s", getEffPath(), efb, weaponName.c_str(), unknown016(i - 1), ".wieab");
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDebugAppendDeathBlowEabFileIdx(i)), path.c_str());
+      u32 blade = unknown08;
+      const char *effPath = getEffPath();
+      bool isNeed = GfDataBlade::isNeedAttributeResource(blade);
+      const char *suffix = unknown016(i - 1);
+      if (isNeed) {
+        path.format("%s%s_%s_deathblow_%s_%s%s", effPath, efb, weaponName.c_str(), suffix, GfDataUtil::getAttributeFileName(GfDataBlade::getAttribute(blade)), ".wiefb");
+      } else {
+        path.format("%s%s_%s_deathblow_%s%s", effPath, efb, weaponName.c_str(), suffix, ".wiefb");
+      }
+      pack->m_assetType.addResource(static_cast<GfFileIdx>(GfDataDriver::getDebugAppendDeathBlowEfbFileIdx(i)), path.c_str());
+    }
+  }
+
+  info.unknown08 = ASSET_TYPE_UNKNOWN_9;
+  if (const char *motion = getSwtFile(getAssetTypeMot())) {
+    mm::mtl::FixStr<128> swtName;
+    {
+      DataParamAcc dataParamAcc(OBJECT_TYPE_BLADE, unknown08, GIMMICK_TYPE_UNKNOWN_0);
+      u32 motionWeaponType = GfDataWeapon::getAsmWeaponType(dataParamAcc.getWeaponType(-1, false));
+      if (motionWeaponType < 10) {
+        swtName.format("%s_0%d", motion, motionWeaponType);
+      } else {
+        swtName.format("%s_%d", motion, motionWeaponType);
+      }
+    }
+    {
+      mm::mtl::FixStr<16> prefix;
+      if (info.unknown08 < 10) {
+        prefix.format(" %d", info.unknown08);
+      } else {
+        prefix.format("%d", info.unknown08);
+      }
+      name.format("%s%s", prefix.c_str(), util::getFilePtrFromPath(swtName.c_str()));
+    }
+    info.unknown30 = name.c_str();
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    mm::mtl::FixStr<128> path;
+    path.format("%s%s%s", getPath(), swtName.c_str(), ".wiswt");
+    pack->m_assetType.addResource(FILE_IDX_UNKNOWN_101, path.c_str());
+  }
+
+  info.unknown08 = ASSET_TYPE_UNKNOWN_19;
+  info.unknown10.clear();
+  info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
+  if (const char *sePack = getSePackFile()) {
+    makeAssetNamePrefix(name, info.unknown08, sePack, "");
+    info.unknown30 = name.c_str();
+    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    pack->unknown2b0 = FILE_IDX_UNKNOWN_0;
+    if (!setupReference(pack, sePack, FILE_IDX_UNKNOWN_0)) {
+      mm::mtl::FixStr<128> path;
+      path.format("%s%s%s", getSePackPath(), sePack, ".xsp");
+      pack->m_assetType.addResource(FILE_IDX_UNKNOWN_0, path.c_str());
+    }
+  }
+
+  requestFootStepSePackFile(info, getFootStepId(), FILE_IDX_UNKNOWN_1, FILE_IDX_UNKNOWN_2);
+}
 
 const char *GfAssetSetupBlade::getSwtFile(GfAssetType type) { return getRetargetMotFile(type); }
 
@@ -952,39 +1444,18 @@ void GfAssetSetupEnemy::getEnemyEfbFileName(mm::mtl::FixStr<128> &name, const Gf
 
 void GfAssetSetupEnemy::setup(GF_ASSET_HANDLE *handle, const GfInitParamEnemy &param) {
   m_initParamEnemy = &param;
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  info.unknown08 = getAssetType();
-  info.unknown10.clear();
-  info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CHARACTER_CORE_ASSET_PACK(info, name, handle, param, "");
 
   info.unknown08 = getAssetTypeArc();
-  if (const char *arc = getArcFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, arc, "En");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getArcSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), arc, ".arc");
-      pack->m_assetType.addResource(getArcSlot(), path.c_str());
-    }
-  }
+  REQUEST_ARC_FILE(info, name, "En");
 
   info.unknown08 = getAssetTypeMot();
   if (const char *motion = getRetargetMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "", info);
     if (!setupReference(pack, name.c_str(), getRetargetMotSlot())) {
       GfAssetManager::setMotionInfo(handle, motion);
       mm::mtl::FixStr<128> path;
@@ -1001,13 +1472,8 @@ void GfAssetSetupEnemy::setup(GF_ASSET_HANDLE *handle, const GfInitParamEnemy &p
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
   if (const char *eventMotion = getEvtMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, eventMotion, "Evt");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getEvtMotSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getEvtPath(), eventMotion, ".mot");
-      pack->m_assetType.addResource(getEvtMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, eventMotion, "Evt", info);
+    REQUEST_ASSET_FILE(pack, name.c_str(), getEvtMotSlot(), getEvtPath(), eventMotion, ".mot");
   }
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_13;
@@ -1114,8 +1580,7 @@ void GfAssetSetupEnemy::setup(GF_ASSET_HANDLE *handle, const GfInitParamEnemy &p
         mm::mtl::FixStr<128> effectName;
         GfDataEnemy::getDriverEffect(modelName, effectName, param.m_enArrangeID, driverWeaponType);
         info.unknown08 = ASSET_TYPE_UNKNOWN_13;
-        makeAssetNamePrefix(name, info.unknown08, animName.c_str(), "");
-        GfAssetPack *driverEffectPack = GfAssetManager::createAssetFiles(info);
+        GfAssetPack *driverEffectPack = unknown033(name, info.unknown08, animName.c_str(), "", info);
         const char *effect = blade == BLADE_UNKNOWN_1103 ? animName.c_str() : modelName.c_str();
         path.format("%s%s%s", getEffPath(), effect, ".wiefb");
         driverEffectPack->m_assetType.addResource(FILE_IDX_UNKNOWN_19, path.c_str());
@@ -1137,8 +1602,7 @@ void GfAssetSetupEnemy::setup(GF_ASSET_HANDLE *handle, const GfInitParamEnemy &p
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
   if (const char *sePack = getSePackFile()) {
-    makeAssetNamePrefix(name, info.unknown08, sePack, "");
-    GfAssetPack *sePackAsset = GfAssetManager::createAssetFiles(info);
+    GfAssetPack *sePackAsset = unknown033(name, info.unknown08, sePack, "", info);
     sePackAsset->unknown2b0 = FILE_IDX_UNKNOWN_0;
     if (!setupReference(sePackAsset, sePack, FILE_IDX_UNKNOWN_0)) {
       mm::mtl::FixStr<128> path;
@@ -1279,49 +1743,23 @@ const char *GfAssetSetupEnemyBlade::getPath() const { return GfAssetPath::getMdo
 
 void GfAssetSetupEventEnemy::setup(GF_ASSET_HANDLE *handle, const GfInitParamEnemy &param) {
   m_initParamEnemy = &param;
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  info.unknown08 = getAssetType();
-  info.unknown10.clear();
-  info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "Mdl");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CHARACTER_CORE_ASSET_PACK(info, name, handle, param, "Mdl");
 
   info.unknown08 = getAssetTypeArc();
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
-  if (const char *arc = getArcFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, arc, "EV");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getArcSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), arc, ".arc");
-      pack->m_assetType.addResource(getArcSlot(), path.c_str());
-    }
-  }
+  REQUEST_ARC_FILE(info, name, "EV");
 
   info.unknown08 = getAssetTypeMot();
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
   if (const char *motion = getRetargetMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, "Mot");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getRetargetMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getRetargetMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "Mot", info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getRetargetMotSlot(), getPath(), handle, motion);
   }
 
   const char *retargetMotion = getRetargetMotFile(info.unknown08);
@@ -1329,50 +1767,28 @@ void GfAssetSetupEventEnemy::setup(GF_ASSET_HANDLE *handle, const GfInitParamEne
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
   if (retargetMotion != nullptr && addMotion != nullptr && strcmp(retargetMotion, addMotion) != 0) {
-    makeAssetNamePrefix(name, info.unknown08, addMotion, "Mot");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    mm::mtl::FixStr<128> path;
-    path.format("%s%s%s", getPath(), addMotion, ".mot");
-    pack->m_assetType.addResource(getMotSlot(), path.c_str());
+    GfAssetPack *pack = unknown033(name, info.unknown08, addMotion, "Mot", info);
+    ADD_PACK_FILE(pack, getMotSlot(), getPath(), addMotion, ".mot");
   }
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_18;
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
   if (const char *eventMotion = getEvtMotFile(ASSET_TYPE_UNKNOWN_0)) {
-    makeAssetNamePrefix(name, info.unknown08, eventMotion, "Evt");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    GfAssetPack *pack = unknown033(name, info.unknown08, eventMotion, "Evt", info);
     if (!setupReference(pack, name.c_str(), getEvtMotSlot())) {
       mm::mtl::FixStr<128> path;
       path.format("%s%s%s", getEvtPath(), eventMotion, ".mot");
       pack->m_assetType.addResource(getEvtMotSlot(), path.c_str());
       if (const char *eventAddMotion = GfDataEnemy::getAddMotionName(unknown08)) {
-        makeAssetNamePrefix(name, info.unknown08, eventAddMotion, "Evt");
-        GfAssetPack *addPack = GfAssetManager::createAssetFiles(info);
+        GfAssetPack *addPack = unknown033(name, info.unknown08, eventAddMotion, "Evt", info);
         path.format("%s%s%s", getEvtPath(), eventAddMotion, ".mot");
         addPack->m_assetType.addResource(getAddMotSlot(), path.c_str());
       }
     }
   }
 
-  info.unknown08 = ASSET_TYPE_UNKNOWN_13;
-  info.unknown10.clear();
-  if (const char *eab = getEabFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, eab, "Eff");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getEabSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getEffPath(), eab, ".wieab");
-      pack->m_assetType.addResource(getEabSlot(), path.c_str());
-    }
-    if (const char *efb = getEfbFile(info.unknown08)) {
-      if (!setupReference(pack, name.c_str(), getEfbSlot())) {
-        mm::mtl::FixStr<128> path;
-        path.format("%s%s%s", getEffPath(), efb, ".wiefb");
-        pack->m_assetType.addResource(getEfbSlot(), path.c_str());
-      }
-    }
-  }
+  REQUEST_EFFECT_FILES(info, name, "Eff");
 
   requestFootStepSePackFile(info, getFootStepId(), FILE_IDX_UNKNOWN_1, FILE_IDX_UNKNOWN_2);
 }
@@ -1400,36 +1816,16 @@ const char *GfAssetSetupEventEnemy::getEvtPath() const { return GfAssetPath::get
 GfAssetSetupNpc::GfAssetSetupNpc() {}
 
 void GfAssetSetupNpc::setup(GF_ASSET_HANDLE *handle, const GfInitParamNpc &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  info.unknown08 = getAssetType();
-  info.unknown10.clear();
-  info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CHARACTER_CORE_ASSET_PACK(info, name, handle, param, "");
 
   info.unknown08 = getAssetTypeArc();
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
-  if (const char *arc = getArcFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, arc, "NP");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getArcSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), arc, ".arc");
-      pack->m_assetType.addResource(getArcSlot(), path.c_str());
-    }
-  }
+  REQUEST_ARC_FILE(info, name, "NP");
 
   info.unknown08 = getAssetTypeMot();
   if (const char *motion = getRetargetMotFile(info.unknown08)) {
@@ -1438,12 +1834,7 @@ void GfAssetSetupNpc::setup(GF_ASSET_HANDLE *handle, const GfInitParamNpc &param
     info.unknown10.clear();
     info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
     GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getRetargetMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getRetargetMotSlot(), path.c_str());
-    }
+    REQUEST_MOTION_FILE(pack, name.c_str(), getRetargetMotSlot(), getPath(), handle, motion);
   }
 
   info.unknown08 = getAssetTypeMot();
@@ -1465,8 +1856,7 @@ void GfAssetSetupNpc::setup(GF_ASSET_HANDLE *handle, const GfInitParamNpc &param
     info.unknown08 = ASSET_TYPE_UNKNOWN_18;
     info.unknown10.clear();
     if (const char *eventMotion = getEvtMotFile(ASSET_TYPE_UNKNOWN_0)) {
-      makeAssetNamePrefix(name, info.unknown08, eventMotion, "Evt");
-      GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+      GfAssetPack *pack = unknown033(name, info.unknown08, eventMotion, "Evt", info);
       if (!setupReference(pack, name.c_str(), getEvtMotSlot())) {
         mm::mtl::FixStr<128> path;
         path.format("%s%s%s", getEvtPath(), eventMotion, ".mot");
@@ -1479,24 +1869,7 @@ void GfAssetSetupNpc::setup(GF_ASSET_HANDLE *handle, const GfInitParamNpc &param
     }
   }
 
-  info.unknown08 = ASSET_TYPE_UNKNOWN_13;
-  info.unknown10.clear();
-  if (const char *eab = getEabFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, eab, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getEabSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getEffPath(), eab, ".wieab");
-      pack->m_assetType.addResource(getEabSlot(), path.c_str());
-    }
-    if (const char *efb = getEfbFile(info.unknown08)) {
-      if (!setupReference(pack, name.c_str(), getEfbSlot())) {
-        mm::mtl::FixStr<128> path;
-        path.format("%s%s%s", getEffPath(), efb, ".wiefb");
-        pack->m_assetType.addResource(getEfbSlot(), path.c_str());
-      }
-    }
-  }
+  REQUEST_EFFECT_FILES(info, name, "");
 
   requestFootStepSePackFile(info, getFootStepId(), FILE_IDX_UNKNOWN_1, FILE_IDX_UNKNOWN_2);
 }
@@ -1597,99 +1970,57 @@ const char *GfAssetSetupNpc::getEfbFile(GfAssetType type) { return getEabFile(ty
 const char *GfAssetSetupNpc::getEvtPath() const { return GfAssetPath::getEvt(); }
 
 void GfAssetSetupEventNpc::setup(GF_ASSET_HANDLE *handle, const GfInitParamNpc &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
+  DECLARE_ASSET_FILES_INFO(info, name, handle, param);
   info.unknown08 = getAssetType();
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
   info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "Mdl");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
+  GfAssetPack *corePack = unknown033(name, info.unknown08, getMdlFile(info.unknown08), "Mdl", info);
   requestCoreResource(corePack, handle);
 
   info.unknown08 = getAssetTypeArc();
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_18);
   info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
-  if (const char *arc = getArcFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, arc, "EV");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getArcSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), arc, ".arc");
-      pack->m_assetType.addResource(getArcSlot(), path.c_str());
-    }
-  }
+  REQUEST_ARC_FILE(info, name, "EV");
 
   info.unknown08 = getAssetTypeMot();
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
   if (const char *motion = getRetargetMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, "Mot");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getRetargetMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getRetargetMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "Mot", info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getRetargetMotSlot(), getPath(), handle, motion);
   }
 
   const char *retargetMotion = getRetargetMotFile(info.unknown08);
   const char *addMotion = GfDataNpc::getAddMotionName(unknown08);
   if (retargetMotion != nullptr && addMotion != nullptr && strcmp(retargetMotion, addMotion) != 0) {
-    makeAssetNamePrefix(name, info.unknown08, addMotion, "Mot");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    mm::mtl::FixStr<128> path;
-    path.format("%s%s%s", getPath(), addMotion, ".mot");
-    pack->m_assetType.addResource(getMotSlot(), path.c_str());
+    GfAssetPack *pack = unknown033(name, info.unknown08, addMotion, "Mot", info);
+    ADD_PACK_FILE(pack, getMotSlot(), getPath(), addMotion, ".mot");
   }
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_18;
   info.unknown10.clear();
   info.unknown10.push(ASSET_TYPE_UNKNOWN_11);
   if (const char *eventMotion = getEvtMotFile(ASSET_TYPE_UNKNOWN_0)) {
-    makeAssetNamePrefix(name, info.unknown08, eventMotion, "Evt");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    GfAssetPack *pack = unknown033(name, info.unknown08, eventMotion, "Evt", info);
     if (!setupReference(pack, name.c_str(), getEvtMotSlot())) {
       mm::mtl::FixStr<128> path;
       path.format("%s%s%s", getEvtPath(), eventMotion, ".mot");
       pack->m_assetType.addResource(getEvtMotSlot(), path.c_str());
       if (const char *eventAddMotion = GfDataNpc::getAddMotionName(unknown08)) {
-        makeAssetNamePrefix(name, info.unknown08, eventAddMotion, "Evt");
-        GfAssetPack *addPack = GfAssetManager::createAssetFiles(info);
+        GfAssetPack *addPack = unknown033(name, info.unknown08, eventAddMotion, "Evt", info);
         path.format("%s%s%s", getEvtPath(), eventAddMotion, ".mot");
         addPack->m_assetType.addResource(FILE_IDX_UNKNOWN_15, path.c_str());
       }
     }
   }
 
-  info.unknown08 = ASSET_TYPE_UNKNOWN_13;
-  info.unknown10.clear();
-  if (const char *eab = getEabFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, eab, "Eff");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getEabSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getEffPath(), eab, ".wieab");
-      pack->m_assetType.addResource(getEabSlot(), path.c_str());
-    }
-    if (const char *efb = getEfbFile(info.unknown08)) {
-      if (!setupReference(pack, name.c_str(), getEfbSlot())) {
-        mm::mtl::FixStr<128> path;
-        path.format("%s%s%s", getEffPath(), efb, ".wiefb");
-        pack->m_assetType.addResource(getEfbSlot(), path.c_str());
-      }
-    }
-  }
+  REQUEST_EFFECT_FILES(info, name, "Eff");
 
   requestFootStepSePackFile(info, getFootStepId(), FILE_IDX_UNKNOWN_1, FILE_IDX_UNKNOWN_2);
 }
@@ -1738,32 +2069,18 @@ const char *GfAssetSetupEventNpc::getEvtStpFile(GfAssetType type) {
 GfAssetSetupMob::GfAssetSetupMob() {}
 
 void GfAssetSetupMob::setup(GF_ASSET_HANDLE *handle, const GfInitParamMob &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "Mdl");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, name, handle, param, "Mdl");
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_0;
   if (const char *motion = getRetargetMotFile(ASSET_TYPE_UNKNOWN_0)) {
     GfAssetType motionType = makeMotionAssetName(name, ASSET_TYPE_UNKNOWN_15, motion);
     info.unknown08 = motionType;
     GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getRetargetMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getRetargetMotSlot(), path.c_str());
-    }
+    REQUEST_MOTION_FILE(pack, name.c_str(), getRetargetMotSlot(), getPath(), handle, motion);
   }
 
   const char *retargetMotion = getRetargetMotFile(ASSET_TYPE_UNKNOWN_0);
@@ -1837,49 +2154,28 @@ const char *GfAssetSetupMob::getEabFile(GfAssetType type) {
 const char *GfAssetSetupMob::getEfbFile(GfAssetType type) { return getEabFile(type); }
 
 void GfAssetSetupEventMob::setup(GF_ASSET_HANDLE *handle, const GfInitParamMob &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "Mdl");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, name, handle, param, "Mdl");
 
   if (const char *motion = getMdlFile(ASSET_TYPE_UNKNOWN_0)) {
     info.unknown08 = ASSET_TYPE_UNKNOWN_18;
-    makeAssetNamePrefix(name, info.unknown08, motion, "Mot");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getRetargetMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getEvtPath(), motion, ".mot");
-      pack->m_assetType.addResource(getRetargetMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "Mot", info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getRetargetMotSlot(), getEvtPath(), handle, motion);
   }
 
   if (const char *motion = getMdlFile(ASSET_TYPE_UNKNOWN_0)) {
     info.unknown08 = ASSET_TYPE_UNKNOWN_18;
-    makeAssetNamePrefix(name, info.unknown08, motion, "Mot");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getMotSlot())) {
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "Mot", info);
+    REQUEST_ASSET_FILE(pack, name.c_str(), getMotSlot(), getPath(), motion, ".mot");
   }
 
   if (strcmp(getMdlFile(ASSET_TYPE_UNKNOWN_0), getMotFile(ASSET_TYPE_UNKNOWN_0)) != 0) {
     const char *motion = getMotFile(ASSET_TYPE_UNKNOWN_0);
     info.unknown08 = ASSET_TYPE_UNKNOWN_18;
-    makeAssetNamePrefix(name, info.unknown08, motion, "Mot");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "Mot", info);
     if (!setupReference(pack, name.c_str(), FILE_IDX_UNKNOWN_15)) {
       mm::mtl::FixStr<128> path;
       path.format("%s%s%s", getPath(), motion, ".mot");
@@ -1908,11 +2204,7 @@ void GfAssetSetupGimmick::setup(GF_ASSET_HANDLE *handle, const GfInitParamGimmic
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
+  DECLARE_ASSET_FILES_INFO(info, name, handle, param);
   makeAssetNamePrefix(name, getAssetType(), getMdlFile(getAssetType()), "");
   info.unknown08 = getAssetType();
   info.unknown30 = name.c_str();
@@ -1923,14 +2215,8 @@ void GfAssetSetupGimmick::setup(GF_ASSET_HANDLE *handle, const GfInitParamGimmic
   info.unknown08 = ASSET_TYPE_UNKNOWN_17;
   if (const char *motion = getMotFile(info.unknown08)) {
     const char *efbName = getEfbFile(info.unknown08);
-    makeAssetNamePrefix(name, info.unknown08, motion, efbName);
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, efbName, info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getMotSlot(), getPath(), handle, motion);
     if (const char *efb = getEfbFile(info.unknown08)) {
       mm::mtl::FixStr<128> path;
       path.format("%s%s%s", getEffPath(), efb, ".wiefb");
@@ -1943,14 +2229,8 @@ void GfAssetSetupGimmick::setup(GF_ASSET_HANDLE *handle, const GfInitParamGimmic
   if (eventMotion == nullptr) {
     return;
   }
-  makeAssetNamePrefix(name, info.unknown08, eventMotion, "Evt");
-  GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-  if (setupReference(pack, name.c_str(), getEvtMotSlot())) {
-    return;
-  }
-  mm::mtl::FixStr<128> path;
-  path.format("%s%s%s", getEvtPath(), eventMotion, ".mot");
-  pack->m_assetType.addResource(getEvtMotSlot(), path.c_str());
+  GfAssetPack *pack = unknown033(name, info.unknown08, eventMotion, "Evt", info);
+  REQUEST_ASSET_FILE(pack, name.c_str(), getEvtMotSlot(), getEvtPath(), eventMotion, ".mot");
 }
 
 const char *GfAssetSetupGimmick::getMdlFile(GfAssetType type) {
@@ -2020,31 +2300,16 @@ const char *GfAssetSetupGimmick::getPath() const { return "/model/"; }
 GfAssetSetupMapObj::GfAssetSetupMapObj() {}
 
 void GfAssetSetupMapObj::setup(GF_ASSET_HANDLE *handle, const GfInitParamMapObj &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, name, handle, param, "");
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_11;
   if (const char *motion = getMotFile(info.unknown08)) {
-    makeAssetNamePrefix(name, info.unknown08, motion, "");
-    GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-    if (!setupReference(pack, name.c_str(), getMotSlot())) {
-      GfAssetManager::setMotionInfo(handle, motion);
-      mm::mtl::FixStr<128> path;
-      path.format("%s%s%s", getPath(), motion, ".mot");
-      pack->m_assetType.addResource(getMotSlot(), path.c_str());
-    }
+    GfAssetPack *pack = unknown033(name, info.unknown08, motion, "", info);
+    REQUEST_MOTION_FILE(pack, name.c_str(), getMotSlot(), getPath(), handle, motion);
   }
 
   info.unknown08 = ASSET_TYPE_UNKNOWN_18;
@@ -2052,14 +2317,8 @@ void GfAssetSetupMapObj::setup(GF_ASSET_HANDLE *handle, const GfInitParamMapObj 
   if (eventMotion == nullptr) {
     return;
   }
-  makeAssetNamePrefix(name, info.unknown08, eventMotion, "Evt");
-  GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-  if (setupReference(pack, name.c_str(), getEvtMotSlot())) {
-    return;
-  }
-  mm::mtl::FixStr<128> path;
-  path.format("%s%s%s", getEvtPath(), eventMotion, ".mot");
-  pack->m_assetType.addResource(getEvtMotSlot(), path.c_str());
+  GfAssetPack *pack = unknown033(name, info.unknown08, eventMotion, "Evt", info);
+  REQUEST_ASSET_FILE(pack, name.c_str(), getEvtMotSlot(), getEvtPath(), eventMotion, ".mot");
 }
 
 const char *GfAssetSetupMapObj::getMdlFile(GfAssetType type) {
@@ -2098,20 +2357,11 @@ const char *GfAssetSetupMapObj::getPath() const { return "/model/"; }
 GfAssetSetupFobj::GfAssetSetupFobj() {}
 
 void GfAssetSetupFobj::setup(GF_ASSET_HANDLE *handle, const GfInitParamFobj &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), getMotFile(info.unknown08));
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, name, handle, param, getMotFile(info.unknown08));
 }
 
 const char *GfAssetSetupFobj::getMdlFile(GfAssetType type) {
@@ -2133,18 +2383,11 @@ const char *GfAssetSetupFobj::getPath() const { return "/model/oj/"; }
 GfAssetSetupWeapon::GfAssetSetupWeapon() {}
 
 void GfAssetSetupWeapon::setup(GF_ASSET_HANDLE *handle, const GfInitParamWeapon &param) {
-  setupParam(handle, param);
-  m_append = param.m_append;
-  if (!checkValidResource()) {
+  if (!unknown032(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
+  DECLARE_TYPED_ASSET_FILES_INFO(info, name, handle, param);
   makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
   if (param.unknown83) {
     name += "DBW";
@@ -2213,11 +2456,7 @@ void GfAssetSetupWeaponEventCS::setup(GF_ASSET_HANDLE *handle, const GfInitParam
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
+  DECLARE_ASSET_FILES_INFO(info, name, handle, param);
   info.unknown08 = ASSET_TYPE_UNKNOWN_18;
   const char *eventMotion = getEvtMotFile(info.unknown08);
   if (eventMotion == nullptr) {
@@ -2225,12 +2464,7 @@ void GfAssetSetupWeaponEventCS::setup(GF_ASSET_HANDLE *handle, const GfInitParam
   }
   makeAssetNamePrefix(name, ASSET_TYPE_UNKNOWN_18, eventMotion, "Evt");
   GfAssetPack *pack = GfAssetManager::createAssetFiles(info);
-  if (setupReference(pack, eventMotion, getEvtMotSlot())) {
-    return;
-  }
-  mm::mtl::FixStr<128> path;
-  path.format("%s%s%s", getEvtPath(), eventMotion, ".mot");
-  pack->m_assetType.addResource(getEvtMotSlot(), path.c_str());
+  REQUEST_ASSET_FILE(pack, eventMotion, getEvtMotSlot(), getEvtPath(), eventMotion, ".mot");
 }
 
 const char *GfAssetSetupWeaponEventCS::getEvtMotFile(GfAssetType type) {
@@ -2245,21 +2479,11 @@ const char *GfAssetSetupWeaponEventCS::getEvtPath() const { return "/event/mot/"
 GfAssetSetupEnWeapon::GfAssetSetupEnWeapon() {}
 
 void GfAssetSetupEnWeapon::setup(GF_ASSET_HANDLE *handle, const GfInitParamEnWeapon &param) {
-  setupParam(handle, param);
-  m_append = param.m_append;
-  if (!checkValidResource()) {
+  if (!unknown032(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), getMotFile(info.unknown08));
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, name, handle, param, getMotFile(info.unknown08));
 }
 
 const char *GfAssetSetupEnWeapon::getMdlFile(GfAssetType type) {
@@ -2297,21 +2521,11 @@ const char *GfAssetSetupEnWeapon::getPath() const { return GfAssetPath::getMdoMo
 GfAssetSetupBelonging::GfAssetSetupBelonging() {}
 
 void GfAssetSetupBelonging::setup(GF_ASSET_HANDLE *handle, const GfInitParamBelonging &param) {
-  setupParam(handle, param);
-  m_append = param.m_append;
-  if (!checkValidResource()) {
+  if (!unknown032(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), getMotFile(info.unknown08));
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, name, handle, param, getMotFile(info.unknown08));
 }
 
 const char *GfAssetSetupBelonging::getMdlFile(GfAssetType type) {
@@ -2348,21 +2562,11 @@ const char *GfAssetSetupBelonging::getPath() const { return GfAssetPath::getMdoM
 GfAssetSetupExtra::GfAssetSetupExtra() {}
 
 void GfAssetSetupExtra::setup(GF_ASSET_HANDLE *handle, const GfInitParamExtra &param) {
-  setupParam(handle, param);
-  m_append = param.m_append;
-  if (!checkValidResource()) {
+  if (!unknown032(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), getMotFile(info.unknown08));
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, name, handle, param, getMotFile(info.unknown08));
 }
 
 const char *GfAssetSetupExtra::getMdlFile(GfAssetType type) {
@@ -2397,8 +2601,7 @@ const char *GfAssetSetupExtra::getPath() const { return GfAssetPath::getMdoModel
 
 GfAssetSetupMapSeamless::GfAssetSetupMapSeamless() : unknown1fc(false) {}
 
-// 1.0.0: 0x71001c8718, 180 instructions. The prologue (name, GfAssetFilesInfo, handle) is written out as in the other setup functions of this file (GfAssetSetupMapMdl::setup,
-// GfAssetSetupNpc::setup...).
+// 1.0.0: 0x71001c8718, 180 instructions.
 void GfAssetSetupMapSeamless::setup(GF_ASSET_HANDLE *handle, const GfInitParamMapSeamless &param) {
   setupParam(handle, param);
   unknown1fc = param.unknown90;
@@ -2413,15 +2616,7 @@ void GfAssetSetupMapSeamless::setup(GF_ASSET_HANDLE *handle, const GfInitParamMa
     return;
   }
 
-  mm::mtl::FixStr<128> prefix;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = prefix.c_str();
-  info.unknown40 = param.unknown44;
-  makeAssetNamePrefix(prefix, info.unknown08, getMdlFile(info.unknown08), "");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_CORE_ASSET_PACK(info, prefix, handle, param, "");
 }
 
 const char *GfAssetSetupMapSeamless::getMdlFile(GfAssetType type) {
@@ -2524,8 +2719,7 @@ void GfAssetSetupMapMdl::setup(GF_ASSET_HANDLE *handle, const GfInitParamMap &pa
     return;
   }
 
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
+  GfAssetFilesInfo info(handle);
   info.unknown40 = param.unknown44;
   info.unknown08 = getAssetType();
   info.unknown30 = util::getFilePtrFromPath(getPath());
@@ -2627,12 +2821,7 @@ void GfAssetSetupEventObj::setup(GF_ASSET_HANDLE *handle, const GfInitParamEvent
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown08 = getAssetType();
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
+  DECLARE_TYPED_ASSET_FILES_INFO(info, name, handle, param);
   makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), getMotFile(info.unknown08));
   name += "Evt";
   if (unknownf0) {
@@ -2685,20 +2874,11 @@ const char *GfAssetSetupEventObj::getEfbFile(GfAssetType type) {
 GfAssetSetupUiObj::GfAssetSetupUiObj() {}
 
 void GfAssetSetupUiObj::setup(GF_ASSET_HANDLE *handle, const GfInitParamUiObj &param) {
-  setupParam(handle, param);
-  if (!checkValidResource()) {
+  if (!unknown031(this, handle, param)) {
     return;
   }
 
-  mm::mtl::FixStr<128> name;
-  GfAssetFilesInfo info;
-  info.m_GF_ASSET_HANDLE = handle;
-  info.unknown30 = name.c_str();
-  info.unknown40 = param.unknown44;
-  info.unknown08 = getAssetType();
-  makeAssetNamePrefix(name, info.unknown08, getMdlFile(info.unknown08), "");
-  GfAssetPack *corePack = GfAssetManager::createAssetFiles(info);
-  requestCoreResource(corePack, handle);
+  DECLARE_NAMED_CORE_ASSET_PACK(info, name, handle, param, "");
 }
 
 const char *GfAssetSetupUiObj::getMdlFile(GfAssetType type) {

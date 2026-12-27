@@ -4,6 +4,7 @@
 #include "ssd/ssd_behavior.h"
 #include "ssd/ssd_result.h"
 #include "ssd/ssd_text.h"
+#include "ssd/ssd_wave_info.h"
 #include "types.h"
 
 namespace ssd {
@@ -11,8 +12,10 @@ class IoStreamBase;
 
 class AudioMarker : public List<AudioMarker>::Node {
 public:
-  u16 unknown18; // Inferred role: marker id; original member name unknown.
-  u8 _1a[0x1c - 0x1a];
+  AudioMarker() : unknown1a(0) {}
+
+  u16 unknown18;            // Inferred role: marker id; original member name unknown.
+  u16 unknown1a;            // Inferred role: cleared by the constructor; original member name unknown.
   u32 unknown1c;            // Inferred role: marker position; original member name unknown.
   TextFixed<256> unknown20; // Inferred role: marker name; original member name unknown.
 };
@@ -99,33 +102,20 @@ public:
   bool unknown19;               // Inferred role: allocated by CreateFileBase; original member name unknown.
   bool unknown1a;               // Inferred role: owns the stream; original member name unknown.
   bool unknown1b;               // Inferred role: opened for saving; original member name unknown.
-  u32 unknown1c;                // Inferred role: cleared by the constructor; original member name unknown.
-  u32 unknown20;                // Inferred role: data offset; original member name unknown.
-  u32 unknown24;                // Inferred role: data size; original member name unknown.
-  u32 unknown28;                // Inferred role: cleared by the constructor; original member name unknown.
-  f32 unknown2c;                // Inferred role: sample rate; original member name unknown.
-  u32 unknown30;                // Inferred role: sample count; original member name unknown.
-  u8 unknown34;                 // Inferred role: format; original member name unknown.
-  u8 unknown35;                 // Inferred role: channel count; original member name unknown.
-  u8 _36[0x38 - 0x36];
-  u32 unknown38;  // Inferred role: bits per sample; original member name unknown.
-  u32 unknown3c;  // Inferred role: cleared by the constructor; original member name unknown.
-  u32 unknown40;  // Inferred role: sample size; original member name unknown.
-  u32 unknown44;  // Inferred role: loop start; original member name unknown.
-  u32 unknown48;  // Inferred role: loop end; original member name unknown.
-  u16 unknown4c;  // Inferred role: cleared by the constructor; original member name unknown.
-  u16 unknown4e;  // Inferred role: cleared by the constructor; original member name unknown.
-  bool unknown50; // Inferred role: loop; original member name unknown.
-  u8 _51[0x70 - 0x51];
+  unknown014 dataInfo_;         // Name from the assert of audio_file_wav.cpp ("dataInfo_.fileSize_ == position").
+  unknown015 unknown34;         // Inferred role: sample format; original member name unknown.
+  unknown016 unknown44;         // Inferred role: loop; original member name unknown.
+  unknown017 unknown54;         // Inferred role: frames of the data; original member name unknown.
+  u8 _6c[0x70 - 0x6c];
   AudioMarkerList m_audioMarkerList; // Inferred role: markers; original member name unknown.
 };
 
 static_assert(offsetof(AudioFileBase, m_ioStreamBase) == 0x8, "");
 static_assert(offsetof(AudioFileBase, unknown18) == 0x18, "");
-static_assert(offsetof(AudioFileBase, unknown20) == 0x20, "");
-static_assert(offsetof(AudioFileBase, unknown2c) == 0x2c, "");
-static_assert(offsetof(AudioFileBase, unknown40) == 0x40, "");
-static_assert(offsetof(AudioFileBase, unknown50) == 0x50, "");
+static_assert(offsetof(AudioFileBase, dataInfo_) == 0x1c, "");
+static_assert(offsetof(AudioFileBase, unknown34) == 0x34, "");
+static_assert(offsetof(AudioFileBase, unknown44) == 0x44, "");
+static_assert(offsetof(AudioFileBase, unknown54) == 0x54, "");
 static_assert(offsetof(AudioFileBase, m_audioMarkerList) == 0x70, "");
 static_assert(sizeof(AudioFileBase) == 0x98, "");
 
@@ -155,6 +145,14 @@ struct unknown007 {
 
 static_assert(sizeof(unknown007) == 0x1c, "");
 
+// Inferred role: chunk data read into the object at 0xa8, 0x40 bytes (marker count first); original type name unknown.
+struct unknown011 {
+  u16 unknown00; // Inferred role: marker count; original member name unknown.
+  u8 unknown02[0x40 - 0x02];
+};
+
+static_assert(sizeof(unknown011) == 0x40, "");
+
 class AudioFileAiff : public AudioFileBase {
 public:
   Result Open(IoStreamBase *stream) override;
@@ -162,13 +160,15 @@ public:
   Result PreLoad() override;
   void SetPositionBySample(u64 sample) override;
   void ReadAiffInstrument(AudioChunk *chunk);
+  void ReadAiffMarker(AudioChunk *chunk);
   void ReadAiffSound(AudioChunk *chunk);
   void CheckAiffLoopPosition();
 
   unknown001 unknown98; // Inferred role: instrument loop points; original member name unknown.
   // The game allocates the object with operator new(0xe8) (AudioFileBase::CreateFileBase, 0x710099d740); the common chunk that
   // ReadAiffCommon reads directly into the object starts at 0xa8 (0x71009a5778, ldrh [x19, #0xa8]).
-  u8 _a4[0xe8 - 0xa4];
+  u8 _a4[0xa8 - 0xa4];
+  unknown011 unknowna8; // Inferred role: chunk data buffer; original member name unknown.
 };
 
 static_assert(offsetof(AudioFileAiff, unknown98) == 0x98, "");

@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "mm/mm_std_base.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/construct.h"
 #include "mm_mtl/type_traits.h"
@@ -140,6 +141,15 @@ public:
     return m_buffer[index];
   }
 
+  // Inferred role: const element access checked like unknown002; original name unknown.
+  // __LINE__ must be 359 and 360 as in the original header: they are the line arguments of the asserts.
+#line 358
+  const T &unknown003(size_t index) const {
+    MM_ASSERT(m_buffer != 0);
+    MM_ASSERT(index < size());
+    return m_buffer[index];
+  }
+
   size_t size() const { return m_size; }
   size_t capacity() const { return m_capacity; }
   bool empty() const { return m_size == 0; }
@@ -157,23 +167,27 @@ public:
     }
 
     m_alignment = unknown001();
-    if (m_buffer == nullptr) {
+    if (m_buffer != nullptr) {
+      if (static_cast<long>(size - m_capacity) > 0) {
+        extend(size, unknown001());
+      } else {
+        long count = size - m_size;
+        if (count >= 0) {
+          if (count != 0) {
+            construct_n(m_buffer + m_size, count);
+            m_size += count;
+          }
+        } else {
+          for (long i = -count; i > 0; i--) {
+            pop_back();
+          }
+        }
+      }
+    } else {
       m_buffer = static_cast<T *>(m_allocator->allocate(size * sizeof(T), unknown001()));
       m_capacity = size;
       construct_n(begin(), size);
       m_size += size;
-    } else if (static_cast<long>(size - m_capacity) > 0) {
-      extend(size, unknown001());
-    } else {
-      long count = size - m_size;
-      if (count < 0) {
-        for (long i = -count; i > 0; i--) {
-          pop_back();
-        }
-      } else if (count != 0) {
-        construct_n(m_buffer + m_size, count);
-        m_size += count;
-      }
     }
   }
   void resize(size_t size, const T &value) {
@@ -286,9 +300,33 @@ public:
     }
   }
 
-#line 512
-
-  T *insert(T *it, const T &value);
+#line 637
+  T *insert(T *it, const T &value) {
+    MM_ASSERT(valid_iterator(it));
+    MM_ASSERT(m_allocator != 0);
+    MM_ASSERT(m_buffer);
+    size_t index = it - begin();
+    size_t prevSize = m_size;
+    if (prevSize == m_capacity) {
+      // The game divides the byte offset as an unsigned number here (`and #~7` before the call at 0x710019b770), and keeps the pointer difference for the move below.
+      size_t insertIndex = (reinterpret_cast<size_t>(it) - reinterpret_cast<size_t>(m_buffer)) / sizeof(T);
+      expand(prevSize != 0 ? prevSize * 2 : 16, m_alignment);
+      it = m_buffer + insertIndex;
+    } else {
+#line 653
+      MM_ASSERT(prevSize < m_capacity);
+    }
+    T *position = end();
+    if (position != nullptr) {
+      construct_n(position, 1);
+    }
+    if (it != end()) {
+      mtl::move(it, prevSize - index, it + 1);
+    }
+    *it = value;
+    ++m_size;
+    return it;
+  }
 
   T *erase(T *it);
 

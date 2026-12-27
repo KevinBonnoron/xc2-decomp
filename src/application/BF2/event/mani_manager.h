@@ -61,6 +61,7 @@ public:
   void render();
   static void adjestPosY(mm::Vec3 &position);
   void addManipulate(IManiCallback *callback, MANI_TYPE type);
+  inline void unknown905(IManiCallback *callback, const mm::Mat44 &origin, const mm::Mat44 &inverse, const mm::Mat44 &local, const mm::Mat44 &localOrigin);
   static bool exist(mm::mtl::FixedVector<Item, ITEM_UNKNOWN_512> &items, IManiCallback *callback);
   void removeManipulate(IManiCallback *callback);
   void changeManipulate(MANI_TYPE type);

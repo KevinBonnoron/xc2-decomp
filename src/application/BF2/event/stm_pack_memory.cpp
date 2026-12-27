@@ -200,4 +200,37 @@ bool StmPackMemory::isLoadingPrio(f32 prio) const {
   return false;
 }
 
+bool StmPackMemory::loadCut() {
+  size_t count = getLoadStream()->m_stmPackHeader.getCount();
+  if (unknown5838 < count) {
+    size_t loadPage = unknown28;
+    size_t freePage = unknown20;
+    size_t maxPage = unknown18;
+    if (freePage > loadPage) {
+      if (static_cast<int>(freePage) > static_cast<int>(loadPage) &&
+          loadCut(static_cast<u8 *>(unknown10) + loadPage * PAGE_UNKNOWN_4096, (freePage - loadPage) * PAGE_UNKNOWN_4096 - PAGE_UNKNOWN_4096, loadPage, unknown28)) {
+        return true;
+      }
+    } else {
+      if (static_cast<int>(maxPage) >= static_cast<int>(loadPage) &&
+          loadCut(static_cast<u8 *>(unknown10) + loadPage * PAGE_UNKNOWN_4096, (maxPage - loadPage) * PAGE_UNKNOWN_4096, loadPage, unknown28)) {
+        return true;
+      }
+      if (static_cast<int>(freePage) > 0 && loadCut(unknown10, freePage * PAGE_UNKNOWN_4096 - PAGE_UNKNOWN_4096, 0, unknown28)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (unknown58e8 < unknown5860.size() - 1) {
+    getLoadStream()->m_stmPackData.close();
+    unknown5838 = 0;
+    unknown5840 = 0;
+    unknown58e8++;
+    return getLoadStream()->m_stmPackData.open();
+  }
+  unknown5840 = 9999999;
+  return false;
+}
+
 } // namespace event

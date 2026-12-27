@@ -5,7 +5,7 @@
 #include "event/debug_manager.h"
 #include "event/frame_manager.h"
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/dev_graph.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col4.h"

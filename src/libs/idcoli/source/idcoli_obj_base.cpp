@@ -2,16 +2,16 @@
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace idcoli {
 
 IDColiObjBase::IDColiObjBase(IDColiTreeTop *tree) {
   m_iDColiTreeTop = tree;
   m_iDColiTreeObj.unknown00 = nullptr;
-  m_size.x = 0.5f;
   m_iDColiTreeObj.unknown08 = nullptr;
   unknown1c0 = this;
+  m_size.x = 0.5f;
   m_size.y = 2.0f;
   m_size.z = 0.5f;
   m_matrix = mm::Mat44::identity;
@@ -21,7 +21,7 @@ IDColiObjBase::IDColiObjBase(IDColiTreeTop *tree) {
   unknown1c8 = -1;
   m_max = mm::Vec3(1.0f, 1.0f, 1.0f);
   m_min = mm::Vec3(-1.0f, -1.0f, -1.0f);
-  m_materialBit = 0;
+  m_materialData.m_materialBit = 0;
   m_offMaterialBit = 0;
   unknown180[0] = 0.0f;
   unknown180[1] = 0.0f;
@@ -182,7 +182,7 @@ bool IDColiObjPhantom::SweepAndPruneUpdate() {
 void IDColiObjPhantom::consistentUpdate() { updateBaseTree(); }
 
 bool IDColiObjPhantomCheck::testResultLine(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallLine[unknownc4](result, input, data);
   }
@@ -190,7 +190,7 @@ bool IDColiObjPhantomCheck::testResultLine(IDColiResult &result, const IDColiInp
 }
 
 bool IDColiObjPhantomCheck::testResultRay(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallRay[unknownc4](result, input, data);
   }
@@ -198,7 +198,7 @@ bool IDColiObjPhantomCheck::testResultRay(IDColiResult &result, const IDColiInpu
 }
 
 bool IDColiObjPhantomCheck::testResultSphere(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallSphere[unknownc4](result, input, data);
   }
@@ -206,7 +206,7 @@ bool IDColiObjPhantomCheck::testResultSphere(IDColiResult &result, const IDColiI
 }
 
 bool IDColiObjPhantomCheck::testResultCapsule(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiResult::s_CallCapsule[unknownc4](result, input, data);
   }
@@ -214,7 +214,7 @@ bool IDColiObjPhantomCheck::testResultCapsule(IDColiResult &result, const IDColi
 }
 
 bool IDColiObjPhantomCheck::testCheckLine(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallLine[unknownc4](result, input, data);
   }
@@ -222,7 +222,7 @@ bool IDColiObjPhantomCheck::testCheckLine(IDColiResult &result, const IDColiInpu
 }
 
 bool IDColiObjPhantomCheck::testCheckRay(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallRay[unknownc4](result, input, data);
   }
@@ -230,7 +230,7 @@ bool IDColiObjPhantomCheck::testCheckRay(IDColiResult &result, const IDColiInput
 }
 
 bool IDColiObjPhantomCheck::testCheckSphere(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallSphere[unknownc4](result, input, data);
   }
@@ -238,7 +238,7 @@ bool IDColiObjPhantomCheck::testCheckSphere(IDColiResult &result, const IDColiIn
 }
 
 bool IDColiObjPhantomCheck::testCheckCapsule(IDColiResult &result, const IDColiInput &input) {
-  if (!(result.unknowne8 & m_materialBit) && !(unknown1c & 3)) {
+  if (!(result.unknowne8 & m_materialData.m_materialBit) && !(unknown1c & 3)) {
     const void *data = unknownd0;
     return IDColiUtilColiSimple::s_CallCapsule[unknownc4](result, input, data);
   }
@@ -257,10 +257,7 @@ IDColiObjData::IDColiObjData(IDColiTreeTop *tree) : IDColiObjBase(tree) {
 void IDColiObjData::workNodeClear() {
   unknown021();
 
-  if (unknown1e0 != nullptr) {
-    mtl::MemManager::deallocate(unknown1e0, 0, false);
-    unknown1e0 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown1e0);
   unknown1e8 = nullptr;
   m_boneMax = 0;
   unknown1fc = 0;

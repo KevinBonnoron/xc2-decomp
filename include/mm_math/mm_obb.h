@@ -25,10 +25,13 @@ struct Obb {
   void getVertices(Vec3 *vertices) const;
   void getPlane(Plane *planes) const;
   void getAABB(Aabb &aabb) const;
+  void getSphere(Sphere &sphere) const;
   bool getCross(Vec3 &first, Vec3 &second, const Line &line) const;
   u32 getCross(Vec3 &first, Vec3 &second, const Line2 &line) const;
   bool isInner(const Vec3 &point) const;
   bool isInner(const Sphere &sphere) const;
+  bool isCross(const Sphere &sphere) const;
+  bool isCrossInner(const Sphere &sphere) const;
 
   Mat44 matrix;
   Vec3 size;

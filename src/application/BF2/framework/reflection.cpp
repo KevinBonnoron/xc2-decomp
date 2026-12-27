@@ -1,4 +1,5 @@
 #include "framework/reflection.h"
+#include "mm_mtl/reference_object.h"
 
 namespace fw {
 
@@ -36,10 +37,7 @@ void ReflectionValueFlag::writeDefaultFlag(u32 &flags) const {
 }
 
 void Reflection::setReflectionStruct(u32 index, ReflectionValueStruct *value) {
-  if (unknown10[index] != nullptr) {
-    unknown10[index]->release();
-    unknown10[index] = nullptr;
-  }
+  MM_SAFE_RELEASE(unknown10[index]);
 
   unknown10[index] = value;
   value->addRef();

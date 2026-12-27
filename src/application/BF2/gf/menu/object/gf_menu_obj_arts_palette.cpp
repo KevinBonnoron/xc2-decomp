@@ -14,7 +14,6 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -74,11 +73,7 @@ void GfMenuObjArtsPalette::initialize() {
 // __LINE__ must be 190 as in the original file: it is the line argument of operator new.
 #line 190
       MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-      mainListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-      if (mainListener != nullptr) {
-        mainListener->release();
-      }
+      unknown172(main, mainListener);
       attachExternalCall(unknown001, main.unknown10);
       mm::mtl::FixStr<32> name;
       GfMenuCharDataAdapter *elemIcon = GfMenuCharDataAdapter::createFromPartyBlade(main.searchChild("IMG_elem_icon"), 0x2a, 0, -1, true, false, false);
@@ -169,11 +164,7 @@ void GfMenuObjArtsPalette::initialize() {
 // __LINE__ must be 321 as in the original file: it is the line argument of operator new.
 #line 321
       ReverseListener *reverseListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ReverseListener(this);
-      reverseListener->addRef();
-      ui::UIEventManager::get()->registObjectListener(main.searchChild("LAY_reverse"), reverseListener);
-      if (reverseListener != nullptr) {
-        reverseListener->release();
-      }
+      unknown179(main, "LAY_reverse", reverseListener);
       GfMenuObject::initialize();
     }
   }

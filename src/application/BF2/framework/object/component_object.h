@@ -18,6 +18,8 @@ public:
   virtual ~ComponentObject() {}
 
   u32 getLayer() const;
+  // Inferred role: creates a component of type T from the framework section 5 (defined in updatable_object_impl.h); original name unknown.
+  template <typename T> static T *unknown001();
 
   UpdatableObject *unknown08; // Inferred role: owner; original member name unknown.
 };

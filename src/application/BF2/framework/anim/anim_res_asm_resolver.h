@@ -13,6 +13,7 @@ class CArcData;
 
 namespace anm {
 class Skeleton;
+struct ResStateArray;
 } // namespace anm
 
 namespace mm {
@@ -28,10 +29,12 @@ public:
   AnimResAsmResolver(mm::mtl::IAllocator &allocator);
   ~AnimResAsmResolver();
   const anm::Binding *importBinding(const char *name, u32 id) const override;
-  void restoreBinding(const char *name, u32 id) const override;
+  bool restoreBinding(const char *name, u32 id) const override;
   const anm::Skeleton *getSkekelton() const override;
   anm::MirrorMapper *getMirrorMapper() const override;
   anm::SimpleMapper *getSimpleMapper() const override;
+  void resolvePackFiles(const anm::ResStateArray &stateArray, u32 packNum, arc::CArcData *packs);
+  void bindSkeleton(const anm::Skeleton *skeleton, const anm::Skeleton *retargetSkeleton);
 
   mm::mtl::Vector<arc::CArcData> unknown08; // Inferred role: archives of the animation packs; original member name unknown.
   const anm::Skeleton *m_skekelton;

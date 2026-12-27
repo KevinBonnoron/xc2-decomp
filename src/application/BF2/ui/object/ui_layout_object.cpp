@@ -22,6 +22,26 @@ class LayerBase;
 
 namespace ui {
 
+namespace {
+
+// Inferred role: visits each layout child of the list and stops early when fn returns false; original helper name unknown.
+template <typename Fn> void unknown001(UIObjectList *list, Fn fn) {
+  mm::mtl::IntrusiveList<UIObject>::iterator it = list->unknown08.begin();
+  mm::mtl::IntrusiveList<UIObject>::iterator end = list->unknown08.end();
+  for (; it != end; ++it) {
+    UIObject *object = it.get();
+    if (object->unknownd8 != UI_OBJECT_TYPE_LAYOUT) {
+      continue;
+    }
+    UILayoutObject *child = object->getRTTI()->isKindOf(&UILayoutObject::m_rtti) ? static_cast<UILayoutObject *>(object) : nullptr;
+    if (!fn(child)) {
+      return;
+    }
+  }
+}
+
+} // namespace
+
 UILayoutObject::UILayoutObject(layer::LayerBase *layer, const mm::mtl::FixStr<32> &name) : UIObject(layer, name, UI_OBJECT_TYPE_LAYOUT) {
   unknown118.x = 0;
   unknown118.y = 0;
@@ -31,6 +51,55 @@ UILayoutObject::UILayoutObject(layer::LayerBase *layer, const mm::mtl::FixStr<32
   // __LINE__ must be 41 as in the original file: the game passes 0x29 to operator new.
 #line 41
   unknown108 = new (UIUtil::getProgAllocator(), 16, __FILE__, __LINE__) UIObjectList();
+}
+
+u32 UILayoutObject::duplicateImpl(u32 parent) {
+  UILayoutObject *layoutObject = UIUtil::getLayoutObject(parent);
+  if (layoutObject == nullptr) {
+    return 0;
+  }
+  UILayoutObject *copy = create(layoutObject, unknowna0.c_str(), true, UIUtil::getProgAllocator());
+  if (copy == nullptr) {
+    return 0;
+  }
+  copy->setLayoutData(this);
+  copy->addRef();
+  u32 handle = layoutObject->unknown108->regist(copy, copy->unknowna0.c_str());
+  if (handle != 0) {
+    copy->setParent(parent);
+    UIObjectList *list = unknown108;
+    for (mm::mtl::IntrusiveList<UIObject>::iterator it = list->unknown08.begin(); it != list->unknown08.end(); ++it) {
+      if (!it.get()->duplicate(handle)) {
+        layoutObject->unknown108->release(copy);
+        handle = 0;
+        break;
+      }
+    }
+  }
+  copy->release();
+  return handle;
+}
+
+UILayoutObject *UILayoutObject::create(UILayoutObject *parent, const mm::mtl::FixStr<32> &name, bool flag, mm::mtl::IAllocator *allocator) {
+  layer::LayerBase *layer;
+  if (parent != nullptr) {
+    layer::LayerAccLayoutObj layoutAcc(parent->unknownc8);
+    layer = layoutAcc.createLayoutObj();
+  } else {
+    layer::LayerAccManager managerAcc;
+    layer = managerAcc.createLayoutObj();
+  }
+  if (layer == nullptr) {
+    return nullptr;
+  }
+  layer::LayerAccLayoutObj acc(layer);
+  if (flag) {
+    acc.createPriorityTbl(0x20);
+  }
+  acc.setAutoAnchorMode(layer::LAYER_ANCHOR_UNKNOWN_2);
+  // __LINE__ must be 93 as in the original file: the game passes 0x5d to operator new.
+#line 93
+  return new (allocator, 16, __FILE__, __LINE__) UILayoutObject(layer, name.c_str());
 }
 
 UILayoutObject::~UILayoutObject() {
@@ -118,6 +187,63 @@ void UILayoutObject::getDisplayOffset(u16 mode, mm::Pnt<s16> &offset) const {
     offset.x += static_cast<s16>(static_cast<s32>(static_cast<f32>(unknown50.unknown2c) * unknown20.unknown10.x * 0.5f));
     offset.y += static_cast<s16>(static_cast<s32>(static_cast<f32>(unknown50.unknown2e) * unknown20.unknown10.y * 0.5f));
   }
+}
+
+u32 UILayoutObject::countChild(const char *name, u32 length) const {
+  u32 count = 0;
+  UIObjectList *list = unknown108;
+  if (name == nullptr) {
+    return count;
+  }
+  if (list == nullptr) {
+    return count;
+  }
+  count = list->count(name, length);
+  unknown001(unknown108, [&](UILayoutObject *child) {
+    count += child->countChild(name, length);
+    return true;
+  });
+  return count;
+}
+
+u32 UILayoutObject::searchChild(const char *name) const {
+  u32 handle = 0;
+  UIObjectList *list = unknown108;
+  if (name == nullptr) {
+    return handle;
+  }
+  if (list == nullptr) {
+    return handle;
+  }
+  handle = list->search(name);
+  if (handle != 0) {
+    return handle;
+  }
+  unknown001(unknown108, [&](UILayoutObject *child) {
+    handle = child->searchChild(name);
+    return handle == 0;
+  });
+  return handle;
+}
+
+u32 UILayoutObject::searchDuplicatedChild(const char *name, u16 index) const {
+  u32 handle = 0;
+  UIObjectList *list = unknown108;
+  if (name == nullptr) {
+    return handle;
+  }
+  if (list == nullptr) {
+    return handle;
+  }
+  handle = list->searchDuplicate(name, index);
+  if (handle != 0) {
+    return handle;
+  }
+  unknown001(unknown108, [&](UILayoutObject *child) {
+    handle = child->searchDuplicatedChild(name, index);
+    return handle == 0;
+  });
+  return handle;
 }
 
 u32 UILayoutObject::countActiveChild() const {

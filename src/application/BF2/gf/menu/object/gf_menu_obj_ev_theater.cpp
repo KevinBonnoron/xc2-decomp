@@ -14,7 +14,6 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -45,22 +44,14 @@ void GfMenuObjEvTheater::initialize() {
 // __LINE__ must be 134 as in the original file: it is the line argument of operator new.
 #line 134
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   attachExternalCall(unknown001, main.unknown10);
   {
     ui::UIObjectAcc top(main.unknown10, "LAY_top");
 // __LINE__ must be 145 as in the original file: it is the line argument of operator new.
 #line 145
     TopListener *topListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) TopListener(this);
-    topListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(top.unknown10, topListener);
-    if (topListener != nullptr) {
-      topListener->release();
-    }
+    unknown172(top, topListener);
     setFSInputObject(0, top.unknown10);
     sendOpenEvent(top.unknown10, 0, 0.0f);
   }
@@ -71,11 +62,7 @@ void GfMenuObjEvTheater::initialize() {
 // __LINE__ must be 162 as in the original file: it is the line argument of operator new.
 #line 162
     SubListener *subListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SubListener(this);
-    subListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(sub.unknown10, subListener);
-    if (subListener != nullptr) {
-      subListener->release();
-    }
+    unknown172(sub, subListener);
     setFSInputObject(1, sub.unknown10);
   }
   {
@@ -99,11 +86,7 @@ void GfMenuObjEvTheater::initialize() {
 // __LINE__ must be 205 as in the original file: it is the line argument of operator new.
 #line 205
     SelectListener *selectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SelectListener(this);
-    selectListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(select.unknown10, selectListener);
-    if (selectListener != nullptr) {
-      selectListener->release();
-    }
+    unknown172(select, selectListener);
     setFSInputObject(2, select.unknown10);
   }
   {
@@ -111,11 +94,7 @@ void GfMenuObjEvTheater::initialize() {
 // __LINE__ must be 215 as in the original file: it is the line argument of operator new.
 #line 215
     HeaderListener *headerListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) HeaderListener(this);
-    headerListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(header.unknown10, headerListener);
-    if (headerListener != nullptr) {
-      headerListener->release();
-    }
+    unknown172(header, headerListener);
   }
   disableFSInput();
   {
@@ -123,11 +102,7 @@ void GfMenuObjEvTheater::initialize() {
 // __LINE__ must be 224 as in the original file: it is the line argument of operator new.
 #line 224
     ScreenListener *screenListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ScreenListener(this);
-    screenListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(screen.unknown10, screenListener);
-    if (screenListener != nullptr) {
-      screenListener->release();
-    }
+    unknown172(screen, screenListener);
     attachExternalCall(unknown002, screen.unknown10);
   }
   GfMenuObject::initialize();

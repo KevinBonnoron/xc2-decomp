@@ -34,8 +34,7 @@ void GmkTutorial::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gm
   if (minScenarioFlag.unknown00 != 0) {
     m_scenarioFlagCond = minScenarioFlag;
   }
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_questFlagCond = QuestFlagCond(bdat, id);
   unknown00 = bdat.getValCheck("SysMultiFlag", id, BDAT_TYPE_UNKNOWN_1);
 }
 

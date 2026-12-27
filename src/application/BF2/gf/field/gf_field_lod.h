@@ -187,6 +187,8 @@ public:
       gmk::QuestFlagCond m_questFlagCond;       // Inferred role: quest flag; original member name unknown.
       u16 unknown08;                            // Inferred role: condition; original member name unknown.
       bool unknown0a;                           // Inferred role: condition matched on the last update; original member name unknown.
+
+      bool isCondMatched() const;
     };
 
     BdatInfo(u16 bdatId);

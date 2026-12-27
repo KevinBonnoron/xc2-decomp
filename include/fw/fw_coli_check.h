@@ -21,6 +21,9 @@ struct ColiCheckConfig {
   static const u32 FLAG_UNKNOWN_2 = 1 << 2; // Inferred role: test the phantom objects; original name unknown.
   static const u32 FLAG_UNKNOWN_3 = 1 << 3; // Inferred role: test the ground character objects; original name unknown.
 
+  // Defaults as the camera constructors store them (0x71001d9678). Some users assign unknown10 = 2 again: the store order of the game shows that statement.
+  ColiCheckConfig() : unknown00(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1 | FLAG_UNKNOWN_3), unknown04(0xffffffff), unknown08(0.0f), unknown0c(0.0f), unknown10(2), unknown14(false), unknown15(false) {}
+
   u32 unknown00;  // Inferred role: flags; original member name unknown.
   u32 unknown04;  // Inferred role: attribute mask; original member name unknown.
   f32 unknown08;  // Inferred role: length; original member name unknown.
@@ -96,7 +99,7 @@ public:
   u32 getHandle(u32 index) const {
     if (index < getCount()) {
       if (hits[index].object != nullptr) {
-        return hits[index].object->userData.handle;
+        return hits[index].object->m_coliObjUserData.unknown08;
       }
     }
 
@@ -152,8 +155,11 @@ static_assert(offsetof(TColiCheckResult<256>, isHit) == 0x5014, "");
 
 class ColiCheckCallback : public idcoli::IDColiCallBack {
 public:
+  static const u32 HIT_FLAG_UNKNOWN_0 = 1 << 0; // Inferred role: set on hits with parameters, as bits 1 and 4; original name unknown.
+  static const u32 HIT_FLAG_UNKNOWN_1 = 1 << 1; // Inferred role: set on hits with parameters; original name unknown.
   static const u32 HIT_FLAG_UNKNOWN_2 = 1 << 2; // Inferred role: set on every hit; original name unknown.
   static const u32 HIT_FLAG_UNKNOWN_3 = 1 << 3; // Inferred role: the hit object was found; original name unknown.
+  static const u32 HIT_FLAG_UNKNOWN_4 = 1 << 4; // Inferred role: set on hits with parameters; original name unknown.
 
   static int m_prevWarningFrame;
 

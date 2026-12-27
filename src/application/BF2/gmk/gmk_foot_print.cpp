@@ -1,6 +1,9 @@
 #include "gmk/gmk_foot_print.h"
+#include "framework/debug/debug_draw.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_line2.h"
 
+#include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/field/gf_field_manager.h"
@@ -8,6 +11,9 @@
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 
@@ -24,9 +30,8 @@ template bool TGmkList<GmkRoutedFootPrintPoint, GmkRoutedFootPrintPoint::BdatInf
 
 void GmkRoutedFootPrint::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &gmk) {
   unknown00 = reinterpret_cast<const char *>(bdat.getValCheck("FootEffect", id, BDAT_TYPE_UNKNOWN_7));
-  m_scenarioFlagCond = ScenarioFlagCond(bdat.getValCheck("ScenarioFlagMin", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("ScenarioFlagMax", id, BDAT_TYPE_UNKNOWN_2));
-  m_questFlagCond =
-      QuestFlagCond(bdat.getValCheck("QuestFlag", id, BDAT_TYPE_UNKNOWN_2), bdat.getValCheck("QuestFlagMin", id, BDAT_TYPE_UNKNOWN_1), bdat.getValCheck("QuestFlagMax", id, BDAT_TYPE_UNKNOWN_1));
+  m_scenarioFlagCond = ScenarioFlagCond(bdat, id);
+  m_questFlagCond = QuestFlagCond(bdat, id);
   unknown08 = bdat.getValCheck("Condition", id, BDAT_TYPE_UNKNOWN_2);
 }
 
@@ -95,6 +100,45 @@ void GmkRoutedFootPrint::debugDraw(bool isSelected) const {
   debugDrawRoute(color);
 }
 
+void GmkRoutedFootPrint::debugDrawRoute(const mm::Col4 &color) const {
+  u32 num = getRoutePointNum();
+  for (u32 i = 0; i + 1 < num; i++) {
+    mm::Vec3 start;
+    mm::Vec3 end;
+    if (getRoutePointPos(start, i) && getRoutePointPos(end, i + 1)) {
+      fw::debug::drawLine(start, end, color);
+    }
+  }
+}
+
+bool GmkRoutedFootPrint::getNearestPos(mm::Vec3 &nearestPos, const mm::Vec3 &position) const {
+  u32 num = getRoutePointNum();
+  if (num < 2) {
+    return false;
+  }
+  mm::Vec3 previous;
+  if (!getRoutePointPos(previous, 0)) {
+    return false;
+  }
+  mm::Vec3 nearest;
+  f32 best = 1.0e12f;
+  for (u32 i = 1; i < num; i++) {
+    mm::Vec3 current;
+    if (!getRoutePointPos(current, i)) {
+      return false;
+    }
+    mm::Line2 line;
+    line.unknown001(previous, current);
+    f32 distance = line.getNearestPos(nearest, position);
+    if (distance < best) {
+      nearestPos = nearest;
+      best = distance;
+    }
+    previous = current;
+  }
+  return true;
+}
+
 void GmkRoutedFootPrint::create(const CreateInfo &info) {
   AGmkBase::create(info);
   if (info.unknown10 == nullptr) {
@@ -119,11 +163,40 @@ void GmkRoutedFootPrint::dispose() {
   unknown58 = nullptr;
 }
 
-GmkRoutedFootPrintPoint::GmkRoutedFootPrintPoint() : unknown50(0), unknown54(true) { m_distHvCond.set(30.0f, 10.0f); }
+GmkRoutedFootPrintPoint::GmkRoutedFootPrintPoint() : unknown50(0), unknown54(true) {
+  DistHvCond cond;
+  cond.set(30.0f, 10.0f);
+  m_distHvCond = cond;
+}
 
 GmkType GmkRoutedFootPrintPoint::getGmkType() const { return GMK_TYPE; }
 
 bool GmkRoutedFootPrintPoint::isValid() const { return m_createBaseInfo.m_ownerGmkEnemyList != nullptr && m_createInfo.unknown08 != nullptr; }
+
+void GmkRoutedFootPrintPoint::applyEffectParam(bool isDisp) const {
+  if (unknown50 == 0) {
+    return;
+  }
+  effect::SendParam param;
+  const Data *data = getData();
+  const mm::Vec3 &point = data->unknown00;
+  mm::Vec3 position;
+  mm::Quat rotation;
+  mm::Vec3 start = mm::Vec3::unitY * 2.0f + point;
+  if (!getYSnapPosRot(position, rotation, start, 4.0f)) {
+    position = point;
+    rotation = mm::Quat::identity;
+  }
+  param.unknown00.setRotY(data->unknown0c);
+  mm::Mat44 transform;
+  mm::unknown001(transform, rotation);
+  mm::Mat44 result;
+  result.unknown001(param.unknown00, transform);
+  param.unknown00 = result;
+  param.unknown00.unknown025(position);
+  param.unknowna3 = unknown54 && debugIsDispGmkType(getGmkType());
+  fw::EffectManager::get()->setParam(unknown50, &param);
+}
 
 void GmkRoutedFootPrintPoint::validateDisp() const {
   if (unknown50 == 0) {

@@ -25,6 +25,9 @@ public:
     unknown005 *unknown08; // Inferred role: entries; original member name unknown.
   };
 
+  // Inferred role: adapter of an entry, empty past the end; original name unknown.
+  class ParamAdapter unknown007(u32 index) const;
+
   explicit ParamList(const unknown006 *binary) : unknown0c(0), unknown10(nullptr) {
     if (binary != nullptr) {
       unknown0c = binary->unknown00;
@@ -52,6 +55,12 @@ public:
 };
 
 static_assert(sizeof(ParamAdapter) == 0x08, "");
+
+inline ParamAdapter ParamList::unknown007(u32 index) const {
+  ParamAdapter adapter;
+  adapter.unknown00 = index < unknown0c ? &unknown10[index] : nullptr;
+  return adapter;
+}
 
 class ParamManager : public mm::mtl::PtrSingleton<ParamManager> {
 public:

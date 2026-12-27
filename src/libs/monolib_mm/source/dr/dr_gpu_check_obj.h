@@ -4,6 +4,7 @@
 #include "dr/dr_gpu_check_base.h"
 #include "dr/dr_res_chank_list.h"
 #include "grlib/cglib_occlusion_query.h"
+#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 namespace ml {
@@ -11,14 +12,6 @@ namespace ml {
 // Evidence: member offsets and strides from DrGpuCheckObj::DrGpuCheckObj, setPos, setWorldPos and update.
 class DrGpuCheckObj : public DrGpuCheckBase, public unknown199<DrGpuCheckObj> {
 public:
-  // Inferred type: position and radius; the original type name is unknown.
-  struct unknown001 {
-    f32 unknown00; // Inferred role: x; original member name unknown.
-    f32 unknown04; // Inferred role: y; original member name unknown.
-    f32 unknown08; // Inferred role: z; original member name unknown.
-    f32 unknown0c; // Inferred role: radius; original member name unknown.
-  };
-
   enum Flag {
     FLAG_UNKNOWN_4 = 0x10, // Inferred role: render; original name unknown.
     FLAG_UNKNOWN_5 = 0x20, // Inferred role: render requested; original name unknown.
@@ -42,8 +35,8 @@ public:
   grlib::CGLibOcclusionQuery m_cGLibOcclusionQuery; // Inferred role: query; original member name unknown.
   u32 unknown38;                                    // Inferred role: unknown; original member name unknown.
   u32 unknown3c;                                    // Inferred role: flags; original member name unknown.
-  unknown001 unknown40[2];                          // Inferred role: positions per buffer; original member name unknown.
-  unknown001 unknown60;                             // Inferred role: current position; original member name unknown.
+  mm::Vec4 unknown40[2];                            // Inferred role: positions and radius per buffer; original member name unknown.
+  mm::Vec4 unknown60;                               // Inferred role: current position and radius; original member name unknown.
   s16 unknown70; // Inferred role: render hold counter, set to 3 and counted down to 0 by update (signed 16-bit accesses of update and setWorldPos); original member name unknown.
   s16 unknown72; // Inferred role: query hold counter, counted down to 0 by update (signed 16-bit accesses of update); original member name unknown.
   u8 _74[0x80 - 0x74];

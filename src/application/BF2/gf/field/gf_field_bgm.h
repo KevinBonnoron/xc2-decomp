@@ -100,7 +100,6 @@ public:
   bool isEnablePlayBgmData(const BGMCOND &cond) const;
   bool streamIsPlay(const BGMCOND &cond) const;
   void streamVolume(const BGMCOND &cond);
-  // Declaration only: the body (0x71002d49e4) is still a target; update calls it.
   void streamPlay(BGMCOND &cond);
   u32 getBgmConditionConditionID(u32 id, u32 index) const;
   u32 getBgmConditionBgmID(u32 id, u32 index) const;

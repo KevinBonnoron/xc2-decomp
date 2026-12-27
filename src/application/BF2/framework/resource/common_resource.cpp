@@ -155,9 +155,9 @@ void CommonResource::update() {
       if (m_assetLoader->isExist()) {
         m_assetLoader->unknownf0 = false;
         if (unknown10.isValid()) {
-          m_assetData = AssetData::AssignFromMemory(unknown10, m_assetLoader->m_glassBreakage, m_assetLoader->unknownd0, m_assetLoader->unknown0c.c_str(), m_assetLoader->unknowne0);
+          m_assetData = AssetData::AssignFromMemory(unknown10, m_assetLoader->m_glassBreakage, m_assetLoader->unknownd0, m_assetLoader->unknown0c.c_str(), m_assetLoader->m_VAL64.unknown00);
         } else if (unknown18 != nullptr) {
-          m_assetData = AssetData::AssignFromMemory(unknown18, m_assetLoader->m_glassBreakage, m_assetLoader->unknownd0, m_assetLoader->unknown0c.c_str(), m_assetLoader->unknowne0);
+          m_assetData = AssetData::AssignFromMemory(unknown18, m_assetLoader->m_glassBreakage, m_assetLoader->unknownd0, m_assetLoader->unknown0c.c_str(), m_assetLoader->m_VAL64.unknown00);
         }
 
         if (unknownb4) {

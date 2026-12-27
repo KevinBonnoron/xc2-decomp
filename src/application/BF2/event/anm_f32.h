@@ -23,6 +23,8 @@ public:
   f32 getValue() const { return m_value; }
 
 private:
+  // Inferred name: reads one key value into an out parameter; original name unknown.
+  void unknown002(f32 &value, size_t index) const { value = unknown78[index]; }
   mm::mtl::FixedVector<f32, KEY_UNKNOWN_16> unknown78;     // Inferred role: values; original member name unknown.
   mm::mtl::FixedVector<CV_TYPE, KEY_UNKNOWN_16> unknownc0; // Inferred role: cvs; original member name unknown.
   f32 m_value;                                             // Inferred role: value; named after the game accessor event::AnmF32::getValue.

@@ -55,6 +55,18 @@ struct LayerResRenderInfo {
   s16 m_pixelWidth;  // Inferred role: pixel width; named after the game accessor layer::LayerAccObjBase::getPixelWidth.
   s16 m_pixelHeight; // Inferred role: pixel height; named after the game accessor layer::LayerAccObjBase::getPixelHeight.
   u8 m_centerType;   // Inferred role: center type, index of LayerObjUtil::s_CallMdl; named after the game accessor layer::LayerAccObjBase::getCenterType.
+
+  // Inferred role: place the object over the whole of its size; original name unknown.
+  void unknown002(f32 width, f32 height, u16 pixelX, u16 pixelY, u32 pixelWidth, u32 pixelHeight) {
+    unknown00 = width;
+    unknown04 = height;
+    unknown08 = width;
+    unknown0c = height;
+    m_pixelX = pixelX;
+    m_pixelY = pixelY;
+    m_pixelWidth = pixelWidth;
+    m_pixelHeight = pixelHeight;
+  }
 };
 
 static_assert(offsetof(LayerResRenderInfo, unknown00) == 0x00, "");

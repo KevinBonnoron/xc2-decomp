@@ -8,7 +8,26 @@
 namespace ptlib {
 namespace renderer {
 
+StreamObjKizuna::StreamObjKizuna() {
+  unknown38 = nullptr;
+  unknown2c = 1;
+  unknown28 = STREAM_SIZE_TYPE_UNKNOWN_24;
+  unknown32 = true;
+  unknown30 = 1;
+  initVertex();
+}
+
 StreamObjKizuna::~StreamObjKizuna() { unknown00.delayRelease(); }
+
+void StreamObjKizuna::init(STREAM_SIZE_TYPE sizeType, u32 count, u32 flags) {
+  unknown28 = sizeType;
+  unknown2c = count;
+  unknown32 = true;
+  unknown30 = flags;
+  initVertex();
+}
+
+void StreamObjKizuna::initSub() { initVertex(); }
 
 void StreamObjKizuna::initVertex() {
   // 0x2300 bytes at a 0x1c stride is 320 vertices of 7 floats; only the first three are written here.

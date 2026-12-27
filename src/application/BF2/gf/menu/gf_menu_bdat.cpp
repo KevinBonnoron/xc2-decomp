@@ -44,7 +44,7 @@ void GfMenuBdat::initialize() {
   // Inferred role: BDAT table names loaded by initialize; original name unknown.
   static const char *const unknown003[] = {"MNU_OffsetList", "MNU_IconList", "MNU_Layer", "FLD_FieldSkillList", "ITM_CollectionList", "itm_collection", "BTL_Arts_Dr"};
 
-  for (u32 i = 0; i < sizeof(unknown003) / sizeof(unknown003[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown003); i++) {
     s_BdatArray[i] = Bdat::getFP(unknown003[i]);
   }
 }
@@ -241,7 +241,7 @@ int GfMenuBdat::getIconIDFromWeatherType(u32 weatherType) { return weatherType +
 
 const char *GfMenuBdat::getSortKeyName() {
   u32 lang = fw::LangUtil::getLangType();
-  for (u32 i = 0; i < sizeof(unknown002) / sizeof(unknown002[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown002); i++) {
     if (unknown002[i].unknown00 == lang) {
       return unknown002[i].unknown08;
     }

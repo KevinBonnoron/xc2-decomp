@@ -9,13 +9,15 @@ struct UpdateInfo;
 }
 
 namespace gf {
+struct GF_OBJ_HANDLE;
 struct GfSetupParam;
-}
+} // namespace gf
 
 namespace btl {
 
 class BattleManager : public mm::mtl::PtrSingleton<BattleManager>, public gf::IGfEvent {
 public:
+  BattleManager(const gf::GfSetupParam &param);
   ~BattleManager();
   void Initialize(const gf::GfSetupParam &param);
   static void build(const gf::GfSetupParam &param);
@@ -34,6 +36,7 @@ public:
   bool CheckGameOver(const fw::UpdateInfo &updateInfo);
   static void CheckBattle();
   void CheckInBattle();
+  void CheckInBattleCharacter(gf::GF_OBJ_HANDLE *handle);
 
   f32 unknown10;  // Inferred role: battle frame count; original member name unknown.
   bool unknown14; // Inferred role: initialized; original member name unknown.

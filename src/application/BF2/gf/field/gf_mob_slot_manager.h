@@ -22,6 +22,7 @@ public:
   ~GfMobSlotManager() { disposeMobInfos(); }
   bool addFailedPopDistSq(f32 distSq);
   void update();
+  void createMobInfos();
   void disposeMobInfos();
 
   mm::mtl::FixedVector<unknown001, 64> unknown000; // Inferred role: mob infos; original member name unknown.

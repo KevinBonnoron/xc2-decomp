@@ -28,6 +28,7 @@ class GfMenuObjBalloon : public GfMenuObject {
 public:
   class AutoTalkListener : public ui::UIObjectListener {
   public:
+    AutoTalkListener(GfMenuObjBalloon *owner) : _0c(), m_menuObjBalloon(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u8 _0c[0x1c - 0x0c];
@@ -36,6 +37,16 @@ public:
 
   class BoxListener : public ui::UIObjectListener {
   public:
+    BoxListener(GfMenuObjBalloon *owner) : _0c(), m_menuObjBalloon(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjBalloon *m_menuObjBalloon; // Inferred role: owner; original member name unknown.
+  };
+
+  class GetItemListener : public ui::UIObjectListener {
+  public:
+    GetItemListener(GfMenuObjBalloon *owner) : _0c(), m_menuObjBalloon(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u8 _0c[0x1c - 0x0c];
@@ -44,6 +55,7 @@ public:
 
   class EvSelectListener : public ui::UIObjectListener {
   public:
+    EvSelectListener(GfMenuObjBalloon *owner) : unknown0c(0), _10(), m_menuObjBalloon(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u32 unknown0c; // Inferred role: select object handle; original member name unknown.
@@ -53,6 +65,7 @@ public:
 
   class EvTalkListener : public ui::UIObjectListener {
   public:
+    EvTalkListener(GfMenuObjBalloon *owner) : unknown0c(0), unknown10(0), _14(), m_menuObjBalloon(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     u32 unknown0c; // Inferred role: talk object handle; original member name unknown.
@@ -61,8 +74,16 @@ public:
     GfMenuObjBalloon *m_menuObjBalloon; // Inferred role: owner; original member name unknown.
   };
 
+  class SelectListener : public ui::UIObjectListener {
+  public:
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u32 unknown0c; // Inferred role: select object handle; original member name unknown.
+  };
+
   class SelMoneyListener : public ui::UIObjectListener {
   public:
+    SelMoneyListener(GfMenuObjBalloon *owner) : unknown0c(0), _10(), m_menuObjBalloon(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
     int unknown0c; // Inferred role: row of the cancel item; original member name unknown.
@@ -180,6 +201,8 @@ static_assert(sizeof(GfMenuObjBalloon::EvSelectListener) == 0x28, "");
 static_assert(offsetof(GfMenuObjBalloon::EvTalkListener, unknown0c) == 0x0c, "");
 static_assert(offsetof(GfMenuObjBalloon::EvTalkListener, unknown10) == 0x10, "");
 static_assert(offsetof(GfMenuObjBalloon::EvTalkListener, m_menuObjBalloon) == 0x20, "");
+static_assert(offsetof(GfMenuObjBalloon::GetItemListener, m_menuObjBalloon) == 0x20, "");
+static_assert(sizeof(GfMenuObjBalloon::GetItemListener) == 0x28, "");
 static_assert(sizeof(GfMenuObjBalloon::EvTalkListener) == 0x28, "");
 static_assert(offsetof(GfMenuObjBalloon::SelMoneyListener, unknown0c) == 0x0c, "");
 static_assert(offsetof(GfMenuObjBalloon::SelMoneyListener, m_menuObjBalloon) == 0x20, "");

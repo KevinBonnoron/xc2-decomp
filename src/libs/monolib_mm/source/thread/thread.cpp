@@ -1,4 +1,5 @@
 #include "ml/thread.h"
+#include "mtl/mem_release.h"
 
 #include <string.h>
 
@@ -104,18 +105,10 @@ void ThreadNx::threadCallback(void *param) {
   thread->unknown260 = STATE_UNKNOWN_2;
 }
 
-// 0x7100757b24 (30 instructions, D0 0x7100757b9c 27): the handle is destroyed as in exitThread (0x7100757c30) but without
-// its state store (str w8, [x19, #0x260]); the call form ThreadNx::exitThread() is 32 instructions, the virtual call 30 with 4 rows.
 ThreadNx::~ThreadNx() {
   unknown1e8.finalize();
-  if (m_handle != nullptr) {
-    nn::os::DestroyThread(m_handle);
-    m_handle = nullptr;
-  }
-  if (unknown248 != nullptr) {
-    mtl::MemManager::deallocate(unknown248, 0, false);
-    unknown248 = nullptr;
-  }
+  unknown001();
+  MTL_SAFE_FREE(unknown248);
 }
 
 bool ThreadNx::isSuspended() const { return false; }
@@ -128,10 +121,7 @@ bool ThreadNx::isTerminated() {
 }
 
 s32 ThreadNx::exitThread() {
-  if (m_handle != nullptr) {
-    nn::os::DestroyThread(m_handle);
-    m_handle = nullptr;
-  }
+  unknown001();
   unknown260 = STATE_UNKNOWN_2;
   return 0;
 }

@@ -159,12 +159,12 @@ void DrPixlPostObjHistgram::render() {
   param.y = section.unknown04;
   param.z = m_drMan->unknown588->getSkyLuminance();
   uniform.setF32SetVec4(paramOffset, &param.x);
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   grlib::CGLibRenderTarget *target = m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlPostObjToneMap->unknown18[0];
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*target->unknown70, location);
   if (!isDepthFog) {
-    int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("depth");
+    int depthLocation = shader->unknown001()->getTextureLocation("depth");
     DrPixlRenderTarget *depth = m_drPixlMan->unknown7f0->m_drPixlPostMan->getDownDepth();
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*depth->unknown70, depthLocation);
@@ -202,6 +202,16 @@ DrPixlPostObjHistgram::unknown001 DrPixlPostObjHistgram::getSection(u32 index) c
 }
 
 f32 DrPixlPostObjHistgram::getMaxLuminance() const { return m_maxLuminance[9]; }
+
+int DrPixlPostObjHistgram::findSection(f32 value) const {
+  for (int i = 0; i < 10; i++) {
+    f32 lower = i == 0 ? 0.0f : m_maxLuminance[i - 1];
+    if (value < m_maxLuminance[i] && lower <= value) {
+      return i;
+    }
+  }
+  return 10;
+}
 
 int DrPixlPostObjHistgram::getSectionNum() const { return 0xb; }
 

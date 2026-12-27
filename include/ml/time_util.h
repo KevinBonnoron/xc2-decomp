@@ -33,6 +33,7 @@ public:
   static bool getTime(TimeInfo &info);
   static bool getDateStr(mm::mtl::FixStr<64> &str);
   static bool getTimeStr(mm::mtl::FixStr<64> &str);
+  static bool getElapseTime(double &elapsed, const TimeInfo &from, const TimeInfo &to);
   static bool getSteadyClock(SteadyClockInfo &info);
   static bool getElapseSec(long &elapsed, const SteadyClockInfo &from, const SteadyClockInfo &to);
   static int aggregateNumberOfDays(int year, int month, int day);

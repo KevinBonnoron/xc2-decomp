@@ -1,6 +1,6 @@
 #include "gf/asset/gf_asset_log.h"
 
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/asset/gf_asset_pack.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_info.h"

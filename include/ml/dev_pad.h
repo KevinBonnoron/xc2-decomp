@@ -16,7 +16,21 @@ namespace ml {
 // one stp); with the id alone StateSalvageResult::update (0x710037eea0) stores 04, 08, 10, 0c, 14 and the id last, and
 // StateUtil::playVibration, GfGameSalvage::playDiveVibration, StateSalvageClimbStart::callback and both infos of StateSalvageDiveStart::update (0x710037e324) match the same body.
 // No single body gives both (any in-order spelling merges the constant stores into one 64-bit store).
+// FixedArray<DevPadNx::Impl::PadData, 4> (0x710073b934) instead clears the id first, before setting both motors.
 struct PadVibrationInfo {
+  PadVibrationInfo() { unknown001(); }
+
+  // Inferred role: back to the default vibration; original name unknown. Impl::stopVibration and Impl::unknown007 reset a pad's info with it:
+  // updateNpad (0x7100725698) stores 08, 10, 0c, while an assigned temporary stores them by offset.
+  void unknown001() {
+    unknown00 = 0;
+    unknown04 = 3;
+    unknown08 = 1.0f;
+    unknown10 = 1.0f;
+    unknown0c = 1.0f;
+    unknown14 = 1.0f;
+  }
+
   explicit PadVibrationInfo(u32 id) {
     unknown04 = 3;
     unknown08 = 1.0f;

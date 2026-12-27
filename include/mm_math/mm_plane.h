@@ -1,6 +1,7 @@
 #pragma once
 #include <math.h>
 
+#include "mm_math/mm_line.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -13,17 +14,7 @@ struct Plane {
   Plane(const Vec3 &direction, f32 offset) { unknown002(direction, offset); }
 
   // Inferred role: normalizes the normal, zero when it is too short; original name unknown.
-  void unknown001() {
-    f32 length = sqrtf(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
-    if (length <= 0.000001f) {
-      normal = Vec3::zero;
-    } else {
-      f32 scale = 1.0f / length;
-      normal.x = normal.x * scale;
-      normal.y = normal.y * scale;
-      normal.z = normal.z * scale;
-    }
-  }
+  void unknown001() { normal.unknown001(); }
 
   // Inferred role: sets the plane from a normal, normalized, and a distance; original name unknown.
   void unknown002(const Vec3 &direction, f32 offset) {
@@ -38,7 +29,7 @@ struct Plane {
   void set(const Vec3 &position, const Vec3 &direction) {
     normal = direction;
     unknown001();
-    distance = -(normal.x * position.x + normal.y * position.y + normal.z * position.z);
+    distance = -normal.unknown005(position);
   }
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -52,6 +43,17 @@ struct Plane {
     Vec3 direction = position - other;
     direction.unknown001();
     set(position, direction);
+  }
+
+  // Inferred role: the point where a line crosses the plane, false when they are parallel; original name unknown.
+  bool unknown003(Vec3 &point, const Line &line) const {
+    f32 dot = normal.unknown005(line.unknown00);
+    if (fabsf(dot) < 0.000001f) {
+      return false;
+    }
+    f32 along = -(line.unknown10.unknown005(normal) + distance) / dot;
+    point = line.unknown10 + line.unknown00 * along;
+    return true;
   }
 
   Vec3 normal;

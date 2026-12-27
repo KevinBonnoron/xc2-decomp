@@ -1,4 +1,5 @@
 #include "ml/dev_perf.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -13,12 +14,7 @@ bool DevPerf::isInitialized() {
   return perf->wkIsActive();
 }
 
-DevPerf::~DevPerf() {
-  if (unknown1b0 != nullptr) {
-    delete unknown1b0;
-    unknown1b0 = nullptr;
-  }
-}
+DevPerf::~DevPerf() { MTL_SAFE_DELETE(unknown1b0); }
 
 bool DevPerf::wkStandbyLogin() { return WorkObj::wkStandbyLogin(); }
 

@@ -7,6 +7,7 @@
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "ai/ai_state.h"
 #include "anm/anm_qs_transform.h"
+#include "battle/battle_global.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
@@ -26,6 +27,7 @@
 #include "gf/field/gf_field_local_steer.h"
 #include "gf/field/gf_field_move_speed.h"
 #include "gf/field/gf_field_pitch_roll_controller.h"
+#include "gf/game/gf_game_inside_battle_lock.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_obj.h"
@@ -46,6 +48,7 @@
 #include "gf/object/component/enemy/gf_enemy_state_field_spawn.h"
 #include "gf/object/component/enemy/gf_enemy_state_field_squad_member.h"
 #include "gf/object/component/enemy/gf_enemy_state_field_walk.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_component.h"
 #include "gf/object/component/model/gf_com_model.h"
@@ -54,9 +57,12 @@
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
+#include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/param/enemy/gf_param_enemy.h"
+#include "gf/request/gf_req_scom.h"
+#include "gf/scom/gf_scom_obj.h"
 #include "gmk/gmk_acc.h"
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_battle_lock.h"
@@ -318,13 +324,74 @@ void GfComBehaviorEnemy::setStateId(enemy::STATE_ID stateId) {
   m_hfsm.setState(stateId);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is onPopped (0x7100519704, 133 instructions): the pop_act_type value of the gimmick's BDAT row, 0 without a row. Forms tried without the helper: the local written
+// before the switch as u8 or u32, with and without a cast, gives 133 instructions with 2 wrong branch targets (the path without a row is not threaded to the case 0 arm).
+static u8 getPopActType(const gmk::AGmkBase *gmkInst) {
+  u8 *bdat = gmkInst->getBindedBdatFp();
+  if (bdat == nullptr) {
+    return 0;
+  }
+
+  return Bdat::getValCheck(bdat, "pop_act_type", gmkInst->m_createInfo.unknown18, 1);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is onPopped (0x7100519704, 133 instructions). Forms tried without the helper, with getPopActType: the two comparisons written in the function with the local as u8 or
+// s32 give 139 instructions (the test is threaded into every case of the switch).
+static bool isPopActType3Or4(s32 popActType) { return popActType == 3 || popActType == 4; }
+
+void GfComBehaviorEnemy::onPopped() {
+  createBehField();
+  GfObjSetupEnemy *setup = GfObjUtil::getObjSetup<GfObjSetupEnemy>(static_cast<GfObj *>(unknown08)->unknownf8);
+  enemy::STATE_ID stateId;
+  GfObjAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
+  if (acc.isEnemyBlade()) {
+    stateId = enemy::STATE_ID_UNKNOWN_15;
+  } else {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(static_cast<GfObj *>(unknown08)->unknownf8);
+    if (gmkInst == nullptr) {
+      stateId = enemy::STATE_ID_UNKNOWN_1;
+      if (setup->unknownb2) {
+        unknown54e2 = true;
+      }
+    } else {
+      u8 popActType = getPopActType(gmkInst);
+      switch (popActType) {
+      case 0:
+        stateId = setup->unknownb1 ? enemy::STATE_ID_UNKNOWN_0 : getNextFieldStateId();
+        break;
+      case 1:
+        stateId = enemy::STATE_ID_UNKNOWN_4;
+        break;
+      case 2:
+        stateId = enemy::STATE_ID_UNKNOWN_5;
+        break;
+      case 3:
+        stateId = enemy::STATE_ID_UNKNOWN_6;
+        break;
+      case 4:
+        stateId = enemy::STATE_ID_UNKNOWN_7;
+        break;
+      default:
+        stateId = enemy::STATE_ID_UNKNOWN_1;
+        break;
+      }
+      if (m_behaviorEnemyField.unknown37 != 0 && (isOtherMemberBattle<gmk::GmkEnemy>() || isOtherMemberBattle<gmk::GmkRoutedEnemy>())) {
+        stateId = enemy::STATE_ID_UNKNOWN_0;
+      }
+      if (isPopActType3Or4(popActType) && setup->unknownb1) {
+        unknown54e2 = true;
+      }
+    }
+  }
+  setStateId(stateId);
+}
+
 fw::ColiMoveObject *GfComBehaviorEnemy::getColiObject() const {
   GfComCollider *collider = unknown08->getComponent<GfComCollider>();
   if (collider != nullptr) {
-    fw::ColiObject *coli = collider->unknown18[0];
-    if (coli != nullptr) {
-      return mm::mtl::dynamicCast<fw::ColiMoveObject>(coli);
-    }
+    return collider->unknown002();
   }
 
   return nullptr;
@@ -352,6 +419,8 @@ void GfComBehaviorEnemy::rotProc(f32 angle) {
   rotation.unknown012(angle * 0.5f);
 }
 
+void GfComBehaviorEnemy::rotProc(const mm::Quat &rotation) { unknown001()->unknown003().unknown10.unknown007(rotation); }
+
 void GfComBehaviorEnemy::procMsgPcGetLookPoint(fw::MessageObject *sender, MsgPcGetLookPoint &message) {
   if (unknown138.get() != nullptr) {
     message.unknown10 = unknown138->getSyncedWorldTransform().unknown00;
@@ -378,6 +447,121 @@ void GfComBehaviorEnemy::setupWeapon() {
   }
 
   updateWeapon();
+}
+
+void GfComBehaviorEnemy::update(const fw::UpdateInfo &info) {
+  GfComEnvSensor *envSensor = unknown08->getComponent<GfComEnvSensor>();
+  if (GfGameUtil::isGameObjWait(static_cast<GfObj *>(unknown08)->unknownf8)) {
+    m_behaviorEnemyField.updateNaviMeshObj(info.unknown04);
+    envSensor->setEnableSensor(false);
+    return;
+  }
+
+  envSensor->setEnableSensor(true);
+  GfComPropertyEnemy *property = unknown08->getComponent<GfComPropertyEnemy>();
+  if (property != nullptr) {
+    property->flush();
+  }
+
+  bool isBattle = false;
+  bool isDead = false;
+  GfObjProperty *objProperty = GfObjUtil::getProperty(static_cast<GfObj *>(unknown08)->unknownf8);
+  if (objProperty != nullptr) {
+    isBattle = objProperty->unknown10->unknown30;
+    isDead = objProperty->unknown10->unknown04 == 0;
+  }
+
+  GfObjAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
+  bool isEnemyBlade = acc.isEnemyBlade();
+  bool isFieldUpdated = false;
+  if (!isBattle && (isEnemyBlade || !isDead)) {
+    updateField(info);
+    if (m_behaviorEnemyField.isChangeBattleCondMatch() || btl::Utility::AI_IsAngry(static_cast<GfObj *>(unknown08)->unknownf8)) {
+      if ((getStateId() | 1) == enemy::STATE_ID_UNKNOWN_5 || unknown54e1) {
+        unknown54e2 = true;
+      }
+    }
+
+    updateInvincible();
+    isFieldUpdated = true;
+  }
+
+  if (isDead && m_menuCallContext != nullptr && GfBdatRsc::get() != nullptr) {
+    DataParamAcc dataParam(static_cast<GfObj *>(unknown08)->unknownf8);
+    const SDataEnemy *dataEnemy = dataParam.getSDataEnemy();
+    if (dataEnemy != nullptr && GfBdatRsc::get()->isRscEnFlagNoVanish(dataEnemy->unknown44)) {
+      disposeMenuObj();
+    }
+  }
+
+  validateBattleLock(isBattle);
+  m_hfsm.update(&info);
+  m_pluginManager.update(info);
+  if (unknown54e2) {
+    extractLoco();
+  }
+
+  GfComPropertyEnemy *deadProperty = unknown08->getComponent<GfComPropertyEnemy>();
+  if (deadProperty != nullptr && deadProperty->isFieldDeadCondMatched()) {
+    if (isBattle) {
+      btl::BattleCharacter *character = btl::CharacterManager::get()->GetCharacterConst(static_cast<GfObj *>(unknown08)->unknownf8);
+      if (character == nullptr) {
+        SCOM_DESTROY_GAME_OBJ::create(static_cast<GfObj *>(unknown08)->unknownf8, 1.0f, 0);
+      } else if (character->SetFallDead()) {
+        MsgObjectNotifyDead message(0, nullptr);
+        message.unknown08 = 4;
+        GfObj *obj = GfObjUtil::getObj(static_cast<GfObj *>(unknown08)->unknownf8);
+        obj->sendMessage(obj, message);
+        SCOM_CHAR_DEAD::create(static_cast<GfObj *>(unknown08)->unknownf8, message);
+      }
+    } else {
+      SCOM_DESTROY_GAME_OBJ::create(static_cast<GfObj *>(unknown08)->unknownf8, 1.0f, 0);
+    }
+  }
+
+  if (!isBattle) {
+    if (canChangeBattle()) {
+      setStateId(enemy::STATE_ID_UNKNOWN_0);
+      if (GfGameManager::isBattle()) {
+        btl::BattleGlobal::get()->NotifyLinkJoinBattle(static_cast<GfObj *>(unknown08)->unknownf8);
+      }
+    }
+
+    if (isFieldUpdated) {
+      m_behaviorEnemyField.applyLinearVelocityAndRotY(info.unknown04);
+      unknown53f0.update(info.unknown04);
+    }
+  }
+
+  m_behaviorEnemyField.updatePitchRollController();
+  {
+    GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+    mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame = transform->unknown18.get() == nullptr ? transform->unknown10 : transform->unknown18;
+    m_fieldUndulator.update(frame, true);
+  }
+  unknown001()->unknown003().unknown10.unknown013();
+
+  if (m_fieldDmg.unknown09) {
+    GfFieldDmg::UpdateInfo dmgInfo;
+    dmgInfo.unknown08 = fw::COLI_INVALID_DAMAGE_ID;
+    dmgInfo.unknown0c = 0.0f;
+    dmgInfo.m_GF_OBJ_HANDLE = static_cast<GfObj *>(unknown08)->unknownf8;
+    GfComEnvSensor *sensor = unknown08->getComponent<GfComPropertyEnemy>()->unknown08->getComponent<GfComEnvSensor>();
+    dmgInfo.unknown08 = sensor->m_envSensor.unknown24_1 ? sensor->m_envSensor.m_verticalData.unknown70.unknown30 : fw::COLI_INVALID_DAMAGE_ID;
+    dmgInfo.unknown0c = info.unknown04;
+    m_fieldDmg.update(dmgInfo);
+  }
+
+  updateWeapon();
+  if (!isBattle) {
+    unknown54d0 = m_behaviorEnemyField.unknowna0;
+  } else if (GfGameInsideBattleLock::get()->unknown20) {
+    getColiObject()->unknown110 |= 2;
+  }
+
+  if (property != nullptr) {
+    property->writeBack();
+  }
 }
 
 // The request bits are applied one weapon per bit: the loop (two iterations, fully unrolled) is what keeps the two handle arrays addressed once before the first test in the game (0x710051697c:
@@ -902,15 +1086,7 @@ void GfComBehaviorEnemy::execTurnCmdToGoal() {
   m_behaviorEnemyField.getMoveDir(direction);
   direction.y = 0.0f;
   if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-    if (length <= 0.000001f) {
-      direction = mm::Vec3::zero;
-    } else {
-      f32 inverse = 1.0f / length;
-      direction.x = inverse * direction.x;
-      direction.y = inverse * direction.y;
-      direction.z = inverse * direction.z;
-    }
+    direction.unknown001();
   }
 
   execTurnCmd(atan2f(direction.x, direction.z));

@@ -45,9 +45,9 @@ void DrPixlPostObjUnbranchToDepth::renderFull() {
   DrAPCache *apCache = m_drMan->m_drAPCache;
   DrPixlRenderTarget *etc = m_drMan->m_drPixlMan->getPixlObj(1);
   DrPixlRenderTarget *color = m_drMan->m_drPixlMan->getPixlObj(0);
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
-  int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
-  int colorLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCol");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+  int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
+  int colorLocation = shader->unknown001()->getTextureLocation("gTCol");
   apCache->setTexture(*etc->unknown70, etcLocation);
   apCache->setTexture(*color->unknown70, colorLocation);
   apCache->setTexture(*m_drMan->m_drPixlMan->getDepthObj()->unknown130, stencilLocation);
@@ -66,10 +66,10 @@ void DrPixlPostObjUnbranchToDepth::renderQuater() {
   DrAPCache *apCache = m_drMan->m_drAPCache;
   DrPixlRenderTarget *etc = m_drMan->m_drPixlMan->getPixlObj(1);
   DrPixlRenderTarget *color = m_drMan->m_drPixlMan->getPixlObj(0);
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
-  int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
-  int colorLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCol");
-  int downDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
+  int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
+  int colorLocation = shader->unknown001()->getTextureLocation("gTCol");
+  int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*etc->unknown70, etcLocation);
   apCache->setTexture(*color->unknown70, colorLocation);

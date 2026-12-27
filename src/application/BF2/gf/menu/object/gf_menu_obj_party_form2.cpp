@@ -88,7 +88,6 @@ void GfMenuObjPartyForm2::initialize() {
     }
     {
       GfMenuDriverList::PartySetup setup;
-      setup.unknown18 = false;
       setup.m_setupParam.unknown08 = 3;
       setup.unknown14 = GfPartySelect::LIST_TYPE_UNKNOWN_0;
       unknown28 = GfMenuDriverList::create();

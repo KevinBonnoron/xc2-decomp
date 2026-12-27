@@ -241,6 +241,34 @@ void UIObject::importDisplaySize(UIDisplayInfo &displayInfo, layer::LayerBase *l
   }
 }
 
+void UIObject::importTransform(UITransform &transform, layer::LayerBase *layer) {
+  layer::LayerAccManager manager;
+  layer::LayerAccObjBase acc(layer);
+  f32 screenWidth = manager.getScreenWidth();
+  f32 screenHeight = manager.getScreenHeight();
+  f32 pos[2];
+  f32 scale[2];
+  f32 rot;
+  acc.getPos(pos[0], pos[1]);
+  acc.getScale(scale[0], scale[1]);
+  acc.getRot(rot);
+  if (layer->unknown18 == layer::LAYER_OBJ_TYPE_OBJ && manager.getCoordinate() == layer::LAYER_COORDINATE_NORMALIZED) {
+    f32 ratio = static_cast<f32>(acc.getPixelWidth()) / manager.getScreenWidth();
+    scale[0] /= ratio;
+    scale[1] /= ratio;
+  }
+  layer::LayerCoordinate coordinate = manager.getCoordinate();
+  f32 posX = pos[0];
+  if (coordinate == layer::LAYER_COORDINATE_NORMALIZED) {
+    f32 aspect = screenWidth / screenHeight;
+    transform.setPos(static_cast<s16>(posX * manager.getScreenWidth()), static_cast<s16>(aspect * (pos[1] * manager.getScreenHeight())));
+  } else {
+    transform.setPos(static_cast<s16>(posX), static_cast<s16>(pos[1]));
+  }
+  transform.setScale(scale[0], scale[1]);
+  transform.unknown20 = rot;
+}
+
 void UIObject::importDisplayInfo(UIDisplayInfo &displayInfo, layer::LayerBase *layer) {
   layer::LayerAccObjBase acc(layer);
   importDisplaySize(displayInfo, layer);

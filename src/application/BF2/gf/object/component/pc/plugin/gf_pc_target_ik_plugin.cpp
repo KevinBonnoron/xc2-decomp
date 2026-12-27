@@ -1,7 +1,5 @@
 #include "gf/object/component/pc/plugin/gf_pc_target_ik_plugin.h"
 
-#include <math.h>
-
 #include "framework/ik/ik_look_solver.h"
 #include "framework/ik/ik_solver.h"
 #include "framework/object/updatable_object.h"
@@ -87,7 +85,7 @@ bool TargetIKPlugin::isActiveRange(GfComPropertyPc &property, const mm::Vec3 &ta
   const unknown001 *param = getParam();
   mm::Vec3 direction(target.x - property.unknown160.unknown00.x, 0.0f, target.z - property.unknown160.unknown00.z);
   if (!(mm::fabs(direction.x) <= unknown018 && mm::fabs(direction.z) <= unknown018)) {
-    f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    f32 length = direction.unknown007();
     if (length <= unknown018) {
       direction = mm::Vec3::zero;
     } else {
@@ -97,7 +95,7 @@ bool TargetIKPlugin::isActiveRange(GfComPropertyPc &property, const mm::Vec3 &ta
   }
 
   mm::Vec3 axis = property.unknown160.unknown10.rotate(unknown30);
-  f32 cosine = mm::clamp(direction.x * axis.x + direction.y * axis.y + direction.z * axis.z, -1.0f, 1.0f);
+  f32 cosine = mm::clamp(direction.unknown005(axis), -1.0f, 1.0f);
   return mm::acos(cosine) * mm::RAD_TO_DEG <= param->unknown00;
 }
 

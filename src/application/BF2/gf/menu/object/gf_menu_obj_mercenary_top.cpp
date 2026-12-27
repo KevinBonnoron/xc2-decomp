@@ -35,7 +35,6 @@
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -122,11 +121,7 @@ void GfMenuObjMercenaryTop::initialize() {
 // __LINE__ must be 208 as in the original file: it is the line argument of operator new.
 #line 208
     ZoneListener *zoneListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ZoneListener(this);
-    zoneListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(zone.unknown10, zoneListener);
-    if (zoneListener != nullptr) {
-      zoneListener->release();
-    }
+    unknown172(zone, zoneListener);
     {
       ui::UISelectObjList::CreateParam createParam;
       createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
@@ -145,9 +140,7 @@ void GfMenuObjMercenaryTop::initialize() {
       unknown60 = ui::UISelectObjList::create(createParam);
     }
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown68 = ui::UISelectObjList::create(createParam);
+      unknown68 = unknown185();
     }
     {
       mm::Rect<s16> rect;
@@ -220,9 +213,7 @@ void GfMenuObjMercenaryTop::initialize() {
     ui::UIObjectAcc missionSelect(main.unknown10, "LAY_mis_sel");
     mm::mtl::FixStr<32> name;
     {
-      ui::UISelectObjList::CreateParam createParam;
-      createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-      unknown70 = ui::UISelectObjList::create(createParam);
+      unknown70 = unknown185();
     }
     unknown70->pickupObject(missionSelect.unknown10, "LAY_mis_sel_item@%02d", 1);
     unknown30 = GfMenuIDList::create();
@@ -279,11 +270,7 @@ void GfMenuObjMercenaryTop::initialize() {
 // __LINE__ must be 480 as in the original file: it is the line argument of operator new.
 #line 480
     MissionListener *missionListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MissionListener(this);
-    missionListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(missionSelect.unknown10, missionListener);
-    if (missionListener != nullptr) {
-      missionListener->release();
-    }
+    unknown172(missionSelect, missionListener);
     setFSInputObject(1, missionSelect.unknown10);
   }
   if (mission == 0) {
@@ -306,11 +293,7 @@ void GfMenuObjMercenaryTop::initialize() {
 // __LINE__ must be 520 as in the original file: it is the line argument of operator new.
 #line 520
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   GfMenuObject::initialize();
 }
 

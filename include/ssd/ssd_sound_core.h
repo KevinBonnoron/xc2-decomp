@@ -114,7 +114,7 @@ public:
   virtual void SetMasterVolume(f32 volume, f32 fadeTime) = 0;
   virtual f32 GetMasterPitch() const = 0;
   virtual void SetMasterPitch(f32 pitch, f32 fadeTime) = 0;
-  virtual Result AddSoundListener(SoundListener *listener) = 0;
+  virtual void AddSoundListener(SoundListener *listener) = 0;
   virtual Result RemoveSoundListener(SoundListener *listener) = 0;
   virtual Result GetSoundEffectList(int bus, SoundEffecter **effecters, int *num) = 0;
   virtual Result AddSoundEffecter(u8 bus, SoundEffecter *effecter) = 0;
@@ -319,7 +319,7 @@ public:
   void LockAudio() const override;
   void UnlockAudio() const override;
   const void *GetDebugInfo() const override;
-  Result AddSoundListener(SoundListener *listener) override;
+  void AddSoundListener(SoundListener *listener) override;
   Result RemoveSoundListener(SoundListener *listener) override;
   Result GetSoundEffectList(int bus, SoundEffecter **effecters, int *num) override;
   Result AddSoundEffecter(u8 bus, SoundEffecter *effecter) override;
@@ -390,12 +390,12 @@ public:
   VoiceHandle **unknown408; // Inferred role: voice handles to free; original member name unknown.
   int m_hWAllocVoiceCount;  // Inferred role: hw alloc voice count; named after the game accessor ssd::SoundCore::GetHWAllocVoiceCount.
   u8 _414[0x418 - 0x414];
-  List<SoundBank> unknown418;      // Inferred role: sound banks; original member name unknown.
-  List<SoundActor> unknown440;     // Inferred role: connected sound actors; original member name unknown.
-  Array<SoundCategory> unknown468; // Inferred role: categories; original member name unknown.
-  SoundGroup m_soundGroup;         // Inferred role: default sound group; original member name unknown.
-  SoundActor *m_soundActor;        // Inferred role: default sound actor; original member name unknown.
-  u8 _4a8[0x4b0 - 0x4a8];
+  List<SoundBank> unknown418;        // Inferred role: sound banks; original member name unknown.
+  List<SoundActor> unknown440;       // Inferred role: connected sound actors; original member name unknown.
+  Array<SoundCategory> unknown468;   // Inferred role: categories; original member name unknown.
+  SoundGroup m_soundGroup;           // Inferred role: default sound group; original member name unknown.
+  SoundActor *m_soundActor;          // Inferred role: default sound actor; original member name unknown.
+  u64 unknown4a8;                    // Inferred role: cleared by Init; original member name unknown.
   Array<SoundListener *> unknown4b0; // Inferred role: sound listeners; original member name unknown.
   Array<SoundEffecter *> unknown4c8; // Inferred role: sound effecters; original member name unknown.
   f32 m_speedOfSound;

@@ -1,11 +1,16 @@
 #include "event/res_pack.h"
 
+#include <stddef.h>
+
+#include "event/i_res_pack_event.h"
+
 #include "event/extend.h"
 #include "event/memory_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "fw/fw_render_resource.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_rect.h"
+#include "mm_mtl/reference_object.h"
 #include "mm_mtl/singleton.h"
 
 namespace event {
@@ -15,10 +20,7 @@ ResPack::ResPack() : m_iResPackEvent(nullptr), unknown98(nullptr), unknowna8(nul
 ResPack::~ResPack() { clear(); }
 
 void ResPack::clear() {
-  if (unknowna8 != nullptr) {
-    unknowna8->release();
-    unknowna8 = nullptr;
-  }
+  mm::mtl::safeRelease(unknowna8);
   m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
   unknown98 = nullptr;
   m_iResPackEvent = nullptr;
@@ -56,6 +58,26 @@ void ResPack::draw() {
   } else {
     fw::debug::drawFontColor(mm::Col4(0.7f, 0.7f, 1.0f, 1.0f));
     fw::debug::drawFont(340, 205, "COMPLEATE ->");
+  }
+}
+
+void ResPack::func_loading() {
+  if (unknowna8->valid()) {
+    void *base = unknowna8->getAssetData();
+    const Data *data = static_cast<const Data *>(base);
+    if (data != nullptr) {
+      const File *files = static_cast<const File *>(base);
+      for (u32 i = 0; i < data->count; i++) {
+        const char *path = files[i].unknown20;
+        u32 size = files[i].unknown14;
+        IResPackEvent::PARAM param;
+        param.adr = reinterpret_cast<void *>(files[i].unknown10 + reinterpret_cast<size_t>(base));
+        param.path = path;
+        param.size = size;
+        m_iResPackEvent->OnPackEvent(param);
+      }
+    }
+    unknown98 = nullptr;
   }
 }
 

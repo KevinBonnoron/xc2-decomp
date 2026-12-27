@@ -298,6 +298,18 @@ void GfSequentialPlay::startSignal(GfSequentialPlaySignal *signal) { addCommand(
 
 void GfSequentialPlay::endSignal(GfSequentialPlaySignal *signal) { addCommand(GfPlayComExecuteSignal::create(false, signal)); }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Tells whether a command that runs a special action exists. Single user: GfSequentialPlay::isSequenceSpecialAction (0x710038919c, 30 instructions). With the four tests written in that function, or
+// as `return true` per test here, it has 31 instructions.
+static bool isExistSpecialActionCommand() {
+  if (GfPlayComCollect::get() == nullptr && GfPlayComFieldTbox::get() == nullptr && GfPlayComFieldSeq::get() == nullptr && GfPlayComTalk::get() == nullptr) {
+    return false;
+  }
+  return true;
+}
+
+bool GfSequentialPlay::isSequenceSpecialAction() { return isExistSpecialActionCommand() || GfPlayComMenuObjCommonText::s_activate > 0 || GfPlayComEvent::m_activate != 0; }
+
 bool GfSequentialPlay::isInnerState(GF_STATE state) {
   GfSequentialPlay *sequentialPlay = get();
   for (GfPlayCom *command : sequentialPlay->unknown08) {

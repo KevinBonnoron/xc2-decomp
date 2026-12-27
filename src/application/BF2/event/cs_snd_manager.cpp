@@ -4,9 +4,9 @@
 #include "event/extend.h"
 #include "event/frame_manager.h"
 #include "event/status_manager.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/lang_util.h"
 #include "framework/sound/sound_manager.h"
-#include "fw/fw_debug.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_rect.h"
@@ -227,8 +227,8 @@ void CsSndManager::setSyncFrame(f32 frame) {
   if (!isPlay()) {
     return;
   }
-  f32 time = (frame + m_syncFrameOffset) / 30.0f;
-  fw::SoundManager::get()->setPlayTime(unknown1c, time);
+  frame += m_syncFrameOffset;
+  fw::SoundManager::get()->setPlayTime(unknown1c, frame / 30.0f);
 }
 
 f32 CsSndManager::getStartedTotalFrame() const { return m_startedTotalFrame; }

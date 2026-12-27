@@ -51,6 +51,7 @@ public:
   void start(u32 streamId, u32 handle, u32 index);
   void deleteImage(const mm::mtl::FixStr<32> &name, u32 object);
   u32 getContentsNum(u32 streamId);
+  void createImage(const mm::mtl::FixStr<32> &name, u32 object, const char *path, u32 index);
 
   mm::mtl::IAllocator *unknown08;               // Inferred role: allocator; original member name unknown.
   mm::mtl::IntrusiveList<Content> unknown10;    // Inferred role: contents; original member name unknown.
