@@ -4561,6 +4561,34 @@ f32 BattleCharacter::GetDefenseEnhanceRate(DEFENSE_ENHANCE_PARAM &param) const {
   return fmaxf(total, 0.0f);
 }
 
+f32 BattleCharacter::GetFriendEnhanceRate(int enhance, bool isAny) const {
+  mm::mtl::FixedVector<u8, 90> list;
+  u32 flags = Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE;
+  if (!m_player) {
+    flags |= Utility::CHARACTER_LIST_BATTLE;
+  }
+  if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags) < 1 || list.empty()) {
+    return 0.0f;
+  }
+
+  CharacterManager *characterManager = CharacterManager::get();
+  f32 rate = 0.0f;
+  for (u8 id : list) {
+    BattleCharacter *character = characterManager->GetCharacterConst(id);
+    if (enhance == 275) {
+      int stage = character->GetKizunaStage(nullptr);
+      if (stage != KIZUNA_STAGE_MAX) {
+        continue;
+      }
+    }
+    rate += character->SatisfyEnhanceCondition(enhance, 0, 0.0f, nullptr, true);
+    if (isAny && rate > 0.0f) {
+      break;
+    }
+  }
+  return rate;
+}
+
 bool BattleCharacter::CheckRandFriendEnhanceRate(int enhance) const {
   f32 rate = GetFriendEnhanceRate(enhance, false);
   if (rate <= 0.0f) {
