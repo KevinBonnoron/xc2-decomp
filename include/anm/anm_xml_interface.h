@@ -1,7 +1,11 @@
 #pragma once
 
+#include <string.h>
+
+#include "mm_mtl/allocator.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/vector.h"
+#include "types.h"
 
 namespace anm {
 
@@ -24,6 +28,14 @@ public:
   virtual const char *getAttribute(const char *name, const ElementHandle &element) const = 0;
   virtual const char *getText(const ElementHandle &element) const = 0;
 };
+
+// Inferred helper: copies a string into a new block; original name unknown. Used by the importers of anmlib and skdlib.
+static inline char *unknown015(const char *string, mm::mtl::IAllocator *allocator) {
+  u32 length = strlen(string) + 1;
+  char *buffer = static_cast<char *>(allocator->allocate(length, 8));
+  memcpy(buffer, string, length);
+  return buffer;
+}
 
 void parseArrayStr(const char *str, mm::mtl::Vector<mm::mtl::FixStr<32>> *array);
 
