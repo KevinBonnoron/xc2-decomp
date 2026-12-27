@@ -827,6 +827,118 @@ void NvmshAcObjBase::calcTargetVecColiAddPos(const mm::Vec3 &start, const mm::Ve
   setMoveVec(dir);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Edge of the mesh of current whose connection leads to next, or -1. Its user is calcNextMeshVec (0x71008eb748). Written in place, with a variable and a break, it gives 349 instructions against 340.
+static inline int findConectEdge(const _NaviStMeshId &current, const _NaviStMeshId &next, const _NvMhMeshAdjacency *edges, int num) {
+  for (int e = 0; e < num; e++, edges++) {
+    if ((edges->unknown02 & 0x4000) == 0) {
+      continue;
+    }
+
+    _NaviStMeshId id = current;
+    if ((edges->unknown02 & 0x8000) != 0) {
+      int dx;
+      int dy;
+      NvmshUtil::getConectDirXY(dx, dy, edges);
+      id.unknown02 += dx;
+      id.unknown03 += dy;
+    }
+    id.unknown00 = edges->unknown00;
+    if (next.unknown00_u32 == id.unknown00_u32) {
+      return e;
+    }
+  }
+  return -1;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// World position of a mesh vertex for the centre of calcNextMeshVec (0x71008eb748), which multiplies the scale in front of the vertex, unlike unknown094. Tried without it: written in place (338
+// instructions against 340), unknown094 (339), the operator+ of mm::Vec3 (333) and a value helper shaped like the one of NvmshUtil::getPoliCenter (336).
+static void getCentroidVertex(mm::Vec3 &pos, const unknown001 *header, unknown033 vertex) {
+  const mm::Vec3 local = header->unknown68 * mm::Vec3(vertex.unknown00, vertex.unknown02, vertex.unknown04);
+  const mm::Vec3 origin(header->unknown5c, header->unknown60, header->unknown64);
+  pos.x = origin.x + local.x;
+  pos.y = origin.y + local.y;
+  pos.z = origin.z + local.z;
+}
+
+void NvmshAcObjBase::calcNextMeshVec(const _NaviCalcResTbl *resTable, const mm::Vec3 &position, const _NaviStMeshId &meshId) {
+  const _NaviStMeshId &current = m_naviStMeshId[unknown52];
+  const unknown003 *grid = resTable->unknown1b8;
+  int x = current.unknown02 - grid->unknown48_s16.unknown00;
+  int y = current.unknown03 - grid->unknown48_s16.unknown02;
+  const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+  const unknown030 *mesh = cell->unknown18 + current.unknown00;
+  const unknown033 *vertices = cell->unknown20;
+  const u8 *data = cell->unknown08;
+  const u16 *indices = reinterpret_cast<const u16 *>(data + mesh->unknown04);
+  const unknown001 *header = cell->unknown10;
+  const int num = mesh->unknown00;
+  f32 inverse = 1.0f / num;
+
+  mm::Vec3 center;
+  getCentroidVertex(center, header, vertices[indices[0]]);
+  center *= inverse;
+  mm::Vec3 sum = center;
+  for (int i = 1; i < num; i++) {
+    getCentroidVertex(center, header, vertices[indices[i]]);
+    center *= inverse;
+    sum += center;
+  }
+
+  mm::Vec3 begin;
+  mm::Vec3 end;
+  mm::Vec3 direction;
+  direction.x = sum.x - position.x;
+  direction.y = sum.y - position.y;
+  direction.z = sum.z - position.z;
+  center = sum;
+  const _NvMhMeshAdjacency *edges = reinterpret_cast<const _NvMhMeshAdjacency *>(data + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+  int edge = -1;
+  // s64: with an int counter the game's compare of e + 1 and the separate extension of next do not appear.
+  for (s64 e = 0; e < num; e++, edges++) {
+    if ((edges->unknown02 & 0x4000) == 0) {
+      continue;
+    }
+
+    unknown094(begin, header, vertices[indices[e]]);
+    int next = e + 1;
+    unknown094(end, header, vertices[indices[e + 1 == num ? 0 : next]]);
+    if (NvmshUtil::getSubLineToLine(position, direction, begin, end)) {
+      NvmshUtil::getPosCenterToXZLineLength(center, position, begin, end, 2.0f);
+      edge = e;
+      break;
+    }
+  }
+
+  if (edge != -1 && unknown52 + 1 < unknown50) {
+    const _NaviStMeshId &next = m_naviStMeshId[unknown52 + 1];
+    int nextEdge = findConectEdge(current, next, reinterpret_cast<const _NvMhMeshAdjacency *>(data + (mesh->unknown04 + mesh->unknown00 * 4 - 4)), num);
+    if (nextEdge != -1) {
+      mm::Vec3 nextBegin;
+      unknown094(nextBegin, header, vertices[indices[nextEdge]]);
+      mm::Vec3 nextEnd;
+      unknown094(nextEnd, header, vertices[indices[(nextEdge + 1) % num]]);
+      mm::Vec3 target;
+      NvmshUtil::getPosCenterToXZLineLength(target, position, nextBegin, nextEnd, 2.0f);
+      direction.x = target.x - position.x;
+      direction.y = target.y - position.y;
+      direction.z = target.z - position.z;
+      if (NvmshUtil::getSubLineToLine(position, direction, begin, end)) {
+        NvmshUtilColi coli;
+        if (coli.testMeshVectorRay(resTable, meshId, next, position, target)) {
+          center = target;
+        }
+      }
+    }
+  }
+
+  if ((unknown10 & 0x10) == 0 && (unknown28 & 0x1000) == 0) {
+    center.y = position.y;
+  }
+  calcTargetVecColi(unknown110, center);
+}
+
 void NvmshAcObjBase::calcMoveVecRay(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res) {
   if (m_moveSpd <= 0.0f) {
     unknown0c = 0;
