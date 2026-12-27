@@ -45,6 +45,7 @@ public:
   const mm::Vec3 &getTar() const { return unknown80; }
 
 private:
+  void unknown025(const Param &param, s32 aim);
   static mm::Vec2 calcLensUV(const mm::Vec3 &from, const mm::Vec3 &to);
   static mm::Vec3 calcWaistTar(const mm::Vec3 &from, const mm::Vec3 &to, const mm::Vec3 &base, const mm::Vec3 &origin);
   static mm::Vec3 rot2vec(const mm::Vec2 &rotation);
@@ -53,6 +54,15 @@ private:
 
   static mm::Vec2 JOY_LIMIT;  // Name from the game symbol _ZN5event11CharaSetTar9JOY_LIMITE (size 0x10, in .bss); not defined here.
   static mm::Vec2 LENS_LIMIT; // Name from the game symbol _ZN5event11CharaSetTar10LENS_LIMITE (size 0x10, in .bss); not defined here.
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md, decision 2026-11-14 #26): inline flag helper, no game symbol gives its name; rename if a sibling build gives a symbol.
+  void setFlag(u32 flag, bool isSet) {
+    if (isSet) {
+      unknown08 |= flag;
+    } else {
+      unknown08 &= ~flag;
+    }
+  }
 
   u32 unknown08;                // Inferred role: flags; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown10; // Inferred role: handle; original member name unknown.
@@ -69,7 +79,9 @@ public:
   TarAxis m_tarAxis;  // Inferred role: axis; original member name unknown.
   mm::Vec3 unknown80; // Inferred role: tar; original member name unknown.
   u32 unknown90;      // Inferred role: aim mode; original member name unknown.
-  u8 _94[0xa0 - 0x94];
+  u8 _94[0x98 - 0x94];
+  f32 unknown98; // Inferred role: remaining frames; original member name unknown.
+  f32 unknown9c; // Inferred role: frames of the blend in; original member name unknown.
   f32 unknowna0; // Inferred role: frames of the blend out; original member name unknown.
   u8 _a4[0xb0 - 0xa4];
 };

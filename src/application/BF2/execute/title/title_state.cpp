@@ -100,6 +100,27 @@ bool TitleStateMainScreen::checkLoadFileForDebug(TitleMain *main) {
   return true;
 }
 
+void TitleStateMainScreen::update(TitleMain *main, const fw::UpdateInfo &info) {
+  u32 result = main->m_titleMenu.unknown00;
+  main->m_titleMenu.unknown00 = 0;
+  main->unknown95 = false;
+  if (checkReturnEvent(main)) {
+    return;
+  }
+  loadSaveDataForTitle(main);
+  // The title event is skipped on the way back from the options. Two flags: the game computes the second one before the event (cset at 0x71001477dc). With one flag, in either sense, or with the
+  // compare written at both places, it is computed after the event (50 instructions as well).
+  bool isFromOption = result == 3;
+  bool isPlayEvent = !isFromOption;
+  if (!isFromOption) {
+    playTitleEvent(main);
+  }
+  if (dispTitleMenu(main, isPlayEvent) || checkMenuResult(main)) {
+    return;
+  }
+  waitTitleMenuDestroy(main);
+}
+
 bool TitleStateMainScreen::loadSaveDataForTitle(TitleMain *main) {
   {
     gf::GfGameLoad load(gf::SAVESLOT_UNKNOWN_22);

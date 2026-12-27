@@ -105,6 +105,9 @@ public:
   static void setupHelp(ui::UIObjectAcc &acc);
   static void sendEvent(u32 handle, u32 type, u32 param);
   static bool chkFloor(u32 map, u32 floor);
+  void setupIconTable(ui::UIObjectAcc &acc, mm::mtl::FixedArray<mm::mtl::FixedVector<u32, 256>, 12> &icons, GfMenuZoneMapList *list, mm::Pnt<s16> origin, mm::Vec2 scale, mm::Pnt<s16> center,
+                      bool isPlayer);
+  bool seqGimik();
   static u32 setupIconTableSub(ui::UIObjectAcc &acc, mm::mtl::FixedVector<u32, 256> &icons, u32 type, mm::Pnt<s16> pos, mm::Vec2 scale);
   static const char *getIconNodeName(u32 type);
   static void setDispIconNode(ui::UIObjectAcc &acc, u32 node);

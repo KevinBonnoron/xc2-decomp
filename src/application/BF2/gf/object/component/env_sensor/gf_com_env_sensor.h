@@ -213,6 +213,10 @@ public:
 
   // Inferred role: the ground info of the last check, null when no ground was found; original name unknown.
   const GroundInfo *unknown007() const;
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: height of the dead plane. User: gf::pc::StateBattleActionBase::Update (0x710053d018), which keeps the null test of the sensor component only with it. Forms tried without it (336 of 339
+  // instructions): the member written in the test, a reference or a pointer to the sensor, a local reference to the height declared before the flag test, a direct dynamicCast of the component.
+  f32 getDeadHeight() const { return m_verticalData.unknownb0.unknown00.y; }
   static void searchVertical(const mm::Vec3 &position, VerticalPacket *packet);
   static void searchHorizon(const mm::Vec3 &position, HorizonPacket *packet);
   void check(const fw::Transform &transform, fw::ParamAdapter param);

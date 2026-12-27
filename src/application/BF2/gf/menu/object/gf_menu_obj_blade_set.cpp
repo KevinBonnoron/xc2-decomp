@@ -1,5 +1,4 @@
 #include "gf/menu/object/gf_menu_obj_blade_set.h"
-#include "gf/request/gf_req_scom.h"
 
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_mercenaries.h"
@@ -17,6 +16,7 @@
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gf/request/gf_req_scom.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
@@ -821,6 +821,13 @@ static MenuBladeInfo clearBlade(MenuBladeInfo info) {
   return info;
 }
 
+// Inferred role: replaces the entry at an index the list has; original name unknown.
+static void unknown006(GfMenuBladeList *list, u32 index, const MenuBladeInfo &info) {
+  if (index < list->contents.size()) {
+    list->contents[index] = info;
+  }
+}
+
 // Ruling 8: the prologue (the handle and owner accessors, then the switch on the event) is written out in every listener of this class; a file-local struct that builds both accessors in its
 // constructor gives 654 instructions against the game's 651 (662 lines differ from +0x20, 0x710040801c).
 void GfMenuObjBladeSet::MercenariesSlotBlListener::reciveEvent(const ui::EventData &event, u32 handle) {
@@ -946,12 +953,9 @@ void GfMenuObjBladeSet::MercenariesSlotBlListener::reciveEvent(const ui::EventDa
   case GfMenuTypes::unknown003_259: {
     GfMenuBladeList *list = m_menuObjBladeSet->unknown50;
     GfMenuBladeList *slotList = m_menuObjBladeSet->unknown80;
-    // The game loads the selected blade entry before the index of the slot list (inlined into the store: 651 instructions, 128 lines differ from +0x64).
+    // The game loads the selected blade entry before the index of the slot list (the entry read in the argument of the helper: 651 instructions, 128 lines differ from +0x64).
     const MenuBladeInfo &info = list->getContents(list->getIndex(false));
-    u32 index = slotList->getIndex(false);
-    if (index < slotList->contents.size()) {
-      slotList->contents[index] = info;
-    }
+    unknown006(slotList, slotList->getIndex(false), info);
     break;
   }
   case GfMenuTypes::unknown003_260:
@@ -1220,6 +1224,128 @@ void GfMenuObjBladeSet::MercenariesSlotMenuListener::reciveEvent(const ui::Event
     break;
   case GfMenuTypes::unknown003_257:
     setupMercenariesSlotMenu(acc);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred role: cursor targets of the release slot; original name unknown.
+static const char *const unknown005[] = {"LAY_bl_release_bl"};
+
+void GfMenuObjBladeSet::ReleaseSlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  ui::UIObjectAcc owner(m_menuObjBladeSet->unknown18);
+  switch (event.unknown00) {
+  case 1: {
+    GfMenuObjUtil::CursorParam param;
+    param.unknown00 = handle;
+    param.unknown04 = owner.searchChild("IMG_bl_release_slot_cursor");
+    param.unknown10 = unknown005;
+    param.unknown18 = 1;
+    param.unknown1a = 0;
+    param.m_cursorSetting.unknown18 = 5;
+    m_menuObjBladeSet->unknown78 = GfMenuObjUtil::createCursor(param);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  case 6: {
+    int count = event.unknown08;
+    m_menuObjBladeSet->unknown2c = count;
+    GfMenuReference::setReferenceNumber(0, count == 1 ? 3 : 2);
+    m_menuObjBladeSet->unknown78->setDisp(count != 1);
+    GfMenuBladeList *list = m_menuObjBladeSet->unknown70;
+    GfMenuReference::setReferenceBladeID(0, count != 1 ? list->getContents(list->getIndex(false)).unknown00 : 0);
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1:
+      if (m_menuObjBladeSet->unknown2c <= 0) {
+        unknown164(owner.searchChild("LAY_bl_select"), GfMenuTypes::unknown003_33);
+        m_menuObjBladeSet->unknown78->setMulColor("cmm_cursorB");
+        GfMenuReference::setReferenceNumber(0, 1);
+        GfMenuObject::disableInput(handle);
+      } else if (m_menuObjBladeSet->unknown70->getContents(0).unknown00 != 0) {
+        GfMenuReference::setReferenceNumber(0, 4);
+        m_menuObjBladeSet->unknown40->reset();
+        m_menuObjBladeSet->unknown38 = 0x11;
+        GfMenuObjCommonText::open(m_menuObjBladeSet->unknown40, m_menuObjBladeSet->unknown38, 0);
+        GfMenuObject::setCallContextEventHandler(m_menuObjBladeSet->unknown40, handle);
+        GfMenuObject::disableInput(handle);
+      }
+      break;
+    case 2:
+      unknown164(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34);
+      GfMenuObject::disableInput(handle);
+      break;
+    }
+    break;
+  case GfMenuTypes::unknown003_34:
+    GfMenuObject::disableInput(handle);
+    acc.setDisp(false);
+    break;
+  case 0x41:
+    if (m_menuObjBladeSet->unknown40 != nullptr && m_menuObjBladeSet->unknown40->unknown0c == event.unknown08) {
+      if (m_menuObjBladeSet->unknown38 == 0x11) {
+        if (event.unknown10_u16 == 0) {
+          SCOM_PARTY_ADD::removeBlade(m_menuObjBladeSet->unknown70->getContents(0).unknown00, false);
+          GfMenuBladeList *list = m_menuObjBladeSet->unknown50;
+          u32 index = list->getIndex(false);
+          list->contents.erase(list->contents.begin() + index);
+          list->subSize(1);
+          list->contentsChanged = true;
+          m_menuObjBladeSet->unknown70->getContents(0).unknown00 = 0;
+          m_menuObjBladeSet->unknown40->reset();
+          m_menuObjBladeSet->unknown38 = 0x12;
+          GfMenuObjCommonText::open(m_menuObjBladeSet->unknown40, m_menuObjBladeSet->unknown38, 0);
+          GfMenuObject::setCallContextEventHandler(m_menuObjBladeSet->unknown40, handle);
+        } else {
+          GfMenuReference::setReferenceNumber(0, 3);
+          GfMenuObject::enableInput(handle);
+        }
+      } else {
+        GfMenuReference::setReferenceNumber(0, 3);
+        GfMenuObject::enableInput(handle);
+      }
+    }
+    break;
+  case GfMenuTypes::unknown003_257: {
+    ui::UIListInfoBase::SetupParam param;
+    m_menuObjBladeSet->unknown70->setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+    MenuBladeInfo info;
+    info.unknown04 = 0;
+    info.unknown00 = m_menuObjBladeSet->unknown28;
+    m_menuObjBladeSet->unknown70->addContents(info);
+    GfMenuBladeList *list = m_menuObjBladeSet->unknown70;
+    GfMenuGameAdapter::create(acc.searchChild("IMG_bl_release_slot_btn_bg"), 9, true)->unknown50 = 0;
+    GfMenuCharDataAdapter::createFromBladeList(acc.searchChild("IMG_bl_release_bl_face"), 3, list, 0, false);
+    GfMenuCharDataAdapter::createFromBladeList(acc.searchChild("IMG_bl_release_bl_base"), 0x38, list, 0, false);
+    GfMenuReference::setReferenceNumber(0, 2);
+    break;
+  }
+  case GfMenuTypes::unknown003_258: {
+    m_menuObjBladeSet->unknown78->setMulColor(nullptr);
+    GfMenuReference::setReferenceNumber(0, 2);
+    GfMenuBladeList *list = m_menuObjBladeSet->unknown70;
+    GfMenuReference::setReferenceBladeID(0, list->getContents(list->getIndex(false)).unknown00);
+    GfMenuObject::enableInput(handle);
+    break;
+  }
+  case GfMenuTypes::unknown003_259: {
+    GfMenuBladeList *select = m_menuObjBladeSet->unknown50;
+    unknown006(m_menuObjBladeSet->unknown70, 0, select->getContents(select->getIndex(false)));
+    GfMenuBladeList *list = m_menuObjBladeSet->unknown70;
+    GfMenuReference::setReferenceBladeID(0, list->getContents(list->getIndex(false)).unknown00);
+    break;
+  }
+  case GfMenuTypes::unknown003_33:
+    m_menuObjBladeSet->unknown78->setDisp(true);
+    m_menuObjBladeSet->unknown2c = 0;
+    GfMenuObject::setupInputSelection(handle, 0, 2);
+    GfMenuObject::enableInput(handle);
+    acc.setDisp(true);
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
