@@ -273,25 +273,26 @@ static_assert(sizeof(_NaviCalcResInfo) == 0x40, "");
 // 0x150, 0x158, 0x180 and 0x188 are visible in getGblConectId (0x71008ea564) and stay opaque here; calcConectInfoUpdate
 // (0x71008efe18) fills the connect tables at 0x13c to 0x188.
 struct _NaviCalcResTbl {
-  u8 _00[0x08];
+  u32 unknown00; // Inferred role: bit n set once cell n of unknown08 is filled; original member name unknown.
+  u8 _04[4];
   const NvmshResObj *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
   u32 unknownd0[25];                // Inferred role: first bit of each cell in the visited bit table; original member name unknown.
-  u8 _134[4];
-  u32 unknown138;                // Inferred role: byte size of the visited bit table; original member name unknown.
-  u32 unknown13c;                // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
-  const NvmshResObj *unknown140; // Inferred role: first data block of the cell holding the previous position, tested by resourceNaviUpdate (0x71008f01e4) and stored by calcNaviObjUpdate
-                                 // (0x71008effa4); original member name unknown.
-  const u8 *unknown148;          // Inferred role: connect resource; original member name unknown.
-  const u16 *unknown150;         // Inferred role: connect table of u16 values; original member name unknown.
-  const u16 *unknown158;         // Inferred role: connect table of u16 values; original member name unknown.
-  const unknown017 *unknown160;  // Inferred role: connect table, one entry per mesh; original member name unknown.
-  const u32 *unknown168;         // Inferred role: connect table, one word per connection; original member name unknown.
-  const unknown019 *unknown170;  // Inferred role: connect table, two connection halves per element; original member name unknown.
-  const u8 *unknown178;          // Inferred role: connect table; original member name unknown.
-  const u16 *unknown180;         // Inferred role: optional connect table; original member name unknown.
-  const u16 *unknown188;         // Inferred role: optional connect table; original member name unknown.
-  unknown006 unknown190;         // Inferred role: way point tables; original member name unknown.
-  const unknown003 *unknown1b8;  // Inferred role: grid header; original member name unknown.
+  u32 unknown134;                   // Inferred role: bits of the visited bit table used by the filled cells; original member name unknown.
+  u32 unknown138;                   // Inferred role: byte size of the visited bit table; original member name unknown.
+  u32 unknown13c;                   // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
+  const NvmshResObj *unknown140;    // Inferred role: first data block of the cell holding the previous position, tested by resourceNaviUpdate (0x71008f01e4) and stored by calcNaviObjUpdate
+                                    // (0x71008effa4); original member name unknown.
+  const u8 *unknown148;             // Inferred role: connect resource; original member name unknown.
+  const u16 *unknown150;            // Inferred role: connect table of u16 values; original member name unknown.
+  const u16 *unknown158;            // Inferred role: connect table of u16 values; original member name unknown.
+  const unknown017 *unknown160;     // Inferred role: connect table, one entry per mesh; original member name unknown.
+  const u32 *unknown168;            // Inferred role: connect table, one word per connection; original member name unknown.
+  const unknown019 *unknown170;     // Inferred role: connect table, two connection halves per element; original member name unknown.
+  const u8 *unknown178;             // Inferred role: connect table; original member name unknown.
+  const u16 *unknown180;            // Inferred role: optional connect table; original member name unknown.
+  const u16 *unknown188;            // Inferred role: optional connect table; original member name unknown.
+  unknown006 unknown190;            // Inferred role: way point tables; original member name unknown.
+  const unknown003 *unknown1b8;     // Inferred role: grid header; original member name unknown.
 };
 
 static_assert(offsetof(_NaviCalcResTbl, unknown08) == 0x08, "");

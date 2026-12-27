@@ -1356,3 +1356,10 @@ which has the size of the game and only a few different rows.
   before the first test and uses the moved pointer again in the other branch. Two things break this: an address computed first in both branches is hoisted above the test (a local array declared before it prevents that), and a load used only
   after the test sinks below it (a second local array, declared after the loads, prevents that, because its lifetime marker counts as a write).
 - **An early `continue` in each case** instead of an `else` chain moved the last pair of instructions of the same loop.
+- **The place of `break` in a case with locals:** `case 5: { list; loop } break;` and `case 5: { list; loop break; }` do the same, but the second leaves a scope with locals by a jump, so clang stores a number for the exit and tests it behind the cleanup.
+  With the `break` after the brace control falls into the cleanup instead, and the game then tests both `0` and the number. It closed `btl::TalkManager::IsBladeChangeCondition` (281). Those numbers are given in the order of the statements which
+  jump: a `return` takes 1, a `switch` 1, a `for` 3 and a range `for` 2, so counting them tells which statements stood before a loop.
+- **Wrong case numbers do not show in the code,** only in the jump table: `btl::BattleCharacter::GetDefenseEnhanceRate` (338) kept 6 different registers until its case numbers were right. Compare the table, the constants and the strings of a draft
+  with the game before any work on registers (`3.0f / 30.0f` is not `3.0f * (1.0f / 30.0f)`).
+- **A helper used at many places may be written out at some of them:** in `gf::GfMenuObjButtonChallenge::MainListener::reciveEvent` (530) only two of the ten starts of a control go through it.
+- **An object such as `gf::GfObjAcc` in a block of its own** lets the loops behind it branch straight to the return (`gmk::GmkSquad::updatePosRotY`, 627).
