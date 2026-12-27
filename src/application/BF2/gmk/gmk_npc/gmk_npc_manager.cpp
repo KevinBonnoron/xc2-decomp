@@ -22,6 +22,7 @@
 #include "gmk/gmk_npc/gmk_npc.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
 
 namespace gmk {
@@ -232,6 +233,59 @@ void GmkNpcManager::create() {
   unknown08.reserve(count);
   unknown08.resize(count);
   unknown30 = Bdat::getIdTop(gf::GfDataBdat::getFP(gf::BDAT_RSC_NPC_LIST));
+}
+
+void GmkNpcIdInfo::setActiveGmkNpc(AGmkNpc *npc) {
+  if (m_aGmkNpc == npc) {
+    return;
+  }
+  BdatInfo bdatInfo;
+  bool isMountChanged = false;
+  if (npc != nullptr) {
+    bdatInfo.create({npc->getBindedBdatFp()}, npc->getBindedBdatId());
+    isMountChanged =
+        m_bdatInfo.unknown06 != bdatInfo.unknown06 || m_bdatInfo.unknown08 != bdatInfo.unknown08 || m_bdatInfo.unknown0a != bdatInfo.unknown0a || m_bdatInfo.unknown0c != bdatInfo.unknown0c;
+  }
+  if (m_aGmkNpc != nullptr) {
+    m_bdatInfo.dispose();
+    if (unknown30 != gf::unknown020) {
+      bool isPopChanged = true;
+      if (!isMountChanged && npc != nullptr) {
+        mm::Vec3 position;
+        mm::Vec3 newPosition;
+        mm::Vec3 rotation;
+        isPopChanged = !m_aGmkNpc->findPopPosRot(position, rotation) || !npc->findPopPosRot(newPosition, rotation) || !((newPosition - position).unknown005(newPosition - position) < 1.0f);
+      }
+      if (!isPopChanged) {
+        m_aGmkNpc->unbindToGameObj(unknown30);
+      } else {
+        disposeGobInst(true);
+        if (npc != nullptr) {
+          m_aGmkNpc->unbindToGameObj(unknown30);
+        }
+      }
+    }
+  }
+  m_aGmkNpc = npc;
+  if (m_aGmkNpc != nullptr) {
+    u8 *bdat = npc->getBindedBdatFp();
+    int id = m_aGmkNpc->getBindedBdatId();
+    if (unknown30 != gf::unknown020) {
+      u16 motion = Bdat::getValCheck(bdat, "Mot", id, BDAT_TYPE_UNKNOWN_2);
+      if (motion) {
+        u32 motionId = motion;
+        u8 *motionBdat = Bdat::getFP("FLD_NpcMobMotionId");
+        gf::GfObjSetupNpc *setup = gf::GfObjUtil::getObjSetup<gf::GfObjSetupNpc>(unknown30);
+        setup->unknown6c = reinterpret_cast<const char *>(Bdat::getValCheck(motionBdat, "cmdName", motionId, BDAT_TYPE_UNKNOWN_7));
+        if (!setup->unknown6c.empty()) {
+          setup->unknown6c.unknown002(0) = 'S';
+        }
+      }
+      m_aGmkNpc->bindToGameObj(unknown30);
+      m_aGmkNpc->validateDisp();
+    }
+    m_bdatInfo = bdatInfo;
+  }
 }
 
 } // namespace gmk
