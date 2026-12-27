@@ -7934,6 +7934,208 @@ bool BattleCharacter::AI_Arts(ACTION_ID actionId, int slot) {
   return result;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build
+// gives a symbol. Tells whether a driver of the party already goes to a rescue. Used by AI_Rescue (0x7100059afc); with the search written in the caller it
+// does not match (538 of 545 instructions, 9 wrong targets).
+inline bool BattleCharacter::isAnyRescueMoving() const {
+  CharacterManager *manager = CharacterManager::get();
+  mm::mtl::FixedVector<u8, 90> list;
+  Utility::GetCharacterList(list,
+                            unknown118,
+                            Utility::CHECK_CHR_NUM_MODE_FRIEND,
+                            Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+  for (int index : list) {
+    if (manager->GetCharacterConst(index)->IsRescue()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build
+// gives a symbol. Tells whether the rescue AI may pick the driver as far as talking goes. Used by AI_Rescue (0x7100059afc); with the tests written in the
+// caller it does not match (544 of 545 instructions, 17 other ones).
+static inline bool isNotTalked(const BattleCharacter *character, CharacterManager *manager) {
+  if (TalkManager::get()->IsTalk(character->unknownf7d)) {
+    return false;
+  }
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  if (parameter != nullptr && !parameter->unknown5df_6) {
+    int buddy = manager->SearchCharacter(parameter->unknown10);
+    if (buddy >= 0 && TalkManager::get()->IsTalk(buddy)) {
+      return !(BattleGlobal::get()->unknown86c < 0.2f);
+    }
+  }
+  return true;
+}
+
+bool BattleCharacter::AI_Rescue(ACTION_ID actionId, int target) {
+  if (BattleGlobal::get()->IsGameOver() || !m_player) {
+    return false;
+  }
+  if (IsBlade() || GetCharacterParameterConst(true)->IsBuff(13)) {
+    return false;
+  }
+  if (unknown1178 == AI_STATE_ACTIVE && unknown1160.unknown00 != 20 && unknown1160.unknown00 != ACTION_ID_IDLE) {
+    return false;
+  }
+  if (actionId != ACTION_ID_IDLE && actionId != ACTION_ID_MOVE && actionId != ACTION_ID_ATTACK) {
+    return false;
+  }
+  if (DataManager::get()->GetPartyGauge() < 100) {
+    return false;
+  }
+
+  bool isControl = IsControlCharacter();
+  bool isAuto;
+  bool isAll;
+  bool isPressed;
+  f32 limit;
+  if (!isControl) {
+    if (isAnyRescueMoving()) {
+      return false;
+    }
+    isAll = target < 0;
+    isPressed = true;
+    limit = -1.0f;
+    isAuto = true;
+  } else {
+    isPressed = IsInputButton(gf::pc::INPUT_ID_UNKNOWN_18);
+    isAll = false;
+    limit = 3.0f;
+    isAuto = false;
+  }
+
+  CharacterManager *manager = CharacterManager::get();
+  int partyId = GetCharacterParameterConst(true)->unknown1c;
+  int bestId = -1;
+  f32 bestDistance = FLT_MAX;
+  gf::GF_OBJ_HANDLE *bestHandle;
+  const BattleCharacter *best;
+  for (int i = 0; i < 3; i++) {
+    if (i == partyId) {
+      continue;
+    }
+    gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(i);
+    if (handle == gf::unknown020) {
+      continue;
+    }
+    const BattleCharacter *character = manager->GetCharacterConst(handle);
+    if (character == nullptr || !character->IsDead(0)) {
+      continue;
+    }
+    if (character->m_battle && !character->unknownf93_7) {
+      continue;
+    }
+    if (target >= 0 && character->unknownf7d != target) {
+      continue;
+    }
+    if (isAll && !character->IsControlCharacter()) {
+      continue;
+    }
+    if (isAuto && !isNotTalked(character, manager)) {
+      continue;
+    }
+    f32 distance = (unknown10 - character->unknown10).unknown007();
+    if (bestDistance < distance || (limit >= 0.0f && limit < distance)) {
+      continue;
+    }
+    bool isNear = !(fabsf(unknown10.y - character->unknown10.y) > BtlSystemBalanceAccess::get()->unknownef);
+    bestId = isNear ? i : bestId;
+    bestDistance = isNear ? distance : bestDistance;
+    best = isNear ? character : best;
+    bestHandle = isNear ? handle : bestHandle;
+  }
+  if (bestId < 0) {
+    return false;
+  }
+
+  if (isAll && isPressed) {
+    // Inferred role: rank of the drivers who could rescue; original type name unknown.
+    struct RESCUER_DATA {
+      int unknown00;
+      f32 unknown04;
+      f32 unknown08;
+    };
+    mm::mtl::FixedVector<u8, 90> list;
+    Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+    CharacterManager *characterManager = CharacterManager::get();
+    RESCUER_DATA rescuers[3];
+    int count = 0;
+    for (int index : list) {
+      BattleCharacter *character = characterManager->GetCharacterConst(index);
+      if (character != best) {
+        rescuers[count].unknown00 = index;
+        rescuers[count].unknown04 = character->SatisfyEnhanceCondition(169, 0, 0.0f, nullptr, true);
+        rescuers[count].unknown08 = Misc::CalcSquareLengthXZ(character->unknown10, best->unknown10);
+        count++;
+      }
+    }
+    const RESCUER_DATA *first = nullptr;
+    for (int i = 0; i < count; i++) {
+      const RESCUER_DATA *previous = first;
+      first = &rescuers[i];
+      if (previous != nullptr && !(first->unknown04 > previous->unknown04)) {
+        const RESCUER_DATA *current = first;
+        first = previous;
+        if (current->unknown04 == previous->unknown04 && current->unknown08 < previous->unknown08) {
+          first = current;
+        }
+      }
+    }
+    if (first == nullptr || first->unknown00 != unknownf7d) {
+      isPressed = false;
+    }
+  }
+
+  if (isPressed) {
+    if (bestDistance <= 3.0f) {
+      SetAction(ACTION_ID_RESCUE, true, false, bestId, 0.0f);
+      return true;
+    }
+    if (isAuto) {
+      gf::GF_OBJ_HANDLE *handle = bestHandle != gf::unknown020 ? bestHandle : unknown120;
+      mm::Vec3 position;
+      mm::Vec3 direction;
+      if (!Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
+        return false;
+      }
+      if (!GetTargetPosDirection(position, direction, true, true)) {
+        return false;
+      }
+      DeleteRegisterCommand(ActionCommand::COMMAND_TYPE_MOVE_DIR_RATE);
+      ActionCommand *command = GetFreeCommand();
+      if (command == nullptr) {
+        return false;
+      }
+      static_cast<act_cmd::MOVE_DIR_RATE *>(command)->Initialize(direction, 1.0f, false);
+
+      f32 distance = 3.0f - unknown002(this)->unknown2c;
+      const CharacterParameter *parameter = best->GetCharacterParameterConst(true);
+      if (parameter != nullptr) {
+        distance -= parameter->unknown2c;
+      }
+      AI_MOVE_TARGET_PARAM param;
+      param.unknown34 = ACTION_ID_RESCUE;
+      param.unknown38 = bestId;
+      param.unknown30 = distance;
+      param.unknown3c = 10.0f;
+      param.unknown00 = bestHandle;
+      param.unknown10 = mm::Vec3::zero;
+      param.unknown20 = direction;
+      SetAiMoveTarget(param);
+    } else {
+      return false;
+    }
+    unknown11e3_2 = true;
+    return true;
+  }
+  if (isControl && bestDistance <= 3.0f) {
+    UIManager::get()->RegisterRescueUI(bestHandle);
+  }
+  return false;
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
 // build gives a symbol. Tells whether the special attack can follow the action. Used by AI_SpAttack (0x710005c024); the mask test written in the caller
 // (351 instructions against 354) and flags set by the switch (350 to 352) do not give the game's code, nor does this helper with bool (355).

@@ -699,6 +699,7 @@ public:
   void SetSpAttackRecastByLevel(int level, bool);
   void SetSuperArmorTime(f32 time);
   void AddSlotRecast(int slot, f32 recast, bool isRate);
+  bool isAnyRescueMoving() const;
   bool AI_Rescue(ACTION_ID actionId, int target);
   bool AI_BladeChange(ACTION_ID actionId, int blade);
   bool AI_SpAttack(ACTION_ID actionId, bool, bool);
