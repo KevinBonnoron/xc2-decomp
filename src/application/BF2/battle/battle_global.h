@@ -155,6 +155,8 @@ public:
   static void Update(const fw::UpdateInfo &updateInfo);
   void UpdateProc(const fw::UpdateInfo &updateInfo);
   bool IsSlowProc(u32 slow) const;
+  bool RegisterUniteComboDirection(gf::GF_OBJ_HANDLE *handle, int unite, int combo, int elementalCombo, int id, int damage, int time, int party, int damageNum, int timeNum, int partyNum);
+  void StartUniteComboDirection();
   void DeleteUniteComboDirection();
   void DeleteSlowAll();
   void PlayJingle(JINGLE_TYPE jingle);
