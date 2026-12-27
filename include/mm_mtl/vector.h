@@ -162,13 +162,15 @@ public:
         extend(size, unknown001());
       } else {
         long count = size - m_size;
-        if (count < 0) {
+        if (count >= 0) {
+          if (count != 0) {
+            construct_n(m_buffer + m_size, count);
+            m_size += count;
+          }
+        } else {
           for (long i = -count; i > 0; i--) {
             pop_back();
           }
-        } else if (count != 0) {
-          construct_n(m_buffer + m_size, count);
-          m_size += count;
         }
       }
     } else {
